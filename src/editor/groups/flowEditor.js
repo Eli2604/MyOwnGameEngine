@@ -18,6 +18,10 @@
  *                        that fire, where the graph drives it), again every groupFlow.json flow.watchEvery s; read-only
  *   E.drives(machine)    (WP-GROUPFLOW2) the group's graph set to drive the city's riots or dangers ('' none:
  *                        ai/groupFlowPresets.js setCityFlow); its edits drive the next one
+ *   E.play(on)           (WP-GROUPFLOW5) the group's graph run by its placed groups in Play (true, the default) or kept for
+ *                        the arena only (false: flow.play false); one undo step
+ *   E.usePreset(id)      (WP-GROUPFLOW5) the preset shown run by this group as it is (flow.uses: made again from its rules
+ *                        file when a scene is built; a change here makes it the group's own copy); one undo step
  *   E.graph()            the node graph shown · E.problems() · E.el
  *
  * Its changes are the group's (one undo step each: commit): a node added, wired, moved, deleted, a field changed, a link
@@ -27,7 +31,7 @@
 import { mountNodeGraph, addNode, nodeOf, NODE_W, unlinkEdge } from '../../ui/nodeGraph.js';
 import { DEFAULTS, FLOW_KINDS, FLOW_OPTIONS, TRIGGER_TYPES, COND_TYPES, ACT_TYPES, flowToGraph, graphToFlow, toFields, fromFields, litNodes } from '../../ai/groupFlow.js';
 import { FLOW_PRESETS, FLOW_CATS, CITY_MACHINES, setCityFlow, cityFlowSource } from '../../ai/groupFlowPresets.js';
-import { flowInstances } from '../../ai/groupFlowWatch.js';
+import { flowInstances, groupInstances } from '../../ai/groupFlowWatch.js';
 import { fitView } from '../../story/boardOps.js';
 import { mk } from '../../ui/dom.js';
 import RULES from '../../files/rules/groupFlow.json' with { type: 'json' };
@@ -243,6 +247,8 @@ export function mountFlowEditor(box, o = {}) {
       o.onPreset?.(null);
       show();
     }, 'This graph becomes the group’s own (then changed here): the riot’s stages run in its preview', 'grpFlowAdopt'));
+    // (WP-GROUPFLOW5) the preset run by this group as it is: made again from its rules file when a scene is built
+    if (presetId) bar.append(button('▶ Run it in this group', () => usePreset(presetId), 'This group runs this graph as it is, in its preview and in the scenes it is placed in (made again from its rules file when a scene is built: a number changed there is taken up); change it here and it becomes the group’s own copy', 'grpFlowUse'));
     // (WP-GROUPFLOW2) the group's copy of a city graph: does it drive the city's machine?
     const own = presetId ? null : flowShown();
     if (!presetId && own) {
@@ -254,8 +260,19 @@ export function mountFlowEditor(box, o = {}) {
       dr.value = own.drives ?? '';
       dr.addEventListener('change', () => drives(dr.value));
       bar.append(dr);
+      // (WP-GROUPFLOW5) run by the group where it is placed in a scene, in Play; a copy driving the city drives that instead
+      if (!own.drives) {
+        const pl = mk('select');
+        pl.dataset.id = 'grpFlowPlay';
+        pl.title = 'In Play, the scenes this group is placed in: its graph drives its squad, patrol, herd or pack (their own AI doing what it says), or the graph stays for the arena here and they run as before';
+        pl.add(new Option('▶ Runs in the scenes’ Play', 'on', false, own.play !== false));
+        pl.add(new Option('Arena only (not in Play)', 'off', false, own.play === false));
+        pl.value = own.play === false ? 'off' : 'on';
+        pl.addEventListener('change', () => play(pl.value === 'on'));
+        bar.append(pl);
+      }
     }
-    if (machineShown()) bar.append(button(watching ? '👁 Watching' : '👁 Watch', () => watch(!watching), 'Watch the city’s (or the animals’) machines of this graph running in the world now: the stage each is in (read-only)', 'grpFlowWatch'));
+    if (watchable()) bar.append(button(watching ? '👁 Watching' : '👁 Watch', () => watch(!watching), machineShown() ? 'Watch the city’s (or the animals’) machines of this graph running in the world now: the stage each is in (read-only)' : 'Watch this group where it is placed in the scene playing now: the stage its graph is in, the nodes that fire (read-only)', 'grpFlowWatch'));
     if (watching) {
       const wp = mk('select');
       wp.dataset.id = 'grpFlowWatchPick';
@@ -330,7 +347,31 @@ export function mountFlowEditor(box, o = {}) {
     const drv = P?.machine ? ` It drives the ${P.cat === 'animals' ? 'animals' : 'city'} (${cityFlowSource(P.machine) === 'copy' ? 'a group’s copy of it does now' : 'this preset'}).` : P?.why ? ` Shown and watched, run by its code: ${P.why}.` : ' Shown, not run from the graph yet.';
     const own = presetId ? null : flowShown();
     if (watching) note.textContent = watchNote();
-    else note.textContent = presetId ? `Read-only: ${F?.name ?? presetId}. Its numbers are its rules file’s (${P?.rules ?? 'src/files/rules'}).${drv}${P?.stage3 ? ` Later: ${P.stage3}.` : ''}` : problems.length ? `⚠ ${problems.join(' · ')}` : own?.drives ? `This graph drives the ${FLOW_PRESETS[own.drives]?.cat === 'animals' ? 'animals’' : 'city’s'} ${FLOW_PRESETS[own.drives]?.runs ?? (own.drives === 'alarm' ? 'dangers' : `${own.drives}s`)} from the next one on.` : 'Stages (⇢ link one to the next, click a link for its when), and in each its rules: When → If → Do.';
+    else note.textContent = presetId ? `Read-only: ${F?.name ?? presetId}. Its numbers are its rules file’s (${P?.rules ?? 'src/files/rules'}).${drv}${P?.stage3 ? ` Later: ${P.stage3}.` : ''}` : problems.length ? `⚠ ${problems.join(' · ')}` : own?.drives ? `This graph drives the ${FLOW_PRESETS[own.drives]?.cat === 'animals' ? 'animals’' : 'city’s'} ${FLOW_PRESETS[own.drives]?.runs ?? (own.drives === 'alarm' ? 'dangers' : `${own.drives}s`)} from the next one on.` : own?.uses ? `Runs ‘${FLOW_PRESETS[own.uses]?.label ?? own.uses}’ as its rules file has it, here and in the scenes it is placed in (a change here makes it this group’s own copy).` : own?.play === false ? 'Arena only: in the scenes’ Play this group runs as before, not by this graph.' : 'Stages (⇢ link one to the next, click a link for its when), and in each its rules: When → If → Do. In the scenes it is placed in, Play runs it (its squad, patrol or herd doing what it says).';
+  }
+  /** (WP-GROUPFLOW5) the group's graph run in the scenes' Play (true) or kept for the arena (false): one undo step. */
+  function play(on) {
+    if (readOnly()) return;
+    const F = o.flow?.();
+    if (!F) return;
+    const next = { ...F };
+    if (on) delete next.play;
+    else next.play = false;
+    o.commit?.(next, 'play');
+    show();
+  }
+  /** (WP-GROUPFLOW5) the preset run by this group as it is (flow.uses): one undo step; shown as the group's graph. */
+  function usePreset(id) {
+    const F = FLOW_PRESETS[id]?.make();
+    if (!F) return;
+    delete F.readOnly;
+    delete F.preset;
+    F.uses = id;
+    presetId = null;
+    watch(false);
+    o.commit?.(F, 'uses');
+    o.onPreset?.(null);
+    show();
   }
   function preset(id) {
     presetId = id && FLOW_PRESETS[id] ? id : null;
@@ -373,11 +414,18 @@ export function mountFlowEditor(box, o = {}) {
     for (const [m, g] of [...mine]) if (g === gid && m !== d) (setCityFlow(m, null), mine.delete(m));
     if (d && CITY_MACHINES.includes(d)) (setCityFlow(d, F), mine.set(d, gid));
   }
+  /** (WP-GROUPFLOW5) the group's own graph (not a copy driving the city): watched where the group is placed, in Play. */
+  function ownWatched() {
+    return !presetId && !machineShown() && !!o.flow?.() && !!o.groupId?.();
+  }
+  function watchable() {
+    return !!machineShown() || ownWatched();
+  }
   function watchNote() {
     const m = machineShown();
     const I = watchList.find((q) => q.id === watchId);
     if (!o.world?.()) return 'Watching: no world running. Play a scene or the city, then watch it here.';
-    if (!I) return `Watching: none of these running now (${FLOW_PRESETS[m]?.label ?? m}).`;
+    if (!I) return m ? `Watching: none of these running now (${FLOW_PRESETS[m]?.label ?? m}).` : 'Watching: this group is not running its graph in the world now (placed in the scene playing, its graph set to run in Play).';
     return `Watching ${I.label}: ${I.stage}${I.flow ? ' (run by this graph: the nodes that fire lit)' : ' (its code’s own state, shown as the graph’s stage)'}.`;
   }
   /** The machines running now: the one picked marked (its stage; the nodes that fire where the graph drives it). */
@@ -385,7 +433,7 @@ export function mountFlowEditor(box, o = {}) {
     if (!watching) return;
     const m = machineShown();
     const before = watchList.map((q) => `${q.id}:${q.stage}`).join('|');
-    watchList = m ? flowInstances(o.world?.(), m) : [];
+    watchList = m ? flowInstances(o.world?.(), m) : ownWatched() ? groupInstances(o.world?.(), o.groupId?.()) : [];
     if (!watchList.some((q) => q.id === watchId)) watchId = watchList[0]?.id ?? null;
     const I = watchList.find((q) => q.id === watchId);
     W?.mark(I ? { lit: I.flow ? litNodes(I.flow).ids : [], current: `s:${I.stage}` } : { lit: [], current: null });
@@ -395,7 +443,7 @@ export function mountFlowEditor(box, o = {}) {
   }
   /** 👁 Watch on or off (quiet: the bar not drawn again). */
   function watch(on = !watching, quiet = false) {
-    const want = !!on && !!machineShown();
+    const want = !!on && watchable();
     if (watchTimer) clearInterval(watchTimer);
     watchTimer = null;
     watching = want;
@@ -440,6 +488,8 @@ export function mountFlowEditor(box, o = {}) {
     watching: () => watching,
     watched: () => watchList.slice(),
     drives,
+    play,
+    usePreset,
     graph: () => G,
     widget: () => W,
     problems: () => problems.slice(),

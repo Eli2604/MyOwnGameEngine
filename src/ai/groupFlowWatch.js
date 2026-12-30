@@ -9,6 +9,8 @@
  *     it (a riot's riot.flow, a danger's I.flow, a crime's C.flow, an ape troop's T.flow (WP-GROUPFLOW3): its lit nodes
  *     marked too), else null (its code's own state, mapped).
  *   stageOfCrime(C) → the police graph's stage of a crime (its graph's stage; else police.json stages' states)
+ *   groupInstances(src, groupId) → [{ id, label, stage, flow }]   (WP-GROUPFLOW5) a group of the library placed in the
+ *     scene playing, running its own graph (sim/groupFlows.js w.groupFlows): each placing, its stage and its run
  */
 import ALARM_RULES from '../files/rules/cityAlarm.json' with { type: 'json' };
 import POLICE_RULES from '../files/rules/police.json' with { type: 'json' };
@@ -25,6 +27,19 @@ export function stageOfCrime(C) {
   if (C.flow?.stage) return C.flow.stage;
   if (C.state === 'pursuit' && C.pursuit?.state && C.pursuit.state !== 'chase') return POLICE_STAGE.get(C.pursuit.state) ?? 'pursuit';
   return POLICE_STAGE.get(C.state) ?? 'crime';
+}
+
+/** A group's placings running its own graph in the world now (sim/groupFlows.js), by the library group's id. */
+export function groupInstances(src, groupId) {
+  const w = src?.world ?? src;
+  if (!w || !groupId) return [];
+  return (w.groupFlows ?? [])
+    .filter((g) => g.groupId === groupId)
+    .map((g, k) => {
+      const all = [...(g.men ?? []), ...(g.dogs ?? []), ...(g.animals ?? [])];
+      const up = all.filter((m) => !m.dead).length;
+      return { id: `group${k}:${g.name}`, label: `${g.name}: ${up} of ${all.length}`, stage: g.run.stage, flow: g.run };
+    });
 }
 
 /** The machines of `preset` running in the world now. */

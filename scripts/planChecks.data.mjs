@@ -3489,6 +3489,12 @@ export const CHECKS = {
         'Set a fire or a blast near people in the street: those close run, some a little further off stop and stand facing it; a blast also brings a white van with flashing lights from the hospital (the ambulance), which stands there a while and drives back.',
         'Copy the police graph into the group, delete the links into **The chase on foot** and set **Drives the city** to the police: a suspect the officers see is no longer run down. Copy the apes graph, delete the link into **The display** and set it to drive the apes: a troop met in Play (an apes prop) still rises on the alert but the silverback no longer beats his chest and charges.'],
       answer: 'Do the police and the apes behave as before with the preset graphs? Are the onlookers, the ambulance and the speeder\'s chase what you had in mind (where should onlookers stand, should the ambulance take the hurt away, should the player be seen speeding)?', state: 'waiting' },
+    { wp: 'WP-GROUPFLOW5', title: 'A scene\'s groups run their graphs in Play', link: '/?mode=groups&group=preset-deer',
+      steps: ['Open **Behaviour** for the deer herd, choose **A herd in flight** under Animals and press **▶ Run it in this group**: the graph becomes the group\'s, the note says it runs the preset as its rules file has it, and the bar shows **▶ Runs in the scenes\' Play**.',
+        'Place the herd in a scene (Edit world, + Add › From Groups), press Play and walk towards it: the herd raises its heads, then runs off together; with **👁 Watch** on in the Groups editor its stage moves graze → alert → flight → look back.',
+        'Give the fire team (preset-fireteam) a graph of its own: a stage whose start moves to a point 20 m off, place it, Play: the team moves there in formation and holds; set the switch to **Arena only**, place it again: it behaves as before.',
+        'Copy the riot graph into a group, set **Drives the city** to riot, place that group in a city scene, save, reload the page with the scene\'s link (no editor opened) and start a riot: it runs the copy (e.g. a changed marching time).'],
+      answer: 'Do the placed groups do what their graphs say (and as before with none)? Is the choice of which graph runs in Play clear? What should a graph in Play drive next (each man on his own, the dogs, the formation act)?', state: 'waiting' },
   ],
   // ---- skill sets by archetype, clips that hold their object, the door walk-through (WP-SKILLDOOR, round 356)
   'FEAT-456': [

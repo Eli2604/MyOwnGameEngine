@@ -46,6 +46,7 @@ import { flowHost, flowDriver } from './flowHost.js';
  *   w.apeTroops: [{ members, leader, mode, home, range, goal, threat, flow }]
  *   stepApes(sim, dt)             (sim/forestLife.js)
  *   spawnApeTroop(sim, o)         (the tests; an 'apes' prop: models/apes.js)
+ *                                 (o.flow: its group's own copy of the apes graph, o.group its name: WP-GROUPFLOW5)
  */
 // (its numbers in src/files/rules/apes.json, moved from here unchanged: WP-GROUPFLOW2; the Groups editor's apes graph reads them there too)
 export const APE = JSON.parse(JSON.stringify(APE_RULES.ape));
@@ -112,7 +113,9 @@ export function spawnApeTroop(sim, o) {
   });
   troop.leader = troop.members[0];
   // (its graph: apes.json driver 'graph', WP-GROUPFLOW3)
-  troop.flow = flowDriver(w, 'apes', APE_RULES) === 'graph' ? flowHost().run('apes', troop.id, w.time ?? 0) : null;
+  // (an ape group's own copy of the apes graph, saved in the scene: its troop's, WP-GROUPFLOW5; else the city's)
+  troop.flow = flowDriver(w, 'apes', APE_RULES) === 'graph' ? flowHost().run('apes', troop.id, w.time ?? 0, o.flow ?? null) : null;
+  if (o.group) troop.group = o.group;
   (w.apeTroops ??= []).push(troop);
   return troop;
 }
@@ -774,7 +777,7 @@ export function stepApes(sim, dt) {
     for (const pr of w.props ?? []) {
       if (pr.type !== 'apes' || pr.troop) continue;
       const c = pr.params ?? {};
-      pr.troop = spawnApeTroop(sim, { at: pr.p, species: c.species, count: c.count, range: c.range, seed: c.seed });
+      pr.troop = spawnApeTroop(sim, { at: pr.p, species: c.species, count: c.count, range: c.range, seed: c.seed, ...(c.flow ? { flow: c.flow } : {}), ...(c.group ? { group: c.group } : {}) });
     }
   }
   if (w.apeThrown?.length) stepThrown(sim, dt);

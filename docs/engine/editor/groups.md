@@ -379,8 +379,34 @@ code unchanged into those files, so a number changed there shows here):
   ([police and crime](../people/city-and-crowds.md#police-and-crime)).
 - **Later**: a riot's fire and vandalism and the police on site as stages of their own; the roadblock and the PIT as
   the graph's choices; a crash and a fall as dangers of their own; the ambulance taking the hurt away. Stage 4: apes
-  among each other (a challenge for the rank), species against species beyond wolves and the hoofed. Stage 5: the
-  scenes' groups running their graphs in Play (the interpreter is pure and takes any world through its context).
+  among each other (a challenge for the rank), species against species beyond wolves and the hoofed.
+
+## The scenes' groups run their graphs in Play (WP-GROUPFLOW5, FEAT-449)
+
+A group placed in a scene runs the graph set on it in **Play**, not only in the small arena (stage 5):
+
+- **Which graph**: the group's own (the one drawn here), or a city's or an animals' preset run **as it is**: with a
+  preset shown, **▶ Run it in this group** sets it (saved as `behaviour.graph.uses`: made again from its rules file when
+  a scene is built, so a number changed there is taken up; a change made here makes it the group's own copy). The bar's
+  **▶ Runs in the scenes' Play / Arena only** switch keeps a graph for the arena only (`play: false`). A group with no
+  graph, a graph kept for the arena, or a copy set to drive the city runs as before.
+- **Saved** the one way: in the group (the library file) and, placed, in the scene's copy of it (`params.def`), so the
+  scene plays it without the library or the editor.
+- **What it drives**: the world's own AIs for its members, never in their place (sim/groupFlows.js): its squad's (the
+  squad AI's orders: sent to a point, held, sent at a point, pulled back), its patrol's (its leader's next leg, or held),
+  its herd's or flock's (their home moved, a flight from a point), its dogs' (their home). A behave act gives them back
+  their own behaviour. The squad's own choice to fall back is put to the graph: where the graph has a stage named
+  `retreat` (groupFlow.json `play.retreatStage`), the squad falls back only once the graph goes there.
+- **What it reads**: its members' senses (the player and the other men within `play.thingRange` m, a threat when
+  hostile to them; fires, cars), the world's noises and events, the group's moments (start, the first of them alerted
+  (alarm, an event `contact`), none any more (calm), one of them down (`memberDown`), its squad falling back
+  (`retreat`)). Its calls, noises and stage changes go into the world (`groupTold`, a noise, `groupStage`).
+- **An ape group** with a copy of the apes graph: its troop's own machine runs it (the troop's choices put to it, as
+  the city's apes); **a copy set to drive the city** saved in the scene drives the city's riots, dangers, crimes or ape
+  troops while that scene plays, in a game run without the editor too (the editor's, when it is open, go first).
+- **👁 Watch** on the group's own graph: its placings in the scene playing now, the stage each is in, the nodes firing.
+- The format and the limits: [the scenes' groups](group-behaviour-graph.md#the-scenes-groups-in-play-wp-groupflow5),
+  [known limitations](../known-limitations.md).
 
 ## Used everywhere
 
@@ -392,7 +418,8 @@ code unchanged into those files, so a number changed there shows here):
   flight; birds lifting off together), its apes a troop (sim/apes.js), its fish a school (sim/seaLife.js,
   `schoolKinds`), its vehicles and objects beside it. A patrol's route is the object's patrol path, drawn and edited
   with **◇ Patrols** (editor/patrolPanel.js). Its properties have **👥 Open the group in Groups**.
-- **Play** runs them with the world's AIs. Every member carries the group's name (`group`).
+- **Play** runs them with the world's AIs, and the group's graph where it has one set to run (WP-GROUPFLOW5, above).
+  Every member carries the group's name (`group`).
 - **The Story** names a group: a choice's condition **A group (👥 Groups)**: `{ group: 'Guard patrol', state: 'dead' |
   'down' | 'asleep' | 'alerted' | 'seen' | 'fled' | 'joined' | 'alive', count? }` (story/story.js `groupState`, fed
   by story/runner.js; the statuses are story/agentStatus.js's; `down` counts the dead too and `seen` is `alerted`).
@@ -406,8 +433,8 @@ code unchanged into those files, so a number changed there shows here):
   src/files/rules/cityAlarm.json, police.json, apes.json, wolfPack.json, herds.json (the machines' numbers and stages, WP-GROUPFLOW2;
   their drivers, the speeders, the onlookers and the ambulance, WP-GROUPFLOW3)
 - src/ai/groupFlow.js (the graph's format and interpreter), src/ai/groupArena.js (the test arena), src/ai/groupFlowPresets.js
-  (the city's and the animals' graphs; which drives the city), src/ai/groupFlowWatch.js (the live view), src/sim/flowHost.js
-  (how the sim reaches the graphs),
+  (the city's and the animals' graphs; which drives the city; what a placed group runs), src/ai/groupFlowWatch.js (the live view), src/sim/flowHost.js
+  (how the sim reaches the graphs), src/sim/groupFlows.js (the scenes' groups' graphs in Play), src/ai/groupFlowPlay.js (their squads' orders),
   src/editor/groups/flowEditor.js (the graph editor)
 - src/ai/groups.js (kinds, formations, behaviours and layers, presets, the library), src/ai/groupBehaviour.js (the
   preview), src/ai/groupMorale.js, src/ai/formations.js, src/ai/stations.js, src/ai/squadSkills.js
@@ -417,7 +444,7 @@ code unchanged into those files, so a number changed there shows here):
 - src/story/story.js (`groupState`), src/story/agentStatus.js
 - Storage: localStorage `fireSim.groups`, `fireSim.group`
 - Tests: test/groups.test.js, test/groupsStage.test.js, test/groupsUx.test.js, test/topBar.test.js, test/rigAgents.test.js,
-  test/groupFlow.test.js, test/groupFlow2.test.js, test/groupFlow3.test.js
+  test/groupFlow.test.js, test/groupFlow2.test.js, test/groupFlow3.test.js, test/groupFlow5.test.js
 
 ## Limits
 
