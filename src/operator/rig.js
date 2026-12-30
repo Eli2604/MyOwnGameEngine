@@ -111,6 +111,8 @@ import { followHeadJewels, followFingerJewels } from './headJewels.js';
 import { wearBraces, followBraces, showBraces } from './teethBraces.js';
 import { wearMhEyesTeeth } from './mhEyesTeeth.js';
 import { FaceAnim, faceView, faceLod } from './faceAnim.js';
+// (WP-EMOKEYS: a clip's emotion keys, sampled where his face shows its expression)
+import { emotionTrackAt } from '../sim/emotionKeys.js';
 import { stepEyes } from './eyeAim.js';
 import { applyMakeup, applyLips } from './faceMakeup.js';
 import { createLips, lipLick } from '../sim/lipCracks.js';
@@ -7559,6 +7561,9 @@ export class OperatorFigure {
       const L = cl.length, p = this.group.getWorldPosition(CUE_AT);
       fireCues(cl, u0 < 0 ? -1 : u0 * L, u * L, { length: L, loops: !!cl.loop, at: [p.x, p.y, p.z], by: this, rate: a.getEffectiveTimeScale() || 1 });
     }
+    // (WP-EMOKEYS) its emotion keys (clip.emotions: sim/emotionKeys.js): his face's keyed emotion at this time of it, eased by
+    // its keys; only where his face shows its expression (level 2: nothing further out)
+    this.clipFeelKeys(cl, u);
     if (!E?.length) return;
     for (const ev of E) {
       if (ev.type === 'hit' && u >= ev.u && u <= ev.to) this.hitWindow = ev;
@@ -7568,6 +7573,16 @@ export class OperatorFigure {
       this.onClipEvent?.(ev, this);
       if (ev.type === 'release') this.onRelease?.(this.bones.handR.getWorldPosition(new THREE.Vector3()), this);
     }
+  }
+  /** (WP-EMOKEYS) A clip's emotion keys at phase u on his face (FaceAnim.setFeel), or none (cl null: the keyed emotion let go). */
+  clipFeelKeys(cl, u) {
+    const K = cl?.emotions;
+    if (!K?.length || this.faceLevel < 2 || !this.face) {
+      if (this.clipFeel) (this.face?.setFeel(null), (this.clipFeel = false));
+      return;
+    }
+    this.face.setFeel(emotionTrackAt(K, u * cl.length, cl.length, (this.clipFeelS ??= {})));
+    this.clipFeel = true;
   }
   /** An eased clip: its rate where it is now (slow at its ends, quicker between; the same period). */
   easeAdjusted() {
@@ -7901,6 +7916,7 @@ export class OperatorFigure {
     if (this.pkFit) this.fitParkour();
     if (this.wallFit) this.fitWall();
     if ((CUSTOM[this.shown] || OVERRIDE[this.shown]) && !this.sampling) this.clipEvents();
+    else if (this.clipFeel) this.clipFeelKeys(null, 0);
     // the clip (the average man's) fitted to his body (setBody): his hips, his hands on the weapon, his feet
     if (this.bodyLo) this.fitPose();
     // (his feet held where they are down: the matched frame's contacts or the clip's own)
@@ -8154,6 +8170,15 @@ export class OperatorFigure {
   /** His state for his face (faceAnim.js expressionOf: { dead, hurt, shouting, suppressed, afraid, firing, straining, angry }) or an expression's name; amount how strongly it shows (0..1.5, FEAT-354). */
   setFaceState(s, amount = 1) {
     this.face.setState(s, amount);
+    return this;
+  }
+  /**
+   * (WP-EMOKEYS) An emotion shown over his state's face for a while, eased in and out (faceAnim.js FaceAnim.feel: name,
+   * amount 0..1.5, o { for s, easeIn, easeOut, side }; emotionKeys.json's where left out); null: none. A man of a world is
+   * made to feel on its clock instead (e.feel: sim/emotionKeys.js feelAgent).
+   */
+  feel(name, amount = null, o = {}) {
+    this.face.feel(name, amount, o);
     return this;
   }
   /** A line said: his lips move with its text over dur seconds (none: by its length); { text, dur } objects are said once each. */

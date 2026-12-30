@@ -294,6 +294,17 @@ On the Rig's second row, after the section buttons:
   and the films the walk's SoundScape (player/walk.js). Heard by the man's distance from the camera (full within 6 m,
   none past 80 m). The parts' clips and the world's getting in and out fire theirs the same way (sim/boarding.js).
 
+### His face's emotion keys (WP-EMOKEYS)
+
+A clip can carry its face: `emotions: [{ u, emotion, amount?, for?, side?, easeIn?, easeOut? }]` (u its phase, `for` in
+s). The clip is saved with them (ai/customAnims.js `normalizeClip`, sim/emotionKeys.js `normalizeEmotionKeys`; a clip
+with none has no `emotions`). As the clip plays, operator/rig.js `clipEvents` samples them (`emotionTrackAt`: the last
+key started that still shows) onto his face (`FaceAnim.setFeel`). Each key eases in, holds and eases out over his
+state's face, by src/files/rules/emotionKeys.json. This happens only where his face shows its expression (level 2,
+close up); a far face costs nothing. There is no emotion lane in the clip's timeline yet. The keys are set by the
+assistant (`keyClip` `setKeys` with `{ t, emotion, amount, for, side }` keys, `deleteEmotion` at t; `getClip` lists
+them) or in the clip's file. See [emotions keyed](../people/hair-and-faces.md#emotions-keyed-over-time-wp-emokeys).
+
 ## Motion matching and foot locking
 
 FEAT-340 (AAA roadmap A10). Decision D9: **no mocap data packs** (no 100STYLE, no CMU): the database is our own

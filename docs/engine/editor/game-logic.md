@@ -16,6 +16,11 @@ actions) and **scripts** (JavaScript per scene or per object, agent or group). B
 - **do**, in order: `say` (with `{counter}` and `{e.field}` filled in), `set` flags and counters, `emit` an event of
   our own, `wait` s, `if`/`then`/`else`, `enable`/`disable` a rule, `log` (to the trace), or any of the story's world
   actions (message, place, spawnObject, agent, followCam, train, earthquake, tornado …: `WORLD_ACTIONS`).
+- **feel** (WP-EMOKEYS): `{ agent: 'Bob', feel: 'anger', for: 3, amount, side }`, or `{ feel: { who, emotion, for, amount,
+  side } }`. Each living man named shows the emotion over his state's face for `for` s, eased in and out, on his
+  world's clock (story/runner.js `feelAction`, sim/emotionKeys.js; [emotions keyed](../people/hair-and-faces.md#emotions-keyed-over-time-wp-emokeys)).
+  `checkRules` refuses an emotion that is not in the table, and a feel with no one named. A script does the same with
+  `act({ agent: 'Bob', feel: 'anger', for: 3 })`. So a game event can make someone look angry for N s.
 
 `stepRules` changes the logic state (flags, counters, timers) and returns the effects; `checkRules` says what is wrong
 with a rule. src/logic/logicRunner.js plays them each frame in Play, beside the stories' hooks (main.js), the world

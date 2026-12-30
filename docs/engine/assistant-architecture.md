@@ -209,6 +209,11 @@ sequenceDiagram
   or blank, applied first). A bone the clip has not is refused, naming the bones there are; a time outside the
   clip is refused; each turn is clamped into its joint's limits (`src/files/rules/assistRig.json` `limits`, degrees
   per axis over the base pose) and the answer lists what was clamped. One undo step. `setKey` is clamped the same.
+- **Emotions keyed** (WP-EMOKEYS): `keyClip`'s `setKeys` also takes face keys `{ t, emotion, amount, for, side }` (an
+  emotion not in the table is refused; `deleteEmotion` takes one off at t; `getClip` lists them). `editFilmScript` and
+  `addScriptStep` take the film action `feel`, and the logic group's rules the world action `{ agent, feel, for }`:
+  [emotions keyed](people/hair-and-faces.md#emotions-keyed-over-time-wp-emokeys). Each group's size ceiling in
+  test/assistantMcpLoad.test.js is raised by what was added (about 45 in all).
 - **The camera** (`moveCamera`, the movie group; `src/editor/cameraMove.js`): `to` (position, target), `orbit` (yaw,
   pitch in degrees round what it looks at; distance), `dolly` (by m in, − out; or distance), `frame` (an object id,
   or the selected one, whole: the editor's ⌖ Focus), at once or over `seconds` (eased); the world's camera in Play

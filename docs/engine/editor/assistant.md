@@ -149,7 +149,8 @@ gives an object's parameters with their options and ranges; `screenshot` a JPEG 
   `setCamera` (the world's or the Rig's camera); `listPeople` (who is where, doing what: the names a film's
   script takes; dogs too); `groundAt` (the ground's or a floor's height at points).
 - *A movie*: `addShot` (a film camera aimed at a point, lens, grade, grain, depth of field, shake and move,
-  on the place's movie timeline), `editFilmScript` (beats and cues: walk, run, put, play a clip, say; a dog
+  on the place's movie timeline), `editFilmScript` (beats and cues: walk, run, put, play a clip, say, feel (a face's emotion for a while,
+  WP-EMOKEYS); a dog
   cast by name), `playMovie`; `record` (start, title, pause, resume, stop: the view to a WebM by WebCodecs
   on the movie's own clock: `cinema/recorder.js`, `cinema/webmWriter.js`), `wait` (page or movie seconds;
   the camera orbited or dollied meanwhile; `ready`: until the scene is all in), `getRecording` (the movie
@@ -167,7 +168,7 @@ gives an object's parameters with their options and ranges; `screenshot` a JPEG 
 | `groomBrush` (edit) | The Groom tab's brushes (comb a way, grow, cut, fill, thin, clump, curl, straighten, paint a colour, pattern, reset, mask, unmask) at the scalp's, brows' and beard's spots or a point of his head; mirrored; no figure needed. |
 | `paintHair`, `setHairZone` (edit) | Where his hair grows, per zone ([hair zones](../people/hair-and-faces.md#where-hair-grows-painted-hair-zones-feat-417)): grow, shave or erase at a preset (goatee, sideburns, recede, chest, armL…), a spot or a point, mirrored; a zone made, its properties (length, density, clump, curl, lie, thickness, root darkening, colours), cleared or removed. Data only until stage 2 draws it. |
 | `getGarment` (read), `editGarment` (edit) | A garment's pattern: panels' points and edges (length, bulge, pinned, sewn), seams; set cloth, colours, print, ease, layer (or a library material), move/insert/delete points, an edge's bulge, a dart, sew, unpick, pin, live, place, add (mirrored) and remove panels, reset, take it off. |
-| `getClip` (read), `keyClip`, `updateClip`, `deleteClip` (edit) | A clip of your own: each bone's keys [t s, x°, y°, z°], the root's, its events; set, delete, move and ease keys, the root, events, length, loop and blends; rename or change it. |
+| `getClip` (read), `keyClip`, `updateClip`, `deleteClip` (edit) | A clip of your own: each bone's keys [t s, x°, y°, z°], the root's, its events, its face's emotion keys; set, delete, move and ease keys, the root, events, emotion keys (`setKeys` with `{ t, emotion, amount, for, side }`, `deleteEmotion`), length, loop and blends; rename or change it. |
 | `setAgentSculpt` (edit) | A human from an archetype's sculpt (soldier … horseArcher): body, looks, clothes, archetype; `newAgent { sculpt }` too. |
 | `editGroup`, `deleteGroup` (edit) | A group renamed, its kind, side, unit, notes, members added, removed, counted, formation and behaviour; a group deleted. |
 | `makeMaterial`, `deleteMaterial`, `assignMaterial` (edit) | The material library (`render/materialLibrary.js`; `listMaterials`): a look kind, colour, roughness, metal, a procedural pattern (`render/pbr.js`) at a scale, detail maps (dirt, wear, moss, relief); put on an object (its material parameter's nearest option and colour), the terrain (its surface, or painted at points), a garment (cloth, colour, print). |

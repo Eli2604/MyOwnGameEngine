@@ -504,7 +504,7 @@ export class FilmPane {
         const v = a[name];
         const many = name === 'to';
         const isPt = name === 'to' || name === 'at' || name === 'face';
-        const num = typeof v === 'number' || ['speed', 'delay', 'rounds', 'dur', 'volume', 'hour', 'power', 'rot', 'rain', 'windSpeed', 'fog', 'clouds', 'lightning', 'seat', 'after'].includes(name);
+        const num = typeof v === 'number' || ['speed', 'delay', 'rounds', 'dur', 'volume', 'hour', 'power', 'rot', 'rain', 'windSpeed', 'fog', 'clouds', 'lightning', 'seat', 'after', 'amount', 'for'].includes(name);
         const inp = el('input', { type: num ? 'number' : 'text', step: num ? 'any' : null, value: isPt && Array.isArray(v) ? ptsText(v) : v ?? '', placeholder: isPt ? (many ? 'x, y, z; x, y, z' : 'x, y, z or a name') : name, class: name === 'text' ? 'wide' : '' });
         inp.addEventListener('change', () =>
           this.change(() => {

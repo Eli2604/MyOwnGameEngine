@@ -7,6 +7,7 @@ import { ADJ_BONES, evalKeys, setKey } from '../operator/animAdjust.js';
 import { MOVES as PK_MOVES } from './parkour.js';
 import SHIPPED from '../files/clips.js';
 import { normalizeCues, normalizeAudio } from '../audio/cues.js';
+import { normalizeEmotionKeys } from '../sim/emotionKeys.js';
 import './crowdGait.js'; // (the crowd and stand-ins walk as an overridden walk or run does)
 
 /**
@@ -25,6 +26,8 @@ import './crowdGait.js'; // (the crowd and stand-ins walk as an overridden walk 
  *     events: [{ u (phase), type: 'sound'|'hit'|'release'|'footstep', to (a hit's window end),
  *                damage, reach: [min, max], stun, zone, limb, sound }],
  *     needs: { hands: (customReg.js HANDS), kinds: ['human', 'dog', 'animal', 'vehicle'] },
+ *     emotions: [{ u (phase), emotion, amount?, for? (s), side?, easeIn?, easeOut? }] (WP-EMOKEYS: his face's emotion keyed,
+ *           eased in and out over his state's: sim/emotionKeys.js; operator/rig.js clipEvents shows them close up)
  *     cues: [audio/cues.js cue] (its soundtrack: sounds and music at their times, the Rig's
  *           Soundtrack panel), audio: { name: data URL } (audio files imported for its cues),
  *     skill: null | { discipline, node, label, tier (1..4), cost, requires: [node ids] } }
@@ -113,6 +116,9 @@ export function normalizeClip(c = {}) {
     o.events.push(E);
   }
   o.events.sort((a, b) => a.u - b.u);
+  // (WP-EMOKEYS) its emotion keys (left out when it has none)
+  const emo = normalizeEmotionKeys(c.emotions);
+  if (emo.length) o.emotions = emo;
   // its soundtrack (left out when it has none: the clips without stay as they were)
   const au = normalizeAudio(c.audio);
   if (au) o.audio = au;
