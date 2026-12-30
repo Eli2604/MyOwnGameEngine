@@ -641,6 +641,9 @@ export function figureSurface(m = null) {
       rh = vh ? vh.add(M.hr.mul(skinK)) : M.hr.mul(skinK);
       h = h.add(M.h.mul(skinK)).add(rh);
     }
+    // (WP-AGESKIN3: the wrinkles' relief in the red's normal too, faceSurface's hr (already in h): the GLSL's shM; without it each
+    // line's side away from the light a red stripe, the side towards it a bluish-white one)
+    rh = rh ? rh.add(F.hr) : F.hr;
     // (WP-WGPU3F: a wet face, skinShader.js wxSurf's wet skin under the weather's masks (uSkM.y): darker, glossier, sweat's sheen,
     // the beads and rivulets (render/tslBody.js wetSkinNode, as on the body's material: before the rest of wxSurf, in after()))
     if (WX && FU.uSkM) {

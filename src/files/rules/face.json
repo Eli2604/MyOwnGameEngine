@@ -56,7 +56,30 @@
     "naso": { "rest": 0.3, "smile": 0.9, "lipUp": 0.6 },
     "frown": { "rest": 0.0, "down": 1.0, "halfX": 0.009, "y0": 0.03, "y1": 0.055 },
     "depth": 0.0003,
-    "dark": 0.18,
+    "dark": 0.09,
+    "crease": {
+      "_": "WP-AGESKIN3 (the lead's shot at 75 and 0.5 m: the forehead's lines and the crow's feet drawn as even red and bluish-white stripes). A line is a crease: shading from its relief, not paint. Each line's cross-section (c = 0.5 + 0.5 cos of its phase, 1 on the line): (1 + ridge) × c^sharp − ridge × c^(sharp × wide): the fold, with a low lit ridge each side of it. redFollow: how much of the lines' relief the skin's red light sees (operator/shader.js sN0, the light under the skin; 0 was the pores' 0: each line's side away from the light a red stripe, the side towards it a bluish-white one, the stripes the lead saw); the shader puts redFollow / skinRelief.json redFollow of it into shM. spec: the specular (sOil) less in the fold by this × its depth (the crease's occlusion). dark (above): the colour in the fold only, slight.",
+      "ridge": 0.4,
+      "wide": 0.3,
+      "redFollow": 0.8,
+      "spec": 0.5
+    },
+    "vary": {
+      "_": "WP-AGESKIN3: the lines not parallel copies, at the close and near rungs (uSkM.z not 1; the far rung's lines regular, as before). One value noise over the head (f, 1/m) bends the forehead's lines and the crow's feet's rays by up to ± bend / 2 of their spacing (the spacing and the curve vary); each line its own value noise along it (forehead: |x| × lenF; the crow's feet: the distance from the eye's corner × fan.lenF) through smoothstep(len): the lines broken, their lengths and depths each their own.",
+      "f": 110,
+      "bend": 0.8,
+      "lenF": 45,
+      "len": [0.2, 0.65]
+    },
+    "fan": {
+      "_": "WP-AGESKIN3: the crow's feet as rays fanning out from the eye's outer corner c ([|x|, y] head-local m), rays a radian (their spacing 1 / rays rad), sharp their profile's power, lenF (1/m) the noise along each ray (its length); the rays that reach in under the eye (old: the crow's feet's mask, old.crowX) shallower: their depth × under where |x| is below c's + underX[0], full from c's + underX[1] (fine, short lines over the eye bags).",
+      "c": [0.044, 0.0165],
+      "rays": 5,
+      "sharp": 6,
+      "lenF": 160,
+      "under": 0.5,
+      "underX": [-0.006, 0.004]
+    },
     "brows": {
       "_": "FEAT-347 (WP-FACEEMO): the brow action units on the forehead. frontalis (the forehead's lines, AU1 and AU2): the inner brows raised (B[0] > 0: browInnerUp) line its middle (|x| under mid, faded over midFade), the outer (B[1] > 0: browOuterUp) its sides; spread: how much of each reaches the other's part; arch (m): the lines bowed up in the middle by the inner brows raised (the worried forehead's omega). corrugator (the frown's upright lines, AU4): a second pair at x2 (|x|, m) leaning out by tilt as they rise, by the brows drawn down, second its share. procerus: the short level lines across the nose's root at y (head-local, m) within halfX, height h (m), by the brows drawn down (weight down).",
       "frontalis": { "mid": 0.02, "midFade": 0.02, "spread": 0.45, "arch": 0.004 },

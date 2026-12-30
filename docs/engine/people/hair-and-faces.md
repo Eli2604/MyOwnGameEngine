@@ -406,6 +406,19 @@ hair, on both paths. Four causes, four fixes, the same on WebGL (`hairCardMateri
 | The lobes as sharp where the strand turns within a pixel (WebGPU's tangent comes from the screen's derivatives, noisy at a card's edge) | specular anti-aliasing: β widened to sqrt(β² + (`aa` × |fwidth(T)|)²) |
 | Without the TAA (WebGPU, or the TAA off) the still dither's lone pixels at partial coverage | the coverage sharpened by smoothstep(`sharp`) before the dither (with the TAA the moving dither is averaged as before) |
 
+**The hairline without speckle** (WP-AGESKIN3; `hairCards.json alpha.edge.crisp`): after WP-AGESKIN2 the lead's WebGL shot
+at 0.5 m still showed the grey hair's edge at the forehead and temples as a salt-and-pepper of single pixels. human.html's
+default WebGL frame has MSAA (the stage's canvas is antialiased; on high and ultra the skin SSS draws into a 4-sample
+target), so the cards went through alpha to coverage with their coverage as it was, and the GPU (D3D through ANGLE)
+dithers a partial coverage over a fixed screen pattern of samples and pixels: every faint strand and every partly covered
+patch of the fringe a still speckle, which no TAA averages. The coverage is now sharpened to its own pixel first
+("sharpened alpha to coverage"): `clamp((a − mid) / max(fwidth(a) × px, 1e-4) + 0.5, 0, 1)`, so a pixel is wholly in or
+out of a strand except across the strand's edge, where the samples antialias it. It is applied with MSAA always and,
+without MSAA, where there is no TAA (before the still dither, which then works on the edges only; the WebGPU port,
+`hairCardNode`, the same). Brown and grey hair take the same path (the grey is the groom's colour, sim/groom.js); grey
+showed it more against the skin. A side effect: the mixed hair-and-skin pixels at the hairline now mark the skin SSS's
+mask (render/skinSSS.js, the skin's alpha below 0) as one surface or the other coherently, not pixel by pixel.
+
 **Left**: strands as line geometry on ultra (the fine strand cards, 20 %, stand for them); beards as cards (done:
 [FEAT-357](#beards-that-hold-up-feat-357)); the far-face bake does not read the cards; on the WebGPU path, the moving dither and the outward normal on
 back faces.

@@ -18,16 +18,30 @@
  * 45 years and under, 1 by ~75; face.json wrinkles.old): the forehead's, the crow's feet's and the folds' rest weights up, the
  * relief deeper, the forehead's furrows wider, the crow's feet reaching in under the eyes (the lines over the eye bags).
  *
+ * FEAT-455 stage 3 (WP-AGESKIN3; the lead's shot at 75, 0.5 m: the forehead's lines and the crow's feet even, parallel stripes,
+ * red and bluish-white). The cause: their relief was in the bump (sh) but not in the red's normal (shM: operator/shader.js
+ * sN0, the light under the skin), so each line's side away from the light kept its red and lost its green and blue (a red
+ * stripe), the side towards it the reverse (bluish-white); and the lines were one cosine, evenly spaced copies. Now: the relief
+ * in the red's normal too (face.json wrinkles.crease.redFollow), each line a fold with a low ridge each side (crease), the
+ * fold's colour a little darker and its specular less (dark, crease.spec: the occlusion), and at the close and near rungs
+ * (uSkM.z not 1) the lines bent by one noise and each broken and deepened by its own (wrinkles.vary); the crow's feet rays
+ * fanning out from the eye's outer corner, shallower where they reach in under the eye (wrinkles.fan).
+ *
  *   WRINKLES                     the numbers
  *   wrinkleAge(age, sculpt, aw)  the age the wrinkles read: his looks' age (0..1) past 0.35, the sculpt's own, the static amount
- *   wrinkleMasks(h, o, W, upIn, kO)  each mask at a head-local point at rest (0..1; the lines' pattern in it; upIn: the arch's
- *                                raise; kO the old ramp)
+ *   wrinkleMasks(h, o, W, upIn, kO, vary)  each mask at a head-local point at rest (≤ 1, a little below 0 on a fold's ridges; the
+ *                                lines' pattern in it; upIn: the arch's raise; kO the old ramp; vary 1 the close and near rungs')
  *   wrinkleWeights(B, G, ag, o, W, kO) each weight for a face pose's B (brows in, out, corners, upper lip) and G (squint: G[2]),
  *                                age 0..1, the old ramp kO 0..1
- *   WRINKLE_GLSL                 the same in the fragment (skinSurf: h, ax, E, de, ag, sc, sh in scope)
+ *   wrinkleLines(h, B, G, ag, kO, vary)  the lines' sum (the fragment's `lines`)
+ *   wrinkleShade(lines, ag, kO)  → { col, oil, h, hRed }: the colour's and specular's factors, the relief and the red's share of it
+ *   crease(q, s, x, vary)        a line's cross-section at phase q (the shader's wkC); h31, vn the operator's noise in JS
+ *   WRINKLE_FN, WRINKLE_GLSL     the same in the fragment (WRINKLE_FN before skinSurf; WRINKLE_GLSL in it: h, ax, E, de, ag, kO,
+ *                                sc, sh, shM, sOil in scope)
  */
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 import { SMS } from '../render/skinLook.js';
+import { RELIEF_RED } from '../render/skinRelief.js';
 
 export const WRINKLES = FACE_RULES.wrinkles;
 const ss = (a, b, x) => {
@@ -35,6 +49,7 @@ const ss = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 const sq = (x) => x * x;
+const fract = (x) => x - Math.floor(x);
 /** The eyes' middles as the skin's painting has them (garment.js skinSurf E). */
 export const WRINKLE_EYE = [0.031, 0.017, 0.071];
 const BR = WRINKLES.brows, FRO = BR.frontalis, COR = BR.corrugator, PRO = BR.procerus;
@@ -45,20 +60,55 @@ export function wrinkleAge(age = 0, sculpt = 0, ageWrinkles = 0) {
   return Math.min(Math.max(1, WRINKLES.age.max ?? 1), adult + (WRINKLES.age.over ?? 0) * Math.max(0, age - 1));
 }
 
-/** Each mask at a head-local point at rest (the fine line pattern's anti-alias fade left out: the shader's aF). */
-export function wrinkleMasks(h, o = {}, W = WRINKLES, upIn = 0, kO = 0) {
+/** shader.js h31 and vn (the operator's hash and value noise) in JS: the lines' variation as the fragment has it. */
+export function h31(p) {
+  const q = p.map((v) => fract(v * 0.3183099 + 0.1) * 17);
+  return fract(q[0] * q[1] * q[2] * (q[0] + q[1] + q[2]));
+}
+export function vn(x) {
+  const i = x.map(Math.floor), f = x.map((v, k) => {
+    const t = v - i[k];
+    return t * t * (3 - 2 * t);
+  });
+  let s = 0;
+  for (let k = 0; k < 8; k++) {
+    const o = [k & 1, (k >> 1) & 1, k >> 2];
+    s += o.reduce((w, b, j) => w * (b ? f[j] : 1 - f[j]), 1) * h31([i[0] + o[0], i[1] + o[1], i[2] + o[2]]);
+  }
+  return s;
+}
+/**
+ * (WP-AGESKIN3) A line's cross-section at phase q (an integer on the line): the fold, (1 + ridge) c^s, less ridge c^(wide s), a
+ * low lit ridge each side (face.json wrinkles.crease); with vary (the close and near rungs) × its own length's noise along it
+ * at x (vary.len): the line broken, its depth its own. The shader's wkC.
+ */
+export function crease(q, s, x, vary = 0, W = WRINKLES) {
+  const C = W.crease, c = 0.5 + 0.5 * Math.cos(q * 2 * Math.PI);
+  const p = (1 + C.ridge) * Math.pow(c, s) - C.ridge * Math.pow(c, C.wide * s);
+  return vary ? p * ss(W.vary.len[0], W.vary.len[1], vn([x, Math.floor(q + 0.5), 1])) : p;
+}
+
+/**
+ * Each mask at a head-local point at rest (the fine line pattern's anti-alias fade left out: the shader's aF). vary 1: the
+ * close and near rungs' lines (bent, broken, each its own; face.json wrinkles.vary), 0 the far rung's regular ones.
+ */
+export function wrinkleMasks(h, o = {}, W = WRINKLES, upIn = 0, kO = 0, vary = 0) {
   const [x, y, z] = h, ax = Math.abs(x), E = WRINKLE_EYE;
   const de = Math.hypot(ax - E[0], y - E[1], z - E[2]);
   const clear = ss(W.eyeClear * 0.8, W.eyeClear, de);
-  const F = W.fore, C = W.crow, R = W.frown, B = W.brows, FR = B.frontalis, CO = B.corrugator, PR = B.procerus, OL = W.old ?? {};
+  const F = W.fore, C = W.crow, R = W.frown, B = W.brows, FR = B.frontalis, CO = B.corrugator, PR = B.procerus, OL = W.old ?? {}, V = W.vary, FA = W.fan;
+  // (WP-AGESKIN3: one noise bends the lines, the spacing and the curve each place's own)
+  const wv = vary ? vn([x * V.f, y * V.f, z * V.f]) - 0.5 : 0;
   // (the lines bowed up in the middle by the inner brows raised)
-  const yA = y - FR.arch * Math.max(0, upIn) * (1 - ss(0, F.halfW, ax));
-  o.fore = ss(F.y0, F.y0 + 0.008, y) * (1 - ss(F.y1 - 0.008, F.y1, y)) * (1 - ss(F.halfW * 0.7, F.halfW, ax)) * (z > 0.06 ? 1 : 0) * Math.pow(0.5 + 0.5 * Math.cos((yA * F.freq + 0.3 * Math.sin(x * 60)) * 2 * Math.PI), F.sharp - (OL.sharp ?? 0) * kO) * clear;
+  const q = (y - FR.arch * Math.max(0, upIn) * (1 - ss(0, F.halfW, ax))) * F.freq + 0.3 * Math.sin(x * 60) + V.bend * wv;
+  o.fore = ss(F.y0, F.y0 + 0.008, y) * (1 - ss(F.y1 - 0.008, F.y1, y)) * (1 - ss(F.halfW * 0.7, F.halfW, ax)) * (z > 0.06 ? 1 : 0) * crease(q, F.sharp - (OL.sharp ?? 0) * kO, x * V.lenF, vary, W) * clear;
   o.mid = 1 - ss(FR.mid, FR.mid + FR.midFade, ax);
   // (FEAT-455 stage 2: old, reaching in under the eyes: crowX, crowDown, crowH by kO)
-  const axo = ax + (OL.crowX ?? 0) * kO;
-  o.crow = ss(C.x0, C.x0 + 0.004, axo) * (1 - ss(C.x1 - 0.008, C.x1, ax)) * (1 - ss(0, C.halfH + (OL.crowH ?? 0) * kO, Math.abs(y - E[1] + (OL.crowDown ?? 0) * kO))) * Math.pow(0.5 + 0.5 * Math.cos(((y - E[1]) * 260 + ax * 90) * 2 * Math.PI), 6) * clear;
-  o.naso = Math.exp(-sq((ax - 0.018 - (-0.012 - y) * 0.35) / 0.0035)) * ss(-0.05, -0.042, y) * ss(-0.012, -0.02, y) * ss(0.07, 0.08, z) * 0.45 * clear;
+  // (WP-AGESKIN3: rays fanning out from the eye's outer corner, fan.c; shallower where they reach in under the eye)
+  const axo = ax + (OL.crowX ?? 0) * kO, cx = ax - FA.c[0], cy = y - FA.c[1], r = Math.hypot(cx, cy);
+  o.crow = ss(C.x0, C.x0 + 0.004, axo) * (1 - ss(C.x1 - 0.008, C.x1, ax)) * (1 - ss(0, C.halfH + (OL.crowH ?? 0) * kO, Math.abs(y - E[1] + (OL.crowDown ?? 0) * kO)))
+    * crease(Math.atan2(cy, cx) * FA.rays + V.bend * wv, FA.sharp, r * FA.lenF, vary, W) * (FA.under + (1 - FA.under) * ss(FA.c[0] + FA.underX[0], FA.c[0] + FA.underX[1], ax)) * clear;
+  o.naso = Math.exp(-sq((ax - 0.0138 + 0.35 * y) / 0.0035)) * ss(-0.05, -0.042, y) * ss(-0.012, -0.02, y) * ss(0.07, 0.08, z) * 0.45 * clear;
   o.frown = (Math.exp(-sq((ax - 0.006) / 0.0012)) + CO.second * Math.exp(-sq((ax - CO.x2 - CO.tilt * (y - R.y0)) / 0.0012))) * ss(R.y0, R.y0 + 0.006, y) * (1 - ss(R.y1 - 0.006, R.y1, y)) * ss(0.08, 0.09, z) * (1 - ss(R.halfX + CO.x2 - 0.006, R.halfX + CO.x2 - 0.002, ax)) * clear;
   o.proc = Math.exp(-sq((y - PR.y) / PR.h)) * (1 - ss(PR.halfX * 0.6, PR.halfX, ax)) * ss(0.08, 0.09, z) * clear;
   return o;
@@ -77,10 +127,20 @@ export function wrinkleWeights(B, G, ag, o = {}, W = WRINKLES, kO = 0) {
   o.proc = W.brows.procerus.down * down;
   return o;
 }
-/** The lines' sum at a point for a pose (the fragment's `lines`: its darkness × dark, its relief × depth); kO the old ramp. */
-export function wrinkleLines(h, B, G, ag, kO = 0) {
-  const m = wrinkleMasks(h, {}, WRINKLES, B?.[0] ?? 0, kO), w = wrinkleWeights(B, G, ag, {}, WRINKLES, kO);
+/** The lines' sum at a point for a pose (the fragment's `lines`: its darkness × dark, its relief × depth); kO the old ramp; vary as wrinkleMasks'. */
+export function wrinkleLines(h, B, G, ag, kO = 0, vary = 0) {
+  const m = wrinkleMasks(h, {}, WRINKLES, B?.[0] ?? 0, kO, vary), w = wrinkleWeights(B, G, ag, {}, WRINKLES, kO);
   return m.fore * (w.foreOut + (w.foreIn - w.foreOut) * m.mid) + 0.6 * m.crow * w.crow + 0.8 * m.naso * w.naso + m.frown * w.frown + m.proc * w.proc;
+}
+/** The red's share of the lines' relief in shM (the shader's: shM × skinRelief.json redFollow is what the red sees). */
+export const WRINKLE_RED = (WRINKLES.crease?.redFollow ?? 0) / RELIEF_RED;
+/**
+ * (WP-AGESKIN3) What the lines do to the skin at a point (lines: wrinkleLines'): its colour × col and its specular (sOil) × oil, in
+ * the fold only; h the relief's height (m, < 0 in the fold, > 0 on its ridges), hRed the red's (the shader's shM).
+ */
+export function wrinkleShade(lines, ag, kO = 0, W = WRINKLES) {
+  const lp = Math.max(lines, 0), h = -W.depth * (1 + W.age.deeper * ag + (W.old?.deeper ?? 0) * kO) * lines;
+  return { col: 1 - W.dark * lp, oil: 1 - W.crease.spec * lp, h, hRed: WRINKLE_RED * h };
 }
 
 // (short literals, WP-AGESKIN2: no leading 0, no trailing zeros, '1.' not '1.0': the figure's program at its size budget)
@@ -88,18 +148,29 @@ const f = (v) => {
   const s = (+v).toFixed(6).replace(/0+$/, '').replace(/^(-?)0\./, '$1.');
   return s === '.' || s === '-.' ? '0.' : s;
 };
-const W = WRINKLES, F = W.fore, C = W.crow, N = W.naso, R = W.frown, OL = W.old ?? {};
-/** In skinSurf after the brows and lips (h, ax, E, de, ag, kO (render/skinLook.js: the old ramp), sc, sh in scope; uFB, uFG the pose). */
-export const WRINKLE_GLSL = `{float bIn=max(uFB.x,0.),bOu=max(uFB.y,0.);float wc=${SMS}(${f(W.eyeClear * 0.8)},${f(W.eyeClear)},length(vec3(ax,h.y,h.z)-vec3(${f(WRINKLE_EYE[0])},${f(WRINKLE_EYE[1])},${f(WRINKLE_EYE[2])})));
- float wFo=${SMS}(${f(F.y0)},${f(F.y0 + 0.008)},h.y)*(1.-${SMS}(${f(F.y1 - 0.008)},${f(F.y1)},h.y))*(1.-${SMS}(${f(F.halfW * 0.7)},${f(F.halfW)},ax))*step(.06,h.z)*pow(.5+.5*cos(((h.y-${f(FRO.arch)}*bIn*(1.-${SMS}(0.,${f(F.halfW)},ax)))*${f(F.freq)}+.3*sin(h.x*60.))*6.2832),${f(F.sharp)}-${f(OL.sharp ?? 0)}*kO)*wc;
- float wCr=${SMS}(${f(C.x0)},${f(C.x0 + 0.004)},ax+${f(OL.crowX ?? 0)}*kO)*(1.-${SMS}(${f(C.x1 - 0.008)},${f(C.x1)},ax))*(1.-${SMS}(0.,${f(C.halfH)}+${f(OL.crowH ?? 0)}*kO,abs(h.y-${f(WRINKLE_EYE[1])}+${f(OL.crowDown ?? 0)}*kO)))*pow(.5+.5*cos(((h.y-${f(WRINKLE_EYE[1])})*260.+ax*90.)*6.2832),6.)*aF(300.)*wc;
- float wNa=exp(-sq((ax-.018-(-.012-h.y)*.35)/.0035))*${SMS}(-.05,-.042,h.y)*${SMS}(-.012,-.02,h.y)*${SMS}(.07,.08,h.z)*.45*wc;
- float wFr=(exp(-sq((ax-.006)/.0012))+${f(COR.second)}*exp(-sq((ax-${f(COR.x2)}-${f(COR.tilt)}*(h.y-${f(R.y0)}))/.0012)))*${SMS}(${f(R.y0)},${f(R.y0 + 0.006)},h.y)*(1.-${SMS}(${f(R.y1 - 0.006)},${f(R.y1)},h.y))*${SMS}(.08,.09,h.z)*(1.-${SMS}(${f(R.halfX + COR.x2 - 0.006)},${f(R.halfX + COR.x2 - 0.002)},ax))*wc;
- float wPr=exp(-sq((h.y-${f(PRO.y)})/${f(PRO.h)}))*(1.-${SMS}(${f(PRO.halfX * 0.6)},${f(PRO.halfX)},ax))*${SMS}(.08,.09,h.z)*wc;
- float wMid=1.-${SMS}(${f(FRO.mid)},${f(FRO.mid + FRO.midFade)},ax);
- float bUp=max(max(uFB.x,uFB.y),0.),bSm=max(uFB.z,0.),bLu=max(uFB.w,0.),bDn=max(-uFB.x,0.);
+const W = WRINKLES, F = W.fore, C = W.crow, N = W.naso, R = W.frown, OL = W.old ?? {}, CR = W.crease, V = W.vary, FA = W.fan;
+/**
+ * (WP-AGESKIN3) A line's cross-section, crease(): its phase q, its power s, x its length's noise's place along it (uSkM.z not 1,
+ * the close and near rungs; the far rung's whole). Before skinSurf (garment.js: smS defined, vn, uSkM in scope).
+ */
+export const WRINKLE_FN = `float wkC(float q,float s,float x){float c=.5+.5*cos(q*6.2832);return(${f(1 + CR.ridge)}*pow(c,s)-${f(CR.ridge)}*pow(c,${f(CR.wide)}*s))*(uSkM.z!=1.?${SMS}(${f(V.len[0])},${f(V.len[1])},vn(vec3(x,floor(q+.5),1.))):1.);}`;
+/**
+ * In skinSurf after the brows and lips (h, ax, E, de (the eye's middle's distance: WRINKLE_EYE's), ag, kO (render/skinLook.js: the
+ * old ramp), sc, sh, shM, sOil in scope; uFB, uFG the pose). WP-AGESKIN3: the lines bent by one noise (wv) and each its own
+ * (wkC), the crow's feet rays from the eye's corner; their relief in the red's normal too (shM × WRINKLE_RED), the fold's colour
+ * and specular a little less.
+ */
+export const WRINKLE_GLSL = `{float bIn=max(uFB.x,0.),bOu=max(uFB.y,0.),wc=${SMS}(${f(W.eyeClear * 0.8)},${f(W.eyeClear)},de),wv=uSkM.z!=1.?${f(V.bend)}*vn(h*${f(V.f)})-${f(V.bend / 2)}:0.;
+ float wFo=${SMS}(${f(F.y0)},${f(F.y0 + 0.008)},h.y)*${SMS}(${f(F.y1)},${f(F.y1 - 0.008)},h.y)*${SMS}(${f(F.halfW)},${f(F.halfW * 0.7)},ax)*step(.06,h.z)*wkC((h.y-${f(FRO.arch)}*bIn*${SMS}(${f(F.halfW)},0.,ax))*${f(F.freq)}+.3*sin(h.x*60.)+wv,${f(F.sharp)}-${f(OL.sharp ?? 0)}*kO,h.x*${f(V.lenF)})*wc;
+ vec2 wq=vec2(ax-${f(FA.c[0])},h.y-${f(FA.c[1])});
+ float wCr=${SMS}(${f(C.x0)},${f(C.x0 + 0.004)},ax+${f(OL.crowX ?? 0)}*kO)*${SMS}(${f(C.x1)},${f(C.x1 - 0.008)},ax)*${SMS}(${f(C.halfH)}+${f(OL.crowH ?? 0)}*kO,0.,abs(h.y-${f(WRINKLE_EYE[1])}+${f(OL.crowDown ?? 0)}*kO))*wkC(atan(wq.y,wq.x)*${f(FA.rays)}+wv,${f(FA.sharp)},length(wq)*${f(FA.lenF)})*mix(${f(FA.under)},1.,${SMS}(${f(FA.c[0] + FA.underX[0])},${f(FA.c[0] + FA.underX[1])},ax))*aF(300.)*wc;
+ float wNa=exp(-sq((ax-.0138+.35*h.y)/.0035))*${SMS}(-.05,-.042,h.y)*${SMS}(-.012,-.02,h.y)*${SMS}(.07,.08,h.z)*.45*wc;
+ float wFr=(exp(-sq((ax-.006)/.0012))+${f(COR.second)}*exp(-sq((ax-${f(COR.x2)}-${f(COR.tilt)}*(h.y-${f(R.y0)}))/.0012)))*${SMS}(${f(R.y0)},${f(R.y0 + 0.006)},h.y)*${SMS}(${f(R.y1)},${f(R.y1 - 0.006)},h.y)*${SMS}(.08,.09,h.z)*${SMS}(${f(R.halfX + COR.x2 - 0.002)},${f(R.halfX + COR.x2 - 0.006)},ax)*wc;
+ float wPr=exp(-sq((h.y-${f(PRO.y)})/${f(PRO.h)}))*${SMS}(${f(PRO.halfX)},${f(PRO.halfX * 0.6)},ax)*${SMS}(.08,.09,h.z)*wc;
+ float wMid=${SMS}(${f(FRO.mid + FRO.midFade)},${f(FRO.mid)},ax);
+ float bUp=max(bIn,bOu),bSm=max(uFB.z,0.),bLu=max(uFB.w,0.),bDn=max(-uFB.x,0.);
  // (the ICT head's own shapes' raise past the pose's (uWrk.x, skinA6.js: bUp) on the whole forehead)
  float bX=bUp>max(bIn,bOu)+.001?bUp:0.,fIn=max(max(bIn,${f(FRO.spread)}*bOu),bX),fOu=max(max(bOu,${f(FRO.spread)}*bIn),bX);
- float lines=wFo*(${f(F.rest)}*(.4+.6*ag)+${f(OL.fore ?? 0)}*kO+${f(F.brows)}*mix(fOu,fIn,wMid))+.6*wCr*(${f(C.rest)}*ag+${f(OL.crow ?? 0)}*kO+${f(C.smile)}*bSm+${f(C.squint)}*max(uFG.z,0.))
-  +.8*wNa*(${f(N.rest)}*(.3+.7*ag)+${f(OL.naso ?? 0)}*kO+${f(N.smile)}*bSm+${f(N.lipUp)}*bLu)+wFr*(${R.rest ? f(R.rest) + '*ag+' : ''}${f(R.down)}*bDn)+wPr*${f(PRO.down)}*bDn;
- sc*=1.-${f(W.dark)}*lines;sh-=${f(W.depth)}*(1.+${f(W.age.deeper)}*ag+${f(OL.deeper ?? 0)}*kO)*lines;}`;
+ float lines=wFo*(${f(F.rest * 0.4)}+${f(F.rest * 0.6)}*ag+${f(OL.fore ?? 0)}*kO+${F.brows === 1 ? '' : f(F.brows) + '*'}mix(fOu,fIn,wMid))+wCr*(${f(0.6 * C.rest)}*ag+${f(0.6 * (OL.crow ?? 0))}*kO+${f(0.6 * C.smile)}*bSm+${f(0.6 * C.squint)}*max(uFG.z,0.))
+  +wNa*(${f(0.8 * N.rest * 0.3)}+${f(0.8 * N.rest * 0.7)}*ag+${f(0.8 * (OL.naso ?? 0))}*kO+${f(0.8 * N.smile)}*bSm+${f(0.8 * N.lipUp)}*bLu)+wFr*${R.rest ? '(' + f(R.rest) + '*ag+' + f(R.down) + '*bDn)' : (R.down === 1 ? '' : f(R.down) + '*') + 'bDn'}+wPr*${f(PRO.down)}*bDn;
+ float wl=max(lines,0.),wd=${f(W.depth)}*(1.+${f(W.age.deeper)}*ag+${f(OL.deeper ?? 0)}*kO)*lines;sc*=1.-${f(W.dark)}*wl;sOil*=1.-${f(CR.spec)}*wl;sh-=wd;shM-=${f(WRINKLE_RED.toFixed(3))}*wd;}`;

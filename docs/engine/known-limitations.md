@@ -426,6 +426,16 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   further look in skinSurf needs something else taken out first. (WP-AGESKIN) WP-AGESKIN2 made room for the old look by
   short literals (eyeShade.js, skinA6.js, faceWrinkles.js: no leading 0) and a short name for smoothstep in the
   wrinkles and the skin's look (`#define smS smoothstep`, render/skinLook.js SMS): ~50 characters under where it was.
+  WP-AGESKIN3's creases (~170 characters more: `wkC`, the noise, the fan, the red's share) were paid for by the same short
+  name on 31 more of skinSurf's, the eye's and the garments' smoothsteps (those no test or other file quotes): about 50
+  under where it was again.
+- **The wrinkles' variation is the close and near rungs'** (uSkM.z not 1): the far rung keeps the regular, unbroken lines
+  (sub-pixel there). **The under-eye lines are the crow's feet's rays** reaching in under the eye, shallower; they do
+  not follow the lower lid's curve as concentric arcs. (WP-AGESKIN3)
+- **The hair cards' sharpened coverage** (hairCards.json `alpha.edge.crisp`): a faint, even area of coverage (strands
+  finer than a pixel, the atlas's coarse mips) is drawn wholly or not at all by `mid`, so a fringe far off reads as
+  clumps with clean edges rather than a soft haze; the atlas's `mipBoost` keeps most of it in. On WebGPU (no alpha to
+  coverage on that path) the still dither stays, on the strands' edges only. (WP-AGESKIN3)
 - **The old look's lip lines and paler, drier lips are the close rung's** (sim/lipCracks.js: the lips' texture is drawn
   at the skin's close rung only); further off an old mouth is thinner and its corners down, not lined. (WP-AGESKIN2)
 - **The thin skin of old age is a tint, not more light through it**: the temples, under the eyes and the backs of the

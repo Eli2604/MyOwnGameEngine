@@ -3363,6 +3363,20 @@ export const CHECKS = {
       steps: ['4 m (`/human.html?age=45&dist=4`) and 1.5 m (`/human.html?age=45&dist=1.5`): the highlight on the forehead and cheeks uneven in strength, not one smooth sheen.',
         'The same on WebGPU (`/human.html?age=45&dist=4&stagegpu=webgpu`).'],
       answer: 'Does the skin still read plastic at 1.5 or 4 m? Is the sheen now blotchy?', state: 'waiting' },
+    // (WP-AGESKIN3, round 361: the lead's shot after WP-AGESKIN2)
+    { wp: 'WP-AGESKIN3', title: 'Wrinkles that read as creases, not red and blue stripes, at 75 and 90', link: '/human.html?age=75&dist=0.5',
+      steps: ['Open 75 (`/human.html?age=75&dist=0.5`) and 90 (`/human.html?age=90&dist=0.5`): the forehead lines and the crow\'s feet are shading, a dark fold with a softer lit edge beside it, the skin\'s own colour; no red and bluish-white bands.',
+        'The forehead lines are not evenly spaced copies: some longer, some broken, some deeper, a little curved; the crow\'s feet fan out from the eye\'s outer corner, the lines under the eye finer and shorter.',
+        'Smile or raise the brows in the Face tab: the lines deepen where they did before.',
+        '20 (`/human.html?age=20&dist=0.5`) and 45 (`/human.html?age=45&dist=0.5`): as before, the faint lines no stripier. At 1.5 m (`/human.html?age=75&dist=1.5`) the lines still read.',
+        'The same on WebGPU (`/human.html?age=75&dist=0.5&stagegpu=webgpu`).'],
+      answer: 'Do the lines read as creases in the skin now? Too deep, too faint, too broken anywhere? Do 20 and 45 look as before?', state: 'waiting' },
+    { wp: 'WP-AGESKIN3', title: 'The grey hairline without a salt-and-pepper speckle, WebGL', link: '/human.html?age=75&dist=0.5',
+      steps: ['Grey hair at 75 (`/human.html?age=75&dist=0.5`): the hair\'s edge at the forehead and the temples is strands with soft edges, no field of single light pixels on the skin.',
+        'The default brown hair (`/human.html?dist=0.5`): no dark speckle along the hairline either.',
+        'At 1.5 m (`/human.html?age=75&dist=1.5`) the fringe still looks like hair, not hard clumps.',
+        'WebGPU (`/human.html?age=75&dist=0.5&stagegpu=webgpu`): no worse than before.'],
+      answer: 'Is the hairline clean now? Does the fringe look too clumpy or too thin anywhere?', state: 'waiting' },
   ],
   // ---- cables and ropes in the Objects editor, the frigate rigged with them (WP-OBJCABLE, round 348)
   'FEAT-450': [

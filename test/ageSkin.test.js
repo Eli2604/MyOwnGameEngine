@@ -197,13 +197,16 @@ test('WP-AGESKIN2: the old lines deeper and wider; the crow\'s feet reach under 
   assert.deepEqual(wrinkleWeights(zero, zero, 0.5), wrinkleWeights(zero, zero, 0.5, {}, undefined, 0), 'kO 0: as before');
   const w0 = wrinkleWeights(zero, zero, 0.87), w1 = wrinkleWeights(zero, zero, 0.87, {}, undefined, 1);
   assert.ok(w1.fore > w0.fore && w1.crow > w0.crow && w1.naso > w0.naso);
-  // (under the eye, over the eye bag: the crow's feet's mask by the old ramp)
+  // (under the eye, over the eye bag: the crow's feet's mask by the old ramp; WP-AGESKIN3: rays from the eye's corner, so swept
+  // over a patch under the eye (a single upright line meets one ray at most), and fine there: × fan.under)
   let m0 = 0, m1 = 0;
-  for (let y = -0.008; y <= 0.002; y += 0.0005) {
-    m0 = Math.max(m0, wrinkleMasks([0.035, y, 0.085], {}).crow);
-    m1 = Math.max(m1, wrinkleMasks([0.035, y, 0.085], {}, undefined, 0, 1).crow);
+  for (let x = 0.03; x <= 0.04; x += 0.001) {
+    for (let y = -0.008; y <= 0.008; y += 0.0005) {
+      m0 = Math.max(m0, wrinkleMasks([x, y, 0.085], {}).crow);
+      m1 = Math.max(m1, wrinkleMasks([x, y, 0.085], {}, undefined, 0, 1).crow);
+    }
   }
-  assert.ok(m0 < 0.01 && m1 > 0.3, `${m0} ${m1}`);
+  assert.ok(m0 < 0.01 && m1 > 0.25, `${m0} ${m1}`);
   assert.ok(wrinkleLines([0, 0.07, 0.1], zero, zero, 0.87, 1) >= wrinkleLines([0, 0.07, 0.1], zero, zero, 0.87, 0));
 });
 
@@ -221,4 +224,100 @@ test('WP-AGESKIN2: the skin\'s old look in the GLSL from the rules (kO, spots, t
   assert.match(skin, /OL\.thin\.hand/);
   assert.match(skin, /BU\.oil\.f/);
   assert.match(face, /WO\.crowX/);
+});
+
+// WP-AGESKIN3 (FEAT-455 stage 3; the lead's shot at 75, 0.5 m: the forehead's lines and the crow's feet even, parallel stripes,
+// red and bluish-white; the hairline a salt-and-pepper speckle). The lines are creases now: their relief in the red's normal too
+// (shM), a fold with a low ridge each side, the fold a little darker and less specular; bent and broken by noise at the close and
+// near rungs; the crow's feet rays from the eye's corner. The hair cards' coverage sharpened to its pixel before alpha to coverage.
+test('WP-AGESKIN3: a wrinkle is a crease: its relief in the red\'s normal, a fold with ridges, the colour only a little darker', async () => {
+  const { crease, wrinkleShade, WRINKLE_RED, WRINKLES, WRINKLE_GLSL, WRINKLE_FN } = await import('../src/operator/faceWrinkles.js');
+  const { RELIEF_RED } = await import('../src/render/skinRelief.js');
+  const C = WRINKLES.crease;
+  // (the red sees redFollow of the relief: shM × skinRelief.json redFollow; 0 was the red and bluish-white stripes)
+  assert.ok(C.redFollow >= 0.5 && C.redFollow <= 1, 'most of a crease in the red\'s normal');
+  assert.ok(Math.abs(WRINKLE_RED * RELIEF_RED - C.redFollow) < 1e-9);
+  const s = wrinkleShade(1, 0.8, 1);
+  assert.ok(s.h < 0 && Math.abs(s.hRed / s.h - WRINKLE_RED) < 1e-9, 'the fold sunk, the red\'s share of it');
+  assert.ok(s.col > 0.85 && s.col < 1, `the fold's colour only a little darker: ${s.col}`);
+  assert.ok(s.oil < 1, 'less specular in the fold (its occlusion)');
+  assert.deepEqual([wrinkleShade(-0.1, 0.8, 1).col, wrinkleShade(-0.1, 0.8, 1).oil], [1, 1], 'a ridge not darkened');
+  // (the cross-section: 1 on the line, a low ridge beside it, nothing half a spacing off)
+  assert.ok(Math.abs(crease(0, 10, 0) - 1) < 1e-9);
+  const ridge = Math.min(...Array.from({ length: 30 }, (_, k) => crease(0.1 + k * 0.01, 10, 0)));
+  assert.ok(ridge < -0.03 && ridge > -0.3, `a ridge each side: ${ridge}`);
+  assert.ok(Math.abs(crease(0.5, 10, 0)) < 1e-6);
+  // (the shader the same)
+  assert.ok(WRINKLE_FN.startsWith('float wkC(float q,float s,float x)') && WRINKLE_FN.includes('uSkM.z!=1.?'), 'the noise at the close and near rungs only');
+  assert.match(WRINKLE_GLSL, /shM-=[\d.]+\*wd;/);
+  assert.match(WRINKLE_GLSL, /sOil\*=1\.-[\d.]+\*wl;/);
+  assert.match(WRINKLE_GLSL, /wkC\(atan\(wq\.y,wq\.x\)\*/, 'the crow\'s feet fan from the eye\'s corner');
+  assert.ok(WRINKLE_GLSL.includes('bDn=max(-uFB.x,0.);'), 'skinA6.js\'s anchor kept');
+  const { GARMENT_FRAG_FN } = await import('../src/operator/garment.js');
+  const i = GARMENT_FRAG_FN.indexOf(WRINKLE_FN);
+  assert.ok(i > GARMENT_FRAG_FN.indexOf('#define smS') && i < GARMENT_FRAG_FN.indexOf('void skinSurf'), 'wkC before skinSurf, after smS');
+  // (the WebGPU port: the red's share into n0, the same rules)
+  const face = read('src/render/tslFace.js'), mats = read('src/render/tslMaterials.js');
+  assert.match(face, /hr\.subAssign\(wd\.mul\(WRINKLE_RED\)\)/);
+  assert.match(face, /oil\.mulAssign\(one\.sub\(wl\.mul\(WK\.spec\)\)\)/);
+  assert.match(face, /atan\(wq\.y, wq\.x\)\.mul\(WFA\.rays\)/);
+  assert.match(mats, /rh = rh \? rh\.add\(F\.hr\) : F\.hr;/);
+});
+
+test('WP-AGESKIN3: the lines vary (spacing, length, depth) at the close and near rungs; the crow\'s feet fan out; the far rung as before', async () => {
+  const { wrinkleMasks, WRINKLES } = await import('../src/operator/faceWrinkles.js');
+  // the forehead's lines along |x| at their row: broken and of varied depth with the variation, even without it
+  const along = (vary) => {
+    const v = [];
+    for (let x = -0.045; x <= 0.045; x += 0.001) {
+      let m = 0;
+      for (let y = 0.07; y <= 0.078; y += 0.0002) m = Math.max(m, wrinkleMasks([x, y, 0.09], {}, undefined, 0, 1, vary).fore);
+      v.push(m);
+    }
+    return v;
+  };
+  const a0 = along(0), a1 = along(1);
+  assert.ok(Math.min(...a0.slice(15, -15)) > 0.8, 'the far rung: whole lines');
+  assert.ok(Math.min(...a1) < 0.2 && Math.max(...a1) > 0.6, `the close rung: broken, some whole (${Math.min(...a1).toFixed(2)}..${Math.max(...a1).toFixed(2)})`);
+  // the spacing: the lines' middles up the forehead at two places across it differ with the variation, alike without
+  const mids = (x, vary) => {
+    const out = [];
+    let prev = -1, up = false;
+    for (let y = 0.06; y <= 0.092; y += 0.00005) {
+      const f = wrinkleMasks([x, y, 0.09], {}, undefined, 0, 0, vary).fore;
+      if (f < prev && up && prev > 0.3) out.push(y);
+      up = f > prev;
+      prev = f;
+    }
+    return out;
+  };
+  const gaps = (m) => m.slice(1).map((y, k) => y - m[k]);
+  const g0 = gaps(mids(0.012, 0)), g1 = [...gaps(mids(-0.02, 1)), ...gaps(mids(0.025, 1))];
+  const spread = (g) => Math.max(...g) - Math.min(...g);
+  assert.ok(spread(g0) < 0.0008, `regular without: ${spread(g0)}`);
+  assert.ok(spread(g1) > 0.0015, `the spacing varies with it: ${spread(g1)}`);
+  // the crow's feet: round the eye's corner at a fixed distance, several rays (the mask up and down with the angle)
+  const F = WRINKLES.fan;
+  let peaks = 0, prev = 0, up = false;
+  for (let t = -0.7; t <= 0.7; t += 0.005) {
+    const m = wrinkleMasks([F.c[0] + 0.016 * Math.cos(t), F.c[1] + 0.016 * Math.sin(t), 0.06], {}).crow;
+    if (m < prev && up && prev > 0.3) peaks++;
+    up = m > prev;
+    prev = m;
+  }
+  assert.ok(peaks >= 4, `rays fanning out: ${peaks}`);
+});
+
+test('WP-AGESKIN3: the hair cards\' coverage sharpened to its pixel before alpha to coverage and the still dither (alpha.edge.crisp)', async () => {
+  const { HAIR_CARD_COLOUR, hairCardMaterial } = await import('../src/operator/hairCardMaterial.js');
+  const HC = JSON.parse(read('src/files/rules/hairCards.json'));
+  const K = HC.alpha.edge.crisp;
+  assert.ok(K.mid > HC.alpha.cut && K.mid < 1 && K.px > 0);
+  assert.equal(hairCardMaterial().userData.hair.uHcEdge.value.w, K.mid);
+  // (the coverage's derivative outside the branches, before any discard; the sharpening with MSAA always, without it where no TAA)
+  const iW = HAIR_CARD_COLOUR.indexOf('float hcAw = max(fwidth(hcA) *'), iD = HAIR_CARD_COLOUR.indexOf('discard;');
+  assert.ok(iW > 0 && iW < iD, 'fwidth before the first discard');
+  assert.ok(HAIR_CARD_COLOUR.includes('if (uHcMsaa > 0.5 || hcTaa < 0.5) hcA = clamp((hcA - uHcEdge.w) / hcAw + 0.5, 0.0, 1.0);'));
+  assert.ok(HAIR_CARD_COLOUR.indexOf('hcA = clamp((hcA - uHcEdge.w)') < HAIR_CARD_COLOUR.indexOf('hcIgn(gl_FragCoord'), 'before the dither');
+  assert.match(read('src/render/tslLook.js'), /a = clamp\(a\.sub\(edge\.w\)\.div\(max\(fwidth\(a\)\.mul\(HAIR_CARDS\.alpha\.edge\.crisp\.px\), 1e-4\)\)\.add\(0\.5\), 0\.0, 1\.0\);/);
 });

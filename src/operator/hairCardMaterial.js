@@ -43,6 +43,11 @@ import { DOM_U } from '../render/hairOpacity.js';
  *    turns across a pixel (specular anti-aliasing), the highlights scaled by the fragment's own coverage (a strand's faint edge
  *    not lit as a whole strand), each strand's highlight shift faded out where the strands are finer than a pixel, and without
  *    the TAA the coverage sharpened before the still dither (fewer lone pixels along the fringe and the hairline).
+ *  - **The edge without speckle** (WP-AGESKIN3; alpha.edge.crisp): with MSAA (human.html's canvas, the skin SSS's target) the
+ *    cards' coverage went to alpha to coverage as it was, and the GPU dithers a partial coverage over a fixed pattern: the grey
+ *    (or brown) hairline a still salt-and-pepper of single pixels. The coverage is sharpened to its own pixel first ((a − mid) /
+ *    fwidth(a) + 0.5: 0 or 1 inside and between the strands, a one-pixel ramp across each strand's edge), with MSAA always
+ *    and without it where there is no TAA (before the still dither: the dither then on the edges only).
  *  - Wet and snow, rime (render/furShade.js FUR_FRAG_COLOUR), the wind's bend and flutter, the trace map (his trace
  *    chunks, given by hairGroom.js) as on the old cards.
  *
@@ -72,6 +77,9 @@ export function cardMsaa(U, r) {
   U.uHcMsaa.value = on ? 1 : 0;
   if (U.uHcFrame) U.uHcFrame.value = (r?.info?.render?.frame ?? 0) % 64;
 }
+
+/** (WP-AGESKIN3) The edge's sharpening's ramp, pixels (hairCards.json alpha.edge.crisp.px), written into the program. */
+const CRISP_PX = CARD_RULES.alpha.edge.crisp.px.toFixed(3);
 
 /** (no trace map given: nothing wet, stained or frizzed by it) */
 const NO_TRACE = 'float trWet = 0.0;float frz = 0.0;vTrW = vec2(0.0);vTrS = vec4(0.0);vTrX = vec2(0.0);';
@@ -197,6 +205,9 @@ export const HAIR_CARD_COLOUR = `float furOut = vOut;
     hcC *= 1.0 - uHcVary.w * (1.0 - smoothstep(0.0, 0.3, vCard.y));
   }
   hcC *= 1.0 + (vHcId - 0.5) * 2.0 * uHcVary.x;
+  // (WP-AGESKIN3: the coverage's change across the pixel, taken here outside the branches and before any discard: the edge's
+  // sharpening below, hairCards.json alpha.edge.crisp)
+  float hcAw = max(fwidth(hcA) * ${CRISP_PX}, 1e-4);
   // (WP-AGESKIN2: the highlights by the fragment's own coverage: a strand's faint edge not lit as a whole strand)
   hcSpecK *= smoothstep(uHcEdge.y, uHcEdge.z, hcA);
   // (the trace map: stained or matted, sand caught in it, this strand's wet)
@@ -216,6 +227,10 @@ export const HAIR_CARD_COLOUR = `float furOut = vOut;
   hcTaa = 1.0;
   velReactive = uHcReact; // (the TAA's reactive mask, low: the history kept, the moving dither averaged; render/velocity.js)
 #endif
+  // (WP-AGESKIN3: the coverage sharpened to its own pixel (crisp.mid, uHcEdge.w): 0 or 1 inside and between the strands, a
+  // pixel's ramp across each strand's edge; with MSAA always (alpha to coverage's own dither is the GPU's, still on the screen:
+  // the hairline's salt-and-pepper speckle), without it where there is no TAA to average the dither below)
+  if (uHcMsaa > 0.5 || hcTaa < 0.5) hcA = clamp((hcA - uHcEdge.w) / hcAw + 0.5, 0.0, 1.0);
   if (uHcMsaa < 0.5) {
     // (WP-AGESKIN2: without the TAA the coverage sharpened before the still dither: fewer lone pixels along the edge)
     if (hcTaa < 0.5) hcA = smoothstep(uHcFade.z, uHcFade.w, hcA);
@@ -335,7 +350,8 @@ export function hairCardMaterial({ trace = null, traceAfter = '' } = {}) {
     uHcFrame: { value: 0 },
     uHcReact: { value: R.alpha.reactive },
     // (WP-AGESKIN2: the edge without sparkle, alpha.edge)
-    uHcEdge: { value: new THREE.Vector4(R.alpha.edge.aa, R.alpha.edge.spec[0], R.alpha.edge.spec[1], 0) },
+    // (WP-AGESKIN3: w the coverage's sharpening's mid, alpha.edge.crisp)
+    uHcEdge: { value: new THREE.Vector4(R.alpha.edge.aa, R.alpha.edge.spec[0], R.alpha.edge.spec[1], R.alpha.edge.crisp.mid) },
     uHcFade: { value: new THREE.Vector4(R.alpha.edge.fade[0], R.alpha.edge.fade[1], R.alpha.edge.sharp[0], R.alpha.edge.sharp[1]) },
     // (the deep opacity map's, shared: render/hairOpacity.js)
     ...DOM_U,

@@ -57,7 +57,12 @@
       "aa": 1.2,
       "spec": [0.12, 0.6],
       "fade": [0.6, 2.5],
-      "sharp": [0.12, 0.6]
+      "sharp": [0.12, 0.6],
+      "crisp": {
+        "_": "WP-AGESKIN3 (the lead's shot after WP-AGESKIN2, WebGL at 0.5 m: the grey hair's edge at the forehead and temples still a salt-and-pepper speckle of single pixels, brown hair the same in dark). The default human.html path draws with MSAA (the canvas's antialias, or the skin SSS's 4-sample target on high and ultra), so the cards' edge goes through alpha to coverage, and the GPU (D3D through ANGLE, AMD and NVIDIA alike) dithers a partial coverage over a fixed screen pattern of samples and pixels: every faint strand and every partly covered patch of the fringe a still speckle, with no TAA to average it. The coverage is now sharpened to its own pixel first (a2c's 'sharpened alpha to coverage'): (a − mid) / max(fwidth(a) × px, 1e-4) + 0.5, clamped: 0 or 1 inside a strand and between strands, a ramp one pixel × px wide only across each strand's edge, so what is partly covered is a strand's edge (antialiased by the samples), not a dithered field. mid: the coverage a strand's edge is drawn at (a faint uniform area under it drawn empty, over it whole); px: the ramp's width in pixels. On the MSAA path always (the dither is the GPU's, still even with the TAA), and without MSAA and TAA before the still dither (WebGPU's path too, render/tslLook.js hairCardNode: its dither then on the edges only). The edge's mixed pixels then also mark the skin's SSS mask (render/skinSSS.js: the skin's alpha < 0) as one surface or the other, not pixel by pixel.",
+        "mid": 0.35,
+        "px": 1
+      }
     }
   },
   "fly": {
