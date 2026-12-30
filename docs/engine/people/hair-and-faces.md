@@ -2577,9 +2577,36 @@ pulled hard stays in front of the teeth where they are now, and is not pushed of
   exactly the two rows at rest. The pull grabs the node where the mesh shows it (`grabNode`, `pullTo`,
   `SkinCloth.grabbedAt` add the jaw's move), so an open mouth's lip is taken where it is seen.
 
+**The skin off itself wherever it can fold** (WP-SKINCOLLIDE; the lead's triage of 760, 2026-12-30): a cheek pulled over
+the nose goes round it, not through; the lids stay off each other and over the eyes; the chin and jaw stay off the neck;
+the ears stay off the head; the lips as before.
+
+- **The regions that can meet** (headCloth.json `presets.human.self.regions`, mirrored as the looseness's): the cheeks,
+  the nose, the lids, the lips, the chin and jaw, the neck's front, the ears and the head beside them. Their nodes (about
+  450 of the ICT head's 1180) take part (sim/headCloth.js `setSelf`); the rest of the scalp and the back of the neck do
+  not.
+- **A pair kept apart**: two taking-part nodes are kept at least min(`thickness`, their rest distance × `squash`) apart
+  (thickness 10.5 mm: about the grid's half diagonal, so a node cannot slip between four others); `stiffness` of the
+  overlap put right a pass, `iterations` passes; each moved by its share of the two's looseness (at least `minShare`),
+  so the pinned nose stays and the cheek goes over it; their speed toward each other taken off. Not paired: the upper
+  lip with the lower (the lips' own, as before), and nodes within `skip` × cell of each other at rest: neighbours on the
+  skin, which its stretch holds, unless they face each other across a fold (the line between them within `across` of
+  both their rest normals, `nodeNormals` from the head's triangles: the ear's back and the head, the lids, the nostrils).
+- **The eyes** (`self.eyes`): each eyeball a sphere read off the head's eye part (`eyeKeepOut`: its box's middle, its
+  largest half-extent + `pad`; `fallback` without one); the taking-part nodes are never deeper in it than at rest (a lid
+  or a cheek pulled up stays over the eye; `slack`: what a node may sink before it is pushed).
+- **A cheap broad phase**: each substep only the moving nodes (off their place on the skull by more than `wake`) ask a
+  spatial hash of the taking-part nodes (cells of `thickness` × (1 + `margin`), counted into a table, 27 cells a
+  question) for those near them; the still ones are in it to be met. A still or settled skin does no pair or eye work
+  (at rest no pair is within its floor). A hard pull over the nose costs a few tenths of a millisecond a frame more.
+- **At the close rung only**: in `stepHeadCloth` with the lips' and the teeth's (`C.collide`: rung ≤ `collide.rung`),
+  after the lips and before the teeth's keep-out (unchanged, last). The dog's head has its own regions (the flews, the
+  ears against the cheeks, the dewlap against the neck) and no eyes of its own to keep off.
+
 **Not yet:** the near rung's shared still copy and the far meshes none (a moving skin there would need his own copy, the
 close rung's cost); the sculpted head none; the dog's head a preset of its own, not
-the dogs' figure (render/dogs.js); the skin against itself only lip against lip (a cheek pulled over the nose passes it); the
+the dogs' figure (render/dogs.js); the skin against itself node against node in its regions (see
+[known limitations](../known-limitations.md#people): between two nodes the skin's vertices may still touch); the
 teeth's keep-out two upright cylinders round the rows (not each tooth's shape: a lip pressed between two missing teeth stops
 at the arch); on WebGPU the dog's coat is drawn as the apes' are.
 
@@ -2592,7 +2619,9 @@ off at the near rung; the sculpted head and a lab's own paying nothing), test/he
 (the stiffness with the body, old saves, the Rig's 🤏 tool, a hard pull keeping lip off lip and off the teeth at the close
 rung, no collision work further out), test/teethJaw.test.js (WP-TEETHJAW: the rows apart, the jaw's matrix against the
 shapes, the jaw opened by 0.8 and the lower lip pulled hard down and in kept in front of the lower teeth where they are,
-the jaw shut as before, no jaw work past the close rung).
+the jaw shut as before, no jaw work past the close rung), test/skinCollide.test.js (WP-SKINCOLLIDE: the regions and
+their numbers, a fold of each kind kept apart and passing without it, a hard pull of the cheek over the nose, the eyes,
+neighbours left to the stretch, no pair work at rest or past the close rung, a figure's own eyes).
 
 ### The user's face findings (FEAT-352)
 
