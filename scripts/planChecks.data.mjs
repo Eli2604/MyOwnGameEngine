@@ -2801,6 +2801,10 @@ export const CHECKS = {
     { wp: null, title: 'The studio light on human.html', link: '/human.html?quality=high&head=ict&dist=0.6',
       steps: ['Drag the light marker round his face: it turns the studio\'s key light (no extra light).'],
       answer: 'Is his face lit well, or too dark since the marker turns the key light?', state: 'waiting', note: 'The user\'s question 675 (2026-12-30).' },
+    { wp: 'WP-EMOLANE', title: 'The emotion lane in the Rig\'s clip timeline: keys by hand, the blend, the face scrubbed', link: '/?mode=rig',
+      note: 'Zoom in on his face (the expression shows close up only).',
+      steps: ['Pick a man, play a clip (🎬 Clips…), pause it; in the Clips folder find 😀 Emotions under Keys.', 'Click ＋ Key here at about a quarter of the clip: a diamond and a coloured hill (ease in, hold, ease out) appear; set its emotion to anger, amount 1.2, held 1 s.', 'Double-click later on the lane for a second key, set it to joy; drag it left and right: the face follows the drag.', 'Click and drag on an empty part of the lane: the clip is held at that time and his face shows the blend there (angry on the anger hill, his own face between).', 'Pick both (Ctrl+click), ⧉ Copy, move the time, 📋 Paste here; then ✕ Delete one; Ctrl+Z puts it back, Ctrl+Y takes it out again.', '💾 Save, ▶ play the clip: the face follows the keys as it did on the lane. Ask the assistant for the clip (getClip): it lists the same keys.'],
+      answer: 'Can you add, move, copy and delete emotion keys on the lane, does the drawn blend match what his face does when you scrub and play, and do undo and redo take the lane\'s edits back? What is awkward?', state: 'waiting' },
   ],
   'FEAT-377': [
     { wp: 'WP-HEADCLOTH', title: 'Pulling the cheek and the jowl, springing back', link: '/human.html?quality=high&head=ict&dist=0.45',
