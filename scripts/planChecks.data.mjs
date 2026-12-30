@@ -506,6 +506,14 @@ export const CHECKS = {
         'Reload the page twice and then open `/human.html?dress=gym&dist=0.6&cold=1&bodyHair=1`: his scalp hair the same each time (the cold raises his body hair and chaps his lips, not his scalp hair).',
         'Then `&quality=high` and `&quality=ultra` (two and three layers of cards): fuller, still no scalp between them; and `&dist=2`: the hair a smooth cap, no stripes.'],
       answer: 'Does his short hair read as a whole head of hair close up (no scalp between the strands, a soft hairline)? Was it the same on every open and with the cold?', state: 'waiting' },
+    // (WP-SCALPHAIR2, round 378: after WP-SCALPHAIR the hairline still a speckle, the cards grainy, the crown pale tan flakes)
+    { wp: 'WP-SCALPHAIR2', title: 'Close-up hair soft: no speckle at the hairline, no pale flakes on the crown', link: '/human.html?dress=gym&dist=0.6',
+      steps: ['Open the link on WebGL2 (the corner\'s switch) and wait till the info line says "ICT head" (`faceLab.settled` true).',
+        'The hairline at the forehead and the temples: a soft edge of fine hair into the skin, no band of dark single-pixel dots, no grain; the cards\' edges soft, not cut out.',
+        'The crown: dark brown hair with a brown sheen where the light catches it, not pale tan plates with dark gaps between them.',
+        'Then `/human.html?age=75&dist=0.5`: the grey hair\'s edge soft grey, not a white salt-and-pepper band; the cards not a grainy dither.',
+        'Then `&dist=0.3` (fine hairs at the hairline again, close up) and `&dist=2` (a smooth head of hair); `&quality=high` and `&quality=ultra`: the same, fuller; and the same links on WebGPU (its edge still dithered: say how it compares).'],
+      answer: 'Is the close-up hair soft (no speckle or grain at the hairline, no pale flakes on the crown) on WebGL2? How does WebGPU compare?', state: 'waiting' },
   ],
   'FEAT-284': [
     { wp: 'WP-HAIR', title: 'Whole hands; sharp hair', link: '/human.html?quality=high&dist=1',
@@ -1145,7 +1153,7 @@ export const CHECKS = {
   // ---- coats, weapons, boats, kits (WP-GROOMS, WP-ARMS, WP-HULLS, WP-KITS)
   'FEAT-275': [
     { wp: 'WP-GROOMS', title: 'Coats in Objects', link: '/?mode=objects',
-      steps: ['Creatures › Tiger: a **Coat** row (Tiger, Leopard); Leopard tints the tiger gold (eyes untinted); back as it was.', 'The Cat: Variant and Coat rows; the Grass snake, the Horse (four coats), the Songbird the same.'],
+      steps: ['Creatures › Tiger: a **Coat** row (Tiger, Leopard); Leopard shows a leopard (since WP-COATS2 drawn with its fur, below); back as it was.', 'The Cat: Variant and Coat rows; the Grass snake, the Horse (four coats), the Songbird the same.'],
       answer: 'Are the coats there and shown?', state: 'waiting' },
     { wp: 'WP-GROOMS', title: 'A placed coat', link: '/?mode=edit',
       steps: ['Place the tiger in Leopard: an Animal, species leopard, walks and stalks as one; the cat in Ginger: a ginger cat.'],
@@ -1153,6 +1161,9 @@ export const CHECKS = {
     { wp: 'WP-GROOMS', title: 'Save as species preset', link: '/?mode=rig',
       steps: ['A cat: ✂ Groom… › **Use the preset**, brush a stripe, **Save as species preset**: "Kept … Saved into creatures/animals/cat."; the entry\'s `coats.ginger.groom` changed on disk; reload: kept; **Forget**.', 'Workbench › Physics › groom preset: leopard, **Apply coat preset**.', 'No request for library/grooms/ in the network tab.'],
       answer: 'Is the preset saved into the entry?', state: 'waiting', note: 'Run with `npm run dev` (the object save needs the dev server).' },
+    { wp: 'WP-COATS2', title: 'A coat shown with its fur', link: '/?mode=objects',
+      steps: ['Creatures › Cat, **Coat** Ginger: a ginger cat stands on the turntable in its fur (shells; close up the guard-hair cards), not the mesh tinted; the view framed on it. Zoom out: fewer shells, the cards gone, as in the world.', 'Tiger › Leopard: a leopard with rosettes in its fur; Horse › Dapple grey; Dog (shepherd) › Husky; Gorilla; Songbird › Robin (its feathers). Capuchin: still a tint (no renderer for monkeys).', 'Open another object: the coat gone, its mesh back. The colours of every animal in the world as before (the coats\' colours now in the entries).'],
+      answer: 'Does each coat show as the animal in its fur, and the world\'s animals look as before?', state: 'waiting' },
   ],
   'FEAT-271': [
     { wp: 'WP-ARMS', title: 'Weapons clear of shields', link: '/?scenario=armoury',
@@ -3061,6 +3072,13 @@ export const CHECKS = {
     { wp: 'WP-DIGITS', title: 'The horse\'s hooves, the alien\'s three fingers and the robot\'s grippers in the Rig', link: '/rig.html?pick=sp:horse',
       steps: ['The page as linked (the horse), View › LOD on: below each fetlock three dots (fetlock, pastern, coffin) sloping forward to the hoof\'s toe; at the near rung still bright, at figure dim.', '`?pick=rig:alien`: the marker with its skeleton\'s dots; each hand three long fingers of four dots and a thumb, each foot two toes.', '`?pick=rig:robot`: each hand three jaws round the wrist, two dots each; the Level of detail lists its actuators as muscles.'],
       answer: 'Do the hooves, the alien\'s hands and the robot\'s grippers look right for what they are (what would you change: the alien\'s finger count, the gripper\'s jaws)?', state: 'waiting' },
+    // ---- the creatures' toes, hooves and wing digits posed up close (WP-CREATUREDIGITS, round 377)
+    { wp: 'WP-CREATUREDIGITS', title: 'A dog\'s and a big cat\'s toes with the step up close', link: '/?scenario=petYard&quality=high',
+      steps: ['Walk up to a dog until it is within about 5 m and watch its paws as it walks: the front of each paw spreads a little as it takes the weight, bends up as it pushes off, curls a little as it swings forward.', 'Back off past about 12 m: the paws are as they were before this change (still, the shape of the old paw); no change in the frame time.', 'A dog asleep lying down: its paws curled under.', '`/rig.html?pick=sp:tiger` (or a big cat in `?scenario=wildlife`): standing its claws are in; play a pounce: the front of the paws turns down (the claws out).'],
+      answer: 'Do the paws move with the step up close (where not: which dog, which paw; too much, too little), and do they stay as they were far off?', state: 'waiting' },
+    { wp: 'WP-CREATUREDIGITS', title: 'A horse\'s and a deer\'s hooves, a bird\'s wing digits with the beat', link: '/rig.html?pick=sp:horse',
+      steps: ['The page as linked (the horse), its walk or trot played: below each fetlock the pastern lets down a little as the hoof takes the weight, the hoof folds back from the pastern as it lifts; on the ground the hoof stays flat, it does not slide.', 'Its doze: the resting hind hoof on its toe. Lying: the hooves folded.', '`?pick=rig:deer`: the same, smaller.', '`?scenario=wildlife&quality=high`: a crow or a gull taking off or flying within about 3 m: the outer wing sweeps back on the upstroke and opens on the downstroke; landing, a small tuft at the wrist\'s leading edge (the alula) stands out; its toes closed in the air, spread as it lands, closed round a branch when perched.'],
+      answer: 'Do the hooves and the wings\' digits move as an animal\'s do (what would you change), and is anything torn or stretched at the pastern or the wrist?', state: 'waiting' },
   ],
   'FEAT-197': [
     { wp: 'WP-FEATHERS', title: 'A bird\'s feathers muddy on one wing, snow on its back', link: '/?scenario=wildlife&quality=high',

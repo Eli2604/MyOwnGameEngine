@@ -36,7 +36,8 @@ test('a creature merged: a few draws where its parts were each one, every vertex
       const S = m.geometry.attributes.skinIndex;
       for (let i = 0; i < P.count; i += 5) {
         m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld);
-        w.fromBufferAttribute(P, i).applyMatrix4(m.skeleton.bones[S.getX(i)].matrixWorld);
+        // (its first bone with its inverse: a part's own is identity; a digit's its place in the part, WP-CREATUREDIGITS)
+        w.fromBufferAttribute(P, i).applyMatrix4(new THREE.Matrix4().multiplyMatrices(m.skeleton.bones[S.getX(i)].matrixWorld, m.skeleton.boneInverses[S.getX(i)]));
         err = Math.max(err, v.distanceTo(w));
       }
       // (culled by a sphere round the whole creature: every vertex inside it)

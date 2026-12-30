@@ -126,7 +126,14 @@ no cards. The rungs by distance × √size: **near** (within `near` m) the cards
 
 **Species presets** (sim/groomPresets.js): each species and coat a groom as data in its creature's 📦 library entry
 (FEAT-275: public/library/objects/creatures/<group>/<name>/entry.json, `species` and `coats: { <coat>: { species?, label,
-groom } }`; 51 coats in 33 entries (the dogs', apes' and monkeys' entries since FEAT-334), the coat's colours at each region's root and tip, markings as pattern and `patCol`).
+colours?, groom } }`; 51 coats in 33 entries (the dogs', apes' and monkeys' entries since FEAT-334), the coat's colours at each region's root and tip, markings as pattern and `patCol`).
+**The coat shaders' colours** (models/animal.js `COATS`: base, stripe, belly, pattern; mane, tail; a bird's beak, legs,
+eye; linear) are in the same entries since WP-COATS2, beside the groom: `coats.<coat>.colours` (41 coats in 26 entries),
+read at load through `src/files/coatColours.js` (the entries imported, not fetched: the renderers read `COATS` as they
+draw; a test, test/coats2.test.js, keeps every entry with colours in its list and the colours as the code had them).
+Where no entry has a coat's colours its rules file's stand: the goats' breeds (goat.json), the magpie, the mallard and
+the cock (birds.json; the chickens' entry has the hen's coat only). An entry's save keeps them (models/modelLibrary.js
+`normalizeCoats`; the Rig's Save as species preset, `entryWithCoat`, keeps a coat's other fields).
 The leopard has no object of its own: its coat is the tiger's entry's second (`species: "leopard"` on the coat; the
 tiger's model is tagged leopard). `files/creatureCoats.js` reads every creatures/ entry of the library's index once
 (async, cached: `loadSpeciesPresets()`); the presets' calls answer from what is read.
@@ -134,7 +141,12 @@ tiger's model is tagged leopard). `files/creatureCoats.js` reads every creatures
   (`keepGroomPreset`, kept in this browser, and written into the creature's entry: `saveCoatToEntry`, this browser's
   library then the dev server's object save, as 📦 Objects' Save to project) and **Forget**.
 - 📦 Objects shows a creature's coats as its looks (the **Coat** row, objects/objectLooks.js `objectCoats`): picked,
-  the stage tints its parts with the coat's colours; **Place** puts the animal of the coat's species in it.
+  the stage draws the animal in that coat with its groom's own fur (WP-COATS2, objects/coatPreview.js): the world's
+  renderers (render/animals.js for the animals and birds, render/dogs.js for a dog's breed, render/apes.js for an
+  ape) draw one member standing on the turntable, the mesh hidden meanwhile, its shells and guard-hair cards by the
+  stage camera's distance as at that rung in the world (`animalLod`, `CoatCardRung`, `shellsAt`); framed once drawn.
+  A coat no renderer draws (the monkeys') still tints the mesh's parts with the coat's root colours. **Place** puts the
+  animal of the coat's species in it.
 - AnimalRenderer draws a kept preset on every animal of that species and coat without a groom of its own
   (`groomPresetOf`: two map lookups an animal a frame, ~30 ns); with none kept the coat shaders draw the coat (the
   groom's six patterns only approximate their markings).
@@ -450,6 +462,22 @@ same head with `&cold=1&bodyHair=1` darker and fuller. What it was, against the 
 The program's key changes with the patch (hairCardMaterial.js, a line in it); the hair cards are not in
 test/fixtures/webglMaterials.json. The cached hair (figure cache 'hairIct') builds afresh: hairCards.js and its rules are in its
 code's hash. **Tests:** test/scalpHair.test.js.
+
+**Soft hair, not dither and flakes** (WP-SCALPHAIR2, FEAT-289; `hairCards.json alpha.blend`, `cap.fine`, `cap.spec`,
+`shade.trtTint`): the lead's shots after WP-SCALPHAIR (`human.html?dress=gym&dist=0.6` and `?age=75&dist=0.5`, WebGL2,
+ANGLE on D3D11, Radeon 780M, medium) looked the same: the hairline a band of dark (grey hair: white) single-pixel speckle,
+the cards a grainy dither, the crown pale tan flakes with dark gaps. What it was, against the code:
+
+| Seen | Cause | Now |
+|---|---|---|
+| Speckle at the hairline and the fringe, grain inside the cards | The editor stage (render/stage.js, human.html's renderer) draws to its antialiased canvas with no TAA (no velocity hook: `hcTaa` 0). So the cards' coverage went to alpha to coverage, which D3D11 through ANGLE resolves over a fixed screen pattern (without MSAA the still dither, `hcIgn`, does the same): every partly covered pixel a lone dark or light one, whatever came before it. WP-AGESKIN3 sharpened the coverage (the speckle moved to the cap's hairline and the small cards), WP-HAIRSOFT softened a card's inside again (the grain came back inside) | On WebGL2 where the TAA does not write the velocity (`blendsEdges`: the stage, the labs, the game with its TAA off) each draw of the hair cards, the cap, the brows, the beard's and body hair's cards, the shells and the fine strand cards is alpha-blended by its coverage (`edgeDraw`: src alpha over, alpha to coverage off, set in the mesh's onBeforeRender, which three runs before the draw's state; no program change), the cards' coverage as it is (`uHcMsaa` 2: no sharpening, no dither). Drawn after everything opaque (`renderOrder` `alpha.blend.order`: the cards with the cap first in their index, then the shells over them), the depth written. With the TAA writing the velocity, as before; WebGPU keeps its still dither |
+| The cap's hairline a comb of single pixels | Its strands (`cap.stripes` 2200 a metre, ~1.4 pixels at 0.6 m) each kept its own threshold, value and highlight shift until under ~0.6 pixels a strand (`1.6 − fwidth`): at 0.6 m each pixel its own random cut | Those fade by the pixels a strand covers, none at `cap.fine[0]` (1.5), whole from `cap.fine[1]` (4): further off a soft edge by the scalp mask (the cards draw the hairs), from ~0.35 m in the hair-by-hair edge (both paths) |
+| Pale tan flakes on the crown, dark gaps | The TRT lobe was tinted by the square root of the hair's colour: a dark brown (linear ~0.05) gave ~0.22, about 20 × its diffuse in the key light, on every card facing it (a card's strands one tangent: the whole card lit, a plate); the cap between took 0.15 of the highlights | The TRT tinted by the colour itself (`shade.trtTint` 1: through the strand and back, absorbed twice): a dark brown's sheen dark brown, a grey's ~30 % less; the cap's share `cap.spec` 0.3, the cards and the cap near one value (both paths) |
+
+The hair card program's key changes with its patch (a line in it); not in test/fixtures/webglMaterials.json; the shells'
+program is unchanged (only its draw state). Bench shots that change: every WebGL2 stage close-up of hair (human.html, the
+Rig's face test, the rig close-ups): softer edges, darker dark hair. **Tests:** test/scalpHair2.test.js. Limits:
+[known-limitations](../known-limitations.md) (the blended hair's order).
 
 **Left**: strands as line geometry on ultra (the fine strand cards, 20 %, stand for them); beards as cards (done:
 [FEAT-357](#beards-that-hold-up-feat-357)); the far-face bake does not read the cards; on the WebGPU path, the moving dither and the outward normal on

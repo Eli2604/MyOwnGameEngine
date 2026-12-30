@@ -142,6 +142,15 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **A parted creature's fins take its part's way as built** (WP-FURCLOSE3, render/coatCards.js `buildPartFins`): the
   coat's way by part (`fur.json` `flow`) turned into each part's frame at its rest pose, one way a part (an ear's fins lie
   the head's way, back over the poll); a merged creature's and a hide's lie by their cards' way, vertex by vertex.
+- **The monkeys' coats are tinted on the 📦 Objects stage, not drawn with their fur** (WP-COATS2, objects/coatPreview.js):
+  the coat preview draws a coat with the world's renderers (the animals and birds, the dogs, the gorilla and the
+  chimpanzee); the macaque, capuchin and langur are drawn by the monkeys' own troop code, not one of those, so their
+  coat still tints the mesh's parts by its root colours. The preview's animal stands as the world's yaw 0, not turned to
+  the mesh's own facing, and a coat's fur is the species' coat as the world draws it (a preset kept in this browser over
+  the entry's), not a groom being brushed in the Rig.
+- **The coats' colours are read at load from 26 creature entries** (WP-COATS2, src/files/coatColours.js): the renderers
+  read `COATS` as they draw, so the entries are imported with the page (about 0.9 MB of JSON), not fetched when a
+  creature is first drawn; a new creature entry with `colours` is added to that file's list (test/coats2.test.js says so).
 - **The hoofed beasts' and the fox's shells have no highlight along the strand** (WP-FURCLOSE2): their hide keeps its
   sheen; the highlight along the strand is their coat cards' and fins' (fur.json `fringe.kk`) close up. The parted and
   merged dogs' and animals' shells have it (furShade.js FUR_FRAG_LIGHT).
@@ -179,6 +188,18 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The bandages' shared shapes** (one per body mesh and entry, at most 256) are kept while the body mesh lives; a crowd
   of many different bandages on many different bodies fits each one's own.
 - **The crowd's instanced rung draws no bandage** (ladder crowd: none): only the figures drawn one by one show them.
+- **The creatures' toes are bones in a blob** (WP-CREATUREDIGITS, [the creatures' digits](people/body.md#the-creatures-digits-posed-up-close)):
+  a dog's and a big cat's paw is one rounded mesh, not toes; its front skinned to the toe bones bends and spreads as
+  a whole, the pads and the claws are not shapes of their own (a cat's claws out are its paw's front turned down). The
+  dog's dewclaw has no shape on the leg's mesh: its bones are posed, nothing follows them.
+- **A horse's fetlock does not drop under its weight** (WP-CREATUREDIGITS): the fetlock is the leg's bone 3, posed by the
+  gait and the planted-hoof fit; turning it under the load would slide the planted hoof. The pastern and the coffin
+  joint flex through the stance and the hoof is turned back level, the cannon is not lowered.
+- **A bird's minor wing digit has no vertices of its own** (WP-CREATUREDIGITS): the hand panel has no shape for it; it is
+  posed beside the major digit, whose joints are the feather rays nearest them. The alula is the panel's leading edge
+  near the wrist (its first row), not a feather tuft; the feather cards near the camera are not moved by it.
+- **The coat cards and fins on a paw follow its skin, their comb its paw's** (WP-CREATUREDIGITS): a toe's cards ride its
+  bones but lie as the paw combs them.
 - **The door walk-through's figure clips are made for a 1 m leaf** (WP-SKILLDOOR, WP-DOORS2; `clipObjects.json` door.W,
   double.W 1.8 m): he stands at any leaf by its own width and the world's IK takes his hand to its handle (on the close
   rungs: past `handReach.json` lod.maxRung the door just swings), but the clip's own wrist target is the 1 m leaf's, so
@@ -575,7 +596,8 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The old crow's feet do not branch** (WP-HAIRSOFT): their rays are fewer, finer, curve apart and each has its own length
   and breaks, but a ray never forks into two; a fork would need a second crease call a pixel, and the figure's program has
   no room for it (87 896 of 88 000 characters, inlined 161 763 of 162 000).
-- **A hair card's inside is partly covered again** (WP-HAIRSOFT, `alpha.edge.crisp.soft`): through alpha to coverage
+- **A hair card's inside is partly covered again** (WP-HAIRSOFT, `alpha.edge.crisp.soft`; WP-SCALPHAIR2: where the hair is
+  blended, below, neither this grain nor the sharpening applies): through alpha to coverage
   the GPU dithers a partial coverage over a fixed pattern, so inside a card (over the hair or the cap behind it, little
   contrast) a faint still grain can show; the faint edge (under alpha 0.1), the cap's hairline and the single strands stay
   sharp, so the hairline's speckle does not come back. A larger `soft` is softer and grainier, a smaller one harder.
@@ -588,6 +610,15 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   finer than a pixel, the atlas's coarse mips) is drawn wholly or not at all by `mid`, so a fringe far off reads as
   clumps with clean edges rather than a soft haze; the atlas's `mipBoost` keeps most of it in. On WebGPU (no alpha to
   coverage on that path) the still dither stays, on the strands' edges only. (WP-AGESKIN3)
+- **The hair blended where no TAA averages it** (WP-SCALPHAIR2, hairCards.json `alpha.blend`): on WebGL2 without the TAA
+  writing the velocity (human.html, the Rig, the labs, the game with its TAA off) the hair cards, the cap, the shells and
+  the fine strand cards are alpha-blended by their coverage with the depth written, in one pass, in the order of their
+  index (the cap first) and of their meshes (cards, then shells, after everything opaque). Where a nearer card's faint
+  edge was drawn before a farther card, the farther one is hidden there and the cap (the hair's colour) shows through:
+  a slightly thinner look, never the skin. Something opaque drawn after the hair (a renderOrder above 2: the hit zones,
+  the anatomy overlays) is hidden behind its faint edges. An object that blends itself is drawn after the hair as before.
+  A hair pixel half over the skin marks the skin's SSS mask (high, ultra) by its blended alpha, one or the other. With
+  the TAA writing the velocity the edge is the moving dither as before; on WebGPU (no blend there) the still dither.
 - **The old look's lip lines and paler, drier lips are the close rung's** (sim/lipCracks.js: the lips' texture is drawn
   at the skin's close rung only); further off an old mouth is thinner and its corners down, not lined. (WP-AGESKIN2)
 - **The thin skin of old age is a tint, not more light through it**: the temples, under the eyes and the backs of the

@@ -6126,13 +6126,36 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-23T15:00:00.000Z",
+ "savedAt": "2026-12-30T12:00:00.000Z",
  "thumbFile": "thumb.webp",
  "thumbRev": 3,
  "species": "boar",
  "coats": {
   "boar": {
    "label": "Wild boar — boar",
+   "colours": {
+    "base": [
+     0.34,
+     0.24,
+     0.15
+    ],
+    "stripe": [
+     0.12,
+     0.085,
+     0.06
+    ],
+    "belly": [
+     0.42,
+     0.33,
+     0.23
+    ],
+    "mane": [
+     0.14,
+     0.1,
+     0.07
+    ],
+    "pattern": 20
+   },
    "groom": {
     "v": 1,
     "regions": {

@@ -230,7 +230,8 @@ function directiveAt(D, C) {
   return { kind: D.kind };
 }
 const keyOf = (D) => {
-  const r = (v) => (v ? v.map((x) => Math.round(x / P.arrive)).join(',') : '');
+  // (a flee's to is a distance, a move's a point)
+  const r = (v) => (Array.isArray(v) ? v.map((x) => Math.round(x / P.arrive)).join(',') : Number.isFinite(v) ? String(Math.round(v / P.arrive)) : '');
   return `${D.kind}:${r(D.to)}:${r(D.at)}:${r(D.from)}:${D.run ? 1 : 0}`;
 };
 /** A point `to` m from `from` away through p (on the ground at p's height). */
