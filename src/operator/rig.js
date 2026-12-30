@@ -6880,10 +6880,11 @@ export class OperatorFigure {
     if (HSU) headShapeUniforms(f, ctx, HSU.value);
     if (rebuild && this.hair && this.hair.faceKey !== this.faceKeyNow) this.hair.rebuild();
     // (his teeth close up, FEAT-233 T2: his set laid on the arch, his sliders' missing teeth, shade and gaps over it (FEAT-376: his
-    // seed's crooked and uneven teeth and his own turned, shifted, tipped, longer: sim/teethVary.js toothMoves); no set, or
+    // seed's crooked and uneven teeth and his own turned, shifted, tipped, longer: sim/teethVary.js toothMoves; WP-HUMANTEETH his
+    // missing molars, missingBack); no set, or
     // not read yet: a human's; operator/faceTeeth.js)
     const G = this.mat?.userData?.garment;
-    if (G?.uTE) teethUniforms(f?.teeth ? teethSet(f.teeth) : null, { missing: Array.isArray(f?.missing) ? f.missing : null, shade: Number.isFinite(f?.teethShade) ? faceValue(f, 'teethShade') : null, gap: Number.isFinite(f?.teethGap) ? faceValue(f, 'teethGap') : null, moves: toothMoves(f, ctx, null) }, G.uTE.value, G.uTP.value);
+    if (G?.uTE) teethUniforms(f?.teeth ? teethSet(f.teeth) : null, { missing: Array.isArray(f?.missing) ? f.missing : null, missingBack: Array.isArray(f?.missingBack) ? f.missingBack : null, shade: Number.isFinite(f?.teethShade) ? faceValue(f, 'teethShade') : null, gap: Number.isFinite(f?.teethGap) ? faceValue(f, 'teethGap') : null, moves: toothMoves(f, ctx, null) }, G.uTE.value, G.uTP.value);
     // (his teeth set not read yet, models/teethSet.js: his face again once it is, if it still names it)
     if (f?.teeth && !teethSetReady(f.teeth)) loadTeethSet(f.teeth).then(() => (face !== undefined ? face : this.looks?.face)?.teeth === f.teeth && this.applyFace(rebuild, face), () => {});
     // (his tongue set, FEAT-233 T9, models/tongueSet.js: its shape, colour and wetness in uTE[36..37] (none: a human's, all 0); its
