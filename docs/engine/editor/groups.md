@@ -332,22 +332,43 @@ take. And allow us in that area to add elements such as walls, vaults,.."*
   dogs **vault** a low wall (the man's vault clip, a dog's body over it), a doorway lets men through and no animal, and
   they **flee a fire** within its fear distance; a fire and a car are things a *seen* trigger sees, a wall taller than
   the eye hides what is behind it.
-- **The city's behaviour, read-only**: the bar's menu shows **⧉ The city: a riot** (ai/groupFlowPresets.js `riotFlow`):
-  world/life/riot.js's state machine as a graph made from its rules file (src/files/rules/riot.json, where riot.js reads
-  its numbers too): **gathering** (in along the avenue; someone calls the police after `call` s) → **marching: chants
-  and vandalism** (a chant every `chant` s, something smashed, burnt or looted every `vandal` s) → **the police line**
-  (riot.phase `confront`: stones and bottles) → **dispersed** (off down the side streets), its links riot.js's own tests
-  (`gather` s gathered; the `policeLine` event; the crowd down to `dispersed` of it after `endAfter` s). The preview
-  plays it while it is shown; **⧉ Copy into this group** makes it the group's own, to change.
-- Stage 2 lifts the city's and the animals' other machines into such graphs (read from their code's rules): the police
-  and the witnesses (world/life/police.js), the alarm and the onlookers (world/life/life.js `alarm`), the pursuit, the
-  herds (sim/herds.js), the wolves and the apes (sim/apes.js), the gangs. Stage 3 adds the reactions the city lacks
-  (a speeder seen and chased; onlookers and calls for an ambulance, the police or the firefighters after an accident, a
-  fall, a threat or a fire; gang fights; a riot's stages and the police's answer); stage 4 animals among their kind and
-  species against species; stage 5 the scenes' groups running their graphs in Play (the interpreter is pure and takes
-  any world through its context: ai/groupFlow.js `stepFlow`).
+- **The city's behaviour, read-only**: the bar's menu shows the city's and the animals' machines as graphs (below).
 - The numbers (the senses' default ranges, the arena's kinds, sizes, colours and costs, the planner's grid, the view's
   size, the trail, the acts' defaults) are in src/files/rules/groupFlow.json.
+
+## The city's behaviour as graphs (WP-GROUPFLOW2, FEAT-449)
+
+The user's words: *"In the groups we should also be able to view the existing behaviour logic of the city, and model
+it."* The graph's preset menu (the bar above the graph) lists the city's and the animals' machines under **City** and
+**Animals**, each a read-only graph made from its rules file (src/ai/groupFlowPresets.js; the numbers moved out of the
+code unchanged into those files, so a number changed there shows here):
+
+- **City**: *a riot* (gathering → marching: chants and vandalism → the police line → dispersed; riot.json), *a danger:
+  they run, someone calls for help* (a fire, a blast, gunfire, a riot: those in its reach run or go in, the first calls
+  the fire brigade or the police → help on the way → over; cityAlarm.json), *a crime, the police and a car chase* (called
+  in → a patrol car sent → the car chase or the scene → the chase on foot → arrested, the report, or lost; police.json),
+  *rival gangs meet* (their turf → the fight → broken: flight → rallied; factions.json and the groups' morale).
+- **Animals**: *apes: the troop and its silverback* (foraging by rank round him ⇄ on to another spot; a man near: the
+  alert → the display, a bluff charge; flight; apes.json), *wolves: the pack hunts* (the den → the howl → roaming → the
+  hunt → at the prey; off from a man; wolfPack.json), *a herd in flight* (grazing → the alert → flight → stopped,
+  looking back; herds.json and the species' distances).
+- **⧉ Copy into this group** makes one the group's own, to change; the note under the graph names its rules file and
+  what it still lacks (stage 3).
+- **👁 Watch** (a preset shown, or a group's copy that drives the city): the machines of that graph running in the world
+  now (src/ai/groupFlowWatch.js `flowInstances`: the riots, the dangers, the crimes, the hostile groups, the ape
+  troops, the wolf packs, the herds), one picked in the menu beside it; its stage marked in the graph (and, where the
+  graph runs it, the nodes that fire lit), looked at again every `flow.watchEvery` s (groupFlow.json). Read-only; the
+  world is the editor's (a scene or the city playing).
+- **Graphs driving the city**: the riot and the danger-and-call run by their graph (riot.json and cityAlarm.json
+  `driver`: `'graph'`, the default; `'code'`: their code's own): the preset, or a group's copy set to drive it with the
+  bar's **Drives the city** menu (one undo step; the copy's edits drive the next riot or danger; saved in the group as
+  `behaviour.graph.drives`, taken up again when the editor loads). Unchanged, the graph does exactly what the code did
+  (test/groupFlow2.test.js). The format: [the city's graphs](group-behaviour-graph.md#the-citys-graphs).
+- **Stage 3** (not yet): the police, the gangs and the animals run by their graphs too; the reactions the city lacks: a
+  speeder seen by a patrol and chased (only a stolen car is chased now), onlookers who gather and watch, a crash, a fall
+  or a threat as a danger, the ambulance; a riot's fire and vandalism and the police on site as stages of their own.
+  Stage 4: apes among each other (a challenge for the rank), species against species beyond wolves and the hoofed. Stage 5: the
+  scenes' groups running their graphs in Play (the interpreter is pure and takes any world through its context).
 
 ## Used everywhere
 
@@ -369,9 +390,11 @@ take. And allow us in that area to add elements such as walls, vaults,.."*
 ## Files
 
 - src/files/rules/groupsUx.json (the layout: sections, the right pane's foldable groups, the picker, the stage's menu)
-- src/files/rules/groupFlow.json (the behaviour graph and the arena), src/files/rules/riot.json (the riot's numbers and phases)
+- src/files/rules/groupFlow.json (the behaviour graph and the arena), src/files/rules/riot.json (the riot's numbers and phases),
+  src/files/rules/cityAlarm.json, police.json, apes.json, wolfPack.json, herds.json (the machines' numbers and stages, WP-GROUPFLOW2)
 - src/ai/groupFlow.js (the graph's format and interpreter), src/ai/groupArena.js (the test arena), src/ai/groupFlowPresets.js
-  (the city's graphs: the riot), src/editor/groups/flowEditor.js (the graph editor)
+  (the city's and the animals' graphs; which drives the city), src/ai/groupFlowWatch.js (the live view),
+  src/editor/groups/flowEditor.js (the graph editor)
 - src/ai/groups.js (kinds, formations, behaviours and layers, presets, the library), src/ai/groupBehaviour.js (the
   preview), src/ai/groupMorale.js, src/ai/formations.js, src/ai/stations.js, src/ai/squadSkills.js
 - src/editor/groups/panel.js, src/editor/groups/stage.js; src/editor/editor.js (`groupsMenu`, `placeGroup`, `selectGroup`,
@@ -380,7 +403,7 @@ take. And allow us in that area to add elements such as walls, vaults,.."*
 - src/story/story.js (`groupState`), src/story/agentStatus.js
 - Storage: localStorage `fireSim.groups`, `fireSim.group`
 - Tests: test/groups.test.js, test/groupsStage.test.js, test/groupsUx.test.js, test/topBar.test.js, test/rigAgents.test.js,
-  test/groupFlow.test.js
+  test/groupFlow.test.js, test/groupFlow2.test.js
 
 ## Limits
 

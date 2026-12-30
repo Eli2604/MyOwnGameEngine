@@ -43,6 +43,7 @@ import { gpuViewGroups, reloadUrl } from './gpuMenu.js';
 import { ensureLibrary, saveLibrary, describeAgent, renameAgent, deleteAgent, loadRigAgent, saveRigAgent, agentToMan, KIND_GROUPS, loadAnimSets } from '../ai/agents.js';
 // the 👥 Groups module (ai/groups.js, src/editor/groups/): named groups of agents, placed as one object (models/agentGroup.js)
 import { newGroup as createGroup, putGroup } from '../ai/groups.js';
+import { adoptCityFlows } from '../ai/groupFlowPresets.js';
 import { ensureGroups, saveGroups, describeGroup, renameGroup, deleteGroup, loadGroupSel, saveGroupSel, groupObject, groupParams, GROUP_KINDS } from '../ai/groups.js';
 import { recordToPose, poseToRecord, applyRecord } from './gizmoPose.js';
 import { flattenObjects, toLocal, isPlace, kidsOf, uniquifyPlaces, placeKeys } from '../models/composite.js';
@@ -398,6 +399,8 @@ export class Editor {
     this.showRigSelection();
     // the Groups' group (ai/groups.js: the library seeded with the presets)
     this.groupId = loadGroupSel() ?? ensureGroups()[0]?.id ?? null;
+    // (WP-GROUPFLOW2) a group's copy of a city graph set to drive the city's riots or dangers: the city runs it
+    adoptCityFlows(ensureGroups());
     this.showGroupSelection();
     // the Objects' object (the model library's: editor/modelStore.js), kept for the next visit
     this.objectId = remembered(OBJECT_KEY, null, (v) => !!v);
@@ -961,6 +964,8 @@ export class Editor {
       },
       place: (G) => this.placeGroup(G),
       files: this.libraryFiles,
+      // (WP-GROUPFLOW2) the running world: the behaviour graph's 👁 Watch reads the city's and the animals' machines in it
+      world: () => this.ctx.sim?.world ?? null,
       // (the scene's terrain areas: a group's home as a place in the world, ai/placeAreas.js, FEAT-232)
       sceneAreas: () => sceneAreaList(this.ctx.scene?.objects ?? []),
       drawPlace: async () => {

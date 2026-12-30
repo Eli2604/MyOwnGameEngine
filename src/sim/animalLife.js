@@ -5,6 +5,7 @@ import { simRandom } from './rng.js';
 import { SPECIES } from '../models/animal.js';
 import { moultProgress } from './featherMoult.js';
 import TRACKING from '../files/rules/tracking.json' with { type: 'json' };
+import WOLF_RULES from '../files/rules/wolfPack.json' with { type: 'json' };
 
 /**
  * The animals' days, years and moods (PLAN3 FE): one place the creatures of sim/animals.js (cats,
@@ -292,7 +293,7 @@ export function homeOf(sim, a, H) {
 export function wildThreat(sim, a, S) {
   const w = sim.world;
   let best = null;
-  const reach = (S.fleeAt ?? 20) * 1.3;
+  const reach = (S.fleeAt ?? 20) * WOLF.preyFlees;
   for (const d of w.dogs ?? []) {
     if (d.dead || d.mode !== 'wild' || !d.hunting) continue;
     const dist = Math.hypot(d.p[0] - a.p[0], d.p[2] - a.p[2]);
@@ -326,7 +327,9 @@ export function packOf(w, d) {
   return P[key];
 }
 
-const PACK_RANGE = 70, WOLF_SHY = 28;
+/** A wolf pack's numbers (src/files/rules/wolfPack.json, moved from here unchanged: WP-GROUPFLOW2; the Groups editor's wolves graph reads them there too). */
+export const WOLF = JSON.parse(JSON.stringify(WOLF_RULES.wolves));
+const PACK_RANGE = WOLF.range, WOLF_SHY = WOLF.shy;
 /**
  * A wolf's turn (sim/dogs.js think, mode 'wild'): sleeping at the den by day; with the pack at dusk
  * and night: howling, roaming, hunting the nearest hoofed beast; off from people come close.
@@ -339,10 +342,10 @@ export function wildDogStep(sim, d, dt, move, GAITS, sensed) {
   const lead = P.members.find((m) => !m.dead) ?? d;
   d.hunting = false;
   // people: shy, off from them (and up, if asleep): whoever it senses (sim/dogs.js), or any man close
-  const man = sensed && sensed.how !== 'hearing' ? sensed : nearestMan(sim, d, d.asleep ? WOLF_SHY * 0.4 : WOLF_SHY);
+  const man = sensed && sensed.how !== 'hearing' ? sensed : nearestMan(sim, d, d.asleep ? WOLF_SHY * WOLF.sleepyShy : WOLF_SHY);
   if (man && man.d < WOLF_SHY) {
     if (d.asleep) wake(d, now);
-    d.fear = { from: man.man.p.slice(), until: now + 15 };
+    d.fear = { from: man.man.p.slice(), until: now + WOLF.fear };
   }
   if (d.fear && now < d.fear.until) {
     const f = d.fear.from;
@@ -361,7 +364,7 @@ export function wildDogStep(sim, d, dt, move, GAITS, sensed) {
   const L = d.life ?? {};
   // the howl: the pack gathered (at the den or round the leader), at night, now and then; the leader starts, the others join in
   if (d === lead && (L.part === 'night' || L.part === 'dusk') && now >= (P.howlT ?? 0)) {
-    P.howlT = now + 45 + simRandom() * 90;
+    P.howlT = now + WOLF.howlEvery[0] + simRandom() * WOLF.howlEvery[1];
     P.howling = now;
     for (const m of P.members) if (!m.dead) m.howlAt = now + (m === lead ? 0 : 0.6 + simRandom() * 2.5);
   }
@@ -375,32 +378,32 @@ export function wildDogStep(sim, d, dt, move, GAITS, sensed) {
     return;
   }
   // the hunt: the leader picks the prey (the nearest hoofed beast in the range), the others follow it in
-  if ((L.hunt ?? 0) > 0.5) {
+  if ((L.hunt ?? 0) > WOLF.hunt) {
     if (d === lead && (!P.prey || P.prey.dead || now > (P.preyT ?? 0))) {
-      P.prey = nearestPrey(w, P.den, PACK_RANGE * 1.6);
-      P.preyT = now + 30;
+      P.prey = nearestPrey(w, P.den, PACK_RANGE * WOLF.preyReach);
+      P.preyT = now + WOLF.preyFor;
     }
     const prey = P.prey;
     if (prey && !prey.dead) {
       d.hunting = true;
       const dist = Math.hypot(prey.p[0] - d.p[0], prey.p[2] - d.p[2]);
-      if (dist < 1.4) {
+      if (dist < WOLF.bite) {
         d.anim = 'bite';
         d.yaw = Math.atan2(prey.p[0] - d.p[0], prey.p[2] - d.p[2]);
         prey.hurtT = now;
         prey.hurtFrom = d.p.slice();
         prey.bitten = (prey.bitten ?? 0) + dt;
-        if (prey.bitten > 5) prey.dead = true; // (pulled down)
+        if (prey.bitten > WOLF.pullDown) prey.dead = true; // (pulled down)
         return;
       }
       // (in file behind the leader till close, then all at a gallop)
-      const want = dist < 30 || d === lead ? prey.p : behind(P, d, lead);
-      move(sim, d, want, dist < 30 ? GAITS.gallop : GAITS.trot, dt);
+      const want = dist < WOLF.gallopAt || d === lead ? prey.p : behind(P, d, lead);
+      move(sim, d, want, dist < WOLF.gallopAt ? GAITS.gallop : GAITS.trot, dt);
       return;
     }
   }
   // roaming the range (active), or resting near the den
-  if ((L.active ?? 1) < 0.5) {
+  if ((L.active ?? 1) < WOLF.rest) {
     const spot = denSpot(P, d);
     if (Math.hypot(spot[0] - d.p[0], spot[2] - d.p[2]) > 1.5) move(sim, d, spot, GAITS.walk, dt);
     else d.anim = 'sit';
@@ -408,10 +411,10 @@ export function wildDogStep(sim, d, dt, move, GAITS, sensed) {
   }
   if (d === lead) {
     if (!P.goal || now > P.goalT || Math.hypot(P.goal[0] - d.p[0], P.goal[2] - d.p[2]) < 2) {
-      const ang = simRandom() * TAU, r = Math.sqrt(simRandom()) * PACK_RANGE * 0.6;
+      const ang = simRandom() * TAU, r = Math.sqrt(simRandom()) * PACK_RANGE * WOLF.roam;
       const S = w.size;
       P.goal = [Math.max(3, Math.min((S?.[0] ?? 1e4) - 3, P.den[0] + Math.cos(ang) * r)), d.p[1], Math.max(3, Math.min((S?.[2] ?? 1e4) - 3, P.den[2] + Math.sin(ang) * r))];
-      P.goalT = now + 40;
+      P.goalT = now + WOLF.roamFor;
     }
     move(sim, d, P.goal, GAITS.trot * 0.6, dt);
   } else {
@@ -437,7 +440,7 @@ export function nearestMan(sim, c, reach) {
 function behind(P, d, lead) {
   const i = Math.max(1, P.members.indexOf(d));
   const y = lead.yaw ?? 0;
-  return [lead.p[0] - Math.sin(y) * 2.2 * i, lead.p[1], lead.p[2] - Math.cos(y) * 2.2 * i];
+  return [lead.p[0] - Math.sin(y) * WOLF.file * i, lead.p[1], lead.p[2] - Math.cos(y) * WOLF.file * i];
 }
 /** Its own spot round the den (lying up). */
 function denSpot(P, d) {

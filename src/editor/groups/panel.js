@@ -902,6 +902,9 @@ export function mountGroupsPanel(root, o = {}) {
     lists: { behaviours: ['layers', ...Object.keys(BEHAVIOURS)], formations: Object.keys(FORMATIONS), cues: CUE_EVENTS },
     // (a city's graph shown read-only: the stage's preview plays it)
     onPreset: (id) => o.onFlowPreset?.(id),
+    // (WP-GROUPFLOW2) the running world, for 👁 Watch
+    world: () => o.world?.() ?? null,
+    groupId: () => G?.id ?? null,
   });
   let arenaTool = null; // (the palette's kind picked: the next click on the arena's ground puts one there)
   let arenaPicked = null; // (an obstacle picked: ✕ or Delete takes it out)

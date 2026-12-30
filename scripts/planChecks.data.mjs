@@ -3447,6 +3447,15 @@ export const CHECKS = {
         'Choose the preset **Riot** in the graph\'s bar: its stages (gathering, marching, the police line, dispersed) shown read-only; **⧉ Copy into this group** makes it editable for the group.'],
       answer: 'Is the graph clear to draw a group\'s behaviour, and does the arena play it as you expect (the moves round the obstacles, the lit nodes)? What is missing or wrong?', state: 'waiting' },
   ],
+  // ---- the city's and the animals' behaviour as graphs (WP-GROUPFLOW2, round 364)
+  'FEAT-449': [
+    { wp: 'WP-GROUPFLOW2', title: 'The city\'s and the animals\' behaviour shown as graphs, watched and driving the riot and the alarm', link: '/?mode=groups&group=preset-fireteam',
+      steps: ['Choose **Behaviour** in the bar and open the preset menu in the graph\'s bar: the presets are grouped under **City** (Riot, Alarm and calls, Police and chase, Rival gangs) and **Animals** (Apes, Wolf pack, Herd); each opens read-only with its stages and rules, the note naming its rules file.',
+        'Choose **Riot** and press **👁 Watch** with a city running (Play in a city scene, start a riot): the stage the riot is in lights and moves on as it goes (gathering, marching, the police line, dispersed); the pick beside it chooses which riot.',
+        'Choose **Alarm and calls** and set a fire in the city: the incident shows in the watch, its stage moving from danger to called when the firefighters are called.',
+        'Press **⧉ Copy into this group**, change the riot copy (e.g. the marching edge after 10 s) and set **Drives the city** to riot: a new riot marches after 10 s. Ctrl+Z gives the preset back the city, Ctrl+Y the copy again; Drives the city set to none gives it back too.'],
+      answer: 'Are the city\'s and the animals\' machines what you expected to see, and is the watch clear? Does a riot driven by the graph look the same as before? What should stage 3 add first (onlookers, the ambulance, the speeder\'s chase)?', state: 'waiting' },
+  ],
   // ---- skill sets by archetype, clips that hold their object, the door walk-through (WP-SKILLDOOR, round 356)
   'FEAT-456': [
     { wp: 'WP-SKILLDOOR', title: 'The climber is his own man: lean build, climbing kit and skill set, no soldier skills', link: '/?mode=rig',

@@ -6,20 +6,28 @@
  * the nodes that fire (mark).
  *
  *   const E = mountFlowEditor(box, { flow() → the group's flow, commit(flow, why) (one undo step), lists: { behaviours,
- *                                    formations, cues }, onPreset(id | null) })
+ *                                    formations, cues }, onPreset(id | null), world() → the running world (Watch),
+ *                                    groupId() → the group shown (whose graph drives what) })
  *   E.show()             drawn again from the group's flow (or the preset shown)
  *   E.preset(id)         a read-only graph of the city's (ai/groupFlowPresets.js FLOW_PRESETS), or null: the group's own
  *   E.copy() · E.paste() the nodes selected (a header clicked; shift: more) and the wires and links among them; pasted as new
  *   E.fit()              the graph scaled to the box (story/boardOps.js fitView)
  *   E.mark(F)            the run's lit nodes (ai/groupFlow.js litNodes) and its stage
+ *   E.watch(on?)         (WP-GROUPFLOW2) 👁 Watch: the city's or the animals' machines of the graph shown that run in the
+ *                        world now (ai/groupFlowWatch.js flowInstances), the one picked's stage marked (and the nodes
+ *                        that fire, where the graph drives it), again every groupFlow.json flow.watchEvery s; read-only
+ *   E.drives(machine)    (WP-GROUPFLOW2) the group's graph set to drive the city's riots or dangers ('' none:
+ *                        ai/groupFlowPresets.js setCityFlow); its edits drive the next one
  *   E.graph()            the node graph shown · E.problems() · E.el
  *
  * Its changes are the group's (one undo step each: commit): a node added, wired, moved, deleted, a field changed, a link
  * made or its `when` changed, a paste. The read-only preset is not the group's: ⧉ Copy into this group makes it so.
+ * The presets are listed under City and Animals (ai/groupFlowPresets.js FLOW_CATS).
  */
 import { mountNodeGraph, addNode, nodeOf, NODE_W, unlinkEdge } from '../../ui/nodeGraph.js';
 import { DEFAULTS, FLOW_KINDS, FLOW_OPTIONS, TRIGGER_TYPES, COND_TYPES, ACT_TYPES, flowToGraph, graphToFlow, toFields, fromFields, litNodes } from '../../ai/groupFlow.js';
-import { FLOW_PRESETS } from '../../ai/groupFlowPresets.js';
+import { FLOW_PRESETS, FLOW_CATS, CITY_MACHINES, setCityFlow, cityFlowSource } from '../../ai/groupFlowPresets.js';
+import { flowInstances } from '../../ai/groupFlowWatch.js';
 import { fitView } from '../../story/boardOps.js';
 import { mk } from '../../ui/dom.js';
 import RULES from '../../files/rules/groupFlow.json' with { type: 'json' };
@@ -44,6 +52,13 @@ export function mountFlowEditor(box, o = {}) {
   let problems = [];
   let clip = null;
   let edgePicked = null;
+  // (WP-GROUPFLOW2) watching the world's machines of the graph shown: the one picked, the timer
+  let watching = false;
+  let watchId = null;
+  let watchTimer = null;
+  let watchList = [];
+  // (the city's machines this editor set the group's graph to drive: let go when the graph no longer says so)
+  const mine = new Map(); // (machine → the group's id)
   const bar = mk('div', 'grp-flowBar');
   bar.dataset.id = 'grpFlowBar';
   const host = mk('div', 'grp-flowGraph');
@@ -66,6 +81,8 @@ export function mountFlowEditor(box, o = {}) {
     const r = graphToFlow(G);
     problems = r.problems;
     o.commit?.(r.flow, why);
+    // (a graph that drives the city: its edits drive the next riot or danger)
+    syncDrives(r.flow);
     G = flowToGraph(flowShown() ?? r.flow);
     if (W) {
       W.graph = G;
@@ -206,7 +223,13 @@ export function mountFlowEditor(box, o = {}) {
     pick.dataset.id = 'grpFlowPreset';
     pick.title = 'The group’s own graph, or one of the city’s (read-only: see how it behaves; ⧉ copy it into the group to change it)';
     pick.add(new Option('This group’s behaviour', '', false, !presetId));
-    for (const [id, P] of Object.entries(FLOW_PRESETS)) pick.add(new Option(`⧉ ${P.label} (read-only)`, id, false, presetId === id));
+    // (the city's and the animals' graphs under their headings)
+    for (const [cat, head] of Object.entries(FLOW_CATS)) {
+      const grp = mk('optgroup');
+      grp.label = head;
+      for (const [id, P] of Object.entries(FLOW_PRESETS)) if ((P.cat ?? 'city') === cat) grp.append(new Option(`⧉ ${P.label} (read-only)`, id, false, presetId === id));
+      if (grp.children.length) pick.append(grp);
+    }
     pick.value = presetId ?? '';
     pick.addEventListener('change', () => preset(pick.value || null));
     bar.append(pick);
@@ -215,10 +238,33 @@ export function mountFlowEditor(box, o = {}) {
       delete F.readOnly;
       delete F.preset;
       presetId = null;
+      watch(false);
       o.commit?.(F, 'preset');
       o.onPreset?.(null);
       show();
     }, 'This graph becomes the group’s own (then changed here): the riot’s stages run in its preview', 'grpFlowAdopt'));
+    // (WP-GROUPFLOW2) the group's copy of a city graph: does it drive the city's machine?
+    const own = presetId ? null : flowShown();
+    if (!presetId && own) {
+      const dr = mk('select');
+      dr.dataset.id = 'grpFlowDrives';
+      dr.title = 'This graph drives the city’s machine (its riots, its dangers) in place of its preset: from the next one on';
+      dr.add(new Option('Drives nothing in the city', '', false, !own.drives));
+      for (const m of CITY_MACHINES) dr.add(new Option(`Drives the city: ${FLOW_PRESETS[m].label}`, m, false, own.drives === m));
+      dr.value = own.drives ?? '';
+      dr.addEventListener('change', () => drives(dr.value));
+      bar.append(dr);
+    }
+    if (machineShown()) bar.append(button(watching ? '👁 Watching' : '👁 Watch', () => watch(!watching), 'Watch the city’s (or the animals’) machines of this graph running in the world now: the stage each is in (read-only)', 'grpFlowWatch'));
+    if (watching) {
+      const wp = mk('select');
+      wp.dataset.id = 'grpFlowWatchPick';
+      wp.title = 'Which of them is marked';
+      for (const I of watchList) wp.add(new Option(`${I.label}: ${I.stage}`, I.id, false, I.id === watchId));
+      if (!watchList.length) wp.add(new Option('none running now', '', true, true));
+      wp.addEventListener('change', () => ((watchId = wp.value || null), tick()));
+      bar.append(wp);
+    }
     bar.append(button('Copy', () => copy(), 'The nodes selected (a header clicked; shift: more), with the wires and links among them (Ctrl+C)', 'grpFlowCopy'));
     if (!readOnly()) bar.append(button('Paste', () => paste(), 'The nodes copied, as new ones (Ctrl+V)', 'grpFlowPaste'));
     bar.append(button('Fit', () => fit(), 'The whole graph in view', 'grpFlowFit'));
@@ -267,6 +313,8 @@ export function mountFlowEditor(box, o = {}) {
   /* ---------------- shown ---------------- */
   function show() {
     const F = flowShown();
+    // (a group's graph that drives the city: registered, so the city runs it from the next one on)
+    if (!presetId) syncDrives(F);
     G = flowToGraph(F);
     if (!presetId) problems = graphToFlow(G).problems;
     else problems = [];
@@ -278,19 +326,95 @@ export function mountFlowEditor(box, o = {}) {
   }
   function drawNote(F = null) {
     note.classList.toggle('bad', problems.length > 0);
-    note.textContent = presetId ? `Read-only: ${F?.name ?? presetId}. Its numbers are its rules file’s (src/files/rules/riot.json).` : problems.length ? `⚠ ${problems.join(' · ')}` : 'Stages (⇢ link one to the next, click a link for its when), and in each its rules: When → If → Do.';
+    const P = presetId ? FLOW_PRESETS[presetId] : null;
+    const drv = P?.machine ? ` It drives the city (${cityFlowSource(P.machine) === 'copy' ? 'a group’s copy of it does now' : 'this preset'}).` : ' Shown, not run from the graph yet.';
+    const own = presetId ? null : flowShown();
+    if (watching) note.textContent = watchNote();
+    else note.textContent = presetId ? `Read-only: ${F?.name ?? presetId}. Its numbers are its rules file’s (${P?.rules ?? 'src/files/rules'}).${drv}${P?.stage3 ? ` Later: ${P.stage3}.` : ''}` : problems.length ? `⚠ ${problems.join(' · ')}` : own?.drives ? `This graph drives the city’s ${own.drives === 'alarm' ? 'dangers' : `${own.drives}s`} from the next one on.` : 'Stages (⇢ link one to the next, click a link for its when), and in each its rules: When → If → Do.';
   }
   function preset(id) {
     presetId = id && FLOW_PRESETS[id] ? id : null;
     edgePicked = null;
+    watch(false, true);
     o.onPreset?.(presetId);
     show();
   }
   function mark(F) {
-    if (!W || !F) return;
+    if (!W || !F || watching) return;
     const L = litNodes(F);
     W.mark({ lit: L.ids, current: L.stage });
   }
+  /* ---------------- WP-GROUPFLOW2: drives the city; watch ---------------- */
+  /** The city's or the animals' machine of the graph shown: the preset's id, or the machine the group's copy drives. */
+  function machineShown() {
+    if (presetId) return presetId;
+    const F = o.flow?.();
+    return F?.drives ?? null;
+  }
+  /** The group's graph set to drive the city's machine (riot, alarm; '' none): one undo step; registered at once. */
+  function drives(machine) {
+    if (readOnly()) return;
+    const F = o.flow?.();
+    if (!F) return;
+    const was = F.drives ?? null;
+    const next = { ...F };
+    if (machine) next.drives = machine;
+    else delete next.drives;
+    o.commit?.(next, 'drives');
+    if (was && was !== machine) setCityFlow(was, null);
+    syncDrives(next);
+    if (!machine) watch(false, true);
+    show();
+  }
+  /** The city runs the group's graph for the machine it drives (setCityFlow); a machine it no longer drives, its preset again. */
+  function syncDrives(F) {
+    const d = F?.drives ?? null;
+    const gid = o.groupId?.() ?? null;
+    for (const [m, g] of [...mine]) if (g === gid && m !== d) (setCityFlow(m, null), mine.delete(m));
+    if (d && CITY_MACHINES.includes(d)) (setCityFlow(d, F), mine.set(d, gid));
+  }
+  function watchNote() {
+    const m = machineShown();
+    const I = watchList.find((q) => q.id === watchId);
+    if (!o.world?.()) return 'Watching: no world running. Play a scene or the city, then watch it here.';
+    if (!I) return `Watching: none of these running now (${FLOW_PRESETS[m]?.label ?? m}).`;
+    return `Watching ${I.label}: ${I.stage}${I.flow ? ' (run by this graph: the nodes that fire lit)' : ' (its code’s own state, shown as the graph’s stage)'}.`;
+  }
+  /** The machines running now: the one picked marked (its stage; the nodes that fire where the graph drives it). */
+  function tick() {
+    if (!watching) return;
+    const m = machineShown();
+    const before = watchList.map((q) => `${q.id}:${q.stage}`).join('|');
+    watchList = m ? flowInstances(o.world?.(), m) : [];
+    if (!watchList.some((q) => q.id === watchId)) watchId = watchList[0]?.id ?? null;
+    const I = watchList.find((q) => q.id === watchId);
+    W?.mark(I ? { lit: I.flow ? litNodes(I.flow).ids : [], current: `s:${I.stage}` } : { lit: [], current: null });
+    if (watchList.map((q) => `${q.id}:${q.stage}`).join('|') !== before) drawBar();
+    note.classList.remove('bad');
+    note.textContent = watchNote();
+  }
+  /** 👁 Watch on or off (quiet: the bar not drawn again). */
+  function watch(on = !watching, quiet = false) {
+    const want = !!on && !!machineShown();
+    if (watchTimer) clearInterval(watchTimer);
+    watchTimer = null;
+    watching = want;
+    if (want) {
+      watchTimer = setInterval(tick, Math.max(0.1, RULES.flow.watchEvery) * 1000);
+      watchTimer?.unref?.(); // (in node, the tests: it keeps nothing alive)
+      tick();
+    } else {
+      watchList = [];
+      watchId = null;
+      W?.mark({ lit: [], current: null });
+    }
+    if (!quiet) {
+      drawBar();
+      drawNote(flowShown());
+    }
+    return watching;
+  }
+
   // (Ctrl+C, Ctrl+V while the pointer is over the graph)
   let over = false;
   box.addEventListener('pointerenter', () => (over = true));
@@ -312,6 +436,10 @@ export function mountFlowEditor(box, o = {}) {
     paste,
     fit,
     mark,
+    watch,
+    watching: () => watching,
+    watched: () => watchList.slice(),
+    drives,
     graph: () => G,
     widget: () => W,
     problems: () => problems.slice(),
@@ -319,6 +447,10 @@ export function mountFlowEditor(box, o = {}) {
       if (W) W.selected = ids.slice();
       W?.refresh();
     },
-    dispose: () => globalThis.removeEventListener?.('keydown', onKey),
+    dispose: () => {
+      globalThis.removeEventListener?.('keydown', onKey);
+      if (watchTimer) clearInterval(watchTimer);
+      watchTimer = null;
+    },
   };
 }

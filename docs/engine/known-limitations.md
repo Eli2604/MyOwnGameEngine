@@ -373,9 +373,20 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   fish pass over everything.
 - **The arena is flat and 2D** (ai/groupArena.js): an obstacle is a box on the ground; seeing is blocked by one taller
   than the eye (1.5 m) whatever its height, a fire is a circle that burns nothing and does not spread.
-- **The city's graph (the riot) is shown, not run by the city** (ai/groupFlowPresets.js): it is made from riot.json's
-  numbers and riot.js's phases and checked against them (test/groupFlow.test.js), but riot.js still runs its own state
-  machine; a change to the copied graph changes the group's preview, not the city's riots.
+- **The city's graphs drive only the riot and the alarm** (WP-GROUPFLOW2; riot.json and cityAlarm.json `driver`): the
+  police, the gangs, the apes, the wolves and the herds are shown as graphs and watched, but their code still runs
+  them; a copy of those graphs changes the group's preview, not the city (stage 3).
+- **A group's copy drives the city only once the editor has loaded** (ai/groupFlowPresets.js `adoptCityFlows`, called
+  when the editor starts and when a group's graph is shown or changed): a game run without the editor runs the
+  presets.
+- **The riot's share of the crowd still in it is measured after the crowd's step** (riot.js `riotFlowStep`), as the
+  code did: an edge on `share` fires at the end of the step, other edges at its start.
+- **The alarm graph calls only the services cityAlarm.json names** (life.js `SERVICES`): a `call` act for another
+  service (an ambulance) is ignored; the onlookers who stand and watch, the ambulance and the speeder's chase are not
+  in the city yet (stage 3).
+- **The watch maps the code's states to the graph's stages** (ai/groupFlowWatch.js): for the police, the gangs and the
+  animals a stage is read from the machine's own state, so a stage the code passes through within one step is not
+  seen; the herds' numbers per species stay in models/animal.js `SPECIES`, the morale defaults in ai/groupMorale.js.
 
 ## The editor's saving
 

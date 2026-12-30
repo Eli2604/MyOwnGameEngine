@@ -6,6 +6,7 @@ import { shyStep, dryGoal, dryWay, depthAt } from './waterShy.js';
 import { parkMiller } from './rng.js';
 import { idCounter } from './ids.js';
 import { beastFoot, trackFeet, stampBody } from './groundMarks.js';
+import APE_RULES from '../files/rules/apes.json' with { type: 'json' };
 
 /**
  * Great apes (models/apes.js: a troop where it lives; drawn by render/apes.js): gorillas (and
@@ -39,23 +40,8 @@ import { beastFoot, trackFeet, stampBody } from './groundMarks.js';
  *   stepApes(sim, dt)             (sim/forestLife.js)
  *   spawnApeTroop(sim, o)         (the tests; an 'apes' prop: models/apes.js)
  */
-export const APE = {
-  species: {
-    // shoulder: its height on all fours (m); size: against a silverback; waterShy: the deepest water it steps into
-    gorilla: { label: 'Gorilla (western lowland)', shoulder: 1.05, kg: 160, walk: 1.1, run: 6.5, climb: 0.7, waterShy: 0.3, bough: 0.05 },
-    chimpanzee: { label: 'Chimpanzee', shoulder: 0.78, kg: 50, walk: 1.2, run: 7, climb: 1.5, waterShy: 0.2, bough: 0.03 },
-  },
-  // the troop's members by role: its size against the silverback's, its weight
-  roles: { silverback: { size: 1, kg: 1 }, blackback: { size: 0.9, kg: 0.75 }, female: { size: 0.8, kg: 0.5 }, young: { size: 0.5, kg: 0.18 } },
-  alertAt: 24, // m: a man this near is watched
-  displayAt: 14, // m: and this near is displayed at
-  stopShort: 2.6, // m: where a charge ends
-  calm: 18, // s after a fright
-  fireAt: 12,
-  think: 0.25,
-  follow: 5, // m: further than this from its place and it goes to it
-  dt: 1 / 20,
-};
+// (its numbers in src/files/rules/apes.json, moved from here unchanged: WP-GROUPFLOW2; the Groups editor's apes graph reads them there too)
+export const APE = JSON.parse(JSON.stringify(APE_RULES.ape));
 const TAU = Math.PI * 2;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const hd = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -152,8 +138,8 @@ function troopLook(sim, T) {
   }
   let fright = null;
   for (const n of w.noises ?? []) {
-    if (now - n.time > 0.6 || (n.source && T.members.includes(n.source))) continue;
-    if ((n.dB ?? 0) >= 110 && hd(n.p, c) < 90) fright = { p: n.p.slice(), kind: 'noise' };
+    if (now - n.time > APE.frightFresh || (n.source && T.members.includes(n.source))) continue;
+    if ((n.dB ?? 0) >= APE.frightDb && hd(n.p, c) < APE.frightReach) fright = { p: n.p.slice(), kind: 'noise' };
   }
   const f = fireNear(sim, c, APE.fireAt);
   if (f) fright = { p: f.p, kind: 'fire' };
@@ -178,7 +164,7 @@ function troopLook(sim, T) {
   if (T.mode === 'flee') {
     if (now < T.calmAt) return;
     T.mode = 'forage';
-    T.modeUntil = now + 15 + T.R() * 15;
+    T.modeUntil = now + APE.afterFlee[0] + T.R() * APE.afterFlee[1];
     T.home2 = centre(T);
   }
   if (man && md < APE.alertAt && L && !L.dead) {
@@ -190,11 +176,11 @@ function troopLook(sim, T) {
       T.goal = null;
       L.act = null;
     }
-    T.calmAt = now + 6;
+    T.calmAt = now + APE.alarmHold;
   } else if (T.mode === 'alarm' && now > T.calmAt) {
     T.mode = 'forage';
     T.threat = null;
-    T.modeUntil = now + 10 + T.R() * 10;
+    T.modeUntil = now + APE.afterAlarm[0] + T.R() * APE.afterAlarm[1];
     if (L) L.act = null;
   }
 }
@@ -337,7 +323,7 @@ function lead(sim, m, dt) {
       T.mode = 'forage';
       T.goal = null;
       m.stuck = 0;
-      T.modeUntil = now + 14 + T.R() * 20;
+      T.modeUntil = now + APE.forage[0] + T.R() * APE.forage[1];
       m.act = null;
       return settle(sim, m, dt);
     }
@@ -362,7 +348,7 @@ function lead(sim, m, dt) {
     if (g && hd(g, m.p) > 4) {
       T.mode = 'travel';
       T.goal = g;
-      T.modeUntil = now + 60;
+      T.modeUntil = now + APE.travelFor;
       T.travels = (T.travels ?? 0) + 1;
       m.act = null;
       m.carry = null;
