@@ -9,6 +9,8 @@
       "object": "kit/weapons/bow",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "woundKind": "arrow",
+      "drawnBy": "figure",
       "grip": {"radius": 0.017, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the bow’s leather grip, in the left fist"},
       "tuning": {
         "group": {
@@ -208,6 +210,44 @@
         "carry.quiverUp": {
           "value": [0.1,1,0.25],
           "note": "The quiver’s way up (figure space): its mouth tipped back and in, the nocks by his hand"
+        },
+        "loadout.kg": {
+          "value": 1,
+          "unit": "kg",
+          "min": 0,
+          "max": 40,
+          "step": 0.05,
+          "note": "What it weighs as he carries it (a firearm empty, with its optic): his load (ai/loadout.js PRIMARY, SIDEARM kg)"
+        },
+        "wound.dmg": {
+          "value": 1,
+          "unit": "×",
+          "min": 0,
+          "max": 5,
+          "step": 0.01,
+          "note": "What a hit does, × a rifle round’s (sim/wounds.js WEAPONS dmg)"
+        },
+        "wound.pen": {
+          "value": 0.05,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How often it gets through a plate (0..1: sim/wounds.js WEAPONS pen; ai/loadout.js ARMOUR penK × this)"
+        },
+        "wound.penHelmet": {
+          "value": 0.2,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How often it gets through a helmet (0..1)"
+        },
+        "wound.bleed": {
+          "value": 1.2,
+          "unit": "×",
+          "min": 0,
+          "max": 5,
+          "step": 0.05,
+          "note": "How much the wound bleeds, × a rifle wound’s"
         }
       },
       "munitions": {
@@ -227,6 +267,7 @@
       "object": "kit/weapons/crossbow",
       "driver": "ai/gearRigs.js",
       "gear": "weapon",
+      "woundKind": "bolt",
       "grip": {"radius": 0.02, "note": "How a hand closes on it (rig/rigDetail.js grip: each finger wrapped round a handle of this radius, m, within its joints’ limits: operator/figureDetail.js handPoseOf): the crossbow’s stock"},
       "tuning": {
         "group": {
@@ -485,6 +526,44 @@
           "max": 30,
           "step": 0.5,
           "note": "A shot at most this often (ai/soldier.js: loosed, spanned, loaded and aimed again); at least the loose, the wait and the spanning clip (span.*)"
+        },
+        "loadout.kg": {
+          "value": 4.5,
+          "unit": "kg",
+          "min": 0,
+          "max": 40,
+          "step": 0.05,
+          "note": "What it weighs as he carries it (a firearm empty, with its optic): his load (ai/loadout.js PRIMARY, SIDEARM kg)"
+        },
+        "wound.dmg": {
+          "value": 1.2,
+          "unit": "×",
+          "min": 0,
+          "max": 5,
+          "step": 0.01,
+          "note": "What a hit does, × a rifle round’s (sim/wounds.js WEAPONS dmg)"
+        },
+        "wound.pen": {
+          "value": 0.12,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How often it gets through a plate (0..1: sim/wounds.js WEAPONS pen; ai/loadout.js ARMOUR penK × this)"
+        },
+        "wound.penHelmet": {
+          "value": 0.3,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How often it gets through a helmet (0..1)"
+        },
+        "wound.bleed": {
+          "value": 1.3,
+          "unit": "×",
+          "min": 0,
+          "max": 5,
+          "step": 0.05,
+          "note": "How much the wound bleeds, × a rifle wound’s"
         }
       },
       "munitions": {

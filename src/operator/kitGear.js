@@ -12,6 +12,7 @@ import { attachPoints } from '../rig/attachPoints.js';
 import { wornParts, wornFarLevel, onWornReady } from './wornObjects.js';
 import { wearGarment, garmentFrame, unwearGarments } from './garmentWear.js';
 import { rigFile } from '../rig/rigFiles.js';
+import { gearRigs } from '../ai/gearRigs.js';
 import { objectModel, wantObjectFile } from '../render/objectFiles.js';
 import { gripSpec, shaftGrip } from './heldItems.js';
 import { headJewelParts } from './headJewels.js';
@@ -301,14 +302,17 @@ export function shieldTexture(G) {
 
 /* ---------------------------------------------------------------- the hand weapons */
 
-/** The kit objects kitGear's hand weapons are (ai/agentKit.js HAND_WEAPONS keys; a banner spear the spear's). */
-const WEAPON_OBJECTS = {
-  shuriken: 'kit/weapons/shuriken', dagger: 'kit/weapons/dagger', shortsword: 'kit/weapons/short-sword', twoHander: 'kit/weapons/two-handed-sword',
-  sabre: 'kit/weapons/sabre', rapier: 'kit/weapons/rapier', wakizashi: 'kit/weapons/wakizashi', handAxe: 'kit/weapons/hand-axe',
-  battleAxe: 'kit/weapons/battle-axe', warAxe: 'kit/weapons/war-axe', halberd: 'kit/weapons/halberd', goedendag: 'kit/weapons/goedendag',
-  mace: 'kit/weapons/mace', warHammer: 'kit/weapons/war-hammer', spear: 'kit/weapons/spear', bannerSpear: 'kit/weapons/spear', pike: 'kit/weapons/pike',
-  crossbow: 'kit/weapons/crossbow',
-};
+/**
+ * The kit objects kitGear's hand weapons are (ai/agentKit.js HAND_WEAPONS keys): each weapon rig's `object` (WP-LOADOUT,
+ * FEAT-200 a: ai/gearRigs.js; its `drawnFrom` when it has no object of its own: a banner spear the spear's), but those
+ * the figure draws itself (`drawnBy: 'figure'`: the longsword, the katana, the bow, the pistol, the rifle:
+ * OperatorFigure.setSword, setPrimary) and those with no object (the gladius, the machete, the other firearms).
+ */
+export const WEAPON_OBJECTS = Object.fromEntries(
+  gearRigs('weapon')
+    .filter(({ rig }) => rig.drawnBy !== 'figure' && (rig.drawnFrom ?? rig.object))
+    .map(({ id, rig }) => [id, rig.drawnFrom ?? rig.object]),
+);
 
 /**
  * A kit object drawn from its file (FEAT-200, FEAT-210): make(M) at once where its file is read already (node reads it
@@ -434,11 +438,11 @@ const sheathFrame = (where, flip = false) => {
 
 /* ---------------------------------------------------------------- shields */
 
-/** The kit objects a shield is (ai/agentKit.js SHIELD_KINDS keys; FEAT-198: kitGear's primitives baked into them). */
-export const SHIELD_OBJECTS = {
-  round: 'kit/shields/round-shield', kite: 'kit/shields/kite-shield', heater: 'kit/shields/heater-shield', tower: 'kit/shields/tower-shield',
-  buckler: 'kit/shields/buckler', riot: 'kit/shields/riot-shield', scutum: 'kit/shields/scutum', aspis: 'kit/shields/aspis',
-};
+/**
+ * The kit objects a shield is (ai/agentKit.js SHIELD_KINDS keys; FEAT-198: kitGear's primitives baked into them): each
+ * shield rig's `object` (WP-LOADOUT, FEAT-200 a: shields.rig.json, ai/gearRigs.js).
+ */
+export const SHIELD_OBJECTS = Object.fromEntries(gearRigs('shield').filter(({ rig }) => rig.object).map(({ id, rig }) => [id, rig.object]));
 /**
  * A shield (ai/agentKit.js SHIELD_KINDS, SHIELD_MATS): its face towards +z, the grip behind its middle at the origin.
  * Its 📦 kit object's file (FEAT-198: kit/shields/<kind>, the dished disc or the bent outline, rim, boss, grip and strap

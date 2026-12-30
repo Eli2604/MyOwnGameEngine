@@ -1243,5 +1243,693 @@
    "kg": 0.5,
    "use": "radio"
   }
+ },
+ "src/ai/loadout.js#PRIMARY": {
+  "rifle": {
+   "label": "Rifle (5.56 mm)",
+   "kg": 3.4,
+   "mag": {
+    "rounds": 30,
+    "kg": 0.49
+   },
+   "mags": 5,
+   "arms": "rifle",
+   "rig": "rifle"
+  },
+  "carbine": {
+   "label": "Carbine (5.56 mm, short)",
+   "kg": 3,
+   "mag": {
+    "rounds": 30,
+    "kg": 0.49
+   },
+   "mags": 5,
+   "arms": "carbine",
+   "loadout": "carbine",
+   "rig": "carbine"
+  },
+  "mg": {
+   "label": "Machine gun (7.62 mm)",
+   "kg": 11,
+   "mag": {
+    "rounds": 100,
+    "kg": 3.1
+   },
+   "mags": 2,
+   "arms": "mg",
+   "loadout": "mg",
+   "rig": "mg"
+  },
+  "shotgun": {
+   "label": "Pump shotgun (12 gauge)",
+   "kg": 3.6,
+   "mag": {
+    "rounds": 7,
+    "kg": 0.33
+   },
+   "mags": 4,
+   "arms": "shotgun",
+   "loadout": "shotgun",
+   "rig": "shotgun"
+  },
+  "marksman": {
+   "label": "Marksman rifle (7.62 mm, scoped)",
+   "kg": 4.9,
+   "mag": {
+    "rounds": 20,
+    "kg": 0.72
+   },
+   "mags": 5,
+   "arms": "marksman",
+   "loadout": "marksman",
+   "rig": "marksman"
+  },
+  "pistol": {
+   "label": "Pistol (9 mm) only",
+   "kg": 0.9,
+   "mag": {
+    "rounds": 15,
+    "kg": 0.28
+   },
+   "mags": 3,
+   "arms": "pistol",
+   "loadout": "pistol",
+   "rig": "pistol"
+  },
+  "flamer": {
+   "label": "Flame gun (tanks on the back, filled)",
+   "kg": 30,
+   "mag": null,
+   "mags": 0,
+   "arms": null,
+   "loadout": "torch",
+   "rig": "torch"
+  },
+  "none": {
+   "label": "None (hand-to-hand)",
+   "kg": 0,
+   "mag": null,
+   "mags": 0,
+   "arms": null,
+   "loadout": "unarmed",
+   "rig": "unarmed"
+  },
+  "longsword": {
+   "label": "Longsword (a knight's)",
+   "kg": 1.4,
+   "mag": null,
+   "mags": 0,
+   "arms": null,
+   "loadout": "unarmed",
+   "rig": "unarmed",
+   "sword": "longsword"
+  },
+  "katana": {
+   "label": "Katana (a samurai's)",
+   "kg": 1.1,
+   "mag": null,
+   "mags": 0,
+   "arms": null,
+   "loadout": "unarmed",
+   "rig": "unarmed",
+   "sword": "katana"
+  },
+  "bow": {
+   "label": "Bow (arrows)",
+   "kg": 1,
+   "mag": null,
+   "mags": 0,
+   "arms": null,
+   "loadout": "unarmed",
+   "rig": "unarmed",
+   "sword": "bow"
+  },
+  "spear": {
+   "label": "Spear (thrust, thrown)",
+   "kg": 1.8,
+   "mag": null,
+   "mags": 0,
+   "arms": null,
+   "loadout": "unarmed",
+   "rig": "unarmed",
+   "sword": "spear"
+  },
+  "pike": {
+   "label": "Pike (the sarissa, 5.5 m)",
+   "kg": 5.5,
+   "mag": null,
+   "mags": 0,
+   "arms": null,
+   "loadout": "unarmed",
+   "rig": "unarmed",
+   "sword": "pike"
+  },
+  "gladius": {
+   "label": "Gladius (a short sword) and pilum",
+   "kg": 3.2,
+   "mag": null,
+   "mags": 0,
+   "arms": null,
+   "loadout": "unarmed",
+   "rig": "unarmed",
+   "sword": "gladius"
+  },
+  "machete": {
+   "label": "Machete (cuts through undergrowth)",
+   "kg": 0.6,
+   "mag": null,
+   "mags": 0,
+   "arms": null,
+   "loadout": "unarmed",
+   "rig": "unarmed",
+   "sword": "machete"
+  },
+  "dagger": {
+   "label": "Dagger (a fighting knife)",
+   "kg": 0.4,
+   "mag": null,
+   "mags": 0,
+   "arms": null,
+   "loadout": "unarmed",
+   "rig": "unarmed",
+   "sword": "dagger"
+  },
+  "shuriken": {
+   "label": "Shuriken (a throwing star)",
+   "kg": 0.15,
+   "mag": null,
+   "mags": 0,
+   "arms": null,
+   "loadout": "unarmed",
+   "rig": "unarmed",
+   "sword": "shuriken"
+  },
+  "shortsword": {
+   "label": "Short sword (an arming sword)",
+   "kg": 1,
+   "mag": null,
+   "mags": 0,
+   "arms": null,
+   "loadout": "unarmed",
+   "rig": "unarmed",
+   "sword": "shortsword"
+  },
+  "twoHander": {
+   "label": "Two-handed sword (zweihänder)",
+   "kg": 3.2,
+   "mag": null,
+   "mags": 0,
+   "arms": null,
+   "loadout": "unarmed",
+   "rig": "unarmed",
+   "sword": "twoHander"
+  },
+  "sabre": {
+   "label": "Sabre",
+   "kg": 1,
+   "mag": null,
+   "mags": 0,
+   "arms": null,
+   "loadout": "unarmed",
+   "rig": "unarmed",
+   "sword": "sabre"
+  },
+  "rapier": {
+   "label": "Rapier",
+   "kg": 1.1,
+   "mag": null,
+   "mags": 0,
+   "arms": null,
+   "loadout": "unarmed",
+   "rig": "unarmed",
+   "sword": "rapier"
+  },
+  "wakizashi": {
+   "label": "Wakizashi",
+   "kg": 0.7,
+   "mag": null,
+   "mags": 0,
+   "arms": null,
+   "loadout": "unarmed",
+   "rig": "unarmed",
+   "sword": "wakizashi"
+  },
+  "handAxe": {
+   "label": "Hand axe",
+   "kg": 0.9,
+   "mag": null,
+   "mags": 0,
+   "arms": null,
+   "loadout": "unarmed",
+   "rig": "unarmed",
+   "sword": "handAxe"
+  },
+  "battleAxe": {
+   "label": "Battle axe",
+   "kg": 1.6,
+   "mag": null,
+   "mags": 0,
+   "arms": null,
+   "loadout": "unarmed",
+   "rig": "unarmed",
+   "sword": "battleAxe"
+  },
+  "warAxe": {
+   "label": "War axe (Dane axe)",
+   "kg": 2.2,
+   "mag": null,
+   "mags": 0,
+   "arms": null,
+   "loadout": "unarmed",
+   "rig": "unarmed",
+   "sword": "warAxe"
+  },
+  "bannerSpear": {
+   "label": "Spear with a banner",
+   "kg": 2.4,
+   "mag": null,
+   "mags": 0,
+   "arms": null,
+   "loadout": "unarmed",
+   "rig": "unarmed",
+   "sword": "bannerSpear"
+  },
+  "halberd": {
+   "label": "Halberd",
+   "kg": 3,
+   "mag": null,
+   "mags": 0,
+   "arms": null,
+   "loadout": "unarmed",
+   "rig": "unarmed",
+   "sword": "halberd"
+  },
+  "goedendag": {
+   "label": "Goedendag",
+   "kg": 2.5,
+   "mag": null,
+   "mags": 0,
+   "arms": null,
+   "loadout": "unarmed",
+   "rig": "unarmed",
+   "sword": "goedendag"
+  },
+  "mace": {
+   "label": "Flanged mace",
+   "kg": 1.4,
+   "mag": null,
+   "mags": 0,
+   "arms": null,
+   "loadout": "unarmed",
+   "rig": "unarmed",
+   "sword": "mace"
+  },
+  "warHammer": {
+   "label": "War hammer",
+   "kg": 1.6,
+   "mag": null,
+   "mags": 0,
+   "arms": null,
+   "loadout": "unarmed",
+   "rig": "unarmed",
+   "sword": "warHammer"
+  },
+  "crossbow": {
+   "label": "Crossbow (bolts)",
+   "kg": 4.5,
+   "mag": null,
+   "mags": 0,
+   "arms": null,
+   "loadout": "unarmed",
+   "rig": "unarmed",
+   "sword": "crossbow"
+  }
+ },
+ "src/ai/loadout.js#SIDEARM": {
+  "carbine": {
+   "label": "Compact carbine (9 mm, across the back)",
+   "kg": 2.2,
+   "mag": {
+    "rounds": 20,
+    "kg": 0.3
+   },
+   "mags": 2,
+   "arms": "secondary"
+  },
+  "pistol": {
+   "label": "Pistol (9 mm, holster)",
+   "kg": 0.9,
+   "mag": {
+    "rounds": 15,
+    "kg": 0.28
+   },
+   "mags": 2,
+   "arms": "pistol"
+  },
+  "none": {
+   "label": "None",
+   "kg": 0,
+   "mag": null,
+   "mags": 0,
+   "arms": null
+  }
+ },
+ "src/ai/soldier.js#ARMS": {
+  "rifle": {
+   "size": 30,
+   "mags": 5,
+   "kind": "rifle",
+   "burst": 3
+  },
+  "mg": {
+   "size": 100,
+   "mags": 2,
+   "kind": "mg",
+   "burst": 9
+  },
+  "secondary": {
+   "size": 20,
+   "mags": 2,
+   "kind": "carbine",
+   "burst": 2
+  },
+  "shotgun": {
+   "size": 7,
+   "mags": 4,
+   "kind": "shotgun",
+   "burst": 1,
+   "reload": 1.4
+  },
+  "pistol": {
+   "size": 15,
+   "mags": 3,
+   "kind": "pistol",
+   "burst": 1,
+   "reload": 0.65
+  },
+  "carbine": {
+   "size": 30,
+   "mags": 5,
+   "kind": "rifle",
+   "burst": 3
+  },
+  "marksman": {
+   "size": 20,
+   "mags": 5,
+   "kind": "marksman",
+   "burst": 1
+  }
+ },
+ "src/sim/wounds.js#WEAPONS": {
+  "rifle": {
+   "dmg": 1,
+   "pen": 0.3,
+   "penHelmet": 0.7,
+   "bleed": 1
+  },
+  "mg": {
+   "dmg": 1.25,
+   "pen": 0.55,
+   "penHelmet": 0.8,
+   "bleed": 1.15
+  },
+  "marksman": {
+   "dmg": 1.3,
+   "pen": 0.55,
+   "penHelmet": 0.8,
+   "bleed": 1.15
+  },
+  "carbine": {
+   "dmg": 0.7,
+   "pen": 0.05,
+   "penHelmet": 0.4,
+   "bleed": 0.9
+  },
+  "shotgun": {
+   "dmg": 1.5,
+   "pen": 0.02,
+   "penHelmet": 0.15,
+   "bleed": 1.3
+  },
+  "pistol": {
+   "dmg": 0.65,
+   "pen": 0.03,
+   "penHelmet": 0.35,
+   "bleed": 0.85
+  },
+  "knife": {
+   "dmg": 0.75,
+   "pen": 0,
+   "penHelmet": 0,
+   "bleed": 1.7
+  },
+  "longsword": {
+   "dmg": 0.95,
+   "pen": 0.04,
+   "penHelmet": 0.1,
+   "bleed": 2
+  },
+  "katana": {
+   "dmg": 1,
+   "pen": 0.02,
+   "penHelmet": 0.05,
+   "bleed": 2.3
+  },
+  "machete": {
+   "dmg": 0.85,
+   "pen": 0.01,
+   "penHelmet": 0.03,
+   "bleed": 1.9
+  },
+  "fist": {
+   "dmg": 0.2,
+   "pen": 0,
+   "penHelmet": 0,
+   "bleed": 0.1
+  },
+  "hail": {
+   "dmg": 0.02,
+   "pen": 0,
+   "penHelmet": 0,
+   "bleed": 0
+  },
+  "glass": {
+   "dmg": 0.2,
+   "pen": 0,
+   "penHelmet": 0,
+   "bleed": 0.9
+  },
+  "sting": {
+   "dmg": 0.02,
+   "pen": 0,
+   "penHelmet": 0,
+   "bleed": 0
+  },
+  "shard": {
+   "dmg": 0.55,
+   "pen": 0,
+   "penHelmet": 0,
+   "bleed": 1.5
+  },
+  "fragment": {
+   "dmg": 0.5,
+   "pen": 0.1,
+   "penHelmet": 0.25,
+   "bleed": 1
+  },
+  "arrow": {
+   "dmg": 1,
+   "pen": 0.05,
+   "penHelmet": 0.2,
+   "bleed": 1.2
+  },
+  "dagger": {
+   "dmg": 0.8,
+   "pen": 0.04,
+   "penHelmet": 0.02,
+   "bleed": 1.8
+  },
+  "shortsword": {
+   "dmg": 0.9,
+   "pen": 0.03,
+   "penHelmet": 0.06,
+   "bleed": 1.9
+  },
+  "twoHander": {
+   "dmg": 1.2,
+   "pen": 0.06,
+   "penHelmet": 0.15,
+   "bleed": 2.2
+  },
+  "sabre": {
+   "dmg": 0.9,
+   "pen": 0.02,
+   "penHelmet": 0.05,
+   "bleed": 2.1
+  },
+  "rapier": {
+   "dmg": 0.85,
+   "pen": 0.05,
+   "penHelmet": 0.03,
+   "bleed": 1.6
+  },
+  "wakizashi": {
+   "dmg": 0.85,
+   "pen": 0.02,
+   "penHelmet": 0.04,
+   "bleed": 2
+  },
+  "gladius": {
+   "dmg": 0.95,
+   "pen": 0.04,
+   "penHelmet": 0.05,
+   "bleed": 2
+  },
+  "spear": {
+   "dmg": 1,
+   "pen": 0.08,
+   "penHelmet": 0.08,
+   "bleed": 1.9
+  },
+  "bannerSpear": {
+   "dmg": 1,
+   "pen": 0.08,
+   "penHelmet": 0.08,
+   "bleed": 1.9
+  },
+  "pike": {
+   "dmg": 1.05,
+   "pen": 0.1,
+   "penHelmet": 0.1,
+   "bleed": 1.9
+  },
+  "halberd": {
+   "dmg": 1.3,
+   "pen": 0.2,
+   "penHelmet": 0.3,
+   "bleed": 2
+  },
+  "handAxe": {
+   "dmg": 0.9,
+   "pen": 0.05,
+   "penHelmet": 0.12,
+   "bleed": 1.8
+  },
+  "battleAxe": {
+   "dmg": 1.15,
+   "pen": 0.1,
+   "penHelmet": 0.22,
+   "bleed": 2
+  },
+  "warAxe": {
+   "dmg": 1.35,
+   "pen": 0.18,
+   "penHelmet": 0.35,
+   "bleed": 2.2
+  },
+  "goedendag": {
+   "dmg": 1.2,
+   "pen": 0.3,
+   "penHelmet": 0.4,
+   "bleed": 1.1
+  },
+  "mace": {
+   "dmg": 1.05,
+   "pen": 0.35,
+   "penHelmet": 0.45,
+   "bleed": 0.7
+  },
+  "warHammer": {
+   "dmg": 1.1,
+   "pen": 0.45,
+   "penHelmet": 0.55,
+   "bleed": 0.8
+  },
+  "bolt": {
+   "dmg": 1.2,
+   "pen": 0.12,
+   "penHelmet": 0.3,
+   "bleed": 1.3
+  },
+  "shuriken": {
+   "dmg": 0.5,
+   "pen": 0.1,
+   "penHelmet": 0.05,
+   "bleed": 1.6
+  }
+ },
+ "src/sim/bulletFlight.js#ROUNDS": {
+  "pistol": {
+   "v": 330,
+   "kg": 0.008,
+   "bc": 0.15,
+   "zero": 25
+  },
+  "rifle": {
+   "v": 910,
+   "kg": 0.004,
+   "bc": 0.27,
+   "zero": 100
+  },
+  "carbine": {
+   "v": 880,
+   "kg": 0.004,
+   "bc": 0.25,
+   "zero": 100
+  },
+  "marksman": {
+   "v": 830,
+   "kg": 0.0113,
+   "bc": 0.45,
+   "zero": 100
+  },
+  "shotgun": {
+   "v": 400,
+   "kg": 0.032,
+   "bc": 0.05,
+   "zero": 25
+  },
+  "mg": {
+   "v": 850,
+   "kg": 0.0095,
+   "bc": 0.4,
+   "zero": 300
+  },
+  "secondary": {
+   "v": 400,
+   "kg": 0.008,
+   "bc": 0.14,
+   "zero": 50
+  }
+ },
+ "src/operator/kitGear.js#WEAPON_OBJECTS": {
+  "shuriken": "kit/weapons/shuriken",
+  "dagger": "kit/weapons/dagger",
+  "shortsword": "kit/weapons/short-sword",
+  "twoHander": "kit/weapons/two-handed-sword",
+  "sabre": "kit/weapons/sabre",
+  "rapier": "kit/weapons/rapier",
+  "wakizashi": "kit/weapons/wakizashi",
+  "handAxe": "kit/weapons/hand-axe",
+  "battleAxe": "kit/weapons/battle-axe",
+  "warAxe": "kit/weapons/war-axe",
+  "halberd": "kit/weapons/halberd",
+  "goedendag": "kit/weapons/goedendag",
+  "mace": "kit/weapons/mace",
+  "warHammer": "kit/weapons/war-hammer",
+  "spear": "kit/weapons/spear",
+  "bannerSpear": "kit/weapons/spear",
+  "pike": "kit/weapons/pike",
+  "crossbow": "kit/weapons/crossbow"
+ },
+ "src/operator/kitGear.js#SHIELD_OBJECTS": {
+  "round": "kit/shields/round-shield",
+  "kite": "kit/shields/kite-shield",
+  "heater": "kit/shields/heater-shield",
+  "tower": "kit/shields/tower-shield",
+  "buckler": "kit/shields/buckler",
+  "riot": "kit/shields/riot-shield",
+  "scutum": "kit/shields/scutum",
+  "aspis": "kit/shields/aspis"
  }
 }

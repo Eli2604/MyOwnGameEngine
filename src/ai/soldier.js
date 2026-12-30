@@ -28,6 +28,7 @@ import { recoilSpec } from './recoil.js';
 import { EXPERIENCE, nerveOf } from './experience.js';
 import { applyKit, PRIMARY, SIDEARM } from './loadout.js';
 import { HAND_WEAPONS } from './agentKit.js';
+import { gearLoadout, onGearRetune } from './gearRigs.js';
 import { FIGHT_D, pickMelee, startMelee, resolveMelee, applyMelee, defendAgainst } from './melee.js';
 import { CLOSE as CLOSE_MOVES, pickClose, startClose, resolveClose, applyClose, counterFor, meleeCountered, giveTo, isDown } from './closeCombat.js';
 import { midMove, idleStance } from './martialArts.js';
@@ -45,18 +46,30 @@ export const SKILL = EXPERIENCE;
 export const SKILL_INFO = 'Experience (recruit, regular, veteran, elite) sets: how far his rounds scatter (aim), how fast he pulls the muzzle back down after a round (recoil control, ai/recoil.js), how quickly he reacts (and blocks or slips a blow), how fast he reloads, switches weapons and picks things up, how readily he flinches into a roll under fire (nerve), and how hard and how well he fights hand-to-hand.';
 export const SKILLS = Object.keys(SKILL);
 
-/** What each carries: magazine size and spare magazines; the weapon's name in sim/wounds.js WEAPONS. */
+/**
+ * What each carries: magazine size and spare magazines, the AI's burst, its reload (x the magazine change); the weapon's
+ * name in sim/wounds.js WEAPONS (kind). The numbers its rig's loadout.* (WP-LOADOUT, FEAT-200 a: firearms.rig.json;
+ * ai/gearRigs.js gearLoadout): size its magRounds, mags, burst, reload; the same objects set again on the Rig's edit.
+ */
 export const ARMS = {
-  rifle: { size: 30, mags: 5, kind: 'rifle', burst: 3 },
-  mg: { size: 100, mags: 2, kind: 'mg', burst: 9 }, // the gunner's belt
-  secondary: { size: 20, mags: 2, kind: 'carbine', burst: 2 },
+  rifle: { kind: 'rifle' },
+  mg: { kind: 'mg' }, // the gunner's belt
+  // the loadout's compact 9 mm carbine across his back (its rig firearms#secondary)
+  secondary: { kind: 'carbine' },
   // a pump shotgun: 7 shells in the tube, loaded one at a time (reload: x the magazine change)
-  shotgun: { size: 7, mags: 4, kind: 'shotgun', burst: 1, reload: 1.4 },
-  pistol: { size: 15, mags: 3, kind: 'pistol', burst: 1, reload: 0.65 },
+  shotgun: { kind: 'shotgun' },
+  pistol: { kind: 'pistol' },
   // (from a loadout, ai/loadout.js: a short 5.56 carbine as the primary; a scoped 7.62 marksman rifle, single shots)
-  carbine: { size: 30, mags: 5, kind: 'rifle', burst: 3 },
-  marksman: { size: 20, mags: 5, kind: 'marksman', burst: 1 },
+  carbine: { kind: 'rifle' },
+  marksman: { kind: 'marksman' },
 };
+const fillArms = (k) => {
+  const A = ARMS[k], L = gearLoadout(k);
+  Object.assign(A, { size: L.magRounds ?? 0, mags: L.mags ?? 0, burst: L.burst ?? 1 });
+  if (L.reload != null) A.reload = L.reload;
+  else delete A.reload;
+};
+for (const k of Object.keys(ARMS)) fillArms(k), onGearRetune(k, () => fillArms(k));
 
 // Base times (s) of the animations (operator/rig.js), scaled by the expertise
 // (operator/rig.js: RELOAD_TIME, SWITCH_TIME, STAB_HIT, THROW_FLASH_RELEASE)

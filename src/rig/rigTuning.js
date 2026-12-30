@@ -13,6 +13,8 @@
  *                             a reference 'file#rig' or rigRef's answer); a fresh object
  *   tuned(ref, defaults, { group })   the same, kept live: retune(ref, table) (the workbench's edit) changes it in place,
  *                             so a driver that read it once (export const TEA = tuned('tea#teaCup')) plays the edit at once
+ *   onRetune(ref, fn)         fn(table) after retune set its live tables again (a driver that builds its own table from
+ *                             them: ai/loadout.js PRIMARY, SIDEARM and ai/soldier.js ARMS from the weapon rigs' loadout.*)
  *
  * Groups: a kind whose code has several tables (the frigate's guns, sails, hull, …; the submarine's sim, dynamics,
  * captain, torpedo) keeps them in its one rig's tuning as '<group>.<key>' ("gun.gasV", "sail.canvas"); a driver reads
@@ -107,7 +109,7 @@ export function tuned(ref, defaults = {}, { group = null } = {}) {
   LIVE.get(k).push({ out, defaults: clone(defaults) ?? {}, group });
   return out;
 }
-/** A rig's tuning changed (the workbench, a kept file): every live table of it set again. → how many. */
+/** A rig's tuning changed (the workbench, a kept file): every live table of it set again, then its watchers (onRetune). → how many. */
 export function retune(ref, table) {
   const list = LIVE.get(refKey(ref)) ?? [];
   for (const L of list) {
@@ -115,7 +117,16 @@ export function retune(ref, table) {
     for (const k of Object.keys(L.out)) if (!(k in next)) delete L.out[k];
     Object.assign(L.out, next);
   }
-  return list.length;
+  const watch = WATCH.get(refKey(ref)) ?? [];
+  for (const fn of watch) fn(table);
+  return list.length + watch.length;
+}
+const WATCH = new Map();
+/** fn(table) called after a rig's tuning is set again (retune), after its live tables (as rig/munitions.js onRemunition). */
+export function onRetune(ref, fn) {
+  const k = refKey(ref);
+  if (!WATCH.has(k)) WATCH.set(k, []);
+  WATCH.get(k).push(fn);
 }
 
 /* ---------------------------------------------------------------- editing and checking */
