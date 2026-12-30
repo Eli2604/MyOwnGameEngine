@@ -1057,7 +1057,7 @@ export const EXTRA = [
     text: 'Up close, the cat\'s head is crude (the nose a shiny brown ball, the eyes flat green discs, the fur stippled) and the horse\'s neck and shoulder show a stippled, pixel-stepped hatching and hard white curved lines. Every animal gets the close-up treatment the dog got: a head shaped by its species (muzzle, nose leather with its pebbling and nostrils, lips, ears), eyes with a cornea, iris depth and its own pupil (a cat\'s slit, a horse\'s bar, a goat\'s), fine fur by LOD rung, the hide without hatching or seams; in stages, one family of species each.' },
   { id: 'FEAT-471', pri: 'P2', size: 'M', title: 'The city\'s police and rescue treat the player as anyone: caught speeding, carried on the stretcher, onlookers gather', from: 'The user\'s answers 845 and 862 (2026-12-30)',
     text: 'The police pull the player over when he speeds (a fine; a chase if he flees), as any speeder; the ambulance\'s paramedics carry the hurt on the stretcher into the ambulance (two-person carry, WP-RESCUEGEAR\'s stretcher) and drive off with them; a hurt player is carried on the stretcher and treated on the spot (no hospital); onlookers gather at a distance round an accident instead of freezing where they are.' },
-  { id: 'FEAT-472', pri: 'P2', size: 'M', title: 'Cloth garments over a person made from a picture (the TRELLIS shell)', from: 'The user\'s answer 717 (2026-12-30): plan the cloth now',
+  { id: 'FEAT-472', pri: 'P0', size: 'M', title: 'Cloth garments over a person made from a picture (the TRELLIS shell)', from: 'The user\'s answer 717 (2026-12-30): plan the cloth now; raised to P0 the same day: needed for the test script later used as a movie',
     text: 'A person made from a picture as a TRELLIS shell (one mesh) wears real cloth garments (the pattern garments simulated over the shell) instead of only the library belt and hat: the shell\'s own painted clothes hidden or tightened under them, the garments fitted to the shell\'s body.' },
 ];
 
@@ -1543,5 +1543,5 @@ export const ROUND = [
   '**404 · WP-ANIMALHEADS2 · stage 2: the other species\' heads close up (the big cats, the hoofed animals, the fox, the apes, the birds)** ([FEAT-470](#feat-470); P1 · L): after round 403, one family each.',
   '**405 · WP-CITYRESCUE · the player caught speeding, the stretcher carry into the ambulance and on the spot, onlookers gathering** ([FEAT-471](#feat-471); P2 · M).',
   '**406 · WP-PILELOOK · the pile\'s shadow, a fur mantle and a sequinned dress in the library** ([FEAT-469](#feat-469); P2 · S): the user\'s answers 900 and 901.',
-  '**407 · WP-SHELLCLOTH · cloth garments over a picture\'s TRELLIS shell** ([FEAT-472](#feat-472); P2 · M): the user\'s answer 717.',
+  '**407 · WP-SHELLCLOTH · cloth garments over a picture\'s TRELLIS shell** ([FEAT-472](#feat-472); P0 · M): the user\'s answer 717; raised to P0 (2026-12-30): needed for the test script later used as a movie. **Started 2026-12-30.**',
 ];
