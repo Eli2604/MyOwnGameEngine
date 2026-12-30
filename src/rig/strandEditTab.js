@@ -18,9 +18,10 @@ import { humanAgentNames, agentLooksOf, saveLooksToAgent } from '../ai/agentLook
  * kept in him at once, as the Rig's autosave), so an edit made on either page is read back on the other; a file (⇩ Export,
  * 📂 Import groom.json) only an extra.
  *
- * strandEditTab(env) → { overlay, get on, setOn(b), draw(container), down(ray) → bool, move(ray), up(), close() }.
+ * strandEditTab(env) → { overlay, get on, setOn(b), draw(container), down(ray) → bool, move(ray), up(), load(edits), close() }.
  *   env: { fig, scene, camera, viewH() (the view's pixels high), edits() (the groom's edits now: default his hair's looks'),
- *   apply(edits) (the edits drawn and kept: default fig.hair.setGuides), changed() (after each change: a readout) }.
+ *   apply(edits) (the edits drawn and kept: default fig.hair.setGuides), changed() (after each change: a readout), undo() / redo()
+ *   (WP-BARBER: the Groom tab's one history; none: the overlay's own) }.
  * mountStrandPanel({ fig, scene, camera, canvas, bar, agent, looks, applyLooks, storage }) → the face lab's: a 🧵 Strands
  *   button on its bar, the panel, the pointer on the canvas (a pick takes it from the orbit), { tab, groom(), load(groom),
  *   save(name) (into the agent: his groom and looks()'s, e.g. his face), fromAgent(name) (his groom on, applyLooks(his looks)),
@@ -84,6 +85,16 @@ export function strandEditTab(env) {
       draw();
       return true;
     },
+    /** (WP-BARBER) The edits as saved put back (the Groom tab's one history): the overlay's, its own undo dropped. */
+    load(E) {
+      if (ov) {
+        ov.edits = normalizeGuideEdits(E) ?? [];
+        ov.undoS = [];
+        ov.redoS = [];
+        if (on) ov.refresh();
+      }
+      draw();
+    },
     draw: (c) => ((box = c), draw()),
     close() {
       on = false;
@@ -144,8 +155,9 @@ export function strandEditTab(env) {
       btn('－ Shorter', () => ov.lengthen(1 / 1.2), 'The picked clump a sixth shorter', false, 'strandShorter'),
       btn('↺ Reset', () => ov.reset(), 'The picked clump as grown', false, 'strandReset'),
       btn('↺ All', () => ov.resetAll(), 'Every strand as grown', false, 'strandResetAll'),
-      btn('↶', () => ov.undo(), 'Undo', false, 'strandUndo'),
-      btn('↷', () => ov.redo(), 'Redo', false, 'strandRedo'),
+      // (WP-BARBER: in the Rig's ✂ Groom tab the groom's one history, env.undo / env.redo; the face lab's panel its own)
+      btn('↶', () => (env.undo ? env.undo() : ov.undo()), 'Undo (Ctrl+Z)', false, 'strandUndo'),
+      btn('↷', () => (env.redo ? env.redo() : ov.redo()), 'Redo (Ctrl+Y)', false, 'strandRedo'),
     ));
   }
   return api;
