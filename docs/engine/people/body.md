@@ -510,6 +510,32 @@ test/bodyHairMask.test.js.
   blend, so a man whose chest and back amounts differ has the strip a little off; per-zone colours (one body-hair colour,
   the plan's choice); the bake runs on the page's thread (no worker).
 
+### Body hair in the cold and wet (FEAT-421)
+
+WP-HAIRCOLD (round 370, 2026-12-30; stage 5 of [the hair growth brushes plan](../../plans/hair-growth-brushes.md#request-2-short-body-hair-from-the-same-mask)):
+the chill that raises his goose bumps raises his body hair too, and wet plasters it flat. Numbers in
+src/files/rules/bodyHair.json `look.cold` and `cards.coldTilt`. Tests: test/bodyHairCold.test.js. human.html `&cold[=0..1]`
+holds every figure's chill (render/bodyWetLab.js `cold`; with `&bodyWet` to see it cancelled).
+- **The raise**: his material's `uSkM.w`, the goose bumps (operator/rig.js `applyLadder`: his body weather's chill,
+  sim/bodyWeather.js `chillOf`/`chillStep`, from 0.25 to full at 0.7, or fear), less the wet of the region:
+  `max(0, chill − wet)`. It is 0 past the near rung (the skin's rung under 2), so by distance: far, nothing; near, the paint;
+  close, the paint and the cards.
+- **The paint** (render/bodySkin.js `bodyHair`, render/tslBody.js `bodyHairNode`, the same numbers: `HAIR_COLD`): the
+  strands' stretch along the lie falls from `look.stretch` to `look.cold.stretch` at full raise (a raised hair seen end-on:
+  short dashes, not lines), their relief × `look.cold.height`, the fuzz at grazing angles × `look.cold.sheen` (WebGL only:
+  the WebGPU port has no skin sheen). Wet the stretch rises to `look.cold.wetStretch` (plastered flat), on top of the clumped,
+  darker, glossier wet it had. About 50 characters in the figure's fragment (`test/bodyFix.test.js`: 87 948 of 88 000).
+- **The cards** (operator/hairCardMaterial.js, render/tslLook.js `hairCardNode`): each body hair card's `aLay.y` carries its
+  wet group (0 trunk, 1 arms, 2 legs, 3 hands: operator/bodyHairCards.js `bhWetGroup`, as skinShader.js `wxRegion`'s
+  regions) and its length (× 10, the fraction: `cardLayY`). The material's `uBhWet` holds the four groups' wet (each the
+  wettest of its regions, sweat × 0.8: `groupWet`), so a card is as wet as its own part of him (before: all as his wettest
+  region); on WebGL it joins the trace's wet (`vTrW.x`, the fragment's `furWetL`), on WebGPU it rides in `vCard.z` (no new
+  vertex output). `uBhUp` (x the goose bumps, y `coldTilt − tilt`) turns each single strand about its root, off the skin, by
+  y × max(0, x − its wet), before skinning. operator/bodyHairFig.js `bodyHairWeather` sets both every frame; the head's hair,
+  the beard and the brows keep 0 (the plan's default: the cold raises only the body's short hair).
+- **Not yet**: the four groups are not left and right (a wet left forearm wets the right's cards too); the lift turns the
+  whole hair about its root by the mean tilt (its own jitter kept on top); the cold's sheen not on WebGPU.
+
 ### Wet skin
 
 Built on the body weather (sim/bodyWeather.js: per region wet and sweat, rain from above and the wind's side, drying by

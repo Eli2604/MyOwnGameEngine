@@ -141,6 +141,9 @@
               body wet, sweating (in beads), or under a shower, the water running down and dripping off the chin, elbows
               and fingertips, drying (with &effort, &heat: sweating as he works; render/bodyWetLab.js; faceLab.bodyHair(v),
               faceLab.bodyWet({ wet, sweat, shower, effort, heat }))
+  &cold[=0..1]   (FEAT-421, WP-HAIRCOLD) every figure's chill held (bare &cold: 1; goose bumps from ~0.25, full at 0.7): the goose
+              bumps and his body hair raised (the paint's strands short dashes, the cards' hairs lifted off the skin), less where
+              he is wet (with &bodyWet: plastered flat); faceLab.cold(v)
   &age=<years>   (FEAT-455, WP-AGESKIN) every figure at that age (0..150): his looks' age (the face's wrinkles, sag, thinner lips,
               brows and lashes, grey hair), his skin's (the body, neck, face, hands and feet: src/files/rules/ageLook.json) and
               his body's shape (fat to the belly, muscle lost, the stoop: sim/ageLook.js ageBody); faceLab.age(years)
@@ -640,6 +643,7 @@ if (qs.has('tattoo')) lab.tattoo(qs.get('tattoo') || 'neck', qs.get('tattooDesig
 const bodyWet = new BodyWetLab(scene, lab.figs, wetSt);
 lab.bodyWet = (o) => bodyWet.set(o);
 lab.bodyHair = (v) => bodyWet.hair(v);
+lab.cold = (v) => bodyWet.cold(v);
 bodyWet.fromQuery(qs);
 // (WP-FACELIFE) a vocal sound or a sound file in his voice, through WebAudio and tapped: his mouth by its sound (audio/voiceTap.js,
 // operator/faceAnswer.js); spell: the sound's spelling too (faceAnim.js VOCAL_FACE's; a file's: its text)

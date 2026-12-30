@@ -71,6 +71,8 @@
     "lift": 0.0003,
     "tilt": 0.22,
     "tiltJitter": 0.08,
+    "coldTilt": 0.87,
+    "cold_": "WP-HAIRCOLD (FEAT-421): coldTilt the tilt (rad) off the skin a hair is lifted to about its root at full chill (look.cold's raise: the chill less his wet there; operator/bodyHairFig.js uBhUp, operator/hairCardMaterial.js and render/tslLook.js hairCardNode lift each single strand by (coldTilt − tilt) × the raise about its root, before skinning). Each card's weather group (trunk, arms, legs, hands: its root's region, operator/bodyHairCards.js bhWetGroup) and length ride in its aLay.y (the group + the length × 10), the material's uBhWet the four groups' wet (the wettest region of each, its sweat × 0.8): a card as wet as its own part of him, not his wettest.",
     "curv": [-40, 60],
     "spread": 0.35,
     "chestOut": 0.35,
@@ -93,6 +95,13 @@
     "wetRough": 0.22,
     "sheen": 0.08,
     "height": 0.00003,
+    "cold": {
+      "_": "WP-HAIRCOLD (FEAT-421, stage 5 of docs/plans/hair-growth-brushes.md): the chill that raises his goose bumps (the skin's uSkM.w: operator/rig.js applyLadder, his chill (sim/bodyWeather.js chillOf, chillStep) or fear; 0 past the near rung) raises the body hair too, less where his skin is wet (the raise max(0, chill − the region's wet)). At full chill: stretch the strands' stretch along the lie (look.stretch's: a raised hair is seen end-on, short dashes, not lines), height × the strands' relief, sheen × the fuzz at grazing angles (WebGL only: the WebGPU port has no skin sheen). wetStretch: the stretch where the region is fully wet (the hairs plastered flat: drawn out further).",
+      "stretch": 0.45,
+      "height": 2.5,
+      "sheen": 2.5,
+      "wetStretch": 0.94
+    },
     "armpit": {
       "c": [0.165, 1.32, 0],
       "r": 0.05

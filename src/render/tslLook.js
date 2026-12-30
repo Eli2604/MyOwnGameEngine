@@ -515,6 +515,9 @@ export function skinnedDirection(d) {
  * fragment's own coverage, each strand's shift faded where the strands are finer than a pixel, the coverage sharpened before the
  * still dither (no TAA on this path). WP-AGESKIN3 (alpha.edge.crisp): the coverage sharpened to its own pixel before that dither;
  * WP-HAIRSOFT (crisp.soft): a card's ramp at least soft wide, so its see-through inside is not cut whole or empty.
+ * WP-HAIRCOLD (FEAT-421, as hairCardMaterial.js): body hair's single strands as wet as their own part of him (uBhWet by the group in
+ * aLay.y), carried to the fragment in vCard's third component (no new vertex output), and lifted about the root by the chill less
+ * that wet (uBhUp) before skinning, in setupPosition.
  */
 export function hairCardNode(m, n) {
   const H = m.userData.hair;
@@ -534,20 +537,31 @@ export function hairCardNode(m, n) {
   const UN = (k, t) => reference(`userData.hair.${k}.value`, t, n);
   const wx = UN('uFurWx', 'vec2'), rime = U('uFurRime', 'float'), flow = UN('uFlow', 'vec3'), time = UN('uTime', 'float'), cardW = UN('uCardW', 'float');
   const aCard = attribute('aCard', 'vec4'), aSide = attribute('aSide', 'vec3');
-  const vLay = varying(attribute('aLay', 'vec4')), vRoot = varying(attribute('aRoot', 'vec3')), vTip = varying(attribute('aTip', 'vec3'));
-  const vCard = varying(vec2(aCard.y, aCard.x));
-  const vCapP = varying(positionLocal), vCapS = varying(aSide.mul(1000));
+  const aLay = attribute('aLay', 'vec4');
+  const vLay = varying(aLay), vRoot = varying(attribute('aRoot', 'vec3')), vTip = varying(attribute('aTip', 'vec3'));
   const wetV = clamp(wx.x, 0.0, 1.0);
-  // (the card's width across its lock, before skinning: the bind space's, as begin_vertex has it)
+  // (WP-HAIRCOLD: body hair, a single strand (aLay.z 2): its own part's wet (uBhWet by its group, aLay.y's whole part), carried in
+  // vCard.z; lifted about its root by the chill less that wet (uBhUp), as long as it is (aLay.y's fraction × 0.1 m))
+  const single = step(1.5, aLay.z);
+  const bw = dot(UN('uBhWet', 'vec4'), vec4(1).sub(min(abs(vec4(floor(aLay.y)).sub(vec4(0, 1, 2, 3))), vec4(1)))).mul(single);
+  const bhUp = UN('uBhUp', 'vec2');
+  const upA = bhUp.y.mul(max(float(0), bhUp.x.sub(bw))).mul(single);
+  const wetVx = max(wetV, bw);
+  const vCard = varying(vec3(aCard.y, aCard.x, bw));
+  const wetF = max(wetV, vCard.z);
+  const vCapP = varying(positionLocal), vCapS = varying(aSide.mul(1000));
+  // (the card's width across its lock, before skinning: the bind space's, as begin_vertex has it; and the cold's lift)
   const baseSetup = n.setupPosition.bind(n);
   n.setupPosition = (builder) => {
-    positionLocal.addAssign(aSide.mul(aCard.y.sub(0.5)).mul(cardW).mul(float(1).sub(wetV.mul(0.4))));
+    const nb = attribute('normal', 'vec3');
+    const lift = nb.mul(sin(upA)).sub(normalize(cross(nb, aSide).add(vec3(1e-6))).mul(float(1).sub(cos(upA)))).mul(aCard.x.mul(fract(aLay.y)).mul(0.1));
+    positionLocal.addAssign(aSide.mul(aCard.y.sub(0.5)).mul(cardW).mul(float(1).sub(wetVx.mul(0.4))).add(lift));
     return baseSetup(builder);
   };
   // the wind's bend by the square of how far along, a flutter per card (after skinning, as project_vertex has it)
   const bend = aCard.x.mul(aCard.x).mul(min(1.0, aCard.w.mul(4)));
   n.positionNode = positionLocal
-    .add(flow.mul(bend).mul(1.2).mul(float(1).sub(wetV.mul(0.5))))
+    .add(flow.mul(bend).mul(1.2).mul(float(1).sub(wetVx.mul(0.5))))
     .add(normalLocal.mul(sin(time.mul(7).add(aCard.z.mul(61)).add(aCard.x.mul(5)))).mul(length(flow)).mul(bend).mul(0.012));
   // (WP-GPUSCARLOOK) its shadow as the WebGL path's hairCardDepth (render/cardShadows.js): three's WebGPU path has no
   // customDepthMaterial; its shadow pass draws every caster with one shared material that takes only this material's
@@ -613,7 +627,7 @@ export function hairCardNode(m, n) {
     a = clamp(a.sub(edge.w).div(max(max(fwidth(a).mul(HAIR_CARDS.alpha.edge.crisp.px), 1e-4), select(cap.or(fly), float(0), alphaI.z))).add(0.5), 0.0, 1.0);
     If(a.lessThan(alphaI.x).or(smoothstep(fade.z, fade.w, a).lessThan(hcIgn(screenCoordinate.xy))), () => Discard());
     // wet darker and glossier, snow on the strands facing up, rime on the tips
-    const wet = wetV, snow = clamp(wx.y, 0.0, 1.0);
+    const wet = wetF, snow = clamp(wx.y, 0.0, 1.0);
     c = c.mul(float(1).sub(wet.mul(0.45)));
     const up = normalize(normalWorld).y;
     const sn = snow.mul(smoothstep(0.15, 0.6, up)).mul(smoothstep(0.2, 0.9, out.add(0.25)));
@@ -655,7 +669,7 @@ export function hairCardNode(m, n) {
       const thH = asin(sinL).add(asin(sinV)).mul(0.5);
       const Lp = L.sub(Tn.mul(sinL)), Vp = V.sub(Tn.mul(sinV));
       const cosPhi = dot(Lp, Vp).mul(inverseSqrt(max(dot(Lp, Lp).mul(dot(Vp, Vp)), 1e-6)));
-      const wet = wetV;
+      const wet = wetF;
       // (WP-AGESKIN2: specular anti-aliasing, the lobes wider by how much the strand turns across a pixel)
       const aa = length(fwidth(Tn)).mul(edge.x);
       const bR0 = shade.z.div(wet.add(1)), bT0 = shade.w.div(wet.mul(0.5).add(1)), aa2 = aa.mul(aa);
