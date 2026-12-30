@@ -75,9 +75,11 @@ export const gaitsOf = (species) => (SPECIES[species] ?? SPECIES.cat).gaits;
 /**
  * Its gait by its speed: a cat walks, trots, runs (bounds); a squirrel walks or bounds; a rabbit
  * hops or runs; a mouse walks or scurries (quick little steps) or runs (bounds); a snake slithers;
- * a bird walks, hops (a crow) or runs, and past its running speed it flies.
+ * a bird walks, hops (a crow) or runs, and past its running speed it flies. A goat (FEAT-215: a species whose
+ * gaits name a bound, src/files/rules/goat.json) walks, trots and bounds, and bounds up a slope steeper than its
+ * boundUp (a: the animal, its a.upSlope: the rise over the run of its last step, set by move) once past a stroll.
  */
-export function gaitOf(species, v) {
+export function gaitOf(species, v, a = null) {
   const S = SPECIES[species] ?? SPECIES.cat;
   const G = S.gaits;
   if (S.kind === 'snake') return v < 0.02 ? 'stand' : 'slither';
@@ -88,6 +90,11 @@ export function gaitOf(species, v) {
   if (S.kind === 'squirrel') return v < (G.walk + G.trot) / 2 ? 'walk' : 'bound';
   // an elephant walks and ambles (never trots, never gallops)
   if (S.body === 'elephant') return v < (G.walk + G.run) / 2 ? 'walk' : 'amble';
+  // a goat: walk, trot, bound (and a bound up a steep slope)
+  if (G.bound) {
+    if (S.boundUp > 0 && (a?.upSlope ?? 0) > S.boundUp && v > G.walk * 0.6) return 'bound';
+    return v < (G.walk + G.trot) / 2 ? 'walk' : v < (G.trot + G.bound) / 2 ? 'trot' : 'bound';
+  }
   // the hoofed and the fox: walk, trot, canter, gallop
   if (G.canter) return v < (G.walk + G.trot) / 2 ? 'walk' : v < (G.trot + G.canter) / 2 ? 'trot' : v < (G.canter + G.run) / 2 ? 'canter' : 'gallop';
   return v < (G.walk + G.trot) / 2 ? 'walk' : v < (G.trot + G.run) / 2 ? 'trot' : 'run';
@@ -152,7 +159,7 @@ export function stepAnimals(sim, dt) {
 function stepFeet(w, a, step) {
   if (a.dead) return;
   {
-    const hoofed = !!hoofFeetOf(a.species), gait = gaitOf(a.species, a.speed ?? 0);
+    const hoofed = !!hoofFeetOf(a.species), gait = gaitOf(a.species, a.speed ?? 0, a);
     const downs = hoofed ? hoofSteps(a, a.species, gait, a.speed ?? 0, step, gaitMoving(gait, a.anim ?? 'stand')) : null;
     // its feet: its own bare paw or hoof on soft ground and in snow (sim/groundMarks.js, sim/snow.js): its
     // foot's length and width and its weight (kg × size³) set the print's size and depth (cats and up;
@@ -308,6 +315,7 @@ function think(sim, a, dt) {
   }
   if (a.rider) return; // (a horse ridden: its rider has the reins, ai/riding.js rideHorse)
   a.speed = 0;
+  a.upSlope = 0;
   a.pitch = 0;
   a.anim = 'stand';
   a.hidden = false;
@@ -1199,6 +1207,8 @@ function move(sim, a, goal, speed, dt, S) {
     a.leap = { from: a.p.slice(), to: [nx + (dx / L) * 0.3, fy, nz + (dz / L) * 0.3], t: 0, T: 0.35, h: 0.1, kind: 'jump' };
     return;
   }
+  // (how steep its step was, up: a goat bounds up a slope, gaitOf)
+  a.upSlope = fy != null && s > 1e-4 ? (fy - a.p[1]) / s : 0;
   a.p = [nx, fy ?? a.p[1], nz];
   a.yaw = Math.atan2(dx, dz);
   a.speed = s / Math.max(dt, 1e-6);

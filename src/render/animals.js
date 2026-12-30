@@ -256,7 +256,8 @@ export function buildAnimal(species = 'cat', coat, size = 1, a = {}) {
 function buildAnimalFig(species, coat, size, a) {
   const S = SPECIES[species] ?? SPECIES.cat;
   // (a body of its own: a rigged object of the library, a camel; render/fittedBeast.js)
-  const E = S.kind === 'ungulate' ? fittedEntry(a) : null;
+  // (a fox's too, FEAT-215: a 📦 Red fox placed moves as a fox, not a deer)
+  const E = S.kind === 'ungulate' || S.kind === 'fox' ? fittedEntry(a) : null;
   if (E) return buildFittedBeast(E, species, size, a);
   // (the hoofed and the fox: skinned bodies, render/beasts.js)
   if (S.kind === 'ungulate' || S.kind === 'fox') return buildBeast(species, coat, size, a);
@@ -310,7 +311,7 @@ function swingLegs(F, gait, amp, sm = 1, fold = 0.9) {
 export function poseAnimal(F, a, t, dt) {
   poseAnimalBy(F, a, t, dt);
   // (its gait now, for a clip saved under it: rig/beastClips.js clipOf)
-  F.gait = gaitOf(F.species ?? a.species, a.speed ?? 0);
+  F.gait = gaitOf(F.species ?? a.species, a.speed ?? 0, a);
   // (a clip of its own by keys for this act or its gait, made in the Rig: over the built-in move, a gait by the stride's
   // phase so its feet stay planted at any speed; in place of it, layered or added by its weight: rig/beastClips.js playClip)
   // (a bird flapping: its 'wingbeat' clip by the wingbeat's phase, else one for its act)

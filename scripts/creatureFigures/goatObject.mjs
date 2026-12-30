@@ -81,7 +81,7 @@ const S = SPECIES.goat;
 const m = figureMesh(fig, fig.data.default);
 // (its mesh centred on its base, then its skeleton fitted to it there: the rig in the mesh's own frame, objects/fileCheck.js rigOffMesh)
 centreOnBase(m);
-const rig = fitQuadruped(m.pos, { forward: '+z', like: 'sheep' });
+const rig = fitQuadruped(m.pos, { forward: '+z', like: 'goat' }); // (its own gait, FEAT-215 WP-BEASTGAIT)
 const s = S.shoulder, B = rig.bones;
 const at = (x, y, z) => [+x.toFixed(3), +y.toFixed(3), +z.toFixed(3)];
 const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];

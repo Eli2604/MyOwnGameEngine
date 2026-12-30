@@ -11,7 +11,8 @@ import { simRandom } from './rng.js';
  *  - The gait's numbers: the rig file's (public/examples/rigs/animals.rig.json hoofed, live): each leg's phase in the
  *    stride (phases[gait]), how long its foot is down (<gait>Duty), how far it swings (<gait>Swing), the stride
  *    (<gait>Stride × the figure's scale s × its size); a species' own where the file has them (its group, FEAT-215:
- *    elephant.walkStride, boar.trotDuty, …: an elephant's slow amble on straight legs, a boar's short quick trot).
+ *    elephant.walkStride, boar.trotDuty, …: an elephant's slow amble on straight legs, a boar's short quick trot; a
+ *    goat's short quick steps and its bound, a fox's level trot and rotary gallop: their own phases, <species>.phases).
  *  - Its feet: read off its drawn figure (src/files/rules/beastTracks.json beasts, scripts/beastFeet.mjs): each leg's
  *    hip, its hoof's bone and the sole's middle from the hip.
  *  - A leg swung as render/beasts.js legCycle swings it (legSwing): on the ground from its phase 0 to its duty, the leg
@@ -21,7 +22,7 @@ import { simRandom } from './rng.js';
  */
 export const HT = tuned('animals#hoofed');
 export const HOOF_LEGS = ['LF', 'RF', 'LH', 'RH'];
-export const HOOF_GAITS = ['walk', 'trot', 'canter', 'gallop', 'amble'];
+export const HOOF_GAITS = ['walk', 'trot', 'canter', 'gallop', 'amble', 'bound'];
 const H = TRACKS.hoof;
 /** A gait's name as drawn (one not of the hoofed: its walk). */
 export const hoofGait = (g) => (HOOF_GAITS.includes(g) ? g : 'walk');
@@ -35,8 +36,13 @@ export function kindGait(sp) {
 }
 /** A gait's number for a species: its own, else every species' (key: walkStride, trotDuty, …). */
 export const gaitValue = (sp, key) => kindGait(sp)[key] ?? HT[key];
+/**
+ * A gait's legs' phases for a species: its own (the rig file's <species>.phases[gait], FEAT-215: a fox's rotary gallop,
+ * a goat's bound), else the hoofed's (phases[gait]).
+ */
+export const gaitPhases = (g, sp = null) => kindGait(sp).phases?.[g] ?? HT.phases[g];
 /** A gait's numbers (a species' own where it has them): each leg's phase (off), its foot's time down (duty), its swing (A, rad), its fold. */
-export const gaitNums = (g, sp = null) => ({ off: HT.phases[g], duty: gaitValue(sp, `${g}Duty`), A: gaitValue(sp, `${g}Swing`), fold: gaitValue(sp, `${g}Fold`) });
+export const gaitNums = (g, sp = null) => ({ off: gaitPhases(g, sp), duty: gaitValue(sp, `${g}Duty`), A: gaitValue(sp, `${g}Swing`), fold: gaitValue(sp, `${g}Fold`) });
 /** A species' feet read off its figure (null: not a hoofed one's). */
 export const hoofFeetOf = (sp) => TRACKS.beasts?.[sp] ?? null;
 /** One stride (m) of a species in a gait at its size. */

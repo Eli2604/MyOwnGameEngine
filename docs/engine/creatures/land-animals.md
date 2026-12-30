@@ -60,9 +60,9 @@ over the feet's middles. Before, the elephant's fore feet were fitted ahead of i
 legs went with its chest: about 1.3 % of its edges tore walking. The other animals' fits move by under 1 cm (the
 rabbit's hind feet 2.5 cm); the elephant's rig was fitted again (rev 3 kept).
 
-A rig's `like` (the animal it moves as: `RIG_LIKE`) can now be a **boar** or an **elephant** as well as a horse, deer,
-cow or sheep. The 📦 Wild boar and 📦 Elephant are rigged `like` themselves, and a creature made an object takes its
-own kind (objects/creatures.js `creatureLike`: a goat still moves as a sheep). The Objects pane's *Creature motion*
+A rig's `like` (the animal it moves as: `RIG_LIKE`) can now be a **boar**, an **elephant**, a **goat** or a **fox** as
+well as a horse, deer, cow or sheep. The 📦 Wild boar and 📦 Elephant are rigged `like` themselves, and a creature made an object takes its
+own kind (objects/creatures.js `creatureLike`). The Objects pane's *Creature motion*
 and the assistant's `rigModel` offer them too. Their gaits are their own numbers in the rig file
 (`animals.rig.json` hoofed, grouped by species, read through sim/hoofGait.js `gaitValue`; every other species
 uses the shared ones):
@@ -76,9 +76,41 @@ uses the shared ones):
   at the same speed), its legs folding less, and its head carried low on the move (`boar.moveHead`: the neck and
   the head pitched down, except in a charge).
 
-These numbers also apply to the species' own figures (the fantasy world's war elephants, the forest's sounders). A
-fitted elephant has no trunk bones of its own: its trunk moves with its head and is not posed by the trunk's inverse
-kinematics.
+- **The goat** (WP-BEASTGAIT): short quick steps (`goat.walkStride` 0.8 and `goat.trotStride` 1.15 shoulder heights
+  against a sheep's 1 and 1.55), its feet lifted clear, its head carried up. Its fast gait is a **bound**, not a canter
+  and a gallop: the hind pair lands nearly together, then the fore pair half a stride later (`goat.phases.bound`,
+  `goat.boundStride`, `goat.boundLift`: its body thrown up more than at a gallop). Its speeds are in
+  `src/files/rules/goat.json` (`gaits`: walk, trot, bound, run). Up a slope steeper than its `boundUp` (0.35 rise over
+  run) it bounds even at a walking pace: sim/animals.js `move` keeps each step's rise (`a.upSlope`) and `gaitOf` reads
+  it, so its prints and its drawn legs agree. It still leaps up onto rocks by its `jump`.
+- **The fox** (WP-BEASTGAIT): a long, level trot, its everyday gait (`fox.trotStride` 2.1 shoulder heights, its body
+  barely bobbing, `fox.trotBob`; the diagonal pairs together), and a **rotary** gallop like a dog's (left hind, right
+  hind, right fore, left fore: `fox.phases.gallop`; the deer's gallop is transverse). Its head is carried low and
+  forward (`fox.moveHead`) and its brush held out behind it (`fox.moveTail`: its root, middle and tip; `fox.trotTail`,
+  `fox.canterTail`, `fox.gallopTail` on top, the root's lift kept under 0.3 rad: past that the fitted fox's bushy tail
+  tore from its rump, 1.06 % of its edges at a canter). Its canter is its own too, gentler than the hoofed's
+  (`fox.canterSwing` 0.4, `fox.canterFold` 0.9), and its gallop reaches as the hoofed's do (swing 0.6, fold 1.2). A 📦 Red fox placed with its body moves as a fox (render/animals.js now gives a fox its
+  fitted body as it does the hoofed).
+
+A species' own phases (`<species>.phases`, by gait) are read through sim/hoofGait.js `gaitPhases`; the walk's and
+trot's body bob, the trot's, canter's and gallop's tail lift and the gallop's and bound's throw are file numbers too (`walkBob`,
+`trotBob`, `trotTail`, `canterTail`, `gallopTail`, `gallopLift`, `boundLift`: the values the code had inline, so the other species
+are unchanged). The 📦 Goat and 📦 Red fox are rigged `like` themselves now.
+
+These numbers also apply to the species' own figures (the fantasy world's war elephants, the forest's sounders, the
+pasture's goats and the woods' foxes).
+
+**A fitted elephant's trunk** (WP-BEASTGAIT): a rig `like` an elephant gets four bones down its trunk (`trunk0` …
+`trunk3`, objects/rigFit.js `fitTrunk`, its numbers in `src/files/rules/trunkFit.json`): the trunk is the mesh's points
+ahead of the fore feet, near the middle line and below the jaw; its tip the lowest of them (the same small piece
+`feetOnly` keeps from the feet), kept as the rig's `trunkTip`. The bones sit at even heights from the jaw to the tip,
+each at the middle of the trunk there (near the one below it, so the tusks and the chin do not pull it). Its skin
+weights take only the points close to the trunk's line, ahead and below its root and out of the fore legs' reach
+(`rigWeights`). render/beasts.js `swingTrunk` poses it: on the move a wave down it with the stride
+(`elephant.trunkSwing`, `trunkSway`, `trunkLag`, keeping `trunkCurlMove` of its curl), at rest curled a little towards
+the mouth (`elephant.trunkCurl`, more at the tip) and swaying slowly (`trunkRate`). The 📦 Elephant's rig has its
+trunk now (its other bones as they were). There is no trunk IK for a fitted elephant (reaching down to graze, raised
+to trumpet: the drawn elephant's `poseTrunk` does that; out of scope).
 
 **Use:** `node scripts/codeObjects.mjs --check` checks the files (objects/fileCheck.js `checkObjectFiles`: the
 entry, its models and levels; `checkFigure`: the figure reads, every variant's geometries are there and skinned
@@ -87,6 +119,10 @@ not shifted off it). test/beastRigFrame.test.js: the placed deer and the other b
 (under 0.7 % of edges stretched past twice their length, the elephant included). The elephant's feet are under its
 legs (within 5 cm of each leg's column at the shin) and its trunk tip is not a foot. The boar's and the elephant's
 gaits differ from a sheep's and a cow's (stride, cadence, head height, knee fold, the body's bounce).
+test/beastGait.test.js: the goat's and the fox's gait numbers are the file's and not the sheep's and the deer's; the
+fox's trot moves its diagonals together and its gallop is rotary; the goat's bound moves its pairs, also up a slope;
+the elephant's trunk has four bones whose weights take its tip and none of its feet, curled at rest and swinging
+walking, its skin whole; the sheep's and the deer's gaits as they were.
 **Files:** `render/partFigures.js` (bodies of parts), `render/animals.js` (`PARTS_FIGURES`, `partsFigureOf`),
 `render/beasts.js` (hides), `objects/figureFile.js` (the figure format), `objects/fileCheck.js`,
 `render/fileModels.js`, `rig/rigTuning.js`, `public/examples/rigs/*.rig.json`, `public/library/objects/creatures/`.
@@ -297,7 +333,8 @@ jumps up 1.5 m and leaps down off a height as a cat does), its breeds' coats and
   herd flees together as the others do.
 - **Poses**: the browse and the rear are the hoofed rig's tuning (`public/examples/rigs/animals.rig.json` hoofed:
   `browse`, `browseUp`, `browseRear`, `browseLift`, `browseBack`, `browseFore`, `browseHind`; its graze `graze.goat`).
-- **Library**: `creatures/animals/goat` (its mesh at rest, two levels, a fitted four-legged rig on the sheep's gait,
+- **Library**: `creatures/animals/goat` (its mesh at rest, two levels, a fitted four-legged rig on its own gait (`like`
+  goat, FEAT-215: walk, trot, bound; see [fitted beasts](#fitted-beasts-moving-as-their-own-kind)),
   pieces, hit zones, its coats and groomFlow), made once by `scripts/creatureFigures/goatObject.mjs`. Its feet for
   its prints are in `src/files/rules/beastTracks.json` (`scripts/beastFeet.mjs`).
 

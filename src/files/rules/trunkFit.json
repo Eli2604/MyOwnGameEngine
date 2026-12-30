@@ -1,0 +1,11 @@
+{
+  "about": "FEAT-215 (WP-BEASTGAIT): an elephant's trunk found in its fit (objects/rigFit.js fitTrunk; a rig like an elephant): its four bones (trunk0..trunk3) down the trunk from its root under the head to its tip, and its skin weights. The trunk: the points ahead of its front feet by ahead × its length, within across × its length of its middle line, below its jaw; its tip the lowest of them, a trunk only when it hangs hang × its height or more below its jaw. Its bones at even heights from the jaw to the tip, each the middle of the points within slab × its height of that height and reach × its height (seen from above) of the one below. Its weights: a vertex goes with a trunk bone only within thin × its length of the trunk's line, no farther back than behind × its length behind its rearmost trunk bone, below its root by over × its height at most, and out of its front legs' reach.",
+  "ahead": 0.08,
+  "across": 0.1,
+  "hang": 0.3,
+  "slab": 0.03,
+  "reach": 0.12,
+  "thin": 0.07,
+  "behind": 0.04,
+  "over": 0.03
+}
