@@ -15,6 +15,11 @@
  *                                   way, limits: true, so each arm is bent about its own hinge within the human ranges,
  *                                   operator/jointLimits.js hingeIK), from his shoulders where his bones are now; null
  *                                   for no pose. Called again when he turns or moves (the targets are world points).
+ *                                   armIK(fig, id, w): w (0..1) how much of it over the clip's arm (setIKPose's w.hands)
+ *   armOnce(id)                   → (WP-TONGUESNEEZE, FEAT-457) a body expression played once (the arm's once: sneezeR's
+ *                                   emotion, timing, head) or null for a held pose
+ *   armOnceAt(id, t)              → its arm's weight t s from its start (0..1, eased up and down), or null when it is done
+ *   armOnceHead(id, t, out?)      → the head's turn then ([yaw, pitch, roll] rad: the once's head × the weight)
  */
 import * as THREE from 'three';
 import RULES from '../files/rules/humanPose.json' with { type: 'json' };
@@ -51,7 +56,7 @@ export function armId(x) {
 export const armOf = (qs) => armId(qs?.get?.('arm') ?? null);
 
 const _s = new THREE.Vector3(), _e = new THREE.Vector3(), _h = new THREE.Vector3();
-export function armIK(fig, id) {
+export function armIK(fig, id, w = 1) {
   const A = RULES.arms[armId(id) ?? ''];
   const B = fig?.bones;
   if (!A || !B) return null;
@@ -69,5 +74,24 @@ export function armIK(fig, id) {
     hands[s] = S.clone().addScaledVector(out, H.out * len).addScaledVector(up, H.up * len).addScaledVector(fwd, H.fwd * len);
     elbow[s] = out.clone().multiplyScalar(E.out).addScaledVector(up, E.up).addScaledVector(fwd, E.fwd).normalize();
   }
-  return { hands, elbow, limits: true, arm: armId(id) };
+  return w < 1 ? { hands, elbow, limits: true, arm: armId(id), w: { hands: Math.max(0, w) } } : { hands, elbow, limits: true, arm: armId(id) };
+}
+
+/** (WP-TONGUESNEEZE) a body expression played once (an arm's once), or null. */
+export const armOnce = (id) => RULES.arms[armId(id) ?? '']?.once ?? null;
+const ease = (u) => {
+  const x = clamp(u, 0, 1);
+  return x * x * (3 - 2 * x);
+};
+/** (WP-TONGUESNEEZE) its arm's weight t s from its start: up from 'from' over 'up' s, down from 'to' over 'down' s; null once done. */
+export function armOnceAt(id, t) {
+  const O = armOnce(id);
+  if (!O || !(t >= 0) || t >= O.to + O.down) return null;
+  return ease((t - O.from) / Math.max(1e-3, O.up)) * (1 - ease((t - O.to) / Math.max(1e-3, O.down)));
+}
+/** (WP-TONGUESNEEZE) the head's turn into the elbow t s from its start ([yaw, pitch, roll] rad). */
+export function armOnceHead(id, t, out = [0, 0, 0]) {
+  const O = armOnce(id), w = armOnceAt(id, t) ?? 0;
+  for (let i = 0; i < 3; i++) out[i] = (O?.head?.[i] ?? 0) * w;
+  return out;
 }

@@ -9,6 +9,8 @@
  *  - emotions: the same for each expression by its share of the face now (FaceAnim.ew, eased as the expression is);
  *  - the blink: its own shapes at its height (FaceAnim.blinkV) besides the lids';
  *  - the puff (FEAT-240: a blowpipe's): the table's puff.shapes (cheekPuff) by FaceAnim.puff;
+ *  - a time-based emotion (WP-TONGUESNEEZE, FEAT-457: the sneeze, FaceAnim.playOnce): its keys' shapes now (FaceAnim.actS) by
+ *    its weight (FaceAnim.actW);
  *  - the sides (WP-EMOTE2, FEAT-375): an emotion's own share of a channel on one side (its pose's browInL, cornerR, …:
  *    sim/faceEmotions.js SIDED_KEYS) added to that side's paired rows only, by its share of the face (sidedOf).
  *
@@ -127,6 +129,8 @@ export function faceShapeWeights(F, names, L = LIFE, out = new Float32Array(name
   }
   // the blink at its height
   if (F.blinkV > 0) for (const n in L.blink.shapes) add(n, L.blink.shapes[n] * F.blinkV);
+  // (WP-TONGUESNEEZE) a time-based emotion's shapes at its weight
+  if (F.actW > 0 && F.actS) for (const n in F.actS) add(n, F.actS[n] * F.actW);
   // the cheeks blown out (a blowpipe's puff)
   if (F.puff > 0 && L.puff) for (const n in L.puff.shapes) add(n, L.puff.shapes[n] * Math.min(1, F.puff));
   return out;

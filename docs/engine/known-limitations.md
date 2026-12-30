@@ -6,6 +6,15 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## People
 
+- **A sneeze in the game is silent** (WP-TONGUESNEEZE, FEAT-457): its sound is a cue on the face (`FaceAnim.takeCue`)
+  that human.html plays; the game's sounds come from the world's events (audio/sound.js), and none is sent for a face's
+  sneeze, so a man sneezing in a scene (his `e.expression` or `feel`) does it without a sound. The sound is the cough's
+  (audio/voice.js has no sneeze of its own).
+- **A sneeze's arm is human.html's only** (WP-TONGUESNEEZE): the sneeze into the elbow is the lab's body expression (the
+  IK pose over the clip); in a scene the sneeze moves his face, head and trunk, not his arm (no clip of it).
+- **The tongue stuck out is drawn close up only** (WP-TONGUESNEEZE): the tongue exists on the close rung's heads (the
+  face's level 2); further out sticking out the tongue shows as the open jaw and the face's pose.
+
 - **human.html's wind is one wind on all of him** (WP-HAIRWIND): the weather's 2 m wind with its gusts at his feet, not by
   height (his hair at 1.7 m gets the 2 m wind, as the scenes' men do) and not the air grid's sheltered wind (the page has no
   walls). Stubble and short body hair painted on the skin (the far rungs, past the cards and shells) do not sway; only the

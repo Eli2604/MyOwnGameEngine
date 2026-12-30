@@ -3408,6 +3408,40 @@ leaning out beside the first. The procerus: short level lines across the nose's 
 `looks.ageWrinkles` through `lifeOf`; `FaceAnim` `E[1]`, `uFE.y`) is added to the age the wrinkles read
 (`wrinkleAge`: his looks' age past 0.35 and the sculpt's own) and deepens each line by `wrinkles.age.deeper`.
 
+### Sticking out the tongue, and a sneeze (FEAT-457)
+
+Three emotions the user asked for (WP-TONGUESNEEZE, round 381), in the one table (`src/files/rules/faceLife.json`
+emotions), so every reader takes them by name: human.html's Facial expressions buttons (`&expr=tongue`), the Rig's
+face test, a man's `e.expression`, a film's or game script's `feel`, a clip's emotion keys, the assistant's
+`listEmotions` (`once: true` for the sneeze; in full its tongue, head and keys). The animals' emotions are not touched.
+
+| Emotion | What the face does |
+|---|---|
+| `tongue` | sticking out the tongue: the jaw dropped (0.5), the lower lip down, the brows a little up; the tongue out over the lower lip, its tip down (`tongue`: out 1.6, up -0.35) |
+| `teasing` | the same played: the eyes squeezed (squint 0.85, the lids half down), a grin round the tongue, the cheeks raised, the tongue a little to his left (side 0.25), the head tilted (`head`: roll 0.2 rad, his left ear to his left shoulder) |
+| `sneeze` | played once and back (`once`): the build-up (0 to 1.12 s: the eyes narrowing, the nostrils flaring, the brows up, the mouth opening on the breath in, the head drawn back up to 0.28 rad, the trunk a little back), the sneeze (1.28 s: the eyes shut, the nose wrinkled, the mouth open, the head thrown forward 0.38 rad, the trunk forward 0.28 rad; its sound, the cough's, at 1.24 s), the recovery (to 2.8 s: the eyes a little red, the face back to what it was) |
+
+- **The tongue** an emotion holds out (`tongue`: `out`, `up`, `side`; ranges in faceEmotions.json `tongue`) is laid
+  over speech's and a tongue motion's by the emotion's share of the face (`FaceAnim.T`, `R`). `out` past 1 reaches on
+  out of the mouth (the sculpted head's tongue and the ICT head's, faceRig.js `tongueAt`: its tip forward about 28 mm
+  a unit, the ICT tongue kept over the lower lip, `ictTongueOn`). No shader changed. Detail by distance: the tongue
+  is drawn close up only (the face's level 2, the close rung's ICT head); further out the jaw and the face's pose show it.
+- **The head** an emotion turns (`head`: [yaw, pitch, roll] rad, faceEmotions.json `head.range`) is laid over his look
+  by its share (`FaceAnim.head`, operator/rig.js `turnHead`: not eased again, within the neck's limits), close up.
+- **A time-based emotion** (`once`: its keys `t`, the pose's channels, `life`, `shapes`, `head`, `lean`; `dur`;
+  `sound`; faceLife.json `once` its follow, fade, the trunk's lean shares) is played once over whatever the face shows
+  (`FaceAnim.playOnce(name, amount)`) and the face goes back to it: `setFaceState('sneeze')` (by name: when none of it
+  plays), a man's state as it comes (`e.expression`, his `feel`), `feel('sneeze')`, a clip's key; its keys eased one
+  to the next (smoothstep), its shapes added by its weight (operator/faceShapes.js `actS`, `actW`). Its face close up
+  (level 2), its head and the trunk's lean (`FaceAnim.lean`: the spine and the chest about his side, as the wind's
+  lean) from the blinking level (1) up, nothing further out (level 0 lets it go). Its sound is a cue
+  (`FaceAnim.takeCue()` → `{ vocal }`): human.html plays it (`faceLab.sound(kind)`).
+- **Sneeze into the elbow** (human.html's Body expressions 🤧, `&arm=sneeze`, `faceLab.arm('sneezeR')`;
+  src/files/rules/humanPose.json `arms.sneezeR`): the sneeze on the face, the right arm brought up by the IK (the forearm
+  across in front of his face, the crook of the elbow before his mouth and nose) from 0.55 s, the head turned into it,
+  held through the sneeze and let down from 2.15 s; then the arms and head as they were (ui/humanPose.js `armOnce`,
+  `armOnceAt`: the IK's `w.hands` over the clip's arm, `armOnceHead`).
+
 ### The face answering
 
 WP-FACELIFE (AAA-1, 2026-12-30): four ways the face at the close-up answers what goes on around him. The numbers are in

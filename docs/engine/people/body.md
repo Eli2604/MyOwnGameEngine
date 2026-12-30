@@ -581,6 +581,9 @@ the air, sweat by effort and heat). sim/bodyWet.js adds, stepped in `stepBodyWea
 - human.html: `&bodyHair=0..1`, `&bodyWet=0..1`, `&sweat=0..1`, `&shower` (or `=mm/h`), with `&effort`, `&heat`
   (render/bodyWetLab.js; `faceLab.bodyHair(v)`, `faceLab.bodyWet({ wet, sweat, shower, effort, heat })`). With
   `&dress=gym` the body shows.
+- human.html `&arm=sneeze` (WP-TONGUESNEEZE, FEAT-457): Body expressions' 🤧 Sneeze into the elbow, played once: the
+  sneeze on his face, his right arm up with its crook before his face and back down (humanPose.json `arms.sneezeR`;
+  [the sneeze](hair-and-faces.md#sticking-out-the-tongue-and-a-sneeze-feat-457)).
 - human.html `&arm=raise|raiseL|raiseR|down` (WP-HUMANPOSE, round 315; the controls tab's arm buttons,
   `faceLab.arm(id)`, null the clip's arms): his arms held so the rivulets' way can be seen, e.g.
   `human.html?n=1&body=male&dress=gym&quality=high&dist=0.9&pitch=-5&bodyWet=1&arm=raise`: the upper arms about

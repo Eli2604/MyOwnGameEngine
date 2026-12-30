@@ -37,7 +37,7 @@ test('&wind=: the speed, the heading (the way it blows) and the gust read; the d
 });
 
 test('&arm=: raise, raiseL, raiseR, down in any case and by alias; none for the clip\'s own arms', () => {
-  assert.deepEqual(ARM_MENU.map((o) => o.id), ['raise', 'raiseL', 'raiseR', 'down', 'slingL', 'slingR']); // (FEAT-435: the sling's arm)
+  assert.deepEqual(ARM_MENU.map((o) => o.id), ['raise', 'raiseL', 'raiseR', 'down', 'slingL', 'slingR', 'sneezeR']); // (FEAT-435: the sling's arm; FEAT-457: the sneeze into the elbow)
   for (const o of ARM_MENU) assert.ok(o.label, o.id);
   for (const id of ['raise', 'raiseL', 'raiseR', 'down']) assert.equal(armOf(q(`arm=${id}`)), id);
   assert.equal(armOf(q('arm=RAISEL')), 'raiseL');
