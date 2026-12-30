@@ -362,7 +362,7 @@ Body hair grown where it is painted, in the paint and in the cards, on WebGL and
   `operator/bodyHairMaskFig.js` makes it a texture and hangs it on the figure (`stepBodyHair`, every rung).
 - Choices:
   - **each texel's point** found once on the bare default body's field (`sculpt.js skinDepth`) along the ray from its
-    region's axis (trunk, upper arms, hands), the region's cylinder elsewhere; a painted mask sampled along that ray within
+    region's axis (trunk, upper arms), the region's cylinder elsewhere (the hands too: the field has none); a painted mask sampled along that ray within
     `reach` (a fat man's skin is off the default's);
   - **one default texture, shared**: the formulas at amounts 1 (armpits on G), equal to `bhDensityAt` within a byte at the
     texels; a figure gets his own texture only when his body zones change the chart (`bodyZonesKey`), baked on the page's

@@ -474,8 +474,8 @@ test/bodyHairMask.test.js.
   8 mm on the chest, 1 cm on the arms). R the density's shape, G the armpits' patch (also how curled), B the length (128 as
   before; a zone's `len` over `lenRef`, at most twice), A the lie's turn in the skin's plane (128 none; a zone's `turn` −1..1
   × `turn` rad).
-- **Each texel's point** (`chartPoints`, once, about 0.1 s): its region's axis at v, turned to u round it; on the trunk, the
-  upper arms and the hands found on the bare body's field (operator/sculpt.js `skinDepth`) along that ray; elsewhere the
+- **Each texel's point** (`chartPoints`, once, about 0.1 s): its region's axis at v, turned to u round it; on the trunk and the
+  upper arms found on the bare body's field (operator/sculpt.js `skinDepth`, which has no hands) along that ray; elsewhere the
   region's cylinder (the limbs' look goes by t along the limb alone). Each tile's part and t (the upper arm t = v, the forearm
   1 + v; the thigh, shin and foot each their share).
 - **The default** (`defaultChart`, shared by every figure with nothing painted): the formulas the shader had

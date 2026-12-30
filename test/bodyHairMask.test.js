@@ -39,10 +39,18 @@ test('the chart: the trace map\'s tiles at 32 texels a cell, every body region\'
   assert.ok(BHM.reach[0] < 0 && BHM.reach[1] > 0);
 });
 
-test('the texels\' points on the trunk, the upper arms and the hands lie on the bare body\'s skin (sculpt.js skinDepth)', () => {
+test('the texels\' points on the trunk and the upper arms lie on the bare body\'s skin (sculpt.js skinDepth); the hands\' on their cylinder', () => {
   const { P, reg } = chartPoints();
+  // (the bare body's field has no hands: sculpt.js keeps them apart, so the hands' tiles take their region's cylinder)
+  const H = TR_CHART[RI.handL];
+  for (const [u, v] of [[0.1, 0.2], [0.6, 0.7]]) {
+    const e = texelOf(RI.handL, u, v), p = ptOf(P, e);
+    const q = p.map((x, k) => x - H.a[k]), along = q.reduce((s, x, k) => s + x * H.d[k], 0);
+    const rad = Math.hypot(...q.map((x, k) => x - along * H.d[k]));
+    assert.ok(Math.abs(rad - H.r) < 1e-4, `the hand's texel ${rad} from its axis, the cylinder ${H.r}`);
+  }
   let n = 0, on = 0;
-  for (const name of ['chest', 'belly', 'back', 'upperArmL', 'upperArmR', 'handL']) {
+  for (const name of ['chest', 'belly', 'back', 'upperArmL', 'upperArmR']) {
     const r = RI[name];
     for (let i = 0; i < 16; i++)
       for (let j = 0; j < 8; j++) {

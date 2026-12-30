@@ -15,8 +15,9 @@ import { bhDensityAt, bhHandAt } from './bodyHairCards.js';
  *
  *  - **A texel's point** (`chartPoints`): its region's axis at v, turned to u round it; on the tiles whose look needs the
  *    skin's own place (the trunk's: the chest's band and the belly's line by |x|, the armpits by their distance; the upper
- *    arms' armpits; the hands' backs) found on the bare body's field (operator/sculpt.js skinDepth) along that ray, the
- *    neighbour's distance its start; the other tiles the region's cylinder (their look goes by t along the limb alone).
+ *    arms' armpits) found on the bare body's field (operator/sculpt.js skinDepth) along that ray, the neighbour's distance
+ *    its start; the other tiles the region's cylinder (their look goes by t along the limb alone; the hands' too: the bare
+ *    body's field has no hands, sculpt.js keeps them apart, and their look is bhHand's in the shader, R 1).
  *    Each tile's part and t (the trunk 0; the arms 1, t = v on the upper arm, 1 + v on the forearm; the legs 2: the thigh, the
  *    shin and the foot each its own share). Worked out once (a few tenths of a second), shared by every bake.
  *  - **The default** (`defaultChart`): R the formulas of render/bodySkin.js as they were (operator/bodyHairCards.js
@@ -50,8 +51,8 @@ export const BHM_H = BHM.size[1];
 
 const RI = Object.fromEntries(TR_REGIONS.map((r, i) => [r, i]));
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
-/** (the tiles whose look needs the skin's own place: the trunk's, the upper arms', the hands') */
-const ON_SKIN = new Set(['neck', 'chest', 'belly', 'back', 'seat', 'upperArmL', 'upperArmR', 'handL', 'handR']);
+/** (the tiles whose look needs the skin's own place: the trunk's, the upper arms'; not the hands: skinDepth has none) */
+const ON_SKIN = new Set(['neck', 'chest', 'belly', 'back', 'seat', 'upperArmL', 'upperArmR']);
 const TRUNK = new Set(['neck', 'chest', 'belly', 'back', 'seat']);
 /** A region's tile in texels: [x0, y0, w, h]. */
 const tileOf = (r) => {
