@@ -2389,10 +2389,32 @@ frame; the Head tab no longer runs a loop of its own.
   operator/rig.js `updateFace` with his ladder's rung; further out `C.collide` is off and no collision work is done
   (`C.collided` counts the substeps that did it). The head editor's heads always collide.
 
+**The teeth's keep-out follows the jaw** (WP-TEETHJAW; the user's answer 575, 2026-12-30): with the mouth open a lip
+pulled hard stays in front of the teeth where they are now, and is not pushed off teeth that have gone.
+
+- **Two rows** (`teethRowsKeepOut`; headCloth.json `presets.human.teeth.jaw`): on the ICT head the upper row's keep-out
+  and the lower's are apart, each the same elliptic cylinder as before read off its own row (the head's data marks each
+  tooth's row; `jaw.row` the lower's). The nodes kept off are still those near the whole set's cylinder; each is kept out
+  of both. The upper row stays with the skull. The fallback keep-out (a mesh without teeth) is one cylinder with no jaw.
+- **The lower row on the jaw** (`jawFit`, `setJaw`, `jawPose`): the jaw's expression shapes (`jaw.shapes`: jawOpen,
+  jawForward, jawLeft, jawRight: the ones that move the lower teeth) are each fitted once, when the cloth is bound, as an
+  affine move of the lower teeth (least squares; a jaw's move is rigid, so the fit is within a tenth of a millimetre),
+  and each node's move by each shape is taken (the mean of its vertices'). Each frame the figure's own shape weights
+  (`IctHead.weights`, the face's pose as mixed: the 🦷 tab's 😮 Open his mouth, `&jaw=`, speech, the emotions) give the
+  jaw's matrix (identity + Σ weight × move) and its inverse; the keep-out is not built again. A node is tested where the
+  mesh has it (rest + its shapes' move + its cloth offset); against the lower row it is taken into the jaw's frame by the
+  inverse, pushed out there, and the push brought back by the matrix. The floors move with the pose: a node is never
+  pushed out of where the open mouth itself puts it (the least of its rest's and the pose's), so nothing moves at rest
+  with the mouth open either. A weight changed by less than `jaw.still` is no change: no work.
+- **At the close rung only**: `jawPose` does nothing where `C.collide` is off (past `collide.rung`); the jaw shut, it is
+  exactly the two rows at rest. The pull grabs the node where the mesh shows it (`grabNode`, `pullTo`,
+  `SkinCloth.grabbedAt` add the jaw's move), so an open mouth's lip is taken where it is seen.
+
 **Not yet:** the near rung's shared still copy and the far meshes none (a moving skin there would need his own copy, the
 close rung's cost); the sculpted head none; the dog's head a preset of its own, not
 the dogs' figure (render/dogs.js); the skin against itself only lip against lip (a cheek pulled over the nose passes it); the
-teeth's keep-out is the rest head's (the jaw opened by the face's shapes moves the lower teeth, not the cylinder); on WebGPU the dog's coat is drawn as the apes' are.
+teeth's keep-out two upright cylinders round the rows (not each tooth's shape: a lip pressed between two missing teeth stops
+at the arch); on WebGPU the dog's coat is drawn as the apes' are.
 
 **Files:** `src/files/rules/headCloth.json`, `src/sim/headCloth.js`, `src/operator/headClothFig.js`,
 `src/models/dogHead.js`, `src/ui/headClothLab.js`, `src/operator/ictHead.js` (the mix's reapply), `human.html`,
@@ -2401,7 +2423,9 @@ teeth's keep-out is the rest head's (the jaw opened by the face's shapes moves t
 **Tests:** test/headCloth.test.js, test/headClothGame.test.js (the budget's turns, a figure's skin swinging, asleep,
 off at the near rung; the sculpted head and a lab's own paying nothing), test/headClothRig.test.js, test/headCloth4.test.js
 (the stiffness with the body, old saves, the Rig's 🤏 tool, a hard pull keeping lip off lip and off the teeth at the close
-rung, no collision work further out).
+rung, no collision work further out), test/teethJaw.test.js (WP-TEETHJAW: the rows apart, the jaw's matrix against the
+shapes, the jaw opened by 0.8 and the lower lip pulled hard down and in kept in front of the lower teeth where they are,
+the jaw shut as before, no jaw work past the close rung).
 
 ### The user's face findings (FEAT-352)
 
