@@ -160,7 +160,14 @@ ultra, where the AO is).
     approximation): the visibility cone round the bent normal against the reflection's cone from the roughness (cos =
     2^(−3.32 α²)), over the same for the open hemisphere round the normal, so an open surface is 1 at any angle (the
     wet street's grazing reflection kept); a mirror (α < 0.01) left alone. In place of Lagarde's (mixed by the
-    strength); the SSR's found reflection the same.
+    strength); the SSR's found reflection the same. Never under 1 − `specFloor` × (1 − ao) (`bentSpecFloor`;
+    `specFloor` 1.5; WP-DARKWALLS2, 2026-12-30): the visibility cone is narrowed alike on every side of the bent
+    normal, so at a grazing view (a wall seen from above, its reflection near the horizon) any ao under 1 left the
+    reflection's cone outside it. An open outer wall with GTAO's ao of 0.85–0.95 kept 0–0.2 of its reflection, and a
+    metal one (all of its light specular, so the blend's factor is the so alone) drew black: the harbour's terminal at
+    high, lit with either the bent normals or the specular occlusion off. Now such a wall keeps 0.78–0.93 at any angle;
+    a deep crease (ao 0.2) is still left to the cones (about 0.1). The diffuse (bentDiffuse) is not touched by it.
+    test/darkWalls2.test.js.
   WebGL only: the WebGPU scene pass's colour targets are near the adapter's limit (40 bytes a sample) and three's
   GTAONode gives no bent normal (gpuPath.json `postLeft`). Cost: a few instructions a slice in GTAO, the blend's
   normal from the depth read when the material output is not (estimate < 0.05 ms at 1080p).
