@@ -1511,7 +1511,13 @@ on a stream of its own, so the rest of each person is drawn as before):
 - **Face:** 40 % of the men get one face preset, chosen from a table for their beard style, at amount 0.6–1.
 - **Body:** 55 % get 1–2 body presets (chest, belly, back, shoulders, arms, forearms, legs, hands), at amount 0.35–0.9, plus
   up to 0.2 more with age.
-- **Women:** none by default (`draw.woman.body.chance` 0).
+- **Women** ([FEAT-468](../../plans/PLAN.md#feat-468), the user's 817): 45 % get 1–2 light body presets (forearms most,
+  armpits, shins), at amount 0.1–0.3, plus up to 0.05 with age (`draw.woman.body`); no face presets.
+- **Hair accessories** (FEAT-468, the user's 873; `src/files/rules/hairAccessories.json crowd`, `personOf` on a stream of
+  its own): now and then a crowd person wears a hair tie, clips, a hairband or (rarely) a diadem. Each kind has a chance by
+  sex, the hair styles it fits (a tie only on a ponytail, a bun, braids or an updo; a band or clips on hair long enough) and
+  an age range; the model is drawn by headJewellery.json `crowd` weights; one piece on the crown at most. They go into
+  `looks.jewellery` and are drawn as any hair accessory: close and near rungs only.
 
 `personLooks` marks looks whose groom comes from the person (`personGroom`). A groom of his own (the Rig's, a saved agent's) is
 never cut by the tier.
@@ -3558,7 +3564,7 @@ face test, a man's `e.expression`, a film's or game script's `feel`, a clip's em
 |---|---|
 | `tongue` | sticking out the tongue: the jaw dropped (0.5), the lower lip down, the brows a little up; the tongue out over the lower lip, its tip down (`tongue`: out 1.6, up -0.35) |
 | `teasing` | the same played: the eyes squeezed (squint 0.85, the lids half down), a grin round the tongue, the cheeks raised, the tongue a little to his left (side 0.25), the head tilted (`head`: roll 0.2 rad, his left ear to his left shoulder) |
-| `sneeze` | played once and back (`once`): the build-up (0 to 1.12 s: the eyes narrowing, the nostrils flaring, the brows up, the mouth opening on the breath in, the head drawn back up to 0.28 rad, the trunk a little back), the sneeze (1.28 s: the eyes shut, the nose wrinkled, the mouth open, the head thrown forward 0.38 rad, the trunk forward 0.28 rad; its sound, the cough's, at 1.24 s), the recovery (to 2.8 s: the eyes a little red, the face back to what it was) |
+| `sneeze` | played once and back (`once`): the build-up (0 to 1.12 s: the eyes narrowing, the nostrils flaring, the brows up, the mouth opening on the breath in, the head drawn back up to 0.28 rad, the trunk a little back), the sneeze (1.28 s: the eyes shut, the nose wrinkled, the mouth open, the head thrown forward 0.38 rad, the trunk forward 0.28 rad; its sound, the sneeze's own, started at 0.7 s so its burst falls at about 1.25 s), the recovery (to 2.8 s: the eyes a little red, the face back to what it was) |
 
 - **The tongue** an emotion holds out (`tongue`: `out`, `up`, `side`; ranges in faceEmotions.json `tongue`) is laid
   over speech's and a tongue motion's by the emotion's share of the face (`FaceAnim.T`, `R`). `out` past 1 reaches on
@@ -3574,12 +3580,20 @@ face test, a man's `e.expression`, a film's or game script's `feel`, a clip's em
   to the next (smoothstep), its shapes added by its weight (operator/faceShapes.js `actS`, `actW`). Its face close up
   (level 2), its head and the trunk's lean (`FaceAnim.lean`: the spine and the chest about his side, as the wind's
   lean) from the blinking level (1) up, nothing further out (level 0 lets it go). Its sound is a cue
-  (`FaceAnim.takeCue()` → `{ vocal }`): human.html plays it (`faceLab.sound(kind)`).
+  (`FaceAnim.takeCue()` → `{ vocal }`): human.html plays it (`faceLab.sound(kind)`), and in a scene render/enemies.js
+  plays it at his distance's speech volume (unplaced: see [known limitations](../known-limitations.md)).
+- **The sneeze's own sound** ([FEAT-468](../../plans/PLAN.md#feat-468), WP-PEOPLEREAL, the user's 856; audio/voice.js
+  `sneeze`, a vocal recipe): two short breaths in ("ah, ah"), the burst (a noise "tsh" ~0.55 s in) and a voiced "choo"
+  falling off; about 0.9 s. faceLife.json `sneeze.once.sound` starts it at 0.7 s.
 - **Sneeze into the elbow** (human.html's Body expressions 🤧, `&arm=sneeze`, `faceLab.arm('sneezeR')`;
   src/files/rules/humanPose.json `arms.sneezeR`): the sneeze on the face, the right arm brought up by the IK (the forearm
   across in front of his face, the crook of the elbow before his mouth and nose) from 0.55 s, the head turned into it,
   held through the sneeze and let down from 2.15 s; then the arms and head as they were (ui/humanPose.js `armOnce`,
   `armOnceAt`: the IK's `w.hands` over the clip's arm, `armOnceHead`).
+- **By his handedness** (FEAT-468, the user's 856): the elbow is his writing hand's. `handedArm(id, fig)`
+  (ui/humanPose.js) swaps an arm for its mirror (humanPose.json `handed`: `sneezeR` → `sneezeL`) for a left-hander:
+  `fig.handed` ('L' or 'R'), else his kit's `gear.hand` ('left'), else right. human.html: `&arm=sneeze&handed=left`,
+  `faceLab.handed('left')`.
 
 ### The face answering
 

@@ -8715,6 +8715,27 @@
    "files": []
   },
   {
+   "id": "kit/outfits/rescue",
+   "name": "Outfit: rescuer (a signal-red rescue jacket, work trousers, boots and gloves)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "kit/outfits/jet-pilot",
+   "name": "Outfit: jet pilot (a sage flight suit, flying boots and gloves)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "kit/outfits/reveller",
+   "name": "Outfit: carnival reveller (breeches, a silk shirt, a doublet, riding boots, a mantle)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
    "id": "kit/outfits/gentleman",
    "name": "Outfit: gentleman of the 1780s (long coat, brocade waistcoat, shirt and stock, breeches, buckled shoes; a tricorne or a round hat)",
    "rev": 0,

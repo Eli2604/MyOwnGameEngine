@@ -28,10 +28,17 @@ The face's sag and wrinkles were already by age (headShape.json `age`, faceWrink
 
 ### Using it
 
-- `fig.setLooks({ ...looks, age })` sets the skin and the face. The body's shape follows only where a caller applies
-  `ageBody(baseBody, age)` (it changes the meshes, which costs a sculpt): human.html's `lab.age(years)` does this.
-- human.html: `&age=<years>` on the address; the right pane's Age slider is in years (it moves the looks live while
-  dragged and sets the body when let go).
+- `fig.setLooks({ ...looks, age })` sets the skin, the face and the body's shape. One code path for everyone
+  ([FEAT-468](../../plans/PLAN.md#feat-468), WP-PEOPLEREAL, the user's 812): the Rig, an agent's looks, the crowd and
+  human.html's slider all go through `bodyAtAge(givenBody, looks)` (sim/ageLook.js), called by
+  `OperatorFigure.bodyAt` (operator/rig.js) from `setLooks` and `setBody`. The figure keeps the body it was given
+  (`fig.bodyGiven`) and draws the aged one (`fig.body`), so a younger age goes back.
+- **Cached, shared by a crowd**: the shape is taken at the rules' `body.stepYears` (5: ageLook.json), so 73 and 76
+  share one aged body object, and one flesh bake. The skin's age stays exact. A body with its own skin age (one saved
+  aged, or `ageBody` by hand) is taken as aged already, never aged twice; a young age (no shape, no stoop) leaves the
+  body as given. The body is built at every rung as before; nothing new is drawn, so detail by rung is the body's own.
+- human.html: `&age=<years>` on the address; the right pane's Age slider is in years (it moves the skin and face live
+  while dragged, the figure's `ageHold` keeping the shape, and reshapes the body through the same path when let go).
 
 ## Skin by region
 

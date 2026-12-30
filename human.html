@@ -156,7 +156,8 @@
               he is wet (with &bodyWet: plastered flat); faceLab.cold(v)
   &age=<years>   (FEAT-455, WP-AGESKIN) every figure at that age (0..150): his looks' age (the face's wrinkles, sag, thinner lips,
               brows and lashes, grey hair), his skin's (the body, neck, face, hands and feet: src/files/rules/ageLook.json) and
-              his body's shape (fat to the belly, muscle lost, the stoop: sim/ageLook.js ageBody); faceLab.age(years)
+              his body's shape (fat to the belly, muscle lost, the stoop: sim/ageLook.js bodyAtAge, FEAT-468: the Rig's, the
+              agents' and the crowds' one path); faceLab.age(years)
   &sight=0..1   (FEAT-460, WP-SIGHT) every figure's sight, 1 sharp .. 0 blind (his looks' sight; left out his age's: presbyopia
               and the lens clouding after 60, src/files/rules/eyeSight.json): the lens's haze over the pupil spreading over the
               iris, the arcus's grey-white ring inside the iris's edge (close up), a blind eye's milky white-grey, the pupil
@@ -257,7 +258,6 @@ import { pickBind, placeBandage } from './src/operator/bandages.js';
 import { bandageEditor } from './src/rig/bandagePanel.js';
 import { sexBody, sexOf, setFatness, setMuscle, setAge, setBodyFat } from './src/sim/bodyDesign.js';
 import { ageOf, yearsOf, yearsSlider } from './src/sim/ageYears.js';
-import { ageBody } from './src/sim/ageLook.js';
 import { sightOf, sightValue } from './src/sim/eyeSight.js';
 import { reliefOn, bodyScarsOn } from './src/operator/sculptLayers.js';
 import { wearKitGear } from './src/operator/kitGear.js';
@@ -277,7 +277,7 @@ import { loadHeadPreset } from './src/objects/headPreset.js';
 import { presetStrokes, paintZone } from './src/sim/hairMask.js';
 import { HAIR_ZONE_RULES } from './src/operator/hairZones.js';
 import { windOf, windVector, armId, armOf, armIK, ARM_MENU, HUMAN_POSE } from './src/ui/humanPose.js';
-import { armOnce, armOnceAt, armOnceHead } from './src/ui/humanPose.js';
+import { armOnce, armOnceAt, armOnceHead, handedArm } from './src/ui/humanPose.js';
 import { humanWind, windGroup } from './src/ui/humanWind.js';
 import { speechLab } from './src/ui/speechLab.js';
 import { anatomyPanel } from './src/ui/anatomyPanel.js';
@@ -294,16 +294,18 @@ function handsOn(f, name) {
 }
 const num = (k, d) => (qs.has(k) ? Number(qs.get(k)) : d);
 /** (FEAT-379) a figure's body: &body (female, male), &fatness, &muscle over it, &dress=gym, &effort, &heat; o: the same live (faceLab.body). */
+/** (FEAT-468) the body he was given, before his age reshaped it (operator/rig.js bodyAt: fig.body is the one drawn, at his age) */
+const givenBody = (f) => (f.bodyGiven !== undefined ? f.bodyGiven : f.body ?? null);
 function bodyOn(f, seed, o = {}) {
   const q = (k) => (k in o ? o[k] : qs.has(k) ? qs.get(k) : null);
-  let B = q('body') ? sexBody(q('body'), { keep: f.body }) : f.body ?? null;
+  let B = q('body') ? sexBody(q('body'), { keep: givenBody(f) }) : givenBody(f);
   if (q('fatness') != null) B = setFatness(B ?? sexBody('male'), +q('fatness'));
   if (q('muscle') != null) B = setMuscle(B ?? sexBody('male'), +q('muscle'));
-  if (B !== (f.body ?? null)) f.setBody(B);
+  if (B !== givenBody(f)) f.setBody(B);
   if (q('dress') === 'gym') f.setLooks({ ...(f.looks ?? {}), cloth: dressedAs('gym', seed, { top: sexOf(B) === 'female' }).looks.cloth });
   if (q('effort') != null || q('heat') != null) reliefOn(f, { effort: +(q('effort') ?? 0), heat: +(q('heat') ?? 0) });
   // (WP-GPUMARKS2: the skin's age, a wound and bruises in the scars' slots, operator/rig.js showBruises)
-  if (q('skinAge') != null) f.setBody(setAge(f.body ?? sexBody('male'), +q('skinAge')));
+  if (q('skinAge') != null) f.setBody(setAge(givenBody(f) ?? sexBody('male'), +q('skinAge')));
   if (q('wound')) {
     const len = HIT_MARKS.types.cut.len / 2, w = HIT_MARKS.types.cut.width;
     f.woundSlots = q('wound').split(';').map((s) => s.split(':')).filter(([z]) => BRUISE_AT[z]).map(([z, fr]) => {
@@ -412,7 +414,7 @@ for (let i = 0; i < n; i++) {
   // pinch, crimp, grip; lab.hands(name) live)
   handsOn(fig, qs.get('hands'));
   // (WP-HUMANPAGE: his body and looks as made, the head's choice over them; the query's &body, &fatness … over that)
-  fig.headBase = { body: fig.body ?? null, looks: fig.looks ?? {} };
+  fig.headBase = { body: givenBody(fig), looks: fig.looks ?? {} };
   // (the one size fits all head: nothing laid over him, the page as it was)
   if (who !== 'soldier' && (headChoice.body || headChoice.face || headChoice.sex)) headOn(fig, headChoice);
   if (who !== 'soldier') bodyOn(fig, 7 + i * 13);
@@ -423,18 +425,13 @@ for (let i = 0; i < n; i++) {
 }
 const fig = (lab.fig = lab.figs[0]);
 /**
- * (FEAT-455, WP-AGESKIN) Every figure at an age in years: his looks' age (the face, the grey hair, the skin of every part:
- * operator/rig.js setLooks) and, unless o.body is false, his body's shape by it (sim/ageLook.js ageBody over the body he had
- * before his first age, f.ageBase: the slider goes back). → the stored age.
+ * (FEAT-455, WP-AGESKIN) Every figure at an age in years: his looks' age (the face, the grey hair, the skin of every part, and
+ * (FEAT-468, WP-PEOPLEREAL) his body's shape by it: operator/rig.js setLooks, sim/ageLook.js bodyAtAge over the body he was
+ * given, the one code path the Rig, the agents and the crowds take; the slider goes back). → the stored age.
  */
-lab.age = (years, o = {}) => {
+lab.age = (years) => {
   const a = +ageOf(+years).toFixed(3);
-  lab.figs.forEach((f) => {
-    f.setLooks({ ...(f.looks ?? {}), age: a });
-    if (o.body === false) return;
-    if (f.ageBase === undefined) f.ageBase = f.body ?? null;
-    f.setBody(ageBody(f.ageBase, a));
-  });
+  lab.figs.forEach((f) => f.setLooks({ ...(f.looks ?? {}), age: a }));
   return a;
 };
 if (qs.has('age')) lab.age(num('age', 30));
@@ -825,6 +822,13 @@ lab.arm = (id) => {
   lab.figs.forEach((f) => ((f.armHeld = a), f.setIKPose(a ? armIK(f, a) : null)));
   return a;
 };
+/** (FEAT-468) every figure's handedness: 'left' | 'L' a left-hander, 'right' | 'R' a right-hander, null his kit's (gear.hand). → it. */
+lab.handed = (h) => {
+  const v = h === 'left' || h === 'L' ? 'L' : h === 'right' || h === 'R' ? 'R' : undefined;
+  lab.figs.forEach((f) => (f.handed = v));
+  return v ?? null;
+};
+if (qs.get('handed')) lab.handed(qs.get('handed'));
 if (armOf(qs)) lab.arm(armOf(qs));
 if (qs.get('teeth')) lab.teeth(qs.get('teeth'));
 if (qs.get('tongueSet')) lab.tongueSet(qs.get('tongueSet'));
@@ -1880,14 +1884,14 @@ function drawRightPane() {
     rpBody.append(skinColourL, hairColourL, lipstickColourL); // (WP-HUMANLABUX: the retina on the 👁 eyes tab)
     // (WP-HUMANLABUX: beard & moustache on their own 🧔 tab, the brows on the 👁 eyes tab)
     // (FEAT-455, WP-AGESKIN: in years, sim/ageYears.js; his looks' age live as it moves (the face, hair, every part's skin), his
-    // body's shape by it when let go (lab.age: a new body is a new bake))
+    // body's shape by it when let go (FEAT-468: fig.ageHold while it moves, operator/rig.js setLooks; lab.age: a new bake))
     const ageL = document.createElement('label'); ageL.textContent = 'Age ';
     const AY = yearsSlider();
     const ageI = Object.assign(document.createElement('input'), { type: 'range', min: AY.min, max: AY.max, step: AY.step, value: yearsOf(fig.looks?.age ?? 0.3) });
     ageI.dataset.id = 'humanAge';
     const ageV = document.createElement('span'); ageV.textContent = ' ' + ageI.value + ' y';
-    ageI.oninput = () => { ageV.textContent = ' ' + ageI.value + ' y'; lab.figs.forEach((f) => { const L = f.looks ?? {}; const g = stripBeardGroom(L.groom); const patch = { ...L, age: +ageOf(+ageI.value).toFixed(3) }; if (g !== undefined) patch.groom = g; f.setLooks(patch); }); };
-    ageI.onchange = () => lab.age(+ageI.value);
+    ageI.oninput = () => { ageV.textContent = ' ' + ageI.value + ' y'; lab.figs.forEach((f) => { const L = f.looks ?? {}; const g = stripBeardGroom(L.groom); const patch = { ...L, age: +ageOf(+ageI.value).toFixed(3) }; if (g !== undefined) patch.groom = g; f.ageHold = true; f.setLooks(patch); }); };
+    ageI.onchange = () => (lab.figs.forEach((f) => (f.ageHold = false)), lab.age(+ageI.value));
     ageL.append(ageI, ageV);
     rpBody.append(ageL);
   } else if (rpActive === 'actions') {
@@ -1938,8 +1942,9 @@ function tick() {
       armNow = null;
     } else
       lab.figs.forEach((f, i) => {
-        const H = armOnceHead(armNow.id, armNow.t), h0 = armNow.head0[i];
-        f.setIKPose(armIK(f, armNow.id, w));
+        // (FEAT-468: the arm by his handedness, ui/humanPose.js handedArm: a left-hander's into his left elbow)
+        const id = handedArm(armNow.id, f), H = armOnceHead(id, armNow.t), h0 = armNow.head0[i];
+        f.setIKPose(armIK(f, id, w));
         f.setHeadPose(h0 ? [h0[0] + H[0], h0[1] + H[1], h0[2] + H[2]] : H);
       });
   } else for (const f of lab.figs) if (f.armHeld) f.setIKPose(armIK(f, f.armHeld));

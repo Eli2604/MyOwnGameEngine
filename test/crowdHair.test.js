@@ -11,6 +11,18 @@ import { personOf, personLooks } from '../src/sim/personLooks.js';
 import { bodyZonesKey } from '../src/operator/bodyHairMask.js';
 import { TIER_SECTIONS, QUALITY_LEVELS, LIVE } from '../src/render/quality.js';
 
+/** (FEAT-468) a small seeded random in [0, 1) (mulberry32) */
+const rngOf = (seed) => {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
 /** A preset painted as the Rig painted it before (its frame's own cell, full), with extra strokes. */
 const fullOf = (name, extra = []) => {
   const P = presetStrokes(name), fr = HAIR_MASK.bases[P.base].frame;
@@ -112,8 +124,20 @@ test('the crowd: men drawn with presets by reference; a crowd of 200 keeps a few
   assert.ok(saved / persons < 200, `${(saved / persons).toFixed(0)} B a person`);
   assert.ok(full > saved * 50, `${full} B as full masks against ${saved} B`);
   assert.ok(keys.size < body, `${keys.size} charts for ${body} people`);
-  // the women none by default; his own groom left alone
-  assert.equal(crowdZones(() => 0.01, 'woman', 'clean'), null);
+  // (FEAT-468, WP-PEOPLEREAL) the women light body hair, a share like the men's: no face zones, only the rules' body presets, light
+  let women = 0;
+  for (let i = 0; i < 400; i++) {
+    const Z = crowdZones(rngOf(i * 7919 + 13), 'woman', 'clean', 0.4);
+    if (!Z) continue;
+    women++;
+    for (const z of Object.values(Z)) {
+      assert.ok(CROWD_HAIR.draw.woman.body.presets[z.preset], z.preset);
+      assert.ok(z.amt <= 0.4, `light: ${z.amt}`);
+    }
+  }
+  const wc = CROWD_HAIR.draw.woman.body.chance;
+  assert.ok(women > 400 * wc * 0.7 && women < 400 * wc * 1.3, `${women} of 400 women`);
+  // his own groom left alone
   assert.equal(personLooks({ seed: 'crowd1', groom: { v: 1, regions: { scalp: { len: 0.01 } } } }).personGroom, undefined);
   // the draw is its own stream: the rest of him as before
   const P = personOf('crowd7');

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from 'three';
 import { ageOf } from '../src/sim/ageYears.js';
-import { AGE_LOOK, ageAmounts, skinAgeOf, ageFace, ageBody, browThinOf, storedAgeOf } from '../src/sim/ageLook.js';
+import { AGE_LOOK, ageAmounts, skinAgeOf, ageFace, ageBody, bodyAtAge, browThinOf, storedAgeOf } from '../src/sim/ageLook.js';
 import {
   SKIN_LOOK, SKIN_LOOK_N, SKIN_LOOK_ROWS, faceRegionsAt, jointAt, oilAt,
   SKIN_LOOK_DECL, SKIN_LOOK_COMMON, SKIN_LOOK_BODY, SKIN_LOOK_FACE, SKIN_LOOK_FLUSH_AGE,
@@ -105,6 +105,51 @@ test('the body: an old man\'s belly fuller, muscle less, a stoop (human.html lab
   assert.ok(mv(o) < mv(y), 'less muscle');
   assert.ok((o.posture?.stoop ?? 0) > (y.posture?.stoop ?? 0), 'a stoop');
   assert.ok(Math.abs(o.layers.skin.age - ageOf(75)) < 1e-3, 'the skin\'s age the body\'s');
+});
+
+// FEAT-468 (WP-PEOPLEREAL, the user's 812): an older age set anywhere (the Rig's setLooks, an agent's looks, a crowd) reshapes
+// the body as human.html's age slider does: one code path (sim/ageLook.js bodyAtAge, through OperatorFigure.bodyAt), cached, the
+// shape by the rules' five-year steps so a crowd shares its bakes
+test('bodyAtAge: his looks\' age shapes his body, one object for one age, his own skin age kept, five-year steps', () => {
+  const B = bodyAtAge(null, { age: ageOf(75) });
+  assert.ok(B && B.layers.fat.belly > ageBody(null, ageOf(20)).layers.fat.belly, 'the belly fuller');
+  assert.ok((B.posture?.stoop ?? 0) > 0, 'a stoop');
+  assert.ok(Math.abs(B.layers.skin.age - ageOf(75)) < 1e-3, 'the skin\'s age exact');
+  assert.equal(bodyAtAge(null, { age: ageOf(75) }), B, 'cached: the same object');
+  assert.equal(bodyAtAge(null, { age: ageOf(20) }), null, 'young: as given');
+  assert.equal(bodyAtAge(null, {}), null, 'no age: as given');
+  const own = ageBody(null, ageOf(60));
+  assert.equal(bodyAtAge(own, { age: ageOf(80) }), own, 'his own skin age: aged already, kept');
+  // (the shape by the rules' steps: 74 and 76 the same shape, their skin ages their own)
+  const step = AGE_LOOK.body?.stepYears;
+  assert.ok(step > 0, 'the step in the rules');
+  const a = bodyAtAge(null, { age: ageOf(74) }), b = bodyAtAge(null, { age: ageOf(76) });
+  assert.deepEqual(a.layers.fat, b.layers.fat, 'one shape within a step');
+  assert.notEqual(a.layers.skin.age, b.layers.skin.age);
+});
+
+test('the Rig: setLooks with an older age reshapes his body from the body he was given; younger again, it goes back', () => {
+  const f = new OperatorFigure(A);
+  f.setLooks({ ...f.looks, age: ageOf(20) });
+  f.setBody(null);
+  assert.equal(f.body ?? null, null, 'no body of his own');
+  f.setLooks({ ...f.looks, age: ageOf(75) });
+  assert.ok(f.body?.layers?.fat?.belly > 0, 'an aged body drawn');
+  assert.equal(f.bodyGiven, null, 'the body he was given kept');
+  const once = f.body;
+  f.setLooks({ ...f.looks, age: ageOf(75) });
+  assert.equal(f.body, once, 'the same age: the same body (no rebake)');
+  f.setLooks({ ...f.looks, age: ageOf(20) });
+  assert.equal(f.body ?? null, null, 'young again: as given');
+  // (a body of his own with its skin age: not aged twice)
+  const own = ageBody(null, ageOf(60));
+  f.setBody(own);
+  f.setLooks({ ...f.looks, age: ageOf(80) });
+  assert.equal(f.body.layers.skin.age, own.layers.skin.age);
+  // (human.html: the slider holds the shape while dragged, through the same path on release; no ageBody of its own)
+  const html = read('human.html');
+  assert.ok(!/import \{[^}]*\bageBody\b/.test(html), 'human.html: no ageBody of its own');
+  assert.match(html, /ageHold = true/);
 });
 
 test('the region maps: the T-zone oily, the cheeks dry and red, under the eyes darker; the joints; the oil less with age', () => {

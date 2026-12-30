@@ -135,7 +135,7 @@ export const studioMethods = {
         .map(([id, n]) => ({ id, label: n.label, tier: n.tier, ...(n.requires?.length ? { requires: n.requires } : {}), acts: n.acts }));
       if (nodes.length) out.push({ discipline: d, label: D.label, nodes });
     }
-    return { disciplines: out, presets: 'setAgentSkills { preset: { archetype, level } } (archetypes: soldier, marksman, medic, officer, civilian, knight, king, magician, kungfu, samurai, legionary, phalangite…)' };
+    return { disciplines: out, presets: 'setAgentSkills { preset: { archetype, level } } (archetypes: soldier, civilian, rescue, climber, pirate, jetPilot, reveller, knight, king, magician, kungfu, samurai, legionary, phalangite…)' };
   },
   async listLooks() {
     const [{ LOOKS }, F, G, P, { BREEDS }, { BODY_FIELDS }] = await Promise.all([import('../ai/agents.js'), import('../sim/faceSculpt.js'), import('../sim/groom.js'), import('../sim/clothPattern.js'), import('../models/dog.js'), import('../sim/body.js')]);

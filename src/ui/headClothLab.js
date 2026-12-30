@@ -96,7 +96,8 @@ export function mountHeadCloth({ lab, scene, camera, renderer, bar, qs, orbit })
       if (!f.setBody) continue;
       const hs = normalizeHeadSkin({ stiffness: stiff }), was = f.body?.headSkin ?? null;
       if (JSON.stringify(hs) === JSON.stringify(was)) continue;
-      const B = { ...(f.body ?? {}) };
+      // (FEAT-468: the body he was given, not the one drawn at his age: operator/rig.js bodyAt)
+      const B = { ...((f.bodyGiven !== undefined ? f.bodyGiven : f.body) ?? {}) };
       if (hs) B.headSkin = hs;
       else delete B.headSkin;
       f.setBody(normalizeBody(B));

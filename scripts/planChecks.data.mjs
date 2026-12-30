@@ -3673,6 +3673,17 @@ export const CHECKS = {
         'In 📦 Objects open the 📦 Horse: a **Tack** row; tick the saddle and bridle and **+ Place**: the horse placed wearing them.'],
       answer: 'Does the tack look like a horse\'s tack, sitting on the body without gaps or poking through? Do the reins look right ridden and tied?', state: 'waiting' },
   ],
+  // ---- people more real (WP-PEOPLEREAL, round 395)
+  'FEAT-468': [
+    { wp: 'WP-PEOPLEREAL', title: 'Age reshapes the body everywhere; crowds varied; the rescuers and the others their own archetypes; the sneeze', link: '/human.html?age=75&dress=gym',
+      steps: ['Open human.html with &age=75: the man has a fuller belly, less muscle and a slight stoop; drag the Age slider down to 25 and let go: the body slims and straightens; up to 80 again: it fills out once you let go.',
+        'In the 🦴 Rig set an agent\'s age to 75 in his looks: his body changes the same way as in human.html, without touching the Body tab.',
+        'Open `/?scenario=portCity` and walk among the crowd: the old people are stouter and stooped; now and then someone wears a hair tie on a ponytail or bun, a hairband or clips; some women have light hair on the forearms (Graphics high or ultra).',
+        'Open the rescueTeam scene: Lena, Tom, Ines and Ravi in red rescue clothes with helmets, no weapons; the Skills tab shows them as Rescuer with the rescue tree; Jonas a civilian; they still move together and the scene plays as before.',
+        'In the Rig the Pirate, the Jet pilot and the Carnival reveller show their own archetype under Deployed as.',
+        'In human.html press 🤧 Sneeze: you hear a sneeze (ah, ah, choo), not a cough; add &arm=sneeze&handed=left: he sneezes into his left elbow.'],
+      answer: 'Does an old person look old in the body everywhere? Do the crowd\'s hair accessories and the women\'s body hair look natural and rare enough? Do the rescuers look and act like rescuers? Does the sneeze sound like one?', state: 'waiting' },
+  ],
   // ---- a knight's horse cloth (WP-TACK2, round 390)
   'FEAT-465': [
     { wp: 'WP-TACK2', title: 'The knights\' horses in barding over the new saddle, bridle and reins', link: '/?scenario=pasture',

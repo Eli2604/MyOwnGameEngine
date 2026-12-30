@@ -6,12 +6,23 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## People
 
-- **A sneeze in the game is silent** (WP-TONGUESNEEZE, FEAT-457): its sound is a cue on the face (`FaceAnim.takeCue`)
-  that human.html plays; the game's sounds come from the world's events (audio/sound.js), and none is sent for a face's
-  sneeze, so a man sneezing in a scene (his `e.expression` or `feel`) does it without a sound. The sound is the cough's
-  (audio/voice.js has no sneeze of its own).
+- **A sneeze in the game is heard unplaced** (WP-TONGUESNEEZE, FEAT-457; FEAT-468 WP-PEOPLEREAL): its sound (audio/voice.js
+  `sneeze`, its own) is a cue on the face (`FaceAnim.takeCue`), which plays only where his face is alive (near the
+  camera); render/enemies.js plays it in his voice as loud as his distance lets a voice be (audio/radio.js `playVocal`,
+  `speechVolumeAt`), not placed in 3D or through the room as the world's events' vocal sounds are (audio/sound.js
+  `vocal`: render/ sends no world events). A far man's sneeze is not heard: his face does not play it.
 - **A sneeze's arm is human.html's only** (WP-TONGUESNEEZE): the sneeze into the elbow is the lab's body expression (the
-  IK pose over the clip); in a scene the sneeze moves his face, head and trunk, not his arm (no clip of it).
+  IK pose over the clip; FEAT-468: the arm by his handedness, ui/humanPose.js handedArm); in a scene the sneeze moves his
+  face, head and trunk, not his arm (no clip of it).
+- **An aged body is baked by five-year steps** (FEAT-468, WP-PEOPLEREAL): his looks' age reshapes his body (sim/ageLook.js
+  `bodyAtAge`: the belly, the muscle, the stoop) with its shape's age snapped to ageLook.json `body.stepYears`, so a crowd
+  shares a few bakes (operator/sculptLayers.js `FLESH_BUDGET`; past it the far ones the average body, as before); human.html's
+  slider reshapes him when let go, not while it moves (a bake each step). A body read back off an aged figure has his
+  age's skin age, so it is never aged twice; set again with a later age it keeps the earlier shape (his own skin age wins:
+  storedAgeOf) unless it is the body he was given (`fig.bodyGiven`) that is set.
+- **A rescuer's outfit hides the soldier's pack** (FEAT-468, WP-PEOPLEREAL): an outfit of its own (kit/outfits/rescue)
+  hides the soldier's helmet and pack pieces, so Lena wears her military helmet as gear (`kit.gear.head`) and her assault
+  pack is not drawn; the rescuers' gear (rope, radio, medic's bag) is in their kit, not on their backs.
 - **The tongue stuck out is drawn close up only** (WP-TONGUESNEEZE): the tongue exists on the close rung's heads (the
   face's level 2); further out sticking out the tongue shows as the open jaw and the face's pose.
 
@@ -723,9 +734,9 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The old face's shape is built at rest**: the jowls, the folds, the eye bags and the softer jaw are the ICT head's
   region moves (headShape.json sag) and the face sliders, not expression-driven; they do not deepen as he smiles (the
   folds' relief does). (WP-AGESKIN2)
-- **The body's shape follows the age only where a caller sets it** (sim/ageLook.js `ageBody`: human.html's `lab.age`):
-  `setLooks` with an older age ages the skin and the face, not the fat, muscle and stoop, since those change the meshes
-  (a sculpt). A saved person keeps the body he was saved with. (WP-AGESKIN)
+- **A saved body with its own skin age is not re-aged** (sim/ageLook.js `bodyAtAge`): `setLooks` with an older age
+  reshapes the body (FEAT-468), but a body that carries its own skin age is taken as aged already, so changing only the
+  looks' age of such a person leaves his shape as saved. (WP-AGESKIN, WP-PEOPLEREAL)
 - **The aged face is a different face to the ICT head's build**: an old person's head is built from his aged sliders,
   so a cache of built heads keyed by the face holds one per age step the sliders take. (WP-AGESKIN)
 - **The brows thin through the groom's density** (sim/groom.js); MakeHuman's brow cards are not thinned. (WP-AGESKIN)

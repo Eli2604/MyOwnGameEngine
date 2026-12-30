@@ -84,7 +84,8 @@ test('the sneeze: played once over the face, the build-up, the sneeze, the recov
   assert.ok(F.lean > 0.15, 'the trunk forward');
   assert.ok(F.A[1] > 0.8, 'the eyes shut');
   const cue = F.takeCue();
-  assert.deepEqual(cue, { vocal: 'cough', name: 'sneeze' }, 'its sound as a cue');
+  // (FEAT-468: its own sound, audio/voice.js 'sneeze')
+  assert.deepEqual(cue, { vocal: 'sneeze', name: 'sneeze' }, 'its sound as a cue');
   assert.equal(F.takeCue(), null, 'once');
   const W = faceShapeWeights(F, ['noseSneer_L', 'noseSneer_R', 'cheekRaiser_L', 'cheekRaiser_R']);
   assert.ok(W[0] > 0.2, 'the nose wrinkled (the act\'s shapes)');
@@ -157,14 +158,58 @@ test('the sneeze into the elbow: a body expression played once (the arm up, held
 
 test('human.html, the rig and the docs: the buttons, the sound cue, the arm played once, the head and the lean', () => {
   const html = read('human.html');
-  assert.match(html, /import \{ armOnce, armOnceAt, armOnceHead \} from '\.\/src\/ui\/humanPose\.js'/);
+  assert.match(html, /import \{ armOnce, armOnceAt, armOnceHead, handedArm \} from '\.\/src\/ui\/humanPose\.js'/);
   assert.match(html, /lab\.sound = \(kind\) =>/);
   assert.match(html, /f\.face\?\.takeCue\?\.\(\)/);
-  assert.match(html, /f\.setIKPose\(armIK\(f, armNow\.id, w\)\)/);
+  assert.match(html, /const id = handedArm\(armNow\.id, f\)/);
+  assert.match(html, /f\.setIKPose\(armIK\(f, id, w\)\)/);
   assert.match(html, /&expr=tongue\|teasing\|sneeze/);
   const rig = read('src/operator/rig.js');
   assert.match(rig, /this\.face\.lean/);
   assert.match(rig, /this\.face\.head/);
   assert.match(read('docs/engine/people/hair-and-faces.md'), /### Sticking out the tongue, and a sneeze \(FEAT-457\)/);
-  assert.match(read('docs/engine/known-limitations.md'), /A sneeze in the game is silent/);
+  assert.match(read('docs/engine/known-limitations.md'), /A sneeze in the game is heard unplaced/);
+});
+
+// FEAT-468 (WP-PEOPLEREAL, the user's 856): the sneeze's own sound, and the elbow by his handedness
+test('the sneeze\'s own sound: two breaths in, then the burst; a voice\'s, heard, its mouth', async () => {
+  const { VOCALS, VOCAL_LEVEL, vocalRecipe, renderVocal, resolveVoice, recipeDur } = await import('../src/audio/voice.js');
+  const { VOCAL_FACE } = await import('../src/operator/faceAnim.js');
+  assert.ok(VOCALS.includes('sneeze') && VOCAL_LEVEL.sneeze > 0 && VOCAL_FACE.sneeze);
+  const S = vocalRecipe('sneeze', () => 0.5);
+  assert.ok(S.length >= 3, 'the build-up and the burst');
+  const burst = S.reduce((a, s) => (s.noise >= a.noise && s.level >= a.level ? s : a));
+  assert.ok(burst.t > 0.4 && burst.t < 0.7, 'the burst after the breaths in: ' + burst.t);
+  const r = renderVocal('sneeze', resolveVoice(null, { seed: 3 }));
+  assert.ok(r.data.every(Number.isFinite) && r.data.some((v) => Math.abs(v) > 0.05), 'heard');
+  // (its burst on the face's sneeze: the cue's time + the burst's ≈ the key where the head is thrown forward)
+  const once = LIFE.emotions.sneeze.once, hit = once.keys.find((k) => k.lean >= 0.2);
+  assert.ok(Math.abs(once.sound.at + burst.t - hit.t) < 0.2, `the burst at ${(once.sound.at + burst.t).toFixed(2)} s, the sneeze at ${hit.t} s`);
+  assert.ok(recipeDur(S) < once.dur);
+});
+
+test('the sneeze into the elbow by his handedness: a left-hander\'s the left arm, the head to his left; the menu as it was', async () => {
+  const { handOf, handedArm } = await import('../src/ui/humanPose.js');
+  assert.equal(handOf({}), 'R', 'right-handed by default');
+  assert.equal(handOf({ kitOwn: { gear: { hand: 'left' } } }), 'L', 'his kit\'s hand');
+  assert.equal(handOf({ handed: 'L', kitOwn: { gear: {} } }), 'L');
+  assert.equal(handOf({ handed: 'R', kitOwn: { gear: { hand: 'left' } } }), 'R', 'the figure\'s own over his kit');
+  assert.equal(handedArm('sneeze', {}), 'sneezeR');
+  assert.equal(handedArm('sneeze', { handed: 'L' }), 'sneezeL');
+  assert.equal(handedArm('raiseR', { handed: 'L' }), 'raiseR', 'only a handed pose');
+  assert.deepEqual(HUMAN_POSE.arms.sneezeL.sides, ['L']);
+  assert.ok(!ARM_MENU.some((o) => o.id === 'sneezeL'), 'no button of its own');
+  const O = armOnce('sneezeL');
+  assert.ok(armOnceHead('sneezeL', (O.from + O.to) / 2)[0] > 0, 'turned to his left, into the left elbow');
+  const g = new THREE.Group();
+  const bone = (x, y, z) => {
+    const b = new THREE.Bone();
+    b.position.set(x, y, z);
+    g.add(b);
+    return b;
+  };
+  const fig = { group: g, bones: { upperArmL: bone(0.17, 1.42, 0), foreArmL: bone(0.17, 1.13, 0), handL: bone(0.17, 0.87, 0) } };
+  const P = armIK(fig, 'sneezeL');
+  assert.ok(P.hands.L.x < 0.17, 'the left hand across his front');
+  assert.ok(P.hands.L.y > 1.42, 'up by his face');
 });

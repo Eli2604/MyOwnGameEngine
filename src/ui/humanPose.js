@@ -20,12 +20,17 @@
  *                                   emotion, timing, head) or null for a held pose
  *   armOnceAt(id, t)              → its arm's weight t s from its start (0..1, eased up and down), or null when it is done
  *   armOnceHead(id, t, out?)      → the head's turn then ([yaw, pitch, roll] rad: the once's head × the weight)
+ *   handOf(fig)                   → (FEAT-468) his handedness: 'L' a left-hander (fig.handed, else his kit's gear.hand 'left'),
+ *                                   else 'R' (the default)
+ *   handedArm(id, fig)            → (FEAT-468) the pose his handedness takes for id (humanPose.json handed: a left-hander's
+ *                                   sneeze into the elbow the left arm's, sneezeL), else id
  */
 import * as THREE from 'three';
 import RULES from '../files/rules/humanPose.json' with { type: 'json' };
 
 export const HUMAN_POSE = RULES;
-export const ARM_MENU = Object.entries(RULES.arms).map(([id, A]) => ({ id, label: A.label }));
+// (FEAT-468: a pose with menu false is no button of its own: a handed one's mirror, humanPose.json handed)
+export const ARM_MENU = Object.entries(RULES.arms).filter(([, A]) => A.menu !== false).map(([id, A]) => ({ id, label: A.label }));
 
 const D2R = Math.PI / 180;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -75,6 +80,17 @@ export function armIK(fig, id, w = 1) {
     elbow[s] = out.clone().multiplyScalar(E.out).addScaledVector(up, E.up).addScaledVector(fwd, E.fwd).normalize();
   }
   return w < 1 ? { hands, elbow, limits: true, arm: armId(id), w: { hands: Math.max(0, w) } } : { hands, elbow, limits: true, arm: armId(id) };
+}
+
+/** (FEAT-468) his handedness: 'L' a left-hander (fig.handed set, else his kit's gear.hand 'left': ai/agentKit.js), else 'R'. */
+export function handOf(fig) {
+  const h = fig?.handed ?? (fig?.kitOwn?.gear?.hand === 'left' ? 'L' : null);
+  return h === 'L' || h === 'left' ? 'L' : 'R';
+}
+/** (FEAT-468) the pose his handedness takes for id: a left-hander's handed pose its mirror (humanPose.json handed), else id. */
+export function handedArm(id, fig) {
+  const a = armId(id);
+  return a && handOf(fig) === 'L' && RULES.arms[RULES.handed?.[a]] ? RULES.handed[a] : a;
 }
 
 /** (WP-TONGUESNEEZE) a body expression played once (an arm's once), or null. */

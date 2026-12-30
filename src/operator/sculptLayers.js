@@ -332,7 +332,8 @@ export function reliefOn(fig, { effort = 0, heat = 0 } = {}) {
  * saved with it; his meshes' bake is the same (the growth is the skin's, not the shape's).
  */
 export function bodyHairOn(fig, growth) {
-  const B = setBodyHair(fig.body ?? null, growth);
+  // (FEAT-468: the body he was given, not the one drawn at his age: rig.js bodyAt)
+  const B = setBodyHair((fig.bodyGiven !== undefined ? fig.bodyGiven : fig.body) ?? null, growth);
   if (fig.setBody) fig.setBody(B);
   else applySkin(fig, B);
   return B;

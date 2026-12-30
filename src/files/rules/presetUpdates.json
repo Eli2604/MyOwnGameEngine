@@ -1,7 +1,7 @@
 {
   "format": "fireSim.presetUpdates",
-  "version": 1,
-  "note": "The library's copies of the preset agents brought up to their files where the user left them as they were (FEAT-456 WP-SKILLDOOR; ai/agents.js updateFromPresets, run once per version by ensureLibrary). The library is seeded once and never replaced, so a preset changed in its file stays old in a browser that has the library: each entry names the preset (by name), the fields taken from its file (fields) and what they were before (was); a field of the copy that still has its old value is taken from the file, one the user changed is his and kept.",
+  "version": 2,
+  "note": "The library's copies of the preset agents brought up to their files where the user left them as they were (FEAT-456 WP-SKILLDOOR; ai/agents.js updateFromPresets, run once per version by ensureLibrary). The library is seeded once and never replaced, so a preset changed in its file stays old in a browser that has the library: each entry names the preset (by name), the fields taken from its file (fields) and what they were before (was); a field of the copy that still has its old value is taken from the file, one the user changed is his and kept. Version 2 (FEAT-468, WP-PEOPLEREAL): the pirate, the jet pilot and the carnival reveller their own archetypes.",
   "agents": {
     "Climber": {
       "fields": [
@@ -40,6 +40,30 @@
       }
     },
     "Civilian": {
+      "fields": [
+        "archetype"
+      ],
+      "was": {
+        "archetype": "soldier"
+      }
+    },
+    "Pirate": {
+      "fields": [
+        "archetype"
+      ],
+      "was": {
+        "archetype": "soldier"
+      }
+    },
+    "Jet pilot": {
+      "fields": [
+        "archetype"
+      ],
+      "was": {
+        "archetype": "soldier"
+      }
+    },
+    "Carnival reveller": {
       "fields": [
         "archetype"
       ],

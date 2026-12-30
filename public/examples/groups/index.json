@@ -144,7 +144,7 @@
    "thumbnail": "groups/rescue-team.svg",
    "file": "groups/rescue-team.group.json",
    "summary": "Search and rescue: Lena leads, Kaya searches, Tom and Ravi carry, Ines on the radio.",
-   "bytes": 45672
+   "bytes": 46558
   },
   {
    "id": "casualty",
@@ -153,7 +153,7 @@
    "thumbnail": "groups/casualty.svg",
    "file": "groups/casualty.group.json",
    "summary": "The farmer, down in his hall.",
-   "bytes": 7494
+   "bytes": 7495
   },
   {
    "id": "frigate-crew",

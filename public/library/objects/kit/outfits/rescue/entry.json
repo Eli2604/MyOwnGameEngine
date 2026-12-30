@@ -1,0 +1,62 @@
+{
+ "id": "kit/outfits/rescue",
+ "name": "Outfit: rescuer (a signal-red rescue jacket, work trousers, boots and gloves)",
+ "tags": [
+  "outfit",
+  "kit",
+  "modern",
+  "rescue",
+  "civilian"
+ ],
+ "source": "designed",
+ "created": 1798588800000,
+ "files": [],
+ "main": null,
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [],
+ "kg": null,
+ "shape": null,
+ "thumb": null,
+ "category": "Kit: outfits",
+ "design": {
+  "from": "outfit"
+ },
+ "rev": 0,
+ "about": "The rescuer's (FEAT-468 WP-PEOPLEREAL: ai/archetypes.js rescue, a civilian of the search-and-rescue services, the rescue team's Lena, Tom, Ines, Ravi and Jonas): his clothes are his own (his looks' garments by patterns: the rescue team's jackets, or ai/archetypes.js SCULPTS.rescue); the outfit gives his far meshes and the crowd far off his jacket's colour (`cloth`); his helmet, radio, rope and bag are his kit's. Its garments by slot the library garments those come from. Data only, no model.",
+ "outfit": {
+  "v": 1,
+  "id": "rescue",
+  "mix": 1,
+  "skin": "medium",
+  "barefoot": false,
+  "garments": {
+   "legs": "kit/garments/trousers",
+   "body": "kit/garments/shirt",
+   "feet": "kit/garments/boots",
+   "hands": "kit/garments/gloves"
+  },
+  "colours": {
+   "cloth": [
+    0.62,
+    0.12,
+    0.08
+   ]
+  },
+  "wear": [],
+  "gear": {}
+ }
+}
