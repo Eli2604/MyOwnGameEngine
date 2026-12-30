@@ -130,7 +130,11 @@ test('a crowd: each person\'s anatomy from the body\'s draw, the styling from th
   assert.deepEqual(hb.fingers, P.build.hands.fingers, 'his polish, the person\'s fingers');
   assert.equal(hb.polish.colour, '#00ff00');
   const fc = figure({ looks: { person: P.variant, sex: P.sex }, body: classBody(P.sex, P.build) });
-  assert.equal(HC.handState(fc).key, HC.handState(fa).key, 'his class body: the same hands');
+  // (WP-HANDLOD: the same anatomy and digit bones; the mesh's key also carries his class body's fat, withBodyFat)
+  const sc = HC.handState(fc), sa = HC.handState(fa);
+  assert.deepEqual(sc.all, sa.all, 'his class body: the same hands');
+  assert.equal(sc.fingerKey, sa.fingerKey, 'the same digit bones');
+  assert.equal(sc.key, HS.shapeKey(HS.withBodyFat(sc.all, fc.body?.layers?.fat?.total ?? null)), 'the mesh by his body\'s fat');
   const fd = figure({ looks: { person: P.variant, sex: P.sex, hands: { fingers: { all: { len: 0.9 } } } }, body: classBody(P.sex, P.build) });
   assert.deepEqual(HC.handState(fd).all.fingers, { all: { len: 0.9 } }, 'his own (old) anatomy over his body\'s');
 });

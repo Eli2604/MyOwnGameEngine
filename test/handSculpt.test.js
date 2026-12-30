@@ -71,7 +71,8 @@ test('saved in the agent file (WP-HANDSPLIT: the anatomy with his body, the styl
   const a = normalizeAgent({ name: 'H', kind: 'human', looks: { hands } });
   assert.deepEqual(a.looks.hands, HS.looksHands(hands));
   assert.deepEqual(a.body.hands, HS.bodyHands(hands));
-  assert.deepEqual(HS.mergeHands(a.body.hands, a.looks.hands), HS.normalizeHands(hands), 'drawn as they were');
+  const { fat: _f, ...noFat } = hands;
+  assert.deepEqual(HS.mergeHands(a.body.hands, a.looks.hands), HS.normalizeHands(noFat), 'drawn as they were (the old hand fat dropped: the body\'s, WP-HANDLOD)');
   const b = normalizeAgent(JSON.parse(JSON.stringify(a)));
   assert.deepEqual(b.looks.hands, a.looks.hands, 'loaded as saved');
   assert.deepEqual(b.body, a.body, 'loaded as saved');
