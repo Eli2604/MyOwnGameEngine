@@ -1,7 +1,7 @@
 import HAIR from '../files/rules/bodyHair.json' with { type: 'json' };
 import { SC } from './sculpt.js';
 import { TR_CHART, TR_REGIONS } from '../sim/traceMap.js';
-import { HAIR_MASK, zoneMask } from '../sim/hairMask.js';
+import { HAIR_MASK, zoneMask, hasZoneMask, zoneMaskKey, RefMask } from '../sim/hairMask.js';
 import { bhDensityAt, bhHandAt } from './bodyHairCards.js';
 
 /**
@@ -176,12 +176,15 @@ export function bodyZones(zones) {
 }
 /** What a figure's chart is baked from: '' when no body zone would change it (no mask, no length, no turn). */
 export function bodyZonesKey(zones) {
-  const Z = bodyZones(zones).filter(([, z]) => z?.mask || Number.isFinite(z?.len) || Number.isFinite(z?.turn));
-  return Z.length ? JSON.stringify(Z.map(([k, z]) => [k, z.mask ?? '', z.len ?? null, z.turn ?? null, z.dens ?? null, z.h ?? null])) : '';
+  // (WP-CROWDHAIR: a preset's reference by its preset, amount and changes: the same for everyone who has it, so his chart is shared)
+  const Z = bodyZones(zones).filter(([, z]) => hasZoneMask(z) || Number.isFinite(z?.len) || Number.isFinite(z?.turn));
+  return Z.length ? JSON.stringify(Z.map(([k, z]) => [k, zoneMaskKey(z), z.len ?? null, z.turn ?? null, z.dens ?? null, z.h ?? null])) : '';
 }
 /** A mask's box (its cells' centres, ± a cell), kept with it. */
 const BOXES = new WeakMap();
 function boxOf(M) {
+  // (WP-CROWDHAIR: a reference with no changes of his own: its preset's box, the shared mask not made whole)
+  if (M instanceof RefMask && !M.own) return boxOf(M.base);
   let b = BOXES.get(M);
   if (!b) {
     b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];

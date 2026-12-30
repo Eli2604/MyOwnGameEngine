@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { HairMask, HAIR_MASK, HAIR_PRESETS, HAIR_PRESET_KEYS, BUILT_IN_ZONES, ZONE_BASES, CREATURE_BUILT_IN, CREATURE_ZONE_BASES, BUILT_IN_LOOK, presetStrokes, strokeDabs, zoneFrame, frameCell, zoneFields, strandsPerCm2 } from '../sim/hairMask.js';
+import { HairMask, HAIR_MASK, HAIR_PRESETS, HAIR_PRESET_KEYS, BUILT_IN_ZONES, ZONE_BASES, CREATURE_BUILT_IN, CREATURE_ZONE_BASES, BUILT_IN_LOOK, presetStrokes, strokeDabs, zoneFrame, frameCell, zoneFields, strandsPerCm2, zoneIsRef, zoneFullMask, hasZoneMask } from '../sim/hairMask.js';
 import { fromHead } from '../operator/hairBuild.js';
 import { softPoints } from '../render/softPoints.js';
 import { h as el, slider as rangeRow } from '../ui/dom.js';
@@ -218,7 +218,8 @@ export function hairZoneBlock(env = {}) {
     if (!M) {
       const fr = frameOf(k);
       // (a creature's: its zone's own cell, else the one its size gives: env.cell)
-      M = HairMask.decode(Z[k]?.mask ?? '', frameCell(fr, Z[k]?.h ?? (creature ? env.cell : null)), fr);
+      // (WP-CROWDHAIR: a preset's reference made whole to paint on; saved as a mask, made a reference again by normalizeGroom)
+      M = zoneIsRef(Z[k]) ? zoneFullMask(Z[k], fr) : HairMask.decode(Z[k]?.mask ?? '', frameCell(fr, Z[k]?.h ?? (creature ? env.cell : null)), fr);
       masks.set(k, M);
     }
     return M;
@@ -472,7 +473,7 @@ export function hairZoneBlock(env = {}) {
       if (cur) (cur.M.end(), (cur = null));
       Z = JSON.parse(JSON.stringify(zs ?? {}));
       for (const [k, M] of masks) {
-        const D = Z[k]?.mask ? HairMask.decode(Z[k].mask, M.h, M.frame) : null;
+        const D = Z[k]?.mask ? HairMask.decode(Z[k].mask, M.h, M.frame) : zoneIsRef(Z[k]) ? zoneFullMask(Z[k], M.frame) : null;
         M.cells = D ? D.cells : new Map();
         M.undos.length = 0;
         M.redos.length = 0;
@@ -505,7 +506,7 @@ export function hairZoneBlock(env = {}) {
   const lenShow = (v) => (v < PANEL.len.mmBelow ? (v * 1000).toFixed(1) + ' mm' : (v * 100).toFixed(1) + ' cm');
   function readOut() {
     if (!readEl) return;
-    const M = masks.get(st.zone) ?? (Z[st.zone]?.mask ? maskOf(st.zone) : null);
+    const M = masks.get(st.zone) ?? (hasZoneMask(Z[st.zone]) ? maskOf(st.zone) : null);
     const z = zoneOf(st.zone);
     readEl.textContent = `${z.label ?? st.zone} (${z.base}, ${frameOf(st.zone)} frame): ${M?.size ?? 0} cells painted · ${M ? M.encode().length : 0} B saved`;
   }
@@ -548,7 +549,7 @@ export function hairZoneBlock(env = {}) {
     const zs = el('select');
     zs.dataset.id = 'zoneList';
     for (const k of zoneOrder(Z, creature)) {
-      const z = zoneOf(k), n = masks.get(k)?.size ?? (z.mask ? maskOf(k).size : 0);
+      const z = zoneOf(k), n = masks.get(k)?.size ?? (hasZoneMask(z) ? maskOf(k).size : 0);
       zs.add(new Option(`${z.label ?? k}${isBuiltIn(k) ? '' : ' ★'} · ${z.base}${n ? ` · ${n} painted` : ''}`, k, false, k === st.zone));
     }
     zs.addEventListener('change', () => api.select(zs.value));

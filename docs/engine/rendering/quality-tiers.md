@@ -94,6 +94,10 @@ FISH_TIERS, SKY_TIERS, MARKS_TIERS, DUST_DRAW, DUST_TIERS, COMMAND_WALL, BRASS_C
 - **`preset.snowLook`** (render/snow.js `setTier`, src/files/rules/snow.json `tiers`; FEAT-362): the lying snow's close
   layer, `detail` 0 (lowest: the old relief) to 3 (ultra), full within `near` m, faded by `far` m to the macro:
   [snow up close](../weather/snow-ice-and-hail.md#snow-that-holds-up-close-feat-362).
+- **`preset.crowdHair`** (sim/crowdHair.js, src/files/rules/crowdHair.json `tiers`; WP-CROWDHAIR): which share of the
+  crowd draws its face and body hair presets as cards (100 / 60 / 25 / 0 / 0 %, within `cardsNear` m) or as paint only
+  (at least painted: 100 / 100 / 70 / 35 / 0 %, within `paintNear` m); the rest only the tint, with nothing made for them:
+  [the crowd's face and body hair](../people/hair-and-faces.md#the-crowds-face-and-body-hair-by-reference-packed-by-quality-tier-wp-crowdhair).
 - The other sections are described with their systems: marks and dust
   ([ground-marks-and-dust.md](ground-marks-and-dust.md)), particles
   ([particles-fire-media.md](particles-fire-media.md)), reflections ([reflections-and-mirrors.md](reflections-and-mirrors.md)),
