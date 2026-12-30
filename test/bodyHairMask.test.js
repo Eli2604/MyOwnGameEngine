@@ -1,4 +1,4 @@
-// Body hair grown where it is painted (WP-HAIRZONE4, FEAT-420: stage 4 of docs/plans/hair-growth-brushes.md;
+// Body hair grown where it is painted (WP-HAIRZONE4, FEAT-420: stage 4 of docs/plans/history/hair-growth-brushes.md;
 // docs/engine/people/body.md "Body hair where it is painted"): the body zones' masks baked into one texture laid out as the
 // trace map's chart (operator/bodyHairMask.js), read by the skin's shader on both paths in place of its formulas
 // (render/bodySkin.js, render/tslBody.js) and by the cards (operator/bodyHairCards.js through bodyHairFig.js).
@@ -235,7 +235,8 @@ test('the shaders read it in place of the formulas: the GLSL one texture read, n
   assert.match(M, /liveTexture\(bhm, uvN, \(v, uu\) => texture\(v, uu, float\(0\)\)\)/, 'read at level 0 (no derivatives in a branch)');
   assert.match(M, /\[\{ value: TRACE_ROWS \}, TRACE_ROWS\.length \/ 4\]/, 'the chart\'s rows with uWx when the weather\'s array is not there');
   assert.match(src('src/operator/shader.js'), /U\.uBhM\.value = defaultChartTexture\(\);/);
-  assert.match(src('src/operator/bodyHairFig.js'), /const chart = bodyHairChartOn\(fig\);/, 'every frame, every rung');
+  // (WP-CROWDHAIR: still every frame at every rung; d, his distance, only cuts a crowd person's own chart past the tier's paintNear)
+  assert.match(src('src/operator/bodyHairFig.js'), /const chart = bodyHairChartOn\(fig, d\);/, 'every frame, every rung');
 });
 
 test('a figure\'s chart: the default shared, his own when painted, baked again only when his zones change, freed', async () => {

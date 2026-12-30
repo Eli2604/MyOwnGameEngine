@@ -1302,7 +1302,7 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.426Z",
+ "savedAt": "2026-12-30T12:00:00.000Z",
  "notes": "The chicken (a hen; a cock’s comb and sickles its variant) the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones. Its figure.glb its body of parts (render/partFigures.js): each part once at size 1, drawn × its size, a variant a coat and sex; its plumage by its sex and the season its look (render/feathers.js plumageOf).",
  "thumbFile": "thumb.webp",
  "thumbRev": 2,
@@ -1310,6 +1310,44 @@
  "coats": {
   "hen": {
    "label": "Chickens — hen",
+   "colours": {
+    "base": [
+     0.32,
+     0.15,
+     0.06
+    ],
+    "stripe": [
+     0.08,
+     0.05,
+     0.03
+    ],
+    "belly": [
+     0.42,
+     0.24,
+     0.11
+    ],
+    "pattern": 10,
+    "mane": [
+     0.6,
+     0.36,
+     0.12
+    ],
+    "beak": [
+     0.62,
+     0.5,
+     0.25
+    ],
+    "legs": [
+     0.62,
+     0.5,
+     0.2
+    ],
+    "eye": [
+     0.45,
+     0.25,
+     0.05
+    ]
+   },
    "groom": {
     "v": 1,
     "regions": {

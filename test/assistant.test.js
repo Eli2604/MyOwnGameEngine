@@ -1,8 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import http from 'node:http';
-import { spawn } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { startBridge, request, fakePage, testAgent } from './mcpBridge.js';
 import { installFakeDom } from './fakeDom.js';
 import { TOOLS, TOOL_NAMES, mcpTools, ollamaTools, checkArgs, helpTopics, TOOL_GROUPS, pickToolGroups, toolsOfGroups, moreToolsTool } from '../src/editor/assistantTools.js';
 import { chatLoop, ollamaModels, localBase, resultText, resultImage } from '../src/editor/assistantOllama.js';
@@ -332,75 +330,6 @@ test('the Ollama loop: tool calls done and fed back until it answers (a mocked O
   assert.match(toolMsg.content, /a picture, 8×6/);
 });
 
-/** The bridge run as an MCP client runs it, a fake editor page connected to it. */
-function startBridge(token, extra = []) {
-  const script = fileURLToPath(new URL('../scripts/mcp-server.mjs', import.meta.url));
-  const p = spawn(process.execPath, [script, '--port', '0', '--token', token, ...extra], { stdio: ['pipe', 'pipe', 'pipe'] });
-  let buf = '';
-  const waiting = new Map();
-  p.stdout.on('data', (d) => {
-    buf += d;
-    let i;
-    while ((i = buf.indexOf('\n')) >= 0) {
-      const line = buf.slice(0, i);
-      buf = buf.slice(i + 1);
-      const m = JSON.parse(line);
-      waiting.get(m.id)?.(m);
-    }
-  });
-  const port = new Promise((res) => {
-    let err = '';
-    p.stderr.on('data', (d) => {
-      err += d;
-      const m = /listening on 127\.0\.0\.1:(\d+)/.exec(err);
-      if (m) res(+m[1]);
-    });
-  });
-  let id = 0;
-  const rpc = (method, params) =>
-    new Promise((res) => {
-      const k = ++id;
-      waiting.set(k, res);
-      p.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: k, method, params })}\n`);
-    });
-  return { p, port, rpc, notify: (method) => p.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', method })}\n`) };
-}
-function request(port, path, { method = 'GET', headers = {}, body } = {}) {
-  return new Promise((res, rej) => {
-    const q = http.request({ host: '127.0.0.1', port, path, method, headers }, (r) => {
-      let t = '';
-      r.on('data', (d) => (t += d));
-      r.on('end', () => res({ status: r.statusCode, body: t, headers: r.headers }));
-    });
-    q.on('error', rej);
-    if (body) q.write(body);
-    q.end();
-  });
-}
-/** A fake editor page: the event stream read, each request answered by answer(q). */
-function fakePage(port, token, answer) {
-  return new Promise((res) => {
-    const q = http.get({ host: '127.0.0.1', port, path: `/page/events?token=${token}`, headers: { Origin: 'http://localhost:5244' } }, (r) => {
-      let buf = '';
-      r.on('data', (d) => {
-        buf += d;
-        let i;
-        while ((i = buf.indexOf('\n\n')) >= 0) {
-          const block = buf.slice(0, i);
-          buf = buf.slice(i + 2);
-          const ev = /event: (\w+)/.exec(block)?.[1];
-          const data = /data: (.*)/.exec(block)?.[1];
-          if (ev === 'hello') res(q);
-          if (ev === 'request') {
-            const rq = JSON.parse(data);
-            Promise.resolve(answer(rq)).then((result) => request(port, '/page/reply', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Engine-Token': token, Origin: 'http://localhost:5244' }, body: JSON.stringify({ id: rq.id, result }) }));
-          }
-        }
-      });
-    });
-  });
-}
-
 test('tool groups: every tool in one; a question picks the groups its words call for, a small set', () => {
   const grouped = new Set(Object.values(TOOL_GROUPS).flatMap((g) => g.tools));
   assert.deepEqual(TOOLS.filter((t) => !grouped.has(t.name)).map((t) => t.name), [], 'every tool in a group');
@@ -437,7 +366,7 @@ test('chatLoop takes its tools anew at each step (moreTools adds a group)', asyn
 
 test('the MCP server --tools: only the named tools and groups are listed and callable; bridgeStatus always', async (t) => {
   const B = startBridge('tok_' + Math.random().toString(36).slice(2, 12), ['--tools', 'look,addAnnotation,noSuchTool']);
-  t.after(() => B.p.kill());
+  t.after(() => B.close());
   await B.port;
   await B.rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
   const names = (await B.rpc('tools/list', {})).result.tools.map((x) => x.name);
@@ -453,7 +382,15 @@ test('the MCP server --tools: only the named tools and groups are listed and cal
 test('the MCP server over stdio: initialize, tools/list, tools/call and resources through a fake page; strangers refused', async (t) => {
   const token = 'tok_' + Math.random().toString(36).slice(2, 12);
   const B = startBridge(token);
-  t.after(() => B.p.kill());
+  // (WP-MCPFLAKE: one teardown, in order, each close awaited: the page's replies and stream, the
+  // strangers' sockets, then the bridge, its stdin ended so it closes its server and exits)
+  let page = null;
+  const strangers = testAgent();
+  t.after(async () => {
+    await page?.close();
+    strangers.destroy();
+    await B.close();
+  });
   const port = await B.port;
   const init = await B.rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
   assert.equal(init.result.protocolVersion, '2025-06-18');
@@ -467,14 +404,16 @@ test('the MCP server over stdio: initialize, tools/list, tools/call and resource
   const none = await B.rpc('tools/call', { name: 'getSelection', arguments: {} });
   assert.equal(none.result.isError, true);
   assert.match(none.result.content[0].text, new RegExp(`token ${token}`));
-  // strangers: a wrong token, another site's page, another host name
-  assert.equal((await request(port, '/page/events?token=wrong')).status, 403);
-  assert.equal((await request(port, `/page/events?token=${token}`, { headers: { Origin: 'https://evil.example' } })).status, 403);
-  assert.equal((await request(port, `/page/events?token=${token}`, { headers: { Host: 'evil.example:80' } })).status, 403);
-  assert.equal((await request(port, '/page/reply', { method: 'POST', body: '{}' })).status, 403);
+  // strangers: a wrong token, another site's page, another host name; each refusal read to its end
+  // here (a reset would reject in the test, not after it: the bridge drains a refused body)
+  const stranger = (path, o = {}) => request(port, path, { ...o, agent: strangers }).then((r) => r.status);
+  assert.equal(await stranger('/page/events?token=wrong'), 403);
+  assert.equal(await stranger(`/page/events?token=${token}`, { headers: { Origin: 'https://evil.example' } }), 403);
+  assert.equal(await stranger(`/page/events?token=${token}`, { headers: { Host: 'evil.example:80' } }), 403);
+  assert.equal(await stranger('/page/reply', { method: 'POST', body: '{}' }), 403);
   // the page connected: its answers are the tools' results
   const seen = [];
-  const page = await fakePage(port, token, (q) => {
+  page = await fakePage(port, token, (q) => {
     seen.push(q);
     if (q.kind === 'resource') return { name: 'Fake scene', objectCount: 0 };
     if (q.name === 'getSelection') return { mode: 'edit', selected: { id: 0, type: 'wall' } };
@@ -482,7 +421,6 @@ test('the MCP server over stdio: initialize, tools/list, tools/call and resource
     if (q.name === 'placeObject') return q.args.apply ? { applied: true, summary: 'placed' } : { preview: true, previewId: 'p1', summary: 'Place a crate' };
     return { error: 'no such thing' };
   });
-  t.after(() => page.destroy());
   const st = await B.rpc('tools/call', { name: 'bridgeStatus', arguments: {} });
   assert.match(st.result.content[0].text, /"connected": true/);
   const sel = await B.rpc('tools/call', { name: 'getSelection', arguments: {} });
@@ -571,6 +509,12 @@ test('the studio (PLAN3 FR): its lists are the engine’s; a scene from nothing;
   assert.equal(B.layers.fat.total, 0.2);
   assert.equal(B.layers.skin.scars.length, 1);
   assert.ok(b.stature > 1.5 && b.stature < 2);
+  // (WP-SAVEUNIFORM, 762: his head skin's stiffness, his body's: the 🙂 Head tab's slider)
+  const hs = await api.call('designBody', { name: 'Mara', skin: { stiffness: 1.8 }, apply: true });
+  assert.ok(hs.applied, hs.error);
+  assert.equal(agent('Mara').body.headSkin.stiffness, 1.8);
+  assert.match(hs.summary, /head skin stiffness ×1\.8/);
+  assert.equal(agent('Mara').body.layers.skin.scars.length, 1, 'the rest of his skin as it was');
   // the sculpt's brushes: a preview here (they need the Rig's figure)
   const sc = await api.call('sculptBody', { name: 'Mara', strokes: [{ brush: 'inflate', at: 'upperArmL', dabs: 3 }] });
   assert.ok(sc.preview && /inflate at upperArmL ×3/.test(sc.summary), sc.error);
@@ -818,7 +762,7 @@ test('playBenchClip (FEAT-316, WP-PROPPLAY): what a person can play listed; no o
   const r = await api.call('playBenchClip', { who: 'ann' });
   assert.ok(!r.error, r.error);
   assert.deepEqual(r.choices, []);
-  assert.match(r.note, /Objects with it/);
+  assert.match(r.note, /📦 Objects/);
   assert.match((await api.call('playBenchClip', { who: 'Nobody' })).error, /No one called/);
   assert.match((await api.call('playBenchClip', { who: 'Ann', object: 'props/none' })).error, /No placed/);
   assert.equal(ann.actTask, undefined, 'nothing started');

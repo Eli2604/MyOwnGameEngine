@@ -463,10 +463,10 @@
         <p class="lede">Named groups of agents (squads, patrols, crews, flocks, herds, packs, schools, troops) kept in a library and placed in the world as one.</p>
         <ul>
           <li><b>👥 Groups ▾</b> lists the groups under Squads, patrols and crews; Flocks, herds and packs; Schools and troops. <b>+ New group…</b> (its name, its kind, and what it starts from: blank, a preset or a copy), Duplicate, Rename, Delete, and <b>+ Place</b> it in the scene.</li>
-          <li>A group has a name, a kind, a side (friend, enemy, neutral), a squad's call sign and notes; its sections in the second row: <b>Members</b>, <b>Formation</b>, <b>Behaviour</b>, <b>Home area</b>, <b>Place</b>.</li>
-          <li><b>Members</b>: drag an agent or a species from the palette (searched, by kind) onto the members' list or onto the stage, where it takes the nearest place in the formation; a click on a tile adds one. Drag a member out of the list, or pick it and press <kbd>Delete</kbd>, to take it out; <b>×n</b> sets how many of a kind at once (a big herd or flock). <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.</li>
+          <li>A group has a name, a kind, a side (friend, enemy, neutral), a squad's call sign and notes; its sections in the second row: <b>Members</b>, <b>Behaviour</b>, <b>Place</b>; <b>Formation</b> and <b>Home area</b> are foldable groups in the right pane (their fold is remembered).</li>
+          <li><b>Members</b>: <b>＋ Add members</b> by the members' list (or a right-click on the list or the stage) opens the picker under the list; drag an agent or a species from it (searched, by kind) onto the members' list or onto the stage, where it takes the nearest place in the formation; a click on a tile adds one. Drag a member out of the list, or pick it and press <kbd>Delete</kbd>, to take it out; <b>×n</b> sets how many of a kind at once (a big herd or flock). <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.</li>
           <li>The stage turns, pans and zooms as the Rig's and the Objects' do: left drag turns, right drag pans, the wheel zooms.</li>
-          <li><b>Move a member</b>: drag its figure on the stage onto another's place in the formation and the two change places (the leader's too); a click on a figure picks it in the list. Right-click a member in the list: <b>Make the leader</b>, a place forward or back, take it out. <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes each.</li>
+          <li><b>Move a member</b>: drag its figure on the stage onto another's place in the formation and the two change places (the leader's too); a click on a figure picks it in the list. Right-click a member in the list or its figure on the stage: <b>＋ Add members…</b>, <b>Make the leader</b>, a place forward or back, take it out. <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes each.</li>
           <li>Placed, it is selected in Edit world with its own settings. Play runs it; the Story can name it.</li>
           <li>The library is kept in this browser and exported or imported as JSON with its agents in it.</li>
         </ul>
@@ -884,7 +884,7 @@
         <h4>Open it</h4>
         <div class="links"><a href="./?project=riverPatrol">River patrols</a><a href="./?project=riverPatrol&amp;walk=1">Walk in</a><a href="./showcase.html#riverPatrol">Its card in the showcase</a></div>
         <h4>Source files</h4>
-        <p class="src">src/fantasyWorld.js · sim/boatPatrol.js · ai/patrol.js · sim/dogs.js · models/riverCamp.js</p>
+        <p class="src">src/fantasyWorld.js · sim/boatPatrol.js · ai/patrol.js · sim/dogs.js · library/models/riverCamp.json</p>
       </article>
       <article class="topic" id="windowEntry">
         <h3>Office block: in through the windows off the roof</h3>
@@ -1085,7 +1085,7 @@
         <h4>Open it</h4>
         <div class="links"><a href="./?project=fantasy">The village</a><a href="./?project=fantasy&amp;walk=1">Walk in</a><a href="./?project=frigate">The frigate</a><a href="./?project=castle">The castle</a><a href="./?project=feast">The king's feast</a><a href="./showcase.html#fantasy">Its card in the showcase</a></div>
         <h4>Source files</h4>
-        <p class="src">models/castleCourt.js · sim/castleCourt.js · models/greatHall.js · sim/feast.js · render/greatHall.js · render/castleCourt.js · render/worldSurface.js · render/mesher.js · render/pbr.js · render/pbrBake.js · render/post.js · render/quality.js · src/world/transport/sea/voyages.js · models/voyage.js</p>
+        <p class="src">library/models/castleCourt.json · sim/castleCourt.js · models/greatHall.js · sim/feast.js · render/greatHall.js · render/castleCourt.js · render/worldSurface.js · render/mesher.js · render/pbr.js · render/pbrBake.js · render/post.js · render/quality.js · src/world/transport/sea/voyages.js · models/voyage.js</p>
       </article>
       <article class="topic" id="temple">
         <h3>The temple on the mountain: draughts, magic, spider webs</h3>
@@ -1119,7 +1119,7 @@
         <h4>Open it</h4>
         <div class="links"><a href="./?project=dragonSiege">Watch</a><a href="./?project=dragonSiege&amp;walk=1">Walk in</a><a href="./showcase.html#dragonSiege">Its card in the showcase</a></div>
         <h4>Source files</h4>
-        <p class="src">ai/dragonWalls.js · ai/dragon.js · sim/crush.js ramStructure · sim/collapse.js · sim/flung.js · sim/groundDust.js · models/castle.js · models/dragon.js</p>
+        <p class="src">ai/dragonWalls.js · ai/dragon.js · sim/crush.js ramStructure · sim/collapse.js · sim/flung.js · sim/groundDust.js · library/models/castle.json · models/dragon.js</p>
       </article>
       <article class="topic" id="impactLab">
         <h3>Impact lab</h3>
@@ -1143,7 +1143,7 @@
         <h4>Open it</h4>
         <div class="links"><a href="./?project=fairground">Watch</a><a href="./?project=fairground&amp;walk=1">Walk in</a><a href="./showcase.html#fairground">Its card in the showcase</a></div>
         <h4>Source files</h4>
-        <p class="src">sim/softBodies.js · sim/lines.js stepNet · sim/fairground.js · models/fairground.js · render/softBodies.js · sim/contact.js pairOf · sim/wind.js windAt · render/quality.js softBodies</p>
+        <p class="src">sim/softBodies.js · sim/lines.js stepNet · sim/fairground.js · library/models/fairground.json · render/softBodies.js · sim/contact.js pairOf · sim/wind.js windAt · render/quality.js softBodies</p>
       </article>
       <article class="topic" id="greatForest">
         <h3>The great forest: rainforest to the peaks, the undergrowth, the river</h3>
@@ -1182,7 +1182,7 @@
         <h4>Open it</h4>
         <div class="links"><a href="./?project=colossus">Sea colossus</a><a href="./?project=colossus&amp;walk=1">Walk the causeway</a><a href="./showcase.html#colossus">Its card in the showcase</a></div>
         <h4>Source files</h4>
-        <p class="src">src/fantasyWorld.js · models/seaColossus.js · models/fantasyIsland.js · sim/waveSpray.js</p>
+        <p class="src">src/fantasyWorld.js · library/models/seaColossus.json · models/fantasyIsland.js · sim/waveSpray.js</p>
       </article>
       <article class="topic" id="frigate">
         <h3>The frigate at the docks: a Spanish frigate of the 1780s</h3>
@@ -1199,7 +1199,7 @@
         <h4>Open it</h4>
         <div class="links"><a href="./?project=frigate">The frigate</a><a href="./?project=frigate&amp;walk=1">Go aboard</a><a href="./?project=frigateGunDeck">The gun deck</a><a href="./?project=frigateUpperDeck">The upper deck</a><a href="./?project=frigateQuay">From the quay</a><a href="./?project=frigateShipyard">The shipyard</a><a href="./showcase.html#frigate">Its card in the showcase</a></div>
         <h4>Source files</h4>
-        <p class="src">src/vehicles/ship/frigateLayout.js · models/frigate.js · render/frigate.js · render/frigateHull.js · src/vehicles/ship/frigateSim.js · src/vehicles/ship/sails.js · src/vehicles/ship/rigging.js · src/vehicles/ship/anchors.js · src/vehicles/ship/cannon.js · src/ai/crews/crew.js · render/frigateCrew.js · ui/frigateOrders.js · src/ai/commanders/sailingMaster.js · src/vehicles/ship/frigateWorld.js · src/vehicles/ship/frigateDecks.js · models/docks.js · render/docks.js · src/world/transport/sea/shipyard.js · render/shipyardDrawing.js</p>
+        <p class="src">src/vehicles/ship/frigateLayout.js · library/models/frigate.json · render/frigate.js · render/frigateHull.js · src/vehicles/ship/frigateSim.js · src/vehicles/ship/sails.js · src/vehicles/ship/rigging.js · src/vehicles/ship/anchors.js · src/vehicles/ship/cannon.js · src/ai/crews/crew.js · render/frigateCrew.js · ui/frigateOrders.js · src/ai/commanders/sailingMaster.js · src/vehicles/ship/frigateWorld.js · src/vehicles/ship/frigateDecks.js · models/docks.js · render/docks.js · src/world/transport/sea/shipyard.js · render/shipyardDrawing.js</p>
       </article>
       <article class="topic" id="seaBattle">
         <h3>The sea battle: two frigates under different flags</h3>
@@ -1499,7 +1499,7 @@
         <h4>Open it</h4>
         <div class="links"><a href="./?project=catacombAltar">Watch</a><a href="./?project=catacombAltar&amp;walk=1">Walk in</a><a href="./showcase.html#catacombAltar">Its card in the showcase</a></div>
         <h4>Source files</h4>
-        <p class="src">sim/dustLayer.js · render/dustLayer.js · render/settleCover.js · sim/groundDust.js · sim/webs.js · models/dustyAltar.js</p>
+        <p class="src">sim/dustLayer.js · render/dustLayer.js · render/settleCover.js · sim/groundDust.js · sim/webs.js · library/models/dustyAltar.json</p>
       </article>
       <article class="topic" id="cenote">
         <h3>The cenote: a sinkhole on the island</h3>
@@ -1523,7 +1523,7 @@
         <h4>Open it</h4>
         <div class="links"><a href="./?project=waterWorks">Watch</a><a href="./?project=waterWorks&amp;walk=1">Walk in</a><a href="./showcase.html#waterWorks">Its card in the showcase</a></div>
         <h4>Source files</h4>
-        <p class="src">sim/waterForce.js · models/waterWorks.js · models/furniturePieces.js · sim/river.js · sim/runoff.js · sim/stirrers.js · physics/forces.js · render/waterForce.js · render/waterworks.js</p>
+        <p class="src">sim/waterForce.js · library/models/ (water works) · models/furniturePieces.js · sim/river.js · sim/runoff.js · sim/stirrers.js · physics/forces.js · render/waterForce.js · render/waterworks.js</p>
       </article>
       <article class="topic" id="terrainWater">
         <h3>Water on the land: run-off, a mudflow, a river in flood</h3>

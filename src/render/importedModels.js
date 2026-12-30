@@ -168,6 +168,16 @@ export function loadImportedModel(id, level = 0) {
             for (const f of await S.files(fid)) if (names.has(f.name)) anims.set(f.name, f.data);
           }
           const g = await withLooks(placedModel(root, e), e, anims);
+          // (a lighter rung with the full mesh's detail baked into it, FEAT-464: its maps over its look by its place in the ladder)
+          if (file && lv?.bake) {
+            try {
+              const { applyRungBake } = await import('./lodDetail.js');
+              let all = null;
+              await applyRungBake(g, e, level, async (n) => (all ??= await S.files(fid)).find((f) => f.name === n)?.data ?? null);
+            } catch (err) {
+              console.warn('lod bake', id, err);
+            }
+          }
           // (its edge decals, FEAT-366: the parts' edge-decal layers' strips, drawn near only; the full mesh's, not a level's)
           if (!file && e.parts?.some((p) => p?.layers?.some((l) => l?.kind === 'edgeDecal'))) {
             try {

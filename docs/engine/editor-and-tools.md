@@ -17,6 +17,7 @@ and point on to the new place.
 | [Animation editor](editor/animation-editor.md) | clips edited and made, undo, bake to keys, motion view, soundtrack |
 | [Vehicle parts](editor/vehicle-parts.md) | doors, panels, getting in and out (🚪 Parts) |
 | [Groups](editor/groups.md) | the 👥 Groups module: squads, crews, herds, flocks |
+| [The group behaviour graph](editor/group-behaviour-graph.md) | a group's behaviour as stages, triggers, conditions and acts; its test arena (WP-GROUPFLOW) |
 | [Objects](editor/objects-editor.md) | the 📦 Objects module: modelling, materials, physics, LOD, the library |
 | [Objects rigging](editor/objects-rigging.md) | parts for rigging, the motion map, rigged .glb |
 | [Model library](editor/model-library.md) | models from real 3D files |

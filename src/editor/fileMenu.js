@@ -15,6 +15,10 @@
  *   Save as… (Ctrl+Shift+S) a new project folder (the browser's folder dialog where it has one: Chrome,
  *                          Edge), else the scene file downloaded (ui/saveFile.js): a project of one file
  *   Export scene file…     the scene file alone (its library inside): the save dialog, else a download
+ *   ⧉ Duplicate…  (Ctrl+D in Edit world with nothing selected; with a selection Ctrl+D duplicates it, as before)
+ *                          (WP-DUPLICATE, files/duplicate.js) the scene as it is now copied: as a new project (in
+ *                          this browser, unsaved: Save asks for its folder), as a new scene of its project, or as a
+ *                          variant of it (a scene file naming it as its base); one undo step
  *   Bake / Bake every place / Save bake as…
  *                          its start built ahead and kept (sim/bake.js): in this browser (opened
  *                          again, it starts from it), and as a .bake file beside the scene's
@@ -26,7 +30,7 @@
  * into its file and come back into the editor's libraries when it is opened (sceneFile.js
  * pickLibrary / mergeLibrary).
  */
-import { toSceneFile, readSceneFile, sceneFileText, sceneOfFile, sceneFileName, pickLibrary, mergeLibrary, startOf, hasMovie, START_MODES, SCENE_EXT } from '../files/sceneFile.js';
+import { toSceneFile, variantFile, readSceneFile, sceneFileText, sceneOfFile, sceneFileName, pickLibrary, mergeLibrary, startOf, hasMovie, START_MODES, SCENE_EXT } from '../files/sceneFile.js';
 import { bakeSceneFile, bakePlaces, bakeKey, readBake, readBakeFile, bakeFile, isBake, BAKE_VERSION } from '../sim/bake.js';
 import { liftPlaces } from '../models/composite.js';
 import { ensureLibrary, saveLibrary, loadAnimSets, saveAnimSets } from '../ai/agents.js';
@@ -38,6 +42,7 @@ import { readProjectFile, findExample, readExamplesIndex, projectOfFolder, proje
 import { freeSceneName, addProjectScene, renameProjectScene, removeProjectScene, projectSceneChoices, projectSceneOfKey, withProjectScenes, soundsToFiles, soundsFromFiles, sceneThumbnail, PROJECT_SCENE } from '../files/project.js';
 import { el } from '../ui/dom.js';
 import { openDb } from '../ui/store.js';
+import { DUPLICATE, DUPLICATE_LABEL, DUPLICATE_KEY, copyName } from '../files/duplicate.js';
 import { fail, askConfirm, askText, notify } from '../ui/dialogs.js';
 
 
@@ -220,6 +225,7 @@ export class SceneFiles {
       item('Save  Ctrl+S', () => this.save(), '', this.cur.dir ? `Into its folder (${this.cur.dir.name})` : this.cur.handle ? `Into ${this.cur.name}` : 'Save as a project'),
       item('Save as…  Ctrl+Shift+S', () => this.saveAs(), '', canPickDir() ? 'A new project folder (the folder dialog: choose or make an empty folder)' : 'The scene file, downloaded (a project of one file)'),
       item('Export scene file…', () => this.saveSceneAs(), '', canPick() ? 'The scene file alone, its library inside (the save dialog)' : 'The scene file alone, its library inside (downloaded)'),
+      item(`${DUPLICATE_LABEL}…  ${DUPLICATE_KEY}`, () => this.duplicate(), '', `A copy of this scene to start a variant from: ${this.duplicateChoices().map((c) => c.label.toLowerCase()).join(', ')}`),
       item('Bake', () => this.bake('start'), '', 'Build its start ahead and keep it: opened again, it starts from it (rebuilt when the scene changes)'),
     );
     if (this.C.scene?.zones) m.append(item('Bake every place', () => this.bake('all'), '', `Every place of this world (${Object.keys(this.C.scene.zones).length}): slower to bake, larger`));
@@ -504,7 +510,7 @@ export class SceneFiles {
     const key = example ? read.base ?? id : null;
     // (a project's scene switched to keeps the project's unsaved scenes and their titles, FEAT-9)
     const keep = project && this.cur.project === project ? { pending: this.cur.pending, removed: this.cur.removed, titles: this.cur.titles } : {};
-    this.cur = { name, handle, dir, project, files, id: read.id ?? id, example, start: { ...read.start }, pending: keep.pending ?? new Map(), removed: keep.removed ?? new Set(), titles: { ...(keep.titles ?? {}), ...(name && read.name ? { [name]: read.name } : {}) } };
+    this.cur = { name, handle, dir, project, files, id: read.id ?? id, example, base: read.base ?? null, at: read.at ?? null, start: { ...read.start }, pending: keep.pending ?? new Map(), removed: keep.removed ?? new Set(), titles: { ...(keep.titles ?? {}), ...(name && read.name ? { [name]: read.name } : {}) } };
     const start = { ...read.start, ...(as && START_MODES.includes(as) ? { as } : {}), ...(walk ? { walk: true } : {}) };
     const tb = performance.now();
     this.opening = true; // (the editor's open: not a scene opened another way, editor.js open)
@@ -685,7 +691,7 @@ export class SceneFiles {
     }
     m.append(
       item('+ Add scene…', async () => this.addScene(await askText('The new scene’s name:', 'New scene')), '', 'An empty piece of ground, a new scene file of this project (written on Save)'),
-      item('Duplicate this scene', () => this.duplicateScene(), '', 'A copy of this scene as it is now, a new scene file of this project'),
+      item(`${DUPLICATE_LABEL} this scene`, () => this.duplicate('scene'), '', DUPLICATE.scene.scene.title),
       item('Rename this scene…', async () => this.renameScene(this.cur.name, await askText('Rename the scene to:', this.C.scene?.name ?? sceneIdOf(this.cur.name))), '', 'Its name and its file’s'),
     );
     if (P.scenes.length > 1) m.append(item('Delete this scene', async () => (await askConfirm(`Delete “${this.C.scene?.name ?? this.cur.name}” from the project? (its file goes on Save)`)) && this.deleteScene(this.cur.name), '', 'Out of the project (its file deleted on Save)'));
@@ -747,8 +753,134 @@ export class SceneFiles {
     return name;
   }
 
-  /** The scene open copied as a new scene of the project ("<name> copy") and opened. → its file name, or null. */
-  async duplicateScene(title = `${this.C.scene?.name ?? 'Scene'} copy`) {
+  /* ------------------------------------------------------------ ⧉ Duplicate (WP-DUPLICATE) */
+  /** The scene's titles taken (its project's), for a copy's name. */
+  takenTitles() {
+    return [...(this.cur.project?.scenes ?? []).map((s) => this.cur.titles?.[s] ?? sceneIdOf(s)), this.C.scene?.name].filter(Boolean);
+  }
+  /**
+   * The ways the scene open can be duplicated (files/rules/duplicate.json scene): as a new project (always), as a new
+   * scene of its project (it has one), as a variant of it (a scene of a project, kept in its files or an example's:
+   * a variant names its base by id). → [{ how, label, title }].
+   */
+  duplicateChoices() {
+    const R = DUPLICATE.scene;
+    const out = [{ how: 'project', ...R.project }];
+    if (this.cur.project) out.push({ how: 'scene', ...R.scene });
+    const name = this.cur.name;
+    const kept = !!name && !this.cur.pending?.has(name) && (this.cur.example || !!this.cur.files?.get?.(name));
+    if (this.cur.project && (kept || this.cur.base)) out.push({ how: 'variant', ...R.variant });
+    return out;
+  }
+  /**
+   * ⧉ Duplicate the scene (Ctrl+D, the picker's ⧉ Duplicate…): how 'project' | 'scene' | 'variant' (none: asked when
+   * there is a choice). The copy opened, "<name> (copy)"; one step of the undo (its Ctrl+Z: the copy taken back, the
+   * original opened again). → the copy's file name, or null.
+   */
+  async duplicate(how = null, { title = null, ask = (c) => this.askDuplicate(c) } = {}) {
+    const choices = this.duplicateChoices();
+    if (!how) how = choices.length === 1 ? choices[0].how : await ask(choices);
+    if (!how || !choices.some((c) => c.how === how)) return null;
+    let text = null;
+    try {
+      text = this.text();
+    } catch {
+      text = null; // (not written as a file: its undo opens nothing back)
+    }
+    const from = { name: this.cur.name, cur: this.cur, text, dirty: this.dirty };
+    const t = title ?? copyName(this.C.scene?.name ?? 'Scene', this.takenTitles(), { kind: 'scene' });
+    const made = how === 'project' ? await this.duplicateAsProject(t) : how === 'variant' ? await this.duplicateAsVariant(t) : await this.duplicateScene(t);
+    if (!made) return null;
+    // (one step of the scene's undo, after the copy is open: its open emptied the stack)
+    const ed = this.ed;
+    if (Array.isArray(ed?.undo)) {
+      const step = {
+        label: `${DUPLICATE_LABEL} ${t}`,
+        undo: () => this.undoDuplicate(how, made, from).catch((e) => fail(`Could not undo the duplicate: ${e.message}`)),
+        redo: () => this.duplicate(how, { title: t }).catch(() => null),
+      };
+      if (ed.pushUndo) ed.pushUndo(step);
+      else (ed.undo.push(step), ed.syncUndo?.());
+    }
+    this.toast(`${DUPLICATE_LABEL}: “${t}” (${choices.find((c) => c.how === how).label.toLowerCase()}; Ctrl+Z takes it back)`);
+    return made;
+  }
+  /** A scene duplicate taken back: a new scene or variant out of the project; the scene it was made from opened again as it was. */
+  async undoDuplicate(how, made, from) {
+    if (how !== 'project' && this.cur.project?.scenes.includes(made)) {
+      this.cur.project = removeProjectScene(this.cur.project, made);
+      this.cur.pending.delete(made);
+      const { [made]: _, ...titles } = this.cur.titles ?? {};
+      this.cur.titles = titles;
+      if (from.name && this.cur.project.scenes.includes(from.name)) return this.openProjectScene(from.name, { as: 'edit' });
+    }
+    // (a new project: the one it was made from, as it was)
+    if (from.text == null) return;
+    const read = readSceneFile(from.text);
+    const c = from.cur;
+    await this.openRead(read, { name: c.name, handle: c.handle, dir: c.dir, project: c.project, files: c.files, example: c.example, id: c.id, as: 'edit' });
+    this.cur = { ...c };
+    this.dirty = from.dirty;
+  }
+  /** The ways to duplicate, asked (a dialog: one button each). → its how, or null (cancelled). */
+  askDuplicate(choices) {
+    return new Promise((ok) => {
+      const back = el('div', { class: 'fileDialogBack' });
+      const done = (v) => (back.remove(), ok(v));
+      const box = el(
+        'div',
+        { class: 'fileDialog duplicateDialog', role: 'dialog', 'aria-modal': 'true' },
+        el('p', {}, `${DUPLICATE_LABEL} “${this.C.scene?.name ?? 'this scene'}”`),
+        ...choices.map((c) => el('div', { class: 'row' }, el('button', { 'data-act': c.how, title: c.title, onclick: () => done(c.how) }, c.label), el('span', { class: 'small' }, c.title))),
+        el('div', { class: 'row' }, el('button', { 'data-act': 'cancel', onclick: () => done(null) }, 'Cancel')),
+      );
+      back.append(box);
+      back.addEventListener('keydown', (e) => e.key === 'Escape' && done(null));
+      document.body.append(back);
+      box.querySelector('button')?.focus?.();
+    });
+  }
+  /**
+   * The scene open copied as a new project of one scene, in this browser (as Save as makes one, without its folder
+   * yet): unsaved (•), kept in the version history; Save asks for its folder. An example's becomes the user's own.
+   * → its file name.
+   */
+  async duplicateAsProject(title) {
+    const name = sceneFileName(title);
+    const file = this.fileOf();
+    file.id = sceneIdOf(name);
+    file.name = String(title);
+    if (file.scene) file.scene.name = String(title);
+    const text = sceneFileText(file);
+    const project = toProjectFile({ id: projectSlug(title), title: String(title), description: file.description, category: this.cur.project?.category, scenes: [name], start: { scene: name, as: this.cur.start?.as ?? 'edit', ...(this.cur.start?.walk ? { walk: true } : {}) } });
+    await this.openRead(readSceneFile(text), { name, project, example: false, id: sceneIdOf(name), as: 'edit' });
+    this.cur.pending.set(name, text);
+    this.dirty = true;
+    this.ed.versions?.keep?.(this.ed.versionKey?.(), this.ed.state?.(), { note: `${DUPLICATE_LABEL}: ${title}` })?.catch?.(() => {});
+    return name;
+  }
+  /**
+   * A variant of the scene open, a new scene of its project: its base the scene open (or, a variant itself, its base),
+   * where it starts the open one's (its start place, its view). → its file name, or null.
+   */
+  async duplicateAsVariant(title) {
+    if (!this.cur.project) return null;
+    const name = freeSceneName(this.cur.project, title);
+    const base = this.cur.base ?? (this.cur.example ? this.cur.id ?? sceneIdOf(this.cur.name) : sceneIdOf(this.cur.name));
+    const sc = this.C.scene ?? {};
+    const zone = sc.startZone ?? this.cur.at?.zone ?? null;
+    const at = { ...(this.cur.base ? this.cur.at ?? {} : {}), ...(zone ? { zone } : {}), ...(zone && sc.zones?.[zone]?.view ? { view: sc.zones[zone].view } : {}) };
+    const file = variantFile(sceneIdOf(name), base, at, { name: String(title), start: { as: this.cur.start?.as ?? 'environment' } });
+    this.stash();
+    this.cur.project = addProjectScene(this.cur.project, name);
+    this.cur.pending.set(name, sceneFileText(file));
+    this.cur.titles = { ...this.cur.titles, [name]: String(title) };
+    await this.openProjectScene(name, { as: 'edit' });
+    return name;
+  }
+
+  /** The scene open copied as a new scene of the project ("<name> (copy)") and opened. → its file name, or null. */
+  async duplicateScene(title = copyName(this.C.scene?.name ?? 'Scene', this.takenTitles(), { kind: 'scene' })) {
     if (!this.cur.project) return null;
     const name = freeSceneName(this.cur.project, title);
     const file = this.fileOf();
@@ -952,9 +1084,10 @@ export class SceneFiles {
   /**
    * Play the scene as: 'environment' (Play: the place runs; walking in it if walk), 'movie' (its
    * film: the intro's, the office's, or the place's movie of camera clips, cinema/director.js),
-   * 'edit' (Edit world).
+   * 'edit' (Edit world). story (WP-MOVIESCENE: the file's start.story): a storyline of the libraries, by its id or name,
+   * run from its start as the place starts (as the Story's ▶ Run does).
    */
-  async play(as, { walk = false } = {}) {
+  async play(as, { walk = false, story = null } = {}) {
     const ed = this.ed, C = this.C;
     if (as === 'edit') return ed.setMode('edit');
     if (ed.mode !== 'play') ed.setMode('play');
@@ -964,6 +1097,20 @@ export class SceneFiles {
       return ed.cinema?.play?.(false);
     }
     if (walk) C.files?.startWalk?.();
+    if (story) this.startStory(story);
+  }
+
+  /** A storyline of the libraries (its id, else its name) run from its start in Play (main.js runs it: story/runner.js). → whether it was found. */
+  startStory(key) {
+    const all = loadStories();
+    const S = all.find((s) => s.id === key) ?? all.find((s) => s.name === key);
+    if (!S) {
+      this.toast(`The scene's storyline "${key}" is not in the Story's library`);
+      return false;
+    }
+    this.C.story?.start?.(S);
+    this.ed.setStory?.(S);
+    return true;
   }
 
   /* ------------------------------------------------------------ keys, drop */

@@ -15,7 +15,9 @@ import { rigOf } from '../src/rig/rigFiles.js';
 import { factionsData, applyFactionsData } from '../src/ai/factions.js';
 import { addBuiltSofts, stepSoftBodies } from '../src/sim/softBodies.js';
 import { stepFairground, FAIR } from '../src/sim/fairground.js';
-import fairground from '../src/models/fairground.js';
+import { MODELS } from '../src/models/index.js';
+// (the fairground: a model file since WP-MODELFILES2, public/library/models/fairground.json)
+const fairground = MODELS.fairground;
 import { suvSpec, makeSuv, stepSuv, suvEngineTorque, SUV_BODY } from '../src/sim/suvDynamics.js';
 import { setMode } from '../src/sim/carPhysics.js';
 import suvModel from '../src/models/suv.js';

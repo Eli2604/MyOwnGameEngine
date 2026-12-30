@@ -7,9 +7,9 @@
   {
    "name": "Climber",
    "kind": "human",
-   "notes": "Climber: built from scratch (his own body, head and clothes by patterns), his gear what the climber kit carried (WP-KITS).",
+   "notes": "Climber: his own (FEAT-456): deployed as a climber, not a soldier: a lean climber's build, his climbing kit (rope at the belt, climbing shoes, a chalk bag, a harness), the climbing tree (chalk, bouldering, the ropes, belaying, leading, training) and the climbing moves; head and clothes by patterns his own.",
    "nodeClips": null,
-   "archetype": "soldier",
+   "archetype": "climber",
    "role": "rifleman",
    "skill": "veteran",
    "rank": "",
@@ -44,7 +44,27 @@
      "scarf": false
     }
    },
-   "skills": null,
+   "skills": [
+    "chalkUp",
+    "bouldering",
+    "tieIn",
+    "belaying",
+    "abseil",
+    "leadClimbing",
+    "training",
+    "jump",
+    "drop",
+    "dropRoll",
+    "longJump",
+    "swim",
+    "dive",
+    "ditchGear",
+    "vault",
+    "mantle",
+    "climbJump",
+    "rockClimb",
+    "crimping"
+   ],
    "looks": {
     "garment": "none",
     "garmentColour": "#d9d4c4",
@@ -189,31 +209,99 @@
     ]
    },
    "body": {
-    "preset": "shortStocky",
-    "head": 0.98,
-    "neck": 0.8,
-    "neckW": 1.25,
-    "chest": 0.92,
-    "waist": 0.88,
-    "torsoW": 1.18,
-    "shoulders": 1.1,
-    "hips": 1.08,
-    "upperArm": 0.9,
-    "upperArmW": 1.22,
-    "foreArm": 0.9,
-    "foreArmW": 1.2,
-    "hand": 0.95,
-    "thigh": 0.86,
-    "thighW": 1.2,
-    "shin": 0.86,
-    "shinW": 1.18,
-    "foot": 0.93
+    "preset": "average",
+    "head": 1,
+    "neck": 1,
+    "neckW": 1,
+    "chest": 1,
+    "waist": 0.92,
+    "torsoW": 0.93,
+    "shoulders": 1.03,
+    "hips": 1,
+    "upperArm": 1.03,
+    "upperArmW": 0.97,
+    "foreArm": 1.04,
+    "foreArmW": 1.08,
+    "hand": 1.04,
+    "thigh": 1,
+    "thighW": 0.9,
+    "shin": 1,
+    "shinW": 0.9,
+    "foot": 1,
+    "layers": {
+     "muscle": {
+      "neck": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "deltoids": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "chest": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "biceps": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "triceps": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "forearms": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "lats": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "abs": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "glutes": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "quads": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "hamstrings": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "calves": {
+       "v": 0.1,
+       "d": 0.55
+      }
+     },
+     "fat": {
+      "total": 0.1,
+      "belly": 1,
+      "hips": 1,
+      "buttocks": 1,
+      "thighs": 1,
+      "chest": 1,
+      "arms": 1,
+      "face": 1
+     },
+     "skin": {
+      "veins": null,
+      "tendons": null,
+      "age": null,
+      "scars": []
+     }
+    }
    },
    "dog": null,
    "animal": null,
    "vehicle": null,
    "anim": null,
-   "sculpt": "civilian",
+   "sculpt": "climber",
    "voice": null
   }
  ]

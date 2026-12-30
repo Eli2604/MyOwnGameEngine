@@ -1,0 +1,34 @@
+{
+ "format": "fireSim.groupsUx",
+ "version": 1,
+ "note": "The 👥 Groups editor's layout (WP-GROUPSUX, FEAT-447; editor/groups/panel.js, stage.js): the sections of the sub-navigation (Formation and Home area are no longer sections), the right pane's foldable groups (which sections show them under their own panel, and each group folded at the start until the user folds or unfolds it: remembered in ui/tree.js folds under foldKey), the Add members picker in the left pane (open at the start or not; its tiles' grid min width px and its height at most maxHeightVh % of the window), and the stage's right-click menu (a right press that moved less than stillPx pixels opens it; more: the camera panned; a member within pickPx pixels of the click gets the member's items too).",
+ "sections": [
+  "members",
+  "behaviour",
+  "place"
+ ],
+ "foldGroups": {
+  "foldKey": "groups.rightPane",
+  "showIn": [
+   "members",
+   "behaviour"
+  ],
+  "order": [
+   "formation",
+   "home"
+  ],
+  "folded": {
+   "formation": false,
+   "home": true
+  }
+ },
+ "picker": {
+  "openAtStart": false,
+  "tileMinPx": 76,
+  "maxHeightVh": 45
+ },
+ "stageMenu": {
+  "stillPx": 6,
+  "pickPx": 26
+ }
+}

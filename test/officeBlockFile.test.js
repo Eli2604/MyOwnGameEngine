@@ -2,7 +2,7 @@
 // its points the plan's, its door named, locked and styled from its `door` point, its furniture its layout's pieces.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { OFFICE_BLOCK, OFFICE_BLOCK_FILE, doorsOf } from '../src/models/officeBlock.js';
+import { OFFICE_BLOCK, OFFICE_BLOCK_FILE, doorsOf } from '../src/models/officeBlockFile.js';
 import { OFFICE_PLAN, officeWindows, planDoors } from '../src/models/officeBlockDesign.js';
 import { buildingRig, buildingFurniture } from '../src/models/buildingFile.js';
 import { createSimulation } from '../src/sim/createSimulation.js';

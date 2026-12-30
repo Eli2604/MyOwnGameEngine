@@ -11,7 +11,7 @@ import { bargeThrough } from './crush.js';
 
 /**
  * The parkour wall moves in the world (PLAN3 FB; the logic: ai/wallMoves.js): the grip a wall
- * gives, the fall when a move fails, and the runners of a course (models/wallRunner.js).
+ * gives, the fall when a move fails, and the runners of a course (library/models/wallRunner.json).
  *
  *  - wallGrip(sim, x, y, z, wet): μ of the wall's voxel there: its material (ai/wallMoves.js GRIP), wet
  *    by its own moisture, by the rain falling (the weather's rain), or as told (a wall hosed down).

@@ -103,7 +103,7 @@ export const SCENARIO_ALIASES = {
   greatForest: { scenario: 'fantasy', zone: 'greatForest' },
   // the colossus in the sea off the great forest's west coast, the causeway out to it (the Fantasy world's file)
   colossus: { scenario: 'fantasy', zone: 'colossus' },
-  // the frigate at anchor in the bay south-west of the village (the Fantasy world's file, models/frigate.js)
+  // the frigate at anchor in the bay south-west of the village (the Fantasy world's file, library/models/frigate.json)
   frigate: { scenario: 'fantasy', zone: 'frigate' },
   // the great forest's river patrols from their camp at dawn, the sky's clock running (a minute a second): the Fantasy world's file
   riverPatrol: { scenario: 'fantasy', zone: 'greatForest', weather: 'RIVER_DAWN', view: { camera: [63, 8, 58], target: [75, 4, 44] }, walkStart: { p: [64, null, 33], yaw: -2.29 } }, // (facing the camp's fire, 16 m off: yaw 2.4 faced away from it; the camera clear of the crown at (61, 10, 61), whose leaves filled the view)

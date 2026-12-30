@@ -1,0 +1,12 @@
+{
+  "format": "fireSim.rigObstacles",
+  "version": 1,
+  "note": "The Rig stage's solid objects (WP-RIGFIX5, rig/stageObstacles.js, rig/stageObjects.js): the force test's object (Hit it › Forces) and the objects on its bench (Animations › Objects with it) are obstacles to the figure. One no higher than stepUp m he stands on (his root raised onto its top, each foot put on it by the feet's IK, operator/groundIK.js through fig.groundProbe); a taller one pushes his root out of its footprint grown by bodyR m. A hand whose palm comes within handReach m of one of its faces, or into it, is laid on that face (operator/handReach.js, fig.handTouch: kind top on its top, side on a side), held hold s after the last frame it was near. overHead: a box whose bottom is more than this over his feet is not in his way (m). The ✕ chip of a picked object is drawn chipUp m over its top. Lengths in m, times in s.",
+  "stepUp": 0.3,
+  "bodyR": 0.22,
+  "overHead": 2,
+  "handReach": 0.05,
+  "hold": 0.25,
+  "kinds": { "top": "table", "side": "wall" },
+  "chipUp": 0.08
+}

@@ -28,8 +28,9 @@ test('FEAT-273: the navigation: every section in one group, in the order of what
   for (const s of all) assert.ok(placed.includes(s.id) || sectionPlace(s.id) !== 'right', `${s.id} in a group or a place of its own`);
   for (const s of all) assert.ok(!(placed.includes(s.id) && sectionPlace(s.id) !== 'right'), `${s.id} in one place only`);
   assert.deepEqual(RIG_NAV.groups.map((g) => g.id), ['item', 'skeleton', 'made'], 'FEAT-381: the right pane: the item, skeleton & IK, wears & looks');
-  assert.deepEqual(['animations', 'events', 'hitZones', 'io', 'hit', 'physics', 'view', 'tuning'].map(sectionPlace), ['left', 'left', 'left', 'subnav', 'subnav', 'subnav', 'menu', 'right']);
-  assert.deepEqual(leftSections('plant').map((s) => s.id), ['animations', 'events'], 'a plant: no hit zones');
+  // (WP-RIGLAYOUT: the events a pane of the sub navigation's)
+  assert.deepEqual(['animations', 'events', 'hitZones', 'io', 'hit', 'physics', 'view', 'tuning'].map(sectionPlace), ['left', 'pane', 'left', 'subnav', 'subnav', 'subnav', 'menu', 'right']);
+  assert.deepEqual(leftSections('plant').map((s) => s.id), ['animations'], 'a plant: no hit zones');
   assert.deepEqual(subnavSections('tank').map((s) => s.id), ['io', 'hit', 'physics']);
   assert.ok(!rigNav('human', all).some((g) => g.id === 'other'), 'nothing left over');
   // (a person: no layout table, no munitions of his own; an animal the same; a creature fires (the phoenix); a vehicle all; a plant no bones and no hits)

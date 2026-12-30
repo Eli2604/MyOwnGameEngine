@@ -231,7 +231,7 @@ The great forest's river (`?scenario=riverPatrol`: the Fantasy world's great for
 minute a second; the patrols are squads with drawn paths in the fantasy scene,
 public/examples/scenes/fantasy/fantasy.scene.json). The river runs west to east between two banks of rainforest (the
 south bank its own strip of land down to the sea: `models/fantasyIsland.js`); on its north bank the patrol base
-(`models/riverCamp.js`: two tents, the fire, sandbags, a jetty, a footbridge on piles to the south bank).
+(`library/models/riverCamp.json`: two tents, the fire, sandbags, a jetty, a footbridge on piles to the south bank).
 
 - **A day trip** is a drawn patrol path (`ai/patrol.js` `patrolPath`, back and forth) with two stop options. `till8`
   holds the leader there till that time of day by the sky's clock (from when he gets there to the next time the clock
@@ -266,7 +266,7 @@ south bank its own strip of land down to the sea: `models/fantasyIsland.js`); on
 **Use:** the patrol panel shows and edits both patrols (pause, hold till, halt per waypoint); path syntax
 `"x,z opts; …"` with opts `4s` (pause), `till8` / `till13:30`, `halt`, `look`, `crouch`, `walk` / `patrol` / `run`.
 **Files:** `src/ai/patrol.js`, `src/ai/enemies.js`, `src/sim/wading.js`, `src/sim/dogs.js`, `src/sim/boatPatrol.js`,
-`src/models/riverCamp.js`, `src/models/fantasyIsland.js`.
+`public/library/models/riverCamp.json`, `src/models/fantasyIsland.js`.
 
 ## Crews at stations on a moving object
 

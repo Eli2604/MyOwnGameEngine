@@ -127,6 +127,10 @@ History: [PLAN3 phase FE](../../plans/history/plan3-fa-fn.md#phase-fe--the-anima
 
 ## Feathers
 
+A bird's face close up (its eyes' iris under a cornea, its round pupils by the light, its eye ring, its nictitating
+membrane, its beak's nares and cere, a bird of prey's brow ridge: WP-ANIMALHEADS3) is the creatures' one face code's:
+[the last families' faces](land-animals.md#the-last-families-faces-wp-animalheads3).
+
 The birds of render/animals.js (songbirds, the starling, crows, gulls, pigeons, the buzzard and the golden eagle, the
 tawny owl, the swallow, chickens) wear their feathers by one ladder a bird, render/feathers.js, over the bird's own build
 (its bones: shoulders, hands, tail, body). Nothing is a system of its own: the tiers are one table (render/quality.js

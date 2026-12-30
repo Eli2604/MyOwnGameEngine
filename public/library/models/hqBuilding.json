@@ -1,0 +1,28 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "hqBuilding",
+ "label": "Headquarters building (its corridor a place inside)",
+ "about": "The headquarters: a flat-roofed concrete block (windows, a parapet, an antenna mast, air-conditioning units, a flagpole). Its inside is a place of its own, the scene's (the office corridor with sprinklers, the hallway model, built only when you go in by its door: E at the door, a portal to `doorTo`). Its door on its +z side. One of the military base's buildings (the camp island's complex, the carrier's file, zone camp; models/militaryBase.js keeps the blast walls and roads, laid any length).",
+ "shape": {
+  "kind": "generated",
+  "note": "Its baked files: generated/<model>/<hash>-h<cm>, what its builder made at f015e5af for the scenes' parameters and its defaults (FEAT-200, WP-E), by `node tools/authoring/primFiles.mjs militaryBase`; read by models/primFile.js. Made with a door that leads in (`bake`): where it leads the placement's."
+ },
+ "free": ["doorTo","doorLabel"],
+ "bake": {"doorTo":"inside"},
+ "params": {
+  "width": {"value":14,"min":6,"max":40,"step":0.5,"label":"Length along X (m)"},
+  "depth": {"value":8,"min":5,"max":20,"step":0.5,"label":"Depth along Z (m)"},
+  "height": {"value":3.6,"min":2.8,"max":8,"step":0.1,"label":"Height to the roof (m)"},
+  "color": {"value":"#b8b29b","color":true,"label":"Wall colour"},
+  "doorX": {"value":-3,"min":-20,"max":20,"step":0.5,"label":"Door at X (m from the middle, on the +z side)"},
+  "doorTo": {"value":"headquarters","label":"Place the door leads into"},
+  "doorLabel": {"value":"Door: into the headquarters","label":"What the door is (its hint)"},
+  "flag": {"value":true,"label":"Flagpole by the door"},
+  "mast": {"value":true,"label":"Antenna mast on the roof"}
+ },
+ "hooks": {
+  "set": [{"in":"portals[]","fields":{"to":"$doorTo","label":"$doorLabel"}}],
+  "drop": [{"key":"portals","unless":"doorTo"}]
+ }
+}

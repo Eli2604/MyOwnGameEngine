@@ -45,7 +45,9 @@ its triangles those of its `regions` and/or `faces`, with its own sim material, 
 its own (*Make an object of it*: `promotePiece`), saved as a garment (*Save it as a garment*, below), separated into
 its connected parts, and a library object pulled in as a piece (`absorbObject`); an imported or generated model is
 proposed a split from its regions' names, materials and shape (`proposePieces`: cloth, beard, eyes, knife …).
-A head, face, skull or jaw is tagged `head` beside `creature part`, eyes `eyes` and teeth `teeth`
+A head, face, skull or jaw is tagged skin by region, `skin` and `skin:head`, beside `creature part`; a mouth `skin:mouth`,
+lips `skin:lips`, a nostril or snout `skin:nose`, an eyelid `skin:lids` (WP-FURBRUSH, the user's 649; an old file's
+`head` tag reads as `skin`, `skin:head`); eyes `eyes` and teeth `teeth`
 (`PIECE_TAGS`: on the piece from its own name, never on the object, nor on a piece that only took the object's name
 hint), so the Head section finds them (`objects/headFace.js` `headKindOfPiece` reads the tag first). The proposal
 says what work each piece starts (`objects/pieceWork.js`: styling and animation, and where: a head's face and
@@ -175,12 +177,18 @@ object like any other. Opened again, the object made from it opens (the card say
 copy** makes another; **↗ Open in 🦴 Rig** opens it on its stand-in (`rig/objects.js` `rigTargetForCreature`). A
 human's figure needs the Rig's sculpt assets (`operator/rig.js`), so his card opens the Rig.
 
+A creature object's properties start with the **🦴 Anatomy view** (WP-ANATOMY2, `ui/anatomyGroup.js`), as a person's in
+the Rig and human.html: a toggle, then Skin, X-ray and Frame. There is no anatomy data for an animal yet (BodyParts3D is
+a human body), so its Muscles and Skeleton are off and the group says so; its skin and the x-ray fade its mesh (or its
+look's variant) the same way. See [the anatomy view](../people/anatomy-view.md#the-editors-rig-and-objects).
+
 ## The picker
 
 **📦 Objects: *name* ▾** in the top bar (after the Groups; `editor/editor.js` `objectsMenu`): a search (name,
 tags, heading, a part's material), the objects under their headings (Designed, Scans and point clouds, From
 photos, Imported files, or an entry's own *Heading* from Physics), **+ New object…** (its name, then a primitive,
-a voxel block, a 3D file, a scan or a photo: `objects/panel.js` `openNewObject`), **Duplicate**, **Rename…**,
+a voxel block, a 3D file, a scan or a photo: `objects/panel.js` `openNewObject`), **⧉ Duplicate** (Ctrl+D: the object whole, its
+files, pieces and lines, built-in ones into your library: [Duplicate](projects-and-files.md#duplicate-one-way-everywhere-wp-duplicate)), **Rename…**,
 **Delete…** and **+ Place**. The object picked is kept for the next visit (`fireEditor.object`) and shown in the
 bar. Edit world's model library overlay has **📦 Objects…** and a **📦** on each of your models (it opens there).
 `?mode=objects` opens the module on the object kept.
@@ -418,14 +426,16 @@ climb faces, its leaves and its boulders. Nothing is grown over the rest of the 
   nothing painted draws exactly as before. A new zone's cell: the object's size / `cell.perSpan`, no coarser than the
   brush's radius × `cell.perRadius`. The assistant's `paintObjectHair` paints the same, at named spots of a piece
   or the object (`objectHair.json spots`: top, crown, front, chin, upperLip, jawL/R, cheekL/R, browL/R, nape…) or at
-  points. Numbers: `src/files/rules/objectHair.json`.
+  points. A zone grows only on the pieces its brush was on (WP-FURBRUSH, the user's 700: each dab's piece kept in
+  the zone's `pieces`), and never on the mouth, the lips or the lids (`objectHair.json bareSkin`). The built-in
+  zones keep their own thickness and root darkness. Numbers: `src/files/rules/objectHair.json`.
 - **Head** (`objects/headFace.js`, FEAT-213): a head piece (role `body` with a head/face/skull/eye/teeth name, tag
-  `head` or `face`, or its name) as a face: morph targets (when the mesh has them) and a simple jaw, lids and eyes rig
+  `skin` (its `skin:head` piece first; an old `head` tag the same) or `face`, or its name) as a face: morph targets (when the mesh has them) and a simple jaw, lids and eyes rig
   computed from the piece's shape; the stage plays a stored lip-sync track or a recorded speech line on it (visemes
   from `operator/faceAnim.js`). Kept on the entry as `headFace`. The Head section (`objects/panel.js`) lists the
   piece and its morph targets (or says the simple rig is used), has an **Expression** choice (calm, joy, surprise,
-  anger, fear, pain, shout, disgust, asleep, dead: `operator/faceAnim.js` `EXPRESSIONS`, kept as `headFace.expression`,
-  calm by default) and a **Speech line** with *Say it*.
+  anger, fear, pain, shout, disgust, asleep, dead and every other emotion of the table, `sim/faceEmotions.js`
+  `emotionNames`: WP-LIPSYNC2; kept as `headFace.expression`, calm by default, shown on the ARKit morph targets with the mouth) and a **Speech line** with *Say it*.
 - **Speech from a recording** (the Head section, WP-LIPAUDIO): pick a WAV (any file the browser decodes; a Voicebox
   line saved as a WAV the same), optionally type its words, **▶ Preview** (its sound and the mouth once on the stage),
   **Save with the object**. The sound is read in the browser, no program installed (`audio/lipAudio.js`): frames of
@@ -435,6 +445,11 @@ climb faces, its leaves and its boulders. Nothing is grown over the rest of the 
   `jawOpen` and the mouth shapes (funnel, press, roll); one with none turns its jaw's vertices (a `jaw` piece whole,
   else the head piece's under the mouth: `objects/headFace.js` `jawVertices`). Numbers:
   `src/files/rules/lipAudio.json`. More: [lip sync from a recording](../lip-sync-and-lip-reading-tools.md#7-lip-sync-from-a-recording-wp-lipaudio).
+  Since WP-LIPSYNC2 the take keeps **its sound** too (a file of the object, `speech-<name>.wav`, in the project with it),
+  its words (the captions, the lip reading) and an **Emotion** over the line (the emotion keys) beside the Expression,
+  which lists every emotion of the table. Where both a recording and a speech line are stored, the recording drives the
+  mouth. ▶ Preview of a saved take plays its sound. The assistant's `lipSyncFromAudio` does the same. More:
+  [speech kept with the rigged object](../lip-sync-and-lip-reading-tools.md#8-speech-kept-with-the-rigged-object-wp-lipsync2).
 
 ### Textures & UV
 
@@ -492,6 +507,53 @@ and three test groups of their own, shown whatever is selected:
   the pressures summed (`field.shiftPerPa` of the object's size per Pa, at most `field.maxShare`), times its part's
   flexibility. The elements are **kept for this session**, per object, not saved with the object (the editor keeps
   no test setups; Splat it's settings are per session too).
+
+#### 🔌 Lines and sails (WP-OBJCABLE, FEAT-450)
+
+Cables are not only for scenes: an object has **its own lines and sails**, tied to its parts (the frigate's hull,
+masts and yards linked by her shrouds, stays and sheets, her sails laced to their yards). Physics › *🔌 Lines and
+sails* holds the tool (`objects/objCableTool.js`); its picking is the scene's 🔌 Cable tool's shared core
+(`models/cablePick.js`, see [cables](../physics/cables.md#an-objects-own-lines-and-sails-wp-objcable)).
+
+- **🔌 Lines: on/off** arms it (one click tool at a time: it disarms Push it and Splat it). *Click to* picks the mode:
+  - **🔌 Tie a line**: click a part of the object, then another: a line between them, each end on the part's
+    surface where it was clicked (its piece's id and the point, in the object's frame). More clicks add nodes, each
+    tied where it is; **Enter** or a **double click** finishes, **Backspace** removes the last node, **Esc** cancels
+    (a second Esc turns the tool off). A click by a sail's foot corner ties the line to its clew: that line is the
+    sail's sheet. The point under the cursor and the next segment are previewed.
+  - **⛵ Hang a sail on a part**: click a part (a yard): a cloth sail laced along its longest level side, just under
+    it, its foot *Drop* m below. Then tie its clews down with lines from its foot corners.
+  - **📐 Lay a line along edges** (WP-CABLES3, FEAT-397): click an edge of the mesh: a line along that edge alone, its
+    chain (on through its straightest next edge, to an end or a sharp turn) or its loop, tied at each vertex to the
+    part clicked. *Every edge* takes the edges between faces that do not bend too (a grid); else only where the
+    faces bend more than the feature angle (`files/rules/cableShapes.json` `edges`).
+  - **〰 Hang a line** (FEAT-398): click a part (or several), then **Enter** or a double click: from one part a line
+    hanging *its drop* down to a free end (*its length* longer coils the rest at its foot with *coiled*); from several,
+    a line hanging between them in its catenary, *slack* a share of each span (`entry.lines[k].hang`).
+  - **🪝 Hooks on a line** (FEAT-407): click on a line: a hook there (a node put in): *tied there*, *a load* of kg, or
+    *free*; click a hook: it is taken off (the node put in for it goes with it). A line hanging off the mesh is found
+    by the pointer's ray.
+- **Kind** (rope, stay, shroud, sheet, chain, wire: `files/rules/objectLines.json` `kinds`, each a rope of the line
+  solver), **Slack** (a share of its length; −1 its kind's) and **Diameter** (0: its kind's) are the new line's.
+- **All lines at once** (FEAT-403, with two lines or more): *All lines* or *the picked one's kind*, a kind, a diameter
+  (0: its kind's) and a slack (−1: its kind's), **Apply**: one save (`models/objectLines.js` `editObjectLines`).
+- The list below: each line (pick it to light it in the view; change its kind; ✕ removes it) and each sail (✕ removes
+  it and its sheets). The object's lines are drawn over it in their kind's colour, its sails as see-through cloth.
+- **Saved with the object** (`entry.lines`, `entry.sails`: `models/objectLines.js`); an object without them is as
+  it was. **Placed in a scene**, every copy has them (`models/imported.js`): its lines on the rope solver and its
+  sails cloth on the line simulation in Play, their ends tied to the parts where they were drawn
+  (`sim/hangingCloth.js` `addBuiltNets`). A sail that stands for a part of the mesh (`replaces`: the frigate's
+  *Fore sails*) hides that part where the cloth hangs and leaves it out of the object's voxels.
+- A line's node may carry a **hook** (`{ type: 'free' | 'load', load }`: not tied, or a weight on it; none: tied there)
+  and a line a **hang** (`{ slack, length, coil }`), laid by the same shapes as a scene cable's
+  (`models/cableShapes.js` `hangLayout`, `insertAt`): the Scene editor's 🔌 Cable tool and this tool share them.
+- Far off they cost little (`objectLines.json` `lod`): past `solveWithin` m a line or sail is not stepped, past
+  `stripBeyond` m a line is drawn as a flat strip facing the eye (`render/ropes.js` `drawStrip`), not a tube.
+
+The library's **frigate** (`ships/ships/frigate`) is rigged so (`objects/shipObject.js` `frigateRigging`): every
+mast's shrouds, futtock shrouds, backstays and stays and the bowsprit's bobstays and shrouds (133 lines from her
+layout, `vehicles/ship/frigateLayout.js`), the fore course, topsail and topgallant as cloth on the fore yards, and
+their six sheets.
 
 #### Sculpt this head (FEAT-383)
 
@@ -620,7 +682,7 @@ Into the scene where Edit world's view looks.
   `objects/coatingPanel.js` and `models/coatings.js` (the coatings), `objects/edgeDecals.js` and `objects/edgeDecalPanel.js` (edge decals), `objects/layerPanel.js`, `objects/layerTextures.js`, `objects/texturePanel.js`, `objects/uv.js`,
   `objects/textures.js`.
 - Parts and physics: `objects/pieces.js`, `objects/partPhysics.js`, `objects/partMaterials.js`, `objects/wind.js`,
-  `objects/motionEdit.js`, `objects/splatTool.js`, `objects/forceElements.js` and `objects/forceStage.js` (Push it, forces in the view), `objects/hairGroom.js`, `objects/headFace.js`, `objects/garmentTag.js`.
+  `objects/motionEdit.js`, `objects/splatTool.js`, `objects/objCableTool.js` and `models/objectLines.js` (🔌 Lines and sails), `objects/forceElements.js` and `objects/forceStage.js` (Push it, forces in the view), `objects/hairGroom.js`, `objects/headFace.js`, `objects/garmentTag.js`.
 - Import: `models/meshTools.js`, `objects/scan.js`, `objects/pointCloud.js` (+ `.worker.js`), `objects/photo.js`.
 - Library and files: `objects/library.js`, `objects/glb.js`, `objects/lod.js`, `objects/lodMake.js`,
   `objects/exampleLevels.js`, `objects/examples.js`, `objects/fileObjects.js`,
@@ -644,7 +706,9 @@ Into the scene where Edit world's view looks.
   layer, saved with the entry, an ivy-coated wall's holds and lane, a boulders coating's stone; FEAT-326: a stroke
   over part of a wall coats only that part, its holds, ivy and boulders there; a stroke on a code-built wall in a
   scene kept with the scene and covering only the stroke), `test/objectForces.test.js` (FEAT-382: the folding
-  groups, the throw's buttons, a push by a click and a drag, the force elements; FEAT-383: 🗿 Sculpt this head).
+  groups, the throw's buttons, a push by a click and a drag, the force elements; FEAT-383: 🗿 Sculpt this head),
+  `test/objCable.test.js` (WP-OBJCABLE: a line tied between two parts, saved and read back, every placed copy's,
+  its ends tied in the solver's steps, a sail laced to its yard, old objects unchanged, the frigate rigged).
 
 ## Limits
 
@@ -654,6 +718,7 @@ Into the scene where Edit world's view looks.
 - Placed rigs other than four legs (octopus, pivots) stay still objects in the world; their moves play in the Rig.
 - LAZ point clouds are refused (no decompressor); a point cloud is capped at 2 M points.
 - The photo's depth model needs the network on first use; without it the luminance relief is a rough stand-in.
+- An object's own lines and sails are tied where they were drawn: see [known limitations](../known-limitations.md#the-editors-tools).
 
 ## History
 

@@ -85,7 +85,7 @@ apart from any already there (`below2`, …, its hatch and ladders pointing at t
   on any surface with `"y": "auto"`.
 - **The catacombs** (the scene `catacombs` is the same place) belong to the island: the stairs down are in the north
   arm of the church (the crypt), built only when you first go down. Off their east passage lies an **underground
-  church** (models/cryptChapel.js): benches, an altar under a cross with burning candles on it (drawn, each a small
+  church** (library/models/cryptChapel.json): benches, an altar under a cross with burning candles on it (drawn, each a small
   flame that lights the vault), tall candles on stands either side. The skulls in the ossuary walls are a real skull
   model (CC0, Khronos glTF samples) reduced to 3,000 triangles (render/models/skull.bin).
 - **The campfire** burns on an islet out on the reef (a second boat at the island's pier): a log-cabin fire lit from
@@ -131,7 +131,7 @@ island). The HQ corridor (sprinklers) is an indoor place in the camp, drawn with
   south. A 1 kWh battery in the park's container evens it out. Short of power the floodlights (on at night) go out
   first, then the operations (monitors, map, the drones' and jammers' lights). A panel blown away or burnt gives
   nothing; the turbine's nacelle or the park's inverter gone, nothing at all.
-- **The patrol** (models/campPatrol.js): a squad of four soldiers (call sign Kilo: a commander, a gunner, two riflemen,
+- **The patrol** (library/models/campPatrol.json): a squad of four soldiers (call sign Kilo: a commander, a gunner, two riflemen,
   in armour) walks a round of eight corners about the camp outside the bastions, in file (ai/enemies.js), and becomes a
   fire team the moment it sees or hears you (ai/squad.js). Soldiers, not guards: they do not light fires to lure you.
 - **Deploy**: Play › *Deploy: the camp island, behind the ridge*, the *Deploy here* entry in Edit world's places list,

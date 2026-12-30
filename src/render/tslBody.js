@@ -3,7 +3,8 @@ import { VEIN_FRAMES, HAND_FRAMES, HAND_HAIR_SEGS } from '../operator/skinShader
 import { NECK_TURN, NECK_PACK } from '../sim/neckTurn.js';
 import { SC } from '../operator/sculpt.js';
 import { RELIEF_BUMP } from './skinRelief.js';
-import { HAIR_LOOK as L, WET_LOOK, WET_BASE } from './bodySkin.js';
+import { HAIR_LOOK as L, WET_LOOK, WET_BASE, HAIR_COLD as HC } from './bodySkin.js';
+import { RIV_WRIST } from '../sim/bodyWet.js';
 import { slice4 } from './tslHand.js';
 import HAIR_RULES from '../files/rules/bodyHair.json' with { type: 'json' };
 
@@ -20,7 +21,8 @@ const BHM = HAIR_RULES.mask;
  *   wxRegionNode(p, vG)                          operator/skinShader.js wxRegion: the weather's region at p (a float index)
  *   bhChartRegionNode(p, vG)                     (WP-HAIRZONE4) bodySkin.js bhDensity's j: the region its chart is read at
  *   bhChartUV(row, p)                            (WP-HAIRZONE4) bodySkin.js bhUV: the point's place in the chart (row(k): its region's rows)
- *   bodyHairNode(s, { p, vG, BH, BH2, hair, W, uv, chart }) → { color, rough, h }   the strands near, their tint far, clumped wet;
+ *   bodyHairNode(s, { p, vG, BH, BH2, hair, W, uv, chart, SkM }) → { color, rough, h }   the strands near, their tint far, clumped wet;
+ *                                                (WP-HAIRCOLD) raised by the chill (SkM.w, the skin's uSkM) less the region's wet;
  *                                                (WP-HAIRZONE4) where it grows, how long and its lie's turn from the figure's body hair
  *                                                chart (chart { tap(uv), row(j, k) }: uBhM at level 0, the trace chart's rows); (WP-HANDBACKS)
  *                                                on the hands (part 4) the backs of the hands and the fingers' first segments
@@ -31,8 +33,9 @@ const BHM = HAIR_RULES.mask;
  *   skinVeinsNode(s, { p, vG, SkL, Vn, SkM, SkR }) → { color, rough, h }  (WP-GPUMARKS) operator/skinShader.js skinDetail's veins:
  *                                                the arms' own superficial veins (armVeins: the cephalic, basilic, median cubital,
  *                                                the forearm's median and its back) and the external jugular down the neck's side,
- *                                                as strong as uSkL.x or the strain's uVn (FEAT-202), raised and bluish
- *   VEIN_GLSL                                    the GLSL's own literals this port repeats, each as written in SKIN_FRAG_FN
+ *                                                as strong as uSkL.x or the strain's uVn (FEAT-202), raised and bluish;
+ *                                                (WP-GPUVEINS) head: true on the ICT head's material, the jugular alone
+ *   VEIN_GLSL                                   the GLSL's own literals this port repeats, each as written in SKIN_FRAG_FN
  *                                                (test/webgpuMarks.test.js holds them to it)
  *                                                a hand not sculpted's veins (handVeins, uHd.w < .5: WP-GPUMARKS2) in it too
  *   skinMarksNode(s, { p, vG, SkL, SkM, SkR, Hd }) → { color, rough, h, hr, run }  (WP-GPUMARKS2) skinDetail after the veins: the
@@ -160,18 +163,21 @@ function density(p, vG, BH, BH2, chart) {
 /**
  * bodySkin.js bodyHair: s { color, rough }, o { p (bind pose), vG, BH, BH2 (vec4 uniforms), hair (the head hair's colour,
  * linear; w > 0 when set), W (the region's weather vec4), uv (the briefs' mark: the figure's aUV, or null), chart (WP-HAIRZONE4:
- * the body hair's chart, density's) } → { color, rough, h }.
+ * the body hair's chart, density's), SkM (WP-HAIRCOLD: the skin's uSkM, its w the chill's goose bumps; or null) } → { color, rough, h }.
+ * (WP-HAIRCOLD, FEAT-421) raised by the chill less the region's wet, as bodySkin.js HAIR_COLD: the strands shorter along the lie, the
+ * relief up; wet drawn out further (plastered flat). The skin's fuzz (the GLSL's sSheen) is not on this path.
  */
-export function bodyHairNode(s, { p, vG, BH, BH2, hair, W, uv = null, chart }) {
+export function bodyHairNode(s, { p, vG, BH, BH2, hair, W, uv = null, chart, SkM = null }) {
   const D = density(p, vG, BH, BH2, chart);
   let d = D.d;
   if (uv) d = d.mul(select(vG.x.lessThan(2.5).and(uv.y.greaterThan(0.001)), float(1).sub(smoothstep(0.35, 0.65, uv.y)), float(1)));
   d = d.toVar();
   const wt = clamp(max(W.x, W.w.mul(0.8)), 0, 1);
+  const up = SkM ? max(float(0), SkM.w.sub(wt)) : float(0);
   const F = mix(float(1), float(L.clumpFreq), wt).mul(L.freq);
   let q = p.mul(F);
   // (WP-HAIRZONE4: drawn out further the longer the chart says: B 128 as before)
-  q = q.sub(D.U.mul(dot(q, D.U)).mul(max(float(0), float(1).sub(float(((1 - L.stretch) * 128) / 255).div(max(D.len, 0.01))))).mul(float(1).sub(D.curl)).mul(BH2.y.mul(0.4).add(0.6)));
+  q = q.sub(D.U.mul(dot(q, D.U)).mul(max(float(0), float(1).sub(float(((1 - L.stretch) * 128) / 255).mul(up.mul(HC.up).sub(wt.mul(HC.wet)).add(1)).div(max(D.len, 0.01))))).mul(float(1).sub(D.curl)).mul(BH2.y.mul(0.4).add(0.6)));
   const a = aF(p, F);
   const n = vn(q).mul(0.65).add(vn(q.mul(2.1).add(7.3)).mul(0.35));
   const st = smoothstep(float(0.55).sub(d.mul(0.3)), float(0.8).sub(d.mul(0.2)), n);
@@ -183,15 +189,15 @@ export function bodyHairNode(s, { p, vG, BH, BH2, hair, W, uv = null, chart }) {
   return {
     color: mix(s.color, hc, k),
     rough: mix(s.rough, mix(float(L.rough), float(L.wetRough), wt), k.mul(0.7)),
-    h: st.mul(a).mul(d).mul(float(1).sub(wt.mul(0.6))).mul(L.height).mul(on),
+    h: st.mul(a).mul(d).mul(float(1).sub(wt.mul(0.6)).add(up.mul(HC.height))).mul(L.height).mul(on),
   };
 }
 const step01 = (x) => select(x.greaterThan(0), float(1), float(0));
 
 /**
  * skinShader.js wxSurf's wet on the skin and bodySkin.js wetSkin: s { color, rough }, o { p, vG, W, Rv } → { color, rough, h }.
- * (WP-RIVULETS) Rv(i): uRv's row i (an int node → vec4: sim/bodyWet.js rivuletFlow's phases, 4 regions a row, the gate row 4's z);
- * none: the still rivulets.
+ * (WP-RIVULETS) Rv(i): uRv's row i (an int node → vec4: sim/bodyWet.js rivuletFlow's phases, 4 regions a row, the gate row 4's z;
+ * WP-GPUVEINS: the wrist bands' row 5's x, y); none: the still rivulets.
  */
 export function wetSkinNode(s, { p, vG, W, Rv = null }) {
   const B = WET_LOOK.bead, RN = WET_LOOK.run;
@@ -205,7 +211,10 @@ export function wetSkinNode(s, { p, vG, W, Rv = null }) {
   // gaps between the drops run the whole of it, changing as they go, fewer the wetter)
   let f = float(0), g = float(0);
   if (Rv) {
-    const k = floor(wxRegionNode(p, vG).add(0.5)), row = floor(k.mul(0.25)), c = k.sub(row.mul(4));
+    // (WP-GPUVEINS: the arm mesh's band past the wrist (its region the hand's, 10 + side) its own phase, RIV_WRIST + side: run
+    // along the forearm's lie it is drawn by, not the hand's)
+    const k0 = floor(wxRegionNode(p, vG).add(0.5));
+    const k = select(k0.greaterThan(9.5).and(vG.x.lessThan(1.5)), k0.add(RIV_WRIST - 10), k0), row = floor(k.mul(0.25)), c = k.sub(row.mul(4));
     const R = Rv(int(row));
     g = Rv(int(4)).z;
     f = select(c.lessThan(0.5), R.x, select(c.lessThan(1.5), R.y, select(c.lessThan(2.5), R.z, R.w))).mul(g);
@@ -384,14 +393,18 @@ const step = (e, x) => select(x.greaterThanEqual(e), float(1), float(0));
  * (the figure's uniforms uSkL, uVn, uSkM, uSkR as vec4 nodes) } → { color, rough, h }: as strong as uSkL.x or the strain on that
  * part (uVn: the right arm, the left, the neck, the hands), only where the GLSL runs skinDetail (SKIN_AFTER's gate); the
  * height into the figure's relief (tslSkin.js bumpNormal) (the normal from surfaceNormalView()). The hands' network: a hand not
- * sculpted's here (Hd: uHd, its w < .5; WP-GPUMARKS2), a sculpted hand's render/tslHand.js's.
+ * sculpted's here (Hd: uHd, its w < .5; WP-GPUMARKS2), a sculpted hand's render/tslHand.js's. head (WP-GPUVEINS): the ICT
+ * head's material, the jugular alone (its only branch there), so the WebGPU head's neck shows it as WebGL's does.
  */
-export function skinVeinsNode(s, { p, vG, SkL, Vn, SkM, SkR, Hd = null }) {
+export function skinVeinsNode(s, { p, vG, SkL, Vn, SkM, SkR, Hd = null, head = false }) {
   const rg = vG.x;
-  const vS = select(rg.greaterThan(0.5).and(rg.lessThan(1.5)), select(p.x.lessThan(0), Vn.x, Vn.y), select(rg.greaterThan(3.5).and(rg.lessThan(4.5)), Vn.w, Vn.z));
   const gate = step01(SkL.x.add(SkL.y).add(SkL.z).add(SkM.x).add(SkR.x).add(SkR.y).add(SkR.z).add(SkR.w));
+  // (WP-GPUVEINS, head: the ICT head's material (aG.x 3.25 on all of it) reaches only skinDetail's third branch, the jugular,
+  // by the neck's strain (uVn.z): that Fn alone in its program, not the arms' and hands' networks it never draws)
+  const vS = head ? Vn.z : select(rg.greaterThan(0.5).and(rg.lessThan(1.5)), select(p.x.lessThan(0), Vn.x, Vn.y), select(rg.greaterThan(3.5).and(rg.lessThan(4.5)), Vn.w, Vn.z));
   const vK = max(SkL.x, vS).mul(gate);
-  const v = skinVeins(p, rg, vG.y, Hd ? Hd.w : float(0)).mul(vK);
+  const onNeck = rg.lessThan(0.5).or(rg.greaterThan(2.5).and(rg.lessThan(3.5)));
+  const v = (head ? select(onNeck, jugular(p), float(0)) : skinVeins(p, rg, vG.y, Hd ? Hd.w : float(0))).mul(vK);
   return { color: mix(s.color, s.color.mul(c3(VEIN_TINT)), v.mul(0.5)), rough: s.rough, h: v.mul(VEIN_H), v };
 }
 
@@ -408,8 +421,8 @@ export const MARKS_GLSL = [
   'else if(rg>.5&&rg<1.5)te=smoothstep(1.8,1.95,t)*(1.-smoothstep(1.98,2.05,t))*pow(abs(sin((p.x+p.z)*300.)),8.);',
   'te+=(1.-smoothstep(.006,.011,abs(ax-.03-(1.5-p.y)*.25)))*smoothstep(1.4,1.44,p.y)*(1.-smoothstep(1.5,1.54,p.y))*.8;',
   'sc*=1.+.05*te*uSkL.y;',
-  'if(uSkL.z>0.){float a=uSkL.z;float sp=smoothstep(.62,.8,vQ(p*90.,90.));sc=mix(sc,sc*vec3(.82,.7,.58),sp*a*.45);',
-  'sh+=.00005*a*vQ(vec3(p.x*900.,p.y*260.,p.z*900.),900.);sr=mix(sr,.68,a*.4);}',
+  'if(uSkL.z>0.){float a=uSkL.z;float sp=smoothstep(.4,.9,vQ(p*90.,90.));sc=mix(sc,sc*vec3(.9,.86,.82),sp*a*.25);',
+  'sh+=.00008*a*vQ(vec3(p.x*900.,p.y*260.,p.z*900.),900.);sr=mix(sr,.68,a*.4);}',
   'float rl=uSkM.z<.5||uSkM.z>2.5?1.:0.;',
   'for(int i=0;i<uOpN;i++){if(float(i)>=uSkM.x)break;vec3 a=uScA[i].xyz,b=uScB[i].xyz,ab=b-a;',
   'float h=clamp(dot(p-a,ab)/max(dot(ab,ab),1e-8),0.,1.);float d=length(p-a-ab*h);',
@@ -417,7 +430,7 @@ export const MARKS_GLSL = [
   'vec3 bc=mix(mix(vec3(.5,.2,.32),vec3(.42,.3,.45),smoothstep(0.,.35,ag)),vec3(.86,.8,.46),smoothstep(.45,1.,ag));',
   'sc=mix(sc,sc*bc,bz*.75);sh+=.0004*bz*(1.-ag)*rl;continue;}',
   'float w=max(uScA[i].w,.001),l=uScB[i].w;',
-  'float s=1.-smoothstep(w*.45,w,d);sc=mix(sc,mix(sc*vec3(1.16,.9,.88),vec3(.3,.015,.02),l),s*(.75+.2*l));sh+=.0005*s*(1.-d/w)*rl*(1.-2.*l);sr=mix(sr,.32-.17*l,s);}',
+  'float s=1.-smoothstep(w*.45,w,d);sc=mix(sc,mix(sc*vec3(1.16,.9,.88),vec3(.3,.015,.02),l),s*(.75+.2*l));sh+=.0005*s*(1.-d/w)*rl*(1.-2.*l+min(l,0.)*20.);sr=mix(sr,.32-.17*l,s);}',
   'if(uFE.zw!=vec2(0.)){float lf=vNk.x*pow(.5+.5*cos(vNk.y*',
   ',ln=max(-vNk.z,0.)*',
   'float sx=hn.x<0.?-1.:1.,ty=max(nkN.x*sx,0.),tr=max(nkN.z*sx,0.),hx=abs(hn.x),',
@@ -454,11 +467,12 @@ export function scarMark(sc, sr, Aw, Bw, d, rl, nz) {
   const R = Aw.negate(), ag = Bw;
   const bz = inv(R.mul(0.25), R, d).mul(nz.mul(0.35).add(0.65));
   const bc = mix(sc, sc.mul(bruiseTint(ag)), bz.mul(0.75)), bh = bz.mul(0.0004).mul(float(1).sub(ag)).mul(rl);
-  // a scar's pale raised line; a wound (its freshness l > 0): wet dark red and sunken, closing to that line
+  // a scar's pale raised line; a wound (its freshness l > 0): wet dark red and sunken, closing to that line; (FEAT-462) l < 0 an
+  // old body scar (sim/bodyScars.js scarFresh): paler and sunken
   const w = max(Aw, 0.001), l = Bw;
   const sk = inv(w.mul(0.45), w, d);
   const wc = mix(sc, mix(sc.mul(vec3(1.16, 0.9, 0.88)), vec3(0.3, 0.015, 0.02), l), sk.mul(l.mul(0.2).add(0.75)));
-  const wh = sk.mul(0.0005).mul(float(1).sub(d.div(w))).mul(rl).mul(float(1).sub(l.mul(2)));
+  const wh = sk.mul(0.0005).mul(float(1).sub(d.div(w))).mul(rl).mul(float(1).sub(l.mul(2)).add(min(l, 0).mul(20)));
   const wr = mix(sr, float(0.32).sub(l.mul(0.17)), sk);
   const bruise = Aw.lessThan(0);
   return { color: select(bruise, bc, wc), rough: select(bruise, sr, wr), h: select(bruise, bh, wh) };
@@ -491,12 +505,12 @@ export function skinMarksNode(s, { p, vG, SkL, SkM, SkR, Hd }) {
         shM.addAssign(te.mul(SkL.y).mul(TEND_H));
         sc.mulAssign(te.mul(SkL.y).mul(0.05).add(1));
       });
-      // age: blotches, a fine crepe, a drier skin
+      // age: a fine, low-contrast mottling, a fine crepe, a drier skin (WP-AGESKIN4: fainter, .45 → .25; the crepe coarser, .00005 → .00008; WP-AGESKIN5: the ~1 cm blotches were hard-edged orange discs: soft (.62-.8 → .4-.9) and a neutral brown (.82,.7,.58 → .9,.86,.82))
       If(SkL.z.greaterThan(0), () => {
         const a = SkL.z;
-        const sp = sst(0.62, 0.8, vQ(p.mul(90), 90));
-        sc.assign(mix(sc, sc.mul(vec3(0.82, 0.7, 0.58)), sp.mul(a).mul(0.45)));
-        sh.addAssign(a.mul(0.00005).mul(vQ(vec3(p.x.mul(900), p.y.mul(260), p.z.mul(900)), 900)));
+        const sp = sst(0.4, 0.9, vQ(p.mul(90), 90));
+        sc.assign(mix(sc, sc.mul(vec3(0.9, 0.86, 0.82)), sp.mul(a).mul(0.25)));
+        sh.addAssign(a.mul(0.00008).mul(vQ(vec3(p.x.mul(900), p.y.mul(260), p.z.mul(900)), 900)));
         sr.assign(mix(sr, 0.68, a.mul(0.4)));
       });
       // scars, wounds and bruises: the slots in use (uSkM.x), each a segment a..b in the bind pose

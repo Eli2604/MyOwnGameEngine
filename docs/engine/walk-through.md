@@ -114,6 +114,10 @@ They read it through the tracking core (`sim/tracking.js`, FEAT-338). Who reads 
 Tracking discipline: a man without a tree reads the grass as before. A tracker can also read footprints in mud and
 snow, blood drops and broken twigs. See [senses-and-intel.md](people/senses-and-intel.md#tracking-following-anothers-path).
 
+In a corn field (FEAT-473) the stalks do not rise again: pushed through hard enough they snap and fall the way you
+went, and stay broken; a horse leaves a wider trail, a vehicle a swath. The corn slows you, rustles and hides you from
+the guards a few metres in ([a corn field](world/terrain-and-vegetation.md#a-corn-field)).
+
 **Files:** `sim/trails.js`, `sim/tracking.js`, `render/grassFur.js`.
 
 History: [PLAN3 phase P](../plans/history/plan3-m-az.md#phase-p--trails-in-the-grass)
@@ -157,7 +161,7 @@ History: [PLAN3 phase S](../plans/history/plan3-m-az.md#phase-s--mud-after-rain)
 
 How you climb (holds, statics, the pump, the dyno) is in
 [Climbing, parkour and ropes](people/climbing-parkour-ropes.md#rock-climbing). The *Crag* scene has
-climbers of its own (`models/climber.js`: a veteran, a regular and an elite, each on a lane of a rock:
+climbers of its own (`library/models/climber.json`: a veteran, a regular and an elite, each on a lane of a rock:
 up it, a rest on top, an abseil down and again; `sim/climbers.js`). A climber on a rock face
 (`ai/climb.js`, `ai/climbAI.js`; you: `player/climb.js`) keeps his body off the rock as climbers are
 taught:
@@ -186,7 +190,7 @@ again (`sim/climbers.js`).
 **Use:** the *Crag* scene.
 
 **Files:** `ai/climb.js` (the body on the face), `ai/climbAI.js`, `player/climb.js` (you),
-`models/climber.js`, `sim/climbers.js` (the Crag's climbers).
+`library/models/climber.json`, `sim/climbers.js` (the Crag's climbers).
 
 ## Enemies
 

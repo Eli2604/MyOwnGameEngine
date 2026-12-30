@@ -17,7 +17,7 @@ import { cullStatic, cullDynamic, cullSkinned, occludee } from './culling.js';
 import { FeatherRenderer, plumageOf, maleOf } from './feathers.js';
 import { CoatCardRung, buildMergedCards, buildBeastCards, creatureRegions, coatsRead, dropCoatCards } from './coatCards.js';
 import { COAT_RULES } from '../sim/coatCards.js';
-import { CREATURE_WX } from './furShade.js';
+import { CREATURE_WX, FUR_VERT_DECL, FUR_FRAG_DECL, FUR_FRAG_LIGHT, furVertTan, furUniforms, COAT_PATTERN_GLSL } from './furShade.js';
 import { kindLookMax } from '../sim/neckTurn.js';
 import { preenStroke, BIRD_PREEN, BIRD_SWIM } from '../sim/birdLife.js';
 // (FEAT-360: a bird's head turned looking round: its kind's look, its species' own; by species, once)
@@ -36,6 +36,11 @@ import { rigBone, bonesLocal, bonesFromLocal, bonesWorld } from './boneRig.js';
 import { partFigure, partFiguresReady, partFigureSettled, buildParts, lin } from './partFigures.js';
 import { creatureTongueAt, motionLength, tongueSet, CREATURE_TONGUES } from '../models/tongueSet.js';
 import { BeastLimp } from './beastLimp.js';
+import { wearTack, updateTack, dropTack } from './animalTack.js';
+import { noseLeather, noseLeatherLod } from './noseLeather.js';
+import { shapeCreatureFace, closeCreatureFace, creatureFaceLod, creatureFaceLight, pupilScale } from './creatureFace.js';
+import { layQuadDigits, layBirdDigits, stepDigits, digitsActive, creatureRung, quadLegs, quadWant, birdWant, hoofWant, CREATURE_DIGITS } from './creatureDigits.js';
+import { FUR_CLOSE_GLSL, FUR_CLOSE, FC_U, furCloseGlsl, furCloseMaterial, furKAttribute, shortFaceFur, shellPlaces, closeShellCount, shellsAt, setShellCount } from './furClose.js';
 const _tmo = { out: 0, up: 0, side: 0, flicker: 0, jaw: 0, done: false };
 
 /**
@@ -68,6 +73,23 @@ const _tmo = { out: 0, up: 0, side: 0, flicker: 0, jaw: 0, done: false };
 const SHELLS = 8;
 const TAU = Math.PI * 2;
 
+const ssJ = (a, b, x) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const mixC = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+/**
+ * An animal's fur colour (linear rgb) at a part (0 trunk, 1 leg, 2 head, 3 tail, 4 muzzle, 5 mane, 6 pale) and a normal's y,
+ * as its shader has it but for its pattern (WP-FURCLOSE2: its fringe's fins, render/coatCards.js). U: the material's uniforms.
+ */
+export function animalFurColour(U, part, ny) {
+  const c = (k) => U[k].value.toArray();
+  let out = part > 4.5 && part < 5.5 ? c('uMane') : c('uBase');
+  const belly = part < 0.5 ? 1 - ssJ(-0.6, -0.15, ny) : part < 1.5 ? 0.15 : part > 3.5 && part < 4.5 ? 0.85 : 0;
+  out = mixC(out, c('uBelly'), belly);
+  return part > 5.5 ? c('uMane') : out;
+}
+
 /** The fur: shells, strands, the coat's pattern. part: 0 trunk, 1 leg, 2 head, 3 tail, 4 muzzle (pale), 5 mane, 6 pale (a scut, an ear's inside). */
 function furMaterial(coat, furLen, part, { s = 1, density = 260, axis = 0, off = 0 } = {}, merged = false) {
   // merged (mergeCreature): one material for all of a creature's fur, each part's own values
@@ -88,21 +110,27 @@ function furMaterial(coat, furLen, part, { s = 1, density = 260, axis = 0, off =
     uOff: { value: off },
     // (merged: its groom by vertex, sim/groom.js; the weather, the wind, the highlight: render/furGroom.js)
     ...(merged ? groomUniforms(coat.stripe) : {}),
+    // (parted: the highlight along the strand too, as the merged coat's: furShade.js FUR_FRAG_LIGHT, rules fur.json close.kk)
+    ...(merged ? {} : furUniforms(FUR_CLOSE.kk)),
   };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.93 });
+  // (WP-FURCLOSE2: the close strands' soft edges, alpha to coverage where there are samples: render/furClose.js)
+  furCloseMaterial(m);
   m.userData.fur = { coat, furLen, part, s, density, axis, off };
   // (its uniforms, read by its WebGPU port too: render/tslFur.js furShellNode, WP-WGPU3A)
   m.userData.furU = U;
+  // (its fringe's fins' colour, WP-FURCLOSE2: render/coatCards.js)
+  m.userData.finColour = (p, ny) => animalFurColour(U, p, ny);
   // (its shells' shadow as drawn on the tiers that cast the fur's: render/furShadow.js, WP-FUR)
   if (merged) m.userData.furDepth = () => groomShellDepth(U, 0.3, 'animal');
   patchShader(m, 'animals:56', (sh) => {
-    Object.assign(sh.uniforms, U);
+    Object.assign(sh.uniforms, U, FC_U);
     sh.vertexShader = sh.vertexShader
       .replace(
         '#include <common>',
         merged
-          ? '#include <common>\nattribute float aShell;\nattribute vec4 aFurA;\nattribute vec2 aFurB;\nvarying vec4 vFurA;\nvarying vec2 vFurB;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;\n' + GROOM_VERT_DECL
-          : '#include <common>\nattribute float aShell;\nuniform float uFur;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;',
+          ? '#include <common>\nattribute float aShell;\nattribute vec4 aFurA;\nattribute vec2 aFurB;\nvarying vec4 vFurA;\nvarying vec2 vFurB;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;\nvarying float vFcL;\n' + GROOM_VERT_DECL
+          : '#include <common>\nattribute float aShell;\nattribute float aFurK;\nuniform float uFur;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;\nvarying float vFcL;\n' + FUR_VERT_DECL,
       )
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 ${merged ? 'float uFur = aFurA.x;\nvFurA = aFurA;\nvFurB = aFurB;' : ''}
@@ -110,16 +138,19 @@ vShell = aShell;
 vFP = position;
 vFN = normal;
 // (the shells out along the normal, drooping a little towards their tips)
-${merged ? groomVertex(0.3) : 'transformed += normal * aShell * uFur;\ntransformed.y -= aShell * aShell * uFur * 0.3;'}`)
+${merged ? groomVertex(0.3) : 'transformed += normal * aShell * uFur * aFurK;\ntransformed.y -= aShell * aShell * uFur * 0.3 * aFurK;\n' + furVertTan('normal - vec3(0.0, 0.6 * aShell, 0.0)')}
+// (WP-FURCLOSE3: the fur's length here, for the close rung's short coat: render/furClose.js)
+vFcL = ${merged ? 'gFur' : 'uFur * aFurK'};`)
       .replace('#include <project_vertex>', merged ? GROOM_PROJECT + '\n#include <project_vertex>' : '#include <project_vertex>');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform vec3 uBase, uStripe, uBelly, uMane;
 uniform float uPattern;
-${merged ? 'varying vec4 vFurA;\nvarying vec2 vFurB;\n' + GROOM_FRAG_DECL : PER_PART}
+${merged ? 'varying vec4 vFurA;\nvarying vec2 vFurB;\n' + GROOM_FRAG_DECL : PER_PART + '\n' + FUR_FRAG_DECL}
 varying float vShell;
 varying vec3 vFP;
 varying vec3 vFN;
+varying float vFcL;
 float fh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float vn(vec3 p) {
   vec3 i = floor(p), f = fract(p);
@@ -136,7 +167,9 @@ float worley(vec3 p) {
     d = min(d, dot(r, r));
   }
   return sqrt(d);
-}`)
+}
+${COAT_PATTERN_GLSL}
+${FUR_CLOSE_GLSL}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 {
   ${merged ? 'float uPart = floor(vFurA.y + 0.5), uS = vFurA.z, uDensity = vFurA.w, uAxis = vFurB.x, uOff = vFurB.y;' : ''}
@@ -146,55 +179,41 @@ float worley(vec3 p) {
   float len = fh(q);
   // (strands finer than a pixel: no outer shells, no speckle)
   float fineS = smoothstep(0.35, 1.1, length(fwidth(vFP * uDensity)));
-  if (vShell > 0.01 && (len < vShell * 0.92 + 0.06 || vShell > 1.05 - fineS)) discard;
+  // (WP-HUMANLABFIX: at the close rungs finer, round and tapered strands, render/furClose.js; else as they were)
+  ${furCloseGlsl('gP', 'uDensity', 'vShell', 'q', 'len', 'if (vShell > 0.01 && (len < vShell * 0.92 + 0.06 || vShell > 1.05 - fineS)) discard;', 'vFcL')}
   ${merged ? GROOM_DISCARD : ''}
   vec3 N = normalize(vFN);
   vec3 P = vFP / uS; // (in the body's own units: the pattern the same on a cat and a tiger)
   float along = (uAxis < 0.5 ? P.z : P.y) + uOff;
   vec3 c = uBase;
-  float belly = 0.0;
-  if (uPart < 0.5) belly = 1.0 - smoothstep(-0.6, -0.15, N.y);
-  else if (uPart < 1.5) belly = 0.15;
-  else if (uPart > 3.5 && uPart < 4.5) belly = 0.85;
   if (uPart > 4.5 && uPart < 5.5) c = uMane;
-  float st = 0.0;
-  if (uPattern > 0.5 && uPattern < 1.5) {
-    // a tabby: mackerel stripes across the flanks, rings on the legs and the tail
-    float u = along * 7.0 + 1.3 * vn(P * 3.0);
-    st = smoothstep(0.3, 0.75, sin(u * 3.14159));
-    if (uPart < 0.5) st *= smoothstep(-0.45, 0.0, N.y) * 0.85 + 0.15 * smoothstep(0.6, 0.9, N.y);
-  } else if (uPattern > 1.5 && uPattern < 2.5) {
-    // a tiger: narrow black stripes, forked and broken, none on the white
-    float u = along * 9.0 + 1.7 * vn(P * 2.5) + 0.5 * vn(P * 9.0);
-    st = smoothstep(0.7, 0.86, abs(sin(u * 3.14159))) * step(0.3, vn(P * vec3(5.0, 1.5, 5.0) + 7.0));
-    if (uPart < 0.5) st *= smoothstep(-0.55, -0.15, N.y);
-  } else if (uPattern > 2.5) {
-    // a leopard: rosettes (a broken ring round a darker middle), plain spots on the legs and the head
-    float d = worley(P * (uPart < 0.5 ? 9.0 : 14.0));
-    st = uPart < 0.5 ? (smoothstep(0.34, 0.26, d) - smoothstep(0.2, 0.12, d) * 0.6) * step(0.25, vn(P * 30.0)) : smoothstep(0.3, 0.2, d);
-  }
-  if (uPart > 4.5) st = 0.0;
-  c = mix(c, uStripe, clamp(st, 0.0, 1.0));
-  c = mix(c, uBelly, belly);
+  // (the coat's pattern and its pale belly: furShade.js COAT_PATTERN_GLSL, its coat cards' and fins' too, WP-ONELOOK)
+  c = mix(c, uStripe, coatStripe(P, along, uPart, N.y, uPattern));
+  c = mix(c, uBelly, coatBelly(uPart, N.y));
   if (uPart > 5.5) c = uMane;
-  // (each strand its own shade; darker at the root)
-  c *= (0.82 + 0.3 * fh(q + 3.7)) * (0.55 + 0.45 * vShell + 0.1);
+  // (each strand its own shade; darker at the root; WP-FURCLOSE2: the close rung's own shade and root occlusion,
+  // render/furClose.js fcV, fcAo)
+  c *= (0.82 + 0.3 * fcV(fh(q + 3.7))) * (0.55 + 0.45 * vShell + 0.1) * fcAo;
   ${merged ? GROOM_COLOUR : ''}
   diffuseColor.rgb = c;
-}${merged ? GROOM_LIGHT.colour : ''}`)
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (merged ? GROOM_LIGHT.light : ''));
+}${merged ? GROOM_LIGHT.colour : '\nfloat furOut = vShell;'}`)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (merged ? GROOM_LIGHT.light : FUR_FRAG_LIGHT));
   });
-  m.customProgramCacheKey = () => (merged ? 'animal-fur-merged-v3' : 'animal-fur-v1');
+  m.customProgramCacheKey = () => (merged ? 'animal-fur-merged-v8' : 'animal-fur-v6');
   return m;
 }
 
 /** A part drawn furred: its skin and its shells (one instanced draw). */
 function furred(geo, mat, shadow = true) {
-  const g = geo.clone();
-  g.setAttribute('aShell', new THREE.InstancedBufferAttribute(Float32Array.from({ length: SHELLS }, (_, k) => k / (SHELLS - 1)), 1));
-  const m = new THREE.InstancedMesh(g, mat, SHELLS);
+  // (its own length share by vertex, aFurK: the face's short fur, render/furClose.js shortFaceFur)
+  const g = furKAttribute(geo.clone());
+  // (WP-FURCLOSE2: more shells between them close up, the first SHELLS as they were: render/furClose.js shellPlaces)
+  const n = closeShellCount(SHELLS);
+  g.setAttribute('aShell', new THREE.InstancedBufferAttribute(shellPlaces(SHELLS), 1));
+  const m = new THREE.InstancedMesh(g, mat, n);
   const I = new THREE.Matrix4();
-  for (let k = 0; k < SHELLS; k++) m.setMatrixAt(k, I);
+  for (let k = 0; k < n; k++) m.setMatrixAt(k, I);
+  m.count = SHELLS;
   m.castShadow = shadow;
   m.receiveShadow = true;
   // (the shells stand off the part by the hair's length, and droop: render/culling.js)
@@ -242,7 +261,23 @@ function buildParted(sp, coatName, size) {
         : plainOf(d),
     part: (geo, m, N) => (N.fur ? furred(geo, m, !!N.cs) : null),
   });
-  return { ...refs, root, phase: 0 };
+  const F = { ...refs, root, phase: 0 };
+  // (WP-ANIMALHEADS, FEAT-470: its head and muzzle shaped as its species' (finer, the whisker pads, the philtrum), its ears'
+  // fronts pale: render/creatureFace.js, rules creatureFace.json; a species not named there as it was)
+  shapeCreatureFace(F, sp);
+  // (WP-HUMANLABFIX: its fur short round its eyes and its nose, so they show: render/furClose.js)
+  shortFaceFur(F);
+  // (WP-ANIMALTOOLS, FEAT-466: its nose leather pebbled as the dog's, the species' numbers: render/noseLeather.js, fur.json
+  // nose.species; a species not named there keeps its plain nose)
+  noseLeather(F, sp);
+  // (WP-ANIMALHEADS: its face close up: the nose leather's shape and nostrils, the eyes' iris under a cornea, the pupils a
+  // slit by the light, the whiskers, the lips; at the close rungs only: render/creatureFace.js)
+  closeCreatureFace(F, sp);
+  // (a big cat's toes, claws and dewclaws from its rig file's tables, its paws skinned to them: render/creatureDigits.js,
+  // WP-CREATUREDIGITS; the rules' quad.species say which)
+  const qk = CREATURE_DIGITS.quad.species[sp];
+  if (qk && S.kind === 'feline') layQuadDigits(F, qk);
+  return F;
 }
 
 export function buildAnimal(species = 'cat', coat, size = 1, a = {}) {
@@ -363,7 +398,9 @@ export function poseCatMood(F, a, t, L) {
   if (!M || !L.mood) {
     for (const e of catEars) e.m.rotation.set(0, 0, e.rz);
     for (const e of eyes) e.scale.set(1, a.asleep ? 0.1 : 1, 1);
-    for (const p of pupils) p.scale.set(1, a.asleep ? 0.01 : 1, 1);
+    // (WP-ANIMALHEADS: × the light at its eyes close up, render/creatureFace.js creatureFaceLight; WP-ANIMALHEADS2: by its
+    // kind, a big cat's round pupil larger all round, never past the iris: pupilScale)
+    for (const p of pupils) pupilScale(F, p, F.pupilWide ?? 1, a.asleep);
     if (F.furUp || F.bushUp) (F.furUp = F.bushUp = 0), setFurMood(F, 0, 0);
     for (const sg of tail) sg.children[0]?.isMesh && sg.children[0].scale.set(1, 1, 1);
     return;
@@ -418,7 +455,7 @@ export function poseCatMood(F, a, t, L) {
   const open = L.face ? 0.1 + 0.9 * M.eyes : a.asleep ? 0.1 : 1;
   for (const e of eyes) e.scale.set(1, open, 1);
   const wide = L.face ? 1 + 3.5 * Math.max(M.fear, M.alert * 0.4) : 1;
-  for (const p of pupils) p.scale.set(wide, a.asleep ? 0.01 : 1, 1);
+  for (const p of pupils) pupilScale(F, p, wide * (F.pupilWide ?? 1), a.asleep);
 }
 
 function poseFeline(F, a, anim, gait, t) {
@@ -1264,6 +1301,12 @@ function buildBird(sp, coatName, size, a = null) {
     F.B = { ...F.B, ...S.build };
   }
   birdBones(F);
+  // (WP-ANIMALHEADS3: its face close up: its eyes' iris under a cornea, its round pupils by the light, its eye ring and
+  // nictitating membrane, its beak's nares and cere, a bird of prey's brow ridge; at the close rungs only: render/creatureFace.js)
+  closeCreatureFace(F, sp);
+  // (its toes and its wings' digits from its rig file's tables: the toes' meshes and the alula skinned to them, the major
+  // digit on the feather rays: render/creatureDigits.js, WP-CREATUREDIGITS)
+  layBirdDigits(F);
   return F;
 }
 
@@ -1334,6 +1377,7 @@ function poseBird(F, a, t, dt) {
   const { body, neck, head, tail, wings, legs, L, B } = F;
   const anim = a.anim ?? 'stand';
   const air = !!a.air;
+  F.stepGait = null;
   const W = wingbeat(a.species, air ? anim : 'stand');
   F.phase = (F.phase + W.hz * dt) % 1;
   const ph = TAU * F.phase;
@@ -1388,6 +1432,8 @@ function poseBird(F, a, t, dt) {
     for (const l of legs) l.hip.rotation.x = -B.stand;
     const v = a.speed ?? 0;
     const gait = gaitOf(a.species, v);
+    // (its steps' gait, for its toes: render/creatureDigits.js birdWant)
+    F.stepGait = gait !== 'stand' && gait !== 'fly' ? gait : null;
     if (gait !== 'stand' && gait !== 'fly') {
       if (gait === 'hop') {
         // both feet together: up and down in bounds
@@ -1527,6 +1573,7 @@ export class AnimalRenderer {
       let F = this.figs.get(a);
       // (its body an object of the library that came in after it was built: built again, with it)
       if (F && a.meshId && !F.fitted && fittedEntry(a)) {
+        dropTack(F);
         this.parent.remove(F.root);
         F.root.traverse((o) => o.skeleton?.dispose());
         this.limp.drop(F);
@@ -1578,12 +1625,26 @@ export class AnimalRenderer {
       F.footLock = lod === 0;
       // (its rung: its feet or paws fitted to the ground at the close ones, rig/beastGround.js; the rules' lod, WP-ANIM3)
       F.lodRung = lod;
+      // (its distance from the eye: its feet or paws fitted within the tier's close range, WP-HANDLOD; none without an eye)
+      F.fitDist = eye ? d : null;
       if (F.lod !== lod && F.setLod) (F.lod = lod), F.setLod(lod);
       if (F.lod !== lod) {
         F.lod = lod;
         for (const m of F.shells) setShells(m, SHELL_LOD[lod]);
         for (const m of F.casters) m.castShadow = lod < 2 && !(kind === 'mouse' || (kind === 'bird' && lod > 0));
         for (const m of F.details ?? []) m.visible = lod < 2;
+        // (WP-ANIMALFIX: its nose leather at the close rungs only, fur.json nose.lodMax: render/noseLeather.js)
+        noseLeatherLod(F, lod);
+        // (WP-ANIMALHEADS: its close face at the close rungs only, creatureFace.json lodMax: render/creatureFace.js)
+        creatureFaceLod(F, lod);
+      }
+      // (WP-ANIMALHEADS: its pupils by the light at its eyes while its close face is drawn)
+      if (F.face) creatureFaceLight(F, dt);
+      // (WP-FURCLOSE2: the close rung's shells between the far rungs' within the rules' shells.near: render/furClose.js)
+      if (lod === 0) {
+        const near = eye ? d : null;
+        for (const m of F.shells) setShellCount(m, shellsAt(SHELLS, near));
+        F.setClose?.(shellsAt(2, near) > 2);
       }
       if (F.world) {
         // (a snake: its body in the world's frame, rebuilt along where it lies)
@@ -1616,6 +1677,10 @@ export class AnimalRenderer {
       } else if (F.beast) groundBeast(F, a, groundProbeOf(world), pdt);
       // (a cat's, a rabbit's, a squirrel's, a mouse's paws on it too, its legs within its rig's ranges: rig/beastGround.js groundParted, AAA-23)
       else if (F.legs && F.kind !== 'bird') groundParted(F, a, groundProbeOf(world), pdt);
+      // (its toes, hooves and wing digits up close by its rung: render/creatureDigits.js, WP-CREATUREDIGITS)
+      if (F.digits && !limp) poseAnimalDigits(F, a, eye ? d : null, pdt);
+      // (a horse's saddle, bridle, reins and saddlebags, its kit's: render/animalTack.js, FEAT-461)
+      if (F.beast && !F.fitted && wearTack(F, a)) updateTack(F, a, { rung: lod, dist: d });
       // (its coat's cards close up, render/coatCards.js: the near ones, within the tier's budget; FEAT-334)
       if (F.kind !== 'bird' && !F.fitted && (F.beast || F.shells?.length)) furred.push({ F, a, d, size: a.size ?? 1, length: F.cullR ?? 1 });
       // (its groom, render/furGroom.js: its coat by the brushes; the wind and its motion through it; the weather, a.wx)
@@ -1637,6 +1702,7 @@ export class AnimalRenderer {
     for (const [a, F] of this.figs)
       if (!seen.has(a)) {
         this.limp.drop(F);
+        dropTack(F); // (its tack's geometries and materials shared: out before the rest is disposed)
         this.parent.remove(F.root);
         F.root.traverse((o) => {
           if (o.userData.shared) return void o.skeleton?.dispose(); // (a beast's geometry and materials: its species', shared)
@@ -1674,6 +1740,32 @@ function animalCoatCards(F, a) {
     return buildBeastCards(F, regions, { own: !!a.groom, pattern: (C.pattern ?? 20) - 20, patch: C.stripe });
   }
   return buildMergedCards(F, regions, (a.seed ?? 1) * 7919);
+}
+
+/**
+ * An animal's digits this frame (after its pose and its ground fit; FEAT-202, WP-CREATUREDIGITS; render/creatureDigits.js):
+ * a big cat's toes with its stride (the parted gaits' phases) and its acts (its claws out to strike or climb, curled
+ * asleep), a bird's toes and wing digits with its wingbeat and its steps, a hoofed beast's hooves with its legs' folds;
+ * by its rung from the eye (dist null: none, the far rungs'), nothing done far off.
+ */
+export function poseAnimalDigits(F, a, dist, dt) {
+  if (F.beast) {
+    const rung = creatureRung('hoof', dist);
+    if (!digitsActive(F, rung)) return 0;
+    return stepDigits(F, rung, hoofWant(F, a.dead ? 'dead' : a.anim ?? 'stand'), dt);
+  }
+  if (F.kind === 'bird') {
+    const rung = creatureRung('bird', dist);
+    if (!digitsActive(F, rung)) return 0;
+    return stepDigits(F, rung, birdWant(F, a), dt);
+  }
+  const kind = F.digits?.kind;
+  if (kind !== 'cat' && kind !== 'dog') return 0;
+  const rung = creatureRung(kind, dist);
+  if (!digitsActive(F, rung)) return 0;
+  const gait = F.gait && F.gait !== 'stand' && !a.dead ? F.gait : null;
+  const legs = quadLegs(F, gait ? PT.phases[gait] ?? PT.phases.walk : null, gait, CREATURE_DIGITS.quad[kind], (F.legState ??= {}));
+  return stepDigits(F, rung, quadWant(F, kind, legs, a.dead ? 'lie' : a.anim ?? 'stand', !!a.asleep), dt);
 }
 
 /** The level of detail of an animal d m off: 0 close, 1, 2 far (fewer shells of fur; no shadow; no small parts). */
@@ -1735,13 +1827,20 @@ export function mergeCreature(F) {
   const keep = new Set();
   if (F.tongue) F.tongue.traverse((o) => keep.add(o));
   const detail = new Set(F.details ?? []);
+  // (WP-ANIMALFIX: its nose's plain twin merged with the plain parts, drawn past the close rungs: render/noseLeather.js)
+  if (F.noseFar) F.noseFar.visible = true;
+  // (WP-ANIMALHEADS: its eyes' plain twins merged with the plain parts; its close face's parts each material a draw of its
+  // own, hidden past the close rungs: render/creatureFace.js)
+  for (const t of F.face?.twins ?? []) t.visible = true;
+  for (const o of F.face?.extras ?? []) o.visible = true;
+  const faceParts = F.faceParts ?? new Set();
   const groups = new Map();
   root.traverse((o) => {
     if (!o.isMesh || keep.has(o) || o.isSkinnedMesh || Array.isArray(o.material)) return;
     for (let p = o; p && p !== root; p = p.parent) if (!p.visible) return;
     const m = o.material;
-    const kind = m.userData.fur ? 'fur' : m.userData.feather ? 'feather' : isPlain(m) ? 'plain' : 'mat';
-    const key = (kind === 'mat' ? m.uuid : kind === 'plain' ? 'plain' + m.side : kind) + (detail.has(o) ? '|d' : '');
+    const kind = faceParts.has(o) ? 'face' : m.userData.fur ? 'fur' : m.userData.feather ? 'feather' : isPlain(m) ? 'plain' : 'mat';
+    const key = (kind === 'mat' ? m.uuid : kind === 'face' ? 'face' + m.uuid : kind === 'plain' ? 'plain' + m.side : kind) + (detail.has(o) ? '|d' : '');
     const g = groups.get(key) ?? groups.set(key, { kind, detail: detail.has(o), list: [] }).get(key);
     g.list.push(o);
   });
@@ -1749,13 +1848,17 @@ export function mergeCreature(F) {
   F.casters = [];
   F.details = [];
   F.merged = [];
+  if (F.face) F.faceDraws = [];
   const box = new THREE.Box3();
   // (one skeleton for all its meshes: its bones' matrices uploaded once a frame, not once each)
   const bones = [...groups.values()].flatMap((g) => g.list);
-  // (a part's vertices on bones of their own: a bird's hand panel on its feathers' rays, birdBones)
-  for (const o of [...bones]) for (const r of o.userData.vertexBones?.bones ?? []) bones.push(r);
+  // (a part's vertices on bones of their own: a bird's hand panel on its feathers' rays, birdBones; a paw's on its toes,
+  // render/creatureDigits.js: userData.digitSkin, each such bone's inverse its place in the part at rest, so its vertices
+  // stay in the part's frame and blend two bones)
+  for (const o of [...bones]) for (const r of [...(o.userData.vertexBones?.bones ?? []), ...(o.userData.digitSkin?.bones ?? [])]) if (!bones.includes(r)) bones.push(r);
   const boneOf = new Map(bones.map((o, k) => [o, k]));
   const skeleton = new THREE.Skeleton(bones, bones.map(() => IDENTITY.clone()));
+  for (const o of bones) for (const r of o.userData?.digitSkin?.bones ?? []) skeleton.boneInverses[boneOf.get(r)].copy(r.matrixWorld).invert().multiply(o.matrixWorld);
   for (const { kind, detail: isDetail, list } of groups.values()) {
     let nv = 0;
     let ni = 0;
@@ -1766,14 +1869,16 @@ export function mergeCreature(F) {
     }
     const pos = new Float32Array(nv * 3);
     const nrm = new Float32Array(nv * 3);
-    const uv = kind === 'feather' ? new Float32Array(nv * 2) : null;
+    // (a close face's part its texture's uv too: the iris's, render/creatureFace.js)
+    const uv = kind === 'feather' || (kind === 'face' && list.some((o) => o.geometry.attributes.uv && o.material.map)) ? new Float32Array(nv * 2) : null;
     const si = new Uint16Array(nv * 4);
     const sw = new Float32Array(nv * 4);
     const A = kind === 'fur' ? new Float32Array(nv * 4) : kind === 'feather' ? new Float32Array(nv * 4) : kind === 'plain' ? new Float32Array(nv * 3) : null; // fur aFurA, feather aFeat, plain colour
     const B = kind === 'fur' ? new Float32Array(nv * 2) : kind === 'plain' ? new Float32Array(nv * 2) : null; // fur aFurB, plain aPlain
     const E = kind === 'plain' ? new Float32Array(nv * 3) : null;
     // (the fur: each vertex's place and normal in the creature's rest frame, its part and its part's frame, for its groom: render/furGroom.js)
-    const GR = kind === 'fur' ? { rest: new Float32Array(nv * 3), nrm: new Float32Array(nv * 3), part: new Uint8Array(nv), bone: new Uint16Array(nv), rot: new Float32Array(bones.length * 9) } : null;
+    // (face: the fur's own length share there, render/furClose.js shortFaceFur's aFurK: the coat cards none where it is short)
+    const GR = kind === 'fur' ? { rest: new Float32Array(nv * 3), nrm: new Float32Array(nv * 3), part: new Uint8Array(nv), bone: new Uint16Array(nv), rot: new Float32Array(bones.length * 9), face: new Float32Array(nv).fill(1) } : null;
     const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
     let v0 = 0;
     let i0 = 0;
@@ -1790,9 +1895,15 @@ export function mergeCreature(F) {
       const fe = mat.userData.feather;
       // (its vertices each on its own bone, in that bone's frame: userData.vertexBones)
       const VB = o.userData.vertexBones;
+      const FK = kind === 'fur' ? g.attributes.aFurK : null;
+      // (WP-ANIMALHEADS: a part's own part by vertex, an ear's pale front: render/creatureFace.js)
+      const FP = kind === 'fur' ? g.attributes.aFurPart : null;
       const vbM = VB ? VB.bones.map((r) => new THREE.Matrix4().copy(r.matrixWorld).invert().multiply(o.matrixWorld)) : null;
       const vbN = vbM ? vbM.map((m) => new THREE.Matrix3().getNormalMatrix(m)) : null;
       const vbI = VB ? VB.bones.map((r) => boneOf.get(r)) : null;
+      // (its vertices on its digits' bones too, two a vertex: render/creatureDigits.js; 0 the part, j + 1 the digit bone j)
+      const DS = VB ? null : o.userData.digitSkin;
+      const dsI = DS ? [bone, ...DS.bones.map((r) => boneOf.get(r))] : null;
       if (GR) {
         _m3.setFromMatrix4(_rel);
         const e = _m3.elements;
@@ -1822,10 +1933,20 @@ export function mergeCreature(F) {
           uv[v * 2] = T.getX(k);
           uv[v * 2 + 1] = T.getY(k);
         }
-        si[v * 4] = VB ? vbI[VB.of[k]] : bone;
-        sw[v * 4] = 1;
+        if (DS) {
+          si[v * 4] = dsI[DS.a[k * 2]];
+          sw[v * 4] = DS.w[k * 2];
+          si[v * 4 + 1] = dsI[DS.a[k * 2 + 1]];
+          sw[v * 4 + 1] = DS.w[k * 2 + 1];
+        } else {
+          si[v * 4] = VB ? vbI[VB.of[k]] : bone;
+          sw[v * 4] = 1;
+        }
         if (kind === 'fur') {
-          A.set([fu.furLen, fu.part, fu.s, fu.density], v * 4);
+          // (its length × its own share there: the face's short fur, render/furClose.js)
+          const fk = FK ? FK.getX(k) : 1;
+          A.set([fu.furLen * fk, FP ? FP.getX(k) : fu.part, fu.s, fu.density], v * 4);
+          GR.face[v] = fk;
           B.set([fu.axis, fu.off], v * 2);
         } else if (kind === 'feather') {
           A.set([fe.part, fe.span0, fe.spanK, fe.part === 1 || fe.part === 2 ? 1 : 0], v * 4);
@@ -1838,7 +1959,7 @@ export function mergeCreature(F) {
         if (GR) {
           GR.rest.set([_pv.x, _pv.y, _pv.z], v * 3);
           if (N) _pn.set(N.getX(k), N.getY(k), N.getZ(k)).applyMatrix3(_nm).normalize(), GR.nrm.set([_pn.x, _pn.y, _pn.z], v * 3);
-          GR.part[v] = fu.part;
+          GR.part[v] = FP ? FP.getX(k) : fu.part;
           GR.bone[v] = bone;
         }
       }
@@ -1873,7 +1994,8 @@ export function mergeCreature(F) {
     if (kind === 'fur') {
       geo.setAttribute('aFurA', new THREE.BufferAttribute(A, 4));
       geo.setAttribute('aFurB', new THREE.BufferAttribute(B, 2));
-      geo.setAttribute('aShell', new THREE.InstancedBufferAttribute(Float32Array.from({ length: SHELLS }, (_, k) => k / (SHELLS - 1)), 1));
+      // (WP-FURCLOSE2: more shells between them close up, the first SHELLS as they were: render/furClose.js shellPlaces)
+      geo.setAttribute('aShell', new THREE.InstancedBufferAttribute(shellPlaces(SHELLS), 1));
       geo.instanceCount = SHELLS;
       groomAttributes(geo, nv);
       geo.userData.groomRest = GR;
@@ -1902,6 +2024,17 @@ export function mergeCreature(F) {
     if (mesh.castShadow) F.casters.push(mesh);
     if (isDetail) F.details.push(mesh);
     F.merged.push(mesh);
+    // (WP-ANIMALFIX: the nose leather's own draw, hidden past the close rungs; shared with another part: kept at every rung)
+    if (F.nose && list.includes(F.nose)) F.noseMesh = list.length === 1 ? mesh : null;
+    if (kind === 'face') F.faceDraws.push(mesh);
+  }
+  // (WP-ANIMALHEADS: its close face as at the close rung)
+  if (F.face) (F.face.on = null), creatureFaceLod(F, 0);
+  // (its nose as at the close rung; the leather's draw not its own: the twin never drawn, the leather at every rung as before)
+  if (F.noseFar) {
+    F.noseOn = null;
+    if (F.noseMesh) noseLeatherLod(F, 0);
+    else F.noseFar.scale.setScalar(0);
   }
   // (one sphere round it, in its own frame, for every part: as wide again, for a tail curled up or
   // a wing raised, whatever the pose)

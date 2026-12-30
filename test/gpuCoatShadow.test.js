@@ -148,7 +148,8 @@ test('the coat cards on WebGPU: their shadow cut into the strands and dithered a
     assert.deepEqual(c.errors, [], `${pattern} colour`);
     assert.match(c.fs, /discard/);
     assert.ok(c.fs.includes('74.7'), 'the patches\' and dapples\' noise');
-    assert.ok(!DITHER(c.fs), 'no dither in the colour pass');
+    // (WP-FURCLOSE2: the colour pass's strands soft, their coverage cut against the same still dither: no MSAA on WebGPU)
+    assert.ok(DITHER(c.fs), 'the colour pass\'s soft strands dithered');
   }
 });
 

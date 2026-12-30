@@ -34,7 +34,7 @@
  * (o: its options, keep: the options given under them), this one's kind and its own label and the rest over it. items:
  * { make: 'books' | 'glassware', …its numbers } made here (a seeded row of books, the chemicals on a shelf).
  *
- *   PIECE_KINDS        the kinds a scene can place (models/furniturePiece.js)
+ *   PIECE_KINDS        the kinds a scene can place (library/models/furniturePiece.json)
  *   CHAIR_KINDS        the chair's kinds (models/chair.js)
  *   pieceTop(pc)       a piece's height
  *   placed(kind, p, yaw, o)   the piece and what is on it, placed: [{ kind, def, p, yaw }]
@@ -220,7 +220,7 @@ export function piece(kind, o = {}) {
   return build(kind, o ?? {});
 }
 
-/** The kinds a scene can place (models/furniturePiece.js). */
+/** The kinds a scene can place (library/models/furniturePiece.json). */
 export const PIECE_KINDS = Object.keys(PIECES);
 
 /** The chair's kinds: { <kind>: { label, seatH, back, frame, seat, color, arms? } } (models/chair.js). */

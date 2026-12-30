@@ -172,7 +172,7 @@ fire's draught); the rain falls straighter in the lee.
 ## A cup of tea
 
 Where: the *Tea on the veranda* place of the tea house garden (a mild autumn day), and the lake island in the
-carrier scene (a frost: a boat from the islet). Files: `src/models/teaCup.js`, `src/sim/tea.js`,
+carrier scene (a frost: a boat from the islet). Files: `public/library/models/teaCup.json`, `src/sim/tea.js`,
 `src/render/tea.js`.
 
 - A porcelain cup on its saucer, far smaller than the voxels, so it is drawn and its heat is kept on its own:
@@ -197,7 +197,7 @@ carrier scene (a frost: a boat from the islet). Files: `src/models/teaCup.js`, `
 
 **Use it**: the weather's **`hail`** (mm/h of water falling as ice, next to `rain`) and **`hailSize`** (the
 stones' diameter in mm: 5 a pea, 25 a grape, 45–50 a golf ball, 65 a tennis ball, 100 a grapefruit); a weather
-zone can have its own of both (models/weatherZone.js). Weather › Presets: *Hail shower* (8 mm), *Hailstorm*
+zone can have its own of both (library/models/weatherZone.json). Weather › Presets: *Hail shower* (8 mm), *Hailstorm*
 (golf balls), *Stop the hail*; `&hail=20&hailsize=50` in the address. Hail turns the sky's clouds to a storm's
 (sim/clouds.js 'auto') and darkens the sun. Showcase: `?scenario=hailstorm` (cars, a greenhouse, a tiled shed,
 trees, three men, crows and rabbits, a concrete wall that does not care); test/hail.test.js. Files:

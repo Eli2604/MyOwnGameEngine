@@ -310,7 +310,8 @@ export function drawSole(g, cw, ch, o) {
   if (!g?.createImageData) return;
   const hl = (o.L * o.px) / 2, hw = (o.W * o.px) / 2;
   const img = g.createImageData(cw, ch);
-  const D = img.data;
+  const D = img?.data;
+  if (!D) return; // (a stand-in canvas: no pixels to write)
   const id = treadId(o.tread);
   const bare = o.shape > 1.5;
   const td = bare ? 0 : clamp((o.groove / 1000) * 100, 0, 1.5);

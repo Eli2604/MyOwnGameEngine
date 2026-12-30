@@ -64,7 +64,7 @@ export const CASTLE_HILL = { c: [128, 39], r: 16.5, level: 9 };
 export const CASTLE_APPROACH = { x: 128, z0: 8.5, z1: 26, half: 4.6, level: 9, flatFrom: 14.5, grade: 0.4, ditch: { z0: 21.0, z1: 24.4, half: 6.5, depth: 3.4 } };
 /** The temple's mountain east of the forest valley: a level oval summit (the temple on it), steep flanks. */
 export const TEMPLE_MOUNT = { c: [156, 58], rx: 11.5, rz: 8, level: 12, slope: 1.05 };
-/** The temple's place on the summit (models/temple.js templeObject). */
+/** The temple's place on the summit (models/templeObject.js templeObject). */
 export const TEMPLE = { origin: [145, 8, 47], size: [25, 18, 24], h: 0.25 };
 /** The siege field: north of the village, under the hills, a catapult on the slope (sim/catapult.js). */
 export const SIEGE = { origin: [84, 0.5, 10], size: [27, 18, 32], h: 0.25 };
@@ -73,7 +73,7 @@ export const SIEGE = { origin: [84, 0.5, 10], size: [27, 18, 32], h: 0.25 };
  * to two peaks in the north-east. Its river winds west to east at sea level (riverZ), the ground
  * climbing north from it, the peaks on top of that. South of the river a strip of low rainforest
  * (its own lobe of land, LOBES) runs down to the sea: the river has two banks. On its north bank
- * the patrol base (`camp`: its ground levelled; models/riverCamp.js, the river patrols in
+ * the patrol base (`camp`: its ground levelled; library/models/riverCamp.json, the river patrols in
  * the Fantasy world's file).
  */
 export const GREAT_FOREST = { origin: [84, 0.5, 92], size: [96, 44, 76], h: 0.5 };
@@ -82,7 +82,7 @@ export const GREAT_LAND = { river: { z: 148, amp: 3, k: 0.07, half: 3 }, rise: {
  * The sea colossus off the great forest's west coast: a headland runs out from that coast into
  * the open sea to the west (the swell rolls in from there), a sunken spur of the land runs on
  * from its point under the water, and on its end, about 95 m out, a rock with the colossus on it
- * (models/seaColossus.js), a causeway out to it along the spur, awash. Its place: the headland's
+ * (library/models/seaColossus.json), a causeway out to it along the spur, awash. Its place: the headland's
  * point, the spur, the rock (a coarse grid: most of it is sea). The place's frame puts the sea's
  * level half a voxel up (9.25 m over its floor), so that the causeway's top, a quarter metre
  * under the still sea, and the landing, a quarter metre over it, are whole voxels.
@@ -192,7 +192,7 @@ function colossusGround(x, z, y) {
 /**
  * The castle's approach over the land as it was (y): the spur's top (level, then falling north),
  * its sides falling away as the hill's do; the ditch cut across it (and the hill's edge) in front
- * of the gate, its floor level, its sides upright (lined: models/castleCourt.js).
+ * of the gate, its floor level, its sides upright (lined: library/models/castleCourt.json).
  */
 export function castleApproach(x, z, y) {
   const A = CASTLE_APPROACH;

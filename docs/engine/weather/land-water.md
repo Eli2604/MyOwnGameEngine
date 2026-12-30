@@ -256,7 +256,7 @@ Against the voxel world of that size (~2 s a simulated second on the CPU) a few 
 
 ## A cenote
 
-models/cenote.js, sim/cenote.js, render/cenote.js. A sinkhole in an island's limestone with the sea's water in
+world/gen/terrain/cenote.js (its numbers src/files/rules/cenote.json), sim/cenote.js, render/cenote.js. A sinkhole in an island's limestone with the sea's water in
 it and a flooded passage out to the sea. **Use it**: `?scenario=cenote`; the `island` model's `cenote`,
 `cenoteX`, `cenoteZ`, `cenoteRadius`, `cenoteRim`, `cenoteDepth`, `cenoteHeading`, `cenoteBend`, `cenoteFish`,
 `cenoteWet`. It adds no water, weather or renderer of its own kind: each part goes through the shared one.
@@ -378,7 +378,7 @@ simulation's angle (render/waterworks.js): two felloes with an iron band inside 
 across between them and, on an overshot wheel, the shrouds and the sole board that close them into buckets, with the
 water in each; the axle through the hub (the layout's hidden axle, its size). Its shapes come from the placement's
 radius, width, paddles and paddle depth and the entry's `wheel` block (the felloe, band, arm, hub, board sizes, the
-segments near and far, the looks: kinds of the material library), laid by models/waterWorks.js `wheelShapes`. The wheel
+segments near and far, the looks: kinds of the material library), laid by models/wheelDrawn.js `wheelShapes`. The wheel
 has no voxels of its own: the water's push on it is the mill's (sim/river.js, sim/waterForce.js); its piers, axle and
 flume are hidden voxels (simulated, collided with) drawn as their boxes (FEAT-298). Further off fewer segments and no
 bands; far off nothing (render/lod.js `WHEEL_LOD`). test/waterWheelDrawn.test.js (FEAT-324).
@@ -400,7 +400,7 @@ Every water in the waterWorks scene is a thing you can see and edit (FEAT-325):
 | The cistern by the pumps (1.1 m of water) | Its pipe from a spring (20 l/s) and a water path ending at its back wall, if any | Add › Water › Cistern |
 | The water butt by the cistern | The cistern's flume (40 l/s at most, what the outlet passes by its head) | Add › Water › Flume |
 
-A **flume** (props/water/flume, models/waterWorks.js `flume`) is a timber trough on trestles: its head (x = 0) at the
+A **flume** (props/water/flume, library/models/flume.json) is a timber trough on trestles: its head (x = 0) at the
 end of a water path, its lip `length` m on, its floor `height` m up. It takes the water of the path whose last station
 is within 1.5 m of its head and 1.2 m of its height (sim/waterForce.js `pathEndingAt`), up to its own flow
 (`spoutFlow`); at no path's end it pours its own flow. An overshot wheel's flume does the same from its head. A feed
@@ -409,7 +409,7 @@ stream into its pond from nothing visible) is still read for old scenes; the wat
 test/waterSources.test.js: the pond gains water only from its flume, what the race brings up to the flume's flow; the
 wheels take theirs from the head race and the leat.
 
-A **cistern** (props/water/cistern, models/waterWorks.js `cistern`, sim/cisterns.js; FEAT-325) is a stone tank on a
+A **cistern** (props/water/cistern, library/models/cistern.json, sim/cisterns.js; FEAT-325) is a stone tank on a
 plinth whose water is the shallow-water sheet's over its floor (laid to its `depth` at its first step), drawn as the
 sheet's water: its level is what it holds. A flume whose head is within its entry's `reach` (1.5 m) of its outlet (the
 timber stub through its front wall, +x) and `rise` (1.2 m) of its height takes its water from it (`cisternAt`, before

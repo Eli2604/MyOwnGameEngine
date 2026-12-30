@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { MBONES, MBI, monkeyBuild, monkeyRest, monkeyNumbers, monkeyVariant, monkeyFiguresSettled } from './monkeyAnatomy.js';
+import { MBONES, MBI, monkeyBuild, monkeyRest, monkeyNumbers, monkeyVariant, monkeyFiguresSettled, monkeyFace, monkeyPrims } from './monkeyAnatomy.js';
+import { sculptCreatureFace, sculptFaceFollow, creatureFaceLod, creatureFaceLight } from './creatureFace.js';
 import { monkeyPoseOf, solveMonkey, blendMonkey, rootPitch } from './monkeyPose.js';
 import { LOD_K } from './creatureSculpt.js';
 import { requestSculpt, sculptNow, SCULPT_WORKER } from './sculptClient.js';
@@ -82,7 +83,11 @@ function buildMonkey(m, tier) {
   const inv = T.rest.map((p) => new THREE.Matrix4().makeTranslation(-p[0], -p[1], -p[2]));
   // (keyable: its bones as a hierarchy for a clip by keys over the solve, kept under its species: FEAT-208, render/apes.js keyedOver)
   const R = flatRig(MBONES.map(([n]) => n), (n) => MBONES[MBI[n]][1]);
-  return { root, bones, skeleton: new THREE.Skeleton(bones, inv), mesh: null, T, lod: -1, ape: true, P: null, S: null, m, face: new ApeFace(m.seed ?? 0.5), R, b: R.b, clipKey: `species:${monkeyBuild(m.species, m.coat)}`, phase: 0, gait: null };
+  const F = { root, bones, skeleton: new THREE.Skeleton(bones, inv), mesh: null, T, lod: -1, ape: true, P: null, S: null, m, face: new ApeFace(m.seed ?? 0.5), R, b: R.b, clipKey: `species:${monkeyBuild(m.species, m.coat)}`, phase: 0, gait: null };
+  // (its face close up as an ape's, WP-ANIMALHEADS3: render/creatureFace.js, rules creatureFace.json under its build)
+  const build = monkeyBuild(m.species, m.coat);
+  F.close = sculptCreatureFace(F, build, monkeyFace(build), T.rest, monkeyPrims(build)?.head, MBI);
+  return F;
 }
 
 function skinMonkey(F, l) {
@@ -247,6 +252,13 @@ export class MonkeyRenderer {
         b.quaternion.set(q[0], q[1], q[2], q[3]);
       }
       keyedOver(F, m, time);
+      // (its face close up on its eyes' bones as posed, at the close levels only; its pupils by the light: WP-ANIMALHEADS3)
+      if (F.close) {
+        creatureFaceLod(F.close, F.lod);
+        sculptFaceFollow(F.close);
+        creatureFaceLight(F.close, dt || 0);
+        if (F.close.face.on) st.calls += F.close.face.extras.length;
+      }
       st.drawn++;
       coatNear.push({ F, m, d, size: 1, length: 0.6 });
       const furT = dressFur(F, coatMaterial(DENSITY));

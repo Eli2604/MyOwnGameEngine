@@ -227,8 +227,10 @@ On the Rig's second row, after the section buttons:
     `POST /__dev/clips` writes **src/files/clips.js and nothing else** (scripts/clipData.mjs), only from this machine
     (a loopback address, the Host localhost or 127.0.0.1, the Origin this server), JSON of at most 8 MB, normalized
     as the game loads it. Off by default (`GET /__dev/clips` says whether it is on);
-  - otherwise **clips.json** is downloaded: `node scripts/clips.mjs merge clips.json` puts it in (also any ⤓ Export
-    of the library; `--only id,id` for some of them). `node scripts/clips.mjs list` shows what is shipped,
+  - otherwise it says so and the animations stay in this browser: nothing is downloaded by itself (WP-SAVEUNIFORM,
+    [one way to save everywhere](projects-and-files.md#saving-to-the-project-one-way-everywhere-wp-saveuniform)).
+    The library's ⤓ Export hands them over; `node scripts/clips.mjs merge clips.json` puts such a file in
+    (`--only id,id` for some of them). `node scripts/clips.mjs list` shows what is shipped,
     `remove <id> …` takes one out.
   - Commit src/files/clips.js like any source file.
 
@@ -301,9 +303,42 @@ s). The clip is saved with them (ai/customAnims.js `normalizeClip`, sim/emotionK
 with none has no `emotions`). As the clip plays, operator/rig.js `clipEvents` samples them (`emotionTrackAt`: the last
 key started that still shows) onto his face (`FaceAnim.setFeel`). Each key eases in, holds and eases out over his
 state's face, by src/files/rules/emotionKeys.json. This happens only where his face shows its expression (level 2,
-close up); a far face costs nothing. There is no emotion lane in the clip's timeline yet. The keys are set by the
+close up); a far face costs nothing. The keys are set by hand on the clip timeline's emotion lane (below), by the
 assistant (`keyClip` `setKeys` with `{ t, emotion, amount, for, side }` keys, `deleteEmotion` at t; `getClip` lists
-them) or in the clip's file. See [emotions keyed](../people/hair-and-faces.md#emotions-keyed-over-time-wp-emokeys).
+them) or in the clip's file: all three are the same `emotions` list. See
+[emotions keyed](../people/hair-and-faces.md#emotions-keyed-over-time-wp-emokeys).
+
+### The emotion lane (WP-EMOLANE)
+
+**😀 Emotions** is a section of the Rig's Clips folder, under **Keys** and beside the bones' keys. It is also in the
+new-animation editor. It is a lane the clip's length (editor/clipEditor.js `drawEmotions`; rig/emotionLane.js; its
+numbers in src/files/rules/emotionLane.json):
+
+- **What it shows**: each key as a diamond along the top, coloured by its emotion and named; under it each key's own
+  ease in, hold and ease out, faint and dashed (as if it were alone); and, filled, **the blend that plays**: at each time
+  the key showing (`emotionTrackAt`'s own answer, so the lane draws exactly what the clip gives his face), its height
+  its weight × amount, its colour its emotion's. A blank stretch is his state's own face.
+- **Scrub**: a click or a drag on the lane away from a key holds the clip at that time, as the transport's scrub does
+  (rig/stage.js `trSeek`). His face follows live: while the transport holds a clip that has emotion keys, the face
+  keeps its own time (`faceHeldDt`; the body stays held). It shows close up only (the face's level 2), as in play.
+- **Add**: **＋ Key here** at the time shown, or a double click on an empty part of the lane. A new key copies the last
+  picked key's emotion, amount, hold, ease and side. With nothing picked it takes the rules file's `newKey` (joy,
+  amount 1, held 1 s, ease in 0.4 s, ease out 0.6 s). Its numbers are written onto the key, so the file keeps what the
+  lane showed.
+- **Pick and move**: a click on a key picks it (Ctrl or Shift: more; **All**, **None**); a drag moves the picked keys
+  together, and the time follows the grabbed key; **◀ ▶** move them a frame.
+- **Copy and paste, delete**: **⧉ Copy** the picked with their spacing, **📋 Paste here** from the time shown,
+  **✕ Delete**.
+- **Set**: under the lane, the picked keys' **emotion** (any in the emotion table, the ones made in ✎ Emotions too),
+  **amount** (0 to 1.5), **held** (s), **ease in** and **ease out** (s), and **side** (his left or right for a sided
+  emotion such as a smirk). A change goes to every picked key.
+- **The same keys**: the lane edits the clip's `emotions` list itself, `{ u, emotion, amount?, for?, side?, easeIn?,
+  easeOut? }` (`normalizeEmotionKeys`), and nothing is converted. Keys from the file or the assistant show on the lane,
+  and keys made on the lane are what the file and `getClip` show. They play in films and the game as before
+  (operator/rig.js `clipEvents`).
+- **Undo and redo**: every lane edit is a step of the clip's own history (↶ ↷, Ctrl+Z, Ctrl+Y). A drag is one step
+  (cut when it is let go), and so is a button press or a slider's run. **💾 Save** and **⇪ To the project** save it
+  with the clip, by the clip's save path.
 
 ## Motion matching and foot locking
 
@@ -436,20 +471,34 @@ detail](#by-the-rung-of-detail), while he plays one of `human.clips` (idle, walk
 and no other IK has his legs (an IK pose: a rider, a climber, the crew on a heeling deck with their own
 `groundFeet`; a vault, `fitParkour`; a wall move, `fitWall`). The stairs' own clips (stairsUp, stairsDown) are made
 for stairs and left as they are; standing on stairs plays idle, and that is fitted. Its readings: `fig.groundIK`
-(`w`, `dh`, `roll`, `lean`, per side `o`, `t`, `lift`; `stats.probes`). **The setting**: Graphics › Feet and hands
-(ui/settings.js `graphics.bodyIK`; main.js hands it to `setGroundIKSetting`) turns the hands below (their own rules'
-tiers); since WP-ANIM3 (round 295) the feet and paws go by the rung of detail, not by it.
+(`w`, `dh`, `roll`, `lean`, per side `o`, `t`, `lift`; `stats.probes`). **No setting** (WP-HANDLOD, the user's
+answer 701): the Graphics › Feet and hands switch is gone (ui/settings.js drops an old save's `graphics.bodyIK`); the
+feet, the paws and the hands go by the rung of detail alone, as the head does, how far by the tier (below).
 
 ### By the rung of detail
 
 WP-ANIM3 (round 295; the user: on at the close rungs, where it can be seen and the machine has the budget, off at the
 far rungs, where nobody notices): the feet and paws are fitted by the figure's rung of detail, not by a Graphics
-switch nor the tier (the rungs already follow the machine's budget: the figures' screen-size levels, the creatures'
-distances × the tier's `creatureLod`). operator/groundIK.js `feetFitAt(rung, family)`: on at the rules' `lod[family]`
-and nearer (src/files/rules/groundIK.json `lod`): `people` 1 (render/enemies.js's levels 0–3: the nearest two; the
-player 0), `beasts` 1 (render/animals.js `animalLod`: within 30 m × `creatureLod`), `parted` 0 (the small ones within
-12 m × `creatureLod`; a dog by the same rungs of its distance, render/dogs.js). A figure's rung: `fig.lodRung`,
-`F.lodRung` (its owner's); off, it eases back to the clip over its blend and asks the ground nothing.
+switch. operator/groundIK.js `feetFitAt(rung, family)`: a person's on at the tier's last close rung and nearer
+(render/enemies.js's levels 0–3; the player 0). A figure's rung: `fig.lodRung`, `F.lodRung` (its owner's); off, it
+eases back to the clip over its blend and asks the ground nothing.
+
+**The close ranges by tier** (WP-HANDLOD, the user's answer 702): how far "close" reaches is a per-tier setting, as the
+body hair's card budget is: render/quality.js `figureLadder.close` (ultra 4, high 3, medium 2, low 1, lowest 0) picks a
+step of src/files/rules/groundIK.json `lod.close` (`closeRanges`):
+
+| step (tier) | people: rungs fitted (feet, hands) | beasts' feet | dogs' and small animals' paws |
+|---|---|---|---|
+| 4 (ultra) | the nearest 3 (close, near, figure) | within 50 m | within 20 m |
+| 3 (high) | the nearest 2 (close, near) | within 40 m | within 16 m |
+| 2 (medium, the reference) | the nearest 2 | within 30 m | within 12 m |
+| 1 (low) | the close rung | within 22 m | within 9 m |
+| 0 (lowest) | the close rung | within 15 m | within 6 m |
+
+The animals go by their distance from the eye (`F.fitDist`, set by render/animals.js and render/dogs.js;
+`feetFitWithin(dist, family)`), no longer by `animalLod`'s rungs × `creatureLod`; with no eye (a test, a lab) by
+their rung against the rules' fallback `lod.beasts` 1, `lod.parted` 0. The hands use the same people's step
+(operator/handReach.js `handsOnRung`; `handReach.json lod.maxRung` only where there is no table).
 
 **A beast** (horse, deer, cattle, goat, boar, fox …: render/beasts.js, its legs `LF`, `RF`, `LH`, `RH` as chains
 of bones 0–2 to the hoof 3, rig/beastClips.js `ikHandles`): each hoof's ground probed; the body (its pelvis and chest
@@ -513,6 +562,59 @@ most. Which rig a kind of parts reads: `parted.rigs` (dog, cat, mouse in animals
 file. **The fallbacks** (only for a kind with no ranges of its own): a skinned beast with no rig file (a species not
 in the library, a fitted body moving as one) the horse's (`beasts.joints.fallback`); an animal of parts with none
 the house cat's (`parted.fallback`). Every quadruped in the library has its own, so none uses them today.
+
+## Clips that keep their object
+
+An interaction clip names the object it works on, so the Rig's stage shows it and moves it with the clip
+(WP-SKILLDOOR). The clips and their objects are in `src/files/rules/clipObjects.json`: per clip the object type
+(`curtain`, `door`, `doorSliding`, `doorDouble`, `car`), its pivot or attach point in the figure frame (x his left, y up,
+z ahead), whether it faces him (`turn` 180), and three tracks against time: how far it is open (`open` 0..1 or
+`gather`), where his feet are (`travel` [t, x, z]) and which hand is on the handle (`hand` {s, w}).
+
+- `src/sim/clipObjects.js` reads it (pure): `clipObjectState(name, t)` gives the open amount and the travel,
+  `handleAt` the handle's place as the leaf swings or slides, `handTarget` the hand's target clamped to his reach.
+- The figure clips in `operator/rig.js` follow it: `curtainAside` and the door clips (`doorPush`, `doorPull`,
+  `doorSlideL`, `doorSlideR`, `doorCloseR`, `doorSlideCloseL`, `doorSlideCloseR`; WP-DOORS2: `doorCloseL`, a pulled door
+  shut from the far side, and `doorPushDouble`, `doorPullDouble`, both leaves of a double door) put the hand (a
+  double's two: `hand` and `hand2`, `handTargets`) on the handle from the same numbers, and the legs walk only while
+  the travel track moves, so he stands while he opens. A hand may take the leaf elsewhere than its handle (`hand.r`
+  along it from the hinge, `hand.y` high). Each door clip says how its door is laid for a leaf of another width
+  (`widen`: `pivotFor`), so the world's walk stands at any leaf by its own width.
+- `src/rig/clipObjectPreview.js` draws the object on the Rig's stage beside the selected figure: the door rigs of
+  `parts.rig.json` (built by `partsModel` in `rig/partsRig.js`; the double door's two leaves), the library's cloth
+  curtain (`furniture/curtain`: its rail, posts and cloth, the cloth gathered to his left as he draws it; a rail and
+  panels while it loads), and for `carEnter`, `carDoorClose`, `carSit` and `carExit` the scene's own vehicle (the
+  car, suv or van last on the Rig's parts pane or vehicles' stage, else the person's squad's, else the car: clipObjects.json
+  `vehicles`) played by its own part clips (`car.getIn` → `suv.getIn`, `van.getOut` …, the stretch's times scaled by
+  the two clips' lengths: sim/clipObjects.js `vehicleClip`) at the clip's time. The object moves back by the travel, so
+  it stays put while he walks.
+- **The curtain** no longer walks him forward while he draws it: he stands for `curtain.stepFrom` s (at
+  `curtain.standPace` in the world's cloth act, `sim/clothCut.js`) and steps through after.
+
+The world uses the same clips for doors: see [The door walk-through](../people/humans-and-archetypes.md#the-door-walk-through).
+
+- **A thing held in the hand** (FEAT-458 WP-PHONECALL): the phone clips (`phoneTake`, `phoneToEar`, `phoneCall`,
+  `phoneFromEar`, `phoneText`, `phoneStow`) keep the phone (`object.type` `phone`, `object.id` its library object) with a
+  `held` track (0 in his pocket .. 1 in his hand). The stage draws nothing for it: the figure holds it on his hand's grip
+  (operator/phoneHold.js), so it moves with the hand wherever the clip is played. See
+  [A phone call and a text](../people/humans-and-archetypes.md#a-phone-call-and-a-text).
+
+### The object's tracks in the clip editor
+
+WP-DOORS2. A clip that keeps its object opens in the animation editor (✏️ Edit) with a section **The object (its tracks,
+keyed over the clip)** (editor/animEditor.js `drawObject`; its handle `rig/clipObjectEdits.js` `clipObjectEdits`):
+
+- each track the clip has (how far open or drawn aside, his feet's travel x and z, each hand's weight on it) as curves
+  over the clip, its keys as dots (a click goes to that time), the playhead with the Rig's transport;
+- a slider per channel at the time shown: moving it keys it there (a key within 0.02 s: its value); **✕ Key** takes the
+  key at that time out (not the last);
+- the Rig's stage shows the object moving by the edit at once (sim/clipObjects.js `setClipObjectTracks`, laid over the
+  rules' tracks; the world's door walk in this page reads it too);
+- **💾 Keep in this browser** (localStorage `rig.clipObjects.v1`, laid over the rules again as the Rig opens:
+  `loadClipObjectEdits`), **↺ The rules'** (the edit dropped), **⧉ As JSON** (the clip's entry with its tracks as they
+  are now, copied, for src/files/rules/clipObjects.json).
+
+A car clip's object is its vehicle's own part clip: edited in the parts pane, not here.
 
 ## Hands on what they touch
 
@@ -631,18 +733,19 @@ src/files/rules/handReach.json, the kind `stile` (a ladder's side gripped: the f
   shifts his body under them; `endIdle` (or the act no longer called) lets go, the hands eased off by their kind's
   `out`. The hold found once a place (`e.idleHold`, again past `idle.moved`); none tagged: railLean and wallLean
   take what the voxels show (`findLean`). `opts.face` turns him to a rail, a wall or a ladder.
-- **Wired**: the actor's acts (models/actor.js, sim/acts.js `stepActors`): **railLean**, **wallLean**, **barRest**,
+- **Wired**: the actor's acts (library/models/actor.json, sim/acts.js `stepActors`): **railLean**, **wallLean**, **barRest**,
   **ladderHold**, on for `idle.actor.lean` 12 s then free `rest` 4 s, again (the scene *Men at work*, actsYard: a man
   at the fence's rail, one with a hand on a brick wall). **The frigate's crew at her rail** (ai/crews/crew.js
   `IDLE_POSE.rail`): his spot's rail found in `frigateHolds`, his hands on it through the hook (`pose.touch`; no IK
   hands, so render/frigateCrew.js marks the pose `handsFree` with his back leant `idle.ship.lean` swaying `sway` with
   his breath); her rail not found (a boy too small for it): the IK hands as before.
 - **By the figure's rung, not a Graphics setting** (the user, 2026-12-30): `handsOnRung` (operator/handReach.js): the
-  hands reach at rungs up to `lod.maxRung` 1 (close, near: render/people.js RUNG, `fig.rung` from operator/rig.js
-  `ladderStep`), not beyond (figure, crowd: far off nobody sees it, the clip plays as it is while the idle act still
-  runs). A figure with no rung yet: on its low meshes the figure rung, else close. The Graphics › Feet and hands setting
-  and the tier no longer switch the hands (the first-person view model's own reach, player/view/vmReach.js, is
-  unchanged); the feet: WP-ANIM3.
+  hands reach at rungs up to the tier's last close rung (WP-HANDLOD: groundIK.json `lod.close` people by
+  render/quality.js `figureLadder.close`, the feet's own: close and near on medium and high, also figure on ultra, close
+  only on low and lowest; `lod.maxRung` 1 where there is no table; render/people.js RUNG, `fig.rung` from
+  operator/rig.js `ladderStep`), not beyond (far off nobody sees it, the clip plays as it is while the idle act still
+  runs). A figure with no rung yet: on its low meshes the figure rung, else close. There is no Graphics › Feet and hands
+  setting any more (WP-HANDLOD; the first-person view model's own reach, player/view/vmReach.js, is unchanged).
 - **What the ships could reuse next** (studied: ai/crews/crew.js, render/frigateCrew.js, vehicles/ship/frigateLayout.js,
   world/transport/sea/shipyard.js, ai/commanders/naval.js; only the rail lean built):
   1. *Climbing the shrouds* (crew.js `aloftRoute`, `ratlineAt`: the hands now put by the frigate's own IK pose,
@@ -716,7 +819,8 @@ points fixed to a joint (the ears, the toes' fallback) turn with it from its bin
   test/groundIK.test.js, test/groundIKBeasts.test.js, test/anim3.test.js (paws, the lock's reach, the setting)
 - Hands on what they touch: src/operator/handReach.js, src/sim/handContacts.js, src/files/rules/handReach.json;
   test/handReach.test.js, test/anim3.test.js (leaning, ladders), test/anim4.test.js (a door's leaf, the view model's hand,
-  the shipyard's ladders); the first-person hands: src/player/view/vmReach.js; the Graphics setting: src/ui/settings.js `graphics.bodyIK`
+  the shipyard's ladders); the first-person hands: src/player/view/vmReach.js; the close ranges by tier: src/render/quality.js `figureLadder.close`,
+  groundIK.json `lod.close`; test/handLod.test.js (WP-HANDLOD)
 - Code-made clips: src/ai/crews/crewClips.js, src/render/frigateCrew.js
 - Storage: localStorage `fireSim.customAnims`; the archetypes' sets beside the agent library (`loadAnimSets` /
   `saveAnimSets`)
@@ -741,8 +845,8 @@ points fixed to a joint (the ears, the toes' fallback) turn with it from its bin
 - The run's stance is short (its thigh swings faster than the ground goes by): its feet are held a fifth of the cycle.
 - Feet on uneven ground: the foot lock's reach test is measured against his level floor, so walking up a steep slope
   it lets go a little early; the birds and the snakes are not fitted; one dog body's ranges for every breed (a
-  breed's own would be a rig of its own); the Graphics setting's label still says Feet and hands though the feet go by
-  the rung (WP-ANIM3, round 295).
+  breed's own would be a rig of its own); a person's close rungs are whole rungs, so high reaches no farther than medium
+  for people (only for the animals: WP-HANDLOD).
 - Hands on what they touch: the fingers keep their own pose on a flat surface (no spread palm); the door's hand is put
   where `touchDoor` puts it (its middle and `handleOut` on his right) and kept there on the leaf, not on the drawn
   handle's own place; the first-person hands are the rifle view model's (other tools show no hands); you have no

@@ -375,6 +375,7 @@ export const LIBRARY_FOLDERS = {
  "props/village": "Village",
  "props/village/parts": "Pieces",
  "props/city": "City",
+ "props/rescue": "Rescue",
  "props/range": "Shooting range",
  "props/pickups": "Pickups",
  "props/military": "Military camp",
@@ -420,6 +421,7 @@ export const LIBRARY_FOLDERS = {
  "kit/outfits": "Outfits",
  "kit/jewellery": "Jewellery",
  "kit/tools": "Tools",
+ "kit/tack": "Animal tack",
  "scans": "Scans (CC0, Poly Haven)",
  "imported": "Imported (your own)"
 };

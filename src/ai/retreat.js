@@ -107,7 +107,9 @@ export function canStillFight(m) {
  * reason that holds, the facts) is kept on sq.retreatWhy (ai/retreatRadio.js retreatCase).
  */
 export function retreatWanted(sq, a) {
-  const r = retreatCase(sq, a, retreatOpts(sq));
+  const r0 = retreatCase(sq, a, retreatOpts(sq));
+  // (WP-GROUPFLOW5: a scene's group with a graph of its own: the retreat put to it, taken only where it goes there: sim/groupFlows.js gate)
+  const r = r0 && sq.flowGroup?.gate && !sq.flowGroup.gate('retreat') ? null : r0;
   sq.retreatWhy = r;
   return r ? { why: r.why } : null;
 }

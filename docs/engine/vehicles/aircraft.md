@@ -4,8 +4,8 @@ The utility helicopter (flown by its own pilot model with a crew that fights fro
 the carrier's jets (rockets, damage by part, ejection) and the flight into space up to the orbiting
 spaceship, with its decompression.
 Main files: `models/helicopter.js`, `ai/helicopter.js`, `render/heliMesh.js`, `render/helis.js`,
-`player/heliFlight.js`, `rig/heli.js`, `rig/heliStage.js`, `player/flight.js`, `models/jetFlight.js`,
-`models/carrier.js`, `models/spaceship.js`, `sim/vacuum.js`, `sim/breach.js`.
+`player/heliFlight.js`, `rig/heli.js`, `rig/heliStage.js`, `player/flight.js`, `library/models/jetFlight.json`,
+`models/carrier.js`, `library/models/spaceship.json`, `sim/vacuum.js`, `sim/breach.js`.
 
 ## The helicopter: crew, door guns, fast-rope, and how it comes down
 
@@ -192,7 +192,7 @@ black and the stars come out. Above ~1.5 km you are in **space**:
 - Flight is Newtonian: thrust along the nose, momentum kept (turning the nose does not turn your path).
 - S at zero throttle fires the braking thrusters.
 
-The **spaceship** (`models/spaceship.js`) orbits 2.4 km up and is built when you come within 60 m.
+The **spaceship** (`library/models/spaceship.json`) orbits 2.4 km up and is built when you come within 60 m.
 
 - **Docking**: fly slowly (under 4 m/s) up to its docking port and the jet locks on; you go aboard through
   the airlock. **Undocking**: the docking port inside the airlock (E) puts you back in the jet.

@@ -63,6 +63,9 @@ export class SceneLightRenderer {
       l.intensity = on ? (K.intensity ?? L.intensity) ?? 0 : 0;
       l.color.set(K.colour ?? L.colour ?? '#ffffff');
       l.distance = K.range ?? L.range ?? 18;
+      // (its place and shadow as the world's entry has them: Edit world patches them live, WP-LIGHTUX editor/lightMarkers.js)
+      l.position.set(L.p[0], L.p[1], L.p[2]);
+      if (l.castShadow !== !!L.castShadow) l.castShadow = !!L.castShadow;
       if (dir) {
         // (a key's cone is in degrees, as the light's parameter is; the built light's is in radians)
         const cone = K.cone !== undefined ? (K.cone * Math.PI) / 180 : L.cone ?? 0.45;

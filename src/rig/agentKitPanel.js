@@ -1,15 +1,21 @@
 import { mk } from '../ui/dom.js';
 import {
   HAND_WEAPONS, WEAPON_GROUPS, dualOk, SHIELD_KINDS, SHIELD_MATS, DESIGNS, TOOLS, ARMOUR_LAYERS, ARMOUR_ORDER, ARMOUR_METALS, OVER, FOOTWEAR, footSpecOf, WANDS,
-  HEADGEAR, FACEGEAR, ACCESSORIES, LIMBS, LIMB_STATES, MARK_SPOTS, TATTOOS, JEWELLERY, MAX_IMAGE, normalizeGear, normalizeMarks, limbEffects, scarAt, imageOk, KIT_ITEMS, setKitItem, ANIMAL_CLOTH, ANIMAL_BAGS,
+  HEADGEAR, FACEGEAR, ACCESSORIES, LIMBS, LIMB_STATES, MARK_SPOTS, TATTOOS, JEWELLERY, MAX_IMAGE, normalizeGear, normalizeMarks, limbEffects, imageOk, KIT_ITEMS, setKitItem, ANIMAL_CLOTH, ANIMAL_BAGS, PISTOLS, HOLSTERS,
 } from '../ai/agentKit.js';
 import { loadSummary } from '../ai/loadout.js';
+import { weaponChoices } from './heldWeapon.js';
 import { knows } from '../ai/skills.js';
 import { libraryEntries, getEntry } from '../models/modelLibrary.js';
 import { attachPoints, ATTACH_KEYS, pointLabel } from './attachPoints.js';
 import { soleView } from './soleView.js';
 import { jewelPickers } from './headJewelPanel.js';
+import { bandageEditor } from './bandagePanel.js';
 import { JEWEL_METALS } from '../sim/headJewellery.js';
+import { TACK, tackOffer } from '../sim/animalTack.js';
+import { ANIMAL_LEADS, ANIMAL_TACK, KIT_OBJECTS } from '../ai/agentKit.js';
+import { sightValue } from '../sim/eyeSight.js';
+import { BODY_SCARS, BODY_SCAR_MAX, bodyScarAt, normalizeBodyScars } from '../sim/bodyScars.js';
 
 /**
  * The kit sections (PLAN3 EV): what the agent carries and wears, each choice optional
@@ -34,6 +40,8 @@ import { JEWEL_METALS } from '../sim/headJewellery.js';
  *   Skin              freckles, bruises, a blind eye; scars (into his body's skin layer: the sculpt mode's), tattoos
  *                     placed and scaled from a design or a picture
  *   Limbs             each arm and leg sound, weak or paralysed; a crutch; what it leaves him
+ *   Bandages          (FEAT-435) on a finger, the hand, the wrist, an arm, a leg, the torso, the head; a pad, a sling; their state
+ *                     (rig/bandagePanel.js)
  *   and the weight of it all and what it does to him (ai/loadout.js kitMass, mobility)
  *
  * part: 'gear' draws the Gear & loadout groups (weapons, shield, armour, on him, head and face, worn objects,
@@ -170,7 +178,7 @@ export function mountKitSection(el, o) {
   function refresh() {
     root.replaceChildren();
     const part = o.part ?? null;
-    root.append(mk('div', 'lab', part === 'looks' ? 'Skin, scars, tattoos and limbs' : part === 'animal' ? 'Gear & loadout: cloth and bags' : 'Kit: what he carries and wears'));
+    root.append(mk('div', 'lab', part === 'looks' ? 'Skin, scars, tattoos and limbs' : part === 'animal' ? 'Gear & loadout: cloth, bags and tack' : 'Kit: what he carries and wears'));
     const K = kit();
     const G = gear();
     const L = looks();
@@ -181,12 +189,10 @@ export function mountKitSection(el, o) {
     if (!part || part === 'gear') {
     /* hand weapons */
     d = group('weapons', '⚔ Hand weapons');
-    const weapons = [];
-    for (const g of WEAPON_GROUPS) {
-      weapons.push({ group: g });
-      for (const [k, W] of Object.entries(HAND_WEAPONS)) if (W.group === g) weapons.push([k, W.label]);
-    }
-    const prim = HAND_WEAPONS[K.primary] ? K.primary : K.primary ?? 'none';
+    // (WP-RIGFIX5: every primary of the kit is a choice, the flame gun too: a primary no hand weapon names was a blank field;
+    // the kit is the one in his hands, the stage's kit() (rig/heldWeapon.js heldKit))
+    const weapons = weaponChoices(HAND_WEAPONS, WEAPON_GROUPS);
+    const prim = K.primary ?? 'none';
     d.append(field('Weapon', sel(weapons, prim, (v) => setKitField({ primary: v, ...(v === 'none' ? {} : { sidearm: K.sidearm ?? 'none' }) }), 'primary')));
     const W = HAND_WEAPONS[prim];
     if (W && prim !== 'none') {
@@ -203,6 +209,12 @@ export function mountKitSection(el, o) {
       if (G.offhand) notes.push(can('dualWield') ? 'he fights with both (two weapons at once)' : 'the second is carried: his tree has not two weapons at once');
       if (W.hands === 2 && limbEffects(G).twoHands === false) notes.push('one arm is dead: a one-handed grip, weaker');
       if (notes.length) d.append(mk('p', 'hint', notes.join('; ') + '.'));
+    }
+    // his own pistol and where it rides (a kit from the blank person, WP-REBASE: the pirate's flintlock in a leather holster
+    // on his belt; a soldier's is the 9 mm in his thigh holster)
+    if (K.sidearm === 'pistol' && K.base === 'person') {
+      d.append(field('Pistol', sel(Object.entries(PISTOLS).map(([k, X]) => [k, X.label]), G.pistol ?? 'modern', (v) => setGear({ pistol: v === 'modern' ? undefined : v }), 'pistol'), 'Its look (a library object); it fights as the loadout\'s pistol'));
+      d.append(field('Holster', sel(Object.entries(HOLSTERS).map(([k, X]) => [k, X.label]), G.holster ?? 'none', (v) => setGear({ holster: v === 'none' ? undefined : v }), 'holster'), 'Where his pistol rides at his right hip'));
     }
 
     /* shield */
@@ -360,10 +372,30 @@ export function mountKitSection(el, o) {
     /* an animal's cloth and bags */
     d = group('animalCloth', '🧣 Cloth (over its back)');
     d.append(field('Cloth', sel(Object.entries(ANIMAL_CLOTH).map(([k, C]) => [k, C.label]), G.cloth ?? 'none', (v) => setGear({ cloth: v === 'none' ? undefined : v }), 'cloth')));
-    if (G.cloth) d.append(field('Its colour', colour(G.clothColour ?? '#6a4f3a', (v) => setGear({ clothColour: v }), 'clothColour')));
+    // (a heraldic cloth's colours in its Tack group below)
+    if (G.cloth && !KIT_OBJECTS.animalCloth?.[G.cloth]?.heraldic) d.append(field('Its colour', colour(G.clothColour ?? '#6a4f3a', (v) => setGear({ clothColour: v }), 'clothColour')));
     d = group('animalBags', '🎒 Bags');
     d.append(field('Bags', sel(Object.entries(ANIMAL_BAGS).map(([k, B]) => [k, B.label]), G.bags ?? 'none', (v) => setGear({ bags: v === 'none' ? undefined : v }), 'bags')));
-    root.append(mk('p', 'hint', 'Its cloth and bags are saved with the agent.'));
+    /* its tack (FEAT-461): a dog's collar and leash, a horse's saddle, bridle and reins, by its kind (sim/animalTack.js) */
+    const ck = o.creature?.() ?? null;
+    const offer = ck ? tackOffer(ck).filter((t) => t.table === 'tack') : [];
+    if (offer.length) {
+      d = group('animalTack', ck === 'dog' ? '🦮 Tack: collar and leash' : '🐴 Tack: saddle, bridle, reins, barding');
+      const on = new Set(G.tack ?? []);
+      for (const t of offer) d.append(field(t.label, check(on.has(t.key), (v) => setGear({ tack: v ? [...on, t.key] : [...on].filter((k) => k !== t.key) }), 'tack:' + t.key), ANIMAL_TACK[t.key]?.needs ? 'Drawn with its ' + ANIMAL_TACK[t.key].needs.join(' or ') : ''));
+      // (a knight's horse cloth, FEAT-465: the barding or the caparison, one at a time, under the saddle; its colours and device)
+      const cloths = tackOffer(ck).filter((t) => t.table === 'cloth' && t.object && KIT_OBJECTS.animalCloth?.[t.key]?.heraldic);
+      for (const t of cloths) d.append(field(t.label, check(G.cloth === t.key, (v) => setGear({ cloth: v ? t.key : G.cloth === t.key ? undefined : G.cloth }), 'tack:' + t.key), 'Its cloth: under the saddle, in its rider’s colours unless set here'));
+      if (cloths.some((t) => t.key === G.cloth)) {
+        d.append(field('Its field', colour(G.clothColour ?? TACK.heraldry.default.field, (v) => setGear({ clothColour: v }), 'clothColour')));
+        d.append(field('Its charge', colour(G.clothColour2 ?? TACK.heraldry.default.charge, (v) => setGear({ clothColour2: v }), 'clothColour2')));
+        d.append(field('Its device', sel([['auto', 'By its rider'], ...TACK.heraldry.devices.map((k) => [k, k[0].toUpperCase() + k.slice(1)])], G.clothDevice ?? 'auto', (v) => setGear({ clothDevice: v === 'auto' ? undefined : v }), 'clothDevice')));
+      }
+      const leads = Object.entries(ANIMAL_LEADS).filter(([k]) => ck === 'dog' || k !== 'hand');
+      d.append(field(ck === 'dog' ? 'Its leash' : 'Its reins', sel(leads.map(([k, L]) => [k, L.label]), G.lead ?? 'auto', (v) => setGear({ lead: v === 'auto' ? undefined : v }), 'lead')));
+      d.append(mk('p', 'hint', ck === 'dog' ? 'Fitted to its breed; its harness is its cloth. The leash in its handler’s hand, tied to a post, or trailing: a line of the world.' : 'Saddled it can be ridden; its saddlebags are its bags. The reins in its rider’s hands, tied to a post, or on its neck.'));
+    }
+    root.append(mk('p', 'hint', 'Its cloth, bags and tack are saved with the agent.'));
     }
 
     if (!part || part === 'looks') {
@@ -376,30 +408,41 @@ export function mountKitSection(el, o) {
       bg.append(field(`Bruise: ${label}`, check(br.has(z), (v) => setLook({ bruises: (v ? [...(L.bruises ?? []), { zone: z, age: 0.3 }] : (L.bruises ?? []).filter((b) => b.zone !== z)) }), `bruise:${z}`)));
     d.append(bg);
     d.append(field('A blind eye', sel([['none', 'None'], ['left', 'Left'], ['right', 'Right']], L.blindEye ?? 'none', (v) => setLook({ blindEye: v === 'none' ? undefined : v }), 'blindEye')));
-    // scars: into his body's skin layer (sim/bodyLayers.js; the sculpt mode draws and edits the same)
+    // (FEAT-460, WP-SIGHT: how well he sees, 1 sharp .. 0 blind: his eyes' look and his sight in the game; 1 at the slider's end
+    // and none set: his age's, sim/eyeSight.js; ✕ his age's again)
+    const sr0 = mk('div', 'row');
+    sr0.append(range(sightValue(L.sight) ?? 1, 0, 1, 0.01, (v) => setLook({ sight: sightValue(v) }), 'sight'), button('✕', () => setLook({ sight: undefined }), 'His sight from his age again', 'sightByAge'));
+    d.append(field('Sight (1 sharp, 0 blind; ✕ by his age)', sr0));
+    // scars on his body (FEAT-462 WP-BODYSCARS: his looks' bodyScars, sim/bodyScars.js: a zone, its own spot there, a length and an
+    // age; human.html's scars tab, Where: body, places them by a click); his body layer's own (the sculpt mode's two clicks) kept
     const B = o.body?.() ?? null;
     const scars = B?.layers?.skin?.scars ?? [];
+    const bscars = normalizeBodyScars(L.bodyScars) ?? [];
     const sr = mk('div', 'row');
-    const spot = sel(Object.entries(MARK_SPOTS), 'foreArmR', () => {}, 'scarSpot');
+    const spot = sel(Object.entries(BODY_SCARS.zones).map(([k, Z]) => [k, Z.label]), 'foreArmR', () => {}, 'scarSpot');
     const size = range(0.5, 0, 1, 0.05, () => {}, 'scarSize');
-    d.append(field('A scar at', spot), field('Its size', size));
+    const age = range(BODY_SCARS.brush.age, 0, 1, 0.05, () => {}, 'scarAge');
+    d.append(field('A scar at', spot), field('Its size', size), field('Its age (fresh .. old)', age, 'Fresh: red, glossy, a little raised; old: pale and a little sunken'));
     sr.append(button('+ Scar', () => {
-      const s = scarAt(spot.value, +size.value, scars.length + 1);
+      const R = BODY_SCARS.range.len;
+      const s = bodyScarAt(spot.value, { len: R[0] + (0.15 - R[0]) * +size.value, w: 0.002 + 0.006 * +size.value, age: +age.value }, bscars.length + 1);
       if (!s) return;
-      const b = JSON.parse(JSON.stringify(B ?? { preset: 'average' }));
-      b.layers ??= {};
-      b.layers.skin ??= {};
-      b.layers.skin.scars = [...(b.layers.skin.scars ?? []), s].slice(-4);
-      o.setBody(b);
-      refresh();
-    }, 'A scar there (his body’s skin layer: the sculpt mode edits it too)', 'addScar'));
-    if (scars.length) sr.append(button(`✕ ${scars.length} scar${scars.length > 1 ? 's' : ''}`, () => {
-      const b = JSON.parse(JSON.stringify(B));
-      b.layers.skin.scars = [];
-      o.setBody(b);
-      refresh();
+      setLook({ bodyScars: normalizeBodyScars([...bscars, s].slice(-BODY_SCAR_MAX)) ?? undefined });
+    }, `A scar there (his looks; at most ${BODY_SCAR_MAX} with the sculpt mode's: the skin's four slots, shared with his wounds and bruises)`, 'addScar'));
+    if (bscars.length || scars.length) sr.append(button(`✕ ${bscars.length + scars.length} scar${bscars.length + scars.length > 1 ? 's' : ''}`, () => {
+      if (scars.length) {
+        const b = JSON.parse(JSON.stringify(B));
+        b.layers.skin.scars = [];
+        o.setBody(b);
+      }
+      setLook({ bodyScars: undefined });
     }, 'Take his scars away', 'clearScars'));
     d.append(sr);
+    if (bscars.length) {
+      const list = mk('div', 'row');
+      bscars.forEach((s, i) => list.append(button(`✕ ${BODY_SCARS.zones[s.zone].label} (${s.age < 0.34 ? 'fresh' : s.age < 0.67 ? 'healing' : 'old'})`, () => setLook({ bodyScars: normalizeBodyScars(bscars.filter((_, j) => j !== i)) ?? undefined }), 'Take this scar away', `scar:${i}`)));
+      d.append(list);
+    }
     if (o.openSculpt) d.append(button('🗿 Sculpt: skeleton, muscle, scars by brush…', () => o.openSculpt(), 'The sculpt mode (PLAN3 CM)', 'sculpt'));
     // tattoos: placed, scaled and turned, from a design or a picture
     const marks = normalizeMarks(L.marks) ?? [];
@@ -422,6 +465,11 @@ export function mountKitSection(el, o) {
     if (lim.legL || lim.legR) d.append(field('A crutch', check(!!G.crutch, (v) => setGear({ crutch: v || undefined }), 'crutch')));
     const X = limbEffects(G);
     d.append(mk('p', 'hint', `${X.label}: his pace ×${X.speed.toFixed(2)}${X.climb ? '' : ', no climbing'}${X.twoHands ? '' : ', a one-handed grip'}${X.crawl ? ', he crawls' : ''}.`));
+
+    /* bandages (FEAT-435: rig/bandagePanel.js; 🎯 a click on him on the stage, rig/stage.js __rigBandage) */
+    d = group('bandages', '🩹 Bandages');
+    const RB = globalThis.__rigBandage;
+    d.append(bandageEditor({ looks, setLooks: (patch) => setLook(patch), ...(RB ? { pick: (cb) => RB.pick(cb), place: RB.place } : {}) }));
     }
   }
   refresh();

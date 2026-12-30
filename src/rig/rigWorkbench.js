@@ -53,12 +53,23 @@ export const SECTION_CATEGORY = {
 export const LEFT_IDS = NAV.left.sections.map((s) => s.id);
 export const SUBNAV_IDS = NAV.subnav.sections.map((s) => s.id);
 export const MENU_IDS = NAV.menu.sections.slice();
-/** Where a section sits: 'left' | 'subnav' | 'menu' | 'right'. */
-export const sectionPlace = (id) => (LEFT_IDS.includes(id) ? 'left' : SUBNAV_IDS.includes(id) ? 'subnav' : MENU_IDS.includes(id) ? 'menu' : 'right');
+/** WP-RIGLAYOUT (FEAT-446): the panes opened from the sub navigation (📦 Objects, ✏️ Clip, 〰 Flow, ⚡ Events: rig/rigSubPanes.js). */
+export const PANE_IDS = NAV.panes.sections.map((s) => s.id);
+/** Where a section sits: 'left' | 'subnav' | 'pane' (a pane of the sub navigation's) | 'menu' | 'right'. */
+export const sectionPlace = (id) => (LEFT_IDS.includes(id) ? 'left' : SUBNAV_IDS.includes(id) ? 'subnav' : PANE_IDS.includes(id) ? 'pane' : MENU_IDS.includes(id) ? 'menu' : 'right');
 /** The left pane's sections for an item of this kind (those its layout hides left out): [{ id, label, note }]. */
 export function leftSections(kind) {
   const hide = new Set(rigLayoutOf(kind).hide);
   return NAV.left.sections.filter((s) => !hide.has(s.id));
+}
+/**
+ * WP-RIGLAYOUT (FEAT-446): the sub navigation's panes for an item of this kind: [{ id, label, note, width, only }] (a pane
+ * with only: offered for those kinds' layouts; one its layout hides left out).
+ */
+export function paneSections(kind) {
+  const L = rigLayoutOf(kind);
+  const hide = new Set(L.hide);
+  return NAV.panes.sections.filter((s) => !hide.has(s.id) && (!s.only || s.only.includes(L.id)));
 }
 /** The sub navigation's sections for an item of this kind: [{ id, label, note }]. */
 export function subnavSections(kind) {
@@ -87,7 +98,7 @@ export function sectionApplies(section, kind) {
  */
 export function rigNav(kind, all = RIG_SECTIONS) {
   // (FEAT-381: the left pane's, the sub navigation's and the View menu's sections are not the right pane's tabs)
-  const hide = new Set([...rigLayoutOf(kind).hide, ...LEFT_IDS, ...SUBNAV_IDS, ...MENU_IDS]);
+  const hide = new Set([...rigLayoutOf(kind).hide, ...LEFT_IDS, ...SUBNAV_IDS, ...PANE_IDS, ...MENU_IDS]);
   const by = new Map(all.filter((s) => s && !hide.has(s.id)).map((s) => [s.id, s]));
   const out = [];
   for (const g of NAV.groups) {

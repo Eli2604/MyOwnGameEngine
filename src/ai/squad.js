@@ -140,6 +140,8 @@ import { stepVehicles, mountForBackup } from './squadVehicle.js';
 import { requestCut, stepCut } from './wireCut.js';
 import { sideOf as manSide } from './sides.js';
 import { simRandom } from '../sim/rng.js';
+import { DOOR_WALK, doorOnWay, startDoorWalk, stepDoorWalk, pastDoor } from '../sim/doorWalk.js';
+import { toggleDoor } from '../sim/doors.js';
 import { FAILURE } from '../sim/failure.js';
 /** m/s from which a man shoulders a thin wall in his way (failure.json body.bargeSpeed); slower he walks as before. */
 const BARGE_SPEED = FAILURE.body.bargeSpeed;
@@ -549,7 +551,7 @@ export class SquadAI {
         }
         outer: for (const [ox, oz] of probes)
           for (const hy of [0.5, 1.0, 1.45])
-            if (this.host.solid(x + ox, y + hy, z + oz)) {
+            if ((this.host.navSolid ?? this.host.solid)(x + ox, y + hy, z + oz)) {
               raw[k] = 1;
               break outer;
             }
@@ -1129,6 +1131,8 @@ export class SquadAI {
     if (m.trav) return this.traverse(m, dt);
     // on a rock face (ai/climbAI.js): up it
     if (m.onRock) return this.climbStep(m, dt);
+    // through a door by its handle (sim/doorWalk.js, FEAT-456 WP-DOORS2): his walk has him till he is through
+    if (m.doorWalk) return this.doorStep(m, dt);
     // gearing up at the water's edge (ai/dive.js): done when the time is up; deep water ahead with the kit still packed: start
     if (m.gearUp && this.time >= m.gearUp.until) this.gearedUp(m);
     if (!m.path || this.busy(m)) return;
@@ -1155,6 +1159,9 @@ export class SquadAI {
       }
     }
     m.fileWait = 0;
+    // a shut door on his way (FEAT-456 WP-DOORS2): at a walk on a routine move up to it, by its handle, through, closed
+    // behind him or left; alerted or running it is shoved open as he comes to it
+    if (this.doorOnHisWay(m, mode)) return;
     // a doorway into a room ahead: the team stacks up, a flashbang goes in first (ai/tactics.js)
     if (!m.group && !this.breach && this.threat) {
       const D = doorOnPath(this, m);
@@ -1290,6 +1297,64 @@ export class SquadAI {
     m.speed = sp;
     this.setAnim(m, anim);
     this.footfall(m, sp, mode, dt);
+  }
+  /**
+   * A shut door on his way (sim/doorWalk.js doorOnWay; the squad's nav takes an unlocked one for no wall: doorWalk.json
+   * squads.passDoors, simulation.js navSolid): on a routine move at a walk, his walk through it (by its handle, pushed or
+   * pulled, a double's both leaves; closed behind him or left); alerted, running or crawling, shoved open as he comes to
+   * it (squads.shoveReach m) and left to the squad's closer. → whether his walk through it has begun.
+   */
+  doorOnHisWay(m, mode) {
+    const sim = this.host.doorSim?.();
+    const w = sim?.world;
+    if (!w?.doors?.length || !m.path || m.group || m.swimming || m.trav) return false;
+    const k = doorOnWay(w, m.p, m.path.slice(m.pathI, m.pathI + DOOR_WALK.ahead));
+    if (k < 0) return false;
+    if (mode === 'walk' && !this.alert() && startDoorWalk(sim, m, k, { rand: simRandom })) return true;
+    const d = w.doors[k];
+    if (!d.open && Math.hypot(d.center[0] - m.p[0], d.center[2] - m.p[2]) < (DOOR_WALK.squads?.shoveReach ?? 0.9) && toggleDoor(sim, k, true)) this.leftOpen(k);
+    return false;
+  }
+  /** His walk through the door on (sim/doorWalk.js stepDoorWalk); through it: his path's points behind him dropped. */
+  doorStep(m, dt) {
+    const sim = this.host.doorSim?.();
+    const plan = m.doorWalk;
+    if (!sim) {
+      m.doorWalk = null;
+      return;
+    }
+    const r = stepDoorWalk(sim, m, dt);
+    const y = this.host.floor(m.p[0], m.p[2], m);
+    if (y != null) m.p[1] = y;
+    if (!r.done) return;
+    if (m.path) m.pathI = Math.min(m.path.length - 1, m.pathI + pastDoor(sim.world, plan, m.path.slice(m.pathI)));
+    if (r.left) this.leftOpen(plan.k);
+    // (locked or held: his way reported shut, the squad goes round: ai/blockedWay.js)
+    if (r.failed && plan.L) reportBlocked(this, m, sim.world.doors[plan.k]?.center?.slice() ?? m.p.slice(), 'locked door');
+  }
+  /** A door they left open: shut by the squad's closer after squads.closer s (nobody in its way). */
+  leftOpen(k) {
+    if (k == null || k < 0) return;
+    (this.doorsLeft ??= []).push({ k, until: this.time + (DOOR_WALK.squads?.closer ?? 4) });
+  }
+  doorClosers() {
+    if (!this.doorsLeft?.length) return;
+    const sim = this.host.doorSim?.();
+    const w = sim?.world;
+    if (!w) return (this.doorsLeft = null);
+    this.doorsLeft = this.doorsLeft.filter((q) => {
+      if (this.time < q.until) return true;
+      const d = w.doors[q.k];
+      const c = d?.center;
+      if (!d?.open || !c) return false;
+      const by = (p) => p && Math.hypot(p[0] - c[0], p[2] - c[2]) < 1.3;
+      if ((w.enemies ?? []).some((o) => !o.dead && (by(o.p) || o.doorWalk?.k === q.k))) {
+        q.until = this.time + 1;
+        return true;
+      }
+      toggleDoor(sim, q.k, false);
+      return false;
+    });
   }
   /** Swimming along his path (ai/swim.js: m.swimSpeed), out onto the bank where it is low enough to climb out. */
   swimMove(m, dt, dx, dz, dy) {
@@ -2056,6 +2121,7 @@ export class SquadAI {
     // the rope drill (ai/ropeTeam.js): overwatch on a descent, ropes lowered, the team rope-down
     stepRopeTeam(this, dt);
     stepBlocked(this); // ways called blocked: marks running out (ai/blockedWay.js)
+    this.doorClosers(); // (doors they went through and left: shut after a while, FEAT-456 WP-DOORS2)
     // into a vehicle and off in it (ai/squadVehicle.js: falling back to it, mounting up to help a team)
     stepVehicles(this, dt);
     // a way cut through wire (ai/wireCut.js)
