@@ -94,6 +94,7 @@ import { splatFigure, bindOfHit, stepTraces, attachTraces } from '../operator/tr
 import { splatReadout, regionAt } from '../sim/traceMap.js';
 import { addMark, healMarks, HIT_MARKS } from '../sim/hitMarks.js';
 import { hitMarksOn, clearHitMarks } from '../operator/hitMarksFig.js';
+import { pickBind, placeBandage } from '../operator/bandages.js';
 import { BodyDrips } from '../render/bodyDrips.js';
 import { drainTears } from '../operator/faceTears.js';
 import { CreatureSplat } from './creatureSplat.js';
@@ -5041,6 +5042,36 @@ export function mountRig(root, opts = {}) {
       if (SPLAT.drips) SPLAT.drips.update(dt * SPLAT.speed, 800);
     },
   };
+  /**
+   * FEAT-435 (WP-BANDAGE): the bandage editor's 🎯 Click where it goes (rig/bandagePanel.js, in the Agent tab's Looks and the
+   * ▸ Wounds block): the next still click on the person on the stage picks a bind-pose point on him (operator/bandages.js
+   * pickBind); his looks set through the agent panel (kept with him: the autosave).
+   */
+  let bandageArm = null, bandageDown = null;
+  globalThis.__rigBandage = {
+    pick(cb) {
+      bandageArm = typeof cb === 'function' ? cb : null;
+    },
+    place: placeBandage,
+    looks: () => agentUI?.agent?.()?.looks ?? selected?.looks ?? null,
+    setLooks: (patch) => agentUI?.setLooks?.(patch),
+  };
+  renderer.domElement.addEventListener('pointerdown', (ev) => {
+    if (bandageArm && ev.button === 0) bandageDown = [ev.clientX, ev.clientY];
+  });
+  renderer.domElement.addEventListener('pointerup', (ev) => {
+    const d = bandageDown, cb = bandageArm;
+    bandageDown = null;
+    if (!cb || !d || Math.hypot(ev.clientX - d[0], ev.clientY - d[1]) > 6) return;
+    bandageArm = null;
+    const f = people() ? selected?.fig : null;
+    if (!f) return cb(null);
+    const r = renderer.domElement.getBoundingClientRect();
+    const rc = new THREE.Raycaster();
+    rc.setFromCamera(new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), camera);
+    f.group?.updateMatrixWorld(true);
+    cb(pickBind(f, rc));
+  });
   /** The workbench zone under a point of the canvas (px): the nearest to the ray within its size. */
   function benchPick(x, y) {
     const r = renderer.domElement.getBoundingClientRect();

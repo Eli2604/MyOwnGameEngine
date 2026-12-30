@@ -15,6 +15,7 @@ import { normalizeVoice } from '../audio/voice.js';
 import { normalizeAgentSpeech } from '../audio/speechTake.js';
 import { normalizeGear, normalizeMarks, JEWELLERY } from './agentKit.js';
 import { normalizeJewellery } from '../sim/headJewellery.js';
+import { normalizeBandages } from '../sim/bandages.js';
 import { readExampleItems } from '../files/exampleItems.js';
 import { fromOldLooks } from './oldLooks.js';
 import TRACKING from '../files/rules/tracking.json' with { type: 'json' };
@@ -180,6 +181,14 @@ export function normalizeAgent(a = {}) {
       if (jw) o.looks.jewellery = jw;
       else delete o.looks.jewellery;
     }
+    // (his bandages, FEAT-435: placed in the Rig's Looks and Wounds, human.html, the assistant's bandage; sim/bandages.js)
+    if (o.looks.bandages !== undefined) {
+      const bd = normalizeBandages(o.looks.bandages);
+      if (bd) o.looks.bandages = bd;
+      else delete o.looks.bandages;
+    }
+    // (the crowd's wounded, FEAT-435: a preset of personLooks.json bandages or a share 0..1; none: the rules' default)
+    if (o.looks.wounded !== undefined && !(typeof o.looks.wounded === 'string' || (typeof o.looks.wounded === 'number' && o.looks.wounded >= 0 && o.looks.wounded <= 1))) delete o.looks.wounded;
     // (his kit's extras, ai/loadout.js kit.gear: kept compact)
     if (o.kit?.gear !== undefined) {
       const G = normalizeGear(o.kit.gear);

@@ -42,6 +42,18 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   way the lips are); the eyes' keep-out is the eyeball's rest sphere (a blink's lid shape is not followed). Only at the close
   rung, and only nodes moving more than `wake` ask the hash. See [the skin like cloth](people/hair-and-faces.md#the-skin-like-cloth-pulled-shaken-a-dogs-head-feat-377).
 
+- **Bandages (WP-BANDAGE): the sling's arm is posed only in human.html** (&arm=slingL|slingR). In the game and the Rig the
+  sling is drawn round the forearm where his arm is; the clips do not hold the arm in it. See [bandages](people/clothes-and-kit.md#bandages-feat-435).
+- **A chin wrap follows the head, not the jaw**: it is skinned to the head bone, so when he opens his mouth wide the jaw
+  moves under it by a few millimetres.
+- **A bandage under a garment is hidden by the garment's cover**, not pressed under it: a wrap under a tight sleeve does
+  not bulge the sleeve. `layer: 'over'` lays it on the garment instead.
+- **A finger's bandage is fitted to the rig file's finger radius**, not the sculpted hand's own mesh (hands sculpted thicker
+  than the default show a gap or press in by a millimetre); it is a rigid piece on the digit bone.
+- **The bandages' shared shapes** (one per body mesh and entry, at most 256) are kept while the body mesh lives; a crowd
+  of many different bandages on many different bodies fits each one's own.
+- **The crowd's instanced rung draws no bandage** (ladder crowd: none): only the figures drawn one by one show them.
+
 ## Weapons
 
 - **The handling kind `carbine` is the compact 9 mm secondary's way of holding** (ai/weapons.js `HANDLING.carbine`, ai/recoil.js

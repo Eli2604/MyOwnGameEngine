@@ -96,6 +96,7 @@ import { grabMoment } from './benchClips.js';
 import { normalizeSkeleton, skeletonFromJoints, skeletonFromPivots, jointsFromSkeleton, addBone, updateBone, removeBone, setIK, removeIK, chainTo } from './rigSkeleton.js';
 import { detailItems, setDetailLod as setDetailLodOf, setPoseOppose as setPoseOpposeOf, normalizeDetail, OPPOSE_RANGE, LOD_RUNGS } from './rigDetail.js';
 import { woundTuneBlock } from './woundTune.js';
+import { bandageEditor } from './bandagePanel.js';
 
 const CSS = `
 .rigWbPanel{position:fixed;left:24px;top:84px;width:min(560px,calc(100vw - 48px));max-height:calc(100vh - 110px);overflow:auto;z-index:61;background:#15181c;color:#eceae6;border:1px solid #3a3f47;border-radius:6px;padding:12px 14px;font:12px/1.45 system-ui,sans-serif;display:grid;gap:8px;box-shadow:0 8px 30px rgba(0,0,0,.45)}
@@ -2084,6 +2085,9 @@ export function mountRigWorkbenchPanel(o = {}) {
         if (tool === 'hit') B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, 'with'), fSel));
         // (WP-WOUNDTUNE, FEAT-273: on a person, the hit marks' numbers: the holes, a bruise, the blood's colour and amount; rig/woundTune.js)
         if (tool === 'hit' && it.kind === 'human') B.append(woundTuneBlock({ force: this.force, storage, rerender: () => this.render() }));
+        // (FEAT-435: his bandages put on beside his wounds, a click on him where each goes: rig/bandagePanel.js, rig/stage.js __rigBandage)
+        const RB = globalThis.__rigBandage;
+        if (tool === 'hit' && it.kind === 'human' && RB) B.append(bandageEditor({ looks: RB.looks, setLooks: RB.setLooks, pick: RB.pick, place: RB.place }));
         if (tool === 'force') B.append(this.forcesBlock());
         if (tool === 'limp') B.append(this.ragdollBlock());
         const adv = el('div', { 'data-id': 'wbTestAdvanced', style: 'display:grid;gap:6px' });

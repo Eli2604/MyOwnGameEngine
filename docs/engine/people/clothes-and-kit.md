@@ -1126,6 +1126,72 @@ headJewellery.json `layers.kinds`):
 `src/operator/kitGear.js`, `src/rig/headJewelPanel.js`, `src/rig/agentKitPanel.js`, `src/editor/assistantStudio.js`.
 **Tests:** test/jewel3.test.js.
 
+## Bandages (FEAT-435)
+
+The user (2026-12-30): "make bandages for fingers, head, body and also allow this to be used for crowds, and through the
+editor". A bandage is drawn wrapped round the body where it sits, fitted to his body as built and skinned to his bones
+(WP-BANDAGE). The numbers are in src/files/rules/bandages.json; the pure part (the entries, the fit, the band's mesh, the
+blood) in src/sim/bandages.js; the drawing in src/operator/bandages.js.
+
+### The kinds
+
+| kind | where | drawn as |
+| --- | --- | --- |
+| `plaster`, `finger` | a finger's segment (`at: 'indexR2'`, any of the 30) | a plaster (one turn, skin-coloured) or a gauze wrap of turns, on that segment's bone, following the finger as it bends |
+| `hand`, `wrist` | his left or right hand (`side`) | a wrap round the palm (its flat hull), a wrap round the wrist |
+| `forearm`, `upperArm`, `thigh`, `shin` | along the limb's bone (`at` 0..1) | a wrap of turns round the limb, as thick as his own skin there |
+| `torso` | round the chest or belly (`at` the height in metres, bind pose) | a wrap round the body |
+| `forehead`, `eye`, `chin` | the head (`eye` sided) | round the forehead; tilted over one eye; under the chin and over the crown |
+| `pad` | a point on his skin (`p`, `n` in the bind pose) | a gauze pad, puffed, laid on the skin there |
+| `sling` | his left or right arm | a cradle round the forearm, a loop round the neck and the strap between |
+
+An entry: `{ kind, side?, at?, p?, n?, width?, turns?, state?, blood?, layer?, w? }`, width and turns clamped to the kind's
+range (its default left out), at most `max` (12) on a person. Kept in his looks (`looks.bandages`), so it is saved with
+the person by the shared save path (the agent's file, 💾 Save to the project) and read back by ai/agents.js
+normalizeAgent.
+
+### Fitted, skinned, by rung
+
+- **Fitted to his shape:** each ring of a wrap takes the convex hull of his own skin's vertices round the band's axis
+  (`fit.bear` bearings up close, `bearFar` far, his fat and sculpt included, `fit.cap` the farthest skin it takes), plus
+  `clear` over it. Each vertex is skinned with the weights of the nearest skin vertex (a spatial grid), so it bends with
+  him; a finger's band is a rigid mesh on its digit bone. A head wrap follows his ICT head's rest shape when he has one.
+- **Under or over his clothes:** a bandage on the skin under a garment is hidden where the garment covers it (its cover);
+  `layer: 'over'` fits it to the garment's drape instead (a bandage over the sleeve).
+- **By distance, no Graphics switch** (`ladder`): up close (rung 0) the turns' overlapping edges (`detail.ridge`), the
+  ends' lip and a code-made weave picture (`detail.weave`, no file); near and at figure distance a plain band of colour;
+  in the crowd nothing. Small kinds (plaster, finger) go one rung sooner.
+- **States** (`states`): clean, bloodied, dirty and wet, each the material library's fabric with its colour, dirt and wet
+  (no material of its own). Bloodied is a vertex colour spreading from the wound under it (`blood`: fresh at the wound
+  to dried at its edge, a ragged edge by noise), as far as its `blood` 0..1.
+- WebGL and WebGPU alike: separate small meshes, nothing added to the figure's skin shader.
+
+### Placed in the editor and by the assistant
+
+- **The Rig:** the Agent tab's Looks has 🩹 Bandages (rig/bandagePanel.js): the kind, the side, the finger and its
+  segment, width and turns, the state and its blood, Over clothes; ➕ Put on, 🎯 Click where it goes (the next click on
+  the figure on the stage puts it there: a limb's `at`, the torso's height, a pad's point, a finger's segment), each one's
+  state and ✕, ✕ All off. The same block is in the workbench's 🎯 Hit tool beside the wound tuning, for a human.
+- **human.html:** the right pane's 🩹 bandages tab (the same block, click on him to place), and the query
+  `?bandages=finger@indexR2,forehead,torso:bloodied,sling@R` (a token `kind[@at][:state]`); `&arm=slingL|slingR` holds
+  the arm in a sling's pose (src/files/rules/humanPose.json).
+- **The assistant:** `bandage { name?, add: [entries], remove: 'all' | index, wounded? }` on a human of the library
+  (editor/assistantBandages.js; the body group).
+
+### Crowds
+
+A person's `looks.wounded` (or the scene's `world.casting.wounded`) names a preset of personLooks.json `bandages`
+(`none`, `everyday`, `battle`, `fieldHospital`) or a share 0..1: that share of the crowd gets `count` bandages each,
+where and in what state by the preset's weights, by his seed (a stream of its own, so nothing else of his looks changes).
+The default is `none`: nobody is bandaged unasked.
+
+### Put on in the game
+
+The simulation's bandaging (sim/physiology.js `bandaged`, a medic or self-aid in ai/casualty.js) draws a bandage over
+that wound (render/bodyWeatherFx.js bandagedOn → sim/bandages.js simBandages): the kind by the wound's anatomy segment
+(`fromSeg`), bloodied by its bleeding (`sim.blood`, `bleedFull`), over his clothes. The other way: a bandage put on in
+the editor over a wound (`covers`, a pad within `padReach`) marks that wound bandaged, so it bleeds less.
+
 ## Garments of other figures
 
 A figure split into pieces in 📦 Objects (the pirate as a picture makes him: `creatures/humans/pirate`, a file of

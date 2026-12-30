@@ -180,6 +180,9 @@ import { applyBodyWeather } from './src/operator/bodyWeatherFig.js';
 import { wetHead, dryHead, WET_TEST } from './src/sim/headWet.js';
 import { JEWEL_KINDS, JEWEL_POINTS, jewelModelOf, jewelName, normalizeJewellery, withJewel } from './src/sim/headJewellery.js';
 import { normalizeFaceScars, FACE_SCARS, scarAdd } from './src/sim/faceScars.js';
+import { normalizeBandages } from './src/sim/bandages.js';
+import { pickBind, placeBandage } from './src/operator/bandages.js';
+import { bandageEditor } from './src/rig/bandagePanel.js';
 import { sexBody, sexOf, setFatness, setMuscle, setAge, setBodyFat } from './src/sim/bodyDesign.js';
 import { reliefOn } from './src/operator/sculptLayers.js';
 import { wearKitGear } from './src/operator/kitGear.js';
@@ -696,6 +699,26 @@ lab.scars = (list) =>
     f.applyFace();
   });
 if (qs.get('jewels') || qs.has('metal')) lab.jewels(qs.get('jewels') ?? lab.figs[0].looks?.jewellery, qs.get('metal') ?? undefined);
+// (FEAT-435, WP-BANDAGE: bandages on every figure: lab.bandages(list) (sim/bandages.js entries, or 'kind[@at][:state]' tokens:
+// a side L or R, a finger's segment indexR2, a limb's place 0..1 or the torso's height m); the query's
+// bandages=finger@indexR2,forehead,torso:bloodied,sling@L; lab.bandagePick(cb) arms the next click on a figure (operator/bandages.js pickBind))
+const bandageToken = (t) => {
+  if (t && typeof t === 'object') return t;
+  const [ka, state] = String(t).split(':');
+  const [kind, at] = ka.split('@');
+  const e = { kind, ...(state ? { state } : {}) };
+  if (at === 'L' || at === 'R') e.side = at;
+  else if (at != null && at !== '') e.at = Number.isFinite(+at) ? +at : at;
+  return e;
+};
+lab.bandages = (list) => {
+  const L = normalizeBandages((Array.isArray(list) ? list : String(list ?? '').split(',').filter(Boolean)).map(bandageToken));
+  lab.figs.forEach((f) => (f.looks = { ...(f.looks ?? {}), bandages: L ?? undefined }));
+  return L;
+};
+lab.bandageArm = null;
+lab.bandagePick = (cb) => (lab.bandageArm = cb);
+if (qs.get('bandages')) lab.bandages(qs.get('bandages'));
 if (qs.get('scars')) lab.scars(qs.get('scars').split(';').map((s) => s.split(',').map(Number)).map(([x, y, len, rot, age, w]) => ({ x, y, len, rot, age, w })));
 // (FEAT-373, WP-MOUTH: the lips' lines and cracks, chapped: lab.lips({ lines, chapped, balm, auto }); lab.cold(hours, { T, RH, wind })
 // out in the weather (indoor: true, healing), lab.lick(); the query's lipLines, chapped, balm, cold=<h> (coldT, coldRH, coldWind),
@@ -952,6 +975,25 @@ function showMarkers(on) {
   if (!on && gizmo.object) releaseGizmo();
 }
 const canvasEl = renderer.domElement;
+// (FEAT-435: the bandage editor's 🎯 Click where it goes: the next still click on a figure, its bind-pose point)
+let bandageDown = null;
+canvasEl.addEventListener('pointerdown', (e) => { if (lab.bandageArm && e.button === 0) bandageDown = [e.clientX, e.clientY]; });
+canvasEl.addEventListener('pointerup', (e) => {
+  const d = bandageDown, cb = lab.bandageArm;
+  bandageDown = null;
+  if (!cb || !d || Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 6) return;
+  lab.bandageArm = null;
+  const rect = canvasEl.getBoundingClientRect();
+  const ray = new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1), camera);
+  let best = null;
+  for (const f of lab.figs) {
+    f.group?.updateMatrixWorld(true);
+    const h = pickBind(f, ray);
+    if (h) { best = h; break; }
+  }
+  cb(best);
+});
 canvasEl.addEventListener('pointerdown', (e) => {
   // (on one of the gizmo's own handles: its drag, not a click away)
   if (gizmo.object && gizmo.axis) return;
@@ -1086,7 +1128,7 @@ function drawRightPane() {
     }
     return;
   }
-  rpTabs.replaceChildren(...['emotions','jewelry','scars','teeth','controls','actions'].map((n) => rpTab(n, n === 'teeth' ? '🦷 teeth' : n)));
+  rpTabs.replaceChildren(...['emotions','jewelry','scars','teeth','bandages','controls','actions'].map((n) => rpTab(n, n === 'teeth' ? '🦷 teeth' : n === 'bandages' ? '🩹 bandages' : n)));
   if (rpActive === 'emotions') {
     const g = document.createElement('div'); g.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(10,auto);gap:4px';
     for (const e of FACE_TEST_EXPRESSIONS) { const b = document.createElement('button'); b.textContent = e; b.onclick = () => { lab.set(e); if (e === 'swallow') { let t0 = performance.now(); const dur = 1.4; const tick = () => { const u = (performance.now() - t0) / 1000; if (u > dur) { lab.figs.forEach((f) => f.setHeadPose?.([0, 0, 0])); return; } const p = u < dur / 2 ? (u / (dur / 2)) * 0.35 : (1 - (u - dur / 2) / (dur / 2)) * 0.35; lab.figs.forEach((f) => f.setHeadPose?.([0, p, 0])); requestAnimationFrame(tick); }; requestAnimationFrame(tick); } }; g.append(b); }
@@ -1143,6 +1185,19 @@ function drawRightPane() {
     rpBody.append(glL, brL);
   } else if (rpActive === 'teeth') {
     drawTeethTab(rpBody);
+  } else if (rpActive === 'bandages') {
+    // (FEAT-435, WP-BANDAGE: the bandage editor on every figure, rig/bandagePanel.js; 🎯 a click on him where it goes)
+    rpBody.append(bandageEditor({
+      looks: () => lab.figs[0].looks,
+      setLooks: (patch) => lab.figs.forEach((f) => {
+        const L = { ...(f.looks ?? {}), ...patch };
+        for (const [k, v] of Object.entries(patch)) if (v === undefined) delete L[k];
+        f.looks = L;
+      }),
+      pick: (cb) => lab.bandagePick(cb),
+      place: placeBandage,
+    }));
+    rpBody.append(Object.assign(document.createElement('div'), { className: 'hint', textContent: 'A sling holds the arm best with the controls tab\'s 🩹 sling arms (&arm=slingL).' }));
   } else if (rpActive === 'scars') {
     const scar = { x: 0.045, y: -0.025, len: FACE_SCARS.defaults.len, w: FACE_SCARS.defaults.w, rot: 70, age: 0 };
     for (const [k, label, min, max, step] of [['x','Across',-0.08,0.08,0.002],['y','Up',-0.12,0.09,0.002],['len','Length',0.005,0.08,0.002],['w','Width',0.001,0.01,0.001],['rot','Rotation',-180,180,1],['age','Age',0,1,0.05]]) {

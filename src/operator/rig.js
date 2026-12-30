@@ -109,6 +109,7 @@ import { outfitDress, withOutfitGear } from '../people/kit/outfits.js';
 import { clearHeld, easeWrists } from './heldItems.js';
 import { wearKitGear, kitObjectModel, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame, pointObject, jewelParts, wearJewellery, jewelsUnder } from './kitGear.js';
 import { followHeadJewels, followFingerJewels } from './headJewels.js';
+import { bandagesStep, followFingerBandages, dropBandages } from './bandages.js';
 import { wearBraces, followBraces, showBraces } from './teethBraces.js';
 import { wearMhEyesTeeth } from './mhEyesTeeth.js';
 import { FaceAnim, faceView, faceLod } from './faceAnim.js';
@@ -8143,6 +8144,8 @@ export class OperatorFigure {
     detailStep(this, dt);
     // (FEAT-368: the rings on his fingers on the fingers' own bones while they are made, operator/headJewels.js)
     if (this.jewels) followFingerJewels(this);
+    // (FEAT-435: a finger's bandage on the finger's own bone while they are made, operator/bandages.js)
+    if (this.bandages?.fingers) followFingerBandages(this);
     // (his groomed hair: its level of detail, the wind and his motion, the weather: operator/hairGroom.js)
     this.hair?.update(dt);
     // (under a helmet, a hood, a balaclava: none of it)
@@ -8344,6 +8347,8 @@ export class OperatorFigure {
     if (this.jewels && this.jewels.visible !== A.jewel) this.jewels.visible = A.jewel;
     // (FEAT-291: a piece under his clothes or kit not drawn: operator/kitGear.js jewelsUnder)
     if (this.jewels) jewelsUnder(this);
+    // (FEAT-435: his bandages (his looks' and the simulation's) by his rung: operator/bandages.js)
+    bandagesStep(this);
     // (the kit's small things: the close and near rungs, operator/kitGear.js; and what he wears by default)
     kitLadder(this);
   }
@@ -10026,6 +10031,7 @@ export class OperatorFigure {
   }
   dispose() {
     this.gone = true;
+    dropBandages(this);
     this.dropIct();
     for (const s of this.flames ?? []) s.parent?.remove(s);
     if (this.parts.tanks?.userData.onGround) this.parts.tanks.parent?.remove(this.parts.tanks);

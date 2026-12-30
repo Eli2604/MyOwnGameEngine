@@ -49,6 +49,7 @@ import { TRANSPORT_TOOLS, TRANSPORT_TOOL_NAMES } from './assistantTransport.js';
 import { WATER_TOOLS, WATER_TOOL_NAMES } from './assistantWater.js';
 import { GROUND_TOOLS, GROUND_TOOL_NAMES } from './assistantGround.js';
 import { WOUND_TOOLS, WOUND_TOOL_NAMES } from './assistantWounds.js';
+import { BANDAGE_TOOLS, BANDAGE_TOOL_NAMES } from './assistantBandages.js';
 import { EMOTION_TOOLS, EMOTION_TOOL_NAMES } from './assistantEmotions.js';
 import { CITY_TRAFFIC_TOOLS, CITY_TRAFFIC_TOOL_NAMES } from './assistantCityTraffic.js';
 import { FACE_SPOT_KEYS, GROOM_SPOT_KEYS } from './assistantAuthoring.js';
@@ -314,6 +315,8 @@ export const TOOLS = [
   ...GROUND_TOOLS,
   // ---------------------------------------------------------------- the hit marks' numbers (WP-WOUNDTUNE, FEAT-273: editor/assistantWounds.js)
   ...WOUND_TOOLS,
+  // ---------------------------------------------------------------- bandages on a person (FEAT-435: editor/assistantBandages.js)
+  ...BANDAGE_TOOLS,
   // ---------------------------------------------------------------- the face's emotions (FEAT-375: editor/assistantEmotions.js)
   ...EMOTION_TOOLS,
   ...CITY_TRAFFIC_TOOLS,
@@ -411,7 +414,7 @@ export const TOOL_GROUPS = {
   files: { about: 'a new scene, open one, export it; the examples and files of agents, groups, objects and stories: list, open, export, import', tools: ['newScene', 'loadScene', 'exportScene', 'listExamples', 'openExample', 'exportItem', 'importItem'] },
   notes: { about: 'the notes pinned in the scene: read, add, answer, resolve', tools: ['listAnnotations', 'getAnnotation', 'addAnnotation', 'replyToAnnotation', 'resolveAnnotation'] },
   agents: { about: 'the agents of the library (humans, dogs, animals): make, delete, kit, voice, skills, looks', tools: ['listAgents', 'getAgent', 'newAgent', 'deleteAgent', 'setAgentKit', 'setAgentBody', 'setAgentVoice', 'listSkills', 'setAgentSkills', 'listLooks', 'setAgentLooks', 'showAgent'] },
-  body: { about: 'a human’s body designed, sculpted (skin, face), his hair groomed; something thrown at him or an object (splat: wet, mud, stains, sand)', tools: ['designBody', 'sculptBody', 'sculptFace', 'setAgentSculpt', 'groomBrush', 'paintHair', 'setHairZone', 'splat'] },
+  body: { about: 'a human’s body designed, sculpted (skin, face), his hair groomed; something thrown at him or an object (splat: wet, mud, stains, sand); bandages on him', tools: ['designBody', 'sculptBody', 'sculptFace', 'setAgentSculpt', 'groomBrush', 'paintHair', 'setHairZone', 'splat', ...BANDAGE_TOOL_NAMES] },
   clothes: { about: 'a human’s clothes: dress him, cut a garment, wear another figure’s; his glasses, pack, headset, scarf on or off', tools: ['dressAgent', 'wearGarment', 'kitItem', 'getGarment', 'editGarment'] },
   animation: { about: 'animation clips: list, make, change, delete, pose; a rig item’s animations and the events that trigger them', tools: ['listClips', 'getClip', 'makeClip', 'keyClip', 'updateClip', 'deleteClip', 'getRigEvents', 'editRigEvents', 'getRigDetail', 'editRigDetail'] },
   tuning: { about: 'a rig file’s numbers (its tuning: a sail’s gust peak, a crane’s speeds, a gun’s charge) and the wounds’ (hole sizes, the blood’s colour): read and set them', tools: ['getRigTuning', 'setRigTuning', ...WOUND_TOOL_NAMES] },
@@ -464,7 +467,7 @@ const GROUP_WORDS = {
   files: /\b(new scene|save|export|import|files?\b|examples?\b|load\b|open\b(?! (the |a |that |this )?(door|window|gate|hatch|fire|lid))(?! up))/i,
   notes: /\b(notes?\b|annotat|comments?\b|todo|resolve|open questions?|questions? (left|pinned|in the scene))/i,
   agents: /\b(agents?|soldiers?|humans?|person|persons|characters?|npcs?|dogs?|horses?|animals?|kit\b|weapons?|rifle|pistol|gun\b|helmet|armou?r|voice|skills?|medics?|(his|her|their|the agent['’]?s?) looks\b|skin (tone|colou?r)|the rig\b)/i,
-  body: /\b(bod(y|ies)\b(?! of water)|sculpt|nose|eyes?\b|jaw|groom|hair|beard|mo?ustache|goatee|sideburns?|armpits?|shave|muscl|face (sculpt|preset)|(his|her|the soldier['’]?s?|the agent['’]?s?) face\b|cheek|chin\b|scars?\b)/i,
+  body: /\b(bod(y|ies)\b(?! of water)|sculpt|nose|eyes?\b|jaw|groom|hair|beard|mo?ustache|goatee|sideburns?|armpits?|shave|muscl|face (sculpt|preset)|(his|her|the soldier['’]?s?|the agent['’]?s?) face\b|cheek|chin\b|scars?\b|bandag|plaster\b|sling\b)/i,
   clothes: /\b(cloth(es|ing)?\b|garments?|dress|shirt|trousers|pants|jacket|coat\b(?! of)|sleeve|hats?\b|boots|glasses\b|backpack|(his|her) pack\b|headset|scarf|wear(s|ing)?\b|takes? off|put on)/i,
   layout: /\b(layouts?\b|(window|door|seat|column|post|lamp)s? every\b|along the (\w+ )?(wall|side|hull)|(both|each|every|all) storeys|storeys?\b|(seat|bench|hatch|ladder|lookout|station|mount)s? (at|on|by) the (bow|stern|port|starboard)|(ignite|spawn|heater|lookout|seat) points?|walk ?box|compartments?|parts? table)/i,
   animation: /\b(animat|clips?\b|pose\b|poses\b|keyframe|walk cycle|gesture)/i,
