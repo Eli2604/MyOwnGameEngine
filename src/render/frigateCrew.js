@@ -562,9 +562,9 @@ export class CrewDrawing {
     const dir = (p) => (p ? new THREE.Vector3(p[0], p[1], p[2]).transformDirection(M) : null);
     const o = { hands: { L: pt(P.hands?.L), R: pt(P.hands?.R) }, feet: { L: pt(P.feet?.L), R: pt(P.feet?.R) } };
     if (deck) o.ground = { p: pt(deck), n: dir([0, 1, 0]) };
-    // (his feet only (a ladder's rungs: the shipyard's men, AAA-23 stage 4): his hands left to the contact hook,
-    // operator/handReach.js)
-    if (!P.hands && !P.torso && !P.lean && !P.out) o.handsFree = true;
+    // (his feet only (a ladder's rungs: the shipyard's men, AAA-23 stage 4), or his back leant (at her rail, WP-REACH): his
+    // hands left to the contact hook, operator/handReach.js)
+    if (!P.hands && !P.torso && !P.out) o.handsFree = true;
     if (P.torso) {
       o.torso = dir(P.torso);
       o.hips = pt(P.hips);

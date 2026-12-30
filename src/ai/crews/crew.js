@@ -8,6 +8,7 @@ import { shipMachine } from '../../vehicles/ship/machine.js';
 import { mulberry32 } from '../../sim/rng.js';
 import { idCounter } from '../../sim/ids.js';
 import { ladderGrip } from '../../sim/handContacts.js';
+import { findHold, idleGrip, IDLE_RULES } from '../../sim/handHolds.js';
 import { stationAt, memberWorld } from '../stations.js';
 import { mergeOrders, pickMembers, driveRate, whenHolds } from '../orders.js';
 import { tuned } from '../../rig/rigTuning.js';
@@ -748,7 +749,7 @@ export class Crew {
     const clip = { coil: CLIP.coil, swab: CLIP.swab, rail: CLIP.rail, yarn: CLIP.stand, station: CLIP.stand }[spot.kind];
     m.plan = [
       { k: 'go', to: spot.at },
-      { k: 'act', clip, loop: true, idle: true, face: spot.facing, until: () => m.dutyT <= 0 || !!m.task, pose: IDLE_POSE[spot.kind](spot) },
+      { k: 'act', clip, loop: true, idle: true, face: spot.facing, until: () => m.dutyT <= 0 || !!m.task, pose: IDLE_POSE[spot.kind](spot, this) },
     ];
     m.cur = null;
   }
@@ -809,6 +810,26 @@ const now = () => (typeof performance !== 'undefined' ? performance.now() : Date
 
 // ------------------------------------------------------------------ idle duties
 
+/**
+ * Her hand holds (sim/handHolds.js, her frame; WP-REACH): her rail along each side at her rail's height (railY), idle.ship.inboard
+ * in from her side's inner face at the quarterdeck's height, cut in pieces of idle.ship.piece m from idle.ship.x0 to x1 (the
+ * side's line bends: each piece straight), its out side inboard; her ladders (L.ladders: foot, top, width), held at their
+ * sides. What a man of hers finds where he stands (findHold): leaning at her rail; what climbing the shrouds or holding on in
+ * a heavy sea could use next (docs/engine/editor/animation-editor.md#hand-holds-and-idle-reach).
+ */
+export function frigateHolds(L = frigateLayout(), R = IDLE_RULES) {
+  const S = R.ship, q = DECK_Y.quarterdeck;
+  const out = [];
+  const at = (x, s) => [x, railY ? railY(x) : q + 1.0, s * (innerHalf(x, q) - S.inboard)];
+  for (const s of [1, -1])
+    for (let x = S.x0; x < S.x1 - 1e-6; x += S.piece) {
+      const x2 = Math.min(S.x1, x + S.piece);
+      out.push({ kind: 'rail', side: s, a: at(x, s), b: at(x2, s), n: [0, 1, 0], out: [0, 0, -s] });
+    }
+  for (const l of L.ladders ?? []) out.push({ kind: 'ladder', id: l.id, a: l.foot.slice(), b: l.top.slice(), width: l.width });
+  return out;
+}
+
 function buildIdleSpots(L, R) {
   const spots = [];
   const q = DECK_Y.quarterdeck, u = DECK_Y.upper, g = DECK_Y.gun;
@@ -835,12 +856,22 @@ function buildIdleSpots(L, R) {
   return spots;
 }
 
-const IDLE_POSE = {
-  rail: (spot) => (m, u) => {
+export const IDLE_POSE = {
+  // (leaning at her rail, looking out: her rail found where he stands (frigateHolds, findHold), his hands on it through the
+  // contact hook (pose.touch: operator/handReach.js, within his arms' ranges, held while his body sways with his breath;
+  // WP-REACH); her rail not found (a crew with no ship's layout): his hands put on the spot's rail by the IK pose as before)
+  rail: (spot, crew = null) => {
+    const S = IDLE_RULES.ship;
     const f = spot.facing;
-    const rail = spot.rail;
-    const b = Math.sin(u * Math.PI * 2) * 0.02;
-    return { kind: 'work', lean: 0.32 + b, hands: { L: [rail[0] + 0.22, rail[1] + 0.02, rail[2]], R: [rail[0] - 0.2, rail[1] + 0.02, rail[2]] }, standIn: { lean: 0.3 }, look: madd(m.p, f, 30) };
+    const yaw = Math.atan2(f[0], f[2]);
+    if (crew && spot.hold === undefined) spot.hold = findHold((crew.holds ??= frigateHolds(crew.L)), { p: spot.at, yaw }, ['rail'])?.H ?? null;
+    return (m, u) => {
+      const b = Math.sin(u * Math.PI * 2) * S.sway;
+      const touch = spot.hold ? idleGrip(spot.hold, 'railLean', m.p, yaw, m.look?.height ?? 1) : null;
+      if (touch) return { kind: 'work', lean: S.lean + b, touch, standIn: { lean: 0.3 }, look: madd(m.p, f, 30) };
+      const rail = spot.rail;
+      return { kind: 'work', lean: S.lean + b, hands: { L: [rail[0] + 0.22, rail[1] + 0.02, rail[2]], R: [rail[0] - 0.2, rail[1] + 0.02, rail[2]] }, standIn: { lean: 0.3 }, look: madd(m.p, f, 30) };
+    };
   },
   coil: (spot) => (m, u) => {
     const f = spot.facing;

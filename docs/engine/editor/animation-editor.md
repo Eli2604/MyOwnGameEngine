@@ -490,7 +490,8 @@ hand's palm on the point. Its numbers: src/files/rules/handReach.json.
 - **Eased** on over the kind's `in` and off over its `out` (smoothstep from the clip's: no step either way); a moving
   contact followed with a time constant of `follow` 0.06 s; a rail's or a rung's fingers closed round it (`hand`
   `grip:<r>`: `fig.ikHand`, operator/figureDetail.js).
-- **When**: near only (`fig.motionNear`; `fig.handNear`: the hands only, render/frigateCrew.js's crew), on the same tiers and setting as the feet, no other IK on his arms (an IK
+- **When**: near only (`fig.motionNear`; `fig.handNear`: the hands only, render/frigateCrew.js's crew), on a close rung
+  of the people's ladder (below: [by the figure's rung](#hand-holds-and-idle-reach)), no other IK on his arms (an IK
   pose: a car door's handle, a belay, a rider; a wall move; a vault), not in `skipClips` (dying, prone, swimming,
   throwing …). Its readings: `fig.handReach` (`L`, `R`: `w`, `kind`, `reach` m the palm is off).
 
@@ -556,6 +557,61 @@ and `viewModel` in handReach.json):
   (`ladderFeet`: each ankle `ladder.footUp` 0.08 m over a rung at or under his feet, `footBack` towards him,
   `footOut` either side, a rung apart by turns: `pose.feet`, the figure's leg IK), and on a steep one he faces it going
   down as going up. Feet only in an IK pose leave his hands to the hook (`handsFree`: operator/handReach.js).
+
+### Hand holds and idle reach
+
+AAA-23, WP-REACH (round 296; the user's answers 335, 364 and the LOD answer of 2026-12-30). Numbers: `idle` and `lod` in
+src/files/rules/handReach.json, the kind `stile` (a ladder's side gripped: the fingers round it across).
+
+- **Hand holds** (sim/handHolds.js): what offers a hand somewhere to rest, tagged in its data. A library object's
+  entry.json `holds` (its frame): `{ kind: 'rail' | 'bar' | 'table' | 'wall', a, b, n?, out? }` a line along it (a
+  railing's top, a counter's or a table's near edge, a wall's face at its foot), the surface's normal, the side one
+  stands on (none: either); `{ kind: 'ladder', a: foot, b: top, width, out? }`. Tagged so far: the wooden fence
+  (buildings/parts/fence: its top rail), the dining table and the desk (furniture/dining-table, furniture/desk: their
+  long edges). models/imported.js `holdsOf` (at the copy's scale; kept in a scene's embedded copy), models/voxelizer.js
+  `placeHolds` turns and moves them with the object into `w.handHolds`. A ship's from her layout: ai/crews/crew.js
+  `frigateHolds` (her rail along each side at `railY`, `idle.ship.inboard` in from her inner face, in straight pieces of
+  `idle.ship.piece` m; her ladders), in her frame.
+- **Found near a person** (`findHold`): the nearest of an act's kinds within `idle.find` 0.9 m of his feet across the
+  ground, its height over his feet in the kind's band (`idle.bands`, × his size), on its `out` side.
+- **The idle acts** (`idleGrip`, `idleReach`): **railLean** both hands on the rail's top `railApart` 0.5 m apart
+  about the point nearest him, his left hand to his left; **wallLean** the hand on the wall's side (ahead: his right)
+  flat on its face at `wallY` 1.3 m; **barRest** the hand nearer the edge (ahead: his left) `barInset` onto a bar top
+  or a table, `barSide` along it; **ladderHold** both hands round its sides (`stile`) at `ladderY` 1.25 m over his
+  feet. Each hand only within `armReach` 0.7 m (× size) of his shoulder (`shoulderY`, `shoulderOut`): one farther
+  off is left off, never stretched past his arm (the figure's IK keeps the elbow, wrist and shoulder in their ranges,
+  operator/handReach.js). Set again each step and held `idle.hold` s, so the hands stay on while the clip breathes and
+  shifts his body under them; `endIdle` (or the act no longer called) lets go, the hands eased off by their kind's
+  `out`. The hold found once a place (`e.idleHold`, again past `idle.moved`); none tagged: railLean and wallLean
+  take what the voxels show (`findLean`). `opts.face` turns him to a rail, a wall or a ladder.
+- **Wired**: the actor's acts (models/actor.js, sim/acts.js `stepActors`): **railLean**, **wallLean**, **barRest**,
+  **ladderHold**, on for `idle.actor.lean` 12 s then free `rest` 4 s, again (the scene *Men at work*, actsYard: a man
+  at the fence's rail, one with a hand on a brick wall). **The frigate's crew at her rail** (ai/crews/crew.js
+  `IDLE_POSE.rail`): his spot's rail found in `frigateHolds`, his hands on it through the hook (`pose.touch`; no IK
+  hands, so render/frigateCrew.js marks the pose `handsFree` with his back leant `idle.ship.lean` swaying `sway` with
+  his breath); her rail not found (a boy too small for it): the IK hands as before.
+- **By the figure's rung, not a Graphics setting** (the user, 2026-12-30): `handsOnRung` (operator/handReach.js): the
+  hands reach at rungs up to `lod.maxRung` 1 (close, near: render/people.js RUNG, `fig.rung` from operator/rig.js
+  `ladderStep`), not beyond (figure, crowd: far off nobody sees it, the clip plays as it is while the idle act still
+  runs). A figure with no rung yet: on its low meshes the figure rung, else close. The Graphics › Feet and hands setting
+  and the tier no longer switch the hands (the first-person view model's own reach, player/view/vmReach.js, is
+  unchanged); the feet: WP-ANIM3.
+- **What the ships could reuse next** (studied: ai/crews/crew.js, render/frigateCrew.js, vehicles/ship/frigateLayout.js,
+  world/transport/sea/shipyard.js, ai/commanders/naval.js; only the rail lean built):
+  1. *Climbing the shrouds* (crew.js `aloftRoute`, `ratlineAt`: the hands now put by the frigate's own IK pose,
+     `pose.hands` with `out`, limbIK, no joint ranges): the ratlines as ladder holds in `frigateHolds` (a shroud a
+     side, a ratline a rung) and the hands through `ladderGrip`'s rungs hand over hand, the feet left to the pose
+     (`handsFree`) as the shipyard's ladders do. Recommended first: the most seen, and it puts the climbers' arms in
+     their ranges.
+  2. *Holding on in a heavy sea*: when she heels or pitches past a rule's angle (her `ship.state.heel`), a man on deck
+     with no task takes the nearest rail or ladder of `frigateHolds` with the hand on her low side (`findHold`,
+     one-hand `railLean`), his feet already fitted to her deck (`ground`). Recommended second.
+  3. *Waiting at a ladder's foot* (a man sent below, the watch changing): `ladderHold` on her companion ladders, already
+     in `frigateHolds`.
+  4. *Over the rail when boarding* (naval.js, crewClips.js `boardVault`: the left hand on the rail and the shroud keyed
+     in the clip): the rail's point from `frigateHolds` as the left hand's contact, so it lands on her rail at any heel.
+  5. *The boats' crews* (render/boatCrew.js) and *the shipyard's stagings* (shipyard.js): gunwales and staging rails
+     tagged the same way; low priority.
 
 ### A BVH or FBX file (rig/bvhImport.js, rig/skeletonMotion.js)
 
