@@ -1,5 +1,5 @@
 {
-  "_": "Hands sculpted (FEAT-378, WP-HANDSCULPT; sim/handShape.js, operator/handSculpt.js, operator/handShader.js, render/tslHand.js). A figure's looks.hands: each finger's length and thickness (its role for both hands, or one digit by its id), the nails' length past the fingertip and their shape, the nails' polish (a colour and gloss, for all, a hand or one nail), the hand's fat. Laid over the baked hands (sculpt.js handsBare) after the bake: nothing re-sculpted. WP-HANDSPLIT: the anatomy (fingers, fat) kept with the body (body.hands), the styling (nails, polish) with the looks (looks.hands).",
+  "_": "Hands sculpted (FEAT-378, WP-HANDSCULPT; sim/handShape.js, operator/handSculpt.js, operator/handShader.js, render/tslHand.js). A figure's looks.hands: each finger's length and thickness (its role for both hands, or one digit by its id), the nails' length past the fingertip and their shape, the nails' polish (a colour and gloss, for all, a hand or one nail), the hand's fat. Laid over the baked hands (sculpt.js handsBare) after the bake: nothing re-sculpted. WP-HANDSPLIT: the anatomy (fingers, fat) kept with the body (body.hands), the styling (nails, polish) with the looks (looks.hands). WP-HANDLOD: no fat of the hand's own: the body's (fat below).",
   "lod": {
     "_": "by the figure's rung (render/people.js RUNG: 0 close, 1 near, 2 figure, 3 crowd): his own hands' design (the shaped mesh and bones: fingers, long nails, fat; ~130 ms a design) up to rung design, the relief through the skin (the knuckles' bones, tendons, veins: uHd) up to rung relief; past them the shared sculpt's hands, no relief (the polish, a uniform, kept); the skin's fine relief (skin below: the knuckles' wrinkles, the palm's lines, the fingers' creases; WP-HANDSKIN) up to rung skin only, the close rung",
     "design": 1,
@@ -98,7 +98,7 @@
     ]
   },
   "fat": {
-    "_": "the hand's fat (0 lean .. 1 plump): neutral is the sculpt's; inflate (m) the skin out along its normal at 1 over neutral (in at 0), faded to none at the wrist (wrist: along the hand from the wrist, its knuckles 1); the body's fat (sim/bodyLayers.js fat.total) read as the hand's when the hand sets none (fromBody: the fat at each body fat; the relief only)",
+    "_": "the hand's fat (0 lean .. 1 plump): neutral is the sculpt's; inflate (m) the skin out along its normal at 1 over neutral (in at 0), faded to none at the wrist (wrist: along the hand from the wrist, its knuckles 1). WP-HANDLOD (the user's answers 705, 706: the body's fat, age and stiffness across the whole human): the hand has no fat of its own (an old save's body.hands.fat or looks.hands.fat is read and dropped); the body's fat (sim/bodyLayers.js fat.total) read as the hand's (fromBody: the hand's fat at each body fat), for the mesh (in steps of fromBody.step: designs shared; sim/handShape.js withBodyFat) and the relief through the skin",
     "min": 0,
     "max": 1,
     "neutral": 0.4,
@@ -117,7 +117,8 @@
         0.08,
         0.4,
         0.95
-      ]
+      ],
+      "step": 0.1
     }
   },
   "cache": {

@@ -436,20 +436,34 @@ detail](#by-the-rung-of-detail), while he plays one of `human.clips` (idle, walk
 and no other IK has his legs (an IK pose: a rider, a climber, the crew on a heeling deck with their own
 `groundFeet`; a vault, `fitParkour`; a wall move, `fitWall`). The stairs' own clips (stairsUp, stairsDown) are made
 for stairs and left as they are; standing on stairs plays idle, and that is fitted. Its readings: `fig.groundIK`
-(`w`, `dh`, `roll`, `lean`, per side `o`, `t`, `lift`; `stats.probes`). **The setting**: Graphics › Feet and hands
-(ui/settings.js `graphics.bodyIK`; main.js hands it to `setGroundIKSetting`) turns the hands below (their own rules'
-tiers); since WP-ANIM3 (round 295) the feet and paws go by the rung of detail, not by it.
+(`w`, `dh`, `roll`, `lean`, per side `o`, `t`, `lift`; `stats.probes`). **No setting** (WP-HANDLOD, the user's
+answer 701): the Graphics › Feet and hands switch is gone (ui/settings.js drops an old save's `graphics.bodyIK`); the
+feet, the paws and the hands go by the rung of detail alone, as the head does, how far by the tier (below).
 
 ### By the rung of detail
 
 WP-ANIM3 (round 295; the user: on at the close rungs, where it can be seen and the machine has the budget, off at the
 far rungs, where nobody notices): the feet and paws are fitted by the figure's rung of detail, not by a Graphics
-switch nor the tier (the rungs already follow the machine's budget: the figures' screen-size levels, the creatures'
-distances × the tier's `creatureLod`). operator/groundIK.js `feetFitAt(rung, family)`: on at the rules' `lod[family]`
-and nearer (src/files/rules/groundIK.json `lod`): `people` 1 (render/enemies.js's levels 0–3: the nearest two; the
-player 0), `beasts` 1 (render/animals.js `animalLod`: within 30 m × `creatureLod`), `parted` 0 (the small ones within
-12 m × `creatureLod`; a dog by the same rungs of its distance, render/dogs.js). A figure's rung: `fig.lodRung`,
-`F.lodRung` (its owner's); off, it eases back to the clip over its blend and asks the ground nothing.
+switch. operator/groundIK.js `feetFitAt(rung, family)`: a person's on at the tier's last close rung and nearer
+(render/enemies.js's levels 0–3; the player 0). A figure's rung: `fig.lodRung`, `F.lodRung` (its owner's); off, it
+eases back to the clip over its blend and asks the ground nothing.
+
+**The close ranges by tier** (WP-HANDLOD, the user's answer 702): how far "close" reaches is a per-tier setting, as the
+body hair's card budget is: render/quality.js `figureLadder.close` (ultra 4, high 3, medium 2, low 1, lowest 0) picks a
+step of src/files/rules/groundIK.json `lod.close` (`closeRanges`):
+
+| step (tier) | people: rungs fitted (feet, hands) | beasts' feet | dogs' and small animals' paws |
+|---|---|---|---|
+| 4 (ultra) | the nearest 3 (close, near, figure) | within 50 m | within 20 m |
+| 3 (high) | the nearest 2 (close, near) | within 40 m | within 16 m |
+| 2 (medium, the reference) | the nearest 2 | within 30 m | within 12 m |
+| 1 (low) | the close rung | within 22 m | within 9 m |
+| 0 (lowest) | the close rung | within 15 m | within 6 m |
+
+The animals go by their distance from the eye (`F.fitDist`, set by render/animals.js and render/dogs.js;
+`feetFitWithin(dist, family)`), no longer by `animalLod`'s rungs × `creatureLod`; with no eye (a test, a lab) by
+their rung against the rules' fallback `lod.beasts` 1, `lod.parted` 0. The hands use the same people's step
+(operator/handReach.js `handsOnRung`; `handReach.json lod.maxRung` only where there is no table).
 
 **A beast** (horse, deer, cattle, goat, boar, fox …: render/beasts.js, its legs `LF`, `RF`, `LH`, `RH` as chains
 of bones 0–2 to the hoof 3, rig/beastClips.js `ikHandles`): each hoof's ground probed; the body (its pelvis and chest
@@ -638,11 +652,12 @@ src/files/rules/handReach.json, the kind `stile` (a ladder's side gripped: the f
   hands, so render/frigateCrew.js marks the pose `handsFree` with his back leant `idle.ship.lean` swaying `sway` with
   his breath); her rail not found (a boy too small for it): the IK hands as before.
 - **By the figure's rung, not a Graphics setting** (the user, 2026-12-30): `handsOnRung` (operator/handReach.js): the
-  hands reach at rungs up to `lod.maxRung` 1 (close, near: render/people.js RUNG, `fig.rung` from operator/rig.js
-  `ladderStep`), not beyond (figure, crowd: far off nobody sees it, the clip plays as it is while the idle act still
-  runs). A figure with no rung yet: on its low meshes the figure rung, else close. The Graphics › Feet and hands setting
-  and the tier no longer switch the hands (the first-person view model's own reach, player/view/vmReach.js, is
-  unchanged); the feet: WP-ANIM3.
+  hands reach at rungs up to the tier's last close rung (WP-HANDLOD: groundIK.json `lod.close` people by
+  render/quality.js `figureLadder.close`, the feet's own: close and near on medium and high, also figure on ultra, close
+  only on low and lowest; `lod.maxRung` 1 where there is no table; render/people.js RUNG, `fig.rung` from
+  operator/rig.js `ladderStep`), not beyond (far off nobody sees it, the clip plays as it is while the idle act still
+  runs). A figure with no rung yet: on its low meshes the figure rung, else close. There is no Graphics › Feet and hands
+  setting any more (WP-HANDLOD; the first-person view model's own reach, player/view/vmReach.js, is unchanged).
 - **What the ships could reuse next** (studied: ai/crews/crew.js, render/frigateCrew.js, vehicles/ship/frigateLayout.js,
   world/transport/sea/shipyard.js, ai/commanders/naval.js; only the rail lean built):
   1. *Climbing the shrouds* (crew.js `aloftRoute`, `ratlineAt`: the hands now put by the frigate's own IK pose,
@@ -716,7 +731,8 @@ points fixed to a joint (the ears, the toes' fallback) turn with it from its bin
   test/groundIK.test.js, test/groundIKBeasts.test.js, test/anim3.test.js (paws, the lock's reach, the setting)
 - Hands on what they touch: src/operator/handReach.js, src/sim/handContacts.js, src/files/rules/handReach.json;
   test/handReach.test.js, test/anim3.test.js (leaning, ladders), test/anim4.test.js (a door's leaf, the view model's hand,
-  the shipyard's ladders); the first-person hands: src/player/view/vmReach.js; the Graphics setting: src/ui/settings.js `graphics.bodyIK`
+  the shipyard's ladders); the first-person hands: src/player/view/vmReach.js; the close ranges by tier: src/render/quality.js `figureLadder.close`,
+  groundIK.json `lod.close`; test/handLod.test.js (WP-HANDLOD)
 - Code-made clips: src/ai/crews/crewClips.js, src/render/frigateCrew.js
 - Storage: localStorage `fireSim.customAnims`; the archetypes' sets beside the agent library (`loadAnimSets` /
   `saveAnimSets`)
@@ -741,8 +757,8 @@ points fixed to a joint (the ears, the toes' fallback) turn with it from its bin
 - The run's stance is short (its thigh swings faster than the ground goes by): its feet are held a fifth of the cycle.
 - Feet on uneven ground: the foot lock's reach test is measured against his level floor, so walking up a steep slope
   it lets go a little early; the birds and the snakes are not fitted; one dog body's ranges for every breed (a
-  breed's own would be a rig of its own); the Graphics setting's label still says Feet and hands though the feet go by
-  the rung (WP-ANIM3, round 295).
+  breed's own would be a rig of its own); a person's close rungs are whole rungs, so high reaches no farther than medium
+  for people (only for the animals: WP-HANDLOD).
 - Hands on what they touch: the fingers keep their own pose on a flat surface (no spread palm); the door's hand is put
   where `touchDoor` puts it (its middle and `handleOut` on his right) and kept there on the leaf, not on the drawn
   handle's own place; the first-person hands are the rifle view model's (other tools show no hands); you have no

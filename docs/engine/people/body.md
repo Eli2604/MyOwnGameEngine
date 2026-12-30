@@ -918,10 +918,12 @@ sim/handShape.js `normalizeHands`; numbers in src/files/rules/hands.json), laid 
   hand or one nail. Drawn by the skin's own program on the nails' marks (operator/handShader.js `nailSurf`; uniform
   `uNl`): a bare nail pinker over its bed, its free edge pale and glossier than the skin; a polish its colour and gloss.
   No new material: the hands' skin region of the figure's own.
-- **Fat** (0 lean … 1 plump; neutral 0.4 the sculpt's): his own inflates or thins the hand along its normals (faded
-  out at the wrist); none of his own, the body's fat (`layers.fat.total`) is read as the hand's, for the relief only.
+- **Fat** (0 lean … 1 plump; neutral 0.4 the sculpt's): the body's (WP-HANDLOD, the user's answers 705, 706: no fat of
+  the hand's own; [one fat, age and stiffness](#one-fat-age-and-stiffness)): his body's fat (`layers.fat.total`) read as
+  the hand's (hands.json `fat.fromBody`) inflates or thins the hand along its normals (faded out at the wrist; in steps
+  of `fat.fromBody.step` 0.1, sim/handShape.js `withBodyFat`, so a crowd shares few designs) and sets the relief.
   What shows through the back of the hand (render/skinRelief.js `reliefOf`, shared with the body: src/files/rules/
-  skinRelief.json) rises as the fat goes down and with age: the knuckles' bones (a rise lean, a dimple plump), the
+  skinRelief.json) rises as the fat goes down, with the body's skin's age and as its skin is looser: the knuckles' bones (a rise lean, a dimple plump), the
   extensor tendons from the wrist to the knuckles, the veins (the back of the hand's network); live, warmth (the hand's
   sweat) and effort (its muscles' load, `uVn`) raise the veins and tendons (operator/handShader.js `handSkin`,
   uniform `uHd`; skinShader.js `skinDetail` leaves the hands to it then).
@@ -947,9 +949,10 @@ the geometry over the sculpt's buffers). A crowd's hands by chance (sim/personLo
 four finger types, polish by sex's chance, long nails with some of it; the fat left to the body.
 
 **Where**: the Rig's Agent tab (rig/handsPanel.js): the Body pane's Hands section under the skeleton, his anatomy (a
-finger on both hands or one, its length and thickness; the fat or the body's); the Looks pane's Hands section, his
-styling (the nails' length and shape; the polish on all nails, a hand or the finger picked). human.html: `&fingerLen=1.15&fingerThick=0.9&nails=6&nailShape=pointed&polish=%23b0122a&gloss=0.8&handFat=0.1`,
-`faceLab.handLooks({ … })` live.
+finger on both hands or one, its length and thickness; no fat slider: a note that fat, age and the skin's stiffness are
+his body's); the Looks pane's Hands section, his styling (the nails' length and shape; the polish on all nails, a hand or
+the finger picked). human.html: `&fingerLen=1.15&fingerThick=0.9&nails=6&nailShape=pointed&polish=%23b0122a&gloss=0.8`
+(the hands' fat: `&fatness`, the body's; an old link's `&handFat` is ignored), `faceLab.handLooks({ … })` live.
 
 **WebGPU**: render/tslHand.js `handSurface` (the same uniforms and rules: the nails, the polish, the veins, tendons and
 knuckles as a height on the surface's own normal, render/tslSkin.js `bumpNormal` with `surfaceNormalView`). The gloves
@@ -992,10 +995,10 @@ Tests: test/handSkin.test.js.
 
 The user (2026-12-30): "keep difference between body variations and look variations" (WP-HANDSPLIT):
 
-- **Body variations** (anatomy; `body.hands = { fingers, fat }`, sim/body.js `normalizeBody` keeps it with his
-  proportions, layers and sculpt, so it follows his build): the fingers' length and thickness, the hand's own fat (none:
-  his body's fat, `layers.fat.total`, as before), and so the knuckles', bones', tendons' and veins' relief worked from
-  that fat and his age. Edited in the Body pane; kept through a preset or design picked (`presetBody`, `designBody`,
+- **Body variations** (anatomy; `body.hands = { fingers }`, sim/body.js `normalizeBody` keeps it with his
+  proportions, layers and sculpt, so it follows his build): the fingers' length and thickness. The hand's fat and the
+  knuckles', bones', tendons' and veins' relief follow his body's fat, age and skin's stiffness (WP-HANDLOD: no hand fat
+  of its own; an old `body.hands.fat` is read and dropped). Edited in the Body pane; kept through a preset or design picked (`presetBody`, `designBody`,
   `sexBody` keep it).
 - **Look variations** (styling; `looks.hands = { nails, polish }`): the nails' length and shape, the polish's colour
   and gloss. Edited in the Looks pane.
@@ -1007,7 +1010,8 @@ The user (2026-12-30): "keep difference between body variations and look variati
   his own whose fingers were set) counts as none: he wears his person's class body (or his sculpt's) with those hands
   (`ownBody`, `withHands`: render/enemies.js, render/people.js, models/squad.js, rig/stage.js `looksOn`).
 - **Old saves**: `normalizeAgent` moves the anatomy of an old `looks.hands` into `body.hands` (`splitHands`;
-  a body's own hands win), so it draws the same.
+  a body's own hands win), so it draws the same; an old hand fat (in either) is read without error and dropped
+  (WP-HANDLOD): such a hand now draws by his body's fat.
 - **The head skin's stiffness** (WP-HEADCLOTH4, the user's answer 488: "stiffness is skin related, hence body related and
   not look"): `body.headSkin = { stiffness }` (sim/headCloth.js `normalizeHeadSkin`), a body variation; an old
   `looks.headSkin` moved there; a body of only it counts as none of his own, as the hands' (`handsOnly`, `withHands`).
@@ -1015,18 +1019,46 @@ The user (2026-12-30): "keep difference between body variations and look variati
 - **Crowds** (sim/personLooks.js `personOf`): the hands' type (the fingers) drawn from the same stream as before, kept
   with the person's body (`build.hands`, on its class body: `classBody`), the nails and polish with the looks.
 - **By the rung** (hands.json `lod`, `handLod`): close up (rungs 0 close and 1 near) his own design (the shaped mesh
-  and bones: the fingers, long nails, the fat) and the relief through the skin, at the close rung the skin's fine relief
+  and bones: the fingers, long nails, the body's fat) and the relief through the skin, at the close rung the skin's fine relief
   too ([the hand's skin close up](#the-hands-skin-close-up)); farther (2 figure, 3 crowd) the shared
   sculpt's hands and no relief (uHd off), so no ~130 ms design is made for a figure nobody sees closely. The polish (a
   uniform) is kept at every rung.
 - **Gloves** are gear on the hand: they take his anatomy as the bare hands do (`glovedHands`, shaped by the same
-  design: the fingers' length and thickness, the hand's fat), the long nails only as room under the fingertips; the
+  design: the fingers' length and thickness, the body's fat), the long nails only as room under the fingertips; the
   nails and polish are hidden (the glove is no skin: `nailSurf`, `handSkin` run on the skin's region only).
+
+### One fat, age and stiffness
+
+The user (2026-12-30, answers 705, 706: "just use fat, age and stiffness across the entire human"; WP-HANDLOD): the hands
+have no sliders of their own for these. operator/handSculpt.js `handState` takes:
+
+- **fat**: his body's `layers.fat.total`, read as a hand's (hands.json `fat.fromBody`): the design's mesh inflated or
+  thinned by it (`withBodyFat`, in steps of 0.1: no design at the average man's) and the relief by it;
+- **age**: his body's skin's (`layers.skin.age`, the one the body's relief and the hand's fine wrinkles, `uSkL.z`, use),
+  else his looks' age where his body sets none;
+- **stiffness**: his skin's (`body.headSkin.stiffness`, sim/headCloth.js `skinStiffOf`, 1 the default): its looseness
+  (log2(1 / stiffness) / `hands.looseSpan`, −1 taut … 1 loose) raises the veins, tendons and knuckles a little
+  (skinRelief.json `hands` `loose` weights); at the default nothing changes.
+
+An old save's hand fat (`body.hands.fat` or `looks.hands.fat`) is read without error and ignored; the Rig's Body pane
+has no hand fat slider; human.html's `&handFat` is gone (`&fatness` sets the body's). Tests: test/handLod.test.js.
+
+### Hands by detail level
+
+The user (2026-12-30, answer 701): the hands, like the head and the feet, go by the detail level alone; the Graphics
+"Feet and hands" switch is gone (ui/settings.js drops an old save's `graphics.bodyIK`; ui/gameMenu.js, main.js,
+operator/groundIK.js no longer have it). Where the hands reach what they touch (operator/handReach.js `handsOnRung`),
+where his own hands' design and relief are drawn (hands.json `lod`) and where the feet are put on the ground all go by
+his rung. How far the close rungs reach is the tier's (answer 702: render/quality.js `figureLadder.close`, a step of
+src/files/rules/groundIK.json `lod.close`, as the body hair's card budget is by `figureLadder.hairCards`): people's
+hands and feet the nearest 2 of 4 rungs on medium and high, 3 on ultra, the close rung only on low and lowest; beasts'
+feet within 30 m on medium (50 on ultra, 40 high, 22 low, 15 lowest), dogs' and small animals' paws within 12 m (20,
+16, 9, 6). [Feet on uneven ground](../editor/animation-editor.md#feet-on-uneven-ground).
 
 **Files:** `src/sim/handShape.js`, `src/operator/handSculpt.js`, `src/operator/handShader.js`,
 `src/render/tslHand.js`, `src/rig/handsPanel.js`, `src/files/rules/hands.json`, `src/files/rules/skinRelief.json`
 
-**Tests:** test/handSculpt.test.js, test/handGloves.test.js, test/handSplit.test.js, test/handSkin.test.js
+**Tests:** test/handSculpt.test.js, test/handGloves.test.js, test/handSplit.test.js, test/handSkin.test.js, test/handLod.test.js
 
 ## What a design does in the simulation
 

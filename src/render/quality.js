@@ -219,7 +219,9 @@ export const FX_TIERS = {
  *                     baked whole at near, 1 the baked pose only, 0 none), muscles: muscles working under load at close (1/0),
  *                     eyes: the close eye (FEAT-233: 2 lash cards, tear line, caruncle, the eye-occlusion shell; 1 wedge lashes),
  *                     teeth: the teeth close up (FEAT-233 T2: 1 a mesh a tooth and the gums from his teeth set; 0 the painted strip);
- *                     skinShade, eyeShade, sss: skin and eyes (FEAT-341, AAA A6: operator/skinA6.js, render/skinSSS.js)
+ *                     skinShade, eyeShade, sss: skin and eyes (FEAT-341, AAA A6: operator/skinA6.js, render/skinSSS.js);
+ *                     close: how far the close ranges reach (WP-HANDLOD: a step of groundIK.json lod.close: the people's
+ *                     rungs with their feet on the ground and their hands on what they touch, the m for beasts' feet and paws)
  *   tyres             the tyres drawn as they are (render/tyres.js; PLAN3 EU): near m within which a wheel's tyre is
  *                     squashed where it meets the ground (its contact patch, the sidewall's bulge: a vertex patch on its
  *                     own material; past it the shared one), sparks: × the sparks thrown off a rim on a hard road (0: none)
@@ -429,11 +431,14 @@ export const TIER_SECTIONS = {
     // 3 two a guide, layered, flyaways, and 70 brow cards a side at the close rung (~740, two draws); 4 three a guide, flyaways,
     // the fine strand cards over them (20 %) and 110 brow cards a side (~1110 + ~500, three draws); 0 the hair as before (painted);
     // short hair: its short cards over the cap, a layer a card a guide)
-    ultra: { closeN: 8, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2, teeth: 1, skinShade: 3, eyeShade: 2, sss: 25, hairCards: 4 },
-    high: { closeN: 5, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2, teeth: 1, skinShade: 3, eyeShade: 2, sss: 17, hairCards: 3 },
-    medium: { closeN: 3, skin: 2, jewel: 1, vmFull: 0, jiggle: 1, digits: 2, muscles: 1, eyes: 1, teeth: 1, skinShade: 3, eyeShade: 2, sss: 0, hairCards: 2 },
-    low: { closeN: 2, skin: 1, jewel: 1, vmFull: 0, jiggle: 1, digits: 2, muscles: 0, eyes: 1, teeth: 0, skinShade: 2, eyeShade: 1, sss: 0, hairCards: 1 },
-    lowest: { closeN: 1, skin: 1, jewel: 0, vmFull: 0, jiggle: 0, digits: 1, muscles: 0, eyes: 1, teeth: 0, skinShade: 1, eyeShade: 0, sss: 0, hairCards: 0 },
+    // (close: WP-HANDLOD, the user's answer 702: how far the close ranges reach, a step of src/files/rules/groundIK.json lod.close:
+    // the people's rungs whose feet are fitted to the ground and whose hands reach what they touch, the m within which a beast's
+    // feet and a dog's or a small animal's paws are; 2 (medium) the reference, ultra and high farther, low and lowest nearer)
+    ultra: { closeN: 8, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2, teeth: 1, skinShade: 3, eyeShade: 2, sss: 25, hairCards: 4, close: 4 },
+    high: { closeN: 5, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2, teeth: 1, skinShade: 3, eyeShade: 2, sss: 17, hairCards: 3, close: 3 },
+    medium: { closeN: 3, skin: 2, jewel: 1, vmFull: 0, jiggle: 1, digits: 2, muscles: 1, eyes: 1, teeth: 1, skinShade: 3, eyeShade: 2, sss: 0, hairCards: 2, close: 2 },
+    low: { closeN: 2, skin: 1, jewel: 1, vmFull: 0, jiggle: 1, digits: 2, muscles: 0, eyes: 1, teeth: 0, skinShade: 2, eyeShade: 1, sss: 0, hairCards: 1, close: 1 },
+    lowest: { closeN: 1, skin: 1, jewel: 0, vmFull: 0, jiggle: 0, digits: 1, muscles: 0, eyes: 1, teeth: 0, skinShade: 1, eyeShade: 0, sss: 0, hairCards: 0, close: 0 },
   },
   lines: {
     // the one line simulation's budgets (sim/lines.js: ropes, cables, chains, cords)
