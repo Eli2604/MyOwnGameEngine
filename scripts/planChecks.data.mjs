@@ -3147,6 +3147,13 @@ export const CHECKS = {
     { wp: 'WP-LOADOUT', title: 'The loadout\'s weights, magazines and wounds in the weapons\' rigs, edited live in the Rig', link: '/?mode=rig',
       steps: ['Rig › Weapons › Rifle (5.56 mm) › **Tuning**: besides its hold, the groups *Loadout* (magRounds 30, magKg 0.49, mags 5, burst 3) and *Wound* (dmg 1, pen 0.3, penHelmet 0.7, bleed 1). The dagger: *Loadout* kg 0.4 and its *Wound*; the bow\'s *Wound* is the arrow\'s (dmg 1, bleed 1.2).', 'The Weapons group lists a new rig, *Compact carbine (9 mm, across the back)* (firearms#secondary): its zero 50, its loadout (kg 2.2, 20 rounds, 2 spares, burst 2) and wound (dmg 0.7); its Munitions the 9 × 19 mm round (v0 400).', 'Pick the soldier, the Gear tab: his load as before (a rifleman 32.9 kg with the reference kit). Back in Rifle\'s Tuning set loadout.magKg to 1.49: the Gear tab\'s load is 6 kg more at once (six magazines); set it back (↺ File\'s values).', 'The Agent tab: give him a dagger, a banner spear, a crossbow and each shield in turn: each drawn as before (the banner spear the spear with its banner); the longsword, katana and bow as before (the figure\'s own).', 'A squad fight (/?scenario=squadClash): they fire, reload and fall as before.'],
       answer: 'Do the Loadout and Wound groups show each weapon\'s numbers, does an edit change his load at once, and are the weapons and shields drawn and the fight played as before?', state: 'waiting' },
+    { wp: 'WP-MODELFILES', title: 'The catacombs, the catapult and the church from their model files, as before', link: '/?scenario=catacombs',
+      steps: ['Open the link (the fantasy world\'s catacombs): the galleries, ossuary walls, torches, the locked cell with the phoenix at the far end and the stairs up (E there takes you to the island) as before.',
+        'Open `/?scenario=catapult`: the catapult with its crew of six, its brazier lit beside it; the crew wind, load, light and loose a burning bolt every 28 s or so.',
+        'Open `/?scenario=fantasy` and walk to the church on the island\'s plateau: the stained glass, the scaffolding, the two torches by the crypt\'s stairs; E on the stairs takes you down to the catacombs.',
+        'In Edit world pick the catacombs: its Parameters list as before, and a last line **Its file** shows generated/catacombs/…; set Passages along X to 5: Its file says it needs a bake and gives the command (node tools/authoring/primFiles.mjs catacombs); the catacombs lay nothing until that is run. Put it back to 4.',
+        'Open `/?scenario=cenote`: the sinkhole, its pool, the stair, the flooded passage to the sea, the jumper and the diver as before.'],
+      answer: 'Do the catacombs, the catapult, the church and the cenote look and play as before? Is the editor\'s "needs a bake" line for an unbaked setting clear enough, or should the editor bake it itself?', state: 'waiting' },
   ],
   // ---- where hair grows, painted per zone: the assistant's tools, data only (WP-HAIRZONE1, round 288)
   'FEAT-417': [
@@ -3459,6 +3466,18 @@ export const CHECKS = {
         '20 (`/human.html?age=20&dist=0.5`) and 45 (`/human.html?age=45&dist=0.5`): the crow\'s feet as before.',
         'The same on WebGPU (`/human.html?age=75&dist=0.5&stagegpu=webgpu`).'],
       answer: 'Does the short hair look soft now? Is the hairline still clean? Do the crow\'s feet read as fine creases?', state: 'waiting' },
+    // (WP-AGESKIN4, round 402: the user's check 827 at 75, 'still looks quite young', and his answer 813)
+    { wp: 'WP-AGESKIN4', title: 'At 75 and 90 he reads as old at rest: furrows, folds, hooded lids, bags, hollows, thin lips; 20 and 45 as before', link: '/human.html?age=75&dist=0.9',
+      steps: ['Open 75 (`/human.html?age=75&dist=0.9`, WebGL2; wait for "ICT head"): at rest, deep forehead furrows, crow\'s feet, a nasolabial fold from the nose\'s wing past the mouth\'s corner with the cheek bulging over it, and a marionette line on to the jowl; the upper lids hooded, the brows\' tails lower, puffy bags with a darker hollow under them; hollow temples and cheeks; thinner lips with the corners turned down; the nose and ears a little larger.',
+        'The skin: an even, natural unevenness (no blotchy patches), small light-brown age spots, redder on the nose and cheeks, darker under the eyes; a little less glow through the skin than before (813). The brows longer and untidier, a few long hairs.',
+        'Open 90 (`/human.html?age=90&dist=0.9`): older than 75 (heavier lids and bags, deeper folds, darker under the eyes). Then 0.5 m and 1.5 m (`&dist=0.5`, `&dist=1.5`) and 4 m (`&dist=4`): the shape still there far away.',
+        '20 (`/human.html?age=20&dist=0.9`) and 45 (`/human.html?age=45&dist=0.9`): as before.',
+        'The same on WebGPU (`&stagegpu=webgpu`).'],
+      answer: 'Does 75 now read like the first photo and 90 like the second? Anything overdone (a groove too hard, ears or nose too big), or still missing?', state: 'waiting' },
+    { wp: 'WP-AGESKIN4', title: 'The nose\'s and the procerus\'s lines soft, not a stencil', link: '/human.html?expr=disgust&dist=0.5&age=70',
+      steps: ['Open the link (WebGL2): across the nose\'s bridge a few soft creases, wider apart, fading out at their ends; no patch of hard, stacked short dashes with bright edges.',
+        'Then `&expr=frown`: across the nose\'s root between the brows a soft band of creases, no stamped dashes. The same on WebGPU (`&stagegpu=webgpu`).'],
+      answer: 'Do the nose\'s and the procerus\'s lines read as skin now? Too faint?', state: 'waiting' },
   ],
   // ---- sticking out the tongue, a sneeze, the sneeze into the elbow (WP-TONGUESNEEZE, round 381)
   'FEAT-457': [
@@ -3807,6 +3826,28 @@ export const CHECKS = {
       answer: 'Are the hooks easy to place and to take off? Which hook kinds do you miss?', state: 'waiting' },
   ],
   // ---- the stretcher and the fire crew's hose (WP-RESCUEGEAR, round 394)
+  'FEAT-471': [
+    // (WP-CITYRESCUE, round 405: the city's police and rescue treat the player as anyone; the user's answers 845 and 862)
+    { wp: 'WP-CITYRESCUE', title: 'The police pull you over when you speed; flee and they chase you', link: '/?scenario=portCity&quality=high',
+      steps: ['Open the Port city, take a car (one of yours, so it is not a theft) and drive past a patrol car on its round at well over the limit (half again the speed of the traffic).',
+        'It comes after you, lights and siren. Slow down and stop at the side of the road within about 25 s: it stops behind you, an officer walks up to your window (the left, the driver\'s door) and stands there a minute writing; a line says "You are fined €120 for speeding"; they get back in and drive off.',
+        'Do it again after five minutes, but keep driving: after about 25 s a line says you flee; the patrol stays after you, a second patrol car may block the road ahead (you hit it if you drive into it), and close behind you at speed it can spin you out (a PIT). Stop: you are boxed in, the ticket at your window, €450.',
+        'Stopped, drive off again while the officer writes: they get back in and come after you again. Stopped, get out and walk away more than 15 m: they run you down and arrest you.'],
+      answer: 'Does the stop read as a traffic stop (where the patrol car stops, the officer at your window, the time it takes)? Are 25 s to pull over and the fines right? Should a fine take money once the game has it?', state: 'waiting' },
+    { wp: 'WP-CITYRESCUE', title: 'Badly hurt: the paramedics carry you on the stretcher and treat you at the ambulance', link: '/?scenario=portCity&quality=high',
+      steps: ['In the Port city, with your health low (under 60: take a few hits first), jump from a roof or a wall high enough to land hard (about 2.5 m or more).',
+        'You lie where you fell, the view from the ground, a line saying you are badly hurt; you cannot move. Someone calls an ambulance.',
+        'Its two paramedics come with the stretcher, kneel and give first aid, lift you onto it and carry you to the van\'s back (the view rides along, a little higher), put you down there and treat you a minute or so.',
+        'Then a line says the paramedics have patched you up: you can move again, your health back to at least 80; they slide the empty stretcher into the van by its back doors and drive off. No hospital.',
+        'Jump again with full health: you get up at once; the paramedics come, treat at the spot and leave.'],
+      answer: 'Does being carried and treated read right from your own eyes? Is the wait and the treatment too long for a game? Should you be able to wave them off?', state: 'waiting' },
+    { wp: 'WP-CITYRESCUE', title: 'The ambulance takes the hurt away; onlookers gather round', link: '/?scenario=portCity&quality=high',
+      steps: ['In the evening (more people out) knock someone down in a street, or cause a crash: the onlookers do not freeze where they are; they walk up to a loose ring round him (6 to 10 m), each on his own side, a little apart, facing him; round a fire they stay outside its reach.',
+        'They drift off one by one over the next two minutes.',
+        'The ambulance comes; the paramedics draw the stretcher out of the van\'s back doors (behind the van, not out of its side), carry him on it between them into the van by the back doors, along the van, and drive off with him with the siren on.',
+        'A blast near someone already down: the ambulance takes the one down nearest it.'],
+      answer: 'Does the ring of onlookers look natural (distance, spacing, how long they stay)? Does the stretcher now go in and out by the back doors?', state: 'waiting' },
+  ],
   'FEAT-467': [
     { wp: 'WP-RESCUEGEAR', title: 'The paramedics carry the hurt on a stretcher', link: '/?scenario=portCity&quality=high',
       steps: ['Open the Port city, go out on a street near people and knock someone down (or have a story hurt him): someone calls an ambulance.',
@@ -3840,6 +3881,14 @@ export const CHECKS = {
         'Then `&expr=frown`: the two upright lines between the brows shorter, a little curved, deepest in their middle and fading at both ends; across the nose\'s root a few soft, short level creases, not one hard dark bar.',
         'The same on WebGPU (`&stagegpu=webgpu`, or the corner\'s switch), and at `&dist=1` (the lines fainter, never flickering).'],
       answer: 'Do the nose\'s lines, the crow\'s feet and the frown read as skin now? Anything still looking stamped, blocky or drawn?', state: 'waiting' },
+    // (WP-HAIRSTRANDS2, round 401: the close-up short hair as hair, not a black cap; a soft, broken hairline)
+    { wp: 'WP-HAIRSTRANDS2', title: 'Close-up short hair as hair, not a black helmet: its colour and sheen, grey through it, a soft hairline', link: '/human.html?expr=frown&dist=0.5&age=70',
+      steps: ['Open the link on WebGL2 (the corner\'s switch) and wait till the info line says "ICT head".',
+        'His short hair: the hair\'s own colour (at 70 a dark brown with grey mixed evenly through it), a sheen running along the hair where the light catches it; between the strands the same colour, not a flat black sheet; no few pale strands standing out of a dark mass.',
+        'The hairline over the forehead and the temples: soft and uneven, fine strands thinning out with the skin showing through, no hard jagged line and no black band in front of the hair.',
+        'Then `&expr=disgust`, `&age=30` (all dark brown) and `/human.html?dress=gym&dist=0.6`; `&quality=medium`, `&quality=high`, `&quality=ultra`; `&dist=2`: the cards as before (no change that far).',
+        'The same links on WebGPU (`&stagegpu=webgpu`): the same colour and sheen; the hairline uneven (its edge may be crisper there).'],
+      answer: 'Does the close-up short hair read as hair (its colour, a sheen along it, grey evenly at 70) with a soft, uneven hairline, on WebGL2 and WebGPU? Too light, too dark, too sparse at the edge?', state: 'waiting' },
   ],
   // ---- one look for worn garments and coats (WP-ONELOOK, round 399)
   'FEAT-469': [
@@ -3858,6 +3907,17 @@ export const CHECKS = {
         'The same with `&stagegpu=webgpu`.'],
       answer: 'Do the stripes and spots now run through the fringe to the silhouette? Is the horse\'s highlight along the hair right in strength (fur.json hideKK), and the other species\' (cattle, deer, goat, boar, sheep, fox)?', state: 'waiting' },
   ],
+  // ---- every animal close up as the dog (WP-ANIMALHEADS, round 403)
+  'FEAT-470': [
+    { wp: 'WP-ANIMALHEADS', title: 'The cat\'s face close up: a cat\'s muzzle and nose, eyes with depth and a slit pupil, fine fur; the horse\'s hide clean', link: '/?mode=rig&pick=sp:cat&closeUp=animalHead',
+      steps: ['Open the link and wait for the cat\'s head: its muzzle has two rounded whisker pads with a groove between them, whiskers fanning out from the pads and the dark line of the lips; the nose is a small pink leather triangle, wide on top, pointed at the bottom, with two comma nostrils (dark inside), matte with a fine pebble, not a shiny ball.',
+        'Its eyes: a green iris with fine radial grain, a darker ring at its edge, set back under a clear glossy dome (the highlight sits on the dome, in front of the iris; turn the camera and the iris shifts behind it); the pupil a narrow vertical slit, not a black dot.',
+        'Its fur close up: fine streaks lying back over the head, not a stipple of dots; its ears\' insides pale with longer fur.',
+        'In a world with a cat (`/?scenario=wildlife&walk=1`), walk up to one in the sun: its slits narrow; in shade or at dusk they widen. Back off past about 30 m: the plain eyes and nose (a few pixels there).',
+        'Open `/?mode=rig&pick=sp:horse&closeUp=animalBody&quality=high`: the neck and shoulder smooth with a fine short-coat sheen: no stippled or stepped hatching, no hard white curved lines (a few soft vein ridges at most).',
+        'The same with `&stagegpu=webgpu` (the cat and the horse).'],
+      answer: 'Does the cat\'s face read as a cat\'s close up (nose, eyes, pupil, whiskers, fur)? Is the horse\'s neck clean now? Anything still crude, which part?', state: 'waiting' },
+  ],
   // ---- cloth over a picture's TRELLIS shell (WP-SHELLCLOTH, round 407)
   'FEAT-472': [
     { wp: 'WP-SHELLCLOTH', title: 'The pirate from a picture wears a real shirt, breeches and coat over his shell, with the belt and cocked hat', link: '/?mode=rig&quality=ultra',
@@ -3867,9 +3927,9 @@ export const CHECKS = {
         'In Looks › Clothes change the coat\'s colour or take it off, and in Gear take the hat off: he is built again with the change (the painted hat is back when no hat is worn).',
         'The same with `&stagegpu=webgpu`.'],
       answer: 'Does the pirate read as wearing real cloth over his shell? Anything poking through, floating, or a garment the wrong size on him?', state: 'waiting' },
-    { wp: 'WP-SHELLCLOTH', title: 'The picture script dresses the shell itself (--shell)', link: '',
+    { wp: 'WP-SHELLCLOTH', title: 'The picture script dresses the shell itself (--shell)', link: '/?mode=rig&quality=ultra',
       steps: ['Run `node scripts/personFromPicture.mjs --mock --shell` (no TRELLIS needed): steps 6 (rig) and 7 (dress) print PASS; `step07-dress.png` shows the mock shell in a shirt, breeches and coat with the hat and belt.',
-        'With TRELLIS up, `node scripts/personFromPicture.mjs --shell` on the default pirate picture: the TRELLIS shell itself in his garments; the movie frames show him turning and walking dressed.'],
+        'With TRELLIS up, `node scripts/personFromPicture.mjs --shell` on the default pirate picture: the TRELLIS shell itself in his garments (the link: the Rig, to compare with **Pirate (from a picture)**); the movie frames show him turning and walking dressed.'],
       answer: 'Is the dressed shell good enough for the test movie, or should the cloth or the hat sit differently?', state: 'waiting' },
   ],
 };

@@ -1553,6 +1553,19 @@ export class Editor {
       const makeup = (ob.type === 'squad' && ['size', 'droneOperator', 'flameTrooper'].includes(key)) || (ob.type === 'enemy' && key === 'loadout');
       c.name(spec.label ?? key).onFinishChange(makeup ? () => (change(), this.buildProps()) : changed);
     }
+    // (a model whose shape is a baked file a parameter set, FEAT-200 WP-MODELFILES: which file these settings read, or
+    // that they need a bake and the authoring script's command; its builder is no longer code)
+    if (M?.fileStatus) {
+      const st = { s: '' };
+      const sc = fp.add(st, 's').name('Its file').disable();
+      const show = () => {
+        st.s = M.fileStatus({ ...defaultParams(ob.type), ...ob.params }, ws.h, typeof ob.y === 'number' ? ob.y : 0);
+        sc.updateDisplay();
+      };
+      show();
+      const r0 = refresh;
+      refresh = () => (r0(), show());
+    }
     // (a generator's parameters: the house's, PLAN3 HI. They are its file's (the entry's generator.params); a change
     // writes the file of the new ones (models/houseGenerator.js generateHouse: /__dev/objects) and the scene names it)
     if (M?.generator) {

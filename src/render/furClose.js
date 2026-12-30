@@ -119,25 +119,30 @@ float fcStrand(vec3 gP, float S, float w, float s, out vec3 q, out float len) {
 `;
 
 /**
- * (WP-FURCLOSE3) The short coat's part of the close cut: where the fur L is short (by a smooth noise between short.len[0]
- * and len[1], not by cell: no squares), a fine grain (short.grain × the coat's density D) each shell covers where it is over
- * its threshold (short.cover, the root's to the tips'), soft by the pixel (fcPf: the pixel in fine cells); q its grain cell
- * (a groom's thinning by it: no square holes), the strand's shade the grain, the root's shade by the shell. Opens an
- * `if (…) { … } else {` the round strands go in (furCloseGlsl closes it).
+ * (WP-FURCLOSE3) The short coat's part of the close cut: where the fur is short (fcShort, chosen by furCloseGlsl by a smooth
+ * noise between short.len[0] and len[1], not by cell: no squares), a fine grain (short.grain × the coat's density D) each shell
+ * covers where it is over its threshold (short.cover, the root's to the tips'), soft by the pixel (fcPf: the pixel in fine
+ * cells); q its grain cell (a groom's thinning by it: no square holes), the strand's shade the grain, the root's shade by the
+ * shell. WP-ANIMALHEADS: where the grain is finer than a pixel (its cell under short.minPx pixels, by the old cell's hash) its
+ * coverage would be a fraction everywhere (alpha to coverage's pattern, a hatching): there the shells up to short.solid are
+ * drawn whole and those over it go (a sleek coat). Opens an `if (fcShort) { … } else {` the round strands go in (furCloseGlsl
+ * closes it).
  */
-const shortCoatGlsl = (gP, D, s, q, L) => `
-      if (1.0 - smoothstep(${gl(SC.len[0])}, ${gl(SC.len[1])}, ${L}) > fcN(${gP} * (${D}) * 0.7 + 9.0)) {
+const shortCoatGlsl = (gP, D, s, q) => `
+      if (fcShort) {
         float fcGs = (${D}) * ${gl(SC.grain)};
         float fcG = fcGrain(${gP} * fcGs);
         ${q} = floor(${gP} * fcGs);
         fcVary = fcG;
         fcAo = mix(${gl(C.ao[0])}, 1.0, smoothstep(0.0, ${gl(C.ao[1])}, ${s}));
         if (${s} > 0.01) {
-          float fcCov = clamp((fcG - mix(${gl(+(1 - SC.cover[0]).toFixed(4))}, ${gl(+(1 - SC.cover[1]).toFixed(4))}, ${s})) / max(fcPf * ${gl(SC.grain / C.fine)}, ${gl(SC.soft)}) + 0.5, 0.0, 1.0);
-          if (uFcAa.x > 0.5) {
-            if (fcCov < ${gl(C.msaaCut)}) discard;
-            diffuseColor.a = fcCov;
-          } else if (fcCov <= fcDither()) discard;
+          if (smoothstep(${gl(SC.minPx[0])}, ${gl(SC.minPx[1])}, fcPx / ${gl(SC.grain)}) > fcH(fcQ0 + 6.6)) {
+            float fcCov = clamp((fcG - mix(${gl(+(1 - SC.cover[0]).toFixed(4))}, ${gl(+(1 - SC.cover[1]).toFixed(4))}, ${s})) / max(fcPf * ${gl(SC.grain / C.fine)}, ${gl(SC.soft)}) + 0.5, 0.0, 1.0);
+            if (uFcAa.x > 0.5) {
+              if (fcCov < ${gl(C.msaaCut)}) discard;
+              diffuseColor.a = fcCov;
+            } else if (fcCov <= fcDither()) discard;
+          } else if (${s} > ${gl(SC.solid)}) discard;
         }
       } else {`;
 
@@ -145,12 +150,17 @@ const shortCoatGlsl = (gP, D, s, q, L) => `
  * The close rung's cut in a shell's colour chunk: gP the strand's point, D the density (expressions), s the shell, q and len
  * the shader's own variables (its cell and length, reassigned to the round strand's at the close rung), far the old cut's
  * statement (kept as it was past the close rung). The pixel's distance from vViewPosition (every lit material's). The
- * derivatives first, before any branch.
+ * derivatives first, before any branch. WP-ANIMALHEADS: an old cell under close.minPx pixels takes the far cut too (round
+ * strands finer than a pixel: a fractional coverage everywhere, alpha to coverage's pattern or the dither's stipple).
  */
 export const furCloseGlsl = (gP, D, s, q, len, far, L = null) => `{
     float fcPf = max(length(fwidth(${gP} * (${D}))) * ${gl(C.fine)}, 1e-5);
     vec3 fcQ0 = floor(${gP} * (${D}));
-    if (1.0 - smoothstep(${gl(C.near)}, ${gl(C.far)}, length(vViewPosition)) > fcH(fcQ0 + 7.7)) {${L ? shortCoatGlsl(gP, D, s, q, L) : ''}
+    // (the old cell in pixels)
+    float fcPx = ${gl(C.fine)} / fcPf;
+    bool fcNear = 1.0 - smoothstep(${gl(C.near)}, ${gl(C.far)}, length(vViewPosition)) > fcH(fcQ0 + 7.7) && smoothstep(${gl(C.minPx[0])}, ${gl(C.minPx[1])}, fcPx) > fcH(fcQ0 + 3.3);${L ? `
+    bool fcShort = fcNear && 1.0 - smoothstep(${gl(SC.len[0])}, ${gl(SC.len[1])}, ${L}) > fcN(${gP} * (${D}) * 0.7 + 9.0);` : ''}
+    if (fcNear) {${L ? shortCoatGlsl(gP, D, s, q) : ''}
       bool fcFine = smoothstep(${gl(C.px[0])}, ${gl(C.px[1])}, 1.0 / fcPf) > fcH(fcQ0 + 5.1);
       float fcS = (${D}) * (fcFine ? ${gl(C.fine)} : 1.0);
       if (${s} > 0.01) {

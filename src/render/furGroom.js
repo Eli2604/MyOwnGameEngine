@@ -111,8 +111,12 @@ vGroom.z = clamp(aGroom.z + 0.6 * gWet, 0.0, 1.0);
 vGCol = aGCol;
 vMark = aComb.w;
 vec3 gDir = normal + aComb.xyz * 1.2 - vec3(0.0, 0.5 * gWet, 0.0);
+// (WP-ANIMALHEADS: at the close rung a short coat lies along its comb, its strands streaks, not dots seen end on: fur.json close.lie)
+gDir += aComb.xyz * ${CLOSE_LIE.lie.toFixed(3)} * (1.0 - smoothstep(${CLOSE_LIE.near.toFixed(3)}, ${CLOSE_LIE.far.toFixed(3)}, length((modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz))) * (1.0 - smoothstep(${CLOSE_LIE.lieLen[0].toFixed(4)}, ${CLOSE_LIE.lieLen[1].toFixed(4)}, gFur));
 transformed += gDir * aShell * gFur;
 transformed.y -= aShell * aShell * gFur * (${droop.toFixed(3)} * (1.0 - min(1.0, gRaise)) + 0.5 * gWet);`;
+/** WP-ANIMALHEADS: the close rung's lie (fur.json close: lie, lieLen, near, far). */
+const CLOSE_LIE = FUR_RULES.close;
 /**
  * A merged coat's shells' depth (render/furShadow.js, WP-FUR): placed as groomOffset places them (its groom, mood, weather, the
  * wind), U the coat material's own uniforms (render/dogs.js, render/animals.js furMaterial merged).

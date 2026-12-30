@@ -388,3 +388,42 @@ seen whole, further off), they drop to `hideKK.far` (35 %). Program key `beast-h
 Limits: [known limitations](../known-limitations.md). **Files:** `render/furShade.js` (`COAT_PATTERN_GLSL`,
 `furFragLight`), `render/animals.js`, `render/coatCards.js`, `render/beasts.js`, `render/tslLook.js`, `render/tslFur.js`,
 `render/tslBeastShell.js`, `src/files/rules/fur.json` (`hideKK`); test/oneLook.test.js.
+
+## No stipple, no hatching close up (WP-ANIMALHEADS)
+
+FEAT-470 stage 1, round 403 (the lead's shots: the cat's head stippled in the Rig's head close-up; the horse's neck and
+shoulder, `/?mode=rig&pick=sp:horse&closeUp=animalBody&quality=high`, a stippled, pixel-stepped hatching and hard white
+curved lines, there before WP-ONELOOK too). The causes found, and what changed, on WebGL and WebGPU alike, by the
+rung and the pixel (no Graphics switch):
+
+- **Strands and grain finer than a pixel drawn as a fraction.** The close rung's round strands and the short coat's
+  grain give each pixel a coverage. Where a strand's cell or the grain's is under a pixel, that coverage is a fraction
+  everywhere (about a half). Alpha to coverage draws that as its fixed pattern (a hatching on the stage's MSAA target);
+  the dither draws it as a stipple. A horse's body framed whole is at that size. Now an old (coarse) cell under
+  `close.minPx` pixels takes the far cut: its outer shells go as it gets finer, an even, sleek coat with no fraction.
+  Where the short coat's grain is under `short.minPx` pixels its shells up to `short.solid` of the fur are drawn whole
+  (the grain only their shade) and those over it go. Between, each old cell goes one way or the other by its hash, as
+  the rungs do. render/furClose.js `furCloseGlsl`, render/tslFur.js `furCloseTsl`.
+- **Short strands seen end on.** At the cat's head close-up a strand's cell is several pixels. Its strands stood out of
+  the skin (the comb's lean only half its height), so seen from the front each was a dot. Now at the close rung a merged
+  coat's shells slide further along its comb by `close.lie` × the comb (the coat's flow on the skin): its strands lie
+  along the coat as streaks. It acts fully where the fur is under `close.lieLen[0]` m and not at all over `lieLen[1]`
+  (long fur hangs in locks as it did). It acts within `close.near` of the creature, and not at all past `close.far`.
+  render/furGroom.js `groomOffset` (the shadow's depth too), render/tslFur.js.
+- **The hide's relief by the screen derivative of its height.** A sleek coat's bump had three parts: the muscle's swell;
+  the coat's lie (0.0012 m at 140 cells a metre); and veins (0.0009 m over a crest 0.04 of the noise wide). It was × 60
+  and tilted the normal by `dFdx` of the height. That derivative is one value each 2 × 2 pixels (the steps), and its
+  slopes of 5 to 20 lit every vein's crest as a hard white line and the lie as a hatching. Now the relief's slope is
+  worked out in the hide's rest frame (a value noise with its own derivative, `vnD`). It is carried to the screen by
+  the rest point's derivatives, which are smooth across a triangle, and capped (`hideShell.relief`: `swell`, `lie`,
+  `vein`, `aa`, `slopeMax`). The lie is 30 times lower and the veins broader and lower. render/beasts.js `RELIEF_GLSL`,
+  render/tslBeastShell.js `vnD`, `reliefGrad`. The elephant's creases are as they were.
+- **The highlight stepped where a shell goes.** Where the strands are finer than a pixel the outer shells go one by one
+  along curves. The highlight along the strand, × the shell's height, stepped at each: a lit line. Now its height is the
+  tips' there (`hideKK.even`).
+
+Program keys: `animal-fur-v6`, `animal-fur-merged-v8`, `dog-fur-v6`, `dog-fur-merged-v7`, `beast-hide-v10`,
+`fur-depth-*-v2`. The dogs' coats take the same cut and lie (one code), so their close shots change a little too.
+Limits: [known limitations](../known-limitations.md). **Files:** `render/furClose.js`, `render/furGroom.js`,
+`render/tslFur.js`, `render/beasts.js`, `render/tslBeastShell.js`, `src/files/rules/fur.json` (`close.minPx`, `close.lie`,
+`close.lieLen`, `short.minPx`, `short.solid`, `hideShell.relief`, `hideKK.even`); test/animalHeads.test.js.

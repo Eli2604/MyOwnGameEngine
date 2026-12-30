@@ -5,7 +5,7 @@ import { HAIR_MASK, zoneMask, hasZoneMask, zoneMaskKey, RefMask } from '../sim/h
 import { bhDensityAt, bhHandAt } from './bodyHairCards.js';
 
 /**
- * The body hair's chart texture (WP-HAIRZONE4, FEAT-420: stage 4 of docs/plans/hair-growth-brushes.md; docs/engine/people/
+ * The body hair's chart texture (WP-HAIRZONE4, FEAT-420: stage 4 of docs/plans/history/hair-growth-brushes.md; docs/engine/people/
  * body.md "Body hair where it is painted"): where the short body hair grows, how long and which way it lies, baked into one
  * small RGBA8 texture laid out as the trace map's chart (sim/traceMap.js TR_CHART: each weather region a tile, unwrapped round
  * its axis in the bind pose), so the skin's shader finds a point's texel by the chart's own lookup (render/bodySkin.js bhUV,

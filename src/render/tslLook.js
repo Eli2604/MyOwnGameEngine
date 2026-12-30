@@ -16,6 +16,8 @@ const CARD_WET_MAX = HAIR_CARDS.shade.wetMax ?? 1.6;
 /** (WP-SCALPHAIR2, as hairCardMaterial.js) the TRT's tint (the hair's colour to this power) and the cap strands' fade (pixels a strand). */
 const CARD_TRT_TINT = HAIR_CARDS.shade.trtTint ?? 0.5;
 const CAP_FINE = HAIR_CARDS.cap.fine ?? [1.5, 4];
+/** (WP-HAIRSTRANDS2, as hairCardMaterial.js CU) the cap under the close rung's strands: their own mass (hairCards.json strands.capUnder). */
+const CAP_UNDER = HAIR_CARDS.strands?.capUnder ?? { tip: 0, depth: 0, spec: HAIR_CARDS.cap.spec ?? 0.3, mid: 0.5, soft: 0.12, noise: 0, scale: [150, 410] };
 import { CLOUD_UNIFORMS } from './clouds.js';
 import { causticDirect } from './tslCaustics.js';
 import { MAP_CELLS } from '../sim/clouds.js';
@@ -525,6 +527,10 @@ export function skinnedDirection(d) {
  * across their ribbon, the tip thinned by a hash cut along the strand (uHcStrand.x from where, .y cuts), root to tip, the roots
  * darker; their edges the geometry's under the canvas's (or the SSS pass's) MSAA samples; the cap under them darkened by
  * uHcStrand.w × its cover and its share of the highlights with it. Selects, no branch; no new vertex output.
+ * WP-HAIRSTRANDS2 (as hairCardMaterial.js): under the strands (uHcStrand.z 1) the cap their own mass: towards the tip's colour
+ * (strands.capUnder.tip), shaded as a strand capUnder.depth out, capUnder.spec of the highlights along its comb (its tangent
+ * here from the screen's derivatives of the comb's stripes, square to them: the card's v is 0 all over the cap), its edge at
+ * capUnder.mid ± a two-octave value noise on its own place (cN) over ± capUnder.soft. Still no new vertex output.
  */
 export function hairCardNode(m, n) {
   const H = m.userData.hair;
@@ -559,6 +565,10 @@ export function hairCardNode(m, n) {
   const vCard = varying(vec3(aCard.y, aCard.x, bw));
   const wetF = max(wetV, vCard.z);
   const vCapP = varying(positionLocal), vCapS = varying(aSide.mul(1000));
+  // (the cap's stripes across its comb; WP-HAIRSTRANDS2: its tangent along the comb from them, below)
+  const capS = vCapS.div(max(length(vCapS), 1e-6));
+  const capX = dot(vCapP, capS).mul(HAIR_CARDS.cap.stripes ?? 900);
+  const capOn = vLay.z.greaterThan(0.5).and(vLay.z.lessThan(1.5));
   // (the card's width across its lock, before skinning: the bind space's, as begin_vertex has it; and the cold's lift)
   const baseSetup = n.setupPosition.bind(n);
   n.setupPosition = (builder) => {
@@ -599,13 +609,17 @@ export function hairCardNode(m, n) {
   const colour = Fn(() => {
     // the cap: strands combed along it about half a millimetre apart (WP-SCALPHAIR: hairCards.json cap.stripes, was 900), opaque
     // inside the hairline
-    const capS = vCapS.div(max(length(vCapS), 1e-6));
-    const hcX = dot(vCapP, capS).mul(HAIR_CARDS.cap.stripes ?? 900), hcK = floor(hcX);
+    const hcX = capX, hcK = floor(hcX);
     // (WP-SCALPHAIR2: the strands' own cut, value and shift by the pixels a strand covers, cap.fine, as hairCardMaterial.js)
     const fine = smoothstep(CAP_FINE[0], CAP_FINE[1], float(1).div(max(fwidth(hcX), 1e-4))), hR = hcHash(vec2(hcK, 3.1));
     const th = hR.sub(0.5).mul(2).mul(solid.w).mul(fine).add(0.5);
-    const capA = smoothstep(th.sub(0.12), th.add(0.12), clamp(vLay.w, 0.0, 1.0));
-    const capC = p22(vRoot).mul(hR.sub(0.5).mul(0.3).mul(fine).add(0.87)).mul(float(1).sub(vary.w));
+    // (WP-HAIRSTRANDS2: under the strands, strandI.z 1, its edge uneven (cN, two octaves on its own place) and soft; its colour
+    // towards the tip's, the strands' own mass)
+    const CU = CAP_UNDER, on = strandI.z;
+    const en = cN(vCapP.mul(CU.scale[0])).mul(0.65).add(cN(vCapP.mul(CU.scale[1])).mul(0.35));
+    const te = en.sub(0.5).mul(CU.noise).add(CU.mid).add(hR.sub(0.5).mul(solid.w).mul(fine));
+    const capA = mix(smoothstep(th.sub(0.12), th.add(0.12), clamp(vLay.w, 0.0, 1.0)), smoothstep(te.sub(CU.soft), te.add(CU.soft), clamp(vLay.w, 0.0, 1.0)), on);
+    const capC = p22(mix(vRoot, vTip, on.mul(CU.tip))).mul(hR.sub(0.5).mul(0.3).mul(fine).add(0.87)).mul(float(1).sub(vary.w));
     // the card: its slot of the strand atlas (alpha, depth, root to tip, id)
     const hcU = clamp(vCard.x, 0.03, 0.97);
     const uvA = vec2(vLay.y.add(hcU).div(atlasI.x), clamp(vCard.y, 0.0, 1.0));
@@ -619,7 +633,7 @@ export function hairCardNode(m, n) {
     // a flyaway: one strand down the middle of its thin card
     const flyA = float(1).sub(smoothstep(0.12, 0.5, abs(vCard.x.sub(0.5)))).mul(float(1).sub(smoothstep(0.6, 1.0, vCard.y)));
     const flyC = mix(p22(vRoot), p22(vTip), vCard.y.mul(0.5).add(0.5));
-    const cap = vLay.z.greaterThan(0.5).and(vLay.z.lessThan(1.5)), fly = vLay.z.greaterThan(1.5);
+    const cap = capOn, fly = vLay.z.greaterThan(1.5);
     // (WP-HAIRSTRANDS) a strand from a guide (aLay.z 3): opaque across, its tip thinned by a hash cut along its own length
     const str = vLay.z.greaterThan(2.5);
     const strA = step(hcHash(vec2(vId.mul(97.3), floor(vCard.y.mul(strandI.y)))), float(1).sub(smoothstep(strandI.x, 1.0, vCard.y)));
@@ -628,14 +642,15 @@ export function hairCardNode(m, n) {
     const capK = float(1).sub(strandI.w.mul(clamp(vLay.w, 0.0, 1.0)));
     let a = select(cap, capA, select(fly, select(str, strA, flyA), cardA));
     let c = select(cap, capC.mul(capK), select(fly, select(str, strC, flyC), cardC)).mul(vId.sub(0.5).mul(2).mul(vary.x).add(1));
-    depthP.assign(select(cap, float(0), select(fly, float(1), T.y)));
+    depthP.assign(select(cap, on.mul(CU.depth), select(fly, float(1), T.y)));
     // (WP-AGESKIN2: the strand's own shift faded to the lock's mean where the strands are finer than a pixel)
     // (WP-SCALPHAIR: the cap's strands each their own shift, the stripe's hash)
     sid.assign(select(cap, mix(float(0.5), hR, fine), select(fly, vId, mix(T.w, 0.5, smoothstep(fade.x, fade.y, max(dd.x, dd.y))))));
     // (a single strand's share of the two highlights, aLay.w: a flyaway's 1, a brow hair's brows.spec; WP-BROWFIX2; WP-AGESKIN2:
     // by the fragment's own coverage, a strand's faint edge not lit as a whole strand)
     // (WP-SCALPHAIR: the cap, the roots under the cards, its share cap.spec, alphaI.w: whole, a broad sheen read as a pale bare scalp)
-    specK.assign(select(cap, alphaI.w, select(fly, clamp(vLay.w, 0.0, 1.0), float(1))).mul(smoothstep(edge.y, edge.z, a)).mul(select(cap, float(1).sub(strandI.w), float(1))));
+    // (WP-HAIRSTRANDS2: under the strands its share capUnder.spec, not cap.spec: the light along their mass)
+    specK.assign(select(cap, alphaI.w, select(fly, clamp(vLay.w, 0.0, 1.0), float(1))).mul(smoothstep(edge.y, edge.z, a)).mul(select(cap, float(1).sub(strandI.w).mul(mix(float(1), float(CU.spec).div(max(alphaI.w, 1e-3)), on)), float(1))));
     // the edge: the solid level cut hard (opaque clumps), else a still dither against the alpha (WP-AGESKIN2: sharpened first)
     const sa = smoothstep(solid.y, solid.z, a);
     a = select(solid.x.greaterThan(0.5), select(sa.lessThan(0.5), float(0), float(1)), a);
@@ -674,10 +689,13 @@ export function hairCardNode(m, n) {
   n.colorNode = Fn((builder) => (builder.material?.isShadowPassMaterial ? shadowOpacity : colour))();
   n.aoNode = mix(self.w, 1.0, clamp(vLay.x.add(depthP.mul(0.35)), 0.0, 1.0));
   // the strand's tangent in view space: the way the card's v (root to tip) runs on the screen (skinned as drawn)
+  // (WP-HAIRSTRANDS2: the cap's along its comb, square to its stripes' gradient on the surface: its v is 0 all over)
   const tangent = () => {
     const P = positionView, N = normalize(normalView);
     const dp1 = dFdx(P), dp2 = dFdy(P), dv1 = dFdx(vCard.y), dv2 = dFdy(vCard.y);
-    return normalize(cross(dp2, N).mul(dv1).add(cross(N, dp1).mul(dv2)).add(vec3(1e-7)));
+    const tv = normalize(cross(dp2, N).mul(dv1).add(cross(N, dp1).mul(dv2)).add(vec3(1e-7)));
+    const gx = cross(dp2, N).mul(dFdx(capX)).add(cross(N, dp1).mul(dFdy(capX)));
+    return select(capOn, normalize(cross(N, gx).add(vec3(1e-7))), tv);
   };
   return litWith(n, {
     cloud: false,

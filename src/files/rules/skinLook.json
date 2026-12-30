@@ -22,18 +22,19 @@
   },
   "mottle": {
     "_": "The skin's own uneven colour at the hand's scale (f cells a metre): × tint by k where the value noise is between e (all skin, every tier).",
-    "f": 9,
+    "_4": "WP-AGESKIN4 (the user's check 827; the lead's shot at 75: an even skin with a few blotchy patches): finer (f 9 → 14), softer (e 0.35-0.85 → 0.2-0.9) and fainter (k 0.5 → 0.4, old 0.8 → 0.5): an even, natural unevenness, not patches.",
+    "f": 14,
     "e": [
-      0.35,
-      0.85
+      0.2,
+      0.9
     ],
-    "k": 0.5,
+    "k": 0.4,
     "tint": [
       1.03,
       0.95,
       0.95
     ],
-    "old": 0.8
+    "old": 0.5
   },
   "old": {
     "_": "FEAT-455 stage 2 (WP-AGESKIN2; the lead's shot at 75: 'no age spots, the face still reads young'): the old skin's own look by the old ramp kO = smoothstep(ramp[0], ramp[1], his skin's age (uSkL.z, ageLook.json's skin curve)): 0 to 45 years (the skin curve's 0.25 there) and under, 1 by ~75, so 20 and 45 stay as they were. The face's wrinkles read it too (face.json wrinkles.old). spots: the age spots (solar lentigines), sparse brown patches where a value noise (f cells a metre) is between e, the colour × tint × kO (every skin part, every tier); mottle.old: the uneven colour's k × (1 + old × kO); face.dark.old: the under-eye's and the temples' darkness + old × kO; thin: the thin skin of old age (the temples, under the eyes: the regions' thin weight; the backs of the hands), paler and bluish, the colour × tint by kO × the weight (hand: the hands').",
@@ -42,15 +43,16 @@
       0.85
     ],
     "spots": {
-      "f": 30,
+      "_4": "WP-AGESKIN4: smaller and fewer (f 30 → 60 cells a metre: spots of ~5-8 mm, not 2 cm blotches; e 0.68 → 0.7) and a lighter brown (tint 0.78, 0.64, 0.5 → 0.84, 0.72, 0.6).",
+      "f": 60,
       "e": [
-        0.68,
+        0.7,
         0.8
       ],
       "tint": [
-        0.78,
-        0.64,
-        0.5
+        0.84,
+        0.72,
+        0.6
       ]
     },
     "thin": {
@@ -205,9 +207,10 @@
       "oil": 0.13
     },
     "dark": {
+      "_4": "WP-AGESKIN4 (the reference photos: darker under the eyes, more so at 85+): age 0.15 → 0.3 (his skin's age goes on rising to 90 years), old 0.3 → 0.45.",
       "k": 0.12,
-      "age": 0.15,
-      "old": 0.3,
+      "age": 0.3,
+      "old": 0.45,
       "tint": [
         0.55,
         0.7,
@@ -216,7 +219,8 @@
     },
     "red": {
       "_": "his skin's age's redness in the flush's amount (garment.js skinSurf's flush: .3 × the map × (.5 + .5 × the seed's flush + 1.3 × effort's + age × his skin's age))",
-      "age": 0.8
+      "_4": "WP-AGESKIN4 (the reference photos: an old man's skin ruddy, red on the nose and cheeks): 0.8 → 1.2.",
+      "age": 1.2
     }
   },
   "joints": {

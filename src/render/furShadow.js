@@ -41,7 +41,7 @@ export function furShellDepth({ key, decl, vertex, uniforms = {}, shell = 'aShel
 if (vFurSh > 0.001 && ${FUR_SHADOW.opacity.toFixed(3)} * pow(max(0.0, 1.0 - vFurSh), ${FUR_SHADOW.fade.toFixed(3)}) <= furIgn(gl_FragCoord.xy)) discard;`,
       );
   });
-  m.customProgramCacheKey = () => `fur-depth-${key}-v1`;
+  m.customProgramCacheKey = () => `fur-depth-${key}-v2`;
   return m;
 }
 

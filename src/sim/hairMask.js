@@ -1,5 +1,5 @@
 /**
- * Hair growth zones (FEAT-417, WP-HAIRZONE1: stage 1 of docs/plans/hair-growth-brushes.md): where a hair system grows,
+ * Hair growth zones (FEAT-417, WP-HAIRZONE1: stage 1 of docs/plans/history/hair-growth-brushes.md): where a hair system grows,
  * painted, and what grows there. Pure JS (no three.js, no DOM): the groom keeps the zones (sim/groom.js normalizeGroom:
  * `groom.zones`), the assistant paints them (editor/assistantAuthoring.js paintHair, setHairZone), the generators read
  * them from stage 2 on (the beard's cards, the scalp's strands, the brows, the body hair's chart texture).
