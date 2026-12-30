@@ -116,7 +116,7 @@ test('the pile\'s geometry: the garment\'s attributes shared, the groom shells\'
   assert.equal(A.length, n * 4);
   for (let i = 0; i < n; i++) {
     assert.ok(A[i * 4] > P.len * 0.8 && A[i * 4] < P.len * 1.2, 'its length');
-    assert.equal(A[i * 4 + 1], P.dens);
+    assert.ok(Math.abs(A[i * 4 + 1] - P.dens) < 1e-6, 'its density (a Float32)');
     const d = [D[i * 4], D[i * 4 + 1], D[i * 4 + 2]];
     assert.ok(Math.abs(Math.hypot(...d) - 1) < 1e-5, 'a unit way');
     assert.ok(d[0] * N[i * 3] + d[1] * N[i * 3 + 1] + d[2] * N[i * 3 + 2] > 0.2, 'out of the cloth');
@@ -154,12 +154,13 @@ test('each frame: the glitter\'s uniforms and the pile\'s shells by the tier and
   assert.equal(U.y, CLOTH_KINDS.tiers.ultra.dust);
   assert.equal(cot.mat.userData.cloth.uGlt2.value.y, 0, 'not glitter: untouched');
   // the same pile again next frame (not made again)
-  const p0 = fur.pile;
+  const p0 = fur.pile, n0 = p0.geometry.instanceCount;
   clothKindsFrame(rig, 0.5, 'ultra');
   assert.equal(fur.pile, p0);
   // a lower tier: fewer shells, less glitter
   clothKindsFrame(rig, 0.5, 'medium');
-  assert.ok(fur.pile.geometry.instanceCount < p0.geometry.instanceCount || fur.pile.geometry.instanceCount === 1);
+  assert.equal(fur.pile, p0, 'the same pile, its count changed');
+  assert.ok(fur.pile.geometry.instanceCount < n0, 'fewer shells on medium');
   assert.equal(glt.mat.userData.cloth.uGlt2.value.y, 0, 'no dust on medium');
   assert.equal(glt.mat.userData.cloth.uGlt2.value.x, CLOTH_KINDS.tiers.medium.glitter);
   // low, far, his far meshes, his garment hidden: none
