@@ -7,10 +7,17 @@
  * matrices, the scalp.
  *
  *   init(shots)                    the rules' shots (size, background, floor, camera)
+ *   pose(dataUrl)                  MediaPipe's Pose Landmarker on the picture (objects/photoPose.js; its runtime and
+ *                                  model from their CDNs, the first time) → its pose, or null (WP-PICPERSON)
+ *   pixels(dataUrl)                the picture's pixels as a PNG data URL (a JPEG decoded for node)
  *   libraryPicture(picture)        the library's pirate (made by code) from the front on white, keyed pure white: a PNG
  *   picture(dataUrl)               the input picture letterboxed to the frames' size
  *   shot(kind, state)              'mesh' | 'clean' { glb (base64) }, 'sized' { size }, 'rigged' { rig }, 'clothed'
- *                                  { worn: [{ id, bone, matrix }] }, 'groomed' { hair }, 'bench' → a PNG data URL
+ *                                  { worn: [{ id, bone, matrix }] }, 'groomed' { hair }, 'bench' → a PNG data URL;
+ *                                  WP-PICPERSON: 'subject' { picture, pose, kind, label, found } (the picture, its
+ *                                  landmarks and what it shows), 'person' | 'dressed' { agent } (the blank person shaped,
+ *                                  then dressed: the operator's figure, ai/agents.js agent), 'animal' { entry, height }
+ *                                  (the species' library model at its height); 'bench' after them shows what was made
  *   frame({ turn, clip, t })       one frame of the turntable or a clip → { url, move (m: its hands and feet from where
  *                                  they stand) }
  */
@@ -27,7 +34,7 @@ import { mat } from '../src/render/materials.js';
 const BASE = `/${PROJECT_LIBRARY.base}`;
 const log = (t) => (document.getElementById('log').textContent += `${t}\n`);
 const store = modelStore();
-const S = { shots: null, floor: null, placed: null, size: null, F: null, helper: null, worn: [], hair: null, rest: null };
+const S = { shots: null, floor: null, placed: null, size: null, F: null, helper: null, worn: [], hair: null, rest: null, fig: null, model: null, figRest: null };
 let index = null;
 
 /** The library's index read once; the store told where the objects' files are (as tools/objectThumbs.js). */
@@ -159,7 +166,134 @@ function onBone(bone, obj) {
   return at;
 }
 
+/* ---------- WP-PICPERSON: what the picture shows, the person made, the animal ---------- */
+
+/** An image (a data URL) decoded on a canvas. */
+async function canvasOf(dataUrl) {
+  const img = new Image();
+  img.src = dataUrl;
+  await img.decode();
+  const c = Object.assign(document.createElement('canvas'), { width: img.naturalWidth, height: img.naturalHeight });
+  c.getContext('2d').drawImage(img, 0, 0);
+  return c;
+}
+/** MediaPipe's Pose Landmarker on the picture: its pose ({ lm, box, aspect }) or null (no one found). */
+async function pose(dataUrl) {
+  const c = await canvasOf(dataUrl);
+  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+  const { detectPhotoPose } = await import('../src/objects/photoPose.js');
+  return detectPhotoPose({ data: d.data, w: c.width, h: c.height });
+}
+/** The picture's pixels as a PNG (a JPEG decoded here for node's reader). */
+async function pixels(dataUrl) {
+  return (await canvasOf(dataUrl)).toDataURL('image/png');
+}
+/** The picture letterboxed, its landmarks and its bones drawn, what it shows written under it. */
+async function subjectShot(st) {
+  const url = await picture(st.picture);
+  const c = await canvasOf(url);
+  const x = c.getContext('2d');
+  const src = await canvasOf(st.picture);
+  const T = S.shots;
+  const k = Math.min(T.width / src.width, T.height / src.height) * 0.92;
+  const w = src.width * k, h = src.height * k, ox = (T.width - w) / 2, oy = (T.height - h) / 2;
+  const at = (i) => [ox + st.pose.lm[i][0] * w, oy + st.pose.lm[i][1] * h];
+  if (st.pose?.lm?.length === 33) {
+    const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 31], [28, 32], [7, 8], [9, 10]];
+    x.strokeStyle = '#4fd1ff';
+    x.lineWidth = 2;
+    for (const [a, b] of BONES) {
+      const p = at(a), q = at(b);
+      x.beginPath();
+      x.moveTo(...p);
+      x.lineTo(...q);
+      x.stroke();
+    }
+    x.fillStyle = '#ffd34f';
+    for (let i = 0; i < 33; i++) {
+      const p = at(i);
+      x.beginPath();
+      x.arc(p[0], p[1], 3, 0, 2 * Math.PI);
+      x.fill();
+    }
+  }
+  x.fillStyle = 'rgba(0,0,0,0.55)';
+  x.fillRect(0, T.height - 64, T.width, 64);
+  x.fillStyle = '#fff';
+  x.font = '600 24px system-ui';
+  x.fillText(st.label ?? st.kind, 20, T.height - 36);
+  x.font = '15px system-ui';
+  x.fillText(String(st.found ?? '').slice(0, 150), 20, T.height - 12);
+  return c.toDataURL('image/png');
+}
+/** The operator's figure of an agent (the blank person shaped, or dressed): his kit, his looks and clothes, his body. */
+async function agentFigure(agent) {
+  const { loadOperatorAssets, OperatorFigure } = await import('../src/operator/rig.js');
+  const { dressFigure } = await import('../src/render/people.js');
+  const { ownBody } = await import('../src/sim/body.js');
+  const { normalizeAgent } = await import('../src/ai/agents.js');
+  const A = await loadOperatorAssets({ lod: 'game', sync: true });
+  const a = normalizeAgent(agent);
+  S.fig?.dispose?.();
+  const f = new OperatorFigure(A, { zones: false, loadout: 'unarmed' });
+  f.autoFlash = false;
+  if (a.kit) f.setLoadout(a.kit);
+  dressFigure(f, a);
+  if (ownBody(a.body)) f.setBody(a.body);
+  f.play('idle', { force: true });
+  // (a few frames: his clothes draped and settled before the picture)
+  for (let i = 0; i < 30; i++) {
+    f.update(1 / 30);
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  f.group.updateMatrixWorld(true);
+  S.fig = f;
+  S.figRest = Object.fromEntries(['handL', 'handR', 'footL', 'footR'].map((b) => [b, f.group.worldToLocal(f.bones[b].getWorldPosition(new THREE.Vector3()))]));
+  return f;
+}
+/** The species' library model on the bench, standing at its height. */
+async function animalModel(entryId, height) {
+  const model = await libraryModel(entryId);
+  const box = new THREE.Box3().setFromObject(model);
+  const h = box.max.y - box.min.y;
+  const g = new THREE.Group();
+  g.add(model);
+  if (h > 1e-6) model.scale.multiplyScalar(height / h);
+  model.updateMatrixWorld(true);
+  const b2 = new THREE.Box3().setFromObject(model);
+  model.position.set(-(b2.min.x + b2.max.x) / 2, -b2.min.y, -(b2.min.z + b2.max.z) / 2);
+  g.updateMatrixWorld(true);
+  model.traverse((m) => m.isMesh && (m.castShadow = m.receiveShadow = true));
+  S.model = g;
+  return g;
+}
+/** What was made, on the bench: the person's figure, the animal, else the sized mesh. */
+function made() {
+  if (S.fig) return S.fig.group;
+  if (S.model) return S.model;
+  if (S.placed && S.size) {
+    const h = new THREE.Group();
+    h.matrixAutoUpdate = false;
+    h.matrix.copy(boneFrameMatrix(S.size));
+    h.add(S.placed);
+    const g = new THREE.Group();
+    g.add(h);
+    S.model = g;
+    return g;
+  }
+  return null;
+}
+
 async function shot(kind, st = {}) {
+  if (kind === 'subject') return subjectShot(st);
+  if (kind === 'person' || kind === 'dressed') return render((await agentFigure(st.agent)).group);
+  if (kind === 'animal') return render(await animalModel(st.entry, st.height));
+  if (kind === 'bench' && !S.F) {
+    const m = made();
+    if (!m) throw new Error('nothing made to show');
+    m.rotation.y = 0;
+    return render(m);
+  }
   if (kind === 'mesh' || kind === 'clean') {
     S.placed = await loadGlb(st.glb);
     const url = await render(S.placed);
@@ -220,6 +354,25 @@ async function shot(kind, st = {}) {
 
 /** One frame: the person turned by turn (rad) in its clip at t (s). */
 async function frame({ turn = 0, clip = 'stand', t = 0 }) {
+  // (WP-PICPERSON: the person's figure in his clip, or the animal or the object turned)
+  if (!S.F) {
+    const m = made();
+    if (!m) throw new Error('nothing made to turn');
+    let move = 0;
+    if (S.fig) {
+      const f = S.fig;
+      if (f.shown !== (clip === 'stand' ? 'idle' : clip) || t === 0) f.play(clip === 'stand' ? 'idle' : clip, { force: true, restart: true });
+      if (t > 0) f.update(t - (f.picT ?? 0));
+      f.picT = t;
+      const v = new THREE.Vector3();
+      f.group.rotation.y = 0;
+      f.group.updateMatrixWorld(true);
+      for (const [b, p] of Object.entries(S.figRest ?? {})) move = Math.max(move, f.group.worldToLocal(f.bones[b].getWorldPosition(v)).distanceTo(p));
+    }
+    m.rotation.y = turn;
+    m.updateMatrixWorld(true);
+    return { url: await render(m), move };
+  }
   posePerson(S.F, clip, t);
   S.F.root.rotation.y = turn;
   S.F.root.updateMatrixWorld(true);
@@ -230,4 +383,4 @@ async function frame({ turn = 0, clip = 'stand', t = 0 }) {
   return { url, move };
 }
 
-window.personShots = { init, libraryPicture, picture, shot, frame, ready: true };
+window.personShots = { init, libraryPicture, picture, pose, pixels, shot, frame, ready: true };

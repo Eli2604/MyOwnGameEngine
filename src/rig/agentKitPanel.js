@@ -1,7 +1,7 @@
 import { mk } from '../ui/dom.js';
 import {
   HAND_WEAPONS, WEAPON_GROUPS, dualOk, SHIELD_KINDS, SHIELD_MATS, DESIGNS, TOOLS, ARMOUR_LAYERS, ARMOUR_ORDER, ARMOUR_METALS, OVER, FOOTWEAR, footSpecOf, WANDS,
-  HEADGEAR, FACEGEAR, ACCESSORIES, LIMBS, LIMB_STATES, MARK_SPOTS, TATTOOS, JEWELLERY, MAX_IMAGE, normalizeGear, normalizeMarks, limbEffects, scarAt, imageOk, KIT_ITEMS, setKitItem, ANIMAL_CLOTH, ANIMAL_BAGS,
+  HEADGEAR, FACEGEAR, ACCESSORIES, LIMBS, LIMB_STATES, MARK_SPOTS, TATTOOS, JEWELLERY, MAX_IMAGE, normalizeGear, normalizeMarks, limbEffects, scarAt, imageOk, KIT_ITEMS, setKitItem, ANIMAL_CLOTH, ANIMAL_BAGS, PISTOLS, HOLSTERS,
 } from '../ai/agentKit.js';
 import { loadSummary } from '../ai/loadout.js';
 import { knows } from '../ai/skills.js';
@@ -203,6 +203,12 @@ export function mountKitSection(el, o) {
       if (G.offhand) notes.push(can('dualWield') ? 'he fights with both (two weapons at once)' : 'the second is carried: his tree has not two weapons at once');
       if (W.hands === 2 && limbEffects(G).twoHands === false) notes.push('one arm is dead: a one-handed grip, weaker');
       if (notes.length) d.append(mk('p', 'hint', notes.join('; ') + '.'));
+    }
+    // his own pistol and where it rides (a kit from the blank person, WP-REBASE: the pirate's flintlock in a leather holster
+    // on his belt; a soldier's is the 9 mm in his thigh holster)
+    if (K.sidearm === 'pistol' && K.base === 'person') {
+      d.append(field('Pistol', sel(Object.entries(PISTOLS).map(([k, X]) => [k, X.label]), G.pistol ?? 'modern', (v) => setGear({ pistol: v === 'modern' ? undefined : v }), 'pistol'), 'Its look (a library object); it fights as the loadout\'s pistol'));
+      d.append(field('Holster', sel(Object.entries(HOLSTERS).map(([k, X]) => [k, X.label]), G.holster ?? 'none', (v) => setGear({ holster: v === 'none' ? undefined : v }), 'holster'), 'Where his pistol rides at his right hip'));
     }
 
     /* shield */

@@ -1,0 +1,62 @@
+{
+ "format": "ictFar",
+ "v": 1,
+ "about": "The ICT head's far rung (WP-NOSCULPTHEAD, FEAT-373): baked by scripts/bakeIctFar.mjs from head.json and head.bin (src/files/rules/ictFar.json), read by src/operator/ictFar.js.",
+ "head": {
+  "n": 25959,
+  "bytes": 5852784
+ },
+ "faces": 4000,
+ "counts": {
+  "full": 50996,
+  "near": 32328,
+  "kept": 30168,
+  "far": 3999,
+  "vertices": 2041,
+  "skin": 1620,
+  "cap": 404,
+  "sculptedLow": 5392
+ },
+ "n": 2041,
+ "nt": 3999,
+ "skinEnd": 1620,
+ "bytes": 103600,
+ "blocks": {
+  "src": {
+   "o": 0,
+   "n": 2041
+  },
+  "idx": {
+   "o": 4084,
+   "n": 11997
+  },
+  "H": {
+   "o": 28080,
+   "n": 6123
+  },
+  "id": {
+   "o": 52572,
+   "n": 2041
+  },
+  "uv": {
+   "o": 60736,
+   "n": 4082
+  },
+  "ao": {
+   "o": 77064,
+   "n": 2041
+  },
+  "lip": {
+   "o": 85228,
+   "n": 2041
+  },
+  "cap": {
+   "o": 93392,
+   "n": 2041
+  },
+  "capV": {
+   "o": 95436,
+   "n": 2041
+  }
+ }
+}

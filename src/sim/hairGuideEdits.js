@@ -32,6 +32,17 @@ function rgbHex(c) { return '#' + c.map((x) => Math.round(Math.max(0, Math.min(1
  *   mirrorOf(guides, i)                     → (WP-HAIRSTRAND2) the guide across the head's middle from i (-1: none, or i on it)
  *   mirrorClump(guides, clump)              → the clump's partners not in it: [[index, weight], …] (an edit made on them mirrored)
  *   mirrorDir(d)                            → a head-local step mirrored across the head's middle (x negated)
+ *
+ * WP-BEARDGROOM (FEAT-374, the user's answers 653-654): the hair painted on the face (the beard and its painted zones, the
+ * brows) has guides too (operator/hairCards.js faceGuideArrays, a guide's `face` its zone); their edits are kept in the same
+ * list, each tagged z ('beard' | 'brows', hairGuideEdit.json face.zones), k in face.len (past the painted 8 cm cap). An edit
+ * is matched, clumped and mirrored only among the guides of its own zone (the scalp's: no z), so a sideburn's edit never
+ * lands on the temple's hair:
+ *   guideZone(guide | edit)                 → its zone (null: the scalp's)
+ *   scalpEdits(list), faceEdits(list, zone) → the scalp's edits (no z), a face zone's
+ *   faceEditField(edits, h, reach)          → what a face zone's edits do at a head-local root h: { wgt, k, w, off } or null
+ * A guide may carry its own collide (L.collide, its zone's) and its own way of growing longer (L.grow(k) → its points as
+ * long × k: a beard that hangs past face.long.from), both used by applyGuideEdits in place of the set's.
  */
 export const GUIDE_EDIT = RULES;
 export const GUIDE_SECTIONS = Object.keys(RULES.sections);
@@ -43,12 +54,19 @@ const round = (v, d = RULES.digits) => {
   return r === 0 ? 0 : r;
 };
 const vec3 = (v) => Array.isArray(v) && v.length === 3 && v.every(fin);
+const FACE = RULES.face;
+/** (WP-BEARDGROOM) A guide's or an edit's zone: a face zone ('beard', 'brows') or null (the scalp's). */
+export const guideZone = (o) => (o?.face ?? o?.z ?? null) || null;
 
 /** One edit cleaned, or null (nothing left to do). */
 function cleanEdit(e) {
   if (!e || typeof e !== 'object' || !vec3(e.at)) return null;
   const o = { at: e.at.map((x) => round(x)) };
-  if (fin(e.k) && Math.abs(e.k - 1) > 1e-3) o.k = round(clamp(e.k, RULES.len[0], RULES.len[1]), 3);
+  // (WP-BEARDGROOM: a face zone's edit tagged with it, lengthened in its own range: past the painted 8 cm cap)
+  const z = typeof e.z === 'string' && FACE?.zones?.includes(e.z) ? e.z : null;
+  if (z) o.z = z;
+  const KL = z ? FACE.len : RULES.len;
+  if (fin(e.k) && Math.abs(e.k - 1) > 1e-3) o.k = round(clamp(e.k, KL[0], KL[1]), 3);
   if (fin(e.w) && Math.abs(e.w - 1) > 1e-3) o.w = round(clamp(e.w, RULES.width[0], RULES.width[1]), 3);
   if (typeof e.x === 'string' && e.x !== 'flat' && RULES.sections[e.x]) o.x = e.x;
   const col = typeof e.c === 'string' ? e.c : (typeof e.colour === 'string' ? e.colour : null);
@@ -68,7 +86,7 @@ export function normalizeGuideEdits(list) {
   for (const e of list) {
     const o = cleanEdit(e);
     if (!o) continue;
-    const k = o.at.join(',');
+    const k = o.at.join(',') + (o.z ? '|' + o.z : '');
     if (seen.has(k)) out[seen.get(k)] = o;
     else (seen.set(k, out.length), out.push(o));
   }
@@ -92,7 +110,10 @@ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 export function matchGuideEdits(guides, edits, match = RULES.match) {
   const pairs = [];
   (edits ?? []).forEach((e, ei) => {
+    const z = guideZone(e);
     for (let i = 0; i < guides.length; i++) {
+      // (WP-BEARDGROOM: an edit finds its guide among its own zone's alone)
+      if (guideZone(guides[i]) !== z) continue;
       const d = dist(rootOf(guides[i]), e.at);
       if (d <= match) pairs.push([d, i, ei]);
     }
@@ -119,12 +140,13 @@ export function applyGuideEdits(guides, edits, collide = null) {
   for (const [gi, ei] of M) {
     const L = guides[gi], e = edits[ei], k = e.k ?? 1;
     L.raw = L.pts;
-    L.base = k === 1 ? L.pts.map((p) => p.slice()) : lengthened(L.pts, k);
-    const side = (L.r?.h?.[0] ?? 0) >= 0 ? 1 : -1;
+    // (WP-BEARDGROOM: a guide that grows longer its own way, a beard hanging past face.long.from, and keeps off its own colliders)
+    L.base = k === 1 ? L.pts.map((p) => p.slice()) : L.grow ? L.grow(k) : lengthened(L.pts, k);
+    const side = (L.r?.h?.[0] ?? 0) >= 0 ? 1 : -1, co = L.collide ?? collide;
     L.pts = L.base.map((p, s) => {
       const o = e.off?.[s];
       const q = o ? [p[0] + o[0], p[1] + o[1], p[2] + o[2]] : p.slice();
-      return s > 0 && (o || k !== 1) && collide ? collide(q, L.pad ?? 0.002, side) : q;
+      return s > 0 && (o || k !== 1) && co ? co(q, L.pad ?? 0.002, side) : q;
     });
     L.rawLen = L.len ?? 0;
     L.len = L.rawLen * k;
@@ -147,9 +169,11 @@ export function sectionTurn(S, order, tt) {
  * its very root (within a millimetre: an edit just made for it), never a neighbour's.
  */
 export function editAt(edits, L) {
-  if (L.edit != null && edits?.[L.edit] && dist(edits[L.edit].at, rootOf(L)) <= RULES.match) return L.edit;
+  const z = guideZone(L);
+  if (L.edit != null && edits?.[L.edit] && guideZone(edits[L.edit]) === z && dist(edits[L.edit].at, rootOf(L)) <= RULES.match) return L.edit;
   let best = -1, d = 0.001;
   (edits ?? []).forEach((e, i) => {
+    if (guideZone(e) !== z) return;
     const di = dist(e.at, rootOf(L));
     if (di <= d) (d = di), (best = i);
   });
@@ -159,7 +183,8 @@ export function editAt(edits, L) {
 export function withGuideEdit(edits, L, fn) {
   const list = (edits ?? []).map((e) => ({ ...e, off: e.off?.map((p) => p.slice()) }));
   const i = editAt(list, L);
-  const e = i >= 0 ? list[i] : { at: rootOf(L).map((x) => round(x)) };
+  const z = guideZone(L);
+  const e = i >= 0 ? list[i] : z ? { at: rootOf(L).map((x) => round(x)), z } : { at: rootOf(L).map((x) => round(x)) };
   const o = fn(e) ?? e;
   if (i >= 0) list[i] = o;
   else list.push(o);
@@ -186,15 +211,18 @@ export function pullGuide(e, L, d, wgt = 1) {
   const t = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], tl = Math.hypot(...t) || 1;
   const along = (d[0] * t[0] + d[1] * t[1] + d[2] * t[2]) / tl;
   const len = L.len || 1e-3, k0 = e.k ?? 1;
-  return { ...e, k: clamp(k0 * (1 + (along * wgt) / len), RULES.len[0], RULES.len[1]) };
+  // (WP-BEARDGROOM: a face zone's guide in its own range, past the painted cap)
+  const KL = guideZone(L) ? FACE.len : RULES.len;
+  return { ...e, k: clamp(k0 * (1 + (along * wgt) / len), KL[0], KL[1]) };
 }
 /** The guides whose roots are within radius of guide i's: [[index, weight]] (i first, 1; edgeW at the edge). */
 export function clumpOf(guides, i, radius) {
   const out = [[i, 1]];
   if (!(radius > 0)) return out;
-  const r0 = rootOf(guides[i]), eW = RULES.clump.edgeW;
+  const r0 = rootOf(guides[i]), eW = RULES.clump.edgeW, z = guideZone(guides[i]);
   guides.forEach((L, k) => {
-    if (k === i) return;
+    // (WP-BEARDGROOM: a clump of its own zone's guides alone)
+    if (k === i || guideZone(L) !== z) return;
     const d = dist(rootOf(L), r0);
     if (d <= radius) out.push([k, 1 - (1 - eW) * (d / radius) ** 2]);
   });
@@ -209,10 +237,10 @@ export function clumpOf(guides, i, radius) {
 export function mirrorOf(guides, i, M = RULES.mirror) {
   const r = rootOf(guides[i]);
   if (Math.abs(r[0]) < M.centre) return -1;
-  const m = [-r[0], r[1], r[2]];
+  const m = [-r[0], r[1], r[2]], z = guideZone(guides[i]);
   let best = -1, bd = M.match;
   guides.forEach((L, k) => {
-    if (k === i) return;
+    if (k === i || guideZone(L) !== z) return;
     const d = dist(rootOf(L), m);
     if (d <= bd) (bd = d), (best = k);
   });
@@ -230,3 +258,36 @@ export function mirrorClump(guides, clump, M = RULES.mirror) {
 }
 /** A head-local step mirrored across the head's middle. */
 export const mirrorDir = (d) => [-d[0], d[1], d[2]];
+
+/* ---------- the face's hair (WP-BEARDGROOM) ---------- */
+/** The scalp's edits (those with no zone), null when none. */
+export function scalpEdits(list) {
+  const o = (list ?? []).filter((e) => !guideZone(e));
+  return o.length ? o : null;
+}
+/** A face zone's edits ('beard', 'brows'), null when none. */
+export function faceEdits(list, zone) {
+  const o = (list ?? []).filter((e) => guideZone(e) === zone);
+  return o.length ? o : null;
+}
+/**
+ * What a face zone's edits (faceEdits) do at a head-local root h: those within reach (face.reach), each weighed 1 at its root
+ * to 0 at the reach (a smooth bump) → { wgt (their weight, 1 at most), k (× length), w (× width), off (the tips' moves,
+ * head-local m) } or null (none near). The beard's and the brows' cards read it (operator/hairCards.js).
+ */
+export function faceEditField(edits, h, reach = FACE.reach) {
+  if (!edits?.length) return null;
+  let tw = 0, k = 0, w = 0, ox = 0, oy = 0, oz = 0;
+  for (const e of edits) {
+    const d = Math.hypot(e.at[0] - h[0], e.at[1] - h[1], e.at[2] - h[2]);
+    if (d >= reach) continue;
+    const q = 1 - (d / reach) ** 2, wi = q * q;
+    tw += wi;
+    k += wi * (e.k ?? 1);
+    w += wi * (e.w ?? 1);
+    const tip = e.off?.at(-1);
+    if (tip) (ox += wi * tip[0]), (oy += wi * tip[1]), (oz += wi * tip[2]);
+  }
+  if (tw < 1e-4) return null;
+  return { wgt: Math.min(1, tw), k: k / tw, w: w / tw, off: [ox / tw, oy / tw, oz / tw] };
+}

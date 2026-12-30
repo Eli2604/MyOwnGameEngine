@@ -197,7 +197,7 @@ test('compareRows: two runs side by side', () => {
   assert.deepEqual([hi.a, hi.b], ['A/pasture-high.png', 'B/pasture-high.png']);
   const lo = rows.find((r) => r.shot === 'pasture' && r.tier === 'low');
   assert.deepEqual([lo.a, lo.b], [null, 'B/pasture-low.png']);
-  assert.equal(compareRows(a, b, { tier: 'high' }).length, BENCH.shots.length);
+  assert.equal(compareRows(a, b, { tier: 'high' }).length, BENCH.shots.filter((s) => shotTiers(s).includes('high')).length); // (the Rig's WP-REBASE shots: ultra, medium, lowest)
 });
 
 /* ---------- WP-BENCHFIX (FEAT-329): the agent shown, its framing, the coats' and the shore's cameras ---------- */

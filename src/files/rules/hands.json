@@ -1,9 +1,34 @@
 {
-  "_": "Hands sculpted (FEAT-378, WP-HANDSCULPT; sim/handShape.js, operator/handSculpt.js, operator/handShader.js, render/tslHand.js). A figure's looks.hands: each finger's length and thickness (its role for both hands, or one digit by its id), the nails' length past the fingertip and their shape, the nails' polish (a colour and gloss, for all, a hand or one nail), the hand's fat. Laid over the baked hands (sculpt.js handsBare) after the bake: nothing re-sculpted. WP-HANDSPLIT: the anatomy (fingers, fat) kept with the body (body.hands), the styling (nails, polish) with the looks (looks.hands).",
+  "_": "Hands sculpted (FEAT-378, WP-HANDSCULPT; sim/handShape.js, operator/handSculpt.js, operator/handShader.js, render/tslHand.js). A figure's looks.hands: each finger's length and thickness (its role for both hands, or one digit by its id), the nails' length past the fingertip and their shape, the nails' polish (a colour and gloss, for all, a hand or one nail), the hand's fat. Laid over the baked hands (sculpt.js handsBare) after the bake: nothing re-sculpted. WP-HANDSPLIT: the anatomy (fingers, fat) kept with the body (body.hands), the styling (nails, polish) with the looks (looks.hands). WP-HANDLOD: no fat of the hand's own: the body's (fat below).",
   "lod": {
-    "_": "by the figure's rung (render/people.js RUNG: 0 close, 1 near, 2 figure, 3 crowd): his own hands' design (the shaped mesh and bones: fingers, long nails, fat; ~130 ms a design) up to rung design, the relief through the skin (the knuckles' bones, tendons, veins: uHd) up to rung relief; past them the shared sculpt's hands, no relief (the polish, a uniform, kept)",
+    "_": "by the figure's rung (render/people.js RUNG: 0 close, 1 near, 2 figure, 3 crowd): his own hands' design (the shaped mesh and bones: fingers, long nails, fat; ~130 ms a design) up to rung design, the relief through the skin (the knuckles' bones, tendons, veins: uHd) up to rung relief; past them the shared sculpt's hands, no relief (the polish, a uniform, kept); the skin's fine relief (skin below: the knuckles' wrinkles, the palm's lines, the fingers' creases; WP-HANDSKIN) up to rung skin only, the close rung",
     "design": 1,
-    "relief": 1
+    "relief": 1,
+    "skin": 0
+  },
+  "skin": {
+    "_": "The hand's fine relief close up (WP-HANDSKIN, FEAT-378; operator/handShader.js handFine (WebGL), render/tslHand.js (WebGPU), handFineAt in JS): at lod.skin's rung only (uHd.w 2) and where the skin's fine detail is on (uSkM.z: the tier's close rung). fade: the frequency (per m) by which the pixel's footprint fades it all (shader.js aF: none where finer than the pixel). wrinkles: the wrinkles across the back of each finger joint, a band (its half-width band, m) of grooves every period (m), their phase wavered by jitter (m) with a noise of frequency jitterF, bowed towards the side by bow × (its offset across / the radius)² × the radius; across [full, gone] the offset across the finger / its radius; reach: none further out of the bone's axis than this × its radius (the palm or another finger under a joint not taken); side [none, full] how far out of the finger's back (its offset / the radius); depth (m) at strength 1, × (base + age × the skin's age, uSkL.z): stronger with age; dark their shadow in the colour. Static: the wrinkles do not stretch as the finger bends (the fragment has no finger's bend). joints: per bone (prox: a finger's first phalanx, from its knuckle; mid: its second, from the middle joint; thumb: the thumb's first phalanx, from its knuckle) its start and its end: back the wrinkles' strength, palm the flexion crease's, at where the crease lies from the joint along the bone (m: the finger's base crease past the knuckle), sep a double crease's half gap (m; 0 one line). creases: the palm side's flexion creases, w their half-width (m), depth (m), dark. palm: the palm's main lines in the palm's own frame (u across it: -1 the index's side, 1 the little finger's; v along it: -1 by the wrist, 1 by the knuckles; sculpt.js bareHandOf palmF and palm), each a curve through three points [u, v] (by: 'u' v a function of u, 'v' u a function of v) over that coordinate's range of its points (fading in from ends[0] before its first to ends[1] past it, out the same at its last), k its strength; side [none, full] how far out of the palm's middle (m) towards its face; w the half-width (m), depth (m) at k 1, dark. (The pores and the skin's fine criss-cross are the whole skin's at the close rung, operator/garment.js skinSurf and render/tslSkin.js skinBase, the hands' too; the age's fine crepe skinShader.js skinDetail's.) All in the figure's uniform uHH after the hair's bones (operator/skinShader.js HAND_BONE_UNIFORM), not as program text.",
+    "fade": 900,
+    "wrinkles": { "period": 0.0011, "band": 0.0032, "jitter": 0.0003, "jitterF": 700, "bow": 0.35, "reach": 1.6, "across": [0.5, 0.95], "side": [0.2, 0.6], "depth": 0.00006, "base": 0.6, "age": 0.9, "dark": 0.07 },
+    "joints": {
+      "prox": { "back": [0.55, 0], "palm": [1, 0], "at": [0.012, 0], "sep": [0, 0] },
+      "thumb": { "back": [0.45, 0.85], "palm": [0.8, 1], "at": [0.003, 0], "sep": [0, 0.0008] },
+      "mid": { "back": [1, 0.6], "palm": [1, 0.9], "at": [0, 0], "sep": [0.0009, 0] }
+    },
+    "creases": { "w": 0.00045, "depth": 0.00012, "dark": 0.12 },
+    "palm": {
+      "side": [0.002, 0.006],
+      "ends": [0.08, 0.04],
+      "w": 0.00045,
+      "depth": 0.00016,
+      "dark": 0.12,
+      "lines": [
+        { "n": "the heart line (distal transverse crease)", "by": "u", "pts": [[-0.5, 1.0], [0.2, 0.8], [1.05, 0.62]], "k": 1 },
+        { "n": "the head line (proximal transverse crease)", "by": "u", "pts": [[-1.0, 0.45], [-0.1, 0.3], [0.65, 0.05]], "k": 0.9 },
+        { "n": "the life line (the thenar crease)", "by": "v", "pts": [[-0.35, -1.4], [-0.5, -0.3], [-0.97, 0.45]], "k": 1 },
+        { "n": "the wrist's crease", "by": "u", "pts": [[-0.8, -1.75], [0, -1.72], [0.8, -1.75]], "k": 0.6 }
+      ]
+    }
   },
   "fingers": [
     "thumb",
@@ -73,7 +98,7 @@
     ]
   },
   "fat": {
-    "_": "the hand's fat (0 lean .. 1 plump): neutral is the sculpt's; inflate (m) the skin out along its normal at 1 over neutral (in at 0), faded to none at the wrist (wrist: along the hand from the wrist, its knuckles 1); the body's fat (sim/bodyLayers.js fat.total) read as the hand's when the hand sets none (fromBody: the fat at each body fat; the relief only)",
+    "_": "the hand's fat (0 lean .. 1 plump): neutral is the sculpt's; inflate (m) the skin out along its normal at 1 over neutral (in at 0), faded to none at the wrist (wrist: along the hand from the wrist, its knuckles 1). WP-HANDLOD (the user's answers 705, 706: the body's fat, age and stiffness across the whole human): the hand has no fat of its own (an old save's body.hands.fat or looks.hands.fat is read and dropped); the body's fat (sim/bodyLayers.js fat.total) read as the hand's (fromBody: the hand's fat at each body fat), for the mesh (in steps of fromBody.step: designs shared; sim/handShape.js withBodyFat) and the relief through the skin",
     "min": 0,
     "max": 1,
     "neutral": 0.4,
@@ -92,7 +117,8 @@
         0.08,
         0.4,
         0.95
-      ]
+      ],
+      "step": 0.1
     }
   },
   "cache": {

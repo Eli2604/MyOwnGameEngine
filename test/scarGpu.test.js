@@ -109,8 +109,9 @@ test('the ICT head on WebGPU: the old scar\'s constant and mix as the twin\'s, a
   assert.match(h.fs, /clamp\( nodeUniform\d+\.value\[[^\]]+\]\.w, 0\.0, 1\.0 \)/, 'the age clamped');
   // (the head's program is the body's on WebGL: skinDetail's age, tendons and the scar slots run on his head there too)
   for (const mark of ['tsl_mkSc', 'tsl_mkTe', 'tsl_mkNz']) assert.match(h.fs, new RegExp(mark), mark);
-  // (still not the arms' veins: none on the head)
+  // (still not the arms' veins: none on the head; WP-GPUVEINS: the jugular alone, as WebGL's head draws it, test/webgpuMarks.test.js)
   assert.doesNotMatch(h.fs, /tsl_skinVeins/);
+  assert.match(h.fs, /tsl_jugular/);
   const ub = uniformBuffersPerStage(h.b);
   assert.ok(ub.fragment <= 5 && ub.fragment <= GPU_RULES.limits.uniformBuffersPerStage, `the head's fragment: ${ub.fragment} uniform buffers`);
 });

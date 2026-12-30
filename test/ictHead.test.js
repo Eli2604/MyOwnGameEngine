@@ -208,7 +208,7 @@ test('the neck meets the body with no gap: its foot inside the body\'s shoulders
   assert.ok(Math.abs(l + r) < 0.01, `the foot's sides ${l.toFixed(3)} / ${r.toFixed(3)}`);
 });
 
-test('on a figure: setHeadModel(\'ict\') at the close rung in place of the sculpted head, its material his program\'s sibling, his sliders on its own copy', async () => {
+test('on a figure: setHeadModel(\'ict\') at the close rung, its far rung off it (the old sculpted head never drawn), its material his program\'s sibling, his sliders on its own copy', async () => {
   const { loadSailorAssets, OperatorFigure } = await import('../src/operator/rig.js');
   const doc = globalThis.document;
   const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }) });
@@ -233,9 +233,15 @@ test('on a figure: setHeadModel(\'ict\') at the close rung in place of the sculp
   let moved = false;
   for (let i = 0; i < 30; i++) (fig.update(1 / 60), (moved ||= H.weights[D.byName.jawOpen] > 0.05));
   assert.ok(moved, 'his speech opens its jaw');
+  // (WP-NOSCULPTHEAD: his low meshes' rung: the ICT head's far rung, not the old sculpted head)
+  const { loadIctFar } = await import('../src/operator/ictFar.js');
+  await loadIctFar();
   fig.detail = false;
   fig.update(1 / 60);
-  assert.ok(!fig.ictMesh.visible && faceMesh.visible, 'off the close rung: the sculpted head');
+  assert.ok(fig.ictMesh.visible && fig.ictMesh.geometry.userData.ictFar && !faceMesh.visible, 'off the close rung: its far rung');
+  fig.detail = true;
+  fig.update(1 / 60);
+  assert.ok(fig.ictMesh.visible && fig.ictMesh.geometry === H.geometry, 'back: his own');
   // its material: his program (the same key and patch), his uniforms (his pose too: the vertex shader leaves the sculpt's
   // face fields out on the ICT head, aG.x 3.25, so the fragment's wrinkles follow his face: FEAT-287) and its own sliders
   const M = fig.ictMat, U = M.userData.U, B = fig.mat.userData.U;
@@ -250,8 +256,9 @@ test('on a figure: setHeadModel(\'ict\') at the close rung in place of the sculp
   assert.ok(X0[ICT_SLIDERS.chin] > 0);
   assert.equal(X[8], X0[8], 'the eyes\' size by the shader, as before');
   assert.equal(ictCarries(D, 'noseWidth') ? X[ICT_SLIDERS.noseWidth] : X[ICT_SLIDERS.noseWidth] - X0[ICT_SLIDERS.noseWidth], 0);
-  // back to the sculpted head
-  await fig.setHeadModel(null);
-  assert.equal(fig.ictMesh, null);
-  assert.ok(faceMesh.visible);
+  // an old save's or link's sculpted head (WP-NOSCULPTHEAD): the ICT head all the same
+  await fig.setHeadModel('sculpted');
+  assert.equal(fig.headModelNow(), 'ict');
+  fig.update(1 / 60);
+  assert.ok(fig.ictMesh?.visible && !faceMesh.visible);
 });

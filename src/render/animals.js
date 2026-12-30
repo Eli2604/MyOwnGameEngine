@@ -1578,6 +1578,8 @@ export class AnimalRenderer {
       F.footLock = lod === 0;
       // (its rung: its feet or paws fitted to the ground at the close ones, rig/beastGround.js; the rules' lod, WP-ANIM3)
       F.lodRung = lod;
+      // (its distance from the eye: its feet or paws fitted within the tier's close range, WP-HANDLOD; none without an eye)
+      F.fitDist = eye ? d : null;
       if (F.lod !== lod && F.setLod) (F.lod = lod), F.setLod(lod);
       if (F.lod !== lod) {
         F.lod = lod;

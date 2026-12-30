@@ -144,10 +144,14 @@ test('presets, properties, rename and remove; the brush’s radius by its frame'
   const box = doc.createElement('div');
   T.draw(box);
   for (const id of ['zone-len', 'zone-dens', 'zone-clump', 'zone-curl', 'zone-lie', 'zone-thick', 'zone-rootDark', 'zone-root', 'zone-tip', 'zone-flow', 'zoneRename', 'zoneRemove']) assert.ok(box.querySelector(`[data-id="${id}"]`), id);
-  // rename, its history with it
+  // rename: one step of the groom's one history (WP-BARBER): undone, the zone has its old name again; redone, the new one
   assert.equal(T.zones.renameZone('goatee', 'my goatee'), 'myGoatee');
   assert.ok(saved.at(-1).zones.myGoatee?.mask && !saved.at(-1).zones.goatee);
-  assert.ok(T.zones.undo(), 'its stroke undone under its new name');
+  assert.ok(T.zones.undo(), 'the rename undone');
+  assert.ok(saved.at(-1).zones.goatee?.mask && !saved.at(-1).zones.myGoatee, 'its old name back, its mask with it');
+  assert.equal(normalizeGroom(saved.at(-1), 'human').zones.goatee.root, '#2a1a10', 'the steps before it kept');
+  assert.ok(T.zones.redo(), 'and done again');
+  assert.ok(saved.at(-1).zones.myGoatee?.mask && !saved.at(-1).zones.goatee);
   assert.equal(T.zones.renameZone('beard', 'x'), null, 'a built-in zone keeps its name');
   // remove
   T.zones.removeZone('myGoatee');
@@ -231,6 +235,22 @@ test('in the Rig’s sculpt mode: the 😀 Face tab’s 🧔 opens 🌱 on the b
   // his hair grown again by the groom's key (the zones in it)
   assert.match(fig.hair?.G?.key ?? '', /./);
   assert.ok(fig.hair?.G?.zones?.beard?.mask, 'his hair resolved with the zone');
+  // (WP-BARBER, the user's 669) his looks set again as they are: his hair not made again (the same meshes); a body zone changed
+  // (his body hair's, bodyHairFig.js): his head's hair not made again either; his beard's zone changed: made again
+  const built = fig.hair.builtKey, m0 = fig.hair.meshes.slice();
+  fig.hair.set(fig.hair.looks);
+  assert.equal(fig.hair.builtKey, built);
+  assert.ok(fig.hair.meshes.every((m, i) => m === m0[i]), 'the same meshes');
+  const Lb = JSON.parse(JSON.stringify(fig.hair.looks));
+  Lb.groom.zones.chest = { base: 'body', len: 0.02 };
+  fig.hair.set(Lb);
+  assert.ok(fig.hair.G.zones.chest, 'the body zone in his groom');
+  assert.equal(fig.hair.builtKey, built, 'a body zone: his head’s hair kept');
+  const Lc = JSON.parse(JSON.stringify(fig.hair.looks));
+  delete Lc.groom.zones.beard;
+  fig.hair.set(Lc);
+  assert.notEqual(fig.hair.builtKey, built, 'the beard’s zone gone: made again');
+  fig.hair.set(L);
   // off the Groom tab: the mask hidden
   ui.setTab('body');
   assert.equal(ui.groom.zones.overlay.points.visible, false);

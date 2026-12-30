@@ -14,6 +14,7 @@ import { toggleDoor } from './doors.js';
 import { tuned } from '../rig/rigTuning.js';
 import { exampleAgent } from '../ai/kitAgents.js';
 import PEOPLE from '../files/rules/climbGym.json' with { type: 'json' };
+import BLANK from '../files/rules/blankPerson.json' with { type: 'json' };
 
 /**
  * The climbing gym's life (PLAN3 DR; models/climbGym.js `climbGyms`, drawn by render/climbGym.js and
@@ -78,7 +79,8 @@ const LEVELS = ['regular', 'veteran', 'elite'];
 export const SKILLS = { regular: ['vault', 'mantle', 'climbJump', 'rockClimb'], veteran: ['vault', 'mantle', 'climbJump', 'rockClimb', 'crimping'], elite: ['vault', 'mantle', 'climbJump', 'rockClimb', 'crimping', 'overhangs', 'dyno'] };
 /** The hardest route (difficulty 0 … 5, models/climbRock.js GYM_GRADES) each level tries. */
 export const MAX_D = { regular: 2, veteran: 3, elite: 5 };
-const KIT = { primary: 'none', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false };
+// (a climber's: the blank person's with his IFAK and water, FEAT-274 WP-REBASE stage 2: src/files/rules/blankPerson.json everyday)
+const KIT = { ...BLANK.everyday };
 const LINES = {
   boulder: ['That crimp on the blue is brutal.', 'Did you flash the yellow?', 'Try it with a heel hook.', 'So close! Again.', 'My skin is done for today.', 'The cave is all about the feet.', 'Allez!', 'Nice send!', 'Drop knee there, trust me.'],
   belay: ['On belay?', 'Belay on.', 'Climbing.', 'Climb on.', 'Take!', 'Got you.', 'Lowering.', 'Clip!', 'Slack, please.', 'Watch me here!'],

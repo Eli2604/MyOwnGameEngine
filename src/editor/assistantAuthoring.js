@@ -412,9 +412,24 @@ export const authoringPlans = {
     const keys = [...H.ZONE_PROPS, 'root', 'tip', 'flow'];
     const bad = Object.keys(props).filter((k) => !keys.includes(k));
     if (bad.length) throw new Error(`props: ${bad.join(', ')} (a zone’s: ${keys.join(', ')}).`);
-    if (Object.keys(props).length && R.builtInRegion.includes(a.zone)) throw new Error(`${a.zone}’s properties are its groom region’s: setAgentLooks { looks: { groom: { regions: { ${a.zone}: {…} } } } }.`);
+    // (WP-FURBRUSH, the user's 693, 698: a built-in scalp, brows or beard has the same properties as a zone of his own: its length,
+    // density, clump, curl, lie and colours go into its groom region, its thickness and root darkness into its zone)
+    const builtIn = R.builtInRegion.includes(a.zone);
+    let g1 = g0, zoneProps = props;
+    if (builtIn && Object.keys(props).length) {
+      const wrong = Object.keys(props).filter((k) => k === 'turn' || k === 'flow');
+      if (wrong.length) throw new Error(`${a.zone} has no ${wrong.join(', ')} (a body zone’s turn, a beard zone of his own’s flow).`);
+      const reg = { ...(g0.regions?.[a.zone] ?? {}) };
+      zoneProps = {};
+      for (const [k, v] of Object.entries(props)) {
+        if (H.BUILT_IN_LOOK.includes(k)) zoneProps[k] = v;
+        else if (v === null) delete reg[k];
+        else reg[k] = v;
+      }
+      g1 = { ...g0, regions: { ...(g0.regions ?? {}), [a.zone]: reg } };
+    }
     if ((a.remove || a.clear) && !g0.zones?.[a.zone]) throw new Error(`${name} has no hair zone "${a.zone}"${g0.zones ? ` (${Object.keys(g0.zones).join(', ')})` : ''}.`);
-    const g = H.setZone(g0, a.zone, { base: a.base, label: a.label, props, clear: a.clear, remove: a.remove });
+    const g = builtIn && !Object.keys(zoneProps).length && !a.clear && !a.remove && !a.label ? g1 : H.setZone(g1, a.zone, { base: a.base, label: a.label, props: zoneProps, clear: a.clear, remove: a.remove });
     const groom = G.normalizeGroom(g, 'human');
     T.lib[i] = normalizeAgent({ ...A, looks: { ...(A.looks ?? {}), groom } });
     const z = groom?.zones?.[a.zone] ?? null;
