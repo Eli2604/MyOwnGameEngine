@@ -3459,6 +3459,18 @@ export const CHECKS = {
         '20 (`/human.html?age=20&dist=0.5`) and 45 (`/human.html?age=45&dist=0.5`): the crow\'s feet as before.',
         'The same on WebGPU (`/human.html?age=75&dist=0.5&stagegpu=webgpu`).'],
       answer: 'Does the short hair look soft now? Is the hairline still clean? Do the crow\'s feet read as fine creases?', state: 'waiting' },
+    // (WP-AGESKIN4, round 402: the user's check 827 at 75, 'still looks quite young', and his answer 813)
+    { wp: 'WP-AGESKIN4', title: 'At 75 and 90 he reads as old at rest: furrows, folds, hooded lids, bags, hollows, thin lips; 20 and 45 as before', link: '/human.html?age=75&dist=0.9',
+      steps: ['Open 75 (`/human.html?age=75&dist=0.9`, WebGL2; wait for "ICT head"): at rest, deep forehead furrows, crow\'s feet, a nasolabial fold from the nose\'s wing past the mouth\'s corner with the cheek bulging over it, and a marionette line on to the jowl; the upper lids hooded, the brows\' tails lower, puffy bags with a darker hollow under them; hollow temples and cheeks; thinner lips with the corners turned down; the nose and ears a little larger.',
+        'The skin: an even, natural unevenness (no blotchy patches), small light-brown age spots, redder on the nose and cheeks, darker under the eyes; a little less glow through the skin than before (813). The brows longer and untidier, a few long hairs.',
+        'Open 90 (`/human.html?age=90&dist=0.9`): older than 75 (heavier lids and bags, deeper folds, darker under the eyes). Then 0.5 m and 1.5 m (`&dist=0.5`, `&dist=1.5`) and 4 m (`&dist=4`): the shape still there far away.',
+        '20 (`/human.html?age=20&dist=0.9`) and 45 (`/human.html?age=45&dist=0.9`): as before.',
+        'The same on WebGPU (`&stagegpu=webgpu`).'],
+      answer: 'Does 75 now read like the first photo and 90 like the second? Anything overdone (a groove too hard, ears or nose too big), or still missing?', state: 'waiting' },
+    { wp: 'WP-AGESKIN4', title: 'The nose\'s and the procerus\'s lines soft, not a stencil', link: '/human.html?expr=disgust&dist=0.5&age=70',
+      steps: ['Open the link (WebGL2): across the nose\'s bridge a few soft creases, wider apart, fading out at their ends; no patch of hard, stacked short dashes with bright edges.',
+        'Then `&expr=frown`: across the nose\'s root between the brows a soft band of creases, no stamped dashes. The same on WebGPU (`&stagegpu=webgpu`).'],
+      answer: 'Do the nose\'s and the procerus\'s lines read as skin now? Too faint?', state: 'waiting' },
   ],
   // ---- sticking out the tongue, a sneeze, the sneeze into the elbow (WP-TONGUESNEEZE, round 381)
   'FEAT-457': [

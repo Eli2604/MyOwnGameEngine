@@ -439,3 +439,46 @@ test('WP-HAIRSOFT: the old crow\'s feet fewer, finer, curving apart, each its ow
   assert.equal((WRINKLE_GLSL.match(/\*wc/g) ?? []).length, 1);
   assert.match(read('src/render/tslFace.js'), /fold\(qC, kO\.mul\(FO\.sharp\)\.add\(WFA\.sharp\), gC\)/);
 });
+
+// WP-AGESKIN4 (FEAT-455; the user's check 827 at 75: 'still looks quite young', with photos of a man ~75 and one 85+; his
+// answer 813: the skin's light through it a little lower): the old face's shape in the ICT head's geometry (headShape.json aged,
+// by ageLook.json's aged curve), the old lines deeper at rest, the skin evenly uneven and ruddier, the brows untidier.
+test('WP-AGESKIN4: the aged shape 0 to 55 years and rising past 75; the ICT head hollowed and folded at 75, more at 90; 45 as before', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { parseIctHead, setIctHead, ictShape, ictCoeffs, ictHeadShape } = await import('../src/operator/ictHead.js');
+  const { HEAD_SHAPE, sculptedShapeGlsl } = await import('../src/sim/headShape.js');
+  for (const y of [20, 45, 55]) assert.equal(ageAmounts(ageOf(y)).aged, 0, `aged at ${y}`);
+  assert.equal(ageFace(null, ageOf(45))?.aged, undefined, '45: no aged slider');
+  const a75 = ageFace(null, ageOf(75)).aged, a90 = ageFace(null, ageOf(90)).aged;
+  assert.ok(a75 > 0.55 && a90 > a75 + 0.2, `aged ${a75} at 75, ${a90} at 90`);
+  assert.equal(HEAD_SHAPE.fields.aged.sculpted, false);
+  assert.doesNotMatch(sculptedShapeGlsl(), /0\.0195/, 'not in the sculpted head\'s program');
+  const DIR = new URL('../public/library/objects/anatomy/heads/ict-face/', import.meta.url);
+  const BIN = readFileSync(new URL('head.bin', DIR));
+  const D = setIctHead(parseIctHead(JSON.parse(readFileSync(new URL('head.json', DIR), 'utf8')), BIN.buffer.slice(BIN.byteOffset, BIN.byteOffset + BIN.byteLength)));
+  const H0 = ictShape(D, ictCoeffs(D, null));
+  const near = (x, y) => {
+    let bi = -1, bz = -1;
+    for (let i = 0; i < 24591; i++) if ((H0[i * 3] - x) ** 2 + (H0[i * 3 + 1] - y) ** 2 < 4e-6 && H0[i * 3 + 2] > bz) (bz = H0[i * 3 + 2]), (bi = i);
+    return bi;
+  };
+  const temple = near(0.061, 0.025), groove = near(0.025, -0.032), pad = near(0.034, -0.036);
+  const at = (yrs) => ictHeadShape(D, H0.slice(), { aged: ageFace(null, ageOf(yrs)).aged }, {});
+  const H75 = at(75), H90 = at(90), dz = (H, i) => H[i * 3 + 2] - H0[i * 3 + 2], dx = (H, i) => H[i * 3] - H0[i * 3];
+  assert.ok(dx(H75, temple) < -0.001 && dx(H90, temple) < dx(H75, temple), 'the temples hollow, more at 90');
+  assert.ok(dz(H75, pad) - dz(H75, groove) > 0.001, `the nasolabial fold as relief: the pad over the groove ${dz(H75, pad) - dz(H75, groove)}`);
+});
+
+test('WP-AGESKIN4: the old lines deeper at rest; the skin evenly uneven, ruddier, darker under the eyes; the SSS lower; the brows untidier', async () => {
+  const FACE = JSON.parse(fs.readFileSync(new URL('../src/files/rules/face.json', import.meta.url), 'utf8')).wrinkles;
+  const SKIN = JSON.parse(fs.readFileSync(new URL('../src/files/rules/skin.json', import.meta.url), 'utf8'));
+  assert.ok(FACE.old.fore >= 0.9 && FACE.old.naso >= 0.9 && FACE.old.deeper >= 2.4);
+  assert.ok(FACE.nose.sharp <= 3 && FACE.nose.freq <= 200 && FACE.nose.weight <= 0.6, 'the nose\'s lines softer (no stencil)');
+  assert.ok(SKIN_LOOK.mottle.f >= 14 && SKIN_LOOK.mottle.k <= 0.4 && SKIN_LOOK.old.spots.f >= 60, 'finer and fainter: no blotches');
+  assert.ok(SKIN_LOOK.face.red.age >= 1.2 && SKIN_LOOK.face.dark.old >= 0.45);
+  assert.deepEqual(SKIN.sss.strength, [0.39, 0.34, 0.23], 'the light through the skin × 0.82 (813)');
+  const b45 = groomBase('human', { age: ageOf(45) }).brows, b75 = groomBase('human', { age: ageOf(75) }).brows;
+  assert.equal(b45.stray, undefined, '45: the brows as before');
+  assert.ok(b75.len > b45.len && b75.stray > 0.05 && b75.strayLen > 1, 'old: longer, a few long strays');
+  assert.match(read('src/operator/hairCards.js'), /if \(R\.stray > 0 && rnd\(\) < R\.stray\)/, 'the strays\' draws only where there are some');
+});

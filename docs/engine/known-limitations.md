@@ -696,6 +696,12 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The old crow's feet do not branch** (WP-HAIRSOFT): their rays are fewer, finer, curve apart and each has its own length
   and breaks, but a ray never forks into two; a fork would need a second crease call a pixel, and the figure's program has
   no room for it (87 896 of 88 000 characters, inlined 161 763 of 162 000).
+- **Old age's finer skin signs are not drawn** (WP-AGESKIN4): no broken veins (telangiectasia) on the nose and cheeks (only
+  their redness, the red map's age share) and the pores do not grow with age (only the crepe is coarser); each would need new
+  fragment text and the figure's program has ~58 characters left (87 942 of 88 000). The old shape (headShape.json `aged`) is
+  the ICT head's only (its rest, near and far rungs): the sculpted head, the fallback before the ICT head is read, keeps the
+  younger shape (`"sculpted": false`). The folds' and marionette lines' grooves are as fine as the ICT mesh (a few mm); the
+  sharper crease on them is the wrinkles' shading. The brows' long strays are straight cards, not curling hairs.
 - **The frown's lines and the procerus are one weight for both sides** (WP-FACEFOLDS): the brow lowerer's larger side
   deepens both (the middle's vec4 has no room for two); the forehead's sides, the crow's feet, the folds and the nose's
   lines are each side's own. **At the near rung the folds follow the pose, both sides alike** (the head there is a shared
