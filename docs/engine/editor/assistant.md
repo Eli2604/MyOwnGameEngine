@@ -282,7 +282,8 @@ Options of `scripts/mcp-server.mjs`: `--port` (5245; `ENGINE_MCP_PORT`), `--toke
 - Tests: `test/assistant*.test.js`; `test/assistantMcpLoad.test.js` holds each group's size budget (a new
   tool goes into a group, with short descriptions).
 - `test/mcpBridge.js` (WP-MCPFLAKE): the bridge run over stdio and a fake editor page, shared by
-  `test/assistant.test.js` and `test/assistantMcpLoad.test.js`. Its `close()`s await every reply the page
+  `test/assistant.test.js`, `test/assistantMcpLoad.test.js` and `test/annotations.test.js` (its page answers through
+  its own BridgeClient: `pageStream`). Its `close()`s await every reply the page
   posted, the page's stream and the bridge's exit (stdin ended; killed only if it hangs), and its HTTP
   requests use an agent of their own with no keep-alive pool. A test with a bridge registers one
   `t.after` that closes the page first, then the bridge. Killing the bridge while a page reply's answer

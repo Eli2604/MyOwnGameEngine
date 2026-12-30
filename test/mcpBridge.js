@@ -98,6 +98,18 @@ export function request(port, path, { method = 'GET', headers = {}, body, agent 
  */
 export function fakePage(port, token, answer) {
   const agent = testAgent();
+  return pageStream(port, token, (data) => {
+    const rq = JSON.parse(data);
+    return Promise.resolve(answer(rq)).then((result) => request(port, '/page/reply', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Engine-Token': token, Origin: PAGE_ORIGIN }, body: JSON.stringify({ id: rq.id, result }), agent }));
+  }, agent);
+}
+
+/**
+ * The page's event stream with each request handed to onRequest(data) (the event's raw data): what
+ * it returns (a promise: the reply posted) is awaited by close(), as fakePage's replies are. A page
+ * that answers through its own BridgeClient (test/annotations.test.js) passes client.onRequest here.
+ */
+export function pageStream(port, token, onRequest, agent = testAgent()) {
   const replies = new Set();
   return new Promise((resolve, reject) => {
     const q = http.get({ host: '127.0.0.1', port, path: `/page/events?token=${token}`, headers: { Origin: PAGE_ORIGIN }, agent }, (r) => {
@@ -113,13 +125,7 @@ export function fakePage(port, token, answer) {
           const ev = /event: (\w+)/.exec(block)?.[1];
           const data = /data: (.*)/.exec(block)?.[1];
           if (ev === 'hello') resolve({ req: q, close, replies });
-          if (ev === 'request') {
-            const rq = JSON.parse(data);
-            const sent = Promise.resolve(answer(rq))
-              .then((result) => request(port, '/page/reply', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Engine-Token': token, Origin: PAGE_ORIGIN }, body: JSON.stringify({ id: rq.id, result }), agent }))
-              .catch((e) => ({ error: e }));
-            replies.add(sent);
-          }
+          if (ev === 'request') replies.add(Promise.resolve().then(() => onRequest(data)).catch((e) => ({ error: e })));
         }
       });
     });
