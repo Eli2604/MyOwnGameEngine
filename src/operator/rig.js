@@ -182,6 +182,24 @@ function segParam(p, a, b) {
   const tc = Math.max(0, Math.min(1, t));
   return { t, d: p.distanceTo(a.clone().addScaledVector(ab, tc)) };
 }
+/**
+ * Where p is along a limb of two segments (a to b, b to c: 0 at a, 1 at the joint b, 2 at c): the reading of the segment
+ * nearer it, blended into the other's over SKIN_SEAM.crease (m) of the difference of their distances (WP-RIGCLOSE: picked
+ * outright, a bent elbow's or knee's crease jumped from all upper arm to all forearm in one edge).
+ */
+function limbAlong(p, a, b, c) {
+  const u = segParam(p, a, b), v = segParam(p, b, c);
+  const R = SKIN_SEAM.crease;
+  const s = R > 0 ? sm01((u.d - v.d) / (2 * R) + 0.5) : v.d < u.d ? 1 : 0;
+  return u.t * (1 - s) + (1 + v.t) * s;
+}
+/** An arm's skin weights at p (its side R or L, t along it: limbAlong): the trunk's at its top fading into the upper arm's, then the forearm's past the elbow. */
+function armWeights(p, side, t) {
+  const wC = 1 - sm01((t + 0.05) / 0.3);
+  const wF = sm01((t - 0.88) / 0.24);
+  const wU = Math.max(0, 1 - wC - wF);
+  return [...trunk(p.y).map(([b, x]) => [b, x * wC]), ['upperArm' + side, wU], ['foreArm' + side, wF]];
+}
 function trunk(y) {
   if (y < 0.98) return [['hips', 1]];
   if (y < 1.12) {
@@ -235,30 +253,34 @@ function skinRange({ SI, SW, G }, name, pos, lb, i0, i1) {
       G[i * 2] = 3;
     } else if (name === 'legs' || (lb && (lb[i] === 6 || lb[i] === 7))) {
       // (the legs' mesh; the bare body's legs: sculpt.js anat, labels 6 and 7)
-      const L = legs[p.x < 0 ? 0 : 1];
-      const side = p.x < 0 ? 'R' : 'L';
-      const u = segParam(p, L.hip, L.knee);
-      const v = segParam(p, L.knee, L.ank);
-      const a = v.d < u.d ? 1 + v.t : u.t;
-      const wH = 1 - sm01((a + 0.04) / 0.26);
-      const wS = sm01((a - 0.9) / 0.2);
-      const wT = Math.max(0, 1 - wH - wS);
-      const wF = sm01((0.16 - p.y) / 0.07);
-      w = [['hips', wH * (1 - wF)], ['thigh' + side, wT * (1 - wF)], ['shin' + side, wS * (1 - wF)], ['foot' + side, wF]];
+      const leg = (k) => {
+        const L = legs[k], side = k ? 'L' : 'R';
+        const a = limbAlong(p, L.hip, L.knee, L.ank);
+        const wH = 1 - sm01((a + 0.04) / 0.26);
+        const wS = sm01((a - 0.9) / 0.2);
+        const wT = Math.max(0, 1 - wH - wS);
+        const wF = sm01((0.16 - p.y) / 0.07);
+        return { a, w: [['hips', wH * (1 - wF)], ['thigh' + side, wT * (1 - wF)], ['shin' + side, wS * (1 - wF)], ['foot' + side, wF]] };
+      };
+      // (WP-RIGCLOSE: across the crotch's middle the two legs' weights blended over SKIN_SEAM.mid either side, not split
+      // at x = 0: the inseam tore between the thighs in a stride or a crouch)
+      const X = SKIN_SEAM.mid, t = X > 0 ? sm01((p.x + X) / (2 * X)) : p.x < 0 ? 0 : 1;
+      const own = leg(t < 0.5 ? 0 : 1);
+      w = t <= 0 || t >= 1 ? own.w : [...leg(0).w.map(([b, x]) => [b, x * (1 - t)]), ...leg(1).w.map(([b, x]) => [b, x * t])];
+      if (w !== own.w) {
+        const m = new Map();
+        for (const [b, x] of w) m.set(b, (m.get(b) ?? 0) + x);
+        w = [...m];
+      }
       G[i * 2] = 2;
-      G[i * 2 + 1] = a;
+      G[i * 2 + 1] = own.a;
     } else {
       const l = lb[i];
       if (l === 3 || l === 4) {
         const a = A[l - 3];
         const side = l === 3 ? 'R' : 'L';
-        const u = segParam(p, a.S, a.E);
-        const v = segParam(p, a.E, a.C);
-        const t = v.d < u.d ? 1 + v.t : u.t;
-        const wC = 1 - sm01((t + 0.05) / 0.3);
-        const wF = sm01((t - 0.88) / 0.24);
-        const wU = Math.max(0, 1 - wC - wF);
-        w = [...trunk(p.y).map(([b, x]) => [b, x * wC]), ['upperArm' + side, wU], ['foreArm' + side, wF]];
+        const t = limbAlong(p, a.S, a.E, a.C);
+        w = armWeights(p, side, t);
         G[i * 2] = 1;
         G[i * 2 + 1] = t;
       } else if (l === 5) {
@@ -271,7 +293,25 @@ function skinRange({ SI, SW, G }, name, pos, lb, i0, i1) {
         const N = ANAT_NECK, k = 1 - sm01((Math.hypot(p.x, p.z - N.z) - N.r) / N.fade);
         const tN = sm01((p.y - N.y0) / N.rise) * k, tH = sm01((p.y - N.head) / N.headFade) * k;
         w = [['chest', 1 - tN], ['neck', tN - tH], ['head', tH]];
-      } else w = trunk(p.y);
+      } else {
+        w = trunk(p.y);
+        // (WP-RIGCLOSE: the trunk's skin round a shoulder within SKIN_SEAM.shoulder of the upper arm's line takes the arm's
+        // weights as the arm's own skin there does, fading out over shoulderFade: the sculpted groups' border runs round the
+        // shoulder anywhere from a quarter of the way down the upper arm to above it, and on it all chest met three quarters arm)
+        const SS = SKIN_SEAM;
+        if (lb && SS.shoulder > 0)
+          for (let k = 0; k < 2; k++) {
+            const u = segParam(p, A[k].S, A[k].E);
+            const f = 1 - sm01((u.d - SS.shoulder) / Math.max(1e-4, SS.shoulderFade));
+            if (!(f > 0) || u.t < -0.05) continue;
+            const aw = armWeights(p, k ? 'L' : 'R', limbAlong(p, A[k].S, A[k].E, A[k].C));
+            const m = new Map();
+            for (const [b, x] of w) m.set(b, x * (1 - f));
+            for (const [b, x] of aw) m.set(b, (m.get(b) ?? 0) + x * f);
+            w = [...m];
+            break;
+          }
+      }
     }
     w = w.filter((x) => x[1] > 1e-4).sort((a, b) => b[1] - a[1]).slice(0, 4);
     const s = w.reduce((a, x) => a + x[1], 0) || 1;
@@ -280,6 +320,139 @@ function skinRange({ SI, SW, G }, name, pos, lb, i0, i1) {
       SW[i * 4 + k] = w[k] ? w[k][1] / s : 0;
     }
   }
+}
+/**
+ * The seams of a part's skin weights (WP-RIGCLOSE, FEAT-446 stage 3; human.rig.json tuning, group skinSeam): skinRange
+ * weighs each vertex by its sculpted group and the bone segment nearest it, so where the group or the segment changes the
+ * weights jump in one edge: the bare body's trunk (all hips) against its legs (all thigh) round the seat and the groin,
+ * the left leg against the right at the crotch, the upper arm against the forearm in the elbow's crease, the arm against
+ * the chest at the shoulder. Posed (a step, a run, a crouch) that one edge stretched up to 60 times: the legs looked
+ * stitched on at the hips, the arm torn at the shoulder. jump: an edge whose two vertices' weights differ by more than
+ * this (half their summed difference, 0..1) is a seam; band: the vertices within this of a seam (m, along the mesh's
+ * edges) are smoothed; passes: each pass takes a band vertex halfway to its neighbours' mean (the rest stay as weighed);
+ * mid: the legs' weights (the legs' mesh, the bare body's legs) blended from the right leg's to the left's over this either
+ * side of the crotch's middle (m), not split at x = 0; crease: a limb's place along it blended between its two segments'
+ * readings over this difference of their distances (m), not the nearer's alone (operator/rig.js limbAlong); shoulder,
+ * shoulderFade: the trunk's skin within shoulder of an upper arm's line (m, past its start) weighted as the arm's own skin
+ * there, fading out over shoulderFade further.
+ */
+export const SKIN_SEAM = tuned('human#human', { jump: 0.25, band: 0.05, passes: 60, mid: 0.03, crease: 0.04, shoulder: 0.08, shoulderFade: 0.05 }, { group: 'skinSeam' });
+/**
+ * The parts whose seams are smoothed: the bare body (one closed mesh, no seams, pockets, pads or straps). Not the clothed
+ * body and legs: their pockets, straps and boots' parts are pieces of their own in the mesh, and smoothed apart from the
+ * cloth under them they came off it posed (a run's sleeve 30 → 73 times an edge, a crouch's legs 10 → 75); the hands keep
+ * their digits' own (figureDetail.js), the face its neck's.
+ */
+const SEAM_PARTS = new Set(['anat']);
+/** W's weights (SI, SW: four a vertex) smoothed across their seams over the mesh (pos, idx) in place (SKIN_SEAM). → how many vertices changed. */
+export function smoothSkinSeams(W, pos, idx, o = SKIN_SEAM) {
+  const { SI, SW } = W ?? {};
+  const n = (pos?.length ?? 0) / 3;
+  if (!SI || !SW || !idx?.length || !n || !(o.passes > 0) || !(o.band > 0)) return 0;
+  // (the mesh's edges: each vertex's neighbours, packed)
+  const deg = new Uint32Array(n + 1);
+  for (let t = 0; t + 2 < idx.length; t += 3) for (let k = 0; k < 3; k++) (deg[idx[t + k]] += 2);
+  const start = new Uint32Array(n + 1);
+  for (let i = 0; i < n; i++) start[i + 1] = start[i] + deg[i];
+  const nb = new Uint32Array(start[n]), fill = start.slice(0, n);
+  for (let t = 0; t + 2 < idx.length; t += 3) {
+    const a = idx[t], b = idx[t + 1], c = idx[t + 2];
+    (nb[fill[a]++] = b), (nb[fill[a]++] = c), (nb[fill[b]++] = a), (nb[fill[b]++] = c), (nb[fill[c]++] = a), (nb[fill[c]++] = b);
+  }
+  const diff = (a, b) => {
+    let s = 0;
+    for (let k = 0; k < 4; k++) {
+      const wa = SW[a * 4 + k];
+      if (!(wa > 0)) continue;
+      let wb = 0;
+      for (let j = 0; j < 4; j++) if (SI[b * 4 + j] === SI[a * 4 + k]) wb += SW[b * 4 + j];
+      s += Math.abs(wa - wb);
+    }
+    for (let k = 0; k < 4; k++) {
+      const wb = SW[b * 4 + k];
+      if (!(wb > 0)) continue;
+      let wa = 0;
+      for (let j = 0; j < 4; j++) if (SI[a * 4 + j] === SI[b * 4 + k]) wa += SW[a * 4 + j];
+      if (!(wa > 0)) s += wb;
+    }
+    return s / 2;
+  };
+  // (the seams' vertices, then the band round them: the distance along the edges, a queue relaxing it)
+  const dist = new Float32Array(n).fill(Infinity), queue = [];
+  for (let i = 0; i < n; i++)
+    for (let e = start[i]; e < start[i + 1]; e++) {
+      const j = nb[e];
+      if (j > i && diff(i, j) > o.jump) {
+        if (dist[i]) (dist[i] = 0), queue.push(i);
+        if (dist[j]) (dist[j] = 0), queue.push(j);
+      }
+    }
+  if (!queue.length) return 0;
+  for (let q = 0; q < queue.length; q++) {
+    const i = queue[q];
+    for (let e = start[i]; e < start[i + 1]; e++) {
+      const j = nb[e];
+      const d = dist[i] + Math.hypot(pos[i * 3] - pos[j * 3], pos[i * 3 + 1] - pos[j * 3 + 1], pos[i * 3 + 2] - pos[j * 3 + 2]);
+      if (d < dist[j] && d <= o.band) (dist[j] = d), queue.push(j);
+    }
+  }
+  const band = [];
+  for (let i = 0; i < n; i++) if (dist[i] <= o.band) band.push(i);
+  // (each band vertex's weights over the bones the band has, dense; its neighbours outside the band are constant: summed
+  // once; each neighbour once, however many triangles share the edge)
+  const slot = new Int32Array(n).fill(-1);
+  band.forEach((i, s) => (slot[i] = s));
+  const boneK = new Int32Array(BONES.length).fill(-1), boneOf = [];
+  const kOf = (bn) => (boneK[bn] < 0 ? ((boneK[bn] = boneOf.length), boneOf.push(bn), boneK[bn]) : boneK[bn]);
+  for (const i of band)
+    for (let e = start[i] - 1; e < start[i + 1]; e++) {
+      const v = e < start[i] ? i : nb[e];
+      for (let k = 0; k < 4; k++) if (SW[v * 4 + k] > 0) kOf(SI[v * 4 + k]);
+    }
+  const K = boneOf.length, B = band.length;
+  let W0 = new Float32Array(B * K), W1 = new Float32Array(B * K);
+  const ext = new Float32Array(B * K), cnt = new Float32Array(B), inner = [], innerAt = new Uint32Array(B + 1), seen = new Int32Array(n).fill(-1);
+  for (let s = 0; s < B; s++) {
+    const i = band[s];
+    for (let k = 0; k < 4; k++) if (SW[i * 4 + k] > 0) W0[s * K + boneK[SI[i * 4 + k]]] += SW[i * 4 + k];
+    innerAt[s] = inner.length;
+    for (let e = start[i]; e < start[i + 1]; e++) {
+      const j = nb[e];
+      if (j === i || seen[j] === s) continue;
+      seen[j] = s;
+      cnt[s]++;
+      if (slot[j] >= 0) inner.push(slot[j]);
+      else for (let k = 0; k < 4; k++) if (SW[j * 4 + k] > 0) ext[s * K + boneK[SI[j * 4 + k]]] += SW[j * 4 + k];
+    }
+  }
+  innerAt[B] = inner.length;
+  const IN = Uint32Array.from(inner);
+  for (let p = 0; p < o.passes; p++) {
+    for (let s = 0; s < B; s++) {
+      const m = cnt[s], o0 = s * K;
+      if (!m) {
+        for (let k = 0; k < K; k++) W1[o0 + k] = W0[o0 + k];
+        continue;
+      }
+      const h = 0.5 / m;
+      for (let k = 0; k < K; k++) W1[o0 + k] = 0.5 * W0[o0 + k] + h * ext[o0 + k];
+      for (let q = innerAt[s]; q < innerAt[s + 1]; q++) {
+        const o1 = IN[q] * K;
+        for (let k = 0; k < K; k++) W1[o0 + k] += h * W0[o1 + k];
+      }
+    }
+    [W0, W1] = [W1, W0];
+  }
+  // (back to four a vertex: the largest, summing to 1)
+  const top = [];
+  band.forEach((i, s) => {
+    top.length = 0;
+    for (let k = 0; k < K; k++) if (W0[s * K + k] > 1e-4) top.push([boneOf[k], W0[s * K + k]]);
+    top.sort((x, y) => y[1] - x[1]);
+    const k4 = top.slice(0, 4), sum = k4.reduce((a, x) => a + x[1], 0) || 1;
+    for (let k = 0; k < 4; k++) (SI[i * 4 + k] = k4[k]?.[0] ?? 0), (SW[i * 4 + k] = k4[k] ? k4[k][1] / sum : 0);
+  });
+  return band.length;
 }
 function toFigure(F, d) {
   if (!F) return;
@@ -329,7 +502,7 @@ function geometryOf(d, off, skin, skinned = null) {
  */
 let SKIN_V = null;
 const skinVersion = () =>
-  (SKIN_V ??= builderVersion('skin', 1, [skinWeights, skinStart, skinRange, segParam, trunk, sm01, bakeSkin, vertexCurvature, bakeCurvature, bakeThin, SKIN_RULES.preIntegrated, SKIN_RULES.transmission, BONES, SC.ARMS, [...SKIN_PARTS]]));
+  (SKIN_V ??= builderVersion('skin', 2, [skinWeights, skinStart, skinRange, segParam, limbAlong, armWeights, trunk, sm01, smoothSkinSeams, [...SEAM_PARTS], bakeSkin, vertexCurvature, bakeCurvature, bakeThin, SKIN_RULES.preIntegrated, SKIN_RULES.transmission, BONES, SC.ARMS, [...SKIN_PARTS]]));
 const skinSlot = (d) => `skin|${skinVersion()}|${d.partKey}`;
 /** A geometry made from a sculpted part → that part's key (name@spacing): bareFeet keeps its result under it. */
 const GEO_PART = new WeakMap();
@@ -350,7 +523,7 @@ const derivedSlots = (d) => (d?.partKey ? [skinSlot(d), ...(d.n === 'legs' && fe
 function skinTake(d, skin) {
   if (!d.partKey || !figureCacheOn()) return null;
   const t0 = nowMs();
-  d.skinIn = inputHash([d.pos, d.nrm, d.idx, d.id, d.lb], skin + '|' + (skin === 'anat' ? JSON.stringify(ANAT_NECK) : ''));
+  d.skinIn = inputHash([d.pos, d.nrm, d.idx, d.id, d.lb], skin + '|' + (skin === 'anat' ? JSON.stringify(ANAT_NECK) : '') + (SEAM_PARTS.has(skin) || skin === 'legs' || skin === 'body' ? JSON.stringify(SKIN_SEAM) : ''));
   const v = takeCached(skinSlot(d), d.skinIn);
   loadStat('figureCache', nowMs() - t0);
   return v;
@@ -373,6 +546,12 @@ function skinDerived(d, skin, skinned = null) {
     const t0 = nowMs();
     W = skinWeights(skin, d.pos, d.lb);
     loadStat('skinWeights', nowMs() - t0);
+  }
+  // (WP-RIGCLOSE: the weights' seams smoothed over the mesh: the bare body's legs no longer stitched on at the hips)
+  if (SEAM_PARTS.has(skin)) {
+    const t0 = nowMs();
+    smoothSkinSeams(W, d.pos, d.idx);
+    loadStat('skinSeams', nowMs() - t0);
   }
   if (d.skinIn) keepCached(skinSlot(d), d.skinIn, { curv, SI: W.SI, SW: W.SW, G: W.G });
   d.skinIn = undefined;

@@ -3304,6 +3304,12 @@ export const CHECKS = {
         'Open a dog or a car: no close-up row. Open an old agent and an old link (`?mode=rig&tab=gear`): as before.',
         '😀 Face… (the sculpt mode\'s Face tab) and 🎥 Up front, then zoom in on his shoulder: nothing cut by the camera; his upper arms whole, no seam at his legs. Again with `&gpu=webgpu`.'],
       answer: 'Does each region frame where you expect and show only what belongs there, with nothing you need missing from Whole? Is his Face view whole (upper arms, legs) on WebGL and WebGPU?', state: 'waiting' },
+    { wp: 'WP-RIGCLOSE', title: 'The Rig\'s close-ups seen clearly: no outlines over the region; the legs not stitched on, the arms whole at the shoulder', link: '/?mode=rig&closeUp=face',
+      steps: ['The link: the soldier\'s face close: no green boxes, no orange or red ragdoll lines, no cyan bones, no yellow IK dots and no hit areas over him. The close-up row has **✏ Outlines**: press it: they are back; press it again: gone.',
+        'Click **🧍 Body**, **✋ Hands**, **🦶 Feet**, **🙂 Head**: none drawn over him in any. In a close-up open the left pane\'s **🎯 Hit zones** (its fold) or edit a bone or IK row under Skeleton & IK: they come back; pick another region: gone again. **Whole**: as View › Overlays says, as before.',
+        'Close up on his body (🧍 Body) and play a walk, a run and a crouch (the clip cards): at his hips and the tops of his thighs no line or step where the legs meet the body; his shoulders and elbows bend without a torn band. Again on a bare person (an agent in shorts, or the sculpt mode\'s 😀 Face… with his kit hidden) and with `&gpu=webgpu`.',
+        'The sculpt mode\'s 😀 Face… and 🎥 Up front, then zoom out to his shoulders: his upper arms there, whole.'],
+      answer: 'Is the region clear in every close-up, with ✏ Outlines and the hit and skeleton sections bringing the outlines back when you need them? Any seam left at his hips or thighs, any arm missing or torn at the shoulder (which person, which pose, WebGL or WebGPU)?', state: 'waiting' },
   ],
   // ---- the anatomy view: the whole body as skeleton and muscles (WP-ANATOMY stage 1, round 341)
   'FEAT-439': [

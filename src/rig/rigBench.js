@@ -201,7 +201,7 @@ export class RigBench {
     this.showObject(!!this.view.object);
     this.clearLayer();
   }
-  /** The top bar's View › Overlays (FEAT-255: boxes, IK handles, bones off over the item's own view). */
+  /** The top bar's View › Overlays (FEAT-255: boxes, IK handles, bones off over the item's own view; WP-RIGCLOSE: zones false, its extra zones' meshes too). */
   setOverlays(o) {
     this.overlays = { ...o };
     this.setView({});
@@ -326,7 +326,8 @@ export class RigBench {
     this.drawRagdoll(full);
     // the zones the kind's own drawing does not know (a tank's, a rigged object's, one the user added), in its frame:
     // one see-through mesh per zone over the body (FEAT-317, rig/zoneOverlay.js)
-    const extras = this.view.zones ? this.zones.filter((z) => this.T?.isExtra?.(z.id) ?? true) : [];
+    // (WP-RIGCLOSE: not in a close-up that hides the outlines: overlays.zones false, rig/stage.js overlaysNow)
+    const extras = this.view.zones && this.overlays?.zones !== false ? this.zones.filter((z) => this.T?.isExtra?.(z.id) ?? true) : [];
     if (extras.length) {
       if (!this.extra) {
         this.extra = zoneOverlay();
