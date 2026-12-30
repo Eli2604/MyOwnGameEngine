@@ -533,6 +533,18 @@ def _head_of(cwd: Path) -> str | None:
         return None
 
 
+def git_worktrees(root: Path) -> list[Path]:
+    """The worktrees git has registered for the repository (`git worktree list --porcelain`),
+    so a plan whose package was merged can point at the integration branch's own worktree."""
+    try:
+        out = subprocess.run(["git", "worktree", "list", "--porcelain"], cwd=str(root),
+                             shell=False, capture_output=True, text=True, timeout=30)
+    except Exception:
+        return []
+    return [Path(ln[len("worktree "):].strip()).resolve()
+            for ln in out.stdout.splitlines() if ln.startswith("worktree ")]
+
+
 def check_worktree(plan: Plan) -> Path:
     if not plan.worktree:
         raise ActionError("the plan's Where has no `Worktree:` path")
@@ -541,9 +553,9 @@ def check_worktree(plan: Plan) -> Path:
         raise ActionError(f"worktree {plan.worktree} is not an absolute path")
     path = path.resolve()
     root = repo_root()
-    if not (path == root or root in path.parents):
+    if not (path == root or root in path.parents or path in git_worktrees(root)):
         raise ActionError(f"worktree {path} is not inside the repository {root} "
-                          "(or its .claude/worktrees)")
+                          "(or its .claude/worktrees) nor one of its registered git worktrees")
     if not path.is_dir():
         raise ActionError(f"worktree {path} does not exist")
     return path

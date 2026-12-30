@@ -428,6 +428,19 @@ class TestRun(PlanBase):
         out = self.call("testplan_run", name="WP-FAKE", dry_run=True)
         self.assertIn("does not exist", out["error"])
 
+    def test_a_registered_git_worktree_outside_the_repo(self):
+        # a merged package's plan points at the integration branch's worktree (a sibling folder)
+        outside = Path(self.area.name) / "integrate"
+        outside.mkdir()
+        self.write_plan("WP-FAKE", FAKE_PLAN.format(worktree=outside.as_posix()))
+        real = testplans.git_worktrees
+        testplans.git_worktrees = lambda root: [outside.resolve()]
+        try:
+            out = self.call("testplan_run", name="WP-FAKE", dry_run=True)
+        finally:
+            testplans.git_worktrees = real
+        self.assertNotIn("not inside the repository", out.get("error") or "")
+
     def test_bad_names(self):
         for name in ("../secrets", "WP-NONE", "a/b"):
             out = self.call("testplan_run", name=name, dry_run=True)
