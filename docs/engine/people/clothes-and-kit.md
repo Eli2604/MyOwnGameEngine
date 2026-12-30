@@ -319,6 +319,16 @@ without looks of their own (painted in the uniform for their side's colour); old
 person with their archetype's kit (stage 3). Limits accepted: [known limitations](../known-limitations.md#people).
 Tests: test/rebase.test.js.
 
+### Dressed from a picture (WP-PICPERSON)
+
+A person made from a picture (FEAT-166; the user's answer 717, 2026-12-30) is the blank person above, shaped by the
+picture and dressed in the library's garments matched to it: src/objects/pictureSubject.js `dressPerson` reads the
+picture's regions between the Pose Landmarker's points (the trunk, the arms, the legs, the feet, between the thighs and
+the shins) and makes each garment a cloth template of this section in the picture's colour, with its length (to the
+hips, knees or ankles), its cut (its ease: tight, fitted, loose) and the library garment it is (kit/garments/shirt,
+tunic, dress, trousers, boots; src/files/rules/pictureSubject.json `dress.templates`, as the outfits wear them). His
+kit is the blank person's. See [a person shaped and dressed by the picture](../local-3d-generation.md#a-person-the-blank-person-shaped-and-dressed-by-the-picture).
+
 ### Cut cloth
 
 A blade that lands on him cuts what he wears: sim/clothCut.js `bladeStroke` leaves the stroke in his own frame

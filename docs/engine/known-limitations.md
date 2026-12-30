@@ -65,6 +65,26 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   munitions' (the rifle 940 m/s there against its round's 910); only its mass is the rig's. (WP-SIDEARM)
 - **A wound-size edit kept in a browser for `carbine`** (the Rig's ▸ Wounds, before WP-SIDEARM) now sizes the 5.56 mm
   carbine's marks, not the 9 mm secondary's (now `secondary`). Set it again under `secondary`. (WP-SIDEARM)
+
+- **A person from a picture is read from the front, one picture (WP-PICPERSON).** His build, face and clothes come from
+  the Pose Landmarker's 33 points and the picture's colours between them (src/objects/pictureSubject.js): a person seen
+  from the side or the back, sitting, or partly hidden is not a whole person (the mesh's shape then decides); the face's
+  proportions are the eyes', mouth's, nose's and the ears' span only (no jaw, cheeks or brows: the pose's face points
+  are few); his sex and age are not read (the blank person's); a loose garment and a wide body look alike in a
+  silhouette (the TRELLIS mesh's depth weighs in, 0.4); legs held together read as no gap between the thighs, so
+  trousers may read as a skirt; the same colour above and below the hips (a matching suit) reads as one long garment.
+  Headwear, jewellery, weapons, prints and patterns are not read (a plain colour a garment); his garments are the
+  library's templates in the picture's colours, not their cut. See
+  [a person shaped and dressed by the picture](local-3d-generation.md#a-person-the-blank-person-shaped-and-dressed-by-the-picture).
+- **An animal from a picture is matched by its mesh's shape only (WP-PICPERSON).** The legs' count and length, its
+  length against its height and wings are compared with the 24 species of src/files/rules/pictureSubject.json: species
+  of a like build (a deer and a goat, the eagle and the buzzard) are told apart by little, a bird with its wings
+  folded shows none, an animal lying down or with its legs hidden reads as legless (a snake or an object), and a picture
+  gives no scale (its size is its species' unless a height is given). The import shows the nearest first for the user
+  to change. See [what the picture shows](local-3d-generation.md#what-the-picture-shows-a-person-an-animal-or-an-object).
+- **MediaPipe is fetched on a picture's import (WP-PICPERSON).** What the picture shows is found as it is imported, so
+  the Pose Landmarker's runtime and model come from their CDNs then (once a session; it was only on 🧍 Rig as a
+  person). Offline it cannot run, and the mesh alone decides (no person is found).
 - **A pistol's look is only its look (WP-REBASE).** The pirate's flintlock (kit/weapons/flintlock, `gear.pistol`) is drawn
   in place of the 9 mm in his holster and his hand, but it fights as the loadout's pistol: its magazine, its reload clip
   and its muzzle flash are the 9 mm's (the flash a few centimetres inside the longer barrel's end). A muzzle-loader of its
