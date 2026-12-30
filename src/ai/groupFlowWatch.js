@@ -6,8 +6,9 @@
  *   flowInstances(src, preset) → [{ id, label, stage, flow }]
  *     src: the simulation ({ world }) or its world; preset: an id of ai/groupFlowPresets.js FLOW_PRESETS.
  *     stage: the id of the graph's stage it is in (the presets' stage ids); flow: its graph's run when the graph drives
- *     it (a riot's riot.flow, a danger's I.flow: its lit nodes marked too), else null (its code's own state, mapped).
- *   stageOfCrime(C) → the police graph's stage of a crime (police.json stages' states)
+ *     it (a riot's riot.flow, a danger's I.flow, a crime's C.flow, an ape troop's T.flow (WP-GROUPFLOW3): its lit nodes
+ *     marked too), else null (its code's own state, mapped).
+ *   stageOfCrime(C) → the police graph's stage of a crime (its graph's stage; else police.json stages' states)
  */
 import ALARM_RULES from '../files/rules/cityAlarm.json' with { type: 'json' };
 import POLICE_RULES from '../files/rules/police.json' with { type: 'json' };
@@ -21,6 +22,7 @@ const FLIGHT = new Set(['flee', 'retreat', 'withdraw']);
 /** The police graph's stage of a crime (its state; a car chase by its pursuit's). */
 export function stageOfCrime(C) {
   if (!C) return null;
+  if (C.flow?.stage) return C.flow.stage;
   if (C.state === 'pursuit' && C.pursuit?.state && C.pursuit.state !== 'chase') return POLICE_STAGE.get(C.pursuit.state) ?? 'pursuit';
   return POLICE_STAGE.get(C.state) ?? 'crime';
 }
@@ -51,7 +53,7 @@ export function flowInstances(src, preset) {
     case 'police':
       return (city?.police?.crimes ?? [])
         .filter((C) => C.state !== 'planned' && (!C.closed || city.t - (C.t ?? 0) < KEEP * 10))
-        .map((C) => ({ id: `crime${C.id}`, label: `${C.kind} ${C.id}${C.unit ? ` (unit ${C.unit.id})` : ''}`, stage: stageOfCrime(C), flow: null }));
+        .map((C) => ({ id: `crime${C.id}`, label: `${C.kind} ${C.id}${C.unit ? ` (unit ${C.unit.id})` : ''}`, stage: stageOfCrime(C), flow: C.flow ?? null }));
     case 'gangs': {
       // (the groups of the world's men: by their group's name; fighting if one of them is, broken if one flees)
       const by = new Map();
@@ -72,8 +74,8 @@ export function flowInstances(src, preset) {
       return (w.apeTroops ?? []).map((T, k) => ({
         id: `troop${T.id ?? k}`,
         label: `A ${T.species ?? 'gorilla'} troop ${T.id ?? k} (${(T.members ?? []).filter((m) => !m.dead).length})`,
-        stage: T.mode === 'alarm' && T.leader?.act?.kind === 'display' ? 'display' : T.mode ?? 'forage',
-        flow: null,
+        stage: T.flow?.stage ?? (T.mode === 'alarm' && T.leader?.act?.kind === 'display' ? 'display' : T.mode ?? 'forage'),
+        flow: T.flow ?? null,
       }));
     case 'wolves':
       return Object.values(w.packs ?? {}).map((P) => {

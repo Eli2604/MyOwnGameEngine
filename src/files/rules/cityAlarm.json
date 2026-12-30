@@ -1,7 +1,7 @@
 {
  "format": "fireSim.cityAlarm",
  "version": 1,
- "note": "A danger in the city and the call for help (world/life/life.js alarm; moved here from the code unchanged, WP-GROUPFLOW2) and its stages as the Groups editor shows them as a graph (ai/groupFlowPresets.js alarmFlow). driver: 'graph' (the graph runs each danger: its preset, or a group's copy set to drive the city's dangers) or 'code' (life.js's own loop); both the same when the graph is the preset's. alarm: reach (m round it within which the residents react, by the danger's kind; other: any kind not named), same (m: a danger of the same kind this near is the one already known) for sameFor (s), refleeAfter (s: one who fled lately is not sent off again), riotRun (m: a riot's residents this near run; further off they go indoors), dangerFor (s a danger stays one after it was last seen: the residents keep away, the graph's 'quiet' after it), services (whom a resident calls, by the danger's kind, in order: fire the fire brigade, police the police), fieldPad (m past its reach the safe ground is), shelter [s, s more at most] a fleeing resident waits at the safe place, indoors [s, s more at most] one who went in from a riot stays in, homeNear (m: home if it is this near, else the nearest shop). stages: the danger's stages in order (an incident's), each with the label the graph shows and what happens there, in words.",
+ "note": "A danger in the city and the call for help (world/life/life.js alarm; moved here from the code unchanged, WP-GROUPFLOW2) and its stages as the Groups editor shows them as a graph (ai/groupFlowPresets.js alarmFlow). driver: 'graph' (the graph runs each danger: its preset, or a group's copy set to drive the city's dangers) or 'code' (life.js's own loop); both the same when the graph is the preset's. alarm: reach (m round it within which the residents react, by the danger's kind; other: any kind not named), same (m: a danger of the same kind this near is the one already known) for sameFor (s), refleeAfter (s: one who fled lately is not sent off again), riotRun (m: a riot's residents this near run; further off they go indoors), dangerFor (s a danger stays one after it was last seen: the residents keep away, the graph's 'quiet' after it), services (whom a resident calls, by the danger's kind, in order: fire the fire brigade, police the police, ambulance an ambulance from the hospital: WP-GROUPFLOW3), stay (the kinds nobody runs from: hurt, someone hurt: an assault's victim, a story's), onlookers (WP-GROUPFLOW3: kinds (the dangers they stop for), beyond (m past its reach they stop and watch; a kind nobody runs from: within its reach too), share (of those there who stop), watch [s, s more at most] they stand there, facing it), fieldPad (m past its reach the safe ground is), shelter [s, s more at most] a fleeing resident waits at the safe place, indoors [s, s more at most] one who went in from a riot stays in, homeNear (m: home if it is this near, else the nearest shop). stages: the danger's stages in order (an incident's), each with the label the graph shows and what happens there, in words.",
  "driver": "graph",
  "alarm": {
   "reach": { "explosion": 90, "gunfire": 110, "riot": 70, "fire": 35, "other": 35 },
@@ -10,15 +10,17 @@
   "refleeAfter": 120,
   "riotRun": 25,
   "dangerFor": 2700,
-  "services": { "fire": ["fire"], "explosion": ["fire", "police"], "other": ["police"] },
+  "services": { "fire": ["fire"], "explosion": ["fire", "police", "ambulance"], "hurt": ["ambulance"], "other": ["police"] },
+  "stay": ["hurt"],
+  "onlookers": { "kinds": ["fire", "explosion", "hurt"], "beyond": 60, "share": 0.5, "watch": [60, 120] },
   "fieldPad": 25,
   "shelter": [900, 900],
   "indoors": [1800, 900],
   "homeNear": 150
  },
  "stages": [
-  { "id": "danger", "label": "Danger: they run, someone calls", "does": "a fire, a blast, gunfire or a riot: the residents within its reach run to safety along the pavements (a riot: those out of doors go in, those right by it run); the first of them calls the fire brigade or the police" },
-  { "id": "called", "label": "Help on the way", "does": "the call made: the fire engine or the nearest free patrol car comes, lights and siren; those who come near the danger meanwhile run too" },
+  { "id": "danger", "label": "Danger: they run, someone calls", "does": "a fire, a blast, gunfire, a riot or someone hurt: the residents within its reach run to safety along the pavements (a riot: those out of doors go in, those right by it run; someone hurt: nobody runs); onlookers a little further off stop and watch; the first of them calls the fire brigade, the police or an ambulance" },
+  { "id": "called", "label": "Help on the way", "does": "the call made: the fire engine, the nearest free patrol car or the ambulance comes, lights and siren; those who come near the danger meanwhile run too" },
   { "id": "over", "label": "Over", "does": "nothing seen of it for dangerFor s: the residents back to their plans" }
  ]
 }

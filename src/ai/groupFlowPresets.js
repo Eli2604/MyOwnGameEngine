@@ -3,19 +3,21 @@
  * stage 2, FEAT-449): shown read-only in the 👥 Groups editor (Behaviour › the graph's preset menu, under City and
  * Animals) so their logic is seen as a graph, watched live where the world runs them (ai/groupFlowWatch.js), and
  * copied into a group to be changed there. Made from the rules files, not drawn by hand: a number changed there shows
- * here. Two of them drive the city (cityFlow): the riot (world/life/riot.js) and the danger and its call
- * (world/life/life.js alarm), by the preset, or by a group's copy set to drive it (setCityFlow).
+ * here. Four of them drive their machines (cityFlow): the riot (world/life/riot.js), the danger and its call
+ * (world/life/life.js alarm), the police (world/life/police.js) and the apes' troops (sim/apes.js), by the preset, or by
+ * a group's copy set to drive it (setCityFlow).
  *
  *   FLOW_PRESETS: { [id]: { label, cat: 'city' | 'animals', rules (its rules file), machine? (the city's machine it
- *                   can drive), stage3? (what it lacks, in words), make() → flow } }
+ *                   drives), runs? (what it runs, in words), why? (why it is not run from its graph), stage3? (what it
+ *                   lacks, in words), make() → flow } }
  *   FLOW_CATS: { city, animals } the menu's headings
  *   riotFlow(R = riot.json)      the riot: gathering → marching (chants, vandalism) → the police line → dispersed; each
  *                                stage's start sets what the crowd does (riot.json phases' flags: march, chant, vandal,
  *                                disperse); its call to the police after RIOT.call s; its links riot.js's own tests
  *   alarmFlow(R = cityAlarm.json) a danger (fire, a blast, gunfire, a riot): those in its reach run (a riot: go in), the
  *                                first calls the fire brigade or the police (by its kind) → help on the way → over
- *   policeFlow(R = police.json)  a crime called in → a patrol car sent → the car chase (a stolen car) or the scene →
- *                                the chase on foot → arrested, the report, or lost
+ *   policeFlow(R = police.json)  a crime called in → a patrol car sent → the car chase (a stolen car; a speeder seen by
+ *                                a patrol) or the scene → the chase on foot → arrested, the report (a ticket), or lost
  *   gangsFlow()                  two hostile groups (ai/factions.js): on their turf → a rival seen: the fight → morale
  *                                broken: flight → rallied (ai/groupMorale.js's defaults)
  *   apesFlow(R = apes.json)      a gorilla troop by rank: foraging round the silverback → on to another spot → a man
@@ -27,6 +29,11 @@
  *   cityFlow(machine) → flow     the graph a city machine runs: a group's copy set to drive it, else its preset's
  *   setCityFlow(machine, flow | null), adoptCityFlows(groups)   a group's copy to drive it (flow.drives = machine)
  *   cityFlowSource(machine)      'copy' | 'preset'
+ *   machineRun(machine, seed, now) → a run of the graph driving it (WP-GROUPFLOW3: a crime's, a troop's), stepped once;
+ *                                the sim reaches it through sim/flowHost.js (set when this loads)
+ * WP-GROUPFLOW3: the police and the apes run from their graphs too (police.json, apes.json driver): their links the
+ * code's moments, the choices the graph's (ai/groupFlow.js flowGate), the outcomes told (flowTell); the gangs, the
+ * wolves and the herds stay their code's (FLOW_PRESETS[id].why).
  */
 import RIOT_RULES from '../files/rules/riot.json' with { type: 'json' };
 import ALARM_RULES from '../files/rules/cityAlarm.json' with { type: 'json' };
@@ -34,7 +41,8 @@ import POLICE_RULES from '../files/rules/police.json' with { type: 'json' };
 import APE_RULES from '../files/rules/apes.json' with { type: 'json' };
 import WOLF_RULES from '../files/rules/wolfPack.json' with { type: 'json' };
 import HERD_RULES from '../files/rules/herds.json' with { type: 'json' };
-import { normalizeFlow } from './groupFlow.js';
+import { normalizeFlow, newFlowRun, stepFlowSettled, flowGate, flowTell } from './groupFlow.js';
+import { setFlowHost } from '../sim/flowHost.js';
 import { normalizeMorale } from './groupMorale.js';
 import { SPECIES } from '../models/animal.js';
 
@@ -86,17 +94,20 @@ export function riotFlow(R = RIOT_RULES) {
 
 /**
  * A danger and the call for help (world/life/life.js alarm; cityAlarm.json): a 'danger' event each time it is seen
- * (its kind a flag: fire, explosion, gunfire, riot; other: a kind its services do not name; noCall: the call already
- * made by another, as a riot's), its rules in every stage: those in reach run (a riot: in off the street), the first
- * calls whom its kind's services name; its stages: the danger → help on the way (a 'called' event) → over ('quiet':
- * nothing seen of it for dangerFor s).
+ * (its kind a flag: fire, explosion, gunfire, riot, hurt; other: a kind its services do not name; noCall: the call
+ * already made by another, as a riot's), its rules in every stage: those in reach run (a riot: in off the street; the
+ * hurt: nobody runs), onlookers a little further off stop and watch (WP-GROUPFLOW3: an order 'watch'), the first calls
+ * whom its kind's services name (the fire brigade, the police, an ambulance); its stages: the danger → help on the way
+ * (a 'called' event) → over ('quiet': nothing seen of it for dangerFor s).
  */
 export function alarmFlow(R = ALARM_RULES) {
   const A = R.alarm;
+  const stay = A.stay ?? [];
+  const O = A.onlookers;
   const reach = Object.entries(A.reach).filter(([k]) => k !== 'other').map(([k, v]) => `${k} ${v} m`).join(', ');
   const services = [];
   for (const list of Object.values(A.services)) for (const s of list) if (!services.includes(s)) services.push(s);
-  const who = { fire: 'the fire brigade', police: 'the police' };
+  const who = { fire: 'the fire brigade', police: 'the police', ambulance: 'an ambulance' };
   const calls = services.map((s) => {
     const by = Object.entries(A.services).filter(([, l]) => l.includes(s)).map(([k]) => ({ flag: k }));
     return {
@@ -116,7 +127,8 @@ export function alarmFlow(R = ALARM_RULES) {
     start: 'danger',
     stages: stagesOf(R.stages, {}),
     rules: [
-      { id: 'run', name: `Those within its reach run to safety (${reach}; other ${A.reach.other} m)`, on: { event: 'danger' }, if: { not: { flag: 'riot' } }, do: [{ flee: 'threat', to: A.fieldPad }] },
+      { id: 'run', name: `Those within its reach run to safety (${reach}; other ${A.reach.other} m; not from ${['riot', ...stay].join(', ')})`, on: { event: 'danger' }, if: { not: { any: ['riot', ...stay].map((k) => ({ flag: k })) } }, do: [{ flee: 'threat', to: A.fieldPad }] },
+      { id: 'watch', name: `Onlookers: of those up to ${O.beyond} m past its reach (${O.kinds.join(', ')}: within it too) ${pct(O.share)} stop and watch (${O.watch[0]}–${O.watch[0] + O.watch[1]} s)`, on: { event: 'danger' }, if: O.kinds.length === 1 ? { flag: O.kinds[0] } : { any: O.kinds.map((k) => ({ flag: k })) }, do: [{ order: 'watch', role: 'onlookers' }] },
       { id: 'indoors', name: `A riot: those out of doors go in (home within ${A.homeNear} m, else a shop); within ${A.riotRun} m they run`, on: { event: 'danger' }, if: { flag: 'riot' }, do: [{ move: 'home' }] },
       ...calls,
     ],
@@ -128,43 +140,57 @@ export function alarmFlow(R = ALARM_RULES) {
   });
 }
 
-/** A crime, the call and the police; a stolen car chased (world/life/police.js, ai/commanders/pursuit.js; police.json). */
+/**
+ * A crime, the call and the police; a stolen car or a speeder chased (world/life/police.js, ai/commanders/pursuit.js;
+ * police.json). Its links are the code's moments (WP-GROUPFLOW3): the choices (called in, a car sent, the car chase, the
+ * chase on foot, a speeder seen) are the graph's to take when police.json `driver` is 'graph' (police.js crimeTo:
+ * a choice it takes no link for is not taken); the outcomes (there, stopped, lost, caught, the report) are told to it.
+ */
 export function policeFlow(R = POLICE_RULES) {
-  const P = R.police, U = R.pursuit;
+  const P = R.police, U = R.pursuit, V = R.speeder;
+  const caught = `caught (${pct(P.surrender)} give up, the others resist)`;
   return normalizeFlow({
     version: 1,
-    name: 'The city: a crime, the call and the police; a stolen car chased (world/life/police.js, ai/commanders/pursuit.js)',
+    name: 'The city: a crime, the call and the police; a car chase (world/life/police.js, ai/commanders/pursuit.js)',
     preset: 'police',
     readOnly: true,
     start: 'crime',
     stages: stagesOf(R.stages, {
-      crime: [start('felony', `A felon at work (${pct(P.felons)} of the adults, ${pct(P.crimeOdds)} an hour each)`, { behave: 'layers' })],
+      crime: [start('felony', `A felon at work (${pct(P.felons)} of the adults, ${pct(P.crimeOdds)} an hour each); a car now and then too fast (${V.vf} × the limit)`, { behave: 'layers' })],
       reported: [start('call', 'A witness, the victim or the owner calls', { call: 'police', msg: 'crime' })],
       dispatched: [start('send', `The nearest free patrol car (${P.patrols.day} out by day, ${P.patrols.night} at night), lights and siren`, { move: 'threat', run: true })],
       pursuit: [
-        start('close', `Close behind it; replanned every ${U.replan} s, ${U.ahead} m past it`, { attack: 'target' }),
+        start('close', `Close behind it; replanned every ${U.replan} s, ${U.ahead} m past it (a speeder: ${pct(V.flee)} flee, the others pull over)`, { attack: 'target' }),
         { id: 'block', name: `A second car's roadblock ahead (there ${U.margin} s before it)`, on: { event: 'roadblock' }, do: [{ order: 'roadblock', n: 1 }] },
         { id: 'pit', name: `The PIT: after ${U.pitAfter} s, within ${U.pitGap} m, both at ${U.pitV[0]}–${U.pitV[1]} m/s for ${U.pitHold} s`, on: { event: 'pit' }, do: [{ emit: 'spun' }] },
       ],
-      onScene: [start('question', `One questions the caller (${P.question} s), the other searches round (${P.search} s)`, { order: 'question', n: 1 })],
+      onScene: [start('question', `One questions the caller (${P.question} s), the other searches round (${P.search} s); a speeder: the ticket (${P.report} s)`, { order: 'question', n: 1 })],
       footChase: [start('run', `The suspect seen within ${P.sight} m: both run him down (${P.run} m/s); caught within ${P.catchD} m`, { attack: 'target' })],
       arrested: [start('cells', `He gives up (${pct(P.surrender)}) or resists; cuffed, driven to the cells (${P.custody / 3600} h)`, { move: 'home' })],
-      closed: [start('report', `Nobody found: the report (${P.report} s), back on patrol`, { behave: 'layers' })],
+      closed: [start('report', `The report (${P.report} s), back on patrol`, { behave: 'layers' })],
       lost: [start('back', `Lost: out of sight ${P.lose} s on foot; a car further than ${U.loseD} m for ${U.lose} s, or over ${U.maxT} s`, { behave: 'layers' })],
     }),
     rules: [],
     edges: [
       edge('called', 'crime', 'reported', { event: 'callPolice' }, 'called in'),
+      edge('speeder', 'crime', 'pursuit', { event: 'speeder' }, `a patrol sees a car over ${V.over} × the limit (within ${V.sight} m)`),
       edge('sent', 'reported', 'dispatched', { event: 'dispatch' }, 'a patrol car sent'),
-      edge('chase', 'dispatched', 'pursuit', { event: 'pursuit' }, 'the thief still at the wheel'),
+      edge('chase', 'reported', 'pursuit', { event: 'pursuit' }, 'the thief still at the wheel: after the car'),
+      edge('chase2', 'dispatched', 'pursuit', { event: 'pursuit' }, 'the thief still at the wheel'),
       edge('there', 'dispatched', 'onScene', { event: 'policeOnScene' }, 'there'),
-      edge('stopped', 'pursuit', 'onScene', { event: 'pursuitEnd' }, `stopped: boxed in (${U.box} m), at the roadblock, the PIT`),
+      edge('stopped', 'pursuit', 'onScene', { event: 'policeOnScene' }, `stopped: boxed in (${U.box} m), at the roadblock, the PIT, pulled over`),
       edge('gone', 'pursuit', 'lost', { event: 'pursuitLost' }, 'got away'),
       edge('seen', 'onScene', 'footChase', { event: 'policeChase' }, `the suspect seen (${P.sight} m)`),
-      edge('caught', 'footChase', 'arrested', { event: 'arrest' }, 'caught'),
+      edge('seen2', 'lost', 'footChase', { event: 'policeChase' }, 'seen again'),
+      edge('seen3', 'closed', 'footChase', { event: 'policeChase' }, 'seen after all'),
+      edge('lostFoot', 'footChase', 'lost', { event: 'lostOnFoot' }, `out of sight ${P.lose} s`),
+      edge('caught', 'footChase', 'arrested', { event: 'arrest' }, caught),
       edge('caught2', 'onScene', 'arrested', { event: 'arrest' }, 'arrested'),
-      edge('report', 'onScene', 'closed', { event: 'report' }, 'the report'),
-      edge('report2', 'footChase', 'closed', { event: 'report' }, `lost on foot (${P.lose} s): the report`),
+      edge('caught3', 'lost', 'arrested', { event: 'arrest' }, caught),
+      edge('caught4', 'closed', 'arrested', { event: 'arrest' }, caught),
+      edge('report', 'onScene', 'closed', { event: 'report' }, 'the report (nobody found; a speeder\'s ticket)'),
+      edge('report2', 'footChase', 'closed', { event: 'report' }, 'nobody caught: the report'),
+      edge('report3', 'lost', 'closed', { event: 'report' }, `lost on foot (${P.lose} s): the report`),
     ],
   });
 }
@@ -205,9 +231,17 @@ export function gangsFlow() {
 
 /* ---------------- the animals ---------------- */
 
-/** A gorilla troop by rank (sim/apes.js; apes.json): the silverback leads, the others keep their places round him. */
+/**
+ * A gorilla troop by rank (sim/apes.js; apes.json): the silverback leads, the others keep their places round him. Its
+ * links are the troop's moments (WP-GROUPFLOW3): the choices (to flee, to go on the alert, to move on, to display) are
+ * the graph's when apes.json `driver` is 'graph' (sim/apes.js troopTo); the ends (calm, the man gone, there, the
+ * display done) are told to it.
+ */
 export function apesFlow(R = APE_RULES) {
   const A = R.ape;
+  const fed = `fed (${A.forage[0]}–${A.forage[0] + A.forage[1]} s): on to another spot`;
+  const man = `a man within ${A.alertAt} m`;
+  const gone = `gone (${A.alarmHold} s)`;
   return normalizeFlow({
     version: 1,
     name: 'Animals: a troop of apes and its silverback (sim/apes.js)',
@@ -222,18 +256,18 @@ export function apesFlow(R = APE_RULES) {
       flee: [start('run', 'The females and the young first, the silverback last and between', [{ flee: 'threat' }, { noise: 'scream' }])],
     }),
     rules: [
-      { id: 'bang', name: `A shot or a blast (${A.frightDb} dB within ${A.frightReach} m)`, on: { heard: 'shot', range: A.frightReach }, do: [{ stage: 'flee' }] },
-      { id: 'fire', name: `Fire within ${A.fireAt} m`, on: { seen: 'fire', range: A.fireAt }, do: [{ stage: 'flee' }] },
+      { id: 'fright', name: `A shot or a blast (${A.frightDb} dB within ${A.frightReach} m), fire within ${A.fireAt} m, or a man within ${A.displayAt} m with the silverback down: flight`, on: { event: 'fright' }, do: [{ stage: 'flee' }] },
     ],
     edges: [
-      edge('moveOn', 'forage', 'travel', { inStage: A.forage[0] }, `fed (${A.forage[0]}–${A.forage[0] + A.forage[1]} s)`),
-      edge('arrived', 'travel', 'forage', { inStage: A.travelFor }, `there (at most ${A.travelFor} s)`),
-      edge('man1', 'forage', 'alarm', { seen: 'person', range: A.alertAt }, `a man within ${A.alertAt} m`),
-      edge('man2', 'travel', 'alarm', { seen: 'person', range: A.alertAt }, `a man within ${A.alertAt} m`),
-      edge('near', 'alarm', 'display', { seen: 'person', range: A.displayAt }, `within ${A.displayAt} m, or coming on`),
-      edge('back', 'display', 'alarm', { inStage: A.alarmHold }, 'back to his troop'),
-      edge('calm1', 'alarm', 'forage', { all: [{ not: { seen: 'person', range: A.alertAt } }, { inStage: A.alarmHold }] }, `gone (${A.alarmHold} s)`),
-      edge('calm2', 'flee', 'forage', { inStage: A.calm }, `calm (${A.calm} s)`),
+      edge('moveOn', 'forage', 'travel', { event: 'moveOn' }, fed),
+      edge('arrived', 'travel', 'forage', { event: 'arrived' }, `there (at most ${A.travelFor} s)`),
+      edge('man1', 'forage', 'alarm', { event: 'man' }, man),
+      edge('man2', 'travel', 'alarm', { event: 'man' }, man),
+      edge('near', 'alarm', 'display', { event: 'display' }, `within ${A.displayAt} m, or coming on`),
+      edge('back', 'display', 'alarm', { event: 'displayed' }, 'back to his troop'),
+      edge('calm1', 'alarm', 'forage', { event: 'gone' }, gone),
+      edge('calm1b', 'display', 'forage', { event: 'gone' }, gone),
+      edge('calm2', 'flee', 'forage', { event: 'calm' }, `calm (${A.calm} s)`),
     ],
   });
 }
@@ -305,19 +339,19 @@ export const FLOW_CATS = { city: 'City', animals: 'Animals' };
 
 /** The read-only graphs of the city's and the animals' behaviour. */
 export const FLOW_PRESETS = {
-  riot: { label: 'A riot (gathering → marching → police line → dispersed)', cat: 'city', rules: 'src/files/rules/riot.json', machine: 'riot', make: () => riotFlow(), stage3: 'its own stages for fire and for vandalism, the police on site before their line, the intervention as stages' },
-  alarm: { label: 'A danger: they run, someone calls for help', cat: 'city', rules: 'src/files/rules/cityAlarm.json', machine: 'alarm', make: () => alarmFlow(), stage3: 'onlookers who gather and watch; a crash, a fall, a threat as dangers; the ambulance' },
-  police: { label: 'A crime, the police and a car chase', cat: 'city', rules: 'src/files/rules/police.json', make: () => policeFlow(), stage3: 'a speeder seen by a patrol and chased (only a stolen car is chased now); run by the graph' },
-  gangs: { label: 'Rival gangs meet: the fight', cat: 'city', rules: 'src/files/rules/factions.json', make: () => gangsFlow(), stage3: 'gangs of the city\'s own (now: any two hostile groups); run by the graph' },
-  apes: { label: 'Apes: the troop and its silverback (rank, display)', cat: 'animals', rules: 'src/files/rules/apes.json', make: () => apesFlow(), stage3: 'apes among each other (a challenge for the rank); run by the graph (stage 4)' },
-  wolves: { label: 'Wolves: the pack hunts (predator)', cat: 'animals', rules: 'src/files/rules/wolfPack.json', make: () => wolvesFlow(), stage3: 'other predators (big cats, the fox) as graphs; run by the graph (stage 4)' },
-  herd: { label: 'A herd in flight (prey)', cat: 'animals', rules: 'src/files/rules/herds.json', make: () => herdFlow(), stage3: 'species against species beyond wolves and the hoofed; run by the graph (stage 4)' },
+  riot: { label: 'A riot (gathering → marching → police line → dispersed)', cat: 'city', rules: 'src/files/rules/riot.json', machine: 'riot', runs: 'riots', make: () => riotFlow(), stage3: 'its own stages for fire and for vandalism, the police on site before their line, the intervention as stages' },
+  alarm: { label: 'A danger: they run or watch, someone calls for help', cat: 'city', rules: 'src/files/rules/cityAlarm.json', machine: 'alarm', runs: 'dangers', make: () => alarmFlow(), stage3: 'a crash, a fall, a threat as dangers of their own (someone hurt now: an assault\'s victim, a story\'s); the ambulance taking the hurt away' },
+  police: { label: 'A crime, the police and a car chase; a speeder chased', cat: 'city', rules: 'src/files/rules/police.json', machine: 'police', runs: 'crimes and chases', make: () => policeFlow(), stage3: 'the roadblock and the PIT as the graph\'s choices (now the code\'s, within the chase)' },
+  gangs: { label: 'Rival gangs meet: the fight', cat: 'city', rules: 'src/files/rules/factions.json', make: () => gangsFlow(), why: 'the gangs have no machine of their own to run: each man\'s state (engage, flee, patrol) is the squad AI\'s (ai/enemies.js), chosen man by man in several places; the graph reads the group from them', stage3: 'gangs of the city\'s own (now: any two hostile groups)' },
+  apes: { label: 'Apes: the troop and its silverback (rank, display)', cat: 'animals', rules: 'src/files/rules/apes.json', machine: 'apes', runs: 'ape troops', make: () => apesFlow(), stage3: 'apes among each other (a challenge for the rank, grooming: stage 4)' },
+  wolves: { label: 'Wolves: the pack hunts (predator)', cat: 'animals', rules: 'src/files/rules/wolfPack.json', make: () => wolvesFlow(), why: 'the pack has no state of its own: each wolf picks each turn by its priorities (a man near, asleep, the howl, the hunt, rest, roam: sim/animalLife.js wildDogStep), wolves of one pack in different moments; the graph\'s stage is read from them', stage3: 'other predators (big cats, the fox) as graphs (stage 4)' },
+  herd: { label: 'A herd in flight (prey)', cat: 'animals', rules: 'src/files/rules/herds.json', make: () => herdFlow(), why: 'each beast is afraid or on the alert on its own (sight, smell, a bang, fire, a wound, a hunting pack; the alarm reaching the others a beat later by distance: sim/herds.js herdThink, sim/animals.js scare); the graph\'s stage is read from them', stage3: 'species against species beyond wolves and the hoofed (stage 4)' },
 };
 
 /* ---------------- the graphs the city runs ---------------- */
 
 const CITY = new Map();
-/** The city's machines a graph drives (world/life/riot.js, life.js alarm): their presets. */
+/** The city's and the animals' machines a graph drives (world/life/riot.js, life.js alarm, police.js, sim/apes.js): their presets. */
 export const CITY_MACHINES = Object.keys(FLOW_PRESETS).filter((k) => FLOW_PRESETS[k].machine);
 
 /** The graph the city's machine runs: a group's copy set to drive it, else its preset's. */
@@ -341,3 +375,18 @@ export function adoptCityFlows(groups = []) {
 }
 /** Who drives the city's machine: 'copy' (a group's) or 'preset'. */
 export const cityFlowSource = (machine) => (CITY.has(machine) ? 'copy' : 'preset');
+
+/**
+ * A run of the graph that drives `machine` (WP-GROUPFLOW3: a crime's, an ape troop's), started at `now` on its own clock
+ * (F.clock) and stepped once, so its start stage's rules have run and its links can be taken from the next moment on;
+ * strict (its times crossed, not reached, as the code's).
+ */
+export function machineRun(machine, seed = 1, now = 0) {
+  const F = newFlowRun(cityFlow(machine), { seed, strict: true });
+  F.clock = now;
+  stepFlowSettled(F, 0, {});
+  return F;
+}
+
+// (the sim's machines (sim/apes.js) reach the graphs through sim/flowHost.js: sim/ imports nothing of ai/)
+setFlowHost({ run: machineRun, gate: flowGate, tell: flowTell });

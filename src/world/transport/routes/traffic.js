@@ -73,6 +73,7 @@ export const CAR_KINDS = {
   police: { len: 4.8, w: 1.9, h: 1.5 },
   van: { len: 5.4, w: 2.0, h: 2.3 },
   fire: { len: 8.5, w: 2.5, h: 3.1 },
+  ambulance: { len: 5.6, w: 2.0, h: 2.4 }, // (WP-GROUPFLOW3: called to the hurt, from the hospital)
 };
 const COLOURS = ['#c8c8c8', '#1d1d1f', '#f2f2f0', '#7a1d1d', '#1f3d6b', '#4a4f55', '#2f5d3a', '#9a8a6a', '#b05a1a', '#3b3b6d'];
 const hyp = Math.hypot;
@@ -843,16 +844,18 @@ function extendLoop(c) {
 /* ------------------------------------------------------------------ the emergency services */
 
 /**
- * Send the fire brigade or the police (service 'fire' | 'police') to point p: from its station
- * (a building of that kind: its door's road) to the road nearest p. Returns the vehicle.
+ * Send the fire brigade, the police or an ambulance (service 'fire' | 'police' | 'ambulance') to point p: from its
+ * station (a building of that kind; an ambulance: the hospital; its door's road) to the road nearest p. Returns the
+ * vehicle.
  */
 export function dispatch(city, service, p) {
   const S = city.S;
-  const st = city.layout.buildings.findIndex((b) => b.kind === service);
+  const home = service === 'ambulance' ? 'hospital' : service;
+  const st = city.layout.buildings.findIndex((b) => b.kind === home);
   const b = city.layout.buildings[st];
   const at = b ? [b.entrances?.[0]?.p?.[0] ?? b.x, b.entrances?.[0]?.p?.[1] ?? b.z] : [S.nodes[0].x - S.O[0], S.nodes[0].z - S.O[2]];
   const f0 = footOf(S, at[0] + S.O[0], at[1] + S.O[2], b?.entrances?.[0]?.road);
-  const c = addCar(city, null, { kind: service, color: service === 'fire' ? '#b3141b' : '#f4f4f4', emergency: true });
+  const c = addCar(city, null, { kind: service, color: service === 'fire' ? '#b3141b' : service === 'ambulance' ? '#f2f0e6' : '#f4f4f4', emergency: true });
   c.e = f0.e;
   c.dir = f0.side === 0 ? 1 : -1;
   const E = S.edges[c.e];

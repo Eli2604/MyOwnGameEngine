@@ -22,6 +22,19 @@
  *    resolved (models/cableSources.js), one undo step, then selected (its own Properties folders).
  *  - Backspace / Delete: removes the last node.  Esc: cancels.
  *
+ * WP-CABLES3 (FEAT-395, 397, 398, 404, 407), the shapes shared with the Objects editor's 🔌 Lines tool
+ * (models/cableShapes.js):
+ *   Curve      a click snaps to a curve's end or control point (the rules' snap), else the point at that
+ *              distance along it; a second click on the same curve lays the nodes between (Follow the curve)
+ *              so the cable runs along it and follows it when its points move (editor/curveMarkers.js).
+ *   Edges      the drawn mesh under the pointer read for its edges (its faces bent more than the feature
+ *              angle; all edges for a terrain's grid), the nearest one taken: alone, its chain (on through
+ *              its straightest next edge) or its loop; the object's own edges or its box with no mesh.
+ *   Lay        straight, or hanging: in its catenary between its anchors (slack a share of each span), one
+ *              anchor a cable hanging down from it (its drop, its length, coiled at its foot).
+ *   On a selected cable (its Properties: cablePanel.js): 🪝 hooks by clicking on it (a click on the cable
+ *   puts a hook there, on a hook takes it off) and 📎 a point attached to the object clicked.
+ *
  * setNodeKind, setHookType and setHookLoad stay the tool's API (the assistant and tests call them).
  * The cable is drawn by the line simulation and render/ropes.js; this tool shows the picked nodes
  * and path while drawing.
@@ -34,7 +47,10 @@ import * as THREE from 'three';
 import { el } from '../ui/dom.js';
 import RULES from '../files/rules/cableTool.json' with { type: 'json' };
 import { cableObjectFromStrands, pathLength, CABLE_KINDS, CABLE_PROFILES, CABLE_MATERIALS } from '../models/cable.js';
-import { CABLE_NODE_KINDS as NODE_KINDS, cableNodeKind, nearestOnPolyline, edgesOf, nearestEdge, pointNode, attachNode, curveNode, edgesNodes, surfaceNode, pickerHook, sceneCurves, objectRef, resolveCableSources } from '../models/cableSources.js';
+import { CABLE_NODE_KINDS as NODE_KINDS, cableNodeKind, edgesOf, pointNode, attachNode, curveNode, surfaceNode, pickerHook, objectRef, resolveCableSources, pickOnCurve, curveStretchNodes, resolveCableNode } from '../models/cableSources.js';
+import { SHAPE_RULES, EDGE_MODES, meshEdges, nearestMeshEdge, edgeChain, edgesFromSegments } from '../models/cableShapes.js';
+import { createHangingCable, edgePointNodes, insertCableHook, removeCableHookAt, attachCablePoint, cableLocalToWorld } from '../models/cableCommands.js';
+import { screenNearest, toScreen } from './curveMarkers.js';
 import { CablePicker, isGroundTarget, pickKindFor, isDoubleClick, pickKeyAction } from '../models/cablePick.js';
 
 export { isGroundTarget, pickKindFor, isDoubleClick };
@@ -43,6 +59,9 @@ export const CABLE_TOOL_RULES = RULES;
 export const PICK_KINDS = ['auto', ...NODE_KINDS];
 /** The hook types the tool offers for each new node. */
 export const HOOK_TYPES = ['auto', 'anchor', 'load', 'object', 'free', 'none'];
+/** How the new cable is laid: straight through its nodes, or hanging between them (FEAT-398). */
+export const LAY_KINDS = ['straight', 'hang'];
+export { EDGE_MODES };
 
 const inRange = (v, r, fallback) => {
   const x = +v;
@@ -75,6 +94,15 @@ export class CableTool {
     this.hookLoad = D.hookLoad;
     // the new cable's own parameters (Properties' "New cable"; the finished cable's Parameters)
     this.style = { kind: D.kind, profile: D.profile, material: D.material, diameter: D.diameter, slack: D.slack };
+    // (WP-CABLES3: curves followed, edges by chain, laid hanging; numbers in cableShapes.json)
+    const H = SHAPE_RULES.hang;
+    this.followCurve = D.followCurve ?? true;
+    this.edgeMode = D.edgeMode ?? 'chain';
+    this.allEdges = false;
+    this.lay = D.lay ?? 'straight';
+    this.hang = { slack: H.slack, drop: H.drop, length: 0, coil: false };
+    // (on a selected cable: hooks by clicking on it, or one of its points attached to an object: cablePanel.js)
+    this.onCable = null;
     this.hover = null;
     this.ctrls = [];
     const v = ed.ctx.view;
@@ -297,6 +325,7 @@ export class CableTool {
 
   /** A click in the view while the tool is on: adds the node(s) picked for the node kind (auto: attach on an object, point elsewhere). */
   click(e) {
+    if (this.onCable && this.ed.mode === 'edit') return this.cableClick(e);
     if (!this.active || this.ed.mode !== 'edit') return false;
     const ed = this.ed, C = ed.ctx, S = C.scene;
     // (the second click of a double click: finishes, without a second node at the same place)
@@ -320,37 +349,33 @@ export class CableTool {
         }
         this.nodes.push(attachNode(S, p, ref, h, { hook: hk ?? { type: 'object', object: ref }, part: hit.voxel }));
       } else if (kind === 'curve') {
-        // (the clicked curve object, or the nearest curve object in the scene)
-        let best = null;
-        const curves = sceneCurves(S, h);
-        for (const c of curves) {
-          if (target && c.node === target) {
-            const near = nearestOnPolyline(c.points, p);
-            if (near && (!best || near.distance < best.distance)) best = { ...near, ref: c.ref };
-          }
-        }
-        if (!best) for (const c of curves) {
-          const near = nearestOnPolyline(c.points, p);
-          if (near && (!best || near.distance < best.distance)) best = { ...near, ref: c.ref };
-        }
-        if (!best) {
-          ed.setHint('Curve: no curve or path object in the scene. Add one with a params.curve/path points list, or use another node kind.');
+        // (the clicked curve, or the nearest: its end or control point within the snap, else the point there)
+        const pick = pickOnCurve(S, p, target, h);
+        if (!pick) {
+          ed.setHint('Curve: no curve in the scene. Add a Curve (+ Add › Other) or draw a patrol path or a lap, or use another node kind.');
           return true;
         }
-        this.nodes.push(curveNode(S, best.ref, best.t, h, { hook: hk }));
+        const last = this.nodes[this.nodes.length - 1];
+        const same = last?.source?.type === 'curve' && String(last.source.curve) === String(pick.ref);
+        if (this.followCurve && same && Math.abs(pick.t - last.source.t) > 1e-4) {
+          // (along the curve from the last node: the nodes between, so the cable follows its bends)
+          const run = curveStretchNodes(S, pick.ref, last.source.t, pick.t, h, { endHook: hk ?? undefined });
+          for (const q of run.slice(1)) this.picker.add(q);
+        } else this.nodes.push(curveNode(S, pick.ref, pick.t, h, { hook: hk }));
+        if (pick.snapped) ed.setHint(`Curve: on its ${pick.snapped === 'end' ? 'end' : 'control point'}.`);
       } else if (kind === 'edges') {
-        if (!target) {
-          ed.setHint('Edges: click an object (its edges, or its box when it has none).');
-          return true;
-        }
-        const edges = edgesOf(target, h);
-        const near = nearestEdge(edges, p);
+        const E = this.edgesAt(e, p, target);
+        const near = E && nearestMeshEdge(E, p);
         if (!near) {
-          ed.setHint('Edges: that object has no edges.');
+          ed.setHint('Edges: nothing with edges there (click a drawn mesh, an object, or the terrain with All edges).');
           return true;
         }
-        const pair = edgesNodes(S, ref, near.index, h, { hook: hk });
-        for (const q of pair) this.picker.add(q);
+        const chain = edgeChain(E, near.index, this.edgeMode);
+        const pts = chain.closed ? [...chain.points] : chain.points;
+        const nodes = edgePointNodes(S, target && !isGroundTarget(target) ? ref : null, pts, h, { hook: hk ?? undefined });
+        let added = 0;
+        for (const q of nodes) added += this.picker.add(q) ? 1 : 0;
+        ed.setHint(`Edges: ${this.edgeMode === 'edge' ? 'an edge' : chain.closed ? 'a loop' : 'a chain'} of ${pts.length - (chain.closed ? 1 : 0)} vertices (${added} nodes added).`);
       } else if (kind === 'surface') {
         this.nodes.push(surfaceNode(S, p, target ? ref : null, target ? hit.voxel : undefined, h, { hook: hk, normal: hit.normal }));
       } else {
@@ -367,6 +392,7 @@ export class CableTool {
   }
 
   key(e) {
+    if (this.onCable && pickKeyAction(e) === 'cancel') return this.armOnCable(null), true;
     if (!this.active) return false;
     const act = pickKeyAction(e);
     if (act === 'cancel') {
@@ -397,10 +423,13 @@ export class CableTool {
   /** The editor's mode changed: the tool stops outside Edit world. */
   setMode(m) {
     if (m !== 'edit' && this.active) this.cancel();
+    if (m !== 'edit' && this.onCable) this.armOnCable(null);
   }
 
   finish() {
     const ed = this.ed;
+    if (this.lay === 'hang' && this.nodes.length === 1) return this.finishHanging();
+    if (this.lay === 'hang' && this.nodes.length >= 2) return this.finishHanging();
     if (this.nodes.length < 2) {
       this.cancel();
       ed.setHint('A cable needs at least two path nodes. Click the 🔌 Cable button again to start.');
@@ -419,6 +448,169 @@ export class CableTool {
     const kinds = [...new Set(nodes.map((n) => cableNodeKind(n)))].join(', ');
     ed.setHint(`Cable added: ${node.cable.strands[0].path.length} nodes (${kinds}), ${pathLength(nodes.map((q) => q.point)).toFixed(2)} m. Its kind, profile, material, diameter, slack and hooks are in Properties; Play makes it sag and swing.`);
     return node;
+  }
+
+  /** Finish a hanging cable (FEAT-398): between its anchors in its catenary, or from one anchor down. */
+  finishHanging() {
+    const ed = this.ed, C = ed.ctx;
+    const h = C.scene?.world?.h ?? C.sim?.world?.h ?? 0.25;
+    const nodes = this.nodes.map((n) => ({ ...n, point: n.point.slice() }));
+    let node;
+    try {
+      node = createHangingCable(C.scene, { anchors: nodes, hangSlack: this.hang.slack, drop: this.hang.drop, ...(this.hang.length > 0 ? { length: this.hang.length } : {}), coil: this.hang.coil }, h);
+    } catch (err) {
+      ed.setHint(`Hanging cable: ${err?.message ?? err}`);
+      return null;
+    }
+    Object.assign(node.params, newCableOptions(this.style), { name: node.params.name });
+    this.cancel();
+    ed.snapshot();
+    C.scene.objects.push(node);
+    resolveCableSources(C.scene, h);
+    ed.selectNode(node);
+    ed.rebuild();
+    ed.setHint(nodes.length === 1 ? `Hanging cable added: from one anchor, ${this.hang.drop} m down${this.hang.length > 0 ? `, ${this.hang.length} m long${this.hang.coil ? ' (the rest coiled at its foot)' : ''}` : ''}. Play makes it swing.` : `Hanging cable added between ${nodes.length} anchors, ${Math.round(this.hang.slack * 100)} % slack a span. Play makes it sag and swing.`);
+    return node;
+  }
+
+  /**
+   * The edges under the pointer (FEAT-397): the drawn mesh hit there read for its edges (models/cableShapes.js
+   * meshEdges, round the click), else the object's own edges or its box (edgesOf). → { verts, edges, adj } or null.
+   */
+  edgesAt(e, p, target) {
+    const ed = this.ed, C = ed.ctx, v = C.view;
+    const h = C.scene?.world?.h ?? C.sim?.world?.h ?? 0.25;
+    const R = SHAPE_RULES.edges;
+    const skip = new Set([this.group, this.hoverGroup, this.hoverBox, ed.curves?.group].filter(Boolean));
+    const meshes = [];
+    v.root.traverseVisible?.((o) => {
+      if (skip.has(o) || (o.parent && skip.has(o.parent))) return;
+      if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.geometry?.attributes?.position) meshes.push(o);
+    });
+    const hit = v.raycaster ? v.raycaster.intersectObjects(meshes, false).find((q) => {
+      const l = v.root.worldToLocal(q.point.clone());
+      return Math.hypot(l.x - p[0], l.y - p[1], l.z - p[2]) <= R.radius / 2;
+    }) : null;
+    if (hit) {
+      const M = new THREE.Matrix4().copy(v.root.matrixWorld).invert().multiply(hit.object.matrixWorld);
+      const q = new THREE.Vector3();
+      const geo = hit.object.geometry;
+      const E = meshEdges(geo.attributes.position.array, geo.index?.array ?? null, { near: p, featureAngle: this.allEdges ? 0 : R.featureAngle, toWorld: (a) => (q.set(a[0], a[1], a[2]).applyMatrix4(M), [q.x, q.y, q.z]) });
+      if (E.edges.length) return E;
+    }
+    if (target && !isGroundTarget(target)) {
+      const E = edgesFromSegments(edgesOf(target, h));
+      if (E.edges.length) return E;
+    }
+    return null;
+  }
+
+  /* ---------------- on a selected cable: hooks by clicking (FEAT-407), a point attached (FEAT-404) ---------------- */
+
+  /** Start clicking on a cable: mode 'hook' (a click on it adds a hook there, on a hook removes it) or 'attach' (its node index: the next click on an object attaches it). */
+  armOnCable(node, mode, opts = {}) {
+    if (this.active) this.cancel();
+    this.onCable = node ? { node, mode, type: opts.type ?? 'anchor', load: opts.load ?? SHAPE_RULES.hooks.load, strand: opts.strand ?? 0, index: opts.index ?? 0 } : null;
+    this.cv.style.cursor = this.onCable ? 'crosshair' : '';
+    this.drawOnCable();
+    if (this.onCable) this.ed.setHint(mode === 'hook' ? `🪝 Hooks on ${node.params?.name ?? 'the cable'}: click on the cable to hook it there (${this.onCable.type}${this.onCable.type === 'load' ? ` ${this.onCable.load} kg` : ''}), click a hook to take it off · Esc: done` : `📎 Click the object to attach node ${this.onCable.index + 1} to (where you click) · Esc: cancel`);
+    else this.ed.setHint(null);
+    return this.onCable;
+  }
+
+  /** The selected cable's strands in the world (resolved): [[x, y, z], …] each. */
+  cableWorldStrands(node) {
+    const C = this.ed.ctx;
+    const h = C.scene?.world?.h ?? C.sim?.world?.h ?? 0.25;
+    const r = resolveCableNode(node, C.scene, h);
+    return (r?.cable?.strands ?? []).map((S) => S.path.map((n) => cableLocalToWorld(r, n.point, h)));
+  }
+
+  cableClick(e) {
+    const O = this.onCable, ed = this.ed, C = ed.ctx, S = C.scene;
+    const h = S.world?.h ?? C.sim?.world?.h ?? 0.25;
+    if (!S.objects.includes(O.node) && !ed.entries?.().some((q) => q.node === O.node)) return void this.armOnCable(null), false;
+    const HK = SHAPE_RULES.hooks;
+    try {
+      if (O.mode === 'attach') {
+        const hit = C.view.pick(e.clientX, e.clientY);
+        const target = hit ? this.objectAtHit(hit) : null;
+        if (!target || isGroundTarget(target) || target === O.node) {
+          ed.setHint('📎 Attach: click an object (not the ground). Esc: cancel.');
+          return true;
+        }
+        ed.snapshot();
+        const r = attachCablePoint(O.node, S, { strand: O.strand, point: O.index, object: objectRef(S, target), at: hit.point.slice() }, h);
+        this.armOnCable(null);
+        resolveCableSources(S, h);
+        ed.rebuild();
+        ed.setHint(`📎 Node ${r.index + 1} attached to ${target.params?.name ?? target.type}: it follows it when it moves.`);
+        return true;
+      }
+      // hook: the nearest strand on the screen, its node when within nodePx, else the point there
+      const v = C.view;
+      const rect = v.renderer.domElement.getBoundingClientRect();
+      const strands = this.cableWorldStrands(O.node);
+      let best = null;
+      strands.forEach((pts, k) => {
+        const scr = toScreen(pts, v.camera, v.root, rect);
+        scr.forEach((q, i) => {
+          if (!q) return;
+          const d = Math.hypot(q[0] - e.clientX, q[1] - e.clientY);
+          if (d <= HK.nodePx && (!best || best.node === undefined || d < best.d)) best = { d, strand: k, node: i };
+        });
+        if (best?.node !== undefined) return;
+        const near = screenNearest(pts, v.camera, v.root, rect, e.clientX, e.clientY);
+        if (near && near.d <= HK.pickPx && (!best || near.d < best.d)) best = { d: near.d, strand: k, point: near.point };
+      });
+      if (!best) {
+        ed.setHint('🪝 Click on the cable (or on a hook to take it off). Esc: done.');
+        return true;
+      }
+      const path = O.node.cable.strands[best.strand].path;
+      const n = best.node !== undefined ? path[best.node] : null;
+      ed.snapshot();
+      if (n && (n.hook && n.hook.type !== 'free')) {
+        const r = removeCableHookAt(O.node, { strand: best.strand, point: best.node }, h);
+        ed.setHint(`🪝 Hook taken off node ${r.index + 1}${r.removed === 'node' ? ' (and the node put in for it)' : r.removed === 'free' ? ' (it hangs free there)' : ' (a plain anchor again)'}.`);
+      } else {
+        const at = n ? cableLocalToWorld(O.node, n.point, h) : best.point;
+        const r = insertCableHook(O.node, { strand: best.strand, near: at, type: O.type, ...(O.type === 'load' ? { load: O.load } : {}) }, h);
+        ed.setHint(`🪝 A ${O.type} hook at node ${r.index + 1}${r.added ? ' (put in there)' : ''}.`);
+      }
+      resolveCableSources(S, h);
+      ed.rebuild();
+      this.drawOnCable();
+    } catch (err) {
+      ed.setHint(`Cable: ${err?.message ?? err}`);
+    }
+    return true;
+  }
+
+  /** The cable being hooked: its nodes and their hooks drawn (the handles). */
+  drawOnCable() {
+    const g = this.group;
+    for (const c of [...g.children]) {
+      g.remove(c);
+      c.geometry?.dispose?.();
+      c.material?.dispose?.();
+    }
+    const O = this.onCable;
+    if (!O) return;
+    const N = RULES.nodes, HK = RULES.hooks;
+    const strands = this.cableWorldStrands(O.node);
+    const r = O.node.cable?.strands ?? [];
+    strands.forEach((pts, k) => {
+      pts.forEach((p, i) => {
+        const n = r[k]?.path?.[i];
+        const hk = n?.hook;
+        const size = hk ? HK.sizes[hk.type] ?? HK.sizes.other : N.size * 0.6;
+        const m = new THREE.Mesh(hk?.type === 'object' ? new THREE.BoxGeometry(size, size, size) : new THREE.SphereGeometry(size, 10, 8), new THREE.MeshBasicMaterial({ color: colour(hk ? HK.colours[hk.type] ?? HK.colours.other : N.colours.point), depthTest: false, transparent: true, opacity: 0.95 }));
+        m.position.set(...p);
+        m.renderOrder = 11;
+        g.add(m);
+      });
+    });
   }
 
   /**
@@ -441,6 +633,16 @@ export class CableTool {
     keep(f.add(this, 'nodeKind', PICK_KINDS).name('Node kind (auto: attach on an object, point elsewhere)').onChange((v) => this.setNodeKind(v)));
     keep(f.add(this, 'hookType', HOOK_TYPES).name('Hook (auto: object on an object, anchor elsewhere)').onChange((v) => this.setHookType(v)));
     this.loadCtrl = keep(f.add(this, 'hookLoad', ...R.hookLoad).name('Load (kg)').onFinishChange((v) => this.setHookLoad(v)));
+    // (WP-CABLES3: a curve followed between two of its points; edges alone, in a chain or a loop; laid hanging)
+    keep(f.add(this, 'followCurve').name('Curve: follow it between two points'));
+    keep(f.add(this, 'edgeMode', EDGE_MODES).name('Edges: one edge, its chain or its loop'));
+    keep(f.add(this, 'allEdges').name('Edges: every edge (a terrain’s grid), not only the bends'));
+    const fl = gui.addFolder('Lay (straight or hanging)');
+    keep(fl.add(this, 'lay', LAY_KINDS).name('Lay it (hang: one anchor is enough)'));
+    keep(fl.add(this.hang, 'slack', ...R.hangSlack).name('Hang: slack (a share of each span)'));
+    keep(fl.add(this.hang, 'drop', ...R.hangDrop).name('One anchor: its drop (m)'));
+    keep(fl.add(this.hang, 'length', ...R.hangLength).name('One anchor: its length (m; 0: the drop)'));
+    keep(fl.add(this.hang, 'coil').name('One anchor: the rest coiled at its foot'));
     const fs = gui.addFolder('New cable');
     keep(fs.add(this.style, 'kind', CABLE_KINDS).name('Kind'));
     keep(fs.add(this.style, 'profile', CABLE_PROFILES).name('Drawn profile'));

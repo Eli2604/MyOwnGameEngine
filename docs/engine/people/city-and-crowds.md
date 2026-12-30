@@ -240,10 +240,10 @@ the local model), `src/files/rules/traffic.json` (kinds, defaults, the model's n
 Police and crime (`src/world/life/police.js`) and riots (`src/world/life/riot.js`) run in the city's step
 (`src/world/life/life.js` `advanceCity`), on its streets and in its traffic.
 
-Their numbers are in src/files/rules/police.json (police and pursuit), riot.json and cityAlarm.json
-(the alarm: reach, services, shelter). The riot's phases and the alarm's response and calls run as graphs
-(`driver: "graph"`; "code" runs the old state machine): the Groups editor shows them under City, watches
-them and lets a group's copy drive them ([group-behaviour-graph.md](../editor/group-behaviour-graph.md)).
+Their numbers are in src/files/rules/police.json (police, pursuit and speeders), riot.json and cityAlarm.json
+(the alarm: reach, services, onlookers, shelter). The riot's phases, the alarm's response and calls and the police's
+choices run as graphs (`driver: "graph"`; "code" runs the old state machine): the Groups editor shows them under City,
+watches them and lets a group's copy drive them ([group-behaviour-graph.md](../editor/group-behaviour-graph.md)).
 
 ### People on foot
 
@@ -312,6 +312,18 @@ agents of `src/world/life/crowd.js`, walking to their goals on street level by t
     a quarter of an hour. Lost: over 350 m off for 90 s, or 15 minutes.
   - Events `pursuit`, `roadblock`, `boxedIn`, `pit`, `pursuitEnd`, `pursuitLost`
     (`test/cityPursuit.test.js`).
+- **Speeders** (WP-GROUPFLOW3; police.json `speeder`): now and then (every ~15 minutes of the clock, its own random
+  numbers) a resident's car on the road drives too fast (1.4× its road's limit, 4 minutes). A patrol car on its beat
+  that sees one within 70 m over 1.2× the limit goes after it (`speederSeen`: a crime `speeding`, event `speeder`):
+  the car chase above; one in three flees, the others pull over 30 m on (`pulledOver`). Stopped, both officers write
+  the ticket at their car (the `report`), the car is not towed, and he drives on to where he was going at his own
+  pace (`test/groupFlow3.test.js`). `opts.speeders: false` turns them off.
+- **Onlookers and the ambulance** (WP-GROUPFLOW3; `life.js` `alarm`, cityAlarm.json `onlookers`): at a fire, a
+  blast or someone hurt, half of those out of doors up to 60 m past its reach stop where they are, turned to it, and
+  watch for one to three minutes (an activity `watching`). Someone hurt (an assault's victim, `alarm(city, 'hurt',
+  p)`): nobody runs, the first near calls an **ambulance**: a van (`traffic.js` `dispatch(city, 'ambulance', p)`,
+  kind `ambulance`) out of the hospital with its lights and siren, at the scene a quarter of an hour, then back. A
+  blast calls one too.
 - **On the scene**: the officers get out; one questions the caller (who waits outdoors, or at his
   building's door) for 40 s; the other searches the pavements within 30 m (after a robbery or assault,
   once the victim says which way he ran: round there). An officer who sees the suspect outdoors within

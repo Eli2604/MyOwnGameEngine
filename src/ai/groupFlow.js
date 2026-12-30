@@ -51,8 +51,11 @@
  *     F.lit: { [node id]: time it last fired } · F.stage · F.trace · F.did: the group acts that fired in the last step
  *   stepFlowSettled(F, dt, ctx) → { out, did }   a step, then (dt 0, no events) again while it moved on to a stage, so
  *                                   the new stage's start rules have run: what a host driving the city reads (WP-GROUPFLOW2)
- *   flow.drives: 'riot' | 'alarm' (a city's graph copied into a group and set to drive the city's machine of that name:
- *                ai/groupFlowPresets.js setCityFlow)
+ *   flow.drives: 'riot' | 'alarm' | 'police' | 'apes' (a city's graph copied into a group and set to drive the city's
+ *                machine of that name: ai/groupFlowPresets.js setCityFlow)
+ *   flowTell(F, now, type, ctx?, extra?)        a machine's moment told to its graph (on to now on F.clock, settled)
+ *   flowGate(F, now, type, to, ctx?, extra?)    a choice put to its graph: true when it is (now) in stage `to`
+ *                                   (WP-GROUPFLOW3: the police's and the apes' choices; their outcomes told)
  */
 import RULES from '../files/rules/groupFlow.json' with { type: 'json' };
 import { evalCond, matchEvent, runActions, trace as logTrace } from '../logic/rules.js';
@@ -688,6 +691,28 @@ export function stepFlowSettled(F, dt = 0, ctx = {}) {
   }
   F.did = did;
   return { out, did };
+}
+
+/**
+ * A machine's moment told to its graph (WP-GROUPFLOW3): the run on to `now` on its own clock (F.clock; the first time,
+ * no time on), an event of `type` (with `extra`) and settled: { out, did }. What a host driving a machine whose code
+ * decides the moments (the police, the apes) does when the moment is the code's outcome (the car there, the man gone).
+ */
+export function flowTell(F, now, type, ctx = {}, extra = {}) {
+  const dt = Math.max(0, now - (F.clock ?? now));
+  F.clock = now;
+  const ev = type ? [{ type, ...extra }] : [];
+  return stepFlowSettled(F, dt, { ...ctx, events: () => ev });
+}
+/**
+ * A choice of a machine's code put to its graph (WP-GROUPFLOW3): true when the graph is in stage `to` already, or is
+ * there once told the moment (flowTell); false: the graph took no link there, and the code does not take the choice
+ * (a group's copy without that link). With the preset graph, the graph takes every choice the code makes.
+ */
+export function flowGate(F, now, type, to, ctx = {}, extra = {}) {
+  if (F.stage === to) return true;
+  flowTell(F, now, type, ctx, extra);
+  return F.stage === to;
 }
 
 /** The nodes lit within the last `for` s (the editor's trace): node ids, and the stage's. */

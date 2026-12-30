@@ -54,6 +54,11 @@ import { DOM_U } from '../render/hairOpacity.js';
  *    inside stays partly covered and its faint edge (under mid − soft/2) still empty; the cap and the single strands as before.
  *  - Wet and snow, rime (render/furShade.js FUR_FRAG_COLOUR), the wind's bend and flutter, the trace map (his trace
  *    chunks, given by hairGroom.js) as on the old cards.
+ *  - **Body hair in the cold and wet** (WP-HAIRCOLD, FEAT-421; operator/bodyHairFig.js sets them, 0 elsewhere): a single strand's
+ *    (aLay.z 2) aLay.y its wet group and length (operator/bodyHairCards.js cardLayY); uBhWet the four groups' wet (trunk, arms,
+ *    legs, hands): the card as wet as its own part of him (into the trace's wet, vTrW.x: no new varying); uBhUp (x the chill's
+ *    goose bumps, y the lift at full chill, rad: bodyHair.json cards.coldTilt − tilt): the hair turned about its root, off the
+ *    skin, by y × max(0, x − its wet), before skinning. The brows and flyaways have both 0: unchanged.
  *
  *   hairCardMaterial({ trace, traceAfter })  → the material (userData.hair: its uniforms)
  *   cardMsaa(U, renderer)                   → U.uHcMsaa set by the target being drawn into, U.uHcFrame the frame (the meshes' onBeforeRender)
@@ -96,6 +101,8 @@ uniform vec3 uFlow;
 uniform float uTime;
 uniform vec2 uFurWx;
 uniform float uCardW;
+uniform vec2 uBhUp;
+uniform vec4 uBhWet;
 attribute vec3 aRoot;
 attribute vec3 aTip;
 attribute vec3 aSide;
@@ -343,6 +350,9 @@ export function hairCardMaterial({ trace = null, traceAfter = '' } = {}) {
     uFlow: { value: new THREE.Vector3() },
     uTime: { value: 0 },
     uCardW: { value: 1 },
+    // (WP-HAIRCOLD: body hair's lift in the cold and its wet groups; operator/bodyHairFig.js, 0 for the head's hair and the brows)
+    uBhUp: { value: new THREE.Vector2(0, 0) },
+    uBhWet: { value: new THREE.Vector4(0, 0, 0, 0) },
     ...furUniforms([80, 0.2, 0.25, 0.7]),
     ...traceUniformValues(),
     uHairAtlas: { value: strandAtlasTexture() },
@@ -378,6 +388,15 @@ export function hairCardMaterial({ trace = null, traceAfter = '' } = {}) {
         `#include <begin_vertex>
 float ct = aCard.x;
 ${tr}
+// (WP-HAIRCOLD, FEAT-421: body hair, a single strand: as wet as its own part of him (uBhWet by its group, aLay.y), lifted about its
+// root by the chill less that wet (uBhUp), as long as it is (aLay.y's fraction × 0.1 m) along its lie, before skinning)
+if (aLay.z > 1.5) {
+  float hcBw = dot(uBhWet, 1.0 - min(abs(floor(aLay.y) - vec4(0.0, 1.0, 2.0, 3.0)), 1.0));
+  trWet = max(trWet, hcBw);
+  vTrW.x = max(vTrW.x, hcBw);
+  float hcUp = uBhUp.y * max(0.0, uBhUp.x - hcBw);
+  transformed += (normal * sin(hcUp) - normalize(cross(normal, aSide) + vec3(1e-6)) * (1.0 - cos(hcUp))) * ct * fract(aLay.y) * 0.1;
+}
 float wet = max(clamp(uFurWx.x, 0.0, 1.0), trWet);
 // (its width across the lock, wider when fewer; wet: narrower, clumped)
 transformed += aSide * (aCard.y - 0.5) * uCardW * (1.0 - 0.4 * wet) * (1.0 + 0.4 * frz);

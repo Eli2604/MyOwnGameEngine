@@ -225,7 +225,7 @@ test('the Properties "Cable tool" folder: node kind, hook, load only for a load 
   assert.ok(titles.includes('Cable tool'));
   assert.ok(titles.includes('New cable'));
   const props = (f) => gui.folders.find((q) => q.name === f).ctrls.map((c) => c.prop);
-  assert.deepEqual(props('Cable tool'), ['path', 'nodeKind', 'hookType', 'hookLoad']);
+  assert.deepEqual(props('Cable tool'), ['path', 'nodeKind', 'hookType', 'hookLoad', 'followCurve', 'edgeMode', 'allEdges']);
   assert.deepEqual(props('New cable'), ['kind', 'profile', 'material', 'diameter', 'slack']);
   const kindCtrl = gui.all.find((c) => c.prop === 'nodeKind');
   assert.deepEqual(kindCtrl.args[0], PICK_KINDS);
