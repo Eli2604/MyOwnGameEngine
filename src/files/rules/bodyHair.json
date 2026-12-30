@@ -47,6 +47,34 @@
     "male": [0.3, 1],
     "female": [0, 0.35]
   },
+  "cards": {
+    "_": "WP-BODYHAIR (FEAT-379, round 246): short body hair as cards over the painted hair, the close rung only (operator/bodyHairCards.js the arrays, operator/bodyHairFig.js the mesh; docs/engine/people/body.md 'Body hair as cards'). Each card one hair (the hair cards' single strand down a thin card, operator/hairCardMaterial.js aLay.z 2), rooted on the bare skin (aId 1) by the painted hair's own density (bodySkin.js bhDensity: the same regions, amounts uBH/uBH2 and briefs' mark), lying along the skin in its lie (down the upper arm and the forearm to the hand, down the trunk and the legs, the chest's a little outward, the armpits' curled), skinned as its root's triangle (its corners' weights by the root's place). perM2: cards a square metre of skin at density 1 (the count = the density-weighted area × perM2, at most the budget). budget: the most cards drawn by the tier's hair-cards step (render/quality.js figureLadder.hairCards 0..4; 0 none), a prefix of one random order (built once for the largest, no rebuild when the tier changes). near: drawn within this many m of the camera (and only at the close rung, on the detailed body, with no outfit painted on it). min: the density under which no root is put. len: [min, max] m by region (armpits by their curl), × (1 - growthLen + growthLen × the growth: short when cut or fine). width: [root, tip] m. segs: segments a card. lift: m off the skin at the root. tilt: rad off the skin at the root (± tiltJitter), the hair curving back to lie on it at the tip; the skin's own curvature along the hair (from its triangle's normals, clamped to curv [min, max] 1/m) followed so a hair across a limb lies on it. spread: rad each hair turned in the skin's plane (triangular). chestOut: how far the chest's hairs turn outward from straight down. curl: rad the armpits' hairs turn along their length (× their curl). tip: the tip's colour × the root's (sRGB). dark: × the head hair's colour (the painted hair's look.dark is used where this is null). spec: a hair's share of the strands' two highlights (aLay.w). seed: the roots' stream.",
+    "perM2": 30000,
+    "budget": { "0": 0, "1": 0, "2": 1500, "3": 3000, "4": 5000 },
+    "near": 3,
+    "min": 0.02,
+    "len": {
+      "arms": [0.006, 0.014],
+      "chest": [0.01, 0.022],
+      "armpits": [0.012, 0.02],
+      "legs": [0.006, 0.016],
+      "back": [0.005, 0.011]
+    },
+    "growthLen": 0.5,
+    "width": [0.00028, 0.00012],
+    "segs": 2,
+    "lift": 0.0003,
+    "tilt": 0.22,
+    "tiltJitter": 0.08,
+    "curv": [-40, 60],
+    "spread": 0.35,
+    "chestOut": 0.35,
+    "curl": 2.4,
+    "tip": 1.12,
+    "dark": null,
+    "spec": 0.5,
+    "seed": 17
+  },
   "look": {
     "freq": 420,
     "stretch": 0.88,
