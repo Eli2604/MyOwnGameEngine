@@ -239,8 +239,10 @@ test('a chicken in the aviary flutters up onto the crate and stays there, perche
   assert.ok(top - g > 0.2, `the crate stands over the ground (${(top - g).toFixed(2)} m)`);
   hen.asleep = false;
   hen.leap = flutterLeap(hen.p, [33, top, 14.5], PERCH_HOP, 'roost');
+  // (its time read before: the leap is cleared once it has landed)
+  const T = hen.leap.T;
   let air = false;
-  for (let t = 0; t < hen.leap.T + 0.3; t += sim.dt) {
+  for (let t = 0; t < T + 0.3; t += sim.dt) {
     sim.step(sim.dt);
     if (hen.air && (hen.anim === 'takeoff' || hen.anim === 'land')) air = true;
   }

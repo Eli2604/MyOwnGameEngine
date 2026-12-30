@@ -1305,36 +1305,42 @@
      "count": 68,
      "len": 0.117,
      "width": 0.11,
+     "colour": "#1d1e24",
      "bars": 0
     },
     "breast": {
      "count": 60,
      "len": 0.117,
      "width": 0.11,
+     "colour": "#1d1e24",
      "bars": 0
     },
     "coverts": {
      "count": 16,
      "len": 0.149,
      "width": 0.053,
+     "colour": "#1d1e24",
      "bars": 0
     },
     "primaries": {
      "count": 10,
      "len": 0.354,
      "width": 0.103,
+     "colour": "#22232a",
      "bars": 0
     },
     "secondaries": {
      "count": 11,
      "len": 0.34,
      "width": 0.078,
+     "colour": "#22232a",
      "bars": 0
     },
     "tail": {
      "count": 12,
      "len": 0.554,
      "width": 0.011,
+     "colour": "#202228",
      "bars": 0
     }
    },

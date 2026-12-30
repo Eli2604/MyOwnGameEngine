@@ -1269,37 +1269,65 @@
      "count": 68,
      "len": 0.117,
      "width": 0.11,
+     "colour": "#7c6548",
      "bars": 0
     },
     "breast": {
      "count": 60,
      "len": 0.117,
      "width": 0.11,
+     "colour": "#a28b6c",
      "bars": 0
     },
     "coverts": {
      "count": 19,
      "len": 0.119,
      "width": 0.047,
+     "colour": "#7c6548",
      "bars": 0
     },
     "primaries": {
      "count": 10,
      "len": 0.219,
      "width": 0.12,
+     "colour": "#766044",
      "bars": 0
     },
     "secondaries": {
      "count": 14,
      "len": 0.281,
      "width": 0.072,
+     "colour": "#766044",
      "bars": 0
     },
     "tail": {
      "count": 16,
      "len": 0.208,
      "width": 0.012,
+     "colour": "#816a4c",
      "bars": 0
+    },
+    "byCoat": {
+     "mallard": {
+      "back": {
+       "colour": "#868179"
+      },
+      "breast": {
+       "colour": "#865235"
+      },
+      "coverts": {
+       "colour": "#95938e"
+      },
+      "primaries": {
+       "colour": "#7c7973"
+      },
+      "secondaries": {
+       "colour": "#7c7973"
+      },
+      "tail": {
+       "colour": "#c4c4c0"
+      }
+     }
     }
    },
    "groom": {
