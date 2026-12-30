@@ -32,6 +32,10 @@
     "dustSharp": 2,
     "dustShare": 0.4
   },
+  "pileShadow": {
+    "_": "WP-PILELOOK (the user's answer 900): the pile's shadow. On the tiers whose hair and coat cards cast theirs (shadows.json tiers' cards: high and ultra; render/cardShadows.js, the fur's switch render/furShadow.js) a pile's shells cast as drawn, rigged and worn garments alike, wherever they are drawn (the tier's near, the close rung): out along the strand, each dithered by the fur's opacity (fur.json shadow: opacity × (1 − how far out)^fade) × the cloth's dens (its strands' share). shells: at most this many of the drawn shells in the shadow pass (every ceil(drawn / shells)-th from the innermost; the rest collapsed in the vertex stage, no fragment), to keep its cost small.",
+    "shells": 3
+  },
   "pile": {
     "_": "The pile's shells (operator/clothPile.js pileGeometry; drawn by operator/hairGroom.js shellMaterial, the same program as the people's scalp and body hair and its WebGPU port tsl:shells): by cloth, len (m, a strand's length), dens (the share of cells with a strand), clump (strands drawn into locks), curl, lie (0 straight out, 1 lying along the comb: the comb runs down the garment, wandering by wander radians), rootDark and tipLight (× the garment's colour at the root and at the tip; the fur brush's root darkness: operator/hairZones.js rootShade), shells (× the tier's count, at least two where any), kk (the two Kajiya-Kay lobes: exponent, shift, the second's strength, the backlight; render/furShade.js), flow (× the figure's hair spring's sway).",
     "fauxFur": { "len": 0.014, "dens": 0.85, "clump": 0.6, "curl": 0.15, "lie": 0.6, "wander": 0.6, "rootDark": 0.55, "tipLight": 1.12, "shells": 1, "kk": [60, 0.18, 0.25, 0.6], "flow": 0.5 },

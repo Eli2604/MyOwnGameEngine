@@ -2,12 +2,13 @@ import * as THREE from 'three';
 import {
   Fn, float, vec2, vec3, vec4, attribute, varying, property, If, Discard, materialReference, texture, instanceIndex, positionLocal, positionView,
   positionViewDirection, positionGeometry, normalGeometry, cameraWorldMatrix, screenCoordinate, diffuseColor, mix, smoothstep, clamp, floor, fract,
-  dot, normalize, abs, max, min, pow, sin, sqrt, exp2, log2, ceil, atan, step, select, dFdx, dFdy, fwidth, length, cross,
+  dot, normalize, abs, max, min, pow, sin, sqrt, exp2, log2, ceil, atan, step, select, dFdx, dFdy, fwidth, length, cross, reference, mod,
 } from 'three/tsl';
 import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
+import CLOTH_KINDS from '../files/rules/clothKinds.json' with { type: 'json' };
 import { TR_CHART } from '../sim/traceMap.js';
 import { TR_BLANK } from '../operator/traceFig.js';
-import { litWith, surfaceNormalView } from './tslLook.js';
+import { litWith, surfaceNormalView, shadowOr, shellShadow, shellCastPosition, shellCastOn } from './tslLook.js';
 import { causticDirect } from './tslCaustics.js';
 
 /**
@@ -24,6 +25,8 @@ import { causticDirect } from './tslCaustics.js';
  *   groomLockNode(m, n)    the lock cards: the card's width before skinning (narrower wet, wider frizzed), the bend and the
  *                          flutter; its strands across it, each its own length, thinning to the tip
  *   traceHair(out)         TRACE_HAIR (the trace map's hair layer at the vertex, its region 0, the head): { wet, S, sd, xs, frz }
+ *   pileCast(n)            (WP-PILELOOK) a garment's pile (its shell material's userData.pileShadow: operator/clothPile.js)
+ *                          given its shadow as the WebGL path's operator/clothPile.js pileDepth; the hair's shells none
  *
  * Both: furShade.js FUR_FRAG_COLOUR (wet darker and glossier, snow, rime) and TRACE_HAIR_AFTER (the map's snow, frizz), then
  * three's light with FUR_FRAG_LIGHT's two Kajiya-Kay lobes and the backlight added for each directional light, the strand's
@@ -278,7 +281,38 @@ export function groomShellNode(m, n) {
     c = traced(c, tr, hh(q.add(11.3)));
     return vec4(furColour(c, furOut, tr, P), 1);
   })();
+  if (m.userData.pileShadow) pileCast(n);
   return furLit(n, strandTangent(vPb, vHT, vRise), vOut, P);
+}
+
+/**
+ * (WP-PILELOOK, the user's answer 900) A garment's pile's shadow on this path, as the WebGL path's operator/clothPile.js
+ * pileDepth (render/furShadow.js furShellDepth): three's WebGPU shadow pass runs only the castShadowPositionNode and the
+ * colour node's alpha (render/tslFur.js's note), so here the shells out as the colour pass sets them up (without the trace
+ * map's frizz), skinned as an offset, the sway after (tslLook.js shellCastPosition); in that pass the fur's dither by how far
+ * out × the cloth's dens (shellShadow's cover), the shells past clothKinds.json pileShadow.shells left out (every
+ * ceil(drawn / shells)-th from the innermost cast). All only where the pile casts its shells' depth now (shellCastOn: the
+ * tiers whose cards cast). Its uniforms bound to n: a materialReference would look on the shadow pass's own material.
+ */
+export function pileCast(n) {
+  const Hn = (k, t) => reference(`userData.hair.${k}.value`, t, n);
+  const shells = Hn('uShells', 'float'), flow = Hn('uFlow', 'vec3'), wx = Hn('uFurWx', 'vec2');
+  const hA = attribute('aHairA', 'vec4'), hD = attribute('aHairDir', 'vec4'), nrm = normalGeometry;
+  const hs = float(instanceIndex).add(1).div(max(1.0, shells));
+  const wet = clamp(wx.x, 0.0, 1.0);
+  const hL = hA.x.mul(float(1).sub(wet.mul(0.25)));
+  const hDir = normalize(hD.xyz.add(nrm.mul(float(1).sub(wet).mul(0.05))).sub(vec3(0, wet.mul(0.6), 0).mul(step(0.02, hL))));
+  const disp = hDir.mul(hs).mul(hL).add(nrm.mul(0.0003)).sub(vec3(0, hs.mul(hs).mul(hL).mul(wet.mul(0.4).add(0.15)), 0));
+  n.castShadowPositionNode = shellCastPosition(disp, flow.mul(hs.mul(hs).mul(hL).mul(1.5)));
+  // (1 for the shells that cast: every ceil(drawn / pileShadow.shells)-th from the innermost)
+  const keep = varying(step(mod(float(instanceIndex), ceil(shells.div(CLOTH_KINDS.pileShadow.shells))), 0.5));
+  const vS = varying(hs), vC = varying(hA.y);
+  const shadow = Fn(() => {
+    If(shellCastOn.greaterThan(0.5).and(keep.lessThan(0.5)), () => Discard());
+    return shellShadow(vS, vC);
+  })();
+  n.colorNode = shadowOr(n.colorNode, shadow);
+  return n;
 }
 
 /**
