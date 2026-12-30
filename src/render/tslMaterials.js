@@ -863,7 +863,7 @@ export function nodeMaterialFor(m, env = {}) {
     // (WP-SKIN8: its skin's specular and mask written for the SSS on high and ultra, render/tslSkinSSS.js skinSpecNode)
     n.userData.skinSSS = true;
     const lit = { probe: true, caustic: causticOn(m), skin: { mask: skinP, n0: n0P, curv: curvP, ao: aoP, wrap: RULES.look.skin.wrap } };
-    // (WP-MOUTHGPU2: faces.html &mouthDbg=albedo|normal|light|indirect|ao|id, the ICT head shown as one input of its light)
+    // (WP-MOUTHGPU2: human.html &mouthDbg=albedo|normal|light|indirect|ao|id, the ICT head shown as one input of its light)
     return litWith(n, m.userData?.head ? withMouthDebug(n, mouthDebugMode(), { ao: aoP }, lit) : lit);
   }
   if (P.via === 'tsl:terrain') {

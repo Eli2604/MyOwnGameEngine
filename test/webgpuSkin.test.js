@@ -1,10 +1,10 @@
 // The figure's skin on the WebGPU path (FEAT-332, WP-GPUSKIN; docs/engine/rendering/renderer-core.md "The WebGPU path"):
-// faces.html on WebGPU drew the ICT face, the ears and both hands solid black. The figure's port (render/tslMaterials.js
+// human.html on WebGPU drew the ICT face, the ears and both hands solid black. The figure's port (render/tslMaterials.js
 // figureSurface) sets the material's normal (normalNode: the pores' relief, now render/tslSkin.js bumpNormal) and worked it out
 // from normalView, but on the WebGPU path normalView IS the material's normalNode: three wrote normalView = tsl_normal at
 // its first read, at the top of the colour's function, before tsl_normal was set, so the whole light had a zero normal
 // (normalize(0) = NaN in normalWorld: the hemisphere, the probes, the caustics; the face's own Nv NaN too). The stage's
-// sailor is built as faces.html builds him and his skin's materials (body, hands, the ICT head) compiled to WGSL in node:
+// sailor is built as human.html builds him and his skin's materials (body, hands, the ICT head) compiled to WGSL in node:
 // the normal is set before it is read, every uniform the fragment reads has a finite value once the nodes are updated,
 // every texture bound is a real one with data.
 import { test } from 'node:test';
@@ -63,7 +63,7 @@ async function sailor() {
     const S = await loadSailorAssets({ lod: 'low', sync: true });
     const f = new OperatorFigure(S, { zones: false, loadout: 'unarmed' });
     stripKit(f, S);
-    // (as faces.html dresses him: the period dress, his skin and hair; the ICT head; the close rung's hands)
+    // (as human.html dresses him: the period dress, his skin and hair; the ICT head; the close rung's hands)
     f.setOutfit?.({ id: 'period', cloth: [0.62, 0.58, 0.5], waistcoat: [0.3, 0.22, 0.16], breeches: [0.32, 0.27, 0.2] });
     f.setLooks({ skin: 'tan', hair: 'short', hairColour: '#3b2a1a', seed: 7 });
     await f.setHeadModel('ict');

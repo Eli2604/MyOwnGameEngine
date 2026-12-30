@@ -37,7 +37,7 @@ This page is the plan (WP-HAIRBRUSHPLAN, 2026-12-30): what exists, the gaps, the
 
 | What | Where | What it does now |
 |---|---|---|
-| How much | `sim/bodyHair.js bodyHairAmounts` (`src/files/rules/bodyHair.json`) | Five numbers (arms, chest, armpits, legs, back) by sex × age × one **growth** slider (`layers.skin.hair`: the Rig's Body › Body hair, faces.html `&bodyHair`); uniforms `uBH`, `uBH2`. |
+| How much | `sim/bodyHair.js bodyHairAmounts` (`src/files/rules/bodyHair.json`) | Five numbers (arms, chest, armpits, legs, back) by sex × age × one **growth** slider (`layers.skin.hair`: the Rig's Body › Body hair, human.html `&bodyHair`); uniforms `uBH`, `uBH2`. |
 | Where | `render/bodySkin.js bhDensity` (GLSL, its numbers from `bodyHair.json look`), `bhHand` over the uniform array `uHH` (`operator/skinShader.js HAND_HAIR_UNIFORM`, WP-HANDBACKS); `render/tslBody.js` (WebGPU); `operator/bodyHairCards.js bhDensityAt`, `bhHandAt` (the same in JS) | **Formulas**: the chest's band and the belly's line, the armpits' disc, the forearm fading at the wrist, the shins over the thighs, the upper back, the backs of the hands and the fingers' first segments. Nothing can be painted: a shaved chest with hair left on the belly, a hairy shoulder, one arm shaved cannot be made. |
 | Close up | `operator/bodyHairCards.js`, `operator/bodyHairFig.js` (WP-BODYHAIR) | One card a hair at the close rung (budget 1500/3000/5000 by tier, within 3 m), rooted by the same density, lying along the skin (`bhLie`), skinned to its root's triangle. |
 | Wet | `bodySkin.js bodyHair` (`uWx` per weather region: clumped, darker, glossier, its relief flatter), `bodyHairFig.js` (the cards take his **wettest** region: `uFurWx.x`) | Wet works on the paint per region; the cards are all as wet as his wettest region. |
@@ -73,7 +73,7 @@ This page is the plan (WP-HAIRBRUSHPLAN, 2026-12-30): what exists, the gaps, the
   already (fill, thin). A **new** growth mask adds nothing there but an erase ("shave a patch").
 - **Library objects** (a statue, a bust, a toy): only through a hair piece today. With a mask in the object's own
   frame, any piece can grow hair (stage 6).
-- **The dog head preset** (faces.html, FEAT-377): drawn in the apes' coat, not by a groom; not covered here.
+- **The dog head preset** (human.html, FEAT-377): drawn in the apes' coat, not by a groom; not covered here.
 
 ## The gaps
 
@@ -220,7 +220,7 @@ in one of three frames:
   - **The Rig**: a **🌱 Where it grows** block in the ✂ Groom tab (sculpt mode: the bare body shows), and a 🧔 button in
     the 😀 Face tab's brush row opening the same block on the face zones.
   - **📦 Objects**: in **Hair**, the same block on any piece (stage 6).
-  - **faces.html**: `&hairZone=<preset>` (a preset grown on the figure), `lab.hairZones { set, paint, get }` for the
+  - **human.html**: `&hairZone=<preset>` (a preset grown on the figure), `lab.hairZones { set, paint, get }` for the
     bench.
 - **The assistant** (`editor/assistantTools.js`, the `body` group; `objects` for objects):
   - `paintHair { name, zone, strokes: [{ at (a spot or a preset: chin, goatee, sideburnL, chest, armpitL…) | point,
@@ -237,10 +237,10 @@ Each stage is one agent package, in this order. Bench shots are the lead's; the 
 | # | Item | Size | Area | What it builds | Its tests | The lead's shots |
 |---|---|---|---|---|---|---|
 | 1 | [FEAT-417](PLAN.md#feat-417) | M | people | `sim/hairMask.js`, `files/rules/hairMask.json` (cells, presets, exclusions), `groom.zones` in `normalizeGroom`/`resolveGroom` (keys), saved in the looks and the agent's file; the assistant's `paintHair`, `setHairZone`, `listLooks` (data only). | new test/hairMask.test.js (dab, falloff, mirror, undo, encode round trip, presets, keys: an empty mask changes no key), test/groom.test.js, test/assistant.test.js, test/assistantMcpLoad.test.js | none (no drawing yet) |
-| 2 | [FEAT-418](PLAN.md#feat-418) | L | people | The face zones and the scalp grown from their masks: `beardCardArrays`, `ictBeardArrays`, `strandArrays`, `scalpCapArrays`, `browCardArrays`, the sculpted head's shells; levels by area; one draw; `thick`, `rootDark` on both paths; faces.html `&hairZone=`. | new test/hairZones.test.js (a goatee's roots inside its mask, none on the cheeks; shaved cheeks; a receding hairline's guides; nothing painted = the same arrays as now, byte for byte), test/hairCards.test.js, test/hairStrands.test.js, test/ictHair.test.js, test/hairStrand2.test.js, test/gpuVaryings.test.js | faces.html `?quality=high&head=ict&dist=0.6&hairZone=goatee` and `=sideburns`, front and three-quarter; `&hair=short&hairZone=recede`; rig-face unchanged |
+| 2 | [FEAT-418](PLAN.md#feat-418) | L | people | The face zones and the scalp grown from their masks: `beardCardArrays`, `ictBeardArrays`, `strandArrays`, `scalpCapArrays`, `browCardArrays`, the sculpted head's shells; levels by area; one draw; `thick`, `rootDark` on both paths; human.html `&hairZone=`. | new test/hairZones.test.js (a goatee's roots inside its mask, none on the cheeks; shaved cheeks; a receding hairline's guides; nothing painted = the same arrays as now, byte for byte), test/hairCards.test.js, test/hairStrands.test.js, test/ictHair.test.js, test/hairStrand2.test.js, test/gpuVaryings.test.js | human.html `?quality=high&head=ict&dist=0.6&hairZone=goatee` and `=sideburns`, front and three-quarter; `&hair=short&hairZone=recede`; rig-face unchanged |
 | 3 | [FEAT-419](PLAN.md#feat-419) | M | editor | The brush and the panel in the Rig: 🌱 Grow here and 🪒 Shave in the ✂ Groom tab, the zones list and properties, the mask shown, mirror, falloff, undo; the 😀 Face tab's 🧔 entry. | new test/hairZonePanel.test.js (a stroke on the head grows the zone, mirrored; undo; saved with the agent), test/groomFigure.test.js, test/rigTuningMoved.test.js | the Rig on a man: a goatee painted by hand, mirrored |
-| 4 | [FEAT-420](PLAN.md#feat-420) | M | people | Body hair from the painted mask: the chart texture and its bake (`operator/bodyHairMask.js`), `bhDensity` reading it on WebGL and WebGPU (the formulas removed), the cards reading it; per-zone length and lie; the body zones in the panel and `paintHair`. | new test/bodyHairMask.test.js (the default bake equals `bhDensityAt` within a byte at the texels' points; a shaved chest has no cards there), test/bodyFix.test.js (shorter), test/textureUnits.test.js, test/gpuVaryings.test.js, test/bodySculpt2.test.js, test/bodyHairCards.test.js, test/handBacks.test.js | faces.html `&dress=gym&bodyHair=1` unchanged against today; `&bodyHairZone=chestShaved` and one arm shaved |
-| 5 | [FEAT-421](PLAN.md#feat-421) | S | people | Body hair in the cold and wet: raised by the chill (paint and cards), plastered wet, the cards' own region's wet; WebGPU. | new test/bodyHairCold.test.js (the GLSL and the TSL read the chill; the cards' tilt by `uBhUp`; a card's region's wet), test/bodyFix.test.js, test/bodySculpt2.test.js | faces.html `&dress=gym&bodyHair=1&cold=1` (needs a lab switch: the chill set) close on the forearm; `&bodyWet=1` the same arm |
+| 4 | [FEAT-420](PLAN.md#feat-420) | M | people | Body hair from the painted mask: the chart texture and its bake (`operator/bodyHairMask.js`), `bhDensity` reading it on WebGL and WebGPU (the formulas removed), the cards reading it; per-zone length and lie; the body zones in the panel and `paintHair`. | new test/bodyHairMask.test.js (the default bake equals `bhDensityAt` within a byte at the texels' points; a shaved chest has no cards there), test/bodyFix.test.js (shorter), test/textureUnits.test.js, test/gpuVaryings.test.js, test/bodySculpt2.test.js, test/bodyHairCards.test.js, test/handBacks.test.js | human.html `&dress=gym&bodyHair=1` unchanged against today; `&bodyHairZone=chestShaved` and one arm shaved |
+| 5 | [FEAT-421](PLAN.md#feat-421) | S | people | Body hair in the cold and wet: raised by the chill (paint and cards), plastered wet, the cards' own region's wet; WebGPU. | new test/bodyHairCold.test.js (the GLSL and the TSL read the chill; the cards' tilt by `uBhUp`; a card's region's wet), test/bodyFix.test.js, test/bodySculpt2.test.js | human.html `&dress=gym&bodyHair=1&cold=1` (needs a lab switch: the chill set) close on the forearm; `&bodyWet=1` the same arm |
 | 6 | [FEAT-422](PLAN.md#feat-422) | M | editor | Hair grown on any library object: zones in the object's frame, `objects/hairGroom.js` on any piece, 📦 Objects › Hair's 🌱 block, `paintObjectHair`. | new test/objectHairZones.test.js (a bust with no hair piece grows a painted beard; a hair piece unchanged), test/assistantObjects.test.js | 📦 Objects: a statue's head with a painted beard |
 
 ### What stage 1 delivered (WP-HAIRZONE1, round 288, 2026-12-30)
@@ -326,7 +326,7 @@ receding hairline: a later package, on the same hook).
   - a built-in that does not grow (a clean face's beard) is not in the running on the sculpted head, so a goatee is its own
     region there; `ictShellDrop` drops the user's face zones with their base.
 - Nothing painted: every generator runs its old code: the same arrays byte for byte (test/hairZones.test.js).
-- faces.html `&hairZone=<preset>[:shave|:grow],…`, `&beard=<style>`, `faceLab.hairZones`.
+- human.html `&hairZone=<preset>[:shave|:grow],…`, `&beard=<style>`, `faceLab.hairZones`.
 - [The face's hair grown from its zones in the engine docs](../engine/people/hair-and-faces.md#the-faces-hair-grown-from-its-zones-feat-418-stage-2a).
 
 ## Risks

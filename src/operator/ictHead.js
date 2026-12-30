@@ -1,7 +1,7 @@
 /**
  * The head of real proportions (AAA-1, step A5, WP-HEAD): the ICT-FaceKit light model (USC ICT, MIT: its licence with the
  * files, public/library/objects/anatomy/heads/ict-face/) in place of the sculpted head: every figure's default since
- * FEAT-248 (human.rig.json tuning head.model; OperatorFigure.setHeadModel('sculpted') the old one, faces.html and the Rig
+ * FEAT-248 (human.rig.json tuning head.model; OperatorFigure.setHeadModel('sculpted') the old one, human.html and the Rig
  * `head=sculpted`): his own moving copy at the close rung, a still copy shared by every figure of his face at the near rung
  * (ictRest), the sculpted head on his far meshes and wherever the files cannot be read.
  *
@@ -110,8 +110,8 @@ const view = (buf, b) => new TYPES[b.type](buf, b.o, b.n);
 /**
  * The data from head.json (meta) and head.bin (an ArrayBuffer); lashes: true the lash cards grown on it (ictLashes), false
  * the source's lash strips as they are (the tools), 'off' neither (another set drawn instead: MakeHuman's, operator/
- * mhBrowsLashes.js, faces.html lashes=mh, FEAT-268 (1)). hide: the head's own parts not drawn ('eyes' its eyeballs, 'teeth'
- * its teeth: MakeHuman's drawn instead, operator/mhEyesTeeth.js, faces.html mhEyes=1, mhTeeth=1, FEAT-337).
+ * mhBrowsLashes.js, human.html lashes=mh, FEAT-268 (1)). hide: the head's own parts not drawn ('eyes' its eyeballs, 'teeth'
+ * its teeth: MakeHuman's drawn instead, operator/mhEyesTeeth.js, human.html mhEyes=1, mhTeeth=1, FEAT-337).
  */
 export function parseIctHead(meta, buf, { lashes = true, hide = [] } = {}) {
   if (meta?.format !== 'ictHead') throw new Error('not an ictHead');
@@ -304,7 +304,7 @@ export function loadIctHead({ fetch: F = globalThis.fetch, base = ICT_URL, lashe
   return (LOADING ??= (async () => {
     const [m, b] = await Promise.all([F(base + 'head.json'), F(base + 'head.bin')]);
     if (!m.ok || !b.ok) throw new Error('the ICT head: not found');
-    // (lashes: parseIctHead's; the first read decides, faces.html lashes=mh reads it with 'off' before any figure does)
+    // (lashes: parseIctHead's; the first read decides, human.html lashes=mh reads it with 'off' before any figure does)
     READY = parseIctHead(await m.json(), await b.arrayBuffer(), { lashes, hide });
     return READY;
   })().catch((e) => {

@@ -1,5 +1,5 @@
 // FEAT-375 (WP-EMOTE): the emotions edited: a new emotion by name (a pose of the face's channels) and a built-in one tweaked,
-// in faceLife.json's one table so the face, the face test, faces.html, crowds and the assistant take it by name; kept in the
+// in faceLife.json's one table so the face, the face test, human.html, crowds and the assistant take it by name; kept in the
 // browser and exported as src/files/rules/faceEmotions.json; the face's control points (handles) dragged as an overlay:
 // the emotion's channels (pose) or the face's sliders (the parts' places at rest).
 import { test } from 'node:test';
@@ -43,7 +43,7 @@ test('the file: every handle names real channels and real face sliders, the rang
   assert.equal(FE.FACE_HANDLES.find((H) => H.id === 'jaw').side, 0);
 });
 
-test('a new emotion by name: in the one table, the face eases to it, the face test and faces.html list it, crowds take it by name', () => {
+test('a new emotion by name: in the one table, the face eases to it, the face test and human.html list it, crowds take it by name', () => {
   assert.equal(FE.emotionName('9lives'), null);
   assert.equal(FE.emotionName('sly'), 'sly');
   const e = FE.defineEmotion('sly', { pose: { corner: 0.6, squint: 0.3, browOut: 2 }, life: { flush: 0.1 }, shapes: { mouthDimple: 0.4 } }, { keep: false });
@@ -231,8 +231,8 @@ test('the assistant: the emotions listed, a new one made from another with its c
   assert.equal(emotionMethods.listEmotions().emotions.some((e) => e.name === 'glee'), false);
 });
 
-test('faces.html and the Rig\'s face test carry the editor', () => {
-  const html = readFileSync(new URL('../faces.html', import.meta.url), 'utf8');
+test('human.html and the Rig\'s face test carry the editor', () => {
+  const html = readFileSync(new URL('../human.html', import.meta.url), 'utf8');
   assert.match(html, /emotionEditor\(/);
   assert.match(html, /dataset\.id = 'faceEmotions'/);
   const ft = readFileSync(new URL('../src/rig/faceTest.js', import.meta.url), 'utf8');
@@ -261,7 +261,7 @@ test('the overlay frame after frame (WP-FIX9, ENG-139): nothing moved, nothing w
   O.dispose();
 });
 
-test('faces.html\'s &emote=1 (WP-FIX9, ENG-139): the editor shown on a face, frames run: the handles\' overlay drawn once a frame, no emotion or list touched', () => {
+test('human.html\'s &emote=1 (WP-FIX9, ENG-139): the editor shown on a face, frames run: the handles\' overlay drawn once a frame, no emotion or list touched', () => {
   const fig = fakeFig();
   const camera = new THREE.PerspectiveCamera(24, 1.5, 0.05, 50);
   camera.position.set(0, 1.6, 0.45);

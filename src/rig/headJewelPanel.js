@@ -4,7 +4,7 @@ import { FACE_SCARS, SCAR_MAX, normalizeFaceScars } from '../sim/faceScars.js';
 
 /**
  * The head jewellery and the face's scars chosen per person (FEAT-368, WP-JEWEL): the Rig's face lab (rig/faceTest.js, the 😀
- * Face tab's 🎬 Face test) and the Agent tab's 💍 Jewellery group (rig/agentKitPanel.js) draw these blocks; faces.html has a
+ * Face tab's 🎬 Face test) and the Agent tab's 💍 Jewellery group (rig/agentKitPanel.js) draw these blocks; human.html has a
  * small picker of its own over the same tables.
  *  - **Jewellery**: a model of each kind (earrings, ear, nose, brow, lip, neck, wrist, arm, finger: src/files/rules/
  *    headJewellery.json kinds; the kit's old single objects among them by their old ids) or none, and the metal (his looks'

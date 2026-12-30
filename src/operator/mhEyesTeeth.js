@@ -1,6 +1,6 @@
 /**
  * MakeHuman's CC0 eyes and teeth on the ICT head (FEAT-337, AAA A5): the other set beside the head's own eyeballs and teeth,
- * on a figure's looks (FEAT-337, WP-HEADID: face.mhEyes, face.mhTeeth; faces.html `mhEyes=1`, `mhTeeth=1` sets them): his
+ * on a figure's looks (FEAT-337, WP-HEADID: face.mhEyes, face.mhTeeth; human.html `mhEyes=1`, `mhTeeth=1` sets them): his
  * own copy of the head then drawn without its own (ictHead.js IctHead.setHide; the near rung's shared copy keeps its own).
  * Their files: public/library/objects/anatomy/heads/ict-face/mh/ (MakeHuman's .obj, .mhmat and the eyes' texture as they
  * came, CC0: LICENSE.txt; eyesTeeth.json written by tools/authoring/mhEyesTeeth.mjs from fit.json's numbers).

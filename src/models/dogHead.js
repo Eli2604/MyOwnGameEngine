@@ -1,15 +1,24 @@
 /**
- * A dog's head (FEAT-377, WP-HEADCLOTH): the head editor's dog preset (faces.html, ui/headClothLab.js). Its skull and
- * muzzle sculpted of masses (render/sculpt.js: the cranium, the stop, the brows, the cheeks, the muzzle and the lower jaw,
- * the flews (the upper lips) and their dark edges hanging over the jaw, the nose's leather with its nostrils, the eyes,
- * the dropped ears, the neck and the dewlap; the numbers and colours: src/files/rules/headCloth.json presets.dog),
- * drawn in the apes' coat (render/apes.js coatMaterial and skinGeometry: the skin and its shells of hair in one draw;
- * bare skin leathery, the nose and the eyes wet and glossy, the nose and the lips' edges dark). Its skin is cloth
- * (operator/headClothFig.js SkinCloth over sim/headCloth.js): the flews, jowls, ears and dewlap loose, so a shake of
+ * A dog's head (FEAT-377, WP-HEADCLOTH; WP-HUMANPAGE): the head editor's dog (human.html &head=dog, ui/headClothLab.js).
+ * Its mesh is a 📦 library object (public/library/objects/anatomy/animal-heads/dog, objects/animalHead.js; the rules' cloth
+ * preset names it: src/files/rules/headCloth.json presets.dog.object): shipped as masses sculpted (render/sculpt.js: the
+ * cranium, the stop, the brows, the cheeks, the muzzle and the lower jaw, the flews (the upper lips) and their dark edges
+ * hanging over the jaw, the nose's leather with its nostrils, the eyes, the dropped ears, the neck and the dewlap), or a
+ * model file of the object's (its .glb, animalHead.model) that replaces them without a change here. Drawn in the apes'
+ * coat (render/apes.js coatMaterial and skinGeometry: the skin and its shells of hair in one draw; bare skin leathery, the
+ * nose and the eyes wet and glossy, the nose and the lips' edges dark). Its skin is cloth (operator/headClothFig.js
+ * SkinCloth over sim/headCloth.js, the behaviour the rules' preset): the flews, jowls, ears and dewlap loose, so a shake of
  * the head throws them and a pull with the mouse stretches them.
  *
- *   dogHeadPrims(P)       → the sculpt's prims (mirrors laid out, colours by name, × its size)
- *   buildDogHead(P)       → { group, pivot, mesh, sculpt, skin (SkinCloth), shakeT, update(dt), shake() }
+ *   DOG_HEAD               the rules' preset (presets.dog: the cloth, the shake, its object's id)
+ *   dogHeadSpec(H?, P?)    → the preset with its object's mesh (H: objects/animalHead.js animalHead(P.object); node reads
+ *                            it from the disk) laid over it: { ...P, size, sculptCell, shells, colours, prims, model, fur,
+ *                            bare, ...clothOver }, or null (the object not read yet, or missing)
+ *   loadDogHead(P?)        → Promise of buildDogHead(its spec): the object read (and its model file, when it has one)
+ *   dogHeadPrims(spec)     → the sculpt's prims (mirrors laid out, colours by name, × its size)
+ *   dogHeadMesh(spec)      → its mesh as the sculpt gives one ({ position, normal, index, color, fur, bare, … }): the sculpt's,
+ *                            or spec.geometry's (a model file's, read by loadDogHead)
+ *   buildDogHead(spec?)    → { group, pivot, mesh, sculpt, skin (SkinCloth), shakeT, update(dt), shake(), id }
  *       group: put it where the head goes; pivot: what the shake turns (about P.pivot); update(dt) a frame (the
  *       shake, the skin), shake() starts one
  */
@@ -18,9 +27,37 @@ import { sculpt } from '../render/sculpt.js';
 import { skinGeometry, coatMaterial } from '../render/apes.js';
 import { HEAD_CLOTH, shakeAt } from '../sim/headCloth.js';
 import { SkinCloth } from '../operator/headClothFig.js';
+import { animalHead, loadAnimalHead } from '../objects/animalHead.js';
 
-/** The sculpt's prims for preset P (rules presets.dog). */
-export function dogHeadPrims(P = HEAD_CLOTH.presets.dog) {
+export const DOG_HEAD = HEAD_CLOTH.presets.dog;
+
+/** The preset P with its library object's mesh laid over it (null: the object not read, or missing). */
+export function dogHeadSpec(H = animalHead(DOG_HEAD.object), P = DOG_HEAD) {
+  if (!H) return null;
+  const S = H.sculpt ?? {};
+  return { ...P, size: S.size ?? 1, sculptCell: S.sculptCell, shells: S.shells ?? 8, colours: S.colours ?? {}, prims: S.prims ?? null, model: H.model, fur: H.fur, bare: H.bare, id: H.id, ...(H.clothOver ?? {}) };
+}
+
+/** The object read (its model file too, when it names one) and the head built. */
+export async function loadDogHead(P = DOG_HEAD, { fetch: F = globalThis.fetch } = {}) {
+  const H = await loadAnimalHead(P.object, { fetch: F });
+  const spec = dogHeadSpec(H, P);
+  if (!spec) throw new Error(`the dog's head: its library object ${P.object} not found`);
+  if (spec.model) {
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+    const r = await F(spec.model);
+    if (!r.ok) throw new Error(`the dog's head: ${spec.model} not read (${r.status})`);
+    const gltf = await new GLTFLoader().parseAsync(await r.arrayBuffer(), '');
+    let geo = null;
+    gltf.scene.traverse((o) => (geo ??= o.isMesh ? o.geometry : null));
+    if (!geo) throw new Error(`the dog's head: ${spec.model} has no mesh`);
+    spec.geometry = geo;
+  }
+  return buildDogHead(spec);
+}
+
+/** The sculpt's prims for a spec (its object's sculpt: prims, colours, size). */
+export function dogHeadPrims(P = dogHeadSpec()) {
   const s = P.size ?? 1, C = P.colours ?? {}, out = [];
   const v = (a) => (a ? a.map((x) => x * s) : undefined);
   const one = (q, m) => {
@@ -40,9 +77,35 @@ export function dogHeadPrims(P = HEAD_CLOTH.presets.dog) {
   return out;
 }
 
-/** The dog's head built (sculpted now: a few hundred ms), its skin as cloth. */
-export function buildDogHead(P = HEAD_CLOTH.presets.dog) {
-  const M = sculpt(dogHeadPrims(P), { cell: P.sculptCell, pad: 0.02 });
+/**
+ * Its mesh in the sculpt's shape: the masses sculpted, or (a model file's) spec.geometry's: welded positions, its normals
+ * (computed when it has none), COLOR_0 (else the coat's colour), _FUR, _BARE (else the object's fur and bare), one bone.
+ */
+export function dogHeadMesh(P) {
+  if (!P.geometry) return sculpt(dogHeadPrims(P), { cell: P.sculptCell, pad: 0.02 });
+  const g = P.geometry;
+  if (!g.getAttribute('normal')) g.computeVertexNormals();
+  const nv = g.getAttribute('position').count;
+  const flat = (name, k, fill) => {
+    const a = g.getAttribute(name), out = new Float32Array(nv * k);
+    for (let i = 0; i < nv; i++) for (let j = 0; j < k; j++) out[i * k + j] = a ? a.getComponent(i, j) : typeof fill === 'function' ? fill(j) : fill;
+    return out;
+  };
+  const coat = P.colours?.coat ?? [1, 1, 1];
+  const index = g.index ? Uint32Array.from(g.index.array) : Uint32Array.from({ length: nv }, (_, i) => i);
+  const skinWeight = new Float32Array(nv * 4);
+  for (let i = 0; i < nv; i++) skinWeight[i * 4] = 1;
+  return {
+    position: flat('position', 3, 0), normal: flat('normal', 3, 0), index, color: flat('color', 3, (j) => coat[j]),
+    fur: flat('_fur', 1, P.fur ?? 0), bare: flat('_bare', 1, P.bare ?? 0), skinIndex: new Float32Array(nv * 4), skinWeight,
+    vertices: nv, triangles: index.length / 3,
+  };
+}
+
+/** The dog's head built (sculpted now: a few hundred ms; a model file's: its mesh as read), its skin as cloth. */
+export function buildDogHead(P = dogHeadSpec()) {
+  if (!P) throw new Error(`the dog's head: its library object ${DOG_HEAD.object} not read (loadDogHead)`);
+  const M = dogHeadMesh(P);
   const g = skinGeometry(M, P.shells ?? 8, 0.4, false);
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, -0.03, 0), 0.3 * (P.size ?? 1));
   const mesh = new THREE.Mesh(g, coatMaterial());
@@ -51,6 +114,7 @@ export function buildDogHead(P = HEAD_CLOTH.presets.dog) {
   mesh.frustumCulled = false;
   const group = new THREE.Group(), pivot = new THREE.Group();
   group.name = 'dogHeadPreset';
+  group.userData.object = P.id ?? DOG_HEAD.object;
   const pv = P.pivot.map((x) => x * (P.size ?? 1));
   pivot.position.fromArray(pv);
   mesh.position.set(-pv[0], -pv[1], -pv[2]);
@@ -61,7 +125,7 @@ export function buildDogHead(P = HEAD_CLOTH.presets.dog) {
   const skin = new SkinCloth({ geometry: g, pos: rest, n: M.vertices, P, rest, tri: M.index });
   const axis = new THREE.Vector3().fromArray(P.shake.axis).normalize();
   const D = {
-    group, pivot, mesh, sculpt: M, skin, shakeT: -1,
+    group, pivot, mesh, sculpt: M, skin, shakeT: -1, id: group.userData.object,
     shake() {
       D.shakeT = 0;
     },

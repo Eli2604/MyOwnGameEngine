@@ -3,21 +3,21 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { withJewel, jewelOfKind, jewelEntry } from '../src/sim/headJewellery.js';
 
-const html = readFileSync(new URL('../faces.html', import.meta.url), 'utf8');
+const html = readFileSync(new URL('../human.html', import.meta.url), 'utf8');
 
-test('faces.html has a focus selector with head/hands/body/feet', () => {
+test('human.html has a focus selector with head/hands/body/feet', () => {
   assert.match(html, /let focusPart = 'head'/);
   assert.match(html, /for \(const o of \['head', 'hands', 'body', 'feet'\]\)/);
   assert.match(html, /focusSel/);
 });
 
-test('faces.html frames hands/body/feet by focus without resetting orbit', () => {
+test('human.html frames hands/body/feet by focus without resetting orbit', () => {
   assert.match(html, /smoothC\.lerp\(desired, 0\.12\)/);
   assert.match(html, /focusPart === 'hands' \? fig\.bones\.handR/);
   assert.match(html, /focusPart === 'feet' \? fig\.bones\.footR/);
 });
 
-test('faces.html hands focus shows per-finger jewelry and nail colour', () => {
+test('human.html hands focus shows per-finger jewelry and nail colour', () => {
   assert.match(html, /JEWEL_KINDS\.finger\?\.models/);
   assert.match(html, /withJewel\(fig\.looks\?\.jewellery, 'finger'/);
   assert.match(html, /polish\.nails = nails/);

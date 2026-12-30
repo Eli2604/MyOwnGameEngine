@@ -30,7 +30,7 @@
     "sleep": { "speed": 0.002, "frames": 20, "move": 0.0005 }
   },
   "stiffness": {
-    "_": "The Stiffness slider (faces.html): × every spring (the skull's and the stretch's), from min to max, the default value; the slider steps on a log scale.",
+    "_": "The Stiffness slider (human.html): × every spring (the skull's and the stretch's), from min to max, the default value; the slider steps on a log scale.",
     "min": 0.25,
     "max": 4,
     "value": 1
@@ -65,41 +65,14 @@
       }
     },
     "dog": {
-      "_": "A dog's head (models/dogHead.js): its skull and muzzle sculpted of masses (render/sculpt.js prims: ell an ellipsoid c, r, ax its y axis; cap a round cone a, b, ra, rb; k the blend, carve cut out; mirror the same on the other side; col its colour (linear rgb, or a name of colours), fur its hair's length (m), bare 0..1 bare skin, over 1.5 wet (the nose's leather, the eyes)), drawn in the apes' coat (render/apes.js coatMaterial: the skin and shells of hair, bare skin leathery, the wet parts glossy). The nose dark and moist; the flews (the upper lips) and jowls loose and hanging, the ears dropped, the dewlap under the throat: a head shake throws them. pivot: the point the shake turns it about (head-local m); size: × the sculpt; at: its middle's place over the lab's head (m); shells: the hair's shells; sculptCell: the sculpt's grid (m).",
+      "_": "A dog's head (models/dogHead.js): its mesh is the library object named by object (public/library/objects/anatomy/animal-heads/dog/entry.json, its animalHead: the skull and muzzle sculpted of masses, the coat's colours, or a model file that replaces them; src/objects/animalHead.js, WP-HUMANPAGE), drawn in the apes' coat (render/apes.js coatMaterial: the skin and shells of hair, bare skin leathery, the wet parts glossy); here its skin's behaviour as cloth. The flews (the upper lips) and jowls loose and hanging, the ears dropped, the dewlap under the throat: a head shake throws them. pivot: the point the shake turns it about (head-local m, × the object's size); at: its middle's place over the lab's head (m).",
       "cell": 0.013,
       "radius": 1.6,
       "sigma": 0.6,
       "base": 0.05,
-      "size": 1,
+      "object": "anatomy/animal-heads/dog",
       "at": [0, -0.02, 0.0],
       "pivot": [0, -0.06, -0.1],
-      "shells": 8,
-      "sculptCell": 0.0038,
-      "colours": {
-        "coat": [0.5, 0.32, 0.16],
-        "mask": [0.07, 0.055, 0.045],
-        "ear": [0.36, 0.22, 0.11],
-        "nose": [0.012, 0.011, 0.011],
-        "lip": [0.03, 0.022, 0.02],
-        "eye": [0.11, 0.05, 0.02]
-      },
-      "prims": [
-        { "name": "cranium", "type": "ell", "c": [0, 0.025, -0.01], "r": [0.062, 0.058, 0.075], "k": 0.03, "col": "coat", "fur": 0.006 },
-        { "name": "occiput", "type": "ell", "c": [0, 0.035, -0.06], "r": [0.04, 0.04, 0.04], "k": 0.02, "col": "coat", "fur": 0.006 },
-        { "name": "stop", "type": "ell", "c": [0, 0.03, 0.06], "r": [0.035, 0.03, 0.032], "k": 0.025, "col": "coat", "fur": 0.005 },
-        { "name": "brow", "type": "ell", "c": [0.03, 0.047, 0.05], "r": [0.024, 0.017, 0.026], "k": 0.02, "col": "coat", "fur": 0.005, "mirror": true },
-        { "name": "cheek", "type": "ell", "c": [0.045, -0.005, 0.02], "r": [0.032, 0.035, 0.045], "k": 0.03, "col": "coat", "fur": 0.006, "mirror": true },
-        { "name": "muzzle", "type": "cap", "a": [0, 0.005, 0.06], "b": [0, 0.0, 0.16], "ra": 0.04, "rb": 0.034, "k": 0.025, "col": "mask", "fur": 0.003 },
-        { "name": "jaw", "type": "cap", "a": [0, -0.04, 0.0], "b": [0, -0.042, 0.13], "ra": 0.03, "rb": 0.02, "k": 0.02, "col": "mask", "fur": 0.003 },
-        { "name": "flew", "type": "ell", "c": [0.033, -0.036, 0.115], "r": [0.02, 0.032, 0.062], "k": 0.015, "col": "mask", "fur": 0.002, "mirror": true },
-        { "name": "lipEdge", "type": "ell", "c": [0.033, -0.064, 0.112], "r": [0.017, 0.008, 0.055], "k": 0.01, "col": "lip", "fur": 0, "bare": 0.9, "mirror": true },
-        { "name": "nose", "type": "ell", "c": [0, 0.012, 0.19], "r": [0.028, 0.021, 0.017], "k": 0.008, "col": "nose", "fur": 0, "bare": 1.8 },
-        { "name": "nostril", "type": "ell", "c": [0.011, 0.008, 0.205], "r": [0.006, 0.004, 0.007], "k": 0.003, "carve": true, "col": "nose", "mirror": true },
-        { "name": "eye", "type": "ell", "c": [0.034, 0.035, 0.076], "r": [0.012, 0.012, 0.012], "k": 0.004, "col": "eye", "fur": 0, "bare": 2, "mirror": true },
-        { "name": "ear", "type": "ell", "c": [0.075, -0.012, -0.015], "r": [0.012, 0.065, 0.042], "ax": [-0.25, 1, 0], "k": 0.012, "col": "ear", "fur": 0.004, "mirror": true },
-        { "name": "neck", "type": "cap", "a": [0, -0.01, -0.05], "b": [0, -0.15, -0.14], "ra": 0.055, "rb": 0.07, "k": 0.04, "col": "coat", "fur": 0.007 },
-        { "name": "dewlap", "type": "ell", "c": [0, -0.085, 0.0], "r": [0.045, 0.035, 0.05], "k": 0.03, "col": "coat", "fur": 0.006 }
-      ],
       "regions": [
         { "name": "flews", "c": [0.033, -0.045, 0.11], "r": [0.03, 0.035, 0.075], "loose": 1, "mirror": true },
         { "name": "cheeks", "c": [0.045, -0.01, 0.03], "r": [0.035, 0.04, 0.05], "loose": 0.55, "mirror": true },

@@ -401,21 +401,21 @@ sailor's shirt and glossy streaks on its front. The causes and what changed:
   within a pixel (Kaplanyan and Hoffman's specular anti-aliasing; garments.json `specAA`), and the fine mottle is faded
   too.
 
-Tested in node (test/garmentJoins.test.js); not yet seen in a browser (bench shots rig-garment, rig-kit; faces.html).
+Tested in node (test/garmentJoins.test.js); not yet seen in a browser (bench shots rig-garment, rig-kit; human.html).
 
 ### The pirate and the sailor's kit (FEAT-361)
 
 The user's browser check of `faces.html?quality=high&head=ict&dist=2.2&outfit=pirate` (2026-12-25; WP-KITFIX): "&pirate
 results in sailor being drawn?!", the red scarf flickering inside the shirt and hanging down his front like a tie, a
 black bar through his right thigh, the tucked shirt's waist a hard, jagged cut. The causes and what changed:
-- *The outfit by its id alone* (people/kit/outfits.js `dressFor`, an outfit's `look`): faces.html set
+- *The outfit by its id alone* (people/kit/outfits.js `dressFor`, an outfit's `look`): human.html set
   `{ id: 'pirate' }`, and the pirate's file wears its waistcoat, boots and hat only when the figure's outfit asks for
   them (`if`), so he wore the shirt, the trousers and his sash, which was the neck scarf's template: the seaman's look.
   (`&outfit=seaman` found nothing: that outfit's id is `sailor`.) An outfit's file now has a `look`, the fields it is
   worn with when asked for by its id alone (the pirate: the waistcoat, sea boots, the cocked hat; the villager: the
   waistcoat and a felt hat; the gentleman: the tricorne); `dressFor(id, seed, o)` gives the seed's choices, then the
   look, then `o` (a null field leaves the look's off: a crew's `pirateLook` keeps its own). `outfitEntry` also finds
-  an outfit by its folder's name. faces.html dresses `&outfit=` by `dressFor`.
+  an outfit by its folder's name. human.html dresses `&outfit=` by `dressFor`.
 - *The neckerchief* (sim/clothPattern.js `scarf`): its wrap lay at the collar's own offset, and the layers' push
   (`layerPush`) goes by the nearest vertex under it, whose plane let the collar's 2.5 cm faces stand out between their
   vertices through the wrap: the two crossed and flickered. Its 50 cm tail hung down his front to the waist. It is now
@@ -439,7 +439,7 @@ black bar through his right thigh, the tucked shirt's waist a hard, jagged cut. 
 Tests: test/kitFix.test.js (the four outfits each different, the look and a crew's own fields; the kerchief's short
 ends and every garment over the faces under it, in the drape and on the faces page's figure round the ICT neck, posed;
 the shirt held in under the trousers and bloused over the band; nothing hung from his hips or thighs in a thigh's
-capsule or under the trousers over the walk and the run). Not yet seen in a browser (faces.html at dist 2.2, the four
+capsule or under the trousers over the walk and the run). Not yet seen in a browser (human.html at dist 2.2, the four
 outfits, front and `&yaw=180`).
 
 **Limits:** the pirate's bandana (a hood on the ICT head), baldric and earring are not in his look (a crew's pirates
@@ -448,7 +448,7 @@ woman's shawl (the villager's `shawl`) is the neckerchief's template.
 
 ### The pirate's waistcoat, sash and hat (WP-KITFIX2)
 
-The lead's browser shots after WP-KITFIX (`faces.html?quality=high&head=ict&dist=2.2&outfit=pirate&pitch=-5&hands=rest`,
+The lead's browser shots after WP-KITFIX (`human.html?quality=high&head=ict&dist=2.2&outfit=pirate&pitch=-5&hands=rest`,
 front and `&yaw=180`, 2026-12-25): the waistcoat like corrugated plastic, the shirt through it in patches front and
 back and in a large patch below the sash at his back, holes in the sash, the "cocked hat" a flat black disc like a
 sombrero, a dark round knob at his back right hip. The causes and what changed:
@@ -1016,7 +1016,7 @@ ids, each in its kind's list beside the new models; the watch stays a kit access
 
 **Use:** the Rig's 😀 Face tab, 🎬 Face test, **💍 Head jewellery** (a model of each kind or none; for rings, bracelets
 and arm bands a *where* list first: the finger's segment, the side; the metal) and the Agent tab's **💍 Jewellery and
-accessories** (the same pickers under the old kinds; rig/headJewelPanel.js `jewelPickers`). faces.html: the **💍
+accessories** (the same pickers under the old kinds; rig/headJewelPanel.js `jewelPickers`). human.html: the **💍
 Jewellery…** list (a model on every figure at its own place, in place of its kind's; None takes them all off), or the
 query `jewels=ear-drop,nose-stud,neck-pendant,ring-signet@indexR1&metal=silver`. The assistant: `setAgentLooks { looks:
 { jewellery: ['ear-hoop-large', 'nose-stud:gold', 'ring-band@ringL1', 'wrist-cuff@wristR'], metal: 'silver' } }`
@@ -1025,7 +1025,7 @@ query `jewels=ear-drop,nose-stud,neck-pendant,ring-signet@indexR1&metal=silver`.
 **Files:** `src/files/rules/headJewellery.json`, `src/sim/headJewellery.js`, `src/operator/headJewels.js`,
 `src/operator/kitGear.js`, `src/operator/rig.js`, `scripts/bakeHeadJewellery.mjs`, `src/rig/headJewelPanel.js`,
 `src/rig/agentKitPanel.js`, `src/rig/faceTest.js`, `src/sim/personLooks.js`, `src/files/rules/personLooks.json`,
-`faces.html`.
+`human.html`.
 **Tests:** test/headJewellery.test.js, test/jewelsUnder.test.js, test/jewel3.test.js.
 
 #### Several rings at once (WP-JEWEL3)
@@ -1072,7 +1072,7 @@ headJewellery.json `layers.kinds`):
   layer)` sets it ('' its kind's way); `withJewel` keeps the layer when another model takes the place.
 - **Use**: the pickers' *worn* select under Necklaces, Bracelets and Arm bands (Its kind's way, Over the clothes, Under the
   clothes (tucked)) for the piece shown; the assistant: `setAgentLooks { looks: { jewellery: ['neck-pendant~under',
-  'wrist-cuff@wristR~over'] } }` (listLooks `jewellery.layers` the kinds' ways). faces.html has no layer control yet
+  'wrist-cuff@wristR~over'] } }` (listLooks `jewellery.layers` the kinds' ways). human.html has no layer control yet
   (its `jewels=` passes entries through as given).
 
 **Files:** `src/files/rules/headJewellery.json` (`layers`), `src/sim/headJewellery.js`, `src/operator/headJewels.js`,

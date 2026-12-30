@@ -85,7 +85,7 @@ kind. Not yet: the terrain layer's water paths and their structures (Terrain ›
 
 **Where to see it:** `node scripts/mcp-showcase.mjs` is the MCP test drive (a scene, a person and a team built by an
 MCP client, and their teaser); the editor's own cards on the showcase page (`showcase.html`, "The editor and the
-game") open the Files, Rig, Objects, Story and Terrain modules the tools drive; the faces lab (`faces.html?teeth=pirate&tongueSet=snake&tongueMotion=flick`)
+game") open the Files, Rig, Objects, Story and Terrain modules the tools drive; the faces lab (`human.html?teeth=pirate&tongueSet=snake&tongueMotion=flick`)
 shows what `sculptFace`'s `teeth` and `tongue` choose.
 
 What should stay true when tools are added: a small local model's window holds `look` plus one or two groups beside

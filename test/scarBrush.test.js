@@ -1,7 +1,7 @@
 // FEAT-368 (WP-SCARBRUSH): a scar placed by a click on the head, the brush of FEAT-355: the Face tab's 〰 Scar lays one where
 // clicked (on his ICT head, else the sculpted head taken into the head's frame) by the brush's length, width, turn and age
 // (sim/faceScars.js scarAdd, faceScars.json brush), saved in his looks' face.scars and drawn by the same uMK slots on WebGL
-// and WebGPU; ⌫ Erase takes a scar away too; faces.html's lab.scarAt does the same at a screen point.
+// and WebGPU; ⌫ Erase takes a scar away too; human.html's lab.scarAt does the same at a screen point.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -109,13 +109,13 @@ test('the Face tab: 〰 Scar picked tells the stage with the brush\'s scar; its 
   assert.equal(calls.at(-1)[0], null);
 });
 
-test('wired: the Rig\'s stage clicks a scar (one a click), faces.html\'s lab.scarAt; no shader change (WebGL and WebGPU read the same uMK slots)', () => {
+test('wired: the Rig\'s stage clicks a scar (one a click), human.html\'s lab.scarAt; no shader change (WebGL and WebGPU read the same uMK slots)', () => {
   const sp = SRC('src/rig/sculptPanel.js');
   assert.match(sp, /headPointAt\(fig, R, \{ pick: .*frame: SC\.P\.H \}\)/);
   assert.match(sp, /tool === 'scar'/);
   assert.match(sp, /scar: B\.scar/);
   assert.doesNotMatch(sp, /headPointOf\(/, 'the stage asks headPointAt (the sculpted head too)');
-  const fh = SRC('faces.html');
+  const fh = SRC('human.html');
   assert.match(fh, /lab\.scarAt = \(x, y, o = \{\}\)/);
   assert.match(fh, /scarAdd\(best\.f\.looks\?\.face, best\.p/);
   // (the scars reach both renderers by the make-up uniform: applyMakeup's normalizeFaceScars, tslFace.js's uMK)

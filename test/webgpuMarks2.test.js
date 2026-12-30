@@ -1,7 +1,7 @@
 // Veins, tendons and age on the WebGPU path (WP-GPUMARKS2, FEAT-379, FEAT-332; docs/engine/rendering/renderer-core.md "The WebGPU
 // path"): what operator/skinShader.js skinDetail and operator/neckShade.js lay on the bare skin that the TSL port still lacked: a
 // hand not sculpted's veins (handVeins), the tendons, the age's blotches, the body's scars, wounds and bruises (the slots uScA,
-// uScB: a wound uScB.w > 0, sim/hitMarks.js woundSlots) and the neck's creases. The stage's sailor (as faces.html dresses him)
+// uScB: a wound uScB.w > 0, sim/hitMarks.js woundSlots) and the neck's creases. The stage's sailor (as human.html dresses him)
 // compiled to WGSL in node: his body's and hands' materials read the GLSL's uniforms, the limits hold; one slot's mark evaluated
 // against the GLSL's own lines (a wound changes the skin as on WebGL); the GLSL's literals held to its text.
 import { test } from 'node:test';

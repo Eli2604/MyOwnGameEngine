@@ -1,5 +1,5 @@
 // The inside of the mouth on WebGPU (WP-MOUTHGPU, FEAT-332; docs/engine/rendering/renderer-core.md "The WebGPU path"): the
-// lead's faces.html shot (`?quality=high&head=ict&dist=0.3&cy=-0.03&jaw=0.6&missing=0,10&stagegpu=webgpu`) drew the open
+// lead's human.html shot (`?quality=high&head=ict&dist=0.3&cy=-0.03&jaw=0.6&missing=0,10&stagegpu=webgpu`) drew the open
 // mouth's inside black where WebGL draws it dark red. The colour was the same on both (tslFace.js faceSurface's id 21 is
 // garment.js MOUTH_IN line for line); the light was not: WebGL turns the inside's and the teeth's normals towards the head's
 // forward in the figure's vertex shader (faceRig.js FACE_VERT, face.json mouthLight.forward: the light that comes in at the
@@ -119,13 +119,13 @@ test('the ICT head\'s node material turns the mouth\'s normals before skinning, 
   // no uniform buffer of its own: the frame and the weight are literals
   assert.deepEqual(uniformBuffersPerStage(on), uniformBuffersPerStage(off));
 });
-// (WP-MOUTHGPU2, round 250) The lead's shot after WP-MOUTHGPU was still black: the turn reaches the material faces.html draws
+// (WP-MOUTHGPU2, round 250) The lead's shot after WP-MOUTHGPU was still black: the turn reaches the material human.html draws
 // the ICT head with (rig.js ictMeshOn: shader.js makeOperatorHeadMaterial, ported as 'tsl:figure'), but what is seen behind the
 // teeth at jaw 0.6 is mostly the tongue's top, and the port left the tongue (gpuPath.json notPorted): the stand-in's colour,
 // lin(0.3, 0.08, 0.08), near black once lit. Now drawn as garment.js's id 21 with aUV.y > 2.5. And a debug switch
-// (faces.html &mouthDbg=...) so one shot says which input of the light is wrong if it is still dark.
+// (human.html &mouthDbg=...) so one shot says which input of the light is wrong if it is still dark.
 
-test('faces.html\'s ICT head is drawn by the figure\'s port, which carries the mouth\'s turn', async () => {
+test('human.html\'s ICT head is drawn by the figure\'s port, which carries the mouth\'s turn', async () => {
   const rig = readFileSync(new URL('../src/operator/rig.js', import.meta.url), 'utf8');
   const on = rig.slice(rig.indexOf('  ictMeshOn(geo) {'), rig.indexOf('  ictStep(lv, dt) {'));
   assert.match(on, /this\.ictMat = makeOperatorHeadMaterial\(this\.mat\)/);
@@ -185,6 +185,6 @@ test('&mouthDbg: each mode builds the head shown as one input; the body\'s mater
   } finally {
     setMouthDebug(null);
   }
-  const html = readFileSync(new URL('../faces.html', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../human.html', import.meta.url), 'utf8');
   assert.match(html, /&mouthDbg=albedo\|normal\|light\|indirect\|ao\|id/);
 });

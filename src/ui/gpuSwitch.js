@@ -1,5 +1,5 @@
 /**
- * A page's own renderer switch in a corner (WP-GPUSWITCH, FEAT-332): faces.html's head drawn on WebGL2 or WebGPU,
+ * A page's own renderer switch in a corner (WP-GPUSWITCH, FEAT-332): human.html's head drawn on WebGL2 or WebGPU,
  * remembered in the browser (render/gpuChoice.js, its surface 'faces'), the path drawing now beside it. The renderer
  * cannot be swapped under the running page, so a change offers ↻ Reload (the link's ?stagegpu= dropped so the choice is
  * what is taken).

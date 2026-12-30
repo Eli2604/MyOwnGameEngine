@@ -20,7 +20,7 @@
  *   showerOn(st, rate, dt)          the shower's water from above (rate mm/h) for dt s
  *   runoff(st, dt)                  the water and the sweat over their hold run down for dt s; → st.dripAt (drops a second)
  *   wetBody(st, v), sweatBody(st, v)  every region's wet (sweat: by where he sweats) set to v (0..1), its version stepped
- *   bodyWetTest(st, o, dt)          faces.html's test: { shower (mm/h or true), effort, heat (0..1) } stepped dt s in its air
+ *   bodyWetTest(st, o, dt)          human.html's test: { shower (mm/h or true), effort, heat (0..1) } stepped dt s in its air
  */
 import RULES from '../files/rules/bodyWet.json' with { type: 'json' };
 import { BW, BW_REGIONS, REGION_GEO, stepBodyWeather } from './bodyWeather.js';
@@ -129,7 +129,7 @@ export function sweatBody(st, v) {
   return st;
 }
 /**
- * faces.html's wet test for dt s: o { shower (mm/h; true: the rules' rate), effort 0..1 (his exertion: the sweat by his heat),
+ * human.html's wet test for dt s: o { shower (mm/h; true: the rules' rate), effort 0..1 (his exertion: the sweat by his heat),
  * heat 0..1 (the air from the test's T to its hotT) }: the body weather stepped standing, in no rain (the shower, the runoff,
  * the sweat and the drying all its own).
  */

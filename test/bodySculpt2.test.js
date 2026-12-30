@@ -42,7 +42,7 @@ test('body hair by sex, age and growth: a man\'s more than a woman\'s, none on a
   assert.equal(v[5], 1);
 });
 
-test('the growth is saved with the body (its layers\' skin), a sex\'s own when none; the Rig\'s slider and faces.html set it', () => {
+test('the growth is saved with the body (its layers\' skin), a sex\'s own when none; the Rig\'s slider and human.html set it', () => {
   const B = sexBody('male');
   assert.equal(growthOf(B), BODY_HAIR.growth.male, 'none set: the sex\'s');
   const B2 = setBodyHair(B, 0.3);
@@ -60,7 +60,7 @@ test('the growth is saved with the body (its layers\' skin), a sex\'s own when n
   assert.equal(bodyHairOfBody(sexBody('female', {}), 0.3)[1], 0);
   assert.ok(bodyHairOfBody(sexBody('male'), 0.3)[0] > 0.3);
   assert.match(src('src/rig/bodyDesignPanel.js'), /'Body hair', growthOf\(B\)[^\n]*setBodyHair\(now\(\), v\)[^\n]*'designBodyHair'/);
-  const page = src('faces.html');
+  const page = src('human.html');
   assert.match(page, /&bodyHair=0\.\.1&bodyWet=0\.\.1&sweat=0\.\.1&shower/);
   assert.match(page, /new BodyWetLab\(scene, lab\.figs, wetSt\)/);
   assert.match(page, /bodyWet\.step\(dt/);
@@ -240,7 +240,7 @@ test('drawn on the WebGPU path: the figure\'s fragment has the hair and the wet,
   assert.ok(c.fragment <= GPU_RULES.limits.uniformBuffersPerStage, `fragment: ${c.fragment}`);
 });
 
-// ---- the lead's shot of stage 1 (faces.html?body=male&dress=gym&fatness=0.1&muscle=0.9): grey-green balloon upper arms, pecs
+// ---- the lead's shot of stage 1 (human.html?body=male&dress=gym&fatness=0.1&muscle=0.9): grey-green balloon upper arms, pecs
 // like breasts, stripes over the ribs. The causes: the outfit's painted clothes (uGOn: the old clothed meshes' sleeves and
 // breeches) left on over the bare body under the gym's garments, painting the bare arms; overlapping muscles summed in full (the
 // deltoid's cap over the triceps: 3.4 cm out); a pec dome low on the plate with a sharp lower edge; a groove for every muscle's

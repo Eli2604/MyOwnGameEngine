@@ -271,11 +271,11 @@ offers a reload.
   `fireSim.editorGpu`: `{ world, stage, faces }`; `loadEditorGpu`, `saveEditorGpu`). **world**: the world's view on a
   page opened in an editor mode (`?mode=edit`, `rig`, `camp`, `terrain`, `story`, `groups`, `objects`:
   `worldSetting`); a page opened to play takes the game's setting. **stage**: the editor's one stage (render/stage.js:
-  the Rig, the Objects, the Groups' preview, the camp, the pictures). **faces**: faces.html's stage. Set in the editor's
-  **▦ View** menu (editor/gpuMenu.js; [the editor](../editor/editor.md)) and faces.html's corner (ui/gpuSwitch.js),
+  the Rig, the Objects, the Groups' preview, the camp, the pictures). **faces**: human.html's stage. Set in the editor's
+  **▦ View** menu (editor/gpuMenu.js; [the editor](../editor/editor.md)) and human.html's corner (ui/gpuSwitch.js),
   each with the path drawing now and **↻ Reload to apply** when the choice is not what the page opened with. The
   stage's link key is `?stagegpu=` (not `?gpu=`, so the look bench's WebGPU shots keep the stage as it was).
-- *The stage on WebGPU* (`prepareEditorStage(surface)`, awaited by main.js and faces.html before anything draws
+- *The stage on WebGPU* (`prepareEditorStage(surface)`, awaited by main.js and human.html before anything draws
   through the stage: `editorStage()` stays synchronous): WebGL2 chosen, nothing is opened (the stage made as ever when
   first asked for); WebGPU, its renderer is opened and initialised then, its node materials hooked in
   (render/tslMaterials.js, the PBR sets with the stage's copies, filled from the world's renderer or its baker), the
@@ -284,7 +284,7 @@ offers a reload.
   as on WebGL, in the same task as the frame (before WebGPU presents and clears its canvas; a view's `renderAsync`
   draws as `render`). A view's renderer on WebGPU is `rendererFacade(renderer, overrides)` (WP-GPUSWITCH2), not
   `Object.create(renderer)` as on WebGL2: three's WebGPURenderer keeps its state on `this`, so a method run on the view
-  (faces.html's `compileAsync`, a `setRenderTarget` for the camp's monitors) left the renderer's own state unset and
+  (human.html's `compileAsync`, a `setRenderTarget` for the camp's monitors) left the renderer's own state unset and
   drew a black view; the facade binds every method to the one renderer, the view's overrides first, a value set through
   it the view's. The renderer's GPU errors are counted in `S.gpu.errors` (`{ n, first }`; one invalid draw drops a whole
   WebGPU pass), with the materials the uniform guard drew plain (`skipped <material> on <object>: N uniform buffers in
@@ -293,7 +293,7 @@ offers a reload.
 - *The uniform buffers a stage* (WP-GPUSWITCH3): WebGPU allows `maxUniformBuffersPerShaderStage` uniform buffers in a
   shader stage, 12 by default and on most adapters (gpuPath.json `limits`; `openRenderer` asks for the adapter's own).
   A material over it gets an invalid bind group layout, its pipeline is invalid, and the whole pass draws nothing:
-  faces.html with `&stagegpu=webgpu` was black on a Radeon 780M because the ICT head's fragment declared 20 (each
+  human.html with `&stagegpu=webgpu` was black on a Radeon 780M because the ICT head's fragment declared 20 (each
   `materialReference(path, 'float').element(i)` of a plain `[x, y, z, w]` uniform is a uniform buffer of its own in
   three, as is each `uniformArray`). So on this path: a material's `[x, y, z, w]` array uniforms are read with
   tslLook.js `matVec4(path)`, a `vec4` uniform in three's shared object group updated each draw from the drawn
@@ -320,7 +320,7 @@ offers a reload.
   default and on most adapters (gpuPath.json `vertexBuffers.limit`), and three binds one for each separate attribute a
   draw reads. The ICT head reads nine (position, normal, skinIndex, skinWeight, aId, aG, aRest, aUV, aAO) and so do the
   hair cards (position, normal, skinIndex, skinWeight, aSide, aCard, aLay, aRoot, aTip): their pipelines failed
-  (`Vertex buffer count (9) exceeds the maximum number of vertex buffers (8)`) and faces.html stayed black. So on this
+  (`Vertex buffer count (9) exceeds the maximum number of vertex buffers (8)`) and human.html stayed black. So on this
   path render/gpuVertexBuffers.js `guardVertexBuffers` (installed by `openRenderer`) hooks every render object three
   makes (`renderer._objects.get`): when a draw's attributes (its node build's, counted by buffer as three's
   `RenderObject.getAttributes`) are over the device's limit, its geometry's Float32, non-normalized attributes it reads
@@ -356,7 +356,7 @@ offers a reload.
   `WebGPUBindingUtils.updateBinding` is a uniform buffer written after it was destroyed. three counts the users of a
   shared bind group (the render group's camera, the frame's time) when a render object's bindings are made
   (`Bindings.getForRender`) and uncounts them when the object is disposed (`deleteForRender`), but uncounts also for one
-  whose bindings were never made: one made by `compileAsync` (faces.html compiles while its loop draws) and replaced
+  whose bindings were never made: one made by `compileAsync` (human.html compiles while its loop draws) and replaced
   before it was drawn (its material's version moved, its geometry swapped: the figure dressing, the ICT head coming in).
   That brought a shared group to nought while others still drew with it. Not caused by the failed pipelines (a failed
   one is only skipped at draw), so it would not have gone with them: render/gpuVertexBuffers.js `guardSharedBindings`
@@ -365,7 +365,7 @@ offers a reload.
   WGSL's `array<mat4x4f, n>`) by `skeleton.bones.length` when the draw's nodes are built, and writes the object's
   `skeleton.boneMatrices` into it each frame. The count is in the render object's key, but three compares the key only
   when the material's version moves. The close rung's digit bones (operator/figureDetail.js) put his hands' and feet's
-  meshes on a skeleton of 54 bones where they had been built (faces.html compiles before his first frame) on his 22: the
+  meshes on a skeleton of 54 bones where they had been built (human.html compiles before his first frame) on his 22: the
   old build was kept, `Write range (size: 3456) does not fit in [Buffer UniformBuffer_N (vertex)] size (1408)` every
   frame, those bones never written and the hands drawn black. render/gpuVertexBuffers.js `guardBoneCounts` (installed
   by `openRenderer`) rebuilds a render object whose object's skeleton has another count than when it was made, as three
@@ -383,7 +383,7 @@ offers a reload.
   function) and worked it out from `normalView`, so it read itself: three wrote `normalView = tsl_normal` at its first
   read, at the top of the fragment before `tsl_normal` was set. The whole light had a zero normal (`normalize(0)` = NaN
   in `normalWorld`: the hemisphere, the probes, the caustics; the ICT face's own `Nv`, render/tslFace.js, NaN too), and
-  faces.html drew the face, the ears and the hands black, their silhouettes right, with no GPU error. A port that sets
+  human.html drew the face, the ears and the hands black, their silhouettes right, with no GPU error. A port that sets
   the material's normal works it out from the surface's own, `surfaceNormalView()` (tslLook.js: the geometry's skinned
   normal turned to the side seen), never from `normalView` or `normalWorld` before its normal is set. The uniforms and
   textures were not it: every uniform the skin's fragment reads is finite once its nodes are updated and every texture
@@ -493,7 +493,7 @@ programs' keys, test/webgpuPath.test.js).
 | the eyes (WP-EYES2) | the iris as it grows, its colour by seed (eyes.json palette) or the sculpt, the pupil by the light, the refraction, the limbal ring, the tear film's gloss, tiredness's veins and red, crying's red; the inner corner (caruncle, plica, wet margin) | `faceSurface` (id 23, the skin), tslLook.js `eyeNode` (MakeHuman's eye) | the scene mirrored on the cornea (the reflection probes are off on this path: three's environment reflects instead); the lids' shade on the ball and each eye's aim in it; a blind eye |
 | make-up | mascara (the lash cards, the smudge), blush, eyeshadow, lipstick, freckles, pimples and warts | `faceSurface` | |
 | scars and moles (WP-GPUMARKS) | the face's scars (a line along its ends and middle, narrowing at its ends; fresh red, raised and moist with a red halo .. pale silver, sunken and shiny) and moles (a round brown spot, raised on some), from the same `uMK` slots (`MK_SCAR` on, sim/faceScars.js `snapScars`) and rules (faceScars.json) as operator/faceMakeup.js `mkScars`; its own literals in `FACE_GLSL_NUMBERS` (`scarWidth`, `scarCore`, `scarCover`) | `faceSurface` (a loop over the slots to the first empty one) | |
-| the teeth | their shade (headShape.json teeth), gaps, missing and gold ones; the mouth's inside; (WP-MOUTHGPU) the light into the mouth: the inside's and the teeth's normals turned towards the head's forward by face.json `mouthLight.forward` before skinning, as faceRig.js `FACE_VERT` does on WebGL (without it the inside drew black at an open jaw); (WP-MOUTHGPU2) the tongue (garment.js id 21 with aUV.y > 2.5: wet, darker to its root and underneath, its set's colour and wetness from uTE[37]; it was the stand-in's near-black red, the most of what is seen behind the teeth at jaw 0.6); faces.html `&mouthDbg=albedo\|normal\|bumped\|light\|indirect\|ao\|id` shows the head as one input of its light (tslFace.js `withMouthDebug`) | `faceSurface` (id 22, 21; `FACE_GLSL_NUMBERS.tongue`); tslFace.js `mouthNormalTilt`, `withMouthLight` (the figure's material's `setupPosition`), `withMouthDebug` | |
+| the teeth | their shade (headShape.json teeth), gaps, missing and gold ones; the mouth's inside; (WP-MOUTHGPU) the light into the mouth: the inside's and the teeth's normals turned towards the head's forward by face.json `mouthLight.forward` before skinning, as faceRig.js `FACE_VERT` does on WebGL (without it the inside drew black at an open jaw); (WP-MOUTHGPU2) the tongue (garment.js id 21 with aUV.y > 2.5: wet, darker to its root and underneath, its set's colour and wetness from uTE[37]; it was the stand-in's near-black red, the most of what is seen behind the teeth at jaw 0.6); human.html `&mouthDbg=albedo\|normal\|bumped\|light\|indirect\|ao\|id` shows the head as one input of its light (tslFace.js `withMouthDebug`) | `faceSurface` (id 22, 21; `FACE_GLSL_NUMBERS.tongue`); tslFace.js `mouthNormalTilt`, `withMouthLight` (the figure's material's `setupPosition`), `withMouthDebug` | |
 | the rest of the face | the seed's flush, pale with fear, the lips' colour | `faceSurface` | the painted brows, beard and stubble, the lips' fine detail, the sculpted heads' painted eyes |
 | the sky | the dome's gradient and glow (stage 1), the sky-view LUT by day (its texture followed as the baker swaps it), the Milky Way, the sun's disc under an eclipse, the corona, totality's sunset | tslMaterials.js `skyMaterial`, tslFx.js `skyPhysical` | the volume clouds, the rain shafts, the stars |
 | the arms' own veins (WP-GPUMARKS, FEAT-379) | operator/skinShader.js `skinDetail`'s veins on the body's material: the arm's (the cephalic, basilic and median cubital, the forearm's median, its back and the branch across, by `VEIN_FRAMES`) and the external jugular, as strong as `uSkL.x` or the strain's `uVn`, only where the GLSL runs `skinDetail` (`SKIN_AFTER`'s gate), raised (the bump's `RELIEF_BUMP`) and bluish; the GLSL's own shapes in `VEIN_GLSL`, held to its text by test/webgpuMarks.test.js | render/tslBody.js `skinVeinsNode` (WGSL functions `tsl_armVeins0/1`, `tsl_jugular`, `tsl_skinVeins`), tslMaterials.js `figureSurface` | (WP-GPUMARKS2, the next row) |
@@ -564,7 +564,7 @@ lead's shots of the harbour, the fantasy island's shore and the sea battle, with
 ICT head's shell beard, the brows', the body's hair) and the older lock cards ('hairGroom:485': a long style's locks past
 the clump cards' reach), have their TSL ports in render/tslGroom.js (`groomShellNode`, `groomLockNode`; gpuPath.json
 `ported`: tsl:shells, tsl:locks). WP-GPULOOK had hidden them (gpuPath.json `hidden`, now empty): the lead's WebGPU shot
-of faces.html then showed bare scalp above the ear where WebGL's shells cover it. Each port reads the material's own
+of human.html then showed bare scalp above the ear where WebGL's shells cover it. Each port reads the material's own
 `userData.hair` (the same uniforms HairRig.update, the weather and traceFig.js `bind` set), so nothing drives them
 differently:
 
@@ -913,15 +913,15 @@ largest storage buffers for them (`requiredLimits`).
 each picture was drawn with); compare with the same shots with `--gpu`. Stage 2's shots to compare: the rig group
 (rig-face: hair cards, pores, the eye), coats, the outdoor shots with clouds, fire or snow, and the night ones (the moon).
 WP-HEADGPU's: rig-face (the face's look, the eye's iris), pasture and teaser-land (the LUT sky by day). WP-GPUMARKS's:
-faces.html with a scar and a mole on the face, and a lean muscled man's bare arms, each with `stagegpu=webgpu` (faces.html's stage) and without.
-WP-GPUMARKS2's: faces.html with an old man's bare hands and arms (`&body=male&skinAge=0.9&dress=gym`: the age's blotches, the wrist's
+human.html with a scar and a mole on the face, and a lean muscled man's bare arms, each with `stagegpu=webgpu` (human.html's stage) and without.
+WP-GPUMARKS2's: human.html with an old man's bare hands and arms (`&body=male&skinAge=0.9&dress=gym`: the age's blotches, the wrist's
 tendons), a fresh wound and an old scar (`&wound=armR:1;armL:0`), bruises (`&bruises=torso:0,head:0.7`) and the head turned
 (`&neck=0.9,0,0.3`: the neck's creases), each with `stagegpu=webgpu` and without.
-WP-GPULOOK's: faces.html's ICT head close with an old scar at the temple and a fresh one on the cheek (the skin a little
-glossier on WebGPU now, as on WebGL; no white in the hair above the ear). WP-SCARGPU's: the same at `faces.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu&scars=0.045,-0.025,0.03,70,0.15;-0.055,0.03,0.02,10,1` and without `stagegpu`, again with `&skinAge=0.8` and with `&wound=head:0` (the old scar pale silver on both, no white patch in the hair; the age and the head's wound on both), and with `&mouthDbg=albedo` on WebGPU (the scar's colour alone, its light left out). WP-WGPU3B's: a shore scene each way, `?scenario=harbour`, `?scenario=fantasy` (the dragon isle's beach) and `?scenario=seaBattle`, with `&gpu=webgpu` and without (the breakers, the swash up the sand and its foam, the water's colour over the shallows, the mirrored land and ships).
+WP-GPULOOK's: human.html's ICT head close with an old scar at the temple and a fresh one on the cheek (the skin a little
+glossier on WebGPU now, as on WebGL; no white in the hair above the ear). WP-SCARGPU's: the same at `human.html?quality=high&head=ict&dist=0.6&stagegpu=webgpu&scars=0.045,-0.025,0.03,70,0.15;-0.055,0.03,0.02,10,1` and without `stagegpu`, again with `&skinAge=0.8` and with `&wound=head:0` (the old scar pale silver on both, no white patch in the hair; the age and the head's wound on both), and with `&mouthDbg=albedo` on WebGPU (the scar's colour alone, its light left out). WP-WGPU3B's: a shore scene each way, `?scenario=harbour`, `?scenario=fantasy` (the dragon isle's beach) and `?scenario=seaBattle`, with `&gpu=webgpu` and without (the breakers, the swash up the sand and its foam, the water's colour over the shallows, the mirrored land and ships).
 WP-WGPU3A's: a dog, a cat and a tiger close (their fur's strands, the merged coat's highlight and its own shade), and a
 bird close enough for its feather cards (the vanes, the barbs, a starling's film), each with `gpu=webgpu` and without.
-WP-WGPU3E's: faces.html at `&n=1&dist=1` (the shirt's and waistcoat's weave, seams and relief), with `&bodyWet=0.8&sweat=0.7`
+WP-WGPU3E's: human.html at `&n=1&dist=1` (the shirt's and waistcoat's weave, seams and relief), with `&bodyWet=0.8&sweat=0.7`
 (wet cloth, the sweat's patches), and `?bench=snow-far` (snow on the people's clothes), each with `stagegpu=webgpu` (or
 `gpu=webgpu`) and without; the Rig with a hit shirt (`/?mode=rig&gpu=webgpu`, a rifle hit on the chest: the hole cut).
 

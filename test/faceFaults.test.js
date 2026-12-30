@@ -14,7 +14,7 @@ import {
   headToFigure, bodyProfile, fitNeckToBody, skinEndOf, earQuiet, NECK_FOOT, HEAD, LASH,
 } from '../src/operator/ictHead.js';
 
-// WP-FACE (round 31): the faults the user found on faces.html's ICT head, each measured: FEAT-283 (nose and ears moving, the
+// WP-FACE (round 31): the faults the user found on human.html's ICT head, each measured: FEAT-283 (nose and ears moving, the
 // lashes floating, the lower ones mascara), FEAT-285 (the head put on the body), FEAT-286 (the tongue through the lower
 // lip, the mouth black inside), FEAT-287 (the wrinkles over the eyes, still), FEAT-288 (hoot: the lips out, their colour
 // not), FEAT-290 (the forehead's lines too much, the head too perfect).

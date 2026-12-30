@@ -11,7 +11,7 @@ import { rgbHex } from '../sim/groom.js';
  * cross-section (flat, round, ribbon), a step longer or shorter, reset; ⇋ Mirror (WP-HAIRSTRAND2: each edit made on the
  * strands across the head's middle too). Short hair has guides too (WP-HAIRSTRAND2: hairBuild.js shortGuideArrays: combing or
  * lengthening them combs and lengthens the shells round them). Saved with his groom (its `guides`). The Rig's
- * Groom tab shows it as its 🧵 Strands block (rig/groomPanel.js); the face lab (faces.html) as its own panel
+ * Groom tab shows it as its 🧵 Strands block (rig/groomPanel.js); the face lab (human.html) as its own panel
  * (mountStrandPanel), the groom saved to and read from a file there.
  *
  * strandEditTab(env) → { overlay, get on, setOn(b), draw(container), down(ray) → bool, move(ray), up(), close() }.
@@ -19,7 +19,7 @@ import { rgbHex } from '../sim/groom.js';
  *   apply(edits) (the edits drawn and kept: default fig.hair.setGuides), changed() (after each change: a readout) }.
  * mountStrandPanel({ fig, scene, camera, canvas, bar }) → the face lab's: a 🧵 Strands button on its bar, the panel, the
  *   pointer on the canvas (a pick takes it from the orbit), { tab, groom(), load(groom), save(), open(o) } (open: the panel
- *   shown, o { mirror, pick (a guide's index) }; faces.html &strands=1&mirror=1&strandPick=N).
+ *   shown, o { mirror, pick (a guide's index) }; human.html &strands=1&mirror=1&strandPick=N).
  */
 export function strandEditTab(env) {
   let ov = null, on = false, raf = 0, box = null;

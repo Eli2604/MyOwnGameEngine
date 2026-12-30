@@ -7637,6 +7637,13 @@
    ]
   },
   {
+   "id": "anatomy/animal-heads/dog",
+   "name": "Head: a dog (low poly; its skin as cloth)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
    "id": "generated/hqBuilding/3bd316e5-h50",
    "name": "Headquarters building (its corridor a place inside) (width 1",
    "rev": 6,

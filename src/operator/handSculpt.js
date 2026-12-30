@@ -113,7 +113,7 @@ export function markNails(geo) {
 /**
  * His hands now ({ h normalized: the design his mesh and bones are shaped by, null the sculpt's; all (his hands whole, at any
  * rung), key (the mesh's), fingerKey (the bones'), fat, lod }) and his material's uniforms set when they change. WP-HANDSPLIT:
- * the anatomy his looks' own where they have any (an old save's, faces.html's lab), else his body's (body.hands), else the
+ * the anatomy his looks' own where they have any (an old save's, human.html's lab), else his body's (body.hands), else the
  * person his looks take (sim/personLooks.js: build.hands; a body of his own without hands, or none); the nails and polish
  * his looks' (sim/handShape.js mergeHands). By his rung (hands.json lod, handLod): close up his own design and the
  * relief through the skin (the knuckles' bones, tendons, veins); far, the shared sculpt's hands and no relief (the polish kept).

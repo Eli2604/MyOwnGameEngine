@@ -5279,7 +5279,7 @@ export function mountRig(root, opts = {}) {
     pending = null;
     ready = true;
     // (FEAT-354: ?mode=rig&faceTest=1 (&quality, &dist, &pitch, &view, &expr, &amount, &say, &focus, &light, &hair): the selected man's
-    // 😀 Face tab, its 🎬 Face test up front: rig/faceTest.js fromQuery; faces.html's ↗ Editor opens it)
+    // 😀 Face tab, its 🎬 Face test up front: rig/faceTest.js fromQuery; human.html's ↗ Editor opens it)
     if (qs.has('faceTest') && (selected ?? soldiers[0])) (selected || select(soldiers[0]), agentOpts?.openFace?.()?.faceTest?.fromQuery(qs));
     // (FEAT-383: ?mode=rig&sculpt=head&head=<preset id>: 📦 Objects › Heads' way in: the selected man wearing that head preset,
     // in 🗿 sculpt mode on its 🙂 Head tab, framed on his head: rig/headSculpt.js)

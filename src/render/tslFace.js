@@ -170,7 +170,7 @@ export function withMouthLight(n) {
 
 /**
  * (WP-MOUTHGPU2, FEAT-332) The head's debug views on the WebGPU path, one input of the light at a time, so one shot says
- * which is wrong: faces.html `&mouthDbg=<mode>` (read when the head's node material is built; setMouthDebug for the tests).
+ * which is wrong: human.html `&mouthDbg=<mode>` (read when the head's node material is built; setMouthDebug for the tests).
  *   albedo    the surface's colour, unlit (three's diffuseColor after the face's look)
  *   normal    the base normal (tslLook.js surfaceNormalView: the mouth's turn in it), view space as rgb (0.5 + 0.5 n)
  *   light     every light on a white surface (the colour 1: what reaches it)

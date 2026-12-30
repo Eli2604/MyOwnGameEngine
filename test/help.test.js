@@ -155,7 +155,7 @@ test('the help over the page: opened on a topic, its links to scenes opened by t
   assert.ok(!ov.isOpen, 'Esc closes it');
   assert.equal(ov.toggle('start'), 'start');
   assert.equal(ov.toggle('start'), null);
-  assert.ok(isSceneLink('./?scenario=x') && isSceneLink('./index.html?mode=edit') && !isSceneLink('./help.html#x') && !isSceneLink('./faces.html'));
+  assert.ok(isSceneLink('./?scenario=x') && isSceneLink('./index.html?mode=edit') && !isSceneLink('./help.html#x') && !isSceneLink('./human.html'));
 });
 
 test('in the showcase: a help link opens the help over the cards; its link to a card scrolls to it', () => {

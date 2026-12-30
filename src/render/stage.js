@@ -45,10 +45,10 @@ import './lightLoops.js'; // (three's chunks as the view has them: the point lig
  *                           // plain stand-ins drawn meanwhile): the Groups' preview (?groupsAsync=0: not, WP-FIX13); → its stats
  *   disposeEditorStage()                                // the editor gone (editor.js: its life)
  *   await prepareEditorStage(surface)                   // its path chosen before it is made (WP-GPUSWITCH): 'stage' (the
- *                                                       // editor's, main.js) or 'faces' (faces.html); → S.gpu's record
+ *                                                       // editor's, main.js) or 'faces' (human.html); → S.gpu's record
  *
  * Its path (WP-GPUSWITCH, FEAT-332): WebGL2 as ever, or three's WebGPURenderer where the editor chose it for this surface
- * (render/gpuChoice.js; the editor's ▦ View menu, faces.html's corner; ?stagegpu= for one visit), opened by
+ * (render/gpuChoice.js; the editor's ▦ View menu, human.html's corner; ?stagegpu= for one visit), opened by
  * prepareEditorStage before the stage is made (WebGPU's init is awaited; editorStage() stays synchronous), WebGL2
  * where there is no WebGPU. On WebGPU the views draw into the top of the stage's canvas (WebGPU's viewport is from the
  * top) and are copied out as on WebGL, the node materials hooked in (render/tslMaterials.js, the PBR sets with the
@@ -483,7 +483,7 @@ export function watchGpuErrors(r, rec) {
 /**
  * A view's renderer on the WebGPU path (WP-GPUSWITCH2): the one renderer as the view sees it. three's WebGPURenderer
  * keeps its state on `this` (its class's methods), so a view made by Object.create (the WebGL2 path's) ran those methods
- * on the view: faces.html's compileAsync built the head's node materials with the renderer's own render context unset
+ * on the view: human.html's compileAsync built the head's node materials with the renderer's own render context unset
  * (the view held it) and a render target set through a view (the camp's monitors) stayed on the view. Here every
  * method is bound to the renderer; overrides (the view's own: render, setSize, domElement...) come first; what is set
  * through the view stays the view's (as Object.create's view: never the renderer's). → a Proxy.
@@ -609,7 +609,7 @@ export function editorStage() {
 
 /**
  * The stage's path chosen before it is made (WP-GPUSWITCH): surface 'stage' (the editor's, main.js) or 'faces'
- * (faces.html), its choice read from render/gpuChoice.js (?stagegpu= over it). WebGL2 chosen: nothing opened now (the
+ * (human.html), its choice read from render/gpuChoice.js (?stagegpu= over it). WebGL2 chosen: nothing opened now (the
  * stage made as ever when first asked for). WebGPU: the renderer opened and initialised now, its node materials loaded,
  * WebGL2 where there is none. o: { search, storage, nav, loadWebGPU, makeWebGL } (the tests'). → the path's record
  * ({ path, want, from, reason, auto, surface }; the stage made already: its own).

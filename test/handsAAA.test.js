@@ -5,7 +5,7 @@ import SKIN from '../src/files/rules/skin.json' with { type: 'json' };
 import MAKEUP from '../src/files/rules/makeup.json' with { type: 'json' };
 
 // FEAT-284, FEAT-202 (WP-HANDS3, 2026-12-25; the user: "the fingers are also still not fixed on the human!"). The lead's
-// shots of faces.html (hands=open, dist 1.4 and 0.6): the palm short and thin (the hand bone's pivot, the sculpt's wrist,
+// shots of human.html (hands=open, dist 1.4 and 0.6): the palm short and thin (the hand bone's pivot, the sculpt's wrist,
 // 4.9 cm from the knuckles; a man's ~8), the fingers tubes, one nail black, the forearm's skin a red speckle close up, no
 // editor for the thumb's opposition. The hands' mesh, nails and fingers' shape: test/handFingers.test.js; here the hand's
 // proportions and the arm's hold, the speckle and the Rig's opposition.

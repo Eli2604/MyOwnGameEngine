@@ -109,7 +109,7 @@ export const looksHands = (h) => only(h, HAND_STYLING);
 export const splitHands = (h) => ({ body: bodyHands(h), looks: looksHands(h) });
 /**
  * The hands a figure draws: the anatomy his looks' own where they have any (an old save not loaded through normalizeAgent,
- * faces.html's lab), else his body's (body.hands; operator/handSculpt.js handState: else his person's); the styling his
+ * human.html's lab), else his body's (body.hands; operator/handSculpt.js handState: else his person's); the styling his
  * looks'. null: the sculpt's.
  */
 export function mergeHands(body, looks) {

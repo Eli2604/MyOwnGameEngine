@@ -10,7 +10,7 @@ import { kitObject, HEADGEAR } from '../src/ai/agentKit.js';
 import { readGlbMesh } from '../src/objects/glbRead.js';
 import GARMENTS from '../src/files/rules/garments.json' with { type: 'json' };
 
-// FEAT-361 (WP-KITFIX2): the lead's browser shots of faces.html?quality=high&head=ict&dist=2.2&outfit=pirate&pitch=-5
+// FEAT-361 (WP-KITFIX2): the lead's browser shots of human.html?quality=high&head=ict&dist=2.2&outfit=pirate&pitch=-5
 // &hands=rest after WP-KITFIX (front and &yaw=180): the waistcoat like corrugated plastic (strong horizontal waves and
 // glossy bands, front and back), the shirt through the waistcoat in patches front and back and below the sash at his
 // back in a large one (the trousers), holes in the sash, the "cocked hat" a flat black disc like a sombrero, and a
@@ -230,7 +230,7 @@ const posed = (m) => {
   return out;
 };
 
-/** faces.html's figure in an outfit by its id: his ICT head, empty-handed (&hands=rest), idle, his cloth fitted. */
+/** human.html's figure in an outfit by its id: his ICT head, empty-handed (&hands=rest), idle, his cloth fitted. */
 async function figure(id) {
   const f = new OperatorFigure(S, { zones: false, loadout: 'unarmed' });
   f.autoDetail = false;
@@ -380,7 +380,7 @@ test("from behind nothing dark nor foreign at his hips (his hand on his hip lit 
   assert.ok(worst < 1e-5, `the clothed man's hands' occlusion as the bare sailor's: off by ${worst}`);
   // what may be seen at his hips: his body, his hands, his outfit's cloth (nothing of the kit, nothing else)
   const ok = (o) => o === hands || o.userData.clothHook || o.userData.cloth;
-  // faces.html's view from behind (&dist=2.2&pitch=-5&yaw=180): rays over a box at each hip
+  // human.html's view from behind (&dist=2.2&pitch=-5&yaw=180): rays over a box at each hip
   const head = f.bones.head.getWorldPosition(new THREE.Vector3());
   const d = 2.2,
     pitch = (-5 * Math.PI) / 180;
