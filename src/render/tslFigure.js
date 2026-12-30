@@ -218,7 +218,7 @@ export function figureProcedural({ vId, vG, vObj, vUV }) {
     /* /glsl:surf */
 
     // (the parts the ICT head's look draws (render/tslFace.js: the eyeball, the mouth's inside, the teeth) under it the stand-in's
-    // colours (shader.js liteCol), where its port leaves them: the tongue, the teeth close up)
+    // colours (shader.js liteCol), where its port leaves them: the teeth close up)
     /* glsl:lite */
     If(is(16, 23), () => void sc.assign(lin(0.8, 0.78, 0.75)));
     If(is(21), () => void sc.assign(lin(0.3, 0.08, 0.08)));
