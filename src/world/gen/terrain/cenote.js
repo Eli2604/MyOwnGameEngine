@@ -1,34 +1,30 @@
 /**
- * The cenote of an island (models/island.js, `cenote: true`; PLAN3 EZ): a round sinkhole in the
- * limestone, open to the sky, with a clear pool at its foot and a flooded passage from the pool out
- * under the land to the sea.
+ * A cenote, a terrain feature (PLAN3 EZ; FEAT-200 WP-MODELFILES: was models/cenote.js): a round sinkhole in the
+ * limestone, open to the sky, with a clear pool at its foot and a flooded passage from the pool out under the land to
+ * the sea, stamped into a land's ground when it is built. The feature is a record (the island's: models/island.js
+ * cenoteFeature, from its scene's parameters); its shape's numbers are src/files/rules/cenote.json.
  *
- *  - The shaft: `cenoteRadius` wide at its rim, `cenoteRim` m over the water; under a lip of rock
- *    it widens (a bell: the roof fell in long ago), so the rim overhangs the pool and what drips off
- *    it falls free into the water. The ground round it is a level table of bare limestone.
- *  - The pool: the sea's own water (the limestone is full of it: one water body, the sea's level
- *    in it), `cenoteDepth` m deep. Nothing of it is voxels: it is the sea standing over a bed lower
- *    than its level (sim/waterBody.js waterAt), so the tide moves it and the ocean's surface draws it.
+ *  - The shaft: `radius` wide at its rim, `rim` m over the water; under a lip of rock it widens (a bell: the roof
+ *    fell in long ago), so the rim overhangs the pool and what drips off it falls free into the water. The ground round
+ *    it is a level table of bare limestone.
+ *  - The pool: the sea's own water (one water body, the sea's level in it), `depth` m deep. Nothing of it is voxels:
+ *    it is the sea standing over a bed lower than its level (sim/waterBody.js waterAt), so the tide moves it and the
+ *    ocean's surface draws it.
  *  - A stair cut in the rock opposite the passage, from the rim down into the water: the way out.
- *  - The passage: a flooded cave `CENOTE.width` m wide from the pool's wall, its roof CENOTE.roof m
- *    under the sea's level, with a dog-leg in it (no light straight through: dark in its middle,
- *    the light at each end), out to where the island's flank falls under the sea; from there an
- *    open gully in the sea bed goes on to the edge.
+ *  - The passage: a flooded cave `width` m wide from the pool's wall, its roof `roof` m under the sea's level, with a
+ *    dog-leg in it (`bend` m aside: no light straight through), out to where the land's flank falls under the sea;
+ *    from there an open gully in the sea bed goes on to the edge.
  *
- * Everything here is in the island's own frame (metres, y up from its base). `ground(x, z)` is the
- * island's terrain without it. Returns the terrain as the cenote shapes it (`shape`), where the rock
- * is solid down to the base (`solid`: the island is a thin shell elsewhere) and bare (`rock`), the
- * carving primitives (the bell, the passage) and its record for the world (`record`: world.cenotes,
- * sim/cenote.js, render/cenote.js).
+ *   cenoteStamp(feature, { h, sea, W, D, ground })
+ *      feature: { at: [x, z], radius, rim, depth, heading (degrees from +X to +Z: the passage's way), bend, seed }, in
+ *      the land's own frame (metres, y up from its base); ground(x, z) its terrain without it; W, D its half sizes.
+ *      → { shape(x, z, y): the terrain as the cenote shapes it, solid(x, z): where the rock is solid down to the base,
+ *          rock(x, z): where it is bare limestone, prims: its carves (the bell, the passage), record: world.cenotes'
+ *          (sim/cenote.js, render/cenote.js) }
  */
-export const CENOTE = {
-  roof: 1.0, // m under the sea's level: the passage's roof (a man swimming under on a held breath, 1.6 m down, clears it)
-  width: 3.0, // m: the passage
-  lip: 0.75, // m of rock at the rim before the shaft widens under it
-  under: 1.3, // m: how far the shaft widens under the lip
-  stair: 1.3, // m: the stair's width
-  wall: 3.0, // m of solid rock round the shaft and the passage
-};
+import CENOTE from '../../../files/rules/cenote.json' with { type: 'json' };
+
+export { CENOTE };
 
 const smooth = (t) => {
   const c = Math.max(0, Math.min(1, t));
@@ -50,15 +46,15 @@ function noise3(x, y, z) {
   );
 }
 
-export function islandCenote(p, { h, sea, W, D, ground }) {
+export function cenoteStamp(f, { h, sea, W, D, ground }) {
   const up = (y) => Math.ceil(y / h - 1e-6) * h;
   const dn = (y) => Math.floor(y / h + 1e-6) * h;
-  const C = [p.cenoteX * W, p.cenoteZ * D];
-  const R = p.cenoteRadius;
-  const rimY = up(sea + p.cenoteRim);
-  const floorY = dn(sea - p.cenoteDepth);
+  const C = [f.at[0], f.at[1]];
+  const R = f.radius;
+  const rimY = up(sea + f.rim);
+  const floorY = dn(sea - f.depth);
   const roofY = dn(sea - CENOTE.roof);
-  const th = (p.cenoteHeading * Math.PI) / 180;
+  const th = (f.heading * Math.PI) / 180;
   const u = [Math.cos(th), Math.sin(th)]; // the passage's way, out to the sea
   const v = [-u[1], u[0]];
   const hw = CENOTE.width / 2;
@@ -69,25 +65,25 @@ export function islandCenote(p, { h, sea, W, D, ground }) {
   const at = (a, b) => [C[0] + u[0] * a + v[0] * b, C[1] + u[1] * a + v[1] * b];
   const inBox = (x, z) => Math.abs(x) < W && Math.abs(z) < D;
   // the table round the shaft: level limestone (as far out as the stair's head), the island's own ground blended in beyond it
-  const flat = R + Math.max(2.5, rimY - sea + 1.2);
+  const flat = R + Math.max(CENOTE.tableMin, rimY - sea + CENOTE.tableOver);
   const table = (x, z, y) => {
     const d = Math.hypot(x - C[0], z - C[1]);
-    if (d >= flat + 3.5) return y;
-    return rimY + (y - rimY) * smooth((d - flat) / 3.5);
+    if (d >= flat + CENOTE.tableBlend) return y;
+    return rimY + (y - rimY) * smooth((d - flat) / CENOTE.tableBlend);
   };
   // where the island's flank (with the table) goes under the sea along the passage's way: its roof ends there
   let sExit = R + 4;
-  for (let s = R + 2; s < 80; s += 0.25) {
+  for (let s = R + 2; s < CENOTE.exitSearch; s += 0.25) {
     const [x, z] = at(s, 0);
     if (!inBox(x, z)) break;
     sExit = s;
-    if (table(x, z, ground(x, z)) < roofY + 0.75) break;
+    if (table(x, z, ground(x, z)) < roofY + CENOTE.exitClear) break;
   }
   // the dog-leg: the passage's middle `cenoteBend` m aside of the straight line
-  const bend = p.cenoteBend ?? 3;
+  const bend = f.bend ?? 3;
   const off = (a) => (a <= R || a >= sExit ? 0 : bend * Math.sin((Math.PI * (a - R)) / (sExit - R)));
   // the stair: opposite the passage, from the rim down into the water (steps a voxel high)
-  const stairLow = sea - 1.75;
+  const stairLow = sea - CENOTE.stairLow;
   const stairY = (a, b) => {
     if (Math.abs(b) > CENOTE.stair / 2 || a > -(R - 2.25)) return null;
     const y = up(sea + 0.25 + (-a - R));
@@ -103,7 +99,7 @@ export function islandCenote(p, { h, sea, W, D, ground }) {
     // the passage where the rock over it would be thin, and on out to sea: an open cut down to its floor
     if (a > R - 0.5) {
       const dp = Math.abs(b - off(a));
-      if (dp < hw + 3 && y < roofY + 0.75) y = Math.min(y, floorY + Math.max(0, dp - hw) * 1.5);
+      if (dp < hw + 3 && y < roofY + CENOTE.exitClear) y = Math.min(y, floorY + Math.max(0, dp - hw) * CENOTE.cutSlope);
     }
     return y;
   };
@@ -117,7 +113,7 @@ export function islandCenote(p, { h, sea, W, D, ground }) {
     const d = Math.hypot(x - C[0], z - C[1]);
     if (d < R + 1.8 + 0.5 * noise3(x * 0.7, 0, z * 0.7)) return true;
     const [a, b] = frame(x, z);
-    if (stairY(a, b) != null || (Math.abs(b) < CENOTE.stair / 2 + 0.5 && a < 0 && a > -(R + p.cenoteRim + 1))) return true;
+    if (stairY(a, b) != null || (Math.abs(b) < CENOTE.stair / 2 + 0.5 && a < 0 && a > -(R + f.rim + 1))) return true;
     return a > R && Math.abs(b - off(a)) < hw + 2 && table(x, z, ground(x, z)) < sea + 0.6;
   };
   // the shaft's radius at a height and a bearing: the lip, the bell under it, the rock's roughness
@@ -193,7 +189,7 @@ export function islandCenote(p, { h, sea, W, D, ground }) {
     stairTop: P(at(-(R + rise + 0.6), 0), rimY),
     stairFoot: P(at(-(R - 0.5), 0), sea - 0.25),
     stairLow: P(at(-(R - 2), 0), stairLow),
-    seed: p.seed ?? 1,
+    seed: f.seed ?? 1,
   };
   return { shape, solid, rock, prims, record };
 }

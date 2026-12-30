@@ -11,13 +11,15 @@ import gasCylinder from './gasCylinder.js';
 import hallway from './hallway.js';
 import shipSection from './shipSection.js';
 import enemy from './enemy.js';
-import catacombs from './catacombs.js';
+// (models whose definition is a file: public/library/models/<model>.json, models/fileModel.js; FEAT-200 WP-MODELFILES)
+import { fileModel, setModelRegistry } from './fileModel.js';
+const catacombs = fileModel('catacombs');
 import { carrierDeck, jet, carrierBelow, carrier } from './carrier.js';
 import { group, place } from './composite.js';
 import island from './island.js';
 import spaceship from './spaceship.js';
 import dragon from './dragon.js';
-import church from './church.js';
+const church = fileModel('church');
 import volcano from './volcano.js';
 import cryptChapel from './cryptChapel.js';
 import dustyAltar from './dustyAltar.js';
@@ -93,7 +95,7 @@ import furniturePiece from './furniturePiece.js';
 import furnishedHouse from './furnishedHouse.js';
 import actor from './actor.js';
 import portrait from './portrait.js';
-import catapult from './catapult.js';
+const catapult = fileModel('catapult');
 import tank from './tank.js';
 import motorcycle from './motorcycle.js';
 import vegetation from './vegetation.js';
@@ -163,6 +165,8 @@ Object.assign(MODELS, { treeGrowth });
 Object.assign(MODELS, SURVEIL_MODELS);
 // the command post: the headcams on its monitor wall, its own artillery (models/commandPost.js, render/commandWall.js, ai/artillery.js)
 Object.assign(MODELS, { commandPost });
+// (what a model file's `with` hook builds beside it: the catapult's brazier)
+setModelRegistry(MODELS);
 
 export function resolveParams(model, given = {}) {
   const out = {};

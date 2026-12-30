@@ -82,7 +82,7 @@ export function rigTargetFor(o) {
   if (kind === 'human') return { kind, loadout: p.flameTrooper ? 'torch' : 'rifle' };
   if (kind === 'squad') return { kind, unit: p.unit, flameTrooper: !!p.flameTrooper, droneOperator: !!p.droneOperator };
   if (VEHICLES.includes(kind) || VEHICLE_GROUPS[kind]) return { kind, params: { ...p } };
-  // the catacombs' phoenix (models/catacombs.js `phoenix`, on unless switched off)
+  // the catacombs' phoenix (library/models/catacombs.json `phoenix`, on unless switched off)
   if (kind === 'phoenix') return p.phoenix === false ? null : { kind };
   if (kind === 'helicopter') return { kind, params: { ...p } };
   return { kind };

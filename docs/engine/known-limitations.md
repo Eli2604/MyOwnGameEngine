@@ -854,3 +854,17 @@ creatures' zones have their own lines under [People](#people).
 - **The cold lifts a whole body hair about its root** by the mean tilt (its own jitter kept on top), and the cold's fuzz
   in the sheen is WebGL only (the WebGPU skin has no sheen). The head hair, the beard and the brows are not raised by
   the cold. (WP-HAIRCOLD)
+
+## Models from files (FEAT-200, WP-MODELFILES)
+
+- **A parameter set no scene used has no baked file, and the editor cannot bake one**: the catacombs' (or any model
+  read from generated files) builder is no longer code, so another set of the parameters that shape it lays nothing;
+  the object's Parameters say *needs a bake* with the command (`node tools/authoring/primFiles.mjs <model>`), which
+  runs the old builder from git for the sets the saved scenes place, from a shell. A file-driven builder (data and a
+  generic builder) would lift this; for the catacombs' seeded grid it is a later stage. (WP-MODELFILES)
+- **The island's land is still built from its parameters at load**: the cenote is a terrain feature with its numbers
+  in src/files/rules/cenote.json, but its record is worked out from the island's scene parameters each time the world
+  is built, not read from a land file; the island's land as a file (heights and its features) is a later stage of
+  WP-MODELFILES. (WP-MODELFILES)
+- **A model file's hooks are a fixed set** (portalsTo, points, units, with, record: models/fileModel.js): a behaviour
+  none of them describes still needs a hook added there (generic, for any model), not a model's own code. (WP-MODELFILES)
