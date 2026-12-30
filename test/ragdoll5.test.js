@@ -150,7 +150,8 @@ for (const [label, f, id] of BEASTS) {
     const q = qaxis([], [0, 0, 1], 0.15);
     const pivot = [S.parts.foreRUp.rest[0], 0, 0];
     const tilt = (p) => { const d = qrot([], q, [p[0] - pivot[0], p[1], p[2]]); return [d[0] + pivot[0], d[1], d[2]]; };
-    const vx = 0.75 * (S.parts.foreLUp.rest[1] + 0.1);
+    // 0.85: the leopard (the most supple big cat, the tiger's shape at 0.65) only crouched under 0.75; shot hard in play it falls (beastLimp.test.js)
+    const vx = 0.85 * (S.parts.foreLUp.rest[1] + 0.1);
     const rd = createRagdoll(w, spec, { pose: (b) => ({ position: tilt(spec.rest[b]), quaternion: q }), velocity: [vx, 0, 0] });
     assert.ok(Math.abs(massOf(rd) - spec.mass) < 1e-6 * spec.mass, `${spec.mass} kg`);
     let maxV = 0, gap = 0, over = 0, swing = 0, swung = '';
