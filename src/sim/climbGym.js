@@ -8,7 +8,7 @@ import { LIVE } from '../render/quality.js';
 import { newConversation, addLine } from '../story/dialogue.js';
 import { LEAD_CLIPS } from '../models/climbGym.js';
 import { simRandom, mulberryOn } from './rng.js';
-import { touchBar } from './handContacts.js';
+import { touchBar, leanOn } from './handContacts.js';
 import { search } from './navSearch.js';
 import { toggleDoor } from './doors.js';
 import { tuned } from '../rig/rigTuning.js';
@@ -1375,6 +1375,8 @@ function stepRest(sim, G, P, T, dt, R, done) {
   if (T.spot) {
     if (String(T.key).startsWith('stand')) e.p[1] = floorAt(G, e.p[0], e.p[2]);
     else e.p[1] = T.spot[1] - 0.45;
+    // (standing: a hand on the wall or the railing beside him, if there is one: sim/handContacts.js leanOn, AAA-23)
+    if (standing) leanOn(w, e);
     // watching someone on the walls before him
     const c = climberNear(w, e.p, 9);
     e.lookAt = c ? (c.onRock?.pose?.hips ?? c.p).slice() : null;

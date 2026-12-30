@@ -375,6 +375,11 @@ the clip has it (a jump in place) it lets go at once. Plain clips are held only 
 aim-walk, aim, crouch, the guards, stairs); a walk held still (time scale ~0) is not. An adjustment's own `footLock`
 (the animation editor's) takes precedence on its clip.
 
+**Measured against the slope** (AAA-23 stage 3, WP-ANIM3: `footLock.onSlope`, `lockReach`): where his feet are put on
+uneven ground (below), the reach is measured as that will have the leg: the hip lowered by the ground fit's last `dh`,
+the held foot and the clip's foot raised or lowered by the ground's height over his level floor there (its `o`,
+weighed by how far the fit is on). Up a steep slope the level floor's measure let the foot go a little early.
+
 ## Feet on uneven ground
 
 AAA-23 stage 1 (WP-ANIM1): full-body IK on uneven ground, over the clips (made on a level floor through the root),
@@ -419,8 +424,10 @@ while he plays one of `human.clips` (idle, walk, run, aim, aim-walk, crouch, the
 and no other IK has his legs (an IK pose: a rider, a climber, the crew on a heeling deck with their own
 `groundFeet`; a vault, `fitParkour`; a wall move, `fitWall`). The stairs' own clips (stairsUp, stairsDown) are made
 for stairs and left as they are; standing on stairs plays idle, and that is fitted. Its readings: `fig.groundIK`
-(`w`, `dh`, `roll`, `lean`, per side `o`, `t`, `lift`; `stats.probes`). `setGroundIKSetting('on' | 'off' | 'auto')`
-(the tests'; no settings pane entry yet).
+(`w`, `dh`, `roll`, `lean`, per side `o`, `t`, `lift`; `stats.probes`). **The setting**: Graphics › Feet and hands
+(ui/settings.js `graphics.bodyIK`, kept with the other settings; main.js hands it to `setGroundIKSetting`): Auto (the
+tiers above, as before: the default), On (at every quality), Off (the clips as they are). It turns the people's feet,
+the beasts' and the animals of parts' feet and paws, and the hands below together.
 
 **A beast** (horse, deer, cattle, goat, boar, fox …: render/beasts.js, its legs `LF`, `RF`, `LH`, `RH` as chains
 of bones 0–2 to the hoof 3, rig/beastClips.js `ikHandles`): each hoof's ground probed; the body (its pelvis and chest
@@ -450,6 +457,14 @@ two-bone IK: the low part's fold from the lengths, its way the clip's where the 
 else `fold` (front −1, hind +1, as the dogs' gait folds them), the top turned to bring the paw onto its place; both
 within `parted.joints` (or the clip's own). Sitting, lying, asleep, howling, a leap: none (`skipAnims`).
 
+- **Paws turned to the ground** (stage 3, WP-ANIM3: `pawTurn`, `parted.paw`): the lower leg's lowest part (its paw:
+  the part lowest down of a lower leg of two or more drawn parts; a lower leg of one piece is left alone) turned about
+  its sole's middle from the clip's turn over the level floor towards the ground's normal, within `paw.pitch`
+  (about the leg's hinge, ±0.6 rad) and `paw.roll` (across it, ±0.3 rad); fully where the clip has the paw within
+  `downFull` of the level floor, not at all past `downNone` (in its legs' length: a swinging paw keeps the clip's
+  turn). Its rest under the lower leg is put back each frame before the clip's turn is read, and when the fit has
+  eased off. Readings: `F._gik.pawTurn` (per leg [pitch, roll] rad).
+
 ## Hands on what they touch
 
 AAA-23 stage 2 (WP-ANIM2). **The contact hook** (sim/handContacts.js): the action a person is at puts a contact on
@@ -473,7 +488,7 @@ hand's palm on the point. Its numbers: src/files/rules/handReach.json.
 - **Eased** on over the kind's `in` and off over its `out` (smoothstep from the clip's: no step either way); a moving
   contact followed with a time constant of `follow` 0.06 s; a rail's or a rung's fingers closed round it (`hand`
   `grip:<r>`: `fig.ikHand`, operator/figureDetail.js).
-- **When**: near only (`fig.motionNear`), on the same tiers and setting as the feet, no other IK on his arms (an IK
+- **When**: near only (`fig.motionNear`; `fig.handNear`: the hands only, render/frigateCrew.js's crew), on the same tiers and setting as the feet, no other IK on his arms (an IK
   pose: a car door's handle, a belay, a rider; a wall move; a vault), not in `skipClips` (dying, prone, swimming,
   throwing …). Its readings: `fig.handReach` (`L`, `R`: `w`, `kind`, `reach` m the palm is off).
 
@@ -482,8 +497,33 @@ drinker standing at the pick-up end, sim/climbGym.js): `touchBar`, his left fore
 clip has it, the counter's near edge found ahead of him (`bar.aheadFrom` … `aheadTo`, a counter's height
 `heightMin` … `heightMax` over his feet; the gym's counter top known), the hand `inset` in from it. Opening a door
 (ai/enemies.js, a closed door in his way): `touchDoor`, his right palm on its face at the handle (its voxels' thin way
-its normal, towards him; `handleOut` off its middle on his right, `handleY` up). `touchRail` (a hand closed round a
-rail's top) and `touchWall` (a palm flat on a wall) are there for the actions that lean on one.
+its normal, towards him; `handleOut` off its middle on his right, `handleY` up).
+
+**Leaning, ladders, the player** (stage 3, WP-ANIM3; the numbers `lean` and `ladder` in handReach.json):
+
+- **Leaning on a wall or a railing** (`findLean`, `leanOn`): where he stands still, looked for once a place
+  (`e.leanSpot`; again when he has moved `lean.moved` 0.3 m, gone up or down, or turned some 20°): beside him (his
+  left, then his right), then ahead, `lean.from` 0.25 … `to` 0.6 m out from his middle in steps of the world's
+  voxels. A wall (solid at `wallY` 1.3 m over his feet and `wallSpan` over that): that side's hand (ahead: the right)
+  flat on its face at `wallY` (`touchWall`, normal towards him). Else a railing's top (the highest solid between
+  `railMin` 0.8 and `railMax` 1.2 m with `railRoom` free over it): that side's hand closed round it, ahead both
+  hands `railApart` 0.5 m apart (`touchRail`). Something lower in the way stops the look that way. Wired: a guard
+  held at a waypoint of his round standing easy (ai/enemies.js: patrol, not moving, not aiming, no stance), a climber
+  resting on his feet at the gym (sim/climbGym.js `stepRest`), a voyage's crew waiting on the quay for the boat
+  (world/transport/sea/ashore.js `waitBoat`).
+- **Holding a ladder** (`ladderGrip`, `touchLadder`, `touchRung`): a ladder `{ foot, top, width }` where his feet
+  are. A steep one (pitch at least `ladder.steep` 60°) by its rungs (`step` 0.25 m apart from its foot): each hand
+  on the rung nearest `reach` 1.2 m over his feet, the left and the right a rung apart by turns as he climbs (hand
+  over hand), `inset` in from its sides, the palm to the rung's face; a companion ladder (a ship's, 45°) by its hand
+  ropes either side (`ropeOut` outside its sides, `ropeY` 0.95 m over its treads, `ropeAhead` 0.25 m ahead of him
+  along it), closed round them. His left is the side to his left as he faces (up it facing it; down a companion
+  ladder facing the way he goes). Wired: the frigate's crew going up or down her
+  companion ladders (ai/crews/crew.js `placeOnSeg`: the grip in her frame on the pose, `pose.touch`;
+  render/frigateCrew.js `touchWorld` turns it to the world for `fig.handTouch`, `fig.handNear`).
+- **The player's own hands** (player/walk.js `touchMe`: you as the hook has a person, your feet and your heading;
+  `thirdView` hands `liveTouch` of it to your figure): a door you open (`touchDoor` from `use`); standing still
+  (idle) for `lean.after` 1.5 s, a wall or a railing beside you (`leanOn`). Your figure in third person; the
+  first-person hands (the view model) are left as they are.
 
 ### A BVH or FBX file (rig/bvhImport.js, rig/skeletonMotion.js)
 
@@ -538,9 +578,9 @@ points fixed to a joint (the ears, the toes' fallback) turn with it from its bin
   src/files/rules/bvhNames.json; test/motionMatching.test.js (+ test/fixtures/stepAndBend.bvh); FBX (Mixamo, Agora):
   src/rig/skeletonMotion.js, src/files/rules/skeletonMaps.json; test/mixamoRetarget.test.js
 - Feet on uneven ground: src/operator/groundIK.js, src/rig/beastGround.js, src/files/rules/groundIK.json;
-  test/groundIK.test.js, test/groundIKBeasts.test.js
+  test/groundIK.test.js, test/groundIKBeasts.test.js, test/anim3.test.js (paws, the lock's reach, the setting)
 - Hands on what they touch: src/operator/handReach.js, src/sim/handContacts.js, src/files/rules/handReach.json;
-  test/handReach.test.js
+  test/handReach.test.js, test/anim3.test.js (leaning, ladders); the Graphics setting: src/ui/settings.js `graphics.bodyIK`
 - Code-made clips: src/ai/crews/crewClips.js, src/render/frigateCrew.js
 - Storage: localStorage `fireSim.customAnims`; the archetypes' sets beside the agent library (`loadAnimSets` /
   `saveAnimSets`)

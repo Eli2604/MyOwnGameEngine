@@ -24,7 +24,8 @@ import { solveLimb } from './animAdjust.js';
  *   - eased on over the kind's `in` s and off over its `out` (smoothstep: no jump either way), following a moving
  *     contact with a time constant of `follow` s; the fingers closed round a rail (the kind's hand: fig.ikHand).
  *
- * Only for a figure his owner marks near (fig.motionNear), on a tier whose rules say so (groundIK.js groundIKNow: the
+ * Only for a figure his owner marks near (fig.motionNear; fig.handNear: only his hands, a ship's crew near the eye,
+ * render/frigateCrew.js), on a tier whose rules say so (groundIK.js groundIKNow: the
  * same setting as the feet), with no other IK on his arms (an IK pose, a wall move, a vault), not in the rules'
  * skipClips. The numbers: src/files/rules/handReach.json.
  *
@@ -46,7 +47,7 @@ const smooth = (w) => w * w * (3 - 2 * w);
 
 /** Whether his hands may reach now (the rules; his owner's near mark; no other IK on his arms; not a skipped clip). */
 function wants(f, R) {
-  if (!f.motionNear || !groundIKNow(R)) return false;
+  if (!(f.motionNear || f.handNear) || !groundIKNow(R)) return false;
   if (f.ikPose || f.pkFit || f.wallFit || f.sampling || f.gone) return false;
   return !R.skipClips?.includes(BASE_OF(f.shown));
 }

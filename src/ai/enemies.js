@@ -17,7 +17,7 @@ import { groundAt } from '../sim/ground.js';
 import { clothAhead } from '../sim/clothCut.js';
 import { waterAt as waterBodyAt } from '../sim/waterBody.js';
 import { toggleDoor } from '../sim/doors.js';
-import { touchDoor } from '../sim/handContacts.js';
+import { touchDoor, leanOn } from '../sim/handContacts.js';
 import { hitZone, wound, shoot } from '../sim/wounds.js';
 import { drillHit } from '../sim/formations.js';
 import { dangers, pickRoll, startRoll, stepRoll, worthRolling } from './evade.js';
@@ -790,6 +790,9 @@ export class EnemyAI {
       // (on patrol: the pace of the drawn path's leg, or running back on the leash: ai/patrol.js)
       const pace = e.state === 'patrol' ? paceOf(e) : ((e.pace = null), 1);
       if (e.state !== 'patrol' || e.moving) e.holdStance = null;
+      // (held at a waypoint of his round, standing easy: a hand on a wall or a railing beside him, if there is one:
+      // sim/handContacts.js leanOn, AAA-23 stage 3; it lets go by itself as he walks on)
+      if (e.state === 'patrol' && !e.moving && !e.aiming && e.holdLeg != null && !e.holdStance && !e.seated) leanOn(w, e);
       const running = e.state === 'flee' || e.state === 'retreat' || (e.state === 'investigate' && e.urgent);
       // (his load: ai/loadout.js, with a loadout from the scene)
       // (a dart's tip in him: slowed by its share, a stumble now and then, sim/darts.js tipPace, FEAT-240)

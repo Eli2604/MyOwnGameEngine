@@ -7,6 +7,7 @@ import { operate, actHandlers } from '../machineOps.js';
 import { shipMachine } from '../../vehicles/ship/machine.js';
 import { mulberry32 } from '../../sim/rng.js';
 import { idCounter } from '../../sim/ids.js';
+import { ladderGrip } from '../../sim/handContacts.js';
 import { stationAt, memberWorld } from '../stations.js';
 import { mergeOrders, pickMembers, driveRate, whenHolds } from '../orders.js';
 import { tuned } from '../../rig/rigTuning.js';
@@ -1059,6 +1060,12 @@ function placeOnSeg(crew, m, st, sg, L, s) {
     if (Math.hypot(d[0], d[2]) > 1e-4) m.yaw = Math.atan2(d[0], d[2]);
     const speed = sg.kind === 'ladder' ? CREW.ladder : st.run ? CREW.run : CREW.walk;
     m.pose = { kind: 'walk', clip: sg.kind === 'ladder' ? (d[1] > 0 ? 'stairsUp' : 'stairsDown') : st.run ? 'run' : 'walk', speed, yaw: m.yaw, standIn: { speed } };
+    // (on a ladder: his hands on its hand ropes (a companion ladder) or its rungs (a steep one), her frame: the drawing
+    // reaches them, render/frigateCrew.js, operator/handReach.js; AAA-23 stage 3)
+    if (sg.kind === 'ladder') {
+      const up = sg.b[1] >= sg.a[1];
+      m.pose.touch = ladderGrip({ foot: up ? sg.a : sg.b, top: up ? sg.b : sg.a }, p, [Math.sin(m.yaw), Math.cos(m.yaw)]);
+    }
     return;
   }
   // aloft
