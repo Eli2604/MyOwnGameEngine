@@ -17,6 +17,7 @@ import { COAT_RULES } from '../sim/coatCards.js';
 import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
 import { groundParted } from '../rig/beastGround.js';
 import { groundProbeOf, GROUND_IK_RULES } from '../operator/groundIK.js';
+import { BeastLimp } from './beastLimp.js';
 
 /** A dog's legs' colour (linear rgb) from its breed's coat: its body's, a touch of the belly's, in the body's shade (rules fur.json dogLeg; WP-FUR: not the pale columns of before). The shader's the same. */
 const LEG = FUR_RULES.dogLeg;
@@ -366,6 +367,20 @@ export class DogRenderer {
     this.figs = new Map();
     // their coats' guard-hair cards close up by the tier (render/coatCards.js; FEAT-334): their share of its budget
     this.coatCards = new CoatCardRung(COAT_RULES.share.dogs);
+    // a dog killed in play going limp on the dog's ragdoll, frozen at rest (render/beastLimp.js, WP-DOGLIMP): its own
+    // till it shares the animals' (shareLimp: one cap, one physics world; their renderer steps it)
+    this.limp = new BeastLimp();
+    this.ownLimp = true;
+  }
+  /**
+   * Its limp ones under the beasts' cap (render/view.js: the AnimalRenderer's BeastLimp, which it steps after the dogs
+   * have been posed each frame; render/animals.js). The ones limp on its own dropped (posed as they were).
+   */
+  shareLimp(limp) {
+    if (!limp || limp === this.limp) return;
+    for (const F of this.figs.values()) this.limp.drop(F);
+    this.limp = limp;
+    this.ownLimp = false;
   }
   /** The tier's cards (src/files/rules/coats.json). */
   setTier(name) {
@@ -380,24 +395,37 @@ export class DogRenderer {
     const seen = new Set();
     const T = LIVE.animalLife ?? { mood: 40, twitch: 10, hackles: 20, face: 8 };
     const furred = [];
+    // (the limp ones' physics on this world's voxels: the animals' renderer does the same when it is shared)
+    if (!this.limp.world || this.limp.of$ !== world) this.limp.setWorld(world);
     for (const d of D) {
       let F = this.figs.get(d);
       if (!F) {
         F = buildDog(d.breed, d.size);
         if (!F) continue; // (its figure coming: drawn when it has)
+        // (its rest frames kept for its ragdoll, before it is first posed: render/beastLimp.js, the parted map)
+        F.limpAs = 'dog';
+        this.limp.built(F, 'dog');
         mergeCreature(F); // (its parts drawn together: render/animals.js)
         this.parent.add(F.root);
         this.figs.set(d, F);
       }
       seen.add(d);
       F.root.visible = !d.dead || true;
+      const dist = eye ? Math.hypot(eye.x - d.p[0], eye.y - d.p[1], eye.z - d.p[2]) : 0;
+      // (killed in play: limp at once from the pose it was in, its parts its ragdoll's, then frozen where it lies; else
+      // (out of range, past the beasts' cap, dead from the start) on its side as before: render/beastLimp.js, WP-DOGLIMP)
+      const limp = this.limp.of(F, d, dist, dt);
+      if (limp === 'limp' || limp === 'frozen') {
+        updateCreatureFur(F, dt, d.wx);
+        furred.push({ F, dog: d, d: dist, size: d.size ?? 1, length: 1.2 * (d.size ?? 1) });
+        continue;
+      }
       F.root.position.set(d.p[0], d.p[1], d.p[2]);
       F.root.rotation.set(d.dead ? Math.PI / 2 : 0, d.yaw ?? 0, 0, 'YXZ');
       // (a gait or a clip previewed in Edit world, editor/creatureGaits.js: on its own clock, at its rate)
       const pv = d.preview, pdt = pv ? dt * (pv.rate ?? 1) : dt, pt = pv ? (pv.t = (pv.t ?? 0) + pdt) : time;
       poseDog(F, d.dead ? { anim: 'lie', speed: 0 } : d, pt, pdt);
       // its mood, close up by the tier (sim/animalLife.js; render/quality.js TIER_SECTIONS.animalLife)
-      const dist = eye ? Math.hypot(eye.x - d.p[0], eye.y - d.p[1], eye.z - d.p[2]) : 0;
       // (its paws on the ground under them, near the eye: a slope, a step; rig/beastGround.js groundParted, AAA-23 stage 2)
       groundParted(F, d.dead ? { dead: true } : d, groundProbeOf(world), pdt, !!eye && dist < GROUND_IK_RULES.parted.near);
       poseDogMood(F, d.dead ? { p: d.p } : d, time, { mood: dist < T.mood, twitch: dist < T.twitch, hackles: dist < T.hackles, face: dist < T.face });
@@ -406,10 +434,13 @@ export class DogRenderer {
       updateCreatureFur(F, dt, d.wx);
       furred.push({ F, dog: d, d: dist, size: d.size ?? 1, length: 1.2 * (d.size ?? 1) });
     }
+    // (its own limp ones stepped, their bones set, the still ones frozen; shared: the animals' renderer steps them)
+    if (this.ownLimp) this.limp.step(dt);
     // (the near ones' coat cards: by its breed's coat in its entry, FEAT-334)
     this.coatStats = this.coatCards.apply(furred, (F, e) => coatsRead() && buildMergedCards(F, creatureRegions('dog', { species: 'dog', breed: e.dog.breed, coat: e.dog.breed, size: e.dog.size }, e.dog.groom ?? null, { BREEDS: DOG_BREEDS }), 31));
     for (const [d, F] of this.figs)
       if (!seen.has(d)) {
+        this.limp.drop(F);
         this.parent.remove(F.root);
         F.root.traverse((o) => o.geometry?.dispose());
         this.figs.delete(d);

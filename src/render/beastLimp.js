@@ -15,10 +15,15 @@
  *  - No more than the rules' max limp at once (a death clip waiting for its hand-over counts): the next keeps its
  *    death clip (laid on its side, as before), and so does one beyond range, one with no rig file (or no ragdoll in
  *    it), a body of the library (render/fittedBeast.js) and one dead when its scene began.
+ *  - A working dog (WP-DOGLIMP: render/dogs.js, not in world.animals) goes limp the same way, on the dog's ragdoll
+ *    (animals.rig.json dog) at its breed's withers × its size, its parts carried as a cat's (the parted map), and
+ *    under the same cap: the dogs' renderer shares the animals' BeastLimp (DogRenderer.shareLimp). It has no death
+ *    clip of its own (its species entry's clipDelay 0): limp at once from the pose it was in alive; its blow kept by
+ *    sim/dogs.js hurtDog (d.killHit).
  *
  *   const L = new BeastLimp()        (render/animals.js AnimalRenderer: one per world)
  *   L.setWorld(world)                its physics world on the world's voxels (or { collider } given)
- *   L.built(F)                       a figure just built: its rest frames kept (before it is first posed)
+ *   L.built(F, species)              a figure just built: its rest frames kept (before it is first posed); a dog's: 'dog'
  *   L.of(F, a, d, dt) → null | 'clip' | 'limp' | 'frozen'      each frame, before it is posed (null: as it was)
  *   L.step(dt)                       after them all: the ragdolls stepped, the bones set, the still ones frozen
  *   L.drop(F)                        its figure gone
@@ -30,19 +35,23 @@ import RULES from '../files/rules/beastLimp.json' with { type: 'json' };
 import { PhysicsWorld, VoxelGridCollider } from '../physics/index.js';
 import { createRagdoll, rigRagdoll } from '../physics/ragdoll.js';
 import { SPECIES } from '../models/animal.js';
+import { BREEDS } from '../models/dog.js';
 
 export const BEAST_LIMP = RULES;
 
 const _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
 const ONE = new THREE.Vector3(1, 1, 1);
 
-/** A beast's ragdoll spec (physics/ragdoll.js rigRagdoll, cached) for its species at its size; null: it keeps its death clip. */
-export function limpSpecOf(species, size = 1, rules = RULES) {
+/**
+ * A beast's ragdoll spec (physics/ragdoll.js rigRagdoll, cached) for its species at its size; null: it keeps its death clip.
+ * A dog's (species 'dog'): its breed's (models/dog.js BREEDS) withers × its size against the rig's (the entry's withers).
+ */
+export function limpSpecOf(species, size = 1, rules = RULES, breed = null) {
   const S = rules.species?.[species];
   if (!S?.rig) return null;
   const [file, id] = String(S.rig).split('#');
-  // (a parted figure's rig is at its own shoulder: a cat drawn at its species' shoulder × its size)
-  const k = S.shoulder ? ((SPECIES[species]?.shoulder ?? S.shoulder) * size) / S.shoulder : size;
+  // (a parted figure's rig is at its own shoulder: a cat drawn at its species' shoulder × its size; a dog at its breed's withers × its size)
+  const k = S.shoulder ? ((SPECIES[species]?.shoulder ?? S.shoulder) * size) / S.shoulder : S.withers ? (((BREEDS[breed] ?? BREEDS.shepherd)?.withers ?? S.withers) * size) / S.withers : size;
   try {
     return rigRagdoll(file, { id: id || null, k: Math.round(k * 100) / 100 });
   } catch {
@@ -104,6 +113,8 @@ export class BeastLimp {
    */
   of(F, a, d = 0, dt = 0) {
     const R = this.rules;
+    // (its kind in the rules: a beast's species; a dog's figure says it is one, F.limpAs 'dog')
+    const sp = F.limpAs ?? a.species ?? F.species;
     if (!a.dead) {
       F.limpSeen = true;
       if (F.limp) this.drop(F);
@@ -111,22 +122,22 @@ export class BeastLimp {
     }
     let L = F.limp;
     if (!L) {
-      const spec = R.on && F.limpSeen && F.limpRest && d <= (R.range ?? Infinity) && this.active < (R.max ?? 4) ? limpSpecOf(a.species ?? F.species, a.size ?? 1, R) : null;
+      const spec = R.on && F.limpSeen && F.limpRest && d <= (R.range ?? Infinity) && this.active < (R.max ?? 4) ? limpSpecOf(sp, a.size ?? 1, R, a.breed) : null;
       if (!spec || !this.world) {
         F.limp = { mode: 'old' };
         return null;
       }
-      L = F.limp = { mode: 'clip', t: 0, spec, a };
+      L = F.limp = { mode: 'clip', t: 0, spec, a, delay: R.species?.[sp]?.clipDelay ?? R.clipDelay ?? 0 };
       this.active++;
       this.figs.add(F);
-      // (hit hard: at once, from the pose it was in alive)
-      if ((a.killHit?.dmg ?? 0) >= (R.hardHit ?? Infinity)) this.handOver(F, L);
+      // (hit hard, or no death clip of its own (a dog's): at once, from the pose it was in alive)
+      if ((a.killHit?.dmg ?? 0) >= (R.hardHit ?? Infinity) || !(L.delay > 0)) this.handOver(F, L);
       else return 'clip';
     }
     if (L.mode === 'old') return null;
     if (L.mode === 'clip') {
       L.t += dt;
-      if (L.t >= (R.clipDelay ?? 0)) this.handOver(F, L);
+      if (L.t >= L.delay) this.handOver(F, L);
       else return 'clip';
     }
     return L.mode;
