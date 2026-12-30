@@ -6984,6 +6984,17 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "kit/weapons/flintlock",
+   "name": "Flintlock pistol",
+   "rev": 2,
+   "savedAt": "2026-12-30T12:40:28.009Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "props/lights/flood-light-pole",
    "name": "Flood light (pole)",
    "rev": 4,
@@ -8994,6 +9005,17 @@
     "lod2.glb"
    ],
    "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/tools/holster",
+   "name": "Pistol holster (leather)",
+   "rev": 2,
+   "savedAt": "2026-12-30T12:40:28.043Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
   },
   {
    "id": "kit/jewellery/ring-band",

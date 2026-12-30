@@ -10,6 +10,14 @@
  *  - `style`: how it fights (keeps its distance, closes in).
  * Everything here is plain data: the editor, the rig and the AI read it.
  *
+ * The knight, the king and the samurai are built from the blank person (FEAT-274 WP-REBASE stage 1, the user's answer to
+ * 713-716, 2026-12-30: "these should be modelled from the general human with their own jewelry, weapons, cloth, hair";
+ * the other archetypes with the crews and civilians in stage 2): each kit
+ * names `base: 'person'` (ai/loadout.js KIT_BASES), so what it leaves out is nothing, not a rifleman's load hidden under
+ * the outfit; its belt is its outfit's own (the knight's, the king's) or none (the samurai's), its knife its own in a
+ * scabbard at the belt (operator/kitGear.js wearKitGear, kit.json ownKnife), not the soldier's on his thigh. The soldier's
+ * kit starts from the soldier's (his own load). The skills, the style and the clips are as they were.
+ *
  * And how each is sculpted (SCULPTS, below): its own build, groom and outfit cut from patterns.
  */
 import { normalizeBody, BODY_PRESETS } from '../sim/body.js';
@@ -29,7 +37,7 @@ export const ARCHETYPES = {
   },
   knight: {
     label: 'Knight',
-    kit: { primary: 'longsword', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: true, torch: false },
+    kit: { base: 'person', primary: 'longsword', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: true, torch: false },
     outfit: { id: 'knight', cloth: [0.18, 0.2, 0.42], mix: 1, metal: [0.62, 0.63, 0.66] },
     skills: ['kendo', 'grappling', 'equipment', 'jump'],
     extra: ['knife', 'horse'],
@@ -38,7 +46,7 @@ export const ARCHETYPES = {
   // a king (sim/mounts.js: in his war elephant's howdah): a crown, a crimson robe over gilt armour; a knight's sword
   king: {
     label: 'King',
-    kit: { primary: 'longsword', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: true, torch: false },
+    kit: { base: 'person', primary: 'longsword', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: true, torch: false },
     outfit: { id: 'king', cloth: [0.45, 0.06, 0.1], mix: 1, metal: [0.82, 0.66, 0.26], trim: [0.95, 0.93, 0.88] },
     skills: ['kendo', 'equipment'],
     extra: ['knife', 'horse'],
@@ -60,7 +68,7 @@ export const ARCHETYPES = {
   },
   samurai: {
     label: 'Samurai',
-    kit: { primary: 'katana', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: true, torch: false },
+    kit: { base: 'person', primary: 'katana', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: true, torch: false },
     outfit: { id: 'samurai', cloth: [0.12, 0.13, 0.2], mix: 1, lacquer: [0.42, 0.08, 0.06], trim: [0.7, 0.58, 0.25] },
     skills: ['kendo', 'grappling', 'jump', 'cloak'],
     extra: ['knife'],

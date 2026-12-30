@@ -1,0 +1,492 @@
+{
+ "id": "kit/tools/holster",
+ "name": "Pistol holster (leather)",
+ "tags": [
+  "gear",
+  "holster",
+  "leather",
+  "tool",
+  "worn:belt"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 7008
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 4988
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 1676
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.01
+ },
+ "parts": [
+  {
+   "name": "object / Pocket",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "leather",
+    "kind": "leather",
+    "color": "#3b2416",
+    "draw": {
+     "color": "#3b2416",
+     "rough": 0.6
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Welt",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "leather",
+    "kind": "leather",
+    "color": "#24150c",
+    "draw": {
+     "color": "#24150c",
+     "rough": 0.5
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Tip",
+   "color": "#9a7a3a",
+   "material": "brass",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "brass",
+    "kind": "brass",
+    "color": "#9a7a3a",
+    "draw": {
+     "color": "#9a7a3a"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Belt loop",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "leather",
+    "kind": "leather",
+    "color": "#3b2416",
+    "draw": {
+     "color": "#3b2416",
+     "rough": 0.6
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 0.35,
+ "shape": {
+  "min": [
+   0.28600001335144043,
+   -0.03399999812245369,
+   -0.03099999949336052
+  ],
+  "max": [
+   0.5509999990463257,
+   0.04500000178813934,
+   0.026000000536441803
+  ],
+  "size": [
+   0.26499998569488525,
+   0.07899999991059303,
+   0.05700000002980232
+  ],
+  "cell": 0.01,
+  "origin": [
+   0.28350000619888305,
+   -0.034499998167157174,
+   -0.03249999947845936
+  ],
+  "n": [
+   27,
+   8,
+   6
+  ],
+  "cells": "GgEBABoBAQAaAQEAGgEBABoBAQAaAQEAGgEBAAICBgQTABoBAQABARgCAQEBAwEBGAIBAQEDAQEYAgEBAQMBARgCAQEBAwEBGAIBAQEDGgEBAwICGQAaAQEAAQEYAgEBAQMBARgCAQEBAwEBGAIBAQEDAQEYAgEBAQMBARgCAQEBAxoBAQMCAhkAGgEBAAEBGAIBAQEDAQEYAgEBAQMBARgCAQEBAwEBGAIBAQEDAQEYAgEBAQMaAQEDAgIZABoBAQABARgCAQEBAwEBGAIBAQEDAQEYAgEBAQMBARgCAQEBAwEBGAIBAQEDGgEBAwICGQAaAQEAGgEBAxoBAQMaAQEDGgEBAxoBAQMaAQEDAgIZAA==",
+  "count": 1140,
+  "hull": [
+   [
+    -1,
+    0,
+    0,
+    -0.286
+   ],
+   [
+    0.26312,
+    0,
+    0.96476,
+    0.16427
+   ],
+   [
+    0.58817,
+    -0.80874,
+    0,
+    0.34268
+   ],
+   [
+    0.0124,
+    -0.99992,
+    0,
+    0.03769
+   ],
+   [
+    0,
+    0,
+    1,
+    0.026
+   ],
+   [
+    0,
+    -1,
+    0,
+    0.034
+   ],
+   [
+    0.0444,
+    0,
+    -0.99901,
+    0.04695
+   ],
+   [
+    0.26312,
+    0,
+    -0.96476,
+    0.16427
+   ],
+   [
+    0.58817,
+    0.80874,
+    0,
+    0.34592
+   ],
+   [
+    1,
+    0,
+    0,
+    0.551
+   ],
+   [
+    -0.44721,
+    0.89443,
+    0,
+    -0.09391
+   ],
+   [
+    0.05547,
+    0.99846,
+    0,
+    0.0649
+   ],
+   [
+    0.0124,
+    0,
+    0.99992,
+    0.02969
+   ],
+   [
+    0,
+    1,
+    0,
+    0.045
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.031
+   ],
+   [
+    -0.33634,
+    0,
+    -0.94174,
+    -0.07171
+   ],
+   [
+    0,
+    0.98995,
+    0.14142,
+    0.0413
+   ],
+   [
+    0,
+    -0.48564,
+    -0.87416,
+    0.03924
+   ],
+   [
+    0.01726,
+    -0.57382,
+    -0.8188,
+    0.04594
+   ],
+   [
+    0.01421,
+    0.98718,
+    0.159,
+    0.04588
+   ]
+  ],
+  "tris": 48
+ },
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "kitGear"
+ },
+ "rev": 2,
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Pocket",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Welt",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Tip",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Belt loop",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 18,
+    "vertices": 34,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 2,
+    "vertices": 3,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-pocket",
+   "name": "Pocket",
+   "regions": [
+    0
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-welt",
+   "name": "Welt",
+   "regions": [
+    1
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-tip",
+   "name": "Tip",
+   "regions": [
+    2
+   ],
+   "material": "brass",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-belt-loop",
+   "name": "Belt loop",
+   "regions": [
+    3
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "notes": "A leather holster for a pistol worn on the belt (WP-REBASE, FEAT-274: the pirate’s own, made by script from numbers; the soldier’s thigh holster is the soldier’s kit): the Pocket over the barrel and the lock, its stitched Welt round the mouth, a brass Tip at its end and the Belt loop on the side to his body. Authored in the pistol’s own frame (x along the barrel, y up: the grip stands out of its mouth), placed by operator/rig.js setLoadout where the pistol rides at his right hip (kit.json holsters.belt).",
+ "savedAt": "2026-12-30T12:40:28.043Z"
+}
