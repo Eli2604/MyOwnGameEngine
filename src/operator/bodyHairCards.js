@@ -1,7 +1,7 @@
 import HAIR from '../files/rules/bodyHair.json' with { type: 'json' };
 import { lcg } from '../sim/rng.js';
 import { cardWriter } from './hairCards.js';
-import { VEIN_FRAMES } from './skinShader.js';
+import { VEIN_FRAMES, HAND_HAIR_SEGS } from './skinShader.js';
 
 /**
  * Short body hair as cards (WP-BODYHAIR, FEAT-379 round 246; docs/engine/people/body.md "Body hair as cards"): on the close rung
@@ -9,7 +9,7 @@ import { VEIN_FRAMES } from './skinShader.js';
  * each one card of the hair cards' kind (operator/hairCards.js's layout, operator/hairCardMaterial.js's single strand down a
  * thin card: aLay.z 2, as the brows' and the flyaways'), so on WebGPU the same port draws them (tslLook.js hairCardNode). Pure
  * (no three.js): operator/bodyHairFig.js makes the mesh and shows it. Its numbers: src/files/rules/bodyHair.json cards.
- *  - **Where**: the roots on the bare skin (aId 1, the parts below the head: aG.x < 2.5) by the painted hair's own density
+ *  - **Where**: the roots on the bare skin (aId 1, the parts below the head: aG.x < 2.5; his hands' mesh: aG.x 4) by the painted hair's own density
  *    (bhDensityAt: bodySkin.js bhDensity in JS, the same regions, amounts uBH / uBH2 and the briefs' mark), a triangle by its
  *    density-weighted area; as many as the density-weighted area × cards.perM2, at most the largest budget; in one random
  *    order, so a prefix (the tier's budget) is an even thinning of the whole.
@@ -18,12 +18,16 @@ import { VEIN_FRAMES } from './skinShader.js';
  *    turned by up to spread; the armpits' curled along their length. Rising off the skin by the tilt at the root, curving back
  *    to lie on it at the tip, following the skin's curvature along the hair (its triangle's normals): a hair across a limb
  *    stays on it.
+ *  - **The backs of the hands** (WP-HANDBACKS, round 271): on his hands' mesh (part 4) the backs of the hands and of the
+ *    fingers' first segments (bhHandAt: bodySkin.js bhHand), a share of the forearms' amount, lying along the nearest bone
+ *    (from the wrist to the knuckles, down the finger), none on the palm; their length cards.len.hands.
  *  - **Skinned** as its root's triangle (its corners' weights by the root's place, the four largest), so it follows every
  *    pose with the body; the colour the head hair's × the painted hair's dark (its tip a little lighter).
  *
  *   CARD_RULES_BH                          the rules (bodyHair.json cards)
  *   bhDensityAt(p, rg, t, uvY, BH, BH2)    → { d, pit }: the painted hair's density at a bind-pose point (bodySkin.js bhDensity)
- *   bhRegion(p, rg, d, pit)                → 'arms' | 'chest' | 'armpits' | 'legs' | 'back' (its length's row)
+ *   bhHandAt(p)                            → { d (the share of the arms' amount), U (its lie), k (the bone: HAND_HAIR_SEGS), hand }: on a hand (bodySkin.js bhHand)
+ *   bhRegion(p, rg, d, pit)                → 'arms' | 'chest' | 'armpits' | 'legs' | 'back' | 'hands' (its length's row)
  *   bhLie(p, rg, t)                        → the way a hair grows there (unit, figure space, bind pose)
  *   cardBudget(level)                      → the most cards drawn at a hair-cards step (render/quality.js figureLadder.hairCards)
  *   maxBudget()                            → the largest budget (the geometry is built for it)
@@ -48,6 +52,30 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 /**
+ * (WP-HANDBACKS) The hair on a hand at bind-pose point p (render/bodySkin.js bhHand, line for line): the nearest of both hands'
+ * 18 bones (operator/skinShader.js HAND_HAIR_SEGS: by the distance off its segment), its share (w) by the one window along it,
+ * only where the point is on its back (facing) and on its own skin (reach × its radius). → { d (0..1: × the arms' amount
+ * BH[0]), U (the bone's way: the hair's lie), k (the bone in its hand), hand (0 right, 1 left) }.
+ */
+export function bhHandAt(p, L = LOOK) {
+  const H = L.hands;
+  let bd = 1, f = 0, U = HAND_HAIR_SEGS[0][0].D, kb = 0, hand = 0;
+  for (let i = 0; i < 2; i++)
+    for (let k = 0; k < HAND_HAIR_SEGS[i].length; k++) {
+      const g = HAND_HAIR_SEGS[i][k], q = [p[0] - g.S[0], p[1] - g.S[1], p[2] - g.S[2]], s = dot(q, g.D);
+      const l = Math.max(Math.hypot(q[0] - g.D[0] * s, q[1] - g.D[1] * s, q[2] - g.D[2] * s), 1e-5);
+      const e = l + Math.max(0, -s, s - g.L);
+      if (!(e < bd)) continue;
+      bd = e;
+      U = g.D;
+      kb = k;
+      hand = i;
+      const t = s / g.L;
+      f = g.w * sstep(H.along[0], H.along[1], t) * (1 - sstep(H.along[2], H.along[3], t)) * sstep(H.facing[0], H.facing[1], dot(q, g.Y) / l) * (1 - sstep(g.r * H.reach[0], g.r * H.reach[1], l));
+    }
+  return { d: f, U, k: kb, hand };
+}
+/**
  * The painted hair's density at bind-pose point p on part rg (aG.x), along t (aG.y), uvY the briefs' mark (aUV.y), BH / BH2 the
  * figure's uniforms (sim/bodyHair.js bodyHairVec: arms, chest, armpits, legs; back, growth). → { d (0..1), pit (the armpits' share) }.
  * render/bodySkin.js bhDensity and its briefs' fade, line for line.
@@ -68,21 +96,26 @@ export function bhDensityAt(p, rg, t, uvY, BH, BH2, L = LOOK) {
     d = BH[0] * (t < 1 ? L.arms.upper * (0.6 + 0.4 * t) : 1) * (1 - sstep(L.arms.wrist[0], L.arms.wrist[1], t));
     if (t < 0.4) d = Math.max(d, pit);
   } else if (rg < 2.5) d = BH[3] * (t < 0 ? 0 : t < 1 ? L.legs.thigh : t < 1.85 ? L.legs.shin : L.legs.foot);
+  // (WP-HANDBACKS: the backs of his hands, a share of the forearms' amount)
+  else if (rg > 3.5 && rg < 4.5) return { d: BH[0] > 0 ? BH[0] * bhHandAt(p, L).d : 0, pit: 0 };
   if (rg < 2.5 && uvY > 0.001) d *= 1 - sstep(0.35, 0.65, uvY);
   return { d: rg < 2.5 ? d : 0, pit: rg < 1.5 ? pit : 0 };
 }
 /** The region a root's length is taken from: the armpits where their patch is most of its density, else by part (the trunk's front the chest, its back the back). */
 export function bhRegion(p, rg, d, pit) {
+  if (rg > 3.5 && rg < 4.5) return 'hands';
   if (rg < 1.5 && pit > 0 && pit >= d * 0.6) return 'armpits';
   if (rg < 0.5) return p[2] >= 0 ? 'chest' : 'back';
   return rg < 1.5 ? 'arms' : 'legs';
 }
 /**
- * The way a hair grows at p (bind pose, unit, not yet in the skin's plane): the arms along their bones (the upper arm to the
+ * The way a hair grows at p (bind pose, unit, not yet in the skin's plane): the hands' along the nearest bone (bhHandAt: from the
+ * wrist to the knuckles, down the finger), the arms along their bones (the upper arm to the
  * elbow, the forearm to the hand: skinShader.js VEIN_FRAMES u, f; the right arm x < 0), the chest's down and a little outward,
  * else down (the trunk, the back, the legs).
  */
 export function bhLie(p, rg, t, C = CARD_RULES_BH) {
+  if (rg > 3.5 && rg < 4.5) return bhHandAt(p).U;
   if (rg > 0.5 && rg < 1.5) {
     const F = VEIN_FRAMES[p[0] < 0 ? 0 : 1];
     return norm(t < 1 ? F.u : F.f);
@@ -159,7 +192,8 @@ export function bodyHairCardArrays(src, o = {}, C = CARD_RULES_BH) {
     const a = I[t], b = I[t + 1], c = I[t + 2];
     if (Math.round(id[a]) !== 1 || Math.round(id[b]) !== 1 || Math.round(id[c]) !== 1) continue;
     const rg = G[a * 2];
-    if (rg > 2.5 || Math.abs(G[b * 2] - rg) > 0.5 || Math.abs(G[c * 2] - rg) > 0.5) continue;
+    // (the body below the head, and his hands' backs: WP-HANDBACKS)
+    if ((rg > 2.5 && !(rg > 3.5 && rg < 4.5)) || Math.abs(G[b * 2] - rg) > 0.5 || Math.abs(G[c * 2] - rg) > 0.5) continue;
     const A = pt(a), B = pt(b), Cc = pt(c), M = [0, 1, 2].map((m) => (A[m] + B[m] + Cc[m]) / 3);
     const tt = (G[a * 2 + 1] + G[b * 2 + 1] + G[c * 2 + 1]) / 3, uy = UV ? (UV[a * 2 + 1] + UV[b * 2 + 1] + UV[c * 2 + 1]) / 3 : 0;
     const { d } = bhDensityAt(M, rg, tt, uy, BH, BH2);
@@ -179,23 +213,30 @@ export function bodyHairCardArrays(src, o = {}, C = CARD_RULES_BH) {
   const lay = [1, 0, 2, C.spec];
   const gl = clamp(C.growthLen);
   for (let k = 0; k < n; k++) {
-    // a triangle by its mass, a place in it
-    const x = rnd() * total;
-    let lo = 0, hi = cum.length - 1;
-    while (lo < hi) {
-      const m = (lo + hi) >> 1;
-      if (cum[m] < x) lo = m + 1;
-      else hi = m;
+    // a triangle by its mass, a place in it; (WP-HANDBACKS) the place's own density at least min, else another (a triangle is
+    // taken by its middle's density: on the edge of a patch, on a hand's back by its side, a corner of it can have none; at
+    // most cards.tries places, the last kept)
+    let a, b, c, ws, vs, p, nr, rg, tv, uy, d, pit;
+    for (let tr = 0, tries = Math.max(1, C.tries ?? 1); tr < tries; tr++) {
+      const x = rnd() * total;
+      let lo = 0, hi = cum.length - 1;
+      while (lo < hi) {
+        const m = (lo + hi) >> 1;
+        if (cum[m] < x) lo = m + 1;
+        else hi = m;
+      }
+      const t0 = tris[lo];
+      (a = I[t0]), (b = I[t0 + 1]), (c = I[t0 + 2]);
+      let u = rnd(), v = rnd();
+      if (u + v > 1) (u = 1 - u), (v = 1 - v);
+      (ws = [1 - u - v, u, v]), (vs = [a, b, c]);
+      const at = (A, w) => [0, 1, 2].map((m) => A[a * w + m] * ws[0] + A[b * w + m] * ws[1] + A[c * w + m] * ws[2]);
+      (p = at(P, 3)), (nr = norm(at(N, 3)));
+      (rg = G[vs[ws.indexOf(Math.max(...ws))] * 2]), (tv = G[a * 2 + 1] * ws[0] + G[b * 2 + 1] * ws[1] + G[c * 2 + 1] * ws[2]);
+      uy = UV ? UV[a * 2 + 1] * ws[0] + UV[b * 2 + 1] * ws[1] + UV[c * 2 + 1] * ws[2] : 0;
+      ({ d, pit } = bhDensityAt(p, rg, tv, uy, BH, BH2));
+      if (d >= C.min) break;
     }
-    const t0 = tris[lo], a = I[t0], b = I[t0 + 1], c = I[t0 + 2];
-    let u = rnd(), v = rnd();
-    if (u + v > 1) (u = 1 - u), (v = 1 - v);
-    const ws = [1 - u - v, u, v], vs = [a, b, c];
-    const at = (A, w) => [0, 1, 2].map((m) => A[a * w + m] * ws[0] + A[b * w + m] * ws[1] + A[c * w + m] * ws[2]);
-    const p = at(P, 3), nr = norm(at(N, 3));
-    const rg = G[vs[ws.indexOf(Math.max(...ws))] * 2], tv = G[a * 2 + 1] * ws[0] + G[b * 2 + 1] * ws[1] + G[c * 2 + 1] * ws[2];
-    const uy = UV ? UV[a * 2 + 1] * ws[0] + UV[b * 2 + 1] * ws[1] + UV[c * 2 + 1] * ws[2] : 0;
-    const { d, pit } = bhDensityAt(p, rg, tv, uy, BH, BH2);
     const reg = bhRegion(p, rg, d, pit);
     // its way in the skin's plane, turned by up to spread (the armpits' any way)
     let dir = bhLie(p, rg, tv, C);

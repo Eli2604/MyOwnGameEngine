@@ -384,7 +384,8 @@ drips off". Both are detail on the skin's shader: no geometry, no material of th
   (sim/personLooks.js, a stream of its own).
 - **Drawn** (`bodyHair`, uniforms `uBH` = arms, chest, armpits, legs and `uBH2` = back, growth; set by
   operator/sculptLayers.js `applySkin`): a density by region in the bind pose (the forearms most, fading at the wrist;
-  the chest's band and the belly's line; the armpits' patch, curled; the shins more than the thighs; the upper back).
+  the chest's band and the belly's line; the armpits' patch, curled; the shins more than the thighs; the upper back; the
+  backs of the hands and the fingers' first segments, [the backs of the hands](#the-backs-of-the-hands)).
   Near, strands: a noise stretched along the hair's lie (down the limb, down the trunk) in the head hair's colour,
   a little darker. Far, the tint they leave (faded where finer than the pixel). Rougher, with a fuzzy sheen. Wet
   (its region's wet or sweat) the strands clump into fewer, darker, glossier locks. None under the briefs or on the face
@@ -398,7 +399,9 @@ numbers in src/files/rules/bodyHair.json `cards`. Tests: test/bodyHairCards.test
 - **The same maps as the paint**: the roots on the bare skin (aId 1, below the head) by the painted hair's own density
   (`bhDensityAt`: render/bodySkin.js `bhDensity` in JS, the same regions, the figure's `uBH`/`uBH2` amounts and the
   briefs' mark), a triangle by its density-weighted area. As many as that area × `perM2`, at most the largest budget, in
-  one random order. The colour is the head hair's × the paint's `dark`, the tip a little lighter.
+  one random order. Each root's own density is at least `min` too (a triangle is taken by its middle's; a place in it
+  with none, on a patch's edge, is drawn again, up to `tries` times: WP-HANDBACKS, so no root lands on the side of a
+  finger by the palm). The colour is the head hair's × the paint's `dark`, the tip a little lighter.
 - **Lying along the skin** (`bhLie`): down the upper arm to the elbow and down the forearm to the hand (the bones' axes,
   operator/skinShader.js `VEIN_FRAMES`), down the trunk, the back and the legs, the chest's a little outward (`chestOut`).
   Each is turned in the skin's plane by up to `spread`; the armpits' are curled along their length (`curl`). It rises off the
@@ -416,8 +419,40 @@ numbers in src/files/rules/bodyHair.json `cards`. Tests: test/bodyHairCards.test
   (operator/clothFigure.js `skinCover`, `skinCovered`). The index is rebuilt only when the budget or the cover changes;
   the cards themselves when his body's geometry, his hair's amounts or his hair colour change. 5000 cards of 2 segments
   are 30 000 vertices and 20 000 triangles in one draw.
-- **Not yet**: the backs of the hands (the paint has none there either); no shadow of their own (a fraction of a
-  millimetre wide); the kit's rigid gear is not checked (the hairs lie within ~2 mm of the skin, under it).
+- **Not yet**: no shadow of their own (a fraction of a millimetre wide); the kit's rigid gear is not checked (the hairs
+  lie within ~2 mm of the skin, under it). The backs of the hands: [the backs of the hands](#the-backs-of-the-hands).
+
+### The backs of the hands
+
+WP-HANDBACKS (round 271, 2026-12-30): the backs of the hands and the backs of the fingers' first segments have body hair,
+in the paint and in the cards. Numbers in src/files/rules/bodyHair.json `look.hands`, `cards.len.hands` and `cards.hands`.
+Tests: test/handBacks.test.js.
+- **The bones it lies over** (operator/skinShader.js `HAND_HAIR_SEGS`, from the bare hands' sculpt, sculpt.js handsBare, in
+  figure space): per hand the four metacarpals (from by the wrist to the knuckles), the four fingers' first phalanges and
+  the thumb's first phalanx, each with its start, its way, its length, its radius and its back (the metacarpals': away from
+  the palm) and its share. A metacarpal's span runs from a little before it (towards the wrist) to past its knuckle
+  (`meta`), so one window serves every bone. The WebGL program reads them from one uniform array (`uHH`, 54 vec4s,
+  `HAND_HAIR_UNIFORM`, shared by every figure's material), not as constants in its text: the figure's fragment program
+  is held under its size budget (test/bodyFix.test.js), and `bhHand` is one short loop over both hands' 18 bones.
+- **How much** (render/bodySkin.js `bhHand`; in JS operator/bodyHairCards.js `bhHandAt`): a point on a hand (part 4) takes
+  the nearest of both hands' bones. Its density is the bone's share (`share` over the metacarpals, `fingers` on the first
+  phalanges, `thumb` of that on the thumb's) by where it is along the bone (`along`: on a metacarpal in from the wrist and
+  fading over the knuckle; on a first phalanx none on the knuckle, gone before the next joint), × how far it faces the bone's back (`facing`) and is on the bone's own skin (`reach` × its radius). All of it ×
+  the forearms' amount `uBH.x`, so it goes by sex, age and growth as the forearms do. The palm, the fingers' sides and
+  their further segments have none.
+- **Its lie** is the nearest bone's way: from the wrist towards the knuckles on the back of the hand, down the finger on
+  its first segment. The paint's strands are drawn out along it; the cards lie along it.
+- **Both paths**: the GLSL's `bhDensity` calls `bhHand` on the hands; render/tslBody.js ports it (`handHair`, inside an
+  `If` on the hands, so the rest of the skin does not pay for it). No normals of its own: the strands' height goes into the
+  figure's relief as the body's does (on WebGPU bent from surfaceNormalView()).
+- **The cards** (operator/bodyHairFig.js): a mesh of their own on his hands' mesh (`fig.lod` 'person' 3), built from its
+  geometry and bound to its skeleton. At the close rung that is his digit bones (operator/figureDetail.js), so the hairs
+  bend with his fingers. They are built again when the hands' geometry changes (shaped for his hands, put on the digit
+  bones, a whole hand's pose baked). They take at most `cards.hands` (15 %) of the tier's budget, the body the rest.
+  Their length `cards.len.hands` (4 to 9 mm). Gloves (not the bare skin's id) have none.
+- **Not yet**: the paint's bones are the sculpt's, so on a hand shaped with longer fingers the first phalanges' hair stops
+  a little short of their joint; on a hand whose pose is baked (the near rung's whole hand) the paint is placed by the bind
+  pose's bones, not the baked fingers'.
 
 ### Wet skin
 
