@@ -1205,7 +1205,13 @@ way, and their root part still follows the jaw's triangle (`beardFollow`).
 
 **The bones**. A scalp rig has his bones, the ring's 60 (`RING_BONES`) and always `locks.max` (16) × 4 locks' bones
 (`LOCK_BONES`), so a rig's bone count never changes when its hair is grown again. A bob or a bun now gets a rig: before, it had
-no chains and stayed on his skeleton. A long beard has its own rig: his bones and `locks.beardMax` (6) × 4 (`BEARD_BONES`). The
+no chains and stayed on his skeleton. Only the bones a chain moves are put under the rig's group (WP-CLOTHCOST). The still
+ones (the ring's, for a style without one, and the locks' past its own) stay in the skeleton with their identity matrices
+and no weight, so no world-matrix pass of his figure works them out or walks past them. Before this, a bun's one 4-link knot
+carried 124 bones into every such pass, several a frame. The step's colliders are moved into ones kept from the last step
+(`hairChains.js movedColliderInto`, `HairRig.stepColliders`), and the head's and chest's skinning matrices go into kept
+arrays, so a step makes nothing new. `chainColliders()` still returns new ones to whoever keeps them (the clippings, the
+tests). A long beard has its own rig: his bones and `locks.beardMax` (6) × 4 (`BEARD_BONES`). The
 mesh's skinning is three's own; no shader change, so the figure's vertex outputs and fragment are as they were. The scalp's
 strands' overlay rides its locks too (`hairGuideOverlay.js skinRig`).
 
