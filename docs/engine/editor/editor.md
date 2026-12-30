@@ -121,6 +121,30 @@ the scene file, one undo step, and used by Play (`sim/createSimulation.js`, `mai
 is in `src/files/rules/sceneStarts.json`. They replace the World properties' fire toggle and the places list's
 *Deploy here* entry.
 
+### Lights: the 💡 Light button, their icons, aim and cone
+
+A light (`models/light.js`: omni or directional, its colour, strength, reach, when it is on, shadow, cone, aim) has
+no voxels, so it is drawn as an icon you can click (WP-LIGHTUX, FEAT-452):
+
+- **💡 Light** in the sub navigation (`editor/lightTool.js`, beside 🔌 Cable) places one: the button lights up and
+  Properties show the *Light tool* (place on a surface, the bulb its height above, or at the point clicked) and the
+  *New light* settings (kind, colour, strength, reach, when, shadow, cone, aim, height). A click in the view puts it
+  there, one undo step, selected; Esc or the button again: off. + Add › Lights still has it too.
+- **Icons** (`editor/lightMarkers.js`, `editor/lightIcons.js`): every light of the world (a flood light's lamps too)
+  is a bulb (omni) or a spotlight with its cone and aim line (directional), a stem down to its foot. They keep their
+  size on screen (`models/lightAim.js` `iconScale`), are drawn over everything, and are hidden in Play and while a
+  film plays or is recorded. Click one to select its light: the gizmo at its foot moves it.
+- **Aim and cone**: a selected directional light shows an orange ball at its aim line's end (drag it: the light aims
+  at what is under the pointer) and a diamond on the cone's rim (drag it: the cone widens or narrows). Pan, tilt and
+  cone are written as you drag, the light follows live, one undo step when let go.
+- **Properties**: the light's settings in one panel (`editor/lightPanel.js`, shared with the 💡 Light button and
+  human.html's studio lights). Colour, strength, reach, cone, aim, height and shadow show live while a slider moves;
+  the world is built again when it is let go (a change of kind needs that).
+- **The assistant**: `addLight`, `editLight` and `keyLight` are unchanged; a light it adds gets its icon when the
+  world is built.
+
+Numbers (icon sizes, the default placing height): `src/files/rules/lightUx.json`.
+
 ### The outliner
 
 The outliner is a tree (`ui/tree.js` `mountTree`): 🌍 World first (its properties), then ⛰ World & ground,
@@ -333,6 +357,8 @@ headings and the Groups' palette by kind.
 - Localisation: the editor's panels are English only.
 
 ## History
+
+- FEAT-452 (WP-LIGHTUX): the 💡 Light button, light icons with aim and cone handles, one light panel (human.html too).
 
 - FEAT-380 (WP-SCENEBAR): the scene's starts (🔥 fire, 🪂 deploy, 📍 walk-in) in the sub navigation, dropped in
   the screen.

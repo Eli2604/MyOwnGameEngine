@@ -52,6 +52,9 @@ import { sceneAreaList } from '../ai/placeAreas.js';
 import { toWorldAreas } from '../ai/placeConvert.js';
 import { PatrolEditing } from './patrolPanel.js';
 import { CableTool } from './cableTool.js';
+import { LightTool } from './lightTool.js';
+import { LightMarkers } from './lightMarkers.js';
+import { lightParamFolders } from './lightPanel.js';
 import { cableFolder } from './cablePanel.js';
 import { resolveCableSources } from '../models/cableSources.js';
 import { CinemaEditing } from './cinemaPanel.js';
@@ -293,6 +296,9 @@ export class Editor {
     this.patrol = new PatrolEditing(this);
     // the 🔌 Cable tool: one path picker for point, attach, curve, edges and surface nodes (editor/cableTool.js, FEAT-394..398)
     this.cable = new CableTool(this);
+    // the 💡 Light button (placing a light) and every light's icon (click, move, aim, cone: editor/lightTool.js, lightMarkers.js; WP-LIGHTUX)
+    this.lightTool = new LightTool(this);
+    this.lights = new LightMarkers(this);
     // film cameras: drawn with their view and path, their lens and keys, the movie (editor/cinemaPanel.js)
     this.cinema = new CinemaEditing(this);
     // the Terrain mode: the ground from above, its areas, brushes and roads (editor/terrainMode.js)
@@ -561,7 +567,9 @@ export class Editor {
     if (!editing && m !== 'play' && m !== 'terrain') this.routingPanel?.hide?.();
     this.patrol.setMode(m);
     this.cable.setMode(m);
+    this.lightTool.setMode(m);
     this.cinema.setMode(m);
+    this.lights.setMode(m);
     this.box.visible = editing && this.sel >= 0;
     C.playGui.domElement.style.display = m === 'play' ? '' : 'none';
     if (editing) {
@@ -1437,6 +1445,8 @@ export class Editor {
     const change = () => this.commit();
     // (the 🔌 Cable tool on: its settings here, not in the sub navigation: editor/cableTool.js, WP-CABLEUX)
     if (this.cable?.active) return void this.cable.folder(gui);
+    // (the 💡 Light button on: the new light's settings here: editor/lightTool.js, WP-LIGHTUX)
+    if (this.lightTool?.active) return void this.lightTool.folder(gui);
     if (!ob) {
       // nothing selected: the world itself
       const ws = S.world;
@@ -1507,7 +1517,12 @@ export class Editor {
     // (the settings panels' readouts follow every change: weight and speeds, editor/settingsPanel.js)
     let refresh = () => {};
     const changed = () => (change(), refresh());
-    for (const [key, spec] of Object.entries(M?.params ?? {})) {
+    // (a light: the one light panel, editor/lightPanel.js, shared with the 💡 Light button and human.html; live while it moves, kept when let go: WP-LIGHTUX)
+    if (ob.type === 'light') {
+      const i = this.sel;
+      lightParamFolders(fp, ob.params, { folder: folderOf, onChange: () => this.lights.live(ob, i), onFinishChange: changed });
+    }
+    for (const [key, spec] of Object.entries(ob.type === 'light' ? {} : M?.params ?? {})) {
       if (spec.list) continue; // (a list: a panel of its own, below)
       ob.params[key] ??= spec.value;
       const f = folderOf(spec.group);
@@ -1711,6 +1726,8 @@ export class Editor {
   clickView(e) {
     const C = this.ctx;
     // drawing a cable: the click adds a point on the geometry (editor/cableTool.js, FEAT-394)
+    // the 💡 Light button on: the click places a light (editor/lightTool.js, WP-LIGHTUX)
+    if (!this.placing && this.lightTool.click(e)) return;
     if (!this.placing && this.cable.click(e)) return;
     // a note's pin opened, or the 📌 Note tool's click (editor/annotationsUi.js)
     if (!this.placing && this.annotations?.click(e)) return;
@@ -1718,6 +1735,8 @@ export class Editor {
     if (!this.placing && this.patrol.click(e)) return;
     // a film camera (drawn, no voxels): picked by what is drawn
     if (!this.placing && this.cinema.click(e)) return;
+    // a light (no voxels): picked by its icon (editor/lightMarkers.js, WP-LIGHTUX)
+    if (!this.placing && this.lights.click(e)) return;
     // a world of places: a click on another place's box or name goes there
     if (!this.placing && C.pickPlace?.(e)) return;
     const hit = C.view.pick(e.clientX, e.clientY);
@@ -1794,11 +1813,12 @@ export class Editor {
     this.gizmo.enabled = on;
     this.gizmoHelper.visible = on;
     // (a film camera is drawn as one: no box round it)
-    this.box.visible = on && this.node()?.type !== 'camera';
+    this.box.visible = on && this.node()?.type !== 'camera' && this.node()?.type !== 'light';
     if (on) this.placeGizmo();
     else this.terrain.drawOutlines();
     this.patrol.draw();
     this.cinema.draw();
+    this.lights?.draw();
     if (fromUser || this.mode === 'edit') this.refresh();
     if (this.mode === 'terrain') this.terrainMode.refresh();
   }
@@ -2345,6 +2365,7 @@ export class Editor {
     if ((e.code === 'Escape' || e.key === 'Escape') && this.starts?.armed) return this.starts.disarm();
     if (this.mode === 'terrain') return this.terrainMode.key(e); // (its tools, the view, undo)
     if (this.mode !== 'edit') return;
+    if (this.lightTool.key(e)) return; // (Esc: the 💡 Light button off)
     if (this.cable.key(e)) return; // (Esc, Enter, Backspace while drawing a cable, FEAT-394)
     if (this.terrain.key(e)) return; // (Esc, Del, Ctrl+D on a terrain's picked area)
     if (this.patrol.key(e)) return; // (Esc, Enter, Del while drawing a patrol, on its picked point)
