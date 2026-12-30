@@ -624,7 +624,9 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
   // (on a face leaning out past STEEP.steep° a hand pulls on a hold along the face, his body hanging under it with his
   // feet on: a hold's top judged against the face's up, not the world's; a jug there was found as a crimp or a sloper, its
   // lip's top, turned out with the face, not 60° from level: FEAT-306, the 45° cave)
-  const steep = S.lean > (STEEP.steep * Math.PI) / 180;
+  // (typed in the face's frame from STEEP.typeFrom° (the 25° overhang too: 6 of its jugs, a taped start jug among them, were
+  // crimps a regular may not use, so his hands were not on the taped start holds); his moves from STEEP.steep°)
+  const steep = S.lean > ((STEEP.typeFrom ?? STEEP.steep) * Math.PI) / 180;
   const PU = steep ? [0, F.U[1], F.U[2]] : [0, 1, 0];
   // (a sloper on a face leaning out past SLOPER.from°: its top judged against the face's up too; in the world's up a ball
   // on the 16° lead wall or the 25° overhang has too little top facing up and no hold was found: FEAT-306, the user's 379b)
@@ -639,6 +641,9 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
   };
   const pts = [];
   const seen = new Set();
+  // (the steep walls' sloper balls: each point on one is that sloper's, whichever feature's rays reached it)
+  const balls = PUs !== PU ? S.features.filter((f) => f.type === 'sloper').map((f) => featureShape(f, F)) : [];
+  const onABall = (q) => balls.some((b) => b.d(q[0], q[1], q[2]) < SLOPER.onBall);
   for (const f of S.features) {
     const sh = featureShape(f, F);
     const RU = sh?.ru ?? 0.2, RV = sh?.rv ?? 0.2;
@@ -651,6 +656,10 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
           if (!hit) continue;
           const key = cellKey(Math.round(hit[0] / 0.006), Math.round(hit[1] / 0.006), Math.round(hit[2] / 0.006), 0);
           if (seen.has(key)) continue;
+          // (on a steep wall a point is its own feature's: a sloper's scan takes only its ball (the rest, a neighbour's hold's top
+          // or the crease, left for the neighbour's own scan: the fragments it took were typed as slopers or jugs and a taped
+          // start jug lost its tape), another's scan leaves a ball's points to the ball's: FEAT-306)
+          if (balls.length && (f.type === 'sloper') !== onABall(hit)) continue;
           seen.add(key);
           const n = sdfNormal(sdf, hit[0], hit[1], hit[2]);
           // how far it is out from the face plane (+ in front, - behind)
@@ -754,7 +763,7 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
     // (on a steep face the grip's facing the lip's top, where the fingers hook it (its normals within lipBand of its most
     // upward): the patch's mean faces out of the face as much as up and no hand held on it)
     let nn = norm(n);
-    if (steep && cls0 === 'up') {
+    if (steep && cls0 === 'up' && !g[0].sep) {
       const top = [0, 0, 0];
       for (const q of g) if (q.n[1] >= maxUp - STEEP.lipBand) for (let k = 0; k < 3; k++) top[k] += q.n[k];
       nn = norm(top);
@@ -770,6 +779,8 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
       else if (curv < 7) kind = 'sloper';
       else if (depth >= 0.022) kind = size >= 0.26 ? 'ledge' : 'jug';
       else kind = 'crimp';
+      // (a steep wall's sloper ball's own patch: a sloper, whatever its blend into the face does to its curvature)
+      if (g[0].sep) kind = 'sloper';
     } else if (cls === 'down') kind = 'undercling';
     else kind = g[0].f.type === 'crack' ? 'crack' : 'sidepull';
     if (kind === 'undercling' && (depth < 0.018 || size < 0.05 || nn[1] > -0.75)) continue;

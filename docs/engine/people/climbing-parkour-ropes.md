@@ -770,14 +770,18 @@ group of src/files/rules/climbSteep.json; walls up to `from` (15°) are unchange
   set the user accepted). Only the holds turned into slopers change.
 - *The holds* (models/climbRock.js extractHolds): past `from`, a sloper's top is judged against the face's up, as the
   cave's jugs are. In the world's up, a ball on a 16°-25° face has too little top facing up, and no hold was found.
-  The points on the ball itself (within `onBall` of it) form a patch of their own. On the cave the holds are 0.25 m
+  On those walls each point belongs to its own feature: a sloper's scan takes only the points on its ball (within
+  `onBall` of it), and another hold's scan leaves the ball's points to the ball. The ball's points form a patch of their
+  own, typed a sloper and facing its patch's mean (not the lip band). On the cave the holds are 0.25 m
   apart up the face, and the ball's patch ran into its neighbours' patches (a foot chip, a taped start jug, the top
-  jug). The merged hold was then no sloper, or a start jug lost its tape.
+  jug). The merged hold was then no sloper, or a start jug lost its tape. A hold's top is judged in the face's frame
+  from `typeFrom` (20°), not only from `steep` (30°). On the 25° overhang, 6 jugs were crimps, including a taped start
+  jug, which a regular climber may not use. The moves still follow `steep`.
 - *The grip* (ai/climb.js `sloperHold`, applied in bodyPosition): a sloper has no edge, so the open hand holds it by
   friction. Its strength is multiplied by three factors:
   - the hand's contact angle: the pull along his arm (shoulder to hold) must stay within atan μ + `wrap` (42°) of the
     way the hold faces. Past that the grip fades to nothing over `fade` (20°);
-  - body tension: full with his feet on and his hips within `hipsIn` (0.3 m) of the face, `tensionOut` at `hipsOut`
+  - body tension: full with his feet on and his hips within `hipsIn` (0.3 m) of the face, `tensionOut` (0.4) at `hipsOut`
     (0.45 m), and `feetOff` when he hangs from it;
   - a straight arm: full from `armStraight` × his arm, `armBent` with the elbow bent as far as it goes.
   The grip never drops below `least`. A hand that holds nothing is overloaded first by the statics and slips (solveForces).
@@ -785,7 +789,8 @@ group of src/files/rules/climbSteep.json; walls up to `from` (15°) are unchange
   (bodyPosition) looks for those hips; the planner (ai/climbPlan.js) takes the moves where the sloper holds, goes past
   it on other holds, or does not use it. A stance that no longer holds (a pumped hand, his hips out) makes the hand
   slip; if nothing else holds him, he falls onto the mats (ai/climbAI.js fallOff, WP-CLIMB2). On the 25° overhang, a
-  sloper keeps its full grip with his hips at 0.25 m and about a quarter of it with them at 0.45 m.
+  sloper keeps its full grip with his hips at 0.25 m and arm straight (pull 70° off its facing), and about 0.2 of it with
+  them at 0.45 m (88°).
   Each plan step records the grip of every sloper under a hand (`slopers`).
   `bodyPosition(…, { dRange })` holds his hips within a range out from the face (a test, or a forced stance).
 - The cave itself (379a "Fix it next") was made climbable in round 212 (above). This round adds the
