@@ -74,6 +74,9 @@ The tools are in `src/rig/faceMocapRun.js` (capture) and `src/editor/assistantLi
 - `playLipSyncTrack` (view): play a stored track on a head model (📦 Objects): its morph
   targets and head turn follow the track.
 - `deleteLipSyncTrack` (view): remove a stored track.
+- `lipSyncFromAudio` (view, WP-LIPSYNC2): a recorded line (`sound`: a data URL, base64 or URL; through MCP `file`, a
+  path, read into it: `scripts/mcpFiles.mjs`) kept with a 📦 object's head: its sound, its words (`text`), the mouth
+  keys and an emotion over the line (`emotion`, `amount`); played once unless `play: false`. See section 8.
 
 The track is a list of frames `{ t, blendshapes, head, gaze }`. `attachLipSyncPlayback`
 drives a model's morph targets by name (the ARKit names, e.g. `jawOpen`, `mouthSmileLeft`)
@@ -191,8 +194,42 @@ uses while a sound plays, so a saved track and a heard sound move the mouth alik
    sound's mouth when the file plays through WebAudio (`lab.hearFile`).
 
 In the editor: 📦 Objects › Head › **Speech from a recording** ([objects editor](editor/objects-editor.md#hair-and-head)).
-Not done: an assistant tool (the panel only), keeping the sound with the object, a figure's own picker (a console call
-on human.html).
+Since WP-LIPSYNC2 the sound, the words and an emotion are kept with the object too, the assistant has `lipSyncFromAudio`,
+and human.html has its own picker: section 8.
+
+## 8. Speech kept with the rigged object (WP-LIPSYNC2)
+
+The user's answer to 676–679 (2026-12-30): "I want lip sync, with sound and text kept close to the rigged object,
+expression, emotion." A speech is one **take** (`src/audio/speechTake.js`, its numbers `lipAudio.json` `speech`):
+
+| Part | What | Where it is kept |
+|---|---|---|
+| Sound | the recording itself | an object's: a file of its library entry, `speech-<its name>.<ext>` (`audioTrack.sound`, `mime`); `models.json` carries it into the project, as the entry's other files. A person's: `agent.speech.audio[sound]`, a data URL in this browser, a `sounds/` file of the project once saved (`files/project.js` `soundsToFiles`) |
+| Text | its words | `audioTrack.text`: the captions and the lip reading; with words, the mouth follows their spelling timed by the sound |
+| Mouth | viseme keys | `audioTrack.keys` (section 7) |
+| Expression | the head's resting face | `headFace.expression` (any emotion of the table, `sim/faceEmotions.js`) |
+| Emotion | the emotion track | `audioTrack.emotions`: the emotion keys (`sim/emotionKeys.js`, WP-EMOKEYS; `u` the phase of the line), `audioTrack.emotion` its one name when it was given so |
+
+- **What drives the mouth.** Where a recording and a speech line are both stored, the recording does
+  (`speechMouth`: 'recording'). The text stays for the captions and the lip reading (`speechCaption`: the recording's
+  words, else the line; the playback handle's `caption`).
+- **Played.** `operator/objectHead.js` `attachHeadPlayback` sets the mouth and, with it, the expression and the emotion
+  track on the head's ARKit morph targets (`emotionMorphsAt`: each pose channel to its ARKit names by the rules' `morphs`,
+  a sided one to its Left or Right names; the key wins over the expression by its weight; while it speaks the mouth's own
+  channels take `mouthShare` of the emotion's). A head with no morph targets shows only the emotion's jaw.
+- **Saved.** 📦 Objects › Head › Speech from a recording: pick, its words, its **Emotion**, ▶ Preview, **Save with the
+  object** (`objects/panel.js` `speechFromRecording`). `objects/library.js` `saveDesign` keeps the sound file the take
+  names and drops it once the take is removed. The saved preview reads the sound back from the entry and plays it
+  with the mouth (`previewSpeech`). A take saved before WP-LIPSYNC2 has no sound: pick it again.
+- **The assistant.** `lipSyncFromAudio { object, sound | file, text, emotion, amount, play }` does the same through the
+  panel (a head face made first when the object has none).
+- **A person (human.html).** The face tab (the right pane's emotions tab) has **🗣 Speech from a recording**
+  (`ui/speechLab.js`): pick, its words, an emotion, ▶ Preview on every figure with its sound (`figure.say(track)`, the
+  emotion by `figure.feel`), 💾 Keep with him (the person bound: `&agent=` or 🧵 Strands › 💾 Save to agent;
+  `ai/agentLooksSave.js` `saveSpeechToAgent`), 📂 His speech. `faceLab.speech` is the same from the console.
+- **Limits** (kept in [known limitations](known-limitations.md)): a person's sound is kept in this browser's
+  localStorage, so at most `agentMaxBytes`; an object's at most `maxSoundBytes`; placed objects in the world play the
+  mouth on a loop without the sound.
 
 ## See also
 

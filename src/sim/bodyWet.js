@@ -26,7 +26,11 @@
  *   runoff(st, dt)                  the water and the sweat over their hold run down for dt s; → st.dripAt (drops a second)
  *   wetBody(st, v), sweatBody(st, v)  every region's wet (sweat: by where he sweats) set to v (0..1), its version stepped
  *   bodyWetTest(st, o, dt)          human.html's test: { shower (mm/h or true), effort, heat (0..1) } stepped dt s in its air
- *   RIV_N, RIV_GATE                 the rivulets' array's length (20: 5 vec4) and its gate's place (18, after the 18 regions')
+ *   RIV_N, RIV_GATE                 the rivulets' array's length (24: 6 vec4) and its gate's place (18, after the 18 regions')
+ *   RIV_WRIST                       (WP-GPUVEINS) the wrist bands' phases' place (20 his left, 21 his right: 20 + the shader's sx):
+ *                                   the arm mesh's band past the wrist (part 1, t ≥ 2) lies along the forearm but is wet as the
+ *                                   hand's region, so it runs by the hand's wet along the forearm's lie (rules rivulets.wrist)
+ *   RIV_ROWS                        its vec4 rows (6)
  *   rivuletOn(rung, R)              whether the rivulets run at this rung of the people's ladder (0 close .. 3 crowd)
  *   rivuletSpeed(wet, up, R)        m/s along the lie: down the slope (up: the lie's world-up share, -1..1), by the wet
  *   rivuletFlow(st, ups, rung, dt)  each region's phase run on for dt s (ups: per region its lie's world-up share) → st.rv
@@ -152,8 +156,10 @@ export function bodyWetTest(st, o = {}, dt = 0, R = RULES) {
 
 /* ---------------------------------------------- the rivulets running (WP-RIVULETS) ---------------------------------------------- */
 
-export const RIV_N = 20;
+export const RIV_N = 24;
 export const RIV_GATE = 18;
+export const RIV_WRIST = 20;
+export const RIV_ROWS = RIV_N / 4;
 const smooth = (a, b, x) => {
   const t = clamp01((x - a) / (b - a));
   return t * t * (3 - 2 * t);
@@ -178,9 +184,10 @@ export function rivuletSpeed(wet, up, R = RULES) {
 
 /**
  * The rivulets run on for dt s: st.rv (RIV_N floats: per region of BW_REGIONS its phase, m run along its lie, wrapped at
- * rivulets.wrap; [RIV_GATE] 1 when they run) from ups (per region its lie's world-up share, -1..1: operator/bodyWeatherFig.js
- * from his bones) and his rung of the ladder: beyond rivulets.maxRung nothing runs (the phases held, the gate 0: the shader's
- * still rivulets). → st.rv
+ * rivulets.wrap; [RIV_GATE] 1 when they run; [RIV_WRIST + side] the wrist bands', WP-GPUVEINS) from ups (per region its lie's
+ * world-up share, -1..1, at the same places as rv: the bands' their own lie's, rivulets.wrist; operator/bodyWeatherFig.js from
+ * his bones) and his rung of the ladder: beyond rivulets.maxRung nothing runs (the phases held, the gate 0: the shader's still
+ * rivulets). A band runs by its hand's wet along its own lie. → st.rv
  */
 export function rivuletFlow(st, ups, rung, dt, R = RULES) {
   const rv = (st.rv ??= new Float32Array(RIV_N));
@@ -191,6 +198,13 @@ export function rivuletFlow(st, ups, rung, dt, R = RULES) {
   for (let i = 0; i < BW_REGIONS.length; i++) {
     const v = rivuletSpeed(m[i * 4], ups?.[i] ?? 0, R);
     if (v) rv[i] = (rv[i] + v * dt) % W;
+  }
+  // (WP-GPUVEINS: the wrist bands: the hand's wet, their own lie's slope)
+  const WB = R.rivulets.wrist;
+  for (let s = 0; s < (WB?.wet?.length ?? 0); s++) {
+    const j = BW_REGIONS.indexOf(WB.wet[s]);
+    const v = j >= 0 ? rivuletSpeed(m[j * 4], ups?.[RIV_WRIST + s] ?? 0, R) : 0;
+    if (v) rv[RIV_WRIST + s] = (rv[RIV_WRIST + s] + v * dt) % W;
   }
   return rv;
 }

@@ -345,12 +345,46 @@ library files) are handed over by `ui/saveFile.js`: on a page published on claud
 `scripts/build-rig-artifact.mjs`) through the page's `downloads` capability, which asks the viewer (publish it with
 `capabilities: { downloads: true }`); anywhere else by a download link.
 
+## Saving to the project: one way everywhere (WP-SAVEUNIFORM)
+
+Every editor block that edits a rules or data file of the project saves the same way (FEAT-273; the user's rule of
+384/387, "make uniform"; the lead's sorting of 748, 755, 762, 771, 772, 2026-12-30):
+
+- **Kept in this browser at once.** Each edit is kept as it is made (the block's own store), read back when a page opens.
+- **💾 Save to the project** writes the file in the repo through the dev server: `npm run dev`, or
+  `npm run serve -- --dev-save` (`POST /__dev/rules`, scripts/devRules.mjs; only from this machine). Without the dev
+  server it says so (run `npm run dev`) and the edits stay in this browser. A save the server refuses (a value out of
+  place) is said so too.
+- **⇩ Export** is always there: the file handed over (`ui/saveFile.js`), to put in the project by hand.
+- **No automatic downloads.** No block hands a file over unless ⇩ Export is pressed.
+
+One shared helper, not one per block: `src/ui/projectSave.js` (`SAVE_LABEL`, `EXPORT_LABEL`, their tooltips,
+`saveToProject(run, { file, detail })` → saved, kept or failed with its message; `exportFile(text, name)`), on
+`src/files/rulesToProject.js` (the posts to the dev server; `DEV_SAVE_HINT`). The blocks:
+
+| Block | File | 💾 writes |
+|---|---|---|
+| ✎ Emotions (human.html, the Rig's 😀 Face) | src/files/rules/faceEmotions.json | `emotions` |
+| The Rig's ▸ Wounds (Test physics › 💥 Hit) | src/files/rules/hitMarks.json | `types`, `size`, `paint` |
+| The Story's Factions pane | src/files/rules/factions.json | `factions`, `relations` |
+| The Rig's workbench (Tuning, Layout, weights, every table; 📁 Import/Export) and 🎬 Rig events | public/examples/rigs/`<name>`.rig.json | the whole file (`POST /__dev/rules { rig, text }`: only a file the folder's index lists) |
+| The Rig's ⇪ To the project (animations) | src/files/clips.js | the library (`POST /__dev/clips`, `npm run serve -- --dev-save`) |
+
+Saved elsewhere, as before: 📦 Objects' Save to the project (`/__dev/objects`), a person's groom, face and speech into
+his agent (💾 Save to agent: the Rig's library, not a file). 📦 Objects' *Save rig file* keeps a new rig file in this
+browser (⇩ Export beside it): a new rig file joins the project by hand (its line in public/examples/rigs/index.json).
+
+The assistant's tools save the same way with `save: true`: `defineEmotion`, `tuneHitMarks`, `setFactions`,
+`setRigTuning` (once the change is in place: `saved`, or `kept: 'this browser'` with `notSaved` saying why).
+`designBody` sets the head skin's stiffness too (`skin.stiffness`: the body's `headSkin`, 762).
+`test/saveUniform.test.js`, `test/woundTune.test.js`, `test/factions.test.js`, `test/faceEdit.test.js`.
+
 ## Files
 
 - `src/files/sceneFile.js`, `project.js`, `sceneKeys.js` (the formats and the scenes by key: the game's too, so not in editor/: WP-EDITORSPLIT)
 - `src/editor/openDialog.js`, `fileMenu.js`, `versions.js`
 - `src/editor/libraryFileMenu.js`, `libraryFiles.js`, `libraryExamples.js`
-- `src/sim/bake.js` (`BAKE_VERSION`), `src/ui/saveFile.js`, `src/files/rules/weathers.json`
+- `src/sim/bake.js` (`BAKE_VERSION`), `src/ui/saveFile.js`, `src/ui/projectSave.js`, `src/files/rulesToProject.js`, `src/files/rules/weathers.json`
 - `scripts/scenes.mjs` (check, drift, export, bake, list), `scripts/sceneFiles.mjs`
 - `public/examples/` (scenes, agents, groups, stories, rigs; its README.md)
 - Tests: `test/sceneFiles.test.js`, `test/projects.test.js`, `test/projectScenes.test.js`, `test/sceneKeys.test.js`, `test/libraryFiles.test.js`,

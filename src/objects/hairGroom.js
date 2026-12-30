@@ -30,7 +30,7 @@
  */
 
 import { groomAt, normalizeGroom, resolveGroom, HUMAN_CELL } from '../sim/groom.js';
-import { pieceFaces } from './pieces.js';
+import { pieceFaces, skinRegionOf } from './pieces.js';
 import { lcg } from '../sim/rng.js';
 import { HairMask, HAIR_MASK, zoneMask, zoneGrow, zoneFields, zonesKey, paintZone, setZone, frameCell, ZONE_OPS, ZONE_BASES, FALLOFFS } from '../sim/hairMask.js';
 import OBJ_HAIR from '../files/rules/objectHair.json' with { type: 'json' };
@@ -195,6 +195,15 @@ export function objectHairSystems(entry, pieces, mesh, G) {
   const Z = G?.zones ?? {};
   const faces = new Map();
   const systems = [];
+  // (WP-FURBRUSH, the user's 649: no painted hair on the skin's bare regions, the lips, the mouth, the lids: objectHair.json bareSkin)
+  const bare = bareSkinTris(pieces, mesh);
+  // (WP-FURBRUSH, the user's 700: a zone grows only on the pieces its brush was on, its pieces; none kept: anywhere, as before)
+  const onPieces = (names) => {
+    if (!names?.length) return null;
+    const S = new Set();
+    for (const p of pieces ?? []) if (names.includes(p.name)) for (const t of pieceFaces(mesh, p)) S.add(t);
+    return S;
+  };
   const sysOf = (name, base, reg, z, tris, own) => {
     const M = z ? zoneMask(z, 'object') : null;
     let vdef = null;
@@ -202,7 +211,9 @@ export function objectHairSystems(entry, pieces, mesh, G) {
       vdef = new Uint8Array(nv);
       for (const t of tris) for (let q = 0; q < 3; q++) vdef[I[t * 3 + q]] = 1;
     }
-    systems.push({ name, base, reg, mask: M && !M.empty ? M : null, tris, vdef, rootDark: own ? reg.rootDark ?? 0 : 0, thick: own ? reg.thick ?? 1 : 1 });
+    // (WP-FURBRUSH, the user's 693: a built-in's own thickness and root darkness, as a zone of the user's own)
+    const look = own ? reg : z ?? {};
+    systems.push({ name, base, reg, mask: M && !M.empty ? M : null, tris, vdef, only: onPieces(z?.pieces), rootDark: look.rootDark ?? 0, thick: look.thick ?? 1 });
   };
   // (the hair pieces' regions first, in their pieces' order, as before; then the built-in regions painted with no piece)
   for (const [region, info] of H) {
@@ -231,6 +242,8 @@ export function objectHairSystems(entry, pieces, mesh, G) {
         cp ??= [0, 1, 2].map((k) => (P[a * 3 + k] + P[b * 3 + k] + P[c * 3 + k]) / 3);
         g = zoneGrow(S.mask, cp, def, 'object');
         for (const v of [a, b, c]) g = Math.max(g, zoneGrow(S.mask, pt(v), def, 'object'));
+        // (the paint off its pieces, or more of it on bare skin: the default there)
+        if ((S.only && !S.only.has(t)) || (bare && bare.has(t) && g > def)) g = Math.min(g, def);
       }
       if (g > bg) (best = s), (bg = g);
     }
@@ -243,6 +256,16 @@ export function objectHairSystems(entry, pieces, mesh, G) {
   return { faces, triReg, count, regions: systems.map((S) => S.name), systems };
 }
 
+/** (WP-FURBRUSH) The triangles of the pieces whose skin region is bare (objectHair.json bareSkin: the lips, the mouth, the lids), or null. */
+export function bareSkinTris(pieces, mesh) {
+  let S = null;
+  for (const p of pieces ?? []) {
+    if (!OBJ_HAIR.bareSkin?.includes(skinRegionOf(p))) continue;
+    S ??= new Set();
+    for (const t of pieceFaces(mesh, p)) S.add(t);
+  }
+  return S;
+}
 /** How much the system grows at a vertex v (or a point p on triangle t): its default and its paint; 1 with no paint. */
 function sysGrow(S, p, v = -1, t = -1) {
   if (!S?.mask) return 1;
@@ -647,10 +670,13 @@ export function newObjectZoneName(g, base = 'beard') {
  * zone, in its own frame: { groom (the object's groom cleaned), cells (changed), painted (the zone's cells) }. A new zone
  * takes `h` (its mask cell: objectZoneCell), `base` and `props`. mirror: 'x' | 'y' | 'z' | true (x) | false.
  */
-export function paintObjectZone(g, name, strokes, { mirror = 'x', base = null, props = null, h = null } = {}) {
+export function paintObjectZone(g, name, strokes, { mirror = 'x', base = null, props = null, h = null, pieces = null } = {}) {
   g = withCell(g, name, h);
   const isNew = !g?.zones?.[name];
   const r = paintZone(g ?? { v: 1 }, name, strokes, { mirror, base, props: isNew ? { ...(props ?? {}), ...(Number.isFinite(h) && h > 0 ? { h } : {}) } : null, object: true });
+  // (WP-FURBRUSH, the user's 700: painted on a piece, the zone grows on it alone: its pieces)
+  const z = r.groom.zones?.[name];
+  if (z && pieces?.length && strokes.some((S) => S.op !== 'erase')) z.pieces = [...new Set([...(z.pieces ?? []), ...pieces])].slice(0, HAIR_MASK.objectPieces);
   const groom = normalizeObjectGroom({ ...r.groom, h: g?.h ?? HUMAN_CELL, object: true });
   return { groom, cells: r.cells, painted: zoneMask(groom?.zones?.[name], 'object')?.size ?? 0 };
 }
@@ -674,9 +700,12 @@ export function setObjectZone(g, name, spec = {}) {
  * zone as one stroke (a cell takes the most any dab gives it): dabs every r × hairMask.json brush.spacing between the
  * hits, each a disc on the surface (its normal), mirrored. op: grow | shave | erase. → { groom, cells, painted }.
  */
-export function paintObjectDabs(g, name, hits, { op = 'grow', strength = HAIR_MASK.brush.strength[2], r = HAIR_MASK.brush.radius.object, falloff = 'smooth', mirror = 'x', base = null, props = null, h = null } = {}) {
+export function paintObjectDabs(g, name, hits, { op = 'grow', strength = HAIR_MASK.brush.strength[2], r = HAIR_MASK.brush.radius.object, falloff = 'smooth', mirror = 'x', base = null, props = null, h = null, pieces = null } = {}) {
   const Z = JSON.parse(JSON.stringify(withCell(g, name, h)?.zones ?? {}));
   const z = Z[name] ?? { base: HAIR_MASK.builtIn[name] ?? (ZONE_BASES.includes(base) ? base : 'beard'), ...(props ?? {}), ...(Number.isFinite(h) && h > 0 ? { h } : {}) };
+  // (WP-FURBRUSH, the user's 700: the pieces under the brush (each hit's piece, and pieces given) kept: the zone grows on those alone)
+  const on = [...new Set([...(pieces ?? []), ...(hits ?? []).map((q) => q?.piece).filter((p) => typeof p === 'string' && p)])];
+  if (on.length && op !== 'erase') z.pieces = [...new Set([...(z.pieces ?? []), ...on])].slice(0, HAIR_MASK.objectPieces);
   const M = HairMask.decode(z.mask ?? '', frameCell('object', z.h), 'object');
   M.begin(ZONE_OPS.includes(op) ? op : 'grow', strength);
   const ax = axisOf(mirror);

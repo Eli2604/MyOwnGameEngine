@@ -63,8 +63,11 @@ const ZONE_BASE_LABELS = ZONE_BASES.map((b) => [b, { scalp: 'head hair', beard: 
 import { headPiecesOf, hasHeadPiece, objectHeadContext, normalizeObjectHead, objectHeadStored, resolveObjectHead, objectHeadFaces, simpleHeadRig, morphNamesOf, jawVertices, normalizeSpeechTrack } from './headFace.js';
 import { generateTreeMesh, TREE_DEFAULTS } from './treeGen.js';
 import { attachHeadPlayback, disposeObjectHead } from '../operator/objectHead.js';
+import { SPEECH, speechSoundName, soundMime, speechEmotions, speechCaption, speechMouth } from '../audio/speechTake.js';
+import { emotionNames } from '../sim/faceEmotions.js';
 import { groomTab } from '../rig/groomPanel.js';
 import { GARMENT_KINDS, GARMENT_KIND_KEYS, normalizeGarment, garmentTagFor } from './garmentTag.js';
+import { subjectOptions } from './pictureSubject.js';
 import { objectLooks, objectCoats } from './objectLooks.js';
 import { PART_MATERIALS, COLLISION_MODES, normalizeEntry } from '../models/modelLibrary.js';
 import { openOverlay } from '../ui/overlay.js';
@@ -385,8 +388,11 @@ export function mountObjectsPanel(root, o = {}) {
     return prep;
   }
   const rigName = () => String(D.entry?.name ?? 'object').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'object';
-  /** The prepared rig saved as a rig file (FEAT-211: the assistant's saveObjectRig too; download: false keeps it in this browser only). */
-  function saveRigFile({ download = true } = {}) {
+  /**
+   * The prepared rig saved as a rig file, kept in this browser (FEAT-211: the assistant's saveObjectRig too); download:
+   * true (⇩ Export) hands it over too. WP-SAVEUNIFORM: never downloaded by itself.
+   */
+  function saveRigFile({ download = false } = {}) {
     const prep = D.rigPrep?.object === D.entry?.id ? D.rigPrep : prepRig();
     if (!prep) return null;
     const file = rigFileOfObject(prep);
@@ -401,7 +407,7 @@ export function mountObjectsPanel(root, o = {}) {
     return { name, file };
   }
   /** A group of three of it with its rig (FEAT-211: the assistant's makeObjectRigGroup too); its rig file saved first when it has none. */
-  function makeRigGroup({ download = true } = {}) {
+  function makeRigGroup({ download = false } = {}) {
     // (its rig file as saved, when it is this object's and its prepared rig is still there)
     const F = D.rigFile === rigName() && D.rigPrep?.object === D.entry?.id ? { name: D.rigFile } : saveRigFile({ download });
     if (!F) return null;
@@ -825,7 +831,8 @@ export function mountObjectsPanel(root, o = {}) {
       const rigTools = mk('div', 'tools');
       rigTools.append(
         btn('Prepare rig', () => prepRig(), 'Bones for its pivots, chains for what bends, cloth pinned, lines tied (a ship’s shrouds and stays too)', '', 'objRigPrep'),
-        btn('Save rig file', () => saveRigFile(), 'The rig as a rig file (the Rig’s format: open it in 🎬 Rig events, edit its Skeleton & IK), kept in this browser and downloaded', '', 'objRigSave'),
+        btn('Save rig file', () => saveRigFile(), 'The rig as a rig file (the Rig’s format: open it in 🎬 Rig events, edit its Skeleton & IK), kept in this browser (⇩ Export hands it over)', '', 'objRigSave'),
+        btn('⇩ Export', () => saveRigFile({ download: true }), 'Its rig file handed over as a file (to put in public/examples/rigs/ with its line in index.json)', '', 'objRigExport'),
         btn('Make group', () => makeRigGroup(), 'A group of three of it with its rig (👥 Groups: a grove, a platoon, a squadron)', '', 'objRigGroup'),
       );
       list.append(rigTools);
@@ -1729,11 +1736,22 @@ export function mountObjectsPanel(root, o = {}) {
       o.onGroomLive?.(D);
     }
   }
+  // (WP-FURBRUSH, the user's 700: the piece under the brush: the zone grows on the pieces its brush was on alone)
+  let triPiece = null;
+  const pieceAt = (tri) => {
+    if (!Number.isInteger(tri)) return null;
+    if (triPiece?.mesh !== D.mesh || triPiece.entry !== D.entry?.pieces) {
+      const map = new Map();
+      for (const p of piecesOf(D.entry, D.mesh)) for (const t of pieceFaces(D.mesh, p)) if (!map.has(t)) map.set(t, p.name);
+      triPiece = { mesh: D.mesh, entry: D.entry?.pieces, map };
+    }
+    return triPiece.map.get(tri) ?? null;
+  };
   function zoneDown(R) {
     if (!zoneState().on || !D.entry || !D.mesh) return false;
     const hit = o.groomPick?.(R) ?? null;
     if (!hit) return false;
-    zoneStroke = { g0: D.entry.groom ?? null, hits: [{ p: hit.p, n: hit.n }], cells: 0 };
+    zoneStroke = { g0: D.entry.groom ?? null, hits: [{ p: hit.p, n: hit.n, piece: pieceAt(hit.tri) }], cells: 0 };
     zonePaint(false);
     return true;
   }
@@ -1743,7 +1761,7 @@ export function mountObjectsPanel(root, o = {}) {
     if (!hit) return;
     const last = zoneStroke.hits[zoneStroke.hits.length - 1];
     if (Math.hypot(hit.p[0] - last.p[0], hit.p[1] - last.p[1], hit.p[2] - last.p[2]) < zoneRadius() * OBJECT_HAIR_MASK.brush.spacing) return;
-    zoneStroke.hits.push({ p: hit.p, n: hit.n });
+    zoneStroke.hits.push({ p: hit.p, n: hit.n, piece: pieceAt(hit.tri) });
     zonePaint(false);
   }
   function zoneUp() {
@@ -1890,7 +1908,8 @@ export function mountObjectsPanel(root, o = {}) {
     to.append(mk('p', 'hint', HF.morphs.length ? HF.morphs.join(', ') : 'none (the simple jaw, lids and eyes rig is used)'));
     to.append(mk('div', 'lab', 'Expression'));
     const expr = mk('select');
-    for (const e of ['calm','joy','surprise','anger','fear','pain','shout','disgust','asleep','dead']) {
+    // (the emotions' table, sim/faceEmotions.js: the built-in ones and those made in ✎ Emotions, WP-LIPSYNC2)
+    for (const e of emotionNames()) {
       const o = mk('option'); o.value = e; o.textContent = e; if (e === HF.expression) o.selected = true; expr.append(o);
     }
     expr.addEventListener('change', () => {
@@ -1936,9 +1955,110 @@ export function mountObjectsPanel(root, o = {}) {
     to.append(mk('p', 'hint', 'Head section (FEAT-213): morph targets listed; a stored track or a recorded speech line played on the Objects stage.'));
   }
   /**
-   * Speech from a recording (FEAT-213, WP-LIPAUDIO): a WAV (a Voicebox line saved as one too) read in the browser →
-   * Rhubarb's mouth shapes → viseme keys (audio/lipAudio.js), optionally on its words; previewed with its sound on the
-   * stage; saved with the object as headFace.audioTrack (keys only: playback needs no sound and no analysis).
+   * A recording made the head's speech, kept with the object (WP-LIPSYNC2, FEAT-213; the assistant's lipSyncFromAudio too): its
+   * sound a file of the entry (speech-<its name>: models.json carries it into the project), its text (the captions and the
+   * lip reading), its mouth keys (audio/lipAudio.js) and its emotion track (the emotion keys: o.emotions, or o.emotion over
+   * the whole line). The recording drives the mouth where a speech line is stored too. o: { bytes (Uint8Array | ArrayBuffer),
+   * name, mime, text, emotion, amount, emotions }. A head face is made first when it has none. → { take, track } (the saved
+   * take, the analysis with its Rhubarb runs).
+   */
+  async function speechFromRecording(o2 = {}) {
+    if (!D.entry || !D.mesh) throw new Error('Open an object with a head piece in 📦 Objects first.');
+    if (!D.entry.headFace && !makeHeadFace()) throw new Error(`${D.entry.name}: no head piece (name a piece head, face or skull, or tag it head).`);
+    const bytes = o2.bytes instanceof Uint8Array ? o2.bytes : new Uint8Array(o2.bytes ?? 0);
+    if (!bytes.length) throw new Error('No sound given.');
+    if (bytes.length > SPEECH.maxSoundBytes) throw new Error(`${o2.name ?? 'The sound'}: ${Math.round(bytes.length / 1e6)} MB, more than the ${Math.round(SPEECH.maxSoundBytes / 1e6)} MB kept with an object.`);
+    const name = String(o2.name ?? 'line.wav');
+    const { decodeRecording, lipTrackFromAudio } = await import('../audio/lipAudio.js');
+    const rec = await decodeRecording(bytes);
+    const text = String(o2.text ?? '').trim();
+    const track = lipTrackFromAudio(rec.data, rec.sr, { text, src: name });
+    const sound = speechSoundName(name, o2.mime);
+    const mime = soundMime(name, o2.mime);
+    const take = normalizeSpeechTrack({ ...track, sound, mime, emotion: o2.emotion ?? null, emotions: speechEmotions(o2, track.dur) });
+    if (!take) throw new Error(`${name}: nothing heard in it.`);
+    const old = D.entry.headFace?.audioTrack?.sound ?? null;
+    await store.putFiles(D.entry.id, [{ name: sound, data: bytes }]);
+    const files = [...(D.entry.files ?? []).filter((f) => f.name !== sound && f.name !== old), { name: sound, type: mime, size: bytes.length }];
+    D.entry = normalizeEntry({ ...D.entry, files, headFace: normalizeObjectHead({ ...(D.entry.headFace ?? {}), audioTrack: take }) });
+    D.lipRec = { name, sr: rec.sr, data: rec.data, text, track, bytes, mime, emotion: take.emotion ?? D.lipRec?.emotion ?? '' };
+    await touch(true);
+    o.onMesh?.(D, 'regions');
+    o.onHeadLive?.(D);
+    draw();
+    return { take, track };
+  }
+  /** The saved take's emotion (WP-LIPSYNC2): one emotion over the whole line ('' or calm: none), kept with the object. */
+  function setSpeechEmotion(emotion, amount = null) {
+    const A = D.entry?.headFace?.audioTrack;
+    if (!A) return null;
+    const emotions = speechEmotions({ emotion, amount }, A.dur);
+    const { emotion: _e, emotions: _k, ...rest } = A;
+    const take = normalizeSpeechTrack({ ...rest, ...(emotions.length ? { emotion, emotions } : {}) });
+    D.entry = normalizeEntry({ ...D.entry, headFace: normalizeObjectHead({ ...(D.entry.headFace ?? {}), audioTrack: take }) });
+    touch(true);
+    o.onMesh?.(D, 'regions');
+    o.onHeadLive?.(D);
+    return take;
+  }
+  /** The saved take's sound (WP-LIPSYNC2): { data (mono), sr } from the entry's file, or null (none kept, or not read). */
+  async function speechSound() {
+    const A = D.entry?.headFace?.audioTrack;
+    if (!A?.sound || !D.entry) return null;
+    const f = (await store.files(D.entry.id)).find((q) => q.name === A.sound);
+    if (!f) return null;
+    const { decodeRecording } = await import('../audio/lipAudio.js');
+    return decodeRecording(f.data).catch(() => null);
+  }
+  /**
+   * The head's speech played once on the stage with its sound (WP-LIPSYNC2: the saved take's sound read from the entry's
+   * file; a recording picked and not saved yet, its own). → whether it played (an object on the stage).
+   */
+  async function previewSpeech({ track = null, data = null, sr = 0 } = {}) {
+    const view = typeof o.view === 'function' ? o.view() : null;
+    if (!view || !D.entry || !D.mesh) return say('Open the object on the stage first.'), false;
+    const saved = D.entry.headFace?.audioTrack ?? null;
+    let T = track ?? saved;
+    if (!T) return say('Pick a recording first.'), false;
+    if (!data && T === saved) {
+      const S = await speechSound();
+      if (S) (data = S.data), (sr = S.sr);
+    }
+    let t0 = performance.now();
+    try {
+      const AC = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+      if (data && AC) {
+        D.lipCtx ??= new AC();
+        const ctx = D.lipCtx;
+        ctx.resume?.();
+        const buf = ctx.createBuffer(1, data.length, sr);
+        buf.copyToChannel(data, 0);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        D.lipSrc?.stop?.();
+        D.lipSrc = src;
+        src.start();
+        t0 += (ctx.baseLatency ?? 0) * 1000;
+      }
+    } catch (e) {
+      console.warn('recording preview sound', e);
+    }
+    const pieces = piecesOf(D.entry, D.mesh);
+    const H = resolveObjectHead(D.entry, pieces, D.mesh);
+    // (a picked recording's analysis with the saved take's emotion track, when it has none of its own)
+    if (T !== saved && !T.emotions && saved?.emotions) T = { ...T, emotions: saved.emotions };
+    D.lipPreview?.stop?.();
+    D.lipPreview = attachHeadPlayback(view, H, { loop: false, track: T, t0, jaw: jawVertices(D.entry, pieces, D.mesh) });
+    const cap = T.text || speechCaption(D.entry.headFace);
+    say(`▶ ${T.src ?? 'the line'}${data ? ' with its sound' : ' (no sound kept: the mouth only)'}${cap ? `: “${cap.slice(0, 80)}”` : ''}.`);
+    return true;
+  }
+  /**
+   * Speech from a recording (FEAT-213, WP-LIPAUDIO; WP-LIPSYNC2 kept with the object): a recording (a WAV, a Voicebox line
+   * saved as one; another format the browser decodes) read in the browser → Rhubarb's mouth shapes → viseme keys
+   * (audio/lipAudio.js), optionally on its words, with an emotion over the line; previewed with its sound on the stage;
+   * saved with the object: its sound a file of the entry, its words, its mouth keys and its emotion track (speechFromRecording).
    */
   function drawSpeechFromRecording(to, pieces) {
     to.append(mk('div', 'lab', 'Speech from a recording'));
@@ -1955,16 +2075,17 @@ export function mountObjectsPanel(root, o = {}) {
     to.append(filePick('Pick a recording (WAV)…', '.wav,audio/wav,audio/x-wav,audio/*', false, async ([f]) => {
       try {
         const { decodeRecording } = await import('../audio/lipAudio.js');
-        const rec = await decodeRecording(await f.arrayBuffer());
-        D.lipRec = { name: f.name, sr: rec.sr, data: rec.data, text: D.lipRec?.text ?? '', track: null };
+        const bytes = new Uint8Array(await f.arrayBuffer());
+        const rec = await decodeRecording(bytes);
+        D.lipRec = { name: f.name, mime: f.type || null, bytes, sr: rec.sr, data: rec.data, text: D.lipRec?.text ?? '', emotion: D.lipRec?.emotion ?? saved?.emotion ?? '', track: null };
         await analyse();
       } catch (e) {
         say(`Could not read ${f.name}: ${e?.message ?? e}`);
       }
-    }, 'objHeadRecPick', 'A recorded line (WAV; another format the browser decodes): its sound read here, no program installed'));
+    }, 'objHeadRecPick', 'A recorded line (WAV; another format the browser decodes): its sound read here, no program installed; saved, kept with the object'));
     const words = mk('input');
     words.type = 'text';
-    words.placeholder = 'Its words (optional: the mouth follows their spelling, timed by the sound)';
+    words.placeholder = 'Its words (optional: the captions, the lip reading; the mouth follows their spelling, timed by the sound)';
     words.value = L?.text ?? saved?.text ?? '';
     words.dataset.id = 'objHeadRecText';
     words.addEventListener('change', () => {
@@ -1972,61 +2093,57 @@ export function mountObjectsPanel(root, o = {}) {
       analyse();
     });
     to.append(words);
+    // (WP-LIPSYNC2: the line's emotion, the emotion keys over it; changed on a saved take at once)
+    const emo = mk('select');
+    emo.dataset.id = 'objHeadRecEmotion';
+    emo.title = 'The emotion over the line (the emotion keys, sim/emotionKeys.js): the brows, lids, cheeks and mouth corners on the head\'s morph targets, beside its expression';
+    const cur = L?.emotion ?? saved?.emotion ?? '';
+    for (const e of ['', ...emotionNames().filter((n) => n !== 'calm')]) {
+      const op = mk('option');
+      op.value = e;
+      op.textContent = e || 'no emotion (its expression)';
+      if (e === cur) op.selected = true;
+      emo.append(op);
+    }
+    emo.addEventListener('change', () => {
+      D.lipRec = { ...(D.lipRec ?? {}), emotion: emo.value };
+      if (saved && !L?.track) setSpeechEmotion(emo.value);
+    });
+    to.append(field('Emotion', emo));
     const T = L?.track ?? null;
     if (T) to.append(mk('p', 'hint', `${L.name}: ${T.keys.length} keys over ${T.dur.toFixed(2)} s; Rhubarb shapes ${T.shapes.map((r) => r.s).slice(0, 30).join(' ')}${T.shapes.length > 30 ? ' …' : ''}`));
-    const preview = (track, data, sr) => {
-      const view = typeof o.view === 'function' ? o.view() : null;
-      if (!view) return say('Open the object on the stage first.');
-      let t0 = performance.now();
-      try {
-        const AC = globalThis.AudioContext ?? globalThis.webkitAudioContext;
-        if (data && AC) {
-          D.lipCtx ??= new AC();
-          const ctx = D.lipCtx;
-          ctx.resume?.();
-          const buf = ctx.createBuffer(1, data.length, sr);
-          buf.copyToChannel(data, 0);
-          const src = ctx.createBufferSource();
-          src.buffer = buf;
-          src.connect(ctx.destination);
-          src.start();
-          t0 += (ctx.baseLatency ?? 0) * 1000;
-        }
-      } catch (e) {
-        console.warn('recording preview sound', e);
-      }
-      const H = resolveObjectHead(D.entry, pieces, D.mesh);
-      D.lipPreview?.stop?.();
-      D.lipPreview = attachHeadPlayback(view, H, { loop: false, track, t0, jaw: jawVertices(D.entry, pieces, D.mesh) });
-    };
     const row = mk('div', 'row');
     row.append(btn('▶ Preview', () => {
-      if (T) preview(T, L.data, L.sr);
-      else if (saved) preview(saved, null, 0);
+      const emotions = speechEmotions({ emotion: D.lipRec?.emotion ?? '' }, T?.dur ?? 0);
+      if (T) previewSpeech({ track: emotions.length ? { ...T, emotions } : T, data: L.data, sr: L.sr });
+      else if (saved) previewSpeech();
       else say('Pick a recording first.');
-    }, 'Its sound and the mouth once on the stage (a saved track: the mouth only, its sound is not kept)', '', 'objHeadRecPreview'));
-    row.append(btn('Save with the object', () => {
-      const S = normalizeSpeechTrack(T);
-      if (!S) return say('Pick a recording first (nothing heard in it?).');
-      D.entry = normalizeEntry({ ...D.entry, headFace: normalizeObjectHead({ ...(D.entry.headFace ?? {}), audioTrack: S }) });
-      touch(true);
-      o.onMesh?.(D, 'regions');
-      o.onHeadLive?.(D);
-      say(`Saved: ${S.keys.length} mouth keys over ${S.dur.toFixed(1)} s from ${S.src ?? 'the recording'}; it plays on the head in place of the speech line.`);
-      draw();
-    }, 'The track (its keys, not the sound) kept on the object: the head plays it wherever the object stands', '', 'objHeadRecSave'));
+    }, 'Its sound and the mouth (and its emotion) once on the stage; a saved line\'s sound is read from the object', '', 'objHeadRecPreview'));
+    row.append(btn('Save with the object', async () => {
+      if (!L?.bytes) return say('Pick a recording first.');
+      try {
+        const { take } = await speechFromRecording({ bytes: L.bytes, name: L.name, mime: L.mime, text: L.text ?? '', emotion: L.emotion || null });
+        say(`Saved with the object: its sound (${take.sound}), ${take.keys.length} mouth keys over ${take.dur.toFixed(1)} s${take.text ? ', its words' : ''}${take.emotion ? `, ${take.emotion}` : ''}; the recording drives the mouth.`);
+      } catch (e) {
+        say(`Not saved: ${e?.message ?? e}`);
+      }
+    }, 'Its sound (a file of the object, in the project with it), its words, its mouth keys and its emotion kept with the object: the head plays them wherever it stands', '', 'objHeadRecSave'));
     if (saved) {
       row.append(btn('Remove', () => {
         const { audioTrack, ...rest } = D.entry.headFace ?? {};
-        D.entry = normalizeEntry({ ...D.entry, headFace: normalizeObjectHead(rest) });
+        // (its sound goes with it: saveDesign keeps only the file the take names)
+        D.entry = normalizeEntry({ ...D.entry, files: (D.entry.files ?? []).filter((f) => f.name !== audioTrack?.sound), headFace: normalizeObjectHead(rest) });
         touch(true);
         o.onMesh?.(D, 'regions');
         o.onHeadLive?.(D);
         draw();
-      }, 'The saved recording track taken off (the speech line plays again)', '', 'objHeadRecRemove'));
+      }, 'The saved recording taken off with its sound (the speech line plays again)', '', 'objHeadRecRemove'));
     }
     to.append(row);
-    to.append(mk('p', 'hint', saved ? `Saved track: ${saved.keys.length} keys over ${saved.dur.toFixed(1)} s${saved.src ? ` (${saved.src})` : ''}${saved.text ? `, on “${saved.text.slice(0, 60)}”` : ''}.` : 'No recording saved: the speech line plays.'));
+    const mouth = speechMouth(D.entry.headFace);
+    const cap = speechCaption(D.entry.headFace);
+    to.append(mk('p', 'hint', saved ? `Saved: ${saved.keys.length} keys over ${saved.dur.toFixed(1)} s${saved.src ? ` (${saved.src})` : ''}${saved.sound ? `, its sound kept (${saved.sound})` : ', no sound kept (saved before WP-LIPSYNC2: pick it again)'}${saved.emotion ? `, ${saved.emotion}` : ''}.` : 'No recording saved: the speech line plays.'));
+    if (mouth) to.append(mk('p', 'hint', `The mouth: ${mouth === 'recording' ? 'the recording' : 'the speech line'}${cap ? `; captions and lip reading: “${cap.slice(0, 80)}”` : ''}.`));
   }
   function drawGroom(to) {
     if (!D.entry || !D.mesh) {
@@ -2821,9 +2938,97 @@ export function mountObjectsPanel(root, o = {}) {
     return { ...R, from: pose ? 'photo' : 'mesh', summary: `${R.summary} Its joints from ${pose ? 'the photo’s pose' : `its 3D model${why}`}.` };
   }
   const rigPersonLabel = (id) => (cutouts.has(id) ? '🧍 Rig as a person (from the photo)' : '🧍 Rig as a person (from the 3D model)');
+  // (what each model made from a picture in this session shows, by its id: WP-PICPERSON; never saved, as its cut-out)
+  const subjects = new Map();
+  /**
+   * What the picture of model id shows (WP-PICPERSON, objects/pictureSubject.js): MediaPipe's Pose Landmarker on its
+   * cut-out (objects/photoPose.js; o.subjectPose(bytes) instead when given: the tests) finding a whole person → a
+   * person; else its mesh's shape nearest a library species → an animal; else an object. choice: the user's ('auto':
+   * the found one; 'person', 'animal:<species>', 'object'). Kept for the session. → classifySubject's.
+   */
+  async function findSubject(id = D.entry?.id, { choice = 'auto' } = {}) {
+    if (!id) throw new Error('No object open.');
+    const PS = await import('./pictureSubject.js');
+    let rec = subjects.get(id);
+    if (!rec) {
+      const bytes = cutouts.get(id) ?? null;
+      let pose = null, px = null, poseWhy = '';
+      if (bytes) {
+        const { imagePixels } = await import('./photo.js');
+        px = await imagePixels(new Blob([bytes], { type: 'image/png' }), 1024).catch(() => null);
+        pose = await (o.subjectPose ? o.subjectPose(bytes) : import('./photoPose.js').then((PP) => PP.poseOfPicture(bytes))).catch((e) => ((poseWhy = e.message), null));
+      } else poseWhy = 'not made from a picture in this session';
+      const Dd = await loadDesign(store, id).catch(() => null);
+      const shape = Dd?.mesh?.pos && Dd.mesh.idx ? PS.meshShape(Dd.mesh.pos, Dd.mesh.idx) : null;
+      const E = await store.get(id);
+      rec = { pose, px, poseWhy, shape, size: E?.shape?.size ?? null, c: null };
+      subjects.set(id, rec);
+    }
+    rec.c = PS.classifySubject({ pose: rec.pose, shape: rec.shape, choice }, PS.SUBJECT_RULES);
+    return rec.c;
+  }
+  /**
+   * Make what the picture of model id shows (WP-PICPERSON): a person, the blank person shaped by the picture and dressed
+   * in the library's garments matched to it, into the agents' library (ai/agents.js; the model only a guide); an animal,
+   * the species' agent with its coat nearest the picture's colour, into the agents' library; an object: the model as
+   * it is. choice: as findSubject's (none: the one found, or chosen before). → { kind, species, agent, garments, summary }.
+   */
+  async function makeFromPicture(id = D.entry?.id, { choice = null, name = null, height = null } = {}) {
+    const c = choice || !subjects.get(id)?.c ? await findSubject(id, { choice: choice ?? 'auto' }) : subjects.get(id).c;
+    const rec = subjects.get(id);
+    const PS = await import('./pictureSubject.js');
+    const A = await import('../ai/agents.js');
+    const E = await store.get(id);
+    const base = name ?? E?.name ?? 'From a picture';
+    const lib = A.loadLibrary();
+    if (c.kind === 'person') {
+      if (!rec.pose) throw new Error(`A person is shaped by the picture's pose, and there is none (${rec.poseWhy || 'no whole person found'}).`);
+      const sz = rec.size;
+      const shaped = PS.shapePerson(rec.pose, rec.px, { height: height ?? undefined, guide: sz ? { depth: Math.min(sz[0], sz[2]), height: sz[1] } : null });
+      const dressed = rec.px ? PS.dressPerson(rec.pose, rec.px, shaped) : null;
+      const agent = A.blankPerson(PS.personOver(shaped, dressed, { name: A.uniqueName(lib, base), blankLooks: A.BLANK_PERSON?.looks ?? {}, from: E?.name ?? null }));
+      A.putAgent(lib, agent);
+      A.saveLibrary(lib);
+      const worn = (dressed?.garments ?? []).map((g) => `${g.n.toLowerCase()} ${g.col}`).join(', ');
+      return { kind: 'person', agent, garments: dressed?.garments ?? [], summary: `${agent.name}: the blank person, ${shaped.numbers.stature} m, ${shaped.looks.skin} skin, ${shaped.looks.hair ?? 'short'} hair${worn ? `, dressed in ${worn}` : ''}; in the agents' library (🦴 Rig).` };
+    }
+    if (c.kind === 'animal') {
+      const a = PS.animalOf(c.species, rec?.px ?? null, { name: A.uniqueName(lib, `${base}`), height }, PS.SUBJECT_RULES);
+      const agent = A.normalizeAgent(a.agent);
+      A.putAgent(lib, agent);
+      A.saveLibrary(lib);
+      return { kind: 'animal', species: c.species, agent, summary: `${agent.name}: the library's ${PS.SUBJECT_RULES.species[c.species].label.toLowerCase()}${a.coat ? `, its ${a.coat} coat` : ''}; in the agents' library (🦴 Rig).` };
+    }
+    return { kind: 'object', summary: `${E?.name ?? 'It'}: kept as an object (the model as made).` };
+  }
+  /** The import's choice of what the picture shows (person, animal: its species, object), the found one picked. */
+  function drawSubject(to, E) {
+    const rec = subjects.get(E.id);
+    if (!rec?.c) return;
+    to.append(mk('div', 'lab', 'What the picture shows'));
+    const c = rec.c;
+    const row = mk('div', 'row');
+    row.dataset.id = 'objPictureSubject';
+    const value = c.kind === 'animal' ? `animal:${c.species}` : c.kind;
+    const opts = subjectOptions(c).map((q) => [q.value, `${q.label}${q.found ? ' (found)' : ''}`]);
+    row.append(
+      select(opts, value, (v) => findSubject(E.id, { choice: v }).then(draw), 'objPictureSubjectKind'),
+      btn('Make it', async () => {
+        say('Making it from the picture…');
+        try {
+          say((await makeFromPicture(E.id)).summary);
+        } catch (e) {
+          say(`Could not make it: ${e.message}`);
+        }
+      }, 'A person: the blank person shaped by the picture, dressed in the library’s garments matched to it, into the agents’ library; an animal: the species’ agent with the picture’s colours; an object: kept as it is', '', 'objPictureMake'),
+    );
+    to.append(row);
+    to.append(mk('p', 'hint', c.found.why));
+  }
   /** How it moves (objects/motionEdit.js): rigged as a four-legged animal, or swaying in the wind. */
   function drawMotion(to, E) {
     const kind = E.kind ?? (E.rig ? 'creature' : 'thing');
+    drawSubject(to, E);
     to.append(mk('div', 'lab', 'Rig and motion'));
     to.append(btn('🦴 Prepare for the Rig…', () => openRigDialog(E, kind), 'Choose what kind of motion this object needs, apply a skeleton or pivot rig, and open it in the Rig navigation', 'big', 'objOpenRig'));
     const run = async (what, f) => {
@@ -3092,9 +3297,10 @@ export function mountObjectsPanel(root, o = {}) {
   /**
    * file (an image) → a new object: cut out here, made by the TRELLIS.2 server (local, or a rented GPU
    * server when photo.allowRemote is ticked), imported as its GLB.
-   * o: { matte, bg, tol, res, server, allowRemote, name }. → { entry, how, seconds } (throws; the panel says it too).
+   * o: { matte, bg, tol, res, server, allowRemote, name, subject (what it shows: 'auto' | 'person' | 'animal:<species>' |
+   * 'object'; WP-PICPERSON) }. → { entry, how, seconds, subject (findSubject's) } (throws; the panel says it too).
    */
-  async function modelFromPhoto(file, { matte = 'auto', bg = null, tol = 0.2, res = 512, server = photo.server, allowRemote = photo.allowRemote, name = null } = {}) {
+  async function modelFromPhoto(file, { matte = 'auto', bg = null, tol = 0.2, res = 512, server = photo.server, allowRemote = photo.allowRemote, name = null, subject: subjectChoice = null } = {}) {
     if (photo.busy) throw new Error('A model is being made already (📦 Objects › Import/Export: Stop).');
     const G = await import('./generate.js');
     const P = await import('./photo.js');
@@ -3118,8 +3324,12 @@ export function mountObjectsPanel(root, o = {}) {
       // (the cut-out kept for this session only: a person in it is rigged from its pose on a click, 🧍 Rig as a person;
       // MediaPipe is fetched from its CDN then, never by itself on import: FEAT-166)
       if (entry?.id) cutouts.set(entry.id, new Uint8Array(await png.arrayBuffer()));
-      say(`Made from ${file.name ?? 'the picture'} (background: ${how}) in ${seconds} s by TRELLIS.2. A person? Physics › 🧍 Rig as a person fits its skeleton to the picture’s pose.`);
-      return { entry, how, seconds, cutout: png };
+      // (what it shows, found on import: WP-PICPERSON, the user's answer 717; shown as a choice in Physics › What the picture shows)
+      const subject = entry?.id ? await findSubject(entry.id, { choice: subjectChoice ?? 'auto' }).catch((e) => (console.warn('the picture’s subject', e), null)) : null;
+      const shows = subject ? (subject.kind === 'animal' ? `an animal (${subject.species})` : `a${subject.kind === 'object' ? 'n' : ''} ${subject.kind}`) : null;
+      say(`Made from ${file.name ?? 'the picture'} (background: ${how}) in ${seconds} s by TRELLIS.2.${shows ? ` It shows ${shows}: Physics › What the picture shows to change it and make it.` : ''}`);
+      if (entry?.id && D.entry?.id === entry.id) draw();
+      return { entry, how, seconds, cutout: png, subject };
     } catch (e) {
       say(e?.name === 'AbortError' ? 'Stopped waiting (the server finishes its job; it is dropped).' : `Could not make it: ${e.message}`);
       throw e;
@@ -3504,6 +3714,11 @@ export function mountObjectsPanel(root, o = {}) {
     makeGroom,
     makeHeadFace,
     head: () => D.entry?.headFace ?? null,
+    // (WP-LIPSYNC2: a recording kept with the object, its emotion, its sound, played with it: the assistant's lipSyncFromAudio)
+    speechFromRecording,
+    setSpeechEmotion,
+    speechSound,
+    previewSpeech,
     headPlayback: () => D.headPlayback ?? null,
     closeGroom,
     // (the 🌱 brush first when it is on: FEAT-422)
@@ -3535,6 +3750,10 @@ export function mountObjectsPanel(root, o = {}) {
     openImport,
     modelFromPhoto,
     rigPerson,
+    // (WP-PICPERSON: what a picture shows, and what is made of it)
+    findSubject,
+    makeFromPicture,
+    subjects,
     // (the cut-outs of this session's models made from photos, by id: FEAT-166)
     cutouts,
     saveProject,

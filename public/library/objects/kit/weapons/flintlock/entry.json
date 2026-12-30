@@ -1,0 +1,1353 @@
+{
+ "id": "kit/weapons/flintlock",
+ "name": "Flintlock pistol",
+ "tags": [
+  "gear",
+  "weapon",
+  "pistol",
+  "flintlock",
+  "wood",
+  "steel"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 25776
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 18444
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 6952
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.01
+ },
+ "parts": [
+  {
+   "name": "object / Stock",
+   "color": "#ffffff",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#4a2c18",
+    "draw": {
+     "color": "#4a2c18",
+     "rough": 0.55
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Butt cap",
+   "color": "#9a7a3a",
+   "material": "brass",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "brass",
+    "kind": "brass",
+    "color": "#9a7a3a",
+    "draw": {
+     "color": "#9a7a3a"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Barrel",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#5d6064",
+    "draw": {
+     "color": "#5d6064",
+     "rough": 0.45
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Muzzle ring",
+   "color": "#9a7a3a",
+   "material": "brass",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "brass",
+    "kind": "brass",
+    "color": "#9a7a3a",
+    "draw": {
+     "color": "#9a7a3a"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Lock",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#5d6064",
+    "draw": {
+     "color": "#5d6064",
+     "rough": 0.45
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Trigger guard",
+   "color": "#9a7a3a",
+   "material": "brass",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "brass",
+    "kind": "brass",
+    "color": "#9a7a3a",
+    "draw": {
+     "color": "#9a7a3a"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Trigger",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#5d6064",
+    "draw": {
+     "color": "#5d6064",
+     "rough": 0.45
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Ramrod",
+   "color": "#ffffff",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#4a2c18",
+    "draw": {
+     "color": "#4a2c18",
+     "rough": 0.55
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 1.2,
+ "shape": {
+  "min": [
+   0.20200000703334808,
+   -0.14419999718666077,
+   -0.017999999225139618
+  ],
+  "max": [
+   0.5199999809265137,
+   0.042147018015384674,
+   0.017999999225139618
+  ],
+  "size": [
+   0.3179999738931656,
+   0.18634701520204544,
+   0.035999998450279236
+  ],
+  "cell": 0.01,
+  "origin": [
+   0.20099999397993087,
+   -0.14602648958563805,
+   -0.02
+  ],
+  "n": [
+   32,
+   19,
+   4
+  ],
+  "cells": "AQADAhwABAIBARsAAgIEARsABgEbAAUBGwAGARsABQEbAAYBGwAGARsABQEbAAYBGwAFARoACwEVABkBBwAZAQcAGQECBB8AAQRAAAUCGwAEAgEBGwACAgIBAQIBARoAAQICAQICAQEcAAUBGwAGARsABQEbAAYBGwAGARsABQEbAAYBAgYZAAIBAQYCAQEHAQYYAAsBDggHABkBBwADAQIDAQEEAwEBDQMBAQIDBQAZAQIDCAAYA0AABQIbAAQCAQEbAAICAgEBAgEBGgABAgIBAgIBARwABQEbAAYBGwAFARsABgEbAAYBGwAFARsABgECBhkAAgEBBgIBAQcCBhcACwEOCAcAGQEHAAMBAgMBAQQDAQENAwEBAgMFABkBAgMIABgDCQACBQEAAgUaAAIFAwABBRMAAwIcAAQCAQEbAAICBAEbAAYBGwAFARsABgEbAAUBGwAGARsABgEbAAUBGwAGARsABQEaAAsBFQAZAQcAGQEHABkBAgQIAAgFDwABBAkAAgUBAAIFGgACBQMAAQUSAA==",
+  "count": 725,
+  "hull": [
+   [
+    -0.70984,
+    0.70437,
+    0,
+    -0.17822
+   ],
+   [
+    -0.91412,
+    0.40543,
+    0,
+    -0.23402
+   ],
+   [
+    0.02189,
+    0,
+    -0.99976,
+    0.02294
+   ],
+   [
+    0.27685,
+    -0.10942,
+    0.95466,
+    0.15141
+   ],
+   [
+    0.045,
+    0.12804,
+    0.99075,
+    0.03597
+   ],
+   [
+    0.04013,
+    -0.0451,
+    0.99818,
+    0.03267
+   ],
+   [
+    0.04206,
+    -0.0002,
+    0.99912,
+    0.03302
+   ],
+   [
+    0.04203,
+    0,
+    0.99912,
+    0.03301
+   ],
+   [
+    0,
+    0,
+    1,
+    0.018
+   ],
+   [
+    -0.07393,
+    0.15306,
+    0.98545,
+    -0.0007
+   ],
+   [
+    -0.18613,
+    0.18469,
+    0.96501,
+    -0.03226
+   ],
+   [
+    -0.15031,
+    0.06023,
+    0.9868,
+    -0.02374
+   ],
+   [
+    -0.91691,
+    0.22798,
+    0.32758,
+    -0.21371
+   ],
+   [
+    -0.19652,
+    0.07175,
+    -0.97787,
+    -0.03578
+   ],
+   [
+    0.07782,
+    0.99697,
+    0,
+    0.0651
+   ],
+   [
+    -0.05888,
+    0.62733,
+    -0.77652,
+    0.00198
+   ],
+   [
+    -0.43497,
+    0.90045,
+    0,
+    -0.09108
+   ],
+   [
+    1,
+    0,
+    0,
+    0.52
+   ],
+   [
+    -0.00133,
+    0.53307,
+    -0.84607,
+    0.01714
+   ],
+   [
+    0.01508,
+    0.62342,
+    -0.78174,
+    0.02641
+   ],
+   [
+    0.08954,
+    0.99598,
+    0,
+    0.06897
+   ],
+   [
+    -0.01792,
+    0.12353,
+    0.99218,
+    0.01477
+   ],
+   [
+    0,
+    0.08539,
+    0.99635,
+    0.0193
+   ],
+   [
+    0.02202,
+    0.10863,
+    0.99384,
+    0.0275
+   ],
+   [
+    -0.19652,
+    0.07175,
+    0.97787,
+    -0.03578
+   ],
+   [
+    -0.88093,
+    0.35344,
+    0.31472,
+    -0.22114
+   ],
+   [
+    -0.88093,
+    0.35344,
+    -0.31472,
+    -0.22114
+   ],
+   [
+    -0.37633,
+    0.77907,
+    -0.50142,
+    -0.08331
+   ],
+   [
+    0.42733,
+    -0.234,
+    0.87329,
+    0.22742
+   ],
+   [
+    0,
+    0.50211,
+    -0.8648,
+    0.01749
+   ],
+   [
+    0.02144,
+    0.00094,
+    -0.99977,
+    0.02272
+   ],
+   [
+    0,
+    0.02238,
+    -0.99975,
+    0.0152
+   ],
+   [
+    0.04163,
+    0,
+    -0.99913,
+    0.0328
+   ],
+   [
+    0.02224,
+    0.03877,
+    -0.999,
+    0.02334
+   ],
+   [
+    0.01805,
+    0.22248,
+    -0.97477,
+    0.02312
+   ],
+   [
+    0.76325,
+    -0.64611,
+    0,
+    0.39507
+   ],
+   [
+    0.75797,
+    -0.63006,
+    -0.16883,
+    0.39237
+   ],
+   [
+    0.69174,
+    -0.60391,
+    -0.39597,
+    0.35907
+   ],
+   [
+    0.66902,
+    -0.52555,
+    -0.52555,
+    0.34818
+   ],
+   [
+    0.27207,
+    0.21413,
+    0.93815,
+    0.15266
+   ],
+   [
+    0.29089,
+    0.24763,
+    0.92415,
+    0.16272
+   ],
+   [
+    0.07547,
+    0.37231,
+    0.92504,
+    0.05455
+   ],
+   [
+    0.05872,
+    0.22214,
+    0.97325,
+    0.04392
+   ],
+   [
+    -0.57123,
+    0.19959,
+    0.79615,
+    -0.13478
+   ],
+   [
+    -0.58721,
+    0.20534,
+    0.78295,
+    -0.13908
+   ],
+   [
+    -0.58792,
+    0.19968,
+    0.78389,
+    -0.13856
+   ],
+   [
+    -0.91691,
+    -0.22798,
+    0.32758,
+    -0.15672
+   ],
+   [
+    -0.74019,
+    -0.61822,
+    0.26444,
+    -0.06905
+   ],
+   [
+    -0.58721,
+    0.20534,
+    -0.78295,
+    -0.13908
+   ],
+   [
+    -0.57123,
+    0.19959,
+    -0.79615,
+    -0.13478
+   ],
+   [
+    0.09535,
+    -0.18248,
+    -0.97857,
+    0.06198
+   ],
+   [
+    0.14326,
+    -0.29472,
+    -0.94478,
+    0.08709
+   ],
+   [
+    0.15078,
+    -0.52479,
+    -0.83777,
+    0.11746
+   ],
+   [
+    0.31175,
+    0.91779,
+    0.24592,
+    0.18155
+   ],
+   [
+    0.25776,
+    0.60242,
+    -0.75541,
+    0.15004
+   ],
+   [
+    0.24615,
+    0.96923,
+    0,
+    0.14852
+   ],
+   [
+    0.065,
+    0.89906,
+    -0.43297,
+    0.05526
+   ],
+   [
+    0.66902,
+    -0.52555,
+    0.52555,
+    0.34818
+   ],
+   [
+    0.69174,
+    -0.60391,
+    0.39597,
+    0.35907
+   ],
+   [
+    0.75797,
+    -0.63006,
+    0.16883,
+    0.39237
+   ],
+   [
+    0.39764,
+    -0.86295,
+    0.31178,
+    0.21728
+   ],
+   [
+    0.41824,
+    -0.90834,
+    0,
+    0.22802
+   ],
+   [
+    0.41292,
+    -0.89874,
+    0.14752,
+    0.2254
+   ],
+   [
+    0.15078,
+    -0.52479,
+    0.83777,
+    0.11746
+   ],
+   [
+    0.14326,
+    -0.29472,
+    0.94478,
+    0.08709
+   ],
+   [
+    0.09535,
+    -0.18248,
+    0.97857,
+    0.06198
+   ],
+   [
+    -0.91691,
+    -0.22798,
+    -0.32758,
+    -0.15672
+   ],
+   [
+    -0.91691,
+    0.22798,
+    -0.32758,
+    -0.21371
+   ],
+   [
+    -0.58792,
+    0.19968,
+    -0.78389,
+    -0.13856
+   ],
+   [
+    -0.58792,
+    -0.19968,
+    -0.78389,
+    -0.08863
+   ],
+   [
+    -0.19381,
+    -0.17984,
+    -0.96441,
+    -0.00396
+   ],
+   [
+    -0.16789,
+    -0.52333,
+    -0.83543,
+    0.04521
+   ],
+   [
+    0.25776,
+    0.60242,
+    0.75541,
+    0.15004
+   ],
+   [
+    0.30483,
+    0.67345,
+    0.67345,
+    0.17504
+   ],
+   [
+    0.24906,
+    0.87258,
+    0.42021,
+    0.14885
+   ],
+   [
+    0.11279,
+    0.89522,
+    0.43112,
+    0.07963
+   ],
+   [
+    0.10173,
+    0.62025,
+    0.77778,
+    0.07068
+   ],
+   [
+    0.27207,
+    0.21413,
+    -0.93815,
+    0.15266
+   ],
+   [
+    0.29089,
+    0.24763,
+    -0.92415,
+    0.16272
+   ],
+   [
+    0.42733,
+    -0.234,
+    -0.87329,
+    0.22742
+   ],
+   [
+    0.27685,
+    -0.10942,
+    -0.95466,
+    0.15141
+   ],
+   [
+    0.30483,
+    0.67345,
+    -0.67345,
+    0.17504
+   ],
+   [
+    0.24906,
+    0.87258,
+    -0.42021,
+    0.14885
+   ],
+   [
+    0.31175,
+    0.91779,
+    -0.24592,
+    0.18155
+   ],
+   [
+    0.36781,
+    -0.79007,
+    0.49041,
+    0.20114
+   ],
+   [
+    0.36363,
+    -0.77902,
+    0.51079,
+    0.19885
+   ],
+   [
+    0.35256,
+    -0.75575,
+    0.55186,
+    0.19348
+   ],
+   [
+    0.16384,
+    -0.55541,
+    0.81528,
+    0.12437
+   ],
+   [
+    0.16384,
+    -0.55541,
+    -0.81528,
+    0.12437
+   ],
+   [
+    0.35256,
+    -0.75575,
+    -0.55186,
+    0.19348
+   ],
+   [
+    0.36363,
+    -0.77902,
+    -0.51079,
+    0.19885
+   ],
+   [
+    0.36781,
+    -0.79007,
+    -0.49041,
+    0.20114
+   ],
+   [
+    -0.58792,
+    -0.19968,
+    0.78389,
+    -0.08863
+   ],
+   [
+    -0.4951,
+    -0.56488,
+    0.66014,
+    -0.02214
+   ],
+   [
+    -0.16789,
+    -0.52333,
+    0.83543,
+    0.04521
+   ],
+   [
+    -0.19381,
+    -0.17984,
+    0.96441,
+    -0.00396
+   ],
+   [
+    -0.4951,
+    -0.56488,
+    -0.66014,
+    -0.02214
+   ],
+   [
+    -0.74019,
+    -0.61822,
+    -0.26444,
+    -0.06905
+   ],
+   [
+    0.32777,
+    -0.83761,
+    0.43702,
+    0.19775
+   ],
+   [
+    0.32777,
+    -0.8376,
+    0.43702,
+    0.19775
+   ],
+   [
+    0.11585,
+    -0.80885,
+    0.57649,
+    0.14561
+   ],
+   [
+    -0.46487,
+    -0.86966,
+    -0.16608,
+    0.02334
+   ],
+   [
+    -0.46487,
+    -0.86966,
+    0.16608,
+    0.02334
+   ],
+   [
+    0.11585,
+    -0.80885,
+    -0.57649,
+    0.14561
+   ],
+   [
+    0.32777,
+    -0.8376,
+    -0.43702,
+    0.19775
+   ],
+   [
+    -0.32777,
+    -0.8376,
+    0.43702,
+    0.0496
+   ],
+   [
+    -0.11585,
+    -0.80885,
+    0.57649,
+    0.09324
+   ],
+   [
+    0.1569,
+    -0.98602,
+    0.05606,
+    0.17764
+   ],
+   [
+    0.11436,
+    -0.98167,
+    0.15247,
+    0.1674
+   ],
+   [
+    0.04167,
+    -0.97737,
+    0.20737,
+    0.15036
+   ],
+   [
+    -0.04167,
+    -0.97737,
+    0.20737,
+    0.13152
+   ],
+   [
+    -0.11436,
+    -0.98167,
+    0.15247,
+    0.11571
+   ],
+   [
+    -0.1569,
+    -0.98602,
+    0.05606,
+    0.10672
+   ],
+   [
+    0.1569,
+    -0.98602,
+    -0.05606,
+    0.17764
+   ],
+   [
+    0.11436,
+    -0.98167,
+    -0.15247,
+    0.1674
+   ],
+   [
+    0.32777,
+    -0.83761,
+    -0.43702,
+    0.19775
+   ],
+   [
+    0.39764,
+    -0.86295,
+    -0.31178,
+    0.21728
+   ],
+   [
+    0.41292,
+    -0.89874,
+    -0.14752,
+    0.2254
+   ],
+   [
+    0.04167,
+    -0.97737,
+    -0.20737,
+    0.15036
+   ],
+   [
+    -0.04167,
+    -0.97737,
+    -0.20737,
+    0.13152
+   ],
+   [
+    -0.11585,
+    -0.80885,
+    -0.57649,
+    0.09324
+   ],
+   [
+    -0.32777,
+    -0.8376,
+    -0.43702,
+    0.0496
+   ],
+   [
+    -0.11436,
+    -0.98167,
+    -0.15247,
+    0.11571
+   ],
+   [
+    -0.1569,
+    -0.98602,
+    -0.05606,
+    0.10672
+   ]
+  ],
+  "tris": 660
+ },
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "kitGear"
+ },
+ "rev": 2,
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Stock",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Butt cap",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Barrel",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Muzzle ring",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Lock",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Trigger guard",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Trigger",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Ramrod",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 264,
+    "vertices": 532,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 78,
+    "vertices": 171,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-stock",
+   "name": "Stock",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-butt-cap",
+   "name": "Butt cap",
+   "regions": [
+    1
+   ],
+   "material": "brass",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-barrel",
+   "name": "Barrel",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-muzzle-ring",
+   "name": "Muzzle ring",
+   "regions": [
+    3
+   ],
+   "material": "brass",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-lock",
+   "name": "Lock",
+   "regions": [
+    4
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-trigger-guard",
+   "name": "Trigger guard",
+   "regions": [
+    5
+   ],
+   "material": "brass",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-trigger",
+   "name": "Trigger",
+   "regions": [
+    6
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-ramrod",
+   "name": "Ramrod",
+   "regions": [
+    7
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "notes": "A flintlock pistol of the 1700s (WP-REBASE, FEAT-274: the pirate’s own, made by script from numbers): its walnut Stock (a swept grip with a brass Butt cap, the fore-stock under the barrel), the steel Barrel (23 cm) with a brass Muzzle ring, the Lock on its right side (the plate, the cock and the frizzen), a brass Trigger guard and the Trigger, the Ramrod under the barrel. Authored in the pistol’s own frame (x along the barrel, y up, its grip where the 9 mm’s is): operator/rig.js setPistolLook draws it in his holster and his hand in place of the 9 mm (kit.json pistols.flintlock); it fights as the loadout’s pistol.",
+ "savedAt": "2026-12-30T12:40:28.009Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
+}

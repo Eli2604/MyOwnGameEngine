@@ -26,7 +26,7 @@
     "snowColor": [0.88, 0.9, 0.94]
   },
   "grid": {
-    "_": "the wings' push written into the air grid's own cells (sim/wingAir.js, each air step: sim/air.js), so what the grid carries (smoke, steam, gas) and what reads it moves with it; airAt (sim/airAt.js) leaves the field's 'wing' push out in a cell written (not counted twice). Bounded: each source's push in a cell at most maxU m/s, out to reach m round it (and 7 of its radii), up to column m over the ground under it, beyond its disc the wall jet only jetDepth of its thickness (0.25 r + 2 m) deep and none under minU; decaying: a source gone keeps pushing for hold s, then fades as e^(-t / fade), dropped under minK. trust: s the marks of the cells written are believed (the air on the GPU writes none)",
+    "_": "the wings' push written into the air grid's own cells (sim/wingAir.js, each air step: sim/air.js), so what the grid carries (smoke, steam, gas) and what reads it moves with it; airAt (sim/airAt.js) leaves the field's 'wing' push out in a cell written (not counted twice). Bounded: each source's push in a cell at most maxU m/s, out to reach m round it (and 7 of its radii), up to column m over the ground under it, beyond its disc the wall jet only jetDepth of its thickness (0.25 r + 2 m) deep and none under minU; decaying: a source gone keeps pushing for hold s, then fades as e^(-t / fade), dropped under minK. trust: s the marks of the cells written are believed (with the air on the GPU the push goes into the velocity its kernel adds, sim/gpu/airPush.js, the cells marked the same; its velocities come back a step late, inside this)",
     "maxU": 20,
     "reach": 20,
     "column": 16,
