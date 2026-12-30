@@ -869,6 +869,46 @@ no zones (the panel's package).
 `src/operator/hairStrands.js`, `src/operator/hairBuild.js`, `src/operator/hairGroom.js`, `human.html`. **Tests:**
 test/hairZones.test.js.
 
+### The scalp grown from its zones (FEAT-418 stage 2b)
+
+WP-HAIRZONE2B, round 312: the scalp's hair grows where its zones are painted: a receding hairline, a widow's peak, a
+lower hairline, an undercut or the nape shaved, and the user's own zones of base `scalp` (a crest of another length).
+As in stage 2a the masks are read on the CPU when the arrays are built: no shader changed, no new mesh, the same draws.
+
+- **One src for every scalp generator** (`hairZones.js scalpZoneSrc(src, G)`): the strands (`hairStrands.js
+  strandArrays`), the clump cards and the cap (`hairCards.js clumpCardArrays`, `scalpCapArrays`), short hair's cards
+  and the editor's short guides (`hairBuild.js shortGuideArrays`) all read the head through a src (`hairGroom.js ictSrc`,
+  `sculptSrc`: its `tri(a, b, c)`, `mask(i)` and, new, `skin(i)`). Painted, the src is wrapped: `tri` and `mask` become
+  the scalp's grow (the built-in scalp's formula, src's own hairline, with its painted delta; each own zone by its mask
+  alone) and `zones` says which system grows most on a triangle or at a vertex (an own zone wins a tie: painted over the
+  scalp, it is his there). Nothing painted (no mask, an empty one): the src itself, so every array is the same byte for
+  byte.
+- **The cap and the hair follow the same mask**: every generator picks its triangles by the wrapped `tri` (the least of
+  the three vertices' grow, as the hairline always was), and the cap's opacity at its edge is the wrapped `mask`. A
+  patch painted away has neither cap nor roots: no bald cap under strands, no strands from a painted-out cap.
+- **Each system its own fields**: a triangle's guides, cards and cap vertices take the fields of the system growing most
+  there (`len`, `dens`, colours); an own zone's `thick` × its cards' width, `rootDark` into its roots' colour
+  (`rootShade`, as the beard's zones).
+- **The counts by area** (`scalpShare`): the strands' cards, short hair's cards a layer and the editor's short guides ×
+  the painted scalp's area (× grow × density) against the unpainted one's, held within `hairZones.json scalp.share`: a
+  receding hairline has fewer, a crest on a bald head a few.
+- **Level of detail** (`hairZones.json scalp.rootLevel`, `rootLeast`): the far levels (the clump cards' first pass, short
+  hair's first layer) draw the triangles' pick and the cap; a card drawn only at the close levels (the second and third
+  passes, from level 3) and every fine strand beside its guide (the close rung's) looks its own root up in the mask and is
+  not drawn where its system grows less than `rootLeast` (= the cap's clear edge). One geometry a mesh, a prefix a level,
+  as before: no draw added.
+- **The sculpted head's shells** (`faceRegions`): its scalp (id 19) the scalp zone's delta over 1, a skin vertex the
+  scalp's after the brows' and the beard's (a lower hairline), own scalp zones regions of their names (`zoneRegion` reads
+  base scalp too). The old long locks (`cardArrays`) skip triangles the scalp's own zone painted bare.
+- **human.html** `&hair=short&hairZone=recede` (and `widowsPeak`, `lowHairline`, `undercut`, `shavedNape`).
+
+Not covered: the painted rung (past the shells' reach) draws the skin's painted hairline (`tslFigure.js`, the
+fragment's formula) and keeps it; the crowd's looks have no scalp zones.
+
+**Files:** `src/operator/hairZones.js`, `src/files/rules/hairZones.json`, `src/operator/hairStrands.js`,
+`src/operator/hairCards.js`, `src/operator/hairBuild.js`, `src/operator/hairGroom.js`, `human.html`. **Tests:**
+test/hairScalpZones.test.js.
+
 ## Faces that move
 
 The face rig and its animation (operator/faceRig.js, operator/faceAnim.js). The lab page `human.html` (its FPS, frame ms,

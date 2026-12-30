@@ -4,7 +4,7 @@ import { lcg } from '../sim/rng.js';
 import { guideSection, sectionTurn } from '../sim/hairGuideEdits.js';
 import { toHead, fromHead, fromHeadDir, toHeadDir, browMask } from './hairBuild.js';
 import { HAIR_RULES, strandStyle, strandArrays, combAt, ictBeardMask, lipDistance, beardEdge } from './hairStrands.js';
-import { paintedZones, builtInGrow, ownGrow, rootShade, HAIR_ZONE_RULES } from './hairZones.js';
+import { paintedZones, builtInGrow, ownGrow, rootShade, scalpZoneSrc, scalpShare, rootChecked, baryOf, HAIR_ZONE_RULES } from './hairZones.js';
 
 /**
  * A person's hair as cards made from the groom's guide strands (FEAT-342, AAA roadmap A7). Pure (no three.js):
@@ -119,10 +119,12 @@ function writer(nv, ni) {
  * The cap's vertices and triangles into a writer (or counted): the scalp's triangles (src.tri > 0.05) where the groom's
  * scalp is at least cap.minLen long, each vertex lifted cap.lift along its normal, its opacity by the scalp mask
  * (src.mask(i), else the triangle's) through cap.edge, its comb (the style's, else back and down) as aSide's normal.
+ * FEAT-418 stage 2b: src's zones (hairZones.js scalpZoneSrc): its triangles and opacity the scalp's painted grow (a painted-out
+ * patch has none: no bald cap under strands, none where they do not grow), each vertex the fields of the system growing most there.
  */
 function capInto(src, G, style, W) {
-  const R = G?.regions?.scalp, CR = RULES.cap;
-  if (!R || R.dens <= 0 || !(R.len >= CR.minLen)) return { verts: 0, tris: 0 };
+  const ZS = src.zones ?? null, CR = RULES.cap, R = ZS ? ZS.sys[0].R : G?.regions?.scalp;
+  if (ZS ? !ZS.sys.some((Y) => Y.R.len >= CR.minLen) : !R || R.dens <= 0 || !(R.len >= CR.minLen)) return { verts: 0, tris: 0 };
   const { P, N, I } = src, S = strandStyle(style), f = {};
   const map = new Map();
   let tris = 0;
@@ -132,14 +134,15 @@ function capInto(src, G, style, W) {
     if (v !== undefined) return v;
     if (!W) return map.set(i, map.size).get(i);
     const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], n = norm([N[i * 3], N[i * 3 + 1], N[i * 3 + 2]]), h = headOf(i);
-    groomAt(G, R, p, f);
+    const Y = ZS ? ZS.sys[ZS.vSys(i)] : null;
+    groomAt(G, Y ? Y.R : R, p, f);
     let c = fromHeadDir(S ? combAt(S, h) : [0, -0.55, -0.85]);
     const cn = dot(c, n);
     c = norm(c.map((x, k) => x - n[k] * cn));
     const sd = norm(cross(c, n)).map((x) => x * 1e-3);
     const vm = src.mask ? src.mask(i) : m;
     const a = sstep(CR.edge[0], CR.edge[1], vm) * clamp(f.dens * 1.6);
-    const root = f.root ?? [0.23, 0.16, 0.11];
+    const root = Y?.look ? rootShade(f.root ?? [0.23, 0.16, 0.11], Y.look.rootDark) : f.root ?? [0.23, 0.16, 0.11];
     v = W.vert([p[0] + n[0] * CR.lift, p[1] + n[1] * CR.lift, p[2] + n[2] * CR.lift], n, sd, [0, 0.5, 0, 0], [0, 0, 1, a], [[src.bones?.head ?? 0, 1]], root, root);
     map.set(i, v);
     return v;
@@ -149,7 +152,7 @@ function capInto(src, G, style, W) {
     const m = src.tri(a, b, c);
     if (!(m > 0.05)) continue;
     const g = [0, 1, 2].map((k) => (P[a * 3 + k] + P[b * 3 + k] + P[c * 3 + k]) / 3);
-    groomAt(G, R, g, f);
+    groomAt(G, ZS ? ZS.sys[ZS.best(a, b, c)[1]].R : R, g, f);
     if (f.len < CR.minLen || f.dens < 0.05) continue;
     const va = vOf(a, m), vb = vOf(b, m), vc = vOf(c, m);
     if (W) W.idx.set([va, vb, vc], W.i), (W.i += 3);
@@ -166,8 +169,8 @@ export const isCurly = (S) => !!S && (S.cards?.curl?.amp ?? 0) >= RULES.curly.am
 
 /** The scalp's triangles where short hair grows (mask × density, area-weighted, a running total): null where none (stubble, bald). */
 function shortTris(src, G) {
-  const R = G?.regions?.scalp, SR = RULES.short;
-  if (!R || !(R.dens > 0) || !(R.len >= SR.minLen)) return null;
+  const ZS = src.zones ?? null, SR = RULES.short, R = ZS ? ZS.sys[0].R : G?.regions?.scalp;
+  if (ZS ? !ZS.sys.some((Y) => Y.R.len >= SR.minLen) : !R || !(R.dens > 0) || !(R.len >= SR.minLen)) return null;
   const { P, I } = src, f = {}, tris = [];
   let total = 0;
   for (let t = 0; t < I.length; t += 3) {
@@ -175,13 +178,15 @@ function shortTris(src, G) {
     const m = src.tri(a, b, c);
     if (!(m > 0.3)) continue;
     const g = [0, 1, 2].map((k) => (P[a * 3 + k] + P[b * 3 + k] + P[c * 3 + k]) / 3);
-    groomAt(G, R, g, f);
+    const s = ZS ? ZS.best(a, b, c)[1] : 0;
+    groomAt(G, ZS ? ZS.sys[s].R : R, g, f);
     if (f.len < SR.minLen || f.dens < 0.05) continue;
     const e1 = [0, 1, 2].map((k) => P[b * 3 + k] - P[a * 3 + k]), e2 = [0, 1, 2].map((k) => P[c * 3 + k] - P[a * 3 + k]);
     total += (Math.hypot(...cross(e1, e2)) / 2) * m * Math.min(1, f.dens);
-    tris.push([a, b, c, total]);
+    tris.push(ZS ? [a, b, c, total, s] : [a, b, c, total]);
   }
-  return tris.length ? { tris, total } : null;
+  // (FEAT-418 stage 2b: a layer's count × the painted scalp's area against the unpainted one's)
+  return tris.length ? (ZS ? { tris, total, share: scalpShare(src, G, 0.3, SR.minLen) } : { tris, total }) : null;
 }
 /**
  * One layer (pass c) of short hair's cards into a writer (or counted): each rooted on the scalp (area-weighted), lying away
@@ -190,9 +195,11 @@ function shortTris(src, G) {
  * little longer and further out (short.lift). → the cards written.
  */
 function shortInto(src, G, T, c, W, rnd, segs) {
-  const SR = RULES.short, R = G.regions.scalp, f = {};
-  const n = Math.round(SR.count), perV = (segs + 1) * 2;
+  const ZS = src.zones ?? null, SR = RULES.short, R = G.regions.scalp ?? ZS?.sys[0].R, f = {};
+  const n = Math.round(SR.count * (T.share ?? 1)), perV = (segs + 1) * 2;
   if (!W) return n;
+  // (FEAT-418 stage 2b: an outer layer, drawn only at the close levels, looks each card's own root up in the mask)
+  const check = !!ZS && rootChecked(c);
   const headOf = (i) => (src.H ? [src.H[i * 3], src.H[i * 3 + 1], src.H[i * 3 + 2]] : toHead(src.P[i * 3], src.P[i * 3 + 1], src.P[i * 3 + 2]));
   const { P, N } = src, curly = (R.curl ?? 0) >= 0.5;
   for (let k = 0; k < n; k++) {
@@ -203,16 +210,16 @@ function shortInto(src, G, T, c, W, rnd, segs) {
       if (T.tris[m][3] < x) lo = m + 1;
       else hi = m;
     }
-    const [a, b, cc] = T.tris[lo];
+    const [a, b, cc, , sy] = T.tris[lo];
     let u = rnd(), v = rnd();
     if (u + v > 1) (u = 1 - u), (v = 1 - v);
-    const w0 = 1 - u - v;
+    const w0 = 1 - u - v, Y = ZS ? ZS.sys[sy] : null, Rc = Y ? Y.R : R;
     const p = [0, 1, 2].map((m) => P[a * 3 + m] * w0 + P[b * 3 + m] * u + P[cc * 3 + m] * v);
     const nF = norm([0, 1, 2].map((m) => N[a * 3 + m] * w0 + N[b * 3 + m] * u + N[cc * 3 + m] * v));
     const ha = headOf(a), hb = headOf(b), hc = headOf(cc);
     const h = [0, 1, 2].map((m) => ha[m] * w0 + hb[m] * u + hc[m] * v);
     const nh = norm(toHeadDir(nF));
-    groomAt(G, R, p, f);
+    groomAt(G, Rc, p, f);
     // (away from the whorl along the skin; the groom's comb where brushed)
     let d = h.map((x2, m) => x2 - SR.whorl[m]);
     const cl = Math.hypot(...(f.comb ?? [0, 0, 0]));
@@ -227,15 +234,17 @@ function shortInto(src, G, T, c, W, rnd, segs) {
     const tilt = SR.tilt * (1 - (f.lie ?? 0.7)) * (0.6 + 0.8 * rnd());
     const sd = norm(cross(d, nh));
     const lift = RULES.cap.lift + SR.lift * c;
-    const root = f.root ?? R.root ?? [0.18, 0.12, 0.08], tipC = f.tip ?? root;
+    const root0 = f.root ?? Rc.root ?? [0.18, 0.12, 0.08], tipC = f.tip ?? root0, root = Y?.look ? rootShade(root0, Y.look.rootDark) : root0;
     const id = rnd(), slot = slotOf(rnd(), curly), wav = curly ? (rnd() - 0.5) * 2 : 0;
+    if (check && ZS.at(h, baryOf(ZS.def, a, b, cc, w0, u, v), sy) < ZS.least) continue;
+    const thick = Y?.look ? Y.look.thick : 1;
     const v0 = W.v;
     for (let s = 0; s <= segs; s++) {
       const tt = s / segs;
       // (rising off the skin, then lying down on the layer under it; a curl turns it about its line)
       const up = lift + Math.sin(tilt) * len * tt * (1 - 0.6 * tt);
       const q = h.map((x2, m) => x2 + d[m] * len * tt * Math.cos(tilt * 0.5) + nh[m] * up + sd[m] * wav * len * 0.25 * Math.sin(tt * Math.PI * 2));
-      const fp = fromHead(q), wd = SR.width[0] + (SR.width[1] - SR.width[0]) * tt;
+      const fp = fromHead(q), wd = (SR.width[0] + (SR.width[1] - SR.width[0]) * tt) * thick;
       const sF = fromHeadDir(sd).map((x2) => x2 * wd);
       for (let e = 0; e < 2; e++) W.vert(fp, nF, sF, [tt, e, id, 0], [0.35 + 0.3 * c, slot, 0, 1], [[src.bones?.head ?? 0, 1]], root, tipC);
       if (s < segs) {
@@ -254,6 +263,7 @@ function shortInto(src, G, T, c, W, rnd, segs) {
  * cap alone, or none.
  */
 export function scalpCapArrays(src, G, style, o = {}) {
+  src = scalpZoneSrc(src, G);
   const n = capInto(src, G, style, null);
   if (!n.tris) return null;
   const T = shortTris(src, G), segs = RULES.short.segs, perV = (segs + 1) * 2;
@@ -284,7 +294,8 @@ export function scalpCapArrays(src, G, style, o = {}) {
  *    the curl (a corkscrew, not a flat ribbon); its lighting normal stays the outward one.
  */
 export function clumpCardArrays(src, G, style, o = {}) {
-  const S = strandStyle(style);
+  src = scalpZoneSrc(src, G);
+  const S = strandStyle(style), ZS = src.zones ?? null;
   const g = S ? strandArrays(src, G, style, { seed: o.seed ?? 1, guides: true }) : null;
   if (!g?.guides?.length) return scalpCapArrays(src, G, style, o);
   const C = S.cards, CR = RULES.card, FR = RULES.fly, segs = C.segs, perV = (segs + 1) * 2;
@@ -315,7 +326,7 @@ export function clumpCardArrays(src, G, style, o = {}) {
   // turned by its guide's cross-section (ord: its pass, every other one crossed for a round lock) and as wide as its guide's width
   const ribbon = (L, wd, tw, card, lay, ord = -1) => {
     const v0 = W.v;
-    const X = ord >= 0 && L.section ? guideSection(L.section) : null, wK = ord >= 0 ? (L.wK ?? 1) * (X?.widthK ?? 1) : 1;
+    const X = ord >= 0 && L.section ? guideSection(L.section) : null, wK = ord >= 0 ? (L.wK ?? 1) * (X?.widthK ?? 1) * (L.thick ?? 1) : 1;
     for (let s = 0; s <= segs; s++) {
       const q = ptsH[s];
       const dd = norm(s < segs ? q.map((x, m) => ptsH[s + 1][m] - x) : q.map((x, m) => x - ptsH[s - 1][m]));
@@ -348,6 +359,7 @@ export function clumpCardArrays(src, G, style, o = {}) {
     return [[0, 1, 2].map((m) => a[m] + (b[m] - a[m]) * t), norm([0, 1, 2].map((m) => b[m] - a[m]))];
   };
   const byLevel = {};
+  const check = Array.from({ length: MAX_PER_GUIDE }, (_, c) => rootChecked(c));
   for (let c = 0; c < MAX_PER_GUIDE; c++) {
     for (let k = 0; k < nG; k++) {
       const L = guides[k];
@@ -382,6 +394,8 @@ export function clumpCardArrays(src, G, style, o = {}) {
       }
       // the ribbon: across the lock (facing out from the head), narrowing to the tip by the clump; curly: twisting
       const id = rnd(), slot = slotOf(rnd(), curly), wj = (1 + (rnd() - 0.5) * 2 * CR.widthJitter) * (curly ? CU.widthK : 1);
+      // (FEAT-418 stage 2b: a card of a close level's pass beside its guide: none where its own root's system does not grow)
+      if (ZS && lat && check[c] && ZS.at(ptsH[0], L.r.def, L.r.s) < ZS.least) continue;
       ribbon(L, (tt) => (CR.width[0] + (CR.width[1] - CR.width[0]) * tt * (0.5 + 0.5 * C.clump)) * wj, curly ? CU.twist : 0, [id, len], [layer, slot, 0, 1], c);
     }
     // (the levels without flyaways that draw this many cards a guide)

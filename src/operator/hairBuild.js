@@ -4,7 +4,7 @@ import { SC } from './sculpt.js';
 import { lcg } from '../sim/rng.js';
 import HAIR_RULES from '../files/rules/hairStyles.json' with { type: 'json' };
 import { GUIDE_EDIT, applyGuideEdits } from '../sim/hairGuideEdits.js';
-import { paintedZones, builtInGrow, ownGrow, zoneRegion, rootShade, HAIR_ZONE_RULES } from './hairZones.js';
+import { paintedZones, builtInGrow, ownGrow, zoneRegion, rootShade, scalpZoneSrc, scalpShare, HAIR_ZONE_RULES } from './hairZones.js';
 
 /**
  * A man's hair's geometry as arrays (operator/hairGroom.js draws it; PLAN3 GL, ENG-81): the shells' and the
@@ -212,12 +212,15 @@ const toHeadDir = (v) => [dot(v, H.x), dot(v, H.y), dot(v, H.z)];
  * (WP-HAIRZONE2A): G the groom: its painted face zones (operator/hairZones.js) grow there too: the brows' and the beard's
  * own zones' masks over their formulas, a user's zone (a goatee) by its mask as a region of its name (shellArrays reads
  * its fields); a skin vertex the brows' first, else the beard's system that grows most. Nothing painted: as before.
+ * FEAT-418 stage 2b (WP-HAIRZONE2B): the scalp's too: its scalp (id 19) the scalp's own zone's delta over 1 (a receding
+ * hairline's patch bare, no shells there), the user's zones of base scalp by their masks as regions of their names; a skin
+ * vertex (a lower hairline painted) the scalp's after the brows' and the beard's.
  */
 export function faceRegions(geo, X = null, G = null) {
   const id = geo.attributes.aId?.array;
   if (!id) return null;
-  const ZB = paintedZones(G, 'beard'), ZW = paintedZones(G, 'brows');
-  if (ZB || ZW) return zoneRegions(id, X, ZB, ZW, G.regions);
+  const ZB = paintedZones(G, 'beard'), ZW = paintedZones(G, 'brows'), ZS = paintedZones(G, 'scalp');
+  if (ZB || ZW || ZS) return zoneRegions(id, X, ZB, ZW, G.regions, ZS);
   return (i, h) => {
     if (id[i] === 19) return ['scalp', 1];
     if (id[i] === 1 || id[i] === 2) {
@@ -233,7 +236,7 @@ export function faceRegions(geo, X = null, G = null) {
  * (faceRegions's) the face's regions with painted zones: the most of each base's systems, brows before the beard; a
  * built-in that does not grow (a clean face's beard, no brows) not in the running, so a goatee is the goatee's there.
  */
-function zoneRegions(id, X, ZB, ZW, regions = {}) {
+function zoneRegions(id, X, ZB, ZW, regions = {}, ZS = null) {
   const g0 = HAIR_ZONE_RULES.grow, grows = (r) => (regions[r]?.len ?? 0) > 0 && (regions[r]?.dens ?? 0) > 0, style = regions.beard?.zone;
   // (the beard's formula with its style's zone in it: a moustache's, shellArrays leaving the zone to this once painted)
   const brow = builtInGrow(ZW, (h) => browMask(h[0], h[1], h[2], X)), beard = builtInGrow(ZB, (h) => beardMask(h[0], h[1], h[2]) * (style ? beardZone(h, style) : 1));
@@ -245,13 +248,23 @@ function zoneRegions(id, X, ZB, ZW, regions = {}) {
     }
     return best;
   };
+  // (stage 2b: the scalp's formula on the sculpted head is its region, 1 on the scalp and 0 off it, the paint's delta over it)
+  const scalp19 = builtInGrow(ZS, () => 1), scalpSkin = builtInGrow(ZS, () => 0), sg = grows('scalp');
   return (i, h) => {
-    if (id[i] === 19) return ['scalp', 1];
+    if (id[i] === 19) {
+      if (!ZS) return ['scalp', 1];
+      const [sn, g] = most(ZS, sg ? scalp19 : null, h);
+      return g > g0 ? [sn || 'scalp', g] : null;
+    }
     if (id[i] === 1 || id[i] === 2) {
       const [bn, b] = most(ZW, grows('brows') ? brow : null, h);
       if (b > g0) return [bn || 'brows', b];
       const [mn, m] = most(ZB, grows('beard') ? beard : null, h);
       if (m > g0) return [mn || 'beard', m];
+      if (ZS) {
+        const [sn, g] = most(ZS, sg ? scalpSkin : null, h);
+        if (g > g0) return [sn || 'scalp', g];
+      }
     }
     return null;
   };
@@ -304,6 +317,9 @@ export function cardArrays(geo, G, style, full = 720, seed = 1) {
   const R = G.regions.scalp;
   if (!R || R.dens <= 0) return null;
   const f = {};
+  // (FEAT-418 stage 2b: the scalp's own zone painted: no lock on a patch painted bare, a receding hairline's)
+  const ZS = paintedZones(G, 'scalp'), sg = ZS?.builtIn ? builtInGrow(ZS, () => 1) : null, SG0 = sg ? new Float32Array(P.length / 3).fill(-1) : null;
+  const bare = (i) => (SG0[i] >= 0 ? SG0[i] : (SG0[i] = sg(toHead(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])))) < 0.05;
   // the scalp's triangles, by area × where it is long
   const tris = [];
   let total = 0;
@@ -320,6 +336,7 @@ export function cardArrays(geo, G, style, full = 720, seed = 1) {
   for (let t = 0; t < I.length; t += 3) {
     const a = I[t], b = I[t + 1], c = I[t + 2];
     if (id[a] !== 19 || id[b] !== 19 || id[c] !== 19) continue;
+    if (sg && (bare(a) || bare(b) || bare(c))) continue;
     const len = (lenAt(a) + lenAt(b) + lenAt(c)) / 3;
     if (len < 0.06) continue;
     const e1 = [P[b * 3] - P[a * 3], P[b * 3 + 1] - P[a * 3 + 1], P[b * 3 + 2] - P[a * 3 + 2]];
@@ -462,11 +479,15 @@ const SG = GUIDE_EDIT.short;
  * 1 - lie), as long as the shells (SHELL_MAX at most); the groom's edits on them (applyGuideEdits). Seeded (o.seed): the same
  * guides grown again find their own edits. → { guides (head-local: r { h, p, n }, len, pad, pts, short), collide, short: true }
  * or null (a style that hangs as strands: strandArrays' guides; no hair on the scalp).
+ * FEAT-418 stage 2b (WP-HAIRZONE2B): on the scalp's painted zones (hairZones.js scalpZoneSrc): rooted where the scalp grows
+ * (none on a receding hairline's bare patch), each the fields of the system growing most on its triangle (a zone of his own:
+ * its length), short.count × the painted area's share (scalpShare). Nothing painted: exactly as before.
  */
 export function shortGuideArrays(src, G, style, o = {}) {
   if (HAIR_RULES.styles[style]) return null;
-  const R = G?.regions?.scalp;
-  if (!R || !(R.len > 0) || R.dens <= 0) return null;
+  src = scalpZoneSrc(src, G);
+  const ZS = src.zones ?? null, R = ZS ? ZS.sys[0].R : G?.regions?.scalp;
+  if (!R || (!ZS && (!(R.len > 0) || R.dens <= 0))) return null;
   const { P, N, I } = src, f = {};
   const headOf = (i) => (src.H ? [src.H[i * 3], src.H[i * 3 + 1], src.H[i * 3 + 2]] : toHead(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]));
   const tris = [];
@@ -474,13 +495,15 @@ export function shortGuideArrays(src, G, style, o = {}) {
   for (let t = 0; t < I.length; t += 3) {
     const a = I[t], b = I[t + 1], c = I[t + 2], m = src.tri(a, b, c);
     if (!(m > 0.05)) continue;
-    groomAt(G, R, [0, 1, 2].map((k) => (P[a * 3 + k] + P[b * 3 + k] + P[c * 3 + k]) / 3), f);
+    const sy = ZS ? ZS.best(a, b, c)[1] : 0;
+    groomAt(G, ZS ? ZS.sys[sy].R : R, [0, 1, 2].map((k) => (P[a * 3 + k] + P[b * 3 + k] + P[c * 3 + k]) / 3), f);
     if (f.len < SG.minLen || f.dens < 0.05) continue;
     const e1 = [0, 1, 2].map((k) => P[b * 3 + k] - P[a * 3 + k]), e2 = [0, 1, 2].map((k) => P[c * 3 + k] - P[a * 3 + k]);
     total += (Math.hypot(...cross(e1, e2)) / 2) * m * f.dens;
-    tris.push([a, b, c, total]);
+    tris.push(ZS ? [a, b, c, total, sy] : [a, b, c, total]);
   }
   if (!tris.length) return null;
+  const count = ZS ? Math.max(1, Math.round(SG.count * scalpShare(src, G, 0.05, SG.minLen))) : SG.count;
   const rnd = rand(o.seed ?? 1);
   // (kept off the skull by pad, head-local; the other side ignored: short hair lies on the head)
   const collide = (h, pad = 0.001) => {
@@ -489,7 +512,7 @@ export function shortGuideArrays(src, G, style, o = {}) {
     return h;
   };
   const guides = [];
-  for (let g = 0; g < SG.count; g++) {
+  for (let g = 0; g < count; g++) {
     const x = rnd() * total;
     let lo = 0, hi = tris.length - 1;
     while (lo < hi) {
@@ -497,14 +520,14 @@ export function shortGuideArrays(src, G, style, o = {}) {
       if (tris[m][3] < x) lo = m + 1;
       else hi = m;
     }
-    const [a, b, c] = tris[lo];
+    const [a, b, c, , sy] = tris[lo];
     let u = rnd(), v = rnd();
     if (u + v > 1) (u = 1 - u), (v = 1 - v);
     const w = 1 - u - v, ha = headOf(a), hb = headOf(b), hc = headOf(c);
     const h = [0, 1, 2].map((k) => ha[k] * w + hb[k] * u + hc[k] * v);
     const p = [0, 1, 2].map((k) => P[a * 3 + k] * w + P[b * 3 + k] * u + P[c * 3 + k] * v);
     const n = norm([0, 1, 2].map((k) => N[a * 3 + k] * w + N[b * 3 + k] * u + N[c * 3 + k] * v));
-    groomAt(G, R, p, f);
+    groomAt(G, ZS ? ZS.sys[sy].R : R, p, f);
     // (the shells' way, as shellArrays lays them: the style's comb, the brushes' lean, standing out by 1 - lie)
     let nh = norm(toHeadDir(n));
     if (dot(nh, h) < 0) nh = norm(h);
