@@ -51,14 +51,15 @@ test('the rules: the cap a small share of the highlights, finer strands; the sho
 test('the material: the cap\'s highlight share and its strands\' own shift, its strands a metre (WebGL and WebGPU)', () => {
   const U = hairCardMaterial().userData.hair;
   assert.equal(U.uHcAlpha.value.w, CARD_RULES.cap.spec);
-  assert.ok(HAIR_CARD_COLOUR.includes('hcSid = hcR;') && HAIR_CARD_COLOUR.includes('hcSpecK = uHcAlpha.w;'));
+  // (WP-SCALPHAIR2: each strand's own shift faded with its other own terms where a strand covers few pixels, cap.fine)
+  assert.ok(HAIR_CARD_COLOUR.includes('hcSid = mix(0.5, hcR, hcFine);') && HAIR_CARD_COLOUR.includes('hcSpecK = uHcAlpha.w;'));
   assert.ok(HAIR_CARD_COLOUR.includes(`float hcX = dot(vCapP, hcS) * ${CARD_RULES.cap.stripes.toFixed(1)};`));
   assert.ok(!HAIR_CARD_COLOUR.includes('* 900.0'), 'no old stripes');
   // (the cap's share before the coverage's: a card's and a flyaway's as before)
   assert.ok(HAIR_CARD_COLOUR.indexOf('hcSpecK = uHcAlpha.w;') < HAIR_CARD_COLOUR.indexOf('hcSpecK *= smoothstep(uHcEdge.y, uHcEdge.z, hcA);'));
   const tsl = readFileSync(new URL('../src/render/tslLook.js', import.meta.url), 'utf8');
   assert.match(tsl, /dot\(vCapP, capS\)\.mul\(HAIR_CARDS\.cap\.stripes \?\? 900\)/);
-  assert.match(tsl, /sid\.assign\(select\(cap, hR, select\(fly, vId,/);
+  assert.match(tsl, /sid\.assign\(select\(cap, mix\(float\(0\.5\), hR, fine\), select\(fly, vId,/);
   assert.match(tsl, /specK\.assign\(select\(cap, alphaI\.w, select\(fly, clamp\(vLay\.w/);
 });
 

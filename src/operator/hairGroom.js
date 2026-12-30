@@ -17,7 +17,7 @@ import { clumpCardArrays, browCardArrays, browTint, beardCardArrays, beardFollow
 import { ownZoneNames } from './hairZones.js';
 import { zonesKey, HAIR_MASK } from '../sim/hairMask.js';
 import { cardsShown } from '../sim/crowdHair.js';
-import { hairCardMaterial, cardMsaa } from './hairCardMaterial.js';
+import { hairCardMaterial, cardMsaa, blendsEdges, edgeDraw, HAIR_ORDER } from './hairCardMaterial.js';
 import { hairCardDepth, cardShadow } from '../render/cardShadows.js';
 import { hairDomCaster } from '../render/hairOpacity.js';
 import { defineBuilder, cacheSlot, inputHash, describe, takeCached, keepCached, workerCached, loadStat } from './figureCache.js';
@@ -708,6 +708,9 @@ export class HairRig {
       m.castShadow = false;
       m.receiveShadow = true;
       m.userData.hair = kind;
+      // (WP-SCALPHAIR2: blended by coverage where no TAA averages them, after the skin and the cards: hairCardMaterial.js edgeDraw)
+      m.renderOrder = HAIR_ORDER.shells;
+      m.onBeforeRender = (r) => edgeDraw(mat, blendsEdges(r));
       bodyM.parent.add(m);
       // (his skeleton's inverses kept: his body's, as the beard is bound)
       m.bind(this.fig.skel, IDENT);
@@ -959,11 +962,15 @@ export class HairRig {
     if (g === undefined) return null;
     if (!g) return (this.cards = false);
     const bodyM = this.bodyMesh();
-    const m = new THREE.SkinnedMesh(g, (this.cardMat ??= cardMaterial()));
+    const cm = (this.cardMat ??= cardMaterial());
+    const m = new THREE.SkinnedMesh(g, cm);
     m.frustumCulled = false;
     m.castShadow = false;
     m.receiveShadow = true;
     m.userData.hair = 'cards';
+    // (WP-SCALPHAIR2: blended by coverage where no TAA averages them, over the clump cards: hairCardMaterial.js edgeDraw)
+    m.renderOrder = HAIR_ORDER.shells;
+    m.onBeforeRender = (r) => edgeDraw(cm, blendsEdges(r));
     bodyM.parent.add(m);
     m.bind(this.fig.skel, IDENT);
     this.chainBind(m);
@@ -1034,6 +1041,8 @@ export class HairRig {
     m.userData.src = g;
     const U = mat.userData.hair;
     m.onBeforeRender = (r) => cardMsaa(U, r);
+    // (WP-SCALPHAIR2: after the skin it blends over, the cap first in its index: hairCards.json alpha.blend.order)
+    m.renderOrder = HAIR_ORDER.cards;
     bodyM.parent.add(m);
     m.bind(this.fig.skel, IDENT);
     this.chainBind(m);
@@ -1087,6 +1096,8 @@ export class HairRig {
     m.visible = false;
     const U = mat.userData.hair;
     m.onBeforeRender = (r) => cardMsaa(U, r);
+    // (WP-SCALPHAIR2: after the skin it blends over, the cap first in its index: hairCards.json alpha.blend.order)
+    m.renderOrder = HAIR_ORDER.cards;
     head.parent?.add(m);
     m.bind(head.skeleton ?? this.fig.skel, head.bindMatrix ?? IDENT);
     this.meshes.push(m);
@@ -1164,6 +1175,8 @@ export class HairRig {
     m.visible = false;
     const U = mat.userData.hair;
     m.onBeforeRender = (r) => cardMsaa(U, r);
+    // (WP-SCALPHAIR2: after the skin it blends over, the cap first in its index: hairCards.json alpha.blend.order)
+    m.renderOrder = HAIR_ORDER.cards;
     head.parent?.add(m);
     m.bind(C.rig?.skel ?? head.skeleton ?? this.fig.skel, head.bindMatrix ?? IDENT);
     this.meshes.push(m);
@@ -1333,11 +1346,15 @@ export class HairRig {
     g.instanceCount = 4;
     const body = this.bodyMesh();
     if (!body?.parent) return;
-    const m = new THREE.SkinnedMesh(g, (this.shellMat ??= shellMaterial()));
+    const sm = (this.shellMat ??= shellMaterial());
+    const m = new THREE.SkinnedMesh(g, sm);
     m.frustumCulled = false;
     m.castShadow = false;
     m.receiveShadow = true;
     m.userData.hair = 'beard';
+    // (WP-SCALPHAIR2: as the head's shells)
+    m.renderOrder = HAIR_ORDER.shells;
+    m.onBeforeRender = (r) => edgeDraw(sm, blendsEdges(r));
     body.parent.add(m);
     m.bind(this.fig.skel, IDENT);
     this.meshes.push(m);

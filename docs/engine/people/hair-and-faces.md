@@ -463,6 +463,22 @@ The program's key changes with the patch (hairCardMaterial.js, a line in it); th
 test/fixtures/webglMaterials.json. The cached hair (figure cache 'hairIct') builds afresh: hairCards.js and its rules are in its
 code's hash. **Tests:** test/scalpHair.test.js.
 
+**Soft hair, not dither and flakes** (WP-SCALPHAIR2, FEAT-289; `hairCards.json alpha.blend`, `cap.fine`, `cap.spec`,
+`shade.trtTint`): the lead's shots after WP-SCALPHAIR (`human.html?dress=gym&dist=0.6` and `?age=75&dist=0.5`, WebGL2,
+ANGLE on D3D11, Radeon 780M, medium) looked the same: the hairline a band of dark (grey hair: white) single-pixel speckle,
+the cards a grainy dither, the crown pale tan flakes with dark gaps. What it was, against the code:
+
+| Seen | Cause | Now |
+|---|---|---|
+| Speckle at the hairline and the fringe, grain inside the cards | The editor stage (render/stage.js, human.html's renderer) draws to its antialiased canvas with no TAA (no velocity hook: `hcTaa` 0). So the cards' coverage went to alpha to coverage, which D3D11 through ANGLE resolves over a fixed screen pattern (without MSAA the still dither, `hcIgn`, does the same): every partly covered pixel a lone dark or light one, whatever came before it. WP-AGESKIN3 sharpened the coverage (the speckle moved to the cap's hairline and the small cards), WP-HAIRSOFT softened a card's inside again (the grain came back inside) | On WebGL2 where the TAA does not write the velocity (`blendsEdges`: the stage, the labs, the game with its TAA off) each draw of the hair cards, the cap, the brows, the beard's and body hair's cards, the shells and the fine strand cards is alpha-blended by its coverage (`edgeDraw`: src alpha over, alpha to coverage off, set in the mesh's onBeforeRender, which three runs before the draw's state; no program change), the cards' coverage as it is (`uHcMsaa` 2: no sharpening, no dither). Drawn after everything opaque (`renderOrder` `alpha.blend.order`: the cards with the cap first in their index, then the shells over them), the depth written. With the TAA writing the velocity, as before; WebGPU keeps its still dither |
+| The cap's hairline a comb of single pixels | Its strands (`cap.stripes` 2200 a metre, ~1.4 pixels at 0.6 m) each kept its own threshold, value and highlight shift until under ~0.6 pixels a strand (`1.6 − fwidth`): at 0.6 m each pixel its own random cut | Those fade by the pixels a strand covers, none at `cap.fine[0]` (1.5), whole from `cap.fine[1]` (4): further off a soft edge by the scalp mask (the cards draw the hairs), from ~0.35 m in the hair-by-hair edge (both paths) |
+| Pale tan flakes on the crown, dark gaps | The TRT lobe was tinted by the square root of the hair's colour: a dark brown (linear ~0.05) gave ~0.22, about 20 × its diffuse in the key light, on every card facing it (a card's strands one tangent: the whole card lit, a plate); the cap between took 0.15 of the highlights | The TRT tinted by the colour itself (`shade.trtTint` 1: through the strand and back, absorbed twice): a dark brown's sheen dark brown, a grey's ~30 % less; the cap's share `cap.spec` 0.3, the cards and the cap near one value (both paths) |
+
+The hair card program's key changes with its patch (a line in it); not in test/fixtures/webglMaterials.json; the shells'
+program is unchanged (only its draw state). Bench shots that change: every WebGL2 stage close-up of hair (human.html, the
+Rig's face test, the rig close-ups): softer edges, darker dark hair. **Tests:** test/scalpHair2.test.js. Limits:
+[known-limitations](../known-limitations.md) (the blended hair's order).
+
 **Left**: strands as line geometry on ultra (the fine strand cards, 20 %, stand for them); beards as cards (done:
 [FEAT-357](#beards-that-hold-up-feat-357)); the far-face bake does not read the cards; on the WebGPU path, the moving dither and the outward normal on
 back faces.
