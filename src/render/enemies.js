@@ -1087,7 +1087,7 @@ export class EnemyRenderer {
     // seed's person's, one of a few classes (FEAT-349 WP-PERSONBODY, sim/personLooks.js agentBodyOf: the same object for the
     // same class, so setBody runs once a man, never a frame)
     // (WP-HANDSPLIT: a body of only his hands' anatomy: his person's with those hands, sim/body.js withHands)
-    const body = ownBody(e.body) ?? withHands(seededBody(e, looks), e.body?.hands);
+    const body = ownBody(e.body) ?? withHands(seededBody(e, looks), e.body?.hands, e.body?.headSkin);
     if (f.bodyOf !== body) {
       f.bodyOf = body;
       f.setBody?.(body);

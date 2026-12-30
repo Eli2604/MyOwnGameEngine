@@ -8130,8 +8130,9 @@ export class OperatorFigure {
       I.neckBend.set(this.headTurnNow(), I.neckVals);
     }
     // (FEAT-377, WP-HEADCLOTH2: his head's skin as cloth on his own moving ICT head, the close rung's, by the rules' budget
-    // of figures a frame (headCloth.json game); off the rung its moves taken off: operator/headClothFig.js)
-    if (ictShown || this.headCloth) figureSkinCloth(this, dt, ictShown && lv === 2 && this.ictMesh?.geometry === this.ictHead?.geometry);
+    // of figures a frame (headCloth.json game); off the rung its moves taken off: operator/headClothFig.js; WP-HEADCLOTH4: his
+    // lips and teeth collide by his rung, headCloth.json collide)
+    if (ictShown || this.headCloth) figureSkinCloth(this, dt, ictShown && lv === 2 && this.ictMesh?.geometry === this.ictHead?.geometry, R.rung);
     // (FEAT-376: his braces drawn on his own moving ICT head only)
     showBraces(this, lv);
     // (FEAT-337, WP-HEADID: MakeHuman's eyes and teeth on his looks, face.mhEyes, face.mhTeeth: on his own ICT head, painted his)

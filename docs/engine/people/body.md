@@ -898,6 +898,10 @@ The user (2026-12-30): "keep difference between body variations and look variati
   (`ownBody`, `withHands`: render/enemies.js, render/people.js, models/squad.js, rig/stage.js `looksOn`).
 - **Old saves**: `normalizeAgent` moves the anatomy of an old `looks.hands` into `body.hands` (`splitHands`;
   a body's own hands win), so it draws the same.
+- **The head skin's stiffness** (WP-HEADCLOTH4, the user's answer 488: "stiffness is skin related, hence body related and
+  not look"): `body.headSkin = { stiffness }` (sim/headCloth.js `normalizeHeadSkin`), a body variation; an old
+  `looks.headSkin` moved there; a body of only it counts as none of his own, as the hands' (`handsOnly`, `withHands`).
+  [The skin like cloth](hair-and-faces.md#the-skin-like-cloth-pulled-shaken-a-dogs-head-feat-377).
 - **Crowds** (sim/personLooks.js `personOf`): the hands' type (the fingers) drawn from the same stream as before, kept
   with the person's body (`build.hands`, on its class body: `classBody`), the nails and polish with the looks.
 - **By the rung** (hands.json `lod`, `handLod`): close up (rungs 0 close and 1 near) his own design (the shaped mesh

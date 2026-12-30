@@ -1026,8 +1026,10 @@ function drawRightPane() {
     };
     fatL.append(fatI, fatV);
     const stiffL = document.createElement('label'); stiffL.textContent = 'Skin stiffness ';
-    const stiffI = Object.assign(document.createElement('input'), { type: 'range', min: Math.log(0.25), max: Math.log(4), step: 0.01, value: 0 });
-    stiffI.oninput = () => { lab.headCloth?.stiffness(Math.exp(+stiffI.value)); };
+    // (WP-HEADCLOTH4: the skin's stiffness kept with each figure's body as it is let go, ui/headClothLab.js)
+    const stiffI = Object.assign(document.createElement('input'), { type: 'range', min: Math.log(0.25), max: Math.log(4), step: 0.01, value: Math.log(lab.headCloth?.state().stiffness ?? 1) });
+    stiffI.oninput = () => { lab.headCloth?.stiffness(Math.exp(+stiffI.value), false); };
+    stiffI.onchange = () => lab.headCloth?.saveStiffness?.();
     stiffL.append(stiffI);
     rpBody.append(fatL, stiffL);
     // lighting group

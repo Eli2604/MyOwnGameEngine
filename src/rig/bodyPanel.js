@@ -32,7 +32,7 @@ export function mountBodySection(el, o) {
   read.dataset.id = 'bodyStats';
   const fill = (b) => {
     const n = normalizeBody(b);
-    extra = { ...(n?.layers ? { layers: n.layers } : {}), ...(n?.sculpt ? { sculpt: n.sculpt } : {}), ...(n?.posture ? { posture: n.posture } : {}), ...(n?.asym ? { asym: n.asym } : {}), ...(n?.hands ? { hands: n.hands } : {}) };
+    extra = { ...(n?.layers ? { layers: n.layers } : {}), ...(n?.sculpt ? { sculpt: n.sculpt } : {}), ...(n?.posture ? { posture: n.posture } : {}), ...(n?.asym ? { asym: n.asym } : {}), ...(n?.hands ? { hands: n.hands } : {}), ...(n?.headSkin ? { headSkin: n.headSkin } : {}) };
     B = { preset: b?.preset ?? 'average', ...Object.fromEntries(BODY_KEYS.map((k) => [k, n?.[k] ?? 1])) };
   };
   const shown = (k) => {
