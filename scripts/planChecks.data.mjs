@@ -2810,5 +2810,8 @@ export const CHECKS = {
     { wp: 'WP-DARKWALLS2', title: 'The harbour at high: the terminal lit with the bent normals and the specular occlusion both on', link: '/?scenario=harbour&quality=high',
       steps: ['The page as linked (the default view), after the scene has settled (up to 3 minutes): the terminal building in the middle at the top: its outer walls lit as at &quality=medium, not black.', 'The same with &quality=medium: compare; the high one may be a little darker in its corners and under its eaves, not over its open walls.', 'Orbit low and high round the terminal: no wall goes black as the view turns glancing; the creases (where a wall meets the ground or a roof) still darker than the open wall.'],
       answer: 'At high, is the terminal lit like medium at every angle (not black), with its creases still shaded? If a wall still goes dark: at which angle, and is it bare steel or plaster?', state: 'waiting' },
+    { wp: 'WP-GPUVARY', title: 'The pasture on WebGPU at high: drawn, not black under the sky; the soldiers\' skin as before', link: '/?bench=pasture&tier=high&gpu=webgpu',
+      steps: ['The page as linked (WebGPU, high): the pasture, its ground, trees and the men on it drawn under the sky, not black; the console (F12) without "infringes limits" or "Total vertex output variables".', 'Walk up to a soldier: his skin, hands, neck and his kit as on WebGL (the same with &gpu=webgl); mud or rain on him darker on his upper side, as before.', 'faces.html?quality=high&head=ict&stagegpu=webgpu: the head and body drawn, no black view.'],
+      answer: 'Is the pasture drawn on WebGPU at high (not black), with no "infringes limits" in the console? Do the soldiers\' skin, hands and kit look as on WebGL?', state: 'waiting' },
   ],
 };

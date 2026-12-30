@@ -333,6 +333,25 @@ offers a reload.
   buffers now, the hair cards from 6 (test/webgpuVertexBuffers.test.js builds the stage's sailor, compiles every mesh as
   this path draws it and lays out each draw with three's own WebGPU code). A draw still over once packed is named in
   `S.gpu.errors` (`<material> on <object>: N vertex buffers (the device allows 8), not drawn`). WebGL is not touched.
+- *16 vertex outputs* (WP-GPUVARY): WebGPU allows a vertex stage `maxInterStageShaderVariables` outputs, 16 on every
+  adapter (the Radeon 780M's D3D11 too), each `varying()` one location whatever its size (a float costs as much as a
+  vec4). Over it the pipeline fails (`infringes limits: Total vertex output variables count (17) exceeds the maximum
+  (16)`), and with it the scene pass's whole command buffer: `?bench=pasture&tier=high&gpu=webgpu` drew black under the
+  sky. Count what the draw really has: three's own take 6 to 8 (v_positionView, v_positionWorld,
+  v_positionViewDirection, v_normalViewGeometry, v_normalWorldGeometry where anything reads normalWorldGeometry) and the
+  scene pass's MRT two more where the TAA is on (the velocity's positionPrevious and positionLocal: render/nodePost.js
+  `passPlan`), so a test built without the MRT counts two short. The figure's program had 17 on the high tier: WP-WGPU3E's
+  weather's up (`normalWorldGeometry.y`) was the 17th, the room gone already to the same attributes carried two or three
+  times (the neck's blush and the hands each their own `varying(position)`, the nails their own aUV) and a whole vec4 of
+  skinWeight for the cover cut's one flag. So on this path: a layer of a material takes the material's own varyings
+  (tslMaterials.js figureSurface passes its vObj and vUV to `neckBlush` and `handSurface`), never a second
+  `varying(attribute(...))` of an attribute already carried; scalars and vec2s that interpolate alike share one vec4
+  (`figureVaryings`: x the occlusion, y the cover cut's flag, zw the curvature); what follows from a varying already
+  there is worked out in the fragment (the weather's up from v_normalViewGeometry by the inverse view, as the GLSL's
+  `transformDirectionByInverseViewMatrix(vNormal)`; base normals stay `surfaceNormalView()`). A flat value (aId) keeps
+  its own. The figure's body has 11 now with the TAA's two (10 on the old meshes without aUV and aCurv), the ICT head
+  11, his kit and stand-in 11, a beast's hide 10 (12 with its coat map), the coat cards 7;
+  test/gpuVaryings.test.js compiles each with the high tier's MRT and keeps the figure's at 14, the others at 16.
 - *The writeBuffer fault* (WP-GPUSWITCH4): `GPUQueue.writeBuffer: parameter 1 is not of type 'GPUBuffer'` in
   `WebGPUBindingUtils.updateBinding` is a uniform buffer written after it was destroyed. three counts the users of a
   shared bind group (the render group's camera, the frame's time) when a render object's bindings are made

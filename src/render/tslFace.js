@@ -243,10 +243,10 @@ const blushDark = (t) => mix(BL.dark.k, 1, smoothstep(BL.dark.lum[0], BL.dark.lu
 const neckW = (hn) =>
   smoothstep(BL.neck.y0, BL.neck.y0 + 0.04, hn.y).mul(one.sub(smoothstep(BL.neck.y1 - 0.02, BL.neck.y1, hn.y))).mul(smoothstep(-0.03, 0.02, hn.z)).mul(one.sub(smoothstep(0.05, 0.075, abs(hn.x))));
 
-/** The body's skin round the neck blushing too (on the figure's body material; its p the bind place). */
+/** The body's skin round the neck blushing too (on the figure's body material; its p the bind place: b.p, the figure's own varying, WP-GPUVARY). */
 export function neckBlush(U, b) {
   const fe = U4('uFE');
-  const hn = headL(varying(attribute('position', 'vec3')));
+  const hn = headL(b.p ?? varying(attribute('position', 'vec3')));
   const k = fe.x.mul(BL.amount * BL.neck.w).mul(blushDark(b.tone)).mul(neckW(hn)).mul(b.skin);
   return mix(b.color, b.color.mul(vec3(...BL.tint)), k);
 }

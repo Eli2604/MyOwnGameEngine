@@ -12,7 +12,7 @@ import { tattooArtNode, wxSurfNode } from './tslWeather.js';
  * figure's skin on WebGPU"): operator/shader.js's 'shader:39' surface in TSL beyond the stand-in's flat colour per part, from the
  * figure material's own uniforms (userData.U: the code that drives them is the same on both paths):
  *
- *   figureProcedural({ vId, vG, vObj, vUV })  → { color, rough, metal, h, sheen, em, skin, face, mask, run, after }
+ *   figureProcedural({ vId, vG, vObj, vUV, vSk })  → { color, rough, metal, h, sheen, em, skin, face, mask, run, after }
  *       run()      surf(): each part's surface by its id (the camouflage with the carrier's MOLLE and the trousers' seams and dust,
  *                  the beard, the helmet, gloves, polymers, metal, the lens over the eye, the ear cups, the shemagh, boots, webbing,
  *                  the flag, hair, the pack), the cloth's sheen per part, an outfit's cloth over the camouflage; the period clothes
@@ -47,7 +47,7 @@ const camo = Fn(([p]) => {
 }).setLayout({ name: 'tsl_camo', type: 'vec3', inputs: [{ name: 'p', type: 'vec3' }] });
 /* /glsl:camo */
 
-export function figureProcedural({ vId, vG, vObj, vUV }) {
+export function figureProcedural({ vId, vG, vObj, vUV, vSk: vSkIn = null }) {
   const U4 = (k) => matVec4(`userData.U.${k}.value`);
   const UF = (k) => materialReference(`userData.U.${k}.value`, 'float');
   const skin = U4('skin'), cloth = U4('cloth'), mud = U4('mud'), hair = U4('uHair'), build = U4('uBuild'), skm = U4('uSkM');
@@ -504,7 +504,8 @@ export function figureProcedural({ vId, vG, vObj, vUV }) {
 
   // shader.js coverCut: his own clothes cut where a worn garment covers them (his skinned meshes only, vSk), his bare skin under his
   // clothes by patterns (uSkC)
-  const vSk = Fn((builder) => (builder.geometry?.hasAttribute?.('skinWeight') ? select2(attributeY('skinWeight').lessThan(-0.5), 0.0, 1.0) : float(0)))();
+  // (WP-GPUVARY: the caller's, packed with others in one varying: render/tslMaterials.js figureVaryings)
+  const vSk = vSkIn ?? Fn((builder) => (builder.geometry?.hasAttribute?.('skinWeight') ? select2(attributeY('skinWeight').lessThan(-0.5), 0.0, 1.0) : float(0)))();
   const p = vObj;
   /* glsl:cover */
   const cut = cov.x.greaterThan(0).and(p.y.lessThan(cov.x))
