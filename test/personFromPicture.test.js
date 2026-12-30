@@ -1,0 +1,250 @@
+// A person from a picture, end to end (FEAT-166, WP-PICPIPE): scripts/personFromPicture.mjs in mock mode (the stored
+// small mesh, test/fixtures/personFromPicture/mock-person.json, instead of TRELLIS; the pictures by a stand-in for the
+// browser's page), each step's checks (src/objects/pictureSteps.js), its pictures, frames, movie and log.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { runPipeline, parseArgs, mockGlb, usedMesh, readRules, readGarments, trellisModel, stepLines } from '../scripts/personFromPicture.mjs';
+import * as P from '../src/objects/pictureSteps.js';
+import { HUMAN_BONES } from '../src/objects/humanFit.js';
+
+/** A plain white PNG of w × h (RGB). */
+function png(w, h) {
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length);
+    const td = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(zlib.crc32(td) >>> 0);
+    return Buffer.concat([len, td, crc]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 2;
+  const rows = Buffer.alloc((w * 3 + 1) * h, 255);
+  for (let y = 0; y < h; y++) rows[y * (w * 3 + 1)] = 0;
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
+}
+
+/** A stand-in for the browser's page: every picture a small PNG, every clip moving its hands 0.2 m. */
+function stubShots() {
+  const calls = [];
+  return {
+    calls,
+    libraryPicture: async () => png(512, 512),
+    picture: async () => (calls.push(['picture']), png(8, 6)),
+    shot: async (kind, state) => (calls.push([kind, state]), png(8, 6)),
+    frame: async (f) => (calls.push(['frame', f.name]), { png: png(8, 6), move: f.clip === 'stand' ? 0 : 0.2 }),
+  };
+}
+
+/** The rules with a short animation (a quick test). */
+function quickRules() {
+  const R = readRules();
+  R.animate = { ...R.animate, fps: 4, turntable: { sec: 1 }, clips: R.animate.clips.map((c) => ({ ...c, sec: 0.5 })) };
+  R.movie = { ...R.movie, holdSec: 0.5 };
+  return R;
+}
+const tmp = (name) => fs.mkdtempSync(path.join(os.tmpdir(), `moge-picpipe-${name}-`));
+const STEPS = ['picture', 'mesh', 'clean', 'size', 'rig', 'clothe', 'groom', 'animate'];
+const failed = (rec) => rec.steps.flatMap((s) => s.checks.filter((c) => !c.ok).map((c) => `${s.id}: ${c.name} = ${JSON.stringify(c.value)} (wanted ${c.want})`)).join('\n');
+
+test('the mock run: every step passes, with its picture, the frames, the movie and the log', async () => {
+  const out = tmp('run');
+  const pic = path.join(out, 'in.png');
+  fs.writeFileSync(pic, png(512, 512));
+  const shots = stubShots();
+  const lines = [];
+  const R = quickRules();
+  const r = await runPipeline({ mock: true, picture: pic, out: path.join(out, 'run') }, { shots, rules: R, log: (t) => lines.push(t) });
+  assert.equal(r.record.steps.map((s) => s.id).join(' '), STEPS.join(' '));
+  assert.ok(r.ok, `every step passes:\n${failed(r.record)}\n${lines.join('\n')}`);
+  // a PASS line a step, with its number
+  const pass = lines.filter((l) => /^PASS \d\d /.test(l));
+  assert.equal(pass.length, 8, lines.join('\n'));
+  assert.match(pass[1], /^PASS 02 mesh/);
+  // a picture a step, numbered
+  STEPS.forEach((id, k) => {
+    const name = `step${String(k + 1).padStart(2, '0')}-${id}.png`;
+    assert.equal(r.record.steps[k].picture, name);
+    assert.ok(fs.existsSync(path.join(r.dir, name)), name);
+  });
+  // the page was asked for each step's picture in order
+  assert.deepEqual(shots.calls.filter((c) => c[0] !== 'frame').map((c) => c[0]), ['picture', 'mesh', 'clean', 'sized', 'rigged', 'clothed', 'groomed', 'bench']);
+  // the frames: the turntable (4) and each clip (2 each), numbered
+  const plan = P.animationPlan(R);
+  const names = [...plan.turntable, ...plan.clips.flatMap((c) => c.frames)].map((f) => f.name);
+  assert.deepEqual(r.record.frames, names);
+  assert.equal(names[0], 'turntable-0001.png');
+  assert.equal(plan.clips[0].frames[0].name, 'anim-0001.png');
+  for (const n of names) assert.ok(fs.existsSync(path.join(r.dir, 'frames', n)), n);
+  // the movie: each step held, then the frames, in one numbered run
+  const hold = Math.round(R.movie.holdSec * R.animate.fps);
+  assert.equal(r.record.movie.frames, 8 * hold + names.length);
+  assert.ok(fs.existsSync(path.join(r.dir, 'movie', 'frame-00001.png')));
+  assert.ok(fs.existsSync(path.join(r.dir, 'movie', `frame-${String(r.record.movie.frames).padStart(5, '0')}.png`)));
+  assert.ok(!fs.existsSync(path.join(r.dir, 'movie', `frame-${String(r.record.movie.frames + 1).padStart(5, '0')}.png`)));
+  assert.match(r.record.movie.ffmpeg[0], /ffmpeg -y -framerate 4 -i ".*movie\/frame-%05d\.png"/);
+  // the log on disk: every step's numbers and checks
+  const L = JSON.parse(fs.readFileSync(path.join(r.dir, 'log.json'), 'utf8'));
+  assert.equal(L.format, 'fireSim.personFromPicture');
+  assert.equal(L.mode, 'mock');
+  assert.equal(L.ok, true);
+  assert.equal(L.steps.length, 8);
+  for (const s of L.steps) assert.ok(s.checks.length >= 1 && s.numbers, s.id);
+  // the meshes and the rig kept
+  for (const f of ['step02-mesh.glb', 'step03-clean.glb', 'rig.json', 'input.png']) assert.ok(fs.existsSync(path.join(r.dir, f)), f);
+  const rig = JSON.parse(fs.readFileSync(path.join(r.dir, 'rig.json'), 'utf8'));
+  assert.equal(rig.kind, 'human');
+  assert.deepEqual(Object.keys(rig.bones), HUMAN_BONES);
+  // the animate step measured the clips' moves
+  const anim = L.steps.find((s) => s.id === 'animate');
+  assert.equal(anim.numbers.moves.walk, 0.2);
+  fs.rmSync(out, { recursive: true, force: true });
+});
+
+test('--no-shots: the steps and their checks only, no pictures', async () => {
+  const out = tmp('noshots');
+  const pic = path.join(out, 'in.png');
+  fs.writeFileSync(pic, png(400, 600));
+  const r = await runPipeline({ mock: true, picture: pic, out: path.join(out, 'run') }, { shots: null, rules: quickRules(), log: () => {} });
+  assert.ok(r.ok, failed(r.record));
+  assert.equal(r.record.steps.length, 8);
+  assert.equal(r.record.frames.length, 0);
+  assert.equal(r.record.movie, null);
+  assert.ok(!fs.readdirSync(r.dir).some((f) => /^step\d\d-.*\.png$/.test(f)));
+  fs.rmSync(out, { recursive: true, force: true });
+});
+
+test('no picture and no pictures to draw one: a clear stop, its log written', async () => {
+  const out = tmp('nopic');
+  const R = quickRules();
+  R.picture = { ...R.picture, cached: 'no-such-picture-for-the-test.png' };
+  const r = await runPipeline({ mock: true, out: path.join(out, 'run') }, { shots: null, rules: R, log: () => {} });
+  assert.equal(r.ok, false);
+  assert.match(r.record.error, /--picture/);
+  assert.ok(fs.existsSync(path.join(r.dir, 'log.json')));
+  fs.rmSync(out, { recursive: true, force: true });
+});
+
+test('TRELLIS not up: a clear error that says the script never starts it', async () => {
+  const R = readRules();
+  const refused = async () => {
+    throw new Error('connect ECONNREFUSED 127.0.0.1:8080');
+  };
+  await assert.rejects(trellisModel(png(512, 512), R, { server: 'http://127.0.0.1:8080', fetch: refused }), /TRELLIS is not up at http:\/\/127\.0\.0\.1:8080.*never starts, stops or restarts/s);
+  // (and the run stops at the mesh step, the log saying why)
+  const out = tmp('down');
+  const pic = path.join(out, 'in.png');
+  fs.writeFileSync(pic, png(512, 512));
+  const r = await runPipeline({ picture: pic, out: path.join(out, 'run') }, { shots: null, rules: quickRules(), log: () => {}, trellis: (p, Rr) => trellisModel(p, Rr, { fetch: refused }) });
+  assert.equal(r.ok, false);
+  assert.deepEqual(r.record.steps.map((s) => [s.id, s.ok]), [['picture', true], ['mesh', false]]);
+  assert.match(r.record.error, /not up/);
+  fs.rmSync(out, { recursive: true, force: true });
+});
+
+test('the picture step: PNG and JPEG headers read; too small, a strip or another file refused', () => {
+  assert.deepEqual(P.pictureInfo(png(640, 480)), { type: 'png', width: 640, height: 480, alpha: false });
+  // (a JPEG's start: SOI, then a SOF0 of 300 × 200)
+  const jpg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0x00, 0x00, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x00, 0xc8, 0x01, 0x2c, 0x03, 0, 0, 0, 0, 0]);
+  assert.deepEqual(P.pictureInfo(jpg), { type: 'jpeg', width: 300, height: 200, alpha: false });
+  assert.throws(() => P.pictureInfo(Uint8Array.from([1, 2, 3, 4, 5])), /PNG or a JPEG/);
+  assert.equal(P.pictureStep(png(512, 512)).ok, true);
+  assert.equal(P.pictureStep(png(100, 512)).ok, false);
+  assert.equal(P.pictureStep(png(2000, 300)).ok, false);
+  assert.equal(P.pictureStep(Uint8Array.from([0, 1, 2])).ok, false);
+});
+
+test('the mock mesh: read as placed, its floater dropped, its triangles in cache order, rewritten', () => {
+  const glb = mockGlb();
+  const { mesh: M, step } = P.meshStep(glb);
+  assert.ok(step.ok, JSON.stringify(step.checks));
+  assert.ok(Math.abs(step.numbers.size[1] - 1) < 0.01, `about 1 unit tall: ${step.numbers.size}`);
+  const { keep, step: s3 } = P.cleanMesh(M);
+  assert.ok(s3.ok, JSON.stringify(s3.checks));
+  assert.equal(s3.numbers.floaters, 1);
+  assert.equal(s3.numbers.floaterTriangles, 8);
+  assert.equal(s3.numbers.trianglesAfter, M.triangles - 8);
+  assert.ok(s3.numbers.acmrAfter <= s3.numbers.acmrBefore);
+  const clean = P.rewriteGlbIndices(glb, M, keep, { test: true });
+  const M2 = P.readPlacedMesh(clean);
+  assert.equal(M2.triangles, M.triangles - 8);
+  assert.equal(M2.vertices, M.vertices, 'its points as they were');
+  const U = usedMesh(M2);
+  assert.equal(U.pos.length / 3, M.vertices - 6, 'the floater’s six points unused');
+});
+
+test('sized and rigged: 1.75 m on the ground, turned to look along +z, the skeleton in its body', () => {
+  const M = P.readPlacedMesh(mockGlb());
+  const { keep } = P.cleanMesh(M);
+  const U = usedMesh(P.readPlacedMesh(P.rewriteGlbIndices(mockGlb(), M, keep)));
+  const { size, step } = P.sizeStep(U.pos);
+  assert.ok(step.ok, JSON.stringify(step.checks));
+  assert.equal(size.forward, '-z');
+  assert.equal(size.height, 1.75);
+  const s2 = P.sizeStep(U.pos, P.PICTURE_RULES, 1.6);
+  assert.equal(s2.size.height, 1.6);
+  const { rigged, step: r } = P.rigStep(U.pos, size);
+  assert.ok(r.ok, JSON.stringify(r.checks.filter((c) => !c.ok)));
+  assert.equal(rigged.rig.forward, '-z');
+  assert.ok(Math.abs(rigged.rig.height - 1.75) < 0.01);
+  assert.equal(rigged.main.length, U.pos.length / 3);
+  for (const part of ['head', 'trunk', 'arms', 'legs']) assert.ok(rigged.share[part] > 0, part);
+});
+
+test('clothed and groomed: the belt round the hips outside the body, the hat on the head, hair on the scalp', () => {
+  const M = P.readPlacedMesh(mockGlb());
+  const U = usedMesh(P.readPlacedMesh(P.rewriteGlbIndices(mockGlb(), M, P.cleanMesh(M).keep)));
+  const { size } = P.sizeStep(U.pos);
+  const { rigged } = P.rigStep(U.pos, size);
+  const garments = readGarments(P.PICTURE_RULES);
+  assert.ok(garments.every((g) => g.pos), 'the outfit’s garments read from the library');
+  const { worn, step } = P.clotheStep(rigged, garments);
+  assert.ok(step.ok, JSON.stringify(step.checks.filter((c) => !c.ok)));
+  assert.equal(worn.length, 2);
+  const belt = worn.find((w) => w.id === 'kit/garments/belt'), hat = worn.find((w) => w.id === 'kit/headgear/tricorne');
+  assert.equal(belt.bone, 'hips');
+  assert.equal(hat.bone, 'head');
+  assert.ok(Math.abs(belt.matrix[13] + 0.985 * belt.matrix[5] - rigged.rig.bones.hips[1]) < 0.1, 'the belt at the hips');
+  assert.ok(hat.matrix[13] > rigged.rig.bones.neck[1], 'the hat above the neck');
+  // (a garment that cannot be read: its check fails, the others still fitted)
+  const miss = P.clotheStep(rigged, [garments[0], { spec: { id: 'kit/none', fit: 'head', bone: 'head' }, error: 'no file' }]);
+  assert.equal(miss.step.ok, false);
+  assert.equal(miss.worn.length, 1);
+  const { hair, step: g } = P.groomStep(rigged, U.idx);
+  assert.ok(g.ok, JSON.stringify(g.checks.filter((c) => !c.ok)));
+  assert.ok(hair.idx.length / 3 === g.numbers.scalpTriangles);
+  // (the scalp is above the head's joint)
+  for (let k = 1; k < hair.pos.length; k += 3) assert.ok(hair.pos[k] > rigged.rig.bones.head[1]);
+});
+
+test('the frames planned, the movie planned, the FFmpeg commands; the arguments; the PASS/FAIL lines', () => {
+  const R = quickRules();
+  const plan = P.animationPlan(R);
+  assert.equal(plan.turntable.length, 4);
+  assert.ok(plan.turntable.every((f, i) => Math.abs(f.turn - (2 * Math.PI * i) / 4) < 1e-3));
+  assert.deepEqual(plan.clips.map((c) => [c.id, c.known, c.frames.length]), R.animate.clips.map((c) => [c.id, true, 2]));
+  const stills = ['step01-picture.png', 'step02-mesh.png'];
+  const mv = P.moviePlan(stills, plan, R);
+  assert.equal(mv.length, 2 * 2 + 4 + 6);
+  assert.equal(mv[0].to, 'movie/frame-00001.png');
+  assert.equal(mv[4].from, 'frames/turntable-0001.png');
+  assert.equal(P.ffmpegCommand('C:/x', R).length, 3);
+  // (a missing frame or a still clip fails the animate step)
+  assert.equal(P.animateStep(plan, [], null, R).ok, false);
+  const names = [...plan.turntable, ...plan.clips.flatMap((c) => c.frames)].map((f) => f.name);
+  assert.equal(P.animateStep(plan, names, { idle: 0.2, walk: 0.3, talk: 0.1 }, R).ok, true);
+  assert.equal(P.animateStep(plan, names, { idle: 0.2, walk: 0.01, talk: 0.1 }, R).ok, false);
+  assert.deepEqual(parseArgs(['--mock', '--no-shots', '--height', '1.6', '--out', 'x']), { picture: null, out: 'x', mock: true, shots: false, height: 1.6, server: null, url: null, browser: null, help: false });
+  assert.throws(() => parseArgs(['--height', '9']), /metres/);
+  assert.throws(() => parseArgs(['--what']), /Unknown/);
+  const L = stepLines(3, P.stepOf('clean', 'Cleaned', { floaters: 1 }, [P.check('most of it kept', false, 0.5, '>= 0.8')]), 1200);
+  assert.match(L[0], /^FAIL 03 clean +Cleaned: floaters 1 \(1\.2 s\)$/);
+  assert.match(L[1], /most of it kept: 0\.5 \(wanted >= 0\.8\)/);
+});
