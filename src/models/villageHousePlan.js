@@ -1,4 +1,8 @@
 /**
+ * The harbour village's house plan (FEAT-200; the model is its model file, public/library/models/villageHouse.json,
+ * WP-MODELFILES3; this the plan its files are made from: models/villageHouseDesign.js and render/villageHouse.js read
+ * it, tools/authoring/makeBuildingFiles.mjs writes VILLAGE_HOUSES).
+ *
  * A house of the harbour village (the Fantasy world, the Fantasy world's file): a stone or plastered
  * ground floor with thick walls, a timber-framed upper storey jettied out over the street (posts,
  * rails, braces, plaster infill), a steep gabled roof of clay tiles, wood shingles or thatch, a
@@ -9,14 +13,13 @@
  * of (stone, ashlar, plaster, the oak of the frame, the roof's timbers, glass, the furniture), with the floors, the
  * roof's boards and covering (thatch is dry straw: twigs) and the door (sim/doors.js: it opens, E) as voxels only.
  * The voxels are hidden: render/villageDrawing.js draws the file's parts over them and follows them as they char,
- * burn away or fall. The scenes name the file (`params.file`: VILLAGE_HOUSES, tools/authoring/makeBuildingFiles.mjs).
+ * burn away or fall. The scenes name the file (`params.file`: VILLAGE_HOUSES, tools/authoring/makeBuildingFiles.mjs; the model file lists them as
+ * its `file` parameter's options).
  *
  * Frame: origin at the middle of the footprint on the ground; the ridge runs along x, the front
  * (the door) faces +z. Sides: front +z, back -z, left -x, right +x; along a side `u` runs along
  * +x (front, back) or +z (left, right).
  */
-
-import { buildingPrims, buildingIgnite } from './buildingFile.js';
 
 const PITCH = { tiles: 44, shingles: 47, thatch: 52 };
 
@@ -195,22 +198,4 @@ export const VILLAGE_HOUSES = {
   'buildings/village/spell-hall-house': [{ width: 6, depth: 4.5, storeys: 1, ground: 'stone', roof: 'tiles', plasterColor: 'white', seed: 24 }, 'Village house (the spell hall’s)'],
   'buildings/stone-house': [{ width: 7, depth: 5.5, storeys: 2, ground: 'stone', roof: 'tiles', jetty: 0.4, seed: 3 }, 'Village house (stone, two storeys)'],
   'buildings/cottage': [{ width: 6, depth: 4.5, storeys: 1, ground: 'plaster', roof: 'thatch', jetty: 0, seed: 7 }, 'Village cottage (thatched)'],
-};
-
-export default {
-  label: 'Village house (stone and timber frame)',
-  about: 'A house of the harbour village, its file (models/villageHouseDesign.js): drawn part by part over its voxels (render/villageDrawing.js)',
-  params: {
-    file: { value: 'buildings/village/square-tiles', options: Object.keys(VILLAGE_HOUSES), label: 'Its file' },
-  },
-  build(p, { h = 0.25 } = {}) {
-    const file = p.file ?? 'buildings/village/square-tiles';
-    const prims = buildingPrims(file, h);
-    if (!prims) {
-      console.warn(`villageHouse: ${file} is not read (models/buildingFile.js loadBuildingFiles)`);
-      return { prims: [] };
-    }
-    const ignite = buildingIgnite(file) ?? { p: [0, 0.8, 0], radius: 0.4, power: 8000 };
-    return { prims, ignite, props: [{ type: 'village', kind: 'house', params: { file }, p: [0, 0, 0] }] };
-  },
 };

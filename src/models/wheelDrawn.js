@@ -1,7 +1,7 @@
 /**
  * A water wheel as it is drawn (FEAT-324): its shapes from its numbers and the water wheel's library entry (its wheel
  * block: props/water/water-wheel). Drawing data, not a model: the water wheel's model file
- * (public/library/models/waterWheel.json, its `@make: wheelDrawn` hook: models/fileModel.js) and the mill (models/mill.js)
+ * (public/library/models/waterWheel.json, its `@make: wheelDrawn` hook: models/fileModel.js) and the mill (library/models/mill.json)
  * put what it returns on their mill for render/waterworks.js. Moved here from models/waterWorks.js when the water works
  * became model files (FEAT-200, WP-MODELFILES2).
  *

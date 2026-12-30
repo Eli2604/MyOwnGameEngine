@@ -6,7 +6,7 @@ import { cullDynamic } from './culling.js';
 import { PathLinings } from './pathLinings.js';
 
 /**
- * Running water and what it drives, drawn (sim/river.js; models/islandFall.js, models/mill.js):
+ * Running water and what it drives, drawn (sim/river.js; models/islandFall.js, library/models/mill.json):
  *
  *  - the waterfall: a sheet of water leaving the brink at the speed of the flow there and
  *    falling free (a parabola: x = v·t, y = ½·g·t²), its streaks rushing down, whiter (aerated)

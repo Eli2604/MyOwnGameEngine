@@ -1,5 +1,5 @@
 /**
- * The furnished house as a file (FEAT-200, PLAN3 HI group 5; models/furnishedHouse.js reads it): written by
+ * The furnished house as a file (FEAT-200, PLAN3 HI group 5; library/models/furnishedHouse.json reads it): written by
  * tools/authoring/makeBuildingFiles.mjs. Its parts at their real thickness (the code's were voxel layers at a share): the slab
  * (10 cm concrete), the brick walls (30 cm) round their windows and the front door, the first floor (3 cm boards on
  * pine joists 5 × 15 cm a 40 cm, a 1.2 cm plaster ceiling under them, the stairwell through it), the flat concrete
@@ -14,9 +14,8 @@
  */
 import { Building } from './buildingDesign.js';
 
-// (its file's id: models/furnishedHouse.js's, three-free, read in the prebuild worker's graph)
-import { FURNISHED_HOUSE_FILE } from './furnishedHouse.js';
-export { FURNISHED_HOUSE_FILE };
+/** Its file's id (the model file public/library/models/furnishedHouse.json reads it). */
+export const FURNISHED_HOUSE_FILE = 'buildings/furnished-house';
 
 const HX = 5, HZ = 4, WT = 0.3, ST = 2.8, IW = 0.15;
 
