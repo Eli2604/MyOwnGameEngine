@@ -721,6 +721,15 @@ export function figureSurface(m = null) {
     if (TT) {
       const C = teethCloseSurface(TT, vUV);
       const on = isCloseTeeth(vId, vUV);
+      // (WP-GPUDERIV: the body's look worked out before the selects, at the fragment's top (pre): a select of a long value is an
+      // if/else in WGSL, which put its fwidth and implicit taps (the hand's fine fade, the veins' tsl_bsVn) in non-uniform control
+      // flow, and each select a copy of them; the selects now read these once)
+      const base = [['vec3', col], ['float', sr], ['float', metal], ['vec3', em], ['float', h]].map(([t, v], i) => {
+        const p = property(t, `tsl_tb${i}`);
+        pre.push([p, v]);
+        return p;
+      });
+      [col, sr, metal, em, h] = base;
       col = select(on, C.color, col);
       sr = select(on, C.rough, sr);
       metal = select(on, C.metal, metal);

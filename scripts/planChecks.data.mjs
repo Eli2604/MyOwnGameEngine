@@ -3465,5 +3465,9 @@ export const CHECKS = {
         'Watch one leave: the same from the inside (a pulled door: a step back while it opens).',
         'In a scene with enemies and buildings with doors, watch one go through a door: the same, not a shove; far away the door just swings.'],
       answer: 'Is the door walk-through believable from both sides? Anything that looks wrong (hand off the handle, walking through the leaf)?', state: 'waiting' },
+    { wp: 'WP-GPUDERIV', title: 'The figure on WebGPU looks as before (hands, veins, close-up teeth)', link: '/human.html?quality=high&stagegpu=webgpu',
+      steps: ['In Edge (WebGPU on): the page as linked, beside the same link without `&stagegpu=webgpu` (WebGL). Focus on the hands: the nails, knuckles and the veins on the back of the hand look as on WebGL, without speckle or seams.',
+        'Focus on the face and open the mouth: the close-up teeth fade in as you come close, as on WebGL.'],
+      answer: 'Do the hands, the veins and the teeth look the same on WebGPU as on WebGL?', state: 'waiting' },
   ],
 };
