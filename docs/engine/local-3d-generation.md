@@ -538,7 +538,8 @@ Limits: [known limitations](known-limitations.md#people).
 
 FEAT-472's second part (WP-SHELLCLOTH's questions 911 and 912; needed by the movie's last script): the person made from
 a picture is drawn as himself wherever people are drawn (scenes, Play, crowds, groups), and the script's agent points at
-his shell.
+his shell. The [movie scene](world/movie-scene.md) (FEAT-475, scripts/movieScene.mjs) puts these people in the island
+region with a storyline and groups.
 
 - **One path for every person.** The people's renderer (`render/enemies.js`, its figure pool) builds him the figure every
   man has (`operator/rig.js OperatorFigure`): the world's moves, his clips (walk, idle, acts), his IK and ragdoll drive

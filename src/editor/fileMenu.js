@@ -1084,9 +1084,10 @@ export class SceneFiles {
   /**
    * Play the scene as: 'environment' (Play: the place runs; walking in it if walk), 'movie' (its
    * film: the intro's, the office's, or the place's movie of camera clips, cinema/director.js),
-   * 'edit' (Edit world).
+   * 'edit' (Edit world). story (WP-MOVIESCENE: the file's start.story): a storyline of the libraries, by its id or name,
+   * run from its start as the place starts (as the Story's ▶ Run does).
    */
-  async play(as, { walk = false } = {}) {
+  async play(as, { walk = false, story = null } = {}) {
     const ed = this.ed, C = this.C;
     if (as === 'edit') return ed.setMode('edit');
     if (ed.mode !== 'play') ed.setMode('play');
@@ -1096,6 +1097,20 @@ export class SceneFiles {
       return ed.cinema?.play?.(false);
     }
     if (walk) C.files?.startWalk?.();
+    if (story) this.startStory(story);
+  }
+
+  /** A storyline of the libraries (its id, else its name) run from its start in Play (main.js runs it: story/runner.js). → whether it was found. */
+  startStory(key) {
+    const all = loadStories();
+    const S = all.find((s) => s.id === key) ?? all.find((s) => s.name === key);
+    if (!S) {
+      this.toast(`The scene's storyline "${key}" is not in the Story's library`);
+      return false;
+    }
+    this.C.story?.start?.(S);
+    this.ed.setStory?.(S);
+    return true;
   }
 
   /* ------------------------------------------------------------ keys, drop */

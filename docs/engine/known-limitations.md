@@ -1070,3 +1070,33 @@ The field: [A corn field](world/terrain-and-vegetation.md#a-corn-field). Numbers
   stay aligned with each other.
 - **The editor's views and the flight have not been shot** by the package itself: no browser was run. The browser
   part is untested until the lead's run.
+
+## A movie scene from the islands and the people (FEAT-475)
+
+[movie-scene.md](world/movie-scene.md), scripts/movieScene.mjs (WP-MOVIESCENE):
+
+- **You start on the quay, not aboard the ferry**: the arrival is the storyline's first scene at the harbour; the ferry
+  line runs as islandsFromPlace made it, and nothing puts the player on its boat. (src/files/rules/movieScene.json walkIn)
+- **The story reads the world of the zone you are in**: a group's state (the raiders down) and an agent's attitude (the
+  raiders turning hostile) are seen only while you are in their focus area, so the incident waits until you reach the far
+  coast (`reach @coast`). When the coast falls back into the town's area, it comes there. (story/runner.js, the zones)
+- **The places are found from the objects and the heights, not from a map of uses**: the harbour from the piers' or the
+  boats' ends, the town from the houses, the camp, pasture, shore and coast on rings round them. On a small focus area a
+  place can fall back ("by the town", the nearest dry land): the step says which, and does not fail. (geoCast.js findSpots)
+- **The townsfolk are groups, not the city's crowd system**: two neutral groups (a patrol round the town, a crowd on the
+  quay), not FEAT-26's crowds; no shops, homes or schedules. (movieScene.groups.json)
+- **No penguins or geese in the library**: the Falklands' shore birds are gulls and its farm animals sheep with
+  sheepdogs and horses (GROUP_SPECIES); the rules list the alternatives, the first the library has is used.
+  (movieScene.json groups.animals)
+- **Groups stay in one zone**: a route is kept inside its focus area, so the patrol walks from the camp toward the town
+  but not across a zone's edge. (geoCast.js castGroups)
+- **Objects face their place roughly**: turned toward the harbour, town or camp spot, nudged in steps to free ground;
+  not set along a quay's edge or a street. (movieScene.json objects)
+- **A person's shell must be in the local library to be drawn as himself**: `--mock`'s people are made into the run's
+  own folder, so their `local/pictures/…` entry is not in local-assets/library and they walk as the ordinary figure. Real
+  `--shell` runs keep theirs. (personFromPicture --shell step 8)
+- **The story's texts are English only** and the storyline is one (data: movieScene.story.json); the greeter is the
+  first person given, else a Civilian.
+- **The scene is large**: the mock's is about 11 MB (the islands' terrain layers); a real island group more.
+- **Checked in node only**: the browser's views and flight, the play link and the story running in Play have not been
+  seen by the package (no browser was run): the lead's run and the user's checks.

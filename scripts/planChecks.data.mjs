@@ -4030,4 +4030,15 @@ export const CHECKS = {
         'The same close-ups with `&stagegpu=webgpu`.'],
       answer: 'Does each family now read as its own close up, as the dog does (the birds\' eyes, rings, membranes and beaks; the boar; the elephant; the apes\' eyes and their whites)? Is the apes\' white the right shade (lighter, darker, none)? Which part looks wrong or crude?', state: 'waiting' },
   ],
+  // ---- the movie's last script: the islands, the people, a story, groups; then play (WP-MOVIESCENE, round 412)
+  'FEAT-475': [
+    { wp: 'WP-MOVIESCENE', title: 'The movie scene: the islands with the people from pictures, library objects, a storyline and groups; drop in and play', link: '/?scene=/bench/movie-scene/<run>/movie.scene.json&as=environment&walk=1',
+      steps: ['Make one or two people with `node scripts/personFromPicture.mjs --shell <picture>` (or reuse runs made before), then run `node scripts/movieScene.mjs` (the Falklands; `--islands <islands.scene.json>` to reuse a region, `--people <run1>,<run2>` to choose the people): eight PASS lines, a folder in bench/movie-scene/ with step01-islands.png … step08-scene.png, the flight and movie frames.',
+        'Look at the step pictures: the harbour, town, camp, pasture, shore and coast on the focus area; the people by the quay and in the town; the objects by their places; the groups with their routes and the camp; the storyline\'s way; the walk-in at the harbour.',
+        'Run `npm run dev` and open the printed link: you start walking on the quay facing the town, the storyline "Off the ferry" running (its first scene: the arrival). The greeter (the first person from a picture) stands on the quay as himself; talk to him.',
+        'Walk into the town (townsfolk, the quay crowd, the objects), then out to the camp: the garrison in its military camp, the patrol walking toward the town, sheep with dogs and horses on the pasture, gulls on the shore.',
+        'Go on to the far coast: the raiders turn hostile; drive them off for the ending "The raiders driven off", or wait for "Nightfall".',
+        'Join the movie with the printed FFmpeg command and watch it.'],
+      answer: 'Does the scene play as a story from the walk-in (the arrival, the talk, the town, the patrol, the incident)? Are the people from pictures themselves, and are the groups, the camp and the animals right for the place? Are the places (harbour, town, camp, coast) well chosen, and is the story\'s pace (the times in movieScene.story.json) right?', state: 'waiting' },
+  ],
 };
