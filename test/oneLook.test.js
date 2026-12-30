@@ -160,7 +160,7 @@ test('the pattern one function: the shells, the cards and the fins, on both path
   assert.equal(m.customProgramCacheKey().split('|')[0], 'coat-card-v4');
   const animals = read('src/render/animals.js');
   assert.ok(animals.includes('coatStripe(P, along, uPart, N.y, uPattern)'));
-  assert.ok(animals.includes("(merged ? 'animal-fur-merged-v7' : 'animal-fur-v5')"));
+  assert.ok(animals.includes("(merged ? 'animal-fur-merged-v8' : 'animal-fur-v6')"));
   // the WebGPU path: the shells' and the cards' one port
   const look = code('src/render/tslLook.js');
   assert.match(look, /export function coatStripeTsl\(P, along, part, ny, pattern\)/);
@@ -182,7 +182,7 @@ test('the hoofed beasts\' and the fox\'s hide lit along the strand: its species\
   assert.deepEqual(horse.T.hideMat.userData.U.uFurKK.value.toArray(), HIDE_KK.horse);
   assert.deepEqual(fox.T.hideMat.userData.U.uFurKK.value.toArray(), HIDE_KK.fox);
   assert.ok(horse.T.hideMat.sheen > 0, 'the sheen kept');
-  assert.equal(horse.T.hideMat.customProgramCacheKey().split('|')[0], 'beast-hide-v9');
+  assert.equal(horse.T.hideMat.customProgramCacheKey().split('|')[0], 'beast-hide-v10');
   const sh = {
     uniforms: {},
     vertexShader: '#include <common>\n#include <begin_vertex>',

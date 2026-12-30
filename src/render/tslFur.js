@@ -101,7 +101,10 @@ export function furCloseTsl(gP, D, s, q, len, L = null) {
   const q0 = floor(p0);
   // (the pixel in fine cells: the derivatives first)
   const pf = max(length(fwidth(p0)).mul(FC0.fine), 1e-5).toVar('tsl_fcPf');
-  const close = float(1).sub(smoothstep(FC0.near, FC0.far, length(positionView))).greaterThan(fh(q0.add(7.7)));
+  // (WP-ANIMALHEADS: an old cell under close.minPx pixels takes the far cut: round strands finer than a pixel cover a fraction
+  // everywhere, the dither's stipple)
+  const pxCell = float(FC0.fine).div(pf);
+  const close = float(1).sub(smoothstep(FC0.near, FC0.far, length(positionView))).greaterThan(fh(q0.add(7.7))).and(smoothstep(FC0.minPx[0], FC0.minPx[1], pxCell).greaterThan(fh(q0.add(3.3))));
   const fineOn = smoothstep(FC0.px[0], FC0.px[1], float(1).div(pf)).greaterThan(fh(q0.add(5.1)));
   const S = D.mul(select(fineOn, float(FC0.fine), float(1)));
   const w = select(fineOn, pf, pf.div(FC0.fine));
@@ -130,7 +133,9 @@ export function furCloseTsl(gP, D, s, q, len, L = null) {
   const pg = gP.mul(D).mul(SC.grain);
   const g = vn(pg).mul(0.6).add(vn(pg.mul(2.7).add(5.3)).mul(0.4));
   const covS = clamp(g.sub(mix(1 - SC.cover[0], 1 - SC.cover[1], s)).div(max(pf.mul(SC.grain / FC0.fine), SC.soft)).add(0.5), 0.0, 1.0);
-  const offS = covS.lessThanEqual(fcIgn(screenCoordinate.xy));
+  // (WP-ANIMALHEADS: the grain finer than a pixel: the shells up to short.solid whole, those over it gone, a sleek coat)
+  const grainOk = smoothstep(SC.minPx[0], SC.minPx[1], pxCell.div(SC.grain)).greaterThan(fh(q0.add(6.6)));
+  const offS = select(grainOk, covS.lessThanEqual(fcIgn(screenCoordinate.xy)), s.greaterThan(SC.solid));
   const aoShort = mix(FC0.ao[0], 1.0, smoothstep(0.0, FC0.ao[1], s));
   q.assign(select(short, floor(pg), select(close.and(on), qc, q)));
   len.assign(select(close.and(on), lc, len));
@@ -223,7 +228,11 @@ export function furShellNode(m, n, kind = 'dog') {
     const gPart = floor(aFurA.y.add(0.5));
     const gRaise = clamp(mood.x, 0.0, 3.0).mul(select(gPart.lessThan(0.5), smoothstep(0.1, 0.7, nrm.y), select(abs(gPart.sub(3)).lessThan(0.5), mood.y.add(1), float(0))));
     gFur = aFurA.x.mul(aGroom.x).mul(float(1).sub(gWet.mul(0.25))).mul(gRaise.mul(1.6).add(1)).mul(clamp(cw.z, 0.0, 1.0).mul(0.45).add(1));
-    const gDir = nrm.add(aComb.xyz.mul(1.2)).sub(vec3(0, gWet.mul(0.5), 0));
+    // (WP-ANIMALHEADS: at the close rung a short coat lies along its comb, fur.json close.lie: furGroom.js groomOffset)
+    const lieK = float(FC0.lie)
+      .mul(float(1).sub(smoothstep(FC0.near, FC0.far, length(modelViewMatrix.mul(vec4(0, 0, 0, 1)).xyz))))
+      .mul(float(1).sub(smoothstep(FC0.lieLen[0], FC0.lieLen[1], gFur)));
+    const gDir = nrm.add(aComb.xyz.mul(lieK.add(1.2))).sub(vec3(0, gWet.mul(0.5), 0));
     disp = gDir.mul(aShell).mul(gFur).sub(vec3(0, aShell.mul(aShell).mul(gFur).mul(float(K.droop).mul(float(1).sub(min(1.0, gRaise))).add(gWet.mul(0.5))), 0));
     vGroom = varying(vec4(aGroom.x, aGroom.y, clamp(aGroom.z.add(gWet.mul(0.6)), 0.0, 1.0), aGroom.w));
     vGCol = varying(aGCol);

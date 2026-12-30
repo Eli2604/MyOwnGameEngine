@@ -54,6 +54,42 @@ const LEAN = FUR_RULES.hide.lean;
 const KK_FAR = FUR_RULES.hideKK.far;
 const WET = FUR_RULES.wet;
 const UR = (k, t) => materialReference(`userData.U.${k}.value`, t);
+/**
+ * WP-ANIMALHEADS (FEAT-470): render/beasts.js RELIEF_GLSL's port. vnD(p): the value noise (tslFur.js vn's cells and curve)
+ * and its derivative { v, g }; reliefGrad(p, AA, hair): a sleek coat's relief as its height's slope in the rest frame (the
+ * muscle's swell, the coat's lie, the veins: fur.json hideShell.relief), each faded out where it is finer than a pixel (AA).
+ */
+const RELIEF = HS.relief;
+export function vnD(p) {
+  const i = floor(p), f = fract(p);
+  const u = f.mul(f).mul(f.mul(-2).add(3)), du = f.mul(float(1).sub(f)).mul(6);
+  const h = (x, y, z) => fh(i.add(vec3(x, y, z)));
+  const a = h(0, 0, 0), b = h(1, 0, 0), c = h(0, 1, 0), d = h(1, 1, 0), e = h(0, 0, 1), f1 = h(1, 0, 1), g = h(0, 1, 1), h1 = h(1, 1, 1);
+  const k1 = b.sub(a), k2 = c.sub(a), k3 = e.sub(a);
+  const k4 = a.sub(b).sub(c).add(d), k5 = a.sub(c).sub(e).add(g), k6 = a.sub(b).sub(e).add(f1);
+  const k7 = a.negate().add(b).add(c).sub(d).add(e).sub(f1).sub(g).add(h1);
+  const v = a.add(k1.mul(u.x)).add(k2.mul(u.y)).add(k3.mul(u.z)).add(k4.mul(u.x).mul(u.y)).add(k5.mul(u.y).mul(u.z)).add(k6.mul(u.z).mul(u.x)).add(k7.mul(u.x).mul(u.y).mul(u.z));
+  const gr = du.mul(vec3(
+    k1.add(k4.mul(u.y)).add(k6.mul(u.z)).add(k7.mul(u.y).mul(u.z)),
+    k2.add(k5.mul(u.z)).add(k4.mul(u.x)).add(k7.mul(u.z).mul(u.x)),
+    k3.add(k6.mul(u.x)).add(k5.mul(u.y)).add(k7.mul(u.x).mul(u.y)),
+  ));
+  return { v, g: gr };
+}
+export function reliefGrad(p, AA, hair) {
+  const R = RELIEF;
+  const s = vnD(p.mul(R.swell[1]));
+  const lf = vec3(R.lie[1], R.lie[2], R.lie[1]);
+  const l = vnD(p.mul(lf));
+  const vf = vec3(R.vein[1], R.vein[2], R.vein[1]);
+  const v = vnD(p.mul(vf));
+  const x = v.v.sub(0.5), t = clamp(abs(x).div(R.vein[3]), 0.0, 1.0);
+  const crest = t.mul(float(1).sub(t)).mul(6 / R.vein[3]).mul(sign(x));
+  return s.g.mul(R.swell[0] * R.swell[1]).mul(AA(R.swell[1]))
+    .add(lf.mul(l.g).mul(R.lie[0]).mul(AA(Math.max(R.lie[1], R.lie[2]))))
+    .sub(vf.mul(v.g).mul(crest).mul(R.vein[0]).mul(step(hair, R.vein[4])).mul(AA(+(Math.max(R.vein[1], R.vein[2]) / R.vein[3]).toFixed(3))));
+}
+
 /** GLSL's `1 − smoothstep(0, e, x)` (the creases' and lines' profile). */
 const notS = (e, x) => float(1).sub(smoothstep(0.0, e, x));
 
@@ -195,16 +231,21 @@ export function beastShellNode(m, n) {
     const AA = (f) => float(1).sub(smoothstep(0.2, 0.6, fp.mul(f)));
     // the bump: a height over the surface (the muscle's swell, the coat's lie, veins on a sleek coat; an elephant's creases)
     const h = float(0).toVar('tsl_bsH');
+    const rlG = vec3(0).toVar('tsl_bsG');
     If(pattern.greaterThan(2.5), () => {
       const n1 = abs(vn(vFP.mul(16)).sub(0.5)), n2 = abs(vn(vFP.mul(vec3(9, 60, 9))).sub(0.5));
       h.assign(notS(0.05, n1).mul(-0.004).mul(AA(160)).sub(notS(0.03, n2).mul(0.003).mul(AA(1000))).add(vn(vFP.mul(50)).mul(0.0015).mul(AA(50))));
     }).Else(() => {
-      const lie = notS(0.04, abs(vn(vFP.mul(vec3(7, 2.5, 7))).sub(0.5))).mul(0.0009).mul(step(vHair.x, 0.0065)).mul(AA(90));
-      h.assign(vn(vFP.mul(5)).mul(0.0016).mul(AA(5)).add(vn(vFP.mul(vec3(40, 140, 40))).mul(0.0012).mul(AA(140))).add(lie));
+      // (WP-ANIMALHEADS: a sleek coat's relief by its slope in the rest frame, fur.json hideShell.relief: beasts.js RELIEF_GLSL)
+      rlG.assign(reliefGrad(vFP, AA, vHair.x));
     });
-    h.mulAssign(UR('uBump', 'float').mul(float(1).sub(vShell)));
-    // (beasts.js bumpN on the surface's own normal, turned to the side seen)
-    pN.assign(bumpOn(surfaceNormalView(), vec2(dFdx(h), dFdy(h)).mul(HS.bump)));
+    const bk = UR('uBump', 'float').mul(float(1).sub(vShell));
+    h.mulAssign(bk);
+    rlG.mulAssign(bk.mul(HS.bump));
+    rlG.mulAssign(min(1.0, float(RELIEF.slopeMax).div(max(length(rlG), 1e-6))));
+    // (beasts.js bumpN on the surface's own normal, turned to the side seen; the relief's slope carried to the screen by the
+    // rest point's derivatives)
+    pN.assign(bumpOn(surfaceNormalView(), vec2(dFdx(h), dFdy(h)).mul(HS.bump).add(vec2(dot(rlG, dFdx(vFP)), dot(rlG, dFdy(vFP))))));
     // the strands: a cell of the surface a strand (a mane's, a long hair's drawn out downwards)
     const cp0 = vFP.mul(D);
     const cp = select(vHair.z.greaterThan(HS.stretch.mane[0]), cp0.mul(vec3(1, HS.stretch.mane[1], 1)), select(vHair.z.greaterThan(HS.stretch.long[0]), cp0.mul(vec3(1, HS.stretch.long[1], 1)), cp0));
@@ -264,5 +305,7 @@ export function beastShellNode(m, n) {
   const KK = vec4(K.x, K.yzw.mul(mix(float(KK_FAR), 1.0, clamp(pCover, 0.0, 1.0))));
   const rise = sqrt(max(0.0, float(1).sub(dot(vTip.xyz, vTip.xyz))));
   const tangent = strandTangent(vFP.mul(1000), normalize(vTip.xyz.add(vec3(1e-5))), rise);
-  return furLit(n, tangent, vShell, P, { KK, shade: coatShade({ shell: vShell, cover: pCover, normal: pN, contact: true }) });
+  // (WP-ANIMALHEADS: the highlight's height the tips' where the strands are finer than a pixel, fur.json hideKK.even)
+  const kkOut = mix(vShell, 1.0, smoothstep(0.0, FUR_RULES.hideKK.even, float(1).sub(clamp(pCover, 0.0, 1.0))));
+  return furLit(n, tangent, kkOut, P, { KK, shade: coatShade({ shell: vShell, cover: pCover, normal: pN, contact: true }) });
 }
