@@ -14,6 +14,16 @@
     "funnel": [0, 1],
     "lookY": [-0.5, 0.5]
   },
+  "tongue": {
+    "_": "WP-TONGUESNEEZE (FEAT-457): an emotion's tongue held out while it shows (faceLife.json emotions' tongue: sticking out the tongue, teasing), by its share of the face, close up only (the face's level 2: faceAnim.js FaceAnim.T, R): out (-1 drawn back .. 1 between the teeth, as speech's tOut; past 1 out over the lower lip: the sculpted head's and the ICT head's tongue reach on linearly, faceRig.js tongueAt), up (its tip, < 0 down over the lip), side (its tip to his left +), each one's least and most.",
+    "out": [-1, 2],
+    "up": [-1, 1],
+    "side": [-1, 1]
+  },
+  "head": {
+    "_": "WP-TONGUESNEEZE (FEAT-457): an emotion's head turn ([yaw, pitch, roll] rad: yaw + to his left, pitch + up, roll + his left ear to his left shoulder; sim/neckTurn.js) laid over his look by its share of the face (teasing's tilt), close up only; each angle's least and most (the neck's own limits then: neckTurn.json).",
+    "range": [-0.6, 0.6]
+  },
   "sided": {
     "_": "WP-EMOTE2 (FEAT-375): one side's own share of a channel, over the channel both sides have: a pose's <channel>L (his left) and <channel>R (his right), added on that side only (a smirk: cornerL; one brow raised: browInL, browOutL). Only the channels whose ICT shapes come in pairs (faceLife.json pose rows with sides: browInnerUp, browOuterUp, browDown, mouthSmile, mouthFrown, mouthStretch, mouthUpperUp, noseSneer, eyeSquint, cheekSquint, mouthPress, eyeBlink, eyeWide); the ICT head's shapes only (operator/faceShapes.js: eased with the emotion's share of the face, ew; the lid's share under a blink fades with it). range: a side's least and most (the channel and its side summed, each shape then clamped 0..1).",
     "channels": ["browIn", "browOut", "corner", "wide", "lipUp", "squint", "press", "lid"],

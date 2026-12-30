@@ -113,7 +113,7 @@ import { followHeadJewels, followFingerJewels } from './headJewels.js';
 import { bandagesStep, followFingerBandages, dropBandages } from './bandages.js';
 import { wearBraces, followBraces, showBraces } from './teethBraces.js';
 import { wearMhEyesTeeth } from './mhEyesTeeth.js';
-import { FaceAnim, faceView, faceLod } from './faceAnim.js';
+import { FaceAnim, faceView, faceLod, FACE_ONCE } from './faceAnim.js';
 // (WP-EMOKEYS: a clip's emotion keys, sampled where his face shows its expression)
 import { emotionTrackAt } from '../sim/emotionKeys.js';
 import { stepEyes } from './eyeAim.js';
@@ -142,6 +142,8 @@ import { clipObjectOf, clipLength, travelAt, handTargets } from '../sim/clipObje
 
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const UP = new THREE.Vector3(0, 1, 0);
+// (WP-TONGUESNEEZE: his trunk leant forward about his side, as the IK pose's lean)
+const SIDE_X = new THREE.Vector3(1, 0, 0);
 export const P = SC.P;
 const TAU = Math.PI * 2;
 const { sin, cos } = Math;
@@ -8799,6 +8801,8 @@ export class OperatorFigure {
    * (update's) his neck and head turned (FEAT-351, sim/neckTurn.js): part of the way to lookTarget (the look's share within
    * its comfortable reach; the eyes the rest, faceAnim.js) plus a held pose (setHeadPose), within the neck's limits, eased;
    * split between the neck bone and the head (the head's share by the rules: the top of the neck turns the head most).
+   * WP-TONGUESNEEZE (FEAT-457): his face's own over it, not eased again (faceAnim.js FaceAnim.head: an emotion's tilt, a
+   * sneeze's draw back and throw forward; FaceAnim.lean: his trunk leant, the spine and chest by faceLife.json once.lean).
    */
   turnHead(dt, bend) {
     const T = this.headTurn, LK = NECK_TURN.look;
@@ -8834,10 +8838,19 @@ export class OperatorFigure {
       bend(this.bones.spine, _fq.setFromAxisAngle(UP, this.lookBody * LB.spine).clone());
       bend(this.bones.chest, _fq.setFromAxisAngle(UP, this.lookBody * LB.chest).clone());
     }
-    if (Math.abs(T[0]) < 1e-3 && Math.abs(T[1]) < 1e-3 && Math.abs(T[2]) < 1e-3) return;
+    // (WP-TONGUESNEEZE) his face's own: his trunk's lean (a sneeze's), the head's turn (an emotion's tilt, a sneeze's) over the look
+    const live = this.shown !== 'die', FL = live ? this.face.lean : 0, FH = live ? this.face.head : null;
+    if (FL) {
+      // (about his side as his hips have it, as the wind's lean: + forward)
+      const S = FACE_ONCE.lean, ax = _fv.copy(SIDE_X).applyQuaternion(_fq.copy(this.bones.hips.quaternion).invert()).clone();
+      bend(this.bones.spine, _fq.setFromAxisAngle(ax, FL * S.spine).clone());
+      bend(this.bones.chest, _fq.setFromAxisAngle(ax, FL * S.chest).clone());
+    }
+    const TT = FH && (FH[0] || FH[1] || FH[2]) ? clampTurn([T[0] + FH[0], T[1] + FH[1], T[2] + FH[2]]) : T;
+    if (Math.abs(TT[0]) < 1e-3 && Math.abs(TT[1]) < 1e-3 && Math.abs(TT[2]) < 1e-3) return;
     // (the neck its share; the head what makes the two together the whole turn: the angles of two turns do not add)
-    const qN = _fq.setFromEuler(_fe.set(...turnEuler(splitTurn(T).neck), 'YXZ')).clone();
-    const qH = qN.clone().invert().multiply(_fq.setFromEuler(_fe.set(...turnEuler(T), 'YXZ')));
+    const qN = _fq.setFromEuler(_fe.set(...turnEuler(splitTurn(TT).neck), 'YXZ')).clone();
+    const qH = qN.clone().invert().multiply(_fq.setFromEuler(_fe.set(...turnEuler(TT), 'YXZ')));
     bend(this.bones.neck, qN);
     bend(this.bones.head, qH);
   }

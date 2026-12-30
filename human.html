@@ -119,6 +119,13 @@
   &mouthDbg=albedo|normal|light|indirect|ao|id   (WP-MOUTHGPU2, with &stagegpu=webgpu) the ICT head drawn as one input
               of its light (render/tslFace.js withMouthDebug): its colour unlit, its base normal (rgb), every light on
               a white surface, the same without the directional lights, the occlusion, the parts by id (21 red, 22 white)
+  &expr=tongue|teasing|sneeze   (WP-TONGUESNEEZE, FEAT-457) sticking out the tongue (the jaw dropped, the tongue out over
+              the lower lip), teasing (the same played: the eyes squeezed, a grin, the head tilted) and a sneeze (played once
+              and back: the build-up with the eyes narrowing, the nostrils flaring, the brows up and the head drawn back, the
+              sneeze with the eyes shut and the head and shoulders thrown forward, its sound: the cough's, the recovery); the
+              emotions tab's Facial expressions buttons; the tongue close up only (faceLab.set(name); faceLife.json emotions'
+              tongue, head, once). Body expressions' 🤧 Sneeze into the elbow (&arm=sneeze): the right arm brought up, the face
+              into its crook, the sneeze, the arm down again (humanPose.json arms.sneezeR once; faceLab.arm('sneezeR'))
   &emote=1&emotion=<name>&emoteMode=pose|rest   (FEAT-375) ✎ Emotions open: the face's control points drawn on the face and
               dragged (pose: the emotion edited; rest: his face's sliders, the parts' places), ＋ New by name, ↺ Revert, ⇩ Export
               faceEmotions.json (rig/emotionEditor.js; faceLab.emotions); &emoteMirror=0 (WP-EMOTE2) the mirror off: a handle
@@ -257,6 +264,7 @@ import { loadHeadPreset } from './src/objects/headPreset.js';
 import { presetStrokes, paintZone } from './src/sim/hairMask.js';
 import { HAIR_ZONE_RULES } from './src/operator/hairZones.js';
 import { windOf, windVector, armId, armOf, armIK, ARM_MENU, HUMAN_POSE } from './src/ui/humanPose.js';
+import { armOnce, armOnceAt, armOnceHead } from './src/ui/humanPose.js';
 import { humanWind, windGroup } from './src/ui/humanWind.js';
 import { speechLab } from './src/ui/speechLab.js';
 import { anatomyPanel } from './src/ui/anatomyPanel.js';
@@ -673,6 +681,19 @@ lab.vocal = (kind = 'laugh', { spell = true } = {}) => {
   buf.getChannelData(0).set(r.data);
   return playTapped(buf, (tap) => lab.figs.forEach((f) => (spell ? f.face.vocal(kind, r.dur, labVoice) : f.face.hear(tap))));
 };
+/** (WP-TONGUESNEEZE) a vocal sound in his voice heard, his face left to what it does (a sneeze's sound: its face's cue). → its length (s). */
+lab.sound = (kind) => {
+  actx ??= new AudioContext();
+  void actx.resume?.();
+  const r = renderVocal(kind, labVoice, { sr: 22050, formants: 4 });
+  const buf = actx.createBuffer(1, r.data.length, r.sr);
+  buf.getChannelData(0).set(r.data);
+  const src = actx.createBufferSource();
+  src.buffer = buf;
+  src.connect(actx.destination);
+  src.start();
+  return r.dur;
+};
 lab.hearFile = async (url, text = null) => {
   actx ??= new AudioContext();
   void actx.resume?.();
@@ -762,9 +783,20 @@ lab.wind = (speed = 0, heading, gust) => {
 // (WP-HUMANPOSE: the arms held in a pose, &arm=raise|raiseL|raiseR|down: each hand put by the IK within the human joint ranges
 // (operator/rig.js setIKPose { limits: true }, operator/jointLimits.js hingeIK), its targets from his shoulders again each
 // frame (he may turn); a raised forearm's water runs towards the elbow (WP-RIVULETS); none (or 'none'): the clip's own arms)
-/** Every figure's arms: 'raise', 'raiseL', 'raiseR', 'down', or null (the clip's). → the pose's id or null. */
+// (WP-TONGUESNEEZE: a body expression played once, the sneeze into the elbow: { id, t, head0 (each figure's held head) } or null)
+let armNow = null;
+/** Every figure's arms: 'raise', 'raiseL', 'raiseR', 'down', 'sneezeR' (played once), or null (the clip's). → the pose's id or null. */
 lab.arm = (id) => {
   const a = armId(id ?? null);
+  // (WP-TONGUESNEEZE: a body expression played once: its emotion on the face now, its arm and head by its time in tick; the arms
+  // held before it kept)
+  const O = armOnce(a);
+  if (O) {
+    if (!armNow) armNow = { id: a, t: 0, head0: lab.figs.map((f) => f.headPose) };
+    else (armNow.id = a), (armNow.t = 0);
+    lab.figs.forEach((f) => f.setFaceState(O.emotion));
+    return a;
+  }
   lab.figs.forEach((f) => ((f.armHeld = a), f.setIKPose(a ? armIK(f, a) : null)));
   return a;
 };
@@ -1737,9 +1769,28 @@ function tick() {
   const dt = Math.min(0.05, raw);
   // (WP-HAIRWIND: the wind with its gusts now, sim/wind.js figureWind, before his hair and clothes step)
   windHW.step(clock.getElapsed());
-  for (const f of lab.figs) if (f.armHeld) f.setIKPose(armIK(f, f.armHeld));
+  // (WP-TONGUESNEEZE: a body expression played once, the sneeze into the elbow: its arm by its weight now over the clip's, the
+  // head into the elbow, then the arms and the head as they were: ui/humanPose.js armOnceAt, armOnceHead)
+  if (armNow) {
+    armNow.t += dt;
+    const w = armOnceAt(armNow.id, armNow.t);
+    if (w == null) {
+      lab.figs.forEach((f, i) => (f.setIKPose(f.armHeld ? armIK(f, f.armHeld) : null), f.setHeadPose(armNow.head0[i] ?? null)));
+      armNow = null;
+    } else
+      lab.figs.forEach((f, i) => {
+        const H = armOnceHead(armNow.id, armNow.t), h0 = armNow.head0[i];
+        f.setIKPose(armIK(f, armNow.id, w));
+        f.setHeadPose(h0 ? [h0[0] + H[0], h0[1] + H[1], h0[2] + H[2]] : H);
+      });
+  } else for (const f of lab.figs) if (f.armHeld) f.setIKPose(armIK(f, f.armHeld));
   if (qs.get('still') !== '1' || frames < 3 || (frames < 120 && lab.figs.some((f) => f.headModelNow() === 'ict' && !f.ictOn))) for (const f of lab.figs) f.update(dt);
   applyManual();
+  // (WP-TONGUESNEEZE: a time-based emotion's cue, the sneeze's sound: the first figure's heard, the others' taken)
+  lab.figs.forEach((f, i) => {
+    const c = f.face?.takeCue?.();
+    if (c?.vocal && i === 0) lab.sound(c.vocal);
+  });
   if (wetNow.v > 0) (dryWet(dt), frames % 15 === 0 && (wetI.value = wetNow.v));
   bodyWet.step(dt, innerHeight / (2 * Math.tan((camera.fov * Math.PI) / 360)));
   for (const f of lab.figs) f.mh?.update();

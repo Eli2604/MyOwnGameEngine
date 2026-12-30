@@ -11,6 +11,8 @@
  * only (<channel>L or R, over the shared one), those without one (jaw, funnel, lookY) both; a side's own key (cornerL, …) is
  * taken only with its side named. save: true writes the emotions into the project's src/files/rules/faceEmotions.json as
  * the editor's 💾 Save to the project does (files/rulesToProject.js, the dev server); else kept in this browser.
+ * WP-TONGUESNEEZE (FEAT-457): an emotion listed with once: true when it plays once and goes back (the sneeze); in full its
+ * tongue (sticking out the tongue, teasing: out, up, side), its head turn (teasing's tilt) and its keys' count and length.
  */
 import { EMOTION_KEYS, EMOTION_RANGES, SIDE_KEYS, SIDE_RANGE, SIDED_KEYS, FACE_HANDLES, emotionName, emotionNames, emotionOf, defineEmotion as define, removeEmotion, isBuiltIn, isEdited, sideKey } from '../sim/faceEmotions.js';
 import { saveEmotionsToProject } from '../files/rulesToProject.js';
@@ -27,7 +29,7 @@ export const EMOTION_TOOL_NAMES = EMOTION_TOOLS.map((t) => t.name);
 const summary = (n, full = false) => {
   const E = emotionOf(n);
   if (!E) return null;
-  return { name: n, builtIn: isBuiltIn(n), edited: isEdited(n), pose: E.pose ?? {}, ...(full ? { life: E.life ?? null, shapes: E.shapes ?? {}, voice: E.voice ?? null } : {}) };
+  return { name: n, builtIn: isBuiltIn(n), edited: isEdited(n), pose: E.pose ?? {}, ...(E.once ? { once: true } : {}), ...(full ? { life: E.life ?? null, shapes: E.shapes ?? {}, voice: E.voice ?? null, tongue: E.tongue ?? null, head: E.head ?? null, ...(E.once ? { onceKeys: E.once.keys.length, dur: E.once.dur ?? E.once.keys.at(-1).t } : {}) } : {}) };
 };
 
 export const emotionMethods = {

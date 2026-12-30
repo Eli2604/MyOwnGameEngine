@@ -3451,6 +3451,16 @@ export const CHECKS = {
         'The same on WebGPU (`/human.html?age=75&dist=0.5&stagegpu=webgpu`).'],
       answer: 'Does the short hair look soft now? Is the hairline still clean? Do the crow\'s feet read as fine creases?', state: 'waiting' },
   ],
+  // ---- sticking out the tongue, a sneeze, the sneeze into the elbow (WP-TONGUESNEEZE, round 381)
+  'FEAT-457': [
+    { wp: 'WP-TONGUESNEEZE', title: 'human.html: sticking out the tongue, teasing, a sneeze and the sneeze into the elbow', link: '/human.html?dist=0.6',
+      steps: ['The right pane\'s 😀 emotions tab, Facial expressions: **tongue**: the jaw drops and the tongue comes out over the lower lip, its tip a little down (`/human.html?dist=0.6&expr=tongue`).',
+        '**teasing**: the tongue out a little to one side, the eyes squeezed nearly shut, a grin, the head tilted towards his left shoulder.',
+        '**sneeze** (click it, turn the sound on): the eyes narrow, the nostrils flare, the brows go up and the head draws back on a breath in; then the eyes shut, the head and shoulders throw forward with a short sound, and the face comes back to what it was (about 3 s). Click it again: it sneezes again.',
+        'Body expressions: **🤧 Sneeze into the elbow** (`/human.html?dist=1.2&arm=sneeze`): the right arm comes up with the crook of the elbow before his face, he sneezes into it, the arm goes down again.',
+        'Zoom out past about 5 m: sticking out the tongue shows as the open mouth only; the sneeze\'s head and body still move.'],
+      answer: 'Do the tongue and the sneeze look natural? Is the arm\'s crook in front of his face during the sneeze? What looks wrong?', state: 'waiting' },
+  ],
   // ---- cables and ropes in the Objects editor, the frigate rigged with them (WP-OBJCABLE, round 348)
   'FEAT-450': [
     { wp: 'WP-OBJCABLE', title: 'Ropes tied between an object\'s parts in the Objects editor; a sail hung on a part', link: '/?mode=objects',
