@@ -55,6 +55,7 @@ import { makeOperatorMaterial, makeOperatorHeadMaterial, makeOperatorKitMaterial
 import { bakeSkin } from './skinA6.js';
 import { RigidSkinnedMesh } from './rigidSkin.js';
 import { tearStep, clearTears, sweatStep, clearSweat } from './faceTears.js';
+import { foldsOf, poseAUs, FOLD_RUNG } from './faceWrinkles.js';
 import { IctHead, loadIctHead, ictHeadReady, ictCarries, ictRest, ictRelease, ictFaceKey, ICT_SLIDERS, HEAD as ICT_USE } from './ictHead.js';
 import { loadIctFar, ictFarReady, ictFarRest, ictFarRelease, ictFarRests, ictFarKey, farCapOf, FAR_BUILD } from './ictFar.js';
 import { headPresetReady, loadHeadPreset } from '../objects/headPreset.js';
@@ -6543,7 +6544,7 @@ export function coatSkirtGeometry() {
 let FACE_SEED = 0;
 // (turnHead's: the face's frame in the head bone, sculpt.js P.H: the head is sculpted turned to its aim)
 const _fv = new THREE.Vector3(), _fm = new THREE.Matrix4(), _fq = new THREE.Quaternion(), _fe = new THREE.Euler();
-const _nt = [0, 0, 0], _ns = [0, 0];
+const _nt = [0, 0, 0], _ns = [0, 0], _au = new Float32Array(14);
 const _fx = V3(P.H.x), _fy = V3(P.H.y), _fz = V3(P.H.z);
 const _fo = new THREE.Vector3(P.H.o[0], P.H.o[1] + 0.017, P.H.o[2]).sub(REST.head);
 /** Hair's strands (a canvas, made once: fine light and dark streaks along v), for its map and bump. */
@@ -6637,7 +6638,6 @@ const _jigA = [0, 0, 0];
 const m3v = (M, v, out) => out.set(M[0] * v.x + M[1] * v.y + M[2] * v.z, M[3] * v.x + M[4] * v.y + M[5] * v.z, M[6] * v.x + M[7] * v.y + M[8] * v.z);
 // (the bind's identity: a mesh bound to his skeleton keeps the skeleton's inverses, his body's)
 const BIND_I = new THREE.Matrix4();
-const NO_WRINKLE = new Float32Array(4); // (FEAT-341: the ICT head's wrinkles by shapes when it is the shared still copy)
 // the anatomy's segments on the figure's bones (render/anatomyVision.js drawn on him: the x-ray, the echo)
 const SEG_BONE = { head: 'head', neck: 'neck', chest: 'chest', abdomen: 'spine', pelvis: 'hips', trunk: 'spine' };
 for (const s of ['L', 'R']) for (const k of ['upperArm', 'foreArm', 'hand', 'thigh', 'shin', 'foot']) SEG_BONE[k + s] = k + s;
@@ -7582,9 +7582,6 @@ export class OperatorFigure {
       m.bind(this.skel, BIND_I);
       this.ictOn = false;
     } else if (this.ictMesh.geometry !== geo) this.ictMesh.geometry = geo;
-    // (FEAT-341, AAA A6: the wrinkles by his own head's shapes while it moves; the shared still copy none)
-    const wk = this.ictMat.userData.uWrk;
-    if (wk) wk.value = geo === this.ictHead?.geometry ? this.ictHead.wrinkle : NO_WRINKLE;
   }
   /**
    * (updateFace's) which ICT head he wears this frame: lv the face's level (2 his own, moving), detail whether he is drawn
@@ -8794,6 +8791,11 @@ export class OperatorFigure {
       if (!I.neckBend) (I.neckBend = new NeckBend(I)), (I.neckVals = shapeValues(this.faceNow, this.faceCtxNow));
       I.neckBend.set(this.headTurnNow(), I.neckVals);
     }
+    // (WP-FACEFOLDS, FEAT-463 stage 2: the wrinkles deepened by the face's action units, each side its own: his own ICT head's
+    // shapes as mixed at the close rung, the pose at the near rung's still copy, none past face.json wrinkles.folds.rung (only the
+    // age's own lines there); faceWrinkles.js foldWeights into his head's uWrk)
+    const wk = this.ictMat?.userData.uWrk?.value;
+    if (wk) foldsOf(this.ictHead && this.ictMesh?.geometry === this.ictHead.geometry ? this.ictHead.aus : poseAUs(F.B, F.G, _au), ictShown && R.rung <= FOLD_RUNG, wk);
     // (FEAT-377, WP-HEADCLOTH2: his head's skin as cloth on his own moving ICT head, the close rung's, by the rules' budget
     // of figures a frame (headCloth.json game); off the rung its moves taken off: operator/headClothFig.js; WP-HEADCLOTH4: his
     // lips and teeth collide by his rung, headCloth.json collide)

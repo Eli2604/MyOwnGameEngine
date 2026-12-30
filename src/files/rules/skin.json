@@ -39,13 +39,6 @@
       "chin": { "c": [0.0, -0.088], "r": [0.022, 0.017], "z": 0.05, "fine": 0.8, "coarse": 0.55, "depth": 0.00008 }
     }
   },
-  "wrinkleShapes": {
-    "_": "The wrinkles' weights from the ICT head's own expression shapes (faceLife.json's emotions and visemes move shapes the pose's channels do not show): browUp (the forehead), smile (the crow's feet, with squint), lipUp (the nasolabial folds), browDown (the frown); each the largest of its shapes times its factor (a name without _L/_R: both sides' largest). The shader takes the larger of these and the pose's own.",
-    "browUp": { "browInnerUp": 0.9, "browOuterUp": 0.7 },
-    "smile": { "mouthSmile": 0.9, "cheekSquint": 0.8, "eyeSquint": 0.6 },
-    "lipUp": { "mouthUpperUp": 0.7, "noseSneer": 0.9 },
-    "browDown": { "browDown": 1.0 }
-  },
   "eye": {
     "_": "The eye (eyeShade 1: the cornea's sharp highlight, the limbal ring by the view's angle; 2: the iris seen through the cornea, refracted (a parallax by the view's angle, by depth: the iris's depth under the cornea, most at its middle, none at its edge), the lids' occlusion on the ball's reflections, a wet line along the lower lid). iris: the iris's edge in the eye's uv (faceRig.js, ictHead.js: .425). ior: the cornea's.",
     "iris": 0.425,

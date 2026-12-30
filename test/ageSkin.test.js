@@ -253,7 +253,7 @@ test('WP-AGESKIN3: a wrinkle is a crease: its relief in the red\'s normal, a fol
   assert.match(WRINKLE_GLSL, /shM-=[\d.]+\*wd;/);
   assert.match(WRINKLE_GLSL, /sOil\*=1\.-[\d.]+\*wl;/);
   assert.match(WRINKLE_GLSL, /atan\(wq\.y,wq\.x\)\*/, 'the crow\'s feet fan from the eye\'s corner');
-  assert.ok(WRINKLE_GLSL.includes('bDn=max(-uFB.x,0.);'), 'skinA6.js\'s anchor kept');
+  assert.ok(WRINKLE_GLSL.startsWith('{vec4 wS=h.x>0.?uWrk[0]:uWrk[1],wC=uWrk[2];'), 'the expression\'s share per side (WP-FACEFOLDS: no splice of skinA6.js\'s)');
   const { GARMENT_FRAG_FN } = await import('../src/operator/garment.js');
   const i = GARMENT_FRAG_FN.indexOf(WRINKLE_FN);
   assert.ok(i > GARMENT_FRAG_FN.indexOf('#define smS') && i < GARMENT_FRAG_FN.indexOf('void skinSurf'), 'wkC before skinSurf, after smS');

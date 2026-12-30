@@ -98,7 +98,7 @@ export function makeOperatorMaterial() {
   // (its program's name in ?shaderStats=1 and the background compile's slowest list: render/shaderStats.js, WP-SHADERCOST)
   m.name = 'operator';
   patchShader(m, 'shader:39', (sh) => operatorShader(sh, U));
-  m.customProgramCacheKey = () => 'operator-v27';
+  m.customProgramCacheKey = () => 'operator-v28';
   m.userData.uHit = U.hit;
   m.userData.uCloth = U.cloth;
   m.userData.uMud = U.mud;
@@ -135,12 +135,12 @@ export function makeOperatorHeadMaterial(base) {
   const U = { ...B };
   for (const [k, n] of Object.entries(TEETH_UNIFORMS)) U[k] = { value: new Float32Array(n * 4) };
   U.uFX = { value: new Float32Array(FX_N * 4) };
-  // (A6: the wrinkles by his ICT head's own shapes, rig.js ictMeshOn binds IctHead.wrinkle)
-  U.uWrk = { value: new Float32Array(4) };
+  // (WP-FACEFOLDS: the wrinkles' expression per side, three vec4s: faceWrinkles.js foldWeights, rig.js updateFace writes them)
+  U.uWrk = { value: new Float32Array(12) };
   // (his own material's kind: not one more hand-made lit material, test/materials.test.js)
   const m = new base.constructor({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
   patchShader(m, 'shader:39', (sh) => operatorShader(sh, U));
-  m.customProgramCacheKey = () => 'operator-v27';
+  m.customProgramCacheKey = () => 'operator-v28';
   Object.assign(m.userData, base.userData, { U, uFX: U.uFX, uWrk: U.uWrk, head: true });
   m.userData.standIn = makeOperatorLite(U);
   return m;

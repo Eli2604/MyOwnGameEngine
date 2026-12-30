@@ -684,6 +684,11 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The old crow's feet do not branch** (WP-HAIRSOFT): their rays are fewer, finer, curve apart and each has its own length
   and breaks, but a ray never forks into two; a fork would need a second crease call a pixel, and the figure's program has
   no room for it (87 896 of 88 000 characters, inlined 161 763 of 162 000).
+- **The frown's lines and the procerus are one weight for both sides** (WP-FACEFOLDS): the brow lowerer's larger side
+  deepens both (the middle's vec4 has no room for two); the forehead's sides, the crow's feet, the folds and the nose's
+  lines are each side's own. **At the near rung the folds follow the pose, both sides alike** (the head there is a shared
+  still copy, its shapes not his own), and past it only the age's lines show. **The nose's lines are a pattern on the
+  skin** (a cosine in a patch either side of the bridge), not the ICT head's geometry folding.
 - **A hair card's inside is partly covered again** (WP-HAIRSOFT, `alpha.edge.crisp.soft`; WP-SCALPHAIR2: where the hair is
   blended, below, neither this grain nor the sharpening applies): through alpha to coverage
   the GPU dithers a partial coverage over a fixed pattern, so inside a card (over the hair or the cap behind it, little

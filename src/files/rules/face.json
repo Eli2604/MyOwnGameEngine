@@ -111,6 +111,31 @@
       "crowX": 0.026,
       "crowDown": 0.007,
       "crowH": 0.006
+    },
+    "folds": {
+      "_": "FEAT-463 stage 2, FEAT-287 (WP-FACEFOLDS; the reference bust's folds driven by FACS weights per side): the expression's share of the lines from the face's action units, each side its own (operator/faceWrinkles.js foldAUs, foldWeights; rig.js updateFace writes them to the head's uWrk, three vec4: his left (head-local x > 0), his right, the middle). The action units at the close rung from his own ICT head's shapes as mixed (the pose's rows, the emotions', speech: shapes, each the largest of its names × factor, a name without _L/_R its both sides), at the near rung (the shared still copy) from the pose (B, G: both sides alike), past rung none (only the age's own lines). inner: the inner brow raiser (AU1: the forehead's middle and its arch), outer: the outer (AU2: its sides), down: the brow lowerer (AU4: the frown's lines, the procerus), cheek: the cheek raiser and the squint (AU6: the crow's feet), smile: the lip corner puller (AU12: the crow's feet and the nasolabial fold), lipUp: the upper lip raiser (AU10: the fold), nose: the nose wrinkler (AU9: the lines across the nose's bridge, the procerus, the fold). rung: the folds at this rung and closer (render/people.js RUNG: 0 close, 1 near).",
+      "rung": 1,
+      "shapes": {
+        "inner": { "browInnerUp": 0.9 },
+        "outer": { "browOuterUp": 0.7 },
+        "down": { "browDown": 1.0 },
+        "cheek": { "cheekRaiser": 1.0, "cheekSquint": 0.8, "eyeSquint": 0.6 },
+        "smile": { "mouthSmile": 0.9 },
+        "lipUp": { "mouthUpperUp": 0.7 },
+        "nose": { "noseSneer": 1.0 }
+      }
+    },
+    "nose": {
+      "_": "WP-FACEFOLDS: the nose wrinkler's lines (AU9, the 'bunny lines') across the upper sides of the nose's bridge, each side by its own nose wrinkler (folds.shapes.nose; none at rest). A patch round c ([|x|, y] head-local m) of radii r, on the skin in front of z (m); lines level along y + slope × |x| (falling outwards), freq radians a metre, sharp their profile's power; weight: the depth at a full nose wrinkle; naso, procerus: how much the nose wrinkler deepens the nasolabial fold and the procerus's lines too.",
+      "c": [0.0065, 0.009],
+      "r": [0.0045, 0.0075],
+      "z": 0.095,
+      "slope": 0.9,
+      "freq": 2500,
+      "sharp": 4,
+      "weight": 0.9,
+      "naso": 0.5,
+      "procerus": 0.5
     }
   },
   "tears": {

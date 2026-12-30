@@ -42,7 +42,8 @@ import { headPreset, headPresetReady } from '../objects/headPreset.js';
 import { FC, tongueShape, tongueAt, tongueLift } from './faceRig.js';
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 import { faceShapeWeights } from './faceShapes.js';
-import { bakeSkin, wrinkleFromShapes } from './skinA6.js';
+import { bakeSkin } from './skinA6.js';
+import { foldAUs } from './faceWrinkles.js';
 import { seamShade } from './skinSeam.js';
 import { LIFE } from './faceAnim.js';
 import { shapeValues, deformHead, SLIDER_SHAPE_KEYS } from '../sim/headShape.js';
@@ -1259,8 +1260,8 @@ export class IctHead {
     this.skinEnd = skinEndOf(D);
     this.weights = new Float32Array(D.exprs.length);
     this.next = new Float32Array(D.exprs.length);
-    // (FEAT-341, AAA A6: the wrinkles' weights from his shapes as mixed: browUp, smile, lipUp, browDown; rig.js binds it as uWrk)
-    this.wrinkle = new Float32Array(4);
+    // (WP-FACEFOLDS: the face's action units per side from his shapes as mixed, faceWrinkles.js foldAUs; rig.js updateFace makes the wrinkles' uWrk of them)
+    this.aus = new Float32Array(14);
     this.mixes = 0;
     this.dz = figureDeltas(D);
     this.geometry = new THREE.BufferGeometry();
@@ -1341,7 +1342,7 @@ export class IctHead {
     // (his tongue's last move taken off first: the shapes mixed under it as if it were at rest)
     if (this.tongueOn) for (let j = 0; j < t.idx.length; j++) for (let k = 0; k < 3; k++) p[t.idx[j] * 3 + k] -= tD[j * 3 + k];
     const changed = this.mix(ictWeights(F, this.D, this.next));
-    if (changed) wrinkleFromShapes(this.weights, this.D.exprNames, this.wrinkle);
+    if (changed) foldAUs(this.weights, this.D.exprNames, this.aus);
     if (!on && !this.tongueOn) return changed;
     if (on) ictTongueOn(this.D, p, F.T, F.R, S, tD);
     else tD.fill(0);

@@ -3813,4 +3813,14 @@ export const CHECKS = {
         'A fire with no hydrant within 120 m: the engine stops at the road nearest it, the hose comes from its side, and the water stops sooner (its tank).'],
       answer: 'Does the hose and its laying look right, and does the fire go out believably? Should the engine get its own supply line from the hydrant, or a second hose?', state: 'waiting' },
   ],
+  'FEAT-463': [
+    // (WP-FACEFOLDS, round 398, FEAT-463 stage 2 with FEAT-287: the wrinkles deepened by the face's action units, each side its own)
+    { wp: 'WP-FACEFOLDS', title: 'Wrinkles that come with the expression: forehead, frown, crow\'s feet, nose', link: '/human.html?expr=calm&dist=0.5&age=70', also: ['FEAT-287'],
+      steps: ['Open the link on WebGL2 (the corner\'s switch) and wait till the info line says "ICT head": at rest only his age\'s own lines (the forehead\'s faint lines, the crow\'s feet, the folds by the nose), nothing on the nose\'s bridge, nothing between the brows.',
+        'Then `&expr=surprise`: the forehead\'s lines deeper across the whole forehead (bowed up a little in the middle); `&expr=frown`: two upright lines between the brows (the "11") and short level lines across the nose\'s root; `&expr=joy`: the crow\'s feet deeper beside both eyes and the folds from the nose to the mouth\'s corners deeper; `&expr=disgust`: short lines across the sides of the nose\'s bridge, the frown\'s lines too.',
+        'One side: `&expr=smirk` (the crow\'s feet and the fold deeper on his smiling side only) and `&expr=skeptical` (the forehead lined on the raised brow\'s side more).',
+        'No line ever over the eyes or the lids; the lines move with the skin, not painted over it as the face moves (`&expr=joy` then the Emotions buttons calm / joy).',
+        'The same at `&age=30` (all of it shallower, at rest almost nothing) and on WebGPU (`&stagegpu=webgpu`, or the corner\'s switch): the same lines in the same places.'],
+      answer: 'Do the wrinkles come and go with the expression, in the right places and on the right side? Too strong, too weak, or missing anywhere (the nose\'s lines, the frown\'s)?', state: 'waiting' },
+  ],
 };
