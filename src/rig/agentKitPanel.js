@@ -1,7 +1,7 @@
 import { mk } from '../ui/dom.js';
 import {
   HAND_WEAPONS, WEAPON_GROUPS, dualOk, SHIELD_KINDS, SHIELD_MATS, DESIGNS, TOOLS, ARMOUR_LAYERS, ARMOUR_ORDER, ARMOUR_METALS, OVER, FOOTWEAR, footSpecOf, WANDS,
-  HEADGEAR, FACEGEAR, ACCESSORIES, LIMBS, LIMB_STATES, MARK_SPOTS, TATTOOS, JEWELLERY, MAX_IMAGE, normalizeGear, normalizeMarks, limbEffects, scarAt, imageOk, KIT_ITEMS, setKitItem, ANIMAL_CLOTH, ANIMAL_BAGS,
+  HEADGEAR, FACEGEAR, ACCESSORIES, LIMBS, LIMB_STATES, MARK_SPOTS, TATTOOS, JEWELLERY, MAX_IMAGE, normalizeGear, normalizeMarks, limbEffects, scarAt, imageOk, KIT_ITEMS, setKitItem, ANIMAL_CLOTH, ANIMAL_BAGS, PISTOLS, HOLSTERS,
 } from '../ai/agentKit.js';
 import { loadSummary } from '../ai/loadout.js';
 import { knows } from '../ai/skills.js';
@@ -9,6 +9,7 @@ import { libraryEntries, getEntry } from '../models/modelLibrary.js';
 import { attachPoints, ATTACH_KEYS, pointLabel } from './attachPoints.js';
 import { soleView } from './soleView.js';
 import { jewelPickers } from './headJewelPanel.js';
+import { bandageEditor } from './bandagePanel.js';
 import { JEWEL_METALS } from '../sim/headJewellery.js';
 
 /**
@@ -34,6 +35,8 @@ import { JEWEL_METALS } from '../sim/headJewellery.js';
  *   Skin              freckles, bruises, a blind eye; scars (into his body's skin layer: the sculpt mode's), tattoos
  *                     placed and scaled from a design or a picture
  *   Limbs             each arm and leg sound, weak or paralysed; a crutch; what it leaves him
+ *   Bandages          (FEAT-435) on a finger, the hand, the wrist, an arm, a leg, the torso, the head; a pad, a sling; their state
+ *                     (rig/bandagePanel.js)
  *   and the weight of it all and what it does to him (ai/loadout.js kitMass, mobility)
  *
  * part: 'gear' draws the Gear & loadout groups (weapons, shield, armour, on him, head and face, worn objects,
@@ -203,6 +206,12 @@ export function mountKitSection(el, o) {
       if (G.offhand) notes.push(can('dualWield') ? 'he fights with both (two weapons at once)' : 'the second is carried: his tree has not two weapons at once');
       if (W.hands === 2 && limbEffects(G).twoHands === false) notes.push('one arm is dead: a one-handed grip, weaker');
       if (notes.length) d.append(mk('p', 'hint', notes.join('; ') + '.'));
+    }
+    // his own pistol and where it rides (a kit from the blank person, WP-REBASE: the pirate's flintlock in a leather holster
+    // on his belt; a soldier's is the 9 mm in his thigh holster)
+    if (K.sidearm === 'pistol' && K.base === 'person') {
+      d.append(field('Pistol', sel(Object.entries(PISTOLS).map(([k, X]) => [k, X.label]), G.pistol ?? 'modern', (v) => setGear({ pistol: v === 'modern' ? undefined : v }), 'pistol'), 'Its look (a library object); it fights as the loadout\'s pistol'));
+      d.append(field('Holster', sel(Object.entries(HOLSTERS).map(([k, X]) => [k, X.label]), G.holster ?? 'none', (v) => setGear({ holster: v === 'none' ? undefined : v }), 'holster'), 'Where his pistol rides at his right hip'));
     }
 
     /* shield */
@@ -422,6 +431,11 @@ export function mountKitSection(el, o) {
     if (lim.legL || lim.legR) d.append(field('A crutch', check(!!G.crutch, (v) => setGear({ crutch: v || undefined }), 'crutch')));
     const X = limbEffects(G);
     d.append(mk('p', 'hint', `${X.label}: his pace ×${X.speed.toFixed(2)}${X.climb ? '' : ', no climbing'}${X.twoHands ? '' : ', a one-handed grip'}${X.crawl ? ', he crawls' : ''}.`));
+
+    /* bandages (FEAT-435: rig/bandagePanel.js; 🎯 a click on him on the stage, rig/stage.js __rigBandage) */
+    d = group('bandages', '🩹 Bandages');
+    const RB = globalThis.__rigBandage;
+    d.append(bandageEditor({ looks, setLooks: (patch) => setLook(patch), ...(RB ? { pick: (cb) => RB.pick(cb), place: RB.place } : {}) }));
     }
   }
   refresh();

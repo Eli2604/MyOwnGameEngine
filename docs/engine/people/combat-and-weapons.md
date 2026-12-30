@@ -191,8 +191,8 @@ is there, from 6 m to `blow.range` (`ai/blowpipe.js` `prefersBlowpipe`), six dar
 **A patrol put to sleep** (`test/blowpipeFinish.test.js`): a ninja darts two guards of three
 (12 m and 11.7 m off); both sleep after the onset; the third, 15 m from him and 7.8 m from the
 nearer sleeper, hears neither the puffs nor the pricks and stays on his patrol.
-**Limits:** the sculpted head's cheeks do not bulge (its lips press and purse; the bulge is the
-ICT head's); no trail behind the dart in flight; a dart in a man sleeping on the ground stays
+**Limits:** the ICT head's far rung's cheeks do not bulge (the old sculpted head's did not either,
+removed by WP-NOSCULPTHEAD; the bulge is the close rung's); no trail behind the dart in flight; a dart in a man sleeping on the ground stays
 where it went in as he stood; the guards do not yet find a sleeping comrade or a dart in him;
 the AI does not blow darts at the player (a dart that reaches him does its work).
 **Files:** `src/ai/blowpipe.js`, `src/sim/darts.js`, `src/operator/blowpipeRig.js`,
@@ -206,6 +206,18 @@ The weapon in a man's hands changes his animations and his moves (`ai/weapons.js
 profile per weapon; the grips, carry and aim in the firearms' rig file, below). Primaries: the
 **rifle**, a **pump shotgun** (12 gauge, 7 shells), a **pistol** (9 mm), the gunner's **machine
 gun** and the **flame gun** (its tanks on his back); the carbine is everyone's secondary.
+
+- **The secondary, the compact 9 mm carbine** (firearms.rig.json `secondary`; the kit's `sidearm: 'carbine'`): its
+  round, its wound and its gun are named `secondary` everywhere in the simulation (WP-SIDEARM): its own 9 × 19 mm at
+  400 m/s (its report, its crack and its ricochets: [ballistics › each round by its name](../physics/ballistics-and-blasts.md#bullets-ricochet-penetration-embedding-simballisticsjs)),
+  its own recoil (`ai/recoil.js GUNS carbine`, the player's too). `carbine` as a round is the 5.56 mm carbine's
+  (firearms.rig.json `carbine`, a primary: its own 880 m/s round, a rifle round's wound and recoil).
+- **Each weapon's mass is its rig file's** (WP-SIDEARM): `loadout.kg` (empty, with its optic) and `loadout.magKg` (the
+  magazine in it) make its mass in his hands, loaded (`ai/weapons.js MASS_RIG`, `WEAPON_MASS`, `HANDLING[kind].mass`);
+  the recoil (`ai/recoil.js GUNS`) and the loadout (`ai/loadout.js`: the gun and its magazines, the one in it among
+  them) read the same number, live on the Rig's edit. The rifle 3.4 kg loaded (2.91 empty), the secondary 2.7 (2.4),
+  the shotgun 3.6, the pistol 0.9, the machine gun 11, the marksman rifle 5.62, the flame gun 30 (firearms#flameGun).
+  The hand torch, the sword and the knife have no rig of their own yet ([known limitations](../known-limitations.md#weapons)).
 
 | Weapon | Grip | Carry / aim | Not with it (what he does instead) |
 |---|---|---|---|

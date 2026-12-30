@@ -4,7 +4,7 @@ import { toHead, fromHead, fromHeadDir, SHELL_MAX, beardZone } from './hairBuild
 import { lcg } from '../sim/rng.js';
 import { paintedZones, strongestAt, rootShade, scalpZoneSrc, scalpShare, baryOf, HAIR_ZONE_RULES } from './hairZones.js';
 import { applyGuideEdits, guideSection, sectionTurn } from '../sim/hairGuideEdits.js';
-import { bodyColliders, pushOut, depthIn, chainRest, chainSkin, heightSkin } from './hairChains.js';
+import { bodyColliders, pushOut, depthIn, chainRest, chainSkin, heightSkin, hairSkin, headColliders, scalpLockGroups, knotGroup, lockRest } from './hairChains.js';
 
 /**
  * Hair that hangs as hair (FEAT-289, WP-HAIR): long hair, a bob, curls, a tied tail as many fine cards (2–3 mm wide at the
@@ -354,10 +354,16 @@ export function strandArrays(src, G, style, o = {}) {
   // (FEAT-374: the guides edited by hand, kept off the head and body as grown)
   if (G.guides?.length) applyGuideEdits(guides, G.guides, collide);
   // (WP-HAIR3: the chains the hair that hangs is skinned to, from the guides as grown and edited: hairChains.js; none where nothing hangs)
-  const chains = src.bones?.nFig != null && src.chains !== false ? chainRest(guides.map((L) => L.pts.map((q) => fromHead(q))), src.caps) : null;
-  const skinOf = chains ? (q) => chainSkin(q, chains, src.bones) : (q) => heightSkin(q, src.bones);
+  // (WP-HAIRCHAINS: a style whose sim.ring is false (a bob) hangs on its locks alone)
+  const onChains = src.bones?.nFig != null && src.chains !== false, ringOn = S.sim?.ring !== false;
+  const figPolys = onChains ? guides.map((L) => L.pts.map((q) => fromHead(q))) : null;
+  const chains = onChains && ringOn ? chainRest(figPolys, src.caps) : null;
+  // (WP-HAIRCHAINS: the hair hanging above the ring (a fringe, a bob's sides) on locks rooted on the head, a bun's or an updo's
+  // coil on one from its tie; hairChains.js lockRest, kept off the skull and the chin's neck too)
+  const locks = onChains ? scalpLocks(figPolys, C, ringOn, src.caps) : null;
+  const skinOf = chains || locks ? (q) => hairSkin(q, chains, locks, src.bones) : (q) => heightSkin(q, src.bones);
   // (FEAT-342, AAA A7: the guides alone, for the clump cards of operator/hairCards.js: head-local paths, the style, how a point is kept off the head and body)
-  if (o.guides) return { guides, collide, style: S, tris, rnd, chains, skinOf: src.bones ? skinOf : null };
+  if (o.guides) return { guides, collide, style: S, tris, rnd, chains, locks, skinOf: src.bones ? skinOf : null };
   const nv = full * perV;
   const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), sideA = new Float32Array(nv * 3), card = new Float32Array(nv * 4);
   const si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4), c0 = new Uint8Array(nv * 3), c1 = new Uint8Array(nv * 3);
@@ -435,13 +441,28 @@ export function strandArrays(src, G, style, o = {}) {
     }
   }
   const attrs = { position: [pos, 3, false], normal: [nrm, 3, false], aSide: [sideA, 3, false], aCard: [card, 4, false], skinIndex: [si, 4, false], skinWeight: [sw, 4, false], aRoot: [c0, 3, true], aTip: [c1, 3, true] };
-  return { attrs, index: idx, userData: { cards: full, perCard: segs * 6, strands: C.strands, style, chains } };
+  return { attrs, index: idx, userData: { cards: full, perCard: segs * 6, strands: C.strands, style, chains, locks } };
 }
 /**
  * (WP-HAIR3) A braid's axis from its tie (head-local): first along braid.hang (x by the tie's side), turning down under the
  * style's gravity, kept off the head and body by the plait's width (collide), in steps of braid.step. → { at(s) → { p, e1
  * (across the plait), e2 (out from the body) } } at s m from the tie.
  */
+/**
+ * (WP-HAIRCHAINS) The scalp's locks (hairChains.js lockRest): the guides (figure space) that miss the ring (all of them where
+ * ringOn is false: a bob) binned into a fringe and locks, a bun's or an updo's coil one chain from its tie (a tied style has no
+ * other locks); kept off the body's colliders (caps) and the skull's and the chin's (headColliders). null: none.
+ */
+export function scalpLocks(polys, C, ringOn, caps = []) {
+  const centre = fromHead([0, 0, 0]);
+  let groups;
+  if (C.knot && C.tie) {
+    const a = fromHeadDir(C.knot.axis), al = Math.hypot(...a) || 1, rd = fromHeadDir(C.knot.rollDir ?? [0, -1, 0]), rl = Math.hypot(...rd) || 1;
+    groups = [knotGroup(fromHead(C.tie), a.map((x) => x / al), rd.map((x) => (x / rl) * (C.knot.roll ?? 0)), C.knot)];
+  } else if (C.tie || C.ties) groups = [];
+  else groups = scalpLockGroups(polys, { ring: ringOn, centre: [centre[0], centre[2]] });
+  return groups.length ? lockRest(groups, [...(caps ?? []), ...headColliders(fromHead, fromHeadDir)]) : null;
+}
 function braidAxis(T, C, collide) {
   const B = C.braid, side = T[0] >= 0 ? 1 : -1, ds = B.step, n = Math.ceil(1.2 / ds);
   let d = norm([B.hang[0] * side, B.hang[1], B.hang[2]]);

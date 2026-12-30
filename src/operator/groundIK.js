@@ -30,41 +30,58 @@ import { solveLimb } from './animAdjust.js';
  * and off over `blend` s and following the ground with a time constant of `follow` s. Only at the close rungs of
  * detail (WP-ANIM3, round 295: fig.lodRung, his owner's level of detail, 0 the nearest: render/enemies.js, the player's
  * 0; one with none, near if his owner marks him fig.motionNear; fitted at the rules' lod.people and nearer, feetFitAt:
- * not a Graphics switch nor the tier, the rungs being already the machine's budget), with a ground probe
+ * not a Graphics switch; how far by the tier: WP-HANDLOD, render/quality.js figureLadder.close, the rules' lod.close), with a ground probe
  * (fig.groundProbe), while he plays one of the rules' clips and no other IK has his legs
  * (an IK pose: a rider, a climber, the crew on a heeling deck; a vault; a wall move). The numbers:
  * src/files/rules/groundIK.json.
  *
  *   groundFit(fig, dt)          operator/rig.js OperatorFigure.update's hook (after motion.feet)
  *   groundProbeOf(world)        (x, z, from, depth) → { y, n: [x, y, z], kind } | null, one per world
- *   feetFitAt(rung, family)     whether feet are fitted at a level of detail (family: people, beasts, parted; the rules'
- *                               lod: a family's last rung; rung 0 the nearest, true 0, false or null none; WP-ANIM3)
- *   setGroundIKSetting(mode)    'auto' (a rules file's tiers), 'on', 'off'; groundIKNow(rules): whether that runs now
- *                               (the Graphics setting Feet and hands: the hands' (operator/handReach.js, its own rules'
- *                               tiers); the feet go by the rungs, feetFitAt)
+ *   feetFitAt(rung, family)     whether feet are fitted at a level of detail (family: people, beasts, parted; rung 0 the
+ *                               nearest, true 0, false or null none; WP-ANIM3): people up to the tier's last rung, the
+ *                               animals up to the rules' lod (their rung, where no distance is known)
+ *   feetFitWithin(dist, family) whether an animal's feet are fitted at a distance (m; beasts, parted): within the tier's
+ *                               close range (WP-HANDLOD)
+ *   closeRanges(rules, live)    the tier's close ranges: { people (the last rung), beasts, parted (m) } (WP-HANDLOD: the
+ *                               tier's figureLadder.close step, render/quality.js; the rules' lod.close[step])
+ *
+ * No Graphics switch (WP-HANDLOD, the user's answer 701: the Feet and hands setting removed; an old save's is dropped):
+ * the feet and the hands (operator/handReach.js handsOnRung) go by the rung alone, as the head does; how far the close
+ * rungs reach is the tier's (the user's answer 702: ultra and high farther, low and lowest nearer; medium today's).
  */
 
 export const GROUND_IK_RULES = RULES;
-const SETTING = { mode: 'auto' };
-export function setGroundIKSetting(mode) {
-  SETTING.mode = mode === 'on' || mode === 'off' ? mode : 'auto';
-  return SETTING.mode;
+/**
+ * The tier's close ranges (WP-HANDLOD, the user's answer 702): the step of render/quality.js figureLadder.close (LIVE: the
+ * tier's; none: the rules' lod.close.default) read in the rules' lod.close: { people: the last rung of the people's ladder
+ * fitted (0 close .. 3 crowd), beasts, parted: m within which an animal's feet and paws are }. null: no table (the rules'
+ * lod alone).
+ */
+export function closeRanges(rules = RULES, live = LIVE) {
+  const C = rules.lod?.close;
+  if (!C) return null;
+  const s = Math.max(0, Math.min(4, Math.round(live?.figureLadder?.close ?? C.default ?? 2)));
+  return C[String(s)] ?? null;
 }
 /**
  * Whether the feet are fitted at a level of detail (WP-ANIM3, round 295; the user: on at the close rungs, where it is
  * seen and the machine has the budget, off at the far ones, where nobody notices): rung (0 the nearest; true 0; false,
- * null or undefined: none) at or nearer than the rules' lod[family] (people, beasts, parted; none there: never).
+ * null or undefined: none) at or nearer than the last rung: people the tier's (closeRanges, WP-HANDLOD), else the rules'
+ * lod[family] (people, beasts, parted; none there: never).
  */
-export function feetFitAt(rung, family, rules = RULES) {
+export function feetFitAt(rung, family, rules = RULES, live = LIVE) {
   if (!rules.enabled || rung == null || rung === false) return false;
-  const last = rules.lod?.[family];
+  const last = (family === 'people' ? closeRanges(rules, live)?.people : null) ?? rules.lod?.[family];
   return last != null && (rung === true ? 0 : rung) <= last;
 }
-/** Whether it runs now (the rules' switch; the setting; auto: the tier's, none before a page's first quality). */
-export function groundIKNow(rules = RULES, live = LIVE) {
-  if (!rules.enabled || SETTING.mode === 'off') return false;
-  if (SETTING.mode === 'on') return true;
-  return !!(live?.name && rules.tiers?.[live.name]);
+/**
+ * Whether an animal's feet or paws are fitted at dist m from the eye (WP-HANDLOD: beasts, parted; within the tier's close
+ * range, closeRanges; no table: never, its rung then decides).
+ */
+export function feetFitWithin(dist, family, rules = RULES, live = LIVE) {
+  if (!rules.enabled || !Number.isFinite(dist)) return false;
+  const m = closeRanges(rules, live)?.[family];
+  return Number.isFinite(m) && dist < m;
 }
 
 /* ---------------------------------------------------------------- the ground under a foot */

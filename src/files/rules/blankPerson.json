@@ -1,7 +1,7 @@
 {
  "format": "fireSim.blankPerson",
  "version": 1,
- "about": "WP-BLANKBODY (FEAT-274, the user's answer 359, 2026-12-30): every person is built from one blank whole person (his body, neck, head, hands and feet, the body's and the face's defaults; no kit, outfit, weapon, holster, sheath or helmet), the soldier one of them. agent: the library agent that is the blank person (public/examples/agents/<id>.agent.json; ai/agents.js BLANK_PERSON, the editors' new person). kits: what a kit starts from for what it leaves out (ai/loadout.js fullKit, the kit's `base`): person, the blank person's (nothing at all; his headset, shemagh and sunglasses off: ai/agentKit.js gear); soldier, a rifleman's reference load (it was ai/loadout.js BASE_KIT in code; a kit that names no base is a soldier's, as every old file's was). parts: the figure's own pieces that are the soldier's kit (operator/rig.js OperatorFigure: built on every figure), drawn only when his kit has them (setLoadout) and never under another outfit than the soldier's (setOutfit, beltOff); test/blankBody.test.js reads them.",
+ "about": "WP-BLANKBODY (FEAT-274, the user's answer 359, 2026-12-30): every person is built from one blank whole person (his body, neck, head, hands and feet, the body's and the face's defaults; no kit, outfit, weapon, holster, sheath or helmet), the soldier one of them. agent: the library agent that is the blank person (public/examples/agents/<id>.agent.json; ai/agents.js BLANK_PERSON, the editors' new person). kits: what a kit starts from for what it leaves out (ai/loadout.js fullKit, the kit's `base`): person, the blank person's (nothing at all; his headset, shemagh and sunglasses off: ai/agentKit.js gear); soldier, a rifleman's reference load (it was ai/loadout.js BASE_KIT in code; a kit that names no base is a soldier's, as every old file's was). parts: the figure's own pieces that are the soldier's kit (operator/rig.js OperatorFigure: built on every figure), drawn only when his kit has them and starts from the soldier's, worn as a soldier (setLoadout, setOutfit: OperatorFigure.webbing, WP-REBASE, once beltOff); a kit from the blank person carries his own (a knife in its scabbard at his belt, a pistol's look and holster: public/library/tables/kit.json ownKnife, pistols, holsters); test/blankBody.test.js and test/rebase.test.js read them.",
  "agent": "blank-person",
  "kits": {
   "person": {
@@ -69,5 +69,23 @@
    "diveWorn": false
   }
  },
- "parts": ["rifle", "mag", "sling", "helmet", "pack", "carrier", "secondary", "knife", "sheath", "flashBelt", "torchBelt", "mic"]
+ "parts": ["rifle", "mag", "sling", "helmet", "pack", "carrier", "secondary", "knife", "sheath", "flashBelt", "torchBelt", "mic"],
+ "everydayAbout": "WP-REBASE stage 2 (FEAT-274, the user's answer to 713-716, 2026-12-30): the kit of everyone who is no fighter, the blank person's with what the AI has always given them (the IFAK and the litre of water a rifleman's base left in their load: sim/physiology.js medsOf, ai/loadout.js kitMass, so their load and their first aid are as they were). Every fighting field named, so a kit read as it is (not made whole) says the same. The city's civilians (ai/archetypes.js and world/life/life.js CIVIL_KIT), the voyages' and the frigate's seamen (world/transport/sea/ashore.js CREW_KIT), the feast's guests (sim/feast.js), the climbing gym's people (sim/climbGym.js). Under an outfit of their own the IFAK and water are carried in it (operator/rig.js setLoadout, ownOutfit).",
+ "everyday": {
+  "base": "person",
+  "primary": "none",
+  "sidearm": "none",
+  "armour": "none",
+  "helmet": false,
+  "pack": "none",
+  "radio": "none",
+  "nvg": false,
+  "frag": 0,
+  "smoke": 0,
+  "flash": 0,
+  "knife": false,
+  "torch": false,
+  "medkit": "ifak",
+  "water": 1
+ }
 }

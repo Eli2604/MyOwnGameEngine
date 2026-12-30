@@ -16,7 +16,7 @@
  *   rigStep(pos, size, R)               → step 5: the person's skeleton fitted (objects/humanFit.js) and its weights
  *   clotheStep(rigged, garments, R)     → step 6: each garment's matrix in the bones' frame, its fit checked
  *   groomStep(rigged, idx, R)           → step 7: the scalp found, hair grown on it (objects/hairGroom.js)
- *   animationPlan(R)                    → the frames: the turntable's and each clip's, named
+ *   animationPlan(R, { clips })         → the frames: the turntable's and each clip's, named
  *   animateStep(plan, moves, R)         → step 8: the frames made, the clips moving
  *   moviePlan(stills, plan, R)          → the movie's frames: [{ from, to }] (each step held, then the frames)
  *   ffmpegCommand(dir, R)               → how to join them (FFmpeg is not needed to run)
@@ -652,13 +652,16 @@ export function groomStep(rigged, idx, R = RULES) {
 
 const pad = (n, d) => String(n).padStart(d, '0');
 
-/** The frames: the turntable (the person turned once) and each clip, named; → { turntable, clips: [{ id, frames }] }. */
-export function animationPlan(R = RULES) {
+/**
+ * The frames: the turntable (the person turned once) and each clip, named; → { turntable, clips: [{ id, frames }] }.
+ * o.clips: the clips to play (default the rules'; an animal or an object of WP-PICPERSON: none, the turntable only).
+ */
+export function animationPlan(R = RULES, o = {}) {
   const A = R.animate;
   const nt = Math.max(1, Math.round(A.turntable.sec * A.fps));
   const turntable = Array.from({ length: nt }, (_, i) => ({ name: `turntable-${pad(i + 1, 4)}.png`, turn: r4((2 * Math.PI * i) / nt), clip: 'stand', t: 0 }));
   let k = 0;
-  const clips = A.clips.map((c) => ({
+  const clips = (o.clips ?? A.clips).map((c) => ({
     id: c.id,
     known: !!HUMAN_CLIPS[c.id],
     frames: Array.from({ length: Math.max(1, Math.round(c.sec * A.fps)) }, (_, i) => ({ name: `anim-${pad(++k, 4)}.png`, turn: 0, clip: c.id, t: r4(i / A.fps) })),

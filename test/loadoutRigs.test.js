@@ -46,7 +46,8 @@ test('the wounds by kind: each weapon rig\'s, the bow\'s the arrow\'s and the cr
   assert.equal(WEAPONS.arrow, GEAR_WOUNDS.arrow, 'the live table itself');
   assert.equal(gearRigs('weapon').find((r) => r.id === 'bow').rig.woundKind, 'arrow');
   assert.equal(WEAPONS.bow, undefined, 'no wound of the bow itself (a hit by "bow" is still a rifle round\'s)');
-  assert.equal(WEAPONS.carbine, GEAR_WOUNDS.carbine, 'the pistol-calibre carbine: the secondary\'s');
+  assert.equal(WEAPONS.secondary, GEAR_WOUNDS.secondary, 'the pistol-calibre compact carbine: the secondary\'s, under its own id (WP-SIDEARM)');
+  assert.equal(WEAPONS.carbine, undefined, 'the 5.56 mm carbine has no wound of its own: a rifle round\'s');
   assert.equal(gearRef('secondary'), 'firearms#secondary');
   const rules = JSON.parse(readFileSync(new URL('../src/files/rules/woundKinds.json', import.meta.url), 'utf8')).kinds;
   for (const k of Object.keys(rules)) assert.ok(!GEAR_WOUNDS[k], `${k}: one source`);
@@ -55,7 +56,8 @@ test('the wounds by kind: each weapon rig\'s, the bow\'s the arrow\'s and the cr
 
 test('the secondary is a sidearm rig: no hand weapon of the Agent tab, its round not a hand weapon\'s munition', () => {
   assert.ok(!HAND_WEAPONS_RIGS.secondary);
-  assert.ok(!GEAR_MUNITIONS.secondary && !BALLISTICS.secondary, 'its report and ricochets still the rifle\'s');
+  assert.ok(!GEAR_MUNITIONS.secondary, 'not among the hand weapons\' munitions');
+  assert.deepEqual(BALLISTICS.secondary, { v: 400, E: 640 }, 'its own report and ricochets (WP-SIDEARM)');
   const M = rigFile('firearms').rigs.secondary.munitions.secondary;
   assert.equal(SIDEARM_MUNITIONS.secondary.v0, M.v0);
   assert.deepEqual(ROUNDS.secondary, { v: 400, kg: 0.008, bc: 0.14, zero: 50 });
@@ -65,7 +67,7 @@ test('the secondary is a sidearm rig: no hand weapon of the Agent tab, its round
 test('the Rig\'s edit plays at once: a magazine, a sidearm\'s spares, a blade\'s weight, a wound', () => {
   const R = 'firearms#rifle', P = 'firearms#pistol', S = 'firearms#secondary', D = 'blades#dagger';
   const T = { [R]: tuningTable(R), [P]: tuningTable(P), [S]: tuningTable(S), [D]: tuningTable(D) };
-  const rifle = ARMS.rifle, carbineWound = WEAPONS.carbine;
+  const rifle = ARMS.rifle, carbineWound = WEAPONS.secondary;
   try {
     assert.ok(retune(R, setTuningValue(T[R], 'loadout.magRounds', 20)) >= 2);
     assert.equal(ARMS.rifle.size, 20);
@@ -75,8 +77,8 @@ test('the Rig\'s edit plays at once: a magazine, a sidearm\'s spares, a blade\'s
     assert.equal(SIDEARM.pistol.mags, 4);
     assert.equal(PRIMARY.pistol.mags, 3, 'as a primary its own spares');
     retune(S, setTuningValue(T[S], 'wound.dmg', 0.9));
-    assert.equal(WEAPONS.carbine.dmg, 0.9);
-    assert.equal(WEAPONS.carbine, carbineWound);
+    assert.equal(WEAPONS.secondary.dmg, 0.9);
+    assert.equal(WEAPONS.secondary, carbineWound);
     const was = kitMass({ primary: 'dagger' }).total;
     retune(D, setTuningValue(T[D], 'loadout.kg', 1.4));
     assert.ok(Math.abs(kitMass({ primary: 'dagger' }).total - was - 1) < 1e-9, 'his load with it');
@@ -86,7 +88,7 @@ test('the Rig\'s edit plays at once: a magazine, a sidearm\'s spares, a blade\'s
   assert.equal(ARMS.rifle.size, 30);
   assert.equal(PRIMARY.rifle.mag.rounds, 30);
   assert.equal(SIDEARM.pistol.mags, 2);
-  assert.equal(WEAPONS.carbine.dmg, 0.7);
+  assert.equal(WEAPONS.secondary.dmg, 0.7);
   assert.equal(PRIMARY.dagger.kg, 0.4);
 });
 

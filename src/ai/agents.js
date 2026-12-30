@@ -12,10 +12,13 @@ import { normalizeCloth, encodeCloth } from '../sim/clothPattern.js';
 import { groupTactics } from './crewSkills.js';
 import { normalizeProps } from '../objects/carryProps.js';
 import { normalizeVoice } from '../audio/voice.js';
+import { normalizeAgentSpeech } from '../audio/speechTake.js';
 import { normalizeGear, normalizeMarks, JEWELLERY } from './agentKit.js';
 import { normalizeJewellery } from '../sim/headJewellery.js';
+import { normalizeBandages } from '../sim/bandages.js';
 import { readExampleItems } from '../files/exampleItems.js';
 import { fromOldLooks } from './oldLooks.js';
+import { fromOldKit } from './oldKits.js';
 import TRACKING from '../files/rules/tracking.json' with { type: 'json' };
 import BLANK from '../files/rules/blankPerson.json' with { type: 'json' };
 
@@ -47,7 +50,7 @@ export const LOOKS = {
   // (long, longWoman, bob, curly, ponytail hang as strands, a bun, braids and an updo are tied: src/files/rules/hairStyles.json, FEAT-289)
   hair: { value: 'short', options: ['none', 'short', 'long', 'longWoman', 'bob', 'curly', 'ponytail', 'bun', 'braids', 'updo', 'beard'], label: 'Hair' },
   hairColour: { value: '#3a2a1c', label: 'Hair colour' },
-  // (garment.js faceOf: clean shaven, stubble; a full beard: operator/rig.js beardGeometry; FEAT-357: short, a moustache: hairStyles.json beard.styles)
+  // (garment.js faceOf: clean shaven, stubble; a full beard: his groom's, operator/hairGroom.js; FEAT-357: short, a moustache: hairStyles.json beard.styles)
   beard: { value: 'stubble', options: ['clean', 'stubble', 'short', 'full', 'moustache'], label: 'Beard' },
   // (FEAT-360: on the adult line, sim/ageYears.js: 0 at 18 years, 1 at 85; below 0 a child, above 1 up to 150 years)
   age: { value: 0.3, min: +AGE_MIN.toFixed(3), max: +AGE_MAX.toFixed(3), step: 0.05, label: 'Age (0 at 18 years, 1 at 85: grey, lined; shown in years, 0 to 150)' },
@@ -140,8 +143,10 @@ export function normalizeTracking(t) {
   return Object.keys(o).length ? o : null;
 }
 export function normalizeAgent(a = {}) {
-  // (his older looks turned into garments and kit first, FEAT-273: ai/oldLooks.js)
-  a = fromOldLooks(a ?? {});
+  // (an old save's person read as the blank person with his own kit, or the soldier he is, once; what cannot be read the
+  // blank person, with a warning: FEAT-274 WP-REBASE stage 3, ai/oldKits.js. Then his older looks turned into garments and
+  // kit, FEAT-273: ai/oldLooks.js)
+  a = fromOldLooks(fromOldKit(a ?? {}, { blank: blankRecord }) ?? {});
   const o = { ...DEFAULT, ...a };
   o.name = String(o.name || 'Agent').slice(0, 40);
   o.notes = String(o.notes ?? '').slice(0, 500);
@@ -179,6 +184,14 @@ export function normalizeAgent(a = {}) {
       if (jw) o.looks.jewellery = jw;
       else delete o.looks.jewellery;
     }
+    // (his bandages, FEAT-435: placed in the Rig's Looks and Wounds, human.html, the assistant's bandage; sim/bandages.js)
+    if (o.looks.bandages !== undefined) {
+      const bd = normalizeBandages(o.looks.bandages);
+      if (bd) o.looks.bandages = bd;
+      else delete o.looks.bandages;
+    }
+    // (the crowd's wounded, FEAT-435: a preset of personLooks.json bandages or a share 0..1; none: the rules' default)
+    if (o.looks.wounded !== undefined && !(typeof o.looks.wounded === 'string' || (typeof o.looks.wounded === 'number' && o.looks.wounded >= 0 && o.looks.wounded <= 1))) delete o.looks.wounded;
     // (his kit's extras, ai/loadout.js kit.gear: kept compact)
     if (o.kit?.gear !== undefined) {
       const G = normalizeGear(o.kit.gear);
@@ -191,7 +204,8 @@ export function normalizeAgent(a = {}) {
     if (fc) o.looks.face = fc;
     else delete o.looks.face;
     // (his hands sculpted, FEAT-378 sim/handShape.js: only what differs from the sculpt's. WP-HANDSPLIT: the nails and polish in
-    // his looks; the anatomy (fingers, fat) with his body, below: an old save's in its looks moved there, his body's own winning)
+    // his looks; the anatomy (the fingers) with his body, below: an old save's in its looks moved there, his body's own winning;
+    // WP-HANDLOD: an old save's hand fat read and dropped, the hands following his body's fat)
     if (o.looks.hands !== undefined) {
       const hd = splitHands(o.looks.hands);
       if (hd.body) oldHands = hd.body;
@@ -239,6 +253,11 @@ export function normalizeAgent(a = {}) {
   const props = o.kind === 'human' ? normalizeProps(a.props) : null;
   if (props) o.props = props;
   else delete o.props;
+  // (WP-LIPSYNC2: a person's speech kept with him: its sound (audio: a data URL here, a sounds/ file of the project once
+  // saved), its words, its mouth keys and its emotion track (audio/speechTake.js); human.html's 🗣 Speech; none: no key)
+  const speech = o.kind === 'human' ? normalizeAgentSpeech(a.speech) : null;
+  if (speech) o.speech = speech;
+  else delete o.speech;
   return o;
 }
 
@@ -272,6 +291,14 @@ export const AGENT_PRESETS = AGENT_EXAMPLE_FILES.filter((e) => e.preset)
  */
 const BLANK_ENTRY = AGENT_EXAMPLE_FILES.find((e) => e.id === BLANK.agent) ?? null;
 export const BLANK_PERSON = BLANK_ENTRY ? ((BLANK_ENTRY.file?.agents ?? []).find((a) => a?.name === BLANK_ENTRY.title) ?? BLANK_ENTRY.file?.agents?.[0] ?? null) : null;
+/** The blank person's record as his file has it (a copy), for what cannot be read (null before his file is read). */
+function blankRecord() {
+  try {
+    return BLANK_PERSON ? JSON.parse(JSON.stringify(BLANK_PERSON)) : null;
+  } catch {
+    return null;
+  }
+}
 /** A copy of the blank person (normalized; a fresh object), with the fields given over him. */
 export function blankPerson(over = {}) {
   return normalizeAgent({ ...JSON.parse(JSON.stringify(BLANK_PERSON ?? { kind: 'human', kit: { base: 'person' } })), ...over });

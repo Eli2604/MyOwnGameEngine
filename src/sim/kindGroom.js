@@ -25,6 +25,8 @@
 import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
 import { hexRGB } from './groom.js';
 import { regionOfBone, vertexRegion } from './coatCards.js';
+import { coatAt, coatKey } from './coatZones.js';
+import { HAIR_MASK } from './hairMask.js';
 
 export { FUR_RULES };
 const HIDE = FUR_RULES.hide;
@@ -89,6 +91,9 @@ export function hideRegions(src, boneNames, regions, bare = null) {
  * { len, dens, lie, root, tip, pattern }), flows (kindFlows'). Each region's length over its hide's own (the mean of its
  * vertices' own lengths): the length the kind's file gives, its variation within the region the hide's; its density;
  * the tip's shade; the lean of its flow × its lie. A vertex of no region (bare) or of long hair: as the hide has it.
+ * WP-FURBRUSH (the user's 657): src.zones (sim/coatZones.js coatZones of the groom) and src.rest(i) (the vertex's rest point): the
+ * coat shaved or grown back where painted (its length × g^lenPow, density × min(1, g × densGain); a mane's too), and a zone of its
+ * own winning there its length (over the hide's own) and density.
  * → { groom: Float32Array(n × 4), flow: Float32Array(n × 3), regions: { name: { k, n } } }.
  */
 export function hideGroom(src, names, regions, flows) {
@@ -129,7 +134,25 @@ export function hideGroom(src, names, regions, flows) {
     const f = flows[r] ?? flows.trunk;
     if (f) flow.set(flowLean(nv, f, g.lie ?? 0.6), i * 3);
   }
+  if (src.zones && src.rest) zonesOnHide(src, groom);
   return { groom, flow, regions: K };
+}
+/** (WP-FURBRUSH) The painted zones over a hide's groom (hideGroom's, n × 4: length ×, density, tip, 0), in place. */
+function zonesOnHide(src, groom) {
+  const G = HAIR_MASK.creature.grow, at = {};
+  for (let i = 0; i < src.count; i++) {
+    const o = src.own(i);
+    if (!(o > 0)) continue;
+    coatAt(src.zones, src.rest(i), at);
+    if (at.z) {
+      const R = at.z.R;
+      groom[i * 4] = clamp(R.len / o, HIDE.lenMin, HIDE.lenMax);
+      groom[i * 4 + 1] = clamp(R.dens, 0, 1) * Math.min(1, at.gz * G.densGain);
+    } else if (at.g < 1) {
+      groom[i * 4] *= at.g ** G.lenPow;
+      groom[i * 4 + 1] *= Math.min(1, at.g * G.densGain);
+    }
+  }
 }
 
 /** The regions a kind's groom must give (its trunk, legs and head at least). */
@@ -200,6 +223,8 @@ export function beastGroom(kindGroom = null, kindFlow = null, own = null) {
     if (cells) (groom.cells = cells.cells), cells.h !== undefined && (groom.h = cells.h), cells === O && (set = true);
     const guides = O?.guides ?? K?.guides;
     if (guides) groom.guides = guides;
+    // (WP-FURBRUSH: the animal's painted zones, its own alone: a kind's coat has none)
+    if (isObj(O?.zones) && Object.keys(O.zones).length) (groom.zones = O.zones), (set = true);
   }
   const flow = {};
   for (const [r, v] of Object.entries(isObj(kindFlow) ? kindFlow : {})) if (isFlow(v)) flow[r] = v;
@@ -224,6 +249,8 @@ export function ownGroomKey(own) {
   const F = {};
   const of = ownFlowOf(own) ?? {};
   for (const r of Object.keys(of).sort()) if (isFlow(of[r])) F[r] = of[r];
-  if (!Object.keys(R).length && !Object.keys(F).length) return '';
-  return JSON.stringify([R, F]);
+  // (WP-FURBRUSH: its painted zones: the hide's shells read them)
+  const Z = coatKey(isObj(own.zones) ? own.zones : null);
+  if (!Object.keys(R).length && !Object.keys(F).length && !Z) return '';
+  return JSON.stringify(Z ? [R, F, Z] : [R, F]);
 }

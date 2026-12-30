@@ -9,7 +9,6 @@ import * as THREE from 'three';
 import { touchDoor, touchBar, followDoor, doorLeaf, toLeaf, fromLeaf, ladderGrip, ladderFeet, liveTouch, HAND_CONTACT_RULES } from '../src/sim/handContacts.js';
 import { vmTouchOf, vmClampReach, stepVmReach, VM_REACH_RULES } from '../src/player/view/vmReach.js';
 import { handReach, HAND_REACH_RULES } from '../src/operator/handReach.js';
-import { setGroundIKSetting } from '../src/operator/groundIK.js';
 import { REST, BONES } from '../src/operator/rig.js';
 import { Shipyard } from '../src/world/transport/sea/shipyard.js';
 
@@ -208,7 +207,6 @@ const run = (f, frames, dt = 1 / 60) => {
 };
 
 test('an IK pose that leaves his hands free (feet on rungs) does not stop the hand reach; one on his hands does', () => {
-  setGroundIKSetting('on');
   const e = { p: [5, 0, 5], yaw: 0 };
   touchBar(null, e, 1.06);
   const f = person();
@@ -221,5 +219,4 @@ test('an IK pose that leaves his hands free (feet on rungs) does not stop the ha
   f.ikPose = { hands: { L: null, R: null }, feet: { L: new THREE.Vector3(), R: null }, handsFree: true };
   run(f, 30);
   assert.ok(f.bones.handL.getWorldPosition(new THREE.Vector3()).distanceTo(clipH) > 0.05, 'feet only (handsFree): his hand reaches the bar');
-  setGroundIKSetting('auto');
 });

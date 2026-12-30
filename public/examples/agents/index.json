@@ -27,7 +27,7 @@
    "thumbnail": "agents/foot-soldier.svg",
    "file": "agents/foot-soldier.agent.json",
    "summary": "The line infantryman: rifle, helmet, plate carrier.",
-   "bytes": 4653
+   "bytes": 4688
   },
   {
    "id": "sniper",
@@ -37,7 +37,7 @@
    "thumbnail": "agents/sniper.svg",
    "file": "agents/sniper.agent.json",
    "summary": "A long rifle with its scope, bipod and suppressor, a ghillie suit over the camouflage; the marksman's branch (the scope, breath control, the bipod, the ghillie: ai/skills.js), peeking, stealth,…",
-   "bytes": 4934
+   "bytes": 4969
   },
   {
    "id": "knight",
@@ -67,7 +67,7 @@
    "thumbnail": "agents/medic.svg",
    "file": "agents/medic.agent.json",
    "summary": "A carbine and the medic's bag: first aid, carrying the wounded.",
-   "bytes": 5411
+   "bytes": 5446
   },
   {
    "id": "officer",
@@ -77,7 +77,7 @@
    "thumbnail": "agents/officer.svg",
    "file": "agents/officer.agent.json",
    "summary": "A pistol, the radio, no pack: he leads.",
-   "bytes": 6060
+   "bytes": 6095
   },
   {
    "id": "civilian",
@@ -127,7 +127,7 @@
    "thumbnail": "agents/rifleman.svg",
    "file": "agents/rifleman.agent.json",
    "summary": "human: soldier",
-   "bytes": 775
+   "bytes": 810
   },
   {
    "id": "crusader",
@@ -297,7 +297,7 @@
    "thumbnail": "agents/guard.svg",
    "file": "agents/guard.agent.json",
    "summary": "Guard: the baked figure of the library (creatures/humans/guard) built from scratch (WP-KITS): his own body and head, olive fatigues as cloth garments (a smock, cargo trousers, boots, gloves), a…",
-   "bytes": 4731
+   "bytes": 4766
   },
   {
    "id": "pirate",
@@ -307,7 +307,7 @@
    "thumbnail": "agents/pirate.svg",
    "file": "agents/pirate.agent.json",
    "summary": "Pirate: the baked figure of the library (creatures/humans/pirate) built from scratch (WP-KITS): his own body and head, a shirt, loose trousers, a sash, a red coat and sea boots as cloth garments, a…",
-   "bytes": 5046
+   "bytes": 5205
   },
   {
    "id": "jet-pilot",

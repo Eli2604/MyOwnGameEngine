@@ -6,12 +6,40 @@
     { "id": "made", "label": "Wears & looks", "note": "What it wears and carries and how it looks: shown here, made in 📦 Objects and on the head (face, groom)", "sections": ["gear", "looks"] }
   ],
   "left": {
-    "_": "FEAT-381: the sections in the Rig's left pane (the outliner), under what is on the stage, each a fold: its animations (＋ New animation, 🎬 Open clips…), its events and its hit zones (a right-click on one: zoneMenu).",
+    "_": "FEAT-381: the sections in the Rig's left pane (the outliner), under what is on the stage, each a fold: its animations (＋ New animation, 🎬 Open clips…) and its hit zones (a right-click on one: zoneMenu). WP-RIGLAYOUT (FEAT-446): its events, the objects with it, the clip editor and the flow of the moves are panes of the sub navigation's now (panes).",
     "sections": [
       { "id": "animations", "label": "🎬 Animations", "note": "Its clips: ＋ New animation (blank, a copy, 🎥 recorded from motion capture, a BVH or FBX file), 🎬 Open clips…, played and scrubbed" },
-      { "id": "events", "label": "⚡ Events", "note": "What starts an animation: start, press, enterArea, signal" },
       { "id": "hitZones", "label": "🎯 Hit zones", "note": "Where it can be hit, each with its damage and effect; right-click one (here or on the figure): Hit it, Push, Splat, Go limp" }
     ]
+  },
+  "panes": {
+    "_": "WP-RIGLAYOUT (FEAT-446, the user's Rig check 2026-12-30): the panes opened from the sub navigation (rig/rigSubPanes.js), each a pane of its own (ui/panes.js: docked left, right, at the bottom or floating; resized and moved as the editor's other panes); its button, its ✕ or Esc closes it; which are open kept in this browser (store). only: the kinds' layouts it is offered for (none: every kind). width px (its default; a docked pane's too); the first opened at top px from the top and right px from the window's right edge (clear of the properties), each next one cascade px down and left; its height at most maxHeight of the window.",
+    "sections": [
+      { "id": "objects", "label": "📦 Objects", "width": 460, "note": "Objects with it: other 📦 library objects on the bench animated with it (a crate he picks up): placed, keyed in its clip, grabbed and let go" },
+      { "id": "clip", "label": "✏️ Clip", "width": 560, "only": ["person"], "note": "The clip shown, edited at the frame shown: its keys, the 🔊 soundtrack on the lane under them, his 😀 emotions and 🎙 voice beside them, bones, root, IK" },
+      { "id": "flow", "label": "〰 Flow", "width": 400, "only": ["person"], "note": "The flow of the moves: which joints leave trails, the onion's and the strobe's frames" },
+      { "id": "events", "label": "⚡ Events", "width": 520, "note": "What starts an animation: start, press, enterArea, signal; what it updates" }
+    ],
+    "side": "float",
+    "sides": ["float", "left", "right", "bottom"],
+    "top": 112,
+    "right": 340,
+    "cascade": 28,
+    "maxHeight": 0.78,
+    "z": 63,
+    "store": "fireSim.rigPanes"
+  },
+  "physicsGroup": {
+    "_": "WP-RIGLAYOUT (FEAT-446, the user: \"go limp is similar to pull cloth, skin and apply force so group these\"): one group at the head of the right pane (rig/rigWorkbenchPanel.js physicsRow): going limp, pulling the cloth, pulling the skin (the stage's own switches: rig/stage.js) and a force applied (⚛ Physics' ➡ Push tool, clicked or dragged on the figure).",
+    "label": "🤚 Physics",
+    "note": "Try him with your hands: go limp, pull at his clothes or his skin, push him",
+    "tools": [
+      { "id": "limp", "label": "🫠 Go limp", "note": "It goes limp on the stage: its ragdoll (its rig file's) falls from the pose it is in (again: it stands up)" },
+      { "id": "cloth", "label": "✋ Pull the cloth", "note": "His clothes simulated close up: drag a garment with the mouse to see how it gives and falls back" },
+      { "id": "skin", "label": "🤏 Pull the skin", "note": "His head's skin as cloth: drag on his face to pull the skin, let go and it springs back" },
+      { "id": "force", "label": "➡ Apply force", "note": "A push at the point clicked on him, along the drag, as hard as the drag is long (⚛ Physics' ➡ Push)" }
+    ],
+    "noPerson": "Needs a person on the stage"
   },
   "subnav": {
     "_": "FEAT-381: the Rig's own sections in the bar under the top bar (the sub navigation), as the other editors keep their Import/Export and Physics there (📦 Objects: Physics, Import/Export); each opens in the right pane.",
@@ -117,6 +145,10 @@
     "openObjects": "📦 Open in Objects",
     "openFace": "😀 Face…",
     "openGear": "🎒 Choose in Gear & loadout",
-    "takeOff": "✕ Take off"
+    "takeOff": "✕ Take off",
+    "hitHead": "🎯 Hit damage",
+    "hitNone": "Click one of its hit zones on the stage (with Damage on click, or ⚛ Physics' 💥 Hit): what it did is read out here.",
+    "voiceMoved": "🎙 His voice is edited in the sub navigation's ✏️ Clip pane, beside his emotions and the soundtrack (still saved with him).",
+    "voiceOpen": "🎙 Voice…"
   }
 }

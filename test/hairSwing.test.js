@@ -107,7 +107,9 @@ test('the rules: a style\'s swing (wet heavier and stiffer), the level of detail
   assert.deepEqual(swingParams('nothing'), swingParams('default'));
   assert.equal(swingLevel('dyn', 1), 'chain');
   assert.equal(swingLevel('dyn', SWING.lod.chainDist + 1), 'sway');
-  assert.equal(swingLevel('settle', 1), 'sway');
+  // (WP-HAIRCHAINS: the shells' rung swings fully too within reach: the distance decides, by the tier)
+  assert.equal(swingLevel('settle', 1), 'chain');
+  assert.equal(swingLevel('settle', SWING.lod.chainDist + 1), 'sway');
   assert.equal(swingLevel('dyn', SWING.lod.swayDist + 1), 'none');
   assert.equal(swingLevel('rigid', 1), 'none');
   // the world matrix's inverse (turned, scaled, moved)
