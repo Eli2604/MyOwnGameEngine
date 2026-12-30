@@ -342,3 +342,49 @@ vGroom.x, a hide's vHair.x), no new varying; the fins' normal from `surfaceNorma
 limitations](../known-limitations.md). **Files:** `render/coatCards.js`, `render/furClose.js`, `render/dogs.js`,
 `render/animals.js`, `render/beasts.js`, `render/tslFur.js`, `render/tslBeastShell.js`, `render/tslLook.js`
 (`coatCardNode`), `src/files/rules/fur.json` (`fringe`, `short`, `nose`); test/furClose3.test.js.
+
+## The cats' stripes to the outline, the hide lit along the strand (WP-ONELOOK)
+
+FEAT-469, round 399 (the user's rules: one look, each tier visibly different). Two gaps between the coats closed, on
+WebGL and WebGPU alike, with no Graphics switch.
+
+**A cat's stripes and spots on its cards and fins.** A tabby's mackerel stripes, a tiger's stripes and a leopard's
+rosettes were drawn by the shells only. The guard-hair cards and the fringe's fins over them took the coat's plain
+colour, so the pattern stopped short of the outline. Now the pattern is one function, `coatStripe` and `coatBelly` in
+render/furShade.js `COAT_PATTERN_GLSL` (ported as render/tslLook.js `coatStripeTsl`, `coatBellyTsl`). Three things call
+it:
+
+- the merged and parted shells (render/animals.js `furMaterial`, render/tslFur.js `furShellNode`);
+- the cards over a merged cat;
+- the fins along its outline.
+
+The card material for a cat is `coatCardMaterial(10 + pattern, stripe colour)` (render/coatCards.js `catPatternOf`). Its
+cards' and fins' vertices carry the shells' own inputs as `aCq`: the part plus 10 × its axis, the part's normal's y, its
+scale and its offset along the body. The pattern is read at the card's own place in its part's frame, the shells' frame,
+and stays off the pale belly. So a tiger's stripes run on through its cards and fins to the silhouette. The dogs have no
+pattern, so their cards and fins are as before (no `aCq`). The hoofed beasts' Holstein patches and dapples were on
+their cards and fins already. The WebGPU port reads `aCq` only on a cat's material: one varying more there, within the
+16 the tests check. Program keys: `animal-fur-v5`, `animal-fur-merged-v7`, `coat-card-v4`.
+
+**The hoofed beasts' and the fox's shells lit along the strand.** Their hide (render/beasts.js `hideMaterial`, WebGPU
+render/tslBeastShell.js) now gets the other coats' highlight: furShade.js `FUR_FRAG_LIGHT`'s two Kajiya-Kay lobes and the
+backlight through the strands (tslGroom.js `furLit` on WebGPU). The hide's sheen is kept. The numbers are per species in
+fur.json `hideKK`:
+
+- a horse's sleek coat: sharp and bright;
+- deer, cattle, goat and boar: in between;
+- a sheep's wool: barely a lobe, but its backlit fuzz;
+- the fox: like the dogs';
+- the elephant's bare hide: none.
+
+The strand's way is the shells' own: out along the normal and the kind's flow (`fur.json hide.lean`), skinned (GLSL
+`furVertTan`). On WebGPU it is packed with the groom's tip into one varying and carried to the view through the surface's
+own map (tslGroom.js `strandTangent`), so there are no more varyings. Its wet, sharper and glossier highlight is the
+weather's (`uCoatWx`) or the near one's own coat map, capped as every coat's (fur.json `wet`).
+
+Detail by distance: where the strands resolve, close up, the lobes are full. Where they are finer than a pixel (the coat
+seen whole, further off), they drop to `hideKK.far` (35 %). Program key `beast-hide-v9`.
+
+Limits: [known limitations](../known-limitations.md). **Files:** `render/furShade.js` (`COAT_PATTERN_GLSL`,
+`furFragLight`), `render/animals.js`, `render/coatCards.js`, `render/beasts.js`, `render/tslLook.js`, `render/tslFur.js`,
+`render/tslBeastShell.js`, `src/files/rules/fur.json` (`hideKK`); test/oneLook.test.js.

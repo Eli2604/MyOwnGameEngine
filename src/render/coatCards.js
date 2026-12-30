@@ -11,6 +11,7 @@ import { normalizeGroom } from '../sim/groom.js';
 import { builtinGroomPresets, groomPresetOf, loadSpeciesPresets } from '../sim/groomPresets.js';
 import { FUR_FACE, FUR_CLOSE_GLSL, FC_U, furCloseMaterial } from './furClose.js';
 import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
+import { COAT_PATTERN_GLSL } from './furShade.js';
 
 /**
  * The furred creatures' guard-hair cards close up (AAA roadmap A14, FEAT-334; sim/coatCards.js the layout and the
@@ -22,7 +23,9 @@ import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
  *   coatCardGeometry(src, regionOf, regions, n, opts)   the cards over a skinned geometry's vertices (see below)
  *   coatCardMaterial(pattern)                           the cards' material (render/materials.js 'organic', patched
  *                                                       'coatCards:card'; pattern 1 a Holstein's patches, 2 a dapple
- *                                                       grey's: as render/beasts.js paints the hide under them)
+ *                                                       grey's: as render/beasts.js paints the hide under them;
+ *                                                       11..13 a cat's tabby, tiger or leopard pattern, the shells'
+ *                                                       own function: WP-ONELOOK, catPatternOf)
  *   attachCoatCards(F, geo, skeleton, material)         a creature's card mesh (hidden till it is near)
  *   setCoatCards(F, n)                                  n of its cards drawn (0: none, hidden)
  *   buildMergedCards(F, regions) / buildBeastCards(F, regions, o) / buildSculptCards(F, T, M, bones, regions)
@@ -73,9 +76,11 @@ const _a = new THREE.Vector3(), _n = new THREE.Vector3(), _d = new THREE.Vector3
  *    leg's cards down the leg, not standing back off it as shaggy columns); default the rules';
  *  - seed;
  *  - zones, rest(i) (WP-FURBRUSH, the user's 657: the groom's painted zones, sim/coatZones.js coatZones, and a vertex's rest point):
- *    no card where the coat is shaved (its grow under hairMask.json creature.cardGrow).
- * → a BufferGeometry: position, normal, skinIndex, skinWeight, color, aCu (across, along, the card's seed); 4 vertices
- * and 2 triangles a card; userData.cards.
+ *    no card where the coat is shaved (its grow under hairMask.json creature.cardGrow);
+ *  - patternOf(i) (WP-ONELOOK, FEAT-469): a cat's coat pattern's inputs at a vertex, [part + 10 × axis, normal's y, scale,
+ *    offset along] (catPatternOf): aCq on each of its card's vertices, read by the material's cats' patterns (uPattern 11..13).
+ * → a BufferGeometry: position, normal, skinIndex, skinWeight, color, aCu (across, along, the card's seed), aCq where
+ * patternOf is given; 4 vertices and 2 triangles a card; userData.cards.
  */
 export function coatCardGeometry(src, regionOf, regions, n, opts = {}) {
   const P = src.position, N = src.normal, SI = src.skinIndex, SW = src.skinWeight, C = opts.vertexColour ? src.color : null;
@@ -86,6 +91,7 @@ export function coatCardGeometry(src, regionOf, regions, n, opts = {}) {
   const cards = furCardLayout(samples, regions, n, { seed: opts.seed ?? 1 });
   const m = cards.length;
   const pos = new Float32Array(m * 12), nrm = new Float32Array(m * 12), col = new Float32Array(m * 12), cu = new Float32Array(m * 12);
+  const cq = opts.patternOf ? new Float32Array(m * 16) : null;
   const si = new Uint16Array(m * 16), sw = new Float32Array(m * 16);
   const idx = new Uint32Array(m * 6);
   const { taper, rise } = COAT_RULES.card;
@@ -127,6 +133,7 @@ export function coatCardGeometry(src, regionOf, regions, n, opts = {}) {
       nrm.set([_n.x, _n.y, _n.z], o * 3);
       col.set(j < 2 ? r0 : r1, o * 3);
       cu.set([q[3], q[4], c.seed], o * 3);
+      if (cq) cq.set(opts.patternOf(i), o * 4);
       for (let s = 0; s < 4; s++) (si[o * 4 + s] = SI.getComponent(i, s)), (sw[o * 4 + s] = SW.getComponent(i, s));
     });
     idx.set([k * 4, k * 4 + 2, k * 4 + 1, k * 4 + 1, k * 4 + 2, k * 4 + 3], k * 6);
@@ -136,6 +143,7 @@ export function coatCardGeometry(src, regionOf, regions, n, opts = {}) {
   g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setAttribute('aCu', new THREE.BufferAttribute(cu, 3));
+  if (cq) g.setAttribute('aCq', new THREE.BufferAttribute(cq, 4));
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
   g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
@@ -183,8 +191,11 @@ const coatDepth = () => (DEPTH ??= coatCardDepth(COAT_RULES.card.strands));
 /**
  * The cards' material: the library's 'organic' (render/materials.js), its colours by vertex, the card cut into
  * `strands` tapering strands (each its own length), darker at the root (in the coat's shade); pattern 1 or 2: a
- * Holstein's patches or a dapple grey's dapples over it by where its root lies (the hide's own, render/beasts.js).
- * Shared, one a pattern.
+ * Holstein's patches or a dapple grey's dapples over it by where its root lies (the hide's own, render/beasts.js);
+ * 10 + a cat's coat pattern (WP-ONELOOK, FEAT-469: 11 a tabby's, 12 a tiger's stripes, 13 a leopard's rosettes and
+ * spots, patch their colour): the shells' own function (render/furShade.js COAT_PATTERN_GLSL) at the card's place in its
+ * part's frame by its aCq (catPatternOf), off its pale belly, so the stripes run on through the cards and the fringe's
+ * fins to the outline. Shared, one a pattern.
  */
 export function coatCardMaterial(pattern = 0, patch = [0.03, 0.03, 0.03]) {
   const key = `${pattern}|${patch.map((x) => x.toFixed(3)).join(',')}`;
@@ -199,8 +210,8 @@ export function coatCardMaterial(pattern = 0, patch = [0.03, 0.03, 0.03]) {
   patchShader(m, 'coatCards:card', (sh) => {
     Object.assign(sh.uniforms, U, FC_U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 aCu;\nvarying vec3 vCu;\nvarying vec3 vCP;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCu = aCu;\nvCP = position;');
+      .replace('#include <common>', '#include <common>\nattribute vec3 aCu;\nattribute vec4 aCq;\nvarying vec3 vCu;\nvarying vec3 vCP;\nvarying vec4 vCq;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCu = aCu;\nvCP = position;\nvCq = aCq;');
     sh.fragmentShader = sh.fragmentShader
       .replace(
         '#include <common>',
@@ -209,28 +220,31 @@ uniform float uPattern;
 uniform vec3 uPatch;
 varying vec3 vCu;
 varying vec3 vCP;
+varying vec4 vCq;
 ${FUR_CLOSE_GLSL}
 vec3 ccT = vec3(0.0, 1.0, 0.0);
 float ccAlong = 1.0;
 float ccFin = 0.0;
 float cH(float x) { return fract(sin(x * 127.1 + 311.7) * 43758.5453); }
-float cH3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-float cN(vec3 p) {
+// (the 3-D hash, value noise and cells: render/animals.js furMaterial's own, the cats' pattern's, COAT_PATTERN_GLSL)
+float fh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float vn(vec3 p) {
   vec3 i = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(cH3(i), cH3(i + vec3(1, 0, 0)), f.x), mix(cH3(i + vec3(0, 1, 0)), cH3(i + vec3(1, 1, 0)), f.x), f.y),
-             mix(mix(cH3(i + vec3(0, 0, 1)), cH3(i + vec3(1, 0, 1)), f.x), mix(cH3(i + vec3(0, 1, 1)), cH3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+  return mix(mix(mix(fh(i), fh(i + vec3(1, 0, 0)), f.x), mix(fh(i + vec3(0, 1, 0)), fh(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(fh(i + vec3(0, 0, 1)), fh(i + vec3(1, 0, 1)), f.x), mix(fh(i + vec3(0, 1, 1)), fh(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
-float cW(vec3 p) {
+float worley(vec3 p) {
   vec3 i = floor(p), f = fract(p);
   float d = 1.0;
   for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
     vec3 o = vec3(float(x), float(y), float(z));
-    vec3 r = o + vec3(cH3(i + o), cH3(i + o + 1.3), cH3(i + o + 2.7)) * 0.8 - f;
+    vec3 r = o + vec3(fh(i + o), fh(i + o + 1.3), fh(i + o + 2.7)) * 0.8 - f;
     d = min(d, dot(r, r));
   }
   return sqrt(d);
-}`,
+}
+${COAT_PATTERN_GLSL}`,
       )
       .replace(
         '#include <color_fragment>',
@@ -266,10 +280,17 @@ velReactive = VEL_R_HAIR; // (the TAA's reactive mask: less history on a card's 
   ccAlong = clamp(along, 0.0, 1.0);
   vec3 c = diffuseColor.rgb;
   if (uPattern > 0.5 && uPattern < 1.5) {
-    float n = cN(vCP * 2.4 + 3.1) * 0.72 + cN(vCP * 7.5 + 1.7) * 0.28;
+    float n = vn(vCP * 2.4 + 3.1) * 0.72 + vn(vCP * 7.5 + 1.7) * 0.28;
     c = mix(c, uPatch, smoothstep(0.5, 0.53, n));
-  } else if (uPattern > 1.5) {
-    c = mix(c * 1.1, c * 0.68, smoothstep(0.28, 0.55, cW(vCP * 10.0)));
+  } else if (uPattern > 1.5 && uPattern < 2.5) {
+    c = mix(c * 1.1, c * 0.68, smoothstep(0.28, 0.55, worley(vCP * 10.0)));
+  } else if (uPattern > 10.5) {
+    // (WP-ONELOOK: a cat's stripes or spots (uPattern 10 + its coat's), the shells' own function at the card's own place in
+    // its part's frame: vCq the part + 10 × its axis, its normal's y, its scale, its offset along; uPatch the stripes' colour)
+    float cqAx = step(9.5, vCq.x), cqPart = vCq.x - 10.0 * cqAx;
+    vec3 cqP = vCP / max(vCq.z, 1e-4);
+    float cqAlong = (cqAx < 0.5 ? cqP.z : cqP.y) + vCq.w;
+    c = mix(c, uPatch, coatStripe(cqP, cqAlong, cqPart, vCq.y, uPattern - 10.0) * (1.0 - coatBelly(cqPart, vCq.y)));
   }
   c *= (${gl(FR.ao)} + ${gl(1 - FR.ao)} * ccAlong) * (0.9 + 0.2 * cH(sid * 7.3 + vCu.z * 31.0));
   diffuseColor.rgb = c;
@@ -294,7 +315,7 @@ if (ccFin > 0.5) normal = normalize(normal + normalize(vViewPosition) * ${gl(FR.
 }
 #endif`);
   });
-  m.customProgramCacheKey = () => 'coat-card-v3';
+  m.customProgramCacheKey = () => 'coat-card-v4';
   MATS.set(key, m);
   return m;
 }
@@ -353,13 +374,14 @@ export function finWay(n, w, out) {
  * The fins over a geometry's edges (rules fur.json fringe): src { position, normal, index?, skinIndex?, skinWeight? } (its
  * attributes, the shells' own); o: lenOf(i) the fur's length at a vertex (m; under fringe.minLen: no fin there), colourOf(i)
  * → [root rgb, tip rgb] (linear), wayOf(i, v) the coat's way there into v (the vertex's own frame; default its normal),
- * seed, max (fringe.maxEdges: past it a random subset). Each edge of the triangles once, both its ends furred: a quad from
+ * seed, max (fringe.maxEdges: past it a random subset), patternOf(i) (WP-ONELOOK: a cat's pattern's inputs at a vertex, aCq,
+ * as coatCardGeometry's: its strands take the shells' stripes and spots). Each edge of the triangles once, both its ends furred: a quad from
  * its two roots (sunk fringe.rise × the length) out to its tips (fringe.len × the length, along the coat's way laid on the
  * surface, rising by fringe.lift: finWay), its strands fringe.spacing apart (aCu.x across in the cards' strands), aCu.z over 1.5 (a fin, not a card:
  * render/coatCards.js's shader shows it only at the outline), its normal the surface's at each end; skinned as its ends.
  * → a BufferGeometry (as coatCardGeometry's) with userData.fins its count.
  */
-export function coatFinGeometry(src, { lenOf, colourOf, wayOf = null, seed = 1, max = FR.maxEdges } = {}) {
+export function coatFinGeometry(src, { lenOf, colourOf, wayOf = null, seed = 1, max = FR.maxEdges, patternOf = null } = {}) {
   const P = src.position, N = src.normal, I = src.index ?? null, SI = src.skinIndex ?? null, SW = src.skinWeight ?? null;
   const nv = P.count, nt = I ? I.count : nv;
   const L = new Float32Array(nv);
@@ -386,6 +408,7 @@ export function coatFinGeometry(src, { lenOf, colourOf, wayOf = null, seed = 1, 
     m = max;
   }
   const pos = new Float32Array(m * 12), nrm = new Float32Array(m * 12), col = new Float32Array(m * 12), cu = new Float32Array(m * 12);
+  const cq = patternOf ? new Float32Array(m * 16) : null;
   const si = SI ? new Uint16Array(m * 16) : null, sw = SW ? new Float32Array(m * 16) : null;
   const idx = new Uint32Array(m * 6);
   const per = FR.spacing * COAT_RULES.card.strands;
@@ -395,6 +418,7 @@ export function coatFinGeometry(src, { lenOf, colourOf, wayOf = null, seed = 1, 
     nrm.set([n.x, n.y, n.z], o * 3);
     col.set(c, o * 3);
     cu.set([u, v, z], o * 3);
+    if (cq) cq.set(patternOf(i), o * 4);
     if (si) for (let s = 0; s < 4; s++) (si[o * 4 + s] = SI.getComponent(i, s)), (sw[o * 4 + s] = SW.getComponent(i, s));
   };
   for (let k = 0; k < m; k++) {
@@ -421,6 +445,7 @@ export function coatFinGeometry(src, { lenOf, colourOf, wayOf = null, seed = 1, 
   g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setAttribute('aCu', new THREE.BufferAttribute(cu, 3));
+  if (cq) g.setAttribute('aCq', new THREE.BufferAttribute(cq, 4));
   if (si) g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)), g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
   g.userData.fins = m;
@@ -453,8 +478,25 @@ export function setCoatFins(F, on) {
   return F?.coatFins?.length ?? 0;
 }
 
+/**
+ * A merged cat's coat pattern on its cards and fins (WP-ONELOOK, FEAT-469: a tabby's, a tiger's stripes, a leopard's
+ * spots, its fur material's uPattern 1..3, render/animals.js furMaterial): → { material (the cards' material for 10 + the
+ * pattern, its stripes' colour), patternOf(i) (the fur's own inputs at a vertex: its part and axis, its normal's y, its
+ * scale, its offset along: aFurA, aFurB, the normal as the shells read them) }, or null (no pattern: a dog's, a plain coat).
+ */
+export function catPatternOf(fur) {
+  const U = fur?.material?.userData?.furU, A = fur?.geometry?.attributes;
+  const pat = Math.round(U?.uPattern?.value ?? 0);
+  if (!(pat >= 1 && pat <= 3) || !A?.aFurA || !A.aFurB || !A.normal) return null;
+  const s = U.uStripe.value;
+  return {
+    material: coatCardMaterial(10 + pat, [s.r, s.g, s.b]),
+    patternOf: (i) => [Math.round(A.aFurA.getY(i)) + 10 * (A.aFurB.getX(i) > 0.5 ? 1 : 0), A.normal.getY(i), A.aFurA.getZ(i), A.aFurB.getY(i)],
+  };
+}
+
 /** A merged creature's fins (its fur mesh: render/animals.js mergeCreature; the colours its fur material's, userData.finColour). */
-function buildMergedFins(F, fur, regions, seed) {
+function buildMergedFins(F, fur, regions, seed, cat = null) {
   const g = fur.geometry, GR = g.userData.groomRest, R = GR.rot, A = g.attributes;
   const col = fur.material?.userData?.finColour;
   const flows = kindFlows(null), byPart = regionsByPart(GR, regions), rn = [0, 0, 0], gc = A.aGCol;
@@ -466,6 +508,7 @@ function buildMergedFins(F, fur, regions, seed) {
   };
   const geo = coatFinGeometry({ ...A, index: g.index }, {
     seed,
+    patternOf: cat?.patternOf ?? null,
     lenOf: (i) => A.aFurA.getX(i) * (A.aGroom ? A.aGroom.getX(i) : 1),
     colourOf,
     // (the coat's way: its region's lie back along the body, as its cards', into the part's frame)
@@ -480,7 +523,7 @@ function buildMergedFins(F, fur, regions, seed) {
     },
   });
   if (!geo.userData.fins) return null;
-  return attachCoatFins(F, geo, { skeleton: fur.skeleton, bind: fur.bindMatrix, parent: fur.parent ?? F.root });
+  return attachCoatFins(F, geo, { skeleton: fur.skeleton, bind: fur.bindMatrix, parent: fur.parent ?? F.root, ...(cat ? { material: cat.material } : {}) });
 }
 
 /** A parted creature's part numbers (render/dogs.js, render/animals.js furMaterial's part) as the coat's regions. */
@@ -553,8 +596,11 @@ export function buildMergedCards(F, regions, seed = 1) {
   // (WP-HUMANLABFIX: no card where the fur is short round the eyes and the nose, render/furClose.js shortFaceFur: they show)
   const byPart = regionsByPart(GR, regions), face = GR.face;
   const regionOf = face ? (i) => (face[i] < FUR_FACE.card ? null : byPart(i)) : byPart;
+  // (WP-ONELOOK: a cat's stripes or spots on its cards and fins as on its shells)
+  const cat = catPatternOf(fur);
   const geo = coatCardGeometry(g.attributes, regionOf, regions, MAX_COAT_CARDS, {
     seed,
+    patternOf: cat?.patternOf,
     ...(Z ? { zones: Z, rest: (i) => [GR.rest[i * 3], GR.rest[i * 3 + 1], GR.rest[i * 3 + 2]] } : {}),
     restNormal: (i, out) => ((out[0] = GR.nrm[i * 3]), (out[1] = GR.nrm[i * 3 + 1]), (out[2] = GR.nrm[i * 3 + 2])),
     // (the rest frame into the part's: its rotation's columns, render/animals.js groomRest.rot)
@@ -564,9 +610,9 @@ export function buildMergedCards(F, regions, seed = 1) {
     },
   });
   if (!geo.userData.cards) return (F.noCoatCards = true), false;
-  attachCoatCards(F, geo, fur.skeleton, coatCardMaterial(), fur.bindMatrix, fur.parent ?? F.root);
+  attachCoatCards(F, geo, fur.skeleton, cat?.material ?? coatCardMaterial(), fur.bindMatrix, fur.parent ?? F.root);
   // (WP-FURCLOSE2: its fringe's fins, shown close up by the rung)
-  buildMergedFins(F, fur, regions, seed);
+  buildMergedFins(F, fur, regions, seed, cat);
   return true;
 }
 

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { SPECIES, COATS } from '../models/animal.js';
 import { gaitOf } from '../sim/animals.js';
-import { CREATURE_WX, COAT_WX_DECL, coatWeather, furSelfShadow } from './furShade.js';
+import { CREATURE_WX, COAT_WX_DECL, coatWeather, furSelfShadow, FUR_VERT_DECL, FUR_FRAG_DECL, furVertTan, furFragLight, furUniforms, WET_GLOSS } from './furShade.js';
 import { COAT_VERT_DECL, COAT_VERTEX, COAT_FRAG_DECL, COAT_OFF, coatLook } from './furGroom.js';
 import { patchShader } from './shaderPatch.js';
 import { cullSkinned } from './culling.js';
@@ -274,7 +274,7 @@ function template(sp, coatName, male, tack) {
     hoof: HD?.digits ?? null,
     lods,
     plainGeo,
-    hideMat: hideMaterial(look, coat),
+    hideMat: hideMaterial(look, coat, sp),
     plainMat: plainMaterial(),
     radius: V.radius,
     seats: V.seats ?? null,
@@ -377,8 +377,20 @@ transformed += (normal + aKindF * ${FUR_RULES.hide.lean.toFixed(3)}) * aShell * 
 /** The shells hanging (after BEAST_HAIR_OFFSET; the colour pass's and the shadow's). */
 const BEAST_HAIR_DROOP = `transformed.y -= aShell * aShell * hairL * (${gl(HS.droop[0])} + ${gl(HS.droop[1])} * aHair.z);`;
 
-/** The coat: its colours by vertex, its fur in shells (strands, wool's clumps, a mane's streaks), patches or dapples. */
-function hideMaterial(B, coat) {
+/**
+ * The hide's highlight along the strand by species (WP-ONELOOK, FEAT-469; rules fur.json hideKK: the other coats' lobes,
+ * render/furShade.js FUR_FRAG_LIGHT, its sharpness, the white lobe, the tinted one, the backlight).
+ */
+export const HIDE_KK = FUR_RULES.hideKK;
+export const hideKK = (sp) => HIDE_KK[sp] ?? HIDE_KK.default;
+const gl3 = (x) => x.toFixed(3);
+
+/**
+ * The coat: its colours by vertex, its fur in shells (strands, wool's clumps, a mane's streaks), patches or dapples; the
+ * sheen and (WP-ONELOOK) the highlight along the strand, its species' lobes (hideKK), faded to fur.json hideKK.far where
+ * the strands are finer than a pixel.
+ */
+function hideMaterial(B, coat, sp = null) {
   const sheen = B.sheen ?? 0.5;
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: B.rough, sheen, sheenRoughness: 0.45, sheenColor: new THREE.Color(...coat.base).lerp(new THREE.Color(1, 0.95, 0.85), 0.55) });
   m.userData.U = null;
@@ -391,6 +403,8 @@ function hideMaterial(B, coat) {
     uTime: { value: 0 },
     // (the weather on it: render/furShade.js CREATURE_WX, phase 5's)
     uCoatWx: CREATURE_WX,
+    // (WP-ONELOOK: the highlight along the strand, its species' lobes; uFurWx and uFurRime unused here: its wet is uCoatWx's)
+    ...furUniforms(hideKK(sp)),
   };
   // (a near one's own copy of it while its coat has a map: its own uCt, uCtOn in its userData.coatU, render/coatTraceFx.js)
   // (its uniforms, read by its WebGPU port too: render/tslBeastShell.js beastShellNode, WP-BEASTSHELL)
@@ -399,7 +413,7 @@ function hideMaterial(B, coat) {
   patchShader(m, 'beasts:1257', function (sh) {
     Object.assign(sh.uniforms, U, this?.userData?.coatU ?? COAT_OFF, FC_U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aShell;\nattribute vec3 aHair;\nattribute vec4 aKindG;\nattribute vec3 aKindF;\nuniform float uTime;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vHair;\nvarying vec4 vKindG;\n' + COAT_WX_DECL + '\n' + COAT_VERT_DECL)
+      .replace('#include <common>', '#include <common>\nattribute float aShell;\nattribute vec3 aHair;\nattribute vec4 aKindG;\nattribute vec3 aKindF;\nuniform float uTime;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vHair;\nvarying vec4 vKindG;\n' + COAT_WX_DECL + '\n' + COAT_VERT_DECL + '\n' + FUR_VERT_DECL)
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
@@ -410,6 +424,8 @@ vHair = aHair;
 vKindG = aKindG;
 ${BEAST_HAIR_OFFSET}
 ${BEAST_HAIR_DROOP}
+// (WP-ONELOOK: the strand's way for its highlight, out along the normal and its kind's flow, skinned: render/furShade.js)
+${furVertTan(`normal + aKindF * ${FUR_RULES.hide.lean.toFixed(3)}`)}
 // (long hair, a mane's, a tail's, stirring as it moves and in the air)
 transformed.x += aShell * aHair.z * aHair.x * ${gl(HS.sway.k)} * sin(uTime * ${gl(HS.sway.speed)} + position.z * ${gl(HS.sway.z)} + position.y * ${gl(HS.sway.y)});`,
       );
@@ -431,6 +447,7 @@ varying vec3 vFP;
 varying vec3 vHair;
 varying vec4 vKindG;
 float beastCover = 0.0;
+${FUR_FRAG_DECL}
 float fh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 ${FUR_CLOSE_GLSL}
 float vn(vec3 p) {
@@ -519,11 +536,22 @@ float worley(vec3 p) {
       )
       .replace('#include <common>', '#include <common>\n' + COAT_WX_DECL + '\n' + COAT_FRAG_DECL)
       // (close up its own coat's map: its one value off, the map's wet, mud, stains, sand and snow: FEAT-197)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + coatWeather('vShell', 'uCtOn.x') + '\n' + coatLook('vFP'))
-      // (the coat's own shade, WP-FUR: the skin under resolved strands darker at the root, the far side's depth: render/furShade.js)
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + furSelfShadow('vShell', 'beastCover', 1));
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + coatWeather('vShell', 'uCtOn.x') + '\n' + coatLook('vFP') + `
+// (WP-ONELOOK: the highlight's wet, sharper and glossier: the weather's or its own map's, capped as every coat's, fur.json wet)
+furWetL = max(clamp(uCoatWx.x, 0.0, 1.0) * (1.0 - uCtOn.x), uCtOn.x > 0.5 ? clamp(vCtA.x, 0.0, 1.0) : 0.0);
+furGloss = min(1.0 + ${gl3(WET_GLOSS.gain)} * furWetL, ${gl3(WET_GLOSS.max)});`)
+      // (WP-ONELOOK: the highlight along the strand, the other coats' (render/furShade.js FUR_FRAG_LIGHT), its lobes × fur.json
+      // hideKK.far where the strands are finer than a pixel; then the coat's own shade, WP-FUR: the skin under resolved strands
+      // darker at the root, the far side's depth: render/furShade.js)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+{
+  float furOut = vShell;
+  vec4 beastKK = vec4(uFurKK.x, uFurKK.yzw * mix(${gl3(HIDE_KK.far)}, 1.0, beastCover));
+${furFragLight('beastKK')}
+}
+` + furSelfShadow('vShell', 'beastCover', 1));
   });
-  m.customProgramCacheKey = () => 'beast-hide-v8';
+  m.customProgramCacheKey = () => 'beast-hide-v9';
   m.userData.U = U;
   return m;
 }

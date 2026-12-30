@@ -61,7 +61,7 @@ test('the fins\' shader: thinner, soft tips, a normal towards the eye, less shin
   assert.ok(f.includes(`ccA *= 1.0 - smoothstep(${+(1 - FRINGE.tip).toFixed(5)}, 1.0, along);`));
   assert.ok(f.includes(`if (ccFin > 0.5) normal = normalize(normal + normalize(vViewPosition) * ${FRINGE.face});`));
   assert.ok(f.includes(`mix(1.0, ${FRINGE.shine}, ccFin)`));
-  assert.ok(read('src/render/coatCards.js').includes("'coat-card-v3'"));
+  assert.ok(read('src/render/coatCards.js').includes("'coat-card-v4'"));
   const t = code('src/render/tslLook.js');
   const node = t.slice(t.indexOf('export function coatCardNode'), t.indexOf('export function eyeNode'));
   assert.match(node, /const isFin = vCu\.z\.greaterThan\(1\.5\);/);
@@ -91,7 +91,7 @@ test('the short coat: a grain where the fur is short, by a smooth noise; only wi
   assert.match(animals, /discard;', 'vFcL'\)\}/);
   assert.match(animals, /vFcL = \$\{merged \? 'gFur' : 'uFur \* aFurK'\};/);
   assert.match(beasts, /discard;`, 'vHair\.x'\)\}/);
-  for (const [src, keys] of [[dogs, ["'dog-fur-merged-v6'", "'dog-fur-v5'"]], [animals, ["'animal-fur-merged-v6'", "'animal-fur-v4'"]], [beasts, ["'beast-hide-v8'"]]]) for (const k of keys) assert.ok(src.includes(k), k);
+  for (const [src, keys] of [[dogs, ["'dog-fur-merged-v6'", "'dog-fur-v5'"]], [animals, ["'animal-fur-merged-v7'", "'animal-fur-v5'"]], [beasts, ["'beast-hide-v9'"]]]) for (const k of keys) assert.ok(src.includes(k), k);
   const tf = code('src/render/tslFur.js');
   assert.match(tf, /vB = varying\(vec4\(nrm, uFur\)\);/);
   assert.match(tf, /vec2\(gFur, 0\), rise, aFurA\.y/);

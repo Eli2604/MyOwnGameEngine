@@ -46,6 +46,19 @@
     "root": [0.3, 0.006],
     "bump": 60
   },
+  "hideKK": {
+    "about": "The hoofed beasts' and the fox's hide shells' highlight along the strand (WP-ONELOOK, FEAT-469: the other coats' render/furShade.js FUR_FRAG_LIGHT, on render/beasts.js hideMaterial's GLSL and its WebGPU port render/tslBeastShell.js; the hide's sheen kept): by species, kk as close.kk (the first lobe's sharpness, the white lobe's strength, the tinted lobe's, the backlight through the strands), default for a species not listed; far: the lobes' share where the strands are finer than a pixel (the coat seen whole, further off: detail by distance, the full lobes where its strands resolve close up). A horse's sleek coat sharp and bright, a sheep's wool barely any but its backlit fuzz, an elephant's bare hide none.",
+    "default": [40, 0.1, 0.2, 0.5],
+    "horse": [70, 0.16, 0.18, 0.35],
+    "deer": [45, 0.1, 0.2, 0.45],
+    "cattle": [40, 0.08, 0.18, 0.35],
+    "sheep": [20, 0.03, 0.1, 0.6],
+    "goat": [35, 0.08, 0.2, 0.5],
+    "boar": [30, 0.06, 0.15, 0.4],
+    "fox": [50, 0.12, 0.24, 0.6],
+    "elephant": [10, 0, 0, 0],
+    "far": 0.35
+  },
   "apeShell": {
     "about": "The apes' and monkeys' coat: their skin and their shells of hair (render/apes.js coatMaterial's GLSL, its numbers the same as these, and its WebGPU port render/tslApeShell.js, WP-APESHELL, which reads them). bare the sculpt's bare channel (aHair.y) by class: shell over it a shell, not the skin; cut over it no hair; short hair shorter than it none; eye over eye[0] an eye (its distance from the axis aHair.y − eye[1]); mouth over it the mouth's inside; teeth over it the teeth (under it the skin); skin over it bare enough to crease. offset the shells' place: none where bare (1 − smoothstep(bare[0], bare[1], aHair.y)), droop how far they hang (s² × the fur). tuft the strands' cell grown in steps of two to stay over tuft × a pixel. len a strand's length (len[0] + len[1] × its hash), cone its cone (jitter in the cell, r2 its radius², taper to its tip), grain the strands' shades even out over a pixel (smoothstep grain[0]..grain[1] of px × density), strand each strand's shade ((strand[0] + strand[1] × its hash) × (strand[2] + strand[3] × s)), root the skin under the hair. eye: the iris (iris[0] + iris[1] × noise at iris[2]), the pupil black (black) to pupil, its rim darker (rim[2] over rim[0]..rim[1]), the white past white. crease the bare skin's creases: across (vn at freq, warped by warp[1] × vn at warp[0]), h their height faded over fade[0]..fade[1] of px × fade[2], a finer grain (grain[1] × vn at grain[0], faded over grainFade), bump the slope's scale. rough the roughness: an eye, the mouth, the teeth, hair (hair[0] − hair[1] × s), the skin. sheen the hair's sheen (its colour × k + add, at most max; sheenRoughness: render/apes.js COAT_SHEEN).",
     "bare": { "shell": 0.001, "cut": 0.5, "short": 0.002, "eye": [2.9, 3], "mouth": 2.1, "teeth": 1.5, "skin": 0.3 },

@@ -8,7 +8,7 @@ import {
 } from 'three/tsl';
 import FUR_RULES from '../files/rules/fur.json' with { type: 'json' };
 import { FEATHER_TRACE } from '../sim/featherCoat.js';
-import { litWith, surfaceNormalView, shadowOr, shellShadow, shellCastPosition } from './tslLook.js';
+import { litWith, surfaceNormalView, shadowOr, shellShadow, shellCastPosition, coatStripeTsl, coatBellyTsl } from './tslLook.js';
 import { furWeather, furLit, furProps, strandTangent, cutOut } from './tslGroom.js';
 import { FUR_CLOSE, FUR_SHORT } from './furClose.js';
 
@@ -320,30 +320,10 @@ export function furShellNode(m, n, kind = 'dog') {
       const base = FR('uBase', 'color'), stripe = FR('uStripe', 'color'), belly = FR('uBelly', 'color'), mane = FR('uMane', 'color'), pattern = FR('uPattern', 'float');
       const Pp = vFP.div(uS); // (in the body's own units: the pattern the same on a cat and a tiger)
       const along = select(uAxis.lessThan(0.5), Pp.z, Pp.y).add(uOff);
-      const bel = select(part.lessThan(0.5), float(1).sub(smoothstep(-0.6, -0.15, N.y)), select(part.lessThan(1.5), float(0.15), select(part.greaterThan(3.5).and(part.lessThan(4.5)), float(0.85), float(0))));
       c.assign(select(part.greaterThan(4.5).and(part.lessThan(5.5)), mane, base));
-      const st = float(0).toVar('tsl_furSt');
-      If(pattern.greaterThan(0.5).and(pattern.lessThan(1.5)), () => {
-        // a tabby: mackerel stripes across the flanks, rings on the legs and the tail
-        const u = along.mul(7).add(vn(Pp.mul(3)).mul(1.3));
-        const s0 = smoothstep(0.3, 0.75, sin(u.mul(3.14159)));
-        st.assign(select(part.lessThan(0.5), s0.mul(smoothstep(-0.45, 0.0, N.y).mul(0.85).add(smoothstep(0.6, 0.9, N.y).mul(0.15))), s0));
-      })
-        .ElseIf(pattern.greaterThan(1.5).and(pattern.lessThan(2.5)), () => {
-          // a tiger: narrow black stripes, forked and broken, none on the white
-          const u = along.mul(9).add(vn(Pp.mul(2.5)).mul(1.7)).add(vn(Pp.mul(9)).mul(0.5));
-          const s0 = smoothstep(0.7, 0.86, abs(sin(u.mul(3.14159)))).mul(step(0.3, vn(Pp.mul(vec3(5, 1.5, 5)).add(7))));
-          st.assign(select(part.lessThan(0.5), s0.mul(smoothstep(-0.55, -0.15, N.y)), s0));
-        })
-        .ElseIf(pattern.greaterThan(2.5), () => {
-          // a leopard: rosettes (a broken ring round a darker middle), plain spots on the legs and the head
-          const d = worley(Pp.mul(select(part.lessThan(0.5), float(9), float(14))));
-          const ros = rsmooth(0.34, 0.26, d).sub(rsmooth(0.2, 0.12, d).mul(0.6)).mul(step(0.25, vn(Pp.mul(30))));
-          st.assign(select(part.lessThan(0.5), ros, rsmooth(0.3, 0.2, d)));
-        });
-      const st1 = select(part.greaterThan(4.5), float(0), st);
-      c.assign(mix(c, stripe, clamp(st1, 0.0, 1.0)));
-      c.assign(mix(c, belly, bel));
+      // (the coat's pattern and its pale belly: tslLook.js coatStripeTsl, coatBellyTsl, its coat cards' and fins' too, WP-ONELOOK)
+      c.assign(mix(c, stripe, coatStripeTsl(Pp, along, part, N.y, pattern)));
+      c.assign(mix(c, belly, coatBellyTsl(part, N.y)));
       c.assign(select(part.greaterThan(5.5), mane, c));
     }
     // (each strand its own shade; darker at the root; WP-FURCLOSE2: the close rung's own shade and root occlusion)
