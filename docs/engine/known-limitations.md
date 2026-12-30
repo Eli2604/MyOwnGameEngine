@@ -709,8 +709,17 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   over it. (WP-TACK)
 - **The hanging lead and the resting reins are rigid**: drawn as part of the object on the neck, they do not swing.
   (WP-TACK)
-- **Only dogs and horses wear tack**: the elephant's howdah and the knights' barding are still the figure's own
-  variants; a donkey, a camel or cattle have none. (WP-TACK)
+- **Only dogs and horses wear tack**: the elephant's howdah is still the figure's own variant; a donkey, a camel or
+  cattle have none. (WP-TACK; the knights' barding is the kit's since WP-TACK2)
+- **A horse cloth's legs and rider** (FEAT-465, WP-TACK2): the simulated barding or caparison collides with the
+  horse's barrel, neck and upper legs (capsules), not its lower legs, its tail or its rider's legs; baked (near, far)
+  it is skinned to the body's bones and a striding foreleg or the rider's boot can pass through its front or sides.
+- **A horse cloth's head**: the caparison stops behind the ears; there is no cloth hood with eye holes, no crinet
+  armour or chanfron. (WP-TACK2)
+- **The knight's lance and shield** are still the old barding variant's mesh on the horse's frame (render/beasts.js
+  `knightArms`), not kit objects. (WP-TACK2)
+- **One sheet, two sides**: the cloth is a single surface drawn both sides (no thickness at its hem); its heraldry is a
+  repeated tile, one device a tile, not a coat of arms placed on each flank. (WP-TACK2)
 - **A dog's blanket and coat, a horse's blanket, harness, pack and pouches are still not drawn** (data only, as before);
   only the dog's harness and the horse's saddlebags are objects. (WP-TACK)
 - **The 📦 Objects stage does not show the tack** on a creature's preview; it is worn once placed. (WP-TACK)
