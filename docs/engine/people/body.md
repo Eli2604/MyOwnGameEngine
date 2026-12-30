@@ -421,6 +421,9 @@ numbers in src/files/rules/bodyHair.json `cards`. Tests: test/bodyHairCards.test
   are 30 000 vertices and 20 000 triangles in one draw.
 - **Not yet**: no shadow of their own (a fraction of a millimetre wide); the kit's rigid gear is not checked (the hairs
   lie within ~2 mm of the skin, under it). The backs of the hands: [the backs of the hands](#the-backs-of-the-hands).
+  Where it grows is the formulas' (no brush), and the cold raises the skin's bumps but not the hair: painted body hair
+  and its rising in the cold are planned in [the hair growth brushes plan](../../plans/hair-growth-brushes.md)
+  (FEAT-420, FEAT-421).
 
 ### The backs of the hands
 

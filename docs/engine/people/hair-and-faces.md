@@ -465,8 +465,10 @@ and crowds with `personLooks` people (a few more short beards and moustaches, dr
 faces.html with Beard set (`?quality=high&head=ict&dist=1`): a full beard as locks with a soft line on the cheeks and
 neck, the moustache over the lip, following the mouth.
 
-**Left**: hair styles for beards (a goatee, a chinstrap) beyond the zone; the far-face bake does not read the cards;
-the moustache's own paint on the far head (it has none: tiny there).
+**Left**: hair styles for beards (a goatee, a chinstrap) beyond the zone (painting where the beard, the scalp's and
+the brows' hair grow, with each zone's own properties: [the hair growth brushes plan](../../plans/hair-growth-brushes.md),
+FEAT-417 to FEAT-419); the far-face bake does not read the cards; the moustache's own paint on the far head (it has
+none: tiny there).
 
 **Files:** `src/operator/hairCards.js`, `src/operator/hairGroom.js`, `src/operator/hairStrands.js` (`ictBeardMask`
 edge and zone, `beardEdge`), `src/operator/hairBuild.js` (`beardZone`), `src/operator/hairCardMaterial.js`
