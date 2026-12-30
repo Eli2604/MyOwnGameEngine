@@ -53,7 +53,8 @@ async function figurePrograms() {
     out[k] = { vertex: preprocess(v.src), fragment: preprocess(f.src), raw: f.src.length + v.src.length };
     S.remove(mesh);
   }
-  return { ...out, base, kit };
+  // (the materials under their own names: `kit` is the kit's program's texts)
+  return { ...out, baseMat: base, kitMat: kit };
 }
 
 /** Every for loop's [variable, bound] in a text. */
