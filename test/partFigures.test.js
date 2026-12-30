@@ -127,7 +127,9 @@ test('the birds and the snakes from their files: a file a species, its coats and
     const id = partsFigureOf(sp);
     const F = partFigure(id);
     assert.ok(F, sp);
-    for (const c of SPECIES[sp].coats) assert.ok(F.data.variants[`${c}|0`] && F.data.variants[`${c}|1`], `${sp} ${c}`);
+    // (a bird on another's figure, WP-BIRDS3: the magpie on the crow's, the mallard on the gull's: its coats that figure's any-coat variants)
+    if (SPECIES[sp].figure) assert.ok(F.data.variants['*|0'] && F.data.variants['*|1'], `${sp}: on ${SPECIES[sp].figure}'s figure`);
+    else for (const c of SPECIES[sp].coats) assert.ok(F.data.variants[`${c}|0`] && F.data.variants[`${c}|1`], `${sp} ${c}`);
     for (const male of [false, true]) {
       const B = buildAnimal(sp, undefined, 1, { male, winter: 0 });
       for (const anim of ['stand', 'walk', 'fly', 'perch']) poseAnimal(B, { species: sp, anim, speed: anim === 'walk' ? 0.5 : 0, p: [0, 0, 0], yaw: 0 }, 0.4, 0.05);

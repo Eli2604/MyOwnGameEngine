@@ -370,6 +370,17 @@
     "ignite": false
    },
    {
+    "type": "animal",
+    "params": {
+     "species": "mallard",
+     "count": 4,
+     "range": 5,
+     "seed": 3
+    },
+    "x": 43,
+    "z": 41
+   },
+   {
     "type": "agentGroup",
     "params": {
      "name": "Rescue team",
