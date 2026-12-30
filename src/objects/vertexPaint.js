@@ -20,10 +20,14 @@
  *   addPaintStrokes(vp, strokes)                 strokes added (a fill drops the channel's earlier ones) → a new vpaint
  *   paintLooks(kinds)                            each kind's look for the shader: colours (linear), rough, metal,
  *                                                blend, opacity, noise scale, contrast, soft
- *   layerCover(w, h, contrast, soft)             how much of a layer shows at a weight w and noise height h (the shader's)
+ *   layerCover(w, h, contrast, soft, bh, hb)     how much of a layer shows at a weight w, noise height h and the base's
+ *                                                own height bh by heightBlend hb (the shader's)
+ *   reliefHeight(layers)                         the layers' relief height (m) at a point (the shader's, WP-MODKIT2)
+ *   occlusion(P, N, idx, o)                      how shut in each point is (the shade baked, WP-MODKIT2)
  *   seedOf(vp, at)                               its seed (its own, else from where it stands: at = [x, z])
  *   vertexWeights(G, vp, opts)                   → Float32Array(n × 4): G { pos, nrm, idx? } in the library's frame;
- *                                                opts { scale, heading (rad), at: [x, z], aboveAt(i) → m or Infinity }
+ *                                                opts { scale, heading (rad), at: [x, z], aboveAt(i) → m or Infinity,
+ *                                                occludedAt(i, dx, dy, dz) → m or Infinity }
  *   weightsToBytes(W)                            → Uint8Array (the attribute's)
  *   kitSnapOf(entry)                             the grid a modular kit piece snaps to ({ step, turn }), or null
  *   snapRecord(fields, snap)                     a gizmo's record put on the grid
@@ -121,17 +125,38 @@ export function paintLooks(kinds = VP_CHANNELS) {
       scale: L.scale,
       contrast: L.contrast,
       soft: L.soft,
+      // (WP-MODKIT2: its relief and the base's height in its edge)
+      relief: L.relief ?? 0,
+      reliefGrain: L.reliefGrain ?? 0,
+      heightBlend: L.heightBlend ?? 0,
     };
   });
 }
 /**
  * How much of a layer shows (0..1) at weight w (0..1) and noise height h (0..1): the noise moves the edge most at
- * w = ½ and not at all at 0 or 1 (painted full is full, not painted is bare). The shader's own formula.
+ * w = ½ and not at all at 0 or 1 (painted full is full, not painted is bare). The base texture's own height bh (0..1,
+ * the PBR set's) moves it too, by heightBlend (WP-MODKIT2: negative, into the joints first; positive, on the high
+ * points first). The shader's own formula.
  */
-export function layerCover(w, h, contrast, soft) {
+export function layerCover(w, h, contrast, soft, bh = 0.5, heightBlend = 0) {
   if (w <= 0.004) return 0;
-  const t = w + (h - 0.5) * contrast * 4 * w * (1 - w);
+  const k = 4 * w * (1 - w);
+  const t = w + (h - 0.5) * contrast * k + (bh - 0.5) * heightBlend * k;
   return sstep(0.5 - soft, 0.5 + soft, t);
+}
+/**
+ * The relief's height (m) under the layers (the shader's, its normal bent by its slope): each covering layer's
+ * relief plus its grain's bumps (g 0..1 its grain noise), laid over what is under it by its cover a.
+ * layers: [{ a, relief, reliefGrain, g }] in drawing order.
+ */
+export function reliefHeight(layers) {
+  let rh = 0;
+  for (const L of layers) {
+    const a = clamp01(L.a ?? 0);
+    if (a < 0.002) continue;
+    rh += ((L.relief ?? 0) + (L.reliefGrain ?? 0) * ((L.g ?? 0.5) - 0.5) * 2 - rh) * a;
+  }
+  return rh;
 }
 
 /* ---------------- the seed ---------------- */
@@ -198,12 +223,111 @@ export function overhangs(P, N, idx, reach, lift) {
   return out;
 }
 
+/* ---------------- the shade baked (occlusion) ---------------- */
+/** n directions over the hemisphere about +z, cosine-spread (a fixed spiral: the same every time). */
+export function hemisphereDirs(n) {
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    const u = (k + 0.5) / n;
+    const r = Math.sqrt(u), a = k * 2.399963229728653;
+    out.push([r * Math.cos(a), r * Math.sin(a), Math.sqrt(1 - u)]);
+  }
+  return out;
+}
+/**
+ * How shut in each point is (WP-MODKIT2; Float32Array n, 0 open .. 1 shut in): from each point (P, placed metres;
+ * lifted lift along its normal N) `rays` rays over its hemisphere up to reach against the object's own triangles (idx;
+ * else every three points one) and other(i, dx, dy, dz) → the distance to something else along that way (m, or
+ * Infinity: the world's voxels, render/vertexPaintShader.js). A hit at t blocks 1 − falloff × t / reach; the mean.
+ * Points alike (the same place to the mm and normal) are worked out once.
+ */
+export function occlusion(P, N, idx, { rays = 12, reach = 0.9, lift = 0.02, falloff = 0.6, other = null } = {}) {
+  const n = P.length / 3;
+  const out = new Float32Array(n);
+  if (!(rays > 0) || !(reach > 0) || !n) return out;
+  const nt = idx ? idx.length / 3 : Math.floor(n / 3);
+  const corner = (t, j) => (idx ? idx[t * 3 + j] : t * 3 + j);
+  // (the triangles in a grid of cells a third of the reach)
+  const cell = Math.max(0.05, reach / 3);
+  const grid = new Map();
+  const key = (i, j, k) => `${i},${j},${k}`;
+  for (let t = 0; t < nt; t++) {
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (let j = 0; j < 3; j++) {
+      const v = corner(t, j);
+      for (let a = 0; a < 3; a++) (lo[a] = Math.min(lo[a], P[v * 3 + a])), (hi[a] = Math.max(hi[a], P[v * 3 + a]));
+    }
+    for (let i = Math.floor(lo[0] / cell); i <= Math.floor(hi[0] / cell); i++)
+      for (let j = Math.floor(lo[1] / cell); j <= Math.floor(hi[1] / cell); j++)
+        for (let k = Math.floor(lo[2] / cell); k <= Math.floor(hi[2] / cell); k++) {
+          const K = key(i, j, k);
+          const L = grid.get(K);
+          L ? L.push(t) : grid.set(K, [t]);
+        }
+  }
+  const D = hemisphereDirs(Math.round(rays));
+  // (Möller–Trumbore: the distance along d from o to triangle t, or Infinity)
+  const hitTri = (t, ox, oy, oz, dx, dy, dz) => {
+    const a = corner(t, 0), b = corner(t, 1), c = corner(t, 2);
+    const e1x = P[b * 3] - P[a * 3], e1y = P[b * 3 + 1] - P[a * 3 + 1], e1z = P[b * 3 + 2] - P[a * 3 + 2];
+    const e2x = P[c * 3] - P[a * 3], e2y = P[c * 3 + 1] - P[a * 3 + 1], e2z = P[c * 3 + 2] - P[a * 3 + 2];
+    const px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x;
+    const det = e1x * px + e1y * py + e1z * pz;
+    if (Math.abs(det) < 1e-12) return Infinity;
+    const inv = 1 / det;
+    const sx = ox - P[a * 3], sy = oy - P[a * 3 + 1], sz = oz - P[a * 3 + 2];
+    const u = (sx * px + sy * py + sz * pz) * inv;
+    if (u < 0 || u > 1) return Infinity;
+    const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x;
+    const v = (dx * qx + dy * qy + dz * qz) * inv;
+    if (v < 0 || u + v > 1) return Infinity;
+    const d = (e2x * qx + e2y * qy + e2z * qz) * inv;
+    return d > 1e-4 ? d : Infinity;
+  };
+  const seen = new Map();
+  for (let v = 0; v < n; v++) {
+    let nx = N[v * 3], ny = N[v * 3 + 1], nz = N[v * 3 + 2];
+    const nl = Math.hypot(nx, ny, nz);
+    if (nl < 1e-6) continue;
+    (nx /= nl), (ny /= nl), (nz /= nl);
+    const sk = `${Math.round(P[v * 3] * 1000)},${Math.round(P[v * 3 + 1] * 1000)},${Math.round(P[v * 3 + 2] * 1000)},${Math.round(nx * 20)},${Math.round(ny * 20)},${Math.round(nz * 20)}`;
+    if (seen.has(sk)) {
+      out[v] = seen.get(sk);
+      continue;
+    }
+    // (a frame about the normal)
+    let tx = Math.abs(ny) < 0.9 ? -nz : 0, ty = Math.abs(ny) < 0.9 ? 0 : nz, tz = Math.abs(ny) < 0.9 ? nx : -ny;
+    const tl = Math.hypot(tx, ty, tz) || 1;
+    (tx /= tl), (ty /= tl), (tz /= tl);
+    const bx = ny * tz - nz * ty, by = nz * tx - nx * tz, bz = nx * ty - ny * tx;
+    const ox = P[v * 3] + nx * lift, oy = P[v * 3 + 1] + ny * lift, oz = P[v * 3 + 2] + nz * lift;
+    let sum = 0;
+    for (const [a, b, c] of D) {
+      const dx = tx * a + bx * b + nx * c, dy = ty * a + by * b + ny * c, dz = tz * a + bz * b + nz * c;
+      // (the cells along the ray)
+      const cand = new Set();
+      for (let s = 0; s <= reach + cell * 0.5; s += cell * 0.5) {
+        const L = grid.get(key(Math.floor((ox + dx * s) / cell), Math.floor((oy + dy * s) / cell), Math.floor((oz + dz * s) / cell)));
+        if (L) for (const t of L) cand.add(t);
+      }
+      let best = Infinity;
+      for (const t of cand) best = Math.min(best, hitTri(t, ox, oy, oz, dx, dy, dz));
+      if (other) best = Math.min(best, other(v, dx, dy, dz));
+      if (best <= reach) sum += 1 - falloff * (best / reach);
+    }
+    out[v] = sum / D.length;
+    seen.set(sk, out[v]);
+  }
+  return out;
+}
+
 /* ---------------- the rules ---------------- */
 /**
  * The rules' weights (channels by their kinds) into W (n × 4), on the placed object's points: P, N its frame
- * (metres, unit normals), sun the sun's side in that frame (x, z), above(i) → the height to something over point i.
+ * (metres, unit normals), sun the sun's side in that frame (x, z), above(i) → the height to something over point i,
+ * occ (Float32Array n or null) how shut in each point is (the shade baked: occlusion, WP-MODKIT2).
  */
-function ruleWeights(W, P, N, kinds, seed, sun, above) {
+function ruleWeights(W, P, N, kinds, seed, sun, above, occ = null) {
   const R = RULES.rules;
   const n = P.length / 3;
   let y0 = Infinity;
@@ -231,7 +355,9 @@ function ruleWeights(W, P, N, kinds, seed, sun, above) {
         const away = 1 - Math.max(0, (N[i * 3] * sun[0] + N[i * 3 + 2] * sun[1]) / hl);
         const d = above(i);
         const under = Number.isFinite(d) ? 1 - Math.min(1, d / RULES.rules.soot.reach) : 0;
-        w = Math.max(up, side * R.moss.shadeSide * away, under * R.moss.shade);
+        // (the shade: the side turned from the sun, under overhangs, and where it is shut in: the baked occlusion)
+        const shut = occ ? occ[i] * (R.moss.occlusion ?? 0) : 0;
+        w = Math.max(up, side * R.moss.shadeSide * away, under * R.moss.shade, shut);
         w *= 1 - R.moss.breakup + R.moss.breakup * sstep(0.35, 0.65, nse(i, 2));
         w *= moss.a;
       } else if (kind === 'soot') {
@@ -240,12 +366,14 @@ function ruleWeights(W, P, N, kinds, seed, sun, above) {
         const down = ny < -0.3 ? R.soot.down * sstep(0.3, 0.8, -ny) : 0;
         // (streaks: a noise stretched up and down)
         const st = sstep(0.3, 0.7, nse(i, 3, 0.2, 2.5));
-        w = soot.a * Math.max(under, down) * (1 - R.soot.streak + R.soot.streak * st);
+        const shut = occ ? occ[i] * (R.soot.occlusion ?? 0) : 0;
+        w = soot.a * Math.max(under, down, shut) * (1 - R.soot.streak + R.soot.streak * st);
       } else if (kind === 'dirt') {
         const H = dirt.H * (1 + (nse(i, 4) - 0.5) * R.dirt.breakup);
         const splash = 1 - sstep(H * 0.35, H, hgt);
         const floor = ny > 0.6 ? R.dirt.floor * (1 - sstep(H, H * 2.5, hgt)) : 0;
-        w = dirt.a * Math.max(splash * (1 - R.dirt.breakup + R.dirt.breakup * nse(i, 5)), floor);
+        const shut = occ ? occ[i] * (R.dirt.occlusion ?? 0) : 0;
+        w = dirt.a * Math.max(splash * (1 - R.dirt.breakup + R.dirt.breakup * nse(i, 5)), floor, shut);
       } else if (kind === 'damage' && R.damage.amount > 0) {
         w = R.damage.amount * sstep(0.6, 0.75, nse(i, 6));
       }
@@ -292,7 +420,9 @@ function applyStroke(pos, W, s) {
  * The four weights of each vertex of a copy (Float32Array n × 4, 0..1). G: { pos, nrm, idx? } its mesh in the library
  * object's frame (several meshes put together; idx: its triangles, else every three points one). opts: scale (the
  * copy's), heading (its turn about the vertical, radians), at ([x, z] where it stands: its seed when it has none),
- * aboveAt(i) (something else over point i, m: the world's voxels, render/statue.js).
+ * aboveAt(i) (something else over point i, m: the world's voxels, render/statue.js), occludedAt(i, dx, dy, dz) (the
+ * distance to something else from point i along a way in the library's frame, m or Infinity: the world's voxels for the
+ * baked occlusion, WP-MODKIT2).
  */
 export function vertexWeights(G, vp, opts = {}) {
   const V = normalizeVertexPaint(vp);
@@ -312,7 +442,10 @@ export function vertexWeights(G, vp, opts = {}) {
     const h = opts.heading ?? 0, sx = R.moss.sunFrom[0], sz = R.moss.sunFrom[1];
     const sl = Math.hypot(sx, sz) || 1;
     const sun = [(Math.cos(h) * sx - Math.sin(h) * sz) / sl, (Math.sin(h) * sx + Math.cos(h) * sz) / sl];
-    ruleWeights(W, P, N, paintLayersOf(V), seedOf(V, opts.at), sun, above);
+    // (the shade baked: the object's own triangles and, given, the world's voxels round it, WP-MODKIT2)
+    const O = R.occlusion;
+    const occ = O && O.rays > 0 ? occlusion(P, N, G.idx ?? null, { rays: O.rays, reach: O.reach, lift: O.lift, falloff: O.falloff, other: typeof opts.occludedAt === 'function' ? opts.occludedAt : null }) : null;
+    ruleWeights(W, P, N, paintLayersOf(V), seedOf(V, opts.at), sun, above, occ);
   }
   for (const s of V.strokes ?? []) applyStroke(G.pos, W, s);
   for (let i = 0; i < W.length; i++) W[i] = clamp01(W[i]);

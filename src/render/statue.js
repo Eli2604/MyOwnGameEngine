@@ -10,7 +10,7 @@ import { motionWindOf } from '../objects/motionMap.js';
 import { normalizeLod } from '../objects/lod.js';
 import { pickLevel } from './lod.js';
 import { getEntry } from '../models/modelLibrary.js';
-import { paintMeshes } from './vertexPaintShader.js';
+import { paintMeshes, withVertexPaint } from './vertexPaintShader.js';
 
 // objects built here rather than loaded (the wash on a line)
 const PROCEDURAL = { laundry: buildLaundry };
@@ -174,7 +174,14 @@ export class StatueDrawing {
       drawn.push(m);
     }
     // (this copy's own vertex paint: moss, dirt, damp, soot by its weights, FEAT-367: render/vertexPaintShader.js)
-    if (pr.vpaint) paintMeshes(drawn, o, pr, { world: w, toWorld: inv });
+    if (pr.vpaint) {
+      paintMeshes(drawn, o, pr, { world: w, toWorld: inv, own: this.own });
+      // (kept for the pieces that break off: each vertex's weights and where it was in its mesh, WP-MODKIT2)
+      drawn.forEach((m, k) => {
+        const A = m.geometry.getAttribute('aPaint');
+        if (A && m.material?.userData?.vpU) Object.assign(src[k], { paint: A.array, lp: m.geometry.getAttribute('position').array, vpU: m.material.userData.vpU });
+      });
+    }
     if (windList.length) {
       // (how each vertex moves: objects/wind.js)
       const R = meshesWind(windList, this.wind);
@@ -278,11 +285,16 @@ if (vState.r < 0.5) transformed = vec3(0.0);`
     for (const s of this.src) {
       const P = [];
       const U = [];
+      // (its vertex paint kept: the weights and the noise's frame where they were on the whole, WP-MODKIT2)
+      const VP = s.paint ? [] : null;
+      const VO = s.paint ? [] : null;
       for (let v = 0; v < s.slot.length; v += 3) {
         if (s.slot[v] !== k) continue;
         for (let j = 0; j < 3; j++) {
           P.push(s.wp[(v + j) * 3] - c[0], s.wp[(v + j) * 3 + 1] - c[1], s.wp[(v + j) * 3 + 2] - c[2]);
           if (s.uv) U.push(s.uv.getX(v + j), s.uv.getY(v + j));
+          if (VP) for (let q = 0; q < 4; q++) VP.push(s.paint[(v + j) * 4 + q]);
+          if (VO) for (let q = 0; q < 3; q++) VO.push(s.lp[(v + j) * 3 + q]);
         }
       }
       if (!P.length) continue;
@@ -290,7 +302,13 @@ if (vState.r < 0.5) transformed = vec3(0.0);`
       geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
       if (U.length) geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
       geo.computeVertexNormals();
-      const m = new THREE.Mesh(geo, this.patched(s.base, false));
+      const mat = this.patched(s.base, false);
+      if (VP) {
+        geo.setAttribute('aPaint', new THREE.BufferAttribute(Uint8Array.from(VP), 4, true));
+        geo.setAttribute('aVpO', new THREE.Float32BufferAttribute(VO, 3));
+        withVertexPaint(mat, null, { uniforms: s.vpU, piece: true });
+      }
+      const m = new THREE.Mesh(geo, mat);
       m.castShadow = true;
       m.receiveShadow = true;
       g.add(m);

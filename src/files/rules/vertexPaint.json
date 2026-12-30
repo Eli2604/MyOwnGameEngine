@@ -5,21 +5,22 @@
  "channels": ["moss", "dirt", "damp", "soot"],
  "_channels": "the four layers a copy blends by default (R, G, B, A); a copy may swap one for another kind (its `layers`)",
  "looks": {
-  "_": "preset: the material layers' kind it starts from; over: what differs (colour, second colour for its grain, rough, metal, blend normal or multiply, opacity); scale: its noise's size (m); contrast: how far the noise height moves its edge (0 a plain fade, 1 broken up); soft: the edge's width",
-  "moss": { "preset": "moss", "over": {}, "scale": 0.3, "contrast": 0.9, "soft": 0.08 },
-  "dirt": { "preset": "dirt", "over": { "opacity": 0.6 }, "scale": 0.45, "contrast": 0.6, "soft": 0.14 },
-  "damp": { "preset": "dirt", "over": { "color": "#a39d95", "color2": "#938d85", "rough": 0.32, "blend": "multiply", "opacity": 0.8 }, "scale": 0.7, "contrast": 0.5, "soft": 0.2 },
-  "soot": { "preset": "dust", "over": { "color": "#24201d", "color2": "#332d28", "rough": 0.93, "opacity": 0.9 }, "scale": 0.22, "contrast": 0.7, "soft": 0.12 },
-  "damage": { "preset": "custom", "over": { "color": "#bdb4a2", "color2": "#958d7d", "rough": 0.97, "opacity": 1 }, "scale": 0.1, "contrast": 1, "soft": 0.05 }
+  "_": "preset: the material layers' kind it starts from; over: what differs (colour, second colour for its grain, rough, metal, blend normal or multiply, opacity); scale: its noise's size (m); contrast: how far the noise height moves its edge (0 a plain fade, 1 broken up); soft: the edge's width. WP-MODKIT2: relief: the layer's height (m) where it covers, the normal bent by its slope (moss raised, damage chipped in: negative); reliefGrain: its own bumps (m, by its grain noise); heightBlend: how far the base texture's own height (the PBR set's, 0..1) moves its edge (negative: into the joints and pits first, as moss, dirt and damp settle; positive: on the high arrises first, as chips)",
+  "moss": { "preset": "moss", "over": {}, "scale": 0.3, "contrast": 0.9, "soft": 0.08, "relief": 0.004, "reliefGrain": 0.005, "heightBlend": -0.8 },
+  "dirt": { "preset": "dirt", "over": { "opacity": 0.6 }, "scale": 0.45, "contrast": 0.6, "soft": 0.14, "relief": 0.0005, "reliefGrain": 0.0008, "heightBlend": -0.6 },
+  "damp": { "preset": "dirt", "over": { "color": "#a39d95", "color2": "#938d85", "rough": 0.32, "blend": "multiply", "opacity": 0.8 }, "scale": 0.7, "contrast": 0.5, "soft": 0.2, "relief": 0, "reliefGrain": 0, "heightBlend": -0.35 },
+  "soot": { "preset": "dust", "over": { "color": "#24201d", "color2": "#332d28", "rough": 0.93, "opacity": 0.9 }, "scale": 0.22, "contrast": 0.7, "soft": 0.12, "relief": 0, "reliefGrain": 0.0003, "heightBlend": -0.2 },
+  "damage": { "preset": "custom", "over": { "color": "#bdb4a2", "color2": "#958d7d", "rough": 0.97, "opacity": 1 }, "scale": 0.1, "contrast": 1, "soft": 0.05, "relief": -0.012, "reliefGrain": 0.003, "heightBlend": 0.8 }
  },
  "rules": {
   "_": "auto-paint (✦ By rules): each copy's own seed (set, else from where it stands) jitters every height and amount by ± vary and moves the noise, so a street of the same pieces differs. Heights above the object's lowest point.",
   "noise": 0.9,
   "_noise": "the rules' noise size (m)",
+  "occlusion": { "rays": 12, "reach": 0.9, "lift": 0.02, "falloff": 0.6, "voxels": true, "_": "the shade baked (WP-MODKIT2): from each vertex (lifted off its face by lift) rays over its hemisphere (rays of them, cosine-spread) up to reach (m) against the object's own triangles and, when voxels, the world's voxels (the ground, the next piece; never its own); a hit at distance t blocks 1 - falloff x t / reach; the occlusion is the mean (0 open, 1 shut in). Each rule's occlusion is how much of it that layer takes" },
   "damp": { "height": 0.65, "vary": 0.35, "edge": 0.3, "amount": 0.95, "breakup": 0.5, "minSide": 0.35, "_": "rising damp low on the walls: up to height (± vary), fading over edge, on faces at least minSide sideways" },
-  "moss": { "up": [0.45, 0.85], "top": 0.85, "shade": 0.55, "shadeSide": 0.6, "breakup": 0.65, "vary": 0.3, "sunFrom": [0, 1], "_": "moss on top faces (facing up between up[0] and up[1], top its amount there) and on the shaded side (facing away from sunFrom, the world's x and z the sun mostly comes from: the south, +z), under overhangs too" },
-  "soot": { "reach": 1.4, "amount": 0.85, "down": 0.5, "streak": 0.45, "vary": 0.3, "lift": 0.03, "_": "soot and grime under eaves, trims and window sills: a point with the object over it within reach (the ray starts lift out from its face) takes amount, the nearer the more; faces turned down take down" },
-  "dirt": { "height": 0.4, "vary": 0.3, "amount": 0.85, "breakup": 0.45, "floor": 0.5, "_": "dirt splashed near the ground up to height; up-facing faces near the ground (a step, a floor) take floor" },
+  "moss": { "up": [0.45, 0.85], "top": 0.85, "shade": 0.55, "shadeSide": 0.6, "occlusion": 0.75, "breakup": 0.65, "vary": 0.3, "sunFrom": [0, 1], "_": "moss on top faces (facing up between up[0] and up[1], top its amount there) and on the shaded side (facing away from sunFrom, the world's x and z the sun mostly comes from: the south, +z), under overhangs too" },
+  "soot": { "reach": 1.4, "amount": 0.85, "down": 0.5, "occlusion": 0.45, "streak": 0.45, "vary": 0.3, "lift": 0.03, "_": "soot and grime under eaves, trims and window sills: a point with the object over it within reach (the ray starts lift out from its face) takes amount, the nearer the more; faces turned down take down" },
+  "dirt": { "height": 0.4, "vary": 0.3, "amount": 0.85, "breakup": 0.45, "floor": 0.5, "occlusion": 0.35, "_": "dirt splashed near the ground up to height; up-facing faces near the ground (a step, a floor) take floor" },
   "damage": { "amount": 0, "_": "no damage by rule: it is painted" }
  },
  "brush": {
