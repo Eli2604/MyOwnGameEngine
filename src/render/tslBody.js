@@ -1,5 +1,5 @@
-import { Fn, If, float, vec3, select, smoothstep, clamp, floor, fract, dot, length, abs, max, min, mix, sqrt, fwidth, exp, atan, sin, cos, pow, property } from 'three/tsl';
-import { VEIN_FRAMES, HAND_FRAMES } from '../operator/skinShader.js';
+import { Fn, If, float, vec3, vec4, select, smoothstep, clamp, floor, fract, dot, length, abs, max, min, mix, sqrt, fwidth, exp, atan, sin, cos, pow, property } from 'three/tsl';
+import { VEIN_FRAMES, HAND_FRAMES, HAND_HAIR_SEGS } from '../operator/skinShader.js';
 import { NECK_TURN, NECK_PACK } from '../sim/neckTurn.js';
 import { SC } from '../operator/sculpt.js';
 import { RELIEF_BUMP } from './skinRelief.js';
@@ -14,7 +14,9 @@ import { slice4 } from './tslHand.js';
  * surfaceNormalView(), never normalView).
  *
  *   wxRegionNode(p, vG)                          operator/skinShader.js wxRegion: the weather's region at p (a float index)
- *   bodyHairNode(s, { p, vG, BH, BH2, hair, W }) → { color, rough, h }   the strands near, their tint far, clumped wet
+ *   bodyHairNode(s, { p, vG, BH, BH2, hair, W }) → { color, rough, h }   the strands near, their tint far, clumped wet; (WP-HANDBACKS)
+ *                                                on the hands (part 4) the backs of the hands and the fingers' first segments
+ *                                                (handHair: bodySkin.js bhHand, the nearest of HAND_HAIR_SEGS' bones, × uBH.x)
  *   wetSkinNode(s, { p, vG, W })                 → { color, rough, h }   the wet base, the sweat's sheen, beads, rivulets
  *   skinVeinsNode(s, { p, vG, SkL, Vn, SkM, SkR }) → { color, rough, h }  (WP-GPUMARKS) operator/skinShader.js skinDetail's veins:
  *                                                the arms' own superficial veins (armVeins: the cephalic, basilic, median cubital,
@@ -68,6 +70,40 @@ export function wxRegionNode(p, vG) {
   return select(rg.lessThan(0.5), trunk, select(rg.lessThan(1.5), arm, select(rg.lessThan(2.5), leg, select(rg.lessThan(3.5), head, select(rg.lessThan(4.5), sx.add(10), f(3))))));
 }
 
+/* glsl:bhHand */
+/**
+ * (WP-HANDBACKS) bodySkin.js bhHand: at p on a hand (rg 4) → vec4(the share of the arms' amount, the lie): the nearer wrist's
+ * hand, the nearest of its bones (operator/skinShader.js HAND_HAIR_SEGS, the GLSL's HHS, HHD, HHY constants; HHL rounded as it
+ * writes them), only on its back; elsewhere vec4(0, 0, 1, 0). Off the hands nothing is worked (an If, not a select).
+ */
+const HHR = L.hands;
+const handHair = Fn(([p, rg]) => {
+  const out = vec4(0, 0, 1, 0).toVar('tsl_bhH');
+  If(rg.greaterThan(3.5).and(rg.lessThan(4.5)), () => {
+    const r = length(p.sub(c3(HAND_FRAMES[0].W))).lessThan(length(p.sub(c3(HAND_FRAMES[1].W))));
+    const S0 = HAND_HAIR_SEGS[0], S1 = HAND_HAIR_SEGS[1];
+    const bd = float(1e9).toVar('tsl_bhBd'), f = float(0).toVar('tsl_bhF'), U = select(r, c3(S0[0].D), c3(S1[0].D)).toVar('tsl_bhU');
+    for (let k = 0; k < S0.length; k++) {
+      const S = select(r, c3(S0[k].S), c3(S1[k].S)), D = select(r, c3(S0[k].D), c3(S1[k].D)), Y = select(r, c3(S0[k].Y), c3(S1[k].Y));
+      const Lx = select(r, float(+S0[k].L.toFixed(4)), float(+S1[k].L.toFixed(4))), Ly = select(r, float(+S0[k].r.toFixed(4)), float(+S1[k].r.toFixed(4)));
+      const q = p.sub(S), s = dot(q, D), rd = q.sub(D.mul(s)), rl = length(rd);
+      const dd = rl.add(max(float(0), max(s.negate(), s.sub(Lx))));
+      If(dd.lessThan(bd), () => {
+        bd.assign(dd);
+        U.assign(D);
+        const t = s.div(Lx);
+        const w = k < 4
+          ? smoothstep(HHR.meta[0], HHR.meta[1], t).mul(float(1).sub(smoothstep(HHR.meta[2], HHR.meta[3], t))).mul(HHR.share)
+          : smoothstep(HHR.along[0], HHR.along[1], t).mul(float(1).sub(smoothstep(HHR.along[2], HHR.along[3], t))).mul(k < 8 ? HHR.fingers : HHR.fingers * HHR.thumb);
+        f.assign(w.mul(smoothstep(HHR.facing[0], HHR.facing[1], dot(rd, Y).div(max(rl, 1e-5)))).mul(float(1).sub(smoothstep(Ly.mul(HHR.reach[0]), Ly.mul(HHR.reach[1]), rl))));
+      });
+    }
+    out.assign(vec4(f, U));
+  });
+  return out;
+}).setLayout({ name: 'tsl_bhHand', type: 'vec4', inputs: [{ name: 'p', type: 'vec3' }, { name: 'rg', type: 'float' }] });
+/* /glsl:bhHand */
+
 /** bodySkin.js bhDensity: { d, U, curl }. */
 function density(p, vG, BH, BH2) {
   const rg = vG.x, t = vG.y;
@@ -81,8 +117,11 @@ function density(p, vG, BH, BH2) {
   const armD = BH.x.mul(select(t.lessThan(1), t.mul(0.4).add(0.6).mul(L.arms.upper), float(1))).mul(float(1).sub(smoothstep(L.arms.wrist[0], L.arms.wrist[1], t)));
   const arm = select(t.lessThan(0.4), max(armD, pit), armD);
   const leg = BH.w.mul(select(t.lessThan(0), float(0), select(t.lessThan(1), float(L.legs.thigh), select(t.lessThan(1.85), float(L.legs.shin), float(L.legs.foot)))));
-  const d = select(rg.lessThan(0.5), trunk, select(rg.lessThan(1.5), arm, select(rg.lessThan(2.5), leg, float(0))));
-  return { d, U: lie(p, vG), curl: pit };
+  // (WP-HANDBACKS: the backs of his hands, a share of the forearms' amount, their lie the nearest bone's)
+  const onHand = rg.greaterThan(3.5).and(rg.lessThan(4.5));
+  const hh = handHair(p, rg);
+  const d = select(rg.lessThan(0.5), trunk, select(rg.lessThan(1.5), arm, select(rg.lessThan(2.5), leg, select(onHand, BH.x.mul(hh.x), float(0)))));
+  return { d, U: select(onHand, hh.yzw, lie(p, vG)), curl: select(onHand, float(0), pit) };
 }
 
 /**

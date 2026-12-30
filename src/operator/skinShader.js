@@ -79,8 +79,35 @@ export const HAND_FRAMES = SC.HANDS.map((H) => {
   const back = perp(sub(Km, c), along);
   return { W, Km, across: perp(sub(K1, K0), along), back, L: Math.hypot(...sub(Km, W)), Wd: Math.hypot(...sub(K1, K0)) };
 });
+/**
+ * (WP-HANDBACKS) Per hand (0 right, 1 left) the bones the body hair on its back lies over, the bare hands' sculpt's
+ * (sculpt.js handsBare) in figure space: 0..3 the metacarpals (index, middle, ring, little: from by the wrist to the
+ * knuckle; kind 'meta'), 4..7 the fingers' first phalanges (from the knuckle; 'finger'), 8 the thumb's first phalanx (past its
+ * metacarpal; 'thumb'). Each S its start, D along it (unit), L its length, Y out of its back (unit, square to D; the
+ * metacarpals' away from the palm), r its radius. render/bodySkin.js bhHand, render/tslBody.js, operator/bodyHairCards.js bhHandAt.
+ */
+export const HAND_HAIR_SEGS = SC.HANDS.map((H) => {
+  const R = SC.P.R, B = H.bare;
+  const w = (q) => [0, 1, 2].map((k) => R.o[k] + R.x[k] * q[0] + R.y[k] * q[1] + R.z[k] * q[2]);
+  const wd = (v) => [0, 1, 2].map((k) => R.x[k] * v[0] + R.y[k] * v[1] + R.z[k] * v[2]);
+  const seg = (kind, role, a, b, y, r) => {
+    const S = w(a), E = w(b), D = nz(sub(E, S));
+    return { kind, role, S, D, L: Math.hypot(...sub(E, S)), Y: perp(wd(y), D), r };
+  };
+  const fingers = B.digits.filter((g) => !g.thumb), thumb = B.digits.find((g) => g.thumb);
+  const back = B.pal.map((x) => -x);
+  return [
+    ...B.meta.map((m, i) => seg('meta', fingers[i].role, m[0], m[1], back, m[2])),
+    ...fingers.map((g) => seg('finger', g.role, g.segs[0][0], g.segs[0][1], g.segs[0][4].y, g.segs[0][2])),
+    seg('thumb', 'thumb', thumb.segs[1][0], thumb.segs[1][1], thumb.segs[1][4].y, thumb.segs[1][2]),
+  ];
+});
+/** (WP-HANDBACKS) the bones a hand's hair lies over (HAND_HAIR_SEGS[i].length). */
+export const HAND_HAIR_N = 9;
 const VEIN_CONST = VEIN_FRAMES.map((F, i) => `const vec3 VS${i}=${v3(F.S)},VE${i}=${v3(F.E)},VC${i}=${v3(F.C)},VU${i}=${v3(F.u)},VB${i}=${v3(F.b)},VO${i}=${v3(F.out)},VF${i}=${v3(F.f)},VFB${i}=${v3(F.fb)},VFO${i}=${v3(F.fo)};`).join('') +
-  HAND_FRAMES.map((H, i) => `const vec3 HW${i}=${v3(H.W)},HA${i}=${v3(nz(sub(H.Km, H.W)))},HC${i}=${v3(H.across)},HB${i}=${v3(H.back)};const vec2 HL${i}=vec2(${H.L.toFixed(4)},${H.Wd.toFixed(4)});`).join('');
+  HAND_FRAMES.map((H, i) => `const vec3 HW${i}=${v3(H.W)},HA${i}=${v3(nz(sub(H.Km, H.W)))},HC${i}=${v3(H.across)},HB${i}=${v3(H.back)};const vec2 HL${i}=vec2(${H.L.toFixed(4)},${H.Wd.toFixed(4)});`).join('') +
+  // (WP-HANDBACKS: the bones under the hair on the backs of the hands: HHS start, HHD along, HHY its back, HHL length and radius)
+  HAND_HAIR_SEGS.map((G, i) => `const vec3 HHS${i}[9]=vec3[9](${G.map((g) => v3(g.S)).join(',')});const vec3 HHD${i}[9]=vec3[9](${G.map((g) => v3(g.D)).join(',')});const vec3 HHY${i}[9]=vec3[9](${G.map((g) => v3(g.Y)).join(',')});const vec2 HHL${i}[9]=vec2[9](${G.map((g) => `vec2(${g.L.toFixed(4)},${g.r.toFixed(4)})`).join(',')});`).join('');
 /** Its uniforms' starting values (each material its own). */
 export const skinUniformValues = () => ({ uVn: { value: [0, 0, 0, 0] }, uSkL: { value: [0, 0, 0, 0] }, uSkR: { value: [0, 0, 0, 0] }, uBH: { value: [0, 0, 0, 0] }, uBH2: { value: [0, 0, 0, 0] }, uSkM: { value: [0, 0, 0, 0] }, uScA: { value: new Float32Array(16) }, uScB: { value: new Float32Array(16) }, uWx: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, ...traceUniformValues(), ...handUniformValues() });
 
