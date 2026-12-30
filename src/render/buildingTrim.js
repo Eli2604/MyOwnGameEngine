@@ -25,8 +25,10 @@ import { EdgeDecals } from './edgeDecals.js';
  *   BuildingTrim              draws them: two instanced draws in the library's stone and paint (tinted by the wall's
  *                             material) and, on high and up, the rooms: one instanced quad a window just inside the glass,
  *                             the library's plaster with a named patch ('trim:interior'): a box room drawn by the eye's
- *                             ray through it (interior mapping, van Dongen 2008), lit by the irradiance probe inside the
- *                             window (render/probeGI.js through three's lights chunks: no sun), a lamp in some by night
+ *                             ray through it (interior mapping, van Dongen 2008), on the window's glass cells only
+ *                             (paneRects), lit as by day through the window (WP-ROOMS: the sky's and street's light and
+ *                             the sun on its outside, render/probeGI.js through three's lights chunks, over a floor of
+ *                             the sky's colour), a lamp in some by night
  *
  *   paneSeams(panes)          the seam decals where the trim meets the wall and its members meet each other (FEAT-366:
  *                             objects/edgeDecals.js seamStrips; drawn with the edge decals' tier, faded by distance)
@@ -58,15 +60,17 @@ export function findPanes(world, rules = RULES) {
     for (let yy = Math.max(0, y); yy < ny; yy++) if (mat[x + nx * (yy + ny * z)]) return false;
     return true;
   };
-  const stack = [];
+  const stack = [], cells = [];
   const visit = (i0) => {
     stack.length = 0;
+    cells.length = 0;
     stack.push(i0);
     seen.add(i0);
     let n = 0, x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -1, y1 = -1, z1 = -1;
     while (stack.length) {
       const i = stack.pop();
       n++;
+      if (n <= R.maxVoxels) cells.push(i);
       const x = i % nx, y = Math.floor(i / nx) % ny, z = Math.floor(i / (nx * ny));
       if (x < x0) x0 = x;
       if (x > x1) x1 = x;
@@ -121,6 +125,14 @@ export function findPanes(world, rules = RULES) {
     const face = (s > 0 ? a + 1 : a) * h;
     const glassOuter = (s > 0 ? outerVox + 1 : outerVox) * h;
     const inner = (s > 0 ? lo : hi + 1) * h;
+    // (WP-ROOMS: which cells of its box, seen along the axis, are glass; its rooms drawn on those only, not on the wall
+    // round an L or a band's joins that the box takes in)
+    const nu = u1v - u0v + 1, mask = new Uint8Array(nu * ey);
+    for (const i of cells) {
+      const x = i % nx, y = Math.floor(i / nx) % ny, z = Math.floor(i / (nx * ny));
+      mask[(y - c.y0) * nu + ((axis === 'x' ? z : x) - u0v)] = 1;
+    }
+    const rects = paneRects(mask, nu, ey).map((r) => ({ u0: (u0v + r.u0) * h, u1: (u0v + r.u1) * h, v0: (c.y0 + r.v0) * h, v1: (c.y0 + r.v1) * h }));
     out.push({
       axis, s,
       plane: (((axis === 'x' ? c.x0 + c.x1 : c.z0 + c.z1) + 1) / 2) * h,
@@ -128,10 +140,42 @@ export function findPanes(world, rules = RULES) {
       u0: u0v * h, u1: (u1v + 1) * h, v0: c.y0 * h, v1: (c.y1 + 1) * h,
       wall: MATERIALS[wallId]?.name ?? null,
       sim,
+      rects,
     });
   };
   if (list) for (let k = 0; k < list.length; k++) consider(list[k]);
   else for (let i = 0; i < world.N; i++) if (mat[i] === glass) consider(i);
+  return out;
+}
+
+/**
+ * A window's glass cells as rectangles (WP-ROOMS): mask (nu × nv, row v by row, 1 where glass) cut into runs along u in
+ * each row, a run merged up into the one under it of the same span. → [{ u0, u1, v0, v1 }] in cells (u1, v1 past the
+ * end); together they cover the mask's ones and nothing else. A full mask: one, the whole box.
+ */
+export function paneRects(mask, nu, nv) {
+  const out = [], open = new Map();
+  for (let v = 0; v < nv; v++) {
+    const next = new Map();
+    for (let u = 0; u < nu; ) {
+      if (!mask[v * nu + u]) {
+        u++;
+        continue;
+      }
+      let e = u;
+      while (e < nu && mask[v * nu + e]) e++;
+      const k = u * (nu + 1) + e, r = open.get(k);
+      if (r) (r.v1 = v + 1), open.delete(k), next.set(k, r);
+      else {
+        const nr = { u0: u, u1: e, v0: v, v1: v + 1 };
+        out.push(nr);
+        next.set(k, nr);
+      }
+      u = e;
+    }
+    open.clear();
+    for (const [k, r] of next) open.set(k, r);
+  }
   return out;
 }
 
@@ -383,6 +427,16 @@ export function paneSeams(panes, rules = RULES, E = EDGE_RULES.seam) {
   return mergeStrips(list);
 }
 
+/**
+ * The rooms' quads of the windows (WP-ROOMS): a window per rectangle of its glass cells (paneRects), the window's other
+ * fields kept; a window without rects (made by hand) its whole box.
+ */
+export function roomCells(panes) {
+  const out = [];
+  for (const p of panes) for (const r of p.rects ?? [p]) out.push({ ...p, u0: r.u0, u1: r.u1, v0: r.v0, v1: r.v1 });
+  return out;
+}
+
 const hex = (s) => new THREE.Color(s ?? '#ffffff');
 const colourOf = (wall, k) => hex((RULES.colours[wall] ?? RULES.colours._default)[k]);
 
@@ -455,7 +509,7 @@ function interiorPatch(U) {
   }`,
       );
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uRoomWall;\nuniform vec3 uRoomFloor;\nuniform vec4 uRoomK;\nuniform vec4 uRoomL;\nuniform vec4 uRoomF;\nuniform vec4 uRoomR;\nuniform vec4 uRoomFacade;\nuniform vec3 uWSky;\nvarying vec4 vRoom;\nvarying vec4 vGlass;\nvarying vec3 vRoomO;\nvarying vec3 vRoomD;\nvarying vec3 vRoomW;\nvarying vec4 vRoomC;\nvarying vec4 vRoomN;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uRoomWall;\nuniform vec3 uRoomFloor;\nuniform vec4 uRoomK;\nuniform vec4 uRoomL;\nuniform vec4 uRoomF;\nuniform vec4 uRoomR;\nuniform vec4 uRoomFacade;\nuniform vec4 uRoomA;\nuniform vec3 uWSky;\nvarying vec4 vRoom;\nvarying vec4 vGlass;\nvarying vec3 vRoomO;\nvarying vec3 vRoomD;\nvarying vec3 vRoomW;\nvarying vec4 vRoomC;\nvarying vec4 vRoomN;')
       .replace('void main() {', `${BOX_REFLECT_GLSL}\nvoid main() {`)
       .replace(
         '#include <color_fragment>',
@@ -508,10 +562,14 @@ function interiorPatch(U) {
     diffuseColor.rgb = alb;
   }`,
       )
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  normal = -normal; // (the room\'s light: the probe inside the window)')
       .replace(
         '#include <opaque_fragment>',
-        `outgoingLight = reflectedLight.indirectDiffuse + diffuseColor.rgb * vRoom.y * uRoomK.z * uRoomK.w;
+        `// (WP-ROOMS) the room lit as by day through its window: three's lights on the window's outside (its normal out, so
+  // the irradiance probe looked up outside the glass, in the street's light, not in the dark of a solid or closed
+  // building): the sky's and the street's light let in (uRoomA.x), the sun on the window (y); a floor under them, the
+  // sky's colour (z) and a constant (w), never black; a lamp in some by night
+  outgoingLight = reflectedLight.indirectDiffuse * uRoomA.x + reflectedLight.directDiffuse * uRoomA.y
+    + diffuseColor.rgb * ( uWSky * uRoomA.z + uRoomA.w ) + diffuseColor.rgb * vRoom.y * uRoomK.z * uRoomK.w;
   {
     // (faded out near, dithered: a real room's inside seen there)
     float roomFade = smoothstep( uRoomK.x, uRoomK.y, length( vViewPosition ) );
@@ -535,6 +593,15 @@ function interiorPatch(U) {
   };
 }
 
+/**
+ * The room's light (WP-ROOMS; rules.interior.light): [sky, sun, floor, min], the shares of the window's outside
+ * irradiance (sky and street, the probe outside the glass) and of the sun on it let into the room, and its floor: the
+ * sky's colour times floor plus min, so a room is never black whatever the probes hold.
+ */
+export function roomLight(L = RULES.interior.light) {
+  return [L.sky, L.sun, L.floor, L.min];
+}
+
 export class BuildingTrim {
   constructor(parent) {
     this.group = new THREE.Group();
@@ -556,6 +623,8 @@ export class BuildingTrim {
       uRoomF: { value: new THREE.Vector4(Fu.chance, Fu.person, Fu.depth[0], Fu.depth[1]) },
       uRoomR: { value: new THREE.Vector4(Rf.f0, Rf.strength, Rf.eye, Fu.tone) },
       uRoomFacade: { value: new THREE.Vector4(...hex(Rf.facadeColour).toArray(), Rf.facade) },
+      // (the room's light, WP-ROOMS: the sky's let in, the sun's, the floor's sky colour and constant)
+      uRoomA: { value: new THREE.Vector4(...roomLight(I.light)) },
       uWSky: WATER_UNIFORMS.uWSky,
     };
     this.stoneM = mat('stone', { rain: 1 });
@@ -661,12 +730,14 @@ export class BuildingTrim {
       }
     }
     if (T.interior && this.panes.length) {
-      const I = RULES.interior, room = new Float32Array(this.panes.length * 4), glass = new Float32Array(this.panes.length * 4);
+      // (one room a rectangle of a window's glass cells (paneRects): a full window one, its whole opening)
+      const cells = roomCells(this.panes);
+      const I = RULES.interior, room = new Float32Array(cells.length * 4), glass = new Float32Array(cells.length * 4);
       const geo = new THREE.PlaneGeometry(1, 1);
       geo.setAttribute('aRoom', new THREE.InstancedBufferAttribute(room, 4));
       geo.setAttribute('aGlass', new THREE.InstancedBufferAttribute(glass, 4));
       const up = new THREE.Vector3(0, 1, 0);
-      add(geo, this.roomM, this.panes, (p, k, M) => {
+      add(geo, this.roomM, cells, (p, k, M) => {
         // (a voxel window: the quad just outside its glass (the voxels' glass is opaque: the quad is the glass and the room
         // behind, the street reflected in it); a placed window's: just inside, behind its own translucent pane)
         const um = (p.u0 + p.u1) / 2, vm = (p.v0 + p.v1) / 2, a = p.sim ? p.inner - p.s * I.inset : p.outer + p.s * I.proud;
