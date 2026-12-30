@@ -19,6 +19,18 @@
  *   leafToClip(obj, q)         a point of the door's leaf frame (x along it from the hinge, z its swing side) → the clip's frame
  *   handleAt(name, t)          the door's handle at t, in his frame at t (the clip's frame less its travel) → [x, y, z] or null
  *   handTarget(name, t)        the wrist's target and weight at t: { s, p, w } (p kept within the arm's reach) or null
+ *
+ * Stage 2 (WP-DOORS2):
+ *   pivotFor(name, W)          the door's pivot in the clip's frame for a leaf (a double: an opening) W m wide (its
+ *                              object.widen: free, openEnd, hinge, middle) → [x, y, z]
+ *   handleAt(name, t, o)       o: { W (the leaf's width), hand ('hand' | 'hand2': which hand's grip) }; a double's
+ *                              leaves (doorDouble), a grip along the leaf (hand.r) and at a height (hand.y)
+ *   handTargets(name, t, o)    every hand's target at t: [{ s, p, w, leaf }] (a double's two)
+ *   setClipObjectTracks(name, tracks)   the clip's tracks (open, gather, travel, hand.w …) edited (the Rig's clip
+ *                              editor: rig/clipObjectEdits.js), over the rules' (null: back to them)
+ *   clipObjectTracks(name)     the tracks as they are now (edited or the rules') → { open, gather, travel, hand, hand2 }
+ *   vehicleClip(name, kind)    a car clip's part clip on vehicle kind (car, suv, van: its own getIn / getOut, its times
+ *                              scaled by the two clips' lengths) → { id, from, span } or null
  */
 import RULES from '../files/rules/clipObjects.json' with { type: 'json' };
 
@@ -28,9 +40,38 @@ export const CLIP_OBJECT_CLIPS = Object.keys(RULES.clips ?? {});
 const sm = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 const num = (v, d = 0) => (Number.isFinite(+v) && v !== null ? +v : d);
 
-/** The clip's entry, or null. */
+/** The tracks edited in the Rig's clip editor, by clip (over the rules' own). */
+const EDITED = new Map();
+const TRACKS = ['open', 'gather', 'travel'];
+
+/** The clip's entry (its edited tracks over the rules'), or null. */
 export function clipObjectOf(name) {
-  return (name && RULES.clips?.[name]) || null;
+  const C = (name && RULES.clips?.[name]) || null;
+  const E = C && EDITED.get(name);
+  if (!E) return C;
+  const out = { ...C };
+  for (const k of TRACKS) if (E[k]) out[k] = E[k];
+  for (const h of ['hand', 'hand2']) if (E[h] && C[h]) out[h] = { ...C[h], w: E[h] };
+  return out;
+}
+
+/** The clip's tracks edited (the Rig's clip editor): { open, gather, travel, hand, hand2 (the hands' weights) }; null: the rules' again. */
+export function setClipObjectTracks(name, tracks) {
+  if (!RULES.clips?.[name]) return false;
+  if (!tracks) return EDITED.delete(name);
+  const ok = (K) => Array.isArray(K) && K.length > 0 && K.every((q) => Array.isArray(q) && q.every((v) => Number.isFinite(+v)));
+  const E = {};
+  for (const k of [...TRACKS, 'hand', 'hand2']) if (ok(tracks[k])) E[k] = tracks[k].map((q) => q.map(Number)).sort((a, b) => a[0] - b[0]);
+  EDITED.set(name, E);
+  return true;
+}
+
+/** The clip's tracks as they are now (copies): { open, gather, travel, hand, hand2 } (the hands: their weights' keys). */
+export function clipObjectTracks(name) {
+  const C = clipObjectOf(name);
+  if (!C) return null;
+  const cp = (K) => (Array.isArray(K) ? K.map((q) => q.slice()) : null);
+  return { open: cp(C.open), gather: cp(C.gather), travel: cp(C.travel), hand: cp(C.hand?.w), hand2: cp(C.hand2?.w), edited: EDITED.has(name) };
 }
 
 /** A clip's length (s): its tracks' last key (a car's clip: its span). */
@@ -39,7 +80,7 @@ export function clipLength(name) {
   if (!C) return 0;
   let L = C.object?.span ?? 0;
   for (const k of ['open', 'gather', 'travel']) for (const q of C[k] ?? []) L = Math.max(L, q[0]);
-  for (const q of C.hand?.w ?? []) L = Math.max(L, q[0]);
+  for (const h of ['hand', 'hand2']) for (const q of C[h]?.w ?? []) L = Math.max(L, q[0]);
   return L;
 }
 
@@ -89,6 +130,29 @@ export function leafToClip(obj, q) {
   return back ? [p[0] - q[0], p[1] + q[1], p[2] - q[2]] : [p[0] + q[0], p[1] + q[1], p[2] + q[2]];
 }
 
+/** The width the clip's door is made for: a leaf's (door.W), a double's opening (double.W). */
+export const madeWidth = (type) => (type === 'doorDouble' ? RULES.double?.W ?? 1.8 : RULES.door.W);
+
+/**
+ * The door's pivot in the clip's frame for a leaf (a double: its opening) W m wide, by its object.widen (WP-DOORS2: wider
+ * leaves stood at by their own width): free, the hinge moved away along the shut leaf (he keeps his place in from its
+ * handle); openEnd, back along the open leaf (its free end, the handle, where the clip has it); middle, a double's two
+ * hinges out by half each (he keeps the middle); hinge (or none), as the clip has it.
+ */
+export function pivotFor(name, W = null) {
+  const C = clipObjectOf(name);
+  const ob = C?.object ?? {};
+  const p = (ob.pivot ?? ob.at ?? [0, 0, 0]).slice();
+  const T = ob.type;
+  if (W == null || !(T === 'door' || T === 'doorSliding' || T === 'doorDouble')) return p;
+  const dW = W - madeWidth(T);
+  const dir = Math.abs(num(ob.turn) % 360) === 180 ? -1 : 1;
+  if (ob.widen === 'free') p[0] -= dW * dir;
+  else if (ob.widen === 'middle') p[0] -= (dW / 2) * dir;
+  else if (ob.widen === 'openEnd') p[2] -= dW * dir;
+  return p;
+}
+
 /** Which face of the leaf he is on at the clip's start (−1: the side it swings away from, +1: the side it swings to). */
 function faceSide(obj) {
   const p = obj?.pivot ?? [0, 0, 0];
@@ -98,35 +162,80 @@ function faceSide(obj) {
   return Math.sign(z) || -1;
 }
 
-/** The door's handle at t in his frame at t (the clip's frame less his travel), or null (no door). */
-export function handleAt(name, t) {
+/**
+ * A grip on the door's leaf at openness u, in the leaf's frame: the hand's (hand.r along the leaf from its hinge, default
+ * the handle; hand.y high, default the handle's), on the face he is on. A double: leaf L hinged at x 0, R at its far side,
+ * each W / 2 wide, both swinging to +z. → [x, y, z]
+ */
+export function gripOnLeaf(type, u, H = {}, side = -1, W = null) {
+  const D = RULES.door;
+  const Wl = type === 'doorDouble' ? (W ?? madeWidth(type)) / 2 : W ?? D.W;
+  const r = H.r ?? Wl - D.handleIn;
+  const y = H.y ?? D.handleY;
+  const f = side * D.face;
+  if (type === 'doorSliding') return [r - D.slide * Wl * u, y, f];
+  const a = D.openAngle * u;
+  const q = [r * Math.cos(a) - f * Math.sin(a), y, r * Math.sin(a) + f * Math.cos(a)];
+  if (type === 'doorDouble' && H.leaf === 'R') q[0] = 2 * Wl - q[0];
+  return q;
+}
+
+/**
+ * The door's handle at t in his frame at t (the clip's frame less his travel), or null (no door). o: { W (the leaf's or
+ * the double's width: the clip's own by default), hand ('hand' or 'hand2': whose grip) }.
+ */
+export function handleAt(name, t, o = {}) {
   const C = clipObjectOf(name);
   const T = C?.object?.type;
-  if (T !== 'door' && T !== 'doorSliding') return null;
-  const D = RULES.door;
-  const u = keyAt(C.open, t);
-  const r = D.W - D.handleIn;
-  const f = faceSide(C.object) * D.face;
-  let q;
-  if (T === 'door') {
-    const a = D.openAngle * u;
-    q = [r * Math.cos(a) - f * Math.sin(a), D.handleY, r * Math.sin(a) + f * Math.cos(a)];
-  } else q = [r - D.slide * D.W * u, D.handleY, f];
-  const p = leafToClip(C.object, q);
+  if (T !== 'door' && T !== 'doorSliding' && T !== 'doorDouble') return null;
+  const H = C[o.hand ?? 'hand'] ?? {};
+  const q = gripOnLeaf(T, keyAt(C.open, t), H, faceSide(C.object), o.W ?? null);
+  const p = leafToClip({ ...C.object, pivot: pivotFor(name, o.W ?? null) }, q);
   const [tx, tz] = travelAt(C.travel, t);
   return [p[0] - tx, p[1], p[2] - tz];
 }
 
-/** The wrist's target at t: the handle, within the arm's reach of his shoulder, and how much the hand is on it. */
-export function handTarget(name, t) {
+/** A hand's target at t: the grip, within the arm's reach of his shoulder, and how much the hand is on it. */
+function targetOf(name, t, which, o = {}) {
   const C = clipObjectOf(name);
-  const h = handleAt(name, t);
-  if (!C?.hand || !h) return null;
-  const s = C.hand.s === 'R' ? 'R' : 'L';
+  const Hs = C?.[which];
+  const h = Hs ? handleAt(name, t, { ...o, hand: which }) : null;
+  if (!h) return null;
+  const s = Hs.s === 'R' ? 'R' : 'L';
+  const reach = RULES.reach ?? 0.66;
   const [sx, sy] = RULES.shoulder ?? [0.19, 1.42];
   const sh = [s === 'L' ? sx : -sx, sy, 0];
   const d = [h[0] - sh[0], h[1] - sh[1], h[2] - sh[2]];
   const L = Math.hypot(d[0], d[1], d[2]) || 1;
-  const k = Math.min(1, (RULES.reach ?? 0.66) / L);
-  return { s, p: [sh[0] + d[0] * k, sh[1] + d[1] * k, sh[2] + d[2] * k], w: Math.max(0, Math.min(1, keyAt(C.hand.w, t))) * (k < 1 ? Math.max(0, 1 - (L - (RULES.reach ?? 0.66)) * 3) : 1) };
+  const k = Math.min(1, reach / L);
+  const w = Math.max(0, Math.min(1, keyAt(Hs.w, t))) * (k < 1 ? Math.max(0, 1 - (L - reach) * 3) : 1);
+  return { s, p: [sh[0] + d[0] * k, sh[1] + d[1] * k, sh[2] + d[2] * k], w, leaf: Hs.leaf ?? null, grip: h };
+}
+
+/** The wrist's target at t: the handle, within the arm's reach of his shoulder, and how much the hand is on it. */
+export function handTarget(name, t, o = {}) {
+  const r = targetOf(name, t, 'hand', o);
+  return r ? { s: r.s, p: r.p, w: r.w } : null;
+}
+
+/** Every hand's target at t (a double door's two): [{ s, p, w, leaf, grip }]. */
+export function handTargets(name, t, o = {}) {
+  return ['hand', 'hand2'].map((h) => targetOf(name, t, h, o)).filter(Boolean);
+}
+
+/**
+ * A car clip's part clip on vehicle kind (the scene's own: car, suv, van; rules vehicles): its partClip's kind swapped
+ * (car.getIn → suv.getIn), its stretch (from, span) scaled by the two clips' lengths (lengths: id → s, the caller's: the
+ * rig's part clips). → { id, from, span } or null.
+ */
+export function vehicleClip(name, kind = 'car', lengths = () => null) {
+  const C = clipObjectOf(name);
+  const ob = C?.object;
+  if (ob?.type !== 'car' || !ob.partClip) return null;
+  const [k0, rest] = String(ob.partClip).split('.');
+  const kind2 = (RULES.vehicles ?? ['car']).includes(kind) ? kind : k0;
+  const id = kind2 === k0 ? ob.partClip : `${kind2}.${rest}`;
+  const L0 = lengths(ob.partClip), L1 = lengths(id);
+  const k = L0 > 0 && L1 > 0 ? L1 / L0 : 1;
+  return { id, kind: kind2, from: (ob.from ?? 0) * k, span: ob.span != null ? ob.span * k : null };
 }

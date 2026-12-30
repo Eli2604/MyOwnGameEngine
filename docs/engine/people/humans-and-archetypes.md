@@ -141,20 +141,51 @@ missing? While climbers do enter and leave the gym?" A person at a shut door in 
 - **Locked or held**: he waits at it (`giveUp` s), then goes round (his route planned again).
 - **Where**: the climbing gym's members, in and out by its front door (sim/climbGym.js `gymDoor`; a door left open swings
   shut by its closer after `closer` s, as the player's does), and the world's people walking a route through a shut door
-  (ai/enemies.js `move`, at a walk; in a hurry or alerted they shove it open as before).
-- **Numbers**: src/files/rules/doorWalk.json (trigger, approach, turn, closeChance, closer, giveUp), the clips' geometry and
-  timing src/files/rules/clipObjects.json (the door they are made for, the stand, the handle, the open, travel and hand
-  tracks).
+  (ai/enemies.js `move`, at a walk; in a hurry or alerted they shove it open as before). Stage 2 (WP-DOORS2):
+  - **squads** (ai/squad.js `doorOnHisWay`, `doorStep`): their nav grid takes an unlocked shut door for no wall
+    (`squads.passDoors`; sim/simulation.js `navSolid`, as the guards' routes do); on a routine move at a walk a man
+    walks through it by its handle (the points of his path behind him passed after); alerted, running or crawling he
+    shoves it open as he comes to it (`squads.shoveReach` m). A door they leave open the squad shuts after
+    `squads.closer` s, nobody in it. Locked or held: his way reported shut (ai/blockedWay.js), the squad goes round.
+  - **the city's residents** near the camera (world/life/life.js `residentDoorAhead`, `stepResidentDoor`): a shut door
+    of the world on the walk, its door mark `residents.lead` m ahead; the walk's clock held while he goes through, then
+    on from where it left him. The same resident closes the same doors (a seed of his). A fast clock opens it as before.
+  - **the house's family and every actor** (sim/acts.js: a shut door across an act's walk to its place, the act's clock
+    held meanwhile; a run goes on as before): a member going to a seat or to another room. The actor's act `visit`
+    (models/actor.js) goes to the target and back again and again, through the doors between.
+- **Double doors** (WP-DOORS2): a door whose rig is `double` (a building file's door point `rig`, or the ctx's `rigs`:
+  the temple's great door; rig/rigParts.js `doorDouble`) is drawn as two leaves of half its width, hinged at its two
+  sides, swinging open together (render/doors.js). He opens both from its middle with both hands: pushed
+  (`doorPushDouble`) or pulled with a step back clear of their swing (`doorPullDouble`); a hand on each leaf's handle
+  (the clip's `hand` and `hand2`, sim/clipObjects.js `handTargets`; in the world each hand on its grip by the clip,
+  `touchHand`). Behind him it is left to its closer (no clip closes two leaves at once).
+- **Leaves of any width** (WP-DOORS2): each clip says how its door is laid for another width (clipObjects.json
+  `widen`, sim/clipObjects.js `pivotFor`): the open clips keep him in from the handle (`free`), a double in its middle
+  (`middle`), the push's close keeps the open leaf's free end where the clip has it (`openEnd`), the far side's and the
+  sliding closes are laid by the hinge (`hinge`). Before the close clip he walks to where it starts for this leaf
+  (when that is more than `reposition` m off: the gym's 2.2 m door, some 1.7 m).
+- **A pulled door shut behind him from the far side** (WP-DOORS2, `doorCloseL`): through, he steps back into the doorway,
+  takes the leaf with his left hand 0.4 m from its hinge (`hand.r`, higher than the handle: `hand.y`), pulls it to and
+  steps away as it shuts. A door he pulled is now closed behind him as often as one he pushed (`closeChance`).
+- **Numbers**: src/files/rules/doorWalk.json (trigger, approach, turn, closeChance, closer, giveUp, reposition, squads,
+  residents), the clips' geometry and timing src/files/rules/clipObjects.json (the door they are made for, the double,
+  the stand, the handle, the open, travel and hand tracks, `widen`).
 - **In the Rig**: the clips are among the Clips; each shows its door in its wall, opening and closing with it
   ([clips that keep their object](../editor/animation-editor.md#clips-that-keep-their-object)).
 
 **Files:** `src/sim/doorWalk.js`, `src/sim/clipObjects.js`, `src/files/rules/doorWalk.json`,
 `src/files/rules/clipObjects.json`, `src/operator/rig.js` (`doorPose`, `DOOR_CLIPS`), `src/sim/climbGym.js` (`gymDoor`),
-`src/ai/enemies.js` (`move`), `src/render/enemies.js`
+`src/ai/enemies.js` (`move`), `src/render/enemies.js`; stage 2: `src/ai/squad.js` (`doorOnHisWay`, `doorStep`,
+`doorClosers`), `src/sim/simulation.js` (the squad host's `doorSim`, `navSolid`), `src/world/life/life.js`
+(`residentDoorAhead`, `stepResidentDoor`), `src/sim/acts.js` (`visit`), `src/models/actor.js`, `src/render/doors.js`
+(the double's two leaves), `src/models/buildingFile.js` (`rigs`), `src/models/temple.js`
 
-**Limits:** the door the clips are made for is 1 m wide; a wider leaf (the gym's 2.2 m glass door) is stood before in
-from its handle and the IK takes the hand there, the clip's own target being the 1 m door's. Squads (ai/squad.js), the
-city's residents and the house's family do not use it yet (stage 2). Double doors are taken by one leaf.
+`doorPose` (operator/rig.js) put the hand's target in `LTW` / `RTW` in stage 1, which the pose does not read (its
+wrists are `lTW` / `rTW`): the door clips' hands only reached the handle by the world's IK. Stage 2 sets the real keys.
+
+**Limits:** see [known limitations › people](../known-limitations.md): the figure's own clip is made for a 1 m leaf (a
+1.8 m double); the world's IK takes the hand to a wider one's handle. A double door is not closed behind by hand. The
+furnished house's doorways have no leaves, so its family walks through none there.
 
 ## Sculpted for the role
 

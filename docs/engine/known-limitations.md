@@ -166,13 +166,24 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The bandages' shared shapes** (one per body mesh and entry, at most 256) are kept while the body mesh lives; a crowd
   of many different bandages on many different bodies fits each one's own.
 - **The crowd's instanced rung draws no bandage** (ladder crowd: none): only the figures drawn one by one show them.
-- **The door walk-through's clips are made for a 1 m leaf** (WP-SKILLDOOR, `clipObjects.json` door.W): on a wider leaf
-  the hand reaches the handle by IK (clamped to his reach), but he stands where a 1 m door's handle would be. A double
-  door is opened by one leaf. Squads on the march, the city's residents and the family do not use the walk-through yet
-  (the enemies' AI and the gym's climbers do); far away (past `handReach.json` lod.maxRung) the door just swings,
-  without hand IK.
-- **The Rig's clip objects are stand-ins** (WP-SKILLDOOR): the curtain is a rail and panels, not the library's cloth
-  curtain; the car is the car rig only (not the suv or van the scene may hold).
+- **The door walk-through's figure clips are made for a 1 m leaf** (WP-SKILLDOOR, WP-DOORS2; `clipObjects.json` door.W,
+  double.W 1.8 m): he stands at any leaf by its own width and the world's IK takes his hand to its handle (on the close
+  rungs: past `handReach.json` lod.maxRung the door just swings), but the clip's own wrist target is the 1 m leaf's, so
+  far off on a wider leaf the hand is off the handle as the leaf swings. One clip is baked per name: a width per door
+  would be a clip per door.
+- **A double door is not closed behind by hand** (WP-DOORS2): both leaves are opened together; behind him it is left to
+  its closer (the squad's, the city's, the gym's; the enemies' `closeBehind`). Each leaf's hand is on its grip by the
+  clip, not following the drawn leaf (one `doorTouch` a man).
+- **The house's family walks through no door in the furnished house** (WP-DOORS2): its doorways and front door are
+  openings without leaves (furnishedHouseDesign.js); the walk-through is there for any shut door across an actor's
+  walk (`visit`, a seat), e.g. a village house's.
+- **The city's residents walk through doors only at the world's pace** (WP-DOORS2): with the clock over 1.5× (and far
+  from the camera) the door opens as they pass, as before. Squads shove a door open when alerted, running or crawling.
+- **The clip editor's object tracks move the stage's object, not the baked figure clip** (WP-DOORS2): the figure's door
+  clips are made from clipObjects.json as the page loads; an edit kept in this browser shapes the figure's clip after the
+  page is opened again only where the clip is made after the Rig mounts. Copy it into the rules (⧉ As JSON) to keep it.
+- **The Rig's curtain is the library's Curtains object** (WP-DOORS2): its cloth is gathered by a scale towards his left,
+  not draped (the world's curtains, models/clothWorks.js, are simulated cloth).
 
 ## Weapons
 

@@ -71,6 +71,7 @@ import { recoilSpec, GUNS } from '../ai/recoil.js';
 import { HANDLING, PRIMARIES, whyNot, carried } from '../ai/weapons.js';
 import { whyNot as skillWhyNot, presetTree } from '../ai/skills.js';
 import { clipObjectPreview } from './clipObjectPreview.js';
+import { clipObjectEdits, loadClipObjectEdits } from './clipObjectEdits.js';
 import { ARCHETYPES, ARCHETYPE_KEYS, archetypeKit } from '../ai/archetypes.js';
 import { openSkillsOverlay, openAnimsOverlay, openAnimEditor, drawTreeSummary } from './overlays.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
@@ -2867,6 +2868,10 @@ export function mountRig(root, opts = {}) {
         }
       },
       back: () => openAnims(),
+      // (a clip that keeps its object, a door, a curtain: its tracks keyed here, the stage's object moving by them at once;
+      // FEAT-456 WP-DOORS2, rig/clipObjectEdits.js)
+      objectTracks: clipObjectEdits(id),
+      objectChanged: () => clipObj?.update(selected),
       ...docked(() => closeAnimEdit()),
     });
     applyAnim(e);
@@ -4628,7 +4633,19 @@ export function mountRig(root, opts = {}) {
   // (FEAT-456 WP-SKILLDOOR: the object a clip keeps, the curtain, the door in its wall, the car, drawn with it and moving
   // with it while the picked person plays it: rig/clipObjectPreview.js)
   // eslint-disable-next-line no-var
-  var clipObj = clipObjectPreview(scene);
+  // (the car clips on the scene's own vehicle: the car, suv or van last on the parts pane or the vehicles' stage, else the
+  // person's squad's; WP-DOORS2)
+  // (the object tracks edited in the clip editor and kept in this browser, over the rules': rig/clipObjectEdits.js)
+  loadClipObjectEdits();
+  var clipObj = clipObjectPreview(scene, {
+    vehicle: () => {
+      const V = ['car', 'suv', 'van'];
+      if (V.includes(partsRig?.kind)) return partsRig.kind;
+      if (V.includes(vehicleRig?.kind)) return vehicleRig.kind;
+      const sv = selected?.d?.vehicle ?? selected?.vehicle;
+      return sv === 'jeep' ? 'car' : V.includes(sv) ? sv : null;
+    },
+  });
   globalThis.__rigClipObject = clipObj;
   // (a flyer's mass is not here: its rig file's, WP-B; benchTarget's T.mass reads it)
   const KIND_MASS = { human: 80, dog: 30, animal: 300, car: 1200, jet: 12000, boat: 650, rowBoat: 180, tank: 62000, suv: 2000, van: 2500 };

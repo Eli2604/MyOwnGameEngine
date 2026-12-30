@@ -117,6 +117,7 @@ import { stepFairground } from './fairground.js';
 import { stepClothWorld, bladeStroke, clothAhead } from './clothCut.js';
 import { sheetAhead, bargeBlocked, bargeSlowK } from './crush.js';
 import { nearestDoor } from './doors.js';
+import { DOOR_WALK } from './doorWalk.js';
 import { stepSignalFlares, considerFlares } from './signalFlares.js';
 import { lowerRope } from '../ai/ropeTeam.js';
 import { isDark, ambientLight, beamsIn, LOUDNESS, emitSound, wildCall } from '../ai/perception.js';
@@ -2464,6 +2465,18 @@ export class Simulation {
       rappel: (m, dir) => lowerRope(ai, m, dir),
       // "this way is blocked" (ai/blockedWay.js): a door closed and locked just ahead; a place too
       // hot or smoky to go through (the guard AI's hazard: heat, flames, smoke); loose debris
+      // (the doors they walk through: sim/doorWalk.js, ai/squad.js doorOnHisWay; FEAT-456 WP-DOORS2) and their nav grid
+      // taking an unlocked shut door for no wall (doorWalk.json squads.passDoors), as the guards' routes do
+      doorSim: () => this,
+      navSolid: (x, y, z) => {
+        const A = this.ai, was = A.passDoors;
+        A.passDoors = DOOR_WALK.squads?.passDoors !== false;
+        try {
+          return A.solidAt(x, y, z);
+        } finally {
+          A.passDoors = was;
+        }
+      },
       doorAhead: (p, q) => {
         const k = nearestDoor(w, [q[0], q[1] + 1, q[2]], 1.2);
         const d = k >= 0 ? w.doors[k] : null;
