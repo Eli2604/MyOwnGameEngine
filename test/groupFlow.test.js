@@ -273,7 +273,7 @@ test('riot.js reads riot.json: its numbers unchanged', () => {
   assert.deepEqual(RIOT, {
     size: 60, gather: 60, call: 45, march: 0.7, chant: 4, vandal: 15, vans: [2, 4], perVan: 4, gap: 1.3,
     advance: 0.45, hold: 9, gasEvery: 25, gasR: 9, gasT: 45, snatch: 15, throwEvery: [3, 9], dispersed: 0.2, fewest: 3, gone: 85,
-    tire: 2400, endAfter: 20, chantLoud: 120, chantDb: 90,
+    tire: 2400, endAfter: 20, chantLoud: 120, chantDb: 90, rampageAfter: 20, firesAfter: 45,
   });
   assert.deepEqual(SHUTTER, { width: 7, height: 3.2, down: 8, reopen: 1800 });
   assert.deepEqual(RIOT_PHASES, ['gathering', 'marching', 'rampage', 'fires', 'confront', 'dispersed']);

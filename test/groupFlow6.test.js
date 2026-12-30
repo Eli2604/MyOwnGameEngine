@@ -201,8 +201,18 @@ test('cityAlarm.json: a crash and a fall dangers of their own (nobody runs, onlo
 function crashRun(driver) {
   const { sim, city } = town({ alarmDriver: driver, policeDriver: driver }, 15);
   run(sim, 300);
-  const r = city.residents.find((q) => q.inCar && !q.ctl && !q.dead && q.inCar.state === 'drive');
-  if (!r) return { none: true };
+  // (a resident at the wheel of a car on the road: in this 300 m town the residents seldom drive (only trips over ~170 m,
+  // life.js tripLegs), so one is seated in a moving car as life.js startDrive seats him: r.inCar)
+  let r = city.residents.find((q) => q.inCar && !q.ctl && !q.dead && q.inCar.state === 'drive');
+  if (!r) {
+    // (where someone out of doors on foot is within its reach: he sees it and calls)
+    const afoot = city.residents.filter((x) => !x.dead && !x.ctl && !x.inside && !x.inBus && !x.inCar && x.trip?.legs?.[x.trip.li]?.kind !== 'drive');
+    const seen = (q) => afoot.some((x) => { const w = posNow(city, x); return Math.hypot(w[0] - q.x, w[2] - q.z) < ALARM.reach.crash * 0.8; });
+    const c = city.cars.find((q) => q.state === 'drive' && (q.kind === 'car' || q.kind === 'suv') && !q.police && !q.patrol && !q.emergency && !city.residents.some((x) => x.inCar === q) && seen(q));
+    r = city.residents.find((q) => q.age === 'adult' && !q.ctl && !q.dead && !q.inCar && !q.felon);
+    if (!c || !r) return { none: true };
+    r.inCar = c;
+  }
   const car = r.inCar;
   sim.world.events.push({ type: 'crash', pos: [car.x, city.S.y, car.z], time: sim.world.time, dv: 12, u0: 14, name: 'a car' });
   step(sim);
@@ -220,8 +230,8 @@ test('a car crash: a danger, nobody runs, onlookers, an ambulance and the police
   const a = crashRun('code');
   assert.ok(!a.none, 'a resident at the wheel');
   assert.ok(a.I, 'a danger: crash');
-  assert.ok(a.I[1].includes('ambulance') && a.I[1].includes('police'), a.I[1]);
-  assert.equal(a.I[2], true, 'the hurt is its driver');
+  assert.ok(a.I[1].includes('ambulance') && a.I[1].includes('police'), `called: ${a.I[1]}`);
+  assert.equal(a.I[2], true, `the hurt is its driver: ${JSON.stringify(a)}`);
   assert.deepEqual(a.r, ['hurt', true, 'downed'], 'out of his car, down');
   assert.deepEqual(a.car, ['stop', true], 'the wreck stopped, to be towed');
   assert.equal(a.fled, 0, 'nobody runs from a crash');
