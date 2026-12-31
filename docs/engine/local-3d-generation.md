@@ -924,7 +924,7 @@ photo and every run stay on this machine (`runs/scriptrun2/`); the tests use the
   torsoWidths`, `pictureSubject.json person.torso`) and the made body fitted to them with `sim/measure.js` (`solveSizing` on
   chest, waist and hips, then her chest's fat for the bust over the under-bust: `fitTorso`; `personFromPicture.mjs
   torsoFit`). Two checks in the shape step: the bust and hips within 2 cm of the picture's, the bust over the under-bust
-  within 0.03 (the photo's run: 1.09 wanted, 1.082 made; before 0.983).
+  within 0.03.
 - **Her hair.** A long loose wave is no longer drawn as the corkscrew (`hairCards.json curly.minWave`); the ends' colour
   lifted from the roots' (`segment.hair.tipLift`: the photo's lighter ends, paler than the median pixel), the groom less
   clumped.

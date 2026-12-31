@@ -541,15 +541,15 @@ what happens, why, and where the code is. What is simply not built yet is in [th
     a bare shoulder in the dress's colour also reads as a strap, and a halter is told from straps by where the strap's
     pixels lean (towards the neck), so a strap seen at a slant can read as a halter.
   - Her bust, under-bust, waist and hips are read as widths across from the front (the arms beside her can widen them; the
-    depth is not seen); the body's frame has its limits (`torsoW` at its narrowest, her waist came out 3 cm wider than
-    the photo's).
+    depth is not seen); the body's frame has its limits (`torsoW` at its narrowest, a slim waist comes out wider than
+    the picture's).
   - Her hair's ends take their lighter pixels' colour lifted from the roots' within natural hair's hues (`hairPigment`): a
     pale beige blonde comes out more golden, and the short hair at the hairline (all tip) looks frosted pale.
   - Her skin's pigments are fitted to the photo's lit pixels, not to the light it was taken in (no white balance): a warm
     studio light reads as warmer skin.
   - Jewellery (a necklace, earrings, a ring) is not read.
-  - On the mock's capsule shell (`--mock --shell`) a long dress with heels fails the shell's `pokeMax` check (0.113 of
-    the covered paint through it, 0.1 allowed): the shoe shell and the hems on thin capsules; a real TRELLIS shell of
+  - On the mock's capsule shell (`--mock --shell`) a long dress with heels fails the shell's `pokeMax` check (a little
+    over the 0.1 of the covered paint allowed through it): the shoe shell and the hems on thin capsules; a real TRELLIS shell of
     her is the test.
   - The bench draws about 554 000 triangles (her body at the close rung at 3 m, her hair's strands, their shadows): the
     rules keep full detail at that distance. The runs draw with software WebGL (SwiftShader), so the 0.3-0.7 fps they
