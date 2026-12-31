@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { housePlan, wallPoint, SIDE_N } from '../models/villageHousePlan.js';
+import { housePlan, wallPoint, SIDE_N } from '../world/gen/building/villageHousePlan.js';
 import { Parts, box, boxMinMax, beam, rod, lathe, prism, mat4, tint, lump, clean } from './villageKit.js';
 
 /**

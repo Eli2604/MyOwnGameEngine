@@ -1,20 +1,20 @@
 /**
  * WP-CABLES3 (FEAT-395, 397, 398, 403, 404, 407): cables from curves and edges, hanging, attached points and segments,
- * hooks anywhere, many cables at once; one shared core (models/cableShapes.js, models/curveMath.js) for the Scene
+ * hooks anywhere, many cables at once; one shared core (objects/cableShapes.js, objects/curveMath.js) for the Scene
  * editor's 🔌 Cable tool (a `cable` scene object) and the Objects editor's 🔌 Lines tool (an object's own lines).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import SHAPES from '../src/files/rules/cableShapes.json' with { type: 'json' };
-import { normalizeCurve, curvePolyline, clampedKnots, curveSnapPoints, alongCount } from '../src/models/curveMath.js';
+import { normalizeCurve, curvePolyline, clampedKnots, curveSnapPoints, alongCount } from '../src/objects/curveMath.js';
 import curveModel, { curveOfNode } from '../src/models/curve.js';
 import { MODELS } from '../src/models/index.js';
-import { curveOf, curvePointsOf, pickOnCurve, curveStretchNodes, resolveCableSources, objectToWorld, sceneObjectList } from '../src/models/cableSources.js';
-import { meshEdges, nearestMeshEdge, edgeChain, edgesFromSegments, hangLayout, nearestAlong, insertAt, segmentPins, hangDropEnd } from '../src/models/cableShapes.js';
-import { normalizeCableNode, normalizeHang, cableLocalToWorld } from '../src/models/cableData.js';
+import { curveOf, curvePointsOf, pickOnCurve, curveStretchNodes, resolveCableSources, objectToWorld, sceneObjectList } from '../src/objects/cableSources.js';
+import { meshEdges, nearestMeshEdge, edgeChain, edgesFromSegments, hangLayout, nearestAlong, insertAt, segmentPins, hangDropEnd } from '../src/objects/cableShapes.js';
+import { normalizeCableNode, normalizeHang, cableLocalToWorld } from '../src/files/cableData.js';
 import { compileCableLines } from '../src/models/cable.js';
-import { cableFromCurve, cableFromEdgePoints, createHangingCable, attachCablePoint, detachCablePoint, setCableSegment, insertCableHook, removeCableHookAt, setCableHang, createCableNode, editCablesNodes } from '../src/models/cableCommands.js';
-import { lineWithHook, lineWithoutHook, editObjectLines, objectLinesBuilt, normalizeObjectLine } from '../src/models/objectLines.js';
+import { cableFromCurve, cableFromEdgePoints, createHangingCable, attachCablePoint, detachCablePoint, setCableSegment, insertCableHook, removeCableHookAt, setCableHang, createCableNode, editCablesNodes } from '../src/editor/cableCommands.js';
+import { lineWithHook, lineWithoutHook, editObjectLines, objectLinesBuilt, normalizeObjectLine } from '../src/objects/objectLines.js';
 import { TOOLS, TOOL_NAMES, TOOL_GROUPS, checkArgs, pickToolGroups } from '../src/editor/assistantTools.js';
 import { scenePlans } from '../src/editor/assistantSceneTools.js';
 

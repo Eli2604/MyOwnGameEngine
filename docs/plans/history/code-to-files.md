@@ -573,6 +573,76 @@ The colour noise itself is not in the file: the build's rng is drawn once per ce
   read live by the rails' drawing (render/rail.js), the sea and world/gen/port/coastBake.js; those readers move to the
   file's grid first.
 
+### Stage 8: the not-models to their folders (round 420, WP-MODELFILES8)
+
+**Done on its branch (2026-12-31).** src/models holds the models and the model machinery only. **Moved** (57 modules, git
+mv, every importer, test, tool, worker URL and doc path rewritten; the code itself unchanged but for its imports):
+- the terrain engine and its brushes and characters to **src/world/gen/terrain/**: terrain, terrainLayer, terrainCharacter,
+  terrainHeightmap, terrainRebuild, groundTakeover, surfacePaint, swarmPaint, ivyPaint, dunePaint, dunes, reef, waterPaths,
+  pathStructures, homeSetups (a group's home's set-up on its terrain area), archipelago (the drawn sea floor's heights);
+- the building designs (the authoring side: they write building files) and plans to **src/world/gen/building/**:
+  buildingDesign, houseGenerator, houseParams, furnishedHouseDesign, officeBlockDesign, officeBlockPlan, villageHouseDesign,
+  villageHousePlan, docksDesign, furniture (the rooms' furniture as prims: buildingFile and recordModel call it); the
+  city's to **src/world/gen/city/**: cityBuildingDesign, cityBuildingIds, citySaved; the docks' plan to
+  **src/world/gen/port/docksLayout.js** (the shipyard reads it there: its srcLayout exception gone);
+- the routes to **src/world/transport/routes/**: routeNet, transitRoutes (world/life/life.js's and traffic.js's exceptions gone);
+- the hit zones and the trees' kinds to **src/sim/**: hitZones, humanZones, creatureZones, vehicleZones, treeKinds, with a
+  light's hours, lightWhen (the sim read them all: 17 exceptions gone); an object's light pieces in the world to
+  **src/rig/pieceLightWorld.js** (beside rig/pieceLights.js; sim/lights.js's exception gone);
+- a light's aim and keyframes, the dog's head and the climbing holds (and their worker) to **src/render/**: lightAim,
+  lightAnim, dogHead, climbHolds; teeth and tongues to **src/people/body/**: teethSet, tongueSet (sim/faceSculpt.js's two
+  exceptions gone); the carrier's hull lines to **src/physics/floating/carrierLines.js** (physics/shipCore.js's exception
+  gone);
+- the cable tools' shared core (the scene's Cable tool and the Objects editor's Lines tool both use it), an object's own
+  lines, its coatings and the model library to **src/objects/**: cablePick, cableShapes, cableSources, curveMath,
+  objectLines, coatings, modelLibrary; the cable's data (normalized by the scene files) to **src/files/cableData.js**; the
+  cable commands (the editor's and the assistant's) to **src/editor/cableCommands.js**;
+- the temple's candles, braziers and webs (an authoring helper: makeBuildingFiles.mjs and the tests) to
+  **tools/authoring/templeObject.js**.
+
+srcLayout: 22 exceptions gone, one renamed (world/gen/building/buildingDesign.js → editor/modelStore.js: its bake loads the
+editor's store when a building is baked), none added. **Tables to rules files** (each module reads its file; deep-equal
+to the code's tables, checked as they were written): the zones (src/files/rules/hitZones.json, humanZones.json,
+creatureZones.json, vehicleZones.json), the trees' kinds and growth (treeKinds.json), the office block's plan
+(officeBlockPlan.json), the village houses (villageHouses.json), the house's walls, roofs, frames, eaves and gutters
+(houseParams.json). **The kept generators' numbers to rules files** (their sums stay code, reading them): the climbing gym's
+plan (climbGymPlan.json `layout`: its nodes, ways, the café's tables, the benches, the changing rooms, the desk, the bar,
+the training area, the mats, floors, lights and sign as points, spots, sums of the hall's size and repeats; the props'
+clearances stay in the code, worked out from what they wrap), the docks' plan (docksPlan.json: the quay's size, the slip,
+the dock road's ways, the saw pit, the brow, the lanterns, sheers and crane, the yard's stacks, steam box, rope walk, shed,
+forge, office, cart, master, captain, store and stations, sums of the quay's level and the berth), a city station's plan
+(railStation.json: the footbridge's stairs, deck and lift towers, the benches, counter and machines), the rowing boat's
+plain numbers (rowBoat.json: a person's and an oar's weight, the rowlocks, the oars, the rig's and the outboard's
+weights), the city building's labels, curtain colours, door and stair portals and a room's fire (cityBuilding.json), an
+imported object's (importedObject.json) and a placed group's (groupExpand.json: a squad's least size, a dog's skills and
+health, an ape troop's count and range, a school's).
+
+Built the same, compared with a throwaway script against the merged branch before the work (every model's defaults and
+parameter list at 0.25 and 0.1 m voxels, the 2440 distinct placements in public/ at their world's voxel size and one more,
+every example scene and every zone of a scene of zones built whole by the voxelizer: 5531 + 442 cases, every prim,
+record, custom shape's source and world array hashed): all identical. The moved generators' outputs compared directly
+too (the docks' plan at 48 levels and berths, the gym's at 49 sizes, the station's at 162 plans, the boats at 48 builds
+with their hulls' tests sampled).
+
+**Left, with the reason:**
+- **The models still code**: tree, treeGrowth, treeObjects, treeFoot, crownForm, vegetation, climbRock (the user's
+  decision 2026-12-19: trees, plants and the climbing rock stay procedural; their kinds' table is now treeKinds.json, the
+  crowns' crowns.json; what stays are the generators' hand-shaped forms and coefficients), rope, cable and curve (swept
+  along the placement's own path), carrier (the flight deck and its children), droneCamp, villageProp, cityBuilding (the
+  reasons of stage 3), surveillance (its cameras, cabinets, racks, monitors and mirrors: stage 6's "layouts with parameters"
+  not yet made), landingStage (the signpost and the landing stage, laid by the boat's hull code), portCoast (stage 7: its
+  surface is read live by the rails' drawing, the sea and the coast bake). FEAT-200's left work.
+- **The terrain engine's own tables** (world/gen/terrain: SURFACES, AREA_PARAMS, DEFAULT_AREAS, the brushes' kinds and
+  defaults, PATH_STRUCTURES): the Terrain editor's parameter specs and option lists, read by its panels as they are; a
+  rules file of them is the editor's change to make.
+- **The kept generators' shape code**: the docks' brow and slip ribs (voxel tests), the boat's hull inside, stripe,
+  floorboards and thwarts (voxel tests on its lines, their proportions of its length and beam), the gym's props' clearances,
+  a station's stair maths, the streets' layout choice (no numbers of its own: its defaults are its model file's).
+- **The sim's imports of the model machinery**: sim/createSimulation.js, bake.js, patches.js and prebuild.worker.js build a
+  world through the voxelizer, models/index.js, composite.js, buildingFile.js and cityBuilding.js; player/flight.js,
+  world/transport/sea/voyages.js the voxelizer; player/climb.js the climbing rock: a world builder under sim/ (FEAT-234) is
+  their fix, not a move of the models.
+
 **The 201 files of src/models after stage 1**, by kind, and the plan for each (counts: 27 over baked files, 45
 records, 29 small props, 8 places, 6 vehicles, 10 lands, 6 networks and cloth, 45 not models, 25 kept in code):
 
@@ -582,22 +652,22 @@ records, 29 small props, 8 places, 6 vehicles, 10 lands, 6 networks and cloth, 4
 | **Param list over an entry or layout** (12) | brazier, deck, droneCamp, furnishedHouse, house, mill, officeBlock, smithy, temple, villageHouse, villageProp, cityBuilding | params into the entry's `params` (the layout models' way) or a model file; their fires, lights and doors as hooks; the .js deleted (stage 3). Done (round 415): nine model files; droneCamp, villageProp and cityBuilding kept, the reasons above |
 | **Mixed** (3) | carrier (carrierBelow a file; the jet and the flight deck lay 16 shapes), militaryBase (four files; blast walls and roads any length), surveillance (the guarded office a file; cameras, cabinets, racks, monitors, mirrors 10 shapes) | the files' halves **done in stage 2** (model files: carrierBelow, hqBuilding, barracks, helipad, guardPost, guardedOffice); the rest as layouts with parameters (the brazier's way: a library object for any value, stage 6). Done (round 418, 6a): the jet; (round 445, 6b) the blast wall and the road, militaryBase.js deleted |
 | **Records, no voxels** (45: a placement that makes agents, zones or drawn things) | actor, agentGroup, animal, apes, camera, campPatrol, cavalry, climber, dog, dragon, enemy, fightPair, flowerBed, formation, furniturePiece, giantSpider, gravityZone, groundCover, groundProp, helicopter, imported, jetFlight, kraken, light, livingRoom, looseProps, monkeys, portrait, scannedProp, seaLife, spiderWeb, spikeStrip, squad, statue, submarine, suv, teaCup, throwPair, timeZone, treeObjects, wallRunner, waterVortex, weatherZone, windHose, windJet | model files with a generic `emit` hook (the record under its key, the placement's parameters in it); the agents' behaviour in their rig and agent files (FEAT-206); the few prims some lay (animal, dog, imported, scannedProp, statue) from their objects (stage 4). Done (round 416): 27 model files with a `records` shape (above); round 438 the other 17 (stage 4b); treeObjects stays code |
-| **Small props laid in code** (29) | alarm, boulder, burner, candelabra, candle, chair, commandPost, couch, crate, deadWood, fence, floodLight, furniture, gasCylinder, grass, gunRest, hedge, impactLab, metalBar, phoenixPerch, rangeTarget, sideTable, torch, trainingDummy, wall, waterJet, window, windTurbine, woodPile | library objects; those sized by their parameters (a wall, a fence, a window, a woodpile) layouts with parameters; their fires and lights hooks (stage 5). Done (round 417): 28 model files with a `shapes` shape (above); furniture not a model (stage 8) |
+| **Small props laid in code** (29) | alarm, boulder, burner, candelabra, candle, chair, commandPost, couch, crate, deadWood, fence, floodLight, furniture, gasCylinder, grass, gunRest, hedge, impactLab, metalBar, phoenixPerch, rangeTarget, sideTable, torch, trainingDummy, wall, waterJet, window, windTurbine, woodPile | library objects; those sized by their parameters (a wall, a fence, a window, a woodpile) layouts with parameters; their fires and lights hooks (stage 5). Done (round 417): 28 model files with a `shapes` shape (above); furniture not a model: moved to world/gen/building (round 420) |
 | **Places laid in code** (8) | campIsland, climbGym, greatHall, officeShell, openSea, solarPark, volcano, voyage | baked files (tools/authoring/primFiles.mjs) or layouts, their behaviour hooks; the places' scenes keep the placement (stage 5). Done (round 417): openSea, officeShell, volcano, solarPark model files of `shapes`; (round 437, 5b) greatHall, climbGym, voyage (with campSite and tavern) model files of `shapes`, the roofs cut shapes; (round 419, stage 7) campIsland a land file |
 | **Vehicles laid in code** (6) | car, motorcycle, rocketTruck, navalLauncher, rowBoat, tank | layouts with parameters per kind (colour, size, load as numbers in the layout), the hull format agreed with the frigate's for the boats (stage 6). Done (round 418, 6a): car, motorcycle and the carrier's jet model files of `shapes`; the tank's and the rocket truck's bodies the car's file; (round 445, 6b) rocketTruck, navalLauncher, tank and rowBoat (with motorBoat, sailBoat, canoe: `paramsFrom`) model files, the boat's hull src/vehicles/boat/rowBoat.js |
 | **Lands** (10) | island, islandFall, fantasyIsland, beach, reef, archipelago, portCoast, wreckCoast, seaRocks, dunes | each land a land file (heights and features: the cenote's record, the waterfall, the canal, the pond, the pier and boats as scene objects), baked by an authoring tool from its parameters and seed (files/landMaps.js already reads the dragon isle's heights); the voxels laid from the file at load (stage 7). Done (round 419): island, campIsland, beach, seaRocks, wreckCoast and fantasyLand (the dragon isle's windows) land files, their generators tools/authoring/lands/; reef, dunes and the archipelago kept, portCoast left ([stage 7](#stage-7-the-lands-round-419-wp-modelfiles7)) |
 | **Networks and cloth** (6) | port, rail, docks, cityStreets, clothWorks, clothesline | the port's kinds, the docks' pieces and the cloth works' curtains, banners, flags, stalls, tents and tarpaulins layouts with parameters; the streets' and the rail's runs laid along the scene's route data by the kept sweep, their numbers in rules (stage 6). Done (round 418, 6a): the port's nine kinds and the docks model files of `shapes` (the docks' plan models/docksLayout.js); (round 445, 6b) the rail's five, the city's streets, the cloth works' seven and the washing line model files of `shapes` (a station's plan world/transport/rail/station.js, a city's layout's choice world/gen/city/streetsLayout.js) |
-| **Not models** (45: tools, data and engine parts in the wrong folder) | cableCommands, cableData, cablePick, cableShapes, cableSources, curveMath; carrierLines, objectLines; buildingDesign, cityBuildingDesign, docksDesign, furnishedHouseDesign, officeBlockDesign, officeBlockPlan, villageHouseDesign, houseGenerator, houseParams; cityBuildingIds, citySaved; hitZones, humanZones, creatureZones, vehicleZones; lightAim, lightAnim, lightWhen, pieceLightWorld; teethSet, tongueSet, dogHead, crownForm; surfacePaint, swarmPaint, ivyPaint, dunePaint, groundTakeover; routeNet, transitRoutes, pathStructures, waterPaths; homeSetups, coatings; modelLibrary; climbHolds, climbHolds.worker | moved to their folders (src-layout.md): the cable tool and designs to editor/ or tools/authoring (they write files), the zones' tables to rig and rules files, lights to render/lights and sim/, teeth, tongue, dog's head and crowns to people/ and creatures/, the paints to editor/brushes, routes to world/transport, homeSetups and coatings to data files, the hull lines to vehicles/ (stage 8) |
+| **Not models** (45: tools, data and engine parts in the wrong folder) | cableCommands, cableData, cablePick, cableShapes, cableSources, curveMath; carrierLines, objectLines; buildingDesign, cityBuildingDesign, docksDesign, furnishedHouseDesign, officeBlockDesign, officeBlockPlan, villageHouseDesign, houseGenerator, houseParams; cityBuildingIds, citySaved; hitZones, humanZones, creatureZones, vehicleZones; lightAim, lightAnim, lightWhen, pieceLightWorld; teethSet, tongueSet, dogHead, crownForm; surfacePaint, swarmPaint, ivyPaint, dunePaint, groundTakeover; routeNet, transitRoutes, pathStructures, waterPaths; homeSetups, coatings; modelLibrary; climbHolds, climbHolds.worker | moved to their folders (src-layout.md): the cable tool and designs to editor/ or tools/authoring (they write files), the zones' tables to rig and rules files, lights to render/lights and sim/, teeth, tongue, dog's head and crowns to people/ and creatures/, the paints to editor/brushes, routes to world/transport, homeSetups and coatings to data files, the hull lines to vehicles/ (stage 8). **Done (round 420, WP-MODELFILES8)**: all 45 and furniture, templeObject, villageHousePlan, docksLayout, treeKinds and the terrain engine moved ([stage 8](#stage-8-the-not-models-to-their-folders-round-420-wp-modelfiles8)) |
 | **Kept in code, with the reason** (25, +1 in stage 2) | voxelizer, primFile, fileModel, layoutModel, buildingFile, composite, index, generatedFiles, meshVoxels, meshTools, util | the engine's loaders: they read the files (no content) |
-| | droneCamp, villageProp, cityBuilding (stage 3) | the camp's ring round any radius with a gap (no polar repeat in the layout format); the props' thirteen kinds built three ways under one type; the city building's furnishing by room and seed and the city's API (the reasons above); their numbers in rules files (droneCamp.json, villageProps.json; the city's in stage 8) |
+| | droneCamp, villageProp, cityBuilding (stage 3) | the camp's ring round any radius with a gap (no polar repeat in the layout format); the props' thirteen kinds built three ways under one type; the city building's furnishing by room and seed and the city's API (the reasons above); their numbers in rules files (droneCamp.json, villageProps.json; the city building's cityBuilding.json, round 420) |
 | | entryModel, modelGenerators (stage 3) | the runner's entry values and the house's generator (an authoring panel that writes files): engine code, no content |
 | | recordModel (stage 4) | the engine code a model file of records names (makers, lists, a shared parameter set, a rules file): engine code, no content; stage 4b added groupExpand and importedObject (the group's reading, an import's test functions), and the men's modules ai/squadMen, guardMen, drillMen |
 | | shapeModel (stage 5) | the engine code a model file of shapes names (makers, lists, rules files): engine code, no content; the window's shape moved to sim/windowShape.js (the sim's, read by render/ too) |
 | | docksLayout (stage 6a, from docks) | the docks' plan shared by the voxels, the drawing and the yard's people (a plan of sums of the level and the berth), and the brow's and the ribs' voxel tests (the reason above) |
 | | vehicles/boat/rowBoat.js, world/transport/rail/station.js, world/gen/city/streetsLayout.js (stage 6b, from rowBoat, rail, cityStreets) | a boat's hull cut by the lines it floats by, with its float record; a station's plan of sums; a city's layout's choice (the reasons above) |
 | | wheelDrawn (stage 2, from waterWorks) | a water wheel's drawn shapes from its numbers and its library entry's wheel block: drawing code the water wheel's model file (`@make`) and the mill share, not a model |
-| | tree, treeKinds, treeFoot, treeGrowth, vegetation, climbRock | the user's decision (2026-12-19): trees, plants and the climbing rock stay procedural; their numbers to rules files (stage 8) |
-| | terrain, terrainLayer, terrainCharacter, terrainHeightmap, terrainRebuild | the terrain engine: it lays a land's voxels from its heightmap and layers (data), sculpted in the editor; to world/gen/terrain (stage 8) |
+| | tree, treeKinds, treeFoot, treeGrowth, vegetation, climbRock | the user's decision (2026-12-19): trees, plants and the climbing rock stay procedural; their numbers to rules files (stage 8: the kinds' table treeKinds.json, moved to sim/treeKinds.js; the generators' forms stay code) |
+| | terrain, terrainLayer, terrainCharacter, terrainHeightmap, terrainRebuild | the terrain engine: it lays a land's voxels from its heightmap and layers (data), sculpted in the editor; to world/gen/terrain (stage 8). Done (round 420) |
 | | rope, cable, curve | swept along the placement's own path between its ends (any run): a file a run would be absurd; their profiles and numbers in rules (cableShapes.json exists) |
 
 **Later stages** (one agent each, rounds 414–420 in [PLAN.md](../PLAN.md), FEAT-200): 2 the twelve `primModel` lists and
@@ -605,7 +675,7 @@ the mixed models' baked halves to model files; 3 the entry and layout models' li
 their tables moved out first; treeObjects stays); 5 the
 small props and the places laid in code (5a done in round 417: 28 props and 4 places; 5b done in round 437: greatHall, climbGym, voyage); 6 the vehicles, the port, docks and cloth works as layouts with parameters (6a done in round 418: the car, the motorcycle, the jet, the port's kinds and the docks; 6b done in round 445: the cloth works, the washing line, the blast walls and roads, the railway, the streets, the rocket truck, the naval launcher, the tank and the boats),
 the networks' sweeps on route data; 7 the lands as land files (the cenote's record into the island's); 8 the not-models
-to their folders and the kept generators' numbers to rules files.
+to their folders and the kept generators' numbers to rules files (done in round 420: [stage 8](#stage-8-the-not-models-to-their-folders-round-420-wp-modelfiles8)).
 
 ## What sets the shape of the work
 

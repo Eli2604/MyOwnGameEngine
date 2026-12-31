@@ -34,7 +34,7 @@ import { groundBeast, groundParted } from '../rig/beastGround.js';
 import { groundProbeOf } from '../operator/groundIK.js';
 import { rigBone, bonesLocal, bonesFromLocal, bonesWorld } from './boneRig.js';
 import { partFigure, partFiguresReady, partFigureSettled, buildParts, lin } from './partFigures.js';
-import { creatureTongueAt, motionLength, tongueSet, CREATURE_TONGUES } from '../models/tongueSet.js';
+import { creatureTongueAt, motionLength, tongueSet, CREATURE_TONGUES } from '../people/body/tongueSet.js';
 import { BeastLimp } from './beastLimp.js';
 import { wearTack, updateTack, dropTack } from './animalTack.js';
 import { noseLeather, noseLeatherLod } from './noseLeather.js';
@@ -1030,7 +1030,7 @@ function poseSnake(F, a, t, dt) {
     const sgn = j ? 1 : -1;
     e.position.set(hd[0] + fz * R * 0.75 * sgn + fx * R * 0.2, hd[1] + R * 0.35, hd[2] - fx * R * 0.75 * sgn + fz * R * 0.2);
   });
-  // (its flick: the snake's tongue set's, FEAT-233 T9, models/tongueSet.js: out and in over its time, a pause, again while it
+  // (its flick: the snake's tongue set's, FEAT-233 T9, people/body/tongueSet.js: out and in over its time, a pause, again while it
   // tastes the air; the forked tip's flicker wagging it)
   const tip = C[0];
   const fl = creatureTongueAt('snake', 'flick', t % (motionLength(tongueSet(CREATURE_TONGUES.snake), 'flick') || 0.21), _tmo);

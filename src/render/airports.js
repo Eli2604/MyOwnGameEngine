@@ -6,7 +6,7 @@ import { lod } from './lod.js';
 import PAVED from '../files/rules/pavedGround.json' with { type: 'json' };
 import { kindGeometry } from './routeTraffic.js';
 import { routeGroundY } from './routeProps.js';
-import { worldTransitRoutes } from '../models/transitRoutes.js';
+import { worldTransitRoutes } from '../world/transport/routes/transitRoutes.js';
 import { routeStops } from '../world/transport/routes/routes.js';
 import { airportLayout } from '../world/transport/air/layout.js';
 import { aircraftOf } from '../world/transport/air/aircraft.js';
@@ -28,7 +28,7 @@ import { serviceVehicles } from '../world/transport/routes/service.js';
  * asphalt, from afar not a repeated tile (the library's detail by distance); the paint over them: a taxiway's yellow
  * centre line and its lead-in to each stand, a runway's threshold stripes, its dashed centre line, its side stripes and
  * its aiming points (FEAT-302). An airport laid out by its parameters stands the library's terminal
- * (pavedGround.json airport.terminal) on its terminal's footprint. A placed 📦 airport (models/transitRoutes.js
+ * (pavedGround.json airport.terminal) on its terminal's footprint. A placed 📦 airport (world/transport/routes/transitRoutes.js
  * placedAirportRoutes) is drawn on the ground as any; its buildings are its object's, so no terminal, and its route no
  * dashed line.
  *

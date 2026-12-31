@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { landMap } from '../src/files/landMaps.js';
 import { dragonIsleHeight } from '../tools/authoring/lands/dragonIsle.js';
-import { makeArchipelago } from '../src/models/archipelago.js';
+import { makeArchipelago } from '../src/world/gen/terrain/archipelago.js';
 import { landOf, landBed } from '../src/vehicles/ship/frigateWorld.js';
 import { sceneVoyages } from '../src/world/transport/sea/voyages.js';
 import { railLine, TRACK_Z, STATIONS } from '../src/world/transport/rail/line.js';

@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MODELS, resolveParams } from '../src/models/index.js';
-import { terrainField, terrainSwarmRegions, newArea, SURFACE_KEYS } from '../src/models/terrain.js';
-import { layerFor, encodeLayer, decodeLayer, applyStroke } from '../src/models/terrainLayer.js';
-import { reefCell, reefLife, reefTerrain, reefSwarm, REEF_FISH, REEF_SURFACES } from '../src/models/reef.js';
-import { SWARM_SPECIES } from '../src/models/swarmPaint.js';
+import { terrainField, terrainSwarmRegions, newArea, SURFACE_KEYS } from '../src/world/gen/terrain/terrain.js';
+import { layerFor, encodeLayer, decodeLayer, applyStroke } from '../src/world/gen/terrain/terrainLayer.js';
+import { reefCell, reefLife, reefTerrain, reefSwarm, REEF_FISH, REEF_SURFACES } from '../src/world/gen/terrain/reef.js';
+import { SWARM_SPECIES } from '../src/world/gen/terrain/swarmPaint.js';
 import { placeObject } from '../src/models/voxelizer.js';
 import { groundSampler, waterSampler, reefMessage, TOOLS } from '../src/editor/terrainMode.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
@@ -243,7 +243,7 @@ test('a reef laid again in place: its sea-life areas replaced, not doubled, and 
   const life = () => M.schools.length + M.fish.length + M.octopi.length + M.crabs.length;
   assert.ok(life() >= 1);
   const laid = M.laid;
-  // (the ground laid again in a few columns, as models/terrainRebuild.js does after a stroke)
+  // (the ground laid again in a few columns, as world/gen/terrain/terrainRebuild.js does after a stroke)
   placeObject(w, rec, 0, { clip: [0, 0, 3, 3] });
   assert.equal(w.seaSpawns.length, 1, 'replaced, not doubled');
   assert.ok(relaySeaSpawns(w, 0));

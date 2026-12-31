@@ -82,6 +82,13 @@
     "bandana": {
       "yaw": 0.42,
       "y": 0.03,
+      "crown": {
+        "_": "WP-PIRATEKIT3 (the lead's front shot, round 448: only a red band over the top of his crown, his forehead and the front half of his crown bare): the left crown panel's outline (the right one its mirror; sim/clothPattern.js bandana), pts [u, v, bulge] (m: u round his head from his left side, toward the back > 0; v down the head's axis from y), each the start of the edge of edges named alike: crown (over his crown, sewn to the other panel's), back (down the back of his head to the knot, sewn), hem (from the knot over his ear), brow (across his forehead, low: the front hem's middle about 3 cm over his brows' line on the ICT head, dropping toward his temples and still over 1 cm over the ends of his brows), face (up the middle of his forehead, sewn). pin: the edges held snug on his head; seams: the edges sewn to the other panel's.",
+        "pts": [[-0.14, 0, -0.06], [0.08, 0.02, -0.06], [0.11, 0.155, 0.02], [-0.05, 0.108, 0], [-0.2, 0.082, 0]],
+        "edges": ["crown", "back", "hem", "brow", "face"],
+        "pin": ["hem", "brow"],
+        "seams": ["crown", "back", "face"]
+      },
       "knot": { "w": 0.025, "h": 0.035, "y": 0.165, "lift": 0.006 },
       "tails": { "len": 0.17, "tip": 0.012, "spread": 0.02, "notch": 0.012 }
     }

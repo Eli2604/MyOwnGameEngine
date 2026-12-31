@@ -1,5 +1,5 @@
 /**
- * The terrain editor (models/terrain.js) in Edit world: with a terrain selected, its areas in the
+ * The terrain editor (world/gen/terrain/terrain.js) in Edit world: with a terrain selected, its areas in the
  * properties (a list: pick one, move it up or down the stack, duplicate, delete; + Hill, + Pit /
  * lake, + Plateau, + Patch, + Polygon add one where the view looks), the picked area's fields
  * (shape, where, size, turn, height, slope, surface…), and in the view every area's outline
@@ -12,7 +12,7 @@
  */
 import { VEG_KEYS, FORESTS, CROP_FIELDS } from '../models/vegetation.js';
 import * as THREE from 'three';
-import { AREA_PARAMS, SURFACES, DEFAULT_AREAS, newArea, newAreaId, resolveArea, areaPolygon, areaInside, fromArea, terrainAt, PLACE_AREA } from '../models/terrain.js';
+import { AREA_PARAMS, SURFACES, DEFAULT_AREAS, newArea, newAreaId, resolveArea, areaPolygon, areaInside, fromArea, terrainAt, PLACE_AREA } from '../world/gen/terrain/terrain.js';
 import { MODELS, resolveParams } from '../models/index.js';
 import { rotationMatrix } from '../models/composite.js';
 import { norm360 } from './gizmoPose.js';
@@ -20,7 +20,7 @@ import { F_HIDDEN } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
 import { groundAt } from '../sim/ground.js';
 import { el } from '../ui/dom.js';
-import { HOME_SETUPS, setupOptions, normalizeSetup, setupPieces, tweaksToText, textToTweaks, turnXZ } from '../models/homeSetups.js';
+import { HOME_SETUPS, setupOptions, normalizeSetup, setupPieces, tweaksToText, textToTweaks, turnXZ } from '../world/gen/terrain/homeSetups.js';
 
 // (what stands on the ground, not the ground: a tree's crown and trunk, plants)
 const NOT_GROUND = new Set(['leaves', 'needles', 'twigs', 'bark', 'oak', 'pine', 'willow', 'deadWood', 'wood', 'grass', 'kelp', 'seaweed', 'seagrass', 'water']);
@@ -40,7 +40,7 @@ const DEG = 180 / Math.PI;
 const r2 = (v) => +(+v).toFixed(2);
 
 
-/** A place for agents (a home, a patrol area): changes nothing of the ground (models/terrain.js PLACE_AREA). */
+/** A place for agents (a home, a patrol area): changes nothing of the ground (world/gen/terrain/terrain.js PLACE_AREA). */
 export const PLACE_PRESET = PLACE_AREA;
 
 /** New areas from the panel's buttons (centred where the view looks). */
@@ -50,7 +50,7 @@ const PRESETS = {
   Plateau: { name: 'Plateau', shape: 'rectangle', width: 8, depth: 6, height: 1.5, mode: 'level', slope: 1.5, surface: 'rock' },
   Patch: { name: 'Patch', shape: 'ellipse', width: 5, depth: 4, height: 0, slope: 0, surface: 'sand' },
   Polygon: { name: 'Polygon', shape: 'polygon', width: 6, depth: 6, height: 1, slope: 1.5, surface: 'volcanic', points: [[-3, -2], [2.5, -3], [3.5, 1.5], [0, 3.2], [-3.2, 1.2]] },
-  // areas with a character, the forests, the new grounds (PLAN3 CW: models/terrainCharacter.js)
+  // areas with a character, the forests, the new grounds (PLAN3 CW: world/gen/terrain/terrainCharacter.js)
   Volcanic: { name: 'Volcanic', shape: 'ellipse', width: 14, depth: 12, height: 1.5, slope: 4, noise: 0.4, surface: 'keep', character: 'volcanic', heat: 1150, vents: 3 },
   'Snow peak': { name: 'Snow peak', shape: 'ellipse', width: 16, depth: 16, height: 9, slope: 7, noise: 0.6, surface: 'rock', character: 'eternalSnow', snowLine: 4, glacier: 3, snow: 0.6 },
   'Boulder field': { name: 'Boulders', shape: 'ellipse', width: 12, depth: 10, height: 0, slope: 0, surface: 'keep', character: 'boulders', boulders: 10, boulderSize: 1.2, boulderSpread: 0.6 },
@@ -63,9 +63,9 @@ const PRESETS = {
   'Hot spring': { name: 'Hot spring', shape: 'ellipse', width: 5, depth: 4, height: -0.8, slope: 1, surface: 'hotSpring', level: -0.2 },
   Desert: { name: 'Desert', shape: 'rectangle', width: 24, depth: 20, height: 0, slope: 3, surface: 'desert', dunes: 1.5, duneDir: 0 },
   Beach: { name: 'Beach', shape: 'rectangle', width: 16, depth: 10, height: 0, slope: 0, surface: 'beach', beachDrop: 1.6, level: -0.4 },
-  // (a reef, PLAN3 HG: under water only, its bed, crest, zones and sea life: models/reef.js)
+  // (a reef, PLAN3 HG: under water only, its bed, crest, zones and sea life: world/gen/terrain/reef.js)
   Reef: { name: 'Reef', shape: 'ellipse', width: 24, depth: 16, height: 0, slope: 5, surface: 'keep', character: 'reef', reefDepth: 2.5, reefCrest: 1.2, reefLife: 1 },
-  // (the Dunes scene's dunes: models/dunePaint.js; rows across its width, the wind blowing across its depth)
+  // (the Dunes scene's dunes: world/gen/terrain/dunePaint.js; rows across its width, the wind blowing across its depth)
   Dunes: { name: 'Dunes', shape: 'rectangle', width: 26, depth: 26, height: 0, slope: 2, surface: 'keep', character: 'dune', duneSurface: 'sand', duneRows: 3, duneHeight: 1.4, duneBlowout: true, dunePaths: 1, duneMarram: 0.5 },
   'Snow field': { name: 'Snow field', shape: 'ellipse', width: 20, depth: 20, height: 4, slope: 3, noise: 0.3, surface: 'snow', character: 'snow', snowLine: 2, glacier: 2, snow: 0.5, avalanche: 0.5 },
   'Avalanche slope': { name: 'Avalanche slope', shape: 'rectangle', width: 16, depth: 12, height: 6, slope: 4, noise: 0.4, surface: 'snow', character: 'avalanche', snowLine: 1, glacier: 1, snow: 0.6, avalanche: 0.9, lawinePotential: 0.9 },
@@ -351,7 +351,7 @@ export class TerrainEditing {
 
   /* ---------------- a home's set-up (FEAT-251) ---------------- */
   /**
-   * The area as a group's home, set up round its rally point (models/homeSetups.js): none, a campfire, a military camp
+   * The area as a group's home, set up round its rally point (world/gen/terrain/homeSetups.js): none, a campfire, a military camp
    * (the set-up files); the rally point (m from the area's middle, in its frame), the set-up's turn, and its pieces'
    * tweaks (moved, turned, left out). What the last build placed, moved and could not place is said under it.
    */

@@ -93,7 +93,7 @@ test('ids: an old id resolved, a plain name to its id, a scene’s old ids renam
 });
 
 test('an old id still found: the registry, the object’s files, a scene file, the rig files', async () => {
-  const { registerEntries, getEntry } = await import('../src/models/modelLibrary.js');
+  const { registerEntries, getEntry } = await import('../src/objects/modelLibrary.js');
   registerEntries([{ id: 'props/containers/crate', name: 'Wooden crate' }]);
   assert.equal(getEntry('example-crate')?.id, 'props/containers/crate'); // libraryLayout:keep
   const { fileModel } = await import('../src/render/fileModels.js');

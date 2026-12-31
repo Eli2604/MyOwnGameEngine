@@ -2,13 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { normalizeRoute } from '../src/models/terrainLayer.js';
-import { encodeLayer, emptyLayer } from '../src/models/terrainLayer.js';
+import { normalizeRoute } from '../src/world/gen/terrain/terrainLayer.js';
+import { encodeLayer, emptyLayer } from '../src/world/gen/terrain/terrainLayer.js';
 import { addStop, polyline, stationsOf } from '../src/world/transport/routes/routes.js';
 import { makeService, stepService, serviceVehicles } from '../src/world/transport/routes/service.js';
-import { worldTransitRoutes, placedAirportRoutes, stampAirportStation } from '../src/models/transitRoutes.js';
+import { worldTransitRoutes, placedAirportRoutes, stampAirportStation } from '../src/world/transport/routes/transitRoutes.js';
 import { importedParams } from '../src/models/importedObject.js';
-import { normalizeEntry } from '../src/models/modelLibrary.js';
+import { normalizeEntry } from '../src/objects/modelLibrary.js';
 import { airportLayout } from '../src/world/transport/air/layout.js';
 import { aircraftOf, AIR_RULES } from '../src/world/transport/air/aircraft.js';
 import { tuningOf } from '../src/rig/rigTuning.js';
@@ -17,7 +17,7 @@ import { AirportsRenderer } from '../src/render/airports.js';
 /**
  * WP-AIR2's library objects (tools/authoring/makeAirportFiles.mjs): the airliner the plane kind flies, its numbers its
  * rig file's (airliner.rig.json); the regional airport as a 📦 object placed in a scene, an airport station there
- * (models/transitRoutes.js placedAirportRoutes) that a flight can name; its ground drawn in layers, rounded where its
+ * (world/transport/routes/transitRoutes.js placedAirportRoutes) that a flight can name; its ground drawn in layers, rounded where its
  * taxiways join (render/airports.js).
  */
 const H = 3600;

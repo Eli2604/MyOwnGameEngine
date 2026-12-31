@@ -6,19 +6,19 @@
  *
  *   node tools/authoring/makeBuildingFiles.mjs [id …]     (none: all of them)
  *
- * Helpers (src/models/buildingDesign.js, shared with the editor's house generator, models/houseGenerator.js): Building()
+ * Helpers (src/world/gen/building/buildingDesign.js, shared with the editor's house generator, world/gen/building/houseGenerator.js): Building()
  * part, box, hexa (8 corners), prism, gable (a roof's two slopes), plate and wall (round their openings); bakeBuilding.
  * The scenes' houses are written here by the house generator from their parameters (SCENE_HOUSES); the city's
- * buildings by tools/authoring/makeCity.mjs (models/cityBuildingDesign.js, a file a parameter set, their pieces shared).
+ * buildings by tools/authoring/makeCity.mjs (world/gen/city/cityBuildingDesign.js, a file a parameter set, their pieces shared).
  */
-import { Building, bakeBuilding, standBuilding } from '../../src/models/buildingDesign.js';
-import { houseDesign } from '../../src/models/houseGenerator.js';
-import { TEMPLE_FILES } from '../../src/models/templeObject.js';
-import { VILLAGE_HOUSES } from '../../src/models/villageHousePlan.js';
-import { villageHouseDesign, villageShapeDesign, VILLAGE_SHAPES } from '../../src/models/villageHouseDesign.js';
-import { DOCK_DESIGNS } from '../../src/models/docksDesign.js';
-import { furnishedHouseDesign, FURNISHED_HOUSE_FILE } from '../../src/models/furnishedHouseDesign.js';
-import { officeBlockDesign, OFFICE_BLOCK_FILE } from '../../src/models/officeBlockDesign.js';
+import { Building, bakeBuilding, standBuilding } from '../../src/world/gen/building/buildingDesign.js';
+import { houseDesign } from '../../src/world/gen/building/houseGenerator.js';
+import { TEMPLE_FILES } from './templeObject.js';
+import { VILLAGE_HOUSES } from '../../src/world/gen/building/villageHousePlan.js';
+import { villageHouseDesign, villageShapeDesign, VILLAGE_SHAPES } from '../../src/world/gen/building/villageHouseDesign.js';
+import { DOCK_DESIGNS } from '../../src/world/gen/building/docksDesign.js';
+import { furnishedHouseDesign, FURNISHED_HOUSE_FILE } from '../../src/world/gen/building/furnishedHouseDesign.js';
+import { officeBlockDesign, OFFICE_BLOCK_FILE } from '../../src/world/gen/building/officeBlockDesign.js';
 import { readGlbMesh } from '../../src/render/fileModels.js';
 import { writeObject } from '../../scripts/devObjects.mjs';
 import { readFile } from 'node:fs/promises';
@@ -932,7 +932,7 @@ B['buildings/church'] = () => {
   };
 };
 
-// ---- the scenes' houses, written by the house generator from their parameters (models/houseGenerator.js)
+// ---- the scenes' houses, written by the house generator from their parameters (world/gen/building/houseGenerator.js)
 export const SCENE_HOUSES = {
   'buildings/houses/house': [{}, 'House (the generator’s defaults)'],
   'buildings/houses/timber-house': [{ width: 7, depth: 5, wallMaterial: 'wood', roofMaterial: 'wood shingles' }, 'Timber house (the lake street’s)'],
@@ -943,12 +943,12 @@ export const SCENE_HOUSES = {
 for (const [id, [params, name]] of Object.entries(SCENE_HOUSES)) B[id] = () => houseDesign(params, name);
 
 // ---- the harbour village's houses (models/villageHouse.js VILLAGE_HOUSES): their drawing part by part, their voxels
-// from the same parts (models/villageHouseDesign.js); the roofs' repeated pieces stored once (PLAN3 HI group 3)
+// from the same parts (world/gen/building/villageHouseDesign.js); the roofs' repeated pieces stored once (PLAN3 HI group 3)
 for (const key of ['tile', 'shingle', 'ridgeTile']) B[VILLAGE_SHAPES[key]] = () => villageShapeDesign(key);
 for (const [id, [params, name]] of Object.entries(VILLAGE_HOUSES)) B[id] = () => villageHouseDesign(params, name);
 
 // ---- the docks (PLAN3 HI): the quay's points (its bollards, moorings, the brow's foot) and the pieces the yard draws
-// (the spar, the cart, the sheers: render/docks.js buildDockPiece's parts stored part by part; models/docksDesign.js)
+// (the spar, the cart, the sheers: render/docks.js buildDockPiece's parts stored part by part; world/gen/building/docksDesign.js)
 Object.assign(B, DOCK_DESIGNS);
 
 // ---- the furnished house (PLAN3 HI group 5): its parts at their real thickness, its furniture its layout's pieces

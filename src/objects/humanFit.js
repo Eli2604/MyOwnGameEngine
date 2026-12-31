@@ -2,7 +2,7 @@
  * A person's skeleton fitted to a mesh of the library (FEAT-166: a person from a picture, the shell TRELLIS made of
  * it), so the Rig's clips play on it: the operator's bones (operator/rig.js BONES, by the same names: hips, spine,
  * chest, neck, head, upperArmR … footL; no weapon, bag or drone), at the places this mesh has them. An entry's rig
- * (models/modelLibrary.js, as objects/rigFit.js keeps a four-legged one's):
+ * (objects/modelLibrary.js, as objects/rigFit.js keeps a four-legged one's):
  *
  *   { kind: 'human', like: 'person', forward ('+x' | '-x' | '+z' | '-z': where it looks, in its entry's frame), yaw
  *     (rad: turns its frame to the bones', its face along +z), scale (× its entry's size), height, width, depth (m, as

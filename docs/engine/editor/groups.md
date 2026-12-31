@@ -137,7 +137,7 @@ on it); the linked area is drawn green and dashed on the ground while the object
 **Old in-frame areas made places** (round 56, src/ai/placeConvert.js `toWorldAreas`): a placed group of animals
 (a herd, a flock; no men) with no home named keeps its definition's radius or polygon round where it stands, and a
 squad's, a guard post's or a camp patrol's **drawn patrol area** (`patrolArea`, in its own frame) moved with the
-object. The editor now makes each of them a Place area (height 0, the ground kept; models/terrain.js `PLACE_AREA`)
+object. The editor now makes each of them a Place area (height 0, the ground kept; world/gen/terrain/terrain.js `PLACE_AREA`)
 on the terrain the object stands on (else the nearest), at the same world polygon, named *‹name›’s home* or
 *‹name›’s patrol*, its id `area-home-‹k›` / `area-patrol-‹k›` in the object's `homeArea` (the drawn area cleared):
 when a scene is opened and at every rebuild, so it is saved so. From then on the place stays where it is when the
@@ -165,7 +165,7 @@ change is one undo step and rebuilds the scene. Saved in the scene file as the a
 build.
 
 **The set-ups are files** (public/library/setups/: `index.json` lists them, one `<id>.setup.json` each; read by
-src/models/homeSetups.js): a layout of library objects round the rally point (`at` [x, z], `polar` [°, r] or a `ring`
+src/world/gen/terrain/homeSetups.js): a layout of library objects round the rally point (`at` [x, z], `polar` [°, r] or a `ring`
 { r, n, from, span }; `face` centre / out / none; a footprint `radius`; `parts` more objects in its frame), the spots
 the group uses (`sit` on a log, its `foot` the spot in front of it he sits down from and gets up to, `beds` in a tent or on the ground, a tent's `door` { out, in }: a spot outside its
 door and one just inside, `post` a sentry's, `fire`), the fit's numbers (`maxSlope`, `clear`, `tries`, `step`), the

@@ -1,7 +1,7 @@
 import RULES from '../../../files/rules/airports.json' with { type: 'json' };
 import { normalizeAirportLayout, airportLayout, laidOut } from '../../transport/air/layout.js';
 import { stopPlace } from '../../transport/routes/routes.js';
-import { layerFor, encodeLayer, applyRoute, surfaceId, vegId, BARE, polylineNearest } from '../../../models/terrainLayer.js';
+import { layerFor, encodeLayer, applyRoute, surfaceId, vegId, BARE, polylineNearest } from '../terrain/terrainLayer.js';
 
 /**
  * A procedural airport converted into objects (FEAT-269, WP-CITY; the user, 2026-12-24: "a nice procedural airport ...

@@ -1,5 +1,5 @@
 /**
- * The object library (the 📦 Objects module): the model library's entries (models/modelLibrary.js,
+ * The object library (the 📦 Objects module): the model library's entries (objects/modelLibrary.js,
  * kept in IndexedDB by editor/modelStore.js) as named objects, by heading, made, copied, renamed and
  * deleted, and designed ones kept:
  *
@@ -16,7 +16,7 @@
  * .glb written, a texture a region).
  */
 import * as THREE from 'three';
-import { normalizeEntry, newId } from '../models/modelLibrary.js';
+import { normalizeEntry, newId } from './modelLibrary.js';
 import { computeShape, meshParts, entryMatrix, parseModel } from '../models/meshTools.js';
 import { toGeometry, fromObject3D, primitive, voxelBlock, meshBounds, weldExact, triangleCount, vertexCount, PRIMITIVES, CREASE_DEFAULT, defaultRegion, mergeMeshes, cloneMesh } from './design.js';
 import { normalizeLod, normalizeLodSpec, LOD_METHODS, LOD_MAX_LEVELS, DEFAULT_LOD_THRESHOLDS } from './lod.js';

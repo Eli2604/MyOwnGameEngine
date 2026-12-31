@@ -10,7 +10,7 @@ import { worldPlaces, sceneAreaList, findPlace, placeHome, inPlace, areaCorners,
 import { pointInPolygon, drawnPatrol } from '../src/ai/patrol.js';
 import { normalizeGroup, groupParams, inHome, GROUP_PRESETS } from '../src/ai/groups.js';
 import { previewWorld, stepGroup } from '../src/ai/groupBehaviour.js';
-import { newArea } from '../src/models/terrain.js';
+import { newArea } from '../src/world/gen/terrain/terrain.js';
 
 /** A flat terrain with a Place area ("Yard", id area-yard): a 12 × 8 rectangle at (10, -6) of the terrain, turned 30°. */
 const YARD = newArea({ id: 'area-yard', name: 'Yard', shape: 'rectangle', x: 10, z: -6, width: 12, depth: 8, rotation: 30, height: 0, slope: 0, surface: 'keep' });

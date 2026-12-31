@@ -4,7 +4,7 @@
  * figure: the moving head's shapes move them as before); dental braces' brackets placed on each present tooth's front
  * (operator/teethBraces.js builds and moves the mesh). Pure (no three.js). Its numbers: src/files/rules/teethVary.json.
  *
- * A tooth's numbers: his teeth set's slot (models/teethSet.js: turn, along, out, tilt, len, size, state), the face's sliders
+ * A tooth's numbers: his teeth set's slot (people/body/teethSet.js: turn, along, out, tilt, len, size, state), the face's sliders
  * by his seed (teethCrooked, teethUneven), his own per tooth (face.teethEach: { <slot>: { turn, along, out, tilt, len } }, each
  * -1..1: the head editor's tooth picker) and the face's missing teeth (its 20 front teeth, sim/faceSculpt.js; WP-HUMANTEETH the
  * 12 molars behind them too, face.missingBack by the set's slot: every one of the 32 can be missing, folded into its root).
@@ -16,7 +16,7 @@
  *   ictSlot(t), ictToothOf(i)        the ICT tooth t (0..31: each row from his left) ↔ the set's slot i (each row from his right)
  *   normalizeTeethVary(f)            → { teethEach, braces, lipAuto } kept from a face (only what is set)
  *   applyTeethPreset(face, k)        → the face with a teeth preset laid over it
- *   stripSlot(k)                     the face's strip tooth k (0..19) → the set's slot (models/teethSet.js STRIP_SLOTS)
+ *   stripSlot(k)                     the face's strip tooth k (0..19) → the set's slot (people/body/teethSet.js STRIP_SLOTS)
  *   toothMoves(face, ctx, set)       → [32 by slot] { turn rad, along m, out m, tilt rad, len ×, size ×, gone }
  *   movesKey(moves)                  → '' (all as they grow) or a short key for the rest head's cache
  *   applyToothMoves(D, H, moves)     the ICT head's teeth (H head-local at rest) moved in place → H
@@ -38,7 +38,7 @@ const RAD = Math.PI / 180;
 export const TEETH_VARY_FIELDS = Object.fromEntries(Object.entries(TEETH_VARY.fields).map(([k, F]) => [k, { group: 'teeth', label: F.label, min: F.min, max: F.max }]));
 export const BRACES_STYLES = TEETH_VARY.braces.styles;
 export const TEETH_PRESETS = TEETH_VARY.presets;
-/** The face's strip tooth k (0..19: 10 a row, his right first; sim/faceSculpt.js) → the set's slot (models/teethSet.js STRIP_SLOTS: the same). */
+/** The face's strip tooth k (0..19: 10 a row, his right first; sim/faceSculpt.js) → the set's slot (people/body/teethSet.js STRIP_SLOTS: the same). */
 export const stripSlot = (k) => (k < 10 ? k + 3 : k + 9);
 const STRIP = Array.from({ length: 20 }, (_, k) => stripSlot(k));
 /** A tooth's own numbers (face.teethEach): each -1..1. */
@@ -104,7 +104,7 @@ export function applyTeethPreset(face, k) {
 
 const S = TEETH_VARY.slot, CW = TEETH_VARY.classWeight;
 /**
- * Each tooth's moves (by the set's slot, 0..31): his teeth set's (set: resolved, models/teethSet.js teethSet; null none or not read), his
+ * Each tooth's moves (by the set's slot, 0..31): his teeth set's (set: resolved, people/body/teethSet.js teethSet; null none or not read), his
  * seed's crooked and uneven teeth (face.teethCrooked, teethUneven: ctx.seed or face.markSeed the seed), his own
  * (face.teethEach), his missing front teeth (face.missing: the strip's 20) and back teeth (face.missingBack: the set's slots
  * behind them, WP-HUMANTEETH), each list given in place of the set's there. → [{ turn, along, out, tilt (rad, m), len, size (×), gone }].

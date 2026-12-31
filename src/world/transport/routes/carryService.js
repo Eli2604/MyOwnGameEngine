@@ -1,6 +1,6 @@
 /**
  * The service carried from one place of a world of places into the next (FEAT-272, WP-REGION2; no three.js, no DOM).
- * Each place's world runs every line of the world (models/transitRoutes.js placesTransitRoutes: all places' routes in
+ * Each place's world runs every line of the world (world/transport/routes/transitRoutes.js placesTransitRoutes: all places' routes in
  * its frame) with a service of its own (service.js stepTransit). One begun from the clock (warmService) puts the
  * vehicles where the timetable has them, but not as the place you came from had them: a train two minutes late, a
  * flight held short of the runway, a bus with its riders, a vehicle given a trip and numbered in its own order. So

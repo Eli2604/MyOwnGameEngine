@@ -35,11 +35,11 @@ test/portCityPlaceFrames.test.js) says when it differs from the scene.
   water, where the sea is drawn), and the island group renderer draws the same land round the place you are in
   (`lands: ['portCoast']`, registered in `LANDS`), so the ground runs on past a place's edge.
 - **The harbour, the highway and the railway on terrains** (FEAT-269, WP-PORTCITY2: src/world/gen/port/coastBake.js,
-  run by `node tools/authoring/makePortFiles.mjs terrain`): each place's ground is a terrain (models/terrain.js,
-  `baked: 'coast'`) with a height map (models/terrainHeightmap.js) of the coast's columns as `portLand` laid them: the
+  run by `node tools/authoring/makePortFiles.mjs terrain`): each place's ground is a terrain (world/gen/terrain/terrain.js,
+  `baked: 'coast'`) with a height map (world/gen/terrain/terrainHeightmap.js) of the coast's columns as `portLand` laid them: the
   quay and its wall down to the floor, the yard's paving and lines, the access road, the highway's asphalt, lines and
   the interchange's embankments, the crane rails and the spur's rails flush in their ground, the railway's bed, its
-  embankment and cutting, the river's channel (their tops, depths, materials and colours: models/groundTakeover.js
+  embankment and cutting, the river's channel (their tops, depths, materials and colours: world/gen/terrain/groundTakeover.js
   `startTakeover` with `owners`, every voxel of the coast object its ground). The Terrain mode's brushes, areas, roads
   and water edit it as any taken-over ground. The coast object stays for the sea only (`seaOnly`: the sea's level, and
   on the highway the ramp's walk boxes up to the city), as in the cities; what stood on the coast (`y: 'auto'`) is put
@@ -47,7 +47,7 @@ test/portCityPlaceFrames.test.js) says when it differs from the scene.
   `y: 'auto'` (a car put on the highway) stands on it (models/voxelizer.js lays the terrain first then). The world built from the terrain is the
   coast's voxel for voxel, its colours too (test/coastBake.test.js, against the place on its coast land again:
   `unbakeCoastZone`). **The land drawn round the places is their terrains'** (WP-PORTROUTES: coastBake.js
-  `coastLandPatches`, `coastArchSpec`, which main.js gives the view as its island group; models/archipelago.js
+  `coastLandPatches`, `coastArchSpec`, which main.js gives the view as its island group; world/gen/terrain/archipelago.js
   `patches`): in a baked coast place's box the land drawn (seen from the places beside it; the sea's depths) is its
   terrain's as edited (a brush stroke, an area), not the coast's function, the function's own sea where the place has
   no ground; past its edge the place's edge ground runs on, eased into the function over `margin` m
@@ -61,20 +61,20 @@ test/portCityPlaceFrames.test.js) says when it differs from the scene.
   the yard's middle lane out through the gate to the highway. They are kept in the terrain's layer as the city's
   streets are (in the terrain's frame), the ground untouched (the height map is what it is: the route lays no ground,
   as a sea route does not), their lines the ground's own (`painted`: render/routeProps.js draws no markings over them).
-  So the routing pane, the AI's route network (models/routeNet.js `worldRouteNet`) and the traffic
+  So the routing pane, the AI's route network (world/transport/routes/routeNet.js `worldRouteNet`) and the traffic
   (world/transport/routes/flow.js: the highway's flow one way a carriageway) see them; their names, lanes and traffic
   (on, the highway at 100 km/h, the access road at 50) are src/files/rules/coastRoads.json's. A car planned along a
-  route it is already on starts part way along its edge, not back at the node behind it (models/routeNet.js
+  route it is already on starts part way along its edge, not back at the node behind it (world/transport/routes/routeNet.js
   `planRouteNet`). test/portDeck.test.js.
 - **The interchange's roads as routes** (WP-PORTROUTES: coastBake.js `interchangeRoads`): each carriageway has a node
   where its slip roads leave and join it (the coast's `slip` u0 and u1); the four slip roads are one way road routes
   (out to their own line over `taper` m, along it and out to where they cross the crossroad at the land's level: a
   junction each side); the crossroad is three routes: its two approaches from the place's edges up the embankments
   (height 0: drawn on the ground) and its deck on the bridge (from |v| `cross.ramp0` in), a route of its own at the
-  bridge's height (`hw.bridge`), so the net has it pass over the carriageways (models/routeNet.js `passes`), no
+  bridge's height (`hw.bridge`), so the net has it pass over the carriageways (world/transport/routes/routeNet.js `passes`), no
   junction with them. Their names, lanes, width and traffic are coastRoads.json's `slip` and `crossroad`. The traffic
   comes in at the crossroad's ends too and turns off and on by the slips; a car on a carriageway under the bridge is
-  drawn at the ground just beyond it (models/routeNet.js `passGround`, `draw.bridgeNear` of
+  drawn at the ground just beyond it (world/transport/routes/routeNet.js `passGround`, `draw.bridgeNear` of
   src/files/rules/traffic.json; render/routeTraffic.js), not on the deck over it. test/portRoutes.test.js.
 - **The harbour** (after Antwerp's Deurganckdok; the port's kinds are model files, public/library/models/containerBlock.json … terminalBuilding.json, WP-MODELFILES6A): a straight quay along deep water (z 100), three
   ship-to-shore gantry cranes (`stsCrane`) over a 160 m container ship moored alongside (the 📦 object
@@ -258,7 +258,7 @@ library file's id) and their insides (each building's furniture: src/world/gen/c
 objects (its land, the climbing gym, the signposts, the railway) are kept where they were.
 
 **Baked into the scene** (FEAT-269, WP-CITY: src/world/gen/city/cityBake.js, run by `makeCity.mjs scene` through
-cityMake.js `bakeCity`): the city's ground is a **terrain** (models/terrain.js, `baked: 'city'`, in the place of the city
+cityMake.js `bakeCity`): the city's ground is a **terrain** (world/gen/terrain/terrain.js, `baked: 'city'`, in the place of the city
 streets object that laid it before) with the streets and the railway modelled on it, so the Terrain mode, the 🚆 Routing
 pane and the route network see and edit them:
 
@@ -285,7 +285,7 @@ In the editor, ⛰ Terrain › **🏙 Bake city into the scene** does the same f
 editor/cityBakeTools.js, cityMake.js `bakePlacedCity`), its buildings' insides with it (WP-PORTCITY2): each building's
 inside places its children, its door a portal into it, named apart from the scene's other places (models/composite.js
 `uniquifyPlaces`) and, in a world of places, lifted as its zones at once (`liftPlaces`), furnished where its building's
-file is read (else by its rooms' kinds as it is built, and written as the scene is saved: models/citySaved.js).
+file is read (else by its rooms' kinds as it is built, and written as the scene is saved: world/gen/city/citySaved.js).
 test/cityFollow.test.js.
 
 **Following its edits** (WP-PORTCITY2: src/world/gen/city/cityFollow.js `followCity`, run as the editor builds the scene
@@ -322,7 +322,7 @@ test/cityFollowMore.test.js.
   station's cells, the fire station's dormitory (`use`). Each room with its rectangle in the place's frame.
 
 **The buildings** (models/cityBuilding.js, a model of its own: Edit world › add › *City building*; drawn from their
-library files, models/cityBuildingDesign.js): kind, width, depth, floors, floor height, shops below, seed, and a
+library files, world/gen/city/cityBuildingDesign.js): kind, width, depth, floors, floor height, shops below, seed, and a
 **detail**:
 
 | Detail | What is built | Where |
@@ -395,11 +395,11 @@ city-b20 770 to 540 ms, city-b0 (a house) 120 to 90 ms; from the files and from 
 buildings are the same files).
 
 **Partitions.** A wall between two rooms of one flat is plaster, a wall to another flat, the stairs or the corridor
-brick or concrete, run by run along a room's side (models/cityBuildingDesign.js; one box a side made a partition beside
+brick or concrete, run by run along a room's side (world/gen/city/cityBuildingDesign.js; one box a side made a partition beside
 a party wall one, its brick taking the voxels both had): the Port city's house city-b0 has 1208 voxels of plaster
 partitions where it had none (nine inside pieces made again, the twelve sets that place them).
 
-**A city placed in the editor** is saved as the Port city is: models/citySaved.js `citiesSaved` (run by
+**A city placed in the editor** is saved as the Port city is: world/gen/city/citySaved.js `citiesSaved` (run by
 `toSceneFile`) writes a City streets object's layout (`layout`, with `of`: the seed, size, station and centre it is
 of) and a City building's file (`file`) and, in full detail, its furniture (`furniture`, with `of`: its file, seed
 and band of floors) into the file, so it opens with nothing generated; what is of other params (its seed changed

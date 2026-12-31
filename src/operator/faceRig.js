@@ -417,7 +417,7 @@ export function tongueAt(x, ty, T, d = [0, 0, 0], S = null) {
 }
 
 /**
- * The tongue set's shape at a tongue vertex at rest (FEAT-233 T9; models/tongueSet.js packTongue: S its 8 numbers, all 0 a
+ * The tongue set's shape at a tongue vertex at rest (FEAT-233 T9; people/body/tongueSet.js packTongue: S its 8 numbers, all 0 a
  * human's, as the shader's uTE[36..37]): its width and thickness, its tip (pointed: narrowed; forked: split back from the
  * tip by the fork's depth, the tines a little apart; club: a sticky bulb behind the tip); and the motions' own channels
  * (R[2] the tip to his left +, a lick's sweep; R[3] a forked tip's flicker: the tines apart, the tip up). p its place

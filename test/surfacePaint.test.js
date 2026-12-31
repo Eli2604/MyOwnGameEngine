@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { openScenario, cloneScene } from './scenes.js';
 import { liftPlaces } from '../src/models/composite.js';
 import { buildWorld, createSimulation } from '../src/sim/createSimulation.js';
-import { SURFACE_TOOLS, OBJECT_TOOLS, SURFACE_OWNER, SURFACE_RULES, rayVoxels, coveredCol, floorRow, surfaceRefusal, strokeRefusal, swarmRegion, bouldersAlong, eraseSurfaceStrokes, surfaceStroke } from '../src/models/surfacePaint.js';
+import { SURFACE_TOOLS, OBJECT_TOOLS, SURFACE_OWNER, SURFACE_RULES, rayVoxels, coveredCol, floorRow, surfaceRefusal, strokeRefusal, swarmRegion, bouldersAlong, eraseSurfaceStrokes, surfaceStroke } from '../src/world/gen/terrain/surfacePaint.js';
 import { coveredFloorHeight, enclosedPlace } from '../src/editor/surfaceBrush.js';
 import { walkHost } from '../src/sim/walkStart.js';
 import { TOOLS, TOOL_GROUPS } from '../src/editor/terrainMode.js';
@@ -182,7 +182,7 @@ test('ivy and boulders are not Terrain brushes (FEAT-309: coatings painted in ðŸ
 });
 
 test('the object brushes over a house (its menu in Edit world): ivy grows up its walls, boulders lie at its foot and on it', async () => {
-  const { aroundBox, ivyOverSurface } = await import('../src/models/surfacePaint.js');
+  const { aroundBox, ivyOverSurface } = await import('../src/world/gen/terrain/surfacePaint.js');
   const sc = { world: { size: [16, 10, 16], h: 0.1 }, objects: [{ type: 'house', x: 8, z: 8 }] };
   const w = buildWorld(sc).world;
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];

@@ -228,18 +228,18 @@ export const authoringPlans = {
       next = normalizeAgent({ ...next, looks: { ...(next.looks ?? {}), face: F.applyFacePreset(clone(next.looks?.face ?? {}), a.preset) } });
       words.push(`the face preset ${a.preset}`);
     }
-    // (a teeth set, models/teethSet.js: the face names it, its strip sliders and missing teeth cleared)
+    // (a teeth set, people/body/teethSet.js: the face names it, its strip sliders and missing teeth cleared)
     if (a.teeth) {
-      const TS = await import('../models/teethSet.js');
+      const TS = await import('../people/body/teethSet.js');
       const id = TS.teethSetId(a.teeth);
       if (!id || !(await TS.loadTeethSet(id))?.found) throw new Error(`No teeth set "${a.teeth}" (${TS.TEETH_SET_IDS.map((x) => x.split('/').pop()).join(', ')}).`);
       const { teethShade: _s, teethSize: _z, teethGap: _g, missing: _m, ...f } = next.looks?.face ?? {};
       next = normalizeAgent({ ...next, looks: { ...(next.looks ?? {}), face: { ...f, teeth: id } } });
       words.push(`the teeth set ${id}`);
     }
-    // (a tongue set, FEAT-233 T9, models/tongueSet.js: the face names it)
+    // (a tongue set, FEAT-233 T9, people/body/tongueSet.js: the face names it)
     if (a.tongue) {
-      const TS = await import('../models/tongueSet.js');
+      const TS = await import('../people/body/tongueSet.js');
       const id = TS.tongueSetId(a.tongue);
       if (!id || !(await TS.loadTongueSet(id))?.found) throw new Error(`No tongue set "${a.tongue}" (${TS.TONGUE_SET_IDS.map((x) => x.split('/').pop()).join(', ')}).`);
       next = normalizeAgent({ ...next, looks: { ...(next.looks ?? {}), face: { ...(next.looks?.face ?? {}), tongue: id } } });
@@ -877,7 +877,7 @@ export const authoringPlans = {
     const e = this.entry(a.id, T.scene);
     const n = e.node;
     if (n.type === 'terrain') {
-      const { SURFACE_KEYS } = await import('../models/terrain.js');
+      const { SURFACE_KEYS } = await import('../world/gen/terrain/terrain.js');
       const s = M.surfaceOf(m, SURFACE_KEYS);
       if (!s) throw new Error(`No terrain surface near “${m.name}” (${m.kind}, ${m.pattern}): a ground pattern (grass, soil, sand, gravel, cobbles, rock…) paints one.`);
       if (!Array.isArray(a.points) || !a.points.length) {

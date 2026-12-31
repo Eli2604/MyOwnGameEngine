@@ -4,19 +4,19 @@ import { createSimulation, buildWorld } from '../src/sim/createSimulation.js';
 import { buildScene } from '../src/models/voxelizer.js';
 import { MATERIALS, MAT } from '../src/sim/materials.js';
 import { MODELS, resolveParams } from '../src/models/index.js';
-import { SURFACES, SURFACE_KEYS, newArea, terrainField } from '../src/models/terrain.js';
-import { LAVA_AT, duneProfile } from '../src/models/terrainCharacter.js';
+import { SURFACES, SURFACE_KEYS, newArea, terrainField } from '../src/world/gen/terrain/terrain.js';
+import { LAVA_AT, duneProfile } from '../src/world/gen/terrain/terrainCharacter.js';
 import { scatter, FORESTS, VEG_MIXES, SHRUB_MIXES } from '../src/models/vegetation.js';
-import { TREE_KINDS } from '../src/models/treeKinds.js';
+import { TREE_KINDS } from '../src/sim/treeKinds.js';
 import tree from '../src/models/tree.js';
 import { topoGrid, contourLines, legendItems, treeGroup } from '../src/editor/topoMap.js';
-import { takeOverGround } from '../src/models/groundTakeover.js';
+import { takeOverGround } from '../src/world/gen/terrain/groundTakeover.js';
 import { flattenObjects } from '../src/models/composite.js';
-import { regroundTerrain, changedBox } from '../src/models/terrainRebuild.js';
+import { regroundTerrain, changedBox } from '../src/world/gen/terrain/terrainRebuild.js';
 import { sandThreshold } from '../src/sim/sand.js';
 
 import { F_ANCHOR } from '../src/sim/world.js';
-import { layerFor, encodeLayer, applyStroke } from '../src/models/terrainLayer.js';
+import { layerFor, encodeLayer, applyStroke } from '../src/world/gen/terrain/terrainLayer.js';
 import { groundSampler } from '../src/editor/terrainMode.js';
 
 /**

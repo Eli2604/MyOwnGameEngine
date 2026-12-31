@@ -19,7 +19,7 @@ const ATTRS = ['position', 'color', 'aWing', 'normal'];
 
 /** The old shapes (triangles, insectShape, fishShape), taken from their source at the revision (they were not exported). */
 export async function oldSwarms(rev = SWARMS_REV) {
-  const { SWARM_SPECIES } = await repo('src/models/swarmPaint.js');
+  const { SWARM_SPECIES } = await repo('src/world/gen/terrain/swarmPaint.js');
   const src = execFileSync('git', ['show', `${rev}:src/render/swarms.js`], { cwd: ROOT, encoding: 'utf8' }).replace(/\r\n/g, '\n');
   const body = src.slice(src.indexOf('function triangles(list)'), src.indexOf('/* ---------------------------------------------------------------- the shader */'));
   const f = new Function('THREE', 'SWARM_SPECIES', `${body}\nreturn { insectShape, fishShape };`)(THREE, SWARM_SPECIES);
@@ -28,8 +28,8 @@ export async function oldSwarms(rev = SWARMS_REV) {
 
 /** The library object: the eight side by side (a metre long each, as the figure has them), body and wings apart. */
 async function objectDesign(G) {
-  const { Building } = await repo('src/models/buildingDesign.js');
-  const { SWARM_SPECIES } = await repo('src/models/swarmPaint.js');
+  const { Building } = await repo('src/world/gen/building/buildingDesign.js');
+  const { SWARM_SPECIES } = await repo('src/world/gen/terrain/swarmPaint.js');
   const b = Building();
   Object.keys(G).forEach((sp, k) => {
     const geo = G[sp];
@@ -58,13 +58,13 @@ async function objectDesign(G) {
   return {
     b, kg: 0.01, hp: 1, zones: 1, levels: false, name: 'Swarms (insects and small fish)', kind: 'thing', category: 'Creatures',
     tags: ['insect', 'fish', 'swarm', 'butterfly', 'dragonfly', 'midge', 'moth', 'minnow', 'stickleback', 'sardine', 'damselfish', 'creature'],
-    notes: `The swarms' shapes (FEAT-208 d, WP-E: its figure.glb their source): the butterfly, dragonfly, midge, moth, minnow, stickleback, sardine and damselfish a unit long along +z, as render/swarms.js instances and poses them in the GPU (scaled by each species' length, models/swarmPaint.js SWARM_SPECIES). Its figure.glb a geometry a species (position, color, aWing: 1 on a wing's vertices, normal); made by scripts/creatureFigures/makeSwarms.mjs from the code that made them (render/swarms.js at ${SWARMS_REV}). Its object.glb the eight side by side.`,
+    notes: `The swarms' shapes (FEAT-208 d, WP-E: its figure.glb their source): the butterfly, dragonfly, midge, moth, minnow, stickleback, sardine and damselfish a unit long along +z, as render/swarms.js instances and poses them in the GPU (scaled by each species' length, world/gen/terrain/swarmPaint.js SWARM_SPECIES). Its figure.glb a geometry a species (position, color, aWing: 1 on a wing's vertices, normal); made by scripts/creatureFigures/makeSwarms.mjs from the code that made them (render/swarms.js at ${SWARMS_REV}). Its object.glb the eight side by side.`,
   };
 }
 
 async function write() {
   const { writeFigure } = await repo('src/objects/figureFile.js');
-  const { bakeBuilding } = await repo('src/models/buildingDesign.js');
+  const { bakeBuilding } = await repo('src/world/gen/building/buildingDesign.js');
   const { writeObject } = await import('../devObjects.mjs');
   const { installFigure } = await import('./installFigure.mjs');
   const G = await oldSwarms();

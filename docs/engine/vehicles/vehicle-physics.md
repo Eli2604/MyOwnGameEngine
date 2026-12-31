@@ -104,7 +104,7 @@ changed (`trackedChange`) goes back into the model's velocities.
   stand: the car gives up his share of its momentum through the contact; above 2 m/s he is knocked down
   and hurt (sim/impact.js; you: a hit) and thrown off its side, slower he is pushed aside.
 - **The carrier's hull** (the whole ship round the deck's slice: `physics/shipCore.js`, a static compound of
-  convex sections from the drawn lines, `models/carrierLines.js`) stops a boat against its side or transom
+  convex sections from the drawn lines, `physics/floating/carrierLines.js`) stops a boat against its side or transom
   (a knock on steel) and a helicopter flown into it.
 - **Cars and boats** meet each other on a ramp or a beach like any two bodies.
 

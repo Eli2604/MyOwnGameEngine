@@ -96,7 +96,7 @@ test('the editor stage registers its renderer; the Objects panel and stage carry
 });
 
 test('placing in a look: the Objects’ Place and the assistant’s placeObject { object, look } write <id>#<look>', async () => {
-  const { registerEntries } = await import('../src/models/modelLibrary.js');
+  const { registerEntries } = await import('../src/objects/modelLibrary.js');
   const { AssistantApi } = await import('../src/editor/assistantApi.js');
   const { Editor } = await import('../src/editor/editor.js');
   const { TOOLS, checkArgs } = await import('../src/editor/assistantTools.js');
@@ -162,7 +162,7 @@ test('FEAT-275: a creature’s coats are its looks in 📦 Objects: listed, tint
   assert.equal(tint.Eyes, undefined, 'its eyes not tinted');
   assert.deepEqual(coatPlacement(tiger, 'leopard'), { species: 'leopard', coat: 'leopard', body: tiger.id });
   // the Objects' Place in a coat: the animal of its species in it
-  const { registerEntries } = await import('../src/models/modelLibrary.js');
+  const { registerEntries } = await import('../src/objects/modelLibrary.js');
   const { Editor } = await import('../src/editor/editor.js');
   registerEntries([{ ...tiger, shape: { min: [-1, 0, -1], max: [1, 2, 1], cell: 0.5, n: [4, 4, 4], cells: '', size: [2, 2, 2] } }]);
   const objects = [];

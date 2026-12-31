@@ -48,7 +48,7 @@ const mill = fileModel('mill');
 import rope from './rope.js';
 import cable from './cable.js';
 import curve from './curve.js';
-import terrain from './terrain.js';
+import terrain from '../world/gen/terrain/terrain.js';
 const smithy = fileModel('smithy');
 const temple = fileModel('temple');
 import climbRock from './climbRock.js';

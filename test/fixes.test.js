@@ -7,7 +7,7 @@ import { createSimulation, spawnFloor } from '../src/sim/createSimulation.js';
 import { SCENARIOS, cloneScene } from './scenes.js';
 import { explode, burstPipeAt } from '../src/sim/explosions.js';
 import { defaultWeather } from '../src/sim/weather.js';
-import { houseFileFor } from '../src/models/houseGenerator.js';
+import { houseFileFor } from '../src/world/gen/building/houseGenerator.js';
 
 // the office corridor with its suspended ceiling, its gas and water pipes (the old Hallway: gas
 // pipe burst scene; its gas line burst is now in the carrier's main passageway below deck)

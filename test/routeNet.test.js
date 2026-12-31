@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { routeNet, routePathEdges, planRouteNet, routeNetFromCityLayout, cityLayoutRoutes, worldRouteNet, minimapModel, showcaseKind, nearestNode, ROUTE_SPEEDS } from '../src/models/routeNet.js';
-import { normalizeRoute, applyStroke, encodeLayer, decodeLayer, emptyLayer, layerFor, ROUTE_DEFAULTS, ROUTE_LIMITS } from '../src/models/terrainLayer.js';
-import { terrainField, terrainAt } from '../src/models/terrain.js';
+import { routeNet, routePathEdges, planRouteNet, routeNetFromCityLayout, cityLayoutRoutes, worldRouteNet, minimapModel, showcaseKind, nearestNode, ROUTE_SPEEDS } from '../src/world/transport/routes/routeNet.js';
+import { normalizeRoute, applyStroke, encodeLayer, decodeLayer, emptyLayer, layerFor, ROUTE_DEFAULTS, ROUTE_LIMITS } from '../src/world/gen/terrain/terrainLayer.js';
+import { terrainField, terrainAt } from '../src/world/gen/terrain/terrain.js';
 import { MODELS, resolveParams } from '../src/models/index.js';
 import { groundSampler } from '../src/editor/terrainMode.js';
 import { driveTo, stepDriver } from '../src/ai/carDriver.js';

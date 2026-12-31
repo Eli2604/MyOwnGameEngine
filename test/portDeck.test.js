@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { diskScene } from '../src/files/sceneKeys.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { registerEntries, normalizeEntry } from '../src/models/modelLibrary.js';
+import { registerEntries, normalizeEntry } from '../src/objects/modelLibrary.js';
 import { floatMotion, carried, shipFloatAt, rigGangway } from '../src/sim/shipAfloat.js';
 import { framePose, toWorld, stampFloat } from '../src/sim/buoyancy.js';
 import { terminalShipFloat, terminalShipMotion, boxPose, terminalDeckRise } from '../src/world/transport/port/terminal.js';
 import { CH } from '../src/world/transport/port/containers.js';
 import { coastRoads, roadCoastZone } from '../src/world/gen/port/coastBake.js';
-import { normalizeRoute } from '../src/models/terrainLayer.js';
-import { worldRouteNet } from '../src/models/routeNet.js';
+import { normalizeRoute } from '../src/world/gen/terrain/terrainLayer.js';
+import { worldRouteNet } from '../src/world/transport/routes/routeNet.js';
 import { createFlow, stepFlow, flowCounts } from '../src/world/transport/routes/flow.js';
 import { HW, ROAD_Z } from '../src/models/portCoast.js';
 

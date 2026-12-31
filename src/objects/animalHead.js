@@ -87,7 +87,7 @@ const resolve = (id, E) => {
     id, name: E.name ?? id, cloth: A.cloth, model, sculpt: S,
     fur: Number.isFinite(A.fur) ? A.fur : 0, bare: Number.isFinite(A.bare) ? A.bare : 0,
     clothOver: A.clothOver && typeof A.clothOver === 'object' ? A.clothOver : null,
-    // (WP-FURBRUSH: its coat groomed with the people's brushes, kept on the entry: models/dogHead.js groomDogHead; WP-APEFUR: in
+    // (WP-FURBRUSH: its coat groomed with the people's brushes, kept on the entry: render/dogHead.js groomDogHead; WP-APEFUR: in
     // its animalHead, an old entry's top-level groom read the same)
     groom: isObj(A.groom) ? A.groom : isObj(E.groom) ? E.groom : null,
   };

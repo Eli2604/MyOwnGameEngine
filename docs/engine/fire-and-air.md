@@ -298,7 +298,7 @@ The simulation knows no meshes: everything it burns, breaks, melts or blows away
   - `hull`: its convex hull filled, of the material most of it is; `box`: its box filled, the same.
   Its weight (`kg`) spreads over its voxels as their density.
 - **Per-part materials.** A part may be any of objects/partMaterials.js `PART_MATERIAL_NAMES` (the 📦 Objects
-  editor's list, models/modelLibrary.js `PART_MATERIALS`): the solids (wood, oak, pine, steel, glass, brick, plaster,
+  editor's list, objects/modelLibrary.js `PART_MATERIALS`): the solids (wood, oak, pine, steel, glass, brick, plaster,
   concrete, stone, ceramic, fabrics, plastics, skin, bone …), the plants and fine fuels (bark, willow, deadWood,
   twigs, leaves, needles, grass, seaweed, kelp, seagrass, beeswax, pages, books) and the roofs' and walls' (shingles,
   tiles, ashlar, marble). A tree's foliage must be `leaves` or `needles` (single-node fine fuel, 7–9 times the surface
@@ -334,7 +334,7 @@ The simulation knows no meshes: everything it burns, breaks, melts or blows away
   doors; its floor plan its `spaces` of type `room`. The tiled shed's older table (an array, its turns in radians)
   is read as parts. Their voxels are the world's, drawn from the grid as below.
 - **The house generator** (PLAN3 HI; option c of code-to-files.md): models/house.js builds nothing. A house is a file
-  (public/library/objects/buildings/houses/<name>/) written by models/houseGenerator.js from its 18 parameters (size,
+  (public/library/objects/buildings/houses/<name>/) written by world/gen/building/houseGenerator.js from its 18 parameters (size,
   storeys, walls, roof, eaves, gutter, windows and their frames, furnished, curtains, doors, chimney): its slab, walls
   round their openings, gable walls, floors of boards on joists, stairs, attic boards, rafters, roof boards and
   covering, fascia and soffits, gutter and chimney, each one sim material at its real thickness (the walls of the

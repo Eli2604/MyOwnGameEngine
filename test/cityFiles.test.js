@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { readGlb, readGlbMesh } from '../src/objects/glbRead.js';
 import { compactGlb, weldPositions } from '../src/objects/glbCompact.js';
-import { makeCityBuildingFiles, cityBuildingFileId, cityFabric } from '../src/models/cityBuildingDesign.js';
+import { makeCityBuildingFiles, cityBuildingFileId, cityFabric } from '../src/world/gen/city/cityBuildingDesign.js';
 import { cityBuildingsOf } from '../src/models/cityBuilding.js';
 import { diskScene } from '../src/files/sceneKeys.js';
 import { toSceneFile, readSceneFile } from '../src/files/sceneFile.js';
@@ -11,7 +11,7 @@ import { liftPlaces } from '../src/models/composite.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { MATERIALS } from '../src/sim/materials.js';
 import { GENERATOR_RUNS } from '../src/world/gen/city/plan.js';
-import { citiesSaved } from '../src/models/citySaved.js';
+import { citiesSaved } from '../src/world/gen/city/citySaved.js';
 import { LIBRARY_SETS, CITY_SCENES } from '../tools/authoring/makeCity.mjs';
 
 /**

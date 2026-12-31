@@ -4,7 +4,7 @@ import { F_LIQUID } from './world.js';
 /**
  * The ground's columns changed by nature's forces (PLAN3 CZ: an earthquake's fissures and
  * landslides, a meteor's crater and its rim, a tornado's scour): the terrain is a shell of voxels
- * (models/terrain.js: `shell` m under the surface, hollow below), so a column lowered keeps its
+ * (world/gen/terrain/terrain.js: `shell` m under the surface, hollow below), so a column lowered keeps its
  * shell (what is taken off the top is laid under its foot again: no hole through the ground ever
  * opens), and one raised simply grows thicker.
  */

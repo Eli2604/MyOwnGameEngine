@@ -29,7 +29,7 @@ import * as THREE from 'three';
 import GUI from 'lil-gui';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { MODELS, defaultParams } from '../models/index.js';
-import { onPathKind, linkToPath, followPaths } from '../models/pathStructures.js';
+import { onPathKind, linkToPath, followPaths } from '../world/gen/terrain/pathStructures.js';
 import { followCity } from '../world/gen/city/cityFollow.js';
 import { TREE_OBJECTS } from '../models/treeObjects.js';
 import { MATERIAL_NAMES } from '../sim/materials.js';
@@ -59,17 +59,17 @@ import { LightMarkers } from './lightMarkers.js';
 import { lightParamFolders } from './lightPanel.js';
 import { cableFolder } from './cablePanel.js';
 import { CurveMarkers, curveFolder } from './curveMarkers.js';
-import { resolveCableSources } from '../models/cableSources.js';
+import { resolveCableSources } from '../objects/cableSources.js';
 import { CinemaEditing } from './cinemaPanel.js';
 import { SceneAnimPanel } from './sceneAnimPanel.js';
 import { LogicPanel } from './logicPanel.js';
 import { RoutingPanel } from './routingPanel.js';
 import { squadFolders, guardFolders, remember } from './settingsPanel.js';
-import { getEntry, onRegistered, libraryEntries } from '../models/modelLibrary.js';
+import { getEntry, onRegistered, libraryEntries } from '../objects/modelLibrary.js';
 import { buildingRig } from '../models/buildingFile.js';
 // the 📦 Objects module (src/objects/): the model library's objects, designed, imported, scanned, from photos
 import { importedParams, entryFor, rigAnimalParams } from '../models/importedObject.js';
-import { stampAirportStation } from '../models/transitRoutes.js';
+import { stampAirportStation } from '../world/transport/routes/transitRoutes.js';
 import { lookedId, coatPlacement, objectTack } from '../objects/objectLooks.js';
 import { modelStore } from './modelStore.js';
 import { fileParamsFolder } from './fileParamsPanel.js';
@@ -1205,7 +1205,7 @@ export class Editor {
       else if (node.type === 'animal') node.params.kit = kit;
       else Object.assign(node, { type: 'animal', params: { ...defaultParams('animal'), species: L.species, count: 1, kit } }), delete node.ignite;
     }
-    // (a 📦 airport: its station's id unique in the scene, for flights to name: models/transitRoutes.js)
+    // (a 📦 airport: its station's id unique in the scene, for flights to name: world/transport/routes/transitRoutes.js)
     stampAirportStation(node, C.scene.objects);
     this.snapshot();
     C.scene.objects.push(node);
@@ -1573,7 +1573,7 @@ export class Editor {
       refresh = () => (r0(), show());
     }
     // (a generator's parameters: the house's, PLAN3 HI. They are its file's (the entry's generator.params); a change
-    // writes the file of the new ones (models/houseGenerator.js generateHouse: /__dev/objects) and the scene names it)
+    // writes the file of the new ones (world/gen/building/houseGenerator.js generateHouse: /__dev/objects) and the scene names it)
     if (M?.generator) {
       const G = M.generator, fg = remember(gui.addFolder('House (writes its file)'), `group:${ob.type}:generator`, true);
       const holder = Object.fromEntries(Object.entries(G.params).map(([k, s]) => [k, buildingRig(ob.params.file)?.generator?.params?.[k] ?? s.value]));
@@ -1799,7 +1799,7 @@ export class Editor {
         Object.assign(o.params, { width: sx, depth: sz });
       }
       if (M.children) o.children = M.children(o.params);
-      // a structure of the water works dropped near a water path: on it, following it (FEAT-235 W2, models/pathStructures.js)
+      // a structure of the water works dropped near a water path: on it, following it (FEAT-235 W2, world/gen/terrain/pathStructures.js)
       const onPath = onPathKind(type) && !this.placeInside ? linkToPath(C.scene.objects, o, C.sim.world.h) : null;
       uniquifyPlaces(o, placeKeys(C.scene));
       this.snapshot();
@@ -1936,7 +1936,7 @@ export class Editor {
     // (cable source nodes and object hooks follow the objects they are attached to: FEAT-395..398)
     if (!pp) resolveCableSources(C.scene, w.h);
     // (a water structure dragged: on the path nearest where it was let go, at its place along it; far from any, free:
-    // FEAT-235 W2, models/pathStructures.js; a spout or a tipping trough on its bank, its side kept: WP-W5)
+    // FEAT-235 W2, world/gen/terrain/pathStructures.js; a spout or a tipping trough on its bank, its side kept: WP-W5)
     if (!pp && onPathKind(o.type) && C.scene.objects.includes(o)) {
       const was = o.onPath?.path;
       const link = linkToPath(C.scene.objects, o, w.h);

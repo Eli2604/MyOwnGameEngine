@@ -6,7 +6,7 @@ import { SC } from '../src/operator/sculpt.js';
 import { BI } from '../src/operator/rig.js';
 import { cheekJiggle, JIGGLE_VERT } from '../src/operator/jiggleShader.js';
 import { wrinkleMasks, wrinkleWeights, WRINKLE_GLSL } from '../src/operator/faceWrinkles.js';
-import { packTongue, resolveTongueSet } from '../src/models/tongueSet.js';
+import { packTongue, resolveTongueSet } from '../src/people/body/tongueSet.js';
 import { TC, TONGUE_TE } from '../src/operator/faceTeeth.js';
 import { EXPRESSIONS } from '../src/operator/faceAnim.js';
 import {

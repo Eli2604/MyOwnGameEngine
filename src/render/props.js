@@ -26,7 +26,7 @@ import { SpaceshipDrawing } from './spaceship.js';
 import { followPose, gangwayGroup } from './floatPoses.js';
 import { KitSeams } from './kitSeams.js';
 import { kitSnapOf } from '../objects/vertexPaint.js';
-import { getEntry } from '../models/modelLibrary.js';
+import { getEntry } from '../objects/modelLibrary.js';
 
 /** Props' level of detail: the sizes on the screen (px) where they drop their shadow, and drop out. */
 export const PROP_LOD = [24, 1];

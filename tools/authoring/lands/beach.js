@@ -16,12 +16,12 @@
  *    metres out, its crest a few hand's breadths under the still sea (pale through the water, the
  *    waves break on it), wandering, cut by a channel now and then (where the water runs back out);
  *    a second, low one close in (a ridge and its runnel);
- *  - dunes shaped by the wind (o.rows: models/dunes.js): rows of them across the onshore wind,
+ *  - dunes shaped by the wind (o.rows: world/gen/terrain/dunes.js): rows of them across the onshore wind,
  *    gentle to the sea, steep to the land, a blow-out and paths through them, marram in tufts
  *    (drawn blade by blade: render/shore.js, from beachShore's list);
  *  - the tide line: shells and wrack (seaweed) where the high water left them (beachShore).
  */
-import { duneField, marramCover } from '../../../src/models/dunes.js';
+import { duneField, marramCover } from '../../../src/world/gen/terrain/dunes.js';
 
 /** The bands (m inland from the waterline) and the dunes' height (m over the dry beach). */
 export const BEACH = { strand: 4, dry: 6, dunes: 7, duneHeight: 1.2, back: 1.4 };
@@ -81,7 +81,7 @@ export function beachGround(s, along, o = {}) {
   if (s1 < dry) return { y: 0.22 + (0.4 * s1) / dry, band: 'dry' };
   const t = (s1 - dry) / dunes;
   if (o.rows > 0) {
-    // shaped by the wind (models/dunes.js): rows across it, the ground under them easing up to the back
+    // shaped by the wind (world/gen/terrain/dunes.js): rows across it, the ground under them easing up to the back
     const d = duneField(s1 - dry, along, o);
     return { y: 0.62 + (back - 0.62) * smooth(t) + d.y, band: t < 1 || d.y > 0.05 ? 'dune' : 'back', dune: d };
   }
@@ -161,7 +161,7 @@ export function beachDressing(i, k, s, along, x, z, y, step, o = {}) {
 /**
  * The shore's small things, each a list of [x, y, z, size, turn] in the model's frame (x along the
  * shore, the waterline at z = zw, y over the base: the sea at `sea`), over |x| < L:
- *  - marram: the tufts on the dunes (size: a tuft's height, m), by marramCover (models/dunes.js):
+ *  - marram: the tufts on the dunes (size: a tuft's height, m), by marramCover (world/gen/terrain/dunes.js):
  *    thick on the crests, thinner down the sides, none in the blow-out nor on the paths;
  *  - wrack: seaweed in clumps along the tide line (the top of the wet strand, where the high
  *    water left it), in patches along it, a little along an older, higher line;

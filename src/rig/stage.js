@@ -8,7 +8,7 @@
  * (rig/objects.js RIG_OBJECTS): the soldier; a squad (a fire team in formation, library/models/squad.json's
  * roles, playing clips together, a member picked to work on); the dragon (rig/dragon.js: the
  * simulation's dragon, its acts, wing damage and hit zones: ai/dragon.js DRAGON_ZONES itself); a
- * car, a jet or a boat (rig/vehicles.js: their acts and hit parts, models/vehicleZones.js).
+ * car, a jet or a boat (rig/vehicles.js: their acts and hit parts, sim/vehicleZones.js).
  *
  * The soldiers' range (walls, crates, the deck, squads and their AI, hostiles) lives in the voxel
  * world now: this stage only shows the characters.
@@ -45,7 +45,7 @@ import { headSculptQuery, readyHead } from './headSculpt.js';
 import { openCreatureGroom, openPrimateGroom, saveCoatToEntry } from './groomPanel.js';
 import { standsIn, standInKey, buildStandIn, skillRows, companionAgent, heelStep, heelSpot, birdAirAct } from './standIn.js';
 import { birdFlyer } from './birdFlyer.js';
-import { libraryEntries, onRegistered, getEntry, registerEntries } from '../models/modelLibrary.js';
+import { libraryEntries, onRegistered, getEntry, registerEntries } from '../objects/modelLibrary.js';
 import * as THREE from 'three';
 import { OperatorFigure, loadOperatorBody, PhysicsWorld, ZONES, showZones, placeZone, LABELS, MOVING, ONCE } from '../operator/rig.js';
 import { flashBang } from '../audio/radio.js';
@@ -137,7 +137,7 @@ import { dragonFlyer, phoenixFlyer, heliFlyer, chaseFlyer } from './flyerEnv.js'
 import { applyBones } from '../operator/ragdoll.js';
 import { ragdollPose, frameAt } from '../physics/ragdoll.js';
 import { rigFileOfItem } from './rigFiles.js';
-import { FORCES, toLibraryZone, listZones as listZonesOf } from '../models/hitZones.js';
+import { FORCES, toLibraryZone, listZones as listZonesOf } from '../sim/hitZones.js';
 import { defaultZones, applyItemZones, applyStoredZones, tableOf } from '../sim/zoneTables.js';
 import { setItemZones, storedItemZones } from '../sim/itemZones.js';
 import { phoenixZones } from '../ai/phoenix.js';
@@ -555,7 +555,7 @@ s.fig.parts.rifle / .helmet / .pack / .mag</pre></details>
     <pre data-id="hCrew"></pre>
     <div class="lab">Radio, hits, impacts</div>
     <pre data-id="hLog"></pre>
-    <p class="hint" data-id="hLastHit">The simulation's own helicopter (ai/helicopter.js flies it; render/heliMesh.js draws it): pilot and co-pilot, door gunners and troops in the back (the simulation's soldiers), the cables (ai/rope.js). Its hit parts are models/vehicleZones.js VEHICLE_ZONES.helicopter, the same the simulation's rounds, rockets and blasts use: what goes decides how it comes down (tail rotor: it spins; main rotor: it drops; engine: it autorotates; fuel: it burns). Click it to see a part; with Damage on click, to hit it there.</p>
+    <p class="hint" data-id="hLastHit">The simulation's own helicopter (ai/helicopter.js flies it; render/heliMesh.js draws it): pilot and co-pilot, door gunners and troops in the back (the simulation's soldiers), the cables (ai/rope.js). Its hit parts are sim/vehicleZones.js VEHICLE_ZONES.helicopter, the same the simulation's rounds, rockets and blasts use: what goes decides how it comes down (tail rotor: it spins; main rotor: it drops; engine: it autorotates; fuel: it burns). Click it to see a part; with Damage on click, to hit it there.</p>
   </section>
 
   <section data-pane="vehicle" hidden>
@@ -2290,7 +2290,7 @@ export function mountRig(root, opts = {}) {
   /** 🦴 Keys: the stand-in's moves by keys and IK (rig/beastClipPanel.js). */
   // eslint-disable-next-line no-var
   var keysEd = null, standInBones = null, standInZones = null, standInZonePick = null;
-  /** Its hit zones drawn on it (models/creatureZones.js) while the Hit zones section is open; its list in the section. */
+  /** Its hit zones drawn on it (sim/creatureZones.js) while the Hit zones section is open; its list in the section. */
   function setStandInZones(on) {
     if (standInZones && (!on || standInZones.F !== standIn?.figure)) {
       standInZones.dispose();

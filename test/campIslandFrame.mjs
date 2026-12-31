@@ -38,7 +38,7 @@ export function campDeployPoint() {
   return { p: [CX + L.landing.x, ground + 0.05, CZ + L.landing.z], yaw: Math.PI, ground };
 }
 
-/** The archipelago's note of the island's terrain (models/archipelago.js: the sea floor round it). */
+/** The archipelago's note of the island's terrain (world/gen/terrain/archipelago.js: the sea floor round it). */
 export const CAMP_ISLAND_SEA = {
   box: [CAMP_ISLAND_ORIGIN[0] + CX - T.width / 2, CAMP_ISLAND_ORIGIN[2] + CZ - T.depth / 2, CAMP_ISLAND_ORIGIN[0] + CX + T.width / 2, CAMP_ISLAND_ORIGIN[2] + CZ + T.depth / 2],
   floor: -1.6,

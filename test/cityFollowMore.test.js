@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { diskScene } from '../src/files/sceneKeys.js';
 import { followCity } from '../src/world/gen/city/cityFollow.js';
-import { layerFor, encodeLayer } from '../src/models/terrainLayer.js';
+import { layerFor, encodeLayer } from '../src/world/gen/terrain/terrainLayer.js';
 import { setRailLine, railLine } from '../src/world/transport/rail/line.js';
 import RULES from '../src/files/rules/cityRules.json' with { type: 'json' };
 

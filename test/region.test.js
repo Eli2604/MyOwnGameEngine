@@ -4,7 +4,7 @@ import { diskScene } from '../src/files/sceneKeys.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { MATERIALS } from '../src/sim/materials.js';
 import { isBakedCity } from '../src/world/gen/city/cityBake.js';
-import { placesTransitRoutes, sceneTransitRoutes } from '../src/models/transitRoutes.js';
+import { placesTransitRoutes, sceneTransitRoutes } from '../src/world/transport/routes/transitRoutes.js';
 import { makeService, stepService } from '../src/world/transport/routes/service.js';
 import { stationsOf, stopPlace } from '../src/world/transport/routes/routes.js';
 import { routeNetwork, networkWay } from '../src/world/transport/routes/network.js';

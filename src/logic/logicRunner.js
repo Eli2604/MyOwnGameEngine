@@ -24,7 +24,7 @@
  */
 import { cursor, eventsOf } from '../sim/events.js';
 import { groupState, objectState, agentState } from '../story/story.js';
-import { getEntry } from '../models/modelLibrary.js';
+import { getEntry } from '../objects/modelLibrary.js';
 import { doAction } from '../story/runner.js';
 import { normalizeLogic, newLogicState, stepRules, ruleText, logicLimit } from './rules.js';
 import { makeScriptHost } from './scriptSandbox.js';

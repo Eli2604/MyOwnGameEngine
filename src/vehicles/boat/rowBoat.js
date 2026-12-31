@@ -1,5 +1,6 @@
 import { HULL_MATERIALS, rowBoatHull, bodyFromSpec, equilibrium, RHO_SEA, RHO_FRESH } from '../../sim/buoyancy.js';
 import { modelDef } from '../../files/modelFiles.js';
+import R from '../../files/rules/rowBoat.json' with { type: 'json' };
 
 const hexToRgb = (hex) => {
   const v = parseInt(String(hex).replace('#', ''), 16);
@@ -38,10 +39,10 @@ const hexToRgb = (hex) => {
  */
 export const ROW_BOAT_PARAMS = Object.fromEntries(Object.entries(modelDef('rowBoat')?.params ?? {}).map(([k, S]) => [k, S.optionsFrom === 'hullMaterials' ? Object.fromEntries(Object.entries(S).map(([f, v]) => (f === 'optionsFrom' ? ['options', Object.keys(HULL_MATERIALS)] : [f, v]))) : S]));
 
-const PERSON = 80; // kg
+const PERSON = R.person; // kg (its numbers: src/files/rules/rowBoat.json)
 /** The rowlocks: this far along the boat from the rowing thwart (aft of it: in front of the rower, who faces aft; the handles come to his chest at the finish). */
-export const ROWLOCK_X = -0.25;
-const OAR = 4.5; // kg: a 2.3 m spruce oar
+export const ROWLOCK_X = R.rowlockX;
+const OAR = R.oar.mass; // kg: a 2.3 m spruce oar
 
 /** Where its thwarts are (x along it) and their seat height over the keel (hull frame). */
 export function thwartsOf(p, hull = rowBoatHull(p)) {
@@ -75,10 +76,10 @@ export function loadsOf(p, hull = rowBoatHull(p)) {
   // the rig of a sailing dinghy (mast, boom, sail ~3 kg a m²: its weight high up) and its centreboard
   if (p.kind === 'sail') {
     const r = sailRigOf(p, hull);
-    loads.push({ m: 3 * r.area, p: [r.mastX, hull.D + 0.35 * r.mast, 0], label: 'rig' }, { m: 14, p: [r.board.x, -0.25, 0], label: 'centreboard' });
+    loads.push({ m: R.sail.kgPerM2 * r.area, p: [r.mastX, hull.D + 0.35 * r.mast, 0], label: 'rig' }, { m: R.sail.centreboard, p: [r.board.x, -0.25, 0], label: 'centreboard' });
   }
   // an outboard on the transom (~4 kg a kW and its clamp, over the stern)
-  if (hasMotor(p)) loads.push({ m: 12 + 3.2 * (p.motorPower ?? 7.5), p: [hull.x0 - 0.1, hull.sheer(hull.x0) + 0.05, 0], label: 'motor' });
+  if (hasMotor(p)) loads.push({ m: R.motor.base + R.motor.perKW * (p.motorPower ?? R.motor.power), p: [hull.x0 - 0.1, hull.sheer(hull.x0) + 0.05, 0], label: 'motor' });
   return loads;
 }
 
@@ -225,8 +226,8 @@ export function rowBoatBuild(p, { h }) {
         const z = sd * Math.min(0.32, p.beam * 0.22);
         prims.push(
           // (a loom 44 mm thick: its share of a voxel's cross-section, not a voxel of solid wood)
-          { shape: 'cylinder', a: [-p.length * 0.27, oy, z], b: [p.length * 0.24, oy, z], r: 0.022, material: wood, density: Math.min(1, (Math.PI * 0.022 * 0.022) / (h * h)), color: [0.78, 0.66, 0.46], hidden },
-          { shape: 'box', min: [p.length * 0.24, oy - 0.006, z - 0.075], max: [p.length * 0.24 + 0.55, oy + 0.006, z + 0.075], material: wood, density: thin(0.012), color: [0.78, 0.66, 0.46], hidden },
+          { shape: 'cylinder', a: [-p.length * 0.27, oy, z], b: [p.length * 0.24, oy, z], r: R.oar.radius, material: wood, density: Math.min(1, (Math.PI * R.oar.radius * R.oar.radius) / (h * h)), color: R.oar.colour.slice(), hidden },
+          { shape: 'box', min: [p.length * 0.24, oy - R.oar.blade[1] / 2, z - R.oar.blade[2] / 2], max: [p.length * 0.24 + R.oar.blade[0], oy + R.oar.blade[1] / 2, z + R.oar.blade[2] / 2], material: wood, density: thin(R.oar.blade[1]), color: R.oar.colour.slice(), hidden },
         );
       }
     }
@@ -243,7 +244,7 @@ export function rowBoatBuild(p, { h }) {
     for (const q of prims) q.anchored = true;
     return {
       prims,
-      floats: [{ model: 'rowBoat', spec, label: p.label || 'boat', waterKind: p.water, ...seatsOf(p, hull), moor: { moored: p.moored !== false, length: p.mooring ?? 2, aft: !!p.mooredAft }, boatKind: p.kind ?? 'row', ...(p.side && p.side !== 'auto' ? { side: p.side } : {}), ...(p.mountedGun && p.mountedGun !== 'none' ? { mountedGun: p.mountedGun } : {}), ...(p.crewMen > 0 ? { crewMen: p.crewMen } : {}), ...(p.crewMen > 0 && Array.isArray(p.lap) && p.lap.length >= 2 ? { manned: true, patrol: { lap: p.lap.map((q) => q.slice()), unit: p.unit || 'Boat', side: p.side && !['auto', 'neutral'].includes(p.side) ? p.side : 'red', dayFrom: p.dayFrom ?? 7, dayTo: p.dayTo ?? 19, pause: p.patrolPause ?? 60, turnPause: p.turnPause ?? 20 } } : {}), ...(hasMotor(p) ? { outboard: { power: p.motorPower ?? 7.5 } } : {}), ...(p.kind === 'sail' ? { sail: sailRigOf(p, hull) } : {}), params: { kind: p.kind ?? 'row', length: p.length, beam: p.beam, depth: p.depth, transom: p.transom, material: p.material, hullColor: p.hullColor, insideColor: p.insideColor, stripeColor: p.stripeColor, thwarts: p.thwarts, oars: p.oars, crew: p.crew, load: p.load, motor: hasMotor(p) ? 'outboard' : 'none', sailArea: p.sailArea } }],
+      floats: [{ model: 'rowBoat', spec, label: p.label || 'boat', waterKind: p.water, ...seatsOf(p, hull), moor: { moored: p.moored !== false, length: p.mooring ?? 2, aft: !!p.mooredAft }, boatKind: p.kind ?? 'row', ...(p.side && p.side !== 'auto' ? { side: p.side } : {}), ...(p.mountedGun && p.mountedGun !== 'none' ? { mountedGun: p.mountedGun } : {}), ...(p.crewMen > 0 ? { crewMen: p.crewMen } : {}), ...(p.crewMen > 0 && Array.isArray(p.lap) && p.lap.length >= 2 ? { manned: true, patrol: { lap: p.lap.map((q) => q.slice()), unit: p.unit || 'Boat', side: p.side && !['auto', 'neutral'].includes(p.side) ? p.side : 'red', dayFrom: p.dayFrom ?? 7, dayTo: p.dayTo ?? 19, pause: p.patrolPause ?? 60, turnPause: p.turnPause ?? 20 } } : {}), ...(hasMotor(p) ? { outboard: { power: p.motorPower ?? R.motor.power } } : {}), ...(p.kind === 'sail' ? { sail: sailRigOf(p, hull) } : {}), params: { kind: p.kind ?? 'row', length: p.length, beam: p.beam, depth: p.depth, transom: p.transom, material: p.material, hullColor: p.hullColor, insideColor: p.insideColor, stripeColor: p.stripeColor, thwarts: p.thwarts, oars: p.oars, crew: p.crew, load: p.load, motor: hasMotor(p) ? 'outboard' : 'none', sailArea: p.sailArea } }],
       portals,
     };
 }

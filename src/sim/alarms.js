@@ -3,7 +3,7 @@ import { voiceOf, vocalState } from '../audio/voice.js';
 import { emitSound } from '../ai/perception.js';
 import { sightLine } from '../ai/perception.js';
 import { sideOf, hostile, PLAYER_SIDE } from '../ai/sides.js';
-import { whenIsOn, lightCtxOf } from '../models/lightWhen.js';
+import { whenIsOn, lightCtxOf } from './lightWhen.js';
 
 /**
  * Flood lights and alarms (PLAN2 F: library/models/floodLight.json, library/models/alarm.json).

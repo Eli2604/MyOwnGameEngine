@@ -425,7 +425,7 @@ export class WorldSurface {
 
   /**
    * The voxels changed only in the world's columns [x0, x1] × [z0, z1] since geomVersion was `seen`
-   * (a terrain laid again where a brush touched it, models/terrainRebuild.js): the chunks round them
+   * (a terrain laid again where a brush touched it, world/gen/terrain/terrainRebuild.js): the chunks round them
    * marked to mesh again, and the whole world not hashed for it. If anything else changed since
    * (the version this had was not `seen`), the usual sweep does it.
    */

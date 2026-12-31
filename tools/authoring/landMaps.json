@@ -1,5 +1,5 @@
 {
- "about": "The lands' heightmaps (FEAT-205 (c), WP-LANDDATA): what tools/authoring/landMaps.mjs makes each from. from: the module whose LANDS[<land>].drawn is the land's height above the sea (the function its places' voxels are made of); box: the map's extent in the world [x0, z0, x1, z1] (metres: where the land stands over `floor`, two metres round it); cell: its spacing (m); floor: the lowest height kept (m under the sea: the drawn ocean floor is never this deep, models/archipelago.js); scale: the step the heights are kept in (m).",
+ "about": "The lands' heightmaps (FEAT-205 (c), WP-LANDDATA): what tools/authoring/landMaps.mjs makes each from. from: the module whose LANDS[<land>].drawn is the land's height above the sea (the function its places' voxels are made of); box: the map's extent in the world [x0, z0, x1, z1] (metres: where the land stands over `floor`, two metres round it); cell: its spacing (m); floor: the lowest height kept (m under the sea: the drawn ocean floor is never this deep, world/gen/terrain/archipelago.js); scale: the step the heights are kept in (m).",
  "lands": {
   "dragonIsle": { "from": "tools/authoring/lands/dragonIsle.js", "box": [-136, -138, 364, 298], "cell": 0.5, "floor": -90, "scale": 0.01 }
  }

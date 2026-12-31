@@ -182,7 +182,7 @@ export const landFilesRead = (ids) => ids.every((id) => FILES[id] || !LAND_FILES
 
 /** Node: a listed file read from the disk now (the page reads them before a scene is built). */
 function readNow(id) {
-  if (!isNode || !LAND_FILES.includes(id)) return null;
+  if (!(isNode && typeof process.getBuiltinModule === 'function') || !LAND_FILES.includes(id)) return null;
   try {
     const fs = process.getBuiltinModule('node:fs'), zlib = process.getBuiltinModule('node:zlib');
     const at = (ext) => new URL(`../../public/${LAND_DIR}/${id}.land.${ext}`, import.meta.url);

@@ -159,14 +159,14 @@
    "treeFern": { "cluster": 1 },
    "bamboo": { "cluster": 1 }
   },
-  "kindsNote": "each kind's own numbers over the default (models/treeKinds.js kinds); cluster 1: its cards where they were, on its leaf voxels (fronds, whips and sprays whose voxels already lie along them)",
+  "kindsNote": "each kind's own numbers over the default (sim/treeKinds.js kinds); cluster 1: its cards where they were, on its leaf voxels (fronds, whips and sprays whose voxels already lie along them)",
   "atlas": "procedural",
   "atlasNote": "the leaf cards' pictures: render/trees.js leafTexture, drawn on a canvas per family (no scan; decision A9: CC0 scans or procedural). A CC0 scan would come in through scripts/fetch-textures.mjs (Poly Haven, ambientCG) with its licence in assets/textures/manifest.json"
  },
  "form": {
   "note": "AAA-8 (WP-CROWNS): a forest's crowns each of its own size, shape and lean, and a broadleaf's crown built as clumps of foliage on limbs with sky between them (models/crownForm.js; models/tree.js grows them, models/vegetation.js varies the sizes). Lengths in metres, angles in radians",
   "scatter": { "height": [0.84, 1.14], "crown": [0.72, 1.22] },
-  "scatterNote": "a scattered tree's height and crown radius × these (by its seed) over its age's size (models/treeKinds.js grownSize): no two trees of one age alike; a scene's own trees keep the sizes it gives",
+  "scatterNote": "a scattered tree's height and crown radius × these (by its seed) over its age's size (sim/treeKinds.js grownSize): no two trees of one age alike; a scene's own trees keep the sizes it gives",
   "default": { "lean": 0.06, "shift": 0.18, "aspect": [0.8, 1.22], "base": [0.8, 1.2] },
   "defaultNote": "every tree of a kind listed in kinds, by its seed: lean (rad, up to; its way at random), shift (its crown's middle off the stem by up to this × its radius: a crown grown towards the light), aspect (× the crown's height against its width), base (× where the crown starts up the stem)",
   "kinds": {
@@ -207,7 +207,7 @@
   },
   "clumpsNote": "a broadleaf crown of the kinds listed (decurrent: the bole forks into limbs): its envelope (its kind's shape from crownBase to the top, its radius) filled with clumps of foliage on its outer shell (from shellIn of its radius out), each a clump radius size × the crown's (within min..max m, each × 0.75..1.3), at least spacing × their radii apart (the sky between them), as many as cover × the shell's volume holds (minClumps..maxClumps), a share gap of them left out (holes through the crown); the trunk forks into its limbs (the tree's branches), each limb reaching limbReach of the way to its clumps' middle, a branch from it into each clump, twigs (twigLength × the clump's radius) out of it, a leaf ball (ball × the clump's radius) at each twig's end and one (core ×) at the clump's middle",
   "age": { "young": { "aspect": 1.2, "gap": 0.5, "size": 0.85 }, "old": { "aspect": 0.88, "gap": 1.6, "size": 1.12 } },
-  "ageNote": "by its age (its height against its kind's full height, models/treeKinds.js GROWTH): a young crown taller than wide, close, of small clumps; an old one broad, of big clumps with more holes (× the numbers above, between young at 0 and old at 1)"
+  "ageNote": "by its age (its height against its kind's full height, sim/treeKinds.js GROWTH): a young crown taller than wide, close, of small clumps; an old one broad, of big clumps with more holes (× the numbers above, between young at 0 and old at 1)"
  },
  "light": {
   "aoMin": 0.55,
@@ -234,7 +234,7 @@
    { "name": "grown", "upTo": 0.8, "bake": 0.65 },
    { "name": "old", "upTo": 99, "bake": 0.95 }
   ],
-  "ageNote": "a tree's age class by its height against its kind's full height (models/treeKinds.js GROWTH max): up to upTo; baked from a tree bake × its full height",
+  "ageNote": "a tree's age class by its height against its kind's full height (sim/treeKinds.js GROWTH max): up to upTo; baked from a tree bake × its full height",
   "kinds": ["oak", "birch", "maple", "plane", "beech", "poplar", "willow", "apple", "pine", "spruce", "fir", "larch"],
   "minHeight": 4,
   "kindsNote": "the kinds baked (each kind × age class one atlas); a tree of another kind, or lower than minHeight m, keeps its cards however far",

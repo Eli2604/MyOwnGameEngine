@@ -6,7 +6,7 @@ import {
 import { loadSummary } from '../ai/loadout.js';
 import { weaponChoices } from './heldWeapon.js';
 import { knows } from '../ai/skills.js';
-import { libraryEntries, getEntry } from '../models/modelLibrary.js';
+import { libraryEntries, getEntry } from '../objects/modelLibrary.js';
 import { attachPoints, ATTACH_KEYS, pointLabel } from './attachPoints.js';
 import { soleView } from './soleView.js';
 import { jewelPickers } from './headJewelPanel.js';

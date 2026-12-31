@@ -1,5 +1,5 @@
 import { test } from 'node:test';
-import { reefTerrain } from '../src/models/reef.js';
+import { reefTerrain } from '../src/world/gen/terrain/reef.js';
 import assert from 'node:assert/strict';
 import { seed } from './seed.js';
 import * as THREE from 'three';
@@ -12,7 +12,7 @@ const seaLifeModel = (await import('../src/models/fileModel.js')).fileModel('sea
 
 /**
  * Dolphins and a humpback (sim/cetaceans.js) off a stretch of reef coast (library/models/seaLife.json
- * models/reef.js reefTerrain: land in the north, deep water in the south, the open sea past the edges). The sea
+ * world/gen/terrain/reef.js reefTerrain: land in the north, deep water in the south, the open sea past the edges). The sea
  * life alone is stepped (stepSea), the rest of the sea life left out (no fish, no sharks).
  */
 function sea({ dolphins = 1, whales = 0, podSize = 6 } = {}) {

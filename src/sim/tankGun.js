@@ -5,7 +5,7 @@ import { launchVoxel } from './vessels.js';
 import { shockwave } from './impact.js';
 import { addDecal } from './wounds.js';
 import { battleCtx, firstHit, carHit, hurtMan, fragBlast, carRayHit } from './ordnance.js';
-import { VEHICLE_WEAPONS } from '../models/vehicleZones.js';
+import { VEHICLE_WEAPONS } from './vehicleZones.js';
 import { emitSound, LOUDNESS } from '../ai/perception.js';
 import { F_FALLING, F_ANCHOR } from './world.js';
 import { stopEngine } from './carPhysics.js';

@@ -13,7 +13,7 @@
  *    length, curl and density.
  *  - **Mouth**: its width, the upper and lower lip's fullness, the cupid's bow, the corners, the lips' colour.
  *  - **Teeth**: a teeth set by name (`teeth: 'anatomy/teeth/pirate'`: a 📦 library object of data only,
- *    models/teethSet.js: its shade, gaps, missing and gold teeth painted on the strip), and over it the sliders:
+ *    people/body/teethSet.js: its shade, gaps, missing and gold teeth painted on the strip), and over it the sliders:
  *    their colour (white to stained), size, the gaps between them, missing teeth (0..9 the upper row from his
  *    right to his left, 10..19 the lower; given: in place of the set's); WP-HUMANTEETH the 12 further back (the molars,
  *    BACK_SLOTS) missing too: missingBack, the set's slots (0..31) given in place of the set's own there (the ICT head's
@@ -43,8 +43,8 @@
  *   pupilScaleOf(f)            (FEAT-355) his pupil's ratio (pupilRatio) over the eye's own; his look limits: turn { yaw, up, down }
  *                              (sim/neckTurn.js normalizeLookMax), both kept by normalizeFace
  */
-import { teethSet, teethSetId, stripOfSet, STRIP_SLOTS } from '../models/teethSet.js';
-import { tongueSetId } from '../models/tongueSet.js';
+import { teethSet, teethSetId, stripOfSet, STRIP_SLOTS } from '../people/body/teethSet.js';
+import { tongueSetId } from '../people/body/tongueSet.js';
 import { headPresetId } from '../objects/headPreset.js';
 import { SHAPE_FIELDS, shapeKey } from './headShape.js';
 import { MAKEUP_FIELDS, MAKEUP_COLOURS, normalizeMakeup } from './faceMakeup.js';
@@ -147,7 +147,7 @@ export const FACE_PRESETS = {
   rugged: { label: 'Rugged', face: { jaw: 0.8, chin: 0.6, cheekbones: 0.5, noseWidth: 0.4, noseBridge: 0.5, browThick: 0.6, browHeight: -0.5, browArch: -0.6, eyeSize: -0.2, forehead: -0.3 } },
   broad: { label: 'Broad', face: { faceWidth: 0.8, jaw: 0.6, noseWidth: 0.6, mouthWidth: 0.4, eyeSpacing: 0.4, ears: 0.3 } },
   narrow: { label: 'Narrow, long', face: { faceWidth: -0.7, jaw: -0.4, noseLength: 0.6, chin: 0.5, eyeSpacing: -0.4, mouthWidth: -0.3 } },
-  // (their teeth: a teeth set, models/teethSet.js: the shade, gaps and missing ones these sliders had, and more)
+  // (their teeth: a teeth set, people/body/teethSet.js: the shade, gaps and missing ones these sliders had, and more)
   aged: { label: 'Weathered', face: { lines: 0.6, sclera: 0.45, scleraRed: 0.2, teeth: 'anatomy/teeth/old', hood: 0.5, lowerLip: -0.3, corners: -0.4 } },
   pirate: { label: 'Old salt', face: { lines: 0.5, teeth: 'anatomy/teeth/pirate', noseWidth: 0.5, noseTip: -0.3, browThick: 0.7, browAngle: 0.5, scleraRed: 0.35, sclera: 0.5 } },
   // (FEAT-349: made-up fantasy types, the asymmetry drawn from his seed)
@@ -203,7 +203,7 @@ export function normalizeFace(f) {
   }
   const t = teethSetId(f.teeth);
   if (t) o.teeth = t;
-  // (his tongue set, FEAT-233 T9: models/tongueSet.js)
+  // (his tongue set, FEAT-233 T9: people/body/tongueSet.js)
   const tg = tongueSetId(f.tongue);
   if (tg) o.tongue = tg;
   // (his head preset, FEAT-248: objects/headPreset.js, the ICT head's identity under the sliders)
@@ -257,7 +257,7 @@ export function faceValue(f, k, ctx = {}) {
 }
 
 /**
- * His teeth on the painted strip: his teeth set's (models/teethSet.js stripOfSet; none, or not read yet: the
+ * His teeth on the painted strip: his teeth set's (people/body/teethSet.js stripOfSet; none, or not read yet: the
  * base's, all 0) with his sliders over it (a slider set, or `missing`, wins). → { shade, size, gap, missing, gold }.
  */
 export function faceTeeth(f) {

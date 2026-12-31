@@ -76,7 +76,7 @@ streets and blocks are not painted over).
 | X2, X3 | coach | Port City – Eastgate – Saltmere centres | 60 min |
 | F1 Coast Ferry | ferry | Port City Harbour – Saltmere Harbour | 90 min |
 
-**Across the places** (models/transitRoutes.js `placesTransitRoutes`): a world of places with lines gives each place it
+**Across the places** (world/transport/routes/transitRoutes.js `placesTransitRoutes`): a world of places with lines gives each place it
 builds the routes of all its places in that place's frame (main.js `zoneDesc`: `transport` and `transitRoutes`; the
 voxelizer's `transitOf`), so the service in any place runs every line, from a station in one place to one in another,
 over the network of its mode; each place's service keeps to the same clock. The routing pane and the assistant read the

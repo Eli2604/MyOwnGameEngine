@@ -239,7 +239,7 @@ import { editorStage, prepareEditorStage, STUDIO } from './src/render/stage.js';
 import GUI from 'lil-gui';
 import { LightIcon } from './src/editor/lightIcons.js';
 import { lightParamFolders } from './src/editor/lightPanel.js';
-import { studioLights, studioDir, dirOf, aimAt, panTiltOf, LIGHT_UX } from './src/models/lightAim.js';
+import { studioLights, studioDir, dirOf, aimAt, panTiltOf, LIGHT_UX } from './src/render/lightAim.js';
 import { mountGpuSwitch } from './src/ui/gpuSwitch.js';
 import { LIVE, applyLive, presetOf, levelOf } from './src/render/quality.js';
 import { loadIctHead, ictHeadReady } from './src/operator/ictHead.js';
@@ -274,7 +274,7 @@ import { BodyWetLab } from './src/render/bodyWetLab.js';
 import { dressedAs } from './src/ai/archetypes.js';
 import { lipWeatherStep, createLips } from './src/sim/lipCracks.js';
 import { applyTeethPreset, EACH_KEYS } from './src/sim/teethVary.js';
-import { loadTeethSet } from './src/models/teethSet.js';
+import { loadTeethSet } from './src/people/body/teethSet.js';
 import { mountStrandPanel } from './src/rig/strandEditTab.js';
 import { teethControls, withTeethOf } from './src/rig/teethGroup.js';
 import { normalizeFace } from './src/sim/faceSculpt.js';
@@ -641,14 +641,14 @@ const applyManual = () => {
     if (f.ictOn && f.ictHead && f.faceLevel === 2) f.ictHead.pose(F, f.mat?.userData?.garment?.uTE?.value?.subarray(TONGUE_TE, TONGUE_TE + 8) ?? null);
   }
 };
-/** A teeth set on every face (anatomy/teeth/<id>, models/teethSet.js; null: his own), his other looks kept. */
+/** A teeth set on every face (anatomy/teeth/<id>, people/body/teethSet.js; null: his own), his other looks kept. */
 lab.teeth = (id) =>
   lab.figs.forEach((f) => {
     const t = id ? (String(id).includes('/') ? id : 'anatomy/teeth/' + id) : undefined;
     f.looks = { ...(f.looks ?? {}), face: { ...(f.looks?.face ?? {}), teeth: t } };
     f.applyFace();
   });
-/** A tongue set on every face (anatomy/tongues/<id>, models/tongueSet.js: FEAT-233 T9; null: a human's), his other looks kept. */
+/** A tongue set on every face (anatomy/tongues/<id>, people/body/tongueSet.js: FEAT-233 T9; null: a human's), his other looks kept. */
 lab.tongueSet = (id) =>
   lab.figs.forEach((f) => {
     const t = id ? (String(id).includes('/') ? id : 'anatomy/tongues/' + id) : undefined;
@@ -1275,7 +1275,7 @@ new ResizeObserver(() => document.documentElement.style.setProperty('--barH', ba
 // (a right side pane, tabbed: emotions, jewellery, strands, actions)
 // (the user's markers and gizmo, TransformControls: the studio's lights and the look marker (his gaze). WP-LIGHTUX (FEAT-452):
 // the studio's key and rim (render/stage.js; the page makes no light of its own, test/editorStages.test.js) are lights of the
-// scene's model (public/library/models/light.json params, models/lightAim.js studioLights: directional, the stage's colour, strength and
+// scene's model (public/library/models/light.json params, render/lightAim.js studioLights: directional, the stage's colour, strength and
 // direction, so the look is as it was), drawn with the scene editor's icon (editor/lightIcons.js), moved with the gizmo (it
 // stays aimed at his head), aimed by its handle, set in the controls tab with the scene editor's light panel
 // (editor/lightPanel.js). WP-MAINFIX: small, off the line from the camera to his head, shown only on the controls and actions

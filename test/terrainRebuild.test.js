@@ -3,15 +3,15 @@ import assert from 'node:assert/strict';
 import { SCENARIOS, zoneScene } from './scenes.js';
 import { buildWorld } from '../src/sim/createSimulation.js';
 import { MODELS, resolveParams } from '../src/models/index.js';
-import { terrainField } from '../src/models/terrain.js';
-import { layerFor, encodeLayer, applyStroke } from '../src/models/terrainLayer.js';
-import { takeOverGround } from '../src/models/groundTakeover.js';
+import { terrainField } from '../src/world/gen/terrain/terrain.js';
+import { layerFor, encodeLayer, applyStroke } from '../src/world/gen/terrain/terrainLayer.js';
+import { takeOverGround } from '../src/world/gen/terrain/groundTakeover.js';
 import { flattenObjects } from '../src/models/composite.js';
-import { regroundTerrain, changedBox } from '../src/models/terrainRebuild.js';
+import { regroundTerrain, changedBox } from '../src/world/gen/terrain/terrainRebuild.js';
 import { groundSampler } from '../src/editor/terrainMode.js';
 
 /**
- * A taken-over terrain rebuilt only where a brush stroke changed it (models/terrainRebuild.js):
+ * A taken-over terrain rebuilt only where a brush stroke changed it (world/gen/terrain/terrainRebuild.js):
  * the city of the Port city, its ground taken over, a 3 m raise next to a building.
  */
 const copy = (o) => JSON.parse(JSON.stringify(o));

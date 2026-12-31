@@ -31,7 +31,7 @@ lightning flashing over the sea. The sea builds with the wind: above ~10 m/s the
 
 ### The island group
 
-models/archipelago.js, render/archipelago.js. The ship and the island lie in a group of islands, drawn round
+world/gen/terrain/archipelago.js, render/archipelago.js. The ship and the island lie in a group of islands, drawn round
 whichever zone you are in: a large high island, a long one, volcanic cones, islets, a sand cay and a sunken
 reef ring, each with its fringing reef and lagoon, on a deep ocean floor with ridges and troughs. The sea floor
 runs on from the island's own voxels (a shelf sloping away from it), and the sea takes its depth from it: light
@@ -145,7 +145,7 @@ shore); the Beach object (Edit world › Nature) puts one anywhere, the sea alon
 
 ### Sand banks, the swash and dunes
 
-tools/authoring/lands/beach.js, models/dunes.js, render/shore.js, render/waterSurface.js, render/waterOptics.js,
+tools/authoring/lands/beach.js, world/gen/terrain/dunes.js, render/shore.js, render/waterSurface.js, render/waterOptics.js,
 render/oceanShore.js. Try it: `?scenario=dunes`.
 
 - **Under the water**: a sand bank some metres out with a channel through it, a low ridge and its runnel close
@@ -176,7 +176,7 @@ render/oceanShore.js. Try it: `?scenario=dunes`.
 - **The coast's foam line and the swash far off**: [below](#the-coasts-foam-line-and-the-swash-far-off).
 - **The tide line**: shells, clumps of wrack and weathered driftwood logs (tools/authoring/lands/beach.js `beachShore`,
   render/shore.js, by the quality's `shore`; drawn only: they do not burn).
-- **Dunes** (models/dunes.js; the beach's `rows`, `blowout`, `paths`): rows shaped by the wind, a long slope to
+- **Dunes** (world/gen/terrain/dunes.js; the beach's `rows`, `blowout`, `paths`): rows shaped by the wind, a long slope to
   the sea, a crest, a steep slip face to the land; marram in tufts on the crests and sides bending in the
   gusts; a blow-out scoured through the first dune with its lobe of sand behind; a path winding through. The dry
   sand blows (below). The sand is hex-tiled on every tier but the lowest (quality.js `hexGround`); past the

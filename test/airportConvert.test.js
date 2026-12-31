@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { airportsToConvert, convertAirport, convertSceneAirports, CONVERT } from '../src/world/gen/airport/airportConvert.js';
 import { airportLayout } from '../src/world/transport/air/layout.js';
-import { decodeLayer } from '../src/models/terrainLayer.js';
+import { decodeLayer } from '../src/world/gen/terrain/terrainLayer.js';
 
 /**
  * A procedural airport converted into objects (FEAT-269, WP-CITY; world/gen/airport/airportConvert.js): its layout

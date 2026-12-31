@@ -101,7 +101,7 @@ export function normalizeLayer(l) {
     opacity: num(l.opacity, 0, 1, P.opacity),
     mask: normalizeMask(l.mask, kind),
   };
-  // (a coating's layer, FEAT-309: its kind, seed and the dabs' normals beside the mask's strokes; models/coatings.js)
+  // (a coating's layer, FEAT-309: its kind, seed and the dabs' normals beside the mask's strokes; objects/coatings.js)
   if (l.coat && typeof l.coat === 'object' && (l.coat.kind === 'ivy' || l.coat.kind === 'boulders')) {
     const n = (Array.isArray(l.coat.n) ? l.coat.n : []).map((q) => vec3(q, [0, 0, 1]));
     const len = out.mask.strokes?.length ?? 0;

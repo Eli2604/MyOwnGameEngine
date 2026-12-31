@@ -1,7 +1,7 @@
 import { lanePos, laneEnd, laneStart, dirFrom, turnPath, alongPath, lightOf, carRoute, turnSide, freeSlot, footOf, CROSS_W } from '../../gen/city/streets.js';
 import { newCar, boardCar, leaveCar } from '../../../sim/cars.js';
 import { driveTo } from '../../../ai/carDriver.js';
-import { routePathEdges } from '../../../models/routeNet.js';
+import { routePathEdges } from './routeNet.js';
 import { surfaceGrip } from '../../../sim/groundContact.js';
 import { windHeading } from '../../../sim/wind.js';
 // (a bus on a timetable keeps to it the service's way: FEAT-238, world/transport/routes/cityBus.js)

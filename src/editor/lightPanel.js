@@ -15,7 +15,7 @@
  * Returns { controllers, update() } (update: every control shows its value again, after a handle's drag).
  */
 import { fileModel } from '../models/fileModel.js';
-import { LIGHT_KINDS } from '../models/lightWhen.js';
+import { LIGHT_KINDS } from '../sim/lightWhen.js';
 // (a light: its model file, library/models/light.json; FEAT-200 WP-MODELFILES4B)
 const LIGHT = fileModel('light');
 

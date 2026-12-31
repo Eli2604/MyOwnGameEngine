@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import { patchShader } from './shaderPatch.js';
-import { SWARM_SPECIES, stepSwarmChunks, swarmShare } from '../models/swarmPaint.js';
+import { SWARM_SPECIES, stepSwarmChunks, swarmShare } from '../world/gen/terrain/swarmPaint.js';
 import { SWARM_THREATS } from '../sim/swarmThreats.js';
 import { partFigure, partFigureSettled } from './partFigures.js';
 
 /**
- * The insects and small fish schools painted on a terrain (world.swarms, models/swarmPaint.js;
+ * The insects and small fish schools painted on a terrain (world.swarms, world/gen/terrain/swarmPaint.js;
  * PLAN3 HM part d, FEAT-208 d), posed in the GPU: one instanced draw a species, every instance's
  * place, heading, wingbeat or tail beat worked out in the vertex shader from the time and its
  * group's and its own phase; the CPU only fills the instances' buffer when a chunk spawns or goes
- * (models/swarmPaint.js stepSwarmChunks: within `near` of the eye on, past 1.3 × near off) or the
+ * (world/gen/terrain/swarmPaint.js stepSwarmChunks: within `near` of the eye on, past 1.3 × near off) or the
  * weather's share changes. They shrink to nothing as they near `near` (no pop at the edge).
  *
  *  - insects (butterflies, dragonflies, midges, moths): wandering on a Lissajous path round their

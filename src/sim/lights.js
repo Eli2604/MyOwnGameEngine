@@ -15,8 +15,8 @@
  */
 import { skyLightOf, indoorsOf, localLight, LIGHT } from '../ai/perception.js';
 import { cloudCover } from './clouds.js';
-import { lightCtxOf } from '../models/lightWhen.js';
-import { carLampOn } from '../models/pieceLightWorld.js';
+import { lightCtxOf } from './lightWhen.js';
+import { carLampOn } from '../rig/pieceLightWorld.js';
 
 const { max, min, sqrt } = Math;
 /** How often the local lights are gathered again (s). */
@@ -133,7 +133,7 @@ export function stepLights(sim, dt, o = {}) {
     }
   }
   w.lightPts = pts;
-  // headlights: the cars with the engine running whose lamp schedule is on now (models/pieceLightWorld.js)
+  // headlights: the cars with the engine running whose lamp schedule is on now (rig/pieceLightWorld.js)
   const beams = [];
   for (const c of w.cars ?? []) if (c.running && !c.wreck && Number.isFinite(c.x) && carLampOn(c, 'head', ctx)) beams.push(headlights(c));
   w.carBeams = beams;

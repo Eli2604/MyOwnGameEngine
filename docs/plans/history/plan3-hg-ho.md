@@ -921,7 +921,7 @@ Piece styling requested in features-plan FEAT-211 to FEAT-213. FEAT-211 is done,
 
 - src/objects/headFace.js: pure head-face module (head piece detection, simple jaw/lids/eyes rig from the piece shape, normalize/store/resolve, viseme re-exports from operator/faceAnim.js).
 - src/objects/panel.js: Head section (make face, expression, speech line, lip-sync track).
-- src/models/modelLibrary.js: headFace kept on the entry.
+- src/objects/modelLibrary.js: headFace kept on the entry.
 
 ## Phase HO — The motion map in the Rig (`motionMap`)
 

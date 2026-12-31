@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FC, FID, deformHead, FACE_VERT, MOUTH_AO, mouthAO } from '../src/operator/faceRig.js';
 import { TC, TEETH_SHOW, HUMAN_TEETH, teethLayout, teethUniforms, teethPartPoint, teethPartNormal, isTeethPart, teethRow, TEETH_VERT_DECL, TEETH_FRAG_SURF } from '../src/operator/faceTeeth.js';
-import { resolveTeethSet, packTeethState, BASE_TEETH, TEETH_CLASSES } from '../src/models/teethSet.js';
+import { resolveTeethSet, packTeethState, BASE_TEETH, TEETH_CLASSES } from '../src/people/body/teethSet.js';
 import { SC } from '../src/operator/sculpt.js';
 import { GARMENT_FRAG, GARMENT_FRAG_FN, GARMENT_VERT_DECL, TEETH_UNIFORMS, MOUTH_IN, mouthInside } from '../src/operator/garment.js';
 import { QUALITY_LEVELS, QUALITY_PRESETS } from '../src/render/quality.js';

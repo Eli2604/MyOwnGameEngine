@@ -1,5 +1,5 @@
 {
-  "about": "The luxury SUV's parts (FEAT-200 WP-MODELFILES4B; were models/suv.js SUV_PARTS and PART_ZONE, read by sim/suvParts.js): what it is made of, each with its mass (kg) and box ([[x, y, z], [x, y, z]] m in its frame), a hinge (front, rear, top), a corner (its wheel: 0 FL, 1 FR, 2 RL, 3 RR); partZone: the vehicle zone (models/vehicleZones.js car) a part's hit counts in.",
+  "about": "The luxury SUV's parts (FEAT-200 WP-MODELFILES4B; were models/suv.js SUV_PARTS and PART_ZONE, read by sim/suvParts.js): what it is made of, each with its mass (kg) and box ([[x, y, z], [x, y, z]] m in its frame), a hinge (front, rear, top), a corner (its wheel: 0 FL, 1 FR, 2 RL, 3 RR); partZone: the vehicle zone (sim/vehicleZones.js car) a part's hit counts in.",
   "parts": [
     {
       "id": "body",

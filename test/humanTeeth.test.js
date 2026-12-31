@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { installFakeDom } from './fakeDom.js';
 import { BACK_SLOTS, normalizeFace, missingSlots, withToothMissing, backMissing, faceUniforms } from '../src/sim/faceSculpt.js';
-import { STRIP_SLOTS } from '../src/models/teethSet.js';
+import { STRIP_SLOTS } from '../src/people/body/teethSet.js';
 import { toothMoves, ictSlot, applyToothMoves, toothFrame, movesKey, TEETH_PRESETS } from '../src/sim/teethVary.js';
 import { parseIctHead, setIctHead, ictShape, ictCoeffs, ictFaceKey } from '../src/operator/ictHead.js';
 import { teethUniforms } from '../src/operator/faceTeeth.js';

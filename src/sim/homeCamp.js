@@ -1,6 +1,6 @@
 /**
  * A group at home in its camp (PLAN FEAT-251): the men whose home or patrol area (ai/placeAreas.js, FEAT-232)
- * is a place set up as a campfire or a military camp (models/homeSetups.js; world.homeCamps, its spots in the
+ * is a place set up as a campfire or a military camp (world/gen/terrain/homeSetups.js; world.homeCamps, its spots in the
  * world) keep the set-up file's routine by the sky's clock (sim/clock.js timeOf):
  *
  *  - night (routine.sleep, 22:00 to 06:00): asleep in the tents' beds, or (no tents) on the ground round the

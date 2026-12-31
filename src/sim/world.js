@@ -15,7 +15,7 @@ export const F_HIDDEN = 64; // drawn as a mesh (a wall torch), not as a voxel
 /** world.tmax holds the hottest a surface has been in steps of this many °C (0..1020 °C in a byte) */
 export const TMAX_STEP = 4;
 export const F_BROKEN = 32; // has broken away once (a fallen branch, a dropped tile): does not break again
-/** laid as ground by a terrain though not of the ground's materials (its paving, its asphalt: models/terrain.js laid): its terraces drawn and driven as ramps, as earth's are (sim/groundRamp.js) */
+/** laid as ground by a terrain though not of the ground's materials (its paving, its asphalt: world/gen/terrain/terrain.js laid): its terraces drawn and driven as ramps, as earth's are (sim/groundRamp.js) */
 export const F_GROUND = 128;
 
 /**

@@ -1,0 +1,21 @@
+{
+  "effects": {
+    "none": "No effect",
+    "bleed": "Bleeding",
+    "leak": "Leaking oil or fuel",
+    "fire": "Catches fire",
+    "break": "Breaks a part off",
+    "slow": "Slows it",
+    "smoke": "Smokes",
+    "kill": "Kills it"
+  },
+  "effectAliases": {"blood":"bleed","oil":"leak","fuel":"leak","fatal":"kill"},
+  "forces": {
+    "fist": {"label":"Fist","damage":8},
+    "knife": {"label":"Knife","damage":24},
+    "bullet": {"label":"Rifle bullet","damage":60},
+    "shell": {"label":"Tank shell","damage":600},
+    "fire": {"label":"Fire","damage":35},
+    "water": {"label":"Water (leak test)","damage":0}
+  }
+}

@@ -1,4 +1,4 @@
-import { decodeLayer, encodeLayer, surfaceId, vegId, BARE, polylineNearest } from '../../../models/terrainLayer.js';
+import { decodeLayer, encodeLayer, surfaceId, vegId, BARE, polylineNearest } from '../terrain/terrainLayer.js';
 import { streetLines, BAKE } from './cityBake.js';
 import { ROADS } from './layout.js';
 
@@ -41,7 +41,7 @@ const EPS = 0.01, MOVED = 0.02;
 const F = BAKE.follow ?? { treeReach: 1, turned: 0.05 };
 const r2 = (v) => Math.round(v * 100) / 100;
 const rad = (deg) => (deg * Math.PI) / 180;
-/** Turned by `deg` (the voxelizer's turn about y, as an area's and an object's: models/terrain.js fromArea). */
+/** Turned by `deg` (the voxelizer's turn about y, as an area's and an object's: world/gen/terrain/terrain.js fromArea). */
 const turn = ([x, z], deg) => {
   const c = Math.cos(rad(deg)), s = Math.sin(rad(deg));
   return [c * x + s * z, -s * x + c * z];

@@ -1,0 +1,341 @@
+{
+  "dims": {
+    "car": [4.2,1.45,1.8],
+    "jet": [17.4,4.5,11.2],
+    "boat": [4.8,1.4,1.84],
+    "rowBoat": [4.3,0.76,1.45],
+    "helicopter": [19.6,4.6,16]
+  },
+  "zones": {
+    "car": [
+      {
+        "k": "fuel",
+        "label": "Fuel tank",
+        "boxes": [{"c":[-0.96,0.48,0],"h":[0.3,0.2,0.52]}],
+        "mult": 2,
+        "hp": 60,
+        "color": "#ff7a1a",
+        "effect": "leaks, then catches fire",
+        "sim": "fuelTank",
+        "size": 1,
+        "len": 1
+      },
+      {
+        "k": "engine",
+        "label": "Engine",
+        "boxes": [{"c":[1.47,0.58,0],"h":[0.6,0.3,0.62]}],
+        "mult": 1.5,
+        "hp": 120,
+        "color": "#ffcc33",
+        "effect": "stalls, smokes; destroyed it burns",
+        "sim": "engine",
+        "size": 1,
+        "len": 1
+      },
+      {
+        "k": "tyres",
+        "label": "Tyres",
+        "shape": "cyl",
+        "axis": "z",
+        "boxes": [
+          {"c":[1.344,0.33,-0.79],"h":[0.33,0.33,0.11]},
+          {"c":[-1.344,0.33,-0.79],"h":[0.33,0.33,0.11]},
+          {"c":[1.344,0.33,0.79],"h":[0.33,0.33,0.11]},
+          {"c":[-1.344,0.33,0.79],"h":[0.33,0.33,0.11]}
+        ],
+        "mult": 0.6,
+        "hp": 30,
+        "color": "#5ad1ff",
+        "effect": "goes flat: the car sags on that corner",
+        "size": 1,
+        "len": 1
+      },
+      {
+        "k": "cabin",
+        "label": "Cabin (occupants)",
+        "boxes": [{"c":[-0.21,0.97,0],"h":[1.05,0.48,0.84]}],
+        "mult": 1,
+        "hp": 100,
+        "color": "#8fe36a",
+        "effect": "glass shatters, the occupants are hit",
+        "size": 1,
+        "len": 1
+      }
+    ],
+    "jet": [
+      {
+        "k": "cockpit",
+        "label": "Cockpit (pilot)",
+        "boxes": [{"c":[3.6,2.2,0],"h":[1.25,0.45,0.55]}],
+        "mult": 3,
+        "hp": 40,
+        "color": "#8fe36a",
+        "effect": "canopy shattered, the pilot is hit",
+        "size": 1,
+        "len": 1
+      },
+      {
+        "k": "fuel",
+        "label": "Fuel tanks",
+        "boxes": [{"c":[0.6,1.75,0],"h":[1,0.3,0.5]},{"c":[-2,1.7,0],"h":[1.2,0.28,0.5]}],
+        "mult": 2,
+        "hp": 80,
+        "color": "#ff7a1a",
+        "effect": "leaks: runs dry, then burns",
+        "sim": "fuel",
+        "size": 1,
+        "len": 1
+      },
+      {
+        "k": "engines",
+        "label": "Engines",
+        "shape": "cyl",
+        "axis": "x",
+        "boxes": [{"c":[-4.3,1.42,-0.95],"h":[2.7,0.45,0.45]},{"c":[-4.3,1.42,0.95],"h":[2.7,0.45,0.45]}],
+        "mult": 1.5,
+        "hp": 120,
+        "color": "#ffcc33",
+        "effect": "less thrust, smoke, then an engine fire",
+        "sim": "engine",
+        "size": 1,
+        "len": 1
+      },
+      {
+        "k": "tail",
+        "label": "Tail (fins, tailplanes)",
+        "boxes": [
+          {"c":[-5.6,3.1,0],"h":[1.15,1.4,1.25]},
+          {"c":[-6.3,1.53,-2.6],"h":[0.9,0.12,1.1]},
+          {"c":[-6.3,1.53,2.6],"h":[0.9,0.12,1.1]}
+        ],
+        "mult": 1,
+        "hp": 120,
+        "color": "#c58cff",
+        "effect": "sluggish, wobbly; destroyed it is shot away",
+        "sim": "tail",
+        "size": 1,
+        "len": 1
+      },
+      {
+        "k": "wingL",
+        "label": "Left wing (wing tank)",
+        "boxes": [{"c":[-2.3,1.58,-3.55],"h":[1.9,0.14,2.05]}],
+        "mult": 1,
+        "hp": 150,
+        "color": "#5ad1ff",
+        "effect": "less lift, it rolls; destroyed it is torn off",
+        "sim": "wingL",
+        "size": 1,
+        "len": 1
+      },
+      {
+        "k": "wingR",
+        "label": "Right wing (wing tank)",
+        "boxes": [{"c":[-2.3,1.58,3.55],"h":[1.9,0.14,2.05]}],
+        "mult": 1,
+        "hp": 150,
+        "color": "#5ad1ff",
+        "effect": "less lift, it rolls; destroyed it is torn off",
+        "sim": "wingR",
+        "size": 1,
+        "len": 1
+      }
+    ],
+    "boat": [
+      {
+        "k": "fuel",
+        "label": "Fuel tank",
+        "boxes": [{"c":[-1.75,0.2,0.5],"h":[0.25,0.15,0.2]}],
+        "mult": 2,
+        "hp": 40,
+        "color": "#ff7a1a",
+        "effect": "leaks, then catches fire",
+        "size": 1,
+        "len": 1
+      },
+      {
+        "k": "engine",
+        "label": "Engine (outboard)",
+        "boxes": [{"c":[-2.6,0.35,0],"h":[0.25,0.55,0.2]}],
+        "mult": 1.5,
+        "hp": 60,
+        "color": "#ffcc33",
+        "effect": "stops, smokes; destroyed it burns",
+        "size": 1,
+        "len": 1
+      },
+      {
+        "k": "cabin",
+        "label": "Cabin (crew)",
+        "boxes": [{"c":[0.45,0.95,0],"h":[0.7,0.42,0.66]}],
+        "mult": 1,
+        "hp": 80,
+        "color": "#8fe36a",
+        "effect": "windows shatter, the crew is hit",
+        "size": 1,
+        "len": 1
+      },
+      {
+        "k": "hull",
+        "label": "Hull",
+        "boxes": [{"c":[0,0.05,0],"h":[2.45,0.5,0.92]}],
+        "mult": 1,
+        "hp": 200,
+        "color": "#5ad1ff",
+        "effect": "holed: it settles lower; destroyed it sinks",
+        "size": 1,
+        "len": 1
+      }
+    ],
+    "rowBoat": [
+      {
+        "k": "oars",
+        "label": "Oars",
+        "boxes": [{"c":[0.15,0.33,-0.3],"h":[1.3,0.03,0.08]},{"c":[0.15,0.33,0.3],"h":[1.3,0.03,0.08]}],
+        "mult": 0.5,
+        "hp": 40,
+        "color": "#ffcc33",
+        "effect": "broken: it cannot be rowed",
+        "size": 1,
+        "len": 1
+      },
+      {
+        "k": "crew",
+        "label": "Rowers (on the thwarts)",
+        "boxes": [{"c":[0,0.68,0],"h":[1.1,0.4,0.5]}],
+        "mult": 1,
+        "hp": 100,
+        "color": "#8fe36a",
+        "effect": "a rower is hit",
+        "size": 1,
+        "len": 1
+      },
+      {
+        "k": "hull",
+        "label": "Hull (planking)",
+        "boxes": [{"c":[0,0.15,0],"h":[2.15,0.36,0.72]}],
+        "mult": 1,
+        "hp": 160,
+        "color": "#5ad1ff",
+        "effect": "holed below the waterline: it takes water, settles and swamps",
+        "size": 1,
+        "len": 1
+      }
+    ],
+    "helicopter": [
+      {
+        "k": "cockpit",
+        "label": "Cockpit (pilot, co-pilot)",
+        "boxes": [{"c":[3,1.45,0],"h":[1.05,0.75,1]}],
+        "mult": 2.5,
+        "hp": 60,
+        "color": "#8fe36a",
+        "effect": "glass shatters, a pilot is hit; both down: out of control",
+        "sim": "pilot",
+        "size": 1,
+        "len": 1
+      },
+      {
+        "k": "mast",
+        "label": "Rotor mast, hub, gearbox",
+        "boxes": [{"c":[0,3.1,0],"h":[0.35,0.5,0.35]}],
+        "mult": 2,
+        "hp": 90,
+        "color": "#ff4fd8",
+        "effect": "the rotor seizes and comes apart: no lift, it falls",
+        "sim": "main",
+        "size": 1,
+        "len": 1
+      },
+      {
+        "k": "engine",
+        "label": "Engines (turbines)",
+        "boxes": [{"c":[-0.5,2.65,0],"h":[1.3,0.3,0.75]}],
+        "mult": 1.5,
+        "hp": 110,
+        "color": "#ffcc33",
+        "effect": "smokes, less power; destroyed: autorotation to a hard landing",
+        "sim": "engine",
+        "size": 1,
+        "len": 1
+      },
+      {
+        "k": "fuel",
+        "label": "Fuel tank (under the floor)",
+        "boxes": [{"c":[-1.1,0.6,0],"h":[0.9,0.15,0.95]}],
+        "mult": 2,
+        "hp": 70,
+        "color": "#ff7a1a",
+        "effect": "leaks; destroyed it burns: an emergency landing, or it blows up in the air",
+        "sim": "fuel",
+        "size": 1,
+        "len": 1
+      },
+      {
+        "k": "tailRotor",
+        "label": "Tail rotor",
+        "shape": "cyl",
+        "axis": "z",
+        "boxes": [{"c":[-9.3,3,0.35],"h":[1.6,1.6,0.12]}],
+        "mult": 1.5,
+        "hp": 45,
+        "color": "#c58cff",
+        "effect": "no yaw control: it spins round the mast as it comes down",
+        "sim": "tail",
+        "size": 1,
+        "len": 1
+      },
+      {
+        "k": "tailBoom",
+        "label": "Tail boom and fin",
+        "boxes": [{"c":[-5.7,2,0],"h":[3.5,0.4,0.4]},{"c":[-9.1,2.9,0],"h":[0.45,0.9,0.12]}],
+        "mult": 0.8,
+        "hp": 160,
+        "color": "#9a7cff",
+        "effect": "shot through, the tail rotor drive is cut: it spins",
+        "sim": "tail",
+        "size": 1,
+        "len": 1
+      },
+      {
+        "k": "rotor",
+        "label": "Main rotor blades",
+        "shape": "cyl",
+        "axis": "y",
+        "boxes": [{"c":[0,3.6,0],"h":[8,0.1,8]}],
+        "mult": 0.5,
+        "hp": 220,
+        "color": "#5ad1ff",
+        "effect": "vibrates; destroyed the blades fly off: it drops and tumbles",
+        "sim": "main",
+        "size": 1,
+        "len": 1
+      },
+      {
+        "k": "cabin",
+        "label": "Cabin (troops, door gunners)",
+        "boxes": [{"c":[0,1.55,0],"h":[2,0.8,1.15]}],
+        "mult": 1,
+        "hp": 200,
+        "color": "#3fd0a0",
+        "effect": "the men in the back are hit",
+        "sim": "cabin",
+        "size": 1,
+        "len": 1
+      },
+      {
+        "k": "skids",
+        "label": "Skids",
+        "boxes": [{"c":[0.3,0.08,-1.25],"h":[2.1,0.1,0.08]},{"c":[0.3,0.08,1.25],"h":[2.1,0.1,0.08]}],
+        "mult": 0.4,
+        "hp": 80,
+        "color": "#b0b8c0",
+        "effect": "bent: it lands lopsided, a hard landing rolls it",
+        "sim": "skids",
+        "size": 1,
+        "len": 1
+      }
+    ]
+  },
+  "weapons": {"bullet":25,"shell":120,"rocket":350}
+}

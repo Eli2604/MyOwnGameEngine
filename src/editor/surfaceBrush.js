@@ -2,11 +2,11 @@
  * The Terrain mode's brushes on whatever surface the cursor is on (FEAT-264, WP-BRUSH; editor/terrainMode.js
  * hands the pointer here first). Where there is no terrain, where the cursor is on a floor under a roof (the
  * catacombs' galleries, a hall), on a deck, a roof or a wall, a brush stroke is kept as the place's surface
- * paint (models/surfacePaint.js) and laid on the world as it is built; the object brushes (🌿 Ivy, 🪨
+ * paint (world/gen/terrain/surfacePaint.js) and laid on the world as it is built; the object brushes (🌿 Ivy, 🪨
  * Boulders) always go on the surface: ivy grows over the object, boulders are scattered against and on it.
  * A brush that makes no sense there (Plant, Reef, Dunes, Avalanche slope; fish over a dry floor) says why.
  *
- *  - The surface under the pointer: the voxels along the ray (models/surfacePaint.js rayVoxels), under the
+ *  - The surface under the pointer: the voxels along the ray (world/gen/terrain/surfacePaint.js rayVoxels), under the
  *    cut-away's height when it is on.
  *  - The cut-away (✂): in a place underground or indoors everything over a height is not drawn (the
  *    renderer's clipping plane) and the pointer goes through it, so the floors under the roof are seen and
@@ -17,7 +17,7 @@
  *    FEAT-380), which takes the surface under the pointer from hitAt.
  */
 import * as THREE from 'three';
-import { SURFACE_TOOLS, OBJECT_TOOLS, SURFACE_RULES, rayVoxels, floorCells, surfaceRefusal, strokeRefusal, swarmRegion, bouldersAlong, eraseSurfaceStrokes, surfaceStroke, coveredCol, applySurfaceStroke } from '../models/surfacePaint.js';
+import { SURFACE_TOOLS, OBJECT_TOOLS, SURFACE_RULES, rayVoxels, floorCells, surfaceRefusal, strokeRefusal, swarmRegion, bouldersAlong, eraseSurfaceStrokes, surfaceStroke, coveredCol, applySurfaceStroke } from '../world/gen/terrain/surfacePaint.js';
 import { walkHost } from '../sim/walkStart.js';
 import { exposureOf } from '../sim/weather.js';
 import { MODELS } from '../models/index.js';
@@ -378,5 +378,5 @@ export class SurfaceBrush {
   }
 }
 
-/** For the tests: a stroke laid on a world as the build would (models/surfacePaint.js). */
+/** For the tests: a stroke laid on a world as the build would (world/gen/terrain/surfacePaint.js). */
 export { applySurfaceStroke };

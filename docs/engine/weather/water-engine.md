@@ -219,7 +219,7 @@ inland sheet:
   fades into the scene behind it where the refraction is on;
 - a vehicle or a boat standing in it seen through (the water under and round the hull, not a hole), and past the
   air a vehicle has just left (its column's top not yet lowered);
-- a pond's bank above the water is the ground it was dug in (models/terrain.js: the 'water' surface's mud only up
+- a pond's bank above the water is the ground it was dug in (world/gen/terrain/terrain.js: the 'water' surface's mud only up
   to max(0.3 m, 0.6 of a voxel) over its level);
 - water of the scene's own under the sea's level is the sea's (`drownedBySea`: a river's mouth, a plain's channel
   at a spring tide's high water): not drawn, the sea's surface is (render/ocean.js finds the bed under it). A
@@ -252,7 +252,7 @@ four things more than over a river (numbers: src/files/rules/horizon.json `pond`
   reflecting the sky between patches of lit mud, seen through the water. Their edges are soft now, and the murk
   hides them past the shallows.
 
-Round its shore a terrain area can go over into what lies round it in patches (`feather`, m: models/terrain.js
+Round its shore a terrain area can go over into what lies round it in patches (`feather`, m: world/gen/terrain/terrain.js
 `featherIn`, horizon.json `areaFeather`): the rescue team's pond has a wet mud margin running out into the grass over
 its outer 1.2 m, a bay to the north-west, a little roughness in its bed and bank, and stones and sedge on three banks
 (areas with surface *keep* and their stones and grass tufts). Tests: [test/pond.test.js](../../../test/pond.test.js)

@@ -4,7 +4,7 @@
  * Before, a placed group's home (its definition's radius or polygon, ai/groups.js homePolygon) and a squad's,
  * a guard post's or a camp patrol's drawn patrol area (`patrolArea`, ai/patrol.js) were polygons in the
  * object's own frame: they moved with it. Now both are a terrain ◩ area (a Place: changes nothing of the
- * ground, models/terrain.js PLACE_AREA) in the world, named by its id in the object's `homeArea` and read
+ * ground, world/gen/terrain/terrain.js PLACE_AREA) in the world, named by its id in the object's `homeArea` and read
  * by ai/placeAreas.js like every other place. toWorldAreas turns the old ones into such places where the
  * object stands now, so the agents keep to the same ground (the same world polygon) as before:
  *
@@ -19,7 +19,7 @@
  *
  * Pure logic (no three.js, no DOM, no editor).
  */
-import { DEFAULT_AREAS, PLACE_AREA, newArea } from '../models/terrain.js';
+import { DEFAULT_AREAS, PLACE_AREA, newArea } from '../world/gen/terrain/terrain.js';
 import { resolveTree } from '../models/composite.js';
 import { normalizeGroup, placeMembers, homePolygon } from './groups.js';
 import { parsePoly } from './patrol.js';

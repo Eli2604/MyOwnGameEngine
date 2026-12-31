@@ -4,7 +4,7 @@ import { CrewDrawing } from './frigateCrew.js';
 import { buildDockPiece, layBrow, shapesOf } from './docks.js';
 import { partsFromDrawing } from './villageKit.js';
 import { buildingDrawing, buildingRig } from '../models/buildingFile.js';
-import { DOCK_PIECE_FILES, BROW_FILE } from '../models/docksLayout.js';
+import { DOCK_PIECE_FILES, BROW_FILE } from '../world/gen/port/docksLayout.js';
 
 /**
  * The shipyard's people and what comes and goes with a ship (src/world/transport/sea/shipyard.js: the 'shipyard'
@@ -22,7 +22,7 @@ import { DOCK_PIECE_FILES, BROW_FILE } from '../models/docksLayout.js';
  *  - the yard's launch (out to a ship lying off).
  *
  * Each piece is a small merged model, placed each frame from the yard's state; a ship's pieces from her frame through
- * the yard's (she moves at her moorings). Drawn from their files (models/docksLayout.js DOCK_PIECE_FILES): the spar, the cart
+ * the yard's (she moves at her moorings). Drawn from their files (world/gen/port/docksLayout.js DOCK_PIECE_FILES): the spar, the cart
  * (its load its ctx), the sheers, a stage (made for her gangway: another size is made to it, buildDockPiece), a hawser
  * (a unit long, stretched) and the launch; the brow from its file's shapes laid to its length (BROW_FILE,
  * render/docks.js layBrow: its foot the quay file's point, its head her rig file's browHead). The hawsers run from

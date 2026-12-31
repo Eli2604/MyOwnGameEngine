@@ -10,10 +10,10 @@ import { installFakeDom } from './fakeDom.js';
 import RULES from '../src/files/rules/cableTool.json' with { type: 'json' };
 import { CableTool, PICK_KINDS, HOOK_TYPES, pickKindFor, isDoubleClick, newCableOptions, isGroundTarget } from '../src/editor/cableTool.js';
 import { cableLinks } from '../src/editor/cablePanel.js';
-import { CABLE_NODE_KINDS } from '../src/models/cableSources.js';
+import { CABLE_NODE_KINDS } from '../src/objects/cableSources.js';
 import { normalizeCableNode } from '../src/models/cable.js';
 import { toSceneFile, sceneFileText, readSceneFile } from '../src/files/sceneFile.js';
-import * as CORE from '../src/models/cablePick.js';
+import * as CORE from '../src/objects/cablePick.js';
 
 installFakeDom();
 
@@ -315,7 +315,7 @@ test('hover: the object under the cursor boxed, the ground not; the next segment
   assert.equal(tool.hoverBox.visible, false);
 });
 
-test('the picking is the shared core\'s (models/cablePick.js, WP-OBJCABLE): the scene tool re-exports it and keeps its path in a CablePicker', () => {
+test('the picking is the shared core\'s (objects/cablePick.js, WP-OBJCABLE): the scene tool re-exports it and keeps its path in a CablePicker', () => {
   assert.equal(pickKindFor, CORE.pickKindFor);
   assert.equal(isDoubleClick, CORE.isDoubleClick);
   assert.equal(isGroundTarget, CORE.isGroundTarget);

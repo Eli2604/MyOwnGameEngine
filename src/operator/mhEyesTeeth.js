@@ -34,7 +34,7 @@ import { IRIS_GLSL } from './garment.js';
 import { FX_N, faceTeeth } from '../sim/faceSculpt.js';
 import { HEAD_SHAPE, teethShadeRgb } from '../sim/headShape.js';
 import { toothMoves, ictSlot, stripSlot } from '../sim/teethVary.js';
-import { teethSet, teethSetReady } from '../models/teethSet.js';
+import { teethSet, teethSetReady } from '../people/body/teethSet.js';
 
 let LOADING = null, READY = null;
 export function loadMhEyesTeeth({ fetch: F = globalThis.fetch, base = MH_URL } = {}) {

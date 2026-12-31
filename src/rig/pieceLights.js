@@ -8,7 +8,7 @@
  *
  *   isLightPiece(piece), lightPiecesOf(pieces), baseLightOf(piece)   which pieces are lights and their rest state
  *   normalizeLight(light)         { kind, colour, intensity, range, cone, pan, tilt, on, when, castShadow }
- *                                 (when: models/lightWhen.js: always, off, night, day, evening,
+ *                                 (when: sim/lightWhen.js: always, off, night, day, evening,
  *                                 an hour window and/or seasons)
  *   lightIsOn(light, ctx)         is the light on now? ctx: { night, sunUp, hour, time, season }
  *   LIGHT_CLIPS                   switchOn, switchOff, pulse, flicker, redAlert, bluePower, greenReady,
@@ -20,7 +20,7 @@
  *
  * Pure: no three.js, no DOM, no imports.
  */
-import { normalizeWhen, whenIsOn, whenText, composeWhen, SEASONS, WHEN_MODES } from '../models/lightWhen.js';
+import { normalizeWhen, whenIsOn, whenText, composeWhen, SEASONS, WHEN_MODES } from '../sim/lightWhen.js';
 export { normalizeWhen, whenIsOn, whenText, composeWhen, SEASONS, WHEN_MODES };
 export const LIGHT_CHANNELS = ['on', 'colour', 'power', 'intensity', 'range', 'cone', 'pan', 'tilt'];
 export const LIGHT_KINDS = ['omni', 'directional'];

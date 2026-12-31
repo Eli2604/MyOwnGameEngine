@@ -15,7 +15,7 @@ import { F_HIDDEN } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
 import { RigPointLight } from './lightRig.js';
 
-import { worldLampCtx, entryLightOn } from '../models/pieceLightWorld.js';
+import { worldLampCtx, entryLightOn } from '../rig/pieceLightWorld.js';
 import { patchShader } from './shaderPatch.js';
 import { matUnique } from './materials.js';
 import { cullDynamic } from './culling.js';
@@ -1559,7 +1559,7 @@ export class FrigateDrawing {
       this.setLevel(lod.level(this.lodState, S.x, S.y, S.z, S.r, FRIGATE_LOD));
     }
     if (this.level < 2 && dt > 0) this.waveFlags(this.time);
-    // (lit by their piece schedules and the world's light state: models/lightWhen.js)
+    // (lit by their piece schedules and the world's light state: sim/lightWhen.js)
     const ctx = worldLampCtx(this.world);
     const gunLit = entryLightOn('ships/parts/gun-deck-lantern', /glass/i, ctx, 'night');
     const sternLit = entryLightOn('ships/parts/stern-lantern', /glass/i, ctx, 'night');

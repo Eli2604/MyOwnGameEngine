@@ -194,7 +194,7 @@ Properties change it live without building the world again (WP-LIGHTUX, `editor/
 world it is drawn as an icon too ([the editor](../editor/editor.md), *Lights*).
 
 human.html's studio (`render/stage.js` STUDIO) uses the same model: its key and rim are directional lights of
-`public/library/models/light.json` params (`models/lightAim.js` `studioLights`: the stage's colour, strength and direction, so the
+`public/library/models/light.json` params (`render/lightAim.js` `studioLights`: the stage's colour, strength and direction, so the
 default look is unchanged), set with the scene editor's light panel and drawn with its icon; the key's direction is
 the view's `keyDir`, the rim's its `rimDir`. The fill is the sky's hemisphere light and stays as it is.
 

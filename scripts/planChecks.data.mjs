@@ -2465,6 +2465,9 @@ export const CHECKS = {
     { wp: 'WP-PIRATEKIT2', title: 'The bandana snug over his crown front and back, the hoop in his ear', link: '/human.html?quality=high&head=ict&dist=1.2&outfit=pirate',
       steps: ['Wait for "ICT head" in the line at the foot: the red bandana covers the whole top of his head like a head scarf, lying close on it (no bare skin on his crown, no hair showing through it).', 'Add &yaw=180: the bandana over the back of his head, the knot on it at the back with its two tails hanging behind his neck; no hair; the baldric crossing his back over the waistcoat; the shirt\'s collar edge clean at the back of his neck.', 'Zoom in on his left ear (your right from the front): the gold hoop through his lobe.'],
       answer: 'Does the bandana cover his crown front and back with the knot at the back, his hair hidden, and is the gold hoop in his left ear?', state: 'waiting' },
+    { wp: 'WP-PIRATEKIT3', title: 'The bandana low on his forehead, the baldric across his chest', link: '/human.html?quality=high&head=ict&dist=1.2&outfit=pirate&hands=rest',
+      steps: ['Wait for "ICT head" in the line at the foot: from the front the red bandana starts low on his forehead, about 3 cm above his brows, and covers his whole crown; his brows show below it, no bare skin between its edge and his crown.', 'Look at his chest: the dark leather baldric from his right shoulder (your left) across his chest to his left hip, over the waistcoat, nothing of the waistcoat through it.', 'Remove &hands=rest (his fists up in a guard): the bandana the same; the baldric shows where his fists and forearms do not cover his chest.', 'Add &yaw=180: still right from behind (the knot, the tails, the baldric across his back).'],
+      answer: 'Does the bandana start low on his forehead over his whole crown, and does the baldric cross his chest over the waistcoat?', state: 'waiting' },
     { wp: null, title: 'The pirate\'s armhole: no shirt patch showing', link: '/human.html?quality=high&head=ict&dist=2.2&outfit=pirate',
       steps: ['Turn him to show his right side and armhole (Turn slider).'],
       answer: 'Does a small shirt patch (about 2.4 cm²) show through at his right armhole? Is it acceptable?', state: 'waiting', note: 'The user\'s questions 360-362: 360 and 361 are in the WP-KITFIX2 checks above.' },
@@ -4171,11 +4174,19 @@ export const CHECKS = {
         'kit/outfits/knight: his trousers, gambeson, tabard and boots under his plate, no camouflage on his legs or arms. kit/outfits/civilian: the plain grey top and shorts. creatures/humans/human: the plain grey top and shorts.'],
       answer: 'Is every figure in its own garments (or the plain grey top and shorts) with no camouflage anywhere?', state: 'waiting' },
 
+
     { wp: 'WP-MODELFILES6B', title: 'The cloth works, the washing line, the base\'s walls and roads, the railway, the city\'s streets, the tanks and launchers and the boats from their model files, as before', link: '/?scenario=clothMarket',
       steps: ['Open the link: the curtains, the banner, the flag, the market stall (its awning, the cloth at its back, its goods), the tent and the tarpaulin as before; the wind moves them, the walker draws the curtains aside and cuts through the tent wall; the washing line\'s wash on its line.',
         'Open `/?scenario=armourRange`: the tanks, the rocket truck and the naval launcher, the roads, as before (drive a tank, fire the launcher). Open `/?scenario=carrier`: the camp\'s blast walls with their wire, its roads, the washing line, the boats at the piers (board one and row it).',
         'Open `/?scenario=portCity`: the railway (its tracks, the station with its footbridge and benches, the bridge over the river, the level crossing; ride a train) and the city\'s streets as before. Open `/?scenario=seaSpray` and `/?scenario=heliBattle`: the motor boats as before.',
         'In Edit world add a Curtain (Kind beads), a Market stall (On the counter: cloth), a Ridge tent (Wall height 0), a Blast wall (Length 20), a Rowing boat (Kind sail) and City streets: their Parameters as before, each changes the object as before; the SUV\'s Parameters list as before (its crew first), and the Motor boat\'s the rowing boat\'s with its own defaults.'],
       answer: 'Do these look and play as before? Do their parameters edit as before?', state: 'waiting' },
+
+    { wp: 'WP-MODELFILES8', title: 'The terrain, its brushes, the routes, the lights, the cables, the climbing gym, the docks and the city as before, from their new folders', link: '/?scenario=portCity',
+      steps: ['Open the link: the city (its buildings, doors into them, their stairs between floors), the station (its footbridge, benches, counter and machines), the climbing gym (its walls, benches, café, bar and people) and the traffic on the routes as before.',
+        'Open `/?scenario=fantasy` and go to the docks: the quay, the slip, the yard\'s people at their work, the brow up to the frigate as before. Row a boat (the island\'s pier): it floats and rows as before.',
+        'In Edit world: paint with the Terrain brushes (a surface, ivy, a swarm, dunes, a reef, a water path), draw a Cable and a Curve, add a Light (aim it, set its hours, key it in the scene\'s animation): each as before. Hit a car, a jet and a man in the Rig: their hit zones as before.',
+        'Open human.html: the teeth and the tongue sets, the dog\'s head as before. In the Objects editor: paint ivy on an object, draw its lines (the Lines tool): as before.'],
+      answer: 'Does everything named look, play and edit as before?', state: 'waiting' },
   ],
 };

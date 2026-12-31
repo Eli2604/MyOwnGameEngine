@@ -105,7 +105,7 @@ test('the Story’s actions with objects: one of the 📦 Objects library put in
   const { ModelStore } = await import('../src/editor/modelStore.js');
   const { saveDesign, startMesh } = await import('../src/objects/library.js');
   const { buildScene } = await import('../src/models/voxelizer.js');
-  const { unregisterEntry } = await import('../src/models/modelLibrary.js');
+  const { unregisterEntry } = await import('../src/objects/modelLibrary.js');
   const { objectsNamed } = await import('../src/story/objectActions.js');
   const E = await saveDesign(new ModelStore(), startMesh('box', { size: 0.6 }), { name: 'Crate' });
   const { world } = buildScene({ world: { size: [6, 4, 6], h: 0.1 }, objects: [] });

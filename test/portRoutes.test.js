@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { diskScene } from '../src/files/sceneKeys.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { coastRoads } from '../src/world/gen/port/coastBake.js';
-import { routeNet, worldRouteNet, passGround, planRouteNet } from '../src/models/routeNet.js';
+import { routeNet, worldRouteNet, passGround, planRouteNet } from '../src/world/transport/routes/routeNet.js';
 import { createFlow, stepFlow, flowCounts } from '../src/world/transport/routes/flow.js';
 import { HW, SLIP, CROSS, ROAD_Z, HIGHWAY } from '../src/models/portCoast.js';
 import ROADS from '../src/files/rules/coastRoads.json' with { type: 'json' };
@@ -12,7 +12,7 @@ import ROADS from '../src/files/rules/coastRoads.json' with { type: 'json' };
  * The Port city's interchange in the route net (FEAT-269, WP-PORTROUTES): its four slip roads (one way) leave and join
  * the carriageways at junctions and meet the crossroad at the land's level; the crossroad's deck a route at the
  * bridge's height that passes over the carriageways (no junction); the traffic drives the slips; a car under the bridge
- * is drawn at the ground beyond it (models/routeNet.js passGround).
+ * is drawn at the ground beyond it (world/transport/routes/routeNet.js passGround).
  */
 const H = coastRoads('highway');
 const net = routeNet(H);
@@ -67,8 +67,8 @@ test('in the scene: the traffic drives the slip roads and the crossroad', () => 
 
 test('the land drawn round the coast places is their terrains\', an edit run on past a place\'s edge (src/files/rules/coastLand.json margin)', async () => {
   const { coastArchSpec } = await import('../src/world/gen/port/coastBake.js');
-  const { makeArchipelago } = await import('../src/models/archipelago.js');
-  const { newArea } = await import('../src/models/terrain.js');
+  const { makeArchipelago } = await import('../src/world/gen/terrain/archipelago.js');
+  const { newArea } = await import('../src/world/gen/terrain/terrain.js');
   const LAND = (await import('../src/files/rules/coastLand.json', { with: { type: 'json' } })).default;
   const S = JSON.parse(JSON.stringify(diskScene('portCity')));
   const A0 = makeArchipelago(S.archipelago);

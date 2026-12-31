@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { readFileSync, existsSync } from 'node:fs';
 import { installFakeDom } from './fakeDom.js';
 import { SPECIES, COATS } from '../src/files/creatures.js';
-import { normalizeEntry } from '../src/models/modelLibrary.js';
+import { normalizeEntry } from '../src/objects/modelLibrary.js';
 import { CREATURE_REGIONS, normalizeGroom } from '../src/sim/groom.js';
 import { loadSpeciesPresets, builtinGroomPresets, normalizePresetsFile, speciesPreset, keepGroomPreset, forgetGroomPreset, groomPresetOf, keptGroomPresets, coatOfSpecies, coatEntryId, setProjectPreset, reloadGroomPresets, GROOM_PRESETS_KEY } from '../src/sim/groomPresets.js';
 import { coatsOfEntry, catalogOfEntries, entryWithCoat } from '../src/files/creatureCoats.js';

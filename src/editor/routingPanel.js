@@ -24,7 +24,7 @@ import { registerPane } from '../ui/panes.js';
 import { networkOf, lineTable, timeDistance, graphPaths, departures, liveCounts, previewService, moveLineStop, insertLineStop, removeLineStop, roadTraffic, vehicleLabel } from '../world/transport/routes/routing.js';
 import '../world/transport/routes/roadTrafficHook.js'; // (the road traffic's side of the hook: WP-RT3)
 import { hhmm, DAY } from '../world/transport/routes/schedule.js';
-import { sceneTransitRoutes } from '../models/transitRoutes.js';
+import { sceneTransitRoutes } from '../world/transport/routes/transitRoutes.js';
 import { yearSeconds } from '../sim/clock.js';
 
 /** ui/dom.js el, its data- attributes in its dataset too (test/fakeDom.js finds them there). */

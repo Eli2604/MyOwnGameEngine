@@ -4,7 +4,7 @@ import { EXPRESSIONS } from '../operator/faceAnim.js';
 import { EMOTION_VOICES, EMOTION_SPEECH_KEYS, resolveSpeech, speakLine } from '../audio/speechLines.js';
 import { humanBases } from './groomPanel.js';
 import { QUALITY_LEVELS, LIVE, applyLive, presetOf, levelOf } from '../render/quality.js';
-import { TONGUE_MOTIONS } from '../models/tongueSet.js';
+import { TONGUE_MOTIONS } from '../people/body/tongueSet.js';
 import { FACE_GROUPS, FACE_FIELDS } from '../sim/faceSculpt.js';
 import { emotionEditor } from './emotionEditor.js';
 import { h as el, slider as rangeRow } from '../ui/dom.js';

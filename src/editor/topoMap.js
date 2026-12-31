@@ -22,7 +22,7 @@ import * as THREE from 'three';
 import { flowAccumulation, floodZone } from '../sim/runoff.js';
 import { cullDynamic } from '../render/culling.js';
 
-/** The surfaces' colours on the map and their legend's names (models/terrain.js SURFACES keys). */
+/** The surfaces' colours on the map and their legend's names (world/gen/terrain/terrain.js SURFACES keys). */
 export const SURFACE_MAP = {
   grass: [[0.42, 0.66, 0.3], 'Grass'],
   soil: [[0.55, 0.42, 0.28], 'Soil'],
@@ -85,7 +85,7 @@ export function hypsoColor(t) {
 }
 
 /**
- * A terrain's height field (models/terrain.js terrainField) as the map's grid: at most `max` cells
+ * A terrain's height field (world/gen/terrain/terrain.js terrainField) as the map's grid: at most `max` cells
  * a side (sampled), heights H (m above the world's ground), water W (its level, or NaN), surface S
  * (the key's index). → { nx, nz, cell, x0, z0 (the first cell's centre, terrain frame), H, W, S, min, max }.
  */

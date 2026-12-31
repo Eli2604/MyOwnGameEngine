@@ -81,7 +81,7 @@ the rest at a tenth. A sheet of metal (steel thinner than its cell: a shed's 1 m
   (models/meshVoxels.js): at 10 cm a generated house's 6 mm panes, 4 cm door leaves, 2.2 cm floor boards, 3.5 cm tiles
   and its frames are sheets already (test: a 7 × 5 m house, every pane and nearly all its boards and tiles), the
   furnished house's 1.2 cm plaster ceiling too. The furnished house's and the office's 15 cm partitions and the city's
-  20 cm inner walls are **stud walls** (stage 3; models/buildingDesign.js `studWall`, failure.json `studWall.skin`): two
+  20 cm inner walls are **stud walls** (stage 3; world/gen/building/buildingDesign.js `studWall`, failure.json `studWall.skin`): two
   12.5 mm plasterboard skins on the wall's two faces over a stud gap, each skin a plate round the doors; voxelized,
   every skin cell is a sheet (at 10 cm a skin a cell, 12.5 mm; at 25 cm both skins of a 15 cm wall share one, 25 mm),
   with timber studs in the gap (stage 4, below). A rifle round goes through both skins; a party wall stays solid brick

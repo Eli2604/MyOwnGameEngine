@@ -7,7 +7,7 @@
  * material's kind in its colour), as the Objects module draws them. An object with looks (entry.looks: the frigate's
  * flags) drawn in the one its id names ('<id>#<look>', else its default): its parts' maps its look's files.
  */
-import { getEntry } from '../models/modelLibrary.js';
+import { getEntry } from '../objects/modelLibrary.js';
 import { objectVariant } from '../objects/libraryIds.js';
 import { placedModel } from '../models/meshTools.js';
 import { modelStore } from '../editor/modelStore.js';

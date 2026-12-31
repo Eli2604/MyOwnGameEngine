@@ -19,7 +19,7 @@ behind your shoulder, pulled in where a wall is in the way) and back to your eye
   face (surface nets at 3 cm, render/climbRock.js). The crag's rock is `relief: 'natural'` (below);
   the default `relief: 'plain'` is the tilted slab with holds in rows.
 - **Its holds** are found from the SDF in a worker as soon as the rock is drawn
-  (`models/climbHolds.js`; until then the AI does not plan up it and its climbers wait): rays at the
+  (`render/climbHolds.js`; until then the AI does not plan up it and its climbers wait): rays at the
   surface round each feature, grouped by which way they face and classified by depth, curvature
   and recess (jug, ledge, crimp, pocket, sloper, undercling, crack). Each has a pull direction, a
   friction, a strength (the share of your weight one hand can hold) and a pump rate.
@@ -74,7 +74,7 @@ drawn with his hands and feet on the holds.
   the base of fire; overwatch from the top, then the others go in. A squad's high-ground plan is not
   changed while a man is on the rock.
 
-**Files:** `src/models/climbRock.js`, `src/models/climbHolds.js`, `src/render/climbRock.js`,
+**Files:** `src/models/climbRock.js`, `src/render/climbHolds.js`, `src/render/climbRock.js`,
 `src/ai/climb.js` (statics, pump, contacts), `src/ai/climbAI.js` (soldiers, top-out),
 `src/ai/topRope.js`, `src/ai/strategy.js` (highGround), `src/player/climb.js` (you).
 **Tests:** test/climber.test.js (by turns, never crossed, the mantle on all three faces),

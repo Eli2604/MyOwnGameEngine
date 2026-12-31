@@ -12,7 +12,7 @@ import { OperatorFigure, operatorClips, solve, pose0, weaponKit, P, BI } from '.
 import { wearKitGear, kitClothPattern } from '../src/operator/kitGear.js';
 import { clearGarmentFits } from '../src/operator/garmentWear.js';
 import { setWornLoader } from '../src/operator/wornObjects.js';
-import { registerEntries } from '../src/models/modelLibrary.js';
+import { registerEntries } from '../src/objects/modelLibrary.js';
 import { drapeGarment } from '../src/sim/clothDrape.js';
 import { KIT_GARMENTS } from '../src/ai/agentKit.js';
 

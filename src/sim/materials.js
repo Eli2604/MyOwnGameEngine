@@ -424,7 +424,7 @@ const DEFS = {
     selfHeating: 0.3, residue: 0.02, smokeYield: 0.05, smokeColor: [0.08, 0.07, 0.06],
     meltingPoint: 70, latentHeat: 150e3, fluidity: 0.3, liquidColor: [0.2, 0.12, 0.05],
   },
-  // (the ground a terrain lays down, models/terrain.js, besides soil, sand, gravel, rock and basalt)
+  // (the ground a terrain lays down, world/gen/terrain/terrain.js, besides soil, sand, gravel, rock and basalt)
   mud: {
     // soil soaked to a paste (a lake bed, a bog): heavy and slow to heat (the water in it: ~2.2
     // kJ/(kg·K) with half its dry weight of water), it conducts like wet soil; nothing in it burns,

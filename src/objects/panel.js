@@ -44,9 +44,9 @@ import { bevelEdges, knifeCut, bridgeLoops } from './meshEdit.js';
 import { lookCatalog, searchLooks, LOOK_CATEGORIES, keepLook, simForLook, regionLook } from './looks.js';
 import { drawTexturesUv } from './texturePanel.js';
 import { drawLayers as drawMaterialLayers, pickedLayer } from './layerPanel.js';
-// (the coating brushes, FEAT-309: 🌿 ivy and 🪨 boulders painted on the object; objects/coatingPanel.js, models/coatings.js)
+// (the coating brushes, FEAT-309: 🌿 ivy and 🪨 boulders painted on the object; objects/coatingPanel.js, objects/coatings.js)
 import { drawCoatings, coatDab, coatBrushOf, coatLayer } from './coatingPanel.js';
-import { coatingsFromRegions } from '../models/coatings.js';
+import { coatingsFromRegions } from './coatings.js';
 import { addStroke, normalizeLayer, cloneLayers, hasLayers, bakedMaps, splitPacked, encodePng } from './materialLayers.js';
 import { seamKey, unwrap } from './uv.js';
 import { writeGlb, writeObj, writeStl, objLayerNames } from './glb.js';
@@ -69,7 +69,7 @@ import { groomTab } from '../rig/groomPanel.js';
 import { GARMENT_KINDS, GARMENT_KIND_KEYS, normalizeGarment, garmentTagFor } from './garmentTag.js';
 import { subjectOptions, sexOptions } from './pictureSubject.js';
 import { objectLooks, objectCoats, objectTack } from './objectLooks.js';
-import { PART_MATERIALS, COLLISION_MODES, normalizeEntry } from '../models/modelLibrary.js';
+import { PART_MATERIALS, COLLISION_MODES, normalizeEntry } from './modelLibrary.js';
 import { openOverlay } from '../ui/overlay.js';
 import { openContextMenu } from '../ui/contextMenu.js';
 import { askText } from '../ui/dialogs.js';

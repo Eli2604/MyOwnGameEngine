@@ -10,7 +10,7 @@
  *
  *   RECORD_MAKERS   `@make` makers: `dressedAs` (ai/archetypes.js: a man's clothes by a kind and a number),
  *                   `drawnPatrol` (ai/patrol.js: a path or area drawn in the editor, as a patrol's area), `placed`
- *                   (files/furniturePieces.js: a piece of furniture's bodies), `livingRoomPrims` (models/furniture.js:
+ *                   (files/furniturePieces.js: a piece of furniture's bodies), `livingRoomPrims` (world/gen/building/furniture.js:
  *                   the living room's sofa, table, shelf, carpet and bed), `hexToRgb` (a colour '#rrggbb' as [r, g, b]);
  *                   (WP-MODELFILES4B) the men's: `squadMen` and `squadPreset` (ai/squadMen.js, ai/squadSkills.js),
  *                   `guardKit`, `guardWeapon`, `trackSpecOf`, `guardAgentFields` (ai/guardMen.js), `fullKit`,
@@ -40,7 +40,7 @@ import { hexToRgb } from './util.js';
 import { dressedAs, archetypeKit, sculptedLooks, sculptBody, SCULPTS, ARCHETYPE_KEYS } from '../ai/archetypes.js';
 import { PATROL_PARAMS, drawnPatrol } from '../ai/patrol.js';
 import { PIECE_KINDS, placed } from '../files/furniturePieces.js';
-import { livingRoomPrims } from './furniture.js';
+import { livingRoomPrims } from '../world/gen/building/furniture.js';
 import { FORMATIONS } from '../ai/flight.js';
 import WATER_PATHS from '../files/rules/waterPaths.json' with { type: 'json' };
 // (WP-MODELFILES4B)
@@ -77,7 +77,7 @@ import { EASE_NAMES } from '../cinema/keyframes.js';
 import { FRAMING_NAMES } from '../cinema/aim.js';
 import { TONE_CURVES } from '../render/toneCurve.js';
 import { PATH_ENDS, PATH_TIMINGS } from '../cinema/path.js';
-import { LIGHT_KINDS, LIGHT_WHEN, LIGHT_SEASONS } from './lightWhen.js';
+import { LIGHT_KINDS, LIGHT_WHEN, LIGHT_SEASONS } from '../sim/lightWhen.js';
 
 /** A route 'x,z; x,z; …' (m) as [[x, z], …] (pairs that are not two numbers left out). */
 const routeOf = (s) => String(s ?? '0,0').split(';').map((q) => q.split(',').map(Number)).filter((q) => q.length === 2 && q.every(Number.isFinite));
@@ -182,7 +182,7 @@ export const RECORD_LISTS = {
   toneCurves: () => ['default', ...TONE_CURVES],
   pathEnds: () => PATH_ENDS,
   pathTimings: () => PATH_TIMINGS,
-  // (the light's: models/lightWhen.js)
+  // (the light's: sim/lightWhen.js)
   lightKinds: () => Object.keys(LIGHT_KINDS),
   lightWhen: () => LIGHT_WHEN,
   lightSeasons: () => LIGHT_SEASONS,

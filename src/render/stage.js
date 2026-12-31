@@ -244,7 +244,7 @@ class EditorStage {
       cam.updateProjectionMatrix();
     }
     this.rim.target.position.copy(c);
-    // (a view's own rim direction: human.html's studio rim light aimed by its handle, WP-LIGHTUX models/lightAim.js studioDir)
+    // (a view's own rim direction: human.html's studio rim light aimed by its handle, WP-LIGHTUX render/lightAim.js studioDir)
     this.rim.position.fromArray(v.rimDir ?? STUDIO.rim.dir).normalize().multiplyScalar(10).add(c);
     // the rig: the stand-ins under this scene, near this camera
     this.rig.retarget(scene, camera);

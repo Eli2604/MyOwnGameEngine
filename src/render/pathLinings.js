@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { mat } from './materials.js';
 import { F_LIQUID } from '../sim/world.js';
-import { LINING_RULES } from '../models/waterPaths.js';
+import { LINING_RULES } from '../world/gen/terrain/waterPaths.js';
 
 /**
  * A water path's stone or timber lining drawn as a mesh of its own (FEAT-325): its bed, its two walls, its copings (the
  * towpath at the bank height) and a skirt from each coping's edge down under the smooth ground beside it, along the path's
- * stations (sim/river.js's: models/waterPaths.js pathRivers, in the world), with a closed end wall where it ends (open
+ * stations (sim/river.js's: world/gen/terrain/waterPaths.js pathRivers, in the world), with a closed end wall where it ends (open
  * where a flume takes its water: no wall across it, the channel's round end as the terrain paints it, a cap: its bed a
  * half disc, its wall, coping and skirt round it; WP-WATER4). Its voxels (the terrain's own in the lining's band: the ashlar or oak
  * and the earth under them, from below its bed up) are drawn apart (world.drawnApart, the render's alone: the simulation,

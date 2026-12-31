@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COAT_RULES, normalizeCoatings, coatingsFromRegions, addCoatDab, eraseCoatDabs, wallPatches, ivyClimbFaces, boulderPrims, coatingBuild } from '../src/models/coatings.js';
-import { normalizeEntry, encodeCells } from '../src/models/modelLibrary.js';
+import { COAT_RULES, normalizeCoatings, coatingsFromRegions, addCoatDab, eraseCoatDabs, wallPatches, ivyClimbFaces, boulderPrims, coatingBuild } from '../src/objects/coatings.js';
+import { normalizeEntry, encodeCells } from '../src/objects/modelLibrary.js';
 import { MODELS } from '../src/models/index.js';
 import { embedDef } from '../src/models/importedObject.js';
 import { buildScene } from '../src/models/voxelizer.js';
@@ -106,7 +106,7 @@ test('ivy and boulders are no longer Terrain brushes (FEAT-309): the Objects edi
 });
 
 // FEAT-326 (WP-COAT2): the coating is a brush over part of an object: laid only where the brush passes.
-import { ivyGrowth, coatStroke, toObjectFrame, bestRect } from '../src/models/coatings.js';
+import { ivyGrowth, coatStroke, toObjectFrame, bestRect } from '../src/objects/coatings.js';
 import { rotationMatrix } from '../src/models/composite.js';
 
 /** A stroke's dabs on the wall's front (z 0.2, normal +z): x in [x0, x1], y in [y0, y1], radius r, every r / 3. */

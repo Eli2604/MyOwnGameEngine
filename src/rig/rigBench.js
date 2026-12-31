@@ -41,7 +41,7 @@ import * as THREE from 'three';
 import { boxHull, makeBody, placeAt, stepBody, framePose, waveSpectrum } from '../sim/buoyancy.js';
 import { gustAt } from '../sim/wind.js';
 import { flightAir, newFlightState, stepFlightEnv, sampleLift, flightText, bringHome, jumpedHome } from '../sim/flightEnv.js';
-import { FORCES } from '../models/hitZones.js';
+import { FORCES } from '../sim/hitZones.js';
 import { normalizeEnvironment, normalizeGround, groundWhyNot } from './rigWorkbench.js';
 import { maskView } from './viewToggles.js';
 import { zoneOverlay } from './zoneOverlay.js';

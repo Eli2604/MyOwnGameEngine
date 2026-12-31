@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyLayer, encodeLayer, decodeLayer, applyRiver, riverArrows, riverSpeed, normalizeRiver, layerEmpty } from '../src/models/terrainLayer.js';
-import { addLightKey, removeLightKey, sampleLight, lightKeys, keyLine } from '../src/models/lightAnim.js';
+import { emptyLayer, encodeLayer, decodeLayer, applyRiver, riverArrows, riverSpeed, normalizeRiver, layerEmpty } from '../src/world/gen/terrain/terrainLayer.js';
+import { addLightKey, removeLightKey, sampleLight, lightKeys, keyLine } from '../src/render/lightAnim.js';
 import { VFX_PRESETS, createVfx, normalizeVfx, addVfxKey, removeVfxKey, sampleVfx, vfxShader, loadVfxLibrary, saveVfxLibrary, ensureVfxLibrary } from '../src/rig/vfx.js';
 import { scenePlans, sceneMethods } from '../src/editor/assistantSceneTools.js';
 import { TOOLS, checkArgs, toolNamed, pickToolGroups, toolsOfGroups } from '../src/editor/assistantTools.js';

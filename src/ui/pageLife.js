@@ -13,7 +13,7 @@
  *
  * trackWorkers(): from then on every Worker the page makes is kept in a set (the constructor
  * wrapped), so the teardown can end them all without each module (render/meshPool.js,
- * render/sculptClient.js, sim/prebuild.js, models/climbHolds.js, objects/csg.js, objects/scan.js,
+ * render/sculptClient.js, sim/prebuild.js, render/climbHolds.js, objects/csg.js, objects/scan.js,
  * operator/rig.js) having to be told.
  */
 const live = new Set();

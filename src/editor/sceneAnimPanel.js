@@ -1,13 +1,13 @@
 /**
  * The scene's animation pane (🎞 Scene keys): the scene's lights and cameras as a timeline of
  * keys. A light's keys hold its strength, colour, reach, cone and aim over time
- * (models/lightAnim.js); a camera's keys are its move (cinemaPanel.js adds a key at the camera's
+ * (render/lightAnim.js); a camera's keys are its move (cinemaPanel.js adds a key at the camera's
  * mark, and the Movie timeline edits them). The pane previews a light at a chosen time in Edit
  * world, and the assistant keyLight / keyCamera tools make the same keys.
  */
 import { el } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
-import { lightKeys, addLightKey, removeLightKey, sampleLight, keyLine, lightDuration, LIGHT_KEY_FIELDS } from '../models/lightAnim.js';
+import { lightKeys, addLightKey, removeLightKey, sampleLight, keyLine, lightDuration, LIGHT_KEY_FIELDS } from '../render/lightAnim.js';
 
 const r2 = (v) => Math.round(v * 100) / 100;
 

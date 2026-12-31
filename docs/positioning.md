@@ -153,7 +153,7 @@ ours to them, never compete with them head-on, and never ship them or their cont
   weather, people and vehicles crossing it, seamless areas side by side. Gaea ends at the files it exports.
 - **How we integrate (FEAT-163).** One way: Gaea's files come **in**.
   - **The heightmap** (16-bit PNG, 32-bit EXR or .r32, or RAW, with its size in metres and its height range) becomes a
-    terrain's height map ([models/terrainHeightmap.js](../src/models/terrainHeightmap.js), `params.heightmap`, the
+    terrain's height map ([world/gen/terrain/terrainHeightmap.js](../src/world/gen/terrain/terrainHeightmap.js), `params.heightmap`, the
     same grid "Take over this ground" fills) at the scene's voxel size.
   - **Its masks** (flow, deposits, rock, snow, grass) choose each column's surface from our palette (grass, sand,
     rock, snow, mud). Its **colour map** tints them.

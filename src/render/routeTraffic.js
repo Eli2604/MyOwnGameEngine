@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { objectFile, wantObjectFile } from './objectFiles.js';
 import { mat } from './materials.js';
 import { InstanceMotion } from './velocity.js';
-import { worldRouteNet, passGround } from '../models/routeNet.js';
+import { worldRouteNet, passGround } from '../world/transport/routes/routeNet.js';
 import { routeGroundY } from './routeProps.js';
 import { attachRoadTraffic, vehiclePose } from '../world/transport/routes/flow.js';
 import { trafficKinds, TRAFFIC_RULES } from '../world/transport/routes/flowSpec.js';
