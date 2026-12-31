@@ -518,6 +518,12 @@ WP-DESIGNTHUMBS: `editor/designedThumb.js` `designedPlan` says what to build for
   goes on in the page beside the next. "Dressed" for a figure with no outfit (a head, teeth, a tongue, the figure): his
   plain dress's garments drawn on his bare body. The page's worker pool also starts a task queued behind an open worker
   (the sculpt's) as soon as that worker is let go (`ui/workers.js`: it waited for the next task to come or go).
+- **The drape that never came** (WP-DESIGNTHUMBS5: the lead's bake after WP-DESIGNTHUMBS4 failed all 26, each figure
+  loaded and then waiting in the dressing phase with `waitDrape: true`, the pool's drape and hair workers busy for good):
+  the drape and hair worker scripts set their listener after their modules, some of which wait at their top for files,
+  so the first job a new worker was sent went to no listener and was never answered. They set it first now, and a task
+  not answered in time is rejected and made on the page's thread ([a task never left waiting](../sim-core.md#a-task-never-left-waiting-wp-designthumbs5)).
+  A failed picture's `waitState.workers` also names the oldest task in flight a kind (`oldest`, seconds) and the timeouts.
 - **The dog tongue's dark marks** (WP-DESIGNTHUMBS4): the ICT tongue box's faded edge (its mask under 0.5) was drawn as
   the mouth's dark inside but moved out with the tongue; beside a long tongue it hung out over the lower lip (the dog's set
   17 mm, the chameleon's 64 mm). Every vertex the tongue moves by at least `face.json` `ictTongue.shade` (0.05) of its

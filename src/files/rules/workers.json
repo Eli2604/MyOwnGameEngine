@@ -1,0 +1,14 @@
+{
+  "_": "The page's worker pool (ui/workers.js, WP-DESIGNTHUMBS5): a task its worker has not answered in taskSec seconds (a progress message starts its clock again) is rejected with its kind named (err.timeout; its caller makes it on its own thread, as for a failed worker) and that worker ended (its state unknown), never left to hang the page; kinds: a kind's own seconds over taskSec (the long editor jobs: a remesh, a scan, a boolean, the material layers' bake, a whole place's prebuild), and shorter for a figure's drape and hair (a second or two on the page's thread: one never answered is made there in time for his dressing's clock, src/files/rules/objectThumbs.json designed.settle.maxSec); failAfter: that many timeouts of a kind and the kind is given up for this page (its callers on their own thread from then on, as a worker that failed). The picture page's drape and hair tasks never answered (their workers' modules waited at their top for files and the first job went to no listener: sim/clothDrape.worker.js); a task over these is now named in the page's console and in workers.info().timeouts.",
+  "taskSec": 120,
+  "kinds": {
+    "drape": 40,
+    "hair": 40,
+    "remesh": 900,
+    "scan": 900,
+    "csg": 300,
+    "layers": 300,
+    "prebuild": 300
+  },
+  "failAfter": 2
+}

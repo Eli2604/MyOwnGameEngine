@@ -4206,6 +4206,12 @@ export const CHECKS = {
         'kit/outfits/samurai: his chest armour dark lacquered plates in rows laced in red, not one black rectangle. anatomy/tongues/dog: the pink tongue out, no dark marks beside it at the mouth\'s corners or over the lower lip.'],
       answer: 'Did every figure bake in its garments, does the samurai\'s armour show its plates and red lacing, is the dog\'s tongue free of dark marks?', state: 'waiting' },
 
+    { wp: 'WP-DESIGNTHUMBS5', title: 'The figures dressed on a fresh page: no drape left waiting in the workers', link: '/tools/objectThumbs.html?ids=anatomy/heads/male,kit/outfits/pirate,kit/outfits/samurai,anatomy/tongues/dog',
+      steps: ['After the lead\'s bake of the 26 figures from a fresh browser (none FAIL), open the link in a fresh private window and wait for the four pictures.',
+        'Each figure in his garments (the head in the plain grey top, the pirate and the samurai in their own clothes, the dog tongue\'s shoulders in the grey top), none in camouflage.',
+        'In the page\'s console: no line "workers: the drape worker did not answer" (or hair).'],
+      answer: 'Did all four dress within a few seconds on the fresh page, with no worker timeout in the console?', state: 'waiting' },
+
 
     { wp: 'WP-MODELFILES6B', title: 'The cloth works, the washing line, the base\'s walls and roads, the railway, the city\'s streets, the tanks and launchers and the boats from their model files, as before', link: '/?scenario=clothMarket',
       steps: ['Open the link: the curtains, the banner, the flag, the market stall (its awning, the cloth at its back, its goods), the tent and the tarpaulin as before; the wind moves them, the walker draws the curtains aside and cuts through the tent wall; the washing line\'s wash on its line.',
