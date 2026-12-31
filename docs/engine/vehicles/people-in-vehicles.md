@@ -206,6 +206,15 @@ folds them; **F** strikes one on foot. See
   thresholds, out through the hole), `test/carSeat.test.js`, `test/seatPose.test.js` (stand-ins in seats,
   on a sofa, on a bed), `test/occupants.test.js` (the SUV built with the editor's params, `mass` 0).
 
+## Riding an animal as a vehicle (FEAT-480)
+
+A group can ride animals as its vehicle: an elephant carrying a mahout on its neck and six riders on the benches of
+its howdah, or saddled horses a rider each. The riders sit on the seats of the animal's tack (the howdah's anchors on
+its bones), seated in the passenger clip (`carSit`, as in a car) or astride (the mahout, as a horse's rider), and move
+with its gait; the group's route and formation drive the animals as they drive a crew's vehicle. See
+[an animal as a group's vehicle](../creatures/land-animals.md#an-animal-as-a-groups-vehicle-the-elephants-howdah-feat-480)
+and the [Groups editor](../editor/groups.md#a-group).
+
 ## Limits
 
 - Collisions treat a car's body as a box; hitting the player gives a fixed hit (see

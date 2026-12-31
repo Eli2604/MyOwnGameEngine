@@ -15,8 +15,9 @@
  *   loadIctFar() → Promise<F>         the bake read once (node: the disk; a page: fetched); ictFarReady() → F or null
  *   parseIctFar(meta, bytes) → F      { n, nt, skinEnd, src, H, idx, id, uv, ao, lip, cap, capV }
  *   encodeIctFar(F, about) → { meta, bytes }   the bake's two files (scripts/bakeIctFar.mjs)
- *   ictFarKey(F, D, spec)             the key a far head is shared by
- *   ictFarRest(F, D, spec) → R        built (or shared): { key, geometry, users }; spec as ictRest's plus cap (the painted
+ *   ictFarKey(F, D, spec)             the key a far head is shared by; ictFarWho(D, spec) its face's part (the far-face bake's)
+ *   ictFarRest(F, D, spec) → R        built (or shared): { key, geometry, users, faceKey, faceSrc (his own identity's: what his
+ *                                     far-face bake is drawn from, operator/farFace.js) }; spec as ictRest's plus cap (the painted
  *                                     cap of hair: false bald); D null: the default man's shape baked
  *   ictFarRelease(R)                  let go (nobody wearing it: freed)
  *   farCapOf(looks)                   whether his far head has the painted cap (his looks' hair not a bald one)
@@ -28,6 +29,7 @@
 import * as THREE from 'three';
 import { ICT_URL, ICT_AG, HEAD, ictCoeffs, ictShape, ictNeckToDefault, ictHeadShape, ictShapeKey, irregularOf, ictIrregular, headToFigure, bodyProfile, fitNeckToBody, ictSkin, seamSkin, NECK_FOOT, BODY_SKIN_ID } from './ictHead.js';
 import { bakeSkin } from './skinA6.js';
+import { faceMarks, farFaceSource } from './farFace.js';
 import { headPresetReady } from '../objects/headPreset.js';
 import { readPublicJson, readPublicBytes } from '../files/publicFiles.js';
 import RULES from '../files/rules/ictFar.json' with { type: 'json' };
@@ -122,18 +124,25 @@ const bodyId = (pos) => {
 };
 /** The key a far head is shared by: the body, the identity (none: the default man's, before the files are read), the cap. */
 export function ictFarKey(F, D, { bodyPos = null, face = null, ctx = {}, cap = true } = {}) {
-  const who = D ? Array.from(ictCoeffs(D, face, ctx), (v) => v.toFixed(4)).join(',') + ':' + ictShapeKey(face, ctx) + ':' + irregularOf(ctx) + ':' + (face?.head ? headPresetReady(face.head) : 0) : 'default';
-  return bodyId(bodyPos) + ':' + who + ':' + (cap ? 1 : 0);
+  return bodyId(bodyPos) + ':' + ictFarWho(D, { face, ctx }) + ':' + (cap ? 1 : 0);
+}
+/** (ictFarKey's) his face's own part of the key: the identity, the shape modes, the irregular variant, his preset's ('default': D none). The far-face bake is shared by it (operator/farFace.js). */
+export function ictFarWho(D, { face = null, ctx = {} } = {}) {
+  return D ? Array.from(ictCoeffs(D, face, ctx), (v) => v.toFixed(4)).join(',') + ':' + ictShapeKey(face, ctx) + ':' + irregularOf(ctx) + ':' + (face?.head ? headPresetReady(face.head) : 0) : 'default';
 }
 
-/** His far head's head-local positions: his identity over the whole head (as ictRest), then the rung's vertices picked; none: the bake's. */
-function farShape(F, D, { bodyPos = null, face = null, ctx = {} }) {
+/**
+ * His far head's head-local positions: his identity over the whole head (as ictRest), then the rung's vertices picked; none:
+ * the bake's. marks: where the far-face bake paints his features (operator/farFace.js faceMarks), from the whole head.
+ */
+function farShape(F, D, { bodyPos = null, face = null, ctx = {} }, marks = null) {
   if (!D) return F.H.slice();
   const c = ictCoeffs(D, face, ctx), H = ictShape(D, c);
   if (bodyPos) ictNeckToDefault(D, H, c, ctx);
   ictHeadShape(D, H, face, ctx);
   const vr = irregularOf(ctx);
   if (vr) ictIrregular(D, H, vr);
+  if (marks) Object.assign(marks, faceMarks(D, H));
   const out = new Float32Array(F.n * 3);
   for (let k = 0; k < F.n; k++) for (let q = 0; q < 3; q++) out[k * 3 + q] = H[F.src[k] * 3 + q];
   return out;
@@ -160,7 +169,7 @@ export function ictFarRest(F, D, spec = {}) {
   let R = RESTS.get(key);
   if (!R) {
     const { BI, bodyPos = null, bodyKeep = null, bodySkin = null, cap = true } = spec;
-    const n = F.n, H = farShape(F, D, spec), P = headToFigure(H, n);
+    const marks = D ? {} : null, n = F.n, H = farShape(F, D, spec, marks), P = headToFigure(H, n);
     // (the neck's foot in the body he is drawn with, as the near copy's: ictHead.js fitNeckToBody)
     const id = bodySkin?.id, y1 = NECK_FOOT.top + HEAD.coverUp + 0.01;
     const cover = bodyPos && id ? bodyProfile(bodyPos, { keep: (i) => (!bodyKeep || bodyKeep(i)) && Math.round(id[i]) === BODY_SKIN_ID, y1 }) : null;
@@ -186,6 +195,8 @@ export function ictFarRest(F, D, spec = {}) {
     g.computeBoundingSphere();
     g.userData.ictFar = true;
     R = { key, geometry: g, users: 0, own: !!D };
+    // (WP-FARFACE: what his face's far bake is drawn from, his own identity's only: operator/farFace.js; its key his face's)
+    if (D) (R.faceKey = ictFarWho(D, spec)), (R.faceSrc = farFaceSource(F, D, H.slice(), marks));
     RESTS.set(key, R);
   }
   R.users++;

@@ -14,7 +14,8 @@
  *                   the living room's sofa, table, shelf, carpet and bed), `hexToRgb` (a colour '#rrggbb' as [r, g, b]),
  *                   `hexRgb` (the same, white when none or not a colour: a village prop's tint, WP-AUDITPORT5);
  *                   (WP-MODELFILES4B) the men's: `squadMen` and `squadPreset` (ai/squadMen.js, ai/squadSkills.js),
- *                   `guardKit`, `guardWeapon`, `trackSpecOf`, `guardAgentFields` (ai/guardMen.js), `fullKit`,
+ *                   `guardKit`, `guardWeapon`, `trackSpecOf`, `guardAgentFields` (ai/guardMen.js), `personAnimal` (a placed
+ *                   person's animal on a leash or free, ai/animalLink.js; FEAT-481), `fullKit`,
  *                   `archetypeKit`, `sculptedLooks`, `sculptBody`, `hasSculpt`, `primaryLoadout` (ai/loadout.js,
  *                   ai/archetypes.js), `drillOf`, `drillSlots`, `slotWorld`, `drillTree`, `drillName`, `pointXZ`
  *                   (ai/formations.js, ai/drillMen.js), `routeOf` (a route 'x,z; x,z'), `exampleAgent`
@@ -65,6 +66,7 @@ import CITY_RULES from '../files/rules/cityRules.json' with { type: 'json' };
 import { squadMen, SQUAD_WEAPON_PARAMS } from '../ai/squadMen.js';
 import { squadPreset } from '../ai/squadSkills.js';
 import { guardKit, guardWeapon, trackSpecOf, guardAgentFields } from '../ai/guardMen.js';
+import { personAnimal } from '../ai/animalLink.js';
 import { fullKit, PRIMARY, ARMOUR, PACK, RADIO } from '../ai/loadout.js';
 import { LEVELS } from '../ai/experience.js';
 import { DRILL_KEYS, ORDER_KEYS, drillSlots, slotWorld } from '../ai/formations.js';
@@ -138,7 +140,7 @@ function solidBoxes(file, scale, material, color) {
 export const RECORD_MAKERS = {
   dressedAs, drawnPatrol, placed, livingRoomPrims, hexToRgb, hexRgb,
   // (WP-MODELFILES4B: the men)
-  squadMen, squadPreset, guardKit, guardWeapon, trackSpecOf, guardAgentFields, fullKit, archetypeKit, sculptedLooks, sculptBody,
+  squadMen, squadPreset, guardKit, guardWeapon, trackSpecOf, guardAgentFields, personAnimal, fullKit, archetypeKit, sculptedLooks, sculptBody,
   hasSculpt: (key) => !!SCULPTS[key],
   primaryLoadout: (primary) => PRIMARY[primary]?.loadout ?? 'rifle',
   drillOf, drillSlots, slotWorld, drillTree, drillName, pointXZ, routeOf, exampleAgent, designBody, randomBody, normalizeGroom,

@@ -272,6 +272,13 @@ Files: `src/render/nightLight.js`, `src/render/lightBeams.js`, `src/sim/lights.j
   glow on the horizon and on the clouds' undersides where the world says it is a town (`world.city`,
   `world.cityGlow`); the night's tone in the grade (render/post.js `uNight`: the dim parts grey-blue, the
   contrast eased).
+- **The sky's light by the sun's and the moon's height** (render/skyLight.js `skyLight`, its numbers
+  src/files/rules/skyLight.json; FEAT-492, WP-PAGESCENES2): the sunlight fading in at the horizon and stronger the
+  higher the sun (cut to what passes the moon in an eclipse), the moonlight by its phase and height, never less than
+  the night sky's own light by night, the clouds' light above the weather and their horizon's warmth, the sky's light
+  between the night's and the day's, where the light comes from (`skyLightDir`) and its colour (`skyLightColor`).
+  One rule for the world's view (render/view.js applySky) and the clouds page (test/pages/clouds.html), which had a
+  copy of it.
 - **Beams**: torches, weapon lights, flood lights and cars' headlights drawn as light scattered in the air
   (render/lightBeams.js): seen in fog, mist on a damp night, rain, falling snow and the smoke each runs
   through; thin in clear air, gone by day; soft to the rim and along their length. Each throws a spot: the
