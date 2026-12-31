@@ -8825,7 +8825,7 @@ export class OperatorFigure {
     if (lv === 2) sweatStep(this, dt);
     else clearSweat(this);
     // (FEAT-348: his eyes' own life at level 2: the pupil by the light and the focus, the vergence, a lazy eye, tiredness; eyeAim.js)
-    stepEyes(this, dt, lv, _fo, _fz);
+    stepEyes(this, dt, lv, _fo, _fz, _fy);
     // (his ICT head, AAA-1 A5, FEAT-248: his own at the close rung, its shapes by the face's pose; a still shared copy at
     // the near rung; its far rung beyond, and before its files are read: WP-NOSCULPTHEAD, operator/ictFar.js)
     const ictShown = this.ictStep(lv, dt);
