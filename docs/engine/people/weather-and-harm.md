@@ -289,18 +289,29 @@ src/files/rules/faceMarks.json.
   - Each kind's swelling rises over `rise`, stays full to `peak` and is gone by `end`.
 - **Drawn up close only, with no new skin shader code** (the skin program is nearly full):
   - the black eye is a bruise in the skin's scar slots round the eye socket. The split lip is a wound there (its
-    freshness). operator/rig.js `showBruises` puts them after his wounds and before his bruises; they take the scars'
-    slots as wounds do. They show at rungs ≤ `lod.slots` (the close and near ones) and not further out;
+    freshness): a thin split, 0.8 mm half width with a soft edge and 6 mm long (WP-FACEMARKS2: at 1.7 mm it read as a
+    red rectangle). While the lip swells (`splitLip.tint.min`), a small bruise slot round the cut darkens it a little
+    (`tint`: its radius grows with the swelling, its colour dark red-purple). operator/rig.js `showBruises` puts them
+    after his wounds and before his bruises, the tint last; they take the scars' slots as wounds do. They show at
+    rungs ≤ `lod.slots` (the close and near ones) and not further out;
   - the swelling (the black eye's puffy lids, the split lip, the nose) moves his own moving ICT head. These are pulls as
     in sim/headShape.js, applied on the CPU when the swelling has moved a twentieth (`FaceSwell`); `IctHead.mix` puts them
     back after a reset to rest. This is the close rung only: the near rung's shared still head has none;
   - the black eye's lid is partly shut by its swelling (`lid.max`: operator/faceAnim.js `droop`, `setSwellLids`);
   - the blood goes on his trace map (`FLUIDS.blood`), so only the near figures that have one show it. The nosebleed is
     a streak from the nostril over the upper lip, the lips and down the chin; the split lip's is on the cut and at the
-    corner of the mouth. Fresh blood runs and drips. While a nosebleed flows, new drops come at the nostril (every
-    `flow.every` s at full flow, × (1 + lean × `flow.lean`) as his head leans forward). When the stage moves a step the old
-    blood is faded off (`TraceMap.fade`) and the blood is painted again at its stage. That is why the Rig's age slider
-    shows it fresh, dried and gone.
+    corner of the mouth. The blood is painted as it is (`TraceMap.paint`, WP-FACEMARKS2), not thrown: each kind's
+    `blood.stain` × the point's share × the stage's blood × (`paint.sevBase` + the rest × sev), every `paint.step` m
+    along the nosebleed's path to its reach (`paint.reachMin` + the rest × sev: to the chin when heavy). Its colour is the
+    blood's, fresh red going to `paint.dried` as the stage dries. The painted texels are kept as dry as the stage says
+    every `paint.hold` s (`TraceMap.keepDry`): the map's own drying (`FLUIDS.blood.dryS`, 90 s for a thin film) would
+    brown a fresh nosebleed in a minute and a half. While it flows, a little liquid (`paint.flow`) runs on from the
+    streak. (WP-FACEMARKS had thrown splats: their stain was ~0.15, a faint dark line.) While a nosebleed flows, new
+    drops come at the nostril (every `flow.every` s at full flow, × (1 + lean × `flow.lean`) as his head leans forward).
+    When the stage moves a step the old blood is wiped (`TraceMap.wipe`) and faded off around it (`TraceMap.fade`: its
+    runs), and painted again at its stage. That is why the Rig's age slider shows it fresh, dried and gone. In
+    human.html the map is `lod.traceN` (256) a side: at 128 the face's texel is about 1.1 cm across and the trickle a
+    smear.
   - The rules' points are head-local (the default ICT head's). Each is snapped to the nearest skin vertex of his own
     head at rest, so they follow his face's shape.
 - **Set by hand:** in the Rig's Agent tab, Looks › 🩹 Skin, each kind has an on/off switch, a side, how bad it is and its
@@ -308,7 +319,8 @@ src/files/rules/faceMarks.json.
   (`kind[:side][:age][:sev]`), or `faceLab.faceMarks(list | text)`.
 - **Cost.** A figure with no marks pays nothing. The slots are written again only when his marks change, or when he
   crosses `lod.slots`. The swelling costs one pass over the face's skin (about 11 k vertices) per twentieth of change.
-  The blood is a few splats per step of its stage, plus a drop every few seconds while a nosebleed flows.
+  The blood is a few dozen painted spots per step of its stage, its texels kept as dry as the stage twice a second,
+  plus a drop every few seconds while a nosebleed flows.
 
 Limits: [known limitations](../known-limitations.md#people) (Marks on the face).
 

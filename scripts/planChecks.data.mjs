@@ -4100,5 +4100,10 @@ export const CHECKS = {
         'In the Rig (`/?mode=rig`), Agent tab › Looks › 🩹 Skin: switch on Nosebleed, Split lip and Black eye; set each side, how bad, and move its age slider to see it heal.',
         'In a fight (the showcase\'s fight pair, or hand-to-hand in a scene), walk close to a man who took punches to the face: one of the marks on him.'],
       answer: 'Do the three marks read as a nosebleed, a split lip and a black eye close up? Are the colours, the swelling and the shut lid right, and the times they take to heal (a nosebleed an hour and a half, a split lip four days, a black eye ten)? Do they come too often or too seldom in a fight?', state: 'waiting' },
+    { wp: 'WP-FACEMARKS2', title: 'The fresh nosebleed bright, wet red; the split lip a thin cut', link: '/human.html?faceMarks=nosebleed:L:0.01,splitLip:R:0.002,blackEye:L:0.05&dist=0.9',
+      steps: ['Open `/human.html?faceMarks=nosebleed:L:0.01,splitLip:R:0.002,blackEye:L:0.05&dist=0.9` (WebGL2, then WebGPU): a clear trickle of bright, glossy red blood from his left nostril over the upper lip and down to the chin; on the right of his lower lip a thin dark-red split with soft edges, the lip a little darker and swollen round it, a little blood at the corner of the mouth. Wait two minutes: the nosebleed still fresh.',
+        'Aged: `/human.html?faceMarks=nosebleed:L:0.2,splitLip:R:0.3,blackEye:L:0.3&dist=0.9`: the nosebleed\'s streak dried dark brown-red and dull; the cut closing to a fainter line, no blood.',
+        'A light nosebleed: `nosebleed:L:0.01:0.3`: a shorter trickle, to the upper lip only.'],
+      answer: 'Does the fresh nosebleed read as fresh blood (red enough, wide enough) and the dried one as dried? Does the split lip read as a cut, not a red patch?', state: 'waiting' },
   ],
 };

@@ -10,16 +10,20 @@ import { ictHeadReady, ictAnchors, neckFrameOf } from './ictHead.js';
  * and with nothing new in the skin's program (it is nearly full: test/bodyFix.test.js, test/figureCompile.test.js):
  *  - a black eye: a bruise in the skin's scar slots (operator/skinShader.js uScA, uScB: a width < 0, its age the colour: dark
  *    red-purple, purple, yellow-green over its days) round the eye socket, and a split lip a wound there (its freshness: open
- *    and wet red closing to a line): operator/rig.js showBruises puts them after his wounds, before his bruises, at rungs ≤
- *    faceMarks.json lod.slots (faceMarkSlots);
+ *    and wet red closing to a line; a thin split, soft-edged: WP-FACEMARKS2), the lip round it a little darker and swollen
+ *    while it swells (a small bruise slot after the others: faceMarks.json splitLip.tint): operator/rig.js showBruises puts
+ *    them after his wounds, before his bruises, at rungs ≤ faceMarks.json lod.slots (faceMarkSlots);
  *  - the swelling (the black eye's puffy lids, the split lip's, the nose's): moves of his own moving ICT head
  *    (operator/ictHead.js IctHead: the close rung's), by pulls as sim/headShape.js's, put on when the marks' swelling
  *    moved a step (FaceSwell; IctHead.mix puts them back after a reset to rest); the near rung's shared still head none;
  *  - the black eye's lid shut partly by its swelling: the face's droop (operator/faceAnim.js setSwellLids; faceMarkLids);
  *  - the blood (the nosebleed's streak from the nostril over the lip and chin, fresh drops while it flows, more leaning
- *    forward; the split lip's at the cut and the corner of the mouth) on his trace map (sim/traceMap.js FLUIDS.blood: it
- *    runs, dries darker; the near figures have one, render/traceFx.js): painted again at its stage when the marks moved a
- *    step (the old faded off first: TraceMap.fade), so the Rig's age slider shows it fresh, dried and gone (faceMarksOn).
+ *    forward; the split lip's at the cut and the corner of the mouth) on his trace map (sim/traceMap.js FLUIDS.blood; the
+ *    near figures have one, render/traceFx.js): painted as it is (TraceMap.paint: WP-FACEMARKS2, the streak's stain by the
+ *    rules, faceMarks.json paint, not thrown splats' faint share) along its path every paint.step m, its colour fresh red
+ *    to dried, kept as dry as its stage (TraceMap.keepDry: the map's own drying would brown a fresh nosebleed in a minute
+ *    and a half); painted again at its stage when the marks moved a step (the old wiped and faded off first), so the Rig's
+ *    age slider shows it fresh, dried and gone (faceMarksOn).
  * The points are the rules' head-local ones snapped to his head as it is (his face's shape): the nearest skin vertex of his
  * ICT head at rest.
  *
@@ -66,7 +70,7 @@ export function snapHead(fig, h) {
 
 /** The skin's slots for his marks: a split lip's cut as a wound, a black eye as a bruise (figure bind space). */
 export function faceMarkSlots(fig, marks) {
-  const out = [];
+  const out = [], tints = [];
   if (!marks?.length || (fig.rung ?? 0) > FACE_MARKS.lod.slots) return out;
   for (const m of marks) {
     const S = markStage(m);
@@ -78,12 +82,15 @@ export function faceMarkSlots(fig, marks) {
       const a0 = fromHead(c), a1 = fromHead([c[0] + (C.along[0] / L) * half, c[1] + (C.along[1] / L) * half, c[2] + (C.along[2] / L) * half]);
       const t = [a1[0] - a0[0], a1[1] - a0[1], a1[2] - a0[2]];
       out.push([[P[0] - t[0], P[1] - t[1], P[2] - t[2], C.width], [P[0] + t[0], P[1] + t[1], P[2] + t[2], Math.max(0.02, S.fresh)]]);
+      // (WP-FACEMARKS2: the lip round it darker while it swells: a small bruise, after the others (the slots are four))
+      const T = K.splitLip.tint;
+      if (T && S.swell >= T.min) tints.push([[P[0], P[1], P[2], -T.radius * (0.5 + 0.5 * S.swell)], [P[0], P[1] + 0.001, P[2], clamp(T.age + T.ageBy * clamp((m.s ?? (m.age ?? 0) * K.splitLip.healS) / K.splitLip.healS))]]);
     } else if (m.kind === 'blackEye') {
       const Bz = K.blackEye.bruise, P = snapHead(fig, mirror(Bz.at, m.side));
       out.push([[P[0], P[1], P[2], -Bz.radius * (0.7 + 0.3 * m.sev)], [P[0], P[1] + 0.001, P[2], S.bruiseAge]]);
     }
   }
-  return out;
+  return out.concat(tints);
 }
 
 /** [his left lid, his right lid] shut by a black eye's swelling (sim/faceMarks.js markStage lid). */
@@ -249,12 +256,35 @@ export function faceMarksBleed(marks) {
   return false;
 }
 
-/** (faceMarksOn's) each mark's blood: [{ p (bind), amount, radius, dry }] at its stage. */
+const PAINT = FACE_MARKS.paint;
+const r5 = (x) => Math.round(x * 1e5) / 1e5;
+/**
+ * (faceMarksOn's) each mark's blood: [{ p (bind), stain, radius, dry, colour }] at its stage: the split lip's at its points,
+ * the nosebleed's along its path every paint.step m to its reach (paint.reachMin + the rest × sev: to the chin when heavy).
+ */
 function bloodSpots(fig, m) {
   const S = markStage(m), out = [];
   if (!S || S.blood <= 0.02) return out;
-  const R = m.kind === 'nosebleed' ? K.nosebleed.path.map((q) => [q, K.nosebleed.blood]) : m.kind === 'splitLip' ? K.splitLip.blood.at.map((q) => [q, K.splitLip.blood]) : [];
-  for (const [q, Bl] of R) out.push({ p: snapHead(fig, mirror(q, m.side)), amount: Bl.amount * q[3] * S.blood * (0.5 + 0.5 * m.sev), radius: Bl.radius, dry: S.dry });
+  const Bl = m.kind === 'nosebleed' ? K.nosebleed.blood : m.kind === 'splitLip' ? K.splitLip.blood : null;
+  if (!Bl) return out;
+  const k = Bl.stain * S.blood * (PAINT.sevBase + (1 - PAINT.sevBase) * m.sev);
+  const fresh = bloodColour(), D = PAINT.dried, colour = [0, 1, 2].map((c) => fresh[c] + (D[c] - fresh[c]) * S.dry);
+  const put = (q) => out.push({ p: snapHead(fig, mirror(q, m.side)), stain: clamp(k * q[3]), radius: Bl.radius, dry: S.dry, colour });
+  if (m.kind === 'splitLip') {
+    for (const q of Bl.at) put(q);
+    return out;
+  }
+  const path = K.nosebleed.path;
+  const seg = (i) => Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1], path[i][2] - path[i - 1][2]);
+  let total = 0;
+  for (let i = 1; i < path.length; i++) total += seg(i);
+  let left = total * (PAINT.reachMin + (1 - PAINT.reachMin) * clamp(m.sev));
+  put(path[0]);
+  for (let i = 1; i < path.length && left > 1e-6; i++) {
+    const A = path[i - 1], B = path[i], d = seg(i), n = Math.max(1, Math.ceil(d / PAINT.step));
+    for (let j = 1; j <= n && (j / n) * d <= left + 1e-6; j++) put([0, 1, 2, 3].map((c) => r5(A[c] + (B[c] - A[c]) * (j / n))));
+    left -= d;
+  }
   return out;
 }
 
@@ -279,7 +309,7 @@ function leanOf(fig) {
 export function faceMarksOn(fig, marks, now = 0, o = {}) {
   const map = fig?.traces?.map;
   if (!map) return false;
-  const st = map.faceBlood ?? (map.faceBlood = { key: '', painted: [], t: now, acc: 0 });
+  const st = map.faceBlood ?? (map.faceBlood = { key: '', painted: [], held: [], t: now, acc: 0, holdT: now });
   const list = marks ?? [];
   const key = list
     .filter((m) => m.kind !== 'blackEye')
@@ -291,17 +321,31 @@ export function faceMarksOn(fig, marks, now = 0, o = {}) {
   let did = false;
   fig.faceBloodOn = list.length > 0;
   if (key !== st.key) {
-    // the old off (a little wider than painted: its runs), the new at its stage
+    // the old off (its texels, and a little wider: its runs), the new at its stage, painted as it is (TraceMap.paint)
+    for (const H of st.held) map.wipe(H.g);
     for (const q of st.painted) map.fade(q.p, Math.max(q.radius * 3, 0.012), 1, 0);
     st.painted = [];
-    const col = bloodColour();
-    for (const m of list) for (const q of bloodSpots(fig, m)) {
-      if (regionAt(q.p) < 0) continue;
-      map.splat(0, q.p, { fluid: 'blood', amount: q.amount, radius: q.radius, dry: q.dry, colour: col });
-      st.painted.push(q);
-      did = true;
+    st.held = [];
+    for (const m of list) {
+      const g = [], S = markStage(m);
+      for (const q of bloodSpots(fig, m)) {
+        if (regionAt(q.p) < 0) continue;
+        map.paint(0, q.p, { fluid: 'blood', stain: q.stain, radius: q.radius, dry: q.dry, colour: q.colour, flow: S.flow > 0 ? PAINT.flow * S.flow : 0, out: g });
+        st.painted.push(q);
+        did = true;
+      }
+      if (g.length) st.held.push({ kind: m.kind, side: m.side, g: Int32Array.from(new Set(g)) });
     }
     st.key = key;
+    st.holdT = now;
+  }
+  // kept as dry as its stage (not the map's own drying: a thin film's minute and a half), every paint.hold s
+  if (st.held.length && Math.abs(now - st.holdT) >= PAINT.hold) {
+    st.holdT = now;
+    for (const H of st.held) {
+      const m = list.find((q) => q.kind === H.kind && q.side === H.side);
+      if (m && map.keepDry(H.g, markStage(m).dry)) did = true;
+    }
   }
   // while a nosebleed flows: fresh drops at the nostril
   const dt = clamp(now - st.t, 0, 1);

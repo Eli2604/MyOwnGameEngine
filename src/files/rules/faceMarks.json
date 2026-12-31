@@ -2,7 +2,18 @@
   "_": "FEAT-476 (WP-FACEMARKS): close combat's marks on the face, temporary (sim/faceMarks.js; drawn by operator/faceMarksFig.js; docs/engine/people/weather-and-harm.md 'Marks on the face'). Three kinds: a nosebleed, a split lip and a black eye, each on a side (L his left, R his right) with a severity (sev 0..1) and its own heal time (healS, s). A blow to the head (a punch, an elbow, a head butt, a head kick, a fall on the face) sets one by where it lands (blows) and how hard. Its stage at s seconds since the blow (or a look's age × healS): the blood flowing then drying and fading, the swelling rising and going down, the bruise's colour. Head-local points (operator/sculpt.js P.H: x his left, y up, z ahead, metres; the default ICT head's), mirrored to his right (x negated) for side R. Drawn up close only (lod) through what the skin already has: a black eye in a bruise slot of the skin (operator/skinShader.js uScA, uScB: a width < 0, its age the colour), a split lip in a wound slot (its freshness), the blood on his trace map (sim/traceMap.js FLUIDS.blood: it runs, dries darker), the swelling as moves of his own moving ICT head (pulls as sim/headShape.js's: from 'eye' his eyeball's middle, or a landmark: noseTip, chin; at, r, move m, scale) and a lid partly shut (operator/faceAnim.js droop).",
   "lod": {
     "_": "slots: the skin's bruise and wound slots at rungs ≤ this (operator/rig.js ladder: 0 closest, 1 near); further out nothing. The swelling on his own moving ICT head only (the close rung by its nature); the blood on his trace map only (the near figures have one: render/traceFx.js); the lid at the face's levels.",
-    "slots": 1
+    "slots": 1,
+    "traceN": 256,
+    "_traceN": "WP-FACEMARKS2: the trace map's size (texels a side per layer) made for a figure's face marks on the benches (human.html: at 128 the face's texel is ~1.1 cm across, the trickle a smear; at 256 ~6 mm); in a game the near figures' maps are the quality's (sim/traceMap.js TR_QUALITY)"
+  },
+  "paint": {
+    "_": "WP-FACEMARKS2: the blood painted on his trace map as it is (sim/traceMap.js TraceMap.paint), not thrown: each kind's blood.stain (the stain at the streak's middle, × its point's share × the stage's blood × (sevBase + (1 - sevBase) × sev)) along its points every step m (the nosebleed's path, to reach: its share of the path's length, reachMin + (1 - reachMin) × sev: to the chin when heavy), its colour the blood's (sim/hitMarks.js bloodColour) fresh going to dried as it dries (the stage's dry), kept as dry as the stage says every hold s (TraceMap.keepDry: not the map's own drying, which takes a thin film's minutes), with a little liquid to run on while it flows (flow).",
+    "step": 0.0025,
+    "sevBase": 0.6,
+    "reachMin": 0.4,
+    "dried": [0.4, 0.1, 0.07],
+    "hold": 0.5,
+    "flow": 0.05
   },
   "max": 6,
   "kinds": {
@@ -10,9 +21,9 @@
       "label": "Nosebleed",
       "healS": 5400,
       "nostril": [0.0085, -0.029, 0.117],
-      "path": [[0.0085, -0.029, 0.117, 1], [0.0075, -0.037, 0.111, 0.85], [0.0065, -0.046, 0.113, 0.7], [0.0055, -0.062, 0.109, 0.5], [0.004, -0.078, 0.109, 0.4], [0.003, -0.094, 0.104, 0.3]],
+      "path": [[0.0085, -0.029, 0.117, 1], [0.0075, -0.037, 0.111, 0.95], [0.0065, -0.046, 0.113, 0.9], [0.0055, -0.062, 0.109, 0.75], [0.004, -0.078, 0.109, 0.6], [0.003, -0.094, 0.104, 0.45]],
       "_path": "the blood's streak: from the nostril over the upper lip, the lips and down the chin; [x, y, z, its share]",
-      "blood": { "amount": 0.55, "radius": 0.0045 },
+      "blood": { "stain": 0.95, "radius": 0.0035 },
       "flow": { "_": "it bleeds for bleedS s (sev × it; at least half), fresh drops at the nostril every every s at full flow, their amount and radius; leaning forward (0..1) more: × (1 + lean × this)", "bleedS": 480, "every": 2.5, "amount": 0.18, "radius": 0.004, "lean": 3 },
       "dryS": 900,
       "fade": { "_": "the dried blood fading (wiped, flaking) from this share of healS to the end", "from": 0.35 },
@@ -22,8 +33,9 @@
     "splitLip": {
       "label": "Split lip",
       "healS": 345600,
-      "cut": { "_": "the cut across the lip: its middle, its way (head-local), length and width (m); freshness 1 open and wet .. 0 closed by closeS s, gone at healS", "at": [0.009, -0.0625, 0.107], "along": [0, 1, 0.25], "len": 0.0075, "width": 0.0017, "closeS": 172800 },
-      "blood": { "_": "the blood on the cut and at the corner of the mouth (head-local, its share), drying in dryS, gone by goneS", "amount": 0.4, "radius": 0.004, "at": [[0.009, -0.0625, 0.107, 0.6], [0.024, -0.059, 0.1, 1], [0.022, -0.068, 0.101, 0.6]], "dryS": 600, "goneS": 10800 },
+      "cut": { "_": "the cut across the lip: its middle, its way (head-local), length and width (m: the wound slot's half width, its edge soft from 0.45 of it; WP-FACEMARKS2 thinner, 1.7 → 0.8 mm, and shorter: it read as a red rectangle); freshness 1 open and wet .. 0 closed by closeS s, gone at healS", "at": [0.009, -0.0625, 0.107], "along": [0, 1, 0.25], "len": 0.006, "width": 0.0008, "closeS": 172800 },
+      "tint": { "_": "WP-FACEMARKS2: the lip round the cut a little swollen and darker: a small bruise slot (a soft blotch, operator/skinShader.js) while the swelling is at least min, its radius (m) × (0.5 + 0.5 × the swelling now), its colour by age (0 dark red-purple) + the heal's share × ageBy", "radius": 0.0075, "min": 0.15, "age": 0.05, "ageBy": 0.6 },
+      "blood": { "_": "the blood on the cut and at the corner of the mouth (head-local, its share), drying in dryS, gone by goneS", "stain": 0.75, "radius": 0.003, "at": [[0.009, -0.0625, 0.107, 0.35], [0.024, -0.059, 0.1, 1], [0.022, -0.068, 0.101, 0.6]], "dryS": 600, "goneS": 10800 },
       "swell": { "rise": 600, "peak": 43200, "end": 216000,
         "pulls": [{ "at": [0.009, -0.0635, 0.105], "r": [0.011, 0.007, 0.009], "move": [0, -0.0004, 0.0016], "scale": [0.1, 0.12, 0.1] }] }
     },
