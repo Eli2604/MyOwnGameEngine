@@ -5,7 +5,7 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { coastRoads } from '../src/world/gen/port/coastBake.js';
 import { routeNet, worldRouteNet, passGround, planRouteNet } from '../src/world/transport/routes/routeNet.js';
 import { createFlow, stepFlow, flowCounts } from '../src/world/transport/routes/flow.js';
-import { HW, SLIP, CROSS, ROAD_Z, HIGHWAY } from '../src/models/portCoast.js';
+import { HW, SLIP, CROSS, ROAD_Z, HIGHWAY } from '../src/files/coastFile.js';
 import ROADS from '../src/files/rules/coastRoads.json' with { type: 'json' };
 
 /**

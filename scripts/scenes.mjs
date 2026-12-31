@@ -406,7 +406,7 @@ export async function validateExamples({ root = DIR } = {}) {
  * world's, h: its voxel }), and with `"landFrom": "<a land>"` the rest of it that land's data, the scene's
  * `lands[<land>]` (the ground's levels, roads and kinds: WP-F205b); with `"railFrom": "<a line>"` its `line` the scene's
  * `railways[<line>]` (the railway's tracks, stations, signals, crossings and crossovers as placed in the scene:
- * WP-LANDDATA, FEAT-205 (c)). Kept for the code that reads it at start (the Port city's coast.json: models/portCoast.js,
+ * WP-LANDDATA, FEAT-205 (c)). Kept for the code that reads it at start (the Port city's coast.json: src/files/coastFile.js,
  * and its railLine.json: files/railLines.js, which can not wait for the scene's 2 MB). The scene is the source (the
  * editor moves a place there; its land is the scene's `lands`, its railway its `railways`); its own keys (format,
  * kind, about, placesFrom, landFrom, railFrom) stay.

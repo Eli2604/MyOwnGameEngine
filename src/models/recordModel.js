@@ -31,7 +31,8 @@
  *                   drawn path and area every patrolling man has; `squadWeapons`: ai/squadMen.js, a squad's weapon per
  *                   role), appended to its own
  *   RULE_FILES      `@rule` values: the rules files (src/files/rules/*.json) a model file reads its numbers from
- *                   (`waterPaths`: a log's size and wood; `animalTack`, `seaLife`, `scannedProps`, `suvParts`)
+ *                   (`waterPaths`: a log's size and wood; `animalTack`, `seaLife`, `scannedProps`, `suvParts`; `coast`:
+ *                   the Port city's coast file, public/examples/scenes/portCity/coast.json by src/files/coastFile.js)
  *
  * Read lazily (functions): they are asked for when a model is made, after every module has run.
  * Pure: no three.js, no DOM.
@@ -43,6 +44,8 @@ import { PIECE_KINDS, placed } from '../files/furniturePieces.js';
 import { livingRoomPrims } from '../world/gen/building/furniture.js';
 import { FORMATIONS } from '../ai/flight.js';
 import WATER_PATHS from '../files/rules/waterPaths.json' with { type: 'json' };
+// (WP-AUDITPORT3: the Port city's coast file, src/files/coastFile.js: the sea-only coast's numbers, portLand.json)
+import { COAST } from '../files/coastFile.js';
 // (WP-MODELFILES4B)
 import TACK from '../files/rules/animalTack.json' with { type: 'json' };
 import SCANNED from '../files/rules/scannedProps.json' with { type: 'json' };
@@ -192,4 +195,4 @@ export const RECORD_LISTS = {
 export const PARAM_SETS = { patrol: () => PATROL_PARAMS, squadWeapons: () => SQUAD_WEAPON_PARAMS };
 
 /** `@rule` values: the rules files a model file reads numbers from. */
-export const RULE_FILES = { waterPaths: () => WATER_PATHS, animalTack: () => TACK, seaLife: () => SEA, scannedProps: () => SCANNED, suvParts: () => SUV };
+export const RULE_FILES = { waterPaths: () => WATER_PATHS, animalTack: () => TACK, seaLife: () => SEA, scannedProps: () => SCANNED, suvParts: () => SUV, coast: () => COAST };

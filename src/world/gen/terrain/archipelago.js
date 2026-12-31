@@ -14,15 +14,14 @@
  *  - banks (spec.banks: { box, floor }): a sandy bank at that depth, sloping away the same way
  *    (where a ship lies at anchor: ground under it you see through the clear water);
  *  - lands (spec.lands: names): a land of several places, drawn from its heightmap (files/landMaps.js: the
- *    dragon isle's, made from the height function its places' voxels are made of, FEAT-205 (c)); a land with
- *    no map yet by its function (models/portCoast.js LANDS: the Port city's coast);
+ *    dragon isle's and the Port city's coast's, made from the height function its places' voxels are made of by
+ *    tools/authoring/landMaps.mjs; FEAT-205 (c), FEAT-488);
  *  - patches (spec.patches: [{ box, margin, height(x, z) }], the Port city's baked coast places as edited:
  *    src/world/gen/port/coastBake.js coastArchSpec; WP-PORTROUTES): a land's height inside a patch's box its own
  *    (where it has ground; null: the land's), past its edge the box's edge ground eased into the land over its margin.
  *
  * makeArchipelago(spec) → { heightAt(x, z), extent }.
  */
-import { LANDS } from '../../../models/portCoast.js';
 import { landMap } from '../../../files/landMaps.js';
 
 export function makeArchipelago(spec) {
@@ -60,7 +59,7 @@ export function makeArchipelago(spec) {
     return s;
   };
 
-  const lands = (spec.lands ?? []).map((n) => landMap(n)?.height ?? LANDS[n]?.drawn).filter(Boolean);
+  const lands = (spec.lands ?? []).map((n) => landMap(n)?.height).filter(Boolean);
   const patches = spec.patches ?? [];
   /** A land's height with the patches over it: inside one its own; within a margin of one's edge eased from it. */
   const patched = (L, x, z) => {

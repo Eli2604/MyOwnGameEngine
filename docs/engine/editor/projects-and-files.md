@@ -183,7 +183,7 @@ library (public/library/lands/, src/files/landMaps.js: [the Fantasy world's](../
    files as it reads them, and the library examples as their files read (`editor/libraryExamples.js`: the agents'
    presets, the groups, the stories are their own source). A film's script is its file's own: export keeps it as the
    file has it. A project's data file made from its scene (`"placesFrom": "<scene file>"`, with `"landFrom": "<land>"`:
-   Port City's coast.json, read at start by models/portCoast.js) is written whole from the scene (its zones' frames,
+   Port City's coast.json, read at start by src/files/coastFile.js) is written whole from the scene (its zones' frames,
    its `lands[<land>]`); `check` fails when it differs.
 4. `node scripts/scenes.mjs bake [id …] [--all-places] [--voxel=1]` bakes examples to
    `public/examples/scenes/<id>/<id>.bake` for a build or a demo machine (not kept in git); the editor uses a served

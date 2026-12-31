@@ -573,7 +573,7 @@ The colour noise itself is not in the file: the build's rng is drawn once per ce
   renderer's. (A question: bake each scene's archipelago into a heightmap? Default: no.)
 - **portCoast** (the Port city's coast, 5 placements): left for a later stage: its surface (portSurface, drawnHeight) is
   read live by the rails' drawing (render/rail.js), the sea and world/gen/port/coastBake.js; those readers move to the
-  file's grid first.
+  file's grid first. Done in round 460 ([the Port city's coast](#the-showcase-audits-ports-the-port-citys-coast-round-460-wp-auditport3)).
 
 ### Stage 8: the not-models to their folders (round 420, WP-MODELFILES8)
 
@@ -633,7 +633,7 @@ with their hulls' tests sampled).
   along the placement's own path), carrier (the flight deck and its children), droneCamp, villageProp, cityBuilding (the
   reasons of stage 3), surveillance (its cameras, cabinets, racks, monitors and mirrors: stage 6's "layouts with parameters"
   not yet made), landingStage (the signpost and the landing stage, laid by the boat's hull code), portCoast (stage 7: its
-  surface is read live by the rails' drawing, the sea and the coast bake). FEAT-200's left work.
+  surface is read live by the rails' drawing, the sea and the coast bake; gone in round 460, WP-AUDITPORT3). FEAT-200's left work.
 - **The terrain engine's own tables** (world/gen/terrain: SURFACES, AREA_PARAMS, DEFAULT_AREAS, the brushes' kinds and
   defaults, PATH_STRUCTURES): the Terrain editor's parameter specs and option lists, read by its panels as they are; a
   rules file of them is the editor's change to make.
@@ -707,6 +707,47 @@ kept in code: should be really good reason because most can be ported to object,
   the portals on and off, at two voxel sizes: all identical. `scenes.mjs check` without drift.
 - **Left in code**: nothing of these two. What the runner gained is engine code with no content: `@shown` and the
   `lampDir` maker.
+
+### The showcase audit's ports: the Port city's coast (round 460, WP-AUDITPORT3)
+
+FEAT-488 ([the showcase audit](../../engine/files/showcase-audit.md), G11), the user's rule "Generators kept in code:
+should be really good reason because most can be ported to object, rig, etc.": models/portCoast.js (334 lines) had none
+left. Since WP-PORTCITY2 the places' ground was baked into terrains and its `portLand` objects were `seaOnly`; what it
+still did at run time was the sea, the ramp's walk boxes, the land drawn round the places and its constants.
+
+- **The sea-only coast** is public/library/models/portLand.json, a model file of `records`: its `let` reads the coast's
+  numbers (`@rule` coast: the sea's level, the land's, the highway's frame, CITY_RAMP), its `emit` sets `sea` and, when
+  the place's window takes in the ramp (three conditions: the ramp's x range and the highway's z range overlap it), one
+  walk body `cityRamp` whose boxes are an `@each` over the ramp's steps. The sums are written in the order the code
+  added them, so the numbers are the same to the bit. Its parameters are the old ones (the editor's knobs, `seaOnly` too);
+  a placement lays the sea and the ramp whatever `seaOnly` says: no scene places the voxel coast, its voxels are the
+  authoring tool's.
+- **The far land** is the heightmap public/library/lands/portCoast.land.json and .heights.bin (src/files/landMaps.js's
+  format, the dragon isle's since WP-LANDDATA): a grid every metre over [-766, -1206]–[2496, 696] (3263 × 1903 heights,
+  34 kB deflated; beyond it the coast's sea floor, -54 m, which the function gave there too), made by
+  tools/authoring/landMaps.mjs portCoast from `LANDS.portCoast.drawn`. The archipelago reads it as it reads the dragon
+  isle's (its by-function fallback gone); the railway's fences (render/rail.js lineFences) sample it at their posts,
+  which stand on its whole metres: there it is the function's height to its centimetre step. The heightmap and not a
+  land file of src/files/landFiles.js: those hold a model's voxel windows (cells, columns, prims) per parameter set; the
+  far land is a height field drawn round the places, which is what landMaps.js holds and the archipelago reads.
+- **The constants** are read from coast.json by src/files/coastFile.js (the only module that imports the file: the
+  srcLayout exception for models/portCoast.js importing public/ is gone): coastBake (HW, HARBOUR, HIGHWAY, ROAD_Z,
+  GATE_X, CROSS, SLIP, SEA_Y), models/shapeModel.js (RAIL_PLACES, RAILWAY, SEA_Y, LAND), render/rail.js (RAIL_PLACES,
+  SEA_Y), the model file (through models/recordModel.js RULE_FILES `coast`). `placeTracks` (a place's tracks in its
+  frame) moved to world/transport/rail/line.js beside `railLine`.
+- **The surface function and the voxel coast** (portSurface, drawnHeight, coastLand: the old portLand's build) are
+  tools/authoring/lands/portCoast.js, the dragon isle's way: what makes the heightmap (landMaps.mjs) and bakes a place's
+  terrain again (makePortFiles.mjs terrain, which puts coastLand in for MODELS.portLand while it builds the place:
+  `withCoastLand`; so does test/coastBake.test.js to compare the baked world with the coast's voxels).
+- **Built the same**: test/auditPort3.test.js reads models/portCoast.js and coastBake.js from git at 2e9045b34
+  (scripts/creatureFigures/lib.mjs oldModule) and compares the parameters and label, the records for the five placements,
+  each parameter at its ends and middle and 576 windows round the ramp at three voxel sizes (with `seaOnly` on and off);
+  the authoring tool's coastLand and portSurface with the old ones; the heightmap with the function on every third grid
+  point (within 0.005 m, the file's centimetre step), its floor beyond; the archipelago's ground round the Port city
+  (within 0.0051 m); the 400 fence posts (identical); every constant and the readers' outputs (the coast roads, each
+  place's tracks, the rail models' rules). `scenes.mjs check` without drift.
+- **Left in code**: nothing of the coast in src/. The authoring module stays code: it is the source the terrains and the
+  heightmap were made from (a function of the coast's file), run only to make them again.
 
 ## What sets the shape of the work
 

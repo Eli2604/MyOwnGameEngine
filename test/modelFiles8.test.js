@@ -20,7 +20,7 @@ const ROOT = new URL('../', import.meta.url);
 // surveillance model files since WP-AUDITPORT1, FEAT-487 and FEAT-483)
 const MODELS_DIR = ['buildingFile', 'cable', 'cityBuilding', 'climbRock', 'composite', 'crownForm', 'curve', 'droneCamp',
   'entryModel', 'fileModel', 'generatedFiles', 'groupExpand', 'importedObject', 'index', 'landModel', 'landingStage', 'layoutModel',
-  'meshTools', 'meshVoxels', 'modelGenerators', 'officeBlockFile', 'portCoast', 'primFile', 'recordModel', 'rope', 'shapeModel',
+  'meshTools', 'meshVoxels', 'modelGenerators', 'officeBlockFile', 'primFile', 'recordModel', 'rope', 'shapeModel',
   'tree', 'treeFoot', 'treeGrowth', 'treeObjects', 'util', 'vegetation', 'villageProp', 'voxelizer', 'wheelDrawn'];
 
 test('src/models holds the models and their machinery only (a new file there needs its reason)', () => {

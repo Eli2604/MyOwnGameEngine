@@ -75,7 +75,7 @@ export function landOwners(world) {
 /**
  * The ground of the column (x, z) (voxel indices): { lo, top, wtop } (its lowest and top ground
  * voxels' y, and the top of the water on it: wtop = top when none), or null: no ground here. whole: owners all of whose
- * voxels are ground, whatever they are made of (a coast's rails flush in its quay: models/portCoast.js portLand, baked
+ * voxels are ground, whatever they are made of (a coast's rails flush in its quay: the voxel coast, tools/authoring/lands/portCoast.js coastLand, baked
  * into a terrain by src/world/gen/port/coastBake.js, FEAT-269).
  */
 export function groundRun(world, x, z, land, whole = null) {

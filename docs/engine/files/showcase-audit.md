@@ -42,6 +42,10 @@ The columns *loads*, *plays*, *frame rate* and *faults* are the lead's: the lead
   29, the vegetation 14, the village props 12, the Port city's coast 12, the city buildings 10, the climbing rock 8, the
   file buildings registered in code 7, the drone camp 5, the films' sound tables 3, the copied worlds 3, the carrier 2
   and the surveillance kit 2 (both model files since WP-AUDITPORT1, round 457), the tree growth 1, the page scenes 2 (and the pages outside the index: creatures.html,
+
+  29, the vegetation 14, the village props 12, the Port city's coast 12 (a model file and a heightmap since WP-AUDITPORT3, round 460), the city buildings 10, the climbing rock 8, the
+  file buildings registered in code 7, the drone camp 5, the films' sound tables 3, the copied worlds 3, the carrier 2,
+  the surveillance kit 2, the tree growth 1, the page scenes 2 (and the pages outside the index: creatures.html,
   human.html, test/pages/clouds.html).
 - **Ported by stage** (each a plan item, P0: the showcase scenes need them): the surveillance kit
   ([FEAT-483](../../plans/PLAN.md#feat-483), M), the small code models: signpost, landing stage, tree growth, the four
@@ -109,7 +113,7 @@ A variant opens its base world at a place: its row is that place's.
 | riverBank (card riverBank) | `?project=riverBank` | G1 trees; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | greatForest (card pasture) | `?project=greatForest` (fantasy at greatForest) | G1 trees; G6 signpost / landingStage; C1 drawn by render/treeDetail.js | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | fantasy (card fantasy) | `?project=fantasy` | G1 trees; G3 vegetation; G5 villageProp; G6 signpost / landingStage; C1 drawn by the place drawings of its zones | FEAT-484, FEAT-486, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| portCity (card portCity) | `?project=portCity` | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| portCity (card portCity) | `?project=portCity` | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; (G11 the coast: a model file and a heightmap since WP-AUDITPORT3) | FEAT-484, FEAT-488 done on its branch, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | gravityLab (card gravityLab) | `?project=gravityLab` | G1 trees | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | glassGallery (card glassGallery) | `?project=glassGallery` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | seaSpray (card seaSpray) | `?project=seaSpray` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
@@ -144,12 +148,12 @@ A variant opens its base world at a place: its row is that place's.
 | tavernInside (card fantasy) | `?project=tavernInside` (fantasy at village) | G1 trees; G5 villageProp; G6 signpost / landingStage; C1 drawn by render/villageHouse.js | FEAT-484, FEAT-486, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | campIsland (card campIsland) | `?project=campIsland` (carrier at camp) | G1 trees; G7 droneCamp; C1 drawn by render/campPower.js | FEAT-485, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | campNight (card campNight) | `?project=campNight` (carrier at camp) | G1 trees; G7 droneCamp; C1 drawn by render/campPower.js | FEAT-485, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| harbour (card portCity) | `?project=harbour` (portCity at harbour) | G4 terrain; G6 signpost / landingStage; G11 portLand | FEAT-484, FEAT-488, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| highway (card portCity) | `?project=highway` (portCity at highway) | G4 terrain; G6 signpost / landingStage; G11 portLand | FEAT-484, FEAT-488, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| city (card railway) | `?project=city` (portCity at city) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| railway (card railway) | `?project=railway` (portCity at railway) | G4 terrain; G6 signpost / landingStage; G11 portLand | FEAT-484, FEAT-488, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| city2 (card portCity) | `?project=city2` (portCity at city2) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| eastgate (card railway) | `?project=eastgate` (portCity at city2) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| harbour (card portCity) | `?project=harbour` (portCity at harbour) | G4 terrain; G6 signpost / landingStage; (G11 the coast: a model file and a heightmap since WP-AUDITPORT3) | FEAT-484, FEAT-488 done on its branch, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| highway (card portCity) | `?project=highway` (portCity at highway) | G4 terrain; G6 signpost / landingStage; (G11 the coast: a model file and a heightmap since WP-AUDITPORT3) | FEAT-484, FEAT-488 done on its branch, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| city (card railway) | `?project=city` (portCity at city) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; (G11 the coast: a model file and a heightmap since WP-AUDITPORT3) | FEAT-484, FEAT-488 done on its branch, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| railway (card railway) | `?project=railway` (portCity at railway) | G4 terrain; G6 signpost / landingStage; (G11 the coast: a model file and a heightmap since WP-AUDITPORT3) | FEAT-484, FEAT-488 done on its branch, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| city2 (card portCity) | `?project=city2` (portCity at city2) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; (G11 the coast: a model file and a heightmap since WP-AUDITPORT3) | FEAT-484, FEAT-488 done on its branch, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| eastgate (card railway) | `?project=eastgate` (portCity at city2) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; (G11 the coast: a model file and a heightmap since WP-AUDITPORT3) | FEAT-484, FEAT-488 done on its branch, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | climbGym (card portCity) | `?project=climbGym` (portCity at climbGym) | G10 climbRock | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | castle (card fantasy) | `?project=castle` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | greatForestTrunks (card greatForest) | `?project=greatForestTrunks` (fantasy at greatForest) | G1 trees; G6 signpost / landingStage; C1 drawn by render/treeDetail.js | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
@@ -157,11 +161,11 @@ A variant opens its base world at a place: its row is that place's.
 | frigateUpperDeck (card frigate) | `?project=frigateUpperDeck` (fantasy at frigate) | G5 villageProp; G6 signpost / landingStage; C1 drawn by render/frigate*.js, render/docks.js | FEAT-484, FEAT-486, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | frigateQuay (card frigate) | `?project=frigateQuay` (fantasy at frigate) | G5 villageProp; G6 signpost / landingStage; C1 drawn by render/frigate*.js, render/docks.js | FEAT-484, FEAT-486, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | frigateShipyard (card frigate) | `?project=frigateShipyard` (fantasy at frigate) | G5 villageProp; G6 signpost / landingStage; C1 drawn by render/frigate*.js, render/docks.js | FEAT-484, FEAT-486, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| cityStation (card railway) | `?project=cityStation` (portCity at city) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| cityTrain (card railway) | `?project=cityTrain` (portCity at city) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| cityAvenue (card city) | `?project=cityAvenue` (portCity at city) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| cityNight (card city) | `?project=cityNight` (portCity at city) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| railwayLine (card railway) | `?project=railwayLine` (portCity at railway) | G4 terrain; G6 signpost / landingStage; G11 portLand | FEAT-484, FEAT-488, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| cityStation (card railway) | `?project=cityStation` (portCity at city) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; (G11 the coast: a model file and a heightmap since WP-AUDITPORT3) | FEAT-484, FEAT-488 done on its branch, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| cityTrain (card railway) | `?project=cityTrain` (portCity at city) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; (G11 the coast: a model file and a heightmap since WP-AUDITPORT3) | FEAT-484, FEAT-488 done on its branch, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| cityAvenue (card city) | `?project=cityAvenue` (portCity at city) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; (G11 the coast: a model file and a heightmap since WP-AUDITPORT3) | FEAT-484, FEAT-488 done on its branch, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| cityNight (card city) | `?project=cityNight` (portCity at city) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; (G11 the coast: a model file and a heightmap since WP-AUDITPORT3) | FEAT-484, FEAT-488 done on its branch, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| railwayLine (card railway) | `?project=railwayLine` (portCity at railway) | G4 terrain; G6 signpost / landingStage; (G11 the coast: a model file and a heightmap since WP-AUDITPORT3) | FEAT-484, FEAT-488 done on its branch, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | hailstorm (card hailstorm) | `?project=hailstorm` | G1 trees; G13 file buildings in code | FEAT-484, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | skyValley (card skyValley) | `?project=skyValley` | G1 trees; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | rainyYard (card rainyYard) | `?project=rainyYard` | G1 trees; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
@@ -346,6 +350,15 @@ Size: S under a day, M one to three days, L more (the sizes of [code to files](.
 - **Port**: the `seaOnly` coast a model file of `records` (the sea, the walk boxes); the far land a land file (stage 7's
   way: tools/authoring/landFiles.mjs bakes portCoast's heights); the constants read from coast.json by their readers;
   portCoast.js then an authoring tool (tools/authoring/lands/). [FEAT-488](../../plans/PLAN.md#feat-488), M.
+- **Done on its branch** (WP-AUDITPORT3, round 460, 2026-12-31): library/models/portLand.json a model file of `records`
+  (the sea's level, the ramp's walk boxes worked out in its hooks from the coast file's numbers, `@rule` coast); the far
+  land the heightmap library/lands/portCoast.land.json (src/files/landMaps.js's format, the dragon isle's: a grid every
+  metre, 34 kB, made by tools/authoring/landMaps.mjs from the surface function), which the archipelago and the railway's
+  fences read; every constant read from coast.json through src/files/coastFile.js (coastBake, render/rail.js,
+  world/transport/rail/line.js placeTracks, models/shapeModel.js, the model file); models/portCoast.js deleted, its
+  surface function and voxel coast the authoring tool's (tools/authoring/lands/portCoast.js: makePortFiles.mjs terrain
+  and landMaps.mjs). Nothing of it left in the engine's code. The same as the code for every case compared
+  (test/auditPort3.test.js: [the stage](../../plans/history/code-to-files.md#the-showcase-audits-ports-the-port-citys-coast-round-460-wp-auditport3)).
 
 ### G12 The surveillance kit (models/surveillance.js)
 
