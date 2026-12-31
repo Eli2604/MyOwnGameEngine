@@ -22,7 +22,7 @@ const ID = 'creatures/animals/goat';
 const base = (...p) => join(ROOT, ...LIBRARY_DIR, ...p);
 const FIG = process.argv[2] ?? base(ID, 'figure.glb');
 
-const { ModelStore } = await import('../../src/editor/modelStore.js');
+const { ModelStore } = await import('../../src/objects/modelStore.js');
 const { saveDesign, saveLod } = await import('../../src/objects/library.js');
 const { readFigure } = await import('../../src/objects/figureFile.js');
 const { fitQuadruped } = await import('../../src/objects/rigFit.js');

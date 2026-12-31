@@ -28,6 +28,14 @@
  * at the rules' rung (designed.cloth.tier: the drape as baked, never the painted or far mode: dressForPicture), his painted
  * clothes off, and a figure not dressed by the end fails (no camouflage picture kept). An outfit with no garments of its own (the
  * civilian, the climber, the rescuer, the jet pilot, the reveller: their clothes chosen elsewhere) wears the plain dress.
+ * WP-DESIGNTHUMBS4 (the lead's bakes: the first batch of a run, 24 figures, all "not dressed in 60 s", no garment, no bare body;
+ * the second page load's fine): the 60 s ran from before his assets and his bare body were loaded, so on a fresh page (nothing
+ * kept in this browser yet: his skin, his drapes, the ICT head at rest, the hair, the cloth's looks all worked out afresh, in
+ * workers and on the page) his loads took his whole time and his drapes were asked for in the last frame; and a figure given
+ * up left its drape job queued in the workers ahead of the next one's. Now two clocks: his loads (assets, bare body, his head,
+ * teeth or tongue set) within designed.settle.loadSec, then his dressing within maxSec from his build (settleVerdict), his
+ * drapes awaited by the loop like the rest; a figure that still fails says which phase and what was pending (waitState).
+ * "Dressed" for a figure with no outfit of its own (a head, teeth, a tongue, the figure): his plain dress's garments drawn.
  * The numbers: src/files/rules/objectThumbs.json designed.
  *
  *   designedPlan(entry)              → what to build for it (pure): { kind: 'figure', frame, looks (looks.cloth: the plain
@@ -41,7 +49,11 @@
  *                                      (designed.cloth.tier), his bare body under it, his painted clothes off → pictureCloth
  *   pictureCloth(fig)                → { garments, mode, bare, painted, drawn, ok }: what his picture would show (ok: no
  *                                      garments to wear, or they are drawn at the near rung on his bare body, nothing painted)
- *   designedBuildable(entry)         is it built by the picture page (a plan, an animal head, or its layout's shapes)? (pure)
+ *   settleVerdict(s, S)              → { settled, stop: 'ready' | 'timeout' | null }: the settle's verdict at a frame (pure)
+ *   waitState(fig, o)                → what a figure is still waiting on (his clothes, drapes, bare body, head, hair, the
+ *                                      workers, the sculpt), for a failed picture's message (pure on what it is given)
+ *   designedBuildable(entry)         is it built by the picture page (a plan, an animal head, its layout's shapes, or its
+ *                                      layout's placed library objects at its parameters' defaults: the drone camp)? (pure)
  *   frameRules(frame)                the framing rules for a plan's frame (the top level's with the frame's over them) (pure)
  *   regionBox(at, half)              → { min, max } round a point (pure)
  *   grownBox(box, pad)               → the box grown by pad m all round (pure)
@@ -57,7 +69,7 @@
 import * as THREE from 'three';
 import RULES from '../files/rules/objectThumbs.json' with { type: 'json' };
 import HEADS from '../files/rules/humanHeads.json' with { type: 'json' };
-import { designedShapes } from './objectThumb.js';
+import { designedShapes, composedParts } from './objectThumb.js';
 import { wheelShapes } from '../models/wheelDrawn.js';
 import { dressFor, outfitDress } from '../people/kit/outfits.js';
 
@@ -140,10 +152,57 @@ export function pictureCloth(fig) {
   return { garments: C.items.length, mode: C.mode, bare: !!C.bare, painted, drawn, ok: C.items.length > 0 && !!C.bare && near && drawn && !painted };
 }
 
-/** Is it built by the picture page: a plan of its own, an animal head (objectThumb.js animalHeadModel), or its layout's shapes (a water prop)? A model file: not made by its design. */
+/**
+ * The settle's verdict at frame k (WP-DESIGNTHUMBS4): s { k, ms (since he was built, not since his loads began), inNow (his
+ * head, hair and clothes in this frame), settled (the frame they first were, or null) }; S the rules' settle. In from minFrames
+ * on: settled; afterFrames more: 'ready'; past maxSec: 'timeout'. (pure)
+ */
+export function settleVerdict({ k, ms, inNow, settled = null }, S = DESIGNED.settle) {
+  const at = settled ?? (inNow && k >= S.minFrames ? k : null);
+  const stop = at != null && k - at >= S.afterFrames ? 'ready' : ms > S.maxSec * 1000 ? 'timeout' : null;
+  return { settled: at, stop };
+}
+
+/**
+ * What a figure is still waiting on (a failed picture's message, WP-DESIGNTHUMBS4): his clothes (pictureCloth), whether his
+ * drapes are still asked for (waitDrape) or being made (drapes: how many the page waits on), his bare body (anat), his head
+ * (the ICT head in, not its far rung), the hair, the page's workers and the sculpt's parts still out; o: the page's own
+ * (drapesPending, anatReady, hairPending, workers, sculptStatus: functions or values) and the phases' times (ms). (pure on
+ * what it is given)
+ */
+export function waitState(fig, o = {}) {
+  const call = (f) => {
+    try {
+      return typeof f === 'function' ? f() : f ?? null;
+    } catch {
+      return null;
+    }
+  };
+  const sc = call(o.sculptStatus);
+  return {
+    phase: o.phase ?? null,
+    loadMs: o.loadMs != null ? Math.round(o.loadMs) : null,
+    dressMs: o.dressMs != null ? Math.round(o.dressMs) : null,
+    cloth: pictureCloth(fig),
+    waitDrape: !!fig?.cloth?.waitDrape,
+    drapes: call(o.drapesPending),
+    anat: call(o.anatReady),
+    head: !!fig?.ictOn && !fig?.ictMesh?.geometry?.userData?.ictFar,
+    hair: call(o.hairPending),
+    workers: call(o.workers),
+    sculpt: sc ? (sc.pending ?? []).length : null,
+  };
+}
+
+/**
+ * Is it built by the picture page: a plan of its own, an animal head (objectThumb.js animalHeadModel), its layout's shapes
+ * (a water prop) or its layout's placed library objects at its parameters' defaults (a layout with parameters that lays
+ * other objects, as the world lays it: the drone camp's HESCO ring, tents, pads, mast; objectThumb.js composedParts,
+ * drawObject's composedModel; WP-PARKS3)? A model file: not made by its design.
+ */
 export function designedBuildable(E) {
   if (!E?.design?.from) return false;
-  return !!designedPlan(E) || !!E.animalHead || designedShapes(E).length > 0;
+  return !!designedPlan(E) || !!E.animalHead || designedShapes(E).length > 0 || composedParts(E).length > 0;
 }
 
 /** The framing rules for a plan's frame: the top level's (objectThumb.js thumbFrame) with the frame's own over them. */
@@ -287,7 +346,7 @@ function armsDown(fig, arms) {
 /** A figure as human.html makes one (the bare body, stripped of the soldier's kit, unarmed, idle), dressed and posed by the plan, settled. */
 async function figureScene(plan, D = DESIGNED) {
   const t0 = performance.now();
-  const [{ OperatorFigure, loadAnatAssets }, { stripKit }, { faceView }, { outfitFor }, { loadHeadPreset }, { loadTeethSet }, { loadTongueSet }, { hairPending }, { drapesPending, dressedNow, prefetchAnat, paintedOn }, { sexBody }, { anatomyRegionBox }, { TONGUE_TE }, { ICT_LANDMARKS }] = await Promise.all([
+  const [{ OperatorFigure, loadAnatAssets, sculptStatus }, { stripKit }, { faceView }, { outfitFor }, { loadHeadPreset }, { loadTeethSet }, { loadTongueSet }, { hairPending }, { drapesPending, dressedNow, prefetchAnat, paintedOn, anatReady }, { sexBody }, { anatomyRegionBox }, { TONGUE_TE }, { ICT_LANDMARKS }, { workers }] = await Promise.all([
     import('../operator/rig.js'),
     import('../render/bareFigure.js'),
     import('../operator/faceAnim.js'),
@@ -301,17 +360,27 @@ async function figureScene(plan, D = DESIGNED) {
     import('../operator/anatomyLayers.js'),
     import('../operator/faceTeeth.js'),
     import('../operator/ictHead.js'),
+    import('../ui/workers.js'),
   ]);
-  const A = await figureAssets();
-  // (his bare body awaited before he is built (sculpted in workers, slow on a fresh page): else the settle's time ran out with
-  // his old painted clothes on, the camouflage pictured; WP-DESIGNTHUMBS3)
-  const left = () => Math.max(0, D.settle.maxSec * 1000 - (performance.now() - t0));
-  await Promise.race([prefetchAnat(loadAnatAssets, A.lod ?? 'game').catch(() => null), new Promise((ok) => setTimeout(ok, left()))]);
+  const page = { drapesPending, anatReady, hairPending, workers: () => workers.info(), sculptStatus };
+  // (his loads first, on a clock of their own (designed.settle.loadSec): his assets, his bare body (sculpted and skinned, in
+  // workers and on the page: slow on a fresh page, nothing kept yet), his head, teeth or tongue set; the dressing's clock
+  // starts once he is built (WP-DESIGNTHUMBS4: the one clock from the start left a fresh page's first figures no time to dress)
+  const loadLeft = () => Math.max(0, (D.settle.loadSec ?? D.settle.maxSec) * 1000 - (performance.now() - t0));
+  const within = (p) => Promise.race([p.then(() => true, () => false), new Promise((ok) => setTimeout(() => ok(false), loadLeft()))]);
+  const AP = figureAssets();
+  const A = (await within(AP)) ? await AP : null;
+  if (!A) throw new Error(`not loaded in ${D.settle.loadSec ?? D.settle.maxSec} s: his assets ${JSON.stringify(waitState(null, { ...page, phase: 'assets', loadMs: performance.now() - t0 }))}`);
+  // (his bare body awaited before he is built: else his garments wait for it, his old painted clothes on; WP-DESIGNTHUMBS3)
+  if (!(await within(prefetchAnat(loadAnatAssets, A.lod ?? 'game'))))
+    throw new Error(`not loaded in ${D.settle.loadSec ?? D.settle.maxSec} s: his bare body ${JSON.stringify(waitState(null, { ...page, phase: 'bare body', loadMs: performance.now() - t0 }))}`);
   // (every face fully animated, as human.html: no view's distance)
   faceView.on = false;
-  if (plan.preset) await loadHeadPreset(plan.preset).catch(() => null);
-  if (plan.teeth) await loadTeethSet(plan.teeth).catch(() => null);
-  if (plan.tongue) await loadTongueSet(plan.tongue).catch(() => null);
+  if (plan.preset) await within(loadHeadPreset(plan.preset));
+  if (plan.teeth) await within(loadTeethSet(plan.teeth));
+  if (plan.tongue) await within(loadTongueSet(plan.tongue));
+  const loadMs = performance.now() - t0;
+  const t1 = performance.now();
   const fig = new OperatorFigure(A, { zones: false, loadout: 'unarmed' });
   fig.autoDetail = false;
   stripKit(fig, A);
@@ -335,16 +404,18 @@ async function figureScene(plan, D = DESIGNED) {
     if (fig.cloth?.cloth && (fig.cloth.tier !== (D.cloth?.tier ?? 0) || (fig.cloth.items.length && !fig.cloth.bare && !fig.cloth.dressing))) dressForPicture(fig, D, paintedOn);
     holdPose(fig, plan.pose, TONGUE_TE);
     await nextFrame();
-    const inNow = k >= D.settle.minFrames && headIn() && !hairPending() && !drapesPending() && !fig.hair?.waiting && !fig.cloth?.dressing && dressedNow(fig) && pictureCloth(fig).ok;
-    if (inNow) settled ??= k;
-    if ((settled != null && k - settled >= D.settle.afterFrames) || performance.now() - t0 > D.settle.maxSec * 1000) break;
+    const inNow = headIn() && !hairPending() && !drapesPending() && !fig.hair?.waiting && !fig.cloth?.dressing && !fig.cloth?.waitDrape && dressedNow(fig) && pictureCloth(fig).ok;
+    const v = settleVerdict({ k, ms: performance.now() - t1, inNow, settled }, D.settle);
+    settled = v.settled;
+    if (v.stop) break;
   }
   holdPose(fig, plan.pose, TONGUE_TE);
   // (not dressed by the end: no picture, rather than his old painted clothes kept as his picture)
   const dressed = dressForPicture(fig, D, paintedOn);
   if (!dressed.ok) {
+    const why = waitState(fig, { ...page, phase: 'dressing', loadMs, dressMs: performance.now() - t1 });
     fig.dispose?.();
-    throw new Error(`not dressed in ${D.settle.maxSec} s: cloth ${JSON.stringify(dressed)}`);
+    throw new Error(`not dressed in ${D.settle.maxSec} s: cloth ${JSON.stringify(dressed)}; waiting ${JSON.stringify(why)}`);
   }
   fig.group.updateMatrixWorld(true);
   let box = null;

@@ -148,7 +148,7 @@ sequenceDiagram
 | Voice | Each agent has a voice from body and name, or set by hand: sex, pitch, timbre, age, breath, roughness, loudness, rate | Rig › Agent; Text & speech panel; `speakLine` | `src/audio/voice.js`, `src/audio/speechLines.js`, `src/audio/radio.js`, `src/editor/assistantSpeech.js` | Browser speech synthesis now; Voicebox local service for cloning and expressive TTS: `POST /v1/audio/speech` (see [open-source-tools.md](open-source-tools.md#voicebox)) |
 | Vocal sounds | Shout, scream, pain, grunt, cough, laugh, cry, whistle from a formant synth, per agent and per state | Play; agent state | `src/audio/voice.js` (`renderVocal`) | — |
 | Lip sync | A video of a face becomes an ARKit 52-blendshape track with head pose and gaze, played on a head model | `lipSyncFromVideo`, `playLipSyncTrack`, `lipSyncFromAudio` | `src/rig/faceMocapRun.js`, `src/editor/assistantLipsync.js`, `src/audio/lipAudio.js`, `src/audio/speechTake.js` | A recording (Rhubarb's shapes, read in the browser) kept with an object's head: its sound, words, mouth and emotion (WP-LIPSYNC2) |
-| Body motion | A clip from the editor's animation library, or captured from a video of a person | `clipFromVideo`; Rig › Clips; skill tree | `src/rig/videoMocap.js`, `src/rig/videoMocapRun.js`, `src/editor/animEditor.js`, `src/editor/skillTree.js` | Kimodo text-to-motion as a local tool server (planned) |
+| Body motion | A clip from the editor's animation library, or captured from a video of a person | `clipFromVideo`; Rig › Clips; skill tree | `src/rig/videoMocap.js`, `src/rig/videoMocapRun.js`, `src/rig/animEditor.js`, `src/rig/skillTree.js` | Kimodo text-to-motion as a local tool server (planned) |
 | Agent setup | Voice, looks, skills, gear, clips and hit zones saved with the agent | Rig › Agent / Skills / Gear | `src/rig/agentPanel.js`, `src/ai/agents.js` | — |
 
 ## 4 · The final scene: where it fits together
@@ -180,7 +180,7 @@ flowchart LR
 | Make it live | Heat, fire, smoke, weather, water, cloth in wind, destruction | Play; simulation core | `src/sim/`, `public/library/models/curtain.json`, `tent.json` … (the cloth works) |
 | Shoot it | Film cameras with lenses, focus, moves, paths, keys; Movie timeline clips and cuts; looks (grades, drawn styles, lens flare, blur) | Edit world › + Add › Film camera; 🎬 Movie; film pane | `public/library/models/camera.json`, `src/cinema/`, `src/editor/filmPane.js`, `src/render/cinePost.js` |
 | Script it | Beats, cues on time or events, actions (walk, say, spawn, weather, effect) | Film pane; script lane | `src/cinema/filmScript.js`, `src/cinema/scriptPlayer.js` |
-| Save, show, record | Scene saved in JSON or the project folder; showcase card; Play movie; ⏺ Record saves WebM | Scene file, showcase page | `src/editor/libraryFiles.js`, `showcase.html`, `src/cinema/filmPlayer.js` |
+| Save, show, record | Scene saved in JSON or the project folder; showcase card; Play movie; ⏺ Record saves WebM | Scene file, showcase page | `src/files/libraryFiles.js`, `showcase.html`, `src/cinema/filmPlayer.js` |
 
 ## 5 · Today's tools in the same workflow
 

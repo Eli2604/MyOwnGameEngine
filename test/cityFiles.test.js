@@ -5,7 +5,7 @@ import { readGlb, readGlbMesh } from '../src/objects/glbRead.js';
 import { compactGlb, weldPositions } from '../src/objects/glbCompact.js';
 import { makeCityBuildingFiles, cityBuildingFileId, cityFabric } from '../src/world/gen/city/cityBuildingDesign.js';
 import { cityBuildingsOf } from '../src/models/cityBuilding.js';
-import { diskScene } from '../src/files/sceneKeys.js';
+import { diskScene, diskSceneFile } from '../src/files/sceneKeys.js';
 import { toSceneFile, readSceneFile } from '../src/files/sceneFile.js';
 import { liftPlaces } from '../src/models/composite.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
@@ -23,7 +23,8 @@ import { LIBRARY_SETS, CITY_SCENES } from '../tools/authoring/makeCity.mjs';
  */
 const LIB = new URL('../public/library/objects/', import.meta.url);
 const copy = (o) => JSON.parse(JSON.stringify(o));
-const sceneFile = (k) => JSON.parse(readFileSync(new URL(`../public/examples/scenes/${k}/${k}.scene.json`, import.meta.url), 'utf8'));
+// (as if whole: the region a world on the Port city, FEAT-493, read with its base's)
+const sceneFile = (k) => diskSceneFile(k);
 
 /** Every city building's file on the disk: [id]. */
 function cityFiles() {

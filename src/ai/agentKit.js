@@ -101,6 +101,8 @@ export const TOOLS = Object.fromEntries(
 export const ARMOUR_LAYERS = KIT.armourLayers;
 export const ARMOUR_ORDER = Object.keys(ARMOUR_LAYERS);
 export const ARMOUR_METALS = KIT.armourMetals;
+/** How the lamellar's plates and lacing are painted (operator/kitGear.js lamellarTexture; WP-PICFIX): kit.json lamellarLook. */
+export const LAMELLAR_LOOK = KIT.lamellarLook ?? {};
 /** Over the armour (or his clothes): kg; loose (a silhouette far off: the crowd figure's coat). */
 export const OVER = KIT.over;
 /**
@@ -298,6 +300,8 @@ export function normalizeGear(g) {
   const arm = ARMOUR_ORDER.filter((k) => Array.isArray(g.armour) && g.armour.includes(k));
   if (arm.length) o.armour = arm;
   if (pick(g.metal, ARMOUR_METALS)) o.metal = g.metal;
+  // (a lacquered lamellar's plates and its lacing, in colours: the samurai's his outfit's lacquer and trim; WP-PICFIX)
+  if (o.armour?.includes('lamellar')) for (const k of ['lacquer', 'lacing']) if (hexOk(g[k])) o[k] = hexOk(g[k]);
   const over = pick(g.over, OVER);
   if (over && over !== 'none') {
     o.over = over;

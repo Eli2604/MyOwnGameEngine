@@ -1,0 +1,137 @@
+{
+  "format": "fireSim.roomLayouts",
+  "version": 1,
+  "about": "What a city building's room holds by its kind (FEAT-489 stage 2, WP-CITYFILES2: once world/gen/city/furnish.js's code): each kind's steps, run in order by furnish.js's packer on the pieces of library/tables/room-pieces.json (and the chair model's chairPiece and armchair). Read by src/files/roomLayouts.js (its format there). The room's context: f its floor, x0 z0 x1 z1 its inside (its rect less inset), w d cx cz its size and middle, kind, beds, bedWall (its plan's), order its walls (the inner ones first) and reversed. A step: let, wall (against the first wall where it fits: walls the order, a list, or { prefer: [...] }), put (at [q, X, Z], from a placement `rel`, or { wall, s }; force, solid), table (a table with chairs round it: cx, cz, w, d, n, col, chair kind), taken (a rect kept clear), ignite, each (over a list `of`, a range from/while/step, the desks' grid or the beds' row: their steps), when a condition; as names its placement, else a step tried when it found none. A value: a number, \"$name\" (\"$a.0\" an element), \"=…\" (rig/rigLayout.js layoutExpr), { pick: <list> } (the room's random source, in step order), { if, then, else }. A condition: all, any, gt, ge, lt, eq, not, or a value.",
+  "inset": 0.12,
+  "lists": {
+    "sofas": [[0.3, 0.42, 0.55], [0.45, 0.3, 0.25], [0.35, 0.4, 0.3], [0.55, 0.52, 0.48], [0.25, 0.25, 0.28]],
+    "rugs": [[0.55, 0.2, 0.2], [0.3, 0.35, 0.5], [0.6, 0.5, 0.35], [0.35, 0.45, 0.35]],
+    "goods": [["paper", [0.8, 0.6, 0.4]], ["plastic", [0.7, 0.3, 0.3]], ["fabric", [0.4, 0.4, 0.6]], ["books", [0.5, 0.35, 0.3]]]
+  },
+  "kinds": {
+    "living": [
+      { "when": "$beds", "wall": ["bed", 1.4, { "pick": "rugs" }] },
+      { "wall": ["sofa", { "pick": "sofas" }, "=min(2.0, max(1.4, $w - 1.2))"], "as": "s" },
+      { "when": "$s", "put": ["coffeeTable"], "rel": "s", "at": [0, 0, 1.1], "solid": true },
+      { "when": "$s", "ignite": { "rel": "s", "at": [0, "=0.46 + $f", 0.5], "radius": 0.35, "materials": ["foam", "fabric"], "power": 8000 } },
+      { "wall": ["tv"], "walls": "$reversed" },
+      { "wall": ["bookshelf", 1.0] },
+      { "wall": ["bookshelf", 0.8] },
+      { "wall": ["armchair"] },
+      { "wall": ["lamp"] },
+      { "when": { "gt": ["=$w * $d", 16] }, "table": [
+        { "if": { "gt": ["$w", "$d"] }, "then": "=$cx + $w * 0.22", "else": "=$cx + 0" },
+        { "if": { "gt": ["$w", "$d"] }, "then": "=$cz + 0", "else": "=$cz + $d * 0.22" },
+        1.2, 0.8, 4, [0.5, 0.36, 0.22]] },
+      { "let": { "sx": "=min(2, $w - 1.2)", "sz": "=min(1.4, $d - 1.4)" } },
+      { "put": ["rugPiece", "$sx", "$sz", { "pick": "rugs" }], "at": [0, "$cx", "=$cz - $sz / 2"], "force": true, "solid": false }
+    ],
+    "bedroom": [
+      { "wall": ["bed", "=min(1.6, $w - 1.1)", { "pick": "rugs" }], "as": "b",
+        "else": { "put": ["bed", 1.4, { "pick": "rugs" }], "at": [0, "$cx", "$z0"], "force": true } },
+      { "when": "$b", "put": ["nightstand"], "rel": "b", "at": [0, 1.05, 0] },
+      { "when": "$b", "put": ["nightstand"], "rel": "b", "at": [0, -1.05, 0] },
+      { "wall": ["wardrobe"] },
+      { "wall": ["desk", 1.0, 0.5] },
+      { "let": { "sx": "=min(1.6, $w - 1.2)", "sz": 0.9 } },
+      { "put": ["rugPiece", "$sx", "$sz", { "pick": "rugs" }], "at": [0, "$cx", "=$cz - $sz / 2"], "force": true, "solid": false }
+    ],
+    "study": [
+      { "wall": ["desk", 1.4, 0.7] },
+      { "wall": ["bookshelf", 1.0] },
+      { "wall": ["bookshelf", 1.0] },
+      { "wall": ["chairPiece", "armchair", 0.8] }
+    ],
+    "kitchen": [
+      { "let": { "L": "=min(2.4, max($w, $d) - 0.9)", "side": { "if": { "ge": ["$w", "$d"] }, "then": ["z0", "z1"], "else": ["x0", "x1"] } } },
+      { "wall": ["fridge"], "walls": { "prefer": "$side" } },
+      { "wall": ["counter", "=max(0.6, $L - 1.4)"], "walls": { "prefer": "$side" } },
+      { "wall": ["stove"], "walls": { "prefer": "$side" } },
+      { "wall": ["counter", 0.6], "walls": { "prefer": "$side" } },
+      { "when": { "gt": ["=$w * $d", 7.5] }, "table": ["$cx", "$cz", 0.8, 0.7, 2, [0.85, 0.82, 0.75]] }
+    ],
+    "bathroom": [
+      { "when": { "all": [{ "ge": ["=max($w, $d)", 1.8] }, { "ge": ["=min($w, $d)", 1.4] }] }, "wall": ["bath"],
+        "else": { "wall": ["shower"] } },
+      { "when": { "not": { "all": [{ "ge": ["=max($w, $d)", 1.8] }, { "ge": ["=min($w, $d)", 1.4] }] } }, "wall": ["shower"] },
+      { "wall": ["basin"] },
+      { "wall": ["toilet"] },
+      { "wall": ["towel"] }
+    ],
+    "office": [
+      { "each": ["x", "z"], "desks": { "inset": 0.1, "grid": {} }, "steps": [
+        { "put": ["desk", 1.4, 0.7, true], "at": [0, "$x", "=$z - 0.7 / 2"], "force": true, "solid": false, "as": "t" },
+        { "put": ["chairPiece", "office"], "rel": "t", "at": [2, 0, "=0.7 + 0.65"], "force": true, "solid": false }
+      ] },
+      { "taken": ["=$x0 + 1.1", "=$z0 + 1.1", "=$x1 - 1.1", "=$z1 - 1.1"] },
+      { "wall": ["shelf", 1.2, "paper", [0.85, 0.8, 0.6]] },
+      { "wall": ["shelf", 1.2, "paper", [0.85, 0.8, 0.6]] },
+      { "wall": ["shelf", 1.2, "paper", [0.85, 0.8, 0.6]] },
+      { "wall": ["plant"] }
+    ],
+    "classroom": [
+      { "each": ["x", "z"], "desks": { "inset": 0.1, "grid": { "pitchX": 1.6, "pitchZ": 1.6, "max": 30 } }, "steps": [
+        { "put": ["desk", 1.2, 0.55, false], "at": [0, "$x", "=$z - 0.55 / 2"], "force": true, "solid": false, "as": "t" },
+        { "put": ["chairPiece", "wooden"], "rel": "t", "at": [2, 0, "=0.55 + 0.65"], "force": true, "solid": false }
+      ] },
+      { "taken": ["=$x0 + 1.1", "=$z0 + 1.1", "=$x1 - 1.1", "=$z1 - 1.1"] },
+      { "wall": ["blackboard", "=min(3, $w - 1)"], "walls": { "prefer": ["x0", "x1"] } },
+      { "wall": ["desk", 1.4, 0.7] },
+      { "wall": ["bookshelf", 1.2] }
+    ],
+    "meeting": [
+      { "table": ["$cx", "$cz", "=min(2.4, max($w, $d) - 1.8)", 1.0, 8, [0.4, 0.3, 0.22], "office"] },
+      { "wall": ["shelf", 1.2, "paper", [0.9, 0.88, 0.8]] }
+    ],
+    "shop": [
+      { "wall": ["counter", 1.8], "walls": { "prefer": ["x1", "x0"] } },
+      { "let": { "goods": { "pick": "goods" } } },
+      { "each": "x", "from": "=$x0 + 1.4", "while": { "lt": ["=$x + 0.6", "=$x1 - 1.0"] }, "step": 2.2, "steps": [
+        { "put": ["shelf", "=min(4, $d - 2.6)", "$goods.0", "$goods.1"], "at": [1, "$x", "$cz"] }
+      ] },
+      { "each": "s", "of": "$order", "steps": [
+        { "wall": ["shelf", 1.5, "$goods.0", "$goods.1"], "walls": ["$s"] }
+      ] }
+    ],
+    "ward": [
+      { "each": ["wall", "s"], "beds": { "inset": 0.1, "max": 4 }, "steps": [
+        { "put": ["hospitalBed"], "at": { "wall": "$wall", "s": "$s" }, "force": true, "as": "t" },
+        { "put": ["wardCurtain"], "rel": "t", "at": [0, 0.67, 0], "force": true, "solid": false }
+      ] },
+      { "wall": ["shelf", 1.0, "plastic", [0.9, 0.9, 0.95]], "walls": "$reversed" }
+    ],
+    "dorm": [
+      { "each": ["wall", "s"], "beds": { "inset": 0.1, "max": 8 }, "steps": [
+        { "put": ["bed", 0.9, [0.4, 0.4, 0.5]], "at": { "wall": "$wall", "s": "$s" }, "force": true }
+      ] },
+      { "wall": ["lockers", 2.0], "walls": "$reversed" }
+    ],
+    "cell": [
+      { "wall": ["bunk"] },
+      { "wall": ["toilet"] }
+    ],
+    "lobby": [
+      { "wall": ["mailboxes"] },
+      { "wall": ["bench"] },
+      { "wall": ["plant"] }
+    ],
+    "hall": [
+      { "wall": ["coatRack"] }
+    ],
+    "utility": [
+      { "wall": ["washer"] },
+      { "wall": ["shelf", 1.0, "paper", [0.8, 0.7, 0.5]] }
+    ],
+    "storage": [
+      { "each": "s", "of": "$order", "steps": [
+        { "wall": ["shelf", "=min(2, max($w, $d) - 0.6)", "paper", [0.75, 0.6, 0.4]], "walls": ["$s"] }
+      ] }
+    ],
+    "garage": [
+      { "each": "s", "of": "$order", "steps": [
+        { "wall": ["hoseRack", 2.0], "walls": ["$s"] }
+      ] },
+      { "wall": ["lockers", 3.0] }
+    ]
+  }
+}

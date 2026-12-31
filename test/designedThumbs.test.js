@@ -13,12 +13,16 @@
 // WP-DESIGNTHUMBS3 (the lead's bake after it): the heads' shoulders still camouflage, the knight's legs camouflage and none
 // of his garments (pictured when the settle's time ran out, his bare body not in). Now his cloth is drawn at the near rung on
 // his bare body with his painted clothes off (dressForPicture), or no picture; an outfit with no garments wears the plain dress.
+// WP-DESIGNTHUMBS4 (the lead's bakes: the first batch of a run, 24 figures, all "not dressed in 60 s"): the clock ran from
+// before his loads, a fresh page's took it all; now his loads on a clock of their own, his dressing from his build
+// (settleVerdict), a failure saying what was pending (waitState). The dog tongue's dark marks: the tongue box's faded edge drawn
+// as the mouth's inside but moved out over the lip with a long tongue (face.json ictTongue.shade).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { designedPlan, designedBuildable, frameRules, regionBox, grownBox, mouthAt, cabinLightPanes, DESIGNED, outfitGarments, pointsBox, unionBox, headShouldersBox, mouthBox, litGlass, dressForPicture, pictureCloth } from '../src/editor/designedThumb.js';
+import { designedPlan, designedBuildable, frameRules, regionBox, grownBox, mouthAt, cabinLightPanes, DESIGNED, outfitGarments, pointsBox, unionBox, headShouldersBox, mouthBox, litGlass, dressForPicture, pictureCloth, settleVerdict, waitState } from '../src/editor/designedThumb.js';
 import { dressFor, outfitDress } from '../src/people/kit/outfits.js';
-import { thumbFrame, THUMB_RULES } from '../src/editor/objectThumb.js';
+import { thumbFrame, THUMB_RULES, composedParts, composedBounds, designedShapes } from '../src/editor/objectThumb.js';
 
 const LIB = new URL('../public/library/objects/', import.meta.url);
 const I = JSON.parse(fs.readFileSync(new URL('index.json', LIB), 'utf8'));
@@ -115,6 +119,30 @@ test('the water wheel from its parameters, the cabin light\'s panes', () => {
   assert.equal(C.panes.filter((p) => p.look === 'shipCabinGlass').length, DESIGNED.cabinLight.panes);
   assert.equal(cabinLightPanes().length, DESIGNED.cabinLight.panes * 2);
   assert.ok(C.panes.every((p) => p.pos[1] > 0), 'over the ground');
+});
+
+test('a layout with parameters that lays library objects (the drone camp) is built at its defaults from them, as the world lays it (WP-PARKS3)', () => {
+  const E = entryOf('props/military/drone-camp');
+  assert.equal(E.main, null);
+  assert.equal(designedShapes(E).length, 0, 'no shapes of its own');
+  assert.equal(designedPlan(E), null, 'no plan: composed from its parts (objectThumb.js drawObject composedModel)');
+  assert.ok(designedBuildable(E), 'buildable');
+  const P = composedParts(E);
+  const ids = new Set(P.map((q) => q.object));
+  for (const id of ['props/military/hesco-bastion', 'props/military/tent-command', 'props/military/tent-crew', 'props/military/launch-pad']) assert.ok(ids.has(id), `its ${id}`);
+  for (const id of ids) assert.ok(I.items.some((it) => it.id === id), `${id}: in the library`);
+  // (the ring at its default radius: its bastions round it, the gate's gap left; its kit on by default)
+  const bastions = P.filter((q) => q.object === 'props/military/hesco-bastion');
+  const r = E.params.radius.value;
+  assert.ok(bastions.length > 30, `${bastions.length} bastions`);
+  for (const q of bastions) assert.ok(Math.abs(Math.hypot(q.matrix[12], q.matrix[14]) - r) < 0.05, 'on the ring');
+  // its bounds with its pieces laid in: about the ring's size
+  const boxOf = (id) => {
+    const S = entryOf(id).shape;
+    return S?.min ? { min: S.min, max: S.max } : null;
+  };
+  const B = composedBounds(E, boxOf);
+  assert.ok(B && B.max[0] - B.min[0] > 2 * r && B.max[0] - B.min[0] < 2 * r + 4, 'framed round the ring');
 });
 
 test('an object with a model file or no design has no plan', () => {
@@ -268,4 +296,91 @@ test('a designed figure is pictured in his garments at the near rung on his bare
   }
   // (no clothes at all: nothing to wear, nothing to wait for)
   assert.equal(pictureCloth({ cloth: null }).ok, true);
+});
+
+test('WP-DESIGNTHUMBS4: the settle\'s two clocks: his dressing timed from his build, not from his loads; a failure says what was pending', () => {
+  const S = DESIGNED.settle;
+  assert.ok(S.loadSec > 0 && S.maxSec > 0, 'a clock for his loads, one for his dressing');
+  // (the page's own timeout over both: a figure cut off by it would go on in the page beside the next one)
+  assert.ok(THUMB_RULES.bake.objectTimeoutSec > S.loadSec + S.maxSec + 5, `objectTimeoutSec ${THUMB_RULES.bake.objectTimeoutSec} over loadSec + maxSec`);
+  // in from minFrames: settled, afterFrames more: ready
+  let v = settleVerdict({ k: 0, ms: 0, inNow: true, settled: null }, S);
+  assert.equal(v.settled, null, 'not before minFrames');
+  v = settleVerdict({ k: S.minFrames, ms: 100, inNow: true, settled: null }, S);
+  assert.equal(v.settled, S.minFrames);
+  assert.equal(v.stop, S.afterFrames === 0 ? 'ready' : null);
+  v = settleVerdict({ k: S.minFrames + S.afterFrames, ms: 200, inNow: true, settled: S.minFrames }, S);
+  assert.equal(v.stop, 'ready');
+  // (out again after it was in: still settled, as before)
+  assert.equal(settleVerdict({ k: S.minFrames + S.afterFrames, ms: 200, inNow: false, settled: S.minFrames }, S).stop, 'ready');
+  // the clock is his build's: a fresh page's long loads (the lead's bake: his loads took the 60 s) leave him his whole maxSec
+  assert.equal(settleVerdict({ k: 1, ms: 1000, inNow: false, settled: null }, S).stop, null, 'one frame after his build: not given up');
+  assert.equal(settleVerdict({ k: 50, ms: (S.maxSec - 1) * 1000, inNow: false, settled: null }, S).stop, null);
+  assert.equal(settleVerdict({ k: 51, ms: S.maxSec * 1000 + 1, inNow: false, settled: null }, S).stop, 'timeout');
+  // (the source: the settle timed from t1, his build, through settleVerdict; his loads on loadSec)
+  const src = fs.readFileSync(new URL('../src/editor/designedThumb.js', import.meta.url), 'utf8');
+  assert.match(src, /settleVerdict\(\{ k, ms: performance\.now\(\) - t1, inNow, settled \}/, 'the settle timed from his build');
+  assert.match(src, /settle\.loadSec/, 'his loads on their own clock');
+  assert.ok(!/performance\.now\(\) - t0 > D\.settle\.maxSec/.test(src), 'not the one clock from the start');
+  // what a failure says: the phase, its times, his clothes, the drapes still asked for or made, his bare body, the workers
+  const fig = { cloth: { cloth: { g: [] }, items: [], mode: null, waitDrape: true, bare: false }, mat: { userData: {} }, ictOn: true, ictMesh: { geometry: { userData: {} } } };
+  const w = waitState(fig, { phase: 'dressing', loadMs: 61234.4, dressMs: 60001, drapesPending: () => 2, anatReady: () => true, hairPending: 0, workers: () => ({ size: 7, live: 7, busy: 7, queued: 3 }), sculptStatus: () => ({ pending: [{ part: 'anat@0.006' }] }) });
+  assert.deepEqual({ ...w, cloth: w.cloth.ok }, { phase: 'dressing', loadMs: 61234, dressMs: 60001, cloth: false, waitDrape: true, drapes: 2, anat: true, head: true, hair: 0, workers: { size: 7, live: 7, busy: 7, queued: 3 }, sculpt: 1 });
+  // (no figure yet: his loads' phase; a page function that throws: null, not a second failure)
+  const n = waitState(null, { phase: 'bare body', anatReady: () => { throw new Error('x'); } });
+  assert.equal(n.phase, 'bare body');
+  assert.equal(n.anat, null);
+  assert.equal(n.cloth.ok, true);
+});
+
+test('WP-DESIGNTHUMBS4: every tongue set out at the picture\'s pose: nothing drawn as the mouth\'s inside out over the lower lip (the dog\'s dark marks)', async () => {
+  const [{ parseIctHead, setIctHead, IctHead, ictTongue, ictAttributes, ICT_TONGUE }, { SC }, { BI }, { packTongue, resolveTongueSet, TONGUE_SET_IDS }] = await Promise.all([
+    import('../src/operator/ictHead.js'),
+    import('../src/operator/sculpt.js'),
+    import('../src/operator/rig.js'),
+    import('../src/people/body/tongueSet.js'),
+  ]);
+  const DIR = new URL('anatomy/heads/ict-face/', LIB);
+  const BIN = fs.readFileSync(new URL('head.bin', DIR));
+  const D = setIctHead(parseIctHead(JSON.parse(fs.readFileSync(new URL('head.json', DIR), 'utf8')), BIN.buffer.slice(BIN.byteOffset, BIN.byteOffset + BIN.byteLength)));
+  const F0 = SC.P.H;
+  const toH = (p, i) => {
+    const x = p[i * 3] - F0.o[0], y = p[i * 3 + 1] - F0.o[1], z = p[i * 3 + 2] - F0.o[2];
+    return [x * F0.x[0] + y * F0.x[1] + z * F0.x[2], x * F0.y[0] + y * F0.y[1] + z * F0.y[2], x * F0.z[0] + y * F0.z[1] + z * F0.z[2]];
+  };
+  const t = ictTongue(D);
+  const { uv } = ictAttributes(D, D.pos);
+  const asTongue = (i) => uv[i * 2 + 1] > 2.5;
+  // (what the tongue moves is drawn as the tongue down to the rules' shade: its faded edge too)
+  assert.ok(ICT_TONGUE.shade > 0 && ICT_TONGUE.shade < 0.5, `shade ${ICT_TONGUE.shade}`);
+  for (let j = 0; j < t.idx.length; j++) if (t.m[j] > ICT_TONGUE.shade) assert.ok(asTongue(t.idx[j]), 'a moved vertex drawn as the tongue');
+  const H = new IctHead(D, { BI });
+  const p = H.geometry.getAttribute('position').array;
+  const M = DESIGNED.mouth.tongue;
+  const pose = { A: [M.jaw, 0, 0, M.wide ?? 0], B: [0, 0, 0, M.lipUp ?? 0], G: [0, 0, 0, 0], T: [M.tUp ?? 0, M.tOut, 0, 0], R: [0, 0, 0, 0] };
+  const rows = [];
+  for (const id of TONGUE_SET_IDS) {
+    const S = new Float32Array(8);
+    packTongue(resolveTongueSet(id), S, 0);
+    H.pose(pose, S);
+    // (the lower lip's back edge by 2 mm across: a vertex past it is out of the mouth, over the lip)
+    const NB = 30, zA = new Float32Array(NB).fill(9), bin = (x) => Math.floor((x + 0.03) / 0.002);
+    for (const i of t.lip) {
+      const h = toH(p, i), b = bin(h[0]);
+      if (b >= 0 && b < NB) zA[b] = Math.min(zA[b], h[2]);
+    }
+    let out = 0, far = 0;
+    for (const i of t.idx) {
+      if (asTongue(i)) continue;
+      const h = toH(p, i), b = bin(h[0]);
+      if (b < 0 || b >= NB || zA[b] > 8 || h[2] <= zA[b]) continue;
+      out++;
+      far = Math.max(far, h[2] - zA[b]);
+    }
+    rows.push(`${id.split('/').pop()} ${out} (${(far * 1000).toFixed(1)} mm)`);
+    // (at 0.5 the dog's: 49 of them up to 17 mm out, dark beside his pink tongue; the chameleon's 64 mm)
+    assert.ok(far < 0.001, `${id}: drawn as the mouth's inside ${(far * 1000).toFixed(1)} mm out over the lip`);
+  }
+  console.log('# the mouth\'s inside out over the lip, by tongue set: ' + rows.join(' · '));
+  H.dispose();
 });

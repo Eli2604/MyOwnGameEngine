@@ -86,7 +86,7 @@ test('a team of kung-fu fighters: none fires; soldiers as before; a tree of his 
 });
 
 test('the skill tree drawing: every discipline round the middle; an open one\'s nodes in a fan, all inside the frame, nothing on anything', async () => {
-  const { layoutTree } = await import('../src/editor/skillTree.js');
+  const { layoutTree } = await import('../src/rig/skillTree.js');
   const size = 360;
   const closed = layoutTree(null, size);
   assert.equal(closed.disciplines.length, Object.keys(DISCIPLINES).length);

@@ -117,7 +117,8 @@ test('the bench runs the world on and warms the detail before its shot is ready;
   const ready = ui.indexOf('ready: true');
   assert.ok(held > 0 && world > held && warm > world && ready > warm, 'held, run on, warmed, then ready');
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-  assert.match(main, /runBench\([^;]*warmWorld[^;]*warmDetail/, 'main.js passes warmWorld and warmDetail');
+  // one call on one line (its argument object holds a getter, `get editor() { return editor; }`, so no [^;] here)
+  assert.match(main, /runBench\([^\n]*warmWorld[^\n]*warmDetail/, 'main.js passes warmWorld and warmDetail');
   assert.match(main, /warmPatches\(P, view\.cameraLocal\(\), \{ ms \}\)/);
   assert.match(main, /benchWarmWorld\(sim, sec, \{ ms, cam: view\.cameraLocal\(\) \}\)/);
 });

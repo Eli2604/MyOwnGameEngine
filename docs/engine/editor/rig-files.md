@@ -275,9 +275,28 @@ degrees (Euler XYZ, three.js's order), in the entry's `frame` (the host's when n
   them (a grid: one window per bay per storey). `layoutParts(rig, ctx)` gives each copy: its entry's fields, `show`
   decided, `matrix` (16 numbers, column-major: `Matrix4.fromArray`), `position`, `rotation` (radians), `scale`, and
   which copy (`i`: the repeat's index, [i, j] in a grid; `mirror`, `flip`: ±1 per axis).
+  **A ring** (a polar repeat about the frame's y; FEAT-485, the drone camp's HESCO bastions):
+  `{ ring: { r, count | spacing, from?, span?, gap?, face? } }`. `r` its radius (m); `count` how many, or `spacing` the
+  m of arc between them (count = round(arc / spacing), an open span one more); `from` the first one's angle (°, 0) and
+  `span` the angle it goes round (°, 360; negative: the other way; 360 or more a closed ring, less an arc with both ends
+  laid). Angles as a set-up file's ring (public/library/setups/, world/gen/terrain/homeSetups.js reads its rings through
+  the same `ringCopies`): 0° is the frame's +z, 90° its +x, so a compass bearing *b* (x east, z south) is the angle
+  180 − *b*. `gap: { at (°), width (° in all) | arc (m in all) }` leaves out the copies within half of it either side of
+  `at` (a gate), the others keeping their index round the whole ring. `face`: `out` (each turned its angle: its +z
+  points out), `centre` (its +z in), `along` (its +z along the ring, the way the angles go) or `none` (the default);
+  the face turns the copy about its own place before the part's own `rot` (a bastion whose outside is its +x:
+  `rot: [0, -90, 0]`). With linear repeats in a list their offsets add. The drone camp's ring:
+  `{ "ring": { "r": "$radius", "spacing": 1.1, "from": 90, "span": -360, "gap": { "at": "=180-$gate", "arc": "=2*$gateGap" }, "face": "out" } }`
+  (library/objects/props/military/drone-camp).
+  **on**: a point type; a copy at each of the layout's points of that type (as laid for the context, their `when`s
+  held), the part's `at`, `rot` and repeat in that point's frame, `i` the point's index (the camp's launch pads,
+  jammers and floodlight poles on its spots). **name**: "{n}" in it is the copy's number (`i` + 1; the first index in a
+  grid): `"bastion {n}"`.
 - **Conditions** (`when`, `show`; on points, boxes and spaces too): `'flag'`, `'!flag'`, or the film script's
   conditions (cinema/filmScript.js `holdsCond`: `{ flag, is }`, `{ all }`, `{ any }`, `{ not }`) on the context the
-  driver passes (`{ cabFront: true, bays: 4, storeys: 2 }`). A number written `"$name"` is the context's.
+  driver passes (`{ cabFront: true, bays: 4, storeys: 2 }`). A number written `"$name"` is the context's. On a
+  parameter: `{ param, min?, max?, above?, below?, is? }` (min and max inclusive, above and below strict); `param` may
+  be a sum `"=…"` of the context (a launch pad laid only inside the ring: `{ "param": "=$radius-1.2-hypot(5.2,-5.4)", "above": 0 }`).
 - **The building files' table** (`layout: [{ id, at, rot, scale, part }]` in a building's entry, models/buildingFile.js)
   reads as parts (`readParts`): `id` is the stored piece's object, `part` the building's part it goes into (`into`).
 - **bounds** (optional): `{ min, max }`, its extent, which the sides' words read (else the union of its boxes, spaces,
@@ -292,7 +311,9 @@ degrees (Euler XYZ, three.js's order), in the entry's `frame` (the host's when n
 ### Editing it by hand: the workbench's Layout section
 
 rig/rigWorkbenchPanel.js, gizmos rig/layoutGizmos.js. Lists its parts (each: object, into, frame, at, rot, repeat's
-axis, count, spacing, from and to, a `$name` from its tuning or the context, mirror and flip per axis, its condition),
+axis, count, spacing, from and to, a `$name` from its tuning or the context, mirror and flip per axis, its condition;
+a ring repeat is kept as it is by the editing (rig/rigLayoutEdit.js cleanRepeat) but has no inputs of its own here: its
+file's JSON),
 its points (by type, with an icon: seat, door, portal, hatch, ladder, station, mount, spawn, ignite, heater, lookout,
 axle; type, at, turn and frame have their own inputs, other fields JSON), frames, boxes and spaces. ＋ Part (a library
 object, the part it goes into, a frame), ＋ Point (by type), ＋ frame / box / space. The **context** field sets the

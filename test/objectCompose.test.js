@@ -64,7 +64,11 @@ test('a design-made object with no model file (a water prop) is built from its l
     const E = entryOf(id);
     assert.equal(hasModel(E), false, `${id}: no model file`);
     const g = designedModel(E);
-    if (!g) continue;
+    if (!g) {
+      // (one that lays library objects, not shapes (the drone camp, WP-AUDITPORT2): composed from them, WP-PARKS3)
+      if (composedParts(E).length) built++;
+      continue;
+    }
     built++;
     const b = new THREE.Box3().setFromObject(g);
     const s = b.getSize(new THREE.Vector3());

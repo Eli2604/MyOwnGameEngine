@@ -8,7 +8,7 @@ import { rigTargetFor, rigTargetForEntry, rigCreatures, rigTargetForCreature, ri
 import { SPECIES } from '../src/files/creatures.js';
 import { BREEDS } from '../src/files/creatures.js';
 import { sectionsFor } from '../src/rig/agentPanel.js';
-import { animationGroups } from '../src/editor/animations.js';
+import { animationGroups } from '../src/rig/animations.js';
 import { boxKey } from '../src/ui/overlay.js';
 
 test('a dog, an animal, a vehicle: stood in for; a human: not', () => {

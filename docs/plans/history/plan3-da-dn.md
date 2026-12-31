@@ -34,7 +34,7 @@ so editor panel required."
 - **The world's doors and gates on their clips** (render/doors.js `doorSwing`, render/gates.js
   `gateOpenness`): eased from where they are, the creak cued at the door.
 - **A clip's soundtrack** ([audio/cues.js](../../../src/audio/cues.js), [audio/cueSounds.js](../../../src/audio/cueSounds.js),
-  [editor/soundtrackPanel.js](../../../src/editor/soundtrackPanel.js)): cues on a clip's timeline (a
+  [rig/soundtrackPanel.js](../../../src/rig/soundtrackPanel.js)): cues on a clip's timeline (a
   synthesised sound of the library, or an audio file imported and kept with the clip; time, volume,
   loop, length; music tracks on their own lane), in the Clips folder and the parts' pane; saved with
   custom clips and overrides (ai/customAnims.js) and the parts' clips; played in the Rig, in Play and
