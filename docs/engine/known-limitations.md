@@ -1260,6 +1260,14 @@ creatures' zones have their own lines under [People](#people).
   positions, tints and order are the code's. The houses' files store a welded, creased mesh for their voxels too, so
   keeping the code's own normals (objects/glb.js crease `'kept'`, as the church's parts) would need a second mesh in
   each file. (WP-PLACEPARTS3)
+- **The office's fittings are a file a parameter set**: buildings/parts/office/ holds one for each set of the office
+  block's finishes record the scenes place (the office movie's, the same as the defaults'). An office with other
+  numbers has no fittings till `node tools/authoring/makeOfficeParts.mjs` runs: it draws its tiles and the roof plant
+  only and warns. (WP-PLACEPARTS4)
+- **The camp's kit is one file of pieces about their own origins**: its fourteen pieces overlap in the file (a
+  monitor's housing inside the chair's seat), so its picture shows a heap; a rig of pivots to lay them side by side
+  would make it a rigged object to the editors. A new camp shape (a fourth whip, another chair) is a piece in a copy of
+  render/campPower.js at its REV first, then the maker. (WP-PLACEPARTS4)
 
 ## The page stages (FEAT-492, WP-PAGESCENES)
 

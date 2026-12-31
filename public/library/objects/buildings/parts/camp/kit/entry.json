@@ -1,0 +1,367 @@
+{
+ "id": "buildings/parts/camp/kit",
+ "name": "Drone camp kit (drawn)",
+ "tags": [
+  "camp",
+  "military",
+  "monitor",
+  "chair",
+  "floodlight",
+  "jammer"
+ ],
+ "source": "designed",
+ "created": 1798675200000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 13916
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [
+  {
+   "name": "monitor:housing",
+   "color": "#ffffff",
+   "material": "steel"
+  },
+  {
+   "name": "monitor:screen",
+   "color": "#ffffff",
+   "material": "glass"
+  },
+  {
+   "name": "monitor:stand",
+   "color": "#ffffff",
+   "material": "steel"
+  },
+  {
+   "name": "chair:seat",
+   "color": "#ffffff",
+   "material": "steel"
+  },
+  {
+   "name": "chair:back",
+   "color": "#ffffff",
+   "material": "steel"
+  },
+  {
+   "name": "chair:post",
+   "color": "#ffffff",
+   "material": "steel"
+  },
+  {
+   "name": "map:stand",
+   "color": "#ffffff",
+   "material": "steel"
+  },
+  {
+   "name": "map:screen",
+   "color": "#ffffff",
+   "material": "glass"
+  },
+  {
+   "name": "map:post",
+   "color": "#ffffff",
+   "material": "steel"
+  },
+  {
+   "name": "lamp:head",
+   "color": "#ffffff",
+   "material": "steel"
+  },
+  {
+   "name": "jammer:whip-short",
+   "color": "#ffffff",
+   "material": "steel"
+  },
+  {
+   "name": "jammer:whip-long",
+   "color": "#ffffff",
+   "material": "steel"
+  },
+  {
+   "name": "jammer:led",
+   "color": "#ffffff",
+   "material": "glass"
+  },
+  {
+   "name": "park:led",
+   "color": "#ffffff",
+   "material": "glass"
+  }
+ ],
+ "kg": null,
+ "shape": null,
+ "category": "Buildings",
+ "rev": 1,
+ "savedAt": "2026-12-31T09:26:30.503Z",
+ "generator": {
+  "model": "droneCamp",
+  "by": "tools/authoring/makeCampParts.mjs",
+  "rev": "561a30d15",
+  "drawing": {
+   "monitor": {
+    "perRow": 3,
+    "pitch": 0.62,
+    "y": 1.02,
+    "rise": 0.38,
+    "housing": -0.12,
+    "screen": -0.095,
+    "stand": [
+     -0.12,
+     0.9
+    ]
+   },
+   "chair": {
+    "at": [
+     0.75,
+     0,
+     0
+    ],
+    "seat": [
+     0,
+     0.46,
+     0
+    ],
+    "back": [
+     0.23,
+     0.73,
+     0
+    ],
+    "post": [
+     0,
+     0.22,
+     0
+    ]
+   },
+   "map": {
+    "stand": [
+     0.2,
+     1.45,
+     1.75
+    ],
+    "screen": [
+     0.23,
+     1.45,
+     1.75
+    ],
+    "post": [
+     0.2,
+     0.475,
+     1.75
+    ]
+   },
+   "lamp": {
+    "head": 0.1,
+    "tilt": 0.35,
+    "light": -0.3,
+    "lights": 2
+   },
+   "jammer": {
+    "y": 0.55,
+    "whips": [
+     {
+      "piece": "jammer:whip-short",
+      "at": [
+       -0.24,
+       0.55,
+       0
+      ]
+     },
+     {
+      "piece": "jammer:whip-long",
+      "at": [
+       -0.08,
+       0.7,
+       0
+      ]
+     },
+     {
+      "piece": "jammer:whip-short",
+      "at": [
+       0.08,
+       0.55,
+       0
+      ]
+     },
+     {
+      "piece": "jammer:whip-long",
+      "at": [
+       0.24,
+       0.7,
+       0
+      ]
+     }
+    ],
+    "led": [
+     0.3,
+     0.02,
+     0.26
+    ]
+   },
+   "park": {
+    "led": [
+     2.2,
+     0.02
+    ],
+    "ext": 1.5
+   },
+   "cable": {
+    "r": 0.03,
+    "seg": 5,
+    "y": 0.06
+   }
+  }
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 0,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [],
+ "pieces": [
+  {
+   "id": "piece-monitor-housing",
+   "name": "monitor:housing",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-monitor-screen",
+   "name": "monitor:screen",
+   "regions": [
+    1
+   ],
+   "material": "glass",
+   "tags": []
+  },
+  {
+   "id": "piece-monitor-stand",
+   "name": "monitor:stand",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-chair-seat",
+   "name": "chair:seat",
+   "regions": [
+    3
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-chair-back",
+   "name": "chair:back",
+   "regions": [
+    4
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-chair-post",
+   "name": "chair:post",
+   "regions": [
+    5
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-map-stand",
+   "name": "map:stand",
+   "regions": [
+    6
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-map-screen",
+   "name": "map:screen",
+   "regions": [
+    7
+   ],
+   "material": "glass",
+   "tags": []
+  },
+  {
+   "id": "piece-map-post",
+   "name": "map:post",
+   "regions": [
+    8
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-lamp-head",
+   "name": "lamp:head",
+   "regions": [
+    9
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-jammer-whip-short",
+   "name": "jammer:whip-short",
+   "regions": [
+    10
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-jammer-whip-long",
+   "name": "jammer:whip-long",
+   "regions": [
+    11
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-jammer-led",
+   "name": "jammer:led",
+   "regions": [
+    12
+   ],
+   "material": "glass",
+   "tags": []
+  },
+  {
+   "id": "piece-park-led",
+   "name": "park:led",
+   "regions": [
+    13
+   ],
+   "material": "glass",
+   "tags": []
+  }
+ ]
+}

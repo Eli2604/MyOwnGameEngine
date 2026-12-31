@@ -1100,7 +1100,24 @@ file draws nothing and does not hold the scene. A posed figure with pivots (the 
   render/villageHouse.js, is gone from src/: `tools/authoring/makeVillageHouses.mjs` reads it from git at its REV
   (`oldModule`), remakes the files through makeBuildingFiles.mjs and, with `--check`, holds each to it (its stored
   layout to the bit, its drawing mesh by mesh: test/placeParts3.test.js). The renderer keeps what follows the sim: each
-  part tied to its voxels, charring, glowing and going with them, the level of detail.
+  part tied to its voxels, charring, glowing and going with them, the level of detail;
+- the office's fittings (render/officeDress.js; FEAT-491 stage 4, WP-PLACEPARTS4): the windows' cills, the roof's
+  coping, the entrance's frame, doors and canopy, the lab door's frame, the fume hood, the architraves and the doors'
+  leaves are `buildings/parts/office/office-<key>`, a file a parameter set (render/placeParts.js `placePartsId('office',
+  pr.params)`), a piece a material as the old drawing merged them; its drawing lists the meshes in order and the roof
+  plant's spots, where the city's `props/city/ac-unit` and `vent-stack` are laid with the hood's units. Made by
+  `tools/authoring/makeOfficeParts.mjs` from render/officeDress.js at its REV (`--check`). The renderer keeps the tiles
+  (each snapped to the face its voxels really have and gone with them: what the voxel sizes) and the light panels
+  lit by their cabinets' power;
+- the camp's housings (render/campPower.js; FEAT-491 stage 5, WP-PLACEPARTS4): one kit for every camp, turbine and
+  solar park, `buildings/parts/camp/kit` (a monitor's housing, screen and stand, the chair, the map's stand, screen and
+  post, a floodlight's head, a jammer's whips and light, the park's status light, each about its own origin), its
+  entry's drawing the arrangement about the camp's points (the layout file's desk, lamps and jammers) and the cables'
+  section; made by `tools/authoring/makeCampParts.mjs` from render/campPower.js at its REV (each shape as the old
+  drawing made it, `--check`). The renderer keeps what follows the power and the wind (the screens' feeds, lamps,
+  lights and status lights switched, the beacon's blink, the rotor, the panels lost) and draws the cables along their
+  paths; the turbine, the panels and rack, the drones and the mast were files already (FEAT-200). test/placeParts4.test.js
+  holds both drawings to the old ones object by object.
 
 **Left in code**, sized at run time or drawing aids: the window frames (the voxel's size), the route's bridge decks
 and the signs' lettering, the crew's staves, the guard's muzzle flash, the police cars' beacons and bands, the
