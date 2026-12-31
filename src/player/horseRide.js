@@ -2,11 +2,11 @@ import { canMount, mountHorse, dismountHorse, rideHorse, HORSE_GEARS } from '../
 import { knows } from '../ai/skills.js';
 import { loudNoise } from '../sim/animals.js';
 import { fireNear } from '../sim/fear.js';
-import { SPECIES } from '../models/animal.js';
+import { SPECIES } from '../files/creatures.js';
 import { makeHud, keysetLine, remapKeys } from './rideHud.js';
 
 /**
- * Riding a horse yourself (PLAN3 Z; ai/riding.js, a saddled horse: models/animal.js tack). Walk up
+ * Riding a horse yourself (PLAN3 Z; ai/riding.js, a saddled horse: library/models/animal.json tack). Walk up
  * to one and E by it: you swing up into the saddle.
  *
  *   W / S    on up a gait / back down one (halt, walk, trot, canter, gallop)

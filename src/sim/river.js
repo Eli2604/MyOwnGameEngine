@@ -5,7 +5,7 @@ import RULES from '../files/rules/waterPaths.json' with { type: 'json' };
 
 /**
  * Running water: a stream, a waterfall, a river down to the sea (world.rivers, from the island's
- * waterfall: models/islandFall.js) and water mills turned by it (world.mills: library/models/mill.json).
+ * waterfall: tools/authoring/lands/islandFall.js) and water mills turned by it (world.mills: library/models/mill.json).
  *
  * A river is a line of stations from its source to the sea, each with its cross-section (the
  * voxel columns across it) and the water's level there. Its water is voxels, held in level

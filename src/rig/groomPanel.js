@@ -687,8 +687,8 @@ export async function openCreatureGroom(env) {
   const dogs = await import('../render/dogs.js');
   const animals = await import('../render/animals.js');
   const fg = await import('../render/furGroom.js');
-  const { BREEDS } = await import('../models/dog.js');
-  const { SPECIES, COATS } = await import('../models/animal.js');
+  const { BREEDS } = await import('../files/creatures.js');
+  const { SPECIES, COATS } = await import('../files/creatures.js');
   const presets = await import('../sim/groomPresets.js');
   const beasts = await import('../render/beasts.js');
   // (the species' coats, read from the creatures' 📦 entries: FEAT-275)

@@ -16,7 +16,7 @@ commit; the full suite at each phase end.
 **Status: Done.** In the Fantasy world (`?scenario=greatForest`, src/fantasyWorld.js) and the terrain editor (models/vegetation.js).
 
 - **The forest** fills the valley of the Fantasy world (`src/fantasyWorld.js`,
-  `models/fantasyIsland.js`), from the river up to the mountains, instead of the one stand in
+  `tools/authoring/lands/dragonIsle.js`), from the river up to the mountains, instead of the one stand in
   the fog valley. It is laid out by **bands of height and climate**, blended at their edges (no
   hard lines: the species mix shifts over tens of metres, with outliers up and down a band):
   - **Near the river, in the south**: warm, humid and often rainy, a **rainforest** in layers:
@@ -531,7 +531,7 @@ test/cityPursuit.test.js.
 ## Phase AK — river patrols in the great forest
 
 **Status: Done.** src/fantasyWorld.js (RIVER_PATROLS, the `riverPatrol` scene: the great forest at
-07:45, the clock a minute a second), models/fantasyIsland.js (the river's south bank), models/riverCamp.js
+07:45, the clock a minute a second), tools/authoring/lands/dragonIsle.js (the river's south bank), models/riverCamp.js
 (two tents, the fire, sandbags, a jetty, a footbridge on piles), ai/patrol.js (a stop held till a
 time of day by the sky's clock, LATE_H; a halt with sentries in a ring round the leader), sim/boatPatrol.js
 (a boat on a drawn route from its berth, by day, made fast between rounds; the helmsman fires and
@@ -711,8 +711,8 @@ hot layer forms and there is no flashover; water does not wet a part
 ## Phase AS — the sea colossus and waves breaking with spray
 
 **Status: Done.** models/seaColossus.js (the rock with barnacles and weed at the waterline, the
-pedestal, the landing and steps, the sandstone giant with its torch and sword), models/fantasyIsland.js
-(`colossusGround`: the headland and the sunken spur), models/seaRocks.js (`causeway`, `waystone`, the
+pedestal, the landing and steps, the sandstone giant with its torch and sword), tools/authoring/lands/dragonIsle.js
+(`colossusGround`: the headland and the sunken spur), tools/authoring/lands/seaRocks.js (`causeway`, `waystone`, the
 rocky coast), src/fantasyWorld.js (the `colossus` place, its signposts; scenes' `view.target`),
 sim/waveSpray.js (the waterline and its faces, the incoming Gerstner waves shoaling, the impact's
 momentum flux, the run-up, the overtopping, the spray as parcels of drops under gravity, drag, the

@@ -197,7 +197,7 @@ export function slotsFor(type, n) {
   if (type === 'square' && n > 5) type = 'wedge';
   const S = SLOTS[type];
   if (n <= S.length) return S.slice(0, n);
-  // more men than the shape has places (a squad of up to 12, models/squad.js): another of the same
+  // more men than the shape has places (a squad of up to 12, library/models/squad.json): another of the same
   // shape behind the first (two fire teams' wedges), and so on
   const ys = S.map((s) => s[1]);
   const depth = Math.max(...ys) - Math.min(...ys) + GAP;

@@ -230,7 +230,7 @@ export function gunPosts(men) {
  *  - style: 'fire' (two or more fire archers: they open with fire arrows from range, at a deck, a
  *    thatch, a wagon), 'standoff' (a marksman and no assault drills: engage from range, hold),
  *    'assault' (breach drills and elite or veteran men: close and clear), else 'steady';
- *  - aggression and morale (models/squad.js: the leader's choices, ai/strategy.js) from the style,
+ *  - aggression and morale (library/models/squad.json: the leader's choices, ai/strategy.js) from the style,
  *    a medic with them steadying it (+0.1 morale).
  */
 export function groupTactics(men, squad = null, o = {}) {

@@ -61,5 +61,7 @@
   "kit/outfits/rescue",
   "kit/outfits/jet-pilot",
   "kit/outfits/reveller"
- ]
+ ],
+ "thumbFile": "thumb.webp",
+ "thumbRev": 0
 }

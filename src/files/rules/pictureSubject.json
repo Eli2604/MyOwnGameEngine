@@ -29,7 +29,7 @@
   "top": 5
  },
  "species": {
-  "_": "The library's species with a rig and a coat, as the import chooses among them: the shape a picture of each makes (legs; legShare: the legs' top, the belly, over its height; lengthShare: its length over its height; wings), its library entry (public/library/objects/<entry>/), and the agent it becomes (kind animal: models/animal.js SPECIES' key; kind dog: models/dog.js BREEDS' key) and its height standing (m, the entry's). The four-legged ones' numbers are their entries' (rig.belly and shape.size over the height); the birds' and the snakes' estimated standing, wings folded (their entries are modelled with wings spread).",
+  "_": "The library's species with a rig and a coat, as the import chooses among them: the shape a picture of each makes (legs; legShare: the legs' top, the belly, over its height; lengthShare: its length over its height; wings), its library entry (public/library/objects/<entry>/), and the agent it becomes (kind animal: src/files/rules/species.json's key; kind dog: src/files/rules/dogBreeds.json's key) and its height standing (m, the entry's). The four-legged ones' numbers are their entries' (rig.belly and shape.size over the height); the birds' and the snakes' estimated standing, wings folded (their entries are modelled with wings spread).",
   "horse": { "label": "Horse", "legs": 4, "legShare": 0.34, "lengthShare": 1.3, "wings": false, "entry": "creatures/animals/horse", "agent": { "kind": "animal", "species": "horse" }, "height": 2.33 },
   "cattle": { "label": "Cattle", "legs": 4, "legShare": 0.42, "lengthShare": 1.71, "wings": false, "entry": "creatures/animals/cattle", "agent": { "kind": "animal", "species": "cattle" }, "height": 1.41 },
   "deer": { "label": "Red deer", "legs": 4, "legShare": 0.36, "lengthShare": 0.95, "wings": false, "entry": "creatures/animals/deer", "agent": { "kind": "animal", "species": "deer" }, "height": 1.78 },
@@ -139,7 +139,7 @@
   "ease": { "gain": 1, "min": -0.1, "max": 0.5, "tightBelow": -0.03, "looseAbove": 0.1 }
  },
  "animal": {
-  "_": "An animal: the species' agent with the coat of its own nearest the picture's colour (the median of the subject; models/animal.js COATS' base), at its size: a height given over the species' height, else 1 (the picture alone has no scale)."
+  "_": "An animal: the species' agent with the coat of its own nearest the picture's colour (the median of the subject; library/models/animal.json COATS' base), at its size: a height given over the species' height, else 1 (the picture alone has no scale)."
  },
  "mock": {
   "_": "The mock's picture (scripts/personFromPicture.mjs --mock without --picture; the tests): the average man above drawn by code from the front on white (size px square, the figure margin of it from the top and the bottom), its pose known (no MediaPipe): skin, short hair, a long-sleeved shirt, trousers and boots of these colours.",

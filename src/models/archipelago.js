@@ -15,11 +15,11 @@
  *    (where a ship lies at anchor: ground under it you see through the clear water);
  *  - lands (spec.lands: names): a land of several places, drawn from its heightmap (files/landMaps.js: the
  *    dragon isle's, made from the height function its places' voxels are made of, FEAT-205 (c)); a land with
- *    no map yet by its function (models/fantasyIsland.js LANDS: the Port city's coast).
+ *    no map yet by its function (models/portCoast.js LANDS: the Port city's coast).
  *
  * makeArchipelago(spec) → { heightAt(x, z), extent }.
  */
-import { LANDS } from './fantasyIsland.js';
+import { LANDS } from './portCoast.js';
 import { landMap } from '../files/landMaps.js';
 
 export function makeArchipelago(spec) {

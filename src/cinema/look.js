@@ -1,5 +1,5 @@
 /**
- * How a world camera's picture looks (models/camera.js), without three.js: exposure from ISO,
+ * How a world camera's picture looks (library/models/camera.json), without three.js: exposure from ISO,
  * aperture and shutter; the white balance; colour grades; motion blur from the shutter angle;
  * handheld shake. The shaders (render/cinePost.js) do the same sums per pixel.
  */

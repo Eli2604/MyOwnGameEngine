@@ -34,7 +34,7 @@
  *                                         objects/rigFit.js); wind: how it sways (objects/wind.js); a part's wind: 'trunk' | 'leaves'
  *   }
  *
- * The entries the world knows are registered here (registerEntries): models/imported.js builds an
+ * The entries the world knows are registered here (registerEntries): library/models/imported.json builds an
  * object from its entry by id, synchronously, as every model builds. This file runs in node too.
  */
 import { MATERIALS, MAT } from '../sim/materials.js';
@@ -193,6 +193,8 @@ export function normalizeEntry(e = {}) {
     ...(e.design ? { design: e.design } : {}),
     // (an animal head built from its masses or its model: objects/animalHead.js, models/dogHead.js; FEAT-354)
     ...(e.animalHead && typeof e.animalHead === 'object' && !Array.isArray(e.animalHead) ? { animalHead: JSON.parse(JSON.stringify(e.animalHead)) } : {}),
+    // (made by its design: what the picture page and the editors build it from, editor/designedThumb.js designedPlan)
+    ...Object.fromEntries(['headPreset', 'teethSet', 'tongueSet', 'outfit', 'wheel'].filter((k) => e[k] != null && typeof e[k] === 'object').map((k) => [k, JSON.parse(JSON.stringify(e[k]))])),
     rev: Number.isFinite(e.rev) ? e.rev : 0,
     // (saved to the project: when; objects/projectLibrary.js)
     ...(typeof e.savedAt === 'string' ? { savedAt: e.savedAt } : {}),
@@ -284,7 +286,7 @@ export const WIND_KINDS = ['trunk', 'leaves'];
 /* ---------------- the registry: what the world can build ---------------- */
 
 const REG = new Map();
-/** Make entries known to the world (models/imported.js): by id, replacing one of that id. */
+/** Make entries known to the world (library/models/imported.json): by id, replacing one of that id. */
 export function registerEntries(list) {
   for (const e of list ?? []) if (e?.id) REG.set(e.id, e);
   for (const f of listeners) f();

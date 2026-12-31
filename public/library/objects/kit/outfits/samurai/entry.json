@@ -102,5 +102,7 @@
   "wants": [
    "kit/headgear/kabuto"
   ]
- }
+ },
+ "thumbFile": "thumb.webp",
+ "thumbRev": 0
 }

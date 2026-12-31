@@ -16,7 +16,7 @@ import { FRESH, crushCells } from './batteries.js';
 import { FAILURE, isSheet } from './failure.js';
 import { captureBody, stampBody, bodyLeft, regionState, bodyBurning, bodyPose, ownerCells } from './carBody.js';
 import { splitTurret, stampTurret, turretMoved } from './tankTurret.js';
-import { DASH } from '../models/car.js';
+import { DASH } from './carPhysics.js';
 import { cabSeat } from './carShape.js';
 import { hatchOpen, hatchPoint, commanderSeat } from '../ai/tankCrew.js';
 import { dragAir } from './bodyAir.js';
@@ -30,7 +30,7 @@ import { peopleNear, shoved } from '../physics/peopleCore.js';
 import { carCoreWorld, attachCar, prepareCar, syncCar, pushCarVelocity, takeImpacts, carBodyMoving } from '../physics/carCore.js';
 
 /**
- * Cars in the world: every object of type 'car' (models/car.js: the street's cars, the military
+ * Cars in the world: every object of type 'car' (library/models/car.json: the street's cars, the military
  * base's jeep and trucks) is a vehicle you can drive (player/carDrive.js), an AI can drive
  * (ai/carDriver.js driveTo; a squad's: ai/vehicles.js) and that burns as it goes.
  *
@@ -72,7 +72,7 @@ import { carCoreWorld, attachCar, prepareCar, syncCar, pushCarVelocity, takeImpa
  * The people in it (placeAboard): the driver at the wheel (the clip 'carDrive', its phase the
  * steering wheel's angle: operator/rig.js carClipPose), the others seated ('carSit').
  *
- * Two wheels (kind 'motorcycle' / 'bicycle', models/motorcycle.js): their own dynamics (the lean,
+ * Two wheels (kind 'motorcycle' / 'bicycle', library/models/motorcycle.json): their own dynamics (the lean,
  * the foot down, wheelies and jumps: sim/bikeDynamics.js), the rider astride (operator/rig.js
  * bikeClipPose). A man takes a drive seat only if he has learnt to drive it (ai/riding.js mayDrive).
  */
@@ -98,10 +98,10 @@ const GRASS = MATERIALS.findIndex((m) => m.name === 'grass');
 /** A car's seats (its own frame): the driver front left, a passenger, two in the back. */
 export function carSeats(S) {
   const cx1 = 0.2 * S.L, cx0 = -0.3 * S.L, z = Math.max(0.3, S.W * 0.24);
-  // (the cushion's top: models/car.js's, low enough for a seated man's head under its roof; the SUV's higher, its roof too)
+  // (the cushion's top: library/models/car.json's, low enough for a seated man's head under its roof; the SUV's higher, its roof too)
   const y = S.dyn === 'multibody' ? 0.6 : 0.48;
   // (the front seats far enough back for a seated man's feet in the footwell, under the dashboard and
-  // short of the firewall: models/car.js; the SUV's cabin is its own; a van's and a truck's in its cab, seen
+  // short of the firewall: library/models/car.json; the SUV's cabin is its own; a van's and a truck's in its cab, seen
   // through its windscreen: sim/carShape.js cabSeat)
   const cab = S.dyn === 'multibody' || S.dyn === 'tracked' ? null : cabSeat(S, DASH.seatBack);
   const fx = S.dyn === 'multibody' ? cx1 - 0.75 : cab ? cab.x : cx1 - DASH.seatBack;
@@ -116,7 +116,7 @@ export function carSeats(S) {
 
 /** A car of the world (or of a test: no world): its dynamics, seats, the voxels it is made of (owner). */
 export function newCar(params = {}, { x = 0, y = 0, z = 0, yaw = 0, owner = -1, id, suv = false, kind = null } = {}) {
-  // (the luxury SUV: its own dynamics, per wheel: sim/suvDynamics.js; models/suv.js. A tank: its
+  // (the luxury SUV: its own dynamics, per wheel: sim/suvDynamics.js; library/models/suv.json. A tank: its
   // tracks, sim/tankDynamics.js; a rocket truck: a 6×6 truck with its launcher pod, sim/launchers.js)
   const tank = kind === 'tank', rocket = kind === 'rocketTruck';
   // (two wheels: sim/bikeDynamics.js; the model's own kind param says which)

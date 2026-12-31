@@ -1,0 +1,329 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "rangeTarget",
+ "label": "Range target (plate, slab, board, sandbags, glass)",
+ "about": "A target on a shooting range (PLAN3 phase BN, ?scenario=ricochet): a plate, a slab or a board of one stuff, set up on its foot, turned (the object's rotation) and leaned back. What a round does to it is the stuff's (sim/ballistics.js): steel rings and throws sparks and glances off at a graze, concrete and brick are pitted and dusty, wood takes the round or lets it through, sandbags stop it (courses of bags, each a little lumpy, set back as they go up), glass breaks; water: a steel trough, open at the top, full of water (its width along x, its height the water's depth). `look`: each stuff's colour.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5)."
+ },
+ "params": {
+  "material": {
+   "value": "steel",
+   "options": [
+    "steel",
+    "concrete",
+    "brick",
+    "pine",
+    "oak",
+    "quarrySand",
+    "glass",
+    "stone",
+    "water"
+   ],
+   "label": "Material"
+  },
+  "width": {
+   "value": 1,
+   "min": 0.2,
+   "max": 6,
+   "step": 0.05,
+   "label": "Width (m)"
+  },
+  "height": {
+   "value": 1.2,
+   "min": 0.2,
+   "max": 3,
+   "step": 0.05,
+   "label": "Height (m)"
+  },
+  "thickness": {
+   "value": 0.1,
+   "min": 0.05,
+   "max": 1,
+   "step": 0.05,
+   "label": "Thickness (m)"
+  },
+  "raise": {
+   "value": 0,
+   "min": 0,
+   "max": 2,
+   "step": 0.05,
+   "label": "Raised on a post (m)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "look": {
+    "steel": [
+     0.42,
+     0.44,
+     0.46
+    ],
+    "concrete": [
+     0.66,
+     0.65,
+     0.62
+    ],
+    "brick": [
+     0.72,
+     0.4,
+     0.3
+    ],
+    "pine": [
+     0.78,
+     0.62,
+     0.42
+    ],
+    "oak": [
+     0.55,
+     0.4,
+     0.26
+    ],
+    "quarrySand": [
+     0.7,
+     0.62,
+     0.45
+    ],
+    "glass": [
+     0.8,
+     0.88,
+     0.9
+    ],
+    "stone": [
+     0.6,
+     0.58,
+     0.55
+    ],
+    "water": [
+     0.3,
+     0.45,
+     0.5
+    ]
+   },
+   "t": "=max($thickness,$h)",
+   "W": "=$width/2",
+   "D": "=max(0.4,$t*4)/2",
+   "H": "$height",
+   "rows": "=max(1,round($height/0.15))",
+   "nb": "=max(1,round($width/0.5))"
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "when": {
+     "test": "$raise",
+     "above": 0
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      -0.05,
+      0,
+      -0.05
+     ],
+     "max": [
+      0.05,
+      "$raise",
+      0.05
+     ],
+     "material": "steel",
+     "color": [
+      0.3,
+      0.3,
+      0.3
+     ],
+     "anchored": true
+    }
+   },
+   {
+    "into": "prims",
+    "when": {
+     "param": "material",
+     "is": "water"
+    },
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "=-$W-$h",
+       0,
+       "=-$D-$h"
+      ],
+      "max": [
+       "=$W+$h",
+       "$h",
+       "=$D+$h"
+      ],
+      "material": "steel",
+      "color": "$look.steel",
+      "anchored": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=-$W-$h",
+       0,
+       "=-$D-$h"
+      ],
+      "max": [
+       "=-$W",
+       "=$H+$h",
+       "=$D+$h"
+      ],
+      "material": "steel",
+      "color": "$look.steel",
+      "anchored": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "$W",
+       0,
+       "=-$D-$h"
+      ],
+      "max": [
+       "=$W+$h",
+       "=$H+$h",
+       "=$D+$h"
+      ],
+      "material": "steel",
+      "color": "$look.steel",
+      "anchored": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=-$W",
+       0,
+       "=-$D-$h"
+      ],
+      "max": [
+       "$W",
+       "=$H+$h",
+       "=-$D"
+      ],
+      "material": "steel",
+      "color": "$look.steel",
+      "anchored": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=-$W",
+       0,
+       "$D"
+      ],
+      "max": [
+       "$W",
+       "=$H+$h",
+       "=$D+$h"
+      ],
+      "material": "steel",
+      "color": "$look.steel",
+      "anchored": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=-$W",
+       "$h",
+       "=-$D"
+      ],
+      "max": [
+       "$W",
+       "$H",
+       "$D"
+      ],
+      "material": "water"
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "when": {
+     "param": "material",
+     "is": "quarrySand"
+    },
+    "repeat": [
+     {
+      "as": "row",
+      "count": "$rows"
+     },
+     {
+      "as": "k",
+      "count": "$nb"
+     }
+    ],
+    "let": {
+     "y": "=$raise+$row*0.15+0.075",
+     "off": {
+      "@if": {
+       "test": "=mod($row,2)",
+       "above": 0
+      },
+      "then": 0.5,
+      "else": 0.25
+     },
+     "x": "=-$width/2+($k+$off)*($width/$nb)"
+    },
+    "item": {
+     "shape": "capsule",
+     "a": [
+      "=$x-0.18",
+      "$y",
+      "=-$row*0.02"
+     ],
+     "b": [
+      "=$x+0.18",
+      "$y",
+      "=-$row*0.02"
+     ],
+     "r": "=max($t/2,0.12)",
+     "material": "quarrySand",
+     "color": "$look.quarrySand",
+     "anchored": false
+    }
+   },
+   {
+    "into": "prims",
+    "unless": {
+     "any": [
+      {
+       "param": "material",
+       "is": "water"
+      },
+      {
+       "param": "material",
+       "is": "quarrySand"
+      }
+     ]
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=-$width/2",
+      "$raise",
+      "=-$t/2"
+     ],
+     "max": [
+      "=$width/2",
+      "=$raise+$height",
+      "=$t/2"
+     ],
+     "material": "$material",
+     "color": {
+      "@key": "$material",
+      "from": "$look",
+      "else": [
+       0.6,
+       0.6,
+       0.6
+      ]
+     }
+    }
+   }
+  ]
+ }
+}

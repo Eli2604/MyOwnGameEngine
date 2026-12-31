@@ -11,7 +11,8 @@ import { SKIN_AFTER, SKIN_FRAG_FN } from '../src/operator/skinShader.js';
 import { operatorClips, OperatorFigure, solve, pose0, weaponKit, P, BI, BRUISE_AT, jewelMeshes } from '../src/operator/rig.js';
 import { buildViewModel, supportOffset, PISTOL_SUPPORT } from '../src/player/view/viewModel.js';
 import { VOCALS, voiceOf } from '../src/audio/voice.js';
-import portrait, { portraitStep } from '../src/models/portrait.js';
+import { portraitStep } from '../src/sim/portrait.js';
+const portrait = (await import('../src/models/fileModel.js')).fileModel('portrait');
 
 // PLAN3 ET: one level-of-detail ladder for a human, faces that live, goosebumps,
 // the first-person hands (the round-3 known problem).

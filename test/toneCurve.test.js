@@ -8,7 +8,7 @@ import { TONE, TONE_CURVES, toneName, resolveTone, CURVES, greyOut, midGreyFacto
 import { lookNamed, LOOK_MENU, LOOK_NAMES } from '../src/cinema/filmLook.js';
 import { lookSettings, cameraParams } from '../src/cinema/director.js';
 import { lensView } from '../src/cinema/lens.js';
-import camera from '../src/models/camera.js';
+const camera = (await import('../src/models/fileModel.js')).fileModel('camera');
 import { load as loadSettings, defaults as settingsDefaults, TONES } from '../src/ui/settings.js';
 import { BENCH } from '../src/render/lookBench.js';
 import { parseArgs, planRun, planRuns } from '../scripts/lookBench.mjs';

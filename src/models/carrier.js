@@ -6,8 +6,8 @@
  *                its arresting wires, helicopter spots): steel deck with markings, the
  *                island (bridge with windows), a hatch down below deck (a portal to the
  *                below-deck zone)
- *  jet           a jet fighter parked on deck: aluminium airframe, canopy glass,
- *                fuel tank (a pressure vessel), rockets under the wings; it can
+ *  jet           a jet fighter parked on deck (a model file now: public/library/models/jet.json): aluminium
+ *                airframe, canopy glass, fuel tank (a pressure vessel), rockets under the wings; it can
  *                be boarded and flown (see player/flight.js)
  *  carrierBelow  below deck (a model file now: public/library/models/carrierBelow.json): corridors, mess,
  *                berthing, a store room and a server room
@@ -17,7 +17,6 @@ import { layoutHolds as holds } from '../rig/rigLayout.js';
 
 /** The flight deck's file (git e0001b44:scripts/makeCarrierFile.mjs). */
 export const CARRIER_DECK_FILE = 'ships/ships/carrier-deck';
-const thinOf = (h) => (m) => Math.min(1, Math.max(0.003, m / h));
 
 export const carrierDeck = {
   label: 'Carrier flight deck',
@@ -56,60 +55,7 @@ export const carrierDeck = {
   },
 };
 
-export const jet = {
-  label: 'Jet fighter (flyable)',
-  params: {
-    color: { value: '#7a8590', color: true, label: 'Paint' },
-    fuelLiters: { value: 2000, min: 0, max: 6000, step: 50, label: 'Fuel (litres)' },
-    rockets: { value: 8, min: 0, max: 16, step: 1, label: 'Rockets' },
-  },
-  build(p, { h }) {
-    const thin = thinOf(h);
-    const hex = parseInt(String(p.color).replace('#', ''), 16);
-    const paint = [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
-    const al = { material: 'aluminium', color: paint, density: thin(0.003), variation: 0.03 };
-    const prims = [
-      // fuselage, nose, tail cone
-      { shape: 'capsule', a: [-6, 1.6, 0], b: [5, 1.6, 0], r: 0.75, ...al },
-      { shape: 'cone', base: [5, 1.6, 0], r: 0.6, height: 2.4, ...al },
-      // cockpit canopy
-      { shape: 'ellipsoid', c: [3, 2.35, 0], r: [1.4, 0.45, 0.5], material: 'glass', density: thin(0.012), mode: 'set' },
-      // wings, tail and fins
-      { shape: 'box', min: [-2.5, 1.4, -5], max: [1, 1.55, 5], ...al },
-      { shape: 'box', min: [-6.5, 1.5, -2.2], max: [-5, 1.6, 2.2], ...al },
-      { shape: 'box', min: [-6.5, 1.6, -0.06], max: [-4.8, 4.2, 0.06], ...al },
-      // engine nozzle
-      { shape: 'cylinder', a: [-7.2, 1.6, 0], b: [-6, 1.6, 0], r: 0.5, material: 'steel', density: thin(0.006), color: [0.25, 0.22, 0.2] },
-      // landing gear
-      { shape: 'cylinder', a: [3.5, 0, -0.15], b: [3.5, 0, 0.15], r: 0.3, material: 'rubber', density: 0.3 },
-      { shape: 'cylinder', a: [-1.5, 0, -1.6], b: [-1.5, 0, -1.2], r: 0.35, material: 'rubber', density: 0.3 },
-      { shape: 'cylinder', a: [-1.5, 0, 1.2], b: [-1.5, 0, 1.6], r: 0.35, material: 'rubber', density: 0.3 },
-      { shape: 'box', min: [3.45, 0.3, -0.05], max: [3.55, 1.1, 0.05], material: 'steel', density: 0.2 },
-      { shape: 'box', min: [-1.55, 0.35, -1.45], max: [-1.45, 1.4, -1.35], material: 'steel', density: 0.2 },
-      { shape: 'box', min: [-1.55, 0.35, 1.35], max: [-1.45, 1.4, 1.45], material: 'steel', density: 0.2 },
-    ];
-    // rockets under the wings
-    const n = p.rockets;
-    for (let k = 0; k < n; k++) {
-      const side = k % 2 ? 1 : -1;
-      const z = side * (1.8 + Math.floor(k / 2) * 0.7);
-      prims.push({ shape: 'cylinder', a: [-1.5, 1.2, z], b: [0.5, 1.2, z], r: 0.08, material: 'steel', density: 0.3, color: [0.85, 0.85, 0.8] });
-    }
-    // internal fuel tank: a pressure vessel of jet fuel
-    if (p.fuelLiters > 0)
-      prims.push(
-        { shape: 'box', min: [-3, 1.2, -0.45], max: [1, 2.0, 0.45], material: 'aluminium', density: thin(0.003), vessel: 'fuel' },
-        { shape: 'box', min: [-2.8, 1.3, -0.35], max: [0.8, 1.9, 0.35], material: 'gasoline', vessel: 'fuel', vesselRole: 'contents' },
-      );
-    for (const pr of prims) if (pr.mode !== 'carve') pr.hidden = true; // drawn as the aircraft (render/vehicles.js)
-    return {
-      prims,
-      vessels: p.fuelLiters > 0 ? { fuel: { burstPressure: 3e5, ventPressure: 3e4, ventRate: 0.01, ullage: 0.1, volume: p.fuelLiters / 1000 / 0.9 } } : {},
-      vehicle: { type: 'jet', seat: [3, 2.4, 0], rockets: n, color: p.color },
-      ignite: { p: [-6, 1.6, 0], radius: 0.6, power: 20000, materials: ['gasoline', 'rubber'] },
-    };
-  },
-};
+// (the jet parked on deck, jet: a model file, public/library/models/jet.json; FEAT-200, WP-MODELFILES6A)
 
 // (below deck, carrierBelow: a model file, public/library/models/carrierBelow.json, over its baked files; FEAT-200,
 // WP-MODELFILES2)
@@ -155,7 +101,7 @@ export function carrierChildren(p = {}, keys = { below: 'below', lower: 'lower' 
     { type: 'car', params: { length: 2.8, width: 1.6, height: 1.1, bodyColor: '#d8b21c', fuelLiters: 30, tankMaterial: 'steel' }, x: -1.5, z: 13.5, y: 'auto', rotation: 90 },
     { type: 'gasCylinder', params: { capacity: 40, fill: 0.9, color: '#2f6b3a' }, x: 1.6, z: 22.2, y: 'auto' },
     { type: 'gasCylinder', params: { capacity: 11, fill: 0.8 }, x: 2.3, z: 22.3, y: 'auto' },
-    // two oil drums by the island (models/scannedProp.js)
+    // two oil drums by the island (library/models/scannedProp.json)
     { type: 'scannedProp', params: { asset: 'drum' }, x: 3.4, z: 22.1, y: 'auto' },
     { type: 'scannedProp', params: { asset: 'drum' }, x: 4.1, z: 22.2, y: 'auto', rotation: 40 },
     // below deck: a place of its own in the hull under the flight deck (its floor 4.3 m below
@@ -175,7 +121,7 @@ export function carrierChildren(p = {}, keys = { below: 'below', lower: 'lower' 
         { type: 'enemy', params: { count: 2, spread: 1, level: 0.2, patrol: 'route', patrolWidth: 18, patrolDepth: 1, patrolOffsetX: -4 }, x: 24, z: 8.5 },
         { type: 'enemy', params: { count: 2, spread: 1.5, level: 0.2, seed: 2 }, x: 8, z: 4.5 },
         // a rack of gas cylinders against the aft bulkhead of the store room (welding and cutting
-        // gas for the ship's workshop, galley spares), on the deck plating: models/gasCylinder.js
+        // gas for the ship's workshop, galley spares), on the deck plating: library/models/gasCylinder.json
         { type: 'gasCylinder', params: { capacity: 33, fill: 0.8, color: '#2f6b3a' }, x: 2.75, z: 10.5, y: 0 },
         { type: 'gasCylinder', params: { capacity: 11, fill: 0.8 }, x: 2.7, z: 11.2, y: 0 },
         { type: 'gasCylinder', params: { capacity: 11, fill: 0.5 }, x: 2.7, z: 11.75, y: 0 },

@@ -2,13 +2,13 @@
  * Settings of rigged things in the editor's properties (editor/editor.js calls these after the
  * model's params, which it puts in folders by their `group`):
  *
- *  - A squad (models/squad.js): a "Load & speed" readout (each man's role, rank, experience, the
+ *  - A squad (library/models/squad.json): a "Load & speed" readout (each man's role, rank, experience, the
  *    weight he carries and his walk / run / sprint speed, stamina, climbing, swimming; the team's
  *    slowest man) and a "Men" folder with a folder per soldier: his role, experience, rank,
  *    fitness, discipline and every item of his loadout (ai/loadout.js KIT_FIELDS). A field shows
  *    what he has now (the role's, the team's settings); changing it stores it for him only
  *    (p.men[i]: { role, skill, rank, fitness, discipline, kit: { ... } }); "Reset" drops his own.
- *  - Guards (models/enemy.js, a loadout of their own): the same readout for one of them.
+ *  - Guards (library/models/enemy.json, a loadout of their own): the same readout for one of them.
  *
  * Everything is a change of the scene (undo, redo, saved with it); a change of the team's makeup
  * (a role, the number of men) rebuilds the panel.
@@ -17,8 +17,8 @@ import { ARCHETYPES, ARCHETYPE_KEYS } from '../ai/archetypes.js';
 import { mountSkillTree } from './skillTree.js';
 import { openOverlay } from '../ui/overlay.js';
 import { mountAnimations } from './animations.js';
-import { squadMen } from '../models/squad.js';
-import { guardKit } from '../models/enemy.js';
+import { squadMen } from '../ai/squadMen.js';
+import { guardKit } from '../ai/guardMen.js';
 import { ROLES, ROLE_KEYS, KIT_FIELDS, PRIMARY, SIDEARM, PACK, ARMOUR, RADIO, MEDKIT, BREATHER, loadSummary } from '../ai/loadout.js';
 import { LEVELS, LEVEL_LABELS, RANKS, RANK_ABBR, describeLevel } from '../ai/experience.js';
 
@@ -157,7 +157,7 @@ export function squadFolders(gui, ob, change, rebuild, ctx = {}) {
   return refresh;
 }
 
-/** Guards with a loadout of their own (models/enemy.js): what one carries and how fast he goes. */
+/** Guards with a loadout of their own (library/models/enemy.json): what one carries and how fast he goes. */
 export function guardFolders(gui, ob) {
   const p = ob.params;
   if (p.loadout !== 'custom') return () => {};

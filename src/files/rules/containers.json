@@ -1,0 +1,9 @@
+{
+  "kind": "fireSim.containers",
+  "version": 1,
+  "note": "ISO freight containers (m): 40 and 20 ft long, 8 ft wide, 8 ft 6 in high (world/transport/port/containers.js; the port's model files, the terminal's work and drawing; WP-MODELFILES6A, from models/port.js).",
+  "ft40": 12.19,
+  "ft20": 6.06,
+  "width": 2.44,
+  "height": 2.59
+}

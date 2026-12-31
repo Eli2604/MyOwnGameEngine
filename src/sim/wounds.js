@@ -18,7 +18,7 @@ import { bleedIntoWater, BLOOD } from './bloodWater.js';
 import { waterSurfaceAt } from './stirrers.js';
 import { rayAnimal, hurtAnimal } from './fear.js';
 import { dogHitBody, hurtDog } from './dogs.js';
-import { SPECIES } from '../models/animal.js';
+import { SPECIES } from '../files/creatures.js';
 import { creatureZoneAt } from '../models/creatureZones.js';
 import { zoneScale, userZone, extraZoneAt, itemZoneSet, toItemFrame, strikeZone } from './itemZones.js';
 import { HUMAN_SEG_ZONE, humanSimZone } from '../models/humanZones.js';

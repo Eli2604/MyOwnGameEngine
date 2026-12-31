@@ -1,4 +1,4 @@
-import { SUV_PARTS } from '../models/suv.js';
+import { SUV_PARTS } from './suvPartList.js';
 import { carRot, carToWorld, stopEngine } from './carPhysics.js';
 import { recordCrush, tearOff, stepLeak } from './crashDeform.js';
 import { armsOf } from './suvDynamics.js';

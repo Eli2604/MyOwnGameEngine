@@ -1,4 +1,4 @@
-import { SPECIES } from '../models/animal.js';
+import { SPECIES } from '../files/creatures.js';
 import { emitSound } from '../ai/perception.js';
 import { envNow, defendAgainst, playerNow, senseNow, loudNoise, scare, move, turnTo, flee, inside, leapStep } from './animals.js';
 import { simRandom } from './rng.js';
@@ -13,7 +13,7 @@ import HERD_RULES from '../files/rules/herds.json' with { type: 'json' };
 export const HERD = JSON.parse(JSON.stringify(HERD_RULES.herd));
 
 /**
- * The hoofed animals and the fox (PLAN3 Z; models/animal.js kind 'ungulate' and 'fox'; drawn by
+ * The hoofed animals and the fox (PLAN3 Z; library/models/animal.json kind 'ungulate' and 'fox'; drawn by
  * render/beasts.js): their days, their herds, their fears. Called from sim/animals.js think() on
  * each one's turn (its level of detail by distance as the others').
  *

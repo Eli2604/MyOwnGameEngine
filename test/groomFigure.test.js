@@ -228,7 +228,7 @@ test('a dog’s coat from its groom: the breed’s by default, its parts groomed
   D.begin();
   D.dab({ kind: 'thin', radius: 0.08, strength: 1 }, hit);
   D.end();
-  const { BREEDS } = await import('../src/models/dog.js');
+  const { BREEDS } = await import('../src/files/creatures.js');
   applyCreatureGroom(Fa, 'dog', { breed: 'shepherd', size: 1 }, null, { BREEDS }, D);
   assert.ok(Array.from({ length: Aa.length / 4 }, (_, v) => Aa[v * 4 + 1]).some((x) => x < 0.9), 'thinned where brushed');
   // the weather on it (phase 5's), the wind through it

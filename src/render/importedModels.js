@@ -1,5 +1,5 @@
 /**
- * The meshes of imported models (PLAN2 L: models/imported.js) for the world's drawing: read from
+ * The meshes of imported models (PLAN2 L: library/models/imported.json) for the world's drawing: read from
  * their files in the browser's model library (editor/modelStore.js) and stood as their entry says
  * (turned, scaled, the pivot at the origin: models/meshTools.js placedModel). Read once per entry
  * and transform; render/statue.js draws one over its voxels as a scanned object. A designed object's

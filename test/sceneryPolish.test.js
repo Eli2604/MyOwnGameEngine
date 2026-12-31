@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { SCENARIOS, SCENARIO_ALIASES, cloneScene, zoneScene } from './scenes.js';
 import { buildWorld, createSimulation } from '../src/sim/createSimulation.js';
 import { CHERRY_AVENUE } from './fantasyFrame.mjs';
-import { CASTLE } from '../src/models/fantasyIsland.js';
+import { CASTLE } from '../tools/authoring/lands/dragonIsle.js';
 import { smoothWaterColumns } from '../src/render/waterSurface.js';
 import { familyBody } from '../src/render/cityLife.js';
 import { buildCarMesh, CAR_OBJECT } from '../src/rig/vehicleMeshes.js';

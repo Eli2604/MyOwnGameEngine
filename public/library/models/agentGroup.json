@@ -1,0 +1,106 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "agentGroup",
+ "label": "Group (from 👥 Groups: a squad, patrol, crew, flock, herd, pack, school, troop, cohort or troop of horse)",
+ "about": "A group of the Groups library: its members in its formation, with its behaviour. Made in the 👥 Groups module; placed from there or from + Add › From Groups.",
+ "shape": {
+  "kind": "records",
+  "note": "No voxels: what it makes is what its hooks emit (WP-MODELFILES4B)."
+ },
+ "params": {
+  "name": {
+   "value": "",
+   "label": "Name (the group’s: the Story names it)"
+  },
+  "groupId": {
+   "value": "",
+   "label": "Group (its id in the library)"
+  },
+  "kind": {
+   "value": "squad",
+   "options": [
+    "squad",
+    "patrol",
+    "crew",
+    "flock",
+    "herd",
+    "pack",
+    "school",
+    "troop",
+    "cohort",
+    "horse"
+   ],
+   "label": "Kind"
+  },
+  "side": {
+   "value": "enemy",
+   "optionsFrom": "groupSides",
+   "label": "Side (friend: yours; enemy; neutral: nobody’s)"
+  },
+  "faction": {
+   "value": "",
+   "optionsFrom": "groupFactions",
+   "label": "Faction (empty: the group’s; its friends and foes: src/files/rules/factions.json, the Story’s Factions pane)"
+  },
+  "unit": {
+   "value": "Alpha",
+   "optionsFrom": "callSigns",
+   "label": "Call sign (its men)"
+  },
+  "threatX": {
+   "value": 0,
+   "min": -60,
+   "max": 60,
+   "step": 0.5,
+   "label": "Squad: threat offset X (m)"
+  },
+  "threatZ": {
+   "value": -20,
+   "min": -60,
+   "max": 60,
+   "step": 0.5,
+   "label": "Squad: threat offset Z (m)"
+  },
+  "seed": {
+   "value": 1,
+   "min": 1,
+   "max": 99,
+   "step": 1,
+   "label": "Seed"
+  },
+  "def": {
+   "value": null,
+   "list": true,
+   "label": "The group as designed"
+  },
+  "animSets": {
+   "value": null,
+   "list": true,
+   "label": "Its men’s clips adjusted per archetype"
+  }
+ },
+ "paramSets": [
+  "patrol"
+ ],
+ "children": {
+  "@make": "groupChildren",
+  "args": [
+   "$def"
+  ]
+ },
+ "hooks": {
+  "emit": [
+   {
+    "assign": {
+     "@make": "expandGroup",
+     "args": [
+      {
+       "@params": true
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

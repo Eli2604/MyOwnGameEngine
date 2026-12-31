@@ -155,7 +155,7 @@ const mixC = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], 
 const mulC = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 
 /**
- * The plumage of a bird: its coat (models/animal.js COATS) with what its feathers wear on top,
+ * The plumage of a bird: its coat (library/models/animal.json COATS) with what its feathers wear on top,
  * by species and coat: flight (the flight feathers above), flightU (below), tip, bars (dark bands
  * across them: an owl's, a buzzard's underwing), covertTip (a wing bar), tail, tailTip, outerTail
  * (white outer feathers), gloss (0..1: a crow's, a starling's sheen), fringe (pale edges), spots
