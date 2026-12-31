@@ -1038,6 +1038,24 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   there), and the normal map's detail none (128). Until a twin's own program is in (a few seconds, in the background) his
   pixels keep the motion of what was drawn under them (the TAA may ghost a moving figure for those seconds). The twin's
   depth is LEQUAL a hair nearer (motion.polygonOffset): its motion may reach a pixel past his silhouette.
+  (WP-OPCOMPILE5: its vertex stage is now its own, lighter text, the positions by the same expressions, operator/shader.js
+  MOTION_DROPS: a compiler that rounds them otherwise by more than motion.polygonOffset covers would leave a seam of
+  missing motion on him; motion.lightVertex false gives the twin his whole vertex stage again.)
+- **Every other large lit program is still compiled again at its first draw into the scene's target** (ANGLE on D3D11,
+  WP-OPCOMPILE5): its pixel shader linked for its first output alone, compiled again with the velocity's and the SSR's
+  outputs when first drawn so, synchronously, the page waiting about as long as its compile (test/opCompile5.test.js lists
+  them in a pasture-like scene: a figure's kit's library materials mat:fabric and mat:gunmetal, 110-135 k characters
+  under the pasture's lights, the ground's own; the likely ~20 s freeze the lead saw ~60 s in, as those first drew). The
+  figure's own programs are drawn solo with a twin (WP-OPCOMPILE4); render/velocity.js autoSoloOf does the same for any
+  three standard or physical material over src/files/rules/shaderCompile.json motion.autoSolo.minFragment characters,
+  but it is off (`on` false; ?autoSolo=1 for a visit) until the lead has timed it and looked: with it, such a surface's
+  SSR reads the material's own roughness and metalness, not its maps', and no normal-map detail; it has one more draw a
+  frame; its pixels keep what was drawn under them till its twin is in. A program that discards a pixel of its own or sets
+  its own reactivity is never twinned (a twin would write motion where it drew nothing): the PBR library's materials
+  (render/pbr.js uPbrCut's cut-out, mat:fabric among them), hair, feathers, a dithered fade keep their second compile.
+- **The motion twin does not share the figure's compiled vertex shader**: ANGLE writes each program's vertex HLSL after
+  both stages are known (its varyings' packing), so two programs never share D3D's compiled vertex shader, however alike
+  their GLSL (WP-OPCOMPILE5; the light twin is the cut instead).
 - **The near and far rungs' raw noises over the fade are their mean** (WP-OPCOMPILE4, operator/shader.js FADE_FOLDS'
   means, shaderCompile.json near.rawMeans and far.rawMeans): the nails' tint (near), the rime's break-up, the mouth's
   inside and the eye's inner corner, value noises of the position at 260-2600 cycles a metre that no aF band-limits, were

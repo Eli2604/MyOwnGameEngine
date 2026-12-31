@@ -44,14 +44,14 @@ export const FIG_U = {
   uFigShP: { value: new THREE.Vector4(0, 0, 0, 0) },
 };
 
-/** The vertex stage's part: the map's coordinate of this point, offset along its normal (an orthographic box: exact per vertex). */
+/** The vertex stage's part: the map's coordinate of this point, offset along its normal (an orthographic box: exact per vertex). (Exported for the motion twin, operator/shader.js MOTION_DROPS, which leaves it out: WP-OPCOMPILE5.) */
 const FIG_VERT_DECL = `
 #if defined( USE_SHADOWMAP ) && defined( SHADOWMAP_TYPE_PCF ) && NUM_DIR_LIGHT_SHADOWS > 0
 uniform mat4 uFigShM;
 uniform vec4 uFigShP;
 varying vec3 vFigC;
 #endif`;
-const FIG_VERT = `
+export const FIG_VERT = `
 #if defined( USE_SHADOWMAP ) && defined( SHADOWMAP_TYPE_PCF ) && NUM_DIR_LIGHT_SHADOWS > 0
 	vFigC = ( uFigShM * vec4( worldPosition.xyz + shadowWorldNormal * uFigShP.y, 1.0 ) ).xyz; // (WP-FACELIGHT: render/figureShadow.js)
 #endif`;

@@ -4678,6 +4678,13 @@ export const CHECKS = {
         'fire.shaderStats(): note operator:near, operator:far, operator:kit and the stand-in\'s times against 77 s, 32 s, 10 s and 25 s.',
         'Walk close to a soldier and away again: his face, eyes, skin, clothes, hair and kit look as before close; at a few metres the eyes\' irises, the wet skin\'s sheen and the nails\' fine grain are evened out (on purpose); motion blur and reflections on him unchanged.'],
       answer: 'Does the page keep answering while the programs compile, which stall lines (if any) appear with which draw buffers, and how long does operator:near take now?', state: 'waiting' },
+    { wp: 'WP-OPCOMPILE5', title: 'The soldiers\' motion programs smaller, and the last freeze named', link: '/?scenario=pasture&quality=high&shaderStats=1',
+      steps: ['Clear the browser\'s shader cache (or use a fresh profile) and open the link; keep the console open.',
+        'fire.shaderStats(): note operator:near:motion and standIn:operator:motion (their vertex sizes about 51 900 and 26 100 characters now, 56 600 and 30 500 before) and their times against 25 s and 18 s.',
+        'Around a minute in, watch for a frozen page: note every line \'[shaderStats] a frame of N ms after the first draw of: ... [draw buffers ...]\' (the programs and draw buffers named are what the page waited on).',
+        'Clear the shader cache again and open the link with &autoSolo=1 added: the same notes; the large programs (mat:..., the ground) should now show 0,-,- and their :motion twins -,1,2.',
+        'With &autoSolo=1, walk past the soldiers and the scenery: reflections on the metal and the wet ground and the motion blur look as before (a reflection a little less sharp on a textured surface is expected).'],
+      answer: 'How long do the motion twins take now, which stall lines appear at the minute mark, and does &autoSolo=1 remove them without a visible change?', state: 'waiting' },
   ],
   'FEAT-514': [
     { wp: 'WP-MEASURE', title: 'A ruler beside him and his measurements in the Rig, drawn on him', link: '/?mode=rig&ruler=1&measure=waist',
