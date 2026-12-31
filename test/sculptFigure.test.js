@@ -155,7 +155,8 @@ test('weather masks: per region and channel on his material; the mud as the firs
   assert.deepEqual(f.mat.userData.uMud.value, [0.9, 0.4, 0.1, 0.7]);
   assert.ok(Math.abs(W.get('footR', 'mud') - 0.9) < 1e-6 && Math.abs(W.get('shinL', 'mud') - 0.4) < 1e-6 && Math.abs(W.get('chest', 'mud') - 0.1) < 1e-6);
   // the shader reads them (one program: the same chunks for every figure)
-  const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <beginnormal_vertex>\n#include <begin_vertex>', fragmentShader: ['common', 'color_fragment', 'roughnessmap_fragment', 'metalnessmap_fragment', 'lights_physical_fragment', 'emissivemap_fragment', 'aomap_fragment', 'normal_fragment_maps'].map((k) => `#include <${k}>`).join('\n') };
+  // (WP-SKINNING 55bb7605c: his programs carry three's skinning chunks, which operator/dqSkin.js patches round)
+  const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <skinning_pars_vertex>\n#include <beginnormal_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>', fragmentShader: ['common', 'color_fragment', 'roughnessmap_fragment', 'metalnessmap_fragment', 'lights_physical_fragment', 'emissivemap_fragment', 'aomap_fragment', 'normal_fragment_maps'].map((k) => `#include <${k}>`).join('\n') };
   f.mat.onBeforeCompile(sh);
   assert.ok(/wxSurf\(vObj/.test(sh.fragmentShader) && /skinDetail\(p\)/.test(sh.fragmentShader) && sh.uniforms.uWx && sh.uniforms.uScA);
   assert.equal(f.mat.customProgramCacheKey(), new OperatorFigure(A).mat.customProgramCacheKey());

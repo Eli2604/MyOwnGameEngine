@@ -144,7 +144,8 @@ test('on the figure: his shirt and trousers fitted to the heavy man follow his b
   for (let i = 0; i < 60; i++) f.update(1 / 30);
   assert.equal(U[4], 0, 'stood up: back');
   // the cloth's program: the soft skin spliced in
-  const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>\n#include <defaultnormal_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <normal_fragment_maps>' };
+  // (WP-SKINNING 55bb7605c: his programs carry three's skinning chunks, which operator/dqSkin.js patches round)
+  const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <skinning_pars_vertex>\n#include <skinbase_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\n#include <defaultnormal_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <normal_fragment_maps>' };
   clothMaterial({ t: 'tshirt', mat: 'cotton', col: '#888888' }).onBeforeCompile(sh);
   assert.ok(/attribute vec4 aJig/.test(sh.vertexShader) && /fpBand\(aBind\.y\)/.test(sh.vertexShader) && sh.uniforms.uJig && sh.uniforms.uPress && sh.uniforms.uFol);
   f.dispose?.();

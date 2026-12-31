@@ -4718,8 +4718,9 @@ CLIPS._rest = [1, () => freeHands(stance(pose0()), [0.23, 0.93, 0.03], [-0.23, 0
 // at the sides and a breath; walking with them swinging loose. Not the soldier's stance nor his fists up (the unarmed idle is
 // the guard): OperatorFigure.clipName plays these for idle and walk when he is calm, CALM_AS)
 // (the hands out past the hips (x 0.3): nearer in (0.21, 0.23), a woman's wider hips took the arms behind them, the hands
-// seen at her back; below the arm's reach, so the arms hang straight)
-export const CALM_HANDS = { l: [0.3, 0.8, 0.06], r: [-0.3, 0.8, 0.06], lPole: [1, -0.3, -0.6], rPole: [-1, -0.3, -0.6], swing: 0.13 };
+// seen at her back; below the arm's reach, so the arms hang straight; WP-SUITEFIX4: x 0.32, at 0.3 the elbows' sleeves
+// pressed 1-2 cm into the pirate's sash and baldric at his waist's sides, test/kitFix.test.js, test/pirateKit.test.js)
+export const CALM_HANDS = { l: [0.32, 0.8, 0.06], r: [-0.32, 0.8, 0.06], lPole: [1, -0.3, -0.6], rPole: [-1, -0.3, -0.6], swing: 0.13 };
 CLIPS.calmIdle = [IDLE.period, (t, u) => {
   const H = CALM_HANDS, p = freeHands(pose0(), H.l.slice(), H.r.slice(), H.lPole, H.rPole), f = TAU * u;
   p.chest = [IDLE.chest * sin(f), 0, 0]; p.spine = [IDLE.spine * sin(f), 0, 0]; p.head = [IDLE.headPitch * sin(f), IDLE.headYaw * sin(f + 0.9), 0];
