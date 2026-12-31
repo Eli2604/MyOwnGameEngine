@@ -1072,6 +1072,13 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **A library object whose mesh could not be read shows its bare voxels until the scene is built again**
   (render/statue.js): it does not try again when its files come later (a dev server that was down, a file not in the
   project). The entries read ahead for a scene now find their files (objects/modelStore.js files, WP-PARKS3). (WP-PARKS3)
+- **The ground under a park's shrubs is litter where they are thick**: the forest floor (render/forestFloor.js
+  canopyOf) counts every leaf voxel over a column, a shrub's hidden ones too, so under a dense shrub the turf is drawn
+  as leaf litter in ragged patches, as under a tree's crown. (WP-PARKS4)
+- **The ground carried past the box's sides is the edge columns' alone** (render/worldSurface.js setLandAround): what
+  stands at the edge (a wall, a building) is not carried on, and two areas side by side each carry their ground to
+  their own side only; a place whose land round it is not its own ground (open water, `view.around`) is closed as
+  before. (WP-PARKS4)
 - **The parks' detail is the ground's metre**: the walks, the track, the pond and the pitches are painted on the city's
   terrain at its 1 m cell, so a curve or an ellipse is stepped and a pitch has no white lines; the pond is a metre down,
   filled as the terrain's water fills. (WP-PARKS1)

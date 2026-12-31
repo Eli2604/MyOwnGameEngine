@@ -4333,6 +4333,11 @@ export const CHECKS = {
       steps: ['Open the link in a fresh browser profile (or after clearing the site\'s data) and wait for the park.',
         'Look along the park\'s edges and at the four corners round the crossing of its walks: shrubs and flower beds stand there.'],
       answer: 'Do the shrubs and flower beds show as plants, with no flat pale-blue patches where they stand?', state: 'waiting' },
+    { wp: 'WP-PARKS4', title: 'No sky through the ground: the park\'s lawn under its shrubs and flower beds, the small ground\'s edges', link: '/?scenario=portCity&place=park0&time=11:00&quality=high',
+      steps: ['Open the link and wait for the park; look at the shrubs along its edges and the flower beds round the crossing of its walks.',
+        'Open `/?scenario=parkCity&place=park-large&quality=high` and look at its shrubs and beds the same way.',
+        'Open `/?project=church&quality=high` (no such project: the page\'s small ground stays) and look along the edges of the square of ground.'],
+      answer: 'Is the lawn whole under the shrubs and flower beds, and the small ground level with the land round it, with no sky-blue patches or gaps?', state: 'waiting' },
   ],
   'FEAT-478': [
     { wp: 'WP-FLYTHROUGH', title: 'The Park city\'s fly-through: over the roofs, down to the square, through the three parks, the crowd life', link: '/?scenario=parkCity&time=11:00&quality=high',
