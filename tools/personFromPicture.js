@@ -230,25 +230,55 @@ async function subjectShot(st) {
   x.fillText(String(st.found ?? '').slice(0, 150), 20, T.height - 12);
   return c.toDataURL('image/png');
 }
-/** The operator's figure of an agent (the blank person shaped, or dressed): his kit, his looks and clothes, his body. */
+/**
+ * The operator's figure of an agent (the blank person shaped, or dressed): his kit, his looks and clothes, his body.
+ * As the design pictures make theirs (editor/designedThumb.js figureScene, WP-DESIGNTHUMBS3): his bare body awaited before he
+ * is built, the soldier's kit stripped, his garments at the near rung on his bare body with the painted clothes off, stepped
+ * until they are drawn. Before, 30 frames were stepped whatever was in, so on a fresh page he was pictured in the soldier's
+ * painted camouflage, not the blank person in his clothes. Not dressed in time: no picture (an error), not the camouflage.
+ */
 async function agentFigure(agent) {
-  const { loadOperatorAssets, OperatorFigure } = await import('../src/operator/rig.js');
-  const { dressFigure } = await import('../src/render/people.js');
-  const { ownBody } = await import('../src/sim/body.js');
-  const { normalizeAgent } = await import('../src/ai/agents.js');
+  const t0 = performance.now();
+  const [{ loadOperatorAssets, OperatorFigure, loadAnatAssets }, { dressFigure }, { ownBody }, { normalizeAgent }, { stripKit }, { hairPending }, { drapesPending, dressedNow, prefetchAnat, paintedOn }, { DESIGNED, dressForPicture, pictureCloth }] = await Promise.all([
+    import('../src/operator/rig.js'),
+    import('../src/render/people.js'),
+    import('../src/sim/body.js'),
+    import('../src/ai/agents.js'),
+    import('../src/render/bareFigure.js'),
+    import('../src/operator/hairGroom.js'),
+    import('../src/operator/clothFigure.js'),
+    import('../src/editor/designedThumb.js'),
+  ]);
+  const D = DESIGNED;
   const A = await loadOperatorAssets({ lod: 'game', sync: true });
+  const left = () => Math.max(0, D.settle.maxSec * 1000 - (performance.now() - t0));
+  await Promise.race([prefetchAnat(loadAnatAssets, A.lod ?? 'game').catch(() => null), new Promise((ok) => setTimeout(ok, left()))]);
   const a = normalizeAgent(agent);
   S.fig?.dispose?.();
   const f = new OperatorFigure(A, { zones: false, loadout: 'unarmed' });
-  f.autoFlash = false;
+  f.autoDetail = false;
+  stripKit(f, A);
   if (a.kit) f.setLoadout(a.kit);
   dressFigure(f, a);
   if (ownBody(a.body)) f.setBody(a.body);
+  dressForPicture(f, D, paintedOn);
   f.play('idle', { force: true });
-  // (a few frames: his clothes draped and settled before the picture)
-  for (let i = 0; i < 30; i++) {
-    f.update(1 / 30);
+  // (ok: his garments drawn on his bare body; or none yet (the shaped blank person, step 6) and nothing painted on him)
+  const shown = (P) => P.ok || (P.garments === 0 && !P.painted);
+  // (stepped until his hair and clothes are in, drawn on his bare body, nothing painted; then a few frames more)
+  let settled = null;
+  for (let k = 0; ; k++) {
+    f.update(D.settle.dt);
+    if (f.cloth?.cloth && (f.cloth.tier !== (D.cloth?.tier ?? 0) || (f.cloth.items.length && !f.cloth.bare && !f.cloth.dressing))) dressForPicture(f, D, paintedOn);
     await new Promise((r) => setTimeout(r, 20));
+    const inNow = k >= D.settle.minFrames && !hairPending() && !drapesPending() && !f.hair?.waiting && !f.cloth?.dressing && dressedNow(f) && shown(pictureCloth(f));
+    if (inNow) settled ??= k;
+    if ((settled != null && k - settled >= D.settle.afterFrames) || performance.now() - t0 > D.settle.maxSec * 1000) break;
+  }
+  const dressed = dressForPicture(f, D, paintedOn);
+  if (!shown(dressed)) {
+    f.dispose?.();
+    throw new Error(`the person not dressed in ${D.settle.maxSec} s: cloth ${JSON.stringify(dressed)}`);
   }
   f.group.updateMatrixWorld(true);
   S.fig = f;
