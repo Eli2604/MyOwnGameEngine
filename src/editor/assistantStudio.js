@@ -151,6 +151,7 @@ export const studioMethods = {
     const TV = await import('../sim/teethVary.js');
     const { JEWELLERY } = await import('../ai/agentKit.js');
     const HM = await import('../sim/hairMask.js');
+    const MS = await import('../sim/measure.js');
     return {
       // (FEAT-355: age in years: sim/ageYears.js, src/files/rules/ageYears.json)
       looks: Object.fromEntries(Object.entries(LOOKS).map(([k, f]) => [k, k === 'age' ? { label: 'Age (years: grey, lined, sagging as he ages)', value: AY.yearsOf(f.value), min: AY.AGE_YEARS.from, max: AY.AGE_YEARS.to } : { label: f.label, value: f.value, ...(f.options ? { options: f.options } : {}), ...(f.min !== undefined ? { min: f.min, max: f.max } : {}) }])),
@@ -159,6 +160,8 @@ export const studioMethods = {
       garments: { templates: Object.fromEntries(Object.entries(P.CLOTH_TEMPLATES).map(([k, t]) => [k, t.label])), cloths: P.CLOTH_MATERIAL_KEYS, prints: P.PRINTS },
       dogBreeds: Object.fromEntries(Object.entries(BREEDS).map(([k, b]) => [k, b.label])),
       bones: Object.fromEntries(Object.entries(BODY_FIELDS).map(([k, f]) => [k, { label: f.label, min: f.min, max: f.max }])),
+      // (FEAT-514, WP-MEASURE: his girths and lengths, sim/measure.js, src/files/rules/measure.json)
+      measurements: { use: 'designBody { measurements: { <key>: cm } }: his body sized to them (his sliders moved: the height by the long bones, the head by its size, the frame\'s widths, the waist by his fatness; a target out of reach: the nearest, said); designBody { measure: true } (or measurements given): his measurements (cm) read from his body at rest in its result', sizable: MS.SIZABLE, all: Object.fromEntries(MS.MEASURE_KEYS.map((k) => [k, { label: MS.measureDef(k).label, kind: MS.GIRTHS[k] ? 'girth' : 'length', ...(MS.measureDef(k).sex ? { sex: MS.measureDef(k).sex } : {}) }])), averages: { source: MS.MEASURE.reference.source, male: Object.fromEntries(Object.entries(MS.MEASURE.reference.male).map(([k, v]) => [k, v[0]])), female: Object.fromEntries(Object.entries(MS.MEASURE.reference.female).map(([k, v]) => [k, v[0]])) } },
       // (FEAT-368: the head jewellery library and the face's scars, sim/headJewellery.js, sim/faceScars.js)
       jewellery: { use: 'looks.jewellery: a list of model ids (one a kind\'s place; "id@point" at a point of its kind\'s points, e.g. "ring-signet@indexR1", "wrist-cuff@wristR"; "id:metal" for its own metal; several rings at once, one entry a finger, e.g. ["ring-band@indexL1", "ring-signet@middleL1", "ring-stone@ringL1"]; "~over" or "~under" after a necklace, bracelet or arm band: worn over the clothes, on them, or under them, tucked and hidden where they cover it, e.g. "neck-pendant~under", "wrist-cuff@wristR~over"; else its kind\'s way: layers; in the hair (FEAT-459): haircrown, hairband, hairclip at its points, hairtie round a ponytail, bun or braids, the hair pressed under them) and the old kinds; looks.metal over the models\' own', layers: HJ.JEWEL_LAYERS.kinds, points: Object.fromEntries(Object.entries(HJ.JEWEL_KINDS).filter(([, K]) => K.points).map(([k, K]) => [k, K.points])), kinds: Object.fromEntries(Object.entries(HJ.JEWEL_KINDS).map(([k, K]) => [k, Object.fromEntries(K.models.map((id) => [id, HJ.jewelName(id)]))])), metals: Object.keys(HJ.JEWEL_METALS), oldKinds: Object.keys(JEWELLERY) },
       // (FEAT-417: where hair grows, painted per zone: sim/hairMask.js, src/files/rules/hairMask.json; paintHair, setHairZone)
@@ -728,10 +731,28 @@ export const studioPlans = {
         }
       }
     }
-    if (!did.length) throw new Error(`Nothing to design${left.length ? ` (not taken: ${left.join(', ')})` : ''}: give a design, random, bones, build, fat, muscle, fatRegions, age, posture, asym or skin.`);
+    // (FEAT-514, WP-MEASURE: sized to measurements (cm) on his body's meshes, sim/measure.js solveSizing, operator/measureFig.js;
+    // measure: his measurements read back in the result)
+    let kit = null;
+    if (a.measurements || a.measure) {
+      const MS = await import('../sim/measure.js');
+      const MF = await import('../operator/measureFig.js');
+      kit = { MS, MF, ...(await MF.measureKit()) };
+      const goal = {};
+      for (const [k, v] of Object.entries(a.measurements ?? {})) if (MS.SIZABLE.includes(k) && Number.isFinite(+v) && +v > 0) goal[k] = +v;
+      else left.push(`measurements.${k}`);
+      if (Object.keys(goal).length) {
+        const S = MS.solveSizing(B, goal, MF.assetsMeasurer(kit.A, { head: kit.head }));
+        B = S.body;
+        const miss = Object.entries(S.off).filter(([, d]) => Math.abs(d) > MS.MEASURE.solve.tolCm);
+        did.push(`sized to ${Object.entries(goal).map(([k, v]) => `${k} ${v} cm`).join(', ')}${miss.length ? ` (the nearest he can be: ${miss.map(([k, d]) => `${k} ${d > 0 ? '+' : ''}${d} cm`).join(', ')})` : ''}`);
+      } else if (a.measure) did.push('measured');
+    }
+    if (!did.length) throw new Error(`Nothing to design${left.length ? ` (not taken: ${left.join(', ')})` : ''}: give a design, random, bones, build, fat, muscle, fatRegions, age, posture, asym, skin, measurements or measure.`);
     T.lib[i] = normalizeAgent({ ...A, body: B });
     const stats = D.physicsText(T.lib[i].body);
-    return { summary: `${name}’s body: ${did.join('; ')}${left.length ? ` (not taken: ${left.join(', ')})` : ''} → ${stats}`, result: { stature: r2(D.stature(T.lib[i].body)), physics: stats } };
+    const measurements = kit ? kit.MS.measureNumbers(kit.MF.measureAssets(kit.A, T.lib[i].body, { head: kit.head })) : undefined;
+    return { summary: `${name}’s body: ${did.join('; ')}${left.length ? ` (not taken: ${left.join(', ')})` : ''} → ${stats}${measurements ? ` · ${['height', 'chest', 'waist', 'hips', 'headCirc'].filter((k) => measurements[k]).map((k) => `${k} ${measurements[k]} cm`).join(', ')}` : ''}`, result: { stature: r2(D.stature(T.lib[i].body)), physics: stats, ...(measurements ? { measurements } : {}) } };
   },
   async sculptBody(a, T, live) {
     const { normalizeAgent } = await import('../ai/agents.js');

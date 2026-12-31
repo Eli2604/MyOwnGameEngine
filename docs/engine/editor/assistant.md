@@ -138,7 +138,9 @@ gives an object's parameters with their options and ranges; `screenshot` a JPEG 
 - *People*: `newAgent` (a copy of another agent or a preset; a dog of a breed); `designBody`
   (`sim/bodyDesign.js`'s handles: a design or a random body, the skeleton's factors, build and definition,
   body fat, muscle per group, fat per region, age, posture, asymmetry, the skin's veins, tendons and scars, and the
-  head skin's stiffness `skin.stiffness`, his body's `headSkin` as the 🙂 Head tab's slider sets it: WP-SAVEUNIFORM);
+  head skin's stiffness `skin.stiffness`, his body's `headSkin` as the 🙂 Head tab's slider sets it: WP-SAVEUNIFORM;
+  `measurements` (cm: waist, headCirc, height, chest, hips…) his body sized to them, `measure` his measurements in the
+  result, FEAT-514: [the body › Measurements](../people/body.md#measurements-the-ruler-and-the-tape-feat-514));
   `sculptBody` (the Rig's sculpt brushes at a bone seen from a side, dabs along a line, mirrored);
   `setAgentLooks` (looks, groom merged region by region, face sliders; a dog's fields) and `listLooks`
   (every field, slider, template, cloth, print and breed with its range); `dressAgent` (garments from their

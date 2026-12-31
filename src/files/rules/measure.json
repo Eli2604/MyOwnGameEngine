@@ -1,0 +1,581 @@
+{
+  "_": "Body measurements (FEAT-514 WP-MEASURE; sim/measure.js, operator/measureFig.js, rig/measurePanel.js). girths: the tape round the body's section (the convex hull of the section's points: a tape bridges the hollows) at a plane across the axis (two joints of the rig's layout; 'up' the vertical), through the vertices skinned to bones; its place a fraction (at) of those vertices' extent along the axis (extentBones: another set's), or the narrowest (mode min) or widest (mode max) over a range of it; tilt: the plane's front lower (radians, the head's tape over the brow); side R or L: one limb's; sex: a sex's own (under-bust: a woman's). lengths: kind height (the body's top over the floor), chain (a sum of joint-to-joint segments: straight whatever the pose), between (two joints), crotch (the lowest of the bones' vertices within band of his middle), levels (a joint down to a girth's level), extent (a girth's loop along x or z), reach (a bone's farthest vertex from its joint; span: its extent front to back); add (m) on top. solve: the knob each measurement typed in moves (sim/measure.js knob), its step (probe: the slope read over half of it, the step scaled by it), the measurements' order, the tolerance (cm), the passes (Gauss-Newton steps) and the damping to start from. reference: the averages compared to (cm), with the normal ranges the tests hold the average man and woman to. ruler: the length scale's marks and place.",
+  "girths": {
+    "headCirc": {
+      "label": "Head circumference",
+      "bones": [
+        "head"
+      ],
+      "axis": [
+        "neck",
+        "head"
+      ],
+      "mode": "max",
+      "range": [
+        0.6,
+        0.85
+      ],
+      "tilt": 0.12,
+      "solve": "head"
+    },
+    "neck": {
+      "label": "Neck",
+      "bones": [
+        "neck",
+        "head"
+      ],
+      "axis": [
+        "neck",
+        "head"
+      ],
+      "span": "joints",
+      "mode": "min",
+      "range": [
+        0.3,
+        0.65
+      ],
+      "tilt": 0.35,
+      "solve": "neckW"
+    },
+    "chest": {
+      "label": "Chest",
+      "bones": [
+        "chest"
+      ],
+      "axis": [
+        "chest",
+        "up"
+      ],
+      "mode": "max",
+      "range": [
+        0.2,
+        0.45
+      ],
+      "solve": "torsoW"
+    },
+    "underBust": {
+      "label": "Under-bust",
+      "bones": [
+        "chest",
+        "spine"
+      ],
+      "axis": [
+        "spine",
+        "up"
+      ],
+      "extentBones": [
+        "chest"
+      ],
+      "at": 0.06,
+      "sex": "female"
+    },
+    "waist": {
+      "label": "Waist (narrowest)",
+      "bones": [
+        "hips",
+        "spine",
+        "chest"
+      ],
+      "axis": [
+        "hips",
+        "up"
+      ],
+      "extentBones": [
+        "spine"
+      ],
+      "mode": "min",
+      "range": [
+        0.05,
+        0.9
+      ],
+      "solve": "fatness"
+    },
+    "hips": {
+      "label": "Hips (widest)",
+      "bones": [
+        "hips",
+        "thighR",
+        "thighL"
+      ],
+      "axis": [
+        "hips",
+        "up"
+      ],
+      "extentBones": [
+        "hips"
+      ],
+      "mode": "max",
+      "range": [
+        0.05,
+        0.6
+      ],
+      "solve": "hips"
+    },
+    "upperArm": {
+      "label": "Upper arm",
+      "bones": [
+        "upperArmR"
+      ],
+      "axis": [
+        "upperArmR",
+        "foreArmR"
+      ],
+      "at": 0.4,
+      "solve": "upperArmW"
+    },
+    "wrist": {
+      "label": "Wrist",
+      "bones": [
+        "foreArmR"
+      ],
+      "axis": [
+        "foreArmR",
+        "handR"
+      ],
+      "span": "joints",
+      "at": 0.72,
+      "solve": "foreArmW"
+    },
+    "thigh": {
+      "label": "Thigh",
+      "bones": [
+        "thighR"
+      ],
+      "axis": [
+        "thighR",
+        "shinR"
+      ],
+      "mode": "max",
+      "range": [
+        0.05,
+        0.4
+      ],
+      "solve": "thighW"
+    },
+    "calf": {
+      "label": "Calf",
+      "bones": [
+        "shinR"
+      ],
+      "axis": [
+        "shinR",
+        "footR"
+      ],
+      "mode": "max",
+      "range": [
+        0.1,
+        0.6
+      ],
+      "solve": "shinW"
+    },
+    "ankle": {
+      "label": "Ankle",
+      "bones": [
+        "shinR",
+        "footR"
+      ],
+      "axis": [
+        "shinR",
+        "footR"
+      ],
+      "span": "joints",
+      "at": 0.78
+    }
+  },
+  "lengths": {
+    "height": {
+      "label": "Height",
+      "kind": "height",
+      "solve": "height"
+    },
+    "shoulderWidth": {
+      "label": "Shoulder width",
+      "kind": "between",
+      "joints": [
+        "upperArmR",
+        "upperArmL"
+      ],
+      "add": -0.03,
+      "solve": "shoulders"
+    },
+    "arm": {
+      "label": "Arm (shoulder to wrist)",
+      "kind": "chain",
+      "joints": [
+        "upperArmR",
+        "foreArmR",
+        "handR"
+      ],
+      "add": 0.065,
+      "solve": "arm"
+    },
+    "insideLeg": {
+      "label": "Inside leg",
+      "kind": "crotch",
+      "bones": [
+        "hips"
+      ],
+      "band": 0.04
+    },
+    "backLength": {
+      "label": "Back length (nape to waist)",
+      "kind": "levels",
+      "from": "joint",
+      "joint": "neck",
+      "to": "waist",
+      "add": 0.07
+    },
+    "headLength": {
+      "label": "Head length",
+      "kind": "extent",
+      "girth": "headCirc",
+      "along": "z"
+    },
+    "headBreadth": {
+      "label": "Head breadth",
+      "kind": "extent",
+      "girth": "headCirc",
+      "along": "x"
+    },
+    "handLength": {
+      "label": "Hand length",
+      "kind": "reach",
+      "joint": "handR",
+      "bones": [
+        "handR"
+      ],
+      "solve": "hand",
+      "add": 0.01
+    },
+    "footLength": {
+      "label": "Foot length",
+      "kind": "reach",
+      "joint": "footR",
+      "bones": [
+        "footR"
+      ],
+      "span": true,
+      "solve": "foot"
+    }
+  },
+  "search": {
+    "steps": 12
+  },
+  "solve": {
+    "tolCm": 0.5,
+    "passes": 8,
+    "damping": 0.01,
+    "order": [
+      "height",
+      "headCirc",
+      "shoulderWidth",
+      "arm",
+      "handLength",
+      "footLength",
+      "neck",
+      "chest",
+      "hips",
+      "waist",
+      "upperArm",
+      "wrist",
+      "thigh",
+      "calf"
+    ],
+    "knobs": {
+      "height": {
+        "kind": "bones",
+        "fields": "heightOn",
+        "min": 0.8,
+        "max": 1.2
+      },
+      "head": {
+        "kind": "bone",
+        "field": "head"
+      },
+      "neckW": {
+        "kind": "bone",
+        "field": "neckW"
+      },
+      "torsoW": {
+        "kind": "bone",
+        "field": "torsoW"
+      },
+      "hips": {
+        "kind": "bone",
+        "field": "hips"
+      },
+      "shoulders": {
+        "kind": "bone",
+        "field": "shoulders"
+      },
+      "arm": {
+        "kind": "bones",
+        "fields": [
+          "upperArm",
+          "foreArm"
+        ],
+        "min": 0.8,
+        "max": 1.2
+      },
+      "hand": {
+        "kind": "bone",
+        "field": "hand"
+      },
+      "foot": {
+        "kind": "bone",
+        "field": "foot"
+      },
+      "upperArmW": {
+        "kind": "bone",
+        "field": "upperArmW"
+      },
+      "foreArmW": {
+        "kind": "bone",
+        "field": "foreArmW"
+      },
+      "thighW": {
+        "kind": "bone",
+        "field": "thighW"
+      },
+      "shinW": {
+        "kind": "bone",
+        "field": "shinW"
+      },
+      "fatness": {
+        "kind": "fatness"
+      }
+    },
+    "probe": {
+      "height": 0.03,
+      "head": 0.04,
+      "neckW": 0.06,
+      "torsoW": 0.05,
+      "hips": 0.05,
+      "shoulders": 0.04,
+      "arm": 0.04,
+      "hand": 0.04,
+      "foot": 0.04,
+      "upperArmW": 0.06,
+      "foreArmW": 0.06,
+      "thighW": 0.06,
+      "shinW": 0.06,
+      "fatness": 0.12
+    }
+  },
+  "reference": {
+    "source": "ANSUR II (US Army anthropometric survey 2012; Gordon et al. 2014, NATICK/TR-15/007): the means of 4082 men and 1986 women, rounded; the natural waist and the hand and foot lengths after the same survey's tables; the normal ranges here about the 2nd to the 98th percentile, widened by 3 % for a drawn body's surface (the soldier's clothes and boots on the mesh).",
+    "male": {
+      "height": [
+        176,
+        160,
+        192
+      ],
+      "headCirc": [
+        57,
+        53.5,
+        61
+      ],
+      "neck": [
+        40,
+        34,
+        46
+      ],
+      "chest": [
+        104,
+        86,
+        124
+      ],
+      "waist": [
+        89,
+        72,
+        112
+      ],
+      "hips": [
+        102,
+        88,
+        118
+      ],
+      "upperArm": [
+        33,
+        26,
+        40
+      ],
+      "wrist": [
+        17.5,
+        15,
+        20
+      ],
+      "thigh": [
+        60,
+        48,
+        72
+      ],
+      "calf": [
+        39,
+        33,
+        45
+      ],
+      "ankle": [
+        24,
+        19,
+        28
+      ],
+      "shoulderWidth": [
+        41,
+        36,
+        46
+      ],
+      "arm": [
+        61,
+        54,
+        68
+      ],
+      "insideLeg": [
+        83,
+        72,
+        94
+      ],
+      "backLength": [
+        47,
+        38,
+        56
+      ],
+      "headLength": [
+        20,
+        18,
+        22.5
+      ],
+      "headBreadth": [
+        15.5,
+        13.5,
+        17.5
+      ],
+      "handLength": [
+        19.5,
+        17,
+        22
+      ],
+      "footLength": [
+        27,
+        24,
+        31
+      ]
+    },
+    "female": {
+      "height": [
+        163,
+        149,
+        177
+      ],
+      "headCirc": [
+        55,
+        51.5,
+        58.5
+      ],
+      "neck": [
+        33,
+        29,
+        38
+      ],
+      "chest": [
+        94,
+        79,
+        112
+      ],
+      "underBust": [
+        80,
+        66,
+        96
+      ],
+      "waist": [
+        79,
+        62,
+        100
+      ],
+      "hips": [
+        102,
+        86,
+        120
+      ],
+      "upperArm": [
+        29,
+        23,
+        37
+      ],
+      "wrist": [
+        15.2,
+        13.2,
+        17.5
+      ],
+      "thigh": [
+        60,
+        48,
+        72
+      ],
+      "calf": [
+        37,
+        31,
+        43
+      ],
+      "ankle": [
+        22,
+        18,
+        26
+      ],
+      "shoulderWidth": [
+        36.5,
+        32,
+        41
+      ],
+      "arm": [
+        56,
+        49,
+        63
+      ],
+      "insideLeg": [
+        77,
+        67,
+        88
+      ],
+      "backLength": [
+        42,
+        34,
+        50
+      ],
+      "headLength": [
+        19,
+        17,
+        21.5
+      ],
+      "headBreadth": [
+        14.9,
+        13,
+        17
+      ],
+      "handLength": [
+        18,
+        16,
+        20.5
+      ],
+      "footLength": [
+        24.5,
+        21.5,
+        28.5
+      ]
+    }
+  },
+  "ruler": {
+    "at": [
+      0.62,
+      0,
+      0.12
+    ],
+    "minorCm": 1,
+    "majorCm": 10,
+    "inchLabel": 6,
+    "overM": 0.1,
+    "minM": 1,
+    "width": 0.05,
+    "depth": 0.012
+  }
+}

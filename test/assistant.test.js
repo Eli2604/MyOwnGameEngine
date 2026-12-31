@@ -515,6 +515,14 @@ test('the studio (PLAN3 FR): its lists are the engine’s; a scene from nothing;
   assert.equal(agent('Mara').body.headSkin.stiffness, 1.8);
   assert.match(hs.summary, /head skin stiffness ×1\.8/);
   assert.equal(agent('Mara').body.layers.skin.scars.length, 1, 'the rest of his skin as it was');
+  // (FEAT-514, WP-MEASURE: her body sized to a measurement on its meshes, read back; listLooks lists them)
+  const ms = await api.call('designBody', { name: 'Mara', measurements: { waist: 78, nope: 3 }, apply: true });
+  assert.ok(ms.applied, ms.error);
+  assert.ok(Math.abs(ms.measurements.waist - 78) <= 0.5 && ms.measurements.headCirc > 50, JSON.stringify(ms.measurements));
+  assert.match(ms.summary, /sized to waist 78 cm.*not taken: measurements\.nope/);
+  assert.equal(agent('Mara').body.preset, 'woman', 'her own body sized, not another');
+  const lm = await api.call('listLooks');
+  assert.ok(lm.measurements.sizable.includes('headCirc') && lm.measurements.all.underBust.sex === 'female' && lm.measurements.averages.male.waist > 80);
   // the sculpt's brushes: a preview here (they need the Rig's figure)
   const sc = await api.call('sculptBody', { name: 'Mara', strokes: [{ brush: 'inflate', at: 'upperArmL', dabs: 3 }] });
   assert.ok(sc.preview && /inflate at upperArmL ×3/.test(sc.summary), sc.error);
