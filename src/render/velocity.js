@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import RULES from '../files/rules/taa.json' with { type: 'json' };
 import SSR_R from '../files/rules/ssr.json' with { type: 'json' };
 import { programSettled } from './gpuAdapter.js';
+import { floatAttributes } from './drawLayout.js';
+import { copyPatches, patchShader, patchesOf } from './shaderPatch.js';
+import COMPILE from '../files/rules/shaderCompile.json' with { type: 'json' };
 
 /**
  * The velocity target (FEAT-339, AAA roadmap A2; docs/engine/rendering/temporal-aa.md): every program drawn into the
@@ -63,6 +66,11 @@ import { programSettled } from './gpuAdapter.js';
  *                               into with the velocity while the SSR is on (render/ssr.js); ssrSkip(material) opts one out;
  *                               (WP-SSR2) its B and A the normal map's detail; ssrOwn(material) a blended surface with its
  *                               own trace (it clears the mask under it)
+ *   velocitySolo(m, makeTwin)   (WP-OPCOMPILE4) a large program (the figure's) drawn into the scene's target with its first
+ *                               output alone, its motion and material outputs by its twin (velocityTwin): ANGLE on D3D11
+ *                               compiled it again at its first draw with more, the page waiting (render/drawLayout.js)
+ *   (WP-OPCOMPILE5) shaderCompile.json motion.autoSolo (or ?autoSolo=1 for a visit): any other large lit program made solo
+ *                               at its first draw, its twin litTwin (autoSoloOf)
  */
 
 export const VEL_R = RULES.reactive;
@@ -759,6 +767,162 @@ function applyDrawBuffers(renderer, target) {
   gl.drawBuffers(bufs);
 }
 
+// ---- a large program drawn with its first output alone, its motion by a twin (WP-OPCOMPILE4) ----
+
+/**
+ * (WP-OPCOMPILE4, FEAT-337) A material whose program is too large to be compiled twice: ANGLE on D3D11 links a program's
+ * pixel shader for its first output alone and compiles it again, synchronously, at its first draw with more (the velocity's
+ * and the SSR's outputs), the page waiting about as long as its compile took (the figure's near program, ~40 s in the
+ * pasture on a Radeon 780M; render/drawLayout.js). Marked solo, it is drawn into the scene's target with its first output
+ * only (draw buffers [0, NONE, …]: the set its link foresaw), and right after, over the same pixels, its twin draws the
+ * motion and material outputs alone (draw buffers [NONE, 1, 2]): makeTwin(material) → a material skinned and moved as it
+ * is (the same vertex stage) with a fragment that writes nothing else (operator/shader.js makeOperatorMotion; its depth
+ * test LEQUAL, no depth written). The twin is compiled in the background as any program (render/asyncCompile.js: nothing
+ * drawn for it till it is in, marked late for the loading screen): meanwhile the figure's pixels keep the motion of what
+ * was drawn under them. Its integer attributes are given as floats before its first draw (render/drawLayout.js
+ * floatAttributes: ANGLE's other first-draw compile, the vertex input's).
+ *   velocitySolo(material, makeTwin)   marks it (makeTwin kept in its userData: its siblings copied from it keep it too)
+ *   velocityTwin(material)             its twin (made once), or null
+ */
+export function velocitySolo(material, makeTwin) {
+  if (material?.userData && typeof makeTwin === 'function') material.userData.velSolo = makeTwin;
+  return material;
+}
+const AUTO = new WeakMap(); // (WP-OPCOMPILE5: a material made solo at its first draw → its twin maker)
+const soloOf = (m) => (typeof m?.userData?.velSolo === 'function' && !Object.prototype.hasOwnProperty.call(m.userData, 'motionOf') ? m.userData.velSolo : AUTO.get(m) ?? null);
+
+// ---- (WP-OPCOMPILE5) any large lit program solo, its twin made here ----
+
+const AUTO_R = COMPILE.motion.autoSolo ?? {};
+/** Whether large programs are made solo at their first draw: the rules' motion.autoSolo.on, or ?autoSolo=1 / 0 for a visit. */
+export function autoSoloOn(search = globalThis.location?.search ?? '') {
+  const q = /[?&]autoSolo=([01])(?:&|$)/.exec(search);
+  return q ? q[1] === '1' : AUTO_R.on === true;
+}
+let autoOn = autoSoloOn();
+/** (the tests) switch it, → as it was */
+export function setAutoSolo(on) {
+  const was = autoOn;
+  autoOn = !!on;
+  return was;
+}
+const FRAG = new WeakMap(); // GL fragment shader → { chars, twinable } (installVelocity's shaderSource hook)
+// (three's blocks that discard under their own defines: the alpha test, the alpha hash, and any block three's numbers made dead
+// (its clipping planes' '#if 0 > 0' with none); a program with the alpha test or hash on is not twinned, nor one with clipping
+// planes (autoSoloOf: the material's and the renderer's))
+const OWN_DISCARDS = /^[ \t]*#(?:ifdef (?:USE_ALPHATEST|USE_ALPHAHASH)\b|if 0 > 0\s*$)/;
+const OWN_ON = /#define (?:USE_ALPHATEST|USE_ALPHAHASH)\b/;
+/** The text without three's discarding blocks (OWN_DISCARDS: from the line that opens one to its #endif). */
+function withoutOwnDiscards(t) {
+  const out = [];
+  let depth = 0;
+  for (const line of t.split('\n')) {
+    if (depth > 0) {
+      if (/^\s*#if/.test(line)) depth++;
+      else if (/^\s*#endif\b/.test(line)) depth--;
+      continue;
+    }
+    if (OWN_DISCARDS.test(line)) {
+      depth = 1;
+      continue;
+    }
+    out.push(line);
+  }
+  return out.join('\n');
+}
+/**
+ * A fragment text as handed over (before the velocity's hook): its length and whether a twin can stand for its outputs 1 and 2:
+ * nothing of its own discards (a pixel its program drops is one its twin would write: a cut-out leaf's motion over what is
+ * behind it), and it sets no reactivity of its own (velReactive: hair, feathers, a dithered fade; the twin's would be 0).
+ */
+export function twinableFragment(src) {
+  const t = withoutOwnDiscards(String(src ?? ''));
+  return !OWN_ON.test(src) && !SSR_NOT.test(t) && !/\bdiscard\b/.test(t) && !/\bvelReactive\s*=/.test(t) && !/\bgl_FragData\b|layout\s*\(\s*location\s*=\s*[1-9]/.test(t);
+}
+/**
+ * A material drawn into the scene's target for the first time: made solo (velocitySolo) when the rules say so (autoSoloOn), its
+ * program is in (three's current one) and large (its fragment motion.autoSolo.minFragment characters or more as handed over),
+ * it is three's lit standard or physical material, opaque, no alpha test, hash or coverage, every patch of it a patchShader
+ * one (render/shaderPatch.js: copied onto its twin), its fragment twinable; and its twin made (litTwin). Decided once a
+ * material. → the twin maker or null
+ */
+const DECIDED = new WeakSet();
+function autoSoloOf(renderer, material, object) {
+  if (!autoOn || !material || DECIDED.has(material) || !object?.isMesh) return null;
+  const prog = renderer.properties?.get?.(material)?.currentProgram;
+  if (!prog) return null;
+  DECIDED.add(material);
+  if (!(material.isMeshStandardMaterial) || material.clippingPlanes?.length || renderer.clippingPlanes?.length || material.transparent || material.alphaTest > 0 || material.alphaHash || material.alphaToCoverage || material.userData?.motionOf || material.userData?.noAutoSolo) return null;
+  // (a patch of its own not made by patchShader: not one a twin can copy)
+  const own = material.onBeforeCompile, P = patchesOf(material);
+  if (typeof own === 'function' && own !== THREE.Material.prototype.onBeforeCompile && (!P.length || P.includes('own'))) return null;
+  const f = FRAG.get(prog.fragmentShader);
+  if (!f || !f.twinable || f.chars < (AUTO_R.minFragment ?? Infinity)) return null;
+  AUTO.set(material, litTwin);
+  if (!velocityTwin(material)) {
+    AUTO.delete(material);
+    return null;
+  }
+  return litTwin;
+}
+/** The lit twin's fragment: the material's own roughness and metalness for the SSR (its maps' detail not read), nothing else. */
+export const LIT_TWIN_FRAG = `uniform float roughness;uniform float metalness;
+void main(){
+ gl_FragColor=vec4(0.);
+#if defined( VEL_MAT ) && !defined( SSR_SKIP )
+ velRough=roughness;velMetal=metalness;velSsr=1.;
+#endif
+}`;
+/**
+ * (WP-OPCOMPILE5) A lit material's motion twin (autoSoloOf): its own kind with its settings (three's copy: maps, colours,
+ * side, defines: the same vertex stage), its patches copied (each run on the twin; the twin's userData its source's behind
+ * its own, so what a patch reads there is the source's and what it writes the twin's), a fragment of the velocity's and
+ * material outputs alone (LIT_TWIN_FRAG), drawn LEQUAL a hair nearer, no depth written, compiled in the background with
+ * nothing in its place (userData.noStandIn, compileLate), as operator/shader.js makeOperatorMotion's. → the twin
+ */
+export function litTwin(src) {
+  const m = new src.constructor();
+  const ud = src.userData;
+  src.userData = {};
+  try {
+    m.copy(src);
+  } finally {
+    src.userData = ud;
+  }
+  m.userData = Object.create(ud ?? null, { standIn: { value: null, writable: true }, standInFirst: { value: null, writable: true }, velSolo: { value: null, writable: true } });
+  Object.assign(m.userData, { noStandIn: true, compileLate: true, motionOf: src });
+  m.name = `${src.name || src.type}:motion`;
+  copyPatches(src, m);
+  patchShader(m, 'motion', litTwinShader);
+  const key = src.customProgramCacheKey;
+  m.customProgramCacheKey = () => `${key.call(src)}~motion2`;
+  m.depthWrite = false;
+  m.depthFunc = THREE.LessEqualDepth;
+  m.polygonOffset = true;
+  [m.polygonOffsetFactor, m.polygonOffsetUnits] = COMPILE.motion.polygonOffset;
+  return m;
+}
+const litTwinShader = (sh) => {
+  sh.fragmentShader = LIT_TWIN_FRAG;
+};
+const TWINS = new WeakMap();
+export function velocityTwin(material) {
+  if (TWINS.has(material)) return TWINS.get(material);
+  const make = soloOf(material);
+  let twin = null;
+  try {
+    twin = make ? make(material) ?? null : null;
+  } catch (e) {
+    console.warn('[velocity] no motion twin for', material?.name, e?.message ?? e);
+  }
+  TWINS.set(material, twin);
+  if (twin) material.addEventListener?.('dispose', () => twin.dispose());
+  return twin;
+}
+// (the draw buffers by the outputs drawn: the rest NONE)
+const SOLO_OWN = [0], SOLO_TWIN = [1], SOLO_TWIN_MAT = [1, 2];
+const drawList = (gl, n, on) => Array.from({ length: n }, (_, i) => (on.includes(i) ? gl.COLOR_ATTACHMENT0 + i : gl.NONE));
+
 /**
  * The velocity on a WebGL2 renderer: the previous bones' binding, the hook on its context's
  * shaderSource (each program's vertex then its fragment, in that order, from three's WebGLProgram), its
@@ -775,15 +939,29 @@ export function installVelocity(renderer) {
   }
   const gl = renderer.getContext();
   const source = gl.shaderSource.bind(gl);
+  // (WP-OPCOMPILE2: each shader's type as it was made, kept here: asking the context (getShaderParameter SHADER_TYPE) was a
+  // round trip to the GPU process for every shader handed over, the page waiting behind whatever the GPU process was doing;
+  // a shader made before the hook, or by another path, is asked as before)
+  const types = new WeakMap();
+  if (typeof gl.createShader === 'function') {
+    const create = gl.createShader.bind(gl);
+    gl.createShader = (type) => {
+      const sh = create(type);
+      if (sh) types.set(sh, type);
+      return sh;
+    };
+  }
   let pending = false;
   gl.shaderSource = (shader, src) => {
     try {
-      const type = gl.getShaderParameter(shader, gl.SHADER_TYPE);
+      const type = types.get(shader) ?? gl.getShaderParameter(shader, gl.SHADER_TYPE);
       if (type === gl.VERTEX_SHADER) {
         const v = velocityVertex(src);
         pending = v.writes;
         src = v.src;
       } else {
+        // (WP-OPCOMPILE5: its size and whether a twin can stand for its outputs, for autoSoloOf; only while it is on)
+        if (autoOn) FRAG.set(shader, { chars: src.length, twinable: twinableFragment(src) });
         src = velocityFragment(src, pending);
         pending = false;
       }
@@ -802,6 +980,37 @@ export function installVelocity(renderer) {
     clear(color, depth, stencil);
     if (color) clearVelocity(renderer);
   };
+  // (WP-OPCOMPILE4: a solo material's draws, velocitySolo)
+  if (typeof renderer.renderBufferDirect === 'function') {
+    const rbd = renderer.renderBufferDirect;
+    renderer.renderBufferDirect = function (camera, scene, geometry, material, object, group) {
+      // (its geometry's integer attributes as floats before its first draw, the shadow pass's too: render/drawLayout.js; not for one
+      // made solo by autoSoloOf, whose geometry may be instanced or shared: its vertex input as it was)
+      if ((soloOf(object?.material) && !AUTO.has(object.material)) || (soloOf(material) && !AUTO.has(material))) floatAttributes(geometry);
+      // (WP-OPCOMPILE5: a large lit program made solo at its first draw into the scene's target, where the rules say so)
+      const make = soloOf(material) ?? (writes && autoOn && isVelocityTarget(this.getRenderTarget()) ? autoSoloOf(this, material, object) : null);
+      const target = make ? this.getRenderTarget() : null;
+      if (!make || !writes || !isVelocityTarget(target)) return rbd.call(this, camera, scene, geometry, material, object, group);
+      const n = target.textures.length;
+      // its own draw: its first output alone (the set its link foresaw: no second compile of its pixel shader here)
+      gl.drawBuffers(drawList(gl, n, SOLO_OWN));
+      try {
+        rbd.call(this, camera, scene, geometry, material, object, group);
+      } finally {
+        applyDrawBuffers(this, target);
+      }
+      // its motion and material outputs by its twin, over the same pixels (through the background compile's gate: drawn
+      // once its program is in, nothing meanwhile)
+      const twin = velocityTwin(material);
+      if (!twin) return;
+      gl.drawBuffers(drawList(gl, n, matWrites ? SOLO_TWIN_MAT : SOLO_TWIN));
+      try {
+        this.renderBufferDirect(camera, scene, geometry, twin, object, group);
+      } finally {
+        applyDrawBuffers(this, target);
+      }
+    };
+  }
   installed = renderer;
   renderer.velocityOn = true;
   try {

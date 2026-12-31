@@ -37,6 +37,7 @@ import * as THREE from 'three';
 import SKIN from '../files/rules/skin.json' with { type: 'json' };
 import { LIVE } from '../render/quality.js';
 import { eyeUniforms, EYE_UNIFORM_NAMES, EYE_VERT_DECL, EYE_FRAG_DECL, EYE_FRAG_FN, EYE_SPLICES, EYE_MH, EYE_KEY_GLSL } from './eyeShade.js';
+import { notFar, farElse, notNear } from '../render/shaderPatch.js';
 import { pigmentTexture, pigmentUniform, HB_MAP_ROWS, HB_MAP_N, PIGMENT, melStep, scatterProfile } from '../render/skinPigment.js';
 
 export const SKIN_RULES = SKIN;
@@ -440,6 +441,7 @@ vec3 a6PreInt(float nl0,float nl){float k=${f((P.width - 1) / P.width)},o=${f(0.
 // (A6, WP-SKIN7) the light through the thin parts from behind (skin.json transmission; WP-SKINTONE: vCurv.yzw the baked thinness's
 // weight tinted by his blood and melanin through that thickness, from the vertex stage: A6_VERT)
 vec3 a6Tr(vec3 L,vec3 N,vec3 V){return vCurv.yzw*pow(clamp(dot(V,-normalize(L+N*${f(TR.distortion)})),0.,1.),${f(TR.power)});}
+${notFar(`
 // (A6) a 3D cell pattern: the distance to the nearest of the jittered points of the 2x2x2 cells round p (0..~1)
 vec3 a6H3(vec3 p){return vec3(h31(p),h31(p+17.13),h31(p+31.71));}
 float a6Cell(vec3 p){vec3 i=floor(p),q=fract(p),o=step(.5,q)-1.;float d=8.;
@@ -495,7 +497,7 @@ vec2 a6EyeUV(vec2 uv){
  vec3 off=R*(hg/max(-dot(R,N),.25));
  vec2 d=vec2(dot(Tu,off),dot(Tv,off))/det;
  return uv+clamp(d,-.25,.25)*m;}
-// (A6) after the eyeball's surface (er the refracted uv's radius): the cornea's sharp highlight over the iris, the sclera's
+`)}// (A6) after the eyeball's surface (er the refracted uv's radius): the cornea's sharp highlight over the iris, the sclera's
 // broader; the limbal ring darker towards the eye's edge as seen
 void a6EyeAfter(float er){
  if(uA6.y<.5)return;
@@ -531,18 +533,20 @@ const WR = SKIN.eye.wetLine;
 export const A6_SPLICES = {
   fn: [
     // the iris through the cornea; the cornea's highlight and the limbal ring
-    ['void eyeSurf(){\n float er=length(vUV),an=atan(vUV.y,vUV.x);', 'void eyeSurf(){\n vec2 eUV=a6EyeUV(vUV);float er=length(eUV),an=atan(eUV.y,eUV.x);'],
+    // (WP-OPCOMPILE: on the far program (OP_FAR) the iris unmoved: its shift a fraction of a pixel there)
+    ['void eyeSurf(){\n float er=length(vUV),an=atan(vUV.y,vUV.x);', 'void eyeSurf(){' + farElse(' vec2 eUV=a6EyeUV(vUV);', ' vec2 eUV=vUV;') + ' float er=length(eUV),an=atan(eUV.y,eUV.x);'],
     [' sr=.06;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;\n}', ' sr=.06;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;\n a6EyeAfter(er);\n}'],
     // the pores by region, after the face's own fine relief
     // (WP-SKINMAPS: the detail map in the pores' place where it is on: uA6.w > 0 only at skinShade 3 with the map loaded)
-    ['sh+=.00001*vA(h,2400.)*(1.-lip);', 'sh+=.00001*vA(h,2400.)*(1.-lip);\n if(cr>0.&&uA6.x>2.5){if(uA6.w>.5)a6Face(h,ax,lip);else a6Pores(h,ax,lip);}'],
+    ['sh+=.00001*vA(h,2400.)*(1.-lip);', 'sh+=.00001*vA(h,2400.)*(1.-lip);' + notFar(' if(cr>0.&&uA6.x>2.5){if(uA6.w>.5)a6Face(h,ax,lip);else a6Pores(h,ax,lip);}')],
     // (WP-SKINMAPS: skinSurf's own procedural pores, the body's and the nose's and cheeks' larger ones, left out where the map is on: not doubled)
     ['float po=pa>0.?smoothstep(.62,.84,', 'float po=pa>0.&&uA6.w<.5?smoothstep(.62,.84,'],
     ['if(pz*pa>0.){float po=smoothstep(.64,.84,', 'if(pz*pa>0.&&uA6.w<.5){float po=smoothstep(.64,.84,'],
   ],
   frag: [
     // (WP-SKINMAPS) the body's bare skin (not the face's: a6Face) at the close rung: the detail map
-    [' if(gSkin)skinSurf(p,gFace);', ` if(gSkin)skinSurf(p,gFace);if(id==1&&!gFace&&uA6.w>.5&&(uSkM.z<.5||uSkM.z>2.5))a6Map(${f(DR.body.s)},${f(DR.body.k)},${f(DR.body.c)},${f(DR.body.q)});`],
+    // (WP-MAINMERGE: not on the far program, a6Map is not declared there (notFar, as a6Pores); nor on the near one (notNear): uSkM.z is 1 or 2 there)
+    [' if(gSkin)skinSurf(p,gFace);', ' if(gSkin)skinSurf(p,gFace);' + notFar(notNear(`if(id==1&&!gFace&&uA6.w>.5&&(uSkM.z<.5||uSkM.z>2.5))a6Map(${f(DR.body.s)},${f(DR.body.k)},${f(DR.body.c)},${f(DR.body.q)});`))],
     // the eyeball: a wet line along the lower lid's edge, the lids' occlusion at eyeShade 2 too (not only the close eye's),
     // and on the ball's reflections (sSpO: the aomap step)
     ['if(uFG.w>1.5){float oc=', `if(uA6.y>1.5){float wl=exp(-sq((ph-lo-${f(WR.at)})/${f(WR.width)}))*smoothstep(0.,.3,k);sr=mix(sr,${f(WR.rough)},wl);sc*=1.+${f(WR.bright)}*wl;}\n   if(uFG.w>1.5||uA6.y>1.5){float oc=`],

@@ -240,6 +240,33 @@ const srgb1 = (v) => Math.pow(Math.max(0, Math.min(1, v)), 1 / 2.2);
 /** A tone's albedo as the old RGB bases were written (sRGB by the engine's 2.2 power: garment.js lin1), for uSkin. */
 export const toneSrgb = (name) => toneAlbedo(name).map(srgb1);
 
+/**
+ * Pigments for a skin colour seen (FEAT-495, WP-SCRIPTRUN2): rgb an sRGB colour (0..255, as lit in a picture: its lit side,
+ * not its shade); the melanin and blood (skin.json pigment.fit's grid) whose albedo is nearest it (CIE76 ΔE), the carotene
+ * the nearest tone's. → { mel, hb, car, dE, tone } (tone: the looks' skin name nearest).
+ */
+export function pigmentFor(rgb, F = PG.fit) {
+  const lin = rgb.map((v) => Math.pow(Math.max(0, Math.min(255, v)) / 255, 2.2));
+  let tone = 'medium', td = Infinity;
+  for (const [k, P] of Object.entries(TONES)) {
+    const d = deltaE(albedoOf(P), lin);
+    if (d < td) (td = d), (tone = k);
+  }
+  const car = TONES[tone].car ?? 0;
+  let best = { mel: TONES[tone].mel, hb: TONES[tone].hb, car, dE: td, tone };
+  const u0 = Math.sqrt(F.mel[0]), u1 = Math.sqrt(F.mel[1]);
+  for (let i = 0; i <= F.melSteps; i++) {
+    const u = u0 + ((u1 - u0) * i) / F.melSteps, mel = u * u;
+    for (let j = 0; j <= F.hbSteps; j++) {
+      const hb = F.hb[0] + ((F.hb[1] - F.hb[0]) * j) / F.hbSteps;
+      const d = deltaE(albedoOf({ mel, hb, car }), lin);
+      if (d < best.dE) best = { mel: Math.round(mel * 1e5) / 1e5, hb: Math.round(hb * 1e5) / 1e5, car, dE: d, tone };
+    }
+  }
+  best.dE = Math.round(best.dE * 100) / 100;
+  return best;
+}
+
 /** CIE76 ΔE between two linear sRGB colours (D65). */
 export function deltaE(a, b) {
   const lab = (c) => {

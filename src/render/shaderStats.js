@@ -16,6 +16,18 @@
  *
  * Nothing changes for the page: the context's calls are wrapped to time them, nothing more.
  *
+ * (WP-OPCOMPILE2) And the first draw of each program: a program ready by its completion status can still hold the page when
+ * first drawn (ANGLE on D3D11 compiles another variant of it there, on the GPU process's thread, for a vertex input layout or
+ * a set of draw buffers its link did not foresee: an attribute of integers read as floats, the velocity's and the SSR's
+ * outputs). Each frame (requestAnimationFrame) the programs first used since the last one are kept; a frame that came
+ * stallMs or more after the one before is logged with them ('a frame of N ms after the first draw of …'), S.stalls
+ * [{ ms, names }]. Where a long frame names a figure's program, that program's first draw is what the page waited on.
+ * (WP-OPCOMPILE3) Kept per program and set of draw buffers (the bound framebuffer's, as drawBuffers last set them: '0' one
+ * output, '0,1,2' the velocity's and the SSR's too, '-' an output not drawn), each name with its set ('another set': the
+ * program drawn before with other draw buffers): ANGLE's D3D11 back end links the pixel shader for the program's first
+ * output only and compiles it again for any other set when first drawn so, the page waiting, so a figure's program first
+ * drawn into the scene's target (with the velocity) stalls by about its own compile time.
+ *
  * And the text from one load to the next (WP-SHADERCACHE): each row has its program's key as it is across loads
  * (render/shaderText.js stableKey), its vertex and fragment texts' hashes (vh, fh: of the text the driver gets, its
  * SHADER_NAME line made the same, render/shaderText.js), and how it compares with the last load's (since: 'same', the
@@ -74,7 +86,7 @@ export function programLabel(p) {
   return (m && (m[1] || m[2])) || p?.type || 'program';
 }
 
-export function installShaderStats(renderer, { log = (...a) => console.info(...a), now = () => performance.now(), pollMs = 250, storage = globalThis.localStorage, texts = idbTexts(), saveMs = 5000 } = {}) {
+export function installShaderStats(renderer, { log = (...a) => console.info(...a), now = () => performance.now(), pollMs = 250, stallMs = 500, storage = globalThis.localStorage, texts = idbTexts(), saveMs = 5000 } = {}) {
   const gl = renderer?.getContext?.();
   if (!gl || typeof gl.shaderSource !== 'function' || typeof gl.linkProgram !== 'function') return null;
   const parallel = !!gl.getExtension?.('KHR_parallel_shader_compile');
@@ -111,7 +123,52 @@ export function installShaderStats(renderer, { log = (...a) => console.info(...a
     };
   gl.getProgramParameter = timed('getProgramParameter');
   gl.getProgramInfoLog = timed('getProgramInfoLog');
+  // (WP-OPCOMPILE2: the programs drawn for the first time this frame, for the stalls' log; WP-OPCOMPILE3: each program's first
+  // draw with each set of draw buffers, the set named: ANGLE on D3D11 links a program's pixel shader for its first output alone
+  // and compiles it again, on the GPU process's thread, at its first draw into more (the velocity's and the SSR's outputs))
+  const used = new WeakMap(), firstNow = [];
+  let curProg = null, curFb = null;
+  const layouts = new WeakMap(); // framebuffer → its draw buffers ('0,1,-' …)
+  const BACK = {};
+  const layoutNow = () => layouts.get(curFb ?? BACK) ?? '0';
+  const drew = () => {
+    if (!curProg) return;
+    const k = layoutNow();
+    let ks = used.get(curProg);
+    if (!ks) used.set(curProg, (ks = new Set()));
+    if (!ks.has(k)) ks.add(k), firstNow.push({ prog: curProg, layout: k, again: ks.size > 1 });
+  };
+  if (typeof gl.useProgram === 'function') {
+    orig.useProgram = gl.useProgram;
+    gl.useProgram = function (prog) {
+      curProg = prog;
+      return orig.useProgram.call(this, prog);
+    };
+  }
+  if (typeof gl.bindFramebuffer === 'function') {
+    orig.bindFramebuffer = gl.bindFramebuffer;
+    gl.bindFramebuffer = function (target, fb) {
+      if (target !== gl.READ_FRAMEBUFFER) curFb = fb;
+      return orig.bindFramebuffer.call(this, target, fb);
+    };
+  }
+  if (typeof gl.drawBuffers === 'function') {
+    orig.drawBuffers = gl.drawBuffers;
+    gl.drawBuffers = function (bufs) {
+      layouts.set(curFb ?? BACK, [...bufs].map((b) => (b === gl.NONE ? '-' : b === gl.BACK ? '0' : String(b - gl.COLOR_ATTACHMENT0))).join(','));
+      return orig.drawBuffers.call(this, bufs);
+    };
+  }
+  for (const fn of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements']) {
+    if (typeof gl[fn] !== 'function') continue;
+    orig[fn] = gl[fn];
+    gl[fn] = function (...a) {
+      drew();
+      return orig[fn].apply(this, a);
+    };
+  }
   const ours = { shaderSource: gl.shaderSource, linkProgram: gl.linkProgram, getProgramParameter: gl.getProgramParameter, getProgramInfoLog: gl.getProgramInfoLog };
+  for (const k of ['useProgram', 'bindFramebuffer', 'drawBuffers', 'drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements']) if (orig[k]) ours[k] = gl[k];
   // (the vertex and fragment shaders of a program, as three keeps them: their sizes read when it is made, before three lets them go)
   const sizes = new WeakMap(); // three's program -> [vertex, fragment]
   const done = new WeakSet();
@@ -183,9 +240,30 @@ export function installShaderStats(renderer, { log = (...a) => console.info(...a
     }
   };
   const timer = setInterval(tick, pollMs);
+  // (WP-OPCOMPILE2: a long frame after programs' first draws)
+  const stalls = [];
+  const raf = globalThis.requestAnimationFrame, caf = globalThis.cancelAnimationFrame;
+  let last = 0, rafId = 0;
+  const nameOf = (prog) => {
+    const p = (renderer.info?.programs ?? []).find((x) => x.program === prog);
+    return p ? programLabel(p) : 'program';
+  };
+  const frame = () => {
+    const t = now();
+    if (last && t - last >= stallMs && firstNow.length) {
+      const names = [...new Set(firstNow.map((f) => `${nameOf(f.prog)} [draw buffers ${f.layout}${f.again ? ', another set' : ''}]`))];
+      stalls.push({ ms: Math.round(t - last), names });
+      log(`[shaderStats] a frame of ${Math.round(t - last)} ms after the first draw of: ${names.join(', ')}`);
+    }
+    firstNow.length = 0;
+    last = t;
+    rafId = raf(frame);
+  };
+  if (typeof raf === 'function') rafId = raf(frame);
   return {
     parallel,
     rows,
+    stalls,
     tick,
     changes,
     save,
@@ -193,6 +271,7 @@ export function installShaderStats(renderer, { log = (...a) => console.info(...a
     report: () => ({ last: prev?.at ?? null, same: rows.filter((r) => r.since === 'same').length, changed: rows.filter((r) => r.since === 'changed').map((r) => r.name), new: rows.filter((r) => r.since === 'new').map((r) => r.name), changes }),
     uninstall() {
       clearInterval(timer);
+      if (rafId && typeof caf === 'function') caf(rafId);
       clearTimeout(saveTimer);
       // (each call put back where it is still ours: a hook laid over it since (render/velocity.js on shaderSource) keeps it)
       for (const k of Object.keys(orig)) if (gl[k] === ours[k]) gl[k] = orig[k];

@@ -162,7 +162,7 @@ compile in seconds: the size of the text is not what D3D's compiler (FXC) is slo
 **What changed** (the same look):
 
 - **The kit its own program** (operator/shader.js `makeOperatorKitMaterial`, operator/rig.js `kitMat`): his material's kind, his
-  uniforms (one hit flash, his mud, weather, clay view and stand-in), its own key (`operator-kit-v1`). Its parts are only the
+  uniforms (one hit flash, his mud, weather, clay view and stand-in), its own key (`operator-kit-v1`, `operator-kit-v2` since WP-OPCOMPILE4). Its parts are only the
   kit's ids (`KIT_IDS`: 3 helmet, 5 black polymer, 6 metal, 7 lens, 10 and 13 tan polymer and rail, 12 webbing, 14 flag, 15
   coyote pack; sculpt.js `gStock`, `gReceiver`, `gFront`, `gMag`, `gHelmet`, `gPack` and the helmet's and pack's library files,
   operator/wornGear.js `OP_IDS`, held by the test; a region given another id in the Objects editor draws plain grey), so its fragment
@@ -243,6 +243,291 @@ in about a second; the soldiers drawn as stand-ins in the right place and pose m
 three makes at a draw (a material already drawn whose lights, fog or environment then change: three picks a new
 program inside the draw and waits for it) is still compiled when drawn; the scene keeps its light counts fixed
 (render/lightRig.js) so this should be rare.
+
+### The figure's far program (WP-OPCOMPILE)
+
+The lead's probe (ANGLE/D3D11 on a Radeon 780M, a cold cache, `?scenario=pasture&quality=high&shaderStats=1`, round 490):
+`operator` 132 s, `operator:far` 161 s, the kit 13.6 s, the stand-in 2.4 s; the page unresponsive ~80 s and the GPU
+reset. FXC inlines every call, so the size main() comes to with every function written out at each call
+(test/helpers/programStats.mjs `inlined`) is the measure; the four programs' times went as about its square.
+
+- **The far head's program is its own text.** makeOperatorFarHeadMaterial (operator/shader.js) sets `defines.OP_FAR`
+  (its key `operator-far-v3`, `operator-far-v4` since WP-OPCOMPILE3; one program for every figure's far head, each one's bake a uniform as before). Whatever
+  the far rung does not draw is written inside `#ifndef OP_FAR` (render/shaderPatch.js `notFar`, `farElse`):
+  the camouflage, the kit's and the garments' surfaces, the cloth, the lids, the teeth, the hands, the arms' veins,
+  the body hair, the body's look, the briefs, the glass's beads (none of them on the far head: ids 1, 19, 21, 23); what
+  its rung has off (uSkM.z 1: the pores, the freckles, the lip texture, the pimples, warts and face scars, the wrinkles,
+  the tears and the sweat); and detail under a pixel there (the bones' relief, veins and tendons, the wet skin's beads
+  and rivulets, the iris's refraction, fibres and crypts); in the vertex stage the garments' thickness, the sculpted
+  head's fields, the neck's and the mouth's and the lids' moves (identity on the ICT head) and the muscles' bulge.
+  The far text is then written out on its side (`resolveFar`: the driver never sees the close paths) and its noise
+  octaves at or over `far.fadeFreq` (150 a metre, src/files/rules/shaderCompile.json) written as their mean
+  (`fadeFar`: aF fades them to it from ~4 m, the far rung's nearest). Its hair (id 19) keeps its own branch alone.
+- **The close program's noises one call a slot.** The surface's per-part chain (operator/shader.js `SURF_IDS`), the
+  cloths (garment.js `cloth`) and the folds by region (`garment`) each called the value noise in every branch, each
+  call a copy; now each slot is one call with its frequency picked by the part (the same values: the same lattice
+  points, the same frequencies). The close program is still the body's and the ICT head's, for the close and near rungs.
+- **A figure's program is never let through still compiling.** render/asyncCompile.js let a program still compiling
+  after 120 s through to be drawn (three then waited for it on the page's thread: the ~80 s freeze); that is now
+  `load.forceMs` and never for a material with its own stand-in (`userData.standIn`, the figures'), which keeps
+  drawing its stand-in however long the driver takes.
+
+| Pasture's lights (sun shadowed, sky) | before | after |
+|---|---|---|
+| close fragment, inlined | 127 036 | 115 821 |
+| far fragment, inlined | 127 472 | 54 421 |
+| close / far vertex, inlined | 49 631 / 49 631 | 49 632 / 10 442 |
+| studio's lights (test/figureCompile.test.js), close inlined | 161 931 | 150 716 |
+
+test/opCompile.test.js holds it (`far.maxInlined`, `maxInlinedShare`, `closeMaxInlined`, `maxVertexInlinedShare`,
+`closeOnly` none reached in the far program, no more programs, the stand-in kept past `forceMs`). **Expected** (the
+lead's check, the same URL from a cold cache): `operator:far` a fraction of its 161 s, `operator` somewhat under its 132 s
+(about the square of 116/127), no long freeze and no GPU reset while they compile, the figures their stand-ins meanwhile.
+**Left**: the close and near rungs share one program (a near program without the close-only paths would be one more
+program per figure kind), and each directional light, the point lights' loop and the spot lights' loop each have their
+own RE_Direct copy ([known limitations](../known-limitations.md#age-and-skin-feat-455)).
+
+### The figure's near program and one light loop (WP-OPCOMPILE2)
+
+The lead's measure after WP-OPCOMPILE (pasture, cold cache): `operator` 126.6 s, the page not answering ~40 s,
+`operator:far` not in within 210 s. The program text the driver gets was compared with WP-FIGCOMPILE's (its merge,
+c6dcc3268, built under the same lights, the cascades, the caustics, the aerial perspective, the probes and the TAA's
+velocity hook): the same functions, loops and branches, no gradient under a loop or an if, no local array, its inlined
+size 133 755 then against 124 528 now: nothing in the text undid FIGCOMPILE (its 0.31 s Rig timing is not a cold FXC
+compile of that text). What changed here:
+
+- **A near program.** makeOperatorNearMaterial (operator/shader.js; its key `operator-near-v2`, `operator-near-v3` since WP-OPCOMPILE3, `#define OP_NEAR`, one
+  program for every figure's near body and ICT head) is the close program without what the near rung and further never
+  draw, each off there by its uniform (`NEAR_CUT`, render/shaderPatch.js `cutIfs`): the skin's fine detail (uSkM.z 3,
+  the close rung's only: the pores, the lips' texture, pimples, warts, face scars, a6Pores), the goosebumps (uSkM.w), the
+  hands' fine relief (uHd.w 2: hands.json lod.skin 0), the simulated tears and sweat (cleared off the close rung); in the
+  vertex stage the teeth close up (TEETH_SHOW, the close rung's) and the muscles working (human.rig.json: all lod
+  `close`). Its noise octaves at or over `near.fadeFreq` (200 a metre) are written as their mean (`fadeFar`): past every
+  tier's close reach (faceNear at its render scale, 4K, 50 degrees) aF has faded them to it. The same pixels at the near
+  rung (test/opCompile2.test.js checks each condition against render/people.js rungAllows, the rig and the rules).
+- **Which program a figure draws.** operator/rig.js `rungMaterials` (ladderStep's) puts the close material on his
+  meshes at the close rung only, the near one at the near rung and further (his low meshes too); his ICT head's sibling
+  likewise (`ictMeshOn`). A scene's figures (render/enemies.js: `near: true`, the warm-up's too) start on the near
+  program, so the close one is compiled only once someone comes close; the tools' figures start on the close one as
+  before. While the close program compiles, render/asyncCompile.js draws the near material in its place
+  (`userData.standInFirst`, compiled ahead of the large ones), the plain stand-in only till that is in.
+- **One RE_Direct for the sun and directional lights.** render/lightLoops.js `oneDirectCall`, on the figure's programs
+  (all of them: close, near, far, kit): each of the sun lights' and directional lights' RE_Direct calls (and the caustics'
+  mirrored sun's, render/caustics.js `caR`) stores its light in the next of k slots and one loop after their blocks,
+  bounded by `uLightLoop0`, calls RE_Direct for each in the same order: the same sums, the model (~5.8 k inlined
+  characters) once. The point and spot lights keep their own loops (installLightLoops), before it as before.
+- **The page's thread.** render/velocity.js's shaderSource hook asked the context each shader's type
+  (getShaderParameter SHADER_TYPE: a round trip to the GPU process for every shader, waiting behind whatever it was
+  doing); the type is now kept from createShader. ?shaderStats=1 logs a frame that came 500 ms or more after the
+  first draw of programs (`[shaderStats] a frame of N ms after the first draw of: …`, `S.stalls`): a program ready by
+  its completion status that still holds the page when first drawn (ANGLE on D3D11 compiles another variant there, for a
+  vertex input layout or a set of draw buffers its link did not foresee) shows by name.
+
+| Pasture's lights | before | after |
+|---|---|---|
+| close fragment, inlined (test's sun and sky) | 115 822 | 110 171 |
+| near fragment, inlined | (the close one) | 90 951 |
+| far fragment, inlined | 54 422 | 48 771 |
+| close / near / far vertex, inlined | 49 632 / 49 632 / 10 442 | 49 632 / 27 106 / 10 442 |
+| close / near / far fragment with the cascades' sun, fog, aerial, probes | 123 942 / – / – | 112 471 / 93 251 / 51 071 |
+| studio's lights (test/figureCompile.test.js), close inlined | 150 716 | 133 474 |
+
+Programs a figure kind asks for: close (body and head), near (body and head), far head, kit: four, the same for any
+number of figures (test/opCompile2.test.js). **Expected** (the lead's check from a cold cache): the pasture's figures
+draw their near program after its compile (about (91/116)² of the close one's time), the close program only when the
+camera comes within the close reach; any long frame named by ?shaderStats=1's stall line. **Left**: the near program is
+~91 k, not the ~70 k aimed at (what it keeps the near rung draws: the garments, the cloth, the camouflage, the eyes, the
+weather; the value noise's ~60 calls are the next lever); the point and spot loops' own copies.
+
+**With main's head and skin work (WP-MAINMERGE, round 494, 2026-12-31).** The user's WP-SKINMAPS, WP-HAIRSCATTER, WP-EYES2,
+WP-FACELIGHT, WP-DQGPU, WP-SKINTONE, WP-AGEING and WP-GARMENTS2 came in on top of the three programs. What only the close
+rung draws kept out of the others: the skin's detail map (skinA6.js a6Tri, a6Map, a6Face: inside the far program's
+`notFar` block with a6Pores; the body's a6Map call `notFar(notNear(…))`, uSkM.z is 1 or 2 off the close rung), the eye's
+key light (eyeShade.js eyKeyL in eyAfter: `notFar`, the eye a pixel or two there, as the iris's refraction), the key's
+close map round the nearest head (render/figureShadow.js figureCloseShadow: on the close materials only, it is off past
+the close rung). The near material is skinned as the close one (operator/dqSkin.js dqSkinMaterial: the dual-quaternion
+blend is on at the close and near rungs, rig.js skinOn), the far head's not (linear there). Keys: `operator-v32`,
+`operator-near-v2`, `operator-far-v3` (`operator-v33`, `operator-near-v3`, `operator-far-v4` since WP-OPCOMPILE3).
+
+| After the merge (test's sun and sky; studio for the Rig) | integrate-dec24 | merged |
+|---|---|---|
+| close fragment, inlined | 110 171 | 112 046 |
+| near fragment, inlined | 90 951 | 88 725 |
+| far fragment, inlined | 48 771 | 45 752 |
+| close / near / far vertex, inlined | 49 632 / 27 106 / 10 442 | 53 985 / 31 367 / 11 146 |
+| studio's lights (test/figureCompile.test.js): fragment characters, inlined | 96 342, 133 426 | 98 673, 138 435 |
+| the figure's fragment text (test/bodyFix.test.js test 6) | 88 664 | 90 874 |
+
+### The figure's programs by their parts (WP-OPCOMPILE3)
+
+The lead's cold compile after WP-OPCOMPILE2 (ANGLE/D3D11, a Radeon 780M, the pasture): `operator` 198 s, `operator:near`
+95 s, `operator:far` 74 s, the page not answering ~30-40 s. The tests had measured the programs under a sun and the sky
+only; the pasture's own lights are the high tier's: the sun and its two near cascades, the light rig's 12 point and 8 spot
+lights (3 spot shadows), the probes, the fog. **test/helpers/figurePrograms.mjs** builds the four figure programs (close,
+near, far head, kit) under either and reports each by its parts: `node test/helpers/figurePrograms.mjs pasture 25` (or
+`test`) prints each program's size, its inlined size (every call written out), its **unrolled** size (and every loop of
+a number count written out its turns: FXC unrolls those) and its biggest functions by their share (own characters × the
+times written out). Under the pasture's lights the light rig's and the shadows' code was ~45 k of the far program's 95 k
+inlined, the far's 74 s explained: three RE_Direct copies (the point loop's, the spot loop's, the directional lights'),
+seven copies of three's PCF lookup (three spot shadows, the cascades' far map three times, the black sun's own two), the
+cascades' PCSS twice, the probes' eight corners unrolled; in the close program the make-up spots (18 turns), the tears
+and the sweat (27 each), the scars (6), the hand's hair (18) unrolled as well. What changed (the same lights, reads and
+sums in the same order: the same pixels):
+
+- **Every light's RE_Direct one call** (render/lightLoops.js `oneLightLoop`, on the figure's programs): the point lights'
+  and spot lights' own loops and the directional lights' stored calls (WP-OPCOMPILE2's `oneDirectCall`) are one loop after
+  the directional lights' block, bounded by `NUM_POINT_LIGHTS + NUM_SPOT_LIGHTS + k + uLightLoop0`: its first turns the
+  point lights' (the light, its shadow from the array), then the spot lights', then each stored directional call. The
+  shadows' pre-passes stay first. The sun lights' block is left out: the engine's only sun light is the near cascades'
+  black, shadow-only light (its block never lit anything; its shadow reaches the figure through the directional light's
+  `DIR_SHADOW`). test/opCompile3.test.js runs the chunk's text as JavaScript, before and after, for several light counts:
+  the lighting model sees the same lights in the same order.
+- **Each shadow lookup once** (operator/shader.js `figureShadows`): three's five PCF taps one loop (`shadow = 0.0`, then
+  each tap added in order, × .2: the same sum); the near cascades' `cascadeShadow` with the far map read at most once and
+  one `csmShadow` in a loop of one or two turns (render/shadowCascades.js `cascadeOnce`; its count worked out first, no
+  break round a read), the cascade picked in a loop, the PCSS search and filter loops bounded by the uniform; the close
+  map's eight reads (`figShadow`) a loop of the same kind. `figure.shadowLoops` false (src/files/rules/shaderCompile.json)
+  puts the shadows' text back as three and the cascades wrote it.
+- **The figure's own loops kept loops** (render/shaderPatch.js `uniformBounds`, operator/shader.js `ownLoops`): every
+  loop of a number count in the text the figure's patch adds gets its bound plus `uOpZ`, an int uniform that is always 0;
+  the probes' eight corners (render/probeGI.js `probeGISample`) by `uLightLoop0` in the figure's lights chunk. Not a loop
+  that indexes a sampler array; not three's own chunks.
+- **The scenes' precompile on the near program** (operator/rig.js `operatorStub({ near: true })`, render/enemies.js): the
+  stub compiled the close program (198 s) on every scene with people while the scene's figures start on the near one;
+  now the near one, the close one compiled when someone comes close (the near one drawn meanwhile). The walk's own
+  figure and the crews keep the close one.
+- **?shaderStats=1's stall line names the draw buffers** (render/shaderStats.js): a program's first draw with each set of
+  draw buffers, `[draw buffers 0,1,2]` (`-` an output not drawn; `another set` where it was drawn before with others).
+  ANGLE's D3D11 back end links a pixel shader for the program's first output and compiles it again at the first draw into
+  more, the page waiting ([known limitations](../known-limitations.md#age-and-skin-feat-455)).
+
+| Fragment, inlined / unrolled | before | after |
+|---|---|---|
+| pasture's lights: close | 161 597 / 244 428 | 134 117 / 136 535 |
+| pasture's lights: near | 137 513 / 171 996 | 109 951 / 112 369 |
+| pasture's lights: far head | 94 540 / 121 822 | 66 948 / 69 366 |
+| pasture's lights: kit | 76 124 / 102 578 | 52 489 / 54 907 |
+| test's sun and sky (test/opCompile2.test.js): close, near, far inlined | 112 046, 88 725, 45 752 | 112 216, 88 827, 45 824 |
+| studio's lights (test/figureCompile.test.js), inlined | 138 435 | 124 195 |
+
+Budgets: shaderCompile.json `pasture` (each program's inlined and unrolled size, RE_Direct once), `near.maxInlined`
+93 000 → 90 000, `far.maxInlined` 51 000 → 47 000, `figure.maxInlined` 141 000 → 126 000; held by test/opCompile3.test.js,
+opCompile2, opCompile and figureCompile. Keys: `operator-v33`, `operator-near-v3`, `operator-far-v4` (the kit's
+`operator-kit-v1` as it was). **Expected** (the lead's check, `/?scenario=pasture&shaderStats=1` from a cold cache):
+no `operator` row unless the camera comes within the close reach; `operator:near` and `operator:far` well under their
+95 s and 74 s (the unrolled sizes 35 % and 43 % down); a stall line naming `operator:near [draw buffers 0,1…]` says the
+remaining freeze is ANGLE's second compile of its pixel shader. **Left**: the near program's surface (~60 k inlined under
+the test's lights: its ~63 value-noise calls, the skin, the weather), [known limitations](../known-limitations.md#age-and-skin-feat-455).
+
+### The figure's programs never compiled at their first draw (WP-OPCOMPILE4)
+
+The lead's cold timing after WP-OPCOMPILE3 (Radeon 780M, ANGLE/D3D11, the pasture on high): `standIn:operator` 24.5 s,
+`operator:kit` 9.9 s, `operator:near` 77.2 s, `operator:far` 32.3 s, no close row; the page did not answer for ~40 s while
+`operator:near` came in. Nothing of the engine's own asked a program before it was done (the background compile,
+render/asyncCompile.js, draws a program only once KHR_parallel_shader_compile's completion status is true; three's first
+queries of it, its info log and uniforms, come at that draw; test/opCompile4.test.js holds both on a stand-in context that
+keeps each program compiling some frames). What held the page is ANGLE itself: its D3D11 back end links a program in the
+background for a **default vertex input layout** (every attribute read as floats given as floats) and a **default set of
+pixel outputs** (the shader's first output alone), and anything else at a draw has it write and compile another HLSL text
+there and then, on the GPU process's thread, synchronously. Every program drawn into the scene's target writes the
+velocity's and the SSR's outputs too (render/velocity.js), so each was compiled a second time at its first draw (for the
+near program about its whole compile again: the ~40 s); and three's skinIndex is a Uint16 attribute read as floats (no D3D
+format reads it so: ANGLE converts it in the shader, a vertex shader of its own). What changed:
+
+- **A figure's program drawn with its first output alone** (render/velocity.js `velocitySolo`, operator/shader.js: his body's
+  close, ICT head's, near, far and kit materials and his stand-in): drawn into the scene's target its draw buffers are
+  `[0, NONE, NONE]` (the set its link made), never a second compile of its pixel shader. Its motion and material outputs are
+  drawn right after by its **twin** (operator/shader.js `makeOperatorMotion`, draw buffers `[NONE, 1, 2]`): the same
+  material kind with his patches copied (render/shaderPatch.js copyPatches: his skinning, the garments' few mm, the face's
+  rig: the same vertex text, test/opCompile4.test.js compares it), a fragment of those outputs alone (the velocity's hook
+  round its main writes the motion from the vertex stage's pair; the material output by his part's id, shaderCompile.json
+  `motion.byId`: the SSR's roughness and metalness, the skin's mark for the GTAO), LEQUAL against his depth a hair nearer
+  (`motion.polygonOffset`), no depth written. One twin program for each of his programs (its key his material's,
+  `~motion`), compiled in the background like any (render/asyncCompile.js `userData.noStandIn`: nothing drawn for it
+  meanwhile, never let through still compiling; `compileLate`: the loading screen does not wait for it). Its own second
+  compile at its first draw is that of a few lines. While it compiles his pixels keep the motion of what was drawn
+  under them.
+- **His integer attributes given as floats** (render/drawLayout.js `floatAttributes`): before a solo material's geometry is
+  first drawn (the shadow pass's draws too), every attribute the shader reads as floats from integers not normalized
+  (skinIndex) is made a Float32 attribute of the same values, once: his programs drawn with the input layout their link
+  made.
+- **His near surface smaller** (operator/shader.js `FADE_FOLDS`, `vn4`, `fbm4`): what the near rung's fades left constant
+  folded out of its text, the same pixels (the iris's fibres and crypts as the far head has them, the wet skin's rivulets
+  and beads (weighted 0: the call cut), surf()'s and the cloth's per-part octaves (every frequency over the fade), the
+  painted cap's warp); a raw value noise at a fixed frequency over the fade (no aF band-limits it) written as its mean,
+  as the fade writes any other octave there (`near.rawMeans`, `far.rawMeans`: the nails' tint, the rime's break-up, the
+  mouth's inside, the eye's inner corner; an intentional change, [known limitations](../known-limitations.md#age-and-skin-feat-455));
+  the surface's noises batched, up to four in one loop with one copy of the noise (surf()'s per-part octaves, wxSurf's
+  later ones; each lane's value 0 + 1 × v, the same numbers): the close, far and kit programs smaller by the batches too.
+
+| Fragment, inlined / unrolled | before | after |
+|---|---|---|
+| pasture's lights: close | 134 117 / 136 535 | 132 315 / 134 733 |
+| pasture's lights: near | 109 951 / 112 369 | 102 301 / 104 719 |
+| pasture's lights: far head | 66 948 / 69 366 | 64 544 / 66 962 |
+| pasture's lights: kit | 52 489 / 54 907 | 50 952 / 53 370 |
+| value-noise copies (vn), pasture: close, near, far | 90, 63, 28 | 81, 39, 18 |
+| test's sun and sky: close, near, far inlined | 112 216, 88 827, 45 824 | 110 418, 81 181, 43 424 |
+| studio's lights (test/figureCompile.test.js), inlined | 124 195 | 122 393 |
+
+Budgets: shaderCompile.json `pasture` (near `maxNoise` 40), `near.maxInlined` 90 000 → 82 500, `far.maxInlined` 47 000 →
+44 500, `figure.maxInlined` 126 000 → 124 000; held by test/opCompile4.test.js, opCompile3, opCompile2, opCompile and
+figureCompile. Keys: `operator-v34`, `operator-near-v4`, `operator-far-v5`, `operator-kit-v2` (the stand-in's
+`operator-lite-8` as it was). **Expected** (the lead's check, `/?scenario=pasture&quality=high&shaderStats=1` from a cold
+cache): the page answers throughout; no stall line naming a figure's program; his programs' first draws named with
+`[draw buffers 0,-,-]` and their twins' (`operator:near:motion`…) with `[draw buffers -,1,2]`; the rows' times
+(linkProgram to completion) shorter too where the GPU process's thread was busy with those first-draw compiles meanwhile
+(the completion status is answered there), and `operator:near` by its smaller text. A stall line still naming a figure's
+program with `0,-,-` would be a third kind of first-draw compile (the stall line's names say which program).
+
+### The twins' light vertex stage and the other first-draw compiles (WP-OPCOMPILE5)
+
+The lead's cold timing after WP-OPCOMPILE4 (Radeon 780M, ANGLE/D3D11, the pasture on high, the test suite loading the
+CPU): `operator:near` 90.9 s, `operator:far` 27.5 s, `operator:near:motion` 25.5 s, `standIn:operator:motion` 17.6 s,
+`standIn:operator` 17.4 s, `operator:kit` 10.3 s; the first-draw stalls small (1.2 s far, 0.5 s the stand-in's twin); one
+20 s poll unanswered at ~60 s. The motion twins (each his program's whole vertex stage again, 56 k characters for the near
+one) took about as long as a program.
+
+- **The twin's vertex stage light** (operator/shader.js `MOTION_DROPS`, `motionVertex`, run last in the twin's patches;
+  shaderCompile.json `motion.lightVertex`, false: his whole vertex stage as before): what moves his surface is kept to the
+  character (this frame's and last frame's skinning and the volume-keeping blend, the face's rig, the head's shape, the
+  garments' few mm, the jiggle and the press, which move him along objectNormal, so the normal's skinning stays; the neck's
+  turn); left out is what only his look reads: three's `defaultnormal`, `normal`, `worldpos`, `shadowmap` and `fog` vertex
+  chunks and the view position, the close map's coordinate (render/figureShadow.js `FIG_VERT`), the skin's pigments and
+  curvature (skinA6.js `A6_VERT`), the neck's creases (`NECK_CREASE_VERT`), the normals the neck's crease and the teeth
+  work out (two of the three `nkF` calls, `teethN`), the stand-in's colours (`liteCol`). test/opCompile5.test.js checks the
+  twin's main is his program's lines in order and that no line it leaves out moves the surface.
+- **Not a shared vertex shader**: ANGLE writes a program's vertex HLSL after both stages are known (the varyings' packing),
+  so a twin with his program's very text still compiled its own; the light text is the cut.
+- **What else holds the page** (test/helpers/watchedGL.mjs, test/opCompile5.test.js): a pasture-like scene (the high tier's
+  12 point and 8 spot lights, the cascades, the sun's, a spot's and a point light's shadows, a real figure with his kit on
+  his near program, a far head, the velocity's and the SSR's outputs) on a stand-in context that keeps each program
+  compiling for frames makes no query that waits for the driver of a program not done, and draws none unready (his depth
+  and distance programs included); the queries that wait are three's first use of programs done. Left by ANGLE's model:
+  every other lit program's pixel shader compiled again at its first draw into the scene's target (his kit's `mat:fabric`
+  133 k, `mat:gunmetal` 114 k characters, the ground's 110 k), synchronously: the likely freeze as his kit and the other
+  lit materials first draw. render/velocity.js `autoSoloOf` and `litTwin` (shaderCompile.json `motion.autoSolo`, off;
+  `?autoSolo=1` for a visit): such a program over `minFragment` characters, three's standard or physical material, opaque,
+  with no alpha test, hash, coverage or clipping planes, every patch a patchShader one, nothing of its own discarding or
+  setting its reactivity, not the water's, is drawn as the figures' are at its first draw into the scene's target: its
+  first output alone, its twin (its own kind and settings, its patches copied, its userData its source's behind its own, a
+  fragment of the material's roughness and metalness) the velocity's and the SSR's outputs. [Known limitations](../known-limitations.md#age-and-skin-feat-455).
+
+| Twin's vertex stage, pasture lights, velocity on | characters before → after | inlined before → after |
+|---|---|---|
+| near | 56 587 → 51 863 | 39 657 → 35 218 |
+| close | 57 674 → 52 714 | 62 275 → 38 769 |
+| far head | 37 449 → 32 915 | 14 341 → 11 519 |
+| kit | 24 562 → 21 379 | 2 134 → 689 |
+| stand-in | 30 485 → 26 105 | 16 842 → 13 687 |
+
+Budgets: shaderCompile.json `motion.maxVertexShare` 0.9 (each twin's vertex inlined against its program's). Keys: the
+twins' `~motion2`; his programs' text unchanged (`operator-v34`, `operator-near-v4`, `operator-far-v5`, `operator-kit-v2`,
+`operator-lite-8`). **Expected** (the lead's check, `/?scenario=pasture&quality=high&shaderStats=1` from a cold cache):
+the `:motion` rows' vertex sizes as above and their times shorter (the near one's text 11 % smaller inlined: modest; the
+times also carry the queue behind the large programs); then the same with `&autoSolo=1`: the ~60 s stall lines naming
+`mat:…` or the scenery's programs with `0,1,2` gone, those programs with `0,-,-` and their twins with `-,1,2`.
+Left: the near program's own vertex stage (~40 k inlined: the face's rig and the head's shape, needed at the near rung).
 
 ## Shaders compiled once (WP-SHADERCACHE)
 
@@ -1118,6 +1403,17 @@ file draws nothing and does not hold the scene. A posed figure with pivots (the 
   lights and status lights switched, the beacon's blink, the rotor, the panels lost) and draws the cables along their
   paths; the turbine, the panels and rack, the drones and the mast were files already (FEAT-200). test/placeParts4.test.js
   holds both drawings to the old ones object by object;
+- the trees' close-up kit (render/treeDetail.js; FEAT-491, WP-PLACEPARTS7): the fixed shapes the close rung instances
+  over every tree in reach (a shelf bracket, a birch's hoof, a conifer's conk, a climber's stem piece, an ivy leaf, a
+  moss cushion, a lichen rosette, a ball of mistletoe, a resin drop, a wasp's nest) are one kit,
+  `nature/parts/trees/kit`, a piece a shape about its own origin at its unit size with its painted vertex colours
+  (render/treeDetail.js `TREE_KIT`, `TREE_KIT_SHAPES`: each shape's pool, the stem's uv), read when the module loads
+  (`drawsShapesFrom`); made by `tools/authoring/makeTreeParts.mjs` from render/treeDetail.js at its REV (`--check`).
+  The renderer keeps where each one grows (sim/treeDetail.js `treeGrowth`, by the tree's seed: its trunk line, limbs
+  and ground), how many the season and the tier give, the fade-in, the moss's cover and dryness, the charring and a
+  felled tree's fall (the trees stay procedural: the user's decision); the roots are the tree's own bark
+  (render/trees.js) and the honey fungus the mushrooms' file. test/placeParts7.test.js holds the drawing of a wood to
+  the old one object by object, every season;
 - the docks (render/docks.js; FEAT-491 stage 7, WP-PLACEPARTS5): the quay's walls, weed, coping and flagged apron,
   the bollards, fenders, boat steps and lanterns, the sheers and the crane, the slip's ways, keel blocks and
   scaffolding, the sawpit, the timber stacks, the steam box and boiler, the pitch pots, the rope walk and the workshop
@@ -1132,7 +1428,28 @@ file draws nothing and does not hold the scene. A posed figure with pivots (the 
   they follow the yard: the hull on the stocks (render/docks.js `slipHull`, framed and planked a frame or a strake at a
   time by render/shipyardDrawing.js) and a stage slung where her shot holes are (another size than its file's); the
   yard's other pieces (the brow's shapes, spar, cart, sheers, stage, hawser, launch) were files already (FEAT-200).
-  test/placeParts5.test.js holds the drawing to the old one object by object and part by part.
+  test/placeParts5.test.js holds the drawing to the old one object by object and part by part;
+- the frigate's hull (render/frigateHull.js; FEAT-491 stage 6a, WP-PLACEPARTS6): the shell (the lower hull's skin, the
+  strakes, wales and paint, the ports lined), the stern and its galleries, the bow, the decks, the fittings, the gun
+  deck's furniture, the booms, the keel and the stem are `ships/parts/frigate/hull` (what every seed draws alike, a
+  piece a material; its entry's drawing the parts list in order, an instance's matrix, where the lion and the launch
+  are laid: their own files), `ships/parts/frigate/kit` (the shapes it repeats) and `ships/parts/frigate/hull-<key>`
+  a seed (its carvings and the tints; render/frigateHull.js `frigateHullId`; render/placeParts.js `hull`). Made by
+  `tools/authoring/makeFrigateParts.mjs` from render/frigateHull.js at its REV (`--check`). Drawn through
+  render/villageDrawing.js as before; read when a frigate is drawn (render/frigate.js `frigateParts`, `fitParts`;
+  render/props.js `filesReady`). Kept in code: her shape as numbers (`hullPoint`, `lowerHullGrid`, the wet band),
+  what follows the sim (motion, damage, fire, guns, rig, sails, crew). test/placeParts6.test.js holds the hull to the
+  old one part by part and object by object, for every seed the scenes place;
+- the frigate's rig (render/frigate.js; FEAT-491 stage 6b, WP-PLACEPARTS8): her masts, tops, crosstrees, caps,
+  bowsprit and jib boom are `ships/parts/frigate/rig` (a piece a material, a stump a mast; its entry's drawing the
+  parts list in order, each part's mast and whether its tint takes her seed's jitter), the yards' spar, the block, the
+  deadeye, the launch's oar and the holes on her side `ships/parts/frigate/rig-kit` (render/frigateHull.js
+  `frigateRigFiles`, `rigKitShape`; render/placeParts.js `FRIGATE_RIG`, `FRIGATE_RIG_KIT`). Made by
+  `tools/authoring/makeFrigateRig.mjs` from render/frigate.js, frigateSail.js and frigateDamage.js at its REV
+  (`--check`); asked for as render/frigate.js loads in a page, with her fittings (built bare and fitted with them,
+  `fitRig`, if not in). Kept in code: the sails' cloth, the lines, the flags, the spars' places, the crew, the holes'
+  places, fire and THREE's primitives sized by a number. test/placeParts8.test.js holds her drawing to the old one
+  object by object and part by part, for every seed the scenes place and with a mast lost.
 
 **Left in code**, sized at run time or drawing aids: the window frames (the voxel's size), the route's bridge decks
 and the signs' lettering, the crew's staves, the guard's muzzle flash, the police cars' beacons and bands, the

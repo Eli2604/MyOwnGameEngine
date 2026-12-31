@@ -179,7 +179,8 @@ test('the films\' sounds are their films\' data: the intro\'s and the office rai
   const office = JSON.parse(JSON.stringify(FILM_KINDS.office.file.scene));
   assert.deepEqual(filmOf(intro).sound.ambience, INTRO_AMBIENCE);
   assert.deepEqual(filmOf(office).sound.ambience, OFFICE_AMBIENCE);
-  assert.equal(typeof filmOf(office).sound.eventSound, 'function');
+  // (its events' sounds its film's data too since WP-PAGESCENES2: test/pageScenes2.test.js)
+  assert.equal(typeof filmOf(office).sound.events, 'object');
   // (a scene saved before its film carried its sound: its kind's file's)
   delete office.film.sound;
   assert.deepEqual(filmOf(office).sound.ambience, OFFICE_AMBIENCE);

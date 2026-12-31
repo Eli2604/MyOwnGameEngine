@@ -203,7 +203,7 @@ test('the figure\'s fragment stays under its limit with the skin\'s look in it (
   R.compile(S, new THREE.PerspectiveCamera());
   const f = preprocess(sources[1].src).replace(/\/\/[^\n]*/g, '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n/g, '\n');
   assert.ok(f.includes('uSkG'), 'the regions\' uniform in the program');
-  assert.ok(f.length < 91000, `the fragment ${f.length}`); // bodyFix.test.js test 6's bound, raised by WP-EYES2 and WP-FACELIGHT (FEAT-494, 2026-12-31)
+  assert.ok(f.length < 91500, `the fragment ${f.length}`); // WP-OPCOMPILE4 (FEAT-337): the batched noises (operator/shader.js vn4, fbm4: one copy of the noise for up to four) 90 627 → 91 265 in text while ~1 800 fewer inlined: 91 000 → 91 500; bodyFix.test.js test 6's bound, raised by WP-EYES2 and WP-FACELIGHT (FEAT-494, 2026-12-31); WP-MAINMERGE: 90 874 with WP-OPCOMPILE and WP-OPCOMPILE2
 });
 
 test('the WebGPU port: the same regions and oil from the same rules; the base normals the surface\'s own', () => {

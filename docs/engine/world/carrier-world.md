@@ -164,4 +164,7 @@ its own. A camp with a swarm of drones flown by the group logic of the [drones](
 repo, a git submodule in `vendor/drones` (clone with `--recurse-submodules`, or `git submodule update --init`). The
 operator walks to his desk in the command tent: a monitor per drone (its camera and status: leader, battery, GNSS,
 link to the camp) and a tactical map of where each drone last reported. Jammers cut GNSS or the radio link to the camp;
-place more with *Place jammer*. `node scripts/build-rig-artifact.mjs out.html camp` builds it as one file.
+place more with *Place jammer*. `node scripts/build-rig-artifact.mjs out.html camp` builds it as one file. The desk
+(with the tactical map's board and post), the monitors' housings, the chair and the sandbags are library objects
+(buildings/parts/camp/desk, desk-monitor, desk-chair, sandbag: tools/authoring/makeCampDesk.mjs; FEAT-492), placed
+from the scene file's `camp`; the monitors' screens and the map's picture are the page's (their feeds).

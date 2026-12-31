@@ -77,7 +77,7 @@
   "pasture": { "id": "area-movie-pasture", "name": "The pasture", "shape": "ellipse", "size": [56, 44] }
  },
  "groups": {
-  "_": "The groups cast (movieScene.groups.json: group files' groups, each with its behaviour graph where it has one; their agents the library's examples, agents, copied into each group so the scene loads without the library): at a spot, offset [x, z] m from it; count: the members' counts by agent or species; home: an area of areas (its homeArea); route: ring (n points routeR m round it, wait s at each, a post every other) or toward (to a spot, at most routeLen m, posts at its ends, back and forth); all of its route kept in its zone, unless cross: its route may run on into the next zone of the focus area when the way is all dry land there (its members handed to that zone's world at the border: src/sim/groupCrossing.js, the numbers src/files/rules/groupCrossing.json; WP-FALKLANDS2). animals by the region's biome (scene.geo.biome); species: the first of the list the library has (ai/groups.js GROUP_SPECIES) put in for the group's first member; a group whose species are all missing is left out and said so.",
+  "_": "The groups cast (movieScene.groups.json: group files' groups, each with its behaviour graph where it has one; their agents the library's examples, agents, copied into each group so the scene loads without the library): at a spot, offset [x, z] m from it; count: the members' counts by agent or species; home: an area of areas (its homeArea); route: ring (n points routeR m round it, wait s at each, a post every other; the elephant ride of FEAT-480 rides its ring: its group's behaviour.ride) or toward (to a spot, at most routeLen m, posts at its ends, back and forth); all of its route kept in its zone, unless cross: its route may run on into the next zone of the focus area when the way is all dry land there (its members handed to that zone's world at the border: src/sim/groupCrossing.js, the numbers src/files/rules/groupCrossing.json; WP-FALKLANDS2). animals by the region's biome (scene.geo.biome); species: the first of the list the library has (ai/groups.js GROUP_SPECIES) put in for the group's first member; a group whose species are all missing is left out and said so.",
   "file": "src/files/rules/movieScene.groups.json",
   "agents": "public/examples/agents",
   "cast": [
@@ -85,7 +85,8 @@
    { "group": "movie-quay-crowd", "at": "harbour", "offset": [0, 7] },
    { "group": "movie-garrison", "at": "camp", "home": "camp" },
    { "group": "movie-patrol", "at": "camp", "offset": [0, 26], "route": "toward", "to": "town", "routeLen": 140, "wait": 8, "cross": true },
-   { "group": "movie-raiders", "at": "coast" }
+   { "group": "movie-raiders", "at": "coast" },
+   { "group": "movie-elephant-ride", "at": "town", "offset": [-16, -12], "route": "ring", "routeR": 22, "n": 6, "wait": 0 }
   ],
   "animals": {
    "subpolar": [

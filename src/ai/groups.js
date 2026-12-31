@@ -18,6 +18,9 @@ import FLEET_RULES from '../files/rules/fleets.json' with { type: 'json' };
 import { duplicateRecord } from '../files/duplicate.js';
 import { normalizeFlow } from './groupFlow.js';
 import { normalizeArena } from './groupArena.js';
+// (a member's own animal on a leash or free: FEAT-481)
+import { normalizeMemberCompanion, withMemberCompanion } from './animalLink.js';
+import { normalizeRide, RIDE_ANIMALS } from './groupRide.js';
 
 /**
  * Groups of agents (the top bar's 👥 Groups module: editor/editor.js, src/editor/groups/): named groups,
@@ -47,6 +50,8 @@ import { normalizeArena } from './groupArena.js';
  *                  (ai/squadSkills.js ids), the route (posts and waits), the vehicle, the flocking
  *                  weights (separation, alignment, cohesion, a wander target), grazing (how long before
  *                  it moves on), following the leader, fleeing from threats (at, to)
+ *                  and (FEAT-480) ride: the animals it rides as its vehicle (an elephant with a howdah, its men on
+ *                  its seats: ai/groupRide.js)
  *   arena          (WP-GROUPFLOW) its test arena: obstacles its preview goes round (ai/groupArena.js); behaviour.graph
  *                  its behaviour as a graph (ai/groupFlow.js: stages, triggers, conditions, acts)
  *   home           the area it keeps to: a radius (m) or a polygon ([[x, z]…], in its own frame); or
@@ -294,7 +299,7 @@ function normalizeMember(m, depth = 0) {
       ...(Number.isFinite(+m.seed) && m.seed !== null && m.seed !== '' ? { seed: Math.round(+m.seed) } : {}),
     };
   }
-  if (typeof m.agent === 'string' && m.agent) return { agent: m.agent.slice(0, 40), count: Math.round(clamp(m.count, 1, 24, 1)), ...(m.agentDef ? { agentDef: normalizeAgent(m.agentDef) } : {}) };
+  if (typeof m.agent === 'string' && m.agent) return { agent: m.agent.slice(0, 40), count: Math.round(clamp(m.count, 1, 24, 1)), ...(m.agentDef ? { agentDef: normalizeAgent(m.agentDef) } : {}), ...normalizeMemberCompanion(m) };
   if (GROUP_SPECIES[m.species]) return { species: m.species, count: Math.round(clamp(m.count, 1, 200, 1)) };
   // (a 📦 library object, rigged: its id, its rig file 'file' or 'file#rig' (rig/rigFiles.js), its name to show)
   if (typeof m.object === 'string' && m.object) return { object: m.object.slice(0, 80), count: Math.round(clamp(m.count, 1, 200, 1)), ...(typeof m.rig === 'string' && m.rig ? { rig: m.rig.slice(0, 80) } : {}), ...(m.label ? { label: String(m.label).slice(0, 60) } : {}) };
@@ -347,6 +352,8 @@ function normalizeGroupAt(g, depth) {
       cues: (Array.isArray(b.cues) ? b.cues : []).map(normalizeCueRule).filter(Boolean).slice(0, 32),
       // (a ship's crew: the vessel it works, its members at her stations; only kept where given)
       ...(VESSELS[b.vessel] ? { vessel: b.vessel } : {}),
+      // (FEAT-480: the animals it rides, an elephant with its howdah, saddled horses: ai/groupRide.js; only kept where given)
+      ...(normalizeRide(b.ride) ? { ride: normalizeRide(b.ride) } : {}),
       // (its orders as data, ai/orders.js: whom each takes, what it drives, its priority, when it is given; only kept where given)
       ...(Array.isArray(b.orders) && normalizeOrders(b.orders).length ? { orders: normalizeOrders(b.orders) } : {}),
       // (WP-GROUPFLOW: its behaviour as a graph, ai/groupFlow.js; only kept where one was made: an old group's is made from its behaviour when shown, flowOf)
@@ -405,7 +412,8 @@ export function memberList(g, lib = []) {
     if (m.agent) {
       const A = m.agentDef ?? lib.find((a) => a.name === m.agent);
       if (!A) continue;
-      const a = normalizeAgent(A);
+      // (the entry's own animal over its agent's: on a leash or free, FEAT-481 ai/animalLink.js)
+      const a = withMemberCompanion(normalizeAgent(A), m);
       const as = a.kind === 'human' ? 'man' : a.kind;
       for (let k = 0; k < m.count; k++) out.push({ as, agent: a, ...(a.kind === 'animal' ? { ref: a.animal.species } : a.kind === 'dog' ? { ref: a.dog.breed } : {}) });
     } else if (m.object) {
@@ -447,7 +455,9 @@ export function describeGroup(g, lib = []) {
     by[k] = (by[k] ?? 0) + 1;
   }
   const what = Object.entries(by).map(([k, n]) => `${n} × ${k}`).join(', ') || 'no members';
-  return `${GROUP_KINDS[G.kind].label.toLowerCase()}: ${what}; ${FORMATIONS[G.formation.shape].label.toLowerCase()}; ${G.side}${G.faction ? ` (${FACTIONS[G.faction]?.name ?? G.faction})` : ''}`;
+  // (FEAT-480: what it rides)
+  const ride = G.behaviour.ride ? `; riding ${G.behaviour.ride.count} × ${RIDE_ANIMALS[G.behaviour.ride.animal].species}` : '';
+  return `${GROUP_KINDS[G.kind].label.toLowerCase()}: ${what}; ${FORMATIONS[G.formation.shape].label.toLowerCase()}; ${G.side}${G.faction ? ` (${FACTIONS[G.faction]?.name ?? G.faction})` : ''}${ride}`;
 }
 
 /** A little seeded random (the same group spreads the same way). */

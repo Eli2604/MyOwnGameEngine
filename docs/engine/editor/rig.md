@@ -173,6 +173,10 @@ models/voxelizer.js `placeObject` spawns it with him (sim/companions.js `compani
   `heelOffset`, a horse led a body's width off) at a pace for how far it is (a bird flies to catch up), faces his way,
   a cat sits when he has stood a moment.
 
+*With him* (FEAT-481): at heel, **on a leash** (from his hand) or **running free** about him (`companion.link`; its
+lead's length or range the rules' unless set: src/files/rules/animalLink.json): [an animal tied to a
+person](../creatures/land-animals.md#an-animal-tied-to-a-person-on-a-leash-or-running-free-feat-481).
+
 Neither sleeps on the way nor joins a herd or flock of its kind. One heel spot serves all of them, in the world and
 in the Rig (sim/companions.js `heelSpot`).
 
@@ -581,6 +585,10 @@ speed, loop) and its acts (played on the stage). The outliner's own 🎬 Clips�
   crate he picks up; the sub navigation's 📦 Objects pane (WP-RIGLAYOUT). See [Objects with it](#objects-with-it-a-man-picking-up-a-crate).
 - **👣 Footprints** (FEAT-314): the traces it leaves as its clips play (View › Ground's bed of soil, below), switched on
   here and in the top bar's View › Show › 👣 Footprints; where it cannot (in the air, on the sea) it says why.
+- **📏 Ruler and 📏 Measure…** (FEAT-514, WP-MEASURE): the top bar's View › Show: a length scale beside the man (cm, feet
+  and inches, its top at his height; `&ruler=1`) and the Measure panel (his girths and lengths read from his body at
+  rest, drawn on him; a free tape; his body sized to measurements typed in, the Agent tab's sliders following;
+  `&measure=1`, `&measure=waist`, `&size=waist:80`): [the body › Measurements](../people/body.md#measurements-the-ruler-and-the-tape-feat-514).
 - **🦴 Keys & IK**: the dragon's, phoenix's, a dog's or an animal's bones on a timeline (rig/beastClipPanel.js, above),
   its saved clips listed and opened on the timeline (`api.open`). A person's: the sub navigation's ✏️ Clip pane (the
   clip shown, at the frame shown) and his own clips in the clip editor. A vehicle's moving parts are its joints (Skeleton & IK, `keysWhyNot`).

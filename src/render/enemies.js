@@ -350,7 +350,7 @@ export function mountIK(f, S) {
  */
 export function mountStandIn(e) {
   if (!e?.mount || e.dead) return null;
-  const S = astrideOn(e.mount);
+  const S = astrideOn(e.mount, e);
   if (!S) return null;
   const y = e.mount.yaw ?? 0;
   return { hip: S.hips, hipY: S.hips[1] - e.p[1], quat: [0, Math.sin(y / 2), 0, Math.cos(y / 2)], thigh: S.thigh, splay: Math.max(0, S.across - CROWD_FOOT_X) };
@@ -685,7 +685,8 @@ export class EnemyRenderer {
       this.opLoading = true;
       this.opTimes = { t0: performance.now() }; // (where the wait went: the sculpt, the compile; main.js figuresStatus)
       // the figures' program compiling from now, beside the sculpt, not after it (operator/rig.js operatorStub)
-      const stub = this.precompile ? operatorStub() : null;
+      // (WP-OPCOMPILE3: his near program, the one the scene's figures start on: operatorStub near)
+      const stub = this.precompile ? operatorStub({ near: true }) : null;
       if (stub)
         try {
           this.early = Promise.resolve(this.precompile(stub)).then(() => (this.opTimes.compiled = Math.round(performance.now() - this.opTimes.t0)), () => {});
@@ -734,7 +735,7 @@ export class EnemyRenderer {
     if (this.opTimes) this.opTimes.loaded = Math.round(performance.now() - this.opTimes.t0);
     if (this.precompile) {
       try {
-        const f = new OperatorFigure(A, { zones: false, loadout: 'rifle' });
+        const f = new OperatorFigure(A, { zones: false, loadout: 'rifle', near: true });
         f.setOutfit?.({ id: 'civilian', cloth: [0.4, 0.4, 0.4], mix: 1 });
         // (and the garments' program, for a scene of people in clothes by patterns: one of them dressed)
         const clad = this.anatNeeded ? (this.opWorld ?? this.anatWorld)?.enemies?.find((e) => dressOf(e, this.anatWorld).looks?.cloth) : null;
@@ -920,7 +921,7 @@ export class EnemyRenderer {
     if (shellKey) loadout = loadout.slice(loadout.lastIndexOf('|') + 1);
     const bare = loadout === 'bare:unarmed';
     const A = bare ? bareAssets() : this.op;
-    const f = new OperatorFigure(A, { zones: false, loadout: bare ? 'unarmed' : loadout });
+    const f = new OperatorFigure(A, { zones: false, loadout: bare ? 'unarmed' : loadout, near: true });
     f.autoFlash = false;
     if (bare) {
       stripKit(f, A);
@@ -1232,7 +1233,7 @@ export class EnemyRenderer {
       f.setAim(null);
       // astride a saddle (FEAT-321): his hips over it, his feet in its stirrups either side, his knees out round its
       // barrel, by the mount's rig (sim/mounts.js astrideOn), whatever his body and clip
-      const S = astrideOn(e.mount);
+      const S = astrideOn(e.mount, e);
       f.rideIK = S ? mountIK(f, S) : null;
     } else if ((e.bikeVault || (e.onBike && (!sq || e.onBike.seats?.some((s) => s.who === e)))) && !e.dead && !e.ejected) {
       // on a motorcycle or a bicycle (sim/cars.js placeAboard: tilted with it by e.frame), or vaulting onto

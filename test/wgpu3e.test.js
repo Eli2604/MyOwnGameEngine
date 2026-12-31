@@ -224,11 +224,19 @@ test('the figure: the weather\'s masks and the tattoos by picture on the body\'s
   assert.deepEqual(B.warned.filter((w) => /TSL|Invalid|reserved/.test(w)), [], 'no TSL warnings');
   for (const st of ['vertex', 'fragment']) assert.ok(B.ub[st] <= LIMIT, `the body: ${B.ub[st]} uniform buffers in its ${st} stage`);
   assert.ok(B.ub.fragment <= 6, `the body's fragment: ${B.ub.fragment} (its weather, tattoos and chart joined in one array)`);
-  assert.equal((B.fs.match(/textureSampleGrad\(/g) ?? []).length, 4, 'the four tattoos\' boxes, read with the bind point\'s gradients');
+  // (WP-WGSLDERIV: by texture, as test/wgpu3f.test.js since WP-MAINMERGE: the tattoos' picture read four times; main's WP-SKINMAPS
+  // detail map (render/tslSkin.js skinMap, three ways and its octaves) has its own reads by its gradients, another texture)
+  const grads = {};
+  for (const [, tex] of B.fs.matchAll(/textureSampleGrad\(\s*([A-Za-z_]\w*)/g)) grads[tex] = (grads[tex] ?? 0) + 1;
+  assert.ok(Object.values(grads).includes(4), `the four tattoos' boxes, read with the bind point's gradients: ${JSON.stringify(grads)}`);
   assert.match(B.fs, /textureSampleLevel\(/, 'the trace map');
   assert.deepEqual(branchyDerivatives(B.fs), [], 'derivatives and implicit taps in uniform control flow');
   const S = build(body.userData.standIn, geo());
-  assert.equal((S.fs.match(/textureSampleGrad\(/g) ?? []).length, 0, 'the stand-in: no tattoos by picture (as its GLSL)');
+  // (WP-WGSLDERIV: the skin detail map's reads are in its TSL too, behind the close rung's switch; no texture read four times)
+  const sGrads = {};
+  for (const [, tex] of S.fs.matchAll(/textureSampleGrad\(\s*([A-Za-z_]\w*)/g)) sGrads[tex] = (sGrads[tex] ?? 0) + 1;
+  assert.ok(!Object.values(sGrads).includes(4), `the stand-in: no tattoos by picture (as its GLSL): ${JSON.stringify(sGrads)}`);
+  assert.deepEqual(branchyDerivatives(S.fs), [], 'the stand-in: derivatives and implicit taps in uniform control flow');
   for (const st of ['vertex', 'fragment']) assert.ok(S.ub[st] <= LIMIT, `the stand-in: ${S.ub[st]} in its ${st} stage`);
 });
 

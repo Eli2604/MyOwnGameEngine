@@ -86,7 +86,11 @@ export function figureProcedural({ vId, vG, vObj, vUV, vSk: vSkIn = null }) {
     const aF = (f) => one.sub(smoothstep(0.15, 0.45, gFw.mul(f)));
     const vQ = (q, f) => mix(0.5, vn(q), aF(f));
     const vA = (pp, f) => vQ(pp.mul(f), f);
-    const gOx = dFdx(p).toVar('tsl_pgOx'), gOy = dFdy(p).toVar('tsl_pgOy');
+    // (WP-WGSLDERIV: declared, then assigned here: a var never assigned is only its value, and TSL wrote its dpdx where it was
+    // first read, inside the skin's branch (WGSL allows derivatives in uniform control flow only); the assignment pins it here)
+    const gOx = vec3(0).toVar('tsl_pgOx'), gOy = vec3(0).toVar('tsl_pgOy');
+    gOx.assign(dFdx(p));
+    gOy.assign(dFdy(p));
     const sc = vec3(0.5).toVar('tsl_fsc'), sr = float(0.8).toVar('tsl_fsr'), sm = float(0).toVar('tsl_fsm'), sh = float(0).toVar('tsl_fsh');
     const sSheen = vec3(0).toVar('tsl_fss'), sEm = vec3(0).toVar('tsl_fse'), sSSS = float(0).toVar('tsl_fsk'), gFace = float(0).toVar('tsl_fgf');
     const sOil = float(1).toVar('tsl_foil');

@@ -3,7 +3,7 @@ import { resolveGroom, hairLod } from '../sim/groom.js';
 import { LIVE } from '../render/quality.js';
 import { lod as LOD } from '../render/lod.js';
 import { FUR_VERT_DECL, furVertTan, FUR_FRAG_DECL, FUR_FRAG_COLOUR, FUR_FRAG_LIGHT, furUniforms, FurSpring, FUR_WIND } from '../render/furShade.js';
-import { shellArrays, cardArrays, faceRegions, bodyRegions, toHead, fromHead, fromHeadDir, toHeadDir, shortGuideArrays } from './hairBuild.js';
+import { shellArrays, cardArrays, faceRegions, bodyRegions, toHead, fromHead, fromHeadDir, toHeadDir, shortGuideArrays, moustacheStyleOf } from './hairBuild.js';
 import { workers } from '../ui/workers.js';
 export { browY, browMask, TIE, SHELL_MAX, CARD_SEG, faceRegions, bodyRegions } from './hairBuild.js';
 import { patchShader } from '../render/shaderPatch.js';
@@ -597,7 +597,9 @@ function beardCardsOnIct(R, D, G) {
   // (WP-BEARDGROOM: made again for the beard's guides edited by hand; a long beard rests on the chest's collider)
   const key = (G.shapeKey ?? G.key) + (G.faceEditKey ?? '');
   if (M.has(key)) return M.get(key);
-  const r = keptOnIct('beardCards', R, G, [!!G.faceEditKey], () => (HAIR_STATS.built++, beardCardArrays(R.H, R.P0, R.N0, R.geometry.index.array, skinEndOf(D), G, { jawLine, caps: G.faceEditKey ? hairCapsules() : null })));
+  // (WP-MOUSTACHE: a moustache of its own may hang (a walrus's, a Fu Manchu's tails): it rests on the chest's collider too)
+  const hc = !!G.faceEditKey || !!G.regions?.moustache || !!moustacheStyleOf(G.regions?.beard?.zone);
+  const r = keptOnIct('beardCards', R, G, [hc], () => (HAIR_STATS.built++, beardCardArrays(R.H, R.P0, R.N0, R.geometry.index.array, skinEndOf(D), G, { jawLine, caps: hc ? hairCapsules() : null })));
   M.set(key, r);
   return r;
 }

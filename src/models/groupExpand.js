@@ -5,7 +5,8 @@
  * behaviour: ai/groups.js) is the data, carried in the placement's params (def); this is the Groups module's reading of it,
  * shared with the crews (src/ai/crews/crewGroups.js), the Story and the tests. Its men are a squad of their own (the squad's
  * model file: its AI, tactics, side; a patrol on its route), or a formation in its drill (the formation's); its animals a
- * herd (the animal's); its dogs, apes and fish as those of their placements.
+ * herd (the animal's); its dogs, apes and fish as those of their placements; the animals it rides (FEAT-480: behaviour.ride,
+ * an elephant with its howdah) with its men on their seats (ai/groupRide.js expandRide).
  *
  *   expandGroup(p)        → { prims, enemies, dogs, animals, props, seaLife }
  *   groupChildren(def)    its vehicles beside it (a crew's, its vehicle members): children of their own, or undefined
@@ -19,6 +20,7 @@ import { DRILLS } from '../ai/formations.js';
 import { playFlowOf, drivesFlowOf, shapedLike } from '../ai/groupFlowPresets.js';
 import { fileModel } from './fileModel.js';
 import R from '../files/rules/groupExpand.json' with { type: 'json' };
+import { expandRide } from '../ai/groupRide.js';
 // (the squad driver the scenes' groups' graphs use, added to sim/flowHost.js as it loads: WP-GROUPFLOW5)
 import '../ai/groupFlowPlay.js';
 
@@ -90,6 +92,9 @@ export function expandGroup(p) {
       if (G.behaviour.morale?.on) e.moraleLive = G.behaviour.morale;
     });
     out.enemies.push(...E);
+    // (FEAT-480: the animals it rides, its men on their seats: the elephant with its howdah, ai/groupRide.js; sim/mounts.js runs them)
+    const ride = expandRide(G, E, { name, side, seed: p.seed ?? 1, patrolPath: p.patrolPath ?? '' });
+    if (ride) out.animals.push(...ride.animals);
   }
   // the dogs: a squad's at heel, a pack ranging round, a herd's dog guarding it
   const dogMode = G.kind === 'pack' ? 'search' : men.length ? 'heel' : 'guard';

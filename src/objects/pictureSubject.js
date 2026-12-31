@@ -39,11 +39,14 @@
 import RULES from '../files/rules/pictureSubject.json' with { type: 'json' };
 import { wholeBody } from './photoPose.js';
 import { stature, BODY_FIELDS } from '../sim/body.js';
+import { normalizeLayers } from '../sim/bodyLayers.js';
 import { FACE_FIELDS } from '../sim/faceSculpt.js';
 import { ageOf, yearsOf } from '../sim/ageYears.js';
 import { SPECIES, COATS } from '../files/creatures.js';
 import { stepOf, check, boundsOf } from './pictureSteps.js';
 import { SEG_CLASS, classIn, classColour, hairPixels } from './photoSegment.js';
+import { solveSizing } from '../sim/measure.js';
+import { normalizeBody } from '../sim/body.js';
 
 export const SUBJECT_RULES = RULES;
 export const SUBJECT_KINDS = ['person', 'animal', 'object'];
@@ -365,6 +368,33 @@ export function stripShare(px, a, b, t, half, test, R = RULES) {
 }
 
 /**
+ * A thin line across a strip (WP-SCRIPTRUN1: a strap a few pixels wide over a bare shoulder, which the picture's classes
+ * read as skin): the share of the strip's lines along a → b (each at its offset across it) in which at least one pixel
+ * passes test(rgb) by its colour alone. A strap crossing the strip crosses every line; bare skin none.
+ */
+export function stripCross(px, a, b, t, half, test, R = RULES) {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (!px || !(len > 0)) return 0;
+  const ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len;
+  const along = Math.max(2, Math.min(256, Math.ceil(len * (t[1] - t[0])))), across = Math.max(1, Math.min(24, Math.ceil(2 * half)));
+  let n = 0, yes = 0;
+  for (let j = 0; j <= across; j++) {
+    const o = -half + (2 * half * j) / across;
+    let seen = 0, hit = false;
+    for (let i = 0; i <= along && !hit; i++) {
+      const sv = (t[0] + ((t[1] - t[0]) * i) / along) * len;
+      const x = a[0] + ux * sv - uy * o, y = a[1] + uy * sv + ux * o;
+      if (bgAt(px, x, y, R.background)) continue;
+      seen++;
+      const k = (Math.round(y) * px.w + Math.round(x)) * 4;
+      if (test([px.data[k], px.data[k + 1], px.data[k + 2]])) hit = true;
+    }
+    if (seen) (n++, hit && yes++);
+  }
+  return n ? r3(yes / n) : 0;
+}
+
+/**
  * A picture with a background (FEAT-495, WP-GOWN2): the subject cut out first, onto white (as TRELLIS is given it and the
  * readings take it). Its border not white nor transparent (R.cut.whiteBorder of it at most): the background flooded in from
  * the border, a pixel taken while it is within R.cut.step of its neighbour's colour (a wall's gradient, a floor's), then
@@ -506,7 +536,18 @@ export function pictureMeasures(pose, px, R = RULES, o = {}) {
       waist: widthAcross(px, lerp2(P.shoulderMid, P.hipMid, M.waist), sideways, Math.round(0.4 * H), R) / H,
       thigh: (across(P.hipL, P.kneeL, M.thigh) + across(P.hipR, P.kneeR, M.thigh)) / 2,
       shin: (across(P.kneeL, P.ankleL, M.shin) + across(P.kneeR, P.ankleR, M.shin)) / 2,
+      // (WP-SCRIPTRUN1: the bust's width, across the chest below the shoulders)
+      bust: widthAcross(px, lerp2(P.shoulderMid, P.hipMid, M.bust), sideways, Math.round(0.4 * H), R) / H,
     };
+    // (WP-SCRIPTRUN1: the legs joined by what she wears between them, a skirt or a long dress (its clothes, not her
+    // skin or the background, half way between the two legs): their silhouette is the garment's, not her legs')
+    const seg = px.seg?.w === px.w && px.seg?.h === px.h ? px.seg : null;
+    const joined = (a, b) => {
+      const [x, y] = lerp2(a, b, 0.5);
+      if (bgAt(px, x, y, R.background)) return false;
+      return !seg || seg.cls[Math.round(y) * px.w + Math.round(x)] === SEG_CLASS.clothes;
+    };
+    m.legsJoined = { thigh: joined(lerp2(P.hipL, P.kneeL, M.thigh), lerp2(P.hipR, P.kneeR, M.thigh)), shin: joined(lerp2(P.kneeL, P.ankleL, M.shin), lerp2(P.kneeR, P.ankleR, M.shin)) };
   }
   for (const k of Object.keys(m)) if (typeof m[k] === 'number' && k !== 'heightPx' && k !== 'top') m[k] = Math.round(m[k] * 1e4) / 1e4;
   if (m.widths) for (const k of Object.keys(m.widths)) m.widths[k] = Math.round(m.widths[k] * 1e4) / 1e4;
@@ -548,7 +589,9 @@ export function shapePerson(pose, px, o = {}, R = RULES) {
   const fromPicture = m.widths ? m.widths.waist / a.widths.waist : 1;
   const fromGuide = o.guide?.depth && o.guide?.height ? o.guide.depth / o.guide.height / PR.guide.depthShare : null;
   const build = fromGuide == null ? fromPicture : (1 - PR.guide.weight) * fromPicture + PR.guide.weight * fromGuide;
-  const legW = m.widths ? (m.widths.thigh / a.widths.thigh + m.widths.shin / a.widths.shin) / 2 : build;
+  // (the legs' widths from their silhouette, unless a skirt or a long dress joins them there: then the build's, WP-SCRIPTRUN1)
+  const legOf = (k) => (m.widths && !m.legsJoined?.[k] ? m.widths[k] / a.widths[k] : build);
+  const legW = m.widths ? (legOf('thigh') + legOf('shin')) / 2 : build;
   const B = {
     head: ratio('head'), neck: 1, chest: ratio('torso'), waist: ratio('torso'), shoulders: ratio('shoulders'), hips: ratio('hips'),
     upperArm: ratio('upperArm'), foreArm: ratio('foreArm'), hand: 1, thigh: ratio('thigh'), shin: ratio('shin'), foot: 1,
@@ -577,7 +620,11 @@ export function shapePerson(pose, px, o = {}, R = RULES) {
   const eyeD = D(P.eyeL, P.eyeR);
   const fc = px ? stripColour(px, P.nose, P.mouthMid, [0.2, 0.8], 0.25 * eyeD, R) : { col: null };
   const faceColour = fc.col;
-  const looks = { skin: faceColour ? skinTone(faceColour, R) : 'medium' };
+  // (FEAT-495, WP-SCRIPTRUN2: with the picture's classes, her skin's lit pixels, body and face: PR.skinSeen)
+  // (FEAT-495, WP-SCRIPTRUN2: her torso's widths from the front on her clothes' class: the script fits the made body to them)
+  const torso = px ? torsoWidths(px, P, m.heightPx, height, R) : null;
+  const skinSeen = px?.seg && PR.skinSeen ? classColour(px, px.seg, [SEG_CLASS.bodySkin, SEG_CLASS.faceSkin], null, PR.skinSeen) : null;
+  const looks = { skin: skinSeen ? skinTone(skinSeen, R) : faceColour ? skinTone(faceColour, R) : 'medium' };
   // the hair: the top of the head
   const Hh = PR.hair, tol = R.dress.skinTol;
   // (FEAT-495: from the side the ears are one over the other: their span at least earMin of his height)
@@ -618,7 +665,8 @@ export function shapePerson(pose, px, o = {}, R = RULES) {
     face: Object.keys(face).length ? face : null,
     looks,
     faceColour,
-    numbers: { height, stature: r3(stature(body)), build: r3(build), fromPicture: r3(fromPicture), fromGuide: fromGuide == null ? null : r3(fromGuide), clamped, measures: m, ...(hairRead ? { hair: hairRead.numbers } : {}) },
+    skinSeen,
+    numbers: { height, ...(torso ? { torso } : {}), ...(skinSeen ? { skinSeen: hex(skinSeen), skin: looks.skin } : {}), stature: r3(stature(body)), build: r3(build), fromPicture: r3(fromPicture), fromGuide: fromGuide == null ? null : r3(fromGuide), clamped, measures: m, ...(hairRead ? { hair: hairRead.numbers } : {}) },
   };
 }
 
@@ -665,7 +713,11 @@ export function segHair(px, P, m, earSpan, height, R = RULES) {
   const span = Math.max(1, yB - y0);
   const col = hairPigment(seen, G.pigment);
   const root = hairPigment(classColour(px, seg, [SEG_CLASS.hair], (i) => keep(i) && Math.floor(i / px.w) <= y0 + G.rootTip * span, G.lum) ?? seen, G.pigment);
-  const tip = hairPigment(classColour(px, seg, [SEG_CLASS.hair], (i) => keep(i) && Math.floor(i / px.w) >= yB - G.rootTip * span, G.lum) ?? seen, G.pigment);
+  // (its ends' colour from their lighter strands, the shadowed ones between them left out: sun-lightened ends, a balayage,
+  // read as dark as the roots otherwise; WP-SCRIPTRUN1)
+  const tip0 = hairPigment(classColour(px, seg, [SEG_CLASS.hair], (i) => keep(i) && Math.floor(i / px.w) >= yB - G.rootTip * span, G.tipLum ?? G.lum) ?? seen, G.pigment);
+  // (ends lighter than the roots read lighter still: the segmenter leaves the lightest strands out; WP-SCRIPTRUN2)
+  const tip = tipLifted(root, tip0, G.tipLift);
   const yS = P.shoulderMid[1], yH = P.hipMid[1];
   const marks = [['hips', yH], ['waist', yS + G.waist * (yH - yS)], ['chest', yS + G.chest * (yH - yS)], ['shoulders', yS], ['neck', P.earMid[1] + 0.5 * (yS - P.earMid[1])]];
   const reach = marks.find(([, y]) => yB >= y)?.[0] ?? 'ears';
@@ -674,10 +726,31 @@ export function segHair(px, P, m, earSpan, height, R = RULES) {
   const len = r2((yB - top) / perM);
   const curl = r2(knotLine(G.curl, waves));
   const hair = long ? (waves >= Hh.wavyAmp ? 'longWavy' : 'long') : 'short';
-  Object.assign(numbers, { reach, length: len, waves, curl, style: hair, seen: hex(seen), colour: hex(col), root: hex(root), tip: hex(tip) });
+  Object.assign(numbers, { reach, length: len, waves, curl, style: hair, seen: hex(seen), colour: hex(col), root: hex(root), tipSeen: hex(tip0), tip: hex(tip) });
   // (grown as her groom: its length, curl and colours root to tip over the style's: operator/hairGroom.js, sim/groom.js)
-  const groom = { v: 1, regions: { scalp: { len, curl, root: hex(root), tip: hex(tip) } } };
+  const groom = { v: 1, regions: { scalp: { len, curl, ...(Number.isFinite(G.clump) ? { clump: G.clump } : {}), root: hex(root), tip: hex(tip) } } };
   return { looks: { hair, hairColour: hex(col), beard: 'clean', groom }, numbers };
+}
+
+/**
+ * The ends' colour lifted where they read lighter than the roots (FEAT-495, WP-SCRIPTRUN2; pictureSubject.json
+ * segment.hair.tipLift { from, l, max }): an ombre, a balayage, sun-lightened ends, their lightest strands missed by the
+ * segmenter, made lighter by l (HSL lightness, at most max), hue and saturation kept. Ends no lighter: as read. → [r, g, b]
+ */
+export function tipLifted(root, tip, lift) {
+  if (!lift) return tip;
+  const L = (c) => (Math.max(...c) + Math.min(...c)) / 510;
+  const l0 = L(tip);
+  if (l0 - L(root) < lift.from) return tip;
+  const l1 = Math.min(lift.max, l0 + lift.l);
+  if (l1 <= l0) return tip;
+  // (towards white keeping the hue and saturation: each channel moved as HSL lightness moves it)
+  const k = l0 >= 0.5 ? (1 - l1) / (1 - l0) : null;
+  return tip.map((v) => {
+    const u = v / 255;
+    const w = k != null ? 1 - (1 - u) * k : l1 <= 0.5 ? u * (l1 / l0) : 1 - (1 - u * (0.5 / l0)) * ((1 - l1) / 0.5);
+    return Math.round(Math.max(0, Math.min(1, w)) * 255);
+  });
 }
 
 /**
@@ -901,7 +974,8 @@ export function dressPerson(pose, px, shaped, R = RULES) {
   };
   const same = (a, b) => !!a && !!b && dist3(a, b) <= Dr.sameTol;
   const torso = reg.torso, up = both('upperArmL', 'upperArmR'), fore = both('foreArmL', 'foreArmR');
-  const thigh = both('thighL', 'thighR'), shin = both('shinL', 'shinR'), foot = both('footL', 'footR');
+  const thigh = both('thighL', 'thighR'), shin = both('shinL', 'shinR');
+  let foot = both('footL', 'footR');
   const bt = reg.betweenThighs, bs = reg.betweenShins;
   const filled = (r) => r.share >= Dr.filledShare && !!r.col;
   const garments = [];
@@ -952,16 +1026,29 @@ export function dressPerson(pose, px, shaped, R = RULES) {
   const height = shaped.numbers?.height ?? R.person.height;
   const heel = heelOf(P, Hpx, height, R);
   let feet = 'bare';
+  // (WP-SCRIPTRUN1: under a long dress one foot hidden by its hem (in its colour), the other seen: her shoes read from the
+  // one seen alone, not the two mixed)
+  let feetSeen = ['footL', 'footR'];
+  if (top === 'dress' && torso.col) {
+    const hid = feetSeen.filter((n) => reg[n]?.col && same(reg[n].col, torso.col));
+    if (hid.length === 1) {
+      feetSeen = feetSeen.filter((n) => !hid.includes(n));
+      const r = reg[feetSeen[0]];
+      foot = { col: r.col, skin: r.skin, n: r.n, share: r.share };
+    }
+  }
   if (foot.col && !foot.skin) {
     feet = heel > 0 ? 'heels' : 'boots';
     // (under a gown to the floor her shoes are hidden: the gown's colour on her feet, her shoes made in a plain one)
     const hidden = torso.col && same(foot.col, torso.col) && top === 'dress';
     add(feet, hidden ? rgbOf(Gw.hiddenShoes) : foot.col, { ease: 0, cut: 'fitted', length: 'ankle', ...(heel > 0 ? { heel } : {}) });
   } else if (foot.col) {
-    const strapped = Math.max(...['footL', 'footR'].map((n) => stripShare(px, P[Dr.regions[n].from], P[Dr.regions[n].to], Dr.regions[n].t, Dr.regions[n].half * span, (c) => dist3(c, skin) > Dr.skinTol, R)));
+    const strapped = Math.max(...feetSeen.map((n) => stripShare(px, P[Dr.regions[n].from], P[Dr.regions[n].to], Dr.regions[n].t, Dr.regions[n].half * span, (c) => dist3(c, skin) > Dr.skinTol, R)));
     if (strapped >= Gw.sandalStraps) {
       feet = 'sandals';
-      add('sandals', [...strapColour(px, P, skin, span, R)], { ease: 0, cut: 'fitted', length: 'ankle', heel: Math.max(heel, 0) || undefined });
+      // (strapped: thin straps, an ankle strap; silver or metallic straps read as such: metalStraps, WP-SCRIPTRUN2)
+      const metal = metalStraps(px, P, span, R, feetSeen);
+      add('sandals', metal ? metal.col : [...strapColour(px, P, skin, span, R, feetSeen)], { ease: 0, cut: 'fitted', length: 'ankle', straps: 1, ...(metal ? { mat: Gw.metal.mat, metal: metal.n } : {}), heel: Math.max(heel, 0) || undefined });
       if (!garments.at(-1).heel) delete garments.at(-1).heel;
     }
   }
@@ -999,10 +1086,14 @@ export function heelOf(P, Hpx, height, R = RULES) {
   const h = raise - Gw.flatRaise;
   return h >= Gw.heelMin ? r3(h) : 0;
 }
-/** A sandal's straps' colour: the foot strips' pixels that are not skin (their median). */
-function strapColour(px, P, skin, span, R) {
+/**
+ * A sandal's straps' colour: the foot strips' pixels that are not skin (their median); with the picture's classes read, its
+ * other things' (a shoe's class, not her skin's shadow; WP-SCRIPTRUN1).
+ */
+function strapColour(px, P, skin, span, R, feet = ['footL', 'footR']) {
   const cols = [];
-  for (const n of ['footL', 'footR']) {
+  const seg = segOf(px);
+  for (const n of feet) {
     const G = R.dress.regions[n], a = P[G.from], b = P[G.to], half = G.half * span;
     const len = D(a, b) || 1;
     for (let i = 0; i <= 24; i++)
@@ -1013,10 +1104,34 @@ function strapColour(px, P, skin, span, R) {
         const k = (y * px.w + x) * 4;
         if (isBg(px, k, R.background)) continue;
         const c = [px.data[k], px.data[k + 1], px.data[k + 2]];
-        if (dist3(c, skin) > R.dress.skinTol) cols.push(c);
+        if (seg ? seg.cls[k >> 2] === SEG_CLASS.others : dist3(c, skin) > R.dress.skinTol) cols.push(c);
       }
   }
   return median(cols) ?? [96, 64, 40];
+}
+/**
+ * A sandal's metal straps (FEAT-495, WP-SCRIPTRUN2; pictureSubject.json dress.gown.metal): in a box round each seen foot,
+ * her pixels grey and light (silver, a metallic leather). → { col (RGB, their median), n } or null (under minN of them).
+ */
+export function metalStraps(px, P, span, R = RULES, feet = ['footL', 'footR']) {
+  const M = R.dress.gown?.metal;
+  if (!M || !px) return null;
+  const seg = segOf(px), pad = M.pad * span, cols = [];
+  for (const n of feet) {
+    const s = n.slice(-1), pts = [P['ankle' + s], P['heel' + s], P['foot' + s]].filter(Boolean);
+    if (!pts.length) continue;
+    const x0 = Math.max(0, Math.floor(Math.min(...pts.map((q) => q[0])) - pad)), x1 = Math.min(px.w - 1, Math.ceil(Math.max(...pts.map((q) => q[0])) + pad));
+    const y0 = Math.max(0, Math.floor(Math.min(...pts.map((q) => q[1])) - pad)), y1 = Math.min(px.h - 1, Math.ceil(Math.max(...pts.map((q) => q[1])) + pad / 2));
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        const k = (y * px.w + x) * 4;
+        if (seg ? seg.cls[k >> 2] === SEG_CLASS.background : isBg(px, k, R.background)) continue;
+        const r = px.data[k] / 255, g = px.data[k + 1] / 255, b = px.data[k + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+        const sat = mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * l - 1));
+        if (sat < M.sat && l > M.light) cols.push([px.data[k], px.data[k + 1], px.data[k + 2]]);
+      }
+  }
+  return cols.length >= M.minN ? { col: median(cols), n: cols.length } : null;
 }
 /** (FEAT-495, WP-GOWN3) the picture's classes when read and the size of its pixels (px.seg), else null. */
 const segOf = (px) => (px?.seg && px.seg.w === px.w && px.seg.h === px.h ? px.seg : null);
@@ -1182,11 +1297,125 @@ export function gownReading(ctx, col, bodice, skirt) {
       return stripShare(px, P[G.from], P[G.to], G.t, G.half * ctx.span, (c, k) => (k >= 0 ? k === SEG_CLASS.clothes : dist3(c, torsoCol) <= Dr.sameTol), R);
     };
     const straps = view === 'front' ? Math.max(strapIn('strapL'), strapIn('strapR')) : stripShare(px, P.shoulderMid, P.hipMid, [0, 0.12], 0.03 * Hpx, (c, k) => (k >= 0 ? k === SEG_CLASS.clothes : dist3(c, torsoCol) <= Dr.sameTol), R);
+    // (thin straps, a few pixels across: a line of the garment's colour crossing the strap regions, WP-SCRIPTRUN1)
+    const crossIn = (n) => {
+      const G = Dr.regions[n];
+      return stripCross(px, P[G.from], P[G.to], Gw.strapCross.t, G.half * ctx.span, (c) => dist3(c, torsoCol) <= Dr.sameTol, R);
+    };
+    const thin = view === 'front' ? Math.max(crossIn('strapL'), crossIn('strapR')) : 0;
     const up = reg.upperArmL?.skin && reg.upperArmR?.skin;
-    topOf = !up && reg.upperArmL?.col ? 'sleeves' : reg.chestTop?.skin ? (straps >= Gw.strapShare ? 'straps' : 'strapless') : 'straps';
+    topOf = !up && reg.upperArmL?.col ? 'sleeves' : reg.chestTop?.skin ? (straps >= Gw.strapShare || thin >= Gw.strapCross.rows ? 'straps' : 'strapless') : 'straps';
+    // (straps on up round her neck, over her shoulders or nearer her neck: a halter, WP-SCRIPTRUN2)
+    if ((topOf === 'straps' || topOf === 'strapless') && view === 'front' && halterRead(px, P, ctx.span, torsoCol, R).halter) topOf = 'halter';
     if ((bodice && col && dist3(bodice, col) > Dr.sameTol) || (view !== 'side' && narrowWaist(ctx, torsoCol))) bod = 'corset';
   }
   return { top: topOf, silhouette, length, slit, train, bodice: bod, hemAt: r3(over), widths: { hips: r3(hipsW), knee: kneeW == null ? null : r3(kneeW), hem: r3(hemW) } };
+}
+
+/**
+ * Straps going on up round her neck (FEAT-495, WP-SCRIPTRUN2; pictureSubject.json dress.gown.halter): the rows between her
+ * shoulders' line and her ears' (rows of the way up) each side of her neck holding a thin run of the garment's colour (not
+ * her hair's class). → { halter, L, R } (each side's share of rows with one).
+ */
+export function halterRead(px, P, span, col, R = RULES) {
+  const H = R.dress.gown?.halter;
+  if (!H || !px || !col || !P.earMid || !P.shoulderMid) return { halter: false, L: 0, R: 0 };
+  const seg = segOf(px), cx = P.shoulderMid[0], ys = P.shoulderMid[1], ye = P.earMid[1], maxRun = Math.max(2, H.maxRun * span);
+  const at = (x, y) => {
+    const i = y * px.w + x, k = i * 4;
+    if (seg && (seg.cls[i] === SEG_CLASS.hair || seg.cls[i] === SEG_CLASS.background)) return false;
+    return dist3([px.data[k], px.data[k + 1], px.data[k + 2]], col) <= R.dress.sameTol;
+  };
+  const side = (sg) => {
+    let rows = 0, hit = 0;
+    for (let y = Math.round(ys - H.rows[0] * (ys - ye)); y >= Math.round(ys - H.rows[1] * (ys - ye)); y--) {
+      if (y < 0 || y >= px.h) continue;
+      rows++;
+      let run = 0, thin = false;
+      for (let d = Math.round(H.inner * span); d <= H.neck * span; d++) {
+        const x = Math.round(cx + sg * d);
+        if (x < 0 || x >= px.w) break;
+        if (at(x, y)) run++;
+        else {
+          if (run >= 1 && run <= maxRun) thin = true;
+          run = 0;
+        }
+      }
+      if (thin) hit++;
+    }
+    return rows ? r3(hit / rows) : 0;
+  };
+  const L = side(1), Rr = side(-1);
+  return { halter: Math.max(L, Rr) >= H.share, L, R: Rr };
+}
+
+/**
+ * Her torso's widths from the front (FEAT-495, WP-SCRIPTRUN2; pictureSubject.json person.torso): at each row the run of
+ * her clothes' class through the middle of her torso (her arms, her hands and her skin out of it), over her height in
+ * pixels × her height. → { chest, underBust, waist, hips } (m) or null (no classes, or one not read).
+ */
+export function torsoWidths(px, P, heightPx, height, R = RULES) {
+  const T = R.person.torso, seg = segOf(px);
+  if (!T || !seg || !P?.shoulderMid || !P?.hipMid || !(heightPx > 0)) return null;
+  const perM = heightPx / height;
+  const runAt = (t) => {
+    const [cx, cy] = lerp2(P.shoulderMid, P.hipMid, t), y = Math.round(cy), x = Math.round(cx);
+    if (y < 0 || y >= px.h || x < 0 || x >= px.w || seg.cls[y * px.w + x] !== SEG_CLASS.clothes) return 0;
+    let a = x, b = x;
+    while (a > 0 && seg.cls[y * px.w + a - 1] === SEG_CLASS.clothes) a--;
+    while (b < px.w - 1 && seg.cls[y * px.w + b + 1] === SEG_CLASS.clothes) b++;
+    return b - a + 1 >= T.minPx ? b - a + 1 : 0;
+  };
+  const over = ([f, t], pick) => {
+    let best = 0;
+    for (let i = 0; i <= 24; i++) {
+      const w = runAt(f + ((t - f) * i) / 24);
+      if (w > 0) best = best ? pick(best, w) : w;
+    }
+    return best;
+  };
+  const m = (w) => (w > 0 ? r3(w / perM) : null);
+  const out = { chest: m(runAt(T.chest)), underBust: m(runAt(T.underBust)), waist: m(over(T.waist, Math.min)), hips: m(over(T.hips, Math.max)) };
+  return Object.values(out).some((v) => v == null) ? null : out;
+}
+
+/** A body with her chest's fat (sim/bodyLayers.js fat.chest) set to c, the rest as it was. */
+const withChestFat = (B, c) => {
+  const L = normalizeLayers({ ...(B.layers ?? {}), fat: { ...(B.layers?.fat ?? {}), chest: r3(c) } });
+  return L ? normalizeBody({ ...B, layers: L }) ?? B : B;
+};
+/**
+ * The made body's torso fitted to the picture's (FEAT-495, WP-SCRIPTRUN2; pictureSubject.json person.torso): photo
+ * (torsoWidths's, m); measure(B, keys) → { key: cm } the body's front widths at sim/measure.js's girths (chest, underBust,
+ * waist, hips: their loops' extent across). sim/measure.js solveSizing sizes the chest, waist and hips widths (torsoW,
+ * fatness, hips), then her chest's fat by a secant so her bust over her under-bust is the picture's; passes times.
+ * → { body, photo, before, after (cm each), ratio: { photo, before, after } (bust over under-bust) }.
+ */
+export function fitTorso(body, photo, measure, R = RULES) {
+  const T = R.person.torso, keys = ['chest', 'underBust', 'waist', 'hips'];
+  const cm = Object.fromEntries(Object.entries(photo).map(([k, v]) => [k, Math.round(v * 1000) / 10]));
+  const before = measure(body, keys);
+  const want = photo.chest / photo.underBust;
+  const clampC = (c) => Math.min(T.chestFat[1], Math.max(T.chestFat[0], c));
+  let B = body;
+  for (let pass = 0; pass < T.passes; pass++) {
+    B = solveSizing(B, { chest: cm.chest, waist: cm.waist, hips: cm.hips }, measure, { tol: T.tolCm }).body ?? B;
+    const at = (c) => {
+      const b = withChestFat(B, c), g = measure(b, ['chest', 'underBust']);
+      return { b, c, e: g.chest / g.underBust - want };
+    };
+    let A0 = at(clampC(B.layers?.fat?.chest ?? 1));
+    let A1 = at(clampC(A0.c + (A0.e < 0 ? 0.4 : -0.4)));
+    for (let i = 0; i < 5 && Math.abs(A1.e) > 0.004 && A1.e !== A0.e && A1.c !== A0.c; i++) {
+      const c2 = clampC(A1.c - (A1.e * (A1.c - A0.c)) / (A1.e - A0.e));
+      A0 = A1;
+      A1 = at(c2);
+    }
+    B = (Math.abs(A1.e) <= Math.abs(A0.e) ? A1 : A0).b;
+  }
+  const after = measure(B, keys);
+  const ratio = (g) => (g.chest > 0 && g.underBust > 0 ? r3(g.chest / g.underBust) : null);
+  return { body: B, photo: cm, before, after, ratio: { photo: r3(want), before: ratio(before), after: ratio(after) } };
 }
 
 /**
@@ -1204,6 +1433,15 @@ export function personOver(shaped, dressed, { name = 'Person from a picture', bl
   if (sexAge?.sex === 'female' || sexAge?.sex === 'male') {
     const woman = sexAge.sex === 'female';
     body = { ...body, preset: woman ? 'woman' : body?.preset === 'woman' ? 'average' : body?.preset ?? 'average' };
+    // (WP-SCRIPTRUN1: a woman's bust from the picture: the silhouette's width at the bust over the waist's, her chest's fat by
+    // the rules' knots (person.bust); her other layers as they were)
+    const bw = shaped.numbers?.measures?.widths;
+    // (WP-SCRIPTRUN2: not where her torso was fitted to the picture's widths on the made body: shaped.torsoFit, fitTorso)
+    if (woman && !shaped.torsoFit && bw?.bust > 0 && bw?.waist > 0) {
+      const chest = r3(knotLine(RULES.person.bust.chest, bw.bust / bw.waist));
+      const L = normalizeLayers({ ...(body.layers ?? {}), fat: { ...(body.layers?.fat ?? {}), chest } });
+      if (L) body = { ...body, layers: L };
+    }
     looks.face = { ...(looks.face ?? {}), fem: woman ? 1 : 0 };
     if (woman) looks.beard = 'clean';
     said.push(woman ? 'a woman' : 'a man');
@@ -1224,7 +1462,7 @@ export function personOver(shaped, dressed, { name = 'Person from a picture', bl
   if (dressed?.garments?.length)
     looks.cloth = {
       v: 1,
-      g: dressed.garments.map((g) => ({ t: g.t, n: g.n, col: g.col, ease: g.ease, ...(g.style ? { style: Object.fromEntries(STYLE.map((k) => [k, g.style[k]])) } : {}), ...(g.heel ? { heel: g.heel } : {}) })),
+      g: dressed.garments.map((g) => ({ t: g.t, n: g.n, col: g.col, ease: g.ease, ...(g.style ? { style: Object.fromEntries(STYLE.map((k) => [k, g.style[k]])) } : {}), ...(g.heel ? { heel: g.heel } : {}), ...(g.straps ? { straps: 1 } : {}), ...(g.mat ? { mat: g.mat } : {}) })),
     };
   const worn = (dressed?.garments ?? []).map((g) => `${g.n.toLowerCase()} (${g.col}, ${g.cut}, to the ${g.length}: ${g.object})`).join('; ');
   return {
@@ -1323,7 +1561,7 @@ export function dressStep(d, has = () => true) {
   const checks = [check('the picture\'s regions read', Object.values(d.regions).filter((r) => r.share > 0).length >= 8, Object.values(d.regions).filter((r) => r.share > 0).length, '>= 8 regions with the person in them')];
   checks.push(check('dressed (a top, legs or feet)', d.garments.length > 0, d.garments.map((g) => g.t).join(', ') || 'none', '>= 1 garment'));
   for (const g of d.garments) checks.push(check(`${g.t}: its library garment`, has(g.object), g.object, 'in public/library/objects/'));
-  return stepOf('dress', 'Dressed from the picture', { top: d.top, sleeves: d.sleeves, hem: d.hem, legs: d.legs, feet: d.feet, garments: d.garments.map((g) => `${g.t} ${g.col} ${g.cut} ${g.length}${g.style ? ` (${styleWords(g.style)})` : ''}${g.heel ? ` (heel ${g.heel} m)` : ''}`), ...(d.view ? { view: d.view } : {}), regions: d.regions }, checks);
+  return stepOf('dress', 'Dressed from the picture', { top: d.top, sleeves: d.sleeves, hem: d.hem, legs: d.legs, feet: d.feet, garments: d.garments.map((g) => `${g.t} ${g.col} ${g.cut} ${g.length}${g.style ? ` (${styleWords(g.style)})` : ''}${g.heel ? ` (heel ${g.heel} m)` : ''}${g.straps ? ` (strapped${g.mat ? ` in ${g.mat}` : ''})` : ''}`), ...(d.view ? { view: d.view } : {}), regions: d.regions }, checks);
 }
 /** A gown's or a skirt's style in words (FEAT-495): its top, silhouette, slit, train, bodice. */
 export const styleWords = (st) => [st.top !== 'none' ? st.top : null, st.silhouette, st.slit ? `a slit ${st.slit.side} to ${st.slit.height} m` : null, st.train ? `a train of ${st.train} m` : null, st.bodice !== 'plain' ? st.bodice : null].filter(Boolean).join(', ');

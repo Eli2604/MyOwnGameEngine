@@ -111,6 +111,9 @@ export function shaderAnchors(root = ROOT) {
 const OWN = [
   /\buLightLoop0\b/, // render/lightLoops.js: already installed
   /^#if LAYER == 0$/, // render/pbr.js: the bake's own layers (not a patch of three's)
+  // (WP-OPCOMPILE3) operator/shader.js figureShadows: the PCF taps after lodShadowTaps made three's texture( … ) a textureLod( …, 0.0 ),
+  // and the figure's own uFigSh taps; render/shadowCascades.js cascadeOnce: the csmTap loop our cascades wrote
+  /textureLod\\\( shadowMap, vec3\\\( shadowCoord/, /textureLod\\\( uFigSh,/, /for \\\( int k = 0; k < \(\\d\+\); k/,
   /^\s*$/,
 ];
 

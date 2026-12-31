@@ -104,9 +104,9 @@ test('compareRuns: step by step (by label and kind), the whole over the steps bo
 test('lastRun and finishFps: the latest earlier run beside it, of the same script and kind; fps.json written with the comparison', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'fpslog-'));
   try {
-    const put = (name, script, mock, started, fps) => {
+    const put = (name, script, mock, started, fps, page = null) => {
       fs.mkdirSync(path.join(root, name));
-      const L = new FpsLog({ script, mock });
+      const L = new FpsLog({ script, mock, page });
       L.started = started;
       L.add('a', 'step', frameStats(Array(40).fill(1000 / fps)));
       fs.writeFileSync(path.join(root, name, FPS_FILE), JSON.stringify(L.json()));
@@ -119,6 +119,12 @@ test('lastRun and finishFps: the latest earlier run beside it, of the same scrip
     const last = lastRun(path.join(root, 'now'), 'islandsFromPlace', false);
     assert.equal(last.started, '2026-12-02T10:00:00.000Z');
     assert.equal(lastRun(path.join(root, 'now'), 'islandsFromPlace', true).started, '2026-12-03T10:00:00.000Z');
+    assert.equal(lastRun(path.join(root, 'now'), 'personFromPicture', false), null);
+    // (WP-SCRIPTRUN1: a run of another kind, its page's variant (a person's shell, the blank person), not compared)
+    put('2026-12-05', 'personFromPicture', false, '2026-12-05T10:00:00.000Z', 5, { variant: 'person' });
+    put('2026-12-06', 'personFromPicture', false, '2026-12-06T10:00:00.000Z', 9, { variant: 'shell' });
+    assert.equal(lastRun(path.join(root, 'now'), 'personFromPicture', false, 'person').started, '2026-12-05T10:00:00.000Z');
+    assert.equal(lastRun(path.join(root, 'now'), 'personFromPicture', false, 'shell').started, '2026-12-06T10:00:00.000Z');
     assert.equal(lastRun(path.join(root, 'now'), 'personFromPicture', false), null);
     const L = new FpsLog({ script: 'islandsFromPlace' });
     L.add('a', 'step', frameStats(Array(40).fill(1000 / 60)));

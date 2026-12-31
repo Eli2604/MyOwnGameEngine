@@ -40,6 +40,12 @@
       "body": { "fill": 0.8, "yaw": 55 }
     }
   },
+  "words": {
+    "_": "(WP-HUMANWORDS, FEAT-454; the lead's shot of &head=female: \"His face answers\", \"his face\", \"Keep with him\" over a woman) every word the page shows follows the figure's sex (ui/humanLabUx.js sexWords, followSex: its text and its tooltips, set again when the Head or the body changes): by sex, each word as written (the page's own, a man's) and the word put in its place, whole words only, their case as written. male: none (the page's words are his).",
+    "female": { "he": "she", "his": "her", "him": "her", "himself": "herself", "He": "She", "His": "Her", "Him": "Her", "Himself": "Herself" },
+    "skip": ["SCRIPT", "STYLE", "TEXTAREA", "INPUT", "CODE"],
+    "attrs": ["title", "placeholder", "aria-label"]
+  },
   "labels": { "focus": "Focus on", "head": "Head", "vocal": "Vocal sound", "answer": "His face answers" },
   "hints": {
     "focus": "The part of him the camera frames and the right pane edits: head, hands, body or feet",

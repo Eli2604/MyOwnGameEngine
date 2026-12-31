@@ -179,7 +179,9 @@ test('the close map\'s lookup: in the figure\'s, his ICT head\'s and the hair ca
     assert.match(fragment, /float figShadow\( const in int k, float s \)/, `${label}: the lookup`);
     assert.match(fragment, /FIG_SHADOW\( 0, DIR_SHADOW\( 0,/, `${label}: on the key's shadow line`);
     assert.equal((fragment.match(/textureLod\( uFigSh,/g) ?? []).length, 1, `${label}: one read in a constant loop`);
-    assert.match(fragment, new RegExp(`for \\( int j = 0; j < ${FIG.taps}; j \\+\\+ \\) c \\+= textureLod\\( uFigSh,`));
+    // (WP-OPCOMPILE3: the figure's loop bounded by its count plus a uniform 0, operator/shader.js figureShadows: one copy of the read for D3D)
+    const bound = label === 'the figure' ? `${FIG.taps} \\+ uLightLoop0` : `${FIG.taps}`;
+    assert.match(fragment, new RegExp(`for \\( int j = 0; j < ${bound}; j \\+\\+ \\) c \\+= textureLod\\( uFigSh,`));
     assert.ok(!/textureLod\( uFigSh[^;]*\n[^;]*dFd/.test(fragment) && !/texture\( uFigSh/.test(fragment), `${label}: no implicit-level read`);
   }
   // (WP-EYES2's hook: the figure's eye takes the key's close shadow at the point, all its key-light terms)

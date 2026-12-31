@@ -59,6 +59,12 @@ export const HAIR_STYLES = {
 for (const [k, v] of Object.entries(HAIR_RULES.styles)) HAIR_STYLES[k] ??= { ...v.groom };
 // (clean, stubble, short, full, a moustache: src/files/rules/hairStyles.json beard.styles; FEAT-357: a style's zone, moustache, kept on the region)
 export const BEARD_STYLES = Object.fromEntries(Object.entries(HAIR_RULES.beard.styles).map(([k, v]) => [k, { ...v }]));
+/**
+ * (WP-MOUSTACHE, FEAT-513) The moustache's styles (hairStyles.json moustache.styles: each its region's base, its zone and its
+ * shape); a person's looks.moustache one of them ('none' or none: no moustache of its own). moustacheOf(looks) → its id or null.
+ */
+export const MOUSTACHE_STYLES = Object.fromEntries(Object.entries(HAIR_RULES.moustache?.styles ?? {}).map(([k, v]) => [k, { ...v.groom }]));
+export const moustacheOf = (L) => (typeof L?.moustache === 'string' && MOUSTACHE_STYLES[L.moustache] ? L.moustache : null);
 export const BROWS = { len: 0.007, dens: 0.75, clump: 0.2, curl: 0.05, lie: 0.88 };
 export const BODY_HAIR = { len: 0.012, dens: 0, clump: 0.1, curl: 0.5, lie: 0.75 };
 
@@ -100,6 +106,14 @@ export function groomBase(kind, ctx = {}, models = {}) {
     // (WP-BROWHAIRS: salt and pepper, a share of the hairs grey: ageLook.json brows.grey; none under 50 years)
     if (BA.grey > 0 && BA.greyCol) Object.assign(R.brows, { grey: BA.grey, greyCol: BA.greyCol });
     R.beard = { ...F0, ...bs, root: rgbHex(mixRGB(root, [0, 0, 0], 0.08)), tip: rgbHex(mixRGB(tip, GREY, age * 0.3)) };
+    // (WP-MOUSTACHE: a moustache style of his own: with a clean face (or the old moustache beard) the beard region is the
+    // moustache, alone; with a beard that grows a region of its own, the beard leaving its zone to it (operator/hairCards.js))
+    const mo = moustacheOf(L);
+    if (mo) {
+      const M = { ...F0, ...MOUSTACHE_STYLES[mo], zone: 'moustache:' + mo, root: R.beard.root, tip: R.beard.tip };
+      if (!(bs.len > 0 && bs.dens > 0) || bs.zone) R.beard = M;
+      else R.moustache = M;
+    }
     R.body = { ...F0, ...BODY_HAIR, root: rgbHex(mixRGB(root, [0, 0, 0], 0.1)), tip: rgbHex(tip) };
     return R;
   }
@@ -155,7 +169,8 @@ export function groomBare(g, below) {
  */
 export function normalizeGroom(g, kind = 'human') {
   if (!g || typeof g !== 'object') return null;
-  const names = kind === 'human' ? HUMAN_REGIONS : CREATURE_REGIONS;
+  // (WP-MOUSTACHE: a man's moustache region of its own kept too: groom.regions.moustache, drawn when he has a moustache style with a beard)
+  const names = kind === 'human' ? [...HUMAN_REGIONS, 'moustache'] : CREATURE_REGIONS;
   const regions = {};
   for (const k of names) {
     const r = g.regions?.[k];
@@ -221,6 +236,8 @@ export function resolveGroom(kind, ctx, stored, models = {}, doc = null) {
 /** A groom's identity (the drawn meshes are cached by it). */
 export function groomKey(kind, ctx, g) {
   const c = kind === 'human' ? [ctx.hair, ctx.beard, ctx.hairColour, Math.round((ctx.age ?? 0) * 20)] : [ctx.breed ?? ctx.species, ctx.coat, ctx.size];
+  // (WP-MOUSTACHE: his moustache's style only when he has one: every other key as before)
+  if (kind === 'human' && moustacheOf(ctx)) c.push(moustacheOf(ctx));
   const k = [kind, c, g?.regions ?? null, g?.cells ? hashStr(g.cells) : 0];
   // (FEAT-417: the zones only when there are some: an old groom's key as before)
   if (g?.zones) k.push(zonesKey(g.zones));

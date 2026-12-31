@@ -716,7 +716,8 @@ shells over the ICT head's skin (`hairStrands.js ictBeardArrays`), its line on t
   (2 cm) and a **moustache** (1.3 cm, `zone: moustache`: only the upper lip between the corners, a little lower at
   them, `beard.moustache`; `hairBuild.js beardZone`, the sculpted head's shells too). The editor's Beard choice, the
   face test's, the assistant's `setAgentLooks` and the crowd (`personLooks.json beard`: short 1.5, moustache 1 by
-  weight) offer them.
+  weight) offer them. Since WP-MOUSTACHE the moustache is a groom of its own with its styles (handlebar, walrus, horseshoe,
+  Fu Manchu, chevron, pencil; the old one is plain): [below](#the-moustache-a-groom-of-its-own-wp-moustache).
 - **Cards and strands from the groom**: rooted on the ICT head's own skin where the beard grows (`ictBeardMask`, the
   style's zone), area-weighted by the density, resampled where the groom is brushed thin; each a lock from the strand
   atlas (`beard.width` 4.8 → 2 mm, 3 segments), so the beard gets WP-HAIR2's look as it is: locks and per-strand value,
@@ -1347,6 +1348,86 @@ cross-section of an edit are the scalp's only.
 `src/operator/hairGuideOverlay.js` (`setOnly`, `zones`), `src/rig/strandEditTab.js` (Show, `lengthenZone`),
 `src/files/rules/hairGuideEdit.json` (`face`), `src/files/rules/hairMask.json` (`exclude.eyeballs`), `human.html`. **Tests:**
 test/beardGroom.test.js, test/hairMask.test.js.
+
+### The moustache a groom of its own (WP-MOUSTACHE)
+
+FEAT-513, round 496; the user, 2026-12-31: "is our current implementation of moustache similar to short scalp or beard hair?
+... the mustache can get long too, as scalp and beard with strands", then "moustache: as it's making all the regions uniform
+basically: P0". Until now the moustache was the beard's short painted cards in its zone (1.3 cm, at most `lipOver` 2.5 mm over
+the upper lip), lengthened only as part of the beard's guides. Now every hair region works alike: the scalp, the beard, the
+brows and the moustache each have their guides in 🧵 Strands, their edits, their cards and strands, their far look.
+
+**The styles** (`src/files/rules/hairStyles.json moustache.styles`, `sim/groom.js MOUSTACHE_STYLES`): plain (the old one),
+pencil (a thin short line over the lip), chevron (thick, over the upper lip), walrus (hanging over the mouth), handlebar (its
+waxed ends swept out and curled up), horseshoe (down past the mouth's corners to the jaw) and Fu Manchu (long thin tails from
+the corners, the middle short). Each is its region's base (len, dens, clump, curl, lie), its zone (over the moustache's: its
+half width, its low edge by |x|, a pencil's `band`, a horseshoe's `bars`) and its shape: `over` (hangs over the lips), `droop`
+over `bend` (its way turning to gravity), `out` and `rise` (swept outward, combed level), `curl` (the tip turned up and round
+from `from` of its length), `wax` (stiff), `lenBy` (its length by |x|: a handlebar's ends, a Fu Manchu's tails), `cardsK`.
+- **Picked as looks**: `looks.moustache` (none: as before). The Rig's ✂ Groom and the face test (`groomPanel.js humanBases`:
+  Moustache beside Beard), human.html's 🧔 beard & moustache tab (a select beside the beard slider), the assistant's
+  `setAgentLooks { looks: { moustache } }` (`listLooks` groom.moustacheStyles; `groom.regions.moustache` its fields), the crowd
+  (`personLooks.json moustache`: a man with the moustache beard his style by weight, a stream of its own; plain adds nothing).
+  `normalizeAgent` keeps a known style only.
+- **Alone or with a beard** (`groomBase`): with a clean face (or the old moustache beard) the beard region *is* the moustache
+  (zone `moustache:<style>`, `hairBuild.js beardZone`, `moustacheStyleOf`), so its shells, its paint far off and its cards are
+  the beard's machinery as the old moustache's were. With a beard that grows (stubble, short, full) it is a region of its own
+  (`groom.regions.moustache`, kept by `normalizeGroom`) and the beard's cards and guides leave its zone to it
+  (`beardSystem`'s `cut`). The old `beard: 'moustache'` is the plain style alone, its cards byte for byte as before.
+
+**Its guides** (`hairCards.js faceGuideArrays`, `moustacheSystems`; numbers in `hairGuideEdit.json face.moustache`): its own
+roots on its zone (`perM2` of its grow-weighted area, 10 to 48, `gap`), each laid as its cards (the face's flow outward from
+the philtrum) and then by its style (`moustachePath`), as long as its hair there × `lenBy` (one that does not hang over the
+lips no longer than its room to them, as before). Tagged `face: 'moustache'`; its edits are `z: 'moustache'`
+(`hairGuideEdit.json face.zones`), matched, clumped and mirrored among its own guides, lengthened in the face's range
+(0.3 to 40 ×). Each grows longer its style's way (`grow(k)`: a walrus hangs further, a handlebar's curl rolls further).
+
+**In 🧵 Strands** (`rig/strandEditTab.js`): Show › Moustache; Move, Lengthen, the clump, ⇋ Mirror, thickness, comb (a moved
+tip), reset and undo as for the beard; the readout names a moustache strand. Saved with the groom into the agent (human.html
+keeps the style with it: `looks()` moustache). `lengthenZone(zone, k, to)`: with `to` (m) every guide of the zone made that
+long.
+
+**Over the lips, never through them** (`mouthGuard`, `lipFront`, `moustacheFollow`; numbers in `moustache.guard`): the lips'
+vertices (rest `lipDistance` under 0, in front of `lipsZ`) are binned by x (2.5 mm); each bin keeps its front (the most
+forward z) and its height. A moustache point past `skip` (3 mm) along its hair over a bin's height (or `below` under it) is
+held `pad` (1.2 mm) in front of the front of its bin and both neighbours: in its guide's path, on its cards as built, and
+each time the face moves (`beardFollow` calls `moustacheFollow` with the lips as drawn: the jaw open, chewing, a smile, joy,
+surprise, the speech visemes' funnel and pucker). The teeth and the inside of the mouth are behind the lips, so the hair stays
+out of them. Each card is rooted on its upper-lip triangle (`beardFollow`), so it moves with the upper lip.
+- **Waxed ends keep their curl**: a style with `wax` ≥ 0.5 (the handlebar) has no hang: its cards turn with the upper lip's
+  skin and keep their shape. **Loose tails swing**: a walrus's and a Fu Manchu's hairs past `face.long.skin` hang (`B.hang`),
+  are skinned on down to the neck and chest by height and swing on the beard's locks (WP-HAIRCHAINS `beardLockGroups`).
+
+**Detail by distance** (the user's rule; no Graphics switch): the moustache's cards and strands are merged into the beard's one
+geometry, a prefix a level (`mergeBeards`): close up (levels 3, 4: high, ultra) cards and single strands, near (1, 2) cards
+only, far (level 0) the painted short look: the beard region's shells and the skin's paint (the moustache alone paints its own
+zone). Its code is CPU only (the cards' geometry and its follow): no shader term, so the figure's close, near and far programs
+(`shaderCompile.json`) and their budgets are as they were.
+
+| a full beard and | cards (ultra) | of them the moustache's | steps a card |
+|---|---|---|---|
+| none | 2020 | (its upper lip in the beard's) | 3 |
+| plain | ~2050 | ~106 | 3 |
+| walrus | ~2065 | ~160 | 8 |
+| horseshoe | ~2127 | ~467 | 8 |
+
+Building a moustache's cards takes about 16–32 ms in node (alone), its guides 12–30 ms; its follow as the face moves reads
+the lips' 1.2 k vertices and its own cards (a fraction of a ms).
+
+**For the lead** (bench shots: none change unless a figure has `looks.moustache`; crowds with the moustache beard may now show
+a style): `human.html?quality=high&head=ict&moustache=handlebar&dist=0.5`, `…&moustache=walrus&dist=0.5&expr=joy`,
+`…&moustache=fuManchu&dist=0.7&neck=1.2,0,0` (the tails swing), `…&beard=full&moustache=horseshoe&dist=0.6`,
+`…&moustache=walrus&moustacheLong=6&dist=0.5&say=hello` (a long one while speaking),
+`…&moustache=chevron&strands=1&strandZone=moustache&dist=0.5` (its guides), far: `…&moustache=walrus&dist=8`.
+
+**Files:** `src/operator/hairCards.js` (`moustacheShape`, `moustacheLenBy`, `moustachePath`, `lipVertices`, `lipFront`,
+`mouthGuard`, `moustacheFollow`, `moustacheSystems`, `beardCardArrays`, `beardSystem`, `mergeBeards`), `src/operator/hairBuild.js`
+(`beardZone`, `moustacheStyleOf`), `src/sim/groom.js` (`MOUSTACHE_STYLES`, `moustacheOf`, `groomBase`, `groomKey`),
+`src/operator/hairGroom.js`, `src/rig/strandEditTab.js`, `src/rig/groomPanel.js`, `src/rig/faceTest.js`, `src/ai/agents.js`,
+`src/sim/personLooks.js`, `src/editor/assistantTools.js`, `src/editor/assistantStudio.js`, `human.html`,
+`src/files/rules/hairStyles.json` (`moustache`), `src/files/rules/hairGuideEdit.json` (`face.moustache`),
+`src/files/rules/personLooks.json` (`moustache`). **Tests:** test/moustache.test.js, test/beardGroom.test.js. Limits:
+[known limitations](../known-limitations.md#the-moustache-a-groom-of-its-own-feat-513-wp-moustache).
 
 ### At the barber: shaved hair falls, one undo history (WP-BARBER)
 
@@ -2430,7 +2511,7 @@ The AAA roadmap's step A5 ([the plan](../../plans/history/AAA-plan.md)) checked 
 | MakeHuman CC0 brows and lashes | Done (WP-ANS, human.html `brows=mh`, `lashes=mh`) | Kept |
 | MakeHuman CC0 eyes and teeth | Not vendored (the ICT head's own eyeballs and teeth) | Fetched at a pinned commit and a pinned pack, fitted; WP-HEADID: on a figure's looks (`face.mhEyes`, `face.mhTeeth`; human.html `mhEyes=1`, `mhTeeth=1`), the teeth painted from his looks, the iris his ([below](#makehumans-eyes-and-teeth-feat-337)) |
 | The nose's width, bridge and tip, the cheekbones | The shader's fields (the identity modes explain too little of them) | WP-HEADID: the head's own shape modes, `headShape.json` `sliders` ([below](#the-nose-and-the-cheekbones-as-shape-modes)) |
-| A far-face bake | None (the far meshes kept the sculpted head; WP-NOSCULPTHEAD: [its far rung](#the-far-rung-wp-nosculpthead) since) | `scripts/farFaceBake.mjs`: each head preset's look baked in node to a 64 px picture; the far meshes do not read it ([why](#the-far-face-bake)) |
+| A far-face bake | None (the far meshes kept the sculpted head; WP-NOSCULPTHEAD: [its far rung](#the-far-rung-wp-nosculpthead) since) | `scripts/farFaceBake.mjs`: each head preset's look baked in node to a 64 px picture; WP-FARFACE: each person's own face baked on the page and drawn by his far head, one program for all ([below](#each-persons-far-head-wears-his-own-bake-wp-farface)) |
 
 ### The face sliders behind the identity
 
@@ -3353,6 +3434,13 @@ in src/files/rules/humanLabUx.json; src/ui/humanLabUx.js.
 
 ### The human lab's top bar, the dog framed and its coat close up (WP-HUMANLABFIX)
 
+**Her words or his** (WP-HUMANWORDS, round 502, FEAT-454): every word the page shows follows the figure's sex: its
+labels ("Her face answers"), hints, panes (the speech panel's "Keep with her", the body expressions, the eyes' Sight),
+tooltips and what it writes later (src/ui/humanLabUx.js `followSex` over the page, a MutationObserver; `sexWords` by
+`humanLabUx.json` `words`: he, his, him, himself as she, her, herself, whole words, the case as written; typed text left).
+The sex is the first figure's body's (sim/bodyDesign.js `sexOf`; none: its looks' sex), read again when the Head or
+`faceLab.body` changes it. A man's words are the page's own; the &-parameters keep their names.
+
 The lead's shots after WP-HUMANLABUX (round 357, FEAT-454):
 
 - **The top bar in one column.** `Focus on:` was a box of its own at a fixed place (left 8 px, top 76 px), drawn over
@@ -3616,16 +3704,54 @@ left (the scene mirrored on the cornea, the lids' shade on the ball, the painted
 `node scripts/farFaceBake.mjs [--only female,older] [--dry]`: each head preset's ICT head (and the default man's look),
 shaped by its identity, seen from the front and drawn in node (no browser): its shape's light, the eyes, lips and
 brows at its landmarks on a neutral skin, into a 64 × 64 picture (`public/library/objects/anatomy/heads/ict-face/far/
-<preset>.png`, `far.json`: the window drawn, the skin); its numbers `src/files/rules/farFace.json`. **Left:** the far
-meshes reading it (their face's colour from it, tinted by his skin); a bake per person (his sliders and colours) rather
-than per preset.
+<preset>.png`, `far.json`: the window drawn, the skin); its numbers `src/files/rules/farFace.json`. The drawing is the
+figure's own (`src/operator/farFace.js faceRaster`): the presets' pictures are what it gave before.
 
-**Why it is left** (WP-HEADID, 2026-12-26): the far meshes are drawn by his body's material (the operator's shader,
-garment.js): reading a picture there means a sampler and a texture per figure in that shader, a new program variant
-for every figure's material (the shader's size and its variants were another package's work that round), and a bake per
-person costs ~46 ms of CPU each in node (the shape 4.5 ms of it): ~10 s for a crowd of 200, so a worker or a GPU bake
-first. At the far rung's few pixels the painted face already gives the eyes, lips and brows; the gain was judged smaller
-than the cost.
+#### Each person's far head wears his own bake (WP-FARFACE)
+
+Round 488 ([FEAT-337](../../plans/PLAN.md#feat-337)): past the near rung (his far meshes, [the far rung](#the-far-rung-wp-nosculpthead))
+his head draws **his own face's picture**, baked on the page from the far head he wears:
+
+- **The picture** (`src/operator/farFace.js`): his far head's own vertices (the far rung's 3 773 face, neck and eye
+  triangles, his identity, sliders, region moves: `ictFar.js farShape`), seen from the front as the presets' bake, his eyes,
+  lips and brows painted at **his** landmarks (`faceMarks`, from his whole head when his far head is built), his brows in his
+  hair's colour; no light baked in (`runtime.light`: the far mesh is lit as it is drawn), no occlusion; drawn `runtime.sub`
+  (2) times finer and averaged. Kept as a **ratio over the neutral skin** (rgb: the linear colour / `skin` / 2; alpha its
+  cover), so the shader multiplies **his own skin** by it: his tone, blush, weather and marks stay his, the features darker
+  or redder where the picture is. A 64 × 64 texture (16 kB, mipmapped).
+- **One a face** (`farFaceFor`, `farFaceKey`): keyed by his far head's identity (`ictFar.js ictFarWho`: the identity
+  coefficients, the shape modes, the irregular variant, his preset) and his brows' colour. Identical faces share one picture
+  (on any body), a different face has its own; freed with its last wearer. A figure keeps his while he is nearer (he comes back
+  to it); the default man's far head (his own identity's not built yet, or before the ICT files are read) has none.
+- **Off the frame's critical path** (`pumpFarFaces`): each picture a generator drawing `runtime.chunk` (300) triangles a
+  step; the queue pumped once a frame for `runtime.msPerFrame` (1.5) ms (rig.js `farFaceStep`, from `farStep`). A bake costs
+  ~8 ms warm in node in ~14 steps of 0.3–1.4 ms (the cold first one ~20 ms, steps up to ~5 ms while the JIT warms;
+  test/farFace.test.js logs it), where the old estimate was ~46 ms on the whole head at 3×. Until it is done his far head
+  draws without it (weight 0).
+- **Read by the far head's material** (`shader.js makeOperatorFarHeadMaterial`): a sibling of his head's material
+  (the same uniform holders) with one more sampler (`uFarT`) and two vec4s (`uFarB`: the window; `uFarW`: the weight
+  `runtime.weight` 0.8, the front fade `runtime.front` head-local z 0–3.5 cm, so the sides and the ears take none of the
+  front view). **One program for every figure's far head** (its key `operator-far-v3`, its own text since WP-OPCOMPILE: [the figure's far program](../rendering/renderer-core.md#the-figures-far-program-wp-opcompile)): each person's picture is a uniform,
+  not a program. On his face's skin only (id 1, aG.x 3.25), at head-local x, y in the window (`headL` of the bind point),
+  read by its gradients from the surface's (`gOx`, `gOy`: no gradient operation in a branch). rig.js `ictMeshOn(geo, far)`
+  puts the far material on the ICT mesh at the far rung and the head's own back at the near and close rungs.
+- **WebGPU** (`render/tslMaterials.js farFaceNode`, in `figureSurface`'s head branch when `userData.farFace`): the same
+  factor on the colour, the picture a live texture of `uFarT`; the normals as the head's (`surfaceNormalView()`), none of
+  its own.
+- **Detail by distance**: the close and near rungs draw the face procedurally in full (his own or the shared ICT head,
+  the head's material); the far rung his baked picture over the far head's painted face. No Graphics switch.
+
+| | Before | After |
+|---|---|---|
+| Programs | body = head (`operator-v32`) | the same, plus one far head program (`operator-far-v3`, the far rung's paths only) for every figure |
+| Per person | nothing at the far rung | one 64 × 64 texture per distinct face (shared by identical faces) |
+| CPU | none | ~8 ms a new face, spread over frames at ≤ 1.5 ms a frame |
+
+Limits: [known limitations › people](../known-limitations.md#people).
+Tests: `test/farFace.test.js` (two faces two pictures, the same face one, steps, the far material samples it on WebGL and
+WebGPU, the program count does not grow per person), `test/headA5.test.js`, `test/ictFar.test.js`, `test/mouthGpu.test.js`.
+Use: `human.html?n=4&person=1&far=1` (four people on the far rung, each his own face); a city's people far off,
+`?scenario=city`.
 
 **Files (FEAT-337):** `src/files/rules/faceIdentity.json`, `src/sim/faceIdentity.js`, `tools/authoring/faceIdentity.mjs`,
 `src/files/rules/faceLife.json`, `src/operator/faceShapes.js`, `src/operator/mhEyesTeeth.js`,
@@ -3633,7 +3759,10 @@ than the cost.
 WP-HEADID: `src/files/rules/headShape.json` (`sliders`, `mhTeeth`), `src/sim/headShape.js` (`SLIDER_SHAPE_KEYS`),
 `src/operator/ictHead.js` (`ictShapeValues`, `ictShapeKey`, `ictCarries`, `IctHead.setHide`), `src/operator/mhEyesTeeth.js`
 (`mhTeethPaint`, `mhTeethPlace`, `mhIrisShader`, `wearMhEyesTeeth`), `src/operator/garment.js` (`IRIS_GLSL`),
-`src/files/rules/skin.json` (`mhEye.irisLum`, `irisEdge`), `src/sim/faceSculpt.js`, `test/headId.test.js`
+`src/files/rules/skin.json` (`mhEye.irisLum`, `irisEdge`), `src/sim/faceSculpt.js`, `test/headId.test.js`; WP-FARFACE:
+`src/operator/farFace.js`, `src/files/rules/farFace.json` (`runtime`), `src/operator/ictFar.js` (`ictFarWho`, `faceKey`,
+`faceSrc`), `src/operator/shader.js` (`makeOperatorFarHeadMaterial`, `FAR_FACE_GLSL`), `src/operator/rig.js` (`farFaceStep`,
+`ictMeshOn`), `src/render/tslMaterials.js` (`farFaceNode`), `scripts/farFaceBake.mjs`, `test/farFace.test.js`
 
 ## Face sculpt
 
@@ -4142,7 +4271,12 @@ result exactly. The procedural pores stay as the fallback.
 
 **WebGPU.** `render/tslSkin.js` has `skinMap` and `faceMap`, the same reads through TSL's `texture().grad()` and
 `normalGeometry`. `tslFace.js` calls `faceMap` after `regionPores`, and `tslFigure.js` calls `skinMap` on the body's
-bare skin. The procedural pores step aside there too.
+bare skin. The procedural pores step aside there too. The rest point's screen derivatives the reads use (`tsl_pgOx`,
+`tsl_pgOy` in tslFigure.js, `tsl_fgOx`, `tsl_fgOy` in tslFace.js, with the face's eye-refraction `tsl_dp1`..`tsl_du2`)
+are declared and then assigned at the fragment's top, before any branch (WP-WGSLDERIV): a TSL variable that is never
+assigned is only its value and is written where it is first read, which put their `dpdx` inside the skin's branch, and
+WGSL allows derivatives only in uniform control flow. The values are the same; `test/wgpu3f.test.js` checks the head's
+WGSL for any derivative or implicit-gradient read under a branch.
 
 **The cost.** The map adds one sampler, `uSkD`: the figure's program goes from 7 to 8 samplers (its own: 5 to 6 with
 three's environment, dfgLUT and bones; within `textureUnits.json` heaviestOwn 11). It adds three reads a skin pixel,

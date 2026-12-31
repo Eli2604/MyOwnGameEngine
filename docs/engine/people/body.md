@@ -1229,6 +1229,85 @@ feet within 30 m on medium (50 on ultra, 40 high, 22 low, 15 lowest), dogs' and 
 
 **Tests:** test/handSculpt.test.js, test/handGloves.test.js, test/handSplit.test.js, test/handSkin.test.js, test/handLod.test.js
 
+## Measurements: the ruler and the tape (FEAT-514)
+
+The user (2026-12-31): "sizing of body parts, having a length scale next to figure and measurement tool for waist,
+head circumference etc." (WP-MEASURE, [FEAT-514](../../plans/PLAN.md#feat-514)). An editor tool, in the Rig and in
+human.html; never drawn in the game or Play.
+
+**The ruler** (📏): a length scale standing on the floor beside him (`src/files/rules/measure.json` `ruler.at`, in his
+frame: it walks with him), a mark every cm, a longer one every 5, labelled every 10 cm; feet and inches on its other
+side (labelled at each foot and every 6″); its top a little over his height, a line across at his height with it
+written in cm and in feet and inches. The Rig's **View › Show › 📏 Ruler**, human.html's **📏 Ruler**, `&ruler=1`.
+
+**The measurements** (📏 Measure: the Rig's **View › Show › 📏 Measure…**, human.html's **📏 Measure**, `&measure=1`
+or `&measure=<key>` to draw one): read from his body **at rest** (`operator/measureFig.js`) on **the measuring body**
+(`measureKit`: the operator's coarse body, legs, face and hands, without his kit, and an ICT head; made once a page,
+the panel says *Measuring…* till then), his body's numbers (`fig.body`) on it, his muscle and fat baked in as his figure
+draws them (`sculptLayers.js bakeBody`), each vertex put where his skeleton's layout takes it by its skin weights
+(`rig.js rigLayout`), whatever clip he plays; the clothes' depth over the skin (`userData.skinDepth`, the depth the
+sculpt is read at) taken off, so the tape is on the bare body. The same surface for every tool (`measureOn`): the Rig's
+and human.html's panel, the sizing, the assistant, node and the tests read one body the same way, whichever meshes the
+figure shows (WP-MEASURE2: human.html's figure, the seaman's set with bare feet and no ICT head, or dressed by patterns
+the anatomical body under the garments, had read an ankle of 3.6 cm and a neck of 28 cm for the woman node read 20 and
+34: the bare feet are the boots shrink-wrapped onto the skin still carrying the boots' depths, taken in a second time).
+The panel's words follow the body's sex (his / her). `sim/measure.js` (pure; its levels and numbers in `measure.json`):
+
+- **A girth**: the section of the parts skinned to the level's bones (the arms' triangles are not the chest's) cut by a
+  plane across the level's axis (two joints, or the vertical), the tape's path round it: the perimeter of the section's
+  convex hull, as a tape bridges the hollows. Its level a fraction of those vertices' extent along the axis (or of the
+  two joints' span), or the narrowest (the waist, the neck) or widest (the hips, the chest, the head, the thigh, the
+  calf) over a range of it; the head's and the neck's planes tilted, lower in front (over the brow; under the jaw).
+  Head circumference, neck, chest, under-bust (a woman's), waist (narrowest), hips (widest), upper arm, wrist, thigh,
+  calf, ankle; the limbs his right's.
+- **A length**: height (the top of his body over the floor), shoulder width (the shoulder joints and the acromions'
+  reach), arm (shoulder to wrist along his bones, straight whatever the pose), inside leg (the crotch: the lowest of his
+  trunk between the legs), back length (the nape to the waist's level), head length and breadth (the head's tape's
+  section front to back and side to side), hand length (the wrist to the farthest fingertip), foot length (heel to toe).
+
+The panel lists them in cm and inches; a click on one draws it on him (a loop for a girth, a line for a length), each
+point on the bone nearest it at rest (`anchorOf`) so it moves with him as his clip plays. **✚ Free tape**: two clicks
+on his skin (any of his skinned meshes), the straight distance between them, its ends kept on his nearest bones.
+
+**Sizing by measurements**: a target typed beside a measurement (cm), then **⇢ Size to these** (or `&size=waist:80,headCirc:57`):
+his body's sliders moved to reach them (`solveSizing`): each measurement has its knob (`measure.json solve.knobs`: the
+height by the long bones as `sexBody` grows him, the head circumference by the head's size, the shoulders, the arm, the
+hand and foot by their bones, the neck, chest (the torso's width), hips, upper arm, wrist, thigh and calf by their widths,
+the waist by his fatness); all the targets' knobs are moved together by a damped Gauss–Newton step (they pull on each
+other: fatness fills the hips as well as the waist), a knob at the end of its range held there and the others solved
+without it. Solved on the measuring body, the one the panel reads (`sizeBody` still solves on one mesh and sets right on
+another, for a caller with two). A target out of reach
+(a waist under what no fat at all gives him) gives the nearest body, and the panel says how far off each is. His body
+is set through the page's own setter (the Rig's Agent tab's: the sliders follow, his clothes drape again as for any
+change of body).
+
+**The assistant**: `designBody { measurements: { waist: 80, headCirc: 57, height: 175 } }` sizes him the same way (on the
+coarse meshes and an ICT head of its own, `measureFig.js measureKit`; in node read from the files), after the other
+fields given; `designBody { measure: true }` (or any measurements) gives his measurements (cm) in its result; `listLooks`
+lists them (`measurements`: the keys, which can be given, ANSUR II's averages).
+
+**The average man and woman** (`sexBody('male')`, `sexBody('female')`; cm, on the full meshes the Rig shows close up; the panel's measuring
+body's coarse ones within about 1–3 cm: the woman's neck 33.9, ankle 19.8, waist 73.2, hips 108.0), against ANSUR II's means (the US Army's 2012 survey, Gordon et al. 2014; test/measure.test.js holds
+each within the normal range kept in `measure.json reference`):
+
+| | head | neck | chest | under-bust | waist | hips | upper arm | wrist | thigh | calf | ankle |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| man | 57.9 (57) | 38.7 (40) | 109.3 (104) | – | 84.2 (89) | 93.0 (102) | 35.0 (33) | 17.1 (17.5) | 56.5 (60) | 37.3 (39) | 22.4 (24) |
+| woman | 54.8 (55) | 33.6 (33) | 93.2 (94) | 83.6 (80) | 73.4 (79) | 108.7 (102) | 27.4 (29) | 14.8 (15.2) | 66.6 (60) | 32.5 (37) | 20.5 (22) |
+
+| | height | shoulders | arm | inside leg | back | head length | head breadth | hand | foot |
+|---|---|---|---|---|---|---|---|---|---|
+| man | 175.9 (176) | 41.7 (41) | 61.2 (61) | 82.6 (83) | 47.2 (47) | 19.2 (20) | 17.2 (15.5) | 20.0 (19.5) | 26.4 (27) |
+| woman | 164.8 (163) | 34.4 (36.5) | 56.0 (56) | 74.6 (77) | 42.0 (42) | 18.4 (19) | 16.1 (14.9) | 17.7 (18) | 23.2 (24.5) |
+
+Limits: [known limitations › Body measurements](../known-limitations.md#people).
+
+**Files:** `src/sim/measure.js` (`restSurface`, `girthAt`, `girthOf`, `lengthOf`, `measureBody`, `solveSizing`,
+`sizeBody`, `rulerMarks`), `src/files/rules/measure.json`, `src/operator/measureFig.js` (`measureFigure`,
+`measureFigureAt`, `measureOn`, `figureMeasurer`, `measureAssets`, `assetsMeasurer`, `measureKit`, `measureKitNow`, `anchorOf`), `src/rig/measurePanel.js`
+(`mountMeasure`, `buildRuler`, `measureFromQuery`, `words`), `src/rig/stage.js` (View › Show), `human.html`,
+`src/editor/assistantStudio.js` (`designBody`, `listLooks`); test/measure.test.js.
+
 ## What a design does in the simulation
 
 `bodyPhysics(B)` → `{ stature, mass, fat, fatKg, leanKg, volume, density, lift, floats, strength, muscleK, carryKg,

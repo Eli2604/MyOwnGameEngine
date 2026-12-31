@@ -492,3 +492,15 @@ bullet or a rocket: the zone under the cursor flashes and bleeds. See
 `scripts/build-rig-artifact.mjs`
 
 More on the Rig's panels: [editor: Agents and squads (the Rig)](../editor/rig.md).
+
+## For authors of a new head or hand mesh: the nails and the beard are derived, not painted
+
+The nails and the beard's and moustache's regions are not painted on the mesh: they come from the rig and the sculpt
+data (the user's note of 2026-12-30, once appendplan.bat):
+
+- **Nails**: `markNails` needs `userData.digitsRigid` on the hand mesh (past the knuckle each vertex wholly its
+  segment's bone, [body](body.md)); the nail frames come from `SC.HANDS` and `HAND_RULES.nails`. A new hand mesh must
+  carry `digitsRigid` and the hand rules.
+- **Beard and moustache**: `beardCardsOnIct` builds the cards from the head's geometry (its vertices, normals and
+  index) with the groom rules and a jaw line as the boundary ([hair and faces](hair-and-faces.md)). A new head mesh must
+  provide that geometry and the jaw line.

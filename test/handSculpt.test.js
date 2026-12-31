@@ -421,3 +421,23 @@ test('human.html\'s sculpted hands (WP-FIX9, ENG-139): each design built once, t
     people.force = null;
   }
 });
+
+test('a flesh bake\'s hands (its normals bytes) shaped as the sculpt\'s: not crumpled (FEAT-495, WP-SCRIPTRUN2)', () => {
+  // (operator/sculptLayers.js makeBaked keeps a designed body's normals as normalized bytes: read as floats, the shaping moved
+  // every vertex by up to 127 × its offset along them, a woman's hands crumpled by 4-5 cm once her bake was in)
+  const g0 = A.person[3];
+  const bake = new THREE.BufferGeometry();
+  for (const [k, a] of Object.entries(g0.attributes)) if (k !== 'normal') bake.setAttribute(k, a);
+  const N = g0.attributes.normal, n8 = new Int8Array(N.count * 3);
+  for (let i = 0; i < N.count; i++) (n8[i * 3] = Math.round(N.getX(i) * 127)), (n8[i * 3 + 1] = Math.round(N.getY(i) * 127)), (n8[i * 3 + 2] = Math.round(N.getZ(i) * 127));
+  bake.setAttribute('normal', new THREE.BufferAttribute(n8, 3, true));
+  bake.setIndex(g0.index);
+  bake.userData = { ...g0.userData };
+  const h = HS.normalizeHands({ fingers: { all: { len: 0.92, thick: 1.12 } } });
+  const a = HC.shapedHands(g0, h, HS.shapeKey(h), RIG), b = HC.shapedHands(bake, h, HS.shapeKey(h), RIG);
+  assert.ok(a && b && a !== g0 && b !== bake);
+  const P = a.attributes.position.array, Q = b.attributes.position.array;
+  let m = 0;
+  for (let i = 0; i < g0.attributes.position.count * 3; i += 3) m = Math.max(m, Math.hypot(P[i] - Q[i], P[i + 1] - Q[i + 1], P[i + 2] - Q[i + 2]));
+  assert.ok(m < 0.001, `the bake's hands where the sculpt's are (${(m * 1000).toFixed(2)} mm apart)`);
+});

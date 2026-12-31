@@ -1,0 +1,53 @@
+{
+  "_": "An animal tied to a person (FEAT-481, WP-LEASH; the user, 2026-12-31: \"animal linked to person (option to either have it on the leash or freely running around the person)\"): the link is a setting on a man's companion (ai/agents.js normalizeCompanion: link), on a group's member (its animal, ai/animalLink.js memberCompanion), on a placed person (library/models/enemy.json animal, animalLink) and on the city's dog walkers (crowd). heel: at his side as before (sim/dogs.js heel, sim/animals.js followStep); leash: on a lead from his hand to its collar (leash); free: running about him (free). sim/animalLink.js reads them; the lead is drawn as a line of the one line simulation (sim/lines.js, render/ropes.js), his hand on it by the contact hook (sim/handContacts.js kind leash, operator/handReach.js at the close rungs).",
+  "links": ["heel", "leash", "free"],
+  "leash": {
+    "_": "On a lead: length m from its collar's ring to his hand (the lead's own length: never farther; × the link's own length where it has one, lengthMin..lengthMax), its spot lat m out to his side and ahead m in front of his middle (pulling a little ahead), closing on it at follow × the gap m/s over his pace (at most its trot; a gallop when it is more than catchUp m off); taut at tautAt of the length (e.leashTaut). While he walks it stops now and then: to sniff (every s on average, for for[0]..for[1] s) or to stand a moment (pause: the same), until the lead pulls taut for give s or its time is up, then it trots after him; when he has stood still sitAfter s it sits. hold: his hand on the lead (the contact hook's kind leash, sim/handContacts.js touchHand, held hold s, set each step): at his side (side, fwd, up m in his frame, as animalTack.json hand), drawn out towards the collar up to armOut m and down drop m as the lead pulls taut (pull: from pullFrom of the length to taut).",
+    "length": 1.6,
+    "lengthMin": 0.8,
+    "lengthMax": 5,
+    "lat": 0.55,
+    "ahead": 0.35,
+    "follow": 1.8,
+    "catchUp": 3,
+    "tautAt": 0.95,
+    "sniff": { "every": 9, "for": [1.2, 3] },
+    "pause": { "every": 16, "for": [0.8, 2] },
+    "give": 0.7,
+    "sitAfter": 3,
+    "hold": { "side": 0.24, "fwd": 0.12, "up": 0.86, "armOut": 0.28, "drop": 0.1, "pullFrom": 0.75, "hold": 0.3 }
+  },
+  "free": {
+    "_": "Running free about him: within radius m of him (× the link's own where it has one, radiusMin..radiusMax). While he walks it ranges ahead (a spot ahead[0]..ahead[1] m before where he will be lead s on, up to spread rad either side of his way), noses about there (sniff[0]..sniff[1] s) and now and then comes back to his side (back: the share of its goals); past turnAt of the radius it turns back to him at a run (catching up: to within backTo of the radius); when he has stood still comeAfter s (or he calls it: sim/animalLink.js callAnimal) it comes to his heel (sitBy m) and sits. Stood still, it noses about within idleR of the radius of him; sat by him more than getUp.after s, it gets up to do so now and then (every getUp.every s on average). Its gaits: walk while nosing, trot ranging, its run catching up.",
+    "radius": 12,
+    "radiusMin": 3,
+    "radiusMax": 40,
+    "ahead": [4, 9],
+    "lead": 2,
+    "spread": 0.7,
+    "sniff": [1.5, 4],
+    "back": 0.2,
+    "turnAt": 0.85,
+    "backTo": 0.45,
+    "comeAfter": 2.5,
+    "sitBy": 1.2,
+    "idleR": 0.4,
+    "goalFor": 8,
+    "getUp": { "after": 8, "every": 20 }
+  },
+  "line": {
+    "_": "The lead of a creature that is not a dog (a cat, a goat on a lead; a dog's is its tack's, sim/animalTack.js): a line of the one line simulation from its neck (up m × its shoulder over its feet, fwd m × its shoulder ahead of its middle) to his hand; its kind as the dog's leash (animalTack.json lines.leash.kind); made within the line simulation's within m of the eye, dropped past drop (animalTack.json lines.sim).",
+    "up": 0.92,
+    "fwd": 0.55,
+    "points": 18
+  },
+  "crowd": {
+    "_": "The city's dog walkers (FEAT-479, the parks; src/world/life/dogWalkers.js): owners of the residents that are not children (the first of each household, an adult or a senior) own a dog (by his own seed: the others' days as they were), leashShare of them on a lead, the rest free; its breed from breeds, its size size[0]..size[1]; a dog owner's time in a park is a walk with it (walkShare of them on the walking round, the rest as the park has them: on a bench, by the water, the dog with them), his evening out is a walk with it (evening: the share that goes), and his morning out on a day off a walk in the park. The dog is in the world while its owner is near (a person of the world: the city's near ones) and out with it: on his way to the park, in it and home again.",
+    "owners": 0.14,
+    "leashShare": 0.6,
+    "breeds": ["labrador", "shepherd", "husky", "malinois"],
+    "size": [0.82, 1.05],
+    "walkShare": 0.8,
+    "evening": 0.85
+  }
+}

@@ -3,7 +3,7 @@ import { groomAt, hexRGB } from '../sim/groom.js';
 import { lcg } from '../sim/rng.js';
 import { guideSection, sectionTurn, GUIDE_EDIT, faceEdits, faceEditField, applyGuideEdits } from '../sim/hairGuideEdits.js';
 import { eyeballAt } from '../sim/hairMask.js';
-import { toHead, fromHead, fromHeadDir, toHeadDir, browMask } from './hairBuild.js';
+import { toHead, fromHead, fromHeadDir, toHeadDir, browMask, beardZone, moustacheStyleOf } from './hairBuild.js';
 import { HAIR_RULES, strandStyle, strandArrays, combAt, ictBeardMask, lipDistance, beardEdge, outOfCapsules } from './hairStrands.js';
 import { paintedZones, builtInGrow, ownGrow, rootShade, scalpZoneSrc, scalpShare, rootChecked, baryOf, HAIR_ZONE_RULES } from './hairZones.js';
 import { hairlineDist } from './hairline.js';
@@ -190,8 +190,11 @@ function capInto(src, G, style, W) {
 /** The straight slots of the atlas, then the curly ones (atlas.curly.slots, the last): a slot of either kind for r in [0, 1). */
 const CURLY_FROM = RULES.atlas.slots - (RULES.atlas.curly?.slots ?? 0);
 const slotOf = (r, curly) => (curly && CURLY_FROM < RULES.atlas.slots ? CURLY_FROM + Math.min(RULES.atlas.slots - CURLY_FROM - 1, Math.floor(r * (RULES.atlas.slots - CURLY_FROM))) : Math.min(CURLY_FROM - 1, Math.floor(r * CURLY_FROM)));
-/** Whether a style's cards are curly (its cards' curl at least curly.amp): the curly slots, the corkscrew. */
-export const isCurly = (S) => !!S && (S.cards?.curl?.amp ?? 0) >= RULES.curly.amp;
+/**
+ * Whether a style's cards are curly (its cards' curl at least curly.amp, turning at least curly.minWave a metre where its
+ * wave is given; FEAT-495 WP-SCRIPTRUN2: a long soft wave is no corkscrew): the curly slots, the corkscrew.
+ */
+export const isCurly = (S) => !!S && (S.cards?.curl?.amp ?? 0) >= RULES.curly.amp && (S.cards.curl.wave == null || S.cards.curl.wave >= (RULES.curly.minWave ?? 0));
 
 /** The scalp's triangles where short hair grows (mask × density, area-weighted, a running total): null where none (stubble, bald). WP-HAIRSTRANDS: the close rung's strands rooted on them too (operator/scalpStrands.js); WP-HAIRSTRANDS2: o.min the least mask of a triangle (the cards' 0.3; the strands' strands.hairline.from, thinning out by their own draw). */
 export function shortTris(src, G, o = {}) {
@@ -776,24 +779,132 @@ export function beardFlow(h, jaw = -0.09, F = RULES.beard.flow, L = HAIR_RULES.b
  */
 export function beardCardArrays(H, P, N, I, skinEnd, G, { seed = 11, jawLine = null, caps = null } = {}) {
   const Z = paintedZones(G, 'beard'), R = G?.regions?.beard;
+  // (WP-MOUSTACHE: the moustache a system of its own: the beard region itself when it is the moustache alone, else the
+  // moustache region (the beard leaving its zone to it); its own edits (zone 'moustache'), its style's shape)
+  const RM = moustacheRegion(G);
+  const moB = moustacheStyleOf(R?.zone), moM = RM ? moustacheStyleOf(RM.zone) : null;
   // (WP-BEARDGROOM: the beard's guides edited by hand: every system's cards in face.long.segs steps, so one may hang; none: as before)
-  const FE = faceEdits(G?.guides, 'beard'), X = FE ? { FE, segs: FACE.long.segs, caps } : null;
-  if (!Z) return beardSystem(H, P, N, I, skinEnd, G, R, null, null, seed, jawLine, X);
+  const FE = faceEdits(G?.guides, 'beard'), FM = moB || moM ? faceEdits(G?.guides, 'moustache') : null;
+  const long = !!(FE || FM || [moB, moM].some((id) => id && moustacheShape(id).over));
+  const X = long ? { FE, segs: FACE.long.segs, caps, hang: true } : null;
+  const XM = (id) => (long ? { FE: FM, segs: FACE.long.segs, caps, hang: true, mo: id, H } : { mo: id, H });
+  const cut = RM ? (h) => 1 - beardZone(h, RM.zone) : null;
   const parts = [];
-  // (the beard itself: its formula, the style's zone, with its painted delta over it)
-  // (WP-FURBRUSH: its own thickness and root darkness when its zone sets them)
-  if (R && R.len > 0 && R.dens > 0) parts.push(beardSystem(H, P, N, I, skinEnd, G, R, Z.builtIn?.M ? builtInGrow(Z, (h) => ictBeardMask(h, HAIR_RULES.beard, jawLine, R.zone)) : null, Z.builtIn?.look ?? null, seed, jawLine, X));
-  Z.own.forEach((z, k) => parts.push(beardSystem(H, P, N, I, skinEnd, G, z.R, (h) => ownGrow(z, h), z.look, seed + (k + 1) * HAIR_ZONE_RULES.seedStep, jawLine, X)));
-  return mergeBeards(parts.filter(Boolean));
+  if (!Z) {
+    parts.push(beardSystem(H, P, N, I, skinEnd, G, R, null, null, seed, jawLine, moB ? XM(moB) : X, moB ? null : cut));
+  } else {
+    // (the beard itself: its formula, the style's zone, with its painted delta over it)
+    // (WP-FURBRUSH: its own thickness and root darkness when its zone sets them)
+    if (R && R.len > 0 && R.dens > 0) parts.push(beardSystem(H, P, N, I, skinEnd, G, R, Z.builtIn?.M ? builtInGrow(Z, (h) => ictBeardMask(h, HAIR_RULES.beard, jawLine, R.zone)) : null, Z.builtIn?.look ?? null, seed, jawLine, moB ? XM(moB) : X, moB ? null : cut));
+    Z.own.forEach((z, k) => parts.push(beardSystem(H, P, N, I, skinEnd, G, z.R, (h) => ownGrow(z, h), z.look, seed + (k + 1) * HAIR_ZONE_RULES.seedStep, jawLine, X)));
+  }
+  if (RM) parts.push(beardSystem(H, P, N, I, skinEnd, G, RM, null, null, seed + MO_SEED, jawLine, XM(moM)));
+  const out = parts.filter(Boolean);
+  return out.length === 1 ? out[0] : mergeBeards(out);
+}
+/* ---------- the moustache a groom of its own (FEAT-513, WP-MOUSTACHE) ---------- */
+const MO = HAIR_RULES.moustache, MO_SEED = 7919;
+/** A moustache style's shape (hairStyles.json moustache.styles shape) with its defaults: droop and bend a long beard's (face.long). */
+export function moustacheShape(id) {
+  const S = MO?.styles?.[id]?.shape ?? {};
+  return { over: false, droop: GUIDE_EDIT.face.long.hang, bend: GUIDE_EDIT.face.long.bend, out: 0, rise: 0, curl: null, wax: 0, lenBy: null, ...S };
+}
+/** (a moustache style's) its length's factor at |x| (shape.lenBy, linear between its points; 1 without). */
+export function moustacheLenBy(sh, ax) {
+  const T = sh?.lenBy;
+  if (!T?.length) return 1;
+  if (ax <= T[0][0]) return T[0][1];
+  for (let i = 1; i < T.length; i++) if (ax <= T[i][0]) return T[i - 1][1] + ((T[i][1] - T[i - 1][1]) * (ax - T[i - 1][0])) / (T[i][0] - T[i - 1][0]);
+  return T.at(-1)[1];
+}
+const LIP_IDX = new WeakMap();
+/** The ICT head's lip vertices (rest head-local H: lipDistance under 0, in front of guard.lipsZ), cached by H. */
+export function lipVertices(H, skinEnd) {
+  let L = LIP_IDX.get(H);
+  if (L) return L;
+  const out = [];
+  for (let i = 0; i < skinEnd; i++) {
+    const h = [H[i * 3], H[i * 3 + 1], H[i * 3 + 2]];
+    if (h[2] > MO.guard.lipsZ && lipDistance(h) < 0) out.push(i);
+  }
+  LIP_IDX.set(H, (L = Uint32Array.from(out)));
+  return L;
+}
+/**
+ * The lips' front by x (moustache.guard): each bin of bin m from -x to x its most forward z and its height (ymin, ymax) over
+ * the lip vertices idx of A (head-local, or figure space when fig: taken to the head's frame). → { n, zmax, ymin, ymax }.
+ */
+export function lipFront(A, idx, fig = false, GD = MO.guard) {
+  const n = Math.round((2 * GD.x) / GD.bin) + 1, zmax = new Float32Array(n).fill(-1), ymin = new Float32Array(n).fill(1), ymax = new Float32Array(n).fill(-1);
+  for (const i of idx) {
+    const p = fig ? toHead(A[i * 3], A[i * 3 + 1], A[i * 3 + 2]) : [A[i * 3], A[i * 3 + 1], A[i * 3 + 2]];
+    const b = Math.round((p[0] + GD.x) / GD.bin);
+    if (b < 0 || b >= n) continue;
+    if (p[2] > zmax[b]) zmax[b] = p[2];
+    if (p[1] < ymin[b]) ymin[b] = p[1];
+    if (p[1] > ymax[b]) ymax[b] = p[1];
+  }
+  return { n, zmax, ymin, ymax };
+}
+/**
+ * A moustache point (head-local p, moved) kept out of the lips and the mouth (T lipFront's): over a bin of the lips (its own and
+ * both neighbours) within their height (guard.below more under them) it is held guard.pad in front of their front. → moved or not.
+ */
+export function mouthGuard(p, T, GD = MO.guard) {
+  const b = Math.round((p[0] + GD.x) / GD.bin);
+  let z = -1, y0 = 1, y1 = -1;
+  for (let k = b - 1; k <= b + 1; k++) {
+    if (k < 0 || k >= T.n || T.zmax[k] < -0.5) continue;
+    if (T.zmax[k] > z) z = T.zmax[k];
+    if (T.ymin[k] < y0) y0 = T.ymin[k];
+    if (T.ymax[k] > y1) y1 = T.ymax[k];
+  }
+  if (z < -0.5 || p[1] < y0 - GD.below || p[1] > y1 || p[2] >= z + GD.pad) return false;
+  p[2] = z + GD.pad;
+  return true;
+}
+/**
+ * A moustache hair's points (head-local) from its root h (nh the skin's normal, d0 its way off the skin, head-local unit), len
+ * long in segs steps, by its style's shape sh (moustacheShape): swept outward along the lip (out, lifted by rise), turning to gravity by droop
+ * over bend (a walrus over the mouth, a Fu Manchu's tails), its tip turned up and round (curl: a handlebar's waxed ends), pulled
+ * by o.bias (its guides' moved tip), kept out of the lips and the mouth past guard.skip (o.guard: lipFront's) and off the neck and
+ * chest (hangCollide, o.caps).
+ */
+export function moustachePath(h, nh, d0, len, segs, sh, o = {}) {
+  const lift = o.lift ?? RULES.beard.lift, b = o.bias ?? null, ds = len / Math.max(1, segs), s = Math.sign(h[0]) || 1, C = sh.curl;
+  let p = h.map((x, k) => x + nh[k] * lift);
+  const pts = [p.slice()];
+  for (let si = 1; si <= segs; si++) {
+    const tt = (si - 0.5) / segs, a = ds * (si - 0.5);
+    let d = norm([d0[0] + s * (sh.out ?? 0) * tt, d0[1] + (sh.rise ?? 0), d0[2]]);
+    // (the curl's part keeps its wax: gravity only before it)
+    const w = (sh.droop ?? 0) * sstep(sh.bend[0], sh.bend[1], a) * (C ? 1 - sstep(C.from - 0.15, C.from, tt) : 1);
+    d = norm(d.map((x, k) => x * (1 - w) + GRAV_H[k] * w));
+    if (C) {
+      const th = s * C.up * sstep(C.from, 1, tt), c = Math.cos(th), sn = Math.sin(th);
+      d = [d[0] * c - d[1] * sn, d[0] * sn + d[1] * c, d[2]];
+    }
+    if (b) d = norm(d.map((x, k) => x + b[k]));
+    p = p.map((x, k) => x + d[k] * ds);
+    if (o.guard && ds * si >= MO.guard.skip) mouthGuard(p, o.guard);
+    hangCollide(p, o.caps);
+    pts.push(p.slice());
+  }
+  return pts;
 }
 /**
  * (beardCardArrays's) one hair system's cards: R its fields (a groom region), grow(h) where it grows (null: the beard's
  * formula, ictBeardMask with the style's zone, as it always was), look { thick, rootDark } (null: none). X (WP-BEARDGROOM): the
- * beard's edits by hand { FE (its zone's edits), segs, caps } or null (none: every card as before).
+ * beard's edits by hand { FE (its zone's edits), segs, caps } or null (none: every card as before). WP-MOUSTACHE: X.mo a moustache's
+ * style (its shape: moustachePath, kept out of the lips: mouthGuard; X.hang its vertices' hang kept), cut(h) 0..1 the share of
+ * the beard left where a moustache of its own grows.
  */
-function beardSystem(H, P, N, I, skinEnd, G, R, grow, look, seed, jawLine, X = null) {
+function beardSystem(H, P, N, I, skinEnd, G, R, grow, look, seed, jawLine, X = null, cut = null) {
   const BR = RULES.beard;
   if (!R || !(R.len > 0) || !(R.dens > 0)) return null;
+  // (WP-MOUSTACHE: a moustache's style (X.mo): its shape, its lips' front at rest; cut: the beard leaving the moustache's zone)
+  const mo = X?.mo ?? null, sh = mo ? moustacheShape(mo) : null, lipI = mo ? lipVertices(X.H ?? H, skinEnd) : null;
+  const guardT = mo ? lipFront(P, lipI, true) : null, guardH = mo ? lipFront(H, lipI) : null;
   const jawOf = (z) => (jawLine ? jawLine(z) : -0.09);
   const mk = (i, zone) => ictBeardMask([H[i * 3], H[i * 3 + 1], H[i * 3 + 2]], HAIR_RULES.beard, jawLine, zone);
   // (a painted zone's grow a vertex, worked out once)
@@ -810,7 +921,9 @@ function beardSystem(H, P, N, I, skinEnd, G, R, grow, look, seed, jawLine, X = n
     const area = Math.hypot(...cross(e1, e2)) / 2;
     // (the full beard's area: what the level table's counts are for)
     if (mf >= 0.02) full += area * beardEdge(mf)[0];
-    const m = grow ? (gAt(a) + gAt(b) + gAt(c)) / 3 : R.zone ? (mk(a, R.zone) + mk(b, R.zone) + mk(c, R.zone)) / 3 : mf;
+    let m = grow ? (gAt(a) + gAt(b) + gAt(c)) / 3 : R.zone ? (mk(a, R.zone) + mk(b, R.zone) + mk(c, R.zone)) / 3 : mf;
+    // (WP-MOUSTACHE: the beard leaving the moustache's zone to it)
+    if (cut) m *= cut([0, 1, 2].map((k) => (H[a * 3 + k] + H[b * 3 + k] + H[c * 3 + k]) / 3));
     if (m < (grow ? HAIR_ZONE_RULES.grow : 0.02)) continue;
     // (WP-BEARDGROOM, the user's answer 653: no root on an eyeball)
     if (eyeballAt([0, 1, 2].map((k) => (H[a * 3 + k] + H[b * 3 + k] + H[c * 3 + k]) / 3))) continue;
@@ -819,7 +932,7 @@ function beardSystem(H, P, N, I, skinEnd, G, R, grow, look, seed, jawLine, X = n
   }
   if (!tris.length || !(total > 0)) return null;
   // the counts a level (a full beard's, by this one's area), a stubble's from its level on
-  const stub = R.len < BR.stubble.below, share = (total / (full || total)) * (R.zone ? BR.zoneK?.[R.zone] ?? 1 : 1);
+  const stub = R.len < BR.stubble.below, share = (total / (full || total)) * (R.zone ? BR.zoneK?.[mo ? 'moustache' : R.zone] ?? 1 : 1) * (mo ? MO.styles[mo]?.cardsK ?? 1 : 1);
   const lv = Object.keys(BR.levels).map(Number).sort((x, y) => x - y);
   const want = lv.map((l) => {
     const c = BR.levels[l], k = stub ? (l >= BR.stubble.fromLevel ? BR.stubble.k : 0) : 1;
@@ -834,7 +947,9 @@ function beardSystem(H, P, N, I, skinEnd, G, R, grow, look, seed, jawLine, X = n
   const local = new Float32Array(n * perV * 3), localSide = new Float32Array(n * perV * 3), localN = new Float32Array(n * perV * 3);
   // (WP-BEARDGROOM: how far each vertex hangs free of its skin's triangle, 0..1, and each card's root at rest: beardFollow)
   const FE = X?.FE ?? null, LG = FACE.long;
-  const hang = FE ? new Float32Array(n * perV) : null, root0 = FE ? new Float32Array(n * 3) : null;
+  const hang = X?.hang || FE ? new Float32Array(n * perV) : null, root0 = hang ? new Float32Array(n * 3) : null;
+  // (WP-MOUSTACHE: a moustache card's first segment kept out of the lips, + 1; 0: not kept, beardFollow)
+  const moFrom = mo ? new Uint8Array(n) : null;
   const rnd = lcg(seed >>> 0 || 1), f = {}, fr = new Array(9);
   const curly = isCurly({ cards: { curl: { amp: (R.curl ?? 0) * 0.02 } } });
   // (a zone's thickness: × the cards' width; 1 exactly when none)
@@ -867,13 +982,15 @@ function beardSystem(H, P, N, I, skinEnd, G, R, grow, look, seed, jawLine, X = n
     const e1 = [0, 1, 2].map((m) => P[b * 3 + m] - P[a * 3 + m]), e2 = [0, 1, 2].map((m) => P[c * 3 + m] - P[a * 3 + m]);
     const s = dot(cross(e1, e2), nF) >= 0 ? 1 : -1;
     triFrame(P, a, b, c, s, fr);
-    const m = grow ? grow(h) : ictBeardMask(h, HAIR_RULES.beard, jawLine, R.zone);
+    const m = (grow ? grow(h) : ictBeardMask(h, HAIR_RULES.beard, jawLine, R.zone)) * (cut ? cut(h) : 1);
     const [, el] = beardEdge(m);
     // its length: the groom's, shorter out to the line, by the lips no longer than its room (a moustache over the upper lip)
     const L = HAIR_RULES.beard.lips, above = h[1] > L.y;
     const room = Math.max(0, lipDistance(h) + L.clear) * 0.7 + (above ? BR.lipOver : 0);
     const sl = stub ? BR.stubble.len[0] + (BR.stubble.len[1] - BR.stubble.len[0]) * rnd() : 1 + (rnd() - 0.5) * 2 * BR.lenJitter;
-    let len = Math.max(0.0006, Math.min(f.len * el * sl, above ? room : Math.max(0.0006, room)));
+    // (WP-MOUSTACHE: a style that hangs over the lips: no cap by its room to them (mouthGuard keeps it in front), × its lenBy)
+    const over = !!sh?.over, ax = Math.abs(h[0]);
+    let len = over ? Math.max(0.0006, f.len * el * sl * moustacheLenBy(sh, ax)) : Math.max(0.0006, Math.min(f.len * el * sl * (sh ? moustacheLenBy(sh, ax) : 1), above ? room : Math.max(0.0006, room)));
     // (WP-BEARDGROOM: its guides' edits round it: longer, past the painted cap, thicker, combed towards a moved tip)
     const ff = FE ? faceEditField(FE, h) : null;
     let kw = 1;
@@ -897,15 +1014,22 @@ function beardSystem(H, P, N, I, skinEnd, G, R, grow, look, seed, jawLine, X = n
     const d0 = norm(t.map((x, q) => x * Math.cos(rise) + nF[q] * Math.sin(rise) + (rnd() - 0.5) * 0.3 * (1 - f.clump)));
     const sd = norm(cross(d0, nF));
     const wv = (stub ? BR.stubble.width : strand ? [BR.strandWidth, BR.strandWidth * 0.6] : BR.width).map((x) => x * (strand ? 1 : 0.85 + 0.3 * rnd()));
-    const wave = ff ? Math.min(LG.waveMax, (R.curl ?? 0) * BR.curlK * len) : (R.curl ?? 0) * BR.curlK * len, ph = rnd() * 6.283;
+    const wave = ff || sh?.over ? Math.min(LG.waveMax, (R.curl ?? 0) * BR.curlK * len) : (R.curl ?? 0) * BR.curlK * len, ph = rnd() * 6.283;
     const id = rnd(), slot = strand ? 0 : slotOf(rnd(), curly);
     const rootC0 = f.root ?? R.root ?? [0.23, 0.16, 0.11], tipC = f.tip ?? rootC0, rootC = rootShade(rootC0, look?.rootDark);
     const layer = strand ? 1 : 0.3 + 0.7 * rnd();
     for (let q = 0; q < 3; q++) (tri[k * 3 + q] = [a, b, c][q]), (bary[k * 3 + q] = [w0, u, v][q]);
     sgn[k] = s;
     // (WP-BEARDGROOM: a hair lengthened past face.long.from hangs: its way turning to gravity, kept off the neck and the chest)
-    const path = ff && len > LG.from ? faceHang(h, norm(toHeadDir(nF)), norm(toHeadDir(d0)), len, segs, { caps: X.caps, bias: tipBias(ff, len) }) : null;
-    const hF = path ? fromHead(h) : null;
+    // (WP-MOUSTACHE: a moustache over the lips, or lengthened, by its style's shape, out of the lips and the mouth; a waxed one stiff
+    // on the upper lip's skin (no hang), a loose one hanging past face.long.skin as a long beard's)
+    const mPath = !!sh && (sh.over || !!ff);
+    const path = mPath
+      ? moustachePath(h, norm(toHeadDir(nF)), norm(toHeadDir(d0)), len, segs, sh, { caps: X?.caps ?? null, bias: ff ? tipBias(ff, len) : null, guard: guardH })
+      : ff && len > LG.from ? faceHang(h, norm(toHeadDir(nF)), norm(toHeadDir(d0)), len, segs, { caps: X.caps, bias: tipBias(ff, len) }) : null;
+    const hF = path ? fromHead(h) : null, stiff = mPath && sh.wax >= 0.5;
+    const skipSeg = mPath ? Math.min(segs, Math.ceil((MO.guard.skip * segs) / Math.max(1e-6, len))) : 0;
+    if (moFrom && mPath) moFrom[k] = skipSeg + 1;
     if (root0) root0.set(root, k * 3);
     const v0 = W.v;
     for (let si = 0; si <= segs; si++) {
@@ -914,12 +1038,18 @@ function beardSystem(H, P, N, I, skinEnd, G, R, grow, look, seed, jawLine, X = n
       const off = path
         ? ((q0) => q0.map((x, q) => x - hF[q] + sd[q] * wave * Math.sin(ph + tt * 4.7) * tt))(fromHead(path[si]))
         : d0.map((x, q) => x * len * tt + nF[q] * (BR.lift - Math.sin(rise) * len * tt * tt * BR.droop * (1 - flare / Math.max(1e-3, BR.flow.flare) * 0.6)) + sd[q] * wave * Math.sin(ph + tt * 4.7) * tt);
-      const fp = root.map((x, q) => x + off[q]);
+      let fp = root.map((x, q) => x + off[q]);
+      // (WP-MOUSTACHE: held in front of the lips as drawn at rest, as beardFollow holds it as the face moves)
+      if (mPath && si >= skipSeg) {
+        const qh = toHead(fp[0], fp[1], fp[2]);
+        if (mouthGuard(qh, guardT)) (fp = fromHead(qh)), off.splice(0, 3, ...fp.map((x, q) => x - root[q]));
+      }
       const wd = (wv[0] + (wv[1] - wv[0]) * tt) * th * kw;
       const sF = sd.map((x) => x * wd);
-      const hv = path ? sstep(LG.skin[0], LG.skin[1], len * tt) : 0;
+      const hv = path && !stiff ? sstep(LG.skin[0], LG.skin[1], len * tt) : 0;
       for (let e = 0; e < 2; e++) {
-        const vi = W.vert(fp, nF, sF, [tt, e, id, len * BR.wind], [layer, slot, strand ? 2 : 0, 1], [[0, 1]], rootC, tipC);
+        // (WP-MOUSTACHE: a waxed moustache barely bends in the wind either)
+        const vi = W.vert(fp, nF, sF, [tt, e, id, len * BR.wind * (stiff ? 1 - sh.wax : 1)], [layer, slot, strand ? 2 : 0, 1], [[0, 1]], rootC, tipC);
         if (hang) hang[vi] = hv;
         for (const [dst, vec] of [[local, off], [localSide, sF], [localN, nF]]) {
           dst[vi * 3] = dot(vec, [fr[0], fr[1], fr[2]]);
@@ -946,6 +1076,8 @@ function beardSystem(H, P, N, I, skinEnd, G, R, grow, look, seed, jawLine, X = n
   const counts = Object.fromEntries(lv.map((l, i) => [l, { cards: want[i][0], strands: want[i][1] }]));
   const out = { attrs: W.done(), index: W.idx.subarray(0, W.i), tri, bary, sgn, local, localSide, localN, userData: { cards: n, strands: nStr, perCard: segs * 6, perV, byLevel, counts, stubble: stub } };
   if (hang) Object.assign(out, { hang, root0 }), (out.userData.hangs = hang.some((x) => x > 0));
+  // (WP-MOUSTACHE: which cards beardFollow keeps out of the lips, and the lips it reads)
+  if (moFrom) Object.assign(out, { mo: moFrom, lips: lipI }), (out.userData.moustache = mo);
   return out;
 }
 /**
@@ -978,7 +1110,8 @@ export function mergeBeards(parts) {
   }
   const per = (key, w, Ctor) => {
     const out = new Ctor(n * w);
-    for (let c = 0; c < n; c++) out.set(parts[order[c * 2]][key].subarray(order[c * 2 + 1] * w, (order[c * 2 + 1] + 1) * w), c * w);
+    // (WP-MOUSTACHE: a part without it: zeros, e.g. a beard's cards beside a hanging moustache's)
+    for (let c = 0; c < n; c++) if (parts[order[c * 2]][key]) out.set(parts[order[c * 2]][key].subarray(order[c * 2 + 1] * w, (order[c * 2 + 1] + 1) * w), c * w);
     return out;
   };
   const index = new (nv > 65535 ? Uint32Array : Uint16Array)(n * perCard);
@@ -993,7 +1126,10 @@ export function mergeBeards(parts) {
     userData: { cards: n, strands, perCard, perV, byLevel, counts, stubble: parts.every((B) => B.userData.stubble), zones: parts.length },
   };
   // (WP-BEARDGROOM: the hang and the rest roots, when the beard has edits: every system has them then)
-  if (parts.every((B) => B.hang)) Object.assign(out, { hang: per('hang', perV, Float32Array), root0: per('root0', 3, Float32Array) }), (out.userData.hangs = parts.some((B) => B.userData.hangs));
+  if (parts.some((B) => B.hang)) Object.assign(out, { hang: per('hang', perV, Float32Array), root0: per('root0', 3, Float32Array) }), (out.userData.hangs = parts.some((B) => B.userData.hangs));
+  // (WP-MOUSTACHE: the moustache's cards kept out of the lips, beardFollow)
+  const M = parts.find((B) => B.mo);
+  if (M) Object.assign(out, { mo: per('mo', 1, Uint8Array), lips: M.lips }), (out.userData.moustache = M.userData.moustache);
   return out;
 }
 /**
@@ -1022,6 +1158,26 @@ export function beardFollow(B, P, pos, nrm, side, count = B.sgn.length) {
         const dr = [rx - R0[c * 3], ry - R0[c * 3 + 1], rz - R0[c * 3 + 2]];
         for (let q = 0; q < 3; q++) pos[i + q] = pos[i + q] * (1 - hv) + (P0[i + q] + dr[q]) * hv;
       }
+    }
+  }
+  // (WP-MOUSTACHE: a moustache's cards held in front of the lips as drawn now: open, smiling, speaking; never into the mouth)
+  if (B.mo && B.lips) moustacheFollow(B, P, pos, n);
+}
+/**
+ * (beardFollow's, WP-MOUSTACHE) The moustache's cards (B.mo: the first segment kept, + 1) held in front of the lips as drawn now
+ * (P: the head's drawn positions, figure space; B.lips its lip vertices): each vertex past its first kept segment moved forward
+ * (mouthGuard, in the head's frame) where it would be inside them or the mouth. pos written; the first count cards.
+ */
+export function moustacheFollow(B, P, pos, count = B.sgn.length) {
+  const T = lipFront(P, B.lips, true), perV = B.userData.perV, n = Math.min(count, B.mo.length);
+  for (let c = 0; c < n; c++) {
+    const f = B.mo[c];
+    if (!f) continue;
+    for (let v = c * perV + (f - 1) * 2, ve = (c + 1) * perV; v < ve; v++) {
+      const i = v * 3, q = toHead(pos[i], pos[i + 1], pos[i + 2]);
+      if (!mouthGuard(q, T)) continue;
+      const w = fromHead(q);
+      (pos[i] = w[0]), (pos[i + 1] = w[1]), (pos[i + 2] = w[2]);
     }
   }
 }
@@ -1080,9 +1236,24 @@ export function faceHang(h, nh, d0, len, segs, o = {}) {
 /** (faceGuideArrays's) the beard's systems: [{ R (its fields), grow(h) }] — the beard itself (its formula, the style's zone, its painted delta) and the user's zones of base beard. */
 function beardSystems(G, jawLine) {
   const Z = paintedZones(G, 'beard'), R = G?.regions?.beard, out = [];
-  const def = (h) => ictBeardMask(h, HAIR_RULES.beard, jawLine, R?.zone ?? null);
-  if (R && R.len > 0 && R.dens > 0) out.push({ R, grow: Z?.builtIn ? builtInGrow(Z, def) : def });
+  // (WP-MOUSTACHE: the moustache's guides its own: the beard alone the moustache not here; a beard leaving its zone to it)
+  const RM = moustacheRegion(G), cut = RM ? (h) => 1 - beardZone(h, RM.zone) : null;
+  const def = (h) => ictBeardMask(h, HAIR_RULES.beard, jawLine, R?.zone ?? null) * (cut ? cut(h) : 1);
+  if (R && R.len > 0 && R.dens > 0 && !moustacheStyleOf(R.zone)) out.push({ R, grow: Z?.builtIn ? builtInGrow(Z, def) : def });
   for (const z of Z?.own ?? []) out.push({ R: z.R, grow: (h) => ownGrow(z, h) });
+  return out;
+}
+/** (WP-MOUSTACHE) A groom's moustache region of its own (with a beard that grows: groom.regions.moustache), null when none. */
+const moustacheRegion = (G) => ((R) => (R && R.len > 0 && R.dens > 0 && moustacheStyleOf(R.zone) ? R : null))(G?.regions?.moustache);
+/** (faceGuideArrays's, WP-MOUSTACHE) the moustache's systems: [{ R, grow(h), id (its style) }]: the beard region when it is the moustache alone (its painted delta over it), the moustache's region. */
+function moustacheSystems(G, jawLine) {
+  const Z = paintedZones(G, 'beard'), R = G?.regions?.beard, RM = moustacheRegion(G), out = [];
+  const idB = moustacheStyleOf(R?.zone);
+  if (idB && R.len > 0 && R.dens > 0) {
+    const def = (h) => ictBeardMask(h, HAIR_RULES.beard, jawLine, R.zone);
+    out.push({ R, grow: Z?.builtIn ? builtInGrow(Z, def) : def, id: idB });
+  }
+  if (RM) out.push({ R: RM, grow: (h) => ictBeardMask(h, HAIR_RULES.beard, jawLine, RM.zone), id: moustacheStyleOf(RM.zone) });
   return out;
 }
 /** (faceGuideArrays's) roots by area × grow on the skin's triangles: count of them no nearer than gap × their spacing. → [{ h, p, n (figure), w (its grow) }]. */
@@ -1182,6 +1353,39 @@ export function faceGuideArrays(H, P, N, I, skinEnd, G, { jawLine = null, caps =
         for (let si = 0; si <= FACE.segs; si++) pts.push(h.map((x, m) => x + nh[m] * FACE.lift + d[m] * len * (si / FACE.segs)));
         guides.push({ r: { h, p, n: nF }, len, pad: 0.001, pts, face: 'brows' });
       }
+    }
+  }
+  // the moustache (WP-MOUSTACHE, FEAT-513: a groom of its own, alone or with a beard): its guides on its zone, laid by its style's
+  // shape (moustachePath), kept out of the lips and the mouth (mouthGuard), each grown longer its style's way
+  const MS = moustacheSystems(G, jawLine);
+  if (MS.length) {
+    const FM = FACE.moustache, T = lipFront(H, lipVertices(H, skinEnd)), L = HAIR_RULES.beard.lips;
+    const most = (h) => {
+      let best = [0, MS[0]];
+      for (const S of MS) {
+        const g = S.grow(h);
+        if (g > best[0]) best = [g, S];
+      }
+      return best;
+    };
+    const mcollide = (q) => (mouthGuard(q, T), hangCollide(q, caps));
+    const { roots } = faceRoots(H, P, N, I, skinEnd, (h) => most(h)[0], (A) => Math.max(FM.min, Math.min(FM.max, Math.round(A * FM.perM2))), FM.gap, rnd);
+    for (const { h, p, n: nF, w } of roots) {
+      const [, S] = most(h), sh = moustacheShape(S.id);
+      groomAt(G, S.R, p, f);
+      if (!(f.len > 0)) continue;
+      const nh = norm(toHeadDir(nF)), jaw = jawLine ? jawLine(h[2]) : -0.09;
+      let t = beardFlow(h, jaw);
+      t = norm(t.map((x, q) => x - nh[q] * dot(t, nh)));
+      const rise = BRB.tilt * (1 - Math.min(0.95, f.lie ?? 0.7)) + 0.06;
+      const d0 = norm(t.map((x, q) => x * Math.cos(rise) + nh[q] * Math.sin(rise)));
+      // (as long as its cards: its style's lenBy; one that does not hang over the lips no longer than its room to them)
+      const room = Math.max(0, lipDistance(h) + L.clear) * 0.7 + (h[1] > L.y ? BRB.lipOver : 0);
+      let len = f.len * beardEdge(w)[1] * moustacheLenBy(sh, Math.abs(h[0]));
+      if (!sh.over) len = Math.max(0.0006, Math.min(len, room));
+      len = Math.min(LG.max, len);
+      const mk = (l) => moustachePath(h, nh, d0, l, FACE.segs, sh, { caps, lift: FACE.lift, guard: T });
+      guides.push({ r: { h, p, n: nF }, len, pad: LG.pad, pts: mk(len), face: 'moustache', style: S.id, collide: mcollide, grow: (k) => mk(Math.min(LG.max, len * k)) });
     }
   }
   if (!guides.length) return null;

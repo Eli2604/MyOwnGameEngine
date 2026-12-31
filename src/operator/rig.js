@@ -52,14 +52,15 @@ import { knows } from '../ai/skills.js';
 import * as THREE from 'three';
 import { tuned } from '../rig/rigTuning.js';
 import { SC } from './sculpt.js';
-import { makeOperatorMaterial, makeOperatorHeadMaterial, makeOperatorKitMaterial } from './shader.js';
 import { bakeSkin, preIntTexture, SSS_STATE } from './skinA6.js';
 import { TONES, toneOf, pigmentUniform, restAlbedo } from '../render/skinPigment.js';
+import { makeOperatorMaterial, makeOperatorHeadMaterial, makeOperatorFarHeadMaterial, makeOperatorKitMaterial, makeOperatorNearMaterial } from './shader.js';
 import { RigidSkinnedMesh } from './rigidSkin.js';
 import { tearStep, clearTears, sweatStep, clearSweat } from './faceTears.js';
 import { foldsOf, poseAUs, FOLD_RUNG } from './faceWrinkles.js';
 import { IctHead, loadIctHead, ictHeadReady, ictCarries, ictRest, ictRelease, ictFaceKey, ICT_SLIDERS, HEAD as ICT_USE } from './ictHead.js';
 import { loadIctFar, ictFarReady, ictFarRest, ictFarRelease, ictFarRests, ictFarKey, farCapOf, FAR_BUILD } from './ictFar.js';
+import { farFaceFor, farFaceRelease, farFaceKey, pumpFarFaces, FAR_FACE, FAR_FACE_TEX } from './farFace.js';
 import { headPresetReady, loadHeadPreset } from '../objects/headPreset.js';
 import { rootKeys, rootAt as pkRootAt, mono, MOVES as PK_MOVES, PARKOUR } from '../ai/parkour.js';
 import { rollKeys, rollAt, ROLLS, ROLL, ROLL_LABELS } from '../ai/evade.js';
@@ -111,6 +112,7 @@ import { toothMoves } from '../sim/teethVary.js';
 import { tongueSet, tongueSetReady, loadTongueSet, packTongue, HUMAN_TONGUE } from '../people/body/tongueSet.js';
 import { attachHair } from './hairGroom.js';
 import { attachCloth } from './clothFigure.js';
+import { clothGait, gaitOf, clothHeel, heelPose, heelLift } from '../sim/clothPattern.js';
 import { kitBare } from './kitFit.js';
 import { stepBodyHair, disposeBodyHair } from './bodyHairFig.js';
 import { rivuletsOnFigure } from './bodyWeatherFig.js';
@@ -590,7 +592,9 @@ export function pose0() {
     aim: 0, recoil: 0, climb: 0, wOff: Z3(), wRot: Z3(), cw: 0, cButt: [-0.13, 1.33, 0.05], cDir: [0, 1, 0], cUp: [0, 0, -1], sling: 0,
     lT: Z3(), lG: 1, lH: 1, lPole: Z3(), rT: Z3(), rG: 1, rH: 1, rPole: Z3(), lMag: 0, lMagOff: Z3(), mag: 0, magFall: -1, magHide: 0,
     // hand targets in figure space (blended in by lW / rW), the backpack (its centre) and the drone
-    lTW: Z3(), rTW: Z3(), lW: 0, rW: 0, bagP: PACK_C.slice(), bagR: Z3(), droneP: [0, 1.25, -0.25], droneR: Z3(),
+    // (lAl / rAl: a free hand turned so its fingers run on along its forearm, not bent at the wrist as in the bind's grip;
+    // FEAT-495 WP-SCRIPTRUN2: a calm hand hanging at her side)
+    lTW: Z3(), rTW: Z3(), lW: 0, rW: 0, lAl: 0, rAl: 0, bagP: PACK_C.slice(), bagR: Z3(), droneP: [0, 1.25, -0.25], droneR: Z3(),
     // the rifle slung across the back (the other diagonal from the carbine); the knife in the right
     // hand: kW turns the hand so the blade points along kDir with its edge towards kEdge (chest
     // space), and the right-hand target becomes the knife's grip instead of the wrist
@@ -721,6 +725,19 @@ export function solve(ps) {
     const qF = new THREE.Quaternion().setFromUnitVectors(W0.clone().sub(E0).normalize(), Wt.clone().sub(E1).normalize().applyQuaternion(qU.clone().invert()));
     const qArm = qU.clone().multiply(qF);
     const qHW = qArm.clone().slerp(q, ps[l + 'H']);
+    // (a free hand along its forearm: the bind's fingers, bent at the wrist round its rifle's grip, turned onto its line)
+    if (ps[l + 'Al'] > 0) {
+      const fd = V3(CALM_HANDS.fingers[s]).applyQuaternion(qHW).normalize();
+      const along = Wt.clone().sub(E1).normalize();
+      const qA = new THREE.Quaternion().setFromUnitVectors(fd, along);
+      // (and turned about that line so its palm faces her thigh: its knuckles' line, ring to index, forward)
+      const kn = V3(CALM_HANDS.knuckles[s]).applyQuaternion(qHW).applyQuaternion(qA);
+      const fw = V3([0, 0, 1]);
+      kn.addScaledVector(along, -kn.dot(along));
+      fw.addScaledVector(along, -fw.dot(along));
+      if (kn.lengthSq() > 1e-8 && fw.lengthSq() > 1e-8) qA.premultiply(new THREE.Quaternion().setFromUnitVectors(kn.normalize(), fw.normalize()));
+      qHW.premultiply(new THREE.Quaternion().slerp(qA, ps[l + 'Al']));
+    }
     if (qK) qHW.slerp(qK, ps.kW);
     out['upperArm' + s] = qU;
     out['foreArm' + s] = qF;
@@ -828,11 +845,11 @@ function stance(p) {
  * walking, 9 running): the foot locking found no stance to hold. human.rig.json's tuning, group gait.
  */
 export const GAIT = tuned('human#human', { walkKnee: 2.67, runKnee: 2.51 }, { group: 'gait' });
-function walkLegs(p, f, amp) {
+function walkLegs(p, f, amp, knee = 0.62) {
   for (const [s, o] of [['R', 0], ['L', Math.PI]]) {
     const g = f + o;
     p['thigh' + s] = [-amp * sin(g), 0, 0];
-    p['shin' + s] = [0.12 + 0.62 * Math.pow(mx0(-cos(g - GAIT.walkKnee)), 1.4), 0, 0];
+    p['shin' + s] = [0.12 + knee * Math.pow(mx0(-cos(g - GAIT.walkKnee)), 1.4), 0, 0];
     p['foot' + s] = [-0.5 * (p['thigh' + s][0] + p['shin' + s][0]) + 0.1 * sin(g), 0, 0];
   }
   p.hipsPos = [0, -0.025 * Math.pow(sin(f), 2), 0];
@@ -4718,16 +4735,37 @@ CLIPS._rest = [1, () => freeHands(stance(pose0()), [0.23, 0.93, 0.03], [-0.23, 0
 // the guard): OperatorFigure.clipName plays these for idle and walk when he is calm, CALM_AS)
 // (the hands out past the hips (x 0.3): nearer in (0.21, 0.23), a woman's wider hips took the arms behind them, the hands
 // seen at her back; below the arm's reach, so the arms hang straight)
-export const CALM_HANDS = { l: [0.3, 0.8, 0.06], r: [-0.3, 0.8, 0.06], lPole: [1, -0.3, -0.6], rPole: [-1, -0.3, -0.6], swing: 0.13 };
+// (WP-SCRIPTRUN2, the lead: "the rest pose holds the fists forward": at y 0.8 a smaller woman's straight arm did not reach so far
+// down, so her elbows bent and her forearms came forward; lower (0.66), out of any arm's reach, the arms hang straight; and the
+// hands relaxed, not the unarmed fist: operator/figureDetail.js handPoseOf)
+// (WP-SUITEFIX4 then WP-SCRIPTRUN2: out to x 0.36: the arm hanging straight to a lower hand brings the forearm's sleeve in to
+// the hip, and the pirate's shirt sleeve came over his baldric at his left hip (16 faces at x 0.3, still over at 0.32 and
+// 0.34, 2 at 0.36, none at 0.4: test/pirateKit.test.js); the arms 5° further out from the sides, still straight)
+// (fingers: each hand's long axis in its own bind frame (its wrist to its middle finger's root: the human rig file's digits; the
+// bind holds a rifle, the hands not mirrored): a calm hand's fingers turned onto its forearm's line, lAl / rAl; knuckles: its
+// knuckles' line there (ring to index), turned forward: the palm to the thigh)
+export const CALM_HANDS = { l: [0.36, 0.66, 0.04], r: [-0.36, 0.66, 0.04], lPole: [1, -0.3, -0.6], rPole: [-1, -0.3, -0.6], swing: 0.13, fingers: { L: [0.05, -0.052, 0.027], R: [0.04, -0.061, 0.025] }, knuckles: { L: [0.027, 0.033, 0.004], R: [0.045, 0.017, 0.014] } };
 CLIPS.calmIdle = [IDLE.period, (t, u) => {
   const H = CALM_HANDS, p = freeHands(pose0(), H.l.slice(), H.r.slice(), H.lPole, H.rPole), f = TAU * u;
   p.chest = [IDLE.chest * sin(f), 0, 0]; p.spine = [IDLE.spine * sin(f), 0, 0]; p.head = [IDLE.headPitch * sin(f), IDLE.headYaw * sin(f + 0.9), 0];
+  p.lAl = p.rAl = 1;
   return p;
 }];
 CLIPS.calmWalk = [1.1, (t, u) => {
   const H = CALM_HANDS, f = TAU * u, s = sin(f);
   const p = freeHands(walkLegs(pose0(), f, 0.42), [H.l[0], H.l[1] + 0.02, H.l[2] + H.swing * s], [H.r[0], H.r[1] + 0.02, H.r[2] - H.swing * s], H.lPole, H.rPole);
   p.spine = [0.03, -0.08 * s, 0]; p.chest = [0.01, -0.03 * s, 0]; p.head = [-0.02, 0.03 * s, 0];
+  p.lAl = p.rAl = 1;
+  return p;
+}];
+// (FEAT-495, WP-SCRIPTRUN2, the user: "walking, the legs go through the dress": in a narrow long skirt short steps, the knee
+// bent less (sim/clothPattern.js clothGait, garments.json gown.walk), so her legs stay within the hem's reach)
+CLIPS.gownWalk = [1.1, (t, u) => {
+  const H = CALM_HANDS, W = gaitOf('gown'), f = TAU * u, s = sin(f);
+  const p = freeHands(walkLegs(pose0(), f, W.amp, W.knee), [H.l[0], H.l[1] + 0.02, H.l[2] + 0.6 * H.swing * s], [H.r[0], H.r[1] + 0.02, H.r[2] - 0.6 * H.swing * s], H.lPole, H.rPole);
+  p.spine = [0.02, -0.06 * s, 0]; p.chest = [0.01, -0.02 * s, 0]; p.head = [-0.02, 0.02 * s, 0];
+  p.hips = [0, 0.1 * s, 0.03 * cos(f)];
+  p.lAl = p.rAl = 1;
   return p;
 }];
 /** What a calm man's idle and walk become (OperatorFigure.calmNow: a civilian, a blank person with nothing in his hands). */
@@ -4737,9 +4775,9 @@ export const ONCE = { pilumThrow: 1, deployDrone: 1, drawSecondary: 1, radio: 1,
   placeBreaker: 1, windowSwing: 1,
   holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, swordCut: 1, swordThrust: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowTake: 1, bowDraw: 1, bowStow: 1, blowTake: 1, blowShot: 1, xbowSpanStirrup: 1, xbowSpanLever: 1, ...PEEK, ...TORCH_CLIPS, curtainAside: 1, clothSlash: 1, ...Object.fromEntries(Object.keys(DOOR_CLIPS).map((n) => [n, 1])), ...PHONE_ONCE };
 /** Ground speed each moving clip is made for (m/s). */
-export const MOVING = { walk: 1.35, calmWalk: 1.35, run: 3.4, aimWalk: 1.0, crawl: 0.35, swim: 0.6, stairsUp: 0.9, stairsDown: 1.0, slide: 2.6 };
+export const MOVING = { walk: 1.35, calmWalk: 1.35, gownWalk: gaitOf('gown').speed, run: 3.4, aimWalk: 1.0, crawl: 0.35, swim: 0.6, stairsUp: 0.9, stairsDown: 1.0, slide: 2.6 };
 export const AIMING = { aim: 1, shoot: 1, crouchAim: 1, crouchShoot: 1, kneelAim: 1, kneelShoot: 1, aimWalk: 1, flame: 1, peekWall: 1, leanLeft: 1, leanRight: 1, sliceLeft: 1, sliceRight: 1 };
-export const LABELS = { idle: 'Idle', walk: 'Walk', calmIdle: 'Rest (calm: the arms at the sides)', calmWalk: 'Walk (calm: the arms loose)', run: 'Run', stairsUp: 'Stairs up', stairsDown: 'Stairs down', slide: 'Slide (hill)', crouch: 'Crouch', aim: 'Aim', shoot: 'Shoot', crouchAim: 'Crouch aim', crouchShoot: 'Crouch fire', aimWalk: 'Aim-walk',
+export const LABELS = { idle: 'Idle', walk: 'Walk', calmIdle: 'Rest (calm: the arms at the sides)', calmWalk: 'Walk (calm: the arms loose)', gownWalk: 'Walk (calm, short steps: a narrow long skirt)', run: 'Run', stairsUp: 'Stairs up', stairsDown: 'Stairs down', slide: 'Slide (hill)', crouch: 'Crouch', aim: 'Aim', shoot: 'Shoot', crouchAim: 'Crouch aim', crouchShoot: 'Crouch fire', aimWalk: 'Aim-walk',
   reload: 'Reload', throwGrenade: 'Grenade', jump: 'Jump', crawl: 'Crawl', proneAim: 'Prone aim', proneShoot: 'Prone fire', drawSecondary: 'Draw 2nd', flame: 'Flame gun', deployDrone: 'Drone', droneControl: 'Drone ctrl', droneScout: 'Drone scout', deskSit: 'Desk', swim: 'Swim', signalMove: 'Sig: move', signalHalt: 'Sig: halt', signalDown: 'Sig: down', radio: 'Radio', hit: 'Hit', die: 'Die',
   holsterRifle: 'Sling rifle', drawRifle: 'Draw rifle', holsterSecondary: 'Sling 2nd', drawKnife: 'Draw knife', sheathKnife: 'Sheathe knife', knifeReady: 'Knife ready', stab: 'Stab', pistolHold: 'Pistol at gunpoint (one handed)', swordGuard: 'Sword: on guard', swordCut: 'Sword: cut', swordThrust: 'Sword: thrust',
   throwFlash: 'Flash-bang', throwShuriken: 'Shuriken throw', rappelStart: 'Rappel: over', rappelHold: 'Rappel: hanging at a window', placeBreaker: 'A glass breaker set on the pane', windowSwing: 'In through the window, feet first', rappel: 'Rappel', rappelEnd: 'Rappel: off', fastRope: 'Fast rope', rappelQuick: 'Rappel (assault, quick)', anchorRope: 'Anchor a rope (kneel, tie off)', throwRope: 'Throw a rope down', kneelAim: 'Kneel aim (one knee)', kneelShoot: 'Kneel fire', zipline: 'Zipline', zipHand: 'Cable: hand over hand', ropeFall: 'Fall off the rope', peekOver: 'Peek over', peekOverAim: 'Peek-over aim',
@@ -4760,7 +4798,7 @@ const UNARMED_AS = { shoot: 'aim', crouchShoot: 'crouchAim', kneelShoot: 'kneelA
 /** Clips that do not care whether he has a rifle (they say where the weapons are themselves). */
 const NO_UNARMED = { throwShuriken: 1, ...MELEE_CLIP, dropWeapon: 1, pickupOne: 1, dropPack: 1, woundedDown: 1, dragged: 1, dragCasualty: 1, firstAid: 1, drawSecondary: 1, deployDrone: 1, droneControl: 1, droneScout: 1, deskSit: 1, pickup: 1, swim: 1,
   holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, knifeReady: 1, stab: 1, pistolHold: 1, swordGuard: 1, swordCut: 1, swordThrust: 1, rappel: 1, rappelHold: 1, placeBreaker: 1, windowSwing: 1, rappelStart: 1, rappelEnd: 1, fastRope: 1, zipline: 1, zipHand: 1, ropeFall: 1 };
-Object.assign(NO_UNARMED, RETREAT, ROPE_DRILL, Object.fromEntries(RESCUE_CLIP_NAMES.map((n) => [n, 1])), { _rest: 1, calmIdle: 1, calmWalk: 1, clothSlash: 1, xbowSpanStirrup: 1, xbowSpanLever: 1 }, Object.fromEntries(PHONE_CLIP_NAMES.map((n) => [n, 1])));
+Object.assign(NO_UNARMED, RETREAT, ROPE_DRILL, Object.fromEntries(RESCUE_CLIP_NAMES.map((n) => [n, 1])), { _rest: 1, calmIdle: 1, calmWalk: 1, gownWalk: 1, clothSlash: 1, xbowSpanStirrup: 1, xbowSpanLever: 1 }, Object.fromEntries(PHONE_CLIP_NAMES.map((n) => [n, 1])));
 /** With the knife out (or empty-handed, the rifle on his back): what each clip becomes. */
 const KNIFE_AS = { aim: 'knifeReady', shoot: 'knifeReady', crouchAim: 'crouch', crouchShoot: 'crouch', kneelAim: 'crouch', kneelShoot: 'crouch', aimWalk: 'walk', proneShoot: 'proneAim', reload: 'knifeReady', flame: 'knifeReady' };
 const PRONE = { crawl: 1, proneAim: 1, proneShoot: 1, peekOver: 1, peekOverAim: 1 };
@@ -5623,10 +5661,13 @@ const SCULPT_COST = { anat: 3.2, handsBare: 1.1, face: 2.7, faceBare: 2.1, legs:
  * makeOperatorKitMaterial; it was his body's material on both, a second full program, unskinned, that
  * no figure drew, and his kit's never ahead). Its materials are kept, so the programs stay in the
  * renderer's cache for the figures that follow. Once per page. → the stand-in's group (to compile), or
- * null (done already).
+ * null (done already). (WP-OPCOMPILE3) near: his body's near material skinned (shader.js makeOperatorNearMaterial), not his close
+ * one: a scene's figures start on the near program (render/enemies.js near: true), the close one compiled only once someone
+ * comes close (render/asyncCompile.js, the near one drawn meanwhile); the pasture's first load compiled the close program
+ * (198 s on the lead's D3D) for nobody.
  */
 let stub = null;
-export function operatorStub() {
+export function operatorStub({ near = false } = {}) {
   if (stub) return null;
   const geo = () => {
     const g = new THREE.BufferGeometry();
@@ -5646,7 +5687,7 @@ export function operatorStub() {
   const g = new THREE.Group();
   const bone = new THREE.Bone();
   g.add(bone);
-  const sk = new THREE.SkinnedMesh(geo(), mat);
+  const sk = new THREE.SkinnedMesh(geo(), near ? makeOperatorNearMaterial(mat) : mat);
   sk.castShadow = sk.receiveShadow = true;
   g.add(sk);
   sk.bind(new THREE.Skeleton([bone]));
@@ -6764,7 +6805,7 @@ export function jewelMeshes(kinds, metal = 'gold', head = null) {
 export const ICT_LOAD = { tried: false, failed: false, far: { tried: false, failed: false } };
 
 export class OperatorFigure {
-  constructor(A, { zones = true, loadout = 'rifle', rigidSkin = false } = {}) {
+  constructor(A, { zones = true, loadout = 'rifle', rigidSkin = false, near = false } = {}) {
     this.A = A;
     // (rigidSkin: his rifle, magazine, carbine, helmet and pack drawn as rigid skinned meshes, sharing his body's skinned
     // program, not a second copy of it unskinned: operator/rigidSkin.js; the Rig's, WP-RIGLOAD)
@@ -6806,6 +6847,9 @@ export class OperatorFigure {
     this.skinOn = () => this.rung <= RUNG.NEAR && !!this.rungAllows?.dq;
     dqSkeleton(skel, this.skinOn);
     const opMat = (this.mat = makeOperatorMaterial());
+    // (WP-OPCOMPILE2: his near rung's program, without what only the close rung draws: rungMaterials puts it on his meshes)
+    this.nearMat = makeOperatorNearMaterial(opMat);
+    this.matNow = opMat;
     // (WP-SHADERCOST: his kit (rifle, magazine, carbine, helmet, pack) its own small program, not a second copy of his whole one: shader.js makeOperatorKitMaterial)
     const kitMat = (this.kitMat = makeOperatorKitMaterial(opMat));
     const person = new THREE.Group();
@@ -6894,6 +6938,9 @@ export class OperatorFigure {
     flashHand.visible = false;
     bones.handR.add(flashHand);
     this.parts = { person, rifle, mag, helmet, pack, secondary: sec, knife, carrier };
+    // (WP-OPCOMPILE2: a figure of a scene (render/enemies.js: near) starts on the near program till his first ladder step says
+    // he is close; the tools' figures on the close one as before)
+    if (near) this.rungMaterials(false);
     this.restParent = { rifle: bones.weapon, mag: bones.mag, helmet: bones.head, pack: bones.chest, secondary: bones.chest, knife: bones.thighR, sidePistol: bones.hips };
     // the sidearm: the carbine across the back (as always), or a pistol in its holster (setSidearm)
     this.sidearm = 'carbine';
@@ -7157,7 +7204,7 @@ export class OperatorFigure {
     }
     if (NO_UNARMED[name]) return name;
     // (FEAT-495, WP-GOWN3: a calm man's rest and walk, his hands empty: not the guard nor the soldier's stance)
-    if (CALM_AS[name] && this.calmNow()) return CALM_AS[name];
+    if (CALM_AS[name] && this.calmNow()) return name === 'walk' && this.gait === 'gown' ? 'gownWalk' : CALM_AS[name];
     if (this.weapon === 'fists') {
       // fists up: the guard for the aimed clips, the hand-to-hand clips themselves, else empty-handed
       const n = FIST_AS[name] ?? KNIFE_AS[name] ?? name;
@@ -7632,7 +7679,9 @@ export class OperatorFigure {
     ictRelease(this.ictNear);
     ictRelease(this.ictNearKept);
     ictFarRelease(this.ictFar);
-    this.ictHead = this.ictNear = this.ictNearKept = this.ictFar = this.ictMesh = this.ictMat = null;
+    farFaceRelease(this.farFace);
+    this.ictNearMat?.dispose();
+    this.ictHead = this.ictNear = this.ictNearKept = this.ictFar = this.ictMesh = this.ictMat = this.ictFarMat = this.ictNearMat = this.farFace = null;
   }
   /**
    * (WP-PORTRAIT) His eyes' fronts in the world (the left, the right; L, R filled): the depth of field's autofocus
@@ -7682,8 +7731,12 @@ export class OperatorFigure {
     this.applyFace(false);
     return this.ictHead;
   }
-  /** (attachIct's, updateFace's) the ICT mesh drawing a geometry (his own, or the near rung's shared copy); made once. */
-  ictMeshOn(geo) {
+  /**
+   * (attachIct's, updateFace's) the ICT mesh drawing a geometry (his own, or the near rung's shared copy); made once. far: his far
+   * rung's, drawn with the far head's material (shader.js makeOperatorFarHeadMaterial: his far-face bake read; WP-FARFACE), else
+   * the head's own.
+   */
+  ictMeshOn(geo, far = false) {
     if (!this.ictMesh) {
       this.ictMat = makeOperatorHeadMaterial(this.mat);
       const m = (this.ictMesh = new THREE.SkinnedMesh(geo, this.ictMat));
@@ -7699,6 +7752,9 @@ export class OperatorFigure {
       m.customDistanceMaterial = dqDepthMaterials().distance;
       this.ictOn = false;
     } else if (this.ictMesh.geometry !== geo) this.ictMesh.geometry = geo;
+    // (WP-OPCOMPILE2: off the close rung his head's near sibling, as his body's: rungMaterials)
+    const mat = far ? (this.ictFarMat ??= makeOperatorFarHeadMaterial(this.ictMat)) : this.matNow === this.nearMat ? (this.ictNearMat ??= makeOperatorNearMaterial(this.ictMat)) : this.ictMat;
+    if (this.ictMesh.material !== mat) this.ictMesh.material = mat;
   }
   /**
    * (updateFace's) which ICT head he wears this frame: lv the face's level (2 his own, moving), detail whether he is drawn
@@ -7773,10 +7829,34 @@ export class OperatorFigure {
       if (this.ictFar !== old) ictFarRelease(old);
     }
     const fresh = !this.ictMesh;
-    this.ictMeshOn(this.ictFar.geometry);
+    this.ictMeshOn(this.ictFar.geometry, true);
     if (fresh) this.applyFace(false);
+    this.farFaceStep();
     if (!this.ictOn) this.showIct(true);
     return true;
+  }
+  /**
+   * (farStep's) his far-face bake on his far head (FEAT-337, WP-FARFACE: operator/farFace.js): his own face's picture (shared by
+   * every figure of the same face and brows), asked for once his own identity's far head is in, drawn in its turn (the queue
+   * pumped once a frame for rules runtime.msPerFrame ms); until it is done, and on the default man's far head, none (weight 0).
+   * Kept while he is nearer (he comes back to it), let go when his face changes or he goes.
+   */
+  farFaceStep() {
+    const R = this.ictFar, U = this.ictFarMat?.userData?.U;
+    if (!U) return;
+    if (R?.faceKey && R.faceSrc) {
+      const brows = /^#[0-9a-f]{6}$/i.test(this.looks?.hairColour ?? '') ? this.looks.hairColour.toLowerCase() : null;
+      const key = farFaceKey(R.faceKey, brows);
+      if (this.farFace?.key !== key) {
+        const old = this.farFace;
+        this.farFace = farFaceFor(key, R.faceSrc, { brows });
+        farFaceRelease(old);
+      }
+    }
+    pumpFarFaces();
+    const E = R?.faceKey && this.farFace?.ready ? this.farFace : null;
+    U.uFarT.value = E ? E.tex : FAR_FACE_TEX;
+    U.uFarW.value[0] = E ? FAR_FACE.runtime.weight : 0;
   }
   /** The ICT head shown or not (WP-NOSCULPTHEAD: the old sculpted head's mesh is never drawn: his hair's scaffold only). */
   showIct(on) {
@@ -7818,11 +7898,13 @@ export class OperatorFigure {
     // (WP-SKINTONE, FEAT-494: his skin's tone as pigments, render/skinPigment.js: melanin, blood, carotene (skin.json pigment.tones), his
     // seed's flush his ruddiness; the vertex stage works his colour out of them (uHb, operator/skinA6.js A6_VERT), his pre-integrated
     // table by his melanin's step (uPreInt); uSkin his rest colour as sRGB for the stand-in and what else reads it)
-    const tone = L && TONES[L.skin] ? L.skin : 'medium';
-    this.melanin = toneOf(tone).mel;
+    // (FEAT-495, WP-SCRIPTRUN2: a person from a picture her own pigments, fitted to its lit skin: looks.skinPigment { mel, hb, car })
+    const SP = L?.skinPigment && Number.isFinite(L.skinPigment.mel) && Number.isFinite(L.skinPigment.hb) ? L.skinPigment : null;
+    const tone = SP ?? (L && TONES[L.skin] ? L.skin : 'medium');
+    this.melanin = SP ? SP.mel : toneOf(tone).mel;
     if (U.uHb) pigmentUniform(tone, Fc.face2[2], U.uHb.value);
     if (U.uPreInt) U.uPreInt.value = preIntTexture(this.melanin);
-    if (U.uSkin) U.uSkin.value = L && TONES[L.skin] ? [...restAlbedo(U.uHb?.value ?? pigmentUniform(tone, Fc.face2[2])).map((v) => Math.pow(Math.min(1, v), 1 / 2.2)), 1] : [0, 0, 0, 0];
+    if (U.uSkin) U.uSkin.value = SP || (L && TONES[L.skin]) ? [...restAlbedo(U.uHb?.value ?? pigmentUniform(tone, Fc.face2[2])).map((v) => Math.pow(Math.min(1, v), 1 / 2.2)), 1] : [0, 0, 0, 0];
     if (U.garment) (U.garment.uFace.value = Fc.face), (U.garment.uFace2.value = Fc.face2), (U.garment.uHair.value = Fc.hair), (U.garment.uBuild.value = Fc.build);
     // his face as sculpted (sim/faceSculpt.js: the Rig's 😀 Face tab), the woman's head under a woman's body
     this.applyFace(false);
@@ -7842,6 +7924,9 @@ export class OperatorFigure {
     // his own: his outfit's (wearOutfitCloth)
     this.outfitClothOn = L.cloth ? undefined : this.outfitDressed?.cloth ?? null;
     attachCloth(this, L.cloth ? L : { cloth: this.outfitClothOn }, loadAnatAssets);
+    // (FEAT-495, WP-SCRIPTRUN2: her walk in a narrow long skirt (short steps) and the heel she stands on, from what she wears)
+    this.gait = clothGait(L.cloth ?? null);
+    this.heel = clothHeel(L.cloth ?? null);
     const add = (bone, mesh) => {
       mesh.castShadow = true;
       this.bones[bone]?.add(mesh);
@@ -8488,6 +8573,27 @@ export class OperatorFigure {
    * the floor, within PK_BAND of it: where it was; within it of the top or above: up or down by
    * the difference; between: in proportion), the leg reaching it (two-bone IK).
    */
+  /**
+   * On heels (FEAT-495, WP-SCRIPTRUN2): each foot pitched toes down about her side axis at the ankle by sim/clothPattern.js
+   * heelPose and her body lifted so her toes stay on the floor (heelLift: turned about the ball), the heel on the shoe's post and the ball
+   * (as the post in sim/clothDrape.js shellDrape is cut). Undone with the frame's other bends and the IK hips.
+   */
+  heelStep(bend) {
+    const P = heelPose(this.heel), B = this.bones, g = this.group;
+    if (!B?.hips || !B.footL || !B.footR) return;
+    g.updateMatrixWorld(true);
+    const k = g.getWorldScale(_ikA).x || 1;
+    this.ikHips ??= B.hips.position.clone();
+    B.hips.position.copy(B.hips.parent.worldToLocal(B.hips.getWorldPosition(_ikB).add(_ikA.set(0, heelLift(this.heel) * k, 0))));
+    B.hips.updateMatrixWorld(true);
+    const side = _ikA.set(1, 0, 0).transformDirection(g.matrixWorld);
+    const qw = new THREE.Quaternion().setFromAxisAngle(side, P.pitch), pq = new THREE.Quaternion();
+    for (const s of ['L', 'R']) {
+      const f = B['foot' + s];
+      f.parent.getWorldQuaternion(pq);
+      bend(f, pq.clone().invert().multiply(qw).multiply(pq));
+    }
+  }
   fitParkour() {
     const F = this.pkFit, a = this.current;
     const kind = F?.kind;
@@ -8701,6 +8807,8 @@ export class OperatorFigure {
     motion?.feet(dt);
     // (and on the ground under them: a slope, a step, a kerb; the hips lowered to the lower foot: operator/groundIK.js, AAA-23)
     groundFit(this, dt);
+    // (FEAT-495, WP-SCRIPTRUN2: on heels her feet pitched over them about the balls and she lifted by them: heelStep)
+    if (this.heel > 0) this.heelStep(bend);
     // upper-body twist towards the aim point while moving (not when it is behind: no spinning)
     let want = 0;
     if (this.aimAt && MOVING[this.state] && AIMING[this.shown]) {
@@ -9069,6 +9177,7 @@ export class OperatorFigure {
       this.rungTier = LIVE.figureLadder;
       this.rungAllows = rungAllows(rung, peopleTier());
     }
+    this.rungMaterials();
     this.applyLadder();
     // (WP-BODYHAIR, FEAT-379: his short body hair as cards over the painted hair, the close rung only: operator/bodyHairFig.js)
     stepBodyHair(this, rung === RUNG.CLOSE, d);
@@ -9113,6 +9222,27 @@ export class OperatorFigure {
     const [l, r] = faceMarkLids(L);
     this.face?.setSwellLids(l, r);
     return this;
+  }
+  /**
+   * (WP-OPCOMPILE2) His body's and head's program by his rung: the close one (this.mat, this.ictMat: operator/shader.js) at the
+   * close rung only, the near one (this.nearMat, this.ictNearMat: shader.js makeOperatorNearMaterial, without what only the close
+   * rung draws, the same pixels at its rungs) at the near rung and further. The close program is compiled once someone is close
+   * (render/asyncCompile.js: his near program drawn meanwhile, userData.standInFirst). Every mesh of his drawn with the one is
+   * given the other (his body's parts, the sling, the carrier); his ICT head's at its next ictMeshOn. The uniforms are the same
+   * holders: nothing else to copy. close: whether he is at the close rung.
+   */
+  rungMaterials(close = this.rung === RUNG.CLOSE) {
+    const want = close ? this.mat : this.nearMat, was = close ? this.nearMat : this.mat;
+    if (!want || this.matNow === want) return false;
+    this.matNow = want;
+    this.group.traverse((o) => {
+      if (o.material === was) o.material = want;
+    });
+    if (this.ictMesh && this.ictMat) {
+      const hw = close ? this.ictMat : (this.ictNearMat ??= makeOperatorNearMaterial(this.ictMat));
+      if (this.ictMesh.material === (close ? this.ictNearMat : this.ictMat)) this.ictMesh.material = hw;
+    }
+    return true;
   }
   /**
    * (ladderStep's) the rung on his material and parts: the skin's (uSkM.z: 1 none, 2 baked colours, 3 the fine detail;
@@ -10917,6 +11047,7 @@ export class OperatorFigure {
     // (his body's bakes let go: WP-FIXPEOPLE)
     fleshRelease(this);
     this.mat.dispose();
+    this.nearMat?.dispose();
     this.kitMat?.dispose();
   }
 }

@@ -113,7 +113,13 @@ const matches = (t, want) => (t == null ? false : want instanceof RegExp ? want.
  */
 export async function walkEditor(plan, { B, T, dir, log = () => {}, stepMs = 15e3, readPng = null, change = CHANGE_RULES } = {}) {
   const tab = await T.openTab(B.base, log);
-  const send = tab.send;
+  // (the tab's send answers the protocol's whole message, { id, result } or { id, error }: its result taken here, an error
+  // thrown; WP-SCRIPTRUN1: the file chooser's DOM.getDocument and the screenshots read the message itself before)
+  const send = async (method, params) => {
+    const m = await tab.send(method, params);
+    if (m?.error) throw new Error(`${method}: ${m.error.message ?? JSON.stringify(m.error)}`);
+    return m?.result ?? {};
+  };
   await send('Page.enable').catch(() => {});
   await send('DOM.enable').catch(() => {});
   await send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 1000, deviceScaleFactor: 1, mobile: false }).catch(() => {});

@@ -314,6 +314,17 @@ function keep(src, key, mesh) {
   return mesh;
 }
 /** A design's job (handShapeBuild.js shapeHandArrays): the mesh's arrays, the rig's chains, the frames, the rules. */
+/**
+ * A mesh's normals as floats (FEAT-495, WP-SCRIPTRUN2): a figure's flesh bake (operator/sculptLayers.js makeBaked) keeps them as
+ * bytes (normalized, -127..127); read as floats the shaping moved its hands' every vertex by up to 127 × its offset along them: a
+ * woman with a fatness of her own (setFatness) drew her hands crumpled by 4-5 cm once the bake was in.
+ */
+function floatNormals(a) {
+  if (a.array instanceof Float32Array && !a.normalized) return a.array;
+  const out = new Float32Array(a.count * 3);
+  for (let i = 0; i < a.count; i++) (out[i * 3] = a.getX(i)), (out[i * 3 + 1] = a.getY(i)), (out[i * 3 + 2] = a.getZ(i));
+  return out;
+}
 function handJob(geo, h) {
   const R = (rigOfHands ??= rigFile('human')?.rigs?.human ?? null);
   const glove = !geo.userData?.digitsRigid;
@@ -321,7 +332,7 @@ function handJob(geo, h) {
   const A = geo.attributes;
   return {
     P0: A.position.array,
-    N0: A.normal.array,
+    N0: floatNormals(A.normal),
     U: !glove && A.aUV ? A.aUV.array : null,
     n: A.position.count,
     chains: R ? chainsOf(h, R) : [],

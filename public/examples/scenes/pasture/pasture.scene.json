@@ -3,13 +3,13 @@
  "version": 1,
  "id": "pasture",
  "name": "Pasture: deer, wild boar, a fox, horses, cattle and sheep",
- "description": "A summer pasture under a wooded ridge. Two knights on barded horses ride along its foot, and the king’s war elephant walks up and down by the cattle with the king and his archers in its howdah; a golden eagle soars over the ridge and stoops on the rabbits. A herd of red deer grazes at the wood’s edge (the stag with his antlers bellows now and then); a sounder of wild boar roots in the ground under the oaks; a fox hunts mice along the old wall and rabbits on the grass (stalking low, then its mousing jump, up and down onto one from above); horses graze in the open, one saddled by the gate (E by it to ride: W/S through the walk, trot, canter and gallop, A/D to turn, E to get down); cattle (a Holstein, a Hereford, a brown cow) graze and lie chewing the cud; a flock of sheep keeps close together; a herd of goats (a billy and his nannies, Saanen, chamoisée, Toggenburg and black) browses the shrubs at the wood’s west end, up on their hind legs for the higher twigs, and climbs the boulders there to stand and look out. Each herd grazes together, a step at a time, drifting over its ground, and keeps together; walk out to them: one sees you, looks up, and the herd takes flight with it (deer from far off, sheep bunching, cattle only when you are close), at a gallop, then a canter, and stops at a distance to look back. A shot or a fire scatters them all. Come on a boar suddenly at close quarters, corner it or wound it, and it charges. sim/herds.js, render/beasts.js, ai/riding.js, player/horseRide.js.",
+ "description": "A summer pasture under a wooded ridge. Two knights on barded horses ride along its foot, and the king’s war elephant walks up and down by the cattle with the king and his archers in its howdah; a golden eagle soars over the ridge and stoops on the rabbits. Seven travellers ride an elephant round by the old wall below the cattle (far enough from the deer not to put them to flight), its mahout on its neck and six on the benches of its howdah (FEAT-480: a group of the Groups editor with the elephant as its vehicle). A herd of red deer grazes at the wood’s edge (the stag with his antlers bellows now and then); a sounder of wild boar roots in the ground under the oaks; a fox hunts mice along the old wall and rabbits on the grass (stalking low, then its mousing jump, up and down onto one from above); horses graze in the open, one saddled by the gate (E by it to ride: W/S through the walk, trot, canter and gallop, A/D to turn, E to get down); cattle (a Holstein, a Hereford, a brown cow) graze and lie chewing the cud; a flock of sheep keeps close together; a herd of goats (a billy and his nannies, Saanen, chamoisée, Toggenburg and black) browses the shrubs at the wood’s west end, up on their hind legs for the higher twigs, and climbs the boulders there to stand and look out. Each herd grazes together, a step at a time, drifting over its ground, and keeps together; walk out to them: one sees you, looks up, and the herd takes flight with it (deer from far off, sheep bunching, cattle only when you are close), at a gallop, then a canter, and stops at a distance to look back. A shot or a fire scatters them all. Come on a boar suddenly at close quarters, corner it or wound it, and it charges. sim/herds.js, render/beasts.js, ai/riding.js, player/horseRide.js.",
  "start": {
   "as": "environment"
  },
  "scene": {
   "name": "Pasture: deer, wild boar, a fox, horses, cattle and sheep",
-  "description": "A summer pasture under a wooded ridge. Two knights on barded horses ride along its foot, and the king’s war elephant walks up and down by the cattle with the king and his archers in its howdah; a golden eagle soars over the ridge and stoops on the rabbits. A herd of red deer grazes at the wood’s edge (the stag with his antlers bellows now and then); a sounder of wild boar roots in the ground under the oaks; a fox hunts mice along the old wall and rabbits on the grass (stalking low, then its mousing jump, up and down onto one from above); horses graze in the open, one saddled by the gate (E by it to ride: W/S through the walk, trot, canter and gallop, A/D to turn, E to get down); cattle (a Holstein, a Hereford, a brown cow) graze and lie chewing the cud; a flock of sheep keeps close together; a herd of goats (a billy and his nannies, Saanen, chamoisée, Toggenburg and black) browses the shrubs at the wood’s west end, up on their hind legs for the higher twigs, and climbs the boulders there to stand and look out. Each herd grazes together, a step at a time, drifting over its ground, and keeps together; walk out to them: one sees you, looks up, and the herd takes flight with it (deer from far off, sheep bunching, cattle only when you are close), at a gallop, then a canter, and stops at a distance to look back. A shot or a fire scatters them all. Come on a boar suddenly at close quarters, corner it or wound it, and it charges. sim/herds.js, render/beasts.js, ai/riding.js, player/horseRide.js.",
+  "description": "A summer pasture under a wooded ridge. Two knights on barded horses ride along its foot, and the king’s war elephant walks up and down by the cattle with the king and his archers in its howdah; a golden eagle soars over the ridge and stoops on the rabbits. Seven travellers ride an elephant round by the old wall below the cattle (far enough from the deer not to put them to flight), its mahout on its neck and six on the benches of its howdah (FEAT-480: a group of the Groups editor with the elephant as its vehicle). A herd of red deer grazes at the wood’s edge (the stag with his antlers bellows now and then); a sounder of wild boar roots in the ground under the oaks; a fox hunts mice along the old wall and rabbits on the grass (stalking low, then its mousing jump, up and down onto one from above); horses graze in the open, one saddled by the gate (E by it to ride: W/S through the walk, trot, canter and gallop, A/D to turn, E to get down); cattle (a Holstein, a Hereford, a brown cow) graze and lie chewing the cud; a flock of sheep keeps close together; a herd of goats (a billy and his nannies, Saanen, chamoisée, Toggenburg and black) browses the shrubs at the wood’s west end, up on their hind legs for the higher twigs, and climbs the boulders there to stand and look out. Each herd grazes together, a step at a time, drifting over its ground, and keeps together; walk out to them: one sees you, looks up, and the herd takes flight with it (deer from far off, sheep bunching, cattle only when you are close), at a gallop, then a canter, and stops at a distance to look back. A shot or a fire scatters them all. Come on a boar suddenly at close quarters, corner it or wound it, and it charges. sim/herds.js, render/beasts.js, ai/riding.js, player/horseRide.js.",
   "world": {
    "size": [
     110,
@@ -315,6 +315,403 @@
     },
     "x": 8,
     "z": 66
+   },
+   {
+    "type": "agentGroup",
+    "params": {
+     "name": "Elephant ride",
+     "groupId": "pasture-elephant-ride",
+     "kind": "patrol",
+     "side": "neutral",
+     "unit": "Alpha",
+     "def": {
+      "id": "pasture-elephant-ride",
+      "name": "Elephant ride",
+      "kind": "patrol",
+      "notes": "FEAT-480: seven travellers on an elephant, the first its mahout on its neck, six on the benches of its howdah; it walks a round by the old wall below the cattle, out of the deer’s flight distance (35 m from their ground).",
+      "side": "neutral",
+      "unit": "Alpha",
+      "members": [
+       {
+        "agent": "Civilian",
+        "count": 7,
+        "agentDef": {
+         "name": "Civilian",
+         "kind": "human",
+         "notes": "No weapon, no kit, everyday clothes: he swims, jumps, drives.",
+         "nodeClips": null,
+         "archetype": "civilian",
+         "role": "rifleman",
+         "skill": "recruit",
+         "rank": "",
+         "kit": {
+          "base": "person",
+          "primary": "none",
+          "sidearm": "none",
+          "armour": "none",
+          "helmet": false,
+          "pack": "none",
+          "radio": "none",
+          "medkit": "none",
+          "frag": 0,
+          "smoke": 0,
+          "flash": 0,
+          "knife": false,
+          "torch": false
+         },
+         "skills": [
+          "swim",
+          "jump",
+          "bicycle",
+          "car"
+         ],
+         "looks": {
+          "garment": "none",
+          "garmentColour": "#d9d4c4",
+          "skin": "dark",
+          "hair": "long",
+          "hairColour": "#1e1611",
+          "beard": "stubble",
+          "age": 0.3,
+          "tattoos": false,
+          "groom": {
+           "v": 1,
+           "regions": {
+            "scalp": {
+             "len": 0.22,
+             "curl": 0.35
+            }
+           }
+          },
+          "cloth": {
+           "v": 1,
+           "g": [
+            {
+             "t": "trousers",
+             "mat": "denim",
+             "col": "#2e3c5a",
+             "ease": 0.04,
+             "s": [
+              [
+               0,
+               1,
+               1,
+               4
+              ],
+              [
+               0,
+               3,
+               1,
+               2
+              ],
+              [
+               2,
+               3,
+               3,
+               0
+              ],
+              [
+               2,
+               1,
+               3,
+               2
+              ],
+              [
+               0,
+               4,
+               2,
+               0
+              ],
+              [
+               1,
+               1,
+               3,
+               3
+              ]
+             ]
+            },
+            {
+             "t": "tshirt",
+             "col": "#6a4f3a",
+             "s": [
+              [
+               0,
+               1,
+               1,
+               6
+              ],
+              [
+               0,
+               7,
+               1,
+               0
+              ],
+              [
+               0,
+               3,
+               1,
+               4
+              ],
+              [
+               0,
+               5,
+               1,
+               2
+              ],
+              [
+               2,
+               0,
+               0,
+               2
+              ],
+              [
+               2,
+               1,
+               1,
+               5
+              ],
+              [
+               2,
+               4,
+               2,
+               2
+              ],
+              [
+               3,
+               0,
+               0,
+               6
+              ],
+              [
+               3,
+               1,
+               1,
+               1
+              ],
+              [
+               3,
+               4,
+               3,
+               2
+              ]
+             ]
+            },
+            {
+             "t": "boots",
+             "n": "Shoes",
+             "col": "#4a3624",
+             "h": 0.08
+            }
+           ]
+          }
+         },
+         "body": {
+          "preset": "shortStocky",
+          "head": 0.98,
+          "neck": 0.8,
+          "neckW": 1.25,
+          "chest": 0.92,
+          "waist": 0.88,
+          "torsoW": 1.18,
+          "shoulders": 1.1,
+          "hips": 1.08,
+          "upperArm": 0.9,
+          "upperArmW": 1.22,
+          "foreArm": 0.9,
+          "foreArmW": 1.2,
+          "hand": 0.95,
+          "thigh": 0.86,
+          "thighW": 1.2,
+          "shin": 0.86,
+          "shinW": 1.18,
+          "foot": 0.93
+         },
+         "dog": null,
+         "animal": null,
+         "vehicle": null,
+         "anim": null,
+         "sculpt": "civilian",
+         "voice": null
+        }
+       }
+      ],
+      "formation": {
+       "shape": "column",
+       "spacing": 2.5,
+       "facing": 0
+      },
+      "behaviour": {
+       "mode": "patrol",
+       "tactics": [
+        "defend",
+        "withdraw",
+        "suppressFlank",
+        "retreat",
+        "word",
+        "breach",
+        "handSignals",
+        "radioDiscipline"
+       ],
+       "route": [
+        {
+         "x": 0,
+         "z": 0,
+         "wait": 0
+        },
+        {
+         "x": -16,
+         "z": 0,
+         "wait": 0
+        },
+        {
+         "x": -16,
+         "z": -8,
+         "wait": 0
+        },
+        {
+         "x": 0,
+         "z": -8,
+         "wait": 0
+        }
+       ],
+       "order": "loop",
+       "vehicle": "none",
+       "threat": [
+        0,
+        -20
+       ],
+       "flock": {
+        "separation": 1.5,
+        "alignment": 1,
+        "cohesion": 1,
+        "wander": 0.6,
+        "speed": 8
+       },
+       "graze": {
+        "moveOn": 25,
+        "speed": 0.35
+       },
+       "follow": true,
+       "flee": {
+        "on": false,
+        "at": 18,
+        "to": 45
+       },
+       "morale": {
+        "on": true,
+        "start": 0.8,
+        "breakAt": 0.3,
+        "rallyAt": 0.55,
+        "recover": 0.01,
+        "k": {
+         "losses": 0.6,
+         "leaderDown": 0.25,
+         "outnumbered": 0.03,
+         "underFire": 0.04,
+         "blasts": 0.08
+        }
+       },
+       "drill": {
+        "order": "form",
+        "then": "advance",
+        "after": 3,
+        "skill": null
+       },
+       "layers": [
+        {
+         "type": "patrol",
+         "on": true,
+         "params": {
+          "speedMult": 1
+         }
+        },
+        {
+         "type": "tactics",
+         "on": false,
+         "params": {
+          "speedMult": 1
+         }
+        },
+        {
+         "type": "crew",
+         "on": false,
+         "params": {
+          "speedMult": 1
+         }
+        },
+        {
+         "type": "flock",
+         "on": false,
+         "params": {
+          "separation": 1.5,
+          "alignment": 1,
+          "cohesion": 1,
+          "wander": 0.6,
+          "speed": 8
+         }
+        },
+        {
+         "type": "graze",
+         "on": false,
+         "params": {
+          "moveOn": 25,
+          "speed": 0.35
+         }
+        },
+        {
+         "type": "follow",
+         "on": true,
+         "params": {
+          "speedMult": 1
+         }
+        },
+        {
+         "type": "hold",
+         "on": false,
+         "params": {
+          "speedMult": 1
+         }
+        },
+        {
+         "type": "drill",
+         "on": false,
+         "params": {
+          "after": 3
+         }
+        },
+        {
+         "type": "flee",
+         "on": false,
+         "params": {
+          "at": 18,
+          "to": 45
+         }
+        },
+        {
+         "type": "morale",
+         "on": true,
+         "params": {}
+        }
+       ],
+       "rigs": [],
+       "cues": [],
+       "ride": {
+        "animal": "elephant",
+        "count": 1
+       }
+      },
+      "home": {
+       "shape": "radius",
+       "r": 25
+      }
+     },
+     "patrolPath": "0,0; -16,0; -16,-8; 0,-8",
+     "patrolOrder": "loop",
+     "threatX": 0,
+     "threatZ": -20
+    },
+    "x": 30,
+    "z": 76
    }
   ]
  }

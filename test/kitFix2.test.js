@@ -394,7 +394,8 @@ test("from behind nothing dark nor foreign at his hips (his hand on his hip lit 
   let onHand = 0;
   for (const sx of [-1, 1])
     for (let x = 0.15; x <= 0.32; x += 0.015)
-      for (let y = 0.95; y <= 1.16; y += 0.015) {
+      // (FEAT-495, WP-SCRIPTRUN2: a calm man's hands hang lower, beside his thighs: the box from 0.8 m)
+      for (let y = 0.8; y <= 1.16; y += 0.015) {
         rc.set(cam, new THREE.Vector3(sx * x, y, 0).sub(cam).normalize());
         const h = rc.intersectObjects(meshes, false)[0];
         if (!h) continue;

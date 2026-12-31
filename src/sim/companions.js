@@ -14,6 +14,7 @@ import { BREEDS } from '../files/creatures.js';
 import { SPECIES } from '../files/creatures.js';
 import { normalizeGear } from '../ai/agentKit.js';
 import { rides } from './animalTack.js';
+import { normalizeLink, linkGear, linkLength, linkRadius } from './animalLink.js';
 
 /**
  * The spot at a man's side (h { p, yaw }): `lat` m out to his left (or right) and `back` m behind; the
@@ -46,11 +47,35 @@ function ownGear(spec, c) {
 }
 
 /**
+ * Its link to him (FEAT-481, sim/animalLink.js; spec.link: 'heel' as before, 'leash' on a lead from his hand, 'free'
+ * running about him): on the creature (c.link; its lead's length c.linkLength, or its range c.linkRadius).
+ */
+function ownLink(spec, c) {
+  const link = normalizeLink(spec.link);
+  if (!link || link === 'heel') return c;
+  c.link = link;
+  if (link === 'leash') c.linkLength = linkLength({ linkLength: spec.length });
+  else c.linkRadius = linkRadius({ linkRadius: spec.radius });
+  return c;
+}
+/** A dog's spec with its tack for its link (a collar and the leash in his hand, or a collar and no lead: linkGear). */
+const linkedSpec = (spec) => {
+  const link = normalizeLink(spec.link);
+  return link === 'leash' || link === 'free' ? { ...spec, gear: linkGear(spec.gear, link) } : spec;
+};
+
+/**
  * The creature a man's companion spec makes (companionSpec's), at his heel: { list: 'dogs' | 'animals', c }
- * to push into the world's list (the man the world's own: his p, yaw, side, unit); null for none.
+ * to push into the world's list (the man the world's own: his p, yaw, side, unit); null for none. Its link to him
+ * (spec.link: heel, leash, free; FEAT-481) on it: ownLink.
  */
 export function companionCreature(spec, man, owner = -1) {
   if (!spec || !man?.p) return null;
+  const C = companionOf(spec.kind === 'dog' ? linkedSpec(spec) : spec, man, owner);
+  if (C) ownLink(spec, C.c);
+  return C;
+}
+function companionOf(spec, man, owner) {
   const side = spec.side === 'right' ? 'right' : 'left';
   if (spec.kind === 'dog') {
     const breed = BREEDS[spec.breed] ? spec.breed : 'shepherd';

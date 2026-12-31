@@ -67,14 +67,18 @@ test("the figure's program as the Rig compiles it: no gradient under a loop or a
   assert.ok(f.chars <= R.maxFragmentChars, `the fragment's text ${f.chars}`);
   assert.ok(f.inlined <= R.maxInlined, `the fragment inlined ${f.inlined}`);
   const re = f.perFunction.get('RE_Direct_Physical');
-  assert.ok(re && re.uses >= 4, 'each light kind its RE_Direct');
+  // (WP-OPCOMPILE2: the point lights' loop, the spot lights' loop and one loop for the sun and directional lights with the
+  // caustics' mirrored sun, render/lightLoops.js oneDirectCall: three, not one a directional light and two with the caustics;
+  // WP-OPCOMPILE3: the three one loop, render/lightLoops.js oneLightLoop)
+  assert.equal(re?.uses, 1, 'RE_Direct once: every light in one loop');
   const body = fragment.slice(fragment.indexOf('void RE_Direct_Physical('));
   const own = body.slice(0, body.indexOf('\n}') + 2);
   assert.equal((own.match(/\bBRDF_GGX\s*\(/g) ?? []).length, R.ggxPerLight, 'two lobes a light at most, the first lobe the single lobe\'s call');
   // (the reads that were behind a branch: at their one level, or by their gradients)
   assert.match(fragment, /textureLod\(uPreInt,/);
   assert.match(fragment, /textureGrad\(uTatTex,/);
-  assert.match(fragment, /textureLod\( shadowMap, vec3\( shadowCoord\.xy \+ vogelDiskSample\( 0, 5, phi \)/);
+  // (WP-OPCOMPILE3: three's five PCF taps one loop of them, operator/shader.js figureShadows)
+  assert.match(fragment, /for \( int opT = 0; opT < 5 \+ uLightLoop0; opT \+\+ \) shadow \+= textureLod\( shadowMap, vec3\( shadowCoord\.xy \+ vogelDiskSample\( opT, 5, phi \)/);
 });
 
 // (the GLSL's h31 and the two forms of its value noise, in doubles)

@@ -228,3 +228,18 @@ test('the subject step: its checks', () => {
   assert.equal(st.numbers.kind, 'animal');
   assert.equal(S.subjectStep(S.classifySubject({}), {}).ok, false, 'no shape read: fails');
 });
+
+test('stripCross (WP-SCRIPTRUN1): a strap a few pixels wide over a bare shoulder crosses every line of the strip; bare skin none', () => {
+  const w = 120, h = 60, data = new Uint8Array(w * h * 4);
+  // (skin everywhere, a 3 px dark strap down the middle)
+  for (let p = 0; p < w * h; p++) data.set([200, 150, 120, 255], p * 4);
+  const bare = { data: data.slice(), w, h };
+  for (let y = 0; y < h; y++) for (let x = 60; x < 63; x++) data.set([34, 29, 27, 255], (y * w + x) * 4);
+  const strap = { data, w, h };
+  const dark = (c) => Math.hypot(c[0] - 34, c[1] - 29, c[2] - 27) <= 40;
+  const a = [10, 30], b = [110, 30];
+  assert.equal(S.stripCross(strap, a, b, [0.15, 0.85], 8, dark), 1);
+  assert.equal(S.stripCross(bare, a, b, [0.15, 0.85], 8, dark), 0);
+  // (the area share stays small: why the classes' share alone reads such a top as strapless)
+  assert.ok(S.stripShare(strap, a, b, [0.15, 0.85], 8, (c) => dark(c)) < S.SUBJECT_RULES.dress.gown.strapShare);
+});

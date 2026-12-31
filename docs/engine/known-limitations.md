@@ -6,6 +6,32 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## People
 
+- **A sleeve's own folds at the bent elbow** (WP-HUMANWORDS): the garments are draped in the bind pose with the elbows
+  bent, and the drape's crease there keeps a few faces turned in (the pirate's shirt: 9 of 121 round the right elbow);
+  their skin is smoothed (`garments.json` `clear.smooth`) so straightening the arm turns no more, but those the drape
+  made stay until the live cloth takes over close up. ([clothes and kit](people/clothes-and-kit.md))
+
+- **Body measurements** (FEAT-514, WP-MEASURE; [the body › Measurements](people/body.md#measurements-the-ruler-and-the-tape-feat-514)):
+  - The tape is on his skin as the meshes give it: his clothed meshes taken in by their depth over the skin (the depth
+    the sculpt is read at, clamped to −1.5..9 cm), not a separate bare body; the boots' and gloves' depths make the
+    ankle, the wrist and the hand within a centimetre or two of a bare one. A garment's own drape (cloth) is not measured.
+  - A figure is measured on the measuring body (`measureFig.js measureKit`: the operator's coarse meshes and an ICT
+    head) with his body's numbers, not on the meshes he shows (WP-MEASURE2: the seaman's bare feet carry the boots'
+    depths, the anatomical body under patterns is another surface): his own face's shape (a head preset, a sculpted head)
+    is not in the head's tape, and the coarse meshes read 1–3 cm off the full ones he shows close up (the chest, the
+    thigh). The first measuring on a page waits for it to be made (*Measuring…*).
+  - The seaman's legs with bare feet (`rig.js bareFeet`) keep the boots' `userData.skinDepth` (the clone shares it), so
+    anything reading the sculpt under them (`sculptLayers.js` anchors) reads it a boot's depth inside the foot; the
+    measuring no longer reads them.
+  - The drawn height (his body's top) is about 4 cm under `sim/body.js stature` (1.80 m for the average man: its crown's
+    0.20 m over the head joint is more than the ICT head's); the panel and the ruler show the drawn one.
+  - The limbs measured are his right's; a left one of another width (`asym`) is not listed.
+  - The free tape is straight between its two points, not along the skin.
+  - Some measurements have no knob of their own (under-bust, ankle, inside leg, back length, head length and breadth):
+    they follow the others. The neck's width moves the neck's tape little (its narrowest is where the ICT head's own neck
+    takes over); a neck past about 41 cm puts the neck's width at its end. Targets that pull against each other within
+    the knobs' ranges (a woman's waist up and hips down by more than her bones allow) give the nearest body.
+
 - **The pirate's bandana, baldric and earring** (FEAT-361, WP-PIRATEKIT; [the pirate's kit](people/clothes-and-kit.md#the-pirates-bandana-baldric-and-earring-wp-piratekit)):
   - Under the bandana his scalp's hair (its cards, the clump, the close strands, his face's shells) is not drawn at all, not pressed under the
     cloth: hair that would show below its hem (sideburns, the nape) is gone too; a long groom's chains still hang from
@@ -337,6 +363,27 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   ICT skull from there. Its code (faceRig.js's face parts, faceTeeth.js's close-up teeth, tslTeeth.js, the painted
   face's eyes) and its files go once the hair grows on the ICT head directly. It costs no draw call and no upload.
   See [the far rung](people/hair-and-faces.md#the-far-rung-wp-nosculpthead).
+- **The far-face bake** (FEAT-337, WP-FARFACE; [each person's far head wears his own bake](people/hair-and-faces.md#each-persons-far-head-wears-his-own-bake-wp-farface)):
+  - The far head's program is its own text (`operator-far-v5` since WP-OPCOMPILE4, `#define OP_FAR`, WP-OPCOMPILE; [the figure's far
+    program](rendering/renderer-core.md#the-figures-far-program-wp-opcompile)): one more program in all (not one a person),
+    what the far rung draws only, ~47 % of the close program's inlined size under the pasture's lights (54 421 of 115 821;
+    before, a copy, 127 472), its vertex stage ~21 % (10 442 of 49 632). It still keeps the skin's whole look for ids 1
+    and 21 (skinSurf's common layers, the age, the scars, the weather, the eye's iris and its corner), so it is three times
+    the stand-in's (16 327), not the stand-in's size; his stand-in is drawn at the far rung until it is in, however long
+    the driver takes (render/asyncCompile.js: a material with its own stand-in is never let through still compiling).
+    What it leaves out draws nothing there (no garments, hands, lids, teeth, body hair on the far head; the close rung's
+    pores, freckles, lip texture, wrinkles, tears and sweat off at uSkM.z 1), and the noise octaves at or over
+    `far.fadeFreq` (150 a metre) are written as their mean, which aF fades them to beyond ~4 m anyway; the bones'
+    relief, veins and tendons, the wet skin's beads and the iris's fibres are left out as under a pixel there. Not
+    measured in a browser yet (the lead's `?scenario=pasture&quality=high&shaderStats=1`).
+  - The picture is a front view: the sides of the face and the ears take none of it (`runtime.front`); a head turned far
+    on its neck reads it by its bind place, so it turns with him.
+  - Both the far head's own paint (the brows' line, the lips' outline, the eyeballs) and the picture draw the features:
+    the brows and lips a little darker than up close (`runtime.weight` 0.8 tunes it). The eyeballs keep their own surface.
+  - Per person: his face's shape, his landmarks and his brows' colour (his hair's); the lips and the eyes' colours are the
+    rules' (his iris is the eyeball's own). His hair, beard and make-up are not in it.
+  - None while his own identity's far head waits its turn (`ictFar.json build.perFrame`) or before the ICT files are read
+    (the default man's far head). A step of the bake can run past the frame's budget (~5 ms while the JIT warms, cold).
 - **The far rung is one shape for all of a face's sliders until his own is built**: his own identity's far head (about 3-5
   ms each, `ictFar.json` `build.perFrame` a frame across all figures) waits its turn behind the default man's; a crowd
   of new faces fills in over a second or so. Each far head is its own geometry of about 2000 vertices (about 150 kB), not
@@ -492,6 +539,32 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   Headwear, jewellery, weapons, prints and patterns are not read (a plain colour a garment); his garments are the
   library's templates in the picture's colours, not their cut. See
   [a person shaped and dressed by the picture](local-3d-generation.md#a-person-the-blank-person-shaped-and-dressed-by-the-picture).
+- **A woman in a long dress from a photo keeps these limits (WP-SCRIPTRUN1 and WP-SCRIPTRUN2, the user's photo runs of
+  2026-12-31).**
+  - In the stride a long gown's skirt still wraps each leg (the live cloth is tethered to where the CPU skins her); the
+    slit opens for the leg on its side and the step is shorter, but without a slit the back leg's shin can still pass
+    out through a fitted floor-length skirt.
+  - Her sandals' straps are bands cut from the library's closed sandal shell (no ankle strap of their own, no clear
+    straps); their heel post stands behind the foot as a stick.
+  - The halter's cord behind the neck is a narrow live panel: on one side it can slip off the strap's top, the strap then
+    hanging short of the neck; the bodice's sides by the arms show small gaps where the corset's cut meets them.
+  - Thin straps are read by a line of the dress's colour crossing the strap regions (`stripCross`): dark hair lying over
+    a bare shoulder in the dress's colour also reads as a strap, and a halter is told from straps by where the strap's
+    pixels lean (towards the neck), so a strap seen at a slant can read as a halter.
+  - Her bust, under-bust, waist and hips are read as widths across from the front (the arms beside her can widen them; the
+    depth is not seen); the body's frame has its limits (`torsoW` at its narrowest, a slim waist comes out wider than
+    the picture's).
+  - Her hair's ends take their lighter pixels' colour lifted from the roots' within natural hair's hues (`hairPigment`): a
+    pale beige blonde comes out more golden, and the short hair at the hairline (all tip) looks frosted pale.
+  - Her skin's pigments are fitted to the photo's lit pixels, not to the light it was taken in (no white balance): a warm
+    studio light reads as warmer skin.
+  - Jewellery (a necklace, earrings, a ring) is not read.
+  - On the mock's capsule shell (`--mock --shell`) a long dress with heels fails the shell's `pokeMax` check (a little
+    over the 0.1 of the covered paint allowed through it): the shoe shell and the hems on thin capsules; a real TRELLIS shell of
+    her is the test.
+  - The bench draws about 554 000 triangles (her body at the close rung at 3 m, her hair's strands, their shadows): the
+    rules keep full detail at that distance. The runs draw with software WebGL (SwiftShader), so the 0.3-0.7 fps they
+    log is the software rasterizer's, not a GPU's; her shape, dress and animate steps take minutes.
 - **A person's sex and age from a picture are a rough heuristic (WP-KITPIC, FEAT-437).** No open-licence age or sex
   classifier small enough for the browser was found: the usual ones are trained on UTKFace, Adience or IMDB-WIKI (their
   licences for non-commercial research only), InsightFace's genderage model the same; MediaPipe's Face Landmarker
@@ -896,13 +969,98 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   162 000 (lines of the eye's GLSL joined and two needless ifs dropped to pay for it).
 
 - **The figure's WebGL fragment is near its limit**: ~87,950 of the 88,000 characters test/bodyFix.test.js allows
-  (the ANGLE/D3D11 compile time). The face's regions are a uniform array (`uSkG`) read in a loop for that reason; a
-  further look in skinSurf needs something else taken out first. (WP-AGESKIN) WP-AGESKIN2 made room for the old look by
+  (the ANGLE/D3D11 compile time). (WP-OPCOMPILE, 2026-12-31: the surface's per-part noises, the cloths' and the
+  folds' one call a slot, the same values: the text 87 808 → 88 417 of a limit raised to 88 500, for the inlined size,
+  what D3D actually compiles, 127 036 → 115 821 under the pasture's lights and 161 931 → 150 716 of shaderCompile.json's
+  `figure.maxInlined`, lowered 162 000 → 153 000, under the studio's: ~2 300 inlined characters of room now, ~80
+  characters of text. The close program is still one for the close and near rungs, the body and the ICT head: it keeps
+  ~30 copies of the value noise through the skin's unconditional layers and its two RE_Direct copies; a near-rung program
+  without the close-only paths, and one light loop for every light, are what is left, test/opCompile.test.js.) The face's regions are a uniform array (`uSkG`) read in a loop for that reason; a
+  further look in skinSurf needs something else taken out first. (WP-AGESKIN) (WP-OPCOMPILE2, 2026-12-31: the sun and
+  directional lights' RE_Direct stored and called once in a loop, render/lightLoops.js oneDirectCall: the text 88 417 →
+  88 664 of a limit raised to 89 000, the inlined size 115 821 → 110 171 under the pasture's lights and 150 716 → 133 474
+  under the studio's, figure.maxInlined 153 000 → 136 000. A near-rung program now draws the near rung and further,
+  [the figure's near program](rendering/renderer-core.md#the-figures-near-program-and-one-light-loop-wp-opcompile2).) WP-AGESKIN2 made room for the old look by
   short literals (eyeShade.js, skinA6.js, faceWrinkles.js: no leading 0) and a short name for smoothstep in the
   wrinkles and the skin's look (`#define smS smoothstep`, render/skinLook.js SMS): ~50 characters under where it was.
   WP-AGESKIN3's creases (~170 characters more: `wkC`, the noise, the fan, the red's share) were paid for by the same short
   name on 43 more of skinSurf's, the eye's and the garments' smoothsteps (those no test or other file quotes): the fragment 87 874 of 88 000 and
   the inlined program 161 741 of shaderCompile.json's 162 000 after integrate-dec24 of 2026-12-30. WP-BODYSCARS (FEAT-462) added 14 for an old body scar's sunken line (skinDetail's scar loop): 87 948 → 87 962, inlined 161 815 → 161 829.
+- **A figure over the close rung's budget sees the near program's faded octaves** (WP-OPCOMPILE2): the near program
+  (operator/shader.js makeOperatorNearMaterial) writes the noise octaves at or over shaderCompile.json `near.fadeFreq`
+  (200 a metre) as their mean, exact past every tier's close reach (faceNear); a figure inside that reach but past the
+  tier's closeN nearest is on the near rung and, nearer than ~0.7 of the reach, loses those fine octaves (sub-millimetre
+  grain) as well as the close rung's pores. The near program is ~91 k inlined, not the ~70 k aimed at.
+- **The near program's surface is still ~60 k of its inlined size** (WP-OPCOMPILE3): under the test's sun and sky the near
+  program is 88 827 inlined (test/opCompile2.test.js), not the ~70 k aimed at; under the pasture's own lights 109 951
+  (137 513 before WP-OPCOMPILE3, which took the light rig's and the shadows' code from ~45 k to ~20 k of it:
+  [the figure's programs by their parts](rendering/renderer-core.md#the-figures-programs-by-their-parts-wp-opcompile3)).
+  What is left is what the near rung draws: the surface's ~63 value-noise calls (each ~260 inlined characters: FXC writes
+  every one out), the skin (skinSurf ~12 k), the weather (wxSurf ~10 k), the garments, the eyes. Each noise call shared
+  between branches that never run together is a few hundred characters with the same pixels; no single cut of that kind
+  is large, and `node test/helpers/figurePrograms.mjs pasture` lists them by their share. (WP-OPCOMPILE4: 102 301 under
+  the pasture's lights, 81 181 under the test's; its value-noise copies 63 → 39: what the fades left constant folded
+  out, the raw noises over the fade as their mean, up to four noises batched in one loop: operator/shader.js FADE_FOLDS,
+  vn4, fbm4. Left: the skin (skinSurf ~12 k inlined: its six noises, the face's marks, the brows and lashes), the
+  garments (garment.js: five noises, the cloth), the eyes' veins: each further batch or near cut there is in garment.js's
+  text; a baked map for the near rung was not taken: the program's cost is its inlined text, not the noise's
+  arithmetic, and a texture would be one more sampler of the 16 the light rig's shadows are fitted to, render/textureUnits.js.)
+- **The figure's shadow taps are loops on D3D** (WP-OPCOMPILE3): three's five PCF taps, the near cascades' PCSS search and
+  filter, the close map's eight reads and the probes' eight corners are loops bounded by a uniform (uLightLoop0, 0) in the
+  figure's programs, not written out: the same reads and sums, one copy each for FXC. WP-SHADOWS' first cascades lost the
+  tab on a Radeon 780M (every loop then of a constant count, no break or continue round a read: these keep the latter).
+  If a GPU misbehaves on the figure's shadows, src/files/rules/shaderCompile.json `figure.shadowLoops` false puts three's
+  and the cascades' own text back (the lights' one loop and the cascades' one-read structure stay).
+- **The sun lights' block is left out of the figure's programs** (WP-OPCOMPILE3, render/lightLoops.js oneLightLoop): the
+  engine's only sun light is the near cascades' shadow-only one (black: its block never lit anything; test/opCompile3.test.js
+  holds that no other file makes a sun light). A sun light that gives light would need the block back.
+- **The near program follows the rig file's muscles**: it leaves the muscles' bulge out of its vertex stage because
+  human.rig.json gives every muscle lod `close` (test/opCompile2.test.js checks it); a muscle given a further lod would
+  need it back.
+- **A program can still hold the page at its first draw** on ANGLE/D3D11: its completion status says ready, but ANGLE
+  compiles another variant of it when drawn with a vertex input layout (an integer attribute read as floats: three's
+  skinIndex is Uint16) or draw buffers (the velocity's and the SSR's outputs) its link did not foresee, synchronously
+  on the GPU process. Not measured yet: ?shaderStats=1 now names the programs whose first draw a long frame followed
+  (render/shaderStats.js stalls); a figure's skinIndex as floats would be the fix if it is the vertex one. (WP-OPCOMPILE3:
+  as ANGLE's D3D11 back end is written, a program's pixel shader is linked for its first output alone, so every program
+  drawn into the scene's target with the velocity (and the SSR's) outputs is compiled a second time at that first draw,
+  the page waiting; for the figure's near program that is about its own compile time, the likely ~30-40 s the lead saw.
+  The stall line now names the draw buffers of each first draw ('[draw buffers 0,1,2]'); the engine cannot ask ANGLE for
+  that variant in the background, so the cut is the program's size (render/lightLoops.js oneLightLoop and the rest).)
+  (WP-OPCOMPILE4: the figure's programs are now drawn with what their link made: their first output alone, their motion
+  and material outputs by a small twin each (render/velocity.js velocitySolo), their integer attributes as floats
+  (render/drawLayout.js); [never compiled at their first draw](rendering/renderer-core.md#the-figures-programs-never-compiled-at-their-first-draw-wp-opcompile4).
+  Every other program drawn into the scene's target still gets its second, small, pixel compile at its first draw (a
+  frame's hitch each, not seconds); a large program of another kind would need velocitySolo and a twin too.)
+- **A figure's motion twin is per part, and late** (WP-OPCOMPILE4, render/velocity.js velocitySolo, operator/shader.js
+  makeOperatorMotion): the SSR's roughness and metalness on a figure are his part's (src/files/rules/shaderCompile.json
+  motion.byId), not the pixel's (the wet skin's gloss, the mud's, a metal buckle's wear do not change what the SSR traces
+  there), and the normal map's detail none (128). Until a twin's own program is in (a few seconds, in the background) his
+  pixels keep the motion of what was drawn under them (the TAA may ghost a moving figure for those seconds). The twin's
+  depth is LEQUAL a hair nearer (motion.polygonOffset): its motion may reach a pixel past his silhouette.
+  (WP-OPCOMPILE5: its vertex stage is now its own, lighter text, the positions by the same expressions, operator/shader.js
+  MOTION_DROPS: a compiler that rounds them otherwise by more than motion.polygonOffset covers would leave a seam of
+  missing motion on him; motion.lightVertex false gives the twin his whole vertex stage again.)
+- **Every other large lit program is still compiled again at its first draw into the scene's target** (ANGLE on D3D11,
+  WP-OPCOMPILE5): its pixel shader linked for its first output alone, compiled again with the velocity's and the SSR's
+  outputs when first drawn so, synchronously, the page waiting about as long as its compile (test/opCompile5.test.js lists
+  them in a pasture-like scene: a figure's kit's library materials mat:fabric and mat:gunmetal, 110-135 k characters
+  under the pasture's lights, the ground's own; the likely ~20 s freeze the lead saw ~60 s in, as those first drew). The
+  figure's own programs are drawn solo with a twin (WP-OPCOMPILE4); render/velocity.js autoSoloOf does the same for any
+  three standard or physical material over src/files/rules/shaderCompile.json motion.autoSolo.minFragment characters,
+  but it is off (`on` false; ?autoSolo=1 for a visit) until the lead has timed it and looked: with it, such a surface's
+  SSR reads the material's own roughness and metalness, not its maps', and no normal-map detail; it has one more draw a
+  frame; its pixels keep what was drawn under them till its twin is in. A program that discards a pixel of its own or sets
+  its own reactivity is never twinned (a twin would write motion where it drew nothing): the PBR library's materials
+  (render/pbr.js uPbrCut's cut-out, mat:fabric among them), hair, feathers, a dithered fade keep their second compile.
+- **The motion twin does not share the figure's compiled vertex shader**: ANGLE writes each program's vertex HLSL after
+  both stages are known (its varyings' packing), so two programs never share D3D's compiled vertex shader, however alike
+  their GLSL (WP-OPCOMPILE5; the light twin is the cut instead).
+- **The near and far rungs' raw noises over the fade are their mean** (WP-OPCOMPILE4, operator/shader.js FADE_FOLDS'
+  means, shaderCompile.json near.rawMeans and far.rawMeans): the nails' tint (near), the rime's break-up, the mouth's
+  inside and the eye's inner corner, value noises of the position at 260-2600 cycles a metre that no aF band-limits, were
+  drawn there as a pixel's sample of them (a stipple that crawled as he moved); now their mean, as the fade gives every
+  other octave there. Not the same pixels; false in the rules puts them back.
 - **The wrinkles' variation is the close and near rungs'** (uSkM.z not 1): the far rung keeps the regular, unbroken lines
   (sub-pixel there). **The under-eye lines are the crow's feet's rays** reaching in under the eye, shallower; they do
   not follow the lower lid's curve as concentric arcs. (WP-AGESKIN3)
@@ -1011,7 +1169,9 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   and on medium and lower, only skinDetail's procedural crepe shows. Its creases lie along each of the map's three projection
   planes (finer up and down than across: on the face and neck mostly level), not along the skin's own tension lines (Langer's
   lines). On the body it is on every bare part alike (the arms, the legs), not only the backs of the hands. The figure's
-  fragment after it: 98 201 of 99 200 characters, inlined 166 888 of 168 000.
+  fragment after it: 98 201 of 99 200 characters, inlined 166 888 of 168 000 (with WP-OPCOMPILE and WP-OPCOMPILE2 after
+  WP-MAINMERGE: 98 673 of 98 900, inlined 138 435 of 141 000). The detail map is the close program's only: neither the near
+  nor the far program has it (render/shaderPatch.js notNear, notFar).
 - **The old sagging is the ICT head's only** (WP-AGEING, headShape.json `ageSag`, `"sculpted": false` as `aged`): the sculpted
   head (the fallback before the ICT head is read) keeps it out. The hood is a pull of the skin, not a fold that rests on the
   lashes; the lids' own blink and squint shapes are as built for the young lid, added on top.
@@ -1031,8 +1191,9 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   over it. (WP-TACK)
 - **The hanging lead and the resting reins are rigid**: drawn as part of the object on the neck, they do not swing.
   (WP-TACK)
-- **Only dogs and horses wear tack**: the elephant's howdah is still the figure's own variant; a donkey, a camel or
-  cattle have none. (WP-TACK; the knights' barding is the kit's since WP-TACK2)
+- **Only dogs, horses and elephants wear tack**: the elephant its howdah (FEAT-480, WP-ANIMALRIDE; the cavalry's war
+  elephants still the figure's own variant); a donkey, a camel or cattle have none. (WP-TACK; the knights' barding is
+  the kit's since WP-TACK2)
 - **A horse cloth's legs and rider** (FEAT-465, WP-TACK2): the simulated barding or caparison collides with the
   horse's barrel, neck and upper legs (capsules), not its lower legs, its tail or its rider's legs; baked (near, far)
   it is skinned to the body's bones and a striding foreleg or the rider's boot can pass through its front or sides.
@@ -1047,6 +1208,43 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The 📦 Objects stage does not show the tack** on a creature's preview; it is worn once placed. (WP-TACK)
 - **A rigged creature body** (a fitted beast from a photo, `meshId`) wears no tack: its bones are not the horse
   figure's. (WP-TACK)
+
+## An animal tied to a person (FEAT-481)
+
+- **The leash is held at the hand's grip point**: the contact hook (kind `leash`) closes the fist and draws the arm out
+  towards the collar at the close rungs; the walk clip is not changed by the pull (no lean back, no step against it),
+  and further off the lead hangs from the rules' hand estimate. (WP-LEASH, detail by distance)
+- **The lead is drawn near the eye only**: within the line simulation's reach (animalTack.json `lines.sim`, 40 m);
+  beyond it a dog's hanging-lead object is shown to its own distance (`lod.far.leash`, 30 m), so from 30 to 40 m the
+  line, past 40 m no lead at all; another creature's lead (a cat's, a goat's) has no object, only the line. (WP-LEASH)
+- **A lead is kept by pulling the animal, never the person**: past the lead's length the animal is pulled along; a
+  strong dog does not tow its owner, and the lead does not snag on posts or trees between them (it hangs through
+  them). (WP-LEASH)
+- **Another creature's collar point is estimated**: a cat's or a goat's lead is clipped at a point by its species'
+  shoulder height (animalLink.json `line`), not on a collar object (only dogs wear tack). (WP-LEASH)
+- **The city's dogs are with their near walkers only**: a dog walker beyond the near people (the crowd's rungs) is
+  drawn without his dog; it appears at his side as he becomes one of the near ones, and goes when he leaves them.
+  A walker caught by a flight from danger mid-way keeps his dog only if he set off from the walk. (WP-LEASH)
+- **Called by code only**: `callAnimal` brings a free dog to heel; no key, voice command or story action calls it yet.
+  (WP-LEASH)
+
+## An animal as a group's vehicle (FEAT-480)
+
+- **No getting on or off**: the riders are on their seats from the start (seated as the world is made); there is no
+  ladder, no kneeling elephant and no climb up its side, and a rider leaves it only by falling, killed. (WP-ANIMALRIDE)
+- **The route's waits and posts are not kept by the animals**: they ride the route's points without stopping; the men
+  on foot keep them. A route's order (back and forth, one way) is ridden as a loop. (WP-ANIMALRIDE)
+- **The seats follow the body bone, the riders do not lean**: each rider is put on his seat's posed place each step,
+  turned with the elephant's heading only, not with its body's roll or pitch; at the close rung there is no balancing
+  of his upper body to its sway. The pose is the one last drawn (a frame behind). (WP-ANIMALRIDE)
+- **The mahout's legs and the ears**: his feet are placed behind the ears by numbers (src/files/rules/animalRide.json
+  `astride`), not fitted to the neck, and the ears' flaps can pass through his shins. (WP-ANIMALRIDE)
+- **The Groups editor's preview** (its stage) shows the members on foot, not on the animal; the ride is seen placed in
+  a scene. (WP-ANIMALRIDE)
+- **Only the elephant has a howdah**: the horse rides one man in its saddle; a camel, a donkey or a cart's horse are
+  not offered, and an elephant carries the howdah's seven only. (WP-ANIMALRIDE)
+- **The animals do not take a city's streets**: they go straight from point to point of the route, not along the
+  roads or round buildings (the made city's crowds and parks do not use them yet). (WP-ANIMALRIDE)
 
 ## Detail baked into the rungs (FEAT-464)
 
@@ -1094,8 +1292,8 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   terrain at its 1 m cell, so a curve or an ellipse is stepped and a pitch has no white lines; the pond is a metre down,
   filled as the terrain's water fills. (WP-PARKS1)
 - **The people's play is a ring**: players run a ring round a pitch's middle (no ball, no teams, no game), children
-  stand about at the playground (not on the swings), nobody rows on the lake; the dog walkers wait for FEAT-481. The
-  café's tables are not sat at. (WP-PARKS1)
+  stand about at the playground (not on the swings), nobody rows on the lake (the dog walkers came with WP-LEASH: [an animal tied to a
+  person](#an-animal-tied-to-a-person-feat-481)). The café's tables are not sat at. (WP-PARKS1)
 - **An OpenStreetMap park's layout is a rectangle inside its outline**: an L-shaped or long thin park gets its layout
   on its largest middle rectangle (none when thinner than 12 m), only its planting over the rest; its own paths and
   ponds from the map are not read. (WP-PARKS1)
@@ -1153,6 +1351,31 @@ creatures' zones have their own lines under [People](#people).
 - **The cold lifts a whole body hair about its root** by the mean tilt (its own jitter kept on top), and the cold's fuzz
   in the sheen is WebGL only (the WebGPU skin has no sheen). The head hair, the beard and the brows are not raised by
   the cold. (WP-HAIRCOLD)
+
+## The moustache a groom of its own (FEAT-513, WP-MOUSTACHE)
+
+What it is: [the moustache a groom of its own](people/hair-and-faces.md#the-moustache-a-groom-of-its-own-wp-moustache).
+
+- **The lips are kept clear by their front, not their shape**: a moustache point over the lips' height is held 1.2 mm in
+  front of the most forward lip vertex of its 2.5 mm column and both neighbours (`hairStyles.json moustache.guard`), so a
+  hair over a pursed or smiling mouth may stand a little further off the lip than a strand lying on it would. The first
+  3 mm of each hair (`guard.skip`) are not held (they leave the skin above the lips).
+- **The teeth and the open mouth are kept out by the lips' front**: the guard has no teeth of its own; it holds the hair in
+  front of the lips, the teeth being behind them. A tongue put out past the lips is not a collider.
+- **A full beard without a moustache style keeps its upper lip hair in the beard's guides** (as before): pick a moustache
+  style (Plain is the old short one) to groom the moustache apart.
+- **A hanging moustache (or any moustache style that hangs over the lips) draws the whole beard in 8 steps a card** (the
+  merged geometry has one step count: `face.long.segs`), as a beard with a guide edited does: about 2.2 × the beard's
+  vertices on the close rungs, the same draws.
+- **The painted far look of a moustache with a beard is the beard's**: the shells and the skin's paint far off are the
+  beard region's (8 cm at most); a moustache alone paints its own zone. The far-face bake does not read the cards (as the
+  beard's).
+- **A Fu Manchu's tails swing on the beard's locks** (5 across the chin, binned by x): a tail and a long beard at the same x
+  share a lock. A waxed handlebar does not swing (stiff on the upper lip's skin).
+- **The sculpted head** (never drawn, the hair's scaffold) has no moustache guides.
+
+**Left (FEAT-513)**: the lead's close-up shots of each style (WebGL and WebGPU); a crowd's moustache styles are drawn as their
+beard's by the tier (no class of their own).
 
 ## Models from files (FEAT-200, WP-MODELFILES)
 
@@ -1284,6 +1507,17 @@ creatures' zones have their own lines under [People](#people).
   the yard draws her) puts the hull on the stocks after the file's parts, its tints from a fresh seed, where the old code
   drew it among them (so its tints, and those of what came after it, differed). The hull stays code: it is framed and
   planked as the yard gets on, and its ribbands', planks' and shores' tints follow how many frames are up. (WP-PLACEPARTS5)
+- **The frigate's hull is a file a seed for its look**: ships/parts/frigate/ holds a hull-<key> for each seed the scenes
+  place (1, 2, 3, 5: the carvings' lumps and every part's tint); a frigate of another seed is drawn with the default
+  seed's look till `node tools/authoring/makeFrigateParts.mjs` runs, and warns. Her hull draws nothing till its files
+  are read (her voxels hidden meanwhile; the scene waits: render/props.js `filesReady`). (WP-PLACEPARTS6)
+- **The frigate's hawse holes drawn as discs**: the old drawing took their two indexed discs' 16 points as unindexed
+  triangles (five stray triangles each, and every later shipPitch triangle a point out); the files hold their
+  triangles, so the holes are dark discs and the pitch after them in its place. (WP-PLACEPARTS6)
+- **The frigate's blocks are one shape**: the old drawing made each frigate's rigging block a lump of `Math.random`'s
+  (a little different in every frigate, every load); ships/parts/frigate/rig-kit holds one (drawn on sim/rng.js
+  `seedRandom(1)`), the same in every frigate. Her rig draws no spars till its files are read (built bare, its
+  materials made, fitted with her other files: the scene waits, render/props.js `filesReady`). (WP-PLACEPARTS8)
 
 ## The page stages (FEAT-492, WP-PAGESCENES)
 
@@ -1295,16 +1529,23 @@ creatures' zones have their own lines under [People](#people).
 - **The stages' planes and blocks are a colour and a roughness, not a library material**: a library material
   (render/materials.js `mat`) carries the world's weather patch, which would change the labs' look; render/pageStage.js
   makes a plain surface from the file's numbers, as the pages did. (WP-PAGESCENES)
-- **The clouds page's light still follows render/view.js applySky in its own copy**: the sun's and hemisphere's colours
-  and strengths at full are the file's; how the hour, the storm and the moon scale them each frame is the page's copy
-  of view.js's formula (one function shared by both needs view.js split first). (WP-PAGESCENES)
-- **The films' event sounds are code**: which one-shot an event of the filmed world makes (audio/introSound.js
-  `introEventSound`, `officeEventSound`: a cannon a gun, a kraken's surfacing a roar, a shot a crack) is a switch on
-  the event's type, kind and name, kept beside the synthesiser; the beds and one-shots of each beat are the films'
-  data. (WP-PAGESCENES)
-- **The camp page's desk, chair and sandbags are still boxes in code** (editor/camp/stage.js, with hand-made
-  materials): left while WP-AUDITPORT2 changes that file; to library objects or the camp's layout after it merges.
-  (WP-PAGESCENES)
+- **The clouds page's weather to light is its own**: how the hour and the moon light the sky is the world view's rule
+  (render/skyLight.js, src/files/rules/skyLight.json: the sun's, the moon's and the night sky's strength, the clouds'
+  light, the sky's light by day; WP-PAGESCENES2), but the page has no world: its grey and storm from the rain, fog and
+  lightning, its fog, its sky's light by night (light.night in its stage file) and its exposure are the page's, as
+  before (the view's come from the scene's weather, ai/perception.js's night and render/nightLight.js). In an eclipse
+  the page now lights as the view does (the sun cut to what passes the moon, the moon dimmed in the Earth's shadow),
+  and with the sun just under the horizon (-2° to about -1.9°) the clouds keep the night sky's floor; its old copy did
+  neither. (WP-PAGESCENES2)
+- **The camp page's desk, monitors, chair and sandbags are the library's materials**: buildings/parts/camp/desk,
+  desk-monitor, desk-chair and sandbag (tools/authoring/makeCampDesk.mjs) carry the material library's painted metal
+  and canvas (render/materials.js) in the old colours and roughness, so they take its wandering colour and the
+  weather patch as the tents beside them do; the page's jammer masts and a drone drawn before its file is read are the
+  same painted metal (render/materials.js `mat`), still shapes in code (a mast a cylinder, a drone a box): the drones'
+  sim (vendor/drones) places them per jammer and drone. (WP-PAGESCENES2)
+- **A film's events table maps an event's type, then one field**: film.sound.events gives an event type a one-shot,
+  or picks one by a single field of the event (the kraken's `kind`, an explosion's `name`); a sound by two fields
+  or by a number (a blast's size) is not expressible. (WP-PAGESCENES2)
 
 ## Corn field (FEAT-473)
 

@@ -42,7 +42,7 @@
  */
 import { SC } from '../operator/sculpt.js';
 import { tissueOf, surfaceWeights, surfaceOffset, surfaceValues, armFrames, NCH } from './bodyLayers.js';
-import { CLOTH_MATERIALS, CLOTH_TEMPLATES, outlineOf, layered, garmentKey, onLegs } from './clothPattern.js';
+import { CLOTH_MATERIALS, CLOTH_TEMPLATES, outlineOf, layered, garmentKey, onLegs, heelPose, heelLift } from './clothPattern.js';
 import { makeMeshCloth, stepNet, part, crossesSweep, CLOTHS } from './lines.js';
 import GARMENT_RULES from '../files/rules/garments.json' with { type: 'json' };
 import SOFT_RULES from '../files/rules/softSkin.json' with { type: 'json' };
@@ -1148,8 +1148,12 @@ export function skinUnder(over, unders, near) {
 /**
  * A garment's skin smoothed along its edges (passes of each vertex's weights averaged with its neighbours', half and
  * half; the four largest kept): its faces then span little of a bone's share, so they bend as what is under them does.
+ * only (a Set of bone indices, or null: every bone): just those bones' share smoothed (the arms'), the rest of each
+ * vertex's weight split among its other bones as its own was (WP-HUMANWORDS: the waistcoat's chest and spine split, smoothed
+ * eight passes from its hem up, had taken the spine's share up under a woman's bust; posed, her bust (her skin's chest)
+ * came through it below the breast, a dark tear in the vest).
  */
-export function smoothSkin(E, n, si, sw, passes) {
+export function smoothSkin(E, n, si, sw, passes, only = null) {
   const nb = Array.from({ length: n }, () => []);
   for (let e = 0; e < E.length; e += 2) nb[E[e]].push(E[e + 1]), nb[E[e + 1]].push(E[e]);
   const W = new Map();
@@ -1161,6 +1165,17 @@ export function smoothSkin(E, n, si, sw, passes) {
       for (let q = 0; q < 4; q++) if (sw[i * 4 + q] > 0) W.set(si[i * 4 + q], (W.get(si[i * 4 + q]) ?? 0) + sw[i * 4 + q] * 0.5);
       const f = 0.5 / nb[i].length;
       for (const j of nb[i]) for (let q = 0; q < 4; q++) if (sw[j * 4 + q] > 0) W.set(si[j * 4 + q], (W.get(si[j * 4 + q]) ?? 0) + sw[j * 4 + q] * f);
+      if (only) {
+        // (the smoothed share of the bones given; what is left split as the vertex's own other bones split it)
+        let S = 0, O = 0;
+        for (const [b, w] of W) if (only.has(b)) S += w;
+        for (let q = 0; q < 4; q++) if (sw[i * 4 + q] > 0 && !only.has(si[i * 4 + q])) O += sw[i * 4 + q];
+        if (O > 0) {
+          for (const b of [...W.keys()]) if (!only.has(b)) W.delete(b);
+          const k = Math.max(0, 1 - Math.min(1, S)) / O;
+          for (let q = 0; q < 4; q++) if (sw[i * 4 + q] > 0 && !only.has(si[i * 4 + q])) W.set(si[i * 4 + q], (W.get(si[i * 4 + q]) ?? 0) + sw[i * 4 + q] * k);
+        }
+      }
       const top = [...W].sort((a, b) => b[1] - a[1]).slice(0, 4);
       const t = top.reduce((a, x) => a + x[1], 0) || 1;
       for (let q = 0; q < 4; q++) (si2[i * 4 + q] = top[q]?.[0] ?? 0), (sw2[i * 4 + q] = top[q] ? top[q][1] / t : 0);
@@ -1175,6 +1190,8 @@ const FACING = CLEAR_RULE.facing ?? 0;
 const CLEAR = CLEAR_RULE.gap;
 /** (garments.json clear.under: the templates that also hold what is under them behind them and skin it as them) */
 const HOLDS = { has: (t) => (CLEAR_RULE.under ?? []).includes(t) };
+/** (garments.json clear.smoothBones: the bones whose share a garment's skin smoothing evens out; null: every bone's) */
+export const SMOOTH_ONLY = CLEAR_RULE.smoothBones ? new Set(CLEAR_RULE.smoothBones.map((b) => BONE_NAMES.indexOf(b)).filter((i) => i >= 0)) : null;
 /**
  * The seat's two back panels each kept on its own side of its centre seam (FEAT-361, WP-PIRATEKIT; garments.json seat): a
  * loose pair's back panels are placed round each leg wider than the leg is from his middle and settled crossing at the
@@ -1882,6 +1899,9 @@ function shellDrape(g, opts = {}) {
   const grow = opts.grow !== undefined ? opts.grow : growOf(opts.L ?? null);
   const NA = 20, pos = [], idx = [], uv = [];
   const rings = [];
+  // (FEAT-495, WP-SCRIPTRUN2: a strappy sandal: its rings close enough for a thin strap, cut to its bands and sole below)
+  const ST = g.straps ? GARMENT_RULES.gown.heels.straps : null;
+  const keep = [];
   for (const sx of [-1, 1]) {
     const x = sx * 0.125;
     // (a low shoe's top under the ankle's ring: a sandal's (h 0.05) at 0.15 went up to 0.16 and back, its shell folded
@@ -1890,7 +1910,9 @@ function shellDrape(g, opts = {}) {
     const path = [[x, top, 0.0], [x, Math.min(0.16, top - 0.02), 0.0], [x, 0.09, 0.0], [x, 0.055, 0.05], [x, 0.045, 0.12], [x, 0.04, 0.165]];
     const R = [0.075, 0.065, 0.075, 0.07, 0.07, 0.05];
     const r0 = pos.length / 3;
-    const NS = 14;
+    let total = 0;
+    for (let i = 1; i < path.length; i++) total += Math.hypot(...sub(path[i], path[i - 1]));
+    const NS = ST ? Math.max(14, Math.ceil(total / ST.ring)) : 14;
     let down = 0, prev = null;
     for (let s = 0; s <= NS; s++) {
       const f = (s / NS) * (path.length - 1);
@@ -1932,17 +1954,37 @@ function shellDrape(g, opts = {}) {
         uv[i * 2] = u;
       }
     }
+    // (a strap's band: a ring's middle within one of the bands' shares of the path; the sole: a face below the sole's height)
+    const band = (s) => !ST || ST.bands.some(([a, b]) => (s + 0.5) / NS >= a && (s + 0.5) / NS <= b);
+    const low = (...vs) => !!ST && vs.reduce((m, i) => m + pos[i * 3 + 1], 0) / vs.length < ST.sole;
     for (let s = 0; s < NS; s++)
       for (let a = 0; a < NA; a++) {
         const i0 = r0 + s * NA + a, i1 = r0 + s * NA + ((a + 1) % NA), i2 = i0 + NA, i3 = i1 + NA;
-        idx.push(i0, i2, i1, i1, i2, i3);
+        if (band(s) || low(i0, i2, i1)) idx.push(i0, i2, i1);
+        if (band(s) || low(i1, i2, i3)) idx.push(i1, i2, i3);
       }
-    // the toe closed
+    // the toe closed (a sandal's: its sole's end only)
     const tc = pos.length / 3;
     const last = path[path.length - 1];
     pos.push(last[0], last[1], last[2] + 0.012);
     uv.push(0.5 * TAU * R[R.length - 1], down + 0.012);
-    for (let a = 0; a < NA; a++) idx.push(r0 + NS * NA + a, tc, r0 + NS * NA + ((a + 1) % NA));
+    for (let a = 0; a < NA; a++) if (!ST || low(r0 + NS * NA + a, tc, r0 + NS * NA + ((a + 1) % NA))) idx.push(r0 + NS * NA + a, tc, r0 + NS * NA + ((a + 1) % NA));
+    // (its heel: a slim post under the heel, as tall as the heel, for the foot pitched over it: operator/rig.js heelStep)
+    if (ST && g.heel > 0) {
+      // (made so that, her foot turned down by the heel's pitch about her ankle and her body lifted so her toes stay down (heelLift), it stands straight
+      // from under her heel to the floor: its foot's point in the bind pose taken back from where it is to be)
+      const [px0, pz, hw] = ST.post, p0 = pos.length / 3, cx = x + sx * px0;
+      const A = LEG[sx < 0 ? 0 : 1].ank, H = heelPose(g.heel), c = Math.cos(H.pitch), sn = Math.sin(H.pitch);
+      const rot = (y, z, k) => [A[1] + (y - A[1]) * c - k * (z - A[2]) * sn, A[2] + k * (y - A[1]) * sn + (z - A[2]) * c];
+      const wz = rot(0.004, pz, 1)[1];
+      const [by, bz] = rot(-heelLift(g.heel), wz, -1);
+      for (const [y, z] of [[0.004, pz], [by, bz]]) for (const [dx, dz] of [[-hw, -hw], [hw, -hw], [hw, hw], [-hw, hw]]) pos.push(cx + dx, y, z + dz), uv.push(0, down + 0.02);
+      for (let k = 0; k < 4; k++) {
+        const a = p0 + k, b = p0 + ((k + 1) % 4), c = a + 4, d = b + 4;
+        idx.push(a, c, b, b, c, d);
+      }
+      idx.push(p0 + 4, p0 + 6, p0 + 5, p0 + 4, p0 + 7, p0 + 6);
+    }
   }
   const n = pos.length / 3;
   const P = Float32Array.from(pos), I = Uint32Array.from(idx);
@@ -2618,7 +2660,8 @@ export function fitDrapes(Ds, B, maps = null) {
     // from a quarter to nine tenths at the armholes, and posed a face so skinned bends away from what lies under it)
     const smooth = CLEAR_RULE.smooth?.[D.t] ?? 0;
     if (smooth > 0 && D.edges?.length) {
-      smoothSkin(D.edges, n, si, sw, smooth);
+      // (only the arms' share smoothed, garments.json clear.smoothBones: the trunk's split kept as fitted, WP-HUMANWORDS)
+      smoothSkin(D.edges, n, si, sw, smooth, SMOOTH_ONLY);
       if (D.seams?.length && D.panel) weldSeamSkin(D.seams, D.panel, si, sw);
     }
     // (what is under it, where it covers it, skinned as it is: posed, the two move as one; FEAT-361)

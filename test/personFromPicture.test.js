@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { runPipeline, parseArgs, mockGlb, usedMesh, readRules, readGarments, trellisModel, stepLines } from '../scripts/personFromPicture.mjs';
+import { runPipeline, parseArgs, agentPreset, mockGlb, usedMesh, readRules, readGarments, trellisModel, stepLines } from '../scripts/personFromPicture.mjs';
 import * as P from '../src/objects/pictureSteps.js';
 import { SUBJECT_RULES as SR } from '../src/objects/pictureSubject.js';
 
@@ -80,7 +80,12 @@ test('the mock run: a person found, the blank person shaped and dressed; every s
     assert.ok(fs.existsSync(path.join(r.dir, name)), name);
   });
   // the page was asked for each step's picture in order (the mock's pose its own: MediaPipe not asked)
-  assert.deepEqual(shots.calls.filter((c) => c[0] !== 'frame').map((c) => c[0]), ['picture', 'mesh', 'clean', 'subject', 'sized', 'person', 'dressed', 'bench']);
+  // (FEAT-495, WP-SCRIPTRUN2: the landmarks drawn over the picture only in a debug picture of their own (debug/), asked for after
+  // the step's own: not a step, not in the movie)
+  assert.deepEqual(shots.calls.filter((c) => c[0] !== 'frame' && !c[1]?.landmarks).map((c) => c[0]), ['picture', 'mesh', 'clean', 'subject', 'sized', 'person', 'dressed', 'bench']);
+  assert.equal(shots.calls.filter((c) => c[0] === 'subject' && c[1]?.landmarks).length, 1, 'the landmarks\' debug picture asked for once');
+  assert.ok(r.record.steps.find((s) => s.id === 'subject').debug?.startsWith('debug/'), 'kept in debug/');
+  assert.equal(new Set(r.record.steps.map((s) => s.id)).size, r.record.steps.length, 'each step recorded once');
   const subj = shots.calls.find((c) => c[0] === 'subject')[1];
   assert.equal(subj.kind, 'person');
   assert.equal(subj.pose.lm.length, 33);
@@ -314,7 +319,7 @@ test('the frames planned, the movie planned, the FFmpeg commands; the arguments;
   const names = [...plan.turntable, ...plan.clips.flatMap((c) => c.frames)].map((f) => f.name);
   assert.equal(P.animateStep(plan, names, { idle: 0.2, walk: 0.3, talk: 0.1 }, R).ok, true);
   assert.equal(P.animateStep(plan, names, { idle: 0.2, walk: 0.01, talk: 0.1 }, R).ok, false);
-  assert.deepEqual(parseArgs(['--mock', '--no-shots', '--height', '1.6', '--out', 'x']), { picture: null, out: 'x', mock: true, shots: false, height: 1.6, subject: null, name: null, server: null, url: null, browser: null, help: false, sex: null, age: null, shell: false, library: null, from: null, objectOnly: false, mockPicture: null, walkEditor: 'auto', walkGarment: null, walkLength: null });
+  assert.deepEqual(parseArgs(['--mock', '--no-shots', '--height', '1.6', '--out', 'x']), { picture: null, agent: null, out: 'x', mock: true, shots: false, height: 1.6, subject: null, name: null, server: null, url: null, browser: null, help: false, sex: null, age: null, shell: false, library: null, from: null, objectOnly: false, mockPicture: null, walkEditor: 'auto', walkGarment: null, walkLength: null });
   // (--shell, WP-SHELLCLOTH: the shell itself rigged and dressed; the default path unchanged)
   assert.equal(parseArgs(['--mock', '--shell']).shell, true);
   // (WP-SHELLWORLD: the shell kept in the library by default with --shell; --no-library not, --library another folder)
@@ -324,7 +329,41 @@ test('the frames planned, the movie planned, the FFmpeg commands; the arguments;
   assert.throws(() => parseArgs(['--subject', 'plant']), /subject/);
   assert.throws(() => parseArgs(['--height', '9']), /metres/);
   assert.throws(() => parseArgs(['--what']), /Unknown/);
+  // (--agent, WP-SCRIPTRUN1: an agent preset as the picture; not with another picture)
+  assert.equal(parseArgs(['--mock', '--agent', 'ines']).agent, 'ines');
+  assert.throws(() => parseArgs(['--agent', 'ines', '--picture', 'a.png']), /--agent/);
   const L = stepLines(3, P.stepOf('clean', 'Cleaned', { floaters: 1 }, [P.check('most of it kept', false, 0.5, '>= 0.8')]), 1200);
   assert.match(L[0], /^FAIL 03 clean +Cleaned: floaters 1 \(1\.2 s\)$/);
   assert.match(L[1], /most of it kept: 0\.5 \(wanted >= 0\.8\)/);
+});
+
+test('--agent: an agent preset drawn by the page from the front as the picture, kept as <id>-front.png for the next run; its name the agent\'s', async () => {
+  // (the preset by id or by path; a missing one a clear error)
+  const P0 = agentPreset('ines');
+  assert.equal(P0.id, 'ines');
+  assert.equal(P0.cached, 'ines-front.png');
+  assert.equal(P0.agent.name, 'Ines');
+  assert.equal(agentPreset(path.join('public', 'examples', 'agents', 'lena.agent.json')).id, 'lena');
+  assert.throws(() => agentPreset('no-such-agent'), /no agent file/);
+  const out = tmp('agent');
+  const R = quickRules();
+  R.out = { ...R.out, dir: path.join(out, 'cache') };
+  const shots = stubShots();
+  const asked = [];
+  shots.agentPicture = async (agent) => (asked.push(agent.name), png(512, 512));
+  const lines = [];
+  const r = await runPipeline({ mock: true, agent: 'ines', out: path.join(out, 'run') }, { shots, rules: R, log: (t) => lines.push(t) });
+  assert.deepEqual(asked, ['Ines'], 'the page asked to draw the agent once');
+  assert.ok(fs.existsSync(path.join(out, 'cache', 'ines-front.png')), 'the picture kept for the next runs');
+  assert.equal(r.record.agent.id, 'ines');
+  assert.equal(r.record.steps[0].id, 'picture');
+  assert.ok(r.record.steps[0].ok, lines.join('\n'));
+  // (the next run takes the kept picture: the page not asked again)
+  await runPipeline({ mock: true, agent: 'ines', out: path.join(out, 'run2'), shots: false }, { shots: null, rules: R, log: () => {} });
+  assert.equal(asked.length, 1);
+  // (without pictures and nothing kept: a clear stop)
+  const R2 = { ...R, out: { ...R.out, dir: path.join(out, 'empty') } };
+  const r3 = await runPipeline({ mock: true, agent: 'lena', out: path.join(out, 'run3'), shots: false }, { shots: null, rules: R2, log: () => {} });
+  assert.equal(r3.ok, false);
+  assert.match(r3.record.error, /lena/);
 });
