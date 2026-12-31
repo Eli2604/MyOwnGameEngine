@@ -471,6 +471,18 @@ Size: S under a day, M one to three days, L more (the sizes of [code to files](.
   over the building's file (its band of floors a `ctx`, its portals and stairs `emit`s from its plan's points, its
   furniture a hook), models/cityBuilding.js deleted; (4) the city's API (cityPlanOf, floorBand, loadCityFiles,
   cityBuildingsOf, cityFilesReady) to world/gen/city.
+- **Done on its branch, stage 2** (WP-CITYFILES2, round 473): the rooms' recipes by kind (17 kinds: which pieces, the
+  walls each prefers, the tables, the desks' grid and the beds' row, where a living room's fire starts) and the lists
+  they pick from by the seed (SOFAS, RUGS, the shops' goods) are public/library/tables/room-layouts.json, read by
+  src/files/roomLayouts.js; world/gen/city/furnish.js is the packer that runs a kind's steps. Every room of the 8 kinds
+  of building (five sizes, four seeds) and of every scene's furnished city building furnished the same, as voxels and
+  as bodies, their stored rooms placed the same (test/cityFiles2.test.js, against furnish.js at 52acb9be3). **Left**
+  (stages 3 and 4): (3) the model a file of an `entry` shape over the building's file: its band of floors a `ctx`,
+  its portals and stairs `emit`s from its plan's points, its furniture a hook calling the packer on the room layouts
+  (or its stored `furniture`), the made-in-memory file for a set the library lacks a hook too; models/cityBuilding.js
+  deleted; (4) the city's API (cityPlanOf, floorBand, furnitureOf, loadCityFiles, cityBuildingsOf, cityFilesOf,
+  cityFilesReady, cityFiles.onMade) to world/gen/city, its importers (main.js, cityMake, citySaved, the prebuild
+  worker, the editor) repointed; then G9 is files and the packer only.
 
 ### G10 The climbing rock (models/climbRock.js)
 

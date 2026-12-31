@@ -352,11 +352,25 @@ src/files/roomPieces.js `roomPiece(name, args)` (read at start with the simulati
 arguments in order (a building's stored `furniture` keeps `[name, …arguments]`), their defaults, its footprint `w` and
 `d`, its `tag`, its primitives (`box` six numbers and its fields, or a cylinder or sphere as it is; `when` a condition),
 its seats and its rigid bodies, each number a number, `"$name"` or `"=…"`. The chair and the armchair are the chair
-model file's (library/models/chair.json) turned to face out. What stays code in world/gen/city/furnish.js: the rooms'
-recipes (which pieces a room of a kind gets, by its seed) and the packer that stands them along the walls; the scenes'
-buildings place theirs from their stored `furniture`, so they draw from the file and place nothing by the recipes.
-Every piece and every stored room made the same as the code made it (test/cityFiles1.test.js, against furnish.js at
-903960510 from git). The stages left: [FEAT-489](../../plans/PLAN.md#feat-489).
+model file's (library/models/chair.json) turned to face out. The scenes' buildings place theirs from their stored
+`furniture`, so they draw from the file and place nothing by the recipes. Every piece and every stored room made the
+same as the code made it (test/cityFiles1.test.js, against furnish.js at 903960510 from git).
+
+**What a room holds by its kind is a file too** (FEAT-489 stage 2, WP-CITYFILES2): public/library/tables/room-layouts.json,
+read by src/files/roomLayouts.js (at start, files/simFiles.js `roomLayouts`), holds each kind's steps (living, bedroom,
+study, kitchen, bathroom, office, classroom, meeting, shop, ward, dorm, cell, lobby, hall, utility, storage, garage),
+the lists a step picks from by the room's seed (`sofas` and `rugs` colours, the shops' `goods`) and how far a room's
+inside is in from its plan (`inset`). world/gen/city/furnish.js is the packer that runs them: `wall` (a piece against
+the first wall where it fits: the room's walls inner first, a list, or `{ prefer }`), `put` (at `[q, X, Z]`, from a
+named placement `rel`, or `{ wall, s }`; `force`, `solid`), `table` (a table with chairs round it), `taken` (a
+rect kept clear), `ignite` (where its fire starts), `each` (over a list, a range, the desks' grid or the beds' row of
+the plan), `let`; `when` a condition (`all`, `any`, `gt`, `ge`, `lt`, `eq`, `not`), `as` a step's placement by
+name, `else` a step tried when it found none. A value is a number, `"$name"` (`"$goods.0"` an element), `"=…"`
+(rig/rigLayout.js layoutExpr, written as the code's sums so they are the same to the bit), `{ pick: <list> }` (the
+room's random source, in step order) or `{ if, then, else }`. A room of a kind the file lacks is left empty. Every room
+of every kind of building and every scene's furnished building furnished the same as the code did, as voxels and as
+bodies (test/cityFiles2.test.js, against furnish.js at 52acb9be3 from git). The stages left (the model a file, the
+city's API to world/gen/city): [FEAT-489](../../plans/PLAN.md#feat-489).
 
 **One level.** The streets object (library/models/cityStreets.json) lays one layer of voxels over the whole place on the world's
 ground (objects cannot change the ground layer itself): soil and lawn in the blocks, asphalt, pavements, crossings, car
