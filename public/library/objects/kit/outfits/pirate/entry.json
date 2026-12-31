@@ -184,5 +184,7 @@
    "boots": true,
    "hat": "tricorne"
   }
- }
+ },
+ "thumbFile": "thumb.webp",
+ "thumbRev": 0
 }

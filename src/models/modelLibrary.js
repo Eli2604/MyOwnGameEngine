@@ -193,6 +193,8 @@ export function normalizeEntry(e = {}) {
     ...(e.design ? { design: e.design } : {}),
     // (an animal head built from its masses or its model: objects/animalHead.js, models/dogHead.js; FEAT-354)
     ...(e.animalHead && typeof e.animalHead === 'object' && !Array.isArray(e.animalHead) ? { animalHead: JSON.parse(JSON.stringify(e.animalHead)) } : {}),
+    // (made by its design: what the picture page and the editors build it from, editor/designedThumb.js designedPlan)
+    ...Object.fromEntries(['headPreset', 'teethSet', 'tongueSet', 'outfit', 'wheel'].filter((k) => e[k] != null && typeof e[k] === 'object').map((k) => [k, JSON.parse(JSON.stringify(e[k]))])),
     rev: Number.isFinite(e.rev) ? e.rev : 0,
     // (saved to the project: when; objects/projectLibrary.js)
     ...(typeof e.savedAt === 'string' ? { savedAt: e.savedAt } : {}),

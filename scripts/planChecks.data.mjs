@@ -4111,5 +4111,10 @@ export const CHECKS = {
         'Open `/?scenario=heliBattle` and `/?scenario=suvTrack`: the helicopters fly in from where they did; the SUV drives and its parts break off as before; the scanned objects and the statue in `/?scenario=intro` stand and burn as before.',
         'Open `/?scenario=faceGallery`: the sitters go through their expressions and say their lines. In Edit world add a Camera (put at eye height), a Light (Kind: omni, directional), an Animal (Species lists the species, the goat and the birds too), a Dog (Breed), a Squad (Weapons per role before Men, the patrol after its name): their Parameters as before.'],
       answer: 'Do these scenes look and play as before? Are the camera\'s, light\'s, animal\'s, dog\'s and squad\'s parameters as before?', state: 'waiting' },
+
+    { wp: 'WP-DESIGNTHUMBS', title: 'Every object made by its design shows its own picture in File › Open', link: '/tools/objectThumbs.html?ids=anatomy/heads/female,anatomy/heads/older,anatomy/teeth/vampire,anatomy/tongues/snake,kit/outfits/knight,creatures/humans/human,props/water/water-wheel,ships/parts/frigate-cabin-light',
+      steps: ['Open `/tools/objectThumbs.html?ids=anatomy/heads/female,anatomy/heads/older,anatomy/teeth/vampire,anatomy/tongues/snake,kit/outfits/knight,creatures/humans/human,props/water/water-wheel,ships/parts/frigate-cabin-light` and wait for the eight pictures: a woman\'s head and an older man\'s, each the head framed whole; an open mouth with a vampire\'s fangs; a forked tongue out of the mouth; a knight standing whole in his outfit; the bare body whole; a water wheel with its paddles and axle; three lit cabin windows with gilt mullions.',
+        'After the lead\'s bake: File › Open › Objects, the Anatomy folders (heads, teeth, tongues) and Kit › outfits: each tile its own picture, none blank or the same as another.'],
+      answer: 'Does each picture show its object whole and recognisable (the head, the teeth, the tongue, the outfit)? Is the mouth framed well for teeth and tongues?', state: 'waiting' },
   ],
 };

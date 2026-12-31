@@ -759,6 +759,18 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The strands' overlay of a long beard does not swing** with its locks (it follows the head and the neck by height, as before); the scalp's overlay rides its locks. The beard's cards keep the shader's whole wind bend on top of their locks' swing (the scalp's cards keep `flowOnChains` of it). (WP-HAIRCHAINS)
 - **A scalp rig always has the locks' bones** (16 chains × 4 links after the ring's 60, also for long hair with no locks), so a rig's bone count never changes when its hair is grown again; the bones of no lock stay still. (WP-HAIRCHAINS)
 
+## Pictures of the objects made by their design (FEAT-270, FEAT-303, WP-DESIGNTHUMBS)
+
+- **A teeth set's or tongue set's picture is framed by a fixed place on the head** (src/files/rules/objectThumbs.json
+  `designed.frames.mouth.at`: the head joint plus a few cm up and forward, in the head's frame), not by the mouth's own
+  mesh: a head preset whose mouth sits elsewhere would be framed off centre. The bake's pictures show it; the numbers
+  are in the rules.
+- **The frigate's cabin light is pictured as its gallery lights alone** (three panes of her lit cabin glass and their
+  gilt mullions, as render/frigateHull.js lays them), not the stern they sit in: the object is the light's schedule, it
+  has no shape of its own.
+- **The water wheel is pictured without its piers and flume**: they are hidden voxels laid from its axle by its model
+  file (public/library/models/waterWheel.json), which the picture page does not evaluate; the wheel and its axle show.
+
 ## Shaders compiled once
 
 - **The first open on a new browser profile, or after a browser, GPU driver or Windows graphics update, still compiles
