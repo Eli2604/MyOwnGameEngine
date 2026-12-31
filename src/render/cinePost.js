@@ -31,63 +31,14 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { StylePass, FlarePass, VelocityBlurPass } from './filmStylePass.js';
 import { FILM_LOOK_TIERS } from '../cinema/filmStyles.js';
+import { DOF_GATHER } from './depthOfField.js';
 
 const VERT = /* glsl */ `
 varying vec2 vUv;
 void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 
-/** Depth of field: a gather over a golden-angle disc, each sample counted where its own blur reaches here. */
-const DOF = {
-  uniforms: {
-    tDiffuse: { value: null },
-    tDepth: { value: null },
-    cameraNear: { value: 0.1 },
-    cameraFar: { value: 1000 },
-    focus: { value: 5 },
-    cocScale: { value: 0 },
-    maxCoc: { value: 12 },
-    oval: { value: 1 },
-    samples: { value: 48 },
-    resolution: { value: new THREE.Vector2(1, 1) },
-  },
-  vertexShader: VERT,
-  fragmentShader: /* glsl */ `
-#include <packing>
-uniform sampler2D tDiffuse;
-uniform sampler2D tDepth;
-uniform float cameraNear, cameraFar, focus, cocScale, maxCoc, oval, samples;
-uniform vec2 resolution;
-varying vec2 vUv;
-float distAt(vec2 uv) {
-  float d = texture2D(tDepth, uv).x;
-  return -perspectiveDepthToViewZ(d, cameraNear, cameraFar);
-}
-float fz;
-float cocOf(float z) { return min(maxCoc, cocScale * abs(z - fz) / max(z, 1e-3)); }
-void main() {
-  // (focus < 0: on what is in the middle of the picture)
-  fz = focus >= 0.0 ? focus : min(min(distAt(vec2(0.5)), distAt(vec2(0.48, 0.5))), distAt(vec2(0.52, 0.5)));
-  float z0 = distAt(vUv);
-  float c0 = cocOf(z0);
-  vec4 sum = texture2D(tDiffuse, vUv);
-  float wsum = 1.0;
-  for (int i = 1; i < 64; i++) {
-    if (float(i) >= samples) break;
-    float fi = float(i);
-    float r = sqrt(fi / samples) * maxCoc;
-    float a = fi * 2.39996323;
-    vec2 uv = vUv + vec2(cos(a) * oval, sin(a)) * r / resolution;
-    float z = distAt(uv);
-    float cs = cocOf(z);
-    // behind this pixel: no further than this pixel's own blur (sharp things keep their edges)
-    float c = z > z0 ? min(cs, c0) : cs;
-    float w = smoothstep(r - 1.5, r + 0.5, c);
-    sum += texture2D(tDiffuse, uv) * w;
-    wsum += w;
-  }
-  gl_FragColor = sum / wsum;
-}`,
-};
+/** Depth of field: the gather shared with the portraits' depth of field (render/depthOfField.js DOF_GATHER, WP-PORTRAIT). */
+const DOF = DOF_GATHER;
 
 /** The look: exposure, white balance, the grade, streaks, distortion, aberration, vignette, grain, bars. */
 const FINAL = {

@@ -42,10 +42,31 @@ import RULES from '../files/rules/volumetricFog.json' with { type: 'json' };
  *                                 the ao (bentSpecFloor, WP-DARKWALLS2)
  *   bentSpecFloor(ao)             1 − specFloor × (1 − ao): the least the cones' occlusion may be
  *   installBentNormals(ao)        three's GTAO made to find the bent normal (once); false where its shader is not as expected
+ *   multiBounce(ao, albedo)       (WP-FACELIGHT) Jimenez et al. 2016's multi-bounce: the AO given back by one more bounce
+ *   bounceConfig(strength, { ao })  → the tier's multi-bounce strength, on where the tier's AO is
+ *
+ * (WP-FACELIGHT) GTAO's blend colours its occlusion by the multi-bounce (volumetricFog.json multiBounce): the diffuse share
+ * by multiBounce(fd, albedo) per channel, the albedo the skin's where the material output marks a skin pixel (its G 0.45:
+ * render/velocity.js, the figure's program), else a grey one. So a crease on skin keeps a warm share, not a grey dip.
+ * Full screen-space indirect light (SSGI: the neighbours' colour) is not done.
  */
 export const SO_RULES = RULES.specOcc;
 /** GTAO with bent normals (volumetricFog.json bent; WP-FOG2). */
 export const BENT_RULES = RULES.bent;
+/** GTAO's multi-bounce colour (volumetricFog.json multiBounce; WP-FACELIGHT). */
+export const BOUNCE_RULES = RULES.multiBounce;
+
+/** Jimenez et al. 2016's multi-bounce fit: the AO with one more bounce off a surface of this albedo (0..1, one channel). */
+export function multiBounce(ao, albedo) {
+  const a = 2.0404 * albedo - 0.3324, b = -4.7951 * albedo + 0.6417, c = 2.7552 * albedo + 0.6903;
+  return Math.max(ao, ((ao * a + b) * ao + c) * ao);
+}
+/** The tier's multi-bounce: { strength, on } (on where the tier's AO is and its strength > 0). */
+export function bounceConfig(strength, { ao = true } = {}) {
+  const s = Math.min(1, Math.max(0, +strength || 0));
+  const why = !(s > 0) ? 'not on this tier' : !ao ? 'needs the ambient occlusion' : '';
+  return { strength: why ? 0 : s, on: !why, why };
+}
 
 /** Lagarde's specular occlusion: saturate((NdotV + ao)^exp2(−16 r − 1) − 1 + ao). */
 export function lagardeSO(NdotV, ao, rough) {
@@ -172,6 +193,8 @@ float soCones(vec3 B, vec3 N, vec3 R, float ao, float r) {
   float so = open > 1e-4 ? clamp(soCaps(cosAv, cosAs, dot(B, R)) / open, 0.0, 1.0) : 1.0;
   return max(mix(1.0, so, smoothstep(0.01, 0.09, a)), clamp(1.0 - SO_FLOOR * (1.0 - clamp(ao, 0.0, 1.0)), 0.0, 1.0));
 }
+// (WP-FACELIGHT) Jimenez 2016's multi-bounce, per channel: the grey albedo, or the skin's where the material output marks skin
+vec3 soBounce(float ao, vec3 al) { vec3 a = 2.0404 * al - 0.3324, b = -4.7951 * al + 0.6417, c = 2.7552 * al + 0.6903; return max(vec3(ao), ((ao * a + b) * ao + c) * ao); }
 float soBentDiffuse(float ao, float bUp, float nUp) {
   float a = clamp(ao, 0.0, 1.0);
   float c = sqrt(1.0 - a);
@@ -191,12 +214,13 @@ uniform vec2 uTexel;
 uniform float uSO;
 uniform float uBent;  // (WP-FOG2) the bent normals' strength (0: the AO and Lagarde's as before)
 uniform vec3 uUp;     // the world's up in the view
+uniform float uBounce; // (WP-FACELIGHT) the multi-bounce's strength (0: the AO grey, as before)
 varying vec2 vUv;
 vec3 soView(vec2 uv) { float d = textureLod(tDepth, uv, 0.0).r; vec4 v = uProjInv * vec4(vec3(uv, d) * 2.0 - 1.0, 1.0); return v.xyz / v.w; }
 void main() {
   vec4 texel = texture2D(tDiffuse, vUv);
   float fd = mix(1.0, texel.r, intensity);
-  float o = fd;
+  float o = fd, sh = 0.0;
   vec2 m = textureLod(tMat, vUv, 0.0).rg;
   bool spec = uSO > 0.0 && m.g > 0.25;
   if (uBent > 0.0 || spec) {
@@ -223,11 +247,18 @@ void main() {
         float rough = m.r, metal = clamp((m.g - 0.5) * 2.0, 0.0, 1.0);
         float so = soLagarde(NdotV, fd, rough);
         if (uBent > 0.0) so = mix(so, soCones(B, N, reflect(-V, N), fd, rough), uBent);
-        o = mix(fd, so, soShare(NdotV, rough, metal) * uSO);
+        sh = soShare(NdotV, rough, metal) * uSO;
+        o = mix(fd, so, sh);
       }
     }
   }
-  gl_FragColor = vec4(vec3(o), texel.a);
+  // (WP-FACELIGHT) the diffuse share given back by one more bounce, in the surface's colour: skin where marked (G 0.45), else grey
+  vec3 o3 = vec3(o);
+  if (uBounce > 0.0) {
+    vec3 al = m.g > 0.3 && m.g < 0.48 ? vec3(${f(BOUNCE_RULES.skin[0])}, ${f(BOUNCE_RULES.skin[1])}, ${f(BOUNCE_RULES.skin[2])}) : vec3(${f(BOUNCE_RULES.albedo)});
+    o3 += (mix(vec3(fd), soBounce(fd, al), uBounce) - fd) * (1.0 - sh);
+  }
+  gl_FragColor = vec4(o3, texel.a);
 }`;
 
 /**
@@ -245,6 +276,7 @@ export function installSpecOcc(ao) {
     uSO: { value: 0 },
     uBent: { value: 0 },
     uUp: { value: new THREE.Vector3(0, 1, 0) },
+    uBounce: { value: 0 },
   });
   m.fragmentShader = SO_BLEND_FRAG;
   m.userData.specOcc = true;
@@ -256,7 +288,7 @@ export function installSpecOcc(ao) {
  * The blend's inputs this frame: the scene's depth (GTAO's own), the material output (or none: the AO alone), the camera,
  * the strength (0: as three's blend).
  */
-export function soFrame(ao, { depth, mat, camera, width, height, strength, bent = 0 }) {
+export function soFrame(ao, { depth, mat, camera, width, height, strength, bent = 0, bounce = 0 }) {
   const U = ao?.blendMaterial?.uniforms;
   if (!U?.uSO) return;
   U.tDepth.value = depth ?? null;
@@ -264,6 +296,8 @@ export function soFrame(ao, { depth, mat, camera, width, height, strength, bent 
   U.uSO.value = depth && mat ? strength : 0;
   // (WP-FOG2: the bent normals where GTAO finds them: they need the depth, not the material output)
   if (U.uBent) U.uBent.value = depth && ao.userData?.bent ? bent : 0;
+  // (WP-FACELIGHT: the multi-bounce; the skin's colour where the material output is drawn, else the grey albedo everywhere)
+  if (U.uBounce) U.uBounce.value = bounce;
   if (camera) {
     U.uProjInv.value.copy(camera.projectionMatrixInverse);
     if (U.uUp) U.uUp.value.set(0, 1, 0).transformDirection(camera.matrixWorldInverse);

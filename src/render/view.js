@@ -28,6 +28,7 @@ import { NearCascades, CASCADES_INSTALLED } from './shadowCascades.js';
 import { installContactShadows } from './contactShadows.js';
 import { setCardShadows } from './cardShadows.js';
 import { HairOpacityMap } from './hairOpacity.js';
+import { FigureShadowMap } from './figureShadow.js';
 import { bakePBR, pbrTick, setPBRQuality } from './pbr.js';
 import { setMaterialQuality, setMaterialWeather } from './materials.js';
 import { presetOf, AUTO_BEST, QUALITY_LEVELS, governFrame, governReset, gpuClass, startLevel, cameraCut, CUT } from './quality.js';
@@ -265,6 +266,21 @@ export function shadowFit(st, fit, world, map, h) {
   return { R: RK(k), whole: false };
 }
 
+/**
+ * (WP-EYES2, FEAT-477) the view's voxel world for the light at the eyes (operator/eyeAim.js eyeShadow): (x, y, z) in the
+ * scene's world → solid (not air, not a fluid); inv the root's inverse (set each frame), step the voxel's size.
+ */
+function eyeSolidOf(view) {
+  const inv = new THREE.Matrix4(), v = new THREE.Vector3();
+  const f = (x, y, z) => {
+    const w = view.world;
+    v.set(x, y, z).applyMatrix4(inv);
+    const i = w.voxelAt(v.x, v.y, v.z);
+    return i >= 0 && w.mat[i] > 0 && !(MATERIALS[w.mat[i]]?.fluidity >= 0.95);
+  };
+  f.inv = inv;
+  return f;
+}
 /** A light's shadow drawn or not, without changing its castShadow (that would recompile the shaders). */
 function showShadow(l, on) {
   l.shadow.intensity = on ? 1 : 0;
@@ -891,6 +907,10 @@ export class View {
     // ultra; render/hairOpacity.js. Off: no target, no pass. WP-GPUNECKHAIR: on the WebGPU path too, render/tslHairDom.js)
     const domOn = !!CT?.dom?.on && !this.qualityNoShadows && S.intensity > 0 && this.sun.intensity > 0;
     if (domOn || this.hairDom) (this.hairDom ??= new HairOpacityMap()).update(this.renderer, { scene: this.scene, camera: this.camera, sunDir: sd, tier: domOn ? CT.dom : null });
+    // (WP-FACELIGHT: the sun's close map round the nearest figure's head at the close rung, the tier's figure: high and ultra;
+    // render/figureShadow.js. Off: no target, no pass, the figure's lookup skipped)
+    const figOn = !!CT?.figure?.on && !this.qualityNoShadows && S.intensity > 0 && this.sun.intensity > 0;
+    if (figOn || this.figShadow) (this.figShadow ??= new FigureShadowMap()).update(this.renderer, { scene: this.scene, camera: this.camera, lightDir: sd, tier: figOn ? CT.figure : null, range: this.preset?.faceNear ?? Infinity });
   }
 
   resize() {
@@ -1500,6 +1520,10 @@ export class View {
     const cw = cam.matrixWorld.elements;
     setFaceView(cw[12], cw[13], cw[14], this.preset ?? presetOf(this.quality.level), fov);
     EYE_VIEW.exposure = this.exposure; // (the eyes' pupils by it too: operator/eyeAim.js, FEAT-348)
+    // (WP-EYES2: the voxel world for the eyes' light in shadow: a face indoors dilates; operator/eyeAim.js eyeShadow)
+    const ES = this.world?.voxelAt ? (this._eyeSolid ??= eyeSolidOf(this)) : null;
+    if (ES) ES.inv.copy(this.root.matrixWorld).invert(), (ES.step = this.world.h);
+    EYE_VIEW.solid = ES;
     lod.begin(this.cameraLocal(), projection(h, fov), (x, y, z, r) => F.intersectsSphere(S.set(S.center.set(x, y, z), r)));
   }
 

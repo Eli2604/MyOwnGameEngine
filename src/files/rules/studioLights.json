@@ -1,0 +1,12 @@
+{
+  "_": "The editor's stage's light sets (WP-FACELIGHT, FEAT-358; render/stage.js setLighting, docs/engine/rendering/look-bench.md 'The studio light set', docs/engine/editor/rig.md). sky: the game's own (the world's sun as the key, its sky's hemisphere light and environment map as the fill, a cool rim: render/stage.js STUDIO), the default everywhere. studio: a photographer's three-point set for looking at a figure (the Rig's Light choice, human.html ?light=studio, the look bench's Rig close-ups): a warm key from front left above, a cool-neutral fill from beside the camera, a near-white rim from behind, a soft neutral environment (the CC0 Poly Haven studio HDRI the look bench already uses, assets/hdri) and a low neutral ambient, so the shadow side reads grey, not the sky's saturated blue. The stage's own lights are used (the key, the rim, the hemisphere light, one point light of its light rig for the fill): nothing is added, so no program is compiled again on the switch. key, rim: colour, intensity (as three's directional light), dir (towards the light, world; a view's own aim, human.html's handles, wins); fill: colour, intensity (a point light with no falloff: decay 0, so its strength does not change with the camera's distance), from (m from the camera: right, up, back, in the camera's frame), priority (in the stage's light rig, render/lightRig.js); ambient: the hemisphere light (sky, ground, intensity); env: the environment's file (a prefiltered HDRI) and its intensity.",
+  "default": "sky",
+  "names": ["sky", "studio"],
+  "studio": {
+    "key": { "color": "#ffe8d0", "intensity": 1.7, "dir": [-0.55, 0.6, 0.58] },
+    "fill": { "color": "#e4ecf7", "intensity": 0.5, "from": [1.4, 0.35, 0.2], "priority": 2 },
+    "rim": { "color": "#eef3ff", "intensity": 1.5, "dir": [0.45, 0.55, -0.7] },
+    "ambient": { "sky": "#cfcfcf", "ground": "#77736e", "intensity": 0.12 },
+    "env": { "hdri": "assets/hdri/studio_small_09_1k.hdr", "intensity": 0.6 }
+  }
+}

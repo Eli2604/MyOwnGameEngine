@@ -349,7 +349,7 @@ test('GTAO\'s blend and the SSR read the bent normal where the tier has it; soFr
   const post = src('render/post.js');
   assert.match(post, /this\.bentReady = installBentNormals\(ao\);/);
   assert.match(post, /bentConfig\(p\.aoBent, \{ ao: !!p\.ao, ready: !!this\.bentReady \}\)/);
-  assert.match(post, /bent: this\.bentStrength \}\)/);
+  assert.match(post, /bent: this\.bentStrength(, bounce: this\.bounceStrength \?\? 0)? \}\)/); // (WP-FACELIGHT: the multi-bounce after it)
 });
 
 test('the chain: the bent strength by the tier and the AO', async () => {

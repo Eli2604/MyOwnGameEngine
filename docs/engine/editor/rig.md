@@ -9,6 +9,14 @@ Back to [the editor's documentation index](../editor-and-tools.md).
 
 ## Opening an item: the picker
 
+**Light** (under Object; WP-FACELIGHT, FEAT-358): the stage's light. *Game sky* (the default) is the game's sun, sky and
+rim, so a figure looks as he does in the game; *Studio* is a three-point studio set (a warm key, a soft fill beside the
+camera, a rim, a neutral grey shade and the studio HDRI's soft light; src/files/rules/studioLights.json) for looking at
+a face. It is the editor's stage's, so the other stage views take it too. `?light=studio` opens in it. See
+[lighting-and-frame.md](../rendering/lighting-and-frame.md#scene-lights-and-the-studios-lights). On high and ultra a
+figure close to the camera (within 4 m and the close rung) also gets the key's own close shadow map round his head
+([shadows.md](../rendering/shadows.md#the-figures-close-map-wp-facelight)).
+
 The top bar's `🦴 Rig: <name> ▾` (editor/editor.js `rigMenu`) has the File section:
 
 - **New agent…** (rig/agentPanel.js `openNewAgent`): its name, then its kind and what it starts from. A human starts from

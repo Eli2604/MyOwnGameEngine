@@ -171,6 +171,66 @@ ultra, where the AO is).
   WebGL only: the WebGPU scene pass's colour targets are near the adapter's limit (40 bytes a sample) and three's
   GTAONode gives no bent normal (gpuPath.json `postLeft`). Cost: a few instructions a slice in GTAO, the blend's
   normal from the depth read when the material output is not (estimate < 0.05 ms at 1080p).
+  The bent normal reaches the diffuse ambient here, in GTAO's blend, as the sky's light through its cone; the forward
+  pass's probe lookup (render/probeGI.js) still takes the surface's normal: turning that lookup to the bent normal needs
+  the AO before the lighting (a depth pre-pass or last frame's AO reprojected), not done (WP-FACELIGHT's note).
+- **Multi-bounce colour** (WP-FACELIGHT; `volumetricFog.json` `multiBounce`, the tier's `aoBounce`: high and ultra;
+  `multiBounce`, GLSL `soBounce`): GTAO's occlusion was a grey dip, so a crease on skin went grey. Jimenez et al. 2016's
+  fitted cubic gives back the light that bounces once more inside the crease, more on a bright surface and in its own
+  colour: ao' = max(ao, ((a·ao + b)·ao + c)·ao), a = 2.0404·albedo − 0.3324, b = −4.7951·albedo + 0.6417, c =
+  2.7552·albedo + 0.6903, per channel, on the diffuse share of the blend (the specular share keeps its so). The post
+  chain has no albedo: the material output marks skin (render/velocity.js: the figure's program sets its metalness to
+  −0.1 where its SSS weight is, so the output's G is 0.45, read by every other reader as a dielectric, metal 0), whose
+  albedo is `skin` (0.78, 0.5, 0.4: a crease on skin keeps a warm share); every other pixel the grey `albedo` (0.4).
+  A screen-space bounce of the neighbours' colour (SSGI) is out of scope. WebGL only. Cost: a few ALU a pixel in the
+  blend. test/faceLight.test.js.
+
+## Depth of field outside the films
+
+A portrait's shallow focus (WP-PORTRAIT, FEAT-477 point 9): the eyes sharp, the ears, the shoulders and what is behind
+soft. `render/depthOfField.js`, the numbers in `src/files/rules/portraitDof.json`, the tiers in render/quality.js
+`TIER_SECTIONS.dof` (LIVE.dof).
+
+- **The lens.** A thin lens on a full-frame sensor (36 mm wide): the focal length is the camera's own fov's
+  (`lensFocal`), the f-number, and the focus distance along the view. A point at d blurs to
+  `cocScale × |d − focus| / d` pixels (cinema/lens.js `cocScalePx`, the films' formula: c = f² |d − s| / (N d (s − f))
+  on the sensor), clamped to `maxCocShare` of the picture's width (0.012: 23 px at 1920). Off under `minCocPx`.
+- **The gather.** The films' gather, shared: `DOF_GATHER` (render/cinePost.js imports it). A golden-angle disc of taps
+  round each pixel, each counted where its own blur reaches this pixel (scatter as gather); a tap behind the pixel is
+  no blurrier there than the pixel's own blur, so in-focus hair and skin keep their edges and a blurred foreground
+  spreads over what is sharp behind it. In linear HDR, before the tone mapping: a bright spot keeps its weight.
+- **By tier.** Off on low and lowest. Medium gathers at half resolution (32 taps), then upsamples with depth weights
+  (`DOF_UPSAMPLE`: the four half-resolution taps weighted by how close their depth is to the pixel's, so a blurred
+  background does not take the face's colour at its edge). The sharp frame is kept where the pixel's own blur and the
+  foreground's cover are under a pixel. High is full resolution (48 taps), ultra 64.
+- **Autofocus.** The nearest shown figure's nearer eye (OperatorFigure `eyesWorld`: faceRig.js FC.E's eye centres plus
+  the eyeball's radius, from the head bone), its depth along the view (`eyeFocus`). Eased in dioptres at
+  `autofocus.ease` per second (`easeFocus`), and snapped on the first frame or on a jump of more than `snapDioptres`.
+  With no eyes it focuses on the middle of the picture (the gather's focus < 0).
+- **Where.** The editor stage (render/stage.js `dofFor`, its view's `dof` lens): the frame goes into render/skinSSS.js
+  StageSkinSSS's multisampled HDR target (its depth kept), then the SSS where the tier has it, then this, then the
+  output pass. human.html has it **on by default in its head close-ups** (closer than `human.closeUpDist`, 1.2 m;
+  `pages.human`), with the Controls tab's Lens row (auto / on / off, the f-stop, the focus: 0 means his eyes). The Rig
+  is off unless asked (`setLens`, the look bench's rig shots' `dof`: [the look bench](look-bench.md)). In the game it is
+  off unless the link asks: render/post.js `DofPass` after the firefly guard, before the bloom and the TAA. The TAA
+  resolves the gather's taps with the frame's jitter, as Unreal runs its DOF before its TAA; there the focus is the
+  middle of the picture or `&focus=`.
+- **The link.** `&dof=0|1`, `&fstop=2.8`, `&focal=85`, `&focus=auto|<m>` (`parseDofParams`). A given f-stop or focus
+  turns it on. On human.html and the Rig, `&focal=` sets the camera's fov for that lens on the 36 mm sensor
+  (`focalFov`). human.html also steps the camera back so the framing `&dist` gave is kept: a longer lens from further
+  off, as a photographer stands.
+- **WebGPU.** render/tslDof.js: three's DepthOfFieldNode (near and far fields kept apart, its 64 + 16 taps at half
+  resolution on every tier) given the thin lens's blur in place of its own linear ramp. The node blurs by
+  smoothstep(0, 1, |viewZ′|) × the largest blur, so it is handed the inverse smoothstep of the lens's blur over the
+  largest, signed by the side of the focus (`viewZFor`). On the stage it goes after the SSS (tslSkinSSS.js
+  StageNodeSSS), in the game before the TAA (render/nodePost.js).
+- **Motion blur** outside the films is not shared. The TAA's velocity exists, but the films' VelocityBlurPass blurs
+  by the camera's motion from the depth and its history pass mixes frames; neither is a per-object blur from the
+  velocity target, so it is left (the films keep theirs).
+- **Cost** (estimates, not measured on a good GPU): full resolution at 1080p, 48 taps a pixel of depth and colour, about
+  1–2 ms on a mid desktop GPU; medium's half-resolution gather about a quarter of that plus the upsample's 8 taps. On the
+  stage at medium it also routes the frame through the 4× multisampled HDR target the SSS uses on high (the WebGL
+  stage drew straight to the canvas there before). test/portraitDof.test.js.
 
 ## A fire's light in a big place
 
@@ -197,6 +257,19 @@ human.html's studio (`render/stage.js` STUDIO) uses the same model: its key and 
 `public/library/models/light.json` params (`render/lightAim.js` `studioLights`: the stage's colour, strength and direction, so the
 default look is unchanged), set with the scene editor's light panel and drawn with its icon; the key's direction is
 the view's `keyDir`, the rim's its `rimDir`. The fill is the sky's hemisphere light and stays as it is.
+
+**The studio light set** (WP-FACELIGHT, FEAT-358; src/files/rules/studioLights.json; render/stage.js `setLighting`,
+`lightSet`): the stage has two sets. `sky`, the default, is the game's, as above. `studio` is a photographer's three-point
+set for looking at a figure: a warm key (#ffe8d0, 1.7) from front left above, a cool-neutral fill (#e4ecf7, 0.5) from
+beside the camera (1.4 m to its right, a little up), a near-white rim (1.5) from behind, a low neutral ambient (the
+hemisphere light grey, 0.12) and the CC0 Poly Haven studio HDRI (assets/hdri/studio_small_09, the look bench's) as a soft
+neutral environment (0.6). Before it the shadow side of a face took the sky dome's environment and the hemisphere's
+blue: a saturated blue shade. Now it reads grey. The set uses the stage's own lights: the key, the rim, the hemisphere
+light, and one point light of the stage's light rig for the fill (no falloff, decay 0, so its strength does not change
+with the camera's distance; asked each draw). Nothing is added, so no program compiles again on the switch. A view's own
+aim (human.html's handles: `keyDir`, `rimDir`) still wins. It is chosen by the Rig's **Light** choice (Game sky, Studio),
+`?light=studio` on any stage page (human.html, the editor) for one visit, and the look bench's Rig close-ups
+(lookBench.json `studio.light`). The HDRI is loaded and prefiltered once, the sky's map drawn meanwhile.
 
 ## A steady image under a moving camera
 

@@ -34,7 +34,7 @@
 import * as THREE from 'three';
 import SKIN from '../files/rules/skin.json' with { type: 'json' };
 import { LIVE } from '../render/quality.js';
-import { eyeUniforms, EYE_UNIFORM_NAMES, EYE_VERT_DECL, EYE_FRAG_DECL, EYE_FRAG_FN, EYE_SPLICES, EYE_MH } from './eyeShade.js';
+import { eyeUniforms, EYE_UNIFORM_NAMES, EYE_VERT_DECL, EYE_FRAG_DECL, EYE_FRAG_FN, EYE_SPLICES, EYE_MH, EYE_KEY_GLSL } from './eyeShade.js';
 
 export const SKIN_RULES = SKIN;
 
@@ -365,6 +365,7 @@ vec2 a6EyeUV(vec2 uv){
  vec3 dp1=gPx,dp2=gPy;vec2 du1=gUx,du2=gUy;
  vec3 dp2p=cross(dp2,N),dp1p=cross(N,dp1);float det=dot(dp1,dp2p);if(abs(det)<1e-20)return uv;
  vec3 Tu=dp2p*du1.x+dp1p*du2.x,Tv=dp2p*du1.y+dp1p*du2.y;
+ eyT=(Tu*uv.x+Tv*uv.y)/det; // (WP-EYES2: the iris's outward way here, for the key light's caustic: eyeShade.js eyKeyL)
  vec3 R=refract(-V,N,${f(1 / E.ior)});float hg=${f(E.depth)}*max(0.,1.-r*r);
  vec3 off=R*(hg/max(-dot(R,N),.25));
  vec2 d=vec2(dot(Tu,off),dot(Tv,off))/det;
@@ -452,6 +453,8 @@ const ME = SKIN.mhEye;
  * MakeHuman's eye material patched (its own material, the library's: no new one): the cornea shell's patch left out (a
  * clear shell drawn opaque hid the iris), the iris refracted as the head's own eyes' (its uv scaled to theirs), the
  * cornea's roughness over the iris and the limbal ring by the view's angle. → the patch's function (patchShader's).
+ * (WP-EYES2, FEAT-477) the key light on it as on the head's own eyes (eyeShade.js eyKeyL: the white's scattering, the iris's
+ * caustic), its uniforms (uEyK, uEyC) the figure's when operator/mhEyesTeeth.js hands them in (else off).
  */
 export function mhEyeShader(sh) {
   sh.uniforms.uA6 = A6_UNIFORM;
@@ -462,7 +465,7 @@ export function mhEyeShader(sh) {
       [
         '#include <common>',
         `#include <common>
-uniform vec4 uA6;${EYE_MH.decl}
+uniform vec4 uA6;${EYE_MH.decl}uniform vec4 uEyK;uniform vec4 uEyC;vec3 a6T=vec3(0.);${EYE_KEY_GLSL}
 // (A6) which of the texture's irises (uv middle), the uv about it in the head's own eyes' units (the iris's edge at ${f(E.iris)})
 vec2 a6Mid(vec2 uv){vec2 a=${v2(ME.irises[0])},b=${v2(ME.irises[1])};return dot(uv-a,uv-a)<dot(uv-b,uv-b)?a:b;}`,
       ],
@@ -473,14 +476,16 @@ vec2 a6Uv=vMapUv;float a6Er=9.;vec3 a6Nv=normalize(vNormal);
 {vec2 mid=a6Mid(vMapUv);vec2 q=(vMapUv-mid)*${f(k)};a6Er=length(q)/${f(E.iris)};
  if(uA6.y>1.5&&a6Er<1.12){vec3 Pv=-vViewPosition,V=normalize(vViewPosition);vec3 dp1=dFdx(Pv),dp2=dFdy(Pv);vec2 du1=dFdx(vMapUv),du2=dFdy(vMapUv);
   vec3 dp2p=cross(dp2,a6Nv),dp1p=cross(a6Nv,dp1);float det=dot(dp1,dp2p);
-  if(abs(det)>1e-20){vec3 Tu=dp2p*du1.x+dp1p*du2.x,Tv=dp2p*du1.y+dp1p*du2.y;vec3 R=refract(-V,a6Nv,${f(1 / E.ior)});
+  if(abs(det)>1e-20){vec3 Tu=dp2p*du1.x+dp1p*du2.x,Tv=dp2p*du1.y+dp1p*du2.y;a6T=(Tu*(vMapUv-mid).x+Tv*(vMapUv-mid).y)/det;vec3 R=refract(-V,a6Nv,${f(1 / E.ior)});
    vec3 off=R*(${f(E.depth)}*max(0.,1.-a6Er*a6Er)/max(-dot(R,a6Nv),.25));a6Uv+=clamp(vec2(dot(Tu,off),dot(Tv,off))/det,-.05,.05)*(1.-smoothstep(1.,1.12,a6Er));}}
  ${EYE_MH.uv}}
 vec4 sampledDiffuseColor=texture2D(map,a6Uv);
 diffuseColor*=sampledDiffuseColor;
 ${EYE_MH.red}
-if(uA6.y>.5){float nv=clamp(dot(a6Nv,normalize(vViewPosition)),0.,1.);float lr=(a6Er-1.)/${f(E.limbalWidth / E.iris)};diffuseColor.rgb*=1.-${f(E.limbal)}*exp(-lr*lr)*(.55+.45*(1.-nv));}`,
+if(uA6.y>.5){float nv=clamp(dot(a6Nv,normalize(vViewPosition)),0.,1.);float lr=(a6Er-1.)/${f(E.limbalWidth / E.iris)};diffuseColor.rgb*=1.-${f(E.limbal)}*exp(-lr*lr)*(.55+.45*(1.-nv));}
+vec4 a6K=uA6.y>1.5?eyKeyL(a6Nv,a6T,a6Er,.5):vec4(0.);vec3 a6KE=diffuseColor.rgb*a6K.rgb;diffuseColor.rgb*=1.-a6K.a;`,
       ],
+      ['#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=a6KE;'],
       ['#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nif(uA6.y>.5)roughnessFactor=mix(${f(E.scleraRough)},${f(E.corneaRough)},1.-smoothstep(1.,1.15,a6Er));`],
     ],
     'MakeHuman eye',

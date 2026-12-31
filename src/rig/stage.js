@@ -61,6 +61,7 @@ import { lightSource, hasWeaponLight, LIGHT_MOUNT } from '../ai/flashlight.js';
 import { senses as senseProfile, SENSES } from '../ai/perception.js';
 import { FlashlightPool } from '../render/flashlights.js';
 import { editorStage } from '../render/stage.js';
+import { parseDofParams, focalFov, DOF_RULES } from '../render/depthOfField.js';
 import SHADER_RULES from '../files/rules/shaderCompile.json' with { type: 'json' };
 import { programVariants } from '../render/programVariants.js';
 import { RigPointLight } from '../render/lightRig.js';
@@ -385,6 +386,7 @@ const HTML = `
   <div class="lab" data-id="stats">Skinned sculpt · 21 bones</div>
   <h1>Rig</h1>
   <label class="obj"><span class="lab">Object</span><select data-id="objSel" aria-label="Object to rig"></select></label>
+  <label class="obj" title="The stage's light: the game's sun and sky (as in the game), or a photographer's studio (a warm key, a soft fill, a rim, a neutral grey shade) for looking at a face"><span class="lab">Light</span><select data-id="lightSel" aria-label="The stage's light"><option value="sky">Game sky</option><option value="studio">Studio</option></select></label>
   <div class="sel" data-id="selBox">
     <div class="selrow"><b data-id="selName">Soldier 1</b><span data-id="selState">idle · 100 HP</span></div>
     <div class="hp"><i data-id="selHp"></i></div>
@@ -876,6 +878,11 @@ export function mountRig(root, opts = {}) {
   // flashes and the vehicles' lights. The figure looks here as he does in the game.
   const sv = editorStage().view({ pixelRatio: () => Math.min(devicePixelRatio, 1.5), shadow: { half: 17, near: 1, far: 50, at: [0, 0, 0], normalBias: 0.035 } });
   const renderer = sv.renderer;
+  // (WP-PORTRAIT: the depth of field, render/depthOfField.js: off unless the link asks (&dof=1, &fstop=, &focal=, &focus=) or a
+  // look bench shot's dof does (setLens); its autofocus on the nearest shown figure's eyes; &focal= sets the camera's fov: resize)
+  const rigLens = { ...parseDofParams(qs), figures: () => soldiers.filter((m) => m.fig?.group?.visible).map((m) => m.fig) };
+  if (rigLens.on == null) rigLens.on = !!DOF_RULES.pages.rig;
+  sv.dof = rigLens;
   stage.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
   // (WP-RIGLOAD, FEAT-372: its programs compiled in the background, the driver's threads, KHR_parallel_shader_compile: a
@@ -4593,6 +4600,16 @@ export function mountRig(root, opts = {}) {
   tg('tgFlameTr', (v) => ((squadOpts.flameTrooper = v), arrange('squad')));
   tg('tgUav', (v) => ((squadOpts.droneOperator = v), arrange('squad')));
 
+  /* ================= the stage's light (WP-FACELIGHT, FEAT-358) ================= */
+  // (the game's sky by default; Studio: render/stage.js setLighting, src/files/rules/studioLights.json; ?light=studio for one visit)
+  {
+    const lightSel = $('lightSel');
+    if (lightSel) {
+      lightSel.value = editorStage().setLighting(qs.get('light') ?? editorStage().lighting ?? 'sky');
+      lightSel.onchange = () => (lightSel.value = editorStage().setLighting(lightSel.value));
+    }
+  }
+
   /* ================= the Object drop-down ================= */
   let kind = 'human';
   const objSel = $('objSel');
@@ -5977,6 +5994,7 @@ export function mountRig(root, opts = {}) {
     sv.setSize(w, h);
     camera.aspect = w / h;
     camera.fov = w / h < 0.8 ? 52 : 36;
+    if (rigLens.focal) camera.fov = focalFov(rigLens.focal, camera.aspect);
     // the docks (the left one: the outliner or the overlay shown; the right one: the properties): the
     // picture moved over to the free part between them, the figure framed in it
     const F = viewFrame(w);
@@ -6280,10 +6298,30 @@ export function mountRig(root, opts = {}) {
     },
     /** The sculpt mode opened on the selected man (as the Body section's 🗿 Sculpt…): rig/sculptPanel.js's handle. */
     openSculpt: () => agentOpts?.openSculpt?.() ?? null,
+    /**
+     * (WP-PORTRAIT) The depth of field's lens: { on, fstop, focal (null: the camera's own fov), focus ('auto': the nearest
+     * figure's eyes, or m) } merged over it (the look bench's rig shots' dof: ui/lookBench.js). → the lens.
+     */
+    setLens(o = {}) {
+      Object.assign(rigLens, o);
+      if (o.focal !== undefined) resize();
+      return rigLens;
+    },
+    /** The lens and what the stage drew with this frame (focus, f-stop, focal, the largest blur; null when off). */
+    get lens() {
+      return { on: rigLens.on, fstop: rigLens.fstop, focal: rigLens.focal, focus: rigLens.focus, now: sv.dofNow ?? null };
+    },
     /** The blueprint view (FEAT-1: the film's blueprint style over this stage's picture) on or off. */
     setBlueprint(on = true) {
       sv.blueprint = !!on;
       return sv.blueprint;
+    },
+    /** (WP-FACELIGHT, FEAT-358) The stage's light: 'sky' (the game's, the default) or 'studio'. → the name in force. */
+    setLighting(name) {
+      const n = editorStage().setLighting(name);
+      const sel = $('lightSel');
+      if (sel) sel.value = n;
+      return n;
     },
   };
 }
