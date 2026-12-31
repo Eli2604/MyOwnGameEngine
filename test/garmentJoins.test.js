@@ -162,7 +162,9 @@ async function figure(outfit, looks = null, body = null) {
   if (body) f.setBody(presetBody(body));
   f.setOutfit(outfit);
   f.setLooks({ skin: 'light', hair: 'short', seed: 7, ...(looks ?? {}) });
-  f.play('idle', { fade: 0 });
+  // (from the clip's start: play() starts a looping clip at a random time, and the unarmed sailor's idle (his guard clip)
+  // moves his arms and the shirt's armholes with it: the seams' gap posed ran 1.16-1.23 cm over it, a run's result its luck)
+  f.play('idle', { fade: 0, restart: true });
   await settle(f, 6);
   await f.setHeadModel('ict');
   await settle(f, 6);
@@ -172,7 +174,13 @@ async function figure(outfit, looks = null, body = null) {
   return f;
 }
 const v3 = new THREE.Vector3();
+// (its skeleton's bone matrices brought up to now first, as the renderer does before it draws: his body close up is skinned
+// to a skeleton of its own (his digits' bones too), kept current, while his garments' (his own skeleton) were refreshed only
+// when something skinned them on the CPU, frames before: his body measured as he stands now against the shirt as he stood
+// then, his forearms and chest "through the shirt" by up to 1.5 cm at most of the clip's times, none at any once both were
+// current; the count flipped from run to run with the clip's random start)
 const posed = (m) => {
+  m.skeleton.update();
   const P0 = m.geometry.getAttribute('position').array, out = new Float32Array(P0.length);
   for (let i = 0; i < P0.length / 3; i++) v3.fromArray(P0, i * 3), m.applyBoneTransform(i, v3), v3.toArray(out, i * 3);
   return out;
