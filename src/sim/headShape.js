@@ -20,6 +20,7 @@
  *   shapeValues(face, ctx)       → { key: value } the head is built with (his own, his age's sagging, the seed's asymmetry)
  *   shapeKey(face, ctx)          → a short key ('' none)
  *   deformHead(H, spec, vals)    the moves on head-local positions H (spec: which vertices, the eyes, the landmarks) → H
+ *   shapePulls(vals, anchors, R), pullAt(Q, x, y, z, d, tmp)   the pulls made concrete; one's move at a point (added into d)
  *   teethShadeRgb(s)             the teeth's sRGB at slider s (-1..1)
  *   teethShadeOf(rgb)            the slider for an sRGB colour (the nearer of the two lines)
  */
@@ -114,8 +115,8 @@ function sidePull(P, s, anchors, v) {
   const k = v * (P.anti ? s : 1);
   return { c, sg, r, mv: [mv[0] * mx, mv[1], mv[2]], sc, rt: [rt[0], rt[1] * mx, rt[2] * mx], k, eyes: !!P.eyes };
 }
-/** One pull's move at p (added into d). */
-function pullAt(Q, x, y, z, d, tmp) {
+/** One pull's move at p (added into d; FEAT-476: operator/faceMarksFig.js's swelling too). */
+export function pullAt(Q, x, y, z, d, tmp) {
   let qx, qy, qz, g;
   if (Q.sg) {
     const n = segPoint(x, y, z, Q.c, Q.sg, tmp);

@@ -11,6 +11,7 @@ import { floorBelow, solidAt } from './brass.js';
 import { emit } from './events.js';
 import { simRandom } from './rng.js';
 import { bladeStroke } from './clothCut.js';
+import { faceBlow } from './faceMarks.js';
 
 /**
  * Close combat in the world (PLAN3 ES; the logic: ai/closeCombat.js): what a disarm, a kick, a
@@ -213,6 +214,9 @@ export function landClose(sim, att, def, res) {
     if (n) emit(w, { type: 'close', pos: att.p.slice(), time: now, kind: res.kind, hit: false, tore: n, by: att.name ?? null, name: `${M?.label ?? res.kind} – into the cloth: it tears` });
   }
   if (!res.hit) return out;
+  // (FEAT-476: a blow to his face, not blocked (a head kick, chain punches, a stomp on his head): a nosebleed, a split lip or a
+  // black eye by where it lands and how hard, sim/faceMarks.js)
+  if (!res.blocked && (M?.zone === 'head' || res.part === 'head')) faceBlow(def, { move: res.kind, force: (M?.dmg ?? res.dmg ?? 0) * Math.sqrt(strengthOf(att)), t: now });
   // (a chain of blows: the ones before the last heard too)
   for (let i = 0; i < (res.hits?.length ?? 1) - 1; i++) emit(w, { type: 'impact', pos: [def.p[0], def.p[1] + 1.5, def.p[2]], materials: ['flesh', 'flesh'], energy: 50, mass: 1.5, speed: 5, radius: 0.04, size: 0.3, time: now, kind: 'blow' });
   // the sound of it: a boot, a fist, a body driven down
