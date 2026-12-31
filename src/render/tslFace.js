@@ -407,9 +407,17 @@ export function faceSurface(U, b) {
     const vA = (pp, f) => vQ(pp.mul(f), f);
     // (the eye's refraction: the surface's derivatives, at the top: not inside a branch)
     const Nv = surfaceNormalView().toVar('tsl_fNv'), V = positionViewDirection, Pv = positionView;
-    const dp1 = dFdx(Pv).toVar('tsl_dp1'), dp2 = dFdy(Pv).toVar('tsl_dp2'), du1 = dFdx(vUV).toVar('tsl_du1'), du2 = dFdy(vUV).toVar('tsl_du2');
+    // (WP-WGSLDERIV: each declared, then assigned here: a var never assigned is only its value, written where it is first read,
+    // which may be inside a branch (WGSL allows derivatives in uniform control flow only); the assignment pins it here)
+    const dp1 = vec3(0).toVar('tsl_dp1'), dp2 = vec3(0).toVar('tsl_dp2'), du1 = vec2(0).toVar('tsl_du1'), du2 = vec2(0).toVar('tsl_du2');
+    dp1.assign(dFdx(Pv));
+    dp2.assign(dFdy(Pv));
+    du1.assign(dFdx(vUV));
+    du2.assign(dFdy(vUV));
     // (WP-SKINMAPS: the rest position's derivatives for the detail map's reads, at the top)
-    const gOx = dFdx(p).toVar('tsl_fgOx'), gOy = dFdy(p).toVar('tsl_fgOy');
+    const gOx = vec3(0).toVar('tsl_fgOx'), gOy = vec3(0).toVar('tsl_fgOy');
+    gOx.assign(dFdx(p));
+    gOy.assign(dFdy(p));
     const h = headL(p).toVar('tsl_h');
     const ax = abs(h.x).toVar('tsl_ax');
     const t = b.tone;

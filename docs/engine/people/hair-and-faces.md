@@ -4183,7 +4183,12 @@ result exactly. The procedural pores stay as the fallback.
 
 **WebGPU.** `render/tslSkin.js` has `skinMap` and `faceMap`, the same reads through TSL's `texture().grad()` and
 `normalGeometry`. `tslFace.js` calls `faceMap` after `regionPores`, and `tslFigure.js` calls `skinMap` on the body's
-bare skin. The procedural pores step aside there too.
+bare skin. The procedural pores step aside there too. The rest point's screen derivatives the reads use (`tsl_pgOx`,
+`tsl_pgOy` in tslFigure.js, `tsl_fgOx`, `tsl_fgOy` in tslFace.js, with the face's eye-refraction `tsl_dp1`..`tsl_du2`)
+are declared and then assigned at the fragment's top, before any branch (WP-WGSLDERIV): a TSL variable that is never
+assigned is only its value and is written where it is first read, which put their `dpdx` inside the skin's branch, and
+WGSL allows derivatives only in uniform control flow. The values are the same; `test/wgpu3f.test.js` checks the head's
+WGSL for any derivative or implicit-gradient read under a branch.
 
 **The cost.** The map adds one sampler, `uSkD`: the figure's program goes from 7 to 8 samplers (its own: 5 to 6 with
 three's environment, dfgLUT and bones; within `textureUnits.json` heaviestOwn 11). It adds three reads a skin pixel,
