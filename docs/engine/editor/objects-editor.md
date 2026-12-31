@@ -627,7 +627,8 @@ overlay's `compact` option: as high as its content, only its place remembered) (
   `step05-regions.glb` (or `edits/edited.glb`) with its `fix.json` and `state.json`. The shell comes in with a piece
   a region (skin, hair, each garment, shoes); paint, split, merge, rename (a piece's name says what it is: "skirt",
   "gown", "heeled sandals"), sculpt and rig it as any object; Physics › **Picture run** says where the run stopped and
-  what to fix, holds what it shows, height, sex, age and the garments (kind, cut, length, colour), and **💾 Save for the
+  what to fix, holds what it shows, height, sex, age and the garments (kind, cut, length, colour; a gown's or a skirt's
+  top, silhouette, slit, train and bodice, a heeled shoe's or a sandal's heel: WP-GOWN2), and **💾 Save for the
   script** writes `edits/edited.glb` (a region a piece) and `edits/edits.json` (with its person rig) into the run's
   folder (the dev server's `/__dev/picture-run`; else downloaded), then `--from <step>` carries on:
   [fixed by hand](../local-3d-generation.md#fixed-by-hand-at-any-step-and-just-the-object-feat-478-wp-gown).

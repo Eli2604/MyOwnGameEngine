@@ -50,7 +50,8 @@
   "shares": { "head": [0.03, 0.35], "trunk": [0.1, 0.65], "arms": [0.03, 0.4], "legs": [0.12, 0.6] },
   "feetMax": 0.12,
   "legsAlike": 0.03,
-  "weightSum": 0.001
+  "weightSum": 0.001,
+  "skirtLegs": { "_": "FEAT-478, WP-GOWN2: legs under a long skirt or a gown (objects/humanFit.js legsUnderSkirt): hips, knees, ankles at these shares of her height less the heel (lifted by it), hipsOver the hips bone over the hip joints; hipHalf, ankleHalf their half spread across (the ankles where the shell shows none); an ankle the shell shows: its points within ankleBand of the ankles height, while they spread no wider than maxSpread (not a hem); kneeFwd the knees ahead; the toe toe ahead of the ankle, toeY its height.", "hips": 0.53, "knees": 0.285, "ankles": 0.045, "hipsOver": 0.03, "hipHalf": 0.05, "ankleHalf": 0.045, "ankleBand": 0.02, "maxSpread": 0.2, "kneeFwd": 0.006, "toe": 0.08, "toeY": 0.012 }
  },
  "library": {
   "_": "--shell (WP-SHELLWORLD): the cleaned shell kept as a 📦 library entry so his agent points at it (person.agent.json looks.shell). A picture of the user's made into a mesh stays on this machine, as the other assets not to be shared (FEAT-369): dir (git-ignored local-assets/), its own index.json (format fireSim.projectObjects) and a folder an entry (<dir>/<id>/: entry.json, object.glb, lod1.glb, NOTES.txt), the dev server serving it to the editor (scripts/devObjects.mjs, /__dev/local-library/) beside the project's library; a --mock run keeps it in its own out folder. id: idPrefix/<name>-<hash of the file>. Its far version (the world's figure rung, render/shellFigure.js): the same points, its corners moved to the first point of cells farCellShare of its height (pictureSteps.js farKeep), grown 1.5 times at a time (at most 8) till its triangles are at most farTarget of the full mesh's, farShare its triangles' share of the full mesh's (the check), drawn below farPx on the screen as any object's LOD level. licence: what its entry says it is; tags and category as the library's pirate's.",
@@ -65,13 +66,14 @@
   "farPx": 120
  },
  "run": {
-  "_": "A run fixable by hand (FEAT-478, WP-GOWN; src/objects/pictureRun.js): after the size step the shell is written in the person's frame (metres, standing on y = 0, looking along +z) as regionsFile, its triangles split into named regions (each a primitive with its own material, the TRELLIS texture kept): skin, hair, each garment read, shoes; 📦 Objects imports it with a region a piece. A triangle's region: its middle seen in the picture (the subject's bounds over the mesh's height) and its colour nearest the skin's, the hair's or a garment's among those its height allows (hair above the shoulders; shoes below footTop of the height; a garment between its top and its hem, margin of the height either way); off the subject, or without the picture's pixels, by its height alone. Without the pose the heights are the average body's (fallback, shares of the height). colours: each region's colour in the editor when none was read. The editor's edits go into editsDir (editsFile: the garments, the rig, what it shows, height, sex and age; editedFile: the mesh as the editor exports it, its regions its pieces); fixFile says where a run stopped and what to fix; stateFile what --from needs (the picture, the pose, what it shows, the size).",
+  "_": "A run fixable by hand (FEAT-478, WP-GOWN; src/objects/pictureRun.js): after the size step the shell is written in the person's frame (metres, standing on y = 0, looking along +z) as regionsFile, its triangles split into named regions (each a primitive with its own material, the TRELLIS texture kept): skin, hair, each garment read, shoes; 📦 Objects imports it with a region a piece. A triangle's region: its middle seen in the picture (the subject's bounds over the mesh's height) and its colour nearest the skin's, the hair's or a garment's among those its height allows (hair above the shoulders; shoes below footTop of the height; a garment between its top and its hem, margin of the height either way); off the subject, or without the picture's pixels, by its height alone. Without the pose the heights are the average body's (fallback, shares of the height). colours: each region's colour in the editor when none was read. The editor's edits go into editsDir (editsFile: the garments, the rig, what it shows, height, sex and age; editedFile: the mesh as the editor exports it, its regions its pieces); fixFile says where a run stopped and what to fix; stateFile what --from needs (the picture, the pose, what it shows, the size). cutoutFile: a picture with a background, its subject cut out onto white first (WP-GOWN2), what TRELLIS and the readings then take.",
   "regionsFile": "step05-regions.glb",
   "stateFile": "state.json",
   "fixFile": "fix.json",
   "editsDir": "edits",
   "editsFile": "edits.json",
   "editedFile": "edited.glb",
+  "cutoutFile": "input-cutout.png",
   "footTop": 0.055,
   "margin": 0.03,
   "fallback": { "eyes": 0.936, "shoulders": 0.818, "hips": 0.53, "knees": 0.285, "ankles": 0.045 },
