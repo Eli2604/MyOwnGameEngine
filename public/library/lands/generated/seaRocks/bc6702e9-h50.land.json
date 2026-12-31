@@ -1,0 +1,192 @@
+{
+ "format": "fireSim.land",
+ "version": 1,
+ "model": "seaRocks",
+ "params": {
+  "width": 100,
+  "depth": 80,
+  "seaLevel": 9,
+  "land": 12,
+  "deep": 7,
+  "slope": 30,
+  "pillarX": -18,
+  "pillarZ": 14,
+  "pillarRadius": 4,
+  "pillarHeight": 13,
+  "wallX": 20,
+  "wallZ": 18,
+  "wallLength": 30,
+  "wallThick": 3,
+  "wallCrest": 3.5,
+  "causeway": true,
+  "causewayHeight": 0.6,
+  "seed": 4
+ },
+ "h": 0.5,
+ "columns": [
+  {
+   "shape": "columns",
+   "x0": -50,
+   "z0": -40,
+   "cell": 0.5,
+   "nx": 200,
+   "nz": 160,
+   "material": "beachSand",
+   "color": [
+    0.76,
+    0.69,
+    0.52
+   ],
+   "variation": 0.06,
+   "anchored": true
+  },
+  {
+   "shape": "columns",
+   "x0": -50,
+   "z0": -40,
+   "cell": 0.5,
+   "nx": 200,
+   "nz": 160,
+   "material": "soil",
+   "color": [
+    0.3,
+    0.24,
+    0.16
+   ],
+   "variation": 0.06,
+   "anchored": true
+  },
+  {
+   "shape": "columns",
+   "x0": -50,
+   "z0": -40,
+   "cell": 0.5,
+   "nx": 200,
+   "nz": 160,
+   "material": "grass",
+   "color": [
+    0.32,
+    0.42,
+    0.2
+   ],
+   "variation": 0.06,
+   "anchored": true,
+   "moisture": 0.4
+  },
+  {
+   "shape": "columns",
+   "x0": -50,
+   "z0": -40,
+   "cell": 0.5,
+   "nx": 200,
+   "nz": 160,
+   "material": "hillRock",
+   "color": [
+    0.36,
+    0.34,
+    0.31
+   ],
+   "variation": 0.12,
+   "anchored": true
+  },
+  {
+   "shape": "columns",
+   "x0": -50,
+   "z0": -40,
+   "cell": 0.5,
+   "nx": 200,
+   "nz": 160,
+   "material": "concrete",
+   "color": [
+    0.6,
+    0.6,
+    0.58
+   ],
+   "variation": 0.06,
+   "anchored": true
+  },
+  {
+   "shape": "columns",
+   "x0": -50,
+   "z0": -40,
+   "cell": 0.5,
+   "nx": 200,
+   "nz": 160,
+   "material": "stone",
+   "color": [
+    0.5,
+    0.48,
+    0.44
+   ],
+   "variation": 0.06,
+   "anchored": true
+  }
+ ],
+ "arrays": [
+  {
+   "at": "columns.0.lo",
+   "type": "f32",
+   "n": 32000
+  },
+  {
+   "at": "columns.0.hi",
+   "type": "f32",
+   "n": 32000
+  },
+  {
+   "at": "columns.1.lo",
+   "type": "f32",
+   "n": 32000
+  },
+  {
+   "at": "columns.1.hi",
+   "type": "f32",
+   "n": 32000
+  },
+  {
+   "at": "columns.2.lo",
+   "type": "f32",
+   "n": 32000
+  },
+  {
+   "at": "columns.2.hi",
+   "type": "f32",
+   "n": 32000
+  },
+  {
+   "at": "columns.3.lo",
+   "type": "f32",
+   "n": 32000
+  },
+  {
+   "at": "columns.3.hi",
+   "type": "f32",
+   "n": 32000
+  },
+  {
+   "at": "columns.4.lo",
+   "type": "f32",
+   "n": 32000
+  },
+  {
+   "at": "columns.4.hi",
+   "type": "f32",
+   "n": 32000
+  },
+  {
+   "at": "columns.5.lo",
+   "type": "f32",
+   "n": 32000
+  },
+  {
+   "at": "columns.5.hi",
+   "type": "f32",
+   "n": 32000
+  },
+  {
+   "at": "built",
+   "type": "json",
+   "n": 35
+  }
+ ]
+}

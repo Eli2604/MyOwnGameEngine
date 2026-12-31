@@ -1,0 +1,126 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "beach",
+ "label": "Beach (wet strand, dry sand, dunes with marram, driftwood; the sea along its +Z edge)",
+ "about": "A stretch of sandy shore: the wind blows its dry sand (sim/sand.js), not the wet strand",
+ "shape": {
+  "kind": "land",
+  "note": "Its ground and features are a land file per parameter set and voxel size (public/library/lands/generated/, src/files/landFiles.js), baked by tools/authoring/landFiles.mjs from its generator (tools/authoring/lands/); WP-MODELFILES7."
+ },
+ "params": {
+  "length": {
+   "value": 30,
+   "min": 6,
+   "max": 160,
+   "step": 0.5,
+   "label": "Length along the shore, X (m)"
+  },
+  "depth": {
+   "value": 26,
+   "min": 8,
+   "max": 80,
+   "step": 0.5,
+   "label": "Depth from the land to the sea, Z (m)"
+  },
+  "seaLevel": {
+   "value": 1.5,
+   "min": 0.3,
+   "max": 6,
+   "step": 0.1,
+   "label": "Sea level (m above its base)"
+  },
+  "offshore": {
+   "value": 4,
+   "min": 0,
+   "max": 20,
+   "step": 0.5,
+   "label": "Sea floor beyond the waterline (m)"
+  },
+  "strand": {
+   "value": 4,
+   "min": 1,
+   "max": 15,
+   "step": 0.5,
+   "label": "Wet strand (m)"
+  },
+  "dry": {
+   "value": 6,
+   "min": 1,
+   "max": 30,
+   "step": 0.5,
+   "label": "Dry beach (m)"
+  },
+  "dunes": {
+   "value": 7,
+   "min": 0,
+   "max": 30,
+   "step": 0.5,
+   "label": "Dunes (m)"
+  },
+  "duneHeight": {
+   "value": 1.2,
+   "min": 0,
+   "max": 4,
+   "step": 0.1,
+   "label": "Dune height (m)"
+  },
+  "marram": {
+   "value": 0.45,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "Marram grass on the dunes (share)"
+  },
+  "driftwood": {
+   "value": 1,
+   "min": 0,
+   "max": 4,
+   "step": 0.5,
+   "label": "Driftwood (how much)"
+  },
+  "sea": {
+   "value": true,
+   "label": "The sea beyond it (the world has a sea at its level)"
+  },
+  "seed": {
+   "value": 3,
+   "min": 1,
+   "max": 999,
+   "step": 1,
+   "label": "Random seed"
+  },
+  "rows": {
+   "value": 0,
+   "min": 0,
+   "max": 6,
+   "step": 1,
+   "label": "Dunes shaped by the wind: rows of them (0: a low bank, marram as turf)"
+  },
+  "blowout": {
+   "value": true,
+   "label": "A blow-out through the first dune (with rows)"
+  },
+  "paths": {
+   "value": 1,
+   "min": 0,
+   "max": 4,
+   "step": 1,
+   "label": "Paths through the dunes (with rows)"
+  },
+  "bars": {
+   "value": 0,
+   "min": 0,
+   "max": 2,
+   "step": 1,
+   "label": "Sand banks under the shallows (1: a bar offshore; 2: and a ridge close in)"
+  },
+  "tideLine": {
+   "value": 1,
+   "min": 0,
+   "max": 3,
+   "step": 0.25,
+   "label": "Shells and wrack along the tide line (how much)"
+  }
+ }
+}

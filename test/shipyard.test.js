@@ -5,7 +5,7 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { addFrigate, stepFrigates } from '../src/vehicles/ship/frigateWorld.js';
 import { addShipyard, stepShipyards, SHIP_SPOTS, YARD } from '../src/world/transport/sea/shipyard.js';
 import { damageOf, damageState } from '../src/vehicles/ship/damage.js';
-import { DOCKS, FRIGATE, FRIGATE_AT, SEA_Y, VILLAGE, dragonIsleHeight, onRoad } from '../src/models/fantasyIsland.js';
+import { DOCKS, FRIGATE, FRIGATE_AT, SEA_Y, VILLAGE, dragonIsleHeight, onRoad } from '../tools/authoring/lands/dragonIsle.js';
 import { docksLayout } from '../src/models/docksLayout.js';
 import { buildDocks, buildDockPiece } from '../src/render/docks.js';
 import { VillageDrawing } from '../src/render/villageDrawing.js';

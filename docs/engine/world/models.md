@@ -321,9 +321,52 @@ in code follow in later stages
 
 **Terrain features**: the cenote is no model of its own either: a terrain feature stamped into the island's ground
 as it is built (`src/world/gen/terrain/cenote.js` `cenoteStamp(feature, …)`, the island's record from its parameters
-`models/island.js cenoteFeature`), its shape's numbers in `src/files/rules/cenote.json` (sim/cenote.js reads the
-stair's width there: its layering exception is gone). When the island's land becomes a file (a later stage), the
-record is what its land data keeps.
+`tools/authoring/lands/island.js cenoteFeature`), its shape's numbers in `src/files/rules/cenote.json` (sim/cenote.js reads the
+stair's width there: its layering exception is gone). Since stage 7 the island is a land file (below): its file keeps
+the record and the passage's exit, and the carves are made again from them (`cenoteCarves`).
+
+## Land files: the lands are files too
+
+Stage 7 of the code-to-files work (WP-MODELFILES7, round 419): the lands the scenes place (the **island** with its
+waterfall, canal, pond and cenote; the **camp island** with its beach; the **beach**; the rocky coast **seaRocks**; the
+**wreck coast**; the dragon isle's windows, **fantasyLand**) are model files of shape `{ kind: 'land' }`
+(`public/library/models/<model>.json`: label and parameters) whose ground and features are a **land file** per
+parameter set and voxel size, `public/library/lands/generated/<model>/<hash>-h<cm>.land.json` and `.land.bin`, listed in
+that folder's `index.json`. Their generators are authoring code now (`tools/authoring/lands/`: island.js, islandFall.js,
+campIsland.js, beach.js, seaRocks.js, wreckCoast.js, dragonIsle.js), run by `tools/authoring/landFiles.mjs`; the engine
+lays a land from its file (`src/world/gen/terrain/landFile.js` `layLand`), `src/files/landFiles.js` reads the files and
+`src/models/landModel.js` makes them models.
+
+A land file holds what its generator built:
+
+- **cells**: the ground as a column per cell, in the generator's order: the cells' corners (`xs`, `zs`), per cell its
+  column's bottom and top and up to two water tops (a pond's, a river's) as worked out (float64, kept as the bits'
+  difference from the cell before, or from the top less the shell for the bottom: smooth fields deflate well), its kind
+  (an index into `kinds`: material, colour, which channels the cell's noise is added to, variation, a sward of grass over
+  soil) and, for a kind that `blend`s a beach's bands (the wet strand into the dry sand into the dunes), its two fades.
+  The cell's noise is the build's rng drawn once per cell (the islands) or a hash of the cell's place (the beach), as
+  the generator made it, so the colours are the generator's to the bit. What stands on a cell (marram, driftwood) is laid
+  after it.
+- **columns**: height-field prims (the coasts, the dragon isle's windows) as they were (float32).
+- **prims**: the rest (a pier, a hut, a waterfall's rock): plain data; `{ "@cenote": k }` for the carves of its k-th
+  cenote (`cenoteCarves` from its record and exit: a shaft and a passage cut by tests), `{ "@boat": { params, at, index } }`
+  for a moored rowing boat (`models/rowBoat.js placeRowBoat`: its hull is cut by a test too).
+- **built**: what else the generator returned (the sea, portals, floats, the spawn, rivers, the cenote's record and its
+  fish, a beach's small things).
+
+The arrays are in the `.bin` (deflated; their table `arrays` in the JSON: `i16d`, `u8`, `f32`, `f64`, `f64x`, `f64r`,
+`json`). Laid again from what was written the prims are the generator's, number for number: the authoring tool checks
+every file as it writes it. The files are made for the scenes' placements (each at its world's voxel size), the sets
+the tests build, and each land's defaults (at the voxel size its scenes use most). **A parameter set with no file lays
+nothing**: the editor's file line says so and gives the command (`node tools/authoring/landFiles.mjs <model>`); a world
+built finer or coarser (Graphics › voxel scale) takes the file of its parameters made at the nearest voxel size, its
+cells that size. The page reads a scene's land files before it builds it (main.js, sim/prebuild.worker.js:
+`loadSceneLands`); node reads a file when it is asked for.
+
+Not land files (the reasons in [code-to-files.md](../../plans/history/code-to-files.md#stage-7-the-lands-round-419-wp-modelfiles7)):
+the reef and the dunes (terrain brushes and characters shaping any painted ground), the archipelago (the drawn sea floor
+round a scene's places, from the scene's own list of islands) and the Port city's coast (its surface read live by the
+rails and the sea: a later stage).
 
 ## Layouts with parameters: a library object for any value
 

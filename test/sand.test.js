@@ -5,9 +5,9 @@ import { SCENARIOS, cloneScene } from './scenes.js';
 import { stepSand, sandAt, sandFlux, sandThreshold, frictionSpeed, thresholdWind, SAND } from '../src/sim/sand.js';
 import { PuddleField } from '../src/sim/rainPuddles.js';
 import { MATERIALS } from '../src/sim/materials.js';
-import { campIslandLayout } from '../src/models/campIsland.js';
+import { campIslandLayout } from '../tools/authoring/lands/campIsland.js';
 import { CAMP_ISLAND_TERRAIN, CAMP_ISLAND_CENTRE } from './campIslandFrame.mjs';
-import { beachGround } from '../src/models/beach.js';
+import { beachGround } from '../tools/authoring/lands/beach.js';
 
 const LONG = { timeout: 10 * 60 * 1000 };
 

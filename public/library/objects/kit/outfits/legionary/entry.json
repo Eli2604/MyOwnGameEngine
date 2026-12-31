@@ -104,5 +104,7 @@
   "wants": [
    "kit/headgear/galea"
   ]
- }
+ },
+ "thumbFile": "thumb.webp",
+ "thumbRev": 0
 }

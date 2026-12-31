@@ -95,5 +95,7 @@
   "wants": [
    "kit/headgear/headband"
   ]
- }
+ },
+ "thumbFile": "thumb.webp",
+ "thumbRev": 0
 }

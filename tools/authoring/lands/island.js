@@ -1,10 +1,10 @@
 import { islandFall } from './islandFall.js';
-import { cenoteStamp } from '../world/gen/terrain/cenote.js';
-import { tuned } from '../rig/rigTuning.js';
+import { cenoteStamp } from '../../../src/world/gen/terrain/cenote.js';
+import { tuned } from '../../../src/rig/rigTuning.js';
 // (the cenote's weather tuning: the rain its table holds, mm; sim/cenote.js CENOTE_WX, public/examples/rigs/cenote.rig.json)
 const CENOTE_WX = tuned('cenote#cenote');
-import { placeRowBoat } from './rowBoat.js';
-import { LANDS } from './fantasyIsland.js';
+import { placeRowBoat } from './boats.js';
+import { LANDS } from './dragonIsle.js';
 
 /**
  * An island in the sea: sandy shores, grassy slopes, two hills (rocky tops),

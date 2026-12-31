@@ -1,4 +1,3 @@
-import { LANDS } from './fantasyIsland.js';
 import { RIVER, ridgeRise, bedRise, CROSSING, STATION, TRACK } from '../world/transport/rail/plan.js';
 import COAST from '../../public/examples/scenes/portCity/coast.json' with { type: 'json' };
 
@@ -247,6 +246,11 @@ export function drawnHeight(x, z) {
   return d < 6 ? LAND - (d / 6) * 18 : -14 - Math.min(40, (d - 6) * 0.08);
 }
 
+/**
+ * The lands drawn by their functions (models/archipelago.js: a land with no heightmap file, files/landMaps.js): the Port
+ * city's coast. (The dragon isle's is a map file; its functions an authoring tool, tools/authoring/lands/dragonIsle.js.)
+ */
+export const LANDS = {};
 // (a land of the archipelago's: models/archipelago.js draws it round the place you are in)
 LANDS.portCoast = { height: drawnHeight, road: () => false, drawn: (x, z) => portSurface(x, z).y };
 
@@ -256,7 +260,7 @@ const MAT = Object.fromEntries(Object.entries(COAST.materials).map(([k, m]) => [
  * A window of the port's coast, as ground: a place's share of it in voxels (columns from the
  * surface down, a shell of them; down to the place's floor along a quay or a retaining wall).
  * Put it at (h/2, h/2) in its place with wx/wy/wz the world position of that point a voxel up
- * (as fantasyLand, models/fantasyIsland.js); it covers width × depth from there. The water: no
+ * (as fantasyLand, tools/authoring/lands/dragonIsle.js); it covers width × depth from there. The water: no
  * voxels at all (deep: the sea drawn over it, render/ocean.js).
  */
 export const portLand = {

@@ -29,6 +29,11 @@
  * coat), its cloth preset the rules' (src/files/rules/headCloth.json presets[animalHead.cloth]).
  *
  *   animalHeadModel(entry, o)      → Promise of that head's three group (null: not an animal head)
+ *
+ * The other objects made by their design with no model file (FEAT-270, FEAT-303, WP-DESIGNTHUMBS: the head presets, the ICT
+ * head, teeth, tongues, the outfits, the figure, the water wheel, the frigate's cabin light) are built as human.html builds
+ * them and framed so the whole of each shows (a head its head, teeth and a tongue the open mouth, an outfit the whole
+ * figure): editor/designedThumb.js designedPlan, designedScene, its numbers the rules' `designed`.
  */
 import * as THREE from 'three';
 import RULES from '../files/rules/objectThumbs.json' with { type: 'json' };
@@ -246,6 +251,23 @@ export async function drawObject(id, rules = RULES) {
   const E = await modelStore().get(id).catch(() => null);
   // (an animal head: its own builder, its model file too when it names one, not the plain imported model)
   if (E?.animalHead) return editorStage().thumb(await animalHeadModel(E), thumbOptions({ rules }));
+  // (made by its design with no model file: a head preset, the ICT head, teeth, a tongue, an outfit, the figure, the water
+  // wheel, the cabin light, built as human.html builds it and framed so the whole of it shows: editor/designedThumb.js)
+  if (E?.design?.from) {
+    const { designedPlan, designedScene } = await import('./designedThumb.js');
+    const plan = designedPlan(E);
+    if (plan) {
+      const S = await designedScene(E, plan);
+      const R = S.rules ?? rules;
+      const o = thumbOptions({ rules: R });
+      if (S.box) o.frame = (_b, aspect) => thumbFrame(S.box, aspect, R);
+      try {
+        return await editorStage().thumb(S.group, o);
+      } finally {
+        S.dispose?.();
+      }
+    }
+  }
   const own = E?.main === null || (E && !(E.files ?? []).length) ? null : await loadImportedModel(id);
   const designed = E ? designedModel(E) : null;
   let g = E ? await composedModel(E, own, (pid) => loadImportedModel(pid)) : own;

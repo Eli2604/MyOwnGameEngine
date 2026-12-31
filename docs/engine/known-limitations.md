@@ -6,6 +6,19 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## People
 
+- **The pirate's bandana, baldric and earring** (FEAT-361, WP-PIRATEKIT; [the pirate's kit](people/clothes-and-kit.md#the-pirates-bandana-baldric-and-earring-wp-piratekit)):
+  - Under the bandana his scalp's hair (its cards, the clump, the close strands) is not drawn at all, not pressed under the
+    cloth: hair that would show below its hem (sideburns, the nape) is gone too; a long groom's chains still hang from
+    his head below it.
+  - The bandana is draped on the drape's head (an ellipsoid) and only pushed out of his own ICT head in the fit, never
+    taken in: on a smaller head it stands a little off. It is fitted only when he is near and bare (the fit's rung);
+    further off the drape's is drawn. Where its crown seam turns down the back of his head the cloth tents by up to
+    about 1.5 cm.
+  - Only the bandana and the baldric are snug (`headCloth.snug`): a hood (the wizard's, the ninja's) still stands off his
+    head by every layer of his trunk.
+  - The baldric holds no sword of its own: a scabbard hangs at his left hip only when his kit carries a blade.
+  - The seat's back panels are kept apart in the drape and the fit; the close rung's live cloth starts from that and is
+    not held apart while it moves.
 - **Marks on the face** (FEAT-476, WP-FACEMARKS; [marks on the face](people/weather-and-harm.md#marks-on-the-face)):
   - No move is an elbow or a head butt yet: the rules' `elbow` and `headButt` spots are used by a move named with them
     (none in ai/melee.js, ai/closeCombat.js or ai/martialArts.js today).
@@ -759,6 +772,18 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The strands' overlay of a long beard does not swing** with its locks (it follows the head and the neck by height, as before); the scalp's overlay rides its locks. The beard's cards keep the shader's whole wind bend on top of their locks' swing (the scalp's cards keep `flowOnChains` of it). (WP-HAIRCHAINS)
 - **A scalp rig always has the locks' bones** (16 chains × 4 links after the ring's 60, also for long hair with no locks), so a rig's bone count never changes when its hair is grown again; the bones of no lock stay still. (WP-HAIRCHAINS)
 
+## Pictures of the objects made by their design (FEAT-270, FEAT-303, WP-DESIGNTHUMBS)
+
+- **A teeth set's or tongue set's picture is framed by a fixed place on the head** (src/files/rules/objectThumbs.json
+  `designed.frames.mouth.at`: the head joint plus a few cm up and forward, in the head's frame), not by the mouth's own
+  mesh: a head preset whose mouth sits elsewhere would be framed off centre. The bake's pictures show it; the numbers
+  are in the rules.
+- **The frigate's cabin light is pictured as its gallery lights alone** (three panes of her lit cabin glass and their
+  gilt mullions, as render/frigateHull.js lays them), not the stern they sit in: the object is the light's schedule, it
+  has no shape of its own.
+- **The water wheel is pictured without its piers and flume**: they are hidden voxels laid from its axle by its model
+  file (public/library/models/waterWheel.json), which the picture page does not evaluate; the wheel and its axle show.
+
 ## Shaders compiled once
 
 - **The first open on a new browser profile, or after a browser, GPU driver or Windows graphics update, still compiles
@@ -1037,10 +1062,16 @@ creatures' zones have their own lines under [People](#people).
   the object's Parameters say *needs a bake* with the command (`node tools/authoring/primFiles.mjs <model>`), which
   runs the old builder from git for the sets the saved scenes place, from a shell. A file-driven builder (data and a
   generic builder) would lift this; for the catacombs' seeded grid it is a later stage. (WP-MODELFILES)
-- **The island's land is still built from its parameters at load**: the cenote is a terrain feature with its numbers
-  in src/files/rules/cenote.json, but its record is worked out from the island's scene parameters each time the world
-  is built, not read from a land file; the island's land as a file (heights and its features) is a later stage of
-  WP-MODELFILES. (WP-MODELFILES)
+- **A land with settings no file was made for lays nothing** (WP-MODELFILES7, the lands as land files): the island,
+  the camp island, a beach, the coasts and the dragon isle's windows are a land file per parameter set and voxel size;
+  a new set (another size, another seed) needs `node tools/authoring/landFiles.mjs <model>` run from a shell (the
+  editor cannot bake one; its file line says so). The seed is one of the parameters: a land's rng is baked for each
+  seed a scene uses, not for any seed. A world built at another voxel size (Graphics › voxel scale) takes the file made
+  at the nearest size: its cells that size, voxelized at the world's (blockier ground when finer). (WP-MODELFILES7)
+- **The land files are float64 for the levels and the beach's fades** (so a land laid from its file is its generator's
+  to the bit): 1.8 MB for the 26 files (the dunes' beach 360 KB, the shakeSea beach 230 KB, the carrier's camp island
+  170 KB, an island 50–130 KB, a coast or a window of the dragon isle 1–25 KB), each read only with the scene that
+  places it. (WP-MODELFILES7)
 - **A model file's hooks are a fixed set** (portalsTo, points, units, with, record: models/fileModel.js): a behaviour
   none of them describes still needs a hook added there (generic, for any model), not a model's own code. (WP-MODELFILES)
 - **A label that lists options is written out in its file**: the sitter's "Expressions in turn (calm, strain, …)" names

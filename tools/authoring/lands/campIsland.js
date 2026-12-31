@@ -1,4 +1,4 @@
-import { placeRowBoat } from './rowBoat.js';
+import { placeRowBoat } from './boats.js';
 import { beachGround, beachColor, beachDressing, BEACH } from './beach.js';
 
 /**

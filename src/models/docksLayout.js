@@ -1,6 +1,6 @@
 /**
  * The docks' layout (the Fantasy world's frigate lies alongside: the Fantasy world's file; its ground is the land's:
- * models/fantasyIsland.js DOCKS). Not a model (WP-MODELFILES6A: the docks' model is its file, public/library/models/docks.json,
+ * tools/authoring/lands/dragonIsle.js DOCKS). Not a model (WP-MODELFILES6A: the docks' model is its file, public/library/models/docks.json,
  * which names docksLayout as a maker, models/shapeModel.js; this was models/docks.js). One layout (`docksLayout`) shared by
  * the voxels (the model file), the drawing (render/docks.js: the quay's walls and paving, bollards, cranes,
  * the slip with a hull in frame on the stocks, the sawpit, timber, the steam box, the rope walk,

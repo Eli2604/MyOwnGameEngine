@@ -117,6 +117,7 @@ import { loadObjectFiles, worldObjectFiles } from './render/objectFiles.js';
 import { coverFilesReady } from './render/coverFigures.js';
 import { loadBuildingFiles } from './models/buildingFile.js';
 import { loadCityFiles, cityFilesReady, cityFiles } from './models/cityBuilding.js';
+import { landsReady, loadSceneLands } from './files/landFiles.js';
 import { fileShapesSettled } from './render/fileShapes.js';
 import { filesPending as fileReadsPending } from './render/fileModels.js';
 import { figuresPending } from './objects/figureCache.js';
@@ -1057,6 +1058,8 @@ function useSolver(s) {
 function load(desc, fresh = true) {
   // (its city buildings' files read first: a scene opened by a way that did not read them waits for them, models/cityBuilding.js)
   if (!cityFilesReady(desc)) return loadCityFiles(desc).then(() => load(desc, fresh));
+  // (and its lands' files: the islands, beaches and coasts, FEAT-200 stage 7, files/landFiles.js)
+  if (!landsReady({ ...desc, voxelScale: state.voxelScale })) return loadSceneLands({ ...desc, voxelScale: state.voxelScale }).then(() => load(desc, fresh));
   // the scene before it left: every sound it started stopped and let go (audio/sceneSound.js: the
   // SoundScape, the voices over it, the radio and its speech), whatever started them
   sceneSound.leave(fresh ? 'scene left' : 'restart');

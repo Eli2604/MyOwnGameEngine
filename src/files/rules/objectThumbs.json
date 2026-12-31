@@ -24,5 +24,22 @@
     "_": "The Open dialog's pictures drawn for objects without a picture file: at most this many loading at once, started when the tile is this near the view.",
     "concurrent": 2,
     "rootMarginPx": 200
+  },
+  "designed": {
+    "_": "FEAT-270, FEAT-303 (WP-DESIGNTHUMBS): the objects made by their design with no model file, built by the picture page as human.html builds them (src/editor/designedThumb.js). looks: the figure's looks under a head preset, the ICT head, teeth, a tongue, an outfit or the bare figure (human.html's man with no person of his own); seed: an outfit's choices' seed (human.html's first figure's). settle: the figure stepped (dt s a step, a frame each) until his head, hair and clothes are in (minFrames at least), then afterFrames more; maxSec at most (then pictured as he is). frames: what the camera frames: whole (the region box of operator/anatomyLayers.js anatomyRegionBox 'whole', grown by pad m all round), head (its 'head' region), mouth (a box of half sizes half (m) round the head joint plus at (m, in the head's frame: up, forward)); dir: the view's direction (x right, y up, z his front); margin, minElevationDeg (and any other of the top level's framing numbers) over the top level's. mouth: the pose the mouth view holds (operator/faceAnim.js: jaw open 0..1, the tongue up and out -1..1, as human.html's &jaw and &tongue): teeth sets open-mouthed, tongue sets with the tongue out. wheel: the water wheel's numbers its entry's parameters do not give (its model file's defaults, public/library/models/waterWheel.json paddles, paddleDepth) and its axle's lift over the wheel's radius (undershot). cabinLight: the frigate's great cabin windows (render/frigateHull.js gallery light: its panes, their size and spacing m, the gilt mullion beside each), lit at the frigate's night intensity (render/frigate.js).",
+    "looks": { "person": false, "skin": "light", "hair": "short", "hairColour": "#3b2a1a", "seed": 7 },
+    "seed": 7,
+    "settle": { "dt": 0.0167, "minFrames": 6, "afterFrames": 3, "maxSec": 45 },
+    "frames": {
+      "whole": { "dir": [0.55, 0.22, 1], "margin": 1.06, "pad": 0.06 },
+      "head": { "dir": [0.5, 0.12, 1], "margin": 1.02, "minElevationDeg": 4 },
+      "mouth": { "dir": [0.18, 0.06, 1], "margin": 1.02, "minElevationDeg": 2, "at": [0, 0.005, 0.095], "half": [0.05, 0.04, 0.035] }
+    },
+    "mouth": {
+      "teeth": { "jaw": 0.8, "tUp": 0, "tOut": 0 },
+      "tongue": { "jaw": 0.7, "tUp": 0, "tOut": 0.85 }
+    },
+    "wheel": { "paddles": 12, "paddleDepth": 0.32, "lift": 0.04 },
+    "cabinLight": { "panes": 3, "pane": [0.4, 0.75, 0.02], "pitch": 0.55, "mullion": [0.06, 0.85, 0.04], "lit": 2.1 }
   }
 }

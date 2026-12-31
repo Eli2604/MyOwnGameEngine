@@ -301,7 +301,7 @@ docks, the captain will leave the ship to get builders at the shipyard to come a
 And for a film's opening, the frigate at a proper dock of a harbour town, her captain on the quay
 with his papers.
 
-- **The docks** (models/fantasyIsland.js `DOCKS`, models/docks.js, render/docks.js): a stone quay
+- **The docks** (tools/authoring/lands/dragonIsle.js `DOCKS`, models/docks.js, render/docks.js): a stone quay
   51 × 15 m built out over the shoal north of the frigate's berth (the land's own ground: level,
   upright sides, flagged apron, a sawpit sunk in the yard), a causeway and a gravel road from the
   village square down to it, signposts both ways; the frigate's place moved and widened to hold it
@@ -358,7 +358,7 @@ moves on, heavily damaged, it crashes into a rock formation at an island. And yo
 day with better weather. And then the game starts."*
 
 - **`?scenario=intro`** (src/intro/introScene.js): the Fantasy world, with **Wreck Point** added (a
-  small rocky islet out at sea south-west of the isle: models/wreckCoast.js, a beach, a headland, a
+  small rocky islet out at sea south-west of the isle: tools/authoring/lands/wreckCoast.js, a beach, a headland, a
   reef of rock stacks with a ledge 1.5 m under the sea) and the British cruiser taken out of the
   frigate's place. Also the Movie panel's **▶ Play intro**, the showcase card, `&beat=` to
   start at a beat and `&beatAt=` that far into it (stills).
@@ -381,7 +381,7 @@ day with better weather. And then the game starts."*
   held while the film plays far off its grid or where nothing burns); `F.clothOff`
   (src/vehicles/ship/frigateWorld.js: a ship's sails flat panels near the camera); the `gentleman` outfit
   (operator/rig.js: a coat to the knee, a waistcoat, a stock, breeches, stockings, buckled shoes, a
-  tricorne or a round hat); models/wreckCoast.js (with a ground `shell`: a cheap place); main.js
+  tricorne or a round hat); tools/authoring/lands/wreckCoast.js (with a ground `shell`: a cheap place); main.js
   keeps the camera's nearness from switching places while a film plays.
 - **Cost** (node, ms a step, all in): docks 30–34, departure 24, night 5–8, pirates 8–9, kraken 7–11,
   wreck 5–10, morning 5–11; the film (~5½ min) runs in ~25 s.
@@ -534,7 +534,7 @@ and water spraying into the pond from a sculpted wall."* and *"The castle has a 
 can be lowered or raised, and towards the bridge a pathway exists which has at both sides japanese
 cherry trees."*
 
-- **The castle turned** to face north up a spur of its hill (models/fantasyIsland.js
+- **The castle turned** to face north up a spur of its hill (tools/authoring/lands/dragonIsle.js
   `CASTLE_APPROACH`, `castleApproach`; src/fantasyWorld.js `CASTLE_TURN`, `CASTLE_AT`, `castleXZ`);
   its place widened north (origin z 23 → 8, 47 m deep), the road rerouted round the hill and up the
   spur; a ditch cut across the spur before the gate.
@@ -724,10 +724,10 @@ magicians' weather, lit at night and by lightning, by the quality tier. Branches
 request: sand banks under the shallows, ripples, wet and dry sand, a swash line, shells and wrack;
 dunes with marram, a blow-out and paths behind the beach. Branches `dunes`, `water2`, `water3`, `water4`.
 
-- The banks and bars (models/beach.js `seaFloor`, `bars`); the swash and the ripple marks
+- The banks and bars (tools/authoring/lands/beach.js `seaFloor`, `bars`); the swash and the ripple marks
   (render/waterSurface.js `addUnderwater` shore, render/waterOptics.js `SWASH`; render/ocean.js
   `shoreNear`, the depth map's second channel); shells, wrack, driftwood logs and marram tufts
-  (models/beach.js `beachShore`, render/shore.js, by the quality's `shore`); the dunes
+  (tools/authoring/lands/beach.js `beachShore`, render/shore.js, by the quality's `shore`); the dunes
   (models/dunes.js; the beach's `rows`, `blowout`, `paths`). The castle pond one round sheet
   (render/waterSurface.js `basinsOf`).
 - water2: the shore foam a thin lacy line over a smoothed shallows depth (ocean.js `shallowDepth`);
@@ -749,7 +749,7 @@ dunes with marram, a blow-out and paths behind the beach. Branches `dunes`, `wat
   - the dune foot (z ≈ 36 m in `dunes`) keeps a trough a few cm deep; render/sand.js's ripple decals
     are flat quads at the voxels' tops, not on the ramp;
   - the camp island's south shore and the intro's beach still have the old low bank and turf voxels
-    (pass `rows`, `bars` and lay `beachShore` in models/campIsland.js);
+    (pass `rows`, `bars` and lay `beachShore` in tools/authoring/lands/campIsland.js);
   - the drawn marram is not in the simulation (it does not burn, shelter or hold the sand);
   - the swash is drawn only: it does not wet the sand's columns (sim/sand.js), move the shells, or
     reach a walker's feet (sim/wading.js); the ocean's own surface still runs up the slope over it;

@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { MODELS, resolveParams } from '../src/models/index.js';
 import { MODEL_DEFS } from '../src/files/modelFiles.js';
 import { cenoteStamp } from '../src/world/gen/terrain/cenote.js';
-import { cenoteFeature } from '../src/models/island.js';
+import { cenoteFeature } from '../tools/authoring/lands/island.js';
 
 const ROOT = new URL('../', import.meta.url);
 

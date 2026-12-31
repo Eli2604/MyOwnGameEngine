@@ -126,5 +126,7 @@
    "_": "What he wears when the outfit is asked for by its id alone (people/kit/outfits.js dressFor): the tricorne.",
    "hat": "tricorne"
   }
- }
+ },
+ "thumbFile": "thumb.webp",
+ "thumbRev": 0
 }

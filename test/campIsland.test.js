@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SCENARIOS, SCENARIO_ALIASES, cloneScene, placeBoxes, openScenario, surroundingsOf } from './scenes.js';
 import { CAMP_AT, PAD_TOP, campDeployPoint, CAMP_ISLAND_SEA, HQ_AT, HQ_PLACE, HELIPAD_AT, GATE_AT, CAMP_ISLAND_TERRAIN, CAMP_ISLAND_CENTRE } from './campIslandFrame.mjs';
-import { campIslandLayout } from '../src/models/campIsland.js';
+import { campIslandLayout } from '../tools/authoring/lands/campIsland.js';
 import { buildWorld, createSimulation, spawnFloor } from '../src/sim/createSimulation.js';
 import { traceVoxels } from '../src/ai/sight.js';
 import { MATERIALS } from '../src/sim/materials.js';
