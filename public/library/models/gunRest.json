@@ -1,0 +1,169 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "gunRest",
+ "label": "Firing point (a rifle on a rest, firing at its aim points)",
+ "about": "A firing point on a range (PLAN3 phase BN, ?scenario=ricochet): a bench with a rifle on its rest that fires by itself every `every` s at its aim points in turn (world x, y, z; ';' between them), a round each (sim/wounds.js shoot: what it does to each target is the target's stuff, sim/ballistics.js; sim/gunRest.js steps it). Its numbers (the muzzle's height over the bench, how far out, the first shot, the range): its rig file's tuning, public/examples/rigs/gun-rest.rig.json; a scene object may name another rig (and its events).",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5)."
+ },
+ "rig": "gun-rest#gunRest",
+ "params": {
+  "every": {
+   "value": 0.8,
+   "min": 0,
+   "max": 30,
+   "step": 0.1,
+   "label": "A round every (s; 0: never)"
+  },
+  "weapon": {
+   "value": "rifle",
+   "options": [
+    "rifle",
+    "mg",
+    "marksman",
+    "pistol",
+    "carbine"
+   ],
+   "label": "Weapon"
+  },
+  "aims": {
+   "value": "",
+   "label": "Aim points (world x, y, z; \";\" between them)"
+  },
+  "spread": {
+   "value": 0.004,
+   "min": 0,
+   "max": 0.05,
+   "step": 0.001,
+   "label": "Spread (rad)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "rigEvents": {
+    "@rig": "rig.events"
+   },
+   "rigFile": {
+    "@rig": "file"
+   }
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "value": [
+     {
+      "shape": "box",
+      "min": [
+       -0.6,
+       0,
+       -0.3
+      ],
+      "max": [
+       -0.5,
+       0.75,
+       0.3
+      ],
+      "material": "pine",
+      "color": [
+       0.55,
+       0.42,
+       0.28
+      ]
+     },
+     {
+      "shape": "box",
+      "min": [
+       0.5,
+       0,
+       -0.3
+      ],
+      "max": [
+       0.6,
+       0.75,
+       0.3
+      ],
+      "material": "pine",
+      "color": [
+       0.55,
+       0.42,
+       0.28
+      ]
+     },
+     {
+      "shape": "box",
+      "min": [
+       -0.7,
+       0.75,
+       -0.35
+      ],
+      "max": [
+       0.7,
+       0.85,
+       0.35
+      ],
+      "material": "pine",
+      "color": [
+       0.55,
+       0.42,
+       0.28
+      ]
+     }
+    ]
+   },
+   {
+    "into": "gunRest",
+    "value": {
+     "@merge": [
+      {
+       "p": [
+        0,
+        {
+         "@tuning": "muzzleHeight"
+        },
+        0
+       ],
+       "every": "$every",
+       "weapon": "$weapon",
+       "spread": "$spread",
+       "aims": {
+        "@make": "parseAims",
+        "args": [
+         "$aims"
+        ]
+       },
+       "tune": {
+        "muzzleOut": {
+         "@tuning": "muzzleOut"
+        },
+        "firstShot": {
+         "@tuning": "firstShot"
+        },
+        "range": {
+         "@tuning": "range"
+        }
+       }
+      },
+      {
+       "@if": {
+        "all": [
+         "rigEvents",
+         {
+          "not": {
+           "param": "rigFile",
+           "is": "gun-rest"
+          }
+         }
+        ]
+       },
+       "then": {
+        "events": "$rigEvents"
+       }
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

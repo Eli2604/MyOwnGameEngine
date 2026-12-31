@@ -13,6 +13,13 @@
  *               another layout laid with it (a sluice's own pond)
  *   records     no voxels (WP-MODELFILES4): what it makes, its hooks emit (an agent, a zone, a drawn thing: a time zone's
  *               record, a troop's prop, the men of a fight pair); its file may be `hidden` from the palette
+ *   shapes      a small prop sized by its numbers (WP-MODELFILES5: a crate, a chair, a candle, a fence): its simple shapes
+ *               (the voxelizer's prims: boxes, cylinders, capsules, spheres, ellipsoids, prisms) are what its hooks emit
+ *               into `prims`, worked out from the placement's parameters, with what else it makes (a seat, a heater, an
+ *               alarm, a lamp); the build's `rng` (`@rng`) and its rig (`@tuning`, `@rig`; the file's `rig`
+ *               the default) are the hooks' too; a prim of `shape: 'cut'` (WP-MODELFILES5B: a box cut by tests on its
+ *               coordinates and a pitched roof's slope, a hall's gables and its shingles) made the voxelizer's 'custom'
+ *               prim (models/shapeModel.js cutPrim)
  *
  * Its parameters: as the editor's (value, min, max, step, options, label), or `tuning: [rig, key]` (the value and range
  * a rig file's tuning key's, rig/rigTuning.js), `optionsFrom: '<list>'` (a named list: nations; formations, furniturePieces: models/recordModel.js). A file's `paramSets`
@@ -30,17 +37,20 @@
  *                                          deleted; `last` the matched items moved to the end. An item's own fields are
  *                                          $its_<field> (an array's also $its_<field>0…), its index $i
  *   drop [{ key, when?, unless?, delete? }] a list emptied (or the key deleted) when it holds
- *   emit [{ into, when?, unless?, repeat?, let?, item | items | value, append? }]
+ *   emit [{ into, when?, unless?, repeat?, let?, carry?, item | items | value, append? }]
  *                                          a list made from the placement (the first emit into a key empties it, unless
  *                                          `append`: added to what its file built, the smithy's charcoal to its prims), or
  *                                          `value` a key set; `repeat` { as, count } | { as, over: […] } (as: a name or
  *                                          names for a tuple) | { as, from, step?, while } (a counter, or with `step` a
- *                                          sum, while the condition holds), several nested in turn
+ *                                          sum, while the condition holds), several nested in turn; `carry`
+ *                                          { init, next }: names carried from one repeat to the next (`next` worked
+ *                                          out after its items: a pile's height so far, WP-MODELFILES5)
  *   portalsTo { param }                    the file's portals lead to the zone the parameter names (none when empty)
  *   points { portals|heaters|drawing }     an entry's layout points made into portals (`to`: a parameter), heaters,
  *                                          and a drawn prop (`prop`: its type; the point's spec)
  *   units { when, as, list, fields, params }   men placed with it (world.enemies): each `list` item's place and role
- *   with [{ model, params, at }]           another model built beside it (its prims and heaters moved by `at`)
+ *   with [{ model, params, at }]           another model built beside it (its prims and heaters moved by `at`; its params
+ *                                          values of the placement's, WP-MODELFILES5B: the camp site's pit's moisture)
  *   record { key, data, params }           a record for the simulation (built[key]: `data` and the placement's `params`)
  *
  * A value: a number, a string, an array or object of values; "$name" (the placement's parameter, h, a let, a repeat's
@@ -54,7 +64,10 @@
  * { "@literal": v }, and (WP-MODELFILES4) { "@params": true } (a copy of the placement's parameters), { "@or": [v, …], else? }
  * (the first that is not null), { "@key": k, from: table, else? } (a table's entry), { "@merge": [obj, …] } (objects
  * merged in turn: what a spread did), { "@each": repeat, let?, item } (a list made by a repeat, as emit's), { "@rule":
- * 'file.path' } (a rules file's number: models/recordModel.js RULE_FILES). A condition: rig/rigLayout.js layoutHolds's ('flag', '!flag', { param, is, min,
+ * 'file.path' } (a rules file's number: models/recordModel.js RULE_FILES, models/shapeModel.js SHAPE_RULES); and
+ * (WP-MODELFILES5) { "@rng": n } (the build's rng drawn n times, in turn: a list), { "@tuning": key } (its rig's tuning
+ * key: the placement's rig, else the file's `rig`), { "@rig": path } (a path into the placement's rig: its file, its
+ * events); a model of shapes's makers (models/shapeModel.js). A condition: rig/rigLayout.js layoutHolds's ('flag', '!flag', { param, is, min,
  * max }), all / any / not, { test: value, above?, below?, atLeast?, atMost? }, { has: key } (its file built that).
  * An entry's own values (models/entryModel.js): { "@filePoint": type, name?, field?, else? } and { "@filePoints": type,
  * field? } (its file's layout points, laid by its context), { "@ignite": true, else? } (where its fire starts),
@@ -72,7 +85,7 @@ import { buildingPrims, buildingPoints, objectEntry } from './buildingFile.js';
 import { layoutModel, layoutFilePrims } from './layoutModel.js';
 import { wheelDrawn } from './wheelDrawn.js';
 import { layoutExpr, layoutHolds } from '../rig/rigLayout.js';
-import { tuningTable } from '../rig/rigTuning.js';
+import { tuningTable, tuningOf } from '../rig/rigTuning.js';
 import { kindPoint } from '../rig/kindPoints.js';
 import { NATION_IDS } from '../ai/nations.js';
 // (an entry's own values (@filePoint, @ignite, @furniture, @cell …), its makers, and the entry laid by a context or
@@ -80,6 +93,8 @@ import { NATION_IDS } from '../ai/nations.js';
 import { entryModel, ENTRY_VALUES, ENTRY_MAKERS } from './entryModel.js';
 // (a model of records' makers, lists, shared parameters and rules files: models/recordModel.js, WP-MODELFILES4)
 import { RECORD_MAKERS, RECORD_LISTS, PARAM_SETS, RULE_FILES } from './recordModel.js';
+// (a model of shapes' makers, lists and rules files: models/shapeModel.js, WP-MODELFILES5)
+import { SHAPE_MAKERS, SHAPE_LISTS, SHAPE_RULES, cutPrim } from './shapeModel.js';
 
 let REGISTRY = {};
 /** The models a `with` hook may build (models/index.js MODELS). */
@@ -231,11 +246,20 @@ function val(v, c) {
   }
   if ('@rule' in v) {
     const s = String(v['@rule']), dot = s.indexOf('.');
-    const R = RULE_FILES[dot < 0 ? s : s.slice(0, dot)]?.();
+    const R = (RULE_FILES[dot < 0 ? s : s.slice(0, dot)] ?? SHAPE_RULES[dot < 0 ? s : s.slice(0, dot)])?.();
     const x = R && dot >= 0 ? pathGet(R, s.slice(dot + 1)) : R;
     if (x === undefined) console.warn(`fileModel: no rule '${s}' (models/recordModel.js RULE_FILES)`);
     return clone(x);
   }
+  // (WP-MODELFILES5: the build's rng drawn n times in turn, its rig's tuning key (the placement's rig, else the file's),
+  // a path into its rig)
+  if ('@rng' in v) {
+    const n = Math.max(0, Math.floor(+val(v['@rng'], c)) || 0);
+    if (!c.rng) console.warn('fileModel: @rng with no rng (the voxelizer gives one)');
+    return Array.from({ length: n }, () => (c.rng ? c.rng() : 0));
+  }
+  if ('@tuning' in v) return clone(tuningOf(c.rig?.rig, tuningOf(c.modelRig))[val(v['@tuning'], c)]);
+  if ('@rig' in v) return pathGet(c.rig, val(v['@rig'], c));
   if ('@pick' in v) {
     const L = val(v.from, c) ?? [], k = Math.round(+val(v['@pick'], c));
     return L.length ? L[((k % L.length) + L.length) % L.length] : undefined;
@@ -260,7 +284,7 @@ function val(v, c) {
     return p;
   }
   if ('@make' in v) {
-    const f = MAKERS[v['@make']] ?? ENTRY_MAKERS[v['@make']] ?? RECORD_MAKERS[v['@make']];
+    const f = MAKERS[v['@make']] ?? ENTRY_MAKERS[v['@make']] ?? RECORD_MAKERS[v['@make']] ?? SHAPE_MAKERS[v['@make']];
     if (!f) {
       console.warn(`fileModel: no maker '${v['@make']}'`);
       return null;
@@ -356,8 +380,8 @@ function setOp(out, S, c) {
 }
 
 /** The hooks of a model file applied to what its shape built, for a placement's parameters p. */
-export function applyHooks(out, hooks = {}, p = {}, { h, entry, file, layoutCtx } = {}) {
-  let c = { ctx: { ...p, h: p.h ?? h }, out, entry, file, layoutCtx, p };
+export function applyHooks(out, hooks = {}, p = {}, { h, entry, file, layoutCtx, rng, rig, modelRig } = {}) {
+  let c = { ctx: { ...p, h: p.h ?? h }, out, entry, file, layoutCtx, p, rng, rig, modelRig };
   c = withLets(c, hooks.let);
   for (const D of hooks.doors ?? []) {
     const open = holds(D.open, c);
@@ -382,12 +406,15 @@ export function applyHooks(out, hooks = {}, p = {}, { h, entry, file, layoutCtx 
       if (y !== OMIT) out[E.into] = y;
       continue;
     }
+    // (`carry`: names carried from one repeat to the next, WP-MODELFILES5: a stack's height so far, its last pile)
+    let carried = E.carry ? val(E.carry.init ?? {}, c) : null;
     for (const rc of repeats(E.repeat, c)) {
-      const ic = withLets(rc, E.let);
+      const ic = withLets(carried ? { ...rc, ctx: { ...rc.ctx, ...carried } } : rc, E.let);
       for (const t of E.items ?? [E.item]) {
         const y = val(t, ic);
         if (y !== OMIT) out[E.into].push(y);
       }
+      if (carried) carried = { ...carried, ...val(E.carry.next ?? {}, ic) };
     }
   }
   if (hooks.portalsTo) {
@@ -411,7 +438,7 @@ export function applyHooks(out, hooks = {}, p = {}, { h, entry, file, layoutCtx 
       console.warn(`fileModel: no model '${W.model}' to build beside it`);
       continue;
     }
-    const given = Object.fromEntries(Object.entries(M.params ?? {}).map(([k, s]) => [k, W.params?.[k] ?? s.value]));
+    const given = Object.fromEntries(Object.entries(M.params ?? {}).map(([k, s]) => [k, (W.params?.[k] != null ? val(W.params[k], c) : null) ?? s.value]));
     const br = movedBuild(M.build(given, { h }), W.at ?? [0, 0, 0]);
     out.prims.push(...br.prims);
     out.heaters = [...(out.heaters ?? []), ...br.heaters];
@@ -447,7 +474,7 @@ function paramsOf(P = {}) {
       return [k, { value: T?.value, min: T?.min, max: T?.max, step: T?.step, label: S.label }];
     }
     if (S.optionsFrom == null) return [k, S];
-    const list = LISTS[S.optionsFrom] ?? RECORD_LISTS[S.optionsFrom]?.();
+    const list = LISTS[S.optionsFrom] ?? (RECORD_LISTS[S.optionsFrom] ?? SHAPE_LISTS[S.optionsFrom])?.();
     if (!list) console.warn(`fileModel: no list '${S.optionsFrom}'`);
     return [k, Object.fromEntries(Object.entries(S).map(([f, v]) => (f === 'optionsFrom' ? ['options', list ?? []] : [f, v])))];
   }));
@@ -473,16 +500,21 @@ export function fileModel(name) {
   }
   const S = D.shape ?? { kind: 'generated' };
   const params = allParamsOf(D);
-  if (S.kind === 'records') {
-    // (no voxels: what it makes is what its hooks emit, WP-MODELFILES4)
+  if (S.kind === 'records' || S.kind === 'shapes') {
+    // (no voxels: what it makes is what its hooks emit, WP-MODELFILES4; or its shapes, what its hooks emit into its
+    // prims, WP-MODELFILES5: the build's rng and its rig theirs too)
     return {
       label: D.label,
       about: D.about,
       ...(D.hidden ? { hidden: true } : {}),
+      ...(D.rig ? { rig: D.rig } : {}),
       params,
       fromFile: true,
-      build(p = {}, { h = 0.1 } = {}) {
-        return applyHooks({ prims: [] }, D.hooks, p, { h });
+      build(p = {}, { h = 0.1, rng, rig } = {}) {
+        const out = applyHooks({ prims: [] }, D.hooks, p, { h, rng, rig, modelRig: D.rig });
+        // (its cut shapes the voxelizer's 'custom' prims, WP-MODELFILES5B)
+        if (out.prims?.some((q) => q?.shape === 'cut')) out.prims = out.prims.map((q) => (q?.shape === 'cut' ? cutPrim(q) : q));
+        return out;
       },
     };
   }

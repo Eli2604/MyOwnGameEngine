@@ -575,6 +575,29 @@ export class TraceMap {
     }
     this.version++;
   }
+  /**
+   * (FEAT-476) A spot's stain and liquid taken off by k (0..1) within radius (m) of a bind-pose point, on one layer of its
+   * region's tile (a face mark's blood faded or wiped: operator/faceMarksFig.js). → the texels changed.
+   */
+  fade(p, radius = 0.01, k = 1, layer = 0) {
+    const L = this.L, NN = L.NN, r = regionAt(p);
+    if (r < 0 || !(k > 0)) return 0;
+    const [u, v] = chartOf(p, r), q = chartPoint(r, u, v).p, R2 = radius * radius;
+    let n = 0;
+    for (let t = 0; t < NN; t++) {
+      const g = layer * NN + t;
+      if (L.reg[g] !== r || !L.mask[g]) continue;
+      const dx = L.P[t * 3] - q[0], dy = L.P[t * 3 + 1] - q[1], dz = L.P[t * 3 + 2] - q[2];
+      if (dx * dx + dy * dy + dz * dz > R2 || !(this.St[g] > 0 || this.F[g] > 0)) continue;
+      this.St[g] *= 1 - k;
+      this.F[g] *= 1 - k;
+      if (this.St[g] < 1e-3) this.St[g] = 0;
+      this.touch(g);
+      n++;
+    }
+    if (n) this.version++;
+    return n;
+  }
   /** A texel's height (the bind pose's y; an object's surface: along its up). */
   heightOf(t) {
     return this.L.P[t * 3 + 1];
@@ -614,6 +637,8 @@ export class TraceMap {
     for (const g of this.act) this.on[g] = 0;
     this.act.length = 0;
     this.drips.length = 0;
+    // (FEAT-476: a face mark's blood painted again on the clean map: operator/faceMarksFig.js)
+    this.faceBlood = null;
     this.version++;
   }
 

@@ -1,0 +1,245 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "crate",
+ "label": "Wooden crate",
+ "about": "A wooden crate: plank walls round an empty inside (it burns, and a blast breaks it up). Or, moves 'pushed' (FEAT-246), a crate a man walking into it pushes and you drag (E), its drag mark in the ground (sim/groundProps.js: the rig ground-props#crate on props/containers/crate, scaled to its size; no voxels then: it neither burns nor breaks).",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5)."
+ },
+ "params": {
+  "size": {
+   "value": 1.1,
+   "min": 0.3,
+   "max": 2.5,
+   "step": 0.05,
+   "label": "Size (m)"
+  },
+  "wall": {
+   "value": 0.05,
+   "min": 0.02,
+   "max": 0.2,
+   "step": 0.01,
+   "label": "Plank thickness (m)"
+  },
+  "moisture": {
+   "value": 0.12,
+   "min": 0.05,
+   "max": 0.6,
+   "step": 0.01,
+   "label": "Wood moisture (kg/kg)"
+  },
+  "moves": {
+   "value": "no",
+   "options": [
+    "no",
+    "pushed"
+   ],
+   "label": "Moves (pushed: a man pushes it, you drag it; its drag mark; no voxels)"
+  },
+  "cargo": {
+   "value": -1,
+   "min": -1,
+   "max": 400,
+   "step": 5,
+   "label": "Moves: what is in it (kg; −1: its rig file’s)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "pushed": {
+    "@if": {
+     "param": "moves",
+     "is": "pushed"
+    },
+    "then": true,
+    "else": false
+   },
+   "s": "=$size/2",
+   "t": "=max($wall,$h)",
+   "side": {
+    "@or": [
+     {
+      "@make": "propBase",
+      "args": [
+       "crate"
+      ]
+     }
+    ],
+    "else": "$size"
+   }
+  },
+  "emit": [
+   {
+    "into": "groundProps",
+    "when": "pushed",
+    "value": [
+     {
+      "@make": "groundPropSpec",
+      "args": [
+       "crate",
+       {
+        "scale": "=$size/$side",
+        "cargo": "$cargo"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "into": "props",
+    "when": "pushed",
+    "value": [
+     {
+      "type": "groundProp",
+      "p": [
+       0,
+       0,
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "when": "!pushed",
+    "value": [
+     {
+      "shape": "box",
+      "min": [
+       "=-$s",
+       0,
+       "=-$s"
+      ],
+      "max": [
+       "$s",
+       "$t",
+       "$s"
+      ],
+      "material": "wood",
+      "moisture": "$moisture",
+      "color": [
+       0.54,
+       0.41,
+       0.26
+      ]
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=-$s",
+       "=$size-$t",
+       "=-$s"
+      ],
+      "max": [
+       "$s",
+       "$size",
+       "$s"
+      ],
+      "material": "wood",
+      "moisture": "$moisture",
+      "color": [
+       0.54,
+       0.41,
+       0.26
+      ]
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=-$s",
+       0,
+       "=-$s"
+      ],
+      "max": [
+       "=-$s+$t",
+       "$size",
+       "$s"
+      ],
+      "material": "wood",
+      "moisture": "$moisture",
+      "color": [
+       0.54,
+       0.41,
+       0.26
+      ]
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=$s-$t",
+       0,
+       "=-$s"
+      ],
+      "max": [
+       "$s",
+       "$size",
+       "$s"
+      ],
+      "material": "wood",
+      "moisture": "$moisture",
+      "color": [
+       0.54,
+       0.41,
+       0.26
+      ]
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=-$s",
+       0,
+       "=-$s"
+      ],
+      "max": [
+       "$s",
+       "$size",
+       "=-$s+$t"
+      ],
+      "material": "wood",
+      "moisture": "$moisture",
+      "color": [
+       0.54,
+       0.41,
+       0.26
+      ]
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=-$s",
+       0,
+       "=$s-$t"
+      ],
+      "max": [
+       "$s",
+       "$size",
+       "$s"
+      ],
+      "material": "wood",
+      "moisture": "$moisture",
+      "color": [
+       0.54,
+       0.41,
+       0.26
+      ]
+     }
+    ]
+   },
+   {
+    "into": "ignite",
+    "when": "!pushed",
+    "value": {
+     "p": [
+      0,
+      "=$size/2",
+      "$s"
+     ],
+     "radius": 0.2,
+     "power": 3000
+    }
+   }
+  ]
+ }
+}

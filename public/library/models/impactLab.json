@@ -1,0 +1,427 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "impactLab",
+ "label": "Impact lab (things of different stuff dropped and thrown on four floors)",
+ "about": "The impact lab (PLAN3 FD; the one collision rule, sim/contact.js): four floors side by side (grass, mud, concrete, a wooden deck: each 0.3 m deep, the mud soft to its depth, the deck's planks on a bed of soil), and over each a row of things of different stuff that are dropped onto it one after another (0.35 s apart floor after floor, from `height` over it), then knocked and thrown against each other (sim/impactLab.js drives it, again and again): a glass pane, a terracotta pot, a brick, a steel plate, a wooden crate, a car door, a sandbag and a block of ice. The second act: a brick thrown down onto what lies there (the door, the plate, the pane), a steel block skidded across the floor (a scrape), a crate thrown onto the pot. What each does is the rule's. Its loose things (world.loose, drawn by render/loose.js, rigid bodies once knocked: physics/simPhysics.js) carry their stuff and how they take a blow (material, mass, fragile, thin, how, area: half sizes m, kg; fragile: a thin pane, a hollow pot, a crate of boards break sooner than a lump of their stuff) and their part in the run (lab: { t, v, w }). `nFloors` and `nThings`: the lengths of its `floors` and `things`.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5)."
+ },
+ "params": {
+  "height": {
+   "value": 2.5,
+   "min": 0.5,
+   "max": 6,
+   "step": 0.1,
+   "label": "Drop height (m)"
+  },
+  "lane": {
+   "value": 4,
+   "min": 3,
+   "max": 8,
+   "step": 0.5,
+   "label": "Floor width (m)"
+  },
+  "spacing": {
+   "value": 1.25,
+   "min": 0.8,
+   "max": 3,
+   "step": 0.05,
+   "label": "Between the things (m)"
+  },
+  "every": {
+   "value": 45,
+   "min": 15,
+   "max": 240,
+   "step": 5,
+   "label": "Run again every (s)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "floors": [
+    "grass",
+    "mud",
+    "concrete",
+    "wood"
+   ],
+   "things": {
+    "@literal": [
+     {
+      "kind": "pane",
+      "label": "a glass pane",
+      "look": "glass",
+      "material": "glass",
+      "box": [
+       0.4,
+       0.006,
+       0.3
+      ],
+      "mass": 9.6,
+      "fragile": 2,
+      "area": 0.02
+     },
+     {
+      "kind": "pot",
+      "label": "a terracotta pot",
+      "look": "ceramic",
+      "material": "ceramic",
+      "r": 0.14,
+      "half": 0.14,
+      "mass": 1.5,
+      "fragile": 3,
+      "area": 0.01
+     },
+     {
+      "kind": "brick",
+      "label": "a brick",
+      "look": "brick",
+      "material": "brick",
+      "box": [
+       0.11,
+       0.035,
+       0.055
+      ],
+      "mass": 2.3,
+      "area": 0.008
+     },
+     {
+      "kind": "plate",
+      "label": "a steel plate",
+      "look": "steel",
+      "material": "steel",
+      "box": [
+       0.25,
+       0.01,
+       0.25
+      ],
+      "mass": 39,
+      "thin": 0.05,
+      "area": 0.05
+     },
+     {
+      "kind": "crate",
+      "label": "a wooden crate",
+      "look": "wood",
+      "material": "wood",
+      "box": [
+       0.3,
+       0.3,
+       0.3
+      ],
+      "mass": 20,
+      "fragile": 2,
+      "area": 0.1
+     },
+     {
+      "kind": "door",
+      "label": "a car door",
+      "look": "carDoor",
+      "material": "steel",
+      "box": [
+       0.55,
+       0.03,
+       0.45
+      ],
+      "mass": 18,
+      "thin": 0.003,
+      "area": 0.05
+     },
+     {
+      "kind": "sandbag",
+      "label": "a sandbag",
+      "look": "sandbag",
+      "material": "fabric",
+      "how": "squash",
+      "box": [
+       0.3,
+       0.1,
+       0.18
+      ],
+      "mass": 25,
+      "area": 0.1
+     },
+     {
+      "kind": "ice",
+      "label": "a block of ice",
+      "look": "ice",
+      "material": "ice",
+      "box": [
+       0.15,
+       0.15,
+       0.15
+      ],
+      "mass": 24.8,
+      "area": 0.02
+     }
+    ]
+   },
+   "nFloors": 4,
+   "nThings": 8,
+   "W": "$lane",
+   "L": "=($nThings+1)*$spacing",
+   "x0": "=-$nFloors*$W/2",
+   "after": "=1.5+$nThings*1.1+4"
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "repeat": {
+     "as": "i",
+     "count": "$nFloors"
+    },
+    "let": {
+     "f": {
+      "@pick": "$i",
+      "from": "$floors"
+     },
+     "a": "=$x0+$i*$W"
+    },
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "$a",
+       0,
+       "=-$L/2"
+      ],
+      "max": [
+       "=$a+$W",
+       {
+        "@if": {
+         "param": "f",
+         "is": "wood"
+        },
+        "then": 0.2,
+        "else": 0.3
+       },
+       "=$L/2"
+      ],
+      "material": {
+       "@if": {
+        "param": "f",
+        "is": "wood"
+       },
+       "then": "soil",
+       "else": "$f"
+      },
+      "anchored": true
+     },
+     {
+      "@if": {
+       "param": "f",
+       "is": "wood"
+      },
+      "then": {
+       "shape": "box",
+       "min": [
+        "$a",
+        0.2,
+        "=-$L/2"
+       ],
+       "max": [
+        "=$a+$W",
+        0.3,
+        "=$L/2"
+       ],
+       "material": "wood",
+       "anchored": true
+      }
+     }
+    ]
+   },
+   {
+    "into": "loose",
+    "repeat": [
+     {
+      "as": "i",
+      "count": "$nFloors"
+     },
+     {
+      "as": "j",
+      "count": "=$nThings+4"
+     }
+    ],
+    "let": {
+     "f": {
+      "@pick": "$i",
+      "from": "$floors"
+     },
+     "a": "=$x0+$i*$W",
+     "T": {
+      "@pick": "$j",
+      "from": "$things"
+     },
+     "tb": "$T.box",
+     "tb0": "$T.box.0",
+     "tb2": "$T.box.2",
+     "half": {
+      "@if": "tb",
+      "then": "$T.box.1",
+      "else": "$T.half"
+     },
+     "z": "=-$L/2+($j+1)*$spacing",
+     "z5": "=-$L/2+(5+1)*$spacing",
+     "z3": "=-$L/2+(3+1)*$spacing",
+     "z0": "=-$L/2+(0+1)*$spacing"
+    },
+    "item": {
+     "@if": {
+      "test": "=$j-$nThings",
+      "below": 0
+     },
+     "then": {
+      "@merge": [
+       "$T",
+       {
+        "r": {
+         "@or": [
+          "$T.r"
+         ],
+         "else": "=max($tb0,$tb2)"
+        },
+        "half": "$half",
+        "p": [
+         "=$a+$W/2",
+         "=0.3+$height+$half",
+         "$z"
+        ],
+        "lab": {
+         "t": "=1.5+$j*1.1+$i*0.35",
+         "floor": "$f",
+         "every": "$every"
+        }
+       }
+      ]
+     },
+     "else": {
+      "@pick": "=$j-$nThings",
+      "from": [
+       {
+        "kind": "brick",
+        "label": "a brick thrown",
+        "look": "brick",
+        "material": "brick",
+        "box": [
+         0.11,
+         0.035,
+         0.055
+        ],
+        "r": 0.11,
+        "half": 0.035,
+        "mass": 2.3,
+        "area": 0.008,
+        "p": [
+         "=$a+$W/2",
+         "=0.3+3.5",
+         "$z5"
+        ],
+        "lab": {
+         "t": "=$after+$i*0.3",
+         "v": [
+          0,
+          -6,
+          0
+         ],
+         "floor": "$f",
+         "every": "$every"
+        }
+       },
+       {
+        "kind": "brick",
+        "label": "a brick thrown",
+        "look": "brick",
+        "material": "brick",
+        "box": [
+         0.11,
+         0.035,
+         0.055
+        ],
+        "r": 0.11,
+        "half": 0.035,
+        "mass": 2.3,
+        "area": 0.008,
+        "p": [
+         "=$a+$W/2",
+         "=0.3+3.5",
+         "$z3"
+        ],
+        "lab": {
+         "t": "=$after+1+$i*0.3",
+         "v": [
+          0,
+          -6,
+          0
+         ],
+         "floor": "$f",
+         "every": "$every"
+        }
+       },
+       {
+        "kind": "block",
+        "label": "a steel block",
+        "look": "steel",
+        "material": "steel",
+        "box": [
+         0.08,
+         0.08,
+         0.08
+        ],
+        "r": 0.08,
+        "half": 0.08,
+        "mass": 32,
+        "area": 0.01,
+        "p": [
+         "=$a+$W/2",
+         "=0.3+2.5",
+         "$z0"
+        ],
+        "lab": {
+         "t": "=$after+2+$i*0.3",
+         "v": [
+          0,
+          -4,
+          0
+         ],
+         "floor": "$f",
+         "every": "$every"
+        }
+       },
+       {
+        "kind": "block",
+        "label": "a steel block skidded",
+        "look": "steel",
+        "material": "steel",
+        "box": [
+         0.08,
+         0.08,
+         0.08
+        ],
+        "r": 0.08,
+        "half": 0.08,
+        "mass": 32,
+        "area": 0.01,
+        "p": [
+         "=$a+0.4",
+         "=0.3+0.35",
+         "=$L/2-0.3"
+        ],
+        "lab": {
+         "t": "=$after+3+$i*0.3",
+         "v": [
+          2.5,
+          -1,
+          -7
+         ],
+         "floor": "$f",
+         "every": "$every"
+        }
+       }
+      ]
+     }
+    }
+   }
+  ]
+ }
+}

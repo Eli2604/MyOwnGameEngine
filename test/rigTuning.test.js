@@ -1,6 +1,6 @@
 // PLAN3 HH (`rigTuning`, FEAT-206 R1): a kind's numbers in its rig file's `tuning` (value, unit, range, note);
 // tuningOf / tuned (live) / setTuningValue / checkTuning; the Rig workbench's Tuning table; and a golden test per
-// move: the cup of tea (sim/tea.js TEA) and the gun rest (models/gunRest.js, sim/gunRest.js) do what they did when
+// move: the cup of tea (sim/tea.js TEA) and the gun rest (library/models/gunRest.json, sim/gunRest.js) do what they did when
 // their numbers were code (recorded at e258a3bc, before the move).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -103,7 +103,9 @@ test('golden: the gun rest on the ricochet range fires the same rounds as with i
 });
 
 test('a scene object’s own rig gives its gun rest other numbers (the model’s default otherwise)', async () => {
-  const { default: gunRest } = await import('../src/models/gunRest.js');
+  // (the gun rest's model file, library/models/gunRest.json: its rig the file's `rig`, WP-MODELFILES5)
+  const { MODELS } = await import('../src/models/index.js');
+  const gunRest = MODELS.gunRest;
   const own = { file: null, id: 'mine', rig: { tuning: { muzzleHeight: { value: 0.9 }, range: 40 } } };
   const B = gunRest.build({ every: 1, weapon: 'rifle', spread: 0, aims: '1,1,1' }, { rig: own });
   assert.equal(B.gunRest.p[1], 0.9);

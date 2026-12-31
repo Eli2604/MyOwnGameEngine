@@ -1,0 +1,216 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "window",
+ "label": "Window",
+ "about": "A window (PLAN2 D): a pane of glass in a frame, set into a wall (it cuts its opening through `wall` m of what is there) or standing on its own. frame: wood, steel, aluminium, lead (came), stone (tracery); its width. shape: rect, lancet (a gothic pointed arch), rose (a round window). inlets: single (one pane), grid (cols × rows panes between mullions and transoms), diamonds (leaded diamond quarries); a rose is cut in sectors round a middle. glass: float (breaks in long shards), tempered (into small cubes), laminated (crazes and stays in the frame), stained (coloured pieces in lead came); its tint. Simulated as one layer of glass voxels over its opening, in bands 5 cm up its height, an arch or a round one cut to its shape (models/shapeModel.js windowHalf; hidden: drawn by render/windows.js: the frame, the bars, the panes, translucent and partly a mirror); broken by sim/windows.js; the opening cut first, then the glass set in it. Its shape's tables and outline: sim/windowShape.js.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5)."
+ },
+ "params": {
+  "width": {
+   "value": 1.2,
+   "min": 0.3,
+   "max": 6,
+   "step": 0.05,
+   "label": "Width (m)"
+  },
+  "height": {
+   "value": 1.4,
+   "min": 0.3,
+   "max": 8,
+   "step": 0.05,
+   "label": "Height (m)"
+  },
+  "shape": {
+   "value": "rect",
+   "options": [
+    "rect",
+    "lancet",
+    "rose"
+   ],
+   "label": "Shape"
+  },
+  "glass": {
+   "value": "float",
+   "optionsFrom": "glassTypes",
+   "label": "Glass"
+  },
+  "tint": {
+   "value": "#dceaf0",
+   "color": true,
+   "label": "Tint"
+  },
+  "frame": {
+   "value": "wood",
+   "optionsFrom": "windowFrames",
+   "label": "Frame"
+  },
+  "frameWidth": {
+   "value": 0.07,
+   "min": 0.02,
+   "max": 0.4,
+   "step": 0.01,
+   "label": "Frame width (m)"
+  },
+  "inlets": {
+   "value": "single",
+   "options": [
+    "single",
+    "grid",
+    "diamonds"
+   ],
+   "label": "Inlets"
+  },
+  "cols": {
+   "value": 2,
+   "min": 1,
+   "max": 8,
+   "step": 1,
+   "label": "Columns (grid)"
+  },
+  "rows": {
+   "value": 2,
+   "min": 1,
+   "max": 8,
+   "step": 1,
+   "label": "Rows (grid)"
+  },
+  "wall": {
+   "value": 0,
+   "min": 0,
+   "max": 1.5,
+   "step": 0.05,
+   "label": "Cut through wall (m, 0: none)"
+  },
+  "breakAt": {
+   "value": -1,
+   "min": -1,
+   "max": 600,
+   "step": 1,
+   "label": "Breaks at (s, -1: never by itself)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "band": 0.05,
+   "gt": {
+    "@key": "$glass",
+    "from": {
+     "@rule": "glassTypes"
+    }
+   },
+   "tintCol": {
+    "@or": [
+     "$gt.tint"
+    ],
+    "else": [
+     0.86,
+     0.92,
+     0.94
+    ]
+   },
+   "P": {
+    "@params": true
+   }
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "when": {
+     "test": "$wall",
+     "above": 0
+    },
+    "repeat": {
+     "as": "v",
+     "from": 0,
+     "step": "$band",
+     "while": {
+      "test": "=$v-($height-1e-6)",
+      "below": 0
+     }
+    },
+    "let": {
+     "half": {
+      "@make": "windowHalf",
+      "args": [
+       "$P",
+       "=min($height,$v+$band/2)"
+      ]
+     }
+    },
+    "item": {
+     "@if": {
+      "test": "$half",
+      "above": 0
+     },
+     "then": {
+      "shape": "box",
+      "min": [
+       "=-$half",
+       "$v",
+       "=-$wall/2"
+      ],
+      "max": [
+       "$half",
+       "=min($height,$v+$band)",
+       "=$wall/2"
+      ],
+      "mode": "carve"
+     }
+    }
+   },
+   {
+    "into": "prims",
+    "repeat": {
+     "as": "v",
+     "from": 0,
+     "step": "$band",
+     "while": {
+      "test": "=$v-($height-1e-6)",
+      "below": 0
+     }
+    },
+    "let": {
+     "half": {
+      "@make": "windowHalf",
+      "args": [
+       "$P",
+       "=min($height,$v+$band/2)"
+      ]
+     }
+    },
+    "item": {
+     "@if": {
+      "test": "$half",
+      "above": 0
+     },
+     "then": {
+      "shape": "box",
+      "min": [
+       "=-$half",
+       "$v",
+       -0.004
+      ],
+      "max": [
+       "$half",
+       "=min($height,$v+$band)",
+       0.004
+      ],
+      "material": "glass",
+      "color": "$tintCol",
+      "anchored": true,
+      "hidden": true
+     }
+    }
+   },
+   {
+    "into": "window",
+    "value": {
+     "@params": true
+    }
+   }
+  ]
+ }
+}

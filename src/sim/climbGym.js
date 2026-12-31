@@ -6,7 +6,7 @@ import { dressedAs } from '../ai/archetypes.js';
 import { timeOf } from './clock.js';
 import { LIVE } from '../render/quality.js';
 import { newConversation, addLine } from '../story/dialogue.js';
-import { LEAD_CLIPS } from '../models/climbGym.js';
+import { LEAD_CLIPS } from './climbGymLayout.js';
 import { simRandom, mulberryOn } from './rng.js';
 import { touchBar, leanOn } from './handContacts.js';
 import { search } from './navSearch.js';
@@ -18,7 +18,7 @@ import PEOPLE from '../files/rules/climbGym.json' with { type: 'json' };
 import BLANK from '../files/rules/blankPerson.json' with { type: 'json' };
 
 /**
- * The climbing gym's life (PLAN3 DR; models/climbGym.js `climbGyms`, drawn by render/climbGym.js and
+ * The climbing gym's life (PLAN3 DR; library/models/climbGym.json `climbGyms`, its plan sim/climbGymLayout.js, drawn by render/climbGym.js and
  * the figures' renderer). Pure logic, no three.js.
  *
  * Its people are people of the world (w.enemies: civilians, nobody's enemy, their AI held off:
@@ -95,7 +95,7 @@ const hyp = Math.hypot;
 
 /* ------------------------------------------------------------------ the gym into the world */
 
-/** A gym spec of a model (models/climbGym.js gymLayout) into the world's frame (models/voxelizer.js). */
+/** A gym spec of a model (sim/climbGymLayout.js gymLayout) into the world's frame (models/voxelizer.js). */
 export function gymToWorld(g, toWorld, dirToWorld, owner) {
   const P = (q) => toWorld(q[0], q[1] ?? 0, q[2]);
   const S = (s) => {

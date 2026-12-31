@@ -135,7 +135,7 @@ off the map; "cornered" is from walls round the enemy or a team on its other sid
 Try it: `?scenario=windowEntry` (dusk, glass breakers) and `?scenario=windowEntryNight` (no breakers: the swing in;
 flares).
 
-- **In through the windows off the roof** (ai/windowEntry.js over ai/ropeTeam.js and ai/rope.js; models/officeShell.js):
+- **In through the windows off the roof** (ai/windowEntry.js over ai/ropeTeam.js and ai/rope.js; library/models/officeShell.json):
   each man with a rope goes to the edge over his window, ties off, throws it down; they go over together and hang braced
   beside the panes; each sets a glass breaker and on "Go!" the panes shatter at once and they go in. Or (the squad's
   *Window entry* "swing", or no breakers) each swings out from the wall and comes back in through the pane feet first.
@@ -154,7 +154,7 @@ flares).
   the drift, the light for the AI's eyes (`w.flareBeams`); one that lands burning sets fire to what it lands on; friends
   come, enemies look.
 
-**Files:** `src/ai/windowEntry.js`, `src/ai/ropeTeam.js`, `src/ai/rope.js`, `src/models/officeShell.js`,
+**Files:** `src/ai/windowEntry.js`, `src/ai/ropeTeam.js`, `src/ai/rope.js`, `public/library/models/officeShell.json`,
 `src/ai/blockedWay.js`, `src/ai/laserMark.js`, `src/render/soldierFx.js`, `src/sim/signalFlares.js`.
 History: [PLAN3 phase CA](../../plans/history/plan3-ca-cz.md#phase-ca--soldiers-in-through-the-windows-a-blocked-way-laser-marks-flares)
 

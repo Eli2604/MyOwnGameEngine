@@ -211,7 +211,7 @@ replaces the Crag showcase as a scene of its own*.) The details: [docs/engine/wo
 gym"](../../engine/world/port-city.md#the-climbing-gym) and [docs/engine/people-and-ai.md
 "The climbing gym's people"](../../engine/people/climbing-parkour-ropes.md#the-climbing-gyms-people-members-belayers-the-bar).
 
-**The gym** ([models/climbGym.js](../../../src/models/climbGym.js)): a building on the Port city's main avenue (the
+**The gym** (models/climbGym.js; since WP-MODELFILES5B [library/models/climbGym.json](../../../public/library/models/climbGym.json)): a building on the Port city's main avenue (the
 car park's south end; its bays under it left out, its footprint a block for the people on foot), 44 × 30 × 14 m,
 its glass front lit and its name over the door (BLOC & ROPE); its inside a place of its own (`climbGym`, 0.3 m
 voxels), in by its door. Along its back wall the walls to climb: bouldering (a slab, a vertical wall, a 25°
