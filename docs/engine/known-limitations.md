@@ -1058,10 +1058,6 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   fragment after it: 98 201 of 99 200 characters, inlined 166 888 of 168 000 (with WP-OPCOMPILE and WP-OPCOMPILE2 after
   WP-MAINMERGE: 98 673 of 98 900, inlined 138 435 of 141 000). The detail map is the close program's only: neither the near
   nor the far program has it (render/shaderPatch.js notNear, notFar).
-- **On the WebGPU path the skin detail map's derivatives sit in a branch** (WP-SKINMAPS; render/tslFigure.js `tsl_pgOx`,
-  render/tslFace.js `tsl_fgOx`): TSL writes a variable where it is first used, inside the skin's branch, so WGSL's
-  uniformity rule is broken there (test/wgpu3f.test.js test 1, failing on main as on the merge, WP-MAINMERGE). The GLSL
-  takes them before surf()'s branches; the TSL port should do the same.
 - **The old sagging is the ICT head's only** (WP-AGEING, headShape.json `ageSag`, `"sculpted": false` as `aged`): the sculpted
   head (the fallback before the ICT head is read) keeps it out. The hood is a pull of the skin, not a fold that rests on the
   lashes; the lids' own blink and squint shapes are as built for the young lid, added on top.
