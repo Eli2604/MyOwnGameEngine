@@ -9,7 +9,7 @@ import { simRandom } from './rng.js';
 /**
  * The historic formations on the world (PLAN3 EM; their logic: ai/formations.js). Each step:
  *
- *  - The men of one formation object (models/formation.js; e.drill: its key, kind, slot, orders) made
+ *  - The men of one formation object (library/models/formation.json; e.drill: its key, kind, slot, orders) made
  *    into a formation once (the best men where they count), taken from their own AI (actTask 'drill')
  *    while it holds; its orders on a timeline (the first, then the next after a while: advance, charge
  *    on the target or the nearest enemy formation), and its drill's own answers: a cohort near the

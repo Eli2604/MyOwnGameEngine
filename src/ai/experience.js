@@ -18,7 +18,7 @@
  *   cover      how far a flank route may be exposed before he will not take it (ai/strategy.js, as a leader)
  *   suppress   how long incoming fire keeps him down (×)
  *
- * Per man on top of the level (models/squad.js per-man list, the editor): discipline (0..1, 0.5 a
+ * Per man on top of the level (library/models/squad.json per-man list, the editor): discipline (0..1, 0.5 a
  * regular's) steadies his nerve under fire; morale (0..1) and aggression (0..1) of the team
  * weigh the leader's choices (ai/strategy.js); fitness (ai/loadout.js) how his load tells.
  */

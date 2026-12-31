@@ -1,0 +1,254 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "floodLight",
+ "label": "Flood light",
+ "about": "A flood light (PLAN2 F): a lamp on a pole or on a wall bracket, aimed (pan, tilt down), its cone, reach, colour and strength. When it is on (always, at night, when its group's alarm goes off, or by its switch: E at its foot), it lights the world (render/lamps.js) and what is in its light can be seen in the dark (ai/perception.js beamsIn: sim/alarms.js puts the lit lamps there). Its direction (local): pan (° round, 0: along +z, out of its wall) and tilt (° down). The lamp head's voxels are hidden (drawn by its own mesh, aimed).",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5)."
+ },
+ "params": {
+  "mount": {
+   "value": "pole",
+   "options": [
+    "pole",
+    "wall"
+   ],
+   "label": "Mount"
+  },
+  "height": {
+   "value": 6,
+   "min": 1,
+   "max": 20,
+   "step": 0.1,
+   "label": "Height (m)"
+  },
+  "pan": {
+   "value": 0,
+   "min": -180,
+   "max": 180,
+   "step": 1,
+   "label": "Aim: round (°)"
+  },
+  "tilt": {
+   "value": 30,
+   "min": -10,
+   "max": 90,
+   "step": 1,
+   "label": "Aim: down (°)"
+  },
+  "cone": {
+   "value": 50,
+   "min": 5,
+   "max": 140,
+   "step": 1,
+   "label": "Cone (° across)"
+  },
+  "range": {
+   "value": 35,
+   "min": 3,
+   "max": 150,
+   "step": 1,
+   "label": "Reach (m)"
+  },
+  "colour": {
+   "value": "#fff1d6",
+   "color": true,
+   "label": "Colour"
+  },
+  "intensity": {
+   "value": 1,
+   "min": 0.1,
+   "max": 5,
+   "step": 0.1,
+   "label": "Strength (×)"
+  },
+  "when": {
+   "value": "night",
+   "optionsFrom": "lampWhen",
+   "label": "On (hours: use from/to)"
+  },
+  "from": {
+   "value": 17,
+   "min": 0,
+   "max": 24,
+   "step": 0.5,
+   "label": "On from (hour, when: hours)"
+  },
+  "to": {
+   "value": 23,
+   "min": 0,
+   "max": 24,
+   "step": 0.5,
+   "label": "On to (hour, when: hours)"
+  },
+  "season": {
+   "value": "all",
+   "optionsFrom": "lampSeasons",
+   "label": "Season (winter: only then)"
+  },
+  "group": {
+   "value": "",
+   "label": "Group (an alarm of it turns it on)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "H": "$height",
+   "pr": "=$pan*pi/180",
+   "tr": "=$tilt*pi/180"
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "value": [
+     {
+      "@if": {
+       "param": "mount",
+       "is": "pole"
+      },
+      "then": {
+       "shape": "box",
+       "min": [
+        -0.07,
+        0,
+        -0.07
+       ],
+       "max": [
+        0.07,
+        "$H",
+        0.07
+       ],
+       "material": "steel",
+       "color": [
+        0.32,
+        0.33,
+        0.34
+       ],
+       "anchored": true
+      }
+     },
+     {
+      "@if": {
+       "param": "mount",
+       "is": "pole"
+      },
+      "then": {
+       "shape": "box",
+       "min": [
+        -0.25,
+        0,
+        -0.25
+       ],
+       "max": [
+        0.25,
+        0.15,
+        0.25
+       ],
+       "material": "concrete",
+       "color": [
+        0.6,
+        0.6,
+        0.58
+       ],
+       "anchored": true
+      }
+     },
+     {
+      "@if": {
+       "not": {
+        "param": "mount",
+        "is": "pole"
+       }
+      },
+      "then": {
+       "shape": "box",
+       "min": [
+        -0.05,
+        "=$H-0.1",
+        -0.05
+       ],
+       "max": [
+        0.05,
+        "=$H+0.05",
+        0.3
+       ],
+       "material": "steel",
+       "color": [
+        0.32,
+        0.33,
+        0.34
+       ],
+       "anchored": true
+      }
+     },
+     {
+      "shape": "box",
+      "min": [
+       -0.22,
+       "=$H-0.05",
+       0.1
+      ],
+      "max": [
+       0.22,
+       "=$H+0.25",
+       0.4
+      ],
+      "material": "aluminium",
+      "color": [
+       0.55,
+       0.56,
+       0.58
+      ],
+      "anchored": true,
+      "hidden": true
+     }
+    ]
+   },
+   {
+    "into": "lamp",
+    "value": {
+     "p": [
+      0,
+      "=$H+0.1",
+      0.42
+     ],
+     "dir": [
+      "=sin($pr)*cos($tr)",
+      "=-sin($tr)",
+      "=cos($pr)*cos($tr)"
+     ],
+     "cone": "=$cone/2*pi/180",
+     "range": "$range",
+     "colour": "$colour",
+     "intensity": "$intensity",
+     "when": {
+      "@if": {
+       "param": "when",
+       "is": "alarm"
+      },
+      "then": "alarm",
+      "else": {
+       "@make": "composeWhen",
+       "args": [
+        {
+         "when": {
+          "@or": [
+           "$when"
+          ],
+          "else": "night"
+         },
+         "from": "$from",
+         "to": "$to",
+         "season": "$season"
+        }
+       ]
+      }
+     },
+     "group": "$group"
+    }
+   }
+  ]
+ }
+}

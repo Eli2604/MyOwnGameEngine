@@ -27,7 +27,7 @@ export const DUNE_DEFAULTS = { rows: 3, height: 1.4, dir: 0, blowout: true, path
 /**
  * duneField's options (models/dunes.js) for a dune field `depth` metres deep along the wind and
  * `half` metres from the middle along the rows: the blow-out through the first row at −0.42 × half,
- * the paths spread along the rows clear of it (as models/beach.js lays them for the Dunes scene).
+ * the paths spread along the rows clear of it (as tools/authoring/lands/beach.js lays them for the Dunes scene).
  */
 export function duneFieldOptions({ depth, rows = DUNE_DEFAULTS.rows, height = DUNE_DEFAULTS.height, blowout = true, paths = DUNE_DEFAULTS.paths, seed = 1, half = 8 }) {
   const n = Math.max(0, Math.min(6, Math.round(+paths || 0)));

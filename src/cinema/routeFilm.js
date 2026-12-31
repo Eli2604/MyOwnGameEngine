@@ -3,7 +3,7 @@ import { newSequence, newClip } from './timeline.js';
 /**
  * "Film this route" (PLAN3 T): the cameras and the movie for a vehicle driving its drawn route
  * (sim/cars.js lap). A tracking camera follows it all the way (behind and above it, easing round
- * the bends: models/camera.js 'follow', its lag), and cut-away cameras stand by the route at its
+ * the bends: library/models/camera.json 'follow', its lag), and cut-away cameras stand by the route at its
  * shots (the waypoints driven through drifting, else every few): while the vehicle passes one, the
  * picture is that one's, looking at it (cinema/aim.js pickCutAway), then back to the tracking shot.
  * One sequence on the place's movie: the tracking camera for two laps.

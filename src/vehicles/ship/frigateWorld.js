@@ -332,7 +332,7 @@ export function landBed(F, x, z) {
   return F.level + F.land.height(x + o[0] + d[0], z + o[2] + d[2]);
 }
 
-/** Rock at (x, z) of the land (off her place's grid, from its map): as models/fantasyIsland.js fantasyLand lays it (steep or high ground; the shore and the sea bed sand). */
+/** Rock at (x, z) of the land (off her place's grid, from its map): as tools/authoring/lands/dragonIsle.js fantasyLand lays it (steep or high ground; the shore and the sea bed sand). */
 export function landRock(F, x, z) {
   const o = F.land.origin, d = F.off;
   const X = x + o[0] + d[0], Z = z + o[2] + d[2];

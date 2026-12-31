@@ -18,7 +18,7 @@
  *
  * Pure: no three.js, no DOM. Tests drive it as it is.
  */
-import { SPECIES, COATS } from '../models/animal.js';
+import { SPECIES, COATS } from '../files/creatures.js';
 import { speciesPreset, presetSpecies } from '../sim/groomPresets.js';
 import { GC } from '../sim/contactImage.js';
 import { TRACES } from '../sim/traceRigs.js';

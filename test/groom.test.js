@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GroomDoc, groomAt, resolveGroom, normalizeGroom, groomBase, hairLod, HAIR_LOD, wetGroom, CH, HUMAN_CELL } from '../src/sim/groom.js';
 import { normalizeAgent, agentToMan } from '../src/ai/agents.js';
-import { BREEDS } from '../src/models/dog.js';
-import { SPECIES } from '../src/models/animal.js';
+import { BREEDS } from '../src/files/creatures.js';
+import { SPECIES } from '../src/files/creatures.js';
 import FUR_RULES from '../src/files/rules/fur.json' with { type: 'json' };
 import { QUALITY_PRESETS, QUALITY_LEVELS, LIVE } from '../src/render/quality.js';
 

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { Kit, railMat, glowMat, place as at4, textTexture, panel, clockOf } from './railKit.js';
 import { buildTrain, trainFiles } from './railTrain.js';
-import { placeTracks, RAIL_PLACES, footbridgeBoxes, stationFurniture, hallX } from '../models/rail.js';
+import { placeTracks, RAIL_PLACES } from '../models/portCoast.js';
+import { footbridgeBoxes, stationFurniture, hallX } from '../world/transport/rail/station.js';
 import { railLine, STATIONS, TRACK_Z, pointAt } from '../world/transport/rail/line.js';
 import { STATION, TRACK, CROSSING, RIVER, RAILWAY_LEN } from '../world/transport/rail/plan.js';
 import { portSurface, SEA_Y } from '../models/portCoast.js';
@@ -14,7 +15,7 @@ import { mat } from './materials.js';
 import { fileShape, drawsShapesFrom } from './fileShapes.js';
 
 /**
- * The railway drawn (the props of models/rail.js: type 'rail', by `part`), modelled in the AAA
+ * The railway drawn (the props of library/models/rail*.json: type 'rail', by `part`), modelled in the AAA
  * style over what little of it is voxels: render/railKit.js's PBR palette, merged per material,
  * the repeated parts instanced.
  *
@@ -487,7 +488,7 @@ function drawStation(d, city) {
     }
     // benches and bins along it
   }
-  // ---- benches: steel frames, timber slats (the seats are the model's: models/rail.js)
+  // ---- benches: steel frames, timber slats (the seats are the model's: library/models/rail*.json)
   const F = stationFurniture(plan);
   for (const b of F.benches) bench(K, b.x, lvl, b.z, b.face);
   for (const x of cols) for (const Cn of canopies) {

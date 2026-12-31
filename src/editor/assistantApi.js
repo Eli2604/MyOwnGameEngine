@@ -50,7 +50,7 @@ import { rigToolMethods } from './assistantRigTools.js';
 import { libraryEntries, getEntry } from '../models/modelLibrary.js';
 import { paramSpecs, setParam } from '../objects/fileParams.js';
 import { worldRouteNet, waypointProps as waypointPropsFn, showcaseKind } from '../models/routeNet.js';
-import { importedParams, rigAnimalParams } from '../models/imported.js';
+import { importedParams, rigAnimalParams } from '../models/importedObject.js';
 import { stampAirportStation } from '../models/transitRoutes.js';
 import { objectLooks, lookedId, splitLook } from '../objects/objectLooks.js';
 import { notesOf, setNotes, notePosition, objectIndex, ensureUid, filterNotes, noteBrief, findNote, addNote, replyNote, resolveNote, notesContext, RIG_PARTS } from './annotations.js';

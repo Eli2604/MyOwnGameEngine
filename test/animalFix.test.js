@@ -85,8 +85,8 @@ test('the real figures: a part-built cat, a dog and a skinned horse framed at th
   const { bonesOf } = await import('../src/rig/beastClips.js');
   const { buildAnimal, animalFiguresReady, mergeCreature } = await import('../src/render/animals.js');
   const dogs = await import('../src/render/dogs.js');
-  const { SPECIES } = await import('../src/models/animal.js');
-  const { BREEDS } = await import('../src/models/dog.js');
+  const { SPECIES } = await import('../src/files/creatures.js');
+  const { BREEDS } = await import('../src/files/creatures.js');
   await animalFiguresReady(['cat', 'horse']);
   await dogs.dogFigureReady();
   const cat = buildAnimal('cat', undefined, 1, {});

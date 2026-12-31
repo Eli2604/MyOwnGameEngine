@@ -1,0 +1,884 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "squad",
+ "label": "Squad (fire team)",
+ "about": "A fire team (ai/squad.js): a commander, a gunner and riflemen in formation, who advance on the threat (an offset from the squad) by bounding overwatch, from cover to cover; drawn as the sculpted operator. With a patrol drawn for them (ai/patrol.js: a path, an area) they patrol it, until contact. Side (ai/sides.js): red fight you and the blue teams; blue are yours; green against both. Its men (ai/squadMen.js squadMen: the roles by the size, each changed in the Men list; experience, rank, fitness, kit, archetype, looks, body, voice, load and speeds) each a record here; its mission (engage, or an ambush round a kill zone: ai/ambush.js), training (its drilled tactics: ai/squadSkills.js), weapons per role (the parameter set squadWeapons), team kit, fire, senses and lights, strategy on contact (the retreat: ai/retreat.js), ropes, a flare gun, glass breakers.",
+ "shape": {
+  "kind": "records",
+  "note": "No voxels: what it makes is what its hooks emit (WP-MODELFILES4B)."
+ },
+ "params": {
+  "threatX": {
+   "value": 0,
+   "min": -60,
+   "max": 60,
+   "step": 0.5,
+   "label": "Threat offset X (m)",
+   "group": "Threat & place"
+  },
+  "threatZ": {
+   "value": -20,
+   "min": -60,
+   "max": 60,
+   "step": 0.5,
+   "label": "Threat offset Z (m)",
+   "group": "Threat & place"
+  },
+  "threatDown": {
+   "value": 0,
+   "min": 0,
+   "max": 40,
+   "step": 0.1,
+   "label": "Threat below their floor (m: a team on a roof with its objective in the building under it goes down by rope, or in through the windows)",
+   "group": "Threat & place"
+  },
+  "unit": {
+   "value": "Alpha",
+   "options": [
+    "Alpha",
+    "Bravo",
+    "Charlie",
+    "Delta",
+    "Echo"
+   ],
+   "label": "Team call sign (each team its own: two teams with one call sign are one team)",
+   "group": "Team"
+  },
+  "side": {
+   "value": "red",
+   "options": [
+    "red",
+    "blue",
+    "green"
+   ],
+   "label": "Side (red: the enemy, they fight you and blue teams; blue: on your side, they fight red teams; green: a third side, against both)",
+   "group": "Team"
+  },
+  "mission": {
+   "value": "engage",
+   "options": [
+    "engage",
+    "ambush"
+   ],
+   "label": "Mission (engage: go for the threat; ambush: lie in wait round the kill zone, lure the enemy in, spring on him there: ai/ambush.js)",
+   "group": "Threat & place"
+  },
+  "killX": {
+   "value": 0,
+   "min": -60,
+   "max": 60,
+   "step": 0.5,
+   "label": "Ambush: kill zone X (m from the team)",
+   "group": "Threat & place"
+  },
+  "killZ": {
+   "value": -15,
+   "min": -60,
+   "max": 60,
+   "step": 0.5,
+   "label": "Ambush: kill zone Z (m from the team)",
+   "group": "Threat & place"
+  },
+  "killR": {
+   "value": 5,
+   "min": 2,
+   "max": 15,
+   "step": 0.5,
+   "label": "Ambush: kill zone radius (m)",
+   "group": "Threat & place"
+  },
+  "lure": {
+   "value": "auto",
+   "options": [
+    "auto",
+    "noise",
+    "none"
+   ],
+   "label": "Ambush: lure (a stone into the zone; auto: if a man has learnt it)",
+   "group": "Threat & place"
+  },
+  "laid": {
+   "value": true,
+   "label": "Ambush: already laid when the scene starts (each man in place, hidden)",
+   "group": "Threat & place"
+  },
+  "springWhen": {
+   "value": "half",
+   "options": [
+    "any",
+    "half",
+    "all"
+   ],
+   "label": "Ambush: spring when (any / half / all of those seen are in the zone)",
+   "group": "Threat & place"
+  },
+  "training": {
+   "value": "all",
+   "options": [
+    "all",
+    "recruit",
+    "regular",
+    "veteran",
+    "elite",
+    "custom"
+   ],
+   "label": "Training (what the team has drilled together: its strategies, drills, comms; all: everything)",
+   "group": "Team"
+  },
+  "archetype": {
+   "value": "soldier",
+   "optionsFrom": "archetypes",
+   "label": "Deployed as (soldier, knight, magician, kung-fu fighter, samurai: their look, kit and skills; each man can be another in the Men list)",
+   "group": "Team"
+  },
+  "size": {
+   "value": 4,
+   "min": 2,
+   "max": 12,
+   "step": 1,
+   "label": "Number of soldiers (2..12; the roles: the default composition for the size, each changed in the Men list)",
+   "group": "Team"
+  },
+  "flameTrooper": {
+   "value": false,
+   "label": "Rifleman two carries a flame gun",
+   "group": "Team"
+  },
+  "riflemen": {
+   "value": "rifle",
+   "options": [
+    "rifle",
+    "shotgun",
+    "pistol",
+    "mixed",
+    "unarmed"
+   ],
+   "label": "Riflemen carry (mixed: rifleman one a shotgun, the commander a pistol; unarmed: hand-to-hand)",
+   "group": "Weapons per role"
+  },
+  "droneOperator": {
+   "value": false,
+   "label": "A drone operator (deploys a drone from his backpack; one more man)",
+   "group": "Team"
+  },
+  "level": {
+   "value": 0,
+   "min": 0,
+   "max": 20,
+   "step": 0.1,
+   "label": "Floor height (m)",
+   "group": "Threat & place"
+  },
+  "skill": {
+   "value": "mixed",
+   "optionsFrom": "squadSkills",
+   "label": "Experience: aim, recoil control, reaction, threat identification, reload / switch / pick-up speed, nerve under fire, use of cover, the leader's choices, hand-to-hand (mixed: a veteran commander, regulars, a recruit; each man can be changed in the Men list)",
+   "group": "Experience & temper"
+  },
+  "fitness": {
+   "value": 0.5,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "Fitness (0.5 a regular soldier: how well they carry their load: pace, stamina, climbing)",
+   "group": "Experience & temper"
+  },
+  "morale": {
+   "value": 0.5,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "Morale (how far outmatched before they give ground or pull out)",
+   "group": "Experience & temper"
+  },
+  "discipline": {
+   "value": 0.5,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "Discipline (steadiness under fire: how readily they flinch into a roll, hold their fire)",
+   "group": "Experience & temper"
+  },
+  "aggression": {
+   "value": 0.5,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "Aggression (the leader: attack and flank, or hold and defend)",
+   "group": "Experience & temper"
+  },
+  "armour": {
+   "value": true,
+   "label": "Body armour (plates) and helmets",
+   "group": "Team kit"
+  },
+  "armourLevel": {
+   "value": "plates",
+   "optionsFrom": "armourLevels",
+   "label": "Armour when worn (soft: a vest against pistol rounds and fragments; plates; heavy: side plates, shoulders)",
+   "group": "Team kit"
+  },
+  "nvg": {
+   "value": "leader",
+   "options": [
+    "leader",
+    "all",
+    "none"
+   ],
+   "label": "Night vision (the leader, everyone, no one)",
+   "group": "Team kit"
+  },
+  "gas": {
+   "value": "none",
+   "options": [
+    "none",
+    "masks",
+    "masks and tear gas"
+   ],
+   "label": "Gas: masks (everyone), and a tear-gas grenade each (thrown into a room before they go in, or to flush a held position: sim/gas.js)",
+   "group": "Team kit"
+  },
+  "headcams": {
+   "value": false,
+   "label": "Headset cameras: each man streams what he sees to the command; linked teams share it (ai/intel.js)",
+   "group": "Team kit"
+  },
+  "packs": {
+   "value": "role",
+   "optionsFrom": "squadPacks",
+   "label": "Backpacks (role: an assault pack, the radio operator and the rope man a rucksack)",
+   "group": "Team kit"
+  },
+  "recoil": {
+   "value": 1,
+   "min": 0,
+   "max": 3,
+   "step": 0.05,
+   "label": "Weapon recoil (× the physical)",
+   "group": "Fire"
+  },
+  "fireMode": {
+   "value": "weapon",
+   "options": [
+    "weapon",
+    "single",
+    "burst",
+    "auto"
+   ],
+   "label": "Fire mode (weapon: each its own; the MG on auto)",
+   "group": "Fire"
+  },
+  "sightRange": {
+   "value": 400,
+   "min": 10,
+   "max": 1000,
+   "step": 5,
+   "label": "Sight: how far they pick up an enemy in clear sight, daylight (m)",
+   "group": "Senses & lights"
+  },
+  "fov": {
+   "value": 200,
+   "min": 60,
+   "max": 360,
+   "step": 5,
+   "label": "Field of view (degrees: each man forward, ~200°; the team all round by its sectors; 360: every man all round)",
+   "group": "Senses & lights"
+  },
+  "hearing": {
+   "value": 1,
+   "min": 0,
+   "max": 3,
+   "step": 0.05,
+   "label": "Hearing (× how far a sound carries)",
+   "group": "Senses & lights"
+  },
+  "weaponLight": {
+   "value": "standard",
+   "options": [
+    "standard",
+    "all",
+    "none"
+   ],
+   "label": "Weapon lights (standard: rifle, carbine, shotgun; all: the pistol and MG too)",
+   "group": "Senses & lights"
+  },
+  "flashlight": {
+   "value": true,
+   "label": "A hand torch on the belt (used with the knife, a pistol or bare hands)",
+   "group": "Senses & lights"
+  },
+  "force": {
+   "value": 1,
+   "min": 0,
+   "max": 5,
+   "step": 0.05,
+   "label": "Force × (their blows, landings: sim/impact.js)",
+   "group": "Fire"
+  },
+  "strategy": {
+   "value": "auto",
+   "options": [
+    "auto",
+    "retreat",
+    "no retreat"
+   ],
+   "label": "Strategy on contact (auto: the squad decides by itself: the commander down, heavy casualties, outgunned, flanked, pinned down, low on ammunition; signals it, calls it in to friendly teams; retreat: forced, back at once; no retreat: never)",
+   "group": "Strategy on contact"
+  },
+  "rallyX": {
+   "value": 0,
+   "min": -60,
+   "max": 60,
+   "step": 0.5,
+   "label": "Rally point offset X (m; 0, 0: where they started if that is behind them, else back out of the enemy's sight)",
+   "group": "Strategy on contact"
+  },
+  "rallyZ": {
+   "value": 0,
+   "min": -60,
+   "max": 60,
+   "step": 0.5,
+   "label": "Rally point offset Z (m)",
+   "group": "Strategy on contact"
+  },
+  "casualties": {
+   "value": "auto",
+   "options": [
+    "auto",
+    "carry",
+    "leave"
+   ],
+   "label": "A man down in a retreat (auto: by experience, the enemy's distance, his wounds, the men left; carry: fireman's carry; leave: he stays and covers them)",
+   "group": "Strategy on contact"
+  },
+  "tripwire": {
+   "value": true,
+   "label": "The last man back through a door strings a tripwire with a charge across it",
+   "group": "Strategy on contact"
+  },
+  "ropes": {
+   "value": 2,
+   "min": 0,
+   "max": 12,
+   "step": 1,
+   "label": "Rope coils carried (one a man: the riflemen first; a rope man always has one); a man with one can lower a rope down a drop too deep to jump",
+   "group": "Team kit"
+  },
+  "teamRope": {
+   "value": true,
+   "label": "Team rope-down: on a roof or a cliff with the objective below, the leader can take them all down together (ropes side by side, a flashbang first)",
+   "group": "Team kit"
+  },
+  "flareGun": {
+   "value": false,
+   "label": "Flare gun (the leader): a red star for help when the team is badly off or has no radio; an illumination flare over the enemy at night",
+   "group": "Team kit"
+  },
+  "glassBreakers": {
+   "value": false,
+   "label": "Glass breakers (a high-frequency device set on a pane: it shatters when the leader calls \"Go!\"): window entry off a rope",
+   "group": "Team kit"
+  },
+  "windowEntry": {
+   "value": "auto",
+   "options": [
+    "auto",
+    "breaker",
+    "swing",
+    "off"
+   ],
+   "label": "Window entry off a rope (auto: by breaker if they carry them, else swinging in feet first; off: never)",
+   "group": "Team kit"
+  },
+  "+squadWeapons": {
+   "paramSet": "squadWeapons"
+  },
+  "men": {
+   "value": [],
+   "list": true,
+   "label": "Men (each one: deployed as, role, experience, rank, loadout)"
+  },
+  "squadSkills": {
+   "value": null,
+   "list": true,
+   "label": "Tactics drilled (its own: Training custom)"
+  },
+  "name": {
+   "value": "",
+   "label": "Name (as designed)"
+  },
+  "+patrol": {
+   "paramSet": "patrol"
+  }
+ },
+ "hooks": {
+  "let": {
+   "area": {
+    "@make": "drawnPatrol",
+    "args": [
+     {
+      "@params": true
+     }
+    ]
+   },
+   "men": {
+    "@make": "squadMen",
+    "args": [
+     {
+      "@params": true
+     }
+    ]
+   },
+   "lvl": {
+    "@or": [
+     "$level"
+    ],
+    "else": 0
+   },
+   "side0": {
+    "@or": [
+     "$side"
+    ],
+    "else": "red"
+   },
+   "sr": {
+    "@or": [
+     "$sightRange"
+    ],
+    "else": 400
+   },
+   "tx": {
+    "@or": [
+     "$threatX"
+    ],
+    "else": 0
+   },
+   "tdown": {
+    "@or": [
+     "$threatDown"
+    ],
+    "else": 0
+   },
+   "tz": {
+    "@or": [
+     "$threatZ"
+    ],
+    "else": -20
+   }
+  },
+  "emit": [
+   {
+    "into": "enemies",
+    "repeat": {
+     "as": "m",
+     "over": "$men"
+    },
+    "let": {
+     "m_armour": "$m.kit.armour",
+     "m_rope": "$m.kit.rope",
+     "m_code": "$m.code"
+    },
+    "item": {
+     "@merge": [
+      {
+       "p": [
+        "$m.x",
+        "$lvl",
+        "$m.z"
+       ],
+       "squad": "$m.code",
+       "unit": "$unit",
+       "side": "$side0",
+       "loadout": "$m.loadout",
+       "squadRole": "$m.role",
+       "archetype": "$m.archetype"
+      },
+      {
+       "@if": {
+        "all": [
+         "training",
+         {
+          "not": {
+           "param": "training",
+           "is": "all"
+          }
+         }
+        ]
+       },
+       "then": {
+        "squadSkills": {
+         "@or": [
+          "$squadSkills"
+         ],
+         "else": {
+          "@make": "squadPreset",
+          "args": [
+           "$training"
+          ]
+         }
+        }
+       },
+       "else": {
+        "@if": "squadSkills",
+        "then": {
+         "squadSkills": "$squadSkills"
+        }
+       }
+      },
+      {
+       "@if": {
+        "truthy": "$m.skills"
+       },
+       "then": {
+        "skills": "$m.skills"
+       }
+      },
+      {
+       "@if": {
+        "truthy": "$m.tracking"
+       },
+       "then": {
+        "tracking": "$m.tracking"
+       }
+      },
+      {
+       "@if": {
+        "truthy": "$m.post"
+       },
+       "then": {
+        "post": "$m.post"
+       }
+      },
+      {
+       "@if": {
+        "truthy": "$m.name"
+       },
+       "then": {
+        "name": "$m.name"
+       }
+      },
+      {
+       "@if": {
+        "truthy": "$m.looks"
+       },
+       "then": {
+        "looks": "$m.looks"
+       }
+      },
+      {
+       "@if": {
+        "truthy": "$m.body"
+       },
+       "then": {
+        "body": "$m.body"
+       }
+      },
+      {
+       "@if": {
+        "truthy": "$m.voice"
+       },
+       "then": {
+        "voice": "$m.voice"
+       }
+      },
+      {
+       "@if": {
+        "truthy": "$m.anim"
+       },
+       "then": {
+        "animAdjust": "$m.anim"
+       }
+      },
+      {
+       "@if": {
+        "truthy": "$m.props"
+       },
+       "then": {
+        "props": "$m.props"
+       }
+      },
+      {
+       "@if": {
+        "truthy": "$m.companion"
+       },
+       "then": {
+        "companion": "$m.companion"
+       }
+      },
+      {
+       "rank": "$m.rank",
+       "kit": "$m.kit",
+       "fitness": "$m.fitness",
+       "morale": {
+        "@or": [
+         "$morale"
+        ],
+        "else": 0.5
+       },
+       "discipline": "$m.discipline",
+       "aggression": {
+        "@or": [
+         "$aggression"
+        ],
+        "else": 0.5
+       },
+       "threat": {
+        "@if": {
+         "any": [
+          "area",
+          {
+           "param": "mission",
+           "is": "ambush"
+          }
+         ]
+        },
+        "else": [
+         "$tx",
+         "=$lvl - $tdown",
+         "$tz"
+        ]
+       }
+      },
+      {
+       "@if": {
+        "param": "mission",
+        "is": "ambush"
+       },
+       "then": {
+        "ambush": {
+         "zone": [
+          {
+           "@or": [
+            "$killX"
+           ],
+           "else": 0
+          },
+          "$lvl",
+          {
+           "@or": [
+            "$killZ"
+           ],
+           "else": -15
+          }
+         ],
+         "r": {
+          "@or": [
+           "$killR"
+          ],
+          "else": 5
+         },
+         "lure": {
+          "@or": [
+           "$lure"
+          ],
+          "else": "auto"
+         },
+         "spring": {
+          "@or": [
+           "$springWhen"
+          ],
+          "else": "half"
+         },
+         "laid": {
+          "@if": {
+           "param": "laid",
+           "is": false
+          },
+          "then": false,
+          "else": true
+         }
+        }
+       }
+      },
+      {
+       "@if": "area",
+       "then": {
+        "area": "$area",
+        "routeStart": -1,
+        "guard": true
+       }
+      },
+      {
+       "skill": "$m.skill",
+       "armour": {
+        "@if": {
+         "param": "m_armour",
+         "is": "none"
+        },
+        "then": false,
+        "else": true
+       },
+       "recoil": {
+        "@or": [
+         "$recoil"
+        ],
+        "else": 1
+       },
+       "fireMode": {
+        "@if": {
+         "all": [
+          "fireMode",
+          {
+           "not": {
+            "param": "fireMode",
+            "is": "weapon"
+           }
+          }
+         ]
+        },
+        "then": "$fireMode"
+       },
+       "sightRange": {
+        "@if": {
+         "not": {
+          "param": "sr",
+          "is": 400
+         }
+        },
+        "then": "$sr"
+       },
+       "fov": {
+        "@or": [
+         "$fov"
+        ],
+        "else": 200
+       },
+       "hearing": {
+        "@or": [
+         "$hearing"
+        ],
+        "else": 1
+       },
+       "weaponLight": {
+        "@if": {
+         "param": "weaponLight",
+         "is": "all"
+        },
+        "then": true,
+        "else": {
+         "@if": {
+          "param": "weaponLight",
+          "is": "none"
+         },
+         "then": false
+        }
+       },
+       "flashlight": {
+        "@if": {
+         "param": "flashlight",
+         "is": false
+        },
+        "then": false,
+        "else": true
+       },
+       "forceScale": {
+        "@or": [
+         "$force"
+        ],
+        "else": 1
+       },
+       "ropes": {
+        "@if": "m_rope",
+        "then": 1,
+        "else": 0
+       },
+       "teamRope": {
+        "@if": {
+         "param": "teamRope",
+         "is": false
+        },
+        "then": false
+       }
+      },
+      {
+       "@if": {
+        "all": [
+         "flareGun",
+         {
+          "param": "m_code",
+          "is": "CMD"
+         }
+        ]
+       },
+       "then": {
+        "flares": 2,
+        "illumFlares": 2
+       }
+      },
+      {
+       "@if": "glassBreakers",
+       "then": {
+        "breakers": 1
+       }
+      },
+      {
+       "@if": {
+        "all": [
+         "windowEntry",
+         {
+          "not": {
+           "param": "windowEntry",
+           "is": "auto"
+          }
+         }
+        ]
+       },
+       "then": {
+        "windowEntry": "$windowEntry"
+       }
+      },
+      {
+       "retreat": {
+        "order": {
+         "@if": {
+          "param": "strategy",
+          "is": "retreat"
+         },
+         "then": true,
+         "else": false
+        },
+        "auto": {
+         "@if": {
+          "param": "strategy",
+          "is": "no retreat"
+         },
+         "then": false,
+         "else": true
+        },
+        "rally": {
+         "@if": {
+          "any": [
+           "rallyX",
+           "rallyZ"
+          ]
+         },
+         "then": [
+          "$rallyX",
+          "$lvl",
+          "$rallyZ"
+         ],
+         "else": null
+        },
+        "casualties": {
+         "@or": [
+          "$casualties"
+         ],
+         "else": "auto"
+        },
+        "tripwire": {
+         "@if": {
+          "param": "tripwire",
+          "is": false
+         },
+         "then": false,
+         "else": true
+        }
+       }
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

@@ -5,7 +5,7 @@
  * operator/rig.js ZONES table itself, so edits apply in the simulation too), damage on click, the
  * detachable gear (rifle, helmet, pack as rigid bodies) and re-equipping, hand grenades and
  * flash-bangs with a local blast, an FPS readout. An Object drop-down picks what is on the stage
- * (rig/objects.js RIG_OBJECTS): the soldier; a squad (a fire team in formation, models/squad.js's
+ * (rig/objects.js RIG_OBJECTS): the soldier; a squad (a fire team in formation, library/models/squad.json's
  * roles, playing clips together, a member picked to work on); the dragon (rig/dragon.js: the
  * simulation's dragon, its acts, wing damage and hit zones: ai/dragon.js DRAGON_ZONES itself); a
  * car, a jet or a boat (rig/vehicles.js: their acts and hit parts, models/vehicleZones.js).
@@ -42,7 +42,7 @@ import { stageOrbit, docksOver } from '../render/stageControls.js';
 import { foldHeadings } from '../ui/tree.js';
 import { openSculpt } from './sculptPanel.js';
 import { headSculptQuery, readyHead } from './headSculpt.js';
-import { openCreatureGroom, saveCoatToEntry } from './groomPanel.js';
+import { openCreatureGroom, openPrimateGroom, saveCoatToEntry } from './groomPanel.js';
 import { standsIn, standInKey, buildStandIn, skillRows, companionAgent, heelStep, heelSpot, birdAirAct } from './standIn.js';
 import { birdFlyer } from './birdFlyer.js';
 import { libraryEntries, onRegistered, getEntry, registerEntries } from '../models/modelLibrary.js';
@@ -56,7 +56,7 @@ import { PhoenixRig } from './phoenix.js';
 import { HeliRig } from './heli.js';
 import { VehicleRig } from './vehicles.js';
 import { rigTargetForEntry, rigListLabel, rigCreatures, rigTargetForCreature, RIG_OBJECTS, VEHICLE_STAGE, rigKind, PARKOUR_ACTS, parkourHeight, EVADE_ACTS, CASUALTY_ACTS, MELEE_ACTS, PEEK_ACTS } from './objects.js';
-import { CREATURE_STAND_INS } from './creatureStandIns.js';
+import { CREATURE_STAND_INS, PRIMATE_TYPES } from './creatureStandIns.js';
 import { lightSource, hasWeaponLight, LIGHT_MOUNT } from '../ai/flashlight.js';
 import { senses as senseProfile, SENSES } from '../ai/perception.js';
 import { FlashlightPool } from '../render/flashlights.js';
@@ -96,6 +96,8 @@ import { splatFigure, bindOfHit, stepTraces, attachTraces } from '../operator/tr
 import { splatReadout, regionAt } from '../sim/traceMap.js';
 import { addMark, healMarks, HIT_MARKS } from '../sim/hitMarks.js';
 import { hitMarksOn, clearHitMarks } from '../operator/hitMarksFig.js';
+// (FEAT-476: the face's marks' blood on the figure's trace map, operator/faceMarksFig.js)
+import { faceMarksOn, faceMarksBleed } from '../operator/faceMarksFig.js';
 import { pickBind, placeBandage } from '../operator/bandages.js';
 import { BodyDrips } from '../render/bodyDrips.js';
 import { drainTears } from '../operator/faceTears.js';
@@ -117,7 +119,7 @@ import { notify } from '../ui/dialogs.js';
 import { SKILL, SKILL_INFO } from '../ai/soldier.js';
 import { ROLES, ROLE_KEYS, KIT_FIELDS, PRIMARY as KIT_PRIMARY, SIDEARM, PACK, ARMOUR, RADIO, MEDKIT, BREATHER, fullKit, kitMass, mobility, loadSummary, diveStowage } from '../ai/loadout.js';
 import { diveSummary } from '../ai/dive.js';
-import squadModel from '../models/squad.js';
+import { fileModel } from '../models/fileModel.js';
 import { ensureStageFonts } from '../stageFonts.js';
 import { BODY_MASS, impactsOf } from './objects.js';
 import { rigObjectList, rigPickTarget, objectHasRigItem, RIG_ITEM_PICK, rigItemStandInKind, closeUpRouteOf } from './rigItems.js';
@@ -2261,6 +2263,22 @@ export function mountRig(root, opts = {}) {
       onClose: () => (root.classList.remove('sculpting'), resize(), syncStandIn(agentUI?.agent())),
     });
   }
+  /**
+   * (WP-APEFUR, FEAT-377) An ape's or a monkey's stand-in groomed (its Looks pane's ✂ Groom its coat…, ?groomCoat=1): its coat
+   * zones and brushes on its sculpted fur (rig/groomPanel.js openPrimateGroom), kept into its creature's 📦 entry by ⭐ Keep.
+   */
+  async function openPrimateGroomStandIn(Ag) {
+    if (!standIn?.figure?.ape) return null;
+    root.classList.add('sculpting');
+    resize();
+    return openPrimateGroom({
+      renderer, camera, controls, scene, host: root, S: standIn, type: Ag.creature?.type,
+      label: CREATURE_STAND_INS[Ag.creature?.type]?.label,
+      reframe: () => resize(),
+      saveCoat: async (sp, coat, g) => saveCoatToEntry(sp, coat, g, { store: (await import('../editor/modelStore.js')).modelStore() }),
+      onClose: () => (root.classList.remove('sculpting'), resize()),
+    });
+  }
   /* ---------- a dog's, an animal's or a vehicle's agent: its own figure in the human's place (rig/standIn.js) ---------- */
   // eslint-disable-next-line no-var
   var standIn = null, standInGroom = false, standInFor = null, standInCam = null, standInName = null, standInAgent = null, standInPaint = null;
@@ -2486,6 +2504,15 @@ export function mountRig(root, opts = {}) {
       ]) {
         if (!host) continue;
         host.replaceChildren(mk('div', 'lab', title), mk('p', 'hint', text));
+      }
+      // (WP-APEFUR: an ape's or a monkey's sculpted coat groomed on it, its coat zones too: rig/groomPanel.js openPrimateGroom)
+      if (Ag.kind === 'creature' && PRIMATE_TYPES.includes(Ag.creature?.type) && lp) {
+        const gb = mk('button', '', '✂ Groom its coat…');
+        gb.type = 'button';
+        gb.dataset.id = 'primateGroom';
+        gb.title = 'Its coat groomed with the brushes the other creatures have: 🌱 its coat zones (shaved, grown back, thinned, a zone of its own with its colours), 🪒 Shave (the clippings rest on it); ⭐ Keep writes it into its creature’s 📦 entry';
+        gb.addEventListener('click', () => openPrimateGroomStandIn(Ag));
+        lp.append(gb);
       }
     }
     const row = mk('div', 'siRow');
@@ -4514,14 +4541,15 @@ export function mountRig(root, opts = {}) {
   }
   $('vParts')?.addEventListener('click', () => setKind('parts', { rig: vehicleRig.kind === 'rowBoat' ? 'boat' : vehicleRig.kind === 'jetFlight' || vehicleRig.kind === 'pilot' ? 'jet' : vehicleRig.kind ?? 'car' }));
 
-  /* ================= the squad: a fire team in formation (models/squad.js's roles) ================= */
+  /* ================= the squad: a fire team in formation (library/models/squad.json's roles) ================= */
   const ROLE = { CMD: 'commander', MG: 'gunner', R1: 'rifleman', R2: 'rifleman', UAV: 'drone operator' };
   const squadOpts = { unit: 'Alpha', flameTrooper: false, droneOperator: false };
   /** The members as the scene's squad has them (turned to face the camera; the leader in front). */
   function formation() {
+    const squadModel = fileModel('squad');
     const p = Object.fromEntries(Object.entries(squadModel.params).map(([k, s]) => [k, s.value]));
     Object.assign(p, squadOpts, { level: 0 });
-    // (each with his loadout and role, models/squad.js: drawn as he carries it)
+    // (each with his loadout and role, library/models/squad.json: drawn as he carries it)
     return squadModel.build(p).enemies.map((m) => ({ role: m.squad, squadRole: m.squadRole, kit: m.kit, archetype: m.archetype, skills: m.skills, loadout: m.loadout === 'torch' || m.loadout === 'unarmed' || m.loadout === 'mg' || m.loadout === 'shotgun' || m.loadout === 'pistol' ? m.loadout : 'rifle', position: [-m.p[0], 0, -m.p[2]] }));
   }
   /** Soldier: one man at the middle. Squad: the team in formation, playing together. */
@@ -4605,13 +4633,13 @@ export function mountRig(root, opts = {}) {
   const STATS = {
     dragon: 'The simulation’s dragon · ai/dragon.js',
     phoenix: 'The simulation’s phoenix · ai/phoenix.js · render/phoenix.js',
-    car: 'models/car.js, drawn · 4 wheels, 2 doors',
+    car: 'library/models/car.json, drawn · 4 wheels, 2 doors',
     jet: 'render/jetMesh.js · gear, flaps, afterburner, damage and crash',
     pilot: 'render/pilotFigure.js · sim/ejection.js · seat, canopy, PLF',
     jetFlight: 'ai/flight.js · formations, the leader’s orders, hit parts per jet',
     boat: 'Motorboat on a sea · outboard, cabin',
     parts: 'rig/rigParts.js · rig/partsRig.js · doors, hatches, ramps, steps on their pivots · getting in and out · soundtrack',
-    rowBoat: 'models/rowBoat.js · sim/buoyancy.js · Archimedes: draft, heave, roll, swamping',
+    rowBoat: 'vehicles/boat/rowBoat.js · sim/buoyancy.js · Archimedes: draft, heave, roll, swamping',
     helicopter: 'ai/helicopter.js · render/heliMesh.js · crew, door guns, fast-rope, hit parts, crashes',
   };
   /** What is on the stage: swaps the object and the panels (the last vehicle is freed). */
@@ -5292,6 +5320,9 @@ export function mountRig(root, opts = {}) {
       // (FEAT-273: Hit it's marks on him: his wounds, the blood, the holes; at the stage's own clock, sped up or paused with the Splat's)
       SPLAT.t += dt * SPLAT.speed;
       if (selected.hitMarks || f.hitMarksOf) hitMarksOn(f, selected, SPLAT.t);
+      // (FEAT-476: his face's marks' blood (his looks', the Agent tab's Skin: a nosebleed, a split lip) at their stage, the
+      // nosebleed's drops at the stage's clock: operator/faceMarksFig.js)
+      if (f.faceMarks || f.faceBloodOn) faceMarksOn(f, f.faceMarks ?? [], SPLAT.t);
       const m = stepTraces(f, dt * SPLAT.speed);
       if (m?.drips.length) {
         SPLAT.drips ??= new BodyDrips(scene);
@@ -5644,6 +5675,15 @@ export function mountRig(root, opts = {}) {
         const w = +(qs.get('wet') ?? 0.9);
         if (G && Number.isFinite(w)) G.setWeather?.(w, 0);
       });
+    // (WP-APEFUR: ?mode=rig&pick=cr:gorilla&groomCoat=1: an ape's or a monkey's coat groomed on its stand-in once it is up)
+    if (qs.get('groomCoat')) {
+      let tries = 0;
+      const go = () => {
+        if (standIn?.figure?.ape && standInAgent?.kind === 'creature') return void openPrimateGroomStandIn(standInAgent);
+        if (++tries < Math.max(1, (CLOSE_UP.urlWaitS ?? 60) * 10)) setTimeout(go, 100);
+      };
+      go();
+    }
     // (WP-RIGLAYOUT2: ?mode=rig&closeUp=face|head|body|hands|feet: the workbench's close-up of that region, once it is up.
     // WP-ANIMALTOOLS: with &pick=dog:<breed>|sp:<species> once its stand-in is up and the workbench on it: its own region
     // (animalHead, animalBody, forePaws, hindPaws; a person's name its alias))
@@ -6067,6 +6107,8 @@ export function mountRig(root, opts = {}) {
     }
     if (A) trSkeleton();
     // (FEAT-197: the figure's traces on the stage: the Splat tool's, the assistant's)
+    // (FEAT-476: a map made for his face's marks' blood, the selected figure's: operator/faceMarksFig.js)
+    if (selected?.fig && !selected.fig.traces && faceMarksBleed(selected.fig.faceMarks)) attachTraces(selected.fig, { N: Math.max(64, LIVE.traceN || 64) });
     if (selected?.fig?.traces || globalThis.__rigSplat.creature) globalThis.__rigSplat.step(frozen ? 0 : dt);
     // (FEAT-347: tears falling off his chin, operator/faceTears.js: the drops of the stage's own)
     for (const e of soldiers) if (e.fig.tearOut?.length) drainTears(e.fig, (tearDrips ??= new BodyDrips(scene)), scene, 0);

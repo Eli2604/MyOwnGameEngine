@@ -9,7 +9,8 @@ import { makeArchipelago } from '../src/models/archipelago.js';
 import { MODELS } from '../src/models/index.js';
 import { GROUPS } from '../src/editor/editor.js';
 import { SEA_Y, LAND, HARBOUR, HIGHWAY, CITY, QUAY_Z, CITY_ENTRY, ROAD_Z, HW, CROSS, SLIP, portSurface } from '../src/models/portCoast.js';
-import { PORT_MODELS } from '../src/models/port.js';
+// (the port's kinds: model files, public/library/models/<kind>.json, WP-MODELFILES6A)
+const PORT_MODELS = Object.fromEntries(['containerBlock', 'containerShip', 'railWagons', 'terminalGate', 'lightMast', 'crashBarrier', 'roadBridge', 'signGantry', 'terminalBuilding'].map((k) => [k, true]));
 import { readFileSync } from 'node:fs';
 import { registerEntries, normalizeEntry } from '../src/models/modelLibrary.js';
 
@@ -182,7 +183,7 @@ test('the city: its place (its ground at the land’s level, its waterfront), wh
   assert.ok(w.sea && w.sea.level < 0, 'the sea below its ground (its waterfront)');
   assert.ok(w.portals.some((p) => p.to === 'highway'));
   // coming in from the highway you arrive on the city's level (its streets: one voxel over the
-  // ground layer, models/cityStreets.js), not in the ground under it
+  // ground layer, library/models/cityStreets.json), not in the ground under it
   const back = w.portals.find((p) => p.to === 'highway');
   const level = 2 * w.h;
   assert.ok(Math.abs(back.arrive.p[1] - level) < 1e-6, `arrive at ${back.arrive.p[1]}`);

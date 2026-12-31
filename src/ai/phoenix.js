@@ -171,7 +171,7 @@ export class PhoenixAI {
   /** Is the gate of f's cell open (or broken: most of its bars gone)? */
   gateOpen(f) {
     const w = this.world;
-    // (a tame one on its perch, models/phoenixPerch.js: no gate, it stays)
+    // (a tame one on its perch, library/models/phoenixPerch.json: no gate, it stays)
     if (f.tame) return false;
     const d = w.doors[f.gateIndex];
     if (!d) return true;

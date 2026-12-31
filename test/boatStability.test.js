@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBody, stability, waterAboard, updateMass, stepBody, placeAt, equilibrium, toWorld, RHO_SEA } from '../src/sim/buoyancy.js';
-import { placeRowBoat } from '../src/models/rowBoat.js';
+import { placeRowBoat } from '../src/vehicles/boat/rowBoat.js';
 import { launchBoat, stepBoat, boardSeat } from '../src/sim/boats.js';
 import { seaWaves } from '../src/sim/waveSpray.js';
 import { hullSprayBoat } from '../src/sim/hullSpray.js';

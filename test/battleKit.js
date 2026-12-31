@@ -2,7 +2,7 @@
 import { Helicopter, worldContacts } from '../src/ai/helicopter.js';
 import { stepBattle, battleCtx } from '../src/ai/battle.js';
 import { newCar, boardCar, stepCarList } from '../src/sim/cars.js';
-import { placeRowBoat } from '../src/models/rowBoat.js';
+import { placeRowBoat } from '../src/vehicles/boat/rowBoat.js';
 import { launchBoat, stepBoat, boardSeat } from '../src/sim/boats.js';
 
 export function battleWorld(o = {}) {

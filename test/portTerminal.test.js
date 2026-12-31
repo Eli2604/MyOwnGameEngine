@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SCENARIOS } from './scenes.js';
 import { attachTerminal, stepTerminal, terminalCounts, makeRoute, TERMINAL } from '../src/world/transport/port/terminal.js';
-import { FT40, CH } from '../src/models/port.js';
+import { FT40, CH } from '../src/world/transport/port/containers.js';
 
 // the harbour's container terminal at work (src/world/transport/port/terminal.js), on its own: no voxels needed
 const def = SCENARIOS.portCity.zones.harbour.terminal;

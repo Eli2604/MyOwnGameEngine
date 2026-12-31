@@ -102,5 +102,7 @@
   "wants": [
    "kit/headgear/jester-cap"
   ]
- }
+ },
+ "thumbFile": "thumb.webp",
+ "thumbRev": 0
 }

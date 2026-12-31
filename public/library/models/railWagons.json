@@ -1,0 +1,406 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "railWagons",
+ "label": "Container train (wagons on a rail spur)",
+ "about": "A train on the terminal's rail spur: a diesel locomotive and flat wagons (along x, from its origin on), a 40 ft box or two 20 ft on each wagon (or none: how loaded, each wagon's load and line drawn from the build's rng). The Port city places the wagon and locomotive objects (vehicles/rail/container-wagon, shunting-loco) instead.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES6A, from models/port.js)."
+ },
+ "params": {
+  "wagons": {
+   "value": 5,
+   "min": 1,
+   "max": 20,
+   "step": 1,
+   "label": "Wagons"
+  },
+  "fill": {
+   "value": 0.8,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "How loaded"
+  },
+  "loco": {
+   "value": true,
+   "label": "A locomotive at its head"
+  },
+  "seed": {
+   "value": 1,
+   "min": 1,
+   "max": 999,
+   "step": 1,
+   "label": "Seed"
+  }
+ },
+ "hooks": {
+  "let": {
+   "C": {
+    "@rule": "containers"
+   },
+   "FT40": "$C.ft40",
+   "FT20": "$C.ft20",
+   "CW": "$C.width",
+   "CH": "$C.height",
+   "lines": "$C.lines",
+   "nLines": "$lines.length",
+   "wl": 14.5,
+   "black": {
+    "@make": "hexToRgb",
+    "args": [
+     "#2a2a2a"
+    ]
+   },
+   "blue": {
+    "@make": "hexToRgb",
+    "args": [
+     "#1f4e8c"
+    ]
+   },
+   "yellow": {
+    "@make": "hexToRgb",
+    "args": [
+     "#e8c21e"
+    ]
+   },
+   "brown": {
+    "@make": "hexToRgb",
+    "args": [
+     "#6b3b2a"
+    ]
+   },
+   "zc": "=-$CW/2",
+   "yc": 1.35
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "when": "loco",
+    "note": "the locomotive: its bogies, its frame, its hood, its cab",
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       0,
+       0.2,
+       -0.8
+      ],
+      "max": [
+       4,
+       1.1,
+       0.8
+      ],
+      "material": "steel",
+      "color": "$black",
+      "anchored": true,
+      "variation": 0.04
+     },
+     {
+      "shape": "box",
+      "min": [
+       13,
+       0.2,
+       -0.8
+      ],
+      "max": [
+       17,
+       1.1,
+       0.8
+      ],
+      "material": "steel",
+      "color": "$black",
+      "anchored": true,
+      "variation": 0.04
+     },
+     {
+      "shape": "box",
+      "min": [
+       0,
+       1.1,
+       -1.5
+      ],
+      "max": [
+       17,
+       1.6,
+       1.5
+      ],
+      "material": "steel",
+      "color": "$black",
+      "anchored": true,
+      "variation": 0.04
+     },
+     {
+      "shape": "box",
+      "min": [
+       0.5,
+       1.6,
+       -1.4
+      ],
+      "max": [
+       13.5,
+       4.2,
+       1.4
+      ],
+      "material": "steel",
+      "color": "$blue",
+      "anchored": true,
+      "variation": 0.04
+     },
+     {
+      "shape": "box",
+      "min": [
+       13.5,
+       1.6,
+       -1.5
+      ],
+      "max": [
+       16.8,
+       4.3,
+       1.5
+      ],
+      "material": "steel",
+      "color": "$yellow",
+      "anchored": true,
+      "variation": 0.04
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "note": "the wagons, each its bogies and its deck; loaded or not, a 40 ft box or two 20 ft, drawn in turn from the rng",
+    "repeat": {
+     "as": "k",
+     "from": 0,
+     "while": {
+      "test": "=$k-$wagons",
+      "below": 0
+     }
+    },
+    "carry": {
+     "init": {
+      "x": {
+       "@if": "loco",
+       "then": 18,
+       "else": 0
+      }
+     },
+     "next": {
+      "x": "=$x+($wl+1)"
+     }
+    },
+    "let": {
+     "f": {
+      "@rng": 1
+     },
+     "fl": {
+      "@if": {
+       "test": "=$f0-$fill",
+       "below": 0
+      },
+      "then": true,
+      "else": false
+     },
+     "g": {
+      "@if": "fl",
+      "then": {
+       "@rng": 1
+      }
+     },
+     "g6": {
+      "@if": {
+       "all": [
+        "fl",
+        {
+         "test": "$g0",
+         "below": 0.6
+        }
+       ]
+      },
+      "then": true,
+      "else": false
+     },
+     "ca": {
+      "@if": "g6",
+      "then": {
+       "@rng": 1
+      }
+     },
+     "cb": {
+      "@if": {
+       "all": [
+        "fl",
+        "!g6"
+       ]
+      },
+      "then": {
+       "@rng": 1
+      }
+     },
+     "cc": {
+      "@if": {
+       "all": [
+        "fl",
+        "!g6"
+       ]
+      },
+      "then": {
+       "@rng": 1
+      }
+     },
+     "x40": "=$x+($wl-$FT40)/2",
+     "xa": "=$x+0.5",
+     "xb": "=$x+($FT20+1.2)"
+    },
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "=$x+0.5",
+       0.2,
+       -0.8
+      ],
+      "max": [
+       "=$x+3",
+       1,
+       0.8
+      ],
+      "material": "steel",
+      "color": "$black",
+      "anchored": true,
+      "variation": 0.04
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=$x+$wl-3",
+       0.2,
+       -0.8
+      ],
+      "max": [
+       "=$x+$wl-0.5",
+       1,
+       0.8
+      ],
+      "material": "steel",
+      "color": "$black",
+      "anchored": true,
+      "variation": 0.04
+     },
+     {
+      "shape": "box",
+      "min": [
+       "$x",
+       1,
+       -1.35
+      ],
+      "max": [
+       "=$x+$wl",
+       1.35,
+       1.35
+      ],
+      "material": "steel",
+      "color": "$brown",
+      "anchored": true,
+      "variation": 0.04
+     },
+     {
+      "@if": "g6",
+      "then": {
+       "shape": "box",
+       "min": [
+        "$x40",
+        "$yc",
+        "$zc"
+       ],
+       "max": [
+        "=$x40+$FT40",
+        "=$yc+$CH",
+        "=$zc+$CW"
+       ],
+       "material": "steel",
+       "color": {
+        "@make": "hexToRgb",
+        "args": [
+         {
+          "@pick": "=mod(floor($ca0*$nLines),$nLines)",
+          "from": "$lines"
+         }
+        ]
+       },
+       "anchored": true,
+       "variation": 0.04
+      }
+     },
+     {
+      "@if": {
+       "all": [
+        "fl",
+        "!g6"
+       ]
+      },
+      "then": {
+       "shape": "box",
+       "min": [
+        "$xa",
+        "$yc",
+        "$zc"
+       ],
+       "max": [
+        "=$xa+$FT20",
+        "=$yc+$CH",
+        "=$zc+$CW"
+       ],
+       "material": "steel",
+       "color": {
+        "@make": "hexToRgb",
+        "args": [
+         {
+          "@pick": "=mod(floor($cb0*$nLines),$nLines)",
+          "from": "$lines"
+         }
+        ]
+       },
+       "anchored": true,
+       "variation": 0.04
+      }
+     },
+     {
+      "@if": {
+       "all": [
+        "fl",
+        "!g6"
+       ]
+      },
+      "then": {
+       "shape": "box",
+       "min": [
+        "$xb",
+        "$yc",
+        "$zc"
+       ],
+       "max": [
+        "=$xb+$FT20",
+        "=$yc+$CH",
+        "=$zc+$CW"
+       ],
+       "material": "steel",
+       "color": {
+        "@make": "hexToRgb",
+        "args": [
+         {
+          "@pick": "=mod(floor($cc0*$nLines),$nLines)",
+          "from": "$lines"
+         }
+        ]
+       },
+       "anchored": true,
+       "variation": 0.04
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

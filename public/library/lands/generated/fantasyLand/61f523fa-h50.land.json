@@ -1,0 +1,130 @@
+{
+ "format": "fireSim.land",
+ "version": 1,
+ "model": "fantasyLand",
+ "params": {
+  "land": "dragonIsle",
+  "wx": 84.25,
+  "wy": 1,
+  "wz": 92.25,
+  "width": 96,
+  "depth": 76,
+  "grass": true,
+  "shell": 1.2
+ },
+ "h": 0.5,
+ "columns": [
+  {
+   "shape": "columns",
+   "x0": -0.25,
+   "z0": -0.25,
+   "cell": 0.5,
+   "nx": 192,
+   "nz": 152,
+   "variation": 0.06,
+   "material": "beachSand",
+   "color": [
+    0.78,
+    0.7,
+    0.5
+   ],
+   "anchored": true
+  },
+  {
+   "shape": "columns",
+   "x0": -0.25,
+   "z0": -0.25,
+   "cell": 0.5,
+   "nx": 192,
+   "nz": 152,
+   "variation": 0.06,
+   "material": "hillRock",
+   "color": [
+    0.37,
+    0.35,
+    0.32
+   ],
+   "anchored": true
+  },
+  {
+   "shape": "columns",
+   "x0": -0.25,
+   "z0": -0.25,
+   "cell": 0.5,
+   "nx": 192,
+   "nz": 152,
+   "variation": 0.06,
+   "material": "soil",
+   "color": [
+    0.3,
+    0.24,
+    0.16
+   ],
+   "anchored": true
+  },
+  {
+   "shape": "columns",
+   "x0": -0.25,
+   "z0": -0.25,
+   "cell": 0.5,
+   "nx": 192,
+   "nz": 152,
+   "variation": 0.06,
+   "material": "grass",
+   "moisture": 0.2,
+   "color": [
+    0.32,
+    0.42,
+    0.2
+   ],
+   "anchored": true
+  }
+ ],
+ "arrays": [
+  {
+   "at": "columns.0.lo",
+   "type": "f32",
+   "n": 29184
+  },
+  {
+   "at": "columns.0.hi",
+   "type": "f32",
+   "n": 29184
+  },
+  {
+   "at": "columns.1.lo",
+   "type": "f32",
+   "n": 29184
+  },
+  {
+   "at": "columns.1.hi",
+   "type": "f32",
+   "n": 29184
+  },
+  {
+   "at": "columns.2.lo",
+   "type": "f32",
+   "n": 29184
+  },
+  {
+   "at": "columns.2.hi",
+   "type": "f32",
+   "n": 29184
+  },
+  {
+   "at": "columns.3.lo",
+   "type": "f32",
+   "n": 29184
+  },
+  {
+   "at": "columns.3.hi",
+   "type": "f32",
+   "n": 29184
+  },
+  {
+   "at": "built",
+   "type": "json",
+   "n": 37
+  }
+ ]
+}

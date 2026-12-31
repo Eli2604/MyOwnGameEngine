@@ -48,7 +48,7 @@ SDF, cloth) does not move into the file as mesh data; it stays in code or moves 
   (`rowBoatHull` in `src/sim/buoyancy.js`) is what it floats by; `render/rowBoatMesh.js` draws
   the shell, stripe, transom, floorboards, thwarts from it in code (oars, rowlocks, outboard,
   paddle, spars already files). Fit: hull format must agree with the frigate's (FEAT-200 "boats'
-  hulls: their format with the frigate's"): offsets tables as FEAT-206 R3. Also `models/island.js`
+  hulls: their format with the frigate's"): offsets tables as FEAT-206 R3. Also `tools/authoring/lands/island.js`
   and others call `placeRowBoat`. Blocker: hull file format not agreed.
 - [ ] **Catacombs** (`src/models/catacombs.js`, 329 lines): 13 params (cellsX, cellsZ, cell,
   width, ossuary, height, ceiling, masonry, torchSpacing, entranceOpen, seed, exitTo, phoenix).

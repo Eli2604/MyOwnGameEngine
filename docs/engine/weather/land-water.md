@@ -14,7 +14,7 @@ History: [PLAN3 CX](../../plans/history/plan3-ca-cz.md#phase-cx--water-on-the-la
 
 ### The waterfall
 
-models/islandFall.js, sim/river.js, render/waterworks.js. On the other side of the island from the volcano, in
+tools/authoring/lands/islandFall.js, sim/river.js, render/waterworks.js. On the other side of the island from the volcano, in
 the west: a stream on a rocky height pours over a 4.4 m cliff into a plunge pool. The sheet of water leaves the
 brink at the speed of critical flow there (depth ≈ 0.715·(q²/g)^⅓) and falls free in a parabola, white with air
 lower down, with spray and mist rising off its foot (it keeps the rocks and the ledge wet). Behind it a

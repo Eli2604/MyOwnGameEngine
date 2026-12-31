@@ -1,6 +1,6 @@
 import { MARKINGS, KINDS, UI_KINDS, uiKind, KIND_LABELS, ANIMALS, VEHICLE_TYPES, AGENT_PRESETS, normalizeAgent, describeAgent, ensureLibrary, loadLibrary, saveLibrary, putAgent, squadFromAgents, SQUAD_VEHICLES, renameAgent, newAgent, loadRigAgent, saveRigAgent, templatesFor, saveAsPreset, TRACK_KEYS, normalizeTracking } from '../ai/agents.js';
-import { BREEDS } from '../models/dog.js';
-import { SPECIES } from '../models/animal.js';
+import { BREEDS } from '../files/creatures.js';
+import { SPECIES } from '../files/creatures.js';
 import { SQUAD_TREE, squadPreset } from '../ai/squadSkills.js';
 import { openOverlay } from '../ui/overlay.js';
 import { mountAnimations } from '../editor/animations.js';

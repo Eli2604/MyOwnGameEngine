@@ -7,7 +7,7 @@ import { SNOW_MAP } from './snow.js';
 import { patchShader } from './shaderPatch.js';
 import { alwaysDrawn } from './culling.js';
 import { prevTime } from './velocity.js';
-import { SPECIES } from '../models/animal.js';
+import { SPECIES } from '../files/creatures.js';
 import { FEATHER_GRASS } from '../sim/featherCoat.js';
 
 /**
@@ -37,7 +37,7 @@ export const FUR_RINGS = [
 
 /**
  * The birds on the ground the close grass parts round (WP-FEATHERS2; rules coats.json feathers.grass): the nearest count
- * of them to the eye within near m, at most maxLength m long (models/animal.js SPECIES length × its size), on the
+ * of them to the eye within near m, at most maxLength m long (library/models/animal.json SPECIES length × its size), on the
  * ground (not in the air, not perched, not hidden). → [[x, z, r (reach × its length), press], ...] nearest first.
  */
 export function birdNests(animals, cam, G = FEATHER_GRASS) {

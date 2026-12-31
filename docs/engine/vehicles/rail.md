@@ -9,7 +9,7 @@ cars as built, and their walk bodies, are in
 Main files: `src/world/transport/rail/line.js` (tracks per place, chained; stations, signals, the level crossing, the
 crossovers: the scene's `railways.portLine`, read from its copy railLine.json through `src/files/railLines.js`, FEAT-205 (c)), `src/world/transport/rail/route.js`, `src/vehicles/train/dynamics.js`, `src/world/transport/rail/trains.js` (`attachRail`,
 `stepRail`; the service `railService()` on `world.rail`), `src/world/transport/rail/timetable.js`, `src/world/transport/rail/riders.js`,
-`src/vehicles/train/aboard.js`, `src/vehicles/train/trainData.js`, `player/trainRide.js`; models and drawing `models/rail.js`,
+`src/vehicles/train/aboard.js`, `src/vehicles/train/trainData.js`, `player/trainRide.js`; models and drawing `library/models/railStation.json and the railway's other model files`,
 `render/rail.js`, `render/railTrain.js`, `render/trains.js`.
 
 ## Routes (src/world/transport/rail/route.js)

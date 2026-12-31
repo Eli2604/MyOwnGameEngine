@@ -1,4 +1,4 @@
-import { SEA_SPECIES } from '../models/seaLife.js';
+import { SEA_SPECIES } from '../files/creatures.js';
 import { simRandom } from './rng.js';
 
 /**

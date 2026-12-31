@@ -200,7 +200,7 @@ next vehicle going their way while it has room and leave it at theirs.
   anchorage), its way the drawn sea route they are on (there and back, or round on a loop line), else the sea planner's;
   stations on several routes (WP-SEASTOP): each leg along the sea route both its ends stand on, the planner's where none
   was drawn between them (the spec's `route.via`, `drawnRoute.js planViaRoute`);
-  its boat the ferry rig's launch (`launch.*`: a 7 m motor launch, `models/rowBoat.js`); its timetable the line's, kept
+  its boat the ferry rig's launch (`launch.*`: a 7 m motor launch, `vehicles/boat/rowBoat.js`); its timetable the line's, kept
   at both ends of a there-and-back line, each boat leaving the end it is at at the next time no other boat of the line
   has taken there (one in late takes the slot it missed if no other boat has, up to `seaStops.json late` (an hour)
   after it, and leaves as soon as it can, as a late train does). **Its passengers** (WP-SEASTOP, `voyageLine.js`): at
@@ -412,7 +412,7 @@ terminal (a glass front to the apron), a jet bridge at each of its five stands a
 `airport` is its layout in its own frame (`custom` as above: a 2200 × 45 m runway 320 m to the right of the stands, its
 parallel taxiway with three exits and a holding point at each end, the apron's taxilane, five stands, the apron's and
 the terminal's footprints). Placed (Edit world › + Add › From 📦 Objects, or the assistant's `placeObject`), its params
-carry that layout (`models/imported.js importedParams`) and its station's id (`airport.station`, made unique in the
+carry that layout (`public/library/models/imported.json importedParams`) and its station's id (`airport.station`, made unique in the
 scene: `models/transitRoutes.js stampAirportStation`); `worldTransitRoutes` gives each placed airport an air route of
 its own (`placed: true`, two points along its runway's way) with one stop of kind airport, its layout turned and moved
 with the object (`placedAirportRoutes`), so the 🚆 Routing pane, the assistant's `makeLine`, the service and the
@@ -499,7 +499,7 @@ terminal's and parking tower's named points).
   drawn or walked (a master in the wheelhouse); it has no voxels (it does not burn or break, and nobody walks its deck);
   two ferries do not see each other (one coming in to a berth the other still lies at waits off it only by its
   timetable). Its berth is found by the station's quay at the waterline: a station with no quay within `afloat.quay` m
-  is a berth off the lane. A boat line run by the voyages' boats is sailed by a 7 m motor launch (`models/rowBoat.js`
+  is a berth off the lane. A boat line run by the voyages' boats is sailed by a 7 m motor launch (`vehicles/boat/rowBoat.js`
   boats are 7 m at most; a line asking more places is the 40 m ferry's, afloat). The line's passengers aboard the
   voyages' boats are counted, not drawn in the boat nor walked aboard; a late boat's expected time is reckoned at its
   cruise (on the water it may go slower or faster). A boat line sailed by the 40 m ferry keeps the boat's timetable

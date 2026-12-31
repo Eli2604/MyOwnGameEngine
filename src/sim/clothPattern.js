@@ -40,6 +40,10 @@ import CLOTH_KINDS from '../files/rules/clothKinds.json' with { type: 'json' };
 import { fastenMade, openOf, POCKET_KINDS } from './clothFasten.js';
 
 const TAU = Math.PI * 2;
+/** (FEAT-361, WP-PIRATEKIT: a cloth worn on his head: garments.json headCloth, the bandana's turn, knot and tails) */
+export const HEAD_CLOTH = GARMENT_RULES.headCloth;
+/** The templates his scalp's hair is not drawn under (the bandana). */
+export const HIDES_HAIR = new Set(HEAD_CLOTH.hidesHair ?? []);
 
 /**
  * The cloths: stretch (how hard it holds its length, 0..1), bend (how stiff it folds, 0..1), weight
@@ -301,6 +305,39 @@ export const CLOTH_TEMPLATES = {
       ],
       seams: [S('band', 'endA', 'band', 'endB')],
     }),
+  },
+  // (FEAT-361, WP-PIRATEKIT: the pirate's bandana, a head cloth over his crown knotted at the back of his head, two tails
+  // hanging from the knot (one panel with it). Its two crown panels sewn along the middle of his crown and down the back of his head to the
+  // knot; its hem over his brow and above his ears. Turned with his head as the bind pose has it, the knot's and the
+  // tails' sizes by garments.json headCloth.bandana; fitted to his own ICT head (operator/clothFigure.js bodyWithNeck,
+  // garments.json neckFit.head), his scalp's hair not drawn under it (headCloth.hidesHair); the tails live close up)
+  bandana: {
+    label: 'Bandana (knotted at the back of the head)', mat: 'cotton', col: '#9e1a14', layer: 5,
+    make: () => {
+      const B = HEAD_CLOTH.bandana, K = B.knot, T = B.tails, back = B.yaw + Math.PI;
+      const crown = P('crownL', 'head', B.yaw + Math.PI / 2, B.y, [[-0.14, 0, -0.06], [0.08, 0.02, -0.06], [0.11, 0.155, 0.02], [-0.05, 0.13, 0.03]], ['crown', 'back', 'hem', 'face'], { pin: ['hem'] });
+      // (the knot and its two tails one panel: the knot's square pinned by its top over the crown panels' back seam, standing
+      // out over them (lift), the tails hanging from its foot apart, live)
+      const v1 = K.h + T.len;
+      const knot = { ...P('knot', 'head', back, K.y, [
+        [-K.w, 0, 0], [K.w, 0, 0], [K.w, K.h, 0], [K.w + T.spread, v1, 0], [K.w + T.spread - T.tip, v1, 0], [0, K.h + T.notch, 0], [-K.w - T.spread + T.tip, v1, 0], [-K.w - T.spread, v1, 0], [-K.w, K.h, 0],
+      ], ['top', 'r', 'edge', 'endB', 'edge', 'edge', 'endA', 'edge', 'l'], { pin: ['top'], live: 1, span: 0.6 }), lift: K.lift };
+      return {
+        panels: [crown, mirrorPanel(crown, 'crownR', B.yaw - Math.PI / 2), knot],
+        seams: [S('crownL', 'crown', 'crownR', 'crown'), S('crownL', 'back', 'crownR', 'back')],
+      };
+    },
+  },
+  // (FEAT-361, WP-PIRATEKIT: a baldric, a wide leather belt over his right shoulder, across his chest and his back to his
+  // left hip, where a sword's scabbard hangs (operator/kitGear.js SHEATH_AT.hip); its front and back strips sewn over the
+  // shoulder (held there as a bodice's shoulders are, the edge named shR) and at his left side; held over what is under
+  // it, garments.json clear.gap)
+  baldric: {
+    label: 'Baldric (a shoulder belt to the left hip)', mat: 'leather', col: '#4a3020', layer: 4,
+    make: () => {
+      const f = P('front', 'torso', 0, 0.01, [[-0.17, 0, 0], [-0.09, 0, 0], [0.29, 0.5, 0], [0.21, 0.5, 0]], ['shR', 'l', 'end', 'r']);
+      return { panels: [f, mirrorPanel(f, 'back', Math.PI)], seams: [S('front', 'shR', 'back', 'shR'), S('front', 'end', 'back', 'end')] };
+    },
   },
   // (FEAT-361: the waistband of a tucked shirt's trousers or breeches, over the shirt where it goes into them: the
   // shirt's cut there had been a hard, jagged line where the trousers' top started. atWaist as the sash)

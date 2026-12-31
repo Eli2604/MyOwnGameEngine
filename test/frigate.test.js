@@ -7,7 +7,7 @@ import { FrigateDrawing, FRIGATE_LOD } from '../src/render/frigate.js';
 import { MATERIALS } from '../src/sim/materials.js';
 import { F_HIDDEN } from '../src/sim/world.js';
 import { SCENARIOS, SCENARIO_ALIASES, cloneScene } from './scenes.js';
-import { FRIGATE, FRIGATE_AT, SEA_Y, dragonIsleHeight } from '../src/models/fantasyIsland.js';
+import { FRIGATE, FRIGATE_AT, SEA_Y, dragonIsleHeight } from '../tools/authoring/lands/dragonIsle.js';
 
 // The frigate (src/vehicles/ship/frigateLayout.js: the contract the model, its drawing, the simulation of
 // her sails, rigging, anchors and guns and her crew build on; models/frigate.js her voxels;

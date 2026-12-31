@@ -1,5 +1,5 @@
 /**
- * Keyframes of a world camera (models/camera.js), without three.js (test/cinema.test.js).
+ * Keyframes of a world camera (library/models/camera.json), without three.js (test/cinema.test.js).
  *
  * A key: { t (s), pos [x, y, z], target [x, y, z], focal, focus, fstop, roll, fx: { name: value },
  * ease } — any of them may be missing (a key that only pulls focus has only focus). Each value is

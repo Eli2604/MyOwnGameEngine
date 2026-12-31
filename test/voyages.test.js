@@ -4,7 +4,7 @@ import { makeRoute, planRoute, nextWaypoint, pointAlong, sAlong, parseStops, for
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { fireAt } from '../src/world/transport/sea/ashore.js';
 import { voyageLog, makeVoyageService, attachVoyages } from '../src/world/transport/sea/voyages.js';
-import { dragonIsleHeight } from '../src/models/fantasyIsland.js';
+import { dragonIsleHeight } from '../tools/authoring/lands/dragonIsle.js';
 
 /**
  * Voyages (PLAN3 BK; src/world/transport/sea/voyages.js): a boat from harbour to harbour, its crew ashore at each (camp

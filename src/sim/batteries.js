@@ -2,12 +2,12 @@ import { MATERIALS, MAT } from './materials.js';
 import { F_BURNING, O2_AIR } from './world.js';
 
 /**
- * Lithium-ion battery packs (an electric car's floor pack, a hybrid's small one: models/car.js;
+ * Lithium-ion battery packs (an electric car's floor pack, a hybrid's small one: library/models/car.json;
  * the material 'liion': sim/materials.js). Their voxels are cells (a voxel: a stretch of a module,
  * hundreds of cells) and they do not burn as a fuel does: they go into thermal runaway.
  *
  *  - A cell holds its charge as chemical energy: runaway.energy J per m³ of cells (~250 Wh/l),
- *    × the voxel's density factor (the share of it that is cells: models/car.js sizes the pack's
+ *    × the voxel's density factor (the share of it that is cells: library/models/car.json sizes the pack's
  *    density so the voxels hold its kWh). w.fuel of a cell voxel is what of it has not gone yet:
  *    1 fresh, 0 spent; between (< FRESH) it is in runaway.
  *  - Onset: a fresh cell goes when it is hotter than ~170 °C (the separator melts, the electrolyte

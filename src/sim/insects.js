@@ -1,7 +1,7 @@
 import { timeOf } from './clock.js';
 import { windAt } from './wind.js';
 import { tiersOf } from '../render/quality.js';
-import { SPECIES } from '../models/animal.js';
+import { SPECIES } from '../files/creatures.js';
 import { TREE_DETAIL_SWITCH, TREE_DETAIL_TIERS, treeGrowth, deadWoodGrowth, trunkLine, trailPoint, onTrunk, woodPoint } from './treeDetail.js';
 
 /**

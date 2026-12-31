@@ -200,7 +200,7 @@ skill tree and his level (`m.skill`).
   their posts (`m.post`, saved with the scene's men: the driver, the medic, the fire archers, a marksman,
   riflemen) and what its skills make of its tactics: *fire* (two or more fire archers: they open with fire from
   range), *standoff* (a marksman and no breach drills: engage from range, hold), *assault* (veterans drilled to
-  breach), else *steady*. The squad's aggression and morale (models/squad.js; the leader's choices in
+  breach), else *steady*. The squad's aggression and morale (public/library/models/squad.json; the leader's choices in
   ai/strategy.js) follow from it; a medic with them steadies it.
 
 **Use:** the 👥 Groups panel and the Rig's squad designer (posts per man); the frigate model's *Her crew's

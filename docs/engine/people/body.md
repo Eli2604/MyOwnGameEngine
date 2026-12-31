@@ -10,7 +10,7 @@ body: [clothes-and-kit.md](clothes-and-kit.md); weather on the skin: [weather-an
 ## Skeleton proportions
 
 Each bone's length and width, kept with the agent (ai/agents.js `body`) and carried into scenes and Play
-(models/squad.js men, the world's man `e.body`, models/voxelizer.js). Null is the average man (1.80 m, 80 kg).
+(public/library/models/squad.json men, the world's man `e.body`, models/voxelizer.js). Null is the average man (1.80 m, 80 kg).
 - **Fields** (`BODY_FIELDS`, factors of the average man's): head size; neck length and width; chest (thoracic spine)
   and waist (lumbar) lengths; torso width; shoulder and hip width; each arm and leg bone's length and width; hand
   and foot size.
@@ -305,13 +305,13 @@ handles and says what follows from them; the Rig's Body section is its panel
 - **The layers shown** (`LAYER_VIEWS`: skeleton, muscle, skin, clothes; `viewLayers(view, L)`: 'muscle' is his own
   muscle under the least fat, every definition shown; a view only, nothing kept).
 
-**Use:** the Rig's Body tab; in a scene a sitter (models/portrait.js) takes `body` (a design's key or `random`),
+**Use:** the Rig's Body tab; in a scene a sitter (public/library/models/portrait.json) takes `body` (a design's key or `random`),
 `moves` (clips in turn, on the spot) and the `gym` dress (ai/archetypes.js `dressedAs('gym', k, { top })`: shorts and
 trainers); the showcase `bodyParade` sets seven designs and some random builds side by side.
 
 **Files:** `src/sim/bodyDesign.js` (`MUSCLE_GROUPS`, `DESIGNS`, `designBody`, `randomBody`, `LAYER_VIEWS`,
 `viewLayers`, `JIG_LUMPS`, `jiggleSpec`, `bodyPhysics`, `physOf`, `physicsText`), `src/sim/body.js` (`POSTURE_FIELDS`,
-`ASYM_FIELDS`, `asymK`), `src/models/portrait.js`, `public/examples/scenes/bodyParade/`
+`ASYM_FIELDS`, `asymK`), `public/library/models/portrait.json` (`src/sim/portrait.js`), `public/examples/scenes/bodyParade/`
 
 **Tests:** test/bodyDesign.test.js
 
@@ -1112,7 +1112,7 @@ The user (2026-12-30): "keep difference between body variations and look variati
   the Rig draws him, or a body of his own without hands); the styling his looks'. A man's own polish no longer takes his
   person's finger type away (it did while both lived in the looks). A body that says nothing but his hands (`handsOnly`: a man with no body of
   his own whose fingers were set) counts as none: he wears his person's class body (or his sculpt's) with those hands
-  (`ownBody`, `withHands`: render/enemies.js, render/people.js, models/squad.js, rig/stage.js `looksOn`).
+  (`ownBody`, `withHands`: render/enemies.js, render/people.js, public/library/models/squad.json, rig/stage.js `looksOn`).
 - **Old saves**: `normalizeAgent` moves the anatomy of an old `looks.hands` into `body.hands` (`splitHands`;
   a body's own hands win), so it draws the same; an old hand fat (in either) is read without error and dropped
   (WP-HANDLOD): such a hand now draws by his body's fat.

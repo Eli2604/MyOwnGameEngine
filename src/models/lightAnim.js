@@ -1,5 +1,5 @@
 /**
- * Keyframes of a scene light (models/light.js): the light's strength, colour, reach, cone and
+ * Keyframes of a scene light (library/models/light.json): the light's strength, colour, reach, cone and
  * aim change over time. Keys live on the object node (`keys`, as a camera's are), each
  * { t, ease?, intensity, colour, range, cone, pan, tilt }. Pure: no three.js.
  */

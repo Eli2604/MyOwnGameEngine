@@ -259,6 +259,78 @@ however he moves. The numbers are in src/files/rules/hitMarks.json.
 only); the WebGPU path's skin and garments (the slots and holes are WebGL's); rain washing the blood off the marks
 (only wading does now); the far crowd's stand-ins (render/enemies.js guards keep their stain spheres).
 
+<a id="marks-on-the-face"></a>
+
+### Marks on the face
+
+FEAT-476 (WP-FACEMARKS, round 436). Close combat leaves three temporary marks on the face: a **nosebleed**, a **split lip**
+and a **black eye** (sim/faceMarks.js; drawn by operator/faceMarksFig.js). The numbers are in
+src/files/rules/faceMarks.json.
+
+- **What sets one.** An unblocked blow to the head: a punch, a head kick or chain punches (ai/melee.js `applyMelee`,
+  sim/closeCombat.js `landClose`), or a fall on the face (sim/flung.js `flungHit`: his head onto the ground, not crown
+  first, while he is held face down or flung the way he faces). Each move has its spots (`blows.moves`): a jab
+  lands mostly on the nose, a hook on the eye, an uppercut on the mouth or the nose. A move with elbow or butt in its
+  name counts as an elbow or a head butt. The nose gives a nosebleed, the mouth a split lip, the eye a black eye. The force
+  is the move's damage × the square root of the striker's strength. A mark needs its kind's `min`; the chance rises from
+  `base` at the min to 1 at `full`, and so does the severity. A blow draws from its own random stream, so a fight plays
+  out as it did before. The same kind on the same side again takes the newer time and the higher severity.
+- **Kept on him** as `e.faceMarks` (`{ kind, side, sev, t }`, by the world's time). His looks can hold their own as
+  `looks.faceMarks` (`{ kind, side, sev, age }`, age 0 just hit .. 1 healed); the Rig and human.html set these, and
+  they are saved with the look. `faceMarksToLooks` turns the sim's marks into the look's form. `faceMarksOf` gives both
+  together, each with its seconds since the blow and its age. The sim's mark wins when both have the same kind and side.
+- **By time** (`markStage`), each kind with its own `healS`:
+  - a nosebleed bleeds for `flow.bleedS` (more for a harder blow), dries darker over `dryS` and fades from `fade.from`
+    of its heal (an hour and a half);
+  - a split lip's cut is open and wet, then closes over two days (`cut.closeS`); its blood at the corner of the mouth
+    is gone in hours;
+  - a black eye starts dark red-purple, turns purple by a third of its ten days and yellow-green after that (the bruise
+    colours the skin already has). Its lids swell for the first day or so, then the swelling goes down.
+  - Each kind's swelling rises over `rise`, stays full to `peak` and is gone by `end`.
+- **Drawn up close only, with no new skin shader code** (the skin program is nearly full):
+  - the black eye is a bruise in the skin's scar slots round the eye socket. The split lip is a wound there (its
+    freshness): a thin split, 0.8 mm half width with a soft edge and 6 mm long (WP-FACEMARKS2: at 1.7 mm it read as a
+    red rectangle). While the lip swells (`splitLip.tint.min`), a small bruise slot round the cut darkens it a little
+    (`tint`: its radius grows with the swelling, its colour dark red-purple). operator/rig.js `showBruises` puts them
+    after his wounds and before his bruises, the tint last; they take the scars' slots as wounds do. They show at
+    rungs ≤ `lod.slots` (the close and near ones) and not further out;
+  - the swelling (the black eye's puffy lids, the split lip, the nose) moves his own moving ICT head. These are pulls as
+    in sim/headShape.js, applied on the CPU when the swelling has moved a twentieth (`FaceSwell`); `IctHead.mix` puts them
+    back after a reset to rest. This is the close rung only: the near rung's shared still head has none;
+  - the black eye's lid is partly shut by its swelling (`lid.max`: operator/faceAnim.js `droop`, `setSwellLids`);
+  - the blood goes on his trace map (`FLUIDS.blood`), so only the near figures that have one show it. The nosebleed is
+    a streak from the nostril over the upper lip, the lips and down the chin; the split lip's is on the cut and at the
+    corner of the mouth. The blood is painted as it is (`TraceMap.paint`, WP-FACEMARKS2), not thrown: each kind's
+    `blood.stain` × the point's share × the stage's blood × (`paint.sevBase` + the rest × sev), every `paint.step` m
+    along the nosebleed's path to its reach (`paint.reachMin` + the rest × sev: to the chin when heavy). Its colour is
+    `paint.fresh`, a bright arterial red, going to `paint.dried` as the stage dries (operator/faceMarksFig.js
+    `stageColour`; the drops too). The skin multiplies the trace's stain over its own colour (operator/traceFig.js
+    `trStain`: the stain's linear colour × the skin's × 2.6, a third of it the colour itself), so a stain's linear red has
+    to be near the skin's own to read red and not darken the skin: the wounds' blood colour (sRGB 0.48, ~0.2 linear) read
+    dark maroon here; 0.7 (~0.45 linear) takes only the skin's green and blue (WP-FACEMARKS3). It is painted with a soft
+    brush (`paint.soft`: a bell of σ soft × the radius, at least `paint.minTexels` texels each way) with no random share
+    per texel (`paint.grain` 0), so the bilinear-filtered map shows a smooth streak and not its texels' blocks; its liquid
+    is a film up to `paint.flow` (not added up where the spots overlap), a wet sheen with no texel-wide runs. The painted texels are kept as dry as the stage says
+    every `paint.hold` s (`TraceMap.keepDry`): the map's own drying (`FLUIDS.blood.dryS`, 90 s for a thin film) would
+    brown a fresh nosebleed in a minute and a half. While it flows, a little liquid (`paint.flow`) runs on from the
+    streak. (WP-FACEMARKS had thrown splats: their stain was ~0.15, a faint dark line.) While a nosebleed flows, new
+    drops come at the nostril (every `flow.every` s at full flow, × (1 + lean × `flow.lean`) as his head leans forward).
+    When the stage moves a step the old blood is wiped (`TraceMap.wipe`) and faded off around it (`TraceMap.fade`: its
+    runs), and painted again at its stage. That is why the Rig's age slider shows it fresh, dried and gone. In
+    human.html the map is `lod.traceN` (256) a side: at 128 the face's texel is about 1.1 cm across and the trickle a
+    smear.
+  - The rules' points are head-local (the default ICT head's). Each is snapped to the nearest skin vertex of his own
+    head at rest, so they follow his face's shape.
+- **Set by hand:** in the Rig's Agent tab, Looks › 🩹 Skin, each kind has an on/off switch, a side, how bad it is and its
+  age (the slider shows it heal). In human.html: `&faceMarks=blackEye:L:0.05,nosebleed:R:0.01,splitLip:R:0.02`
+  (`kind[:side][:age][:sev]`), or `faceLab.faceMarks(list | text)`.
+- **Cost.** A figure with no marks pays nothing. The slots are written again only when his marks change, or when he
+  crosses `lod.slots`. The swelling costs one pass over the face's skin (about 11 k vertices) per twentieth of change.
+  The blood is a few dozen painted spots per step of its stage, its texels kept as dry as the stage twice a second,
+  plus a drop every few seconds while a nosebleed flows.
+
+Limits: [known limitations](../known-limitations.md#people) (Marks on the face).
+
 `test/hitMarks.test.js`, `test/woundTune.test.js`.
 
 ## Recoil, fragments and falling masonry

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buildRowBoatMesh } from './rowBoatMesh.js';
-import { placeRowBoat } from '../models/rowBoat.js';
+import { placeRowBoat } from '../vehicles/boat/rowBoat.js';
 import { mat } from './materials.js';
 
 /**
@@ -8,7 +8,7 @@ import { mat } from './materials.js';
  *  - the boats off stage (under way out of the place's box, or lying at a stop of another place):
  *    each drawn where the voyage's arithmetic has it (its leg's point and heading, at its draft on
  *    the sea, rocking a little with the waves drawn), seen from the place you are in;
- *  - a camp's gear at its site (models/voyage.js campSite) as the crew has it: the tent pitched,
+ *  - a camp's gear at its site (library/models/campSite.json) as the crew has it: the tent pitched,
  *    the bedrolls laid out (rolled up again when they strike camp), the wood they gathered by the
  *    pit, the pot on its tripod over the fire while they cook and eat.
  * Per frame: a few matrices; meshes are made once a boat, once a site.

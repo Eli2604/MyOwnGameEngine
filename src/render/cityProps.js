@@ -39,7 +39,7 @@ const SHAPE_OF = {
  * A city's street furniture as modelled props (phase AV): on the city's metre grid a lamp post
  * was a stack of 1 m voxels. From the streets (src/world/gen/city/streets.js, world.city.S), instanced:
  *
- *  - lamp posts along one side of every road every ~30 m (where models/cityStreets.js put its
+ *  - lamp posts along one side of every road every ~30 m (where library/models/cityStreets.json put its
  *    voxel ones on a fine grid; on the coarse one it leaves them to this): a cast base, a tapered
  *    pole, a swept arm and a lantern head with its glass under it;
  *  - a litter bin by every second post, a bench (timber slats on cast-iron ends) by every third,
@@ -133,7 +133,7 @@ export class CityProps {
     const put = (kind, x, z, yaw) => at[kind].push([x, yAt(x, z), z, yaw]);
     for (const e of S.edges) {
       const A = S.nodes[e.a];
-      // (every ~30 m, the side the lamps stand on as models/cityStreets.js: +z of a road along x, +x of one along z;
+      // (every ~30 m, the side the lamps stand on as library/models/cityStreets.json: +z of a road along x, +x of one along z;
       // src/world/gen/city/streetKit.js lampStations, its hydrants kept clear of them)
       const lamps = lampStations(S, e);
       for (let i = 0; i < lamps.length; i++) {

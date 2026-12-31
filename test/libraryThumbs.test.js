@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { designedBuildable } from '../src/editor/designedThumb.js';
 
 const LIB = new URL('../public/library/objects/', import.meta.url);
 const I = JSON.parse(fs.readFileSync(new URL('index.json', LIB), 'utf8'));
@@ -16,13 +17,15 @@ test(
   'every library object has its picture file (index thumb, the file beside its entry, the entry\'s thumbFile)',
   share < STRICT_FROM ? { skip: `the bake has not run: ${pictured} of ${I.items.length} objects have a picture (strict from ${STRICT_FROM * 100}%): node scripts/objectThumbs.mjs` } : {},
   () => {
-    // (an object made by its design and no model file (a teeth set, a head preset, the ICT head, a layout with parameters) is
-    // not drawn by the bake yet: listed, not failed; the dialog draws its picture live, FEAT-270's LEFT)
+    // (an object made by its design and no model file is built by the picture page as human.html builds it (WP-DESIGNTHUMBS,
+    // FEAT-270, FEAT-303: src/editor/designedThumb.js designedPlan: the head presets, the ICT head, teeth, tongues, the
+    // outfits, the figure, the water wheel, the cabin light; a water prop's layout shapes, an animal head), so its picture is
+    // required too; only one made by a design the page cannot build yet is listed, not failed)
     const entryOf = (it) => JSON.parse(fs.readFileSync(new URL(`${it.id.split('/').map(encodeURIComponent).join('/')}/entry.json`, LIB), 'utf8'));
-    const byDesign = (it) => { const E = entryOf(it); return !!E.design?.from && !(E.files ?? []).some((f) => /\.(glb|gltf|obj|fbx|ply|stl)$/i.test(f.name)); };
+    const byDesign = (it) => { const E = entryOf(it); return !!E.design?.from && !(E.files ?? []).some((f) => /\.(glb|gltf|obj|fbx|ply|stl)$/i.test(f.name)) && !designedBuildable(E); };
     const missing = I.items.filter((it) => !has(it));
     const designed = missing.filter(byDesign).map((it) => it.id);
-    if (designed.length) console.log(`(${designed.length} objects made by their design have no baked picture yet: ${designed.slice(0, 8).join(', ')}…)`);
+    if (designed.length) console.log(`(${designed.length} objects made by a design the picture page cannot build have no picture: ${designed.slice(0, 8).join(', ')}…)`);
     const left = missing.filter((it) => !byDesign(it)).map((it) => it.id);
     assert.deepEqual(left, [], `no picture: node scripts/objectThumbs.mjs --only ${left.slice(0, 20).join(',')}`);
     for (const it of I.items) {

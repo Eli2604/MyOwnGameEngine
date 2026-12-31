@@ -5,7 +5,7 @@ import { FORMATIONS, formationSlots, normalizeGroup, GROUP_KINDS } from '../src/
 import { previewWorld, stepGroup } from '../src/ai/groupBehaviour.js';
 import { NODES, presetTree } from '../src/ai/skills.js';
 import { BALLISTIC } from '../src/sim/ballistics.js';
-import { drillTree } from '../src/models/formation.js';
+import { drillTree } from '../src/ai/drillMen.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { drillPose, drillHoldOf, DRILL_HOLD } from '../src/operator/rig.js';
 

@@ -58,7 +58,7 @@ round you as you walk in. Without post-processing (lowest) the banks are drawn a
 
 ## The city (`?scenario=city`)
 
-The streets are concrete voxels by colour (models/cityStreets.js).
+The streets are concrete voxels by colour (library/models/cityStreets.json).
 
 - Two layers, `asphalt` (the binder round its aggregate's stones, hairline cracks, patched repairs, oil stains) and
   `paving` (0.5 m slabs, gritty joints, chipped edges, a cracked one, old gum, stains). render/worldSurface.js
@@ -90,7 +90,7 @@ The streets are concrete voxels by colour (models/cityStreets.js).
 
 ## The armour range and the tank field
 
-- Grass (moist, green) either side of the firing lane in the ground's own layer (models/militaryBase.js road,
+- Grass (moist, green) either side of the firing lane in the ground's own layer (library/models/road.json,
   `inGround`: no step, nothing raised into a line of fire), the lane itself beaten earth from the firing point to the
   berm, the meadow round it (`view.edge: 'grass'`).
 - **Tree lines** (render/edgeTrees.js; a scene's `view.edgeTrees`): at metre voxels a tree is a few leaf voxels, so

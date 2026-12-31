@@ -1,6 +1,6 @@
-import { SPECIES } from '../models/animal.js';
-import { BREEDS } from '../models/dog.js';
-import { SEA_SPECIES } from '../models/seaLife.js';
+import { SPECIES } from '../files/creatures.js';
+import { BREEDS } from '../files/creatures.js';
+import { SEA_SPECIES } from '../files/creatures.js';
 import { normalizeAgent, agentToMan, withCompanionDef, SQUAD_VEHICLES, VEHICLE_TYPES } from './agents.js';
 import { squadPreset, closeSquadTree } from './squadSkills.js';
 import { readExampleItems } from '../files/exampleItems.js';
@@ -22,7 +22,7 @@ import { normalizeArena } from './groupArena.js';
 /**
  * Groups of agents (the top bar's 👥 Groups module: editor/editor.js, src/editor/groups/): named groups,
  * kept in a library beside the agents' (ai/agents.js) and used across the editor (placed in Edit
- * world as one object that expands into its members: models/agentGroup.js; run by Play; named by
+ * world as one object that expands into its members: library/models/agentGroup.json; run by Play; named by
  * the Story).
  *
  * A group, as it is made:
@@ -252,8 +252,8 @@ export const cuesForEvent = (B, event) => (B?.cues ?? []).filter((c) => c.on !==
 
 /**
  * The species a group's members may be (besides the library's agents): the animals
- * (models/animal.js SPECIES), a wolf and a sheepdog (models/dog.js BREEDS: drawn and run as dogs),
- * the great apes (library/models/apes.json), the schooling fish (models/seaLife.js SEA_SPECIES).
+ * (library/models/animal.json SPECIES), a wolf and a sheepdog (library/models/dog.json BREEDS: drawn and run as dogs),
+ * the great apes (library/models/apes.json), the schooling fish (library/models/seaLife.json SEA_SPECIES).
  * as: 'animal' | 'dog' | 'ape' | 'fish'; ref: its species, breed or kind there.
  */
 export const GROUP_SPECIES = {
@@ -555,7 +555,7 @@ export function withAgentDefs(g, lib = []) {
 }
 
 /**
- * The group as a scene object (models/agentGroup.js): one object that expands into its members when
+ * The group as a scene object (library/models/agentGroup.json): one object that expands into its members when
  * the world is built; its id, its name and a copy of its definition (with the agents' own) in its
  * params; a patrol's route as its drawn patrol path (editable in Edit world: editor/patrolPanel.js).
  */

@@ -10,7 +10,7 @@ import { sagAt } from '../sim/lines.js';
 const LINE_N = 12;
 
 /**
- * What floats (world.floats: rowing boats, models/rowBoat.js), drawn in its pose on the water:
+ * What floats (world.floats: rowing boats, vehicles/boat/rowBoat.js), drawn in its pose on the water:
  * where sim/buoyancy.js has it (heave, roll, pitch: Archimedes on the waves), or, in a place
  * not simulated yet, as it was built (at rest at its draft). Its voxels are hidden: they heat,
  * char and burn as its wood (or aluminium, GRP) does, and the hull blackens with them; when most

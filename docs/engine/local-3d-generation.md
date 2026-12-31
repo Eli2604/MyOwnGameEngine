@@ -391,7 +391,7 @@ legs of four bones). The fit works from the vertices alone:
 - the neck and head follow the middle line ahead of the shoulders, and the tail runs from the rump to its tip.
 
 Each vertex is weighted to its nearest bones. A leg's weights stay on its own side and end, below the body and near the leg's line, and the tail's stay close to the tail. Placed, a rigged object is an animal
-(`models/animal.js` body: the object's id), moving as a horse (walk, trot, canter, gallop, graze,
+(`public/library/models/animal.json` body: the object's id), moving as a horse (walk, trot, canter, gallop, graze,
 lie down). 📦 Objects › Physics › How it moves: *Rig as a four-legged animal*; MCP:
 `objectMotion { object, rig: "fit", height }`.
 
@@ -572,7 +572,7 @@ region with a storyline and groups.
   that folder to this machine only, and the editor's library loads its index beside the project's
   (`objects/projectLibrary.js loadProjectLibrary`, `LOCAL_LIBRARY`), so the agent (added to the Rig's library from his
   file) walks in a scene as himself.
-- **To see it.** The **cloth market** (`clothMarket`): its new walker (`models/clothWorks.js clothWalker`'s `agent`) is
+- **To see it.** The **cloth market** (`clothMarket`): its new walker (`library/models/clothWalker.json`'s `agent`) is
   the Pirate (from a picture), bare-handed along the stalls and back.
 
 Limits: [known limitations](known-limitations.md#people).

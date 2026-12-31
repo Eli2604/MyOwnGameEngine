@@ -4,7 +4,7 @@
  * cloud for objects/scan.js to mesh) or an FBX, with three.js's loaders, its parts (a mesh, or a material of
  * one), turning it the way the object editor says (up axis, quarter turns, scale or real height,
  * the pivot at its base), and its solid shape from the mesh: cells (which part fills each), and
- * its convex hull. models/imported.js builds a world object from that shape (models/modelLibrary.js
+ * its convex hull. library/models/imported.json builds a world object from that shape (models/modelLibrary.js
  * keeps it on the library entry). Runs in node too (the tests read the fixtures in test/fixtures).
  */
 import * as THREE from 'three';

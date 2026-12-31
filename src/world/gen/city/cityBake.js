@@ -11,7 +11,7 @@ import { kindScale } from '../../transport/routes/flowSpec.js';
  * terrain (models/terrain.js) with its streets and railway modelled on it, so the editor's terrain tools, the routing
  * pane and the route network see and edit them:
  *
- *   bakeCityZone(zone, B?) → the zone with its city streets object (models/cityStreets.js, which laid the city's level
+ *   bakeCityZone(zone, B?) → the zone with its city streets object (library/models/cityStreets.json, which laid the city's level
  *                            from the layout) replaced, in its place, by a terrain (`baked: 'city'`):
  *                              - its ground: the city's level (`base`), a lawn; the rail trough `trough` m under it;
  *                              - its streets as road routes (one per straight line of a kind through its junctions:

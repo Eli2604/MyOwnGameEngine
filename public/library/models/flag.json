@@ -1,0 +1,166 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "flag",
+ "label": "Flag on a pole",
+ "about": "A flag on its halyard at the top of a steel pole: its fly and hoist, its design (bars from the hoist, bands across, a cross, a canton) in up to three colours. Cloth placed in scenes (docs/plans/history/PLAN3.md EX): its cloth nets of the one line simulation (built.cloths, built.lines: sim/hangingCloth.js addBuiltNets → sim/lines.js makeCloth), its frame voxels; the wind blows it, bodies part it, a blade slits it, a round holes it, a hard pull rips it (sim/clothCut.js; drawn by render/hangingCloth.js with its look). The simulation is the engine's; this file is its placement's layout and numbers (WP-MODELFILES6B, from models/clothWorks.js).",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES6B, from models/clothWorks.js)."
+ },
+ "params": {
+  "pole": {
+   "value": 5,
+   "min": 2,
+   "max": 20,
+   "step": 0.5,
+   "label": "Pole height (m)"
+  },
+  "fly": {
+   "value": 1.5,
+   "min": 0.5,
+   "max": 5,
+   "step": 0.1,
+   "label": "Fly: its length from the pole (m)"
+  },
+  "hoist": {
+   "value": 0.95,
+   "min": 0.3,
+   "max": 3,
+   "step": 0.05,
+   "label": "Hoist: its height (m)"
+  },
+  "material": {
+   "value": "nylon",
+   "options": [
+    "cotton",
+    "linen",
+    "canvas",
+    "silk",
+    "wool",
+    "nylon",
+    "polyester",
+    "leather",
+    "pvc"
+   ],
+   "label": "Cloth"
+  },
+  "design": {
+   "value": "tricolour",
+   "options": [
+    "plain",
+    "bicolour",
+    "tricolour",
+    "bands",
+    "cross",
+    "canton"
+   ],
+   "label": "Design (bars from the hoist, bands across, a cross, a canton)"
+  },
+  "color": {
+   "value": "#b3202a",
+   "color": true,
+   "label": "First colour"
+  },
+  "color2": {
+   "value": "#f2f0e6",
+   "color": true,
+   "label": "Second colour"
+  },
+  "color3": {
+   "value": "#1e3f8f",
+   "color": true,
+   "label": "Third colour"
+  }
+ },
+ "hooks": {
+  "let": {
+   "top": "=$pole-0.08"
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "items": [
+     {
+      "shape": "cylinder",
+      "a": [
+       0,
+       0,
+       0
+      ],
+      "b": [
+       0,
+       "$pole",
+       0
+      ],
+      "r": 0.03,
+      "material": "steel",
+      "color": [
+       0.82,
+       0.82,
+       0.8
+      ],
+      "anchored": true
+     },
+     {
+      "shape": "sphere",
+      "c": [
+       0,
+       "=$pole+0.03",
+       0
+      ],
+      "r": 0.05,
+      "material": "steel",
+      "color": [
+       0.85,
+       0.7,
+       0.3
+      ],
+      "anchored": true
+     }
+    ]
+   },
+   {
+    "into": "cloths",
+    "item": {
+     "material": "$material",
+     "color": "$color",
+     "name": "the flag",
+     "origin": [
+      0.035,
+      "$top",
+      0
+     ],
+     "u": [
+      1,
+      0,
+      0
+     ],
+     "v": [
+      0,
+      -1,
+      0
+     ],
+     "width": "$fly",
+     "height": "$hoist",
+     "spacing": "=max(0.07,min(0.11,$fly/14))",
+     "pinLeft": "all",
+     "pinStrength": 0,
+     "look": {
+      "kind": "flag",
+      "design": "$design",
+      "color2": "$color2",
+      "color3": "$color3"
+     },
+     "hung": "halyard",
+     "draw": false,
+     "voxels": false,
+     "seams": {
+      "edges": true,
+      "strength": 1.5
+     }
+    }
+   }
+  ]
+ }
+}

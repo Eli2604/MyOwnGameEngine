@@ -6,6 +6,49 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## People
 
+- **The pirate's bandana, baldric and earring** (FEAT-361, WP-PIRATEKIT; [the pirate's kit](people/clothes-and-kit.md#the-pirates-bandana-baldric-and-earring-wp-piratekit)):
+  - Under the bandana his scalp's hair (its cards, the clump, the close strands, his face's shells) is not drawn at all, not pressed under the
+    cloth: hair that would show below its hem (sideburns, the nape) is gone too; a long groom's chains still hang from
+    his head below it.
+  - The bandana is draped on the drape's head (an ellipsoid) and fitted down onto his own ICT head only when he is near
+    and bare (the fit's rung, WP-PIRATEKIT2 `headCloth.hug`); further off the drape's is drawn: on the larger default ICT
+    head (the bench's man) up to 9 mm into it at the crown's sides, up to 3 cm off it elsewhere. Fitted, each crown vertex
+    is brought onto his skin by itself (no folds of its own where the pattern is too wide for his head). The knot is moved
+    whole onto the back of his head; its tails are pushed out of him in the fit only, live they keep off his neck's capsule.
+  - Only the bandana and the baldric are snug (`headCloth.snug`): a hood (the wizard's, the ninja's) still stands off his
+    head by every layer of his trunk.
+  - The baldric holds no sword of its own: a scabbard hangs at his left hip only when his kit carries a blade.
+  - The seat's back panels are kept apart in the drape and the fit; the close rung's live cloth starts from that and is
+    not held apart while it moves.
+- **Marks on the face** (FEAT-476, WP-FACEMARKS; [marks on the face](people/weather-and-harm.md#marks-on-the-face)):
+  - No move is an elbow or a head butt yet: the rules' `elbow` and `headButt` spots are used by a move named with them
+    (none in ai/melee.js, ai/closeCombat.js or ai/martialArts.js today).
+  - Where on the face a blow lands is drawn from the move's shares, not from where the fist met the head.
+  - A fall on the face is told by his being held face down or flung the way he faces (sim/flung.js `faceFirst`), not by
+    the ragdoll head's own turn.
+  - You, the player, get none (first person).
+  - The black eye and the split lip share the skin's four scar slots with wounds, scars and bruises. With more than
+    four, the newest wounds come first, then the face's marks, and the zone bruises last.
+  - Far away there is nothing: no tint in the weather masks for the face's blood, and no slots past `lod.slots`.
+  - The blood needs his trace map (the near figures', render/traceFx.js). In the Rig only the selected figure's map is
+    made and stepped.
+  - The swelling is on his own moving head only. The near rung's shared still head and the far meshes have none. The
+    skin-as-cloth (FEAT-377) steps over the swollen shape as it is.
+  - The split lip's cut and the black eye's bruise use the skin's scar colours. Whether the ICT head's lip paint lies
+    over the cut is to be seen in the lead's shot.
+  - Repainting the blood at a new stage fades all the blood within a little over a centimetre of the points painted
+    before, including a hit mark's blood that lies there.
+  - In a game the face's blood is on the near figures' maps at the quality's size (`TR_QUALITY`: 128 at high and ultra),
+    where the face's texel is about 1.1 cm across: a nosebleed's trickle is a soft smear a centimetre wide, not a few
+    millimetres. Only human.html makes its map at `lod.traceN` (256) (WP-FACEMARKS2).
+  - The face's blood can be no finer than about one texel of his trace map: the soft brush (WP-FACEMARKS3) keeps the
+    streak smooth, but at 256 it is never narrower than about a centimetre across. A thinner, sharper trickle needs the
+    skin to draw the streak itself (a line in the skin program, which is full) or a bigger map.
+  - The split lip's colour is the skin's wound colour (operator/skinShader.js: open and wet, a saturated red); only its
+    width, length and freshness come from the rules. A darker cut needs skin shader code, which is full.
+  - The leaning-forward drip rate comes from his head bone's tilt. The trace map's runs go down the face's chart, not
+    down the world as his head is turned.
+
 - **A sneeze in the game is heard unplaced** (WP-TONGUESNEEZE, FEAT-457; FEAT-468 WP-PEOPLEREAL): its sound (audio/voice.js
   `sneeze`, its own) is a cue on the face (`FaceAnim.takeCue`), which plays only where his face is alive (near the
   camera); render/enemies.js plays it in his voice as loud as his distance lets a voice be (audio/radio.js `playVocal`,
@@ -136,16 +179,23 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   millimetre or two; the lids are one or two nodes each at that grid (kept off the eye and each other, not as two sheets the
   way the lips are); the eyes' keep-out is the eyeball's rest sphere (a blink's lid shape is not followed). Only at the close
   rung, and only nodes moving more than `wake` ask the hash. See [the skin like cloth](people/hair-and-faces.md#the-skin-like-cloth-pulled-shaken-a-dogs-head-feat-377).
-- **A creature's clippings do not collide with its body** (WP-FURBRUSH): a shaved coat's clippings fall straight to its
-  floor (`HairClippings.spray`, the `floor` option), through its legs; only a man has hair colliders.
+- **A creature's clippings meet its body as rounded boxes** (WP-APEFUR): one a bone (the dog head: clusters of its
+  vertices), fitted in its pose when the first clipping falls and moved with its bones since (operator/hairClippings.js
+  `bodyColliders`), its coat's depth one pad (barber.json `clippings.coat.collide.pad`), not each hair's; between two
+  boxes (an armpit, under the chin) a clipping may rest a little in or off the skin. A clipping that has come to rest on its
+  back stays where it lay if the creature moves on (it is no longer stepped). See [the apes' fur in the coat zones](people/hair-and-faces.md#the-apes-fur-in-the-coat-zones-clippings-on-the-body-the-dog-heads-groom-in-its-entry-wp-apefur).
 - **An object zone's mirrored side grows only on the pieces brushed** (WP-FURBRUSH, 700): a stroke on the left of a
   head piece mirrored onto a separate right-hand piece keeps only the left piece in `pieces`, so the mirror does not grow
   there until that piece is brushed too.
 - **A creature's own coat zone does not lengthen its guard-hair cards** (WP-FURBRUSH): the cards (`render/coatCards.js`)
   only drop where the coat is shaved; a longer zone of its own is drawn by the shells (or the hide) alone.
-- **The apes and monkeys are not in the 🌱 coat zones** (WP-FURBRUSH): their coat is sculpted fur (`groomSculptFur`),
-  not merged fur or a hide; their Groom tab has the groom brushes without the zone block.
-- **The dog head's groom is kept in this browser** (localStorage `moge.dogHeadGroom`, WP-FURBRUSH), not in a project file.
+- **An ape's or a monkey's coat zone colours its hair, not its skin** (WP-APEFUR): a zone's colours go on its shells and
+  its coat cards (render/apes.js `groomSculptFur`); the skin under them keeps the sculpt's colours, so a thinned pale
+  patch on a dark ape shows dark skin between its hairs. An ape's own groom with no zones of its own keeps its kind's coat
+  cards (their regions its kind's).
+- **The dog head's groom is saved into its entry by the dev server** (WP-APEFUR, `saveAnimalHeadGroom`): without one
+  (a built game, `npm run serve` without `--dev-save`) it stays a draft in this browser (localStorage `moge.dogHeadGroom`)
+  and the panel says so.
 - **A creature's zone overlay is depth-tested among its fur** (WP-FURBRUSH): on a long coat the painted mask's points can
   hide under the shells.
 - **A creature's close eye has no socket or lids of its own** (WP-ANIMALEYES): it is moved out along its axis till its iris
@@ -318,7 +368,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   clips are made from clipObjects.json as the page loads; an edit kept in this browser shapes the figure's clip after the
   page is opened again only where the clip is made after the Rig mounts. Copy it into the rules (⧉ As JSON) to keep it.
 - **The Rig's curtain is the library's Curtains object** (WP-DOORS2): its cloth is gathered by a scale towards his left,
-  not draped (the world's curtains, models/clothWorks.js, are simulated cloth).
+  not draped (the world's curtains, the cloth works' model files (library/models/curtain.json, tent.json …), are simulated cloth).
 
 - **A phone call is taken standing** (FEAT-458, sim/phoneCalls.js): a city resident takes a call or writes a text only
   standing about at his place, not seated (a café, a desk, a bench) nor on his way; there is no seated or walking phone
@@ -597,7 +647,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   troop's machine, a copy of the apes graph; a graph of its own drawn otherwise is not run for it.
 - **A point in a placed group's graph is round where it was placed, not turned with it** (sim/groupFlows.js
   `ctx.origin`): `at: [10, 0]` is 10 m east of the group's object whatever way the object faces.
-- **A placed group keeps the graph it had when it was placed** (models/agentGroup.js `params.def`, as the rest of its
+- **A placed group keeps the graph it had when it was placed** (public/library/models/agentGroup.json `params.def`, as the rest of its
   definition): a change in the Groups editor afterwards reaches the scene when the group is placed again.
 - **The graph's moments in Play are the group's as a whole** (sim/groupFlows.js): alarm is the first of its members
   alerted, afraid or falling back; seen is within groupFlow.json `play.thingRange` m of its centre, the nearest
@@ -633,7 +683,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   link on it added by a copy fires later on.
 - **The apes reach their graph only once the presets have loaded** (sim/flowHost.js): the sim imports nothing of ai/,
   ai/groupFlowPresets.js sets the hook as it loads (the city's code and the scene's models load it with the simulation:
-  models/agentGroup.js, WP-GROUPFLOW5); a sim built without them runs its code's own whatever apes.json says.
+  public/library/models/agentGroup.json, WP-GROUPFLOW5); a sim built without them runs its code's own whatever apes.json says.
 - **A group's copy drives the city where it is in the scene, or the editor is open** (ai/groupFlowPresets.js
   `setSceneFlows`, WP-GROUPFLOW5; `adoptCityFlows` when the editor starts): a game run without the editor runs the copy
   saved in the scene playing (a group placed in it), else the preset; a copy in the library only, not placed, drives
@@ -688,7 +738,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   the roadblock's car is the world's (solid) only while it stands near you.
 - **The watch maps the code's states to the graph's stages** (ai/groupFlowWatch.js): for the gangs, the wolves and the
   herds (and the police and the apes run by their code) a stage is read from the machine's own state, so a stage the code passes through within one step is not
-  seen; the herds' numbers per species stay in models/animal.js `SPECIES`, the morale defaults in ai/groupMorale.js.
+  seen; the herds' numbers per species stay in public/library/models/animal.json `SPECIES`, the morale defaults in ai/groupMorale.js.
 
 ## The editor's saving
 
@@ -732,6 +782,22 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **A bun or an updo swings as one mass** on its tie (one chain through its coil): the coil itself is not loosened or bounced strand by strand. (WP-HAIRCHAINS)
 - **The strands' overlay of a long beard does not swing** with its locks (it follows the head and the neck by height, as before); the scalp's overlay rides its locks. The beard's cards keep the shader's whole wind bend on top of their locks' swing (the scalp's cards keep `flowOnChains` of it). (WP-HAIRCHAINS)
 - **A scalp rig always has the locks' bones** (16 chains × 4 links after the ring's 60, also for long hair with no locks), so a rig's bone count never changes when its hair is grown again; the bones of no lock stay still. (WP-HAIRCHAINS)
+
+## Pictures of the objects made by their design (FEAT-270, FEAT-303, WP-DESIGNTHUMBS)
+
+- **A teeth set's or tongue set's picture is framed on the lips, not the teeth's own bounds** (WP-DESIGNTHUMBS2:
+  editor/designedThumb.js mouthBox, the ICT head's lip landmarks as posed): the teeth are placed by the head's shader
+  (operator/faceTeeth.js), so no CPU bounds of them are at hand; a long tongue (the chameleon's, the frog's) may reach past
+  the tongue frame (src/files/rules/objectThumbs.json `designed.frames.tongue` half, shift). With no ICT head shown in
+  time, the frame falls back to a fixed place on the head (`at`).
+- **A head, teeth or tongue picture shows the figure in a plain neutral top** (`designed.plain`), not bare-chested: the
+  bare body is drawn only under garments by patterns; with none he wears the soldier's painted clothes
+  (operator/clothFigure.js).
+- **The frigate's cabin light is pictured as its gallery lights alone** (three panes of her lit cabin glass and their
+  gilt mullions, as render/frigateHull.js lays them), not the stern they sit in: the object is the light's schedule, it
+  has no shape of its own.
+- **The water wheel is pictured without its piers and flume**: they are hidden voxels laid from its axle by its model
+  file (public/library/models/waterWheel.json), which the picture page does not evaluate; the wheel and its axle show.
 
 ## Shaders compiled once
 
@@ -1011,12 +1077,28 @@ creatures' zones have their own lines under [People](#people).
   the object's Parameters say *needs a bake* with the command (`node tools/authoring/primFiles.mjs <model>`), which
   runs the old builder from git for the sets the saved scenes place, from a shell. A file-driven builder (data and a
   generic builder) would lift this; for the catacombs' seeded grid it is a later stage. (WP-MODELFILES)
-- **The island's land is still built from its parameters at load**: the cenote is a terrain feature with its numbers
-  in src/files/rules/cenote.json, but its record is worked out from the island's scene parameters each time the world
-  is built, not read from a land file; the island's land as a file (heights and its features) is a later stage of
-  WP-MODELFILES. (WP-MODELFILES)
+- **A land with settings no file was made for lays nothing** (WP-MODELFILES7, the lands as land files): the island,
+  the camp island, a beach, the coasts and the dragon isle's windows are a land file per parameter set and voxel size;
+  a new set (another size, another seed) needs `node tools/authoring/landFiles.mjs <model>` run from a shell (the
+  editor cannot bake one; its file line says so). The seed is one of the parameters: a land's rng is baked for each
+  seed a scene uses, not for any seed. A world built at another voxel size (Graphics › voxel scale) takes the file made
+  at the nearest size: its cells that size, voxelized at the world's (blockier ground when finer). (WP-MODELFILES7)
+- **The land files are float64 for the levels and the beach's fades** (so a land laid from its file is its generator's
+  to the bit): 1.8 MB for the 26 files (the dunes' beach 360 KB, the shakeSea beach 230 KB, the carrier's camp island
+  170 KB, an island 50–130 KB, a coast or a window of the dragon isle 1–25 KB), each read only with the scene that
+  places it. (WP-MODELFILES7)
 - **A model file's hooks are a fixed set** (portalsTo, points, units, with, record: models/fileModel.js): a behaviour
   none of them describes still needs a hook added there (generic, for any model), not a model's own code. (WP-MODELFILES)
+- **A label that lists options is written out in its file**: the sitter's "Expressions in turn (calm, strain, …)" names
+  the expressions as they were when it became a file (src/files/rules/faceLife.json); the code built that label from the
+  table, so an expression added there is offered but missing from the label until the file is edited. A template over a list (`${list}`) would lift this. (WP-MODELFILES4B)
+- **A city's streets are slower to lay from their file**: public/library/models/cityStreets.json works out its sums for
+  every edge, crossing and lamp of the layout (some 1400 shapes): 25–50 ms a city where the code took under 1 ms. A city is
+  laid once as its scene opens. (WP-MODELFILES6B)
+- **A model's build keeps a few makers of code** (models/recordModel.js): the group's reading of its definition
+  (`expandGroup`, shared with crews and the Story), an imported model's test functions over its library entry's cells
+  (`importedBuild`), a library object's solid as boxes (`solidBoxes`) and the car's body (`carBuild`). Their reasons are in
+  [code to files](../plans/history/code-to-files.md#inventory-of-srcmodels-2026-12-30-wp-modelfiles). (WP-MODELFILES4B)
 
 ## Corn field (FEAT-473)
 
@@ -1104,3 +1186,17 @@ The field: [A corn field](world/terrain-and-vegetation.md#a-corn-field). Numbers
 - **The scene is large**: the mock's is about 11 MB (the islands' terrain layers); a real island group more.
 - **Checked in node only**: the browser's views and flight, the play link and the story running in Play have not been
   seen by the package (no browser was run): the lead's run and the user's checks.
+
+## The Fantasy world's load (FEAT-279, WP-FANTASYLOAD)
+
+- **The page not answering in headless Edge** (the lead, 2026-12-31: no screenshot within 60 s after 150 and 240 s) was
+  not reproduced in node. The village built and drawn headless (the view on a stand-in renderer, the other places built
+  as the prebuild's worker builds them, the figures' drapes off the frame as their worker makes them) has no long block:
+  the world 0.6 s, setWorld 0.5 s, the first frame 1.6-1.9 s (the first figure's body baked, 0.5 s; the horse and the
+  bird, 0.3 s), then 0.2-0.8 s for about six frames while the figures are dressed. What node cannot time: the shader
+  programs' compile in the browser's GPU process (software, in headless Edge) and the drape worker failing (each of the
+  village's nine clothes designs then draped on the page's thread, 1.4-4.7 s each, 19 s in all in node).
+- **A figure's first body bake** (operator/sculptLayers.js bakeBody, about 0.5 s the first time) is still one task on
+  the page's thread: the pool's budget lets only one such figure into a frame, it does not split it.
+- **The coarse level's built faces** are flat squares coloured as their voxel (no smoothing, no texture): a house seen
+  from the next place keeps its shape and its colours, not its surface's relief.
