@@ -75,7 +75,7 @@
   },
   "kit": {
    "value": "",
-   "label": "Tack (a horse: saddle, bridle, reins, saddlebags, barding or caparison; empty: by Saddled; FEAT-461, FEAT-465)",
+   "label": "Tack (a horse: saddle, bridle, reins, saddlebags, barding or caparison; empty: by Saddled; cattle: collar, leash, saddle, bridle, reins, saddlebags; a goat: collar, leash, saddlebags; FEAT-461, FEAT-465, WP-TACK3)",
    "group": "Tack"
   },
   "lead": {
@@ -272,7 +272,7 @@
         "@make": "includes",
         "args": [
          {
-          "@rule": "animalTack.kinds.horse.species"
+          "@rule": "animalTack.placed.species"
          },
          "$sp"
         ]
@@ -321,13 +321,26 @@
        "is": "post"
       },
       {
-       "truthy": {
-        "@make": "includes",
-        "args": [
-         "$g_tack",
-         "reins"
-        ]
-       }
+       "any": [
+        {
+         "truthy": {
+          "@make": "includes",
+          "args": [
+           "$g_tack",
+           "reins"
+          ]
+         }
+        },
+        {
+         "truthy": {
+          "@make": "includes",
+          "args": [
+           "$g_tack",
+           "leash"
+          ]
+         }
+        }
+       ]
       }
      ]
     },

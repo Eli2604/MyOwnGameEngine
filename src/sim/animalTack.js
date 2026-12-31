@@ -1,4 +1,6 @@
 import TACK_RULES from '../files/rules/animalTack.json' with { type: 'json' };
+import TACK_FIT from '../files/rules/animalTackFit.json' with { type: 'json' };
+import { BREEDS } from '../files/creatures.js';
 import { ANIMAL_TACK, ANIMAL_CLOTH, ANIMAL_BAGS, ANIMAL_LEADS, KIT_OBJECTS, normalizeGear } from '../ai/agentKit.js';
 import { makeLine, setPin, unpin, addNet, removeNet } from './lines.js';
 import { SCULPTS, sculptKeyOf } from '../ai/archetypes.js';
@@ -37,6 +39,15 @@ import { heelSpot } from './companions.js';
  *   ledOffset(a)               a horse led by its reins: its place at its handler's shoulder ({ lat, back }), or null
  *   seekHandler(w, d)          a placed dog with its lead and no handler: the nearest man of its side takes it (at
  *                              heel), else its lead tied to the nearest post, else trailing (the rules' seek)
+ *   fitPoint(kind, p)          WP-TACK3: a point of the horse's bind pose on a kind fitted like it (cattle, goats: the
+ *                              rules' kinds.<kind>.like) by their own body measures (src/files/rules/animalTackFit.json,
+ *                              scripts/measureTackFit.mjs: the spine's chain and the hide's cross-sections along it):
+ *                              the same link, the same way along it and round it, the same height over its own hide
+ *   kindAnchors(kind)          its anchors (a fitted kind's: its like's, fitted to it)
+ *   breedFit(breed)            a dog's neck and chest × the shepherd's (the rules' breeds, else by its build: every breed)
+ *   drapeOf(e)                 WP-TACK3: its body's proxy for its lines to drape over (the rules' drape: a few capsules,
+ *                              its renderer's posed ones e.tackDrape where fresh, else at rest), [{ a, b, r }] in the world
+ *   tackOn(e, key)             it wears that item of its kind's (its needs met), drawn or not (a beast's lead: a line only)
  *   stepAnimalTack(sim, dt)    each step (sim/simulation.js, after the animals): the leads and reins as lines of the one
  *                              line simulation (sim/lines.js makeLine, in world.lines: drawn by render/ropes.js), pinned
  *                              to the ring or the bit's rings, to a hand (a dog's lead; a led horse's reins, their
@@ -64,13 +75,18 @@ export function tackKind(e) {
 /** An item's kinds: the tack table's, else its object's (the cloth's and bags'). */
 const kindsOf = (table, key) => (table === 'tack' ? ANIMAL_TACK[key]?.kinds : OBJ[table]()[key]?.kinds) ?? [];
 
+/** An item's object on a kind: its kind's own (the rules' kinds.<kind>.objects: a beast's collar; null none), else the kit's. */
+const objectOn = (kind, table, key) => {
+  const own = TACK.kinds[kind]?.objects;
+  return own && key in own ? own[key] : OBJ[table]()[key]?.object ?? null;
+};
 /** What a kind of creature may wear: its tack, and its cloth and bags that are library objects for it. */
 export function tackOffer(kind) {
   if (!kind) return [];
   const out = [];
   for (const table of ['tack', 'cloth', 'bags'])
     for (const [key, T] of Object.entries(TABLES[table]()))
-      if (key !== 'none' && kindsOf(table, key).includes(kind)) out.push({ key, table, label: T.label ?? key, object: OBJ[table]()[key]?.object ?? null });
+      if (key !== 'none' && kindsOf(table, key).includes(kind)) out.push({ key, table, label: T.label ?? key, object: objectOn(kind, table, key) });
   return out;
 }
 
@@ -87,8 +103,8 @@ export function tackGear(e) {
   return g;
 }
 
-/** What it wears that is drawn: [{ key, table, object, far }]; a lead with nothing to clip to, reins with no bridle, left off. */
-export function tackWorn(e) {
+/** What it wears of its kind's, its needs met, drawn or not: [{ key, table, object (null: not drawn, a beast's lead) }]. */
+function tackOnList(e) {
   const kind = tackKind(e);
   if (!kind) return [];
   const g = tackGear(e);
@@ -97,12 +113,21 @@ export function tackWorn(e) {
   if (g.bags) on.add(g.bags);
   const out = [];
   for (const o of tackOffer(kind)) {
-    if (!on.has(o.key) || !o.object) continue;
+    if (!on.has(o.key)) continue;
     const needs = o.table === 'tack' ? ANIMAL_TACK[o.key]?.needs : null;
     if (needs?.length && !needs.some((n) => on.has(n))) continue;
-    out.push({ key: o.key, table: o.table, object: o.object, far: TACK.lod.far[o.key] ?? null, heraldic: !!OBJ[o.table]()[o.key]?.heraldic });
+    out.push(o);
   }
   return out;
+}
+/** It wears that item (its needs met; drawn or not: a beast's lead is a line only, WP-TACK3). */
+export const tackOn = (e, key) => tackOnList(e).some((o) => o.key === key);
+
+/** What it wears that is drawn: [{ key, table, object, far }]; a lead with nothing to clip to, reins with no bridle, left off. */
+export function tackWorn(e) {
+  return tackOnList(e)
+    .filter((o) => o.object)
+    .map((o) => ({ key: o.key, table: o.table, object: o.object, far: TACK.lod.far[o.key] ?? null, heraldic: !!OBJ[o.table]()[o.key]?.heraldic }));
 }
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -147,6 +172,138 @@ export function tackParam(kit, lead = 'auto') {
 /** Gear's tack, cloth and bags as a placed creature's `kit` text. */
 export const tackKitParam = (g) => [...(g?.tack ?? []), ...(g?.cloth ? [g.cloth] : []), ...(g?.bags ? [g.bags] : [])].join(', ');
 
+/* ─────────────── a kind fitted like another by its own body measures (WP-TACK3) ─────────────── */
+const FIT_OF = new Map();
+/** A species' measures, its links ready: [{ a, d (along, unit), len, up, side, R (stations × angles) }], or null. */
+function fitOf(sp) {
+  if (FIT_OF.has(sp)) return FIT_OF.get(sp);
+  const M = TACK_FIT.species?.[sp];
+  let out = null;
+  if (M?.chain?.length > 1) {
+    out = [];
+    for (let l = 0; l + 1 < M.chain.length; l++) {
+      const a = M.chain[l], b = M.chain[l + 1];
+      const v = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], len = Math.hypot(...v) || 1e-6;
+      const d = v.map((x) => x / len);
+      // (its up: the world's up across it, else its forward; its side toward +x: as scripts/measureTackFit.mjs)
+      let up = [-d[0] * d[1], 1 - d[1] * d[1], -d[2] * d[1]];
+      if (Math.hypot(...up) < 1e-3) up = [-d[0] * d[2], -d[1] * d[2], 1 - d[2] * d[2]];
+      const ul = Math.hypot(...up);
+      up = up.map((x) => x / ul);
+      let side = [up[1] * d[2] - up[2] * d[1], up[2] * d[0] - up[0] * d[2], up[0] * d[1] - up[1] * d[0]];
+      if (side[0] < 0) side = side.map((x) => -x);
+      out.push({ a, d, len, up, side, R: M.R[l] });
+    }
+  }
+  FIT_OF.set(sp, out);
+  return out;
+}
+/** A link's hide distance at t (0..1 along it) and angle th (rad, from its up toward its left): its stations and angles blended. */
+function hideAt(L, t, th) {
+  const R = L.R, ns = R.length, na = R[0].length;
+  const s = Math.min(ns - 1, Math.max(0, t * (ns - 1))), s0 = Math.min(ns - 2, Math.floor(s)), fs = s - s0;
+  const u = (((th / (2 * Math.PI)) * na) % na + na) % na, a0 = Math.floor(u) % na, a1 = (a0 + 1) % na, fa = u - Math.floor(u);
+  const row = (k) => R[k][a0] * (1 - fa) + R[k][a1] * fa;
+  return row(s0) * (1 - fs) + row(s0 + 1) * fs;
+}
+/** The species a fitted kind is measured as (its first), and the one it is fitted from, or null (not fitted). */
+function fitPair(kind) {
+  const K = TACK.kinds[kind];
+  if (!K?.like) return null;
+  const H = fitOf(K.like === TACK.fit.from ? TACK.fit.from : K.like), S = fitOf(K.species?.[0]);
+  return H && S && H.length === S.length ? { H, S } : null;
+}
+/**
+ * A point of its like's bind pose (the horse's) on a fitted kind by its own measures (see the top) → [x, y, z], and the
+ * hides' ratio there in out.k (its like's own kind, or a kind not fitted: the point as it is, k 1).
+ */
+export function fitPoint(kind, p, out = null) {
+  const F = fitPair(kind);
+  if (out) out.k = 1;
+  if (!F) return [p[0], p[1], p[2]];
+  const { H, S } = F;
+  // (the nearest link of its like's chain; its first and last run on past their ends)
+  let best = 0, bd = Infinity, bt = 0;
+  for (let l = 0; l < H.length; l++) {
+    const L = H[l];
+    const q = [p[0] - L.a[0], p[1] - L.a[1], p[2] - L.a[2]];
+    const t = (q[0] * L.d[0] + q[1] * L.d[1] + q[2] * L.d[2]) / L.len;
+    const tc = Math.min(1, Math.max(0, t));
+    const dd = Math.hypot(q[0] - L.d[0] * tc * L.len, q[1] - L.d[1] * tc * L.len, q[2] - L.d[2] * tc * L.len);
+    if (dd < bd - 1e-9) (bd = dd), (best = l), (bt = t);
+  }
+  const L = H[best], L2 = S[best];
+  const tc = Math.min(1, Math.max(0, bt));
+  // (past the link's end: along it, in m, × the links' lengths' ratio)
+  const along = (bt - tc) * L.len;
+  const c = [L.a[0] + L.d[0] * tc * L.len, L.a[1] + L.d[1] * tc * L.len, L.a[2] + L.d[2] * tc * L.len];
+  const rv = [p[0] - c[0] - L.d[0] * along, p[1] - c[1] - L.d[1] * along, p[2] - c[2] - L.d[2] * along];
+  const r = Math.hypot(rv[0], rv[1], rv[2]);
+  const cu = rv[0] * L.up[0] + rv[1] * L.up[1] + rv[2] * L.up[2], cs = rv[0] * L.side[0] + rv[1] * L.side[1] + rv[2] * L.side[2];
+  const th = r > 1e-9 ? Math.atan2(cs, cu) : 0;
+  const Rh = Math.max(1e-4, hideAt(L, tc, th)), Rs = Math.max(1e-4, hideAt(L2, tc, th));
+  const k = Rs / Rh, o = r - Rh, keep = TACK.fit.keep;
+  // (over the hide: its first keep m kept (a strap's gap and thickness), the rest × the ratio; under it: × the ratio)
+  const r2 = o >= 0 ? Rs + Math.min(o, keep) + Math.max(0, o - keep) * k : r * k;
+  const a2 = along * (L2.len / L.len);
+  const ct = Math.cos(th), st = Math.sin(th);
+  if (out) out.k = k;
+  return [0, 1, 2].map((i) => L2.a[i] + L2.d[i] * (tc * L2.len + a2) + r2 * (ct * L2.up[i] + st * L2.side[i]));
+}
+
+const ANCHORS = new Map();
+/** A kind's anchors ({ name: { bone, at, rest } }): the rules', else its like's fitted to it (a bind-frame kind: rest at its at). */
+export function kindAnchors(kind) {
+  if (ANCHORS.has(kind)) return ANCHORS.get(kind);
+  const like = TACK.kinds[kind]?.like;
+  let A = TACK.anchors[kind] ?? null;
+  if (!A && like && TACK.anchors[like]) {
+    A = {};
+    for (const [name, a] of Object.entries(TACK.anchors[like])) {
+      if (name === '_' || !a?.at) continue;
+      const at = fitPoint(kind, a.at);
+      A[name] = { bone: a.bone, at, rest: at };
+    }
+  }
+  ANCHORS.set(kind, A);
+  return A;
+}
+
+const DRAPES = new Map();
+/** A kind's body proxy (the rules' drape: [{ a: { bone, at, rest }, b, r }]), a fitted kind's its like's fitted to it, or []. */
+export function kindDrape(kind) {
+  if (DRAPES.has(kind)) return DRAPES.get(kind);
+  const like = TACK.kinds[kind]?.like;
+  let D = TACK.drape[kind] ?? null;
+  if (!D && like && TACK.drape[like]) {
+    const end = (q, o) => {
+      const at = fitPoint(kind, q.at, o);
+      return { bone: q.bone, at, rest: at };
+    };
+    D = TACK.drape[like].map((c) => {
+      const oa = {}, ob = {};
+      const a = end(c.a, oa), b = end(c.b, ob);
+      return { a, b, r: c.r * Math.min(oa.k, ob.k) };
+    });
+  }
+  D = (D ?? []).map((c) => ({ a: { ...c.a, rest: c.a.rest ?? c.a.at }, b: { ...c.b, rest: c.b.rest ?? c.b.at }, r: c.r }));
+  DRAPES.set(kind, D);
+  return D;
+}
+
+/**
+ * A dog's neck and chest × the shepherd's ({ neck, chest }): the rules' breeds, else by its build (its kg over its withers
+ * cubed, over the shepherd's, to the power build.k, within build.min..max: WP-TACK3, every breed fitted).
+ */
+export function breedFit(breed) {
+  const K = TACK.kinds.dog;
+  if (K.breeds[breed]) return K.breeds[breed];
+  const B = K.build, b = BREEDS[breed], o = BREEDS[B.from];
+  if (!b?.kg || !b?.withers || !o?.kg || !o?.withers) return { neck: 1, chest: 1 };
+  const k = Math.min(B.max, Math.max(B.min, ((b.kg / b.withers ** 3) / (o.kg / o.withers ** 3)) ** B.k));
+  return { neck: k, chest: k };
+}
+
 /** Its scale on its kind's frame: a dog's breed's withers over the figure's × its size (e.tackS), a horse's size. */
 export const tackScale = (e) => e?.tackS ?? e?.size ?? 1;
 
@@ -160,7 +317,7 @@ function rootPoint(e, q, s = tackScale(e)) {
 /** An anchor's place in the world: the renderer's posed one where it is near its rest place, else its rest place. */
 export function anchorOf(e, name) {
   const kind = tackKind(e);
-  const A = TACK.anchors[kind]?.[name];
+  const A = kindAnchors(kind)?.[name];
   if (!A || !e?.p) return null;
   const rest = rootPoint(e, A.rest);
   const P = e.tackPose?.[name];
@@ -215,18 +372,18 @@ const riderOf = (e) => {
 export function leadMode(e) {
   const kind = tackKind(e);
   if (!kind || e.dead) return null;
-  const worn = tackWorn(e);
   const g = tackGear(e);
   const lead = g.lead ?? 'auto';
-  if (kind === 'dog') {
-    if (!worn.some((t) => t.key === 'leash')) return null;
+  const reins = tackOn(e, 'reins');
+  // (a dog's leash; a beast's lead on its collar, WP-TACK3: the reins' when it is ridden)
+  if (tackOn(e, 'leash') && (kind === 'dog' || !(reins && riderOf(e) && lead !== 'loose'))) {
     if (lead === 'post' && postOf(e)) return 'post';
     if (lead === 'loose') return 'loose';
     if (handlerOf(e)) return 'hand';
     // (auto, no handler: tied where seekHandler tied it, else trailing)
     return e.tieAuto && postOf(e) ? 'post' : 'loose';
   }
-  if (!worn.some((t) => t.key === 'reins')) return null;
+  if (kind === 'dog' || !reins) return null;
   if (riderOf(e) && lead !== 'loose') return 'rider';
   if (lead === 'post' && postOf(e)) return 'post';
   // (led on foot: its reins off its neck to its handler's hand, WP-TACKREINS)
@@ -256,9 +413,10 @@ export function reinHand(e, side = 'left', now = null) {
 export function ledOffset(a) {
   if (!a?.gear && !a?.tack) return null;
   const kind = tackKind(a);
-  if (kind !== 'horse' || leadMode(a) !== 'hand') return null;
-  const L = TACK.lines.reins.led, s = a.size ?? 1;
-  return { lat: L.lat * s, back: L.back * s, side: TACK.kinds[kind].ledSide ?? a.heelSide ?? 'left' };
+  if (!kind || kind === 'dog' || leadMode(a) !== 'hand') return null;
+  // (a beast led by its collar's lead, WP-TACK3: its kind's own place by him)
+  const K = TACK.kinds[kind], L = K.led ?? TACK.lines.reins.led, s = a.size ?? 1;
+  return { lat: L.lat * s, back: L.back * s, side: K.ledSide ?? a.heelSide ?? 'left' };
 }
 
 /** The tie posts of the world: every creature's post (placed with it) and world.tiePosts ([x, y, z] each, the ring). */
@@ -319,6 +477,33 @@ export function seekHandler(w, d) {
 
 /** A line's kind (the rules' lines[key].kind, named). */
 const lineKind = (key) => ({ ...TACK.lines[key].kind, name: key });
+/** Its lead's line key: a dog's leash, a beast's its kind's (kinds.<kind>.line: a lead rope). */
+const leadLineKey = (kind) => (kind === 'dog' ? 'leash' : TACK.kinds[kind]?.line ?? 'leash');
+/** Its line in this mode is its lead (on its collar or harness), not its reins. */
+const isLead = (e, kind, mode) => kind === 'dog' || (mode !== 'rider' && tackOn(e, 'leash'));
+/** Its lead's line's rules (lines[key]). */
+const leadRules = (kind) => TACK.lines[leadLineKey(kind)] ?? TACK.lines.leash;
+
+/**
+ * Its body's proxy in the world for its lines to drape over (the rules' drape; see the top): each capsule's ends its
+ * renderer's posed ones (e.tackDrape[i]: [ax, ay, az, bx, by, bz]) where they are near their rest places (not stale: it
+ * has not moved since), else its rest ones; r × its scale. out: the list to fill (its line's own, kept). → out.
+ */
+export function drapeOf(e, out = []) {
+  const D = kindDrape(tackKind(e));
+  const s = tackScale(e), P = e.tackDrape;
+  out.length = D.length;
+  for (let i = 0; i < D.length; i++) {
+    const c = D[i];
+    const C = (out[i] ??= { a: [0, 0, 0], b: [0, 0, 0], r: 0 });
+    const ra = rootPoint(e, c.a.rest, s), rb = rootPoint(e, c.b.rest, s);
+    const q = P?.[i];
+    const fresh = q && Math.hypot(q[0] - ra[0], q[1] - ra[1], q[2] - ra[2]) < 1.5 * s + 0.5 && Math.hypot(q[3] - rb[0], q[4] - rb[1], q[5] - rb[2]) < 1.5 * s + 0.5;
+    for (let k = 0; k < 3; k++) (C.a[k] = fresh ? q[k] : ra[k]), (C.b[k] = fresh ? q[3 + k] : rb[k]);
+    C.r = c.r * s;
+  }
+  return out;
+}
 /** The lines made, by creature (not on it: a scene's saved creature carries none). */
 const LINES = new WeakMap();
 
@@ -333,19 +518,21 @@ const heelHand = (e) => ((tackKind(e) === 'dog' ? e.heelSide : TACK.kinds[tackKi
 function makeTackLine(e, mode, w = null) {
   const kind = tackKind(e);
   const now = () => w?.time ?? null;
-  if (kind === 'dog') {
-    const L = TACK.lines.leash;
-    const ringName = tackWorn(e).some((t) => t.key === 'collar') ? 'ring' : 'harnessRing';
+  // (draped over its own body, not through it: its proxy's capsules, WP-TACK3)
+  const drape = (S) => ((S.N.capsules = drapeOf(e, [])), S);
+  if (isLead(e, kind, mode)) {
+    const key = leadLineKey(kind), L = leadRules(kind);
+    const ringName = kind !== 'dog' ? 'collarRing' : tackOn(e, 'collar') ? 'ring' : 'harnessRing';
     const ring = () => anchorOf(e, ringName);
     const a = ring();
     const end = mode === 'hand' ? () => handOf(e.handler, heelHand(e), now()) : mode === 'post' ? () => postOf(e) : null;
     const b = end ? end() : [a[0], 0, a[2]];
     // (a lead of its own length: a dog on a lead to a person, its link's, FEAT-481 sim/animalLink.js)
     const len = Number.isFinite(e.linkLength) ? e.linkLength : L.length;
-    const N = makeLine({ kind: lineKind('leash'), points: [a, b], length: len, maxPoints: L.points, name: 'Leash', owner: e, tail: [0, -1, 0] });
+    const N = makeLine({ kind: lineKind(key), points: [a, b], length: len, maxPoints: L.points, name: kind === 'dog' ? 'Leash' : 'Lead', owner: e, tail: [0, -1, 0] });
     setPin(N, 0, ring, { kind: 'snag' });
     if (end) setPin(N, N.length, end, { kind: mode === 'hand' ? 'hand' : 'pin' });
-    return { N, mode, ringName };
+    return drape({ N, mode, ringName, lead: true });
   }
   const L = TACK.lines.reins;
   const bitL = () => anchorOf(e, 'bitL'), bitR = () => anchorOf(e, 'bitR');
@@ -357,7 +544,7 @@ function makeTackLine(e, mode, w = null) {
     setPin(N, L.hold, hL, { kind: 'hand' });
     setPin(N, L.length - L.hold, hR, { kind: 'hand' });
     setPin(N, N.length, bitR, { kind: 'snag' });
-    return { N, mode };
+    return drape({ N, mode });
   }
   // (led on foot: their middle in his hand on its side, WP-TACKREINS; tied: at the post)
   const mid = mode === 'hand' ? () => handOf(e.handler, heelHand(e), now()) : () => postOf(e) ?? anchorOf(e, 'withers');
@@ -366,7 +553,7 @@ function makeTackLine(e, mode, w = null) {
   setPin(N, 0, bitL, { kind: 'snag' });
   setPin(N, L.length / 2, mid, { kind: mode === 'hand' ? 'hand' : 'pin' });
   setPin(N, N.length, bitR, { kind: 'snag' });
-  return { N, mode };
+  return drape({ N, mode });
 }
 
 /** Its line taken out of the world. */
@@ -411,7 +598,8 @@ export function stepAnimalTack(sim, dt) {
       const s = tackScale(e);
       // (tied to a post: kept within reach of it whether or not its line is drawn)
       const post = postOf(e);
-      if (mode === 'post' && post) tether(e, post, (kind === 'dog' ? TACK.lines.leash.length : TACK.lines.reins.length / 2) + (kind === 'dog' ? TACK.lines.leash.reach : TACK.lines.reins.reach) * s);
+      const lead = isLead(e, kind, mode), LR = lead ? leadRules(kind) : TACK.lines.reins;
+      if (mode === 'post' && post) tether(e, post, (lead ? LR.length : LR.length / 2) + LR.reach * s);
       const d = eye ? Math.hypot(e.p[0] - eye[0], e.p[1] - eye[1], e.p[2] - eye[2]) : 0;
       const have = LINES.get(e);
       if (!mode || mode === 'rest' || d > (have ? S.drop : S.within)) {
@@ -428,9 +616,11 @@ export function stepAnimalTack(sim, dt) {
         addNet(w, cur.N);
         LINES.set(e, cur);
       }
-      // (a dog's lead: let go past letGo from its handler's hand, trailing; clipped on again at heel within clipAt)
-      if (kind === 'dog' && e.handler && !e.handler.dead && (mode === 'hand' || cur.slipped)) {
-        const L = TACK.lines.leash;
+      // (its body's proxy where it is now: the line draped over it, WP-TACK3)
+      if (cur.N.capsules) drapeOf(e, cur.N.capsules);
+      // (a dog's lead, a beast's: let go past letGo from its handler's hand, trailing; clipped on again at heel within clipAt)
+      if (cur.lead && e.handler && !e.handler.dead && (mode === 'hand' || cur.slipped)) {
+        const L = leadRules(kind);
         const ring = anchorOf(e, cur.ringName ?? 'ring'), hand = handOf(e.handler, heelHand(e), w.time ?? null);
         const gap = Math.hypot(ring[0] - hand[0], ring[1] - hand[1], ring[2] - hand[2]);
         // (a longer lead of its own, FEAT-481: let go a metre past it)
@@ -438,8 +628,8 @@ export function stepAnimalTack(sim, dt) {
           unpin(cur.N, cur.N.length);
           cur.slipped = true;
           cur.mode = 'loose';
-          (w.events ??= []).push({ type: 'leadSlipped', pos: ring.slice(), time: w.time ?? 0, name: `${e.name ?? 'The dog'} pulls its lead out of ${e.handler.name ?? 'its handler'}'s hand` });
-        } else if (cur.slipped && gap < L.clipAt * Math.max(1, s) && (e.mode ?? 'heel') === 'heel') {
+          (w.events ??= []).push({ type: 'leadSlipped', pos: ring.slice(), time: w.time ?? 0, name: `${e.name ?? (kind === 'dog' ? 'The dog' : 'The animal')} pulls its lead out of ${e.handler.name ?? 'its handler'}'s hand` });
+        } else if (cur.slipped && gap < L.clipAt * Math.max(1, s) && (kind !== 'dog' || (e.mode ?? 'heel') === 'heel')) {
           setPin(cur.N, cur.N.length, () => handOf(e.handler, heelHand(e), w.time ?? null), { kind: 'hand' });
           cur.slipped = false;
           cur.mode = 'hand';

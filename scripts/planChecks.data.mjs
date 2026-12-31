@@ -3884,6 +3884,13 @@ export const CHECKS = {
         'In 📦 Objects open a dog (a shepherd), tick **Collar** and **Leash** in its Tack row and **+ Place** it a few metres from a soldier of the red side: press Play: it is at his heel, its lead in his left hand; he walks off and it heels with him.',
         'Place another such dog far from anyone but near a post (a Dog or horse with lead post): it is tied to that post; with neither near, its lead trails.'],
       answer: 'Do the reins read as held (led and ridden) and do they follow the hands? Is the placed dog\'s default (at heel, lead held) what you expect, or should a dog with no one near be tied to a post of its own placed with it?', state: 'waiting' },
+    { wp: 'WP-TACK3', title: 'Tack on cattle and goats fitted to their bodies; the lead and reins draped over the body', link: '/?mode=edit',
+      steps: ['In 📦 Objects open the cattle (Holstein): its **Tack** row offers collar, leash, saddle, bridle and reins; tick collar, leash, saddle, bridle and **+ Place** it. Close up: the collar sits round the middle of its neck with its ring under the throat, the saddle on its back (not floating, not sunk in), the bridle round its head with the bit at the corners of its mouth.',
+        'Do the same with the goat (collar and leash): a smaller collar on its slim neck. Set a placed Animal\'s params by hand too: species goat, kit "collar leash saddlebags", lead post: a post in front of it, its lead rope tied to it.',
+        'In the 🦴 Rig make a man whose **Companion** is a cattle agent with Tack collar and leash; place him and press Play: the cow walks at his right shoulder, its lead rope from its collar\'s ring to his hand.',
+        'Walk round a dog on its lead and a ridden horse close up (`/?scenario=pasture`): the lead and the reins lie over the neck and back where they touch it, never through it, as the animal walks and turns its head.',
+        'A dog of each breed (shepherd, Malinois, Labrador, husky, wolf) with a collar: each collar sits on its own neck, not inside the fur nor floating off it.'],
+      answer: 'Does the tack look fitted to the cattle and the goat (no gaps, no parts sunk into the hide)? Do the lead and reins lie over the body instead of passing through it? Should cattle be rideable, or the elephant wear a collar or bridle too (now: neither)?', state: 'waiting' },
   ],
   // ---- the city's fire hydrants and speed limit signs (WP-STREETKIT, round 392)
   'FEAT-412': [
