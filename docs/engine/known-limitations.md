@@ -6,6 +6,19 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## People
 
+- **The pirate's bandana, baldric and earring** (FEAT-361, WP-PIRATEKIT; [the pirate's kit](people/clothes-and-kit.md#the-pirates-bandana-baldric-and-earring-wp-piratekit)):
+  - Under the bandana his scalp's hair (its cards, the clump, the close strands) is not drawn at all, not pressed under the
+    cloth: hair that would show below its hem (sideburns, the nape) is gone too; a long groom's chains still hang from
+    his head below it.
+  - The bandana is draped on the drape's head (an ellipsoid) and only pushed out of his own ICT head in the fit, never
+    taken in: on a smaller head it stands a little off. It is fitted only when he is near and bare (the fit's rung);
+    further off the drape's is drawn. Where its crown seam turns down the back of his head the cloth tents by up to
+    about 1.5 cm.
+  - Only the bandana and the baldric are snug (`headCloth.snug`): a hood (the wizard's, the ninja's) still stands off his
+    head by every layer of his trunk.
+  - The baldric holds no sword of its own: a scabbard hangs at his left hip only when his kit carries a blade.
+  - The seat's back panels are kept apart in the drape and the fit; the close rung's live cloth starts from that and is
+    not held apart while it moves.
 - **Marks on the face** (FEAT-476, WP-FACEMARKS; [marks on the face](people/weather-and-harm.md#marks-on-the-face)):
   - No move is an elbow or a head butt yet: the rules' `elbow` and `headButt` spots are used by a move named with them
     (none in ai/melee.js, ai/closeCombat.js or ai/martialArts.js today).

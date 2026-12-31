@@ -12,7 +12,9 @@
  *       "colours": { "cloth": [r, g, b], … },                                 linear; a figure's outfit's own over them
  *       "wear": [{ "slot", "t" (sim/clothPattern.js template), "object", "n", "mat", "col": "$cloth" | "#rrggbb",
  *                  "col2", "print", "ease", "thick", "h", "if": "stripe" | "!coat" | "hat=knit" }, …],
- *       "gear": { "head": "greatHelm", "armour": [...], … }, "gearIf": [{ "if", "gear" }],
+ *       "gear": { "head": "greatHelm", "armour": [...], … }, "gearIf": [{ "if", "gear", "jewellery" }],
+ *                                                                              (jewellery: the head jewellery library's
+ *                                                                              pieces, 'id@point', FEAT-361 WP-PIRATEKIT)
  *       "props": { "shield": "scutum", "pike": "pike" },                     the drill's (operator/rig.js drillProps)
  *       "wants": [ids of library objects not made yet],
  *       "choices": { "cloth": { "of": [[r, g, b], …], "shift": 0, "add": 0 }, … },
@@ -32,7 +34,8 @@
  *                              (the figure's 'sailor' outfit; used by world/transport/sea/voyages.js, render/people.js,
  *                              render/bareFigure.js, render/boatCrew.js)
  *   outfitDress(o)           a figure's outfit ({ id, cloth, … } as setOutfit takes it) → what it wears:
- *                            { id, entry, cloth: { v: 1, g: [garments] } | null, gear | null, props | null }
+ *                            { id, entry, cloth: { v: 1, g: [garments] } | null, gear | null, props | null,
+ *                            jewellery: [entries] | null (its conditions' that hold: the pirate's earring) }
  *   creatureOutfits(entry)   a creature's entry → the outfit ids it can wear (its `outfits`)
  *   loadOutfits()            read them again (OUTFITS filled in place)
  *
@@ -120,7 +123,7 @@ export const outfitEntry = (id) => OUTFITS[id] ?? OUTFITS[OUTFIT_OF[id]] ?? OUTF
 export function outfitDress(o = null) {
   const id = o?.id ?? 'soldier';
   const O = outfitEntry(id);
-  const out = { id, entry: O ? OUTFIT_OF[O.id] ?? null : null, cloth: null, gear: null, props: null };
+  const out = { id, entry: O ? OUTFIT_OF[O.id] ?? null : null, cloth: null, gear: null, props: null, jewellery: null };
   if (!O) return out;
   const own = o ?? {};
   const D = O.colours ?? {};
@@ -140,13 +143,18 @@ export function outfitDress(o = null) {
     g.push(G);
   }
   if (g.length) out.cloth = { v: 1, g };
-  let gear = O.gear && Object.keys(O.gear).length ? { ...O.gear } : null;
+  let gear = O.gear && Object.keys(O.gear).length ? { ...O.gear } : null, jewels = null;
   for (const X of O.gearIf ?? []) {
     if (!outfitIf(X.if, own)) continue;
+    // (FEAT-361, WP-PIRATEKIT: the head jewellery library's pieces it wears, the pirate's gold hoop; operator/rig.js jewelList
+    // wears them beside his looks' own)
+    if (Array.isArray(X.jewellery)) jewels = [...new Set([...(jewels ?? []), ...X.jewellery.filter((e) => typeof e === 'string' && e)])];
+    if (!X.gear) continue;
     gear ??= {};
-    for (const [k, v] of Object.entries(X.gear ?? {})) gear[k] = Array.isArray(v) ? [...new Set([...(gear[k] ?? []), ...v])] : v;
+    for (const [k, v] of Object.entries(X.gear)) gear[k] = Array.isArray(v) ? [...new Set([...(gear[k] ?? []), ...v])] : v;
   }
   out.gear = gear;
+  out.jewellery = jewels?.length ? jewels : null;
   out.props = O.props ?? null;
   return out;
 }
