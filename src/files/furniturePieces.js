@@ -35,7 +35,7 @@
  * { make: 'books' | 'glassware', …its numbers } made here (a seeded row of books, the chemicals on a shelf).
  *
  *   PIECE_KINDS        the kinds a scene can place (library/models/furniturePiece.json)
- *   CHAIR_KINDS        the chair's kinds (models/chair.js)
+ *   CHAIR_KINDS        the chair's kinds (library/models/chair.json)
  *   pieceTop(pc)       a piece's height
  *   placed(kind, p, yaw, o)   the piece and what is on it, placed: [{ kind, def, p, yaw }]
  *   spotsOf(f)         a placed piece's seats and bed in the world
@@ -223,7 +223,7 @@ export function piece(kind, o = {}) {
 /** The kinds a scene can place (library/models/furniturePiece.json). */
 export const PIECE_KINDS = Object.keys(PIECES);
 
-/** The chair's kinds: { <kind>: { label, seatH, back, frame, seat, color, arms? } } (models/chair.js). */
+/** The chair's kinds: { <kind>: { label, seatH, back, frame, seat, color, arms? } } (library/models/chair.json). */
 export const CHAIR_KINDS = PIECES.chair?.kinds ?? {};
 
 /** A piece's height (its parts' top). */

@@ -24,7 +24,7 @@
  *  - Ivy (an object brush): vines grown over the surface from the points (up walls, over tops, round
  *    corners: a walk over the voxels' faces), leaves on them (render/ivy.js: world.ivy).
  *  - Boulders (an object brush, editor/surfaceBrush.js): scattered against and on the object: boulder
- *    objects put in the scene (the library's boulder, models/boulder.js), not a stroke.
+ *    objects put in the scene (the library's boulder, library/models/boulder.json), not a stroke.
  *  - Plant, Reef, Dunes, Avalanche slope: a terrain's; here they say why they did nothing (surfaceRefusal).
  *
  * The numbers are src/files/rules/surfaceBrushes.json's. No DOM, no three.js: test/surfacePaint.test.js.
@@ -546,7 +546,7 @@ export function ivyOverSurface(w, s) {
 /**
  * Boulders scattered against and on the surface a stroke went over (an object brush, FEAT-264): where it
  * went up a wall, at its foot, out from it by their size; on a top (a ledge, a roof, a rock), on it.
- * → boulder objects for the scene (models/boulder.js; y: over the world's ground layer, as the editor's).
+ * → boulder objects for the scene (library/models/boulder.json; y: over the world's ground layer, as the editor's).
  */
 export function bouldersAlong(w, s) {
   const B = RULES.boulders;

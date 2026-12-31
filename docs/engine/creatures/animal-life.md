@@ -276,7 +276,7 @@ the season's coat (`CREATURE_WX.z` when it is built): a starling's white-spotted
   something frightens it; a soaring bird set down (`aloft: 'no'`) rests a minute or two before it goes up.
 - **The phoenix** (render/phoenix.js): its flame feathers' heat and glow by the flames' gain against the scene's light
   (render/flameLook.js `FLAME_GAIN`, `adaptFlame`), blown downwind and fluttering faster in a gust (`windAt`), guttering
-  in rain with steam off its back. `phoenixPerch` (models/phoenixPerch.js): a tame one on a stone pillar
+  in rain with steam off its back. `phoenixPerch` (library/models/phoenixPerch.json): a tame one on a stone pillar
   (ai/phoenix.js `f.tame`: no gate, it stays). See [dragon-and-phoenix.md](dragon-and-phoenix.md).
 - **The grass round the small birds** (WP-FEATHERS2; `feathers.grass`): a bird on the ground no longer hidden by
   grass taller than it is: the close grass (render/grassFur.js, `uBirds`) is parted and laid down round the nearest
@@ -340,7 +340,7 @@ by the oaks at 86, 34), `?project=rescueTeam` (the mallards on the pond).
 render/patterns.js: clouded white with grey veins). Debug: `fire.view.animals.featherStats`
 (`{ birds, cards, shells, near, shaded, ms }`).
 **Files:** `render/feathers.js`, `sim/featherCoat.js`, `sim/featherMoult.js`, `sim/birdLife.js`, `files/rules/coats.json` (`feathers`), `files/rules/birds.json`, `render/grassFur.js`, `render/animals.js`, `render/furShade.js`, `render/furGroom.js`, `render/quality.js`
-(`feathers`), `sim/bodyWeather.js`, `sim/wind.js`, `render/culling.js`, `render/phoenix.js`, `models/phoenixPerch.js`.
+(`feathers`), `sim/bodyWeather.js`, `sim/wind.js`, `render/culling.js`, `render/phoenix.js`, `library/models/phoenixPerch.json`.
 History: [PLAN3 phase FK](../../plans/history/plan3-fa-fn.md#phase-fk--feathers-on-the-birds-cards-close-up-wet-fluffed-ruffled),
 [PLAN3 phase FQ](../../plans/history/plan3-fo-fz.md#phase-fq--the-feathers-modelled-as-the-fur-is-barbs-shells-light-through-the-vane),
 WP-FEATHERS2, WP-BIRDS3 ([AAA-11](../../plans/PLAN.md#aaa-11))

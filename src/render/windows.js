@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FRAMES, GLASS_TYPES, insideOutline, paneAt } from '../models/window.js';
+import { FRAMES, GLASS_TYPES, insideOutline, paneAt } from '../sim/windowShape.js';
 import { WATER_UNIFORMS } from './waterSurface.js';
 import { wearRain } from './glassRain.js';
 import { patchShader } from './shaderPatch.js';
@@ -11,7 +11,7 @@ import { ssrOwn } from './velocity.js';
 import { ssrCopyHook } from './waterMirror.js';
 
 /**
- * The windows (models/window.js, sim/windows.js) as they look: the frame round the opening (its
+ * The windows (library/models/window.json, sim/windows.js) as they look: the frame round the opening (its
  * material), the mullions and transoms or a rose's spokes, the panes: translucent, tinted (or
  * stained), and partly a mirror (more at a glancing look: Fresnel) of the street and the sky, box-projected as the voxel
  * windows' glass is (render/buildingTrim.js BOX_REFLECT_GLSL: the room behind it is drawn there too), with the rain's

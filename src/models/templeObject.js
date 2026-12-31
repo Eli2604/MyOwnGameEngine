@@ -35,8 +35,8 @@ function nicheXs(p) {
 
 /**
  * The temple as a scene object: its shell (this model) and what is in it as objects of their own,
- * its children (models/composite.js), each placed in the temple's frame: candles (models/candle.js)
- * on the altar and in the niches, candelabras (models/candelabra.js) either side of the altar and
+ * its children (models/composite.js), each placed in the temple's frame: candles (library/models/candle.json)
+ * on the altar and in the niches, candelabras (library/models/candelabra.json) either side of the altar and
  * down the nave, braziers (library/models/brazier.json) inside the great door, spider webs
  * (library/models/spiderWeb.json) in the upper corners and across the openings at the back.
  *   templeObject({ length: 14 }, { x, z, y: 'auto', rotation })
@@ -57,7 +57,7 @@ export function templeObject(params = {}, at = {}) {
   if (p.naveStands) for (const x of [-L * 0.45, 0, L * 0.45]) for (const s of [-1, 1]) kids.push({ type: 'candelabra', params: { scale: 0.7, lit: true }, x, y: F, z: s * 1.0 });
   // a candle in each niche
   for (const x of nicheXs(p)) for (const s of [-1, 1]) candle(x, F + 1.0, s * (W + 0.55), 0.22);
-  // gothic lancets of stained glass in stone tracery, high in the side walls between the niches (models/window.js)
+  // gothic lancets of stained glass in stone tracery, high in the side walls between the niches (library/models/window.json)
   if (p.windows) {
     const TS = 1.2;
     for (const x of [-L * 0.62, (nicheXs(p)[0] ?? 0) + 2.3]) for (const s of [-1, 1]) kids.push({ type: 'window', params: { width: 0.9, height: 2.4, shape: 'lancet', glass: 'stained', frame: 'stone', frameWidth: 0.1, inlets: 'grid', cols: 2, rows: 3, wall: TS + 0.3 }, x, y: F + 2.3, z: s * (W + TS / 2), rotation: s > 0 ? 0 : 180 });

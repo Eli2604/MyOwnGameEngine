@@ -14,7 +14,7 @@ import { simRandom } from './rng.js';
  *  - voxels knocked loose there (world.debris: a grenade's crater, a shattered rim) and small debris chunks
  *    flying there (world.rigidChunks) are rigid hull fragments (launchFragment: drawn as lumps of their
  *    material, render/debris.js), not cubes drifting and landing back in the grid as voxels.
- *  - a fountain's basin (models/waterJet.js) keeps its water's surface across the pull: J.tilt [dy/dx, dy/dz],
+ *  - a fountain's basin (library/models/waterJet.json) keeps its water's surface across the pull: J.tilt [dy/dx, dy/dz],
  *    eased towards basinSlope (render/waterSurface.js basinsOf draws its round sheet tilted so).
  *
  * All of it needs the rigid bodies (sim.rigid: on in the app; scene.rigidBodies in a test); the basin's tilt not.

@@ -242,7 +242,7 @@ export function blastOverpressure(E, r) {
 }
 
 /**
- * A liquefied-gas cylinder as the real one (models/gasCylinder.js: its mass, volume, radius,
+ * A liquefied-gas cylinder as the real one (library/models/gasCylinder.json: its mass, volume, radius,
  * height, wall), whatever the voxel size (an 11 kg cylinder is one voxel at 0.4 m, ~1 kg of
  * voxel liquid at 8 cm). Its voxels are its sensors and its look:
  *
