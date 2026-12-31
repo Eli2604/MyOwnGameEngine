@@ -13,7 +13,7 @@ import { normalizeAgent, BLANK_PERSON, agentToMan, loadLibrary, outfitFor } from
 import { fullKit, PRIMARY } from '../src/ai/loadout.js';
 import { ARCHETYPES, archetypeKit } from '../src/ai/archetypes.js';
 import { readSceneFile } from '../src/files/sceneFile.js';
-import { readItemFile } from '../src/editor/libraryFiles.js';
+import { readItemFile } from '../src/files/libraryFiles.js';
 import { normalizeGroup } from '../src/ai/groups.js';
 import { exampleAgent } from '../src/ai/kitAgents.js';
 import { OperatorFigure } from '../src/operator/rig.js';

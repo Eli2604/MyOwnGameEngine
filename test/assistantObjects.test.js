@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installFakeDom } from './fakeDom.js';
-import { ModelStore } from '../src/editor/modelStore.js';
+import { ModelStore } from '../src/objects/modelStore.js';
 import { mountObjectsPanel, OBJECT_SECTIONS } from '../src/objects/panel.js';
 import { saveDesign, startMesh, splitObject, meshOfHeightBands } from '../src/objects/library.js';
 import { meshVolume, edgeStats } from '../src/objects/design.js';

@@ -71,7 +71,7 @@ import { buildingRig } from '../models/buildingFile.js';
 import { importedParams, entryFor, rigAnimalParams } from '../models/importedObject.js';
 import { stampAirportStation } from '../world/transport/routes/transitRoutes.js';
 import { lookedId, coatPlacement, objectTack } from '../objects/objectLooks.js';
-import { modelStore } from './modelStore.js';
+import { modelStore } from '../objects/modelStore.js';
 import { fileParamsFolder } from './fileParamsPanel.js';
 import { SceneFiles } from './fileMenu.js';
 import { LibraryFileMenu, kindOfModule } from './libraryFileMenu.js';
@@ -341,7 +341,7 @@ export class Editor {
       again = setTimeout(() => this.rebuild(), 60);
     });
     // (then the project's own objects, public/library/objects/: their entries put in this browser's library
-    // when newer; their files fetched when one is first needed: editor/modelStore.js files)
+    // when newer; their files fetched when one is first needed: objects/modelStore.js files)
     this.projectLibraryReady = modelStore()
       .loadIntoRegistry()
       .then(() => import('../objects/projectLibrary.js'))
@@ -411,7 +411,7 @@ export class Editor {
     // (WP-GROUPFLOW2) a group's copy of a city graph set to drive the city's riots or dangers: the city runs it
     adoptCityFlows(ensureGroups());
     this.showGroupSelection();
-    // the Objects' object (the model library's: editor/modelStore.js), kept for the next visit
+    // the Objects' object (the model library's: objects/modelStore.js), kept for the next visit
     this.objectId = remembered(OBJECT_KEY, null, (v) => !!v);
     this.showObjectSelection();
     this.showVehicleSelection();
@@ -1119,6 +1119,8 @@ export class Editor {
         }
       },
       files: this.libraryFiles,
+      // (its pictures: the model library's, editor/modelLibraryUi.js; objects/stage.js imports nothing from editor/)
+      renderThumb: async (o) => (await import('./modelLibraryUi.js')).renderThumb(o),
     };
   }
   /**

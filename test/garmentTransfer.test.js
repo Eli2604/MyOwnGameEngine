@@ -13,7 +13,7 @@ import { fitGarment, rigidFit, sourceFrame, mapPoint, sourceJoints, BIND, vertex
 import { bodyDistance, BONE_NAMES, LiveCloth } from '../src/sim/clothDrape.js';
 import { OBJECT_EXAMPLES } from '../src/objects/examples.js';
 import { readObjectDesign } from '../src/objects/fileObjects.js';
-import { ModelStore } from '../src/editor/modelStore.js';
+import { ModelStore } from '../src/objects/modelStore.js';
 import { saveDesign, promotePiece, loadDesign, loadLodMesh, figureBox, GARMENT_LEVELS } from '../src/objects/library.js';
 import { piecesOf } from '../src/objects/pieces.js';
 import { toGeometry, cloneMesh } from '../src/objects/design.js';
