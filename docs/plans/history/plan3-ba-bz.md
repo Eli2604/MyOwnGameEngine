@@ -126,7 +126,7 @@ in [Floating: Archimedes](../../engine/physics/floating.md#floating-archimedes-b
 
 **Status: Done.** operator/animAdjust.js (adjustment sets: timing, ease, blends, bone amplitude and
 keyed rotations, the root, IK ends, the foot lock; compiled once, laid over the mixer each frame by
-`AdjustLayer`), editor/animEditor.js (`mountAnimEditor`), rig/overlays.js (`openAnimEditor`),
+`AdjustLayer`), rig/animEditor.js (`mountAnimEditor`), rig/overlays.js (`openAnimEditor`),
 rig/animGhost.js, ai/agents.js (an agent's `anim`, the archetypes' sets), render/enemies.js
 (`adjustFigure`). test/animAdjust.test.js, test/animEditor.test.js. Described in
 [The editor: agents and squads](../../engine/editor/rig.md) (*The
@@ -142,7 +142,7 @@ animation editor*).
 **Status: Done.** ai/customAnims.js and ai/customReg.js (clips of one's own: from blank, a duplicate
 or a recording; keys, root motion, keyed IK, events, needs; the library in the browser, export and
 import; `installCustom` into the animations, the skill tree and the weapons' rules),
-editor/clipEditor.js (`mountNewClip`, `mountClipEditor`), operator/animAdjust.js (`compileCustom`),
+rig/clipEditor.js (`mountNewClip`, `mountClipEditor`), operator/animAdjust.js (`compileCustom`),
 ai/melee.js (a clip with a hit window a melee move). test/customAnims.test.js,
 test/clipEditor.test.js. Described in
 [The editor: agents and squads](../../engine/editor/rig.md) (*New

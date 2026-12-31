@@ -1,0 +1,714 @@
+{
+ "id": "props/park/slide",
+ "name": "Playground slide",
+ "tags": [
+  "park",
+  "playground",
+  "slide",
+  "children"
+ ],
+ "source": "designed",
+ "created": 1798675200000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 22284
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 13740
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.12
+ },
+ "parts": [
+  {
+   "name": "object / Frame",
+   "color": "#2f5a8a",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#2f5a8a",
+    "draw": {
+     "color": "#2f5a8a"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Deck",
+   "color": "#ffffff",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#8a6440",
+    "draw": {
+     "color": "#8a6440"
+    }
+   },
+   "phys": {
+    "role": "timber",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.15,
+    "friction": 0.7,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Ladder",
+   "color": "#2f5a8a",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#2f5a8a",
+    "draw": {
+     "color": "#2f5a8a"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Chute",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#c9ccce",
+    "draw": {
+     "color": "#c9ccce"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 180,
+ "shape": {
+  "min": [
+   -0.878734827041626,
+   -0.01299285888671875,
+   -0.38999998569488525
+  ],
+  "max": [
+   3.059966802597046,
+   2.4000000953674316,
+   0.38999998569488525
+  ],
+  "size": [
+   3.938701629638672,
+   2.4129929542541504,
+   0.7799999713897705
+  ],
+  "cell": 0.12,
+  "origin": [
+   -0.88938401222229,
+   -0.06649638175964356,
+   -0.42
+  ],
+  "n": [
+   33,
+   21,
+   7
+  ],
+  "cells": "AwACAQUAAgEYAAIBBQACARgAAgEFAAIBGAACAQUAAgEYAAIBBQACARgAAgEFAAIBGAACAQUAAgEYAAIBBQACARgAAgEFAAIBGAACAQUAAgEYAAIBBQACARgAAgEFAAIBGAACAQUCAgEYAAIBBQICARgAAgEFAAIBGAACAQUAAgEYAAIBBQACARgAAgEFAAIBGAACAQUAAgEYAAkBGAAJARUAAQMeAAIEAQMcAAQEAgMaAAQEAQACAxgABAQEAAEDFgAFBAUAAgMUAAQEBwACAxIABAQKAAEDEAAFBAsAAgMNAAUEDQACAwwABAQQAAEDCgAEBBIAAQMIAAQEFAABAwcCBAQVAAEDBwICBJoCAAIEHQADBAEAAgMaAAIEHQADBAUAAQMWAAMEHQACBAoAAQMSAAMECwABAxAAAwQNAAIDDQADBA8AAQMNAAIEEgABAwoAAgQUAAEDCAADBBYABwICBBgABwKcAgACBB0AAwQBAAIDGgACBB0AAwQFAAEDFgADBB0AAgQKAAEDEgADBAsAAQMQAAMEDQACAw0AAwQPAAEDDQACBBIAAQMKAAIEFAABAwgAAwQWAAcCAgQYAAcCnAIAAgQdAAMEAQACAxoAAgQdAAMEBQABAxYAAwQdAAIECgABAxIAAwQLAAEDEAADBA0AAgMNAAMEDwABAw0AAgQSAAEDCgACBBQAAQMIAAMEFgAHAgIEGAAHAv0BAAEDHgACBAEDHAAEBAIDGgAEBAEAAgMYAAQEBAABAxYABQQFAAIDFAAEBAcAAgMSAAQECgABAxAABQQLAAIDDQAFBA0AAgMMAAQEEAABAwoABAQSAAEDCAAEBBQAAQMHAgQEFQABAwcCAgT+AQACAQUAAgEYAAIBBQACARgAAgEFAAIBGAACAQUAAgEYAAIBBQACARgAAgEFAAIBGAACAQUAAgEYAAIBBQACARgAAgEFAAIBGAACAQUAAgEYAAIBBQACARgAAgEFAAIBGAACAQUCAgEYAAIBBQICARgAAgEFAAIBGAACAQUAAgEYAAIBBQACARgAAgEFAAIBGAACAQUAAgEYAAkBGAAJARUA",
+  "count": 557,
+  "hull": [
+   [
+    0,
+    1,
+    0,
+    2.4
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.39
+   ],
+   [
+    -0.98358,
+    0.18045,
+    0,
+    0.86586
+   ],
+   [
+    0.65909,
+    0.75207,
+    0,
+    2.09496
+   ],
+   [
+    0,
+    -0.99572,
+    -0.09241,
+    0.03604
+   ],
+   [
+    -0.19509,
+    0,
+    -0.98079,
+    0.46054
+   ],
+   [
+    0.04881,
+    0,
+    0.99881,
+    0.40906
+   ],
+   [
+    0,
+    0,
+    1,
+    0.39
+   ],
+   [
+    0.86619,
+    -0.49972,
+    0,
+    2.59856
+   ],
+   [
+    0.03904,
+    -0.6235,
+    -0.78084,
+    0.32015
+   ],
+   [
+    -0.00151,
+    -0.99843,
+    -0.05602,
+    0.02245
+   ],
+   [
+    0.04992,
+    -0.0288,
+    -0.99834,
+    0.40932
+   ],
+   [
+    -0.82519,
+    0.12194,
+    0.55154,
+    0.85472
+   ],
+   [
+    -0.82526,
+    0.12196,
+    0.55142,
+    0.85475
+   ],
+   [
+    -0.55468,
+    0.05665,
+    -0.83013,
+    0.68755
+   ],
+   [
+    -0.2884,
+    0,
+    -0.95751,
+    0.49029
+   ],
+   [
+    0.86619,
+    -0.49972,
+    0.00001,
+    2.59856
+   ],
+   [
+    0.04992,
+    -0.0288,
+    0.99834,
+    0.40932
+   ],
+   [
+    -0.00115,
+    -1,
+    0,
+    0.00956
+   ],
+   [
+    0.86618,
+    -0.49972,
+    0,
+    2.59855
+   ],
+   [
+    0.03904,
+    -0.6235,
+    0.78084,
+    0.32015
+   ],
+   [
+    -0.27777,
+    -0.29248,
+    -0.91504,
+    0.46944
+   ],
+   [
+    0.65598,
+    0.74341,
+    -0.13048,
+    2.11849
+   ],
+   [
+    0.61057,
+    0.6788,
+    -0.40797,
+    2.04494
+   ],
+   [
+    0.04881,
+    0,
+    -0.99881,
+    0.40906
+   ],
+   [
+    0.86619,
+    -0.49972,
+    -0.00001,
+    2.59856
+   ],
+   [
+    -0.28735,
+    -0.95783,
+    0,
+    0.24425
+   ],
+   [
+    -0.28736,
+    -0.95782,
+    0,
+    0.24426
+   ],
+   [
+    -0.9667,
+    0.16722,
+    0.19374,
+    0.8945
+   ],
+   [
+    -0.96695,
+    0.16735,
+    0.19234,
+    0.89442
+   ],
+   [
+    -0.82526,
+    0.12196,
+    -0.55142,
+    0.85475
+   ],
+   [
+    -0.9667,
+    0.16722,
+    -0.19374,
+    0.8945
+   ],
+   [
+    -0.96695,
+    0.16735,
+    -0.19234,
+    0.89442
+   ],
+   [
+    -0.82519,
+    0.12194,
+    -0.55154,
+    0.85472
+   ],
+   [
+    -0.55949,
+    0.05769,
+    -0.82683,
+    0.69086
+   ],
+   [
+    0.47767,
+    0.51066,
+    0.71488,
+    1.7006
+   ],
+   [
+    0.19232,
+    0.16805,
+    0.96684,
+    0.85732
+   ],
+   [
+    0.61057,
+    0.6788,
+    0.40797,
+    2.04494
+   ],
+   [
+    0.65598,
+    0.74341,
+    0.13048,
+    2.11849
+   ],
+   [
+    0.19232,
+    0.16805,
+    -0.96684,
+    0.85732
+   ],
+   [
+    0.47767,
+    0.51066,
+    -0.71488,
+    1.7006
+   ],
+   [
+    -0.28735,
+    -0.95783,
+    -0.00001,
+    0.24425
+   ],
+   [
+    -0.15186,
+    -0.85246,
+    -0.50025,
+    0.25664
+   ],
+   [
+    -0.08424,
+    -0.95352,
+    -0.2893,
+    0.14693
+   ],
+   [
+    -0.19509,
+    0,
+    0.98079,
+    0.46054
+   ],
+   [
+    -0.00151,
+    -0.99843,
+    0.05602,
+    0.02245
+   ],
+   [
+    0,
+    -0.99572,
+    0.09241,
+    0.03604
+   ],
+   [
+    -0.28735,
+    -0.95783,
+    0.00001,
+    0.24425
+   ],
+   [
+    -0.55468,
+    0.05665,
+    0.83013,
+    0.68755
+   ],
+   [
+    -0.55949,
+    0.05769,
+    0.82683,
+    0.69086
+   ],
+   [
+    -0.28735,
+    -0.95783,
+    0,
+    0.24424
+   ],
+   [
+    -0.00179,
+    -0.99839,
+    0.05672,
+    0.02284
+   ],
+   [
+    -0.2884,
+    0,
+    0.95751,
+    0.49029
+   ],
+   [
+    -0.27777,
+    -0.29248,
+    0.91504,
+    0.46944
+   ],
+   [
+    -0.15186,
+    -0.85246,
+    0.50025,
+    0.25664
+   ],
+   [
+    -0.08424,
+    -0.95352,
+    0.2893,
+    0.14693
+   ],
+   [
+    -0.04089,
+    -0.98576,
+    0.16309,
+    0.08009
+   ],
+   [
+    -0.02271,
+    -0.9932,
+    0.11416,
+    0.05361
+   ],
+   [
+    -0.04089,
+    -0.98576,
+    -0.16309,
+    0.08009
+   ],
+   [
+    -0.02271,
+    -0.9932,
+    -0.11416,
+    0.05361
+   ],
+   [
+    -0.00179,
+    -0.99839,
+    -0.05672,
+    0.02284
+   ]
+  ],
+  "tris": 720
+ },
+ "category": "Props",
+ "design": {
+  "from": "parkKit"
+ },
+ "rev": 2,
+ "motion": {
+  "parts": [
+   {
+    "name": "Frame",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Deck",
+    "phys": {
+     "role": "timber",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.15,
+     "friction": 0.7,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Ladder",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Chute",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   24
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 320,
+    "vertices": 530,
+    "method": "hand",
+    "params": {},
+    "from": 0,
+    "locked": true,
+    "drop": 0,
+    "materials": 0
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-frame",
+   "name": "Frame",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-deck",
+   "name": "Deck",
+   "regions": [
+    1
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "timber",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.15,
+    "friction": 0.7,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-ladder",
+   "name": "Ladder",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-chute",
+   "name": "Chute",
+   "regions": [
+    3
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "notes": "A playground slide: a timber deck on four painted posts with a rail round it, a ladder up its back (−x), a steel chute with low side walls down from its front to the ground toward +x. Baked by scripts/bakeParkKit.mjs from src/files/rules/parkKit.json (CC0: our own shapes); placed by the parks' layout files (public/library/parks/), laid out by src/world/gen/city/parks.js (FEAT-479).",
+ "savedAt": "2026-12-31T06:18:56.832Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
+}

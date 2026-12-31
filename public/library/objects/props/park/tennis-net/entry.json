@@ -1,0 +1,411 @@
+{
+ "id": "props/park/tennis-net",
+ "name": "Tennis net",
+ "tags": [
+  "park",
+  "sport",
+  "tennis",
+  "court",
+  "net"
+ ],
+ "source": "designed",
+ "created": 1798675200000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 13316
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 6116
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / Posts",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#9a9d9c",
+    "draw": {
+     "color": "#9a9d9c"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Net",
+   "color": "#3a3d3c",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#3a3d3c",
+    "draw": {
+     "color": "#3a3d3c"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Band",
+   "color": "#ebeae5",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#ecebe6",
+    "draw": {
+     "color": "#ecebe6"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 40,
+ "shape": {
+  "min": [
+   -0.03999999910593033,
+   -2.6226043559063328e-8,
+   -5.539999961853027
+  ],
+  "max": [
+   0.03999999910593033,
+   1.0700000524520874,
+   5.539999961853027
+  ],
+  "size": [
+   0.07999999821186066,
+   1.070000078678131,
+   11.079999923706055
+  ],
+  "cell": 0.25,
+  "origin": [
+   -0.125,
+   -0.08999998688697808,
+   -5.625
+  ],
+  "n": [
+   1,
+   5,
+   45
+  ],
+  "cells": "BQHXAQIFAQ==",
+  "count": 225,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    1,
+    0,
+    1.07
+   ],
+   [
+    1,
+    0,
+    0,
+    0.04
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.04
+   ],
+   [
+    0.19508,
+    0,
+    0.98079,
+    5.43356
+   ],
+   [
+    0.55559,
+    0,
+    0.83146,
+    4.61225
+   ],
+   [
+    -0.19508,
+    0,
+    -0.98079,
+    5.43356
+   ],
+   [
+    0.98079,
+    0,
+    -0.19509,
+    1.11222
+   ],
+   [
+    0.19508,
+    0,
+    -0.98079,
+    5.43356
+   ],
+   [
+    -0.55559,
+    0,
+    -0.83146,
+    4.61225
+   ],
+   [
+    -0.98079,
+    0,
+    -0.19509,
+    1.11222
+   ],
+   [
+    -0.83146,
+    0,
+    -0.55558,
+    3.09491
+   ],
+   [
+    -0.19508,
+    0,
+    0.98079,
+    5.43356
+   ],
+   [
+    -0.55559,
+    0,
+    0.83146,
+    4.61225
+   ],
+   [
+    -0.98079,
+    0,
+    0.19509,
+    1.11222
+   ],
+   [
+    -0.83146,
+    0,
+    0.55558,
+    3.09491
+   ],
+   [
+    0.98079,
+    0,
+    0.19509,
+    1.11222
+   ],
+   [
+    0.83146,
+    0,
+    0.55558,
+    3.09491
+   ],
+   [
+    0.55559,
+    0,
+    -0.83146,
+    4.61225
+   ],
+   [
+    0.83146,
+    0,
+    -0.55558,
+    3.09491
+   ]
+  ],
+  "tris": 320
+ },
+ "category": "Props",
+ "design": {
+  "from": "parkKit"
+ },
+ "rev": 2,
+ "motion": {
+  "parts": [
+   {
+    "name": "Posts",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Net",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Band",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   24
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 96,
+    "vertices": 172,
+    "method": "hand",
+    "params": {},
+    "from": 0,
+    "locked": true,
+    "drop": 0,
+    "materials": 0
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-posts",
+   "name": "Posts",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-net",
+   "name": "Net",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-band",
+   "name": "Band",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "notes": "A tennis net 11 m across z between its two posts, 1.07 m at the posts and 0.914 m at the middle, its white band along the top. Baked by scripts/bakeParkKit.mjs from src/files/rules/parkKit.json (CC0: our own shapes); placed by the parks' layout files (public/library/parks/), laid out by src/world/gen/city/parks.js (FEAT-479).",
+ "savedAt": "2026-12-31T06:18:56.896Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
+}

@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installFakeDom } from './fakeDom.js';
-import { ModelStore } from '../src/editor/modelStore.js';
+import { ModelStore } from '../src/objects/modelStore.js';
 import { saveDesign, startMesh, saveLod, remakeLod, saveLevelMesh, setLevelRecipe, importLevelFile, loadLodMesh, loadDesign } from '../src/objects/library.js';
 import { normalizeLod, normalizeLodSpec, LOD_METHODS } from '../src/objects/lod.js';
 import { makeLevelMesh, dropSmallParts, mergeMaterials, billboardMesh } from '../src/objects/lodMake.js';

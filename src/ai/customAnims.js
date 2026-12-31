@@ -17,7 +17,7 @@ import './crowdGait.js'; // (the crowd and stand-ins walk as an overridden walk 
  * new one made for them).
  *
  * A clip (normalizeClip):
- *   { id ('c_…'), name, label, group (one of editor/animations.js's groups, or a new one),
+ *   { id ('c_…'), name, label, group (one of rig/animations.js's groups, or a new one),
  *     base: '_rest' (blank: the rest pose) or a clip it was duplicated from (played under its keys),
  *     length (s), loop (bool), blendIn, blendOut (s; null: the caller's),
  *     bones: { bone: { amp: 1, keys: [[phase, x, y, z]] } }   rotations over the base (rad, XYZ)
@@ -45,7 +45,7 @@ import './crowdGait.js'; // (the crowd and stand-ins walk as an overridden walk 
  * agents, the movies: operator/rig.js plays OVERRIDE[id] for id); "Revert to original" takes it out.
  * installCustom(lib) puts them in use, everywhere at once: the figure plays them (operator/rig.js,
  * the keys in the same tables as the adjustments: operator/animAdjust.js), the cards show them
- * (editor/animations.js), the skill tree has their nodes and disciplines (ai/skills.js: an agent
+ * (rig/animations.js), the skill tree has their nodes and disciplines (ai/skills.js: an agent
  * who learns the node can play the clip), and a clip with a hit event is a melee move the AI picks
  * (ai/melee.js MELEE: its window, reach and damage).
  */

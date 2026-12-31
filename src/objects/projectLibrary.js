@@ -7,7 +7,7 @@
  *   loadProjectLibrary(store)   at start: the index read, each object's entry put in this browser's library (one it
  *                               doesn't have, or an older one: the project's rev is newer), made known to the world;
  *                               its files (the .glb, textures) fetched only when it is first needed (opened, placed,
- *                               previewed, exported: editor/modelStore.js files, one place, cached, shared requests);
+ *                               previewed, exported: objects/modelStore.js files, one place, cached, shared requests);
  *                               then the local library's (LOCAL_LIBRARY: local-assets/library/, served by the dev server
  *                               only; WP-SHELLWORLD: a picture's shell kept by scripts/personFromPicture.mjs --shell, never
  *                               in git), the same way, their files from there
@@ -58,7 +58,7 @@ export async function saveToProject(store, id, { fetch: F = globalThis.fetch, en
 const enc = encodeURIComponent;
 
 /**
- * The project's files as the store's remote source (editor/modelStore.js setRemote): an object of the
+ * The project's files as the store's remote source (objects/modelStore.js setRemote): an object of the
  * index, its files fetched when first asked for (opened, placed, previewed, exported), then kept in
  * the browser. items: the index's.
  */
@@ -130,7 +130,7 @@ export async function migrateOldIds(store) {
 
 /**
  * The project's objects into this browser's library: its index read, the store told where their files
- * are (fetched when one is first needed: opened, placed, previewed; editor/modelStore.js files), each
+ * are (fetched when one is first needed: opened, placed, previewed; objects/modelStore.js files), each
  * entry this browser does not have (or has older: the project's rev or savedAt newer) fetched and made
  * known to the world, a few at a time. No .glb is fetched here. → { loaded: [names], kept: [names]
  * (this browser's is as new or newer), missing: [ids] (listed, not readable) }. No index: nothing.

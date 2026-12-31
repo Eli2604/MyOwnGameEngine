@@ -14,11 +14,11 @@
  * and not kept here, they are fetched from it, kept (so asked once per browser), and requests for the
  * same files at the same time share one fetch.
  */
-import { normalizeEntry, registerEntries, unregisterEntry, libraryToJson, libraryFromJson } from '../objects/modelLibrary.js';
+import { normalizeEntry, registerEntries, unregisterEntry, libraryToJson, libraryFromJson } from './modelLibrary.js';
 import { parseModel, entryFromModel, computeShape, meshParts } from '../models/meshTools.js';
 import { openDb } from '../ui/store.js';
-import { glbEngineExtras } from '../objects/glb.js';
-import { resolveObjectId } from '../objects/libraryIds.js';
+import { glbEngineExtras } from './glb.js';
+import { resolveObjectId } from './libraryIds.js';
 
 const STORES = ['entries', 'files', 'thumbs'];
 
@@ -200,7 +200,7 @@ export class ModelStore {
       const root = await parseModel(set);
       if (root.userData.pointCloud) throw new Error(`${m.name} is a point cloud (no faces): import it in 📦 Objects › Import, which meshes it`);
       // (a rigged object of ours: its entry's own data from the file's extras)
-      const R = /\.glb$/i.test(m.name) && glbEngineExtras(m.data) ? (await import('../objects/riggedGlb.js')).riggedImport(m.data) : null;
+      const R = /\.glb$/i.test(m.name) && glbEngineExtras(m.data) ? (await import('./riggedGlb.js')).riggedImport(m.data) : null;
       const entry = entryFromModel(root, set, R ? { ...fields, ...R.fields } : fields);
       if (R) entry.parts = entry.parts.map((p, k) => ({ ...p, ...R.part(k) }));
       if (thumb) entry.thumb = await thumb(root, entry);
