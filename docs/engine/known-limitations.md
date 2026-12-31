@@ -254,13 +254,20 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   hair is on its hide's points (about a thousand on the head), so a hair's root may sit a millimetre off the skin. Its close parts are eleven meshes of
   their own (not merged into its two draws) at the close rungs.
 - **A bird's close face** (WP-ANIMALHEADS3): its eye ring, nictitating membrane, nares, cere and brow ridge are rigid
-  parts on its eye and head: the membrane is drawn as a still veil over the front corner, it does not sweep across the
-  eye (the birds do not blink); a crow's and a magpie's nares are open, not hidden under their nasal bristles; the brow
+  parts on its eye and head (WP-ANIMALFACE2: the membrane sweeps across the eye as it blinks, its vertices rewritten on
+  the CPU for the frames of a blink; the bird has no lids that close over it); a crow's and a magpie's nares are open, not hidden under their nasal bristles; the brow
   ridge is a plain shelf in the plumage's base colour, not feathered (its feathers' shader and cards stop at the head's
   egg). The beak found is the plain part in the head's middle longest along it: a figure with a beak of two parts gets
   its nares on the longer one. A bird's merged close face is five to seven draws more at the close rungs (its irises,
   corneas, eye rings, membranes and nares; a cere; a brow), the membrane a material seen through (sorted with the
   cornea, not by its own render order once merged).
+- **Brow whiskers and the pupils by the mood** (WP-ANIMALFACE2): the brow whiskers are rigid tubes on the head (they do
+  not bend in the wind, nor flatten with the ears in fear) and their roots are found on the head's plain surface, under
+  the fur's shells; there are no seals or sea lions among the creatures (src/files/creatures.js has none), so no seal has
+  its brow whiskers. A creature without a mood of its own (a hoofed beast, a bird, a rabbit) has
+  its pupils' mood read off what it does (fleeing, alert, charging, running, lying), not from what it hears; a dog's
+  close pupils follow its mood in the world but the Rig's dog stand-in shows none (`?mood=` is read for the animals'
+  stand-ins, not the dogs').
 - **The boar's and the elephant's close faces** (WP-ANIMALHEADS3): the boar's nostrils lie in its disc's face as the
   figure has it (`nostrils.facing`), so as its snout roots they do not flare; the elephant's are two ovals in its trunk's
   last bone's end, rigid, the trunk's fingers at its tip not modelled, and its long eyelashes are not drawn. Each is ten

@@ -177,10 +177,12 @@ export function heelStep(C, man, dt, kind = 'dog') {
 /**
  * An animal's move on the spot, as the Rig plays it (and objects/riggedGlb.js bakes it): what the world adds to the
  * poses: a leap's arc and its legs through it, a rear up and down again, the dead laid on its side (sim/animals.js,
- * render/animals.js); here over and over. pose: render/animals.js poseAnimal (or render/beasts.js poseBeast).
+ * render/animals.js); here over and over. pose: render/animals.js poseAnimal (or render/beasts.js poseBeast). face
+ * (WP-ANIMALFACE2, the Rig's stand-in): { mood (its mood shown, or null), step(F, a, dt) after each pose: its close face
+ * live, the pupils by the light and the mood, a bird's blink }.
  * → poseFn({ anim, speed }, t, dt).
  */
-export function animalPoser(F, sp, tall, pose, root = F.root) {
+export function animalPoser(F, sp, tall, pose, root = F.root, face = null) {
   return (m, t, dt) => {
     const anim = m.anim;
     let lift = 0;
@@ -197,10 +199,23 @@ export function animalPoser(F, sp, tall, pose, root = F.root) {
     // (a bird's moves in the air: in the air on the spot, its wings beating by their phase; its 'wingbeat' clip over them)
     else if (BIRD_AIR[anim] && SPECIES[sp]?.kind === 'bird') (a.anim = BIRD_AIR[anim]), (a.air = true);
     a.dead = a.anim === 'dead';
+    if (face?.mood) a.mood = face.mood;
     pose(F, a, t, dt);
+    face?.step?.(F, a, dt);
     root.position.y = lift;
     root.rotation.z = a.dead ? Math.PI / 2 : 0;
   };
+}
+
+/**
+ * WP-ANIMALFACE2: the mood a page's address asks a stand-in to show (?mood=fear|calm|alert|anger|joy: the rules'
+ * creatureFace.json mood.bench preset over a calm mood's every key, as sim/animalLife.js keeps one), or null.
+ */
+export function benchMood(search = '', presets = {}) {
+  const k = new URLSearchParams(search ?? '').get('mood');
+  const P = k ? presets?.[k] : null;
+  if (!P) return null;
+  return { fear: 0, anger: 0, joy: 0, alert: 0, rest: 0, earYaw: 0, prick: 0, flat: 0, droop: 0, tail: 'low', wag: 0, tuck: 0, lash: 0, high: 0, hackles: 0, arch: 0, snarl: 0, eyes: 0.5, heard: null, seenN: 0, ...P };
 }
 
 /** A bird's clips in the air (editor/animations.js ANIMAL_CLIPS.bird) as the simulation's acts (sim/animals.js wingbeat). */
@@ -296,7 +311,10 @@ export async function buildStandIn(A) {
       }
     root = F.root;
     tall = (SPECIES[sp]?.shoulder ?? 0.4) * (A.animal?.size ?? 1);
-    poseFn = animalPoser(F, sp, tall, animals.poseAnimal, root);
+    // (WP-ANIMALFACE2: its close face live as in the world: the pupils by the light and the mood (?mood=), a bird's blink)
+    const CF = await import('../render/creatureFace.js');
+    const face = { mood: benchMood(globalThis.location?.search, CF.CREATURE_FACE.mood?.bench), step: (G, a, dt) => G.face && (CF.creatureFaceMood(G, a, dt), CF.creatureFaceLight(G, dt), CF.creatureFaceBlink(G, dt, a)) };
+    poseFn = animalPoser(F, sp, tall, animals.poseAnimal, root, face);
     if (F.beast && !F.fitted) poseFn = await withTack(F, { species: sp, size: A.animal?.size ?? 1, gear: A.kit?.gear ?? null }, poseFn);
   } else if (A.kind === 'rigged') {
     // (a rigged object of the library, no four-legged one: its own mesh on its skeleton, fitted to the stage)
