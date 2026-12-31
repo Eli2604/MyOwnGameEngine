@@ -15,7 +15,7 @@ import { normalizeRig, rigWeights, turnY, RIG_BONES, RIG_LIKE, fitQuadruped, fit
 import { gaitValue, gaitNums, gaitPhases, kindGait, legSwing, strideOf, HOOF_GAITS } from '../src/sim/hoofGait.js';
 import { gaitOf, gaitsOf } from '../src/sim/animals.js';
 import { creatureLike } from '../src/objects/creatures.js';
-import { SPECIES } from '../src/models/animal.js';
+import { SPECIES } from '../src/files/creatures.js';
 import GOAT from '../src/files/rules/goat.json' with { type: 'json' };
 
 const RIGS = JSON.parse(readFileSync(new URL('../public/examples/rigs/animals.rig.json', import.meta.url), 'utf8'));

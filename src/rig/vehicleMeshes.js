@@ -1,6 +1,6 @@
 /**
  * The rig's vehicles as meshes with moving parts. The car is drawn from its library object (FEAT-200: vehicles/road/plain-car,
- * the boxes and wheels of its simulation model, models/car.js, sized by its rig file car.rig.json), the jet is render/jetMesh.js
+ * the boxes and wheels of its simulation model, library/models/car.json, sized by its rig file car.rig.json), the jet is render/jetMesh.js
  * (the one that flies, from its 📦 object's file: its flaps are the file's pieces on its hinges), the boat (the motor launch) is
  * its library object too (ships/boats/motor-launch, by its rig file boats.rig.json motorBoat): the island's rowing-boat size
  * with a small cabin and an outboard. Frame: front +x, left -z, up +y.
@@ -8,7 +8,7 @@
  */
 import * as THREE from 'three';
 import { wearRain } from '../render/glassRain.js';
-import car from '../models/car.js';
+import { modelDef } from '../files/modelFiles.js';
 import { buildJetMesh } from '../render/jetMesh.js';
 import { RigPointLight } from '../render/lightRig.js';
 import { mat, matUnique } from '../render/materials.js';
@@ -38,7 +38,7 @@ export const CAR_OBJECT = CAR_RIG.object;
 drawsFrom(CAR_OBJECT);
 
 /**
- * The plain car (and the jeep, the truck, the cart: models/car.js at its size) drawn from its library object
+ * The plain car (and the jeep, the truck, the cart: library/models/car.json at its size) drawn from its library object
  * (FEAT-200: public/library/objects/vehicles/road/plain-car, made at 4.2 × 1.8 × 1.45 m), sized by its rig (car.rig.json
  * sizes): its body's pieces stretched to the car's length and width, its glasshouse and roof also to its height above
  * the belt line; its doors' hinges and wheels placed along it, kept at its sides; the wheels and the roof gun their own
@@ -48,7 +48,8 @@ drawsFrom(CAR_OBJECT);
  * yet (main.js reads it before a scene opens: render/objectFiles.js drawsFrom).
  */
 export function buildCarMesh(params = {}) {
-  const p = Object.fromEntries(Object.entries(car.params).map(([k, s]) => [k, params[k] ?? s.value]));
+  // (its parameters' defaults: the car's model file, public/library/models/car.json)
+  const p = Object.fromEntries(Object.entries(modelDef('car')?.params ?? {}).map(([k, s]) => [k, params[k] ?? s.value]));
   const model = objectModel(CAR_OBJECT);
   if (!model) throw new Error(`buildCarMesh: ${CAR_OBJECT}'s files are not read yet (render/objectFiles.js loadObjectFiles)`);
   const R = CAR_RIG, S = R.sizes, M0 = S.made;

@@ -166,7 +166,8 @@ test('the layers held apart by their faces both ways: what is over pushed out of
 });
 
 test("the cocked hat is a tricorne: its brim turned up on three sides, one point over his brow and two behind (not the felt hat's flat disc)", () => {
-  for (const id of ['pirate', 'gentleman']) assert.equal(outfitDress(dressFor(id, 7)).gear?.head, 'tricorne', `${id}: the tricorne`);
+  // (the pirate's look wears the bandana since WP-PIRATEKIT: his cocked hat when asked for, a crew's hat=tricorne)
+  for (const [id, o] of [['pirate', { hat: 'tricorne' }], ['gentleman', {}]]) assert.equal(outfitDress(dressFor(id, 7, o)).gear?.head, 'tricorne', `${id}: the tricorne`);
   assert.equal(outfitDress(dressFor('seaman', 7, { hat: 'cocked' })).gear?.head, 'tricorne', "a sailor's cocked hat too");
   assert.equal(outfitDress(dressFor('period', 7)).gear?.head, 'hat', 'the villager keeps his felt hat');
   assert.ok(HEADGEAR.tricorne && kitObject('head', 'tricorne')?.object === 'kit/headgear/tricorne', 'in the kit (public/library/tables/kit.json)');
@@ -231,11 +232,11 @@ const posed = (m) => {
 };
 
 /** human.html's figure in an outfit by its id: his ICT head, empty-handed (&hands=rest), idle, his cloth fitted. */
-async function figure(id) {
+async function figure(id, o = {}) {
   const f = new OperatorFigure(S, { zones: false, loadout: 'unarmed' });
   f.autoDetail = false;
   stripKit(f, S);
-  f.setOutfit(dressFor(id, 7));
+  f.setOutfit(dressFor(id, 7, o));
   f.setLooks({ skin: 'light', hair: 'short', seed: 7 });
   f.weapon = 'none';
   f.handPose = null;
@@ -269,7 +270,8 @@ const where = (R) =>
     .join(' ');
 
 test("on the faces page's pirate, posed: nothing of the shirt or the trousers through the waistcoat, front or back, nor of anything through the sash; his tricorne on, its point forward; no knife at his hip", async () => {
-  const f = await figure('pirate');
+  // (his cocked hat asked for: his look's bandana since WP-PIRATEKIT, test/pirateKit.test.js)
+  const f = await figure('pirate', { hat: 'tricorne' });
   const by = Object.fromEntries(f.cloth.items.map((it) => [it.g.t, it]));
   assert.ok(by.shirt && by.waistcoat && by.sash && by.trousers, Object.keys(by).join(','));
   // its material matte, its ridges soft (the lead's shots: glossy bands and waves over the whole of it)

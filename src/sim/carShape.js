@@ -1,6 +1,6 @@
 /**
  * The shape of a car's body (no three.js): the lines a shaped body is drawn along
- * (render/carShape.js) over the plain car's voxels (models/car.js: boxes), and what follows them,
+ * (render/carShape.js) over the plain car's voxels (library/models/car.json: boxes), and what follows them,
  * the panes its winter sheets lie on (sim/carWinter.js winterPanels) and its windscreen
  * (sim/crashGlass.js windscreenOf).
  *
@@ -34,7 +34,7 @@ export function familyOf(spec = {}) {
  * 0.2 L + 0.34) but, in a van, behind its side windows in the box, where no one sees the driver. In a van and a truck
  * they are as far behind the windscreen's foot as a sedan's are behind its (0.34 + seatBack), and their cushions as
  * far under its belt as a sedan's are under its (0.95 − 0.48: a van's cab floor is high). { x, y } in the car's
- * frame, or null (a sedan, a jeep: models/car.js's seats as they are).
+ * frame, or null (a sedan, a jeep: library/models/car.json's seats as they are).
  */
 export const CAB_SEAT = { behindWindscreen: 0.34, underBelt: 0.47 };
 export function cabSeat(spec = {}, seatBack) {
@@ -68,7 +68,7 @@ export function carShapeOf(c) {
 /** The shape of a family at a size (m). */
 export function shapeFor(family, L, W, H) {
   const wr = 0.33, ww = 0.22;
-  const axles = [0.32 * L, -0.32 * L]; // (models/car.js: the wheels at ±0.32 L)
+  const axles = [0.32 * L, -0.32 * L]; // (library/models/car.json: the wheels at ±0.32 L)
   const hwBody = W / 2;
   const S = { family, L, W, H, wr, ww, axles, arch: wr + 0.09 };
   if (family === 'sedan') {

@@ -245,7 +245,7 @@ entry, in its own frame, and every copy placed in a scene has them.
   entry without them has no such fields), `newObjectLine`, `sailOnBox` (a sail hung from a part's box),
   `sailCloth` (the built cloth: its outline, its head's lacing pins, its clews' `sheet` pins), `objectFrameOf`
   (the editor mesh's frame to the object's), `objectLinesBuilt(entry, scale)` and `embeddedLines`.
-- **Placed** (`models/imported.js` `build`): `objectLinesBuilt` gives `built.lines` (each node a pin at its
+- **Placed** (`public/library/models/imported.json` `build`): `objectLinesBuilt` gives `built.lines` (each node a pin at its
   distance along the line: every end tied where it is) and `built.cloths` (each sail), so `placeObject` hands them to
   `addBuiltNets` as any model's; the parts a sail `replaces` are hidden by `render/statue.js` (`hideParts`) and left
   out of the object's voxels. A scene keeps them in its copy of the object only while they are small

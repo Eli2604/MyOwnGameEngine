@@ -26,7 +26,7 @@ import { mat } from '../render/materials.js';
  *   All lines     (FEAT-403) the kind, diameter and slack of every line, or those of one kind, in one step.
  *
  * Kept on the object's entry (`lines`, `sails`: models/objectLines.js, in the object's frame, by part id and point);
- * placed in a scene each copy has them, on the line solver in Play (models/imported.js).
+ * placed in a scene each copy has them, on the line solver in Play (library/models/imported.json).
  *
  *   const T = objectCables({ holder, doc: () => D, save: (patch) => saveMeta(patch), say });
  *   T.section()   the panel's rows        T.wants()      a click on the object is the tool's

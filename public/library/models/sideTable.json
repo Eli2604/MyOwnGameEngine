@@ -1,0 +1,149 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "sideTable",
+ "label": "Side table (oak, round)",
+ "about": "A small round side table in oak: a top on a turned pedestal and a cross foot; a paperback off to the side (where the cup is not). Put a cup of tea, a candle or a book on it with `y: 'auto'`.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5)."
+ },
+ "params": {
+  "height": {
+   "value": 0.55,
+   "min": 0.35,
+   "max": 0.9,
+   "step": 0.01,
+   "label": "Height (m)"
+  },
+  "radius": {
+   "value": 0.28,
+   "min": 0.15,
+   "max": 0.6,
+   "step": 0.01,
+   "label": "Top radius (m)"
+  },
+  "book": {
+   "value": true,
+   "label": "A book on it"
+  }
+ },
+ "hooks": {
+  "let": {
+   "H": "$height",
+   "R": "$radius"
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "value": [
+     {
+      "shape": "box",
+      "min": [
+       "=-$R*0.8",
+       0,
+       -0.03
+      ],
+      "max": [
+       "=$R*0.8",
+       0.04,
+       0.03
+      ],
+      "material": "wood",
+      "color": [
+       0.42,
+       0.28,
+       0.16
+      ],
+      "variation": 0.04
+     },
+     {
+      "shape": "box",
+      "min": [
+       -0.03,
+       0,
+       "=-$R*0.8"
+      ],
+      "max": [
+       0.03,
+       0.04,
+       "=$R*0.8"
+      ],
+      "material": "wood",
+      "color": [
+       0.42,
+       0.28,
+       0.16
+      ],
+      "variation": 0.04
+     },
+     {
+      "shape": "cylinder",
+      "a": [
+       0,
+       0,
+       0
+      ],
+      "b": [
+       0,
+       "=$H-0.03",
+       0
+      ],
+      "r": 0.035,
+      "material": "wood",
+      "color": [
+       0.42,
+       0.28,
+       0.16
+      ],
+      "variation": 0.04
+     },
+     {
+      "shape": "cylinder",
+      "a": [
+       0,
+       "=$H-0.03",
+       0
+      ],
+      "b": [
+       0,
+       "$H",
+       0
+      ],
+      "r": "$R",
+      "material": "wood",
+      "color": [
+       0.42,
+       0.28,
+       0.16
+      ],
+      "variation": 0.04
+     },
+     {
+      "@if": "book",
+      "then": {
+       "shape": "box",
+       "min": [
+        "=-$R*0.75",
+        "$H",
+        "=-$R*0.35"
+       ],
+       "max": [
+        "=-$R*0.15",
+        "=$H+0.03",
+        "=$R*0.35"
+       ],
+       "material": "paper",
+       "color": [
+        0.25,
+        0.33,
+        0.45
+       ],
+       "variation": 0.05
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

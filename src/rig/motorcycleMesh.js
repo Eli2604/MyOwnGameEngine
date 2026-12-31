@@ -6,7 +6,7 @@ import { rigOf, compileJoints, jointsPose } from './rigFiles.js';
 import { drawsFrom, objectFile } from '../render/objectFiles.js';
 
 /**
- * A motorcycle's or a bicycle's mesh (PLAN3 AE; sim/bikeDynamics.js, models/motorcycle.js), drawn from its 📦
+ * A motorcycle's or a bicycle's mesh (PLAN3 AE; sim/bikeDynamics.js, library/models/motorcycle.json), drawn from its 📦
  * object (FEAT-200, PLAN3 GX: vehicles/two-wheel/motorcycle, vehicles/two-wheel/bicycle; its rig file public/examples/rigs/motorcycle.rig.json),
  * its moving groups on the rider's points (sim/bikeDynamics.js BIKE_GEO: the saddle's top, the steering head and its
  * rake, the bars, the pegs, a bicycle's crank), so he sits, steers and pedals on what is drawn.

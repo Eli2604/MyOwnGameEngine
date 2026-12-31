@@ -1,4 +1,4 @@
-// The king's feast in the castle's great hall and the jester's fire show (PLAN3 BT: models/greatHall.js,
+// The king's feast in the castle's great hall and the jester's fire show (PLAN3 BT: library/models/greatHall.json,
 // sim/feast.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,0 +1,235 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "gasCylinder",
+ "label": "Gas cylinder (LPG)",
+ "about": "A liquefied-gas (LPG: propane or butane) cylinder, a pressure vessel simulated as one (sim/vessels.js, its lumped model: the real cylinder's mass, volume and wall, whatever the voxel size). In a fire the liquid heats up through the wall it wets and its vapour pressure climbs (propane ≈ 8 bar at 20 °C, 17 at 50, 26 at 70). A working relief valve opens at 17.5 bar and vents vapour, which burns as a jet flame (a torch from the valve) and boils the liquid cooler. The danger is the wall above the liquid: only vapour behind it, it heats up in the flames and loses its strength (steel above ~400 °C); as the valve vents, the level drops and more wall dries out. When the pressure exceeds what the hot wall still holds, or the liquid swells till the cylinder is full of it with the valve blocked (hydraulic rupture), it fails: a BLEVE, a fireball (D ≈ 5.8·m^(1/3)), a blast and fragments. valve: the cylinder's own valve: closed, or open with the gas burning at it (a torn hose). reliefValve: working, or blocked (painted over, corroded, an old cylinder without one). A cylinder is filled to ~80 % of its volume with liquid at 15 °C; a relief valve flows ~0.08 kg/s of vapour fully open on an 11 kg cylinder (sized for a fire on its surface, CGA S-1.1: Q = 30.4·A^0.82 scfm of air), more on a bigger one; burst at ~3x the 30 bar test pressure.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5)."
+ },
+ "params": {
+  "gas": {
+   "value": "propane",
+   "options": [
+    "propane",
+    "butane"
+   ],
+   "label": "Gas"
+  },
+  "capacity": {
+   "value": 11,
+   "min": 2,
+   "max": 50,
+   "step": 0.5,
+   "label": "Size: gas when full (kg)"
+  },
+  "fill": {
+   "value": 0.8,
+   "min": 0.05,
+   "max": 0.85,
+   "step": 0.05,
+   "label": "Fill level (liquid share of the volume)"
+  },
+  "valve": {
+   "value": "closed",
+   "options": [
+    "closed",
+    "open (lit)"
+   ],
+   "label": "Cylinder valve"
+  },
+  "reliefValve": {
+   "value": "working",
+   "options": [
+    "working",
+    "blocked"
+   ],
+   "label": "Relief valve"
+  },
+  "color": {
+   "value": "#c8402e",
+   "color": true,
+   "label": "Colour"
+  }
+ },
+ "hooks": {
+  "let": {
+   "gm": {
+    "@key": "$gas",
+    "from": {
+     "propane": "propane",
+     "butane": "butane"
+    },
+    "else": "propane"
+   },
+   "rho": {
+    "@if": {
+     "param": "gm",
+     "is": "butane"
+    },
+    "then": 580,
+    "else": 500
+   },
+   "volume": "=$capacity/$rho/0.8",
+   "rad": "=0.15*cbrt($capacity/11)",
+   "hgt": "=$volume/(pi*$rad*$rad)",
+   "wallT": "=0.0025+0.0005*cbrt($capacity/11)",
+   "t": "=max($h,0.003)",
+   "shellCol": {
+    "@make": "hexToRgb",
+    "args": [
+     "$color"
+    ]
+   },
+   "shellD": "=min(1,$wallT/$h)",
+   "level": "=$t+($hgt-2*$t)*$fill",
+   "y0": 0.03,
+   "sc": "=pow($capacity/11,2/3)"
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "value": [
+     {
+      "shape": "cylinder",
+      "a": [
+       0,
+       "$y0",
+       0
+      ],
+      "b": [
+       0,
+       "=$y0+$hgt",
+       0
+      ],
+      "r": "$rad",
+      "material": "steel",
+      "color": "$shellCol",
+      "density": "$shellD",
+      "vessel": "cylinder",
+      "variation": 0.03
+     },
+     {
+      "shape": "cylinder",
+      "a": [
+       0,
+       "=$y0+$t",
+       0
+      ],
+      "b": [
+       0,
+       "=$y0+$hgt-$t",
+       0
+      ],
+      "r": "=$rad-$t",
+      "mode": "carve"
+     },
+     {
+      "shape": "cylinder",
+      "a": [
+       0,
+       "=$y0+$t",
+       0
+      ],
+      "b": [
+       0,
+       "=$y0+$level",
+       0
+      ],
+      "r": "=$rad-$t",
+      "material": "$gm",
+      "vessel": "cylinder",
+      "vesselRole": "contents"
+     },
+     {
+      "shape": "cylinder",
+      "a": [
+       0,
+       0,
+       0
+      ],
+      "b": [
+       0,
+       "$y0",
+       0
+      ],
+      "r": "=$rad*0.9",
+      "material": "steel",
+      "color": [
+       0.25,
+       0.25,
+       0.27
+      ],
+      "density": 0.2
+     },
+     {
+      "shape": "cylinder",
+      "a": [
+       0,
+       "=$y0+$hgt",
+       0
+      ],
+      "b": [
+       0,
+       "=$y0+$hgt+0.06",
+       0
+      ],
+      "r": 0.02,
+      "material": "steel",
+      "color": [
+       0.75,
+       0.62,
+       0.3
+      ],
+      "density": "$shellD",
+      "vessel": "cylinder",
+      "variation": 0.03
+     }
+    ]
+   },
+   {
+    "into": "vessels",
+    "value": {
+     "cylinder": {
+      "lumped": true,
+      "gas": "$gm",
+      "volume": "$volume",
+      "fill0": "$fill",
+      "radius": "$rad",
+      "height": "$hgt",
+      "wall": "$wallT",
+      "burstPressure": 10000000,
+      "ventPressure": {
+       "@if": {
+        "param": "reliefValve",
+        "is": "working"
+       },
+       "then": 1750000,
+       "else": null
+      },
+      "ventCapacity": "=0.08*$sc",
+      "drawRate": {
+       "@if": {
+        "param": "valve",
+        "is": "open (lit)"
+       },
+       "then": "=0.0015*$sc",
+       "else": 0
+      },
+      "base": [
+       0,
+       "$y0",
+       0
+      ],
+      "top": [
+       0,
+       "=$y0+$hgt+0.06",
+       0
+      ]
+     }
+    }
+   }
+  ]
+ }
+}

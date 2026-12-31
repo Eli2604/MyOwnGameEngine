@@ -7172,7 +7172,8 @@
    "name": "Frigate cabin light",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/furnished-house",
@@ -7612,42 +7613,48 @@
    "name": "Head: a broader man",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "anatomy/heads/leaner",
    "name": "Head: a leaner man",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "anatomy/heads/male",
    "name": "Head: a man (the default man's look)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "anatomy/heads/female",
    "name": "Head: a woman",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "anatomy/heads/younger",
    "name": "Head: a younger man",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "anatomy/heads/older",
    "name": "Head: an older man",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "anatomy/heads/ict-face",
@@ -7658,7 +7665,8 @@
     "head.json",
     "head.bin",
     "LICENSE.txt"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "anatomy/animal-heads/dog",
@@ -7862,7 +7870,8 @@
    "name": "Human (the bare body an agent is built on)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/humans/human-face",
@@ -8725,168 +8734,192 @@
    "name": "Outfit: civilian (his own clothes, their colour)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/outfits/climber",
    "name": "Outfit: climber (light stretch trousers, a bright T-shirt, climbing shoes; a chalk bag)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/outfits/rescue",
    "name": "Outfit: rescuer (a signal-red rescue jacket, work trousers, boots and gloves)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/outfits/jet-pilot",
    "name": "Outfit: jet pilot (a sage flight suit, flying boots and gloves)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/outfits/reveller",
    "name": "Outfit: carnival reveller (breeches, a silk shirt, a doublet, riding boots, a mantle)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/outfits/gentleman",
    "name": "Outfit: gentleman of the 1780s (long coat, brocade waistcoat, shirt and stock, breeches, buckled shoes; a tricorne or a round hat)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/outfits/horse-archer",
    "name": "Outfit: horse archer (kaftan, trousers, riding boots; a cap)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/outfits/jester",
    "name": "Outfit: jester in motley (doublet and hose in two colours, a cap of three points, pointed shoes)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/outfits/king",
    "name": "Outfit: king (doublet, robe and cloak; gilt breastplate)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/outfits/knight",
    "name": "Outfit: knight (gambeson, tabard with a cross; great helm, breastplate, plate arms and legs)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/outfits/kungfu",
    "name": "Outfit: kung-fu fighter (loose trousers, silk jacket, slippers; a sash)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/outfits/legionary",
    "name": "Outfit: legionary (braccae, tunic, caligae; helmet and the lorica)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/outfits/magician",
    "name": "Outfit: magician (robe, hood and cloak; a staff)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/outfits/ninja",
    "name": "Outfit: ninja (trousers, wrapped jacket, hood, soft boots)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/outfits/phalangite",
    "name": "Outfit: phalangite (chiton, short breeches, sandals; bronze helmet, linen cuirass)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/outfits/pirate",
    "name": "Outfit: pirate (shirt, loose ragged trousers, a sash, a waistcoat; barefoot or sea boots; bandana, tricorne or knitted cap)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/outfits/police",
    "name": "Outfit: police officer (trousers, shirt, hi-vis vest, boots; a peaked cap, the duty belt)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/outfits/riot-police",
    "name": "Outfit: riot police (padded jacket and trousers, boots, gloves; helmet, gas mask, riot shield, the duty belt)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/outfits/rioter",
    "name": "Outfit: rioter (hooded top, trousers, a scarf over his face)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/outfits/royal",
    "name": "Outfit: royal (a robe to the floor, an ermine mantle, a gold chain, a belt)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/outfits/samurai",
    "name": "Outfit: samurai (hakama, kosode, tabi; lamellar armour)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/outfits/seaman",
    "name": "Outfit: seaman (shirt, breeches, kerchief, cap or tarred hat)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/outfits/soldier",
    "name": "Outfit: soldier (smock, cargo trousers, boots, gloves)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/outfits/period",
    "name": "Outfit: villager of the 1780s (shirt, waistcoat, breeches, stockings, shoes; or a long skirt and a shawl; an apron; a cap or a felt hat)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/birds/owl",
@@ -10791,63 +10824,72 @@
    "name": "Teeth: ape (a great ape's or a monkey's; its canines by its figure)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "anatomy/teeth/crowded",
    "name": "Teeth: crowded (turned, overlapping, a high canine)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "anatomy/teeth/gap-toothed",
    "name": "Teeth: gap-toothed",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "anatomy/teeth/human-adult",
    "name": "Teeth: human adult",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "anatomy/teeth/missing-front",
    "name": "Teeth: missing front tooth",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "anatomy/teeth/ogre",
    "name": "Teeth: ogre (lower tusks)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "anatomy/teeth/old",
    "name": "Teeth: old (worn, several missing)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "anatomy/teeth/pirate",
    "name": "Teeth: pirate (fillings, a gold canine, gaps, stained)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "anatomy/teeth/vampire",
    "name": "Teeth: vampire (fangs)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/temple",
@@ -11026,49 +11068,56 @@
    "name": "Tongue: chameleon (a sticky club; shot out and pulled back)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "anatomy/tongues/dog",
    "name": "Tongue: dog (long, flat; pants and licks)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "anatomy/tongues/dragon",
    "name": "Tongue: dragon (long, forked; flicks to taste the air)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "anatomy/tongues/frog",
    "name": "Tongue: frog (short, sticky; shot)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "anatomy/tongues/human",
    "name": "Tongue: human",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "anatomy/tongues/lizard",
    "name": "Tongue: lizard (short, forked; flicks)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "anatomy/tongues/snake",
    "name": "Tongue: snake (long, thin, forked; flicks)",
    "rev": 0,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/neck-torc",
@@ -11621,7 +11670,8 @@
    "name": "Water wheel (undershot or overshot; its piers, axle and flume)",
    "rev": 1,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/waystone/55fa8da4-h50",

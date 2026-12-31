@@ -1,14 +1,14 @@
 /**
  * The docks' files (FEAT-200, PLAN3 HI): written by tools/authoring/makeBuildingFiles.mjs.
  *
- *  - the quay (models/docks.js DOCKS_FILE): its bollards (stone, 0.4 m across, 0.7 m high: the mesh), and as R3 points
- *    (src/rig/rigLayout.js) what models/docks.js docksLayout reads: `bollard` (each one's foot), `mooring` (a hawser's
+ *  - the quay (models/docksLayout.js DOCKS_FILE): its bollards (stone, 0.4 m across, 0.7 m high: the mesh), and as R3 points
+ *    (src/rig/rigLayout.js) what models/docksLayout.js docksLayout reads: `bollard` (each one's foot), `mooring` (a hawser's
  *    shore end on its bollard and the point of the ship's frame it is made fast to: render/shipyardDrawing.js), `brow`
  *    (the brow's foot, in the berth's frame); its frames `quay` (the quay's top at the west end of its face, "$level"
  *    over the sea) and `berth` (a ship's midships along it, "$shipX"). The hull on the stocks' frames (`slipFrames`, PLAN3 GW: as the frigate's lines are, an offset table: each frame's
  *    station x, its heel's height over the quay, its half-breadth and its depth), read by docksLayout; her hawsers'
  *    ends on her (a mooring's `ship`) and the brow's head are the frigate's points (her rig file: frigatePoints);
- *  - the pieces that come and go with a ship (models/docks.js DOCK_PIECE_FILES): the spar (a 14 m mast lying along +x
+ *  - the pieces that come and go with a ship (models/docksLayout.js DOCK_PIECE_FILES): the spar (a 14 m mast lying along +x
  *    from its heel), the hand cart (its load, planks and canvas, drawn `when` the ctx says), the sheers (two spars
  *    13 m to their lashed head), a stage (slung from her rail: its ropes to the frigate's gangway), a hawser (a unit
  *    long, stretched between a bollard and her) and the yard's launch (ships/boats/dock-launch: a boat of the library
@@ -22,7 +22,7 @@
 import { Building, standBuilding } from './buildingDesign.js';
 import { partsDesign } from './villageHouseDesign.js';
 import { buildDockPiece, browShapes } from '../render/docks.js';
-import { DOCKS_FILE, DOCK_PIECE_FILES, BROW_FILE, SLIP } from './docks.js';
+import { DOCKS_FILE, DOCK_PIECE_FILES, BROW_FILE, SLIP } from './docksLayout.js';
 import { DECK_Y, halfBreadth, innerHalf } from '../vehicles/ship/frigateLayout.js';
 
 /** The quay's bollards along its face (x; z −0.55), and the frigate's hawsers (her point's name: her rig file's, the bollard). */
@@ -48,7 +48,7 @@ function slipFrames() {
 /** The brow's foot in the berth's frame (a ship's midships on the quay's face, the quay's top). */
 const BROW_FOOT = [3.9, 0, -3.9];
 
-/** The quay's file: its bollards and its points (models/docks.js docksPoints reads them). */
+/** The quay's file: its bollards and its points (models/docksLayout.js docksPoints reads them). */
 export function docksQuayDesign() {
   const b = Building();
   b.part('Bollards', 'stone', [0.72, 0.7, 0.66], ['anchored', 'hidden']);
@@ -56,24 +56,24 @@ export function docksQuayDesign() {
   const at = standBuilding(b);
   const o = at([0, 0, 0]);
   const points = {
-    origin: { type: 'origin', at: o, note: 'the docks’ frame (models/docks.js): the west end of the quay’s face at the sea’s level' },
+    origin: { type: 'origin', at: o, note: 'the docks’ frame (models/docksLayout.js): the west end of the quay’s face at the sea’s level' },
   };
-  BOLLARDS.forEach((x, k) => (points[`bollard${k}`] = { type: 'bollard', frame: 'quay', at: [x, 0, -0.55], radius: 0.2, height: 0.7, note: 'a stone bollard’s foot on the quay (its voxels: models/docks.js)' }));
+  BOLLARDS.forEach((x, k) => (points[`bollard${k}`] = { type: 'bollard', frame: 'quay', at: [x, 0, -0.55], radius: 0.2, height: 0.7, note: 'a stone bollard’s foot on the quay (its voxels: models/docksLayout.js)' }));
   MOORINGS.forEach((M, k) => (points[`mooring${k}`] = { type: 'mooring', frame: 'quay', at: [BOLLARDS[M.bollard], 0.45, -0.55], bollard: `bollard${M.bollard}`, ship: M.ship, note: 'a hawser’s shore end on its bollard; `ship`: her point it is made fast to (the frigate’s rig file, frigate.rig.json layout.points)' }));
-  points.browFoot = { type: 'brow', frame: 'berth', at: BROW_FOOT, note: 'the brow’s foot on the quay (its head at her entry port: models/docks.js)' };
+  points.browFoot = { type: 'brow', frame: 'berth', at: BROW_FOOT, note: 'the brow’s foot on the quay (its head at her entry port: models/docksLayout.js)' };
   return {
     b, kg: 8 * 200, hp: 400, zones: 1, name: 'Quay (the docks’ points)', tags: ['docks', 'quay', 'bollard', 'harbour'], category: 'Buildings',
     layout: {
       frames: {
-        quay: { at: [o[0], '$level', o[2]], note: 'the quay’s top at the west end of its face ("$level": over the sea, models/docks.js level)' },
+        quay: { at: [o[0], '$level', o[2]], note: 'the quay’s top at the west end of its face ("$level": over the sea, models/docksLayout.js level)' },
         berth: { parent: 'quay', at: ['$shipX', 0, 0], note: 'the berth: a ship’s midships along the quay’s face ("$shipX")' },
       },
       points,
       tables: {
-        slipFrames: { along: [...Array(17).keys()], columns: ['x', 'y', 'b', 'h'], values: slipFrames(), note: 'the hull on the stocks: each frame (from the stern, in the west) its station x along the quay, its heel’s height over the quay’s top, its half-breadth and its depth (m); models/docks.js docksLayout reads it, render/docks.js slipHull frames and planks her on it' },
+        slipFrames: { along: [...Array(17).keys()], columns: ['x', 'y', 'b', 'h'], values: slipFrames(), note: 'the hull on the stocks: each frame (from the stern, in the west) its station x along the quay, its heel’s height over the quay’s top, its half-breadth and its depth (m); models/docksLayout.js docksLayout reads it, render/docks.js slipHull frames and planks her on it' },
       },
     },
-    notes: 'The docks’ quay as data (FEAT-200 HI): its eight stone bollards along the face (their stone the mesh), the frigate’s hawsers’ shore ends (`mooring`, with the point of her frame each is made fast to) and the brow’s foot (`brow`, in the berth’s frame), read by models/docks.js docksLayout for the quay’s level and the berth. The quay’s walls, the yard and its slip are the docks’ model’s (models/docks.js, render/docks.js).',
+    notes: 'The docks’ quay as data (FEAT-200 HI): its eight stone bollards along the face (their stone the mesh), the frigate’s hawsers’ shore ends (`mooring`, with the point of her frame each is made fast to) and the brow’s foot (`brow`, in the berth’s frame), read by models/docksLayout.js docksLayout for the quay’s level and the berth. The quay’s walls, the yard and its slip are the docks’ model’s (models/docksLayout.js, render/docks.js).',
   };
 }
 

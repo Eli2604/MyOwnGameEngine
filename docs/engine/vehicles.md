@@ -59,9 +59,9 @@ Now in [Aircraft: the helicopter, the jet, into space](vehicles/aircraft.md#flyi
 
 Now in [Aircraft: the helicopter, the jet, into space](vehicles/aircraft.md#into-space-carrier-scenario).
 
-## The luxury SUV (models/suv.js, sim/suvDynamics.js)
+## The luxury SUV (public/library/models/suv.json, sim/suvDynamics.js)
 
-Now in [Cars: driving, the road and the weather, the SUV, two wheels, tyres](vehicles/cars.md#the-luxury-suv-modelssuvjs-simsuvdynamicsjs).
+Now in [Cars: driving, the road and the weather, the SUV, two wheels, tyres](vehicles/cars.md#the-luxury-suv-publiclibrarymodelssuvjson-simsuvdynamicsjs).
 
 ## The armour range: the tank's gun, the rocket truck, the naval launcher
 

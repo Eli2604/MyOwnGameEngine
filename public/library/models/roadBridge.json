@@ -1,0 +1,181 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "roadBridge",
+ "label": "Road bridge (deck, parapets, piers)",
+ "about": "A road bridge along x (its deck `length` long, `width` wide): the deck with its road surface and parapets, piers under it (at `piers`: x of each, comma separated) down `drop` metres to the ground below. Its origin: the deck's top, in its middle.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES6A, from models/port.js)."
+ },
+ "params": {
+  "length": {
+   "value": 36,
+   "min": 4,
+   "max": 200,
+   "step": 0.5,
+   "label": "Length along X (m)"
+  },
+  "width": {
+   "value": 14,
+   "min": 3,
+   "max": 40,
+   "step": 0.5,
+   "label": "Width along Z (m)"
+  },
+  "drop": {
+   "value": 6,
+   "min": 1,
+   "max": 40,
+   "step": 0.5,
+   "label": "Deck above the ground below (m)"
+  },
+  "piers": {
+   "value": "0",
+   "label": "Piers at (x, m)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "L": "=$length/2",
+   "W": "=$width/2",
+   "conc": {
+    "material": "concrete",
+    "anchored": true
+   }
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "note": "the deck and its road",
+    "items": [
+     {
+      "@merge": [
+       {
+        "shape": "box",
+        "min": [
+         "=-$L",
+         -1,
+         "=-$W"
+        ],
+        "max": [
+         "$L",
+         0,
+         "$W"
+        ]
+       },
+       "$conc",
+       {
+        "color": [
+         0.62,
+         0.61,
+         0.58
+        ]
+       }
+      ]
+     },
+     {
+      "@merge": [
+       {
+        "shape": "box",
+        "min": [
+         "=-$L",
+         -1,
+         "=-$W+1"
+        ],
+        "max": [
+         "$L",
+         0,
+         "=$W-1"
+        ]
+       },
+       "$conc",
+       {
+        "color": [
+         0.2,
+         0.2,
+         0.21
+        ],
+        "mode": "replace"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "note": "the parapets",
+    "repeat": {
+     "as": "z",
+     "over": [
+      "=-$W+0.3",
+      "=$W-0.3"
+     ]
+    },
+    "item": {
+     "@merge": [
+      {
+       "shape": "box",
+       "min": [
+        "=-$L",
+        0,
+        "=$z-0.3"
+       ],
+       "max": [
+        "$L",
+        1.1,
+        "=$z+0.3"
+       ]
+      },
+      "$conc",
+      {
+       "color": [
+        0.7,
+        0.69,
+        0.66
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "into": "prims",
+    "note": "the piers",
+    "repeat": {
+     "as": "s",
+     "over": {
+      "@make": "numberList",
+      "args": [
+       "$piers"
+      ]
+     }
+    },
+    "item": {
+     "@merge": [
+      {
+       "shape": "box",
+       "min": [
+        "=$s-0.5",
+        "=-$drop",
+        "=-$W+1.5"
+       ],
+       "max": [
+        "=$s+0.5",
+        -1,
+        "=$W-1.5"
+       ]
+      },
+      "$conc",
+      {
+       "color": [
+        0.6,
+        0.59,
+        0.56
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

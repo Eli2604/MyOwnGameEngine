@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { windowLayout, insideOutline } from '../src/models/window.js';
+import { windowLayout, insideOutline } from '../src/sim/windowShape.js';
 import { MAT } from '../src/sim/materials.js';
 import { F_HIDDEN } from '../src/sim/world.js';
 import { breakPane } from '../src/sim/windows.js';

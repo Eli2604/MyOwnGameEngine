@@ -3,6 +3,8 @@
  * each library object loaded from the project's folder (its entry, its files when needed: objects/projectLibrary.js),
  * drawn as the world draws it (render/importedModels.js) and pictured by the editor's stage (render/stage.js thumb: the
  * studio light) with the camera framing the whole object (editor/objectThumb.js: src/files/rules/objectThumbs.json).
+ * An object made by its design with no model file (a head preset, the ICT head, teeth, a tongue, an outfit, the figure, the
+ * water wheel, the cabin light) is built as human.html builds it (editor/designedThumb.js, WP-DESIGNTHUMBS).
  */
 import { modelStore } from '../src/editor/modelStore.js';
 import { projectSource, PROJECT_LIBRARY } from '../src/objects/projectLibrary.js';

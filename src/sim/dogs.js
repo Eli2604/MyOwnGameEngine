@@ -4,7 +4,7 @@ import { simRandom } from './rng.js';
 import { routeStep } from './nav.js';
 import { wildDogStep, petDogStep, wake } from './animalLife.js';
 import { heelSpot } from './companions.js';
-import { BREEDS } from '../models/dog.js';
+import { BREEDS } from '../files/creatures.js';
 import { beastFoot, trackFeet, stampBody } from './groundMarks.js';
 import { tuned } from '../rig/rigTuning.js';
 import LIMP from '../files/rules/beastLimp.json' with { type: 'json' };
@@ -41,13 +41,13 @@ export { SCENT_GROUND, SCENT_RAIN, SCENT_SMOKE, GUST, groundKind, scentStrength 
  *    off), guarding (barks at what it hears or smells: the alarm), search (sweeps an area; finding
  *    someone it sits and barks: indicates).
  *  - Its orders (commandDog: heel, range, guard, search, track, hunt, hold, out): from its handler;
- *    in a squad (dog.unit: models/dog.js) its squad's state gives them: a lost man to track, a place
+ *    in a squad (dog.unit: library/models/dog.json) its squad's state gives them: a lost man to track, a place
  *    being searched, a contact to go for; what it finds goes back to the squad (an investigation, the
  *    threat moved). With nothing going on it is back at heel, or (`range`: a patrol dog, its
  *    `patrol` order) ranging ahead of the file: quartering the ground a few metres in front of the
  *    point man, nose down, never further than RANGE_LEASH from its handler; it sits by its handler
  *    when the file stops.
- *  - Its handler (dog.handlerIndex: models/dog.js): which of its squad's men holds the lead (0 the
+ *  - Its handler (dog.handlerIndex: library/models/dog.json): which of its squad's men holds the lead (0 the
  *    first of them, the point man of their file; the next one if he is down).
  * w.dogs: [{ p, yaw, mode, state, skills, side, unit, speed, gait, anim, … }].
  */
@@ -64,7 +64,7 @@ export const RANGE_AHEAD = 5, RANGE_SWEEP = 3, RANGE_LEASH = 15;
 const BITE_DPS = 9;
 /**
  * A dog's bare paw (sim/groundMarks.js beastFoot, for its prints and the snow it presses): the breed's
- * build (its withers, models/dog.js BREEDS) and the individual's size.
+ * build (its withers, library/models/dog.json BREEDS) and the individual's size.
  */
 export function dogFoot(d) {
   const B = BREEDS[d.breed] ?? BREEDS.shepherd, s = d.size ?? 1;

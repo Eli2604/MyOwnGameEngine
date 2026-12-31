@@ -1,0 +1,1001 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "climbGym",
+ "label": "Climbing gym (a hall with bouldering and rope walls, a bar, its people coming and going)",
+ "about": "The climbing gym in the Port city (PLAN3 DR): a tall steel-framed hall on the main avenue, its front glazed, its name over the door. One model, two parts: `outside` (in the city, a metre's voxels): the hall's box, its cladding, the glass front and the sign; its door a portal into the gym (`doorTo`: its inside, a place of its own); `inside` (its own place, 0.25 m voxels): the hall inside, its walls to climb along its back wall (models/climbRock.js `surface: 'gym'`, objects of their own beside this one), the bouldering walls over thick crash mats and the rope walls over a rubber floor, the training area, the warm-up corner, benches, the reception desk, the changing rooms, the bar and café in the front corner, chalk buckets. Where everything is: its plan, sim/climbGymLayout.js gymLayout (its numbers src/files/rules/climbGymPlan.json; the model, its drawing, its life and the tests share it). What is walls, floors and furniture is voxels (concrete, steel, glass, wood, foam: hidden, drawn by render/climbGym.js over them). Its life (who comes, checks in, changes, warms up, climbs, belays, rests, chats, drinks at the bar and leaves): `climbGyms`, sim/climbGym.js. Frame: origin the middle of its footprint on the ground, its front (the door, the street) to +z.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5B)."
+ },
+ "params": {
+  "part": {
+   "value": "inside",
+   "options": [
+    "inside",
+    "outside"
+   ],
+   "label": "Part (inside: the hall, its own place; outside: the building in the city)"
+  },
+  "width": {
+   "value": 44,
+   "min": 30,
+   "max": 60,
+   "step": 1,
+   "label": "Width (m)"
+  },
+  "depth": {
+   "value": 30,
+   "min": 24,
+   "max": 40,
+   "step": 1,
+   "label": "Depth (m)"
+  },
+  "height": {
+   "value": 14,
+   "min": 10,
+   "max": 18,
+   "step": 0.5,
+   "label": "Height (m)"
+  },
+  "doorTo": {
+   "value": "",
+   "label": "Place its door leads into (outside: its inside)"
+  },
+  "exitTo": {
+   "value": "",
+   "label": "Place its door leads out to (inside: ..)"
+  },
+  "members": {
+   "value": 1,
+   "min": 0,
+   "max": 2,
+   "step": 0.1,
+   "label": "How busy (× the hour’s crowd)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "G": {
+    "@make": "gymLayout",
+    "args": [
+     {
+      "@params": true
+     }
+    ]
+   },
+   "W": "$G.W",
+   "D": "$G.D",
+   "H": "$G.H",
+   "x0": "=-$W/2",
+   "x1": "=$W/2",
+   "z0": "=-$D/2",
+   "z1": "=$D/2",
+   "t": 0.3,
+   "dx": "$G.door.x",
+   "dw": "$G.door.w",
+   "dh": "$G.door.h",
+   "gymName": "$G.sign.text"
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "when": {
+     "param": "part",
+     "is": "outside"
+    },
+    "note": "the hall's box: cladding, the glass front (the door in it), the roof; hollow (its inside: its own place)",
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "=min($x0,$x1)",
+       "=min(0,$H)",
+       "=min($z0,$z1)"
+      ],
+      "max": [
+       "=max($x0,$x1)",
+       "=max(0,$H)",
+       "=max($z0,$z1)"
+      ],
+      "material": "steel",
+      "color": [
+       0.3,
+       0.33,
+       0.36
+      ],
+      "anchored": true,
+      "hidden": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($x0+$t,$x1-$t)",
+       "=min(0,$H-$t)",
+       "=min($z0+$t,$z1-$t)"
+      ],
+      "max": [
+       "=max($x0+$t,$x1-$t)",
+       "=max(0,$H-$t)",
+       "=max($z0+$t,$z1-$t)"
+      ],
+      "mode": "carve"
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($x0+12,$x1-0.5)",
+       "=min(0.3,4.6)",
+       "=min($z1-$t,$z1)"
+      ],
+      "max": [
+       "=max($x0+12,$x1-0.5)",
+       "=max(0.3,4.6)",
+       "=max($z1-$t,$z1)"
+      ],
+      "material": "glass",
+      "color": [
+       0.6,
+       0.7,
+       0.75
+      ],
+      "anchored": true,
+      "hidden": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($dx-$dw/2,$dx+$dw/2)",
+       "=min(0,$dh)",
+       "=min($z1-$t,$z1)"
+      ],
+      "max": [
+       "=max($dx-$dw/2,$dx+$dw/2)",
+       "=max(0,$dh)",
+       "=max($z1-$t,$z1)"
+      ],
+      "mode": "carve"
+     }
+    ]
+   },
+   {
+    "into": "props",
+    "when": {
+     "param": "part",
+     "is": "outside"
+    },
+    "value": [
+     {
+      "type": "climbGym",
+      "p": [
+       0,
+       0,
+       0
+      ],
+      "params": {
+       "part": "outside",
+       "W": "$W",
+       "D": "$D",
+       "H": "$H",
+       "door": "$G.door",
+       "sign": "$G.sign"
+      }
+     }
+    ]
+   },
+   {
+    "into": "portals",
+    "when": {
+     "param": "part",
+     "is": "outside"
+    },
+    "value": {
+     "@if": "doorTo",
+     "then": [
+      {
+       "p": [
+        "$dx",
+        0,
+        "=$z1+0.7"
+       ],
+       "r": 1,
+       "to": "$doorTo",
+       "label": "Door: into the climbing gym (${gymName})",
+       "arrive": {
+        "p": [
+         "$dx",
+         0,
+         "=$z1+1.9"
+        ],
+        "yaw": "=pi/2"
+       }
+      }
+     ],
+     "else": []
+    }
+   },
+   {
+    "into": "prims",
+    "when": {
+     "not": {
+      "param": "part",
+      "is": "outside"
+     }
+    },
+    "note": "the shell: walls, the roof, the glass front, the door",
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "=min($x0,$x1)",
+       "=min(0,$H)",
+       "=min($z0,$z0+$t)"
+      ],
+      "max": [
+       "=max($x0,$x1)",
+       "=max(0,$H)",
+       "=max($z0,$z0+$t)"
+      ],
+      "material": "concrete",
+      "color": [
+       0.62,
+       0.62,
+       0.6
+      ],
+      "anchored": true,
+      "hidden": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($x0,$x0+$t)",
+       "=min(0,$H)",
+       "=min($z0,$z1)"
+      ],
+      "max": [
+       "=max($x0,$x0+$t)",
+       "=max(0,$H)",
+       "=max($z0,$z1)"
+      ],
+      "material": "concrete",
+      "color": [
+       0.62,
+       0.62,
+       0.6
+      ],
+      "anchored": true,
+      "hidden": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($x1-$t,$x1)",
+       "=min(0,$H)",
+       "=min($z0,$z1)"
+      ],
+      "max": [
+       "=max($x1-$t,$x1)",
+       "=max(0,$H)",
+       "=max($z0,$z1)"
+      ],
+      "material": "concrete",
+      "color": [
+       0.62,
+       0.62,
+       0.6
+      ],
+      "anchored": true,
+      "hidden": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($x0,$x1)",
+       "=min($H-$t,$H)",
+       "=min($z0,$z1)"
+      ],
+      "max": [
+       "=max($x0,$x1)",
+       "=max($H-$t,$H)",
+       "=max($z0,$z1)"
+      ],
+      "material": "steel",
+      "color": [
+       0.3,
+       0.33,
+       0.36
+      ],
+      "anchored": true,
+      "hidden": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($x0,$x0+12)",
+       "=min(0,$H)",
+       "=min($z1-$t,$z1)"
+      ],
+      "max": [
+       "=max($x0,$x0+12)",
+       "=max(0,$H)",
+       "=max($z1-$t,$z1)"
+      ],
+      "material": "concrete",
+      "color": [
+       0.62,
+       0.62,
+       0.6
+      ],
+      "anchored": true,
+      "hidden": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($x0+12,$x1)",
+       "=min(0,0.3)",
+       "=min($z1-$t,$z1)"
+      ],
+      "max": [
+       "=max($x0+12,$x1)",
+       "=max(0,0.3)",
+       "=max($z1-$t,$z1)"
+      ],
+      "material": "concrete",
+      "color": [
+       0.62,
+       0.62,
+       0.6
+      ],
+      "anchored": true,
+      "hidden": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($x0+12,$x1)",
+       "=min(0.3,4.6)",
+       "=min($z1-$t,$z1)"
+      ],
+      "max": [
+       "=max($x0+12,$x1)",
+       "=max(0.3,4.6)",
+       "=max($z1-$t,$z1)"
+      ],
+      "material": "glass",
+      "color": [
+       0.6,
+       0.7,
+       0.75
+      ],
+      "anchored": true,
+      "hidden": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($x0+12,$x1)",
+       "=min(4.6,$H)",
+       "=min($z1-$t,$z1)"
+      ],
+      "max": [
+       "=max($x0+12,$x1)",
+       "=max(4.6,$H)",
+       "=max($z1-$t,$z1)"
+      ],
+      "material": "steel",
+      "color": [
+       0.3,
+       0.33,
+       0.36
+      ],
+      "anchored": true,
+      "hidden": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($dx-$dw/2,$dx+$dw/2)",
+       "=min(0,$dh)",
+       "=min($z1-$t,$z1)"
+      ],
+      "max": [
+       "=max($dx-$dw/2,$dx+$dw/2)",
+       "=max(0,$dh)",
+       "=max($z1-$t,$z1)"
+      ],
+      "mode": "carve"
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($dx-$dw/2,$dx+$dw/2)",
+       "=min(0,$dh)",
+       "=min($z1-$t,$z1)"
+      ],
+      "max": [
+       "=max($dx-$dw/2,$dx+$dw/2)",
+       "=max(0,$dh)",
+       "=max($z1-$t,$z1)"
+      ],
+      "material": "aluminium",
+      "color": [
+       0.85,
+       0.88,
+       0.92
+      ],
+      "density": 0.04,
+      "door": "gym door",
+      "doorRig": "hinged",
+      "doorOpen": false
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($G.changing.w.room.0.0,$G.changing.w.room.1.0)",
+       "=min(0,2.8)",
+       "=min($G.changing.w.room.0.2,$G.changing.w.room.0.2+0.12)"
+      ],
+      "max": [
+       "=max($G.changing.w.room.0.0,$G.changing.w.room.1.0)",
+       "=max(0,2.8)",
+       "=max($G.changing.w.room.0.2,$G.changing.w.room.0.2+0.12)"
+      ],
+      "material": "plaster",
+      "color": [
+       0.86,
+       0.85,
+       0.82
+      ],
+      "anchored": true,
+      "hidden": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($G.changing.m.room.0.0,$G.changing.m.room.1.0)",
+       "=min(0,2.8)",
+       "=min($G.changing.m.room.0.2-0.06,$G.changing.m.room.0.2+0.06)"
+      ],
+      "max": [
+       "=max($G.changing.m.room.0.0,$G.changing.m.room.1.0)",
+       "=max(0,2.8)",
+       "=max($G.changing.m.room.0.2-0.06,$G.changing.m.room.0.2+0.06)"
+      ],
+      "material": "plaster",
+      "color": [
+       0.86,
+       0.85,
+       0.82
+      ],
+      "anchored": true,
+      "hidden": true
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "when": {
+     "not": {
+      "param": "part",
+      "is": "outside"
+     }
+    },
+    "note": "each changing room's wall to the hall, its door, its bench, its lockers",
+    "repeat": {
+     "as": [
+      "r",
+      "door",
+      "cut"
+     ],
+     "over": [
+      [
+       "$G.changing.m.room",
+       "$G.nodes.chM",
+       "$t"
+      ],
+      [
+       "$G.changing.w.room",
+       "$G.nodes.chW",
+       0
+      ]
+     ]
+    },
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "=min($r.1.0-0.12,$r.1.0)",
+       "=min(0,2.8)",
+       "=min($r.0.2,$r.1.2-$cut)"
+      ],
+      "max": [
+       "=max($r.1.0-0.12,$r.1.0)",
+       "=max(0,2.8)",
+       "=max($r.0.2,$r.1.2-$cut)"
+      ],
+      "material": "plaster",
+      "color": [
+       0.86,
+       0.85,
+       0.82
+      ],
+      "anchored": true,
+      "hidden": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($r.1.0-0.12,$r.1.0)",
+       "=min(0,2.2)",
+       "=min($door.2-0.5,$door.2+0.5)"
+      ],
+      "max": [
+       "=max($r.1.0-0.12,$r.1.0)",
+       "=max(0,2.2)",
+       "=max($door.2-0.5,$door.2+0.5)"
+      ],
+      "mode": "carve"
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($r.0.0+0.3,$r.0.0+0.75)",
+       "=min(0,0.45)",
+       "=min($r.0.2+0.2,$r.1.2-0.4)"
+      ],
+      "max": [
+       "=max($r.0.0+0.3,$r.0.0+0.75)",
+       "=max(0,0.45)",
+       "=max($r.0.2+0.2,$r.1.2-0.4)"
+      ],
+      "material": "wood",
+      "color": [
+       0.72,
+       0.6,
+       0.45
+      ],
+      "anchored": true,
+      "hidden": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($r.0.0+1.6,$r.1.0-0.6)",
+       "=min(0,1.9)",
+       "=min($r.0.2+0.15,$r.0.2+0.65)"
+      ],
+      "max": [
+       "=max($r.0.0+1.6,$r.1.0-0.6)",
+       "=max(0,1.9)",
+       "=max($r.0.2+0.15,$r.0.2+0.65)"
+      ],
+      "material": "steel",
+      "color": [
+       0.6,
+       0.62,
+       0.64
+      ],
+      "anchored": true,
+      "hidden": true
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "when": {
+     "not": {
+      "param": "part",
+      "is": "outside"
+     }
+    },
+    "note": "the reception desk",
+    "item": {
+     "shape": "box",
+     "min": [
+      "=min($G.desk.counter.0.0,$G.desk.counter.1.0)",
+      "=min($G.desk.counter.0.1,1.1)",
+      "=min($G.desk.counter.0.2,$G.desk.counter.1.2)"
+     ],
+     "max": [
+      "=max($G.desk.counter.0.0,$G.desk.counter.1.0)",
+      "=max($G.desk.counter.0.1,1.1)",
+      "=max($G.desk.counter.0.2,$G.desk.counter.1.2)"
+     ],
+     "material": "wood",
+     "color": [
+      0.72,
+      0.6,
+      0.45
+     ],
+     "anchored": true,
+     "hidden": true
+    }
+   },
+   {
+    "into": "prims",
+    "when": {
+     "not": {
+      "param": "part",
+      "is": "outside"
+     }
+    },
+    "note": "the mats (thick foam)",
+    "repeat": {
+     "as": "M",
+     "over": "$G.mats"
+    },
+    "item": {
+     "@if": {
+      "test": "$M.h",
+      "above": 0.05
+     },
+     "then": {
+      "shape": "box",
+      "min": [
+       "=min($M.r.0,$M.r.2)",
+       "=min(0,$M.h)",
+       "=min($M.r.1,$M.r.3)"
+      ],
+      "max": [
+       "=max($M.r.0,$M.r.2)",
+       "=max(0,$M.h)",
+       "=max($M.r.1,$M.r.3)"
+      ],
+      "material": "foam",
+      "color": [
+       0.15,
+       0.3,
+       0.5
+      ],
+      "anchored": true,
+      "hidden": true
+     }
+    }
+   },
+   {
+    "into": "prims",
+    "when": {
+     "not": {
+      "param": "part",
+      "is": "outside"
+     }
+    },
+    "note": "the training frame",
+    "item": {
+     "shape": "box",
+     "min": [
+      "=min($G.train.frame.0.0,$G.train.frame.1.0-3.6)",
+      "=min(0,2.6)",
+      "=min($G.train.frame.0.2,$G.train.frame.1.2-0.2)"
+     ],
+     "max": [
+      "=max($G.train.frame.0.0,$G.train.frame.1.0-3.6)",
+      "=max(0,2.6)",
+      "=max($G.train.frame.0.2,$G.train.frame.1.2-0.2)"
+     ],
+     "material": "wood",
+     "color": [
+      0.72,
+      0.6,
+      0.45
+     ],
+     "anchored": true,
+     "hidden": true
+    }
+   },
+   {
+    "into": "prims",
+    "when": {
+     "not": {
+      "param": "part",
+      "is": "outside"
+     }
+    },
+    "note": "the benches",
+    "repeat": {
+     "as": "b",
+     "over": "$G.benches"
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=min($b.s.0-0.5,$b.s.0+0.5)",
+      "=min(0,0.45)",
+      "=min($b.s.2-0.2,$b.s.2+0.2)"
+     ],
+     "max": [
+      "=max($b.s.0-0.5,$b.s.0+0.5)",
+      "=max(0,0.45)",
+      "=max($b.s.2-0.2,$b.s.2+0.2)"
+     ],
+     "material": "wood",
+     "color": [
+      0.72,
+      0.6,
+      0.45
+     ],
+     "anchored": true,
+     "hidden": true
+    }
+   },
+   {
+    "into": "prims",
+    "when": {
+     "not": {
+      "param": "part",
+      "is": "outside"
+     }
+    },
+    "note": "the bar: the counter, the back counter (the machine, the tap, the fridge, the washer)",
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "=min($G.bar.counter.0.0,$G.bar.counter.1.0)",
+       "=min(0,1.05)",
+       "=min($G.bar.counter.0.2,$G.bar.counter.1.2)"
+      ],
+      "max": [
+       "=max($G.bar.counter.0.0,$G.bar.counter.1.0)",
+       "=max(0,1.05)",
+       "=max($G.bar.counter.0.2,$G.bar.counter.1.2)"
+      ],
+      "material": "wood",
+      "color": [
+       0.72,
+       0.6,
+       0.45
+      ],
+      "anchored": true,
+      "hidden": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($G.bar.back.0.0,$G.bar.back.1.0)",
+       "=min(0,0.92)",
+       "=min($G.bar.back.0.2,$G.bar.back.1.2)"
+      ],
+      "max": [
+       "=max($G.bar.back.0.0,$G.bar.back.1.0)",
+       "=max(0,0.92)",
+       "=max($G.bar.back.0.2,$G.bar.back.1.2)"
+      ],
+      "material": "steel",
+      "color": [
+       0.6,
+       0.62,
+       0.64
+      ],
+      "anchored": true,
+      "hidden": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($G.bar.fridge.0-0.4,$G.bar.fridge.0+0.4)",
+       "=min(0,2)",
+       "=min($G.bar.back.0.2,$G.bar.back.1.2)"
+      ],
+      "max": [
+       "=max($G.bar.fridge.0-0.4,$G.bar.fridge.0+0.4)",
+       "=max(0,2)",
+       "=max($G.bar.back.0.2,$G.bar.back.1.2)"
+      ],
+      "material": "steel",
+      "color": [
+       0.6,
+       0.62,
+       0.64
+      ],
+      "anchored": true,
+      "hidden": true
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "when": {
+     "not": {
+      "param": "part",
+      "is": "outside"
+     }
+    },
+    "note": "the café's tables",
+    "repeat": {
+     "as": "T",
+     "over": "$G.tables"
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=min($T.c.0-0.4,$T.c.0+0.4)",
+      "=min(0,0.74)",
+      "=min($T.c.2-0.4,$T.c.2+0.4)"
+     ],
+     "max": [
+      "=max($T.c.0-0.4,$T.c.0+0.4)",
+      "=max(0,0.74)",
+      "=max($T.c.2-0.4,$T.c.2+0.4)"
+     ],
+     "material": "wood",
+     "color": [
+      0.72,
+      0.6,
+      0.45
+     ],
+     "anchored": true,
+     "hidden": true
+    }
+   },
+   {
+    "into": "seats",
+    "when": {
+     "not": {
+      "param": "part",
+      "is": "outside"
+     }
+    },
+    "value": {
+     "@each": [
+      {
+       "as": "T",
+       "over": "$G.tables"
+      },
+      {
+       "as": "s",
+       "over": "$T.seats"
+      }
+     ],
+     "item": {
+      "p": [
+       "$s.0",
+       "$s.1",
+       "$s.2"
+      ],
+      "facing": [
+       "$s.3",
+       0,
+       "$s.4"
+      ]
+     }
+    }
+   },
+   {
+    "into": "walkBodies",
+    "when": {
+     "not": {
+      "param": "part",
+      "is": "outside"
+     }
+    },
+    "note": "what you walk on that a 0.3 m voxel cannot give: the mats' tops, the floors' (sim/walkBodies.js); `ground`: they stand on the floor, the ragdolls lie on them too (physics/voxelCollider.js fromWorld floors, FEAT-267)",
+    "value": [
+     {
+      "id": "climbGymFloors",
+      "boxes": {
+       "@each": [
+        {
+         "as": "L",
+         "over": [
+          "$G.mats",
+          "$G.floors"
+         ]
+        },
+        {
+         "as": "M",
+         "over": "$L"
+        }
+       ],
+       "item": {
+        "min": [
+         "$M.r.0",
+         0,
+         "$M.r.1"
+        ],
+        "max": [
+         "$M.r.2",
+         "$M.h",
+         "$M.r.3"
+        ],
+        "kind": "floor"
+       }
+      },
+      "origin": [
+       0,
+       0,
+       0
+      ],
+      "yaw": 0,
+      "ground": true
+     }
+    ]
+   },
+   {
+    "into": "props",
+    "when": {
+     "not": {
+      "param": "part",
+      "is": "outside"
+     }
+    },
+    "value": [
+     {
+      "type": "climbGym",
+      "p": [
+       0,
+       0,
+       0
+      ],
+      "params": {
+       "@merge": [
+        {
+         "part": "inside"
+        },
+        "$G"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "into": "climbGyms",
+    "when": {
+     "not": {
+      "param": "part",
+      "is": "outside"
+     }
+    },
+    "value": [
+     {
+      "@merge": [
+       "$G",
+       {
+        "members": {
+         "@or": [
+          "$members"
+         ],
+         "else": 1
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "into": "portals",
+    "when": {
+     "not": {
+      "param": "part",
+      "is": "outside"
+     }
+    },
+    "value": {
+     "@if": "exitTo",
+     "then": [
+      {
+       "p": [
+        "$dx",
+        0,
+        "=$z1+0.6"
+       ],
+       "r": 0.9,
+       "to": "$exitTo",
+       "label": "Door: out to the street",
+       "arrive": {
+        "p": [
+         "$dx",
+         0,
+         "=$z1-1.4"
+        ],
+        "yaw": "=-pi/2"
+       }
+      }
+     ],
+     "else": []
+    }
+   }
+  ]
+ }
+}

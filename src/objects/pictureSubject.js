@@ -41,7 +41,7 @@ import { wholeBody } from './photoPose.js';
 import { stature, BODY_FIELDS } from '../sim/body.js';
 import { FACE_FIELDS } from '../sim/faceSculpt.js';
 import { ageOf, yearsOf } from '../sim/ageYears.js';
-import { SPECIES, COATS } from '../models/animal.js';
+import { SPECIES, COATS } from '../files/creatures.js';
 import { stepOf, check, boundsOf } from './pictureSteps.js';
 
 export const SUBJECT_RULES = RULES;
@@ -813,7 +813,7 @@ export function dressStep(d, has = () => true) {
 export function animalStep(a, has = () => true) {
   return stepOf('animal', 'The library\'s animal, coloured by the picture', { species: a.species, entry: a.entry, coat: a.coat ?? '-', colour: a.colour ?? '-', size: a.size, agent: a.agent.kind }, [
     check('its library entry', has(a.entry), a.entry, 'in public/library/objects/'),
-    check('its agent', a.agent.kind === 'dog' ? !!a.agent.dog.breed : !!SPECIES[a.agent.animal.species], a.agent.kind === 'dog' ? a.agent.dog.breed : a.agent.animal.species, 'a species of models/animal.js or a breed'),
+    check('its agent', a.agent.kind === 'dog' ? !!a.agent.dog.breed : !!SPECIES[a.agent.animal.species], a.agent.kind === 'dog' ? a.agent.dog.breed : a.agent.animal.species, 'a species of library/models/animal.json or a breed'),
     check('its coat', a.agent.kind === 'dog' || !!a.coat, a.coat ?? '-', 'one of its species\''),
   ]);
 }

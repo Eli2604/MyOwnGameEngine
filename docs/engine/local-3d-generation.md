@@ -391,7 +391,7 @@ legs of four bones). The fit works from the vertices alone:
 - the neck and head follow the middle line ahead of the shoulders, and the tail runs from the rump to its tip.
 
 Each vertex is weighted to its nearest bones. A leg's weights stay on its own side and end, below the body and near the leg's line, and the tail's stay close to the tail. Placed, a rigged object is an animal
-(`models/animal.js` body: the object's id), moving as a horse (walk, trot, canter, gallop, graze,
+(`public/library/models/animal.json` body: the object's id), moving as a horse (walk, trot, canter, gallop, graze,
 lie down). 📦 Objects › Physics › How it moves: *Rig as a four-legged animal*; MCP:
 `objectMotion { object, rig: "fit", height }`.
 

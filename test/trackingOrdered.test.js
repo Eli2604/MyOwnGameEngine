@@ -13,10 +13,11 @@ import { preyOf, preyWant } from '../src/sim/animals.js';
 import { smellRange as dogSmellRange } from '../src/sim/dogs.js';
 import { companionSpec, squadFromAgents, normalizeAgent } from '../src/ai/agents.js';
 import { companionCreature } from '../src/sim/companions.js';
-import { expandGroup } from '../src/models/agentGroup.js';
-import enemy, { trackSpecOf } from '../src/models/enemy.js';
-import dog from '../src/models/dog.js';
-import animal from '../src/models/animal.js';
+import { expandGroup } from '../src/models/groupExpand.js';
+import { trackSpecOf } from '../src/ai/guardMen.js';
+const enemy = (await import('../src/models/fileModel.js')).fileModel('enemy');
+const dog = (await import('../src/models/fileModel.js')).fileModel('dog');
+const animal = (await import('../src/models/fileModel.js')).fileModel('animal');
 import { seed } from './seed.js';
 
 installFakeDom();
@@ -126,13 +127,13 @@ test('a dog\'s or an animal\'s own tracking given to the beast spawned from it: 
   // without one: as before
   const plain = companionCreature(companionSpec({ pick: 'dog:shepherd' }), man).c;
   assert.equal(plain.tracking, undefined);
-  // in a squad (its children: models/dog.js, models/animal.js)
+  // in a squad (its children: library/models/dog.json, library/models/animal.json)
   const sq = squadFromAgents({ members: [normalizeAgent({ name: 'A' }), rexA, catA] });
   const dogP = sq.children.find((c) => c.type === 'dog').params, anP = sq.children.find((c) => c.type === 'animal').params;
   assert.deepEqual(dog.build({ ...defaults(dog), ...dogP }).dogs[0].tracking, rexA.tracking);
   assert.equal(dog.build({ ...defaults(dog), ...dogP }).dogs[0].skills.tracking, 0.9, 'its tracking skill kept');
   assert.deepEqual(animal.build({ ...defaults(animal), ...anP }).animals[0].tracking, catA.tracking);
-  // in a group (models/agentGroup.js)
+  // in a group (library/models/agentGroup.json)
   const out = expandGroup({ def: { name: 'Pack', kind: 'pack', members: [{ agent: 'Rex', agentDef: rexA, count: 1 }, { agent: 'Tom', agentDef: catA, count: 1 }] } });
   assert.deepEqual(out.dogs[0].tracking, rexA.tracking);
   assert.deepEqual(out.animals[0].tracking, catA.tracking);

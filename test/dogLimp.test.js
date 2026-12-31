@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { BeastLimp, limpSpecOf, BEAST_LIMP } from '../src/render/beastLimp.js';
 import { DogRenderer, buildDog, dogFigureReady } from '../src/render/dogs.js';
 import { buildBeast, poseBeast, beastFiguresReady } from '../src/render/beasts.js';
-import { BREEDS } from '../src/models/dog.js';
+import { BREEDS } from '../src/files/creatures.js';
 import { hurtDog, dogHitBody } from '../src/sim/dogs.js';
 import { hurtAnimal } from '../src/sim/fear.js';
 import { shoot } from '../src/sim/wounds.js';

@@ -1,0 +1,395 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "dog",
+ "label": "Dog (working dog)",
+ "about": "A working dog (PLAN3 U): a creature, not voxels (sim/dogs.js its senses, orders and acts; render/dogs.js its body, its fur and its gaits). Its breed (src/files/rules/dogBreeds.json: build and coat), its size, skills (tracking, hunting, guarding, search), the squad it works with and its handler, what it does at the start (heel, range, guard, search, track, pet, wild), and what it wears (FEAT-461: collar, leash, harness; its leash in its handler's hand, tied to a post placed in front of it, src/files/rules/animalTack.json post.dog, or trailing).",
+ "shape": {
+  "kind": "records",
+  "note": "No voxels: what it makes is what its hooks emit (WP-MODELFILES4B)."
+ },
+ "params": {
+  "breed": {
+   "value": "shepherd",
+   "optionsFrom": "dogBreeds",
+   "label": "Breed (build, coat)"
+  },
+  "size": {
+   "value": 1,
+   "min": 0.6,
+   "max": 1.3,
+   "step": 0.05,
+   "label": "Size (× the breed’s)"
+  },
+  "name": {
+   "value": "Rex",
+   "label": "Name"
+  },
+  "side": {
+   "value": "red",
+   "options": [
+    "red",
+    "blue",
+    "green"
+   ],
+   "label": "Side (red: with the enemy soldiers; blue: yours)"
+  },
+  "unit": {
+   "value": "",
+   "label": "Squad it works with (its unit name, e.g. Alpha; empty: on its own)"
+  },
+  "handler": {
+   "value": 0,
+   "min": 0,
+   "max": 11,
+   "step": 1,
+   "label": "Its handler: which of the squad’s men (0: the first, the point man)"
+  },
+  "start": {
+   "value": "heel",
+   "options": [
+    "heel",
+    "range",
+    "guard",
+    "search",
+    "track",
+    "pet",
+    "wild"
+   ],
+   "label": "At the start (range: a patrol dog, ranging ahead of the file; pet: a pet in its yard; wild: a wolf of a pack, by the clock: sim/animalLife.js)"
+  },
+  "pack": {
+   "value": "",
+   "label": "Its pack (wild: the wolves of one name hunt and howl together)"
+  },
+  "range": {
+   "value": 6,
+   "min": 2,
+   "max": 40,
+   "step": 1,
+   "label": "Its yard (pet: m round where it starts)"
+  },
+  "tracking": {
+   "value": 0.8,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "Skill: tracking (follows a man’s scent to him)",
+   "group": "Skills"
+  },
+  "hunting": {
+   "value": 0.6,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "Skill: hunting (runs him down, bites and holds)",
+   "group": "Skills"
+  },
+  "guarding": {
+   "value": 0.7,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "Skill: guarding (barks at what it hears or smells)",
+   "group": "Skills"
+  },
+  "search": {
+   "value": 0.6,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "Skill: search (sweeps an area, sits and barks at what it finds)",
+   "group": "Skills"
+  },
+  "kit": {
+   "value": "",
+   "label": "Wears (collar, leash, harness; empty: nothing)",
+   "group": "Tack"
+  },
+  "lead": {
+   "value": "auto",
+   "options": [
+    "auto",
+    "hand",
+    "post",
+    "loose"
+   ],
+   "label": "Its leash (auto: in its handler’s hand; no squad: the nearest man of its side takes it at heel, else tied to the nearest post, else trailing; post: tied to a post in front of it; loose: trailing)",
+   "group": "Tack"
+  }
+ },
+ "hooks": {
+  "let": {
+   "B": {
+    "@or": [
+     {
+      "@make": "breedOf",
+      "args": [
+       "$breed"
+      ]
+     }
+    ],
+    "else": {
+     "@make": "breedOf",
+     "args": [
+      "shepherd"
+     ]
+    }
+   },
+   "B_withers": "$B.withers",
+   "B_kg": "$B.kg",
+   "size": {
+    "@or": [
+     "$size"
+    ],
+    "else": 1
+   },
+   "g": {
+    "@if": {
+     "truthy": {
+      "@make": "isObject",
+      "args": [
+       "$gear"
+      ]
+     }
+    },
+    "then": "$gear",
+    "else": {
+     "@make": "tackParam",
+     "args": [
+      "$kit",
+      "$lead"
+     ]
+    }
+   },
+   "g_lead": "$g.lead",
+   "g_tack": "$g.tack",
+   "tackS": "=$B_withers / 0.62 * $size",
+   "isPost": {
+    "@if": {
+     "all": [
+      {
+       "param": "g_lead",
+       "is": "post"
+      },
+      {
+       "truthy": {
+        "@make": "includes",
+        "args": [
+         "$g_tack",
+         "leash"
+        ]
+       }
+      }
+     ]
+    },
+    "then": true,
+    "else": false
+   },
+   "P": {
+    "@rule": "animalTack.post.dog"
+   },
+   "P_at0": "$P.at.0",
+   "P_at1": "$P.at.1",
+   "P_at2": "$P.at.2",
+   "P_h": "$P.h",
+   "P_ring": "$P.ring"
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "when": "isPost",
+    "item": {
+     "shape": "cylinder",
+     "a": [
+      "$P_at0",
+      "$P_at1",
+      "$P_at2"
+     ],
+     "b": [
+      "$P_at0",
+      "=$P_at1 + $P_h",
+      "$P_at2"
+     ],
+     "r": "$P.r",
+     "material": "wood",
+     "moisture": 0.15,
+     "color": [
+      0.42,
+      0.31,
+      0.2
+     ],
+     "anchored": true
+    }
+   },
+   {
+    "into": "dogs",
+    "item": {
+     "@merge": [
+      {
+       "p": [
+        0,
+        0,
+        0
+       ],
+       "yaw": 0,
+       "breed": {
+        "@or": [
+         "$breed"
+        ],
+        "else": "shepherd"
+       },
+       "size": "$size",
+       "name": {
+        "@or": [
+         "$name"
+        ],
+        "else": "Rex"
+       },
+       "side": {
+        "@if": {
+         "param": "start",
+         "is": "wild"
+        },
+        "then": "neutral",
+        "else": {
+         "@or": [
+          "$side"
+         ],
+         "else": "red"
+        }
+       },
+       "unit": {
+        "@if": "unit",
+        "then": "$unit",
+        "else": null
+       },
+       "mode": {
+        "@or": [
+         "$start"
+        ],
+        "else": "heel"
+       }
+      },
+      {
+       "@if": {
+        "all": [
+         {
+          "param": "start",
+          "is": "wild"
+         },
+         "pack"
+        ]
+       },
+       "then": {
+        "pack": "$pack"
+       }
+      },
+      {
+       "@if": {
+        "param": "start",
+        "is": "pet"
+       },
+       "then": {
+        "range": {
+         "@or": [
+          "$range"
+         ],
+         "else": 6
+        }
+       }
+      },
+      {
+       "@if": {
+        "param": "start",
+        "is": "range"
+       },
+       "then": {
+        "patrol": "range"
+       }
+      },
+      {
+       "@if": {
+        "test": "$handler",
+        "above": 0
+       },
+       "then": {
+        "handlerIndex": "=round($handler)"
+       }
+      },
+      {
+       "skills": {
+        "tracking": {
+         "@or": [
+          "$tracking"
+         ],
+         "else": 0.8
+        },
+        "hunting": {
+         "@or": [
+          "$hunting"
+         ],
+         "else": 0.6
+        },
+        "guarding": {
+         "@or": [
+          "$guarding"
+         ],
+         "else": 0.7
+        },
+        "search": {
+         "@or": [
+          "$search"
+         ],
+         "else": 0.6
+        }
+       },
+       "health": "=round($B_kg * 2.5)",
+       "kg": "=$B_kg * pow($size, 3)"
+      },
+      {
+       "@if": "groom",
+       "then": {
+        "groom": "$groom"
+       }
+      },
+      {
+       "@if": {
+        "truthy": {
+         "@make": "isObject",
+         "args": [
+          "$trackOwn"
+         ]
+        }
+       },
+       "then": {
+        "tracking": {
+         "@merge": [
+          "$trackOwn"
+         ]
+        }
+       }
+      },
+      {
+       "@if": "g",
+       "then": {
+        "gear": "$g",
+        "tackS": "$tackS"
+       }
+      },
+      {
+       "@if": "isPost",
+       "then": {
+        "tieAt": [
+         "$P_at0",
+         "=$P_at1 + $P_ring",
+         "$P_at2"
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

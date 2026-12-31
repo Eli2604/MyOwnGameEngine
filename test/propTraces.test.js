@@ -9,7 +9,7 @@ import { groundPropsDrawing } from '../src/render/groundProps.js';
 
 // FEAT-246 (WP-PROPTRACE): the world's own carts, balls and crates move over the ground and leave their traces, through
 // the props of sim/groundProps.js (FEAT-258) and the contact image: a village cart hitched to a horse (models/villageProp.js
-// moves 'hitched'), a scene's crate a man pushes (models/crate.js moves 'pushed', scaled from its rig's), a football;
+// moves 'hitched'), a scene's crate a man pushes (library/models/crate.json moves 'pushed', scaled from its rig's), a football;
 // shown in the pet yard (?scenario=petYard), its mud patch.
 
 const withDefaults = (objects) => objects.map((o) => ({ ...o, params: { ...defaultParams(o.type), ...o.params } }));

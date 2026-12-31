@@ -1,0 +1,277 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "terminalBuilding",
+ "label": "Terminal building (offices or a shed)",
+ "about": "One of the terminal's buildings: offices (floors with window bands, hollow, a concrete roof) or a shed (the container freight station: steel cladding, a low gable, roller doors along its side every 8 m).",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES6A, from models/port.js)."
+ },
+ "params": {
+  "style": {
+   "value": "office",
+   "options": [
+    "office",
+    "shed"
+   ],
+   "label": "Kind"
+  },
+  "width": {
+   "value": 30,
+   "min": 4,
+   "max": 120,
+   "step": 0.5,
+   "label": "Width along X (m)"
+  },
+  "depth": {
+   "value": 14,
+   "min": 4,
+   "max": 60,
+   "step": 0.5,
+   "label": "Depth along Z (m)"
+  },
+  "floors": {
+   "value": 3,
+   "min": 1,
+   "max": 12,
+   "step": 1,
+   "label": "Floors (offices)"
+  },
+  "height": {
+   "value": 10,
+   "min": 3,
+   "max": 30,
+   "step": 0.5,
+   "label": "Eaves height (shed, m)"
+  },
+  "color": {
+   "value": "#d8d4ca",
+   "color": true,
+   "label": "Walls"
+  }
+ },
+ "hooks": {
+  "let": {
+   "X": "=$width/2",
+   "Z": "=$depth/2",
+   "Ho": "=$floors*3.5",
+   "wall": {
+    "@make": "hexToRgb",
+    "args": [
+     "$color"
+    ]
+   },
+   "roof": {
+    "@make": "hexToRgb",
+    "args": [
+     "#7d8a94"
+    ]
+   },
+   "door": {
+    "@make": "hexToRgb",
+    "args": [
+     "#4f5a62"
+    ]
+   }
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "when": {
+     "param": "style",
+     "is": "office"
+    },
+    "note": "the offices: the walls, hollow",
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "=-$X",
+       0,
+       "=-$Z"
+      ],
+      "max": [
+       "$X",
+       "$Ho",
+       "$Z"
+      ],
+      "material": "plaster",
+      "color": "$wall",
+      "anchored": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=-$X+1",
+       0,
+       "=-$Z+1"
+      ],
+      "max": [
+       "=$X-1",
+       "=$Ho-1",
+       "=$Z-1"
+      ],
+      "mode": "carve"
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "when": {
+     "param": "style",
+     "is": "office"
+    },
+    "note": "a window band a floor",
+    "repeat": {
+     "as": "f",
+     "from": 0,
+     "while": {
+      "test": "=$f-$floors",
+      "below": 0
+     },
+     "let": {
+      "y": "=$f*3.5+1.1"
+     }
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=-$X",
+      "$y",
+      "=-$Z"
+     ],
+     "max": [
+      "$X",
+      "=$y+1.4",
+      "$Z"
+     ],
+     "material": "glass",
+     "color": [
+      0.15,
+      0.22,
+      0.28
+     ],
+     "anchored": true,
+     "mode": "replace"
+    }
+   },
+   {
+    "into": "prims",
+    "when": {
+     "param": "style",
+     "is": "office"
+    },
+    "note": "the roof",
+    "item": {
+     "shape": "box",
+     "min": [
+      "=-$X",
+      "$Ho",
+      "=-$Z"
+     ],
+     "max": [
+      "$X",
+      "=$Ho+0.6",
+      "$Z"
+     ],
+     "material": "concrete",
+     "color": [
+      0.5,
+      0.5,
+      0.5
+     ],
+     "anchored": true
+    }
+   },
+   {
+    "into": "prims",
+    "unless": {
+     "param": "style",
+     "is": "office"
+    },
+    "note": "the shed: its cladding, hollow, the low gable",
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "=-$X",
+       0,
+       "=-$Z"
+      ],
+      "max": [
+       "$X",
+       "$height",
+       "$Z"
+      ],
+      "material": "steel",
+      "color": "$wall",
+      "anchored": true,
+      "variation": 0.04
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=-$X+1",
+       0,
+       "=-$Z+1"
+      ],
+      "max": [
+       "=$X-1",
+       "=$height-1",
+       "=$Z-1"
+      ],
+      "mode": "carve"
+     },
+     {
+      "shape": "gable",
+      "x0": "=-$X",
+      "x1": "$X",
+      "y0": "$height",
+      "half": "=$Z+0.3",
+      "rise": 2.5,
+      "shell": 1,
+      "material": "steel",
+      "color": "$roof",
+      "anchored": true,
+      "variation": 0.04
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "unless": {
+     "param": "style",
+     "is": "office"
+    },
+    "note": "the roller doors along its side",
+    "repeat": {
+     "as": "x",
+     "from": "=-$X+4",
+     "step": 8,
+     "while": {
+      "test": "=$x-($X-4)",
+      "below": 0
+     }
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "$x",
+      0,
+      "=$Z-0.2"
+     ],
+     "max": [
+      "=$x+4.5",
+      4.5,
+      "=$Z+0.05"
+     ],
+     "material": "steel",
+     "color": "$door",
+     "anchored": true,
+     "variation": 0.04
+    }
+   }
+  ]
+ }
+}

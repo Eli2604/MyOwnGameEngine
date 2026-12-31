@@ -6,7 +6,7 @@ import RULES from '../files/rules/coverings.json' with { type: 'json' };
  * vane's smooth surface, preening, shaking the water off); a duck fastest of all with the water (its preen oil:
  * the water beads and runs off, little soaks in). Fur is the old behaviour (its entry all 1 and 0).
  *
- *   coveringOf(S, name)   a species (models/animal.js SPECIES entry, passed in) → 'fur' | 'feathers' | 'waterfowl'
+ *   coveringOf(S, name)   a species (library/models/animal.json SPECIES entry, passed in) → 'fur' | 'feathers' | 'waterfowl'
  *   shedOf(covering)      → { dry, soak, flake, preen, stain } (fur's for an unknown one)
  *
  * Used by sim/bodyWeather.js stepCreatureWeather (its one value: st.covering) and sim/coatTrace.js feedCoat (its

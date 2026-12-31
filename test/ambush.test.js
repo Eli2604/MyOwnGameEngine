@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ambushSpots, inZone, springWanted, startAmbush, stepAmbush, ambushOn } from '../src/ai/ambush.js';
 import { squadPreset } from '../src/ai/squadSkills.js';
-import squadModel from '../src/models/squad.js';
+const squadModel = (await import('../src/models/fileModel.js')).fileModel('squad');
 
 /** A minimal team for the ambush: its men, its host (stone thrown, said, events). */
 function team({ squadSkills = null, lure = 'auto', spring = 'half', skills } = {}) {

@@ -1,0 +1,272 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "deadWood",
+ "label": "Dead wood (fallen log, stump)",
+ "about": "Dead wood on a forest floor (PLAN3 BP): a fallen log, half sunk in the litter, or a broken-off stump, of dry, rotting wood (it catches easily and burns), mossy the more it has decayed. Scattered under the trees by the vegetation (models/vegetation.js `deadWood`) or put by hand; the ground cover (sim/groundCover.js) grows mushrooms on it and by it: honey fungus in clusters on its top, brackets on its sides. Its splinters, roots, bend and branch stubs are its seed's Park–Miller draws.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5)."
+ },
+ "params": {
+  "kind": {
+   "value": "log",
+   "options": [
+    "log",
+    "stump"
+   ],
+   "label": "Kind"
+  },
+  "length": {
+   "value": 2.5,
+   "min": 0.2,
+   "max": 8,
+   "step": 0.05,
+   "label": "Length (a stump: its height) (m)"
+  },
+  "radius": {
+   "value": 0.18,
+   "min": 0.05,
+   "max": 0.8,
+   "step": 0.01,
+   "label": "Radius (m)"
+  },
+  "decay": {
+   "value": 0.6,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "Decay (0 fresh .. 1 soft, mossy)"
+  },
+  "seed": {
+   "value": 1,
+   "min": 1,
+   "max": 9999,
+   "step": 1,
+   "label": "Seed"
+  }
+ },
+ "hooks": {
+  "let": {
+   "r": {
+    "@make": "parkMiller",
+    "args": [
+     "=$seed*7919+3",
+     8
+    ]
+   },
+   "R": "$radius",
+   "d": "$decay",
+   "col": [
+    "=0.36-0.12*$d",
+    "=0.3-0.02*$d",
+    "=0.22-0.06*$d"
+   ],
+   "wm": "=0.12+0.45*$d",
+   "H": "$length",
+   "L": "$length",
+   "bend": "=($r0-0.5)*0.3"
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "when": {
+     "param": "kind",
+     "is": "stump"
+    },
+    "item": {
+     "shape": "cylinder",
+     "a": [
+      0,
+      -0.05,
+      0
+     ],
+     "b": [
+      0,
+      "$H",
+      0
+     ],
+     "r": "$R",
+     "material": "deadWood",
+     "color": "$col",
+     "variation": 0.2,
+     "moisture": "$wm"
+    }
+   },
+   {
+    "into": "prims",
+    "when": {
+     "param": "kind",
+     "is": "stump"
+    },
+    "repeat": {
+     "as": "k",
+     "count": 2
+    },
+    "let": {
+     "ra": {
+      "@pick": "=2*$k",
+      "from": "$r"
+     },
+     "rb": {
+      "@pick": "=2*$k+1",
+      "from": "$r"
+     },
+     "a": "=$ra*pi*2",
+     "o0": "=cos($a)*$R*0.5",
+     "o2": "=sin($a)*$R*0.5"
+    },
+    "item": {
+     "shape": "capsule",
+     "a": [
+      "$o0",
+      "$H",
+      "$o2"
+     ],
+     "b": [
+      "=$o0*0.8",
+      "=$H+$R*(0.6+$rb)",
+      "=$o2*0.8"
+     ],
+     "r": "=$R*0.25",
+     "material": "deadWood",
+     "color": "$col",
+     "variation": 0.2,
+     "moisture": "$wm"
+    }
+   },
+   {
+    "into": "prims",
+    "when": {
+     "param": "kind",
+     "is": "stump"
+    },
+    "repeat": {
+     "as": "k",
+     "count": 4
+    },
+    "let": {
+     "rk": {
+      "@pick": "=4+$k",
+      "from": "$r"
+     },
+     "a": "=$k/4*pi*2+$rk"
+    },
+    "item": {
+     "shape": "capsule",
+     "a": [
+      0,
+      0.05,
+      0
+     ],
+     "b": [
+      "=cos($a)*$R*2",
+      -0.02,
+      "=sin($a)*$R*2"
+     ],
+     "r": "=$R*0.35",
+     "material": "deadWood",
+     "color": "$col",
+     "variation": 0.2,
+     "moisture": "$wm"
+    }
+   },
+   {
+    "into": "prims",
+    "unless": {
+     "param": "kind",
+     "is": "stump"
+    },
+    "items": [
+     {
+      "shape": "capsule",
+      "a": [
+       "=-$L/2",
+       "=$R*0.65",
+       0
+      ],
+      "b": [
+       0,
+       "=$R*0.62",
+       "$bend"
+      ],
+      "r": "$R",
+      "material": "deadWood",
+      "color": "$col",
+      "variation": 0.2,
+      "moisture": "$wm"
+     },
+     {
+      "shape": "capsule",
+      "a": [
+       0,
+       "=$R*0.62",
+       "$bend"
+      ],
+      "b": [
+       "=$L/2",
+       "=$R*0.5",
+       0
+      ],
+      "r": "=$R*0.8",
+      "material": "deadWood",
+      "color": "$col",
+      "variation": 0.2,
+      "moisture": "$wm"
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "unless": {
+     "param": "kind",
+     "is": "stump"
+    },
+    "repeat": {
+     "as": "k",
+     "count": 2
+    },
+    "let": {
+     "rx": {
+      "@pick": "=1+2*$k",
+      "from": "$r"
+     },
+     "ra": {
+      "@pick": "=2+2*$k",
+      "from": "$r"
+     },
+     "x": "=($rx-0.5)*$L*0.7",
+     "a": "=$ra*pi"
+    },
+    "item": {
+     "shape": "capsule",
+     "a": [
+      "$x",
+      "=$R*0.9",
+      0
+     ],
+     "b": [
+      "=$x+0.1",
+      "=$R*0.9+sin($a)*0.35",
+      "=cos($a)*0.35"
+     ],
+     "r": "=max(0.03,$R*0.22)",
+     "material": "deadWood",
+     "color": "$col",
+     "variation": 0.2,
+     "moisture": "$wm"
+    }
+   },
+   {
+    "into": "deadWood",
+    "value": {
+     "kind": "$kind",
+     "length": "$length",
+     "radius": "$radius",
+     "decay": "$decay",
+     "seed": "$seed"
+    }
+   }
+  ]
+ }
+}

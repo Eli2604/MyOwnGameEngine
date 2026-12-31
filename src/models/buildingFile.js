@@ -56,7 +56,7 @@
  *   loadBuildingFiles(ids)             read before a scene is built (the browser; node reads them when asked)
  *   BUILDING_FILES                     the files the world's buildings are (main.js reads them at start)
  *   ENTRY_FILES, objectEntry(id)       files whose entry alone a model reads (not their mesh: the scanned statue's solid
- *                                      cells, models/statue.js); read with the buildings (node: from the disk when asked)
+ *                                      cells, library/models/statue.json); read with the buildings (node: from the disk when asked)
  *   registerBuildingFile(id, entry, files)  a file kept in memory (the house generator's: models/houseGenerator.js)
  *   buildingRig(id), buildingIgnite(id, ctx)  its entry (its layout); where its fire starts (its `ignite` point)
  *   buildingPoints(id, type, ctx)      its layout's points of a type, in its maker's frame (its `origin` taken off)
@@ -80,7 +80,7 @@ const MEMO = voxelMemo(VOXELS.memoCells);
 /** The harbour village's houses (models/villageHousePlan.js VILLAGE_HOUSES; their drawing in them: buildingDrawing). */
 export const VILLAGE_HOUSE_FILES = ['buildings/village/square-tiles', 'buildings/village/square-thatch', 'buildings/village/square-shingles', 'buildings/village/square-timber', 'buildings/village/harbour-office', 'buildings/village/range-farmhouse', 'buildings/village/spell-hall-house', 'buildings/stone-house', 'buildings/cottage'];
 export const HOUSE_FILES = ['buildings/houses/house', 'buildings/houses/timber-house', 'buildings/houses/garden-house', 'buildings/houses/range-house', 'buildings/houses/cottage'];
-/** The docks' files: the quay's points (models/docks.js DOCKS_FILE), the pieces the yard draws (DOCK_PIECE_FILES) and the brow's shapes (BROW_FILE). */
+/** The docks' files: the quay's points (models/docksLayout.js DOCKS_FILE), the pieces the yard draws (DOCK_PIECE_FILES) and the brow's shapes (BROW_FILE). */
 export const DOCKS_FILES = ['buildings/docks/quay', 'buildings/docks/spar', 'buildings/docks/cart', 'buildings/docks/sheers', 'buildings/docks/stage', 'buildings/docks/hawser', 'buildings/docks/brow', 'ships/boats/dock-launch'];
 /** The village's props (models/villageProp.js VILLAGE_PROP_FILES; their pieces read with them; PLAN3 HN). */
 export const PROP_FILES = ['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'hive', 'dung'].map((k) => `props/village/${k}`);
@@ -91,7 +91,7 @@ export const WATER_FILES = ['spout', 'hose-jet', 'sluice-gate', 'reservoir', 'wa
 /** The buildings the scenes place from their files (read before a scene is built: main.js). */
 export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES, ...VILLAGE_HOUSE_FILES, ...DOCKS_FILES, ...PROP_FILES, 'props/lights/bronze-brazier', ...CAMP_FILES, 'buildings/furnished-house', 'buildings/office-block', 'ships/ships/carrier-deck', ...WATER_FILES, ...PRIM_FILES];
 
-/** The files whose entry alone a model reads (their mesh not wanted: the scanned statue's solid cells, models/statue.js). */
+/** The files whose entry alone a model reads (their mesh not wanted: the scanned statue's solid cells, library/models/statue.json). */
 export const ENTRY_FILES = ['scans/gothic-statue'];
 
 const FILES = new Map(); // id → { entry, mesh }

@@ -1,0 +1,31 @@
+{
+ "about": "The land files (FEAT-200 stage 7): written by tools/authoring/landFiles.mjs from the lands’ generators (tools/authoring/lands/), read by src/files/landFiles.js. Not edited by hand. Format: docs/engine/world/models.md (Land files).",
+ "files": [
+  "beach/0b8f8917-h25",
+  "beach/15313660-h25",
+  "beach/3e5e9650-h50",
+  "beach/5a2d3cad-h25",
+  "beach/ab10ab77-h25",
+  "campIsland/86666f52-h50",
+  "campIsland/eea53fc6-h50",
+  "fantasyLand/1813bfe2-h30",
+  "fantasyLand/31145ede-h25",
+  "fantasyLand/35b4ef17-h25",
+  "fantasyLand/38de97b8-h50",
+  "fantasyLand/61f523fa-h50",
+  "fantasyLand/92291373-h25",
+  "fantasyLand/a1a1a050-h4",
+  "fantasyLand/a7278b2b-h20",
+  "fantasyLand/c2e1ff2e-h25",
+  "fantasyLand/dd79431b-h25",
+  "island/2f67cf5e-h25",
+  "island/38407d4f-h40",
+  "island/753fd4d9-h10",
+  "island/8787e792-h40",
+  "island/e87ff406-h8",
+  "seaRocks/9fe5639d-h50",
+  "seaRocks/bc6702e9-h50",
+  "wreckCoast/6a4e1cc0-h50",
+  "wreckCoast/965805a4-h50"
+ ]
+}

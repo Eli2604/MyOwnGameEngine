@@ -3,7 +3,7 @@
  * scene (scripts/islandsFromPlace.mjs's, an ordinary scene file: a world of places) given its people, objects, groups
  * and storyline, all of them data the engine's own systems read: the people made from pictures as walkers with their
  * agents (models/clothWorks.js clothWalker: his shell drawn as himself), the library's objects (imported), the groups'
- * files placed (models/agentGroup.js, their behaviour graphs with them), the camp and the pasture as terrain areas
+ * files placed (library/models/agentGroup.json, their behaviour graphs with them), the camp and the pasture as terrain areas
  * (a home set-up file's camp), the Story's storyline with its places filled in, the walk-in start. Nothing here makes
  * a model: it only finds where things go on the scene's own ground (each zone's terrain layer) and writes the records.
  * Every number from src/files/rules/movieScene.json. Pure: no DOM, no node.

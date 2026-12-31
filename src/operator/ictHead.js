@@ -428,6 +428,13 @@ export function ictShapeSpec(D) {
 export function ictHeadShape(D, H, face, ctx = {}) {
   const V = ictShapeValues(face, ctx);
   if (!Object.keys(V).length) return H;
+  return deformHead(H, { ...ictShapeSpec(D), anchors: ictAnchors(D, H) }, V);
+}
+/**
+ * The landmarks the region moves are pulled from, where they are on head-local positions H: each eyeball's middle (its
+ * box's: [his right's, his left's]), the chin, the nose's tip, the bridge (FEAT-476: operator/faceMarksFig.js's swelling too).
+ */
+export function ictAnchors(D, H) {
   const S = ictShapeSpec(D), L = D.landmarks ?? ICT_LANDMARKS;
   const eye = S.eyes.map(([s, c]) => {
     const a = [Infinity, Infinity, Infinity], b = [-Infinity, -Infinity, -Infinity];
@@ -435,8 +442,7 @@ export function ictHeadShape(D, H, face, ctx = {}) {
     return a.map((v, k) => (v + b[k]) / 2);
   });
   const at = (i) => [H[i * 3], H[i * 3 + 1], H[i * 3 + 2]];
-  const anchors = { eye, chin: at(L.chin), noseTip: at(L.noseTip), bridge: at(L.bridge) };
-  return deformHead(H, { ...S, anchors }, V);
+  return { eye, chin: at(L.chin), noseTip: at(L.noseTip), bridge: at(L.bridge) };
 }
 
 /**
@@ -1297,6 +1303,8 @@ export class IctHead {
     this.faceKey = ictFaceKey(face, ctx);
     // (FEAT-351: the neck's correctives made again for the new rest, operator/neckBend.js; rig.js makes them)
     this.neckBend = null;
+    // (FEAT-476: a mark's swelling made again on the new rest, operator/faceMarksFig.js faceSwellStep)
+    this.swell = null;
     return this;
   }
   /**
@@ -1365,6 +1373,7 @@ export class IctHead {
       nn.set(this.N0);
       this.neckBend?.reapply();
       this.skinCloth?.reapply(); // (FEAT-377: the skin as cloth, operator/headClothFig.js)
+      this.swell?.reapply(); // (FEAT-476: a mark's swelling, operator/faceMarksFig.js)
       this.weights.fill(0);
       this.mixes = 0;
       lo = 0;
@@ -1402,6 +1411,7 @@ export class IctHead {
         nn.set(this.N0);
         this.neckBend?.reapply();
         this.skinCloth?.reapply(); // (FEAT-377: the skin as cloth, operator/headClothFig.js)
+        this.swell?.reapply(); // (FEAT-476: a mark's swelling, operator/faceMarksFig.js)
         this.mix(W);
         lo = 0;
         hi = this.D.n - 1;

@@ -459,7 +459,7 @@ export class View {
     this.soldierFx = new SoldierFx(this.root); // laser designators' beams and dots, signal and illumination flares, glass breakers (render/soldierFx.js)
     this.laserR = new LaserRenderer(this.root); // the laser cutter's beam and sparks, charges on walls (sim/laserCutter.js, sim/acts.js)
     this.lampsR = new LampRenderer(this.root); // flood lights and alarms (sim/alarms.js)
-    this.sceneLights = new SceneLightRenderer(this.root); // scene lights (models/light.js)
+    this.sceneLights = new SceneLightRenderer(this.root); // scene lights (library/models/light.json)
     // every reflecting surface by its distance: planar close up, the probe nearer, the sky's map far off (render/reflections.js, PLAN3 EQ)
     this.reflections = new Reflections(this.renderer);
     this.surveilR = new SurveilRenderer(this.root, this); // security cameras, mirrors, the monitor wall's feeds (sim/surveil.js)
@@ -678,7 +678,7 @@ export class View {
     });
     plain('webs', 'litter', 'rainPuddles', 'undersea', 'cenoteR', 'windowsR', 'glassLight', 'fogBanks', 'lampsR', 'sceneLights', 'surveilR', 'commandWallR', 'laserR', 'soldierFx', 'catapultR', 'flowersR', 'treeDetailR');
     R.add('coverR', { dispose: () => this.coverR?.dispose?.() }, { setWorld: (w) => (this.coverR ??= new GroundCoverRenderer(this.root, this.trees.windU, this.preset)).setWorld(w) });
-    // a shore's marram tufts, wrack and shells (render/shore.js; models/beach.js beachShore)
+    // a shore's marram tufts, wrack and shells (render/shore.js; tools/authoring/lands/beach.js beachShore)
     R.add('shoreR', { dispose: () => this.shoreR?.dispose?.() }, {
       setWorld: (w) => {
         if (!(w?.shore || this.shoreR)) return;

@@ -468,8 +468,33 @@ for the whole building (every storey, roofed, from outside). An object made by i
 prop's layout with parameters) is built from its layout's shapes (`designedModel`). An animal head (FEAT-354,
 WP-DOGTHUMB: an entry's `animalHead`, `objects/animalHead.js`, such as `anatomy/animal-heads/dog`) is built as
 human.html builds it (`animalHeadModel`: `models/dogHead.js` `loadDogHead`, its sculpt's masses or its own model file,
-in the apes' coat; the cloth preset `src/files/rules/headCloth.json` `presets[animalHead.cloth]`). The human heads, teeth, tongues, outfits
-and the figure made by their design are not built by the picture page yet (the dialog draws what it can live).
+in the apes' coat; the cloth preset `src/files/rules/headCloth.json` `presets[animalHead.cloth]`).
+
+The other objects made by their design with no model file are built as human.html builds them (FEAT-270, FEAT-303,
+WP-DESIGNTHUMBS: `editor/designedThumb.js` `designedPlan` says what to build for an entry, a node-testable plan;
+`designedScene` builds it in the browser), framed so the whole of it shows; the numbers are
+`src/files/rules/objectThumbs.json` `designed`:
+
+- **A head preset** (`anatomy/heads/<id>`): the bare figure (human.html's man, no person drawn over him) with that head
+  (`looks.face.head`), the sex's body, sex and hair as human.html's Head choice gives them
+  (`src/files/rules/humanHeads.json` male, female); his head framed (`operator/anatomyLayers.js` `anatomyRegionBox`
+  'head'), from his front's side. **The ICT head** (`anatomy/heads/ict-face`): the one size fits all head, framed so.
+- **A teeth set** (`anatomy/teeth/<id>`): the figure with it (`looks.face.teeth`), his mouth held open (`designed.mouth.teeth`,
+  as human.html's `&teeth=<id>&jaw=0.8`); **a tongue set** (`anatomy/tongues/<id>`): with it (`looks.face.tongue`), the
+  tongue out (`designed.mouth.tongue`). The mouth is framed from the front: a small box round the head joint plus
+  `designed.frames.mouth.at` in the head's frame.
+- **An outfit** (`kit/outfits/<id>`): the bare figure dressed in it for the rules' seed (`ui/humanLabUx.js` `outfitFor`, as
+  human.html's `&outfit=<id>`); **the figure** (`creatures/humans/human`): the bare body. The whole figure framed
+  (`anatomyRegionBox` 'whole', its pad all round).
+- **The water wheel** (`props/water/water-wheel`): the wheel as `render/waterworks.js` draws it (`models/wheelDrawn.js`
+  `wheelShapes` from its parameters' defaults and its entry's `wheel` block, the paddles its model file's default), its
+  axle, standing on the ground.
+- **The frigate's cabin light** (`ships/parts/frigate-cabin-light`): the great cabin's gallery lights
+  (`render/frigateHull.js`), her palette's cabin glass lit as at night and gilt mullions.
+
+A figure is stepped a frame at a time until his head, hair and clothes are in (`designed.settle`), then pictured and
+let go. `test/designedThumbs.test.js` checks every such object has a plan or its layout's shapes and how each is framed;
+`test/libraryThumbs.test.js` then requires their pictures like any other's.
 
 - **The bake**: `node scripts/objectThumbs.mjs` starts a dev server (or uses `--url`), opens
   `tools/objectThumbs.html` in a headless Edge (its own profile under %TEMP%, closed and removed at the end) and
