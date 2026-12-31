@@ -781,10 +781,14 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## Pictures of the objects made by their design (FEAT-270, FEAT-303, WP-DESIGNTHUMBS)
 
-- **A teeth set's or tongue set's picture is framed by a fixed place on the head** (src/files/rules/objectThumbs.json
-  `designed.frames.mouth.at`: the head joint plus a few cm up and forward, in the head's frame), not by the mouth's own
-  mesh: a head preset whose mouth sits elsewhere would be framed off centre. The bake's pictures show it; the numbers
-  are in the rules.
+- **A teeth set's or tongue set's picture is framed on the lips, not the teeth's own bounds** (WP-DESIGNTHUMBS2:
+  editor/designedThumb.js mouthBox, the ICT head's lip landmarks as posed): the teeth are placed by the head's shader
+  (operator/faceTeeth.js), so no CPU bounds of them are at hand; a long tongue (the chameleon's, the frog's) may reach past
+  the tongue frame (src/files/rules/objectThumbs.json `designed.frames.tongue` half, shift). With no ICT head shown in
+  time, the frame falls back to a fixed place on the head (`at`).
+- **A head, teeth or tongue picture shows the figure in a plain neutral top** (`designed.plain`), not bare-chested: the
+  bare body is drawn only under garments by patterns; with none he wears the soldier's painted clothes
+  (operator/clothFigure.js).
 - **The frigate's cabin light is pictured as its gallery lights alone** (three panes of her lit cabin glass and their
   gilt mullions, as render/frigateHull.js lays them), not the stern they sit in: the object is the light's schedule, it
   has no shape of its own.

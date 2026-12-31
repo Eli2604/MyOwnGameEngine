@@ -5,10 +5,16 @@
 // head, teeth and a tongue in the open mouth, an outfit on the bare figure, the wheel from its parameters, framed so the
 // whole thing shows. The figures are built in a browser (the bake: node scripts/objectThumbs.mjs --only <ids>); here
 // what is built and how it is framed.
+// WP-DESIGNTHUMBS2 (the lead's bake of the 50): the figure under a head, teeth or a tongue wore the soldier's painted
+// camouflage and held a boxer's guard (a fist before the face); an outfit's legs were camouflage (pictured before his
+// garments were in); the teeth were framed with the mouth at the bottom edge, the eyes shut; the cabin light's panes were
+// flat grey. Now: the plain dress and the arms down, an outfit's own garments alone, the face held neutral with the eyes open,
+// the mouth framed on its own landmarks, head and shoulders from the front, the panes lit.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { designedPlan, designedBuildable, frameRules, regionBox, grownBox, mouthAt, cabinLightPanes, DESIGNED } from '../src/editor/designedThumb.js';
+import { designedPlan, designedBuildable, frameRules, regionBox, grownBox, mouthAt, cabinLightPanes, DESIGNED, outfitGarments, pointsBox, unionBox, headShouldersBox, mouthBox, litGlass } from '../src/editor/designedThumb.js';
+import { dressFor, outfitDress } from '../src/people/kit/outfits.js';
 import { thumbFrame, THUMB_RULES } from '../src/editor/objectThumb.js';
 
 const LIB = new URL('../public/library/objects/', import.meta.url);
@@ -54,7 +60,7 @@ test('a teeth set is in his open mouth, a tongue set out of it, the mouth framed
   }
   for (const E of designed.filter((E) => E.design.from === 'tongueSet')) {
     const P = designedPlan(E);
-    assert.equal(P.frame, 'mouth');
+    assert.equal(P.frame, 'tongue');
     assert.equal(P.looks.face.tongue, E.id);
     assert.ok(P.pose.jaw >= 0.5 && P.pose.tOut >= 0.5, `${E.id}: the tongue out`);
   }
@@ -112,4 +118,96 @@ test('an object with a model file or no design has no plan', () => {
   assert.equal(designedPlan({ id: 'x', files: [{ name: 'a.glb' }] }), null);
   assert.equal(designedPlan({ id: 'x', design: { from: 'example' } }), null);
   assert.equal(designedBuildable({ id: 'x' }), false);
+});
+
+test('under a head, teeth, a tongue and as the figure: the plain dress (no outfit, no soldier\'s), the arms down, the eyes open', () => {
+  const plainT = DESIGNED.plain.g.map((g) => g.t);
+  assert.ok(plainT.length >= 1 && plainT.includes('tshirt'), 'a plain top');
+  const these = designed.filter((E) => ['headPreset', 'ictHead', 'teethSet', 'tongueSet', 'figure'].includes(E.design.from));
+  assert.ok(these.length >= 24, `${these.length}`);
+  for (const E of these) {
+    const P = designedPlan(E);
+    assert.deepEqual(P.outfit, { id: 'bare' }, `${E.id}: no outfit`);
+    assert.equal(P.garments, null, `${E.id}: no outfit garments`);
+    assert.deepEqual(P.looks.cloth.g.map((g) => g.t), plainT, `${E.id}: the plain dress only`);
+    assert.equal(P.arms, 'rest', `${E.id}: arms down`);
+    assert.equal(P.pose.lid, 0, `${E.id}: eyes open`);
+    assert.equal(P.pose.gx, 0);
+    assert.equal(P.pose.gy, 0);
+  }
+  // (a head preset's face at rest: the mouth shut, the brows and corners still)
+  const H = designedPlan(entryOf('anatomy/heads/female'));
+  for (const k of ['jaw', 'browIn', 'browOut', 'corner', 'lipUp', 'squint']) assert.equal(H.pose[k], 0, k);
+  // (teeth: the jaw open and the upper lip raised off them; a tongue out)
+  const T = designedPlan(entryOf('anatomy/teeth/vampire'));
+  assert.ok(T.pose.jaw >= 0.4 && T.pose.lipUp > 0.3, 'the lips parted off the teeth');
+  const U = designedPlan(entryOf('anatomy/tongues/dog'));
+  assert.ok(U.pose.tOut >= 0.8);
+  // (the plan's own copy: one plan changed leaves the rules)
+  T.looks.cloth.g[0].col = '#ff0000';
+  assert.notEqual(DESIGNED.plain.g[0].col, '#ff0000');
+});
+
+test('an outfit carries only its own garments: no plain dress, no soldier\'s pieces', () => {
+  const outfits = designed.filter((E) => E.design.from === 'outfit');
+  for (const E of outfits) {
+    const P = designedPlan(E);
+    assert.equal(P.looks.cloth, undefined, `${E.id}: his looks' clothes would win over the outfit's`);
+    assert.equal(P.arms, 'rest');
+    const want = (outfitDress(dressFor(E.id, DESIGNED.seed)).cloth?.g ?? []).map((g) => g.t);
+    assert.deepEqual(P.garments, want, E.id);
+    assert.deepEqual(outfitGarments(E), want);
+  }
+  const K = designedPlan(entryOf('kit/outfits/knight'));
+  assert.ok(K.garments.includes('trousers') && K.garments.includes('tabard'), K.garments.join());
+  assert.deepEqual(outfitGarments({ id: 'kit/outfits/no-such' }), []);
+});
+
+test('the mouth framed centred and close on its own landmarks; head and shoulders centred', () => {
+  const F = DESIGNED.frames.mouth;
+  const head = [0.02, 1.62, 0.01];
+  // (the lips as posed: top, bottom (the jaw open), the corners)
+  const pts = [[0.02, 1.555, 0.105], [0.02, 1.515, 0.1], [0.045, 1.535, 0.085], [-0.005, 1.535, 0.085]];
+  const b = mouthBox(pts, head, F);
+  const mid = [0.02, 1.535, 0.095];
+  const c = b.min.map((v, k) => (v + b.max[k]) / 2);
+  c.forEach((v, k) => assert.ok(Math.abs(v - mid[k] - (F.shift?.[k] ?? 0)) < 1e-9, `centred on the mouth (${k})`));
+  for (const p of pts) p.forEach((v, k) => assert.ok(v >= b.min[k] && v <= b.max[k], 'every landmark in the frame'));
+  // (close: the camera's target the mouth's centre, under 0.5 m off, from his front, nearly level)
+  const R = frameRules('mouth');
+  const f = thumbFrame(b, THUMB_RULES.width / THUMB_RULES.height, R);
+  f.target.forEach((v, k) => assert.ok(Math.abs(v - c[k]) < 1e-6, 'the camera on the mouth'));
+  assert.ok(f.distance < 0.5, `close (${f.distance.toFixed(2)} m)`);
+  assert.ok(f.position[2] > c[2] + 0.1, 'from his front');
+  // (a mouth wider than the least half: its own extent and pad)
+  const wide = mouthBox([[-0.06, 1.53, 0.09], [0.1, 1.53, 0.09]], head, F);
+  assert.ok(wide.max[0] - wide.min[0] >= 0.16 + 2 * F.pad - 1e-9);
+  // (not posed yet, or none: null, the head joint's offset then)
+  assert.equal(mouthBox(null, head, F), null);
+  assert.equal(mouthBox([[0, 0, 0]], head, F), null, 'far from the head joint');
+  // (the tongue's frame: lower and further out than the teeth's)
+  const T = mouthBox(pts, head, DESIGNED.frames.tongue);
+  assert.ok(T.min[1] < b.min[1] && T.max[2] > b.max[2]);
+  // (the framing's own numbers not passed on as the camera's)
+  for (const k of ['landmarks', 'shift', 'near', 'half', 'at', 'pad']) assert.equal(R[k], undefined, k);
+  // (head and shoulders: his head's region with his shoulders, centred on him, from the front)
+  const hb = { min: [-0.1, 1.42, -0.12], max: [0.1, 1.82, 0.12] };
+  const hs = headShouldersBox(hb, [[-0.18, 1.45, 0], [0.18, 1.45, 0]], DESIGNED.frames.head.pad);
+  assert.ok(Math.abs(hs.min[0] + hs.max[0]) < 1e-9, 'centred');
+  assert.ok(hs.max[1] === hb.max[1] && hs.min[0] < -0.18, 'the crown and the shoulders in');
+  const fh = thumbFrame(hs, THUMB_RULES.width / THUMB_RULES.height, frameRules('head'));
+  assert.ok(Math.abs(fh.position[0] - fh.target[0]) < 0.15 * fh.distance, 'face to camera');
+  assert.equal(pointsBox([]), null);
+  assert.deepEqual(unionBox(null, hb), hb);
+});
+
+test('the cabin light\'s panes lit: their glow at the night\'s intensity, solid', () => {
+  const C = designedPlan(entryOf('ships/parts/frigate-cabin-light'));
+  const o = litGlass({ transparent: true, opacity: 0.42, color: [0.5, 0.58, 0.58], emissive: 0xffb668, emissiveIntensity: 0.15 }, C);
+  assert.equal(o.emissiveIntensity, DESIGNED.cabinLight.lit);
+  assert.ok(o.emissiveIntensity > 1);
+  assert.equal(C.opaque, true);
+  assert.equal(o.transparent, false);
+  assert.equal(o.opacity, 1);
+  assert.equal(o.color, 0xffb668);
 });
