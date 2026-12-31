@@ -1019,7 +1019,9 @@ run stay on this machine (`runs/scriptrun4/`); the tests use shapes drawn by cod
   hold ended at 11 cm from the neck's axis at once, and on a slim woman the skin past it sank by millimetres: a ragged ring
   round the neck's base, its shading broken (`bodySculpt.js NECK_SEAM_R`, `bodySculpt.json neckSeam.r`: now eased out
   from 8 to 13 cm). The ICT neck's foot is fitted to the body's outline read smooth (`ictHead.js fitNeckToBody`:
-  `bodyProfile near`, not the nearest 1 cm row and 11° bin).
+  `bodyProfile near`, not the nearest 1 cm row and 11° bin); its foot, inside the body, is taken further in to
+  `bodyProfile inside` (as smooth, each grid point the least of its own and its eight neighbours, so never out of the
+  body's own rows and bins), eased in with the same weight so there is no step up it.
 - **The halter's knot.** The cord went round her neck 4 cm above the straps' tops and its ends floated between; it now sits
   lower (`garments.json gown.halter.cord.y`) and is tied at her nape: a knot over the cord and its two ends hanging 15 cm
   down her back, one panel like the bandana's (`clothPattern.js gownMade`; `gown.halter.knot`, `tails`).

@@ -720,6 +720,7 @@ export function bodyProfile(bodyPos, { y0 = 1.36, y1 = 1.52, dy = 0.01, nA = 32,
     const r = Math.hypot(x, z);
     if (r > R[j * nA + a]) R[j * nA + a] = r;
   }
+  let Lo = null;
   return { y0, dy, nY, nA, R, at(y, x, z) {
     const j = Math.round((y - y0) / dy);
     if (j < 0 || j >= nY) return -1;
@@ -728,18 +729,42 @@ export function bodyProfile(bodyPos, { y0 = 1.36, y1 = 1.52, dy = 0.01, nA = 32,
   },
   /** (the same, smooth: between the rows and the bins' middles, a missing one left out; -1 where all are) */
   near(y, x, z) {
+    return lerpGrid(R, y, x, z);
+  },
+  /**
+   * (FEAT-495, WP-SCRIPTRUN4) smooth like near and never out of at: between the rows and the bins' middles, each the least
+   * of it and its eight neighbours (the row and bin a point falls in always among them), so a fit to it stays inside the
+   * body's own surface
+   */
+  inside(y, x, z) {
+    if (!Lo) {
+      Lo = new Float32Array(nY * nA).fill(-1);
+      for (let j = 0; j < nY; j++)
+        for (let a = 0; a < nA; a++) {
+          let m = Infinity;
+          for (let dj = -1; dj <= 1; dj++)
+            for (let da = -1; da <= 1; da++) {
+              const jj = j + dj, r = jj < 0 || jj >= nY ? -1 : R[jj * nA + (((a + da) % nA) + nA) % nA];
+              if (r >= 0 && r < m) m = r;
+            }
+          if (m < Infinity) Lo[j * nA + a] = m;
+        }
+    }
+    return lerpGrid(Lo, y, x, z);
+  } };
+  function lerpGrid(G, y, x, z) {
     const fy = (y - y0) / dy, j0 = Math.floor(fy), ty = fy - j0;
     const fa = ((Math.atan2(x, z) / (2 * Math.PI) + 1) % 1) * nA - 0.5, a0 = Math.floor(fa), ta = fa - a0;
     let s = 0, w = 0;
     for (const [j, wy] of [[j0, 1 - ty], [j0 + 1, ty]]) {
       if (j < 0 || j >= nY) continue;
       for (const [a, wa] of [[a0, 1 - ta], [a0 + 1, ta]]) {
-        const r = R[j * nA + ((a % nA) + nA) % nA];
+        const r = G[j * nA + ((a % nA) + nA) % nA];
         if (r >= 0 && wy * wa > 0) (s += r * wy * wa), (w += wy * wa);
       }
     }
     return w > 1e-6 ? s / w : -1;
-  } };
+  }
 }
 /** The body's skin's material id (operator/shader.js: 1 skin; 0 the shirt's camo, 9 the shemagh): what of it the neck covers. */
 export const BODY_SKIN_ID = 1;
@@ -792,15 +817,15 @@ export function fitNeckToBody(P, skinEnd, prof, cover = null, H = null) {
     }
     const rb = rim(y, x, z);
     if (rb < 0) continue;
-    const r = Math.hypot(x, z), lim = rb - NECK_FOOT.inset;
-    if (r <= lim) continue;
+    // (the foot, hidden in the body, kept inside its own surface too (inside: as smooth, never out of at), taken in with w
+    // as the rest so no step up it; its rim over the top the smooth outline still)
+    const ri = prof.inside ? prof.inside(y, x, z) : -1;
+    const r = Math.hypot(x, z), lim = rb - NECK_FOOT.inset, more = ri >= 0 ? Math.max(0, rb - ri) : 0;
+    if (r <= lim - more) continue;
     const w = sm01((NECK_FOOT.top - y) / (NECK_FOOT.top - NECK_FOOT.full));
     // (where the body's top rounds into its cap, the neck no wider than its rim: no lip over it)
     const rr = rimTop(x, z), cap = rr < 0 ? Infinity : Math.max(lim, rr - NECK_FOOT.inset);
-    // (the foot, hidden in the body, kept inside its true surface too (prof.at, the read the body is drawn by): the smooth
-    // outline can stand a few mm out of it between rows and bins; held by w, so the visible seam above keeps the smooth one)
-    const ra = prof.near ? prof.at(y, x, z) : -1, limA = ra >= 0 ? Math.min(lim, ra - NECK_FOOT.inset) : lim;
-    const k = Math.min(r + w * (lim - r), r + w * (Math.min(r, limA) - r), cap) / r;
+    const k = (Math.min(r + w * (lim - r), cap) - w * more) / r;
     P[i * 3] = x * k;
     P[i * 3 + 2] = z * k;
     moved++;
