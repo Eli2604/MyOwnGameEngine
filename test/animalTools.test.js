@@ -135,7 +135,8 @@ test('814 the panel: a dog’s close-up row has its own regions; a person’s re
   assert.match(st, /if \(R\.layout === 'animal'\) return frameCreatureCloseUp\(R\)/);
   // (WP-ANIMALFIX: the maths in rig/closeUp.js creatureCloseUpFrame: its points and its sizes × its shoulder height)
   assert.match(st, /creatureCloseUpFrame\(named, R, \{ ground, front: front\.toArray\(\), size: S\.tall \?\? 1/);
-  assert.match(st, /const beast = \/\^\(dog\|sp\):\/\.test/);
+  // (WP-RIGCLOSEUP: the way by the pick, rig/rigItems.js closeUpRouteOf: dog: and sp: the workbench's)
+  assert.match(st, /const beast = route === 'beast';/);
 });
 
 /* ---------------- 852: hooves on cattle, sheep, goats, boars ---------------- */

@@ -4005,6 +4005,12 @@ export const CHECKS = {
         'Open `/?mode=rig&pick=cr:gorilla&closeUp=animalHead`: the gorilla stands in (not Soldier 1) framed on its head; the same for `cr:chimpanzee`, `cr:macaque`, `cr:capuchin` and `cr:langur`.',
         'Back off with the mouse wheel past the close rung: the plain eyes again where they were, no jump.'],
       answer: 'Do the eyes now read whole close up (iris, pupil, glossy dome) on the big cats, the hoofed animals and the birds? Do they stand out of the head about right, or too far (bug-eyed) or not enough? Is the eagle\'s cere right?', state: 'waiting' },
+    { wp: 'WP-RIGCLOSEUP', title: 'The animals\' and creatures\' close-up links open the head close-up again, nothing drawn over the face', link: '/?mode=rig&pick=sp:horse&closeUp=animalHead',
+      steps: ['Open the link: the horse\'s head framed close (the right pane\'s Close-up row on Head), no hit-zone boxes, bone markers or bounds box over it, no clip timeline or Force box along the bottom. The same for `sp:deer`, `sp:cattle`, `sp:goat`, `sp:sheep`, `sp:fox`, `sp:boar`, `sp:elephant`, `sp:tiger`, `sp:eagle` and `dog:shepherd` with `closeUp=animalHead`.',
+        'Open `/?mode=rig&pick=cr:gorilla&closeUp=animalHead`: the gorilla (not Soldier 1) framed on its head with its face clear: no hit-zone boxes, joint markers or green bounds box, no timeline or Force box. The same for `cr:chimpanzee` and `cr:macaque`.',
+        'In either close-up turn on Hit damage › Damage on click (or open Skeleton & IK, or the hit zones): the outlines come back; turn it off: hidden again.',
+        'Open `/?mode=rig&closeUp=face`: a person\'s face close-up as before, the outlines hidden.'],
+      answer: 'Do all the close-up links open on the head with the face clear? Should the bottom strip (clip timeline, Force box) stay hidden in an animal\'s close-up, or come back?', state: 'waiting' },
   ],
   // ---- cloth over a picture's TRELLIS shell (WP-SHELLCLOTH, round 407)
   'FEAT-472': [
