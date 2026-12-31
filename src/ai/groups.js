@@ -18,6 +18,8 @@ import FLEET_RULES from '../files/rules/fleets.json' with { type: 'json' };
 import { duplicateRecord } from '../files/duplicate.js';
 import { normalizeFlow } from './groupFlow.js';
 import { normalizeArena } from './groupArena.js';
+// (a member's own animal on a leash or free: FEAT-481)
+import { normalizeMemberCompanion, withMemberCompanion } from './animalLink.js';
 
 /**
  * Groups of agents (the top bar's 👥 Groups module: editor/editor.js, src/editor/groups/): named groups,
@@ -294,7 +296,7 @@ function normalizeMember(m, depth = 0) {
       ...(Number.isFinite(+m.seed) && m.seed !== null && m.seed !== '' ? { seed: Math.round(+m.seed) } : {}),
     };
   }
-  if (typeof m.agent === 'string' && m.agent) return { agent: m.agent.slice(0, 40), count: Math.round(clamp(m.count, 1, 24, 1)), ...(m.agentDef ? { agentDef: normalizeAgent(m.agentDef) } : {}) };
+  if (typeof m.agent === 'string' && m.agent) return { agent: m.agent.slice(0, 40), count: Math.round(clamp(m.count, 1, 24, 1)), ...(m.agentDef ? { agentDef: normalizeAgent(m.agentDef) } : {}), ...normalizeMemberCompanion(m) };
   if (GROUP_SPECIES[m.species]) return { species: m.species, count: Math.round(clamp(m.count, 1, 200, 1)) };
   // (a 📦 library object, rigged: its id, its rig file 'file' or 'file#rig' (rig/rigFiles.js), its name to show)
   if (typeof m.object === 'string' && m.object) return { object: m.object.slice(0, 80), count: Math.round(clamp(m.count, 1, 200, 1)), ...(typeof m.rig === 'string' && m.rig ? { rig: m.rig.slice(0, 80) } : {}), ...(m.label ? { label: String(m.label).slice(0, 60) } : {}) };
@@ -405,7 +407,8 @@ export function memberList(g, lib = []) {
     if (m.agent) {
       const A = m.agentDef ?? lib.find((a) => a.name === m.agent);
       if (!A) continue;
-      const a = normalizeAgent(A);
+      // (the entry's own animal over its agent's: on a leash or free, FEAT-481 ai/animalLink.js)
+      const a = withMemberCompanion(normalizeAgent(A), m);
       const as = a.kind === 'human' ? 'man' : a.kind;
       for (let k = 0; k < m.count; k++) out.push({ as, agent: a, ...(a.kind === 'animal' ? { ref: a.animal.species } : a.kind === 'dog' ? { ref: a.dog.breed } : {}) });
     } else if (m.object) {

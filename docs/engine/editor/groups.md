@@ -72,7 +72,12 @@ does, the cause is in the fire team's figures in the page (their programs or the
   in, nested to `depth.max` of src/files/rules/fleets.json) or **a vessel with her crew** (`{ vessel: 'frigate' |
   'submarine', crew, name, faction, seed }`, her crew a crew group by id or name or written in; none: her own
   fifty). `memberList` leaves both out (they are not men of the group: old readers see what they saw);
-  `subUnits(g, groups)` lists them; placed, a fleet's vessels go in line ahead (`groupVehicles`: each frigate
+  `subUnits(g, groups)` lists them. A man's entry may carry **its own animal** (FEAT-481: `companion`, over his
+  agent's; `null` none at all): right-click the member, *Animal: on a leash*, *running free*, *at heel*, *No animal*,
+  *His agent's own animal* (ai/animalLink.js `setMemberCompanion`: his run split round him, merged again when they are
+  alike; the list marks it 🦮 or 🐕); `memberList` gives his agent with it, the man spawned with it
+  ([an animal tied to a person](../creatures/land-animals.md#an-animal-tied-to-a-person-on-a-leash-or-running-free-feat-481)).
+  Placed, a fleet's vessels go in line ahead (`groupVehicles`: each frigate
   tagged `fleet`, `fleetSlot`, the first with the fleet's group as `fleetDef`). Their chain of command, orders and
   morale: [groups of groups and fleets](../people/squad-tactics.md#groups-of-groups-and-fleets);
 - its **formation** (`FORMATIONS`, `formationSlots`): a line, a wedge, a column, a circle, a loose herd, a flock
