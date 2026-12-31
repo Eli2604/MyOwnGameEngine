@@ -58,21 +58,27 @@ export async function fileHouseDrawing(id) {
 const POS = 1e-3; // metres: the model pipeline's 16-bit step and its millimetre
 const TINT = 2e-4; // the drawing point's tints kept to 1e-4
 const NRM = Math.cos((3 * Math.PI) / 180);
-const FAR = Math.cos((45 * Math.PI) / 180);
+const CREASE = Math.PI / 5; // the file's drawing's crease (render/villageKit.js partsFromDrawing: 36°)
+const TIPPED = 0.02; // the share of corners whose crease the quantisation may tip (three's crease joins corners by a 1 cm hash)
 const v3 = (A, i) => new THREE.Vector3(A[i * 3], A[i * 3 + 1], A[i * 3 + 2]);
 
 /**
  * Two drawings of a house compared mesh by mesh (a the old code's, b the file's): their meshes in order (merged by
  * material and detail, then instanced by shape), each one's material, shadows, vertex count, positions (within POS),
  * colours (the parts' tints), glow; an instanced one's shape (its triangles, wherever the file put them in order) and
- * every instance's place, turn, size and tint. The normals: the file's drawing creases its triangles (render/villageKit.js
- * partsFromDrawing, at 36°) where the code smoothed some (its rods, pots, gutters, thatch, pantiles' rolls): held to the
- * old triangles creased the same way (98 % of corners within 3°: a face pair near 36° may go either way after the
- * quantisation) and to the old normals within 45° (known-limitations.md). → { bad: [what differs], stats }.
+ * every instance's place, turn, size and tint. The normals, like with like: the file's drawing creases each part's
+ * triangles at 36° (render/villageKit.js partsFromDrawing), so every corner is held within 3° to the old part's triangles
+ * creased so; or, at no more than TIPPED of the corners, to the same triangles as the file keeps them (within its 0.1 mm
+ * quantisation): three's toCreasedNormals joins a corner's faces by its position rounded to the centimetre, and a corner
+ * that close to a rounding edge (a petal's, a hinge strap's) may join others after the quantisation. Where that is not the old normal is the
+ * old code's own shading, recorded in stats.byPart (the most degrees off the old normal, and off its face): its round
+ * things shown with facets (pipes, hinge pins, spars, the gutter: at most what the old normal was off its own face), the
+ * hard edges three's lathe and the thatch's grid smoothed over shown hard (the pots' rims, the thatch's eaves), the
+ * lumps it drew flat (leaves, petals, the mattress) shown smooth (known-limitations.md) → { bad: [what differs], stats }.
  */
 export function compareHouseDrawings(a, b, at = '') {
   const bad = [];
-  const st = { merged: 0, instanced: 0, corners: 0, creaseOk: 0, creaseAll: 0, smoothed: 0, maxPos: 0, instances: 0 };
+  const st = { merged: 0, instanced: 0, corners: 0, tipped: 0, maxPos: 0, instances: 0, byPart: {} };
   if (!a.parts || !b.parts) return { bad: [`${at}: not drawn (${!a.parts ? 'old' : 'file'})`], stats: st };
   if (b.meshes.length !== a.meshes.length) bad.push(`${at}: ${b.meshes.length} meshes, the old ${a.meshes.length}`);
   const n = Math.min(a.meshes.length, b.meshes.length);
@@ -86,7 +92,7 @@ export function compareHouseDrawings(a, b, at = '') {
     if (A.isInstancedMesh) compareInstanced(a, b, A, B, tag, bad, st);
     else compareMerged(a, A, B, tag, bad, st);
   }
-  if (st.creaseAll && st.creaseOk / st.creaseAll < 0.98) bad.push(`${at}: ${st.creaseAll - st.creaseOk} of ${st.creaseAll} corners' normals not the old triangles' creased`);
+  if (st.tipped > st.corners * TIPPED) bad.push(`${at}: ${st.tipped} of ${st.corners} corners' crease tipped by the quantisation (more than ${TIPPED * 100} %)`);
   return { bad, stats: st };
 }
 
@@ -104,27 +110,44 @@ function compareMerged(a, A, B, tag, bad, st) {
   if (!(dc <= TINT)) bad.push(`${tag}: tints ${dc} off`);
   const GA = A.geometry.attributes.aGlow.array, GB = B.geometry.attributes.aGlow.array;
   if (GA.some((v, i) => Math.abs(v - GB[i]) > 1e-4)) bad.push(`${tag}: its glow`);
-  // (the normals: each old part's triangles creased as the file's drawing creases them, and the old normals themselves)
+  // (the normals: each old part's triangles creased as the file's drawing creases them, a little either side of its angle)
   const NA = A.geometry.attributes.normal.array, NB = B.geometry.attributes.normal.array;
+  const deg = (d) => (Math.acos(Math.max(-1, Math.min(1, d))) * 180) / Math.PI;
   for (const p of a.parts.list) {
     if (p.mesh !== A || p.inst || !p.range?.[1]) continue;
     const [s, c] = p.range;
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(PA.slice(s * 3, (s + c) * 3), 3));
-    const want = toCreasedNormals(g, Math.PI / 5).attributes.normal.array;
+    const creased = (P) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(P.slice(s * 3, (s + c) * 3), 3));
+      return toCreasedNormals(g, CREASE).attributes.normal.array;
+    };
+    const lo = creased(PA), hi = creased(PB);
+    const rec = (st.byPart[p.name || p.mat] ??= { corners: 0, tipped: 0, offOld: 0, oldOffFace: 0 });
+    let miss = 0, worst = 0;
     for (let v = 0; v < c; v++) {
       const i = s + v;
-      const w = v3(want, v), o = v3(NA, i), m = v3(NB, i);
-      if (!(w.lengthSq() > 0.25 && m.lengthSq() > 0.25)) continue; // (a degenerate triangle's)
+      const m = v3(NB, i);
+      const t = i - ((i - s) % 3);
+      const F = v3(PA, t + 1).sub(v3(PA, t)).cross(v3(PA, t + 2).sub(v3(PA, t)));
+      if (!(m.lengthSq() > 0.25 && F.lengthSq() > 1e-14)) continue; // (a degenerate triangle's)
+      m.normalize();
+      F.normalize();
       st.corners++;
-      st.creaseAll++;
-      if (w.normalize().dot(m.clone().normalize()) >= NRM) st.creaseOk++;
+      rec.corners++;
+      const d = v3(lo, v).normalize().dot(m);
+      if (d < NRM) {
+        const q = v3(hi, v).normalize().dot(m);
+        if (q >= NRM) (st.tipped++, rec.tipped++);
+        else (miss++, (worst = Math.max(worst, deg(Math.max(d, q)))));
+      }
+      const o = v3(NA, i);
       if (o.lengthSq() > 0.25) {
-        const d = o.normalize().dot(m.normalize());
-        if (d < NRM) st.smoothed++;
-        if (d < FAR) bad.push(`${tag}: part ${p.name || p.mat} corner ${v}: its normal ${((Math.acos(Math.max(-1, Math.min(1, d))) * 180) / Math.PI).toFixed(1)}° off the old`);
+        o.normalize();
+        rec.offOld = Math.max(rec.offOld, deg(o.dot(m)));
+        rec.oldOffFace = Math.max(rec.oldOffFace, deg(o.dot(F)));
       }
     }
+    if (miss) bad.push(`${tag}: part ${p.name || p.mat}: ${miss} corners' normals not the old triangles creased (${worst.toFixed(1)}° off)`);
   }
 }
 

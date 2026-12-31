@@ -5,8 +5,8 @@
 // (as makeChurchParts.mjs reads the church). Here: every house file's stored layout is what the old code makes, to the
 // bit; each house drawn from its file is the old code's drawing mesh by mesh (its meshes in order, materials, shadows,
 // vertex counts, positions within the pipeline's quantisation, tints, glow; each instanced shape's triangles and every
-// tile's, shingle's and ridge piece's place, turn, size and tint; the normals the old triangles creased as the file's
-// drawing creases them, and within 45° of the old ones); and src/ builds no house in code.
+// tile's, shingle's and ridge piece's place, turn, size and tint; every corner's normal the old triangles creased at 36° as
+// the file's drawing creases them, at most 2 % of corners tipped by the quantisation); and src/ builds no house in code.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
