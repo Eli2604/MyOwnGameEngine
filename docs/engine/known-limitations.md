@@ -1703,6 +1703,23 @@ The field: [A corn field](world/terrain-and-vegetation.md#a-corn-field). Numbers
 - **The coarse level's built faces** are flat squares coloured as their voxel (no smoothing, no texture): a house seen
   from the next place keeps its shape and its colours, not its surface's relief.
 
+## The Fantasy isle's frames after a crossing (ENG-122, WP-ISLEFRAMES)
+
+- **Measured in node only**: the boats' cost, the draws and the queries are counted in node (test/isleFrames.test.js,
+  the whole view on a stand-in GL); the browser's frame times on the laptop are the lead's to take.
+- **A boat warmed for its usual state only**: its rest and tuning are worked out ahead with nobody aboard and with its
+  whole crew aboard (78 kg each, seated as seatCrew seats them), on sea water. A boat that comes in with some of its crew
+  ashore, holed or with water in it, or on fresh water still works its rest out as it is put on the water (once, then
+  kept).
+- **A kept figure is dressed in the frames after the crossing**: the pool gives the area left's figures to the new
+  area's people of the same kind, built already, but their looks, hair and clothes are put on as they take them
+  (render/enemies.js dressOperator), within the pool's budget a frame.
+- **A texture whose picture is still coming** is uploaded at its first draw, as before (render/uploadAhead.js skips it).
+- **The dragon's merged parts** move only with their parent: a tooth can no longer be knocked out or hidden on its own
+  (none is now).
+- **Still in the crossing's frame**: the renderers' setWorld (in node the volcanoes 15 ms, the smoke 10, the doors 9, the
+  waterworks 8), and the props' separate draws (about 100 in the island's main pass) are not merged.
+
 ## The Port city following its edits (FEAT-269, WP-PORTROUTES)
 
 - **A city's track moved bends at its place's edge**: the station's rail routes moved, the line's tracks in that city

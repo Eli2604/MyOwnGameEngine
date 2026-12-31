@@ -102,6 +102,54 @@ export class FigurePool {
     this.free.push(f);
   }
 
+  /**
+   * Every figure given back, kept for the next people of their kind (WP-ISLEFRAMES, ENG-122: a crossing into the next
+   * area of a world of places; its people take the figures of the area left, made over, instead of each a new one built
+   * in the frames after it). Past `keep`, disposed of.
+   */
+  release() {
+    for (const [e, f] of this.figs) {
+      this.figs.delete(e);
+      this.give(f);
+    }
+  }
+
+  /** How many free figures of a kind (its pool key: the loadout, or what it was made as) are kept. */
+  spareOf(key) {
+    let n = 0;
+    for (const f of this.free) if ((f.poolKey ?? f.loadout) === key) n++;
+    return n;
+  }
+
+  /**
+   * Figures built ahead, hidden, for people who are coming (the area you are walking into: render/enemies.js
+   * prepareFigures): for each key wanted (a list of pool keys, one an expected person) not already free, one built
+   * while the call has had under ms. → whether every one wanted is there.
+   */
+  prepare(keys, ms = FIGURE_BUILD.ms) {
+    const t0 = this.now();
+    const have = new Map();
+    for (const f of this.free) {
+      const k = f.poolKey ?? f.loadout;
+      have.set(k, (have.get(k) ?? 0) + 1);
+    }
+    for (const k of keys) {
+      const n = have.get(k) ?? 0;
+      if (n > 0) {
+        have.set(k, n - 1);
+        continue;
+      }
+      if (this.now() - t0 >= ms || this.free.length >= FIGURE_BUILD.keep) return false;
+      const f = this.o.build(null, k);
+      if (!f) return false;
+      this.all.add(f);
+      this.o.hide?.(f);
+      this.free.push(f);
+      this.stats.ahead = (this.stats.ahead ?? 0) + 1;
+    }
+    return true;
+  }
+
   /** Every figure disposed of (a new scene). */
   clear() {
     for (const f of this.all) this.o.dispose?.(f);

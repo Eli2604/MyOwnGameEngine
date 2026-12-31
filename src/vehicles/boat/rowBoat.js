@@ -158,15 +158,18 @@ export function rowBoatSpec(p) {
 export function rowBoatDraft(p) {
   // (the same params, the same draft: kept, a few dozen; a voyage's boat is built again in each place it is put in,
   // and its equilibrium was 80-100 ms of the frame of a crossing on the Fantasy isle; PLAN3 GF)
+  // (WP-ISLEFRAMES, ENG-122: kept by what it floats by, its float spec and its water, not by its colours, label or
+  // where it goes: the Fantasy isle's three voyages' boats, of two kinds, were each worked out on their own)
+  const spec = rowBoatSpec(p);
   let key = null;
   try {
-    key = JSON.stringify(p);
+    key = JSON.stringify([spec, p.water === 'fresh']);
   } catch {
     key = null;
   }
   if (key && DRAFTS.has(key)) return DRAFTS.get(key);
   const rho = p.water === 'fresh' ? RHO_FRESH : RHO_SEA;
-  const b = bodyFromSpec(rowBoatSpec(p), rho);
+  const b = bodyFromSpec(spec, rho);
   const T = equilibrium(b).draft;
   if (key) {
     if (DRAFTS.size > 64) DRAFTS.delete(DRAFTS.keys().next().value);

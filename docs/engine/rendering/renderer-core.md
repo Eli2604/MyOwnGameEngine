@@ -529,6 +529,16 @@ times also carry the queue behind the large programs); then the same with `&auto
 `mat:…` or the scenery's programs with `0,1,2` gone, those programs with `0,-,-` and their twins with `-,1,2`.
 Left: the near program's own vertex stage (~40 k inlined: the face's rig and the head's shape, needed at the near rung).
 
+### What is made ahead of a crossing: uploaded and compiled before its first draw (WP-ISLEFRAMES)
+
+An area walked into drew its props', trees', boats' and people's maps and programs for the first time in the frames after
+the crossing. render/view.js `prepareAhead` (from `prepareWorld`) now makes its people's figures and its boats' meshes
+ahead (hidden), compiles their programs as the scene draws them (`precompile`, shown for that call: three compiles only
+what it would draw) and uploads the textures of all of it through three's `initTexture`, a few a frame
+(render/uploadAhead.js; src/files/rules/isleFrames.json `textures.perCall`). render/mergeStill.js `mergeStillParts` draws a
+built figure's still parts under one parent and of one material as one mesh (the dragon's teeth: 98 draws a pass a
+dragon). See [the Fantasy isle's frames after a crossing](areas-side-by-side.md#the-fantasy-isles-frames-after-a-crossing-wp-isleframes-eng-122).
+
 ## Shaders compiled once (WP-SHADERCACHE)
 
 The user (2026-12-30): every open of `localhost:5174` compiles many shaders. **A page cannot keep a compiled program**:
