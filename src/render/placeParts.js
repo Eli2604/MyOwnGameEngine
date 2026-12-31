@@ -22,7 +22,12 @@ import { fileModel, fileModelNow } from './fileModels.js';
  * tools/authoring/makeCampParts.mjs; its arrangement the entry's drawing), read through placeParts(CAMP_KIT) alike.
  * The docks' fixed drawing too (stage 7, WP-PLACEPARTS5: render/docks.js, buildings/parts/docks/docks-<key>, its parts
  * list the entry's drawing; the shapes it repeats one kit, buildings/parts/docks/kit; made by
- * tools/authoring/makeDocksParts.mjs).
+ * tools/authoring/makeDocksParts.mjs). The frigate's hull too (stage 6a, WP-PLACEPARTS6: render/frigateHull.js; what every
+ * seed draws alike one file, ships/parts/frigate/hull, its parts list the entry's drawing; the shapes it repeats
+ * ships/parts/frigate/kit; a seed's tints and carvings ships/parts/frigate/hull-<key>; made by
+ * tools/authoring/makeFrigateParts.mjs). Her rig too (stage 6b, WP-PLACEPARTS8: render/frigate.js's fixed spars one file,
+ * ships/parts/frigate/rig, its parts list the entry's drawing; the shapes her rig, boats and damage repeat
+ * ships/parts/frigate/rig-kit; made by tools/authoring/makeFrigateRig.mjs).
  *
  * Asked for when a place is drawn, not when its module loads (not every scene has a castle): the scene's readiness
  * waits for them (render/fileShapes.js fileShapesSettled).
@@ -38,11 +43,21 @@ export const CAMP_KIT = 'buildings/parts/camp/kit';
 export const DOCKS_PARTS = 'buildings/parts/docks';
 /** The docks' kit: the shapes their drawing repeats (coping, flags, bollards, fenders, keel blocks, planks, baulks), one file for every set. */
 export const DOCKS_KIT = 'buildings/parts/docks/kit';
+/** The file folder of the frigate's hull (render/frigateHull.js). */
+export const FRIGATE_PARTS = 'ships/parts/frigate';
+/** The frigate's hull as every seed draws it (her pieces, the shapes her drawing repeats, the parts list). */
+export const FRIGATE_HULL = 'ships/parts/frigate/hull';
+/** The shapes her hull's drawing repeats (deck planks, beams, knees, pillars, pins, coils, balusters, shot …), one file. */
+export const FRIGATE_KIT = 'ships/parts/frigate/kit';
+/** The frigate's rig as every seed draws it (render/frigate.js: masts, tops, crosstrees, caps, bowsprit; a mast's stump), its parts list the entry's drawing. */
+export const FRIGATE_RIG = 'ships/parts/frigate/rig';
+/** The shapes her rig, boats and damage repeat (a yard, a block, a deadeye, an oar, a shot hole, stove-in planking), one file. */
+export const FRIGATE_RIG_KIT = 'ships/parts/frigate/rig-kit';
 /** Each place's folder. */
-export const PLACE_DIR = { court: CASTLE_PARTS, hall: CASTLE_PARTS, office: OFFICE_PARTS, docks: DOCKS_PARTS };
+export const PLACE_DIR = { court: CASTLE_PARTS, hall: CASTLE_PARTS, office: OFFICE_PARTS, docks: DOCKS_PARTS, hull: FRIGATE_PARTS };
 
 /** What a place's parameters say that its fixed drawing does not follow (the sim's own: a jet's rate, the bridge up). */
-export const PLACE_FREE = { court: ['spoutRate', 'raised', 'rate'], hall: [], office: [], docks: [] };
+export const PLACE_FREE = { court: ['spoutRate', 'raised', 'rate'], hall: [], office: [], docks: [], hull: [] };
 
 /** The parameters a place's fixed drawing is made from, as one string (numbers to 1e-5 m: the same set read again alike). */
 export function drawnKey(place, params) {

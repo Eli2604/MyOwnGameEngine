@@ -180,6 +180,7 @@ export function rideHorse(sim, a, orders, dt, spooks = null) {
     a.speed = v;
   }
   a.anim = now - R.rearT < 0.8 ? 'rear' : a.speed > 0.08 ? 'move' : 'stand';
-  a.gear = gear;
+  // (its gait's gear on its ride (sim/mounts.js reads it there): a.gear is its tack, kit.gear's, FEAT-461: it was written over by the number, its saddle, howdah or cloth gone once ridden; FEAT-480)
+  R.gear = gear;
   return out;
 }

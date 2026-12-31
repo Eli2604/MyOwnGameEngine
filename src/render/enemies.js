@@ -350,7 +350,7 @@ export function mountIK(f, S) {
  */
 export function mountStandIn(e) {
   if (!e?.mount || e.dead) return null;
-  const S = astrideOn(e.mount);
+  const S = astrideOn(e.mount, e);
   if (!S) return null;
   const y = e.mount.yaw ?? 0;
   return { hip: S.hips, hipY: S.hips[1] - e.p[1], quat: [0, Math.sin(y / 2), 0, Math.cos(y / 2)], thigh: S.thigh, splay: Math.max(0, S.across - CROWD_FOOT_X) };
@@ -1232,7 +1232,7 @@ export class EnemyRenderer {
       f.setAim(null);
       // astride a saddle (FEAT-321): his hips over it, his feet in its stirrups either side, his knees out round its
       // barrel, by the mount's rig (sim/mounts.js astrideOn), whatever his body and clip
-      const S = astrideOn(e.mount);
+      const S = astrideOn(e.mount, e);
       f.rideIK = S ? mountIK(f, S) : null;
     } else if ((e.bikeVault || (e.onBike && (!sq || e.onBike.seats?.some((s) => s.who === e)))) && !e.dead && !e.ejected) {
       // on a motorcycle or a bicycle (sim/cars.js placeAboard: tilted with it by e.frame), or vaulting onto

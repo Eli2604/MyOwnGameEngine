@@ -10,7 +10,9 @@
  *  - the horse's: in its figure's bind pose (public/library/objects/creatures/animals/horse/figure.glb, its hide), each
  *    piece on its bones ("@body~chest": blended by distance when worn);
  *  - a knight's horse cloth (FEAT-465): the barding and the caparison (horseCloth), one sheet drawn both sides hung round
- *    the horse from its spine, a ring round its neck and its croup, its uv the heraldry's tile (worn in its rider's colours).
+ *    the horse from its spine, a ring round its neck and its croup, its uv the heraldry's tile (worn in its rider's colours);
+ *  - the elephant's howdah (FEAT-480, WP-ANIMALRIDE: elephantHowdah): in its figure's bind pose, its quilt and girths fitted to
+ *    its hide by rays, its frame, benches, rail and canopy boards and rods on it, the mahout's neck pad and rope.
  *
  * Every band, strap and pad a sheet of the body's surface (its points where the rays meet the skin, out along its normal by
  * the gap and the thickness), the irons, rings, bit, buckles and tag small solids. Two levels: object.glb (the rules'
@@ -18,7 +20,8 @@
  * material library (leather, fabric, steel, brass in the rules' colours): no hand-made material, no picture.
  *
  *   node scripts/bakeAnimalTack.mjs                      write them all (entry.json, object.glb, lod1.glb) and their index items
- *   node scripts/bakeAnimalTack.mjs dogCollar horseSaddle  only those (the rules' bake keys; horseBarding, horseCaparison)
+ *   node scripts/bakeAnimalTack.mjs dogCollar horseSaddle  only those (the rules' bake keys; horseBarding, horseCaparison,
+ *                                                        elephantHowdah)
  *
  * Then: node scripts/codeObjects.mjs --check, node --test test/animalTack.test.js, and the pictures
  * (node scripts/objectThumbs.mjs --only kit/tack/<id>).
@@ -46,7 +49,7 @@ const DEG = Math.PI / 180;
 
 const KIT_CATEGORY = 'Kit (gear, garments, helmets, weapons)';
 const RIGID = { role: 'body', body: 'rigid', wind: 'none', stiffness: 1, hit: 'weak', bounce: 0.1, friction: 0.6, damping: 0 };
-const SIM_OF = { leather: 'fabric', fabric: 'fabric', steel: 'steel', brass: 'brass' };
+const SIM_OF = { leather: 'fabric', fabric: 'fabric', steel: 'steel', brass: 'brass', wood: 'wood' };
 
 const store = new ModelStore();
 const index = JSON.parse(await readFile(base('index.json'), 'utf8'));
@@ -676,8 +679,113 @@ function horseCloth(hide, C, [ncol, nrow]) {
   return g;
 }
 
+/* ───────────────────────────── an elephant's (FEAT-480) ───────────────────────────── */
+/** The elephant's hide in its bind pose (its figure's plain variant, not the old baked howdah). */
+function elephantHide() {
+  const f = readFigure(readFileSync(join(ROOT, 'public/library/objects/creatures/animals/elephant/figure.glb')));
+  const key = Object.keys(f.data.variants).find((k) => k.endsWith('|0') && !f.data.variants[k].as) ?? f.data.default;
+  const H = f.geometries[f.data.variants[key].hide];
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(H.attributes.position.array, 3));
+  g.setIndex(new THREE.BufferAttribute(H.index.array, 1));
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  m.updateMatrixWorld(true);
+  return [m];
+}
+/** A box between two corners (min, max). */
+function slab(a, b) {
+  const g = new THREE.BoxGeometry(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]), Math.abs(b[2] - a[2]));
+  return g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+}
+
+async function elephantTack() {
+  if (!want('elephantHowdah')) return;
+  const hide = elephantHide();
+  const H = BK.elephantHowdah;
+  /** Its barrel's skin at z, θ (deg; 0 up, + its left), the rays out from the axis at y (the first surface met: the ears outside). */
+  const barrel = (y, z, a) => skinAt(hide, V(0, y, z), V(Math.sin(a * DEG), Math.cos(a * DEG), 0), 1.6, true);
+  const grid = (y, z0, z1, nz, th, nth) =>
+    range(z0, z1, nz).map((z) => {
+      const T = typeof th === 'function' ? th(z) : th;
+      return range(T[0], T[1], nth).map((a) => barrel(y, z, a) ?? barrel(y, z, a * 0.98));
+    }).filter((row) => row.every(Boolean));
+  /** The quilt's top under (x, z): straight down onto the skin, out by the quilt. */
+  const quiltTop = (x, z) => {
+    ray.set(V(x, 6, z), V(0, -1, 0));
+    ray.far = 10;
+    const h = ray.intersectObjects(hide, false)[0];
+    return (h ? h.point.y : H.floor.top - H.floor.t) + H.pad.clear + H.pad.t;
+  };
+  const make = (q) => {
+    const P = Pieces();
+    const [nz, nth] = q.grid;
+    const rod = (a, b, r) => rodAt(V(a), V(b), r, ROD(q, 0.8));
+    // the quilt over its back, rounded at its corners (blended over its hips, body and chest)
+    const zc = (H.pad.z[0] + H.pad.z[1]) / 2, hz = (H.pad.z[1] - H.pad.z[0]) / 2;
+    const padTh = (z) => {
+      const k = 1 - H.pad.round * Math.abs((z - zc) / hz) ** 4;
+      return [-H.pad.theta * k, H.pad.theta * k];
+    };
+    P.add('Quilt @hips~body~chest', 'quilt', sheet(grid(H.axisY, H.pad.z[0], H.pad.z[1], nz, padTh, nth), H.pad.clear, H.pad.t));
+    // the girths round its belly, flank to flank under it (the howdah strapped on by them)
+    for (const gz of H.girth.z) {
+      const th = range(H.girth.theta, 360 - H.girth.theta, q.ring);
+      const rows = [-H.girth.w / 2, H.girth.w / 2].map((dz) => th.map((a) => barrel(H.axisY, gz + dz, a)));
+      const G = th.map((_, k) => [rows[0][k], rows[1][k]]).filter((r) => r[0] && r[1]);
+      if (G.length > 1) P.add('Girths @body', 'rope', sheet(G, H.girth.clear + H.pad.t * 0.5, H.girth.t));
+    }
+    // the skids down from the floor to the quilt, the floor
+    const F = H.floor, yb = F.top - F.t;
+    for (const m of [1, -1]) {
+      const x = m * H.skid.across;
+      const zs = range(F.z[0], F.z[1], H.skid.segs + 1);
+      for (let k = 0; k < H.skid.segs; k++) {
+        const z0 = zs[k], z1 = zs[k + 1];
+        const lo = Math.min(yb - 0.01, Math.max(quiltTop(x, z0), quiltTop(x, z1)) - 0.01);
+        P.add('Frame @body', 'wood', slab([x - H.skid.w / 2, lo, z0], [x + H.skid.w / 2, yb, z1]));
+      }
+    }
+    P.add('Frame @body', 'wood', slab([-F.half, yb, F.z[0]], [F.half, F.top, F.z[1]]));
+    // the benches: a seat across the howdah each row, its back board behind
+    const B = H.bench;
+    for (const z of B.rows) {
+      P.add('Benches @body', 'wood', slab([-B.half, F.top, z - B.deep / 2 - 0.04], [B.half, F.top + B.top, z + B.deep / 2 - 0.04]));
+      P.add('Cushions @body', 'quilt', slab([-B.half, F.top + B.top - 0.001, z - B.deep / 2 - 0.04], [B.half, F.top + B.top + B.t * 0.5, z + B.deep / 2 - 0.04]));
+      P.add('Benches @body', 'wood', slab([-B.half, F.top + B.top, z - B.back - B.bt], [B.half, F.top + B.top + B.h, z - B.back]));
+    }
+    // the rail round it: posts at its corners and its long sides' middles, rails at the top and the middle
+    const R = H.rail, xs = [F.half - R.r, -(F.half - R.r)], zE = [F.z[0] + R.r, F.z[1] - R.r], zm = (zE[0] + zE[1]) / 2;
+    const posts = [];
+    for (const x of xs) for (const z of [zE[0], zm, zE[1]]) posts.push([x, z]);
+    for (const [x, z] of posts) P.add('Rail @body', 'wood', rod([x, F.top, z], [x, F.top + R.h, z], R.r));
+    for (const y of [F.top + R.h, F.top + R.mid]) {
+      const c = [[xs[0], zE[0]], [xs[0], zE[1]], [xs[1], zE[1]], [xs[1], zE[0]]];
+      for (let k = 0; k < 4; k++) {
+        const a = c[k], b = c[(k + 1) % 4];
+        P.add('Rail @body', 'wood', rod([a[0], y, a[1]], [b[0], y, b[1]], R.r * 0.8));
+      }
+    }
+    // the canopy: its gilt posts at the corners, its cloth roof
+    const C = H.canopy;
+    for (const x of xs) for (const z of zE) P.add('Canopy posts @body', 'brass', rod([x, F.top + R.h, z], [x, F.top + C.h, z], C.r));
+    P.add('Canopy @body', 'canopy', slab([-F.half - C.over, F.top + C.h, F.z[0] - C.over], [F.half + C.over, F.top + C.h + C.t, F.z[1] + C.over]));
+    // the mahout's: his pad on its neck, the rope round it (his feet under it)
+    const N = H.neckPad;
+    P.add('Neck pad @chest~neck', 'quilt', sheet(grid(N.axisY, N.z[0], N.z[1], Math.max(3, nz >> 2), [-N.theta, N.theta], Math.max(4, nth >> 1)), N.clear, N.t));
+    const NR = H.neckRope;
+    const th = ringAngles(q.ring);
+    const rows = [-NR.w / 2, NR.w / 2].map((dz) => th.map((a) => barrel(NR.axisY, NR.z + dz, a)));
+    const G = th.map((_, k) => [rows[0][k], rows[1][k]]).filter((r) => r[0] && r[1]);
+    if (G.length > 2) P.add('Neck rope @chest~neck', 'rope', sheet(G, NR.clear, NR.t, true));
+    return P;
+  };
+  await writeObject(H, make, `A howdah (FEAT-480, WP-ANIMALRIDE): a seat frame on the elephant's back for a mahout and six riders: its red quilt over the back, the rope girths round its belly holding it on, the wooden skids and floor on the quilt, two benches across it (three seats each, their quilted tops and back boards), the rail round it, the gilt canopy posts and the cloth roof; the mahout's pad on its neck and the rope round it his feet go under. Authored in the elephant's figure's bind pose (public/library/objects/creatures/animals/elephant/figure.glb), fitted to its hide by rays: the quilt blended over its hips, body and chest, the frame, benches, rail and canopy rigid on its body, the neck pad and rope on its chest and neck. Its seats are the rules' anchors.elephant (src/files/rules/animalTack.json; riders: sim/animalRide.js). Baked by scripts/bakeAnimalTack.mjs (CC0).`, ['tack:elephant', 'howdah', 'seats']);
+}
+
 await dogTack();
 await horseTack();
+await elephantTack();
 await writeFile(base('index.json') + '.tmp', JSON.stringify(index, null, 1).replace(/\n/g, '\r\n') + '\r\n');
 await rename(base('index.json') + '.tmp', base('index.json'));
 console.log('bakeAnimalTack: index written');

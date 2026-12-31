@@ -3,7 +3,7 @@
  "version": 1,
  "id": "enemy",
  "label": "Enemies",
- "about": "Guards (they are characters, not voxels) and the area they patrol: wander (stroll round where they start, 12 m), area (random spots inside a rectangle, patrol width × depth, offset from the group), route (the rectangle's corners in turn, a guard's round); a path or an area drawn in the editor's view (ai/patrol.js) takes the place of all three. After a noise or luring you they go back to it. key: the first is the jailer with the key to the dungeon cell (library/models/catacombs.json); killed, he drops it. Their kit (ai/guardMen.js guardKit: Loadout custom), weapons, experience, senses and lights; a tracking order from the scene (WP-TRACK2); an agent as designed in the Rig (ai/guardMen.js guardAgentFields).",
+ "about": "Guards (they are characters, not voxels) and the area they patrol: wander (stroll round where they start, 12 m), area (random spots inside a rectangle, patrol width × depth, offset from the group), route (the rectangle's corners in turn, a guard's round); a path or an area drawn in the editor's view (ai/patrol.js) takes the place of all three. After a noise or luring you they go back to it. key: the first is the jailer with the key to the dungeon cell (library/models/catacombs.json); killed, he drops it. Their kit (ai/guardMen.js guardKit: Loadout custom), weapons, experience, senses and lights; a tracking order from the scene (WP-TRACK2); an agent as designed in the Rig (ai/guardMen.js guardAgentFields); his animal on a leash or running free about him, over his agent's (ai/animalLink.js personAnimal, FEAT-481).",
  "shape": {
   "kind": "records",
   "note": "No voxels: what it makes is what its hooks emit (WP-MODELFILES4B)."
@@ -260,6 +260,50 @@
    "value": null,
    "list": true,
    "label": "As designed in the Rig (an agent of the library)"
+  },
+  "animal": {
+   "value": "auto",
+   "options": [
+    "auto",
+    "none",
+    "labrador",
+    "shepherd",
+    "malinois",
+    "husky",
+    "cat",
+    "goat",
+    "sheep",
+    "horse"
+   ],
+   "label": "His animal (auto: his agent’s; a dog’s breed or a species)",
+   "group": "Animal"
+  },
+  "animalLink": {
+   "value": "auto",
+   "options": [
+    "auto",
+    "heel",
+    "leash",
+    "free"
+   ],
+   "label": "With him: at heel, on a leash or running free (auto: his agent’s; a lead for one chosen here)",
+   "group": "Animal"
+  },
+  "animalLength": {
+   "value": 1.6,
+   "min": 0.8,
+   "max": 5,
+   "step": 0.1,
+   "label": "Its lead’s length (m)",
+   "group": "Animal"
+  },
+  "animalRadius": {
+   "value": 12,
+   "min": 3,
+   "max": 40,
+   "step": 1,
+   "label": "How far it runs free of him (m)",
+   "group": "Animal"
   }
  },
  "hooks": {
@@ -477,6 +521,15 @@
       {
        "@make": "guardAgentFields",
        "args": [
+        "$agent"
+       ]
+      },
+      {
+       "@make": "personAnimal",
+       "args": [
+        {
+         "@params": true
+        },
         "$agent"
        ]
       }

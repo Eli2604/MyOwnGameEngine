@@ -72,7 +72,12 @@ does, the cause is in the fire team's figures in the page (their programs or the
   in, nested to `depth.max` of src/files/rules/fleets.json) or **a vessel with her crew** (`{ vessel: 'frigate' |
   'submarine', crew, name, faction, seed }`, her crew a crew group by id or name or written in; none: her own
   fifty). `memberList` leaves both out (they are not men of the group: old readers see what they saw);
-  `subUnits(g, groups)` lists them; placed, a fleet's vessels go in line ahead (`groupVehicles`: each frigate
+  `subUnits(g, groups)` lists them. A man's entry may carry **its own animal** (FEAT-481: `companion`, over his
+  agent's; `null` none at all): right-click the member, *Animal: on a leash*, *running free*, *at heel*, *No animal*,
+  *His agent's own animal* (ai/animalLink.js `setMemberCompanion`: his run split round him, merged again when they are
+  alike; the list marks it 🦮 or 🐕); `memberList` gives his agent with it, the man spawned with it
+  ([an animal tied to a person](../creatures/land-animals.md#an-animal-tied-to-a-person-on-a-leash-or-running-free-feat-481)).
+  Placed, a fleet's vessels go in line ahead (`groupVehicles`: each frigate
   tagged `fleet`, `fleetSlot`, the first with the fleet's group as `fleetDef`). Their chain of command, orders and
   morale: [groups of groups and fleets](../people/squad-tactics.md#groups-of-groups-and-fleets);
 - its **formation** (`FORMATIONS`, `formationSlots`): a line, a wedge, a column, a circle, a loose herd, a flock
@@ -88,6 +93,12 @@ does, the cause is in the fire team's figures in the page (their programs or the
     threat's place; a patrol: its route (points with waits; posts, where they wait and look round) and order
     (loop, back and forth, one way); a crew: its vehicle (`SQUAD_VEHICLES`) or vessel (`VESSELS`: a frigate, a
     submarine, its men at her stations: src/ai/crews/crewGroups.js);
+  - **a ridden animal** (FEAT-480, ai/groupRide.js: `behaviour.ride: { animal, count, seats }`): any squad, patrol or
+    crew (not a drill or a ship's crew) may ride animals as its vehicle, an elephant with its howdah (a mahout and six
+    riders) or saddled horses: *Ridden animal* in the Behaviour section (the animal, how many, the member on each seat;
+    by default the members in order, the first the driver). Placed, the animals stand a few metres behind the group, its
+    men on their seats, and ride its route in its formation; the men left over walk. See
+    [an animal as a group's vehicle](../creatures/land-animals.md#an-animal-as-a-groups-vehicle-the-elephants-howdah-feat-480);
   - flocking: separation, alignment, cohesion, wander, speed; grazing: move on after, speed; flee: alarmed at,
     calm again at; follow, patrol, tactics, hold, crew: a speed multiplier; drill: its orders (form, advance, halt,
     wheel, close, open, charge, retreat) and after how long;
@@ -453,10 +464,12 @@ A group placed in a scene runs the graph set on it in **Play**, not only in the 
 - src/editor/groups/panel.js, src/editor/groups/stage.js; src/editor/editor.js (`groupsMenu`, `placeGroup`, `selectGroup`,
   `groupWith`), src/editor/libraryFileMenu.js, src/files/libraryFiles.js
 - src/models/groupExpand.js (the scene object), src/ai/crews/crewGroups.js, src/editor/patrolPanel.js
+- src/ai/groupRide.js (a ridden animal: its seats given out, its records), src/sim/animalRide.js, src/sim/mounts.js,
+  src/files/rules/animalRide.json (FEAT-480)
 - src/story/story.js (`groupState`), src/story/agentStatus.js
 - Storage: localStorage `fireSim.groups`, `fireSim.group`
 - Tests: test/groups.test.js, test/groupsStage.test.js, test/groupsUx.test.js, test/topBar.test.js, test/rigAgents.test.js,
-  test/groupFlow.test.js, test/groupFlow2.test.js, test/groupFlow3.test.js, test/groupFlow5.test.js
+  test/groupFlow.test.js, test/groupFlow2.test.js, test/groupFlow3.test.js, test/groupFlow5.test.js, test/animalRide.test.js
 
 ## Limits
 
@@ -466,6 +479,8 @@ A group placed in a scene runs the graph set on it in **Play**, not only in the 
 - A member's place in a formation is its order: moving one on the stage swaps two members.
 - The Story and the Groups' own panels have undo only for the members' list, the behaviour graph and the arena.
 - The behaviour graph's limits: [known limitations](../known-limitations.md) (WP-GROUPFLOW).
+- A ridden animal's limits (no getting on or off, the route's waits not kept by the animals, the stage's preview on foot):
+  [known limitations](../known-limitations.md#an-animal-as-a-groups-vehicle-feat-480) (WP-ANIMALRIDE).
 
 ## History
 
