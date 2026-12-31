@@ -503,7 +503,7 @@ export async function runPipeline(o = {}, deps = {}) {
   const stills = [];
   // (the frame rate at every pictured step, FEAT-477: the page draws the step again, timed; made-up numbers without a
   // browser (--no-shots), marked mock)
-  const fps = new FpsLog({ script: 'personFromPicture', mock: !shots, page: { run: o.mock ? 'mock' : 'trellis', browser: !!shots } });
+  const fps = new FpsLog({ script: 'personFromPicture', mock: !shots, page: { run: o.mock ? 'mock' : 'trellis', browser: !!shots, variant: o.shell ? 'shell' : o.objectOnly ? 'object' : 'person' } });
   let n = 0;
   /** A step done: its record, its lines, its picture (when the pictures are drawn). */
   const done = async (s, ms, picture = null) => {
@@ -515,7 +515,9 @@ export async function runPipeline(o = {}, deps = {}) {
         fs.writeFileSync(path.join(dir, name), await picture());
         stills.push(name);
         s.picture = name;
-        fps.add(s.id, 'step', shots.fps ? await shots.fps().catch(() => null) : null, shots.fps ? 'the page did not answer' : 'the page has no frame timing');
+        // (the picture step is the flat picture, nothing drawn in 3D: no frame rate to time, WP-SCRIPTRUN1)
+        if (s.id === 'picture') fps.add(s.id, 'step', null, 'a flat picture: nothing drawn in 3D');
+        else fps.add(s.id, 'step', shots.fps ? await shots.fps().catch(() => null) : null, shots.fps ? 'the page did not answer' : 'the page has no frame timing');
       } catch (e) {
         s.picture = null;
         s.pictureError = e.message;
@@ -578,7 +580,7 @@ export async function runPipeline(o = {}, deps = {}) {
     } catch (e) {
       return fail('the picture', e.message);
     }
-    const cached = path.join(ROOT, R.out.dir, preset.cached);
+    const cached = path.resolve(ROOT, R.out.dir, preset.cached);
     record.agent = { id: preset.id, file: path.relative(ROOT, preset.file), name: preset.agent.name ?? null };
     if (fs.existsSync(cached)) (picBytes = new Uint8Array(fs.readFileSync(cached))), (picFrom = cached);
     else if (shots?.agentPicture) {

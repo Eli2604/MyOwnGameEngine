@@ -365,6 +365,33 @@ export function stripShare(px, a, b, t, half, test, R = RULES) {
 }
 
 /**
+ * A thin line across a strip (WP-SCRIPTRUN1: a strap a few pixels wide over a bare shoulder, which the picture's classes
+ * read as skin): the share of the strip's lines along a → b (each at its offset across it) in which at least one pixel
+ * passes test(rgb) by its colour alone. A strap crossing the strip crosses every line; bare skin none.
+ */
+export function stripCross(px, a, b, t, half, test, R = RULES) {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (!px || !(len > 0)) return 0;
+  const ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len;
+  const along = Math.max(2, Math.min(256, Math.ceil(len * (t[1] - t[0])))), across = Math.max(1, Math.min(24, Math.ceil(2 * half)));
+  let n = 0, yes = 0;
+  for (let j = 0; j <= across; j++) {
+    const o = -half + (2 * half * j) / across;
+    let seen = 0, hit = false;
+    for (let i = 0; i <= along && !hit; i++) {
+      const sv = (t[0] + ((t[1] - t[0]) * i) / along) * len;
+      const x = a[0] + ux * sv - uy * o, y = a[1] + uy * sv + ux * o;
+      if (bgAt(px, x, y, R.background)) continue;
+      seen++;
+      const k = (Math.round(y) * px.w + Math.round(x)) * 4;
+      if (test([px.data[k], px.data[k + 1], px.data[k + 2]])) hit = true;
+    }
+    if (seen) (n++, hit && yes++);
+  }
+  return n ? r3(yes / n) : 0;
+}
+
+/**
  * A picture with a background (FEAT-495, WP-GOWN2): the subject cut out first, onto white (as TRELLIS is given it and the
  * readings take it). Its border not white nor transparent (R.cut.whiteBorder of it at most): the background flooded in from
  * the border, a pixel taken while it is within R.cut.step of its neighbour's colour (a wall's gradient, a floor's), then
@@ -1182,8 +1209,14 @@ export function gownReading(ctx, col, bodice, skirt) {
       return stripShare(px, P[G.from], P[G.to], G.t, G.half * ctx.span, (c, k) => (k >= 0 ? k === SEG_CLASS.clothes : dist3(c, torsoCol) <= Dr.sameTol), R);
     };
     const straps = view === 'front' ? Math.max(strapIn('strapL'), strapIn('strapR')) : stripShare(px, P.shoulderMid, P.hipMid, [0, 0.12], 0.03 * Hpx, (c, k) => (k >= 0 ? k === SEG_CLASS.clothes : dist3(c, torsoCol) <= Dr.sameTol), R);
+    // (thin straps, a few pixels across: a line of the garment's colour crossing the strap regions, WP-SCRIPTRUN1)
+    const crossIn = (n) => {
+      const G = Dr.regions[n];
+      return stripCross(px, P[G.from], P[G.to], Gw.strapCross.t, G.half * ctx.span, (c) => dist3(c, torsoCol) <= Dr.sameTol, R);
+    };
+    const thin = view === 'front' ? Math.max(crossIn('strapL'), crossIn('strapR')) : 0;
     const up = reg.upperArmL?.skin && reg.upperArmR?.skin;
-    topOf = !up && reg.upperArmL?.col ? 'sleeves' : reg.chestTop?.skin ? (straps >= Gw.strapShare ? 'straps' : 'strapless') : 'straps';
+    topOf = !up && reg.upperArmL?.col ? 'sleeves' : reg.chestTop?.skin ? (straps >= Gw.strapShare || thin >= Gw.strapCross.rows ? 'straps' : 'strapless') : 'straps';
     if ((bodice && col && dist3(bodice, col) > Dr.sameTol) || (view !== 'side' && narrowWaist(ctx, torsoCol))) bod = 'corset';
   }
   return { top: topOf, silhouette, length, slit, train, bodice: bod, hemAt: r3(over), widths: { hips: r3(hipsW), knee: kneeW == null ? null : r3(kneeW), hem: r3(hemW) } };

@@ -445,6 +445,7 @@ step, and saves a picture of each step for a movie:
     node scripts/personFromPicture.mjs --picture <png|jpg>   another picture (the subject on white)
     node scripts/personFromPicture.mjs --mock                a stored small mesh instead of TRELLIS (no service); without
                                                              --picture the mock's own picture and pose (no MediaPipe)
+    node scripts/personFromPicture.mjs --agent <id | file>   an agent preset drawn by the engine as the picture
          [--subject auto|person|animal|animal:<species>|object] [--name <agent's name>] [--height 1.75]
          [--no-shots] [--out <folder>] [--server http://127.0.0.1:8080] [--url <dev server>]
          [--object-only]  [--from <step> --out <the run's folder>]   (FEAT-495: fixed by hand, below)
@@ -454,6 +455,15 @@ of a real person), drawn from the front on white by the engine itself (`tools/pe
 background keyed to pure white, kept as `bench/person-from-picture/pirate-front.png` for the next runs. With `--mock`
 and no `--picture`, the mock's own picture: the average man drawn by code on white (`pictureSubject.js mockPicture`:
 skin, short dark hair, a red long-sleeved shirt, blue-grey trousers, boots), his pose known.
+
+**An agent preset as the picture** (`--agent <id | file>`, WP-SCRIPTRUN1): one of the agents' library
+(`public/examples/agents/<id>.agent.json`, e.g. `ines`, or a path to an agent file) drawn by the engine from the front
+on white as the pirate is (`tools/personFromPicture.js agentPicture`: the operator's figure in her kit, looks, clothes
+and body, standing), kept as `bench/person-from-picture/<id>-front.png` for the next runs (delete it to draw her
+again after her file changes); the agent made is named after her unless `--name` says. Of the library's women
+**Ines** is the clearest full-body front view (no helmet, weapon or pack: a T-shirt, a red jacket, cargo trousers,
+boots, long hair); Lena wears a helmet and a pack, the Medic a carbine and plates. Not with `--picture`,
+`--mock-picture` or `--from`.
 
 **TRELLIS** is asked over HTTP only (`/health`, then `/jobs`, or `/generate` on an older server: `objects/generate.js`,
 through node's `http` so the 300 s header limit does not cut a long `/generate`). The script **never starts, stops or
