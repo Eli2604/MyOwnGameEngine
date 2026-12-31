@@ -11,7 +11,7 @@ import { simRandom } from '../../../sim/rng.js';
 import { rng } from './layout.js';
 
 /**
- * The furniture of the city's rooms (models/cityBuilding.js furnishes each room of a building
+ * The furniture of the city's rooms (library/models/cityBuilding.json furnishes each room of a building
  * in full detail with it): compact models as primitives (their file: public/library/tables/room-pieces.json, read by
  * files/roomPieces.js; FEAT-489 stage 1, WP-CITYFILES1), of what burns as it should (wooden
  * frames, foam upholstery and mattresses, fabric, books on the shelves, paper in the offices,
@@ -38,7 +38,7 @@ import { rng } from './layout.js';
  *
  * furnishRoom(room, { f, doors, rng, h, bodies }) -> { prims, seats, items: [{ kind, p }], furniture, ignite? }
  *
- * With bodies (PLAN2 K; models/cityBuilding.js in full detail, a building's inside), what can be
+ * With bodies (PLAN2 K; library/models/cityBuilding.json in full detail, a building's inside), what can be
  * moved is a rigid body instead of voxels (sim/furniture.js; the catalogue files/furniturePieces.js):
  * the sofas, armchairs and chairs, the tables, beds and nightstands, the desks, the bookshelves (their
  * books a row a shelf: a body each), the TV on its stand, the lamps, the plants; furniture: their

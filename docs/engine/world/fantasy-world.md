@@ -77,7 +77,7 @@ Phase: [PLAN3 AS](../../plans/history/plan3-m-az.md#phase-as--the-sea-colossus-a
 
 ## The docks and the shipyard
 
-The frigate lies **alongside a stone quay** (public/library/models/docks.json, world/gen/port/docksLayout.js, world/gen/building/docksDesign.js, render/docks.js;
+The frigate lies **alongside a stone quay** (public/library/models/docks.json, world/gen/port/docksLayout.js, world/gen/building/docksDesign.js, render/docks.js: its drawing the library parts buildings/parts/docks/docks-<key> and kit, FEAT-491;
 `?scenario=frigate`), and behind the quay is a **shipyard** whose shipwrights mend a ship that comes in damaged
 ([vehicles: the shipyard](../vehicles/ship-crew-and-voyages.md#the-shipyard-a-damaged-ship-mended)).
 

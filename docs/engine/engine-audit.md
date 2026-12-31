@@ -540,7 +540,7 @@ All eleven are fixed; kept as a list of what to guard against.
    rate and tier. Fixed (DZ): `simRandom`.
 6. **"0 means auto" parameters read with `??`** (the SUV mass 0 bug's pattern: a city interior of 0 floors when a
    zone's building set `floorFrom`; 25 params in models/ use 0 for auto/none). Fixed (DZ): the city interior through
-   models/cityBuilding.js `floorBand`; the other readers checked (`> 0` or `||`); a test builds every model with its
+   models/cityFiles.js `floorBand`; the other readers checked (`> 0` or `||`); a test builds every model with its
    defaults filled in and left out (the same, no NaN).
 7. **Module-level id counters** not reset per scene and not saved (`MAN_ID`, `TASK_ID`, ordnance's and the
    helicopter's `NEXT`, `BODY_ID`, shapes'), so ids after loading a save could equal loaded ones; other module state kept

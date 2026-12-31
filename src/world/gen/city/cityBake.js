@@ -30,7 +30,7 @@ import { parkGround } from './parks.js';
  *   bakedCityStreets(zone) → the streets' params a baked zone was made from (null: not baked)
  *   isBakedCity(zone)      → its city baked (a terrain of `baked: 'city'` in it)
  *
- * The buildings stay the generator's placed objects (models/cityBuilding.js: each its library file's id `file`, its door
+ * The buildings stay the generator's placed objects (library/models/cityBuilding.json: each its library file's id `file`, its door
  * a portal into its inside, moved and turned in the editor as any object); the life of the city (its residents, cars,
  * buses, police) reads `city.layout` as before. Pure: no DOM, no three.js.
  */
