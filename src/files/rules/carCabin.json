@@ -1,0 +1,10 @@
+{
+  "kind": "fireSim.carCabin",
+  "version": 1,
+  "note": "The plain car's cabin (public/library/models/car.json; sim/cars.js carSeats puts the front seats by it, render/carShape.js draws it; WP-MODELFILES6A, from models/car.js DASH): the dashboard a shelf under the windscreen depth m deep from the firewall, its underside under m up (the footwell below it, a seated man's knees clear of it); the front seats' cushion seatBack m behind the firewall (his toes short of it).",
+  "dash": {
+    "depth": 0.3,
+    "under": 0.62,
+    "seatBack": 0.85
+  }
+}

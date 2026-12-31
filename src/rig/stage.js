@@ -4608,7 +4608,7 @@ export function mountRig(root, opts = {}) {
   const STATS = {
     dragon: 'The simulation’s dragon · ai/dragon.js',
     phoenix: 'The simulation’s phoenix · ai/phoenix.js · render/phoenix.js',
-    car: 'models/car.js, drawn · 4 wheels, 2 doors',
+    car: 'library/models/car.json, drawn · 4 wheels, 2 doors',
     jet: 'render/jetMesh.js · gear, flaps, afterburner, damage and crash',
     pilot: 'render/pilotFigure.js · sim/ejection.js · seat, canopy, PLF',
     jetFlight: 'ai/flight.js · formations, the leader’s orders, hit parts per jet',

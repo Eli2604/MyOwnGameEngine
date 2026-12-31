@@ -1,0 +1,283 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "terminalGate",
+ "label": "Terminal gate (lanes, booths, canopy)",
+ "about": "The terminal's gate: its lanes across z (traffic along x), a booth on each island between them (the check-in: a pedestal and a window), the canopy over all of them on its columns, the OCR portal before it that reads the boxes' numbers.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES6A, from models/port.js)."
+ },
+ "params": {
+  "lanes": {
+   "value": 4,
+   "min": 1,
+   "max": 12,
+   "step": 1,
+   "label": "Lanes"
+  },
+  "laneWidth": {
+   "value": 6.25,
+   "min": 3,
+   "max": 8,
+   "step": 0.25,
+   "label": "Lane width (m)"
+  },
+  "length": {
+   "value": 12,
+   "min": 4,
+   "max": 30,
+   "step": 0.5,
+   "label": "Canopy length along X (m)"
+  },
+  "height": {
+   "value": 6.5,
+   "min": 4,
+   "max": 10,
+   "step": 0.25,
+   "label": "Canopy height (m)"
+  },
+  "color": {
+   "value": "#d0d4d8",
+   "color": true,
+   "label": "Canopy colour"
+  }
+ },
+ "hooks": {
+  "let": {
+   "W": "=($lanes*$laneWidth)/2",
+   "Lh": "=$length/2",
+   "xo": "=-$Lh-14",
+   "island": {
+    "@make": "hexToRgb",
+    "args": [
+     "#c9c4b0"
+    ]
+   },
+   "booth": {
+    "@make": "hexToRgb",
+    "args": [
+     "#e8e8e0"
+    ]
+   },
+   "windows": {
+    "@make": "hexToRgb",
+    "args": [
+     "#24333d"
+    ]
+   },
+   "grey": {
+    "@make": "hexToRgb",
+    "args": [
+     "#8a8d90"
+    ]
+   },
+   "canopy": {
+    "@make": "hexToRgb",
+    "args": [
+     "$color"
+    ]
+   },
+   "blue": {
+    "@make": "hexToRgb",
+    "args": [
+     "#1f4e8c"
+    ]
+   }
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "note": "each island, its booth and window band, and the canopy's columns on it",
+    "repeat": {
+     "as": "k",
+     "from": 0,
+     "while": {
+      "test": "=$k-$lanes",
+      "atMost": 0
+     }
+    },
+    "let": {
+     "z": "=-$W+$k*$laneWidth",
+     "xa": "=-$Lh+0.5",
+     "xb": "=$Lh-0.5"
+    },
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       -2,
+       0,
+       "=$z-0.45"
+      ],
+      "max": [
+       2,
+       0.3,
+       "=$z+0.45"
+      ],
+      "material": "steel",
+      "color": "$island",
+      "anchored": true,
+      "variation": 0.04
+     },
+     {
+      "shape": "box",
+      "min": [
+       -1.2,
+       0.3,
+       "=$z-0.45"
+      ],
+      "max": [
+       1.2,
+       2.8,
+       "=$z+0.45"
+      ],
+      "material": "steel",
+      "color": "$booth",
+      "anchored": true,
+      "variation": 0.04
+     },
+     {
+      "shape": "box",
+      "min": [
+       -1.25,
+       1.4,
+       "=$z-0.5"
+      ],
+      "max": [
+       1.25,
+       2.3,
+       "=$z+0.5"
+      ],
+      "material": "steel",
+      "color": "$windows",
+      "anchored": true,
+      "variation": 0.04
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=$xa-0.3",
+       0,
+       "=$z-0.3"
+      ],
+      "max": [
+       "=$xa+0.3",
+       "$height",
+       "=$z+0.3"
+      ],
+      "material": "steel",
+      "color": "$grey",
+      "anchored": true,
+      "variation": 0.04
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=$xb-0.3",
+       0,
+       "=$z-0.3"
+      ],
+      "max": [
+       "=$xb+0.3",
+       "$height",
+       "=$z+0.3"
+      ],
+      "material": "steel",
+      "color": "$grey",
+      "anchored": true,
+      "variation": 0.04
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "note": "the canopy and its band",
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "=-$Lh",
+       "$height",
+       "=-$W-0.5"
+      ],
+      "max": [
+       "$Lh",
+       "=$height+0.9",
+       "=$W+0.5"
+      ],
+      "material": "steel",
+      "color": "$canopy",
+      "anchored": true,
+      "variation": 0.04
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=-$Lh-0.2",
+       "=$height+0.2",
+       "=-$W-0.6"
+      ],
+      "max": [
+       "=$Lh+0.2",
+       "=$height+0.7",
+       "=$W+0.6"
+      ],
+      "material": "steel",
+      "color": "$blue",
+      "anchored": true,
+      "variation": 0.04
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "note": "the OCR portal upstream (−x): two posts and the beam with its cameras",
+    "repeat": {
+     "as": "z",
+     "over": [
+      "=-$W-0.6",
+      "=$W+0.6"
+     ]
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=$xo-0.3",
+      0,
+      "=$z-0.3"
+     ],
+     "max": [
+      "=$xo+0.3",
+      7.4,
+      "=$z+0.3"
+     ],
+     "material": "steel",
+     "color": "$grey",
+     "anchored": true,
+     "variation": 0.04
+    }
+   },
+   {
+    "into": "prims",
+    "item": {
+     "shape": "box",
+     "min": [
+      "=$xo-0.4",
+      6.8,
+      "=-$W-0.6"
+     ],
+     "max": [
+      "=$xo+0.4",
+      7.6,
+      "=$W+0.6"
+     ],
+     "material": "steel",
+     "color": "$grey",
+     "anchored": true,
+     "variation": 0.04
+    }
+   }
+  ]
+ }
+}

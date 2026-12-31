@@ -80,7 +80,7 @@ const MEMO = voxelMemo(VOXELS.memoCells);
 /** The harbour village's houses (models/villageHousePlan.js VILLAGE_HOUSES; their drawing in them: buildingDrawing). */
 export const VILLAGE_HOUSE_FILES = ['buildings/village/square-tiles', 'buildings/village/square-thatch', 'buildings/village/square-shingles', 'buildings/village/square-timber', 'buildings/village/harbour-office', 'buildings/village/range-farmhouse', 'buildings/village/spell-hall-house', 'buildings/stone-house', 'buildings/cottage'];
 export const HOUSE_FILES = ['buildings/houses/house', 'buildings/houses/timber-house', 'buildings/houses/garden-house', 'buildings/houses/range-house', 'buildings/houses/cottage'];
-/** The docks' files: the quay's points (models/docks.js DOCKS_FILE), the pieces the yard draws (DOCK_PIECE_FILES) and the brow's shapes (BROW_FILE). */
+/** The docks' files: the quay's points (models/docksLayout.js DOCKS_FILE), the pieces the yard draws (DOCK_PIECE_FILES) and the brow's shapes (BROW_FILE). */
 export const DOCKS_FILES = ['buildings/docks/quay', 'buildings/docks/spar', 'buildings/docks/cart', 'buildings/docks/sheers', 'buildings/docks/stage', 'buildings/docks/hawser', 'buildings/docks/brow', 'ships/boats/dock-launch'];
 /** The village's props (models/villageProp.js VILLAGE_PROP_FILES; their pieces read with them; PLAN3 HN). */
 export const PROP_FILES = ['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'hive', 'dung'].map((k) => `props/village/${k}`);

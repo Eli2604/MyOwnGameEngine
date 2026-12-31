@@ -142,7 +142,8 @@ pieces are modelled library objects laid by a layout (`git e0001b44:scripts/make
 [the camp island](carrier-world.md#the-camp-island)).
 
 **Not converted, and why**: the car, the motorcycle and the jet (any colour, size, fuel, load: their parameters shape
-them), the port's kinds, the crash barriers and the light masts (any length; the container blocks by their rng), the
+them), the port's kinds, the crash barriers and the light masts (any length; the container blocks by their rng): all of
+these model files of shapes since WP-MODELFILES6A, laid by their numbers (below); the
 cloth works' curtains, banners, flags, stalls, tents and tarpaulins (kinds of many colours and sizes), the
 surveillance cameras, cabinets, racks, monitors and mirrors (a box or two each), the furniture (kinds; the couch is a model
 of shapes since WP-MODELFILES5), the island (its rng by its place in the scene), the base's blast walls and roads (any length), trees and climbing rock
@@ -194,7 +195,7 @@ registry (models/index.js) names them by one line each. The hooks:
 | `doors [{ door, open }]` | the prims of a door shut or open by a condition | the castle's portcullis and gates; the castle court's drawbridge (its deck and its raised leaf) |
 | `set [{ in, where, index, first, keepIf, fields, remove, last, when, unless }]` | what the baked file built changed in place: `in` a path (`heaters[]` each item, `fountains[].spouts[]`, `settle` an object), `where` items by their fields (equal, `{ not }`, `{ truthy }`), `keepIf` a matched item dropped when false, `fields` set (`gasPipe.power` into a copy of that object), `remove` fields deleted, `last` moved to the end; an item's own fields are `$its_<field>`, its index `$i` | the hallway's burst, way out and extinguisher; the castle court's spouts and drawing; the dusty altar's dust; the spaceship's fire and her voxels shown at another size; the guard post's gate; the waystone's portal and start |
 | `drop [{ key, when, unless, delete }]` | a list emptied (or the key deleted) when it holds | the colossus's torch put out; the hallway's sprinklers; the spaceship's cargo |
-| `emit [{ into, when, unless, repeat, let, carry, item \| items \| value, append }]` | a list made from the placement (the first emit into a key empties it, unless `append`: added to what the file built, the smithy's charcoal to its prims) or a key set (`value`), or a maker's whole record merged into the build (`assign`: a group's agents, an imported model's prims, the SUV's body; it empties nothing); `repeat` `{ as, count }`, `{ as, over }` (a tuple: `as` names) or `{ as, from, step, while }` (a counter, or a sum by `step`), nested in turn; `carry` `{ init, next }` names carried from one repeat to the next, `next` worked out after its items (a pile of books' height so far, the pile it is on: WP-MODELFILES5) | the fairground's balloons, jellies, bed, balls, sandbags and man; the frigate's prop and boat; the ship section's burst, sprinklers, stores and ladder; the carrier below deck's sprinklers; every water work's spouts, jets, gates, ponds, mills, weirs, locks, cisterns; every model of records' agents, zones, props, stirrers, webs, flights, cups and furniture (WP-MODELFILES4); every model of shapes' prims, seats, heaters, alarms, lamps, generators (WP-MODELFILES5) |
+| `emit [{ into, when, unless, repeat, let, carry, item \| items \| value, append }]` | a list made from the placement (the first emit into a key empties it, unless `append`: added to what the file built, the smithy's charcoal to its prims) or a key set (`value`), or a maker's whole record merged into the build (`assign`: a group's agents, an imported model's prims, the SUV's body; it empties nothing); `repeat` `{ as, count }`, `{ as, over }` (a tuple: `as` names) or `{ as, from, step, while }` (a counter, or a sum by `step`), nested in turn, each with its own `let` if it says one (worked out once a turn at its level, before the repeats inside it, and only on a turn its `while` lets through: a container stack's height drawn from the rng before its tiers, WP-MODELFILES6A); `spread` (each item a list, its items pushed: the reefers' rack's posts along a lane, then its walkway beam); `carry` `{ init, next }` names carried from one repeat to the next, `next` worked out after its items (a pile of books' height so far, the pile it is on: WP-MODELFILES5) | the fairground's balloons, jellies, bed, balls, sandbags and man; the frigate's prop and boat; the ship section's burst, sprinklers, stores and ladder; the carrier below deck's sprinklers; every water work's spouts, jets, gates, ponds, mills, weirs, locks, cisterns; every model of records' agents, zones, props, stirrers, webs, flights, cups and furniture (WP-MODELFILES4); every model of shapes' prims, seats, heaters, alarms, lamps, generators (WP-MODELFILES5) |
 
 A hook's **value**: a number, a string, an array or an object of values; `"$name"` (the placement's parameter, `h`, a
 `let`, a repeat's name, as it is), `"=…"` (a sum of them: rig/rigLayout.js `layoutExpr`, which has `mod` and `pick`
@@ -221,14 +222,21 @@ splinters, a pile of books), `serial` (a name's next number: the candelabra's ta
 `groundPropSpec` and `propBase` (a pushed crate), `wireTopping` (a wall's wire), `parseAims` (the gun rest's aim points),
 `windowHalf` (a window's opening at a height, sim/windowShape.js); since WP-MODELFILES5B `gymLayout` (the climbing gym's
 plan, sim/climbGymLayout.js, its numbers src/files/rules/climbGymPlan.json) and `parseStops` (a voyage's stops from their
-text); its lists `chairKinds`, `toppings`, `lampWhen`,
-`lampSeasons`, `glassTypes`, `windowFrames`; its rules `chairKinds`, `failure`, `glassTypes`). Since WP-MODELFILES4B a
+text); since WP-MODELFILES6A `tankLiters`, `powertrainOf`, `packKWh` (a car's tank, powertrain and pack from its params,
+sim/carPhysics.js), `bikeOf` (a motorcycle's or a bicycle's numbers, sim/bikeDynamics.js BIKES, its rig's tuning),
+`shipStowage` (a container ship's bays and rows, world/transport/port/containers.js), `numberList` (a bridge's piers from
+their text), `docksLayout`, `browSlab` and `slipRibs` (the docks' plan, the brow's slab and the hull on the stocks' ribs
+as voxel shapes, models/docksLayout.js); its lists `chairKinds`, `toppings`, `lampWhen`,
+`lampSeasons`, `glassTypes`, `windowFrames`; its rules `chairKinds`, `failure`, `glassTypes`, and since WP-MODELFILES6A
+`carCabin` (src/files/rules/carCabin.json: the car's dashboard and front seats, sim/carPhysics.js DASH) and `containers`
+(the boxes' sizes, src/files/rules/containers.json, the lines' colours and the reefers' white)). Since WP-MODELFILES6A
+also `{ "@build": model, params }` (another model's whole build at this one's voxel size and rng: the SUV's body is the
+car's). Since WP-MODELFILES4B a
 condition `{ "truthy": value }` (any value, not only a parameter, taken as true or false), and the record makers of the
 men, the animals, the group and the things laid from their objects (models/recordModel.js: `squadMen`, `guardKit`,
 `drillTree` … from ai/squadMen.js, guardMen.js, drillMen.js; `seedRng` and `draw` (a seed's Park–Miller generator and its
 next draw, in turn: an animal's herd); `expandGroup`, `groupChildren` (models/groupExpand.js); `importedBuild`
-(models/importedObject.js); `solidBoxes` (a library object's solid as boxes: the statue); `carBuild` (the car model: the
-SUV's body)), with their lists (`species`, `dogBreeds`, `archetypes`, `lenses`, `lightKinds` …) and rules (`seaLife`,
+(models/importedObject.js); `solidBoxes` (a library object's solid as boxes: the statue)), with their lists (`species`, `dogBreeds`, `archetypes`, `lenses`, `lightKinds` …) and rules (`seaLife`,
 `scannedProps`, `suvParts`, `animalTack`). An
 **entry's own values** (models/entryModel.js, WP-MODELFILES3): `{ "@filePoint": type, name, field, else }` and
 `{ "@filePoints": type, field }` (its file's layout points, laid by its context: the deck's lookouts and stairs, the
@@ -294,7 +302,20 @@ of records, their tables first moved to rules files (species.json, dogBreeds.jso
 scannedProps.json, read through src/files/creatures.js and sim/suvPartList.js) and engine modules (ai/squadMen.js,
 guardMen.js, drillMen.js; sim/seaFiles.js, sim/portrait.js; models/groupExpand.js, importedObject.js). Each emits the same
 as its code (4497 cases at two voxel sizes: every record, the parameters in order, create and children; the only
-differences the `about` text added). treeObjects stays code (the trees' palette). The models still
+differences the `about` text added). treeObjects stays code (the trees' palette). **Vehicles, the port's kinds
+and the docks, stage 6a** (WP-MODELFILES6A, 2026-12-31): the car (any length, width, height, paint, fuel, powertrain,
+pack, gun: its cabin's numbers src/files/rules/carCabin.json), the motorcycle and bicycle, the jet, and the port's kinds of
+any length or count: the container block (its stacks drawn from the build's rng as before), the container ship, the
+container train, the terminal gate, the light mast, the crash barrier (its posts every 4 m along its length), the road
+bridge, the sign gantry and the terminal building; and the docks (laid by their plan, models/docksLayout.js, which the
+drawing and the yard's people share): 13 model files of shapes. The SUV's body is the car's file (`@build`), the tank's
+and the rocket truck's too (their models read it). What models/port.js held besides its models (the boxes' sizes, the
+lines' colours, `shipStowage`) is world/transport/port/containers.js (the terminal no longer imports models/). Each the same
+as its code for its defaults at seven voxel sizes, the 167 placements in public/, each parameter at its min, max, a step
+either side and a step in from each end, each option, three colours, and pairs (the car's powertrain, fire, pack and
+size; the block's reefers, twenties and fill; the train's locomotive and load; the docks' brow, level and berth), two
+rng seeds each (4568 cases: every prim, record and prop, the docks' custom shapes sampled over their bounds and at the
+voxels' middles, the parameters in order and the label): all identical. The models still
 in code follow in later stages
 ([the 2026-12-30 inventory](../../plans/history/code-to-files.md#inventory-of-srcmodels-2026-12-30-wp-modelfiles)).
 

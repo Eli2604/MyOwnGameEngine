@@ -9,7 +9,9 @@ import { crushAll, dimsOf, CRUSH_PER_DV } from '../src/sim/crashDeform.js';
 import { crashGlass, windscreenThrough, GLASS_DV } from '../src/sim/crashGlass.js';
 import { deformBody, hideTorn, pieceBox, cutGlass } from '../src/render/crashDamage.js';
 import { CarRenderer } from '../src/render/cars.js';
-import car from '../src/models/car.js';
+import { modelDef } from '../src/files/modelFiles.js';
+// (the car's parameters: its model file, public/library/models/car.json)
+const car = modelDef('car');
 import { worldObjectFiles } from '../src/render/objectFiles.js';
 import '../src/render/cars.js';
 

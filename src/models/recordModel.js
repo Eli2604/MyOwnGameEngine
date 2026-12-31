@@ -22,7 +22,7 @@
  *                   `seedRng` (sim/rng.js parkMiller: a seed's generator) and `draw` (its next draw, in
  *                   turn: sim/rng.js); a group: `expandGroup`, `groupChildren` (models/groupExpand.js); the things laid
  *                   from their objects: `importedBuild` (models/importedObject.js), `solidBoxes` (a library object's
- *                   solid as boxes: the statue), `carBuild` (models/car.js: the SUV's body); and `yawToward` (the
+ *                   solid as boxes: the statue); and `yawToward` (the
  *                   heading from a point to the origin), `words`, `lines`, `count`, `includes`, `isObject`, `jsonCopy`
  *   RECORD_LISTS    `optionsFrom` lists: `formations` (ai/flight.js: a jet flight's), `furniturePieces` (the kinds a
  *                   furniture piece may be: files/furniturePieces.js, not a book or a row of them); (WP-MODELFILES4B)
@@ -69,7 +69,6 @@ import { SPECIES, COAT_OPTIONS, BREEDS } from '../files/creatures.js';
 import { expandGroup, groupChildren } from './groupExpand.js';
 import { importedBuild } from './importedObject.js';
 import { objectEntry } from './buildingFile.js';
-import car from './car.js';
 import { SENSORS, LENSES, FRAMES } from '../cinema/lens.js';
 import { GRADES } from '../cinema/look.js';
 import { STYLE_IDS } from '../cinema/filmStyles.js';
@@ -132,7 +131,6 @@ export const RECORD_MAKERS = {
   isObject: (v) => v != null && typeof v === 'object',
   // (a group; the things laid from their objects)
   expandGroup, groupChildren, importedBuild, solidBoxes,
-  carBuild: (p, h) => car.build(p, { h }),
   // (small helpers: a heading, words and lines of a text, a list's length, whether it holds a value, a deep copy)
   yawToward: (x, z) => Math.atan2(-x, -z) || 0,
   words: (s) => String(s ?? '').split(/[ ,]+/).filter(Boolean),

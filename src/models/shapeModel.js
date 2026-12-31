@@ -13,11 +13,18 @@
  *                  (sim/wire.js: the wire along a wall's top), `parseAims` (the gun rest's aim points from its text),
  *                  `windowHalf` (sim/windowShape.js: a window's opening's half width at a height); WP-MODELFILES5B:
  *                  `gymLayout` (sim/climbGymLayout.js: the climbing gym's plan), `parseStops`
- *                  (world/transport/sea/route.js: a voyage's stops from their text)
+ *                  (world/transport/sea/route.js: a voyage's stops from their text); WP-MODELFILES6A (the vehicles, the
+ *                  port's kinds, the docks): `tankLiters`, `powertrainOf`, `packKWh` (sim/carPhysics.js: a car's tank, powertrain
+ *                  and battery from its params), `bikeOf` (sim/bikeDynamics.js BIKES: a motorcycle's or a bicycle's numbers),
+ *                  `shipStowage` (world/transport/port/containers.js: a container ship's bays and rows), `numberList`
+ *                  (comma separated numbers: a bridge's piers), `docksLayout`, `browSlab`, `slipRibs` (models/docksLayout.js:
+ *                  the docks' plan, the brow's slab and the hull on the stocks' ribs as voxel shapes)
  *   SHAPE_LISTS    `optionsFrom` lists: `chairKinds` (files/furniturePieces.js), `toppings` (sim/wire.js), `lampWhen` and
  *                  `lampSeasons` (models/lightWhen.js and the alarm's), `glassTypes` and `windowFrames` (sim/windowShape.js)
  *   SHAPE_RULES    `@rule` values: `chairKinds` (the furniture pieces' file's chair kinds), `failure`
- *                  (src/files/rules/failure.json: the sheets' thickness), `glassTypes` (sim/windowShape.js)
+ *                  (src/files/rules/failure.json: the sheets' thickness), `glassTypes` (sim/windowShape.js); WP-MODELFILES6A:
+ *                  `carCabin` (src/files/rules/carCabin.json: the car's dashboard and seats), `containers` (the boxes' sizes,
+ *                  src/files/rules/containers.json, and the lines' colours and the reefers' white: world/transport/port/containers.js)
  *   cutPrim(q)     a cut shape (`shape: 'cut'`, WP-MODELFILES5B: a hall's gables and its roof's shingles, the tavern's) as
  *                  the voxelizer's 'custom' prim; models/fileModel.js makes a model of shapes' cut prims so
  *
@@ -32,6 +39,11 @@ import { GLASS_TYPES, FRAMES, insideOutline } from '../sim/windowShape.js';
 import FAILURE from '../files/rules/failure.json' with { type: 'json' };
 import { gymLayout } from '../sim/climbGymLayout.js';
 import { parseStops } from '../world/transport/sea/route.js';
+import { tankLiters, powertrainOf, packKWh } from '../sim/carPhysics.js';
+import { BIKES } from '../sim/bikeDynamics.js';
+import { shipStowage, FT40, FT20, CW, CH, LINE_COLOURS, REEFER } from '../world/transport/port/containers.js';
+import { docksLayout, browSlab, slipRibs } from './docksLayout.js';
+import CAR_CABIN from '../files/rules/carCabin.json' with { type: 'json' };
 
 /** A seed's n Park–Miller draws in turn (s = s · 16807 mod 2³¹−1; each s / (2³¹−1)): the props' own seeded shapes. */
 export function parkMiller(seed, n) {
@@ -68,8 +80,15 @@ export function windowHalf(p, vm) {
   return half;
 }
 
+/** Comma separated numbers ('0, 12.5') → the finite ones (a bridge's piers). */
+export const numberList = (s) => String(s).split(',').map(Number).filter(Number.isFinite);
+
 /** `@make` makers of shapes (engine code a model file names). */
-export const SHAPE_MAKERS = { parkMiller, serial, composeWhen, groundPropSpec, propBase, wireTopping, parseAims, windowHalf, gymLayout, parseStops };
+export const SHAPE_MAKERS = {
+  parkMiller, serial, composeWhen, groundPropSpec, propBase, wireTopping, parseAims, windowHalf, gymLayout, parseStops,
+  // (WP-MODELFILES6A: the vehicles, the port's kinds, the docks)
+  tankLiters, powertrainOf, packKWh, bikeOf: (kind) => BIKES[kind], shipStowage, numberList, docksLayout, browSlab, slipRibs,
+};
 
 const AXES = { x: 0, y: 1, z: 2 };
 const coord = (k) => (k === 0 ? (x) => x : k === 1 ? (x, y) => y : (x, y, z) => z);
@@ -132,4 +151,9 @@ export const SHAPE_LISTS = {
 };
 
 /** `@rule` values: the tables and rules files a model file of shapes reads numbers from. */
-export const SHAPE_RULES = { chairKinds: () => CHAIR_KINDS, failure: () => FAILURE, glassTypes: () => GLASS_TYPES };
+export const SHAPE_RULES = {
+  chairKinds: () => CHAIR_KINDS, failure: () => FAILURE, glassTypes: () => GLASS_TYPES,
+  // (WP-MODELFILES6A)
+  carCabin: () => CAR_CABIN,
+  containers: () => ({ ft40: FT40, ft20: FT20, width: CW, height: CH, lines: LINE_COLOURS, reefer: REEFER }),
+};

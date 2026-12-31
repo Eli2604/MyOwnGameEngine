@@ -61,7 +61,7 @@ test/portCityPlaceFrames.test.js) says when it differs from the scene.
   (on, the highway at 100 km/h, the access road at 50) are src/files/rules/coastRoads.json's. A car planned along a
   route it is already on starts part way along its edge, not back at the node behind it (models/routeNet.js
   `planRouteNet`). test/portDeck.test.js. Not routes yet: the slip roads and the crossroad on its bridge.
-- **The harbour** (after Antwerp's Deurganckdok; models/port.js): a straight quay along deep water (z 100), three
+- **The harbour** (after Antwerp's Deurganckdok; the port's kinds are model files, public/library/models/containerBlock.json … terminalBuilding.json, WP-MODELFILES6A): a straight quay along deep water (z 100), three
   ship-to-shore gantry cranes (`stsCrane`) over a 160 m container ship moored alongside (the 📦 object
   `ships/ships/container-ship`: her hull, the hatch covers and cell guides of her eight bays, the accommodation aft, the
   funnel; her numbers, `vessel`, and her bays as named points in her entry); behind the apron the yard:
@@ -188,10 +188,10 @@ than a hoist holds stalls it under the hook ([physics-and-sound.md](../physics-a
   is its file's Spreader piece (its hoist joint's `pieces`). FEAT-243: the crane's rig file names the pieces each joint
   carries and keys its animations, so the Rig plays them on the crane's object (gantry along the quay, trolley out,
   spreader down, lock, unlock: [the Rig](../editor/rig.md)); the containers' looks (container-20, container-40) are the
-  lines' colours and markings (owner code, ISO size type), the reefers white: models/port.js `LINE_COLOURS` reads them,
+  lines' colours and markings (owner code, ISO size type), the reefers white: world/transport/port/containers.js `LINE_COLOURS` reads them (models/port.js did before WP-MODELFILES6A),
   so the stacks, the ship's deck, the train and the terminal's boxes all take their colours from the object. Left: the
   markings not painted on the doors yet; the yard's still stacks, the ship's deck load and the train's boxes are the
-  place's voxel boxes (models/port.js), not instances of the object.
+  place's voxel boxes (the model files containerBlock, containerShip, railWagons: public/library/models/), not instances of the object.
 - Tests: test/portTerminal.test.js (the def's vessels, call and merges read; two ships worked in two hours, every box accounted for, the carriers' speeds and
   accelerations within their limits, kept apart, the cranes 22 m apart, no box jumping, the swing settling, the routes'
   arcs).
