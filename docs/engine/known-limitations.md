@@ -1146,10 +1146,15 @@ creatures' zones have their own lines under [People](#people).
 
 ## The showcase audit (FEAT-482, WP-SCENEAUDIT)
 
-- **A layout's repeats are linear** (rig/rigLayout.js: an axis, a count, a spacing): a ring with a gap cannot be said,
-  so the drone camp's HESCO ring is laid by models/droneCamp.js and made again by render/villageDrawing.js; the setup
-  files' `ring` (world/gen/terrain/homeSetups.js) is a second, separate polar repeat. One polar repeat in the layout
-  format lifts it ([FEAT-485](../plans/PLAN.md#feat-485)). (WP-SCENEAUDIT)
+- **A ring repeat has no inputs in the Rig workbench** (FEAT-485, WP-AUDITPORT2): the layout format's ring (rig/rigLayout.js
+  `{ ring: { r, count | spacing, from, span, gap, face } }`, the drone camp's HESCO bastions) is kept as it is when a
+  layout is edited, but the Layout section's repeat row edits a linear repeat only: a ring is changed in its file's
+  JSON. A ring's copies all lie in its frame's x-z plane (about y). (WP-AUDITPORT2)
+- **The camp page lays only the camp file's ring** (camp.html, FEAT-485): its tents are its scene file's placements of
+  library objects (bigger and placed for the operator's walk, not the world camp's), its desk, chair and sandbags boxes
+  with hand-made materials (FEAT-492); the camp file's kit (tents, desk, pads, mast, jammers, floodlights, sandbags) is
+  laid off there (`kit: false`). The page draws each ring piece on the ground at the file's x, z and turn (the file's
+  height, the piece's middle, not read). (WP-AUDITPORT2)
 - **A variant opens its base at one place and adds nothing** (files/sceneFile.js `applyAt`: a zone, a weather, a view,
   a walk start): a scene that is a world plus a little (the intro: the Fantasy world, its wreck and its film; the
   helicopter battle: the carrier world and its helicopters; the region: the Port city's cities and more) is a whole copy

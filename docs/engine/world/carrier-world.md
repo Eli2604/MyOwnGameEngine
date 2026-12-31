@@ -114,7 +114,7 @@ figures.)
 
 Another island of the carrier's world (the place *Military base (camp island)*, zone `camp`;
 `?scenario=campIsland`, and `campNight` at night), south-west of the lake house (tools/authoring/lands/campIsland.js): a drone camp
-(models/droneCamp.js: tents, the operations desk, launch pads with drones, radio mast and jammers, as objects of the
+(library/models/droneCamp.json over its layout file props/military/drone-camp: tents, the operations desk, launch pads with drones, radio mast and jammers, as objects of the
 voxel world) inside a ring of bastions on a level pad in the west, powered by a **solar park** (library/models/solarPark.json)
 and a **wind turbine** (library/models/windTurbine.json) beside it, their cables on the ground to the camp's power panel. Across
 the middle runs a **ridge** (11 m); behind it, in the east, a grassy **landing ground** with a pier (a boat to the
@@ -142,8 +142,9 @@ island). The HQ corridor (sprinklers) is an indoor place in the camp, drawn with
   entry's pivots (yaw, rotor), at the drawing's level of detail (lod1, lod2), scaled to the hub height; its foundation
   is voxels. The radio mast is machines/comms/radio-mast's Mast piece, its red region the blinking beacon. **The
   camp itself lays no prims of its own**: it is library objects laid by a layout file for its radius, gate, drones
-  and jammers (models/droneCamp.js `campSpots`; `props/military/drone-camp@R/gate/drones/jammers`, kept in memory by models/buildingFile.js
-  `registerLayoutFile`): the HESCO bastions (`props/military/hesco-bastion`), the command and crew tents
+  and jammers (the library's layout file `props/military/drone-camp`, laid for the placement's radius, gate, gate gap,
+  drones and jammers: its ring of bastions a polar repeat with a gap, its spots its points; FEAT-485, WP-AUDITPORT2; the
+  camp page's ring is the same file): the HESCO bastions (`props/military/hesco-bastion`), the command and crew tents
   (`tent-command`, `tent-crew`) and the small pieces: `ops-desk` (top, steel end frames, electronics rack),
   `launch-pad` (slab, painted H), `mast-foot` (the concrete foot and the mast's steel tube to 9 m as voxels; its
   lattice is the radio mast's file), `jammer-case`, `power-panel`, `lamp-pole` and `sandbag-wall`. Their hidden parts

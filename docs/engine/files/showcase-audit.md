@@ -154,6 +154,15 @@ A variant opens its base world at a place: its row is that place's.
 | railway (card railway) | `?project=railway` (portCity at railway) | G4 terrain; G6 signpost / landingStage; (G11 the coast: a model file and a heightmap since WP-AUDITPORT3) | FEAT-484, FEAT-488 done on its branch, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | city2 (card portCity) | `?project=city2` (portCity at city2) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; (G11 the coast: a model file and a heightmap since WP-AUDITPORT3) | FEAT-484, FEAT-488 done on its branch, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | eastgate (card railway) | `?project=eastgate` (portCity at city2) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; (G11 the coast: a model file and a heightmap since WP-AUDITPORT3) | FEAT-484, FEAT-488 done on its branch, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+
+| campIsland (card campIsland) | `?project=campIsland` (carrier at camp) | G1 trees; C1 drawn by render/campPower.js (the camp a file since FEAT-485) | FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| campNight (card campNight) | `?project=campNight` (carrier at camp) | G1 trees; C1 drawn by render/campPower.js (the camp a file since FEAT-485) | FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| harbour (card portCity) | `?project=harbour` (portCity at harbour) | G4 terrain; G6 signpost / landingStage; G11 portLand | FEAT-484, FEAT-488, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| highway (card portCity) | `?project=highway` (portCity at highway) | G4 terrain; G6 signpost / landingStage; G11 portLand | FEAT-484, FEAT-488, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| city (card railway) | `?project=city` (portCity at city) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| railway (card railway) | `?project=railway` (portCity at railway) | G4 terrain; G6 signpost / landingStage; G11 portLand | FEAT-484, FEAT-488, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| city2 (card portCity) | `?project=city2` (portCity at city2) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| eastgate (card railway) | `?project=eastgate` (portCity at city2) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | climbGym (card portCity) | `?project=climbGym` (portCity at climbGym) | G10 climbRock | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | castle (card fantasy) | `?project=castle` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | greatForestTrunks (card greatForest) | `?project=greatForestTrunks` (fantasy at greatForest) | G1 trees; G6 signpost / landingStage; C1 drawn by render/treeDetail.js | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
@@ -178,14 +187,18 @@ A variant opens its base world at a place: its row is that place's.
 | forestFloor (card forestFloor) | `?project=forestFloor` | G1 trees; G3 vegetation | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | terrainWater (card terrainWater) | `?project=terrainWater` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | carrier | `?project=carrier` | G1 trees; G7 droneCamp; (G8 the carrier model files since WP-AUDITPORT1); G13 file buildings in code; C1 drawn by the place drawings of its zones | FEAT-484, FEAT-485, FEAT-487 done on its branch, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+
+| carrier | `?project=carrier` | G1 trees; G8 carrier; G13 file buildings in code; C1 drawn by the place drawings of its zones (the camp a file since FEAT-485) | FEAT-484, FEAT-487, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | tankDuel | `?project=tankDuel` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | shakeLand | `?project=shakeLand` | G1 trees; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | shakeSea | `?project=shakeSea` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | secureVehicle | `?project=secureVehicle` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
-| droneCamp | `/camp.html` (a page scene) | C2 page scene: camp.html, editor/camp/stage.js (a second builder of the camp beside G7) | FEAT-492 | lead's run | lead's run | lead's run | lead's run |
+| droneCamp | `/camp.html` (a page scene) | C2 page scene: camp.html, editor/camp/stage.js (its HESCO ring the camp's layout file since FEAT-485; its desk, chair and sandbags still boxes in code) | FEAT-492 | lead's run | lead's run | lead's run | lead's run |
 | rigTest | `/rig.html` (a page scene) | none: the Rig editor's own page (rig.html), its stage the editor's | – (an editor page, not a scene) | lead's run | lead's run | lead's run | lead's run |
 | smithyplace | `?project=smithyplace` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | heliBattle | `?project=heliBattle` | G1 trees; G7 droneCamp; (G8 the carrier model files since WP-AUDITPORT1); G13 file buildings in code; C1 drawn by the place drawings of its zones; C4 a copy of the carrier world | FEAT-484, FEAT-485, FEAT-487 done on its branch, FEAT-490, FEAT-491, FEAT-493 | lead's run | lead's run | lead's run | lead's run |
+
+| heliBattle | `?project=heliBattle` | G1 trees; G8 carrier; G13 file buildings in code; C1 drawn by the place drawings of its zones; C4 a copy of the carrier world (the camp a file since FEAT-485) | FEAT-484, FEAT-487, FEAT-490, FEAT-491, FEAT-493 | lead's run | lead's run | lead's run | lead's run |
 | airfield | `?project=airfield` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | region | `?project=region` | G1 trees; G4 terrain; G9 cityBuilding; C4 copies of the Port city's cities | FEAT-489, FEAT-490, FEAT-493 | lead's run | lead's run | lead's run | lead's run |
 | tracesYard | `?project=tracesYard` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
@@ -207,7 +220,7 @@ A variant opens its base world at a place: its row is that place's.
 | hallwaySprinklers | `?project=hallwaySprinklers` (carrier at headquarters) | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | gasCylinders | `?project=gasCylinders` (carrier at below) | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | hallway | `?project=hallway` (carrier at below) | none: files only | – | lead's run | lead's run | lead's run | lead's run |
-| heliBattleCamp | `?project=heliBattleCamp` (heliBattle at camp) | G1 trees; G7 droneCamp | FEAT-485, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| heliBattleCamp | `?project=heliBattleCamp` (heliBattle at camp) | G1 trees (the camp a file since FEAT-485) | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 
 ### The pages the showcase links outside the index
 
@@ -298,6 +311,18 @@ Size: S under a day, M one to three days, L more (the sizes of [code to files](.
   start and a span) and the camp is a model file with a `layout` shape over its pieces' files, its spots sums of the
   radius and the gate (as the docks'); the camp page then reads that file for its props, one camp for both.
   [FEAT-485](../../plans/PLAN.md#feat-485), M.
+- **Done on its branch** (WP-AUDITPORT2, round 459, 2026-12-31): rig/rigLayout.js has the ring (a repeat
+  `{ ring: { r, count | spacing, from, span, gap: { at, width | arc }, face } }`, the set-up files' angles; homeSetups.js
+  reads its rings through it, one reading), a part laid `on` a type of point, "{n}" in a part's name and a condition on a
+  sum (`{ param: '=…', above }`) ([rig files](../editor/rig-files.md#layout-where-things-are-on-it)). The camp is the layout file
+  library/objects/props/military/drone-camp (its parameters radius, gate, gateGap, drones, jammers and kit; its spots its
+  points) under the model file library/models/droneCamp.json (its loads and the drawn things its hooks emit from the
+  points); models/droneCamp.js and src/files/rules/droneCamp.json are gone; render/villageDrawing.js draws the same file
+  for the placement's context. The camp page lays its HESCO ring from the same file (its scene file's `camp.ring`: the
+  file and its parameters, the kit off). Proved the same as the code it replaced, read from git
+  (test/auditPort2.test.js): the placements for radii 5 to 30 m, seven gates, every count of drones and jammers; the
+  build's prims (their voxels sampled), loads and props for the scenes' placements and more; the drawing's instances; the
+  page's cells. Nothing of it is left in code. Left: the lead's shots (camp.html, campIsland, campNight, heliBattleCamp).
 
 ### G8 The carrier (models/carrier.js)
 
@@ -423,8 +448,9 @@ list most of them; some are "left as code by choice" there (masts, radars, nets,
 - **creatures.html**: its two stages (the apes' and monkeys' studio, the fish school over a reef) are set up in inline
   JS with hand-made materials (a ground plane, a sand plane); port: two scene files (a studio scene and a reef scene,
   public/examples/scenes/) the page opens through the editor's stage, its URL numbers their parameters.
-- **camp.html** (droneCamp): its camp is data (the scene file's `camp`, FEAT-205) but editor/camp/stage.js builds the
-  camp's props again beside models/droneCamp.js: one camp file for both (with G7).
+- **camp.html** (droneCamp): its camp is data (the scene file's `camp`, FEAT-205); its HESCO ring is the drone camp's
+  layout file since FEAT-485 (G7, WP-AUDITPORT2: `camp.ring`, the file and its parameters); its tents are the scene's
+  placements of library objects; its desk, chair and sandbags are still boxes in code with hand-made materials.
 - **test/pages/clouds.html**: a test page with its sky in inline JS; port: a scene file of the sky valley's weather.
 - **human.html**: the human lab (a tool page, not a scene): only its stage's defaults (light, ground, camera) to a rules
   file; the figure is the kit's files already.

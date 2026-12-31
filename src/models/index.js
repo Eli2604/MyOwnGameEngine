@@ -46,7 +46,8 @@ const officeBlock = fileModel('officeBlock');
 import building, { fileBuilding } from './buildingFile.js';
 const veranda = fileBuilding('buildings/veranda', 'Veranda (deck, back wall, roof; open at the front)');
 const deck = fileModel('deck');
-import droneCamp from './droneCamp.js';
+// (the drone camp: its model file over its layout file props/military/drone-camp, FEAT-485 WP-AUDITPORT2)
+const droneCamp = fileModel('droneCamp');
 const mill = fileModel('mill');
 import rope from './rope.js';
 import cable from './cable.js';
