@@ -615,11 +615,18 @@ list most of them; some are "left as code by choice" there (masts, radars, nets,
   jammers' whips and lights and the park's status light are one kit, `buildings/parts/camp/kit`
   (tools/authoring/makeCampParts.mjs), its arrangement the kit's drawing, the power, lights, rotor and cables its own
   (the turbine, panels, drones and mast were files already). test/placeParts4.test.js: the same objects within 1 mm.
+- **Done on its branch: the docks** (stage 7 of the plan's numbering, (8) below; WP-PLACEPARTS5, round 478,
+  2026-12-31): render/docks.js's fixed drawing (the quay, its coping, flags, bollards, fenders, steps and lanterns, the
+  sheers and crane, the slip's ways, blocks and scaffolding, the sawpit, timber, steam box, pitch pots, rope walk and
+  workshop) is `buildings/parts/docks/docks-<key>` (a file a parameter set: its parts list the entry's drawing) and the
+  kit of shapes it repeats, `buildings/parts/docks/kit` (tools/authoring/makeDocksParts.mjs, `--check`); the hull on
+  the stocks stays code (framed and planked as the yard gets on), and render/shipyardDrawing.js had nothing fixed of its
+  own left (its brow, spar, cart, sheers, stage, hawser and launch were FEAT-200's files; a stage of another size is
+  made to it). render/docks.js 616 lines to about 380; test/placeParts5.test.js: the same objects and parts within 1 mm.
 - **The next stages**, each a package: (6) the trees' close-up growth (render/treeDetail.js: trees stay procedural by the
   user's decision, so only its fixed bark and branch kit, if any; S, or kept with that reason); (7) the frigate
   (render/frigate*.js: the hull's fixed fittings, guns, boats and deck furniture as parts; its sails' cloth, rigging
-  under load, crew and damage its own; L, in two packages); (8) the docks and shipyard (render/docks.js,
-  shipyardDrawing.js; M). Also left of the church: its painted textures (stone, vault, oak, the glass, the rosette)
+  under load, crew and damage its own; L, in two packages); (8) the docks and shipyard: done (above). Also left of the church: its painted textures (stone, vault, oak, the glass, the rosette)
   as image files, and the windows' layout (the lights' outlines the glass is painted and lit over) as data of its file.
 
 ### C2 Page scenes in inline JS, and the films' tables

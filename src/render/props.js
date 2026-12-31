@@ -574,8 +574,9 @@ export class PropsRenderer {
    */
   filesReady() {
     // (and the church, the castle court, the great hall, the office's fittings and the camp's kit built from their parts'
-    // files, render/church.js, castleCourt.js, greatHall.js, officeDress.js, campPower.js: asked for when they are drawn)
-    return this.drawings.every((d) => (!(d instanceof FrigateDrawing) || d.partsFitted || frigatePartsFailed()) && (!(d instanceof ChurchDrawing || d instanceof CastleCourtDrawing || d instanceof GreatHallDrawing || d instanceof OfficeDress || d instanceof CampPowerDrawing) || d.built));
+    // files, render/church.js, castleCourt.js, greatHall.js, officeDress.js, campPower.js: asked for when they are drawn;
+    // the docks' too, render/docks.js through render/villageDrawing.js: waiting till their file is in)
+    return this.drawings.every((d) => (!(d instanceof FrigateDrawing) || d.partsFitted || frigatePartsFailed()) && (!(d instanceof ChurchDrawing || d instanceof CastleCourtDrawing || d instanceof GreatHallDrawing || d instanceof OfficeDress || d instanceof CampPowerDrawing) || d.built) && !(d instanceof VillageDrawing && d.waiting));
   }
 
   update(dt) {
