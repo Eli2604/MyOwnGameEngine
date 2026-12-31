@@ -12,5 +12,8 @@
  "scenes": [
   "region.scene.json"
  ],
- "thumbnail": "thumbnail.svg"
+ "thumbnail": "thumbnail.svg",
+ "uses": [
+  "portCity"
+ ]
 }

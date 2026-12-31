@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installFakeDom } from './fakeDom.js';
-import { ModelStore } from '../src/editor/modelStore.js';
+import { ModelStore } from '../src/objects/modelStore.js';
 import { saveDesign, startMesh, loadDesign, BASE_FILE, DESIGN_FILE } from '../src/objects/library.js';
 import { primitive, meshBounds, edgeStats, meshVolume } from '../src/objects/design.js';
 import { MODIFIERS, MODIFIER_KINDS, normalizeModifier, normalizeStack, editStack, evaluateStack, applyModifier, StackCache, meshKey, stackActive, describeModifier, mirrorMod, subdivideMod, solidifyMod, weldMod, displaceMod, smoothMod, arrayMod } from '../src/objects/modifiers.js';

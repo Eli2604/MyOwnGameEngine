@@ -1,0 +1,146 @@
+{
+ "format": "fireSim.pageStage",
+ "version": 1,
+ "id": "creatureStudio",
+ "name": "The creature lab's studio: the apes and the monkeys close up",
+ "page": "creatures.html",
+ "about": "creatures.html?show=ape and ?show=monkey (FEAT-492, WP-PAGESCENES: the page's stage in a file, no longer inline JS): drawn by the editor's one stage (render/stage.js: its studio's light, exposure and grade), the stage's key shadow (shadow: half its box, near, far, at, bias); background and fog (linear: near, far m) the sky's blue; planes: the ground (size m square at y, its colour and roughness: render/pageStage.js stagePlane); camera: its lens (fov degrees, near, far m); settle: the seconds run before the first picture (the worker's sculpts arrive meanwhile). shows: each kind's row: its renderer (apes, monkeys) and the world's list it fills; count of them spaced spacing m apart across, each row m further back; cam and look the camera and where it looks; their anim, species, build (the ape's role), size and yaw (degrees, turned from facing the camera); life: each one's phase and seed from the first and a step per one, its phase run at rate (walk, other) a second. params: the URL's (files/pageStages.js stageParams: key the URL's, path where it goes, * every show that has it; number, vec x,y,z, flag; a string else).",
+ "camera": {
+  "fov": 35,
+  "near": 0.02,
+  "far": 400
+ },
+ "shadow": {
+  "half": 3,
+  "near": 0.1,
+  "far": 30,
+  "at": [
+   0,
+   0,
+   0
+  ],
+  "bias": -0.0004
+ },
+ "settle": 2,
+ "background": "#9fb8cf",
+ "fog": {
+  "kind": "linear",
+  "color": "#9fb8cf",
+  "near": 20,
+  "far": 90
+ },
+ "planes": [
+  {
+   "name": "ground",
+   "size": 80,
+   "y": 0,
+   "color": "#4d5a2e",
+   "roughness": 0.95,
+   "receiveShadow": true
+  }
+ ],
+ "shows": {
+  "ape": {
+   "renderer": "apes",
+   "list": "apes",
+   "count": 1,
+   "spacing": 1.6,
+   "row": 0.2,
+   "cam": [
+    0,
+    1.25,
+    1.9
+   ],
+   "look": [
+    0,
+    1,
+    0
+   ],
+   "anim": "stand",
+   "species": "gorilla",
+   "build": "silverback",
+   "size": 1,
+   "yaw": 0
+  },
+  "monkey": {
+   "renderer": "monkeys",
+   "list": "monkeys",
+   "count": 1,
+   "spacing": 0.7,
+   "row": 0.2,
+   "cam": [
+    0,
+    0.45,
+    1
+   ],
+   "look": [
+    0,
+    0.3,
+    0
+   ],
+   "anim": "sit",
+   "species": "macaque",
+   "size": 1,
+   "yaw": 0
+  }
+ },
+ "life": {
+  "phase": 0.3,
+  "phaseStep": 0.27,
+  "seed": 0.37,
+  "seedStep": 0.21,
+  "rate": {
+   "walk": 0.9,
+   "other": 0.6
+  }
+ },
+ "params": [
+  {
+   "key": "fov",
+   "path": "camera.fov",
+   "type": "number"
+  },
+  {
+   "key": "t",
+   "path": "settle",
+   "type": "number"
+  },
+  {
+   "key": "n",
+   "path": "shows.*.count",
+   "type": "number"
+  },
+  {
+   "key": "cam",
+   "path": "shows.*.cam",
+   "type": "vec"
+  },
+  {
+   "key": "look",
+   "path": "shows.*.look",
+   "type": "vec"
+  },
+  {
+   "key": "anim",
+   "path": "shows.*.anim"
+  },
+  {
+   "key": "species",
+   "path": "shows.*.species"
+  },
+  {
+   "key": "build",
+   "path": "shows.*.build"
+  },
+  {
+   "key": "size",
+   "path": "shows.*.size",
+   "type": "number"
+  },
+  {
+   "key": "yaw",
+   "path": "shows.*.yaw",
+   "type": "number"
+  }
+ ]
+}

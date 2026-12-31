@@ -14,12 +14,14 @@
  *  - banks (spec.banks: { box, floor }): a sandy bank at that depth, sloping away the same way
  *    (where a ship lies at anchor: ground under it you see through the clear water);
  *  - lands (spec.lands: names): a land of several places, drawn from its heightmap (files/landMaps.js: the
- *    dragon isle's, made from the height function its places' voxels are made of, FEAT-205 (c)); a land with
- *    no map yet by its function (models/portCoast.js LANDS: the Port city's coast).
+ *    dragon isle's and the Port city's coast's, made from the height function its places' voxels are made of by
+ *    tools/authoring/landMaps.mjs; FEAT-205 (c), FEAT-488);
+ *  - patches (spec.patches: [{ box, margin, height(x, z) }], the Port city's baked coast places as edited:
+ *    src/world/gen/port/coastBake.js coastArchSpec; WP-PORTROUTES): a land's height inside a patch's box its own
+ *    (where it has ground; null: the land's), past its edge the box's edge ground eased into the land over its margin.
  *
  * makeArchipelago(spec) → { heightAt(x, z), extent }.
  */
-import { LANDS } from '../../../models/portCoast.js';
 import { landMap } from '../../../files/landMaps.js';
 
 export function makeArchipelago(spec) {
@@ -57,7 +59,23 @@ export function makeArchipelago(spec) {
     return s;
   };
 
-  const lands = (spec.lands ?? []).map((n) => landMap(n)?.height ?? LANDS[n]?.drawn).filter(Boolean);
+  const lands = (spec.lands ?? []).map((n) => landMap(n)?.height).filter(Boolean);
+  const patches = spec.patches ?? [];
+  /** A land's height with the patches over it: inside one its own; within a margin of one's edge eased from it. */
+  const patched = (L, x, z) => {
+    const y0 = L(x, z);
+    let best = null;
+    for (const P of patches) {
+      const [x0, z0, x1, z1] = P.box;
+      const e = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
+      if (e < (P.margin ?? 0) || e === 0) if (!best || e < best.e) best = { P, e, x: Math.max(x0, Math.min(x1, x)), z: Math.max(z0, Math.min(z1, z)) };
+    }
+    if (!best) return y0;
+    const hp = best.P.height(best.x, best.z);
+    if (hp === null || !Number.isFinite(hp)) return y0;
+    const t = best.P.margin > 0 ? Math.min(1, best.e / best.P.margin) : 1;
+    return hp + (y0 - hp) * t * t * (3 - 2 * t);
+  };
   function heightAt(x, z) {
     // the deep floor: ridges and troughs
     let y = -62 - 22 * fbm(x / 700, z / 700, 3) + 14 * Math.abs(noise(x / 400 + 3, z / 400) - 0.5);
@@ -92,7 +110,7 @@ export function makeArchipelago(spec) {
       if (I.peak <= 0 && rn < 1) hi = Math.min(hi, I.peak); // a sunken reef ring
       y = Math.max(y, hi);
     }
-    for (const L of lands) y = Math.max(y, L(x, z));
+    for (const L of lands) y = Math.max(y, patches.length ? patched(L, x, z) : L(x, z));
     // round a simulated zone: its own sea floor at its edge, a shelf sloping away
     for (const Z of zones) {
       const [x0, z0, x1, z1] = Z.box;

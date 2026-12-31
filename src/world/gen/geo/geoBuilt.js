@@ -13,9 +13,11 @@
  *   makeStreets(feat, places, far, R)  → { routes: [{ place, r }], counts }
  *   makePorts(feat, places, R)         → { objects, routes, harbours, counts }
  *   makeSeaRoutes(feat, harbours, places, far, R)  → { routes: [{ place, r }], lines, counts }
+ *   makeParks(feat, places)            → { objects: [{ place, o }], plans, counts }   OSM's parks laid out (FEAT-479)
  */
 import { orientedBox, polygonArea, clipLine, simplify, lineLength, nearestOnLine, sampleGrid, rng, r2, r1 } from './geoFrame.js';
 import { placeHeight, distanceField } from './geoLand.js';
+import { parkPlan, parkInPolygon, parkObjects, parkGround, inArea, yawTo, PARK_RULES } from '../city/parks.js';
 
 const slug = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32) || 'x';
 
@@ -438,4 +440,66 @@ export function makeSeaRoutes(feat, harbours, places, far, R) {
 /** The far grid's distance fields to the sea and to land (m). */
 export function farDistances(far) {
   return { sea: distanceField(far, (c) => !(far.h[c] > 0)).d, land: distanceField(far, (c) => far.h[c] > 0).d };
+}
+
+/**
+ * The parks (FEAT-479): OpenStreetMap's (leisure=park, feat.parks) whose middle is in a focus tile, of at least the
+ * rules' least area, the largest first (at most `most`): each laid out by the made city's park layouts
+ * (src/world/gen/city/parks.js parkPlan on the largest rectangle about its middle inside its outline, parkInPolygon; its
+ * planting over the whole outline; its water left to the map's own lakes): its walks, squares, pitches and playground
+ * painted into the place's layer, its benches, lamps, bins, kit and trees placed as objects on the ground. The numbers:
+ * src/files/rules/cityParks.json (osm, surfaces). → { objects: [{ place, o }], plans: [{ place, plan }], counts }.
+ */
+export function makeParks(feat, places, PR = PARK_RULES) {
+  const objects = [], plans = [];
+  const counts = { parks: 0, skipped: 0, objects: 0 };
+  const list = (feat.parks ?? []).map((p) => ({ p, a: polygonArea(p.poly).area })).filter((q) => q.a >= PR.osm.least).sort((a, b) => b.a - a.a).slice(0, PR.osm.most);
+  for (const [k, { p }] of list.entries()) {
+    const c = polygonArea(p.poly).centroid;
+    const P = placeAt(places, c[0], c[1]);
+    const fit = P?.kind === 'focus' ? parkInPolygon(p.poly, PR) : null;
+    if (!fit) {
+      counts.skipped++;
+      continue;
+    }
+    const plan = parkPlan({ id: `osm-park-${k}`, rect: fit.rect, poly: p.poly, outer: fit.outer, seed: 479 + k * 31, skip: ['pond', 'lake'] }, PR);
+    plan.name = p.name ?? null;
+    plans.push({ place: P, plan });
+    counts.parks++;
+    // (its ground: the layer's cells, its surfaces added as the layer names them)
+    const D = P.D;
+    const sid = (name) => D.surfaces.indexOf(name) + 1 || (D.surfaces.push(name), D.surfaces.length);
+    const hx = (P.rect[0] + P.rect[2]) / 2, hz = (P.rect[1] + P.rect[3]) / 2;
+    const paint = (test, box, s) => {
+      const i0 = Math.max(0, Math.floor((box[0] - hx - D.x0) / D.cell)), i1 = Math.min(D.nx - 1, Math.ceil((box[2] - hx - D.x0) / D.cell));
+      const k0 = Math.max(0, Math.floor((box[1] - hz - D.z0) / D.cell)), k1 = Math.min(D.nz - 1, Math.ceil((box[3] - hz - D.z0) / D.cell));
+      for (let kk = k0; kk <= k1; kk++)
+        for (let i = i0; i <= i1; i++) {
+          const x = hx + D.x0 + (i + 0.5) * D.cell, z = hz + D.z0 + (kk + 0.5) * D.cell;
+          if (!test(x, z)) continue;
+          D.surf[i + D.nx * kk] = s;
+          D.veg[i + D.nx * kk] = 0;
+        }
+    };
+    for (const g of parkGround(plan).slice(1)) {
+      const s = sid(g.surface);
+      if (g.shape === 'line') cellsAlong(P, g.closed ? [...g.points, g.points[0]] : g.points, g.width, (cell) => ((D.surf[cell] = s), (D.veg[cell] = 0)));
+      else paint((x, z) => inArea(g, x, z), [g.c[0] - g.half[0], g.c[1] - g.half[1], g.c[0] + g.half[0], g.c[1] + g.half[1]], s);
+    }
+    // (its objects in the place's frame, on the ground: the benches (their seat faces their −x), lamps and bins the city's)
+    const put = (o) => {
+      if (!(heightAt(places, o.x, o.z) > 0)) return;
+      const [x, z] = placeXZ(P, o.x, o.z);
+      objects.push({ place: P, o: { ...o, x, z } });
+      counts.objects++;
+    };
+    for (const b of plan.benches) put({ type: 'imported', params: { id: 'props/city/bench' }, x: b.x, z: b.z, rotation: yawTo(-b.facing[0], -b.facing[1]), park: plan.id });
+    for (const l of plan.lamps) put({ type: 'imported', params: { id: 'props/city/lamp-post' }, x: l.x, z: l.z, rotation: yawTo(-l.side[0], -l.side[1]), park: plan.id });
+    for (const l of plan.bins) put({ type: 'imported', params: { id: 'props/city/litter-bin' }, x: l.x, z: l.z, rotation: yawTo(-l.side[0], -l.side[1]), park: plan.id });
+    for (const o of parkObjects(plan)) {
+      const { y: _y, ...rest } = o;
+      put(rest);
+    }
+  }
+  return { objects, plans, counts };
 }

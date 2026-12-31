@@ -1,0 +1,14 @@
+{
+ "format": "fireSim.land",
+ "version": 1,
+ "id": "portCoast",
+ "about": "A land's heights above the sea (FEAT-205 (c)): a grid from origin [x, z] (world metres) every `cell` metres, nx × nz points, row by row (z, then x), in `heights` (int16 steps of `scale` m kept as differences, deflated: src/files/landMaps.js), bilinear between them, `floor` outside. Made from the land's height function by tools/authoring/landMaps.mjs (do not edit here); read by src/files/landMaps.js for the sea round the places, the frigate's bed and the voyages' depths.",
+ "from": "tools/authoring/lands/portCoast.js",
+ "origin": [-766, -1206],
+ "cell": 1,
+ "nx": 3263,
+ "nz": 1903,
+ "floor": -54,
+ "scale": 0.01,
+ "heights": "portCoast.heights.bin"
+}

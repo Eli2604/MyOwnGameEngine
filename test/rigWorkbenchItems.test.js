@@ -113,7 +113,7 @@ test('what the Rig shows for a rig item: its own kind, a stand-in of its kind, i
 test('a rig item’s stand-in: its key, its clip on the spot, its sections and its clips', async () => {
   const { standsIn, standInKey, clipMotion, skillRows } = await import('../src/rig/standIn.js');
   const { sectionsFor } = await import('../src/rig/agentPanel.js');
-  const { animationGroups } = await import('../src/editor/animations.js');
+  const { animationGroups } = await import('../src/rig/animations.js');
   const A = { kind: 'rigItem', name: 'Volcano', rigItem: { item: 'volcano', file: 'volcano', id: 'volcano', object: null } };
   assert.ok(standsIn(A));
   assert.equal(standInKey(A), 'rigItem:volcano#volcano');

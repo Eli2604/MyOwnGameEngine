@@ -79,7 +79,7 @@ test('loadProjectLibrary: the project’s objects put in the library when newer;
 });
 
 test('lazy: at start the index and the entries only; an object’s files fetched when first needed, once, shared, kept; a newer entry drops the old files', async () => {
-  const { ModelStore } = await import('../src/editor/modelStore.js');
+  const { ModelStore } = await import('../src/objects/modelStore.js');
   const site = {
     'library/objects/index.json': { format: 'fireSim.projectObjects', items: [{ id: 'a', name: 'palm', rev: 2, savedAt: '2026-12-12T10:00:00Z', files: ['palm.glb'] }] },
     'library/objects/a/entry.json': { id: 'a', name: 'palm', rev: 2, savedAt: '2026-12-12T10:00:00Z', files: [{ name: 'palm.glb' }], thumbFile: 'thumb.webp' },

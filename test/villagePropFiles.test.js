@@ -3,7 +3,13 @@ import assert from 'node:assert/strict';
 import { installFakeDom } from './fakeDom.js';
 import { buildScene } from '../src/models/voxelizer.js';
 import { buildingRig, buildingDrawing } from '../src/models/buildingFile.js';
-import { VILLAGE_PROP_FILES, VILLAGE_PROP_PARAMS, propCtx } from '../src/models/villageProp.js';
+import { MODELS } from '../src/models/index.js';
+import { modelDef } from '../src/files/modelFiles.js';
+// (the village props one model file since FEAT-486, WP-AUDITPORT5: its kinds' files and parameters and a placement's context read from it, library/models/villageProp.json)
+const VP = modelDef('villageProp');
+const VILLAGE_PROP_PARAMS = VP.kinds;
+const VILLAGE_PROP_FILES = Object.fromEntries(Object.keys(VP.kinds).map((k) => [k, `props/village/${k}`]));
+const propCtx = (kind, p = {}) => MODELS.villageProp.build({ ...p, kind }, { h: 0.1 }).props[0].params.ctx;
 import { VillageDrawing } from '../src/render/villageDrawing.js';
 import { toSceneFile, sceneFileText, readSceneFile } from '../src/files/sceneFile.js';
 

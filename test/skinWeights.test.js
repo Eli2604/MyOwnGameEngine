@@ -140,7 +140,7 @@ test('the bat rigged by its own skeleton: its file, its wings’ bones and IK, i
   assert.equal(T.standIn.rigged.file, 'bat#bat');
   assert.ok(T.standIn.rigged.clips.flap.len > 0);
   assert.match(rigListLabel(entry), /own skeleton \(11 bones\)/);
-  const { animationGroups } = await import('../src/editor/animations.js');
+  const { animationGroups } = await import('../src/rig/animations.js');
   assert.ok(animationGroups(T.standIn).flatMap((g) => g.clips).some((c) => c.id === 'flap'), 'its clips listed');
   // its mesh (its file's) skinned to it: the weights the file's, painted
   const m = readGlbMesh(new Uint8Array(readFileSync(new URL('../public/library/objects/creatures/animals/bat/object.glb', import.meta.url))));

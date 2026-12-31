@@ -18,9 +18,9 @@ const BC = await import('../src/rig/beastClips.js');
 const { normalizeEntry } = await import('../src/objects/modelLibrary.js');
 const { rigTargetForEntry, rigListLabel } = await import('../src/rig/objects.js');
 const { standsIn, standInKey, clipMotion, skillRows } = await import('../src/rig/standIn.js');
-const { animationGroups } = await import('../src/editor/animations.js');
+const { animationGroups } = await import('../src/rig/animations.js');
 const { sectionsFor } = await import('../src/rig/agentPanel.js');
-const { readItemFile, objectOfRecord, resolveItemFiles, toItemFile, itemFileText, objectRecord, referenceFiles } = await import('../src/editor/libraryFiles.js');
+const { readItemFile, objectOfRecord, resolveItemFiles, toItemFile, itemFileText, objectRecord, referenceFiles } = await import('../src/files/libraryFiles.js');
 const { frigateLayout } = await import('../src/vehicles/ship/frigateLayout.js');
 
 // (the kraken as its file has it: its mesh, its regions named as its parts, its rig its entry's)

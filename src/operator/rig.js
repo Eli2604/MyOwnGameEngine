@@ -109,6 +109,7 @@ import { toothMoves } from '../sim/teethVary.js';
 import { tongueSet, tongueSetReady, loadTongueSet, packTongue, HUMAN_TONGUE } from '../people/body/tongueSet.js';
 import { attachHair } from './hairGroom.js';
 import { attachCloth } from './clothFigure.js';
+import { kitBare } from './kitFit.js';
 import { stepBodyHair, disposeBodyHair } from './bodyHairFig.js';
 import { rivuletsOnFigure } from './bodyWeatherFig.js';
 import { outfitDress, withOutfitGear } from '../people/kit/outfits.js';
@@ -5178,7 +5179,7 @@ export function operatorClips() {
   return c;
 }
 /**
- * A clip as the animation editor shows it (editor/animEditor.js): its own duration (s), whether it
+ * A clip as the animation editor shows it (rig/animEditor.js): its own duration (s), whether it
  * loops, and what its hands and feet hold (the IK ends it uses: a hand on the weapon, on a target
  * such as the wheel or a hold, or free; the feet on the ground, the pedals or pegs, the footwell).
  */
@@ -8782,6 +8783,8 @@ export class OperatorFigure {
     this.clothHidHair = clothHid;
     // (his clothes by patterns: baked or live by distance and tier, the weather: operator/clothFigure.js)
     this.cloth?.update(dt);
+    // (no clothes by patterns: his kit fitted to his body as drawn all the same, near; WP-FIT5, operator/kitFit.js)
+    if (!this.cloth?.items?.length) kitBare(this);
   }
 
   /**
