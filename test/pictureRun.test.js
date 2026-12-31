@@ -59,10 +59,14 @@ test('a region\'s name read as skin, hair, a garment (its template) or shoes', (
   assert.deepEqual(k('T-shirt'), { kind: 'garment', t: 'tshirt' });
   assert.deepEqual(k('shirt'), { kind: 'garment', t: 'shirt' });
   assert.deepEqual(k('waistcoat'), { kind: 'garment', t: 'waistcoat' });
-  assert.deepEqual(k('red gown'), { kind: 'garment', t: 'dress' });
+  assert.deepEqual(k('red gown'), { kind: 'garment', t: 'gown' }, 'a gown its own (FEAT-478, WP-GOWN2)');
+  assert.deepEqual(k('red dress'), { kind: 'garment', t: 'dress' });
   assert.deepEqual(k('skirt'), { kind: 'garment', t: 'skirt' });
   assert.deepEqual(k('jeans'), { kind: 'garment', t: 'trousers' });
-  assert.deepEqual(k('heeled sandals'), { kind: 'shoes', t: 'boots' });
+  assert.deepEqual(k('heeled sandals'), { kind: 'shoes', t: 'sandals' }, 'sandals their own (WP-GOWN2)');
+  assert.deepEqual(k('black heels'), { kind: 'shoes', t: 'heels' });
+  assert.deepEqual(k('shoes'), { kind: 'shoes', t: 'boots' });
+  assert.deepEqual(k('corset'), { kind: 'garment', t: 'corset' });
   assert.deepEqual(k('Sleeveless top'), { kind: 'garment', t: 'waistcoat' });
   assert.deepEqual(k('a sword'), { kind: 'other', t: null });
 });

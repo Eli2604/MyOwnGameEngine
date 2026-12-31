@@ -206,7 +206,7 @@ export function gownStyle(s = {}, skirt = false) {
   };
 }
 /** The side's profile down from its top, [[v, half width], …]: (the bust,) the waist, the hips, (the knee,) the hem. */
-function gownProfile(st, skirt) {
+export function gownProfile(st, skirt = false) {
   const len = GOWN.hemAt[st.length];
   const W = GOWN.widths[st.silhouette];
   const waist = st.bodice === 'corset' ? GOWN.corsetWaist : GOWN.waist;

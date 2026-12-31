@@ -364,6 +364,52 @@ export function fitHuman(pos, o = {}) {
   };
 }
 
+/**
+ * Legs under a skirt or a gown (FEAT-478, WP-GOWN2): the shell has no legs of its own to fit (a cone of cloth), so its
+ * hips, knees and ankles are put by her proportions (L: rules, shares of her height less the heel: hips, knees, ankles;
+ * hipHalf, ankleHalf: their half spread across), lifted by her heel, and each ankle at the leg the shell shows near the
+ * floor when it shows one (a visible ankle, a leg through a slit: the points at the ankles' height on that side, while
+ * they spread no wider than maxSpread of her height, not a hem). rig: fitHuman's; P: its points in the bones' frame
+ * (toHumanFrame). o: { heel (m) }. → a new rig ({ legs: 'skirt', seenAnkles }).
+ */
+export function legsUnderSkirt(rig, P, L, o = {}) {
+  const H = rig.height, heel = Math.max(0, +o.heel || 0), body = H - heel;
+  const B = Object.fromEntries(Object.entries(rig.bones).map(([k, v]) => [k, v.slice()]));
+  const ends = Object.fromEntries(Object.entries(rig.ends).map(([k, v]) => [k, v.slice()]));
+  const cx = B.hips[0], cz = B.hips[2];
+  // (her left the side its thighs were fitted on; none apart: +x)
+  const sL = Math.sign(B.thighL[0] - B.thighR[0]) || 1;
+  const yHip = L.hips * body + heel, yKnee = L.knees * body + heel, yAnkle = L.ankles * body + heel;
+  // the ankles the shell shows: its points at their height each side, while not a hem's spread
+  const band = L.ankleBand * body;
+  const sides = { L: [], R: [] };
+  let lo = Infinity, hi = -Infinity;
+  for (let k = 0; k < P.length; k += 3) {
+    if (Math.abs(P[k + 1] - yAnkle) > band) continue;
+    lo = Math.min(lo, P[k]);
+    hi = Math.max(hi, P[k]);
+    ((P[k] - cx) * sL >= 0 ? sides.L : sides.R).push(P[k]);
+  }
+  const mean = (a) => a.reduce((t, v) => t + v, 0) / a.length;
+  const seen = hi - lo <= L.maxSpread * body && sides.L.length >= 3 && sides.R.length >= 3;
+  const ax = {
+    L: seen ? mean(sides.L) : cx + sL * L.ankleHalf * body,
+    R: seen ? mean(sides.R) : cx - sL * L.ankleHalf * body,
+  };
+  if (B.hips[1] < yHip || B.hips[1] > yHip + 0.1 * body) B.hips[1] = yHip + L.hipsOver * body;
+  for (const s of ['L', 'R']) {
+    const sg = s === 'L' ? sL : -sL;
+    B['thigh' + s] = [cx + sg * L.hipHalf * body, yHip, cz];
+    B['shin' + s] = [(B['thigh' + s][0] + ax[s]) / 2, yKnee, cz + L.kneeFwd * body];
+    B['foot' + s] = [ax[s], yAnkle, cz];
+    // (on a heel the foot pitched down to the ball: its toe on the floor ahead)
+    ends['toe' + s] = [ax[s], Math.min(L.toeY * body, yAnkle), cz + L.toe * body];
+  }
+  const bones = Object.fromEntries(Object.entries(B).map(([k, v]) => [k, r3(v)]));
+  bones.root = r3([B.hips[0], 0, B.hips[2]]);
+  return { ...rig, bones, ends: Object.fromEntries(Object.entries(ends).map(([k, v]) => [k, r3(v)])), legs: 'skirt', seenAnkles: seen };
+}
+
 /** Vertices of its entry's frame in its bones' frame (turned by its yaw, scaled, set down on y = 0): as fitHuman reads them. */
 export function toHumanFrame(pos, rig) {
   const P = turnY(pos, rig.yaw ?? 0);

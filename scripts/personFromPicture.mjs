@@ -21,6 +21,11 @@
  *   node scripts/personFromPicture.mjs --mock                  a stored small mesh instead of TRELLIS (no service); without
  *                                                              --picture the mock's own picture (the average man drawn
  *                                                              by code, his pose known: no MediaPipe)
+ *        [--mock-picture gown|gown-side|gown-34|gown-bg]   the gown's test picture instead (FEAT-478, WP-GOWN2:
+ *                               src/objects/gownPicture.js, a woman drawn by code, no real person: a mermaid gown with
+ *                               straps, a slit and a train on heels, her hair long and wavy; from the front, the side,
+ *                               three quarters (a corset, a flared skirt, sandals), or before a room (cut out first);
+ *                               her pose known: no MediaPipe)
  *        [--no-shots]           the steps and their checks only (no browser, no pictures)
  *        [--out <folder>]       where the run goes (default bench/person-from-picture/<date-time>/, gitignored)
  *        [--height 1.75]        the person's height (m; an animal's: its species' unless given)
@@ -84,6 +89,15 @@ import * as PR from '../src/objects/pictureRun.js';
 import { toHumanFrame } from '../src/objects/humanFit.js';
 import { readGlbMesh } from '../src/objects/glbRead.js';
 import { readPng, writePng } from './rayRefImage.mjs';
+import { gownPicture } from '../src/objects/gownPicture.js';
+
+/** The gown's test pictures (--mock-picture, FEAT-478): gownPicture's options (pictureSubject.json gownMock: no real person). */
+export const GOWN_PICTURES = {
+  gown: {},
+  'gown-side': { view: 'side' },
+  'gown-34': { view: 'threeQuarter', shoes: 'sandals', style: { top: 'strapless', silhouette: 'flared', length: 'calf', bodice: 'corset' } },
+  'gown-bg': { background: true, style: { top: 'sleeves', silhouette: 'fitted', length: 'knee' } },
+};
 
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));
 export const MOCK_MESH = path.join(ROOT, 'test', 'fixtures', 'personFromPicture', 'mock-person.json');
@@ -95,7 +109,7 @@ export function readRules(root = ROOT) {
 
 /** The command line → { picture, out, mock, shots, height, subject, name, sex, age, server, url, browser, help }. */
 export function parseArgs(argv) {
-  const o = { picture: null, out: null, mock: false, shots: true, height: null, subject: null, name: null, sex: null, age: null, server: null, url: null, browser: null, shell: false, library: null, from: null, objectOnly: false, help: false };
+  const o = { picture: null, out: null, mock: false, shots: true, height: null, subject: null, name: null, sex: null, age: null, server: null, url: null, browser: null, shell: false, library: null, from: null, objectOnly: false, mockPicture: null, help: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const val = () => {
@@ -111,6 +125,10 @@ export function parseArgs(argv) {
     else if (a === '--picture') o.picture = val();
     else if (a === '--out' || a === '--run') o.out = val();
     else if (a === '--object-only') o.objectOnly = true;
+    else if (a === '--mock-picture') {
+      o.mockPicture = val();
+      if (!GOWN_PICTURES[o.mockPicture]) throw new Error(`--mock-picture: ${Object.keys(GOWN_PICTURES).join(', ')}`);
+    }
     else if (a === '--from') {
       o.from = val().toLowerCase();
       PR.stepIndex(o.from);
@@ -136,7 +154,8 @@ export function parseArgs(argv) {
     else throw new Error(`Unknown argument ${a}`);
   }
   if (o.from && !o.out) throw new Error('--from <step> needs the run\'s folder: --out <folder> (where the run it carries on is)');
-  if (o.from && o.picture) throw new Error('--from carries on a run with its own picture: no --picture');
+  if (o.from && (o.picture || o.mockPicture)) throw new Error('--from carries on a run with its own picture: no --picture');
+  if (o.picture && o.mockPicture) throw new Error('--picture or --mock-picture, not both');
   return o;
 }
 
@@ -466,8 +485,16 @@ export async function runPipeline(o = {}, deps = {}) {
     picBytes = new Uint8Array(fs.readFileSync(path.join(dir, state.picture)));
     picFrom = state.pictureFrom ?? path.join(dir, state.picture);
     if (state.mockPose) mockPose = state.mockPose;
+    // (a picture with a background: its cut-out, as the run went on with it)
+    if (state.cutout && fs.existsSync(path.join(dir, state.cutout))) picBytes = new Uint8Array(fs.readFileSync(path.join(dir, state.cutout)));
   } else if (o.picture) (picBytes = new Uint8Array(fs.readFileSync(o.picture))), (picFrom = path.resolve(o.picture));
-  else if (o.mock) {
+  else if (o.mockPicture) {
+    const gp = gownPicture(GOWN_PICTURES[o.mockPicture]);
+    picBytes = new Uint8Array(writePng(gp.px.w, gp.px.h, gp.px.data));
+    mockPose = gp.pose;
+    picFrom = `the gown's test picture ${o.mockPicture} (src/objects/gownPicture.js, drawn by code)`;
+    record.mockPicture = { name: o.mockPicture, truth: gp.truth };
+  } else if (o.mock) {
     const mp = S.mockPicture(SR);
     picBytes = new Uint8Array(writePng(mp.px.w, mp.px.h, mp.px.data));
     mockPose = mp.pose;
@@ -495,6 +522,20 @@ export async function runPipeline(o = {}, deps = {}) {
       const file = `input.${pinfo.type === 'jpeg' ? 'jpg' : 'png'}`;
       fs.writeFileSync(path.join(dir, file), picBytes);
       saveState({ mode: o.mock ? 'mock' : 'trellis', picture: file, pictureFrom: picFrom, ...(mockPose ? { mockPose } : {}) });
+      // (FEAT-478: a picture with a background, the subject cut out first onto white: TRELLIS and the readings take that)
+      let px0 = null;
+      try {
+        px0 = await picturePixels(picBytes, pinfo.type === 'jpeg' ? 'jpeg' : 'png', shots);
+      } catch {}
+      const cut = px0 ? S.backgroundCut(px0, SR) : null;
+      s1.numbers.background = cut ? (cut.cut ? `cut out (${Math.round(cut.share * 100)}% taken away): ${RU.cutoutFile}` : 'on white') : 'not read';
+      if (cut?.cut) {
+        picBytes = new Uint8Array(writePng(cut.px.w, cut.px.h, cut.px.data));
+        pinfo = P.pictureInfo(picBytes);
+        fs.writeFileSync(path.join(dir, RU.cutoutFile), picBytes);
+        saveState({ cutout: RU.cutoutFile });
+        record.cutout = { file: RU.cutoutFile, share: cut.share };
+      }
     }
     await done(s1, Date.now() - t, pinfo ? () => shots.picture(picBytes, pinfo.type) : null);
     if (!s1.ok) return fail('the picture', 'the picture is not one TRELLIS can take');
@@ -646,7 +687,15 @@ export async function runPipeline(o = {}, deps = {}) {
   if (kind === 'person' && o.shell) {
     // 6. (--shell, WP-SHELLCLOTH) the shell itself rigged as a person (its joints as moved by hand: the edits' rig)
     t = Date.now();
-    const { rigged, step: s6 } = P.rigStep(U.pos, size, R, edits?.rig && edited ? { rig: edits.rig } : {});
+    // (FEAT-478: a long skirt or a gown read (or given by the edits): her legs under it by her proportions)
+    let skirt = null;
+    if (!(edits?.rig && edited)) {
+      const sh0 = pose && px ? S.shapePerson(pose, px, { height, guide: size }, SR) : null;
+      let d0 = sh0 ? S.dressPerson(pose, px, sh0, SR) : null;
+      if (dressEdit) d0 = PR.dressedWith(d0, dressEdit);
+      skirt = PR.skirtOf(d0);
+    }
+    const { rigged, step: s6 } = P.rigStep(U.pos, size, R, edits?.rig && edited ? { rig: edits.rig } : skirt ? { skirt } : {});
     if (edits?.rig && edited) s6.numbers.from = 'the editor\'s Rig (edits)';
     await done(s6, Date.now() - t, rigged ? () => shots.shot('rigged', { rig: rigged.rig }) : null);
     if (!rigged) return fail('the rig', 'no skeleton fitted to the shell');

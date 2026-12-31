@@ -293,6 +293,85 @@ function widthAcross(px, c, d, maxPx, R) {
   return w + 1;
 }
 
+/** The share of a strip's subject pixels (stripColour's strip) that pass test(rgb). */
+export function stripShare(px, a, b, t, half, test, R = RULES) {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (!px || !(len > 0)) return 0;
+  const ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len;
+  const along = Math.max(2, Math.min(64, Math.ceil(len * (t[1] - t[0])))), across = Math.max(1, Math.min(24, Math.ceil(2 * half)));
+  let n = 0, yes = 0;
+  for (let i = 0; i <= along; i++) {
+    const sv = (t[0] + ((t[1] - t[0]) * i) / along) * len;
+    for (let j = 0; j <= across; j++) {
+      const o = -half + (2 * half * j) / across;
+      const x = a[0] + ux * sv - uy * o, y = a[1] + uy * sv + ux * o;
+      if (bgAt(px, x, y, R.background)) continue;
+      const k = (Math.round(y) * px.w + Math.round(x)) * 4;
+      n++;
+      if (test([px.data[k], px.data[k + 1], px.data[k + 2]])) yes++;
+    }
+  }
+  return n ? r3(yes / n) : 0;
+}
+
+/**
+ * A picture with a background (FEAT-478, WP-GOWN2): the subject cut out first, onto white (as TRELLIS is given it and the
+ * readings take it). Its border not white nor transparent (R.cut.whiteBorder of it at most): the background flooded in from
+ * the border, a pixel taken while it is within R.cut.step of its neighbour's colour (a wall's gradient, a floor's), then
+ * of what is left only the largest piece kept (8 neighbours: the subject; a window or a picture on the wall dropped).
+ * → { px (a new picture, or the same when it was on white), cut (whether it was cut), share (of the picture taken away) }.
+ */
+export function backgroundCut(px, R = RULES) {
+  const B = R.background, C = R.cut, w = px.w, h = px.h, N = w * h;
+  const border = [];
+  for (let x = 0; x < w; x++) border.push(x, (h - 1) * w + x);
+  for (let y = 1; y < h - 1; y++) border.push(y * w, y * w + w - 1);
+  const onWhite = border.filter((i) => isBg(px, i * 4, B)).length / border.length;
+  if (onWhite >= C.whiteBorder) return { px, cut: false, share: 0 };
+  const D = px.data, gone = new Uint8Array(N), q = new Int32Array(N);
+  let qh = 0, qt = 0;
+  for (const i of border) if (!gone[i]) (gone[i] = 1), (q[qt++] = i);
+  const near = (i, j) => Math.max(Math.abs(D[i * 4] - D[j * 4]), Math.abs(D[i * 4 + 1] - D[j * 4 + 1]), Math.abs(D[i * 4 + 2] - D[j * 4 + 2])) <= C.step || isBg(px, j * 4, B);
+  while (qh < qt) {
+    const i = q[qh++], x = i % w, y = (i - x) / w;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const xx = x + dx, yy = y + dy;
+      if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+      const j = yy * w + xx;
+      if (!gone[j] && near(i, j)) (gone[j] = 1), (q[qt++] = j);
+    }
+  }
+  // (of what is left, the largest piece: the subject)
+  const piece = new Int32Array(N).fill(-1);
+  let best = -1, bestN = 0, id = 0;
+  for (let s0 = 0; s0 < N; s0++) {
+    if (gone[s0] || piece[s0] >= 0) continue;
+    qh = qt = 0;
+    q[qt++] = s0;
+    piece[s0] = id;
+    while (qh < qt) {
+      const i = q[qh++], x = i % w, y = (i - x) / w;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx, yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+          const j = yy * w + xx;
+          if (!gone[j] && piece[j] < 0) (piece[j] = id), (q[qt++] = j);
+        }
+    }
+    if (qt > bestN) (bestN = qt), (best = id);
+    id++;
+  }
+  const out = new Uint8Array(D);
+  let taken = 0;
+  for (let i = 0; i < N; i++)
+    if (piece[i] !== best) {
+      out[i * 4] = out[i * 4 + 1] = out[i * 4 + 2] = out[i * 4 + 3] = 255;
+      taken++;
+    }
+  return { px: { data: out, w, h }, cut: bestN >= C.minKeep * N, share: r3(taken / N) };
+}
+
 /* ------------------------------------------------------------------ the person's measures */
 
 /** The pose's points in pixels by name, with the middles (shoulderMid, hipMid, kneeMid, ankleMid, eyeMid, mouthMid, earMid). */
@@ -449,7 +528,8 @@ export function shapePerson(pose, px, o = {}, R = RULES) {
   const looks = { skin: faceColour ? skinTone(faceColour, R) : 'medium' };
   // the hair: the top of the head
   const Hh = PR.hair, tol = R.dress.skinTol;
-  const earSpan = D(P.earL, P.earR);
+  // (FEAT-478: from the side the ears are one over the other: their span at least earMin of his height)
+  const earSpan = Math.max(D(P.earL, P.earR), (Hh.earMin ?? 0) * m.heightPx);
   if (px && faceColour) {
     const x0 = P.nose[0] - earSpan / 2, x1 = P.nose[0] + earSpan / 2;
     const top = Math.max(0, m.top);
@@ -460,14 +540,15 @@ export function shapePerson(pose, px, o = {}, R = RULES) {
       looks.hairColour = hex(hc.col);
       // long: the strips beside the neck below the ears in its colour
       const yTo = P.earMid[1] + Hh.longTo * (P.shoulderMid[1] - P.earMid[1]);
-      let same = 0, all = 0;
+      // (FEAT-478: either side's strip enough: from three quarters or the side the hair falls down one side, behind)
+      let same = 0, all = 0, oneSide = 0;
       for (const side of [1, -1]) {
         const e = side > 0 ? (P.earL[0] > P.earR[0] ? P.earL : P.earR) : P.earL[0] > P.earR[0] ? P.earR : P.earL;
         const s2 = stripColour(px, [e[0] + (side * Hh.longOut * earSpan) / 2, e[1]], [e[0] + (side * Hh.longOut * earSpan) / 2, yTo], [0, 1], (Hh.longOut * earSpan) / 2, R);
         all += s2.total;
-        if (s2.col && dist3(s2.col, hc.col) <= R.dress.sameTol) same += s2.n;
+        if (s2.col && dist3(s2.col, hc.col) <= R.dress.sameTol) (same += s2.n), (oneSide = Math.max(oneSide, s2.n / Math.max(1, s2.total)));
       }
-      if (same / Math.max(1, all) >= Hh.longShare) looks.hair = 'long';
+      if (same / Math.max(1, all) >= Hh.longShare || oneSide >= Hh.longOneSide) looks.hair = hairWaves(px, P, hc.col, m, height, R) >= Hh.wavyAmp ? 'longWavy' : 'long';
       // a beard: the chin in the hair's colour
       const nm = P.mouthMid[1] - P.nose[1];
       const mw = D(P.mouthL, P.mouthR);
@@ -482,6 +563,48 @@ export function shapePerson(pose, px, o = {}, R = RULES) {
     faceColour,
     numbers: { height, stature: r3(stature(body)), build: r3(build), fromPicture: r3(fromPicture), fromGuide: fromGuide == null ? null : r3(fromGuide), clamped, measures: m },
   };
+}
+
+/**
+ * How much long hair's edges wave (FEAT-478, WP-GOWN2; m): down from below the ears (wavyFrom of the way to the shoulders)
+ * to wavyTo past them, the outermost pixel of the hair's colour each row each side; its wobble about its own moving mean
+ * (over wavyWindow m), root mean square, the larger side's (a side with at least wavyRows rows).
+ */
+export function hairWaves(px, P, hairCol, m, height, R = RULES) {
+  const Hh = R.person.hair, H = m.heightPx, perM = H / height;
+  const y0 = Math.round(P.earMid[1] + Hh.wavyFrom * (P.shoulderMid[1] - P.earMid[1])), y1 = Math.round(P.shoulderMid[1] + Hh.wavyTo * perM);
+  const reach = Math.round(Hh.wavyReach * perM), cx = P.earMid[0];
+  let best = 0;
+  for (const side of [1, -1]) {
+    const xs = [];
+    for (let y = Math.max(0, y0); y <= Math.min(px.h - 1, y1); y++) {
+      let out = null;
+      for (let d = reach; d >= 0; d--) {
+        const x = Math.round(cx + side * d);
+        if (x < 0 || x >= px.w) continue;
+        const k = (y * px.w + x) * 4;
+        if (isBg(px, k, R.background)) continue;
+        if (dist3([px.data[k], px.data[k + 1], px.data[k + 2]], hairCol) <= R.dress.sameTol) {
+          out = d;
+          break;
+        }
+      }
+      if (out != null) xs.push(out);
+      else if (xs.length) break;
+    }
+    if (xs.length < Hh.wavyRows) continue;
+    const win = Math.max(2, Math.round((Hh.wavyWindow * perM) / 2));
+    let ss = 0, n = 0;
+    for (let i = win; i < xs.length - win; i++) {
+      let mean = 0;
+      for (let j = i - win; j <= i + win; j++) mean += xs[j];
+      mean /= 2 * win + 1;
+      ss += (xs[i] - mean) ** 2;
+      n++;
+    }
+    if (n) best = Math.max(best, Math.sqrt(ss / n) / perM);
+  }
+  return r3(best * 1000) / 1000;
 }
 
 /* ------------------------------------------------------------------ 2. a person: the face's sex and age (FEAT-437) */
@@ -621,13 +744,18 @@ export function sexOptions(read) {
  * top, sleeves, hem, legs, feet }.
  */
 export function dressPerson(pose, px, shaped, R = RULES) {
-  const Dr = R.dress;
+  const Dr = R.dress, Gw = Dr.gown;
   const P = posePoints(pose, px.w, px.h);
-  const span = D(P.shoulderL, P.shoulderR);
+  // (FEAT-478: the view, by the shoulders' span over her height; from three quarters or the side the regions sized as from the front)
+  const Hpx = shaped.numbers?.measures?.heightPx ?? pictureMeasures(pose, px, R).heightPx;
+  const view = viewOf(P, Hpx, R);
+  const span = view === 'front' ? D(P.shoulderL, P.shoulderR) : Math.max(D(P.shoulderL, P.shoulderR), Gw.minSpan * Hpx);
   const skin = shaped.faceColour ?? rgbOf(R.person.skinTones[shaped.looks?.skin ?? 'medium']);
   const reg = {};
+  // (from three quarters or the side an arm hangs over her middle: the torso's strip as wide as her waist there)
+  const waistHalf = view === 'front' ? 0 : 0.45 * widthAcross(px, lerp2(P.shoulderMid, P.hipMid, R.person.measureAt.waist), [1, 0], Math.round(0.4 * Hpx), R);
   for (const [n, G] of Object.entries(Dr.regions)) {
-    const s = stripColour(px, P[G.from], P[G.to], G.t, G.half * span, R);
+    const s = stripColour(px, P[G.from], P[G.to], G.t, n === 'torso' ? Math.max(G.half * span, waistHalf) : G.half * span, R);
     reg[n] = { ...s, skin: !!s.col && dist3(s.col, skin) <= Dr.skinTol };
   }
   const both = (a, b) => {
@@ -657,7 +785,7 @@ export function dressPerson(pose, px, shaped, R = RULES) {
   if (torso.col && !torso.skin) {
     sleeves = up.skin || !up.col ? 'none' : fore.skin || !fore.col ? 'short' : 'long';
     hem = filled(bt) && same(bt.col, torso.col) ? (filled(bs) && same(bs.col, torso.col) ? 'ankle' : 'knee') : 'hip';
-    const legsShow = shin.col && !shin.skin && !same(shin.col, torso.col);
+    const legsShow = shin.col && !shin.skin && !same(shin.col, torso.col) && (!reg.shinL.col || !reg.shinR.col || same(reg.shinL.col, reg.shinR.col));
     top = hem === 'hip' ? (sleeves === 'long' ? 'shirt' : sleeves === 'short' ? 'tshirt' : 'waistcoat') : hem === 'knee' && legsShow ? 'coat' : 'dress';
     const c = cutOf(m?.widths?.waist, a.widths.waist * (shaped.numbers?.build ?? 1));
     add(top, torso.col, { ...c, length: hem, sleeves });
@@ -676,14 +804,202 @@ export function dressPerson(pose, px, shaped, R = RULES) {
       add(legs, thigh.col, { ...c, length: legs === 'breeches' ? 'knee' : 'ankle' });
     }
   }
-  // the feet
+  // the feet: boots, heeled shoes (FEAT-478: the heel landmark raised over the toe's), sandals (a skin foot strapped), bare
+  const height = shaped.numbers?.height ?? R.person.height;
+  const heel = heelOf(P, Hpx, height, R);
   let feet = 'bare';
   if (foot.col && !foot.skin) {
-    feet = 'boots';
-    add('boots', foot.col, { ease: 0, cut: 'fitted', length: 'ankle' });
+    feet = heel > 0 ? 'heels' : 'boots';
+    // (under a gown to the floor her shoes are hidden: the gown's colour on her feet, her shoes made in a plain one)
+    const hidden = torso.col && same(foot.col, torso.col) && top === 'dress';
+    add(feet, hidden ? rgbOf(Gw.hiddenShoes) : foot.col, { ease: 0, cut: 'fitted', length: 'ankle', ...(heel > 0 ? { heel } : {}) });
+  } else if (foot.col) {
+    const strapped = Math.max(...['footL', 'footR'].map((n) => stripShare(px, P[Dr.regions[n].from], P[Dr.regions[n].to], Dr.regions[n].t, Dr.regions[n].half * span, (c) => dist3(c, skin) > Dr.skinTol, R)));
+    if (strapped >= Gw.sandalStraps) {
+      feet = 'sandals';
+      add('sandals', [...strapColour(px, P, skin, span, R)], { ease: 0, cut: 'fitted', length: 'ankle', heel: Math.max(heel, 0) || undefined });
+      if (!garments.at(-1).heel) delete garments.at(-1).heel;
+    }
+  }
+  // (FEAT-478: a dress read as a gown, a skirt to its style, a sleeveless top over bare shoulders as a corset)
+  const ctx = { P, px, Hpx, height, heel, view, span, skin, reg, R };
+  const body = garments.find((g) => g.slot === 'body');
+  if (body && top === 'dress') {
+    body.t = 'gown';
+    body.n = Dr.templates.gown.label;
+    body.object = Dr.templates.gown.object;
+    body.style = gownReading(ctx, rgbOf(body.col), torso.col, false);
+    body.length = body.style.length;
+  } else if (body && top === 'waistcoat' && (reg.chestTop?.skin || narrowWaist(ctx, torso.col))) {
+    Object.assign(body, { t: 'corset', n: Dr.templates.corset.label, object: Dr.templates.corset.object });
+    top = 'corset';
+  }
+  const sk = garments.find((g) => g.t === 'skirt');
+  if (sk) {
+    sk.style = gownReading(ctx, rgbOf(sk.col), null, true);
+    sk.length = sk.style.length;
   }
   const regions = Object.fromEntries(Object.entries(reg).map(([k, r]) => [k, { col: r.col ? hex(r.col) : null, share: r.share, skin: r.skin }]));
-  return { garments, regions, top, sleeves, hem, legs, feet };
+  return { garments, regions, top, sleeves, hem, legs, feet, view, heel };
+}
+
+/** The view (FEAT-478): front, threeQuarter or side, by the shoulders' span over her height (dress.gown.view). */
+export function viewOf(P, Hpx, R = RULES) {
+  const V = R.dress.gown.view, r = D(P.shoulderL, P.shoulderR) / Math.max(1, Hpx);
+  return r >= V.front ? 'front' : r >= V.threeQuarter ? 'threeQuarter' : 'side';
+}
+/** Her heel (m, FEAT-478): the heel landmarks over the toes', less a bare foot's (flatRaise); 0 under heelMin. */
+export function heelOf(P, Hpx, height, R = RULES) {
+  const Gw = R.dress.gown;
+  const raise = ((P.footL[1] - P.heelL[1] + (P.footR[1] - P.heelR[1])) / 2 / Math.max(1, Hpx)) * height;
+  const h = raise - Gw.flatRaise;
+  return h >= Gw.heelMin ? r3(h) : 0;
+}
+/** A sandal's straps' colour: the foot strips' pixels that are not skin (their median). */
+function strapColour(px, P, skin, span, R) {
+  const cols = [];
+  for (const n of ['footL', 'footR']) {
+    const G = R.dress.regions[n], a = P[G.from], b = P[G.to], half = G.half * span;
+    const len = D(a, b) || 1;
+    for (let i = 0; i <= 24; i++)
+      for (let j = -4; j <= 4; j++) {
+        const t = G.t[0] + ((G.t[1] - G.t[0]) * i) / 24, o = (half * j) / 4;
+        const x = Math.round(a[0] + (b[0] - a[0]) * t - ((b[1] - a[1]) / len) * o), y = Math.round(a[1] + (b[1] - a[1]) * t + ((b[0] - a[0]) / len) * o);
+        if (x < 0 || y < 0 || x >= px.w || y >= px.h) continue;
+        const k = (y * px.w + x) * 4;
+        if (isBg(px, k, R.background)) continue;
+        const c = [px.data[k], px.data[k + 1], px.data[k + 2]];
+        if (dist3(c, skin) > R.dress.skinTol) cols.push(c);
+      }
+  }
+  return median(cols) ?? [96, 64, 40];
+}
+/**
+ * A row's garment out from x (px each way): across the subject (an arm or a leg over it crossed), to a gap of more than
+ * 2 px of background; how far its colour reaches each way: [left, right].
+ */
+function runAt(px, y, cx, col, R) {
+  const out = [0, 0];
+  if (y < 0 || y >= px.h) return out;
+  [-1, 1].forEach((d, s) => {
+    let gap = 0, last = 0;
+    for (let k = 0; k < px.w; k++) {
+      const x = Math.round(cx + d * k);
+      if (x < 0 || x >= px.w) break;
+      const i = (y * px.w + x) * 4;
+      if (isBg(px, i, R.background)) {
+        if (++gap > 2) break;
+        continue;
+      }
+      gap = 0;
+      if (dist3([px.data[i], px.data[i + 1], px.data[i + 2]], col) <= R.dress.sameTol) last = k;
+    }
+    out[s] = last;
+  });
+  return out;
+}
+/** Whether its waist is laced in (a corset): the waist's width over the hips' under dress.gown.corsetWaist. */
+function narrowWaist(ctx, col) {
+  const { P, px, R } = ctx;
+  if (!col) return false;
+  const yw = Math.round(P.shoulderMid[1] + R.person.measureAt.waist * (P.hipMid[1] - P.shoulderMid[1]));
+  const w = runAt(px, yw, P.hipMid[0], col, R), hp = runAt(px, Math.round(P.hipMid[1]), P.hipMid[0], col, R);
+  const ww = 2 * Math.min(...w), hw = 2 * Math.min(...hp);
+  return hw > 0 && ww / hw < R.dress.gown.corsetWaist;
+}
+/**
+ * A gown's or a skirt's style read from the picture (FEAT-478, WP-GOWN2; sim/clothPattern.js gownStyle's fields): rows
+ * from the hips down in its colour (col; bodice: the bodice's colour, if its own). → { top, silhouette, length, slit,
+ * train, bodice, hemAt (m over the floor), widths: { hips, knee, hem } (m) }.
+ */
+export function gownReading(ctx, col, bodice, skirt) {
+  const { P, px, Hpx, height, heel, view, reg, R } = ctx;
+  const Gw = R.dress.gown, perM = Hpx / height, cx = P.hipMid[0];
+  const b = subjectBounds(px, R), floorY = b ? b[3] - 1 : P.ankleMid[1] + 0.1 * perM;
+  // (its hem: the lowest row its run reaches from the middle)
+  let hemY = Math.round(P.hipMid[1]);
+  for (let y = hemY; y <= floorY; y++) {
+    const [l, r] = runAt(px, y, cx, col, R);
+    if (l + r > 0.02 * perM) hemY = y;
+    else if (y > P.kneeMid[1] && y - hemY > 0.03 * perM) break;
+  }
+  // (its width: twice its further reach (a leg through a slit may hide one side); from the side its hem's by its front, a train behind)
+  const facing = Math.sign(P.nose[0] - P.earMid[0]) || 1;
+  const width = (y, front = false) => {
+    const [l, r] = runAt(px, Math.round(y), cx, col, R);
+    return (2 * (front && view !== 'front' ? (facing > 0 ? r : l) : Math.max(l, r))) / perM;
+  };
+  const body = height - heel;
+  const over = Math.max(0, (floorY - hemY) / perM - (floorY - hemY < 0.02 * perM ? 0 : heel));
+  let length = 'floor', bd = Infinity;
+  for (const [k, v] of Object.entries(Gw.hemOver)) {
+    if (skirt && k === 'hip') continue;
+    const d = Math.abs((over * Gw.stature) / body - v);
+    if (d < bd) (bd = d), (length = k);
+  }
+  let topY = Math.round(P.hipMid[1] - 0.15 * perM);
+  while (topY < hemY && runAt(px, topY, cx, col, R).reduce((a, v) => a + v, 0) <= 0.02 * perM) topY++;
+  const hipsW = width(Math.max(P.hipMid[1], topY + 0.03 * perM));
+  const kneeW = hemY > P.kneeMid[1] + 0.05 * perM ? width(P.kneeMid[1]) : null;
+  const hemW = width(hemY - Gw.hemUp * perM, true);
+  let silhouette = 'fitted';
+  if (kneeW != null && hipsW > 0) {
+    if (kneeW / hipsW > Gw.flaredKnee) silhouette = 'flared';
+    else if (hemW / Math.max(1e-6, kneeW) >= Gw.mermaidHem) silhouette = 'mermaid';
+  } else if (hipsW > 0 && hemW / hipsW > Gw.flaredKnee) silhouette = 'flared';
+  // a slit: skin closed in by the garment, in rows below her hands, running down to the hem
+  const handY = Math.max(P.indexL[1], P.indexR[1], P.pinkyL[1], P.pinkyR[1]) + 0.03 * perM;
+  let runTop = null, runN = 0, sx = 0, sn = 0, lastRow = null;
+  for (let y = Math.round(Math.max(handY, P.hipMid[1])); y <= hemY; y++) {
+    let first = -1, last = -1;
+    const row = [];
+    for (let x = 0; x < px.w; x++) {
+      const i = (y * px.w + x) * 4;
+      if (isBg(px, i, R.background)) continue;
+      const c = [px.data[i], px.data[i + 1], px.data[i + 2]];
+      if (dist3(c, col) <= R.dress.sameTol) (last = x), first < 0 && (first = x);
+      else if (dist3(c, ctx.skin) <= R.dress.skinTol) row.push(x);
+    }
+    const pad = Gw.slitPad * perM;
+    const inside = row.filter((x) => x > first - pad && x < last + pad);
+    if (first >= 0 && inside.length >= Gw.slitPx) {
+      if (runTop == null || lastRow !== y - 1) (runTop = y), (runN = 0), (sx = 0), (sn = 0);
+      runN++;
+      lastRow = y;
+      for (const x of inside) (sx += x), sn++;
+    }
+  }
+  let slit = null;
+  // (down to the hem, or to her ankles under a gown to the floor)
+  if (runTop != null && runN >= Gw.slitRows && Math.min(hemY, P.ankleMid[1]) - lastRow <= 0.04 * perM) slit = { side: sx / sn >= cx ? 'L' : 'R', height: r3((floorY - runTop) / perM - heel) };
+  // a train: from the side, the garment on the floor further behind her than before her; from the front, its floor row spread
+  let train = 0;
+  if (length === 'floor') {
+    const yF = Math.round(floorY - Gw.floorRow * perM);
+    const [l, r] = runAt(px, yF, cx, col, R);
+    if (view !== 'front') {
+      const behind = facing > 0 ? l : r, before = facing > 0 ? r : l;
+      const t = (behind - before) / perM;
+      if (t > Gw.trainSide) train = r3(t);
+    } else {
+      const wF = (l + r) / perM, wA = width(yF - Gw.trainUp * perM) ;
+      if (wA > 0 && wF / wA > Gw.trainFront) train = r3(((wF - wA) / 2) * Gw.trainPerWidth);
+    }
+  }
+  // its top (a gown's): sleeves, straps over bare shoulders, strapless; its bodice: a corset laced in or in its own colour
+  let topOf = 'none', bod = 'plain';
+  if (!skirt) {
+    const Dr = R.dress, torsoCol = bodice ?? col;
+    const strapIn = (n) => {
+      const G = Dr.regions[n];
+      return stripShare(px, P[G.from], P[G.to], G.t, G.half * ctx.span, (c) => dist3(c, torsoCol) <= Dr.sameTol, R);
+    };
+    const straps = view === 'front' ? Math.max(strapIn('strapL'), strapIn('strapR')) : stripShare(px, P.shoulderMid, P.hipMid, [0, 0.12], 0.03 * Hpx, (c) => dist3(c, torsoCol) <= Dr.sameTol, R);
+    const up = reg.upperArmL?.skin && reg.upperArmR?.skin;
+    topOf = !up && reg.upperArmL?.col ? 'sleeves' : reg.chestTop?.skin ? (straps >= Gw.strapShare ? 'straps' : 'strapless') : 'straps';
+    if ((bodice && col && dist3(bodice, col) > Dr.sameTol) || narrowWaist(ctx, torsoCol)) bod = 'corset';
+  }
+  return { top: topOf, silhouette, length, slit, train, bodice: bod, hemAt: r3(over), widths: { hips: r3(hipsW), knee: kneeW == null ? null : r3(kneeW), hem: r3(hemW) } };
 }
 
 /**
@@ -709,7 +1025,20 @@ export function personOver(shaped, dressed, { name = 'Person from a picture', bl
     looks.age = r3(ageOf(sexAge.ageYears));
     said.push(`${yearsOf(looks.age)} years old`);
   }
-  if (dressed?.garments?.length) looks.cloth = { v: 1, g: dressed.garments.map((g) => ({ t: g.t, n: g.n, col: g.col, ease: g.ease })) };
+  // (FEAT-478: on heels her own stature less by the heel, her lengths scaled; a gown's or a skirt's style, a shoe's heel)
+  const heel = Math.max(0, ...(dressed?.garments ?? []).map((g) => +g.heel || 0));
+  if (heel > 0 && body) {
+    const was = stature(body), k = (was - heel) / was;
+    body = { ...body };
+    for (const key of LENGTHS) if (Number.isFinite(body[key])) body[key] = r3(clamp(body[key] * k, BODY_FIELDS[key].min, BODY_FIELDS[key].max));
+    said.push(`on ${heel} m heels`);
+  }
+  const STYLE = ['top', 'silhouette', 'length', 'slit', 'train', 'bodice'];
+  if (dressed?.garments?.length)
+    looks.cloth = {
+      v: 1,
+      g: dressed.garments.map((g) => ({ t: g.t, n: g.n, col: g.col, ease: g.ease, ...(g.style ? { style: Object.fromEntries(STYLE.map((k) => [k, g.style[k]])) } : {}), ...(g.heel ? { heel: g.heel } : {}) })),
+    };
   const worn = (dressed?.garments ?? []).map((g) => `${g.n.toLowerCase()} (${g.col}, ${g.cut}, to the ${g.length}: ${g.object})`).join('; ');
   return {
     name: String(name).slice(0, 40),
@@ -807,8 +1136,10 @@ export function dressStep(d, has = () => true) {
   const checks = [check('the picture\'s regions read', Object.values(d.regions).filter((r) => r.share > 0).length >= 8, Object.values(d.regions).filter((r) => r.share > 0).length, '>= 8 regions with the person in them')];
   checks.push(check('dressed (a top, legs or feet)', d.garments.length > 0, d.garments.map((g) => g.t).join(', ') || 'none', '>= 1 garment'));
   for (const g of d.garments) checks.push(check(`${g.t}: its library garment`, has(g.object), g.object, 'in public/library/objects/'));
-  return stepOf('dress', 'Dressed from the picture', { top: d.top, sleeves: d.sleeves, hem: d.hem, legs: d.legs, feet: d.feet, garments: d.garments.map((g) => `${g.t} ${g.col} ${g.cut} ${g.length}`), regions: d.regions }, checks);
+  return stepOf('dress', 'Dressed from the picture', { top: d.top, sleeves: d.sleeves, hem: d.hem, legs: d.legs, feet: d.feet, garments: d.garments.map((g) => `${g.t} ${g.col} ${g.cut} ${g.length}${g.style ? ` (${styleWords(g.style)})` : ''}${g.heel ? ` (heel ${g.heel} m)` : ''}`), ...(d.view ? { view: d.view } : {}), regions: d.regions }, checks);
 }
+/** A gown's or a skirt's style in words (FEAT-478): its top, silhouette, slit, train, bodice. */
+export const styleWords = (st) => [st.top !== 'none' ? st.top : null, st.silhouette, st.slit ? `a slit ${st.slit.side} to ${st.slit.height} m` : null, st.train ? `a train of ${st.train} m` : null, st.bodice !== 'plain' ? st.bodice : null].filter(Boolean).join(', ');
 /** Step: the animal (animalOf's a; has(id): the library has its entry). */
 export function animalStep(a, has = () => true) {
   return stepOf('animal', 'The library\'s animal, coloured by the picture', { species: a.species, entry: a.entry, coat: a.coat ?? '-', colour: a.colour ?? '-', size: a.size, agent: a.agent.kind }, [
