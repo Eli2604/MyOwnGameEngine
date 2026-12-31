@@ -291,7 +291,9 @@ const _ray = new THREE.Raycaster();
 export function pickCreature(F, origin, direction) {
   _ray.set(new THREE.Vector3(...origin), new THREE.Vector3(...direction).normalize());
   // (WP-FURBRUSH: a hoofed beast's or the fox's skinned hide, render/beasts.js: its rest point from its bind positions)
-  if (F?.beast) return pickHide(F);
+  if (F?.beast) return pickSkin(F.merged?.[0]);
+  // (WP-APEFUR: an ape's or a monkey's sculpt, render/apes.js: its skin's rest point, the sculpt's own frame)
+  if (F?.ape) return pickSkin(F.mesh);
   let best = null;
   for (const m of F.shells ?? []) {
     const R = m.geometry?.userData?.groomRest;
@@ -308,9 +310,8 @@ export function pickCreature(F, origin, direction) {
   }
   return best;
 }
-/** (the ray set) A beast's hide picked: its skin's triangle (the shells' innermost drawn as posed), the point in its bind frame. */
-function pickHide(F) {
-  const m = F.merged?.[0];
+/** (the ray set) A beast's hide or an ape's sculpt picked: its skin's triangle (as posed), the point in its bind frame. */
+function pickSkin(m) {
   if (!m?.geometry?.attributes?.position) return null;
   m.updateMatrixWorld(true);
   m.skeleton?.update?.();

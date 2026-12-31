@@ -27,6 +27,8 @@ export const CREATURE_STAND_INS = {
   whale: { label: 'Humpback whale', clips: { swim: 'Swim', breathe: 'Breathe', rise: 'Rise', breach: 'Breach', pecslap: 'Pec slap', lobtail: 'Lobtail', sound: 'Sound (dive)', air: 'In the air' }, first: 'swim' },
 };
 const APES = ['gorilla', 'chimpanzee'], MONKEYS = ['macaque', 'capuchin', 'langur'];
+/** The primates' stand-ins (their sculpted coats groomed on them: rig/groomPanel.js openPrimateGroom, WP-APEFUR). */
+export const PRIMATE_TYPES = [...APES, ...MONKEYS];
 /** How fast a primate's act runs on (its phase a second). */
 const PHASE_RATE = { walk: 0.9, run: 1.5, climb: 1.2, carry: 0.9, leap: 0.8 };
 
@@ -55,6 +57,9 @@ async function primate(type) {
   R.update(world, 0, 0, eye);
   const F = R.figs.get(m);
   if (!F) throw new Error(`The ${type} could not be built`);
+  // (WP-APEFUR: drawn again as it is now, its groom (m.groom) changed while it is held: rig/groomPanel.js openPrimateGroom)
+  let tNow = 0;
+  F.regroom = () => R.update(world, tNow, 0, eye);
   // (its keyable proxies, rig/boneRig.js flatRig: as a hierarchy under its root here, so 🦴 Keys can show and drag them)
   for (const { o, p } of F.R.list) (p < 0 ? F.root : F.R.b[F.R.list.find((q) => q.i === p).o.name]).add(o);
   const { flatToLocal, localToFlat } = await import('../render/boneRig.js');
@@ -68,6 +73,7 @@ async function primate(type) {
       m.carry = anim === 'carry' ? { kind: 'stems' } : null;
       m.speed = anim === 'run' ? 3 : anim === 'walk' || anim === 'carry' ? 1 : 0;
       m.phase = (m.phase + (dt || 0) * (PHASE_RATE[anim] ?? 0.6)) % 1;
+      tNow = t;
       R.update(world, t, dt || 0, eye);
       // (its proxies from its bones as solved, or as its saved clip left them: what a bake reads, what keys start from)
       flatToLocal(F.R, F.bones);

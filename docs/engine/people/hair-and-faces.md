@@ -1564,10 +1564,10 @@ one undo history (`sim/groomHistory.js`).
   - The dog head: `models/dogHead.js groomDogHead`, aHair, aKindG and colour. A zone of its own does not grow where the
     head is bare (its nose, its eyes: `creature.dogHead.bare`).
 - **Clippings on an animal**: 🪒 Shave sprays `barber.json clippings.coat.perDab` clippings under the brush
-  (`HairClippings.spray`; the coat's colour, its length). They fall to the creature's floor (the `floor` option) with no
-  collider.
-- **The dog head's groom** is kept in this browser (localStorage `moge.dogHeadGroom`); the ✂ Groom panel's pointer goes to the
-  brush, and Pull pulls only when ticked.
+  (`HairClippings.spray`; the coat's colour, its length). They fall to the creature's floor (the `floor` option), kept off
+  its body since WP-APEFUR (below).
+- **The dog head's groom** is a draft in this browser (localStorage `moge.dogHeadGroom`) until it is saved into its entry
+  (WP-APEFUR, below); the ✂ Groom panel's pointer goes to the brush, and Pull pulls only when ticked.
 
 **The built-in scalp, brows and beard** (693, 698) now have the own zones' look. Their **thickness** (`thick`) and **root
 darkness** (`rootDark`) are kept on the zone (`hairMask.json builtInLook`) and baked the way an own zone's are: the beard's and
@@ -1600,6 +1600,57 @@ rayHit` `tri`, through the geometry's region order; `objects/panel.js`). The zon
 `src/operator/hairBuild.js`, `src/objects/pieces.js`, `src/objects/headFace.js`, `src/objects/hairGroom.js`,
 `src/objects/stage.js`, `src/objects/design.js`, `src/objects/panel.js`. **Tests:** test/furBrush.test.js,
 test/headFace.test.js, test/assistantObjects.test.js.
+
+### The apes' fur in the coat zones, clippings on the body, the dog head's groom in its entry (WP-APEFUR)
+
+FEAT-377, round 442: the three things WP-FURBRUSH left.
+
+**The apes' and monkeys' sculpted fur reads the coat zones** (`render/apes.js groomSculptFur`, render/monkeys.js the same).
+Their coat is shells over a sculpt, not merged fur or a hide, but it now takes the zones every other creature's coat takes
+(`sim/coatZones.js`), at each vertex's rest point in the sculpt's own frame (x its left, y up, z its nose):
+- **Its species' coat** (`coats.<species>.groom.zones` in its creature's 📦 entry, or this browser's kept preset): read on the
+  template, so every ape of the species wears it; made again when the coat changes (a new kept preset, a save into the entry).
+- **An ape's own groom** (`m.groom` on the world's ape or monkey: its regions and flow over its kind's, field by field,
+  `sim/kindGroom.js beastGroom`; its zones instead of its kind's): shells of its own sharing the template's skin, kept on the
+  template by its key (`ownGroomKey`, rules fur.json `own.cache` of them).
+- **What a zone does**: the built-in coat shaved or grown back (length × g^lenPow, density × min(1, g × densGain)); a zone of
+  its own its length and density where it wins, and now its **colours**: `sim/kindGroom.js hideGroom` returns `paint` (its
+  root, linear, × how much it wins) and its tip's shade, and the ape's shells and coat cards take the sculpt's colours under
+  that paint. The weather (wet, snow, mud through its coat's map, render/coatTraceFx.js) lies on it as before.
+- **The coat cards** (`render/coatCards.js buildSculptCards`) are made for the zones it is drawn with (one set a template for
+  each): no card where its coat is shaved, the zone's colours; a figure's cards are made again when its zones change.
+- **In the Rig**: the stand-in of an ape or a monkey (`?pick=cr:gorilla`) has **✂ Groom its coat…** in its Looks pane
+  (`?groomCoat=1` opens it): the same tab as a dog's (`rig/groomPanel.js openPrimateGroom`: the 🌱 block, 🪒 Shave, the brushes,
+  one history), brushed on its sculpt's rest (`render/furGroom.js pickCreature`), drawn as the stand-in's own groom, and
+  **⭐ Keep as species preset** writes it into its creature's entry (`saveCoatToEntry`: `coats.<species>.groom` with its zones).
+
+**A creature's clippings are kept off its body** (`operator/hairClippings.js bodyColliders`; `HairClippings` option `body`).
+When the first clipping falls, its meshes (`env.clipBody()`: a dog's or an animal's skinned meshes, a beast's hide, an ape's
+skin, the dog head's mesh) are fitted with rounded boxes: one a bone round the vertices it carries most, in its pose then
+(`sim/hairClippings.js fitCollider`: its axes the points' spread, its radii the share `q` of them inside, × `scale`); a mesh
+with no bones (the dog head) in `clusters` of its vertices (`clusterPoints`). Each frame they move with their bones (or the
+mesh) since then, and the clippings are pushed out of them (`pad` off: the coat's depth) as a man's are out of his colliders:
+sprayed inside the body they come out of it, falling on its back they slide and come to rest there or fall on to the floor.
+Fitted again when its meshes change (another level of detail).
+
+**The dog head's groom is saved into its entry** (`objects/animalHead.js saveAnimalHeadGroom`, `entryWithHeadGroom`): its
+`animalHead.groom` (an older entry's top-level `groom` read the same and taken off), written by the dev server's object save
+(POST /__dev/objects, scripts/devObjects.mjs; its picture and files kept). The ✂ Groom panel (ui/headClothLab.js) keeps each change
+as a draft in this browser at once, and **💾 Save to its entry** (or closing the panel with changes unsaved) writes it there; once
+written the draft is dropped, so a reload reads the entry's groom and it ships with the object.
+
+**Detail by distance**: the zones change what the coat's rungs already read (no new rung work); the clippings and their
+colliders only within `clippings.maxDist` of the brush (the close rungs).
+
+**Numbers**: `src/files/rules/barber.json` (`clippings.coat.collide`: q, scale, minPoints, maxPoints, clusters, pad);
+`hairMask.json` (`frames.coat`, `creature`); `fur.json` (`own.cache`).
+
+**Bench shots**: none change by themselves (no shipped coat has zones yet); a gorilla or macaque with a zone painted shows it.
+
+**Files:** `src/render/apes.js`, `src/render/monkeys.js`, `src/render/coatCards.js`, `src/render/furGroom.js`,
+`src/sim/kindGroom.js`, `src/sim/hairClippings.js`, `src/operator/hairClippings.js`, `src/rig/groomPanel.js`,
+`src/rig/creatureStandIns.js`, `src/rig/stage.js`, `src/objects/animalHead.js`, `src/ui/headClothLab.js`.
+**Tests:** test/apeFur.test.js.
 
 ### The crowd's face and body hair: by reference, packed, by quality tier (WP-CROWDHAIR)
 

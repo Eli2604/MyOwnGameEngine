@@ -9,7 +9,7 @@ import { hairZoneBlock } from './hairZonePanel.js';
 import { GroomHistory } from '../sim/groomHistory.js';
 import { HairClippings } from '../operator/hairClippings.js';
 import { fromHead } from '../operator/hairBuild.js';
-import { zoneFields } from '../sim/hairMask.js';
+import { zoneFields, HAIR_MASK } from '../sim/hairMask.js';
 import BARBER from '../files/rules/barber.json' with { type: 'json' };
 
 /**
@@ -136,8 +136,9 @@ export function groomTab(env) {
   };
   let stroke = null;
   // (WP-BARBER: the cut hair falling off him, a man's: ✂ Cut, ▢ Thin and 🪒 Shave; the close rungs only. WP-FURBRUSH: a creature's
-  // coat too, sprayed under the brush: env.clipFig its root, env.clipFloor its floor)
-  const clips = kind === 'human' && env.fig ? new HairClippings(env.fig) : kind !== 'human' && env.clipFig ? new HairClippings(env.clipFig, { floor: env.clipFloor ?? null }) : null;
+  // coat too, sprayed under the brush: env.clipFig its root, env.clipFloor its floor; WP-APEFUR: env.clipBody() its meshes, the
+  // clippings kept off its body: operator/hairClippings.js bodyColliders)
+  const clips = kind === 'human' && env.fig ? new HairClippings(env.fig) : kind !== 'human' && env.clipFig ? new HairClippings(env.clipFig, { floor: env.clipFloor ?? null, body: env.clipBody ?? null }) : null;
   const clipBrush = () => BARBER.clippings.brushes.includes(state.brush.kind);
   let clipLook = null;
   /** (WP-FURBRUSH) A creature's coat cut at hit: its clippings sprayed (the mirrored side's at its own world point when known). */
@@ -682,6 +683,60 @@ export async function saveCoatToEntry(species, coat, groom, { store = null, save
   P.setProjectPreset(species, coat, groom);
   return id;
 }
+/**
+ * (WP-APEFUR, FEAT-377) An ape's or a monkey's coat groomed on its stand-in in the Rig (rig/creatureStandIns.js: its renderer's own
+ * figure, render/apes.js, render/monkeys.js): the same tab as a dog's or an animal's (the 🌱 block's coat zones: the coat shaved,
+ * grown back, thinned, a zone of its own with its length, density and colours; 🪒 Shave with its clippings resting on its body and
+ * pushed out of it; the brushes; one history), brushed on its sculpt's rest (render/furGroom.js pickCreature, the sculpt's own
+ * frame), drawn as the stand-in's own groom (F.m.groom: render/apes.js groomSculptFur) and started from its species' coat; ⭐ Keep
+ * as species preset writes it into its creature's 📦 entry (coats.<species>.groom with its zones: saveCoatToEntry), so every ape
+ * of the species wears it.
+ * env: openGroom's (renderer, camera, controls, scene, host, reframe), S (the stand-in: its figure, rig/standIn.js), type (its
+ * species), saveCoat(species, coat, groom), onClose. → the tab's api with close(), or null (no sculpted figure).
+ */
+export async function openPrimateGroom(env) {
+  const S = env.S, F = S?.figure ?? S?.F ?? null;
+  const sp = env.type;
+  if (!F?.m || !F.ape) return null;
+  const fg = await import('../render/furGroom.js');
+  const presets = await import('../sim/groomPresets.js');
+  await presets.loadSpeciesPresets().catch((e) => console.warn('groom: the creatures’ coats not read', e));
+  const ctx = () => ({ species: sp, coat: sp });
+  let stored = F.m.groom ?? presets.speciesPreset(sp, sp)?.groom ?? null;
+  // (its stand-in drawn again with the groom now, held or playing)
+  const show = (g) => ((F.m.groom = g ?? null), F.regroom?.());
+  const regionAt = () => resolveGroom('animal', ctx(), stored, {}).regions.trunk ?? null;
+  const G = openGroom({
+    ...env,
+    kind: 'animal',
+    h: HAIR_MASK.frames.coat.cell,
+    models: {},
+    clipFig: { group: F.root },
+    clipFloor: 0,
+    clipBody: () => [F.mesh].filter(Boolean),
+    clipColour: () => regionAt()?.root ?? null,
+    clipLen: () => regionAt()?.len ?? null,
+    restWorld: (p) => new THREE.Vector3(...p).applyMatrix4(F.root.matrixWorld).toArray(),
+    title: `Groom: ${env.label ?? sp}`,
+    pick: (R) => fg.pickCreature(F, R.origin.toArray(), R.direction.toArray()),
+    mirror: (hit) => ({ ...hit, p: [-hit.p[0], hit.p[1], hit.p[2]], n: [-hit.n[0], hit.n[1], hit.n[2]], ...(hit.d ? { d: [-hit.d[0], hit.d[1], hit.d[2]] } : {}) }),
+    ctx,
+    stored: () => stored,
+    save: (g) => ((stored = g), show(g)),
+    live: (regions, _doc, _g, zones) => show({ v: 1, regions, ...(zones ? { zones } : {}) }),
+    presets: {
+      groom: () => presets.speciesPreset(sp, sp)?.groom ?? null,
+      keep: (g) => presets.keepGroomPreset(sp, sp, g),
+      forget: () => presets.forgetGroomPreset(sp, sp),
+      kept: () => !!presets.groomPresetOf(sp, sp),
+      saveToEntry: (g) => env.saveCoat?.(sp, sp, g),
+    },
+    bases: [],
+    onClose: () => env.onClose?.(),
+  });
+  G.figure = () => F;
+  return G;
+}
 export async function openCreatureGroom(env) {
   const A = env.A;
   const dogs = await import('../render/dogs.js');
@@ -750,6 +805,8 @@ export async function openCreatureGroom(env) {
     models,
     clipFig: holder,
     clipFloor: 0,
+    // (WP-APEFUR: its clippings rest on its body and are pushed out of it: its skinned meshes, a beast's hide)
+    clipBody: () => (F.beast ? [F.merged?.[0]] : (F.merged ?? []).filter((m) => m.isSkinnedMesh)).filter(Boolean),
     clipColour: (hit) => regionAt(hit)?.root ?? null,
     clipLen: (hit) => regionAt(hit)?.len ?? null,
     restWorld: (p) => new THREE.Vector3(...p).applyMatrix4(F.root.matrixWorld).toArray(),

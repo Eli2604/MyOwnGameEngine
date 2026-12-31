@@ -13,7 +13,8 @@
  *
  *   hideRegions(src, boneNames, regions, bare)   each vertex's region by the bone that carries it most (null: bare)
  *   hideGroom(src, names, regions, flows)        → { groom (n × 4: length ×, density, the tip's shade, 0), flow (n × 3:
- *                                                  the lean along the surface, × the region's lie) }
+ *                                                  the lean along the surface, × the region's lie), paint (WP-APEFUR: n × 4,
+ *                                                  a zone of its own's root colour (linear) and how much it wins, or null) }
  *   flowLean(n, flow, lie)                       the strand's lean at a normal (the flow on the surface, × lie)
  *   kindFlows(flow)                              the kind's flows over the rules' defaults
  *   tipShade(region)                             the tip's shade over the root's by luminance (within the rules')
@@ -93,8 +94,9 @@ export function hideRegions(src, boneNames, regions, bare = null) {
  * the tip's shade; the lean of its flow × its lie. A vertex of no region (bare) or of long hair: as the hide has it.
  * WP-FURBRUSH (the user's 657): src.zones (sim/coatZones.js coatZones of the groom) and src.rest(i) (the vertex's rest point): the
  * coat shaved or grown back where painted (its length × g^lenPow, density × min(1, g × densGain); a mane's too), and a zone of its
- * own winning there its length (over the hide's own) and density.
- * → { groom: Float32Array(n × 4), flow: Float32Array(n × 3), regions: { name: { k, n } } }.
+ * own winning there its length (over the hide's own) and density; WP-APEFUR (FEAT-377): its colours too, as paint (its root,
+ * linear, × how much it wins: min(1, its grow × densGain)) and the tip's shade by its tip over its root.
+ * → { groom: Float32Array(n × 4), flow: Float32Array(n × 3), regions: { name: { k, n } }, paint: Float32Array(n × 4) | null }.
  */
 export function hideGroom(src, names, regions, flows) {
   const n = src.count;
@@ -134,12 +136,17 @@ export function hideGroom(src, names, regions, flows) {
     const f = flows[r] ?? flows.trunk;
     if (f) flow.set(flowLean(nv, f, g.lie ?? 0.6), i * 3);
   }
-  if (src.zones && src.rest) zonesOnHide(src, groom);
-  return { groom, flow, regions: K };
+  const paint = src.zones && src.rest ? zonesOnHide(src, groom) : null;
+  return { groom, flow, regions: K, paint };
 }
-/** (WP-FURBRUSH) The painted zones over a hide's groom (hideGroom's, n × 4: length ×, density, tip, 0), in place. */
+const lin = (c) => Math.pow(c, 2.2);
+/**
+ * (WP-FURBRUSH) The painted zones over a hide's groom (hideGroom's, n × 4: length ×, density, tip, 0), in place. WP-APEFUR: → the
+ * zones' own colours (n × 4: rgb linear, the weight) where one of its own with colours wins, or null (none).
+ */
 function zonesOnHide(src, groom) {
   const G = HAIR_MASK.creature.grow, at = {};
+  let paint = null;
   for (let i = 0; i < src.count; i++) {
     const o = src.own(i);
     if (!(o > 0)) continue;
@@ -148,11 +155,19 @@ function zonesOnHide(src, groom) {
       const R = at.z.R;
       groom[i * 4] = clamp(R.len / o, HIDE.lenMin, HIDE.lenMax);
       groom[i * 4 + 1] = clamp(R.dens, 0, 1) * Math.min(1, at.gz * G.densGain);
+      const c = at.z.root;
+      if (c) {
+        paint ??= new Float32Array(src.count * 4);
+        paint.set([lin(c[0]), lin(c[1]), lin(c[2]), Math.min(1, at.gz * G.densGain)], i * 4);
+        const t = at.z.tip;
+        if (t) groom[i * 4 + 2] = clamp(lum(t) / lum(c), HIDE.tipMin, HIDE.tipMax);
+      }
     } else if (at.g < 1) {
       groom[i * 4] *= at.g ** G.lenPow;
       groom[i * 4 + 1] *= Math.min(1, at.g * G.densGain);
     }
   }
+  return paint;
 }
 
 /** The regions a kind's groom must give (its trunk, legs and head at least). */

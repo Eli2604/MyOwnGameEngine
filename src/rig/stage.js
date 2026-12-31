@@ -42,7 +42,7 @@ import { stageOrbit, docksOver } from '../render/stageControls.js';
 import { foldHeadings } from '../ui/tree.js';
 import { openSculpt } from './sculptPanel.js';
 import { headSculptQuery, readyHead } from './headSculpt.js';
-import { openCreatureGroom, saveCoatToEntry } from './groomPanel.js';
+import { openCreatureGroom, openPrimateGroom, saveCoatToEntry } from './groomPanel.js';
 import { standsIn, standInKey, buildStandIn, skillRows, companionAgent, heelStep, heelSpot, birdAirAct } from './standIn.js';
 import { birdFlyer } from './birdFlyer.js';
 import { libraryEntries, onRegistered, getEntry, registerEntries } from '../models/modelLibrary.js';
@@ -56,7 +56,7 @@ import { PhoenixRig } from './phoenix.js';
 import { HeliRig } from './heli.js';
 import { VehicleRig } from './vehicles.js';
 import { rigTargetForEntry, rigListLabel, rigCreatures, rigTargetForCreature, RIG_OBJECTS, VEHICLE_STAGE, rigKind, PARKOUR_ACTS, parkourHeight, EVADE_ACTS, CASUALTY_ACTS, MELEE_ACTS, PEEK_ACTS } from './objects.js';
-import { CREATURE_STAND_INS } from './creatureStandIns.js';
+import { CREATURE_STAND_INS, PRIMATE_TYPES } from './creatureStandIns.js';
 import { lightSource, hasWeaponLight, LIGHT_MOUNT } from '../ai/flashlight.js';
 import { senses as senseProfile, SENSES } from '../ai/perception.js';
 import { FlashlightPool } from '../render/flashlights.js';
@@ -2263,6 +2263,22 @@ export function mountRig(root, opts = {}) {
       onClose: () => (root.classList.remove('sculpting'), resize(), syncStandIn(agentUI?.agent())),
     });
   }
+  /**
+   * (WP-APEFUR, FEAT-377) An ape's or a monkey's stand-in groomed (its Looks pane's ✂ Groom its coat…, ?groomCoat=1): its coat
+   * zones and brushes on its sculpted fur (rig/groomPanel.js openPrimateGroom), kept into its creature's 📦 entry by ⭐ Keep.
+   */
+  async function openPrimateGroomStandIn(Ag) {
+    if (!standIn?.figure?.ape) return null;
+    root.classList.add('sculpting');
+    resize();
+    return openPrimateGroom({
+      renderer, camera, controls, scene, host: root, S: standIn, type: Ag.creature?.type,
+      label: CREATURE_STAND_INS[Ag.creature?.type]?.label,
+      reframe: () => resize(),
+      saveCoat: async (sp, coat, g) => saveCoatToEntry(sp, coat, g, { store: (await import('../editor/modelStore.js')).modelStore() }),
+      onClose: () => (root.classList.remove('sculpting'), resize()),
+    });
+  }
   /* ---------- a dog's, an animal's or a vehicle's agent: its own figure in the human's place (rig/standIn.js) ---------- */
   // eslint-disable-next-line no-var
   var standIn = null, standInGroom = false, standInFor = null, standInCam = null, standInName = null, standInAgent = null, standInPaint = null;
@@ -2488,6 +2504,15 @@ export function mountRig(root, opts = {}) {
       ]) {
         if (!host) continue;
         host.replaceChildren(mk('div', 'lab', title), mk('p', 'hint', text));
+      }
+      // (WP-APEFUR: an ape's or a monkey's sculpted coat groomed on it, its coat zones too: rig/groomPanel.js openPrimateGroom)
+      if (Ag.kind === 'creature' && PRIMATE_TYPES.includes(Ag.creature?.type) && lp) {
+        const gb = mk('button', '', '✂ Groom its coat…');
+        gb.type = 'button';
+        gb.dataset.id = 'primateGroom';
+        gb.title = 'Its coat groomed with the brushes the other creatures have: 🌱 its coat zones (shaved, grown back, thinned, a zone of its own with its colours), 🪒 Shave (the clippings rest on it); ⭐ Keep writes it into its creature’s 📦 entry';
+        gb.addEventListener('click', () => openPrimateGroomStandIn(Ag));
+        lp.append(gb);
       }
     }
     const row = mk('div', 'siRow');
@@ -5650,6 +5675,15 @@ export function mountRig(root, opts = {}) {
         const w = +(qs.get('wet') ?? 0.9);
         if (G && Number.isFinite(w)) G.setWeather?.(w, 0);
       });
+    // (WP-APEFUR: ?mode=rig&pick=cr:gorilla&groomCoat=1: an ape's or a monkey's coat groomed on its stand-in once it is up)
+    if (qs.get('groomCoat')) {
+      let tries = 0;
+      const go = () => {
+        if (standIn?.figure?.ape && standInAgent?.kind === 'creature') return void openPrimateGroomStandIn(standInAgent);
+        if (++tries < Math.max(1, (CLOSE_UP.urlWaitS ?? 60) * 10)) setTimeout(go, 100);
+      };
+      go();
+    }
     // (WP-RIGLAYOUT2: ?mode=rig&closeUp=face|head|body|hands|feet: the workbench's close-up of that region, once it is up.
     // WP-ANIMALTOOLS: with &pick=dog:<breed>|sp:<species> once its stand-in is up and the workbench on it: its own region
     // (animalHead, animalBody, forePaws, hindPaws; a person's name its alias))
