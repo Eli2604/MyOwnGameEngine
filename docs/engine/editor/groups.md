@@ -347,6 +347,34 @@ take. And allow us in that area to add elements such as walls, vaults,.."*
 - The numbers (the senses' default ranges, the arena's kinds, sizes, colours and costs, the planner's grid, the view's
   size, the trail, the acts' defaults) are in src/files/rules/groupFlow.json.
 
+### Drills: cover, a shut door breached, an enemy (WP-GROUPGRAPH1, FEAT-448)
+
+FEAT-448 stage 1 of 2 (the user: *"In place of the formation view, a graph editor like the Story's where a group's
+behaviour is drawn (orders, moves, conditions, formations, reactions), beside a small arena that plays it"*). The graph
+and the arena above are its editor; this adds what a squad's drill needs:
+
+- **Two acts** in the Do node's list: **Take cover from** (the threat, or what the trigger saw) and **Breach a door** (the
+  nearest shut door, or one by its id; a point for Play). The arena plays them: each man runs to the place behind cover
+  nearest him (the crates, a low wall, a wall, a car, on the face away from the threat) and crouches there, aiming; at
+  a shut door the team stacks either side of it, the leader kicks it in (its noise heard), it swings open and they go in
+  one behind the other. Their moments are events a link waits on: *in cover*, *the door breached* (`doorBreached`),
+  *arrived* (`groupArrived`: a move's point, or all through the door): `{ event: 'inCover' }` in the link's when.
+- **Two obstacles** in the arena's palette: **🔒 Door (shut: breach it)**, solid until a breach opens it (for that run;
+  ↺ Reset shuts it), and **🎯 An enemy (contact)**, a threat the *seen* trigger sees and what *Take cover from the
+  threat* turns from.
+- **Squad drills** in the graph's preset menu: **An assault** (src/files/rules/groupDrills.json): advance in a wedge,
+  vault the low wall, take cover on contact, breach the door, hold inside in a line. Shown read-only it plays in its own
+  arena (the palette is off meanwhile); **⧉ Copy into this group** makes it the group's, its arena with it when the
+  group has none (one undo step).
+- **The figures' clips**: the arena's men now walk and run by their pace and play the vault, the crouch in cover and the
+  kick (render/enemies.js reads `moving`, `urgent` and `previewAnim` from the preview's members).
+- **A link** opens on a section and a graph: `?mode=groups&group=preset-fireteam&section=behaviour&flow=assault`.
+
+The format, the file's check (`validateFlow`) and the run without the view (`runGroupArena`):
+[the group behaviour graph](group-behaviour-graph.md#the-files-check-wp-groupgraph1). The interpreter stays the pure
+ai/groupFlow.js the scenes' Play runs through sim/groupFlows.js (sim/flowHost.js); stage 2, the scenes' groups converted
+to graphs and played from them, is left. Limits: [known limitations](../known-limitations.md).
+
 ## The city's behaviour as graphs (WP-GROUPFLOW2, FEAT-449)
 
 The user's words: *"In the groups we should also be able to view the existing behaviour logic of the city, and model

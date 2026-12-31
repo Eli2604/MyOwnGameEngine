@@ -72,6 +72,8 @@ count? }` (in this stage), `{ share: 'active' | 'alarmed', atMost?, atLeast? }` 
 | `{ formation: shape, spacing? }` | its members' places made again in that formation |
 | `{ flee: 'threat' \| 'target' \| 'fire', to? }` | all away together until `to` m off |
 | `{ attack: 'threat' \| 'target' }` | at it at a run |
+| `{ cover: 'threat' \| 'target' }` | each man behind the cover nearest him, turned to it, crouched (WP-GROUPGRAPH1; nothing to take cover from: hold) |
+| `{ breach: 'nearest' \| door id, at? }` | the stack beside a shut door, the kick, then in one behind the other (WP-GROUPGRAPH1; no shut door: to `at`) |
 | `{ call: group \| '*', msg? }` | a `groupTold` event (another group's `told` hears it) |
 | `{ order: id, n?, role? }` | whom an order takes (ai/orders.js `pickMembers`; they carry it as `task`) |
 | `{ stage: id }` | to that stage now |
@@ -104,6 +106,26 @@ WP-GROUPFLOW6: a choice that keeps a machine in its stage (the car chase's roadb
 `flowChoose(F, now, type, order, ctx?, extra?)`: told the moment, true when a rule of it fired an `order` act of that
 id (police.js `crimeChoice`, pursuit.js through its hooks' `choose`; sim/flowHost.js `choose`).
 
+WP-GROUPGRAPH1: the drills' acts give the directives `{ kind: 'cover', from }` and `{ kind: 'breach', door, at? }`; the
+host tells their moments back as events of the group (`{ type, group, pos, time }`) a link's `when: { event }` or an event
+trigger reads: `inCover` (all in their places behind cover; none to be had: crouched where they stand), `doorBreached`
+`{ door }` (the door kicked in), `groupArrived` `{ at }` (a move's point reached by the leader, within
+`arena.drill.arrived` m; or all past the breached door). In the arena only; Play: [known limitations](../known-limitations.md).
+
+## The file's check (WP-GROUPGRAPH1)
+
+`validateFlow(raw)` (ai/groupFlow.js) checks a graph as written in a file, before `normalizeFlow` makes it sound, and lists
+what is wrong, where (`[]`: nothing): an object of the format's keys (`version` 1, `start`, `stages`, `rules`, `edges`,
+`loose`, `readOnly`, `preset`, `drives`, `play`, `uses`, `name`, `notes`); one stage or more, their ids unique (letters,
+digits, `_ . -`); each rule of known keys, a trigger of the table above, something to do; each condition of known keys
+(the graph's and the rules'); each act a group act of the table or one of the rules' own; `start`, an act's `stage` and
+each link's `from` and `to` a stage (not a link to itself); a link's `when` an object; an `at` `[x, z]`. Every preset and
+drill passes it (test/groupGraph.test.js). The JSON, the node graph and back give the same graph (`flowToGraph`,
+`graphToFlow`), and a group saves it with its arena (`behaviour.graph`, `arena`; a breached door is never saved open).
+
+A run with nothing else: ai/groupBehaviour.js `runGroupArena(g, lib, { seed, dt, maxT, until, flow, arena })` → `{ w, F, t,
+stages }`: the group's preview world stepped as the editor's ▶ does; the same seed, the same run.
+
 ## The test arena
 
 ```json
@@ -111,7 +133,18 @@ id (police.js `crimeChoice`, pursuit.js through its hooks' `choose`; sim/flowHos
 ```
 
 Kinds (groupFlow.json `arena.kinds`): `wall`, `lowWall` (men and dogs vault it), `door` (a doorway: men only), `cover`,
-`fire` (fled within its `fear` m; seen), `car` (seen). `size` [width, depth] m overrides the kind's; `yaw` degrees. The
+`fire` (fled within its `fear` m; seen), `car` (seen); WP-GROUPGRAPH1: `doorShut` (a shut door, solid to all until a
+breach opens it: the run's copy of the arena, `openDoor`, `o.open` never saved; then a doorway) and `enemy` (the
+contact: a `threat` a seen trigger sees, and the group's threat when the preview has none of its own). The drills'
+places (`arena.drill`): `coverSpots` (behind the kinds of `drill.cover.kinds` within `reach` m, on their faces away from
+the threat, `gap` m apart, `off` m off), `stackSpots` and `doorWay` (the stack either side of the doorway on the
+group's side, its mouth and the places past it: `drill.breach`). The grid keeps an open doorway open (the walls'
+clearance beside it does not shut it).
+
+**Squad drills** (src/files/rules/groupDrills.json; `FLOW_PRESETS` under Squad drills, `drill: true`, `arena()` the drill's
+own arena): `assault`: advance in a wedge to a point past a low wall (vaulted), the enemy seen within 14 m → take cover
+(behind the crates and the low wall) → in cover 3 s (or 12 s) → breach the shut door → all through it → inside, in a
+line, hold. `size` [width, depth] m overrides the kind's; `yaw` degrees. The
 preview goes round what is solid to each member (`planPath`), vaults (`m.vaulting`), flees fires (`avoidArena`).
 
 ## The city's graphs

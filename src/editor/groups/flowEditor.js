@@ -26,7 +26,8 @@
  *
  * Its changes are the group's (one undo step each: commit): a node added, wired, moved, deleted, a field changed, a link
  * made or its `when` changed, a paste. The read-only preset is not the group's: ⧉ Copy into this group makes it so.
- * The presets are listed under City and Animals (ai/groupFlowPresets.js FLOW_CATS).
+ * The presets are listed under City and Animals (ai/groupFlowPresets.js FLOW_CATS), and the squad drills (WP-GROUPGRAPH1:
+ * src/files/rules/groupDrills.json) under Squad drills, each played in its own arena; its copy takes that arena along.
  */
 import { mountNodeGraph, addNode, nodeOf, NODE_W, unlinkEdge } from '../../ui/nodeGraph.js';
 import { DEFAULTS, FLOW_KINDS, FLOW_OPTIONS, TRIGGER_TYPES, COND_TYPES, ACT_TYPES, flowToGraph, graphToFlow, toFields, fromFields, litNodes } from '../../ai/groupFlow.js';
@@ -239,11 +240,13 @@ export function mountFlowEditor(box, o = {}) {
     bar.append(pick);
     if (presetId) bar.append(button('⧉ Copy into this group', () => {
       const F = FLOW_PRESETS[presetId].make();
+      // (WP-GROUPGRAPH1: a squad drill's arena with it, when the group has none of its own)
+      const arena = FLOW_PRESETS[presetId].arena?.() ?? null;
       delete F.readOnly;
       delete F.preset;
       presetId = null;
       watch(false);
-      o.commit?.(F, 'preset');
+      o.commit?.(F, 'preset', arena);
       o.onPreset?.(null);
       show();
     }, 'This graph becomes the group’s own (then changed here): the riot’s stages run in its preview', 'grpFlowAdopt'));
@@ -344,7 +347,7 @@ export function mountFlowEditor(box, o = {}) {
   function drawNote(F = null) {
     note.classList.toggle('bad', problems.length > 0);
     const P = presetId ? FLOW_PRESETS[presetId] : null;
-    const drv = P?.machine ? ` It drives the ${P.cat === 'animals' ? 'animals' : 'city'} (${cityFlowSource(P.machine) === 'copy' ? 'a group’s copy of it does now' : 'this preset'}).` : P?.why ? ` Shown and watched, run by its code: ${P.why}.` : ' Shown, not run from the graph yet.';
+    const drv = P?.machine ? ` It drives the ${P.cat === 'animals' ? 'animals' : 'city'} (${cityFlowSource(P.machine) === 'copy' ? 'a group’s copy of it does now' : 'this preset'}).` : P?.why ? ` Shown and watched, run by its code: ${P.why}.` : P?.drill ? ' A squad drill, played in its own arena (▶ Preview): ⧉ Copy into this group to change it (its arena with it when the group has none).' : ' Shown, not run from the graph yet.';
     const own = presetId ? null : flowShown();
     if (watching) note.textContent = watchNote();
     else note.textContent = presetId ? `Read-only: ${F?.name ?? presetId}. Its numbers are its rules file’s (${P?.rules ?? 'src/files/rules'}).${drv}${P?.stage3 ? ` Later: ${P.stage3}.` : ''}` : problems.length ? `⚠ ${problems.join(' · ')}` : own?.drives ? `This graph drives the ${FLOW_PRESETS[own.drives]?.cat === 'animals' ? 'animals’' : 'city’s'} ${FLOW_PRESETS[own.drives]?.runs ?? (own.drives === 'alarm' ? 'dangers' : `${own.drives}s`)} from the next one on.` : own?.uses ? `Runs ‘${FLOW_PRESETS[own.uses]?.label ?? own.uses}’ as its rules file has it, here and in the scenes it is placed in (a change here makes it this group’s own copy).` : own?.play === false ? 'Arena only: in the scenes’ Play this group runs as before, not by this graph.' : 'Stages (⇢ link one to the next, click a link for its when), and in each its rules: When → If → Do. In the scenes it is placed in, Play runs it (its squad, patrol or herd doing what it says).';
@@ -369,7 +372,7 @@ export function mountFlowEditor(box, o = {}) {
     F.uses = id;
     presetId = null;
     watch(false);
-    o.commit?.(F, 'uses');
+    o.commit?.(F, 'uses', FLOW_PRESETS[id].arena?.() ?? null);
     o.onPreset?.(null);
     show();
   }

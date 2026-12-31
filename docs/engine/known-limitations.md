@@ -774,6 +774,18 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   fish pass over everything.
 - **The arena is flat and 2D** (ai/groupArena.js): an obstacle is a box on the ground; seeing is blocked by one taller
   than the eye (1.5 m) whatever its height, a fire is a circle that burns nothing and does not spread.
+- **The arena's drills are the group's, not a fight** (WP-GROUPGRAPH1, ai/groupBehaviour.js `takeCover`, `breach`): the
+  enemy is a marker that is seen and taken cover from, it neither shoots nor moves, and nobody fires at it; cover is the
+  nearest place behind a crate, low wall, wall or car on its face away from the threat (each man to the free one nearest
+  him, the leader first, even one behind them), whether it hides him is not checked; a breach is the stack, the
+  leader's kick and the door open after `arena.drill.breach.time` s (no flash-bang, no charge, nothing behind the door to
+  clear); the breached door is open for that run only (↺ Reset shuts it). A drill's poses (crouched, the kick) are the
+  clips played in place, his feet not fitted.
+- **The drills' moments are told in the arena only** (WP-GROUPGRAPH1): `inCover`, `doorBreached` and `groupArrived` are
+  the arena's events; in a scene's Play (sim/groupFlows.js) a cover act lets a squad's own AI take cover (ai/tactics.js,
+  under fire) and holds the others, a breach act sends them to its `at` point (the squad's own room breach on its way in)
+  or gives them back their own AI, and a link waiting on those events does not move on. The scenes' groups converted to
+  graphs and played from them is FEAT-448's stage 2.
 - **The wolves, the herds and the gangs are not run from their graphs** (WP-GROUPFLOW3; wolfPack.json and herds.json
   `driver` 'code'): they have no machine of their own to run: each wolf picks each turn by its priorities (a man near,
   asleep, the howl, the hunt, rest, roam), each beast of a herd is afraid or on the alert on its own (the herd's alarm

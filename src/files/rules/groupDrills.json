@@ -1,0 +1,44 @@
+{
+ "format": "fireSim.groupDrills",
+ "version": 1,
+ "note": "WP-GROUPGRAPH1 (FEAT-448): squad drills as group behaviour graphs (the format: docs/engine/editor/group-behaviour-graph.md), each with the small arena it is played in (ai/groupArena.js). Shown read-only in the 👥 Groups editor's Behaviour bar under Squad drills (ai/groupFlowPresets.js FLOW_PRESETS); ⧉ Copy into this group copies the graph and, when the group has no arena of its own, this arena. assault: a fire team advances in a wedge over a low wall, takes cover behind the crates on contact (the enemy seen within its trigger's range), then stacks at the shut door, kicks it in and goes through, holding in a line inside. Its places in m round the group's start (the group faces -z), its times in s.",
+ "drills": {
+  "assault": {
+   "label": "An assault: advance in a wedge, vault a low wall, cover on contact, breach a door",
+   "flow": {
+    "version": 1,
+    "name": "An assault",
+    "start": "advance",
+    "stages": [
+     { "id": "advance", "name": "Advance in a wedge",
+       "rules": [
+        { "id": "go", "on": { "start": true }, "do": [ { "formation": "wedge", "spacing": 3 }, { "move": "point", "at": [0, -16] } ] },
+        { "id": "contact", "on": { "seen": "threat", "range": 14 }, "do": [ { "say": "Contact front!" }, { "stage": "cover" } ] }
+       ] },
+     { "id": "cover", "name": "Take cover",
+       "rules": [ { "id": "down", "on": { "start": true }, "do": [ { "cover": "threat" } ] } ] },
+     { "id": "breach", "name": "Breach the door",
+       "rules": [ { "id": "stack", "on": { "start": true }, "do": [ { "breach": "nearest" } ] } ] },
+     { "id": "secure", "name": "Inside: hold",
+       "rules": [ { "id": "hold", "on": { "start": true }, "do": [ { "formation": "line", "spacing": 2 }, { "hold": true }, { "say": "Clear!" } ] } ] }
+    ],
+    "rules": [],
+    "edges": [
+     { "id": "covered", "from": "cover", "to": "breach", "when": { "any": [ { "all": [ { "event": "inCover" }, { "inStage": 3 } ] }, { "inStage": 12 } ] }, "label": "in cover 3 s" },
+     { "id": "inside", "from": "breach", "to": "secure", "when": { "event": "groupArrived" }, "label": "through the door" }
+    ]
+   },
+   "arena": {
+    "obstacles": [
+     { "id": "low", "kind": "lowWall", "x": 0, "z": -8, "yaw": 0, "size": [14, 0.3] },
+     { "id": "crateL", "kind": "cover", "x": -2.5, "z": -19, "yaw": 0, "size": [2.4, 0.8] },
+     { "id": "crateR", "kind": "cover", "x": 2.5, "z": -19, "yaw": 0, "size": [2.4, 0.8] },
+     { "id": "enemy", "kind": "enemy", "x": 4, "z": -27, "yaw": 0 },
+     { "id": "wallL", "kind": "wall", "x": -7.6, "z": -32, "yaw": 0, "size": [14, 0.3] },
+     { "id": "door", "kind": "doorShut", "x": 0, "z": -32, "yaw": 0 },
+     { "id": "wallR", "kind": "wall", "x": 7.6, "z": -32, "yaw": 0, "size": [14, 0.3] }
+    ]
+   }
+  }
+ }
+}
