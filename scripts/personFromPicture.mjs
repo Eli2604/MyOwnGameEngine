@@ -145,6 +145,27 @@ export async function torsoFit(body, torso, log = (t) => console.log(t)) {
   }
 }
 
+/**
+ * Her arms fitted to the picture's widths (FEAT-495, WP-SCRIPTRUN3): the made body's upper arm and wrist girths measured by
+ * sim/measure.js on the coarse body meshes (operator/measureFig.js), each as the width of a round arm of that girth (its cm
+ * over π: the bind pose holds a rifle, the arms turned every way); pictureSubject.js fitArms. arms: { upperArm, wrist } (m). → fitArms's result, or
+ * null.
+ */
+export async function armFit(body, arms, log = (t) => console.log(t)) {
+  try {
+    const MF = await import('../src/operator/measureFig.js');
+    const K = await MF.measureKit();
+    const front = (B, keys) => {
+      const M = MF.measureAssets(K.A, B, { head: K.head, coarse: true, only: keys });
+      return Object.fromEntries(Object.entries(M).filter(([, v]) => v.cm > 0).map(([k, v]) => [k, Math.round((v.cm / Math.PI) * 10) / 10]));
+    };
+    return S.fitArms(body, arms, front);
+  } catch (e) {
+    log('       (her arms not fitted: ' + e.message + ')');
+    return null;
+  }
+}
+
 /** The gown's test pictures (--mock-picture, FEAT-495): gownPicture's options (pictureSubject.json gownMock: no real person). */
 export const GOWN_PICTURES = {
   gown: {},
@@ -917,7 +938,22 @@ export async function runPipeline(o = {}, deps = {}) {
       shaped.torsoFit = true;
       record.torsoFit = { photo: fit.photo, before: fit.before, after: fit.after, ratio: fit.ratio };
     }
+    // (FEAT-495, WP-SCRIPTRUN3: her bare arms' widths, the upper arm and the wrist, fitted to the picture's: armFit)
+    const arms = shaped.numbers.arms ? await armFit(shapedAgent.body, shaped.numbers.arms, log) : null;
+    if (arms) {
+      shapedAgent.body = arms.body;
+      shaped.body = arms.body;
+      record.armFit = { photo: arms.photo, before: arms.before, after: arms.after, slim: arms.slim };
+    }
     const s6 = S.shapeStep(shaped, height, SR, { read, chosen: sexAge });
+    if (arms) {
+      const line = (g) => 'upper arm ' + g.upperArm + ', wrist ' + g.wrist + ' cm';
+      s6.numbers.arms = { photo: line(arms.photo), before: line(arms.before), after: line(arms.after), slim: arms.slim };
+      // (each arm's width as seen from the front within person.arms.okCm of the picture's)
+      const miss = Math.max(...['upperArm', 'wrist'].map((k) => Math.abs(arms.after[k] - arms.photo[k])));
+      s6.checks.push(P.check('her arms the picture\'s widths (sim/measure.js)', miss <= SR.person.arms.okCm, 'at most ' + miss.toFixed(1) + ' cm off', 'within ' + SR.person.arms.okCm + ' cm'));
+      s6.ok = s6.checks.every((c) => c.ok);
+    }
     if (fit) {
       const line = (g) => ['chest', 'underBust', 'waist', 'hips'].map((k) => k + ' ' + g[k]).join(', ') + ' cm';
       s6.numbers.torso = { photo: line(fit.photo), before: line(fit.before), after: line(fit.after), bustOverUnderBust: fit.ratio };

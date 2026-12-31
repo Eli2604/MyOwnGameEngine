@@ -3,7 +3,7 @@ import { groomAt, hexRGB } from '../sim/groom.js';
 import { lcg } from '../sim/rng.js';
 import { guideSection, sectionTurn, GUIDE_EDIT, faceEdits, faceEditField, applyGuideEdits } from '../sim/hairGuideEdits.js';
 import { eyeballAt } from '../sim/hairMask.js';
-import { toHead, fromHead, fromHeadDir, toHeadDir, browMask, beardZone, moustacheStyleOf } from './hairBuild.js';
+import { toHead, fromHead, fromHeadDir, toHeadDir, browMask, beardZone, moustacheStyleOf, tipAtLength, SHELL_MAX } from './hairBuild.js';
 import { HAIR_RULES, strandStyle, strandArrays, combAt, ictBeardMask, lipDistance, beardEdge, outOfCapsules } from './hairStrands.js';
 import { paintedZones, builtInGrow, ownGrow, rootShade, scalpZoneSrc, scalpShare, rootChecked, baryOf, HAIR_ZONE_RULES } from './hairZones.js';
 import { hairlineDist } from './hairline.js';
@@ -164,7 +164,9 @@ function capInto(src, G, style, W) {
     const a = sstep(CR.edge[0], CR.edge[1], vm) * clamp(f.dens * 1.6);
     const root0 = Y?.look ? rootShade(f.root ?? [0.23, 0.16, 0.11], Y.look.rootDark) : f.root ?? [0.23, 0.16, 0.11];
     // (WP-HAIRSOFT, cap.open: under short hair a layer further out, its colour towards the tip's: the gaps the hair's roots)
-    const op = capOpen(f.len), tip = f.tip ?? root0, root = root0.map((x, k) => x + (tip[k] - x) * op * CR.open.tint);
+    // (WP-SCRIPTRUN3: its tip the short hair's over it, SHELL_MAX along a hair as long as the region's (or f.len, the longer: at
+    // the hairline f.len is cut short, yet its hairs are a long hair's roots): not a long hair's lighter end, tipAtLength)
+    const op = capOpen(f.len), tip = tipAtLength(root0, f.tip ?? root0, SHELL_MAX, Math.max(f.len ?? 0, (Y ? Y.R : R)?.len ?? 0)), root = root0.map((x, k) => x + (tip[k] - x) * op * CR.open.tint);
     // (WP-HAIRSTRANDS2: the tip's colour its aTip: under the close rung's strands the cap is drawn towards it, their own mass)
     // (WP-HAIRLINE: aCard.x the metres inside the hairline, operator/hairline.js, the strands' roots' own: under the close rung's
     // strands the cap fades over hairCards.json strands.capUnder.band of them, not over the mask's few hundredths)
@@ -269,7 +271,9 @@ function shortInto(src, G, T, c, W, rnd, segs) {
     const tilt = SR.tilt * (1 - (f.lie ?? 0.7)) * (0.6 + 0.8 * rnd());
     const sd = norm(cross(d, nh));
     const lift = RULES.cap.lift + SR.lift * c;
-    const root0 = f.root ?? Rc.root ?? [0.18, 0.12, 0.08], tipC = f.tip ?? root0, root = Y?.look ? rootShade(root0, Y.look.rootDark) : root0;
+    // (WP-SCRIPTRUN3: a short card ends as far towards the long hair's lighter tip as it is long of it, the hair as long as the
+    // region's: the hairline's short cards were the tips' pale colour all over, a frosted line; tipAtLength)
+    const root0 = f.root ?? Rc.root ?? [0.18, 0.12, 0.08], tipC = tipAtLength(root0, f.tip ?? root0, len, Math.max(f.len ?? 0, Rc?.len ?? 0)), root = Y?.look ? rootShade(root0, Y.look.rootDark) : root0;
     const id = rnd(), slot = slotOf(rnd(), curly), wav = curly ? (rnd() - 0.5) * 2 : 0;
     if (check && ZS.at(h, baryOf(ZS.def, a, b, cc, w0, u, v), sy) < ZS.least) continue;
     const thick = (Y?.look ? Y.look.thick : 1) * eWid;

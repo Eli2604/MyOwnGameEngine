@@ -365,6 +365,25 @@ export function strandArrays(src, G, style, o = {}) {
     }
     return pts;
   };
+  // (FEAT-495, WP-SCRIPTRUN3: a soft long wave along a loose wavy style's locks, hairStyles.json softWave: the lock waved across
+  // it and out from the head, eased in below its top, its phase by its root's place round the head; each point kept off the head
+  // and body again)
+  const SW = RULES.softWave, waveOn = !!SW && !tied && (C.curl?.amp ?? 0) >= SW.styleAmp && (C.curl?.wave ?? 0) < SW.maxWave;
+  const softWave = (L, curl) => {
+    const amp = SW.amp * clamp(curl / SW.full), n = L.pts.length - 1;
+    if (!(amp > 0) || n < 2) return;
+    const side = L.r.h[0] >= 0 ? 1 : -1, ph = Math.atan2(L.r.h[0], L.r.h[2]) * SW.around + (L.phase - Math.PI) * SW.jitter;
+    const P0 = L.pts.map((q) => q.slice());
+    for (let s = 1; s <= n; s++) {
+      const u = s / n, a = u * L.len, k = sstep(SW.from, SW.from + SW.ease, u);
+      if (!(k > 0)) continue;
+      const q = P0[s], dd = norm(q.map((x, m) => x - P0[s - 1][m])), out = norm([q[0], 0, q[2]]);
+      const od = dot(out, dd), o = norm(out.map((x, m) => x - dd[m] * od)), sd = norm(cross(dd, o));
+      const w = amp * k * Math.sin((a / SW.wavelength) * 2 * Math.PI + ph);
+      const p = q.map((x, m) => x + (o[m] * SW.out + sd[m] * (1 - SW.out)) * w);
+      L.pts[s] = collide(p, L.pad, side);
+    }
+  };
   // the locks: a guide each, its cards round it
   const nLocks = tied ? full : Math.max(1, Math.round(full / C.locks));
   const guides = [];
@@ -376,6 +395,8 @@ export function strandArrays(src, G, style, o = {}) {
     const crown = sstep(-0.04, 0.11, r.h[1]);
     const pad = pad0 + (pad1 - pad0) * clamp(crown * 0.8 + rnd() * 0.3);
     const L = { r, len, pad, pts: walk(r, len, pad, f.len), phase: rnd() * Math.PI * 2, root: f.root ?? [0.23, 0.16, 0.11], tip: f.tip ?? f.root ?? [0.23, 0.16, 0.11], glen: f.len };
+    // (FEAT-495, WP-SCRIPTRUN3: a loose wavy style's lock waved along its length as a whole: softWave)
+    if (waveOn) softWave(L, f.curl ?? 0);
     // (FEAT-418 stage 2b: a zone's own thickness and root darkening)
     if (Y?.look) (L.root = rootShade(L.root, Y.look.rootDark)), (L.thick = Y.look.thick);
     guides.push(L);

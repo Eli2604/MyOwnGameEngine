@@ -210,8 +210,9 @@ export function muscleOf(B) {
  * group) and its definition (muscle.d; drawn as far as his fat lets it show). → the body (normalized).
  */
 export function setMuscle(B, m) {
-  const L = layersFull(B), G = SEX_BODIES[sexOf(B)].groups ?? {};
-  const v = pw(SCULPT.muscle.v, m), d = pw(SCULPT.muscle.d, m);
+  const X = SEX_BODIES[sexOf(B)], L = layersFull(B), G = X.groups ?? {};
+  // (FEAT-495, WP-SCRIPTRUN3: her definition × her sex's def: a woman's muscles soft at rest)
+  const v = pw(SCULPT.muscle.v, m), d = pw(SCULPT.muscle.d, m) * (X.def ?? 1);
   for (const k of MUSCLE_KEYS) L.muscle[k] = { v: clamp(v + (G[k] ?? 0), -1, 1), d: clamp(d, 0, 1) };
   return withLayers(B, L);
 }

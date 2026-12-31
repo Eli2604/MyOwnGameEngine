@@ -594,7 +594,9 @@ export function pose0() {
     // hand targets in figure space (blended in by lW / rW), the backpack (its centre) and the drone
     // (lAl / rAl: a free hand turned so its fingers run on along its forearm, not bent at the wrist as in the bind's grip;
     // FEAT-495 WP-SCRIPTRUN2: a calm hand hanging at her side)
-    lTW: Z3(), rTW: Z3(), lW: 0, rW: 0, lAl: 0, rAl: 0, bagP: PACK_C.slice(), bagR: Z3(), droneP: [0, 1.25, -0.25], droneR: Z3(),
+    // (lTw / rTw: WP-SCRIPTRUN3: that share of the aligned hand's twist about the forearm turned in the forearm, not all at the
+    // wrist: the wrist's skin was wrung into a lump)
+    lTW: Z3(), rTW: Z3(), lW: 0, rW: 0, lAl: 0, rAl: 0, lTw: 0, rTw: 0, bagP: PACK_C.slice(), bagR: Z3(), droneP: [0, 1.25, -0.25], droneR: Z3(),
     // the rifle slung across the back (the other diagonal from the carbine); the knife in the right
     // hand: kW turns the hand so the blade points along kDir with its edge towards kEdge (chest
     // space), and the right-hand target becomes the knife's grip instead of the wrist
@@ -739,9 +741,17 @@ export function solve(ps) {
       qHW.premultiply(new THREE.Quaternion().slerp(qA, ps[l + 'Al']));
     }
     if (qK) qHW.slerp(qK, ps.kW);
+    // (WP-SCRIPTRUN3: a share lTw / rTw of the hand's twist about the forearm's own line given to the forearm (the radius turns
+    // the hand), the hand where it was: the wrist turned by the rest alone)
+    let qFo = qF;
+    if (ps[l + 'Tw'] > 0) {
+      const loc = qArm.clone().invert().multiply(qHW), a = W0.clone().sub(E0).normalize(), d = a.x * loc.x + a.y * loc.y + a.z * loc.z;
+      const tw = new THREE.Quaternion(a.x * d, a.y * d, a.z * d, loc.w).normalize();
+      qFo = qF.clone().multiply(new THREE.Quaternion().slerp(tw, ps[l + 'Tw']));
+    }
     out['upperArm' + s] = qU;
-    out['foreArm' + s] = qF;
-    out['hand' + s] = qArm.clone().invert().multiply(qHW);
+    out['foreArm' + s] = qFo;
+    out['hand' + s] = qU.clone().multiply(qFo).invert().multiply(qHW);
     hand[s] = { pos: E1.clone().add(W0.clone().sub(E0).applyQuaternion(qArm)), q: qHW };
   }
   const qi = q.clone().invert();
@@ -4744,13 +4754,22 @@ CLIPS._rest = [1, () => freeHands(stance(pose0()), [0.23, 0.93, 0.03], [-0.23, 0
 // (fingers: each hand's long axis in its own bind frame (its wrist to its middle finger's root: the human rig file's digits; the
 // bind holds a rifle, the hands not mirrored): a calm hand's fingers turned onto its forearm's line, lAl / rAl; knuckles: its
 // knuckles' line there (ring to index), turned forward: the palm to the thigh)
-export const CALM_HANDS = { l: [0.36, 0.66, 0.04], r: [-0.36, 0.66, 0.04], lPole: [1, -0.3, -0.6], rPole: [-1, -0.3, -0.6], swing: 0.13, fingers: { L: [0.05, -0.052, 0.027], R: [0.04, -0.061, 0.025] }, knuckles: { L: [0.027, 0.033, 0.004], R: [0.045, 0.017, 0.014] } };
-CLIPS.calmIdle = [IDLE.period, (t, u) => {
-  const H = CALM_HANDS, p = freeHands(pose0(), H.l.slice(), H.r.slice(), H.lPole, H.rPole), f = TAU * u;
+// (WP-SCRIPTRUN3, the lead: "the hands held out from her sides": a person in a long gown (her gait 'gown': no baldric nor sash at her
+// hips) rests and walks with her arms nearer her sides, at x near (gownIdle, gownWalk): straight past her hips, beside her thighs)
+// (twist: the share of a calm hand's twist turned in the forearm in a gown's rest and walk, lTw / rTw; align: there its lAl / rAl,
+// the wrist left a little bent as a relaxed one is: the bind's rifle grip straightened whole wrung the wrist's skin into a lump)
+export const CALM_HANDS = { l: [0.36, 0.66, 0.04], r: [-0.36, 0.66, 0.04], near: 0.29, twist: 0.5, align: 0.8, lPole: [1, -0.3, -0.6], rPole: [-1, -0.3, -0.6], swing: 0.13, fingers: { L: [0.05, -0.052, 0.027], R: [0.04, -0.061, 0.025] }, knuckles: { L: [0.027, 0.033, 0.004], R: [0.045, 0.017, 0.014] } };
+/** The calm rest with the hands at x (CALM_HANDS: l and r, or near), tw of their twist in the forearms. */
+const calmRest = (x, tw = 0) => (t, u) => {
+  const H = CALM_HANDS, p = freeHands(pose0(), [x, H.l[1], H.l[2]], [-x, H.r[1], H.r[2]], H.lPole, H.rPole), f = TAU * u;
   p.chest = [IDLE.chest * sin(f), 0, 0]; p.spine = [IDLE.spine * sin(f), 0, 0]; p.head = [IDLE.headPitch * sin(f), IDLE.headYaw * sin(f + 0.9), 0];
-  p.lAl = p.rAl = 1;
+  p.lAl = p.rAl = tw > 0 ? CALM_HANDS.align : 1;
+  p.lTw = p.rTw = tw;
   return p;
-}];
+};
+CLIPS.calmIdle = [IDLE.period, calmRest(CALM_HANDS.l[0])];
+// (WP-SCRIPTRUN3: in a gown, her arms nearer her sides: CALM_HANDS.near)
+CLIPS.gownIdle = [IDLE.period, calmRest(CALM_HANDS.near, CALM_HANDS.twist)];
 CLIPS.calmWalk = [1.1, (t, u) => {
   const H = CALM_HANDS, f = TAU * u, s = sin(f);
   const p = freeHands(walkLegs(pose0(), f, 0.42), [H.l[0], H.l[1] + 0.02, H.l[2] + H.swing * s], [H.r[0], H.r[1] + 0.02, H.r[2] - H.swing * s], H.lPole, H.rPole);
@@ -4762,10 +4781,11 @@ CLIPS.calmWalk = [1.1, (t, u) => {
 // bent less (sim/clothPattern.js clothGait, garments.json gown.walk), so her legs stay within the hem's reach)
 CLIPS.gownWalk = [1.1, (t, u) => {
   const H = CALM_HANDS, W = gaitOf('gown'), f = TAU * u, s = sin(f);
-  const p = freeHands(walkLegs(pose0(), f, W.amp, W.knee), [H.l[0], H.l[1] + 0.02, H.l[2] + 0.6 * H.swing * s], [H.r[0], H.r[1] + 0.02, H.r[2] - 0.6 * H.swing * s], H.lPole, H.rPole);
+  const p = freeHands(walkLegs(pose0(), f, W.amp, W.knee), [H.near, H.l[1] + 0.02, H.l[2] + 0.6 * H.swing * s], [-H.near, H.r[1] + 0.02, H.r[2] - 0.6 * H.swing * s], H.lPole, H.rPole);
   p.spine = [0.02, -0.06 * s, 0]; p.chest = [0.01, -0.02 * s, 0]; p.head = [-0.02, 0.02 * s, 0];
   p.hips = [0, 0.1 * s, 0.03 * cos(f)];
-  p.lAl = p.rAl = 1;
+  p.lAl = p.rAl = H.align;
+  p.lTw = p.rTw = H.twist;
   return p;
 }];
 /** What a calm man's idle and walk become (OperatorFigure.calmNow: a civilian, a blank person with nothing in his hands). */
@@ -4777,7 +4797,7 @@ export const ONCE = { pilumThrow: 1, deployDrone: 1, drawSecondary: 1, radio: 1,
 /** Ground speed each moving clip is made for (m/s). */
 export const MOVING = { walk: 1.35, calmWalk: 1.35, gownWalk: gaitOf('gown').speed, run: 3.4, aimWalk: 1.0, crawl: 0.35, swim: 0.6, stairsUp: 0.9, stairsDown: 1.0, slide: 2.6 };
 export const AIMING = { aim: 1, shoot: 1, crouchAim: 1, crouchShoot: 1, kneelAim: 1, kneelShoot: 1, aimWalk: 1, flame: 1, peekWall: 1, leanLeft: 1, leanRight: 1, sliceLeft: 1, sliceRight: 1 };
-export const LABELS = { idle: 'Idle', walk: 'Walk', calmIdle: 'Rest (calm: the arms at the sides)', calmWalk: 'Walk (calm: the arms loose)', gownWalk: 'Walk (calm, short steps: a narrow long skirt)', run: 'Run', stairsUp: 'Stairs up', stairsDown: 'Stairs down', slide: 'Slide (hill)', crouch: 'Crouch', aim: 'Aim', shoot: 'Shoot', crouchAim: 'Crouch aim', crouchShoot: 'Crouch fire', aimWalk: 'Aim-walk',
+export const LABELS = { idle: 'Idle', walk: 'Walk', calmIdle: 'Rest (calm: the arms at the sides)', calmWalk: 'Walk (calm: the arms loose)', gownIdle: 'Rest (calm, in a gown: the arms nearer the sides)', gownWalk: 'Walk (calm, short steps: a narrow long skirt)', run: 'Run', stairsUp: 'Stairs up', stairsDown: 'Stairs down', slide: 'Slide (hill)', crouch: 'Crouch', aim: 'Aim', shoot: 'Shoot', crouchAim: 'Crouch aim', crouchShoot: 'Crouch fire', aimWalk: 'Aim-walk',
   reload: 'Reload', throwGrenade: 'Grenade', jump: 'Jump', crawl: 'Crawl', proneAim: 'Prone aim', proneShoot: 'Prone fire', drawSecondary: 'Draw 2nd', flame: 'Flame gun', deployDrone: 'Drone', droneControl: 'Drone ctrl', droneScout: 'Drone scout', deskSit: 'Desk', swim: 'Swim', signalMove: 'Sig: move', signalHalt: 'Sig: halt', signalDown: 'Sig: down', radio: 'Radio', hit: 'Hit', die: 'Die',
   holsterRifle: 'Sling rifle', drawRifle: 'Draw rifle', holsterSecondary: 'Sling 2nd', drawKnife: 'Draw knife', sheathKnife: 'Sheathe knife', knifeReady: 'Knife ready', stab: 'Stab', pistolHold: 'Pistol at gunpoint (one handed)', swordGuard: 'Sword: on guard', swordCut: 'Sword: cut', swordThrust: 'Sword: thrust',
   throwFlash: 'Flash-bang', throwShuriken: 'Shuriken throw', rappelStart: 'Rappel: over', rappelHold: 'Rappel: hanging at a window', placeBreaker: 'A glass breaker set on the pane', windowSwing: 'In through the window, feet first', rappel: 'Rappel', rappelEnd: 'Rappel: off', fastRope: 'Fast rope', rappelQuick: 'Rappel (assault, quick)', anchorRope: 'Anchor a rope (kneel, tie off)', throwRope: 'Throw a rope down', kneelAim: 'Kneel aim (one knee)', kneelShoot: 'Kneel fire', zipline: 'Zipline', zipHand: 'Cable: hand over hand', ropeFall: 'Fall off the rope', peekOver: 'Peek over', peekOverAim: 'Peek-over aim',
@@ -4798,7 +4818,7 @@ const UNARMED_AS = { shoot: 'aim', crouchShoot: 'crouchAim', kneelShoot: 'kneelA
 /** Clips that do not care whether he has a rifle (they say where the weapons are themselves). */
 const NO_UNARMED = { throwShuriken: 1, ...MELEE_CLIP, dropWeapon: 1, pickupOne: 1, dropPack: 1, woundedDown: 1, dragged: 1, dragCasualty: 1, firstAid: 1, drawSecondary: 1, deployDrone: 1, droneControl: 1, droneScout: 1, deskSit: 1, pickup: 1, swim: 1,
   holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, knifeReady: 1, stab: 1, pistolHold: 1, swordGuard: 1, swordCut: 1, swordThrust: 1, rappel: 1, rappelHold: 1, placeBreaker: 1, windowSwing: 1, rappelStart: 1, rappelEnd: 1, fastRope: 1, zipline: 1, zipHand: 1, ropeFall: 1 };
-Object.assign(NO_UNARMED, RETREAT, ROPE_DRILL, Object.fromEntries(RESCUE_CLIP_NAMES.map((n) => [n, 1])), { _rest: 1, calmIdle: 1, calmWalk: 1, gownWalk: 1, clothSlash: 1, xbowSpanStirrup: 1, xbowSpanLever: 1 }, Object.fromEntries(PHONE_CLIP_NAMES.map((n) => [n, 1])));
+Object.assign(NO_UNARMED, RETREAT, ROPE_DRILL, Object.fromEntries(RESCUE_CLIP_NAMES.map((n) => [n, 1])), { _rest: 1, calmIdle: 1, gownIdle: 1, calmWalk: 1, gownWalk: 1, clothSlash: 1, xbowSpanStirrup: 1, xbowSpanLever: 1 }, Object.fromEntries(PHONE_CLIP_NAMES.map((n) => [n, 1])));
 /** With the knife out (or empty-handed, the rifle on his back): what each clip becomes. */
 const KNIFE_AS = { aim: 'knifeReady', shoot: 'knifeReady', crouchAim: 'crouch', crouchShoot: 'crouch', kneelAim: 'crouch', kneelShoot: 'crouch', aimWalk: 'walk', proneShoot: 'proneAim', reload: 'knifeReady', flame: 'knifeReady' };
 const PRONE = { crawl: 1, proneAim: 1, proneShoot: 1, peekOver: 1, peekOverAim: 1 };
@@ -7204,7 +7224,8 @@ export class OperatorFigure {
     }
     if (NO_UNARMED[name]) return name;
     // (FEAT-495, WP-GOWN3: a calm man's rest and walk, his hands empty: not the guard nor the soldier's stance)
-    if (CALM_AS[name] && this.calmNow()) return name === 'walk' && this.gait === 'gown' ? 'gownWalk' : CALM_AS[name];
+    // (WP-SCRIPTRUN3: in a gown her rest and walk with her arms nearer her sides: gownIdle, gownWalk)
+    if (CALM_AS[name] && this.calmNow()) return this.gait === 'gown' ? (name === 'walk' ? 'gownWalk' : 'gownIdle') : CALM_AS[name];
     if (this.weapon === 'fists') {
       // fists up: the guard for the aimed clips, the hand-to-hand clips themselves, else empty-handed
       const n = FIST_AS[name] ?? KNIFE_AS[name] ?? name;
