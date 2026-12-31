@@ -173,7 +173,7 @@ Names kept on purpose: `sim/`, `ai/`, `render/`, `models/`, `rig/`, `objects/` s
 | file | cls | to / how | now (SL-1: moved whole) |
 |---|---|---|---|
 | layout.js, plan.js, streets.js, indoor.js, cityPlace.js, cityMake.js | E | world/gen/city/ (seeded generator; rules from files/rules/cityRules.json → files/rules); streets' lane graph D with models/routeNet → a routeNet kind | ✓ world/gen/city/layout.js, world/gen/city/plan.js, world/gen/city/streets.js, world/gen/city/indoor.js, world/gen/city/cityPlace.js, world/gen/city/cityMake.js |
-| furnish.js | M | room→furniture rules → rules/furnishing.json; placement code stays | ✓ world/gen/city/furnish.js |
+| furnish.js | M | room→furniture rules → rules/furnishing.json; placement code stays | ✓ world/gen/city/furnish.js; its pieces a file since WP-CITYFILES1 (public/library/tables/room-pieces.json, files/roomPieces.js; FEAT-489 stage 1) |
 | cityRig.js | D | building doors on hinges → rig/rigParts (with sim/doors, rig/doors) | ✓ world/gen/city/cityRig.js |
 | life.js (1705) | M | population/day plans → world/life/population.js; LIFE, BUS, CIVIL_KIT, day-plan schedules by age → role/agent files | ✓ world/life/life.js |
 | crowd.js | E | world/life/crowd.js; OUTFITS → agent files | ✓ world/life/crowd.js |
@@ -193,7 +193,7 @@ Names kept on purpose: `sim/`, `ai/`, `render/`, `models/`, `rig/`, `objects/` s
 | files/creatureCoats.js | E | files/ (the creatures' coats, each species' groom presets, read from their 📦 entries: FEAT-275) | ✓ files/creatureCoats.js |
 | files/exampleItems.js | E | files/ (the library examples of a kind read by their index: the group presets, the ships' crews, the example stories; FEAT-205) | ✓ files/exampleItems.js |
 | files/modelFiles.js | E | files/ (the model files, public/library/models/<model>.json: a model's label, parameters and hooks, read before its importers run: top-level await; FEAT-200 WP-MODELFILES) | ✓ files/modelFiles.js (models/fileModel.js makes them models) |
-| files/simFiles.js | E | files/ (the files the simulation reads while it builds a world, in before its importers run: top-level await; FEAT-226) | ✓ files/simFiles.js: public/library/tables/furniture-pieces.json, kit.json |
+| files/simFiles.js | E | files/ (the files the simulation reads while it builds a world, in before its importers run: top-level await; FEAT-226) | ✓ files/simFiles.js: public/library/tables/furniture-pieces.json, kit.json, room-pieces.json (files/roomPieces.js, WP-CITYFILES1) |
 | models/furniturePieces.js | C | files/ (its pieces a file: public/library/tables/furniture-pieces.json; FEAT-226, FEAT-200 (e)) | ✓ files/furniturePieces.js (sim/furniture.js no longer imports models/) |
 
 ### cinema/ (30 files)
