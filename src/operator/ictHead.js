@@ -797,7 +797,10 @@ export function fitNeckToBody(P, skinEnd, prof, cover = null, H = null) {
     const w = sm01((NECK_FOOT.top - y) / (NECK_FOOT.top - NECK_FOOT.full));
     // (where the body's top rounds into its cap, the neck no wider than its rim: no lip over it)
     const rr = rimTop(x, z), cap = rr < 0 ? Infinity : Math.max(lim, rr - NECK_FOOT.inset);
-    const k = Math.min(r + w * (lim - r), cap) / r;
+    // (the foot, hidden in the body, kept inside its true surface too (prof.at, the read the body is drawn by): the smooth
+    // outline can stand a few mm out of it between rows and bins; held by w, so the visible seam above keeps the smooth one)
+    const ra = prof.near ? prof.at(y, x, z) : -1, limA = ra >= 0 ? Math.min(lim, ra - NECK_FOOT.inset) : lim;
+    const k = Math.min(r + w * (lim - r), r + w * (Math.min(r, limA) - r), cap) / r;
     P[i * 3] = x * k;
     P[i * 3 + 2] = z * k;
     moved++;
