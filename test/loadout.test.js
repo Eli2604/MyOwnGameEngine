@@ -357,13 +357,13 @@ test('in the world: a squad of 7 spawns 7 men with their roles and loadouts; oth
   const hp = defaults(heli);
   assert.equal(heli.build({ ...hp, fuel: 0.5 }).helis[0].fuel, 0.5);
   // the dragon: age, fire capacity, aggression, armour scales
-  const dragon = (await import('../src/models/dragon.js')).default;
+  const dragon = (await import('../src/models/index.js')).MODELS.dragon; // (a model file since WP-MODELFILES4)
   const dp = defaults(dragon);
   const old = dragon.build({ ...dp, age: 'ancient', scaleArmour: 0.3 }).dragons[0];
   assert.ok(old.health > dp.health && old.scaleArmour > 0.3);
   assert.equal(dragon.build({ ...dp, fireCapacity: 2 }).dragons[0].fireCapacity, 2);
   // the smith: pace and skill, into the workshop's simulation
-  const smithy = (await import('../src/models/smithy.js')).default;
+  const smithy = (await import('../src/models/index.js')).MODELS.smithy;
   const sp = defaults(smithy);
   assert.ok(smithy.params.smithPace && smithy.params.smithSkill);
   const built = smithy.build({ ...sp, smithPace: 1.5, smithSkill: 0.8 }, { rng: seeded(1) });

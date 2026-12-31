@@ -93,12 +93,12 @@ test('the skin\'s light: the operator program\'s direct diffuse wrapped where it
   const m = makeOperatorMaterial();
   const sh = compile(m);
   const f = sh.fragmentShader;
-  assert.ok(f.includes('float sSSS;vec3 sN0;'));
+  assert.ok(f.includes('float sSSS,sOil;vec3 sN0;'), 'declared with the oil (WP-AGESKIN added sOil; the expectation updated in WP-FIXPEOPLE)');
   assert.ok(f.includes('sIrr=mix(irradiance,'), 'the wrapped diffuse');
   assert.ok(!f.includes('#include <lights_physical_pars_fragment>'), 'the chunk in its place, patched');
   assert.ok(f.includes('sN0=bumpN(-vViewPosition,normal,'), 'the normal the red light sees: a share of the relief (WP-BODYFIX)');
   assert.ok(f.includes('pow(vec3(aoD),vec3(.55,1.,1.2)),sSSS):vec3(aoD)'), 'the occlusion warmer on skin');
-  assert.ok(f.indexOf('float sSSS;') < f.indexOf('sIrr=mix('), 'declared before the light reads it');
+  assert.ok(f.indexOf('float sSSS,') < f.indexOf('sIrr=mix('), 'declared before the light reads it');
   assert.match(f, /sSSS=1\.;/);
   assert.match(f, /vn\(p\*1100\.\+3\.\)/, 'the pores');
 });

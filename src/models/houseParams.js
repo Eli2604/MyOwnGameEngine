@@ -1,6 +1,6 @@
 /**
  * A house's parameters and its file's id, three-free (models/houseGenerator.js the generator, which re-exports them; the
- * world's house model, models/house.js, is in the prebuild worker's graph, sim/prebuild.worker.js, where a bare 'three' has
+ * house model's generator, models/modelGenerators.js, is in the prebuild worker's graph, sim/prebuild.worker.js, where a bare 'three' has
  * no import map, scripts/serve.mjs).
  */
 export const WALLS = { brick: 'brick', wood: 'wood', concrete: 'concrete' };

@@ -6281,13 +6281,36 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-23T15:00:00.000Z",
+ "savedAt": "2026-12-30T12:00:00.000Z",
  "thumbFile": "thumb.webp",
  "thumbRev": 3,
  "species": "cattle",
  "coats": {
   "holstein": {
    "label": "Cattle — holstein",
+   "colours": {
+    "base": [
+     0.9,
+     0.89,
+     0.86
+    ],
+    "stripe": [
+     0.035,
+     0.033,
+     0.033
+    ],
+    "belly": [
+     0.92,
+     0.91,
+     0.88
+    ],
+    "mane": [
+     0.9,
+     0.89,
+     0.86
+    ],
+    "pattern": 21
+   },
    "groom": {
     "v": 1,
     "regions": {
@@ -6371,6 +6394,29 @@
   },
   "hereford": {
    "label": "Cattle — hereford",
+   "colours": {
+    "base": [
+     0.46,
+     0.17,
+     0.07
+    ],
+    "stripe": [
+     0.36,
+     0.13,
+     0.05
+    ],
+    "belly": [
+     0.9,
+     0.88,
+     0.84
+    ],
+    "mane": [
+     0.92,
+     0.9,
+     0.86
+    ],
+    "pattern": 20
+   },
    "groom": {
     "v": 1,
     "regions": {
@@ -6449,6 +6495,29 @@
   },
   "brownCow": {
    "label": "Cattle — brownCow",
+   "colours": {
+    "base": [
+     0.56,
+     0.4,
+     0.24
+    ],
+    "stripe": [
+     0.32,
+     0.22,
+     0.13
+    ],
+    "belly": [
+     0.76,
+     0.64,
+     0.48
+    ],
+    "mane": [
+     0.56,
+     0.4,
+     0.24
+    ],
+    "pattern": 20
+   },
    "groom": {
     "v": 1,
     "regions": {

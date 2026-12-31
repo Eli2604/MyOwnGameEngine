@@ -140,8 +140,8 @@ export function normalizeBody(b) {
   if (posture) (o.posture = posture), (any = true);
   const asym = normalizeAsym(b.asym);
   if (asym) (o.asym = asym), (any = true);
-  // (FEAT-378 WP-HANDSPLIT: his hands' anatomy, sim/handShape.js bodyHands: the fingers' length and thickness, the hand's
-  // fat; the nails and polish are his looks')
+  // (FEAT-378 WP-HANDSPLIT: his hands' anatomy, sim/handShape.js bodyHands: the fingers' length and thickness; the nails and
+  // polish are his looks'. WP-HANDLOD: no hand fat of its own, an old save's dropped: the hands follow this body's fat)
   const hands = bodyHands(b.hands);
   if (hands) (o.hands = hands), (any = true);
   // (FEAT-377 WP-HEADCLOTH4: his head skin's stiffness as cloth, sim/headCloth.js normalizeHeadSkin: the skin's, so his body's)
@@ -150,8 +150,7 @@ export function normalizeBody(b) {
   return any ? o : null;
 }
 /**
- * A body that says nothing but his hands' anatomy (WP-HANDSPLIT: an agent with no body of his own whose fingers or hand fat
- * were set) or his head skin's stiffness (WP-HEADCLOTH4: body.headSkin): drawn as no body of his own (his person's class body,
+ * A body that says nothing but his hands' anatomy (WP-HANDSPLIT: an agent with no body of his own whose fingers were set) or his head skin's stiffness (WP-HEADCLOTH4: body.headSkin): drawn as no body of his own (his person's class body,
  * sim/personLooks.js agentBodyOf) with these hands and that skin on it.
  */
 export const handsOnly = (B) => !!(B?.hands || B?.headSkin) && (B.preset ?? 'average') === 'average' && BODY_KEYS.every((k) => (B[k] ?? 1) === 1) && !B.layers && !B.sculpt && !B.posture && !B.asym;

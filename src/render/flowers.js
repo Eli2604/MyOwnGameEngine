@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { cullDynamic } from './culling.js';
 
 /**
- * The flowers of a colour (models/flowerBed.js: world.flowers [{ p, c, s }]): a green stem and a
+ * The flowers of a colour (library/models/flowerBed.json: world.flowers [{ p, c, s }]): a green stem and a
  * head of its colour each. Instanced: tens of thousands are cheap. (The wildflowers, those with a
  * kind `k`, are render/groundCover.js's.) In the heat they wilt (`wilt`: the stem bows, the head
  * browns) and burn (`gone`), sim/groundCover.js: redrawn when world.groundCoverVersion changes.

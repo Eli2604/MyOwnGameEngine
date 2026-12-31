@@ -1,0 +1,65 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "hallway",
+ "label": "Building hallway (gas pipe burst)",
+ "about": "A corridor in an office building: painted walls (the paint discolours, blisters and peels; damp concrete spalls); a suspended ceiling of mineral-fibre tiles laid in a light steel grid hung on wires from the concrete slab (every tile its own panel: heat makes tiles break down and drop; when the grid or its hangers lose their strength whole sections come down); hidden in the ceiling void a gas pipe, a copper water pipe and a cable tray with PVC cables (very smoky fuel). After a delay the gas pipe bursts and the escaping gas ignites: a jet flame, out of sight in the ceiling void by default; smoke leaks through the tile joints, spreads under the ceiling and fills the corridor from the top down. Local frame: the corridor runs along x, the entrance at -x. With `exitTo` (the corridor as a place inside a building: the camp island's headquarters, hqBuilding) a step out of the entrance (E) leads there.",
+ "shape": {
+  "kind": "generated",
+  "note": "Its baked files: generated/<model>/<hash>-h<cm>, what its builder made at 96ffe937 for the scenes' parameters and its defaults (FEAT-200, WP-E), by `node tools/authoring/primFiles.mjs hallway`; read by models/primFile.js. Made with a way out and sprinklers (`bake`): the placement's put on them by its hooks."
+ },
+ "free": ["burstTrigger","burstAfter","burstPower","exitTo","exitLabel","extinguisher","sprinklers"],
+ "bake": {"exitTo":"out","sprinklers":true},
+ "params": {
+  "length": {"value":12,"min":4,"max":30,"step":0.5,"label":"Length (m)"},
+  "width": {"value":2,"min":1.2,"max":4,"step":0.1,"label":"Width (m)"},
+  "height": {"value":2.6,"min":2.2,"max":4,"step":0.1,"label":"Ceiling height (m)"},
+  "walls": {"value":"concrete","options":["concrete","brick","plasterboard"],"label":"Walls"},
+  "paintColor": {"value":"#d9d4c3","color":true,"label":"Wall paint"},
+  "ceiling": {"value":"suspended","options":["suspended","plain"],"label":"Ceiling"},
+  "voidDepth": {"value":0.6,"min":0.3,"max":1.2,"step":0.05,"label":"Ceiling void depth (m)"},
+  "cables": {"value":true,"label":"Cable tray in the void"},
+  "doorsPerSide": {"value":3,"min":0,"max":8,"step":1,"label":"Doors per side"},
+  "rooms": {"value":true,"label":"Offices behind the doors (one side)"},
+  "lockedOffice": {"value":2,"min":0,"max":8,"step":1,"label":"Locked office (0 = none)"},
+  "roomDepth": {"value":3,"min":2,"max":6,"step":0.1,"label":"Office depth (m)"},
+  "sprinklers": {"value":false,"label":"Sprinklers"},
+  "extinguisher": {"value":"foam","options":["foam","powder","co2","water"],"label":"Wall extinguisher"},
+  "hoseReel": {"value":true,"label":"Hose reel on the wall"},
+  "entranceOpen": {"value":true,"label":"Entrance door open"},
+  "endWindow": {"value":true,"label":"Window at the far end"},
+  "sideWindows": {"value":true,"label":"Windows in the outer corridor wall"},
+  "pipeIn": {"value":"hallway","options":["hallway","ceiling void"],"label":"Gas pipe runs"},
+  "burstAt": {"value":0.6,"min":0.05,"max":0.95,"step":0.01,"label":"Burst position along pipe"},
+  "burstTrigger": {"value":"after delay","options":["after delay","only by fire or blast"],"label":"Pipe burst"},
+  "burstAfter": {"value":20,"min":0,"max":600,"step":1,"label":"Pipe bursts after (s)"},
+  "burstPower": {"value":150000,"min":10000,"max":1000000,"step":5000,"label":"Burning gas jet (W)"},
+  "boxes": {"value":true,"label":"Cardboard boxes stored"},
+  "noticeBoard": {"value":true,"label":"Notice board"},
+  "carpet": {"value":true,"label":"Carpet runner"},
+  "exitTo": {"value":"","label":"Zone the entrance leads out to (a place inside a building: ..)"},
+  "exitLabel": {"value":"Door: outside","label":"What the way out is (its hint)"}
+ },
+ "hooks": {
+  "set": [
+   {
+    "in": "heaters[]",
+    "where": {"event":"pipeBurst"},
+    "fields": {"power":"$burstPower","start":"$burstAfter"},
+    "note": "its gas line's burst: when and how hot"
+   },
+   {"in":"prims[]","where":{"gasPipe":{"truthy":true}},"fields":{"gasPipe.power":"$burstPower"}},
+   {"in":"portals[]","fields":{"to":"$exitTo","label":"$exitLabel"}},
+   {"in":"pickups[]","where":{"type":"extinguisher"},"fields":{"agent":"$extinguisher"}}
+  ],
+  "drop": [
+   {
+    "key": "heaters",
+    "unless": {"param":"burstTrigger","is":"after delay"},
+    "note": "only by fire or blast: no timed burst"
+   },
+   {"key":"portals","unless":"exitTo"},
+   {"key":"sprinklers","unless":"sprinklers"}
+  ]
+ }
+}

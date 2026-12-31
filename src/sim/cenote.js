@@ -4,11 +4,12 @@ import { pressCavity, startPlunge, waterBody, floodedAt } from './waterBody.js';
 import { startAct } from './acts.js';
 import { massOf, fatOf } from './bodyDesign.js';
 import { groundTop } from './groundContact.js';
-import { CENOTE } from '../models/cenote.js';
+// (the cenote's shape's numbers: the stair's width; world/gen/terrain/cenote.js stamps it)
+import CENOTE from '../files/rules/cenote.json' with { type: 'json' };
 import { tuned } from '../rig/rigTuning.js';
 
 /**
- * A cenote's weather and its people (PLAN3 EZ; models/cenote.js builds it: world.cenotes).
+ * A cenote's weather and its people (PLAN3 EZ; world/gen/terrain/cenote.js stamps it into the island: world.cenotes).
  *
  * Nothing here is a water of its own: the pool is the sea's (sim/waterBody.js waterAt), a jump is the
  * shared plunge (startPlunge: the splash and crown, the cavity, the air taken down as bubbles), a
@@ -215,7 +216,7 @@ export function stepCenotes(sim, dt) {
   }
 }
 
-/* ------------------------------------------------------------------ its people (sim/acts.js: models/actor.js) */
+/* ------------------------------------------------------------------ its people (sim/acts.js: library/models/actor.json) */
 
 const G = 9.81;
 const SWIM_Y = 0.5; // (ai/swim.js: lying along the surface, his feet this far under it)

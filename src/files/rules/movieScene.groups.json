@@ -1,0 +1,206 @@
+{
+ "_": "The movie scene's groups (FEAT-475, WP-MOVIESCENE): a group file as the 👥 Groups library keeps them (format fireSim.item, kind group: ai/groups.js normalizeGroup), each with its behaviour graph where it has one (behaviour.graph: docs/engine/editor/group-behaviour-graph.md, ai/groupFlow.js), cast into the scene by scripts/movieScene.mjs where src/files/rules/movieScene.json groups says (its route and home filled in there); saved in the scene's groups with their agents' definitions and in its library, so the Groups editor opens and changes them.",
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "group",
+ "name": "The movie scene's groups",
+ "groups": [
+  {
+   "id": "movie-islanders",
+   "name": "Islanders",
+   "kind": "patrol",
+   "notes": "Townsfolk walking round their town, waiting and looking about at its corners; a shot heard and they run off, back after a minute.",
+   "side": "neutral",
+   "unit": "Bravo",
+   "members": [{ "agent": "Civilian", "count": 6 }],
+   "formation": { "shape": "column", "spacing": 3, "facing": 0 },
+   "behaviour": {
+    "mode": "patrol",
+    "route": [],
+    "order": "loop",
+    "flee": { "on": true, "at": 20, "to": 45 },
+    "graph": {
+     "version": 1,
+     "start": "about",
+     "stages": [
+      { "id": "about", "name": "About town", "at": [10, 10], "rules": [
+       { "id": "own", "on": { "start": true }, "do": [{ "behave": "layers" }] },
+       { "id": "shots", "on": { "heard": "shot", "range": 80 }, "do": [{ "flee": "target", "to": 45 }, { "stage": "scattered" }] }
+      ] },
+      { "id": "scattered", "name": "Scattered", "at": [260, 10], "rules": [] }
+     ],
+     "rules": [],
+     "edges": [{ "id": "back", "from": "scattered", "to": "about", "when": { "inStage": 60 }, "label": "quiet again" }]
+    }
+   },
+   "home": { "shape": "radius", "r": 30 }
+  },
+  {
+   "id": "movie-quay-crowd",
+   "name": "Quay crowd",
+   "kind": "patrol",
+   "notes": "Islanders waiting on the quay for the ferry, in a loose ring; a shot heard and they scatter, back after a minute and a half.",
+   "side": "neutral",
+   "unit": "Charlie",
+   "members": [{ "agent": "Civilian", "count": 5 }],
+   "formation": { "shape": "circle", "spacing": 1.8, "facing": 180 },
+   "behaviour": {
+    "mode": "hold",
+    "route": [],
+    "order": "loop",
+    "flee": { "on": true, "at": 15, "to": 40 },
+    "graph": {
+     "version": 1,
+     "start": "waiting",
+     "stages": [
+      { "id": "waiting", "name": "Waiting for the ferry", "at": [10, 10], "rules": [
+       { "id": "stand", "on": { "start": true }, "do": [{ "hold": true }] },
+       { "id": "shots", "on": { "heard": "shot", "range": 80 }, "do": [{ "flee": "target", "to": 40 }, { "stage": "scattered" }] }
+      ] },
+      { "id": "scattered", "name": "Scattered", "at": [260, 10], "rules": [] }
+     ],
+     "rules": [],
+     "edges": [{ "id": "back", "from": "scattered", "to": "waiting", "when": { "inStage": 90 }, "label": "back to the quay" }]
+    }
+   },
+   "home": { "shape": "radius", "r": 12 }
+  },
+  {
+   "id": "movie-garrison",
+   "name": "Garrison",
+   "kind": "squad",
+   "notes": "The garrison's squad at home in its camp (the military camp set-up: tents, the fire, two sentries; its routine by the clock: src/sim/homeCamp.js), up for two minutes at a shot or a sighting.",
+   "side": "friend",
+   "unit": "Alpha",
+   "members": [{ "agent": "Officer", "count": 1 }, { "agent": "Rifleman", "count": 3 }, { "agent": "Medic", "count": 1 }],
+   "formation": { "shape": "wedge", "spacing": 3, "facing": 0 },
+   "behaviour": { "mode": "tactics", "route": [], "order": "loop" },
+   "home": { "shape": "radius", "r": 20 }
+  },
+  {
+   "id": "movie-patrol",
+   "name": "Garrison patrol",
+   "kind": "patrol",
+   "notes": "Three of the garrison walking from the camp down to the town and back, waiting and looking round at each end; a shot heard and they go to it at a run, back on their round after a minute and a half.",
+   "side": "friend",
+   "unit": "Delta",
+   "members": [{ "agent": "Foot soldier", "count": 3 }],
+   "formation": { "shape": "column", "spacing": 2.5, "facing": 0 },
+   "behaviour": {
+    "mode": "patrol",
+    "route": [],
+    "order": "back and forth",
+    "graph": {
+     "version": 1,
+     "start": "round",
+     "stages": [
+      { "id": "round", "name": "On the round", "at": [10, 10], "rules": [
+       { "id": "own", "on": { "start": true }, "do": [{ "behave": "layers" }] },
+       { "id": "shots", "on": { "heard": "shot", "range": 150 }, "do": [{ "move": "target", "run": true }, { "stage": "investigate" }] }
+      ] },
+      { "id": "investigate", "name": "To the shots", "at": [260, 10], "rules": [] }
+     ],
+     "rules": [],
+     "edges": [{ "id": "back", "from": "investigate", "to": "round", "when": { "inStage": 90 }, "label": "back on the round" }]
+    }
+   },
+   "home": { "shape": "radius", "r": 25 }
+  },
+  {
+   "id": "movie-raiders",
+   "name": "Raiders",
+   "kind": "squad",
+   "notes": "Raiders landed on the coast below the camp, lying low (neutral) till the story's incident turns them on you (its action: attitude attack).",
+   "side": "neutral",
+   "unit": "Echo",
+   "members": [{ "agent": "Raider", "count": 3 }],
+   "formation": { "shape": "line", "spacing": 3, "facing": 0 },
+   "behaviour": { "mode": "hold", "route": [], "order": "loop" },
+   "home": { "shape": "radius", "r": 15 }
+  },
+  {
+   "id": "movie-sheep",
+   "name": "Sheep and dog",
+   "kind": "herd",
+   "notes": "Sheep grazing the pasture with their dog at the edge (as the library's preset).",
+   "side": "neutral",
+   "unit": "Alpha",
+   "members": [{ "species": "sheep", "count": 16 }, { "species": "sheepdog", "count": 1 }],
+   "formation": { "shape": "herd", "spacing": 1.6, "facing": 0 },
+   "behaviour": { "mode": "graze", "route": [], "order": "loop", "graze": { "moveOn": 20, "speed": 0.3 }, "flee": { "on": true, "at": 10, "to": 32 } },
+   "home": { "shape": "radius", "r": 24 }
+  },
+  {
+   "id": "movie-horses",
+   "name": "Horses",
+   "kind": "herd",
+   "notes": "A few horses grazing with the sheep.",
+   "side": "neutral",
+   "unit": "Bravo",
+   "members": [{ "species": "horse", "count": 4 }],
+   "formation": { "shape": "herd", "spacing": 3, "facing": 0 },
+   "behaviour": { "mode": "graze", "route": [], "order": "loop", "graze": { "moveOn": 30, "speed": 0.4 }, "flee": { "on": true, "at": 14, "to": 40 } },
+   "home": { "shape": "radius", "r": 24 }
+  },
+  {
+   "id": "movie-cattle",
+   "name": "Cattle",
+   "kind": "herd",
+   "notes": "Cattle grazing the pasture.",
+   "side": "neutral",
+   "unit": "Charlie",
+   "members": [{ "species": "cattle", "count": 6 }],
+   "formation": { "shape": "herd", "spacing": 3, "facing": 0 },
+   "behaviour": { "mode": "graze", "route": [], "order": "loop", "graze": { "moveOn": 30, "speed": 0.3 }, "flee": { "on": true, "at": 8, "to": 30 } },
+   "home": { "shape": "radius", "r": 24 }
+  },
+  {
+   "id": "movie-goats",
+   "name": "Goats",
+   "kind": "herd",
+   "notes": "Goats grazing the pasture.",
+   "side": "neutral",
+   "unit": "Delta",
+   "members": [{ "species": "goat", "count": 8 }],
+   "formation": { "shape": "herd", "spacing": 1.6, "facing": 0 },
+   "behaviour": { "mode": "graze", "route": [], "order": "loop", "graze": { "moveOn": 20, "speed": 0.35 }, "flee": { "on": true, "at": 10, "to": 30 } },
+   "home": { "shape": "radius", "r": 24 }
+  },
+  {
+   "id": "movie-chickens",
+   "name": "Chickens",
+   "kind": "herd",
+   "notes": "Chickens scratching about the village.",
+   "side": "neutral",
+   "unit": "Echo",
+   "members": [{ "species": "chicken", "count": 8 }],
+   "formation": { "shape": "herd", "spacing": 0.8, "facing": 0 },
+   "behaviour": { "mode": "graze", "route": [], "order": "loop", "graze": { "moveOn": 12, "speed": 0.25 }, "flee": { "on": true, "at": 5, "to": 15 } },
+   "home": { "shape": "radius", "r": 12 }
+  },
+  {
+   "id": "movie-village-dogs",
+   "name": "Village dogs",
+   "kind": "pack",
+   "notes": "A few dogs loose about the village.",
+   "side": "neutral",
+   "unit": "Alpha",
+   "members": [{ "species": "sheepdog", "count": 3 }],
+   "formation": { "shape": "column", "spacing": 2, "facing": 0 },
+   "behaviour": { "mode": "follow", "route": [], "order": "loop" },
+   "home": { "shape": "radius", "r": 16 }
+  },
+  {
+   "id": "movie-shore-birds",
+   "name": "Shore birds",
+   "kind": "flock",
+   "notes": "Birds along the shore (the first species of the rules' list the library has), lifting off together at a fright.",
+   "side": "neutral",
+   "unit": "Bravo",
+   "members": [{ "species": "gull", "count": 18 }],
+   "formation": { "shape": "cloud", "spacing": 1.2, "facing": 0 },
+   "behaviour": { "mode": "flock", "route": [], "order": "loop", "flee": { "on": true, "at": 12, "to": 40 } },
+   "home": { "shape": "radius", "r": 18 }
+  }
+ ]
+}

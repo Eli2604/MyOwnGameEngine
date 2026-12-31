@@ -94,6 +94,11 @@ export function mountSkinPull({ el, camera, controls = null, figs, tool = () => 
     let best = null;
     for (const f of figs()) {
       if (!f?.group?.visible || !f.ictOn || !f.ictMesh?.visible) continue;
+      // (WP-RIGFIX5: three keeps a skinned mesh's bounding sphere from its first ray cast on: the head's mesh changes its geometry
+      // with the rung (the far rung, the near copy, his own) and its pose with his clip, so a sphere from another rung or pose
+      // missed his face: made again for the head and pose he has now)
+      f.ictMesh.boundingSphere = null;
+      f.ictMesh.boundingBox = null;
       const h = ray.intersectObject(f.ictMesh, false)[0];
       if (h && (!best || h.distance < best.h.distance)) best = { f, h };
     }

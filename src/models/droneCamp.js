@@ -20,13 +20,19 @@
  * voxels), the jammers' cases, the power panel, the floodlights' poles and the sandbags by the gate, each its file
  * (props/military/*) laid where campSpots says. The small things that light up or move (screens, drones, lamp heads,
  * antennas, the mast's lattice) are drawn by render/campPower.js.
+ *
+ * Kept in code (FEAT-200 WP-MODELFILES3, docs/plans/history/code-to-files.md): the ring of bastions is laid round any
+ * radius with a gap at any bearing, the pads, poles and sandbags by the radius and the gate; a layout's repeats are
+ * linear (rig/rigLayout.js: an axis, a count, a spacing), so the camp makes its layout and registers it
+ * (render/villageDrawing.js makes the same one to draw it). Its numbers are src/files/rules/droneCamp.json.
  */
 import { buildingPrims, buildingRig, registerLayoutFile, hasBuildingFile, CAMP_FILES } from './buildingFile.js';
 import { layoutPoint } from '../rig/rigLayout.js';
+import CAMP from '../files/rules/droneCamp.json' with { type: 'json' };
 
 const [BASTION, COMMAND_TENT, CREW_TENT, DESK, PAD, JAMMER, PANEL, MAST_FOOT, LAMP_POLE, SANDBAGS] = CAMP_FILES;
-/** A bastion's cell along the ring (m: its cage's width, the cells sharing their walls). */
-const CELL = 1.1;
+/** A bastion's cell along the ring (m: its cage's width, the cells sharing their walls; the layout's numbers: src/files/rules/droneCamp.json). */
+const CELL = CAMP.cell;
 
 /** Where the gate is: its compass bearing (°; 90: east, +x) as the angle in x-z (0 = +x). */
 const gateAngle = (gate) => {
@@ -38,20 +44,19 @@ const gateAngle = (gate) => {
 export function campSpots(R, gate, drones = 4, jammers = 2) {
   const gateDir = gateAngle(gate);
   // the launch pads: east of the tents, inside the ring
-  const padSpots = [[5.2, -5.4], [7.2, -2.6], [5.2, 5.4], [7.2, 2.6], [3, -7.2], [3, 7.2], [-1, -7.6], [-1, 7.6]];
-  const pads = padSpots.slice(0, Math.max(drones, 2)).filter(([x, z]) => Math.hypot(x, z) < R - 1.2);
+  const pads = CAMP.padSpots.slice(0, Math.max(drones, 2)).filter(([x, z]) => Math.hypot(x, z) < R - CAMP.padInside);
   return {
     // the operations desk across the command tent, the screens on it facing east
-    desk: [2.6, 0, 0],
+    desk: CAMP.desk.slice(),
     pads,
-    mast: [-6.8, 0, 1.6],
-    jammers: [[-6.6, -1.8], [-7.6, -0.4], [-6.2, 3.9], [-5.6, -3.4]].slice(0, jammers).map(([x, z], k) => ({ p: [x, 0, z], kind: k % 2 ? 'comms' : 'gnss' })),
+    mast: CAMP.mast.slice(),
+    jammers: CAMP.jammerSpots.slice(0, jammers).map(([x, z], k) => ({ p: [x, 0, z], kind: k % 2 ? 'comms' : 'gnss' })),
     // where the cables come in (between the crews' tents)
-    panel: [-4.2, 0, 1.4],
+    panel: CAMP.panel.slice(),
     // floodlights on poles (the two by the crews' tents east of them)
-    lamps: [[0.8, -R + 1.6], [0.8, R - 1.6], [R - 2.2, 0.2], [-R + 1.8, -2.6]].map(([x, z]) => [x, 5.2, z]),
+    lamps: CAMP.lamps.map(([kx, cx, kz, cz]) => [kx * R + cx, CAMP.lampY, kz * R + cz]),
     // sandbags by the gate
-    sandbags: [Math.cos(gateDir) * (R - 1.6), 0, Math.sin(gateDir) * (R - 1.6) - 0.8],
+    sandbags: [Math.cos(gateDir) * (R - CAMP.sandbagsIn), 0, Math.sin(gateDir) * (R - CAMP.sandbagsIn) + CAMP.sandbagsZ],
   };
 }
 
@@ -60,7 +65,7 @@ export function campLayout(R, gate, drones = 4, jammers = 2) {
   const gateDir = gateAngle(gate);
   const mid = (id) => {
     const S = buildingRig(id)?.shape;
-    return S ? [0, 1, 2].map((a) => (S.min[a] + S.max[a]) / 2) : [0, 0.68, 0];
+    return S ? [0, 1, 2].map((a) => (S.min[a] + S.max[a]) / 2) : CAMP.midFallback.slice();
   };
   const parts = [];
   // the bastion ring: a cell each CELL round it, turned to face out; a gap of ~4.4 m for the gate
@@ -69,16 +74,16 @@ export function campLayout(R, gate, drones = 4, jammers = 2) {
   for (let k = 0; k < n; k++) {
     const t = (k / n) * Math.PI * 2;
     const off = Math.abs(Math.atan2(Math.sin(t - gateDir), Math.cos(t - gateDir)));
-    if (off < 2.2 / R) continue;
+    if (off < CAMP.gateGap / R) continue;
     parts.push({ object: BASTION, inst: 'bastion', at: [Math.cos(t) * R, m[1], Math.sin(t) * R], rot: [0, (-t * 180) / Math.PI, 0], name: `bastion ${k + 1}` });
   }
   // the command tent: its ridge along x, open to the east (the gate's side as made); the desk inside
   const c = mid(COMMAND_TENT);
-  parts.push({ object: COMMAND_TENT, inst: 'commandTent', at: [1.6 + c[0], c[1], c[2]], rot: [0, 0, 0], name: 'command tent' });
+  parts.push({ object: COMMAND_TENT, inst: 'commandTent', at: [CAMP.commandTentX + c[0], c[1], c[2]], rot: [0, 0, 0], name: 'command tent' });
   // the crews' tents: west of it, their ridges round the ring (clear of the bastions, the mast and the jammers)
   const w = mid(CREW_TENT);
   for (const s of [-1, 1]) {
-    const phi = s * (120 * Math.PI) / 180, r = 5.4;
+    const phi = s * (CAMP.crewTent.bearing * Math.PI) / 180, r = CAMP.crewTent.r;
     const yaw = -(phi + Math.PI / 2);
     parts.push({ object: CREW_TENT, inst: 'crewTent', at: [r * Math.cos(phi) + w[0], w[1], r * Math.sin(phi) + w[2]], rot: [0, (yaw * 180) / Math.PI, 0], name: `crew tent ${s < 0 ? 'north' : 'south'}` });
   }
@@ -139,7 +144,7 @@ export default {
           grid: p.grid,
           desk,
           monitors: p.monitors,
-          pads: pads.map(([x, z]) => [x, 0.12, z]),
+          pads: pads.map(([x, z]) => [x, CAMP.padY, z]),
           drones: p.drones,
           mast,
           jammers,

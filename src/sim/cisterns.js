@@ -1,5 +1,5 @@
 /**
- * Cisterns (FEAT-325: a flume's source that is a thing of its own; models/waterWorks.js cistern): a stone tank whose water
+ * Cisterns (FEAT-325: a flume's source that is a thing of its own; library/models/cistern.json): a stone tank whose water
  * is the shallow-water sheet's over its floor (sim/rainPuddles.js PuddleField; laid to its depth0 at its first step), so it is drawn as the sheet's water and its level is what it holds.
  *
  *  - Its **outlet** (the stub through its front wall): a flume whose head is there (cisternAt: within reach m across and

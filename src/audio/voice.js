@@ -23,7 +23,7 @@ import { stature, bf } from '../sim/body.js';
  *    (The browser's speech synthesis has no audio graph: no timbre filter, no 3D, no room; the radio's
  *    squelch frames it, the distance sets its volume.)
  *  - the vocal sounds (VOCALS: a shout, a scream, pain, a grunt of effort, a cough, panting, a laugh,
- *    crying, a whistle) made by a formant synthesiser (renderVocal: a glottal pulse train with jitter,
+ *    crying, a whistle, a sneeze (FEAT-468)) made by a formant synthesiser (renderVocal: a glottal pulse train with jitter,
  *    shimmer, tremor and aspiration through a cascade of formant resonators, Klatt's) from the same
  *    voice, changed by his state (applyState: out of breath, hurt, afraid, through a mask or a helmet,
  *    under water, the radio's band), rendered once into a buffer and kept (a small cache), then placed
@@ -51,9 +51,9 @@ export const VOICE_FIELDS = {
 export const VOICE_KEYS = Object.keys(VOICE_FIELDS);
 
 /** The vocal sounds the synthesiser makes. */
-export const VOCALS = ['shout', 'scream', 'pain', 'grunt', 'cough', 'pant', 'laugh', 'cry', 'whistle'];
+export const VOCALS = ['shout', 'scream', 'pain', 'grunt', 'cough', 'pant', 'laugh', 'cry', 'whistle', 'sneeze'];
 /** A vocal sound's level at the source (× the voice's loudness) and its length (s, about). */
-export const VOCAL_LEVEL = { shout: 1, scream: 1.2, pain: 0.85, grunt: 0.4, cough: 0.5, pant: 0.25, laugh: 0.6, cry: 0.55, whistle: 0.8 };
+export const VOCAL_LEVEL = { shout: 1, scream: 1.2, pain: 0.85, grunt: 0.4, cough: 0.5, pant: 0.25, laugh: 0.6, cry: 0.55, whistle: 0.8, sneeze: 0.75 };
 
 /** A string's stable seed (FNV-1a). */
 export function seedOf(s) {
@@ -286,6 +286,16 @@ export function vocalRecipe(kind, rnd = Math.random) {
         seg(t + 0.5, 0.18, [1, 1, 1], 'i', 'i', 0, 0.8, 0.45, 0.01, 0.06);
       }
       break;
+    case 'sneeze': {
+      // (FEAT-468, WP-PEOPLEREAL: a sneeze of its own, not the cough's) "ah… ah… tchoo!": two catching breaths in, each
+      // higher (the build-up), then the burst: a sharp hiss through the teeth and a short voiced "oo" falling away
+      seg(0, 0.16, [1.3, 1.45, 1.5], 'h', 'a', 0.35, 0.6, 0.35, 0.03, 0.06);
+      seg(0.26, 0.2, [1.5, 1.7, 1.85], 'h', 'a', 0.5, 0.5, 0.45, 0.03, 0.05);
+      const b = 0.55 + rnd() * 0.04;
+      seg(b, 0.07, [1.6, 1.6, 1.6], 'i', 'i', 0, 1, 1, 0.003, 0.03);
+      seg(b + 0.05, 0.22, [1.7, 1.4, 0.95], 'u', 'uh', 0.55, 0.55, 0.85, 0.01, 0.12);
+      break;
+    }
     case 'whistle': // two notes, up and down (the wolf whistle), or one long
       seg(0, 0.32, [1800, 2600, 2700], '', '', 1, 0.08, 1, 0.02, 0.05);
       seg(0.42, 0.55, [2600, 2400, 1500], '', '', 1, 0.08, 0.9, 0.02, 0.15);

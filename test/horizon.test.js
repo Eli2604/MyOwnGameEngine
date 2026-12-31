@@ -5,7 +5,7 @@ import { MAT } from '../src/sim/materials.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { diskScene } from '../src/files/sceneKeys.js';
 import { farLand, farLandCost, edgeLoop, smoothLoop, FAR_LAND } from '../src/render/farLand.js';
-import { heightBlendWeights, heightBlendTop, pomSteps, pomTaps, POM } from '../src/render/groundBlend.js';
+import { heightBlendWeights, heightBlendTop, pomSteps, pomTaps, POM, wallPomDepth } from '../src/render/groundBlend.js';
 import { PBR_UNIFORMS, PBR_GLSL, PBR_LAYERS, setPBRQuality } from '../src/render/pbr.js';
 import { InlandWaterRenderer } from '../src/render/waterSurface.js';
 import { RainPuddleRenderer } from '../src/render/rainPuddles.js';
@@ -108,7 +108,7 @@ test('the height blend picks the right layer for given heights', () => {
   PBR_LAYERS.forEach((l, k) => assert.equal(PBR_UNIFORMS.uPbrHB.value[k], HORIZON.heightBlend.bias[l.name] ?? 0));
 });
 
-test('parallax occlusion: its steps per tier, on paths and paving only', () => {
+test('parallax occlusion: its steps per tier on paths and paving; brick and ashlar walls by distance (FEAT-464)', () => {
   const steps = QUALITY_LEVELS.map(pomSteps);
   assert.ok(pomSteps('ultra') >= pomSteps('high') && pomSteps('high') > 0, 'on high and ultra');
   for (const t of ['medium', 'low', 'lowest']) assert.equal(pomSteps(t), 0, `none on ${t}`);
@@ -118,7 +118,13 @@ test('parallax occlusion: its steps per tier, on paths and paving only', () => {
   }
   setPBRQuality({});
   assert.equal(PBR_UNIFORMS.uPbrPomN.value, 0, 'none without a tier (node, a page before its first)');
+  // (paths and paving: marched on what faces up, by tier, as before)
   PBR_LAYERS.forEach((l, k) => assert.equal(PBR_UNIFORMS.uPbrPomL.value[k] > 0, POM.layers.includes(l.name), l.name));
+  // (the walls' layers: negative, marched only on what stands up, by the eye's distance: lodBake.json walls)
+  PBR_LAYERS.forEach((l, k) => assert.equal(PBR_UNIFORMS.uPbrPomL.value[k] < 0, !POM.layers.includes(l.name) && wallPomDepth(l.name, l.relief, l.tile) > 0, l.name));
+  for (const name of ['brick', 'stoneAshlar']) if (PBR_LAYERS.some((l) => l.name === name)) assert.ok(PBR_UNIFORMS.uPbrPomL.value[PBR_LAYERS.findIndex((l) => l.name === name)] < 0, `${name} a wall layer`);
+  assert.match(PBR_GLSL, /uPbrPomL\[li\] > 0\.0 && uPbrPomN > 0\.5 && n\.y > 0\.5/, 'what faces up marched only for paths and paving');
+  assert.match(PBR_GLSL, /uPbrPomW/);
   assert.match(PBR_GLSL, /vec2 pbrPom\(vec2 uv/);
   assert.ok(steps.length === 5);
 });

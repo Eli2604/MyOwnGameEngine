@@ -173,7 +173,9 @@ test('WebGPU: the figure moves the neck before skinning, its creases\' share in 
 
 test('the port\'s source: the neck\'s move from the material\'s uFE, the base normals never normalView, the packing in vG and vObj', () => {
   const M = src('src/render/tslMaterials.js'), B = src('src/render/tslBody.js');
-  assert.match(M, /withMouthLight\(n, m\.userData\?\.U\?\.uFE \? neckMoveNode\(arr4\('userData\.U\.uFE\.value'\)\) : null\)/);
+  // (WP-GPUTEETH2: the neck's move and the close-up teeth's placing share the vertex hook)
+  assert.match(M, /const nk = m\.userData\?\.U\?\.uFE \? neckMoveNode\(arr4\('userData\.U\.uFE\.value'\)\) : null;/);
+  assert.match(M, /withMouthLight\(n, nk \|\| tp \? \(\) => \(nk\?\.\(\), tp\?\.\(\)\) : null\)/);
   assert.match(M, /varying\(vec4\(g, nk\.x, nk\.y\)\)/);
   assert.match(M, /varying\(vec4\(rest, nk\.z\)\)/);
   assert.ok(M.includes('neckCreaseNode(NK.FE, vNk)'));

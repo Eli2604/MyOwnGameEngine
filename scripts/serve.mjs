@@ -116,6 +116,12 @@ const server = http.createServer(async (req, res) => {
       const { devObjectsHandler } = await import('./devObjects.mjs');
       return await devObjectsHandler(ROOT)(req, res);
     }
+    // (WP-SHELLWORLD: the local library, local-assets/library/: a picture's shell kept by personFromPicture.mjs --shell; this machine only)
+    if (url.pathname.startsWith('/__dev/local-library/')) {
+      const { localLibraryHandler } = await import('./devObjects.mjs');
+      req.url = url.pathname.slice('/__dev/local-library'.length);
+      return await localLibraryHandler(ROOT)(req, res);
+    }
     // (WP-FACEEDIT: a rules file's part, --dev-save: the face's emotions into src/files/rules/faceEmotions.json, scripts/devRules.mjs)
     if (url.pathname === '/__dev/rules') {
       if (!DEV_SAVE) return void res.writeHead(404, { 'content-type': 'application/json' }).end('{"enabled":false}');

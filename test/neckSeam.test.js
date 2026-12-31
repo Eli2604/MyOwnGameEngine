@@ -245,6 +245,9 @@ test('FEAT-307: the seam on every build of the bare body and every person by see
     assert.ok(!m.seamFB && !m.seamSide, `${who}: no body skin over the head's neck`);
     if (/woman|heavy/.test(who) && !/^soldier$/.test(who)) assert.ok(m.baked, `${who}: fitted to his build's bake`);
   }
+  // (gone, they let go of their bakes, WP-FIXPEOPLE: since FEAT-468 every aged step of a build is a bake of its own, and
+  // figures kept past sculptLayers.js FLESH_BUDGET made the next test's people draw the average body's meshes)
+  for (const [, f] of rows) f.dispose();
 });
 
 test('FEAT-307: the bare body under clothes (every outfit: the climbers, the city\'s people, the armoury\'s men): its own neck covered by the head\'s and skinned up the neck', async () => {
@@ -255,6 +258,7 @@ test('FEAT-307: the bare body under clothes (every outfit: the climbers, the cit
   for (const p of [...people, ...placed, { who: 'bare woman', body: presetBody('woman'), looks: { seed: 'bare w', person: false } }]) {
     const f = await figure(BARE, p.body, p.looks);
     const m = seam(f);
+    f.dispose();
     console.log(`# ${p.who}: ${JSON.stringify(m)}`);
     assert.ok(m.mis <= 0.2, `${p.who}: the foot skinned as the body (${m.mis} cm)`);
     assert.ok(m.drift <= 1, `${p.who}: the seam held when he nods and turns (${m.drift} cm)`);

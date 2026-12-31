@@ -159,7 +159,7 @@ export function landingPart(tilt) {
 export const PAIR = { walk: 1.3, mix: ['hipThrow', 'footSweep', 'shoulderThrow'] };
 
 /**
- * The throw pairs (models/throwPair.js): the thrower walks round to his side of the man (over
+ * The throw pairs (library/models/throwPair.json): the thrower walks round to his side of the man (over
  * throws: between him and where he will go; a sweep: on the far side), they square up, he
  * throws (ai/melee.js, as a body: applyMelee flight), and again once the other is up.
  */

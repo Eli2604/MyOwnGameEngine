@@ -1,0 +1,82 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "windJet",
+ "label": "Wind jet (fan/blower)",
+ "about": "A wind jet: a fan or a blower (sim/stirrers.js): a cone of moving air from its nozzle along the object's +X (turn it with the rotation, aim it up or down with the pitch), spreading and slowing as it goes. It drives smoke and flames before it. Drawn as streaks along the cone.",
+ "shape": {
+  "kind": "records",
+  "note": "No voxels: what it makes is what its hooks emit (WP-MODELFILES4)."
+ },
+ "params": {
+  "speed": {
+   "value": 12,
+   "min": 1,
+   "max": 60,
+   "step": 0.5,
+   "label": "Air speed at the nozzle (m/s)"
+  },
+  "nozzle": {
+   "value": 0.4,
+   "min": 0.05,
+   "max": 3,
+   "step": 0.05,
+   "label": "Nozzle radius (m)"
+  },
+  "spread": {
+   "value": 10,
+   "min": 2,
+   "max": 35,
+   "step": 1,
+   "label": "Spread (° half angle)"
+  },
+  "range": {
+   "value": 12,
+   "min": 1,
+   "max": 60,
+   "step": 0.5,
+   "label": "Reach (m)"
+  },
+  "pitch": {
+   "value": 0,
+   "min": -80,
+   "max": 80,
+   "step": 1,
+   "label": "Aimed up (°)"
+  },
+  "height": {
+   "value": 1,
+   "min": 0,
+   "max": 20,
+   "step": 0.1,
+   "label": "Nozzle height (m)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "a": "=$pitch * pi / 180"
+  },
+  "emit": [
+   {
+    "into": "stirrers",
+    "item": {
+     "kind": "jet",
+     "p": [
+      0,
+      "$height",
+      0
+     ],
+     "dir": [
+      "=cos($a)",
+      "=sin($a)",
+      0
+     ],
+     "speed": "$speed",
+     "nozzle": "$nozzle",
+     "spread": "$spread",
+     "range": "$range"
+    }
+   }
+  ]
+ }
+}

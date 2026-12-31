@@ -1,0 +1,34 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "spout",
+ "label": "Spout (a pump or a pipe pouring water)",
+ "about": "A village pump or a pipe on a post pouring a steady stream (a bucket under it fills). One of the water works (PLAN3 FL, FEAT-235, FEAT-325: sim/waterForce.js, drawn by render/waterForce.js and render/waterworks.js); its frame: x the way the water goes, y up, origin on the ground (on a water path: on its bed, its width, depth and place the path's: models/pathStructures.js).",
+ "shape": {
+  "kind": "layout",
+  "file": "props/water/spout",
+  "note": "Its shape the library object props/water/spout (a layout of boxes, cylinders and wedges sized by its parameters, laid for any value: models/layoutModel.js; FEAT-235 W2); its parameters the entry's, then these (what it passes to the simulation)."
+ },
+ "params": {
+  "speed": {"value":0.5,"min":0,"max":6,"step":0.1,"label":"Speed out of it (m/s)"},
+  "spread": {"value":0,"min":0,"max":4,"step":0.05,"label":"Width of the stream (m; 0: a spout)"},
+  "from": {"value":0,"min":0,"max":600,"step":1,"label":"Starts at (s)"},
+  "until": {"value":0,"min":0,"max":3600,"step":1,"label":"Stops at (s; 0: never)"}
+ },
+ "hooks": {
+  "emit": [
+   {
+    "into": "spouts",
+    "item": {
+     "p": ["=$reach+0.02","$height",0],
+     "v": ["$speed",0,0],
+     "Q": "=$flow/1000",
+     "spread": "$spread",
+     "from": {"@if":"from","then":"$from","else":null},
+     "until": {"@if":"until","then":"$until","else":null},
+     "kind": "$kind"
+    }
+   }
+  ]
+ }
+}

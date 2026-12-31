@@ -71,7 +71,7 @@ Before starting, seed the flaky tests listed in [TODO.md](TODO.md). Every featur
 - Props come from `build() → props:[{type}]` and are drawn by a `case` in [render/props.js](../../../src/render/props.js), with `PROP_LOD`.
 
 **Design.**
-- **Model `spiderWeb`** ([models/spiderWeb.js](../../../src/models/spiderWeb.js)). Params:
+- **Model `spiderWeb`** ([models/spiderWeb.js](../../../public/library/models/spiderWeb.json)). Params:
   - kind (orb, sheet, cobweb tangle)
   - radius
   - radial count
@@ -613,7 +613,7 @@ Decided: a full rename. The internal kind becomes `'human'` everywhere, not only
   - Latch `on=false`. Relight by the player (a torch or lighter) or by a nearby flame.
   - A smoke wisp after going out (a little `smoke` into the cell plus a particle ribbon).
   - **Visual**: the flame mesh in [render/torches.js](../../../src/render/torches.js) leans with the local air vector and flickers with turbulence.
-- **The temple model** ([models/temple.js](../../../src/models/temple.js)), stone, in the style of [models/cryptChapel.js](../../../src/models/cryptChapel.js) and [models/church.js](../../../src/models/church.js), original design:
+- **The temple model** ([the temple's model file](../../../public/library/models/temple.json)), stone, in the style of models/cryptChapel.js (now [public/library/models/cryptChapel.json](../../../public/library/models/cryptChapel.json)) and models/church.js (now [public/library/models/church.json](../../../public/library/models/church.json)), original design:
   - A colonnaded hall, a **heavy double door** on the windward side (a `door:'main'` prim, a gate-style operable door), and high **clerestory slits** and a small **back door** on the leeward side to make the cross-draught.
   - An altar with **rows of candles and two candelabras**: children with `y:'auto'` on the altar.
   - Side alcoves with candles that are *sheltered*, so they survive (the test case).

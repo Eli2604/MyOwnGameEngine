@@ -2766,13 +2766,36 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-23T15:00:00.000Z",
+ "savedAt": "2026-12-30T12:00:00.000Z",
  "thumbFile": "thumb.webp",
  "thumbRev": 3,
  "species": "deer",
  "coats": {
   "redDeer": {
    "label": "Red deer — redDeer",
+   "colours": {
+    "base": [
+     0.44,
+     0.24,
+     0.12
+    ],
+    "stripe": [
+     0.26,
+     0.18,
+     0.12
+    ],
+    "belly": [
+     0.72,
+     0.6,
+     0.44
+    ],
+    "mane": [
+     0.8,
+     0.68,
+     0.5
+    ],
+    "pattern": 20
+   },
    "groom": {
     "v": 1,
     "regions": {

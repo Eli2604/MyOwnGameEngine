@@ -7,6 +7,7 @@ import {
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 import EYES from '../files/rules/eyes.json' with { type: 'json' };
 import SKIN from '../files/rules/skin.json' with { type: 'json' };
+import SIGHT from '../files/rules/eyeSight.json' with { type: 'json' };
 import { SC } from '../operator/sculpt.js';
 import { FX_N } from '../sim/faceSculpt.js';
 import { HEAD_SHAPE } from '../sim/headShape.js';
@@ -14,13 +15,14 @@ import { MAKEUP, MK_N, MK_HEAD, MK_LIP, MK_SCAR, SPOT_MAX } from '../sim/faceMak
 import { FACE_SCARS, SCAR_MAX } from '../sim/faceScars.js';
 import { LIPS } from '../sim/lipCracks.js';
 import { TEARS, TEAR_SLOTS } from '../operator/faceTears.js';
-import { WRINKLES, WRINKLE_EYE } from '../operator/faceWrinkles.js';
+import { WRINKLES, WRINKLE_EYE, WRINKLE_RED } from '../operator/faceWrinkles.js';
 import { MOUTH_IN, ICT_LIP_GLSL } from '../operator/garment.js';
 import { MOUTH_LIGHT, FID } from '../operator/faceRig.js';
 import { linHex } from '../operator/eyeShade.js';
 import { A6_UNIFORM } from '../operator/skinA6.js';
 import { matVec4, surfaceNormalView } from './tslLook.js';
-import { h31, vn, facePores, regionPores } from './tslSkin.js';
+import { h31, vn, facePores, regionPores, skinLookFace } from './tslSkin.js';
+import { SKIN_LOOK, SKIN_LOOK_FLUSH_AGE } from './skinLook.js';
 import { neckCreaseNode, neckCreaseAmps } from './tslBody.js';
 
 /**
@@ -30,8 +32,9 @@ import { neckCreaseNode, neckCreaseAmps } from './tslBody.js';
  * figureSurface draws, each reading the figure material's own uniforms (userData.U: the code that drives them is the same on
  * both paths) and the same rules (face.json, eyes.json, skin.json, makeup.json, headShape.json).
  *
- *   faceSurface(U, b)   → { color, rough, metal, h, em } on the ICT head's material (b: the base { color, rough, metal, vId,
- *                         vG, tone }: the stand-in's); h the relief's height (m: render/tslSkin.js bumpNormal puts it on the normal)
+ *   faceSurface(U, b)   → { color, rough, metal, h, em, oil, hr } on the ICT head's material (b: the base { color, rough, metal, vId,
+ *                         vG, tone }: the stand-in's); h the relief's height (m: render/tslSkin.js bumpNormal puts it on the normal);
+ *                         hr the wrinkles' share of it the red's normal sees (WP-AGESKIN3: tslMaterials.js n0, the GLSL's shM)
  *   neckBlush(U, b)     → the colour with blushing's neck and throat (the body's material: its skin round the neck)
  *   FACE_GLSL_NUMBERS   the GLSL's own literals this port repeats (shapes on the head written in the shader, not in a rules
  *                       file), each with the GLSL text it is in: test/webgpuHead.test.js holds them to the GLSL
@@ -42,9 +45,10 @@ import { neckCreaseNode, neckCreaseAmps } from './tslBody.js';
  * pimples and warts) and the inner corner (caruncle, plica, the wet margin). The eyeball (id 23): the iris as it grows, its
  * colour by seed or the sculpt, the pupil by the light, the white's veins by tiredness, crying's red, the refraction, the
  * limbal ring and the tear film's gloss. The teeth's strip (id 22): their shade, gaps, the missing and a gold one. The mouth's
- * inside (id 21) and (WP-MOUTHGPU2) its tongue, mascara on the lash cards (id 19). Left (gpuPath.json notPorted): the scene mirrored on the cornea (the
+ * inside (id 21) and (WP-MOUTHGPU2) its tongue, mascara on the lash cards (id 19); (FEAT-460, WP-SIGHT) a blind eye, the lens's
+ * haze by his sight and the arcus (eyeSight.json). Left (gpuPath.json notPorted): the scene mirrored on the cornea (the
  * reflection probes are off on this path: three's environment reflects in it), the lids' shade on the ball, the painted
- * brows, beard and stubble, the lips' fine detail, a blind eye. The face's scars and moles (faceMakeup.js mkScars:
+ * brows, beard and stubble, the lips' fine detail. The face's scars and moles (faceMakeup.js mkScars:
  * the uMK slots from MK_SCAR, sim/faceScars.js's rules) are drawn as on WebGL (WP-GPUMARKS).
  */
 
@@ -89,8 +93,9 @@ export const FACE_GLSL_NUMBERS = {
   nose: { c: [0, -0.012], r: [0.011, 0.02], z: 0.085, glsl: 'e2(vec2(h.x,h.y+.012)/vec2(.011,.02))*step(.085,h.z)' },
   ears: { x: [0.066, 0.08], glsl: 'smoothstep(.066,.08,ax)' },
   cheekZ: { z: 0.03, glsl: '*step(.03,h.z)' },
-  flush: { glsl: 'float flush=e2(vec2(ax-.046,h.y+.014)/vec2(.02,.018))*step(.035,h.z)+.7*e2(vec2(h.x,h.y+.012)/vec2(.011,.02))*step(.085,h.z)+.5*smoothstep(.068,.082,ax);' },
-  flushMix: { glsl: 'sc=mix(sc,t*vec3(1.04,.74,.7),.3*flush*clamp(.5+.5*uFace2.z+1.3*max(uFM.z,0.),0.,2.2));' },
+  flush: { glsl: 'skw=min(skw,1.);float flush=skw.z;' },
+  // (WP-FIXPEOPLE: the age term from skinLook.js as garment.js writes it; skinLook.json face.red.age went 0.8 → 1.3 in WP-AGESKIN4/5)
+  flushMix: { glsl: 'sc=mix(sc,t*vec3(1.04,.74,.7),.3*flush*clamp(.5+.5*uFace2.z+1.3*max(uFM.z,0.)' + SKIN_LOOK_FLUSH_AGE + ',0.,2.2));' },
   pale: { glsl: 'if(uFM.z<0.)sc=mix(sc,vec3(dot(sc,vec3(.3,.5,.2)))*vec3(.98,1.,1.02),-.45*uFM.z);' },
   neck: { glsl: '*smoothstep(-.03,.02,hn.z)*(1.-smoothstep(.05,.075,abs(hn.x)))' },
   brow: { glsl: 'float browY(float ax){return .041+.004*uFX[8].x+.005*(1.-sq((ax-.033)/.024))-.004*smoothstep(.042,.058,ax)' },
@@ -118,7 +123,6 @@ export const FACE_GLSL_NUMBERS = {
   // body's looks, not its material's 0.8, the matte skin the old scar's smooth line stood out on as a white streak)
   skinRough: { base: 0.5, vary: 0.12, freq: 90, glsl: 'sr=.5+.12*vn(p*90.);' },
   // (WP-WGPU3C: the T-zone's shine on the forehead and the nose)
-  tZone: { k: 0.13, y: [0.045, 0.075], z: [0.04, 0.08], nose: [0.012, 0.012, 0.03], glsl: 'sr-=.13*(smoothstep(.045,.075,h.y)*step(.04,h.z)+e2(vec2(h.x,h.y+.012)/vec2(.012,.03))*step(.08,h.z));' },
 };
 
 /** (WP-GPULOOK) The bare skin's roughness at p (garment.js skinSurf: its base and the value noise's share). */
@@ -253,7 +257,9 @@ export function neckBlush(U, b) {
   return mix(b.color, b.color.mul(vec3(...BL.tint)), k);
 }
 
-const W = WRINKLES, WF = W.fore, WC = W.crow, WN = W.naso, WR = W.frown, BR = W.brows, FRO = BR.frontalis, COR = BR.corrugator, PRO = BR.procerus;
+const W = WRINKLES, WF = W.fore, WC = W.crow, WN = W.naso, WR = W.frown, BR = W.brows, FRO = BR.frontalis, COR = BR.corrugator, PRO = BR.procerus, WO = W.old ?? {}, WNO = W.nose;
+// (WP-AGESKIN3: a line's cross-section, its variation, the crow's feet's fan: face.json wrinkles.crease, vary, fan)
+const WK = W.crease, WV = W.vary, WFA = W.fan;
 const TT = TEARS.trail, TB = TEARS.bead, MA = MAKEUP.mascara, SM = MA.smudge, MB = MAKEUP.blush, ES = MAKEUP.eyeshadow, LS = MAKEUP.lipstick, FR = MAKEUP.freckles;
 const PI = MAKEUP.spots.pimples, WA = MAKEUP.spots.warts;
 // (WP-GPUMARKS: the face's scars and moles, sim/faceScars.js's rules; the GLSL's own shapes of a scar in FACE_GLSL_NUMBERS)
@@ -264,6 +270,8 @@ const hexRgb = (hx) => {
   return [16, 8, 0].map((k) => ((v >> k) & 255) / 255);
 };
 const IC = EYES.innerCorner, T = EYES.tired, RF = EYES.reflect, EY = SKIN.eye;
+// (FEAT-460, WP-SIGHT: the haze and the arcus on the eyeball, operator/eyeShade.js EYE_SIGHT_GLSL's numbers)
+const SG = SIGHT.look;
 const N = FACE_GLSL_NUMBERS;
 const SN = { width: N.scarWidth.w, core: N.scarCore.core, cover: N.scarCover.cover };
 /**
@@ -379,8 +387,10 @@ export const faceRows = (U) => [['uFX', U.uFX, FX_N], ['uTD', U.uTD, TEAR_SLOTS]
  * linear colour), uv (aUV), W (optional: the joined rows, faceRows(U) first) }. → { color, rough, metal, h, em } (property nodes set at the fragment's top: pre).
  */
 export function faceSurface(U, b) {
-  const FE = U4('uFE'), FL = U4('uFL'), FM = U4('uFM'), FB = U4('uFB'), FG = U4('uFG'), FACE2 = U4('uFace2'), BUILD = U4('uBuild');
-  const SKM = U4('uSkM'), WRK = U4('uWrk'), EYP = U4('uEyP');
+  const FE = U4('uFE'), FL = U4('uFL'), FM = U4('uFM'), FACE2 = U4('uFace2'), BUILD = U4('uBuild');
+  const SKM = U4('uSkM'), EYP = U4('uEyP'), SKL = U4('uSkL');
+  // (WP-FACEFOLDS: the wrinkles' expression per side, uWrk's three vec4s: his left, his right, the middle; faceWrinkles.js foldWeights)
+  const WKL = U4At('uWrk', 0), WKR = U4At('uWrk', 1), WKC = U4At('uWrk', 2);
   const A6 = reference('value', 'vec4', A6_UNIFORM);
   // (the three arrays in one uniform buffer: uFX, then uTD, then uMK; on the figure's head material the weather's rows after them
   // in the same one, b.W: render/tslWeather.js weatherRows with faceRows(U) first, WP-WGPU3F)
@@ -401,6 +411,9 @@ export function faceSurface(U, b) {
     metal: property('float', 'tsl_fm'),
     h: property('float', 'tsl_fh'),
     em: property('vec3', 'tsl_fe'),
+    oil: property('float', 'tsl_foil2'),
+    // (WP-AGESKIN3: the wrinkles' relief the red's normal sees, as the GLSL's shM)
+    hr: property('float', 'tsl_fhr2'),
   };
   const run = Fn(() => {
     const p = vObj;
@@ -415,7 +428,8 @@ export function faceSurface(U, b) {
     const ax = abs(h.x).toVar('tsl_ax');
     const t = b.tone;
     const sc = vec3(b.color).toVar('tsl_sc'), sr = float(b.rough).toVar('tsl_sr'), sm = float(b.metal).toVar('tsl_sm');
-    const sh = float(0).toVar('tsl_sh'), em = vec3(0).toVar('tsl_sEm');
+    const sh = float(0).toVar('tsl_sh'), em = vec3(0).toVar('tsl_sEm'), oil = float(1).toVar('tsl_fOil'), hr = float(0).toVar('tsl_fhr');
+    const kA = min(SKL.z, 1).toVar('tsl_kA');
     const cr = select(SKM.z.lessThan(0.5).or(SKM.z.greaterThan(2.5)), float(1), float(0));
     const ict = vG.x.greaterThan(3.1).and(vG.x.lessThan(3.5));
     const face = is(1).and(vG.x.greaterThan(2.5)).and(vG.x.lessThan(3.5));
@@ -433,10 +447,11 @@ export function faceSurface(U, b) {
       // the nose's and the cheeks' larger pores (skinSurf's face part, WP-WGPU3C: render/tslSkin.js)
       facePores({ sc, sr, sh }, { h, ax, cr, aF });
       // the seed's flush of effort and heat; pale with fear (garment.js skinSurf)
-      const flush = e2(vec2(ax.sub(0.046), h.y.add(0.014)).div(vec2(0.02, 0.018))).mul(step(0.035, h.z))
-        .add(e2(vec2(h.x.sub(N.nose.c[0]), h.y.sub(N.nose.c[1])).div(vec2(...N.nose.r))).mul(step(N.nose.z, h.z)).mul(0.7))
-        .add(smoothstep(0.068, 0.082, ax).mul(0.5));
-      sc.assign(mix(sc, t.mul(vec3(1.04, 0.74, 0.7)), flush.mul(0.3).mul(clamp(FACE2.z.mul(0.5).add(0.5).add(max(FM.z, 0).mul(1.3)), 0.0, 2.2))));
+      // (FEAT-455: the face's regions are the flush's map, and they set the roughness, the oil and the under-eye's darker: skinLook.js)
+      const LF = skinLookFace({ sc, sr }, { h, kA });
+      const flush = LF.flush;
+      oil.assign(LF.oil);
+      sc.assign(mix(sc, t.mul(vec3(1.04, 0.74, 0.7)), flush.mul(0.3).mul(clamp(FACE2.z.mul(0.5).add(0.5).add(max(FM.z, 0).mul(1.3)).add(kA.mul(SKIN_LOOK.face.red.age)), 0.0, 2.2))));
       sc.assign(mix(sc, vec3(dot(sc, vec3(0.3, 0.5, 0.2))).mul(vec3(0.98, 1.0, 1.02)), max(FM.z.negate(), 0).mul(0.45)));
       // blushing (FEAT-347): the cheeks most, the ears, the nose; less on a dark skin
       const bl = e2(vec2(ax.sub(BL.cheeks.c[0]), h.y.sub(BL.cheeks.c[1])).div(vec2(...BL.cheeks.r))).mul(step(N.cheekZ.z, h.z)).mul(BL.cheeks.w)
@@ -478,31 +493,76 @@ export function faceSurface(U, b) {
       // the lips' lines and cracks, opening as they stretch, chapped in the cold (FEAT-373: faceMakeup.js MK_LIP_TEX)
       lipTexture({ lip, lq, lyy, h, cr, mk, aF, sc, sr, sh, ict, vG });
       // the T-zone's shine, the finest relief off the lips and the pores by region at the close rung (WP-WGPU3C: skinA6.js a6Pores)
-      sr.subAssign(smoothstep(N.tZone.y[0], N.tZone.y[1], h.y).mul(step(N.tZone.z[0], h.z)).add(e2(vec2(h.x, h.y.add(N.tZone.nose[0])).div(vec2(N.tZone.nose[1], N.tZone.nose[2]))).mul(step(N.tZone.z[1], h.z))).mul(N.tZone.k));
+      // (the T-zone's shine is the regions' oil now: skinLookFace above, FEAT-455)
       regionPores({ sc, sr, sh }, { h, ax, lip, aF, vA, cr });
-      // the wrinkles (operator/faceWrinkles.js WRINKLE_GLSL, with the ICT head's own shapes: skinA6.js uWrk)
+      // the wrinkles (operator/faceWrinkles.js WRINKLE_GLSL; the expression's share per side, uWrk: WP-FACEFOLDS)
       const ag = clamp(smoothstep(0.35, 1.0, BUILD.z).add(fx(8).w).add(FE.y), 0.0, 1.0);
-      const bIn = max(FB.x, 0), bOu = max(FB.y, 0);
+      const wS = select(h.x.greaterThan(0), WKL, WKR);
+      // (FEAT-455 stage 2, WP-AGESKIN2: an old face's own lines by the skin's old ramp, render/skinLook.js; face.json wrinkles.old)
+      const kO = smoothstep(SKIN_LOOK.old.ramp[0], SKIN_LOOK.old.ramp[1], kA);
       const wc = smoothstep(W.eyeClear * 0.8, W.eyeClear, length(vec3(ax, h.y, h.z).sub(vec3(...WRINKLE_EYE))));
+      // (WP-AGESKIN3, operator/faceWrinkles.js WRINKLE_FN, crease: each line a fold with a low ridge each side; at the close and
+      // near rungs (uSkM.z not 1) the lines bent by a warp of sines (wv) and each broken and deepened by its own along it; the far rung's
+      // regular and without the noise)
+      const near = abs(SKM.z.sub(1)).greaterThan(0.5);
+      // (WP-FACEFOLDS2: the warp by x on the forehead, by |x| off it: the crow's feet and the nose's lines each side alike)
+      const wv = float(0).toVar('tsl_wv'), wva = float(0).toVar('tsl_wva');
+      const warp = (u) => sin(u.mul(WV.warp[0]).add(sin(h.y.mul(WV.warp[2]).add(u.mul(WV.warp[3]))).mul(WV.warp[1]))).mul(WV.bend / 2);
+      If(near, () => {
+        wv.assign(warp(h.x));
+        wva.assign(warp(ax));
+      });
+      // (WP-FACEFOLDS2, faceWrinkles.js WRINKLE_FN: g the phase's rate (cycles a metre); by the pixel's size no crease thinner than
+      // its pixel (its power at most crease.aa[0] / d²), and faded out where the lines come closer than a couple of pixels)
+      const fold = (q, s0, g) => {
+        const c = max(cos(q.mul(6.2832)).mul(0.5).add(0.5), 0.0);
+        const d = gFw.mul(g);
+        const s = min(s0, float(WK.aa[0]).div(d.mul(d).add(1e-9)));
+        return pow(c, s).mul(1 + WK.ridge).sub(pow(c, s.mul(WK.wide)).mul(WK.ridge)).mul(one.sub(smoothstep(WK.aa[1], WK.aa[2], d)));
+      };
+      const lenOf = (q, x) => {
+        const l = float(1).toVar();
+        If(near, () => {
+          const n = h31(vec3(floor(q.add(0.5))));
+          l.assign(smoothstep(WV.len[0], WV.len[1], sin(x.mul(n.add(1)).add(n.mul(6.2832))).mul(0.5).add(0.5)));
+        });
+        return l;
+      };
+      const qF = h.y.sub(WKC.w.mul(FRO.arch).mul(one.sub(smoothstep(0, WF.halfW, ax)))).mul(WF.freq).add(sin(h.x.mul(60)).mul(0.3)).add(wv).toVar('tsl_qF');
       const wFo = smoothstep(WF.y0, WF.y0 + 0.008, h.y).mul(one.sub(smoothstep(WF.y1 - 0.008, WF.y1, h.y))).mul(one.sub(smoothstep(WF.halfW * 0.7, WF.halfW, ax))).mul(step(0.06, h.z))
-        .mul(pow(cos(h.y.sub(bIn.mul(FRO.arch).mul(one.sub(smoothstep(0, WF.halfW, ax)))).mul(WF.freq).add(sin(h.x.mul(60)).mul(0.3)).mul(6.2832)).mul(0.5).add(0.5), WF.sharp)).mul(wc);
-      const wCr = smoothstep(WC.x0, WC.x0 + 0.004, ax).mul(one.sub(smoothstep(WC.x1 - 0.008, WC.x1, ax))).mul(one.sub(smoothstep(0, WC.halfH, abs(h.y.sub(WRINKLE_EYE[1])))))
-        .mul(pow(cos(h.y.sub(WRINKLE_EYE[1]).mul(260).add(ax.mul(90)).mul(6.2832)).mul(0.5).add(0.5), 6)).mul(aF(300)).mul(wc);
+        .mul(fold(qF, kO.mul(-(WO.sharp ?? 0)).add(WF.sharp), WF.freq + WK.warpRate)).mul(lenOf(qF, h.x.mul(WV.lenF))).mul(wc);
+      // (the crow's feet: rays fanning out from the eye's outer corner, shallower where they reach in under the eye)
+      // (WP-HAIRSOFT, fan.old by kO: fewer, finer, curving apart as they go out, each ray's length its own; faceWrinkles.js)
+      const wq = vec2(ax.sub(WFA.c[0]), h.y.sub(WFA.c[1])), wr = length(wq), FO = WFA.old;
+      const qC = atan(wq.y, wq.x).mul(WFA.rays).mul(one.sub(kO.mul(wr.mul(FO.curve).add(FO.fewer)))).add(WFA.phase).add(wva).toVar('tsl_qC');
+      const gC = float(WFA.rays).div(max(wr, 0.005)).add(kO.mul(Math.round((WFA.rays * FO.curve * Math.PI) / 2))).add(WK.warpRate);
+      const wCr = smoothstep(WC.x0, WC.x0 + 0.004, ax.add(kO.mul(WO.crowX ?? 0))).mul(one.sub(smoothstep(WC.x1 - 0.008, WC.x1, ax))).mul(one.sub(smoothstep(0, kO.mul(WO.crowH ?? 0).add(WC.halfH), abs(h.y.sub(WRINKLE_EYE[1]).add(kO.mul(WO.crowDown ?? 0))))))
+        .mul(fold(qC, kO.mul(FO.sharp).add(WFA.sharp), gC)).mul(lenOf(qC, wr.mul(kO.mul(FO.lenF - WFA.lenF).add(WFA.lenF)))).mul(smoothstep(WFA.r0[0], WFA.r0[1], wr)).mul(mix(WFA.under, 1.0, smoothstep(WFA.c[0] + WFA.underX[0], WFA.c[0] + WFA.underX[1], ax))).mul(wc);
       const wNa = exp(sq(ax.sub(0.018).sub(h.y.negate().sub(0.012).mul(0.35)).div(0.0035)).negate()).mul(smoothstep(-0.05, -0.042, h.y)).mul(smoothstep(-0.012, -0.02, h.y)).mul(smoothstep(0.07, 0.08, h.z)).mul(0.45).mul(wc);
-      const wFr = exp(sq(ax.sub(0.006).div(0.0012)).negate()).add(exp(sq(ax.sub(COR.x2).sub(h.y.sub(WR.y0).mul(COR.tilt)).div(0.0012)).negate()).mul(COR.second))
-        .mul(smoothstep(WR.y0, WR.y0 + 0.006, h.y)).mul(one.sub(smoothstep(WR.y1 - 0.006, WR.y1, h.y))).mul(smoothstep(0.08, 0.09, h.z))
+      // (WP-FACEFOLDS2: the frown's "11" each deepest in its middle, fading to both ends, bowed out at them: face.json frown.len, bow, w)
+      const ym = (WR.y0 + WR.y1) / 2;
+      const wFr = exp(sq(ax.sub(0.006).sub(sq(h.y.sub(ym)).mul(WR.bow)).div(WR.w)).negate()).add(exp(sq(ax.sub(COR.x2).sub(h.y.sub(WR.y0).mul(COR.tilt)).div(WR.w)).negate()).mul(COR.second))
+        .mul(exp(sq(h.y.sub(ym).div(WR.len)).negate())).mul(smoothstep(0.08, 0.09, h.z))
         .mul(one.sub(smoothstep(WR.halfX + COR.x2 - 0.006, WR.halfX + COR.x2 - 0.002, ax))).mul(wc);
-      const wPr = exp(sq(h.y.sub(PRO.y).div(PRO.h)).negate()).mul(one.sub(smoothstep(PRO.halfX * 0.6, PRO.halfX, ax))).mul(smoothstep(0.08, 0.09, h.z)).mul(wc);
+      // (WP-FACEFOLDS: the nose wrinkler's lines across the bridge's sides, face.json wrinkles.nose; WP-FACEFOLDS2: a few creases, level
+      // over the bridge and curving down outwards, each its own breaks and depth; the procerus a band of the same creases)
+      const qN = h.y.sub(PRO.y).add(ax.mul(ax).mul(WNO.bow)).mul(WNO.freq).add(wva).toVar('tsl_qN');
+      const kN = fold(qN, float(WNO.sharp), ax.mul(WNO.freq * WNO.bow).add(WNO.freq + WK.warpRate)).mul(lenOf(qN, ax.mul(WNO.lenF))).toVar('tsl_kN');
+      const wPr = one.sub(smoothstep(PRO.h / 2, PRO.h, abs(h.y.sub(PRO.y)))).mul(one.sub(smoothstep(PRO.halfX * 0.6, PRO.halfX, ax))).mul(smoothstep(0.08, 0.09, h.z)).mul(kN).mul(wc);
       const wMid = one.sub(smoothstep(FRO.mid, FRO.mid + FRO.midFade, ax));
-      const bUp = max(max(max(FB.x, FB.y), 0), WRK.x), bSm = max(max(FB.z, 0), WRK.y), bLu = max(max(FB.w, 0), WRK.z), bDn = max(max(FB.x.negate(), 0), WRK.w);
-      const bX = select(bUp.greaterThan(max(bIn, bOu).add(0.001)), bUp, float(0));
-      const fIn = max(max(bIn, bOu.mul(FRO.spread)), bX), fOu = max(max(bOu, bIn.mul(FRO.spread)), bX);
-      const lines = wFo.mul(ag.mul(0.6).add(0.4).mul(WF.rest).add(mix(fOu, fIn, wMid).mul(WF.brows)))
-        .add(wCr.mul(0.6).mul(ag.mul(WC.rest).add(bSm.mul(WC.smile)).add(max(FG.z, 0).mul(WC.squint))))
-        .add(wNa.mul(0.8).mul(ag.mul(0.7).add(0.3).mul(WN.rest).add(bSm.mul(WN.smile)).add(bLu.mul(WN.lipUp))))
-        .add(wFr.mul(ag.mul(WR.rest).add(bDn.mul(WR.down)))).add(wPr.mul(bDn.mul(PRO.down)));
-      sc.mulAssign(one.sub(lines.mul(W.dark)));
-      sh.subAssign(lines.mul(ag.mul(W.age.deeper).add(1)).mul(W.depth));
+      const wNo = kN.mul(e2(vec2(ax.sub(WNO.c[0]), h.y.sub(WNO.c[1])).div(vec2(...WNO.r)))).mul(step(WNO.z, h.z)).mul(wc);
+      const lines = wFo.mul(ag.mul(0.6).add(0.4).mul(WF.rest).add(kO.mul(WO.fore ?? 0)).add(mix(wS.x, WKC.x, wMid)))
+        .add(wCr.mul(ag.mul(WC.rest).add(kO.mul(WO.crow ?? 0)).mul(0.6).add(wS.y)))
+        .add(wNa.mul(ag.mul(0.7).add(0.3).mul(WN.rest).add(kO.mul(WO.naso ?? 0)).mul(0.8).add(wS.z)))
+        .add(wFr.mul(ag.mul(WR.rest).add(WKC.y))).add(wPr.mul(WKC.z)).add(wNo.mul(wS.w));
+      // (WP-AGESKIN3: the fold's colour a little darker and its specular less (the crease's occlusion); its relief in the red's
+      // normal too, as much as crease.redFollow (out.hr: tslMaterials.js puts it in n0, the GLSL's shM): without it each line's side
+      // away from the light was a red stripe and the side towards it a bluish-white one)
+      const wl = max(lines, 0.0), wd = lines.mul(ag.mul(W.age.deeper).add(kO.mul(WO.deeper ?? 0)).add(1)).mul(W.depth);
+      sc.mulAssign(one.sub(wl.mul(W.dark)));
+      oil.mulAssign(one.sub(wl.mul(WK.spec)));
+      sh.subAssign(wd);
+      hr.subAssign(wd.mul(WRINKLE_RED));
       // red rims (PLAN3 ET: uFL.w), the painted tear track where the tears are not simulated, the lower lid's wet rim
       const rim = exp(sq(de.sub(0.0115).div(0.0035)).negate()).mul(step(0.05, h.z));
       sc.assign(mix(sc, sc.mul(vec3(1.12, 0.7, 0.7)), FL.w.mul(0.55).mul(rim)));
@@ -688,6 +748,17 @@ export function faceSurface(U, b) {
       sr.assign(mix(sr, mix(RF.tearFilm.sclera, RF.tearFilm.cornea, onC), a6));
       // red eyes (PLAN3 ET), tears' wetter film
       sc.assign(mix(sc, sc.mul(vec3(1.3, 0.5, 0.46)), FL.w.mul(0.7).mul(smoothstep(0.42, 0.9, er))));
+      // (FEAT-460, WP-SIGHT: operator/eyeShade.js EYE_SIGHT_GLSL) the arcus's grey-white ring inside the iris's edge (uEyP.w's
+      // fraction, the close level only); each eye's state (uFM.x his left, uFM.y his right): up to 1 the lens's haze over the
+      // pupil spreading over the iris (1 the clouded blind eye's milky white-grey), 2 a scarred blind eye, dull and grey
+      const AR = SG.arcus, HR = SG.hazeR;
+      const arc = exp(sq(er.sub(AR.r).div(AR.width)).negate()).mul(fract(EYP.w));
+      sc.assign(mix(sc, vec3(...linHex(AR.color).map((c) => +c.toFixed(3))), arc));
+      const bs = select(h.x.greaterThan(0), FM.x, FM.y);
+      const haze = one.sub(smoothstep(HR[0], HR[0] + HR[2], er.sub(bs.mul(HR[1])))).mul(bs).mul(0.95);
+      const milky = mix(sc, lin3([0.78, 0.8, 0.83]).mul(vn(vec3(vUV.mul(30), 1)).mul(0.12).add(0.9)), haze);
+      const scar = mix(sc, lin3([0.62, 0.58, 0.57]).mul(vn(vec3(vUV.mul(24), 2)).mul(0.15).add(0.9)), 0.95);
+      sc.assign(select(bs.greaterThan(1.5), scar, milky));
       sr.assign(mix(sr, 0.02, FL.z));
     });
 
@@ -743,6 +814,8 @@ export function faceSurface(U, b) {
     out.metal.assign(sm);
     out.h.assign(sh);
     out.em.assign(em);
+    out.oil.assign(oil);
+    out.hr.assign(hr);
     return sc;
   });
   return { ...out, run };

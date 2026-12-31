@@ -15,7 +15,12 @@
     "facegear": "What he wears on his face: kg, gas (a gas mask), view, hidesFace, glasses (clear and hard: what is thrown at him beads on them).",
     "animalCloth": "An animal's cloth over its back.",
     "animalBags": "An animal's bags.",
+    "animalTack": "An animal's tack (FEAT-461; gear.tack, a list): what kind of animal wears it (kinds: dog, horse), its kg, what it needs on first (needs: one of them; a lead needs a collar or a harness, the reins a bridle), rides (a saddle: the horse can be ridden). Each is a library object (kitObjects.tack), fitted to its body (src/files/rules/animalTack.json).",
+    "animalLeads": "Where an animal's lead or reins go (gear.lead): auto (a dog's to its handler's hand; one with no squad taken by the nearest man of its side, else tied to the nearest post, else trailing; a horse's to its rider's hands, led on foot to its handler's hand, else resting on its neck), hand, post (tied to a post placed in front of it), loose (a dog's trailing; a horse's resting on its neck).",
     "accessories": "Accessories (small kit): kg.",
+    "pistols": "His pistol's look (gear.pistol; a kit of base person, WP-REBASE): object, the library object drawn for it in the pistol's own frame (rifle-local: x along the barrel, y up, its grip where the 9 mm's is; null: the figure's own 9 mm). It fights as the loadout's pistol whatever its look.",
+    "holsters": "Where a pistol of his own rides (gear.holster; a kit of base person, WP-REBASE: the soldier's thigh holster is the soldier's): object, the library object drawn where the pistol sits at his right hip (in the pistol's frame), or none (tucked through his belt or sash).",
+    "ownKnife": "A knife of his own (a kit of base person with knife, WP-REBASE: the knight's, the king's, the samurai's): not the soldier's fighting knife on his thigh but a blade in its scabbard at his belt. blade: the hand weapon drawn (operator/kitGear.js weaponModel) and its scabbard's length; lacquerWith: his primaries with which it is black lacquer (a samurai's tanto); bone, at (figure space, the scabbard's mouth), down (its way down), edge.",
     "kitObjects": "The kit's items that are library objects, by table and key: { object (its id), at (the attach point, rig/attachPoints.js; body: fitted), small (drawn close up only) }.",
     "kitGarments": "The kit's cloth and helmet as library garments (operator/garmentWear.js wearGarment).",
     "defaultFace": "The face a figure deployed as a soldier wears when none is chosen.",
@@ -477,6 +482,12 @@
     },
     "harness": {
       "label": "A harness"
+    },
+    "barding": {
+      "label": "Barding (a knight's cloth trapper in his colours, to the knees)"
+    },
+    "caparison": {
+      "label": "A caparison (a knight's long cloth in his colours, over the neck, near the ground)"
     }
   },
   "animalBags": {
@@ -493,10 +504,73 @@
       "label": "Pouches (on a strap)"
     }
   },
+  "animalTack": {
+    "collar": {
+      "label": "A collar (its D-ring, buckle and tag)",
+      "kinds": [
+        "dog"
+      ],
+      "kg": 0.12
+    },
+    "leash": {
+      "label": "A leash (to a hand or a post)",
+      "kinds": [
+        "dog"
+      ],
+      "kg": 0.15,
+      "needs": [
+        "collar",
+        "harness"
+      ]
+    },
+    "saddle": {
+      "label": "A saddle (its pad, girth, stirrups)",
+      "kinds": [
+        "horse"
+      ],
+      "kg": 9,
+      "rides": true
+    },
+    "bridle": {
+      "label": "A bridle and bit",
+      "kinds": [
+        "horse"
+      ],
+      "kg": 1.4
+    },
+    "reins": {
+      "label": "Reins (to the rider's hands, a post, or on its neck)",
+      "kinds": [
+        "horse"
+      ],
+      "kg": 0.6,
+      "needs": [
+        "bridle"
+      ]
+    }
+  },
+  "animalLeads": {
+    "auto": {
+      "label": "Auto (a dog's handler's hand, a horse's rider's hands or its handler's when led; else a post near or trailing, or on its neck)"
+    },
+    "hand": {
+      "label": "In a hand (its handler's, a led horse's too, or its rider's)"
+    },
+    "post": {
+      "label": "Tied to a post"
+    },
+    "loose": {
+      "label": "Loose (a lead trailing, the reins on its neck)"
+    }
+  },
   "accessories": {
     "belt": {
       "label": "A belt with its buckle",
       "kg": 0.3
+    },
+    "dutyBelt": {
+      "label": "A police duty belt (cuff case, radio and torch pouches)",
+      "kg": 1.1
     },
     "pouch": {
       "label": "Belt pouches",
@@ -530,6 +604,53 @@
       "label": "Earrings (gold hoops)",
       "kg": 0.01
     }
+  },
+  "pistols": {
+    "modern": {
+      "label": "A 9 mm pistol",
+      "object": null
+    },
+    "flintlock": {
+      "label": "A flintlock pistol (the 1700s)",
+      "object": "kit/weapons/flintlock"
+    }
+  },
+  "holsters": {
+    "none": {
+      "label": "None (tucked through his belt or sash)",
+      "object": null
+    },
+    "belt": {
+      "label": "A leather holster on his belt",
+      "object": "kit/tools/holster"
+    },
+    "duty": {
+      "label": "A black polymer duty holster (police)",
+      "object": "kit/tools/duty-holster"
+    }
+  },
+  "ownKnife": {
+    "blade": "dagger",
+    "lacquerWith": [
+      "katana",
+      "wakizashi"
+    ],
+    "bone": "hips",
+    "at": [
+      -0.19,
+      0.99,
+      0.05
+    ],
+    "down": [
+      -0.1,
+      -0.97,
+      -0.16
+    ],
+    "edge": [
+      0,
+      0,
+      1
+    ]
   },
   "kitObjects": {
     "head": {
@@ -634,6 +755,10 @@
         "object": "kit/garments/belt",
         "at": "body"
       },
+      "dutyBelt": {
+        "object": "kit/tools/duty-belt",
+        "at": "body"
+      },
       "harness": {
         "object": "kit/tools/harness",
         "at": "body"
@@ -708,6 +833,62 @@
       "ringR": {
         "object": "kit/jewellery/ring",
         "at": "fingerR"
+      }
+    },
+    "tack": {
+      "collar": {
+        "object": "kit/tack/dog-collar",
+        "at": "body"
+      },
+      "leash": {
+        "object": "kit/tack/dog-leash",
+        "at": "body"
+      },
+      "saddle": {
+        "object": "kit/tack/horse-saddle",
+        "at": "body"
+      },
+      "bridle": {
+        "object": "kit/tack/horse-bridle",
+        "at": "body"
+      },
+      "reins": {
+        "object": "kit/tack/horse-reins",
+        "at": "body"
+      }
+    },
+    "animalCloth": {
+      "harness": {
+        "object": "kit/tack/dog-harness",
+        "at": "body",
+        "kinds": [
+          "dog"
+        ]
+      },
+      "barding": {
+        "object": "kit/tack/horse-barding",
+        "at": "body",
+        "kinds": [
+          "horse"
+        ],
+        "heraldic": true
+      },
+      "caparison": {
+        "object": "kit/tack/horse-caparison",
+        "at": "body",
+        "kinds": [
+          "horse"
+        ],
+        "heraldic": true
+      }
+    },
+    "animalBags": {
+      "saddlebags": {
+        "object": "kit/tack/saddlebags",
+        "at": "body",
+        "kinds": [
+          "horse"
+        ]
       }
     }
   },

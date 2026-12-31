@@ -103,7 +103,23 @@
           "min": 0,
           "max": 60,
           "step": 0.5,
-          "note": "In his hand this long after a shot, then back on his back (another shot sooner: no taking it again)"
+          "note": "In his hand this long after a shot, then back on his back by its clip (bowStow) once he stands free to play it: walking or running with it, it stays in his hand (WP-BOW3; another shot sooner: no taking it again)"
+        },
+        "draw.every": {
+          "value": 2.5,
+          "unit": "s",
+          "min": 0.5,
+          "max": 20,
+          "step": 0.1,
+          "note": "A soldier's arrows at most this often (ai/soldier.js: one shot's clip, bowDraw, plays through each; the arrow leaves at its loose, WP-BOW3)"
+        },
+        "draw.handRung": {
+          "value": 0,
+          "unit": "rung",
+          "min": 0,
+          "max": 3,
+          "step": 1,
+          "note": "Level of detail: the furthest rung (0 close, 1 near, 2 figure, 3 crowd: render/people.js RUNG) at which the string hand is the draw grip (the human rig's pose bowString: a fist hooked on the string, each finger posed); past it a plain fist (the baked whole hand shared with other fists). The hands are drawn with fingers only at the close and near rungs anyway (WP-BOW3)"
         },
         "draw.arrow": {
           "value": 0.78,

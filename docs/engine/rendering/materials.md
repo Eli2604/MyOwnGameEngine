@@ -103,7 +103,7 @@ over the surface: hard edges look worn and bevelled and modular pieces' joints a
   (`TIER_SECTIONS.edgeDecals`): ultra 45 m, high 30 m, medium 15 m, off on low and lowest.
 - **Where**: an object's region with an **Edge decals** layer ([the Objects editor](../editor/objects-editor.md#edge-decals));
   in the world each library object's mesh whose material is that part's (render/importedModels.js; the full mesh, not
-  an LOD level); the **seams** of the buildings' trim ([trim and windows](../world/models.md#trim-and-windows)).
+  an LOD level: the lighter levels have the wear baked into their maps, [detail by rung](#detail-by-rung)); the **seams** of the buildings' trim ([trim and windows](../world/models.md#trim-and-windows)).
 - **Seams** (`seamStrips`): pieces in one frame; an edge of one lying on the other's surface (within 4 mm). End to end
   (a face of each in one plane: two wall pieces, a jamb under the frame's head, a frame against the opening's reveal) a
   flat strip across the joint; one standing on the other's face (a frame on the wall) a strip folded into the corner,
@@ -138,7 +138,19 @@ kit's pieces); the trim's seams are one mesh for the world, faded by distance, n
 its seams and its edge strips until the scene is built again. Library objects drawn from their files by
 render/objectFiles.js (the ground props' crate, the vehicles) have no edge decals: only the library objects placed in a
 scene (render/importedModels.js, render/statue.js) and the Objects stage do.
-## Vertex paint over a material
+## Detail by rung
+
+A library object's lighter rungs (its ladder's lod1, lod2 …) draw the maps baked from its full mesh ([the model pipeline](model-pipeline.md#detail-baked-into-the-lighter-rungs), FEAT-464) by a patch on a clone of the rung's own material, `lodBake` (`render/lodDetail.js`; WebGPU: `render/tslLodBake.js`, `gpuPath.json`'s `tsl:lodbake`). The look is by the rung's place in the ladder (`lodBake.json look.rungs`), not by a Graphics switch:
+
+| Rung | What it draws |
+|---|---|
+| The first lighter rung (nearest) | parallax occlusion over the baked height (`look.rungs[0].steps` at most; fewer as the atlas's texel shrinks on the screen, `look.pom.fade`, none past it), the baked normal, AO and the worn edges' colour and roughness |
+| Mid rungs | the baked normal map, AO and the worn edges |
+| The last rung, a billboard | the baked colour and normal (a billboard's cut out by its cover) |
+
+The full mesh draws as before (its edge decals as strips, near only). Live decals (blood, bullet marks, the city's marks) are their own meshes, over whatever rung is drawn. Drawn where the library's objects are: placed in a scene (`render/importedModels.js`) and drawn from their files (`render/objectFiles.js`: a rung's material a clone per rung, shared by its copies).
+
+**Walls by distance**: the walls' brick and ashlar (`pbr.js`, the city's and village's walls, `lodBake.json walls.layers`) are marched on their side projection too, `walls.steps` up close fading to none between `walls.near` and `walls.far` (`groundBlend.js wallPomFade`): layered brick near, a flat wall with its bricks drawn mid, a brick wall far. The crypt's procedural stone (`render/patterns.js`) fades its parallax between `patterns.near` and `patterns.far`. The stage: `?scenario=lodBake` (a brick wall, a building and the worn crate at 4, 18 and 60 m).
 
 A placed copy's vertex paint (FEAT-367) is a second patch, `vpaint`, on that copy's own material (render/vertexPaintShader.js):
 four layers from the material layers' presets blended by the mesh's `aPaint` weights over whatever the material draws.

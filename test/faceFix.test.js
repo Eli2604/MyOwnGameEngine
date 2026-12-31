@@ -91,7 +91,12 @@ test('the brows: on the ICT head his shells leave out the brows where it grows i
   assert.ok(bm.material.alphaToCoverage, 'edges by coverage');
   // their colour: the groom's brows (his hair's), unless his face has its own brow colour
   const hex = (a, i) => '#' + [0, 1, 2].map((k) => a[i * 3 + k].toString(16).padStart(2, '0')).join('');
-  assert.equal(hex(bm.geometry.getAttribute('aTip').array, 0), f.hair.G.regions.brows.tip, 'the groom\'s brow colour');
+  // (WP-BROWHAIRS: an old man's brows salt and pepper: a share of the hairs his groom's brows' greyCol, the rest their tip colour)
+  const B0 = f.hair.G.regions.brows, tips = bm.geometry.getAttribute('aTip').array, per = f.hair.browCards.B.userData.perCard / 6 * 2 + 2;
+  let own = 0, grey = 0, cards = 0;
+  for (let v = 0; v < tips.length / 3; v += per) (cards++, hex(tips, v) === B0.tip ? own++ : hex(tips, v) === B0.greyCol ? grey++ : 0);
+  assert.equal(own + grey, cards, 'the groom\'s brow colour (or its grey hairs\')');
+  assert.ok(own > cards * 0.4 && grey <= cards * ((B0.grey ?? 0) + 0.15), `${own} of ${cards} the groom's brow colour, ${grey} grey`);
   f.setLooks({ skin: 'tan', hair: 'short', face: { brows: '#c8a060' } });
   for (let i = 0; i < 3; i++) f.update(1 / 60);
   const bm2 = f.hair.browCards?.mesh;

@@ -553,6 +553,17 @@ function splitBorder({ uv, I, m, edgeOf, tOf, corner, kc, O, k, h }) {
   return { uv: Float32Array.from(U), I: Uint32Array.from(X), m: n, edgeOf: Int16Array.from(E), tOf: Float32Array.from(T) };
 }
 
+/** A half panel's rows (FEAT-409: a front cut in two for its closure): twice its reach from the middle (u = 0) at v. */
+function halfWidthAt(op, v) {
+  let r = 0;
+  for (let i = 0; i < op.length; i++) {
+    const a = op[i], b = op[(i + 1) % op.length];
+    if ((a[1] - v) * (b[1] - v) > 0) continue;
+    const f = Math.abs(b[1] - a[1]) < 1e-9 ? 0 : (v - a[1]) / (b[1] - a[1]);
+    r = Math.max(r, Math.abs(a[0] + (b[0] - a[0]) * f));
+  }
+  return 2 * r;
+}
 /** A panel's rows: its width (u, ×k) at v (for its radius when placed). */
 function widthAt(op, v) {
   let lo = Infinity, hi = -Infinity;
@@ -584,7 +595,8 @@ export function placePanel(panel, M, ease = 0, gap = 0.012, grow = null) {
     const s = panel.y + v;
     const vk = Math.round(v * 200);
     let R = rows.get(vk);
-    if (R == null) rows.set(vk, (R = Math.max(widthAt(op, v) / span, lerpT(F.rmin, s) + gap)));
+    // (a half of a panel cut for its closure: as wide as the whole, so it is placed where the whole was)
+    if (R == null) rows.set(vk, (R = Math.max((panel.half ? halfWidthAt(op, v) : widthAt(op, v)) / span, lerpT(F.rmin, s) + gap)));
     const f = frameAt(panel.part, s);
     const th = panel.at + u / R;
     const sx = Math.sin(th) * ell[0], cz = Math.cos(th) * ell[1];
@@ -1214,6 +1226,9 @@ export function drapeGarment(g, opts = {}) {
     // (a bodice hangs from its shoulders: their seams held where they have closed, a third of the way in)
     if (pp.part === 'torso') pp.e.forEach((l, e) => /^sh[LR]$/.test(l) && (M.onEdge[e] ?? []).forEach(([v]) => hold.push(base[pi] + v)));
   });
+  // (each vertex's offset: a pocket's or a flap's lifted over the cloth under it, FEAT-409; the garment's own elsewhere)
+  const offs = new Float64Array(n).fill(off);
+  g.panels.forEach((p, pi) => p.lift > 0 && offs.fill(off + p.lift, base[pi], base[pi] + meshes[pi].n));
   // the body's distance, his tissue and the offset: pushed out of it
   const nrm = [0, 0, 0];
   const dist = (p, out) => {
@@ -1238,7 +1253,7 @@ export function drapeGarment(g, opts = {}) {
   const p3 = [0, 0, 0];
   const getP = (i) => ((p3[0] = pos[i * 3]), (p3[1] = pos[i * 3 + 1]), (p3[2] = pos[i * 3 + 2]), p3);
   for (let i = 0; i < n; i++) {
-    const d = dist(getP(i), nrm) - off;
+    const d = dist(getP(i), nrm) - offs[i];
     if (d < 0) for (let q = 0; q < 3; q++) pos[i * 3 + q] -= nrm[q] * d;
   }
   // a pinned edge held on the body where it was put (a waistband, a collar: snug)
@@ -1246,7 +1261,7 @@ export function drapeGarment(g, opts = {}) {
   for (let i = 0; i < n; i++) {
     if (!pin[i]) continue;
     const p = getP(i);
-    const d = dist(p, nrm) - off;
+    const d = dist(p, nrm) - offs[i];
     for (let q = 0; q < 3; q++) pinAt[i * 3 + q] = pos[i * 3 + q] - nrm[q] * d;
   }
   // (over what is tucked into it: a waistband held over the shirt's tail, FEAT-353)
@@ -1442,7 +1457,7 @@ export function drapeGarment(g, opts = {}) {
           if (pin[i] || (!every && !slow[i])) continue;
           if (under) under(i);
           const p = getP(i);
-          const d = dist(p, nrm) - off;
+          const d = dist(p, nrm) - offs[i];
           touch[i] = d < 0.002 ? 1 : 0;
           if (d < 0) {
             const o = i * 3;
@@ -1501,7 +1516,7 @@ export function drapeGarment(g, opts = {}) {
     for (let i = 0; i < n; i++) {
       if (under && pass < 3) under(i);
       const p = getP(i);
-      const d = dist(p, nrm) - off;
+      const d = dist(p, nrm) - offs[i];
       if (d < 0) for (let q = 0; q < 3; q++) pos[i * 3 + q] -= nrm[q] * (d - 0.001);
       else if (tuckY != null && onTrunk[panel[i]] && p[1] < tuckY) {
         const dd = tuckCap(p, d);
@@ -1513,7 +1528,7 @@ export function drapeGarment(g, opts = {}) {
   for (let pass = 0; pass < (weld ? 4 : 0); pass++) {
     weldSeams(SM, panel, pos);
     for (let i = 0; i < n; i++) {
-      const d = dist(getP(i), nrm) - off;
+      const d = dist(getP(i), nrm) - offs[i];
       if (d < 0) for (let q = 0; q < 3; q++) pos[i * 3 + q] -= nrm[q] * (d - 0.001);
     }
   }
@@ -2098,8 +2113,8 @@ export function ringFit(D, pos, n, B, done = []) {
   }
   const moved = new Uint8Array(n), way = new Float32Array(n * 3), took = over ? new Uint8Array(n) : null, si = over ? D.si.slice() : null, sw = over ? D.sw.slice() : null;
   const seen = new Set(), W = new Map();
-  // (the furthest face a level ray from (ox, y, oz) along (dx, dz) crosses within tMax: Möller-Trumbore)
-  const cast = (ox, y, oz, dx, dz, tMax) => {
+  // (the furthest face a level ray from (ox, y, oz) along (dx, dz) crosses within tMax and past tMin: Möller-Trumbore)
+  const cast = (ox, y, oz, dx, dz, tMax, tMin = 0) => {
     let best = -1;
     seen.clear();
     for (let s = 0; s <= tMax + H; s += H / 2) {
@@ -2123,7 +2138,7 @@ export function ringFit(D, pos, n, B, done = []) {
         const w2 = (dx * qx + dz * qz) * f;
         if (w2 < 0 || w1 + w2 > 1) continue;
         const h = (e2x * qx + e2y * qy + e2z * qz) * f;
-        if (h > 0 && h <= tMax && h > best) best = h;
+        if (h > 0 && h >= tMin && h <= tMax && h > best) best = h;
       }
     }
     return best;
@@ -2177,12 +2192,16 @@ export function ringFit(D, pos, n, B, done = []) {
     (dx /= r), (dz /= r);
     // (the furthest face it crosses out to reach past the vertex; a clear garment's over a window of heights round it too:
     // a collar turned down at his throat lies in two layers, the lower one's faces turned down under the kerchief's knot)
-    let best = cast(ox, y, oz, dx, dz, r + R.reach);
+    // (within ring.reach of it inward too, WP-FIXPEOPLE: where the ring's axis is not inside the neck (an old heavy man's
+    // thinner neck under a person's head: the collar's centre 1.5 cm off his neck's) the ray crossed only the neck's near
+    // side by the axis, and the collar's vertex went 4 cm in, to 8 mm off the axis; none found within reach: left as it is)
+    const tMin = Math.max(0, r - R.reach);
+    let best = cast(ox, y, oz, dx, dz, r + R.reach, tMin);
     if (over)
       for (let k = 1; k <= R.rays; k++)
         for (const sg of [-1, 1]) {
           const yk = y + (sg * k * R.window) / R.rays;
-          best = Math.max(best, cast(cx(yk), yk, cz(yk), dx, dz, r + R.reach));
+          best = Math.max(best, cast(cx(yk), yk, cz(yk), dx, dz, r + R.reach, tMin));
         }
     if (best < 0) return null;
     if (over) return { ox, oz, dx, dz, r, to: Math.max(r, best + D.clear) };

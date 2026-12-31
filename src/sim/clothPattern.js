@@ -17,8 +17,12 @@
  * A garment: { t (its template), n, mat (CLOTH_MATERIALS), col, col2 ('#rrggbb': the cloth and
  * its print's second colour), print (PRINTS), ease (the fit: × 1 + ease across, −0.1 tight ..
  * 0.5 loose), thick (mm), layer (0 next to the skin: trousers 0, a shirt 1 over them, a jacket 2, a coat 3), panels,
- * seams, tuck (1: tucked into what he wears on his legs: put on before it, its tail cut short inside it; FEAT-353) } or a shell ({ shell: 'feet' | 'hands', h: a boot's shaft (m) }: boots and gloves, no
- * panels).
+ * seams, tuck (1: tucked into what he wears on his legs: put on before it, its tail cut short inside it; FEAT-353),
+ * fasten, open, pockets (FEAT-409: its fastening (one of its template's fastens.kinds: a zip, buttons, snaps, a hood's
+ * drawstring), how open it is (0 shut .. 1, from the top down) and its pockets (patch, welt, flap, none): its panels cut
+ * for them, sim/clothFasten.js) } or a shell ({ shell: 'feet' | 'hands', h: a boot's shaft (m) }: boots and gloves, no
+ * panels). A panel cut in two for a closure is marked half (placed as the whole was); a pocket's lift (m) stands it out
+ * over the cloth under it (sim/clothDrape.js).
  * The clothes of a man: { v: 1, g: [garments] } in his looks (`looks.cloth`, ai/agents.js).
  *
  *   CLOTH_MATERIALS, PRINTS, PARTS, CLOTH_TEMPLATES   what there is
@@ -29,8 +33,11 @@
  *   outlineOf(panel, seg)        the outline as a polyline (the bulges drawn), each point's edge and t
  *   edgeCurve(panel, e, seg)     an edge's points
  *   sewn(g)                      whether every panel edge that is not a hem, an opening or pinned is sewn
+ *   refasten(g, patch)           its fastening, open or pockets changed (its pattern cut again where it is its template's)
  */
 import GARMENT_RULES from '../files/rules/garments.json' with { type: 'json' };
+import CLOTH_KINDS from '../files/rules/clothKinds.json' with { type: 'json' };
+import { fastenMade, openOf, POCKET_KINDS } from './clothFasten.js';
 
 const TAU = Math.PI * 2;
 
@@ -60,6 +67,12 @@ for (const [k, c] of Object.entries(GARMENT_RULES.sheer.cloths)) {
   CLOTH_MATERIALS[k] = rest;
 }
 /** How open a cloth is (0: opaque; the sheer cloths' open). */
+// the hair-like cloths (FEAT-408, WP-CLOTHMAT: mohair, angora; src/files/rules/clothKinds.json hairy.cloths): a knit with a
+// halo of fibres (its fabric and pile drawn by operator/clothFigure.js, its shells by operator/clothPile.js)
+for (const [k, c] of Object.entries(CLOTH_KINDS.hairy.cloths)) {
+  const { fabric, pile, ...rest } = c;
+  CLOTH_MATERIALS[k] = rest;
+}
 export const clothOpen = (mat) => CLOTH_MATERIALS[mat]?.open ?? 0;
 export const CLOTH_MATERIAL_KEYS = Object.keys(CLOTH_MATERIALS);
 /** The prints (drawn in its shader: operator/clothFigure.js). */
@@ -169,29 +182,37 @@ export const CLOTH_TEMPLATES = {
   tshirt: { label: 'T-shirt', mat: 'cotton', col: '#c8c4b8', layer: 1, make: () => ({ panels: [...bodice(), sleeve('L'), sleeve('R')], seams: [...BODICE_SEAMS, ...SLEEVE_SEAMS('L'), ...SLEEVE_SEAMS('R')] }) },
   shirt: {
     label: 'Shirt (long sleeves, collar, cuffs)', mat: 'cotton', col: '#e4e0d4', layer: 1,
+    fastens: { kinds: ['buttons', 'snaps'], line: 'front', count: 7 }, pockets: [{ host: 'front', u: 0.1, v: 0.2, w: 0.11, h: 0.13 }],
     make: () => ({ panels: [...bodice({ len: 0.72 }), sleeve('L', { len: 0.5, cuffW: 0.13 }), sleeve('R', { len: 0.5, cuffW: 0.13 }), cuff('L', 0.48, { w: 0.13 }), cuff('R', 0.48, { w: 0.13 }), ...collar(0.05, bodice({ len: 0.72 }))], seams: [...BODICE_SEAMS, ...SLEEVE_SEAMS('L'), ...SLEEVE_SEAMS('R'), ...CUFF_SEAMS('L'), ...CUFF_SEAMS('R'), ...COLLAR_SEAMS] }),
   },
   jacket: {
     label: 'Jacket', mat: 'wool', col: '#4a4a52', layer: 2, ease: 0.08,
+    fastens: { kinds: ['zip', 'buttons', 'snaps'], line: 'front', count: 4 }, pockets: [{ host: 'front', u: 0.13, v: 0.5, w: 0.15, h: 0.15 }, { host: 'front', u: -0.13, v: 0.5, w: 0.15, h: 0.15 }],
     make: () => ({ panels: [...bodice({ w: 0.25, len: 0.74, neck: 0.1, ah: 0.25 }), sleeve('L', { len: 0.55, w: 0.2, cuffW: 0.15 }), sleeve('R', { len: 0.55, w: 0.2, cuffW: 0.15 }), ...collar(0.06, bodice({ w: 0.25, len: 0.74, neck: 0.1, ah: 0.25 }))], seams: [...BODICE_SEAMS, ...SLEEVE_SEAMS('L'), ...SLEEVE_SEAMS('R'), ...COLLAR_SEAMS] }),
   },
   coat: {
     label: 'Coat (to the knee)', mat: 'wool', col: '#3a3630', layer: 3, ease: 0.1,
+    fastens: { kinds: ['buttons', 'zip'], line: 'front', count: 5 }, pockets: [{ host: 'front', u: 0.15, v: 0.56, w: 0.17, h: 0.17 }, { host: 'front', u: -0.15, v: 0.56, w: 0.17, h: 0.17 }],
     make: () => ({ panels: [...bodice({ w: 0.26, len: 1.05, hemW: 0.34, neck: 0.1, ah: 0.26, live: 1 }), sleeve('L', { len: 0.56, w: 0.21, cuffW: 0.16 }), sleeve('R', { len: 0.56, w: 0.21, cuffW: 0.16 }), ...collar(0.07, bodice({ w: 0.26, len: 1.05, hemW: 0.34, neck: 0.1, ah: 0.26, live: 1 }))], seams: [...BODICE_SEAMS, ...SLEEVE_SEAMS('L'), ...SLEEVE_SEAMS('R'), ...COLLAR_SEAMS] }),
   },
   smock: {
     label: 'Combat smock', mat: 'canvas', col: '#5a5e44', col2: '#2e3324', print: 'camo', layer: 2, ease: 0.1,
+    fastens: { kinds: ['zip', 'snaps', 'buttons'], line: 'front', count: 6 },
+    pockets: [{ host: 'front', u: 0.11, v: 0.2, w: 0.13, h: 0.15 }, { host: 'front', u: -0.11, v: 0.2, w: 0.13, h: 0.15 }, { host: 'front', u: 0.14, v: 0.52, w: 0.15, h: 0.16 }, { host: 'front', u: -0.14, v: 0.52, w: 0.15, h: 0.16 }],
     make: () => ({ panels: [...bodice({ w: 0.255, len: 0.8, neck: 0.08, ah: 0.25 }), sleeve('L', { len: 0.56, w: 0.2, cuffW: 0.14 }), sleeve('R', { len: 0.56, w: 0.2, cuffW: 0.14 }), cuff('L', 0.54, { w: 0.14 }), cuff('R', 0.54, { w: 0.14 }), ...collar(0.06, bodice({ w: 0.255, len: 0.8, neck: 0.08, ah: 0.25 }))], seams: [...BODICE_SEAMS, ...SLEEVE_SEAMS('L'), ...SLEEVE_SEAMS('R'), ...CUFF_SEAMS('L'), ...CUFF_SEAMS('R'), ...COLLAR_SEAMS] }),
   },
-  trousers: { label: 'Trousers', mat: 'cotton', col: '#3c3a36', layer: 0, make: () => ({ panels: [...legs('L'), ...legs('R')], seams: LEG_SEAMS }) },
+  trousers: { label: 'Trousers', mat: 'cotton', col: '#3c3a36', layer: 0, fastens: { kinds: ['zip', 'buttons'], line: 'fly', count: 4 }, pockets: [{ host: 'backL', u: -0.02, v: 0.09, w: 0.13, h: 0.14 }, { host: 'backR', u: 0.02, v: 0.09, w: 0.13, h: 0.14 }], make: () => ({ panels: [...legs('L'), ...legs('R')], seams: LEG_SEAMS }) },
   cargo: {
     label: 'Cargo trousers', mat: 'canvas', col: '#5a5e44', col2: '#2e3324', print: 'camo', layer: 0, ease: 0.08,
+    // (FEAT-409: its pockets, unless the garment asks for others, the two pinned side panels it always had)
+    fastens: { kinds: ['zip', 'buttons'], line: 'fly', count: 4 },
+    pockets: [{ part: 'legL', at: Math.PI / 2, y: 0.42, w: 0.14, h: 0.2 }, { part: 'legR', at: -Math.PI / 2, y: 0.42, w: 0.14, h: 0.2 }, ...[{ host: 'backL', u: -0.02, v: 0.09, w: 0.13, h: 0.14 }, { host: 'backR', u: 0.02, v: 0.09, w: 0.13, h: 0.14 }]],
     make: () => {
       const pk = (s) => P('pocket' + s, 'leg' + s, s === 'L' ? Math.PI / 2 : -Math.PI / 2, 0.42, [[-0.07, 0, 0], [0.07, 0, 0], [0.07, 0.2, 0], [-0.07, 0.2, 0]], ['top', 'r', 'bottom', 'l'], { pin: ['top', 'r', 'bottom', 'l'] });
       return { panels: [...legs('L', { w: 0.16, hem: 0.11 }), ...legs('R', { w: 0.16, hem: 0.11 }), pk('L'), pk('R')], seams: LEG_SEAMS };
     },
   },
-  breeches: { label: 'Breeches (period, to the knee)', mat: 'wool', col: '#4a3c2e', layer: 0, make: () => ({ panels: [...legs('L', { len: 0.6, hem: 0.085 }), ...legs('R', { len: 0.6, hem: 0.085 })], seams: LEG_SEAMS }) },
+  breeches: { label: 'Breeches (period, to the knee)', mat: 'wool', col: '#4a3c2e', layer: 0, fastens: { kinds: ['buttons'], line: 'fly', count: 4 }, make: () => ({ panels: [...legs('L', { len: 0.6, hem: 0.085 }), ...legs('R', { len: 0.6, hem: 0.085 })], seams: LEG_SEAMS }) },
   skirt: { label: 'Skirt', mat: 'cotton', col: '#5a4a6a', layer: 2, make: () => ({ panels: skirtPanels(), seams: [S('front', 'sideL', 'back', 'sideL'), S('front', 'sideR', 'back', 'sideR')] }) },
   dress: {
     label: 'Dress', mat: 'cotton', col: '#6a3a3a', layer: 2,
@@ -202,6 +223,7 @@ export const CLOTH_TEMPLATES = {
   },
   waistcoat: {
     label: 'Waistcoat (period)', mat: 'silk', col: '#7a5a2a', layer: 2,
+    fastens: { kinds: ['buttons', 'snaps'], line: 'front', count: 5 }, pockets: [{ host: 'front', u: 0.12, v: 0.44, w: 0.1, h: 0.1 }, { host: 'front', u: -0.12, v: 0.44, w: 0.1, h: 0.1 }],
     make: () => {
       const [f, b] = bodice({ w: 0.235, len: 0.6, neck: 0.16, ah: 0.25 });
       return { panels: [f, b], seams: BODICE_SEAMS };
@@ -227,6 +249,7 @@ export const CLOTH_TEMPLATES = {
   },
   hood: {
     label: 'Hood', mat: 'wool', col: '#3a2e4a', layer: 4,
+    fastens: { kinds: ['drawstring'], line: 'hood' },
     make: () => ({
       panels: [
         P('hoodL', 'head', Math.PI / 2, -0.04, [[-0.16, 0, 0.12], [0.13, 0.02, 0], [0.12, 0.3, 0], [-0.1, 0.3, 0]], ['crown', 'face', 'neck', 'back'], { pin: ['neck'], span: Math.PI }),
@@ -318,12 +341,19 @@ function compile(made) {
   return { panels, seams };
 }
 const TCACHE = new Map();
-function templateParts(key) {
-  if (!TCACHE.has(key)) {
-    const T = CLOTH_TEMPLATES[key];
-    TCACHE.set(key, T?.make ? compile(T.make()) : { panels: [], seams: [] });
-  }
-  return TCACHE.get(key);
+/** A garment's fastening, open and pockets as its template allows them (FEAT-409): { fasten, open, pockets } (undefined: none). */
+export function fastenState(T, g = {}) {
+  const fasten = T?.fastens?.kinds?.includes(g?.fasten) ? g.fasten : undefined;
+  const open = fasten ? openOf(T, fasten, g.open) : 0;
+  const pockets = T?.pockets?.length && POCKET_KINDS.includes(g?.pockets) ? g.pockets : undefined;
+  return { fasten, open: open > 0 ? open : undefined, pockets };
+}
+function templateParts(key, g = null) {
+  const T = CLOTH_TEMPLATES[key];
+  const st = fastenState(T, g ?? {});
+  const k = key + '|' + (st.fasten ?? '') + '|' + (st.open ?? 0) + '|' + (st.pockets ?? '');
+  if (!TCACHE.has(k)) TCACHE.set(k, T?.make ? compile(fastenMade(T.make(), T, st)) : { panels: [], seams: [] });
+  return TCACHE.get(k);
 }
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
@@ -333,7 +363,7 @@ export function templateGarment(key, over = {}) {
   const k = CLOTH_TEMPLATES[key] ? key : 'tshirt';
   const g = { t: k, n: T.label.replace(/ \(.*\)$/, ''), mat: T.mat, col: T.col, col2: T.col2 ?? '#222222', print: T.print ?? 'plain', ease: T.ease ?? 0, thick: CLOTH_MATERIALS[T.mat].thick, layer: T.layer ?? 1 };
   if (T.shell) Object.assign(g, { shell: T.shell, h: T.h ?? 0.2 });
-  else Object.assign(g, clone(templateParts(k)));
+  else Object.assign(g, clone(templateParts(k, over)));
   return normalizeGarment({ ...g, ...over });
 }
 
@@ -356,6 +386,9 @@ function normalizePanel(p) {
     e,
     pin: [...new Set((p.pin ?? []).map((i) => i | 0).filter((i) => i >= 0 && i < pts.length))],
     live: p.live ? 1 : 0,
+    // (FEAT-409: a half of a panel cut for its closure, placed as the whole was; a pocket's stand over the cloth under it)
+    ...(p.half ? { half: 1 } : {}),
+    ...(+p.lift > 0 ? { lift: Math.round(num(p.lift, 0, 0.03, 0) * 10000) / 10000 } : {}),
   };
 }
 /** A garment cleaned (null: not one). */
@@ -382,7 +415,10 @@ export function normalizeGarment(g) {
   }
   // (tucked into his trousers or breeches: FEAT-353, layered and sim/clothDrape.js drapeCloth)
   if (g.tuck) o.tuck = 1;
-  const panels = (Array.isArray(g.panels) ? g.panels : templateParts(t).panels).map(normalizePanel).filter(Boolean).slice(0, 24);
+  // (its fastening, how open, its pockets: FEAT-409)
+  const st = fastenState(T, g);
+  for (const k of ['fasten', 'open', 'pockets']) if (st[k] !== undefined) o[k] = st[k];
+  const panels = (Array.isArray(g.panels) ? g.panels : templateParts(t, o).panels).map(normalizePanel).filter(Boolean).slice(0, 24);
   if (!panels.length) return null;
   o.panels = panels;
   o.seams = (Array.isArray(g.seams) ? g.seams : [])
@@ -413,11 +449,13 @@ export function encodeCloth(c) {
       const T = CLOTH_TEMPLATES[g.t];
       const o = { t: g.t };
       const d = templateGarment(g.t);
-      for (const k of ['n', 'mat', 'col', 'col2', 'print', 'ease', 'thick', 'layer', 'shell', 'h', 'tuck']) if (g[k] !== undefined && g[k] !== d[k]) o[k] = g[k];
+      for (const k of ['n', 'mat', 'col', 'col2', 'print', 'ease', 'thick', 'layer', 'shell', 'h', 'tuck', 'fasten', 'open', 'pockets']) if (g[k] !== undefined && g[k] !== d[k]) o[k] = g[k];
       if (!T.shell) {
-        const tp = normalizeGarment({ t: g.t }).panels;
+        // (the template's pattern as its fastening and pockets cut it: left out where it is that)
+        const st = { t: g.t, fasten: g.fasten, open: g.open, pockets: g.pockets };
+        const tp = normalizeGarment(st).panels;
         if (!same(g.panels, tp)) o.p = g.panels.map((p) => ({ ...p, pts: p.pts.map(([u, v, b]) => [Math.round(u * 1000), Math.round(v * 1000), Math.round(b * 1000)]) }));
-        if (!same(g.seams, normalizeGarment({ t: g.t }).seams)) o.s = g.seams;
+        if (!same(g.seams, normalizeGarment(st).seams)) o.s = g.seams;
       }
       return o;
     }),
@@ -521,7 +559,7 @@ export function panelArea(panel) {
   return Math.abs(a) / 2;
 }
 /** Whether its panel's edges are all sewn, pinned, or open by their name (a hem, a neckline, a cuff…). */
-const OPEN = /^(neck|hem|hemL|hemR|cuff|edge|top|bottom|waist|face|end|endA|endB|gap|cutL|cutR|opening|crown|sideA|sideB|r|l)$/;
+const OPEN = /^(neck|hem|hemL|hemR|cuff|edge|top|bottom|waist|face|end|endA|endB|gap|cutL|cutR|opening|crown|sideA|sideB|r|l|fo)$/;
 export function sewn(g) {
   if (!g?.panels) return true;
   const done = new Set(g.seams.flatMap(([a, ea, b, eb]) => [a + ':' + ea, b + ':' + eb]));
@@ -529,3 +567,22 @@ export function sewn(g) {
 }
 /** The seam(s) an edge is in. */
 export const seamsOf = (g, p, e) => (g?.seams ?? []).filter(([a, ea, b, eb]) => (a === p && ea === e) || (b === p && eb === e));
+
+/**
+ * A garment with its fastening, how open it is or its pockets changed (FEAT-409; patch: { fasten, open, pockets }, null
+ * or 'none' to take the fastening off): its pattern cut again from its template for them where it is its template's as
+ * it was cut; a pattern edited by hand kept as it is (its fields set: what its closure edges, fz and fo, say is drawn).
+ */
+export function refasten(g, patch = {}) {
+  const cur = normalizeGarment(g);
+  if (!cur || cur.shell) return cur;
+  const fields = (x) => Object.fromEntries(Object.entries(x).filter(([k]) => k !== 'panels' && k !== 'seams'));
+  const was = templateGarment(cur.t, fields(cur));
+  const own = !same(cur.panels, was.panels) || !same(cur.seams, was.seams);
+  const next = { ...fields(cur), ...patch };
+  for (const k of ['fasten', 'open', 'pockets']) if (next[k] == null || next[k] === '') delete next[k];
+  if (next.fasten === 'none') delete next.fasten;
+  if (!next.fasten) delete next.open;
+  if (own) return normalizeGarment({ ...next, panels: cur.panels, seams: cur.seams });
+  return templateGarment(cur.t, next);
+}

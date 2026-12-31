@@ -49,20 +49,20 @@ function mount(extra = {}) {
   return { P, dock, left, subnav, calls };
 }
 
-test('FEAT-381: the left pane in the outliner (o.left): Animations, Events, Hit zones; the right pane without them', () => {
+test('FEAT-381: the left pane in the outliner (o.left): Animations, Hit zones (WP-RIGLAYOUT: Events a pane); the right pane without them', () => {
   const { P, dock, left } = mount();
   assert.equal(P.left.parentNode, left, 'in the outliner given');
-  assert.deepEqual(all(left, 'data-left').map((n) => n.getAttribute('data-left')), ['animations', 'events', 'hitZones']);
+  assert.deepEqual(all(left, 'data-left').map((n) => n.getAttribute('data-left')), ['animations', 'hitZones']);
   assert.equal(all(P.panel, 'data-left').length, 0, 'not in the right pane');
   const tabs = all(P.panel, 'data-section').map((n) => n.getAttribute('data-section'));
   for (const s of ['animations', 'events', 'hitZones', 'view', 'hit', 'physics', 'io']) assert.ok(!tabs.includes(s), `${s}: not a right-pane tab`);
-  assert.deepEqual(RIG_NAV.left.sections.map((s) => s.id).map(sectionPlace), ['left', 'left', 'left']);
-  // (Animations and Hit zones open at first; Events folded)
+  assert.deepEqual(RIG_NAV.left.sections.map((s) => s.id).map(sectionPlace), ['left', 'left']);
+  // (Animations and Hit zones open at first; the events: the sub navigation's ⚡ Events pane, WP-RIGLAYOUT)
   assert.ok(byAttr(left, 'data-id', 'wbAnimations'));
   assert.ok(byAttr(left, 'data-id', 'wbZones'));
   assert.equal(byAttr(left, 'data-id', 'wbEvents'), null);
-  byAttr(left, 'data-left-fold', 'events').click();
-  assert.ok(byAttr(left, 'data-id', 'wbEvents'), 'unfolded');
+  P.openPane('events');
+  assert.ok(byAttr(P.paneEl('events'), 'data-id', 'wbEvents'), 'in its pane');
   void dock;
 });
 

@@ -125,8 +125,25 @@ export const FACEGEAR = KIT.facegear;
 /** An animal's cloth (over its back) and bags: what it carries (ai/agents.js kit.gear). */
 export const ANIMAL_CLOTH = KIT.animalCloth;
 export const ANIMAL_BAGS = KIT.animalBags;
+/**
+ * An animal's tack (FEAT-461, WP-TACK): a dog's collar and leash, a horse's saddle, bridle and reins (gear.tack, a list; its
+ * harness and saddlebags are its cloth and bags), each a 📦 library object (KIT_OBJECTS.tack) fitted to its body
+ * (sim/animalTack.js, render/animalTack.js); where its lead or reins go (gear.lead: ANIMAL_LEADS).
+ */
+export const ANIMAL_TACK = KIT.animalTack;
+export const ANIMAL_LEADS = KIT.animalLeads;
 /** Accessories (small kit: dropped far off, PLAN3 ET's ladder). */
 export const ACCESSORIES = KIT.accessories;
+/**
+ * A pistol of his own (WP-REBASE, FEAT-274: a kit that starts from the blank person carries its own, not the soldier's):
+ * PISTOLS its look (gear.pistol: the pirate's flintlock; it fights as the loadout's pistol), HOLSTERS where it rides
+ * (gear.holster: a leather holster on his belt, or none, tucked through his belt or sash); OWN_KNIFE a knife of his own
+ * in its scabbard at his belt (the knight's, the king's, the samurai's: not the soldier's on his thigh). Drawn by
+ * operator/rig.js setLoadout and operator/kitGear.js wearKitGear.
+ */
+export const PISTOLS = KIT.pistols;
+export const HOLSTERS = KIT.holsters;
+export const OWN_KNIFE = KIT.ownKnife;
 /**
  * The kit's items that are 📦 library objects (FEAT-198: one copy; operator/kitGear.js places the object, its file
  * in public/library/objects/kit/ its source, FEAT-200; no code list of them, WP-O): by table and key,
@@ -252,6 +269,11 @@ export function normalizeGear(g) {
   const off = pick(g.offhand, HAND_WEAPONS);
   if (off && off !== 'none' && HAND_WEAPONS[off].dual) o.offhand = off;
   if (['hip', 'back', 'thigh'].includes(g.sheath)) o.sheath = g.sheath;
+  // (his own pistol's look and where it rides: a kit from the blank person, WP-REBASE)
+  const pistol = pick(g.pistol, PISTOLS);
+  if (pistol && pistol !== 'modern') o.pistol = pistol;
+  const holster = pick(g.holster, HOLSTERS);
+  if (holster && holster !== 'none') o.holster = holster;
   if (g.drawn === false) o.drawn = false;
   const banner = hexOk(g.banner);
   if (banner) o.banner = banner;
@@ -286,9 +308,17 @@ export function normalizeGear(g) {
   if (cloth && cloth !== 'none') {
     o.cloth = cloth;
     if (hexOk(g.clothColour)) o.clothColour = hexOk(g.clothColour);
+    // (a heraldic cloth's charge and device, FEAT-465: a knight's horse's barding, caparison; sim/animalTack.js tackHeraldry)
+    if (hexOk(g.clothColour2)) o.clothColour2 = hexOk(g.clothColour2);
+    if (typeof g.clothDevice === 'string' && /^[a-z]{2,12}$/.test(g.clothDevice)) o.clothDevice = g.clothDevice;
   }
   const bags = pick(g.bags, ANIMAL_BAGS);
   if (bags && bags !== 'none') o.bags = bags;
+  // (its tack, FEAT-461: in the table's order, each once; where its lead or reins go, auto left out)
+  const tack = Array.isArray(g.tack) ? Object.keys(ANIMAL_TACK).filter((k) => g.tack.includes(k)) : [];
+  if (tack.length) o.tack = tack;
+  const lead = pick(g.lead, ANIMAL_LEADS);
+  if (lead && lead !== 'auto') o.lead = lead;
   const feet = pick(g.feet, FOOTWEAR);
   if (feet && feet !== 'auto') o.feet = feet;
   const shoe = normalizeShoe(g.shoe);
