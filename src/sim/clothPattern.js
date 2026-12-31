@@ -496,6 +496,8 @@ export const CLOTH_TEMPLATES = {
   // it, garments.json clear.gap)
   baldric: {
     label: 'Baldric (a shoulder belt to the left hip)', mat: 'leather', col: '#4a3020', layer: 4,
+    // (WP-FASTEN round 507: its buckle on his chest, along the strap: sim/clothFasten.js bandAt)
+    fastens: { kinds: ['buckle'], line: 'band', panel: 'front', at: [0.06, 0.22], way: 'strap' },
     make: () => {
       const f = P('front', 'torso', 0, 0.01, [[-0.17, 0, 0], [-0.09, 0, 0], [0.29, 0.5, 0], [0.21, 0.5, 0]], ['shR', 'l', 'end', 'r']);
       return { panels: [f, mirrorPanel(f, 'back', Math.PI)], seams: [S('front', 'shR', 'back', 'shR'), S('front', 'end', 'back', 'end')] };
@@ -505,6 +507,8 @@ export const CLOTH_TEMPLATES = {
   // shirt's cut there had been a hard, jagged line where the trousers' top started. atWaist as the sash)
   waistband: {
     label: 'Waistband (over a tucked shirt)', mat: 'cotton', col: '#4a3c2e', layer: 1, atWaist: 0.4225,
+    // (WP-FASTEN round 507: a belt's buckle at its front where asked)
+    fastens: { kinds: ['buckle'], line: 'band', at: [0, 0.0225] },
     make: () => ({
       panels: [P('band', 'torso', 0, 0.4, [[-0.52, 0, 0], [0.52, 0, 0], [0.52, 0.045, 0], [-0.52, 0.045, 0]], ['top', 'endA', 'bottom', 'endB'], { pin: ['top', 'bottom'], span: TAU })],
       seams: [S('band', 'endA', 'band', 'endB')],

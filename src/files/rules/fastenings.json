@@ -1,6 +1,7 @@
 {
   "_": "Garment fastenings and pockets as part of the cloth pattern (FEAT-409, WP-FASTEN; sim/clothFasten.js the pattern's side, operator/clothFasten.js the teeth, buttons and lips drawn on the drape; docs/engine/people/clothes-and-kit.md 'Fastenings and pockets'). A garment's own fields say what it has: fasten (one of the template's kinds), open (0 shut .. 1 open from the top down) and pockets (one of the pocket kinds); a template with none of them is cut as it always was.",
-  "kinds": ["zip", "buttons", "snaps", "drawstring"],
+  "kinds": ["zip", "buttons", "snaps", "drawstring", "buckle"],
+  "fixed": ["drawstring", "buckle"],
   "pockets": ["patch", "welt", "flap", "none"],
   "split": {
     "_": "The front cut in two down its middle (u = 0) and sewn up its closed part; the open part (from the top down to open × its length) not sewn, its two sides cut back by part.top at the top (eased in over part.reach m of opening) and part.hem at the hem once wholly open, so the sides part and the cloth either side follows in the drape. A closed or open part shorter than minClosed / minOpen m is none (all open / all shut). openStep: the zip's open rounded to it.",
@@ -61,10 +62,28 @@
     "reach": 0.14,
     "button": true
   },
+  "buckle": {
+    "_": "A belt's or a strap's buckle (WP-FASTEN round 507: the waistband's, the baldric's; a template's fastens { line: 'band', panel, at: [u, v], way: 'strap' (along its strap) or across (u) }): a frame size [along, across] m by template (default otherwise), its bar m wide and thick m out; a prong across its middle close up; its metal's colour.",
+    "size": { "default": [0.05, 0.04], "baldric": [0.045, 0.075] },
+    "bar": 0.006,
+    "thick": 0.0035,
+    "metal": "#b09a62"
+  },
+  "library": {
+    "_": "The library's garments' own fastenings (WP-FASTEN round 507): a garment an outfit wears as a library garment (its wear's object) and template, with no fasten of its own and not tucked (skipTucked: a tucked shirt cut for its buttons moved the pirate's trousers under his sash), gets its fasten here, shut (no open): its closed look as it was, the fastening drawn close up. Only for an outfit with one of tags (its entry's), or the default's own tags. The breeches have none: their fly cut moved the gentleman's coat over his waistcoat (test/kitFix2.test.js). Pockets are not given by default (they change its look); the cargo's pinned side panels stay its pockets.",
+    "tags": ["modern"],
+    "skipTucked": true,
+    "objects": {
+      "kit/garments/shirt": { "shirt": { "fasten": "buttons" } },
+      "kit/garments/tunic": { "jacket": { "fasten": "zip" }, "smock": { "fasten": "zip" }, "coat": { "fasten": "buttons" } },
+      "kit/garments/trousers": { "trousers": { "fasten": "zip" }, "cargo": { "fasten": "zip" } }
+    }
+  },
   "rungs": {
-    "_": "Detail by distance (no Graphics switch): within close m (his equivalent distance, × the tier's) every tooth, the buttons round with their holes, the buttonholes; within mid m the zip's tape and slider, the buttons as simple discs, the welts; past it none (the cloth's own seam line). Only on his near meshes (fig.detail).",
+    "_": "Detail by distance (no Graphics switch): within close m (his equivalent distance, × the tier's) every tooth, the buttons round with their holes, the buttonholes; within mid m the zip's tape and slider, the buttons as simple discs, the welts; past it none (the cloth's own seam line). Only on his near meshes (fig.detail). shadow: the rungs whose pieces cast shadows (WP-FASTEN round 507: close and mid).",
     "close": 1.6,
     "mid": 5,
-    "tiers": { "low": 0.6, "medium": 1, "high": 1.25, "ultra": 1.5 }
+    "tiers": { "low": 0.6, "medium": 1, "high": 1.25, "ultra": 1.5 },
+    "shadow": ["close", "mid"]
   }
 }

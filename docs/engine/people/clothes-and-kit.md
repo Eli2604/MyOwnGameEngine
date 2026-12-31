@@ -747,7 +747,8 @@ in the material library's `steel` and `plastic` (render/materials.js `mat`). The
 - further off, and on his far meshes: none. The cloth's own seam line (`aSeam`) still draws the closure.
 
 Over the baked drape the pieces are a skinned mesh, made once a rung and a drape. While the garment is simulated close up
-(its live cloth) they are placed again on the live mesh's own places and normals each frame. They cast no shadow.
+(its live cloth) they are placed again on the live mesh's own places and normals each frame. They cast shadows at the
+close and mid rungs (`rungs.shadow`, round 507); further off there are none to cast.
 
 **Where.** The Rig's 👕 Cloth tab has Fastening, Open (or Undone) and Pockets for a garment whose template has them
 (rig/clothPanel.js `api.fasten`; sim/clothPattern.js `refasten` cuts the template's pattern again, and keeps a pattern
@@ -757,7 +758,47 @@ with a patch pocket; the rioter's jacket zip is half open, his hood has its draw
 welts; the riot police jacket is zipped shut. The pirate's tucked shirt has none: cut in two halves it moved the trousers
 under his sash enough to fail test/kitFix.test.js and kitFix2's sash checks (see known limitations).
 
-Tests: test/clothFasten.test.js. Limits: [known limitations](../known-limitations.md).
+#### Buckles, the library garments' own, the look's encoding (round 507)
+
+WP-FASTEN, round 507.
+
+**A buckle where a template asks.** The waistband and the baldric have `fastens: { kinds: ['buckle'], line: 'band' }`.
+Nothing is cut for it. sim/clothFasten.js `bandAt` puts it on its band: at the template's `at` (u, v) on its panel
+(`panel`, the band if none). Its way runs across the band (the waistband's front), or along the strap where
+`way: 'strap'` (the baldric, on his chest down to his left hip). operator/clothFasten.js draws a metal frame of four
+bars (`buckle.size` by template, `bar`, `thick`) at both rungs, and its prong across the middle close up only. A
+buckle and a drawstring are `fixed`: never undone from the top, so `open` stays 0 and the Cloth tab shows no Open
+slider for them. The pirate's baldric has its buckle in his outfit's file.
+
+**The library garments' own.** An outfit's `wear` entry worn as a library garment (`object`: kit/garments/shirt,
+kit/garments/tunic for the jacket, smock and coat, kit/garments/trousers for the trousers and cargo trousers)
+with no `fasten` of its own gets its garment's fastening, shut (fastenings.json `library`; people/kit/outfits.js
+`outfitDress`, sim/clothFasten.js `libraryFasten`). This applies only to outfits whose entry has one of
+`library.tags` (modern) or the default's own tags. A tucked shirt is skipped
+(`skipTucked`). Shut, the front's halves are sewn where the whole was, so the closed look is as it was; the buttons,
+teeth and fly are drawn close up. So:
+
+- the soldier's smock and cargo trousers are zipped, and so are the riot police's cargo trousers and the police's
+  trousers;
+- the breeches get none: their fly cut moved the gentleman's coat over his waistcoat (test/kitFix2.test.js);
+- the legionary's, phalangite's, samurai's and kung-fu fighter's shirts have none (not modern).
+
+Pockets are not given by default, since they would change the look; the cargo's pinned side panels stay its pockets.
+
+**The figure's own over them.** The figure's outfit can carry
+`fasten: { <template or slot>: { fasten, open, pockets } }` over both (`fasten: 'none'` takes one off). human.html
+takes it from `&fasten=<t>:<fasten>:<open>:<pockets>,…` (ui/humanLabUx.js `fastenOf`, `outfitFor`;
+`faceLab.fasten(text)`). For example:
+
+- `human.html?outfit=riot-police&fasten=jacket:zip:1`: his jacket unzipped;
+- `human.html?outfit=police&fasten=shirt:buttons:0.29`: two of seven buttons undone;
+- `human.html?outfit=soldier&fasten=cargo:::flap,smock:::patch`: flap pockets on his cargo trousers, patch pockets on
+  his smock.
+
+**The encoding.** A buckle is saved as any fastening (`fasten: 'buckle'`, no `open`). A garment's template seams are
+still saved (`s`) even when unchanged (see known limitations).
+
+Tests: test/clothFasten.test.js, test/fastenDefaults.test.js. Limits: [known limitations](../known-limitations.md).
 
 ### The user's cloth findings (FEAT-353)
 

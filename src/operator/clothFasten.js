@@ -6,8 +6,8 @@ import { CLOTH_TEMPLATES } from '../sim/clothPattern.js';
 /**
  * A garment's fastenings and pockets drawn on its drape (FEAT-409, WP-FASTEN; src/files/rules/fastenings.json; the
  * pattern's side sim/clothFasten.js; docs: docs/engine/people/clothes-and-kit.md#fastenings-and-pockets): a zip's teeth,
- * tape and slider, buttons with their holes and buttonholes, snaps and their sockets, a hood's cord ends, a welt pocket's
- * lips and a flap's button, each a small piece of geometry stood on the cloth where its pattern says (its panel, u, v),
+ * tape and slider, buttons with their holes and buttonholes, snaps and their sockets, a hood's cord ends, a belt's or a
+ * strap's buckle (round 507), a welt pocket's lips and a flap's button, each a small piece of geometry stood on the cloth where its pattern says (its panel, u, v),
  * turned with the cloth there, skinned as the cloth under it.
  *
  *   fastenRung(tier, dist, close)  'close' | 'mid' | null: what is drawn at dist m on a tier (fastenings.json rungs)
@@ -22,7 +22,8 @@ import { CLOTH_TEMPLATES } from '../sim/clothPattern.js';
  *   pocketPlaces(it)               a garment's pockets' openings on its drape (bind pose): where a hand goes in
  *
  * Detail by distance, no Graphics switch: every tooth, the buttons round with their thread holes and the buttonholes close
- * up; the zip's tape and slider, plain buttons, the welts mid way; nothing further (the cloth's own seam line).
+ * up; the zip's tape and slider, plain buttons, the welts mid way; nothing further (the cloth's own seam line). Their
+ * shadows cast close and mid way (fastenings.json rungs.shadow).
  */
 export const FASTEN_RULES = FASTEN;
 
@@ -230,6 +231,16 @@ export function fastenHardware(D, g, rung = 'close') {
         B.box(1, a, Dr.len + Dr.aglet / 2, Dr.thick, 0, Dr.aglet, Dr.thick * 1.3, Dr.thick * 1.3, ag);
         break;
       }
+      case 'buckle': {
+        // (WP-FASTEN round 507: a frame round the band, its bar wide and thick out; a prong across its middle close up)
+        const Bk = FASTEN.buckle, [l, w] = Bk.size[g.t] ?? Bk.size.default, br = Bk.bar, th = Bk.thick, bm = hex(Bk.metal);
+        B.box(0, a, l / 2 - br / 2, th / 2, 0, br, th, w, bm);
+        B.box(0, a, -l / 2 + br / 2, th / 2, 0, br, th, w, bm);
+        B.box(0, a, 0, th / 2, w / 2 - br / 2, l - br * 2, th, br, bm);
+        B.box(0, a, 0, th / 2, -w / 2 + br / 2, l - br * 2, th, br, bm);
+        if (close) B.box(0, a, 0, th * 0.8, 0, br * 0.4, th * 0.4, w - br * 1.2, times(bm, 0.85));
+        break;
+      }
       case 'welt': {
         // (two lips across the slit, the slit dark between them)
         const lip = times(cloth, 0.8);
@@ -377,7 +388,8 @@ function rungMeshes(rig, it, F, rung) {
   const geo = fastenGeometry(H, it.D, it.mesh.geometry.attributes.skinIndex?.array ?? null, k);
   const m = new THREE.SkinnedMesh(geo, fastenMaterials());
   m.frustumCulled = false;
-  m.castShadow = false;
+  // (WP-FASTEN round 507: shadows close and mid way, fastenings.json rungs.shadow)
+  m.castShadow = FASTEN.rungs.shadow?.includes(rung) ?? false;
   m.receiveShadow = true;
   m.name = 'clothFasten:' + it.g.t;
   m.userData.cloth = it.g.t;
@@ -385,7 +397,7 @@ function rungMeshes(rig, it, F, rung) {
   m.visible = false;
   it.mesh.parent?.add(m);
   m.bind(rig.fig.skel, it.mesh.bindMatrix);
-  return { H, k, skinned: m, live: null };
+  return { H, k, skinned: m, live: null, rung };
 }
 /** A rung's pieces on the live cloth (its mesh's places and normals, in its parent's space), placed again this frame. */
 function liveOn(it, R) {
@@ -399,7 +411,7 @@ function liveOn(it, R) {
     for (const [s, c, m] of R.H.groups) g.addGroup(s, c, m);
     const m = new THREE.Mesh(g, fastenMaterials());
     m.frustumCulled = false;
-    m.castShadow = false;
+    m.castShadow = FASTEN.rungs.shadow?.includes(R.rung) ?? false;
     m.receiveShadow = true;
     m.matrixAutoUpdate = false;
     m.name = 'clothFastenLive:' + it.g.t;
