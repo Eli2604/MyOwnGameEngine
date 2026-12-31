@@ -1749,10 +1749,17 @@ The field: [A corn field](world/terrain-and-vegetation.md#a-corn-field). Numbers
   place can fall back ("by the town", the nearest dry land): the step says which, and does not fail. (geoCast.js findSpots)
 - **The townsfolk are groups, not the city's crowd system**: two neutral groups (a patrol round the town, a crowd on the
   quay), not FEAT-26's crowds; no shops, homes or schedules. (movieScene.groups.json)
-- **The penguin and the goose are drawn on the gull's figure**: their builds (stand, tail, legs) reshape it and their
-  coats colour it, but the wings are a gull's (a penguin's flippers are folded gull wings) and the faces the gull's.
-  Their library entries are data only (coats, feather tracts): no mesh, rig or picture of their own yet (the lead bakes
-  the pictures). (src/files/rules/birds.json, creatures/birds/penguin, goose)
+- **The penguin's and the goose's bodies are the birds' parts** (WP-SEABIRDS: each its own figure now): made with the
+  birds' old builder, so their necks are one fixed curve turned at its root (a goose's does not bend along its length:
+  grazing and preening turn it whole, its preen not reaching round to its wing as a goose's would), the face's white band
+  is patches on the head, not painted feathers, and the feet are not planted (no IK, as the other birds'). Their library
+  pictures are not baked yet (the lead's bake). (scripts/creatureFigures/makeSeabirds.mjs, bodies/seabirds.body.json)
+- **The penguin's dive is drawn, not simulated**: the sim floats it at the surface as a duck (sim/animals.js floatOn);
+  the renderer draws it under, porpoising, while it swims. It does not dive deep, hunt or hold its breath, and its body
+  under the water is not hidden by it any more than a duck's feet are. Its belly slide is by its seed when it runs, on
+  any ground (not only snow or ice). (render/animals.js poseSeabird, birds.json dive, slide)
+- **The baked meshes' colours are about**: the penguin's and the goose's object.glb (what the editor and the picture
+  show) colour its feathered parts by their coat's base and belly, not by the feathers' shader. (seabirdObject.mjs)
 - **Chickens and penguins are no flying group species**: GROUP_SPECIES' `flies` is now false for grounded birds,
   so a chicken group keeps to the ground (it already did in the bird life). (src/ai/groups.js)
 - **Members crossing zones go into a parked world**: a group member walking past the edge is handed to the neighbour's

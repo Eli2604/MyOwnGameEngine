@@ -1,0 +1,35 @@
+{
+  "about": "WP-SEABIRDS (FEAT-475): the gentoo penguin's and the upland goose's bodies of their own, made by scripts/creatureFigures/makeSeabirds.mjs with the birds' old builder (render/animals.js at c380a42c^, as makeBirds.mjs makes the others) taught what it did not know of them. build: the bird's build as render/animals.js BUILDS (× its length L; the wing's chords arm, hand and its taper tipK, the tail, the beak, the legs, the head, its stand and its folded wing's turn), and what is new: body the body's egg radii [x, y, z] (the others' 0.11, 0.105, 0.27), egg how it is drawn in behind and in front [rear, front] (the others' 0.35, 0.05: a negative front a spindle), neckAt and headAt the neck's root in the body and the head's centre in the neck [y, z], headK the head's egg [x, y, z] × head, tailAt [y, z], shoulderAt and hipAt [x, y, z] (the legs set far back: the penguin's), flipper: a penguin's wing (flat, stiff, its panels 'flipper' drawn: no flight feathers, no feather cards, no digits; its turn hanging at its side: fold, from flipperHang), headCards false: no feather cards on the head (a penguin's sleek head, its white band drawn). neck: its tube from the body to the head (pts × L in the neck's frame, r × L at each), drawn in the head's feathers. bill: a goose's broad flat bill (w, h: its section × beakR; tip: its end's radius × beakR, a blunt end), nail: the hard nail on its tip ([x, y, z] × beakR along it, r × beakR, colour × the beak's), ridge: a penguin's dark culmen along the top (r × beakR, colour linear). patches: the face's markings on the head ([x, y, z] and r × the head's radius, turn rad, colour a coat key or linear), mirrored. webs: the web between the front toes (colour × the legs').",
+  "species": {
+    "penguin": {
+      "build": {
+        "arm": 0.13, "hand": 0.11, "tipK": 0.8, "tail": 0.09, "tailW": 0.12, "beak": 0.075, "beakR": 0.017, "hook": 0.12, "legs": 0.05, "head": 0.085, "stand": -1.25,
+        "tailUp": -0.2, "flipper": true, "headCards": false,
+        "body": [0.17, 0.16, 0.33], "egg": [0.35, -0.3],
+        "neckAt": [0.03, 0.26], "headAt": [0.02, 0.075], "headK": [0.92, 0.95, 1.2],
+        "tailAt": [0.02, -0.31], "shoulderAt": [0.15, 0.05, 0.17], "hipAt": [0.07, -0.05, -0.26]
+      },
+      "flipperHang": { "out": [0.25, 0, -1] },
+      "neck": { "pts": [[0, -0.015, -0.07], [0, -0.005, -0.01], [0, 0.012, 0.045]], "r": [0.11, 0.092, 0.074] },
+      "ridge": { "r": 0.42, "up": 0.5, "colour": [0.015, 0.015, 0.018] },
+      "patches": [
+        { "at": [0.62, 0.55, 0.28], "r": [0.3, 0.2, 0.38], "turn": [0, 0, -0.65], "colour": "belly" },
+        { "at": [0, 0.93, 0.22], "r": [0.55, 0.12, 0.2], "turn": [0, 0, 0], "colour": "belly", "one": true }
+      ],
+      "webs": { "colour": 0.9 }
+    },
+    "goose": {
+      "build": {
+        "arm": 0.3, "hand": 0.28, "tipK": 0.75, "tail": 0.2, "tailW": 0.2, "beak": 0.065, "beakR": 0.024, "hook": 0, "legs": 0.13, "head": 0.06, "stand": -0.3,
+        "fold": [-0.75, 1.25, 0.3],
+        "body": [0.14, 0.13, 0.28], "egg": [0.3, 0.05],
+        "neckAt": [0.05, 0.22], "headAt": [0.27, 0.11], "headK": [0.85, 0.95, 1.25],
+        "tailAt": [0.03, -0.25], "shoulderAt": [0.1, 0.07, 0.1], "hipAt": [0.05, -0.09, -0.02]
+      },
+      "neck": { "pts": [[0, -0.02, -0.05], [0, 0.07, 0.05], [0, 0.17, 0.06], [0, 0.26, 0.1]], "r": [0.08, 0.05, 0.042, 0.04] },
+      "bill": { "w": 1.25, "h": 0.55, "tip": 0.6 },
+      "nail": { "at": [0, 0.22, 0.93], "r": [0.5, 0.25, 0.4], "colour": 0.45 },
+      "webs": { "colour": 0.9 }
+    }
+  }
+}

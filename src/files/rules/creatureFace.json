@@ -595,6 +595,8 @@
       "beak": { "nares": { "at": [0.55, 0.3, -0.35], "slit": [0.1, 0.42] } }
     },
     "mallard": { "as": "bird", "eye": { "colour": null, "aim": [1.25, 0.08] }, "beak": { "nares": { "at": [0.5, 0.45, -0.55], "slit": [0.12, 0.3] } } },
+    "penguin": { "as": "bird", "eye": { "colour": [0.09, 0.05, 0.03], "aim": [1.15, 0.1], "w": 0.3, "ring": { "r": 0.16, "colour": [0.78, 0.78, 0.76], "rough": 0.6 } }, "beak": { "nares": { "at": [0.5, 0.4, -0.6], "slit": [0.1, 0.32] } } },
+    "goose": { "as": "bird", "eye": { "colour": [0.04, 0.025, 0.015], "aim": [1.2, 0.08] }, "beak": { "nares": { "at": [0.45, 0.5, -0.5], "slit": [0.12, 0.3] } } },
     "pigeon": {
       "as": "bird",
       "eye": { "colour": null, "aim": [1.35, 0.05], "w": 0.28, "ring": { "r": 0.3, "colour": [0.42, 0.34, 0.34], "rough": 0.7 } },

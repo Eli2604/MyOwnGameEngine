@@ -7663,16 +7663,26 @@
   {
    "id": "creatures/birds/penguin",
    "name": "Gentoo penguin",
-   "rev": 1,
-   "savedAt": "2026-12-31T12:00:00.000Z",
-   "files": []
+   "rev": 2,
+   "savedAt": "2027-01-01T12:00:00.000Z",
+   "files": [
+    "object.glb",
+    "figure.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
   },
   {
    "id": "creatures/birds/goose",
    "name": "Upland goose",
-   "rev": 1,
-   "savedAt": "2026-12-31T12:00:00.000Z",
-   "files": []
+   "rev": 2,
+   "savedAt": "2027-01-01T12:00:00.000Z",
+   "files": [
+    "object.glb",
+    "figure.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
   },
   {
    "id": "ships/parts/gun-deck-lantern",

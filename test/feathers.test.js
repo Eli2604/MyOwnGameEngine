@@ -117,6 +117,8 @@ test('plumage by species, sex and the winter', () => {
 test('the layout: primaries, secondaries, tertials, coverts, the tail, the contour feathers and down; the contour by the tier', () => {
   for (const sp of BIRDS) {
     const F = buildAnimal(sp, undefined, 1);
+    // (a penguin's flippers carry no flight feathers: test/seabirds.test.js)
+    if (F.B.flipper) continue;
     const cards = featherLayout(sp, F.B, F.L, F.half, 1);
     const n = featherCounts(sp);
     const count = (k) => cards.filter((c) => c.kind === k).length;
@@ -251,6 +253,8 @@ test('FQ the ladder: the small feathers, the barbs and shells on the nearest few
 test('FQ the layout: the small coverts over the arm, the underwing coverts face down, the head and the neck feathered; coverts never round', () => {
   for (const sp of BIRDS) {
     const F = buildAnimal(sp, undefined, 1);
+    // (a penguin's flippers and sleek head carry none of these: test/seabirds.test.js)
+    if (F.B.flipper) continue;
     const base = featherLayout(sp, F.B, F.L, F.half, 1, false);
     const cards = featherLayout(sp, F.B, F.L, F.half, 1, true);
     assert.ok(cards.length > base.length + 60 && cards.length <= MAX_CARDS, `${sp}: ${base.length} -> ${cards.length}`);

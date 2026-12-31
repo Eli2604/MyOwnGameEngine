@@ -1076,7 +1076,7 @@ function featherMaterial(pl, part, { L = 0.4, span0 = 0, spanK = 1, fold = 0 } =
     uHeadC: { value: new THREE.Color(...(pl.feathers?.head ?? pl.base)) },
     uHeadT: { value: new THREE.Color(...(pl.feathers?.throat ?? pl.belly)) },
   };
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: pl.pattern === 10 ? 0.5 : 0.85, side: merged || (part >= 1 && part <= 3) ? THREE.DoubleSide : THREE.FrontSide });
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: pl.pattern === 10 || pl.pattern === 14 ? 0.5 : 0.85, side: merged || (part >= 1 && part <= 3) ? THREE.DoubleSide : THREE.FrontSide });
   m.userData.U = U;
   m.userData.feather = { pl, part, L, span0, spanK };
   patchShader(m, 'animals:1139', (sh) => {
@@ -1110,10 +1110,15 @@ float fh2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); 
     float covert = uPart < 1.5 ? 0.42 : 0.36;
     // the flight feathers' tips, rounded; the hand's outer ones notched apart (its fingers)
     float notch = (uPart > 1.5 && u > 0.78 && uPattern != 12.0) ? 0.3 : 0.045;
-    if (v > covert && v > 1.0 - notch * (2.0 * f - 1.0) * (2.0 * f - 1.0)) discard;
+    // (a penguin's flipper, WP-SEABIRDS: flat and stiff, no flight feathers, so no tips cut and no cards for them)
+    bool flipper = uPattern > 13.5 && uPattern < 14.5;
+    if (!flipper && v > covert && v > 1.0 - notch * (2.0 * f - 1.0) * (2.0 * f - 1.0)) discard;
     // (its flight feathers drawn as cards close up: render/feathers.js)
-    if (uFx.x > 0.5 && v > covert + 0.04) discard;
-    if (v < covert) {
+    if (!flipper && uFx.x > 0.5 && v > covert + 0.04) discard;
+    if (flipper) {
+      // (its scale-like small feathers, all over it)
+      shade = 0.9 + 0.1 * fh2(floor(vec2(vFU.x * 46.0, v * 16.0)));
+    } else if (v < covert) {
       // the coverts: rows of small feathers, each row half a feather on
       float rv = v / covert * 3.0;
       float row = floor(rv);
@@ -1139,7 +1144,7 @@ float fh2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); 
       c = top ? uBase : uBelly * 1.15;
       if (top && uPart < 1.5 && ((v > 0.5 && v < 0.58) || (v > 0.68 && v < 0.77))) c = uStripe;
       if (uPart > 1.5) c = mix(c * 0.78, uStripe, smoothstep(0.75, 0.92, v) * (top ? 0.9 : 0.5));
-    } else {
+    } else if (uPattern < 13.5) {
       // a buzzard: brown above, its feathers edged paler; below pale, the dark wrist, the barred flight feathers, the dark trailing edge
       // (each feather a little its own shade: by its row and place in it, as the scallops are, not a grid of cells)
       if (top) {
@@ -1155,6 +1160,13 @@ float fh2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); 
         if (u > 0.85) c = mix(c, uStripe, 0.7);
         else c = mix(c, uBase, smoothstep(0.4, 0.1, v) * 0.5 * step(0.5, fh2(floor(vec2(vFU.x * 30.0, v * 12.0)))));
       }
+    } else if (flipper) {
+      // a penguin's flipper (WP-SEABIRDS): black outside, a thin white trailing edge; white inside, its tip and leading edge dark
+      c = top ? mix(uBase, uBelly, 0.85 * smoothstep(0.84, 0.92, v)) : mix(uBelly, uBase, max(smoothstep(0.82, 0.95, u), 0.8 * smoothstep(0.14, 0.02, v)));
+    } else {
+      // a goose's wing (WP-SEABIRDS): the forewing's coverts white, the flight feathers dark (the arm's a dark speculum), white beneath with dark tips
+      if (top) c = v < covert ? uBelly : uStripe * (uPart < 1.5 ? 1.3 : 1.0);
+      else c = v < covert ? uBelly : mix(uBelly, uStripe, 0.35 + 0.5 * smoothstep(0.7, 0.95, u));
     }
   } else if (uPart > 2.5 && uPart < 3.5) {
     // the tail: a fan of feathers, their tips rounded
@@ -1165,7 +1177,9 @@ float fh2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); 
     if (uPattern < 10.5) c = uBase;
     else if (uPattern < 11.5) c = uBelly;
     else if (uPattern < 12.5) c = mix(uBase * 0.9, uStripe, smoothstep(0.78, 0.84, vFU.y));
-    else c = mix(top ? uBase * 1.15 : uMane, uStripe, step(0.62, fract(vFU.y * 9.0)) * 0.6);
+    else if (uPattern < 13.5) c = mix(top ? uBase * 1.15 : uMane, uStripe, step(0.62, fract(vFU.y * 9.0)) * 0.6);
+    else if (uPattern < 14.5) c = uBase;
+    else c = uStripe;
   } else {
     // the body and the head: small scallops, paler underneath
     vec3 P = vFP / uL;
@@ -1182,10 +1196,25 @@ float fh2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); 
       // the sheen on the neck: green, purple by how it is seen
       float neck = uPart > 3.5 ? smoothstep(0.0, -0.06, P.y) : smoothstep(0.12, 0.2, P.z);
       c = mix(c, mix(uMane, vec3(0.45, 0.25, 0.5), 0.5 + 0.5 * sin(P.x * 40.0 + P.y * 30.0)), neck * 0.75);
-    } else {
+    } else if (uPattern < 13.5) {
       c = mix(uBase, uBelly, under);
       if (under > 0.3) c = mix(c, uStripe, 0.5 * step(0.6, fract(P.x * 50.0 + fh2(floor(P.zz * 30.0)) )) * smoothstep(0.0, 0.2, P.z + 0.1));
       c = mix(c, uMane, smoothstep(0.03, 0.0, abs(P.z - 0.1)) * under);
+    } else if (uPattern < 14.5) {
+      // a penguin (WP-SEABIRDS): its head and neck black (the white band over its crown the figure's own), its back black,
+      // its front white, the line between them sharp along the flank; the throat's black over the top of the chest; sleek
+      shade = mix(1.0, shade, 0.4);
+      c = uPart > 3.5 ? uBase : mix(uBase, uBelly, smoothstep(0.06, -0.1, N.y) * smoothstep(0.22, 0.16, P.z));
+    } else {
+      // a goose (WP-SEABIRDS): its head and neck its coat's mane (a gander's white, a goose's rufous) down over the breast's
+      // front, its back the base, below paler, the breast and flanks finely barred dark
+      if (uPart > 3.5) c = uMane;
+      else {
+        c = mix(uBase, uBelly, smoothstep(-0.1, -0.5, N.y));
+        float bar = step(0.62, fract(P.z * 55.0 + 0.3 * sin(P.x * 40.0)));
+        c = mix(c, uStripe, 0.5 * bar * smoothstep(0.5, -0.2, N.y));
+        c = mix(c, uMane, 0.8 * smoothstep(0.17, 0.24, P.z));
+      }
     }
     // (its head under the feather cards close up: their colours, so no gap between them shows another)
     if (uPart > 3.5 && uFx.x > 0.5) c = mix(uHeadT, uHeadC, smoothstep(-0.35, 0.35, N.y - 0.5 * N.z));
@@ -1246,8 +1275,9 @@ const BUILDS = {
   chicken: { arm: 0.36, hand: 0.3, tipK: 0.35, tail: 0.3, tailW: 0.16, beak: 0.05, beakR: 0.02, hook: 0.2, legs: 0.2, head: 0.07, stand: -0.15, fold: [-0.3, 1.3, 0.3], tailUp: 0.9, comb: true },
 };
 
-/** The 📦 library object whose figure.glb a bird's body is (render/partFigures.js; FEAT-200, PLAN3 GY). */
-export const birdFigureId = (sp) => libraryId(SPECIES[sp]?.figure ?? sp);
+/** The 📦 library object whose figure.glb a bird's body is (render/partFigures.js; FEAT-200, PLAN3 GY): another species' figure
+ * (birds.json figure: the magpie's the crow's), else its own entry (birds.json entry: the penguin's and the goose's, WP-SEABIRDS), else by its name. */
+export const birdFigureId = (sp) => (SPECIES[sp]?.figure ? birdFigureId(SPECIES[sp].figure) : libraryId(SPECIES[sp]?.entry ?? sp));
 
 /** The species whose figure a bird's body is (its own; a magpie the crow's, a mallard the gull's: WP-BIRDS3, birds.json figure). */
 const figureSpecies = (sp) => (SPECIES[sp]?.figure && SPECIES[SPECIES[sp].figure] ? SPECIES[sp].figure : sp);
@@ -1304,8 +1334,7 @@ function buildBird(sp, coatName, size, a = null) {
   birdBones(F);
   // (WP-ANIMALHEADS3: its face close up: its eyes' iris under a cornea, its round pupils by the light, its eye ring and
   // nictitating membrane, its beak's nares and cere, a bird of prey's brow ridge; at the close rungs only: render/creatureFace.js)
-  // (a bird with no face of its own in the rules wears the one its species names, birds.json face: the penguin and the goose
-  // the gull's, WP-FALKLANDS2)
+  // (a bird with no face of its own in the rules wears the one its species names, birds.json face)
   closeCreatureFace(F, S.face ?? sp);
   // (its toes and its wings' digits from its rig file's tables: the toes' meshes and the alula skinned to them, the major
   // digit on the feather rays: render/creatureDigits.js, WP-CREATUREDIGITS)
@@ -1391,9 +1420,15 @@ function poseBird(F, a, t, dt) {
   body.rotation.set(0, 0, 0);
   neck.rotation.set(0, 0, 0);
   head.rotation.set(0, 0, 0);
-  head.position.set(0, 0.05 * L, 0.05 * L);
+  // (its head where its figure has it: at the end of a goose's long neck, WP-SEABIRDS; the others' 0.05, 0.05)
+  head.position.set(0, (B.headAt?.[0] ?? 0.05) * L, (B.headAt?.[1] ?? 0.05) * L);
   tail.rotation.set(0, 0, 0);
   tail.scale.set(1, 1, F.tailK ?? 1);
+  // (WP-SEABIRDS: its kind's own moves, birds.json: a penguin's waddle, belly slide and dive, a goose's waddle and grazing
+  // neck; the finer of them at its close rungs only, fineRung)
+  const Sp = SPECIES[a.species];
+  const fine = (F.lodRung ?? 0) <= (Sp?.fineRung ?? -1);
+  F.flipperPosed = false;
   for (const l of legs) (l.hip.rotation.x = 0), (l.foot.rotation.x = 0);
   F.preen = null;
   let fold = !air;
@@ -1427,6 +1462,8 @@ function poseBird(F, a, t, dt) {
     }
     if (anim === 'takeoff') for (const l of legs) l.hip.rotation.x = 0.5;
     neck.rotation.x = 0.1;
+    // (a goose's long neck stretched out ahead in flight, its head level)
+    if (Sp?.flightNeck) (neck.rotation.x = Sp.flightNeck), (head.rotation.x = -Sp.flightNeck);
   } else {
     // on the ground (on its perch): upright by its build, the wings folded along its back
     body.rotation.x = B.stand;
@@ -1444,6 +1481,25 @@ function poseBird(F, a, t, dt) {
         const h = Math.max(0, Math.sin(TAU * F.hopPh));
         body.position.y += 0.12 * L * h;
         for (const l of legs) l.hip.rotation.x += 0.4 * h;
+      } else if (Sp?.waddle) {
+        // a waddle (WP-SEABIRDS): short steps, the body rocked from foot to foot about the way it faces (its stand's lean
+        // taken out: a penguin upright rocks about its own length), lifted a little at each step; close up the lifted foot's
+        // toes raised, the head held level against the rock, a goose's neck pumped
+        const Wd = Sp.waddle;
+        F.walkPh = ((F.walkPh ?? 0) + (v * dt) / (Wd.stride * L + 0.04)) % 1;
+        const g = TAU * F.walkPh, sg = Math.sin(g);
+        legs[0].hip.rotation.x += Wd.step * sg;
+        legs[1].hip.rotation.x -= Wd.step * sg;
+        body.rotation.y = Wd.sway * Math.sin(B.stand) * sg;
+        body.rotation.z = Wd.sway * Math.cos(B.stand) * sg;
+        body.position.y += Wd.lift * L * Math.abs(Math.cos(g));
+        if (v > Sp.gaits.trot && Wd.lean) body.rotation.x += Wd.lean;
+        if (Wd.neck) head.position.z += Wd.neck * L * Math.sin(g * 2);
+        if (fine) {
+          legs[0].foot.rotation.x = Wd.feet * Math.max(0, sg);
+          legs[1].foot.rotation.x = Wd.feet * Math.max(0, -sg);
+          head.rotation.z = -Wd.sway * sg;
+        }
       } else {
         // the steps: one foot then the other; a pigeon's head jerked on and held at each step
         F.walkPh = ((F.walkPh ?? 0) + (v * dt) / (0.22 * L + 0.04)) % 1;
@@ -1460,8 +1516,17 @@ function poseBird(F, a, t, dt) {
         // head down to the ground and back, a peck at a time
         const k = Math.max(0, Math.sin(t * 5 + (a.seed ?? 0) * 9));
         body.rotation.x = B.stand * 0.3 + 0.35 * k;
-        neck.rotation.x = 0.9 * k;
-        head.rotation.x = 0.4 * k;
+        // (an upright bird bows from its stand, its feet kept on the ground: a penguin's, birds.json peck.bow)
+        const bow = Sp?.peck?.bow;
+        if (bow != null) {
+          const hp = legs[0].hip.position, th = B.stand + bow * k;
+          body.rotation.x = th;
+          body.position.y -= hp.y * Math.cos(th) - hp.z * Math.sin(th) - (hp.y * Math.cos(B.stand) - hp.z * Math.sin(B.stand));
+          for (const l of legs) l.hip.rotation.x = -th;
+        }
+        // (a goose's long neck down to the grass, its bill to it: birds.json peck)
+        neck.rotation.x = (Sp?.peck?.neck ?? 0.9) * k;
+        head.rotation.x = (Sp?.peck?.head ?? 0.4) * k;
         break;
       }
       case 'preen': {
@@ -1497,7 +1562,9 @@ function poseBird(F, a, t, dt) {
     legs[0].hip.rotation.x = 1.1 + 0.45 * pad;
     legs[1].hip.rotation.x = 1.1 - 0.45 * pad;
   }
-  if (fold)
+  // a penguin's own moves (WP-SEABIRDS): its flippers at its sides, out as it waddles and runs; a belly slide; a dive
+  if (B.flipper && !air) poseSeabird(F, a, Sp, t, dt, fine);
+  if (fold && !F.flipperPosed)
     for (const w of wings) {
       const s = w.sgn;
       // (along its back and flank: the arm drawn in, the feathers stacked, the hand back over the rump)
@@ -1509,8 +1576,7 @@ function poseBird(F, a, t, dt) {
       for (const m of w.mats) m.userData.U.uFold.value = 1;
     }
   // poultry running: the wings half open, flapping (PLAN3 FK)
-  const Sp = SPECIES[a.species];
-  if (!air && Sp?.grounded && (a.speed ?? 0) > Sp.gaits.trot)
+  if (!air && Sp?.grounded && !B.flipper && (a.speed ?? 0) > Sp.gaits.trot)
     for (const w of wings) {
       const s = w.sgn, fl = Math.sin(t * 17 + (a.seed ?? 0) * 5);
       w.shoulder.rotation.set(0.15, s * 0.35, s * (0.35 + 0.55 * fl));
@@ -1520,6 +1586,88 @@ function poseBird(F, a, t, dt) {
       w.hand.rotation.set(0, s * 0.35, s * 0.3 * Math.sin(t * 17 - 0.7));
       for (const m of w.mats) m.userData.U.uFold.value = 0;
     }
+}
+
+const _fd = new THREE.Vector3(), _fc = new THREE.Vector3(), _fx = new THREE.Vector3(), _fy = new THREE.Vector3(), _fz = new THREE.Vector3(), _fm = new THREE.Matrix4();
+const _down = new THREE.Vector3(), _rear = new THREE.Vector3();
+/**
+ * A flipper's turn (WP-SEABIRDS): its span out from hanging along down (out rad: 0 down, π/2 straight out to its side),
+ * swung toward rear (swing rad), its leading edge forward (its chord along rear) turned about its span by twist; down and
+ * rear in the body's frame. Its arm and hand straight and flat: a stiff flipper.
+ */
+function poseFlipper(w, out, swing, twist, down, rear) {
+  const s = w.sgn;
+  _fd.set(s * Math.sin(out) * Math.cos(swing), 0, 0).addScaledVector(down, Math.cos(out) * Math.cos(swing)).addScaledVector(rear, Math.sin(swing)).normalize();
+  _fc.copy(rear).addScaledVector(_fd, -rear.dot(_fd)).normalize();
+  // (turned about its span: the right one the other way, mirrored)
+  const tw = s * twist;
+  _fz.crossVectors(_fd, _fc).multiplyScalar(Math.sin(tw)).addScaledVector(_fc, Math.cos(tw)).negate();
+  _fx.copy(_fd).multiplyScalar(s);
+  _fy.crossVectors(_fz, _fx);
+  w.shoulder.quaternion.setFromRotationMatrix(_fm.makeBasis(_fx, _fy, _fz));
+  w.arm.scale.set(1, 1, 1);
+  w.handM.scale.z = 1;
+  w.hand.position.x = s * w.aLen;
+  w.hand.rotation.set(0, 0, 0);
+  for (const m of w.mats) m.userData.U.uFold.value = 0;
+}
+/** The way a penguin slides on its belly when it runs (by its seed: a share of a colony). */
+const slides = (a, Sp) => !!Sp.slide && (Math.abs(Math.sin((a.seed ?? 0.37) * 7919.3)) * 1e4) % 1 < Sp.slide.share;
+/**
+ * A penguin on the ground or in the water (WP-SEABIRDS; birds.json flipper, slide, dive): standing, its flippers hanging
+ * at its sides a little out; waddling, held out and swinging against its rock; running, out wide (or, a share of them, a
+ * belly slide: on its belly, its flippers pushing and its feet kicking, its head up); swimming under, level, porpoising,
+ * its flippers beating as wings (turned through the stroke close up), its feet trailing.
+ */
+function poseSeabird(F, a, Sp, t, dt, fine) {
+  const { body, neck, head, tail, wings, legs, L, B } = F;
+  const v = a.speed ?? 0, Fl = Sp.flipper;
+  F.flipperPosed = true;
+  if (a.swimming) {
+    const D = Sp.dive;
+    if (!D || v < D.from) {
+      // afloat, resting: its flippers at its sides
+      _down.set(0, 0, -1), _rear.set(0, 1, 0);
+      for (const w of wings) poseFlipper(w, Fl.hang, 0, 0, _down, _rear);
+      return;
+    }
+    // under: level, porpoising (deeper, then up to the surface), its flippers beating up and down as wings
+    const pp = Math.sin(TAU * D.porpoiseHz * t + (a.seed ?? 0) * 7);
+    body.position.y = F.rest.bodyY * BIRD_SWIM.bodyK - D.depth * L * (0.5 + 0.5 * pp);
+    body.rotation.set(-D.pitch * Math.cos(TAU * D.porpoiseHz * t + (a.seed ?? 0) * 7), 0, 0);
+    head.rotation.set(0, 0, 0);
+    head.position.z = (B.headAt?.[1] ?? 0.05) * L;
+    neck.rotation.set(0, 0, 0);
+    tail.rotation.x = 0;
+    F.swimPh = ((F.swimPh ?? 0) + D.hz * dt) % 1;
+    const ph = TAU * F.swimPh;
+    _down.set(0, -1, 0), _rear.set(0, 0, -1);
+    for (const w of wings) poseFlipper(w, Math.PI / 2 - D.beat * Math.sin(ph), D.sweep, fine ? D.twist * Math.cos(ph) : 0, _down, _rear);
+    for (const l of legs) (l.hip.rotation.x = 1.4), (l.foot.rotation.x = 0.6);
+    return;
+  }
+  const run = v > Sp.gaits.trot;
+  if (run && slides(a, Sp)) {
+    // a belly slide: on its belly (its egg's depth under it), level; its flippers pushing back, its feet kicking behind
+    const S = Sp.slide, ph = TAU * S.hz * t + (a.seed ?? 0) * 5;
+    body.position.y = (B.body?.[1] ?? 0.105) * L;
+    body.rotation.set(0, 0, 0);
+    neck.rotation.set(-S.head * 0.5, 0, 0);
+    head.rotation.set(-S.head * 0.5, 0, 0);
+    tail.rotation.x = 0.1;
+    legs[0].hip.rotation.x = 1.4 + S.kick * Math.sin(ph);
+    legs[1].hip.rotation.x = 1.4 - S.kick * Math.sin(ph);
+    for (const l of legs) l.foot.rotation.x = 0.6;
+    _down.set(0, -1, 0), _rear.set(0, 0, -1);
+    for (const w of wings) poseFlipper(w, Math.PI / 2 - 0.35, S.push * (0.5 + 0.5 * Math.sin(ph)), 0, _down, _rear);
+    return;
+  }
+  // on its feet: upright, its flippers at its sides (the body's way down along it, its back behind it)
+  const walking = F.stepGait != null;
+  const out = run ? Fl.run : walking ? Fl.walk : Fl.hang;
+  const sw = walking ? Fl.swing * Math.sin(TAU * (F.walkPh ?? 0)) : 0;
+  _down.set(0, 0, -1), _rear.set(0, 1, 0);
+  for (const w of wings) poseFlipper(w, out + (fine && walking ? 0.5 * Fl.swing * w.sgn * Math.sin(TAU * (F.walkPh ?? 0)) : 0), sw, fine ? Fl.twist * (run ? 1 : 0.4) : 0, _down, _rear);
 }
 
 /** The bodies of these species read from their files (the hoofed: render/beasts.js; of parts: PARTS_FIGURES). → Promise. */

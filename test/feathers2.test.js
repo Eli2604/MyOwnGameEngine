@@ -18,7 +18,8 @@ const BIRDS = Object.keys(SPECIES).filter((k) => SPECIES[k].kind === 'bird' && !
 const egg = (p, c, R) => Math.hypot((p[0] - c[0]) / R[0], (p[1] - c[1]) / R[1], (p[2] - c[2]) / R[2]);
 const layoutOf = (sp) => {
   const F = buildAnimal(sp, undefined, 1);
-  const geo = { neckAt: F.neck.position.toArray() };
+  // (the head and the body where its figure has them: a goose's head up its long neck, its own egg, WP-SEABIRDS)
+  const geo = { neckAt: F.neck.position.toArray(), headAt: F.head.position.toArray(), headK: F.B.headK, bodyR: F.B.body?.map((v) => v * F.L) };
   return { F, geo, cards: featherLayout(sp, F.B, F.L, F.half, 1, true, null, geo) };
 };
 
@@ -122,6 +123,8 @@ test('the jitter: each feather its own within its key\u2019s ranges, by the bird
 test('the crown\u2019s stray feathers: no neck feather rooted inside the head, each laid back down the nape to the body', () => {
   for (const sp of BIRDS) {
     const { F, geo, cards } = layoutOf(sp);
+    // (a penguin's sleek head and neck carry no cards: test/seabirds.test.js)
+    if (F.B.headCards === false) continue;
     const hr = F.B.head * F.L;
     const nk = neckOf(F.L, hr, geo);
     const neck = cards.filter((c) => c.bone === 'neck');

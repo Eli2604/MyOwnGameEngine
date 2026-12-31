@@ -79,8 +79,8 @@ The animals by climate: subpolar (the Falklands) sheep with sheepdogs, horses, a
 upland geese on the pasture and gulls by the coast; tropical (Fiji) village dogs, chickens, goats; temperate sheep,
 cattle, horses. The penguin and the goose are bird species of src/files/rules/birds.json (`penguin`: grounded, never
 perching, often in the water; `goose`: flies, swims, a gander's and a goose's coat), with library entries
-`creatures/birds/penguin` and `creatures/birds/goose` (their coats and feather tracts: data only, drawn on the gull's
-figure, rebuilt by `build`; see [animal life](../creatures/animal-life.md)).
+`creatures/birds/penguin` and `creatures/birds/goose` (their coats and feather tracts, and since WP-SEABIRDS each its own
+body: figure, mesh and levels; see [animal life](../creatures/animal-life.md#the-gentoo-penguin-and-the-upland-goose)).
 
 ## The start aboard the ferry
 

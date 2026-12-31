@@ -163,7 +163,8 @@ test('the renderer: its cards by tract, sized and coloured by the entry, darkene
     const T = tractsFor(normalizeTracts(raw), F.coat);
     const cards = featherLayout(sp, F.B, F.L, F.half, 1, true, T);
     // the tract's cards to its entry's mean length (× its length)
-    for (const t of ['primaries', 'secondaries', 'tail', 'back']) {
+    // (a penguin's flippers carry no flight feathers: test/seabirds.test.js)
+    for (const t of F.B.flipper ? ['tail', 'back'] : ['primaries', 'secondaries', 'tail', 'back']) {
       const list = cards.filter((c) => c.tract === t && !c.under && !c.small);
       const ml = list.reduce((a, c) => a + c.len, 0) / list.length;
       assert.ok(Math.abs(ml - T[t].len * F.L) < 1e-6, `${sp} ${t}`);
@@ -174,12 +175,12 @@ test('the renderer: its cards by tract, sized and coloured by the entry, darkene
       const ix = cards.map((c, i) => i).filter((i) => tractOfCard(cards[i]) === k);
       return ix.reduce((a, i) => a + occ[w][i], 0) / ix.length;
     };
-    assert.ok(mean('secondaries', 'folded') > mean('coverts', 'folded'), `${sp}: secondaries under the coverts`);
+    if (!F.B.flipper) assert.ok(mean('secondaries', 'folded') > mean('coverts', 'folded'), `${sp}: secondaries under the coverts`);
     // the down under all; the head's none
     cards.forEach((c, i) => c.region === 'head' && assert.equal(occ.folded[i], 0));
     // the entry's colour as the card's: the default coat's own (the entry written from it)
     const pl = plumageOf(sp, F.coat, COATS[F.coat]);
-    const c = cards.find((x) => x.tract === 'primaries');
+    const c = cards.find((x) => x.tract === (F.B.flipper ? 'back' : 'primaries'));
     assert.ok(cardColours(pl, c).top.every(Number.isFinite));
     assert.ok(TRACT_PLUMAGE.primaries in pl.feathers);
   }
