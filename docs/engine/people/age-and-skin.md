@@ -399,7 +399,10 @@ Code that assumed the average man's meshes broke in four places; fixed where the
 - **His bare set under his clothes** (operator/rig.js setBare, operator/clothFigure.js bareOn): a blank person's kit takes
   his shemagh off, and when the seaman's bare set came in after his garments, it replaced the bare body under them (his
   armour 5 cm off his heavy body). Now it becomes the base the bare body is put over again; bareOn builds his set over his
-  own (a prototype, not a copy of its own keys), so a bare set's inherited meshes (his weapons, his kit) stay.
+  own (a prototype, not a copy of its own keys), so a bare set's inherited meshes (his weapons, his kit) stay. setBare
+  then settles his cloth at once (cloth.update(0), as a new ClothRig does): bareOn's retake leaves the cloth's mode unset
+  till its next update, and the bare set comes in between frames, so one frame was drawn with his garments neither far
+  nor baked (WP-RUNGSTEADY: test/rungSteady.test.js, the testudo's Legionary far → - → far).
 
 **Tests:** test/handFingers, kitFix2, neckSeam (its figures disposed after each is measured), garmentJoins, armouryDress.
 Two stale expectations brought up to date: test/fabricSkin.test.js (the skin's declaration `float sSSS,sOil;`, WP-AGESKIN)

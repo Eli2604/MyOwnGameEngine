@@ -8462,6 +8462,9 @@ export class OperatorFigure {
       // garments did, his body was the seaman's sculpt, not the bare body his garments and armour were fitted to)
       if (clothed && this.cloth?.bareOn) {
         this.cloth.bareOn();
+        // (his cloth's state settled at once, as a new ClothRig settles it: bareOn takes his meshes again and leaves
+        // its mode unset till his next frame, a frame drawn between with his garments neither far nor baked; WP-RUNGSTEADY)
+        this.cloth.update?.(0);
         if (this.A.clothBase) return;
       }
       if (this.flesh) fleshDetail(this, this.detail);
