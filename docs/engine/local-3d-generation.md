@@ -907,6 +907,50 @@ a guide, the person the blank person shaped and dressed by the picture). Every s
 
 What is left is in [known limitations](known-limitations.md#people).
 
+### The woman's photo again: her skirt, bust, hair, sandals, halter, skin and hands (WP-SCRIPTRUN2)
+
+The second pass on the user's photo (2026-12-31, round 499), from the user's verdict on the first and the lead's notes. The
+photo and every run stay on this machine (`runs/scriptrun2/`); the tests use the gown pictures drawn by code.
+
+- **The lines in her pictures.** Two causes: the subject step's picture drew the Pose Landmarker's points and bones over
+  her photo, and the rigged step drew the skeleton's lines; both now go only to `debug/` (`step04-subject-landmarks.png`,
+  the bones' picture), never into the step's picture or the movie. The diagonal ridges over the tight gown were its
+  wrinkles: the cloth's strain on a gown cut smaller than her (ease -0.1) drew 3-4 px stripes; a cloth that tight is
+  stretched smooth (`garments.json wrinkle.tight`, `clothFigure.js` FIT_WR).
+- **Her legs in the stride.** A long narrow gown walks with a shorter, slower step (`gownWalk`: `garments.json gown.walk`,
+  `clothPattern.js clothGait, gaitOf`; the run's walk at its speed through `pictureSteps.js animationPlan`), and the slit
+  the photo shows is open: the leg comes out of it instead of through the cloth.
+- **Her bust.** Her bust's, under-bust's, waist's and hips' widths read across the clothes class (`pictureSubject.js
+  torsoWidths`, `pictureSubject.json person.torso`) and the made body fitted to them with `sim/measure.js` (`solveSizing` on
+  chest, waist and hips, then her chest's fat for the bust over the under-bust: `fitTorso`; `personFromPicture.mjs
+  torsoFit`). Two checks in the shape step: the bust and hips within 2 cm of the picture's, the bust over the under-bust
+  within 0.03 (the photo's run: 1.09 wanted, 1.082 made; before 0.983).
+- **Her hair.** A long loose wave is no longer drawn as the corkscrew (`hairCards.json curly.minWave`); the ends' colour
+  lifted from the roots' (`segment.hair.tipLift`: the photo's lighter ends, paler than the median pixel), the groom less
+  clumped.
+- **Her sandals.** Thin straps: the sandal's shell cut into bands and a sole (`garments.json gown.heels.straps`,
+  `clothDrape.js`), metallic (glitter) when the foot's straps are light and grey (`pictureSubject.js metalStraps`); her foot
+  pitched over the heel and her hips lifted by it (`rig.js heelStep`, `clothPattern.js heelLift`: pivoted at the ball).
+- **A halter.** A gown's top `halter` (`GOWN_TOPS`): a straight neckline over the bust, thin straps up to the sides of her
+  neck and a cord behind it (`garments.json gown.halter`); read when the strap regions' lines in the dress's colour lean in to
+  the neck (`pictureSubject.js halterRead`, `dress.gown.halter`); the gown test picture draws one.
+- **Her skin.** Fitted as pigments to the photo's skin pixels (body and face classes, their middle lightness:
+  `person.skinSeen`): melanin and blood by the least ΔE (`render/skinPigment.js pigmentFor`, `skin.json pigment.fit`), the
+  figure drawn with them (`looks.skinPigment`); no more the nearest of four tones (too dark and orange).
+- **Her hands.** A calm rest and walk hold the hands at her sides, the fingers along the forearm and loose
+  (`rig.js CALM_HANDS`, the arm solve's `lAl` / `rAl`; `figureDetail.js handPoseOf`: not a fist when calm). The fists
+  were partly a bug: a designed body's hands, once its flesh bake was in, were shaped with the bake's byte normals read as
+  floats and drawn crumpled by 4-5 cm (`handSculpt.js` floatNormals); and the picture's figure is put in her rest at once
+  (no blend from the bind's rifle hold).
+- **The frame rate.** The bench's 554 000 triangles are her body at the close rung (about 3 m from the camera, inside the
+  people's full-detail distance), her long hair's strands and their shadow pass. The runs draw with software WebGL
+  (SwiftShader, `objectThumbs.mjs browserArgs`): 0.3-0.7 fps there is the software rasterizer, not the GPU. The bench now
+  sets the levels of detail from its camera (`tools/personFromPicture.js benchLod`), as the world does.
+
+Checked by `test/scriptRun2.test.js` (the halter's cut and reading, strappy sandals, the gait, a loose wave and lifted ends,
+the pigment fit, the torso fit, calm hands and the tight cloth's wrinkles), `test/gownPicture.test.js` and
+`test/handSculpt.test.js` (a flesh bake's hands shaped as the sculpt's).
+
 ## Left
 
 - **Rigging a generated model** (FEAT-4's second half): a person is rigged ([FEAT-166](../plans/PLAN.md#feat-166), and
@@ -915,14 +959,13 @@ What is left is in [known limitations](known-limitations.md#people).
   UniRig is NVIDIA-only.
 - **Motion capture:** travel (the root's path from the 2D landmarks), foot locking while a foot is down, the
   fingers (MediaPipe's hand model), the face; a webcam live.
-- **A gown from a picture** (WP-GOWN2): her foot pitched over the heel and her lift drawn by the figure (`heelPose` is
-  there, the renderer does not use it yet); a draped bodice read (set by hand only); a train from the front is a
+- **A gown from a picture** (WP-GOWN2): a draped bodice read (set by hand only); a train from the front is a
   guess from the hem's spread; a slit's side from the side view is the near side.
 - **Hair and gown by their classes** (WP-GOWN3): the segmenter's 256 × 256 model sees fine curls as a coarse edge (the
   waves read from it are a floor); a print or two colours in one gown read as its median; the cloth's near rung on the
   bench only (in the world it is by distance as before); **in the walk her shins still pass through the live skirt**
   (it stays on her, but bunches between her legs: the live cloth is tethered to where the CPU skins her, without her
-  flesh's shape, and her capsules are the average man's); the calm rest's elbows a little bent and the hands in fists
-  (the unarmed hand pose); the blank person's body a man's under her hair and gown (her sex not read in the mock run).
+  flesh's shape, and her capsules are the average man's; WP-SCRIPTRUN2: a shorter step and the slit open); the blank
+  person's body a man's under her hair and gown (her sex not read in the mock run).
 - **TRELLIS:** 1024 timed on the 780M; multi-view (several photos) through `/jobs`' multi-image form; an
   assistant tool (`generateModel`) beside the panel.

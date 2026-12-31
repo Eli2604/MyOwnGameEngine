@@ -673,7 +673,8 @@ const pad = (n, d) => String(n).padStart(d, '0');
  * figure's place (m), cam the camera's shift (x × walk.follow), turn its turn (rad), sec how long a frame stands for.
  */
 export function animationPlan(R = RULES, o = {}) {
-  const A = R.animate, W = A.walk ?? { speed: 0, turnSec: 0.5, follow: 0 };
+  // (o.speed: her walk's own pace, a gown's shorter steps slower: sim/clothPattern.js gaitOf, FEAT-495 WP-SCRIPTRUN2)
+  const A = R.animate, W = { ...(A.walk ?? { speed: 0, turnSec: 0.5, follow: 0 }), ...(o.speed > 0 ? { speed: o.speed } : {}) };
   const nt = Math.max(1, A.turntable.views ?? Math.round((A.turntable.sec ?? 4) * A.fps));
   const turnSec = R.movie?.turnSec ?? 1 / A.fps;
   const turntable = Array.from({ length: nt }, (_, i) => ({ name: `turntable-${pad(i + 1, 4)}.png`, turn: r4((2 * Math.PI * i) / nt), clip: 'stand', t: 0, x: 0, cam: 0, sec: turnSec }));

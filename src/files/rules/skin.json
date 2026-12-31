@@ -120,6 +120,8 @@
     "gain": [1.02, 0.79, 1.38],
     "table": { "w": 32, "h": 16, "mel": [0.001, 0.45], "hb": [0, 0.3], "oxy": [0.92, 0.4] },
     "tones_": "The looks' skin tones (ai/agents.js LOOKS.skin, the editor's swatches, a picture's nearest: objects/pictureSubject.js skinTone) as pigments: mel the epidermis's melanin volume fraction, hb the dermis's blood volume fraction, car carotene (M). Fitted to the old RGB bases (garment.js and rig.js SKIN, sRGB by the 2.2 power) at CIE76 ΔE light 0.2, medium 1.4, tan 0.4, dark 1.6, the blood at most 3.5 % (higher fitted the reds a little closer, but left a blush no room: the colour saturates) (test/skinTone.test.js holds each under 2). ruddy: a person's own ruddiness, his seed's flush (garment.js faceOf face2.z, 0..1): his blood × (1 + ruddy × (seed − 0.5)).",
+    "fit_": "FEAT-495 (WP-SCRIPTRUN2): a skin seen in a picture fitted as pigments (render/skinPigment.js pigmentFor): melanin over mel [from, to] in steps (on the table's square-root scale) and blood over hb [from, to] in steps, the carotene the nearest tone's; the least CIE76 ΔE between its albedo and the colour seen. The person from a picture had read as tan (a face strip in shade, four tones apart), her skin too dark and orange in the lead's look.",
+    "fit": { "mel": [0.003, 0.3], "melSteps": 48, "hb": [0.005, 0.045], "hbSteps": 9 },
     "tones": {
       "light": { "mel": 0.00702, "hb": 0.0095, "car": 0.000075 },
       "medium": { "mel": 0.02369, "hb": 0.0275, "car": 0.0001125 },

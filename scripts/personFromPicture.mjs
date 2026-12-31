@@ -106,6 +106,44 @@ import { readGlbMesh } from '../src/objects/glbRead.js';
 import { readPng, writePng } from './rayRefImage.mjs';
 import { FpsLog, mockStats, frameStats, finishFps, FPS_RULES } from './fpsLog.mjs';
 import { gownPicture } from '../src/objects/gownPicture.js';
+import { pigmentFor } from '../src/render/skinPigment.js';
+import { clothGait, gaitOf } from '../src/sim/clothPattern.js';
+
+/**
+ * Her skin as pigments fitted to the picture's lit skin (FEAT-495, WP-SCRIPTRUN2; render/skinPigment.js pigmentFor):
+ * looks.skinPigment { mel, hb, car } (operator/rig.js draws it), looks.skin the tone nearest; its numbers in the shape step's.
+ */
+export function skinFit(shaped) {
+  if (!shaped?.skinSeen) return shaped;
+  const f = pigmentFor(shaped.skinSeen);
+  shaped.looks.skin = f.tone;
+  shaped.looks.skinPigment = { mel: f.mel, hb: f.hb, car: f.car };
+  Object.assign(shaped.numbers, { skin: f.tone, skinPigment: 'mel ' + f.mel + ', hb ' + f.hb + ' (ΔE ' + f.dE + ')' });
+  return shaped;
+}
+
+/**
+ * Her torso fitted to the picture's widths (FEAT-495, WP-SCRIPTRUN2): the made body measured by sim/measure.js on the coarse
+ * body meshes (operator/measureFig.js measureKit, measureAssets), its girths' loops' extent across (cm) her front widths;
+ * objects/pictureSubject.js fitTorso. torso: { chest, underBust, waist, hips } (m). → fitTorso's result, or null.
+ */
+export async function torsoFit(body, torso, log = (t) => console.log(t)) {
+  try {
+    const MF = await import('../src/operator/measureFig.js');
+    const K = await MF.measureKit();
+    const front = (B, keys) => {
+      const M = MF.measureAssets(K.A, B, { head: K.head, coarse: true, only: keys });
+      return Object.fromEntries(Object.entries(M).filter(([, v]) => v.loop?.length).map(([k, v]) => {
+        const xs = v.loop.map((q) => q[0] ?? q.x);
+        return [k, Math.round((Math.max(...xs) - Math.min(...xs)) * 1000) / 10];
+      }));
+    };
+    return S.fitTorso(body, torso, front);
+  } catch (e) {
+    log('       (her torso not fitted: ' + e.message + ')');
+    return null;
+  }
+}
 
 /** The gown's test pictures (--mock-picture, FEAT-495): gownPicture's options (pictureSubject.json gownMock: no real person). */
 export const GOWN_PICTURES = {
@@ -506,7 +544,7 @@ export async function runPipeline(o = {}, deps = {}) {
   const fps = new FpsLog({ script: 'personFromPicture', mock: !shots, page: { run: o.mock ? 'mock' : 'trellis', browser: !!shots, variant: o.shell ? 'shell' : o.objectOnly ? 'object' : 'person' } });
   let n = 0;
   /** A step done: its record, its lines, its picture (when the pictures are drawn). */
-  const done = async (s, ms, picture = null) => {
+  const done = async (s, ms, picture = null, debug = null) => {
     n++;
     const name = `step${String(n).padStart(2, '0')}-${s.id}.png`;
     if (picture && !shots) fps.add(s.id, 'step', mockStats(s.id));
@@ -518,6 +556,15 @@ export async function runPipeline(o = {}, deps = {}) {
         // (the picture step is the flat picture, nothing drawn in 3D: no frame rate to time, WP-SCRIPTRUN1)
         if (s.id === 'picture') fps.add(s.id, 'step', null, 'a flat picture: nothing drawn in 3D');
         else fps.add(s.id, 'step', shots.fps ? await shots.fps().catch(() => null) : null, shots.fps ? 'the page did not answer' : 'the page has no frame timing');
+        // (FEAT-495, WP-SCRIPTRUN2: a check's overlay (the landmarks, the skeleton) in a debug picture of its own, never in the
+        // step's picture or the movie: debug/<step>-<what>.png)
+        // (after the frame rate is timed: it draws the step's picture again)
+        if (debug) {
+          fs.mkdirSync(path.join(dir, 'debug'), { recursive: true });
+          const dn = name.replace(/\.png$/, `-${debug.what}.png`);
+          fs.writeFileSync(path.join(dir, 'debug', dn), await debug.picture());
+          s.debug = `debug/${dn}`;
+        }
       } catch (e) {
         s.picture = null;
         s.pictureError = e.message;
@@ -754,7 +801,8 @@ export async function runPipeline(o = {}, deps = {}) {
   record.subject = { kind: subject.kind, species: subject.species, found: subject.found, choice: subject.choice };
   saveState({ subject: record.subject });
   const s4 = S.subjectStep(subject, { pose, poseFrom, shape }, SR);
-  await done(s4, Date.now() - t, () => shots.shot('subject', { picture: `data:image/${pinfo.type};base64,${b64(picBytes)}`, pose, kind: subject.kind, label: subjectLabel(subject, SR), found: subject.found.why }));
+  const subjectState = { picture: `data:image/${pinfo.type};base64,${b64(picBytes)}`, pose, kind: subject.kind, label: subjectLabel(subject, SR), found: subject.found.why };
+  await done(s4, Date.now() - t, () => shots.shot('subject', subjectState), pose ? { what: 'landmarks', picture: () => shots.shot('subject', { ...subjectState, landmarks: true }) } : null);
   const kind = subject.kind;
 
   // 5. sized: a person to his height; an animal to its species' (or the one given); an object to the one given
@@ -771,7 +819,7 @@ export async function runPipeline(o = {}, deps = {}) {
   if (!edited) {
     let prop;
     if (kind === 'person') {
-      const shaped0 = pose && px ? S.shapePerson(pose, px, { height, guide: size }, SR) : null;
+      const shaped0 = pose && px ? skinFit(S.shapePerson(pose, px, { height, guide: size }, SR)) : null;
       const dressed0 = shaped0 && px ? S.dressPerson(pose, px, shaped0, SR) : null;
       prop = PR.proposeRegions(toHumanFrame(U.pos, size), U.idx, { pose, px, shaped: shaped0, dressed: dressed0, R });
     } else prop = { regions: [{ name: kind === 'animal' ? subject.species : 'object', kind: 'other', t: null, col: RU.colours.garment }], tri: new Uint8Array(U.idx.length / 3), counts: { [kind === 'animal' ? subject.species : 'object']: U.idx.length / 3 }, heights: null };
@@ -809,14 +857,14 @@ export async function runPipeline(o = {}, deps = {}) {
   const has = (id) => fs.existsSync(path.join(ROOT, 'public', 'library', 'objects', ...id.split('/'), 'entry.json'));
   // (the garments as the editor left them: its list, else its painted regions: FEAT-495)
   const dressEdit = edits?.garments || edited ? { garments: edits?.garments ?? null, regions: edited?.regions ?? null } : null;
-  let clips = [];
+  let clips = [], gaitSpeed = null;
   if (kind === 'person' && o.shell) {
     // 6. (--shell, WP-SHELLCLOTH) the shell itself rigged as a person (its joints as moved by hand: the edits' rig)
     t = Date.now();
     // (FEAT-495: a long skirt or a gown read (or given by the edits): her legs under it by her proportions)
     let skirt = null;
     if (!(edits?.rig && edited)) {
-      const sh0 = pose && px ? S.shapePerson(pose, px, { height, guide: size }, SR) : null;
+      const sh0 = pose && px ? skinFit(S.shapePerson(pose, px, { height, guide: size }, SR)) : null;
       let d0 = sh0 ? S.dressPerson(pose, px, sh0, SR) : null;
       if (dressEdit) d0 = PR.dressedWith(d0, dressEdit);
       skirt = PR.skirtOf(d0);
@@ -825,7 +873,7 @@ export async function runPipeline(o = {}, deps = {}) {
     }
     const { rigged, step: s6 } = P.rigStep(U.pos, size, R, edits?.rig && edited ? { rig: edits.rig } : skirt ? { skirt } : {});
     if (edits?.rig && edited) s6.numbers.from = 'the editor\'s Rig (edits)';
-    await done(s6, Date.now() - t, rigged ? () => shots.shot('rigged', { rig: rigged.rig }) : null);
+    await done(s6, Date.now() - t, rigged ? () => shots.shot('rigged', { rig: rigged.rig }) : null, rigged ? { what: 'bones', picture: () => shots.shot('bones', {}) } : null);
     if (!rigged) return fail('the rig', 'no skeleton fitted to the shell');
     // 7. dressed as any person: cloth garments fitted to the shell, its paint sunk under them, the kit's belt and hat
     t = Date.now();
@@ -851,7 +899,7 @@ export async function runPipeline(o = {}, deps = {}) {
       return fail('the person', `a person is shaped by the picture's pose: ${poseFrom}`);
     }
     const A = await import('../src/ai/agents.js');
-    const shaped = S.shapePerson(pose, px, { height, guide: size }, SR);
+    const shaped = skinFit(S.shapePerson(pose, px, { height, guide: size }, SR));
     const name = `${o.name ?? preset?.agent.name ?? (o.picture ? path.basename(o.picture).replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ') : 'Person')} (picture)`;
     const blankLooks = A.BLANK_PERSON?.looks ?? {};
     // (his sex and age: read from the picture (the pose's points and its pixels; the page's face points are the 📦 import's),
@@ -860,7 +908,26 @@ export async function runPipeline(o = {}, deps = {}) {
     const sexAge = { sex: o.sex ?? edits?.sex ?? read.sex, ageYears: o.age ?? edits?.age ?? read.ageYears };
     record.sexAge = { read, made: sexAge };
     const shapedAgent = A.blankPerson(S.personOver(shaped, null, { name, blankLooks, from: path.basename(String(picFrom)), sexAge }));
-    await done(S.shapeStep(shaped, height, SR, { read, chosen: sexAge }), Date.now() - t, () => shots.shot('person', { agent: shapedAgent }));
+    // (FEAT-495, WP-SCRIPTRUN2: her torso's widths, bust, under-bust, waist and hips, fitted to the picture's on the made body
+    // by sim/measure.js: torsoFit; the dressed person's body the same)
+    const fit = sexAge.sex === 'female' && shaped.numbers.torso ? await torsoFit(shapedAgent.body, shaped.numbers.torso, log) : null;
+    if (fit) {
+      shapedAgent.body = fit.body;
+      shaped.body = fit.body;
+      shaped.torsoFit = true;
+      record.torsoFit = { photo: fit.photo, before: fit.before, after: fit.after, ratio: fit.ratio };
+    }
+    const s6 = S.shapeStep(shaped, height, SR, { read, chosen: sexAge });
+    if (fit) {
+      const line = (g) => ['chest', 'underBust', 'waist', 'hips'].map((k) => k + ' ' + g[k]).join(', ') + ' cm';
+      s6.numbers.torso = { photo: line(fit.photo), before: line(fit.before), after: line(fit.after), bustOverUnderBust: fit.ratio };
+      // (her bust and hips, and her bust over her under-bust; her waist as near as the knobs go: a limit, docs/engine/known-limitations.md)
+      const miss = Math.max(...['chest', 'hips'].map((k) => Math.abs(fit.after[k] - fit.photo[k])));
+      s6.checks.push(P.check('her bust and hips the picture\'s widths (sim/measure.js)', miss <= SR.person.torso.okCm, 'at most ' + miss.toFixed(1) + ' cm off', 'within ' + SR.person.torso.okCm + ' cm'));
+      s6.checks.push(P.check('her bust over her under-bust the picture\'s', Math.abs(fit.ratio.after - fit.ratio.photo) <= SR.person.torso.okRatio, fit.ratio.after, fit.ratio.photo + ' ± ' + SR.person.torso.okRatio));
+      s6.ok = s6.checks.every((c) => c.ok);
+    }
+    await done(s6, Date.now() - t, () => shots.shot('person', { agent: shapedAgent }));
 
     // 7. dressed in the library's garments matched to the picture (as the editor's edits say)
     t = Date.now();
@@ -878,6 +945,7 @@ export async function runPipeline(o = {}, deps = {}) {
     await done(s7, Date.now() - t, () => shots.shot('dressed', { agent }));
     // (FEAT-495, WP-GOWN3: his calm rest, a walk across the bench, his rest again)
     clips = R.animate.sequence ?? R.animate.clips;
+    gaitSpeed = gaitOf(clothGait(agent.looks?.cloth ?? null))?.speed ?? null;
   } else if (kind === 'animal') {
     // 6. the library's animal: its rig and coat, the picture's colour, its size
     t = Date.now();
@@ -890,7 +958,8 @@ export async function runPipeline(o = {}, deps = {}) {
   // 8 (or 7, 6). on the bench, animated: the turntable and, a person, his clips
   // (FEAT-495, WP-GOWN3: a frame kept only when it changed from the last kept: objects/frameChange.js)
   t = Date.now();
-  const plan = P.animationPlan(R, { clips });
+  // (FEAT-495, WP-SCRIPTRUN2: in a long fitted gown her steps shorter and slower: the bench's walk at her gait's pace)
+  const plan = P.animationPlan(R, { clips, speed: gaitSpeed });
   const made = [];
   let moves = null, drawn = 0, last = null;
   const sigOf = new Map();
@@ -1103,7 +1172,7 @@ export async function dressShellPerson({ rigged, idx, pose, px, height, size, SR
   const who = `${name ?? (picFrom && !String(picFrom).startsWith('the mock') ? path.basename(String(picFrom)).replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ') : 'Person')} (picture)`;
   let agent, from;
   if (pose && px) {
-    const shaped = S.shapePerson(pose, px, { height, guide: size }, SR);
+    const shaped = skinFit(S.shapePerson(pose, px, { height, guide: size }, SR));
     let dressed = S.dressPerson(pose, px, shaped, SR);
     // (as the editor's edits say: its garments, else its painted regions, FEAT-495)
     if (dressEdit) dressed = PR.dressedWith(dressed, dressEdit);

@@ -528,25 +528,32 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   Headwear, jewellery, weapons, prints and patterns are not read (a plain colour a garment); his garments are the
   library's templates in the picture's colours, not their cut. See
   [a person shaped and dressed by the picture](local-3d-generation.md#a-person-the-blank-person-shaped-and-dressed-by-the-picture).
-- **A woman in a long dress from a photo keeps these limits (WP-SCRIPTRUN1, the user's photo run of 2026-12-31).**
-  - In the walk's stride her back leg's shin passes out through a fitted floor-length skirt: the slit is cut in the
-    pattern but does not open for the leg, and the skirt is live only below `garments.json gown.live.from` (its upper part
-    rides her thighs' bones).
-  - Her heeled sandals are the library's closed sandal shell in one colour, read from the picture's "others" pixels at
-    the foot (the soles' dark more than the silver straps): no separate thin straps, no ankle strap, no clear or metallic
-    straps.
+- **A woman in a long dress from a photo keeps these limits (WP-SCRIPTRUN1 and WP-SCRIPTRUN2, the user's photo runs of
+  2026-12-31).**
+  - In the stride a long gown's skirt still wraps each leg (the live cloth is tethered to where the CPU skins her); the
+    slit opens for the leg on its side and the step is shorter, but without a slit the back leg's shin can still pass
+    out through a fitted floor-length skirt.
+  - Her sandals' straps are bands cut from the library's closed sandal shell (no ankle strap of their own, no clear
+    straps); their heel post stands behind the foot as a stick.
+  - The halter's cord behind the neck is a narrow live panel: on one side it can slip off the strap's top, the strap then
+    hanging short of the neck; the bodice's sides by the arms show small gaps where the corset's cut meets them.
   - Thin straps are read by a line of the dress's colour crossing the strap regions (`stripCross`): dark hair lying over
-    a bare shoulder in the dress's colour also reads as a strap. A halter or a cord crossed behind the neck is drawn as
-    the pattern's plain straps over the shoulders.
-  - Her bust is read from its width over the waist's from the front (the arms beside it can widen it); its depth is not
-    seen. Her hair's ends take their lighter pixels' colour within natural hair's hues (`hairPigment`): a pale beige
-    blonde comes out more golden; a loose wave still draws as curled strands.
+    a bare shoulder in the dress's colour also reads as a strap, and a halter is told from straps by where the strap's
+    pixels lean (towards the neck), so a strap seen at a slant can read as a halter.
+  - Her bust, under-bust, waist and hips are read as widths across from the front (the arms beside her can widen them; the
+    depth is not seen); the body's frame has its limits (`torsoW` at its narrowest, her waist came out 3 cm wider than
+    the photo's).
+  - Her hair's ends take their lighter pixels' colour lifted from the roots' within natural hair's hues (`hairPigment`): a
+    pale beige blonde comes out more golden, and the short hair at the hairline (all tip) looks frosted pale.
+  - Her skin's pigments are fitted to the photo's lit pixels, not to the light it was taken in (no white balance): a warm
+    studio light reads as warmer skin.
   - Jewellery (a necklace, earrings, a ring) is not read.
-  - On the mock's capsule shell (`--mock --shell`) a long dress with heels fails the shell's `pokeMax` check (0.114 of
+  - On the mock's capsule shell (`--mock --shell`) a long dress with heels fails the shell's `pokeMax` check (0.113 of
     the covered paint through it, 0.1 allowed): the shoe shell and the hems on thin capsules; a real TRELLIS shell of
     her is the test.
-  - With her long wavy hair the bench draws about 554 000 triangles at about 0.4 fps (headless, the laptop's GPU): her
-    shape, dress and animate steps take minutes.
+  - The bench draws about 554 000 triangles (her body at the close rung at 3 m, her hair's strands, their shadows): the
+    rules keep full detail at that distance. The runs draw with software WebGL (SwiftShader), so the 0.3-0.7 fps they
+    log is the software rasterizer's, not a GPU's; her shape, dress and animate steps take minutes.
 - **A person's sex and age from a picture are a rough heuristic (WP-KITPIC, FEAT-437).** No open-licence age or sex
   classifier small enough for the browser was found: the usual ones are trained on UTKFace, Adience or IMDB-WIKI (their
   licences for non-commercial research only), InsightFace's genderage model the same; MediaPipe's Face Landmarker

@@ -737,7 +737,8 @@ export function clothMaterial(g) {
   const mat = matUnique(kind, { color: hexRGB(g.col), rough: M.rough, metal: 0, side: THREE.DoubleSide, maps: false, vary: 0, rain: 0, settle: 0, sheen: Math.min(1, (M.sheen ?? 0.3) * F.sheen * 1.6), sheenRough: F.sheenRough, ...sheer });
   const WR = GARMENTS.wrinkle;
   // (a fitted, lined garment (the waistcoat) folds softly, not in ridges: garments.json wrinkle.fitted, FEAT-361)
-  const FIT_WR = WR.fitted?.[g.t] ?? null;
+  // (and a garment cut tight is stretched smooth, its pull no ridges: garments.json wrinkle.tight, FEAT-495 WP-SCRIPTRUN2)
+  const FIT_WR = WR.fitted?.[g.t] ?? ((g.ease ?? 0) <= WR.tight.ease ? WR.tight : null);
   const thread = F.thread ? hexRGB(F.thread) : hexRGB(g.col).multiplyScalar(g.mat === 'leather' ? 1.25 : 0.72);
   // (FEAT-408: the glitter's flecks: its gain (0 on every other cloth), fleck size m, each facet's tilt, the glint's
   // sharpness; garments.json glitter. uGltSun: towards the sun in view space, set as the mesh draws (onBeforeRender))
