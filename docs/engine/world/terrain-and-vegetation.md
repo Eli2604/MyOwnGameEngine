@@ -322,7 +322,8 @@ ladder, by its distance from the eye and the tier (render/quality.js `TIER_SECTI
   has no voxels. (The editor's ivy brush paints ivy on any surface: [editor-and-tools.md](../editor-and-tools.md).)
 - **Drawing** (render/treeDetail.js `TreeDetailRenderer`): instances in a few pools shared by every tree in reach
   (roots a bark kind, three kinds of bracket, mushrooms, stems, leaves, moss, lichen, mistletoe, resin, nests), each
-  culled by `cullDynamic`; the materials are the library's (render/materials.js `mat`). A tree coming into reach grows
+  culled by `cullDynamic`; the materials are the library's (render/materials.js `mat`), the shapes one library kit
+  (`nature/parts/trees/kit`, tools/authoring/makeTreeParts.mjs; FEAT-491: where each grows stays the tree's own). A tree coming into reach grows
   its things in over the outer quarter of `close` (`closeSet`: a fade in eighths); the pools are filled again only when
   the set of trees, a fade, the season or a tree's char changes. `ivy` (4500 / 3000 / 1600 / 500) caps a tree's
   climber leaves, `litter` its fallen leaves; `shadows` (ultra, high): the roots, brackets and mistletoe cast.

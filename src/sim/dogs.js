@@ -4,6 +4,7 @@ import { simRandom } from './rng.js';
 import { routeStep } from './nav.js';
 import { wildDogStep, petDogStep, wake } from './animalLife.js';
 import { heelSpot } from './companions.js';
+import { linkStep } from './animalLink.js';
 import { BREEDS } from '../files/creatures.js';
 import { beastFoot, trackFeet, stampBody } from './groundMarks.js';
 import { tuned } from '../rig/rigTuning.js';
@@ -340,6 +341,11 @@ function think(sim, d, dt) {
       if (!h) {
         if (t && d.asleep) wake(d, w.time ?? 0);
         d.anim = t && (d.skills?.guarding ?? 0) > 0.3 ? (barking(), 'bark') : d.asleep ? 'lie' : 'sit';
+        return;
+      }
+      // (on a lead from his hand, or running free about him: its link to him, FEAT-481 sim/animalLink.js)
+      if (d.link && linkStep(sim, d, dt, { move: (g, s) => move(sim, d, g, s, dt), gaits: { walk: GAITS.walk, trot: GAITS.trot, run: GAITS.gallop }, anim: (k) => (d.anim = k === 'walk' ? gaitOf(d.speed ?? 0) : k) })) {
+        if (t && t.d < 15 && (d.skills?.guarding ?? 0) > 0.3) barking();
         return;
       }
       // at the handler's left (a man's companion: his side of it, d.heelSide: sim/companions.js), a metre and a bit; sits when he stops

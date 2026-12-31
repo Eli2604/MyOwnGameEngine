@@ -10710,6 +10710,66 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "ships/parts/frigate/hull",
+   "name": "Frigate hull (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T10:08:56.983Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "ships/parts/frigate/hull-76002847",
+   "name": "Frigate hull, seed 5 (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T10:08:57.056Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "ships/parts/frigate/hull-760922a3",
+   "name": "Frigate hull, seed 1 (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T10:08:57.025Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "ships/parts/frigate/hull-76117168",
+   "name": "Frigate hull, seed 2 (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T10:08:57.040Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "ships/parts/frigate/hull-7a0da61d",
+   "name": "Frigate hull, seed 3 (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T10:08:57.078Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "ships/parts/frigate/kit",
+   "name": "Frigate hull kit (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T10:08:57.010Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
    "id": "buildings/modular/stone-corner",
    "name": "Stone corner (modular)",
    "rev": 3,
@@ -11849,6 +11909,16 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "nature/parts/trees/kit",
+   "name": "Tree close-up kit (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T10:02:12.856Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
    "id": "props/water/weir",
    "name": "Weir (a stone sill across the channel, its sloping face)",
    "rev": 1,
@@ -12384,6 +12454,17 @@
    "name": "Café table with parasol",
    "rev": 2,
    "savedAt": "2026-12-31T06:18:56.916Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/tack/elephant-howdah",
+   "name": "Howdah (seats for a mahout and six riders)",
+   "rev": 4,
+   "savedAt": "2026-12-31T10:30:36.052Z",
    "files": [
     "object.glb",
     "lod1.glb"
