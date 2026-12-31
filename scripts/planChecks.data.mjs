@@ -4370,4 +4370,13 @@ export const CHECKS = {
         'Set fire to the scaffolding or the partition boards: they char and disappear, leaving their remains as voxels, as before.'],
       answer: 'Does the church look exactly as it did (tracery, vaults, glass and its light, timber, pews, altar)?', state: 'waiting' },
   ],
+  // ---- the city's room pieces from their file (WP-CITYFILES1, round 470)
+  'FEAT-489': [
+    { wp: 'WP-CITYFILES1', title: 'The city\'s flats, offices and shops furnished from the room pieces\' file look as before', link: '/?scenario=portCity&zone=city-b0',
+      steps: ['Open the link at medium and at high: inside the Port city\'s terraced house (city-b0): the living room\'s sofa, coffee table, armchair, bookshelves of books, the TV and lamp, the rug; the kitchen\'s counters, stove and fridge; upstairs the beds, nightstands and wardrobe; the bathroom\'s bath, basin and toilet; no error on the page.',
+        'Open `/?scenario=portCity&zone=city-b20` (a block of flats or offices; if that zone is not found, open `/?scenario=portCity&zone=city` and walk in through a building\'s door): desks in rows with office chairs, screens and paper, shelves of files, or the flats\' rooms as above.',
+        'Open `/?scenario=parkCity` and walk into two buildings (a shop: shelves of goods and the counter; a school, hospital or station if you pass one: pupils\' desks and the blackboard, ward beds with curtains, lockers, hose racks).',
+        'Sit on a sofa or a bench; knock over a chair or a lamp; set fire to a sofa: it burns as before.'],
+      answer: 'Does the furniture in the city\'s buildings stand, look and burn exactly as before (the same pieces in the same places)?', state: 'waiting' },
+  ],
 };
