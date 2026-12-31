@@ -4,6 +4,7 @@
   "catacombs", "catapult", "church", "castle", "castleCourt", "cryptChapel", "dustyAltar", "fairground", "frigate", "hallway", "riverCamp", "seaColossus", "causeway", "waystone", "shipSection", "spaceship", "spout", "hoseJet", "sluice", "waterWheel", "tipFrame", "flume", "cistern", "weir", "canalLock", "culvert", "carrierBelow", "hqBuilding", "barracks", "helipad", "guardPost", "guardedOffice",
    "brazier", "deck", "furnishedHouse", "house", "mill", "officeBlock", "smithy", "temple", "villageHouse",
    "gravityZone", "timeZone", "weatherZone", "windJet", "windHose", "waterVortex", "teaCup", "flowerBed", "groundCover", "spikeStrip", "looseProps", "jetFlight", "spiderWeb", "monkeys", "apes", "giantSpider", "kraken", "submarine", "dragon", "climber", "throwPair", "wallRunner", "fightPair", "actor", "campPatrol", "furniturePiece", "livingRoom",
-   "alarm", "boulder", "burner", "candelabra", "candle", "chair", "commandPost", "couch", "crate", "deadWood", "fence", "floodLight", "gasCylinder", "grass", "gunRest", "hedge", "impactLab", "metalBar", "phoenixPerch", "rangeTarget", "sideTable", "torch", "trainingDummy", "wall", "waterJet", "window", "windTurbine", "openSea", "officeShell", "woodPile", "volcano", "solarPark"
+   "alarm", "boulder", "burner", "candelabra", "candle", "chair", "commandPost", "couch", "crate", "deadWood", "fence", "floodLight", "gasCylinder", "grass", "gunRest", "hedge", "impactLab", "metalBar", "phoenixPerch", "rangeTarget", "sideTable", "torch", "trainingDummy", "wall", "waterJet", "window", "windTurbine", "openSea", "officeShell", "woodPile", "volcano", "solarPark",
+   "greatHall", "climbGym", "voyage", "campSite", "tavern"
  ]
 }

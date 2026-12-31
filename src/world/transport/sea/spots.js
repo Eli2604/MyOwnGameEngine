@@ -1,6 +1,6 @@
 /**
  * A model's voyages and voyage spots into the world's frame (models/voxelizer.js, as it places
- * each object): the stops of a voyage model (models/voyage.js), the camp sites and taverns.
+ * each object): the stops of a voyage model (library/models/voyage.json), the camp sites and taverns.
  *
  * Spots (world.voyageSpots), each { kind, id, p, ... } with points [x, y, z] and facings [fx, fz]:
  *   camp    { fire, beds: [[x, y, z, fx, fz]] (a bedroll: its head end's way), wood: [[x, y, z]],

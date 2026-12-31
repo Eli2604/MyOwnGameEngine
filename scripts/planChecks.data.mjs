@@ -3189,6 +3189,12 @@ export const CHECKS = {
         'Open `/?scenario=spellHall`: the training dummies burn and are knocked about as before; `/?scenario=armourRange` and `/?scenario=squadRange`: the walls and crates as before.',
         'In Edit world add a Chair, a Wood pile (set Fuel to books), a Window (set Shape to lancet, Glass to stained), a Wall (Wire along its top: razor wire) and a Flood light: their Parameters as before (the chair\'s Kind lists its kinds, the flood light\'s On lists hours and alarm), each changes as before.'],
       answer: 'Do these scenes look and play as before? Do the props\' parameters edit as before?', state: 'waiting' },
+    { wp: 'WP-MODELFILES5B', title: 'The great hall, the climbing gym and the voyages\' camp site and tavern from their model files, as before', link: '/?scenario=feast',
+      steps: ['Open the link: the great hall as before: its stone gables and its shingled roof whole (no gap under the ridge, no shingles inside the hall), the fire in the fireplace, the king and his guests at the tables, the jester.',
+        'Open `/?scenario=fantasy` and go to the castle: the great hall along its back wall as before. Open `/?scenario=climbGym`: the gym as before (the walls, the mats, the bar, people coming in, climbing, drinking); in the Port city, the gym\'s glazed front and its door into it.',
+        'Open `/?scenario=tavern`: the tavern\'s shingled roof and timber gables, its tables, chairs and plates; the boat\'s crew comes ashore, goes to the tavern or makes camp at the camp site (the fire pit lit, the tent, the bedrolls).',
+        'In Edit world pick the great hall: set On its own and Wall plate height to 8: the gables and the roof rise with it. Pick the tavern: set Width to 10: the roof spans it.'],
+      answer: 'Do the hall, the gym, the tavern and the camp look and play as before? Do their parameters edit as before?', state: 'waiting' },
   ],
   // ---- where hair grows, painted per zone: the assistant's tools, data only (WP-HAIRZONE1, round 288)
   'FEAT-417': [

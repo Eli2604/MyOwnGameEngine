@@ -390,6 +390,26 @@ voxel-test shape the `shapes` kind has not got), campIsland (a land: stage 7 wit
 GYM_* tables other code reads: the climbing sim and tests; the tables to a data file first), voyage (with the camp site's
 and the tavern's roofs, custom carved shapes as the hall's). furniture is not a model (room helpers buildingFile and
 models/recordModel.js livingRoomPrims call): stage 8 with the not-models.
+**Stage 5b done (round 437, WP-MODELFILES5B, 2026-12-31):** greatHall, climbGym, voyage, campSite and tavern are model
+files of `shapes`. The `shapes` kind gained a **cut shape** (`{ shape: 'cut', bounds, all: [test, …] }`: tests on a
+coordinate, `{ on, min, max, abs }`, `any` and `not`, and on a pitched roof's slope, `{ on: 'y', roof: { along, mid, peak,
+fall, run }, min, max }`: the height peak − fall·|c − mid| / run, the coordinate between it plus min and plus max), made the
+voxelizer's `custom` prim by models/shapeModel.js `cutPrim` when the model is built: the hall's gables (the end walls over
+the plate, under the slope) and its shingles (a band over the slope), the tavern's the same; no test function in a file.
+The runner gained paths in its sums (`"=$G.W/2"`, `"=$room.1.2-0.4"`: rig/rigLayout.js layoutExpr) and a `with` whose
+params are values of the placement's (the camp site's pit: the wood pile's own file, its moisture the placement's). The
+climbing gym's tables (GYM_SIZE, GYM_NAME, GYM_WALLS, LEAD_CLIPS) moved to src/files/rules/climbGymPlan.json and its plan,
+`gymLayout`, to src/sim/climbGymLayout.js (the sim, its drawing, the city and the tests read it from there; sim/climbGym.js no
+longer imports models/, its srcLayout exception gone); the model file names it as a maker. The voyage's stops are
+world/transport/sea/route.js `parseStops` (a maker). Compared with a throwaway script against the deleted code: defaults,
+the 16 placements in public/, each parameter at its min, max, a step either side and past each end, each option and each
+pair of options, the gym's two parts and the hall on its own at every size's ends, at eight voxel sizes (1872 cases; each
+cut shape's test against the code's at every voxel centre of its bounds, three grid offsets, 2.05 billion points): all
+identical. The three src/models/*.js deleted. No new library objects. **Kept in code, with the reason**: the climbing
+gym's plan (sim/climbGymLayout.js `gymLayout`): its spots are sums of the hall's width and depth (some from its back wall,
+some from its front; rows of benches, the café's tables, the changing rooms' spots), read by the sim, the drawing and the
+tests as one record; a plan of sums is code until the layout format can say a spot relative to a side (its numbers to the
+rules file with the kept generators', stage 8).
 
 **The 201 files of src/models after stage 1**, by kind, and the plan for each (counts: 27 over baked files, 45
 records, 29 small props, 8 places, 6 vehicles, 10 lands, 6 networks and cloth, 45 not models, 25 kept in code):
@@ -401,7 +421,7 @@ records, 29 small props, 8 places, 6 vehicles, 10 lands, 6 networks and cloth, 4
 | **Mixed** (3) | carrier (carrierBelow a file; the jet and the flight deck lay 16 shapes), militaryBase (four files; blast walls and roads any length), surveillance (the guarded office a file; cameras, cabinets, racks, monitors, mirrors 10 shapes) | the files' halves **done in stage 2** (model files: carrierBelow, hqBuilding, barracks, helipad, guardPost, guardedOffice); the rest as layouts with parameters (the brazier's way: a library object for any value, stage 6) |
 | **Records, no voxels** (45: a placement that makes agents, zones or drawn things) | actor, agentGroup, animal, apes, camera, campPatrol, cavalry, climber, dog, dragon, enemy, fightPair, flowerBed, formation, furniturePiece, giantSpider, gravityZone, groundCover, groundProp, helicopter, imported, jetFlight, kraken, light, livingRoom, looseProps, monkeys, portrait, scannedProp, seaLife, spiderWeb, spikeStrip, squad, statue, submarine, suv, teaCup, throwPair, timeZone, treeObjects, wallRunner, waterVortex, weatherZone, windHose, windJet | model files with a generic `emit` hook (the record under its key, the placement's parameters in it); the agents' behaviour in their rig and agent files (FEAT-206); the few prims some lay (animal, dog, imported, scannedProp, statue) from their objects (stage 4). Done (round 416): 27 model files with a `records` shape (above); the other 18 stage 4b, the reasons above |
 | **Small props laid in code** (29) | alarm, boulder, burner, candelabra, candle, chair, commandPost, couch, crate, deadWood, fence, floodLight, furniture, gasCylinder, grass, gunRest, hedge, impactLab, metalBar, phoenixPerch, rangeTarget, sideTable, torch, trainingDummy, wall, waterJet, window, windTurbine, woodPile | library objects; those sized by their parameters (a wall, a fence, a window, a woodpile) layouts with parameters; their fires and lights hooks (stage 5). Done (round 417): 28 model files with a `shapes` shape (above); furniture not a model (stage 8) |
-| **Places laid in code** (8) | campIsland, climbGym, greatHall, officeShell, openSea, solarPark, volcano, voyage | baked files (tools/authoring/primFiles.mjs) or layouts, their behaviour hooks; the places' scenes keep the placement (stage 5). Done (round 417): openSea, officeShell, volcano, solarPark model files of `shapes`; greatHall, climbGym, voyage stage 5b, campIsland stage 7, the reasons above |
+| **Places laid in code** (8) | campIsland, climbGym, greatHall, officeShell, openSea, solarPark, volcano, voyage | baked files (tools/authoring/primFiles.mjs) or layouts, their behaviour hooks; the places' scenes keep the placement (stage 5). Done (round 417): openSea, officeShell, volcano, solarPark model files of `shapes`; (round 437, 5b) greatHall, climbGym, voyage (with campSite and tavern) model files of `shapes`, the roofs cut shapes; campIsland stage 7, the reasons above |
 | **Vehicles laid in code** (6) | car, motorcycle, rocketTruck, navalLauncher, rowBoat, tank | layouts with parameters per kind (colour, size, load as numbers in the layout), the hull format agreed with the frigate's for the boats (stage 6) |
 | **Lands** (10) | island, islandFall, fantasyIsland, beach, reef, archipelago, portCoast, wreckCoast, seaRocks, dunes | each land a land file (heights and features: the cenote's record, the waterfall, the canal, the pond, the pier and boats as scene objects), baked by an authoring tool from its parameters and seed (files/landMaps.js already reads the dragon isle's heights); the voxels laid from the file at load (stage 7) |
 | **Networks and cloth** (6) | port, rail, docks, cityStreets, clothWorks, clothesline | the port's kinds, the docks' pieces and the cloth works' curtains, banners, flags, stalls, tents and tarpaulins layouts with parameters; the streets' and the rail's runs laid along the scene's route data by the kept sweep, their numbers in rules (stage 6) |
@@ -419,7 +439,7 @@ records, 29 small props, 8 places, 6 vehicles, 10 lands, 6 networks and cloth, 4
 **Later stages** (one agent each, rounds 414–420 in [PLAN.md](../PLAN.md), FEAT-200): 2 the twelve `primModel` lists and
 the mixed models' baked halves to model files; 3 the entry and layout models' lists; 4 the record placements (4a done in round 416: 27 of them; 4b the other 18,
 their tables moved out first); 5 the
-small props and the places laid in code (5a done in round 417: 28 props and 4 places; 5b greatHall, climbGym, voyage); 6 the vehicles, the port, docks and cloth works as layouts with parameters,
+small props and the places laid in code (5a done in round 417: 28 props and 4 places; 5b done in round 437: greatHall, climbGym, voyage); 6 the vehicles, the port, docks and cloth works as layouts with parameters,
 the networks' sweeps on route data; 7 the lands as land files (the cenote's record into the island's); 8 the not-models
 to their folders and the kept generators' numbers to rules files.
 
