@@ -236,7 +236,7 @@ orbited or dollied), getRecording.
 - The far rung's meshes swapped onto the sculpt mode's bare body lost its legs (the far rung only on the figure as drawn).
 - A film could not cast a dog (cinema/filmScript.js agentNamed: the dogs after the people; sim/dogs.js holds its own
   AI off while the film has it). test/filmScript.test.js.
-- The skill tree's closed ring spilt out of its square with a seventeenth discipline (editor/skillTree.js: its circles
+- The skill tree's closed ring spilt out of its square with a seventeenth discipline (rig/skillTree.js: its circles
   sized to fit). A search-and-rescue discipline (src/ai/skills.js: searching a building, triage, handling a search dog,
   leading a rescue).
 - A rescuer made from a soldier kept his plate carrier with no armour in his kit (a soldier's sculpt bakes it over
@@ -612,7 +612,7 @@ Groups exported and imported JSON (no examples); the Objects exported 3D files a
 exported and imported one story (its two examples only seeded into an empty library); the Rig's agents had no file at
 all.
 
-**One file layer for the four** (src/editor/libraryFiles.js, no DOM: node and the export script use it): an item as
+**One file layer for the four** (src/files/libraryFiles.js, no DOM: node and the export script use it): an item as
 `<name>.agent.json` | `.group.json` | `.object.json` | `.story.json`, `{ format: 'fireSim.item', version: 1, kind, name,
 description, <agents|groups|objects|stories>: [the item, or every item], deps }`. `deps` carries what it needs that is
 not built in (depsOf): a group's agents (its dog), an agent's custom clips (any clip id of the clip library named in

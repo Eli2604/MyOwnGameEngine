@@ -1,6 +1,6 @@
 /**
  * The object library (the 📦 Objects module): the model library's entries (objects/modelLibrary.js,
- * kept in IndexedDB by editor/modelStore.js) as named objects, by heading, made, copied, renamed and
+ * kept in IndexedDB by objects/modelStore.js) as named objects, by heading, made, copied, renamed and
  * deleted, and designed ones kept:
  *
  *   imported   a 3D file as it came (glTF / GLB, OBJ, FBX, STL, PLY): the object editor's settings

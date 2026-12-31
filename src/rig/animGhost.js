@@ -3,7 +3,7 @@ import { BONES, REST } from '../operator/rig.js';
 import { ADJ_BONES, IK_TARGETS, evalKeys } from '../operator/animAdjust.js';
 
 /**
- * The animation editor's pieces on the Rig's stage (rig/stage.js; editor/animEditor.js):
+ * The animation editor's pieces on the Rig's stage (rig/stage.js; rig/animEditor.js):
  *
  *  - AnimGhost: the clip as it is made, a see-through ghost over the adjusted figure (before and
  *    after). His body's skinned meshes on a skeleton of its own, posed each frame from the figure's
