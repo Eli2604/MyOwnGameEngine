@@ -573,8 +573,9 @@ export class PropsRenderer {
    * change (its readiness must not go back).
    */
   filesReady() {
-    // (and the church built from its parts' files, render/church.js: asked for when it is drawn)
-    return this.drawings.every((d) => (!(d instanceof FrigateDrawing) || d.partsFitted || frigatePartsFailed()) && (!(d instanceof ChurchDrawing) || d.built));
+    // (and the church, the castle court and the great hall built from their parts' files, render/church.js,
+    // castleCourt.js, greatHall.js: asked for when they are drawn)
+    return this.drawings.every((d) => (!(d instanceof FrigateDrawing) || d.partsFitted || frigatePartsFailed()) && (!(d instanceof ChurchDrawing || d instanceof CastleCourtDrawing || d instanceof GreatHallDrawing) || d.built));
   }
 
   update(dt) {
