@@ -10,8 +10,14 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   - The tape is on his skin as the meshes give it: his clothed meshes taken in by their depth over the skin (the depth
     the sculpt is read at, clamped to −1.5..9 cm), not a separate bare body; the boots' and gloves' depths make the
     ankle, the wrist and the hand within a centimetre or two of a bare one. A garment's own drape (cloth) is not measured.
-  - The coarse meshes (the sizing's) read 1–3 cm off the full ones (the chest, the thigh); the sizing is set right on
-    the full ones once at the end (`sizeBody`), the assistant's measurements are the coarse meshes'.
+  - A figure is measured on the measuring body (`measureFig.js measureKit`: the operator's coarse meshes and an ICT
+    head) with his body's numbers, not on the meshes he shows (WP-MEASURE2: the seaman's bare feet carry the boots'
+    depths, the anatomical body under patterns is another surface): his own face's shape (a head preset, a sculpted head)
+    is not in the head's tape, and the coarse meshes read 1–3 cm off the full ones he shows close up (the chest, the
+    thigh). The first measuring on a page waits for it to be made (*Measuring…*).
+  - The seaman's legs with bare feet (`rig.js bareFeet`) keep the boots' `userData.skinDepth` (the clone shares it), so
+    anything reading the sculpt under them (`sculptLayers.js` anchors) reads it a boot's depth inside the foot; the
+    measuring no longer reads them.
   - The drawn height (his body's top) is about 4 cm under `sim/body.js stature` (1.80 m for the average man: its crown's
     0.20 m over the head joint is more than the ICT head's); the panel and the ruler show the drawn one.
   - The limbs measured are his right's; a left one of another width (`asym`) is not listed.

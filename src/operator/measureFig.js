@@ -8,8 +8,14 @@
  * the bind pose, each vertex put where his skeleton's layout (rig.js rigLayout) takes it by its skin weights: his body at
  * rest, whatever clip he plays, the hips on the ground. A finger's bone counts as its hand's (the fingers straight, as bound).
  * The coarse meshes (his assets' 'low' set) when asked (`coarse`: the sizing's many readings), else the ones he shows.
+ *
+ * A figure is measured on the measuring body (`measureKit`: the operator's coarse body meshes and an ICT head), his body's
+ * numbers (fig.body) on it, not on the meshes he happens to show (FEAT-514, WP-MEASURE2): those are the soldier's, the
+ * seaman's (his bare feet the boots shrink-wrapped onto the skin, still carrying the boots' depths over it: taken in twice,
+ * an ankle of 4 cm) or, dressed by patterns, the anatomical body under his garments, each another surface, so the Rig,
+ * human.html, the assistant and node read one body the same way (`measureOn`).
  */
-import { BONES, rigLayout, loadOperatorAssets, OperatorFigure } from './rig.js';
+import { BONES, rigLayout, loadOperatorBody, OperatorFigure } from './rig.js';
 import { ICT_URL, ictHeadReady, loadIctHead, parseIctHead, setIctHead } from './ictHead.js';
 import { isNode, readPublicJson, readPublicBytes } from '../files/publicFiles.js';
 import { bakeBody, fleshKey } from './sculptLayers.js';
@@ -88,17 +94,35 @@ export function restBody(A, B, { head = null, coarse = false, skeleton = null } 
 export const headGeometry = (fig) => (fig?.ictMesh?.geometry?.attributes?.skinIndex ? fig.ictMesh.geometry : null);
 
 /**
+ * The one way a body is measured (the figure's, the assets', the assistant's, node's): body B on the meshes A (their
+ * person set) with a head geometry (null: A's face) → { M (sim/measure.js measureBody: { key: { cm, in, loop | line,
+ * label, kind } }), J (his joints at rest) }.
+ */
+export function measureOn(A, B, { head = null, coarse = false, only = null, skeleton = null } = {}) {
+  const { S, J } = restBody(A, B, { head, coarse, skeleton });
+  return { M: measureBody(S, J, { sex: sexOf(B), only }), J };
+}
+
+/**
  * A figure's measurements (sim/measure.js measureBody: { key: { cm, in, loop | line, label, kind } }), his body as drawn
- * (fig.body: his given body at his looks' age). body: another body on his meshes (the sizing's trials).
+ * (fig.body: his given body at his looks' age), on the measuring body (measureKit). body: another body (the sizing's
+ * trials). null while the measuring body is being made (measureKit() asked for it: measure again once it is in).
  */
 export function measureFigure(fig, opts = {}) {
-  return measureFigureAt(fig, opts).M;
+  return measureFigureAt(fig, opts)?.M ?? null;
 }
-/** The same with his joints at rest: { M, J } (the 📏 panel draws a measurement on his posed bones from them: anchorOf). */
-export function measureFigureAt(fig, { body = undefined, coarse = false, only = null } = {}) {
-  const B = body === undefined ? fig.body ?? null : body;
-  const { S, J } = restBody(fig.A, B, { head: headGeometry(fig), coarse, skeleton: fig.skel });
-  return { M: measureBody(S, J, { sex: sexOf(B), only }), J };
+/**
+ * The same with his joints at rest: { M, J } (the 📏 panel draws a measurement on his posed bones from them: anchorOf),
+ * or null (the measuring body not in yet). (coarse: the measuring body is coarse already; kept for the callers.)
+ */
+export function measureFigureAt(fig, { body = undefined, only = null } = {}) {
+  const K = measureKitNow();
+  if (!K) {
+    measureKit().catch((e) => console.warn('📏 measuring body', e));
+    return null;
+  }
+  const B = body === undefined ? fig?.body ?? null : body;
+  return measureOn(K.A, B, { head: K.head, only });
 }
 /**
  * The joint a point of his body at rest goes with when he moves (the nearest of his body's joints; the floor's: root):
@@ -115,27 +139,30 @@ export function anchorOf(J, p) {
   }
   return best;
 }
-/** A measuring function for sim/measure.js solveSizing on a figure's meshes: (body, keys) → { key: cm }. */
-export const figureMeasurer = (fig, { coarse = true } = {}) => (B, keys) => measureNumbers(measureFigure(fig, { body: B, coarse, only: keys }));
+/**
+ * A measuring function for sim/measure.js solveSizing for a figure: (body, keys) → { key: cm } on the measuring body (the
+ * same as his panel reads; {} while it is not in).
+ */
+export const figureMeasurer = (fig) => (B, keys) => measureNumbers(measureFigure(fig, { body: B, only: keys }) ?? {});
 /** The same on assets alone (no figure: the assistant's, node's). */
 export function assetsMeasurer(A, { head = null, coarse = false } = {}) {
-  return (B, keys) => {
-    const { S, J } = restBody(A, B, { head, coarse });
-    return measureNumbers(measureBody(S, J, { sex: sexOf(B), only: keys }));
-  };
+  return (B, keys) => measureNumbers(measureOn(A, B, { head, coarse, only: keys }).M);
 }
 /** A body's measurements on assets: { key: { cm, … } }. */
 export function measureAssets(A, B, { head = null, coarse = false, only = null } = {}) {
-  const { S, J } = restBody(A, B, { head, coarse });
-  return measureBody(S, J, { sex: sexOf(B), only });
+  return measureOn(A, B, { head, coarse, only }).M;
 }
 
-let KIT = null;
+let KIT = null, KIT_NOW = null;
+/** The measuring body if it is in ({ A, head }), else null (measureKit() makes it). */
+export const measureKitNow = () => KIT_NOW;
 /**
- * What a body is measured on away from a figure (the assistant's designBody, a script): the coarse body meshes and an ICT
- * head (its own figure's, fitted to the average body) → Promise of { A, head }. Once per page or process. In node (the MCP
- * server, the tests) the meshes are built on this thread and the head read from its files (files/publicFiles.js), with
- * the canvas the figure's assets ask for stood in for while they are made (as the tests do), the document put back after.
+ * The measuring body, what every body is measured on (a figure's in the 📏 panel, the assistant's designBody, a script,
+ * the tests): the operator's coarse body meshes (his 'low' set's body, legs, face and hands, without his kit: the same set
+ * a figure's far meshes are, made once a page) and an ICT head (its own figure's, fitted to the average body) → Promise of
+ * { A, head }. Once per page or process. In node (the MCP server, the tests) the meshes are built on this thread and the
+ * head read from its files (files/publicFiles.js), with the canvas the figure's assets ask for stood in for while they are
+ * made (as the tests do), the document put back after.
  */
 export function measureKit() {
   return (KIT ??= (async () => {
@@ -146,7 +173,8 @@ export function measureKit() {
       globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
     }
     try {
-      const A = await loadOperatorAssets({ lod: 'low', sync: isNode, distant: false });
+      // (his body alone: the kit (armour, helmet, carbine) is never measured; the 'low' body a page's figures share)
+      const A = await loadOperatorBody({ lod: 'low', sync: isNode, distant: false, kit: [] });
       if (!ictHeadReady()) {
         if (isNode) {
           const [m, b] = await Promise.all([readPublicJson(ICT_URL + 'head.json'), readPublicBytes(ICT_URL + 'head.bin')]);
@@ -155,7 +183,7 @@ export function measureKit() {
       }
       const fig = new OperatorFigure(A, { zones: false, loadout: 'unarmed' });
       await fig.setHeadModel('ict');
-      return { A, head: headGeometry(fig) };
+      return (KIT_NOW = { A, head: headGeometry(fig) });
     } finally {
       if (stub) doc === undefined ? delete globalThis.document : (globalThis.document = doc);
     }
