@@ -11,10 +11,12 @@
 </head>
 <body>
 <!--
-  The creature lab: the apes, the monkeys, a school of fish close up, without a scene (quick to load).
+  The creature lab: the apes, the monkeys, a school of fish close up, without a world (quick to load). Its two stages are
+  files (FEAT-492): public/library/stages/creatureStudio.stage.json (the apes and monkeys) and fishReef.stage.json (the
+  fish over the reef), the URL's numbers their params (src/files/pageStages.js stageParams).
     creatures.html?show=ape&build=silverback&anim=beat&stage=charge&cam=0,1.3,1.6&look=0,1.1,0&t=3&q=high
     creatures.html?show=monkey&species=macaque|capuchin|langur&anim=sit&n=1
-    creatures.html?show=fish&species=sardine&n=120&depth=4&hunt=1
+    creatures.html?show=fish&species=sardine&n=120&fog=0.035&hunt=1
   window.lab: { ready, scene, camera, renderer, world, R, step(s), frame() }
 -->
 <div id="info"></div>
@@ -27,111 +29,96 @@ import { presetOf, QUALITY_LEVELS } from './src/render/quality.js';
 import { WATER_UNIFORMS, setWaterSun } from './src/render/waterSurface.js';
 import { createSimulation } from './src/sim/createSimulation.js';
 import { stepSea } from './src/sim/seaLife.js';
-import { reefTerrain } from './src/world/gen/terrain/reef.js';
 import { editorStage, STUDIO } from './src/render/stage.js';
+import { PAGE_STAGES, stageParams } from './src/files/pageStages.js';
+import { stageBackdrop, stageColor } from './src/render/pageStage.js';
 
 const qs = new URLSearchParams(location.search);
-const num = (k, d) => (qs.has(k) ? Number(qs.get(k)) : d);
 const vec = (k, d) => (qs.has(k) ? qs.get(k).split(',').map(Number) : d);
 const show = qs.get('show') ?? 'ape';
 const preset = presetOf(Math.max(0, QUALITY_LEVELS.indexOf(qs.get('q') ?? 'high')));
+// the stage is a file (FEAT-492, WP-PAGESCENES): public/library/stages/fishReef or creatureStudio.stage.json
+// (src/files/pageStages.js), the URL's numbers its params (stageParams); its backdrop render/pageStage.js's
+const S = stageParams(show === 'fish' ? PAGE_STAGES.fishReef : PAGE_STAGES.creatureStudio, qs);
 
 // drawn by the editor's one stage (render/stage.js): its studio's light (the world's sun as the key, its
 // sky's light and environment map, a rim), the world's exposure and grade: the creature as the game shows it.
 // ?sun=x,y,z turns the key
 const sunDir = new THREE.Vector3(...vec('sun', STUDIO.key.dir)).normalize();
-const view = editorStage().view({ pixelRatio: 1, keyDir: qs.has('sun') ? sunDir.toArray() : null, shadow: { half: 3, near: 0.1, far: 30, at: [0, 0, 0], bias: -0.0004 } });
+const view = editorStage().view({ pixelRatio: 1, keyDir: qs.has('sun') ? sunDir.toArray() : null, shadow: { ...S.shadow } });
 const renderer = view.renderer;
 renderer.setSize(innerWidth, innerHeight);
 renderer.domElement.style.cssText = 'display:block;width:100vw;height:100vh';
 document.body.append(renderer.domElement);
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(num('fov', 35), innerWidth / innerHeight, 0.02, 400);
+const camera = new THREE.PerspectiveCamera(S.camera.fov, innerWidth / innerHeight, S.camera.near, S.camera.far);
 const info = document.getElementById('info');
 
 let world, R, tick;
-const t0 = num('t', 2);
+const t0 = S.settle;
+stageBackdrop(scene, S);
 if (show === 'fish') {
   // a school in open water over sand: the sea's light, its murk round the eye
-  const depth = num('depth', 4);
   // (hunt: a shark made with the sea life, so the renderer has its figure; held circling the school)
   const hunt = !!qs.get('hunt');
-  const sea = 9;
-  const sim = createSimulation({
-    world: { size: [60, 12, 50], h: 0.4, ground: 'none' }, weather: { windSpeed: 0 }, noFire: true,
-    objects: [
-      // (the reef coast as a terrain's params: the code-built `reefCoast` model is gone, PLAN3 HG; FEAT-482 found the page broken)
-      { type: 'terrain', params: reefTerrain({ width: 60, depth: 50, seaLevel: sea, land: 6, shallows: 8, deep: 8, slope: 8 }), x: 30, z: 25 },
-      { type: 'seaLife', params: { width: 50, depth: 40, kind: 'reef', schools: 1, fishPerSchool: num('n', 120), species: qs.get('species') ?? 'sardine', sharks: hunt ? 1 : 0, octopi: 0, bigFish: 0, jellies: 0, crabs: 0, rays: 0, seed: num('seed', 3) }, x: 30, z: 30 },
-    ],
-  });
+  const sim = createSimulation(S.sim);
   world = sim.world;
-  stepSea(sim, 0.05);
+  stepSea(sim, S.step);
   const M = world.marine;
   const sp = qs.get('species');
   if (sp) for (const s of M.schools) s.species = sp;
   WATER_UNIFORMS.uWHasSea.value = 1;
-  WATER_UNIFORMS.uWSeaLevel.value = sea;
-  setWaterSun(sunDir, new THREE.Color(1, 0.96, 0.9), 1);
-  const col = new THREE.Color(0.05, 0.27, 0.33);
-  scene.background = col;
-  scene.fog = new THREE.FogExp2(col, num('fog', 0.035));
-  const sand = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0x6f6a55, roughness: 1 }));
-  sand.rotation.x = -Math.PI / 2;
-  sand.position.y = sea - 8;
-  scene.add(sand);
+  WATER_UNIFORMS.uWSeaLevel.value = S.sea.level;
+  setWaterSun(sunDir, stageColor(S.sea.sun.color), S.sea.sun.intensity);
   R = new SeaLifeRenderer(scene);
   R.setQuality(preset);
   const s = M.schools[0];
+  const H = S.hunt;
   tick = (dt) => {
     world.time += dt;
     stepSea(sim, dt);
     // (the school held where the camera looks; a hunter circling it for a bait ball)
     if (hunt && M.sharks.length) {
-      const a = world.time * 0.4;
-      M.sharks[0].p = [s.c[0] + Math.cos(a) * 4, s.c[1], s.c[2] + Math.sin(a) * 4];
+      const a = world.time * H.speed;
+      M.sharks[0].p = [s.c[0] + Math.cos(a) * H.radius, s.c[1], s.c[2] + Math.sin(a) * H.radius];
       M.sharks[0].yaw = Math.atan2(-Math.sin(a), Math.cos(a));
-      M.sharks[0].mode = 'attack';
+      M.sharks[0].mode = H.mode;
     }
   };
   lab.place = () => {
     // (hunting: the ball where it has packed, and the shark's circle round it, in the frame)
     const c = hunt && s.ball ? s.ball.c : s.c;
-    const off = vec('cam', hunt ? [0, 0.8, 9] : [0, 0.1, 3]);
+    const off = hunt ? H.cam : S.view.cam;
     camera.position.set(c[0] + off[0], c[1] + off[1], c[2] + off[2]);
     camera.lookAt(c[0], c[1], c[2]);
   };
 } else {
-  scene.background = new THREE.Color(0x9fb8cf);
-  scene.fog = new THREE.Fog(0x9fb8cf, 20, 90);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0x4d5a2e, roughness: 0.95 }));
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  scene.add(ground);
-  const camP = vec('cam', show === 'ape' ? [0, 1.25, 1.9] : [0, 0.45, 1.0]);
-  const n = num('n', 1);
+  // (the show's row: its renderer and list, how many, spaced how, its camera: the stage file's shows)
+  const W = S.shows[show] ?? S.shows.monkey;
+  const L = S.life;
+  const camP = W.cam;
+  const n = W.count;
   const list = [];
   for (let i = 0; i < n; i++) {
-    const p = [(i - (n - 1) / 2) * (show === 'ape' ? 1.6 : 0.7), 0, -i * 0.2];
-    const yaw = Math.atan2(camP[0] - p[0], camP[2] - p[2]) + num('yaw', 0) * (Math.PI / 180);
-    const anim = qs.get('anim') ?? (show === 'ape' ? 'stand' : 'sit');
-    const m = { p, yaw, pitch: 0, anim, phase: 0.3 + i * 0.27, speed: 0, size: num('size', 1), seed: 0.37 + i * 0.21, dead: anim === 'dead' };
-    if (show === 'ape') Object.assign(m, { species: qs.get('species') ?? 'gorilla', role: qs.get('build') ?? 'silverback' });
-    else Object.assign(m, { species: qs.get('species') ?? 'macaque' });
+    const p = [(i - (n - 1) / 2) * W.spacing, 0, -i * W.row];
+    const yaw = Math.atan2(camP[0] - p[0], camP[2] - p[2]) + W.yaw * (Math.PI / 180);
+    const anim = W.anim;
+    const m = { p, yaw, pitch: 0, anim, phase: L.phase + i * L.phaseStep, speed: 0, size: W.size, seed: L.seed + i * L.seedStep, dead: anim === 'dead' };
+    Object.assign(m, { species: W.species });
+    if (W.build != null) m.role = W.build;
     if (qs.get('stage')) m.act = { kind: 'display', stage: qs.get('stage') };
     list.push(m);
   }
-  world = show === 'ape' ? { apes: list, time: 0 } : { monkeys: list, time: 0 };
-  R = show === 'ape' ? new ApeRenderer(scene) : new MonkeyRenderer(scene);
+  world = { [W.list]: list, time: 0 };
+  R = W.renderer === 'apes' ? new ApeRenderer(scene) : new MonkeyRenderer(scene);
   R.setQuality(preset);
   tick = (dt) => {
     world.time += dt;
-    for (const m of list) m.phase = (m.phase + dt * (m.anim === 'walk' ? 0.9 : 0.6)) % 1;
+    for (const m of list) m.phase = (m.phase + dt * (m.anim === 'walk' ? L.rate.walk : L.rate.other)) % 1;
   };
   lab.place = () => {
     camera.position.set(...camP);
-    const L = vec('look', show === 'ape' ? [0, 1.0, 0] : [0, 0.3, 0]);
-    camera.lookAt(...L);
+    camera.lookAt(...W.look);
   };
 }
 

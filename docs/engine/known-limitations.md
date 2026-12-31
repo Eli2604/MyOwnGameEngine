@@ -1198,6 +1198,27 @@ creatures' zones have their own lines under [People](#people).
   draws it as a polar mesh whose rings are metres apart there, and the places stand on their own terrains and the
   patches over them (coastBake.js `coastLandPatches`), so it is not seen. (WP-AUDITPORT3)
 
+## The page stages (FEAT-492, WP-PAGESCENES)
+
+- **A page stage is not an example scene**: creatures.html's and the clouds page's stages are files of their own
+  (public/library/stages/*.stage.json, format `fireSim.pageStage`), not projects in public/examples/scenes/: an example
+  there is listed in the editor's Open dialog and the showcase, and opening a page scene switches the editor to a mode
+  of its own (rig, camp) that these labs do not have. Their `sim` part is a scene file's world, weather and objects.
+  (WP-PAGESCENES)
+- **The stages' planes and blocks are a colour and a roughness, not a library material**: a library material
+  (render/materials.js `mat`) carries the world's weather patch, which would change the labs' look; render/pageStage.js
+  makes a plain surface from the file's numbers, as the pages did. (WP-PAGESCENES)
+- **The clouds page's light still follows render/view.js applySky in its own copy**: the sun's and hemisphere's colours
+  and strengths at full are the file's; how the hour, the storm and the moon scale them each frame is the page's copy
+  of view.js's formula (one function shared by both needs view.js split first). (WP-PAGESCENES)
+- **The films' event sounds are code**: which one-shot an event of the filmed world makes (audio/introSound.js
+  `introEventSound`, `officeEventSound`: a cannon a gun, a kraken's surfacing a roar, a shot a crack) is a switch on
+  the event's type, kind and name, kept beside the synthesiser; the beds and one-shots of each beat are the films'
+  data. (WP-PAGESCENES)
+- **The camp page's desk, chair and sandbags are still boxes in code** (editor/camp/stage.js, with hand-made
+  materials): left while WP-AUDITPORT2 changes that file; to library objects or the camp's layout after it merges.
+  (WP-PAGESCENES)
+
 ## Corn field (FEAT-473)
 
 The field: [A corn field](world/terrain-and-vegetation.md#a-corn-field). Numbers: src/files/rules/crowns.json `corn`.

@@ -4293,4 +4293,20 @@ export const CHECKS = {
         'Open `&place=park-medium` and `&place=park-small` too, and the large park at night (`&time=22:00`).'],
       answer: 'Are the shrubs and flower beds right in both cities, and is the Park city\'s great park a good place for the fly-through?', state: 'waiting' },
   ],
+  // ---- the page scenes as files (WP-PAGESCENES, round 463)
+  'FEAT-492': [
+    { wp: 'WP-PAGESCENES', title: 'The creature lab\'s two stages from their files look as before', link: '/creatures.html?show=ape',
+      steps: ['Open the link: a silverback gorilla standing on a dark olive ground under a pale blue sky fading into fog, seen from the front at chest height; no error on the page.',
+        'Open `/creatures.html?show=monkey&n=3`: three macaques sitting in a row; `&species=capuchin&anim=walk` changes them.',
+        'Open `/creatures.html?show=fish` and `/creatures.html?show=fish&hunt=1`: a school of sardines in blue-green murk over sand; with hunt a shark circles and the school packs into a ball.'],
+      answer: 'Do the ape, monkey and fish views look as they did before (the same ground, sky, fog, sand and framing)?', state: 'waiting' },
+    { wp: 'WP-PAGESCENES', title: 'The clouds page and the human lab from their files look as before', link: '/test/pages/clouds.html?time=12&clouds=0.45&quality=high',
+      steps: ['Open the link: the sky with clouds over a green plain, grey blocks spiralling out, the clouds\' shadows on the ground.',
+        'Open `/human.html`: the sailor\'s head close up on the dark grey background, framed and lit as before.'],
+      answer: 'Do both look as before?', state: 'waiting' },
+    { wp: 'WP-PAGESCENES', title: 'The intro and the office raid sound as before (their sounds now their films\' data)', link: '/?scenario=intro',
+      steps: ['Play the intro with sound on: the harbour with gulls, creaks and ropes at the dock; the sea and wind sailing out; storm, rain and thunder at night; the surf in the morning.',
+        'Play `/?scenario=officeMovie`: rain on the motorway and the car park, the building\'s hum upstairs and in the lab, shots and blasts as they happen.'],
+      answer: 'Do both films sound as they did before?', state: 'waiting' },
+  ],
 };
