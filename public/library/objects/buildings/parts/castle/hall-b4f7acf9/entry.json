@@ -1,0 +1,1655 @@
+{
+ "id": "buildings/parts/castle/hall-b4f7acf9",
+ "name": "Great hall (drawn)",
+ "tags": [
+  "castle",
+  "hall",
+  "feast",
+  "roof",
+  "furniture"
+ ],
+ "source": "designed",
+ "created": 1798675200000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 775204
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [
+  {
+   "name": "00:ashlar",
+   "color": "#ffffff",
+   "material": "ashlar"
+  },
+  {
+   "name": "01:carved",
+   "color": "#ffffff",
+   "material": "ashlar"
+  },
+  {
+   "name": "02:glass",
+   "color": "#ffffff",
+   "material": "glass"
+  },
+  {
+   "name": "03:iron",
+   "color": "#ffffff",
+   "material": "steel"
+  },
+  {
+   "name": "04:carved",
+   "color": "#ffffff",
+   "material": "ashlar"
+  },
+  {
+   "name": "05:paving",
+   "color": "#ffffff",
+   "material": "ashlar"
+  },
+  {
+   "name": "06:oak",
+   "color": "#ffffff",
+   "material": "oak"
+  },
+  {
+   "name": "07:boards",
+   "color": "#ffffff",
+   "material": "wood"
+  },
+  {
+   "name": "08:boards",
+   "color": "#ffffff",
+   "material": "wood"
+  },
+  {
+   "name": "09:beam",
+   "color": "#ffffff",
+   "material": "oak"
+  },
+  {
+   "name": "10:beam",
+   "color": "#ffffff",
+   "material": "oak"
+  },
+  {
+   "name": "11:carved",
+   "color": "#ffffff",
+   "material": "ashlar"
+  },
+  {
+   "name": "12:banner",
+   "color": "#ffffff",
+   "material": "fabric"
+  },
+  {
+   "name": "13:oak",
+   "color": "#ffffff",
+   "material": "oak"
+  },
+  {
+   "name": "14:banner",
+   "color": "#ffffff",
+   "material": "fabric"
+  },
+  {
+   "name": "15:oak",
+   "color": "#ffffff",
+   "material": "oak"
+  },
+  {
+   "name": "16:banner",
+   "color": "#ffffff",
+   "material": "fabric"
+  },
+  {
+   "name": "17:oak",
+   "color": "#ffffff",
+   "material": "oak"
+  },
+  {
+   "name": "18:banner",
+   "color": "#ffffff",
+   "material": "fabric"
+  },
+  {
+   "name": "19:oak",
+   "color": "#ffffff",
+   "material": "oak"
+  },
+  {
+   "name": "20:banner",
+   "color": "#ffffff",
+   "material": "fabric"
+  },
+  {
+   "name": "21:oak",
+   "color": "#ffffff",
+   "material": "oak"
+  },
+  {
+   "name": "22:banner",
+   "color": "#ffffff",
+   "material": "fabric"
+  },
+  {
+   "name": "23:oak",
+   "color": "#ffffff",
+   "material": "oak"
+  },
+  {
+   "name": "24:carved",
+   "color": "#ffffff",
+   "material": "ashlar"
+  },
+  {
+   "name": "25:soot",
+   "color": "#ffffff",
+   "material": "stone"
+  },
+  {
+   "name": "26:iron",
+   "color": "#ffffff",
+   "material": "steel"
+  },
+  {
+   "name": "27:oakOwn",
+   "color": "#ffffff",
+   "material": "oak"
+  },
+  {
+   "name": "28:oakOwn",
+   "color": "#ffffff",
+   "material": "oak"
+  },
+  {
+   "name": "29:oakOwn",
+   "color": "#ffffff",
+   "material": "oak"
+  },
+  {
+   "name": "30:oakOwn",
+   "color": "#ffffff",
+   "material": "oak"
+  },
+  {
+   "name": "31:oakOwn",
+   "color": "#ffffff",
+   "material": "oak"
+  },
+  {
+   "name": "32:oakOwn",
+   "color": "#ffffff",
+   "material": "oak"
+  },
+  {
+   "name": "33:linenOwn",
+   "color": "#ffffff",
+   "material": "cotton"
+  },
+  {
+   "name": "34:oakOwn",
+   "color": "#ffffff",
+   "material": "oak"
+  },
+  {
+   "name": "35:linenOwn",
+   "color": "#ffffff",
+   "material": "cotton"
+  },
+  {
+   "name": "36:gold",
+   "color": "#ffffff",
+   "material": "brass"
+  },
+  {
+   "name": "37:tapestry",
+   "color": "#ffffff",
+   "material": "fabric"
+  },
+  {
+   "name": "38:iron",
+   "color": "#ffffff",
+   "material": "steel"
+  },
+  {
+   "name": "39:tapestry",
+   "color": "#ffffff",
+   "material": "fabric"
+  },
+  {
+   "name": "40:iron",
+   "color": "#ffffff",
+   "material": "steel"
+  },
+  {
+   "name": "41:tapestry",
+   "color": "#ffffff",
+   "material": "fabric"
+  },
+  {
+   "name": "42:iron",
+   "color": "#ffffff",
+   "material": "steel"
+  },
+  {
+   "name": "43:tapestry",
+   "color": "#ffffff",
+   "material": "fabric"
+  },
+  {
+   "name": "44:iron",
+   "color": "#ffffff",
+   "material": "steel"
+  },
+  {
+   "name": "45:red",
+   "color": "#ffffff",
+   "material": "fabric"
+  },
+  {
+   "name": "46:gold",
+   "color": "#ffffff",
+   "material": "brass"
+  },
+  {
+   "name": "47:iron",
+   "color": "#ffffff",
+   "material": "steel"
+  },
+  {
+   "name": "48:food",
+   "color": "#ffffff",
+   "material": "wood"
+  },
+  {
+   "name": "49:bread",
+   "color": "#ffffff",
+   "material": "wood"
+  },
+  {
+   "name": "50:pewter",
+   "color": "#ffffff",
+   "material": "steel"
+  },
+  {
+   "name": "torch:handle",
+   "color": "#ffffff",
+   "material": "wood"
+  },
+  {
+   "name": "poi:head0",
+   "color": "#ffffff",
+   "material": "fabric"
+  },
+  {
+   "name": "poi:head1",
+   "color": "#ffffff",
+   "material": "fabric"
+  },
+  {
+   "name": "poi:chain",
+   "color": "#ffffff",
+   "material": "steel"
+  },
+  {
+   "name": "thing:dish",
+   "color": "#ffffff",
+   "material": "steel"
+  },
+  {
+   "name": "thing:jug",
+   "color": "#ffffff",
+   "material": "wood"
+  },
+  {
+   "name": "thing:lute",
+   "color": "#ffffff",
+   "material": "wood"
+  },
+  {
+   "name": "thing:drum",
+   "color": "#ffffff",
+   "material": "wood"
+  }
+ ],
+ "kg": null,
+ "shape": null,
+ "category": "Buildings",
+ "rev": 1,
+ "savedAt": "2026-12-31T08:53:09.091Z",
+ "generator": {
+  "model": "greatHall",
+  "by": "tools/authoring/makeCastleParts.mjs",
+  "rev": "437b780db",
+  "for": {
+   "width": 24,
+   "depth": 26,
+   "wallThickness": 1.2,
+   "plate": 6,
+   "standalone": false,
+   "benchSeats": 5,
+   "x0": -9,
+   "x1": 2.4,
+   "z0": -11.8,
+   "z1": -4.2,
+   "zm": -8,
+   "H": 6,
+   "ridge": 9.61,
+   "wt": 0.6,
+   "doorX": -0.35,
+   "front": [
+    -7.6,
+    -6,
+    -2.4,
+    1.4
+   ],
+   "back": [
+    -6.5,
+    -1.5
+   ],
+   "dx0": 0.5,
+   "dY": 0.45,
+   "throneX": 1.9,
+   "tx0": -7.25,
+   "tx1": -1.35,
+   "tN": [
+    -10.75,
+    -9.95
+   ],
+   "tS": [
+    -6.05,
+    -5.25
+   ],
+   "hearth": [
+    -8.58,
+    0,
+    -8
+   ],
+   "chandeliers": [
+    {
+     "c": [
+      -5.58,
+      4.3,
+      -8
+     ],
+     "r": 0.75,
+     "n": 8
+    },
+    {
+     "c": [
+      -1.932,
+      4.3,
+      -8
+     ],
+     "r": 0.75,
+     "n": 8
+    }
+   ],
+   "tableCandles": [
+    [
+     -6.07,
+     0.85,
+     -10.35
+    ],
+    [
+     -4.3,
+     0.85,
+     -10.35
+    ],
+    [
+     -2.53,
+     0.85,
+     -10.35
+    ],
+    [
+     -6.07,
+     0.85,
+     -5.65
+    ],
+    [
+     -4.3,
+     0.85,
+     -5.65
+    ],
+    [
+     -2.53,
+     0.85,
+     -5.65
+    ],
+    [
+     1.12,
+     1.3,
+     -10.2
+    ],
+    [
+     1.12,
+     1.3,
+     -8
+    ],
+    [
+     1.12,
+     1.3,
+     -5.8
+    ]
+   ],
+   "tapestries": [
+    {
+     "a": -8.5,
+     "b": -7.05,
+     "side": "back",
+     "y0": 1.6,
+     "y1": 4.6
+    },
+    {
+     "a": -5.95,
+     "b": -2.05,
+     "side": "back",
+     "y0": 1.4,
+     "y1": 4.8
+    },
+    {
+     "a": -0.95,
+     "b": 0.3,
+     "side": "back",
+     "y0": 1.6,
+     "y1": 4.6
+    }
+   ],
+   "T": 1.2
+  },
+  "owner": 2,
+  "from": "public/examples/scenes/fantasy/fantasy.scene.json",
+  "drawing": {
+   "meshes": [
+    {
+     "piece": "00:ashlar",
+     "mat": "ashlar",
+     "cast": true,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "01:carved",
+     "mat": "carved",
+     "cast": true,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "02:glass",
+     "mat": "glass",
+     "cast": false,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "03:iron",
+     "mat": "iron",
+     "cast": false,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "04:carved",
+     "mat": "carved",
+     "cast": true,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "05:paving",
+     "mat": "paving",
+     "cast": false,
+     "receive": true,
+     "uv": true
+    },
+    {
+     "piece": "06:oak",
+     "mat": "oak",
+     "cast": true,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "07:boards",
+     "mat": "boards",
+     "cast": false,
+     "receive": true,
+     "uv": false,
+     "side": 2
+    },
+    {
+     "piece": "08:boards",
+     "mat": "boards",
+     "cast": false,
+     "receive": true,
+     "uv": false,
+     "side": 2
+    },
+    {
+     "piece": "09:beam",
+     "mat": "beam",
+     "cast": true,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "10:beam",
+     "mat": "beam",
+     "cast": false,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "11:carved",
+     "mat": "carved",
+     "cast": true,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "12:banner",
+     "mat": "banner",
+     "cast": true,
+     "receive": false,
+     "uv": true,
+     "at": [
+      -6.8,
+      7.151432,
+      -10.57
+     ],
+     "rot": [
+      0,
+      1.570796,
+      0
+     ],
+     "banner": 0
+    },
+    {
+     "piece": "13:oak",
+     "mat": "oak",
+     "cast": true,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "14:banner",
+     "mat": "banner",
+     "cast": true,
+     "receive": false,
+     "uv": true,
+     "at": [
+      -3.35,
+      7.151432,
+      -10.57
+     ],
+     "rot": [
+      0,
+      1.570796,
+      0
+     ],
+     "banner": 1
+    },
+    {
+     "piece": "15:oak",
+     "mat": "oak",
+     "cast": true,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "16:banner",
+     "mat": "banner",
+     "cast": true,
+     "receive": false,
+     "uv": true,
+     "at": [
+      0.1,
+      7.151432,
+      -10.57
+     ],
+     "rot": [
+      0,
+      1.570796,
+      0
+     ],
+     "banner": 2
+    },
+    {
+     "piece": "17:oak",
+     "mat": "oak",
+     "cast": true,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "18:banner",
+     "mat": "banner",
+     "cast": true,
+     "receive": false,
+     "uv": true,
+     "at": [
+      -6.8,
+      7.151432,
+      -5.43
+     ],
+     "rot": [
+      0,
+      1.570796,
+      0
+     ],
+     "banner": 3
+    },
+    {
+     "piece": "19:oak",
+     "mat": "oak",
+     "cast": true,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "20:banner",
+     "mat": "banner",
+     "cast": true,
+     "receive": false,
+     "uv": true,
+     "at": [
+      -3.35,
+      7.151432,
+      -5.43
+     ],
+     "rot": [
+      0,
+      1.570796,
+      0
+     ],
+     "banner": 4
+    },
+    {
+     "piece": "21:oak",
+     "mat": "oak",
+     "cast": true,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "22:banner",
+     "mat": "banner",
+     "cast": true,
+     "receive": false,
+     "uv": true,
+     "at": [
+      0.1,
+      7.151432,
+      -5.43
+     ],
+     "rot": [
+      0,
+      1.570796,
+      0
+     ],
+     "banner": 5
+    },
+    {
+     "piece": "23:oak",
+     "mat": "oak",
+     "cast": true,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "24:carved",
+     "mat": "carved",
+     "cast": true,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "25:soot",
+     "mat": "soot",
+     "cast": false,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "26:iron",
+     "mat": "iron",
+     "cast": true,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "27:oakOwn",
+     "mat": "oakOwn",
+     "cast": true,
+     "receive": true,
+     "uv": false,
+     "bind": [
+      [
+       -7.25,
+       0,
+       -10.75
+      ],
+      [
+       -1.35,
+       0.8,
+       -9.95
+      ]
+     ]
+    },
+    {
+     "piece": "28:oakOwn",
+     "mat": "oakOwn",
+     "cast": true,
+     "receive": true,
+     "uv": false,
+     "bind": [
+      [
+       -7.25,
+       0,
+       -6.05
+      ],
+      [
+       -1.35,
+       0.8,
+       -5.25
+      ]
+     ]
+    },
+    {
+     "piece": "29:oakOwn",
+     "mat": "oakOwn",
+     "cast": true,
+     "receive": true,
+     "uv": false,
+     "bind": [
+      [
+       -7.25,
+       0,
+       -11.54
+      ],
+      [
+       -1.35,
+       0.5,
+       -11.14
+      ]
+     ]
+    },
+    {
+     "piece": "30:oakOwn",
+     "mat": "oakOwn",
+     "cast": true,
+     "receive": true,
+     "uv": false,
+     "bind": [
+      [
+       -7.25,
+       0,
+       -4.86
+      ],
+      [
+       -1.35,
+       0.5,
+       -4.46
+      ]
+     ]
+    },
+    {
+     "piece": "31:oakOwn",
+     "mat": "oakOwn",
+     "cast": true,
+     "receive": true,
+     "uv": false,
+     "bind": [
+      [
+       0.5,
+       0,
+       -11.8
+      ],
+      [
+       2.4,
+       0.45,
+       -4.2
+      ]
+     ]
+    },
+    {
+     "piece": "32:oakOwn",
+     "mat": "oakOwn",
+     "cast": true,
+     "receive": true,
+     "uv": false,
+     "bind": [
+      [
+       0.8,
+       0.45,
+       -10.6
+      ],
+      [
+       1.45,
+       1.25,
+       -5.4
+      ]
+     ]
+    },
+    {
+     "piece": "33:linenOwn",
+     "mat": "linenOwn",
+     "cast": true,
+     "receive": true,
+     "uv": false,
+     "bind": [
+      [
+       0.8,
+       0.85,
+       -10.6
+      ],
+      [
+       1.45,
+       1.25,
+       -5.4
+      ]
+     ]
+    },
+    {
+     "piece": "34:oakOwn",
+     "mat": "oakOwn",
+     "cast": true,
+     "receive": true,
+     "uv": false,
+     "bind": [
+      [
+       1.65,
+       0.45,
+       -8.4
+      ],
+      [
+       2.3,
+       2.85,
+       -7.6
+      ]
+     ]
+    },
+    {
+     "piece": "35:linenOwn",
+     "mat": "linenOwn",
+     "cast": true,
+     "receive": true,
+     "uv": false,
+     "bind": [
+      [
+       1.7,
+       0.85,
+       -8.35
+      ],
+      [
+       2.25,
+       1.65,
+       -7.65
+      ]
+     ]
+    },
+    {
+     "piece": "36:gold",
+     "mat": "gold",
+     "cast": true,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "37:tapestry",
+     "mat": "tapestry",
+     "cast": true,
+     "receive": true,
+     "uv": true,
+     "at": [
+      -7.775,
+      3.1,
+      -11.67
+     ],
+     "tapestry": {
+      "kind": 0,
+      "seed": 1,
+      "w": 1.45,
+      "h": 3
+     },
+     "bind": [
+      [
+       -8.5,
+       1.6,
+       -11.8
+      ],
+      [
+       -7.05,
+       4.6,
+       -11.5
+      ]
+     ]
+    },
+    {
+     "piece": "38:iron",
+     "mat": "iron",
+     "cast": true,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "39:tapestry",
+     "mat": "tapestry",
+     "cast": true,
+     "receive": true,
+     "uv": true,
+     "at": [
+      -4,
+      3.1,
+      -11.67
+     ],
+     "tapestry": {
+      "kind": 1,
+      "seed": 2,
+      "w": 3.9,
+      "h": 3.4
+     },
+     "bind": [
+      [
+       -5.95,
+       1.4,
+       -11.8
+      ],
+      [
+       -2.05,
+       4.8,
+       -11.5
+      ]
+     ]
+    },
+    {
+     "piece": "40:iron",
+     "mat": "iron",
+     "cast": true,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "41:tapestry",
+     "mat": "tapestry",
+     "cast": true,
+     "receive": true,
+     "uv": true,
+     "at": [
+      -0.325,
+      3.1,
+      -11.67
+     ],
+     "tapestry": {
+      "kind": 2,
+      "seed": 3,
+      "w": 1.25,
+      "h": 3
+     },
+     "bind": [
+      [
+       -0.95,
+       1.6,
+       -11.8
+      ],
+      [
+       0.3,
+       4.6,
+       -11.5
+      ]
+     ]
+    },
+    {
+     "piece": "42:iron",
+     "mat": "iron",
+     "cast": true,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "43:tapestry",
+     "mat": "tapestry",
+     "cast": true,
+     "receive": true,
+     "uv": true,
+     "at": [
+      2.27,
+      2.85,
+      -8
+     ],
+     "rot": [
+      0,
+      -1.570796,
+      0
+     ],
+     "tapestry": {
+      "kind": 1,
+      "seed": 4,
+      "w": 2.2,
+      "h": 3.1
+     },
+     "bind": [
+      [
+       2.1,
+       1.3,
+       -9.1
+      ],
+      [
+       2.4,
+       4.4,
+       -6.9
+      ]
+     ]
+    },
+    {
+     "piece": "44:iron",
+     "mat": "iron",
+     "cast": true,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "45:red",
+     "mat": "red",
+     "cast": true,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "46:gold",
+     "mat": "gold",
+     "cast": true,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "47:iron",
+     "mat": "iron",
+     "cast": true,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "48:food",
+     "mat": "food",
+     "cast": true,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "49:bread",
+     "mat": "bread",
+     "cast": true,
+     "receive": true,
+     "uv": false
+    },
+    {
+     "piece": "50:pewter",
+     "mat": "pewter",
+     "cast": true,
+     "receive": true,
+     "uv": false
+    }
+   ]
+  }
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 0,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [],
+ "pieces": [
+  {
+   "id": "piece-00-ashlar",
+   "name": "00:ashlar",
+   "regions": [
+    0
+   ],
+   "material": "ashlar",
+   "tags": []
+  },
+  {
+   "id": "piece-01-carved",
+   "name": "01:carved",
+   "regions": [
+    1
+   ],
+   "material": "ashlar",
+   "tags": []
+  },
+  {
+   "id": "piece-02-glass",
+   "name": "02:glass",
+   "regions": [
+    2
+   ],
+   "material": "glass",
+   "tags": []
+  },
+  {
+   "id": "piece-03-iron",
+   "name": "03:iron",
+   "regions": [
+    3
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-04-carved",
+   "name": "04:carved",
+   "regions": [
+    4
+   ],
+   "material": "ashlar",
+   "tags": []
+  },
+  {
+   "id": "piece-05-paving",
+   "name": "05:paving",
+   "regions": [
+    5
+   ],
+   "material": "ashlar",
+   "tags": []
+  },
+  {
+   "id": "piece-06-oak",
+   "name": "06:oak",
+   "regions": [
+    6
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-07-boards",
+   "name": "07:boards",
+   "regions": [
+    7
+   ],
+   "material": "wood",
+   "tags": []
+  },
+  {
+   "id": "piece-08-boards",
+   "name": "08:boards",
+   "regions": [
+    8
+   ],
+   "material": "wood",
+   "tags": []
+  },
+  {
+   "id": "piece-09-beam",
+   "name": "09:beam",
+   "regions": [
+    9
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-10-beam",
+   "name": "10:beam",
+   "regions": [
+    10
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-11-carved",
+   "name": "11:carved",
+   "regions": [
+    11
+   ],
+   "material": "ashlar",
+   "tags": []
+  },
+  {
+   "id": "piece-12-banner",
+   "name": "12:banner",
+   "regions": [
+    12
+   ],
+   "material": "fabric",
+   "tags": []
+  },
+  {
+   "id": "piece-13-oak",
+   "name": "13:oak",
+   "regions": [
+    13
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-14-banner",
+   "name": "14:banner",
+   "regions": [
+    14
+   ],
+   "material": "fabric",
+   "tags": []
+  },
+  {
+   "id": "piece-15-oak",
+   "name": "15:oak",
+   "regions": [
+    15
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-16-banner",
+   "name": "16:banner",
+   "regions": [
+    16
+   ],
+   "material": "fabric",
+   "tags": []
+  },
+  {
+   "id": "piece-17-oak",
+   "name": "17:oak",
+   "regions": [
+    17
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-18-banner",
+   "name": "18:banner",
+   "regions": [
+    18
+   ],
+   "material": "fabric",
+   "tags": []
+  },
+  {
+   "id": "piece-19-oak",
+   "name": "19:oak",
+   "regions": [
+    19
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-20-banner",
+   "name": "20:banner",
+   "regions": [
+    20
+   ],
+   "material": "fabric",
+   "tags": []
+  },
+  {
+   "id": "piece-21-oak",
+   "name": "21:oak",
+   "regions": [
+    21
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-22-banner",
+   "name": "22:banner",
+   "regions": [
+    22
+   ],
+   "material": "fabric",
+   "tags": []
+  },
+  {
+   "id": "piece-23-oak",
+   "name": "23:oak",
+   "regions": [
+    23
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-24-carved",
+   "name": "24:carved",
+   "regions": [
+    24
+   ],
+   "material": "ashlar",
+   "tags": []
+  },
+  {
+   "id": "piece-25-soot",
+   "name": "25:soot",
+   "regions": [
+    25
+   ],
+   "material": "stone",
+   "tags": []
+  },
+  {
+   "id": "piece-26-iron",
+   "name": "26:iron",
+   "regions": [
+    26
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-27-oakown",
+   "name": "27:oakOwn",
+   "regions": [
+    27
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-28-oakown",
+   "name": "28:oakOwn",
+   "regions": [
+    28
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-29-oakown",
+   "name": "29:oakOwn",
+   "regions": [
+    29
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-30-oakown",
+   "name": "30:oakOwn",
+   "regions": [
+    30
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-31-oakown",
+   "name": "31:oakOwn",
+   "regions": [
+    31
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-32-oakown",
+   "name": "32:oakOwn",
+   "regions": [
+    32
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-33-linenown",
+   "name": "33:linenOwn",
+   "regions": [
+    33
+   ],
+   "material": "cotton",
+   "tags": []
+  },
+  {
+   "id": "piece-34-oakown",
+   "name": "34:oakOwn",
+   "regions": [
+    34
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-35-linenown",
+   "name": "35:linenOwn",
+   "regions": [
+    35
+   ],
+   "material": "cotton",
+   "tags": []
+  },
+  {
+   "id": "piece-36-gold",
+   "name": "36:gold",
+   "regions": [
+    36
+   ],
+   "material": "brass",
+   "tags": []
+  },
+  {
+   "id": "piece-37-tapestry",
+   "name": "37:tapestry",
+   "regions": [
+    37
+   ],
+   "material": "fabric",
+   "tags": []
+  },
+  {
+   "id": "piece-38-iron",
+   "name": "38:iron",
+   "regions": [
+    38
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-39-tapestry",
+   "name": "39:tapestry",
+   "regions": [
+    39
+   ],
+   "material": "fabric",
+   "tags": []
+  },
+  {
+   "id": "piece-40-iron",
+   "name": "40:iron",
+   "regions": [
+    40
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-41-tapestry",
+   "name": "41:tapestry",
+   "regions": [
+    41
+   ],
+   "material": "fabric",
+   "tags": []
+  },
+  {
+   "id": "piece-42-iron",
+   "name": "42:iron",
+   "regions": [
+    42
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-43-tapestry",
+   "name": "43:tapestry",
+   "regions": [
+    43
+   ],
+   "material": "fabric",
+   "tags": []
+  },
+  {
+   "id": "piece-44-iron",
+   "name": "44:iron",
+   "regions": [
+    44
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-45-red",
+   "name": "45:red",
+   "regions": [
+    45
+   ],
+   "material": "fabric",
+   "tags": []
+  },
+  {
+   "id": "piece-46-gold",
+   "name": "46:gold",
+   "regions": [
+    46
+   ],
+   "material": "brass",
+   "tags": []
+  },
+  {
+   "id": "piece-47-iron",
+   "name": "47:iron",
+   "regions": [
+    47
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-48-food",
+   "name": "48:food",
+   "regions": [
+    48
+   ],
+   "material": "organic",
+   "tags": []
+  },
+  {
+   "id": "piece-49-bread",
+   "name": "49:bread",
+   "regions": [
+    49
+   ],
+   "material": "organic",
+   "tags": []
+  },
+  {
+   "id": "piece-50-pewter",
+   "name": "50:pewter",
+   "regions": [
+    50
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-torch-handle",
+   "name": "torch:handle",
+   "regions": [
+    51
+   ],
+   "material": "wood",
+   "tags": []
+  },
+  {
+   "id": "piece-poi-head0",
+   "name": "poi:head0",
+   "regions": [
+    52
+   ],
+   "material": "fabric",
+   "tags": []
+  },
+  {
+   "id": "piece-poi-head1",
+   "name": "poi:head1",
+   "regions": [
+    53
+   ],
+   "material": "fabric",
+   "tags": []
+  },
+  {
+   "id": "piece-poi-chain",
+   "name": "poi:chain",
+   "regions": [
+    54
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-thing-dish",
+   "name": "thing:dish",
+   "regions": [
+    55
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-thing-jug",
+   "name": "thing:jug",
+   "regions": [
+    56
+   ],
+   "material": "clay",
+   "tags": []
+  },
+  {
+   "id": "piece-thing-lute",
+   "name": "thing:lute",
+   "regions": [
+    57
+   ],
+   "material": "wood",
+   "tags": []
+  },
+  {
+   "id": "piece-thing-drum",
+   "name": "thing:drum",
+   "regions": [
+    58
+   ],
+   "material": "leather",
+   "tags": []
+  }
+ ]
+}

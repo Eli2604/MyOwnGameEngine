@@ -1683,6 +1683,42 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "buildings/parts/castle/court-3e0ec893",
+   "name": "Castle court (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T08:53:08.774Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/parts/castle/court-a7eb4267",
+   "name": "Castle court (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T08:53:08.931Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/parts/castle/hall-446648e6",
+   "name": "Great hall (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T08:53:09.271Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/parts/castle/hall-b4f7acf9",
+   "name": "Great hall (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T08:53:09.091Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "props/water/cistern",
    "name": "Cistern (a stone tank on a plinth holding water, a flume's source at its outlet)",
    "rev": 1,

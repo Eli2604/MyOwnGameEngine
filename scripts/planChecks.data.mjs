@@ -4369,5 +4369,12 @@ export const CHECKS = {
         'Open `/?project=cryptChapel` and the Fantasy world (`/?project=fantasy`, at the island\'s church): the same church, as before.',
         'Set fire to the scaffolding or the partition boards: they char and disappear, leaving their remains as voxels, as before.'],
       answer: 'Does the church look exactly as it did (tracery, vaults, glass and its light, timber, pews, altar)?', state: 'waiting' },
+    // (the castle court and the great hall from their library parts: WP-PLACEPARTS2, round 471)
+    { wp: 'WP-PLACEPARTS2', title: 'The castle court and the great hall drawn from their library parts look as before', link: '/?scenario=fantasy&zone=castle&cam=15.65,13.3,27.05&look=15.65,12.2,35.15',
+      steps: ['Open the link at medium and at high: the courtyard\'s pond with its curved coping, the flagstones, the fountain wall with its pilasters, cornice, shell niche, rosettes and three lion heads jetting water into the pond (spray, splashes), lilies on the water; no error on the page.',
+        'Open `/?scenario=fantasy&zone=castle&cam=11.05,13.8,10.05&look=16.05,10.8,15.55`: the ditch\'s stone revetments and kerbs, the drawbridge down over it (planks, iron straps, chains up to the gatehouse); press E at the windlass in the gate passage (`cam=15.05,12.6,22.05&look=17.25,11.6,19.4`): the bridge rises, the wheel turns, the chains wind in.',
+        'Open `/?scenario=fantasy&zone=castle&cam=24.05,13.6,31.25&look=24.05,12,22.47` (the great hall from the dais to the fireplace) and `/?project=feast`: the hammer-beam roof, banners swaying, tapestries, the tables, benches, the throne under its cloth of estate, the chandeliers, the feast on the tables; the jester\'s torches and poi, the servants\' dishes and jugs.',
+        'Set fire to a tapestry or a table: it chars and burns away as before.'],
+      answer: 'Do the court, the drawbridge and the hall look exactly as they did?', state: 'waiting' },
   ],
 };

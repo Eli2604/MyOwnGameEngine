@@ -1224,6 +1224,15 @@ creatures' zones have their own lines under [People](#people).
   from the code's at most), not to the bit; their normals are the drawing's own, not creased, so the Objects module
   shows them as drawn until it welds and creases them on an edit. They have no detail ladder: the church is drawn
   whole as before (its parts hide with their voxels). (WP-PLACEPARTS1)
+- **The castle's court and hall: a file a parameter set**: their shapes follow their model's numbers, so
+  buildings/parts/castle/ holds a file for each set the scenes place and the models' defaults (render/placeParts.js
+  `placePartsId`). A placement with other numbers (the editor's slider moved, a new scene) has no file till
+  `node tools/authoring/makeCastleParts.mjs` runs: it draws the jets, the bridge's motion and the hollows only (the
+  court's masonry shows as its voxels, the hall's furniture as nothing) and warns. (WP-PLACEPARTS2)
+- **The court's look no longer follows its owner**: the old drawing seeded the stones' tints, the blocks' lengths and the
+  lilies by the placement's owner (its index in the scene); the file keeps the look of the first scene that placed the
+  set (the Fantasy world's castle: owner 4; the defaults: 0) for every owner since. The hall's carried things are the
+  shapes the first servant took (the old code made each dish's roast anew). (WP-PLACEPARTS2)
 
 ## The page stages (FEAT-492, WP-PAGESCENES)
 
