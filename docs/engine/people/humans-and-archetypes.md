@@ -411,7 +411,9 @@ version | the inputs' hash:
 
 - **The version**: the hash of the builder's modules and everything they import, on and on (`files/figureSculpt.js
   codeClosureVersion`: their texts as served; `ict`: `ictHead.js`; `hairIct`: `hairStrands.js`, `hairCards.js`;
-  `hairW`: the hair worker; `drape`: the drape worker, so `sim/clothDrape.js`, `clothPattern.js` and the rest), and its
+  `hairW`: the hair worker and `hairBuild.js`; `drape`: the drape worker and `sim/clothDrape.js`, so `clothPattern.js`
+  and the rest; a worker that sets its listener first and imports its modules after, `import('./x.js')`, counts as a
+  module, its dynamic imports not followed, so its builder lists those modules too), and its
   own functions; `fine` its own functions only (`figureDetail.js` imports the whole of `rig.js`), its `v` bumped by
   hand. A change to any of that code builds afresh; a built page (one bundle, no sources) keeps none of these.
 - **The inputs**: the ICT head's shape for his face (his identity, sliders, preset, mascara, asymmetry and teeth are all in
