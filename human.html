@@ -230,7 +230,7 @@ import { loadSailorAssets, loadOperatorAssets, OperatorFigure, BRUISE_AT } from 
 import { HIT_MARKS } from './src/sim/hitMarks.js';
 import { onSkin } from './src/operator/hitMarksFig.js';
 import { faceMarksOn, faceMarksBleed } from './src/operator/faceMarksFig.js';
-import { parseFaceMarks, normalizeFaceMarks } from './src/sim/faceMarks.js';
+import { parseFaceMarks, normalizeFaceMarks, FACE_MARKS } from './src/sim/faceMarks.js';
 import { attachTraces, stepTraces } from './src/operator/traceFig.js';
 import { stripKit } from './src/render/bareFigure.js';
 import { faceView } from './src/operator/faceAnim.js';
@@ -458,14 +458,15 @@ lab.sight = (v) => {
 if (qs.has('sight')) lab.sight(num('sight', 1));
 /**
  * (FEAT-476, WP-FACEMARKS) Every figure's marks of close combat on his face: his looks' faceMarks [{ kind, side, sev, age }]
- * or the link's text ('nosebleed:L:0.02,blackEye:R:0.1'); null none. A trace map made for the blood (stepped in tick). → the
+ * or the link's text ('nosebleed:L:0.02,blackEye:R:0.1'); null none. A trace map made for the blood (stepped in tick; its size
+ * faceMarks.json lod.traceN, WP-FACEMARKS2: the face's texel ~6 mm, the trickle not a smear). → the
  * marks as kept.
  */
 lab.faceMarks = (v) => {
   const list = typeof v === 'string' ? parseFaceMarks(v) : normalizeFaceMarks(v);
   lab.figs.forEach((f) => {
     f.setLooks({ ...(f.looks ?? {}), faceMarks: list ?? undefined });
-    if (faceMarksBleed(f.faceMarks) && !f.traces) attachTraces(f, { N: 128 });
+    if (faceMarksBleed(f.faceMarks) && !f.traces) attachTraces(f, { N: FACE_MARKS.lod.traceN ?? 128 });
   });
   return list;
 };

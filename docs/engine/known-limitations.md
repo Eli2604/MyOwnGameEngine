@@ -24,6 +24,11 @@ what happens, why, and where the code is. What is simply not built yet is in [th
     over the cut is to be seen in the lead's shot.
   - Repainting the blood at a new stage fades all the blood within a little over a centimetre of the points painted
     before, including a hit mark's blood that lies there.
+  - In a game the face's blood is on the near figures' maps at the quality's size (`TR_QUALITY`: 128 at high and ultra),
+    where the face's texel is about 1.1 cm across: a nosebleed's trickle is a soft smear a centimetre wide, not a few
+    millimetres. Only human.html makes its map at `lod.traceN` (256) (WP-FACEMARKS2).
+  - The split lip's colour is the skin's wound colour (operator/skinShader.js: open and wet, a saturated red); only its
+    width, length and freshness come from the rules. A darker cut needs skin shader code, which is full.
   - The leaning-forward drip rate comes from his head bone's tilt. The trace map's runs go down the face's chart, not
     down the world as his head is turned.
 

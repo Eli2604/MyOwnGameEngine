@@ -137,7 +137,9 @@ test('drawn: the skin\'s slots (a black eye a bruise, a split lip a wound) close
   const { faceMarkSlots, faceMarkLids, faceMarksBleed } = await import('../src/operator/faceMarksFig.js');
   const marks = faceMarksOf({ looks: { faceMarks: parseFaceMarks('blackEye:L:0.2,splitLip:R:0.1,nosebleed:0.01') } }, 0);
   const S = faceMarkSlots({ rung: 0 }, marks);
-  assert.equal(S.length, 2, 'the nosebleed is blood only');
+  assert.equal(S.length, 3, 'the nosebleed is blood only; the split lip a wound and, while it swells, its tint (WP-FACEMARKS2)');
+  const tint = S[2];
+  assert.ok(tint[0][3] < 0 && -tint[0][3] <= FACE_MARKS.kinds.splitLip.tint.radius + 1e-9 && tint[1][3] < 0.5, 'the lip round the cut a small, fresh bruise, last (the slots are four)');
   const bruise = S.find((s) => s[0][3] < 0), wound = S.find((s) => s[0][3] > 0);
   assert.ok(bruise && Math.abs(bruise[1][3] - 0.2) < 1e-9, 'a bruise: width < 0, its age');
   assert.ok(wound && wound[1][3] > 0.02 && wound[1][3] <= 1, 'a wound: its freshness');
@@ -172,6 +174,44 @@ test('the blood on his trace map: painted at its stage, the nosebleed\'s drops w
   m2.splat(0, p, { fluid: 'blood', amount: 0.6, radius: 0.006 });
   const before = m2.St.reduce((a, v) => a + v, 0);
   assert.ok(m2.fade(p, 0.02, 1, 0) > 0 && m2.St.reduce((a, v) => a + v, 0) < before * 0.01);
+});
+
+test('WP-FACEMARKS2: the fresh blood painted bright red and kept fresh, dried at its stage; the split lip a thin cut', async () => {
+  const { TraceMap, fromHead } = await import('../src/sim/traceMap.js');
+  const { faceMarksOn, faceMarkSlots } = await import('../src/operator/faceMarksFig.js');
+  const marksAt = (text) => faceMarksOf({ looks: { faceMarks: parseFaceMarks(text) } }, 0);
+  const map = new TraceMap(128, {});
+  const fig = { traces: { map }, rung: 0 };
+  const fresh = marksAt('nosebleed:L:0.01,splitLip:R:0.002');
+  assert.ok(faceMarksOn(fig, fresh, 0, { lean: 0 }));
+  const nb = map.faceBlood.held.find((h) => h.kind === 'nosebleed');
+  assert.ok(nb && nb.g.length >= 6, 'the streak: texels from the nostril down');
+  const top = Math.max(...Array.from(nb.g, (g) => map.St[g]));
+  assert.ok(top > 0.6, 'strong, not a faint film (it was ~0.15): ' + top);
+  const gTop = nb.g.find((g) => map.St[g] === top);
+  assert.ok(map.C[gTop * 3] > 0.4 && map.C[gTop * 3 + 1] < 0.06, 'bright red');
+  // the streak reaches the chin at full severity
+  const ys = Array.from(nb.g, (g) => map.L.P[(g % map.L.NN) * 3 + 1]);
+  assert.ok(Math.max(...ys) - Math.min(...ys) > 0.05, 'from the nostril to the chin');
+  for (let t = 0; t < 120; t += 0.1) (faceMarksOn(fig, fresh, t, { lean: 0 }), map.step(0.1));
+  assert.ok(Math.max(...Array.from(nb.g, (g) => (map.St[g] > 0.05 ? map.Ag[g] : 0))) < 0.15, 'still fresh after two minutes: kept at its stage, not the map\'s own drying');
+  // aged: dried, darker colour
+  faceMarksOn(fig, marksAt('nosebleed:L:0.3'), 130);
+  const nb2 = map.faceBlood.held.find((h) => h.kind === 'nosebleed');
+  const g2 = nb2.g.reduce((a, g) => (map.St[g] > map.St[a] ? g : a), nb2.g[0]);
+  assert.ok(map.Ag[g2] > 0.9 && map.C[g2 * 3] < 0.45 && map.C[g2 * 3 + 1] > 0.05, 'dried: brown-red');
+  faceMarksOn(fig, [], 131);
+  assert.ok(Array.from(nb2.g).every((g) => map.St[g] < 1e-6), 'wiped with the marks');
+  // the split lip: a thin cut
+  const S = faceMarkSlots({ rung: 0 }, marksAt('splitLip:R:0.002'));
+  assert.ok(S[0][0][3] > 0 && S[0][0][3] <= 0.001, 'thin: a split, not a band');
+  assert.ok(Math.hypot(S[0][1][0] - S[0][0][0], S[0][1][1] - S[0][0][1], S[0][1][2] - S[0][0][2]) < 0.008, 'short');
+  // (TraceMap.paint, keepDry, wipe alone)
+  const m3 = new TraceMap(128, {}), p = fromHead([0, -0.06, 0.11]), out = [];
+  assert.ok(m3.paint(0, p, { stain: 0.9, radius: 0.005, dry: 0.2, out }) > 0 && out.length > 0);
+  assert.ok(Math.max(...out.map((g) => m3.St[g])) > 0.4 && out.every((g) => Math.abs(m3.Ag[g] - 0.2) < 1e-6 || m3.St[g] === 0));
+  assert.ok(m3.keepDry(out, 0.8) > 0 && out.every((g) => !(m3.St[g] > 0) || Math.abs(m3.Ag[g] - 0.8) < 1e-6));
+  assert.ok(m3.wipe(out) > 0 && out.every((g) => m3.St[g] === 0));
 });
 
 test('the swelling on his own moving ICT head: the black eye\'s lids forward, nothing at the other eye; off again exactly', async () => {
