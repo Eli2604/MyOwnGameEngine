@@ -10,6 +10,7 @@ import SSR_RULES from '../files/rules/ssr.json' with { type: 'json' };
 import VFOG_RULES from '../files/rules/volumetricFog.json' with { type: 'json' };
 import CAUSTIC_RULES from '../files/rules/caustics.json' with { type: 'json' };
 import CROWD_HAIR_RULES from '../files/rules/crowdHair.json' with { type: 'json' };
+import DOF_RULES from '../files/rules/portraitDof.json' with { type: 'json' };
 /**
  * Graphics quality presets (Graphics › Quality; render/view.js setQuality). Level 0 is the best;
  * 'auto' starts by the GPU (startLevel: high on a discrete one, medium on an integrated one) and
@@ -284,6 +285,9 @@ export const TIER_SECTIONS = {
   specOcc: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, VFOG_RULES.specOcc.tiers[L]])),
   // GTAO's bent normals' strength by tier (volumetricFog.json bent.tiers; render/specularOcclusion.js; WP-FOG2): where the AO is
   aoBent: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, VFOG_RULES.bent.tiers[L]])),
+  // the depth of field outside the films (WP-PORTRAIT; render/depthOfField.js, src/files/rules/portraitDof.json tiers): on, scale (1
+  // full resolution, 0.5 half), samples; off on low and lowest
+  dof: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, DOF_RULES.tiers[L]])),
   // the caustics under and over the water (FEAT-370; render/caustics.js, src/files/rules/caustics.json tiers): on (from medium),
   // above the light thrown up onto walls and hulls (from high), k × both
   caustics: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, CAUSTIC_RULES.tiers[L]])),
@@ -780,7 +784,7 @@ export const startLevel = (cls) => (cls === 'discrete' ? AUTO_BEST : AUTO_BEST +
  */
 export const LIVE = Object.fromEntries(
   // (name: the tier's, from presetOf: undefined in node and before the first setQuality; operator/motionMatch.js reads it)
-  ['name', 'aniso', 'waterMirror', 'figFar', 'figFull', 'figDetail', 'animRates', 'creatureLod', 'leafNear', 'leafShadow', 'cover', 'sprayNear', 'flameNear', 'smokeSteps', 'viewReach', 'crowdNear', 'oceanSeg', 'hair', 'hairNear', 'cenote', 'cloth', 'clothNear', 'traceN', 'traceNear', 'traceMax', 'sandHaze', 'puddleWaves', 'faceNear', 'faceFar', 'figureLadder', 'animalLife', 'areas', 'cascades', 'crowdHair'].map((k) => [k, QUALITY_PRESETS.medium[k]]),
+  ['name', 'aniso', 'waterMirror', 'figFar', 'figFull', 'figDetail', 'animRates', 'creatureLod', 'leafNear', 'leafShadow', 'cover', 'sprayNear', 'flameNear', 'smokeSteps', 'viewReach', 'crowdNear', 'oceanSeg', 'hair', 'hairNear', 'cenote', 'cloth', 'clothNear', 'traceN', 'traceNear', 'traceMax', 'sandHaze', 'puddleWaves', 'faceNear', 'faceFar', 'figureLadder', 'animalLife', 'areas', 'cascades', 'crowdHair', 'dof'].map((k) => [k, QUALITY_PRESETS.medium[k]]),
 );
 /** Copy the preset's audit fields into LIVE. */
 export function applyLive(P) {

@@ -230,19 +230,25 @@ export class StageSkinSSS {
     this.out.renderToScreen = true;
     this.rt = null;
   }
-  /** → true when it drew the frame (into the default framebuffer's viewport the stage set), false when off. */
-  draw(r, scene, camera, w, h) {
+  /**
+   * → true when it drew the frame (into the default framebuffer's viewport the stage set), false when off. post (WP-PORTRAIT,
+   * render/depthOfField.js StageDof): (r, target) → the target the output pass reads, after the SSS; given, the frame goes
+   * through the target even where the tier has no SSS.
+   */
+  draw(r, scene, camera, w, h, post = null) {
     this.cam.camera = camera;
-    if (!this.pass.enabled) return false;
+    const sss = this.pass.enabled;
+    if (!sss && !post) return false;
     // (WP-HAIRSTRANDS: its samples skin.json sss.stageSamples, 4 as before: the hair's strands' edges resolved by them)
     if (!this.rt) this.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: S.stageSamples ?? 4, depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) });
     else if (this.rt.width !== w || this.rt.height !== h) this.rt.setSize(w, h);
     const was = r.getRenderTarget();
     r.setRenderTarget(this.rt);
     r.render(scene, camera);
-    this.pass.render(r, null, this.rt);
+    if (sss) this.pass.render(r, null, this.rt);
+    const src = post ? post(r, this.rt) : this.rt;
     r.setRenderTarget(was);
-    this.out.render(r, null, this.rt);
+    this.out.render(r, null, src);
     return true;
   }
   dispose() {
