@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installFakeDom } from './fakeDom.js';
-import { ModelStore } from '../src/editor/modelStore.js';
+import { ModelStore } from '../src/objects/modelStore.js';
 import { saveDesign } from '../src/objects/library.js';
 import { primitive } from '../src/objects/design.js';
 import { piecesOf } from '../src/objects/pieces.js';

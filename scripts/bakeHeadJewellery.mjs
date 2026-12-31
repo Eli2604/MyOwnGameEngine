@@ -23,7 +23,7 @@ const base = (...p) => join(ROOT, ...LIBRARY_DIR, ...p);
 const only = new Set(process.argv.slice(2).filter((a) => !a.startsWith('-')));
 
 const THREE = await import('three');
-const { ModelStore } = await import('../src/editor/modelStore.js');
+const { ModelStore } = await import('../src/objects/modelStore.js');
 const { saveDesign } = await import('../src/objects/library.js');
 const { mat } = await import('../src/render/materials.js');
 const { bakeObject, bakedTextures } = await import('../src/objects/bakedObjects.js');

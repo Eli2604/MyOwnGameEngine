@@ -15,7 +15,7 @@
  *    scene's extras.fireSim: { format, v, name, tags, category, kind, kg, wind, collision, rig (in the file's
  *    frame), from (its own frame: forward, yaw, scale), parts, clips (the keyed ones), moves, fps }.
  *
- * Read back by 📦 Objects' import (editor/modelStore.js importFiles: riggedImport): the entry's rig, parts,
+ * Read back by 📦 Objects' import (objects/modelStore.js importFiles: riggedImport): the entry's rig, parts,
  * wind and kind as they were, its keyed clips kept for it again. Pure JS but for the bake (three.js, in node
  * too: the tests).
  */
@@ -91,14 +91,14 @@ export function clipAnimation(clip, rig, { fps = RIGGED_FPS, name = clip.id, ext
 }
 
 /**
- * Its built-in moves (editor/animations.js ANIMAL_CLIPS.ungulate: stand, walk … down) baked on its bones as the
+ * Its built-in moves (rig/animations.js ANIMAL_CLIPS.ungulate: stand, walk … down) baked on its bones as the
  * Rig plays them (a gait over one stride, an act over its own time), a key a frame. ids: those only.
  * → [clip] (rig/beastClips.js's).
  */
 export async function builtInMoves(E, { ids = null, fps = RIGGED_FPS } = {}) {
   const rig = normalizeRig(E.rig);
   if (!rig) return [];
-  const [{ buildFittedBeast }, { poseBeast }, { animalPoser, clipMotion }, { ANIMAL_CLIPS }] = await Promise.all([import('../render/fittedBeast.js'), import('../render/beasts.js'), import('../rig/standIn.js'), import('../editor/animations.js')]);
+  const [{ buildFittedBeast }, { poseBeast }, { animalPoser, clipMotion }, { ANIMAL_CLIPS }] = await Promise.all([import('../render/fittedBeast.js'), import('../render/beasts.js'), import('../rig/standIn.js'), import('../rig/animations.js')]);
   const sp = rig.like;
   const F = buildFittedBeast(E, sp, 1, { seed: 0 }, { skin: false });
   const A = { kind: 'animal', animal: { species: sp } };
@@ -176,7 +176,7 @@ export async function writeRiggedGlb(E, mesh, o = {}) {
 }
 
 /**
- * A .glb's engine data read for its entry (editor/modelStore.js importFiles): → null (not one of ours), else
+ * A .glb's engine data read for its entry (objects/modelStore.js importFiles): → null (not one of ours), else
  * { fields (normalizeEntry's: its name, tags, kind, wind, kg, collision, rig, its frame as the file's),
  * part(k) (the k-th part's material, physics, wind, look, layers), clips (id → clip: its moves by keys) }.
  */

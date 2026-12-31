@@ -292,7 +292,7 @@ function* objectsOf(scene, where = '') {
  * thumbnail; every object of a type the engine knows (models/index.js MODELS); a start place, a variant's
  * place, in its scene; a variant's base an example; the index's entry as its file says (movie, places,
  * page); no folder outside the index. The library files' examples: each index read as its kind, each file
- * listed there and read as an item of its kind (editor/libraryFiles.js), its thumbnail; none unlisted.
+ * listed there and read as an item of its kind (files/libraryFiles.js), its thumbnail; none unlisted.
  */
 export async function validateExamples({ root = DIR } = {}) {
   const SCENES = join(root, 'scenes');
@@ -300,7 +300,7 @@ export async function validateExamples({ root = DIR } = {}) {
   const P = await imp('src/files/project.js');
   const { MODELS } = await imp('src/models/index.js');
   const { liftPlaces } = await imp('src/models/composite.js');
-  const LF = await imp('src/editor/libraryFiles.js');
+  const LF = await imp('src/files/libraryFiles.js');
   const errors = [];
   const bad = (m) => errors.push(m);
   const text = async (...p) => readFile(join(...p), 'utf8').catch(() => null);

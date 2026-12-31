@@ -117,6 +117,9 @@ export class WorkerPool {
       } catch {
         // (gone already)
       }
+      // (its place free: a task queued behind it started (WP-DESIGNTHUMBS4: an open worker, the sculpt's, let go left the
+      // drape queued behind it until some other task came or went); a moment later, not inside the pump that let it go)
+      if (this.queue.length) queueMicrotask(() => this.pump());
     };
     return L;
   }

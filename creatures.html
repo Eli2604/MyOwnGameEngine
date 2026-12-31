@@ -27,6 +27,7 @@ import { presetOf, QUALITY_LEVELS } from './src/render/quality.js';
 import { WATER_UNIFORMS, setWaterSun } from './src/render/waterSurface.js';
 import { createSimulation } from './src/sim/createSimulation.js';
 import { stepSea } from './src/sim/seaLife.js';
+import { reefTerrain } from './src/world/gen/terrain/reef.js';
 import { editorStage, STUDIO } from './src/render/stage.js';
 
 const qs = new URLSearchParams(location.search);
@@ -59,7 +60,8 @@ if (show === 'fish') {
   const sim = createSimulation({
     world: { size: [60, 12, 50], h: 0.4, ground: 'none' }, weather: { windSpeed: 0 }, noFire: true,
     objects: [
-      { type: 'reefCoast', params: { width: 60, depth: 50, seaLevel: sea, land: 6, shallows: 8, deep: 8, slope: 8 }, x: 30, z: 25 },
+      // (the reef coast as a terrain's params: the code-built `reefCoast` model is gone, PLAN3 HG; FEAT-482 found the page broken)
+      { type: 'terrain', params: reefTerrain({ width: 60, depth: 50, seaLevel: sea, land: 6, shallows: 8, deep: 8, slope: 8 }), x: 30, z: 25 },
       { type: 'seaLife', params: { width: 50, depth: 40, kind: 'reef', schools: 1, fishPerSchool: num('n', 120), species: qs.get('species') ?? 'sardine', sharks: hunt ? 1 : 0, octopi: 0, bigFish: 0, jellies: 0, crabs: 0, rays: 0, seed: num('seed', 3) }, x: 30, z: 30 },
     ],
   });

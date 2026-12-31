@@ -174,7 +174,7 @@ test('uv: every unwrap gives each corner a uv, keeps the shape closed (by place)
 /* ---------------- looks and textures, kept ---------------- */
 import { writeGlb, writeObj, glbRegionMaterials } from '../src/objects/glb.js';
 import { saveDesign, loadDesign } from '../src/objects/library.js';
-import { ModelStore } from '../src/editor/modelStore.js';
+import { ModelStore } from '../src/objects/modelStore.js';
 import { lookCatalog, searchLooks, simForLook, regionLook, keepLook, LOOK_CATEGORIES } from '../src/objects/looks.js';
 import { PART_MATERIALS } from '../src/objects/modelLibrary.js';
 
