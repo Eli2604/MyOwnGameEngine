@@ -11,6 +11,7 @@
    "island", "campIsland", "beach", "seaRocks", "wreckCoast", "fantasyLand",
    "navalLauncher", "rocketTruck", "tank", "blastWall", "road", "curtain", "banner", "flag", "marketStall", "tent", "tarpaulin", "clothWalker", "clothesline",
    "railTrack", "railStation", "railBridge", "levelCrossing", "railTrain", "cityStreets",
-   "rowBoat", "motorBoat", "sailBoat", "canoe"
+   "rowBoat", "motorBoat", "sailBoat", "canoe",
+   "tree", "climbRock", "vegetation"
  ]
 }

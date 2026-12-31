@@ -1,4 +1,3 @@
-import tree from './tree.js';
 const house = fileModel('house');
 // (models whose definition is a file: public/library/models/<model>.json, models/fileModel.js; FEAT-200 WP-MODELFILES,
 // the entry models' (brazier, deck, furnishedHouse, house, mill, officeBlock, smithy, temple, villageHouse) WP-MODELFILES3)
@@ -51,11 +50,12 @@ import curve from './curve.js';
 import terrain from '../world/gen/terrain/terrain.js';
 const smithy = fileModel('smithy');
 const temple = fileModel('temple');
-import climbRock from './climbRock.js';
+// (the generators kept in code by the user's decision as thin model files, their builds named makers: models/recordModel.js, FEAT-490)
+const climbRock = fileModel('climbRock');
 const brazier = fileModel('brazier');
 const furnishedHouse = fileModel('furnishedHouse');
 const catapult = fileModel('catapult');
-import vegetation from './vegetation.js';
+const vegetation = fileModel('vegetation');
 // a group of the 👥 Groups library placed in a scene (ai/groups.js): one object, its members in formation
 import treeGrowth from './treeGrowth.js';
 const greenhouse = fileBuilding('buildings/greenhouse', 'Greenhouse (glass on a timber frame)');
@@ -66,7 +66,7 @@ const villageHouse = fileModel('villageHouse');
 import villageProp from './villageProp.js';
 // (the frigate's world steps and her points her model file names, registered here where models/frigate.js did: src/vehicles/ship/register.js)
 import '../vehicles/ship/register.js';
-import { TREE_OBJECTS } from './treeObjects.js';
+import { TREE_OBJECTS, tree } from './treeObjects.js';
 import { portLand } from './portCoast.js';
 import cityBuilding from './cityBuilding.js';
 import { SURVEIL_MODELS } from './surveillance.js';

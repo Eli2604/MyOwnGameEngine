@@ -6,7 +6,9 @@ import { windAt } from '../src/sim/wind.js';
 import { windSamples, arrowShapes, streamlines, streamShapes, windColor, windLegend, WIND_RAMP } from '../src/editor/windMap.js';
 import { scatter, FORESTS } from '../src/models/vegetation.js';
 import { TREE_KINDS, grownSize } from '../src/sim/treeKinds.js';
-import tree from '../src/models/tree.js';
+// (the tree: its model file, its build models/tree.js's treeBuild; FEAT-490 WP-AUDITPORT4)
+import { MODELS } from '../src/models/index.js';
+const tree = MODELS.tree;
 import { treeGroup } from '../src/editor/topoMap.js';
 import { PHENOLOGY } from '../src/sim/foliage.js';
 import { MATERIALS } from '../src/sim/materials.js';

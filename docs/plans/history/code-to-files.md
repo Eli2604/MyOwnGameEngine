@@ -679,6 +679,45 @@ small props and the places laid in code (5a done in round 417: 28 props and 4 pl
 the networks' sweeps on route data; 7 the lands as land files (the cenote's record into the island's); 8 the not-models
 to their folders and the kept generators' numbers to rules files (done in round 420: [stage 8](#stage-8-the-not-models-to-their-folders-round-420-wp-modelfiles8)).
 
+### The kept generators as thin model files, their numbers in rules files (round 461, WP-AUDITPORT4)
+
+FEAT-490, the showcase audit's G1, G3, G4 and G10 ([the showcase audit](../../engine/files/showcase-audit.md)). The trees
+and the climbing rock stay procedural by the user's decision (2026-12-19), the vegetation's scatter and the terrain's
+builder are engine steps; what need not be code moved out of it:
+
+- **Thin model files** (public/library/models/, shape `records`): `tree.json` (its label and eleven parameters, the kinds
+  by `optionsFrom: treeKinds`), `climbRock.json` (fifteen, the kinds and grades by `rockKinds`, `rockGrades`) and
+  `vegetation.json` (the patch: its shape, width, depth and the vegetation fields as the parameter set `vegetation`,
+  its trees a temperate mix by the set's `values`). A generator's build is a named maker their hook calls with the
+  placement's parameters and the build's context (`{ "@make": "treeBuild", "args": [{ "@params": true }, { "@buildCtx":
+  true }] }`: models/tree.js `treeBuild`, models/climbRock.js `climbRockBuild`, registered in models/recordModel.js);
+  fileModel's new value `@buildCtx` gives { h, rng, rig } and a `{ paramSet, values }` entry sets that set's defaults.
+  The palette's tree kinds (treeObjects.js) take their knobs from the tree's file; tree.js and climbRock.js have no model
+  object of their own.
+- **Rules files, read once at the generator's load** (a JSON import: no read per build): `src/files/rules/trees.json`
+  (tree.js's 461 numbers, by form and step: `form` the start every tree shares, `pine`, `willow`, `oak` the old oak,
+  `oakClumped`, `clumped`, `branching` with its `limb`, `excurrent`, `decurrent`, `buttress` and `lianas`, `palm`,
+  `bamboo`, `ancientOak`), `climbRock.json` (its seven tables: kinds, grades, a gym's hold colours, grades and route
+  mixes, the sit start, the holds' grip; the build's colours; 331 numbers by step: `reliefOff`, `rockSpec`,
+  `gymRoutes`, `naturalRock` with `roof`, `bulge`, `arete`, `corner`, `featureShape` by the feature's type,
+  `rockSDF`, `march`, `extractHolds` …), `vegetation.json` (the mixes, the undergrowth's mixes, the forests, the crop
+  fields, the flowers' colours, the fields a terrain area and a patch share, the shrub kinds, the scatter's numbers
+  named: its grid, streams, dead wood, fairy rings, flowers) and `terrain.json` (the surfaces, the coral's colours, the
+  Place area, an area's fields with markers where the characters' and the vegetation's go, a new terrain's areas, the
+  model's label and parameters, the builder's numbers). In trees.json and climbRock.json each key is named by what it is
+  bound to in the code (the variable, the call, the field), a list where a name holds several numbers in the code's
+  order: moved mechanically so that every value stays the same.
+- **Left in code, the reasons**: the growth and the face (the user's decision), the math helpers' constants (a smooth
+  step's, the noise's hash, a centred draw's 0.5, the degrees' 180), the hash keys' strides, the terrain's builder and
+  its `create` and `ground` (it interprets the scene's data), the scatter's per-100 m² units and rounding.
+- **The same, to the bit** (test/auditPort4.test.js, the old modules read from git at 2e9045b34): every tree kind at its
+  defaults and three ages, two seeds, varied or not, four voxel sizes (800 trees) and the palette's 25 kinds; 112
+  climbing rocks over kinds, grades, reliefs, surfaces, seeds and sizes (their spec, bounds, custom prim and field on a
+  grid) and the holds of four; every mix, undergrowth mix, forest, crop field and flower colour scattered over two
+  outlines with and without caps; the terrain's tables, area fields, defaults and parameters and a terrain with an area
+  of every surface (field and build at two voxel sizes). The cost: 160 trees at 0.1 m six times, 91 ms through the
+  model file against 122 ms before (the same within the noise); a natural face's holds 4471 against 4369 ms for four.
+
 ## What sets the shape of the work
 
 1. **Every scene has a file, but the code is still the source.** `scripts/scenes.mjs export` writes public/examples/scenes/ from src/scenarios.js, and `check` compares the files against the code. main.js boots `?scenario=` from `SCENARIOS`. Moving a scene needs no new feature, only the flip to files-as-source (async boot).

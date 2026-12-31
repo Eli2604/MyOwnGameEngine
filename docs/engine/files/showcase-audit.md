@@ -69,18 +69,18 @@ A variant opens its base world at a place: its row is that place's.
 
 | Scene (showcase card) | How it opens | Code it still builds from | Port | Loads | Plays | Frame rate | Faults |
 |---|---|---|---|---|---|---|---|
-| armourRange (card armourRange) | `?project=armourRange` | G1 trees; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| ricochet (card ricochet) | `?project=ricochet` | G3 vegetation | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| winterMorning (card winterMorning) | `?project=winterMorning` | G1 trees; G13 file buildings in code | FEAT-484, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| suvTrack (card suvTrack) | `?project=suvTrack` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| winterPass (card winterPass) | `?project=winterPass` | G1 trees; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| motocross (card motocross) | `?project=motocross` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| armourRange (card armourRange) | `?project=armourRange` | G1 trees; G4 terrain | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| ricochet (card ricochet) | `?project=ricochet` | G3 vegetation | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| winterMorning (card winterMorning) | `?project=winterMorning` | G1 trees; G13 file buildings in code | FEAT-484, FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| suvTrack (card suvTrack) | `?project=suvTrack` | G4 terrain | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| winterPass (card winterPass) | `?project=winterPass` | G1 trees; G4 terrain | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| motocross (card motocross) | `?project=motocross` | G4 terrain | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
 | squadRange (card squadRange) | `?project=squadRange` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | surveilPost (card surveilPost) | `?project=surveilPost` | G12 surveillance kit | FEAT-483 | lead's run | lead's run | lead's run | lead's run |
 | squadClash (card squadRange) | `?project=squadClash` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | actsYard (card actsYard) | `?project=actsYard` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | furnishedHouse (card furnishedHouse) | `?project=furnishedHouse` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
-| rescueTeam (card rescueTeam) | `?project=rescueTeam` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| rescueTeam (card rescueTeam) | `?project=rescueTeam` | G4 terrain | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
 | windowEntry (card windowEntry) | `?project=windowEntry` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | windowEntryNight (card windowEntry) | `?project=windowEntryNight` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | ambushValley (card ambushValley) | `?project=ambushValley` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
@@ -94,27 +94,27 @@ A variant opens its base world at a place: its row is that place's.
 | bodyParade (card bodyParade) | `?project=bodyParade` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | wineInFace (card wineInFace) | `?project=wineInFace` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | armoury (card armoury) | `?project=armoury` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
-| riverPatrol (card riverPatrol) | `?project=riverPatrol` (fantasy at greatForest) | G1 trees; G6 signpost / landingStage; C1 drawn by render/treeDetail.js | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| crag (card crag) | `?project=crag` (portCity at climbGym) | G10 climbRock | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| k9 (card k9) | `?project=k9` | G3 vegetation | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| wildlife (card wildlife) | `?project=wildlife` | G1 trees; G3 vegetation | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| pasture (card pasture) | `?project=pasture` | G1 trees; G3 vegetation | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| beeMeadow (card beeMeadow) | `?project=beeMeadow` | G3 vegetation; G5 villageProp | FEAT-486, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| aviary (card aviary) | `?project=aviary` | G1 trees; G3 vegetation; G5 villageProp | FEAT-486, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| oldWood (card oldWood) | `?project=oldWood` | G1 trees; G2 treeGrowth; G3 vegetation; C1 drawn by render/treeDetail.js | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| wolfValley (card wolfValley) | `?project=wolfValley` | G3 vegetation; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| petYard (card petYard) | `?project=petYard` | G4 terrain; G5 villageProp | FEAT-486, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| reef (card reef) | `?project=reef` | G1 trees; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| apeGlade (card apeGlade) | `?project=apeGlade` | G1 trees; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| riverBank (card riverBank) | `?project=riverBank` | G1 trees; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| greatForest (card pasture) | `?project=greatForest` (fantasy at greatForest) | G1 trees; G6 signpost / landingStage; C1 drawn by render/treeDetail.js | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| fantasy (card fantasy) | `?project=fantasy` | G1 trees; G3 vegetation; G5 villageProp; G6 signpost / landingStage; C1 drawn by the place drawings of its zones | FEAT-484, FEAT-486, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| portCity (card portCity) | `?project=portCity` | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| gravityLab (card gravityLab) | `?project=gravityLab` | G1 trees | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| riverPatrol (card riverPatrol) | `?project=riverPatrol` (fantasy at greatForest) | G1 trees; G6 signpost / landingStage; C1 drawn by render/treeDetail.js | FEAT-484, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| crag (card crag) | `?project=crag` (portCity at climbGym) | G10 climbRock | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| k9 (card k9) | `?project=k9` | G3 vegetation | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| wildlife (card wildlife) | `?project=wildlife` | G1 trees; G3 vegetation | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| pasture (card pasture) | `?project=pasture` | G1 trees; G3 vegetation | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| beeMeadow (card beeMeadow) | `?project=beeMeadow` | G3 vegetation; G5 villageProp | FEAT-486, FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| aviary (card aviary) | `?project=aviary` | G1 trees; G3 vegetation; G5 villageProp | FEAT-486, FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| oldWood (card oldWood) | `?project=oldWood` | G1 trees; G2 treeGrowth; G3 vegetation; C1 drawn by render/treeDetail.js | FEAT-484, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| wolfValley (card wolfValley) | `?project=wolfValley` | G3 vegetation; G4 terrain | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| petYard (card petYard) | `?project=petYard` | G4 terrain; G5 villageProp | FEAT-486, FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| reef (card reef) | `?project=reef` | G1 trees; G4 terrain | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| apeGlade (card apeGlade) | `?project=apeGlade` | G1 trees; G4 terrain | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| riverBank (card riverBank) | `?project=riverBank` | G1 trees; G4 terrain | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| greatForest (card pasture) | `?project=greatForest` (fantasy at greatForest) | G1 trees; G6 signpost / landingStage; C1 drawn by render/treeDetail.js | FEAT-484, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| fantasy (card fantasy) | `?project=fantasy` | G1 trees; G3 vegetation; G5 villageProp; G6 signpost / landingStage; C1 drawn by the place drawings of its zones | FEAT-484, FEAT-486, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| portCity (card portCity) | `?project=portCity` | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| gravityLab (card gravityLab) | `?project=gravityLab` | G1 trees | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
 | glassGallery (card glassGallery) | `?project=glassGallery` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | seaSpray (card seaSpray) | `?project=seaSpray` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | seaBattle (card seaBattle) | `?project=seaBattle` | C1 drawn by render/frigate*.js | FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| spiderForest (card spiderForest) | `?project=spiderForest` | G1 trees | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| spiderForest (card spiderForest) | `?project=spiderForest` | G1 trees | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
 | kraken (card kraken) | `?project=kraken` | C1 drawn by render/frigate*.js | FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | krakenStorm (card kraken) | `?project=krakenStorm` | C1 drawn by render/frigate*.js | FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | submarine (card submarine) | `?project=submarine` | C1 drawn by render/frigate*.js | FEAT-491 | lead's run | lead's run | lead's run | lead's run |
@@ -122,88 +122,88 @@ A variant opens its base world at a place: its row is that place's.
 | impactLab (card impactLab) | `?project=impactLab` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | fairground (card fairground) | `?project=fairground` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | clothMarket (card clothMarket) | `?project=clothMarket` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
-| intro (card intro) | `?project=intro` | G1 trees; G3 vegetation; G5 villageProp; G6 signpost / landingStage; C1 drawn by the place drawings of its zones; C4 a copy of the Fantasy world; C3 film sound tables (audio/introSound.js) | FEAT-484, FEAT-486, FEAT-490, FEAT-491, FEAT-492, FEAT-493 | lead's run | lead's run | lead's run | lead's run |
-| officeMovie (card officeMovie) | `?project=officeMovie` | G1 trees; G12 surveillance kit; C1 drawn by render/officeDress.js; C3 film sound tables (audio/introSound.js OFFICE_AMBIENCE) | FEAT-483, FEAT-490, FEAT-491, FEAT-492 | lead's run | lead's run | lead's run | lead's run |
-| spellHall (card spellHall) | `?project=spellHall` | G1 trees; G4 terrain; C3 film sound tables (audio/introSound.js) | FEAT-490, FEAT-492 | lead's run | lead's run | lead's run | lead's run |
+| intro (card intro) | `?project=intro` | G1 trees; G3 vegetation; G5 villageProp; G6 signpost / landingStage; C1 drawn by the place drawings of its zones; C4 a copy of the Fantasy world; C3 film sound tables (audio/introSound.js) | FEAT-484, FEAT-486, FEAT-490 done on its branch, FEAT-491, FEAT-492, FEAT-493 | lead's run | lead's run | lead's run | lead's run |
+| officeMovie (card officeMovie) | `?project=officeMovie` | G1 trees; G12 surveillance kit; C1 drawn by render/officeDress.js; C3 film sound tables (audio/introSound.js OFFICE_AMBIENCE) | FEAT-483, FEAT-490 done on its branch, FEAT-491, FEAT-492 | lead's run | lead's run | lead's run | lead's run |
+| spellHall (card spellHall) | `?project=spellHall` | G1 trees; G4 terrain; C3 film sound tables (audio/introSound.js) | FEAT-490 done on its branch, FEAT-492 | lead's run | lead's run | lead's run | lead's run |
 | feast (card fantasy) | `?project=feast` | C1 drawn by render/greatHall.js | FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| carMirrors (card carMirrors) | `?project=carMirrors` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| heliTreeFall (card heliTreeFall) | `?project=heliTreeFall` | G1 trees | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| timeLab (card timeLab) | `?project=timeLab` | G1 trees | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| carMirrors (card carMirrors) | `?project=carMirrors` | G4 terrain | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| heliTreeFall (card heliTreeFall) | `?project=heliTreeFall` | G1 trees | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| timeLab (card timeLab) | `?project=timeLab` | G1 trees | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
 | catacombs (card fantasy) | `?project=catacombs` (fantasy at catacombs) | C1 drawn by render/ossuary.js | FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| foggyForest (card spiderForest) | `?project=foggyForest` (fantasy at forest) | G1 trees; G3 vegetation; G6 signpost / landingStage | FEAT-484, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| foggyForest (card spiderForest) | `?project=foggyForest` (fantasy at forest) | G1 trees; G3 vegetation; G6 signpost / landingStage | FEAT-484, FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
 | temple (card temple) | `?project=temple` (fantasy at temple) | G6 signpost / landingStage | FEAT-484 | lead's run | lead's run | lead's run | lead's run |
 | catapult (card catapult) | `?project=catapult` (fantasy at siege) | G6 signpost / landingStage | FEAT-484 | lead's run | lead's run | lead's run | lead's run |
 | colossus (card colossus) | `?project=colossus` (fantasy at colossus) | G6 signpost / landingStage | FEAT-484 | lead's run | lead's run | lead's run | lead's run |
 | frigate (card fantasy) | `?project=frigate` (fantasy at frigate) | G5 villageProp; G6 signpost / landingStage; C1 drawn by render/frigate*.js, render/docks.js | FEAT-484, FEAT-486, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | metalBars (card fantasy) | `?project=metalBars` (fantasy at smithy) | G6 signpost / landingStage | FEAT-484 | lead's run | lead's run | lead's run | lead's run |
-| castleAvenue (card fantasy) | `?project=castleAvenue` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| castleBridge (card fantasy) | `?project=castleBridge` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| castleCourt (card fantasy) | `?project=castleCourt` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| castleFountain (card fantasy) | `?project=castleFountain` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| tavern (card fantasy) | `?project=tavern` (fantasy at village) | G1 trees; G5 villageProp; G6 signpost / landingStage; C1 drawn by render/villageHouse.js | FEAT-484, FEAT-486, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| tavernInside (card fantasy) | `?project=tavernInside` (fantasy at village) | G1 trees; G5 villageProp; G6 signpost / landingStage; C1 drawn by render/villageHouse.js | FEAT-484, FEAT-486, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| campIsland (card campIsland) | `?project=campIsland` (carrier at camp) | G1 trees; G7 droneCamp; C1 drawn by render/campPower.js | FEAT-485, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| campNight (card campNight) | `?project=campNight` (carrier at camp) | G1 trees; G7 droneCamp; C1 drawn by render/campPower.js | FEAT-485, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| harbour (card portCity) | `?project=harbour` (portCity at harbour) | G4 terrain; G6 signpost / landingStage; G11 portLand | FEAT-484, FEAT-488, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| highway (card portCity) | `?project=highway` (portCity at highway) | G4 terrain; G6 signpost / landingStage; G11 portLand | FEAT-484, FEAT-488, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| city (card railway) | `?project=city` (portCity at city) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| railway (card railway) | `?project=railway` (portCity at railway) | G4 terrain; G6 signpost / landingStage; G11 portLand | FEAT-484, FEAT-488, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| city2 (card portCity) | `?project=city2` (portCity at city2) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| eastgate (card railway) | `?project=eastgate` (portCity at city2) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| climbGym (card portCity) | `?project=climbGym` (portCity at climbGym) | G10 climbRock | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| castle (card fantasy) | `?project=castle` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| greatForestTrunks (card greatForest) | `?project=greatForestTrunks` (fantasy at greatForest) | G1 trees; G6 signpost / landingStage; C1 drawn by render/treeDetail.js | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| castleAvenue (card fantasy) | `?project=castleAvenue` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js | FEAT-484, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| castleBridge (card fantasy) | `?project=castleBridge` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js | FEAT-484, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| castleCourt (card fantasy) | `?project=castleCourt` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js | FEAT-484, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| castleFountain (card fantasy) | `?project=castleFountain` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js | FEAT-484, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| tavern (card fantasy) | `?project=tavern` (fantasy at village) | G1 trees; G5 villageProp; G6 signpost / landingStage; C1 drawn by render/villageHouse.js | FEAT-484, FEAT-486, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| tavernInside (card fantasy) | `?project=tavernInside` (fantasy at village) | G1 trees; G5 villageProp; G6 signpost / landingStage; C1 drawn by render/villageHouse.js | FEAT-484, FEAT-486, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| campIsland (card campIsland) | `?project=campIsland` (carrier at camp) | G1 trees; G7 droneCamp; C1 drawn by render/campPower.js | FEAT-485, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| campNight (card campNight) | `?project=campNight` (carrier at camp) | G1 trees; G7 droneCamp; C1 drawn by render/campPower.js | FEAT-485, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| harbour (card portCity) | `?project=harbour` (portCity at harbour) | G4 terrain; G6 signpost / landingStage; G11 portLand | FEAT-484, FEAT-488, FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| highway (card portCity) | `?project=highway` (portCity at highway) | G4 terrain; G6 signpost / landingStage; G11 portLand | FEAT-484, FEAT-488, FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| city (card railway) | `?project=city` (portCity at city) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| railway (card railway) | `?project=railway` (portCity at railway) | G4 terrain; G6 signpost / landingStage; G11 portLand | FEAT-484, FEAT-488, FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| city2 (card portCity) | `?project=city2` (portCity at city2) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| eastgate (card railway) | `?project=eastgate` (portCity at city2) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| climbGym (card portCity) | `?project=climbGym` (portCity at climbGym) | G10 climbRock | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| castle (card fantasy) | `?project=castle` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js | FEAT-484, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| greatForestTrunks (card greatForest) | `?project=greatForestTrunks` (fantasy at greatForest) | G1 trees; G6 signpost / landingStage; C1 drawn by render/treeDetail.js | FEAT-484, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | frigateGunDeck (card frigate) | `?project=frigateGunDeck` (fantasy at frigate) | G5 villageProp; G6 signpost / landingStage; C1 drawn by render/frigate*.js, render/docks.js | FEAT-484, FEAT-486, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | frigateUpperDeck (card frigate) | `?project=frigateUpperDeck` (fantasy at frigate) | G5 villageProp; G6 signpost / landingStage; C1 drawn by render/frigate*.js, render/docks.js | FEAT-484, FEAT-486, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | frigateQuay (card frigate) | `?project=frigateQuay` (fantasy at frigate) | G5 villageProp; G6 signpost / landingStage; C1 drawn by render/frigate*.js, render/docks.js | FEAT-484, FEAT-486, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | frigateShipyard (card frigate) | `?project=frigateShipyard` (fantasy at frigate) | G5 villageProp; G6 signpost / landingStage; C1 drawn by render/frigate*.js, render/docks.js | FEAT-484, FEAT-486, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| cityStation (card railway) | `?project=cityStation` (portCity at city) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| cityTrain (card railway) | `?project=cityTrain` (portCity at city) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| cityAvenue (card city) | `?project=cityAvenue` (portCity at city) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| cityNight (card city) | `?project=cityNight` (portCity at city) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| railwayLine (card railway) | `?project=railwayLine` (portCity at railway) | G4 terrain; G6 signpost / landingStage; G11 portLand | FEAT-484, FEAT-488, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| hailstorm (card hailstorm) | `?project=hailstorm` | G1 trees; G13 file buildings in code | FEAT-484, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| skyValley (card skyValley) | `?project=skyValley` | G1 trees; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| rainyYard (card rainyYard) | `?project=rainyYard` | G1 trees; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| orchard (card orchard) | `?project=orchard` | G1 trees | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| waterWorks (card waterWorks) | `?project=waterWorks` | G3 vegetation; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| cityStation (card railway) | `?project=cityStation` (portCity at city) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| cityTrain (card railway) | `?project=cityTrain` (portCity at city) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| cityAvenue (card city) | `?project=cityAvenue` (portCity at city) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| cityNight (card city) | `?project=cityNight` (portCity at city) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| railwayLine (card railway) | `?project=railwayLine` (portCity at railway) | G4 terrain; G6 signpost / landingStage; G11 portLand | FEAT-484, FEAT-488, FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| hailstorm (card hailstorm) | `?project=hailstorm` | G1 trees; G13 file buildings in code | FEAT-484, FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| skyValley (card skyValley) | `?project=skyValley` | G1 trees; G4 terrain | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| rainyYard (card rainyYard) | `?project=rainyYard` | G1 trees; G4 terrain | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| orchard (card orchard) | `?project=orchard` | G1 trees | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| waterWorks (card waterWorks) | `?project=waterWorks` | G3 vegetation; G4 terrain | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
 | dunes (card dunes) | `?project=dunes` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | catacombAltar (card catacombAltar) | `?project=catacombAltar` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
-| cenote (card cenote) | `?project=cenote` | G1 trees | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| diverBubbles (card diverBubbles) | `?project=diverBubbles` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| forestFloor (card forestFloor) | `?project=forestFloor` | G1 trees; G3 vegetation | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| terrainWater (card terrainWater) | `?project=terrainWater` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| carrier | `?project=carrier` | G1 trees; G7 droneCamp; G8 carrier; G13 file buildings in code; C1 drawn by the place drawings of its zones | FEAT-484, FEAT-485, FEAT-487, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| tankDuel | `?project=tankDuel` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| shakeLand | `?project=shakeLand` | G1 trees; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| cenote (card cenote) | `?project=cenote` | G1 trees | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| diverBubbles (card diverBubbles) | `?project=diverBubbles` | G4 terrain | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| forestFloor (card forestFloor) | `?project=forestFloor` | G1 trees; G3 vegetation | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| terrainWater (card terrainWater) | `?project=terrainWater` | G4 terrain | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| carrier | `?project=carrier` | G1 trees; G7 droneCamp; G8 carrier; G13 file buildings in code; C1 drawn by the place drawings of its zones | FEAT-484, FEAT-485, FEAT-487, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| tankDuel | `?project=tankDuel` | G4 terrain | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| shakeLand | `?project=shakeLand` | G1 trees; G4 terrain | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
 | shakeSea | `?project=shakeSea` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | secureVehicle | `?project=secureVehicle` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | droneCamp | `/camp.html` (a page scene) | C2 page scene: camp.html, editor/camp/stage.js (a second builder of the camp beside G7) | FEAT-492 | lead's run | lead's run | lead's run | lead's run |
 | rigTest | `/rig.html` (a page scene) | none: the Rig editor's own page (rig.html), its stage the editor's | – (an editor page, not a scene) | lead's run | lead's run | lead's run | lead's run |
 | smithyplace | `?project=smithyplace` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
-| heliBattle | `?project=heliBattle` | G1 trees; G7 droneCamp; G8 carrier; G13 file buildings in code; C1 drawn by the place drawings of its zones; C4 a copy of the carrier world | FEAT-484, FEAT-485, FEAT-487, FEAT-490, FEAT-491, FEAT-493 | lead's run | lead's run | lead's run | lead's run |
-| airfield | `?project=airfield` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| region | `?project=region` | G1 trees; G4 terrain; G9 cityBuilding; C4 copies of the Port city's cities | FEAT-489, FEAT-490, FEAT-493 | lead's run | lead's run | lead's run | lead's run |
+| heliBattle | `?project=heliBattle` | G1 trees; G7 droneCamp; G8 carrier; G13 file buildings in code; C1 drawn by the place drawings of its zones; C4 a copy of the carrier world | FEAT-484, FEAT-485, FEAT-487, FEAT-490 done on its branch, FEAT-491, FEAT-493 | lead's run | lead's run | lead's run | lead's run |
+| airfield | `?project=airfield` | G4 terrain | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| region | `?project=region` | G1 trees; G4 terrain; G9 cityBuilding; C4 copies of the Port city's cities | FEAT-489, FEAT-490 done on its branch, FEAT-493 | lead's run | lead's run | lead's run | lead's run |
 | tracesYard | `?project=tracesYard` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
-| cornField | `?project=cornField` | G3 vegetation | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| cornField | `?project=cornField` | G3 vegetation | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
 | breakWalls | `?project=breakWalls` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | breakThrough | `?project=breakThrough` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
-| dragonWash | `?project=dragonWash` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| campHome | `?project=campHome` | G1 trees; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| dragonWash | `?project=dragonWash` | G4 terrain | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| campHome | `?project=campHome` | G1 trees; G4 terrain | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
 | lodBake | `?project=lodBake` | G9 cityBuilding | FEAT-489 | lead's run | lead's run | lead's run | lead's run |
-| teaGarden | `?project=teaGarden` (carrier at lake) | G1 trees; G13 file buildings in code | FEAT-484, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| teaGarden | `?project=teaGarden` (carrier at lake) | G1 trees; G13 file buildings in code | FEAT-484, FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
 | laundry | `?project=laundry` (carrier at garden) | none: files only | – | lead's run | lead's run | lead's run | lead's run |
-| winterTea | `?project=winterTea` (carrier at lake) | G1 trees; G13 file buildings in code | FEAT-484, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| grassFire | `?project=grassFire` (carrier at meadow) | G1 trees | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| threeTrees | `?project=threeTrees` (carrier at trees) | G1 trees | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| carHouse | `?project=carHouse` (carrier at carHouse) | G1 trees | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| neighbourhood | `?project=neighbourhood` (carrier at dryGarden) | G1 trees | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| rainyHouse | `?project=rainyHouse` (carrier at lake) | G1 trees; G13 file buildings in code | FEAT-484, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| tankRupture | `?project=tankRupture` (carrier at carHouse) | G1 trees | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| winterTea | `?project=winterTea` (carrier at lake) | G1 trees; G13 file buildings in code | FEAT-484, FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| grassFire | `?project=grassFire` (carrier at meadow) | G1 trees | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| threeTrees | `?project=threeTrees` (carrier at trees) | G1 trees | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| carHouse | `?project=carHouse` (carrier at carHouse) | G1 trees | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| neighbourhood | `?project=neighbourhood` (carrier at dryGarden) | G1 trees | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| rainyHouse | `?project=rainyHouse` (carrier at lake) | G1 trees; G13 file buildings in code | FEAT-484, FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
+| tankRupture | `?project=tankRupture` (carrier at carHouse) | G1 trees | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
 | hallwaySprinklers | `?project=hallwaySprinklers` (carrier at headquarters) | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | gasCylinders | `?project=gasCylinders` (carrier at below) | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | hallway | `?project=hallway` (carrier at below) | none: files only | – | lead's run | lead's run | lead's run | lead's run |
-| heliBattleCamp | `?project=heliBattleCamp` (heliBattle at camp) | G1 trees; G7 droneCamp | FEAT-485, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| heliBattleCamp | `?project=heliBattleCamp` (heliBattle at camp) | G1 trees; G7 droneCamp | FEAT-485, FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
 
 ### The pages the showcase links outside the index
 
@@ -233,6 +233,12 @@ Size: S under a day, M one to three days, L more (the sizes of [code to files](.
   [FEAT-490](../../plans/PLAN.md#feat-490), M (with G3, G4, G10).
 - **Kept in code, the reason**: the branching itself (a recursive growth from a seed, a different tree a seed; the
   user's decision), not its numbers.
+- **Done on its branch** (WP-AUDITPORT4, round 461, 2026-12-31): library/models/tree.json a thin model file (its label and
+  parameters, the kinds by `optionsFrom: treeKinds`, its build the maker `treeBuild` of models/tree.js called with the
+  build's context, `@buildCtx`); the palette's kinds (treeObjects.js) take their knobs from it; tree.js's 461 numbers in
+  src/files/rules/trees.json (by form: `form`, `pine`, `willow`, `oak`, `clumped`, `branching` with `excurrent`,
+  `decurrent`, `buttress`, `lianas`, `palm`, `bamboo`, `ancientOak`), read once at its load. Every kind at four sizes, two
+  seeds and four voxel sizes built as before, to the bit; its build as fast (test/auditPort4.test.js: [the stage](../../plans/history/code-to-files.md#the-kept-generators-as-thin-model-files-their-numbers-in-rules-files-round-461-wp-auditport4)).
 
 ### G2 The tree's growth marker (models/treeGrowth.js)
 
@@ -251,6 +257,12 @@ Size: S under a day, M one to three days, L more (the sizes of [code to files](.
 - **Port**: the scatter stays an engine step (it expands a placement into objects as the setups do), but its tables are
   code: VEG_MIXES, SHRUB_MIXES, FORESTS, the flower and stone tables (some 100 decimals): to a rules file
   (vegetation.json); its parameter list a thin model file as G1's. [FEAT-490](../../plans/PLAN.md#feat-490), S.
+- **Done on its branch** (WP-AUDITPORT4, round 461): library/models/vegetation.json the patch's model file (its shape,
+  width, depth and the vegetation fields as the parameter set `vegetation`, its trees a temperate mix by the set's
+  `values`); src/files/rules/vegetation.json the mixes, the undergrowth's mixes, the forests, the crop fields, the flowers'
+  colours, the fields (`fields`, the editor's knobs a terrain area shares) and the scatter's numbers (`scatter`: the grid,
+  the streams, the dead wood, the fairy rings, the flowers). The scatter stays an engine step. Every mix, forest, field
+  and colour scattered as before ([the stage](../../plans/history/code-to-files.md#the-kept-generators-as-thin-model-files-their-numbers-in-rules-files-round-461-wp-auditport4)).
 
 ### G4 The terrain (world/gen/terrain/terrain.js, the `terrain` model)
 
@@ -260,6 +272,11 @@ Size: S under a day, M one to three days, L more (the sizes of [code to files](.
 - **Kept in code, the reason**: it is the interpreter of the terrain's data, which is the scene's (params.areas,
   params.layer, the height map): not a generator of content of its own. **Port of what is left**: its tables
   (SURFACES, the profiles, the defaults) to a rules file. [FEAT-490](../../plans/PLAN.md#feat-490), S.
+- **Done on its branch** (WP-AUDITPORT4, round 461): src/files/rules/terrain.json its surfaces, the coral's colours, the
+  Place area, an area's fields (`area`, the characters' and the vegetation's where its markers stand), a new terrain's
+  areas, its label and parameters (`model`) and the builder's numbers (the roughness, the field's, the grass's colour,
+  the columns', the swarms', the marram's). The model stays code (it interprets the scene's data; its `create` and
+  `ground`), reading them. A terrain of every surface built as before ([the stage](../../plans/history/code-to-files.md#the-kept-generators-as-thin-model-files-their-numbers-in-rules-files-round-461-wp-auditport4)).
 
 ### G5 The village props (models/villageProp.js)
 
@@ -328,6 +345,11 @@ Size: S under a day, M one to three days, L more (the sizes of [code to files](.
 - **Kept in code, the reason**: the user's decision (2026-12-19: the climbing rock stays procedural) and an SDF with
   hold extraction is no shape a file can say. **Port of what is left**: its parameter list a thin model file (G1's way)
   and its 400 decimal constants to a rules file (climbRock.json). [FEAT-490](../../plans/PLAN.md#feat-490), M (with G1).
+- **Done on its branch** (WP-AUDITPORT4, round 461): library/models/climbRock.json a thin model file (its kinds and grades
+  by `optionsFrom`, its build the maker `climbRockBuild`); src/files/rules/climbRock.json its tables (kinds, grades, a
+  gym's hold colours, grades and route mixes, the sit start, the holds' grip) and its 331 numbers by step (`rockSpec`,
+  `gymRoutes`, `naturalRock`, `featureShape` by feature, `rockSDF`, `extractHolds` …). 112 rocks (their spec, bounds and
+  field) and the holds of four as before ([the stage](../../plans/history/code-to-files.md#the-kept-generators-as-thin-model-files-their-numbers-in-rules-files-round-461-wp-auditport4)).
 
 ### G11 The Port city's coast (models/portCoast.js `portLand`)
 

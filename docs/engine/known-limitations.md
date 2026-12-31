@@ -1157,6 +1157,11 @@ creatures' zones have their own lines under [People](#people).
 - **A tree's branching and the climbing rock's distance field are no file shape**: a recursive growth from a seed and a
   signed distance field with its holds found from it stay generators (the user's decision of 2026-12-19 too); what can
   be files is their parameter lists and numbers ([FEAT-490](../plans/PLAN.md#feat-490)). (WP-SCENEAUDIT)
+- **The kept generators' numbers are named by the code, not by meaning** (src/files/rules/trees.json, climbRock.json,
+  terrain.json's step sections): moved mechanically so every value stays the same, each key is the variable, call or field
+  the number is bound to, a list in the code's order; numbers that go together (a loop's count and the count it divides
+  by, a start hold's height on either side) are separate entries, so changing one alone breaks the pair. The tables
+  (kinds, grades, surfaces, mixes, forests, the scatter's numbers) are named by meaning. (WP-AUDITPORT4)
 - **The audit counts placements, not what they expand into**: a scene's objects are read from its file; what the
   build adds from them (a vegetation patch's trees, a setup's pieces, a city's streets and lamps from its layout, a
   group's members) is counted as the placement that makes it ([the showcase audit](files/showcase-audit.md)). (WP-SCENEAUDIT)

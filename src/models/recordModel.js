@@ -30,6 +30,10 @@
  *   PARAM_SETS      a model file's `paramSets`: parameters shared with code (`patrol`: ai/patrol.js PATROL_PARAMS, the
  *                   drawn path and area every patrolling man has; `squadWeapons`: ai/squadMen.js, a squad's weapon per
  *                   role), appended to its own
+ *   (FEAT-490, WP-AUDITPORT4) the generators kept in code by the user's decision as thin model files (tree.json,
+ *                   climbRock.json, vegetation.json): the makers `treeBuild` (models/tree.js) and `climbRockBuild`
+ *                   (models/climbRock.js), the lists `treeKinds`, `rockKinds`, `rockGrades`, the set `vegetation` (the
+ *                   vegetation fields a terrain area and a patch share: models/vegetation.js VEG_PARAMS)
  *   RULE_FILES      `@rule` values: the rules files (src/files/rules/*.json) a model file reads its numbers from
  *                   (`waterPaths`: a log's size and wood; `animalTack`, `seaLife`, `scannedProps`, `suvParts`)
  *
@@ -68,6 +72,12 @@ import { PROP_KINDS } from '../sim/groundProps.js';
 import { SPECIES, COAT_OPTIONS, BREEDS } from '../files/creatures.js';
 import { expandGroup, groupChildren } from './groupExpand.js';
 import { importedBuild } from './importedObject.js';
+// (FEAT-490 WP-AUDITPORT4: the generators kept in code by the user's decision as thin model files: their builds, lists and the
+// vegetation's fields)
+import { treeBuild } from './tree.js';
+import { climbRockBuild, ROCK_KINDS, GRADES as ROCK_GRADES } from './climbRock.js';
+import { VEG_PARAMS } from './vegetation.js';
+import { TREE_KINDS } from '../sim/treeKinds.js';
 import { objectEntry } from './buildingFile.js';
 import { SENSORS, LENSES, FRAMES } from '../cinema/lens.js';
 import { GRADES } from '../cinema/look.js';
@@ -138,6 +148,9 @@ export const RECORD_MAKERS = {
   count: (L) => (L?.length ?? 0),
   includes: (L, x) => (Array.isArray(L) ? L.includes(x) : false),
   jsonCopy: (v) => JSON.parse(JSON.stringify(v ?? {})),
+  // (FEAT-490: the generators kept in code, built by name from their model files with the placement's parameters and the
+  // build's context ({ "@buildCtx": true }): the tree (models/tree.js), the climbing rock (models/climbRock.js))
+  treeBuild, climbRockBuild,
 };
 
 /** `optionsFrom` lists. */
@@ -186,10 +199,14 @@ export const RECORD_LISTS = {
   lightKinds: () => Object.keys(LIGHT_KINDS),
   lightWhen: () => LIGHT_WHEN,
   lightSeasons: () => LIGHT_SEASONS,
+  // (FEAT-490: the tree's kinds, the climbing rock's kinds and grades)
+  treeKinds: () => Object.keys(TREE_KINDS),
+  rockKinds: () => Object.keys(ROCK_KINDS),
+  rockGrades: () => Object.keys(ROCK_GRADES),
 };
 
 /** A model file's `paramSets`: parameters shared with code, appended to its own. */
-export const PARAM_SETS = { patrol: () => PATROL_PARAMS, squadWeapons: () => SQUAD_WEAPON_PARAMS };
+export const PARAM_SETS = { patrol: () => PATROL_PARAMS, squadWeapons: () => SQUAD_WEAPON_PARAMS, vegetation: () => VEG_PARAMS };
 
 /** `@rule` values: the rules files a model file reads numbers from. */
 export const RULE_FILES = { waterPaths: () => WATER_PATHS, animalTack: () => TACK, seaLife: () => SEA, scannedProps: () => SCANNED, suvParts: () => SUV };

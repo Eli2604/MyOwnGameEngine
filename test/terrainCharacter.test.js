@@ -8,7 +8,8 @@ import { SURFACES, SURFACE_KEYS, newArea, terrainField } from '../src/world/gen/
 import { LAVA_AT, duneProfile } from '../src/world/gen/terrain/terrainCharacter.js';
 import { scatter, FORESTS, VEG_MIXES, SHRUB_MIXES } from '../src/models/vegetation.js';
 import { TREE_KINDS } from '../src/sim/treeKinds.js';
-import tree from '../src/models/tree.js';
+// (the tree: its model file, its build models/tree.js's treeBuild; FEAT-490 WP-AUDITPORT4)
+const tree = MODELS.tree;
 import { topoGrid, contourLines, legendItems, treeGroup } from '../src/editor/topoMap.js';
 import { takeOverGround } from '../src/world/gen/terrain/groundTakeover.js';
 import { flattenObjects } from '../src/models/composite.js';
