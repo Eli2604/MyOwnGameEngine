@@ -26,7 +26,8 @@ import { defaultChartTexture } from './bodyHairMaskFig.js';
 import { JIG_UNIFORM, jiggleUniformValue, JIGGLE_VERT_DECL, JIGGLE_VERT, MUS_UNIFORM, musUniformValue, PRESS_UNIFORM, pressUniformValue } from './jiggleShader.js';
 import { a6Uniforms, A6_UNIFORM_NAMES, A6_VERT_DECL, A6_VERT, A6_CURV0, A6_FRAG_DECL, A6_FRAG_FN, A6_MASK, patchOperatorA6, splice } from './skinA6.js';
 import { RELIEF_RED } from '../render/skinRelief.js';
-import { figureCloseShadow } from '../render/figureShadow.js';
+import { figureCloseShadow, FIG_VERT } from '../render/figureShadow.js';
+import { NECK_HEAD_GLSL, NECK_CREASE_VERT } from './neckShade.js';
 import GARMENTS from '../files/rules/garments.json' with { type: 'json' };
 import { FAR_FACE, FAR_FACE_TEX } from './farFace.js';
 import COMPILE from '../files/rules/shaderCompile.json' with { type: 'json' };
@@ -314,6 +315,41 @@ export function makeOperatorLite(U) {
   Object.defineProperty(m.userData, 'U', { value: U });
   return m;
 }
+// (the stand-in's colour of a part, per vertex: his part id, his region (aG.x: 0 trunk, 1 arms, 2 legs, 5+ a coat's skirt);
+// LITE_FN and LITE_SET the stand-in's only, not its motion twin's: MOTION_DROPS)
+const LITE_FN = `vec3 lin(vec3 c){return pow(c,vec3(2.2));}
+vec3 liteSkin(){return lin(uSkin.a>0.?uSkin.rgb:vec3(.80,.58,.45));}
+vec3 liteCol(int id,vec2 g){
+ if(id==0||id==17||id==18)return uCloth.a>0.?mix(lin(vec3(.55,.5,.38)),lin(uCloth.rgb),uCloth.a):lin(vec3(.55,.5,.38));
+ if(id==1||id==20){if(uGOn.x>.5&&g.x<2.5){if(g.x>1.5)return uGLegs.a>0.?uGLegs.rgb:liteSkin();return uGCoat.a>0.?uGCoat.rgb:uGShirt.rgb;}if(uGOn.x>.5&&g.x>4.5)return uGCoat.rgb;return liteSkin();}
+ if(id==2||id==19)return uHair.a>0.?uHair.rgb:lin(vec3(.42,.25,.13));
+ if(id==3)return lin(vec3(.64,.56,.43));
+ if(id==4)return lin(vec3(.68,.53,.38));
+ if(id==5)return lin(vec3(.11));
+ if(id==6)return lin(vec3(.2,.2,.21));
+ if(id==7)return lin(vec3(.05,.042,.03));
+ if(id==8)return lin(vec3(.42,.3,.19));
+ if(id==9)return lin(vec3(.5,.44,.33));
+ if(id==10||id==13)return lin(vec3(.58,.48,.36));
+ if(id==11)return lin(vec3(.6,.51,.39));
+ if(id==12)return lin(vec3(.45,.38,.28));
+ if(id==14)return lin(vec3(.45,.44,.4));
+ if(id==15)return lin(vec3(.48,.4,.3));
+ if(id==16||id==23)return lin(vec3(.8,.78,.75));
+ if(id==21)return lin(vec3(.3,.08,.08));
+ if(id==22)return lin(vec3(.8,.78,.7));
+ return vec3(.25);}`;
+const LITE_VERT_DECL = `attribute float aId;attribute float aAO;attribute vec2 aG;
+uniform vec4 uCloth,uSkin,uGOn,uGShirt,uGCoat,uGLegs,uHair;
+flat varying float vId;flat varying vec3 vLite;varying float vAO;varying vec3 vObj;varying vec2 vG;varying float vSk;
+${LITE_FN}`;
+const LITE_SET = 'vLite=liteCol(int(aId+.5),aG);';
+const LITE_VERT = `vId=aId;vAO=aAO;vObj=position;vG=aG;${LITE_SET}
+#ifdef USE_SKINNING
+vSk=skinWeight.y<-.5?0.:1.;
+#else
+vSk=0.;
+#endif`;
 /**
  * (WP-OPCOMPILE4, FEAT-337) A figure material's motion twin (render/velocity.js velocitySolo): his material (body, ICT head,
  * near, far, kit, stand-in) is drawn into the scene's target with its first output only, so ANGLE on D3D11 never compiles
@@ -322,8 +358,13 @@ export function makeOperatorLite(U) {
  * garments' few mm, the face's rig: the same place on the screen; shaderCompile.json motion.polygonOffset a hair nearer,
  * LEQUAL, no depth written), its fragment nothing but those outputs (written by the velocity's hook round its main: the
  * motion from the vertex stage's pair; the material output by his part's id, motion.byId). His uniforms shared (the
- * patches' closures). One program for each of his programs (its key his material's, '~motion'), compiled in the background
+ * patches' closures). One program for each of his programs (its key his material's, '~motion2'), compiled in the background
  * (nothing drawn for it meanwhile: userData.noStandIn; the loading screen does not wait for it: compileLate).
+ * (WP-OPCOMPILE5) Its vertex stage light: what moves his surface kept to the character (the skinning this frame's and last
+ * frame's, the volume-keeping blend, the face's rig, the head's shape, the garments' few mm, the jiggle and the press, the
+ * neck's turn), what only his surface's look reads left out (MOTION_DROPS: three's normals, the view position, the shadows'
+ * and the fog's coordinates, the close map's, the skin's pigments and curvature, the neck's creases, the normals the neck
+ * and the teeth work out, the stand-in's colours); shaderCompile.json motion.lightVertex false keeps his whole vertex stage.
  */
 export function makeOperatorMotion(src) {
   const m = new src.constructor();
@@ -332,8 +373,8 @@ export function makeOperatorMotion(src) {
   m.name = `${src.name || 'operator'}:motion`;
   m.defines = { ...(src.defines ?? {}) };
   copyPatches(src, m);
-  patchShader(m, 'motion', motionFragment);
-  m.customProgramCacheKey = () => `${src.customProgramCacheKey()}~motion`;
+  patchShader(m, 'motion', motionShader);
+  m.customProgramCacheKey = () => `${src.customProgramCacheKey()}~motion2`;
   m.depthWrite = false;
   m.depthFunc = THREE.LessEqualDepth;
   m.polygonOffset = true;
@@ -363,42 +404,43 @@ void main(){
 #endif
 }`;
 })();
-const motionFragment = (sh) => {
+/**
+ * (WP-OPCOMPILE5) What the twin's vertex stage leaves out of its source's: [name, text, put in its place], each where the
+ * text is found (the figure's programs have different parts: the far head no neck, the near one no teeth, the stand-in its
+ * colours). None of it moves a vertex: the normals the neck's creases and the teeth work out (the head's normal reaches his
+ * position only through the press and the jiggle, which leave the head out), the varyings only the surface's fragment reads,
+ * three's normal, view, shadow and fog chunks. objectNormal itself is kept (the jiggle and the press move the body along it).
+ */
+export const MOTION_DROPS = [
+  ['pigment', A6_VERT, ''],
+  ['neckCrease', NECK_CREASE_VERT, ''],
+  ['neckNormal', NECK_HEAD_GLSL, 'if(nkOn&&fid<3&&!fIct)d2+=fn*nkF(r,nkN);\n'],
+  ['teethNormal', 'fn=teethN(aUV.x,aUV.y,h);', ''],
+  ['liteColour', LITE_SET, ''],
+  ['liteFn', LITE_FN, ''],
+  ['figShadow', FIG_VERT, ''],
+  ['normal', '#include <defaultnormal_vertex>', ''],
+  ['vNormal', '#include <normal_vertex>', ''],
+  ['viewPosition', 'vViewPosition = - mvPosition.xyz;', ''],
+  ['worldPosition', '#include <worldpos_vertex>', ''],
+  ['shadowCoords', '#include <shadowmap_vertex>', ''],
+  ['fog', '#include <fog_vertex>', ''],
+];
+/** A vertex text with MOTION_DROPS left out → { text, dropped: the names found }. */
+export function motionVertex(text) {
+  const dropped = [];
+  for (const [name, a, b] of MOTION_DROPS) {
+    if (!a || !text.includes(a)) continue;
+    text = text.split(a).join(b);
+    dropped.push(name);
+  }
+  return { text, dropped };
+}
+const motionShader = (sh) => {
   sh.fragmentShader = MOTION_FRAG;
+  if (COMPILE.motion.lightVertex !== false) sh.vertexShader = motionVertex(sh.vertexShader).text;
 };
 
-// (the stand-in's colour of a part, per vertex: his part id, his region (aG.x: 0 trunk, 1 arms, 2 legs, 5+ a coat's skirt))
-const LITE_VERT_DECL = `attribute float aId;attribute float aAO;attribute vec2 aG;
-uniform vec4 uCloth,uSkin,uGOn,uGShirt,uGCoat,uGLegs,uHair;
-flat varying float vId;flat varying vec3 vLite;varying float vAO;varying vec3 vObj;varying vec2 vG;varying float vSk;
-vec3 lin(vec3 c){return pow(c,vec3(2.2));}
-vec3 liteSkin(){return lin(uSkin.a>0.?uSkin.rgb:vec3(.80,.58,.45));}
-vec3 liteCol(int id,vec2 g){
- if(id==0||id==17||id==18)return uCloth.a>0.?mix(lin(vec3(.55,.5,.38)),lin(uCloth.rgb),uCloth.a):lin(vec3(.55,.5,.38));
- if(id==1||id==20){if(uGOn.x>.5&&g.x<2.5){if(g.x>1.5)return uGLegs.a>0.?uGLegs.rgb:liteSkin();return uGCoat.a>0.?uGCoat.rgb:uGShirt.rgb;}if(uGOn.x>.5&&g.x>4.5)return uGCoat.rgb;return liteSkin();}
- if(id==2||id==19)return uHair.a>0.?uHair.rgb:lin(vec3(.42,.25,.13));
- if(id==3)return lin(vec3(.64,.56,.43));
- if(id==4)return lin(vec3(.68,.53,.38));
- if(id==5)return lin(vec3(.11));
- if(id==6)return lin(vec3(.2,.2,.21));
- if(id==7)return lin(vec3(.05,.042,.03));
- if(id==8)return lin(vec3(.42,.3,.19));
- if(id==9)return lin(vec3(.5,.44,.33));
- if(id==10||id==13)return lin(vec3(.58,.48,.36));
- if(id==11)return lin(vec3(.6,.51,.39));
- if(id==12)return lin(vec3(.45,.38,.28));
- if(id==14)return lin(vec3(.45,.44,.4));
- if(id==15)return lin(vec3(.48,.4,.3));
- if(id==16||id==23)return lin(vec3(.8,.78,.75));
- if(id==21)return lin(vec3(.3,.08,.08));
- if(id==22)return lin(vec3(.8,.78,.7));
- return vec3(.25);}`;
-const LITE_VERT = `vId=aId;vAO=aAO;vObj=position;vG=aG;vLite=liteCol(int(aId+.5),aG);
-#ifdef USE_SKINNING
-vSk=skinWeight.y<-.5?0.:1.;
-#else
-vSk=0.;
-#endif`;
 function operatorLiteShader(sh, U) {
   sh.uniforms.uHit = U.hit;
   sh.uniforms.uCloth = U.cloth;

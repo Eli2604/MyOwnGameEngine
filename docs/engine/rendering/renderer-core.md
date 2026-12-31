@@ -480,6 +480,55 @@ cache): the page answers throughout; no stall line naming a figure's program; hi
 (the completion status is answered there), and `operator:near` by its smaller text. A stall line still naming a figure's
 program with `0,-,-` would be a third kind of first-draw compile (the stall line's names say which program).
 
+### The twins' light vertex stage and the other first-draw compiles (WP-OPCOMPILE5)
+
+The lead's cold timing after WP-OPCOMPILE4 (Radeon 780M, ANGLE/D3D11, the pasture on high, the test suite loading the
+CPU): `operator:near` 90.9 s, `operator:far` 27.5 s, `operator:near:motion` 25.5 s, `standIn:operator:motion` 17.6 s,
+`standIn:operator` 17.4 s, `operator:kit` 10.3 s; the first-draw stalls small (1.2 s far, 0.5 s the stand-in's twin); one
+20 s poll unanswered at ~60 s. The motion twins (each his program's whole vertex stage again, 56 k characters for the near
+one) took about as long as a program.
+
+- **The twin's vertex stage light** (operator/shader.js `MOTION_DROPS`, `motionVertex`, run last in the twin's patches;
+  shaderCompile.json `motion.lightVertex`, false: his whole vertex stage as before): what moves his surface is kept to the
+  character (this frame's and last frame's skinning and the volume-keeping blend, the face's rig, the head's shape, the
+  garments' few mm, the jiggle and the press, which move him along objectNormal, so the normal's skinning stays; the neck's
+  turn); left out is what only his look reads: three's `defaultnormal`, `normal`, `worldpos`, `shadowmap` and `fog` vertex
+  chunks and the view position, the close map's coordinate (render/figureShadow.js `FIG_VERT`), the skin's pigments and
+  curvature (skinA6.js `A6_VERT`), the neck's creases (`NECK_CREASE_VERT`), the normals the neck's crease and the teeth
+  work out (two of the three `nkF` calls, `teethN`), the stand-in's colours (`liteCol`). test/opCompile5.test.js checks the
+  twin's main is his program's lines in order and that no line it leaves out moves the surface.
+- **Not a shared vertex shader**: ANGLE writes a program's vertex HLSL after both stages are known (the varyings' packing),
+  so a twin with his program's very text still compiled its own; the light text is the cut.
+- **What else holds the page** (test/helpers/watchedGL.mjs, test/opCompile5.test.js): a pasture-like scene (the high tier's
+  12 point and 8 spot lights, the cascades, the sun's, a spot's and a point light's shadows, a real figure with his kit on
+  his near program, a far head, the velocity's and the SSR's outputs) on a stand-in context that keeps each program
+  compiling for frames makes no query that waits for the driver of a program not done, and draws none unready (his depth
+  and distance programs included); the queries that wait are three's first use of programs done. Left by ANGLE's model:
+  every other lit program's pixel shader compiled again at its first draw into the scene's target (his kit's `mat:fabric`
+  133 k, `mat:gunmetal` 114 k characters, the ground's 110 k), synchronously: the likely freeze as his kit and the other
+  lit materials first draw. render/velocity.js `autoSoloOf` and `litTwin` (shaderCompile.json `motion.autoSolo`, off;
+  `?autoSolo=1` for a visit): such a program over `minFragment` characters, three's standard or physical material, opaque,
+  with no alpha test, hash, coverage or clipping planes, every patch a patchShader one, nothing of its own discarding or
+  setting its reactivity, not the water's, is drawn as the figures' are at its first draw into the scene's target: its
+  first output alone, its twin (its own kind and settings, its patches copied, its userData its source's behind its own, a
+  fragment of the material's roughness and metalness) the velocity's and the SSR's outputs. [Known limitations](../known-limitations.md#age-and-skin-feat-455).
+
+| Twin's vertex stage, pasture lights, velocity on | characters before → after | inlined before → after |
+|---|---|---|
+| near | 56 587 → 51 863 | 39 657 → 35 218 |
+| close | 57 674 → 52 714 | 62 275 → 38 769 |
+| far head | 37 449 → 32 915 | 14 341 → 11 519 |
+| kit | 24 562 → 21 379 | 2 134 → 689 |
+| stand-in | 30 485 → 26 105 | 16 842 → 13 687 |
+
+Budgets: shaderCompile.json `motion.maxVertexShare` 0.9 (each twin's vertex inlined against its program's). Keys: the
+twins' `~motion2`; his programs' text unchanged (`operator-v34`, `operator-near-v4`, `operator-far-v5`, `operator-kit-v2`,
+`operator-lite-8`). **Expected** (the lead's check, `/?scenario=pasture&quality=high&shaderStats=1` from a cold cache):
+the `:motion` rows' vertex sizes as above and their times shorter (the near one's text 11 % smaller inlined: modest; the
+times also carry the queue behind the large programs); then the same with `&autoSolo=1`: the ~60 s stall lines naming
+`mat:…` or the scenery's programs with `0,1,2` gone, those programs with `0,-,-` and their twins with `-,1,2`.
+Left: the near program's own vertex stage (~40 k inlined: the face's rig and the head's shape, needed at the near rung).
+
 ## Shaders compiled once (WP-SHADERCACHE)
 
 The user (2026-12-30): every open of `localhost:5174` compiles many shaders. **A page cannot keep a compiled program**:

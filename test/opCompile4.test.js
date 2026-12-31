@@ -160,7 +160,7 @@ test("a figure's programs drawn into the scene's target with their first output 
   }
 });
 
-test('the twin moves as the figure: the same vertex text, a fragment of its outputs only, compiled late and never stood in for', () => {
+test('the twin moves as the figure: his vertex stage (WP-OPCOMPILE5: its light part), a fragment of its outputs only, compiled late and never stood in for', () => {
   const V = view();
   const body = makeOperatorMaterial(), near = makeOperatorNearMaterial(body);
   V.S.add(figureMesh(near));
@@ -170,7 +170,9 @@ test('the twin moves as the figure: the same vertex text, a fragment of its outp
   const strip = (s) => s.replace(/#define SHADER_NAME [^\n]*\n/, '');
   for (const n of ['operator:near', 'standIn:operator']) {
     assert.ok(vtx(n) && vtx(`${n}:motion`), `${n} and its twin compiled`);
-    assert.equal(strip(vtx(`${n}:motion`)), strip(vtx(n)), `${n}: the twin's vertex text its own`);
+    // (WP-OPCOMPILE5: what moves his surface kept, the rest left out, test/opCompile5.test.js; motion.lightVertex false: his own text)
+    if (RULES.motion.lightVertex === false) assert.equal(strip(vtx(`${n}:motion`)), strip(vtx(n)), `${n}: the twin's vertex text its own`);
+    else assert.ok(strip(vtx(`${n}:motion`)).length < strip(vtx(n)).length && /\bgl_Position\s*=/.test(vtx(`${n}:motion`)), `${n}: the twin's vertex stage the light one`);
     assert.ok(frg(`${n}:motion`).length < frg(n).length / 4, `${n}: the twin's fragment small (${frg(`${n}:motion`).length} of ${frg(n).length})`);
     assert.match(frg(`${n}:motion`), /velMain_/, 'the velocity hook round its main');
   }
@@ -182,7 +184,7 @@ test('the twin moves as the figure: the same vertex text, a fragment of its outp
   assert.ok(twin.userData.noStandIn && twin.userData.compileLate, 'nothing drawn for it while it compiles; the loading screen not held');
   assert.ok(!twin.userData.velSolo, 'not solo itself');
   assert.deepEqual(patchesOf(twin), [...patchesOf(near), 'motion']);
-  assert.match(twin.customProgramCacheKey(), /~motion\|/);
+  assert.match(twin.customProgramCacheKey(), /~motion2\|/);
   assert.equal(twin.defines.OP_NEAR, '');
 });
 
