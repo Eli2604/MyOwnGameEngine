@@ -1201,7 +1201,7 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.281Z",
+ "savedAt": "2026-12-30T12:00:00.000Z",
  "notes": "The pigeon, its file its source (FEAT-200): a simple stand-in of the pigeon at rest (body, head, wings, tail and legs, with head, wing and tail pivots that flap and turn, part physics and hit zones). The world draws the pigeon from its figure.glb (render/animals.js, render/partFigures.js): its body of parts, each once at size 1, drawn × its size, a variant a coat and sex; its plumage its look (render/feathers.js).",
  "thumbFile": "thumb.webp",
  "thumbRev": 2,
@@ -1209,6 +1209,44 @@
  "coats": {
   "pigeon": {
    "label": "Pigeon — pigeon",
+   "colours": {
+    "base": [
+     0.5,
+     0.53,
+     0.6
+    ],
+    "stripe": [
+     0.07,
+     0.07,
+     0.09
+    ],
+    "belly": [
+     0.55,
+     0.57,
+     0.64
+    ],
+    "pattern": 12,
+    "mane": [
+     0.25,
+     0.5,
+     0.35
+    ],
+    "beak": [
+     0.15,
+     0.13,
+     0.13
+    ],
+    "legs": [
+     0.75,
+     0.3,
+     0.3
+    ],
+    "eye": [
+     0.9,
+     0.45,
+     0.1
+    ]
+   },
    "groom": {
     "v": 1,
     "regions": {

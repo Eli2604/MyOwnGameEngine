@@ -22,7 +22,8 @@ The top bar's `🦴 Rig: <name> ▾` (editor/editor.js `rigMenu`) has the File s
 The **rig file** of what is on the stage is not here (FEAT-381; FEAT-314 had it in this picker): it is the second row's
 **📁 Import/Export**, as 📦 Objects keeps its import and export there (see [The workbench](#the-workbench-one-way-for-every-kind)).
 
-**⧉ Duplicate**, **✎ Rename…** and **🗑 Delete…** of the agent shown head the Rig's second row. The library is seeded
+**⧉ Duplicate** (Ctrl+D, and in the 🦴 Rig ▾ picker: the agent whole, his looks, kit, clips, voice, groom and bandages;
+[Duplicate](projects-and-files.md#duplicate-one-way-everywhere-wp-duplicate)), **✎ Rename…** and **🗑 Delete…** of the agent shown head the Rig's second row. The library is seeded
 once with the presets (ai/agents.js `ensureLibrary`, `AGENT_PRESETS`); a preset deleted is not put back. The presets
 are files (FEAT-205, WP-F205b): the agents' examples in public/examples/agents/ whose index item says `"preset": true`
 (the foot soldier, the sniper … Rex, the alley cat, the jeep), read at start (files/exampleItems.js); the Agent tab's
@@ -290,7 +291,9 @@ the top of the sculpt mode's Body tab):
 
 ### The sculpt mode (🗿 Sculpt…)
 
-rig/sculptPanel.js `openSculpt`. The selected man framed large, his kit off and his clothes drawn as skin, his clip held
+rig/sculptPanel.js `openSculpt`. The selected man framed large, his kit off (his realistic ICT head and its eyes, teeth,
+brows and lashes are his, not his kit: the 😀 Face… view shows his face; while his kit is hidden his worn garments cut
+nothing away from him, `fig.kitHidden`: WP-RIGFIX5) and his clothes drawn as skin, his clip held
 where it is (⏸ Hold pose: sculpt in any pose; 🎒 Kit and 👕 Clothes bring them back), the panel in the left dock:
 
 - **Brushes** (sim/bodySculpt.js): Pull, Push, Smooth, Inflate, Pinch, Flatten, Crease, Grab; 🖌 Mask and 🧽 Unmask.
@@ -367,7 +370,10 @@ Rig lives):
   ai/agentKit.js `HAND_WEAPONS`, each a primary of ai/loadout.js), the hand, a second weapon for the other hand
   (`dualOk`: two of a one-handed kind, katana and wakizashi, sword and dagger), where a blade is sheathed (left hip,
   across the back, right thigh) and whether it is drawn, a spear's banner colour; a line on what his tree lets him do
-  with it (throwBlade, dualWield; a two-handed weapon with a dead arm).
+  with it (throwBlade, dualWield; a two-handed weapon with a dead arm). The field shows the weapon in his hands: the
+  stage's kit is his with the primary his loadout draws (rig/heldWeapon.js `heldKit`: a squad member's kit or one the
+  Gear tab's primary changed named another), every primary of the kit is a choice (the flame gun under Other), and the
+  section is drawn again whenever his kit changes on the stage (WP-RIGFIX5).
 - **🛡 Shield**: kind (`SHIELD_KINDS`), stuff (`SHIELD_MATS`), design (`DESIGNS`) in two colours, **🖼 A picture…** (scaled
   to 256 px, PNG or JPEG under `MAX_IMAGE` = 120 000 bytes, kept in the gear as a data URL), its kg and block chance.
 - **🥋 Armour and clothing**: the layers as worn (`ARMOUR_LAYERS`) and their metal; a cloak, mantle, surcoat or tabard
@@ -402,14 +408,17 @@ there), ×0.25..×2 and 🦴 Keys….
 
 **✋ Pull the cloth** (operator/clothFigure.js `setPull`, `grab`, `drag`, `letGo`; sim/clothDrape.js `LiveCloth { all }`,
 `hold`, `release`, `nearest`): his clothes by pattern are simulated close up, every garment (all but its pinned edges
-and the shoes), whatever the quality. Drag a garment and it follows the hand, no further than its tether to his skin,
+and the shoes), whatever the quality. What he wears of his kit (the foot soldier's jacket and trousers, which hide his
+pattern clothes of the same slot) is pulled the same way (WP-RIGFIX5: operator/garmentWear.js `setGarmentPull`,
+`garmentGrab`, `garmentDrag`, `garmentLetGo`: every cloth part live while the pull is on, its loose cloth only after). Drag a garment and it follows the hand, no further than its tether to his skin,
 the cloth round it pulled along; let go and it falls back (a fitted garment eases back, a cape swings). The clothes
 keep moving while the transport holds his pose. With no garments cut by pattern it says where to add them (Agent ›
 Looks › 👕 Garments by pattern…).
 
 **His face's skin pulled** (FEAT-377, WP-HEADCLOTH3; rig/skinPull.js `mountSkinPull`): shift-drag on a figure's face (any
 tool), or a plain drag with ✋ Pull the cloth on where no garment is nearer, pulls his skin as cloth (his own ICT head's,
-operator/headClothFig.js) and lets it spring back; it is taken before the orbit and the clicks (the window's capture
+operator/headClothFig.js; the head's bounding sphere made again for each grab, WP-RIGFIX5: three kept the one of its first
+ray cast, from another rung or pose) and lets it spring back; it is taken before the orbit and the clicks (the window's capture
 phase), so the right-click's Hit it and the physics tools see every other event as before. His face is held close up
 until it settles. The lips and cheeks stay in front of his teeth ([the skin like cloth](../people/hair-and-faces.md#the-skin-like-cloth-pulled-shaken-a-dogs-head-feat-377)).
 **🤏 Pull the skin** (WP-HEADCLOTH4, beside ✋ Pull the cloth; the 🙂 Head tab's 🫨 block has the same toggle): on, a
@@ -488,17 +497,21 @@ rig/beastClips.js, rig/beastClipPanel.js. A dog or animal on a stand-in (a camel
 
 **🧩 Rig workbench** (rig/rigWorkbenchPanel.js; rig/rigBench.js draws and plays it on the stage) is spread over the
 editor's places as the other editors are (FEAT-381; rig/rigWorkbench.js `sectionPlace`, the places in
-src/files/rules/rigLayout.json `left`, `subnav`, `menu`, `groups`):
+src/files/rules/rigLayout.json `left`, `subnav`, `panes`, `menu`, `groups`; WP-RIGLAYOUT: see
+[Layout](#layout-the-left-pane-the-sub-navigations-panes-the-right-pane)):
 
-- **The left pane** (the outliner, under what is on the stage: `mountRigWorkbenchPanel({ left })`): **🎬 Animations**,
-  **⚡ Events**, **🎯 Hit zones**, each a fold (Animations and Hit zones open at first; `leftSections`).
+- **The left pane** (the outliner, under what is on the stage: `mountRigWorkbenchPanel({ left })`): **🎬 Animations**
+  and **🎯 Hit zones**, each a fold (both open at first; `leftSections`).
 - **The sub navigation** (the top bar's second row: `{ subnav }`): **📁 Import/Export** (the rig file), **⚛ Physics**
-  (Test physics) and **🌍 Environment**: each opens its section in the right pane (`subnavSections`).
+  (Test physics) and **🌍 Environment**: each opens its section in the right pane (`subnavSections`); then the panes
+  **📦 Objects**, **✏️ Clip**, **〰 Flow** and **⚡ Events**, each a pane of its own (`paneSections`).
 - **The top bar's View menu**: what was the workbench's View button (`viewMenu`: what is drawn of it, Follow, the LOD
   preview, the ground under it), beside the Rig's own Overlays, Show and Anatomy.
 - **The right pane** (the properties, `{ dock }`), open all the time under the selection: **The item** (Agent · Skills
   · Tuning · Munitions · Layout) · **Skeleton & IK** (Skeleton & IK · Body) · **Wears & looks** (Gear & loadout ·
-  Looks: references to where they are made).
+  Looks: references to where they are made). A person's has **🔍 Close-up** under its tabs: a region (face, head,
+  body, hands, feet) framed, its Looks, Gear & loadout, Skeleton & IK, Body and Tuning settings only
+  ([Close-ups by region](#close-ups-by-region-wp-riglayout2)).
 
 (Before FEAT-381 every section was a tab of the right pane, and Animations held the rig file and the clips' own
 buttons as well: FEAT-314 and FEAT-315 had moved some of it; FEAT-381 did the rest.)
@@ -555,17 +568,31 @@ speed, loop) and its acts (played on the stage). The outliner's own 🎬 Clips�
   and retargeted by the same code as the video (rig/bvhImport.js, stage.js `createFromBvh`), in place or with its
   travel kept: [the animation editors › A BVH or FBX file](animation-editor.md#a-bvh-or-fbx-file-rigbvhimportjs-rigskeletonmotionjs).
 - **Objects with it** (FEAT-316): other 📦 library objects on the bench, animated with it in its clips: a man and a
-  crate he picks up. See [Objects with it](#objects-with-it-a-man-picking-up-a-crate).
+  crate he picks up; the sub navigation's 📦 Objects pane (WP-RIGLAYOUT). See [Objects with it](#objects-with-it-a-man-picking-up-a-crate).
 - **👣 Footprints** (FEAT-314): the traces it leaves as its clips play (View › Ground's bed of soil, below), switched on
   here and in the top bar's View › Show › 👣 Footprints; where it cannot (in the air, on the sea) it says why.
 - **🦴 Keys & IK**: the dragon's, phoenix's, a dog's or an animal's bones on a timeline (rig/beastClipPanel.js, above),
-  its saved clips listed and opened on the timeline (`api.open`). A person's: ✏️ Edit the clip (at the frame shown) and
-  his own clips in the clip editor. A vehicle's moving parts are its joints (Skeleton & IK, `keysWhyNot`).
+  its saved clips listed and opened on the timeline (`api.open`). A person's: the sub navigation's ✏️ Clip pane (the
+  clip shown, at the frame shown) and his own clips in the clip editor. A vehicle's moving parts are its joints (Skeleton & IK, `keysWhyNot`).
+
+### Objects on the stage: picked, moved, taken off, in his way
+
+WP-RIGFIX5 (FEAT-445), rig/stageObjects.js `stageObjects` (the stage), rig/stageObstacles.js (pure), the numbers in
+src/files/rules/rigObstacles.json. The force test's object (Hit it › Forces) and the 📦 objects on the bench (below):
+
+- **Picked** by a click on it (a drag still turns the view): a ✕ chip over it with its name; the force test's object gets
+  the stage's move gizmo (along the ground), a bench object the workbench's own ✥ (rig/benchPropsWire.js). A click on
+  nothing lets it go.
+- **Taken off** by ✕ or Delete (Backspace too; not while typing): the force test stopped, a bench object off the bench.
+- **In his way**: a box no higher than `stepUp` he stands on (his root on its top, his feet put on it by the feet's IK
+  through `fig.groundProbe`); a taller one pushes his root out of its footprint grown by `bodyR`. A palm within
+  `handReach` of a face, or in it, is laid on that face (`fig.handTouch`, kind `table` on the top, `wall` on a side:
+  operator/handReach.js). While there is one, the stage's figure is fitted at the close range (`fig.motionNear`).
 
 ### Objects with it: a man picking up a crate
 
 FEAT-316, rig/benchProps.js (pure), rig/benchPropsStage.js (the stage), the rules in src/files/rules/rigLayout.json
-`benchProps`. Under the clips: a 📦 library object picked and **＋ Add object** puts it on the bench beside the item
+`benchProps`. In the sub navigation's 📦 Objects pane (WP-RIGLAYOUT; under the clips before): a 📦 library object picked and **＋ Add object** puts it on the bench beside the item
 (at most six; in front of him by default), its **grip points** on its two sides at 60 % of its height (by its shape's
 box). Each object's row: where it is (x, y, z in m, turned about up), **◆ Key** (its transform keyed in the clip at the
 transport's time: as typed, or as it is drawn now), the carrier (**hands**: between both hands; one hand, the chest, the
@@ -619,7 +646,7 @@ were; no voxels there: the column's top. Test: test/rigPropPlay.test.js.
 
 ### Events
 
-In the left pane (FEAT-381). What starts an animation (start, press, enterArea, signal, and the routine triggers): rig/rigEvents.js, the
+In the sub navigation's ⚡ Events pane (WP-RIGLAYOUT; the left pane's before, FEAT-381). What starts an animation (start, press, enterArea, signal, and the routine triggers): rig/rigEvents.js, the
 🎬 Rig events pane. The format is the rig file's `events`: see [Routines](rig-files.md#routines-what-it-does-by-itself).
 
 ### Hit zones
@@ -760,13 +787,15 @@ their ranges (`tune.fields`).
 A change plays at once: the next 💥 Hit uses it, and the marks already on him take their new sizes at their next look
 (operator/hitMarksFig.js: sim/hitMarks.js `retuneMarks`, their skin slots and the holes in his clothes again). The blood
 already painted stays as it was. The numbers are kept in this browser (`fireSim.hitMarks`, read when a page opens, in
-the game too). **💾 Save to project** writes them into src/files/rules/hitMarks.json (WP-WOUNDSAVE, the user's "make
+the game too). **💾 Save to the project** writes them into src/files/rules/hitMarks.json (WP-WOUNDSAVE, the user's "make
 uniform": every rules file the editors change is saved the same way, as the emotions and the factions are). It goes
 through the dev server (files/rulesToProject.js `saveWoundsToProject`, `POST /__dev/rules`, scripts/devRules.mjs:
 `npm run dev`, or `npm run serve -- --dev-save`), which replaces only the file's `types`, `size` and `paint` and keeps
 each of their lines as the file has them (a weapon's size new to the file gets a line of its own). Once saved, the
 edits count as the file's (nothing more kept in this browser; ↺ comes back to them). With no dev server (a built game)
-the rules file is handed over as a download instead, to put in src/files/rules/; a save the server refuses (a value out
+it says so (run `npm run dev`) and the numbers stay kept in this browser: nothing is downloaded by itself
+([one way to save everywhere](projects-and-files.md#saving-to-the-project-one-way-everywhere-wp-saveuniform));
+**⇩ Export** beside it hands hitMarks.json over, to put in src/files/rules/. A save the server refuses (a value out
 of place) is said so and stays kept in this browser. **↺ File's values** drops the edits. The assistant sets the same
 numbers: `tuneHitMarks { weapon, values: { "puncture.hole": 0.008, "size.rifle": 1.2 }, colour: "#6a0a0a", reset, save }`
 (editor/assistantWounds.js; a weapon's path, `rifle.width`, is its type's; `save: true` writes the project's file the
@@ -898,6 +927,133 @@ The assistant: `setVfx` with `world` ({ all: true } or { names: [...] }; false: 
 *held*. A bench clip played in the world (render/benchPlayDraw.js) gives its object's tip to his effects there too. Limits:
 on the Rig's stage the selected man only; an object he carries wins over a bench object in the same hand.
 
+## Layout: the left pane, the sub navigation's panes, the right pane
+
+WP-RIGLAYOUT stage 1 (FEAT-446, the user's Rig check 2026-12-30). Nothing was taken away; each part moved where the
+user asked:
+
+| Where | What |
+| --- | --- |
+| Left pane (the outliner) | 🎬 Animations (its clips, ＋ New animation, 🎬 Open clips…, the transport, acts, 🦴 Keys & IK; a person's Clips: Obstacle, Apply to all, Damage on click) and 🎯 Hit zones (the list, right-click: Hit it, Push, Splat, Go limp; the zone sliders). |
+| Sub navigation, first the sections | 📁 Import/Export, ⚛ Physics, 🌍 Environment: each opens in the right pane (FEAT-381). |
+| Sub navigation, then the panes | 📦 Objects (Objects with it: the crate he picks up), ✏️ Clip (the clip editor), 〰 Flow (the flow of the moves: trails, onion, strobe), ⚡ Events (what starts an animation). Each is a pane of its own. |
+| Right pane, its head | 🤚 Physics: 🫠 Go limp, ✋ Pull the cloth, 🤏 Pull the skin, ➡ Apply force (⚛ Physics' ➡ Push tool chosen and its section opened). |
+| Right pane, under its tabs | 🎯 Hit damage: what the last hit on one of its zones did (Test physics' 💥, a zone's right-click Hit it), and a person's Damage on click with its read-out. |
+| Right pane, under 🎯 Hit damage | 🦴 Anatomy view (WP-ANATOMY2): a toggle on the selected agent, then Skin, Muscles, Skeleton, X-ray and Frame (the whole body or a region framed for any height); an animal's stand-in gets its skin and x-ray only. A group of its own (ui/anatomyGroup.js, `o.anatomyGroup`): [the anatomy view](../people/anatomy-view.md#the-editors-rig-and-objects). |
+| Right pane, the tabs | The item, Skeleton & IK, Wears & looks (stage 2 moves Looks, Gear & loadout, Skeleton & IK and Tuning into a close-up of their region). |
+
+| Right pane, the tabs | The item, Skeleton & IK, Wears & looks: each section whole, as before. |
+| Right pane, 🔍 Close-up (stage 2) | Whole · 😀 Face · 🙂 Head · 🧍 Body · ✋ Hands · 🦶 Feet: a region frames the camera on it and shows only its settings of Looks, Gear & loadout, Skeleton & IK, Body and Tuning (see [Close-ups by region](#close-ups-by-region-wp-riglayout2)). |
+
+- **The panes** (rig/rigSubPanes.js): a button in the sub navigation opens one and lights while it is open; the button
+  again, its **✕ Close** or **Esc** (the pane used last; not while typing in a field) closes it. Each is registered
+  with the editor's panes (ui/panes.js): ⠿ docks it left, right or at the bottom, or floats it; its inner edge resizes
+  it; the panes' own ✕ folds it to a tab. Which are open is kept in this browser (`fireSim.rigPanes`) and they open
+  again on the next visit. A pane its item's kind does not have (✏️ Clip and 〰 Flow are a person's) is hidden while
+  that item is on the stage and comes back with a person. Opening ⚡ Events from the assistant or the stage
+  (`openSection('events')`) opens its pane.
+- **✏️ Clip** is one timeline: the keys, then the 🔊 soundtrack's lane under them (sounds and music at their times,
+  editor/soundtrackPanel.js), then his 😀 emotions with his 🎙 voice beside them, then bones, root and IK
+  (editor/clipEditor.js `o.after`). His voice (pitch, timbre, rasp, the speech voice and its language, ▶ Speak, 🎮 My
+  voice) is still saved on him (the agent's `voice`, as before: a save does not change); the Agent item keeps a note
+  and a **🎙 Voice…** button that opens the Clip pane.
+- Sizes and defaults: src/files/rules/rigLayout.json `panes` (each pane's width, where the first opens: top and right,
+  each next one cascaded, its height at most a share of the window) and `physicsGroup` (its label and tools).
+- The panel's API (rig/rigWorkbenchPanel.js): `openPane(id, on)`, `closePane(id)`, `togglePane(id)`, `paneOpen(id)`,
+  `paneEl(id)`, `applyForce()`; the stage gives it `paneHost`, `paneBody(id)` (the clip editor, the flow),
+  `physicsTools()` (his cloth and skin switches) and `hitReadout()` (Damage on click and its read-out).
+
+### Close-ups by region (WP-RIGLAYOUT2)
+
+FEAT-446 stage 2 (the user's Rig check 2026-12-30: "most of Looks belongs in close-up editing by region, like human.html's
+Focus on; Gear & loadout too (jewellery, footwear, head and face), Skeleton & IK and the item's tuning"). A person's right
+pane has, under its tabs, **🔍 Close-up: Whole · 😀 Face · 🙂 Head · 🧍 Body · ✋ Hands · 🦶 Feet** (rig/closeUp.js; its
+rules src/files/rules/rigLayout.json `closeUp`):
+
+- **A region picked** frames the stage's camera on it (rig/stage.js `frameCloseUp`, rig/closeUp.js `closeUpFrame`): the
+  face's middle as the face test has it (operator/rig.js `headPoint`), the head bone, the chest and hips, both hands, both
+  feet; far enough that the region's `half` and `halfW` metres show at the view's field of view (both hands or both feet
+  in view however far apart: `spread`), turned `yaw` and raised `pitch` degrees from his front. The camera's near plane
+  comes in with it (`near` × the distance, at most `nearDefault`, the stage's 5 cm). The camera where it was is kept.
+- **The right pane** then shows that region's settings only: **Looks**, **Gear & loadout**, **Skeleton & IK**, **Body** and
+  **Tuning**, one under the other, each under its header (rig/rigWorkbenchPanel.js `closeUpBlock`). The Face's: his head
+  preset and face, skin, age, beard, the person, 😀 Face…, ✂ Groom…, glasses and masks, face jewellery, the face's tuning
+  (lashes, cheeks, the look). The Head's: hair and its colour, the groom, headgear, the head and neck's bones and tuning.
+  The Body's: what he is deployed as, armour and clothing, garments, worn objects, skin and tattoos, limbs, bandages, his
+  proportions, the trunk's and limbs' bones and tuning. The Hands': the weapon, the shield, tools and wand, rings and
+  bracelets, nails and polish, his hands' fingers and fat, the hands' bones, poses and digits. The Feet's: footwear and its
+  sole, the feet's bones and the gait's tuning. The kit groups of the region open unfolded.
+- **Whole** shows every section by its tab as before and puts the camera back where it was. **A tab** clicked shows that
+  section whole (the camera stays); a section no close-up holds opened from the stage (🌳 Skills…) does too.
+- **Nothing is lost.** The rules name each part's regions (`keys`: `kit:<group>` a Gear & loadout or Looks group,
+  rig/agentKitPanel.js; `head:<row>` a Looks head row; `wear:<slot>` a Looks wears row, rig/rigReferences.js `wearsOf`'s
+  `slot`; `tag:<id>` a block rig/agentPanel.js marks `data-closeup`; `css:<selector>`); a part no key names shows in every
+  region. Skeleton & IK's and Tuning's rows go by their name's class (`classes`: a bone, attach point, digit, muscle or
+  tuning group sorted by its start: face, hands, feet, head, else body; rig/closeUp.js `nameClass`, `filterNames`). The
+  agent's panes are hidden by CSS (`closeUpCss`), so they keep it when they draw themselves again on a change.
+- **Old saves and links** load as they did: nothing saved changed. `?mode=rig&closeUp=face|head|body|hands|feet` opens the
+  Rig on that close-up (for the bench shots).
+- **Its API**: the panel's `setCloseUp(region)`, `closeUp` (the region now), `closeUpRow()`, `closeUpBlock()`; the stage's
+  `onCloseUp(region)`. The row keeps a spot (`data-id="wbAnatomySpot"`, filled by `o.anatomyToggle()`) for the anatomy
+  view's switch (WP-ANATOMY2).
+- Close-ups are a person's and an animal's (`only`); a creature, a vehicle or an object keeps its tabs as before.
+
+**An animal's close-ups** (WP-ANIMALTOOLS, FEAT-466; the user's rule "animals use the same tools and brushes as people",
+the triage's 814; rigLayout.json `closeUp.creature`): a dog's, a cat's, a horse's (any animal on its stand-in) right pane
+has **🔍 Close-up: Whole · 🐾 Head · 🐎 Body · 🐾 Front paws · 🐾 Hind paws**. Each frames the stage's camera at its own
+bones by their names (rig/stage.js `frameCreatureCloseUp`, rig/beastClips.js `bonesOf`, rig/closeUp.js
+`creatureCloseUpPoints`: the head and jaw; the body, chest and hips; the legs' lowest bones, a part-built one's `LFlow`, a
+skinned beast's `LF3`, let down toward the ground by `drop` so the paw or hoof is in the middle), its `half`, `halfW` and
+`lift` × its shoulder height (`perSize`: a mouse's paws and a horse's hooves framed alike; `closeUpOpts`). The right
+pane shows its own: Skeleton & IK's and Tuning's rows by the creature's `classes` (face: jaw, tongue, nose, eye, look;
+head: head, ear, neck, horn; paws: the legs (`LF`, `RH` …), paw, hoof, toe, dewclaw, stride, gait; else body), Looks' and
+Gear's parts by its `keys` (its tack in the head and body, its cloth and bags in the body, ✂ Groom in every region). A
+person's region asked for an animal is its alias (`aliases`: `?mode=rig&pick=dog:shepherd&closeUp=head` its head,
+`&closeUp=feet` its hind paws; `?pick=sp:horse&closeUp=hindPaws`); the URL waits for its stand-in.
+
+**Close-ups nearer than the orbit's metre** (WP-ANIMALFIX, FEAT-466; the lead's shot: `?mode=rig&pick=sp:cat&closeUp=animalHead`
+showed Head lit and the whole cat): the stage's orbit holds the camera at least its `minDistance` (1 m) off its target and
+pushed every close-up nearer than that back to it (a cat's head wants ~0.25 m, a dog's ~0.55 m, a person's face ~0.37 m).
+In a close-up the orbit's least distance is `orbitIn` × the close-up's distance (rig/closeUp.js `closeUpOrbitMin`; at
+most the stage's own, so the wheel still zooms in a little), put back with the near plane for Whole (rig/stage.js
+`putCloseUp`, `dropCloseUp`). A stand-in built again (its kit or groom changed, or built after the URL's region was
+applied) is framed on the region the row says, not left on the whole of it; the close-up of the one before is left first.
+`?closeUp=` waits up to `urlWaitS` (60 s) for the workbench and the stand-in. The maths of an animal's close-up is pure:
+rig/closeUp.js `creatureCloseUpFrame(named, R, { ground, front, size, fov, aspect })`.
+
+**The outlines in a close-up** (WP-RIGCLOSE, FEAT-446 stage 3; rigLayout.json `closeUp.outlines`, rig/closeUp.js
+`closeUpOutlines`): the lead's shots of `?mode=rig&closeUp=face` and `&closeUp=body` showed the Rig's outlines (the green
+collision boxes, the ragdoll's orange bodies and red joints, the cyan bones, the IK handles, the hit areas) over the
+region: the face could hardly be seen. In a close-up of a region in `hideIn` (face, head, body, hands, feet) the stage
+draws none of them (rig/stage.js `setCloseQuiet`, `overlaysNow`: View › Overlays masked while it lasts, kept as the user
+set them; rig/rigBench.js leaves out the extra zones' meshes too). **✏ Outlines** in the close-up row brings them back; so
+does opening a section of `backFor` (the left pane's 🎯 Hit zones, ⚛ Test physics, Skeleton & IK, View) or editing a
+Skeleton & IK row in the close-up, until another region is picked. **Whole** is as it was: as View › Overlays says. The
+panel's `outlinesShown()`, `setOutlines(on)`; the stage's `onOutlines(shown)`.
+
+**The legs' seam and the arms at the shoulder** (WP-RIGCLOSE): with the outlines gone, the cause was the skin weights
+(operator/rig.js `skinRange`): each vertex was weighed by its sculpted group and the nearer of a limb's two bone segments,
+so where the group or the segment changed the weights jumped in one edge: the bare body's trunk (all hips) against its
+legs (all thigh) round the seat and the groin, the left leg against the right at the crotch, the upper arm against the
+forearm in a bent elbow's crease, the chest against three quarters arm round the shoulder (the clothed body's too). A
+step, a run or a crouch stretched that one edge up to 60 times (the legs looked stitched on at the hips, the arm torn
+from the shoulder). Now a limb's place along it blends its two segments' readings (`limbAlong`), the trunk's skin round a
+shoulder takes the arm's weights as the arm's own skin there does (`armWeights`), the legs' weights blend across the
+crotch's middle, and the bare body's weights (one closed mesh) are smoothed across what seams are left
+(`smoothSkinSeams`; not the clothed meshes: their pockets and straps are pieces of their own and came off the cloth under
+them). The numbers: human.rig.json tuning, group `skinSeam`. Posed in a crouch, the bare body's worst edge went from 62
+to 7 times its length, the legs' from 10 to 3, the clothed body's from 2.8 to 1.3. The cached weights' builder is
+version 2 (operator/figureCache.js: built again once). test/rigClose.test.js.
+
+**The Face view's near plane** (rig/faceTest.js `frame`): the face test's 🎥 Up front brings the camera's near plane in to a
+fifth of its distance while framed (as Edit world's 🙂 Face does) and puts it back on ↩ Back; the Rig's 5 cm plane cut what
+came closer to the lens at the shorter distances and in profile. What else the Face view hid (his head as kit, his
+garments' cover cut while hidden) WP-RIGFIX5 fixed; see [known limitations](../known-limitations.md#the-editors-tools).
+
+**The foot soldier** (checked for stage 2): his box (the force test's crate) is no longer put on the stage on open and the
+stage's objects are picked, moved, deleted and solid; ✋ Pull the cloth and 🤏 Pull the skin work on him; Gear & loadout's
+Weapon shows the gun he holds. All WP-RIGFIX5's ([objects on the stage](#objects-on-the-stage-picked-moved-taken-off-in-his-way)).
+
 ## Panes, overlays, dialogs
 
 - The clip transport and the Force box under the view are panes (ui/panes.js: ⠿ to move them to an edge or float,
@@ -929,14 +1085,17 @@ on the Rig's stage the selected man only; an object he carries wins over a bench
 | src/rig/beastClips.js, src/rig/beastClipPanel.js, src/rig/dragon.js | 🦴 Keys for creatures and the dragon |
 | src/rig/creatureHitZones.js, src/models/creatureZones.js, src/models/hitZones.js, src/sim/zoneTables.js, src/sim/itemZones.js | hit zones |
 | src/rig/rigWorkbench.js, src/rig/rigWorkbenchPanel.js, src/rig/rigBench.js, src/rig/benchOverlays.js, src/rig/ragdollView.js | the workbench (its left pane, sub navigation, View menu groups and right pane: `sectionPlace`) |
+| src/rig/closeUp.js | the right pane's close-ups by region: the regions, the parts each shows, the camera's frame (rigLayout.json `closeUp`) |
 | src/rig/videoMocap.js, src/rig/videoMocapRun.js | motion capture from video |
 | src/rig/flyerEnv.js, src/sim/flightEnv.js, src/sim/buoyancy.js | Environment |
 | src/rig/testPhysics.js | Test physics: the tools, a gesture on the stage as a zone, a direction and a strength |
 | src/rig/zoneOverlay.js | the hit areas drawn, one mesh per zone |
 | src/rig/benchProps.js, src/rig/benchPropsStage.js | objects with it on the bench, keyed, grabbed and released |
+| src/rig/stageObjects.js, src/rig/stageObstacles.js, src/files/rules/rigObstacles.json | the stage's objects picked, moved, taken off and in his way |
+| src/rig/heldWeapon.js | the Weapon field's weapon in his hands |
 | src/rig/benchPlay.js, src/rig/benchPlayWorld.js, src/editor/benchPlayMenu.js | a clip with its objects played in the world: from a film, the outliner's menu, a man's task, the assistant |
 | src/operator/traceFig.js, src/sim/traceMap.js | Splat |
-| src/operator/clothFigure.js, src/sim/clothDrape.js | ✋ Pull the cloth |
+| src/operator/clothFigure.js, src/operator/garmentWear.js, src/sim/clothDrape.js | ✋ Pull the cloth |
 | src/rig/skinPull.js, src/operator/headClothFig.js, src/sim/headCloth.js | his face's skin pulled (shift-drag) |
 | src/operator/figureGlb.js | ⤓ .glb |
 | src/sim/companions.js, src/sim/dogs.js, src/sim/animals.js | companions in the world |
@@ -950,6 +1109,7 @@ on the Rig's stage the selected man only; an object he carries wins over a bench
 - Objects with it (FEAT-316): the editor's 🎬 Play clip with its objects… is in Edit world's outliner only (it plays
   the world from its start); a man walks to the clip's start in a straight line (sim/acts.js), not by the paths; the
   put-down reads the ground under the object's middle only, not its whole footprint.
+- Objects on the stage (WP-RIGFIX5): see [known limitations](../known-limitations.md#the-editors-tools).
 - The exported .glb has the average man's clips (not fitted to his proportions) and none of the world's aim or IK.
 - Creature clips by keys (`fireSim.beastClips`) and rig file edits are kept in this browser until a rig file is saved
   into public/examples/rigs/.

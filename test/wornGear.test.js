@@ -55,7 +55,8 @@ test('the kit items name library objects (one copy): each is in the library inde
       assert.ok(fs.existsSync(LIB(I.object)), `${I.object} in public/library/objects`);
       // (a point; or 'body': fitted, each piece on the bone its name says, "<label> @<bone>")
       assert.ok(attachPoints()[I.at] || I.at === 'body', `${k}: its point ${I.at}`);
-      if (I.at === 'body') assert.ok(JSON.parse(fs.readFileSync(LIB(I.object), 'utf8')).pieces.every((p) => / @\w+( \(small\))?$/.test(p.name)), `${I.object}: each piece names its bone`);
+      // (WP-TACK: an animal's tack piece on several bones names them all, '@body~chest', blended by distance: sim/animalTack.js)
+      if (I.at === 'body') assert.ok(JSON.parse(fs.readFileSync(LIB(I.object), 'utf8')).pieces.every((p) => / @\w+(~\w+)*( \(small\))?$/.test(p.name)), `${I.object}: each piece names its bone`);
       const E = JSON.parse(fs.readFileSync(LIB(I.object), 'utf8'));
       assert.equal(E.transform.pivot, 'origin', `${I.object}: authored at its point`);
     }

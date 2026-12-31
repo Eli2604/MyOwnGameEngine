@@ -32,7 +32,8 @@ export const N_ADVECTED = 9;
  */
 export const UPLOADED_FIELDS = 10;
 
-// --- GEOM: scalar fields, then the vacuum's suction velocity interleaved (3 per cell)
+// --- GEOM: scalar fields, then the pushed velocity interleaved (3 per cell: the vacuum's suction, the wings' push
+// and trailing vortices on it, sim/gpu/airPush.js)
 export const GM = { OCC: 0, PX: 1, PY: 2, PZ: 3, CAPPED: 4, SHELTER: 5, AWAKE: 6, SUCK: 7 };
 export const GEOM_SCALARS = 7;
 export const GEOM_LEN = (NA) => (GEOM_SCALARS + 3) * NA;
@@ -66,7 +67,10 @@ export const PARAM_U32 = ['anx', 'any', 'anz', 'na', 'sxy', 'flags', 'radR', 'pa
 export const PARAM_F32 = ['tamb', 'ah', 'inv', 'dt', 'windTurb', 'turbAmp', 'o2b', 'alpha', 'fireMix', 'relaxT', 'smokeKeep', 'steamKeep', 'fgasKeep', 'suppKeep', 'flameRefJ', 'ah3', 'radGain', 'radInv', 'pad1', 'pad2'];
 export const PARAM_BYTES = (PARAM_U32.length + PARAM_F32.length) * 4; // 144, a multiple of 16
 export const FLAG_AWAKE = 1; // w.airAwake in use (sleeping cells keep their state)
-export const FLAG_SUCK = 2; // a vacuum's suction (w.suck) adds to the velocity
+export const FLAG_SUCK = 2; // a pushed velocity adds to the cells' (a vacuum's suction, w.suck; the wings' push and vortices, w.airPush: sim/gpu/airPush.js)
+/** The pushed velocity the GPU adds this step (3 a cell, GEOM's SUCK slot): the wings' (with the vacuum's under it), else the vacuum's, else none. */
+export const pushedOf = (w) => w.airPush ?? (w.vacuum ? w.suck ?? null : null);
+const pushedOn = (w) => (w.airPush ? !!w.airPushOn : !!(w.vacuum && w.suck));
 
 /** Write the parameters into a uniform block (an ArrayBuffer of PARAM_BYTES). */
 export function packParams(p, buf = new ArrayBuffer(PARAM_BYTES)) {
@@ -142,7 +146,7 @@ export function airStepParams(w, W, D, dt, tables) {
     anz,
     na: w.NA,
     sxy: anx * any,
-    flags: (w.airAwake ? FLAG_AWAKE : 0) | (w.vacuum && w.suck ? FLAG_SUCK : 0),
+    flags: (w.airAwake ? FLAG_AWAKE : 0) | (pushedOn(w) ? FLAG_SUCK : 0),
     radR: r,
     oTx: off.tx,
     oTx2: off.tx2,
@@ -191,7 +195,7 @@ export function mirrorPlan(w) {
   // count passVersion; the wind's shelter with the spaces, sim/air.js windShelter)
   const versions = { occ: (w) => w.passVersion, passX: (w) => w.passVersion, passY: (w) => w.passVersion, passZ: (w) => w.passVersion, capped: (w) => w.passVersion, shelter: (w) => (w.shelterHash === undefined ? undefined : `${w.shelterHash}`) };
   geom.forEach((name, k) => plan.push({ name, buf: 'geom', offset: k * NA, len: NA, get: (w) => w[name] ?? null, up: true, down: false, version: versions[name] ?? null }));
-  plan.push({ name: 'suck', buf: 'geom', offset: GEOM_SCALARS * NA, len: 3 * NA, get: (w) => (w.vacuum ? w.suck ?? null : null), up: true, down: false });
+  plan.push({ name: 'suck', buf: 'geom', offset: GEOM_SCALARS * NA, len: 3 * NA, get: pushedOf, up: true, down: false });
   SRC_NAMES.forEach((name, k) => plan.push({ name, buf: 'src', offset: k * NA, len: NA, get: (w) => w[name], up: true, down: false }));
   plan.push({ name: 'radField', buf: 'rad', offset: 0, len: NA, get: (w) => w.radField, up: false, down: true });
   return plan;

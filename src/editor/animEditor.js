@@ -17,6 +17,9 @@ import { mk, slider as rangeRow } from '../ui/dom.js';
  *   IK         per hand and foot (what the clip has it on: the weapon, the wheel, the ground):
  *              its target moved, its weight (the clip's limb to the solved one), the elbow's or
  *              knee's direction, its reach; the feet locked to the ground; gizmos on the figure
+ *   The object  a clip that keeps one (a door, a curtain: o.objectTracks, rig/clipObjectEdits.js; FEAT-456 WP-DOORS2):
+ *              its tracks (how far open, his feet's travel, each hand on it) with their keys on curves, keyed
+ *              at the time shown by their sliders, a key taken out; kept in this browser or copied as the rules'
  *   Compare    the clip as it was, a ghost beside his adjusted one
  *   Save       for this agent or everyone deployed as his archetype; reset; export, import
  *
@@ -25,7 +28,8 @@ import { mk, slider as rangeRow } from '../ui/dom.js';
  * changed: the figure plays it so), clock (a PreviewClock), reading() → { slide, locked, reach } |
  * null (the figure's: operator/animAdjust.js AdjustLayer), setGhost(on), setGizmos(on),
  * selectBone(name), scopes: [[key, label]], save(scope) → message, reset(scope), exportJSON() →
- * text, importJSON(text) → message, back() }. Returns { refresh(), tick(), selectBone(name),
+ * text, importJSON(text) → message, back(), objectTracks (rig/clipObjectEdits.js clipObjectEdits: the clip's object's
+ * tracks, or null), objectChanged() }. Returns { refresh(), tick(), selectBone(name),
  * dispose() }.
  */
 const DEG = 180 / Math.PI;
@@ -398,6 +402,118 @@ export function mountAnimEditor(el, o) {
     ui.slide = sl;
     box.append(sl);
   }
+  /* ---------- the object's tracks (a clip that keeps one: a door, a curtain; WP-DOORS2) ---------- */
+  /** A small view of one channel of an object track ([[t, …v]] in s over the clip's length), its keys as dots (a click: to its time). */
+  function objCurve(T, ch, len) {
+    const svg = document.createElementNS(SVGNS, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${CURVE_W} ${CURVE_H}`);
+    svg.setAttribute('class', 'ae-curve');
+    svg.setAttribute('width', CURVE_W);
+    svg.setAttribute('height', CURVE_H);
+    svg.dataset.channel = `${T.id}.${ch}`;
+    const OT = o.objectTracks;
+    const n = 64, vals = [];
+    for (let i = 0; i <= n; i++) vals.push(OT.valueAt(T.id, (i / n) * len)[ch] ?? 0);
+    // (a 0 … 1 track over its whole range; the travel over what it spans)
+    const unit = T.min === 0 && T.max === 1;
+    const kv = T.keys.map((q) => q[ch + 1]);
+    const lo = unit ? 0 : Math.min(...vals, ...kv), hi = unit ? 1 : Math.max(...vals, ...kv, lo + 0.2);
+    const y = (v) => CURVE_H - 6 - ((v - lo) / (hi - lo)) * (CURVE_H - 12);
+    const path = document.createElementNS(SVGNS, 'path');
+    path.setAttribute('d', vals.map((v, i) => `${i ? 'L' : 'M'}${fmt((i / n) * CURVE_W, 1)} ${fmt(y(v), 1)}`).join(' '));
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', CHANNEL_COLOR[ch % 3]);
+    path.setAttribute('stroke-width', 1.6);
+    const t = document.createElementNS(SVGNS, 'text');
+    t.setAttribute('x', 4);
+    t.setAttribute('y', 11);
+    t.setAttribute('fill', '#9aa0a6');
+    t.setAttribute('font-size', 10);
+    t.textContent = `${T.ch[ch]} ${fmt(lo, 2)} … ${fmt(hi, 2)}`;
+    svg.append(path, t);
+    for (const key of T.keys) {
+      const c = document.createElementNS(SVGNS, 'circle');
+      c.setAttribute('cx', fmt((key[0] / len) * CURVE_W, 1));
+      c.setAttribute('cy', fmt(y(key[ch + 1]), 1));
+      c.setAttribute('r', 3.5);
+      c.setAttribute('fill', CHANNEL_COLOR[ch % 3]);
+      c.setAttribute('class', 'ae-key ae-objkey');
+      c.style.cursor = 'pointer';
+      c.addEventListener('click', () => seekPhase(key[0] / len));
+      svg.append(c);
+    }
+    const head = document.createElementNS(SVGNS, 'line');
+    head.setAttribute('y1', 0);
+    head.setAttribute('y2', CURVE_H);
+    head.setAttribute('stroke', '#fff');
+    head.setAttribute('stroke-opacity', 0.6);
+    head.setAttribute('class', 'ae-head');
+    svg.append(head);
+    heads.push(head);
+    return svg;
+  }
+  function drawObject(box) {
+    const OT = o.objectTracks;
+    const len = OT.length;
+    const tracks = OT.tracks();
+    ui.obj = [];
+    box.dataset.id = 'objectTracks';
+    box.append(mk('div', 'ae-dim', `${OT.label}: its ${OT.type ?? 'object'} on the stage moves by these (keys at the clip's seconds, ${fmt(len)} s)${OT.edited() ? ' · edited' : ''}`));
+    if (!tracks.length) box.append(mk('div', 'ae-dim', 'Its object is played by its own part clip (the vehicle’s: the parts pane).'));
+    const redraw = () => {
+      o.objectChanged?.();
+      draw();
+    };
+    for (const T of tracks) {
+      const card = mk('div', 'ae-ik on');
+      card.dataset.track = T.id;
+      card.append(mk('b', null, T.label));
+      const sl = T.ch.map((label, i) =>
+        slider(`${label} at this time`, { min: T.min, max: T.max, step: 0.01, value: 0, id: `obj_${T.id}_${i}` }, () => {
+          o.clock.playing = false;
+          if (ui.play) ui.play.textContent = '▶';
+          OT.setKey(T.id, phase() * len, sl.map((r) => +r.input.value));
+          o.objectChanged?.();
+          drawObjCurves(T.id);
+        }),
+      );
+      ui.obj.push({ T, sl });
+      card.append(...sl);
+      const row = mk('div', 'ae-row');
+      row.append(btn('✕ Key', () => {
+        if (OT.removeKey(T.id, phase() * len)) redraw();
+      }, 'Take out its key at this time'));
+      card.append(row);
+      const cv = mk('div', 'ae-curves');
+      cv.dataset.objCurves = T.id;
+      cv.append(...T.ch.map((_, i) => objCurve(T, i, len)));
+      card.append(cv);
+      box.append(card);
+    }
+    const msg = mk('div', 'ae-read');
+    msg.dataset.id = 'objMsg';
+    const row = mk('div', 'ae-row');
+    row.append(
+      btn('💾 Keep in this browser', () => (msg.textContent = OT.save() ? 'Kept: the Rig plays its object so from now on' : 'Could not keep it')),
+      btn('↺ The rules’', () => {
+        OT.reset();
+        redraw();
+      }, 'Its tracks as clipObjects.json has them'),
+      btn('⧉ As JSON', () => {
+        const j = OT.json();
+        globalThis.navigator?.clipboard?.writeText?.(j)?.catch?.(() => {});
+        msg.textContent = 'Its entry for src/files/rules/clipObjects.json copied';
+      }, 'Its entry, with its tracks as they are now, for the rules file'),
+    );
+    box.append(row, msg);
+  }
+  /** One track's curves again (after a key), the others as they are. */
+  function drawObjCurves(id) {
+    const OT = o.objectTracks;
+    const T = OT?.tracks().find((q) => q.id === id);
+    const cv = T && el.querySelector(`[data-obj-curves="${id}"]`);
+    if (cv) cv.replaceChildren(...T.ch.map((_, i) => objCurve(T, i, OT.length)));
+  }
   function drawCompare(box) {
     box.append(check('Before / after: the clip as it was, a ghost beside his', st.ghost, (v) => {
       st.ghost = v;
@@ -460,6 +576,7 @@ export function mountAnimEditor(el, o) {
     drawBones(section('Bones (keyed over the clip)'));
     drawRoot(section('Root (hips height, lean, sway)'));
     drawIK(section('IK (hands and feet on their targets)'));
+    if (o.objectTracks) drawObject(section('The object (its tracks, keyed over the clip)'));
     drawCompare(section('Compare'));
     drawSave(section('Save'));
     drawCurves();
@@ -490,6 +607,11 @@ export function mountAnimEditor(el, o) {
       if (ui.root) {
         evalKeys(a.root ?? [], u, L, v);
         ui.root.forEach((r, i) => r.set(fmt(v[i], 3)));
+      }
+      // (the object's tracks at the time shown)
+      for (const { T, sl } of ui.obj ?? []) {
+        const vals = o.objectTracks.valueAt(T.id, u * o.objectTracks.length);
+        sl.forEach((r, i) => r.set(fmt(vals[i] ?? 0, 2)));
       }
     }
     st.lastU = u;

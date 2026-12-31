@@ -170,7 +170,7 @@
     "kind": "human",
     "notes": "The casualty: the farmer, hurt in a fall inside his house.",
     "nodeClips": null,
-    "archetype": "soldier",
+    "archetype": "civilian",
     "role": "rifleman",
     "skill": "recruit",
     "rank": "",

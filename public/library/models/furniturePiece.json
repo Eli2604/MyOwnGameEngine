@@ -1,0 +1,130 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "furniturePiece",
+ "label": "Furniture piece (a body: falls, tips, breaks, burns)",
+ "about": "One piece of furniture, or one of the house's things, as a rigid body (PLAN2 K): a chair, a sofa, a table, a lamp, a bookshelf with its books, a vase, a plant, a TV, a bed, a pot, plates, a glass… (files/furniturePieces.js). It is not voxels: it falls, slides, tips, breaks (glass, china) and burns as a body (sim/furniture.js), drawn by render/furniture.js. Put it on a table or a counter with `y` (its top's height over the floor).",
+ "shape": {
+  "kind": "records",
+  "note": "No voxels: what it makes is what its hooks emit (WP-MODELFILES4)."
+ },
+ "params": {
+  "kind": {
+   "value": "chair",
+   "optionsFrom": "furniturePieces",
+   "label": "Kind"
+  },
+  "color": {
+   "value": "",
+   "color": true,
+   "label": "Colour (empty: its own)"
+  },
+  "variant": {
+   "value": "wooden",
+   "options": [
+    "wooden",
+    "office",
+    "armchair"
+   ],
+   "label": "Chair kind"
+  },
+  "width": {
+   "value": 0,
+   "min": 0,
+   "max": 3,
+   "step": 0.05,
+   "label": "Width (m; 0: its own)"
+  },
+  "seed": {
+   "value": 1,
+   "min": 1,
+   "max": 9999,
+   "step": 1,
+   "label": "Seed (its books)"
+  },
+  "lit": {
+   "value": true,
+   "label": "A lamp: on"
+  },
+  "fill": {
+   "value": 0,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "A container: its share full of water at the start"
+  }
+ },
+ "hooks": {
+  "let": {
+   "o": {
+    "@merge": [
+     {
+      "kind": "$variant",
+      "seed": "$seed"
+     },
+     {
+      "@if": "color",
+      "then": {
+       "color": {
+        "@make": "hexToRgb",
+        "args": [
+         "$color"
+        ]
+       }
+      }
+     },
+     {
+      "@if": {
+       "test": "$width",
+       "above": 0
+      },
+      "then": {
+       "width": "$width"
+      }
+     }
+    ]
+   }
+  },
+  "emit": [
+   {
+    "into": "furniture",
+    "repeat": {
+     "as": "f",
+     "over": {
+      "@make": "placed",
+      "args": [
+       "$kind",
+       [
+        0,
+        0,
+        0
+       ],
+       0,
+       "$o"
+      ]
+     }
+    },
+    "item": {
+     "@merge": [
+      "$f",
+      {
+       "@if": "!lit",
+       "then": {
+        "on": false
+       }
+      },
+      {
+       "@if": {
+        "test": "$fill",
+        "above": 0
+       },
+       "then": {
+        "fill": "$fill"
+       }
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

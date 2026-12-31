@@ -7,7 +7,7 @@ import { idCounter } from './ids.js';
 import { search } from './navSearch.js';
 
 /**
- * Monkeys (models/monkeys.js: a troop where it lives; drawn by render/monkeys.js): a troop in the
+ * Monkeys (library/models/monkeys.json: a troop where it lives; drawn by render/monkeys.js): a troop in the
  * trees, moving through the canopy (w.monkeys; w.troops).
  *
  * The canopy. For each troop, once, a graph of where a monkey can be in the trees round its home

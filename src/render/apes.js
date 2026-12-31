@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { BONES, BI, buildOf, restOf, buildNumbers, apeVariant, apeFiguresSettled } from './apeAnatomy.js';
+import { BONES, BI, buildOf, restOf, buildNumbers, apeVariant, apeFiguresSettled, faceOf, primsOf } from './apeAnatomy.js';
+import { sculptCreatureFace, sculptFaceFollow, creatureFaceLod, creatureFaceLight } from './creatureFace.js';
 import { poseOf, blendPose, solvePose } from './apePose.js';
 import { LOD_K } from './creatureSculpt.js';
 import { requestSculpt, sculptNow, SCULPT_WORKER } from './sculptClient.js';
@@ -385,7 +386,12 @@ function buildApe(m, tier) {
   bones[BI.handR].add(held);
   // (keyable: its bones as a hierarchy for a clip by keys over the solve, kept under its species: FEAT-208)
   const R = flatRig(BONES.map(([n]) => n), (n) => BONES[BI[n]][1]);
-  return { root, bones, skeleton, mesh: null, T, lod: -1, ape: true, held, heldKind: null, P: null, S: null, m, face: new ApeFace(m.seed), R, b: R.b, clipKey: `species:${m.species ?? 'gorilla'}`, phase: 0, gait: null };
+  const F = { root, bones, skeleton, mesh: null, T, lod: -1, ape: true, held, heldKind: null, P: null, S: null, m, face: new ApeFace(m.seed), R, b: R.b, clipKey: `species:${m.species ?? 'gorilla'}`, phase: 0, gait: null };
+  // (its face close up, WP-ANIMALHEADS3: human-like eyes with their whites, round pupils by the light, nostrils, lips; at
+  // the close levels only: render/creatureFace.js, rules creatureFace.json under its species)
+  const build = buildOf(m.species, m.role);
+  F.close = sculptCreatureFace(F, m.species ?? 'gorilla', faceOf(build), T.rest, primsOf(build)?.head, BI);
+  return F;
 }
 
 /** Its skin at level l (made now, or the worker's come). */
@@ -590,6 +596,13 @@ export class ApeRenderer {
         b.quaternion.set(q[0], q[1], q[2], q[3]);
       }
       keyedOver(F, m, time);
+      // (its face close up on its eyes' bones as posed, at the close levels only; its pupils by the light: WP-ANIMALHEADS3)
+      if (F.close) {
+        creatureFaceLod(F.close, F.lod);
+        sculptFaceFollow(F.close);
+        creatureFaceLight(F.close, dt || 0);
+        if (F.close.face.on) st.calls += F.close.face.extras.length;
+      }
       // what it holds, in its right hand
       const kind = m.carry?.kind ?? null;
       if (kind !== F.heldKind) {

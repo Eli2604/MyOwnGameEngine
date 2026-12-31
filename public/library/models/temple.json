@@ -1,0 +1,62 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "temple",
+ "label": "Temple (stone hall, great door; its candles, braziers, webs: templeObject)",
+ "about": "A stone temple: a long hall on a podium, a portico of columns before its great double door, two rows of columns inside, an altar at the far end under three high slits and a small back door, candle niches in the side walls. Built to show the air: with the pressure solve (sim/airPressure.js) the wind comes in only where it can get through and out again; the great door shut, the air inside hardly moves; open with the wind on it, a draught runs the length of the hall and the candles in its way lean and go out (sim/flameWind.js). Its shell is its file, the one whose hall is the size the placement asks (`file`, else shape.pick by its sizes; each made for its voxel size by tools/authoring/makeBuildingFiles.mjs); which doors stand open is the placement's (its layout's `open`, the great door a double door); its candles, candelabras, braziers (at its points `heater`), windows and webs are objects of their own (models/templeObject.js templeObject). Local frame: origin on the ground at the middle of the hall, the great door at −x, the altar at +x.",
+ "shape": {
+  "kind": "entry",
+  "id": "buildings/temple",
+  "h": 0.2,
+  "pick": {
+   "match": ["length", "width", "height", "doorWidth", "doorHeight", "niches", "slits"],
+   "table": {
+    "buildings/temple": {
+     "length": 14,
+     "width": 9,
+     "height": 6,
+     "doorWidth": 2.8,
+     "doorHeight": 3.8,
+     "niches": 2,
+     "slits": true,
+     "h": 0.4,
+     "name": "Temple (the fantasy isle’s)"
+    },
+    "buildings/temple-hall": {
+     "length": 10,
+     "width": 6,
+     "height": 4,
+     "doorWidth": 2.8,
+     "doorHeight": 3,
+     "niches": 1,
+     "slits": true,
+     "h": 0.2,
+     "name": "Temple hall (small)"
+    }
+   },
+   "note": "the temples' files: their halls' sizes, the voxel size each is made for (its walls two voxels thick or more) and its name (tools/authoring/makeBuildingFiles.mjs makes them from these, the parameters' defaults filling the rest); a placement of other sizes: buildings/temple, warned"
+  },
+  "ctx": {
+   "open": [{"@if": "mainDoorOpen", "then": "great door"},{"@if": "backDoorOpen", "then": "back door"}],
+   "rigs": { "great door": "double" }
+  }
+ },
+ "params": {
+  "file": { "value": "", "label": "Its file (empty: the one whose hall is this size, shape.pick)" },
+  "length": { "value": 16, "min": 10, "max": 24, "step": 0.5, "label": "Hall length (m)" },
+  "width": { "value": 9, "min": 6, "max": 14, "step": 0.5, "label": "Hall width (m)" },
+  "height": { "value": 6, "min": 4, "max": 9, "step": 0.25, "label": "Wall height (m)" },
+  "doorWidth": { "value": 2.8, "min": 1.4, "max": 4, "step": 0.1, "label": "Great door width (m)" },
+  "doorHeight": { "value": 3.8, "min": 2.2, "max": 5, "step": 0.1, "label": "Great door height (m)" },
+  "mainDoorOpen": { "value": false, "label": "Great door open at the start" },
+  "backDoorOpen": { "value": true, "label": "Back door open at the start" },
+  "slits": { "value": true, "label": "High slits over the altar (always open)" },
+  "altarCandles": { "value": 7, "min": 0, "max": 11, "step": 1, "label": "Candles on the altar" },
+  "niches": { "value": 2, "min": 0, "max": 3, "step": 1, "label": "Candle niches per side wall" },
+  "naveStands": { "value": true, "label": "Candle stands in the nave" },
+  "braziers": { "value": true, "label": "Incense braziers by the door" },
+  "windows": { "value": true, "label": "Stained-glass lancets in the side walls" },
+  "cobwebs": { "value": true, "label": "Spider webs (the corners; across the back doorway and the slits): templeObject" }
+ },
+ "hooks": { "emit": [{"into": "heaters", "value": []}] }
+}

@@ -93,6 +93,11 @@
     "speed": 0.07,
     "least": 0.35,
     "wrap": 40,
+    "wrist": {
+      "_": "WP-GPUVEINS: the arm mesh's band past the wrist (part 1, t >= 2), whose weather region is the hand's but whose lie in the shader is the forearm's: its own phase (sim/bodyWet.js RIV_WRIST + side: his left, then his right), run by wet's hand region along lie's bone and direction.",
+      "wet": ["handL", "handR"],
+      "lie": [["foreArmL", "f"], ["foreArmR", "f"]]
+    },
     "lie": {
       "head": ["head", "up"],
       "neck": ["neck", "up"],

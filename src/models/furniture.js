@@ -1,7 +1,7 @@
 /**
  * Furnished rooms: the contents of a living room and a bedroom as primitives, laid out in a
- * room's floor box. The house (models/house.js) furnishes its rooms with them, and the living
- * room set is an object of its own (models/livingRoom.js) to put in any building.
+ * room's floor box. The house (library/models/house.json) furnishes its rooms with them, and the living
+ * room set is an object of its own (library/models/livingRoom.json) to put in any building.
  *
  * room: { x0, x1, z0, z1, f } the inside of the walls (x0 < x1, z0 < z1) and the floor top f.
  * The sofa stands against the back wall (z0) at the x0 end, the bookshelf at the x1 wall.

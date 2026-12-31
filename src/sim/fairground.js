@@ -3,7 +3,7 @@ import { roundThroughLines } from './lines.js';
 import { tuned } from '../rig/rigTuning.js';
 
 /**
- * The fairground's run (models/fairground.js; PLAN3 FF): what is done there, again and again, to its
+ * The fairground's run (library/models/fairground.json; PLAN3 FF): what is done there, again and again, to its
  * soft bodies (sim/softBodies.js); what they do is the solver's.
  *  - darts thrown from the stall's counter at its board's balloons (a dart's flight under gravity,
  *    its tip's path each step through the soft bodies: net.struck, the skin bitten: it bursts); a

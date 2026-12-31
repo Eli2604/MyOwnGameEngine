@@ -11,8 +11,9 @@ import {
   HEAD, ICT_NEAR_OUT,
 } from '../src/operator/ictHead.js';
 
-// FEAT-248, FEAT-254 (WP-HEADP): the ICT head every figure's default (the sculpted head the fallback), its chin whole with
-// the head (turned and skinned with it, not sheared by the neck's twist), a shared still copy at the near rung.
+// FEAT-248, FEAT-254 (WP-HEADP): the ICT head every figure's default (WP-NOSCULPTHEAD: his only head, its far rung the
+// fallback), its chin whole with the head (turned and skinned with it, not sheared by the neck's twist), a shared still copy
+// at the near rung.
 
 const DIR = new URL('../public/library/objects/anatomy/heads/ict-face/', import.meta.url);
 const META = JSON.parse(readFileSync(new URL('head.json', DIR), 'utf8'));
@@ -20,10 +21,11 @@ const BIN = readFileSync(new URL('head.bin', DIR));
 const D = setIctHead(parseIctHead(META, BIN.buffer.slice(BIN.byteOffset, BIN.byteOffset + BIN.byteLength)));
 const L = D.landmarks;
 
-test('the head\'s use and fit are human.rig.json\'s tuning (group head): the ICT head the default', () => {
+test('the head\'s use and fit are human.rig.json\'s tuning (group head); no model to choose (WP-NOSCULPTHEAD)', () => {
   const rig = JSON.parse(readFileSync(new URL('../public/examples/rigs/human.rig.json', import.meta.url), 'utf8')).rigs.human;
-  for (const k of ['model', 'jawFront', 'jawBack', 'jawZ0', 'jawZ1', 'twist', 'skinFade', 'ownKeep', 'nearCopy']) assert.ok(rig.tuning['head.' + k], k);
-  assert.equal(HEAD.model, 'ict');
+  for (const k of ['jawFront', 'jawBack', 'jawZ0', 'jawZ1', 'twist', 'skinFade', 'ownKeep', 'nearCopy']) assert.ok(rig.tuning['head.' + k], k);
+  assert.equal(rig.tuning['head.model'], undefined, 'the old sculpted head\'s switch gone');
+  assert.equal(HEAD.model, undefined);
   assert.equal(HEAD.jawFront, rig.tuning['head.jawFront'].value);
 });
 
@@ -83,7 +85,7 @@ async function sailor() {
   }
 }
 
-test('every figure wears it by default: his own moving head close up, the shared still copy near, the sculpted head on his far meshes; a group\'s men too', async () => {
+test('every figure wears it: his own moving head close up, the shared still copy near, its far rung on his far meshes; a group\'s men too', async () => {
   const { OperatorFigure } = await import('../src/operator/rig.js');
   const S = await sailor();
   faceView.on = false;
@@ -112,14 +114,19 @@ test('every figure wears it by default: his own moving head close up, the shared
   } finally {
     people.force = null;
   }
-  // far meshes: the sculpted head
+  // far meshes: the ICT head's far rung (WP-NOSCULPTHEAD), the near copy put by (the hair fits to the head he wears)
+  const { loadIctFar, ictFarReady, ICT_FAR } = await import('../src/operator/ictFar.js');
+  await loadIctFar();
   f2.detail = false;
   f2.update(1 / 60);
-  assert.ok(!f2.ictMesh.visible && faceMesh(f2).visible);
-  // the sculpted head asked for: no ICT head
+  assert.ok(f2.ictMesh.visible && !faceMesh(f2).visible, 'far: the ICT head');
+  assert.ok(f2.ictMesh.geometry.userData.ictFar && f2.ictMesh.geometry.index.count / 3 <= ICT_FAR.faces, 'its far rung, decimated');
+  assert.equal(f2.ictNear, null, 'the near copy put by');
+  assert.ok(ictFarReady().nt < 5392, 'fewer triangles than the old sculpted head\'s low mesh');
+  // an old save's or link's sculpted head: the ICT head all the same
   await f1.setHeadModel('sculpted');
   f1.update(1 / 60);
-  assert.ok(!f1.ictMesh && faceMesh(f1).visible);
+  assert.ok(f1.ictMesh?.visible && !faceMesh(f1).visible && f1.headModelNow() === 'ict');
   for (const f of figs) f.dispose();
   // a group's men (the Groups editor, the scenes: render/enemies.js EnemyRenderer builds them) wear it too
   const { EnemyRenderer } = await import('../src/render/enemies.js');

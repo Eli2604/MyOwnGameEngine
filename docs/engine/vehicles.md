@@ -131,7 +131,7 @@ Now in [The railway: trains between the Port city and Eastgate](vehicles/rail.md
 
 Now in [The railway: trains between the Port city and Eastgate](vehicles/rail.md#cost-and-tests).
 
-## The frigate (src/vehicles/ship/frigateLayout.js, models/frigate.js, render/frigate.js)
+## The frigate (src/vehicles/ship/frigateLayout.js, library/models/frigate.json, render/frigate.js)
 
 Now in [The frigate](vehicles/frigate.md#the-frigate).
 
@@ -163,7 +163,7 @@ Now in [The sea battle](vehicles/sea-battle.md#the-fallen-ragdolls-on-her-deck).
 
 Now in [The frigate's crew, boats on voyages, the shipyard](vehicles/ship-crew-and-voyages.md#the-shipyard-a-damaged-ship-mended).
 
-## The submarine (src/vehicles/sub/: layout.js, sim.js, world.js, torpedo.js; models/submarine.js, render/submarine.js)
+## The submarine (src/vehicles/sub/: layout.js, sim.js, world.js, torpedo.js; library/models/submarine.json, render/submarine.js)
 
 Now in [The submarine](vehicles/submarine.md#the-submarine).
 

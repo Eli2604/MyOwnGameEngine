@@ -18,7 +18,7 @@ import { placeGroundCover } from '../sim/groundCover.js';
 import { spotToWorld, voyageToWorld } from '../world/transport/sea/spots.js';
 import { addBuiltNets } from '../sim/hangingCloth.js';
 import { addBuiltSofts } from '../sim/softBodies.js';
-import { glassPatch } from './spikeStrip.js';
+import { glassPatch } from '../sim/tyres.js';
 import { companionCreature } from '../sim/companions.js';
 import { sceneObjectRig } from '../rig/rigFiles.js';
 import { swarmsToWorld } from './swarmPaint.js';
@@ -641,15 +641,15 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   for (const s of built.snags ?? []) (world.snags ??= []).push({ ...s, p: toWorld(...s.p), owner: ownerIndex });
   for (const s of built.inertSystems ?? []) world.inertSystems.push({ ...s, p: toWorld(...s.p), fired: false });
   // a window (models/window.js): its params and its place (origin at its sill's middle, across it, out of it: sim/windows.js)
-  // a weather zone (models/weatherZone.js): its settings and its place (sim/weatherZones.js)
+  // a weather zone (library/models/weatherZone.json): its settings and its place (sim/weatherZones.js)
   if (built.weatherZone) (world.weatherZones ??= []).push({ params: built.weatherZone, owner: ownerIndex, c: toWorld(0, 0, 0), across: dirToWorld([1, 0, 0]) });
   // a flood light, an alarm, a gravity zone (models/floodLight.js, alarm.js, gravityZone.js: sim/alarms.js, sim/gravity.js)
-  // a catapult (models/catapult.js): its parts' places in the world, the way it throws (sim/catapult.js)
+  // a catapult (library/models/catapult.json): its parts' places in the world, the way it throws (sim/catapult.js)
   if (built.catapult) {
     const C = built.catapult;
     (world.catapults ??= []).push({ ...C, pivot: toWorld(...C.pivot), pile: toWorld(...C.pile), brazier: toWorld(...C.brazier), windlass: toWorld(...C.windlass), fwd: dirToWorld([0, 0, 1]), across: dirToWorld([1, 0, 0]), owner: ownerIndex });
   }
-  // flowers (models/flowerBed.js): each on the ground under it (drawn: render/flowers.js)
+  // flowers (library/models/flowerBed.json): each on the ground under it (drawn: render/flowers.js)
   if (built.flowers) {
     const F = (world.flowers ??= []);
     // (the ground: not a tree's crown or branches, not a blade of tall grass over the turf)
@@ -672,18 +672,18 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
       F.push({ p: [q[0], y, q[2]], c: built.flowers.colors[ci] ?? built.flowers.colors[0], s });
     }
   }
-  // ground cover and forest webs (models/groundCover.js): kept, in the world's frame, till the whole
+  // ground cover and forest webs (library/models/groundCover.json): kept, in the world's frame, till the whole
   // scene is built (sim/groundCover.js places them by what is round them)
   if (built.groundCover) {
     const G = built.groundCover;
     const pt = (x, z) => toWorld(x, 0, z);
     const r0 = pt(G.region[0], G.region[1]), r1 = pt(G.region[2], G.region[3]);
-    (world.groundCoverRecs ??= []).push({ ...G, points: G.points.map(([x, z, t, s]) => { const q = pt(x, z); return [q[0], q[2], t, s]; }), rings: G.rings.map(([x, z, r, s]) => { const q = pt(x, z); return [q[0], q[2], r, s]; }), region: [Math.min(r0[0], r1[0]), Math.min(r0[2], r1[2]), Math.max(r0[0], r1[0]), Math.max(r0[2], r1[2])] });
+    (world.groundCoverRecs ??= []).push({ ...G, points: G.points.map(([x, z, t, s, a]) => { const q = pt(x, z); return a == null ? [q[0], q[2], t, s] : [q[0], q[2], t, s, a]; }), rings: G.rings.map(([x, z, r, s]) => { const q = pt(x, z); return [q[0], q[2], r, s]; }), region: [Math.min(r0[0], r1[0]), Math.min(r0[2], r1[2]), Math.max(r0[0], r1[0]), Math.max(r0[2], r1[2])] });
   }
   // a naval launcher (models/navalLauncher.js): its rack's place and way (sim/launchers.js)
   // a firing point on a range (models/gunRest.js): its muzzle and aim points (sim/gunRest.js)
   if (built.gunRest) (world.gunRests ??= []).push({ ...built.gunRest, p: toWorld(...built.gunRest.p), owner: ownerIndex });
-  // a spike strip, a nail board on the road (models/spikeStrip.js: sim/tyres.js w.tyreHazards); broken glass: lying
+  // a spike strip, a nail board on the road (its model file spikeStrip.json: sim/tyres.js w.tyreHazards); broken glass: lying
   // shards, the engine's own (sim/windows.js w.shards: they cut a tyre and a foot alike)
   if (built.tyreHazard) {
     const H = built.tyreHazard;
@@ -735,7 +735,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   }
   if (built.mirror) (world.mirrorSpecs ??= []).push({ ...built.mirror, c: toWorld(...built.mirror.c), n: dirToWorld(built.mirror.n), owner: ownerIndex });
   if (built.gravityZone) (world.gravityZones ??= []).push({ params: built.gravityZone, c: toWorld(0, built.gravityZone.shape === 'sphere' ? built.gravityZone.width / 2 : built.gravityZone.height / 2, 0), across: dirToWorld([1, 0, 0]), owner: ownerIndex });
-  // a time zone (models/timeZone.js: sim/timeZones.js), its middle as a gravity zone's; a fountain's jet (models/waterJet.js: sim/zoneWater.js)
+  // a time zone (library/models/timeZone.json: sim/timeZones.js), its middle as a gravity zone's; a fountain's jet (models/waterJet.js: sim/zoneWater.js)
   if (built.timeZone) (world.timeZones ??= []).push({ params: built.timeZone, c: toWorld(0, built.timeZone.shape === 'sphere' ? built.timeZone.width / 2 : built.timeZone.height / 2, 0), across: dirToWorld([1, 0, 0]), owner: ownerIndex, ...(built.timeZone.delay > 0 ? { fade: 0 } : {}) });
   if (built.waterJet) (world.waterJets ??= []).push({ ...built.waterJet, p: toWorld(...built.waterJet.p), v: dirToWorld(built.waterJet.v), basin: { ...built.waterJet.basin, c: toWorld(...built.waterJet.basin.c) }, owner: ownerIndex, acc: 0 });
   if (built.window) (world.windows ??= []).push({ params: built.window, owner: ownerIndex, origin: toWorld(0, 0, 0), across: dirToWorld([1, 0, 0]), out: dirToWorld([0, 0, 1]) });
@@ -771,7 +771,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
         }),
       });
   }
-  // the castle's court (models/castleCourt.js): its fountains and drawbridge (sim/castleCourt.js)
+  // the castle's court (library/models/castleCourt.json): its fountains and drawbridge (sim/castleCourt.js)
   for (const f of built.fountains ?? []) (world.fountains ??= []).push({ ...f, owner: ownerIndex, spouts: f.spouts.map((q) => ({ ...q, p: toWorld(...q.p), v: dirToWorld(q.v) })), pond: { ...f.pond, c: toWorld(...f.pond.c) } });
   // a great hall's feast (models/greatHall.js, sim/feast.js): its seats, the jester's floor, the servants' ways
   for (const f of built.feasts ?? []) (world.feasts ??= []).push(feastToWorld(f, toWorld, dirToWorld, ownerIndex));
@@ -833,7 +833,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
     const RR = at || turn ? rotationMatrix((obj.rotation ?? 0) + (turn * 180) / Math.PI, obj.tiltX, obj.tiltZ) : R;
     (world.climbRocks ??= []).push({ ...rest, owner: ownerIndex, origin: at ? toWorld(p[0], p[1], p[2]) : toWorld(0, 0, 0), heading: rot + turn, R: Array.from(RR) });
   }
-  // spider webs (models/spiderWeb.js; sim/webs.js anchors them on what is round them)
+  // spider webs (library/models/spiderWeb.json; sim/webs.js anchors them on what is round them)
   for (const wb of built.webs ?? []) (world.webs ??= []).push({ ...wb, owner: ownerIndex, p: toWorld(...wb.p), n: dirToWorld(wb.n) });
   // dust, sand or snow settled on the tops in an area (sim/dustLayer.js: laid when the world is whole), what lies hidden under it;
   // the scene's baked cover on everything that faces up
@@ -855,7 +855,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
       fall: F && { ...F, lip: toWorld(...F.lip), dir: dirToWorld(F.dir), across: dirToWorld(F.across), pool: toWorld(...F.pool), ledge: F.ledge && { ...F.ledge, y: oy + F.ledge.y, ceil: oy + F.ledge.ceil, mid: toWorld(...F.ledge.mid) } },
     });
   }
-  // a cenote (models/cenote.js): its shaft, pool and passage in the world; the humid air in its shaft a weather zone of
+  // a cenote (world/gen/terrain/cenote.js): its shaft, pool and passage in the world; the humid air in its shaft a weather zone of
   // its own (the mist the sun's shafts show in: sim/cenote.js drives it, render/media.js draws it)
   for (const cn of built.cenotes ?? []) {
     const P3 = (q) => toWorld(q[0], q[1], q[2]);
@@ -868,7 +868,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   // (on a water path: its path's id, for its reaches: sim/pathReaches.js)
   const onPath = obj.onPath?.path ? { path: obj.onPath.path, ...(Number.isInteger(obj.onPath.terrain) ? { terrain: obj.onPath.terrain } : {}) } : {};
   for (const m of built.mills ?? []) (world.mills ??= []).push({ omega: 0, angle: 0, ...m, ...onPath, owner: ownerIndex, p: toWorld(...m.p), axis: dirToWorld(m.axis) });
-  // water with weight and force (models/waterWorks.js; sim/waterForce.js): spouts pouring, hoses' jets, sluice gates and their
+  // water with weight and force (their model files in library/models/; sim/waterForce.js): spouts pouring, hoses' jets, sluice gates and their
   // reservoirs' water (put on the ground's sheet when the world is whole)
   // (a flume's head: where it takes its water, a water path's end: FEAT-325)
   for (const s of built.spouts ?? []) (world.spouts ??= []).push({ ...s, owner: ownerIndex, p: toWorld(...s.p), v: dirToWorld(s.v), across: dirToWorld([0, 0, 1]), ...(s.head ? { head: toWorld(...s.head) } : {}) });

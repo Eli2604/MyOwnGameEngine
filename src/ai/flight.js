@@ -1,5 +1,5 @@
 /**
- * A flight of jets (models/jetFlight.js): two to eight fighters flying together, the leader
+ * A flight of jets (library/models/jetFlight.json): two to eight fighters flying together, the leader
  * giving the orders on the radio, as a fire team's commander does (ai/squad.js).
  *
  *  - Formation: every member holds a slot relative to the leader (FORMATIONS: echelon left or
@@ -1146,7 +1146,7 @@ export class FlightAI {
 }
 
 /**
- * The flights of a simulated world (world.flights, from models/jetFlight.js): their AIs, made
+ * The flights of a simulated world (world.flights, from library/models/jetFlight.json): their AIs, made
  * the first time, stepped with the simulation. Their rockets that come down inside the world
  * become the simulation's own (they explode there); out at sea they splash.
  */

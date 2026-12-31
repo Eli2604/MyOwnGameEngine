@@ -3,6 +3,7 @@ import { F_LIQUID } from './world.js';
 import { webBasis } from './webs.js';
 import { lcg } from './rng.js';
 import { groundAt as lookup } from './ground.js';
+import { plantCrops } from './crops.js';
 
 /**
  * The ground cover (PLAN3 BP): mushrooms, grass tufts and wildflowers placed by their ecology, and
@@ -23,6 +24,9 @@ import { groundAt as lookup } from './ground.js';
  *    and clover in the short grass, poppies, cornflowers and buttercups in the open, foxgloves at
  *    the edges of the shade, bluebells under the broadleaves.
  *  `ecology` (0..1) is how strictly: 0 puts each where its candidate fell.
+ *  - Corn (candidates of type 3, sown in rows: models/vegetation.js corn): each stalk on the ground's top where it is
+ *    soil, grass or mud (a field takes no shade into account), all of them one field (`world.crops`: sim/crops.js
+ *    plantCrops; drawn by render/cornField.js, broken by whatever goes through it).
  *  - Webs (`placeForestWebs`): orb webs between a tree's branches, between a trunk and a shrub, in
  *    the undergrowth near the ground, their hub where it is clear; anchored on the branches as they
  *    are drawn (the trees' skeletons: render/trees.js), the ground, logs and stones (rays in the
@@ -136,6 +140,7 @@ export function placeGroundCover(w) {
   const M = (w.mushrooms ??= []);
   const G = (w.grassTufts ??= []);
   const F = (w.flowers ??= []);
+  const corn = [];
   // the dead wood's columns (its top), for mushrooms by and on it
   const col = (x, z) => [Math.floor(x / h), Math.floor(z / h)];
   const woodNear = (cx, cz) => {
@@ -153,7 +158,7 @@ export function placeGroundCover(w) {
     const e = clamp01(rec.ecology ?? 1);
     const r = rng(rec.seed * 7 + 13);
     const keep = (suit) => r() < 1 - e + e * suit;
-    for (const [x, z, type, seed] of rec.points) {
+    for (const [x, z, type, seed, yaw] of rec.points) {
       const [cx, cz] = col(x, z);
       const g = groundAt(w, cx, cz, trees);
       if (!g || !GROUND_OK.has(g.m)) continue;
@@ -161,6 +166,11 @@ export function placeGroundCover(w) {
       const sh = shade.cover[j], nd = shade.needle[j];
       const y = (g.k + 1) * h;
       const rs = rng(seed + 1);
+      if (type === 3) {
+        // a corn stalk (sim/crops.js): wherever the field was sown, on the ground
+        if (g.m !== DEAD) corn.push({ x, y, z, seed, yaw });
+        continue;
+      }
       if (type === 0) {
         const wood = woodNear(cx, cz);
         const suit = Math.max(clamp01(0.12 + 1.15 * sh), wood > 0 ? 0.6 + 0.4 * wood : 0);
@@ -222,6 +232,7 @@ export function placeGroundCover(w) {
     }
     if (rec.webCount > 0) placeForestWebs(w, rec, trees);
   }
+  if (corn.length) plantCrops(w, corn);
   w.groundCoverVersion = (w.groundCoverVersion ?? 0) + 1;
 }
 

@@ -1,5 +1,5 @@
 /**
- * The office block as a file (FEAT-200, PLAN3 HI group 5; models/officeBlock.js reads it): written by
+ * The office block as a file (FEAT-200, PLAN3 HI group 5; library/models/officeBlock.json reads it): written by
  * tools/authoring/makeBuildingFiles.mjs from its plan (OFFICE_PLAN: its sizes, rooms, windows, partitions). Its parts at their
  * real thickness: the ground slab (25 cm concrete), the precast concrete outer walls (25 cm, painted inside: a
  * `finish:plaster` part over them) round the main entrance and the lab's door, the upper floor (a 33 cm concrete slab,
@@ -17,7 +17,7 @@
  */
 import { Building } from './buildingDesign.js';
 
-// (its plan, three-free: models/officeBlockPlan.js; the world's model, models/officeBlock.js, reads it in the prebuild worker)
+// (its plan, three-free: models/officeBlockPlan.js; models/officeBlockFile.js reads it in the prebuild worker)
 import { OFFICE_BLOCK_FILE, OFFICE_PLAN, partitionsOf, officeWindows, planDoors } from './officeBlockPlan.js';
 export { OFFICE_BLOCK_FILE, OFFICE_PLAN, partitionsOf, officeWindows, planDoors };
 

@@ -1,5 +1,5 @@
 /**
- * A cup of tea (models/teaCup.js) as one lump of heat: the tea and the porcelain round it.
+ * A cup of tea (library/models/teaCup.json) as one lump of heat: the tea and the porcelain round it.
  *
  * What it loses (W), to the air in the cell round it (the evaporation's heat goes with the
  * vapour):

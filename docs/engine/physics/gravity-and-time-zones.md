@@ -5,11 +5,11 @@ time (stasis, slow, fast), felt by everything that moves, burns or flows in them
 for a while by a spell.
 
 Main files: src/sim/gravity.js, sim/timeZones.js, sim/zoneBodies.js, sim/zoneWater.js, render/zoneFx.js,
-models/gravityZone.js, models/timeZone.js, ai/zoneMagic.js.
+library/models/gravityZone.json, library/models/timeZone.json, ai/zoneMagic.js.
 
 ## Zones
 
-Two kinds of zone, placed in Edit world (models/gravityZone.js, models/timeZone.js) or made for a while by a
+Two kinds of zone, placed in Edit world (library/models/gravityZone.json, library/models/timeZone.json) or made for a while by a
 spell (ai/zoneMagic.js: see [People and AI](../people/magic.md#spells-focus-and-telekinesis)).
 
 - Each is a box or a sphere with a soft edge (`edge` m: a smoothstep of the weight from 0 outside to 1

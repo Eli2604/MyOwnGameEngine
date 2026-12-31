@@ -12,7 +12,7 @@ import { cellsShot } from './batteries.js';
 import { sideOf, hostile, PLAYER_SIDE } from '../ai/sides.js';
 import { armourPen, armourDamageK } from '../ai/loadout.js';
 import { headPen, shieldStrike } from '../ai/agentKit.js';
-import { GEAR_MUNITIONS, GEAR_WOUNDS, munitionE } from '../ai/gearRigs.js';
+import { GEAR_WOUNDS, munitionE, firedMunitions, gearMunition } from '../ai/gearRigs.js';
 import WOUND_KINDS from '../files/rules/woundKinds.json' with { type: 'json' };
 import { bleedIntoWater, BLOOD } from './bloodWater.js';
 import { waterSurfaceAt } from './stirrers.js';
@@ -108,7 +108,8 @@ const ZONES = {
  * often through the helmet (penHelmet), and how much the wound bleeds. Each weapon's its rig's wound.* (WP-LOADOUT,
  * FEAT-200 a: firearms, blades, axes, polearms, maces, bows .rig.json; ai/gearRigs.js GEAR_WOUNDS, live: the Rig's edit
  * plays at the next hit): the rifle's 5.56 mm, the gunner's and the marksman's 7.62 mm, the shotgun's buckshot, the
- * pistol's 9 mm, the compact secondary's pistol-calibre round (carbine: firearms#secondary), the swords, axes, polearms,
+ * pistol's 9 mm, the compact secondary's pistol-calibre round (secondary: firearms#secondary, WP-SIDEARM; 'carbine', the
+ * 5.56 mm carbine's short barrel, has no wound of its own: a rifle round's), the swords, axes, polearms,
  * maces, the bow's arrow and the crossbow's bolt; the hits that are no weapon's (the knife, fists, hail, glass, a sting,
  * a shard, fragments) src/files/rules/woundKinds.json.
  */
@@ -272,9 +273,10 @@ export function addDecal(w, p, n, r, kind, tone = null) {
  * What each round leaves the muzzle with: speed (m/s) and energy (J). For the sound (the report,
  * the crack of a supersonic round going past: audio/physics.js gunshot, bulletPass) and for what
  * it does to what it hits (a ricochet off steel or stone). By the weapon's (or the missile's) name: the munitions of
- * the weapons' rig files (WP-W: firearms.rig.json's rounds, bows.rig.json's arrow …; ai/gearRigs.js), v0 and energy.
+ * the weapons' rig files (WP-W: firearms.rig.json's rounds, bows.rig.json's arrow …; ai/gearRigs.js), v0 and energy; the
+ * loadout's compact 9 mm secondary its sidearm rig's round (WP-SIDEARM: firearms#secondary, 400 m/s, 640 J).
  */
-export const BALLISTICS = Object.fromEntries(Object.entries(GEAR_MUNITIONS).map(([k, M]) => [k, { v: M.v0, E: munitionE(M) }]));
+export const BALLISTICS = Object.fromEntries(Object.entries(firedMunitions()).map(([k, M]) => [k, { v: M.v0, E: munitionE(M) }]));
 
 /** What a surface is to a round: 'metal', 'stone' (concrete, brick, rock), 'wood', 'glass', 'soft' (soil, cloth, foam). */
 export function surfaceClass(M) {
@@ -633,7 +635,7 @@ export function bulletHole(sim, hit, kind = 'hole', o = {}) {
   const bc = ballisticClass(M);
   const B = BALLISTICS[o.weapon ?? (kind === 'arrow' ? 'arrow' : 'rifle')] ?? BALLISTICS.rifle;
   // (its calibre: its hole's size, the spall's least, FEAT-363 stage 3)
-  const cal = (GEAR_MUNITIONS[o.weapon ?? 'rifle'] ?? GEAR_MUNITIONS.rifle)?.calibre;
+  const cal = (gearMunition(o.weapon ?? 'rifle') ?? gearMunition('rifle'))?.calibre;
   const d = o.dir;
   if (kind !== 'hole' || !d) {
     // (an arrow, a fragment, a round with no direction: the old way, a mark; glass breaks)

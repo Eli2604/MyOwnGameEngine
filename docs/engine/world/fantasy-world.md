@@ -36,7 +36,7 @@ models/temple.js, scene `temple`: an object of objects ([models](models.md#objec
 (`templeObject(params, at)`): candles on the altar and in the wall niches (models/candle.js), candelabras either side
 of the altar and down the nave (models/candelabra.js), braziers inside the great door (models/brazier.js: its shape
 the file props/lights/bronze-brazier, its legs and bowl laid for its height and radius, its fire at the file's heater
-point), spider webs in the corners and across the back openings (models/spiderWeb.js). Any of them can be moved,
+point), spider webs in the corners and across the back openings (library/models/spiderWeb.json). Any of them can be moved,
 removed or changed in the editor like any other object.
 
 ## The sea colossus
@@ -44,7 +44,7 @@ removed or changed in the editor like any other object.
 Off the great forest's west coast, where the open sea is to the west and the swell rolls in from it (the world's wind
 blows towards +x), a headland runs out from the coast (models/fantasyIsland.js `colossusGround`): a low point with a
 beach at its tip, and from there a spur of the land under the sea, its back sinking from the beach to the bed round a
-rock about 95 m out. On the rock the **colossus** (models/seaColossus.js): a hooded stone giant in a long robe, its
+rock about 95 m out. On the rock the **colossus** (library/models/seaColossus.json): a hooded stone giant in a long robe, its
 right arm raised with a torch whose bowl burns (a heater with its light: a beacon over the sea), its left hand on a
 sword standing point down before it. The rock is weathered stone (a pale crust of barnacles round the waterline, weed
 under it, dark where the waves wash); on it a dressed pedestal with a ledge round the giant's feet, a landing on the
@@ -53,7 +53,7 @@ and stained at its hem: it takes heat and soot, cracks and spalls, and pieces br
 is held). The rock and the pedestal stand in the sea: the waves break on them
 ([weather-sky-water.md](../weather/waves-and-spray.md#waves-breaking-on-what-stands-in-the-sea)).
 
-The way out: a **waystone** on the beach (`waystone`, in models/seaColossus.js with `causeway`: a carved standing stone with a fire on it; where you come
+The way out: a **waystone** on the beach (`waystone`, in library/models/seaColossus.json with `causeway`: a carved standing stone with a fire on it; where you come
 ashore in the place, facing the giant), and from it the **causeway**, blocks of stone along the
 spur to the landing, their tops a quarter metre under the still sea (every fourth one a quarter over it, dry), stone
 posts along its seaward side. You wade it ankle deep; step off it and the water is two to seven metres deep (you
@@ -151,7 +151,7 @@ Tests: test/shipyard.test.js. Phase: [PLAN3 BL](../../plans/history/plan3-ba-bz.
 
 ## The castle: its court and its approach
 
-The castle (models/castle.js; `?scenario=fantasy&zone=castle`, and the scenes `castleCourt`, `castleBridge`,
+The castle (library/models/castle.json; `?scenario=fantasy&zone=castle`, and the scenes `castleCourt`, `castleBridge`,
 `castleFountain`, `castleAvenue`) stands **turned to face north** (the model has its gate to its own −x), its gate up
 a **spur** of its hill that runs north to the coast (models/fantasyIsland.js `CASTLE_APPROACH`, in the height function
 `castleApproach`: level at the hilltop's height near the castle, falling gently to its north end, its sides steep).
@@ -164,7 +164,7 @@ kind `sakura`, held in bloom: below) to a **ditch** cut across the spur in front
 deep, `CASTLE_APPROACH.ditch`; its faces lined with coursed masonry), and over it the **drawbridge** (5 m of oak deck
 hinged at the gatehouse's sill), raised and let down on two chains by a **windlass** in the gate passage.
 
-**The court** (models/castleCourt.js, in the castle's frame, placed with it): at the courtyard's middle a **pond** (a
+**The court** (library/models/castleCourt.json, in the castle's frame, placed with it): at the courtyard's middle a **pond** (a
 basin lined with stone, so nothing seeps into the hill; a kerb of curved coping with a rounded nosing; flagstones round
 it), full of the simulation's water; beside it a carved **fountain wall** (a moulded plinth, coursed ashlar, pilasters,
 a cornice and a gabled coping, a scallop-shell niche and two rosettes) with three **lion heads** jetting arcs of water
@@ -242,7 +242,10 @@ Phase: [PLAN3 BT](../../plans/history/plan3-ba-bz.md#phase-bt--the-kings-feast-a
   catapult's frame lay their voxels from library files made from their old builders (models/primFile.js `primModel`:
   [models from their files](models.md#models-from-their-files-primmodel)). Only the parameter sets the scenes use
   (and the defaults) have files: another set that shapes one (a castle's hoarding of another length, say) lays nothing till
-  `node tools/authoring/primFiles.mjs <model>` makes it.
+  `node tools/authoring/primFiles.mjs <model>` makes it (the editor shows it: *Its file* in the object's Parameters).
+- **Model files** (WP-MODELFILES, 2026-12-30): the catacombs, the catapult (its crew, brazier and the record sim/catapult.js
+  works it by) and the church (its crypt's stairs, torches and drawing) have no code of their own: their parameters and
+  behaviour hooks are public/library/models/<model>.json ([model files](models.md#model-files-the-definition-is-a-file-too)).
 - **The sea colossus**: its figure is a smooth mesh over its hidden voxels: soot, heat and spalling on it do not show
   (its voxels still take them).
 - **The docks and the shipyard**: the quay was seen in the browser once (at sunset: her hull alongside, the brow, the

@@ -164,7 +164,8 @@ export function normalizeEmotionKeys(list) {
 
 /**
  * A clip's feel at t s into it (L its length): of its keys (normalizeEmotionKeys'), the last one started by t that still
- * shows (an earlier, longer one where the last has eased out) → out (feelSample's), or null. Nothing allocated.
+ * shows (an earlier, longer one where the last has eased out) → out (feelSample's, and i: that key's index, the Rig's emotion
+ * lane's, rig/emotionLane.js), or null. Nothing allocated.
  */
 export function emotionTrackAt(keys, t, L, out = {}) {
   if (!keys?.length) return null;
@@ -181,6 +182,7 @@ export function emotionTrackAt(keys, t, L, out = {}) {
     out.side = K.side ?? null;
     out.flip = flipsSide(K.emotion, K.side);
     out.w = w;
+    out.i = i;
     return out;
   }
   return null;

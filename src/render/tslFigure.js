@@ -1,9 +1,10 @@
 import {
-  Fn, If, float, int, vec2, vec3, materialReference, property, attribute,
+  Fn, If, float, int, vec2, vec3, materialReference, property, attribute, reference,
   mix, smoothstep, clamp, floor, fract, abs, max, min, pow, sin, cos, sqrt, step, dFdx, dFdy, length, mod, atan, sign,
 } from 'three/tsl';
 import { matVec4 } from './tslLook.js';
-import { vn, fbm, skinBase } from './tslSkin.js';
+import { vn, fbm, skinBase, skinLookBase } from './tslSkin.js';
+import { A6_UNIFORM } from '../operator/skinA6.js';
 import { headL, skinRoughNode } from './tslFace.js';
 import { tattooArtNode, wxSurfNode } from './tslWeather.js';
 
@@ -65,7 +66,12 @@ export function figureProcedural({ vId, vG, vObj, vUV, vSk: vSkIn = null }) {
     em: property('vec3', 'tsl_pe'),
     skin: property('float', 'tsl_pk'),
     face: property('float', 'tsl_pf'),
+    // (FEAT-455: the skin's oil, the specular's factor: render/skinLook.js; 1 off the skin)
+    oil: property('float', 'tsl_poil'),
   };
+  // (FEAT-455: his skin's age (uSkL.z, sim/ageLook.js skinAgeOf; a material without it 0) and the tier's skinShade (uA6.x))
+  const skl = U4('uSkL');
+  const A6 = reference('value', 'vec4', A6_UNIFORM);
   // (the tone: skinSurf's t)
   const tone = pow(select2(skin.w.greaterThan(0), skin.xyz, vec3(0.8, 0.58, 0.45)), vec3(2.2));
 
@@ -78,6 +84,7 @@ export function figureProcedural({ vId, vG, vObj, vUV, vSk: vSkIn = null }) {
     const vA = (pp, f) => vQ(pp.mul(f), f);
     const sc = vec3(0.5).toVar('tsl_fsc'), sr = float(0.8).toVar('tsl_fsr'), sm = float(0).toVar('tsl_fsm'), sh = float(0).toVar('tsl_fsh');
     const sSheen = vec3(0).toVar('tsl_fss'), sEm = vec3(0).toVar('tsl_fse'), sSSS = float(0).toVar('tsl_fsk'), gFace = float(0).toVar('tsl_fgf');
+    const sOil = float(1).toVar('tsl_foil');
     /* glsl:surf */
     const wv = vA(p, 1400), rf = clamp(one.sub(gFw.mul(220 * 1.5)), 0.0, 1.0);
     If(is(0, 17, 18), () => {
@@ -461,6 +468,8 @@ export function figureProcedural({ vId, vG, vObj, vUV, vSk: vSkIn = null }) {
       sSheen.assign(vec3(0.0));
       sEm.assign(S.em);
       sSSS.assign(1.0);
+      // (FEAT-455, WP-AGESKIN: the sheen's breakup, the mottling, the elbows and knees by his age; the oil's base: render/skinLook.js)
+      sOil.assign(skinLookBase({ sc, sr }, { p, vG, vA, kA: min(skl.z, 1), A6x: A6.x }));
     });
     /* glsl:hair */
     If(is(19).and(hair.w.greaterThan(0)), () => {
@@ -499,6 +508,7 @@ export function figureProcedural({ vId, vG, vObj, vUV, vSk: vSkIn = null }) {
     out.em.assign(sEm);
     out.skin.assign(sSSS);
     out.face.assign(gFace);
+    out.oil.assign(sOil);
     return sc;
   });
 

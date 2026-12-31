@@ -8,7 +8,6 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { REST, BONES } from '../src/operator/rig.js';
 import { handReach, palmPoint, handsOnRung, HAND_REACH_RULES } from '../src/operator/handReach.js';
-import { setGroundIKSetting } from '../src/operator/groundIK.js';
 import { jointReport } from '../src/operator/jointLimits.js';
 import { liveTouch } from '../src/sim/handContacts.js';
 import { holdsOf, placeHolds, findHold, idleGrip, idleReach, endIdle, nearestOn, IDLE_RULES } from '../src/sim/handHolds.js';
@@ -78,7 +77,6 @@ function play(w, e, act, holds, f, secs, each = null) {
 const RAIL = { kind: 'rail', a: [-1.5, 1.05, 0.4], b: [1.5, 1.05, 0.4], n: [0, 1, 0] };
 
 test('a man by a rail leans on it: both palms within 2 cm of its top through a few seconds of idle, his arms in range', () => {
-  setGroundIKSetting('auto');
   const w = { time: 0 };
   const e = { p: [0.1, 0, 0], yaw: 0 };
   const S = idleReach(w, e, 'railLean', { holds: [RAIL], face: true });
@@ -240,14 +238,13 @@ test('the hands by the figure\'s rung, not the Graphics setting: on close by, of
   assert.ok(!handsOnRung({ detail: false }), 'on his low meshes with no rung yet: off');
   assert.ok(handsOnRung({}), 'no rung yet (a lab): on');
   assert.equal(R.lod.maxRung, 1);
-  // (the setting off: a close figure still reaches; far: the clip as it is, the idle still on)
-  setGroundIKSetting('off');
+  // (no setting: a close figure reaches; far: the clip as it is, the idle still on)
   const w = { time: 0 };
   const e = { p: [0.1, 0, 0], yaw: 0 };
   const near = person(0.1, 0, 0, 0);
   near.rung = 0;
   play(w, e, 'railLean', [RAIL], near, 1);
-  assert.ok(palmPoint(near, 'L').distanceTo(V(e.handTouch.L.p)) < 0.02, 'close: on the rail, the setting off');
+  assert.ok(palmPoint(near, 'L').distanceTo(V(e.handTouch.L.p)) < 0.02, 'close: on the rail');
   const far = person(0.1, 0, 0, 0);
   far.rung = 2;
   far.clip();
@@ -258,5 +255,4 @@ test('the hands by the figure\'s rung, not the Graphics setting: on close by, of
   handReach(far, 1 / 60);
   assert.ok(liveTouch(e, w.time)?.L, 'the idle act still on');
   assert.ok(far.bones.handL.getWorldPosition(new THREE.Vector3()).distanceTo(clipH) < 1e-9, 'far: the clip as it is');
-  setGroundIKSetting('auto');
 });

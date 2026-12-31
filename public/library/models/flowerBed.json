@@ -1,0 +1,55 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "flowerBed",
+ "label": "Flowers",
+ "about": "Flowers (PLAN3 N): a bed of them over an area, each one a stem and a head of its colour, drawn (render/flowers.js), not voxels: they are too small for them. Made by the vegetation (models/vegetation.js): params.points [x, z, colour index, height] in its frame, params.colors.",
+ "hidden": true,
+ "shape": {
+  "kind": "records",
+  "note": "No voxels: what it makes is what its hooks emit (WP-MODELFILES4)."
+ },
+ "params": {
+  "colors": {
+   "value": [
+    [
+     0.82,
+     0.12,
+     0.1
+    ]
+   ],
+   "label": "Colours"
+  },
+  "points": {
+   "value": [],
+   "label": "Flowers"
+  }
+ },
+ "hooks": {
+  "emit": [
+   {
+    "into": "flowers",
+    "value": {
+     "points": {
+      "@or": [
+       "$points",
+       []
+      ]
+     },
+     "colors": {
+      "@or": [
+       "$colors",
+       [
+        [
+         0.8,
+         0.2,
+         0.2
+        ]
+       ]
+      ]
+     }
+    }
+   }
+  ]
+ }
+}

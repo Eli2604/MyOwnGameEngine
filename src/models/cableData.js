@@ -78,6 +78,21 @@ export function normalizeCableHook(h) {
   return out;
 }
 
+/**
+ * A strand's hang made whole (WP-CABLES3, FEAT-398): { slack (a share of each span: else the rules'),
+ * length (m: its whole length, one end free), coil (the rest coiled at its foot) }, or null (laid straight).
+ */
+export function normalizeHang(h) {
+  if (h == null || h === false) return null;
+  const raw = h === true ? {} : typeof h === 'object' && !Array.isArray(h) ? h : null;
+  if (!raw) return null;
+  const out = {};
+  if (finite(raw.slack) && +raw.slack >= 0) out.slack = Math.min(2, r4(+raw.slack));
+  if (finite(raw.length) && +raw.length > 0) out.length = Math.min(1000, r4(+raw.length));
+  if (raw.coil) out.coil = true;
+  return out;
+}
+
 /** A path node normalized: `{ point: [x, y, z], hook? }`, with any other fields kept. */
 export function normalizeCablePathNode(n) {
   if (Array.isArray(n)) {
@@ -108,6 +123,11 @@ export function normalizeCablePathNode(n) {
     if (lp) a.local = lp;
     out.attach = a;
   } else if ('attach' in n) delete out.attach;
+  // (FEAT-404: the stretch from this node to the next held along the object it lies on)
+  if ('segment' in n) {
+    if (n.segment) out.segment = true;
+    else delete out.segment;
+  }
   return out;
 }
 
@@ -181,6 +201,11 @@ export function normalizeCableStrand(s) {
   if (s.material !== undefined) {
     if (CABLE_MATERIALS.includes(s.material)) out.material = s.material;
     else delete out.material;
+  }
+  if (s.hang !== undefined) {
+    const hg = normalizeHang(s.hang);
+    if (hg) out.hang = hg;
+    else delete out.hang;
   }
   return out;
 }
