@@ -53,7 +53,10 @@ test('WP-PICFIX: the drone camp\'s pieces drawn in the colours the world draws t
   }
   for (const [k, hex] of Object.entries(seen)) {
     const [r, g, b] = rgb(hex);
-    assert.ok(!(r > g * 1.4 && r > b * 1.4), `${k} not red: ${hex}`);
+    // red: the fabric's hue (#994040's 0°), saturated; a brown (the ops desk's wooden top, #634327, 28°) is not red
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    const hue = mx === mn ? 0 : mx === r ? (60 * (g - b) / (mx - mn) + 360) % 360 : mx === g ? 60 * (b - r) / (mx - mn) + 120 : 60 * (r - g) / (mx - mn) + 240;
+    assert.ok(!((hue < 15 || hue > 345) && (mx - mn) / mx > 0.3), `${k} not red: ${hex} (hue ${hue.toFixed(0)}°)`);
   }
   // (their pictures made again: each a new rev, the index's the same)
   const I = JSON.parse(fs.readFileSync(new URL('index.json', LIB), 'utf8'));
@@ -89,7 +92,7 @@ test('WP-PICFIX: the samurai\'s lamellar in his outfit\'s lacquer, laced in its 
   assert.equal(gear.lacing, colourHex(O.colours.trim), 'laced in its trim');
   const G = normalizeGear(gear);
   assert.deepEqual([G.armour, G.lacquer, G.lacing], [['lamellar'], gear.lacquer, gear.lacing]);
-  assert.equal(normalizeGear({ lacquer: '#ff0000' }).lacquer, undefined, 'no lamellar: no lacquer kept');
+  assert.deepEqual(normalizeGear({ armour: ['mail'], lacquer: '#ff0000', lacing: '#00ff00' }), { armour: ['mail'] }, 'no lamellar: no lacquer or lacing kept');
   // (the plates' tones: their middle the lacquer's gloss, lighter than their edges; the lacing apart from the plates)
   const tones = lamellarTones(G.lacquer, LAMELLAR_LOOK);
   assert.ok(luma(tones[1]) > luma(tones[0]) + 0.1, `a plate's gloss: ${tones}`);
