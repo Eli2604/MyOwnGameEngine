@@ -494,7 +494,17 @@ WP-DESIGNTHUMBS: `editor/designedThumb.js` `designedPlan` says what to build for
   an unarmed man's boxer's guard put a fist before the face) and his face held still and neutral (`designed.face`: the
   eyes open, no blink caught, the brows and lips at rest). With no outfit (a head, teeth, a tongue, the figure) he wears the
   plain dress (`designed.plain`: a neutral top and shorts, garments by patterns), so his bare body is drawn: a figure with
-  no garment by pattern wears the soldier's painted camouflage.
+  no garment by pattern wears the soldier's painted camouflage. An outfit with no garments of its own (the civilian, the
+  climber, the rescuer, the jet pilot, the reveller: their clothes are chosen elsewhere) wears the plain dress too.
+- **Pictured dressed, or not at all** (WP-DESIGNTHUMBS3: the lead's bake after WP-DESIGNTHUMBS2 still showed the heads'
+  shoulders in camouflage and the knight in camouflage with none of his garments: the settle loop's time ran out on a
+  fresh page before his bare body, sculpted in workers, was in, and he was pictured in his old painted clothes). His bare
+  body is awaited before he is built (`operator/clothFigure.js` `prefetchAnat`), and `designedThumb.js` `dressForPicture`
+  sets this figure alone for the picture: his detail meshes, his cloth at the rules' rung (`designed.cloth.tier`, 0: the
+  drape as baked, never the painted or far mode a small picture's distance would choose), his bare body under it, his
+  outfit's painted clothes off (`uGOn`). The settle waits for `pictureCloth(fig).ok` as well as `dressedNow`, within
+  `designed.settle.maxSec` from the start; a figure not dressed by then fails its picture (the bake's FAIL line) rather
+  than keep a camouflage one. The game's own cloth ladder is untouched.
 - **The water wheel** (`props/water/water-wheel`): the wheel as `render/waterworks.js` draws it (`models/wheelDrawn.js`
   `wheelShapes` from its parameters' defaults and its entry's `wheel` block, the paddles its model file's default), its
   axle, standing on the ground.

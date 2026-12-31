@@ -22,6 +22,12 @@
  * bare body under them; before, a figure with no garment by pattern, or whose garments were still coming, wore the soldier's
  * painted camouflage). With no outfit (a head, teeth, a tongue, the figure) he wears the rules' plain dress (a neutral top
  * and shorts: garments by patterns, so his bare body is drawn, not the camouflage).
+ * WP-DESIGNTHUMBS3 (the lead's bake after it: the heads, teeth and tongues still wore the camouflage top, the knight camouflage
+ * legs and none of his garments): the settle loop pictured him when its time ran out, his bare body or his drapes (both made in
+ * workers on a fresh page) not in, so his old painted clothes. Now the bare body is awaited before he is built, his cloth drawn
+ * at the rules' rung (designed.cloth.tier: the drape as baked, never the painted or far mode: dressForPicture), his painted
+ * clothes off, and a figure not dressed by the end fails (no camouflage picture kept). An outfit with no garments of its own (the
+ * civilian, the climber, the rescuer, the jet pilot, the reveller: their clothes chosen elsewhere) wears the plain dress.
  * The numbers: src/files/rules/objectThumbs.json designed.
  *
  *   designedPlan(entry)              → what to build for it (pure): { kind: 'figure', frame, looks (looks.cloth: the plain
@@ -31,6 +37,10 @@
  *                                      lit, glow, opaque } | null (not one of these: its layout's shapes, objectThumb.js
  *                                      designedModel)
  *   outfitGarments(entry, seed)      → the garments' templates an outfit wears for a seed (people/kit/outfits.js outfitDress)
+ *   dressForPicture(fig, D, paintedOn) his clothes made ready for the picture: his detail meshes, his cloth at the rules' rung
+ *                                      (designed.cloth.tier), his bare body under it, his painted clothes off → pictureCloth
+ *   pictureCloth(fig)                → { garments, mode, bare, painted, drawn, ok }: what his picture would show (ok: no
+ *                                      garments to wear, or they are drawn at the near rung on his bare body, nothing painted)
  *   designedBuildable(entry)         is it built by the picture page (a plan, an animal head, or its layout's shapes)? (pure)
  *   frameRules(frame)                the framing rules for a plan's frame (the top level's with the frame's over them) (pure)
  *   regionBox(at, half)              → { min, max } round a point (pure)
@@ -74,9 +84,10 @@ export function designedPlan(E, D = DESIGNED) {
   if (from === 'teethSet' && E.teethSet) return figure(D, 'mouth', { teeth: E.id, pose: D.mouth.teeth, looks: { face: { teeth: E.id } } });
   if (from === 'tongueSet' && E.tongueSet) return figure(D, 'tongue', { tongue: E.id, pose: D.mouth.tongue, looks: { face: { tongue: E.id } } });
   if (from === 'outfit' && E.outfit) {
-    // (only the outfit's own garments: no plain dress under it (his looks' clothes would win over the outfit's), no soldier's)
+    // (only the outfit's own garments: no plain dress under it (his looks' clothes would win over the outfit's), no soldier's;
+    // an outfit with none of its own: the plain dress, else his old painted clothes (the camouflage) were all he wore)
     const P = figure(D, 'whole', { outfit: E.id, seed: D.seed, garments: outfitGarments(E, D.seed) });
-    delete P.looks.cloth;
+    if (P.garments.length) delete P.looks.cloth;
     return P;
   }
   if (from === 'figure') return figure(D, 'whole');
@@ -95,6 +106,38 @@ export function outfitGarments(E, seed = DESIGNED.seed) {
   } catch {
     return [];
   }
+}
+
+/**
+ * His clothes made ready for the picture (WP-DESIGNTHUMBS3; game behaviour untouched: only this figure's own settings): his
+ * detail meshes (not the far ones), his garments at the rules' rung of the cloth ladder (designed.cloth.tier: 0 the drape as
+ * baked, the near rung; operator/clothFigure.js ClothRig.tier), his bare body under them once it is in (ClothRig.bareOn), his
+ * outfit's painted clothes off (paintedOn: operator/clothFigure.js's, the uniform uGOn), his cloth's mode settled at once.
+ * → pictureCloth(fig).
+ */
+export function dressForPicture(fig, D = DESIGNED, paintedOn = null) {
+  if (!fig) return pictureCloth(fig);
+  fig.autoDetail = false;
+  if (fig.detail === false) fig.setDetail?.(true);
+  const C = fig.cloth;
+  if (!C?.cloth) return pictureCloth(fig);
+  C.tier = D.cloth?.tier ?? 0;
+  C.force = null;
+  if (C.items.length && !C.bare && !C.dressing) C.bareOn();
+  if (C.bare) paintedOn?.(fig, false);
+  C.mode = null;
+  C.update(0);
+  return pictureCloth(fig);
+}
+
+/** What his picture would show of his clothes: { garments, mode, bare, painted (his outfit's painted clothes on), drawn (a garment's mesh shown), ok }. (pure on the figure) */
+export function pictureCloth(fig) {
+  const C = fig?.cloth;
+  const painted = (fig?.mat?.userData?.garment?.uGOn?.value?.[0] ?? 0) > 0.5;
+  if (!C?.cloth) return { garments: 0, mode: null, bare: false, painted, drawn: false, ok: true };
+  const drawn = C.items.some((it) => it.mesh?.visible || it.liveMesh?.visible);
+  const near = C.mode === 'baked' || C.mode === 'live';
+  return { garments: C.items.length, mode: C.mode, bare: !!C.bare, painted, drawn, ok: C.items.length > 0 && !!C.bare && near && drawn && !painted };
 }
 
 /** Is it built by the picture page: a plan of its own, an animal head (objectThumb.js animalHeadModel), or its layout's shapes (a water prop)? A model file: not made by its design. */
@@ -243,7 +286,8 @@ function armsDown(fig, arms) {
 
 /** A figure as human.html makes one (the bare body, stripped of the soldier's kit, unarmed, idle), dressed and posed by the plan, settled. */
 async function figureScene(plan, D = DESIGNED) {
-  const [{ OperatorFigure }, { stripKit }, { faceView }, { outfitFor }, { loadHeadPreset }, { loadTeethSet }, { loadTongueSet }, { hairPending }, { drapesPending, dressedNow }, { sexBody }, { anatomyRegionBox }, { TONGUE_TE }, { ICT_LANDMARKS }] = await Promise.all([
+  const t0 = performance.now();
+  const [{ OperatorFigure, loadAnatAssets }, { stripKit }, { faceView }, { outfitFor }, { loadHeadPreset }, { loadTeethSet }, { loadTongueSet }, { hairPending }, { drapesPending, dressedNow, prefetchAnat, paintedOn }, { sexBody }, { anatomyRegionBox }, { TONGUE_TE }, { ICT_LANDMARKS }] = await Promise.all([
     import('../operator/rig.js'),
     import('../render/bareFigure.js'),
     import('../operator/faceAnim.js'),
@@ -259,6 +303,10 @@ async function figureScene(plan, D = DESIGNED) {
     import('../operator/ictHead.js'),
   ]);
   const A = await figureAssets();
+  // (his bare body awaited before he is built (sculpted in workers, slow on a fresh page): else the settle's time ran out with
+  // his old painted clothes on, the camouflage pictured; WP-DESIGNTHUMBS3)
+  const left = () => Math.max(0, D.settle.maxSec * 1000 - (performance.now() - t0));
+  await Promise.race([prefetchAnat(loadAnatAssets, A.lod ?? 'game').catch(() => null), new Promise((ok) => setTimeout(ok, left()))]);
   // (every face fully animated, as human.html: no view's distance)
   faceView.on = false;
   if (plan.preset) await loadHeadPreset(plan.preset).catch(() => null);
@@ -272,21 +320,32 @@ async function figureScene(plan, D = DESIGNED) {
   if (plan.body) fig.setBody(sexBody(plan.body));
   fig.setLooks(plan.looks);
   armsDown(fig, plan.arms);
+  // (his cloth at the near rung on his bare body, his painted clothes off: not the far or painted mode a small picture's distance
+  // or a fresh page's late bare body would give)
+  dressForPicture(fig, D, paintedOn);
   fig.play('idle', { fade: 0 });
   // (stepped until his head (the ICT head, not its far rung), hair and clothes are in (his garments drawn on his bare body, not
-  // the soldier's painted clothes meanwhile: clothFigure.js dressedNow), then a few frames more: human.html's ready)
-  const t0 = performance.now();
+  // the soldier's painted clothes meanwhile: clothFigure.js dressedNow; at the rules' rung: pictureCloth), then a few frames more:
+  // human.html's ready)
   const headIn = () => fig.ictOn && !fig.ictMesh?.geometry?.userData?.ictFar;
   let settled = null;
   for (let k = 0; ; k++) {
     fig.update(D.settle.dt);
+    // (his bare body in after he was built (its promise's own bareOn): his cloth set for the picture again)
+    if (fig.cloth?.cloth && (fig.cloth.tier !== (D.cloth?.tier ?? 0) || (fig.cloth.items.length && !fig.cloth.bare && !fig.cloth.dressing))) dressForPicture(fig, D, paintedOn);
     holdPose(fig, plan.pose, TONGUE_TE);
     await nextFrame();
-    const inNow = k >= D.settle.minFrames && headIn() && !hairPending() && !drapesPending() && !fig.hair?.waiting && !fig.cloth?.dressing && dressedNow(fig);
+    const inNow = k >= D.settle.minFrames && headIn() && !hairPending() && !drapesPending() && !fig.hair?.waiting && !fig.cloth?.dressing && dressedNow(fig) && pictureCloth(fig).ok;
     if (inNow) settled ??= k;
     if ((settled != null && k - settled >= D.settle.afterFrames) || performance.now() - t0 > D.settle.maxSec * 1000) break;
   }
   holdPose(fig, plan.pose, TONGUE_TE);
+  // (not dressed by the end: no picture, rather than his old painted clothes kept as his picture)
+  const dressed = dressForPicture(fig, D, paintedOn);
+  if (!dressed.ok) {
+    fig.dispose?.();
+    throw new Error(`not dressed in ${D.settle.maxSec} s: cloth ${JSON.stringify(dressed)}`);
+  }
   fig.group.updateMatrixWorld(true);
   let box = null;
   const F = D.frames[plan.frame] ?? {};
