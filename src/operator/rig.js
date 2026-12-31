@@ -6868,11 +6868,17 @@ export class OperatorFigure {
     hf.position.copy(HEAD_FRAME).sub(REST.head);
     hf.rotation.set(P.rot.rx, P.rot.ry, 0, 'XYZ');
     bones.head.add(hf);
-    hf.add(new THREE.Mesh(A.mic, A.black));
+    // (the boom mic a group of its own in the head's frame: shown with a radio only. It had been the frame itself, and with
+    // no radio everything on the frame went with it: the head jewellery (the pirate's gold hoop, FEAT-361 WP-PIRATEKIT2),
+    // the hats and visors put on it)
+    const micG = new THREE.Group();
+    micG.name = 'mic';
+    hf.add(micG);
+    micG.add(new THREE.Mesh(A.mic, A.black));
     const foam = new THREE.Mesh(A.foam, A.black);
     foam.position.set(0.036, -0.059, 0.115);
-    hf.add(foam);
-    this.parts.mic = hf; // (the headset's boom mic: with a radio only, setLoadout; PLAN3 ET: a civilian's face had a soldier's mic before it)
+    micG.add(foam);
+    this.parts.mic = micG; // (the headset's boom mic: with a radio only, setLoadout; PLAN3 ET: a civilian's face had a soldier's mic before it)
     // the drone kit: the quadcopter (in the pack until taken out), goggles, controller
     // (from their files, DRONE_KIT: filled in once read; each in the frame it is shown in)
     this.drone = new THREE.Group();

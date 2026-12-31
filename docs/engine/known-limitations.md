@@ -7,13 +7,14 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 ## People
 
 - **The pirate's bandana, baldric and earring** (FEAT-361, WP-PIRATEKIT; [the pirate's kit](people/clothes-and-kit.md#the-pirates-bandana-baldric-and-earring-wp-piratekit)):
-  - Under the bandana his scalp's hair (its cards, the clump, the close strands) is not drawn at all, not pressed under the
+  - Under the bandana his scalp's hair (its cards, the clump, the close strands, his face's shells) is not drawn at all, not pressed under the
     cloth: hair that would show below its hem (sideburns, the nape) is gone too; a long groom's chains still hang from
     his head below it.
-  - The bandana is draped on the drape's head (an ellipsoid) and only pushed out of his own ICT head in the fit, never
-    taken in: on a smaller head it stands a little off. It is fitted only when he is near and bare (the fit's rung);
-    further off the drape's is drawn. Where its crown seam turns down the back of his head the cloth tents by up to
-    about 1.5 cm.
+  - The bandana is draped on the drape's head (an ellipsoid) and fitted down onto his own ICT head only when he is near
+    and bare (the fit's rung, WP-PIRATEKIT2 `headCloth.hug`); further off the drape's is drawn: on the larger default ICT
+    head (the bench's man) up to 9 mm into it at the crown's sides, up to 3 cm off it elsewhere. Fitted, each crown vertex
+    is brought onto his skin by itself (no folds of its own where the pattern is too wide for his head). The knot is moved
+    whole onto the back of his head; its tails are pushed out of him in the fit only, live they keep off his neck's capsule.
   - Only the bandana and the baldric are snug (`headCloth.snug`): a hood (the wizard's, the ninja's) still stands off his
     head by every layer of his trunk.
   - The baldric holds no sword of its own: a scabbard hangs at his left hip only when his kit carries a blade.
