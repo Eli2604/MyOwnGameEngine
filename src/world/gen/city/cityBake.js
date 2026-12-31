@@ -4,6 +4,7 @@ import { newArea } from '../terrain/terrain.js';
 import { ROADS } from './layout.js';
 import { STATION } from '../../transport/rail/plan.js';
 import { kindScale } from '../../transport/routes/flowSpec.js';
+import { parkGround } from './parks.js';
 
 /**
  * A city baked into its scene (FEAT-269, WP-CITY): what the city generator made (src/world/gen/city/cityMake.js
@@ -17,7 +18,8 @@ import { kindScale } from '../../transport/routes/flowSpec.js';
  *                              - its streets as road routes (one per straight line of a kind through its junctions:
  *                                its width, lanes, its traffic as the rules say, its limit the road's speed), their
  *                                pavements painted paving, the car parks asphalt, the park a lawn of grass with its
- *                                paths, the station's platforms and forecourt paved;
+ *                                paths (a park's plan: its layout file's walks, pond, pitches, playground and squares,
+ *                                ./parks.js parkGround, FEAT-479), the station's platforms and forecourt paved;
  *                              - its railway's two tracks as rail routes through the trough, the station a stop on each;
  *                              - its blocks as the terrain's areas (`block`: { id, district, use, buildings: [ids] },
  *                                no height of their own), its parks the same (`park`);
@@ -132,7 +134,32 @@ export function cityTerrain(L, S, key = 'city', B = BAKE) {
   for (const l of lines) band(l.points.map(at), 0, ROADS[l.kind].width / 2 + ROADS[l.kind].pavement, B.surfaces.pavement);
   // the car parks, the park (a lawn of grass, its paths across), the station's paving and its trough
   for (const pk of L.parking ?? []) rect(pk.rect, B.surfaces.parking);
+  /** Paint an ellipse (city frame: its middle c, half sizes) a surface (and a height delta). */
+  const ellipse = (c, half, surface, dh = null) => {
+    const s = sid(surface);
+    const i0 = Math.max(0, Math.floor((c[0] - half[0] - cx - D.x0) / D.cell)), i1 = Math.min(D.nx - 1, Math.floor((c[0] + half[0] - cx - D.x0) / D.cell));
+    const k0 = Math.max(0, Math.floor((c[1] - half[1] - cz - D.z0) / D.cell)), k1 = Math.min(D.nz - 1, Math.floor((c[1] + half[1] - cz - D.z0) / D.cell));
+    for (let k = k0; k <= k1; k++)
+      for (let i = i0; i <= i1; i++) {
+        const dx = (D.x0 + (i + 0.5) * D.cell + cx - c[0]) / half[0], dz = (D.z0 + (k + 0.5) * D.cell + cz - c[1]) / half[1];
+        if (dx * dx + dz * dz > 1) continue;
+        const q = i + D.nx * k;
+        D.surf[q] = s;
+        D.veg[q] = bare;
+        if (dh !== null) D.dh[q] = dh;
+      }
+  };
   for (const pk of L.parks ?? []) {
+    // (a park laid out by its layout file: its lawn, its areas (a pond a metre down, the pitches, the playground's
+    // sand), its walks and squares: ./parks.js parkGround; FEAT-479)
+    if (pk.plan) {
+      for (const g of parkGround(pk.plan, B.surfaces.park)) {
+        if (g.shape === 'rect') rect(g.rect, g.surface, g.dh ?? null);
+        else if (g.shape === 'ellipse') ellipse(g.c, g.half, g.surface, g.dh ?? null);
+        else if (g.shape === 'line') band((g.closed ? [...g.points, g.points[0]] : g.points).map(at), 0, g.width / 2, g.surface);
+      }
+      continue;
+    }
     const [x0, z0, x1, z1] = bbox(pk.poly);
     rect([x0, z0, x1, z1], B.surfaces.park);
     const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, w = B.parkPath / 2;
@@ -188,7 +215,7 @@ export function cityTerrain(L, S, key = 'city', B = BAKE) {
   for (const pk of L.parks ?? []) {
     const [x0, z0, x1, z1] = bbox(pk.poly);
     const [x, z] = at([(x0 + x1) / 2, (z0 + z1) / 2]);
-    areas.push(newArea({ id: `${key}-park-${pk.id}`, name: `Park ${pk.id}`, shape: 'rectangle', x, z, width: r2(x1 - x0), depth: r2(z1 - z0), height: 0, slope: 0, surface: 'keep', park: { id: pk.id, block: pk.block } }));
+    areas.push(newArea({ id: `${key}-park-${pk.id}`, name: `Park ${pk.id}${pk.size ? ` (${pk.size})` : ''}`, shape: 'rectangle', x, z, width: r2(x1 - x0), depth: r2(z1 - z0), height: 0, slope: 0, surface: 'keep', park: { id: pk.id, block: pk.block, ...(pk.size ? { size: pk.size } : {}) } }));
   }
   const terrain = {
     type: 'terrain',

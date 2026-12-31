@@ -16,11 +16,12 @@ import GYM from '../src/files/rules/climbGymPlan.json' with { type: 'json' };
 
 const ROOT = new URL('../', import.meta.url);
 
-// what src/models may hold: the models still made in code and the machinery (the reasons: code-to-files.md stage 8)
-const MODELS_DIR = ['buildingFile', 'cable', 'carrier', 'cityBuilding', 'climbRock', 'composite', 'crownForm', 'curve', 'droneCamp',
+// what src/models may hold: the models still made in code and the machinery (the reasons: code-to-files.md stage 8; carrier and
+// surveillance model files since WP-AUDITPORT1, FEAT-487 and FEAT-483; the drone camp a layout file since WP-AUDITPORT2, FEAT-485)
+const MODELS_DIR = ['buildingFile', 'cable', 'cityBuilding', 'climbRock', 'composite', 'crownForm', 'curve',
   'entryModel', 'fileModel', 'generatedFiles', 'groupExpand', 'importedObject', 'index', 'landModel', 'landingStage', 'layoutModel',
-  'meshTools', 'meshVoxels', 'modelGenerators', 'officeBlockFile', 'portCoast', 'primFile', 'recordModel', 'rope', 'shapeModel',
-  'surveillance', 'tree', 'treeFoot', 'treeGrowth', 'treeObjects', 'util', 'vegetation', 'villageProp', 'voxelizer', 'wheelDrawn'];
+  'meshTools', 'meshVoxels', 'modelGenerators', 'officeBlockFile', 'primFile', 'recordModel', 'rope', 'shapeModel',
+  'tree', 'treeFoot', 'treeGrowth', 'treeObjects', 'util', 'vegetation', 'villageProp', 'voxelizer', 'wheelDrawn'];
 
 test('src/models holds the models and their machinery only (a new file there needs its reason)', () => {
   const now = readdirSync(new URL('src/models/', ROOT)).filter((f) => f.endsWith('.js')).map((f) => f.slice(0, -3)).sort();

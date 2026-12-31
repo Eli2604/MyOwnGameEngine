@@ -1,0 +1,128 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "monitorWall",
+ "label": "Monitor wall (the guard room’s screens)",
+ "about": "The guard room's desk and screens (sim/surveil.js): cols × rows feeds of its server's cameras; the screens drawn by render/surveil.js over their backing (its voxels hidden), the guard's seat in front of the desk.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5); its record for sim/surveil.js the placement's parameters with its points (FEAT-483, WP-AUDITPORT1: from models/surveillance.js)."
+ },
+ "params": {
+  "server": {
+   "value": "",
+   "label": "Server (its name; empty: the nearest)"
+  },
+  "cabinet": {
+   "value": "",
+   "label": "Power cabinet (its name; empty: the nearest of its side)"
+  },
+  "side": {
+   "value": "red",
+   "options": [
+    "red",
+    "blue",
+    "green",
+    "none"
+   ],
+   "label": "Whose"
+  },
+  "cols": {
+   "value": 3,
+   "min": 1,
+   "max": 6,
+   "step": 1,
+   "label": "Screens across"
+  },
+  "rows": {
+   "value": 2,
+   "min": 1,
+   "max": 4,
+   "step": 1,
+   "label": "Screens up"
+  }
+ },
+ "hooks": {
+  "let": {
+   "MW": "=$cols*0.56",
+   "MH": "=$rows*0.34"
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "=-$MW/2-0.2",
+       0,
+       0.1
+      ],
+      "max": [
+       "=$MW/2+0.2",
+       0.75,
+       0.8
+      ],
+      "material": "wood",
+      "color": [
+       0.35,
+       0.3,
+       0.26
+      ],
+      "anchored": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=-$MW/2",
+       0.95,
+       -0.05
+      ],
+      "max": [
+       "=$MW/2",
+       "=0.95+$MH",
+       0.08
+      ],
+      "material": "plastic",
+      "color": [
+       0.08,
+       0.08,
+       0.09
+      ],
+      "anchored": true,
+      "hidden": true
+     }
+    ]
+   },
+   {
+    "into": "monitor",
+    "value": {
+     "@merge": [
+      {
+       "@params": true
+      },
+      {
+       "p": [
+        0,
+        "=0.95+$MH/2",
+        0.1
+       ],
+       "face": [
+        0,
+        0,
+        1
+       ],
+       "w": "$MW",
+       "h": "$MH",
+       "seat": [
+        0,
+        0,
+        1.4
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

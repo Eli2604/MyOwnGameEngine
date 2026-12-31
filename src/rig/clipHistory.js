@@ -2,7 +2,7 @@ import { evalKeys } from '../operator/animAdjust.js';
 
 /**
  * Editing a clip in the Rig, step by step (rig/stage.js's transport and Clips folder, the clip
- * editor's Keys section: editor/clipEditor.js). No three.js, no DOM: the tests drive it as it is.
+ * editor's Keys section: rig/clipEditor.js). No three.js, no DOM: the tests drive it as it is.
  *
  *   ClipHistory     undo and redo per edit (Ctrl+Z / Ctrl+Y, ↶ ↷ on the transport bar): the clip's
  *                   state after each edit kept as JSON; a drag or a slider's run of changes, each

@@ -30,7 +30,8 @@
  * a rig file's tuning key's, rig/rigTuning.js), `optionsFrom: '<list>'` (a named list: nations; formations, furniturePieces: models/recordModel.js). A file's `paramSets`
  * (['patrol']: parameters shared with code, models/recordModel.js PARAM_SETS) are appended to its own; an entry
  * { paramSet: name } among its own lays that set there instead, in its order (WP-MODELFILES4B: a squad's weapons per role);
- * `tuningValue: [rig, key]` its default a rig file's tuning key's value, its range its own (WP-MODELFILES4B: the SUV's size).
+ * `tuningValue: [rig, key]` its default a rig file's tuning key's value, its range its own (WP-MODELFILES4B: the SUV's size);
+ * a { paramSet, values } entry's `values` its set's defaults this file's own (FEAT-490: the vegetation patch's trees).
  *
  * Its hooks, applied in this order (WP-MODELFILES2 added let, doors, set, drop, emit and the values below):
  *   let { name: value }                    names for the values below, worked out in turn (an array also gives name0…)
@@ -73,7 +74,8 @@
  * first), { "@point": 'kind.name' } (a kind's point its code works out: rig/kindPoints.js), { "@make": maker, args }
  * (drawing or physics data from numbers: `wheelDrawn`, models/wheelDrawn.js; `gate`, a hinged gate's sluice record
  * from its leaf; a model of records's makers: dressedAs, drawnPatrol, placed, livingRoomPrims, hexToRgb, models/recordModel.js),
- * { "@literal": v }, and (WP-MODELFILES4) { "@params": true } (a copy of the placement's parameters), { "@or": [v, …], else? }
+ * { "@literal": v }, and (WP-MODELFILES4) { "@params": true } (a copy of the placement's parameters), (FEAT-490) { "@buildCtx":
+ * true } (the build's { h, rng, rig }: a generator kept in code built by its maker, models/recordModel.js), { "@or": [v, …], else? }
  * (the first that is not null), { "@key": k, from: table, else? } (a table's entry), { "@merge": [obj, …] } (objects
  * merged in turn: what a spread did), { "@each": repeat, let?, item } (a list made by a repeat, as emit's), { "@rule":
  * 'file.path' } (a rules file's number: models/recordModel.js RULE_FILES, models/shapeModel.js SHAPE_RULES); and
@@ -247,6 +249,9 @@ function val(v, c) {
   // (WP-MODELFILES4: the placement's parameters, the first value given, a table's entry, objects merged, a list made by
   // repeats, a rules file's number)
   if ('@params' in v) return { ...(c.p ?? {}) };
+  // (FEAT-490 WP-AUDITPORT4: the build's own context, its voxel size and rng and rig: what a generator kept in code is built
+  // with, its maker named by its model file: the tree, the climbing rock)
+  if ('@buildCtx' in v) return { h: c.ctx.h, rng: c.rng, rig: c.rig };
   if ('@or' in v) {
     for (const x of v['@or']) {
       const y = val(x, c);
@@ -579,7 +584,8 @@ function allParamsOf(D) {
   // (WP-MODELFILES4B: an entry { paramSet: name } among its own lays that set's parameters there, in their order)
   const own = {};
   for (const [k, S] of Object.entries(ownParamsOf(D))) {
-    if (S?.paramSet) Object.assign(own, set(S.paramSet));
+    // (FEAT-490 WP-AUDITPORT4: `values` { name: value } the set's defaults this file's own: the vegetation patch's trees)
+    if (S?.paramSet) Object.assign(own, Object.fromEntries(Object.entries(set(S.paramSet)).map(([k, P]) => [k, S.values && k in S.values ? { ...P, value: S.values[k] } : P])));
     else own[k] = S;
   }
   const params = paramsOf(own);
@@ -651,7 +657,8 @@ export function fileModel(name) {
         return Object.fromEntries(Object.keys(S.derive).map((k) => [k, c.ctx[k]]));
       } : undefined,
       also: S.also ? (ctx, h) => S.also.flatMap((A) => (holds(A.when ?? true, { ctx, out: {} }) ? layoutFilePrims(A.file, ctx, h) : [])) : undefined,
-      pass: D.hooks ? (out, ctx, { h }) => applyHooks(out, D.hooks, ctx, { h, entry: entry() }) : undefined,
+      // (its file and context the hooks' too: { "@filePoint" } and { "@filePoints" } read its layout's points laid for it, FEAT-485)
+      pass: D.hooks ? (out, ctx, { h }) => applyHooks(out, D.hooks, ctx, { h, entry: entry(), file: S.file, layoutCtx: ctx }) : undefined,
     });
     return M;
   }

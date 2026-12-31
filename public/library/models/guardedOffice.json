@@ -3,7 +3,7 @@
  "version": 1,
  "id": "guardedOffice",
  "label": "Guarded office (lobby, guard room, server room, corridor)",
- "about": "The guarded office of the surveillance scenes (the baked half of models/surveillance.js, whose cameras, cabinets, racks, monitors and mirrors are laid in code): a lobby, a guard room, a server room and an office off a corridor; its plan (local m, its middle at the origin, the front +z) is surveillance.js OFFICE, by which the scenes place the cameras, cabinet, servers and mirrors.",
+ "about": "The guarded office of the surveillance scenes (the baked half of the old models/surveillance.js; its cameras, cabinets, racks, monitors and mirrors model files since FEAT-483: cctv.json, powerCabinet.json, serverRack.json, monitorWall.json, mirror.json): a lobby, a guard room, a server room and an office off a corridor; its plan (local m, its middle at the origin, the front +z), by which the scenes place the cameras, cabinet, servers and mirrors: 7 m either side (L) by 4.5 m either side (D), 3 m high; the lobby x -2 to 2, z 0.5 to 4.5; the guard room x -7 to -2, z -4.5 to 4.5; the server room x 2 to 7, z -2.5 to 1.5; the office x 2 to 7, z 1.5 to 4.5.",
  "shape": {
   "kind": "generated",
   "note": "Its baked files: generated/<model>/<hash>-h<cm>, what its builder made at 7ee04adf for the scenes' parameters and its defaults (FEAT-200, WP-E), by `node tools/authoring/primFiles.mjs guardedOffice`; read by models/primFile.js."

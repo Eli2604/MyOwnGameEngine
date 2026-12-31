@@ -1,0 +1,9 @@
+{
+  "_": "Groups crossing from one zone into the next (FEAT-475, WP-FALKLANDS2; src/sim/groupCrossing.js, docs/engine/world/movie-scene.md): in a world of places (zones side by side, each its own world: sim/areas.js) a member of a placed group (library/models/agentGroup.json: its men, dogs and animals carry the group's name) who has walked past his world's edge by past m, onto the ground of the next zone (w.beyondBuilt: built there), is handed to that zone's world with his motion and his way: his points (points: [x, y, z] in the world's frame) and his patrol's corners (lists: arrays of points) moved into its frame; every check steps s of the world's time (not every step). lists: the world's lists of members it looks through. A member dead, held (a rider, a captive: skip) or of no group stays.",
+  "past": 0.6,
+  "every": 0.25,
+  "lists": ["enemies", "dogs", "animals"],
+  "points": ["p", "home", "slot", "goal", "post", "spawn", "target", "lastSeen", "investigate", "rally"],
+  "nested": { "act": ["goal"], "area": ["corners", "zone"], "flee": ["to", "from"] },
+  "skip": ["dead", "captive", "riding", "carried", "held"]
+}

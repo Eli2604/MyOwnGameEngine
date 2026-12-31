@@ -18,6 +18,8 @@
  *                                         (a flight also y, pitch, flight (its phase: air/flightPhases.js), ground, gate)
  *   boardAt(svc, stationId, t?, n?)       a station's departure board: [{ line, time, expected, to, vehicle }]
  *   holdVehicle(svc, id, s)               a vehicle held where it is s seconds (a red signal, a blocked road: the tests)
+ *   arriveAt(svc, stationId, { secs, inside })   a ferry coming in to a station in about secs s: put on its last leg
+ *                                         (the ferry start, WP-FALKLANDS2: world/transport/routes/ferryArrival.js)
  *   stepTransit(sim, dt)                  a world's service (world.transit = { transport, routes }: world/transport/routes/transitRoutes.js)
  *                                         made the first time and stepped by the sky's clock while it runs, else by dt
  *   worldSea(world, transit)              the world's sea for its sea legs (carried services too: carryService.js)
@@ -474,6 +476,83 @@ function arrive(svc, v) {
   v.phase = 'dwell';
   v.arrived = t;
   v.departAt = keepToTime(trip.times[v.k].dep, t, here.dwell);
+}
+
+/**
+ * How far a ferry coming in to a station along its line's last leg runs inside(x, z) (this world's water), up to want m:
+ * the longest of its ways in (0: none; the ferry start, ferryArrival.js, goes straight in when it is short).
+ */
+export function legRunInside(svc, stationId, want, inside, step = 5) {
+  let best = 0;
+  for (const L of svc?.lines ?? []) {
+    if (!isFerryLine(L.line) || svc.voyageLines?.has(L.line.id)) continue;
+    const i = L.st.findIndex((q) => q.id === stationId);
+    if (i < 0) continue;
+    for (let dir = 0; dir < L.dirs.length; dir++) {
+      const k = L.dirs[dir].indexOf(i);
+      if (k < 1) continue;
+      const leg = L.legs[dir][k - 1];
+      let s = Math.max(0, leg.len - want);
+      while (s < leg.len - step && !inside(pointAt(leg.path, s).x, pointAt(leg.path, s).z)) s += step;
+      const p = pointAt(leg.path, s);
+      if (inside(p.x, p.z)) best = Math.max(best, leg.len - s);
+    }
+  }
+  return best;
+}
+
+/**
+ * A ferry coming in to a station (the ferry start: you walk in on its deck as it arrives, WP-FALKLANDS2,
+ * world/transport/routes/ferryArrival.js): on a sea line of ferries calling there (not the voyages' boats), a trip made
+ * for it that arrives in about secs s at its cruise, and one of the line's vehicles (one not under way, else its first,
+ * else a new one) put on that trip's last leg that far out, under way; inside(x, z): where it may start (on this world's
+ * water: from that far out in along the leg till it holds); from [x, z]: it starts there instead (off the leg's line,
+ * straight in). Its vehicle marked `arriving` (its leg; arriveFrom): ferryAfloat.js brings it straight in. → { vehicle,
+ * trip, s, len, secs } or null (no such line).
+ */
+export function arriveAt(svc, stationId, { secs = 90, inside = null, step = 5, from = null } = {}) {
+  for (const L of svc.lines) {
+    if (!isFerryLine(L.line) || svc.voyageLines.has(L.line.id)) continue;
+    const i = L.st.findIndex((q) => q.id === stationId);
+    if (i < 0) continue;
+    for (let dir = 0; dir < L.dirs.length; dir++) {
+      const k = L.dirs[dir].indexOf(i);
+      if (k < 1) continue;
+      const leg = L.legs[dir][k - 1];
+      const speed = Math.max(0.5, L.line.vehicle.speed);
+      let s = Math.max(0, leg.len - secs * speed);
+      // (from a point given, on this world's water off the leg's line: that far out, straight in from there)
+      const st = L.st[i];
+      if (from) s = Math.max(0, leg.len - Math.hypot(st.x - from[0], st.z - from[1]));
+      else if (inside) {
+        while (s < leg.len - step) {
+          const p = pointAt(leg.path, s);
+          if (inside(p.x, p.z)) break;
+          s += step;
+        }
+        const p = pointAt(leg.path, s);
+        if (!inside(p.x, p.z)) continue;
+      }
+      const due = svc.t + (leg.len - s) / speed;
+      const probe = makeTrip(svc, L, dir, 0);
+      const trip = makeTrip(svc, L, dir, due - probe.times[k].arr);
+      trip.id += '~arriving';
+      let v = svc.vehicles.find((u) => u.L === L && u.phase !== 'run') ?? svc.vehicles.find((u) => u.L === L) ?? newVehicle(svc, L, L.st[L.dirs[dir][k - 1]]);
+      if (v.trip && v.trip !== trip) (v.trip.vehicle = null), (v.trip.done = true);
+      trip.vehicle = v;
+      Object.assign(v, { trip, k: k - 1, phase: 'run', leg, s, v: speed, at: null, delay: 0, holdUntil: -Infinity, departAt: null, arriving: leg, arriveFrom: from ? [from[0], from[1]] : null });
+      v.trips++;
+      const p = from ? { x: from[0], z: from[1], heading: Math.atan2(st.z - from[1], st.x - from[0]) } : pointAt(leg.path, s);
+      v.x = p.x;
+      v.z = p.z;
+      v.heading = p.heading;
+      svc.trips.push(trip);
+      svc.trips.sort((a, b) => a.dep - b.dep);
+      svc.log.push({ t: svc.t, what: 'arriving', line: L.line.id, vehicle: v.id, station: stationId, trip: trip.id });
+      return { vehicle: v.id, trip: trip.id, s: r2(s), len: r2(leg.len), secs: r2((leg.len - s) / speed) };
+    }
+  }
+  return null;
 }
 
 /** A vehicle held where it is (stopped) for s seconds. */

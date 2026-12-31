@@ -2,7 +2,7 @@
 
 The scene `portCity` (public/examples/scenes/portCity/; `?scenario=harbour`, `highway`, `city`, `railway`, `city2` /
 `eastgate`, `climbGym` open it at that place; `?scenario=portCity&deploy=harbour` puts you down walking on the quay) is a
-world of places side by side along a flat North Sea coast (models/portCoast.js: the sea at y 6, the polder 4 m above it,
+world of places side by side along a flat North Sea coast (its numbers the coast file's, src/files/coastFile.js: the sea at y 6, the polder 4 m above it,
 the sea to the south), all neighbours (group `port`), walked and driven across as
 [areas side by side](places-and-zones.md#areas-side-by-side). The city's people and traffic are in
 [people-and-ai.md](../people/city-and-crowds.md#the-citys-life-residents-and-traffic) (near the camera its residents
@@ -23,17 +23,20 @@ editor moves a place there) and the land's data its `lands.portCoast` (the sea's
 highway's cross-section `hw`, the interchange `cross` and `slip`, the yard and its ground `blocks`, the crane rails, the
 gate, the spur's tracks, the city's ramp, the ground's `kinds` and their `materials`; WP-F205b). The coast file
 (public/examples/scenes/portCity/coast.json, `placesFrom`, `landFrom`) is made from it, never edited, for the code that
-reads it at start (models/portCoast.js `HARBOUR`, `HIGHWAY`, `CITY`, `RAILWAY`, `CITY2`, `SEA_Y`, `HW` …: the coast's
-surface, the railway; it does not wait for the scene's 2 MB): written by `node scripts/scenes.mjs export`; `check` (and
+reads it at start (src/files/coastFile.js `HARBOUR`, `HIGHWAY`, `CITY`, `RAILWAY`, `CITY2`, `SEA_Y`, `HW` …: the
+sea-only coast, the bake and its roads, the railway; it does not wait for the scene's 2 MB): written by `node scripts/scenes.mjs export`; `check` (and
 test/portCityPlaceFrames.test.js) says when it differs from the scene.
 
 ## The world
 
-- **One ground** (models/portCoast.js `portSurface`): the ground's height above the sea and what it is (quay concrete,
-  yard paving, asphalt, white and yellow lines, rails flush in ballast, grass), in the world's frame. Each place
-  voxelises its window of it (`portLand`: columns, down to the floor along the quay's wall; no voxels at all over deep
-  water, where the sea is drawn), and the island group renderer draws the same land round the place you are in
-  (`lands: ['portCoast']`, registered in `LANDS`), so the ground runs on past a place's edge.
+- **One ground** (tools/authoring/lands/portCoast.js `portSurface`, the authoring tool's since FEAT-488): the ground's
+  height above the sea and what it is (quay concrete, yard paving, asphalt, white and yellow lines, rails flush in
+  ballast, grass), in the world's frame. Each coast place's window of it was voxelised (`coastLand`: columns, down to the
+  floor along the quay's wall; no voxels at all over deep water, where the sea is drawn) and baked into its terrain
+  (world/gen/port/coastBake.js); the place's `portLand` object (public/library/models/portLand.json, a model file of
+  records) is its sea and the ramp's walk boxes. The island group renderer draws the same land round the place you are in
+  from its heightmap (`lands: ['portCoast']`: public/library/lands/portCoast.land.json, a grid every metre made from the
+  function by tools/authoring/landMaps.mjs; src/files/landMaps.js), so the ground runs on past a place's edge.
 - **The harbour, the highway and the railway on terrains** (FEAT-269, WP-PORTCITY2: src/world/gen/port/coastBake.js,
   run by `node tools/authoring/makePortFiles.mjs terrain`): each place's ground is a terrain (world/gen/terrain/terrain.js,
   `baked: 'coast'`) with a height map (world/gen/terrain/terrainHeightmap.js) of the coast's columns as `portLand` laid them: the
@@ -46,8 +49,13 @@ test/portCityPlaceFrames.test.js) says when it differs from the scene.
   at the height it stood at (the terrain is laid after the place's objects); a thing added after the terrain with
   `y: 'auto'` (a car put on the highway) stands on it (models/voxelizer.js lays the terrain first then). The world built from the terrain is the
   coast's voxel for voxel, its colours too (test/coastBake.test.js, against the place on its coast land again:
-  `unbakeCoastZone`). The land drawn round the places is still the coast's function (`LANDS.portCoast`): an edit of a
-  terrain is not drawn past its place's edge.
+  `unbakeCoastZone`). **The land drawn round the places is their terrains'** (WP-PORTROUTES: coastBake.js
+  `coastLandPatches`, `coastArchSpec`, which main.js gives the view as its island group; world/gen/terrain/archipelago.js
+  `patches`): in a baked coast place's box the land drawn (seen from the places beside it; the sea's depths) is its
+  terrain's as edited (a brush stroke, an area), not the coast's function, the function's own sea where the place has
+  no ground; past its edge the place's edge ground runs on, eased into the function over `margin` m
+  (src/files/rules/coastLand.json). An edit gives the patch another key, so the drawn land is sampled again
+  (render/archipelago.js `archKey`). test/portRoutes.test.js.
 - **The coast's roads as road routes** (FEAT-269, WP-PORTDECK: src/world/gen/port/coastBake.js `coastRoads`,
   `roadCoastZone`; run by `node tools/authoring/makePortFiles.mjs roads`, and after `terrain`; run again it changes
   nothing): the highway's two carriageways are road routes on its terrain, one way each (`oneway`: eastbound on the
@@ -60,7 +68,17 @@ test/portCityPlaceFrames.test.js) says when it differs from the scene.
   (world/transport/routes/flow.js: the highway's flow one way a carriageway) see them; their names, lanes and traffic
   (on, the highway at 100 km/h, the access road at 50) are src/files/rules/coastRoads.json's. A car planned along a
   route it is already on starts part way along its edge, not back at the node behind it (world/transport/routes/routeNet.js
-  `planRouteNet`). test/portDeck.test.js. Not routes yet: the slip roads and the crossroad on its bridge.
+  `planRouteNet`). test/portDeck.test.js.
+- **The interchange's roads as routes** (WP-PORTROUTES: coastBake.js `interchangeRoads`): each carriageway has a node
+  where its slip roads leave and join it (the coast's `slip` u0 and u1); the four slip roads are one way road routes
+  (out to their own line over `taper` m, along it and out to where they cross the crossroad at the land's level: a
+  junction each side); the crossroad is three routes: its two approaches from the place's edges up the embankments
+  (height 0: drawn on the ground) and its deck on the bridge (from |v| `cross.ramp0` in), a route of its own at the
+  bridge's height (`hw.bridge`), so the net has it pass over the carriageways (world/transport/routes/routeNet.js `passes`), no
+  junction with them. Their names, lanes, width and traffic are coastRoads.json's `slip` and `crossroad`. The traffic
+  comes in at the crossroad's ends too and turns off and on by the slips; a car on a carriageway under the bridge is
+  drawn at the ground just beyond it (world/transport/routes/routeNet.js `passGround`, `draw.bridgeNear` of
+  src/files/rules/traffic.json; render/routeTraffic.js), not on the deck over it. test/portRoutes.test.js.
 - **The harbour** (after Antwerp's Deurganckdok; the port's kinds are model files, public/library/models/containerBlock.json … terminalBuilding.json, WP-MODELFILES6A): a straight quay along deep water (z 100), three
   ship-to-shore gantry cranes (`stsCrane`) over a 160 m container ship moored alongside (the 📦 object
   `ships/ships/container-ship`: her hull, the hatch covers and cell guides of her eight bays, the accommodation aft, the
@@ -102,8 +120,9 @@ test/portCityPlaceFrames.test.js) says when it differs from the scene.
   drawn where her float has taken them: their places on the deck as she was built carried by how she has moved since
   (sim/shipAfloat.js `floatMotion`, `carried`: her heave, roll and pitch), turned with her; the terminal finds her as
   the library ship afloat under its stowage (world/transport/port/terminal.js `terminalShipFloat`, `boxPose`); the
-  yard's, the apron's and the cranes' boxes are where the terminal put them. test/portDeck.test.js. Left: a crane's
-  spreader is lowered to her deck as built (the few centimetres she has moved not followed).
+  yard's, the apron's and the cranes' boxes are where the terminal put them. A crane's spreader lowered onto her deck
+  goes to it as she lies now (WP-PORTROUTES: `terminalDeckRise`, her float's heave, roll and pitch at the stack, the
+  hoist's target followed as she moves). test/portDeck.test.js.
 - **The highway**: a dual carriageway (two 3.75 m lanes and a hard shoulder each way, the edge lines and dashes in the
   ground, a concrete barrier on the median with lighting masts on it, guard rails along the edges) level with the
   polder all the way, from the harbour's gate road (both on the axis z 40) to the city's west edge. Half way a diamond
@@ -111,9 +130,9 @@ test/portCityPlaceFrames.test.js) says when it differs from the scene.
   steps: scenery), slip roads leaving and joining each carriageway that meet the crossroad where it is back at the
   land's level; sign gantries before the exits. Level because a car does not climb a metre's voxel step: an AI car
   (ai/carDriver.js) drives it end to end (test/portCity.test.js), and plans a way off it by a slip road.
-- **The city's kerb** (models/portCoast.js `CITY_RAMP`): the city's streets are one voxel over its ground, so the
+- **The city's kerb** (the coast file's `cityRamp`, src/files/coastFile.js `CITY_RAMP`): the city's streets are one voxel over its ground, so the
   highway's last 10 m are a voxel (1 m) higher, level with them. On foot you go up a ramp of 12 shallow walk boxes
-  (sim/walkBodies.js; `cityRampBoxes`); at the wheel the step is driven as a slope (sim/cars.js `smoothGround`).
+  (sim/walkBodies.js; portLand.json's `walkBodies`); at the wheel the step is driven as a slope (sim/cars.js `smoothGround`).
 - **Signposts** at the roads' ends join the places both ways (harbour ↔ highway ↔ city, city ↔ railway ↔ Eastgate).
 - **Cost** (node, one core, test/portCity.test.js on a loaded machine): the harbour builds in ~2.2 s and steps in
   ~30 ms at dt 0.2 (`node scripts/bench.js portCity 50 20 0.2`: 1.5 M cells, ~82 000 solids), the highway ~0.25 s and
@@ -278,9 +297,18 @@ move by as much (their insides with them, as their children) and so do the block
 layout has them (rects, entrances, units' rooms: what its people read); a street's points moved (the 🚆 Routing pane,
 the Terrain mode), its junctions in the layout go where the route has them (where its residents walk and its cars
 drive; a junction two streets share goes with the one moved). The streets' junctions and points as followed last are
-kept with the city (`city.streets`, by the routes' names' ends: `avenue-1`, `street-4` …). Left: an area turned or
-resized (its buildings stay), the pavements painted along a street (its carriageway is the route's, laid again by the
-routing pane), the railway's tracks, the trees along the avenues.
+kept with the city (`city.streets`, by the routes' names' ends: `avenue-1`, `street-4` …). WP-PORTROUTES: a block's
+area turned or resized, its buildings keep where they stood across and along it (spread with a wider block, none made
+bigger) and turn with it (their own turn by as much; in the layout their footprints, entrances and rooms turned, their
+rects the turned bounds; the block's turn and size kept with it, `rot`, `size`); a street redrawn, its old carriageway
+and pavements go back to the ground and its pavements are painted along its new line (the streets near it painted
+again, carriageways over pavements, so the junctions are road); the trees along it (on its pavements, within
+`follow.treeReach` m beyond them, nearer it than any street not moved) keep where they stood along it and off it; the
+station's rail routes moved (`<key>-rail-A`, `-B`), the scene's line (`railways.portLine`) in that place follows,
+its tracks and crossovers kept where they ran along and off the routes (the routes as followed last kept,
+`city.rails`), and the trains run it (src/world/transport/rail/line.js `setRailLine`, from the scene as it is built:
+sim/createSimulation.js); `scenes.mjs export` writes the copy again. Numbers: cityRules.json `bake.follow`.
+test/cityFollowMore.test.js.
 
 - **Roads**: a grid of avenues (14 m, 4 lanes, 50 km/h) and streets (8 m, 2 lanes, 30 km/h), their pavements, blocks
   of varied sizes between them (55–110 m apart); the main avenue runs along the middle from the place's west edge,
@@ -481,7 +509,7 @@ Phase: [PLAN3 BD](../../plans/history/plan3-ba-bz.md#phase-bd--the-railway-train
   station (`cityLayout({ …, centre })`).
 - **The railway** place (a metre's voxels, the track drawn instanced: cheap): the line on the polder, up a 2 m
   embankment (2.4 % at most) to a truss bridge over the river, down again and through a cutting in a low ridge
-  (models/portCoast.js `railwaySurface`: the bed, its 1 : 1.5 slopes, the river, the ridge; the land drawn round the
+  (tools/authoring/lands/portCoast.js `railwaySurface`, baked into the railway's terrain: the bed, its 1 : 1.5 slopes, the river, the ridge; the land drawn round the
   places has them too); a lane crosses it at a level crossing (half barriers on the right of each way, their lights and
   St Andrew's crosses); fences either side.
 - **The line drawn**: ballast with its shoulders, concrete sleepers every 0.6 m and their clips (the library's `props/rail/sleeper`, instanced), rails

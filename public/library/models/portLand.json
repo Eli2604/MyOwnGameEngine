@@ -1,0 +1,147 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "portLand",
+ "label": "Land (a window of the port city coast)",
+ "about": "The Port city's coast in a place (FEAT-488, WP-AUDITPORT3; models/portCoast.js until round 460): the sea's level there and, where the place takes in the highway's end, the walk boxes of the ramp up to the city's level (CITY_RAMP: a step every (u1 - u0) / steps m, each rise / steps higher, across the highway's width; in the place's frame, wx, wy, wz the world position of its point (h/2, h/2) a voxel up). Its numbers are the coast file's (public/examples/scenes/portCity/coast.json, read by src/files/coastFile.js: `@rule` coast). Its ground is none of its own: the harbour's, the highway's and the railway's the terrains baked from the coast's voxels (src/world/gen/port/coastBake.js), the cities' their own layer, the land drawn round them the heightmap public/library/lands/portCoast.land.json. The voxel coast (seaOnly off) is the authoring tool's, tools/authoring/lands/portCoast.js coastLand (makePortFiles.mjs terrain bakes a place from it): here a placement lays the sea and the ramp either way.",
+ "shape": {
+  "kind": "records",
+  "note": "No voxels: the sea's level and the ramp's walk boxes, what its hooks emit (WP-AUDITPORT3)."
+ },
+ "params": {
+  "wx": {
+   "value": 0,
+   "min": -2000,
+   "max": 2000,
+   "step": 0.1,
+   "label": "World X of its origin (m)"
+  },
+  "wy": {
+   "value": 3,
+   "min": -100,
+   "max": 2000,
+   "step": 0.05,
+   "label": "World Y of its origin (m)"
+  },
+  "wz": {
+   "value": 0,
+   "min": -2000,
+   "max": 2000,
+   "step": 0.1,
+   "label": "World Z of its origin (m)"
+  },
+  "width": {
+   "value": 40,
+   "min": 2,
+   "max": 1000,
+   "step": 0.5,
+   "label": "Width (m)"
+  },
+  "depth": {
+   "value": 40,
+   "min": 2,
+   "max": 1000,
+   "step": 0.5,
+   "label": "Depth (m)"
+  },
+  "shell": {
+   "value": 2,
+   "min": 0.3,
+   "max": 6,
+   "step": 0.1,
+   "label": "Ground under the surface (m)"
+  },
+  "seaOnly": {
+   "value": false,
+   "label": "Only the sea (the place has its own ground layer)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "seaY": {
+    "@rule": "coast.seaY"
+   },
+   "land": {
+    "@rule": "coast.land"
+   },
+   "R": {
+    "@rule": "coast.cityRamp"
+   },
+   "HO": {
+    "@rule": "coast.places.highway.origin"
+   },
+   "HS": {
+    "@rule": "coast.places.highway.size"
+   },
+   "xa": "=$HO0 + $R.u0",
+   "xb": "=$HO0 + $R.u1",
+   "za": "=max($HO2, $wz - $h / 2)",
+   "zb": "=min($HO2 + $HS2, $wz - $h / 2 + $depth)",
+   "y0": "=$seaY + $land - $wy",
+   "dx": "=($xb - $xa) / $R.steps"
+  },
+  "emit": [
+   {
+    "into": "sea",
+    "value": {
+     "level": "=$seaY - $wy",
+     "box": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   {
+    "into": "walkBodies",
+    "when": {
+     "all": [
+      {
+       "test": "=$xb - ($wx - $h / 2)",
+       "above": 0
+      },
+      {
+       "test": "=$wx - $h / 2 + $width - $xa",
+       "above": 0
+      },
+      {
+       "test": "=$zb - $za",
+       "above": 0
+      }
+     ]
+    },
+    "value": [
+     {
+      "id": "cityRamp",
+      "boxes": {
+       "@each": {
+        "as": "k",
+        "count": "$R.steps"
+       },
+       "item": {
+        "min": [
+         "=$xa + $k * $dx - $wx",
+         "=$y0 - 0.5",
+         "=$za - $wz"
+        ],
+        "max": [
+         "=$xa + ($k + 1) * $dx - $wx",
+         "=$y0 + $R.rise * ($k + 1) / $R.steps",
+         "=$zb - $wz"
+        ],
+        "kind": "floor"
+       }
+      },
+      "origin": [
+       0,
+       0,
+       0
+      ],
+      "yaw": 0
+     }
+    ]
+   }
+  ]
+ }
+}

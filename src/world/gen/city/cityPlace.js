@@ -1,6 +1,7 @@
 import { layoutOf, layoutOpts } from './streetsLayout.js';
 import { PLACE } from '../../../models/composite.js';
 import { rng } from './layout.js';
+import { parkObjects } from './parks.js';
 
 /**
  * A city as a place of a world (the Port city world lays it out; its people and its traffic go
@@ -14,7 +15,8 @@ import { rng } from './layout.js';
  *
  *  - objects: the place's objects in its own frame (metres from its corner): its streets
  *    (library/models/cityStreets.json: roads, pavements, markings, crossings, street lights, car parks,
- *    the park), trees along the avenues and in the park, and its buildings
+ *    the park), trees along the avenues and in the parks (each park's plan: its layout file's trees and library
+ *    objects, the benches and lamps drawn by render/cityProps.js; ./parks.js, FEAT-479), and its buildings
  *    (models/cityBuilding.js) as shells: their outsides as they are, windows where their rooms
  *    have them, entrance doors; hollow floors inside.
  *  - layout: src/world/gen/city/layout.js's (the roads, blocks, buildings, units, car parks, the entry).
@@ -60,6 +62,11 @@ export function cityPlace({ seed = 1, size = [400, 400], origin = [0, 0, 0], h =
     }
   }
   for (const pk of layout.parks) {
+    // (a park laid out by its layout file: its trees and library objects where the plan has them; FEAT-479, ./parks.js)
+    if (pk.plan) {
+      objects.push(...parkObjects(pk.plan, h));
+      continue;
+    }
     const xs = pk.poly.map((q) => q[0]), zs = pk.poly.map((q) => q[1]);
     const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
     for (let k = 0; k < 14; k++) {

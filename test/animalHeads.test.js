@@ -41,7 +41,8 @@ test('a cat: its head and muzzle finer, its pads; its nose a leather’s shape w
   assert.notEqual(F.nose.geometry, F.noseFar.geometry);
   assert.equal(F.noseFar.geometry.attributes.position.count, 63);
   const names = F.face.extras.map((o) => o.name).sort();
-  assert.deepEqual(names, ['cornea', 'cornea', 'lips', 'nostril', 'nostril', 'whiskers']);
+  // (WP-ANIMALFACE2: its brow whiskers over each eye)
+  assert.deepEqual(names, ['browWhiskers', 'browWhiskers', 'cornea', 'cornea', 'lips', 'nostril', 'nostril', 'whiskers']);
   // (two eyes: the iris's map, a cornea over each adding its reflection, the pupil a child of the eye, closer in close up)
   assert.equal(F.face.eyes.length, 2);
   for (const e of F.face.eyes) {
@@ -63,7 +64,7 @@ test('merged: the close face its own draws, hidden past the close rungs, the eye
   const { creatureFaceLod } = await import('../src/render/creatureFace.js');
   const F = buildAnimal('cat', 'tabby', 1);
   mergeCreature(F);
-  assert.equal(F.faceDraws.length, 4, 'the eyes, the corneas, the whiskers, the lips and nostrils');
+  assert.equal(F.faceDraws.length, 5, 'the eyes, the corneas, the whiskers, the lips and nostrils, the brow whiskers (WP-ANIMALFACE2: their own, closest rung only)');
   assert.ok(F.faceDraws.every((m) => m.visible) && F.face.twins.every((t) => t.scale.x === 0));
   const eyes = F.faceDraws.find((m) => m.material.map);
   assert.ok(eyes.geometry.attributes.uv, 'the iris’s uv merged');
