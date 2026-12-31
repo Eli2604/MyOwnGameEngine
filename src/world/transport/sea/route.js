@@ -16,7 +16,7 @@
  *       land: [x, y, z]    where its crew steps ashore (on the stage, the pier, the dry beach),
  *       stay               how long the crew stays ashore (s),
  *       ashore             'camp' | 'tavern' | 'auto' (by the time of day, the crew, what is there),
- *       camp, tavern       the ids of a camp site and a tavern there (models/voyage.js spots)
+ *       camp, tavern       the ids of a camp site and a tavern there (library/models/campSite.json, tavern.json: their spots)
  *     }],
  *     keepOff: [{ c: [x, z], r }]   what to keep clear of (a ship at anchor, a rock)
  *   }

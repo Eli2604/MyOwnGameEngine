@@ -201,7 +201,7 @@ Phase: [PLAN3 BR](../../plans/history/plan3-ba-bz.md#phase-br--the-castles-court
 ## The great hall and the king's feast
 
 Along the inside of the castle's back wall, from the gatehouse to the keep, stands the **great hall**
-(models/greatHall.js, in the castle's frame; on its own in `?scenario=feast`, a quick scene of just the hall).
+(public/library/models/greatHall.json, in the castle's frame; on its own in `?scenario=feast`, a quick scene of just the hall).
 
 | | |
 |---|---|

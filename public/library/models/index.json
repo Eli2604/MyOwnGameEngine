@@ -5,6 +5,7 @@
    "brazier", "deck", "furnishedHouse", "house", "mill", "officeBlock", "smithy", "temple", "villageHouse",
    "gravityZone", "timeZone", "weatherZone", "windJet", "windHose", "waterVortex", "teaCup", "flowerBed", "groundCover", "spikeStrip", "looseProps", "jetFlight", "spiderWeb", "monkeys", "apes", "giantSpider", "kraken", "submarine", "dragon", "climber", "throwPair", "wallRunner", "fightPair", "actor", "campPatrol", "furniturePiece", "livingRoom",
    "alarm", "boulder", "burner", "candelabra", "candle", "chair", "commandPost", "couch", "crate", "deadWood", "fence", "floodLight", "gasCylinder", "grass", "gunRest", "hedge", "impactLab", "metalBar", "phoenixPerch", "rangeTarget", "sideTable", "torch", "trainingDummy", "wall", "waterJet", "window", "windTurbine", "openSea", "officeShell", "woodPile", "volcano", "solarPark",
-  "agentGroup", "formation", "squad", "enemy", "animal", "dog", "seaLife", "cavalry", "helicopter", "suv", "camera", "light", "portrait", "imported", "scannedProp", "statue", "groundProp"
+   "greatHall", "climbGym", "voyage", "campSite", "tavern",
+   "agentGroup", "formation", "squad", "enemy", "animal", "dog", "seaLife", "cavalry", "helicopter", "suv", "camera", "light", "portrait", "imported", "scannedProp", "statue", "groundProp"
  ]
 }

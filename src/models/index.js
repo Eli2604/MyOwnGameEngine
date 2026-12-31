@@ -17,9 +17,10 @@ const { gravityZone, timeZone, weatherZone, windJet, windHose, waterVortex, teaC
 const RECORD_MODELS_4B = Object.fromEntries(['agentGroup', 'formation', 'squad', 'enemy', 'animal', 'dog', 'seaLife', 'cavalry', 'helicopter', 'suv', 'camera', 'light', 'portrait', 'imported', 'scannedProp', 'statue', 'groundProp'].map((m) => [m, fileModel(m)]));
 const { agentGroup, formation, squad, enemy, animal, dog, seaLife, cavalry, helicopter, suv, camera, light, portrait, imported, scannedProp, statue, groundProp } = RECORD_MODELS_4B;
 // (WP-MODELFILES5, stage 5: the small props and the places that laid their shapes in code; shape `shapes`, its prims what its
-// hooks emit from the placement's numbers)
-const SHAPE_MODELS = Object.fromEntries(['alarm', 'boulder', 'burner', 'candelabra', 'candle', 'chair', 'commandPost', 'couch', 'crate', 'deadWood', 'fence', 'floodLight', 'gasCylinder', 'grass', 'gunRest', 'hedge', 'impactLab', 'metalBar', 'phoenixPerch', 'rangeTarget', 'sideTable', 'torch', 'trainingDummy', 'wall', 'waterJet', 'window', 'windTurbine', 'woodPile', 'openSea', 'officeShell', 'volcano', 'solarPark'].map((m) => [m, fileModel(m)]));
-const { alarm, boulder, burner, candelabra, candle, chair, commandPost, couch, crate, deadWood, fence, floodLight, gasCylinder, grass, gunRest, hedge, impactLab, metalBar, phoenixPerch, rangeTarget, sideTable, torch, trainingDummy, wall, waterJet, window: windowModel, windTurbine, woodPile, openSea, officeShell, volcano, solarPark } = SHAPE_MODELS;
+// hooks emit from the placement's numbers; WP-MODELFILES5B, stage 5b: the great hall, the climbing gym, the voyage, the camp
+// site and the tavern, their roofs and gables cut shapes)
+const SHAPE_MODELS = Object.fromEntries(['alarm', 'boulder', 'burner', 'candelabra', 'candle', 'chair', 'commandPost', 'couch', 'crate', 'deadWood', 'fence', 'floodLight', 'gasCylinder', 'grass', 'gunRest', 'hedge', 'impactLab', 'metalBar', 'phoenixPerch', 'rangeTarget', 'sideTable', 'torch', 'trainingDummy', 'wall', 'waterJet', 'window', 'windTurbine', 'woodPile', 'openSea', 'officeShell', 'volcano', 'solarPark', 'greatHall', 'climbGym', 'voyage', 'campSite', 'tavern'].map((m) => [m, fileModel(m)]));
+const { alarm, boulder, burner, candelabra, candle, chair, commandPost, couch, crate, deadWood, fence, floodLight, gasCylinder, grass, gunRest, hedge, impactLab, metalBar, phoenixPerch, rangeTarget, sideTable, torch, trainingDummy, wall, waterJet, window: windowModel, windTurbine, woodPile, openSea, officeShell, volcano, solarPark, greatHall, climbGym, voyage, campSite, tavern } = SHAPE_MODELS;
 import { carrierDeck, jet, carrier } from './carrier.js';
 import { group, place } from './composite.js';
 import island from './island.js';
@@ -41,8 +42,6 @@ import terrain from './terrain.js';
 import rowBoat, { motorBoat, sailBoat, canoe } from './rowBoat.js';
 import { blastWall, road } from './militaryBase.js';
 const smithy = fileModel('smithy');
-import greatHall from './greatHall.js';
-import climbGym from './climbGym.js';
 const temple = fileModel('temple');
 import climbRock from './climbRock.js';
 const brazier = fileModel('brazier');
@@ -61,7 +60,6 @@ const greenhouse = fileBuilding('buildings/greenhouse', 'Greenhouse (glass on a 
 const tiledShed = fileBuilding('buildings/tiled-shed', 'Shed with a tiled roof (open front)');
 const garage = fileBuilding('buildings/garage', 'Garage');
 import { fantasyLand, signpost, landingStage } from './fantasyIsland.js';
-import { voyage, campSite, tavern } from './voyage.js';
 const villageHouse = fileModel('villageHouse');
 import villageProp from './villageProp.js';
 // (the frigate's world steps and her points her model file names, registered here where models/frigate.js did: src/vehicles/ship/register.js)

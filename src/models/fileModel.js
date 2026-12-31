@@ -20,7 +20,9 @@
  *               (the voxelizer's prims: boxes, cylinders, capsules, spheres, ellipsoids, prisms) are what its hooks emit
  *               into `prims`, worked out from the placement's parameters, with what else it makes (a seat, a heater, an
  *               alarm, a lamp); the build's `rng` (`@rng`) and its rig (`@tuning`, `@rig`; the file's `rig`
- *               the default) are the hooks' too
+ *               the default) are the hooks' too; a prim of `shape: 'cut'` (WP-MODELFILES5B: a box cut by tests on its
+ *               coordinates and a pitched roof's slope, a hall's gables and its shingles) made the voxelizer's 'custom'
+ *               prim (models/shapeModel.js cutPrim)
  *
  * Its parameters: as the editor's (value, min, max, step, options, label), or `tuning: [rig, key]` (the value and range
  * a rig file's tuning key's, rig/rigTuning.js), `optionsFrom: '<list>'` (a named list: nations; formations, furniturePieces: models/recordModel.js). A file's `paramSets`
@@ -54,7 +56,8 @@
  *   points { portals|heaters|drawing }     an entry's layout points made into portals (`to`: a parameter), heaters,
  *                                          and a drawn prop (`prop`: its type; the point's spec)
  *   units { when, as, list, fields, params }   men placed with it (world.enemies): each `list` item's place and role
- *   with [{ model, params, at }]           another model built beside it (its prims and heaters moved by `at`)
+ *   with [{ model, params, at }]           another model built beside it (its prims and heaters moved by `at`; its params
+ *                                          values of the placement's, WP-MODELFILES5B: the camp site's pit's moisture)
  *   record { key, data, params }           a record for the simulation (built[key]: `data` and the placement's `params`)
  *
  * A value: a number, a string, an array or object of values; "$name" (the placement's parameter, h, a let, a repeat's
@@ -99,7 +102,7 @@ import { entryModel, ENTRY_VALUES, ENTRY_MAKERS } from './entryModel.js';
 // (a model of records' makers, lists, shared parameters and rules files: models/recordModel.js, WP-MODELFILES4)
 import { RECORD_MAKERS, RECORD_LISTS, PARAM_SETS, RULE_FILES } from './recordModel.js';
 // (a model of shapes' makers, lists and rules files: models/shapeModel.js, WP-MODELFILES5)
-import { SHAPE_MAKERS, SHAPE_LISTS, SHAPE_RULES } from './shapeModel.js';
+import { SHAPE_MAKERS, SHAPE_LISTS, SHAPE_RULES, cutPrim } from './shapeModel.js';
 
 let REGISTRY = {};
 /** The models a `with` hook may build (models/index.js MODELS). */
@@ -451,7 +454,7 @@ export function applyHooks(out, hooks = {}, p = {}, { h, entry, file, layoutCtx,
       console.warn(`fileModel: no model '${W.model}' to build beside it`);
       continue;
     }
-    const given = Object.fromEntries(Object.entries(M.params ?? {}).map(([k, s]) => [k, W.params?.[k] ?? s.value]));
+    const given = Object.fromEntries(Object.entries(M.params ?? {}).map(([k, s]) => [k, (W.params?.[k] != null ? val(W.params[k], c) : null) ?? s.value]));
     const br = movedBuild(M.build(given, { h }), W.at ?? [0, 0, 0]);
     out.prims.push(...br.prims);
     out.heaters = [...(out.heaters ?? []), ...br.heaters];
@@ -544,7 +547,10 @@ export function fileModel(name) {
       params,
       fromFile: true,
       build(p = {}, { h = 0.1, rng, rig } = {}) {
-        return applyHooks({ prims: [] }, D.hooks, p, { h, rng, rig, modelRig: D.rig });
+        const out = applyHooks({ prims: [] }, D.hooks, p, { h, rng, rig, modelRig: D.rig });
+        // (its cut shapes the voxelizer's 'custom' prims, WP-MODELFILES5B)
+        if (out.prims?.some((q) => q?.shape === 'cut')) out.prims = out.prims.map((q) => (q?.shape === 'cut' ? cutPrim(q) : q));
+        return out;
       },
     };
   }

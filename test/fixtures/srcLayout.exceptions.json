@@ -35,7 +35,6 @@
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/bake.js -> src/models/index.js",
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/blast.js -> src/models/vehicleZones.js",
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/cars.js -> src/models/car.js",
-    "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/climbGym.js -> src/models/climbGym.js",
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/climbGym.js -> src/render/quality.js",
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/cloth.js -> src/models/clothesline.js",
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/createSimulation.js -> src/models/cityBuilding.js",
