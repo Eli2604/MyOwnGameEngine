@@ -27,6 +27,12 @@
  *                                          cinema/filmScript.js); a sequence's and a clip's `look`
  *     — or, a variant of another file (the old scenario keys that are now a place of a world):
  *     "base": "fantasy", "at": { "zone": "temple", "weather": {…}, "view": {…}, "walkStart": {…} },
+ *     and, a world that is its base plus a little (FEAT-493: the intro the Fantasy world with its wreck and film,
+ *     heliBattle the carrier world with its helicopters, region over the Port city's cities):
+ *     "patch": {…}                         its differences from its base (after its at): places, objects and
+ *                                          settings added, taken away or changed (files/scenePatch.js: a merge
+ *                                          patch with $seq, $from, $order, $value); written by the editor's save
+ *                                          and scripts/scenes.mjs (variantOf), never by hand
  *     "library": { "agents": […], "groups": […], "stories": […], "clips": {…}, "partClips": {…},
  *                  "animSets": {…} }      what of the editor's libraries it uses (pickLibrary):
  *                                          the agents and groups it names, the stories that play
@@ -45,6 +51,7 @@ import { citiesSaved } from '../world/gen/city/citySaved.js';
 import { liftPlaces } from '../models/composite.js';
 import { normalizeCableNodesInScene } from './cableData.js';
 import { rebasePeople } from '../ai/oldKits.js';
+import { scenePatch, applyScenePatch } from './scenePatch.js';
 
 export const SCENE_FORMAT = 'fireSim.scene';
 export const SCENE_VERSION = 1;
@@ -123,16 +130,48 @@ export function toSceneFile(scene, opts = {}) {
   return f;
 }
 
-/** A variant of another file: its base (an id) and where it starts (zone, weather, view, walkStart). */
+/**
+ * A variant of another file: its base (an id) and where it starts (zone, weather, view, walkStart); meta.patch: its
+ * differences from its base (FEAT-493: variantOf makes it), meta.library, meta.bake as a scene file has them.
+ */
 export function variantFile(id, base, at, meta = {}) {
-  const f = { format: SCENE_FORMAT, version: SCENE_VERSION, id };
+  const f = { format: SCENE_FORMAT, version: SCENE_VERSION };
+  if (id) f.id = id;
   if (meta.name) f.name = meta.name;
   if (meta.description) f.description = meta.description;
   f.start = { as: 'environment', ...(meta.start ?? {}) };
   f.base = base;
-  f.at = clone(at);
+  if (at && Object.keys(at).length) f.at = clone(at);
+  else if (!meta.patch) f.at = {};
+  if (meta.patch !== undefined) f.patch = clone(meta.patch);
+  if (meta.library) f.library = clone(meta.library);
+  if (meta.bake) f.bake = clone(meta.bake);
   return f;
 }
+
+/**
+ * A scene saved as a variant of its base (FEAT-493): only its differences. baseScene: the base's scene as its file
+ * reads (a variant's resolved, not lifted: resolveVariant); file: the scene's own file (toSceneFile: its name,
+ * description, start, scene, library, bake); at: where the variant starts in its base (kept when the scene is that,
+ * the patch on top of it otherwise). → the variant file, whose scene reads back as file.scene to its key order.
+ */
+export function variantOf(file, base, baseScene, at = null) {
+  const from = applyAt(baseScene, at ?? {});
+  const patch = scenePatch(from, file.scene);
+  return variantFile(file.id ?? null, base, at, {
+    name: file.name,
+    description: file.description,
+    start: file.start,
+    patch: patch ?? (at && Object.keys(at).length ? undefined : {}),
+    library: file.library,
+    bake: file.bake,
+  });
+}
+
+/** A file read is a world on another's (base and patch: its own scene, its own key), not a place of it (base and at). */
+export const isWorldVariant = (read) => !!(read?.base && (read.patch ?? read.file?.patch));
+/** The base a variant opens as (the page's and the bake's key): a place variant's base; a world variant is its own. */
+export const placeBaseOf = (read) => (read?.base && !isWorldVariant(read) ? read.base : null);
 
 /** The file's text: stable (keys as they are), indented when small, compact when large. */
 export function sceneFileText(file, { pretty = null } = {}) {
@@ -163,6 +202,7 @@ export function readSceneFile(text) {
   if (d.version > SCENE_VERSION) throw new Error(`A newer scene file (version ${d.version}; this editor reads up to ${SCENE_VERSION})`);
   if (d.base) {
     if (typeof d.base !== 'string') throw new Error('A variant names its base by id');
+    if (d.patch !== undefined && (!d.patch || typeof d.patch !== 'object' || Array.isArray(d.patch))) throw new Error("A variant's patch is an object (its differences from its base)");
   } else if (!isSceneDesc(d.scene)) throw new Error('Not a scene file (no world and objects, nor places)');
   // (cables as files in the world are read in their canonical form: path nodes, hooks, strands)
   if (d.scene) normalizeCableNodesInScene(d.scene);
@@ -170,7 +210,7 @@ export function readSceneFile(text) {
   // are, once: FEAT-274 WP-REBASE stage 3, ai/oldKits.js; its squads' men, its agents placed, its groups' and library's)
   if (d.scene) rebasePeople(d.scene);
   if (d.library) rebasePeople(d.library);
-  return { file: d, scene: d.scene ?? null, base: d.base ?? null, at: d.at ?? null, start: startOf(d), library: d.library ?? null, id: d.id ?? null, name: d.name ?? d.scene?.name ?? null, legacy };
+  return { file: d, scene: d.scene ?? null, base: d.base ?? null, at: d.at ?? null, patch: d.patch ?? null, start: startOf(d), library: d.library ?? null, id: d.id ?? null, name: d.name ?? d.scene?.name ?? null, legacy };
 }
 
 /**
@@ -198,15 +238,39 @@ export function applyAt(baseScene, at = {}, weathers = {}) {
 }
 
 /**
+ * A variant's scene from its base's (the base's file read, or a variant's resolved: not lifted): its start applied
+ * (applyAt), then its patch (FEAT-493), the result read as a file's scene is (its cables, its people).
+ * weathers: named weathers. → a copy.
+ */
+export function resolveVariant(baseScene, read, weathers = {}) {
+  let sc = applyAt(baseScene, read.at ?? {}, weathers);
+  if (read.patch) {
+    sc = applyScenePatch(sc, read.patch);
+    normalizeCableNodesInScene(sc);
+    rebasePeople(sc);
+  }
+  return sc;
+}
+
+/**
  * A file read (readSceneFile) to its scene: a variant's base loaded (loadBase(id) → a promise of
- * the base's file read) and its start applied. → Promise<scene> (a copy, to edit).
+ * the base's file read; a base may be a variant itself) and its start and patch applied. → Promise<scene> (a copy, to edit).
  */
 export async function sceneOfFile(read, loadBase = null) {
   if (!read.base) return clone(read.scene);
+  return resolveVariant(await baseSceneOf(read, loadBase), read);
+}
+
+/**
+ * A variant's base's scene as it reads (its file's, or a variant's resolved; not lifted): what the variant's start
+ * and patch apply to, and what the editor's save takes its differences from (variantOf). → Promise<scene>.
+ */
+export async function baseSceneOf(read, loadBase = null, seen = new Set()) {
   if (!loadBase) throw new Error(`This scene is a variant of "${read.base}": open it from the examples`);
+  if (seen.has(read.base)) throw new Error(`A variant's bases go round: "${read.base}" again`);
+  seen.add(read.base);
   const b = await loadBase(read.base);
-  const base = b.base ? await sceneOfFile(b, loadBase) : b.scene;
-  return applyAt(base, read.at ?? {});
+  return b.base ? resolveVariant(await baseSceneOf(b, loadBase, seen), b) : b.scene;
 }
 
 /* ------------------------------------------------------------------ the editor's libraries */

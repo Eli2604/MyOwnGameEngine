@@ -7,16 +7,20 @@
  *   loadProjectLibrary(store)   at start: the index read, each object's entry put in this browser's library (one it
  *                               doesn't have, or an older one: the project's rev is newer), made known to the world;
  *                               its files (the .glb, textures) fetched only when it is first needed (opened, placed,
- *                               previewed, exported: editor/modelStore.js files, one place, cached, shared requests);
+ *                               previewed, exported: objects/modelStore.js files, one place, cached, shared requests);
  *                               then the local library's (LOCAL_LIBRARY: local-assets/library/, served by the dev server
  *                               only; WP-SHELLWORLD: a picture's shell kept by scripts/personFromPicture.mjs --shell, never
  *                               in git), the same way, their files from there
+ *   fetchEntries(ids)           those ids' entries read now (entry.json only), not kept: a scene's own objects known before
+ *                               it is built (objects/sceneEntries.js; the whole library comes later, WP-PARKS2)
+ *   fetchedSource               their files' remote source (objects/modelStore.js files: before setRemote, WP-PARKS3)
  *
  * A scene that places a project object (placeObject { object }, + Add › From 📦 Objects) finds it by id on any
  * machine, after any browser is cleared. git keeps the GLB as a file (no base64).
  */
 
 import { resolveObjectId, objectPath, isOldObjectId } from './libraryIds.js';
+import { normalizeEntry } from './modelLibrary.js';
 
 export const PROJECT_LIBRARY = { base: 'library/objects/', endpoint: '/__dev/objects', format: 'fireSim.projectObjects' };
 /**
@@ -58,7 +62,7 @@ export async function saveToProject(store, id, { fetch: F = globalThis.fetch, en
 const enc = encodeURIComponent;
 
 /**
- * The project's files as the store's remote source (editor/modelStore.js setRemote): an object of the
+ * The project's files as the store's remote source (objects/modelStore.js setRemote): an object of the
  * index, its files fetched when first asked for (opened, placed, previewed, exported), then kept in
  * the browser. items: the index's.
  */
@@ -86,6 +90,44 @@ async function fetchEntry(it, { F, base }) {
   if (E.thumbFile) E.thumb = `${dir}${enc(E.thumbFile)}`;
   delete E.thumbFile;
   return E;
+}
+
+/** The ids fetchEntries read, each with where its files are (its fetch, its base). */
+const FETCHED = new Map();
+/**
+ * The files of the entries fetchEntries read, as a remote source (objects/modelStore.js files): a scene's own objects are
+ * known before the project's index is read and the store told where the project's files are (loadProjectLibrary
+ * setRemote), and a fresh browser keeps no entry of them; their meshes were asked for then, found no files, and the
+ * objects stood as their bare voxels (the Port city's park shrubs and flower beds as pale flat blocks, WP-PARKS3).
+ */
+export const fetchedSource = {
+  has: (id) => FETCHED.has(id),
+  files: (id, names) => projectSource([{ id }], FETCHED.get(id) ?? {}).files(id, names),
+};
+
+/**
+ * The project's entries of these ids read now (their entry.json only, a few at a time; no .glb): → [entry] (normalized),
+ * those the project has not got left out quietly. objects/sceneEntries.js: a scene's own objects known before it is built.
+ */
+export async function fetchEntries(ids, { fetch: F = globalThis.fetch, base = PROJECT_LIBRARY.base, parallel = 8 } = {}) {
+  const todo = [...new Set(ids)].map((id) => resolveObjectId(id));
+  const out = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < todo.length) {
+      const id = todo[next++];
+      try {
+        const E = normalizeEntry(await fetchEntry({ id }, { F, base }));
+        out.push(E);
+        // (its files from the same place when first drawn: fetchedSource, WP-PARKS3)
+        for (const k of new Set([id, E.id])) FETCHED.set(k, { fetch: F, base });
+      } catch {
+        // (not the project's: a user's own object, kept in the browser; it comes with the browser's library)
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(parallel, todo.length) }, worker));
+  return out;
 }
 
 /** One object of the project's folder into the library now (its entry, its files). → its entry. */
@@ -130,7 +172,7 @@ export async function migrateOldIds(store) {
 
 /**
  * The project's objects into this browser's library: its index read, the store told where their files
- * are (fetched when one is first needed: opened, placed, previewed; editor/modelStore.js files), each
+ * are (fetched when one is first needed: opened, placed, previewed; objects/modelStore.js files), each
  * entry this browser does not have (or has older: the project's rev or savedAt newer) fetched and made
  * known to the world, a few at a time. No .glb is fetched here. → { loaded: [names], kept: [names]
  * (this browser's is as new or newer), missing: [ids] (listed, not readable) }. No index: nothing.

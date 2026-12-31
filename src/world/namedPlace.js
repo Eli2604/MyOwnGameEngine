@@ -7,7 +7,7 @@
  * Looked for, case aside, in this order:
  *  - a zone by its key, then by its label or name (the whole name, then a part of it): its own view;
  *  - in a city's layout (a zone's or the scene's `city.layout`, its frame the zone's): 'park' (or 'park0', a park's
- *    id), 'station' (or its name), a building by its id ('b12') or its kind ('school', 'hospital', 'police',
+ *    id, or 'park-large' / 'park-medium' / 'park-small': the first of that size, FEAT-479), 'station' (or its name), a building by its id ('b12') or its kind ('school', 'hospital', 'police',
  *    'fire', 'shop', 'offices'): the camera standing off it, up and to the south, looking at its middle.
  * Pure: no DOM, no three.js.
  */
@@ -29,7 +29,8 @@ function lookAt(zone, [x, z, w, d], y, what) {
 /** In a city's layout: its park, station or a building. */
 function inCity(zone, L, name, y) {
   const parks = (L.parks ?? []).length ? L.parks : (L.blocks ?? []).filter((b) => b.use === 'park');
-  for (const p of parks) if (name === 'park' || name === low(p.id)) return lookAt(zone, mid(p.poly ?? rectPts(p.rect)), y, `park ${p.id ?? ''}`.trim());
+  // ('park-large', 'park-medium', 'park-small': the first park of that size, FEAT-479)
+  for (const p of parks) if (name === 'park' || name === low(p.id) || (p.size && name === `park-${p.size}`)) return lookAt(zone, mid(p.poly ?? rectPts(p.rect)), y, `park ${p.id ?? ''}`.trim());
   for (const s of L.stations ?? []) {
     if (name !== 'station' && !low(s.name).includes(name)) continue;
     const r = s.rect ?? s.hall;

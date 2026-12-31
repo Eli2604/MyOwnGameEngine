@@ -2,7 +2,7 @@
  * Ropes and cables: soldiers going down a rope or along a cable (pure logic, no three.js).
  *
  * A rope is a plain object in world.ropes (the agreed interface: the helicopter's ropes are in
- * there too, and models/rope.js places them in a scene):
+ * there too, and library/models/rope.json places them in a scene):
  *   { id, kind: 'fastrope' | 'zipline' | 'rappel', top: [x, y, z], bottom: [x, y, z], owner?, attached? }
  * Its top may move every step (a hovering helicopter writes it); everything here is worked out
  * from where it is now, so whoever is on it goes with it. A fast rope that is `attached` hangs

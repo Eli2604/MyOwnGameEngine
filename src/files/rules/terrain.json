@@ -1,0 +1,236 @@
+{
+ "about": "The terrain's tables and numbers (world/gen/terrain/terrain.js; FEAT-490 WP-AUDITPORT4): its surfaces (what the top is, what is under it, what fills it), the coral's colours, the Place area, an area's fields (`area`: the editor's knobs; `@character` and `@vegetation` where the characters' and the vegetation's fields go, world/gen/terrain/terrainCharacter.js and vegetation.json), a new terrain's areas, its label and parameters (`model`), then each step's numbers (each key named by what it is bound to in the code, a list where a name holds several, in the code's order). The builder stays code: it interprets the scene's terrain data.",
+ "surfaces": {
+  "grass": { "label": "Grass on soil", "top": "grass", "under": "soil", "grass": true },
+  "soil": { "label": "Soil / dirt", "top": "soil", "under": "soil" },
+  "mud": { "label": "Mud", "top": "mud", "under": "soil", "thick": 2 },
+  "sand": { "label": "Sand", "top": "beachSand", "under": "beachSand" },
+  "gravel": {
+   "label": "Gravel",
+   "top": "quarrySand",
+   "under": "soil",
+   "color": [0.5, 0.49, 0.46]
+  },
+  "paving": {
+   "label": "Paving (concrete slabs)",
+   "top": "concrete",
+   "under": "soil",
+   "color": [0.58, 0.57, 0.55],
+   "laid": true
+  },
+  "rock": { "label": "Rock", "top": "hillRock", "under": "hillRock" },
+  "volcanic": { "label": "Volcanic rock (basalt)", "top": "basalt", "under": "basalt" },
+  "ash": { "label": "Volcanic ash and cinders", "top": "tephra", "under": "basalt", "thick": 2 },
+  "snow": {
+   "label": "Snow (on frozen soil)",
+   "top": "soil",
+   "under": "soil",
+   "snow": true,
+   "color": [0.5, 0.49, 0.47]
+  },
+  "water": { "label": "Water (a lake bed of mud, filled to its level)", "top": "mud", "under": "soil", "fluid": "water" },
+  "lava": {
+   "label": "Lava (molten basalt, filled to its level)",
+   "top": "basalt",
+   "under": "basalt",
+   "fluid": "basalt",
+   "temp": 1180,
+   "fluidColor": [0.25, 0.12, 0.08]
+  },
+  "whiteSand": { "label": "White sand (coral beach)", "top": "whiteSand", "under": "whiteSand" },
+  "blackSand": { "label": "Black sand (volcanic)", "top": "blackSand", "under": "basalt", "thick": 3 },
+  "pebbles": { "label": "Pebbles (shingle, loose)", "top": "pebbles", "under": "soil", "thick": 2, "loose": true },
+  "desert": { "label": "Desert sand with dunes", "top": "desertSand", "under": "desertSand", "dunes": true },
+  "beach": {
+   "label": "Beach (sand falling into the water to its level)",
+   "top": "beachSand",
+   "under": "beachSand",
+   "fluid": "water",
+   "beach": true
+  },
+  "seagrass": {
+   "label": "Sea grass (under water, on sand)",
+   "top": "beachSand",
+   "under": "beachSand",
+   "fluid": "water",
+   "plants": { "material": "seagrass", "height": 0.5, "fill": 0.55 }
+  },
+  "kelp": {
+   "label": "Kelp forest (under water, on rock)",
+   "top": "hillRock",
+   "under": "hillRock",
+   "fluid": "water",
+   "plants": { "material": "kelp", "reach": 0.4, "fill": 0.85, "every": 0.12 }
+  },
+  "coral": { "label": "Coral reef (under water)", "top": "coral", "under": "hillRock", "thick": 3, "fluid": "water", "coral": true },
+  "seaweed": {
+   "label": "Seaweed on rock (under water)",
+   "top": "hillRock",
+   "under": "hillRock",
+   "fluid": "water",
+   "plants": { "material": "seaweed", "height": 0.25, "fill": 0.6 }
+  },
+  "hotSpring": {
+   "label": "Hot spring (hot water, steaming, a sinter rim)",
+   "top": "sinter",
+   "under": "hillRock",
+   "thick": 2,
+   "fluid": "water",
+   "temp": 70,
+   "heat": 70
+  },
+  "glacier": {
+   "label": "Glacier ice (snow on it that never melts)",
+   "top": "glacierIce",
+   "under": "hillRock",
+   "thick": 6,
+   "snow": true,
+   "keep": true
+  },
+  "hotGround": { "label": "Hot volcanic ground (steaming)", "top": "tephra", "under": "basalt", "thick": 2, "heat": 160 },
+  "reefSand": {
+   "label": "Reef sand (under water: coral sand, rubble and shells)",
+   "top": "whiteSand",
+   "under": "whiteSand",
+   "fluid": "water"
+  },
+  "channelStone": {
+   "label": "Water in a stone-lined channel (dressed stone bed)",
+   "top": "ashlar",
+   "under": "hillRock",
+   "thick": 2,
+   "fluid": "water"
+  },
+  "channelTimber": { "label": "Water in a timber-lined race (plank bed)", "top": "oak", "under": "soil", "fluid": "water" },
+  "masonry": { "label": "Masonry (dressed stone: a channel's wall, a quay)", "top": "ashlar", "under": "soil", "thick": 2 },
+  "planking": { "label": "Planking (timber: a race's sides, a walkway)", "top": "oak", "under": "soil" },
+  "asphalt": {
+   "label": "Asphalt (a road, a car park)",
+   "top": "concrete",
+   "under": "soil",
+   "color": [0.2, 0.2, 0.22],
+   "laid": true
+  },
+  "lawn": {
+   "label": "Lawn (a city block's mown ground)",
+   "top": "soil",
+   "under": "soil",
+   "color": [0.36, 0.42, 0.26]
+  }
+ },
+ "coralColours": [[0.86, 0.45, 0.42], [0.92, 0.66, 0.36], [0.62, 0.36, 0.58], [0.88, 0.84, 0.74], [0.45, 0.62, 0.6]],
+ "placeArea": {
+  "name": "Place",
+  "shape": "polygon",
+  "width": 16,
+  "depth": 16,
+  "height": 0,
+  "slope": 0,
+  "noise": 0,
+  "surface": "keep",
+  "points": [[-8, -6], [6, -8], [9, 4], [0, 9], [-8, 5]]
+ },
+ "area": {
+  "name": { "value": "Area", "label": "Name" },
+  "enabled": { "value": true, "label": "On" },
+  "shape": { "value": "ellipse", "options": ["rectangle", "ellipse", "polygon"], "label": "Shape" },
+  "x": { "value": 0, "min": -100, "max": 100, "step": 0.1, "label": "X in the terrain (m)" },
+  "z": { "value": 0, "min": -100, "max": 100, "step": 0.1, "label": "Z in the terrain (m)" },
+  "width": { "value": 6, "min": 0.2, "max": 200, "step": 0.1, "label": "Width X (m; ellipse: across)" },
+  "depth": { "value": 6, "min": 0.2, "max": 200, "step": 0.1, "label": "Depth Z (m; ellipse: across)" },
+  "rotation": { "value": 0, "min": 0, "max": 360, "step": 1, "label": "Turn (°)" },
+  "height": { "value": 1.5, "min": -10, "max": 20, "step": 0.05, "label": "Height (m; − digs a pit)" },
+  "mode": { "value": "add", "options": {"Raise / dig by the height": "add", "Level at the height (flatten)": "level"}, "label": "Height is" },
+  "slope": { "value": 2, "min": 0, "max": 40, "step": 0.1, "label": "Edge slope width (m; 0: a cliff)" },
+  "profile": { "value": "smooth", "options": ["smooth", "linear", "dome"], "label": "Slope profile" },
+  "noise": { "value": 0, "min": 0, "max": 4, "step": 0.05, "label": "Roughness (m)" },
+  "feather": { "value": 0, "min": 0, "max": 10, "step": 0.05, "label": "Ragged edge (m: its surface in patches this far in from its outline)" },
+  "surface": { "value": "grass", "label": "Surface (keep: height only)" },
+  "moisture": { "value": null, "min": 0.03, "max": 1.5, "step": 0.01, "label": "Grass moisture (kg/kg): <0.15 dry, >0.6 green" },
+  "tall": { "value": null, "min": 0, "max": 1.5, "step": 0.05, "label": "Tall grass above the turf (m)" },
+  "level": { "value": -0.2, "min": -10, "max": 20, "step": 0.05, "label": "Water / lava level (m above the base ground)" },
+  "snow": { "value": 0.3, "min": 0, "max": 2, "step": 0.05, "label": "Snow depth (m)" },
+  "@character": true,
+  "@vegetation": true,
+  "wildlife": { "value": "", "label": "Wildlife (species, comma-separated)" },
+  "wildlifeDensity": { "value": 1, "min": 0, "max": 100, "step": 0.1, "label": "Wildlife density (per ha)" }
+ },
+ "defaultAreas": [
+  { "name": "Hill", "x": -6, "z": -5, "width": 12, "depth": 9, "height": 3, "slope": 4.5, "noise": 0.3, "surface": "grass" },
+  { "name": "Rocky top", "x": -6.5, "z": -5.5, "width": 4.5, "depth": 3.5, "rotation": 30, "height": 0.4, "slope": 1, "noise": 0.25, "surface": "rock" },
+  { "name": "Shore", "x": 6, "z": 5, "width": 10, "depth": 8, "height": 0, "slope": 0, "surface": "sand" },
+  { "name": "Pond", "x": 6, "z": 5, "width": 7.5, "depth": 5.5, "height": -1.2, "slope": 2, "surface": "water", "level": -0.2 }
+ ],
+ "model": {
+  "label": "Terrain (areas: hills, pits, grass, rock, sand, water…)",
+  "about": "Ground shaped by areas: hills, plateaus, pits and lake beds, each with its surface (grass, rock, sand, volcanic, snow, water, lava…)",
+  "params": {
+   "width": { "value": 30, "min": 2, "max": 200, "step": 0.5, "label": "Width X (m)" },
+   "depth": { "value": 30, "min": 2, "max": 200, "step": 0.5, "label": "Depth Z (m)" },
+   "base": { "value": 1, "min": 0.2, "max": 10, "step": 0.1, "label": "Base ground thickness (m; pits dig into it)" },
+   "surface": { "value": "grass", "label": "Base surface" },
+   "moisture": { "value": 0.2, "min": 0.03, "max": 1.5, "step": 0.01, "label": "Grass moisture (kg/kg): <0.15 dry, >0.6 green" },
+   "tall": { "value": 0, "min": 0, "max": 1.5, "step": 0.05, "label": "Tall grass above the turf (m)" },
+   "level": { "value": -0.2, "min": -10, "max": 20, "step": 0.05, "label": "Water / lava level (base surface water or lava, m)" },
+   "snow": { "value": 0.3, "min": 0, "max": 2, "step": 0.05, "label": "Snow depth (base surface snow, m)" },
+   "edge": { "value": 0, "min": 0, "max": 20, "step": 0.1, "label": "Border slope (m; 0: a cliff at its edge)" },
+   "sea": { "value": false, "label": "The open sea at the base water level (waves, tides)" },
+   "tideRange": { "value": 0, "min": 0, "max": 12, "step": 0.1, "label": "Tidal range at springs (m; neaps ~⅓ of it)" },
+   "fetch": { "value": 0, "min": 0, "max": 2000, "step": 1, "label": "The wind’s fetch over the sea (km; 0: the open ocean)" },
+   "shell": { "value": 1.2, "min": 0.4, "max": 6, "step": 0.1, "label": "Ground under the surface (m; hollow below)" },
+   "seed": { "value": 1, "min": 1, "max": 999, "step": 1, "label": "Random seed (roughness)" },
+   "areas": { "value": null, "list": true, "label": "Areas" },
+   "layer": { "value": null, "list": true, "label": "Brush layer" },
+   "heightmap": { "value": null, "list": true, "label": "Taken-over ground (height map)" }
+  }
+ },
+ "roughness": {
+  "noise1": [3, 3, 1.2, 1.2, 7],
+  "value": [0.5, 1.4, 0.5, 0.6]
+ },
+ "featherIn": { "noise1": 29 },
+ "terrainField": {
+  "fill": [0.2, 0.3, 0.3],
+  "value": [3, 0.5, 0.2],
+  "seed": [131, 17],
+  "applyCharactersSea": 0.2,
+  "wetUp": [0.3, 0.6]
+ },
+ "grassColor": {
+  "g": [0.1, 0.6],
+  "return": [0.62, 0.27, 0.58, 0.12, 0.28, 0.08]
+ },
+ "terrainPrims": {
+  "put": { "LVariation": 0.06 },
+  "shell": 1.2,
+  "specVariation": 0.06,
+  "same": { "value": 0.01 },
+  "cellHash": [77, 31],
+  "topSpecVariation": 0.14,
+  "putColor": [0.3, 0.24, 0.16],
+  "value": 0.5,
+  "putFill": 0.75,
+  "putVariation": [0.18, 0.2, 0.05]
+ },
+ "areaSwarms": {
+  "step": [4, 16, 4],
+  "value": 0.3,
+  "discs": 0.72,
+  "outSeed": [131, 17, 3, 5, 9973]
+ },
+ "terrainMarram": {
+  "add": {
+   "clump": [0.55, 0.45, 0.9, 1.1, 0.3],
+   "hash2": [11, 13, 41],
+   "value": 1.6,
+   "out": [0.04, 0.5, 0.45, 0.2]
+  },
+  "seed": [131, 17, 5],
+  "R": 0.5,
+  "g": 0.42,
+  "hash2": [31, 37],
+  "value": [0.35, 0.25],
+  "strokeCells": 0.6,
+  "add_": [0.42, 0.42]
+ }
+}

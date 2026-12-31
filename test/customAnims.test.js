@@ -7,8 +7,8 @@ import { CUSTOM } from '../src/ai/customReg.js';
 import { evalKeys, setKey } from '../src/operator/animAdjust.js';
 import { DISCIPLINES, DISCIPLINE_KEYS, NODES, can, treePoints } from '../src/ai/skills.js';
 import { MELEE, startMelee, resolveMelee, pickMelee } from '../src/ai/melee.js';
-import { animationGroups, clipAllowed } from '../src/editor/animations.js';
-import { layoutTree } from '../src/editor/skillTree.js';
+import { animationGroups, clipAllowed } from '../src/rig/animations.js';
+import { layoutTree } from '../src/rig/skillTree.js';
 
 /**
  * New animations (ai/customAnims.js): made from blank or a duplicate, recorded, keyed (keys

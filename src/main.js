@@ -1,6 +1,7 @@
 // (first: every worker and sound the page makes from here on kept, to be let go on pagehide: ui/pageLife.js)
 import { installPageLife, releaseRenderer, watchGpuContext } from './ui/pageLife.js';
 import { placesTransitRoutes } from './world/transport/routes/transitRoutes.js';
+import { coastArchSpec } from './world/gen/port/coastBake.js';
 import { loadMark, loadHas, loadReset, loadTimes, loadStart } from './ui/loadTimes.js';
 import { saveFile } from './ui/saveFile.js';
 import GUI from 'lil-gui';
@@ -24,9 +25,14 @@ import { createSimulation, SIM_OPTIONS } from './sim/createSimulation.js';
 // in the app what breaks loose falls as rigid bodies (physics/simPhysics.js); ?rigid=0 for the old voxel-by-voxel fall
 SIM_OPTIONS.rigidBodies = new URLSearchParams(location.search).get('rigid') !== '0';
 // the editor (Play / Edit world / Rig: editor/editor.js) loaded, never imported: main.js imports nothing from editor/ (the
-// user's rule; test/srcLayout.test.js). Awaited here, before anything of the page is made, as its import was: its top bar is
-// Play's too, its open() and files open every scene (WP-EDITORSPLIT)
-const { Editor } = await import('./editor/editor.js');
+// user's rule; test/srcLayout.test.js). Awaited here, before anything of the page is made, as its import was (WP-EDITORSPLIT).
+// A game page (<html data-game>) or ?play=1 loads none of it: Play's own scene opening, scene list and mode bar are
+// ui/playShell.js's; on ?play=1 the editor is loaded when it is first asked for (openEditor below; WP-EDITORSPLIT2)
+import { PlayShell, gamePage } from './ui/playShell.js';
+const GAME = gamePage();
+/** The editor's module, loaded (the one place main.js names it: test/srcLayout.test.js, test/gameEntry.test.js). */
+const loadEditor = () => import('./editor/editor.js');
+let Editor = GAME.play ? null : (await loadEditor()).Editor;
 loadMark('modules'); // (every module fetched and evaluated: ui/loadTimes.js)
 // (the voxels' relief atlas kept from the last load read back meanwhile: render/patterns.js)
 const patternsKept = preloadPatternAtlas();
@@ -118,6 +124,7 @@ import { coverFilesReady } from './render/coverFigures.js';
 import { loadBuildingFiles } from './models/buildingFile.js';
 import { loadCityFiles, cityFilesReady, cityFiles } from './models/cityBuilding.js';
 import { landsReady, loadSceneLands } from './files/landFiles.js';
+import { sceneEntriesReady, loadSceneEntries } from './objects/sceneEntries.js';
 import { fileShapesSettled } from './render/fileShapes.js';
 import { filesPending as fileReadsPending } from './render/fileModels.js';
 import { figuresPending } from './objects/figureCache.js';
@@ -296,7 +303,7 @@ function settingsOf(zd) {
   if (!zd.weather || !('vary' in zd.weather)) zd.weather = Object.assign(defaultWeather(), exp === 'outdoor' ? weather : INSIDE_AIR[exp], zd.weather ?? {});
   return zd.weather;
 }
-const settingsNow = () => settingsOf(scene.zones ? scene.zones[scene.zone] : null);
+const settingsNow = () => settingsOf(scene?.zones ? scene.zones[scene.zone] : null);
 
 /** The simulation's weather from the settings of where you are (in place: the sim keeps it). */
 function syncWeather(applyView = true) {
@@ -366,7 +373,7 @@ function activateZone(name, keepView = false, soft = false) {
   view.groundAround = zd.view?.around ?? null;
   view.edgeLayer = zd.view?.edge ?? null; // (the land round it: render/edgeGround.js)
   view.edgeTreesSpec = zd.view?.edgeTrees ?? null; // (trees standing on it: render/edgeTrees.js)
-  view.archSpec = scene.archipelago ?? null;
+  view.archSpec = coastArchSpec(scene); // (the Port city's coast places drawn round as their terrains are edited: WP-PORTROUTES)
   view.zoneOrigin = zd.origin ?? null;
   const cam = view.camera.position.clone();
   const target = view.controls.target.clone();
@@ -1060,6 +1067,9 @@ function load(desc, fresh = true) {
   if (!cityFilesReady(desc)) return loadCityFiles(desc).then(() => load(desc, fresh));
   // (and its lands' files: the islands, beaches and coasts, FEAT-200 stage 7, files/landFiles.js)
   if (!landsReady({ ...desc, voxelScale: state.voxelScale })) return loadSceneLands({ ...desc, voxelScale: state.voxelScale }).then(() => load(desc, fresh));
+  // (and its 📦 library objects' entries: a browser that has not kept the library built them as the missing sign till it
+  // had read all of it, the Port city's park shrubs as checkered cubes; objects/sceneEntries.js, WP-PARKS2)
+  if (!sceneEntriesReady(desc)) return loadSceneEntries(desc).then(() => load(desc, fresh), () => load(desc, fresh));
   // the scene before it left: every sound it started stopped and let go (audio/sceneSound.js: the
   // SoundScape, the voices over it, the radio and its speech), whatever started them
   sceneSound.leave(fresh ? 'scene left' : 'restart');
@@ -1106,7 +1116,7 @@ function load(desc, fresh = true) {
   view.groundAround = scene.view?.around ?? null;
   view.edgeLayer = scene.view?.edge ?? null; // (the land round it: render/edgeGround.js)
   view.edgeTreesSpec = scene.view?.edgeTrees ?? null; // (trees standing on it: render/edgeTrees.js)
-  view.archSpec = scene.archipelago ?? null;
+  view.archSpec = coastArchSpec(scene); // (the Port city's coast places drawn round as their terrains are edited: WP-PORTROUTES)
   view.zoneOrigin = scene.zones?.[scene.zone]?.origin ?? (scene.archipelago ? [0, 0, 0] : null);
   view.viewTarget = scene.view?.target ?? null;
   // ("follow the battle": the orbit camera kept on the ships at sea, src/render/followShips.js)
@@ -1162,7 +1172,7 @@ const scenarioNames = Object.fromEntries(SCENE_LIST.map((e) => [e.title, e.id]))
 // (the rig and the drone camp are modes of the editor: stages of their own)
 const pageMode = (k) => ({ 'rig.html': 'rig', 'camp.html': 'camp' })[SCENE_LIST.find((e) => e.id === k)?.page];
 // (a scene: a project opened, an example or one's own, through the Open dialog: editor/openDialog.js; no list of scenes here, PLAN3 EP)
-gui.add({ open: () => editor.files.openDialog() }, 'open').name('📂 Open… (an example or a project)');
+gui.add({ open: () => editor.files.openDialog() }, 'open').name('📂 Open… (an example or a project)').show(GAME.editable); // (a game page has no editor: ui/playShell.js)
 gui.add({ restart }, 'restart').name('↺ Restart scene');
 gui.add({ walkIn: () => startWalk() }, 'walkIn').name('🚒 Walk through as a firefighter');
 gui.add({ pick: () => setTool('walkstart') }, 'pick').name('📍 Set the walk-in start (click the scene)');
@@ -1440,7 +1450,7 @@ const fSquad = gui.addFolder('Squads (fire teams)').close();
 fSquad.add(squadState, 'ai').name('Squad AI').onChange((v) => { for (const s of sim?.squads ?? []) s.on = v; });
 fSquad.add(squadState, 'paths').name('Show routes, trails, tags').onChange((v) => { if (view.enemies.viz) view.enemies.viz.show = v; });
 fSquad.add(squadState, 'radio').name('Radio voices').onChange((v) => import('./audio/radio.js').then((r) => r.setRadioSound(v)));
-fSquad.add({ rig: () => editor.setMode('rig') }, 'rig').name('🦴 Rig the soldier (animations, gear, hit zones)');
+fSquad.add({ rig: () => editor.setMode('rig') }, 'rig').name('🦴 Rig the soldier (animations, gear, hit zones)').show(GAME.editable);
 // flights of jets (ai/flight.js): the leader's AI, what they show, and the leader's orders for the flight picked
 const flightState = { ai: true, paths: false, radio: true, which: 1, formation: 'fingerFour' };
 const fFlight = gui.addFolder('Jet flights (formations)').close();
@@ -1456,7 +1466,7 @@ for (const [k, label] of [['formUp', 'Form up'], ['flank', 'Split & flank the ta
   fFlight.add({ [k]: flightOrder(k) }, k).name('📻 ' + label);
 fFlight.add({ hitLead: () => { const a = theFlight(); if (a) a.hit(a.lead, 'engines', 60); } }, 'hitLead').name('💥 Hit the leader (engine fire)');
 fFlight.add({ hitWing: () => { const a = theFlight(); const m = a?.ranked()[1]; if (m) a.hit(m.i, 'wingL', 400); } }, 'hitWing').name('💥 Shoot a wing off his wingman');
-fFlight.add({ rig: () => editor.setMode('rig', { kind: 'jetFlight' }) }, 'rig').name('🦴 Rig the jet flight (formations, orders, hit parts)');
+fFlight.add({ rig: () => editor.setMode('rig', { kind: 'jetFlight' }) }, 'rig').name('🦴 Rig the jet flight (formations, orders, hit parts)').show(GAME.editable);
 // sound: the space's reverb and echoes, the walls between (audio/roomReverb.js, audio/acoustics.js)
 const soundState = { reverb: true, amount: 1, occlusion: true, space: '' };
 const pageTimers = new Owned();
@@ -1500,7 +1510,7 @@ function updateMenu() {
 
 // the scene's objects, the world and its weather are edited in Edit world (editor/editor.js)
 const addState = { type: 'tree' };
-gui.add({ edit: () => editor.setMode('edit') }, 'edit').name('✎ Edit the world (objects, size, ground)');
+gui.add({ edit: () => editor.setMode('edit') }, 'edit').name('✎ Edit the world (objects, size, ground)').show(GAME.editable);
 function buildObjectsFolder() {
   editor?.refresh();
 }
@@ -1586,7 +1596,7 @@ function updateHud(dt) {
     const md = document.body.dataset.mode;
     if (md && md !== 'play') minimap.el.hidden = true;
     else {
-      if (!minimap.editor) minimap.editor = editor;
+      if (minimap.editor !== editor) minimap.editor = editor; // (the editor may replace Play's shell: openEditor)
       const cp = view.camera.position, tg = view.controls?.target;
       minimap.update(sim.world, { x: cp.x, z: cp.z, yaw: tg ? Math.atan2(tg.x - cp.x, tg.z - cp.z) : 0 });
     }
@@ -2088,8 +2098,8 @@ function frame(now) {
 }
 
 // ---------------------------------------------------------------------------
-// The editor: Play / Edit world / Rig (editor/editor.js)
-const editor = new Editor({
+// The editor: Play / Edit world / Rig (editor/editor.js); on a game page Play's shell in its place (ui/playShell.js)
+const editorCtx = {
   view,
   get scene() {
     return scene;
@@ -2147,7 +2157,37 @@ const editor = new Editor({
     if (pl) goToPlace(pl);
     return !!pl;
   },
-});
+  // (Play's shell asks for the editor: another mode, File › Open, a project file; ui/playShell.js)
+  openEditor: (m, what) => openEditor(m, what),
+};
+let editor = GAME.play ? new PlayShell(editorCtx, { editable: GAME.editable }) : new Editor(editorCtx);
+/**
+ * The editor opened on a page that played without it (?play=1: ui/playShell.js): its module loaded now, made over the
+ * same context, the shell let go, the scene open handed to its files, then the mode asked for. → the Editor (null on a
+ * game page, which has none).
+ */
+let editorLoading = null;
+async function openEditor(m = 'play', what) {
+  if (!(editor instanceof PlayShell)) {
+    if (m) await editor.setMode(m, what);
+    return editor;
+  }
+  if (!GAME.editable) return null;
+  const shell = editor;
+  editorLoading ??= loadEditor().then((mod) => {
+    Editor = mod.Editor;
+    if (editor !== shell) return editor;
+    shell.dispose();
+    editor = new Editor(editorCtx);
+    editorWired();
+    // (the scene open as the Editor's open would have left it: opened from a key, nothing changed)
+    editor.files?.opened?.({ id: shell.key, example: !!shell.key, name: shell.key ? `${shell.key}.scene.json` : null });
+    return editor;
+  });
+  const ed = await editorLoading;
+  if (m && m !== ed.mode) await ed.setMode(m, what);
+  return ed;
+}
 
 // ---------------------------------------------------------------------------
 // Firefighter walk-through
@@ -2652,6 +2692,8 @@ async function sceneOfQuery(qs) {
   await loadCityFiles(sc).catch((e) => console.warn('city files', e?.message ?? e));
   // (and its lands' files, so the first build is not put off past the query's steps, files/landFiles.js)
   await loadSceneLands({ ...sc, voxelScale: state.voxelScale }).catch((e) => console.warn('land files', e?.message ?? e));
+  // (and its library objects' entries, so the first build is not left to a later frame that finds no scene: WP-PARKS2's wait in load())
+  await loadSceneEntries(sc).catch((e) => console.warn('scene entries', e?.message ?? e));
   return sc;
 }
 load(await sceneOfQuery(qs));
@@ -2753,7 +2795,11 @@ const helpOverlay = createHelpOverlay({
   },
 });
 const helpTopic = () => helpTopicFor({ mode: editor.mode, walking: walk.active, movie: document.getElementById('moviePanel')?.hidden === false });
-editor.onHelp = () => helpOverlay.open(helpTopic());
+/** What the page sets on its editor (again when the editor replaces Play's shell: openEditor). */
+function editorWired() {
+  editor.onHelp = () => helpOverlay.open(helpTopic());
+}
+editorWired();
 window.addEventListener('keydown', (e) => {
   const is = (id) => settings.controls.keys[id]?.includes(e.code) || e.code === canonical(id);
   if (e.repeat || input.capture || (!/^Fd+$/.test(e.code) && e.target?.closest?.('input, textarea, select, [contenteditable]'))) return;
@@ -2881,6 +2927,7 @@ function figuresStatus() {
     ['monkeys', view.monkeys?.filesReady?.(sim?.world) ?? true],
     ['dragons', view.dragons?.filesReady?.(sim?.world) ?? true],
     ['city', cityFilesReady(scene)],
+    ['objects', sceneEntriesReady(scene)],
     ['shapes', fileShapesSettled()],
   ];
   const waiting = fileTerms.filter(([, ok]) => !ok).map(([n]) => n);
@@ -2982,7 +3029,7 @@ async function openPage(search) {
     const s = fq.id;
     const as = ['environment', 'movie', 'edit'].includes(q.get('as')) ? q.get('as') : null;
     // (a film, as with ?scenario=intro: a page of its own)
-    const ex = fq.url ? null : (await editor.files.resolveExample(s)).project;
+    const ex = fq.url ? null : (await editor.files.resolveExample(s))?.project;
     if (as === 'movie' || (!as && ex?.start?.as === 'movie')) return false;
     view.paused = false;
     while (loading.busy) await new Promise((r) => setTimeout(r, 100));
@@ -3077,7 +3124,7 @@ if (sceneFileQuery(qs)) {
   (fq.url ? F.openUrl(s, { as, ask: false, walk: !!qs.get('walk') }) : F.openExample(s, { as, ask: false, walk: !!qs.get('walk') })).catch((e) => toast(`Could not open ${s}: ${e.message}`));
 }
 
-window.fire = { areas: { stats: areaStats, marks: zoneMarks, zone: () => scene.zone, list: () => areasNow(), beyond: (x, z) => areaBeyond(x, z), get zoneSims() { return zoneSims; } }, people, sceneSound, files: editor.files, get lastBuild() { return lastBuild; }, bakes, figures: figuresStatus, sceneReady, loadTimes, get sim() { return sim; }, view, state, load, scenes: SCENES, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild, surround: SURROUND, around: () => surroundNow()?.name ?? null }, get intro() { return intro; }, playIntro, openPage, pausePage, sceneOfQuery, get settling() { return loading.busy; }, followShips: (on = !shipCam.on) => (shipCam.on = !!on), shaderStats: () => shaderStatsReport(view.shaderStats) };
+window.fire = { areas: { stats: areaStats, marks: zoneMarks, zone: () => scene.zone, list: () => areasNow(), beyond: (x, z) => areaBeyond(x, z), get zoneSims() { return zoneSims; } }, people, sceneSound, get files() { return editor.files; }, get lastBuild() { return lastBuild; }, bakes, figures: figuresStatus, sceneReady, loadTimes, get sim() { return sim; }, view, state, load, scenes: SCENES, get editor() { return editor; }, openEditor, walk, places: { update: updatePlaces, go: goToPlace, prebuild, surround: SURROUND, around: () => surroundNow()?.name ?? null }, get intro() { return intro; }, playIntro, openPage, pausePage, sceneOfQuery, get settling() { return loading.busy; }, followShips: (on = !shipCam.on) => (shipCam.on = !!on), shaderStats: () => shaderStatsReport(view.shaderStats) };
 // ...&bench=<shot>&tier=<tier>: the look bench's fixed shot once the scene has settled, held for the shooting script (AAA A0:
 // render/lookBench.js, ui/lookBench.js, scripts/lookBench.mjs; window.lookBench.ready)
 // (warmWorld: the world run on, the page's loop holding it, `sec` of its time, at most `ms` a call: a fire lit at the start
@@ -3097,4 +3144,4 @@ const warmDetail = (ms = 0) => {
 };
 // (what the shot was taken with: the world's time, the patches shown and warming, the fire's light; window.lookBench.detail)
 const benchInfo = () => ({ worldTime: sim?.world?.time ?? null, shown: sim?.patches?.shown().map((p) => p.type) ?? [], warming: sim?.patches?.warming().map((p) => p.type) ?? [], fireLight: view.fireLight?.intensity ?? null });
-if (qs.get('bench')) runBench(parseBench(qs.toString()), { view, state, settingsNow, syncWeather, sceneReady, busy: () => loading.busy, sceneName: () => scene?.name, editor, warmWorld, warmDetail, benchInfo });
+if (qs.get('bench')) runBench(parseBench(qs.toString()), { view, state, settingsNow, syncWeather, sceneReady, busy: () => loading.busy, sceneName: () => scene?.name, get editor() { return editor; }, warmWorld, warmDetail, benchInfo });

@@ -18,7 +18,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** An object's files read into a ModelStore in memory, its design loaded: → { store, mesh, entry }. */
 export async function readObjectFile(id, { root = ROOT } = {}) {
-  const { ModelStore } = await import('../src/editor/modelStore.js');
+  const { ModelStore } = await import('../src/objects/modelStore.js');
   const { loadDesign } = await import('../src/objects/library.js');
   const dir = join(root, ...LIBRARY_DIR, id);
   const entry = JSON.parse(await readFile(join(dir, 'entry.json'), 'utf8'));

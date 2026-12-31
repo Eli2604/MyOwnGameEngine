@@ -5,7 +5,7 @@ import { CUE_SOUNDS, cuesCrossed, fireCues, setCueSink, normalizeCues, addAudio,
 import { normalizeClip, normalizeLibrary, saveCustom, loadCustom, exportAll, importAll, overrideId } from '../src/ai/customAnims.js';
 import { partClip, setPartLibrary, savePartLibrary, loadPartLibrary, partLibrary, normalizePartClip } from '../src/rig/rigParts.js';
 import { startRun, stepRun } from '../src/sim/boarding.js';
-import { mountSoundtrack } from '../src/editor/soundtrackPanel.js';
+import { mountSoundtrack } from '../src/rig/soundtrackPanel.js';
 import { CUE_SYNTHS } from '../src/audio/cueSounds.js';
 import * as THREE from 'three';
 import { operatorClips, OperatorFigure, solve, pose0, weaponKit, IDLE } from '../src/operator/rig.js';

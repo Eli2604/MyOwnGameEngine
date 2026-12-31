@@ -1,0 +1,208 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "mirror",
+ "label": "Mirror (wall, convex corner, polished panel, still water)",
+ "about": "A surface the agents see round corners in (ai/reflect.js, sim/surveil.js): a wall mirror, a convex corner mirror (a corridor, a car park; its height its width), a polished metal panel, still water (a pool on the floor, facing up). Its glass's voxels are hidden; its facing render/lightAim.js lampDir. The kinds' names: src/files/rules/surveillance.json.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5); its record for sim/surveil.js the placement's parameters with its points (FEAT-483, WP-AUDITPORT1: from models/surveillance.js)."
+ },
+ "params": {
+  "kind": {
+   "value": "mirror",
+   "optionsFrom": "mirrorKinds",
+   "label": "Kind"
+  },
+  "width": {
+   "value": 0.8,
+   "min": 0.1,
+   "max": 6,
+   "step": 0.05,
+   "label": "Width (m; convex: its diameter)"
+  },
+  "height": {
+   "value": 1.2,
+   "min": 0.1,
+   "max": 4,
+   "step": 0.05,
+   "label": "Height (m)"
+  },
+  "elevation": {
+   "value": 1.5,
+   "min": 0,
+   "max": 6,
+   "step": 0.05,
+   "label": "Its middle above the floor (m)"
+  },
+  "pan": {
+   "value": 0,
+   "min": -180,
+   "max": 180,
+   "step": 1,
+   "label": "Faces: round (°, 0: out of its wall)"
+  },
+  "tilt": {
+   "value": 0,
+   "min": -60,
+   "max": 60,
+   "step": 1,
+   "label": "Faces: down (°)"
+  },
+  "pole": {
+   "value": false,
+   "label": "On a pole"
+  }
+ },
+ "hooks": {
+  "let": {
+   "W": "=$width/2",
+   "D": "=$height/2",
+   "y": "$elevation",
+   "tall": {
+    "@if": {
+     "param": "kind",
+     "is": "convex"
+    },
+    "then": "$width",
+    "else": "$height"
+   },
+   "Hh": "=$tall/2"
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "when": {
+     "param": "kind",
+     "is": "water"
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=-$W",
+      0,
+      "=-$D"
+     ],
+     "max": [
+      "$W",
+      0.05,
+      "$D"
+     ],
+     "material": "water"
+    }
+   },
+   {
+    "into": "prims",
+    "when": {
+     "all": [
+      {
+       "not": {
+        "param": "kind",
+        "is": "water"
+       }
+      },
+      "pole"
+     ]
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      -0.04,
+      0,
+      -0.04
+     ],
+     "max": [
+      0.04,
+      "$y",
+      0.04
+     ],
+     "material": "steel",
+     "color": [
+      0.3,
+      0.31,
+      0.33
+     ],
+     "anchored": true
+    }
+   },
+   {
+    "into": "prims",
+    "when": {
+     "not": {
+      "param": "kind",
+      "is": "water"
+     }
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=-$W",
+      "=$y-$Hh",
+      0
+     ],
+     "max": [
+      "$W",
+      "=$y+$Hh",
+      0.06
+     ],
+     "material": {
+      "@if": {
+       "param": "kind",
+       "is": "metal"
+      },
+      "then": "steel",
+      "else": "glass"
+     },
+     "color": [
+      0.8,
+      0.82,
+      0.84
+     ],
+     "anchored": true,
+     "hidden": true
+    }
+   },
+   {
+    "into": "mirror",
+    "value": {
+     "@if": {
+      "param": "kind",
+      "is": "water"
+     },
+     "then": {
+      "kind": "water",
+      "c": [
+       0,
+       0.06,
+       0
+      ],
+      "n": [
+       0,
+       1,
+       0
+      ],
+      "width": "$width",
+      "height": "$height"
+     },
+     "else": {
+      "kind": "$kind",
+      "c": [
+       0,
+       "$y",
+       0.08
+      ],
+      "n": {
+       "@make": "lampDir",
+       "args": [
+        "$pan",
+        "$tilt"
+       ]
+      },
+      "width": "$width",
+      "height": "$tall"
+     }
+    }
+   }
+  ]
+ }
+}

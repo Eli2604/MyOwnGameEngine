@@ -12,7 +12,7 @@ import {
 import { normalizeRigDef, dueRigEvents, rigVehicleExample, rigEventPresets } from '../src/rig/rigEvents.js';
 import { readObjectFile } from '../scripts/objectFileEdit.mjs';
 import { saveDesign } from '../src/objects/library.js';
-import { ModelStore } from '../src/editor/modelStore.js';
+import { ModelStore } from '../src/objects/modelStore.js';
 import { mountRigEventsPanel } from '../src/rig/rigEventsPanel.js';
 
 const memStorage = () => {

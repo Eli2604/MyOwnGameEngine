@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 /**
- * Adjustments laid over the procedural clips (the Rig's animation editor: editor/animEditor.js).
+ * Adjustments laid over the procedural clips (the Rig's animation editor: rig/animEditor.js).
  * The clips stay what operator/rig.js makes them (pose functions sampled into the mixer's tracks);
  * an adjustment set, per clip name, changes how one agent's figure plays them:
  *

@@ -40,13 +40,15 @@ import Chicken from '../../public/library/objects/creatures/birds/chicken/entry.
 import Crow from '../../public/library/objects/creatures/birds/crow/entry.json' with { type: 'json' };
 import Eagle from '../../public/library/objects/creatures/birds/eagle/entry.json' with { type: 'json' };
 import Gull from '../../public/library/objects/creatures/birds/gull/entry.json' with { type: 'json' };
+import Goose from '../../public/library/objects/creatures/birds/goose/entry.json' with { type: 'json' };
 import Owl from '../../public/library/objects/creatures/birds/owl/entry.json' with { type: 'json' };
+import Penguin from '../../public/library/objects/creatures/birds/penguin/entry.json' with { type: 'json' };
 import Pigeon from '../../public/library/objects/creatures/birds/pigeon/entry.json' with { type: 'json' };
 import Songbird from '../../public/library/objects/creatures/birds/songbird/entry.json' with { type: 'json' };
 import Starling from '../../public/library/objects/creatures/birds/starling/entry.json' with { type: 'json' };
 import Swallow from '../../public/library/objects/creatures/birds/swallow/entry.json' with { type: 'json' };
 
-const ENTRIES = [Adder, Bat, Boar, Cat, Cattle, Deer, Elephant, Fox, GrassSnake, Horse, Lion, Mouse, Rabbit, Sheep, Squirrel, Tiger, Buzzard, Chicken, Crow, Eagle, Gull, Owl, Pigeon, Songbird, Starling, Swallow];
+const ENTRIES = [Adder, Bat, Boar, Cat, Cattle, Deer, Elephant, Fox, GrassSnake, Horse, Lion, Mouse, Rabbit, Sheep, Squirrel, Tiger, Buzzard, Chicken, Crow, Eagle, Gull, Goose, Owl, Penguin, Pigeon, Songbird, Starling, Swallow];
 
 /** { coat: colours } of these entries' coats (the first entry naming a coat has it; a coat without colours none). */
 export function coatColoursOf(entries) {

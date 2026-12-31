@@ -358,7 +358,10 @@ test('the worker that builds places ahead imports nothing bare (no import map in
     if (seen.has(f)) return;
     seen.add(f);
     const s = fs.readFileSync(f, 'utf8');
-    for (const m of s.matchAll(re)) {
+    // (the worker's own modules by import(), its listener set first: WP-PARKS3; theirs by their static imports only, a
+    // module's own import() loading three when it must, as cityBuilding.js's generator)
+    const dyn = f === root ? [...s.matchAll(/\bimport\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => [null, m[1]]) : [];
+    for (const m of [...s.matchAll(re), ...dyn]) {
       const spec = m[1] ?? m[2];
       if (spec.startsWith('.')) walk(path.resolve(path.dirname(f), spec));
       else bare.push(`${spec} in ${path.relative(path.dirname(root), f)}`);

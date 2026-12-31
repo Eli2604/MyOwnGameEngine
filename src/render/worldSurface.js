@@ -797,7 +797,7 @@ export class WorldSurface {
   /**
    * The ground's top in the columns of a chunk (the highest voxel of soil, sand, rock...); in a column
    * with none (land laid as a shell of concrete over nothing: the port's quays, its terminal yard,
-   * models/portCoast.js), the top of its lowest solid run: what stands on it is over the ground, the
+   * baked from the coast by src/world/gen/port/coastBake.js), the top of its lowest solid run: what stands on it is over the ground, the
    * slab itself is not (it was 99 m up, and the whole yard was drawn as a flat roof's gravel).
    */
   groundOf(x0, z0, x1, z1) {

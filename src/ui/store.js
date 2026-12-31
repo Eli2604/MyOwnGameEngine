@@ -1,7 +1,7 @@
 /**
  * The browser's storage: one way into IndexedDB (PLAN3 EH; were 5 openers, each its own: the saved
  * games' and the scene versions' (ui/saveStore.js openKvStore), the model library's
- * (editor/modelStore.js), the bakes kept (editor/fileMenu.js), the PBR texture cache (render/pbr.js)).
+ * (objects/modelStore.js), the bakes kept (editor/fileMenu.js), the PBR texture cache (render/pbr.js)).
  *
  *   openDb(name, stores, { idb, version, onFull }) → a promise of a Db, never rejected:
  *     - versioned stores: opened at the version it has (or `version`), its object stores made when it
