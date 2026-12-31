@@ -4065,6 +4065,15 @@ export const CHECKS = {
         'In either close-up turn on Hit damage › Damage on click (or open Skeleton & IK, or the hit zones): the outlines come back; turn it off: hidden again.',
         'Open `/?mode=rig&closeUp=face`: a person\'s face close-up as before, the outlines hidden.'],
       answer: 'Do all the close-up links open on the head with the face clear? Should the bottom strip (clip timeline, Force box) stay hidden in an animal\'s close-up, or come back?', state: 'waiting' },
+    { wp: 'WP-ANIMALFACE2', title: 'The brow whiskers over the eyes; the pupils wide when scared, narrow when calm; a bird\'s membrane sweeping across its eye as it blinks', link: '/?mode=rig&pick=sp:cat&closeUp=animalHead',
+      steps: ['Open the link and wait for the cat\'s head: over each eye a short row of three or four long off-white hairs (the brow whiskers) rising up and out from the brow, curving back a little, as fine as the muzzle\'s whiskers. The same for `sp:tiger`, `sp:lion`, `sp:leopard`, `sp:fox`, `sp:rabbit`, `sp:squirrel`, `sp:mouse` and `dog:shepherd`; none on `sp:horse` or `sp:crow`.',
+        'Zoom out with the mouse wheel: the brow whiskers go first (the muzzle whiskers stay a little longer), then the rest of the close face.',
+        'Open `/?mode=rig&pick=sp:cat&closeUp=animalHead&mood=fear`: the ears flat, the eyes wide, the slit pupils opened almost to discs. Then `&mood=calm`: the eyes half shut, the slits thinner than with no mood.',
+        'The same with `sp:tiger` (round pupils: larger scared, a little smaller calm) and `sp:horse` (its bar a little taller scared).',
+        'Open `/?mode=rig&pick=sp:crow&closeUp=animalHead` and watch an eye for half a minute: every few seconds a pale see-through membrane sweeps from the eye\'s front corner (by the beak) across the eye and back in about a quarter second. The same for `sp:gull`, `sp:chicken`, `sp:eagle` and `sp:owl`.',
+        'In a world with animals (`/?scenario=wildlife&walk=1`), fire a shot near a cat: its pupils widen as it runs; a fleeing deer\'s bar opens a little.',
+        'The same close-ups with `&stagegpu=webgpu`.'],
+      answer: 'Do the brow whiskers sit and read right (where they grow, how many, how long)? Do the pupils change enough between scared and calm? Does the bird\'s membrane sweep look right (speed, how often, how see-through)?', state: 'waiting' },
   ],
   // ---- cloth over a picture's TRELLIS shell (WP-SHELLCLOTH, round 407)
   'FEAT-472': [
