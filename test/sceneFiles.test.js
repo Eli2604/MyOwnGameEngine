@@ -16,7 +16,7 @@ import { buildWorld, createSimulation } from '../src/sim/createSimulation.js';
 import { liftPlaces } from '../src/models/composite.js';
 import { defaultParams } from '../src/models/index.js';
 import { seedRandom } from '../src/sim/rng.js';
-import { loadCityFiles } from '../src/models/cityFiles.js';
+import { loadCityFiles } from '../src/world/gen/city/cityFiles.js';
 import { exampleFiles } from '../scripts/scenes.mjs';
 
 const DIR = new URL('../public/examples/scenes/', import.meta.url);
@@ -309,7 +309,7 @@ test('every scene file builds the same world as its scene in code', async () => 
   for (const id of Object.keys(SCENARIOS)) {
     if (SCENARIOS[id].page) continue;
     const file = await sceneOfFile(await readExample(id), readExample);
-    // (its city buildings' files read first, as the page reads them before it builds (main.js load: models/cityFiles.js
+    // (its city buildings' files read first, as the page reads them before it builds (main.js load: world/gen/city/cityFiles.js
     // loadCityFiles); a set the library has not got made in memory as the page makes it: the Park city's 59 are not
     // written (9.3 MB, WP-PARKS2), so built without this it stopped on its first. WP-PARKS3)
     await loadCityFiles(file);

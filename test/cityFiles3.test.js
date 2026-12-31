@@ -13,7 +13,10 @@ import './scenes.js';
 import { oldModule } from '../scripts/creatureFigures/lib.mjs';
 import { MODELS } from '../src/models/index.js';
 import { buildScene } from '../src/models/voxelizer.js';
-import * as NOW from '../src/models/cityFiles.js';
+import * as API from '../src/world/gen/city/cityFiles.js';
+import * as MAKERS from '../src/models/cityFiles.js';
+// (the city's API world/gen/city/cityFiles.js since WP-CITYFILES4, FEAT-489 stage 4; the model file's makers models/cityFiles.js)
+const NOW = { ...API, ...MAKERS };
 import { cityBuildingFileFor } from '../src/world/gen/city/cityBuildingDesign.js';
 import { modelDef } from '../src/files/modelFiles.js';
 

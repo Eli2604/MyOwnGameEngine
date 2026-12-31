@@ -946,11 +946,33 @@ laid the file, made its doors' and stairs' portals and its spawn from its plan, 
   colour, full bands with stairs up and down and a door out, bodies off, other seeds; their stored furniture of their
   band and of another's) at two or three voxel sizes; a set with no file the same error; and four voxelized both ways
   (the world's voxels, portals, spawn, seats and bodies).
-- **Left** (FEAT-489): (4) the city's API (models/cityFiles.js: floorBand, furnitureOf, cityFileIdOf, cityFileOf,
+- **Left** (FEAT-489, done by WP-CITYFILES4, round 479, below): (4) the city's API (models/cityFiles.js: floorBand, furnitureOf, cityFileIdOf, cityFileOf,
   cityPlanOf, cityBuildingsOf, cityFilesOf, cityFilesReady, loadCityFiles, cityFiles.onMade, MODEL_DEFAULTS, fileCtx) to
   world/gen/city, its importers (main.js, sim/createSimulation.js and the prebuild worker, which drops their two
   srcLayout exceptions, cityMake, citySaved, makeCity.mjs, makeRegion.mjs, the editor's thumbnails, the tests)
   repointed; models/cityFiles.js keeping only the makers the model file names.
+
+### The showcase audit's ports: the city's API beside its generator (round 479, WP-CITYFILES4)
+
+FEAT-489 stage 4, its last (the showcase audit's G9). After stage 3 the model was a file, but models/cityFiles.js
+held the city's API as well as the model file's makers, so the simulation (sim/createSimulation.js, the prebuild
+worker) imported models/: two srcLayout exceptions.
+
+- **Moved**: the city's API to src/world/gen/city/cityFiles.js: floorBand, furnitureOf, cityFileIdOf, cityFileOf,
+  cityFileRead, cityPlanOf, cityBuildingsOf, MODEL_DEFAULTS, cityFilesOf, cityFilesReady, loadCityFiles, cityFiles.onMade,
+  fileCtx (and cityBuildingFileFor, the generator loaded only when a file is made). Its importers repointed: main.js,
+  sim/createSimulation.js and sim/prebuild.worker.js (their two srcLayout exceptions dropped: sim/ imports it from
+  world/gen/city), cityMake.js and citySaved.js, tools/authoring/makeCity.mjs and makeRegion.mjs, the tests.
+  models/cityFiles.js keeps the makers the model file names: cityFileMissing, cityWallColor, cityFurnish, and
+  CITY_MAKERS, which names the API's cityFileOf, cityFileIdOf, cityFileRead and floorBand (cityFloorBand) too.
+- **The cycle kept broken**: world/gen/city/cityFiles.js imports models/buildingFile.js, whose graph reaches
+  models/entryModel.js and through it models/cityFiles.js before the API's bindings are made. entryModel.js already
+  reads CITY_MAKERS when a maker is called (WP-CITYFILES3); CITY_MAKERS in turn calls the API's functions through
+  small wrappers, so nothing reads an imported binding while the modules load.
+- **The same**: the code moved as it was. test/cityFiles1.test.js to cityFiles3.test.js pass (cityFiles3 compares the
+  API and the makers, read from both modules, with models/cityBuilding.js at 26c3ec9b1); test/srcLayout.test.js passes
+  with the two exceptions gone.
+- **Left**: none. FEAT-489 is done; the user checks of WP-CITYFILES1 to WP-CITYFILES3 stay in scripts/planChecks.data.mjs.
 
 ## What sets the shape of the work
 

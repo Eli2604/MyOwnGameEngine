@@ -1,6 +1,6 @@
 import { buildScene } from '../models/voxelizer.js';
 import { MODELS } from '../models/index.js';
-import { floorBand, cityPlanOf } from '../models/cityFiles.js';
+import { floorBand, cityPlanOf } from '../world/gen/city/cityFiles.js';
 import { Simulation } from './simulation.js';
 import { applyStoredZones } from './zoneTables.js';
 import { defaultWeather, exposureOf, INSIDE_AIR, liveWeather } from './weather.js';

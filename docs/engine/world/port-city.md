@@ -325,8 +325,9 @@ test/cityFollowMore.test.js.
   station's cells, the fire station's dormitory (`use`). Each room with its rectangle in the place's frame.
 
 **The buildings** (public/library/models/cityBuilding.json, a model file of its own since WP-CITYFILES3: an `entry` over
-its building file, its band of floors the file's `ctx`, its doors' and stairs' portals `emit`s, its makers and the
-city's API models/cityFiles.js; Edit world › add › *City building*; drawn from their library files,
+its building file, its band of floors the file's `ctx`, its doors' and stairs' portals `emit`s, its makers
+models/cityFiles.js; the city's API (a scene's buildings and their files, read before it is built; a band of floors; a
+building's plan for its people) src/world/gen/city/cityFiles.js since WP-CITYFILES4; Edit world › add › *City building*; drawn from their library files,
 world/gen/city/cityBuildingDesign.js): kind, width, depth, floors, floor height, shops below, seed, and a
 **detail**:
 
@@ -371,8 +372,8 @@ name, `else` a step tried when it found none. A value is a number, `"$name"` (`"
 (rig/rigLayout.js layoutExpr, written as the code's sums so they are the same to the bit), `{ pick: <list> }` (the
 room's random source, in step order) or `{ if, then, else }`. A room of a kind the file lacks is left empty. Every room
 of every kind of building and every scene's furnished building furnished the same as the code did, as voxels and as
-bodies (test/cityFiles2.test.js, against furnish.js at 52acb9be3 from git). The stages left (the model a file, the
-city's API to world/gen/city): [FEAT-489](../../plans/PLAN.md#feat-489).
+bodies (test/cityFiles2.test.js, against furnish.js at 52acb9be3 from git). Then the model a file (stage 3) and
+the city's API beside the generator (stage 4): [FEAT-489](../../plans/history/done-items.md#feat-489), done.
 
 **One level.** The streets object (library/models/cityStreets.json) lays one layer of voxels over the whole place on the world's
 ground (objects cannot change the ground layer itself): soil and lawn in the blocks, asphalt, pavements, crossings, car

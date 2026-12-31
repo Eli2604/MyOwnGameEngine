@@ -77,7 +77,7 @@ import '../vehicles/ship/register.js';
 import { TREE_OBJECTS, tree } from './treeObjects.js';
 const portLand = fileModel('portLand'); // (FEAT-488, WP-AUDITPORT3: the sea-only coast, a model file of records; models/portCoast.js gone)
 // (FEAT-489, WP-CITYFILES3: the city building an `entry` model file over its building file, its band of floors a ctx, its portals
-// and stairs emits; what it runs in code and the city's API models/cityFiles.js; models/cityBuilding.js gone)
+// and stairs emits; what it runs in code models/cityFiles.js, the city's API world/gen/city/cityFiles.js (WP-CITYFILES4); models/cityBuilding.js gone)
 const cityBuilding = fileModel('cityBuilding');
 // (FEAT-483, WP-AUDITPORT1: the surveillance kit model files of shapes: library/models/cctv.json, powerCabinet, serverRack,
 // monitorWall, mirror; their kinds' names src/files/rules/surveillance.json; models/surveillance.js gone)
