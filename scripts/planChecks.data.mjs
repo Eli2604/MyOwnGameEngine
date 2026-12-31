@@ -1066,6 +1066,9 @@ export const CHECKS = {
     { wp: 'WP-FIT3', title: 'Sleeves, sandals and kit on the body', link: '/?mode=edit',
       steps: ['👥 Groups › the sniper team and the fire team: round the sniper, the rifleman and a foot soldier close up: the smock\'s sleeves follow the bent forearm to the wrist, no forearm skin through them.', 'The pike square: the pikeman\'s calves bare above his sandals, the sandals\' tops not folded, no calf through them.', 'The knife\'s leg strap round the right thigh lies on the trousers (not in the thigh); the rifleman\'s rope coil across his chest lies on him; the legionary\'s lorica and the pikeman\'s linothorax not into the body.', 'Expect still: a strand of hair or the beard into the collar or shoulders.'],
       answer: 'Where does the body still show through, or the kit go in?', state: 'waiting' },
+    { wp: 'WP-FIT5', title: 'Long hair and a beard on the collar; the kit on a bare body', link: '/human.html?outfit=gentleman&hair=long&beard=full&head=ict&dist=1.2&yaw=180',
+      steps: ['As linked (from behind), then &yaw=90 (the side) and &outfit=seaman, &outfit=pirate: the long hair falls over the collar and down the back of the shirt and waistcoat, lying on the cloth, none of it going into the collar or through the shoulders.', 'From the front (&yaw=0): the full beard hangs over the shirt and the kerchief, not into them.', '👥 Groups › the fire team, the sniper team, the pike square: the officer, the rifleman and the pikeman close up: no neck skin through the collar\'s back (expect still: the pikeman\'s a little), no kit in them.'],
+      answer: 'Does the hair lie on the clothes, or go into them anywhere?', state: 'waiting' },
   ],
   'FEAT-262': [
     { wp: 'WP-FIT', title: 'The arena\'s fighters at every rung', link: '/?scenario=arena',

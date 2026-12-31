@@ -1337,6 +1337,9 @@ export class HairRig {
     if (!P || (P.version === C.ver && n <= C.n)) return;
     const g = m.geometry, pos = g.getAttribute('position'), nrm = g.getAttribute('normal'), side = g.getAttribute('aSide');
     beardFollow(B, P.array, pos.array, nrm.array, side.array, n);
+    // (laid on his clothes where it hangs over them, WP-FIT5: operator/kitFit.js fitHair's push, its bind pose's, after it)
+    const off = m.userData.hairFit?.off;
+    if (off && m.userData.hairFit.geo === g) for (let i = 0, e = Math.min(off.length, n * B.userData.perV * 3); i < e; i++) pos.array[i] += off[i];
     pos.needsUpdate = nrm.needsUpdate = side.needsUpdate = true;
     C.ver = P.version;
     C.n = n;

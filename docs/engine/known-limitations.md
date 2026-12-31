@@ -26,6 +26,18 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   - The baldric holds no sword of its own: a scabbard hangs at his left hip only when his kit carries a blade.
   - The seat's back panels are kept apart in the drape and the fit; the close rung's live cloth starts from that and is
     not held apart while it moves.
+- **Hair on the collar, kit with no garments** (FEAT-257, WP-FIT5; [hair on his clothes](people/clothes-and-kit.md#his-hair-on-his-clothes-his-kit-with-no-garments-wp-fit5)):
+  - The hair is laid on his garments where they are in the pose he had when it was fitted (in its bind pose through its
+    skin); as he moves far from it (arms raised, head bowed) a strand can go back into the cloth, and the close rung's
+    live cloth moving over it is not followed. A handful of vertices a figure stay in (where a strand meets two layers'
+    edges at once): at most 0.06 % of the long hair's, to 3.4 cm.
+  - The shells on his scalp, face and neck are not fitted: a full beard's shells on his neck lie under his collar (2 % of
+    them more than 1 cm in it), hidden by it.
+  - A fit costs 90-270 ms (node) the first time a long-haired figure in garments is near (again when his garments or
+    his hair change), not spread over frames.
+  - The pikeman's neck under his collar's back (9 vertices, to 1.3 cm, his small build's neck outside his ICT one there)
+    and the sniper's elbow in the smock's sleeve (15, to 0.6 cm) still come through as he stands.
+  - Jewellery is not kit: a neck pendant skinned to him under a painted uniform's collar lies in it.
 - **Marks on the face** (FEAT-476, WP-FACEMARKS; [marks on the face](people/weather-and-harm.md#marks-on-the-face)):
   - No move is an elbow or a head butt yet: the rules' `elbow` and `headButt` spots are used by a move named with them
     (none in ai/melee.js, ai/closeCombat.js or ai/martialArts.js today).
