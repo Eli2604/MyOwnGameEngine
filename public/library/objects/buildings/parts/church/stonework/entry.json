@@ -1,0 +1,184 @@
+{
+ "id": "buildings/parts/church/stonework",
+ "name": "Church stonework (drawn)",
+ "tags": [
+  "church",
+  "gothic",
+  "tracery",
+  "vault",
+  "stone"
+ ],
+ "source": "designed",
+ "created": 1798675200000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 1574008
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [
+  {
+   "name": "static:stone",
+   "color": "#ffffff",
+   "material": "ashlar",
+   "look": {
+    "name": "stone",
+    "kind": "stone",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "static:iron",
+   "color": "#ffffff",
+   "material": "steel",
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "static:rib",
+   "color": "#ffffff",
+   "material": "ashlar",
+   "look": {
+    "name": "stone",
+    "kind": "stone",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "static:vault",
+   "color": "#ffffff",
+   "material": "plaster",
+   "look": {
+    "name": "plaster",
+    "kind": "plaster",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "static:gold",
+   "color": "#d6aa48",
+   "material": "brass",
+   "look": {
+    "name": "gold",
+    "kind": "gold",
+    "color": "#d6aa48",
+    "draw": {
+     "color": "#d6aa48"
+    }
+   }
+  },
+  {
+   "name": "static:rosette",
+   "color": "#ffffff",
+   "material": "marble",
+   "look": {
+    "name": "stone",
+    "kind": "stone",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  }
+ ],
+ "kg": null,
+ "shape": null,
+ "category": "Buildings",
+ "rev": 1,
+ "savedAt": "2026-12-31T08:03:50.804Z",
+ "physics": {
+  "environment": "land",
+  "gravity": 0,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [],
+ "pieces": [
+  {
+   "id": "piece-static-stone",
+   "name": "static:stone",
+   "regions": [
+    0
+   ],
+   "material": "ashlar",
+   "tags": []
+  },
+  {
+   "id": "piece-static-iron",
+   "name": "static:iron",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-static-rib",
+   "name": "static:rib",
+   "regions": [
+    2
+   ],
+   "material": "ashlar",
+   "tags": []
+  },
+  {
+   "id": "piece-static-vault",
+   "name": "static:vault",
+   "regions": [
+    3
+   ],
+   "material": "plaster",
+   "tags": []
+  },
+  {
+   "id": "piece-static-gold",
+   "name": "static:gold",
+   "regions": [
+    4
+   ],
+   "material": "brass",
+   "tags": []
+  },
+  {
+   "id": "piece-static-rosette",
+   "name": "static:rosette",
+   "regions": [
+    5
+   ],
+   "material": "marble",
+   "tags": []
+  }
+ ]
+}

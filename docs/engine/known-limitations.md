@@ -1198,6 +1198,19 @@ creatures' zones have their own lines under [People](#people).
   draws it as a polar mesh whose rings are metres apart there, and the places stand on their own terrains and the
   patches over them (coastBake.js `coastLandPatches`), so it is not seen. (WP-AUDITPORT3)
 
+## The place drawings as library parts (FEAT-491, WP-PLACEPARTS1)
+
+- **The church's parts are made for its one drawing**: buildings/parts/church/* hold what render/church.js drew for the
+  spec in buildings/church's point `drawing` (the church has no parameters). A change to that spec (its windows,
+  vaults, beams) needs `node tools/authoring/makeChurchParts.mjs` again; the maker builds the old drawing from git at
+  its REV (scripts/creatureFigures/lib.mjs oldModule, as WP-L's render files), so a new kind of detail is added to a
+  copy of that code first. The painting of the glass and the sun through it still follow the spec (render/church.js
+  windowLayout). (WP-PLACEPARTS1)
+- **Within the model pipeline's quantisation**: the parts are optimised with their triangles in order (0.3 mm, 0.4°
+  from the code's at most), not to the bit; their normals are the drawing's own, not creased, so the Objects module
+  shows them as drawn until it welds and creases them on an edit. They have no detail ladder: the church is drawn
+  whole as before (its parts hide with their voxels). (WP-PLACEPARTS1)
+
 ## The page stages (FEAT-492, WP-PAGESCENES)
 
 - **A page stage is not an example scene**: creatures.html's and the clouds page's stages are files of their own

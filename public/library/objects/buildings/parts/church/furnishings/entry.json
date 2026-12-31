@@ -1,0 +1,293 @@
+{
+ "id": "buildings/parts/church/furnishings",
+ "name": "Church furnishings (drawn)",
+ "tags": [
+  "church",
+  "pew",
+  "altar",
+  "furniture"
+ ],
+ "source": "designed",
+ "created": 1798675200000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 48036
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [
+  {
+   "name": "pew0-1:pew",
+   "color": "#ffffff",
+   "material": "oak",
+   "look": {
+    "name": "varnish",
+    "kind": "varnish",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "pew01:pew",
+   "color": "#ffffff",
+   "material": "oak",
+   "look": {
+    "name": "varnish",
+    "kind": "varnish",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "pew1-1:pew",
+   "color": "#ffffff",
+   "material": "oak",
+   "look": {
+    "name": "varnish",
+    "kind": "varnish",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "pew11:pew",
+   "color": "#ffffff",
+   "material": "oak",
+   "look": {
+    "name": "varnish",
+    "kind": "varnish",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "pew2-1:pew",
+   "color": "#ffffff",
+   "material": "oak",
+   "look": {
+    "name": "varnish",
+    "kind": "varnish",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "pew21:pew",
+   "color": "#ffffff",
+   "material": "oak",
+   "look": {
+    "name": "varnish",
+    "kind": "varnish",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "altar:stone",
+   "color": "#ffffff",
+   "material": "ashlar",
+   "look": {
+    "name": "stone",
+    "kind": "stone",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "altar:rib",
+   "color": "#ffffff",
+   "material": "ashlar",
+   "look": {
+    "name": "stone",
+    "kind": "stone",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "altar:linen",
+   "color": "#ffffff",
+   "material": "cotton",
+   "look": {
+    "name": "fabric",
+    "kind": "fabric",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "altar:gold",
+   "color": "#d6aa48",
+   "material": "brass",
+   "look": {
+    "name": "gold",
+    "kind": "gold",
+    "color": "#d6aa48",
+    "draw": {
+     "color": "#d6aa48"
+    }
+   }
+  },
+  {
+   "name": "altar:wax",
+   "color": "#ebe2cb",
+   "material": "beeswax",
+   "look": {
+    "name": "organic",
+    "kind": "organic",
+    "color": "#ebe2cb",
+    "draw": {
+     "color": "#ebe2cb"
+    }
+   }
+  }
+ ],
+ "kg": null,
+ "shape": null,
+ "category": "Buildings",
+ "rev": 1,
+ "savedAt": "2026-12-31T08:03:50.840Z",
+ "physics": {
+  "environment": "land",
+  "gravity": 0,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [],
+ "pieces": [
+  {
+   "id": "piece-pew0-1-pew",
+   "name": "pew0-1:pew",
+   "regions": [
+    0
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-pew01-pew",
+   "name": "pew01:pew",
+   "regions": [
+    1
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-pew1-1-pew",
+   "name": "pew1-1:pew",
+   "regions": [
+    2
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-pew11-pew",
+   "name": "pew11:pew",
+   "regions": [
+    3
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-pew2-1-pew",
+   "name": "pew2-1:pew",
+   "regions": [
+    4
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-pew21-pew",
+   "name": "pew21:pew",
+   "regions": [
+    5
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-altar-stone",
+   "name": "altar:stone",
+   "regions": [
+    6
+   ],
+   "material": "ashlar",
+   "tags": []
+  },
+  {
+   "id": "piece-altar-rib",
+   "name": "altar:rib",
+   "regions": [
+    7
+   ],
+   "material": "ashlar",
+   "tags": []
+  },
+  {
+   "id": "piece-altar-linen",
+   "name": "altar:linen",
+   "regions": [
+    8
+   ],
+   "material": "cotton",
+   "tags": []
+  },
+  {
+   "id": "piece-altar-gold",
+   "name": "altar:gold",
+   "regions": [
+    9
+   ],
+   "material": "brass",
+   "tags": []
+  },
+  {
+   "id": "piece-altar-wax",
+   "name": "altar:wax",
+   "regions": [
+    10
+   ],
+   "material": "beeswax",
+   "tags": []
+  }
+ ]
+}
