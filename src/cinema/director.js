@@ -1,6 +1,6 @@
 import { setDrawbridge } from '../sim/castleCourt.js';
 /**
- * The director: puts the view's camera where a world camera (models/camera.js) is, with its lens
+ * The director: puts the view's camera where a world camera (library/models/camera.json) is, with its lens
  * and its look (render/cinePost.js), following and looking at what it is set to (cinema/aim.js),
  * and plays a sequence of a place's movie (its timeline of clips: cinema/timeline.js) in Play —
  * the UI hidden, the simulation running, the cameras cut and dissolved per the clips (at movie
@@ -32,7 +32,7 @@ import { ScriptPlayer } from './scriptPlayer.js';
 import { lookOf } from './filmLook.js';
 import { fail } from '../ui/dialogs.js';
 
-/** The effect values a key can carry (models/camera.js keyEffects). */
+/** The effect values a key can carry (library/models/camera.json keyEffects). */
 export const FX_KEYS = ['exposure', 'whiteBalance', 'tint', 'gradeAmount', 'grain', 'vignette', 'chromatic', 'distortion', 'bloom', 'streaks', 'shake'];
 
 const DEG = Math.PI / 180;
@@ -444,7 +444,7 @@ export class Director {
 
   /**
    * Play a scripted film (cinema/filmPlayer.js): its frame(dt) gives the camera each frame
-   * ({ pos, target, params (models/camera.js), black 0..1, cut }; null: it is over). The world runs
+   * ({ pos, target, params (library/models/camera.json), black 0..1, cut }; null: it is over). The world runs
    * as it is (Play); Esc stops it (onStop('script')).
    */
   playScript(script) {

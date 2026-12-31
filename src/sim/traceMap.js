@@ -328,6 +328,7 @@ const rnd = (s) => {
 /**
  * A figure's trace map (N texels a side per layer: TR_QUALITY). new TraceMap(N, coverage)
  *   .throwFluid(o) / .splat(layer, p, o) / .rain(mmh, wind, dt) / .wash(o) / .step(dt) / .clear()
+ *   .paint(layer, p, o) / .wipe(texels) / .keepDry(texels, dry)   a stain painted as it is (a face mark's blood), taken off, kept
  *   .encode(out)   into an RGBA8 texture (2N × 4N: left wet, mud, sand, stain; right the stain's colour and dryness)
  *   .regions()     folded per region (the masks' wet and mud; the stain's tint): what it leaves when freed
  *   .read(layer, p) a point's values; .stats() what is on him
@@ -388,11 +389,77 @@ export class TraceMap {
   splat(layer, p, o = {}) {
     const fl = FLUIDS[o.fluid] ?? FLUIDS.water;
     const k = Math.max(0, FK.indexOf(o.fluid ?? 'water'));
-    const L = this.L, N = L.N, NN = L.NN;
-    const rad = Math.max(0.004, o.radius ?? 0.03);
     const amt = Math.max(0, o.amount ?? 0.5);
     const col = o.colour ?? fl.col;
     const dry = Math.min(1, Math.max(0, o.dry ?? 0));
+    const n = this.spot(layer, p, Math.max(0.004, o.radius ?? 0.03), (g, d2) => {
+      const wgt = (1 - d2) * (0.65 + 0.35 * rnd(this.r));
+      this.deposit(g, fl, k, amt * wgt, col);
+      // (a mark painted on a map made after it: as dry as its age says, its liquid gone with it: FEAT-273, operator/hitMarksFig.js)
+      if (dry > 0) (this.Ag[g] = Math.max(this.Ag[g], dry)), (this.F[g] *= 1 - dry);
+    });
+    if (n) this.version++;
+    return n;
+  }
+  /**
+   * (FEAT-476 WP-FACEMARKS2) A stain painted as it is, not thrown: at a bind-pose point within radius (m), its amount at the
+   * middle stain (0..1, falling off to the edge; a texel already more stained kept), colour (sRGB), how dry (0..1: its gloss
+   * and shade in the skin, operator/skinShader.js trStain), a little liquid to run on (flow), the fluid's kind. A face mark's
+   * blood (operator/faceMarksFig.js): the streak of a nosebleed as strong as it is, whatever the map's texel. out: the
+   * texels' indices pushed (to keep or wipe them). → texels written.
+   */
+  paint(layer, p, o = {}) {
+    const fl = FLUIDS[o.fluid] ?? FLUIDS.blood;
+    const k = Math.max(0, FK.indexOf(o.fluid ?? 'blood'));
+    const col = o.colour ?? fl.col ?? [0.5, 0.5, 0.5];
+    const S0 = clamp01(o.stain ?? 0.8), dry = clamp01(o.dry ?? 0), flow = Math.max(0, o.flow ?? 0);
+    const n = this.spot(layer, p, Math.max(0.002, o.radius ?? 0.005), (g, d2) => {
+      const w = 1 - d2, v = S0 * w * (0.85 + 0.15 * rnd(this.r));
+      if (v > this.St[g]) {
+        this.mixCol(g, col, v - this.St[g]);
+        this.St[g] = v;
+        this.Ag[g] = dry;
+      }
+      if (flow > 0) this.F[g] = Math.min(2, this.F[g] + flow * w);
+      this.Fk[g] = k;
+      this.touch(g);
+      o.out?.push(g);
+    });
+    if (n) this.version++;
+    return n;
+  }
+  /** (FEAT-476 WP-FACEMARKS2) Texels' stain and liquid taken off (a face mark's blood painted again: operator/faceMarksFig.js). → how many. */
+  wipe(list) {
+    let n = 0;
+    for (const g of list ?? []) {
+      if (!(this.St[g] > 0 || this.F[g] > 0)) continue;
+      this.St[g] = this.F[g] = 0;
+      this.touch(g);
+      n++;
+    }
+    if (n) this.version++;
+    return n;
+  }
+  /** (FEAT-476 WP-FACEMARKS2) Texels' stain kept as dry as dry (0..1: a face mark's blood at its stage, not the map's own drying). → how many changed. */
+  keepDry(list, dry) {
+    let n = 0;
+    const d = clamp01(dry);
+    for (const g of list ?? []) {
+      if (!(this.St[g] > 0) || Math.abs(this.Ag[g] - d) < 0.004) continue;
+      this.Ag[g] = d;
+      this.touch(g);
+      n++;
+    }
+    if (n) this.version++;
+    return n;
+  }
+  /**
+   * (splat's, paint's) Each texel of a layer within rad (m) of a bind-pose point, in every region's tile the spot reaches
+   * (the regions' edges agree whichever the shader reads; never smaller than a texel: a small map still takes the drop
+   * where it fell): fn(g, d2), d2 its distance's square over the radius's (< 1). → texels.
+   */
+  spot(layer, p, rad, fn) {
+    const L = this.L, N = L.N, NN = L.NN;
     let n = 0;
     for (let r = 0; r < NR; r++) {
       if (regionDist(p, r) > rad + 0.025) continue;
@@ -400,7 +467,6 @@ export class TraceMap {
       const [u0, v0] = chartOf(p, r);
       const [x0, y0, w, h] = L.tex[r];
       const mu = 2 * Math.PI * C.r * C.span, mv = C.L;
-      // (never smaller than a texel: a small map still takes the drop where it fell)
       const ru = Math.max(rad, (0.75 * mu) / w), rv = Math.max(rad, (0.75 * mv) / h);
       const rx = Math.ceil((ru / mu) * w) + 1, ry = Math.ceil((rv / mv) * h) + 1;
       const cx = u0 * w - 0.5, cy = v0 * h - 0.5;
@@ -417,15 +483,11 @@ export class TraceMap {
           if (d2 >= 1) continue;
           const t = (y0 + iy) * N + x0 + ix, g = layer * NN + t;
           if (!L.mask[g]) continue;
-          const wgt = (1 - d2) * (0.65 + 0.35 * rnd(this.r));
-          this.deposit(g, fl, k, amt * wgt, col);
-          // (a mark painted on a map made after it: as dry as its age says, its liquid gone with it: FEAT-273, operator/hitMarksFig.js)
-          if (dry > 0) (this.Ag[g] = Math.max(this.Ag[g], dry)), (this.F[g] *= 1 - dry);
+          fn(g, d2);
           n++;
         }
       }
     }
-    if (n) this.version++;
     return n;
   }
   /** What lands on a texel: its liquid, mud, sand; water washes what is there. */
@@ -575,6 +637,29 @@ export class TraceMap {
     }
     this.version++;
   }
+  /**
+   * (FEAT-476) A spot's stain and liquid taken off by k (0..1) within radius (m) of a bind-pose point, on one layer of its
+   * region's tile (a face mark's blood faded or wiped: operator/faceMarksFig.js). → the texels changed.
+   */
+  fade(p, radius = 0.01, k = 1, layer = 0) {
+    const L = this.L, NN = L.NN, r = regionAt(p);
+    if (r < 0 || !(k > 0)) return 0;
+    const [u, v] = chartOf(p, r), q = chartPoint(r, u, v).p, R2 = radius * radius;
+    let n = 0;
+    for (let t = 0; t < NN; t++) {
+      const g = layer * NN + t;
+      if (L.reg[g] !== r || !L.mask[g]) continue;
+      const dx = L.P[t * 3] - q[0], dy = L.P[t * 3 + 1] - q[1], dz = L.P[t * 3 + 2] - q[2];
+      if (dx * dx + dy * dy + dz * dz > R2 || !(this.St[g] > 0 || this.F[g] > 0)) continue;
+      this.St[g] *= 1 - k;
+      this.F[g] *= 1 - k;
+      if (this.St[g] < 1e-3) this.St[g] = 0;
+      this.touch(g);
+      n++;
+    }
+    if (n) this.version++;
+    return n;
+  }
   /** A texel's height (the bind pose's y; an object's surface: along its up). */
   heightOf(t) {
     return this.L.P[t * 3 + 1];
@@ -614,6 +699,8 @@ export class TraceMap {
     for (const g of this.act) this.on[g] = 0;
     this.act.length = 0;
     this.drips.length = 0;
+    // (FEAT-476: a face mark's blood painted again on the clean map: operator/faceMarksFig.js)
+    this.faceBlood = null;
     this.version++;
   }
 

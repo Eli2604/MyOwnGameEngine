@@ -145,7 +145,7 @@ export const SCENARIO_ALIASES = {
   railway: { scenario: 'portCity', zone: 'railway' },
   city2: { scenario: 'portCity', zone: 'city2' },
   eastgate: { scenario: 'portCity', zone: 'city2' },
-  // the climbing gym in the city (PLAN3 DR, models/climbGym.js; the Crag that was a scene of its own):
+  // the climbing gym in the city (PLAN3 DR, library/models/climbGym.json; the Crag that was a scene of its own):
   // inside, on a busy evening (its own clock), from the lobby over the bouldering hall; walking in by the door
   crag: { scenario: 'portCity', zone: 'climbGym' },
   climbGym: { scenario: 'portCity', zone: 'climbGym' },

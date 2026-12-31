@@ -36,7 +36,7 @@
  *                                                    WP-PORTDECK); run again it changes nothing
  */
 import { Building, bakeBuilding } from '../../src/models/buildingDesign.js';
-import { shipStowage, FT40, CH, LINE_LOOKS } from '../../src/models/port.js';
+import { shipStowage, FT40, CH, LINE_LOOKS } from '../../src/world/transport/port/containers.js';
 import { writeObject } from '../../scripts/devObjects.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { mulberry32 } from '../../src/sim/rng.js';

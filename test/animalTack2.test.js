@@ -90,7 +90,8 @@ test('FEAT-465: a knight\'s old barded horse wears the kit\'s saddle, bridle, re
   // (its own gear's cloth kept: a caparison)
   assert.deepEqual(tackWorn({ ...old, gear: { cloth: 'caparison' } }).map((t) => t.key), ['saddle', 'bridle', 'reins', 'caparison']);
   // (the cavalry's horses: barding, or a caparison)
-  return import('../src/models/cavalry.js').then(({ default: cav }) => {
+  return import('../src/models/fileModel.js').then(({ fileModel }) => {
+    const cav = fileModel('cavalry');
     const a = cav.build({ kind: 'knights', count: 2 }).animals;
     assert.equal(a[0].tack, 'barding');
     assert.ok(tackWorn(a[0]).some((t) => t.key === 'barding'));

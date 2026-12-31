@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { wornParts, onWornReady } from '../operator/wornObjects.js';
 import { TACK, tackKind, tackWorn, tackHeraldry } from '../sim/animalTack.js';
-import { BREEDS } from '../models/dog.js';
+import { BREEDS } from '../files/creatures.js';
 import { matUnique } from './materials.js';
 import { FUR_WIND } from './furShade.js';
 

@@ -86,7 +86,7 @@ description of itself, and when you come close it gets a small world of its own 
   pool forms, wax runs down the side and sets. The nearest one within 1.2 m goes finer again (5 mm), its wax and flame
   carried over (resampled);
 - **a wall torch** (within 2.5 m): its head at 1 cm, rags soaked in pitch burning as many wicks at once
-  (models/torch.js), the pitch running and dripping; ~1–2 kW, as the coarse torch;
+  (library/models/torch.json), the pitch running and dripping; ~1–2 kW, as the coarse torch;
 - **a campfire that burns** (within ~8 m): its logs, kindling and stone ring at a few cm (coarser for a big bonfire:
   at most 100k voxels), started from the coarse fire as it is and burning on in detail, with flames of its own; the
   coarse pile and its flames are not drawn meanwhile.

@@ -3,7 +3,7 @@ import { explode } from './explosions.js';
 import { groundTop } from './groundContact.js';
 import { laserCut } from './laserCutter.js';
 import { emitSound } from '../ai/perception.js';
-import { portraitStep } from '../models/portrait.js';
+import { portraitStep } from './portrait.js';
 import { jumpIn, caveDive } from './cenote.js';
 import { bowTimes, nockWorld } from '../ai/archery.js';
 import { gearMunition } from '../ai/gearRigs.js';
@@ -168,7 +168,7 @@ export function stepActors(sim, dt) {
     if (e.kit && !e.kitGiven) applyKit(e);
     R.home ??= e.p.slice();
     R.yaw0 ??= e.yaw ?? 0;
-    // (a sitter for his portrait: his facing, expressions in turn, his lines: models/portrait.js, PLAN3 ET)
+    // (a sitter for his portrait: his facing, expressions in turn, his lines: library/models/portrait.json, PLAN3 ET)
     if (R.act === 'pose') {
       portraitStep(w, e, t - (R.delay ?? 0));
       continue;

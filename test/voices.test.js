@@ -177,7 +177,7 @@ test('saved with the agent: the library, a squad placed, a scene file read back;
   assert.deepEqual(back.scene.objects[0].params.men[1].voice, { sex: 0.1, rough: 0.6 }, 'in the squad');
   assert.deepEqual(normalizeAgent(back.library.agents[0]).voice, { sex: 0.1, rough: 0.6 }, 'in the library');
   // placed: each man his voice, the two apart
-  const built = (await import('../src/models/squad.js')).default.build({ ...node.params });
+  const built = (await import('../src/models/fileModel.js')).fileModel('squad').build({ ...node.params });
   const [m1, m2] = built.enemies;
   assert.deepEqual(m1.voice, { sex: 0.1, rough: 0.6 });
   assert.notEqual(voiceOf(m1).pitch, voiceOf(m2).pitch);

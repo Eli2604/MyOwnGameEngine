@@ -1,4 +1,4 @@
-import { FT40, CH, CW, LINE_COLOURS, shipStowage } from '../../../models/port.js';
+import { FT40, CH, CW, LINE_COLOURS, shipStowage } from './containers.js';
 import { mulberry32 } from '../../../sim/rng.js';
 import { rigOf, builtinRigFile } from '../../../rig/rigFiles.js';
 import { tuningOf } from '../../../rig/rigTuning.js';
@@ -55,8 +55,8 @@ import DISPATCH_RULES from '../../../files/rules/dispatch.json' with { type: 'js
 /**
  * The machines are their rig files' (public/examples/rigs/cranes.rig.json: the 📦 objects machines/harbour/sts-crane and
  * machines/harbour/straddle-carrier): a crane's joints (the gantry x, the trolley tz, the hoist ys, each with its motion) and
- * its machine values (its `tuning`, the same numbers the crane's shape and the editor's parameters read: models/port.js
- * stsCrane); the carrier's. The scheduler moves a crane by its joints (doOp: an op names the joint's drive),
+ * its machine values (its `tuning`, the same numbers the crane's shape and the editor's parameters read: once
+ * models/port.js stsCrane's); the carrier's. The scheduler moves a crane by its joints (doOp: an op names the joint's drive),
  * render/terminal.js poses each by the same joints.
  */
 const CRANE_RIG = rigOf('cranes', 'stsCrane');

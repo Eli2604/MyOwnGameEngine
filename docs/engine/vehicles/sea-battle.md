@@ -12,7 +12,7 @@ render/frigateSail.js, render/frigateCrew.js.
 ## Where it happens
 
 `?scenario=seaBattle`: a Spanish and a British frigate cruising on opposite courses a mile apart in the
-open sea (a small place, only the sea, models/openSea.js, built in well under a second). In the Fantasy
+open sea (a small place, only the sea, library/models/openSea.json, built in well under a second). In the Fantasy
 world a British frigate cruises in from the west (`scene.shipRoutes`) to the Spaniard at her berth in the
 bay; they sight each other some twenty minutes on. A follow camera can watch the fight
 (render/followShips.js, main.js `shipCam`).

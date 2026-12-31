@@ -1,0 +1,77 @@
+{
+  "about": "The ready-made scanned objects (FEAT-200 WP-MODELFILES4B; were models/scannedProp.js ASSETS, read by library/models/scannedProp.json): key: id (Poly Haven), mat (material), kg, size (m: x, z, height), by (credit); density: kg/m³ of the materials (how much of its outline the material fills).",
+  "assets": {
+    "throne": {
+      "id": "WoodenChair_01",
+      "mat": "oak",
+      "kg": 30,
+      "size": [
+        0.69,
+        0.66,
+        2.27
+      ],
+      "by": "Jake Mobley"
+    },
+    "vase": {
+      "id": "brass_vase_02",
+      "mat": "brass",
+      "kg": 1.2,
+      "size": [
+        0.21,
+        0.21,
+        0.53
+      ],
+      "by": "Rico Cilliers"
+    },
+    "bench": {
+      "id": "painted_wooden_bench",
+      "mat": "wood",
+      "kg": 12,
+      "size": [
+        1.16,
+        0.5,
+        0.89
+      ],
+      "by": "Kirill Sannikov"
+    },
+    "drum": {
+      "id": "Barrel_01",
+      "mat": "steel",
+      "kg": 18,
+      "size": [
+        0.56,
+        0.56,
+        0.88
+      ],
+      "by": "Jorge Camacho"
+    },
+    "jerrycan": {
+      "id": "metal_jerrycan",
+      "mat": "steel",
+      "kg": 4,
+      "size": [
+        0.35,
+        0.17,
+        0.46
+      ],
+      "by": "Sean Buckley"
+    },
+    "table": {
+      "id": "WoodenTable_01",
+      "mat": "wood",
+      "kg": 25,
+      "size": [
+        1.8,
+        0.66,
+        0.55
+      ],
+      "by": "Ethan Place"
+    }
+  },
+  "density": {
+    "oak": 750,
+    "wood": 500,
+    "brass": 8500,
+    "steel": 7850
+  }
+}

@@ -242,7 +242,7 @@ for what does not fly. rig/rigBench.js `stepWash` draws the puffs in its sprite 
 for a readout. The helicopter's rotor is not a wing (no `span`): no wash on the stage.
 
 **A bird standing in on the Rig** (rig/birdFlyer.js, WP-WASH4): an animal of the library whose species is a bird
-(a gull, a crow, an eagle, a pigeon, a songbird, …: models/animal.js `kind: 'bird'`) playing one of its air clips
+(a gull, a crow, an eagle, a pigeon, a songbird, …: public/library/models/animal.json `kind: 'bird'`) playing one of its air clips
 (rig/standIn.js `birdAirAct`: fly, wingbeat, take off, land, glide, soar; held or on the ground none) has a
 wash-only flyer adapter (`T.washFlyer`, not `T.flyer`: the stage's flight by the environment stays the rig files'
 flyers'): its mass and span its species' at its size (sim/animals.js `birdWing`), its lift's share as the world's

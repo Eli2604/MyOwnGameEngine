@@ -1,0 +1,87 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "statue",
+ "label": "Statue (scanned, stone)",
+ "about": "A stone statue from a photo scan (CC0, Poly Haven: \"gothic_statue\" by Benny Weimer). Simulated as voxels of sandstone filling its shape (its library object's `solid`: public/library/objects/scans/gothic-statue/entry.json, the scan's solid shape as cells, laid by models/recordModel.js solidBoxes): it takes heat and soot, cracks and spalls in a fire, and blasts break pieces off it, the rest falling if nothing holds it up; its lowest layer stands on the floor. Its voxels are hidden and render/statue.js draws the scan over them, losing the pieces that are gone.",
+ "shape": {
+  "kind": "records",
+  "note": "No voxels: what it makes is what its hooks emit (WP-MODELFILES4B)."
+ },
+ "params": {
+  "shape": {
+   "value": "gothic",
+   "options": [
+    "gothic"
+   ],
+   "label": "Statue"
+  },
+  "scale": {
+   "value": 0.85,
+   "min": 0.3,
+   "max": 2,
+   "step": 0.05,
+   "label": "Scale"
+  }
+ },
+ "hooks": {
+  "let": {
+   "S": {
+    "@key": "$shape",
+    "from": {
+     "gothic": {
+      "file": "scans/gothic-statue",
+      "polyhaven": "gothic_statue"
+     }
+    },
+    "else": {
+     "file": "scans/gothic-statue",
+     "polyhaven": "gothic_statue"
+    }
+   },
+   "boxes": {
+    "@make": "solidBoxes",
+    "args": [
+     "$S.file",
+     "$scale",
+     "sandstone",
+     [
+      0.62,
+      0.58,
+      0.5
+     ]
+    ]
+   }
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "value": {
+     "@or": [
+      "$boxes"
+     ],
+     "else": []
+    }
+   },
+   {
+    "into": "props",
+    "when": {
+     "truthy": "$boxes"
+    },
+    "value": [
+     {
+      "type": "statueMesh",
+      "polyhaven": "$S.polyhaven",
+      "material": "sandstone",
+      "p": [
+       0,
+       0,
+       0
+      ],
+      "scale": "$scale"
+     }
+    ]
+   }
+  ]
+ }
+}

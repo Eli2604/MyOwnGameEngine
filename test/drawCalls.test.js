@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { buildAnimal, mergeCreature, poseAnimal, AnimalRenderer, animalLod, SHELL_LOD } from '../src/render/animals.js';
 import { shellsAt } from '../src/render/furClose.js';
 import { creatureFaceLod } from '../src/render/creatureFace.js';
-import { SPECIES } from '../src/models/animal.js';
+import { SPECIES } from '../src/files/creatures.js';
 
 const drawn = (root) => {
   let n = 0;
@@ -112,7 +112,7 @@ test('the animals drawn: one figure for every animal of the world in sight, fewe
 
 test('a working dog merged as the animals are: its fur one draw, its parts where they were', async () => {
   const { buildDog, DogRenderer } = await import('../src/render/dogs.js');
-  const { BREEDS } = await import('../src/models/dog.js');
+  const { BREEDS } = await import('../src/files/creatures.js');
   for (const breed of Object.keys(BREEDS)) {
     const F = buildDog(breed, 1);
     const before = drawn(F.root);

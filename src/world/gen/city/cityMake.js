@@ -4,7 +4,7 @@ import { streetsData } from '../../../models/cityStreets.js';
 import { cityBuildingFileId } from '../../../models/cityBuildingDesign.js';
 import { buildingRig } from '../../../models/buildingFile.js';
 import { floorBand } from '../../../models/cityBuilding.js';
-import { GYM_SIZE } from '../../../models/climbGym.js';
+import { GYM_SIZE } from '../../../sim/climbGymLayout.js';
 import { liftPlaces } from '../../../models/composite.js';
 import { bakeCityZone, unbakeCityZone } from './cityBake.js';
 
@@ -23,7 +23,7 @@ import { bakeCityZone, unbakeCityZone } from './cityBake.js';
  *                       ({ key: place }, each with `within` and `box`)
  *
  * The zone's city: its seed, size, station and centre its streets' params; its insides' keys its buildings' doors'
- * (`city-`, `eastgate-`); what stands on a car park (the climbing gym: models/climbGym.js GYM_SIZE) its bays left out
+ * (`city-`, `eastgate-`); what stands on a car park (the climbing gym: sim/climbGymLayout.js GYM_SIZE) its bays left out
  * and a block its people go round (`extraBlocks`: src/world/life/crowd.js), as the Port city's builder did.
  */
 const GENERATED = new Set(['cityStreets', 'tree', 'cityBuilding']);

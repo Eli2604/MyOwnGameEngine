@@ -12,14 +12,14 @@ import { loadSpeciesPresets, builtinGroomPresets, coatEntryId } from '../src/sim
 import { coatCardGeometry, coatCardMaterial, regionsByBone, buildBeastCards, buildMergedCards, setCoatCards, creatureRegions, CoatCardRung, MAX_COAT_CARDS, coatsRead } from '../src/render/coatCards.js';
 import { buildAnimal, mergeCreature, AnimalRenderer } from '../src/render/animals.js';
 import { buildDog } from '../src/render/dogs.js';
-import { SPECIES, COATS } from '../src/models/animal.js';
-import { BREEDS } from '../src/models/dog.js';
+import { SPECIES, COATS } from '../src/files/creatures.js';
+import { BREEDS } from '../src/files/creatures.js';
 import { QUALITY_LEVELS } from '../src/render/quality.js';
 
 await loadSpeciesPresets();
 const P = builtinGroomPresets();
 const entryOf = (sp) => JSON.parse(readFileSync(new URL(`../public/library/objects/${coatEntryId(sp)}/entry.json`, import.meta.url), 'utf8'));
-// the furred species (models/animal.js, the dogs, the apes and monkeys) and the bare one
+// the furred species (library/models/animal.json, the dogs, the apes and monkeys) and the bare one
 const FURRED = ['dog', 'deer', 'cattle', 'sheep', 'boar', 'fox', 'horse', 'cat', 'tiger', 'lion', 'leopard', 'squirrel', 'rabbit', 'mouse', 'gorilla', 'chimpanzee', 'macaque', 'capuchin', 'langur'];
 const BARE = ['elephant'];
 const bareBelow = COAT_RULES.card.minLen;
@@ -40,7 +40,7 @@ test('every furred species has a coat in its entry, varied by region; the bare o
       assert.ok(new Set(Object.values(R).map((r) => r.root)).size > 1 || new Set(Object.values(R).map((r) => r.tip)).size > 1, `${sp}/${c.coat}: colours by region`);
     }
   }
-  // the dogs: every breed a coat (models/dog.js BREEDS); the markings by region (a shepherd's saddle, a wolf's tips)
+  // the dogs: every breed a coat (library/models/dog.json BREEDS); the markings by region (a shepherd's saddle, a wolf's tips)
   for (const b of Object.keys(BREEDS)) assert.ok(P[`dog/${b}`], `dog/${b}`);
   assert.equal(P['dog/shepherd'].groom.regions.trunk.pattern, 'saddle');
   assert.equal(P['dog/wolf'].groom.regions.trunk.pattern, 'tipped');

@@ -4,7 +4,7 @@
   "g": 9.81,
   "every": 0.1,
   "kinds": {
-    "_": "span (m at its k = 1, x k): the wing disc's diameter of the flyers with a rig file's flight block (their mass is the file's); a bird's span and mass are its species' (models/animal.js SPECIES)",
+    "_": "span (m at its k = 1, x k): the wing disc's diameter of the flyers with a rig file's flight block (their mass is the file's); a bird's span and mass are its species' (library/models/animal.json SPECIES)",
     "dragon": { "span": 11 },
     "phoenix": { "span": 2.4 }
   },

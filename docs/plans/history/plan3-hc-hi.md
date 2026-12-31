@@ -156,7 +156,7 @@ code is generic script actions. [Features plan](features-plan.md): FEAT-205 in p
   without grooms/), read by sim/groomPresets.js.
 
 **Left**: the flag checks in assistantScripts.js and sceneFile.js; the library's agents, groups and stories examples
-still generated from code; the world's land as data (`LANDS`, models/fantasyIsland.js: FEAT-205 (c), E); the sub's
+still generated from code; the world's land as data (`LANDS`, tools/authoring/lands/dragonIsle.js: FEAT-205 (c), E); the sub's
 and the frigate's layouts ((e)(3)); the Port city places' frames both in coast.json and in the scene's zones (the
 city's height 29 there, 32 in coast.json); page scenes (camp.html, editor/camp/stage.js: G).
 

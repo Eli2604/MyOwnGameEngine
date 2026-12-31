@@ -5,7 +5,7 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { trackHooves, beastFoot, marksOf } from '../src/sim/groundMarks.js';
 import { hoofSteps, hoofFeetOf, HOOF_LEGS, contactOn } from '../src/sim/hoofGait.js';
 import { gaitOf } from '../src/sim/animals.js';
-import { SPECIES, footOfSpecies } from '../src/models/animal.js';
+import { SPECIES, footOfSpecies } from '../src/files/creatures.js';
 import { buildBeast, beastFiguresReady } from '../src/render/beasts.js';
 import { poseAnimal } from '../src/render/animals.js';
 import { beastFeet } from '../scripts/beastFeet.mjs';

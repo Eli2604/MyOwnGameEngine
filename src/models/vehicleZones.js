@@ -19,7 +19,7 @@
 
 /** Length (x), height (y) and width (z) of each vehicle as the tables are drawn for. */
 export const VEHICLE_DIMS = {
-  car: [4.2, 1.45, 1.8], // models/car.js defaults
+  car: [4.2, 1.45, 1.8], // library/models/car.json defaults
   jet: [17.4, 4.5, 11.2], // render/jetMesh.js
   boat: [4.8, 1.4, 1.84], // rig/vehicleMeshes.js (the size of the island's boat)
   rowBoat: [4.3, 0.76, 1.45], // models/rowBoat.js defaults: its waterline (at rest, empty) at y = 0, the keel 8 cm under it

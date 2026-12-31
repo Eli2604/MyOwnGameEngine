@@ -1,4 +1,6 @@
-import car from './car.js';
+import { fileModel } from './fileModel.js';
+// (the car: its model file, public/library/models/car.json, WP-MODELFILES6A)
+const car = fileModel('car');
 
 /**
  * A rocket launcher truck (PLAN2 I: after the HIMARS class, a 6×6 truck carrying one launcher pod

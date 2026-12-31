@@ -7,7 +7,7 @@ import { driveSquad } from '../src/ai/groupFlowPlay.js';
 import { flowHost } from '../src/sim/flowHost.js';
 import { stepGroupFlows, groupFlowsOf } from '../src/sim/groupFlows.js';
 import { GROUP_PRESETS, groupParams, normalizeGroup } from '../src/ai/groups.js';
-import { expandGroup } from '../src/models/agentGroup.js';
+import { expandGroup } from '../src/models/groupExpand.js';
 import RULES from '../src/files/rules/groupFlow.json' with { type: 'json' };
 
 /**
@@ -227,11 +227,11 @@ test('the squad\'s retreat is put to its graph: taken only where the graph has t
 
 /* ---------------- the layering, the numbers ---------------- */
 
-test('sim/groupFlows.js imports only from files/ and sim/; models/agentGroup.js loads the squad driver; the numbers in groupFlow.json', () => {
+test('sim/groupFlows.js imports only from files/ and sim/; models/groupExpand.js loads the squad driver; the numbers in groupFlow.json', () => {
   const imp = [...src('sim/groupFlows.js').matchAll(/from '([^']+)'/g)].map((m) => m[1]);
   assert.ok(imp.length);
   for (const p of imp) assert.ok(p.startsWith('./') || p.startsWith('../files/'), p);
-  assert.match(src('models/agentGroup.js'), /import '\.\.\/ai\/groupFlowPlay\.js'/);
+  assert.match(src('models/groupExpand.js'), /import '\.\.\/ai\/groupFlowPlay\.js'/);
   assert.match(src('sim/simulation.js'), /stepGroupFlows\(this, dt\)/);
   for (const k of ['every', 'thingRange', 'maxThings', 'fireRange', 'eye', 'noiseLoud', 'fleeCalm', 'searchFor', 'retreatStage', 'arrive']) assert.ok(P[k] !== undefined, k);
   assert.ok(flowFromBehaviour({}).stages.length === 1);

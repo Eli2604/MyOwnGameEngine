@@ -1,5 +1,5 @@
 import { applyMelee } from '../ai/melee.js';
-import { SPECIES } from '../models/animal.js';
+import { SPECIES } from '../files/creatures.js';
 
 /**
  * Solid bodies (PLAN3 DX, "one engine": the bodies). Every man (a guard, a squad's soldier, a knight,

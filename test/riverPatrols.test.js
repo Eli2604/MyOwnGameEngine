@@ -4,7 +4,7 @@ import { parsePath, formatPath, drawnPatrol, holdAt, nextClock } from '../src/ai
 import { SCENARIOS, resolveScenario, openScenario } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { deriveWeather } from '../src/sim/weather.js';
-import { GREAT_FOREST, riverZ, dragonIsleHeight } from '../src/models/fantasyIsland.js';
+import { GREAT_FOREST, riverZ, dragonIsleHeight } from '../tools/authoring/lands/dragonIsle.js';
 import { RIVER_CAMP, RIVER_PATROLS } from './fantasyFrame.mjs';
 import { readPath, writePath } from '../src/editor/patrolPanel.js';
 

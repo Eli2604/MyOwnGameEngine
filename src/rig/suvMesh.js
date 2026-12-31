@@ -11,7 +11,7 @@ export const SUV_OBJECT = RIG.object;
 drawsFrom(SUV_OBJECT);
 
 /*
- * The luxury SUV (models/suv.js), after the third-generation Cayenne's proportions and design cues (4.92 × 1.98 × 1.70 m,
+ * The luxury SUV (library/models/suv.json), after the third-generation Cayenne's proportions and design cues (4.92 × 1.98 × 1.70 m,
  * 2.90 m wheelbase), without badges or brand marks: its lofted body's profile (BODY: the bonnet, the beltline, the sill,
  * the half-width, the glasshouse; the seats and the ragdoll's car fit by it) and its mesh from its file (buildSuvMesh).
  */

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { ClipSim, CLIP } from '../sim/hairClippings.js';
-import { pushAll } from './hairChains.js';
+import { ClipSim, CLIP, fitCollider, clusterPoints } from '../sim/hairClippings.js';
+import { pushAll, movedColliderInto } from './hairChains.js';
 
 /**
  * The cut hair falling off a man as it is shaved or cut (WP-BARBER, FEAT-419; the user's answer 668, 2026-12-30). The Rig's
@@ -23,8 +23,15 @@ import { pushAll } from './hairChains.js';
  *                          strength (doubled, at most 1) at random under the brush, coloured as the coat there)
  *   tick(dt)               stepped and drawn (each frame it is drawn: its onBeforeRender)
  *   lines, count, dispose()
- * fig: a man's figure, or any { group } (a creature's root: then no colliders, only its floor); floor: the floor's height in
- * its group's frame (the rules' by default: his feet).
+ * fig: a man's figure, or any { group } (a creature's root: then no colliders of his, only its floor); floor: the floor's height in
+ * its group's frame (the rules' by default: his feet); body (WP-APEFUR, FEAT-377): () → the creature's meshes (skinned, or a
+ * boneless one: the dog head), its clippings kept off them (bodyColliders: they rest on its back, are pushed out of it where they
+ * are sprayed inside), made when the first clipping falls and again when its meshes change (another level of detail).
+ *
+ *   bodyColliders(meshes, group, C) → { cols (in group's frame, as posed now), update() (moved with its bones), key } | null:
+ *     each bone of a skinned mesh one rounded box round the vertices it carries most (sim/hairClippings.js fitCollider, in its
+ *     pose then), moved each frame by its bone since; a boneless mesh C.clusters of them (clusterPoints), moved with the mesh.
+ *     Numbers: barber.json clippings.coat.collide.
  */
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _c = new THREE.Color();
 const GRID = new WeakMap();
@@ -63,10 +70,89 @@ export function hairMeshes(H) {
   return [...S].filter((m) => m?.isMesh && m.visible && m.geometry?.attributes?.position);
 }
 
+const _m = new THREE.Matrix4(), _gi = new THREE.Matrix4(), _p = new THREE.Vector3();
+/** A part's matrix into the group's frame now: a bone's (as the skinning places it) or the mesh's own. */
+function partMatrix(part, Gi, out) {
+  const m = part.mesh;
+  if (part.bone) out.multiplyMatrices(m.matrixWorld, m.bindMatrixInverse).multiply(part.bone.matrixWorld);
+  else out.copy(m.matrixWorld);
+  return out.premultiply(Gi);
+}
+export function bodyColliders(meshes, group, C = CLIP.coat?.collide) {
+  if (!group || !C) return null;
+  const list = (meshes ?? []).filter((m) => m?.isMesh && m.geometry?.attributes?.position);
+  if (!list.length) return null;
+  group.updateMatrixWorld(true);
+  const Gi = new THREE.Matrix4().copy(group.matrixWorld).invert();
+  const parts = new Map();
+  const maxP = Math.max(8, C.maxPoints ?? 400);
+  for (const m of list) {
+    m.updateMatrixWorld(true);
+    const P = m.geometry.attributes.position, n = P.count;
+    const SI = m.isSkinnedMesh && m.skeleton ? m.geometry.attributes.skinIndex : null, SW = SI ? m.geometry.attributes.skinWeight : null;
+    if (SI && SW) {
+      const bones = m.skeleton.bones, inv = m.skeleton.boneInverses;
+      const own = new Int32Array(n), cnt = new Map();
+      for (let i = 0; i < n; i++) {
+        let j = SI.getX(i), w = SW.getX(i);
+        for (const [a, b] of [[SI.getY(i), SW.getY(i)], [SI.getZ(i), SW.getZ(i)], [SI.getW(i), SW.getW(i)]]) if (b > w) (j = a), (w = b);
+        own[i] = j;
+        cnt.set(j, (cnt.get(j) ?? 0) + 1);
+      }
+      const seen = new Map();
+      for (let i = 0; i < n; i++) {
+        const j = own[i], bone = bones[j];
+        if (!bone || !inv[j]) continue;
+        const k = seen.get(j) ?? 0;
+        seen.set(j, k + 1);
+        if (k % Math.ceil(cnt.get(j) / maxP)) continue;
+        let part = parts.get(bone);
+        if (!part) parts.set(bone, (part = { bone, mesh: m, pts: [], T: partMatrix({ bone, mesh: m }, Gi, new THREE.Matrix4()) }));
+        // (its bind point in the bone's frame, then where the bone puts it now: in the group's frame)
+        _p.fromBufferAttribute(P, i).applyMatrix4(m.bindMatrix).applyMatrix4(inv[j]).applyMatrix4(part.T);
+        part.pts.push(_p.x, _p.y, _p.z);
+      }
+    } else {
+      const T = partMatrix({ mesh: m }, Gi, new THREE.Matrix4());
+      const k = Math.max(1, C.clusters ?? 6), step = Math.max(1, Math.ceil(n / (maxP * k)));
+      const pts = [];
+      for (let i = 0; i < n; i += step) (_p.fromBufferAttribute(P, i).applyMatrix4(T)), pts.push(_p.x, _p.y, _p.z);
+      clusterPoints(pts, k).forEach((c, q) => parts.set(`${m.uuid}|${q}`, { bone: null, mesh: m, pts: c, T }));
+    }
+  }
+  const items = [];
+  for (const part of parts.values()) {
+    const c0 = fitCollider(part.pts, C);
+    if (c0) items.push({ part, c0, T0i: part.T.clone().invert(), c: null });
+    part.pts = null;
+  }
+  if (!items.length) return null;
+  const B = {
+    key: (meshes ?? []).map((m) => m?.geometry?.uuid).join('|'),
+    cols: [],
+    update() {
+      group.updateMatrixWorld(true);
+      _gi.copy(group.matrixWorld).invert();
+      B.cols.length = 0;
+      for (const it of items) {
+        partMatrix(it.part, _gi, _m).multiply(it.T0i);
+        it.c = movedColliderInto(it.c, it.c0, _m.elements);
+        B.cols.push(it.c);
+      }
+      return B.cols;
+    },
+  };
+  B.update();
+  return B;
+}
+
 export class HairClippings {
-  constructor(fig, { rules = CLIP, seed = 7, floor = null } = {}) {
+  constructor(fig, { rules = CLIP, seed = 7, floor = null, body = null } = {}) {
     this.fig = fig;
     this.R = rules;
+    // (WP-APEFUR: the creature's meshes its clippings are kept off; made when needed: bodyCols)
+    this.body = typeof body === 'function' ? body : null;
+    this.bodyB = null;
     this.floor = Number.isFinite(floor) ? floor : rules.floor;
     this.sim = new ClipSim({ rules, seed });
     this.rand = this.sim.rand;
@@ -183,7 +269,22 @@ export class HairClippings {
     this.lines.visible = true;
     return true;
   }
-  /** dt s on: the clippings stepped against his colliders now (his hair's, with what he wears) and the floor, drawn. */
+  /** (WP-APEFUR) The creature's body's colliders as posed now (made again when its meshes changed), or null. */
+  bodyCols() {
+    if (!this.body || !this.sim.count) return null;
+    let meshes = null;
+    try {
+      meshes = this.body() ?? [];
+    } catch {
+      meshes = [];
+    }
+    const key = meshes.map((m) => m?.geometry?.uuid).join('|');
+    // (none to be had: kept as none till its meshes change, not fitted again each frame)
+    if (!this.bodyB || this.bodyB.key !== key) this.bodyB = bodyColliders(meshes, this.fig?.group, this.R.coat?.collide) ?? { key, cols: null, update() {} };
+    else this.bodyB.update();
+    return this.bodyB?.cols ?? null;
+  }
+  /** dt s on: the clippings stepped against his colliders now (his hair's, with what he wears; a creature's body) and the floor, drawn. */
   tick(dt) {
     const H = this.fig.hair;
     let cols = [];
@@ -193,7 +294,9 @@ export class HairClippings {
       cols = [];
     }
     const pad = this.R.pad;
-    this.sim.step(dt, cols.length ? (p) => pushAll(p, cols, pad, 2) : null, this.floor);
+    const body = this.bodyCols(), bp = this.R.coat?.collide?.pad ?? pad;
+    const push = cols.length && body?.length ? (p) => pushAll(p, cols, pad, 2) | pushAll(p, body, bp, 2) : cols.length ? (p) => pushAll(p, cols, pad, 2) : body?.length ? (p) => pushAll(p, body, bp, 2) : null;
+    this.sim.step(dt, push, this.floor);
     const n = this.sim.write(this.pos, this.col);
     this.geo.setDrawRange(0, n * 2);
     this.geo.attributes.position.needsUpdate = true;

@@ -163,7 +163,7 @@ export class TorchRenderer {
     return { obj, flame, core, head, headParts: [head, band], parts, seed: Math.random() * 100, radius: 0.3, lod: {} };
   }
 
-  /** A candle (models/candle.js in a coarse scene): wax, wick, holder and its small flame. */
+  /** A candle (library/models/candle.json in a coarse scene): wax, wick, holder and its small flame. */
   buildCandle(ht) {
     const c = ht.candle;
     const obj = new THREE.Group();

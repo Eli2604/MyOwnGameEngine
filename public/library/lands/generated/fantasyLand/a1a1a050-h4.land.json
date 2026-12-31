@@ -1,0 +1,46 @@
+{
+ "format": "fireSim.land",
+ "version": 1,
+ "model": "fantasyLand",
+ "params": {
+  "land": "dragonIsle",
+  "wx": 79.42,
+  "wy": 4.1,
+  "wz": 42.82,
+  "width": 2.96,
+  "depth": 2.72,
+  "grass": false,
+  "shell": 1.2
+ },
+ "h": 0.04,
+ "columns": [
+  {
+   "shape": "columns",
+   "x0": -0.02,
+   "z0": -0.02,
+   "cell": 0.04,
+   "nx": 74,
+   "nz": 68,
+   "variation": 0.06,
+   "material": "soil",
+   "anchored": true
+  }
+ ],
+ "arrays": [
+  {
+   "at": "columns.0.lo",
+   "type": "f32",
+   "n": 5032
+  },
+  {
+   "at": "columns.0.hi",
+   "type": "f32",
+   "n": 5032
+  },
+  {
+   "at": "built",
+   "type": "json",
+   "n": 53
+  }
+ ]
+}

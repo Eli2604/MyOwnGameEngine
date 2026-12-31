@@ -81,9 +81,9 @@ test('every group in a faction: its side\'s by default; a faction sets its side;
   assert.match(G.describeGroup(sp), /Spain/);
 });
 
-test('a placed group\'s men take its faction (models/agentGroup.js); the scene\'s own over it', async () => {
+test('a placed group\'s men take its faction (library/models/agentGroup.json); the scene\'s own over it', async () => {
   F.resetFactions(memory());
-  const { expandGroup } = await import('../src/models/agentGroup.js');
+  const { expandGroup } = await import('../src/models/groupExpand.js');
   const def = G.normalizeGroup({ name: 'Dogs', kind: 'pack', faction: 'france', members: [{ species: Object.keys(G.GROUP_SPECIES).find((k) => G.GROUP_SPECIES[k].as === 'dog') ?? 'shepherd', count: 1 }] });
   const sideOf = (p) => {
     const out = expandGroup(p);

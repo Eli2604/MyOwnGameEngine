@@ -429,7 +429,7 @@ export function footfall(w, st, p, dir, dist, dt, o = {}) {
 /**
  * A hoofed or pawed animal's bare foot from its build: a paw (a pad and its toes) or a hoof (a
  * cloven ring) of its own length and width (m: L along, W across, at size 1: its species' foot,
- * models/animal.js) and the pads' area on the ground (A m²: what bears its weight), smooth. size:
+ * library/models/animal.json) and the pads' area on the ground (A m²: what bears its weight), smooth. size:
  * the individual × its species (length and width × size, its weight × size³). → a foot spec for
  * footfall (o.foot).
  */

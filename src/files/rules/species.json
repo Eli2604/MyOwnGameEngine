@@ -1,0 +1,823 @@
+{
+  "about": "The animals' species (FEAT-200 WP-MODELFILES4B; were models/animal.js SPECIES, read through src/files/creatures.js): kind (feline, squirrel, rabbit, mouse, snake, bird, ungulate, fox: its body and its gaits), shoulder height (m), mass (kg), fur length (m), gaits (m/s: walk, trot, canter, run), its senses (sight m, hear × a man's, nose 0..1), alertAt and fleeAt (m from a man) and flee (hide, tree, cover, nest, fly, herd, away), jump (m up onto something), calm (s), waterShy (the deepest m it sets a foot in; none: it wades and swims), foot ([length, width] m of its bare foot: sim/groundMarks.js), footSole (paw for a round foot); a predator's bite and courage; a snake's length, radius, strikeAt, reach, venom; a bird's length, span, fly (m/s), flap (beats a second), glides, soars, perches, hops, moves ([s, s] between moves); a herd's fleeTo, herdR, chargeAt, gore, step, male (stag, ram, tusker, cock), rideable, riderFleeAt. goat: src/files/rules/goat.json species; the magpie and the mallard: birds.json species, after these.",
+  "species": {
+    "cat": {
+      "label": "House cat",
+      "kind": "feline",
+      "shoulder": 0.25,
+      "kg": 4.5,
+      "foot": [
+        0.045,
+        0.04
+      ],
+      "fur": 0.01,
+      "coats": [
+        "tabby",
+        "black",
+        "ginger",
+        "white"
+      ],
+      "gaits": {
+        "walk": 0.9,
+        "trot": 2.2,
+        "run": 8
+      },
+      "sight": 30,
+      "hear": 1.6,
+      "nose": 0.5,
+      "alertAt": 14,
+      "fleeAt": 7,
+      "flee": "hide",
+      "jump": 1.5,
+      "calm": 20,
+      "waterShy": 0.06
+    },
+    "tiger": {
+      "label": "Tiger",
+      "kind": "feline",
+      "shoulder": 1,
+      "kg": 220,
+      "foot": [
+        0.18,
+        0.16
+      ],
+      "fur": 0.014,
+      "coats": [
+        "tiger"
+      ],
+      "gaits": {
+        "walk": 1.6,
+        "trot": 4.5,
+        "run": 15
+      },
+      "sight": 50,
+      "hear": 1.6,
+      "nose": 0.7,
+      "alertAt": 30,
+      "fleeAt": 15,
+      "flee": "away",
+      "jump": 0.9,
+      "calm": 30,
+      "bite": 45,
+      "courage": 1
+    },
+    "leopard": {
+      "label": "Leopard",
+      "kind": "feline",
+      "shoulder": 0.65,
+      "kg": 60,
+      "foot": [
+        0.11,
+        0.1
+      ],
+      "fur": 0.01,
+      "coats": [
+        "leopard"
+      ],
+      "gaits": {
+        "walk": 1.4,
+        "trot": 4,
+        "run": 16
+      },
+      "sight": 50,
+      "hear": 1.6,
+      "nose": 0.7,
+      "alertAt": 30,
+      "fleeAt": 15,
+      "flee": "away",
+      "jump": 1.2,
+      "calm": 30,
+      "bite": 30,
+      "courage": 0.8,
+      "waterShy": 0.35
+    },
+    "lion": {
+      "label": "Lion (male, maned)",
+      "kind": "feline",
+      "shoulder": 1.1,
+      "kg": 190,
+      "foot": [
+        0.17,
+        0.15
+      ],
+      "fur": 0.012,
+      "coats": [
+        "lion"
+      ],
+      "gaits": {
+        "walk": 1.6,
+        "trot": 4.5,
+        "run": 14
+      },
+      "sight": 50,
+      "hear": 1.5,
+      "nose": 0.6,
+      "alertAt": 30,
+      "fleeAt": 15,
+      "flee": "away",
+      "jump": 0.9,
+      "calm": 30,
+      "bite": 45,
+      "courage": 1.1,
+      "waterShy": 0.4
+    },
+    "squirrel": {
+      "label": "Squirrel",
+      "kind": "squirrel",
+      "shoulder": 0.09,
+      "kg": 0.3,
+      "fur": 0.008,
+      "coats": [
+        "red",
+        "grey"
+      ],
+      "gaits": {
+        "walk": 0.6,
+        "trot": 1.5,
+        "run": 5
+      },
+      "sight": 25,
+      "hear": 1.4,
+      "nose": 0.4,
+      "alertAt": 16,
+      "fleeAt": 10,
+      "flee": "tree",
+      "jump": 0.5,
+      "calm": 18,
+      "waterShy": 0.03
+    },
+    "rabbit": {
+      "label": "Rabbit",
+      "kind": "rabbit",
+      "shoulder": 0.16,
+      "kg": 1.8,
+      "foot": [
+        0.06,
+        0.04
+      ],
+      "fur": 0.01,
+      "coats": [
+        "agouti"
+      ],
+      "gaits": {
+        "walk": 0.8,
+        "trot": 2,
+        "run": 9
+      },
+      "sight": 35,
+      "hear": 1.8,
+      "nose": 0.6,
+      "alertAt": 22,
+      "fleeAt": 12,
+      "flee": "cover",
+      "jump": 0.3,
+      "calm": 25,
+      "waterShy": 0.05
+    },
+    "mouse": {
+      "label": "Mouse",
+      "kind": "mouse",
+      "shoulder": 0.03,
+      "kg": 0.02,
+      "fur": 0.004,
+      "coats": [
+        "houseMouse",
+        "woodMouse"
+      ],
+      "gaits": {
+        "walk": 0.25,
+        "trot": 0.8,
+        "run": 2.6
+      },
+      "sight": 8,
+      "hear": 2.2,
+      "nose": 0.5,
+      "alertAt": 7,
+      "fleeAt": 4,
+      "flee": "nest",
+      "jump": 0.2,
+      "calm": 14,
+      "waterShy": 0.02
+    },
+    "adder": {
+      "label": "Adder (viper)",
+      "kind": "snake",
+      "shoulder": 0.04,
+      "kg": 0.15,
+      "length": 0.65,
+      "radius": 0.019,
+      "coats": [
+        "adder",
+        "adderBrown"
+      ],
+      "gaits": {
+        "walk": 0.12,
+        "trot": 0.3,
+        "run": 0.6
+      },
+      "sight": 6,
+      "hear": 1,
+      "nose": 0.3,
+      "alertAt": 5,
+      "fleeAt": 3,
+      "strikeAt": 1.5,
+      "reach": 1.1,
+      "venom": 18,
+      "flee": "cover",
+      "jump": 0,
+      "calm": 12
+    },
+    "grassSnake": {
+      "label": "Grass snake",
+      "kind": "snake",
+      "shoulder": 0.04,
+      "kg": 0.25,
+      "length": 1,
+      "radius": 0.02,
+      "coats": [
+        "grassSnake"
+      ],
+      "gaits": {
+        "walk": 0.15,
+        "trot": 0.5,
+        "run": 1.3
+      },
+      "sight": 8,
+      "hear": 1,
+      "nose": 0.3,
+      "alertAt": 7,
+      "fleeAt": 5,
+      "flee": "cover",
+      "jump": 0,
+      "calm": 14
+    },
+    "crow": {
+      "label": "Crow",
+      "kind": "bird",
+      "shoulder": 0.2,
+      "kg": 0.5,
+      "length": 0.47,
+      "span": 0.95,
+      "coats": [
+        "crow"
+      ],
+      "gaits": {
+        "walk": 0.6,
+        "trot": 1.3,
+        "run": 2.2
+      },
+      "fly": 11,
+      "flap": 3.6,
+      "glides": 0.25,
+      "sight": 60,
+      "hear": 1.6,
+      "nose": 0.1,
+      "alertAt": 24,
+      "fleeAt": 13,
+      "flee": "fly",
+      "jump": 0,
+      "calm": 20,
+      "perches": 0.45,
+      "hops": true
+    },
+    "gull": {
+      "label": "Gull",
+      "kind": "bird",
+      "shoulder": 0.25,
+      "kg": 1,
+      "length": 0.6,
+      "span": 1.4,
+      "coats": [
+        "gull"
+      ],
+      "gaits": {
+        "walk": 0.7,
+        "trot": 1.2,
+        "run": 2.4
+      },
+      "fly": 10,
+      "flap": 2.6,
+      "glides": 0.6,
+      "sight": 60,
+      "hear": 1.4,
+      "nose": 0.1,
+      "alertAt": 18,
+      "fleeAt": 9,
+      "flee": "fly",
+      "jump": 0,
+      "calm": 18,
+      "perches": 0.55
+    },
+    "pigeon": {
+      "label": "Pigeon",
+      "kind": "bird",
+      "shoulder": 0.15,
+      "kg": 0.33,
+      "length": 0.32,
+      "span": 0.65,
+      "coats": [
+        "pigeon"
+      ],
+      "gaits": {
+        "walk": 0.5,
+        "trot": 0.9,
+        "run": 1.6
+      },
+      "fly": 12,
+      "flap": 5.5,
+      "glides": 0.15,
+      "sight": 40,
+      "hear": 1.5,
+      "nose": 0.1,
+      "alertAt": 10,
+      "fleeAt": 5,
+      "flee": "fly",
+      "jump": 0,
+      "calm": 12,
+      "perches": 0.4
+    },
+    "deer": {
+      "label": "Red deer (a herd: a stag and hinds)",
+      "kind": "ungulate",
+      "body": "deer",
+      "shoulder": 1.15,
+      "kg": 120,
+      "foot": [
+        0.085,
+        0.065
+      ],
+      "fur": 0.007,
+      "coats": [
+        "redDeer"
+      ],
+      "gaits": {
+        "walk": 1.3,
+        "trot": 3.2,
+        "canter": 7,
+        "run": 14
+      },
+      "sight": 70,
+      "hear": 2.2,
+      "nose": 1,
+      "alertAt": 55,
+      "fleeAt": 35,
+      "flee": "herd",
+      "fleeTo": 90,
+      "herdR": 7,
+      "jump": 0.6,
+      "step": 0.6,
+      "calm": 45,
+      "male": "stag"
+    },
+    "boar": {
+      "label": "Wild boar (a sounder)",
+      "kind": "ungulate",
+      "body": "boar",
+      "shoulder": 0.85,
+      "kg": 90,
+      "foot": [
+        0.08,
+        0.065
+      ],
+      "fur": 0.03,
+      "coats": [
+        "boar"
+      ],
+      "gaits": {
+        "walk": 1,
+        "trot": 2.6,
+        "canter": 5,
+        "run": 10
+      },
+      "sight": 25,
+      "hear": 2,
+      "nose": 1.2,
+      "alertAt": 30,
+      "fleeAt": 16,
+      "flee": "herd",
+      "fleeTo": 50,
+      "herdR": 6,
+      "chargeAt": 5,
+      "gore": 28,
+      "jump": 0.5,
+      "step": 0.55,
+      "calm": 35,
+      "male": "tusker"
+    },
+    "fox": {
+      "label": "Red fox",
+      "kind": "fox",
+      "body": "fox",
+      "shoulder": 0.38,
+      "kg": 7,
+      "foot": [
+        0.055,
+        0.048
+      ],
+      "fur": 0.022,
+      "coats": [
+        "fox"
+      ],
+      "gaits": {
+        "walk": 0.9,
+        "trot": 2.6,
+        "canter": 5,
+        "run": 12
+      },
+      "sight": 40,
+      "hear": 2.5,
+      "nose": 1,
+      "alertAt": 45,
+      "fleeAt": 28,
+      "flee": "cover",
+      "jump": 1,
+      "step": 0.55,
+      "calm": 40
+    },
+    "horse": {
+      "label": "Horse",
+      "kind": "ungulate",
+      "body": "horse",
+      "shoulder": 1.6,
+      "kg": 500,
+      "foot": [
+        0.12,
+        0.115
+      ],
+      "fur": 0.005,
+      "coats": [
+        "bay",
+        "chestnut",
+        "dappleGrey",
+        "blackHorse"
+      ],
+      "gaits": {
+        "walk": 1.6,
+        "trot": 3.6,
+        "canter": 6.5,
+        "run": 14
+      },
+      "sight": 60,
+      "hear": 2,
+      "nose": 0.8,
+      "alertAt": 28,
+      "fleeAt": 14,
+      "flee": "herd",
+      "fleeTo": 50,
+      "herdR": 8,
+      "jump": 0.7,
+      "step": 0.6,
+      "calm": 30,
+      "rideable": true,
+      "riderFleeAt": 4
+    },
+    "cattle": {
+      "label": "Cattle (cows)",
+      "kind": "ungulate",
+      "body": "cattle",
+      "shoulder": 1.4,
+      "kg": 650,
+      "foot": [
+        0.125,
+        0.105
+      ],
+      "fur": 0.007,
+      "coats": [
+        "holstein",
+        "hereford",
+        "brownCow"
+      ],
+      "gaits": {
+        "walk": 1.1,
+        "trot": 2.6,
+        "canter": 5,
+        "run": 8
+      },
+      "sight": 40,
+      "hear": 1.6,
+      "nose": 0.8,
+      "alertAt": 14,
+      "fleeAt": 6,
+      "flee": "herd",
+      "fleeTo": 28,
+      "herdR": 9,
+      "jump": 0.3,
+      "step": 0.55,
+      "calm": 25
+    },
+    "sheep": {
+      "label": "Sheep (a flock)",
+      "kind": "ungulate",
+      "body": "sheep",
+      "shoulder": 0.75,
+      "kg": 70,
+      "foot": [
+        0.065,
+        0.055
+      ],
+      "fur": 0.03,
+      "coats": [
+        "sheepWhite",
+        "sheepBlackFace"
+      ],
+      "gaits": {
+        "walk": 1,
+        "trot": 2.4,
+        "canter": 4.5,
+        "run": 8
+      },
+      "sight": 40,
+      "hear": 1.8,
+      "nose": 0.6,
+      "alertAt": 20,
+      "fleeAt": 10,
+      "flee": "herd",
+      "fleeTo": 32,
+      "herdR": 4,
+      "jump": 0.5,
+      "step": 0.5,
+      "calm": 25,
+      "male": "ram",
+      "waterShy": 0.25
+    },
+    "elephant": {
+      "label": "Elephant (a war elephant)",
+      "kind": "ungulate",
+      "body": "elephant",
+      "shoulder": 2.8,
+      "kg": 4500,
+      "foot": [
+        0.46,
+        0.46
+      ],
+      "footSole": "paw",
+      "fur": 0.0015,
+      "coats": [
+        "elephant"
+      ],
+      "gaits": {
+        "walk": 1.5,
+        "trot": 2.5,
+        "run": 5.5
+      },
+      "sight": 30,
+      "hear": 2.5,
+      "nose": 1.3,
+      "alertAt": 30,
+      "fleeAt": 12,
+      "flee": "herd",
+      "fleeTo": 60,
+      "herdR": 9,
+      "jump": 0,
+      "step": 0.6,
+      "calm": 40,
+      "trumpets": true
+    },
+    "eagle": {
+      "label": "Golden eagle",
+      "kind": "bird",
+      "shoulder": 0.35,
+      "kg": 4.5,
+      "length": 0.85,
+      "span": 2.1,
+      "coats": [
+        "goldenEagle"
+      ],
+      "gaits": {
+        "walk": 0.6,
+        "trot": 1.2,
+        "run": 2
+      },
+      "fly": 13,
+      "flap": 2,
+      "glides": 0.85,
+      "soars": true,
+      "hunter": true,
+      "sight": 120,
+      "hear": 1.3,
+      "nose": 0.1,
+      "alertAt": 50,
+      "fleeAt": 30,
+      "flee": "fly",
+      "jump": 0,
+      "calm": 40,
+      "perches": 0.95
+    },
+    "goat": null,
+    "buzzard": {
+      "label": "Buzzard",
+      "kind": "bird",
+      "shoulder": 0.25,
+      "kg": 0.9,
+      "length": 0.54,
+      "span": 1.22,
+      "coats": [
+        "buzzard"
+      ],
+      "gaits": {
+        "walk": 0.5,
+        "trot": 1.1,
+        "run": 2
+      },
+      "fly": 11,
+      "flap": 2.8,
+      "glides": 0.8,
+      "soars": true,
+      "sight": 90,
+      "hear": 1.3,
+      "nose": 0.1,
+      "alertAt": 40,
+      "fleeAt": 25,
+      "flee": "fly",
+      "jump": 0,
+      "calm": 30,
+      "perches": 0.9
+    },
+    "songbird": {
+      "label": "Songbird (robin, great tit, chaffinch)",
+      "kind": "bird",
+      "shoulder": 0.06,
+      "kg": 0.02,
+      "length": 0.14,
+      "span": 0.24,
+      "coats": [
+        "robin",
+        "greatTit",
+        "chaffinch"
+      ],
+      "gaits": {
+        "walk": 0.3,
+        "trot": 0.6,
+        "run": 1
+      },
+      "fly": 8,
+      "flap": 14,
+      "glides": 0.05,
+      "sight": 25,
+      "hear": 1.6,
+      "nose": 0.05,
+      "alertAt": 9,
+      "fleeAt": 5,
+      "flee": "fly",
+      "jump": 0,
+      "calm": 10,
+      "perches": 0.95,
+      "hops": true,
+      "moves": [
+        14,
+        26
+      ]
+    },
+    "starling": {
+      "label": "Starling (a flock)",
+      "kind": "bird",
+      "shoulder": 0.08,
+      "kg": 0.08,
+      "length": 0.21,
+      "span": 0.38,
+      "coats": [
+        "starling"
+      ],
+      "gaits": {
+        "walk": 0.5,
+        "trot": 0.9,
+        "run": 1.4
+      },
+      "fly": 13,
+      "flap": 10,
+      "glides": 0.1,
+      "sight": 30,
+      "hear": 1.5,
+      "nose": 0.05,
+      "alertAt": 14,
+      "fleeAt": 7,
+      "flee": "fly",
+      "jump": 0,
+      "calm": 12,
+      "perches": 0.6
+    },
+    "owl": {
+      "label": "Tawny owl (by night)",
+      "kind": "bird",
+      "shoulder": 0.2,
+      "kg": 0.45,
+      "length": 0.38,
+      "span": 0.95,
+      "coats": [
+        "tawnyOwl"
+      ],
+      "gaits": {
+        "walk": 0.3,
+        "trot": 0.6,
+        "run": 1
+      },
+      "fly": 9,
+      "flap": 3,
+      "glides": 0.45,
+      "sight": 60,
+      "hear": 3,
+      "nose": 0.05,
+      "alertAt": 15,
+      "fleeAt": 8,
+      "flee": "fly",
+      "jump": 0,
+      "calm": 20,
+      "perches": 0.98
+    },
+    "bat": {
+      "label": "Noctule bat (dusk and night)",
+      "kind": "bird",
+      "shoulder": 0.03,
+      "kg": 0.03,
+      "length": 0.08,
+      "span": 0.36,
+      "coats": [
+        "noctule"
+      ],
+      "gaits": {
+        "walk": 0.1,
+        "trot": 0.2,
+        "run": 0.3
+      },
+      "fly": 10,
+      "flap": 9,
+      "glides": 0.05,
+      "sight": 15,
+      "hear": 3,
+      "nose": 0.1,
+      "alertAt": 6,
+      "fleeAt": 3,
+      "flee": "fly",
+      "jump": 0,
+      "calm": 6,
+      "perches": 0.95,
+      "moves": [
+        3,
+        8
+      ]
+    },
+    "swallow": {
+      "label": "Swallow (summer)",
+      "kind": "bird",
+      "shoulder": 0.05,
+      "kg": 0.02,
+      "length": 0.18,
+      "span": 0.33,
+      "coats": [
+        "swallow"
+      ],
+      "gaits": {
+        "walk": 0.2,
+        "trot": 0.4,
+        "run": 0.6
+      },
+      "fly": 11,
+      "flap": 7,
+      "glides": 0.3,
+      "sight": 30,
+      "hear": 1.5,
+      "nose": 0.05,
+      "alertAt": 8,
+      "fleeAt": 4,
+      "flee": "fly",
+      "jump": 0,
+      "calm": 8,
+      "perches": 0.7,
+      "moves": [
+        8,
+        16
+      ]
+    },
+    "chicken": {
+      "label": "Chickens (hens and a cock)",
+      "kind": "bird",
+      "shoulder": 0.32,
+      "kg": 2.2,
+      "length": 0.45,
+      "span": 0.75,
+      "coats": [
+        "hen"
+      ],
+      "maleCoat": "rooster",
+      "male": "cock",
+      "grounded": true,
+      "gaits": {
+        "walk": 0.5,
+        "trot": 1.2,
+        "run": 3.2
+      },
+      "fly": 5,
+      "flap": 6,
+      "glides": 0.05,
+      "sight": 30,
+      "hear": 1.5,
+      "nose": 0.1,
+      "alertAt": 8,
+      "fleeAt": 3.5,
+      "flee": "away",
+      "jump": 0.6,
+      "calm": 10,
+      "perches": 0
+    }
+  }
+}

@@ -11,6 +11,10 @@ import RULES from '../files/rules/barber.json' with { type: 'json' };
  *   step(dt, collide, floorY)            dt s; collide(p) pushes the point p ([x, y, z], his frame) out of him: → whether it moved
  *   write(pos, col) → n                  the clippings as line segments (2 points each, rgba with the fade): n drawn
  *   count, clear()
+ *   fitCollider(pts, C) → a collider (operator/hairChains.js pushOut's: a, b, u, L, ex, ez, rx, rz, ry, cap) round the points
+ *                        pts (flat [x, y, z, …]): its axes the points' own (their spread's), its radii the share C.q of them
+ *                        inside along each, × C.scale (WP-APEFUR: a creature's part, its clippings kept off it); null: too few
+ *   clusterPoints(pts, k) → [[x, y, z, …] …] the points in k clusters (k-means from the farthest points: a boneless mesh's parts)
  *
  * Numbers: src/files/rules/barber.json clippings. No three.js here (the drawing: operator/hairClippings.js).
  */
@@ -100,6 +104,109 @@ export class ClipSim {
     return n;
   }
 }
+
+/* ---------- (WP-APEFUR, FEAT-377) a creature's body as colliders for its clippings ---------- */
+
+/** The symmetric 3 × 3 m ([xx, xy, xz, yy, yz, zz]) by Jacobi: → [[λ, [x, y, z]] × 3], the largest first. */
+function eigen3(m) {
+  const A = [[m[0], m[1], m[2]], [m[1], m[3], m[4]], [m[2], m[4], m[5]]];
+  const V = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  for (let it = 0; it < 24; it++) {
+    let p = 0, q = 1;
+    if (Math.abs(A[0][2]) > Math.abs(A[p][q])) (p = 0), (q = 2);
+    if (Math.abs(A[1][2]) > Math.abs(A[p][q])) (p = 1), (q = 2);
+    if (Math.abs(A[p][q]) < 1e-14) break;
+    const th = 0.5 * Math.atan2(2 * A[p][q], A[q][q] - A[p][p]), c = Math.cos(th), s = Math.sin(th);
+    for (let k = 0; k < 3; k++) {
+      const a = A[k][p], b = A[k][q];
+      A[k][p] = c * a - s * b;
+      A[k][q] = s * a + c * b;
+    }
+    for (let k = 0; k < 3; k++) {
+      const a = A[p][k], b = A[q][k];
+      A[p][k] = c * a - s * b;
+      A[q][k] = s * a + c * b;
+    }
+    for (let k = 0; k < 3; k++) {
+      const a = V[k][p], b = V[k][q];
+      V[k][p] = c * a - s * b;
+      V[k][q] = s * a + c * b;
+    }
+  }
+  return [0, 1, 2].map((i) => [A[i][i], [V[0][i], V[1][i], V[2][i]]]).sort((x, y) => y[0] - x[0]);
+}
+/** The q-th share of the values (sorted in place). */
+function quantile(v, q) {
+  v.sort((a, b) => a - b);
+  return v[Math.min(v.length - 1, Math.max(0, Math.round(q * (v.length - 1))))] ?? 0;
+}
+const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+export function fitCollider(pts, C = CLIP.coat.collide) {
+  const n = Math.floor(pts.length / 3);
+  if (n < Math.max(4, C.minPoints ?? 4)) return null;
+  const c = [0, 0, 0];
+  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) c[k] += pts[i * 3 + k] / n;
+  const m = [0, 0, 0, 0, 0, 0];
+  for (let i = 0; i < n; i++) {
+    const x = pts[i * 3] - c[0], y = pts[i * 3 + 1] - c[1], z = pts[i * 3 + 2] - c[2];
+    m[0] += x * x;
+    m[1] += x * y;
+    m[2] += x * z;
+    m[3] += y * y;
+    m[4] += y * z;
+    m[5] += z * z;
+  }
+  const E = eigen3(m.map((v) => v / n));
+  const h = E.map(([, e]) => {
+    const d = new Array(n);
+    for (let i = 0; i < n; i++) d[i] = Math.abs((pts[i * 3] - c[0]) * e[0] + (pts[i * 3 + 1] - c[1]) * e[1] + (pts[i * 3 + 2] - c[2]) * e[2]);
+    return Math.max(1e-4, quantile(d, C.q ?? 0.85) * (C.scale ?? 1));
+  });
+  const u = E[0][1], ex = E[1][1], ez = cross3(ex, u);
+  // (a capsule along its longest axis: its caps as deep as its other two radii's mean, its straight part the rest)
+  const ry = Math.min(h[0], (h[1] + h[2]) / 2), hl = Math.max(0, h[0] - ry);
+  const a = [c[0] - u[0] * hl, c[1] - u[1] * hl, c[2] - u[2] * hl], b = [c[0] + u[0] * hl, c[1] + u[1] * hl, c[2] + u[2] * hl];
+  return { a, b, u: u.slice(), L: 2 * hl, ex: ex.slice(), ez, rx: h[1], rz: h[2], ry, cap: true };
+}
+
+export function clusterPoints(pts, k) {
+  const n = Math.floor(pts.length / 3);
+  k = Math.max(1, Math.min(k, n));
+  if (k <= 1) return [Array.from(pts)];
+  const P = (i) => [pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2]];
+  const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+  // (the first centre the first point, each next the farthest from those chosen: the same every time)
+  const cs = [P(0)];
+  const near = new Float64Array(n).fill(Infinity);
+  while (cs.length < k) {
+    let far = 0, fi = 0;
+    for (let i = 0; i < n; i++) {
+      near[i] = Math.min(near[i], d2(P(i), cs[cs.length - 1]));
+      if (near[i] > far) (far = near[i]), (fi = i);
+    }
+    cs.push(P(fi));
+  }
+  const of = new Int32Array(n);
+  for (let it = 0; it < 12; it++) {
+    for (let i = 0; i < n; i++) {
+      const p = P(i);
+      let best = 0, bd = Infinity;
+      for (let j = 0; j < k; j++) {
+        const d = d2(p, cs[j]);
+        if (d < bd) (bd = d), (best = j);
+      }
+      of[i] = best;
+    }
+    const s = cs.map(() => [0, 0, 0, 0]);
+    for (let i = 0; i < n; i++) for (let q = 0; q < 3; q++) (s[of[i]][q] += pts[i * 3 + q]), q === 0 && s[of[i]][3]++;
+    for (let j = 0; j < k; j++) if (s[j][3]) cs[j] = [s[j][0] / s[j][3], s[j][1] / s[j][3], s[j][2] / s[j][3]];
+  }
+  const out = cs.map(() => []);
+  for (let i = 0; i < n; i++) out[of[i]].push(pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2]);
+  return out.filter((c) => c.length);
+}
+
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 function verlet(p, pp, keep, g, fx, fz) {
   const vx = (p[0] - pp[0]) * keep, vy = (p[1] - pp[1]) * keep, vz = (p[2] - pp[2]) * keep;

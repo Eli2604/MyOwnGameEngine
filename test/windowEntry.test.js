@@ -5,13 +5,46 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { officeWindows } from '../src/models/officeShell.js';
 import { entryWindows, ENTRY } from '../src/ai/windowEntry.js';
 import { WINDOW } from '../src/ai/rope.js';
 import { MAT } from '../src/sim/materials.js';
 import { squadPreset, squadKnows } from '../src/ai/squadSkills.js';
 import { knows, presetTree } from '../src/ai/skills.js';
 import { LABELS, ONCE } from '../src/operator/rig.js';
+
+// (the shell's windows: a scene's objects; till WP-MODELFILES5 library/models/officeShell.json officeWindows, now the shell is its model file)
+/**
+ * The window objects of a shell at (x, z) (its params p; o: { glass, width, height, sill, bay,
+ * storeys: [the storeys glazed, 0 the ground floor], sides: ['+x', '-x', '+z', '-z'] }): a row of
+ * tall panes along each side of each storey, a bay apart.
+ */
+function officeWindows(p, x, z, o = {}) {
+  const P = { width: 12, depth: 8, storeys: 2, storey: 3.4, wall: 0.4, slab: 0.4, ...p };
+  const { glass = 'tempered', width = 1.5, height = 1.9, sill = 0.5, bay = 2.4, sides = ['+x', '-x', '+z', '-z'] } = o;
+  const storeys = o.storeys ?? Array.from({ length: P.storeys }, (_, k) => k);
+  const out = [];
+  for (const s of storeys) {
+    const y = s * P.storey + P.slab + sill;
+    for (const side of sides) {
+      const alongX = side[1] === 'z';
+      const L = alongX ? P.width : P.depth;
+      const n = Math.max(1, Math.floor((L - 1.6) / bay));
+      for (let k = 0; k < n; k++) {
+        const u = (k - (n - 1) / 2) * bay;
+        const sgn = side[0] === '+' ? 1 : -1;
+        const off = sgn * ((alongX ? P.depth : P.width) / 2 - P.wall / 2);
+        out.push({
+          type: 'window',
+          params: { width, height, shape: 'rect', glass, frame: 'aluminium', frameWidth: 0.05, inlets: 'single', wall: P.wall + 0.1, breakAt: -1, tint: '#cfe3ea' },
+          x: alongX ? x + u : x + off, z: alongX ? z + off : z + u, y,
+          // (a window's out is its local +z: turned to face out of its wall)
+          rotation: side === '+z' ? 0 : side === '-z' ? 180 : side === '+x' ? 90 : 270,
+        });
+      }
+    }
+  }
+  return out;
+}
 
 const SHELL = { width: 10, depth: 8, storeys: 2 };
 /** An office block (two storeys, its upper floor glazed on the +x side) with a team on its roof and the objective in the upper room. */
