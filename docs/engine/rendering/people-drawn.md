@@ -126,6 +126,9 @@ face where set; the spots' loop runs only at the fine-detail rung on the ICT hea
   (WP-NOSCULPTHEAD: decimated to 3 999 triangles, its look and cap baked, in place of the old sculpted head's low mesh;
   [the far rung](../people/hair-and-faces.md#the-far-rung-wp-nosculpthead)).
 - **The crowd**: the colours and the silhouette.
+- **Folds, hems and soles at every rung the garments are drawn on** (FEAT-477, WP-GARMENTS2; garments.json `folds.tiers`: 1
+  down to medium, 0.7 on low, 0 on lowest): the folds at his bent joints, the rolled hems, a boot's sole; the 'low' hands'
+  fingers apart by a groove baked into their occlusion ([folds at the joints](../people/clothes-and-kit.md#folds-at-the-joints-rolled-hems-soles-feat-477-wp-garments2)).
 - **Your first-person hands and rifle** at the top rung (`figureLadder.vmFull`, high and ultra): sculpted at the 'full'
   spacings (operator/rig.js `loadViewModelAssets`, a few seconds of the workers' once).
 - **Fat and muscle swinging** (PLAN3 [FH](../../plans/history/plan3-fa-fn.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle);

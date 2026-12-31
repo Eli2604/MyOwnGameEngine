@@ -25,6 +25,15 @@ import { defaultChartTexture } from './bodyHairMaskFig.js';
 import { JIG_UNIFORM, jiggleUniformValue, JIGGLE_VERT_DECL, JIGGLE_VERT, MUS_UNIFORM, musUniformValue, PRESS_UNIFORM, pressUniformValue } from './jiggleShader.js';
 import { a6Uniforms, A6_UNIFORM_NAMES, A6_VERT_DECL, A6_VERT, A6_CURV0, A6_FRAG_DECL, A6_FRAG_FN, A6_MASK, patchOperatorA6, splice } from './skinA6.js';
 import { RELIEF_RED } from '../render/skinRelief.js';
+import GARMENTS from '../files/rules/garments.json' with { type: 'json' };
+
+// (FEAT-477, WP-GARMENTS2: his boot's sole (the legs' id 5 under it drawn as id 11: operator/rig.js soleAsBoot) a band of its
+// own under garments.json sole.height in its rubber's colour, the welt's groove over it; the dust after, as on the boot)
+const SOLE_GLSL = (() => {
+  const S = GARMENTS.sole, v = parseInt(String(S.color).slice(1), 16) || 0, c = { r: ((v >> 16) & 255) / 255, g: ((v >> 8) & 255) / 255, b: (v & 255) / 255 };
+  const f = (v) => (+v).toFixed(4).replace(/0+$/, '');
+  return `sc=mix(sc,lin(vec3(${f(c.r)},${f(c.g)},${f(c.b)})),1.-smoothstep(${f(S.height - 0.002)},${f(S.height)},p.y));sh-=.0005*exp(-pow((p.y-${f(S.height)})/${f(S.groove)},2.));`;
+})();
 
 // (the garment's surface with the skin's detail (skinShader.js): the sculpt view's clothes as skin, then veins, tendons, age, scars)
 const SKIN_GARMENT_FRAG_0 = GARMENT_FRAG.replace(' if(gSkin)skinSurf(p,gFace);', SKIN_VIEW + ' if(gSkin)skinSurf(p,gFace);' + SKIN_AFTER);
@@ -435,6 +444,7 @@ void surf(){
  else if(id==11){sc=lin(vec3(.52,.42,.3))*(.88+.15*fbm(p*50.));sr=.85;sh=.0003*vA(p,900.);
    float lx=abs(abs(p.x)-.125);
    if(p.z>.03&&p.y>.07&&p.y<.2){float L=step(.62,fract(p.y*75.+lx*40.))*(1.-smoothstep(.016,.022,lx));sc=mix(sc,lin(vec3(.22,.19,.15)),L*.85);sh+=.0009*L;}
+   ${SOLE_GLSL}
    float dust=.6*(.4+.6*fbm(p*22.));sc=mix(sc,lin(vec3(.74,.66,.54)),dust*.45);sr=1.;}
  else if(id==12){sc=lin(vec3(.45,.38,.28));sr=.95;sh=.0004*abs(sin(p.y*2400.+p.x*2400.))*aF(1080.);}
  else if(id==14){vec2 u=clamp(vUV,0.,1.);float st=step(.5,fract(u.y*6.5));sc=mix(lin(vec3(.23,.23,.21)),lin(vec3(.74,.72,.66)),st);

@@ -210,6 +210,47 @@ WP-FIT (FEAT-257, FEAT-262), every figure that wears patterns:
 - Tests: test/figureOnePiece.test.js, test/figureRungs.test.js, test/clothRungs.test.js, test/rungSteady.test.js,
   test/garmentsA3.test.js.
 
+### Folds at the joints, rolled hems, soles (FEAT-477, WP-GARMENTS2)
+
+At a full figure's distance (3 to 5 m) his clothes read as body paint: no folds where the cloth bunches, no thickness at
+the collar, cuffs and hems, the painted soldier's boots on black slabs, his hands mitts. The close rung's simulated cloth
+folds by itself; these are for every rung his garments are drawn on (baked near, far, live), numbers in
+`src/files/rules/garments.json` `folds`, `hem`, `sole` and `hands.json` `grooves`:
+
+- **Folds at the bent joints** (operator/clothFolds.js): each frame ClothRig `foldsNow` takes the bends of his elbows,
+  knees, hips (trunk to thigh) and waist from his bones (`jointBends`: the angle between the joint's two segments, 0
+  straight; ~2 µs a figure) and each joint's depth (`foldDepth`: 0 up to `from`°, full at `full`°), into his garments'
+  `uFoldA`, `uFoldB`. Each drape vertex has its joint, weight, side and phase (`foldAttributes`, the attribute `aFold`,
+  once a drape): the joint by its strongest bone and its distance along its own segment (`reach`), the concave side of the
+  bend all the folds and the convex side `convex` of them, the phase along the limb aslant (`slant`). The vertex stage puffs
+  the cloth out where it bunches (`puff` m, along its normal, never in: it stands off his skin by its thickness at rest and
+  bent); the fragment lays ridges round the limb every `wave` m as a bump and darkens their valleys (`ao`), faded to their
+  mean darkening under ~2 pixels, so far off a bent elbow still reads darker inside. The trousers' break over the boot is a
+  joint of its own, constant (`break`). The quality's share: `tiers` (a uniform; 0 on lowest).
+- **Rolled hems**: a garment's open edges (its panels' border edges that are no seam: hems, cuffs, collar, waistband,
+  openings; `hemNearness`, the attribute `aHem`) turned back in a lip: the edge stood out by `lift` + its thickness ×
+  `liftK`, the lip's roll over `width` m as a bump with a groove under it, the cloth's inside seen past the edge darker
+  (`inside`): the thickness read at the cuff, not a painted line.
+- **Soles**: a boot shell's lowest `sole.height` in a rubber's colour with the welt's groove over it, the laces' rungs up
+  its front at near range (`uSole`). The painted soldier's soles (operator/sculpt.js gLegs: id 5, his kit's black polymer,
+  1.8 cm swollen into a near-black slab under each boot by the low mesh's spacing) are drawn as his boot (operator/rig.js
+  `soleAsBoot`: id 11 under the sole's height, once a geometry) whose branch gives them the same band (operator/shader.js
+  `SOLE_GLSL`); no sculpt changed, so no part baked again.
+- **Fingers apart on the coarse hands** (operator/handGrooves.js `fingerGrooves`): the 'low' hand meshes (0.9 to 1.1 cm,
+  the figure rung past ~6 m) ran the fingers together; once a mesh the occlusion (aAO) is darkened between two fingers of
+  the same hand (by the digits' lines of the human's rig), on the fingers past the knuckle. A finer mesh (under `coarse`)
+  is left alone.
+- **Material**: the camouflage and every print are drawn in the pattern's own metres (they follow the cloth and its folds,
+  not his skin); the fabric scans tile at their real size (`scans.scale` 1, ~0.27 m a tile) with the fibres' sheen.
+- **WebGPU** (render/tslCloth.js): the fragment's part (the ridges, the hems' lips and grooves, the sole and laces; the
+  fold's amount per pixel from the attributes, its bump after the specular AA); the puff and the edge's lift, a vertex
+  stage, are not on that path (src/files/rules/gpuPath.json `notPorted`).
+- **Limits**: the folds are a bump and an outward puff, not new geometry; pockets and flaps keep the relief they had
+  (operator/clothFasten.js); the near rung's relaxed curl of the hands is the near rung's whole-hand bake as before, the
+  far rung's hands keep their bind pose (the rifle grip's curl); the stage's shadow under the feet is its key light's map
+  (no contact shadow on the bench's stage).
+- Tests: test/garmentFolds.test.js.
+
 ### Outfits as files
 
 Every outfit is a 📦 library object (WP-KITS, FEAT-274): a data-only entry

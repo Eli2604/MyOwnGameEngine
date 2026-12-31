@@ -142,7 +142,10 @@ import { SEGMENT, segmentOf } from '../sim/anatomy.js';
 import { anatomyGroups, mergeByMaterial, dressForVision } from '../render/anatomyVision.js';
 import { workers } from '../ui/workers.js';
 import { mat } from '../render/materials.js';
-import { detailStep } from './figureDetail.js';
+import { detailStep, humanDetailRig } from './figureDetail.js';
+import { digitJointList } from '../rig/rigDetail.js';
+import { fingerGrooves } from './handGrooves.js';
+import { SOLE } from './clothFolds.js';
 import { markNails } from './handSculpt.js';
 import { hingeIK, limitEnd, jointLimits } from './jointLimits.js';
 import { clipObjectOf, clipLength, travelAt, handTargets } from '../sim/clipObjects.js';
@@ -5369,6 +5372,9 @@ function stagedAssets(lod, onProgress, sync) {
   S.body = Promise.all([sculptParts(BODY_PARTS, LOD[lod], { onProgress, sync }), wornGearParts(lod, sync, ['pack'])]).then(([R, W]) => {
     const t0 = nowMs();
     const A = Object.assign(assemble({ ...R, ...W }), { lod });
+    // (FEAT-477, WP-GARMENTS2: his boots on soles of their own, not black slabs; a coarse hand's fingers read apart)
+    soleAsBoot(A.person[1]);
+    groovedHands(A.person[3]);
     loadStat('assemble', nowMs() - t0);
     /** His kit units (KIT_UNITS names; none: all) loaded and filled in. → Promise of A. */
     A.loadKit = (units = Object.keys(KIT_UNITS)) =>
@@ -5700,6 +5706,7 @@ export function loadAnatAssets({ lod = 'game', sync = false } = {}) {
     for (let i = 0; i < R.handsBare.ao.length; i++) R.handsBare.ao[i] = 1 - (1 - R.handsBare.ao[i]) * BARE_HAND_AO;
     const hands = geometryOf(R.handsBare, null, 'hands');
     hands.userData.digitsRigid = true;
+    groovedHands(hands); // (FEAT-477, WP-GARMENTS2: the low mesh's fingers apart)
     markNails(hands); // (FEAT-378: the nails marked for their polish)
     return [body, null, face, hands];
   });
@@ -5749,6 +5756,7 @@ function sculptedBareHands(d) {
   for (let i = 0; i < d.ao.length; i++) d.ao[i] = 1 - (1 - d.ao[i]) * BARE_HAND_AO;
   d.figured = geometryOf(d, null, 'hands');
   d.figured.userData.digitsRigid = true;
+  groovedHands(d.figured); // (FEAT-477, WP-GARMENTS2: the low mesh's fingers apart)
   markNails(d.figured); // (FEAT-378: the nails marked for their polish)
   return d.figured;
 }
@@ -5806,6 +5814,36 @@ export function bareFeet(legs) {
  * holding his papers) showed the inside of the fist and the fingers black (BARE_HAND_AO).
  */
 export const BARE_HAND_AO = 0.5;
+/**
+ * The soldier's boots on soles of their own (FEAT-477, WP-GARMENTS2; garments.json sole): his legs' soles (sculpt.js gLegs,
+ * id 5, the black polymer of his kit: a near-black slab under each boot at the figure distance, its 1.8 cm swollen by the
+ * low mesh's spacing) drawn as his boot (id 11), whose program gives the band under sole.height its rubber's colour and
+ * the welt's groove (operator/shader.js SOLE_GLSL). In place, once a geometry; → how many vertices.
+ */
+export function soleAsBoot(g) {
+  const id = g?.attributes?.aId, P = g?.attributes?.position;
+  if (!id || !P || g.userData?.soleAsBoot != null) return g?.userData?.soleAsBoot ?? 0;
+  const top = SOLE.height + 0.012;
+  let n = 0;
+  for (let i = 0; i < id.count; i++) {
+    if (Math.round(id.array[i]) !== 5 || P.array[i * 3 + 1] > top) continue;
+    const ax = Math.abs(P.array[i * 3]);
+    if (ax < 0.04 || ax > 0.22) continue;
+    id.array[i] = 11;
+    n++;
+  }
+  if (n) id.needsUpdate = true;
+  (g.userData ??= {}).soleAsBoot = n;
+  return n;
+}
+/** A coarse hand mesh's fingers read apart (operator/handGrooves.js: its occlusion darkened between them, once). */
+export function groovedHands(g) {
+  try {
+    return fingerGrooves(g, digitJointList(humanDetailRig()));
+  } catch {
+    return 0;
+  }
+}
 function bareHands(g) {
   const h = new THREE.BufferGeometry();
   for (const [k, a] of Object.entries(g.attributes)) h.setAttribute(k, a);
