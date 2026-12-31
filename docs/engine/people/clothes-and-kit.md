@@ -747,7 +747,8 @@ in the material library's `steel` and `plastic` (render/materials.js `mat`). The
 - further off, and on his far meshes: none. The cloth's own seam line (`aSeam`) still draws the closure.
 
 Over the baked drape the pieces are a skinned mesh, made once a rung and a drape. While the garment is simulated close up
-(its live cloth) they are placed again on the live mesh's own places and normals each frame. They cast no shadow.
+(its live cloth) they are placed again on the live mesh's own places and normals each frame. They cast shadows at the
+close and mid rungs (`rungs.shadow`, round 507); further off there are none to cast.
 
 **Where.** The Rig's 👕 Cloth tab has Fastening, Open (or Undone) and Pockets for a garment whose template has them
 (rig/clothPanel.js `api.fasten`; sim/clothPattern.js `refasten` cuts the template's pattern again, and keeps a pattern
@@ -757,7 +758,77 @@ with a patch pocket; the rioter's jacket zip is half open, his hood has its draw
 welts; the riot police jacket is zipped shut. The pirate's tucked shirt has none: cut in two halves it moved the trousers
 under his sash enough to fail test/kitFix.test.js and kitFix2's sash checks (see known limitations).
 
-Tests: test/clothFasten.test.js. Limits: [known limitations](../known-limitations.md).
+#### Buckles, the library garments' own, the look's encoding (round 507)
+
+WP-FASTEN, round 507.
+
+**A buckle where a template asks.** The waistband and the baldric have `fastens: { kinds: ['buckle'], line: 'band' }`.
+Nothing is cut for it. sim/clothFasten.js `bandAt` puts it on its band: at the template's `at` (u, v) on its panel
+(`panel`, the band if none). Its way runs across the band (the waistband's front), or along the strap where
+`way: 'strap'` (the baldric, on his chest down to his left hip). operator/clothFasten.js draws it at both rungs, the
+prong close up only (round 510 below: how it is drawn now). A
+buckle and a drawstring are `fixed`: never undone from the top, so `open` stays 0 and the Cloth tab shows no Open
+slider for them. The pirate's baldric has its buckle in his outfit's file.
+
+**How the buckle is drawn (round 510).** WP-FASTEN2, after the lead's shot of the pirate's chest
+(`/human.html?n=1&outfit=pirate&dist=1&cy=-0.3`): the buckle had been flat, pale mint bars, wider than the strap, floating
+across it, its frame in two halves. Two causes:
+
+- **The split frame.** The four flat bars, 3.5 mm thick, lay on the drape's own surface. The strap is not drawn there:
+  the cloth's vertex stage stands its open edges out in a lip (garments.json `hem`: lift + thickness × liftK, 5 mm on
+  the 2.5 mm leather, by aHem²). The baldric is only a few vertices wide, so its edge rows covered the bars where they
+  crossed the strap. The frame was also a fixed 7.5 cm across a 6.4 cm strap, so its sides floated past the edges.
+- **The flat material.** It was the zip's steel: metalness 1, its colour a vertex colour (the sRGB rules colour read as
+  linear, so paler), and every bar a box whose top was one flat face (one reflection, no shading). It was also skinned
+  linearly while the cloth under it is skinned by dual quaternions.
+
+Now (fastenings.json `buckle`; operator/clothFasten.js `buckleParts`, `buckleMaterial`, `drawnLift`):
+
+- one closed frame, a rounded rectangle of round bar, sized to the band it is on (sim/clothFasten.js `bandAt` gives
+  the band's width `w` across its way): its inside the width + `margin` each side, its length `aspect` × its width;
+- a centre bar across its middle, and close up the prong from it to the far bar;
+- every point of it is its own anchor on the cloth, so it follows the strap's curve and normal. A point past the
+  strap's edge is placed from the nearest point on it;
+- it stands on the strap as drawn: the hem's lip there (`drawnLift`) + `clear`;
+- the strap's tail (its leather, `tail`) comes up from under the centre bar, under the far bar and out to a point past
+  it, held by a keeper;
+- the metal is the material library's kind by template (`metal`: brass on the baldric, steel by default) in its own
+  colour, roughness and metalness, with no vertex colour. It is lit by the scene as the kit's other metal, and skinned
+  and shadowed as the cloth is (operator/dqSkin.js);
+- detail by distance: the round bar's sides, corner segments and straight pieces by rung, the prong close up only, and
+  nothing past the mid rung.
+
+test/buckleLook.test.js checks it.
+
+**The library garments' own.** An outfit's `wear` entry worn as a library garment (`object`: kit/garments/shirt,
+kit/garments/tunic for the jacket, smock and coat, kit/garments/trousers for the trousers and cargo trousers)
+with no `fasten` of its own gets its garment's fastening, shut (fastenings.json `library`; people/kit/outfits.js
+`outfitDress`, sim/clothFasten.js `libraryFasten`). This applies only to outfits whose entry has one of
+`library.tags` (modern) or the default's own tags. A tucked shirt is skipped
+(`skipTucked`). Shut, the front's halves are sewn where the whole was, so the closed look is as it was; the buttons,
+teeth and fly are drawn close up. So:
+
+- the soldier's smock and cargo trousers are zipped, and so are the riot police's cargo trousers and the police's
+  trousers;
+- the breeches get none: their fly cut moved the gentleman's coat over his waistcoat (test/kitFix2.test.js);
+- the legionary's, phalangite's, samurai's and kung-fu fighter's shirts have none (not modern).
+
+Pockets are not given by default, since they would change the look; the cargo's pinned side panels stay its pockets.
+
+**The figure's own over them.** The figure's outfit can carry
+`fasten: { <template or slot>: { fasten, open, pockets } }` over both (`fasten: 'none'` takes one off). human.html
+takes it from `&fasten=<t>:<fasten>:<open>:<pockets>,…` (ui/humanLabUx.js `fastenOf`, `outfitFor`;
+`faceLab.fasten(text)`). For example:
+
+- `human.html?outfit=riot-police&fasten=jacket:zip:1`: his jacket unzipped;
+- `human.html?outfit=police&fasten=shirt:buttons:0.29`: two of seven buttons undone;
+- `human.html?outfit=soldier&fasten=cargo:::flap,smock:::patch`: flap pockets on his cargo trousers, patch pockets on
+  his smock.
+
+**The encoding.** A buckle is saved as any fastening (`fasten: 'buckle'`, no `open`). A garment's template seams are
+still saved (`s`) even when unchanged (see known limitations).
+
+Tests: test/clothFasten.test.js, test/fastenDefaults.test.js. Limits: [known limitations](../known-limitations.md).
 
 ### The user's cloth findings (FEAT-353)
 

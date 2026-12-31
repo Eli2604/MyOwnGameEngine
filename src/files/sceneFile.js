@@ -51,6 +51,7 @@ import { citiesSaved } from '../world/gen/city/citySaved.js';
 import { liftPlaces } from '../models/composite.js';
 import { normalizeCableNodesInScene } from './cableData.js';
 import { rebasePeople } from '../ai/oldKits.js';
+import { graphSceneGroups } from '../ai/groupGraphs.js';
 import { scenePatch, applyScenePatch } from './scenePatch.js';
 
 export const SCENE_FORMAT = 'fireSim.scene';
@@ -117,6 +118,8 @@ export function toSceneFile(scene, opts = {}) {
   // (a city placed in the editor: what the generator made for it as it opened kept in the file, read the next time;
   // world/gen/city/citySaved.js, FEAT-220)
   citiesSaved(s);
+  // (WP-GROUPGRAPH2: its placed groups written with their graphs, one made from the old fields where it had none)
+  graphSceneGroups(s);
   const f = { format: SCENE_FORMAT, version: SCENE_VERSION };
   if (opts.id) f.id = opts.id;
   f.name = s.name ?? 'Untitled scene';
@@ -209,6 +212,9 @@ export function readSceneFile(text) {
   // (an old file's people, their kits naming no base, read as the blank person with their own kit or as the soldier they
   // are, once: FEAT-274 WP-REBASE stage 3, ai/oldKits.js; its squads' men, its agents placed, its groups' and library's)
   if (d.scene) rebasePeople(d.scene);
+  // (WP-GROUPGRAPH2: an old file's placed groups, no graph of their own, read as the graph of their old fields: they play
+  // from it, and are saved with it; ai/groupGraphs.js)
+  if (d.scene) graphSceneGroups(d.scene);
   if (d.library) rebasePeople(d.library);
   return { file: d, scene: d.scene ?? null, base: d.base ?? null, at: d.at ?? null, patch: d.patch ?? null, start: startOf(d), library: d.library ?? null, id: d.id ?? null, name: d.name ?? d.scene?.name ?? null, legacy };
 }

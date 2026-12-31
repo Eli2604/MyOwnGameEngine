@@ -151,8 +151,8 @@ test('body: an outfit of the library, the page\'s default, or bare; &outfit= and
   assert.equal(withParam('?feet=sandals', 'feet', ''), '');
   // (human.html: the Body pane through setOutfit, the figures first dressed by it)
   assert.match(html, /sel\.dataset\.id = 'humanOutfit'/);
-  assert.match(html, /f\.setOutfit\?\.\(outfitFor\(dressNow\.outfit, 7 \+ i \* 13, dressNow\.feet\)\)/);
-  assert.match(html, /fig\.setOutfit\?\.\(outfitFor\(bodyOf\(qs\), 7 \+ i \* 13, feetOf\(qs\)\)\)/);
+  assert.match(html, /f\.setOutfit\?\.\(outfitFor\(dressNow\.outfit, 7 \+ i \* 13, dressNow\.feet, dressNow\.fasten\)\)/);
+  assert.match(html, /fig\.setOutfit\?\.\(outfitFor\(bodyOf\(qs\), 7 \+ i \* 13, feetOf\(qs\), fastenOf\(qs\)\)\)/);
   assert.match(html, /keepParam\('bare', /);
 });
 

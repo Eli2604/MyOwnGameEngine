@@ -19,7 +19,9 @@
  *   bodyOf(qs)                    → '&outfit=<id>' or 'bare' (&bare=1) or '' (the page's default)
  *   outfitFor(choice, seed, feet) → the figure's setOutfit object: 'bare' the bare body ({ id: 'bare' }: no garments), ''
  *                                   the page's default dress, an outfit id its dress for the seed; barefoot when the
- *                                   footwear takes his outfit's shoes off
+ *                                   footwear takes his outfit's shoes off; fasten (fastenOf's) its garments' fastenings
+ *   fastenOf(qs | text)           → &fasten=<template or slot>:<fasten>:<open>:<pockets>,… as { <t>: { fasten, open, pockets } }
+ *                                   (an empty field left as the outfit has it; 'none' none) or null (WP-FASTEN round 507)
  *   paneTabs(focus, { dog })     → the right pane's tabs for a Focus on choice: the head's (rules pane.head; with the dog's head
  *                                   shown not pane.dogHide's, the beard), or the focus's own tab then pane.other (controls
  *                                   stays for every focus)
@@ -146,11 +148,29 @@ export function bodyOf(qs) {
   return qs?.get?.('outfit') ?? '';
 }
 
-export function outfitFor(choice = '', seed = 0, feet = 'auto') {
+export function outfitFor(choice = '', seed = 0, feet = 'auto', fasten = null) {
   if (choice === 'bare') return { id: 'bare' };
   const o = choice ? (outfitEntry(choice) ? dressFor(choice, seed) : { id: choice }) : structuredClone(RULES.body.default);
   if (shoesOff(feetId(feet))) o.barefoot = true;
+  if (fasten) o.fasten = fasten;
   return o;
+}
+
+/** (WP-FASTEN round 507) &fasten=jacket:zip:0.5,shirt:buttons:0.3:patch → { jacket: { fasten: 'zip', open: 0.5 }, shirt: { … } } (null: none given). */
+export function fastenOf(qs) {
+  const text = typeof qs === 'string' ? qs : qs?.get?.('fasten');
+  if (!text) return null;
+  const out = {};
+  for (const part of String(text).split(',')) {
+    const [t, fasten, open, pockets] = part.split(':').map((x) => x?.trim() ?? '');
+    if (!/^[a-zA-Z0-9]+$/.test(t)) continue;
+    const o = {};
+    if (fasten) o.fasten = fasten;
+    if (open !== '' && open != null && Number.isFinite(+open)) o.open = Math.max(0, Math.min(1, +open));
+    if (pockets) o.pockets = pockets;
+    if (Object.keys(o).length) out[t] = o;
+  }
+  return Object.keys(out).length ? out : null;
 }
 
 export const PANE_LABELS = RULES.pane.labels;

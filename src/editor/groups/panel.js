@@ -9,7 +9,8 @@
  *   bottom strip the stage's own tools, in the Behaviour section only: ▶ Preview, ⏸, ↺ Reset, ⚠ Threat, and the arena's
  *                palette (WP-GROUPFLOW: a wall, a low wall, a door, cover, a fire, a car; ✕ the one picked)
  *   the view     in the Behaviour section (WP-GROUPFLOW, FEAT-448): the group's behaviour graph (editor/groups/flowEditor.js)
- *                between the docks, the small arena (the stage's 3D view) in its corner playing it
+ *                between the docks, the small arena (the stage's 3D view) below it or beside it playing it (WP-GROUPGRAPH2:
+ *                editor/groups/arenaDock.js, never over the graph's nodes)
  *   bar          the sections in the top bar's second row: Members · Behaviour · Place (src/files/rules/groupsUx.json)
  *   right-click  on the stage and on the members' list: ＋ Add members…, undo, redo; on a member its own menu
  *
