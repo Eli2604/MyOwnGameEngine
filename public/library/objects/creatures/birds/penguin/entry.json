@@ -1,0 +1,190 @@
+{
+ "id": "creatures/birds/penguin",
+ "name": "Gentoo penguin",
+ "tags": [
+  "penguin",
+  "gentoo",
+  "bird",
+  "animal",
+  "creature",
+  "falklands"
+ ],
+ "source": "designed",
+ "created": 1798675200000,
+ "files": [],
+ "main": null,
+ "category": "From the code: creatures",
+ "kind": "creature",
+ "kg": 5.5,
+ "rev": 1,
+ "savedAt": "2026-12-31T12:00:00.000Z",
+ "notes": "The gentoo penguin of the Falklands (WP-FALKLANDS2, FEAT-475), made by design: a species of src/files/rules/birds.json (penguin: grounded, upright, waddling, swims; a colony on the shore) whose coat and feather tracts this entry holds. Data only for now: the world draws it on the gull's figure (render/animals.js buildBird, birds.json figure), upright by its build (stand), its close face the gull's (birds.json face). Its own mesh, figure and picture are to be made.",
+ "species": "penguin",
+ "coats": {
+  "gentoo": {
+   "label": "Gentoo penguin — gentoo",
+   "colours": {
+    "base": [
+     0.02,
+     0.022,
+     0.028
+    ],
+    "stripe": [
+     0.01,
+     0.01,
+     0.012
+    ],
+    "belly": [
+     0.85,
+     0.85,
+     0.83
+    ],
+    "pattern": 10,
+    "mane": [
+     0.8,
+     0.8,
+     0.78
+    ],
+    "beak": [
+     0.85,
+     0.25,
+     0.03
+    ],
+    "legs": [
+     0.9,
+     0.35,
+     0.08
+    ],
+    "eye": [
+     0.05,
+     0.03,
+     0.02
+    ]
+   },
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#2b2d32",
+      "tip": "#1f1f22",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#2b2d32",
+      "tip": "#1f1f22",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#2b2d32",
+      "tip": "#1f1f22",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#2b2d32",
+      "tip": "#ededea",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#ededea",
+      "tip": "#1f1f22",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#e6e6e4",
+      "tip": "#e6e6e4",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#ededea",
+      "tip": "#1f1f22",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ },
+ "featherTracts": {
+  "back": {
+   "count": 90,
+   "len": 0.04,
+   "width": 0.03,
+   "colour": "#1c1e22",
+   "bars": 0
+  },
+  "breast": {
+   "count": 90,
+   "len": 0.04,
+   "width": 0.03,
+   "colour": "#eeeeea",
+   "bars": 0
+  },
+  "coverts": {
+   "count": 12,
+   "len": 0.05,
+   "width": 0.03,
+   "colour": "#1c1e22",
+   "bars": 0
+  },
+  "primaries": {
+   "count": 10,
+   "len": 0.06,
+   "width": 0.04,
+   "colour": "#1c1e22",
+   "bars": 0
+  },
+  "secondaries": {
+   "count": 10,
+   "len": 0.06,
+   "width": 0.04,
+   "colour": "#1c1e22",
+   "bars": 0
+  },
+  "tail": {
+   "count": 14,
+   "len": 0.08,
+   "width": 0.01,
+   "colour": "#1c1e22",
+   "bars": 0
+  }
+ },
+ "design": {
+  "from": "species",
+  "species": "penguin",
+  "note": "drawn on the gull figure by birds.json until its own figure is made"
+ }
+}

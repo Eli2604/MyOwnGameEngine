@@ -1304,7 +1304,9 @@ function buildBird(sp, coatName, size, a = null) {
   birdBones(F);
   // (WP-ANIMALHEADS3: its face close up: its eyes' iris under a cornea, its round pupils by the light, its eye ring and
   // nictitating membrane, its beak's nares and cere, a bird of prey's brow ridge; at the close rungs only: render/creatureFace.js)
-  closeCreatureFace(F, sp);
+  // (a bird with no face of its own in the rules wears the one its species names, birds.json face: the penguin and the goose
+  // the gull's, WP-FALKLANDS2)
+  closeCreatureFace(F, S.face ?? sp);
   // (its toes and its wings' digits from its rig file's tables: the toes' meshes and the alula skinned to them, the major
   // digit on the feather rays: render/creatureDigits.js, WP-CREATUREDIGITS)
   layBirdDigits(F);

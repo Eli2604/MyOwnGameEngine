@@ -7501,6 +7501,20 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "creatures/birds/penguin",
+   "name": "Gentoo penguin",
+   "rev": 1,
+   "savedAt": "2026-12-31T12:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "creatures/birds/goose",
+   "name": "Upland goose",
+   "rev": 1,
+   "savedAt": "2026-12-31T12:00:00.000Z",
+   "files": []
+  },
+  {
    "id": "ships/parts/gun-deck-lantern",
    "name": "Gun deck lantern",
    "rev": 2,

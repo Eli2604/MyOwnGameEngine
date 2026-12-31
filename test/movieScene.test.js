@@ -55,7 +55,7 @@ test('the rules\' objects are the library\'s, their groups the groups\' file\'s,
 test('the storyline\'s roles filled in, its storylines ending, its dry run to an ending', () => {
   const tpl = STORY.stories[0];
   const roles = [...new Set(GC.unfilled(tpl))].sort();
-  assert.deepEqual(roles, ['@camp', '@coast', '@greeter', '@harbour', '@scene'], 'only the roles the script fills in');
+  assert.deepEqual(roles, ['@camp', '@coast', '@greeter', '@harbour', '@scene', '@town'], 'only the roles the script fills in');
   const values = { '@scene': 'movieScene', '@harbour': 'z1', '@town': 'z1', '@camp': 'z2', '@coast': 'z3', '@greeter': 'Ewan (picture)' };
   const S = GC.resolveStory(tpl, values, { region: 'The Skerries', harbour: 'Port Skerry', town: 'Port Skerry' });
   assert.deepEqual(GC.unfilled(S), []);
@@ -65,6 +65,14 @@ test('the storyline\'s roles filled in, its storylines ending, its dry run to an
   assert.deepEqual(C.problems, []);
   assert.equal(C.endings, C.lines);
   assert.equal(C.ending, 'The raiders driven off');
+  // (WP-FALKLANDS2: across zones: the raiders' attitude set in the coast's zone, their being down read there, the beat in the town)
+  const e5 = S.edges.find((e) => e.id === 'isl.e5'), e6 = S.edges.find((e) => e.id === 'isl.e6');
+  assert.equal(e5.action.zone, 'z3');
+  assert.equal(e6.when.zone, 'z3');
+  assert.equal(e6.action.zone, 'z1');
+  assert.ok(C.path.includes('Word reaches the town'), C.path.join(' > '));
+  const noZone = GC.checkStory(GC.resolveStory(tpl, { ...values, '@coast': 'z9' }, {}), { sceneId: 'movieScene', zones: ['z1', 'z2', 'z3'], groups: ['Raiders'], agents: ['Raider', 'Civilian', 'Ewan (picture)'], dry: R.story.dryRun });
+  assert.ok(noZone.problems.some((p) => /action's zone z9/.test(p)) && noZone.problems.some((p) => /condition's zone z9/.test(p)), noZone.problems.join('; '));
   // (a group not cast, a place not a zone: said)
   const bad = GC.checkStory(S, { sceneId: 'other', zones: ['z1'], groups: [], agents: [], dry: R.story.dryRun });
   assert.ok(bad.problems.some((p) => /Raiders is not cast/.test(p)));
@@ -114,6 +122,15 @@ test('the mock end to end: the islands, the people, the objects, the groups, the
   assert.ok(terrains.some((t) => t.params.areas?.some((a) => a.id === R.areas.camp.id && a.setup?.preset === R.areas.camp.setup)), 'the camp\'s set-up');
   assert.ok(groups.find((g) => g.name === 'Garrison patrol').params.patrolPath.includes(';'), 'the patrol\'s route');
   assert.ok(groups.some((g) => g.params.def.members.some((m) => m.species === 'sheep')), 'the subpolar sheep');
+  // (WP-FALKLANDS2: the penguins on the shore and the geese by the pasture, the library's new birds)
+  assert.ok(groups.some((g) => g.name === 'Penguin colony' && g.params.def.members[0].species === 'penguin'), 'the penguins');
+  assert.ok(groups.some((g) => g.name === 'Upland geese' && g.params.def.members[0].species === 'goose'), 'the geese');
+  // (the patrol's route may cross into the next zone; the walk-in aboard the ferry when a ferry stop is by the harbour)
+  const gStep = r.record.steps.find((q) => q.id === 'groups'), wStep = r.record.steps.find((q) => q.id === 'walkin');
+  assert.equal(typeof gStep.numbers.crossing, 'string');
+  const ws = read.scene.zones[read.start.zone].walkStart;
+  if (ws.aboard) assert.ok(typeof ws.aboard.station === 'string' && ws.aboard.secs > 0, 'the ferry start');
+  assert.equal(typeof wStep.numbers.aboard, 'string', 'the walk-in says where it starts');
   assert.ok(groups.find((g) => g.name === 'Islanders').params.def.members[0].agentDef, 'the agents\' definitions copied in');
   // the library's objects
   assert.ok(objs.filter((o) => o.type === 'imported' && o.name !== 'Moored boat').length >= R.objects.list.length);

@@ -4142,6 +4142,20 @@ export const CHECKS = {
         'Open the armoury (`/?scenario=armoury`), walk to the crusaders in the back rows: their plate and surcoat as close on their heavy bodies as on the one in front, nothing standing off their hips.',
         'An old heavy man in the period outfit (shirt, waistcoat, breeches) close up: the collar round his neck, not sunk into it.'],
       answer: 'Are the old hands right (shaped, nails pale), the crusaders\' armour fitted, the collar round the neck?', state: 'waiting' },
+    // (WP-FALKLANDS2, round 452: the movie scene's left)
+    { wp: 'WP-FALKLANDS2', title: 'The movie scene: you walk in aboard the ferry as it comes in', link: '/?scene=/bench/movie-scene/<run>/movie.scene.json&as=environment&walk=1',
+      steps: ['Run `node scripts/movieScene.mjs --mock --no-shots` (or the real Falklands run); the walk-in step says "aboard the ferry coming in to …". Run `npm run dev` and open the printed link.',
+        'Within a few seconds you stand on the open deck aft of a ferry under way, facing the bow, the message "Aboard the ferry, coming in to …". Walk about the deck: the rails hold you, the deckhouse is solid, you ride with her as she rolls and turns.',
+        'She comes in to the quay and berths; walk off onto the quay. (No ferry stop or clear water: you start on the quay as before; `fire.sim.world.aboard.why` says why.)'],
+      answer: 'Do you start aboard the ferry as she comes in, standing on her deck and riding with her to the quay?', state: 'waiting' },
+    { wp: 'WP-FALKLANDS2', title: 'The movie scene: penguins on the shore, upland geese on the pasture', link: '/?scene=/bench/movie-scene/<run>/movie.scene.json&as=environment&walk=1',
+      steps: ['Open the movie scene (as above) and walk to the shore: a colony of Gentoo penguins, upright, black-backed and white-fronted with orange bills, waddling, some in the water; they never fly and never hop onto a perch, and flee from you.',
+        'On the pasture: a flock of upland geese, the ganders white-headed and barred grey, the geese rufous-brown; they fly off when you come near and swim on water.'],
+      answer: 'Do the penguins and the geese look and behave like themselves (allowing that they are drawn on the gull\'s figure, with its wings)?', state: 'waiting' },
+    { wp: 'WP-FALKLANDS2', title: 'The movie scene: the story across zones and groups crossing zones', link: '/?scene=/bench/movie-scene/<run>/movie.scene.json&as=environment&walk=1',
+      steps: ['Play the storyline to the incident at the far coast and drive the raiders off; go back to the town: "Word reaches the town", the townsfolk glad (the Civilians\' joy), then the ending "The raiders driven off".',
+        'Where the groups step says a route crosses a zone, follow that group to the zone\'s edge: its members walk on into the next zone and keep going.'],
+      answer: 'Does what happened in one zone carry on in the story in another, and does a group keep walking across a zone\'s edge?', state: 'waiting' },
   ],
   // ---- close combat's marks on the face (WP-FACEMARKS, round 436)
   'FEAT-476': [
