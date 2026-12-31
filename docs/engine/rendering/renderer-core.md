@@ -1118,6 +1118,17 @@ file draws nothing and does not hold the scene. A posed figure with pivots (the 
   lights and status lights switched, the beacon's blink, the rotor, the panels lost) and draws the cables along their
   paths; the turbine, the panels and rack, the drones and the mast were files already (FEAT-200). test/placeParts4.test.js
   holds both drawings to the old ones object by object;
+- the trees' close-up kit (render/treeDetail.js; FEAT-491, WP-PLACEPARTS7): the fixed shapes the close rung instances
+  over every tree in reach (a shelf bracket, a birch's hoof, a conifer's conk, a climber's stem piece, an ivy leaf, a
+  moss cushion, a lichen rosette, a ball of mistletoe, a resin drop, a wasp's nest) are one kit,
+  `nature/parts/trees/kit`, a piece a shape about its own origin at its unit size with its painted vertex colours
+  (render/treeDetail.js `TREE_KIT`, `TREE_KIT_SHAPES`: each shape's pool, the stem's uv), read when the module loads
+  (`drawsShapesFrom`); made by `tools/authoring/makeTreeParts.mjs` from render/treeDetail.js at its REV (`--check`).
+  The renderer keeps where each one grows (sim/treeDetail.js `treeGrowth`, by the tree's seed: its trunk line, limbs
+  and ground), how many the season and the tier give, the fade-in, the moss's cover and dryness, the charring and a
+  felled tree's fall (the trees stay procedural: the user's decision); the roots are the tree's own bark
+  (render/trees.js) and the honey fungus the mushrooms' file. test/placeParts7.test.js holds the drawing of a wood to
+  the old one object by object, every season;
 - the docks (render/docks.js; FEAT-491 stage 7, WP-PLACEPARTS5): the quay's walls, weed, coping and flagged apron,
   the bollards, fenders, boat steps and lanterns, the sheers and the crane, the slip's ways, keel blocks and
   scaffolding, the sawpit, the timber stacks, the steam box and boiler, the pitch pots, the rope walk and the workshop

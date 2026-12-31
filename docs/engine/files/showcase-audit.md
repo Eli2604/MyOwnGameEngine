@@ -629,8 +629,17 @@ list most of them; some are "left as code by choice" there (masts, radars, nets,
   the stocks stays code (framed and planked as the yard gets on), and render/shipyardDrawing.js had nothing fixed of its
   own left (its brow, spar, cart, sheers, stage, hawser and launch were FEAT-200's files; a stage of another size is
   made to it). render/docks.js 616 lines to about 380; test/placeParts5.test.js: the same objects and parts within 1 mm.
-- **The next stages**, each a package: (6) the trees' close-up growth (render/treeDetail.js: trees stay procedural by the
-  user's decision, so only its fixed bark and branch kit, if any; S, or kept with that reason); (7) the frigate
+- **Done on its branch: the trees' close-up kit** (stage 6 of the plan's numbering, (6) below; WP-PLACEPARTS7, round
+  481, 2026-12-31): render/treeDetail.js's fixed shapes (the three brackets, the climber's stem piece, the ivy leaf, the
+  moss cushion, the lichen rosette, the mistletoe ball, the resin drop, the wasp nest) are one kit,
+  `nature/parts/trees/kit` (tools/authoring/makeTreeParts.mjs, `--check`), instanced as before. **Kept in code, the
+  reason**: where each one grows and how big (sim/treeDetail.js treeGrowth, from each tree's seed, trunk line, limbs and
+  the ground's slope), how many the season and the tier give, the fade-in, the moss's cover and dryness over the days,
+  the charring and a felled tree's fall: all of it follows each tree's own growth and the sim, and the trees stay
+  procedural (the user's decision, G1). The roots are the tree's own bark (render/trees.js), the honey fungus the
+  mushrooms' file already. render/treeDetail.js 705 lines to about 560; test/placeParts7.test.js: a wood of five kinds
+  at two seeds, every season, the same objects (each instance's matrix and tint, each shape within 0.1 mm).
+- **The next stages**, each a package: (6) the trees' close-up growth: done (above); (7) the frigate
   (render/frigate*.js: the hull's fixed fittings, guns, boats and deck furniture as parts; its sails' cloth, rigging
   under load, crew and damage its own; L, in two packages); (8) the docks and shipyard: done (above). Also left of the church: its painted textures (stone, vault, oak, the glass, the rosette)
   as image files, and the windows' layout (the lights' outlines the glass is painted and lit over) as data of its file.

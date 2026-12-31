@@ -4410,6 +4410,12 @@ export const CHECKS = {
         'Open `/?scenario=fantasy&zone=frigate&cam=30,11,12&look=14,7.5,5.6` (the slip: the ground ways, the keel blocks, the hull in frame on the stocks in its scaffolding with its stages and ladder, chips under her), `cam=31,10.5,11&look=32,6.8,4` (the sawpit with its log and sawdust, the steam box and its boiler, the stacks of plank and baulks, the pitch pots on their glowing fires), `cam=47,9.5,12&look=41,7.5,4` (the rope walk\'s frame, roof, strands and wheel; the workshop with its bench, tools on the wall and the grindstone) and `cam=9,8.5,12&look=4.5,5.5,16.5` (the boat steps down the quay\'s face, weed at the waterline).',
         'Open `/?project=frigateShipyard`: the shipwrights at work, the hull on the stocks as before; set fire to the workshop or the timber: it chars and burns away with its voxels as before.'],
       answer: 'Do the quay, the slip, the sawpit, the timber, the steam box, the rope walk and the workshop look, char and burn exactly as they did?', state: 'waiting' },
+    // (the trees' close-up kit from its library file: WP-PLACEPARTS7, round 481)
+    { wp: 'WP-PLACEPARTS7', title: 'The trees\' close-up growths drawn from their library kit look as before', link: '/?scenario=oldWood&quality=high&cam=26.5,2,31.5&look=24.5,1.6,28.5',
+      steps: ['Open the link at high: the oak\'s bracket fungi in banded shelves, moss cushions and lichen rosettes on its bark, the wasp\'s paper nest; its roots into the ground and the fallen leaves round its foot; no error on the page.',
+        'Open `/?scenario=oldWood&quality=high&cam=26.5,1.8,21.5&look=24,1.4,19` (the ancient oak: ivy up its bole, fungi, moss, lichen), `cam=35,2,24.5&look=33,2.5,22` (the ivy-clad beech, its lobed leaves), `cam=11.8,1.8,16&look=10,1.6,14` (the pine\'s amber resin drops), `cam=21.5,3,33&look=19,3.5,31` (the apple\'s mistletoe balls) and `cam=32,2,32.5&look=30,2,30` (the maple\'s creeper, crimson in autumn): each as before.',
+        'Set the season to winter (Weather): the creeper\'s leaves gone, the mistletoe\'s white berries; set fire to the ivy-clad beech: its growths go from the flames up as before.'],
+      answer: 'Do the brackets, ivy and creeper, moss, lichen, mistletoe, resin and the nest look and go exactly as they did?', state: 'waiting' },
   ],
   // ---- the city's room pieces from their file (WP-CITYFILES1, round 470)
   'FEAT-489': [
