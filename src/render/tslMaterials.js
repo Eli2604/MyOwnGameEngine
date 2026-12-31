@@ -16,11 +16,11 @@ import { SETTLE_UNIFORMS } from './settleCover.js';
 import { settleCover, pbrDecal, litWith, withProbes, hairCardNode, coatCardNode, eyeNode, skinReliefNode, setProbeGrid, lookFrame, matVec4, sharedArray, pbrLayerRows, surfaceNormalView, liveTexture } from './tslLook.js';
 import { RELIEF_FEATURES, RELIEF_TINT, RELIEF_VEIN_H } from './skinRelief.js';
 import { particleMaterial, moonMaterial, skyClouds, skyPhysical, pointsAsSprites } from './tslFx.js';
-import { faceSurface, faceRows, neckBlush, vec4s, withMouthLight, withMouthDebug, mouthDebugMode } from './tslFace.js';
+import { faceSurface, faceRows, vec4s, withMouthLight, withMouthDebug, mouthDebugMode } from './tslFace.js';
 // (the figure's procedural surface and skin, WP-WGPU3C)
 import { figureProcedural } from './tslFigure.js';
 import { teethFadeNode, teethRows, teethPlaceNode, teethCloseSurface, isCloseTeeth } from './tslTeeth.js';
-import { bumpNormal, RED_K, SKIN_GLSL_NUMBERS, curvRow } from './tslSkin.js';
+import { bumpNormal, RED_K, SKIN_GLSL_NUMBERS, curvRow, noSssFloor, transmitTint } from './tslSkin.js';
 const BUMP_K = SKIN_GLSL_NUMBERS.bump.k;
 import { bodyHairNode, wetSkinNode, wxRegionNode, skinVeinsNode, skinMarksNode, neckCreaseNode, neckCreaseAmps, neckMoveNode, headY } from './tslBody.js';
 // (WP-GPUNECKHAIR: the hair's deep opacity map's passes on this path, registered with render/hairOpacity.js)
@@ -622,7 +622,7 @@ export function terrainSurface(ctx) {
  * the period clothes, the bare skin (render/tslFigure.js figureProcedural, render/tslSkin.js: WP-WGPU3C), the occlusion, the hit
  * flash; on the ICT head's material (m.userData.head) the head's look over it (render/tslFace.js faceSurface: the face's emotions,
  * eyes, make-up, teeth, the pores by region), on the body's the bones, veins, hands, body hair and wet skin (render/tslBody.js,
- * render/tslHand.js), blushing's neck (neckBlush); the relief of all of it on the surface's own normal (tslSkin.js bumpNormal), the
+ * render/tslHand.js); the relief of all of it on the surface's own normal (tslSkin.js bumpNormal), the
  * red's normal before the pores' relief (n0: the skin's light), his clothes cut where a worn garment covers them (mask).
  */
 export function figureSurface(m = null) {
@@ -720,7 +720,7 @@ export function figureSurface(m = null) {
     }
   } else {
     // (its p the bind place, vObj: the body's position, one varying for all of them, WP-GPUVARY)
-    if (FU) col = neckBlush(FU, { color: col, tone, skin: skinK, p: vObj });
+    // (WP-SKINTONE: blushing's neck the blood's map's, in his pigments' colour: render/tslSkin.js pigmentColor)
     // (WP-GPUMARKS2: the neck's creases as the head turns, operator/neckShade.js: render/tslBody.js neckCreaseNode)
     if (FU?.uFE) {
       const C = neckCreaseNode(NK.FE, vNk);
@@ -841,7 +841,8 @@ function figureVaryings() {
     const sk = G?.hasAttribute?.('skinWeight') ? select(attribute('skinWeight', 'vec4').y.lessThan(-0.5), float(0), float(1)) : float(0);
     // (WP-GPUNECKHAIR: z the pre-integrated table's row for the curvature, worked out here: tslSkin.js curvRow, the GLSL's A6_VERT)
     const cv = G?.hasAttribute?.('aCurv') ? attribute('aCurv', 'vec2') : vec2(0, 0);
-    return varying(vec4(ao, sk, curvRow(cv.x), cv.y));
+    // (WP-SKINTONE: the curvature at least preIntegrated.noSss without the SSS pass, as the GLSL's)
+    return varying(vec4(ao, sk, curvRow(cv.x, noSssFloor()), cv.y));
   })();
 }
 /**
@@ -1017,7 +1018,10 @@ export function nodeMaterialFor(m, env = {}) {
     withMouthLight(n, nk || tp ? () => (nk?.(), tp?.()) : null);
     // (WP-SKIN8: its skin's specular and mask written for the SSS on high and ultra, render/tslSkinSSS.js skinSpecNode)
     n.userData.skinSSS = true;
-    const lit = { probe: true, caustic: causticOn(m), skin: { mask: skinP, n0: n0P, curv: curvP, ao: aoP, oil: oilP, wrap: RULES.look.skin.wrap } };
+    // (WP-SKINTONE: his own pre-integrated table (uPreInt: his melanin's step) and the light through tinted by his pigments)
+    const U0 = m.userData?.U, preTex = U0?.uPreInt ? liveTexture(U0.uPreInt, vec2(0), (v, uu) => texture(v, uu, float(0))) : null;
+    const tr = U0?.uHb ? transmitTint(curvP.y) : null;
+    const lit = { probe: true, caustic: causticOn(m), skin: { mask: skinP, n0: n0P, curv: curvP, ao: aoP, oil: oilP, wrap: RULES.look.skin.wrap, preTex, tr } };
     // (WP-MOUTHGPU2: human.html &mouthDbg=albedo|normal|light|indirect|ao|id, the ICT head shown as one input of its light)
     return litWith(n, m.userData?.head ? withMouthDebug(n, mouthDebugMode(), { ao: aoP }, lit) : lit);
   }

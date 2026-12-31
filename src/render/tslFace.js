@@ -22,7 +22,7 @@ import { linHex } from '../operator/eyeShade.js';
 import { A6_UNIFORM } from '../operator/skinA6.js';
 import { matVec4, surfaceNormalView, eyeKeyNode } from './tslLook.js';
 import { h31, vn, facePores, regionPores, faceMap, skinLookFace } from './tslSkin.js';
-import { SKIN_LOOK, SKIN_LOOK_FLUSH_AGE } from './skinLook.js';
+import { SKIN_LOOK } from './skinLook.js';
 import { neckCreaseNode, neckCreaseAmps } from './tslBody.js';
 
 /**
@@ -90,14 +90,9 @@ export function vec4s(holder, n, parts = [[holder, n]]) {
  */
 export const FACE_GLSL_NUMBERS = {
   eye: { at: [0.031, 0.017, 0.071], glsl: 'vec3 E=vec3(sign(h.x)*.031,.017,.071)' },
-  nose: { c: [0, -0.012], r: [0.011, 0.02], z: 0.085, glsl: 'e2(vec2(h.x,h.y+.012)/vec2(.011,.02))*step(.085,h.z)' },
-  ears: { x: [0.066, 0.08], glsl: 'smoothstep(.066,.08,ax)' },
-  cheekZ: { z: 0.03, glsl: '*step(.03,h.z)' },
-  flush: { glsl: 'skw=min(skw,1.);float flush=skw.z;' },
-  // (WP-FIXPEOPLE: the age term from skinLook.js as garment.js writes it; skinLook.json face.red.age went 0.8 → 1.3 in WP-AGESKIN4/5)
-  flushMix: { glsl: 'sc=mix(sc,t*vec3(1.04,.74,.7),.3*flush*clamp(.5+.5*uFace2.z+1.3*max(uFM.z,0.)' + SKIN_LOOK_FLUSH_AGE + ',0.,2.2));' },
-  pale: { glsl: 'if(uFM.z<0.)sc=mix(sc,vec3(dot(sc,vec3(.3,.5,.2)))*vec3(.98,1.,1.02),-.45*uFM.z);' },
-  neck: { glsl: '*smoothstep(-.03,.02,hn.z)*(1.-smoothstep(.05,.075,abs(hn.x)))' },
+  // (WP-SKINTONE: blushing's, the flush's and fear's tints, the neck's blush gone from both paths: the blood's map in his pigments'
+  // colour, render/skinPigment.js; the face's regions keep their oil, dry and dark)
+  regions: { glsl: 'skw=min(skw,1.);sr+=' },
   brow: { glsl: 'float browY(float ax){return .041+.004*uFX[8].x+.005*(1.-sq((ax-.033)/.024))-.004*smoothstep(.042,.058,ax)' },
   lips: { glsl: 'lyy/(lyy>0.?.0064*(1.+.3*uFX[4].y):.0082*(1.+.3*uFX[4].z)));float lip=' + ICT_LIP_GLSL + 'step(.07,h.z)*(1.-smoothstep(.8,1.,length(lq)));' },
   lipColour: { glsl: 't*mix(vec3(.84,.52,.52),vec3(.7,.43,.43),uFace2.y))*mix(.86,1.,step(h.y,-.0528)),lip);' },
@@ -133,8 +128,6 @@ export const skinRoughNode = (p) => vn(p.mul(FACE_GLSL_NUMBERS.skinRough.freq)).
 const HF = SC.P.H;
 /** (FEAT-373, WP-LIPS3) The ICT head's lips' outline (face.json ictLips.outline: soft, across). */
 const LO = FACE_RULES.ictLips.outline;
-const BL = FACE_RULES.blush;
-const lumOf = (t) => dot(t, vec3(0.2126, 0.7152, 0.0722));
 /** The head-local point (garment.js headL): HO, HX, HY, HZ the sculpt's head frame. */
 export const headL = (p) => {
   const q = p.sub(vec3(...HF.o));
@@ -243,19 +236,8 @@ const U4At = (k, i) => {
 };
 /** faceTeeth.js TEETH_FRAG rgb24: a colour packed in one number (people/body/tongueSet.js packTongue), 0..1 sRGB. */
 const rgb24 = (g) => vec3(floor(g.div(65536)), mod(floor(g.div(256)), 256), mod(g, 256)).div(255);
-/** The dark-skin scale of blushing (garment.js bdk; face.json blush.dark; blushMul's k). */
-const blushDark = (t) => mix(BL.dark.k, 1, smoothstep(BL.dark.lum[0], BL.dark.lum[1], lumOf(t)));
-/** blushing's neck and throat (garment.js skinSurf, face.json blush.neck), its weight at head-local hn. */
-const neckW = (hn) =>
-  smoothstep(BL.neck.y0, BL.neck.y0 + 0.04, hn.y).mul(one.sub(smoothstep(BL.neck.y1 - 0.02, BL.neck.y1, hn.y))).mul(smoothstep(-0.03, 0.02, hn.z)).mul(one.sub(smoothstep(0.05, 0.075, abs(hn.x))));
-
-/** The body's skin round the neck blushing too (on the figure's body material; its p the bind place: b.p, the figure's own varying, WP-GPUVARY). */
-export function neckBlush(U, b) {
-  const fe = U4('uFE');
-  const hn = headL(b.p ?? varying(attribute('position', 'vec3')));
-  const k = fe.x.mul(BL.amount * BL.neck.w).mul(blushDark(b.tone)).mul(neckW(hn)).mul(b.skin);
-  return mix(b.color, b.color.mul(vec3(...BL.tint)), k);
-}
+/** (WP-SKINTONE) The body's skin round the neck blushing: now the blood's map's neck in his pigments' colour (render/tslSkin.js pigmentColor), b.color as it is. */
+export const neckBlush = (U, b) => b.color;
 
 const W = WRINKLES, WF = W.fore, WC = W.crow, WN = W.naso, WR = W.frown, BR = W.brows, FRO = BR.frontalis, COR = BR.corrugator, PRO = BR.procerus, WO = W.old ?? {}, WNO = W.nose;
 // (WP-AGESKIN3: a line's cross-section, its variation, the crow's feet's fan: face.json wrinkles.crease, vary, fan)
@@ -437,12 +419,9 @@ export function faceSurface(U, b) {
     const cr = select(SKM.z.lessThan(0.5).or(SKM.z.greaterThan(2.5)), float(1), float(0));
     const ict = vG.x.greaterThan(3.1).and(vG.x.lessThan(3.5));
     const face = is(1).and(vG.x.greaterThan(2.5)).and(vG.x.lessThan(3.5));
-    const bdk = blushDark(t);
 
     /* the skin */
     If(face, () => {
-      // blushing's neck and throat
-      sc.assign(mix(sc, sc.mul(vec3(...BL.tint)), FE.x.mul(BL.amount * BL.neck.w).mul(bdk).mul(neckW(h))));
       // the neck's creases as the head turns (operator/neckShade.js, WP-GPUMARKS2: render/tslBody.js neckCreaseNode)
       // (WP-GPUNECKHAIR: its smooth share from the vertex stage, b.nk: the figure's packed varyings; worked out here without them)
       const nc = neckCreaseNode(FE, b.nk ?? neckCreaseAmps(FE, p));
@@ -450,18 +429,10 @@ export function faceSurface(U, b) {
       sh.subAssign(nc.depth);
       // the nose's and the cheeks' larger pores (skinSurf's face part, WP-WGPU3C: render/tslSkin.js)
       facePores({ sc, sr, sh }, { h, ax, cr, aF });
-      // the seed's flush of effort and heat; pale with fear (garment.js skinSurf)
-      // (FEAT-455: the face's regions are the flush's map, and they set the roughness, the oil and the under-eye's darker: skinLook.js)
+      // (FEAT-455: the face's regions set the roughness, the oil and the under-eye's darker: skinLook.js; WP-SKINTONE: the flush,
+      // fear's pallor and blushing are the blood's map in his pigments' colour, t: render/tslSkin.js pigmentColor, as the GLSL's vPig)
       const LF = skinLookFace({ sc, sr }, { h, kA });
-      const flush = LF.flush;
       oil.assign(LF.oil);
-      sc.assign(mix(sc, t.mul(vec3(1.04, 0.74, 0.7)), flush.mul(0.3).mul(clamp(FACE2.z.mul(0.5).add(0.5).add(max(FM.z, 0).mul(1.3)).add(kA.mul(SKIN_LOOK.face.red.age)), 0.0, 2.2))));
-      sc.assign(mix(sc, vec3(dot(sc, vec3(0.3, 0.5, 0.2))).mul(vec3(0.98, 1.0, 1.02)), max(FM.z.negate(), 0).mul(0.45)));
-      // blushing (FEAT-347): the cheeks most, the ears, the nose; less on a dark skin
-      const bl = e2(vec2(ax.sub(BL.cheeks.c[0]), h.y.sub(BL.cheeks.c[1])).div(vec2(...BL.cheeks.r))).mul(step(N.cheekZ.z, h.z)).mul(BL.cheeks.w)
-        .add(e2(vec2(h.x.sub(N.nose.c[0]), h.y.sub(N.nose.c[1])).div(vec2(...N.nose.r))).mul(step(N.nose.z, h.z)).mul(BL.nose))
-        .add(smoothstep(N.ears.x[0], N.ears.x[1], ax).mul(BL.ears));
-      sc.assign(mix(sc, sc.mul(vec3(...BL.tint)), FE.x.mul(BL.amount).mul(bdk).mul(min(bl, 1))));
       // the make-up's blush on the cheeks' apples (FEAT-350)
       sc.assign(mix(sc, mk(1).xyz, mk(0).z.mul(MB.opacity).mul(e2(vec2(ax.sub(MB.c[0]), h.y.sub(MB.c[1])).div(vec2(...MB.r)))).mul(step(MB.z, h.z))));
       // round the eyes: the eyeshadow up to under the brow, the mascara's smudge on the rims

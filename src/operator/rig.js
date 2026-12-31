@@ -53,7 +53,8 @@ import * as THREE from 'three';
 import { tuned } from '../rig/rigTuning.js';
 import { SC } from './sculpt.js';
 import { makeOperatorMaterial, makeOperatorHeadMaterial, makeOperatorKitMaterial } from './shader.js';
-import { bakeSkin } from './skinA6.js';
+import { bakeSkin, preIntTexture, SSS_STATE } from './skinA6.js';
+import { TONES, toneOf, pigmentUniform, restAlbedo } from '../render/skinPigment.js';
 import { RigidSkinnedMesh } from './rigidSkin.js';
 import { tearStep, clearTears, sweatStep, clearSweat } from './faceTears.js';
 import { foldsOf, poseAUs, FOLD_RUNG } from './faceWrinkles.js';
@@ -6894,6 +6895,8 @@ export class OperatorFigure {
     if (FU?.uFA) (FU.uFA.value = this.face.A), (FU.uFB.value = this.face.B), (FU.uFG.value = this.face.G);
     if (FU?.uFL) (FU.uFL.value = this.face.L), (FU.uFM.value = this.face.M); // (its life: PLAN3 ET, ladderStep)
     if (FU?.uFE) FU.uFE.value = this.face.E; // (the blush, the static age-wrinkle amount: FEAT-347)
+    // (WP-SKINTONE: the blood's states, exert, cold, anger, fear, written by the face into his pigments' uniform: uHb[2], skinA6.js A6_VERT)
+    if (opMat.userData.uHb) this.face.H = opMat.userData.uHb.value.subarray(8, 12);
     if (FU?.uFT) (FU.uFT.value = this.face.T), (FU.uFR.value = this.face.R); // (the tongue, the lips' own: FEAT-233 T3)
     this.faceLevel = -1;
     this.faceCloseUp = false; // (held in a close-up: everything, whatever the distance)
@@ -7774,13 +7777,19 @@ export class OperatorFigure {
     const G = this.bodyGiven !== undefined ? this.bodyGiven : this.body ?? null;
     if (this.skel && !this.ageHold && bodyAtAge(G, this.looks) !== (this.body ?? null)) this.bodyAt(G);
     this.applySight();
-    const SKIN = { light: [0.88, 0.7, 0.6], medium: [0.8, 0.58, 0.45], tan: [0.66, 0.46, 0.33], dark: [0.38, 0.25, 0.18] };
-    if (U.uSkin) U.uSkin.value = L && SKIN[L.skin] ? [...SKIN[L.skin], 1] : [0, 0, 0, 0];
     if (U.uTattoo) U.uTattoo.value = L?.tattoos ? 1 : 0;
     // his tattoos placed and scaled from a design or a picture (the Agent tab's marks: operator/kitGear.js tattooArt)
     tattooArt(this, L?.marks ?? null);
     // his face's own (garment.js faceOf: brows, lips, stubble, eyes' colour, the jaw and nose), from his seed
     const Fc = faceOf(L?.seed ?? L?.name ?? (this.faceSeed ??= ++FACE_SEED), L ?? {});
+    // (WP-SKINTONE, FEAT-477: his skin's tone as pigments, render/skinPigment.js: melanin, blood, carotene (skin.json pigment.tones), his
+    // seed's flush his ruddiness; the vertex stage works his colour out of them (uHb, operator/skinA6.js A6_VERT), his pre-integrated
+    // table by his melanin's step (uPreInt); uSkin his rest colour as sRGB for the stand-in and what else reads it)
+    const tone = L && TONES[L.skin] ? L.skin : 'medium';
+    this.melanin = toneOf(tone).mel;
+    if (U.uHb) pigmentUniform(tone, Fc.face2[2], U.uHb.value);
+    if (U.uPreInt) U.uPreInt.value = preIntTexture(this.melanin);
+    if (U.uSkin) U.uSkin.value = L && TONES[L.skin] ? [...restAlbedo(U.uHb?.value ?? pigmentUniform(tone, Fc.face2[2])).map((v) => Math.pow(Math.min(1, v), 1 / 2.2)), 1] : [0, 0, 0, 0];
     if (U.garment) (U.garment.uFace.value = Fc.face), (U.garment.uFace2.value = Fc.face2), (U.garment.uHair.value = Fc.hair), (U.garment.uBuild.value = Fc.build);
     // his face as sculpted (sim/faceSculpt.js: the Rig's 😀 Face tab), the woman's head under a woman's body
     this.applyFace(false);
@@ -8870,6 +8879,10 @@ export class OperatorFigure {
     else if (!this.faceCloseUp && faceView.on) lv = faceLod(R.d, faceView, { now: this.faceLevel });
     lv = Math.min(lv, R.allows.face);
     this.faceLevel = lv;
+    // (WP-SKINTONE: his body's chill his face's cold, the goose bumps' ramp (applyLadder); the nearest figure's melanin the screen's
+    // SSS kernel's, render/skinSSS.js: one kernel a frame, the face filling it the one that matters)
+    F.chill = Math.min(1, Math.max(0, ((this.bwOwner?.chill ?? 0) - 0.25) / 0.45));
+    if (Number.isFinite(R.d) && (R.d <= SSS_STATE.nearD || SSS_STATE.near === this)) (SSS_STATE.near = this), (SSS_STATE.nearD = R.d), (SSS_STATE.melanin = this.melanin ?? null);
     if (lv === 2) faceView.full++;
     else if (lv === 1) faceView.blinking++;
     F.update(dt, lv);

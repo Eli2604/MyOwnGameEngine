@@ -227,7 +227,8 @@
       "_": "his skin's age's redness in the flush's amount (garment.js skinSurf's flush: .3 × the map × (.5 + .5 × the seed's flush + 1.3 × effort's + age × his skin's age))",
       "_4": "WP-AGESKIN4 (the reference photos: an old man's skin ruddy, red on the nose and cheeks): 0.8 → 1.2.",
       "_5": "WP-AGESKIN5: 1.2 → 1.3 (his skin's age 0.78 at 75 now, ageLook.json skin_5): 75 as red as before, 90 a little redder.",
-      "age": 1.3
+      "_6": "WP-SKINTONE (FEAT-477): no longer read: his age's redness is the blood's map's (skin.json pigment.map age, by his skin's age), in his pigments' colour; the regions' red likewise (the blood's map: skin.json pigment.map).",
+    "age": 1.3
     }
   },
   "joints": {

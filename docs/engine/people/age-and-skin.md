@@ -410,6 +410,46 @@ and render/tslFace.js FACE_GLSL_NUMBERS.flushMix (the age term from skinLook.js 
 it: skinLook.json face.red.age 0.8 → 1.3 in WP-AGESKIN4/5). **Bench shots that may change:** an old person's hands close
 up (shaped, the nails pale), the armoury's crusaders (the plate on their bodies), an old heavy man's collar.
 
+## The skin's colour from its pigments (WP-SKINTONE, FEAT-477 point 7)
+
+A figure's skin colour is no longer a fixed RGB per tone. It is worked out from three pigments: melanin, blood
+(haemoglobin) and carotene. The light model is a two-layer Kubelka–Munk model, after Donner & Jensen 2006 ("A Spectral
+BSSRDF for Shading Human Skin") and Jimenez et al. 2010 ("A Practical Appearance Model for Dynamic Facial Color"): an
+epidermis slab (melanin, its eumelanin share rising with the amount, carotene, a baseline) over a semi-infinite dermis
+(blood, oxygenated or not). The published spectra are cited in `src/render/skinPigment.js` (Prahl's haemoglobin, Jacques'
+melanin and baseline fits, CIE 1931 by the Wyman–Sloan–Shirley fit, D65). The colour is computed at load into a small
+lookup table (32 melanin × 16 blood, an oxygenated block and a deoxygenated one; half float).
+
+- **Tones.** skin.json `pigment.tones` gives each of light, medium, tan and dark its melanin, blood and carotene. Each
+  lands within ΔE 2 of the swatch it replaces (test/skinTone.test.js). His face seed's flush (garment.js `faceOf` face2.z)
+  scales his rest blood by ± `ruddy`/2.
+- **Blood by region and state.** A low-res blood map (skin.json `pigment.map`: 10 head-local gaussians: cheeks, nose,
+  nose tip, nose wings, ears, lips, chin, forehead, under the eyes, neck) gives each region its rest blood and its share of
+  each state. The states: blushing (`uFE.x`, as before: the old blush number keeps its meaning), exertion/heat (stamina and
+  an emotion's flush), cold (his body's chill: pale, blue lips, a red nose tip), fear (pallor) and anger. `FaceAnim.H`
+  eases each over skin.json `pigment.states` rise/fall (`bloodStep`). Flushes add oxygenated blood (`global.flushOxy`).
+- **WebGL.** The colour is worked out per vertex (`skinA6.js PIG_VERT`: the map loop, two table reads, `vPig`). The
+  fragment reads `t=vPig`, and the old blush, flush and pale blends are gone (the figure's fragment 787 characters shorter).
+- **WebGPU.** The same maths runs per pixel (`tslSkin.js pigmentColor`), because the vertex stage's outputs are full.
+- **Scatter follows melanin.** The deep (red) share of the diffusion profile is scaled by the dermis's light under the
+  epidermis, relative to medium (`deepRatio`, clamped to `scatter.kMin..kMax`). This sets each figure's pre-integrated
+  table (8 melanin steps, one table read as before; `skinA6.js preIntTexture(mel)`) and the SSS pass's kernel strength
+  per channel (`skinSSS.js sssToneScale`, the nearest figure's melanin; the same in tslSkinSSS.js).
+- **Below the high tier** (no SSS pass, uA6.z 0) the pre-integrated row's curvature is floored at
+  `preIntegrated.noSss` (40), so the diffuse still carries the scatter's colour, not grey.
+- **Light through thin parts** (ears, nose wings) is tinted by his pigments (`transmitCoef`: the colour through
+  `thin[0]`..`thin[1]` mm of his skin) and packed into vCurv.yzw.
+- A ray-cast thickness bake (`skinA6.js bakeThinRay`) is written but not used at load: about 3–6 s against about 1 s for
+  the vertex search, for a small change in the ears.
+
+**Files:** src/render/skinPigment.js (new), src/files/rules/skin.json (`pigment`, `preIntegrated.noSss`,
+`transmission.path`), src/operator/skinA6.js, garment.js, rig.js, faceAnim.js, shader.js, src/render/tslSkin.js,
+tslMaterials.js, tslFigure.js, tslFace.js, skinSSS.js, tslSkinSSS.js, skinLook.js. **Tests:** test/skinTone.test.js (new),
+skinA6, faceFix (blushing now by the pigment model), gpuVaryings, gpuNeckHair, wgpu3c, ageSkin, skin8.
+
+**Known gaps:** blushing is more physical but subtler (on a light cheek green down about 25 %, red down too; on a dark one
+it is barely visible). Pressure blanching is not done. The SSS kernel's melanin is the nearest figure's, not per pixel.
+
 ## Limits
 
 See [known limitations](../known-limitations.md#age-and-skin-feat-455).

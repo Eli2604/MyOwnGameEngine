@@ -2,7 +2,11 @@ import {
   Fn, float, vec2, vec3, vec4, texture, attribute, varying, reference, positionView, positionViewDirection, normalView,
   mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, min, pow, sqrt, exp, step, dFdx, dFdy, cross, select,
   BRDF_GGX, BRDF_Lambert, normalGeometry, If, F_Schlick, specularColor, specularColorBlended, specularF90, roughness, diffuseContribution,
+  uniform,
 } from 'three/tsl';
+import { Vector4 } from 'three';
+import { pigmentTexture, PIGMENT } from './skinPigment.js';
+import { SC } from '../operator/sculpt.js';
 import SKIN from '../files/rules/skin.json' with { type: 'json' };
 import { A6_UNIFORM, preIntTexture, skinDetailMap } from '../operator/skinA6.js';
 import { RELIEF_RED } from './skinRelief.js';
@@ -30,6 +34,10 @@ import { SKIN_LOOK } from './skinLook.js';
  *                                        mottling, the elbows and knees; the oil's base (the specular's factor)
  *   skinLookFace(s, o) → { flush, oil }  (FEAT-455) SKIN_LOOK_FACE: the face's regions (the flush's map, the roughness, the oil, the
  *                                        under-eye darker)
+ *   hbRow(i)                             (WP-SKINTONE) a row of his pigments' uniform (uHb: render/skinPigment.js pigmentUniform)
+ *   pigmentColor({ p, FE, SkL })         (WP-SKINTONE) his skin's albedo from his pigments, the blood's map by region and state
+ *                                        (the GLSL's vertex vPig, skinA6.js A6_VERT; here per pixel: the varyings' budget)
+ *   transmitTint(curv)                   (WP-SKINTONE) the light through tinted by his pigments (the GLSL's vCurv.yzw)
  *   SKIN_GLSL_NUMBERS                    the GLSL's own literals this port repeats, each with the GLSL text it is in
  *                                        (test/wgpu3c.test.js holds them to the GLSL)
  */
@@ -226,20 +234,67 @@ export const curvNode = () => Fn((builder) => (builder.geometry?.hasAttribute?.(
  * (WP-GPUNECKHAIR) skinA6.js a6CurvRow: the pre-integrated table's row for a baked curvature cv (1/m; 0: the fallback), for the
  * vertex stage (smooth across a triangle: the bake is within 0.5..cMax already), as the GLSL's A6_VERT; not again in each light.
  */
-export const curvRow = (cv) => clamp(select(cv.greaterThan(0), cv, float(P.fallback)).div(P.cMax), 0.0, 1.0).mul((P.height - 1) / P.height).add(0.5 / P.height);
+export const curvRow = (cv, floor = float(0)) => clamp(max(select(cv.greaterThan(0), cv, float(P.fallback)), floor).div(P.cMax), 0.0, 1.0).mul((P.height - 1) / P.height).add(0.5 / P.height);
+/** (WP-SKINTONE) The curvature's floor without the SSS pass (skin.json preIntegrated.noSss; uA6.z 0), as the GLSL's A6_VERT. */
+export const noSssFloor = () => select(reference('value', 'vec4', A6_UNIFORM).z.greaterThan(0.5), float(0), float(P.noSss ?? 0));
 /** The fallback's row (a mesh without aCurv): skinA6.js A6_CURV0. */
 export const CURV_ROW0 = Math.min(1, Math.max(0, P.fallback / P.cMax)) * ((P.height - 1) / P.height) + 0.5 / P.height;
 
-/** skinA6.js a6PreInt: the table at N.L (red by nl0, the normal before the relief; green, blue by nl) at the curvature's row c (curvRow, from the vertex stage). */
-export function preInt(nl0, nl, c) {
-  const T = preIntTexture();
+/**
+ * skinA6.js a6PreInt: the table at N.L (red by nl0, the normal before the relief; green, blue by nl) at the curvature's row c (curvRow,
+ * from the vertex stage). WP-SKINTONE: T his own table (a texture node following his uPreInt: his melanin's step), else the profile's.
+ */
+export function preInt(nl0, nl, c, T = null) {
   const k = (P.width - 1) / P.width, o = 0.5 / P.width;
   const at = (x) => vec2(clamp(x.mul(0.5).add(0.5), 0.0, 1.0).mul(k).add(o), c);
-  return vec3(texture(T, at(nl0)).level(0).r, texture(T, at(nl)).level(0).gb);
+  const tap = (uv) => (T ? T.sample(uv).level(0) : texture(preIntTexture(), uv).level(0));
+  return vec3(tap(at(nl0)).r, tap(at(nl)).gb);
 }
-/** skinA6.js a6Tr: the light through the thin parts from behind (thin: aCurv.y). */
-export const transmit = (L, Nv, V, thin) =>
-  vec3(...TR.tint.map((v) => v * TR.scale)).mul(thin.mul(pow(clamp(dot(V, normalize(L.add(Nv.mul(TR.distortion))).negate()), 0.0, 1.0), TR.power)));
+/** skinA6.js a6Tr: the light through the thin parts from behind (thin: aCurv.y; WP-SKINTONE: tint his pigments', transmitTint, else the rules' tint). */
+export const transmit = (L, Nv, V, thin, tint = null) =>
+  (tint ?? vec3(...TR.tint.map((v) => v * TR.scale)).mul(thin)).mul(pow(clamp(dot(V, normalize(L.add(Nv.mul(TR.distortion))).negate()), 0.0, 1.0), TR.power));
+
+/* --------------------------------------------------------- his pigments (WP-SKINTONE) --------------------------------------------------------- */
+
+/** A row (0..4) of his pigments' uniform (material.userData.U.uHb.value: render/skinPigment.js pigmentUniform): one plain vec4 uniform. */
+export function hbRow(i) {
+  const v = new Vector4();
+  return uniform(v).onObjectUpdate(({ material }) => {
+    const a = material?.userData?.U?.uHb?.value;
+    if (a) v.set(a[i * 4], a[i * 4 + 1], a[i * 4 + 2], a[i * 4 + 3]);
+    return v;
+  });
+}
+const PGM = PIGMENT, PGT = PGM.table, PGG = PGM.global, HF = SC.P.H;
+/**
+ * (WP-SKINTONE) His skin's albedo (linear) from his pigments at the rest point p (render/skinPigment.js hbAt, albedoAt; the GLSL's
+ * vertex vPig, operator/skinA6.js A6_VERT, the same numbers): his blood and the blood's map by region (skin.json pigment.map, written
+ * into the WGSL), × blushing (FE.x), × the states (uHb[2]), × his skin's age (SkL.z), the states' whole-skin factors, the oxygenated
+ * block's share; the pigment table at his melanin's place, both blocks mixed, × the carotene's tint. Per pixel here (the WebGPU
+ * vertex stage's outputs are at their budget, WP-GPUVARY): a few gaussians a skin pixel.
+ */
+export function pigmentColor({ p, FE, SkL }) {
+  const R0 = hbRow(0), R1 = hbRow(1), S = hbRow(2);
+  const q = p.sub(vec3(...HF.o)), h = vec3(dot(q, vec3(...HF.x)), dot(q, vec3(...HF.y)), dot(q, vec3(...HF.z)));
+  const ax = abs(h.x);
+  let hb = R0.y, hx = R0.z, hf = float(0);
+  for (const R of PGM.map) {
+    const d = vec2(ax.sub(R.c[0]).div(R.r[0]), h.y.sub(R.c[1]).div(R.r[1]));
+    const e = exp(dot(d, d).negate()).mul(step(R.z, h.z));
+    const fl = e.mul(FE.x.mul(R.blush).add(S.x.mul(R.exert)).add(S.z.mul(R.anger)));
+    hb = hb.add(e.mul(S.y.mul(R.cold).add(SkL.z.mul(R.age)).add(R.rest))).add(fl);
+    hf = hf.add(fl);
+    if (R.deox) hx = hx.sub(e.mul(R.deox).mul(S.y));
+  }
+  hb = hb.mul(S.x.mul(PGG.exert).add(S.z.mul(PGG.anger)).add(1)).mul(one.sub(S.y.mul(PGG.cold))).mul(one.sub(S.w.mul(PGG.fear)));
+  hx = hx.add(one.sub(hx).mul(PGG.flushOxy).mul(min(1, hf.div(PGG.flushRef))));
+  hx = clamp(hx.sub(S.w.mul(PGG.fearDeox)).sub(S.y.mul(PGG.coldDeox)), 0.0, 1.0);
+  const v = clamp(hb.sub(PGT.hb[0]).div(PGT.hb[1] - PGT.hb[0]), 0.0, 1.0).mul((PGT.h - 1) / (2 * PGT.h)).add(0.5 / (2 * PGT.h));
+  const T = pigmentTexture();
+  return mix(texture(T, vec2(R0.x, v.add(0.5))).level(0).rgb, texture(T, vec2(R0.x, v)).level(0).rgb, hx).mul(R1.xyz);
+}
+/** (WP-SKINTONE) The light through, tinted by his pigments (the GLSL's vCurv.yzw): the baked weight × norm × exp(−sigma × the thickness past thin[0], mm). */
+export const transmitTint = (thin) => thin.mul(hbRow(4).xyz).mul(exp(hbRow(3).xyz.mul(one.sub(thin)).mul((TR.thin[1] - TR.thin[0]) * 1000).negate()));
 
 /**
  * The skin's direct light, added to three's (lm its lighting model, d the light's data): S { mask (the skin, a float node), n0 (the
@@ -253,7 +308,7 @@ export function skinDirect(lm, d, S) {
   const nl = dot(Nv, L), nl0 = dot(S.n0, L);
   const sw = vec3(...(S.wrap ?? N.wrap.w));
   const gj = clamp(vec3(nl0, nl, nl).add(sw).div(sw.add(1)), 0.0, 1.0);
-  const pi = preInt(nl0, nl, S.curv.x).add(transmit(L, Nv, V, S.curv.y));
+  const pi = preInt(nl0, nl, S.curv.x, S.preTex ?? null).add(transmit(L, Nv, V, S.curv.y, S.tr ?? null));
   const sIrr = select(A6.x.greaterThan(0.5), pi, gj);
   const dotNL = clamp(nl, 0.0, 1.0);
   const F = F_Schlick({ f0: specularColor, f90: specularF90, dotVH: clamp(dot(V, L.add(V).normalize()), 0.0, 1.0) });

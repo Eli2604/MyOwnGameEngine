@@ -145,7 +145,10 @@ test('the chunks: spliced into the operator program at their anchors (a missing 
   assert.ok(full.includes('PhysicalMaterial a6m=material'), 'the two lobes');
   assert.ok(!full.includes('vec3 specularBRDF = BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );\n\t#ifdef'), 'the single lobe replaced');
   assert.ok(fs.indexOf('a6N=normalize(vNormal)') < fs.indexOf('surf();if('), 'the view normal before the surface');
-  assert.ok(sh.vertexShader.includes('attribute vec2 aCurv;') && sh.vertexShader.includes('vCurv=vec2(clamp((aCurv.x>0.?aCurv.x:'), 'curvature and thinness (WP-SKIN7; its table row at the vertex: WP-GPUNECKHAIR)');
+  assert.ok(sh.vertexShader.includes('attribute vec2 aCurv;') && sh.vertexShader.includes('vCurv=vec4(clamp(max(aCurv.x>0.?aCurv.x:'), 'curvature and thinness (WP-SKIN7; its table row at the vertex: WP-GPUNECKHAIR; WP-SKINTONE: the light through tinted in yzw, the floor without the SSS)');
+  assert.ok(sh.vertexShader.includes('vPig=mix(textureLod(uPig,') && sh.vertexShader.includes('uniform vec4 uHb[5];'), 'WP-SKINTONE: his pigments\' colour at the vertex');
+  assert.ok(fs.includes('vec3 t=vPig;') && !fs.includes('lin(uSkin.a>0.?uSkin.rgb:vec3(.80,.58,.45))'), 'WP-SKINTONE: the skin\'s tone his pigments\', not an RGB');
+  assert.ok(fs.includes('return vCurv.yzw*pow('), 'WP-SKINTONE: the light through tinted by his pigments (vertex stage)');
   assert.ok(full.includes('a6PreInt(sl0,sl)+a6Tr(directLight.direction,geometryNormal,geometryViewDir)'), 'the light through the thin parts, per direct light');
   assert.ok(fs.includes(',vCurv.x),0.)'), 'the curvature its x (the table\'s row, from the vertex stage)');
   assert.equal(sh.uniforms.uA6, A6_UNIFORM);

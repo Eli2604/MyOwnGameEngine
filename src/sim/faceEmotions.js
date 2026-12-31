@@ -63,7 +63,7 @@ export const sideKey = (k, side) => (side && SIDE_KEYS.includes(k) ? k + (side >
 /** Whether a pose has a side of its own anywhere. */
 export const isSided = (pose) => !!pose && SIDED_KEYS.some((k) => typeof pose[k] === 'number' && pose[k] !== 0);
 /** (WP-EMOTE2) the life's ranges and the ease (the file's life). */
-export const LIFE_KEYS = ['flare', 'flush', 'tears', 'red', 'blush'];
+export const LIFE_KEYS = ['flare', 'flush', 'tears', 'red', 'blush', 'anger'];
 export const LIFE_RANGES = Object.fromEntries(LIFE_KEYS.map((k) => [k, FILE.life[k]]));
 export const EASE = FILE.life.ease;
 /** The ICT shapes an emotion's own shapes can add: each pair's name (both sides), then each side's. */
