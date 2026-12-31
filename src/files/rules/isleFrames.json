@@ -1,7 +1,7 @@
 {
   "_": "The Fantasy isle's frames after a crossing (WP-ISLEFRAMES, ENG-122; docs/engine/rendering/areas-side-by-side.md#the-crossing): what is worked out or made ahead of a crossing, and the budgets the tests hold the frames to.",
   "rest": {
-    "_": "sim/buoyancy.js equilibrium and tune: a float's rest and first tuning kept by its spec and state (its mass, its centre, the water in it; not its heading or the sea's level), at most `keep`; the heave's bisection stopped once its bracket is within heaveTol m (it ran 50 halvings, to 1e-15 m, seven times a rest)",
+    "_": "sim/buoyancy.js equilibrium and tune: a float's rest and first tuning kept by its spec and state (its mass, its centre, the water in it) at its heading and the sea's level, the very numbers; those worked out ahead (restAhead, a voyage's boat) kept whatever its heading and the sea's level; at most `keep` in all; worked out ahead, the heave's bisection stopped once its bracket is within heaveTol m (it ran 50 halvings, to 1e-15 m, seven times a rest; any other rest still does: WP-KRAKENFIX)",
     "keep": 256,
     "heaveTol": 1e-7
   },

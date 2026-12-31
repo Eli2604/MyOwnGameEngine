@@ -65,10 +65,14 @@ Crossing a border on foot or at the wheel changes the view's world (render/view.
 The numbers are src/files/rules/isleFrames.json's; test/isleFrames.test.js holds them (in node, the whole view on the
 watched stand-in GL: test/helpers/viewInNode.mjs).
 
-- **A boat's spec worked out before it first comes in.** A float's rest and first tuning (sim/buoyancy.js `equilibrium`,
-  `tune`) are kept whatever its heading and the still sea's level (its height over the level): on still water neither
-  depends on them, and the voyages came in on a new heading each time, so each crossing worked them out again. The
-  heave's bisection stops within `rest.heaveTol` (it ran 50 halvings to 1e-15 m, seven times a rest); a boat's draft is
+- **A boat's spec worked out before it first comes in.** A float's rest and first tuning worked out ahead
+  (sim/buoyancy.js `restAhead`) are kept whatever its heading and the still sea's level (its height over the level): on
+  still water neither depends on them, to the solve's tolerance (~1e-7 m), and the voyages came in on a new heading each
+  time, so each crossing worked them out again. Worked out ahead, the heave's bisection stops within `rest.heaveTol` (it
+  ran 50 halvings to 1e-15 m, seven times a rest). Any other rest or tuning (`equilibrium`, `tune`) is kept only at its
+  own heading and level, the very numbers worked out there, its bisection the full 50 halvings (WP-KRAKENFIX: a boat's
+  draft at level 0 taken for one put on a sea at 8.2 m moved the kraken's boat off the old code's step for step,
+  test/krakenForces.test.js; so did the shorter bisection). A boat's draft is
   kept by what it floats by, not its colours or label (vehicles/boat/rowBoat.js `rowBoatDraft`). The voyage service works
   each voyage's boat out ahead, one task a step while its step has room (world/transport/sea/voyages.js `warmVoyages`:
   its hull's cells, its draft, its float as the model builds it at rest, its tuning with nobody aboard and with its crew
