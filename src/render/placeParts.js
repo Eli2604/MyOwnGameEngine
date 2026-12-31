@@ -25,7 +25,9 @@ import { fileModel, fileModelNow } from './fileModels.js';
  * tools/authoring/makeDocksParts.mjs). The frigate's hull too (stage 6a, WP-PLACEPARTS6: render/frigateHull.js; what every
  * seed draws alike one file, ships/parts/frigate/hull, its parts list the entry's drawing; the shapes it repeats
  * ships/parts/frigate/kit; a seed's tints and carvings ships/parts/frigate/hull-<key>; made by
- * tools/authoring/makeFrigateParts.mjs).
+ * tools/authoring/makeFrigateParts.mjs). Her rig too (stage 6b, WP-PLACEPARTS8: render/frigate.js's fixed spars one file,
+ * ships/parts/frigate/rig, its parts list the entry's drawing; the shapes her rig, boats and damage repeat
+ * ships/parts/frigate/rig-kit; made by tools/authoring/makeFrigateRig.mjs).
  *
  * Asked for when a place is drawn, not when its module loads (not every scene has a castle): the scene's readiness
  * waits for them (render/fileShapes.js fileShapesSettled).
@@ -47,6 +49,10 @@ export const FRIGATE_PARTS = 'ships/parts/frigate';
 export const FRIGATE_HULL = 'ships/parts/frigate/hull';
 /** The shapes her hull's drawing repeats (deck planks, beams, knees, pillars, pins, coils, balusters, shot …), one file. */
 export const FRIGATE_KIT = 'ships/parts/frigate/kit';
+/** The frigate's rig as every seed draws it (render/frigate.js: masts, tops, crosstrees, caps, bowsprit; a mast's stump), its parts list the entry's drawing. */
+export const FRIGATE_RIG = 'ships/parts/frigate/rig';
+/** The shapes her rig, boats and damage repeat (a yard, a block, a deadeye, an oar, a shot hole, stove-in planking), one file. */
+export const FRIGATE_RIG_KIT = 'ships/parts/frigate/rig-kit';
 /** Each place's folder. */
 export const PLACE_DIR = { court: CASTLE_PARTS, hall: CASTLE_PARTS, office: OFFICE_PARTS, docks: DOCKS_PARTS, hull: FRIGATE_PARTS };
 

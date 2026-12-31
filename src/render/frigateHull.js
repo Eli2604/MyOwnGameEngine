@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Parts, clean } from './villageKit.js';
 import { halfBreadth, railY, sternX, stemX, BREAKS, KEEL_Y } from '../vehicles/ship/frigateLayout.js';
-import { placePartsId, placeParts, loadPlaceParts, drawnPiece, FRIGATE_HULL, FRIGATE_KIT } from './placeParts.js';
+import { placePartsId, placeParts, loadPlaceParts, drawnPiece, FRIGATE_HULL, FRIGATE_KIT, FRIGATE_RIG, FRIGATE_RIG_KIT } from './placeParts.js';
 import SKIN from '../files/rules/frigateSkin.json' with { type: 'json' };
 
 /**
@@ -376,4 +376,33 @@ export function hullParts(F, K, O, P = null) {
     if (q.tris) p.add(run(q.seed ? O.shapes : F.shapes, `${q.seed ? 'seed' : 'parts'}:${q.key}${q.detail ? '.detail' : ''}`, q.tris));
   });
   return B;
+}
+// ------------------------------------------------------------------ her rig from its files
+
+/**
+ * Her rig's files (FEAT-491 stage 6b, WP-PLACEPARTS8; tools/authoring/makeFrigateRig.mjs): { R: the rig's { shapes,
+ * drawing } (her masts, tops, crosstrees, caps, bowsprit and jib boom: a piece a material, 'rig:<material>', its parts'
+ * triangles in the drawing's order; a mast's stump, 'stump:<mast>'), K: the rig kit's (a yard, a block, a deadeye, an
+ * oar, a shot hole, stove-in planking: a piece a shape) } once read, else null (their reading started). The same for
+ * every seed (a seed's tints are its own: render/frigate.js FrigateDrawing.addRig).
+ */
+export function frigateRigFiles() {
+  const R = placeParts(FRIGATE_RIG), K = placeParts(FRIGATE_RIG_KIT);
+  return R && K ? { R, K } : null;
+}
+/** A promise, when her rig's files are read (or known not to be there). */
+export const loadFrigateRig = () => Promise.all([loadPlaceParts(FRIGATE_RIG), loadPlaceParts(FRIGATE_RIG_KIT)]);
+
+/**
+ * A shape of her rig kit as the code drew it, a geometry of its own (null while the kit is being read, or if it has
+ * no such piece): unindexed; position and normal (colours: its painted vertex colours too, a shot hole's).
+ */
+export function rigKitShape(name, { colours = false } = {}) {
+  const K = placeParts(FRIGATE_RIG_KIT);
+  const g0 = K?.shapes.get(name);
+  if (!g0) return null;
+  const g = drawnPiece(g0, colours ? { uv: false } : { plain: true });
+  const out = g.index ? g.toNonIndexed() : g.clone();
+  out.userData = {};
+  return out;
 }

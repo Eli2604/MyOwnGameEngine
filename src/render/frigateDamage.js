@@ -6,6 +6,7 @@ import { patchShader } from './shaderPatch.js';
 import { sagAt } from '../sim/lines.js';
 import { mat, matUnique } from './materials.js';
 import { cullDynamic } from './culling.js';
+import { rigKitShape } from './frigateHull.js';
 
 /**
  * A frigate's damage drawn at sea (render/frigate.js FrigateDrawing; the damage itself:
@@ -46,143 +47,23 @@ export const HOLES = { max: 160, stove: 24, shot: 0.17, scale: 2.7 }; // (scale:
 
 // ------------------------------------------------------------------ the holes
 
+const mulberry = mulberry32;
 const _m = new THREE.Matrix4(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 
 /**
- * A ball's hole (in units of the mark's r, drawn HOLES.scale times it: an 18-pounder's ball through
- * her side leaves a hole ~0.3 m across in a splintered patch near a metre wide): the ragged black
- * middle sunk into her, a charred rim, the broken faces of her planking in bright fresh wood round it,
- * the two strakes it went through broken off and sprung out of her side along her length (the grain),
- * and long splinters standing out, most of them along the planks (+z out, x along her).
+ * Their shapes are the rig kit's (ships/parts/frigate/rig-kit, render/frigateHull.js rigKitShape; made by
+ * tools/authoring/makeFrigateRig.mjs from the code that drew them here, FEAT-491 stage 6b), each with its painted vertex
+ * colours and its normals out of her side (+z out, x along her):
+ *  - 'shot hole': a ball's hole (in units of the mark's r, drawn HOLES.scale times it: an 18-pounder's ball through
+ *    her side leaves a hole ~0.3 m across in a splintered patch near a metre wide): the ragged black middle sunk into
+ *    her, a charred rim, the broken faces of her planking in bright fresh wood round it, the two strakes it went through
+ *    broken off and sprung out of her side along her length (the grain), and long splinters standing out;
+ *  - 'stove in': stove-in planking, a dark breach along her strakes, the broken planks' ends bent in.
  */
-function shotHoleGeo() {
-  const pos = [], col = [];
-  const DARK = [0.004, 0.003, 0.003], CHAR = [0.06, 0.042, 0.028], SOOT = [0.035, 0.028, 0.022], WOOD = [0.86, 0.69, 0.46], PALE = [0.95, 0.82, 0.6], OLD = [0.42, 0.3, 0.19];
-  const N = 22;
-  const rnd = mulberry(5);
-  const tri = (p, c) => {
-    pos.push(...p);
-    col.push(...c);
-  };
-  // (stretched a little along her planks: a ball tears along the grain)
-  const at = (k, r, z = 0) => {
-    const a = (k / N) * Math.PI * 2;
-    return [Math.cos(a) * r * 1.18, Math.sin(a) * r * 0.9, z];
-  };
-  const rim = [], ring = [], out = [];
-  for (let k = 0; k < N; k++) {
-    rim.push(0.55 + 0.22 * rnd());
-    ring.push(rim[k] + 0.14 + 0.12 * rnd());
-    out.push(ring[k] + 0.25 + 0.45 * rnd() * rnd());
-  }
-  for (let k = 0; k < N; k++) {
-    const k1 = (k + 1) % N;
-    // the hole: a fan of black (the dark of her gun deck behind it; hardly sunk: her planking would hide it)
-    tri([0, 0, -0.04, ...at(k, rim[k], -0.02), ...at(k1, rim[k1], -0.02)], [...DARK, ...DARK, ...DARK]);
-    // the charred, torn rim
-    tri([...at(k, rim[k], -0.02), ...at(k, ring[k], 0.02), ...at(k1, rim[k1], -0.02)], [...DARK, ...CHAR, ...DARK]);
-    tri([...at(k1, rim[k1], -0.02), ...at(k, ring[k], 0.02), ...at(k1, ring[k1], 0.02)], [...DARK, ...CHAR, ...CHAR]);
-    // the soot and the scorch of the ball's passage round it, fading out into her paint
-    const so = out[k] * 1.25 + 0.15, so1 = out[k1] * 1.25 + 0.15;
-    tri([...at(k, ring[k], 0.012), ...at(k, so, 0.008), ...at(k1, ring[k1], 0.012)], [...CHAR, ...SOOT, ...CHAR]);
-    tri([...at(k1, ring[k1], 0.012), ...at(k, so, 0.008), ...at(k1, so1, 0.008)], [...CHAR, ...SOOT, ...SOOT]);
-    // the broken faces of the planking: fresh wood, ragged, standing a little out of her
-    tri([...at(k, ring[k], 0.02), ...at(k + 0.5, out[k], 0.06 + 0.06 * rnd()), ...at(k1, ring[k1], 0.02)], [...CHAR, ...PALE, ...CHAR].map((v, i) => (i < 3 ? v : v)));
-    tri([...at(k, ring[k], 0.02), ...at(k + 0.25, (ring[k] + out[k]) / 2, 0.05), ...at(k + 0.5, out[k], 0.06)], [...WOOD, ...WOOD, ...PALE]);
-  }
-  // the two strakes it broke (each ~0.22 m, ~0.75 of r): their ends broken off along her and sprung out
-  for (const sy of [-0.45, 0.42]) {
-    for (const side of [-1, 1]) {
-      const x0 = side * (0.55 + 0.15 * rnd());
-      const len = 0.8 + 0.9 * rnd();
-      const x1 = x0 + side * len;
-      const h = 0.36;
-      const lift = 0.1 + 0.18 * rnd();
-      // (its face, sprung out at the broken end, pale where it split)
-      tri([x0, sy - h / 2, 0.02, x1, sy - h / 2 + 0.04, 0.01, x0, sy + h / 2, lift], [...WOOD, ...OLD, ...PALE]);
-      tri([x1, sy - h / 2 + 0.04, 0.01, x1, sy + h / 2 - 0.03, 0.01, x0, sy + h / 2, lift], [...OLD, ...OLD, ...PALE]);
-      // its jagged broken end
-      for (let t = 0; t < 3; t++) {
-        const y0 = sy - h / 2 + (t / 3) * h, y1 = sy - h / 2 + ((t + 1) / 3) * h;
-        tri([x0, y0, lift * (t / 3), x0 - side * (0.15 + 0.3 * rnd()), (y0 + y1) / 2, lift * 0.8 + 0.05, x0, y1, lift * ((t + 1) / 3)], [...PALE, ...PALE, ...PALE]);
-      }
-    }
-  }
-  // long splinters standing out of her, most along the grain
-  for (let k = 0; k < 16; k++) {
-    const along = rnd() < 0.7;
-    const a = along ? (rnd() < 0.5 ? 0 : Math.PI) + (rnd() - 0.5) * 0.6 : rnd() * Math.PI * 2;
-    const c = Math.cos(a), sn = Math.sin(a);
-    const r0 = 0.6 + 0.2 * rnd(), r1 = r0 + 0.7 + 1.3 * rnd() * rnd();
-    const w = 0.035 + 0.04 * rnd();
-    tri([c * r0 * 1.18 - sn * w, sn * r0 * 0.9 + c * w, 0.03, c * r1 * 1.18, sn * r1 * 0.9, 0.1 + 0.3 * rnd(), c * r0 * 1.18 + sn * w, sn * r0 * 0.9 - c * w, 0.03], [...WOOD, ...PALE, ...WOOD]);
-  }
-  return finish(pos, col);
-}
 
-/** Stove-in planking: a dark breach along her strakes, the broken planks' ends bent in (+z out, x along her). */
-function stoveGeo() {
-  const pos = [], col = [];
-  const DARK = [0.025, 0.02, 0.018], WOOD = [0.74, 0.58, 0.38], OLD = [0.32, 0.24, 0.16];
-  const rnd = mulberry(11);
-  // the breach: an irregular dark lozenge, sunk in
-  const N = 14;
-  const rim = [];
-  for (let k = 0; k < N; k++) {
-    const a = (k / N) * Math.PI * 2;
-    const r = 0.75 + 0.3 * rnd();
-    rim.push([Math.cos(a) * r, Math.sin(a) * r * 0.5]);
-  }
-  for (let k = 0; k < N; k++) {
-    const a = rim[k], b = rim[(k + 1) % N];
-    pos.push(0, 0, -0.35, a[0], a[1], -0.02, b[0], b[1], -0.02);
-    col.push(...DARK, ...DARK, ...DARK);
-  }
-  // the planks (strakes 0.22 m) broken in: each a slab from the edge of the breach bent inwards, its end splintered
-  for (let s = -2; s <= 2; s++) {
-    const y = s * 0.2;
-    for (const side of [-1, 1]) {
-      if (rnd() < 0.25) continue;
-      const x0 = side * (0.55 + 0.25 * rnd()) * Math.sqrt(Math.max(0, 1 - (y / 0.55) ** 2));
-      const len = 0.3 + 0.45 * rnd();
-      const x1 = x0 - side * len;
-      const zin = -(0.12 + 0.3 * rnd());
-      const h = 0.085;
-      // its face (bent in towards the hold) and its splintered end
-      pos.push(x0, y - h, 0, x1, y - h * 0.6, zin, x1, y + h * 0.6, zin, x0, y - h, 0, x1, y + h * 0.6, zin, x0, y + h, 0);
-      col.push(...OLD, ...WOOD, ...WOOD, ...OLD, ...WOOD, ...OLD);
-      const tip = x1 - side * (0.08 + 0.1 * rnd());
-      pos.push(x1, y - h * 0.6, zin, tip, y + (rnd() - 0.5) * 0.05, zin - 0.05, x1, y + h * 0.6, zin);
-      col.push(...WOOD, ...WOOD.map((v) => v * 1.1), ...WOOD);
-    }
-  }
-  // splinters round its edge
-  for (let k = 0; k < 18; k++) {
-    const a = (k / 18) * Math.PI * 2 + 0.2 * rnd();
-    const r0 = 0.8, r1 = 1.0 + 0.45 * rnd();
-    const c = Math.cos(a), sn = Math.sin(a) * 0.5;
-    pos.push(c * r0 - sn * 0.06, sn * r0 + c * 0.03, 0, c * r1, sn * r1, 0.04 + 0.08 * rnd(), c * r0 + sn * 0.06, sn * r0 - c * 0.03, 0);
-    col.push(...WOOD, ...WOOD, ...WOOD);
-  }
-  return finish(pos, col);
-}
-
-function finish(pos, col) {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.computeVertexNormals();
-  // (seen from outside her: the normals out of the side)
-  const N = g.attributes.normal;
-  for (let i = 0; i < N.count; i++) N.setXYZ(i, N.getX(i) * 0.3, N.getY(i) * 0.3, 1);
-  N.needsUpdate = true;
-  return g;
-}
-
-const mulberry = mulberry32;
-
-/** The two instanced meshes (made once, in her rig's group: they ride her pose). */
+/** The two instanced meshes (made once, in her rig's group: they ride her pose; made empty while the rig kit is not in, given their shapes once it is). */
 export function holeMeshes(d) {
+  if (d.holes?.bare) fitHoles(d.holes);
   if (d.holes) return d.holes;
   const holeMat = matUnique('woodDark', { color: 0xffffff, vertexColors: true, rough: 0.92, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   holeMat.name = 'frigate:holes';
@@ -196,8 +77,27 @@ export function holeMeshes(d) {
     d.rig.add(m);
     return m;
   };
-  d.holes = { shot: mk(shotHoleGeo(), HOLES.max, 'frigate:shot holes'), stove: mk(stoveGeo(), HOLES.stove, 'frigate:stove in'), n: -1, key: '' };
+  d.holes = { shot: mk(emptyColoured(), HOLES.max, 'frigate:shot holes'), stove: mk(emptyColoured(), HOLES.stove, 'frigate:stove in'), n: -1, key: '', bare: true };
+  fitHoles(d.holes);
   return d.holes;
+}
+
+/** A shape of nothing, coloured (a hole's mesh till the rig kit is in). */
+function emptyColoured() {
+  const g = new THREE.BufferGeometry();
+  for (const a of ['position', 'normal', 'color']) g.setAttribute(a, new THREE.BufferAttribute(new Float32Array(0), 3));
+  return g;
+}
+
+/** The holes' meshes given the rig kit's shapes, once it is in. */
+function fitHoles(H) {
+  const shot = rigKitShape('shot hole', { colours: true }), stove = rigKitShape('stove in', { colours: true });
+  if (!shot || !stove) return;
+  for (const [m, g] of [[H.shot, shot], [H.stove, stove]]) {
+    m.geometry.dispose();
+    m.geometry = g;
+  }
+  H.bare = false;
 }
 
 /**

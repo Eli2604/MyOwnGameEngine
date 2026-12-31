@@ -4436,6 +4436,12 @@ export const CHECKS = {
       steps: ['Open the link and wait for the scene (about two minutes at high): sailors on her deck, her sails furled white on the yards, the hull on the stocks at the shipyard (its frames), the yard\'s men on the quay; no error on the page; the clock runs on Play.',
         'Open it at medium too, and `/?project=seaBattle` (the two frigates under sail, their crews at the guns) and `/?project=intro`: as before.'],
       answer: 'Are her crew, her furled sails and the yard\'s hull on the stocks and its men drawn again, as before round 480?', state: 'waiting' },
+    // (the frigate's rig from its library parts: WP-PLACEPARTS8, round 486)
+    { wp: 'WP-PLACEPARTS8', title: 'The frigate\'s masts, tops, bowsprit, yards, blocks and deadeyes drawn from their library parts look as before', link: '/?scenario=fantasy&zone=frigate&quality=high',
+      steps: ['Open the link and wait for the scene: the frigate alongside the quay, her three masts (tapered, iron hoops down the lower masts, the caps at the heads, the trucks on the topgallants), the tops with their rims and rails, the crosstrees, the bowsprit and jib boom with the gammoning and the martingale under them, the yards across with her sails furled on them, the blocks and the deadeyes on the shrouds; no error on the page; the clock runs on Play.',
+        'Open `/?scenario=fantasy&zone=frigate&cam=30,28,48&look=28,24,24` (aloft: the main top, its rim, rail and cross trees, the crosstrees at the topmast head, the yards and footropes) and `cam=62,10,30&look=47,8,23` (the bowsprit, its cap, the spritsail yard, the martingale).',
+        'Open `/?project=seaBattle` (the two frigates under sail, their spars\' tints a little different, braced round; when a mast is shot away its stump stands; shot holes and stove-in planks on their sides; boats rowed off with their oars when one is abandoned) and `/?project=intro` (seed 5): as before.'],
+      answer: 'Do her masts, tops, bowsprit, yards, blocks and deadeyes, a mast\'s stump, the shot holes and the launch\'s oars look and move exactly as they did?', state: 'waiting' },
   ],
   // ---- the city's room pieces from their file (WP-CITYFILES1, round 470)
   'FEAT-489': [

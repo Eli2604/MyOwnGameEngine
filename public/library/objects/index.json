@@ -10770,6 +10770,24 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "ships/parts/frigate/rig",
+   "name": "Frigate rig (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T11:42:05.604Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "ships/parts/frigate/rig-kit",
+   "name": "Frigate rig kit (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T11:42:05.622Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "buildings/modular/stone-corner",
    "name": "Stone corner (modular)",
    "rev": 3,

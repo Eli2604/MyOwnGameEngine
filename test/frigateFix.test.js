@@ -50,6 +50,7 @@ R.setWorld(sim.world);
 const frigates = R.drawings.filter((d) => d instanceof FrigateDrawing);
 const yards = R.drawings.filter((d) => d instanceof ShipyardDrawing);
 const bareAtFirst = frigates.map((d) => d.hullBare);
+const rigBareAtFirst = frigates.map((d) => d.rigBare);
 const errors = [];
 for (let k = 0; k < STEPS; k++) {
   if (k === LATE_FROM) late = false;
@@ -68,6 +69,7 @@ test('the zone was built with her files read late (as a page reads them), and no
   assert.equal(frigates.length, 2, 'the Spanish and the British frigate');
   assert.equal(yards.length, 1, 'the shipyard');
   assert.ok(lateHits > 0 && bareAtFirst.some(Boolean), 'her files were not in when she was built');
+  assert.ok(rigBareAtFirst.some(Boolean), 'her rig\'s files neither (WP-PLACEPARTS8)');
   assert.deepEqual(errors, []);
 });
 
@@ -91,6 +93,18 @@ test('once her files are in, the frigate\'s hull is fitted, her crew built and h
     assert.ok(d._crew && d._crew.crew?.men?.length > 0, `${who}: her crew built`);
     assert.ok(shown(d._crew.group), `${who}: her crew shown`);
     assert.ok(shown(d.sailMesh), `${who}: her sails shown`);
+    // (her rig's files read late too, WP-PLACEPARTS8: built bare, fitted with her other files; drawn as one built with them in)
+    assert.ok(!d.rigBare, `${who}: her rig fitted`);
+    const mast = d.rig.children.find((m) => m.name === 'frigate:rig:shipMast');
+    assert.ok(mast && shown(mast) && mast.geometry.attributes.position.count > 1000, `${who}: her masts drawn`);
+    for (const m of [d.yards, d.blocks, d.deadeyeMesh]) assert.ok(m.geometry.attributes.position.count > 0, `${who}: ${m.name} shaped`);
+    const whole = new FrigateDrawing({ ...d.pr }, null);
+    assert.ok(!whole.rigBare);
+    for (const key of whole.still.by.keys()) {
+      const A = whole.rig.children.find((m) => m.name === `frigate:rig:${key}`), B = d.rig.children.find((m) => m.name === `frigate:rig:${key}`);
+      assert.deepEqual([...B.geometry.attributes.position.array], [...A.geometry.attributes.position.array], `${who}: her ${key} where it is built whole`);
+      assert.deepEqual([...B.geometry.attributes.color.array], [...A.geometry.attributes.color.array], `${who}: her ${key}'s tints as built whole`);
+    }
   }
   const spain = frigates.find((d) => d.pr.params?.sails === 'furled');
   assert.ok(spain, 'the frigate at anchor, her sails furled');
@@ -120,15 +134,16 @@ test('once her files are in, the frigate\'s hull is fitted, her crew built and h
   assert.equal(sheets.length, nets, 'a sheet for each sail drawn as its net');
 });
 
-test('in a page her fittings\' and hull\'s files are asked for as render/frigate.js loads', async () => {
+test('in a page her fittings\', hull\'s and rig\'s files are asked for as render/frigate.js loads', async () => {
   const had = Object.getOwnPropertyDescriptor(globalThis, 'window');
   globalThis.window = globalThis.window ?? globalThis;
   try {
     const M = await import('../src/render/frigate.js?page');
     for (let i = 0; i < 200 && !M.frigatePartsReady(); i++) await new Promise((r) => setTimeout(r, 25));
     assert.ok(M.frigatePartsReady() && !M.frigatePartsFailed(), 'her fittings\' files read without a frigate drawn');
-    const { frigateHullFiles } = await import('../src/render/frigateHull.js');
+    const { frigateHullFiles, frigateRigFiles } = await import('../src/render/frigateHull.js');
     assert.ok(frigateHullFiles({}), 'her default seed\'s hull files read');
+    assert.ok(frigateRigFiles(), 'her rig\'s files read (WP-PLACEPARTS8)');
   } finally {
     if (had) Object.defineProperty(globalThis, 'window', had);
     else delete globalThis.window;
