@@ -62,6 +62,7 @@ import { openContextMenu } from '../../ui/contextMenu.js';
 import { mountFlowEditor } from './flowEditor.js';
 import { flowOf } from '../../ai/groupFlow.js';
 import { ARENA_KINDS, addObstacle, moveObstacle, removeObstacle } from '../../ai/groupArena.js';
+import { FLOW_PRESETS } from '../../ai/groupFlowPresets.js';
 import { CUE_EVENTS } from '../../ai/groups.js';
 // (a member's own animal, on a leash or free: FEAT-481)
 import { LINK_LABELS, memberCompanion, setMemberCompanion, sameCompanion } from '../../ai/animalLink.js';
@@ -981,16 +982,24 @@ export function mountGroupsPanel(root, o = {}) {
   const flow = mountFlowEditor(flowBox, {
     flow: () => (G ? flowOf(G) : null),
     // (one undo step a change of the graph: the group before it kept)
-    commit: (F, why) => {
+    commit: (F, why, arena = null) => {
       if (!G) return;
       snap();
       G.behaviour.graph = F;
+      // (WP-GROUPGRAPH1: a squad drill copied: its arena too when the group has none of its own; the same undo step)
+      if (arena?.obstacles?.length && !G.arena?.obstacles?.length) G.arena = JSON.parse(JSON.stringify(arena));
       touch();
       o.onFlow?.(G, why);
     },
     lists: { behaviours: ['layers', ...Object.keys(BEHAVIOURS)], formations: Object.keys(FORMATIONS), cues: CUE_EVENTS },
     // (a city's graph shown read-only: the stage's preview plays it)
-    onPreset: (id) => o.onFlowPreset?.(id),
+    onPreset: (id) => {
+      // (WP-GROUPGRAPH1: a squad drill shown plays in its own arena: the palette, which puts things in the group's, is off meanwhile)
+      const own = !FLOW_PRESETS[id]?.arena;
+      for (const b of Object.values(arenaBtns)) b.disabled = !own;
+      if (!own) setArenaTool(null);
+      o.onFlowPreset?.(id);
+    },
     // (WP-GROUPFLOW2) the running world, for 👁 Watch
     world: () => o.world?.() ?? null,
     groupId: () => G?.id ?? null,
@@ -1080,6 +1089,12 @@ export function mountGroupsPanel(root, o = {}) {
   }
   if (linked && !G) notFound(o.link);
   draw();
+  // (WP-GROUPGRAPH1: a link's section and graph: ?mode=groups&group=preset-fireteam&section=behaviour&flow=assault)
+  if (linked && G) {
+    const q = new URLSearchParams(globalThis.location?.search ?? '');
+    if (q.get('section')) section(q.get('section'));
+    if (q.get('flow') && FLOW_PRESETS[q.get('flow')]) flow.preset(q.get('flow'));
+  }
   return {
     /** (the tests) the last name not found looked up among the scenes: → its scene or null. */
     looked: () => looked,

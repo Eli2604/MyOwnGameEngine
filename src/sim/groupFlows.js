@@ -227,6 +227,10 @@ function directiveAt(D, C) {
   if (D.kind === 'move') return { kind: 'move', to: at(D.to), run: !!D.run };
   if (D.kind === 'attack') return { kind: 'attack', at: at(D.at) };
   if (D.kind === 'flee') return { kind: 'flee', from: at(D.from), to: D.to };
+  // (WP-GROUPGRAPH1: the drills. Take cover: a squad's own AI takes it (ai/tactics.js, under fire), the others hold where
+  // they are; breach a door: to its point when the act gives one (the squad's own room breach on its way in), else its own)
+  if (D.kind === 'cover') return { kind: 'cover', from: at(D.from) };
+  if (D.kind === 'breach') return D.at ? { kind: 'move', to: at(D.at), run: true } : { kind: 'behave' };
   return { kind: D.kind };
 }
 const keyOf = (D) => {
@@ -254,14 +258,14 @@ function drive(sim, g, D, C, H) {
       continue;
     }
     sq.flowGroup = g;
-    if (g.key !== keyOf(D)) H.squad(sq, D.kind === 'flee' ? { ...D, rally: D.from ? awayFrom(C, D.from, D.to ?? RULES.flow.fleeTo) : null } : D, g);
+    if (g.key !== keyOf(D)) H.squad(sq, D.kind === 'cover' ? { kind: 'behave' } : D.kind === 'flee' ? { ...D, rally: D.from ? awayFrom(C, D.from, D.to ?? RULES.flow.fleeTo) : null } : D, g);
   }
   if (g.key === keyOf(D)) return;
   // (its men on a patrol: the guard AI's legs)
   for (const e of g.men) {
     if (!alive(e) || (e.squad && !e.guard)) continue;
     if (D.kind === 'move') e.flowGo = { kind: 'move', to: D.to.slice(), run: D.run };
-    else if (D.kind === 'hold') e.flowGo = { kind: 'hold' };
+    else if (D.kind === 'hold' || D.kind === 'cover') e.flowGo = { kind: 'hold' };
     else {
       e.flowGo = null;
       if (D.kind === 'attack' && D.at) Object.assign(e, { state: 'investigate', urgent: true, searchAt: D.at.slice(), searchUntil: now + P.searchFor, goal: D.at.slice(), repath: 0 });
@@ -275,7 +279,7 @@ function drive(sim, g, D, C, H) {
     let home = null;
     if (D.kind === 'move') home = D.to;
     else if (D.kind === 'attack') home = D.at;
-    else if (D.kind === 'hold') home = C;
+    else if (D.kind === 'hold' || D.kind === 'cover') home = C;
     else if (D.kind === 'flee' && D.from && g.animals.includes(a)) scare(a, D.from, now, P.fleeCalm);
     else home = a.flowHome0;
     if (home) {

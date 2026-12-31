@@ -16,13 +16,25 @@
  *   planPath(A, from, to, as) → [[x, z] …] round it (sim/navSearch.js search on a grid; string-pulled), or null
  *   avoidArena(M, A, dt) → the members' velocities bent: off what is solid to them, away from fires;
  *                          each over a low wall marked (m.vaulting: the obstacle)
- *   arenaThings(A) → what in it a trigger may see: [{ kind: 'fire' | 'car' | …, p: [x, y, z], id }]
+ *   arenaThings(A) → what in it a trigger may see: [{ kind: 'fire' | 'car' | 'threat' (an enemy) | …, p: [x, y, z], id }]
+ *
+ * WP-GROUPGRAPH1 (FEAT-448): a shut door (kind doorShut) is solid to all until it is breached (o.open: the run's own copy
+ * of the arena, openDoor; never saved: normalizeArena leaves it out), then a doorway as the others; an enemy (kind
+ * enemy) is a threat a seen trigger sees (the graph's contact). The drills' places (numbers: groupFlow.json arena.drill):
+ *   coverSpots(A, from, centre) → [{ p: [x, z], o: obstacle id }] the places behind the cover within reach of the group's
+ *                          centre, on the face turned from `from` (the threat), nearest the centre first
+ *   shutDoor(A, which, centre) → the door to breach: its id, or 'nearest' (the nearest shut one not open yet)
+ *   stackSpots(o, from, n) → n places in the stack beside door o on the side of `from` (the group), the first nearest it
+ *   doorWay(o, from, k) → { near, far, inside } the doorway's mouth on each side and the k-th man's place past it
+ *   openDoor(A, id) → a copy of the arena with that door open (the preview's run: what it now goes through)
  */
 import RULES from '../files/rules/groupFlow.json' with { type: 'json' };
 import { search, stringPull } from '../sim/navSearch.js';
 
 export const ARENA = RULES.arena;
 export const ARENA_KINDS = ARENA.kinds;
+/** The drills' numbers (WP-GROUPGRAPH1): cover and breach. */
+export const DRILL = ARENA.drill;
 const DEG = Math.PI / 180;
 const r2 = (v) => Math.round(v * 100) / 100 + 0;
 const num = (v, d) => (Number.isFinite(+v) && v !== null && v !== '' ? +v : d);
@@ -95,7 +107,8 @@ export function passOf(o, as = 'man') {
   if (!K) return 'open';
   if (K.fire) return 'fire';
   if (K.vault) return ARENA.vault.who.includes(as) ? 'vault' : 'solid';
-  if (K.door) return ARENA.doorWho.includes(as) ? 'open' : 'solid';
+  // (a shut door: solid to all till it is breached; WP-GROUPGRAPH1)
+  if (K.door) return K.shut && !o.open ? 'solid' : ARENA.doorWho.includes(as) ? 'open' : 'solid';
   return K.solid ? 'solid' : 'open';
 }
 /** (kept off the arena itself, so its JSON stays its obstacles: the footprints and grids by arena) */
@@ -140,7 +153,8 @@ export function sightBlocked(A, a, b, eye = 1.5) {
   if (!A?.obstacles?.length) return false;
   const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const n = Math.max(1, Math.ceil(d / 0.25));
-  const tall = boxesOf(A).filter((B) => B.h >= eye && !B.K.fire);
+  // (not a fire, an enemy (what is looked at), a door breached open)
+  const tall = boxesOf(A).filter((B) => B.h >= eye && !B.K.fire && !B.K.threat && !B.o.open);
   if (!tall.length) return false;
   for (let k = 1; k < n; k++) {
     const t = k / n, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t;
@@ -177,6 +191,18 @@ function costGrid(A, as) {
           if (d < B.K.radius + pad + G.cell * 0.5) cost[k] = Infinity;
           else if (d < B.K.fear) cost[k] = Math.max(cost[k], 1 + ARENA.fireCost * (1 - d / B.K.fear));
         }
+      }
+  }
+  // (a doorway open to him (WP-GROUPGRAPH1): the walls' clearance beside it does not close it on the grid)
+  for (const B of boxesOf(A)) {
+    if (!B.K.door || passOf(B.o, as) !== 'open') continue;
+    const reach = Math.hypot(B.hw, B.hd) + pad + G.cell * 2;
+    const i0 = Math.max(0, Math.floor((B.x - reach + G.half) / G.cell)), i1 = Math.min(n - 1, Math.ceil((B.x + reach + G.half) / G.cell));
+    const j0 = Math.max(0, Math.floor((B.z - reach + G.half) / G.cell)), j1 = Math.min(n - 1, Math.ceil((B.z + reach + G.half) / G.cell));
+    for (let j = j0; j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        const [lx, lz] = local(B, -G.half + (i + 0.5) * G.cell, -G.half + (j + 0.5) * G.cell);
+        if (Math.abs(lx) <= B.hw && Math.abs(lz) <= B.hd + pad + G.cell * 1.5) cost[j * n + i] = 1;
       }
   }
   const out = { n, cost };
@@ -304,5 +330,72 @@ export function avoidArena(M, A, dt, runOf = () => 4) {
 
 /** What in the arena a trigger may see (a fire, a car …): [{ kind, p, id }]. */
 export function arenaThings(A) {
-  return (A?.obstacles ?? []).filter((o) => o.kind === 'fire' || o.kind === 'car').map((o) => ({ kind: o.kind, p: [o.x, 0, o.z], id: o.id }));
+  return (A?.obstacles ?? [])
+    .filter((o) => o.kind === 'fire' || o.kind === 'car' || ARENA_KINDS[o.kind]?.threat)
+    .map((o) => ({ kind: ARENA_KINDS[o.kind]?.threat ? 'threat' : o.kind, p: [o.x, 0, o.z], id: o.id }));
+}
+
+/* ---------------- the drills' places (WP-GROUPGRAPH1) ---------------- */
+
+/** The places behind cover (DRILL.cover.kinds) within reach of centre, on each one's face turned from `from`: nearest the centre first. */
+export function coverSpots(A, from, centre) {
+  const C = DRILL.cover;
+  if (!A?.obstacles?.length || !from) return [];
+  const boxes = boxesOf(A);
+  const out = [];
+  for (const B of boxes) {
+    if (!C.kinds.includes(B.o.kind)) continue;
+    if (Math.hypot(B.x - centre[0], B.z - centre[1]) > C.reach + Math.max(B.hw, B.hd)) continue;
+    // (the threat in its frame: the face it is off most, by the box's own shape; the places on the face opposite)
+    const [tx, tz] = local(B, from[0], from[1]);
+    const offX = Math.abs(tx) / Math.max(0.01, B.hw) > Math.abs(tz) / Math.max(0.01, B.hd);
+    const off = C.off + ARENA.pad;
+    const len = 2 * (offX ? B.hd : B.hw);
+    const k = Math.max(1, Math.floor(len / C.gap));
+    for (let i = 0; i < k; i++) {
+      const t = -len / 2 + ((i + 0.5) * len) / k;
+      const p = offX ? world(B, -(Math.sign(tx) || 1) * (B.hw + off), t) : world(B, t, -(Math.sign(tz) || 1) * (B.hd + off));
+      if (blockedAt(boxes, p[0], p[1], 'man', ARENA.pad * 0.5)) continue;
+      out.push({ p: [r2(p[0]), r2(p[1])], o: B.o.id, d: Math.hypot(p[0] - centre[0], p[1] - centre[1]) });
+    }
+  }
+  out.sort((a, b) => a.d - b.d || a.p[0] - b.p[0] || a.p[1] - b.p[1]);
+  return out.map(({ p, o }) => ({ p, o }));
+}
+/** The shut door to breach: by its id, or 'nearest' (the nearest to centre not open yet; all open: null). */
+export function shutDoor(A, which = 'nearest', centre = [0, 0]) {
+  const doors = (A?.obstacles ?? []).filter((o) => ARENA_KINDS[o.kind]?.shut);
+  if (which && which !== 'nearest') return doors.find((o) => o.id === which) ?? null;
+  let best = null, bd = Infinity;
+  for (const o of doors) {
+    if (o.open) continue;
+    const d = Math.hypot(o.x - centre[0], o.z - centre[1]);
+    if (d < bd) (best = o), (bd = d);
+  }
+  return best;
+}
+/** The side of door o that `from` is on (its own frame's z): +1 or -1. */
+const sideOf = (B, from) => Math.sign(local(B, from[0], from[1])[1]) || 1;
+/** n places in the stack beside door o on the side of `from`: along the wall, either side of the doorway in turn, the first nearest it. */
+export function stackSpots(o, from, n) {
+  const B = boxOf(o), S = DRILL.breach, s = sideOf(B, from);
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    const lx = (k % 2 ? -1 : 1) * (B.hw + S.side + Math.floor(k / 2) * S.stackGap);
+    const p = world(B, lx, s * (B.hd + S.stackOff));
+    out.push([r2(p[0]), r2(p[1])]);
+  }
+  return out;
+}
+/** The doorway of o seen from `from`: its mouth on this side (near) and the other (far), and the k-th man's place past it (inside). */
+export function doorWay(o, from, k = 0) {
+  const B = boxOf(o), S = DRILL.breach, s = sideOf(B, from);
+  const mouth = B.hd + ARENA.pad + 0.3;
+  const at = (lz) => world(B, 0, lz).map(r2);
+  return { near: at(s * mouth), far: at(-s * mouth), inside: at(-s * (B.hd + S.into + k * S.gap)) };
+}
+/** A copy of the arena with door id open (breached): what the run goes through from now on; the group's own is not changed. */
+export function openDoor(A, id) {
+  if (!A?.obstacles) return A;
+  return { ...A, obstacles: A.obstacles.map((q) => (q.id === id ? { ...q, open: true } : q)) };
 }

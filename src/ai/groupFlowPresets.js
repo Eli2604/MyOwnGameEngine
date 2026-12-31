@@ -47,6 +47,10 @@
  * WP-GROUPFLOW3: the police and the apes run from their graphs too (police.json, apes.json driver): their links the
  * code's moments, the choices the graph's (ai/groupFlow.js flowGate), the outcomes told (flowTell); the gangs, the
  * wolves and the herds stay their code's (FLOW_PRESETS[id].why).
+ * WP-GROUPGRAPH1 (FEAT-448): the squad drills of src/files/rules/groupDrills.json under Squad drills (cat 'squad', drill:
+ *   true): read-only like the others, each with its arena (P.arena() → the arena it is played in: the stage shows and
+ *   plays it with the drill; ⧉ Copy into this group takes it too when the group has none of its own).
+ *   drillFlow(id) → flow, drillArena(id) → arena
  */
 import RIOT_RULES from '../files/rules/riot.json' with { type: 'json' };
 import ALARM_RULES from '../files/rules/cityAlarm.json' with { type: 'json' };
@@ -54,6 +58,8 @@ import POLICE_RULES from '../files/rules/police.json' with { type: 'json' };
 import APE_RULES from '../files/rules/apes.json' with { type: 'json' };
 import WOLF_RULES from '../files/rules/wolfPack.json' with { type: 'json' };
 import HERD_RULES from '../files/rules/herds.json' with { type: 'json' };
+import DRILL_RULES from '../files/rules/groupDrills.json' with { type: 'json' };
+import { normalizeArena } from './groupArena.js';
 import { normalizeFlow, newFlowRun, stepFlow, stepFlowSettled, flowGate, flowTell, flowChoose } from './groupFlow.js';
 import { setFlowHost } from '../sim/flowHost.js';
 import { normalizeMorale } from './groupMorale.js';
@@ -360,9 +366,19 @@ export function herdFlow(R = HERD_RULES, species = R.preset) {
   });
 }
 
+/* ---------------- the squad drills (WP-GROUPGRAPH1) ---------------- */
+
+/** A drill of groupDrills.json as a read-only graph. */
+export function drillFlow(id, R = DRILL_RULES) {
+  const D = R.drills?.[id];
+  return D ? normalizeFlow({ ...JSON.parse(JSON.stringify(D.flow)), readOnly: true, preset: id }) : null;
+}
+/** The arena a drill is played in (a copy). */
+export const drillArena = (id, R = DRILL_RULES) => normalizeArena(R.drills?.[id]?.arena);
+
 /* ---------------- the menu ---------------- */
 
-export const FLOW_CATS = { city: 'City', animals: 'Animals' };
+export const FLOW_CATS = { city: 'City', animals: 'Animals', squad: 'Squad drills' };
 
 /** The read-only graphs of the city's and the animals' behaviour. */
 export const FLOW_PRESETS = {
@@ -373,6 +389,8 @@ export const FLOW_PRESETS = {
   apes: { label: 'Apes: the troop and its silverback (rank, display)', cat: 'animals', rules: 'src/files/rules/apes.json', machine: 'apes', runs: 'ape troops', make: () => apesFlow(), stage3: 'apes among each other (a challenge for the rank, grooming: stage 4)' },
   wolves: { label: 'Wolves: the pack hunts (predator)', cat: 'animals', rules: 'src/files/rules/wolfPack.json', make: () => wolvesFlow(), why: 'the pack has no state of its own: each wolf picks each turn by its priorities (a man near, asleep, the howl, the hunt, rest, roam: sim/animalLife.js wildDogStep), wolves of one pack in different moments; the graph\'s stage is read from them', stage3: 'other predators (big cats, the fox) as graphs (stage 4)' },
   herd: { label: 'A herd in flight (prey)', cat: 'animals', rules: 'src/files/rules/herds.json', make: () => herdFlow(), why: 'each beast is afraid or on the alert on its own (sight, smell, a bang, fire, a wound, a hunting pack; the alarm reaching the others a beat later by distance: sim/herds.js herdThink, sim/animals.js scare); the graph\'s stage is read from them', stage3: 'species against species beyond wolves and the hoofed (stage 4)' },
+  // (WP-GROUPGRAPH1: the squad drills, each with its arena)
+  ...Object.fromEntries(Object.entries(DRILL_RULES.drills).map(([id, D]) => [id, { label: D.label, cat: 'squad', rules: 'src/files/rules/groupDrills.json', drill: true, make: () => drillFlow(id), arena: () => drillArena(id) }])),
 };
 
 /* ---------------- the graphs the city runs ---------------- */

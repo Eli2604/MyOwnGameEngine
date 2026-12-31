@@ -3660,6 +3660,12 @@ export const CHECKS = {
         'In the arena\'s bar place a wall, a low wall and a fire; drag one to move it, shift-drag to turn it, Delete to remove it. The members walk round the wall, vault the low wall and keep away from the fire. Reload: the graph and the arena are still there.',
         'Choose the preset **Riot** in the graph\'s bar: its stages (gathering, marching, the police line, dispersed) shown read-only; **⧉ Copy into this group** makes it editable for the group.'],
       answer: 'Is the graph clear to draw a group\'s behaviour, and does the arena play it as you expect (the moves round the obstacles, the lit nodes)? What is missing or wrong?', state: 'waiting' },
+    { wp: 'WP-GROUPGRAPH1', title: 'A squad drill drawn and played: advance in a wedge, vault, cover on contact, breach a door', link: '/?mode=groups&group=preset-fireteam&section=behaviour&flow=assault',
+      steps: ['The link opens the fire team in **Behaviour** with **An assault** (under **Squad drills** in the graph\'s menu) shown read-only: its stages Advance in a wedge, Take cover, Breach the door, Inside: hold; the small arena shows a low wall, two crates, a red enemy, a wall with a dark shut door in it, and the palette is greyed out.',
+        'Press **▶ Preview**: the team walks forward in a wedge, the men vault the low wall (the vault clip), on seeing the enemy the Take cover node lights and each runs to a place behind a crate or the low wall and crouches aiming; some 3 s later they run to the door and stack either side of it, the leader kicks it, it swings open and they go in one behind the other, then stand in a line inside. The strip says the stage as it goes.',
+        'Press **⧉ Copy into this group**: the graph becomes the fire team\'s and its arena comes with it (the palette works again); Ctrl+Z takes both away in one step, Ctrl+Y brings them back.',
+        'In the copy add a **Do** node **Take cover from** or **Breach a door** to a rule; in the arena\'s palette put a **🔒 Door (shut: breach it)** and a **🎯 An enemy (contact)**; ▶: the group does what the graph says with them. ↺ Reset: the door is shut again.'],
+      answer: 'Is this the graph and arena you meant in place of the formation view (orders, moves, conditions, formations, reactions; walls, vaults, doors, cover)? Do the cover and the breach look right, and what should stage 2 (the scenes\' groups played from their graphs) take first?', state: 'waiting' },
   ],
   // ---- the city's and the animals' behaviour as graphs (WP-GROUPFLOW2, round 364)
   'FEAT-449': [
