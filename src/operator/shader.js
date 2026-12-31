@@ -24,6 +24,7 @@ import { defaultChartTexture } from './bodyHairMaskFig.js';
 import { JIG_UNIFORM, jiggleUniformValue, JIGGLE_VERT_DECL, JIGGLE_VERT, MUS_UNIFORM, musUniformValue, PRESS_UNIFORM, pressUniformValue } from './jiggleShader.js';
 import { a6Uniforms, A6_UNIFORM_NAMES, A6_VERT_DECL, A6_VERT, A6_CURV0, A6_FRAG_DECL, A6_FRAG_FN, A6_MASK, patchOperatorA6, splice } from './skinA6.js';
 import { RELIEF_RED } from '../render/skinRelief.js';
+import { FAR_FACE, FAR_FACE_TEX } from './farFace.js';
 
 // (the garment's surface with the skin's detail (skinShader.js): the sculpt view's clothes as skin, then veins, tendons, age, scars)
 const SKIN_GARMENT_FRAG_0 = GARMENT_FRAG.replace(' if(gSkin)skinSurf(p,gFace);', SKIN_VIEW + ' if(gSkin)skinSurf(p,gFace);' + SKIN_AFTER);
@@ -145,6 +146,38 @@ export function makeOperatorHeadMaterial(base) {
   m.userData.standIn = makeOperatorLite(U);
   return m;
 }
+
+/**
+ * (FEAT-337, AAA A5, WP-FARFACE) A sibling of his ICT head's material (head: makeOperatorHeadMaterial's) for his far rung
+ * (operator/ictFar.js, rig.js farStep): the head's program with his own far-face bake read over his face's skin (FAR_FACE_FRAG:
+ * operator/farFace.js, a picture of his face from the front, a ratio over the neutral skin, his own skin times it). One
+ * program for every figure's far head (its key 'operator-far-v1': one more program in all, not one a person); each figure's
+ * picture its own uniform (uFarT), its window (uFarB) and weight (uFarW: 0 until his bake is done). His head's uniforms shared
+ * (the same holders: what rig.js writes into the head's reaches this one). Detail by distance: the close and near rungs draw
+ * his face procedurally in full (the head's own material), the far rung takes the bake.
+ */
+export function makeOperatorFarHeadMaterial(head) {
+  const B = head.userData.U, [x0, x1, y0, y1] = FAR_FACE.box;
+  const U = { ...B, uFarT: { value: FAR_FACE_TEX }, uFarB: { value: [x0, 1 / (x1 - x0), y1, 1 / (y1 - y0)] }, uFarW: { value: [0, ...FAR_FACE.runtime.front, 0] } };
+  const m = new head.constructor({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
+  m.name = 'operator:far';
+  patchShader(m, 'shader:39', (sh) => operatorShader(sh, U, false, true));
+  m.customProgramCacheKey = () => 'operator-far-v1';
+  Object.assign(m.userData, head.userData, { U, head: true, farFace: { tex: U.uFarT, box: U.uFarB, w: U.uFarW } });
+  m.userData.standIn = makeOperatorLite(U);
+  return m;
+}
+/**
+ * (FAR_FACE_FRAG) the far head's face skin (id 1, aG.x 3.25) times his bake: head-local x, y in its window (uFarB: x0, 1/width,
+ * y1, 1/height), read by its gradients from vObj's (gOx, gOy: no gradient operation in a branch, WP-FIGCOMPILE), its rgb a ratio
+ * halved, by its cover, the weight uFarW.x and towards the front (head-local z from uFarW.y to .z).
+ */
+const FAR_FACE_DECL = 'uniform sampler2D uFarT;uniform vec4 uFarB,uFarW;';
+const FAR_FACE_FRAG = ` if(uFarW.x>0.&&id==1&&vG.x>2.5&&vG.x<3.5){vec3 fh=headL(p);vec2 fu=vec2((fh.x-uFarB.x)*uFarB.y,(uFarB.z-fh.y)*uFarB.w);
+  if(fu.x>0.&&fu.x<1.&&fu.y>0.&&fu.y<1.){vec2 fs=vec2(uFarB.y,-uFarB.w);vec4 fb=textureGrad(uFarT,fu,vec2(dot(gOx,HX),dot(gOx,HY))*fs,vec2(dot(gOy,HX),dot(gOy,HY))*fs);
+   float fw=uFarW.x*fb.a*smoothstep(uFarW.y,uFarW.z,fh.z);sc*=mix(vec3(1.),fb.rgb*2.,fw);}}
+`;
+export const FAR_FACE_GLSL = FAR_FACE_FRAG;
 
 /**
  * (WP-SHADERCOST) A sibling of a figure's material for his kit: the rifle, its magazine, the carbine on his back, the helmet and
@@ -353,7 +386,8 @@ function kitFragment(s) {
     ['float rime=0.;if(uWxE[1].z>0.&&vG.x>2.5', 'float rime=0.;if(false&&uWxE[1].z>0.&&vG.x>2.5'],
   ]);
 }
-function operatorShader(sh, U, kit = false) {
+function operatorShader(sh, U, kit = false, far = false) {
+  if (far) (sh.uniforms.uFarT = U.uFarT), (sh.uniforms.uFarB = U.uFarB), (sh.uniforms.uFarW = U.uFarW);
   sh.uniforms.uCov = U.cov;
   sh.uniforms.uCov2 = U.cov2;
   sh.uniforms.uSkC = U.skc;
@@ -364,7 +398,7 @@ function operatorShader(sh, U, kit = false) {
   sh.fragmentShader=sh.fragmentShader
    .replace('#include <common>',`#include <common>
 uniform int uOpN;uniform float uClay;uniform float uHit;uniform vec4 uCloth;uniform vec4 uMud;uniform vec4 uSkin;uniform float uTattoo;uniform int uTatN;uniform mat4 uTatP[4];uniform sampler2D uTatTex;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;
-${GARMENT_FRAG_DECL}${SKIN_FRAG_DECL}${A6_FRAG_DECL}
+${GARMENT_FRAG_DECL}${SKIN_FRAG_DECL}${A6_FRAG_DECL}${far ? FAR_FACE_DECL : ''}
 ${COVER_FRAG}
 float h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 // (its eight corners a loop of a bound the compiler cannot see (uOpN*2: 8): one hash compiled in each of the
@@ -441,7 +475,7 @@ void surf(){
  if(id==0||id==17||id==18||id==9||id==12||id==15||id==4||id==19)sSheen=sc*.55+.03;
  if(uCloth.a>0.&&(id==0||id==17||id==18)){sc=mix(sc,lin(uCloth.rgb)*(.85+.3*vn(p*60.)),uCloth.a);}
 ${SKIN_GARMENT_FRAG}
- if(uClay>.5){sc=lin(vec3(.74,.68,.62));sr=.65;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sSSS=0.;}
+${far ? FAR_FACE_FRAG : ''} if(uClay>.5){sc=lin(vec3(.74,.68,.62));sr=.65;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sSSS=0.;}
  if(uClay>1.5){float k=float(id);sc=.5+.5*cos(6.28*(k*.13+vec3(0.,.33,.67)));sh=0.;sm=0.;sr=1.;}
 }`)
    .replace('#include <color_fragment>','#include <color_fragment>\ncoverCut();a6N=normalize(vNormal);surf();if(int(vId+.5)==1){if(uTattoo>0.&&abs(vObj.x)>.16&&vObj.y>.82&&vObj.y<1.22){float tt=smoothstep(.55,.59,fbm(vObj*26.))+smoothstep(.93,.97,abs(sin(vObj.y*70.+fbm(vObj*8.)*5.)))*.7;sc=mix(sc,lin(vec3(.08,.11,.18)),clamp(tt,0.,1.)*.85);}'+TATTOO_ART+'}if(uSkM.y>.5)wxSurf(vObj,int(vId+.5),transformDirectionByInverseViewMatrix(normalize(vNormal),viewMatrix).y);if(uMud.x+uMud.y+uMud.z>0.){float mn=fbm(vObj*18.)*.6+fbm(vObj*55.)*.4;float mf=uMud.x*smoothstep(.2,.06,vObj.y)+uMud.y*smoothstep(.7,.15,vObj.y)*.9+uMud.z*.7;mf=smoothstep(.35,.75,mf*(.55+.9*mn));vec3 mc=mix(lin(vec3(.5,.42,.31)),lin(vec3(.2,.15,.1)),uMud.w);sc=mix(sc,mc*(.85+.3*mn),mf);sr=mix(sr,mix(.95,.35,uMud.w),mf);}float aoD=vAO*vAO*(3.-2.*vAO);diffuseColor.rgb=sc*mix(1.,aoD,.45);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.04,.02),uHit*.5);')

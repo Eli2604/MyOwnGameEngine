@@ -337,6 +337,18 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   ICT skull from there. Its code (faceRig.js's face parts, faceTeeth.js's close-up teeth, tslTeeth.js, the painted
   face's eyes) and its files go once the hair grows on the ICT head directly. It costs no draw call and no upload.
   See [the far rung](people/hair-and-faces.md#the-far-rung-wp-nosculpthead).
+- **The far-face bake** (FEAT-337, WP-FARFACE; [each person's far head wears his own bake](people/hair-and-faces.md#each-persons-far-head-wears-his-own-bake-wp-farface)):
+  - The far head's program is a second copy of the figure's (`operator-far-v1`: the head's program and the bake's read):
+    one more program in all (not one a person), but on D3D (ANGLE) from a cold program cache as slow to compile as his body's;
+    his stand-in is drawn at the far rung until it is in.
+  - The picture is a front view: the sides of the face and the ears take none of it (`runtime.front`); a head turned far
+    on its neck reads it by its bind place, so it turns with him.
+  - Both the far head's own paint (the brows' line, the lips' outline, the eyeballs) and the picture draw the features:
+    the brows and lips a little darker than up close (`runtime.weight` 0.8 tunes it). The eyeballs keep their own surface.
+  - Per person: his face's shape, his landmarks and his brows' colour (his hair's); the lips and the eyes' colours are the
+    rules' (his iris is the eyeball's own). His hair, beard and make-up are not in it.
+  - None while his own identity's far head waits its turn (`ictFar.json build.perFrame`) or before the ICT files are read
+    (the default man's far head). A step of the bake can run past the frame's budget (~5 ms while the JIT warms, cold).
 - **The far rung is one shape for all of a face's sliders until his own is built**: his own identity's far head (about 3-5
   ms each, `ictFar.json` `build.perFrame` a frame across all figures) waits its turn behind the default man's; a crowd
   of new faces fills in over a second or so. Each far head is its own geometry of about 2000 vertices (about 150 kB), not

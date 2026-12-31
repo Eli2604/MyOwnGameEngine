@@ -1758,6 +1758,12 @@ export const CHECKS = {
     { wp: 'WP-HEADID', title: 'The nose and cheekbones on the realistic head', link: '/?mode=rig',
       steps: ['The Rig sculpt › 😀 Face › 👃 Nose, cheeks, jaw, ears: move Nose width, Nose bridge, Nose tip and Cheekbones from one end to the other.', 'Each now moves the head\'s own shape (src/files/rules/headShape.json sliders): the wings apart, the bridge and the tip forward, the cheekbones out; the nose tip is the tip, not the underside.'],
       answer: 'Does each slider do what its name says, smoothly, and stay human at its ends?', state: 'waiting' },
+    { wp: 'WP-FARFACE', title: 'Each person far off wears his own face', link: '/human.html?quality=high&n=4&person=1&far=1',
+      steps: ['Four people on the far rung (their far heads, as a game draws them a few metres off and more): after a moment each face takes its own picture (the eyes, the brows in his hair\'s colour, the lips at his own places).',
+        'Against `/human.html?quality=high&n=4&person=1` (the same people close up): the far faces read as the same people, the brows and lips a little stronger, no mask edge across the cheeks, the ears and the sides of the head plain skin.',
+        'Open `/?scenario=city` (its default view): the people in the street a few metres off and beyond keep their faces as you walk past; no stall as many come into view.',
+        'The same on WebGPU (`&gpu=webgpu` on both links).'],
+      answer: 'Do the far faces read as each person\'s, with no mask edge or stall?', state: 'waiting' },
   ],
   'FEAT-338': [
     { wp: 'WP-TRACK', title: 'A dog on a man\'s track, as before', link: '/?scenario=k9',

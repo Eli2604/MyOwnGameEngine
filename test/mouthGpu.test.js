@@ -127,9 +127,11 @@ test('the ICT head\'s node material turns the mouth\'s normals before skinning, 
 
 test('human.html\'s ICT head is drawn by the figure\'s port, which carries the mouth\'s turn', async () => {
   const rig = readFileSync(new URL('../src/operator/rig.js', import.meta.url), 'utf8');
-  const on = rig.slice(rig.indexOf('  ictMeshOn(geo) {'), rig.indexOf('  ictStep(lv, dt) {'));
+  const on = rig.slice(rig.indexOf('  ictMeshOn(geo, far = false) {'), rig.indexOf('  ictStep(lv, dt) {'));
   assert.match(on, /this\.ictMat = makeOperatorHeadMaterial\(this\.mat\)/);
   assert.match(on, /new THREE\.SkinnedMesh\(geo, this\.ictMat\)/);
+  // (WP-FARFACE: the far rung's own sibling of it, the far-face bake read: the same port, test/farFace.test.js)
+  assert.match(on, /this\.ictFarMat \?\?= makeOperatorFarHeadMaterial\(this\.ictMat\)/);
   const { makeOperatorMaterial, makeOperatorHeadMaterial } = await import('../src/operator/shader.js');
   const head = makeOperatorHeadMaterial(makeOperatorMaterial());
   assert.equal(portOf(head).via, 'tsl:figure');
