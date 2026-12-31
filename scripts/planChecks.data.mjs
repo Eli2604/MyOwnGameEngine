@@ -4177,6 +4177,12 @@ export const CHECKS = {
         'kit/outfits/knight: his trousers, gambeson, tabard and boots under his plate, no camouflage on his legs or arms. kit/outfits/civilian: the plain grey top and shorts. creatures/humans/human: the plain grey top and shorts.'],
       answer: 'Is every figure in its own garments (or the plain grey top and shorts) with no camouflage anywhere?', state: 'waiting' },
 
+    { wp: 'WP-DESIGNTHUMBS4', title: 'The first batch\'s figures baked, the samurai\'s lacquered lamellar, the dog\'s tongue clean', link: '/tools/objectThumbs.html?ids=anatomy/heads/male,anatomy/heads/ict-face,creatures/humans/human,kit/outfits/knight,kit/outfits/pirate,kit/outfits/samurai,anatomy/tongues/dog',
+      steps: ['After the lead\'s bake of the 24 figures, the samurai and the dog tongue from a fresh browser (none FAIL), open the link in a fresh private window and wait for the seven pictures.',
+        'anatomy/heads/male and ict-face: head and shoulders in the plain grey top. creatures/humans/human: the plain grey top and shorts. kit/outfits/knight and pirate: their own garments.',
+        'kit/outfits/samurai: his chest armour dark lacquered plates in rows laced in red, not one black rectangle. anatomy/tongues/dog: the pink tongue out, no dark marks beside it at the mouth\'s corners or over the lower lip.'],
+      answer: 'Did every figure bake in its garments, does the samurai\'s armour show its plates and red lacing, is the dog\'s tongue free of dark marks?', state: 'waiting' },
+
 
     { wp: 'WP-MODELFILES6B', title: 'The cloth works, the washing line, the base\'s walls and roads, the railway, the city\'s streets, the tanks and launchers and the boats from their model files, as before', link: '/?scenario=clothMarket',
       steps: ['Open the link: the curtains, the banner, the flag, the market stall (its awning, the cloth at its back, its goods), the tent and the tarpaulin as before; the wind moves them, the walker draws the curtains aside and cuts through the tent wall; the washing line\'s wash on its line.',
