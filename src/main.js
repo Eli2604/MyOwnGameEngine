@@ -303,7 +303,7 @@ function settingsOf(zd) {
   if (!zd.weather || !('vary' in zd.weather)) zd.weather = Object.assign(defaultWeather(), exp === 'outdoor' ? weather : INSIDE_AIR[exp], zd.weather ?? {});
   return zd.weather;
 }
-const settingsNow = () => settingsOf(scene.zones ? scene.zones[scene.zone] : null);
+const settingsNow = () => settingsOf(scene?.zones ? scene.zones[scene.zone] : null);
 
 /** The simulation's weather from the settings of where you are (in place: the sim keeps it). */
 function syncWeather(applyView = true) {
@@ -2692,6 +2692,8 @@ async function sceneOfQuery(qs) {
   await loadCityFiles(sc).catch((e) => console.warn('city files', e?.message ?? e));
   // (and its lands' files, so the first build is not put off past the query's steps, files/landFiles.js)
   await loadSceneLands({ ...sc, voxelScale: state.voxelScale }).catch((e) => console.warn('land files', e?.message ?? e));
+  // (and its library objects' entries, so the first build is not left to a later frame that finds no scene: WP-PARKS2's wait in load())
+  await loadSceneEntries(sc).catch((e) => console.warn('scene entries', e?.message ?? e));
   return sc;
 }
 load(await sceneOfQuery(qs));
