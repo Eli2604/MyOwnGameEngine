@@ -22,8 +22,14 @@
  *                                  the agent's clothes and kit (render/shellCloth.js dressShell), its covered paint sunk;
  *                                  WP-SHELLWORLD: 'library' { glb (base64) } the shell as kept in the library, its far
  *                                  version (the world's figure rung: fewer triangles over the same points) at his size
- *   frame({ turn, clip, t })       one frame of the turntable or a clip → { url, move (m: its hands and feet from where
- *                                  they stand) }
+ *   frame({ turn, clip, t, x, cam }) one frame of the turntable or a clip → { url, move (m: its hands and feet from where
+ *                                  they stand) }; FEAT-478, WP-GOWN3: x where he is along the bench (the walk across), cam
+ *                                  the camera moved with him; a person's figure calm (operator/rig.js CALM_AS: at rest,
+ *                                  walking with loose arms) and his cloth simulated at the near rung against his limbs
+ *   segment(dataUrl, tiles)        MediaPipe's Image Segmenter on the picture, then on each tile ([x0, y0, x1, y1] px)
+ *                                  (objects/photoSegment.js) → { w, h, tiles, b64 (a class a pixel) } (WP-GOWN3)
+ *   compose(panels, caption, o)    a summary picture: panels [{ url, label }] side by side, a caption bar → a PNG data
+ *                                  URL (WP-GOWN3: each step's before and after)
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -81,7 +87,9 @@ function init(shots) {
 function fixedFrame() {
   const C = S.shots.camera;
   const d = Math.hypot(...C.position.map((v, k) => v - C.target[k]));
-  return { position: C.position, target: C.target, radius: S.shots.floor.radius + 0.6, fov: C.fovDeg, near: 0.05, far: d * 6 };
+  // (FEAT-478, WP-GOWN3: following the walk across the bench: the camera shifted along x by the frame's cam)
+  const k = S.camShift ?? 0;
+  return { position: [C.position[0] + k, C.position[1], C.position[2]], target: [C.target[0] + k, C.target[1], C.target[2]], radius: S.shots.floor.radius + 0.6, fov: C.fovDeg, near: 0.05, far: d * 6 };
 }
 
 /** content on the bench's floor, drawn from the fixed camera: a PNG data URL. */
@@ -188,6 +196,18 @@ async function pose(dataUrl) {
   const { detectPhotoPose } = await import('../src/objects/photoPose.js');
   return detectPhotoPose({ data: d.data, w: c.width, h: c.height });
 }
+/**
+ * The picture's pixels by what they are (FEAT-478, WP-GOWN3: objects/photoSegment.js, MediaPipe's Image Segmenter, its
+ * selfie multiclass model): the whole picture, then the tiles given ([x0, y0, x1, y1] px) → { w, h, b64 (a class a pixel) }.
+ */
+async function segment(dataUrl, tiles = []) {
+  const c = await canvasOf(dataUrl);
+  const { segmentCanvas } = await import('../src/objects/photoSegment.js');
+  const s = await segmentCanvas(c, { tiles });
+  let bin = '';
+  for (let i = 0; i < s.cls.length; i += 0x8000) bin += String.fromCharCode.apply(null, s.cls.subarray(i, i + 0x8000));
+  return { w: s.w, h: s.h, tiles: s.tiles, b64: btoa(bin) };
+}
 /** The picture's pixels as a PNG (a JPEG decoded here for node's reader). */
 async function pixels(dataUrl) {
   return (await canvasOf(dataUrl)).toDataURL('image/png');
@@ -256,6 +276,8 @@ async function agentFigure(agent) {
   const a = normalizeAgent(agent);
   S.fig?.dispose?.();
   const f = new OperatorFigure(A, { zones: false, loadout: 'unarmed' });
+  // (FEAT-478, WP-GOWN3: a person from a picture is a civilian: his calm rest and walk, not the soldier's guard: rig.js calmNow)
+  f.calm = true;
   f.autoDetail = false;
   stripKit(f, A);
   if (a.kit) f.setLoadout(a.kit);
@@ -326,6 +348,8 @@ async function shot(kind, st = {}) {
     const m = made();
     if (!m) throw new Error('nothing made to show');
     m.rotation.y = 0;
+    m.position.x = 0;
+    S.camShift = 0;
     return render(m);
   }
   if (kind === 'mesh' || kind === 'clean') {
@@ -404,8 +428,66 @@ async function shot(kind, st = {}) {
   throw new Error(`no shot of kind ${kind}`);
 }
 
-/** One frame: the person turned by turn (rad) in its clip at t (s). */
-async function frame({ turn = 0, clip = 'stand', t = 0 }) {
+/**
+ * The animation begun (FEAT-478, WP-GOWN3): his cloth at the near rung (the rules' animate.cloth.tier, its distance held at 0:
+ * simulated against his limbs' capsules, so a leg pushes the skirt and never goes through it), his rest played and stepped
+ * for animate.preroll s, the cloth settled before the first frame.
+ */
+/**
+ * His figure stepped dt with his skeleton's matrices brought to where he is now: his live cloth takes his skin's place from
+ * them (operator/clothFigure.js stepLive), and the page draws only once a frame, so without this the cloth was simulated
+ * against where he stood at the last picture (WP-GOWN3: the gown torn off him by the walk's first step).
+ */
+function stepFigure(f, dt) {
+  f.group.parent?.updateMatrixWorld(true);
+  f.group.updateMatrixWorld(true);
+  f.skel?.update?.();
+  f.update(dt);
+}
+function animStart(f) {
+  S.animOn = true;
+  const A = S.shots.animate ?? {};
+  if (f.cloth?.cloth) {
+    f.cloth.tier = A.cloth?.tier ?? 3;
+    f.cloth.force = 0;
+    f.cloth.mode = null;
+  }
+  // (the bench's floor under her: a gown to the floor pools on it, not through it)
+  f.clothFloor = f.group.getWorldPosition(new THREE.Vector3()).y;
+  f.play('idle', { force: true, restart: true });
+  const dt = 1 / (A.fps ?? 24);
+  for (let k = 0; k < Math.round((A.preroll ?? 1) / dt); k++) stepFigure(f, dt);
+  f.picT = 0;
+}
+/**
+ * A summary picture (FEAT-478, WP-GOWN3): the panels side by side (each { url, label }: fitted in panel px, its label over
+ * it), a caption bar under them → a PNG data URL.
+ */
+async function compose(panels, caption, o = {}) {
+  const [pw, ph] = o.panel ?? [640, 360], capH = o.caption ?? 56;
+  const c = Object.assign(document.createElement('canvas'), { width: pw * panels.length, height: ph + capH });
+  const x = c.getContext('2d');
+  x.fillStyle = '#1d2026';
+  x.fillRect(0, 0, c.width, c.height);
+  for (let i = 0; i < panels.length; i++) {
+    const img = await canvasOf(panels[i].url);
+    const k = Math.min(pw / img.width, ph / img.height), w = img.width * k, h = img.height * k;
+    x.drawImage(img, i * pw + (pw - w) / 2, (ph - h) / 2, w, h);
+    x.fillStyle = 'rgba(0,0,0,0.6)';
+    x.fillRect(i * pw, 0, pw, 30);
+    x.fillStyle = '#fff';
+    x.font = '600 17px system-ui';
+    x.fillText(String(panels[i].label ?? '').slice(0, 70), i * pw + 10, 21);
+    if (i) (x.fillStyle = '#5b6170'), x.fillRect(i * pw - 1, 0, 2, ph);
+  }
+  x.fillStyle = '#fff';
+  x.font = '600 18px system-ui';
+  x.fillText(String(caption ?? '').slice(0, 150), 14, ph + 34);
+  return c.toDataURL('image/png');
+}
+/** One frame: the person turned by turn (rad) in its clip at t (s), at x along the bench, the camera shifted by cam (m). */
+async function frame({ turn = 0, clip = 'stand', t = 0, x = 0, cam = 0 }) {
+  S.camShift = cam;
   // (WP-PICPERSON: the person's figure in his clip, or the animal or the object turned)
   if (!S.F) {
     const m = made();
@@ -413,8 +495,15 @@ async function frame({ turn = 0, clip = 'stand', t = 0 }) {
     let move = 0;
     if (S.fig) {
       const f = S.fig;
+      // (placed and turned before he is stepped: his live cloth is simulated in the world, so a jump between steps (the turntable's
+      // last view to the walk's start, 1.5 m along the bench) would tear it off him; WP-GOWN3)
+      f.group.rotation.y = 0;
+      m.rotation.y = turn;
+      m.position.x = x;
+      m.updateMatrixWorld(true);
+      if (clip !== 'stand' && !S.animOn) animStart(f);
       if (f.shown !== (clip === 'stand' ? 'idle' : clip) || t === 0) f.play(clip === 'stand' ? 'idle' : clip, { force: true, restart: true });
-      if (t > 0) f.update(t - (f.picT ?? 0));
+      if (t > 0) stepFigure(f, t - (f.picT ?? 0));
       f.picT = t;
       const v = new THREE.Vector3();
       f.group.rotation.y = 0;
@@ -422,6 +511,7 @@ async function frame({ turn = 0, clip = 'stand', t = 0 }) {
       for (const [b, p] of Object.entries(S.figRest ?? {})) move = Math.max(move, f.group.worldToLocal(f.bones[b].getWorldPosition(v)).distanceTo(p));
     }
     m.rotation.y = turn;
+    m.position.x = x;
     m.updateMatrixWorld(true);
     return { url: await render(m), move };
   }
@@ -430,6 +520,7 @@ async function frame({ turn = 0, clip = 'stand', t = 0 }) {
   if (S.SC) S.SC.update(t > S.clipT ? Math.min(0.1, t - S.clipT) : 0);
   S.clipT = t;
   S.F.root.rotation.y = turn;
+  S.F.root.position.x = x;
   S.F.root.updateMatrixWorld(true);
   let move = 0;
   const v = new THREE.Vector3();
@@ -438,4 +529,4 @@ async function frame({ turn = 0, clip = 'stand', t = 0 }) {
   return { url, move };
 }
 
-window.personShots = { init, libraryPicture, picture, pose, pixels, shot, frame, ready: true };
+window.personShots = { init, libraryPicture, picture, pose, segment, pixels, shot, frame, compose, ready: true };

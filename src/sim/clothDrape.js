@@ -46,6 +46,7 @@ import { CLOTH_MATERIALS, CLOTH_TEMPLATES, outlineOf, layered, garmentKey, onLeg
 import { makeMeshCloth, stepNet, part, crossesSweep, CLOTHS } from './lines.js';
 import GARMENT_RULES from '../files/rules/garments.json' with { type: 'json' };
 import SOFT_RULES from '../files/rules/softSkin.json' with { type: 'json' };
+const GOWN_LIVE = GARMENT_RULES.gown?.live ?? null;
 
 const TAU = Math.PI * 2;
 const sm01 = (t) => {
@@ -1416,6 +1417,9 @@ export function drapeGarment(g, opts = {}) {
     for (let v = 0; v < M.n; v++) {
       const i = base[pi] + v;
       live[i] = pinned ? sm01((M.uv[v * 2 + 1] - 0.05) / 0.3) : sm01((1.0 - pos[i * 3 + 1]) / 0.25);
+      // (a gown or a dress: its bodice worn on her (a strapless top held up by it), its skirt live below her knees, where it hangs off her;
+      // FEAT-478, WP-GOWN3: from the top the whole gown sagged its tether, the bodice down to her hips: garments.json gown.live)
+      if (GOWN_LIVE && (g.t === 'gown' || g.t === 'dress')) live[i] = Math.min(live[i], sm01((GOWN_LIVE.from - pos[i * 3 + 1]) / GOWN_LIVE.ramp));
     }
   });
   // the constraints: the mesh's edges (their rest lengths as cut), bending across inner edges

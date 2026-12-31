@@ -4711,14 +4711,34 @@ const CLIPS = {
 };
 // the rest pose a blank custom clip (ai/customAnims.js) is keyed over: standing, the weapon slung, the arms down at his sides
 CLIPS._rest = [1, () => freeHands(stance(pose0()), [0.23, 0.93, 0.03], [-0.23, 0.93, 0.03], [1, -0.3, -0.6], [-1, -0.3, -0.6])];
+// (FEAT-478, WP-GOWN3: a civilian's rest and walk, a person from a picture's (the user: "it rigs but puts the soldier stance on
+// it, instead use calm rest position and make it walk"): standing easy, both legs straight, the weight even, the arms relaxed
+// at the sides and a breath; walking with them swinging loose. Not the soldier's stance nor his fists up (the unarmed idle is
+// the guard): OperatorFigure.clipName plays these for idle and walk when he is calm, CALM_AS)
+// (the hands out past the hips (x 0.3): nearer in (0.21, 0.23), a woman's wider hips took the arms behind them, the hands
+// seen at her back; below the arm's reach, so the arms hang straight)
+export const CALM_HANDS = { l: [0.3, 0.8, 0.06], r: [-0.3, 0.8, 0.06], lPole: [1, -0.3, -0.6], rPole: [-1, -0.3, -0.6], swing: 0.13 };
+CLIPS.calmIdle = [IDLE.period, (t, u) => {
+  const H = CALM_HANDS, p = freeHands(pose0(), H.l.slice(), H.r.slice(), H.lPole, H.rPole), f = TAU * u;
+  p.chest = [IDLE.chest * sin(f), 0, 0]; p.spine = [IDLE.spine * sin(f), 0, 0]; p.head = [IDLE.headPitch * sin(f), IDLE.headYaw * sin(f + 0.9), 0];
+  return p;
+}];
+CLIPS.calmWalk = [1.1, (t, u) => {
+  const H = CALM_HANDS, f = TAU * u, s = sin(f);
+  const p = freeHands(walkLegs(pose0(), f, 0.42), [H.l[0], H.l[1] + 0.02, H.l[2] + H.swing * s], [H.r[0], H.r[1] + 0.02, H.r[2] - H.swing * s], H.lPole, H.rPole);
+  p.spine = [0.03, -0.08 * s, 0]; p.chest = [0.01, -0.03 * s, 0]; p.head = [-0.02, 0.03 * s, 0];
+  return p;
+}];
+/** What a calm man's idle and walk become (OperatorFigure.calmNow: a civilian, a blank person with nothing in his hands). */
+export const CALM_AS = { idle: 'calmIdle', walk: 'calmWalk' };
 
 export const ONCE = { pilumThrow: 1, deployDrone: 1, drawSecondary: 1, radio: 1, hit: 1, die: 1, reload: 1, jump: 1, signalMove: 1, signalHalt: 1, signalDown: 1, throwGrenade: 1, pickup: 1, throwShuriken: 1,
   placeBreaker: 1, windowSwing: 1,
   holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, swordCut: 1, swordThrust: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowTake: 1, bowDraw: 1, bowStow: 1, blowTake: 1, blowShot: 1, xbowSpanStirrup: 1, xbowSpanLever: 1, ...PEEK, ...TORCH_CLIPS, curtainAside: 1, clothSlash: 1, ...Object.fromEntries(Object.keys(DOOR_CLIPS).map((n) => [n, 1])), ...PHONE_ONCE };
 /** Ground speed each moving clip is made for (m/s). */
-export const MOVING = { walk: 1.35, run: 3.4, aimWalk: 1.0, crawl: 0.35, swim: 0.6, stairsUp: 0.9, stairsDown: 1.0, slide: 2.6 };
+export const MOVING = { walk: 1.35, calmWalk: 1.35, run: 3.4, aimWalk: 1.0, crawl: 0.35, swim: 0.6, stairsUp: 0.9, stairsDown: 1.0, slide: 2.6 };
 export const AIMING = { aim: 1, shoot: 1, crouchAim: 1, crouchShoot: 1, kneelAim: 1, kneelShoot: 1, aimWalk: 1, flame: 1, peekWall: 1, leanLeft: 1, leanRight: 1, sliceLeft: 1, sliceRight: 1 };
-export const LABELS = { idle: 'Idle', walk: 'Walk', run: 'Run', stairsUp: 'Stairs up', stairsDown: 'Stairs down', slide: 'Slide (hill)', crouch: 'Crouch', aim: 'Aim', shoot: 'Shoot', crouchAim: 'Crouch aim', crouchShoot: 'Crouch fire', aimWalk: 'Aim-walk',
+export const LABELS = { idle: 'Idle', walk: 'Walk', calmIdle: 'Rest (calm: the arms at the sides)', calmWalk: 'Walk (calm: the arms loose)', run: 'Run', stairsUp: 'Stairs up', stairsDown: 'Stairs down', slide: 'Slide (hill)', crouch: 'Crouch', aim: 'Aim', shoot: 'Shoot', crouchAim: 'Crouch aim', crouchShoot: 'Crouch fire', aimWalk: 'Aim-walk',
   reload: 'Reload', throwGrenade: 'Grenade', jump: 'Jump', crawl: 'Crawl', proneAim: 'Prone aim', proneShoot: 'Prone fire', drawSecondary: 'Draw 2nd', flame: 'Flame gun', deployDrone: 'Drone', droneControl: 'Drone ctrl', droneScout: 'Drone scout', deskSit: 'Desk', swim: 'Swim', signalMove: 'Sig: move', signalHalt: 'Sig: halt', signalDown: 'Sig: down', radio: 'Radio', hit: 'Hit', die: 'Die',
   holsterRifle: 'Sling rifle', drawRifle: 'Draw rifle', holsterSecondary: 'Sling 2nd', drawKnife: 'Draw knife', sheathKnife: 'Sheathe knife', knifeReady: 'Knife ready', stab: 'Stab', pistolHold: 'Pistol at gunpoint (one handed)', swordGuard: 'Sword: on guard', swordCut: 'Sword: cut', swordThrust: 'Sword: thrust',
   throwFlash: 'Flash-bang', throwShuriken: 'Shuriken throw', rappelStart: 'Rappel: over', rappelHold: 'Rappel: hanging at a window', placeBreaker: 'A glass breaker set on the pane', windowSwing: 'In through the window, feet first', rappel: 'Rappel', rappelEnd: 'Rappel: off', fastRope: 'Fast rope', rappelQuick: 'Rappel (assault, quick)', anchorRope: 'Anchor a rope (kneel, tie off)', throwRope: 'Throw a rope down', kneelAim: 'Kneel aim (one knee)', kneelShoot: 'Kneel fire', zipline: 'Zipline', zipHand: 'Cable: hand over hand', ropeFall: 'Fall off the rope', peekOver: 'Peek over', peekOverAim: 'Peek-over aim',
@@ -4739,7 +4759,7 @@ const UNARMED_AS = { shoot: 'aim', crouchShoot: 'crouchAim', kneelShoot: 'kneelA
 /** Clips that do not care whether he has a rifle (they say where the weapons are themselves). */
 const NO_UNARMED = { throwShuriken: 1, ...MELEE_CLIP, dropWeapon: 1, pickupOne: 1, dropPack: 1, woundedDown: 1, dragged: 1, dragCasualty: 1, firstAid: 1, drawSecondary: 1, deployDrone: 1, droneControl: 1, droneScout: 1, deskSit: 1, pickup: 1, swim: 1,
   holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, knifeReady: 1, stab: 1, pistolHold: 1, swordGuard: 1, swordCut: 1, swordThrust: 1, rappel: 1, rappelHold: 1, placeBreaker: 1, windowSwing: 1, rappelStart: 1, rappelEnd: 1, fastRope: 1, zipline: 1, zipHand: 1, ropeFall: 1 };
-Object.assign(NO_UNARMED, RETREAT, ROPE_DRILL, Object.fromEntries(RESCUE_CLIP_NAMES.map((n) => [n, 1])), { _rest: 1, clothSlash: 1, xbowSpanStirrup: 1, xbowSpanLever: 1 }, Object.fromEntries(PHONE_CLIP_NAMES.map((n) => [n, 1])));
+Object.assign(NO_UNARMED, RETREAT, ROPE_DRILL, Object.fromEntries(RESCUE_CLIP_NAMES.map((n) => [n, 1])), { _rest: 1, calmIdle: 1, calmWalk: 1, clothSlash: 1, xbowSpanStirrup: 1, xbowSpanLever: 1 }, Object.fromEntries(PHONE_CLIP_NAMES.map((n) => [n, 1])));
 /** With the knife out (or empty-handed, the rifle on his back): what each clip becomes. */
 const KNIFE_AS = { aim: 'knifeReady', shoot: 'knifeReady', crouchAim: 'crouch', crouchShoot: 'crouch', kneelAim: 'crouch', kneelShoot: 'crouch', aimWalk: 'walk', proneShoot: 'proneAim', reload: 'knifeReady', flame: 'knifeReady' };
 const PRONE = { crawl: 1, proneAim: 1, proneShoot: 1, peekOver: 1, peekOverAim: 1 };
@@ -7111,6 +7131,16 @@ export class OperatorFigure {
     this.play('idle', { fade: 0 });
   }
   /**
+   * Whether he rests and walks calm (FEAT-478, WP-GOWN3: CALM_AS): his hands empty (no weapon out, no sword, nothing held for
+   * close combat) and he is calm: calm set true (a civilian: render/enemies.js; a person from a picture: tools/personFromPicture.js),
+   * or not set false and his kit the blank person's with nothing in his hands (setLoadout: calmKit). A soldier, armed or not, never.
+   */
+  calmNow() {
+    if (this.calm === false || this.sword || this.ccHeld) return false;
+    if (this.weapon !== 'fists' && this.weapon !== 'none') return false;
+    return this.calm === true || !!this.calmKit;
+  }
+  /**
    * The clip actually played for a name: unarmed versions without a rifle, knife versions with
    * the knife out or empty-handed after putting a weapon away (weapon 'knife' or 'none').
    */
@@ -7125,6 +7155,8 @@ export class OperatorFigure {
       if (n !== name || /^sword/.test(n)) return n;
     }
     if (NO_UNARMED[name]) return name;
+    // (FEAT-478, WP-GOWN3: a calm man's rest and walk, his hands empty: not the guard nor the soldier's stance)
+    if (CALM_AS[name] && this.calmNow()) return CALM_AS[name];
     if (this.weapon === 'fists') {
       // fists up: the guard for the aimed clips, the hand-to-hand clips themselves, else empty-handed
       const n = FIST_AS[name] ?? KNIFE_AS[name] ?? name;
@@ -9973,6 +10005,8 @@ export class OperatorFigure {
     const flags = {};
     // the primary on the weapon bone (the flame gun and bare hands need a figure made with them)
     const want = KIT_PRIMARY[k.primary]?.rig ?? 'rifle';
+    // (FEAT-478, WP-GOWN3: the blank person's kit with nothing in his hands rests calm, OperatorFigure.calmNow)
+    this.calmKit = this.kitBase === 'person' && want === 'unarmed' && !KIT_PRIMARY[k.primary]?.sword;
     // a sword (a knight's, a samurai's): in his hands (setSword); the Agent tab's hand weapons too, in the hand chosen
     this.setSword(KIT_PRIMARY[k.primary]?.sword ?? null, { hand: k.gear?.hand, banner: k.gear?.banner });
     this.needsRebuild = (want === 'torch') !== (this.loadout === 'torch') || (want === 'unarmed') !== (this.loadout === 'unarmed');

@@ -16,10 +16,10 @@
  *   rigStep(pos, size, R)               → step 5: the person's skeleton fitted (objects/humanFit.js) and its weights
  *   clotheStep(rigged, garments, R)     → step 6: each garment's matrix in the bones' frame, its fit checked
  *   groomStep(rigged, idx, R)           → step 7: the scalp found, hair grown on it (objects/hairGroom.js)
- *   animationPlan(R, { clips })         → the frames: the turntable's and each clip's, named
- *   animateStep(plan, moves, R)         → step 8: the frames made, the clips moving
- *   moviePlan(stills, plan, R)          → the movie's frames: [{ from, to }] (each step held, then the frames)
- *   ffmpegCommand(dir, R)               → how to join them (FFmpeg is not needed to run)
+ *   animationPlan(R, { clips })         → the frames: the turntable's views and each clip's (a walk across the bench), named
+ *   animateStep(plan, made, moves, R, drawn) → step 8: the frames drawn and kept, the clips moving, the walk's way
+ *   moviePlan(stills, plan, R)          → the movie's items: [{ file, sec, kind }] (frameChange.js movieList keeps the changed)
+ *   ffmpegCommand(dir, R)               → how to join them (movie/movie.txt; FFmpeg is not needed to run)
  *   glbFromMesh(pos, idx, colour)       → a plain .glb of a mesh (the mock's stand-in for TRELLIS's)
  *   farKeep(M, keep, cell)              → the far version's triangles over the same points (each corner moved to the
  *                                         first point of its cell: fewer triangles, its uv and textures as they were)
@@ -665,59 +665,71 @@ export function groomStep(rigged, idx, R = RULES) {
 const pad = (n, d) => String(n).padStart(d, '0');
 
 /**
- * The frames: the turntable (the person turned once) and each clip, named; → { turntable, clips: [{ id, frames }] }.
- * o.clips: the clips to play (default the rules'; an animal or an object of WP-PICPERSON: none, the turntable only).
+ * The frames: the turntable (the person seen from the rules' views sides, one picture each) and each clip, named;
+ * → { fps, turntable, clips: [{ id, known, travel, frames: [{ name, turn, clip, t, x, cam, sec }] }] }. o.clips: the clips
+ * to play (default the rules'; an animal or an object of WP-PICPERSON: none, the turntable only; a person's figure the
+ * rules' sequence, FEAT-478 WP-GOWN3: his calm rest, a walk across the bench, his rest again). A travel clip carries him
+ * along +x at walk.speed (the walks centred on the bench), turned to his way over walk.turnSec and back after; x the
+ * figure's place (m), cam the camera's shift (x × walk.follow), turn its turn (rad), sec how long a frame stands for.
  */
 export function animationPlan(R = RULES, o = {}) {
-  const A = R.animate;
-  const nt = Math.max(1, Math.round(A.turntable.sec * A.fps));
-  const turntable = Array.from({ length: nt }, (_, i) => ({ name: `turntable-${pad(i + 1, 4)}.png`, turn: r4((2 * Math.PI * i) / nt), clip: 'stand', t: 0 }));
-  let k = 0;
-  const clips = (o.clips ?? A.clips).map((c) => ({
-    id: c.id,
-    known: !!HUMAN_CLIPS[c.id],
-    frames: Array.from({ length: Math.max(1, Math.round(c.sec * A.fps)) }, (_, i) => ({ name: `anim-${pad(++k, 4)}.png`, turn: 0, clip: c.id, t: r4(i / A.fps) })),
-  }));
+  const A = R.animate, W = A.walk ?? { speed: 0, turnSec: 0.5, follow: 0 };
+  const nt = Math.max(1, A.turntable.views ?? Math.round((A.turntable.sec ?? 4) * A.fps));
+  const turnSec = R.movie?.turnSec ?? 1 / A.fps;
+  const turntable = Array.from({ length: nt }, (_, i) => ({ name: `turntable-${pad(i + 1, 4)}.png`, turn: r4((2 * Math.PI * i) / nt), clip: 'stand', t: 0, x: 0, cam: 0, sec: turnSec }));
+  const list = o.clips ?? A.clips;
+  const travel = list.reduce((s2, c) => s2 + (c.travel ? c.sec * W.speed : 0), 0);
+  const ease = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+  let k = 0, x = -travel / 2, after = false;
+  const clips = list.map((c) => {
+    const n = Math.max(1, Math.round(c.sec * A.fps)), x0 = x;
+    const frames = Array.from({ length: n }, (_, i) => {
+      const t = i / A.fps;
+      const xi = c.travel ? x0 + W.speed * t : x0;
+      const turn = c.travel ? (Math.PI / 2) * ease(t / W.turnSec) : after ? (Math.PI / 2) * (1 - ease(t / W.turnSec)) : 0;
+      return { name: `anim-${pad(++k, 4)}.png`, turn: r4(turn), clip: c.id, t: r4(t), x: r4(xi), cam: r4(xi * (W.follow ?? 0)), sec: r4(1 / A.fps) };
+    });
+    if (c.travel) x = x0 + W.speed * c.sec;
+    after = !!c.travel;
+    return { id: c.id, known: !!HUMAN_CLIPS[c.id], travel: !!c.travel, frames };
+  });
   return { fps: A.fps, turntable, clips };
 }
 
 /**
- * Step 8: on the bench, animated. plan: animationPlan's; made: the frames' names written; moves: { clip id: the
- * furthest its hands and feet went from where they stand (m) } or null (no pictures drawn: not measured).
+ * Step 8: on the bench, animated. plan: animationPlan's; made: the frames' names kept (FEAT-478, WP-GOWN3: only those that
+ * changed from the last kept, objects/frameChange.js); moves: { clip id: the furthest its hands and feet went from where
+ * they stand (m) } or null (no pictures drawn: not measured); drawn: how many frames were drawn (default made's).
  */
-export function animateStep(plan, made, moves, R = RULES) {
+export function animateStep(plan, made, moves, R = RULES, drawn = made.length) {
   const A = R.animate;
   const all = [...plan.turntable, ...plan.clips.flatMap((c) => c.frames)].map((f) => f.name);
-  const have = new Set(made);
-  const missing = all.filter((n) => !have.has(n));
-  const checks = [check('every frame made', !missing.length, made.length, `${all.length} frames`)];
+  const checks = [check('every frame drawn', drawn >= all.length && made.length > 0, drawn, `${all.length} frames`)];
   for (const c of plan.clips) {
     checks.push(check(`the clip ${c.id} known`, c.known, c.known ? 'yes' : 'no', 'objects/humanFit.js HUMAN_CLIPS'));
     if (moves && c.id !== 'stand') checks.push(check(`the clip ${c.id} moves him`, (moves[c.id] ?? 0) >= A.minMove, r3(moves[c.id] ?? 0), `>= ${A.minMove} m`));
   }
-  return stepOf('animate', 'On the bench, animated', { fps: plan.fps, turntable: plan.turntable.length, clips: Object.fromEntries(plan.clips.map((c) => [c.id, c.frames.length])), moves: moves ?? 'not measured (no pictures)', missing: missing.slice(0, 5) }, checks);
+  const way = plan.clips.flatMap((c) => c.frames).map((f) => f.x ?? 0);
+  const travel = way.length ? r3(Math.max(...way) - Math.min(...way)) : 0;
+  if (plan.clips.some((c) => c.travel)) checks.push(check('the walk carries him across the bench', travel >= (A.walk?.minTravel ?? 0), travel, `>= ${A.walk?.minTravel ?? 0} m`));
+  return stepOf('animate', 'On the bench, animated', { fps: plan.fps, turntable: plan.turntable.length, clips: Object.fromEntries(plan.clips.map((c) => [c.id, c.frames.length])), drawn, kept: made.length, travel, moves: moves ?? 'not measured (no pictures)' }, checks);
 }
 
-/** The movie's frames, one numbered run: each step's picture held R.movie.holdSec, then the turntable, then the clips. */
+/**
+ * The movie's items in order (FEAT-478, WP-GOWN3: frameChange.js movieList makes the movie of those kept): each step's
+ * picture (held R.movie.holdSec), then the turntable's and the clips' frames (each its own sec). → [{ file, sec, kind }].
+ */
 export function moviePlan(stills, plan, R = RULES) {
-  const hold = Math.max(1, Math.round(R.movie.holdSec * plan.fps));
-  const out = [];
-  const add = (from) => out.push({ from, to: `movie/frame-${pad(out.length + 1, R.movie.digits)}.png` });
-  for (const s of stills) for (let i = 0; i < hold; i++) add(s);
-  for (const f of plan.turntable) add(`frames/${f.name}`);
-  for (const c of plan.clips) for (const f of c.frames) add(`frames/${f.name}`);
-  return out;
+  return [
+    ...stills.map((s) => ({ file: s, sec: R.movie.holdSec, kind: 'still' })),
+    ...[...plan.turntable, ...plan.clips.flatMap((c) => c.frames)].map((f) => ({ file: `frames/${f.name}`, sec: f.sec ?? 1 / plan.fps, kind: 'frame', name: f.name })),
+  ];
 }
 
-/** How to join the frames into movies with FFmpeg (not needed to run the script). */
+/** How to join the movie with FFmpeg (not needed to run the script): its kept pictures and how long each shows (movie/movie.txt). */
 export function ffmpegCommand(dir, R = RULES) {
   const q = (p) => `"${p.replace(/\\/g, '/')}"`;
-  const fps = R.animate.fps;
-  return [
-    `ffmpeg -y -framerate ${fps} -i ${q(`${dir}/movie/frame-%0${R.movie.digits}d.png`)} -c:v libx264 -pix_fmt yuv420p -crf 18 ${q(`${dir}/person-from-picture.mp4`)}`,
-    `ffmpeg -y -framerate ${fps} -i ${q(`${dir}/frames/turntable-%04d.png`)} -c:v libx264 -pix_fmt yuv420p -crf 18 ${q(`${dir}/turntable.mp4`)}`,
-    `ffmpeg -y -framerate ${fps} -i ${q(`${dir}/frames/anim-%04d.png`)} -c:v libx264 -pix_fmt yuv420p -crf 18 ${q(`${dir}/clips.mp4`)}`,
-  ];
+  return [`ffmpeg -y -f concat -safe 0 -i ${q(`${dir}/movie/movie.txt`)} -fps_mode vfr -c:v libx264 -pix_fmt yuv420p -crf 18 ${q(`${dir}/person-from-picture.mp4`)}`];
 }
 
 /* ------------------------------------------------------------------ --shell: the shell kept in the library (WP-SHELLWORLD) */

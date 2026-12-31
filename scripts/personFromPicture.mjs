@@ -94,6 +94,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as P from '../src/objects/pictureSteps.js';
 import * as S from '../src/objects/pictureSubject.js';
 import * as PR from '../src/objects/pictureRun.js';
+import * as G from '../src/objects/photoSegment.js';
+import * as FC from '../src/objects/frameChange.js';
 import { toHumanFrame } from '../src/objects/humanFit.js';
 import { readGlbMesh } from '../src/objects/glbRead.js';
 import { readPng, writePng } from './rayRefImage.mjs';
@@ -299,6 +301,24 @@ export async function picturePixels(bytes, type, shots = null) {
   return pngPixels(await shots.pixels(bytes, type));
 }
 
+/**
+ * The picture's classes (FEAT-478, WP-GOWN3): her place found first by the Pose Landmarker (the tiles go down her upper body,
+ * objects/photoSegment.js tilesBox, segTiles), then the page's Image Segmenter on the whole picture and those tiles. A failure
+ * is said and left: the flood's cut instead. → { w, h, cls, tiles } | null.
+ */
+export async function segmentPicture(bytes, type, px, shots, SR = S.SUBJECT_RULES, log = () => {}) {
+  try {
+    const pose = shots.pose ? await shots.pose(bytes, type).catch(() => null) : null;
+    const tiles = pose ? G.segTiles(G.tilesBox(pose, px.w, px.h, SR), px.w, px.h, SR) : [];
+    const seg = await shots.segment(bytes, type, tiles);
+    if (!seg || seg.w !== px.w || seg.h !== px.h) throw new Error(`its classes ${seg?.w}×${seg?.h}, the picture ${px.w}×${px.h}`);
+    return { ...seg, tiles: tiles.length };
+  } catch (e) {
+    log(`       (the picture's classes: ${e.message}; the background flooded instead)`);
+    return null;
+  }
+}
+
 /** What the picture shows, in a few words (the subject step's picture). */
 export function subjectLabel(c, SR = S.SUBJECT_RULES) {
   const what = c.kind === 'animal' ? `an animal: ${SR.species[c.species]?.label ?? c.species}` : `a${c.kind === 'object' ? 'n' : ''} ${c.kind}`;
@@ -341,7 +361,7 @@ export class BrowserShots {
       ok = await this.tab.evaluate('!!window.personShots?.ready', 10e3).catch(() => false);
     }
     if (!ok) throw new Error('tools/personFromPicture.html: not ready in 120 s');
-    await this.call(`window.personShots.init(${JSON.stringify(this.R.shots)})`);
+    await this.call(`window.personShots.init(${JSON.stringify({ ...this.R.shots, animate: this.R.animate })})`);
   }
   call(expr) {
     return this.tab.evaluate(expr, this.R.shots.timeoutSec * 1000);
@@ -359,6 +379,13 @@ export class BrowserShots {
   async pose(bytes, type) {
     return this.call(`window.personShots.pose(${JSON.stringify(`data:image/${type};base64,${Buffer.from(bytes).toString('base64')}`)})`);
   }
+  /**
+   * The picture's pixels by what they are (FEAT-478, WP-GOWN3: MediaPipe's Image Segmenter in the page,
+   * objects/photoSegment.js): the whole picture, then the tiles → { w, h, cls }.
+   */
+  async segment(bytes, type, tiles = []) {
+    return G.segOfBase64(await this.call(`window.personShots.segment(${JSON.stringify(`data:image/${type};base64,${Buffer.from(bytes).toString('base64')}`)}, ${JSON.stringify(tiles)})`));
+  }
   /** The picture's pixels as a PNG (the page decodes a JPEG). */
   async pixels(bytes, type) {
     return this.png(await this.call(`window.personShots.pixels(${JSON.stringify(`data:image/${type};base64,${Buffer.from(bytes).toString('base64')}`)})`));
@@ -366,8 +393,12 @@ export class BrowserShots {
   async shot(kind, state) {
     return this.png(await this.call(`window.personShots.shot(${JSON.stringify(kind)}, ${JSON.stringify(state)})`));
   }
+  /** A summary picture (FEAT-478, WP-GOWN3): panels [{ url, label }] side by side, a caption under them → PNG bytes. */
+  async compose(panels, caption, o) {
+    return this.png(await this.call(`window.personShots.compose(${JSON.stringify(panels)}, ${JSON.stringify(caption)}, ${JSON.stringify(o ?? {})})`));
+  }
   async frame(f) {
-    const r = await this.call(`window.personShots.frame(${JSON.stringify({ turn: f.turn, clip: f.clip, t: f.t })})`);
+    const r = await this.call(`window.personShots.frame(${JSON.stringify({ turn: f.turn, clip: f.clip, t: f.t, x: f.x ?? 0, cam: f.cam ?? 0 })})`);
     return { png: this.png(r.url), move: r.move };
   }
   async stop() {
@@ -490,7 +521,7 @@ export async function runPipeline(o = {}, deps = {}) {
   let t = Date.now();
 
   // 1. the picture (--mock without --picture: the mock's own, the average man drawn by code, his pose known)
-  let picBytes, picFrom, mockPose = null;
+  let picBytes, picFrom, mockPose = null, seg = null;
   if (from > 0) {
     // (--from: the run's own picture, as it kept it)
     if (!state.picture || !fs.existsSync(path.join(dir, state.picture))) return fail('the picture', `the run's picture (${state.picture ?? 'none'}) is not in ${dir}`);
@@ -499,6 +530,8 @@ export async function runPipeline(o = {}, deps = {}) {
     if (state.mockPose) mockPose = state.mockPose;
     // (a picture with a background: its cut-out, as the run went on with it)
     if (state.cutout && fs.existsSync(path.join(dir, state.cutout))) picBytes = new Uint8Array(fs.readFileSync(path.join(dir, state.cutout)));
+    // (FEAT-478, WP-GOWN3: the picture's classes as the run read them)
+    if (state.segment && fs.existsSync(path.join(dir, state.segment))) seg = G.segOfPng(pngPixels(fs.readFileSync(path.join(dir, state.segment))));
   } else if (o.picture) (picBytes = new Uint8Array(fs.readFileSync(o.picture))), (picFrom = path.resolve(o.picture));
   else if (o.mockPicture) {
     const gp = gownPicture(GOWN_PICTURES[o.mockPicture]);
@@ -540,8 +573,22 @@ export async function runPipeline(o = {}, deps = {}) {
       try {
         px0 = await picturePixels(picBytes, pinfo.type === 'jpeg' ? 'jpeg' : 'png', shots);
       } catch {}
-      const cut = px0 ? S.backgroundCut(px0, SR) : null;
-      s1.numbers.background = cut ? (cut.cut ? `cut out (${Math.round(cut.share * 100)}% taken away): ${RU.cutoutFile}` : 'on white') : 'not read';
+      // (FEAT-478, WP-GOWN3: the picture's pixels by what they are, MediaPipe's Image Segmenter in the page: the person cut
+      // out by its classes, her hair and her clothes read from them; without the page, or when it finds no one, the flood)
+      const T0 = Date.now();
+      seg = px0 && shots?.segment ? await segmentPicture(picBytes, pinfo.type === 'jpeg' ? 'jpeg' : 'png', px0, shots, SR, log) : null;
+      let cut = seg ? G.segmentCut(px0, seg, SR) : null;
+      if (seg) {
+        const all = G.classIn(seg, 0, 0, seg.w, seg.h);
+        s1.numbers.segment = `${seg.tiles} tiles, ${((Date.now() - T0) / 1000).toFixed(1)} s: ${SR.segment.classes.map((k, i) => `${k} ${Math.round(all.share[i] * 100)}%`).join(', ')}`;
+        fs.writeFileSync(path.join(dir, RU.segmentFile), writePng(seg.w, seg.h, G.segPng(seg).data));
+        const vis = G.segPicture(seg, SR);
+        fs.writeFileSync(path.join(dir, RU.segmentPicture), writePng(vis.w, vis.h, vis.data));
+        saveState({ segment: RU.segmentFile });
+        record.segment = { file: RU.segmentFile, picture: RU.segmentPicture, tiles: seg.tiles, person: cut?.person ?? null };
+      }
+      if (!cut && px0) cut = S.backgroundCut(px0, SR);
+      s1.numbers.background = cut ? (cut.cut ? `cut out ${seg && cut.person != null ? 'by the picture\'s classes' : 'by the flood'} (${Math.round(cut.share * 100)}% taken away): ${RU.cutoutFile}` : 'on white') : 'not read';
       if (cut?.cut) {
         picBytes = new Uint8Array(writePng(cut.px.w, cut.px.h, cut.px.data));
         pinfo = P.pictureInfo(picBytes);
@@ -613,7 +660,8 @@ export async function runPipeline(o = {}, deps = {}) {
   if (o.from && fs.existsSync(path.join(dir, 'editor-walk.json')))
     try {
       const W = JSON.parse(fs.readFileSync(path.join(dir, 'editor-walk.json'), 'utf8'));
-      for (const sc of W.screens ?? []) if (fs.existsSync(path.join(dir, sc.file))) stills.push(sc.file);
+      // (FEAT-478, WP-GOWN3: only the screens that changed: pictureRunWalk.mjs keeps a screen when it differs from the last)
+      for (const sc of W.screens ?? []) if (sc.kept !== false && fs.existsSync(path.join(dir, sc.file))) stills.push(sc.file);
       record.editorWalk = { ok: W.ok, screens: (W.screens ?? []).map((sc) => `${sc.ok ? 'PASS' : 'FAIL'} ${sc.file}`) };
     } catch {}
   const M2 = edited ? edited.M : P.readPlacedMesh(clean);
@@ -626,6 +674,7 @@ export async function runPipeline(o = {}, deps = {}) {
   let px = null, pose = mockPose ?? state.pose ?? null, poseFrom = mockPose ? 'the mock\'s own (no MediaPipe)' : state.pose ? `${state.poseFrom ?? 'MediaPipe'} (kept by the run)` : 'none';
   try {
     px = await picturePixels(picBytes, kindOf, shots);
+    if (px && seg && seg.w === px.w && seg.h === px.h) px.seg = seg;
   } catch (e) {
     log(`       (the picture's pixels: ${e.message})`);
   }
@@ -770,7 +819,8 @@ export async function runPipeline(o = {}, deps = {}) {
     const s7 = S.dressStep(dressed, has);
     if (dressed.changed?.length) s7.numbers.edited = dressed.changed.join('; ');
     await done(s7, Date.now() - t, () => shots.shot('dressed', { agent }));
-    clips = R.animate.clips;
+    // (FEAT-478, WP-GOWN3: his calm rest, a walk across the bench, his rest again)
+    clips = R.animate.sequence ?? R.animate.clips;
   } else if (kind === 'animal') {
     // 6. the library's animal: its rig and coat, the picture's colour, its size
     t = Date.now();
@@ -781,33 +831,49 @@ export async function runPipeline(o = {}, deps = {}) {
   } else record.made = { kind: 'object', file: edited ? edited.file : 'step03-clean.glb' };
 
   // 8 (or 7, 6). on the bench, animated: the turntable and, a person, his clips
+  // (FEAT-478, WP-GOWN3: a frame kept only when it changed from the last kept: objects/frameChange.js)
   t = Date.now();
   const plan = P.animationPlan(R, { clips });
   const made = [];
-  let moves = null;
+  let moves = null, drawn = 0, last = null;
+  const sigOf = new Map();
   if (shots) {
     moves = {};
+    // (a run carried on: its old frames gone, only this run's kept ones left)
+    for (const n of fs.readdirSync(path.join(dir, 'frames'))) if (/\.png$/.test(n)) fs.rmSync(path.join(dir, 'frames', n), { force: true });
     try {
       for (const f of [...plan.turntable, ...plan.clips.flatMap((c) => c.frames)]) {
         const r = await shots.frame(f);
+        drawn++;
+        if (f.clip !== 'stand') moves[f.clip] = Math.max(moves[f.clip] ?? 0, r.move ?? 0);
+        const sg = pngSignature(r.png, R);
+        if (last && sg && FC.changeOf(last, sg, R.movie.change).share < R.movie.change.keep) continue;
         fs.writeFileSync(path.join(dir, 'frames', f.name), r.png);
         made.push(f.name);
-        if (f.clip !== 'stand') moves[f.clip] = Math.max(moves[f.clip] ?? 0, r.move ?? 0);
+        sigOf.set(f.name, sg);
+        last = sg;
       }
     } catch (e) {
       log(`       (the frames stopped: ${e.message})`);
     }
   }
   record.frames = made;
-  const s8 = shots ? P.animateStep(plan, made, moves, R) : P.stepOf('animate', 'On the bench, animated', { frames: 'not drawn (--no-shots)', clips: plan.clips.map((c) => c.id) }, [P.check('the turntable planned', plan.turntable.length > 0, plan.turntable.length, '>= 1 frame'), ...plan.clips.map((c) => P.check(`the clip ${c.id} known`, c.known, c.known ? 'yes' : 'no', 'objects/humanFit.js HUMAN_CLIPS'))]);
+  record.framesDrawn = drawn;
+  const s8 = shots ? P.animateStep(plan, made, moves, R, drawn) : P.stepOf('animate', 'On the bench, animated', { frames: 'not drawn (--no-shots)', clips: plan.clips.map((c) => c.id) }, [P.check('the turntable planned', plan.turntable.length > 0, plan.turntable.length, '>= 1 frame'), ...plan.clips.map((c) => P.check(`the clip ${c.id} known`, c.known, c.known ? 'yes' : 'no', 'objects/humanFit.js HUMAN_CLIPS'))]);
   await done(s8, Date.now() - t, () => shots.shot('bench', {}));
 
-  // the movie's frames: one numbered run
+  // the movie (FEAT-478, WP-GOWN3): the pictures that changed, each shown for as long as nothing did (movie/movie.txt), a
+  // dissolve from each step's picture into the next; each step's before and after as a summary picture
   record.stills = stills;
   if (shots && made.length) {
-    const M3 = P.moviePlan(stills, { ...plan, turntable: plan.turntable.filter((f) => made.includes(f.name)), clips: plan.clips.map((c) => ({ ...c, frames: c.frames.filter((f) => made.includes(f.name)) })) }, R);
-    for (const m of M3) fs.copyFileSync(path.join(dir, m.from), path.join(dir, m.to));
-    record.movie = { frames: M3.length, fps: plan.fps, ffmpeg: P.ffmpegCommand(dir, R) };
+    const mv = await writeMovie(dir, stills, plan, made, R);
+    record.movie = { ...mv, fps: plan.fps, ffmpeg: P.ffmpegCommand(dir, R) };
+    if (shots.compose)
+      try {
+        record.summaries = await writeSummaries(dir, record, plan, made, sigOf, shots, R);
+      } catch (e) {
+        log(`       (the summaries: ${e.message})`);
+      }
   }
   record.ok = record.steps.every((s) => s.ok);
   record.finished = new Date().toISOString();
@@ -826,12 +892,99 @@ export async function runPipeline(o = {}, deps = {}) {
     if (record.fix.then) log(`     then:  ${record.fix.then}`);
   } else fs.rmSync(path.join(dir, RU.fixFile), { force: true });
   writeLog();
-  log(`${record.ok ? (notPerson ? 'STEPS PASS' : 'ALL PASS') : 'SOME FAILED'}: ${record.steps.filter((s) => s.ok).length} of ${record.steps.length} steps; made: ${record.madeAs}; ${stills.length} step pictures, ${made.length} frames → ${dir}`);
+  log(`${record.ok ? (notPerson ? 'STEPS PASS' : 'ALL PASS') : 'SOME FAILED'}: ${record.steps.filter((s) => s.ok).length} of ${record.steps.length} steps; made: ${record.madeAs}; ${stills.length} step pictures, ${made.length} of ${drawn} frames kept (the rest unchanged) → ${dir}`);
   if (record.movie) {
-    log(`the movie (${record.movie.frames} frames at ${plan.fps} fps), if FFmpeg is installed:`);
+    log(`the movie (${record.movie.frames} pictures, ${record.movie.sec} s: movie/movie.txt), if FFmpeg is installed:`);
     for (const c of record.movie.ffmpeg) log(`  ${c}`);
   }
   return { ok: record.ok, dir, record };
+}
+
+/**
+ * A PNG made small for comparing (FEAT-478, WP-GOWN3: objects/frameChange.js signature), or null when it cannot be read.
+ */
+export function pngSignature(bytes, R = readRules()) {
+  try {
+    return FC.signature(pngPixels(bytes), R.movie.change);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The movie (FEAT-478, WP-GOWN3; objects/frameChange.js): the steps' pictures (each kept when it changed from the last kept),
+ * the frames kept (made), a dissolve between two steps' pictures, written as movie/frame-NNNNN.png and movie/movie.txt
+ * (FFmpeg's concat list: how long each shows). → { frames, sec, stills, stillsKept, framesKept, list }.
+ */
+export async function writeMovie(dir, stills, plan, made, R = readRules()) {
+  const C = R.movie.change, keptFrames = new Set(made), px = new Map();
+  const items = P.moviePlan(stills, plan, R);
+  let lastSig = null;
+  for (const it of items) {
+    if (it.kind === 'frame') {
+      it.kept = keptFrames.has(it.name);
+      continue;
+    }
+    let p = null;
+    try {
+      p = pngPixels(fs.readFileSync(path.join(dir, it.file)));
+    } catch {}
+    const sg = p ? FC.signature(p, C) : null;
+    it.kept = !lastSig || !sg || FC.changeOf(lastSig, sg, C).share >= C.keep;
+    if (it.kept) (lastSig = sg ?? lastSig), px.set(it.file, p);
+  }
+  const list = FC.movieList(items, R);
+  const mdir = path.join(dir, 'movie');
+  fs.rmSync(mdir, { recursive: true, force: true });
+  fs.mkdirSync(mdir, { recursive: true });
+  for (const m of list) {
+    const out = path.join(dir, m.to);
+    if (m.from) fs.copyFileSync(path.join(dir, m.from), out);
+    else {
+      const [a, b, t] = m.blend, A = px.get(a), B = px.get(b);
+      if (A && B && A.w === B.w && A.h === B.h) {
+        const o = FC.blendPixels(A, B, t);
+        fs.writeFileSync(out, writePng(o.w, o.h, o.data));
+      } else fs.copyFileSync(path.join(dir, t < 0.5 ? a : b), out);
+    }
+  }
+  fs.writeFileSync(path.join(mdir, 'movie.txt'), FC.concatList(list));
+  const st = items.filter((it) => it.kind === 'still');
+  return { frames: list.length, sec: Math.round(list.reduce((a, m) => a + m.sec, 0) * 100) / 100, stills: st.length, stillsKept: st.filter((it) => it.kept).length, framesKept: made.length, list: 'movie/movie.txt' };
+}
+
+/**
+ * Each step's summary picture (FEAT-478, WP-GOWN3): its before and its after side by side (the picture: as given, its
+ * classes, cut out; the animation: at rest, its most changed moment, at rest again), a caption with its numbers
+ * (summary/stepNN-<id>.png; the page's compose). → the files written.
+ */
+export async function writeSummaries(dir, record, plan, made, sigOf, shots, R = readRules()) {
+  const out = [], C = R.movie.change;
+  fs.mkdirSync(path.join(dir, 'summary'), { recursive: true });
+  const url = (file) => `data:image/png;base64,${fs.readFileSync(path.join(dir, file)).toString('base64')}`;
+  const has = (file) => !!file && fs.existsSync(path.join(dir, file));
+  const steps = record.steps.filter((s) => has(s.picture));
+  const input = ['input.png', 'input.jpg'].find(has);
+  for (let k = 0; k < steps.length; k++) {
+    const s = steps[k];
+    let panels = null;
+    if (s.id === 'picture') {
+      panels = [...(input ? [{ file: input, label: 'the picture' }] : []), ...(has(record.segment?.picture) ? [{ file: record.segment.picture, label: 'its classes: hair, skin, face, clothes' }] : []), { file: s.picture, label: record.cutout ? 'cut out by them, on white' : 'as TRELLIS takes it' }];
+    } else if (s.id === 'animate') {
+      const seq = plan.clips.flatMap((c) => c.frames).map((f) => f.name).filter((n) => made.includes(n) && sigOf.get(n));
+      if (seq.length > 1) {
+        const best = seq[FC.mostChanged(seq.map((n) => sigOf.get(n)), 0, C)];
+        panels = [{ file: `frames/${seq[0]}`, label: `at rest (${seq[0]})` }, { file: `frames/${best}`, label: `the most changed moment (${best})` }, { file: `frames/${seq.at(-1)}`, label: `at rest again (${seq.at(-1)})` }];
+      }
+    }
+    if (!panels) panels = k ? [{ file: steps[k - 1].picture, label: `before: ${steps[k - 1].title}` }, { file: s.picture, label: `after: ${s.title}` }] : [{ file: s.picture, label: s.title }];
+    const caption = stepLines(s.n, s)[0].slice(0, 150);
+    const png = await shots.compose(panels.map((p) => ({ url: url(p.file), label: p.label })), caption, R.movie.summary);
+    const name = `summary/step${String(s.n).padStart(2, '0')}-${s.id}.png`;
+    fs.writeFileSync(path.join(dir, name), png);
+    out.push(name);
+  }
+  return out;
 }
 
 /** The edits in a line or two for the log (what the editor changed). */
@@ -980,7 +1133,7 @@ async function main(argv) {
     if (shots && o.walkEditor && fix && !o.objectOnly && fs.existsSync(path.join(r.dir, r.record.regions?.file ?? 'step05-regions.glb'))) {
       log(`WALK the editor's by-hand path (${fix.step}): 📦 Objects in the browser, as a user would`);
       const plan = W.walkPlan(fix, { dir: r.dir, regionsFile: r.record.regions?.file, url: o.url ?? shots.server?.url, garment: o.walkGarment, length: o.walkLength, rig: o.shell || fix.step === 'rig' });
-      const walked = await W.walkEditor(plan, { B: shots.B, T: shots.T, dir: r.dir, log });
+      const walked = await W.walkEditor(plan, { B: shots.B, T: shots.T, dir: r.dir, log, readPng: pngPixels, change: R.movie.change });
       fs.writeFileSync(path.join(r.dir, 'editor-walk.json'), JSON.stringify({ fix: fix.step, ...walked }, null, 1));
       const from = W.carryOnStep(fix);
       if (walked.ok && from) {
