@@ -7,8 +7,8 @@ model's look comes from a library file (📦 public/library/objects/), the file 
 ([code-to-files](../../plans/PLAN.md#area-files)).
 
 **What src/models holds** (FEAT-200 stage 8, WP-MODELFILES8, 2026-12-31): the models still made in code (the trees,
-plants and climbing rock, rope, cable and curve, the carrier, the drone camp, the village props, the city building, the
-surveillance kit, the landing stage, the Port city's coast) and the model machinery (the voxelizer, composite, the index,
+plants and climbing rock, rope, cable and curve, the drone camp, the village props, the city building, the landing stage,
+the Port city's coast; the carrier and the surveillance kit model files since WP-AUDITPORT1, below) and the model machinery (the voxelizer, composite, the index,
 the runner of model files and its makers: fileModel, entryModel, recordModel, shapeModel, landModel, layoutModel,
 primFile, buildingFile, groupExpand, importedObject …). What was not a model lives with its subsystem: the terrain engine
 and its brushes in world/gen/terrain/, the building designs in world/gen/building/, the routes in world/transport/routes/,
@@ -158,7 +158,7 @@ them), the port's kinds, the crash barriers and the light masts (any length; the
 these model files of shapes since WP-MODELFILES6A, laid by their numbers (below); the
 cloth works' curtains, banners, flags, stalls, tents and tarpaulins (kinds of many colours and sizes: model files of
 shapes since WP-MODELFILES6B, below), the
-surveillance cameras, cabinets, racks, monitors and mirrors (a box or two each), the furniture (kinds; the couch is a model
+surveillance cameras, cabinets, racks, monitors and mirrors (a box or two each: model files of shapes since WP-AUDITPORT1, below), the furniture (kinds; the couch is a model
 of shapes since WP-MODELFILES5), the island (its rng by its place in the scene: a land file since WP-MODELFILES7), the base's blast walls and roads (any length: model files of shapes since WP-MODELFILES6B), trees and climbing rock
 (procedural by choice). For kinds like these a layout with parameters ([below](#layouts-with-parameters-a-library-object-for-any-value))
 suits better than a file a parameter set; the water works went that way (FEAT-235 W2: their per-size files and
@@ -273,7 +273,9 @@ next draw, in turn: an animal's herd); `expandGroup`, `groupChildren` (models/gr
 `{ "@filePoints": type, field }` (its file's layout points, laid by its context: the deck's lookouts and stairs, the
 mill's axle, the brazier's fire), `{ "@ignite": true, else }` (where its fire starts), `{ "@furniture": ctx }` (its
 furniture as bodies: the furnished house, the office block), `{ "@cell": [x, y, z] }` and `{ "@cellBox": [x0, y0, z0,
-x1, y1, z1], … }` (on the voxel cell grid: the smithy's stations, poses and charcoal). A **condition**: rig/rigLayout.js `layoutHolds`'s (`'flag'`, `'!flag'`,
+x1, y1, z1], … }` (on the voxel cell grid: the smithy's stations, poses and charcoal), `{ "@shown": list }` (WP-AUDITPORT1:
+the list's items whose `when` holds for its context, `when` taken off, and so in the lists of objects in them: the
+carrier deck's drawn spots and their painted marks by its spots' count). A **condition**: rig/rigLayout.js `layoutHolds`'s (`'flag'`, `'!flag'`,
 `{ param, is, min, max }`), `all`, `any`, `not`, `{ test: value, above, below, atLeast, atMost }`, `{ has: key }` (the baked
 file built that).
 
@@ -362,7 +364,21 @@ defaults, every placement in public/ (and the Port city's and the region's citie
 parameter at its min, max, a step either side of each end and of its default, each option, three colours, combinations
 (the curtain's kind and cloth, the stall's goods and seed, the tent's walls and ridge, the walker's round and agent, the
 line at every length, the train on every track) at four voxel sizes and two rng seeds (14190 cases; every prim, record,
-cloth, line, prop and walk body, the boats' hulls sampled, the parameters in order and the label): all identical. The models still
+cloth, line, prop and walk body, the boats' hulls sampled, the parameters in order and the label): all identical. **The
+surveillance kit and the carrier** (WP-AUDITPORT1, FEAT-483 and FEAT-487, the [showcase audit](../files/showcase-audit.md)'s
+G12 and G8, 2026-12-31): the security camera (`cctv`: fixed, pan or dome, on a wall, a pole or a ceiling, its housing's
+hardening), the power cabinet, the server rack, the monitor wall and the mirror are model files of shapes (their boxes by
+their numbers, their record for sim/surveil.js the placement's parameters with its points, the aim render/lightAim.js
+`lampDir` by `@make`; the kinds' names src/files/rules/surveillance.json, the options' lists `cameraKinds`, `hardenings`,
+`mirrorKinds`); the carrier's flight deck an `entry` model file (its file ships/ships/carrier-deck laid by its spots'
+count, `shape.ctx`; its drawn props, sea, spawn, fire and the hatch's and boat's portals its drawing point `deck`'s, the
+spots shown by `@shown`) and the carrier a model file of the deck's build (`@build`, its parameters the deck's,
+`paramsFrom`) with its `children` (the 16 jets, the flight, the deck's kit, below deck and the lower decks, at the
+deck's height). models/surveillance.js and models/carrier.js are deleted; nothing of them is left in code (the guarded
+office's plan, which no reader imported, is in its model file's about). Each the same as its code (read from git at
+c2a4352d: test/auditPort1.test.js) for its defaults, each parameter at each option, its min, max and middle, the camera's
+mount, kind and housing crossed, the mirror's kind with its pole, every placement in surveilPost, officeMovie, carrier and
+heliBattle, and the spots' counts 0 to 6 with the portals on and off: all identical. The models still
 in code follow in later stages
 ([the 2026-12-30 inventory](../../plans/history/code-to-files.md#inventory-of-srcmodels-2026-12-30-wp-modelfiles)).
 

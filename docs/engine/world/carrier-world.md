@@ -51,7 +51,7 @@ leaves) and grass blades.
 
 ## The carrier
 
-**The flight deck** (`carrier`, models/carrier.js; the place is an [object of objects](models.md#objects-of-objects))
+**The flight deck** (`carrier`, library/models/carrier.json over carrierDeck.json, model files since FEAT-487; the place is an [object of objects](models.md#objects-of-objects))
 is simulated over 210 × 48 m; a ship of ~250 m is drawn round it (render/hull.js: a flared hull narrowing to a raked
 stem under a broad bow, red antifouling and a black boot-top, the angled landing deck overhanging to port, deck-edge
 elevators, sponsons with catwalks and nets, the hull number). On deck: a deck park of 16 jets (two on the bow

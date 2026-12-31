@@ -24,7 +24,10 @@ const { alarm, boulder, burner, candelabra, candle, chair, commandPost, couch, c
 // tools/authoring/landFiles.mjs from their generators, tools/authoring/lands/; shape `land`, models/landModel.js)
 const LAND_MODELS = Object.fromEntries(['island', 'campIsland', 'beach', 'seaRocks', 'wreckCoast', 'fantasyLand'].map((m) => [m, fileModel(m)]));
 const { island, campIsland, beach, seaRocks, wreckCoast, fantasyLand } = LAND_MODELS;
-import { carrierDeck, carrier } from './carrier.js';
+// (FEAT-487, WP-AUDITPORT1: the carrier's flight deck an `entry` model file laid by its spots' count, the carrier a model
+// file of the deck's build with its `children`: library/models/carrierDeck.json, carrier.json; models/carrier.js gone)
+const carrierDeck = fileModel('carrierDeck');
+const carrier = fileModel('carrier');
 // (WP-MODELFILES6A, stage 6a: the vehicles (the car, the motorcycle, the jet), the port's kinds of any length and the docks;
 // shape `shapes`, laid by their numbers)
 const VEHICLE_MODELS = Object.fromEntries(['car', 'motorcycle', 'jet', 'docks'].map((m) => [m, fileModel(m)]));
@@ -69,7 +72,9 @@ import '../vehicles/ship/register.js';
 import { TREE_OBJECTS } from './treeObjects.js';
 import { portLand } from './portCoast.js';
 import cityBuilding from './cityBuilding.js';
-import { SURVEIL_MODELS } from './surveillance.js';
+// (FEAT-483, WP-AUDITPORT1: the surveillance kit model files of shapes: library/models/cctv.json, powerCabinet, serverRack,
+// monitorWall, mirror; their kinds' names src/files/rules/surveillance.json; models/surveillance.js gone)
+const SURVEIL_MODELS = Object.fromEntries(['cctv', 'powerCabinet', 'serverRack', 'monitorWall', 'mirror'].map((m) => [m, fileModel(m)]));
 
 /**
  * Model registry. Every model is:
@@ -86,7 +91,7 @@ export const MODELS = { building, officeShell, officeBlock, tree, grass, car, ho
 Object.assign(MODELS, { giantSpider, monkeys, apes });
 // what a scene says grows on a tree close up (sim/treeDetail.js; PLAN3 FJ)
 Object.assign(MODELS, { treeGrowth });
-// security cameras, their power cabinet and server, the monitor wall, mirrors, a guarded office (models/surveillance.js)
+// security cameras, their power cabinet and server, the monitor wall, mirrors (library/models/cctv.json …), a guarded office
 Object.assign(MODELS, SURVEIL_MODELS, { guardedOffice });
 // the command post: the headcams on its monitor wall, its own artillery (library/models/commandPost.json, render/commandWall.js, ai/artillery.js)
 Object.assign(MODELS, { commandPost });
