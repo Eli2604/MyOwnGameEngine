@@ -309,9 +309,20 @@ export function gownMade(style = {}, skirt = false) {
   }
   if (halter) {
     // (the cord round the back of her neck, from one strap's top to the other's: behind her (at π) +u is her right)
-    const C = GOWN.halter.cord, w = C.len / 2;
+    // (FEAT-495, WP-SCRIPTRUN4, the lead: the cord's ends floated off her: it went round her neck 4 cm over the straps'
+    // tops, the seams pulled up between; now nearer their height (garments.json gown.halter.cord.y), and tied at her nape:
+    // the knot's square over it and its two ends hanging from it down her back (one panel, as the bandana's knot:
+    // gown.halter.knot, tails), standing knot.lift off the cord. Not pinned round her neck: pinned, its ends stood out
+    // from her neck's sides as flat wings where the straps' tops pulled them)
+    const C = H.cord, w = C.len / 2, K = H.knot, T = H.tails, v1 = K.h + T.len;
     panels.push(P('cord', 'neck', Math.PI, C.y, [[-w, 0, 0], [w, 0, 0], [w, C.h, 0], [-w, C.h, 0]], ['top', 'endR', 'bottom', 'endL'], { span: C.len / C.r }));
     seams.push(S('front', 'shL', 'cord', 'endL'), S('front', 'shR', 'cord', 'endR'));
+    if (K && T) {
+      const knot = P('knot', 'neck', Math.PI, K.y, [
+        [-K.w, 0, 0], [K.w, 0, 0], [K.w, K.h, 0], [K.w + T.spread, v1, 0], [K.w + T.spread - T.tip, v1, 0], [0, K.h + T.notch, 0], [-K.w - T.spread + T.tip, v1, 0], [-K.w - T.spread, v1, 0], [-K.w, K.h, 0],
+      ], ['top', 'r', 'edge', 'endB', 'edge', 'edge', 'endA', 'edge', 'l'], { pin: ['top'], span: 0.6 });
+      panels.push({ ...knot, lift: K.lift });
+    }
   }
   return { panels, seams };
 }

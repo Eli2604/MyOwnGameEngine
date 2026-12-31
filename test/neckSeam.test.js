@@ -132,12 +132,14 @@ function seam(f) {
   let lip = 0, through = 0;
   for (const i of neck) {
     const x = H0[i * 3], y = H0[i * 3 + 1], z = H0[i * 3 + 2], r = Math.hypot(x, z);
+    // (the rim and the body's outline as the fit reads them: smooth, between the rows and the bins' middles; FEAT-495
+    // WP-SCRIPTRUN4, by the nearest bin alone they are saw-tooth, and the neck's foot fitted to them was one)
     if (y > top && y < top + 0.025) {
-      const rr = prof.at(yr, x, z);
+      const rr = prof.near(yr, x, z);
       if (rr >= 0) lip = Math.max(lip, r - rr);
     }
     if (y <= NECK_FOOT.full) {
-      const rb = prof.at(y, x, z);
+      const rb = prof.near(y, x, z);
       if (rb >= 0) through = Math.max(through, r - rb);
     }
   }

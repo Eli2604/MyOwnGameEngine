@@ -764,11 +764,16 @@ export const NECK_FOOT = { top: 1.475, full: 1.455, inset: 0.004 };
 export function fitNeckToBody(P, skinEnd, prof, cover = null, H = null) {
   let moved = 0;
   const top = NECK_FOOT.top, yr = top - HEAD.neckRim;
+  // (the body's outline read smooth (bodyProfile near: between its 1 cm rows and its bins' middles; FEAT-495,
+  // WP-SCRIPTRUN4): read by the nearest row and bin, the neck's foot was pulled in by steps of a centimetre up and of a
+  // bin round, up to 1.2 cm apart; its rim over the top read the same way)
+  const rim = (y, x, z) => (prof.near ? prof.near(y, x, z) : prof.at(y, x, z));
+  const rimTop = (x, z) => rim(yr, x, z);
   for (let i = 0; i < skinEnd; i++) {
     const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
     if (y > top) {
       if (y > top + Math.max(HEAD.neckBlend, HEAD.coverUp)) continue;
-      const rr = prof.at(yr, x, z), r = Math.hypot(x, z), lim = rr - NECK_FOOT.inset;
+      const rr = rimTop(x, z), r = Math.hypot(x, z), lim = rr - NECK_FOOT.inset;
       let r1 = r;
       if (rr >= 0 && r > lim) {
         const h = y - top, out = Math.min((r - lim) * sm01(h / HEAD.neckBlend), HEAD.neckSlope * h);
@@ -785,13 +790,13 @@ export function fitNeckToBody(P, skinEnd, prof, cover = null, H = null) {
       moved++;
       continue;
     }
-    const rb = prof.at(y, x, z);
+    const rb = rim(y, x, z);
     if (rb < 0) continue;
     const r = Math.hypot(x, z), lim = rb - NECK_FOOT.inset;
     if (r <= lim) continue;
     const w = sm01((NECK_FOOT.top - y) / (NECK_FOOT.top - NECK_FOOT.full));
     // (where the body's top rounds into its cap, the neck no wider than its rim: no lip over it)
-    const rr = prof.at(yr, x, z), cap = rr < 0 ? Infinity : Math.max(lim, rr - NECK_FOOT.inset);
+    const rr = rimTop(x, z), cap = rr < 0 ? Infinity : Math.max(lim, rr - NECK_FOOT.inset);
     const k = Math.min(r + w * (lim - r), cap) / r;
     P[i * 3] = x * k;
     P[i * 3 + 2] = z * k;
