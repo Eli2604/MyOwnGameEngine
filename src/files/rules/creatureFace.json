@@ -9,6 +9,18 @@
     "eyeMost": 0.6,
     "beakTuck": 0.06
   },
+  "mood": {
+    "_": "WP-ANIMALFACE2 (round 450, FEAT-470): the pupils by the mood, × their width by the light (render/creatureFace.js moodPupil, creatureFaceMood; render/animals.js poseCatMood). pupil: by the species' eye.pupil (its eye.mood over it), 1 + the strongest of fear, alert, anger, joy × its own, + rest × its own (calm narrows), within [min, max] and never past the iris (eye.max): a cat's slit to a near disc in fright, a dog's or a big cat's round one less, a goat's or a horse's bar a little. tau: the easing (s). state: a creature without a mood of its own (a hoofed beast, a bird, a rabbit) read off what it does: afraid fleeing or scared, alert, angry charging, excited past runSpeed m/s, calm in the calm acts, at rest asleep. bench: the mood a Rig stand-in shows for ?mood= (rig/standIn.js benchMood: over a calm mood's every key). expressions: an ape's or a monkey's (render/apeFace.js apeFaceState) as a mood.",
+    "tau": 0.4,
+    "pupil": {
+      "slit": { "fear": 3.5, "alert": 1.4, "anger": 0.9, "joy": 0.5, "rest": -0.35, "min": 0.5, "max": 4.5 },
+      "round": { "fear": 0.9, "alert": 0.4, "anger": 0.3, "joy": 0.2, "rest": -0.2, "min": 0.7, "max": 2.2 },
+      "bar": { "fear": 0.45, "alert": 0.2, "anger": 0.15, "joy": 0.1, "rest": -0.12, "min": 0.8, "max": 1.5 }
+    },
+    "state": { "fear": 0.85, "alert": 0.7, "charge": 0.8, "run": 0.45, "runSpeed": 5, "rest": 0.6, "calm": ["lie", "sit", "graze", "groom", "rest"] },
+    "bench": { "fear": { "fear": 1, "flat": 0.9, "tuck": 0.8, "hackles": 0.6, "eyes": 1 }, "calm": { "rest": 0.6, "droop": 0.4, "eyes": 0.32 }, "alert": { "alert": 1, "prick": 1, "high": 0.7, "eyes": 1 }, "anger": { "anger": 1, "flat": 1, "lash": 1, "hackles": 0.9, "snarl": 1, "eyes": 0.8 }, "joy": { "joy": 1, "wag": 1, "eyes": 0.5 } },
+    "expressions": { "fear": { "fear": 1 }, "threat": { "anger": 1 }, "alert": { "alert": 1 }, "hoot": { "alert": 0.7, "joy": 0.6 }, "content": { "rest": 0.7 }, "calm": { "rest": 0.2 }, "dead": null }
+  },
   "species": {
     "cat": {
       "head": { "segments": [32, 20] },
@@ -42,6 +54,7 @@
         "max": 0.9,
         "light": { "wide": [0.35, 4.2], "tau": 0.6, "every": 0.25 }
       },
+      "browWhiskers": { "count": 4, "at": [0.6, 1.25, 0.8], "row": 0.28, "reach": 0.6, "sink": 0.05, "len": 5, "shorter": 0.2, "dir": [0.45, 0.85, 0.15], "spread": 0.22, "arch": 0.25, "droop": 0.06, "r": 0.016, "tip": 0.12, "segments": 6, "lodMax": 0 },
       "whiskers": {
         "rows": [[0.5, -0.02, 3], [0.56, -0.2, 4], [0.58, -0.38, 4]],
         "len": 2.7,
@@ -88,6 +101,7 @@
         "max": 0.8,
         "light": { "wide": [0.75, 2.2], "tau": 0.8, "every": 0.25 }
       },
+      "browWhiskers": { "count": 3, "at": [0.5, 1.25, 0.9], "row": 0.28, "reach": 0.6, "sink": 0.05, "len": 3, "shorter": 0.2, "dir": [0.5, 0.8, 0.25], "spread": 0.25, "arch": 0.25, "droop": 0.06, "r": 0.022, "tip": 0.12, "segments": 6, "lodMax": 0 },
       "whiskers": {
         "rows": [[0.62, 0.1, 2], [0.68, -0.12, 3], [0.66, -0.32, 3]],
         "len": 1.6,
@@ -139,6 +153,7 @@
         "max": 0.82,
         "light": { "wide": [0.7, 2.6], "tau": 0.7, "every": 0.25 }
       },
+      "browWhiskers": { "count": 4, "at": [0.6, 1.25, 0.8], "row": 0.28, "reach": 0.6, "sink": 0.05, "len": 3.2, "shorter": 0.2, "dir": [0.45, 0.85, 0.15], "spread": 0.22, "arch": 0.25, "droop": 0.06, "r": 0.012, "tip": 0.12, "segments": 6, "lodMax": 0 },
       "whiskers": {
         "rows": [[0.48, 0.0, 4], [0.54, -0.16, 5], [0.57, -0.32, 5], [0.56, -0.46, 4]],
         "len": 2.3,
@@ -186,6 +201,7 @@
         "max": 0.82,
         "light": { "wide": [0.7, 2.7], "tau": 0.7, "every": 0.25 }
       },
+      "browWhiskers": { "count": 4, "at": [0.6, 1.25, 0.8], "row": 0.28, "reach": 0.6, "sink": 0.05, "len": 3.2, "shorter": 0.2, "dir": [0.45, 0.85, 0.15], "spread": 0.22, "arch": 0.25, "droop": 0.06, "r": 0.012, "tip": 0.12, "segments": 6, "lodMax": 0 },
       "whiskers": {
         "rows": [[0.48, 0.0, 4], [0.54, -0.16, 5], [0.57, -0.32, 5], [0.56, -0.46, 4]],
         "len": 2.5,
@@ -233,6 +249,7 @@
         "max": 0.84,
         "light": { "wide": [0.7, 2.9], "tau": 0.65, "every": 0.25 }
       },
+      "browWhiskers": { "count": 4, "at": [0.6, 1.25, 0.8], "row": 0.28, "reach": 0.6, "sink": 0.05, "len": 3.4, "shorter": 0.2, "dir": [0.45, 0.85, 0.15], "spread": 0.22, "arch": 0.25, "droop": 0.06, "r": 0.013, "tip": 0.12, "segments": 6, "lodMax": 0 },
       "whiskers": {
         "rows": [[0.49, -0.01, 3], [0.55, -0.18, 5], [0.58, -0.34, 5], [0.56, -0.48, 3]],
         "len": 2.5,
@@ -284,6 +301,7 @@
         "max": 0.85,
         "light": { "wide": [0.75, 1.6], "tau": 0.5, "every": 0.25 }
       },
+      "browWhiskers": { "count": 3, "at": [0.6, 1.25, 0.8], "row": 0.28, "reach": 0.6, "sink": 0.05, "len": 3.5, "shorter": 0.2, "dir": [0.45, 0.85, 0.15], "spread": 0.22, "arch": 0.25, "droop": 0.06, "r": 0.02, "tip": 0.12, "segments": 6, "lodMax": 0 },
       "whiskers": {
         "rows": [[0.5, -0.05, 3], [0.56, -0.22, 4], [0.56, -0.4, 3]],
         "len": 3.2,
@@ -332,6 +350,7 @@
         "max": 0.85,
         "light": { "wide": [0.75, 1.8], "tau": 0.5, "every": 0.25 }
       },
+      "browWhiskers": { "count": 3, "at": [0.9, 1.2, 0.4], "row": 0.28, "reach": 0.6, "sink": 0.05, "len": 3.5, "shorter": 0.2, "dir": [0.45, 0.85, 0.15], "spread": 0.22, "arch": 0.25, "droop": 0.06, "r": 0.018, "tip": 0.12, "segments": 6, "lodMax": 0 },
       "whiskers": {
         "rows": [[0.48, -0.08, 3], [0.54, -0.24, 4], [0.54, -0.4, 3]],
         "len": 2.6,
@@ -373,6 +392,7 @@
         "max": 0.88,
         "light": { "wide": [0.8, 1.5], "tau": 0.4, "every": 0.25 }
       },
+      "browWhiskers": { "count": 3, "at": [0.9, 1.2, 0.4], "row": 0.28, "reach": 0.6, "sink": 0.05, "len": 3.8, "shorter": 0.2, "dir": [0.45, 0.85, 0.15], "spread": 0.22, "arch": 0.25, "droop": 0.06, "r": 0.022, "tip": 0.12, "segments": 6, "lodMax": 0 },
       "whiskers": {
         "on": "head",
         "rows": [[0.3, -0.1, 4], [0.36, -0.25, 4], [0.36, -0.4, 3]],
@@ -469,6 +489,7 @@
         "light": { "wide": [0.4, 3.8], "tau": 0.6, "every": 0.25 }
       },
       "nostrils": { "at": [0.45, -0.15], "size": 0.35, "slit": [1.0, 0.35], "turn": 0.9, "depth": 0.3, "lift": 0.05, "rim": { "r": 0.15, "flare": 0.3, "shade": 0.8, "rough": 0.55 }, "skin": [0.03, 0.028, 0.028], "dark": [0.012, 0.01, 0.01], "darkRough": 0.5 },
+      "browWhiskers": { "count": 3, "at": [0.6, 1.25, 0.8], "row": 0.28, "reach": 0.6, "sink": 0.05, "len": 3, "shorter": 0.2, "dir": [0.45, 0.85, 0.15], "spread": 0.22, "arch": 0.25, "droop": 0.06, "r": 0.016, "tip": 0.12, "segments": 6, "lodMax": 0 },
       "whiskers": {
         "beast": { "centre": [0, -0.5, -1.0], "reach": 1.2 },
         "rows": [[0.6, 0.0, 3], [0.65, -0.25, 4], [0.6, -0.5, 3]],
@@ -560,7 +581,7 @@
         "max": 0.8,
         "light": { "wide": [0.8, 1.5], "tau": 0.5, "every": 0.25 },
         "ring": { "r": 0.12, "lift": 0.0, "colour": [0.03, 0.03, 0.03], "rough": 0.6 },
-        "membrane": { "share": 0.22, "bow": 0.35, "lift": 0.02, "colour": [0.62, 0.64, 0.68], "opacity": 0.35, "rough": 0.25 }
+        "membrane": { "share": 0.22, "bow": 0.35, "lift": 0.02, "colour": [0.62, 0.64, 0.68], "opacity": 0.35, "rough": 0.25, "blink": { "every": [2.5, 7], "dur": 0.28, "hold": 1.3, "reach": 0.92 } }
       },
       "beak": {
         "nares": { "at": [0.55, 0.35, -0.55], "slit": [0.13, 0.32], "turn": 0.15, "depth": 0.25, "lift": 0.02, "dark": [0.012, 0.01, 0.01], "darkRough": 0.5 }

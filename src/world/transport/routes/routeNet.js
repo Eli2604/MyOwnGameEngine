@@ -299,6 +299,43 @@ export function routePathEdges(net, fromId, toId) {
 }
 
 /**
+ * Where to find the ground for a point (x, z) on edge `edgeId` when that edge passes under a bridge there (the net's
+ * passes: it the lower): [x, z] `near` m beyond the bridge's edge along it (the side the point is on), else null. A road
+ * sampled by its column's top (render/routeTraffic.js) would find the deck over it (WP-PORTROUTES: the Port city's
+ * carriageways under the crossroad's bridge).
+ */
+export function passGround(net, edgeId, x, z, near = 1.5) {
+  if (!net) return null;
+  if (!UNDER.has(net)) UNDER.set(net, underPasses(net));
+  const P = UNDER.get(net).get(edgeId);
+  if (!P) return null;
+  for (const q of P) {
+    const s = (x - q.x) * q.ux + (z - q.z) * q.uz;
+    if (Math.abs(s) > q.r) continue;
+    const d = s < 0 ? -(q.r + near) : q.r + near;
+    return [q.x + q.ux * d, q.z + q.uz * d];
+  }
+  return null;
+}
+const UNDER = new WeakMap();
+/** The passes by their lower edge: edge id → [{ x, z, ux, uz (along it), r (half the upper's width across it) }]. */
+function underPasses(net) {
+  const M = new Map();
+  for (const p of net?.passes ?? []) {
+    const lo = net.edges[p.lower], hi = net.edges[p.upper];
+    if (!lo || !hi) continue;
+    const [[ax, az], [bx, bz]] = lo.points, L = hyp(bx - ax, bz - az) || 1;
+    const ux = (bx - ax) / L, uz = (bz - az) / L;
+    const [[cx, cz], [dx, dz]] = hi.points, H = hyp(dx - cx, dz - cz) || 1;
+    // (the upper's half width measured along the lower: wider where they cross at a slant)
+    const sin = Math.abs(ux * ((dz - cz) / H) - uz * ((dx - cx) / H)) || 1;
+    if (!M.has(lo.id)) M.set(lo.id, []);
+    M.get(lo.id).push({ x: p.x, z: p.z, ux, uz, r: r2((hi.width ?? 0) / 2 / sin) });
+  }
+  return M;
+}
+
+/**
  * The AI's route over the network from a point to a point: the polyline [[x, y, z], …] along the
  * waypoints from the nearest node to `from` to the nearest node to `to`, or null (no net, or one
  * further than o.maxSnap metres away). o: { maxSnap (35 m), baseY }.

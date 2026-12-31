@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MAT } from '../src/sim/materials.js';
-import { ModelStore } from '../src/editor/modelStore.js';
+import { ModelStore } from '../src/objects/modelStore.js';
 import { saveDesign } from '../src/objects/library.js';
 import { OBJECT_EXAMPLES } from '../src/objects/examples.js';
 const KIT_EXAMPLES = OBJECT_EXAMPLES.filter((e) => e.id.startsWith('kit/'));

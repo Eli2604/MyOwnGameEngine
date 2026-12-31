@@ -27,7 +27,7 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { modelStore } from '../src/editor/modelStore.js';
+import { modelStore } from '../src/objects/modelStore.js';
 import { projectSource, PROJECT_LIBRARY } from '../src/objects/projectLibrary.js';
 import { objectPath } from '../src/objects/libraryIds.js';
 import { buildFittedPerson, posePerson, boneFrameMatrix } from '../src/render/fittedPerson.js';

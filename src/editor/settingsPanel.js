@@ -14,9 +14,9 @@
  * (a role, the number of men) rebuilds the panel.
  */
 import { ARCHETYPES, ARCHETYPE_KEYS } from '../ai/archetypes.js';
-import { mountSkillTree } from './skillTree.js';
+import { mountSkillTree } from '../rig/skillTree.js';
 import { openOverlay } from '../ui/overlay.js';
-import { mountAnimations } from './animations.js';
+import { mountAnimations } from '../rig/animations.js';
 import { squadMen } from '../ai/squadMen.js';
 import { guardKit } from '../ai/guardMen.js';
 import { ROLES, ROLE_KEYS, KIT_FIELDS, PRIMARY, SIDEARM, PACK, ARMOUR, RADIO, MEDKIT, BREATHER, loadSummary } from '../ai/loadout.js';

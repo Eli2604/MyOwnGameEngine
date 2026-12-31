@@ -254,13 +254,20 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   hair is on its hide's points (about a thousand on the head), so a hair's root may sit a millimetre off the skin. Its close parts are eleven meshes of
   their own (not merged into its two draws) at the close rungs.
 - **A bird's close face** (WP-ANIMALHEADS3): its eye ring, nictitating membrane, nares, cere and brow ridge are rigid
-  parts on its eye and head: the membrane is drawn as a still veil over the front corner, it does not sweep across the
-  eye (the birds do not blink); a crow's and a magpie's nares are open, not hidden under their nasal bristles; the brow
+  parts on its eye and head (WP-ANIMALFACE2: the membrane sweeps across the eye as it blinks, its vertices rewritten on
+  the CPU for the frames of a blink; the bird has no lids that close over it); a crow's and a magpie's nares are open, not hidden under their nasal bristles; the brow
   ridge is a plain shelf in the plumage's base colour, not feathered (its feathers' shader and cards stop at the head's
   egg). The beak found is the plain part in the head's middle longest along it: a figure with a beak of two parts gets
   its nares on the longer one. A bird's merged close face is five to seven draws more at the close rungs (its irises,
   corneas, eye rings, membranes and nares; a cere; a brow), the membrane a material seen through (sorted with the
   cornea, not by its own render order once merged).
+- **Brow whiskers and the pupils by the mood** (WP-ANIMALFACE2): the brow whiskers are rigid tubes on the head (they do
+  not bend in the wind, nor flatten with the ears in fear) and their roots are found on the head's plain surface, under
+  the fur's shells; there are no seals or sea lions among the creatures (src/files/creatures.js has none), so no seal has
+  its brow whiskers. A creature without a mood of its own (a hoofed beast, a bird, a rabbit) has
+  its pupils' mood read off what it does (fleeing, alert, charging, running, lying), not from what it hears; a dog's
+  close pupils follow its mood in the world but the Rig's dog stand-in shows none (`?mood=` is read for the animals'
+  stand-ins, not the dogs').
 - **The boar's and the elephant's close faces** (WP-ANIMALHEADS3): the boar's nostrils lie in its disc's face as the
   figure has it (`nostrils.facing`), so as its snout roots they do not flare; the elephant's are two ovals in its trunk's
   last bone's end, rigid, the trunk's fingers at its tip not modelled, and its long eyelashes are not drawn. Each is ten
@@ -553,6 +560,14 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## The editor's tools
 
+- **Play without the editor opens no project file** (WP-EDITORSPLIT2, [Play without the editor](editor/editor-internals.md#play-without-the-editor-srcuiplayshelljs)):
+  a project or a scene file (`?project=…`, File › Open, a file dropped) is opened by the editor's files
+  (editor/fileMenu.js: its libraries merged, its bake). On `?play=1` the editor is loaded for it; a game page
+  (`<html data-game>`) has none and says so. A game's scenes are the examples' keys, opened by Play itself.
+- **Play without the editor has none of the editor's Play panels** (WP-EDITORSPLIT2): the game logic pane showing the
+  rules firing, the routing pane's live counts, the scene's starts bar and the 🎬 Movie panel are the editor's; the
+  rules, routes and movies still run.
+
 - **The 🔌 Cable tool finds an object by its voxels** (WP-CABLEUX, editor/cableTool.js): an object with no voxels (a
   cable, a camera, a light) is not boxed on hover, and a click on it is not an object hit, so it cannot be linked by a
   click. Link it with the assistant's `createCable` (an attach node naming it).
@@ -590,7 +605,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   are not drawn on the library object (the code-made frigate, render/frigate.js, has them all).
 
 - **The Rig's ✏️ Clip pane shows the soundtrack as a lane of its own under the keys** (WP-RIGLAYOUT, rig/stage.js
-  `trMountEditor` `after`): its strip (editor/soundtrackPanel.js) is the clip's length as the keys' line is, but it is
+  `trMountEditor` `after`): its strip (rig/soundtrackPanel.js) is the clip's length as the keys' line is, but it is
   drawn and scrubbed on its own, not on the keys' timeline; picking several keys does not pick the cues between them.
   Drawing the cues on the keys' own line would mean one timeline widget for both, a rewrite of both editors.
 - **The Rig's ✏️ Clip and 〰 Flow panes are a person's** (rigLayout.json `panes` `only`): another kind's keys are its
@@ -1111,6 +1126,23 @@ creatures' zones have their own lines under [People](#people).
   (`importedBuild`), a library object's solid as boxes (`solidBoxes`) and the car's body (`carBuild`). Their reasons are in
   [code to files](../plans/history/code-to-files.md#inventory-of-srcmodels-2026-12-30-wp-modelfiles). (WP-MODELFILES4B)
 
+## The showcase audit (FEAT-482, WP-SCENEAUDIT)
+
+- **A layout's repeats are linear** (rig/rigLayout.js: an axis, a count, a spacing): a ring with a gap cannot be said,
+  so the drone camp's HESCO ring is laid by models/droneCamp.js and made again by render/villageDrawing.js; the setup
+  files' `ring` (world/gen/terrain/homeSetups.js) is a second, separate polar repeat. One polar repeat in the layout
+  format lifts it ([FEAT-485](../plans/PLAN.md#feat-485)). (WP-SCENEAUDIT)
+- **A variant opens its base at one place and adds nothing** (files/sceneFile.js `applyAt`: a zone, a weather, a view,
+  a walk start): a scene that is a world plus a little (the intro: the Fantasy world, its wreck and its film; the
+  helicopter battle: the carrier world and its helicopters; the region: the Port city's cities and more) is a whole copy
+  of the other world's file, kept in step by hand ([FEAT-493](../plans/PLAN.md#feat-493)). (WP-SCENEAUDIT)
+- **A tree's branching and the climbing rock's distance field are no file shape**: a recursive growth from a seed and a
+  signed distance field with its holds found from it stay generators (the user's decision of 2026-12-19 too); what can
+  be files is their parameter lists and numbers ([FEAT-490](../plans/PLAN.md#feat-490)). (WP-SCENEAUDIT)
+- **The audit counts placements, not what they expand into**: a scene's objects are read from its file; what the
+  build adds from them (a vegetation patch's trees, a setup's pieces, a city's streets and lamps from its layout, a
+  group's members) is counted as the placement that makes it ([the showcase audit](files/showcase-audit.md)). (WP-SCENEAUDIT)
+
 ## Corn field (FEAT-473)
 
 The field: [A corn field](world/terrain-and-vegetation.md#a-corn-field). Numbers: src/files/rules/crowns.json `corn`.
@@ -1211,3 +1243,20 @@ The field: [A corn field](world/terrain-and-vegetation.md#a-corn-field). Numbers
   the page's thread: the pool's budget lets only one such figure into a frame, it does not split it.
 - **The coarse level's built faces** are flat squares coloured as their voxel (no smoothing, no texture): a house seen
   from the next place keeps its shape and its colours, not its surface's relief.
+
+## The Port city following its edits (FEAT-269, WP-PORTROUTES)
+
+- **A city's track moved bends at its place's edge**: the station's rail routes moved, the line's tracks in that city
+  follow them (and its crossovers), not the railway place's: the line is kinked where the places meet, by as much as
+  the route was moved there. The signals' and platforms' places are along the tracks (`at`), not moved apart.
+- **A world built in the prebuild's worker reads the line's copy**: the trains and the drawn tracks run the scene's
+  line as followed (src/world/transport/rail/line.js setRailLine, from sim/createSimulation.js), but what a worker
+  builds ahead (a rail bed's voxels in another place) has the copy until `node scripts/scenes.mjs export` writes it.
+- **A turned block's layout rects are bounds**: its buildings' rects and their rooms' rects (what the city's people
+  read) are the turned shapes' axis-aligned bounds; the footprints and entrances are turned exactly.
+- **A redrawn street's old ground is the terrain's own**: its old carriageway and pavements go back to the ground's
+  surface and vegetation, so paint laid there by hand (or a car park's edge under them) goes too.
+- **The drawn land in a coast place is whole metres**: its terrain's columns (voxel tops), not the coast's function's
+  smooth slopes (the crossroad's embankments within a metre of it); its sea where it has no ground is the function's.
+- **A car under the crossroad's bridge is drawn at the ground just beyond it**: a road dipping under a bridge is drawn
+  level there.

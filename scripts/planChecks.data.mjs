@@ -886,6 +886,12 @@ export const CHECKS = {
     { wp: 'WP-PORTDECK', title: 'The ship\'s deck boxes ride with her; the highway\'s traffic', link: '/?scenario=portCity&deploy=harbour',
       steps: ['On the quay under the cranes: the boxes on the container ship\'s deck rise, fall and roll with her (watch a box\'s bottom against her hatch covers for a minute: no gap opening, no box sinking into her).', 'The cranes still take boxes off her deck and put them on.', 'On ?scenario=highway: cars and trucks drive both carriageways, eastbound on the south one, westbound on the north one, in their lanes, no extra lines drawn over the asphalt\'s own; 🚆 Routing lists Highway (eastbound) and (westbound). On ?scenario=harbour the access road through the gate has traffic too.'],
       answer: 'Do her deck\'s boxes stay on her, and does the traffic drive the highway and the access road?', state: 'waiting' },
+    { wp: 'WP-PORTROUTES', title: 'Traffic on the slip roads and the crossroad', link: '/?scenario=highway',
+      steps: ['At the interchange half way: cars and trucks leave each carriageway by its slip road, meet the crossroad where it is level with the land, and come back on by the other slip; others come in at the crossroad\'s ends and drive over the bridge.', 'A car on a carriageway under the bridge stays on the carriageway (not lifted onto the deck).', '🚆 Routing lists the four slip roads and the crossroad\'s three parts.'],
+      answer: 'Does the traffic drive the slip roads and the crossroad?', state: 'waiting' },
+    { wp: 'WP-PORTROUTES', title: 'The city following more of its edits; the coast\'s land; the crane onto her deck', link: '/?scenario=city&mode=edit',
+      steps: ['⛰ Terrain: turn one block\'s area (Turn 90°) and make another wider: their buildings turn and spread with them.', 'Move an avenue\'s points a few metres (🚆 Routing or the Route tool): after the rebuild its pavements are along its new line (no paving left at the old one) and its trees with it.', 'Move both station tracks (city-rail-A and -B) a metre or two: the drawn tracks and the trains follow.', 'On ?scenario=highway&mode=edit raise a hill at the place\'s north edge with an area; from the harbour or the city the land past the edge rises with it, easing back over about 30 m.', 'On ?scenario=portCity&deploy=harbour: a crane\'s spreader sets down on her deck\'s stacks without a gap as she moves.'],
+      answer: 'Do the city, the coast\'s drawn land and the cranes follow?', state: 'waiting' },
   ],
   'FEAT-272': [
     { wp: 'WP-REGION', title: 'The region opens', link: '/?scenario=region',
@@ -3158,6 +3164,9 @@ export const CHECKS = {
     { wp: 'WP-MAINFIX', title: 'The faces page: the face in a close-up, the light marker moving the studio\'s key', link: '/human.html?quality=high&head=ict&dist=0.6',
       steps: ['The page as linked: his face close up, no yellow or white ball in front of it and no gizmo arrows; the same with &stagegpu=webgpu added to the link.', 'Open the right pane\'s controls tab: two small balls appear (zoom out with the wheel if they are out of the frame): a yellow one up to his left, a white one up to his right in front, where the light comes from.', 'Click the white ball and drag the gizmo\'s arrows: the light on his face and his shadow move with it; the Lighting group\'s colour and strength change the same light.', 'Click the yellow ball and drag it: his eyes follow; click on empty space: the gizmo goes and the view orbits again; go back to the emotions tab: the balls are gone.'],
       answer: 'Is the close-up clear of the markers on both paths, and do the light marker, the Lighting group and the look marker work? Anything odd: what?', state: 'waiting' },
+    { wp: 'WP-EDITORSPLIT2', title: 'Play without the editor (?play=1): no editor module loaded, the editor opened from it as before', link: '/?play=1&scenario=fantasy',
+      steps: ['Open the link with the browser\'s developer tools (F12), Network tab, filtered on `editor/`: the Fantasy world loads and plays; the top bar shows 🌍 Scene: its name, ▶ Play, ✎ Edit world, ⛰ Terrain and ? Help; no file under src/editor/ is fetched; the console without an error.', 'In Play: the game menu (☰) › Scenes opens another scene (e.g. the Port city) behind the loading screen; walk in it (the Play panel\'s walk-in); ? Help opens the help.', 'Press ✎ Edit world in the bar (or E): now src/editor/ files are fetched, the editor\'s full top bar (Scene, Rig, Groups, Objects, Vehicles, Story) replaces the small one, the outliner and the properties show the scene open in Play; move an object, undo, back to ▶ Play.', 'Open `/?play=1&mode=rig`: the Rig opens (the editor loaded for it). Open `/`, `/?scenario=fantasy`, `/?mode=rig` and human.html: each as before (the editor\'s bar at the start).', 'In 📦 Objects import a .glb: its picture is made as before.'],
+      answer: 'Does ?play=1 play with no src/editor/ file fetched until you open the editor, and does the editor then work as it does from /? Do /, ?mode=rig, human.html and 📦 Objects\' pictures work as before?', state: 'waiting' },
   ],
   // ---- the Fantasy island's land as a heightmap, the railway placed in its scene (WP-LANDDATA, round 281)
   'FEAT-205': [
@@ -4056,6 +4065,15 @@ export const CHECKS = {
         'In either close-up turn on Hit damage › Damage on click (or open Skeleton & IK, or the hit zones): the outlines come back; turn it off: hidden again.',
         'Open `/?mode=rig&closeUp=face`: a person\'s face close-up as before, the outlines hidden.'],
       answer: 'Do all the close-up links open on the head with the face clear? Should the bottom strip (clip timeline, Force box) stay hidden in an animal\'s close-up, or come back?', state: 'waiting' },
+    { wp: 'WP-ANIMALFACE2', title: 'The brow whiskers over the eyes; the pupils wide when scared, narrow when calm; a bird\'s membrane sweeping across its eye as it blinks', link: '/?mode=rig&pick=sp:cat&closeUp=animalHead',
+      steps: ['Open the link and wait for the cat\'s head: over each eye a short row of three or four long off-white hairs (the brow whiskers) rising up and out from the brow, curving back a little, as fine as the muzzle\'s whiskers. The same for `sp:tiger`, `sp:lion`, `sp:leopard`, `sp:fox`, `sp:rabbit`, `sp:squirrel`, `sp:mouse` and `dog:shepherd`; none on `sp:horse` or `sp:crow`.',
+        'Zoom out with the mouse wheel: the brow whiskers go first (the muzzle whiskers stay a little longer), then the rest of the close face.',
+        'Open `/?mode=rig&pick=sp:cat&closeUp=animalHead&mood=fear`: the ears flat, the eyes wide, the slit pupils opened almost to discs. Then `&mood=calm`: the eyes half shut, the slits thinner than with no mood.',
+        'The same with `sp:tiger` (round pupils: larger scared, a little smaller calm) and `sp:horse` (its bar a little taller scared).',
+        'Open `/?mode=rig&pick=sp:crow&closeUp=animalHead` and watch an eye for half a minute: every few seconds a pale see-through membrane sweeps from the eye\'s front corner (by the beak) across the eye and back in about a quarter second. The same for `sp:gull`, `sp:chicken`, `sp:eagle` and `sp:owl`.',
+        'In a world with animals (`/?scenario=wildlife&walk=1`), fire a shot near a cat: its pupils widen as it runs; a fleeing deer\'s bar opens a little.',
+        'The same close-ups with `&stagegpu=webgpu`.'],
+      answer: 'Do the brow whiskers sit and read right (where they grow, how many, how long)? Do the pupils change enough between scared and calm? Does the bird\'s membrane sweep look right (speed, how often, how see-through)?', state: 'waiting' },
   ],
   // ---- cloth over a picture's TRELLIS shell (WP-SHELLCLOTH, round 407)
   'FEAT-472': [
@@ -4182,5 +4200,12 @@ export const CHECKS = {
         'In Edit world: paint with the Terrain brushes (a surface, ivy, a swarm, dunes, a reef, a water path), draw a Cable and a Curve, add a Light (aim it, set its hours, key it in the scene\'s animation): each as before. Hit a car, a jet and a man in the Rig: their hit zones as before.',
         'Open human.html: the teeth and the tongue sets, the dog\'s head as before. In the Objects editor: paint ivy on an object, draw its lines (the Lines tool): as before.'],
       answer: 'Does everything named look, play and edit as before?', state: 'waiting' },
+  ],
+  'FEAT-482': [
+    { wp: 'WP-SCENEAUDIT', title: 'The fish school page opens again (it placed a removed model)', link: '/creatures.html?show=fish&hunt=1',
+      steps: ['Open the link (the Ape glade card\'s fish link): a school of sardines in blue water over sand, a shark circling it, the school packing into a ball; no error on the page.',
+        'Open `/creatures.html?show=fish`: the school alone, the reef\'s sand and its sea round it.'],
+      answer: 'Do both open and show the fish school?', state: 'waiting',
+      note: 'The rest of FEAT-482\'s browser run is the lead\'s: every link in docs/engine/files/showcase-audit.md, its table\'s last four columns.' },
   ],
 };

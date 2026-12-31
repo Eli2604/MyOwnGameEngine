@@ -5,7 +5,7 @@
  * moved) into the agent edited, the library in this browser (ai/agents.js loadLibrary, putAgent, saveLibrary: the Agent
  * tab's autosave); human.html's 🧵 Strands and ✎ Emotions' Move points save into an agent of that library the same way
  * (rig/strandEditTab.js mountStrandPanel: 💾 Save to agent, 📂 From agent, &agent=<name>), so an edit made on either page
- * is read back on the other, and travels with the agent (its file, File › Save, editor/libraryFiles.js).
+ * is read back on the other, and travels with the agent (its file, File › Save, files/libraryFiles.js).
  *
  * No DOM, no three.js.
  *

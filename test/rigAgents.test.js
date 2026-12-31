@@ -7,7 +7,7 @@ import {
   AGENT_PRESETS, UI_KINDS, normalizeAgent, ensureLibrary, loadLibrary, saveLibrary, agentMenu, newAgent, duplicateAgent, renameAgent, deleteAgent, templatesFor,
   addNodeClip, removeNodeClip, nodeClipsOf, mergedNodeClips, loadKindClips, saveKindClips, agentToMan, outfitFor, loadRigAgent,
 } from '../src/ai/agents.js';
-import { clipAllowed } from '../src/editor/animations.js';
+import { clipAllowed } from '../src/rig/animations.js';
 import { rigBoxes, overlaps, RIG_LAYOUT, STRIP_SECTIONS } from '../src/rig/layout.js';
 
 const doc = installFakeDom();

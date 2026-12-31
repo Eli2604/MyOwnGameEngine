@@ -15,14 +15,14 @@
  *                   breaks, conducts); its weight, name and tags. Saved into the library.
  *
  * Pictures are rendered by the editor's one stage (render/stage.js: its studio's light, the world's
- * exposure and grade), queued one a frame, the whole object framed (editor/objectThumb.js), and kept with the entry (editor/modelStore.js:
+ * exposure and grade), queued one a frame, the whole object framed (editor/objectThumb.js), and kept with the entry (objects/modelStore.js:
  * IndexedDB). The object editor's preview is a view of the same stage.
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { openOverlay } from '../ui/overlay.js';
-import { modelStore } from './modelStore.js';
+import { modelStore } from '../objects/modelStore.js';
 import { MODELS, defaultParams } from '../models/index.js';
 import { insideFn } from '../models/voxelizer.js';
 import { MATERIALS, MAT } from '../sim/materials.js';

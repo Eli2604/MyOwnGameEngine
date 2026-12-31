@@ -1,7 +1,7 @@
 /**
  * The library files' examples (PLAN3 FW): what scripts/scenes.mjs export writes to
  * public/examples/<agents|groups|stories>/ (each a .<kind>.json file, its thumbnail .svg, and the kind's index.json)
- * and what `check` compares (editor/libraryFiles.js the format). The groups' and the stories' files are their own
+ * and what `check` compares (files/libraryFiles.js the format). The groups' and the stories' files are their own
  * source (FEAT-205: read by files/exampleItems.js through ai/groups.js, ai/crews/crewGroups.js, story/examples.js):
  * written back as they are read, with the index's summaries and the thumbnails made from them; so are the agents'
  * presets (WP-F205b: read by ai/agents.js, their index items `"preset": true`); the rescue team's people from its scene.
@@ -21,7 +21,7 @@
 import { AGENT_PRESETS, normalizeAgent } from '../ai/agents.js';
 import { GROUP_PRESETS, normalizeGroup } from '../ai/groups.js';
 import { exampleStories } from '../story/examples.js';
-import { toItemFile, itemFileText, itemThumbnail, itemSummary, itemCategory, depsOf, ITEM_KINDS, KIND_DIRS, KIND_INDEX_FORMAT, KIND_NAMES } from './libraryFiles.js';
+import { toItemFile, itemFileText, itemThumbnail, itemSummary, itemCategory, depsOf, ITEM_KINDS, KIND_DIRS, KIND_INDEX_FORMAT, KIND_NAMES } from '../files/libraryFiles.js';
 
 /** The kinds with example files (the objects' examples are the 📦 library itself, PLAN3 HC). */
 export const EXAMPLE_KINDS = KIND_NAMES.filter((k) => k !== 'object');

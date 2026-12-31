@@ -2,7 +2,7 @@
  * The emotion lane of the Rig's clip timeline (WP-EMOLANE, FEAT-375; the user's answer 558 and the lead's triage of 785):
  * a clip's emotion keys (WP-EMOKEYS: clip.emotions, [{ u, emotion, amount?, for?, side?, easeIn?, easeOut? }], kept as
  * sim/emotionKeys.js normalizeEmotionKeys keeps them) made, picked, moved, copied and deleted by hand, and the blend they
- * give his face drawn along the clip. editor/clipEditor.js draws it (its 'emotions' section, beside the bone keys); the
+ * give his face drawn along the clip. rig/clipEditor.js draws it (its 'emotions' section, beside the bone keys); the
  * Rig's Clips folder (rig/stage.js) and the new-animation editor mount it. The keys are the same objects the clip file, the
  * assistant (keyClip) and the player (operator/rig.js clipEvents → emotionTrackAt) use: nothing is converted.
  *
