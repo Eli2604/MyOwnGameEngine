@@ -167,7 +167,7 @@ const block = (name) => {
 test('the procedural surface\'s literals: every number of each GLSL block in the port\'s block of the same name, nothing else there', () => {
   const GLSL = {
     camo: between(SHADER, 'vec3 camo(vec3 p){', ' return c;}', 'camo'),
-    surf: between(SHADER, 'float wv=vA(p,1400.);', 'uCloth.rgb)*(.85+.3*vn(p*60.)),uCloth.a);}', 'surf'),
+    surf: between(SHADER, 'float wv=vA(p,1400.);', 'uCloth.rgb)*(.85+.3*nB4.z),uCloth.a);}', 'surf'),
     garment: between(GARMENT, 'void cloth(vec3 c,int k,vec3 p){', '\n return false;\n}', 'garment'),
     skinpick: between(GARMENT, ' bool gSkin=false,gFace=false;', ' if(gSkin)skinSurf(p,gFace);', 'skinpick'),
     hair: between(GARMENT, ' if(id==19&&uHair.a>0.)', 'sSheen*=hm;}', 'hair'),
