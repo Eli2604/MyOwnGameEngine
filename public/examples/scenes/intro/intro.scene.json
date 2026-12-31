@@ -210,6 +210,130 @@
   },
   "film": {
    "hooks": "intro",
+   "sound": {
+    "ambience": {
+     "dock": {
+      "beds": {
+       "harbour": 1,
+       "wind": 0.5
+      },
+      "every": {
+       "gull": [
+        2.5,
+        6
+       ],
+       "creak": [
+        2,
+        5
+       ],
+       "rope": [
+        5,
+        10
+       ]
+      }
+     },
+     "departure": {
+      "beds": {
+       "sea": 0.9,
+       "wind": 0.8
+      },
+      "every": {
+       "gull": [
+        5,
+        11
+       ],
+       "creak": [
+        2,
+        4
+       ],
+       "pawl": [
+        6,
+        12
+       ]
+      }
+     },
+     "night": {
+      "beds": {
+       "storm": 1,
+       "gale": 1,
+       "rain": 1
+      },
+      "every": {
+       "thunder": [
+        6,
+        14
+       ],
+       "creak": [
+        1.2,
+        3
+       ]
+      }
+     },
+     "pirates": {
+      "beds": {
+       "sea": 1,
+       "gale": 0.6,
+       "rain": 0.4
+      },
+      "every": {
+       "creak": [
+        1.5,
+        3.5
+       ],
+       "distantGuns": [
+        9,
+        16
+       ]
+      }
+     },
+     "kraken": {
+      "beds": {
+       "storm": 1,
+       "gale": 0.8,
+       "rain": 0.7
+      },
+      "every": {
+       "creak": [
+        1,
+        2.5
+       ],
+       "groan": [
+        7,
+        13
+       ],
+       "thunder": [
+        10,
+        20
+       ]
+      }
+     },
+     "wreck": {
+      "beds": {
+       "surf": 1,
+       "wind": 0.7,
+       "rain": 0.3
+      },
+      "every": {
+       "creak": [
+        4,
+        9
+       ]
+      }
+     },
+     "morning": {
+      "beds": {
+       "surf": 0.8,
+       "wind": 0.35
+      },
+      "every": {
+       "gull": [
+        3,
+        7
+       ]
+      }
+     }
+    }
+   },
    "skipLabel": "Skip intro ▸▸ (Esc)",
    "endTitle": "Wreck Point",
    "cast": {

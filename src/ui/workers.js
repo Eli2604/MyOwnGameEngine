@@ -26,7 +26,17 @@
  *       keeps one), 1..8; workers.info() { size, live, busy, queued, byKind }
  *
  * Where there are no workers (node, the tests) `workers.on` is false and run rejects at once ('no worker').
+ *
+ * A task its worker has not answered in its kind's timeoutSec (src/files/rules/workers.json taskSec, a kind's own in its
+ * kinds; a progress message starts the clock again) is rejected with err.timeout and its kind named, that worker ended,
+ * the kind given up after failAfter of them (WP-DESIGNTHUMBS5: the picture page's drape and hair tasks never answered and
+ * held their workers for good, the queue growing behind them). A worker ended with tasks still on it (terminate, close)
+ * rejects them (err.closed); a reply that cannot be read (messageerror) fails the worker. info() names the oldest task in
+ * flight a kind (oldest: seconds) and the timeouts so far.
  */
+import RULES from '../files/rules/workers.json' with { type: 'json' };
+
+const nowMs = () => globalThis.performance?.now?.() ?? Date.now();
 const defaultSize = () => Math.max(1, Math.min(8, (globalThis.navigator?.hardwareConcurrency ?? 4) - 1));
 
 export class WorkerPool {
@@ -43,8 +53,11 @@ export class WorkerPool {
     return this._on ?? typeof Worker !== 'undefined';
   }
 
+  /** (a kind named again is changed in place: its live workers and queued tasks hold it by identity) */
   kind(name, K) {
-    this.kinds.set(name, { name, max: Infinity, perWorker: 1, scene: true, done: (d) => d?.progress == null, failed: null, ...this.kinds.get(name), ...K });
+    const old = this.kinds.get(name);
+    if (old) Object.assign(old, K);
+    else this.kinds.set(name, { name, max: Infinity, perWorker: 1, scene: true, done: (d) => d?.progress == null, failed: null, timeoutSec: RULES.kinds?.[name] ?? RULES.taskSec, timeouts: 0, ...K });
     return this;
   }
 
@@ -108,6 +121,8 @@ export class WorkerPool {
         e?.preventDefault?.();
         this.fail(L, String(e?.message || 'the worker failed'));
       };
+      // (a reply that could not be read: its task would never end)
+      w.onmessageerror = () => this.fail(L, 'a reply could not be read');
     }
     const term = w.terminate?.bind(w);
     w.terminate = () => {
@@ -116,6 +131,15 @@ export class WorkerPool {
         term?.();
       } catch {
         // (gone already)
+      }
+      // (tasks still on it: rejected, not left waiting for a reply that cannot come; fail, cancel and a timeout take
+      // theirs off first)
+      const left = [...L.tasks.values()];
+      L.tasks.clear();
+      L.load = 0;
+      for (const T of left) {
+        this.disarm(T);
+        T.reject(Object.assign(new Error(`the ${K.name} worker was closed with its task pending`), { closed: true, kind: K.name }));
       }
       // (its place free: a task queued behind it started (WP-DESIGNTHUMBS4: an open worker, the sculpt's, let go left the
       // drape queued behind it until some other task came or went); a moment later, not inside the pump that let it go)
@@ -158,12 +182,48 @@ export class WorkerPool {
       L.tasks.set(T.id, T);
       try {
         L.w.postMessage(T.msg, T.transfer);
+        T.sent = nowMs();
+        this.arm(L, T);
       } catch (e) {
         L.load--;
         L.tasks.delete(T.id);
         T.reject(new Error(`could not send to the ${K.name} worker: ${e?.message ?? e}`));
       }
     }
+  }
+
+  /** A task's clock (its kind's timeoutSec; again from now on each progress message). */
+  arm(L, T) {
+    this.disarm(T);
+    const s = T.K.timeoutSec;
+    if (!(s > 0)) return;
+    T.timer = setTimeout(() => this.timedOut(L, T), s * 1000);
+    T.timer?.unref?.(); // (node: a test's pool does not keep the process up)
+  }
+
+  disarm(T) {
+    if (T.timer != null) clearTimeout(T.timer);
+    T.timer = null;
+  }
+
+  /**
+   * A task not answered in time: rejected (err.timeout, its kind named), its worker ended (its other tasks rejected with it:
+   * its state unknown), the kind given up after RULES.failAfter of them; a warning names it.
+   */
+  timedOut(L, T) {
+    if (L.tasks.get(T.id) !== T) return;
+    const K = L.kind;
+    K.timeouts = (K.timeouts ?? 0) + 1;
+    const why = `did not answer in ${K.timeoutSec} s`;
+    const tasks = [...L.tasks.values()];
+    L.tasks.clear();
+    L.load = 0;
+    for (const X of tasks) this.disarm(X);
+    if (K.timeouts >= (RULES.failAfter ?? 2)) K.failed = `${why} (${K.timeouts} times)`;
+    console.warn(`workers: the ${K.name} worker ${why} (task ${T.id}${tasks.length > 1 ? ` and ${tasks.length - 1} more on it` : ''}); ${K.failed ? 'the kind given up' : 'that worker ended'}`);
+    L.w.terminate();
+    for (const X of tasks) X.reject(Object.assign(new Error(`the ${K.name} worker ${why}${X === T ? '' : ' (another task on it)'}`), { timeout: true, kind: K.name }));
+    this.pump();
   }
 
   back(L, data) {
@@ -174,9 +234,11 @@ export class WorkerPool {
     const T = L.tasks.get(data?.id);
     if (!T) return;
     if (!L.kind.done(data)) {
+      this.arm(L, T);
       T.onProgress?.(data.progress, data.what, data);
       return;
     }
+    this.disarm(T);
     L.tasks.delete(T.id);
     L.load--;
     if (data.error) T.reject(Object.assign(new Error(String(data.error)), { task: true })); // (the task's own error: err.task)
@@ -189,8 +251,9 @@ export class WorkerPool {
     L.kind.failed = why;
     const tasks = [...L.tasks.values()];
     L.tasks.clear();
+    L.load = 0;
     L.w.terminate();
-    for (const T of tasks) T.reject(new Error(`the ${L.kind.name} worker failed: ${why}`));
+    for (const T of tasks) this.disarm(T), T.reject(new Error(`the ${L.kind.name} worker failed: ${why}`));
     this.pump();
   }
 
@@ -253,8 +316,9 @@ export class WorkerPool {
       if (!L.load && !all) continue; // (an idle one kept warm)
       const tasks = [...L.tasks.values()];
       L.tasks.clear();
+      L.load = 0;
       L.w.terminate();
-      for (const T of tasks) T.reject(err());
+      for (const T of tasks) this.disarm(T), T.reject(err());
       n += tasks.length;
     }
     return n;
@@ -262,8 +326,15 @@ export class WorkerPool {
 
   info() {
     const byKind = {};
-    for (const L of this.live) byKind[L.kind.name] = (byKind[L.kind.name] ?? 0) + 1;
-    return { size: this.size, live: this.live.length, busy: this.live.filter((L) => L.load > 0 || L.open).length, queued: this.queue.length, byKind };
+    const oldest = {};
+    const timeouts = {};
+    const t = nowMs();
+    for (const L of this.live) {
+      byKind[L.kind.name] = (byKind[L.kind.name] ?? 0) + 1;
+      for (const T of L.tasks.values()) if (T.sent != null) oldest[L.kind.name] = Math.max(oldest[L.kind.name] ?? 0, Math.round((t - T.sent) / 100) / 10);
+    }
+    for (const K of this.kinds.values()) if (K.timeouts) timeouts[K.name] = K.timeouts;
+    return { size: this.size, live: this.live.length, busy: this.live.filter((L) => L.load > 0 || L.open).length, queued: this.queue.length, byKind, oldest, timeouts };
   }
 }
 

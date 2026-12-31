@@ -679,6 +679,8 @@ while his resident does). `test/portCityLife.test.js`.
 
 ## Parks in the made city (FEAT-479)
 
+(A camera flight through the city and its parks, kept as scene data: [the fly-through of a city](../editor/films.md#the-fly-through-of-a-city-feat-478), FEAT-478.)
+
 A small town has one park, a city several, and what each holds rises with its size (WP-PARKS1). The numbers are
 src/files/rules/cityParks.json; what a park holds is its layout file's; src/world/gen/city/parks.js only places it.
 
@@ -738,6 +740,28 @@ lakes; its walks and areas painted into the place's layer, its benches, lamps, b
 **Links.** `&place=park-large` (or `park-medium`, `park-small`) starts over the first park of that size
 (world/namedPlace.js). The Port city was baked again (tools/authoring/makeCity.mjs scene): its two small parks laid out;
 the region's three cities keep their old parks until tools/authoring/makeRegion.mjs is run again. test/cityParks.test.js.
+
+**The parks' library objects draw as themselves (WP-PARKS2).** A park's shrubs, flower beds and kit are library objects
+placed by id (`imported`, models/importedObject.js); one whose entry the world does not know is built as the
+missing-model sign, a magenta and black checkered cube. The page reads the whole library's entries in the background as
+it starts (objects/projectLibrary.js loadProjectLibrary: some 1 100 entry files, half a minute and more in a browser
+that has not kept them) and builds a scene that waited for them again once they are in, so a fresh browser (the
+bench's) showed the Port city's park shrubs and flower beds as checkered cubes all that while. Now main.js reads the
+entries a scene names first, as it reads its city buildings' and lands' files (objects/sceneEntries.js
+`loadSceneEntries`: their entry.json only, a few dozen; one the browser's library has, maybe as edited there, kept;
+`objects` one of the scene's file terms the bench waits on), and a place built ahead in the worker (sim/prebuild.js) is
+sent the entries it names (a worker has no library: every library object of a place built ahead was the missing sign).
+test/parkObjects.test.js checks every object a park file names: in the library, its files there, a material on every
+part of its mesh, its parts of known materials, built as itself at the city's metre and close up; the props the
+benches, lamps and bins are drawn from with their pieces. A medium or a large park's pitches and courts are given
+their `rect` by `parkGround` (the bake stopped on them: no city with one had been baked).
+
+**The Park city.** `public/examples/scenes/parkCity` (`?scenario=parkCity`): a city of 480 × 480 m (seed 42,
+src/files/rules/parkCity.json) with a small, a large and a medium park (park0, park1, park2), made by `node
+tools/authoring/makeCity.mjs parkcity` (the generator run once and baked as the Port city; its scene 2.1 MB). Its
+building sets the library has not got (59) are not written: the page makes them as it opens
+([known limitations](../known-limitations.md#parks-in-the-made-city-feat-479)). `&place=park-large` starts over its
+central park: the city the fly-through (FEAT-478) is shot over.
 Limits: [known limitations](../known-limitations.md#parks-in-the-made-city-feat-479).
 
 ## Fire hydrants and speed limit signs (FEAT-412)

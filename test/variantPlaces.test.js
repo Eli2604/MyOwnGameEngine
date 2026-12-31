@@ -14,8 +14,8 @@ import { readSceneFile, toSceneFile, sceneFileText, sceneOfFile, applyAt, varian
 import { diskScene, diskSceneFile, diskSceneKeys } from '../src/files/sceneKeys.js';
 import { liftPlaces } from '../src/models/composite.js';
 
-/** The last commit with the whole copies (before WP-VARIANTPLACES wrote them as variants). */
-const REV = '9c4bbfa291';
+/** The last commit with the whole copies (integrate-dec24 before WP-VARIANTPLACES wrote them as variants: the intro with its film's sound, WP-PAGESCENES). */
+const REV = 'a1de0646a';
 const ROOT = new URL('../', import.meta.url);
 const PATH = (id) => `public/examples/scenes/${id}/${id}.scene.json`;
 const WORLDS = [

@@ -124,6 +124,7 @@ import { coverFilesReady } from './render/coverFigures.js';
 import { loadBuildingFiles } from './models/buildingFile.js';
 import { loadCityFiles, cityFilesReady, cityFiles } from './models/cityBuilding.js';
 import { landsReady, loadSceneLands } from './files/landFiles.js';
+import { sceneEntriesReady, loadSceneEntries } from './objects/sceneEntries.js';
 import { fileShapesSettled } from './render/fileShapes.js';
 import { filesPending as fileReadsPending } from './render/fileModels.js';
 import { figuresPending } from './objects/figureCache.js';
@@ -302,7 +303,7 @@ function settingsOf(zd) {
   if (!zd.weather || !('vary' in zd.weather)) zd.weather = Object.assign(defaultWeather(), exp === 'outdoor' ? weather : INSIDE_AIR[exp], zd.weather ?? {});
   return zd.weather;
 }
-const settingsNow = () => settingsOf(scene.zones ? scene.zones[scene.zone] : null);
+const settingsNow = () => settingsOf(scene?.zones ? scene.zones[scene.zone] : null);
 
 /** The simulation's weather from the settings of where you are (in place: the sim keeps it). */
 function syncWeather(applyView = true) {
@@ -1066,6 +1067,9 @@ function load(desc, fresh = true) {
   if (!cityFilesReady(desc)) return loadCityFiles(desc).then(() => load(desc, fresh));
   // (and its lands' files: the islands, beaches and coasts, FEAT-200 stage 7, files/landFiles.js)
   if (!landsReady({ ...desc, voxelScale: state.voxelScale })) return loadSceneLands({ ...desc, voxelScale: state.voxelScale }).then(() => load(desc, fresh));
+  // (and its 📦 library objects' entries: a browser that has not kept the library built them as the missing sign till it
+  // had read all of it, the Port city's park shrubs as checkered cubes; objects/sceneEntries.js, WP-PARKS2)
+  if (!sceneEntriesReady(desc)) return loadSceneEntries(desc).then(() => load(desc, fresh), () => load(desc, fresh));
   // the scene before it left: every sound it started stopped and let go (audio/sceneSound.js: the
   // SoundScape, the voices over it, the radio and its speech), whatever started them
   sceneSound.leave(fresh ? 'scene left' : 'restart');
@@ -2688,6 +2692,8 @@ async function sceneOfQuery(qs) {
   await loadCityFiles(sc).catch((e) => console.warn('city files', e?.message ?? e));
   // (and its lands' files, so the first build is not put off past the query's steps, files/landFiles.js)
   await loadSceneLands({ ...sc, voxelScale: state.voxelScale }).catch((e) => console.warn('land files', e?.message ?? e));
+  // (and its library objects' entries, so the first build is not left to a later frame that finds no scene: WP-PARKS2's wait in load())
+  await loadSceneEntries(sc).catch((e) => console.warn('scene entries', e?.message ?? e));
   return sc;
 }
 load(await sceneOfQuery(qs));
@@ -2921,6 +2927,7 @@ function figuresStatus() {
     ['monkeys', view.monkeys?.filesReady?.(sim?.world) ?? true],
     ['dragons', view.dragons?.filesReady?.(sim?.world) ?? true],
     ['city', cityFilesReady(scene)],
+    ['objects', sceneEntriesReady(scene)],
     ['shapes', fileShapesSettled()],
   ];
   const waiting = fileTerms.filter(([, ok]) => !ok).map(([n]) => n);
