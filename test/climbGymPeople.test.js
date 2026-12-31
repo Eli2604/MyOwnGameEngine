@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { openScenario } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { GYM, GYM_PEOPLE, gymToWorld, gymKit, aroundProps, segHitsRect, belayHands, spreadOut, nodePath } from '../src/sim/climbGym.js';
-import { gymLayout, GYM_WALLS } from '../src/models/climbGym.js';
+import { gymLayout, GYM_WALLS } from '../src/sim/climbGymLayout.js';
 import { readRoute, startAIClimb } from '../src/ai/climbAI.js';
 import { PLAN } from '../src/ai/climbPlan.js';
 import { rockFrame } from '../src/ai/climb.js';

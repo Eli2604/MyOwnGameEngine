@@ -133,7 +133,7 @@ export const GROUPS = [
   ['Characters', ['squad', 'enemy', 'dragon']],
   ['Fire & fuel', ['woodPile', 'candle', 'candelabra', 'torch', 'burner', 'metalBar', 'gasCylinder']],
   ['Vehicles', ['car', 'motorcycle', 'helicopter', 'rowBoat', 'motorBoat', 'sailBoat', 'canoe']],
-  // boats on voyages from harbour to harbour, and what their crews find ashore (models/voyage.js, src/world/transport/sea/voyages.js)
+  // boats on voyages from harbour to harbour, and what their crews find ashore (library/models/voyage.json, src/world/transport/sea/voyages.js)
   ['Voyages', ['voyage', 'tavern', 'campSite']],
   ['Furniture & props', ['couch', 'livingRoom', 'sideTable', 'teaCup', 'clothesline', 'statue', 'scannedProp', 'spiderWeb']],
   // cloth placed in scenes (models/clothWorks.js; PLAN3 EX): parted, drawn aside, cut and torn (sim/lines.js, sim/clothCut.js)
@@ -150,7 +150,7 @@ export const GROUPS = [
   ['Places', ['carrier', 'island', 'fantasyLand', 'castle', 'castleCourt', 'greatHall', 'temple', 'signpost', 'landingStage', 'seaColossus', 'causeway', 'waystone', 'catacombs', 'cryptChapel', 'carrierDeck', 'carrierBelow', 'jet', 'spaceship']],
   // objects of objects (models/composite.js): a group to move things as one; a place inside an object or a world
   ['Groups & rooms', ['group', 'place']],
-  // lights placed in a scene (models/light.js; request 2026-12-15) and flood lights (models/floodLight.js)
+  // lights placed in a scene (models/light.js; request 2026-12-15) and flood lights (library/models/floodLight.json)
   ['Lights', ['light', 'floodLight']],
   // film cameras for an in-game movie (models/camera.js; the 🎬 Movie panel: editor/cinemaPanel.js)
   ['Cinema', ['camera']],

@@ -1,0 +1,192 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "candle",
+ "label": "Candle",
+ "about": "A candle: wax round a wick on a ceramic holder. In a coarse scene (voxels larger than the candle: a crypt at 0.2 m) it is far smaller than a voxel: drawn (render/torches.js) and simulated as its flame only, a small burner with its light (~80 W: heat, a little soot, the air it uses); close up it gets a fine world of its own (sim/patches.js: `detail`), where its wax melts, pools and drips. Fine enough, its wax and wick are voxels and it is lit at the wick.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5)."
+ },
+ "params": {
+  "height": {
+   "value": 0.12,
+   "min": 0.03,
+   "max": 0.4,
+   "step": 0.005,
+   "label": "Height (m)"
+  },
+  "radius": {
+   "value": 0.025,
+   "min": 0.008,
+   "max": 0.08,
+   "step": 0.001,
+   "label": "Radius (m)"
+  },
+  "wax": {
+   "value": "paraffin",
+   "options": [
+    "paraffin",
+    "beeswax"
+   ],
+   "label": "Wax"
+  },
+  "color": {
+   "value": "#f2ede0",
+   "color": true,
+   "label": "Wax colour"
+  },
+  "wickLength": {
+   "value": 0.012,
+   "min": 0.004,
+   "max": 0.03,
+   "step": 0.001,
+   "label": "Wick above wax (m)"
+  },
+  "holder": {
+   "value": true,
+   "label": "Ceramic holder"
+  }
+ },
+ "hooks": {
+  "let": {
+   "coarse": {
+    "@if": {
+     "test": "=$h-$radius*1.5",
+     "above": 0
+    },
+    "then": true,
+    "else": false
+   },
+   "top": {
+    "@if": "holder",
+    "then": "=0.012+$height+$wickLength",
+    "else": "=$height+$wickLength"
+   },
+   "base": {
+    "@if": "holder",
+    "then": "$h",
+    "else": 0
+   },
+   "waxMat": {
+    "@if": {
+     "param": "wax",
+     "is": "beeswax"
+    },
+    "then": "beeswax",
+    "else": "wax"
+   }
+  },
+  "emit": [
+   {
+    "into": "heaters",
+    "when": "coarse",
+    "value": [
+     {
+      "pos": [
+       0,
+       "$top",
+       0
+      ],
+      "power": 80,
+      "radius": 0.01,
+      "height": 0.05,
+      "light": true,
+      "label": "candle",
+      "kind": "candle",
+      "candle": {
+       "height": "$height",
+       "radius": "$radius",
+       "wick": "$wickLength",
+       "color": "$color",
+       "holder": "$holder"
+      },
+      "detail": {
+       "type": "candle",
+       "params": {
+        "@params": true
+       },
+       "top": "$top"
+      }
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "when": "!coarse",
+    "value": [
+     {
+      "@if": "holder",
+      "then": {
+       "shape": "cylinder",
+       "a": [
+        0,
+        0,
+        0
+       ],
+       "b": [
+        0,
+        "$h",
+        0
+       ],
+       "r": "=$radius*2.2",
+       "material": "ceramic"
+      }
+     },
+     {
+      "shape": "cylinder",
+      "a": [
+       0,
+       "$base",
+       0
+      ],
+      "b": [
+       0,
+       "=$base+$height",
+       0
+      ],
+      "r": "$radius",
+      "material": "$waxMat",
+      "color": {
+       "@make": "hexToRgb",
+       "args": [
+        "$color"
+       ]
+      },
+      "variation": 0.02
+     },
+     {
+      "shape": "cylinder",
+      "a": [
+       0,
+       "=$base+$h",
+       0
+      ],
+      "b": [
+       0,
+       "=$base+$height+$wickLength",
+       0
+      ],
+      "r": 0.0005,
+      "material": "wick"
+     }
+    ]
+   },
+   {
+    "into": "ignite",
+    "when": "!coarse",
+    "value": {
+     "p": [
+      0,
+      "=$base+$height+$wickLength-$h/2",
+      0
+     ],
+     "radius": "$h",
+     "materials": [
+      "wick"
+     ]
+    }
+   }
+  ]
+ }
+}

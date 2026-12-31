@@ -18,7 +18,7 @@ const HORSE = SPECIES.horse;
  * A prop's spec for the world (built.groundProps: sim/groundProps.js groundPropsToWorld): kind, cargo (kg; < 0 or none:
  * its rig file's), round (a cart: its horse's round, m across its middle; 0: it stands in its shafts), coat (the horse's),
  * scale (a world's own prop of another size than its rig's). Also what a world's own cart or crate is when it moves
- * (models/villageProp.js a cart, models/crate.js; FEAT-246).
+ * (models/villageProp.js a cart, library/models/crate.json; FEAT-246).
  */
 export function groundPropSpec(kind, p = {}) {
   kind = PROP_KINDS.includes(kind) ? kind : 'cart';

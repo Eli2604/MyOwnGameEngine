@@ -33,8 +33,8 @@ A land with no map yet is drawn by its function (the Port city's coast, `LANDS.p
 
 models/temple.js, scene `temple`: an object of objects ([models](models.md#objects-of-objects)). The temple's shell
 (podium, walls, doors, columns, roof, altar) is its own model; what is in it are existing objects, as its children
-(`templeObject(params, at)`): candles on the altar and in the wall niches (models/candle.js), candelabras either side
-of the altar and down the nave (models/candelabra.js), braziers inside the great door (models/brazier.js: its shape
+(`templeObject(params, at)`): candles on the altar and in the wall niches (library/models/candle.json), candelabras either side
+of the altar and down the nave (library/models/candelabra.json), braziers inside the great door (models/brazier.js: its shape
 the file props/lights/bronze-brazier, its legs and bowl laid for its height and radius, its fire at the file's heater
 point), spider webs in the corners and across the back openings (library/models/spiderWeb.json). Any of them can be moved,
 removed or changed in the editor like any other object.
@@ -201,7 +201,7 @@ Phase: [PLAN3 BR](../../plans/history/plan3-ba-bz.md#phase-br--the-castles-court
 ## The great hall and the king's feast
 
 Along the inside of the castle's back wall, from the gatehouse to the keep, stands the **great hall**
-(models/greatHall.js, in the castle's frame; on its own in `?scenario=feast`, a quick scene of just the hall).
+(public/library/models/greatHall.json, in the castle's frame; on its own in `?scenario=feast`, a quick scene of just the hall).
 
 | | |
 |---|---|

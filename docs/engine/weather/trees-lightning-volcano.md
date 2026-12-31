@@ -54,7 +54,7 @@ strike now"; `&strike=x,z` in the link.
 
 ## The volcano
 
-models/volcano.js, sim/volcano.js, render/volcano.js. It stands on the island's main hill and sleeps until a
+library/models/volcano.json, sim/volcano.js, render/volcano.js. It stands on the island's main hill and sleeps until a
 dragon moves within 6 m of its crater; then it erupts: a blast in the crater (heard far off), lava welling up
 in the vent at 1.5 m³/s (molten basalt at 1200 °C, which fills the crater, runs over the rim and down the
 flanks as a liquid, sets grass, trees and houses alight and sets into dark rock as it cools), glowing lava

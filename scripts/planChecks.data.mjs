@@ -337,11 +337,9 @@ export const CHECKS = {
       answer: 'Any lumps behind the bikes; do the tracks and prints look right?', state: 'waiting' },
   ],
   'FEAT-279': [
-    { wp: null, title: 'Fantasy: the far house\'s level', link: '/?scenario=fantasy',
-      steps: ['The opening view: the shore by the jetty and the middle house (smooth on Dec 17, later voxel steps).',
-        'In the console: `fire.places.around()`, `fire.view.scenery.stats`.',
-        'For the house\'s place: `[...fire.view.scenery.items.values()].map((i) => [i.name, i.level])` (0 full, 1 coarse, 2 stand-in), and the quality tier (Settings).'],
-      answer: 'Paste the numbers, and say where the camera stands.', state: 'waiting' },
+    { wp: 'WP-FANTASYLOAD', title: 'Fantasy: the far house at its own detail', link: '/?scenario=fantasy',
+      steps: ['From the opening view in the village, look across to the island: its house, mill and tavern keep their shape (walls, roof, edges a voxel wide), not lumps of big blocks.', 'The island\'s shore and terraces in small steps, not half-metre ones.', 'The castle and the temple seen from afar: their walls and towers, not blocks.'],
+      answer: 'Is the far house drawn with its own shape now? If not, which house, and where the camera stands.', state: 'waiting' },
   ],
 
   // ---- the ICT head (WP-HEAD, AAA-1 step A5); since WP-HEADP the ICT head is the default (`&head=sculpted` the old one)
@@ -3182,6 +3180,19 @@ export const CHECKS = {
         'Open `/?scenario=fightYard`, `/?scenario=martialYard`, `/?scenario=wallCourse` and `/?scenario=actsYard`: the fight pairs, the wall runners and the actors (sitting, a bow, leaning on the rail, a phone call) as before; `/?scenario=heliBattle`: the cup of tea steaming.',
         'In Edit world add a Soldier squad on patrol: its Parameters as before, with the drawn path and area at the end (draw a path: they walk it); add a Furniture piece: its Kind lists the pieces (no book); a Jet flight: its Formation lists the formations.'],
       answer: 'Do these scenes look and play as before? Are the patrol\'s, the furniture piece\'s and the jet flight\'s parameters as before?', state: 'waiting' },
+    { wp: 'WP-MODELFILES5', title: 'The small props, the volcano, the solar park, the open sea and the office shell from their model files, as before', link: '/?scenario=ricochet',
+      steps: ['Open the link: the firing point fires at its targets in turn (steel rings and sparks, the sandbags stop the rounds, the glass breaks, the water trough splashes) as before.',
+        'Open `/?scenario=impactLab`: the things dropped on the four floors in turn, then the bricks thrown, the steel blocks skidded, as before. Open `/?scenario=campIsland`: the wind turbine turns, the solar park\'s panels and container. Open `/?scenario=surveilPost` and `/?scenario=heliBattle`: the flood lights and the alarms (a guard runs to the button, the lamps come on).',
+        'Open `/?scenario=windowEntry`: the team goes in through the office shell\'s windows (the glass breaks as before). Open `/?scenario=seaBattle` (the open sea\'s sand under deep water) and `/?scenario=fantasy` (the volcano on the dragon isle; the candelabras and candles in the temple; the campfires).',
+        'Open `/?scenario=spellHall`: the training dummies burn and are knocked about as before; `/?scenario=armourRange` and `/?scenario=squadRange`: the walls and crates as before.',
+        'In Edit world add a Chair, a Wood pile (set Fuel to books), a Window (set Shape to lancet, Glass to stained), a Wall (Wire along its top: razor wire) and a Flood light: their Parameters as before (the chair\'s Kind lists its kinds, the flood light\'s On lists hours and alarm), each changes as before.'],
+      answer: 'Do these scenes look and play as before? Do the props\' parameters edit as before?', state: 'waiting' },
+    { wp: 'WP-MODELFILES5B', title: 'The great hall, the climbing gym and the voyages\' camp site and tavern from their model files, as before', link: '/?scenario=feast',
+      steps: ['Open the link: the great hall as before: its stone gables and its shingled roof whole (no gap under the ridge, no shingles inside the hall), the fire in the fireplace, the king and his guests at the tables, the jester.',
+        'Open `/?scenario=fantasy` and go to the castle: the great hall along its back wall as before. Open `/?scenario=climbGym`: the gym as before (the walls, the mats, the bar, people coming in, climbing, drinking); in the Port city, the gym\'s glazed front and its door into it.',
+        'Open `/?scenario=tavern`: the tavern\'s shingled roof and timber gables, its tables, chairs and plates; the boat\'s crew comes ashore, goes to the tavern or makes camp at the camp site (the fire pit lit, the tent, the bedrolls).',
+        'In Edit world pick the great hall: set On its own and Wall plate height to 8: the gables and the roof rise with it. Pick the tavern: set Width to 10: the roof spans it.'],
+      answer: 'Do the hall, the gym, the tavern and the camp look and play as before? Do their parameters edit as before?', state: 'waiting' },
   ],
   // ---- where hair grows, painted per zone: the assistant's tools, data only (WP-HAIRZONE1, round 288)
   'FEAT-417': [
@@ -4079,5 +4090,15 @@ export const CHECKS = {
         'Open the armoury (`/?scenario=armoury`), walk to the crusaders in the back rows: their plate and surcoat as close on their heavy bodies as on the one in front, nothing standing off their hips.',
         'An old heavy man in the period outfit (shirt, waistcoat, breeches) close up: the collar round his neck, not sunk into it.'],
       answer: 'Are the old hands right (shaped, nails pale), the crusaders\' armour fitted, the collar round the neck?', state: 'waiting' },
+  ],
+  // ---- close combat's marks on the face (WP-FACEMARKS, round 436)
+  'FEAT-476': [
+    { wp: 'WP-FACEMARKS', title: 'A nosebleed, a split lip and a black eye close up, healing by their age; set by close combat', link: '/human.html?faceMarks=nosebleed:L:0.01,splitLip:R:0.002,blackEye:L:0.05&dist=0.45',
+      steps: ['Open `/human.html?faceMarks=nosebleed:L:0.01,splitLip:R:0.002,blackEye:L:0.05&dist=0.45` (WebGL2, then WebGPU by the corner\'s switch): blood from his left nostril over the upper lip and down the chin, running, a drop now and then; a small wet red cut on the right of his lower lip with blood at the corner of the mouth and the lip a little swollen; round his left eye a dark red-purple bruise, the lids puffy, the eye partly shut.',
+        'Change the ages: `blackEye:L:0.3` purple and less swollen, `blackEye:L:0.7` yellow-green, the eye open; `nosebleed:L:0.25` the blood dried dark and still; `nosebleed:L:0.8` faint; `splitLip:R:0.3` the cut closing to a line, no blood.',
+        'Step back (`&dist=6`): nothing of them at a distance.',
+        'In the Rig (`/?mode=rig`), Agent tab › Looks › 🩹 Skin: switch on Nosebleed, Split lip and Black eye; set each side, how bad, and move its age slider to see it heal.',
+        'In a fight (the showcase\'s fight pair, or hand-to-hand in a scene), walk close to a man who took punches to the face: one of the marks on him.'],
+      answer: 'Do the three marks read as a nosebleed, a split lip and a black eye close up? Are the colours, the swelling and the shut lid right, and the times they take to heal (a nosebleed an hour and a half, a split lip four days, a black eye ten)? Do they come too often or too seldom in a fight?', state: 'waiting' },
   ],
 };

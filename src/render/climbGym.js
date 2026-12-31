@@ -8,7 +8,7 @@ import { RigPointLight } from './lightRig.js';
 import { objectModel, wantObjectFile, drawsFrom } from './objectFiles.js';
 
 /**
- * The climbing gym drawn (models/climbGym.js; its life: sim/climbGym.js; PLAN3 DR), in the model's
+ * The climbing gym drawn (library/models/climbGym.json, its plan sim/climbGymLayout.js; its life: sim/climbGym.js; PLAN3 DR), in the model's
  * frame (the prop's place and heading are the gym's). Its geometry is library files, modeled once by
  * git e0001b44:scripts/makeClimbGymFile.mjs and drawn from them (render/objectFiles.js):
  *

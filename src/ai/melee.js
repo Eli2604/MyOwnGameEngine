@@ -179,6 +179,9 @@ export function resolveMelee(att, def, kind, d, o = {}) {
  */
 export function applyMelee(def, res, now = 0, att = null, o = {}) {
   if (!res.hit) return def;
+  // (FEAT-476: a blow to his face, not blocked: a nosebleed, a split lip or a black eye by where it lands and how hard,
+  // sim/faceMarks.js; its force the move's damage by the striker's strength)
+  if (res.zone === 'head' && !res.blocked && MELEE[res.kind]?.dmg && !def.dead) faceBlow(def, { move: res.kind, force: MELEE[res.kind].dmg * Math.sqrt(o.power ?? 1), t: now });
   if (res.dmg) def.health = (def.health ?? 100) - res.dmg;
   if (def.health <= 0) def.dead = true;
   def.meleeStunUntil = Math.max(def.meleeStunUntil ?? 0, now + res.stun);
@@ -267,4 +270,5 @@ export function playerMove(what, d, n = 0) {
 }import { knows } from './skills.js';
 import { startThrown, THROW_FLIGHT } from './thrown.js';
 import { simRandom } from '../sim/rng.js';
+import { faceBlow } from '../sim/faceMarks.js';
 
