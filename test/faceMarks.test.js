@@ -214,6 +214,37 @@ test('WP-FACEMARKS2: the fresh blood painted bright red and kept fresh, dried at
   assert.ok(m3.wipe(out) > 0 && out.every((g) => m3.St[g] === 0));
 });
 
+test('WP-FACEMARKS3: the fresh blood bright arterial red, painted with a soft brush (no grain, a film not runs), darkening to dried', async () => {
+  const { TraceMap, fromHead } = await import('../src/sim/traceMap.js');
+  const { faceMarksOn, stageColour } = await import('../src/operator/faceMarksFig.js');
+  const P = FACE_MARKS.paint;
+  // the colour: linear red near the skin's own (the shader multiplies it over the skin × 2.6), its green and blue tiny
+  const lin = (c) => Math.pow(c, 2.2);
+  const f = stageColour(0.06);
+  assert.ok(lin(f[0]) > 0.35 && f[1] < 0.06 && f[2] < 0.06, 'fresh: bright, saturated red ' + f);
+  const d = stageColour(1);
+  assert.deepEqual(d.map((x) => +x.toFixed(4)), P.dried, 'dried: the rules\' brown');
+  assert.ok(stageColour(0.5)[0] < f[0] && stageColour(0.5)[0] > d[0], 'darkening over its stages');
+  // the brush: soft (a bell, no random share), the same stain each time; its liquid a film up to flow
+  const m = new TraceMap(256, {}), p = fromHead([0.006, -0.05, 0.112]);
+  const a = [], b = [];
+  m.paint(0, p, { stain: 0.9, radius: 0.0035, soft: P.soft, minTexels: P.minTexels, grain: 0, flow: 0.05, out: a });
+  const v1 = a.map((g) => m.St[g]);
+  m.wipe(a);
+  m.paint(0, p, { stain: 0.9, radius: 0.0035, soft: P.soft, minTexels: P.minTexels, grain: 0, flow: 0.05, out: b });
+  assert.deepEqual(b.map((g) => m.St[g]), v1, 'no grain: the same each time');
+  assert.ok(a.length >= 9, 'spread over several texels (smooth under bilinear filtering): ' + a.length);
+  assert.ok(Math.max(...v1) > 0.6, 'its middle strong');
+  m.paint(0, p, { stain: 0.9, radius: 0.0035, soft: P.soft, minTexels: P.minTexels, grain: 0, flow: 0.05 });
+  assert.ok(b.every((g) => m.F[g] <= 0.05 + 1e-9), 'a film up to flow, not added up');
+  // on his face: the streak's colour the fresh red
+  const map = new TraceMap(256, {}), fig = { traces: { map }, rung: 0 };
+  faceMarksOn(fig, faceMarksOf({ looks: { faceMarks: parseFaceMarks('nosebleed:L:0.01') } }, 0), 0, { lean: 0 });
+  const nb = map.faceBlood.held.find((h) => h.kind === 'nosebleed');
+  const gTop = nb.g.reduce((x, g) => (map.St[g] > map.St[x] ? g : x), nb.g[0]);
+  assert.ok(lin(map.C[gTop * 3]) > 0.35 && map.C[gTop * 3 + 1] < 0.06, 'the streak bright red');
+});
+
 test('the swelling on his own moving ICT head: the black eye\'s lids forward, nothing at the other eye; off again exactly', async () => {
   const { parseIctHead, setIctHead, ictShape, ictCoeffs, skinEndOf, headToFigure } = await import('../src/operator/ictHead.js');
   const { FaceSwell, faceSwellStep } = await import('../src/operator/faceMarksFig.js');
