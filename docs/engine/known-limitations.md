@@ -1276,6 +1276,13 @@ creatures' zones have their own lines under [People](#people).
   the yard draws her) puts the hull on the stocks after the file's parts, its tints from a fresh seed, where the old code
   drew it among them (so its tints, and those of what came after it, differed). The hull stays code: it is framed and
   planked as the yard gets on, and its ribbands', planks' and shores' tints follow how many frames are up. (WP-PLACEPARTS5)
+- **The frigate's hull is a file a seed for its look**: ships/parts/frigate/ holds a hull-<key> for each seed the scenes
+  place (1, 2, 3, 5: the carvings' lumps and every part's tint); a frigate of another seed is drawn with the default
+  seed's look till `node tools/authoring/makeFrigateParts.mjs` runs, and warns. Her hull draws nothing till its files
+  are read (her voxels hidden meanwhile; the scene waits: render/props.js `filesReady`). (WP-PLACEPARTS6)
+- **The frigate's hawse holes drawn as discs**: the old drawing took their two indexed discs' 16 points as unindexed
+  triangles (five stray triangles each, and every later shipPitch triangle a point out); the files hold their
+  triangles, so the holes are dark discs and the pitch after them in its place. (WP-PLACEPARTS6)
 
 ## The page stages (FEAT-492, WP-PAGESCENES)
 

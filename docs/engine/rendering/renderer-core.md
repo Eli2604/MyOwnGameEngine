@@ -1143,7 +1143,18 @@ file draws nothing and does not hold the scene. A posed figure with pivots (the 
   they follow the yard: the hull on the stocks (render/docks.js `slipHull`, framed and planked a frame or a strake at a
   time by render/shipyardDrawing.js) and a stage slung where her shot holes are (another size than its file's); the
   yard's other pieces (the brow's shapes, spar, cart, sheers, stage, hawser, launch) were files already (FEAT-200).
-  test/placeParts5.test.js holds the drawing to the old one object by object and part by part.
+  test/placeParts5.test.js holds the drawing to the old one object by object and part by part;
+- the frigate's hull (render/frigateHull.js; FEAT-491 stage 6a, WP-PLACEPARTS6): the shell (the lower hull's skin, the
+  strakes, wales and paint, the ports lined), the stern and its galleries, the bow, the decks, the fittings, the gun
+  deck's furniture, the booms, the keel and the stem are `ships/parts/frigate/hull` (what every seed draws alike, a
+  piece a material; its entry's drawing the parts list in order, an instance's matrix, where the lion and the launch
+  are laid: their own files), `ships/parts/frigate/kit` (the shapes it repeats) and `ships/parts/frigate/hull-<key>`
+  a seed (its carvings and the tints; render/frigateHull.js `frigateHullId`; render/placeParts.js `hull`). Made by
+  `tools/authoring/makeFrigateParts.mjs` from render/frigateHull.js at its REV (`--check`). Drawn through
+  render/villageDrawing.js as before; read when a frigate is drawn (render/frigate.js `frigateParts`, `fitParts`;
+  render/props.js `filesReady`). Kept in code: her shape as numbers (`hullPoint`, `lowerHullGrid`, the wet band),
+  what follows the sim (motion, damage, fire, guns, rig, sails, crew). test/placeParts6.test.js holds the hull to the
+  old one part by part and object by object, for every seed the scenes place.
 
 **Left in code**, sized at run time or drawing aids: the window frames (the voxel's size), the route's bridge decks
 and the signs' lettering, the crew's staves, the guard's muzzle flash, the police cars' beacons and bands, the
