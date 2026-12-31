@@ -171,7 +171,9 @@ test('the region maps: the T-zone oily, the cheeks dry and red, under the eyes d
 test('the GLSL: the look written from the rules into the operator\'s program; the same text from load to load (WP-SHADERCACHE)', async () => {
   const { GARMENT_FRAG_FN } = await import('../src/operator/garment.js');
   const { SKIN_FRAG_DECL, SKIN_UNIFORMS } = await import('../src/operator/skinShader.js');
-  for (const s of [SKIN_LOOK_COMMON, SKIN_LOOK_BODY, SKIN_LOOK_FACE, SKIN_LOOK_FLUSH_AGE]) assert.ok(GARMENT_FRAG_FN.includes(s), s.slice(0, 40));
+  for (const s of [SKIN_LOOK_COMMON, SKIN_LOOK_BODY, SKIN_LOOK_FACE]) assert.ok(GARMENT_FRAG_FN.includes(s), s.slice(0, 40));
+  // (WP-SKINTONE: his age's redness the blood's map's, by his skin's age at the vertex: skin.json pigment.map age, skinA6.js A6_VERT)
+  assert.ok(!GARMENT_FRAG_FN.includes(SKIN_LOOK_FLUSH_AGE), 'no flush tint of its own in the fragment');
   assert.ok(SKIN_FRAG_DECL.includes(SKIN_LOOK_DECL));
   assert.ok(SKIN_UNIFORMS.includes('uSkG'));
   for (const s of [SKIN_LOOK_COMMON, SKIN_LOOK_BODY, SKIN_LOOK_FACE]) assert.ok(!/NaN|undefined|e-\d/.test(s), s.slice(0, 40));
@@ -210,7 +212,8 @@ test('the WebGPU port: the same regions and oil from the same rules; the base no
   assert.match(skin, /export function skinLookFace/);
   assert.match(fig, /skinLookBase\(/);
   assert.match(face, /skinLookFace\(/);
-  assert.match(face, /SKIN_LOOK\.face\.red\.age/);
+  // (WP-SKINTONE: the age's redness in his pigments' colour by the blood's map, render/tslSkin.js pigmentColor: SkL.z × each region's age)
+  assert.ok(skin.includes('SkL.z.mul(R.age)'));
   assert.match(mats, /oil: oilP/);
   // (the look's own nodes read no normal: skinLookBase and skinLookFace use no normalView; the light's normal is three's, as before)
   const look = skin.slice(skin.indexOf('export function skinLookBase'));

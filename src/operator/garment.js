@@ -24,7 +24,7 @@
  *   GARMENT_*           the shader's pieces (vertex and fragment)
  */
 import { SC } from './sculpt.js';
-import { SKIN_LOOK_COMMON, SKIN_LOOK_BODY, SKIN_LOOK_FACE, SKIN_LOOK_FLUSH_AGE, SMS } from '../render/skinLook.js';
+import { SKIN_LOOK_COMMON, SKIN_LOOK_BODY, SKIN_LOOK_FACE, SMS } from '../render/skinLook.js';
 import { FACE_VERT, FACE_SHAPE_GLSL, BEARD_GLSL, FID, FC } from './faceRig.js';
 import { FX_N } from '../sim/faceSculpt.js';
 import { TC as TEETH_TC, TEETH_VERT_DECL, TEETH_FRAG, TEETH_FRAG_SURF } from './faceTeeth.js';
@@ -148,14 +148,12 @@ export function faceOf(seed = 1, L = {}) {
 }
 
 const HF = SC.P.H;
-const BL = FACE_RULES.blush;
 const SF = SKIN_RULES.spotFade;
 const BP = FACE_RULES.browPaint;
 const f = (v) => {
   const s = (+v).toFixed(6).replace(/0+$/, '');
   return s.endsWith('.') ? s + '0' : s;
 };
-const v3f = (a) => `vec3(${a.map(f).join(',')})`;
 const v3 = (a) => glslVec(a, 6);
 const HEAD = `const vec3 HO=${v3(HF.o)};const vec3 HX=${v3(HF.x)};const vec3 HY=${v3(HF.y)};const vec3 HZ=${v3(HF.z)};`;
 // (uFX: the face's sculpt, sim/faceSculpt.js faceUniforms: its eyes, mouth, teeth, brows and shape; one array, no
@@ -272,7 +270,9 @@ float browY(float ax){return .041+.004*uFX[8].x+.005*(1.-sq((ax-.033)/.024))-.00
 // (WP-AGESKIN3: a wrinkle's cross-section, the fold and its ridges, each line its own: operator/faceWrinkles.js)
 ${WRINKLE_FN}
 ${MK_FN}void skinSurf(vec3 p,bool face){
- vec3 t=lin(uSkin.a>0.?uSkin.rgb:vec3(.80,.58,.45));
+ // (WP-SKINTONE: his skin's colour from his pigments, the blood's map by region and his face's state in it: the vertex stage's,
+ // operator/skinA6.js A6_VERT, render/skinPigment.js; it was his tone's RGB, uSkin, with the flush's and blushing's tints over it)
+ vec3 t=vPig;
  sc=t*(.94+.1*vn(p*45.));
  sc=mix(sc,t*vec3(1.06,.88,.84),.3*smoothstep(.45,.75,fbm(p*120.)));
  sc*=.95+.06*vA(p,700.);
@@ -296,11 +296,7 @@ ${MK_FN}void skinSurf(vec3 p,bool face){
   sh-=.00008*po+.000028*ln;sr+=.16*po+.04*ln+.06*(1.-pa);sc*=1.-.08*po-.04*ln;}
  // (FEAT-455, WP-AGESKIN: the oil's base, the sheen broken at the 4 mm scale, the skin's own uneven colour: render/skinLook.js)
  ${SKIN_LOOK_COMMON}
- // (FEAT-347) blushing's neck and throat: below the jaw, front and sides (face.json blush.neck), body or head skin alike
- // (FEAT-352: the darker the skin, the less of it: face.json blush.dark, blushDarkK)
- float bdk=uFE.x>0.?mix(${f(BL.dark.k)},1.,smoothstep(${f(BL.dark.lum[0])},${f(BL.dark.lum[1])},dot(t,vec3(.2126,.7152,.0722)))):0.;
- if(uFE.x>0.){vec3 hn=headL(p);float nk=smoothstep(${f(BL.neck.y0)},${f(BL.neck.y0 + 0.04)},hn.y)*(1.-smoothstep(${f(BL.neck.y1 - 0.02)},${f(BL.neck.y1)},hn.y))*smoothstep(-.03,.02,hn.z)*(1.-smoothstep(.05,.075,abs(hn.x)));
-  sc=mix(sc,sc*${v3f(BL.tint)},${f(BL.amount * BL.neck.w)}*bdk*uFE.x*nk);}${NECK_CREASE_GLSL}
+ // (blushing's neck and throat: WP-SKINTONE, the blood's map's neck, in vPig)${NECK_CREASE_GLSL}
  // (FEAT-455: the elbows and knees rougher and darker, more with age; his age's creases across them: render/skinLook.js)
  ${SKIN_LOOK_BODY}
  vec3 h=headL(p);float ax=abs(h.x);
@@ -310,15 +306,9 @@ ${MK_FN}void skinSurf(vec3 p,bool face){
  // (FEAT-455, WP-AGESKIN: the face's regions, render/skinLook.js, src/files/rules/skinLook.json: the T-zone oily (the old T-zone
  // line's place), the cheeks, temples and ears dry, the skin under the eyes darker with his skin's age (kA); their red the flush's map)
  ${SKIN_LOOK_FACE}
- // (the flush of effort and heat over his own (uFM.z, faceAnim.js); pale with fear, grey in death (< 0))
- sc=mix(sc,t*vec3(1.04,.74,.7),.3*flush*clamp(.5+.5*uFace2.z+1.3*max(uFM.z,0.)${SKIN_LOOK_FLUSH_AGE},0.,2.2));
- // (FEAT-455: the per-pixel hash's speckle that was here gone: the skin's unevenness is render/skinLook.js's, WebGPU's too)
- if(uFM.z<0.)sc=mix(sc,vec3(dot(sc,vec3(.3,.5,.2)))*vec3(.98,1.,1.02),-.45*uFM.z);
- // (FEAT-347) blushing (uFE.x, faceAnim.js E[0]): the blood under the skin, the cheeks most, the ears, the nose; a multiply by the
- // haemoglobin's tint, so a dark skin shows less of it (face.json blush)
- if(uFE.x>0.){float bl=${f(BL.cheeks.w)}*e2(vec2(ax-${f(BL.cheeks.c[0])},h.y-(${f(BL.cheeks.c[1])}))/vec2(${f(BL.cheeks.r[0])},${f(BL.cheeks.r[1])}))*step(.03,h.z)
-   +${f(BL.nose)}*e2(vec2(h.x,h.y+.012)/vec2(.011,.02))*step(.085,h.z)+${f(BL.ears)}*smoothstep(.066,.08,ax);
-  sc=mix(sc,sc*${v3f(BL.tint)},${f(BL.amount)}*bdk*uFE.x*min(bl,1.));}${MK_BLUSH}
+ // (WP-SKINTONE: the flush of effort and heat, his seed's and his age's redness, pale with fear and the cold, blushing (uFE.x):
+ // the blood's map by region and state in his pigments' colour, vPig (operator/skinA6.js A6_VERT; skin.json pigment.map); the
+ // make-up's blush a paint over it)${MK_BLUSH}
  float by=browY(ax);
  float bth=.0032*(.75+.7*uFace2.x)*(1.-.6*smoothstep(.03,.058,ax))*(1.+.5*uFX[7].w);
  // (WP-BROWFIX2: soft at the inner end, browPaint.inner: a hard step there drew a square block at each brow's head)

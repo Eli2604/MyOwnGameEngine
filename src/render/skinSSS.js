@@ -4,6 +4,20 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import SKIN from '../files/rules/skin.json' with { type: 'json' };
 import { LIVE } from './quality.js';
 import { SSS_STATE } from '../operator/skinA6.js';
+import { deepRatio } from './skinPigment.js';
+
+/**
+ * (WP-SKINTONE) The kernel's strength by skin tone, per channel: the nearest figure's melanin's deep share over the reference tone's
+ * (render/skinPigment.js deepRatio, skin.json pigment.scatter; SSS_STATE.melanin: operator/rig.js updateFace), 1 when none. Both
+ * blurs take the middle + this × (the blur − the middle): a darker skin's red scattered less far.
+ */
+const KS = new Map();
+export function sssToneScale(mel = SSS_STATE.melanin) {
+  if (!Number.isFinite(mel)) return [1, 1, 1];
+  const k = Math.round(mel * 2000);
+  if (!KS.has(k)) KS.set(k, deepRatio(k / 2000));
+  return KS.get(k);
+}
 
 /**
  * Separable subsurface scattering (FEAT-341, AAA A6), written from the paper (Jimenez, Zsolnai, Jarabo et al.,
@@ -73,7 +87,7 @@ export function sssKernel(n, strength = S.strength, falloff = S.falloff, range =
 
 const FRAG = `#include <packing>
 uniform sampler2D tColor;uniform sampler2D tDepth;uniform vec2 uDir;uniform float uNear;uniform float uFar;uniform float uPx;uniform float uMaxPx;
-uniform float uFollow;uniform vec4 uK[${SSS_NMAX}];uniform int uN;uniform int uV;
+uniform float uFollow;uniform vec4 uK[${SSS_NMAX}];uniform int uN;uniform int uV;uniform vec3 uKs;
 varying vec2 vUv;
 // (WP-SKIN7) a skin pixel's colour less its specular share (across: the frame's alpha is -f; down: already without it)
 vec3 dif(vec4 s){return uV==0?s.rgb*(1.+s.a):s.rgb;}
@@ -94,7 +108,7 @@ void main(){
  c.rgb=sssOk(dif(c));float px=min(uPx/z,uMaxPx);vec3 sum=vec3(0.);
  for(int i=0;i<${SSS_NMAX};i++){if(i>=uN)break;vec4 k=uK[i];vec2 uv=vUv+uDir*(k.w*px);vec4 s=texture2D(tColor,uv);float zs=skinZ(uv,s);s.rgb=sssOk(dif(s));
   vec3 sc=zs>0.?mix(s.rgb,c.rgb,clamp(abs(zs-z)/uFollow,0.,1.)):c.rgb;sum+=k.rgb*sc;}
- gl_FragColor=vec4(sum,uV==1?1.:z);}`;
+ gl_FragColor=vec4(c.rgb+uKs*(sum-c.rgb),uV==1?1.:z);}`;
 const VERT = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
 
 export class SkinSSSPass extends Pass {
@@ -116,6 +130,7 @@ export class SkinSSSPass extends Pass {
         uK: { value: Array.from({ length: SSS_NMAX }, () => new THREE.Vector4()) },
         uN: { value: 0 },
         uV: { value: 0 },
+        uKs: { value: new THREE.Vector3(1, 1, 1) },
       },
       vertexShader: VERT,
       fragmentShader: FRAG,
@@ -168,6 +183,7 @@ export class SkinSSSPass extends Pass {
       U.uN.value = this.n = n;
     }
     const range = n > 20 ? 3 : 2;
+    U.uKs.value.fromArray(sssToneScale());
     U.uNear.value = cam.near;
     U.uFar.value = cam.far;
     // (pixels a mm of skin at 1 m: the frame's height over the view's height there)

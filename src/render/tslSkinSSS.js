@@ -1,8 +1,9 @@
 import { RenderPipeline } from 'three/webgpu';
+import { Vector3 } from 'three';
 import { Fn, If, float, vec2, vec3, vec4, uniform, screenUV, screenSize, property, rtt, perspectiveDepthToViewZ, select, clamp, min, abs, mix, step, mrt, output, pass, renderOutput } from 'three/tsl';
 import SKIN from '../files/rules/skin.json' with { type: 'json' };
 import { LIVE } from './quality.js';
-import { sssKernel, SSS_NMAX, SSS_CLAMP } from './skinSSS.js';
+import { sssKernel, SSS_NMAX, SSS_CLAMP, sssToneScale } from './skinSSS.js';
 
 /**
  * The skin's separable SSS on the WebGPU path (WP-SKIN8, AAA-2; docs/engine/people/hair-and-faces.md "The SSS on WebGPU"):
@@ -65,6 +66,8 @@ export function skinSSSNode(color, depth, spec, cam, n, { texture = false } = {}
   // (pixels a mm of skin at 1 m, per pixel of the frame's height: × screenSize.y in the shader)
   const pxMm = uniform(0.0005).onRenderUpdate(() => (0.001 * (cam.camera?.projectionMatrix?.elements?.[5] ?? 1)) / 2);
   const maxPx = S.maxPx / (range * S.width);
+  // (WP-SKINTONE: the kernel's strength by the nearest figure's skin tone, as skinSSS.js uKs: the middle + this × (the blur − the middle))
+  const ks = uniform(new Vector3(1, 1, 1)).onRenderUpdate(() => ks.value.fromArray(sssToneScale()));
   // prep: the diffuse and the skin's depth, one tap a pixel
   const prep = rtt(
     Fn(() => {
@@ -95,7 +98,7 @@ export function skinSSSNode(color, depth, spec, cam, n, { texture = false } = {}
           const sc = select(s.a.greaterThan(0), mix(s.rgb, m.rgb, clamp(abs(s.a.sub(z)).div(S.follow), 0.0, 1.0)), m.rgb);
           sum.addAssign(w.mul(sc));
         }
-        out.assign(vec4(sum, z));
+        out.assign(vec4(m.rgb.add(ks.mul(sum.sub(m.rgb))), z));
       });
       return out;
     })();

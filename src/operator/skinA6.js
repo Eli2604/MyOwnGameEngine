@@ -24,6 +24,7 @@
  *   vertexCurvature(pos, nrm, idx)    → |mean curvature| a vertex (1/m)
  *   bakeCurvature(pos, nrm, idx)      → the same smoothed once over the neighbours and clamped to the table's
  *   bakeThin(pos, nrm, ids)           → each vertex's thinness 0..1 for the light through it (WP-SKIN7: ears, nostrils)
+ *   bakeThinRay(pos, nrm, idx, ids)   → the same by rays on the triangles (WP-SKINTONE; finer on the ears' rims, the lids, the lips; too slow at load)
  *   bakeSkin(pos, nrm, idx, ids)      → aCurv: (curvature, thinness) a vertex (the ICT head, his own meshes: rig.js)
  *   skinTier(ladder, sssOn)           → [skinShade, eyeShade, mask on, the detail map's octaves] (uA6)
  *   skinDetailMap()                   → { texture, ready, promise, url }: the micro-detail map, loaded once (the displacement may reuse it)
@@ -35,6 +36,7 @@ import * as THREE from 'three';
 import SKIN from '../files/rules/skin.json' with { type: 'json' };
 import { LIVE } from '../render/quality.js';
 import { eyeUniforms, EYE_UNIFORM_NAMES, EYE_VERT_DECL, EYE_FRAG_DECL, EYE_FRAG_FN, EYE_SPLICES, EYE_MH } from './eyeShade.js';
+import { pigmentTexture, pigmentUniform, HB_MAP_ROWS, HB_MAP_N, PIGMENT, melStep, scatterProfile } from '../render/skinPigment.js';
 
 export const SKIN_RULES = SKIN;
 
@@ -85,11 +87,16 @@ export function preIntegratedTable(R = SKIN.preIntegrated, G = SKIN.profile.gaus
   return out;
 }
 
-let PRE_TEX = null;
-/** The table as a texture (RGBA8, linear, clamped; made once, shared by every operator material). */
-export function preIntTexture() {
-  if (PRE_TEX) return PRE_TEX;
-  const R = SKIN.preIntegrated, T = preIntegratedTable(R), d = new Uint8Array(R.width * R.height * 4);
+const PRE_TEX = new Map();
+/**
+ * The table as a texture (RGBA8, linear, clamped). WP-SKINTONE: one per melanin step (render/skinPigment.js melStep, scatterProfile:
+ * a darker skin's profile scatters its red less far; skin.json pigment.scatter), each made once and shared by the figures of that
+ * step (his own uPreInt: operator/rig.js setLooks); mel undefined: the profile as written (skin.json profile).
+ */
+export function preIntTexture(mel) {
+  const st = Number.isFinite(mel) ? melStep(mel) : null, key = st ? st.k : -1;
+  if (PRE_TEX.has(key)) return PRE_TEX.get(key);
+  const R = SKIN.preIntegrated, T = preIntegratedTable(R, st ? scatterProfile(st.mel) : SKIN.profile.gaussians), d = new Uint8Array(R.width * R.height * 4);
   for (let i = 0; i < R.width * R.height; i++) {
     for (let c = 0; c < 3; c++) d[i * 4 + c] = Math.round(Math.min(1, Math.max(0, T[i * 3 + c])) * 255);
     d[i * 4 + 3] = 255;
@@ -99,9 +106,10 @@ export function preIntTexture() {
   t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
   t.generateMipmaps = false;
   t.colorSpace = THREE.NoColorSpace;
-  t.name = 'skin:preIntegrated';
+  t.name = 'skin:preIntegrated' + (st ? ':' + st.k : '');
   t.needsUpdate = true;
-  return (PRE_TEX = t);
+  PRE_TEX.set(key, t);
+  return t;
 }
 
 /* ---------- curvature from the mesh ---------- */
@@ -150,7 +158,8 @@ export function bakeCurvature(pos, nrm, idx, R = SKIN.preIntegrated) {
  * nostril's inside), of the same part (ids: the eyes, lashes and teeth behind the lids and lips do not count), at most thin[1] m; → 1 at thin[0] or less, 0 at thin[1] or more (nothing found: 0). A grid of
  * cells thin[1] wide, 27 looked at a vertex.
  */
-export function bakeThin(pos, nrm, ids = null, T = SKIN.transmission) {
+export function bakeThin(pos, nrm, ids = null, T = SKIN.transmission, idx = null) {
+  if (idx) return bakeThinRay(pos, nrm, idx, ids, T);
   const n = pos.length / 3, h = T.thin[1], out = new Float32Array(n);
   const key = (x, y, z) => (x & 1023) | ((y & 1023) << 10) | ((z & 1023) << 20);
   const cells = new Map();
@@ -189,7 +198,85 @@ export function bakeThin(pos, nrm, ids = null, T = SKIN.transmission) {
   return out;
 }
 
-/** The skin's per-vertex attribute (aCurv, 2 a vertex): the baked curvature (bakeCurvature) and thinness (bakeThin; ids each vertex's part). */
+/**
+ * (WP-SKINTONE) Each vertex's thinness from the mesh's triangles: its thickness the nearest hit of a ray from it straight in (against its
+ * normal) on a triangle of the same part (ids) whose vertices' normals face the other way (skin.json transmission facing), within
+ * thin[1] m; → the weight as bakeThin's (1 at thin[0] or less, 0 at thin[1] or more, nothing hit 0). The rays see the ear's back and the
+ * nostril's and lid's other face between the vertices, where the vertex search (bakeThin without idx) found the nearest vertex in a
+ * cone, a little thicker or nothing on the ear's rim, the lids' and the lips' edges. A grid of cells thin[1] wide by the triangles'
+ * middles, 27 looked at a vertex; the triangles about it skipped. only: the vertices to cast from (> 0: bakeSkin's, those the vertex
+ * search found thin, the rest 0; one whose ray hits nothing keeps only's value): the rays on the whole head took ~3 s here (the vertex
+ * search ~0.9 s), on the vertices the vertex search finds thin ~2 s more (most of the head's are, the eyes and mouth behind it):
+ * not used at load (bakeSkin), for an offline bake.
+ */
+export function bakeThinRay(pos, nrm, idx, ids = null, T = SKIN.transmission, only = null) {
+  const n = pos.length / 3, h = T.thin[1], [t0, t1] = T.thin, out = new Float32Array(n), nt = (idx.length / 3) | 0;
+  const key = (x, y, z) => (x & 1023) | ((y & 1023) << 10) | ((z & 1023) << 20);
+  const cells = new Map(), fn = new Float32Array(nt * 3);
+  for (let t = 0; t < nt; t++) {
+    const a = idx[t * 3], b = idx[t * 3 + 1], c = idx[t * 3 + 2];
+    let x = nrm[a * 3] + nrm[b * 3] + nrm[c * 3], y = nrm[a * 3 + 1] + nrm[b * 3 + 1] + nrm[c * 3 + 1], z = nrm[a * 3 + 2] + nrm[b * 3 + 2] + nrm[c * 3 + 2];
+    const l = Math.hypot(x, y, z) || 1;
+    (fn[t * 3] = x / l), (fn[t * 3 + 1] = y / l), (fn[t * 3 + 2] = z / l);
+    const k = key(Math.floor((pos[a * 3] + pos[b * 3] + pos[c * 3]) / (3 * h)), Math.floor((pos[a * 3 + 1] + pos[b * 3 + 1] + pos[c * 3 + 1]) / (3 * h)), Math.floor((pos[a * 3 + 2] + pos[b * 3 + 2] + pos[c * 3 + 2]) / (3 * h)));
+    let L = cells.get(k);
+    if (!L) cells.set(k, (L = []));
+    L.push(t);
+  }
+  // (vertex by vertex within its cell: the 27 cells' triangles gathered once a cell; a triangle's plane passed or too far skipped
+  // before the full test)
+  const vc = new Map();
+  for (let i = 0; i < n; i++) {
+    if (only && !(only[i] > 0)) continue;
+    const k = key(Math.floor(pos[i * 3] / h), Math.floor(pos[i * 3 + 1] / h), Math.floor(pos[i * 3 + 2] / h));
+    let L = vc.get(k);
+    if (!L) vc.set(k, (L = []));
+    L.push(i);
+  }
+  const near = [];
+  for (const own of vc.values()) {
+    const i0 = own[0], cx = Math.floor(pos[i0 * 3] / h), cy = Math.floor(pos[i0 * 3 + 1] / h), cz = Math.floor(pos[i0 * 3 + 2] / h);
+    near.length = 0;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
+      const L = cells.get(key(cx + a, cy + b, cz + c));
+      if (L) for (let q = 0; q < L.length; q++) near.push(L[q]);
+    }
+  for (const i of own) {
+    const px = pos[i * 3], py = pos[i * 3 + 1], pz = pos[i * 3 + 2], dx = -nrm[i * 3], dy = -nrm[i * 3 + 1], dz = -nrm[i * 3 + 2];
+    const part = ids ? Math.round(ids[i]) : 0;
+    let best = h;
+    for (let q = 0; q < near.length; q++) {
+      const t = near[q], A = idx[t * 3];
+      const fd = -(dx * fn[t * 3] + dy * fn[t * 3 + 1] + dz * fn[t * 3 + 2]);
+      if (fd > T.facing) continue;
+      // (the plane through A along the triangle's normal: behind the vertex or past the best, skipped)
+      const pl = ((pos[A * 3] - px) * fn[t * 3] + (pos[A * 3 + 1] - py) * fn[t * 3 + 1] + (pos[A * 3 + 2] - pz) * fn[t * 3 + 2]) / -fd;
+      if (!(pl > 0 && pl < best * 1.5)) continue;
+      const B = idx[t * 3 + 1], C = idx[t * 3 + 2];
+      if (A === i || B === i || C === i || (ids && Math.round(ids[A]) !== part)) continue;
+      // (Möller and Trumbore 1997: the ray o + s d against the triangle A B C)
+      const ax = pos[A * 3], ay = pos[A * 3 + 1], az = pos[A * 3 + 2];
+      const e1x = pos[B * 3] - ax, e1y = pos[B * 3 + 1] - ay, e1z = pos[B * 3 + 2] - az, e2x = pos[C * 3] - ax, e2y = pos[C * 3 + 1] - ay, e2z = pos[C * 3 + 2] - az;
+      const qx = dy * e2z - dz * e2y, qy = dz * e2x - dx * e2z, qz = dx * e2y - dy * e2x, det = e1x * qx + e1y * qy + e1z * qz;
+      if (Math.abs(det) < 1e-14) continue;
+      const inv = 1 / det, sx = px - ax, sy = py - ay, sz = pz - az, u = (sx * qx + sy * qy + sz * qz) * inv;
+      if (u < 0 || u > 1) continue;
+      const rx = sy * e1z - sz * e1y, ry = sz * e1x - sx * e1z, rz = sx * e1y - sy * e1x, v = (dx * rx + dy * ry + dz * rz) * inv;
+      if (v < 0 || u + v > 1) continue;
+      const s = (e2x * rx + e2y * ry + e2z * rz) * inv;
+      if (s > 1e-5 && s < best) best = s;
+    }
+    out[i] = best >= h ? (only ? only[i] : 0) : 1 - Math.min(1, Math.max(0, (best - t0) / (t1 - t0)));
+  }
+  }
+  return out;
+}
+
+/**
+ * The skin's per-vertex attribute (aCurv, 2 a vertex): the baked curvature (bakeCurvature) and thinness (bakeThin; ids each vertex's
+ * part). (WP-SKINTONE: bakeThinRay measures it by rays on the triangles, but on the ICT head at load it cost ~2-3 s more on the lead's
+ * laptop, the vertex search ~1 s: not cheap enough for every head built; left for an offline bake.)
+ */
 export function bakeSkin(pos, nrm, idx, ids = null) {
   const c = bakeCurvature(pos, nrm, idx), t = bakeThin(pos, nrm, ids), n = c.length, out = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) (out[i * 2] = c[i]), (out[i * 2 + 1] = t[i]);
@@ -259,8 +346,11 @@ export function skinTier(L = LIVE.figureLadder, sssOn = false, o = new THREE.Vec
   const sh = L?.skinShade ?? 0;
   return o.set(sh, L?.eyeShade ?? 0, sssOn && (L?.sss ?? 0) > 0 ? 1 : 0, mapOn && sh > 2.5 ? ((L?.sss ?? 0) > 0 ? 2 : 1) : 0);
 }
-/** Whether render/skinSSS.js's pass is in the chain and on (it sets this each frame it runs). */
-export const SSS_STATE = { active: false };
+/**
+ * Whether render/skinSSS.js's pass is in the chain and on (it sets this each frame it runs); WP-SKINTONE: the nearest figure's melanin
+ * (operator/rig.js updateFace: near, nearD its distance), the screen kernel's strength by it (render/skinPigment.js deepRatio).
+ */
+export const SSS_STATE = { active: false, melanin: null, near: null, nearD: Infinity };
 const A6V = new THREE.Vector4();
 let a6L, a6S, a6M;
 /** uA6, shared by every operator material: read from the tier (LIVE.figureLadder) and the pass when three uploads it. */
@@ -272,15 +362,20 @@ export const A6_UNIFORM = {
   },
   set value(v) {}, // (three's clone writes it: ignored, the tier decides)
 };
-const PRE_UNIFORM = { value: null }, DETAIL_UNIFORM = { value: null };
-/** The A6 uniforms of one material: uA6, the table and the detail map shared, uWrk its own (the wrinkles' expression per side, faceWrinkles.js foldWeights: rig.js updateFace writes it). */
+const DETAIL_UNIFORM = { value: null }, PIG_UNIFORM = { value: null }, HBM_UNIFORM = { value: HB_MAP_ROWS };
+/**
+ * The A6 uniforms of one material: uA6, the detail map, the pigment table (uPig) and the blood's map (uHbM) shared; uWrk its own (the
+ * wrinkles' expression per side, faceWrinkles.js foldWeights: rig.js updateFace writes it); WP-SKINTONE: his pigments (uHb: five vec4,
+ * render/skinPigment.js pigmentUniform; medium until his looks say, rig.js setLooks; the states rig.js updateFace) and his
+ * pre-integrated table (uPreInt: his melanin's step), his own (his ICT head's material shares them: shader.js makeOperatorHeadMaterial).
+ */
 export function a6Uniforms() {
-  PRE_UNIFORM.value ??= preIntTexture();
   DETAIL_UNIFORM.value ??= skinDetailMap().texture;
+  PIG_UNIFORM.value ??= pigmentTexture();
   // (FEAT-348: the eyes' own, operator/eyeShade.js: uEyA, uEyP the figure's, uEyeEnv shared)
-  return { uA6: A6_UNIFORM, uPreInt: PRE_UNIFORM, uSkD: DETAIL_UNIFORM, uWrk: { value: new Float32Array(12) }, ...eyeUniforms() };
+  return { uA6: A6_UNIFORM, uPreInt: { value: preIntTexture(PIGMENT.tones.medium.mel) }, uSkD: DETAIL_UNIFORM, uWrk: { value: new Float32Array(12) }, uPig: PIG_UNIFORM, uHbM: HBM_UNIFORM, uHb: { value: pigmentUniform('medium') }, ...eyeUniforms() };
 }
-export const A6_UNIFORM_NAMES = ['uA6', 'uPreInt', 'uSkD', 'uWrk', ...EYE_UNIFORM_NAMES];
+export const A6_UNIFORM_NAMES = ['uA6', 'uPreInt', 'uSkD', 'uWrk', 'uPig', 'uHbM', 'uHb', ...EYE_UNIFORM_NAMES];
 
 /* ---------- GLSL ---------- */
 
@@ -298,14 +393,30 @@ const v2 = (a) => `vec2(${f(a[0])},${f(a[1])})`;
  * vCurv.x the pre-integrated table's row for it, worked out here (a6CurvRow, smooth across a triangle: the bake is within
  * 0.5..cMax already) and not again in each light's a6PreInt; A6_CURV0 the fallback's row (a mesh without it).
  */
-export const a6CurvRow = (c) => `clamp((${c}>0.?${c}:${f(P.fallback)})/${f(P.cMax)},0.,1.)*${f((P.height - 1) / P.height)}+${f(0.5 / P.height)}`;
+export const a6CurvRow = (c, floor = '0.') => `clamp(max(${c}>0.?${c}:${f(P.fallback)},${floor})/${f(P.cMax)},0.,1.)*${f((P.height - 1) / P.height)}+${f(0.5 / P.height)}`;
 export const A6_CURV0 = f(Math.min(1, Math.max(0, P.fallback / P.cMax)) * ((P.height - 1) / P.height) + 0.5 / P.height);
 // (WP-SKINMAPS: vNr the normal at rest, the bind pose's: the detail map's three projections blended by it)
-export const A6_VERT_DECL = 'attribute vec2 aCurv;varying vec2 vCurv;varying vec3 vNr;' + EYE_VERT_DECL;
-export const A6_VERT = `vCurv=vec2(${a6CurvRow('aCurv.x')},aCurv.y);vNr=normal;`;
+// (WP-SKINTONE: vCurv's yzw the light through tinted by his pigments; vPig his skin's albedo from them; uHb his pigments, uHbM the
+// blood's map, uPig the pigment table (render/skinPigment.js); uA6 for the curvature's floor without the SSS pass, uSkL his skin's age)
+const PG = PIGMENT, PT = PG.table, GLB = PG.global;
+export const A6_VERT_DECL = `attribute vec2 aCurv;varying vec4 vCurv;varying vec3 vNr;varying vec3 vPig;uniform vec4 uA6;uniform vec4 uSkL;uniform vec4 uHb[5];uniform vec4 uHbM[${HB_MAP_N * 3}];uniform sampler2D uPig;` + EYE_VERT_DECL;
+/**
+ * (WP-SKINTONE, vertex) his skin's albedo from his pigments (render/skinPigment.js hbAt, albedoAt in JS): his blood (uHb[0].y) and the
+ * map's by region (head-local, |x| mirrored; uHbM: at rest, × blushing uFE.x, × the states uHb[2] (exert, cold, anger, fear), × his
+ * skin's age uSkL.z), × the states' whole-skin factors, the oxygenated block's share (uHb[0].z: down in the cold's regions, by fear and
+ * the cold; up by a flush's blood: arterial); the table read at his melanin's place (uHb[0].x) in both blocks, mixed, × the carotene's
+ * tint (uHb[1]). The light through (skin.json transmission path): the baked weight × his norm (uHb[4]) × exp(−his sigma (uHb[3]) × the
+ * thickness past thin[0], mm). The curvature at least preIntegrated.noSss without the SSS pass (uA6.z 0).
+ */
+const PIG_VERT = `vec3 hq=vObj-HO,hp=vec3(dot(hq,HX),dot(hq,HY),dot(hq,HZ));vec4 hS=uHb[2];float hb=uHb[0].y,hx=uHb[0].z,hf=0.;
+for(int i=0;i<${HB_MAP_N * 3};i+=3){vec4 A=uHbM[i],B=uHbM[i+1],C=uHbM[i+2];vec2 hd=(vec2(abs(hp.x),hp.y)-A.xy)/A.zw;float e=exp(-dot(hd,hd))*step(B.x,hp.z),fl=e*(B.z*uFE.x+B.w*hS.x+C.y*hS.z);hb+=e*(B.y+C.x*hS.y+C.z*uSkL.z)+fl;hf+=fl;hx-=e*C.w*hS.y;}
+hb*=(1.+${f(GLB.exert)}*hS.x+${f(GLB.anger)}*hS.z)*(1.-${f(GLB.cold)}*hS.y)*(1.-${f(GLB.fear)}*hS.w);hx+=(1.-hx)*${f(GLB.flushOxy)}*min(1.,hf/${f(GLB.flushRef)});hx=clamp(hx-${f(GLB.fearDeox)}*hS.w-${f(GLB.coldDeox)}*hS.y,0.,1.);
+float hv=clamp((hb-${f(PT.hb[0])})/${f(PT.hb[1] - PT.hb[0])},0.,1.)*${f((PT.h - 1) / (2 * PT.h))}+${f(0.5 / (2 * PT.h))};
+vPig=mix(textureLod(uPig,vec2(uHb[0].x,hv+.5),0.).rgb,textureLod(uPig,vec2(uHb[0].x,hv),0.).rgb,hx)*uHb[1].rgb;`;
+export const A6_VERT = `${PIG_VERT}vCurv=vec4(${a6CurvRow('aCurv.x', `uA6.z>.5?0.:${f(P.noSss ?? 0)}`)},aCurv.y*uHb[4].rgb*exp(-uHb[3].rgb*(1.-aCurv.y)*${f((TR.thin[1] - TR.thin[0]) * 1000)}));vNr=normal;`;
 
 /** (fragment, the common section) its uniforms and globals: a6N the view normal (set in main before surf), sSpO the reflections' occlusion. */
-export const A6_FRAG_DECL = 'uniform vec4 uA6;uniform vec4 uWrk[3];uniform sampler2D uPreInt;uniform sampler2D uSkD;varying vec2 vCurv;varying vec3 vNr;vec3 a6N=vec3(0.,0.,1.);float sSpO=1.;' + EYE_FRAG_DECL;
+export const A6_FRAG_DECL = 'uniform vec4 uA6;uniform vec4 uWrk[3];uniform sampler2D uPreInt;uniform sampler2D uSkD;varying vec4 vCurv;varying vec3 vNr;varying vec3 vPig;vec3 a6N=vec3(0.,0.,1.);float sSpO=1.;' + EYE_FRAG_DECL;
 
 /** (fragment, before the garment's functions: vn, h31, aF, uOpN, sc, sr, sh in scope) the A6 functions. */
 export const A6_FRAG_FN = `
@@ -315,8 +426,9 @@ export const A6_FRAG_FN = `
 // (WP-GPUNECKHAIR: vCurv.x the table's row, from the vertex stage: A6_VERT)
 vec3 a6PreInt(float nl0,float nl){float k=${f((P.width - 1) / P.width)},o=${f(0.5 / P.width)};
  return vec3(textureLod(uPreInt,vec2(clamp(nl0*.5+.5,0.,1.)*k+o,vCurv.x),0.).r,textureLod(uPreInt,vec2(clamp(nl*.5+.5,0.,1.)*k+o,vCurv.x),0.).gb);}
-// (A6, WP-SKIN7) the light through the thin parts from behind (skin.json transmission; vCurv.y the baked thinness)
-vec3 a6Tr(vec3 L,vec3 N,vec3 V){return vCurv.y*pow(clamp(dot(V,-normalize(L+N*${f(TR.distortion)})),0.,1.),${f(TR.power)})*vec3(${TR.tint.map((v) => f(v * TR.scale)).join(',')});}
+// (A6, WP-SKIN7) the light through the thin parts from behind (skin.json transmission; WP-SKINTONE: vCurv.yzw the baked thinness's
+// weight tinted by his blood and melanin through that thickness, from the vertex stage: A6_VERT)
+vec3 a6Tr(vec3 L,vec3 N,vec3 V){return vCurv.yzw*pow(clamp(dot(V,-normalize(L+N*${f(TR.distortion)})),0.,1.),${f(TR.power)});}
 // (A6) a 3D cell pattern: the distance to the nearest of the jittered points of the 2x2x2 cells round p (0..~1)
 vec3 a6H3(vec3 p){return vec3(h31(p),h31(p+17.13),h31(p+31.71));}
 float a6Cell(vec3 p){vec3 i=floor(p),q=fract(p),o=step(.5,q)-1.;float d=8.;

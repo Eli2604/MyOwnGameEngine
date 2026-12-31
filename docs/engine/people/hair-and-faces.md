@@ -3590,6 +3590,9 @@ cause and its fix:
   and blue 12 % down at the cheeks' middle. face.json `blush` now `tint` (1.08, 0.66, 0.64) × `amount` 0.8 (about
   27 % on a light or medium skin) and `dark`: the amount × 0.45 on the darkest skins (their linear luminance up to 0.06)
   rising to × 1 at 0.4 (`garment.js blushMul`, the shader the same): a dark skin shows it, less (about 12 %).
+  (WP-SKINTONE: superseded. The blush is now blood in the pigment model, its colour from the table: see
+  [the skin's colour from its pigments](age-and-skin.md#the-skins-colour-from-its-pigments-wp-skintone-feat-477-point-7);
+  `blushMul` is kept as a helper but no longer drawn.)
 
 **Files:** `src/operator/ictHead.js` (`ictLashes`, `openEdge`), `public/examples/rigs/human.rig.json` (`lash.band`),
 `src/operator/hairGroom.js` (`ictShellDrop`), `src/render/skinSSS.js`, `src/files/rules/skin.json` (`sss.clamp`),
