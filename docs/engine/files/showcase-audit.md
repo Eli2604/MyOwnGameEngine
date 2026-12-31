@@ -608,9 +608,14 @@ list most of them; some are "left as code by choice" there (masts, radars, nets,
   render/villageDrawing.js only follows the voxels); the generator they were made from, render/villageHouse.js, left
   src/ and is read from git by tools/authoring/makeVillageHouses.mjs, which remakes them and holds them to it
   (`--check`; test/placeParts3.test.js: the stored layout to the bit, the drawing mesh by mesh).
-- **The next stages**, each a package: (4) the office's finishes (render/officeDress.js: the fixed trims and fittings; what is sized by the
-  voxel stays; S); (5) the camp's lit and moving things (render/campPower.js: the fixed housings as parts, the power,
-  lights and motion its own; S–M); (6) the trees' close-up growth (render/treeDetail.js: trees stay procedural by the
+- **Done on its branch: the office's fittings and the camp's housings** (stages 4 and 5, WP-PLACEPARTS4, round 476,
+  2026-12-31): render/officeDress.js's cills, coping, entrance, lab door frame, fume hood, architraves and doors' leaves
+  are `buildings/parts/office/office-<key>` (a file a parameter set, tools/authoring/makeOfficeParts.mjs), its tiles
+  (snapped to their voxels) and light panels its own; render/campPower.js's monitors, chair, map stand, lamp heads,
+  jammers' whips and lights and the park's status light are one kit, `buildings/parts/camp/kit`
+  (tools/authoring/makeCampParts.mjs), its arrangement the kit's drawing, the power, lights, rotor and cables its own
+  (the turbine, panels, drones and mast were files already). test/placeParts4.test.js: the same objects within 1 mm.
+- **The next stages**, each a package: (6) the trees' close-up growth (render/treeDetail.js: trees stay procedural by the
   user's decision, so only its fixed bark and branch kit, if any; S, or kept with that reason); (7) the frigate
   (render/frigate*.js: the hull's fixed fittings, guns, boats and deck furniture as parts; its sails' cloth, rigging
   under load, crew and damage its own; L, in two packages); (8) the docks and shipyard (render/docks.js,

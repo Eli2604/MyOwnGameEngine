@@ -4397,6 +4397,13 @@ export const CHECKS = {
         'Open `/?scenario=fantasy&zone=frigate&cam=44,11,23&look=48,9,13` (the harbour office by the docks), `/?scenario=spellHall&cam=25,5,14&look=31,3,5.5` and `/?scenario=tankDuel&cam=197,6,24&look=205,3,12` (the range\'s farmhouse): the same houses as before.',
         'Set fire to a house (its straw bed, or a wall): its parts char, glow and fall away into voxels as before.'],
       answer: 'Do the village houses look and burn exactly as they did?', state: 'waiting' },
+    // (the office's fittings and the camp's kit from their library parts: WP-PLACEPARTS4, round 476)
+    { wp: 'WP-PLACEPARTS4', title: 'The office\'s fittings and the drone camp\'s housings drawn from their library parts look as before', link: '/?scenario=officeMovie&zone=office&cam=24,5,40&look=27,3,24',
+      steps: ['Open the link at medium and at high: the office block\'s south front, the precast panels, the windows\' aluminium cills, the coping round the roof, the entrance\'s dark frame, two glazed doors with their pulls and the canopy over them; no error on the page.',
+        'Open `/?scenario=officeMovie&zone=office&cam=32.1,1.95,15.1&look=37.2,1.65,10.7` (inside the lab): the fume hood (white body, raised sash in its frame, the green airflow readout, the duct to the ceiling, the base cabinet\'s two doors), the light panels lit; and `cam=47,2,19&look=40.1,1.3,17.1` (the lab door\'s steel frame outside), `cam=20,14,26&look=34,7.5,13` (the roof: membrane, plant room, the air-conditioning units and vent stacks). Inside the offices the doors stand open against the walls in their white architraves.',
+        'Open `/?scenario=carrier&zone=camp&cam=37,6.2,41.6&look=34.8,5.4,41.4` (the command tent: six monitors with drone feeds on their stands, the operator\'s chair, the tactical map on its stand), `cam=29.5,6.5,37&look=25.5,5.5,40.5` (the two jammers\' whips and coloured lights, the radio mast), `cam=46,14,52&look=32,5,41` (the camp, the floodlight heads on their poles) and `cam=47,7.5,24&look=50.3,6,18.5` (the solar park\'s container with its green status light, the cable along the ground).',
+        'Open `/?project=campNight`: the floodlights lit; cut the camp\'s power (blow up the solar park or the turbine\'s cable): the floodlights go out first, then the screens go dark, as before.'],
+      answer: 'Do the office\'s fittings and the camp\'s monitors, chair, map, lamps, jammers and status light look and switch exactly as they did?', state: 'waiting' },
   ],
   // ---- the city's room pieces from their file (WP-CITYFILES1, round 470)
   'FEAT-489': [

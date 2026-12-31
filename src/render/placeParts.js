@@ -16,15 +16,26 @@ import { fileModel, fileModelNow } from './fileModels.js';
  *                                  follows the sim only, and says so)
  *   loadPlaceParts(id)           → a promise, when it is read
  *
+ * The office's fixed trims and fittings are such a file too (FEAT-491 stage 4, WP-PLACEPARTS4: render/officeDress.js,
+ * buildings/parts/office/office-<key>, made by tools/authoring/makeOfficeParts.mjs). The camp's fixed housings are one
+ * kit for every camp, turbine and solar park (stage 5: render/campPower.js, buildings/parts/camp/kit, made by
+ * tools/authoring/makeCampParts.mjs; its arrangement the entry's drawing), read through placeParts(CAMP_KIT) alike.
+ *
  * Asked for when a place is drawn, not when its module loads (not every scene has a castle): the scene's readiness
  * waits for them (render/fileShapes.js fileShapesSettled).
  */
 
 /** The file folder of the castle's places. */
 export const CASTLE_PARTS = 'buildings/parts/castle';
+/** The file folder of the office's places (render/officeDress.js). */
+export const OFFICE_PARTS = 'buildings/parts/office';
+/** The camp's kit: one file for every camp, turbine and solar park (render/campPower.js). */
+export const CAMP_KIT = 'buildings/parts/camp/kit';
+/** Each place's folder. */
+export const PLACE_DIR = { court: CASTLE_PARTS, hall: CASTLE_PARTS, office: OFFICE_PARTS };
 
 /** What a place's parameters say that its fixed drawing does not follow (the sim's own: a jet's rate, the bridge up). */
-export const PLACE_FREE = { court: ['spoutRate', 'raised', 'rate'], hall: [] };
+export const PLACE_FREE = { court: ['spoutRate', 'raised', 'rate'], hall: [], office: [] };
 
 /** The parameters a place's fixed drawing is made from, as one string (numbers to 1e-5 m: the same set read again alike). */
 export function drawnKey(place, params) {
@@ -42,7 +53,7 @@ function fnv(s) {
   return h.toString(16).padStart(8, '0');
 }
 
-export const placePartsId = (place, params) => `${CASTLE_PARTS}/${place}-${fnv(drawnKey(place, params))}`;
+export const placePartsId = (place, params) => `${PLACE_DIR[place] ?? CASTLE_PARTS}/${place}-${fnv(drawnKey(place, params))}`;
 
 const DRAWING = new Map(); // id → its entry's generator.drawing (null: none)
 const WAIT = new Map();
