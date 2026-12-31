@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import RULES from '../files/rules/taa.json' with { type: 'json' };
 import SSR_R from '../files/rules/ssr.json' with { type: 'json' };
 import { programSettled } from './gpuAdapter.js';
+import { floatAttributes } from './drawLayout.js';
 
 /**
  * The velocity target (FEAT-339, AAA roadmap A2; docs/engine/rendering/temporal-aa.md): every program drawn into the
@@ -63,6 +64,9 @@ import { programSettled } from './gpuAdapter.js';
  *                               into with the velocity while the SSR is on (render/ssr.js); ssrSkip(material) opts one out;
  *                               (WP-SSR2) its B and A the normal map's detail; ssrOwn(material) a blended surface with its
  *                               own trace (it clears the mask under it)
+ *   velocitySolo(m, makeTwin)   (WP-OPCOMPILE4) a large program (the figure's) drawn into the scene's target with its first
+ *                               output alone, its motion and material outputs by its twin (velocityTwin): ANGLE on D3D11
+ *                               compiled it again at its first draw with more, the page waiting (render/drawLayout.js)
  */
 
 export const VEL_R = RULES.reactive;
@@ -759,6 +763,46 @@ function applyDrawBuffers(renderer, target) {
   gl.drawBuffers(bufs);
 }
 
+// ---- a large program drawn with its first output alone, its motion by a twin (WP-OPCOMPILE4) ----
+
+/**
+ * (WP-OPCOMPILE4, FEAT-337) A material whose program is too large to be compiled twice: ANGLE on D3D11 links a program's
+ * pixel shader for its first output alone and compiles it again, synchronously, at its first draw with more (the velocity's
+ * and the SSR's outputs), the page waiting about as long as its compile took (the figure's near program, ~40 s in the
+ * pasture on a Radeon 780M; render/drawLayout.js). Marked solo, it is drawn into the scene's target with its first output
+ * only (draw buffers [0, NONE, …]: the set its link foresaw), and right after, over the same pixels, its twin draws the
+ * motion and material outputs alone (draw buffers [NONE, 1, 2]): makeTwin(material) → a material skinned and moved as it
+ * is (the same vertex stage) with a fragment that writes nothing else (operator/shader.js makeOperatorMotion; its depth
+ * test LEQUAL, no depth written). The twin is compiled in the background as any program (render/asyncCompile.js: nothing
+ * drawn for it till it is in, marked late for the loading screen): meanwhile the figure's pixels keep the motion of what
+ * was drawn under them. Its integer attributes are given as floats before its first draw (render/drawLayout.js
+ * floatAttributes: ANGLE's other first-draw compile, the vertex input's).
+ *   velocitySolo(material, makeTwin)   marks it (makeTwin kept in its userData: its siblings copied from it keep it too)
+ *   velocityTwin(material)             its twin (made once), or null
+ */
+export function velocitySolo(material, makeTwin) {
+  if (material?.userData && typeof makeTwin === 'function') material.userData.velSolo = makeTwin;
+  return material;
+}
+const soloOf = (m) => (typeof m?.userData?.velSolo === 'function' ? m.userData.velSolo : null);
+const TWINS = new WeakMap();
+export function velocityTwin(material) {
+  if (TWINS.has(material)) return TWINS.get(material);
+  const make = soloOf(material);
+  let twin = null;
+  try {
+    twin = make ? make(material) ?? null : null;
+  } catch (e) {
+    console.warn('[velocity] no motion twin for', material?.name, e?.message ?? e);
+  }
+  TWINS.set(material, twin);
+  if (twin) material.addEventListener?.('dispose', () => twin.dispose());
+  return twin;
+}
+// (the draw buffers by the outputs drawn: the rest NONE)
+const SOLO_OWN = [0], SOLO_TWIN = [1], SOLO_TWIN_MAT = [1, 2];
+const drawList = (gl, n, on) => Array.from({ length: n }, (_, i) => (on.includes(i) ? gl.COLOR_ATTACHMENT0 + i : gl.NONE));
+
 /**
  * The velocity on a WebGL2 renderer: the previous bones' binding, the hook on its context's
  * shaderSource (each program's vertex then its fragment, in that order, from three's WebGLProgram), its
@@ -814,6 +858,35 @@ export function installVelocity(renderer) {
     clear(color, depth, stencil);
     if (color) clearVelocity(renderer);
   };
+  // (WP-OPCOMPILE4: a solo material's draws, velocitySolo)
+  if (typeof renderer.renderBufferDirect === 'function') {
+    const rbd = renderer.renderBufferDirect;
+    renderer.renderBufferDirect = function (camera, scene, geometry, material, object, group) {
+      // (its geometry's integer attributes as floats before its first draw, the shadow pass's too: render/drawLayout.js)
+      if (soloOf(object?.material) || soloOf(material)) floatAttributes(geometry);
+      const make = soloOf(material);
+      const target = make ? this.getRenderTarget() : null;
+      if (!make || !writes || !isVelocityTarget(target)) return rbd.call(this, camera, scene, geometry, material, object, group);
+      const n = target.textures.length;
+      // its own draw: its first output alone (the set its link foresaw: no second compile of its pixel shader here)
+      gl.drawBuffers(drawList(gl, n, SOLO_OWN));
+      try {
+        rbd.call(this, camera, scene, geometry, material, object, group);
+      } finally {
+        applyDrawBuffers(this, target);
+      }
+      // its motion and material outputs by its twin, over the same pixels (through the background compile's gate: drawn
+      // once its program is in, nothing meanwhile)
+      const twin = velocityTwin(material);
+      if (!twin) return;
+      gl.drawBuffers(drawList(gl, n, matWrites ? SOLO_TWIN_MAT : SOLO_TWIN));
+      try {
+        this.renderBufferDirect(camera, scene, geometry, twin, object, group);
+      } finally {
+        applyDrawBuffers(this, target);
+      }
+    };
+  }
   installed = renderer;
   renderer.velocityOn = true;
   try {
