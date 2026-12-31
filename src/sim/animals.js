@@ -1,4 +1,4 @@
-import { SPECIES, footOfSpecies } from '../models/animal.js';
+import { SPECIES, footOfSpecies } from '../files/creatures.js';
 import { voiceOf, vocalState } from '../audio/voice.js';
 import { emitSound } from '../ai/perception.js';
 import { MAT } from './materials.js';
@@ -30,7 +30,7 @@ import { perchSpot, downSpot, flutterLeap, flutterAt, floatY, PERCH_HOP, BIRD_SW
 const SLEEP_ANIM = { feline: 'lie', ungulate: 'lie', fox: 'lie', snake: 'coil', bird: 'stand', rabbit: 'freeze', mouse: 'freeze', squirrel: 'stand' };
 
 /**
- * Animals (models/animal.js): cats and their kin (a house cat, a tiger, a leopard, a lion),
+ * Animals (library/models/animal.json): cats and their kin (a house cat, a tiger, a leopard, a lion),
  * squirrels and rabbits, each with its senses, its fears and its day; drawn by render/animals.js.
  *
  *  - Their day: wandering in their range round home, grazing (a rabbit, nose in the grass), eating

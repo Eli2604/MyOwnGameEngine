@@ -116,7 +116,7 @@ export function carSeats(S) {
 
 /** A car of the world (or of a test: no world): its dynamics, seats, the voxels it is made of (owner). */
 export function newCar(params = {}, { x = 0, y = 0, z = 0, yaw = 0, owner = -1, id, suv = false, kind = null } = {}) {
-  // (the luxury SUV: its own dynamics, per wheel: sim/suvDynamics.js; models/suv.js. A tank: its
+  // (the luxury SUV: its own dynamics, per wheel: sim/suvDynamics.js; library/models/suv.json. A tank: its
   // tracks, sim/tankDynamics.js; a rocket truck: a 6×6 truck with its launcher pod, sim/launchers.js)
   const tank = kind === 'tank', rocket = kind === 'rocketTruck';
   // (two wheels: sim/bikeDynamics.js; the model's own kind param says which)

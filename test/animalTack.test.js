@@ -69,8 +69,8 @@ test('FEAT-461: a placed creature\'s kit words to gear and back', () => {
 });
 
 test('FEAT-461: placed dogs and horses carry their tack; a tied one its post', async () => {
-  const dog = (await import('../src/models/dog.js')).default;
-  const animal = (await import('../src/models/animal.js')).default;
+  const dog = (await import('../src/models/fileModel.js')).fileModel('dog');
+  const animal = (await import('../src/models/fileModel.js')).fileModel('animal');
   const d = dog.build({ breed: 'husky', size: 1, kit: 'collar, leash', lead: 'post' });
   assert.deepEqual(d.dogs[0].gear.tack, ['collar', 'leash']);
   assert.ok(Math.abs(d.dogs[0].tackS - 0.56 / 0.62) < 1e-9, 'its scale: its withers over the figure\'s');

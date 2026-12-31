@@ -106,7 +106,7 @@ added (ai/archetypes.js `ARCHETYPES`, `SCULPTS`; each a sculpt with its own buil
 (*Deployed as*). In the Rig: the **Skills** tab's *Deployed as* (kit, outfit and preset skill tree).
 
 **Files:** `src/ai/archetypes.js` (archetypes, `archetypeOf`, `archetypeKit`), `src/operator/rig.js`
-(`setOutfit`, `greatHelmGeometry`), `src/models/squad.js` (team and per-man archetype)
+(`setOutfit`, `greatHelmGeometry`), `public/library/models/squad.json` (`src/ai/squadMen.js`) (team and per-man archetype)
 
 History: [PLAN1 §3b Archetypes](../../plans/history/PLAN1.md#3b-archetypes-l-for-the-first-visual-pass-content-can-grow-afterwards)
 
@@ -273,7 +273,7 @@ Drawing:
 - Far off and in crowds the cheap path is kept: painted clothes, the outfit's pieces, the stand-ins.
 
 **Files:** `src/ai/archetypes.js` (`SCULPTS`, `sculptKeyOf`, `sculptOf`, `sculptedLooks`, `sculptBody`),
-`src/models/squad.js`, `src/operator/clothFigure.js`, `src/operator/hairGroom.js`
+`public/library/models/squad.json` (`src/ai/squadMen.js`), `src/operator/clothFigure.js`, `src/operator/hairGroom.js`
 
 **Limits:** plate armour (a knight's helm and breastplate, a samurai's dō) is still the outfit's pieces on the
 bones, not sculpted or draped. A sculpt's first drape takes seconds on the main thread (sim/clothDrape.js; cached

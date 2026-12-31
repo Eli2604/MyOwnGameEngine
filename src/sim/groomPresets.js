@@ -17,7 +17,7 @@
  *   coatEntryId(species)                         the creature's entry its coats are in (to save one there)
  *   featherTractsOf(species)                     a bird's feather tracts in its entry (FEAT-334: sim/featherCoat.js)
  *
- * A preset not kept is not drawn on the world's animals: the coat shaders (render/animals.js, models/animal.js
+ * A preset not kept is not drawn on the world's animals: the coat shaders (render/animals.js, library/models/animal.json
  * COATS) draw markings of their own that the groom's patterns (spots, stripes, brindle, saddle, tipped) only come
  * near; a preset is drawn once it is chosen and kept.
  */

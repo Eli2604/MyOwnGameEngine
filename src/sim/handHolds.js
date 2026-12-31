@@ -6,7 +6,7 @@ import { touchHand, findLean } from './handContacts.js';
  *
  * A hand hold is a part of an object or a scene that offers a hand somewhere to rest, tagged in its data (a library
  * object's entry.json `holds`, in the object's frame; a ship's layout, ai/crews/crew.js frigateHolds), put in the world
- * as the object is placed (models/imported.js, models/voxelizer.js: w.handHolds):
+ * as the object is placed (library/models/imported.json, models/voxelizer.js: w.handHolds):
  *
  *   { kind: 'rail' | 'bar' | 'table' | 'wall', a: [x, y, z], b: [x, y, z], n?: [x, y, z], out?: [x, y, z] }
  *       a line along it (a railing's top, a counter's or a table's near edge, a wall's face at its foot), n the

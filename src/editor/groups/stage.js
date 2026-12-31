@@ -47,7 +47,7 @@ import { EnemyRenderer } from '../../render/enemies.js';
 import { DogRenderer } from '../../render/dogs.js';
 import { AnimalRenderer } from '../../render/animals.js';
 import { ApeRenderer } from '../../render/apes.js';
-import { SEA_SPECIES } from '../../models/seaLife.js';
+import { SEA_SPECIES } from '../../files/creatures.js';
 import { DOCK_CSS, DOCK_CSS_FOLD, DOCK_CSS_FOLD_R, RIG_LAYOUT } from '../../rig/layout.js';
 import { stageOrbit, frameBetweenDocks } from '../../render/stageControls.js';
 import { placeMembers } from '../../ai/groups.js';

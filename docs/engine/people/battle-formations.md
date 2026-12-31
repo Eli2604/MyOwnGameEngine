@@ -147,8 +147,8 @@ ai/formations.js `DRILLS`, `ORDERS`, `SHIELDS`, `MISSILES`, `drillSlots`, `newFo
 `horseAtPikes`, `circleGoal`, `bowShot`, `stepHorseArchers`, `drillSkill`, `placeBySkill`; sim/formations.js
 `stepFormations`, `drillHit`, `loose`, `FORMATION_COST`.
 
-**Files:** `src/ai/formations.js` (pure drill logic), `src/sim/formations.js` (on the world), `src/models/formation.js`,
-`src/models/agentGroup.js`, `src/ai/groups.js`, `src/ai/groupBehaviour.js`, `src/operator/rig.js` (clips, outfits).
+**Files:** `src/ai/formations.js` (pure drill logic), `src/sim/formations.js` (on the world), `public/library/models/formation.json` (`src/ai/drillMen.js`),
+`src/models/groupExpand.js` (`public/library/models/agentGroup.json`), `src/ai/groups.js`, `src/ai/groupBehaviour.js`, `src/operator/rig.js` (clips, outfits).
 
 ## Limits
 

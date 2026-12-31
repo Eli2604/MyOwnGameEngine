@@ -2618,7 +2618,7 @@ agent's file) set in the Rig's 😀 Face tab or by an agent, with a good default
 `src/files/rules/makeup.json` (`brush`), `src/sim/faceMakeup.js` (`brushFace`, the marks' `z`), `src/operator/faceMakeup.js`
 (`snapSpots`), `src/rig/headBrush.js`, `src/rig/facePanel.js`, `src/rig/sculptPanel.js`, `src/rig/faceTest.js`,
 `src/files/rules/faceTest.json`, `src/rig/stage.js`, `src/rig/groomPanel.js`, `src/rig/bodyDesignPanel.js`,
-`src/rig/rigReferences.js`, `src/models/portrait.js`, `src/editor/assistantStudio.js` (`lookAt`), `src/editor/assistantTools.js`.
+`src/rig/rigReferences.js`, `public/library/models/portrait.json` (`src/sim/portrait.js`), `src/editor/assistantStudio.js` (`lookAt`), `src/editor/assistantTools.js`.
 **Tests:** test/headEdit.test.js, test/assistant.test.js (`lookAt`).
 
 ### The editor as the face lab (FEAT-360)
@@ -3962,6 +3962,6 @@ touched: `src/render/nodePost.js` (the `sss` step, `passPlan`), `src/render/tslM
 `figureLadder` in render/quality.js.
 **Files:** `src/render/people.js` (`RUNG`, the ladder), `src/operator/faceAnim.js` (expressions, life, gaze, voice),
 `src/operator/garment.js` (skin, tears, goosebumps in the fragment shader), `src/sim/bodyWeather.js` (`heat`,
-`chillOf`), `src/operator/kitGear.js` (`wearJewellery`), `src/models/portrait.js` (the sitter).
+`chillOf`), `src/operator/kitGear.js` (`wearJewellery`), `public/library/models/portrait.json` (`src/sim/portrait.js`) (the sitter).
 History: [PLAN3 phase ET](../../plans/history/plan3-eo-ez.md#phase-et--one-ladder-for-a-human-faces-that-live-goosebumps-the-first-person-hands),
 [PLAN3 phase EN](../../plans/history/plan3-ea-en.md#phase-en--a-voice-of-his-or-her-own)

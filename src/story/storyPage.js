@@ -846,7 +846,7 @@ export function mountStory(root, o = {}) {
         field('Its members', select([['seen', 'alerted (they have seen you; kept from old stories)'], ...Object.entries(AGENT_STATES)], e.when.state ?? 'down', (v) => (e.when.state = v)));
         field('How many (empty: all)', text(e.when.count ?? '', (v) => (+v > 0 ? (e.when.count = +v) : delete e.when.count)));
       } else if (kind === 'object') {
-        // (by its name: the objects of the 📦 Objects library placed in the scene, models/imported.js)
+        // (by its name: the objects of the 📦 Objects library placed in the scene, library/models/imported.json)
         const names = [...new Set(libraryEntries().map((q) => q.name))].sort().map((n) => [n, n]);
         if (e.when.object && !names.some((q) => q[0] === e.when.object)) names.unshift([e.when.object, `${e.when.object} (not in the library)`]);
         field('The object (or an item: its id, type or label; part of it matches too)', text(e.when.object, (v) => (e.when.object = v))).setAttribute('list', 'st-obj-names');

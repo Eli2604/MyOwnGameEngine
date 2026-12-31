@@ -1,4 +1,4 @@
-import { SPECIES } from '../models/animal.js';
+import { SPECIES } from '../files/creatures.js';
 import { emitSound } from '../ai/perception.js';
 import { rideHorse, dismountHorse } from '../ai/riding.js';
 import { fireNear } from './fear.js';
@@ -8,7 +8,7 @@ import { simRandom } from './rng.js';
 import { tuned } from '../rig/rigTuning.js';
 
 /**
- * Men on animals (PLAN3 Z, the user's knights and Hannibal's elephants; models/cavalry.js): knights
+ * Men on animals (PLAN3 Z, the user's knights and Hannibal's elephants; library/models/cavalry.json): knights
  * on barded horses, a king and his archers in a war elephant's howdah. Each step, every step (not by
  * the animals' level of detail: their riders must stay on them):
  *

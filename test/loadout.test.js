@@ -9,8 +9,9 @@ import { PEEK_T } from '../src/ai/peek.js';
 import { armourStops } from '../src/sim/wounds.js';
 import { choose } from '../src/ai/strategy.js';
 import { ability } from '../src/ai/parkour.js';
-import squadModel, { squadMen } from '../src/models/squad.js';
-import enemyModel from '../src/models/enemy.js';
+import { squadMen } from '../src/ai/squadMen.js';
+const squadModel = (await import('../src/models/fileModel.js')).fileModel('squad');
+const enemyModel = (await import('../src/models/fileModel.js')).fileModel('enemy');
 import { SquadAI } from '../src/ai/squad.js';
 import { slotsFor, formationFor } from '../src/ai/tactics.js';
 import { operatorClips, OperatorFigure, solve, pose0, weaponKit } from '../src/operator/rig.js';
@@ -353,7 +354,7 @@ test('in the world: a squad of 7 spawns 7 men with their roles and loadouts; oth
   assert.equal(heliMass({}), HELI.mass);
   assert.ok(heliMass({ fuel: 0.3, soldiers: 2 }) < HELI.mass - 1000);
   assert.ok(heliMass({ armour: 'armoured' }) > HELI.mass);
-  const heli = (await import('../src/models/helicopter.js')).default;
+  const heli = (await import('../src/models/fileModel.js')).fileModel('helicopter');
   const hp = defaults(heli);
   assert.equal(heli.build({ ...hp, fuel: 0.5 }).helis[0].fuel, 0.5);
   // the dragon: age, fire capacity, aggression, armour scales

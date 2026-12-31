@@ -4,7 +4,7 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { RHYTHMS, dayParts, activityOf, yearOf, songRate, inWindow, levelAt, moodStep, stepAnimalLife, hasMood, LIFE_EVERY } from '../src/sim/animalLife.js';
 import { timeOf } from '../src/sim/clock.js';
 import { emitSound } from '../src/ai/perception.js';
-import { SPECIES } from '../src/models/animal.js';
+import { SPECIES } from '../src/files/creatures.js';
 import { TIER_SECTIONS, QUALITY_LEVELS } from '../src/render/quality.js';
 
 const W = (o = {}) => ({ windSpeed: 1, ambient: 14, latitude: 52, longitude: 5, clock: 'running', timeSpeed: 1, ...o });

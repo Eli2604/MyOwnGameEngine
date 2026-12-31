@@ -107,14 +107,14 @@ test('light clips: switch on/off, pulse, flicker, red alert, colour cycle, beaco
   assert.equal(resolveLightClip('switchOn', [{ name: 'Post' }]), null);
 });
 
-test('a light piece can be moved and turned by the piece clips (lampSway) and given to models/light.js', () => {
+test('a light piece can be moved and turned by the piece clips (lampSway) and given to library/models/light.json', () => {
   const pieces = [{ name: 'Light', tags: ['light'] }];
   const sway = resolveClip('lampSway', pieces);
   assert.ok(sway && sway.tracks.length === 1);
   assert.equal(sway.tracks[0].piece, 'Light');
   const mid = sampleClip(sway, sway.length * 0.5)['Light'];
   assert.ok(mid.rotate[0] > 0.1 && mid.move[0] > 0.01, 'the light piece swings');
-  // lightFromState → the shape models/light.js build() returns
+  // lightFromState → the shape library/models/light.json build() returns
   const st = sampleLightClip(resolveLightClip('headlightOn', pieces), 0.5, {}, pieces)['Light'];
   const model = lightFromState({ name: 'Light' }, { ...st, kind: 'directional', pan: 90, tilt: 0 }, [0, 2.4, 0]);
   assert.equal(model.kind, 'directional');

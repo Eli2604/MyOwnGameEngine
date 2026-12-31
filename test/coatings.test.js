@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { COAT_RULES, normalizeCoatings, coatingsFromRegions, addCoatDab, eraseCoatDabs, wallPatches, ivyClimbFaces, boulderPrims, coatingBuild } from '../src/models/coatings.js';
 import { normalizeEntry, encodeCells } from '../src/models/modelLibrary.js';
 import { MODELS } from '../src/models/index.js';
-import { embedDef } from '../src/models/imported.js';
+import { embedDef } from '../src/models/importedObject.js';
 import { buildScene } from '../src/models/voxelizer.js';
 import { holdsOf, climbLanes } from '../src/ai/climbAI.js';
 import { newLayer, normalizeLayer } from '../src/objects/materialLayers.js';

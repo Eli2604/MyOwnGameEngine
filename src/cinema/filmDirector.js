@@ -67,7 +67,7 @@ function unseat(e) {
   e.seated = null;
 }
 
-/** The camera model's parameters with every default (models/camera.js), for a shot's own. */
+/** The camera model's parameters with every default (library/models/camera.json), for a shot's own. */
 export function cameraDefaults() {
   const out = {};
   for (const [k, s] of Object.entries(MODELS.camera.params)) out[k] = s.value;
@@ -846,7 +846,7 @@ export class FilmDirector {
     return v ? v.slice() : null;
   }
   /**
-   * The camera now: { pos, target, params (models/camera.js, every one), black, caption, line, cut, shot, light, feed }
+   * The camera now: { pos, target, params (library/models/camera.json, every one), black, caption, line, cut, shot, light, feed }
    * or { black: 1 } between shots. A shot:
    *   { at, cam: 'static', pos, look, fix }               standing (fix: where pos is when it starts)
    *   { at, cam: 'ship', on: 'ours', pos, look }          on a ship (her frame), looking at a point of hers or a subject

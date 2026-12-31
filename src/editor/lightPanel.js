@@ -1,5 +1,5 @@
 /**
- * A light's settings in a Properties pane (WP-LIGHTUX, FEAT-452): models/light.js's params in their
+ * A light's settings in a Properties pane (WP-LIGHTUX, FEAT-452): library/models/light.json's params in their
  * groups (Light, Direction, Position), one builder for Edit world's selected light, the 💡 Light
  * button's new-light settings and human.html's studio lights, so there is one panel, not three.
  *
@@ -14,7 +14,10 @@
  *   ranges         { key: { min, max, step } } a key's slider range for this pane
  * Returns { controllers, update() } (update: every control shows its value again, after a handle's drag).
  */
-import LIGHT, { LIGHT_KINDS } from '../models/light.js';
+import { fileModel } from '../models/fileModel.js';
+import { LIGHT_KINDS } from '../models/lightWhen.js';
+// (a light: its model file, library/models/light.json; FEAT-200 WP-MODELFILES4B)
+const LIGHT = fileModel('light');
 
 export const LIGHT_PARAMS = LIGHT.params;
 

@@ -16,7 +16,7 @@ continue, and calls a pursuit when the threat moves away. "Threat has moved, now
 (`threatNews`, `THREAT_NEWS`: moved 5 m, or a quarter of how far off it is, from where it was last said, 8 s on).
 
 **Use:** scenario **Squad on a range** (`squadRange`); the tool *Squad: set the threat* moves the threat.
-**Files:** `src/ai/squad.js`, `src/models/squad.js`, `src/audio/radio.js`.
+**Files:** `src/ai/squad.js`, `public/library/models/squad.json` (`src/ai/squadMen.js`), `src/audio/radio.js`.
 
 ### Sides
 
@@ -101,7 +101,7 @@ go for. A team that has drilled it (veteran and up) lays the ambush:
 
 **Use:** squad params *Mission*, *Ambush: kill zone X / Z / radius*, *Lure*, *Spring when*, *already laid*; scene
 `ambushValley`.
-**Files:** `src/ai/ambush.js`, `src/models/squad.js`.
+**Files:** `src/ai/ambush.js`, `public/library/models/squad.json` (`src/ai/squadMen.js`).
 
 ## Closing in, the cordon, and fire support
 
@@ -299,7 +299,7 @@ the submarine's men have home stations too.
   frigate-crew and gun-crew (src/ai/crews/crewGroups.js).
 
 **Files:** `src/ai/stations.js`, `src/ai/orders.js`, `src/ai/machineOps.js`, `src/ai/crewSkills.js`, `src/ai/groups.js`,
-`src/models/agentGroup.js`, `src/ai/crews/crewGroups.js`.
+`src/models/groupExpand.js` (`public/library/models/agentGroup.json`), `src/ai/crews/crewGroups.js`.
 History: [PLAN3 phase GO](../../plans/history/plan3-ga-gq.md#phase-go--crews-as-groups-stations-on-a-moving-object-orders-as-data-members-working-a-machine-crewgroups)
 
 ## Groups of groups and fleets

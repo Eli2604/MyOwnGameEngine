@@ -425,7 +425,7 @@ With an object selected that moves by a drawn track, its folder in the propertie
 
 ## Files
 
-- Cameras and the movie: `src/models/camera.js`, `src/cinema/` (`lens.js`, `look.js`, `aim.js`, `rig.js`,
+- Cameras and the movie: `public/library/models/camera.json`, `src/cinema/` (`lens.js`, `look.js`, `aim.js`, `rig.js`,
   `path.js`, `keyframes.js`, `followCam.js`, `timeline.js`, `sequence.js`, `cameraGizmo.js`, `director.js`),
   `src/editor/cinemaPanel.js`, `src/render/cinePost.js`.
 - Scripts and films: `src/cinema/filmScript.js`, `worldActions.js`, `vesselActions.js`, `hallReset.js`, `scriptPlayer.js`, `films.js`, `filmDirector.js`,

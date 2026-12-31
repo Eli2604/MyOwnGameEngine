@@ -459,7 +459,7 @@ export class View {
     this.soldierFx = new SoldierFx(this.root); // laser designators' beams and dots, signal and illumination flares, glass breakers (render/soldierFx.js)
     this.laserR = new LaserRenderer(this.root); // the laser cutter's beam and sparks, charges on walls (sim/laserCutter.js, sim/acts.js)
     this.lampsR = new LampRenderer(this.root); // flood lights and alarms (sim/alarms.js)
-    this.sceneLights = new SceneLightRenderer(this.root); // scene lights (models/light.js)
+    this.sceneLights = new SceneLightRenderer(this.root); // scene lights (library/models/light.json)
     // every reflecting surface by its distance: planar close up, the probe nearer, the sky's map far off (render/reflections.js, PLAN3 EQ)
     this.reflections = new Reflections(this.renderer);
     this.surveilR = new SurveilRenderer(this.root, this); // security cameras, mirrors, the monitor wall's feeds (sim/surveil.js)

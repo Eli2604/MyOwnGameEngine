@@ -3,7 +3,7 @@ import { loadImportedModel } from './importedModels.js';
 
 /**
  * Props drawn in the pose of what the simulation moves (FEAT-269, WP-PORTCITY2; sim/shipAfloat.js):
- *  - `follow: 'float'`: a library ship afloat (models/imported.js: her drawing, render/statue.js) goes where her float
+ *  - `follow: 'float'`: a library ship afloat (library/models/imported.json: her drawing, render/statue.js) goes where her float
  *    is (the world's float of her object, by its owner: heave, roll and pitch on the harbour's water), her voxels
  *    staying as she was built;
  *  - `follow: 'gangway'`: her gangway (its own library object, ships/parts/gangway) drawn in the pose of its walk body,

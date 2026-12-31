@@ -9,7 +9,7 @@
  *   SHAPE_MAKERS   `@make` makers: `parkMiller` (a seed's Park–Miller draws, the props' own: a boulder's lumps, dead
  *                  wood's splinters), `serial` (the next number of a name: the candelabra's tag, which ties its candles
  *                  to its drawing), `composeWhen` (models/lightWhen.js: a lamp's hours), `groundPropSpec` and
- *                  `propBase` (models/groundProp.js, sim/groundProps.js: a pushed crate, its rig's base), `wireTopping`
+ *                  `propBase` (library/models/groundProp.json, sim/groundProps.js: a pushed crate, its rig's base), `wireTopping`
  *                  (sim/wire.js: the wire along a wall's top), `parseAims` (the gun rest's aim points from its text),
  *                  `windowHalf` (sim/windowShape.js: a window's opening's half width at a height)
  *   SHAPE_LISTS    `optionsFrom` lists: `chairKinds` (files/furniturePieces.js), `toppings` (sim/wire.js), `lampWhen` and
@@ -22,8 +22,7 @@
  */
 import { CHAIR_KINDS } from '../files/furniturePieces.js';
 import { composeWhen, SEASONS, WHEN_MODES } from './lightWhen.js';
-import { groundPropSpec } from './groundProp.js';
-import { PROP_RIGS, propGround } from '../sim/groundProps.js';
+import { PROP_RIGS, propGround, groundPropSpec } from '../sim/groundProps.js';
 import { wireTopping, TOPPINGS } from '../sim/wire.js';
 import { GLASS_TYPES, FRAMES, insideOutline } from '../sim/windowShape.js';
 import FAILURE from '../files/rules/failure.json' with { type: 'json' };

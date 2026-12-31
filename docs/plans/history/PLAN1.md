@@ -180,7 +180,7 @@ Before starting, seed the flaky tests listed in [TODO.md](TODO.md). Every featur
 **Status: Done** (3a–3e; magic and telekinesis in 3b; telekinesis on people, the weather and time spells, the cast clips and effects, the AI magician casting: ai/telekinesis.js, ai/weatherMagic.js, ai/magicAI.js, render/spellFx.js). The sculpted archetypes too (2026-11-28, branch `leftoversB`): each archetype and the soldier's roles their own build, groom and outfit cut from patterns as data (ai/archetypes.js SCULPTS), used by the agent presets and a squad's men; the far LOD and the crowds keep the painted path. Left: the plate armour is still the outfit's pieces on the bones (not sculpted); a sculpt's first drape is on the main thread.
 
 **Today.**
-- A man is a plain object in `w.enemies` ([models/squad.js:86-191](../../../src/models/squad.js#L86)).
+- A man is a plain object in `w.enemies` ([models/squad.js:86-191, now public/library/models/squad.json](../../../public/library/models/squad.json)).
 - Experience is one table, `EXPERIENCE` ([ai/experience.js:25](../../../src/ai/experience.js#L25)), aliased as `SKILL`.
 - Moves are gated only by the weapon, through `HANDLING` and `allows`.
 - The look is a single hard-coded SDF sculpt ([operator/sculpt.js](../../../src/operator/sculpt.js)) with one asset cache.

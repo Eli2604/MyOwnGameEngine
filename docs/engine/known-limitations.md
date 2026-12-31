@@ -1017,6 +1017,17 @@ creatures' zones have their own lines under [People](#people).
   WP-MODELFILES. (WP-MODELFILES)
 - **A model file's hooks are a fixed set** (portalsTo, points, units, with, record: models/fileModel.js): a behaviour
   none of them describes still needs a hook added there (generic, for any model), not a model's own code. (WP-MODELFILES)
+- **A label that lists options is written out in its file**: the sitter's "Expressions in turn (calm, strain, …)" names
+  the expressions as they were when it became a file (src/files/rules/faceLife.json); the code built that label from the
+  table, so an expression added there is offered but missing from the label until the file is edited. A template over a list (`${list}`) would lift this. (WP-MODELFILES4B)
+- **The SUV's parameters are a copy of the car's**: public/library/models/suv.json lists the car model's parameters
+  (models/car.js, still code until stage 6) as they were, with its size from its rig file (`tuningValue`). A parameter
+  added to the car later is not offered on the SUV until its file gets it too. It lifts once the car is a file (stage 6).
+  (WP-MODELFILES4B)
+- **A model's build keeps a few makers of code** (models/recordModel.js): the group's reading of its definition
+  (`expandGroup`, shared with crews and the Story), an imported model's test functions over its library entry's cells
+  (`importedBuild`), a library object's solid as boxes (`solidBoxes`) and the car's body (`carBuild`). Their reasons are in
+  [code to files](../plans/history/code-to-files.md#inventory-of-srcmodels-2026-12-30-wp-modelfiles). (WP-MODELFILES4B)
 
 ## Corn field (FEAT-473)
 

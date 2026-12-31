@@ -9,7 +9,7 @@ import { TraceFx } from './traceFx.js';
 import { CoatTraceFx } from './coatTraceFx.js';
 import { weatherWind, gustAt } from '../sim/wind.js';
 import { coveringOf } from '../sim/coatShed.js';
-import { SPECIES } from '../models/animal.js';
+import { SPECIES } from '../files/creatures.js';
 import { reliefOn } from '../operator/sculptLayers.js';
 import { RELIEF_RULES } from './skinRelief.js';
 import { hitMarksOn } from '../operator/hitMarksFig.js';

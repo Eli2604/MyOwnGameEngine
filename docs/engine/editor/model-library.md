@@ -125,7 +125,7 @@ from that shape without the mesh, so scenes with imported models build in node t
 `src/editor/modelLibraryUi.js` (overlay and object editor), `src/editor/modelStore.js` (IndexedDB),
 `src/models/modelLibrary.js` (entries, `searchLibrary`, `PART_MATERIALS`, `COLLISION_MODES`, `UP_AXES`,
 `registerEntries`), `src/models/meshTools.js` (`parseModel`, `computeShape`, `voxelizeTriangles`),
-`src/models/imported.js`, `src/models/scannedProp.js`, `src/render/statue.js`, `src/render/stage.js`.
+`src/models/importedObject.js` (`public/library/models/imported.json`), `public/library/models/scannedProp.json`, `src/render/statue.js`, `src/render/stage.js`.
 Tests: `test/assetSources.test.js` (the online sources: adapters, gate, proxy, zip, import; no network) and `test/modelImport.test.js` (reads the fixtures in `test/fixtures`: `chair.glb`, `post.obj` and `post.mtl`, made by
 `test/fixtures/makeModelFixtures.mjs`).
 

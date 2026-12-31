@@ -56,7 +56,7 @@
  *   loadBuildingFiles(ids)             read before a scene is built (the browser; node reads them when asked)
  *   BUILDING_FILES                     the files the world's buildings are (main.js reads them at start)
  *   ENTRY_FILES, objectEntry(id)       files whose entry alone a model reads (not their mesh: the scanned statue's solid
- *                                      cells, models/statue.js); read with the buildings (node: from the disk when asked)
+ *                                      cells, library/models/statue.json); read with the buildings (node: from the disk when asked)
  *   registerBuildingFile(id, entry, files)  a file kept in memory (the house generator's: models/houseGenerator.js)
  *   buildingRig(id), buildingIgnite(id, ctx)  its entry (its layout); where its fire starts (its `ignite` point)
  *   buildingPoints(id, type, ctx)      its layout's points of a type, in its maker's frame (its `origin` taken off)
@@ -91,7 +91,7 @@ export const WATER_FILES = ['spout', 'hose-jet', 'sluice-gate', 'reservoir', 'wa
 /** The buildings the scenes place from their files (read before a scene is built: main.js). */
 export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES, ...VILLAGE_HOUSE_FILES, ...DOCKS_FILES, ...PROP_FILES, 'props/lights/bronze-brazier', ...CAMP_FILES, 'buildings/furnished-house', 'buildings/office-block', 'ships/ships/carrier-deck', ...WATER_FILES, ...PRIM_FILES];
 
-/** The files whose entry alone a model reads (their mesh not wanted: the scanned statue's solid cells, models/statue.js). */
+/** The files whose entry alone a model reads (their mesh not wanted: the scanned statue's solid cells, library/models/statue.json). */
 export const ENTRY_FILES = ['scans/gothic-statue'];
 
 const FILES = new Map(); // id → { entry, mesh }

@@ -311,7 +311,7 @@ trainers); the showcase `bodyParade` sets seven designs and some random builds s
 
 **Files:** `src/sim/bodyDesign.js` (`MUSCLE_GROUPS`, `DESIGNS`, `designBody`, `randomBody`, `LAYER_VIEWS`,
 `viewLayers`, `JIG_LUMPS`, `jiggleSpec`, `bodyPhysics`, `physOf`, `physicsText`), `src/sim/body.js` (`POSTURE_FIELDS`,
-`ASYM_FIELDS`, `asymK`), `src/models/portrait.js`, `public/examples/scenes/bodyParade/`
+`ASYM_FIELDS`, `asymK`), `public/library/models/portrait.json` (`src/sim/portrait.js`), `public/examples/scenes/bodyParade/`
 
 **Tests:** test/bodyDesign.test.js
 

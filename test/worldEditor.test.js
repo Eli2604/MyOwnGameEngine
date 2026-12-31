@@ -1,12 +1,13 @@
-// World editor work (request 2026-12-15): scene lights (models/light.js, render/sceneLights.js),
+// World editor work (request 2026-12-15): scene lights (public/library/models/light.json, render/sceneLights.js),
 // objects made of pieces (objects/pieces.js, objects/library.js promotePiece / absorbObject),
 // rig animations and their trigger events (rig/rigEvents.js), and the assistant's tools for them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import light from '../src/models/light.js';
+import { MODEL_DEFS } from '../src/files/modelFiles.js';
 import { MODELS, defaultParams } from '../src/models/index.js';
+const light = MODELS.light;
 import { SceneLightRenderer } from '../src/render/sceneLights.js';
 import { ModelStore } from '../src/editor/modelStore.js';
 import { saveDesign, loadDesign, startMesh, promotePiece, absorbObject, splitObject } from '../src/objects/library.js';
@@ -24,7 +25,7 @@ import { TOOLS, TOOL_GROUPS } from '../src/editor/assistantTools.js';
 import { AssistantApi } from '../src/editor/assistantApi.js';
 
 test('light model: omni and directional, colour, strength, reach, when; in the registry and the palette', () => {
-  assert.equal(MODELS.light, light);
+  assert.ok(light.fromFile && MODEL_DEFS.light, 'the light: its model file (WP-MODELFILES4B)');
   assert.equal(light.label, 'Light');
   const p0 = defaultParams('light');
   assert.equal(p0.kind, 'omni');
