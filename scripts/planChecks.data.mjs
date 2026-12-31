@@ -4265,6 +4265,14 @@ export const CHECKS = {
       steps: ['Play the storyline to the incident at the far coast and drive the raiders off; go back to the town: "Word reaches the town", the townsfolk glad (the Civilians\' joy), then the ending "The raiders driven off".',
         'Where the groups step says a route crosses a zone, follow that group to the zone\'s edge: its members walk on into the next zone and keep going.'],
       answer: 'Does what happened in one zone carry on in the story in another, and does a group keep walking across a zone\'s edge?', state: 'waiting' },
+    // (WP-SEABIRDS, round 521: the penguin and the goose with bodies of their own)
+    { wp: 'WP-SEABIRDS', title: 'The penguin and the goose on bodies of their own: flippers, a long neck, their waddle, swim, slide and flight', link: '/?mode=rig&pick=sp:penguin',
+      steps: ['Open `/?mode=rig&pick=sp:penguin` and turn round it: an upright spindle-shaped penguin, black back and white front with a sharp line between, a stout black neck and head with the white band over the crown from eye to eye, a slender orange bill with a dark ridge, short flat flippers hanging at its sides (black outside with a thin white trailing edge, white inside; no flight feathers or fingers), its orange webbed feet far back under it.',
+        'Open `/?mode=rig&pick=sp:penguin&closeUp=animalHead`: its own eye (dark, a pale ring), not the gull\'s yellow eye with a red ring.',
+        'Open `/?mode=rig&pick=sp:goose`: a heavy goose with a long neck, a short broad flat black bill with its nail on the tip, a broad wing; a gander (white head and neck, barred grey) and a goose (rufous head, barred brown) both.',
+        'Open the movie scene (`node scripts/movieScene.mjs --mock --no-shots`, then the printed link) and go to the shore: the penguins waddle, rocking from foot to foot with their flippers out; some, when they run off, slide on their bellies pushing with their flippers; in the water they swim under, porpoising, beating their flippers as wings.',
+        'On the pasture: the geese waddle and graze (the neck down to the grass), swim on water, and fly off with slow, deep wingbeats, the neck stretched out ahead. Walk up close and back away: the finer moves (the feet lifted, the head held level, the flippers turned in their stroke) close up; farther off plainer, the small parts going.'],
+      answer: 'Do the penguin and the goose look like themselves (shape, flippers, neck, bill, face, colours) and move like them (waddle, slide, swim, graze, fly)? Is anything still gull-like?', state: 'waiting' },
   ],
   // ---- close combat's marks on the face (WP-FACEMARKS, round 436)
   'FEAT-500': [

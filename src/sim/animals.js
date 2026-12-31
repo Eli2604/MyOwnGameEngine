@@ -1464,13 +1464,15 @@ const WING = tuned('animals#bird');
 /** How a bird's wings go: beats a second (0: held out, gliding or soaring; folded on the ground) and their sweep (rad). */
 export function wingbeat(species, anim) {
   const S = SPECIES[species] ?? SPECIES.crow;
+  // (its own sweep: a goose's slow, deep beat, birds.json sweep, WP-SEABIRDS)
+  const k = S.sweep ?? 1;
   switch (anim) {
     case 'takeoff':
-      return { hz: S.flap * WING.takeoffRate, amp: WING.takeoffSweep };
+      return { hz: S.flap * WING.takeoffRate, amp: WING.takeoffSweep * k };
     case 'flap':
-      return { hz: S.flap, amp: WING.flapSweep };
+      return { hz: S.flap, amp: WING.flapSweep * k };
     case 'land':
-      return { hz: S.flap * WING.landRate, amp: WING.landSweep };
+      return { hz: S.flap * WING.landRate, amp: WING.landSweep * k };
     case 'glide':
     case 'soar':
       return { hz: 0, amp: 0 };

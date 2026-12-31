@@ -182,11 +182,12 @@ export function plumageOf(species, coatName, coat, { male = true, winter = 0 } =
     case 'gentoo':
       Object.assign(P, { flight: base, flightU: belly, tip: base, covert: base, tail: base, tailTip: base, back: base, head: base, nape: base, throat: base, cheek: mane, breast: belly, under: belly, underC: belly });
       break;
+    // (WP-SEABIRDS: both with the white forewing, the black primaries and the dark green speculum of their wing)
     case 'uplandGander':
-      Object.assign(P, { flight: stripe, tip: stripe, bars: 5, barC: stripe, covert: belly, back: base, head: mane, nape: mane, throat: mane, breast: belly, under: belly, underC: belly });
+      Object.assign(P, { flight: stripe, tip: stripe, bars: 5, barC: stripe, covert: belly, back: base, head: mane, nape: mane, throat: mane, breast: belly, under: belly, underC: belly, spec: C(0.02, 0.07, 0.04), specTip: stripe, specIri: 0.6, specHue: 0.36 });
       break;
     case 'uplandGoose':
-      Object.assign(P, { bars: 5, barC: stripe, head: mane, nape: mane, breast: mixC(belly, stripe, 0.2), under: belly });
+      Object.assign(P, { flight: stripe, tip: stripe, covert: belly, bars: 5, barC: stripe, head: mane, nape: mane, breast: mixC(belly, stripe, 0.2), under: belly, underC: belly, spec: C(0.02, 0.07, 0.04), specTip: stripe, specIri: 0.6, specHue: 0.36 });
       break;
     case 'crow':
       Object.assign(P, { flight: base, flightU: mulC(base, 1.3), tip: base, tail: base, tailTip: base, gloss: 0.9, under: mulC(base, 1.1), breast: base, head: base, nape: base, throat: base, underC: mulC(base, 1.2), iri: 0.45, iriHue: 0.62 });
@@ -298,7 +299,8 @@ export function featherLayout(sp, B, L, half, contour = 1, extra = false, T = nu
   const leadA = (u) => 0.05 * L * (1 - u * 0.3), trailA = (u) => -armC * (1 - 0.1 * u);
   const leadH = (u) => 0.035 * L * (1 - u) - u * u * handC * 0.25 * tip;
   const trailH = (u) => -handC * (1 - 0.1 * u) * (1 - tip * u ** 2.2) - u * u * handC * 0.25 * tip;
-  for (const sgn of [1, -1]) {
+  // (a penguin's flippers, WP-SEABIRDS: no flight feathers, no coverts in rows: their small scale-like feathers the panel's)
+  for (const sgn of B.flipper ? [] : [1, -1]) {
     // the primaries: from the wrist out, fanned from back to out along the hand; the outer ones notched (fingers)
     for (let i = 0; i < n.p; i++) {
       const k = i / (n.p - 1);
@@ -382,14 +384,16 @@ export function featherLayout(sp, B, L, half, contour = 1, extra = false, T = nu
   }
   // the contour feathers: rows over the egg of the body (its top, flanks and belly), each pointing back
   const rows = Math.round(3 + 5 * contour), around = Math.max(3, Math.round((6 + 10 * contour) * (T ? (T.back.count + T.breast.count) / (8 * 16) : 1)));
-  const rx = 0.11 * L, ry = 0.105 * L, rz = 0.27 * L;
+  // (the body's egg its figure's: a penguin's spindle, a goose's heavy body, WP-SEABIRDS; the others' 0.11, 0.105, 0.27 × L)
+  const BR = B.body ?? [0.11, 0.105, 0.27], EK = B.egg ?? [0.35, 0.05];
+  const rx = BR[0] * L, ry = BR[1] * L, rz = BR[2] * L;
   if (contour > 0)
     for (let j = 0; j < rows; j++) {
       const zn = lerp(0.72, -0.7, j / Math.max(1, rows - 1));
       for (let i = 0; i < around; i++) {
         const ph = ((i + (j % 2) * 0.5) / around) * TAU;
         const s = Math.sqrt(Math.max(0, 1 - zn * zn));
-        const kz = zn < 0 ? 1 + 0.35 * zn : 1 + 0.05 * zn;
+        const kz = zn < 0 ? 1 + EK[0] * zn : 1 + EK[1] * zn;
         const x = Math.cos(ph) * s * rx * kz, y = Math.sin(ph) * s * ry * kz, z = zn * rz;
         // (the surface's normal, about)
         const nrm = new THREE.Vector3(x / (rx * rx), y / (ry * ry), z / (rz * rz)).normalize();
@@ -406,10 +410,12 @@ export function featherLayout(sp, B, L, half, contour = 1, extra = false, T = nu
     const nrm = new THREE.Vector3(x / (rx * rx), y / (ry * ry), z / (rz * rz)).normalize();
     cards.push({ kind: KIND.down, bone: 'body', sgn: 1, x, y, z, nrm: [nrm.x, nrm.y, nrm.z], len: 0.09 * L, wid: 0.09 * L, k: i / Math.max(1, downs - 1), up: nrm.y, front: zn, region: 'body' });
   }
-  if (extra && contour > 0) {
-    // the head's small feathers: rows over its egg (render/animals.js buildBird: hr × 0.95, 1, 1.15), pointing
-    // back, none over the eyes or the beak's root
-    const hr = (B.head ?? 0.07) * L, hx = hr * 0.95, hy = hr, hz = hr * 1.15;
+  // (none on a penguin's sleek head, B.headCards false: its markings the figure's, WP-SEABIRDS)
+  if (extra && contour > 0 && B.headCards !== false) {
+    // the head's small feathers: rows over its egg (render/animals.js buildBird: hr × 0.95, 1, 1.15; its figure's
+    // headK), pointing back, none over the eyes or the beak's root
+    const HK = B.headK ?? [0.95, 1, 1.15];
+    const hr = (B.head ?? 0.07) * L, hx = hr * HK[0], hy = hr * HK[1], hz = hr * HK[2];
     const eyes = [[0.78 * hr, 0.25 * hr, 0.45 * hr], [-0.78 * hr, 0.25 * hr, 0.45 * hr]];
     const hRows = Math.round(3 + 2 * contour), hAround = Math.round(7 + 4 * contour);
     for (let j = 0; j < hRows; j++) {
@@ -430,7 +436,7 @@ export function featherLayout(sp, B, L, half, contour = 1, extra = false, T = nu
     // moved back along its way to the egg's surface, under the crown's rear row, and its way follows the nape down
     // to the back, not up)
     const nAround = Math.round(7 + 3 * contour);
-    const nk = neckOf(L, hr, geo);
+    const nk = neckOf(L, hr, { ...geo, headAt: geo.headAt ?? (B.headAt ? [0, B.headAt[0] * L, B.headAt[1] * L] : undefined), headK: HK, bodyR: [rx, ry, rz] });
     for (let j = 0; j < 2; j++)
       for (let i = 0; i < nAround; i++) {
         const ph = ((i + j * 0.5) / nAround) * TAU;
@@ -453,7 +459,8 @@ export function featherLayout(sp, B, L, half, contour = 1, extra = false, T = nu
 export function neckOf(L, hr, geo = {}) {
   const at = geo.neckAt ?? [0, 0.06 * L, 0.2 * L];
   const h = geo.headAt ?? [0, 0.05 * L, 0.05 * L];
-  return { head: h, hR: [hr * 0.95, hr, hr * 1.15], body: [-at[0], -at[1], -at[2]], bR: [0.11 * L, 0.105 * L, 0.27 * L] };
+  const HK = geo.headK ?? [0.95, 1, 1.15];
+  return { head: h, hR: [hr * HK[0], hr * HK[1], hr * HK[2]], body: [-at[0], -at[1], -at[2]], bR: geo.bodyR ?? [0.11 * L, 0.105 * L, 0.27 * L] };
 }
 /** Where p lies in an egg (centre c, radii R): 1 on its surface. */
 const eggR = (p, c, R) => Math.hypot((p[0] - c[0]) / R[0], (p[1] - c[1]) / R[1], (p[2] - c[2]) / R[2]);

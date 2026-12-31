@@ -342,16 +342,54 @@ WP-FALKLANDS2 (FEAT-475; numbers in `src/files/rules/birds.json` `species.pengui
 `test/falklandBirds.test.js`), the Falklands' birds of the [movie scene](../world/movie-scene.md):
 
 - **The penguin** (`grounded`, `noPerch`: it never flies nor hops onto a perch; `swims`, `waterShare` 0.35: its colony
-  is on the water a third of the time; flees away; gaits walk, trot, a waddling run): drawn on the gull's figure
-  (`figure`), stood upright and short-legged by its `build` (`stand`, `legs`, a short stiff tail), its coat `gentoo`
-  (black back, white front, the white band over the eye, an orange bill and feet: render/feathers.js `plumageOf`).
-- **The upland goose** (flies, swims, `waterShare` 0.3): on the gull's figure, longer-legged, a broader tail; the gander
-  white-headed and barred grey (`uplandGander`, every other one of a flock: `maleShare`), the goose rufous-brown with
-  black barring (`uplandGoose`).
-- **`face`**: the face both use (the gull's; render/animals.js `closeCreatureFace`): no face of their own.
-- **Library entries** `creatures/birds/penguin` and `creatures/birds/goose` (data only: their coats and feather tracts,
-  source designed, files/coatColours.js and creatureCoats.js read them). GROUP_SPECIES has both (`flies` false for a
-  grounded bird: the penguin's and the chicken's groups keep to the ground).
+  is on the water a third of the time; flees away; gaits walk, trot, a waddling run), its coat `gentoo` (black back,
+  white front, the white band over the crown, an orange bill and feet: render/feathers.js `plumageOf`).
+- **The upland goose** (flies, swims, `waterShare` 0.3): the gander white-headed and barred grey (`uplandGander`, every
+  other one of a flock: `maleShare`), the goose rufous-brown with black barring (`uplandGoose`); both with the white
+  forewing, the black primaries and the dark green speculum (`plumageOf`: `covert`, `flight`, `spec`).
+- **Library entries** `creatures/birds/penguin` and `creatures/birds/goose` (their coats and feather tracts, source
+  designed, files/coatColours.js and creatureCoats.js read them). GROUP_SPECIES has both (`flies` false for a grounded
+  bird: the penguin's and the chicken's groups keep to the ground).
+
+#### Their bodies (WP-SEABIRDS)
+
+Until round 521 both were drawn on the gull's figure (a penguin's flippers folded gull wings, the gull's face). Now each
+has its own (numbers in `scripts/creatureFigures/bodies/seabirds.body.json` for the shapes and `src/files/rules/birds.json`
+`species.penguin`, `species.goose` for the moves; tests `test/seabirds.test.js`):
+
+- **The figure**: `figure.glb` beside each library object (birds.json `entry`: render/animals.js `birdFigureId`), made by
+  `node scripts/creatureFigures/makeSeabirds.mjs <outDir> --install` with the birds' old builder (as makeBirds.mjs makes
+  the others; its copy taught the new parts there), a variant each coat and sex. The same bird system draws it: its
+  plumage, feather cards, close face (creatureFace.json `penguin`, `goose`: a gentoo's pale eye ring), digits and LOD.
+  `--install` also bakes each standing as its mesh (`object.glb`, its levels, head, wing and tail pivots, pieces and hit
+  zones: scripts/creatureFigures/seabirdObject.mjs).
+- **The penguin**: an upright spindle (`body`, `egg` drawn in at both ends), a stout neck (`neck`: a tube to the
+  head), its head longer than a gull's, a slender orange bill with its dark ridge (`ridge`), the white band over its
+  crown from eye to eye (`patches`), its legs set far back (`hipAt`) and its body's height from them (its feet on the
+  ground upright), webbed feet (`webs`). Its **flippers** (`flipper`): the wing's two panels flat and short, stiff (one
+  turn at the shoulder, render/animals.js `poseFlipper`), drawn by its coat's pattern 14 (render/animals.js
+  `featherMaterial`: black outside with a white trailing edge, white inside with a dark tip and leading edge, small
+  scale-like feathers, no flight feathers or their tips); no feather cards on them (render/feathers.js `featherLayout`)
+  nor on its sleek head (`headCards`: its band the figure's own), no alula or digits (render/creatureDigits.js).
+- **The goose**: a heavy body, a long neck (the head at its end, `headAt`; poseBird puts the head there, not at the
+  others' 0.05, 0.05), a short broad flat bill (`bill`) with the hard nail on its tip (`nail`), a broad wing of its own
+  (`arm`, `hand`, `tipK`) with the full feathering of the other birds' (primaries, secondaries with the speculum,
+  coverts), drawn by its coats' pattern 15 (the forewing white, the flight feathers dark; the head and neck its coat's
+  mane, the breast and flanks finely barred), webbed feet.
+- **The penguin's moves** (render/animals.js `poseSeabird`): standing, its flippers hanging a little out (`flipper.hang`);
+  the **waddle** (`waddle`: short steps, the body rocked from foot to foot about the way it faces, lifted at each step,
+  its flippers out and swinging; leaning forward running); pecking, a **bow** from its stand, its feet kept down
+  (`peck.bow`); a **belly slide** when it runs (`slide.share` of a colony by its seed: on its belly, its flippers
+  pushing, its feet kicking, its head up); in the water at rest afloat, and swimming a **dive** (`dive`: level, under the
+  surface `depth` × its length at most, porpoising up to it and down, its flippers beating up and down as wings, swept
+  back, its feet trailing).
+- **The goose's moves**: its waddle (`waddle`, the neck pumped), **grazing** (`peck`: the long neck down to the grass,
+  the bill to it), afloat as the mallard, and in flight its neck stretched out ahead (`flightNeck`), its wingbeat slow
+  (`flap` 3.2 a second) and deep (`sweep`: × the wing's sweep, sim/animals.js `wingbeat`).
+- **By distance** (`fineRung`, render/animals.js `animalLod`'s rung): the finer moves at the close rung only (the
+  waddling foot's toes lifted and the head held level against the rock, the flippers turned through their stroke under
+  water and as it walks); farther the plain moves; at the far rung its small parts (eyes, toes, webs, the bill's ridge and
+  nail, the crown's band) are not drawn (`F.details`), its feathers the far rungs' as every bird's.
 
 **Use:** the movie scene's mock (`node scripts/movieScene.mjs --mock`): a penguin colony on the shore, geese on the
 pasture.
