@@ -3,10 +3,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { objectFile, wantObjectFile } from './objectFiles.js';
 import { mat } from './materials.js';
 import { InstanceMotion } from './velocity.js';
-import { worldRouteNet } from '../models/routeNet.js';
+import { worldRouteNet, passGround } from '../models/routeNet.js';
 import { routeGroundY } from './routeProps.js';
 import { attachRoadTraffic, vehiclePose } from '../world/transport/routes/flow.js';
-import { trafficKinds } from '../world/transport/routes/flowSpec.js';
+import { trafficKinds, TRAFFIC_RULES } from '../world/transport/routes/flowSpec.js';
+
+const BRIDGE_NEAR = TRAFFIC_RULES.draw?.bridgeNear ?? 1.5;
 
 /**
  * The traffic on the routes drawn (FEAT-238 RT3: world/transport/routes/flow.js runs it, world.roadTraffic): each kind its 📦
@@ -128,7 +130,9 @@ export class RouteTrafficRenderer {
       } else vehiclePose(T, c, P);
       const M = this.meshOf(c.kind);
       if (!M || M.count >= this.cap) continue;
-      const y = Math.abs(P.y) > 0.5 ? base + P.y : routeGroundY(world, P.x, P.z, base + P.y);
+      // (under a bridge: the ground found just beyond it along the road, not the deck over it; WP-PORTROUTES)
+      const g = Math.abs(P.y) > 0.5 ? null : passGround(net, c.link.edge, P.x, P.z, BRIDGE_NEAR);
+      const y = Math.abs(P.y) > 0.5 ? base + P.y : g ? routeGroundY(world, g[0], g[1], base + P.y) : routeGroundY(world, P.x, P.z, base + P.y);
       this._p.set(P.x, y, P.z);
       this._q.setFromAxisAngle(this._up, P.yaw);
       this._m.compose(this._p, this._q, this._s);

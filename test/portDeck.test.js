@@ -6,7 +6,8 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { registerEntries, normalizeEntry } from '../src/models/modelLibrary.js';
 import { floatMotion, carried, shipFloatAt, rigGangway } from '../src/sim/shipAfloat.js';
 import { framePose, toWorld, stampFloat } from '../src/sim/buoyancy.js';
-import { terminalShipFloat, terminalShipMotion, boxPose } from '../src/world/transport/port/terminal.js';
+import { terminalShipFloat, terminalShipMotion, boxPose, terminalDeckRise } from '../src/world/transport/port/terminal.js';
+import { CH } from '../src/world/transport/port/containers.js';
 import { coastRoads, roadCoastZone } from '../src/world/gen/port/coastBake.js';
 import { normalizeRoute } from '../src/models/terrainLayer.js';
 import { worldRouteNet } from '../src/models/routeNet.js';
@@ -103,7 +104,8 @@ test('her voxels are her float\'s own: restamped where she is, the quay found pa
 
 test('the coast roads: the highway\'s carriageways one way each between their lines, the access road two way; numbers from the rules', () => {
   const H = coastRoads('highway');
-  assert.equal(H.length, 2);
+  // (the carriageways, the four slip roads and the crossroad's three parts: WP-PORTROUTES)
+  assert.equal(H.length, 9);
   const mid = HW.edge + HW.lane;
   const east = H.find((r) => r.id === 'coast-highway-east'), west = H.find((r) => r.id === 'coast-highway-west');
   assert.ok(east.oneway && west.oneway && east.painted);
@@ -125,9 +127,9 @@ test('saved in the scene: laid again it changes nothing; the highway\'s net one 
   for (const key of ['highway', 'harbour']) assert.equal(JSON.stringify(roadCoastZone(scene.zones[key], key)), JSON.stringify(scene.zones[key]), `${key}: its roads in the scene`);
   const hw = createSimulation({ ...JSON.parse(JSON.stringify(scene)), zone: 'highway', noFire: true });
   const net = worldRouteNet(hw.world);
-  const ids = net.edges.map((e) => e.route).sort();
-  assert.deepEqual(ids, ['coast-highway-east', 'coast-highway-west']);
-  for (const e of net.edges) assert.ok(e.oneway && e.painted && e.lanes === 2, e.route);
+  const ids = [...new Set(net.edges.map((e) => e.route))].sort();
+  assert.deepEqual(ids.filter((id) => id.startsWith('coast-highway')), ['coast-highway-east', 'coast-highway-west']);
+  for (const e of net.edges.filter((q) => q.route.startsWith('coast-highway'))) assert.ok(e.oneway && e.painted && e.lanes === 2, e.route);
   // (on its carriageways in the place's frame: the terrain's frame moved back)
   const e = net.edges.find((q) => q.route === 'coast-highway-east');
   assert.ok(Math.abs(e.points[0][1] - (ROAD_Z + HW.edge + HW.lane)) < 0.01, `z ${e.points[0][1]}`);
@@ -141,4 +143,19 @@ test('saved in the scene: laid again it changes nothing; the highway\'s net one 
   const T2 = createFlow(hnet, { lod: 'far', seed: 1, hour: 8 });
   for (let k = 0; k < 20; k++) stepFlow(T2, 30);
   assert.ok(flowCounts(T2).spawned > 5, 'trucks and cars on the access road');
+});
+
+test('a crane\'s spreader lowered onto her deck goes to it as she lies now, not as built (WP-PORTROUTES)', () => {
+  const T = w.terminal, f = ship();
+  harbour.step(0.1);
+  const st = T.ship.flat().find((q) => q.boxes.length);
+  const y = T.L.ship.floor + st.boxes.length * CH;
+  const r0 = terminalDeckRise(T, st, y);
+  assert.ok(Math.abs(r0) < 0.5, `near as built: ${r0}`);
+  const was = f.body.Y;
+  f.body.Y += 0.06;
+  f.body.pose = framePose(f.body);
+  assert.ok(Math.abs(terminalDeckRise(T, st, y) - r0 - 0.06) < 0.01, 'her 6 cm followed');
+  f.body.Y = was;
+  f.body.pose = framePose(f.body);
 });

@@ -1,6 +1,7 @@
 // (first: every worker and sound the page makes from here on kept, to be let go on pagehide: ui/pageLife.js)
 import { installPageLife, releaseRenderer, watchGpuContext } from './ui/pageLife.js';
 import { placesTransitRoutes } from './models/transitRoutes.js';
+import { coastArchSpec } from './world/gen/port/coastBake.js';
 import { loadMark, loadHas, loadReset, loadTimes, loadStart } from './ui/loadTimes.js';
 import { saveFile } from './ui/saveFile.js';
 import GUI from 'lil-gui';
@@ -366,7 +367,7 @@ function activateZone(name, keepView = false, soft = false) {
   view.groundAround = zd.view?.around ?? null;
   view.edgeLayer = zd.view?.edge ?? null; // (the land round it: render/edgeGround.js)
   view.edgeTreesSpec = zd.view?.edgeTrees ?? null; // (trees standing on it: render/edgeTrees.js)
-  view.archSpec = scene.archipelago ?? null;
+  view.archSpec = coastArchSpec(scene); // (the Port city's coast places drawn round as their terrains are edited: WP-PORTROUTES)
   view.zoneOrigin = zd.origin ?? null;
   const cam = view.camera.position.clone();
   const target = view.controls.target.clone();
@@ -1106,7 +1107,7 @@ function load(desc, fresh = true) {
   view.groundAround = scene.view?.around ?? null;
   view.edgeLayer = scene.view?.edge ?? null; // (the land round it: render/edgeGround.js)
   view.edgeTreesSpec = scene.view?.edgeTrees ?? null; // (trees standing on it: render/edgeTrees.js)
-  view.archSpec = scene.archipelago ?? null;
+  view.archSpec = coastArchSpec(scene); // (the Port city's coast places drawn round as their terrains are edited: WP-PORTROUTES)
   view.zoneOrigin = scene.zones?.[scene.zone]?.origin ?? (scene.archipelago ? [0, 0, 0] : null);
   view.viewTarget = scene.view?.target ?? null;
   // ("follow the battle": the orbit camera kept on the ships at sea, src/render/followShips.js)

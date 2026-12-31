@@ -1,0 +1,4 @@
+{
+ "margin": 30,
+ "note": "the land drawn round the Port city's coast places (src/world/gen/port/coastBake.js coastArchSpec; models/archipelago.js patches; FEAT-269, WP-PORTROUTES): in a baked coast place's box the land drawn (seen from the places beside it, and the sea's depths) is its terrain's, as edited, not the coast's function; past its edge the place's edge ground runs on, eased into the function over `margin` m"
+}
