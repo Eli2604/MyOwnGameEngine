@@ -4,10 +4,11 @@ import { rng as seeded } from '../world/gen/city/layout.js';
 import { hexToRgb } from './util.js';
 import { buildingPrims, buildingRig, loadBuildingFiles } from './buildingFile.js';
 import { layoutPoints } from '../rig/rigLayout.js';
-import { CITY_WALLS, cityBuildingFileId } from './cityBuildingIds.js';
+import CB from '../files/rules/cityBuilding.json' with { type: 'json' };
+import { CITY_WALLS, cityBuildingFileId } from '../world/gen/city/cityBuildingIds.js';
 // (the generator, cityBuildingDesign.js, imports three: loaded only when a file is to be made, so the prebuild worker's graph
 // stays three-free, sim/prebuild.worker.js)
-const cityBuildingFileFor = async (p) => (await import('./cityBuildingDesign.js')).cityBuildingFileFor(p);
+const cityBuildingFileFor = async (p) => (await import('../world/gen/city/cityBuildingDesign.js')).cityBuildingFileFor(p);
 
 /**
  * A building of the city (src/world/gen/city/layout.js puts them on its blocks; src/world/gen/city/cityPlace.js
@@ -29,7 +30,7 @@ const cityBuildingFileFor = async (p) => (await import('./cityBuildingDesign.js'
  *    entrance doors) and its floors' slabs, hollow inside: the city's own coarse grid. Its main
  *    entrance is a portal into its full interior (`doorTo`).
  *
- * Its fabric and its plan are its file's (FEAT-200, FEAT-205, PLAN3 HI: models/cityBuildingDesign.js writes one a
+ * Its fabric and its plan are its file's (FEAT-200, FEAT-205, PLAN3 HI: world/gen/city/cityBuildingDesign.js writes one a
  * parameter set, its storeys' facades, slabs, insides, stairs and windows pieces shared in buildings/city/parts/;
  * tools/authoring/makeCity.mjs writes the scenes'): its band of floors, its detail and its colour the file's ctx (fileCtx), its
  * rooms, doors, stair core and entrances its entry's `plan`. Its furniture, its portals and what is in it are this
@@ -62,7 +63,7 @@ export function floorBand(p, F) {
 }
 
 /**
- * The file, seed and band of floors a building's stored `furniture` is of (models/citySaved.js writes it as the editor
+ * The file, seed and band of floors a building's stored `furniture` is of (world/gen/city/citySaved.js writes it as the editor
  * saves the scene, FEAT-220): furniture of others (its seed or floors changed since) is not read. Furniture without one
  * is read (tools/authoring/makeCity.mjs).
  */
@@ -201,7 +202,7 @@ const MODEL = {
     const [lo, hi] = full ? floorBand(p, F) : [0, F];
     const NF = hi - lo;
     const hz = D / 2;
-    const curtainCol = [[0.8, 0.75, 0.55], [0.6, 0.2, 0.2], [0.3, 0.4, 0.6], [0.85, 0.85, 0.82]][(p.seed ?? 1) % 4];
+    const curtainCol = CB.curtains[(p.seed ?? 1) % CB.curtains.length].slice();
     const fctx = fileCtx(fileId, { ...p, floors: F, floorH: H }, h, [lo, hi], wallCol, curtainCol);
     const prims = buildingPrims(fileId, h, fctx);
     // (its outside drawn as its file's mesh over the hidden voxels on the city's coarse grid: a metre's
@@ -213,21 +214,21 @@ const MODEL = {
     let spawn;
     if (main && lo === 0) {
       const ex = main.p[0];
-      if (!full && p.doorTo) portals.push({ p: [ex, 0, hz + 0.7], r: 1.0, to: p.doorTo, label: `Door: into the ${LABEL[p.kind]}`, arrive: { p: [ex, 0, hz + 1.9], yaw: Math.PI / 2 } });
+      if (!full && p.doorTo) portals.push({ p: [ex, 0, hz + CB.door.into.z], r: CB.door.into.r, to: p.doorTo, label: `Door: into the ${LABEL[p.kind]}`, arrive: { p: [ex, 0, hz + CB.door.into.arrive], yaw: Math.PI / 2 } });
       if (full) {
-        spawn = { p: [ex, 0, hz - WT - 1.4], yaw: -Math.PI / 2 };
-        if (p.exitTo) portals.push({ p: [ex, 0, hz + 0.9], r: 0.9, to: p.exitTo, label: 'Door: out to the street', arrive: { p: [ex, 0, hz - WT - 1.4], yaw: -Math.PI / 2 } });
+        spawn = { p: [ex, 0, hz - WT - CB.door.inside], yaw: -Math.PI / 2 };
+        if (p.exitTo) portals.push({ p: [ex, 0, hz + CB.door.out.z], r: CB.door.out.r, to: p.exitTo, label: 'Door: out to the street', arrive: { p: [ex, 0, hz - WT - CB.door.inside], yaw: -Math.PI / 2 } });
       }
     }
     if (!full) return { prims, portals, props, city: { plan: summary(P), items: [] } };
     // a band's stairs on to the bands above and below (portals at the stair core)
     {
       const { at } = coreMap(P.core);
-      const front = (y) => at(CORE_W / 2, -1.0, y);
-      if (hi < F && p.upTo) portals.push({ p: at(FLIGHT / 2, 0.6, (NF - 1) * H), r: 0.9, to: p.upTo, label: `Stairs: up to floor ${hi}`, arrive: { p: front((NF - 1) * H), yaw: 0 } });
+      const ST = CB.stairs, front = (y) => at(CORE_W / 2, ST.front, y);
+      if (hi < F && p.upTo) portals.push({ p: at(FLIGHT / 2, ST.across, (NF - 1) * H), r: ST.r, to: p.upTo, label: `Stairs: up to floor ${hi}`, arrive: { p: front((NF - 1) * H), yaw: 0 } });
       if (lo > 0 && p.downTo) {
         const arrive = { p: front(0), yaw: 0 };
-        portals.push({ p: at(FLIGHT + 0.2 + FLIGHT / 2, 0.6, 0), r: 0.9, to: p.downTo, label: `Stairs: down to floor ${lo - 1}`, arrive });
+        portals.push({ p: at(FLIGHT + ST.gap + FLIGHT / 2, ST.across, 0), r: ST.r, to: p.downTo, label: `Stairs: down to floor ${lo - 1}`, arrive });
         spawn ??= arrive;
       }
     }
@@ -248,7 +249,7 @@ const MODEL = {
         if (data) {
           fr = furnishFrom(data.rooms?.[r.id], { f, bodies: p.bodies !== false });
           const ig = data.ignite;
-          if (ig?.[0] === r.id) fr.ignite = { p: [ig[1], ig[2] + f, ig[3]], radius: 0.35, materials: ['foam', 'fabric'], power: 8000 };
+          if (ig?.[0] === r.id) fr.ignite = { p: [ig[1], ig[2] + f, ig[3]], radius: CB.ignite.radius, materials: CB.ignite.materials.slice(), power: CB.ignite.power };
         } else {
           const doors = L.doors.filter((d) => d.a === r.id || d.b === r.id);
           fr = furnishRoom(r, { f, doors, rng: roomRng(p.seed, r), bodies: p.bodies !== false });
@@ -265,7 +266,7 @@ const MODEL = {
 };
 export default MODEL;
 
-const LABEL = { apartments: 'apartment block', offices: 'office block', shop: 'shop', house: 'house', school: 'school', hospital: 'hospital', police: 'police station', fire: 'fire station' };
+const LABEL = CB.labels;
 
 /** What a building's plan holds (its floors' rooms and doors, its units, its stair core). */
 function summary(P) {

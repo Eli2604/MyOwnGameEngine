@@ -12,7 +12,7 @@ import { vehicleRam, ramFace } from '../src/sim/vehicleForces.js';
 import { planBreach } from '../src/ai/dragonWalls.js';
 import { deriveWeather } from '../src/sim/weather.js';
 import { startEngine, setMode } from '../src/sim/carPhysics.js';
-import { houseFileFor } from '../src/models/houseGenerator.js';
+import { houseFileFor } from '../src/world/gen/building/houseGenerator.js';
 import { rigTear, rigPress, sheetStrength } from '../src/sim/rigForceSinks.js';
 import { contactRim, answerSheet } from '../src/sim/rigForces.js';
 import { makeCloth, CLOTHS } from '../src/sim/lines.js';

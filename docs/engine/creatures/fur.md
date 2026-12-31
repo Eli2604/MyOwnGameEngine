@@ -159,7 +159,7 @@ WebGPU](../rendering/renderer-core.md#the-hoofed-beasts-hide-shells-on-webgpu).
 ## The apes' and monkeys' coat on WebGPU (WP-APESHELL)
 
 The apes' and monkeys' coat (render/apes.js `coatMaterial`, 'apes:144': one material for a gorilla's, a chimpanzee's,
-a capuchin's, langur's and macaque's skin and its shells of hair, render/monkeys.js and models/dogHead.js too) is drawn
+a capuchin's, langur's and macaque's skin and its shells of hair, render/monkeys.js and render/dogHead.js too) is drawn
 on the WebGPU path by its TSL port, render/tslApeShell.js `apeShellNode` (gpuPath.json `ported` tsl:ape), no longer
 as three's plain node material (their colour, no strands, no eyes). It mirrors the GLSL and reads the same uniforms
 (`userData.U`: `uDensity`, `uCoatWx`) and attributes (`aShell`, `aHair`, `aKindG`, `aKindF`), so on WebGPU as on WebGL:

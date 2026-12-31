@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { VEHICLE_ZONES, VEHICLE_DIMS, VEHICLE_WEAPONS, vehicleZones, zoneAt, rayZone, hitPart, integrity } from '../src/models/vehicleZones.js';
+import { VEHICLE_ZONES, VEHICLE_DIMS, VEHICLE_WEAPONS, vehicleZones, zoneAt, rayZone, hitPart, integrity } from '../src/sim/vehicleZones.js';
 import { RIG_OBJECTS, RIG_KINDS, VEHICLES, VEHICLE_ACTS, rigKind, rigTargetFor, RIG_BUTTON } from '../src/rig/objects.js';
 import { MODELS } from '../src/models/index.js';
 

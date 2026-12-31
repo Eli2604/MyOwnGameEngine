@@ -12,13 +12,13 @@
  *                                      2200 m, its parallel taxiway with three exits, the apron's taxilane, five
  *                                      stands): the stop's layout of its own (world/transport/air/layout.js `custom`)
  *                                      in the object's frame, u along +x, v to its left (−z). Placed, it is an airport
- *                                      station (models/transitRoutes.js placedAirports) that flights can name.
+ *                                      station (world/transport/routes/transitRoutes.js placedAirports) that flights can name.
  *
  * Run it to remake them after changing a design here:
  *
  *   node tools/authoring/makeAirportFiles.mjs [id …]     (none: all of them)
  */
-import { Building, bakeBuilding } from '../../src/models/buildingDesign.js';
+import { Building, bakeBuilding } from '../../src/world/gen/building/buildingDesign.js';
 import { writeObject } from '../../scripts/devObjects.mjs';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -156,7 +156,7 @@ B['buildings/airport/regional-airport'] = () => {
   b.cylinder('Walls', [X(200), 32, Z(70)], [X(200), 33, Z(70)], 5.5, 5.5, 20);
   b.cylinder('Glass', [X(200), 33, Z(70)], [X(200), 37, Z(70)], 5.2, 5.8, 20);
   b.cylinder('Roof', [X(200), 37, Z(70)], [X(200), 38, Z(70)], 6.0, 5.0, 20);
-  // its layout moved with the bake: the object is stood on its base and centred across its box (models/buildingDesign.js)
+  // its layout moved with the bake: the object is stood on its base and centred across its box (world/gen/building/buildingDesign.js)
   b.root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(b.root);
   const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
@@ -175,7 +175,7 @@ B['buildings/airport/regional-airport'] = () => {
   return {
     b, kg: 9.0e6, hp: 200000, zones: 6, kind: 'building', category: 'Buildings', levels: true,
     airport: {
-      note: 'Its layout (world/transport/air/layout.js custom) in the object’s frame: u along +x, v to its left (−z), m. Placed in a scene it is an airport station (models/transitRoutes.js placedAirports): its runway, taxiways, apron and stands drawn on the ground there (render/airports.js), and flights (a line of mode air) can name it.',
+      note: 'Its layout (world/transport/air/layout.js custom) in the object’s frame: u along +x, v to its left (−z), m. Placed in a scene it is an airport station (world/transport/routes/transitRoutes.js placedAirports): its runway, taxiways, apron and stands drawn on the ground there (render/airports.js), and flights (a line of mode air) can name it.',
       name: 'Regional airport',
       dwell: 1200,
       custom,

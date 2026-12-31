@@ -282,7 +282,7 @@ export class SnowField {
     for (let cz = 0; cz < nz; cz++)
       for (let cx = 0; cx < nx; cx++) {
         const c = cx + nx * cz;
-        // (a floor painted with snow under a roof, FEAT-264 (models/surfacePaint.js): the snow lies on it, not on the roof)
+        // (a floor painted with snow under a roof, FEAT-264 (world/gen/terrain/surfacePaint.js): the snow lies on it, not on the roof)
         let y = w.snowFloor && w.snowFloor[c] >= 0 ? w.snowFloor[c] : colTop[c];
         let cover = 1;
         while (y >= 0) {
@@ -746,7 +746,7 @@ export function initSnow(world, depth = 0, { windDir } = {}) {
   // (indoors or underground no snow falls; snow painted on a floor there lies, and melts in the air there: FEAT-264)
   if ((world.dark || world.vacuum || world.indoor) && !world.snowPainted) return null;
   world.snow = new SnowField(world, depth, windDir);
-  // snow a terrain's areas lay down (models/terrain.js: a snowfield, per voxel column, m), on
+  // snow a terrain's areas lay down (world/gen/terrain/terrain.js: a snowfield, per voxel column, m), on
   // top of what the weather has lying: a few days old, settled a little
   const add = world.snowDepth0;
   if (add) {

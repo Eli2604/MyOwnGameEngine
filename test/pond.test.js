@@ -10,7 +10,7 @@ import { RAMPED_M } from '../src/sim/groundRamp.js';
 import { InlandWaterRenderer, WATER_UNIFORMS, POND, CANOPY_M, onWaterPath } from '../src/render/waterSurface.js';
 import { waterTops } from '../src/render/voxels.js';
 import { Ocean } from '../src/render/ocean.js';
-import { featherIn, terrainField, SURFACE_KEYS } from '../src/models/terrain.js';
+import { featherIn, terrainField, SURFACE_KEYS } from '../src/world/gen/terrain/terrain.js';
 import { MAT } from '../src/sim/materials.js';
 
 // AAA-6 (WP-POND2): the rescue team's pond as water. Its outline the ground's (no octagon of the voxels' coverage),

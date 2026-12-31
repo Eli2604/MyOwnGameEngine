@@ -7,7 +7,7 @@ import { F_LIQUID } from '../src/sim/world.js';
 import { MODELS, defaultParams } from '../src/models/index.js';
 import { GROUPS } from '../src/editor/editor.js';
 import { cloneScene } from '../src/files/sceneKeys.js';
-import { SURFACES, newArea, terrainField, terrainAt, areaInside } from '../src/models/terrain.js';
+import { SURFACES, newArea, terrainField, terrainAt, areaInside } from '../src/world/gen/terrain/terrain.js';
 import { areaGizmoPose, areaFromGizmo, terrainFrame, areaAt, textToPoints, pointsToText, areaOutline } from '../src/editor/terrainPanel.js';
 
 const H = 0.2;

@@ -18,7 +18,7 @@
  *                                          the scene's description: the
  *                                          engine's models (src/models/index.js MODELS) with their
  *                                          parameters, the terrain's areas and brush layer
- *                                          (models/terrainLayer.js, in its params), the weather,
+ *                                          (world/gen/terrain/terrainLayer.js, in its params), the weather,
  *                                          the film cameras and the movie (cinema/), the groups
  *                                          placed (library/models/agentGroup.json: their definitions with them);
  *                                          a sequence's script track (movie.sequences[i].script) and a
@@ -41,9 +41,9 @@
  */
 import { renameObjectIds } from '../objects/libraryIds.js';
 import { playsFilm } from '../cinema/filmKinds.js';
-import { citiesSaved } from '../models/citySaved.js';
+import { citiesSaved } from '../world/gen/city/citySaved.js';
 import { liftPlaces } from '../models/composite.js';
-import { normalizeCableNodesInScene } from '../models/cableData.js';
+import { normalizeCableNodesInScene } from './cableData.js';
 import { rebasePeople } from '../ai/oldKits.js';
 
 export const SCENE_FORMAT = 'fireSim.scene';
@@ -108,7 +108,7 @@ export function toSceneFile(scene, opts = {}) {
     for (const [k, z] of Object.entries(s.zones)) if (z?.type === 'place') delete s.zones[k];
   }
   // (a city placed in the editor: what the generator made for it as it opened kept in the file, read the next time;
-  // models/citySaved.js, FEAT-220)
+  // world/gen/city/citySaved.js, FEAT-220)
   citiesSaved(s);
   const f = { format: SCENE_FORMAT, version: SCENE_VERSION };
   if (opts.id) f.id = opts.id;

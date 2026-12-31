@@ -1,7 +1,7 @@
 /**
  * An object made from a real 3D file (PLAN2 L; FEAT-200 WP-MODELFILES4B: was models/imported.js; its placement is a model
  * file, public/library/models/imported.json, whose hook names `importedBuild`, models/recordModel.js: what it lays is
- * worked out from its library entry's cells, test functions over them, which a model file cannot hold): a model library entry (models/modelLibrary.js),
+ * worked out from its library entry's cells, test functions over them, which a model file cannot hold): a model library entry (objects/modelLibrary.js),
  * by its id. Simulated as hidden voxels of its parts' materials over its shape, its mesh drawn over
  * them (render/statue.js, as a scanned object: library/models/scannedProp.json), so it burns, chars, glows,
  * melts, breaks and flies apart by what each part is made of:
@@ -22,19 +22,20 @@
  *   entryFor(p)                what builds it: the library's entry, else the scene's copy, else null
  *   importedBuild(p, h)        what it lays and makes at voxel size h (its prims, its mesh's prop, its lights, …)
  */
-import { getEntry, shapeCells, dominantMaterial, solidMass } from './modelLibrary.js';
+import { getEntry, shapeCells, dominantMaterial, solidMass } from '../objects/modelLibrary.js';
 import { MATERIALS, MAT } from '../sim/materials.js';
 import { normalizeWind } from '../objects/wind.js';
 import { normalizeMotion, motionWindOf, motionPartWind } from '../objects/motionMap.js';
-import { pieceLightsFromEntry } from './pieceLightWorld.js';
-import { coatingBuild } from './coatings.js';
+import { pieceLightsFromEntry } from '../rig/pieceLightWorld.js';
+import { coatingBuild } from '../objects/coatings.js';
 import { floatsAsShip, vesselFloat, gangwayBoxes } from '../sim/shipAfloat.js';
 import { holdsOf } from '../sim/handHolds.js';
-import { objectLinesBuilt, embeddedLines } from './objectLines.js';
+import { objectLinesBuilt, embeddedLines } from '../objects/objectLines.js';
+import R from '../files/rules/importedObject.json' with { type: 'json' };
 
-export const MISSING_SIZE = 0.6;
+export const MISSING_SIZE = R.missingSize;
 /** The most a scene keeps of an object's shape as its own copy (its cells' text, characters). */
-export const EMBED_MAX = 48000;
+export const EMBED_MAX = R.embedMax;
 
 /**
  * An object's params for a scene (Edit world, the 📦 Objects module's Place): its library id, its name
@@ -55,7 +56,7 @@ export function importedParams(E, scale = 1) {
  */
 export function rigAnimalParams(E, size = 1) {
   if (E?.rig?.kind !== 'quadruped') return null;
-  return { species: E.rig.like ?? 'horse', body: E.id, count: 1, range: 15, size: Math.min(1.3, Math.max(0.7, size)) };
+  return { species: E.rig.like ?? 'horse', body: E.id, count: 1, range: R.animal.range, size: Math.min(R.animal.size[1], Math.max(R.animal.size[0], size)) };
 }
 export function embedDef(E) {
   if (!E?.shape?.cells || E.shape.cells.length > EMBED_MAX) return null;
@@ -104,7 +105,7 @@ export function importedBuild(p, h) {
   if (!S?.n || !S.cells) return missing(h);
   const k = p.scale > 0 ? p.scale : 1;
   const mode = E.collision?.mode ?? 'voxels';
-  // its own lines and sails (the Objects editor's 🔌 Lines, models/objectLines.js; WP-OBJCABLE): every copy's own, on the
+  // its own lines and sails (the Objects editor's 🔌 Lines, objects/objectLines.js; WP-OBJCABLE): every copy's own, on the
   // one line simulation, each end tied where it is on its part; the mesh's own sails its cloth stands for hidden there and
   // left out of its voxels (the cloth hangs in the air they took). (Afloat, her float moves her and the pins would not
   // follow: her lines are left to her mesh there, known-limitations.md)
@@ -168,7 +169,7 @@ export function importedBuild(p, h) {
   }
   // its weight over its voxels: the density they take (at most solid)
   if (E.kg) {
-    const vol = (mode === 'voxels' ? solidMass(E, k) : ((mx[0] - mn[0]) * (mx[1] - mn[1]) * (mx[2] - mn[2]) * (MATERIALS[MAT[[...used][0]]]?.density ?? 1000)) * (mode === 'hull' ? 0.6 : 1)) || 1;
+    const vol = (mode === 'voxels' ? solidMass(E, k) : ((mx[0] - mn[0]) * (mx[1] - mn[1]) * (mx[2] - mn[2]) * (MATERIALS[MAT[[...used][0]]]?.density ?? R.fallbackDensity)) * (mode === 'hull' ? R.hullShare : 1)) || 1;
     const d = Math.min(1, (E.kg * k ** 3) / vol);
     for (const q of prims) q.density = d;
   }
@@ -187,12 +188,12 @@ export function importedBuild(p, h) {
             at = [S.origin[0] + (i + 0.5) * S.cell, S.origin[1] + (j + 0.5) * S.cell, S.origin[2] + (q + 0.5) * S.cell].map((v) => v * k);
             break found;
           }
-    ignite = { p: at, radius: Math.max(h * 2, 0.15), materials: burns, power: 3000 };
+    ignite = { p: at, radius: Math.max(h * R.ignite.voxels, R.ignite.radius), materials: burns, power: R.ignite.power };
   }
-  const radius = Math.hypot(Math.max(Math.abs(mn[0]), Math.abs(mx[0])), Math.max(Math.abs(mn[2]), Math.abs(mx[2]))) + 0.6;
+  const radius = Math.hypot(Math.max(Math.abs(mn[0]), Math.abs(mx[0])), Math.max(Math.abs(mn[2]), Math.abs(mx[2]))) + R.reachPad;
   // its light pieces (lights of the deck, cabin, lamp, headlights: their schedules)
   const lights = pieceLightsFromEntry(E, null, { scale: k });
-  // its coatings (FEAT-309, models/coatings.js): ivy's climb faces (holds) and leaves, boulders' stone (collision, cover), only where painted (FEAT-326)
+  // its coatings (FEAT-309, objects/coatings.js): ivy's climb faces (holds) and leaves, boulders' stone (collision, cover), only where painted (FEAT-326)
   const coat = coatingBuild(E, k);
   // its hand holds (a railing's top, a table's edge, a ladder: entry.json holds, sim/handHolds.js; WP-REACH)
   const holds = holdsOf(E, k);

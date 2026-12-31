@@ -7,7 +7,7 @@ import { HEAD_SHAPE, SHAPE_FIELDS, shapeValues, shapeKey, segPoint, teethShadeRg
 import { FACE_FIELDS, FACE_GROUPS, FACE_PRESETS, normalizeFace, applyFacePreset, faceUniforms, faceKey, isBaseFace } from '../src/sim/faceSculpt.js';
 import { personOf } from '../src/sim/personLooks.js';
 import { HUMAN_TEETH, teethUniforms } from '../src/operator/faceTeeth.js';
-import { shadeOf } from '../src/models/teethSet.js';
+import { shadeOf } from '../src/people/body/teethSet.js';
 import { GARMENT_FRAG, GARMENT_VERT_DECL, GARMENT_VERT_NORMAL, HEAD_SHAPE_UNIFORM } from '../src/operator/garment.js';
 
 // FEAT-349 (WP-FACESHAPE): heads that differ: the eyes' opening and the epicanthic fold, a brow ridge, a hooked nose, a

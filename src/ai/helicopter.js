@@ -39,7 +39,7 @@
  *    you round the mast (the pedals do nothing; less collective, less torque), a dead engine
  *    autorotates (the collective only spends the rotor's spin: a flare), no rotor drops you. The
  *    crew in the back still fight from the doors, and fast-rope down on your order (playerRopes).
- *  - Hit parts: models/vehicleZones.js VEHICLE_ZONES.helicopter (the rig's table, editable there).
+ *  - Hit parts: sim/vehicleZones.js VEHICLE_ZONES.helicopter (the rig's table, editable there).
  *    A bullet (sim/wounds.js shoot), an arrow or rocket (sim.hitEnemy) or a blast (explode) at a
  *    part damages it (hitPart): the cockpit hits a pilot, the cabin the men in the back, the fuel
  *    tank leaks and then burns, the engine smokes and then quits, the tail rotor or its boom goes:
@@ -91,7 +91,7 @@
  *   h.playerRopes()                  // (flown by you) cables out at the hover, the troops down; again: cut
  *   new HeliAI(sim)                  // the simulation's helicopters (w.helis): steps, bullets, blasts
  */
-import { VEHICLE_ZONES, VEHICLE_WEAPONS, vehicleZones, rayZone, hitPart, integrity } from '../models/vehicleZones.js';
+import { VEHICLE_ZONES, VEHICLE_WEAPONS, vehicleZones, rayZone, hitPart, integrity } from '../sim/vehicleZones.js';
 import { impact, groundMaterial } from '../sim/impact.js';
 import { shoot, wound } from '../sim/wounds.js';
 import { explode } from '../sim/explosions.js';
@@ -397,7 +397,7 @@ export class Helicopter {
     this.blades = HELI.blades;
     this.doors = { L: 0, R: 0 };
     this.doorsWant = { L: 0, R: 0 };
-    this.dmg = {}; // part → 0 whole … 1 destroyed (models/vehicleZones.js hitPart)
+    this.dmg = {}; // part → 0 whole … 1 destroyed (sim/vehicleZones.js hitPart)
     this.gone = new Set(); // parts shot away (the tail rotor, the blades): no longer there to hit
     this.failure = null;
     this.failT = 0;
@@ -1663,7 +1663,7 @@ export class Helicopter {
     b.w = [0, 0, 0];
   }
 
-  /** How whole it is (0..1: models/vehicleZones.js integrity), and a few words on its state. */
+  /** How whole it is (0..1: sim/vehicleZones.js integrity), and a few words on its state. */
   get integrity() {
     return integrity(this.dmg, 'helicopter');
   }

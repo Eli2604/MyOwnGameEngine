@@ -5,7 +5,7 @@ import { makeRoute, planLeg, legFrom, pointAlong, sAlong, headingOf, NAV } from 
  * Polyline › ⛴ Sea route (editor/seaRouteTool.js). The user clicks points over the water; each is
  * snapped off the land into water deep enough for the chosen vessel's draught, and the line is
  * checked as it is drawn (red where it runs over land or water too shallow, green otherwise).
- * Enter keeps it in the terrain layer's route list (models/terrainLayer.js D.routes) as
+ * Enter keeps it in the terrain layer's route list (world/gen/terrain/terrainLayer.js D.routes) as
  *
  *   { id, name, kind: 'sea', points: [[x, z], …] (the terrain's frame, m), loop (true: back to the
  *     first point; false: there and back), vessel (a SEA_VESSELS key), draught (m), width, surface }

@@ -36,7 +36,7 @@ export function hash2(a, b) {
 }
 
 /**
- * A scattered tree's size against its age's (models/treeKinds.js grownSize), by its seed: { height, crown } (× each).
+ * A scattered tree's size against its age's (sim/treeKinds.js grownSize), by its seed: { height, crown } (× each).
  * The kinds not varied: 1, 1. The crown's own draw against the height's, so a tall tree may have a narrow crown.
  */
 export function scatterSize(kind, seed, F = FORM) {

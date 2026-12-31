@@ -49,8 +49,8 @@ Crossing a border on foot or at the wheel changes the view's world (render/view.
   a patch of grass a step; the GPU sweep comes a few frames later.
 - **Places are built in the worker** (sim/prebuild.worker.js), off the page's thread. A module worker has no import
   map (scripts/serve.mjs), so nothing it imports may import `three` (test/seamlessAhead.test.js walks its graph): the
-  building files are read by objects/glbRead.js, the city buildings' ids by models/cityBuildingIds.js, the house's
-  parameters by models/houseParams.js and the office block's plan by models/officeBlockPlan.js, three-free; the
+  building files are read by objects/glbRead.js, the city buildings' ids by world/gen/city/cityBuildingIds.js, the house's
+  parameters by world/gen/building/houseParams.js and the office block's plan by world/gen/building/officeBlockPlan.js, three-free; the
   generators that need three (cityBuildingDesign, houseGenerator) are loaded only when a file is to be made.
 - **A surface not whole yet** (its area not made ahead in time: `adopted: false`) is meshed within 12 ms a frame in
   play (render/worldSurface.js `playSendMs`, render/view.js `inPlay`), not in as many whole jobs as the pool takes at

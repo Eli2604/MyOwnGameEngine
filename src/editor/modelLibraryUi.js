@@ -27,7 +27,7 @@ import { MODELS, defaultParams } from '../models/index.js';
 import { insideFn } from '../models/voxelizer.js';
 import { MATERIALS, MAT } from '../sim/materials.js';
 import { matUnique } from '../render/materials.js';
-import { searchLibrary, PART_MATERIALS, COLLISION_MODES, UP_AXES, normalizeEntry, shapeCells } from '../models/modelLibrary.js';
+import { searchLibrary, PART_MATERIALS, COLLISION_MODES, UP_AXES, normalizeEntry, shapeCells } from '../objects/modelLibrary.js';
 import { meshParts, computeShape, placedModel, collectTriangles, MODEL_EXT, EXTRA_EXT } from '../models/meshTools.js';
 import { importedParams } from '../models/importedObject.js';
 import { el } from '../ui/dom.js';

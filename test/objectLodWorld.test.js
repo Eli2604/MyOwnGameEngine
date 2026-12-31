@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { installFakeDom } from './fakeDom.js';
 import { ModelStore, modelStore } from '../src/editor/modelStore.js';
 import { saveDesign, startMesh, saveLod } from '../src/objects/library.js';
-import { unregisterEntry, libraryEntries, normalizeEntry } from '../src/models/modelLibrary.js';
+import { unregisterEntry, libraryEntries, normalizeEntry } from '../src/objects/modelLibrary.js';
 import { PropsRenderer } from '../src/render/props.js';
 import { lod } from '../src/render/lod.js';
 import { F_HIDDEN } from '../src/sim/world.js';

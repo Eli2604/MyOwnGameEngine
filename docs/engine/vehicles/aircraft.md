@@ -59,7 +59,7 @@ orbit radius, call sign, paint.
   attached }`): the helicopter writes `bottom` once and moves `top` with the door every step; each
   trooper is handed to `ai/rope.js startRope` (retried each step: one man every 3.2 m); off the rope his
   squad (`ai/squad.js`) has him again.
-- **Hit parts** (`models/vehicleZones.js VEHICLE_ZONES.helicopter`): cockpit (a pilot is hit; both down:
+- **Hit parts** (`sim/vehicleZones.js VEHICLE_ZONES.helicopter`): cockpit (a pilot is hit; both down:
   nobody flies it), mast, engines, fuel tank, tail rotor, tail boom, main rotor blades (a round through
   the spinning disc meets a blade 30 % of the time), cabin (the men in the back are hit), skids. Bullets
   (`shoot`), arrows and rockets (`sim.hitEnemy`) and blasts (`explode`) find them.

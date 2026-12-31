@@ -4,7 +4,7 @@
  * place's heights (the real ones, the sea bed held to the terrain's base) with the procedural detail on top in the focus
  * areas (noise, ridges and gullies, cliffs at the coast, outcrops on steep ground, beaches), and its cover (OSM's land
  * cover where it has it, else the biome's rules by height, slope, exposure and distance to the sea), all painted into
- * each place's terrain layer as the Terrain mode's brushes paint it (models/terrainLayer.js): heights in `h`, surfaces
+ * each place's terrain layer as the Terrain mode's brushes paint it (world/gen/terrain/terrainLayer.js): heights in `h`, surfaces
  * in `s`, vegetation in `v`, so the editor opens and edits it like any painted land. Lakes are the terrain's water
  * areas at their own level. The numbers: src/files/rules/geoIslands.json. Pure: no DOM, no node.
  *
@@ -16,7 +16,7 @@
  *   classifyNode(q, B, R)               a node's cover class by the biome's rules (q: { h, slope, sea, exposure, noise })
  */
 import { gridOver, sampleGrid, slopeAt, fbm, ridged, valueNoise, fillPolygon, polygonArea, nodeXZ, simplify, r2 } from './geoFrame.js';
-import { surfaceId, vegId } from '../../../models/terrainLayer.js';
+import { surfaceId, vegId } from '../terrain/terrainLayer.js';
 
 /**
  * Chamfer distance (m) on a grid from every node where isSource(c): two passes (3-4 weights). With value: the source's
@@ -281,7 +281,7 @@ export function makePlaceLand(rect, kind, src, feat, R, biome) {
   const hasSea = minH <= 0;
   const base = focus ? R.focus.base : R.far.base;
   const datum = hasSea ? 0 : Math.floor(minH);
-  // (the working layer: models/terrainLayer.js's form, its cells the inner grid's nodes)
+  // (the working layer: world/gen/terrain/terrainLayer.js's form, its cells the inner grid's nodes)
   const w = rect[2] - rect[0], d = rect[3] - rect[1];
   const nx = Math.round(w / cell), nz = Math.round(d / cell);
   const D = { cell, nx, nz, x0: -w / 2, z0: -d / 2, dh: new Float32Array(nx * nz), surf: new Uint8Array(nx * nz), veg: new Uint8Array(nx * nz), ivy: new Uint8Array(nx * nz), surfaces: [], vegs: [], water: 0, rivers: [], routes: [], reefs: [], dunes: [], ivies: [], lavaStreams: [], swarms: [] };

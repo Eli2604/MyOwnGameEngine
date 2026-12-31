@@ -5,7 +5,7 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { windAt } from '../src/sim/wind.js';
 import { windSamples, arrowShapes, streamlines, streamShapes, windColor, windLegend, WIND_RAMP } from '../src/editor/windMap.js';
 import { scatter, FORESTS } from '../src/models/vegetation.js';
-import { TREE_KINDS, grownSize } from '../src/models/treeKinds.js';
+import { TREE_KINDS, grownSize } from '../src/sim/treeKinds.js';
 import tree from '../src/models/tree.js';
 import { treeGroup } from '../src/editor/topoMap.js';
 import { PHENOLOGY } from '../src/sim/foliage.js';

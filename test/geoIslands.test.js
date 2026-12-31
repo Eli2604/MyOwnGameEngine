@@ -10,8 +10,8 @@ import * as GF from '../src/world/gen/geo/geoFrame.js';
 import * as GO from '../src/world/gen/geo/geoOsm.js';
 import * as GL from '../src/world/gen/geo/geoLand.js';
 import * as GB from '../src/world/gen/geo/geoBuilt.js';
-import { decodeLayer, normalizeRoute } from '../src/models/terrainLayer.js';
-import { terrainField, terrainAt } from '../src/models/terrain.js';
+import { decodeLayer, normalizeRoute } from '../src/world/gen/terrain/terrainLayer.js';
+import { terrainField, terrainAt } from '../src/world/gen/terrain/terrain.js';
 
 const R0 = S.readRules();
 

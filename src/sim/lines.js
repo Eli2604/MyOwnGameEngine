@@ -1977,7 +1977,7 @@ export function stepLines(sim, dt) {
       cs.cloths++;
       const stirred = N.stir > 0 || held;
       let lod = stirred ? 'sim' : d > CT.sway ? 'still' : d > CT.sim || N.calm || cs.clothPoints + N.n > CT.points ? 'sway' : 'sim';
-      // (an object's own sail, models/objectLines.js: past its own distance not stepped, whatever the tier's)
+      // (an object's own sail, objects/objectLines.js: past its own distance not stepped, whatever the tier's)
       if (!stirred && N.solveWithin > 0 && d > N.solveWithin) lod = 'still';
       // (somebody at a cloth that only sways: it is his to part, for as long as he is at it and a second more; while
       // there is room for it: twice the tier's points at most)
@@ -1993,7 +1993,7 @@ export function stepLines(sim, dt) {
       cs.clothSim++;
       if (!N.asleep) cs.clothPoints += N.n;
     } else {
-      // (an object's own line, models/objectLines.js: frozen past its own distance too, src/files/rules/objectLines.json)
+      // (an object's own line, objects/objectLines.js: frozen past its own distance too, src/files/rules/objectLines.json)
       if ((d > Tier.far || (N.solveWithin > 0 && d > N.solveWithin)) && !held) {
         N.frozen = true;
         continue;

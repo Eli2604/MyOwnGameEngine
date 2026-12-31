@@ -13,7 +13,7 @@
  *
  * A creature's parts (a four-legged animal, a person) move by its skeleton instead: mapped first
  * (objects/rigFit.js), its clips, IK and the rest in the Rig. Kept on the entry: its parts' `phys`
- * (models/modelLibrary.js), its `kind`.
+ * (objects/modelLibrary.js), its `kind`.
  */
 
 export const OBJECT_KINDS = {

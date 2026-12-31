@@ -46,7 +46,7 @@ import * as GB from '../src/world/gen/geo/geoBuilt.js';
 import * as GS from '../src/world/gen/geo/geoScene.js';
 import * as GM from '../src/world/gen/geo/geoMap.js';
 import { readGlb } from '../src/objects/glbRead.js';
-import { decodeLayer, normalizeRoute } from '../src/models/terrainLayer.js';
+import { decodeLayer, normalizeRoute } from '../src/world/gen/terrain/terrainLayer.js';
 import { readPng, writePng } from './rayRefImage.mjs';
 
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));

@@ -2,8 +2,8 @@
 // and its mix, vehicles near one by one (IDM + MOBIL) and far as flow, jams at a lane drop that form and clear.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { routeNet } from '../src/models/routeNet.js';
-import { emptyLayer, encodeLayer, decodeLayer, normalizeRoute } from '../src/models/terrainLayer.js';
+import { routeNet } from '../src/world/transport/routes/routeNet.js';
+import { emptyLayer, encodeLayer, decodeLayer, normalizeRoute } from '../src/world/gen/terrain/terrainLayer.js';
 import { createFlow, stepFlow, flowCounts, setRouteTraffic, routeTraffic, addIncident, vehiclePose, attachRoadTraffic } from '../src/world/transport/routes/flow.js';
 import { trafficKinds, normalizeTrafficSpec, curveAt, layerRouteTraffic, layerWithRouteTraffic, TRAFFIC_RULES, trafficSetting, effectiveTraffic, keptTraffic, SCALE_MAX } from '../src/world/transport/routes/flowSpec.js';
 import { turnAt } from '../src/world/transport/routes/turnAt.js';

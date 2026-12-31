@@ -10,7 +10,7 @@
  */
 import { openContextMenu } from '../ui/contextMenu.js';
 import { notify } from '../ui/dialogs.js';
-import { getEntry } from '../models/modelLibrary.js';
+import { getEntry } from '../objects/modelLibrary.js';
 import { peopleOf } from './focusFrame.js';
 
 const objectName = (id) => getEntry(id)?.name ?? String(id).split('/').pop();

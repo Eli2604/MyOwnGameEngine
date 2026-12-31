@@ -19,7 +19,7 @@
  *   stationPanel(tm, gui, P)   the tool's panel (lil-gui gui, the panel element P)
  *   addLine(scene, routes, routeId, o)   a new line through a route's stations: scene.transport kept clean (pure; tests)
  */
-import { layerFor, encodeLayer, decodeLayer } from '../models/terrainLayer.js';
+import { layerFor, encodeLayer, decodeLayer } from '../world/gen/terrain/terrainLayer.js';
 import { snapToRoute, addStop, STOP_KINDS, STOP_OF_MODE, VEHICLE_KINDS, kindsOfMode, routeStops, MODE_OF_KIND, stopPlace } from '../world/transport/routes/routes.js';
 import { normalizeSceneTransport, DAY_KINDS, PATTERNS } from '../world/transport/routes/schedule.js';
 import { el } from '../ui/dom.js';

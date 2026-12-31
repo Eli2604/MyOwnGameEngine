@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { cullDynamic } from './culling.js';
-import { prefetchHolds } from '../models/climbHolds.js';
+import { prefetchHolds } from './climbHolds.js';
 import { rockSDF, sdfNormal, rockSpec, CLIMB_ROCK_FILE } from '../models/climbRock.js';
 import { material } from './pbr.js';
 import { gymWallGroup, gymWallMaterials } from './climbGymWall.js';
@@ -228,7 +228,7 @@ export class ClimbRockRenderer {
   groupOf(rec) {
     let g = this.made.get(rec);
     if (g) return g;
-    // (its holds found off the main thread meanwhile: models/climbHolds.js)
+    // (its holds found off the main thread meanwhile: render/climbHolds.js)
     prefetchHolds(rec);
     g = new THREE.Group();
     const M = new THREE.Matrix4();

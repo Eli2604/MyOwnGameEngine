@@ -6,18 +6,18 @@
  *  - Click its line: the curve is selected (Properties: its kind, closed, its points; the gizmo moves it whole).
  *  - Drag a handle of the selected curve: that point moves in the plane through it facing the view (or onto
  *    what is under the pointer with Shift), drawn live; let go: one undo step, and every cable with a node
- *    on the curve follows it (models/cableSources.js resolveCableSources).
+ *    on the curve follows it (objects/cableSources.js resolveCableSources).
  *  - Properties' Curve folder (curveFolder): each point's x, y, z in its frame, ＋ a point at its end, − the
- *    last, and 🔌 a cable along it (models/cableCommands.js cableFromCurve: it follows the curve).
+ *    last, and 🔌 a cable along it (editor/cableCommands.js cableFromCurve: it follows the curve).
  *
  * Numbers: src/files/rules/cableShapes.json marker.
  */
 import * as THREE from 'three';
 import RULES from '../files/rules/cableShapes.json' with { type: 'json' };
 import { curveOfNode } from '../models/curve.js';
-import { curvePolyline, normalizeCurve } from '../models/curveMath.js';
-import { objectToWorld, worldToObject, resolveCableSources, sceneObjectList } from '../models/cableSources.js';
-import { cableFromCurve } from '../models/cableCommands.js';
+import { curvePolyline, normalizeCurve } from '../objects/curveMath.js';
+import { objectToWorld, worldToObject, resolveCableSources, sceneObjectList } from '../objects/cableSources.js';
+import { cableFromCurve } from './cableCommands.js';
 import { rayPlane } from './lightIcons.js';
 
 const M = RULES.marker;

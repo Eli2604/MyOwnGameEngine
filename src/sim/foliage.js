@@ -1,6 +1,6 @@
 import { gravityAt } from './gravity.js';
 import { timeRateAt } from './timeZones.js';
-import { TREE_KINDS } from '../models/treeKinds.js';
+import { TREE_KINDS } from './treeKinds.js';
 import { MAT } from './materials.js';
 import { weatherAt } from './weatherZones.js';
 import { F_LIQUID } from './world.js';
@@ -72,7 +72,7 @@ function airAt(w, p, out, W) {
 }
 
 /**
- * Leaves and flowers through the year (PLAN2 B), per kind of tree (models/treeKinds.js):
+ * Leaves and flowers through the year (PLAN2 B), per kind of tree (sim/treeKinds.js):
  *  - growth: budburst, full leaf, the autumn colour coming in, the fall; evergreens keep their
  *    needles (a few drop all year, more in autumn); an oak keeps some dead brown leaves through
  *    the winter (marcescence); blossom (an apple's white-pink in spring, willow and birch

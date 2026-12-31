@@ -2,7 +2,7 @@
  * A four-legged animal's skeleton fitted to a mesh of the library (a camel made from a photo), so it
  * walks, trots, canters, grazes and lies down as the horse does: the same bones, by the same names,
  * as render/beasts.js (its BONES, PARENT), posed by its poseBeast; render/fittedBeast.js skins the
- * object's own mesh to them. An entry's rig (models/modelLibrary.js):
+ * object's own mesh to them. An entry's rig (objects/modelLibrary.js):
  *
  *   { kind: 'quadruped', like: 'horse', forward: '+x' | '-x' | '+z' | '-z', yaw (rad, turns its frame
  *     to the bones': its head along +z), scale (× its entry's size), shoulder, width, length, height
@@ -300,7 +300,7 @@ export function fitTrunk(pos, rig) {
 }
 
 /**
- * A rig made whole (an entry's: models/modelLibrary.js), or null: a four-legged one, an octopus's (its arms in
+ * A rig made whole (an entry's: objects/modelLibrary.js), or null: a four-legged one, an octopus's (its arms in
  * chains: objects/rigFit.js fitOctopus) or one of named pivots (a ship's rudder, wheel, yards, guns: normalizePivots).
  */
 export function normalizeRig(r) {

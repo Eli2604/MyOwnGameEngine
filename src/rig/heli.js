@@ -5,7 +5,7 @@
  * simulation's soldiers (render/enemies.js: seated, at the guns, in the doors, on the cables), the
  * cables (render/ropes.js, ai/rope.js), a landing pad and the targets the guns fire at, and the
  * rounds as tracers. Every act a button; a speed control; the men in the back and the door guns;
- * its hit parts (models/vehicleZones.js VEHICLE_ZONES.helicopter) drawn as boxes that follow it,
+ * its hit parts (sim/vehicleZones.js VEHICLE_ZONES.helicopter) drawn as boxes that follow it,
  * shown or hidden and adjusted (size, damage), and damage on click: the part under the cursor is hit.
  *
  * Like the phoenix (rig/phoenix.js), it is built the first time it is picked; while it is on the
@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { createHeliStage, HELI_ACTS } from './heliStage.js';
 import { heliAxes, heliRayHit } from '../ai/helicopter.js';
-import { VEHICLE_ZONES, vehicleZones } from '../models/vehicleZones.js';
+import { VEHICLE_ZONES, vehicleZones } from '../sim/vehicleZones.js';
 import { HeliRenderer } from '../render/helis.js';
 import { EnemyRenderer } from '../render/enemies.js';
 import { RopeRenderer } from '../render/ropes.js';

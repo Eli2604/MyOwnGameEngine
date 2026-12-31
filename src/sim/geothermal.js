@@ -3,7 +3,7 @@ import { emitInto } from './exhaust.js';
 
 /**
  * Geothermal heat (PLAN3 CW: the Terrain editor's volcanic areas and hot springs). The sources a
- * terrain lays (models/terrainCharacter.js geothermalSources → world.geothermal, in the world's
+ * terrain lays (world/gen/terrain/terrainCharacter.js geothermalSources → world.geothermal, in the world's
  * frame):
  *
  *  - vent    a fumarole: ~30 kW and ~10 g/s of steam into the air over it (a white plume that

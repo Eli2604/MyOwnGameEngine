@@ -11,7 +11,7 @@ import { boatBlast } from './boats.js';
 import { blastVehicles } from '../physics/vehicleCore.js';
 import { shakeBlast } from './shake.js';
 import { battleCtx, battleConsumers, carBlast, boatSeatsBlast } from './ordnance.js';
-import { VEHICLE_WEAPONS } from '../models/vehicleZones.js';
+import { VEHICLE_WEAPONS } from './vehicleZones.js';
 import { blastLines } from './lines.js';
 import { blastDustLayer } from './dustLayer.js';
 

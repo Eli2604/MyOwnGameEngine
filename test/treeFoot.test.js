@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildWorld, createSimulation } from '../src/sim/createSimulation.js';
-import { grownSize } from '../src/models/treeKinds.js';
+import { grownSize } from '../src/sim/treeKinds.js';
 import { MODELS, resolveParams } from '../src/models/index.js';
-import { terrainField } from '../src/models/terrain.js';
-import { layerFor, encodeLayer, applyStroke } from '../src/models/terrainLayer.js';
-import { regroundTerrain } from '../src/models/terrainRebuild.js';
+import { terrainField } from '../src/world/gen/terrain/terrain.js';
+import { layerFor, encodeLayer, applyStroke } from '../src/world/gen/terrain/terrainLayer.js';
+import { regroundTerrain } from '../src/world/gen/terrain/terrainRebuild.js';
 import { groundSampler } from '../src/editor/terrainMode.js';
 import { treeFootOf, groundUnder, liftTrees, setTreesDown } from '../src/models/treeFoot.js';
 import { treeRoom } from '../src/models/voxelizer.js';

@@ -15,11 +15,11 @@ shared cable commands and their assistant tools are built: `createCable` (FEAT-3
 `importBlenderCables` (FEAT-400, JSON cable paths only). The remaining fields and tools below are
 the shared shape the plan targets; they are marked **planned** and are not in the code yet.
 
-Main files: `models/cableShapes.js` and `models/curveMath.js` (WP-CABLES3's shared core), `models/curve.js` (the curve
-object), `editor/curveMarkers.js` (curves drawn and their handles), `models/cableData.js` (pure normalization, shared with scene files), `models/cable.js`
-(the model, `cableObject`, `cableObjectFromStrands`, `compileCableLines`), `models/cableCommands.js`
+Main files: `objects/cableShapes.js` and `objects/curveMath.js` (WP-CABLES3's shared core), `models/curve.js` (the curve
+object), `editor/curveMarkers.js` (curves drawn and their handles), `files/cableData.js` (pure normalization, shared with scene files), `models/cable.js`
+(the model, `cableObject`, `cableObjectFromStrands`, `compileCableLines`), `editor/cableCommands.js`
 (the shared cable commands), `files/sceneFile.js` (save and load normalization),
-`editor/cableTool.js`, `models/cablePick.js` (the picking both cable tools share), `editor/assistantSceneTools.js` (`scenePlans.createCable`, `editCable`,
+`editor/cableTool.js`, `objects/cablePick.js` (the picking both cable tools share), `editor/assistantSceneTools.js` (`scenePlans.createCable`, `editCable`,
 `addPathNodes`, `addHook`, `removeHook`, `splitCable`, `importBlenderCables`),
 `editor/assistantTools.js` (the same tools in the `scene` group; `addCable` is kept as the old name
 of `createCable`), `scripts/mcpFiles.mjs` (`file` -> `data` for `importBlenderCables`),
@@ -66,7 +66,7 @@ The object lives in a scene file like any other object: its anchor point in the 
   and compiles them to pins and loads of the line solver. The object hook pins at the hook's point
   today; following the target object's motion is planned with FEAT-404.
 
-`models/cableData.js` normalizes the object (`normalizeCableNode`): params get their defaults and
+`files/cableData.js` normalizes the object (`normalizeCableNode`): params get their defaults and
 valid kinds and colours, strands with fewer than two distinct points are dropped, bare point arrays
 become `{ point }` nodes, duplicate consecutive points are dropped, and hook shorthands (`'anchor'`,
 `{ kind: 'load', kg }`, `true`) become the canonical hooks. `normalizeCableNodesInScene` runs this
@@ -146,7 +146,7 @@ The editor tool uses the shared helpers in `models/cable.js`; it does not keep i
     `startPlacing` cancels the tool.
   - The node kinds curve, edges and surface stay as options; `setNodeKind`, `setHookType` and
     `setHookLoad` are the tool's API.
-  - The picking is the shared core in `models/cablePick.js` (WP-OBJCABLE), also the Objects editor's 🔌 Lines
+  - The picking is the shared core in `objects/cablePick.js` (WP-OBJCABLE), also the Objects editor's 🔌 Lines
     tool's: `CablePicker` (the path's nodes, the last click, `add`, `removeLast`, `doubleClick(e)`, `summary()`),
     `isGroundTarget`, `pickKindFor`, `isDoubleClick` and `pickKeyAction` (Esc, Enter, Backspace/Delete).
     `editor/cableTool.js` re-exports the first three; `tool.nodes` and `tool.lastClick` are the picker's.
@@ -206,12 +206,12 @@ The Scene editor's 🔌 Cable tool and the Objects editor's 🔌 Lines tool lay 
 
 | Shared | File | Scene (`cable` object) | Objects (`entry.lines`) |
 |---|---|---|---|
-| Picking, keys, double click | `models/cablePick.js` | `editor/cableTool.js` | `objects/objCableTool.js` |
-| Mesh edges, chains, loops | `models/cableShapes.js` `meshEdges`, `edgeChain` | the drawn mesh hit | the object's mesh |
+| Picking, keys, double click | `objects/cablePick.js` | `editor/cableTool.js` | `objects/objCableTool.js` |
+| Mesh edges, chains, loops | `objects/cableShapes.js` `meshEdges`, `edgeChain` | the drawn mesh hit | the object's mesh |
 | Hanging | `hangLayout` (`sim/lines.js` `catenaryPoints`) | `strands[k].hang` | `lines[k].hang` |
 | Hooks anywhere | `insertAt`, `nearestAlong` | `insertCableHook` | `lineWithHook`, `lineWithoutHook` |
 | Many at once | `cableFieldPatch` / `editObjectLines` | Many cables at once | All lines |
-| Curves | `models/curveMath.js` | curve nodes | (stage 2) |
+| Curves | `objects/curveMath.js` | curve nodes | (stage 2) |
 
 Its numbers are `src/files/rules/cableShapes.json`; the tool's ranges `cableTool.json`.
 
@@ -241,7 +241,7 @@ entry, in its own frame, and every copy placed in a scene has them.
   `{ sail, corner, at }`: tied to a sail's corner, so the line is that sail's sheet.
 - `sails[k]`: four corners; its head (`headL` to `headR`) laced to `part` (its yard), its foot corners its clews;
   `material` (default `sailcloth`), `spacing`, and `replaces` (mesh parts it stands for).
-- `models/objectLines.js`: `normalizeObjectLines`, `normalizeObjectSails` (called by `normalizeEntry`: an
+- `objects/objectLines.js`: `normalizeObjectLines`, `normalizeObjectSails` (called by `normalizeEntry`: an
   entry without them has no such fields), `newObjectLine`, `sailOnBox` (a sail hung from a part's box),
   `sailCloth` (the built cloth: its outline, its head's lacing pins, its clews' `sheet` pins), `objectFrameOf`
   (the editor mesh's frame to the object's), `objectLinesBuilt(entry, scale)` and `embeddedLines`.
@@ -264,7 +264,7 @@ entry, in its own frame, and every copy placed in a scene has them.
 ## Agent API
 
 The assistant calls the same model through an edit tool in `editor/assistantTools.js` and a plan in
-`editor/assistantSceneTools.js`. Both use the shared commands in `models/cableCommands.js`. Plans
+`editor/assistantSceneTools.js`. Both use the shared commands in `editor/cableCommands.js`. Plans
 change a copy of the scene, return a preview unless `apply: true` is given, and are one undo step
 when applied. All return `{ summary, ghost, select, result }`, and bad values throw an error and
 change nothing.
@@ -336,7 +336,7 @@ as `createCable`: `{ summary, ghost?, select, result }`.
 
 - The assistant cable tools (`createCable`, `editCable`, `addPathNodes`, `addHook`, `removeHook`,
   `addStrand`, `removeStrand`, `splitCable`, `importBlenderCables`) work on strands, path nodes, hooks and per-strand overrides
-  through `models/cableCommands.js`. The editor tool makes one strand per cable, its nodes hooked as
+  through `editor/cableCommands.js`. The editor tool makes one strand per cable, its nodes hooked as
   the tool's hook setting says (auto: an object hook on an attach node, an anchor elsewhere); mesh
   sources, join and baked playback are not in the code yet.
 - The editor tool adds and removes points only while drawing; a finished cable's hooks and strands
@@ -360,10 +360,10 @@ as `createCable`: `{ summary, ghost?, select, result }`.
 WP-CABLES3 (round 365, FEAT-395, 397, 398, 403, 404, 407, 2026-12-30): the curve object and its handles, curve nodes
 that snap and follow, edges from the drawn mesh in chains and loops, hanging cables (one anchor or many), hooks anywhere
 in the view, attached points and segments, many cables at once, in both editors through one core
-(`models/cableShapes.js`, `models/curveMath.js`), and the assistant's cables group (`test/cables3.test.js`).
+(`objects/cableShapes.js`, `objects/curveMath.js`), and the assistant's cables group (`test/cables3.test.js`).
 
-WP-OBJCABLE (round 348, FEAT-450, 2026-12-30): the picking became the shared core `models/cablePick.js`; an object's
-own lines and sails (`models/objectLines.js`), the Objects editor's 🔌 Lines tool, every placed copy's on the solver,
+WP-OBJCABLE (round 348, FEAT-450, 2026-12-30): the picking became the shared core `objects/cablePick.js`; an object's
+own lines and sails (`objects/objectLines.js`), the Objects editor's 🔌 Lines tool, every placed copy's on the solver,
 and the library frigate rigged so (`test/objCable.test.js`).
 
 

@@ -35,7 +35,7 @@
  *                                                    routes on their baked terrains (coastBake.js roadCoastZone;
  *                                                    WP-PORTDECK); run again it changes nothing
  */
-import { Building, bakeBuilding } from '../../src/models/buildingDesign.js';
+import { Building, bakeBuilding } from '../../src/world/gen/building/buildingDesign.js';
 import { shipStowage, FT40, CH, LINE_LOOKS } from '../../src/world/transport/port/containers.js';
 import { writeObject } from '../../scripts/devObjects.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -280,7 +280,7 @@ const PORT_VOXELS = new Set(['containerShip', 'railWagons', 'lightMast']);
 /** The Port city's coast places baked into terrains (coastBake.js), each from its world as the scene builds it now. */
 async function writeTerrains() {
   const { createSimulation } = await import('../../src/sim/createSimulation.js');
-  const { registerEntries, normalizeEntry } = await import('../../src/models/modelLibrary.js');
+  const { registerEntries, normalizeEntry } = await import('../../src/objects/modelLibrary.js');
   const { bakeCoastZone, isBakedCoast, roadCoastZone } = await import('../../src/world/gen/port/coastBake.js');
   const { writeSceneFile } = await import('./makeCity.mjs');
   const { diskScene } = await import('../../src/files/sceneKeys.js');

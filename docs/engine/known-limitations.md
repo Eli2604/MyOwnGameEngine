@@ -549,7 +549,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The 🔌 Cable tool's auto node kind treats only a terrain as ground** (cableTool.json `groundTypes`): a floor, a deck
   or a road made as an object is an object, so a click on it makes an attach node hooked to it, not a point. Pick the
   point node kind in Properties for a plain anchor there. See [the Cable tool](physics/cables.md#editor-api).
-- **A cable follows the objects and curves it is on in the editor, not in Play** (WP-CABLES3, models/cableSources.js):
+- **A cable follows the objects and curves it is on in the editor, not in Play** (WP-CABLES3, objects/cableSources.js):
   an attached point, an object hook, an edges node and a curve node are worked out again when the scene is built
   (a move with the gizmo, a curve's handle dragged); in Play their pins stay where they were built, so a vehicle
   driven off leaves the cable's end behind.
@@ -561,7 +561,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   it; a load or free hook is not pinned and hangs where the solver puts it.
 - **Curves are for cables only in the Scene editor** (WP-CABLES3): the Objects editor's lines take edges, hanging
   and hooks, but no curve object of their own yet.
-- **An object's own lines are tied where they were drawn, not to its moving parts** (WP-OBJCABLE, models/objectLines.js):
+- **An object's own lines are tied where they were drawn, not to its moving parts** (WP-OBJCABLE, objects/objectLines.js):
   each node is a fixed pin of the line solver at its point in the placed copy's frame. A part on a pivot (the frigate's
   yards braced round, her gaff swung) moves without its lines; a copy moved in Play (a floating ship, a carried object)
   leaves them behind, so a copy afloat (`sim/shipAfloat.js`) gets none and keeps its mesh only. See
@@ -629,7 +629,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   drawn as an icon and selects its object, but is aimed by that object's own settings.
 - **Cameras keep their own drawn pick** (editor/cinemaPanel.js): the light icons' pick is not shared with them; a cable
   with no voxels still can't be linked by a click (see the Cable tool above).
-- **human.html's studio lights are suns** (models/lightAim.js studioLights): its key and rim are the stage's directional
+- **human.html's studio lights are suns** (render/lightAim.js studioLights): its key and rim are the stage's directional
   lights, so the panel shows colour, strength, shadow (the key) and aim only; reach, cone and kind would need lights of
   the page's own, which the editor's one stage does not allow (test/editorStages.test.js). Moving one keeps it aimed at
   his head; the fill (the sky's hemisphere light) is not a light of the model. Its settings are not saved with the page.
@@ -756,7 +756,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   file written), till ↺ Built-in.
 - **A duplicate keeps what its library keeps (WP-DUPLICATE).** ⧉ Duplicate copies every field of the item, those its
   library does not know yet too (files/duplicate.js `keepUnknown`), but the library saves through its own normalizer
-  (ai/agents.js `normalizeAgent`, ai/groups.js `normalizeGroup`, models/modelLibrary.js `normalizeEntry`): a field
+  (ai/agents.js `normalizeAgent`, ai/groups.js `normalizeGroup`, objects/modelLibrary.js `normalizeEntry`): a field
   that normalizer drops (a group's `behaviour.graph`, an object's lines, until their packages add them) is on the copy
   in memory but not kept once saved, as it is not kept on the original either. See
   [Duplicate](editor/projects-and-files.md#duplicate-one-way-everywhere-wp-duplicate).
@@ -822,7 +822,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   (faceAnswer.json), at least humanLabUx.json `answer.minShown` so it is seen on the bench; nobody is placed in the view and
   his gaze does not turn to them. (WP-HUMANLABUX)
 - **human.html's dog: two models**: the moods, eye and coat colours are shown on the game's whole dog (render/dogs.js); the
-  skin as cloth and the coat's groom on the dog's close-up head (models/dogHead.js), shown instead while the actions tab or
+  skin as cloth and the coat's groom on the dog's close-up head (render/dogHead.js), shown instead while the actions tab or
   its groom is open. Their coat and eye colours are one (ui/humanLabCreature.js `dogLooks`, WP-ANIMALTOOLS); the head's
   eyes are the vertices nearest the sculpt's eye colour, so a vertex blended between the eye and its lid takes the nearer.
   The moods are the whole dog's only. The hands, body and feet panes still act on the hidden man. (WP-HUMANLABUX)

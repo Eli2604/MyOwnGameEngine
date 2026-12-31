@@ -1,6 +1,6 @@
 import RULES from '../../../files/rules/cityRules.json' with { type: 'json' };
-import { emptyLayer, encodeLayer, applyRoute, surfaceId, vegId, BARE, polylineNearest } from '../../../models/terrainLayer.js';
-import { newArea } from '../../../models/terrain.js';
+import { emptyLayer, encodeLayer, applyRoute, surfaceId, vegId, BARE, polylineNearest } from '../terrain/terrainLayer.js';
+import { newArea } from '../terrain/terrain.js';
 import { ROADS } from './layout.js';
 import { STATION } from '../../transport/rail/plan.js';
 import { kindScale } from '../../transport/routes/flowSpec.js';
@@ -8,7 +8,7 @@ import { kindScale } from '../../transport/routes/flowSpec.js';
 /**
  * A city baked into its scene (FEAT-269, WP-CITY): what the city generator made (src/world/gen/city/cityMake.js
  * cityOfZone: its layout, its buildings, trees and insides) written as the scene's own data, the city's ground a
- * terrain (models/terrain.js) with its streets and railway modelled on it, so the editor's terrain tools, the routing
+ * terrain (world/gen/terrain/terrain.js) with its streets and railway modelled on it, so the editor's terrain tools, the routing
  * pane and the route network see and edit them:
  *
  *   bakeCityZone(zone, B?) → the zone with its city streets object (library/models/cityStreets.json, which laid the city's level

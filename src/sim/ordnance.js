@@ -3,7 +3,7 @@
  * guns mounted on cars and boats (ai/mountedGuns.js) fire, flown as real projectiles (not
  * hitscan): each step it moves (gravity, drag, a rocket's motor, a missile's guidance), and the
  * segment it moved along is tested against what it can meet first: a helicopter's parts
- * (ai/helicopter.js heliRayHit), a car's (models/vehicleZones.js VEHICLE_ZONES.car, in its pose),
+ * (ai/helicopter.js heliRayHit), a car's (sim/vehicleZones.js VEHICLE_ZONES.car, in its pose),
  * a boat's hull, a man, you, the voxels, the ground or the sea. What it does there:
  *
  *  - a ball round (7.62 mm, 12.7 mm): the part's damage (VEHICLE_WEAPONS), a hole in a boat's
@@ -32,7 +32,7 @@
 import { springLatch } from './suvParts.js';
 import { partAt, vehiclePartHit, hitSev } from '../vehicles/core/damage.js';
 import { SUV_PARTS, suvPartRay } from './suvPartList.js';
-import { VEHICLE_ZONES, VEHICLE_WEAPONS, vehicleZones, rayZone, hitPart, integrity } from '../models/vehicleZones.js';
+import { VEHICLE_ZONES, VEHICLE_WEAPONS, vehicleZones, rayZone, hitPart, integrity } from './vehicleZones.js';
 import { carRot, carToWorld, stopEngine } from './carPhysics.js';
 import { leaveCar } from './cars.js';
 import { crushCells } from './batteries.js';

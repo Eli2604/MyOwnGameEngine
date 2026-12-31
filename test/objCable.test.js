@@ -1,7 +1,7 @@
 /**
  * An object's own lines and sails (WP-OBJCABLE, FEAT-450): the Objects editor's 🔌 Lines tool (objects/objCableTool.js,
- * its picking the scene tool's shared core, models/cablePick.js), the lines and sails kept on the object's entry
- * (models/objectLines.js, models/modelLibrary.js), every placed copy's own on the line solver (library/models/imported.json,
+ * its picking the scene tool's shared core, objects/cablePick.js), the lines and sails kept on the object's entry
+ * (objects/objectLines.js, objects/modelLibrary.js), every placed copy's own on the line solver (library/models/imported.json,
  * sim/hangingCloth.js), the frigate rigged so (objects/shipObject.js frigateRigging, her library entry).
  */
 import { test } from 'node:test';
@@ -10,8 +10,8 @@ import fs from 'node:fs';
 import * as THREE from 'three';
 import RULES from '../src/files/rules/objectLines.json' with { type: 'json' };
 import { objectCables } from '../src/objects/objCableTool.js';
-import { normalizeObjectLines, normalizeObjectSails, objectLinesBuilt, sailOnBox, sailCloth, objectFrameOf, newObjectLine, embeddedLines, OBJ_LINE_KINDS } from '../src/models/objectLines.js';
-import { normalizeEntry, registerEntries, unregisterEntry } from '../src/models/modelLibrary.js';
+import { normalizeObjectLines, normalizeObjectSails, objectLinesBuilt, sailOnBox, sailCloth, objectFrameOf, newObjectLine, embeddedLines, OBJ_LINE_KINDS } from '../src/objects/objectLines.js';
+import { normalizeEntry, registerEntries, unregisterEntry } from '../src/objects/modelLibrary.js';
 import { embedDef } from '../src/models/importedObject.js';
 const imported = (await import('../src/models/fileModel.js')).fileModel('imported');
 import { addBuiltNets } from '../src/sim/hangingCloth.js';

@@ -28,7 +28,7 @@ import * as THREE from 'three';
 import { parsePath, formatPath, formatPoly, insertPoint, deletePoint, movePoint, insertIndex, nearestSegment, rectPoly, circlePoly, PACES } from '../ai/patrol.js';
 import { terrainFrame, PLACE_PRESET } from './terrainPanel.js';
 import { sceneAreaList, worldPlaces, findPlace } from '../ai/placeAreas.js';
-import { DEFAULT_AREAS, newArea, newAreaId } from '../models/terrain.js';
+import { DEFAULT_AREAS, newArea, newAreaId } from '../world/gen/terrain/terrain.js';
 import { routeFilm } from '../cinema/routeFilm.js';
 import { migrateMovie } from '../cinema/timeline.js';
 import { groundAt } from '../sim/ground.js';

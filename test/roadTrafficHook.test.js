@@ -2,7 +2,7 @@
 // from the traffic model (world/transport/routes/flow.js, flowSpec.js, WP-RT3) by world/transport/routes/roadTrafficHook.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { routeNet } from '../src/models/routeNet.js';
+import { routeNet } from '../src/world/transport/routes/routeNet.js';
 import { createFlow, stepFlow, routeTraffic } from '../src/world/transport/routes/flow.js';
 import { roadTraffic } from '../src/world/transport/routes/routing.js';
 import { readRoadTraffic, writeRoadTraffic, roadTrafficCounts } from '../src/world/transport/routes/roadTrafficHook.js';

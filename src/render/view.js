@@ -687,7 +687,7 @@ export class View {
         this.shoreR.setWorld(w);
       },
     });
-    // climbing plants: the Terrain mode's Ivy brush, on the ground and up the climb faces it makes (render/ivy.js; models/ivyPaint.js)
+    // climbing plants: the Terrain mode's Ivy brush, on the ground and up the climb faces it makes (render/ivy.js; world/gen/terrain/ivyPaint.js)
     R.add('ivyR', { dispose: () => this.ivyR?.dispose?.() }, {
       setWorld: (w) => {
         const has = w?.ivy?.vines?.length || w?.climbRocks?.some((r) => r.spec?.ivy);

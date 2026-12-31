@@ -5,9 +5,9 @@
  *  - a head preset (anatomy/heads/<id>, objects/headPreset.js): the figure with that head (looks.face.head), his sex's
  *    body, sex and hair (src/files/rules/humanHeads.json male, female), his head and shoulders framed from the front;
  *  - the ICT head (anatomy/heads/ict-face): the figure with the one size fits all head, framed so;
- *  - a teeth set (anatomy/teeth/<id>, models/teethSet.js): the figure with it (looks.face.teeth), his jaw open and his lips
+ *  - a teeth set (anatomy/teeth/<id>, people/body/teethSet.js): the figure with it (looks.face.teeth), his jaw open and his lips
  *    parted off the teeth, the mouth framed close from the front on its own bounds (the ICT head's lip landmarks as posed);
- *  - a tongue set (anatomy/tongues/<id>, models/tongueSet.js): the figure with it (looks.face.tongue), the tongue out, the
+ *  - a tongue set (anatomy/tongues/<id>, people/body/tongueSet.js): the figure with it (looks.face.tongue), the tongue out, the
  *    mouth framed so (as &tongueSet=<id>&jaw=…&tongue=0,…);
  *  - an outfit (kit/outfits/<id>, people/kit/outfits.js): the bare figure dressed in it for the rules' seed (as human.html's
  *    &outfit=<id>: ui/humanLabUx.js outfitFor), only its garments (plan.garments: outfitDress's), the whole figure framed;
@@ -249,8 +249,8 @@ async function figureScene(plan, D = DESIGNED) {
     import('../operator/faceAnim.js'),
     import('../ui/humanLabUx.js'),
     import('../objects/headPreset.js'),
-    import('../models/teethSet.js'),
-    import('../models/tongueSet.js'),
+    import('../people/body/teethSet.js'),
+    import('../people/body/tongueSet.js'),
     import('../operator/hairGroom.js'),
     import('../operator/clothFigure.js'),
     import('../sim/bodyDesign.js'),

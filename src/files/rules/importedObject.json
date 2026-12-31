@@ -1,0 +1,16 @@
+{
+  "_": "An imported (library) object placed in a scene (models/importedObject.js importedBuild; WP-MODELFILES8 moved its plain numbers here): the missing sign's size, how much of its shape a scene keeps, a rigged animal's range and size, its weight over a hull's box, its fire, its reach.",
+  "missingSize": 0.6,
+  "_missingSize": "m: the sign that stands where the library has not got it",
+  "embedMax": 48000,
+  "_embedMax": "the most a scene keeps of an object's shape as its own copy (its cells' text, characters)",
+  "animal": {"range":15,"size":[0.7,1.3]},
+  "_animal": "a rigged object placed as the animal it moves as: its range (m) and its size clamped",
+  "hullShare": 0.6,
+  "_hullShare": "a hull's share of its box (its weight over its voxels)",
+  "fallbackDensity": 1000,
+  "ignite": {"voxels":2,"radius":0.15,"power":3000},
+  "_ignite": "set alight: the flame's radius (voxels, at least m) and power (W)",
+  "reachPad": 0.6,
+  "_reachPad": "m round its footprint: its radius"
+}

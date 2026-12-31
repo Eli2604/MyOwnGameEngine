@@ -10,7 +10,7 @@ import { sculptParts, LOD, REST } from '../src/operator/rig.js';
 import { loadWornGear, opPartData, opDesignMesh, HELMET_ID, PACK_ID, HELMET_AT, PACK_AT, GEAR_LEVEL, OP_IDS } from '../src/operator/wornGear.js';
 import { readGlbMesh } from '../src/render/fileModels.js';
 import { garmentOf } from '../src/operator/garmentWear.js';
-import { registerEntries } from '../src/models/modelLibrary.js';
+import { registerEntries } from '../src/objects/modelLibrary.js';
 
 const DIR = (id) => new URL(`../public/library/objects/${id}/`, import.meta.url);
 const ENTRY = (id) => JSON.parse(fs.readFileSync(new URL('entry.json', DIR(id)), 'utf8'));

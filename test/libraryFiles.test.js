@@ -15,7 +15,7 @@ import { GROUP_PRESETS, normalizeGroup, exportGroups, importGroups } from '../sr
 import { exampleStories } from '../src/story/examples.js';
 import { ModelStore } from '../src/editor/modelStore.js';
 import { saveDesign, startMesh } from '../src/objects/library.js';
-import { libraryToJson } from '../src/models/modelLibrary.js';
+import { libraryToJson } from '../src/objects/modelLibrary.js';
 import { examplesDiffer } from '../scripts/scenes.mjs';
 
 const presets = AGENT_PRESETS.map((a) => normalizeAgent(a));

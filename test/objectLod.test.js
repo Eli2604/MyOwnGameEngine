@@ -5,7 +5,7 @@ import { ModelStore } from '../src/editor/modelStore.js';
 import { saveDesign, startMesh, saveLod, clearLod, loadLodMesh, loadDesign } from '../src/objects/library.js';
 import { simplifyMesh, normalizeLod } from '../src/objects/lod.js';
 import { objectRecord, objectOfRecord } from '../src/editor/libraryFiles.js';
-import { unregisterEntry, libraryEntries } from '../src/models/modelLibrary.js';
+import { unregisterEntry, libraryEntries } from '../src/objects/modelLibrary.js';
 import { mountObjectsPanel } from '../src/objects/panel.js';
 
 const doc = installFakeDom();

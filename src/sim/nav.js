@@ -221,7 +221,7 @@ function buildTile(w, N, t) {
             break;
           }
         }
-        // (air inside a hill's shell: no floor at all, models/terrain.js)
+        // (air inside a hill's shell: no floor at all, world/gen/terrain/terrain.js)
         const hollow = top >= 0 && w.owner && terr.has(w.owner[top]);
         if (!hollow && head > 0.3) {
           const q = c * L + l;
@@ -657,7 +657,7 @@ function driveCell(w, G, i, k) {
   const gd = G.gateDoor;
   const need = Math.ceil(CLEAR / h);
   // a column's surface: the lowest top of something with CLEAR m of air (or soft stuff, or a
-  // gate's arm) over it; not the floor of the hollow inside a terrain's shell (models/terrain.js: a
+  // gate's arm) over it; not the floor of the hollow inside a terrain's shell (world/gen/terrain/terrain.js: a
   // hill is a shell of voxels): air with the terrain over it is no way
   const terr = terrainOwners(w);
   // (what broke off and lies there or is falling (rubble, a car's crushed parts) is driven over:

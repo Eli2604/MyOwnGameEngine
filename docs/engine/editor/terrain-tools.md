@@ -40,12 +40,12 @@ library objects, a landside road and a rail link with their stops
 ## Taking over a ground built in code
 
 Most built-in scenes (the intro's docks, the city, the great forest, the office…) lay their ground in
-code. **⛰ Take over this ground** samples the scene's voxel ground into a terrain (`models/groundTakeover.js`),
+code. **⛰ Take over this ground** samples the scene's voxel ground into a terrain (`world/gen/terrain/groundTakeover.js`),
 a few rows of columns a frame with a progress line under the buttons; the terrain is then put **last** in
 the scene (the other objects keep their numbers, so their random details stay) and the scene is rebuilt
 from it. One undo step.
 
-- **The height map** (`models/terrainHeightmap.js`, the terrain's `params.heightmap`), at the voxel size:
+- **The height map** (`world/gen/terrain/terrainHeightmap.js`, the terrain's `params.heightmap`), at the voxel size:
   per voxel column its top, how deep its column goes, its water, and what it is made of: a palette of the
   generator's layers from the top down (how thick each is, their colours and colour variation read back
   from the voxels' tints) and the nearest terrain surface (grass, soil, sand, gravel, paving, rock…).
@@ -77,13 +77,13 @@ from it. One undo step.
 ### Structures keep their top
 
 A raise on a taken-over ground rises in a column only up to the first voxel not the terrain's above its
-top as taken over (`models/terrain.js` gives its prims a `cap`, the voxelizer stops the column there), so
+top as taken over (`world/gen/terrain/terrain.js` gives its prims a `cap`, the voxelizer stops the column there), so
 a raise beside a building does not fill its rooms. A raised column is added to, not lifted: it is laid
 down to its bottom as taken over, so no void opens under a house's floor.
 
 ## A stroke rebuilds only what it touched
 
-`models/terrainRebuild.js`: a brush stroke, a road, or an undo/redo of one on a taken-over ground does not
+`world/gen/terrain/terrainRebuild.js`: a brush stroke, a road, or an undo/redo of one on a taken-over ground does not
 rebuild the whole scene. The terrain's field before and after (`terrainField`, a few ms) gives the cells
 whose column changed (top, surface, make, depth, water, moisture), plus one cell round them; in those
 voxel columns the terrain's own voxels are cleared and its prims laid again (`voxelizer.js`
@@ -118,7 +118,7 @@ The panel on the left holds the tools, grouped under **Brushes** and **Polyline*
 | **🌲 Plant** (8) | Trees by kind or a mix (density, age, how much the ages vary), shrubs, flowers, mushrooms, grass tufts, dead wood, spider webs, stones: the settings are each stroke's. Planting nothing clears it, the areas' vegetation too. The three forests and the bamboo grove in one click (below). |
 | **⌫ Erase** (9) | Undoes the brushes where you paint (heights back, paint and planting away). |
 | **⛙ Road** (0) | Click the points of a road or path; **Enter** (or a double click) lays it: a strip of its surface (gravel, paving, soil…) and width, the ground across it levelled to its line (smoothed along it), blending back over its shoulders, its vegetation cleared. **Backspace** takes back the last point, **Esc** drops it. |
-| **〰 River** | Polyline: a water path along waypoints, a stream, mill race, channel or canal. Fields: width, depth, banks, lining, level and fall, flow and its source and mouth. Each waypoint can set its own values, and its handles can be dragged. The simulation gets its current ([water paths](#water-paths)). The assistant's `layWaterPath` lays one with all of them ([from the assistant](#water-paths-from-the-assistant)); `paintRiver` / `editRiver` set the older fields. Kept in `models/terrainLayer.js`. |
+| **〰 River** | Polyline: a water path along waypoints, a stream, mill race, channel or canal. Fields: width, depth, banks, lining, level and fall, flow and its source and mouth. Each waypoint can set its own values, and its handles can be dragged. The simulation gets its current ([water paths](#water-paths)). The assistant's `layWaterPath` lays one with all of them ([from the assistant](#water-paths-from-the-assistant)); `paintRiver` / `editRiver` set the older fields. Kept in `world/gen/terrain/terrainLayer.js`. |
 | **⛙ Route** | Polyline: a highway, rail line, path or canal, part of the waypoint network (below). |
 | **🛤 Railway** | Polyline: a ballast strip for tracks, in the same network. |
 | **🚏 Station** | Polyline menu: click beside a drawn route to put a named station on it (railway or metro station, tram or bus stop, port, pier, landing stage, beach, anchorage, airport), snapped to its line, with its platforms (berths, gates) and dwell; lines through a route's stations with their timetables, run in Play ([routes, stations and services](../world/transport.md)). The 🚆 Routing pane (the scene's tools; a button here too) shows the network, a line's timetable as a table and its time–distance graph, its stations reordered, the departure boards and a time of day previewed ([the routing pane](../world/transport.md#the-routing-pane)). |
@@ -137,12 +137,12 @@ did: nothing to migrate.
 | **🌋 Lava stream** | Along a line: a channel dug to the depth, filled with lava, its bed and banks. |
 | **❄ Snow field** | Paints snow on the ground. |
 | **❄ Avalanche slope** | A snow-covered slope with an avalanche potential. |
-| **🦋 Swarm** | A region of insects (butterflies, dragonflies, midges, moths) or small fish schools (only in water; refused on land): density and species mix, laid out only near the eye, posed in the GPU (`models/swarmPaint.js`, `render/swarms.js`; kept in the layer's `swarms`). |
+| **🦋 Swarm** | A region of insects (butterflies, dragonflies, midges, moths) or small fish schools (only in water; refused on land): density and species mix, laid out only near the eye, posed in the GPU (`world/gen/terrain/swarmPaint.js`, `render/swarms.js`; kept in the layer's `swarms`). |
 
 **Brushes on any surface** (FEAT-264): in a place without a height-field terrain (the catacombs, an
 interior, a gallery under rock) the brushes paint on the surface the cursor is on: raise, lower,
 flatten, smooth, noise, paint (fluids and snow too), lava stream, snow field and swarm are kept in the
-place's `surfacePaint` list and rebuilt with it (`models/surfacePaint.js`, `editor/surfaceBrush.js`).
+place's `surfacePaint` list and rebuilt with it (`world/gen/terrain/surfacePaint.js`, `editor/surfaceBrush.js`).
 **✂ Cut away** (FEAT-308; at the top of the panel, its own line saying what it does): a section view,
 everything above a height hidden (the renderer's clipping plane) so the floors under a roof can be seen and
 painted; the pointer, the brushes and the walk-in start go through what is hidden. On by itself underground and
@@ -162,7 +162,7 @@ grass), **Brush layer** (how many cells are shaped, painted, planted; clear it).
 
 ### Water paths
 
-The **〰 River** tool lays water paths along waypoints (FEAT-235 W1, `models/waterPaths.js`). Click the
+The **〰 River** tool lays water paths along waypoints (FEAT-235 W1, `world/gen/terrain/waterPaths.js`). Click the
 waypoints, **Enter** lays the path: its channel is dug, its water painted and the simulation gets its current.
 The **New path** fields:
 
@@ -181,7 +181,7 @@ The **New path** fields:
 **A kept path** (the *Water paths in this terrain* folder) has the same fields. A change to its shape (kind,
 width, depth, banks, lining, level, fall) lays its channel again, as one undo step. Its **waypoints** show as
 handles in the view. Drag one to move it, and the path is laid again along the new points: its old channel is
-filled first where the new one does not run (FEAT-235 W4, models/terrainLayer.js `fillRiver`: each cell of the old
+filled first where the new one does not run (FEAT-235 W4, world/gen/terrain/terrainLayer.js `fillRiver`: each cell of the old
 bed and banks given the layer's height change of the ground just beyond its banks, interpolated across the path,
 so the terrain's own shape comes back; its water, lining and bank surfaces taken off; a cell of another path's
 channel kept). The same holds for a path made narrower or shallower. Pick one (click it,
@@ -197,7 +197,7 @@ than the path at its level), that station spans the water, so the current is slo
 shows the flow: foam streaks move at the water's speed (render/waterworks.js), with white water at sills and
 round rocks. Things in the stream are described on [water on the land](../weather/land-water.md#water-paths-the-current-and-what-is-in-it).
 
-A path laid on a taken-over ground updates in place (models/terrainRebuild.js `relayRivers`). Its current is
+A path laid on a taken-over ground updates in place (world/gen/terrain/terrainRebuild.js `relayRivers`). Its current is
 laid again with the ground.
 
 Saved in the scene: each path in the layer's `rivers` with `kind`, `bankHeight`, `lining`, `level`, `fall`,
@@ -208,7 +208,7 @@ flow, bank) loads as an earth stream from a spring at the painted level, with no
 ### Structures on a water path
 
 A sluice gate, a weir, a water wheel, a lock (two gates) or a culvert goes **on** a path (FEAT-235 W2,
-`models/pathStructures.js`). They are library objects with parameters (props/water/…:
+`world/gen/terrain/pathStructures.js`). They are library objects with parameters (props/water/…:
 [layouts with parameters](../world/models.md#layouts-with-parameters-a-library-object-for-any-value)), laid for any size.
 
 - **From the terrain editor**: in the *Water paths in this terrain* folder, pick the path and a waypoint, choose the
@@ -276,7 +276,7 @@ in the editor and in Play, laid again with its old channel filled and what stand
 
 ### Route features and the waypoint network
 
-The Route and Railway tools (`models/routeNet.js`) take: how many **lanes** (1: one way); its **height**
+The Route and Railway tools (`world/transport/routes/routeNet.js`) take: how many **lanes** (1: one way); its **height**
 above the base (above 0.5 m: a bridge, another route crosses underneath; below −0.5 m: underground); a
 **bus** or **train** station at its ends; a **roundabout** at its waypoints (a ring with one arm per
 route meeting there); a pedestrian **crossing** (the route splits in two with a crossing waypoint in the
@@ -311,7 +311,7 @@ loop, vessel, draught }` (one undo step; the ground is not touched; a name alrea
 (rename, vessel, draught, loop, remove: one undo step each) and drawn as a boat sails them: where a drawn leg
 crosses land or shallows, the sea planner's way round (`world/transport/sea/route.js` `planLeg`, the voyages'
 planner) is used for that leg only (`seaRoutePath`); nothing is planned where the drawn line is clear. Sea
-routes are not part of the road and rail network (`models/routeNet.js` leaves them out).
+routes are not part of the road and rail network (`world/transport/routes/routeNet.js` leaves them out).
 
 A **Voyage** object sails one by its name (its *Sea route* field; [voyages on a drawn route](../vehicles/ship-crew-and-voyages.md#a-drawn-sea-route)).
 **Stops on it** (WP-SEASTOP): **🚏 Station** on a sea route puts a port, pier, landing stage, beach or anchorage
@@ -332,7 +332,7 @@ rebuilds the scene.
 The Plant brush's **forests**: needle (spruce, fir, pine, larch over juniper and ferns); oak and mixed
 broadleaf (oak, beech, maple, birch, plane over shrubs and ferns); jungle (the jungle giant on buttress
 roots with lianas, kapok, fig, palms, tree ferns over ferns and banana plants); the bamboo grove (clumps
-every ~2.5 m over a few ferns). Tree kinds in `models/treeKinds.js` (beech, jungleGiant, banana, fern,
+every ~2.5 m over a few ferns). Tree kinds in `sim/treeKinds.js` (beech, jungleGiant, banana, fern,
 bamboo among them); the undergrowth's mixes in `models/vegetation.js` `SHRUB_MIXES` (a shrub kind
 `mix: jungle`).
 
@@ -351,10 +351,10 @@ leaf cards thinned and enlarged with distance, culms kept far off (`culm` segmen
 
 ## The brush layer
 
-What the brushes do is the terrain's **brush layer** (`models/terrainLayer.js`, its `params.layer`), saved
+What the brushes do is the terrain's **brush layer** (`world/gen/terrain/terrainLayer.js`, its `params.layer`), saved
 with the scene: a grid over the terrain (half-metre cells, a metre over a big one) of height deltas (cm),
 painted surfaces (a palette of surface names) and painted vegetation (the strokes' settings), each
-run-length coded as text; plus rivers, reefs (`reefs`) and swarm regions (`swarms`). `models/terrain.js`
+run-length coded as text; plus rivers, reefs (`reefs`) and swarm regions (`swarms`). `world/gen/terrain/terrain.js`
 applies it when the terrain builds, after its areas: the deltas laid smoothly over the ground, the
 painted surfaces put; the vegetation is scattered with the areas' (`models/voxelizer.js`
 `expandVegetation`), a planted cell's replacing the areas' there. A terrain made larger keeps its strokes
@@ -389,22 +389,22 @@ in place.
 The **🪸 Reef** brush and an area of character **Reef** (*+ Reef*) make a reef where there is water, the
 sea's or a lake's; on land they do nothing and say so ("⚠ A reef goes only under water…").
 
-- **Shape** (`models/reef.js` `reefCell`): the bed lowered to the reef's flat (*Depth*, 2.5 m under the
+- **Shape** (`world/gen/terrain/reef.js` `reefCell`): the bed lowered to the reef's flat (*Depth*, 2.5 m under the
   surface by default), rocky outcrops from a noise, a crest along its seaward edge (*Crest*, m over the
   flat, where the ground falls away deeper than the flat), its edge falling to deep water as it was. Zones
   painted as it goes: coral on the crest and outcrops, white reef sand on the flat, sea-grass meadows in
   patches, kelp on the slope. A stroke over a painted reef adds to it (one reef, box and area grown).
 - **Life**: *Life* scales a population of kind `reef` (fish schools, a grouper, an octopus, crabs,
-  jellies, rays, a shark on a big one) by its area (`models/reef.js` `reefLife`), saved in
+  jellies, rays, a shark on a big one) by its area (`world/gen/terrain/reef.js` `reefLife`), saved in
   `params.layer.reefs` or the area, laid out only when the eye comes within 70 m and taken away past
   1.5 × that (`sim/seaLife.js` `spawnNear`).
-- **Its small fish** come as a swarm region of the Swarm brush (`models/reef.js` `reefSwarm`: damselfish, chromis,
+- **Its small fish** come as a swarm region of the Swarm brush (`world/gen/terrain/reef.js` `reefSwarm`: damselfish, chromis,
   anthias, sardines, × its *Life*), made when the terrain builds and gone with the reef; they are posed on the GPU by
   `render/swarms.js`, spawned in 16 m chunks within 45 m of the eye, and swim and scatter as any swarm does.
 - **Strength** (0..1) works as on the other brushes: how far a stroke takes the bed toward the reef's shape.
 - **A taken-over ground** re-laid in place no longer doubles a reef's sea life: its life and its bed's dressing are
   laid again, not added (`sim/seaLife.js` `relaySeaSpawns`).
-- **The Reef scene** is such a terrain (`models/reef.js` `reefTerrain`). The assistant's `placeReef`
+- **The Reef scene** is such a terrain (`world/gen/terrain/reef.js` `reefTerrain`). The assistant's `placeReef`
   ("put a reef off the beach": the shallows off the nearest beach, a strip along the shore; or at a point)
   refuses on land.
 - **The bed** (`render/underseaDressing.js`, shapes in `render/reefMeshes.js`): eelgrass and turtle grass
@@ -430,19 +430,19 @@ sea's or a lake's; on land they do nothing and say so ("⚠ A reef goes only und
 
 - `src/editor/terrainMode.js`: the mode, its tools (`TOOLS`, `TOOL_GROUPS`), panel, camera, `quickRestore`.
 - `src/editor/topoMap.js`, `src/editor/windMap.js`: the map and the wind overlays.
-- `src/models/terrain.js` (the terrain object, `cap`), `src/models/terrainLayer.js` (the brush layer),
-  `src/models/terrainHeightmap.js` (the taken-over height map), `src/models/groundTakeover.js` (sampling),
-  `src/models/terrainRebuild.js` (in-place rebuild), `src/models/voxelizer.js` (`buildScene`,
+- `src/world/gen/terrain/terrain.js` (the terrain object, `cap`), `src/world/gen/terrain/terrainLayer.js` (the brush layer),
+  `src/world/gen/terrain/terrainHeightmap.js` (the taken-over height map), `src/world/gen/terrain/groundTakeover.js` (sampling),
+  `src/world/gen/terrain/terrainRebuild.js` (in-place rebuild), `src/models/voxelizer.js` (`buildScene`,
   `placeObject`, `expandVegetation`).
-- `src/models/waterPaths.js`: water paths (their fields, profile, stations, the rivers they give the simulation);
+- `src/world/gen/terrain/waterPaths.js`: water paths (their fields, profile, stations, the rivers they give the simulation);
   `src/sim/river.js` (their current, what stands in it), `src/sim/stirrers.js` (`flowAt`, `streamStep`); test/waterPaths.test.js.
-- `src/models/routeNet.js`, `src/render/routeProps.js`, `src/ui/routeMinimap.js`: routes and their network.
+- `src/world/transport/routes/routeNet.js`, `src/render/routeProps.js`, `src/ui/routeMinimap.js`: routes and their network.
 - `src/editor/seaRouteTool.js` (the ⛴ Sea route tool), `src/world/transport/sea/drawnRoute.js` (the check, the snap,
   the way sailed, a voyage on a drawn route); test/seaRoutes.test.js.
-- `src/models/reef.js`, `src/render/underseaDressing.js`, `src/render/reefMeshes.js`,
+- `src/world/gen/terrain/reef.js`, `src/render/underseaDressing.js`, `src/render/reefMeshes.js`,
   `src/render/coverFigures.js`, `src/render/coverLod.js`, `src/sim/seaLife.js`: the reef.
-- `src/models/swarmPaint.js`, `src/render/swarms.js`: swarm regions.
-- `src/models/treeKinds.js`, `src/models/tree.js`, `src/models/vegetation.js`, `src/render/trees.js`:
+- `src/world/gen/terrain/swarmPaint.js`, `src/render/swarms.js`: swarm regions.
+- `src/sim/treeKinds.js`, `src/models/tree.js`, `src/models/vegetation.js`, `src/render/trees.js`:
   trees, bamboo, undergrowth.
 - Tests: `test/terrainRebuild.test.js` and the other `test/terrain*.test.js`.
 

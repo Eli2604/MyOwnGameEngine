@@ -7,7 +7,7 @@ import { AirportsRenderer, AIRPORT_SURFACES, runwayPaint } from '../src/render/a
 import { roadMarkStrips, ROUTE_FILES } from '../src/render/routeProps.js';
 import { PBR, PBR_LAYERS } from '../src/render/pbr.js';
 import { streetLayer } from '../src/render/worldSurface.js';
-import { SURFACES } from '../src/models/terrain.js';
+import { SURFACES } from '../src/world/gen/terrain/terrain.js';
 import { QUALITY_PRESETS } from '../src/render/quality.js';
 import { aircraftOf } from '../src/world/transport/air/aircraft.js';
 import { wantObjectFile, objectFile } from '../src/render/objectFiles.js';
@@ -15,7 +15,7 @@ import { kindGeometry } from '../src/render/routeTraffic.js';
 import { lod } from '../src/render/lod.js';
 import { FAMILY_OBJECTS } from '../src/render/carBodies.js';
 import { airportLayout } from '../src/world/transport/air/layout.js';
-import { worldTransitRoutes } from '../src/models/transitRoutes.js';
+import { worldTransitRoutes } from '../src/world/transport/routes/transitRoutes.js';
 
 /**
  * FEAT-302 (WP-CLOSE): the airfield (?project=airfield) close up. Its paved ground (runway, taxiways, apron, stands, the

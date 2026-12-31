@@ -176,7 +176,7 @@ import { writeGlb, writeObj, glbRegionMaterials } from '../src/objects/glb.js';
 import { saveDesign, loadDesign } from '../src/objects/library.js';
 import { ModelStore } from '../src/editor/modelStore.js';
 import { lookCatalog, searchLooks, simForLook, regionLook, keepLook, LOOK_CATEGORIES } from '../src/objects/looks.js';
-import { PART_MATERIALS } from '../src/models/modelLibrary.js';
+import { PART_MATERIALS } from '../src/objects/modelLibrary.js';
 
 // (a tiny PNG's bytes: what a map is kept as; never decoded in node)
 const png = (n) => ({ name: `t${n}.png`, mime: 'image/png', data: Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, n, n + 1, n + 2]) });

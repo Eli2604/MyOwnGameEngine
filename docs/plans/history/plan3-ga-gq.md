@@ -728,12 +728,12 @@ Branch `rigDamage`; five P0 items of the [features plan](features-plan.md): FEAT
 the simulation), FEAT-174 (hit it, for every kind), FEAT-173 (the View switches draw), FEAT-179 (physics and
 environment on every rig) and FEAT-170 (one Rig UI). The rig files (FEAT-175, 176, 171) are another branch's.
 
-- **FEAT-172: the zones the simulation uses.** The zone model left the workbench for src/models/hitZones.js (the
+- **FEAT-172: the zones the simulation uses.** The zone model left the workbench for src/sim/hitZones.js (the
   📦 library's words too: blood, oil, fuel, fatal; a zone linked to a bone or a part; `toLibraryZone`). The tables
   are the defaults (src/sim/zoneTables.js `defaultZones`: the human's sim/wounds.js ZONES, the animal's
   models/creatureZones.js, the dragon's and phoenix's, a vehicle's models/vehicleZones.js); `applyItemZones` writes
   the user's into them in place (and back from a snapshot), so every reader (the hit tests, the AI's aim, the
-  drawings) uses them; the human's are a multiplier over the table's (src/models/humanZones.js, the anatomy's
+  drawings) uses them; the human's are a multiplier over the table's (src/sim/humanZones.js, the anatomy's
   segments to zones). src/sim/itemZones.js keeps them for the simulation: a zone the user added on a human or an
   animal is hit first, a changed zone carries its own hit points (`strikeZone`) and plays its effect once
   (sim/wounds.js `zoneEffect`: bleeding, a fire, slowed, a part broken off, killed); a vehicle's destroyed part

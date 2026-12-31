@@ -27,7 +27,7 @@ render/mesher.js, render/worldSurface.js:
     voxel down to the one up (`groundRamp` columns each way, a quality tier's). Which materials:
     `sim/groundRamp.js RAMPED_NAMES`, the wheels' rule too (`sim/cars.js smoothGround`), so a car drives on the
     ground it is drawn on. A terrain's **paving and asphalt** are concrete voxels laid as ground (`sim/world.js
-    F_GROUND`, set by `models/terrain.js` for a surface marked `laid`): their samples carry `LAID_GROUND`
+    F_GROUND`, set by `world/gen/terrain/terrain.js` for a surface marked `laid`): their samples carry `LAID_GROUND`
     (`render/mesher.js`; ids < 128) and are ramped and smooth as earth, so a road up a hill is a ramp, not 0.25 m
     steps; a kerb, a slab, a floor (concrete not the terrain's) keep their shape (FEAT-48).
   - **Glass and other materials that must keep their edges**: the triangle's own face voxel decides its material

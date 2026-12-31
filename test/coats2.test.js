@@ -13,7 +13,7 @@ import { COATS, SPECIES } from '../src/files/creatures.js';
 import { BREEDS } from '../src/files/creatures.js';
 import { ENTRY_COAT_COLOURS, COAT_COLOUR_ENTRIES, coatColoursOf } from '../src/files/coatColours.js';
 import { isCoatColours, entryWithCoat } from '../src/files/creatureCoats.js';
-import { normalizeCoats } from '../src/models/modelLibrary.js';
+import { normalizeCoats } from '../src/objects/modelLibrary.js';
 import { coatPreviewMember, coatPreview } from '../src/objects/coatPreview.js';
 import GOAT from '../src/files/rules/goat.json' with { type: 'json' };
 import BIRDS from '../src/files/rules/birds.json' with { type: 'json' };

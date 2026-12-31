@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { installFakeDom } from './fakeDom.js';
 const LIGHT = (await import('../src/models/fileModel.js')).fileModel('light');
 import RULES from '../src/files/rules/lightUx.json' with { type: 'json' };
-import { dirOf, panTiltOf, aimAt, coneAt, iconScale, placedLight, studioLights, studioDir, toLocalDir, toWorldDir } from '../src/models/lightAim.js';
+import { dirOf, panTiltOf, aimAt, coneAt, iconScale, placedLight, studioLights, studioDir, toLocalDir, toWorldDir } from '../src/render/lightAim.js';
 import { rotationMatrix } from '../src/models/composite.js';
 import { LightTool } from '../src/editor/lightTool.js';
 import { LightMarkers, iconOf } from '../src/editor/lightMarkers.js';

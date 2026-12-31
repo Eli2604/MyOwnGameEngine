@@ -8,7 +8,7 @@ import { buildWorld, createSimulation } from '../src/sim/createSimulation.js';
 import { liftPlaces } from '../src/models/composite.js';
 import { EnemyAI } from '../src/ai/enemies.js';
 import { MAT } from '../src/sim/materials.js';
-import { cityBuildingFileFor } from '../src/models/cityBuildingDesign.js';
+import { cityBuildingFileFor } from '../src/world/gen/city/cityBuildingDesign.js';
 import { loadCityFiles } from '../src/models/cityBuilding.js';
 
 // (a building is built from its set's file, FEAT-205: the sets these tests make up are made in memory first, the

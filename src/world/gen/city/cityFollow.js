@@ -1,4 +1,4 @@
-import { decodeLayer } from '../../../models/terrainLayer.js';
+import { decodeLayer } from '../terrain/terrainLayer.js';
 import { streetLines } from './cityBake.js';
 
 /**

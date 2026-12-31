@@ -9,7 +9,7 @@ const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
 const { BONES, ZONES, showZones, figureZoneMeshes } = await import('../src/operator/rig.js');
 const { creatureHitZones } = await import('../src/rig/creatureHitZones.js');
-const { CREATURE_ZONES } = await import('../src/models/creatureZones.js');
+const { CREATURE_ZONES } = await import('../src/sim/creatureZones.js');
 const { buildDog, poseDog } = await import('../src/render/dogs.js');
 const { zoneOverlay, zoneMeshesOf } = await import('../src/rig/zoneOverlay.js');
 const { maskView } = await import('../src/rig/viewToggles.js');

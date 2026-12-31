@@ -29,7 +29,7 @@ import { wearDents, paintDents } from './hailDents.js';
 import { loadOperatorAssets, OperatorFigure, CAR_WHEEL } from '../operator/rig.js';
 import { people, dressFigure, LEVEL } from './people.js';
 import { buildMirrors, poseMirrors, disposeMirrors } from './carMirrors.js';
-import { carLampOn, worldLampCtx } from '../models/pieceLightWorld.js';
+import { carLampOn, worldLampCtx } from '../rig/pieceLightWorld.js';
 
 /**
  * The cars of the world (sim/cars.js world.cars) drawn while they move: a car's voxels are hidden
@@ -465,7 +465,7 @@ export class CarRenderer {
       }
       // its char (every half second: a shaped body's per vertex, voxelLook)
       const k = Math.floor((c.t ?? 0) * 2);
-      // (its lamps lit while its engine runs and their own piece schedule is on: models/pieceLightWorld.js)
+      // (its lamps lit while its engine runs and their own piece schedule is on: rig/pieceLightWorld.js)
       const engineOn = !!c.running && !c.wreck;
       const headLit = engineOn && carLampOn(c, 'head', lampCtx);
       const tailLit = engineOn && carLampOn(c, 'tail', lampCtx);

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { CROWNS, grassClump, grassTier, setCrownTier, crownOf, twigsOf, twigIndex, nearestTwig, closestOnSegment, cardTint } from '../src/render/crowns.js';
 import { IMPOSTOR, hemiOctEncode, hemiOctDecode, gridFrames, impostorFrames, frameDir, impostorSwitch, onImpostor, ageClassOf, impostorKind, bakePlan } from '../src/render/impostors.js';
-import { TREE_KINDS, GROWTH } from '../src/models/treeKinds.js';
+import { TREE_KINDS, GROWTH } from '../src/sim/treeKinds.js';
 import { QUALITY_PRESETS, QUALITY_LEVELS, TIER_SECTIONS } from '../src/render/quality.js';
 
 const G = CROWNS.grass;

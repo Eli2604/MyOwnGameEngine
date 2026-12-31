@@ -63,7 +63,7 @@ export async function checkObjectFiles(read, id, index = null) {
   if (E.id !== id) bad.push(`${id}: its entry's id is ${E.id}`);
   const files = new Set((E.files ?? []).map((f) => f.name));
   // (an entry of data only, no model: `main` null and no files: ships/parts/frigate-cabin-light, its pieces' light
-  // schedule that render/frigate.js reads, models/pieceLightWorld.js entryLightOn)
+  // schedule that render/frigate.js reads, rig/pieceLightWorld.js entryLightOn)
   const dataOnly = E.main === null && !files.size;
   const main = E.main ?? 'object.glb';
   if (!dataOnly && !files.has(main)) bad.push(`${id}: its main file ${main} is not in its files`);

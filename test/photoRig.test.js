@@ -9,7 +9,7 @@ import { modelStore } from '../src/editor/modelStore.js';
 import { saveDesign, startMesh } from '../src/objects/library.js';
 import { mountObjectsPanel } from '../src/objects/panel.js';
 import { PHOTO_LM } from '../src/objects/humanFit.js';
-import { unregisterEntry, libraryEntries } from '../src/models/modelLibrary.js';
+import { unregisterEntry, libraryEntries } from '../src/objects/modelLibrary.js';
 
 const doc = installFakeDom();
 const PNG = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3, 4]);

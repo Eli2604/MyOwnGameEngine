@@ -8,8 +8,8 @@ import { STATION, TRACK, CROSSING, RIVER, RAILWAY_LEN } from '../world/transport
 import { portSurface, SEA_Y } from '../models/portCoast.js';
 import { TRAIN } from '../vehicles/train/trainData.js';
 import { RigPointLight } from './lightRig.js';
-import { whenIsOn } from '../models/lightWhen.js';
-import { worldLampCtx } from '../models/pieceLightWorld.js';
+import { whenIsOn } from '../sim/lightWhen.js';
+import { worldLampCtx } from '../rig/pieceLightWorld.js';
 import { sagAt } from '../sim/lines.js';
 import { mat } from './materials.js';
 import { fileShape, drawsShapesFrom } from './fileShapes.js';

@@ -23,7 +23,7 @@
  * mass stays. Each part's shares are scaled so that its weight is its mesh's volume (a slanted sheet counted in every
  * voxel it crosses would weigh more than it is).
  *
- * A stud partition's part (`studs`: models/buildingDesign.js studWall, two skins over a gap) gets its timber studs
+ * A stud partition's part (`studs`: world/gen/building/buildingDesign.js studWall, two skins over a gap) gets its timber studs
  * (FEAT-363 stage 4; failure.json studWall.stud: their spacing, width, depth, material), laid in its file's frame at
  * every `spacing` m along the wall: the voxels of the gap between its two skins at a stud's place are the stud's (its
  * share of the cell along the wall its density); where the gap has no voxel of its own (the skins side by side, or

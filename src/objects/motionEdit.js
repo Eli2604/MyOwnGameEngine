@@ -4,7 +4,7 @@
  * a camel that walks as a horse does) or its sway in the wind (objects/wind.js: a palm's trunk and
  * leaves). Read from its mesh as the world places it (render/importedModels.js). In a browser.
  */
-import { normalizeEntry } from '../models/modelLibrary.js';
+import { normalizeEntry } from './modelLibrary.js';
 import { loadImportedModel } from '../render/importedModels.js';
 import { fitQuadruped, fitOctopus, rigWeights, rigSummary, turnY, describeRig } from './rigFit.js';
 import { meshesWind, normalizeWind, WIND_MODES } from './wind.js';

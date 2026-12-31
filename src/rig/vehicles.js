@@ -3,7 +3,7 @@
  * does (rig/objects.js VEHICLE_ACTS: the car drives round, steers, opens its doors and burns; the
  * jet taxis, raises and lowers its gear, works its flaps, lights its afterburners and banks round
  * the field; the boat bobs, cruises, turns and rides a rough sea) and its hit parts
- * (models/vehicleZones.js VEHICLE_ZONES: shown, resized, damage multipliers, damage on click).
+ * (sim/vehicleZones.js VEHICLE_ZONES: shown, resized, damage multipliers, damage on click).
  * A destroyed part does what it would: a fire in the engine bay, a flat tyre, a wing torn off, the
  * boat settling and sinking. The row boat (vehicles/boat/rowBoat.js, render/rowBoatMesh.js) floats by
  * Archimedes (sim/buoyancy.js) on the stage's sea: its draft from its load, heave, roll and pitch
@@ -19,7 +19,7 @@ import { FlightAI, FORMATIONS } from '../ai/flight.js';
 import { Chute, chuteInput, ejectionEnvelope } from '../sim/ejection.js';
 import { PilotFigure } from '../render/pilotFigure.js';
 import { FlareFx } from '../render/flares.js';
-import { VEHICLE_ZONES, VEHICLE_WEAPONS, vehicleZones, rayZone, hitPart, integrity } from '../models/vehicleZones.js';
+import { VEHICLE_ZONES, VEHICLE_WEAPONS, vehicleZones, rayZone, hitPart, integrity } from '../sim/vehicleZones.js';
 import { buildCarMesh, buildJet, buildBoatMesh, Sea, disposeTree } from './vehicleMeshes.js';
 import { shadeJetPart } from '../render/jetMesh.js';
 import { buildRowBoatMesh } from '../render/rowBoatMesh.js';
@@ -1262,7 +1262,7 @@ function buildPilotStage() {
 
 /**
  * The row boat on the stage (render/rowBoatMesh.js): its frame the waterline at rest (empty), as
- * its hit parts are (models/vehicleZones.js), the hull's keel T0 under it; where its oars rest
+ * its hit parts are (sim/vehicleZones.js), the hull's keel T0 under it; where its oars rest
  * and its rowlocks are (the hull's frame).
  */
 function rowBoatStage(params) {

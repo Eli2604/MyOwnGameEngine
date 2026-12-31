@@ -9,7 +9,7 @@
  *    light aims at the pointer (on what is under it, else in the plane through the handle facing the
  *    view); drag the rim handle and the cone takes the angle to the pointer. Its pan, tilt and cone
  *    are written as you drag (the drawn light follows live), kept as one undo step when let go.
- *  - The icons keep their size on screen (models/lightAim.js iconScale); they are hidden outside Edit
+ *  - The icons keep their size on screen (render/lightAim.js iconScale); they are hidden outside Edit
  *    world (Play) and while a film plays or is recorded (editor/cinemaPanel.js director).
  *  - Properties' changes to a light show live (live(): its world light patched, no rebuild until let go).
  *
@@ -20,7 +20,7 @@ import { fileModel } from '../models/fileModel.js';
 // (a light: its model file, library/models/light.json; FEAT-200 WP-MODELFILES4B)
 const LIGHT = fileModel('light');
 import { rotationMatrix } from '../models/composite.js';
-import { aimAt, coneAt, iconScale, toWorldDir } from '../models/lightAim.js';
+import { aimAt, coneAt, iconScale, toWorldDir } from '../render/lightAim.js';
 import { LightIcon, rayPlane } from './lightIcons.js';
 
 /** A light of the world as its icon draws it: { owner, p, dir, cone (° across), kind, colour, editable (a library/models/light.json light) }. */

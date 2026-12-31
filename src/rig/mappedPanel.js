@@ -15,7 +15,7 @@ import { rigWeather, setRigWeather } from './weatherPanel.js';
 /** The library entry's motion fields kept (its store; the entry registered again: the world reads it). */
 async function keepFields(id, fields) {
   const { modelStore } = await import('../editor/modelStore.js');
-  const { normalizeEntry } = await import('../models/modelLibrary.js');
+  const { normalizeEntry } = await import('../objects/modelLibrary.js');
   const S = modelStore();
   const E = await S.get(id);
   if (!E) return null;
@@ -41,7 +41,7 @@ export function mappedSection(F, { save = keepFields } = {}) {
     clearTimeout(saveT);
     saveT = setTimeout(async () => {
       try {
-        const { getEntry } = await import('../models/modelLibrary.js');
+        const { getEntry } = await import('../objects/modelLibrary.js');
         const E = getEntry(F.entry) ?? { id: F.entry, motion: F.motion };
         await save(F.entry, setMotionPartPhys({ ...E, motion: { ...(E.motion ?? {}), model: F.model, parts: F.motion.parts, ...(String(F.skeletonFrom).includes('#') ? { rigFile: F.skeletonFrom } : {}) } }, name, phys));
       } catch (e) {

@@ -302,7 +302,7 @@ stand-ins are drawn ([city-and-crowds.md](city-and-crowds.md#stand-ins-while-the
   off as a rigid body. Every soldier carries a compact carbine on his back and draws it when the rifle is gone. A
   flame trooper carries a flame gun (fires standing only).
 - **Hit zones**: capsules on the bones (`ZONES` in operator/rig.js) with a damage multiplier each. Zones made in
-  the Rig workbench (models/humanZones.js holds the table's keys; sim/zoneTables.js, sim/itemZones.js) scale a
+  the Rig workbench (sim/humanZones.js holds the table's keys; sim/zoneTables.js, sim/itemZones.js) scale a
   wound by their × over the table's, add zones hit first, and play a changed zone's effect when its hit points run
   out (sim/wounds.js `zoneEffect`: bleeding, on fire, slowed, an arm useless, dead).
 
@@ -436,7 +436,7 @@ bake of his build (their own workers), the head preset and the files read ([know
 
 **Files:** `src/operator/sculpt.js`, `sculpt.worker.js`, `sculptCache.js`, `figureCache.js`, `shader.js`, `rig.js`, `ragdoll.js`;
 `src/files/figureSculpt.js`, `scripts/bakeFigureParts.mjs`, `public/library/objects/creatures/humans/human/sculpt/`;
-`src/models/humanZones.js`, `src/sim/zoneTables.js`, `src/sim/itemZones.js`, `src/sim/wounds.js`.
+`src/sim/humanZones.js`, `src/sim/zoneTables.js`, `src/sim/itemZones.js`, `src/sim/wounds.js`.
 
 ## The character Rig
 

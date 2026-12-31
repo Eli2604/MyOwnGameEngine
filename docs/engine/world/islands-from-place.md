@@ -73,7 +73,7 @@ The detail is at most 35 % of the local relief and never more than 6 m:
   This happens where a patch noise allows, or wherever OSM marks a beach;
 - land that OSM covers (buildings, land cover) is raised to at least 0.6 m.
 
-The detail is painted into each terrain's **layer** (models/terrainLayer.js: `h`, `s`, `v`). This is the same layer
+The detail is painted into each terrain's **layer** (world/gen/terrain/terrainLayer.js: `h`, `s`, `v`). This is the same layer
 the Terrain mode's raise, paint and vegetation brushes write, so the land can be edited like any painted land.
 Lakes (OSM `natural=water`) become the terrain's water areas, each at its own level.
 

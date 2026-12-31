@@ -3,12 +3,12 @@
 // as render/docks.js buildDockPiece made them, the cart's load shown by its ctx.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { docksLayout, DOCK_PIECE_FILES, BROW_FILE } from '../src/models/docksLayout.js';
+import { docksLayout, DOCK_PIECE_FILES, BROW_FILE } from '../src/world/gen/port/docksLayout.js';
 import { buildingDrawing, buildingPrims } from '../src/models/buildingFile.js';
 import { partsFromDrawing } from '../src/render/villageKit.js';
 import { buildDockPiece, layBrow, shapesOf } from '../src/render/docks.js';
 import { frigatePoints } from '../src/vehicles/ship/frigateLayout.js';
-import { DOCK_PIECES } from '../src/models/docksDesign.js';
+import { DOCK_PIECES } from '../src/world/gen/building/docksDesign.js';
 import { triangleMismatch, soup } from './sameTriangles.mjs';
 
 test('the quay file: its bollards, the hawsers’ ends and the brow’s foot for the quay’s level and the berth', () => {

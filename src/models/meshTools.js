@@ -4,7 +4,7 @@
  * cloud for objects/scan.js to mesh) or an FBX, with three.js's loaders, its parts (a mesh, or a material of
  * one), turning it the way the object editor says (up axis, quarter turns, scale or real height,
  * the pivot at its base), and its solid shape from the mesh: cells (which part fills each), and
- * its convex hull. library/models/imported.json builds a world object from that shape (models/modelLibrary.js
+ * its convex hull. library/models/imported.json builds a world object from that shape (objects/modelLibrary.js
  * keeps it on the library entry). Runs in node too (the tests read the fixtures in test/fixtures).
  */
 import * as THREE from 'three';
@@ -15,7 +15,7 @@ import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { PLYLoader } from 'three/addons/loaders/PLYLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { ConvexHull } from 'three/addons/math/ConvexHull.js';
-import { encodeCells, guessMaterial, normalizeEntry, newId, toBase64 } from './modelLibrary.js';
+import { encodeCells, guessMaterial, normalizeEntry, newId, toBase64 } from '../objects/modelLibrary.js';
 import { matUnique } from '../render/materials.js';
 import { patchesOf } from '../render/shaderPatch.js';
 
@@ -444,7 +444,7 @@ export function hullPlanes(pos, maxPoints = 6000) {
 
 /**
  * An entry's shape from its mesh, as its transform and collision say: { min, max, size, cell, n,
- * cells (base64 runs), hull, count } (models/modelLibrary.js), and its matrix.
+ * cells (base64 runs), hull, count } (objects/modelLibrary.js), and its matrix.
  */
 export function computeShape(root, entry, parts = meshParts(root)) {
   const E = normalizeEntry(entry);

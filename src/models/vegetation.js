@@ -1,13 +1,13 @@
-import { TREE_KINDS, GROWTH, grownSize } from './treeKinds.js';
+import { TREE_KINDS, GROWTH, grownSize } from '../sim/treeKinds.js';
 import { scatterSize } from './crownForm.js';
 import { parkMiller } from '../sim/rng.js';
 import CROWNS from '../files/rules/crowns.json' with { type: 'json' };
 
 /**
  * Vegetation put on the ground (PLAN3 N): trees by kind (or a mix: rainforest, temperate,
- * conifers, alpine), shrubs, flowers, stones; per area of a terrain (models/terrain.js: its areas'
+ * conifers, alpine), shrubs, flowers, stones; per area of a terrain (world/gen/terrain/terrain.js: its areas'
  * vegetation fields) or as a patch of its own (this model). Their properties: how many (per 100 m²,
- * flowers per m²), their age in years (the trees grow with it: models/treeKinds.js grownSize: a
+ * flowers per m²), their age in years (the trees grow with it: sim/treeKinds.js grownSize: a
  * young stand slim and low, an old one tall and broad), how much the ages vary, the stones' size,
  * the seed. Scattered on a jittered grid inside the outline; each tree an object of its own (it
  * burns, sheds its leaves, sways: models/tree.js), the stones boulders of rock, the flowers drawn

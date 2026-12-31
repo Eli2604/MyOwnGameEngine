@@ -22,7 +22,7 @@
  * models (this whole dog, and the close-up head with its skin as cloth, ui/headClothLab.js), its colours kept in one place:
  *   dogLooks()                  → { get(), set({ coat, eyes }) (hex; null: as built), on(fn) (fn(looks) now and at each set;
  *                                 → off) }: what both draw from; labCreature({ scene, looks }) and the head
- *                                 (models/dogHead.js tintDogHead) each follow it, so a colour set while either shows is on both
+ *                                 (render/dogHead.js tintDogHead) each follow it, so a colour set while either shows is on both
  */
 import * as THREE from 'three';
 import RULES from '../files/rules/humanLabUx.json' with { type: 'json' };

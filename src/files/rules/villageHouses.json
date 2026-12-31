@@ -1,0 +1,49 @@
+{
+  "houses": {
+    "buildings/village/square-tiles": [
+      {"width":5.5,"depth":4.25,"storeys":2,"ground":"stone","roof":"tiles","plasterColor":"cream","seed":3},
+      "Village house (the square’s, stone and tiles)"
+    ],
+    "buildings/village/square-thatch": [
+      {"width":6,"depth":4.5,"storeys":1,"ground":"stone","roof":"thatch","plasterColor":"white","seed":8},
+      "Village house (the square’s, thatched)"
+    ],
+    "buildings/village/square-shingles": [
+      {"width":5.5,"depth":4.25,"storeys":2,"ground":"plaster","roof":"shingles","plasterColor":"ochre","seed":5},
+      "Village house (the square’s, plaster and shingles)"
+    ],
+    "buildings/village/square-timber": [
+      {
+        "width": 5.5,
+        "depth": 4.25,
+        "storeys": 2,
+        "ground": "timber",
+        "roof": "tiles",
+        "plasterColor": "white",
+        "jetty": 0.35,
+        "seed": 11
+      },
+      "Village house (the square’s, timber-framed)"
+    ],
+    "buildings/village/harbour-office": [
+      {"width":5,"depth":3.5,"storeys":2,"ground":"stone","roof":"tiles","plasterColor":"white","jetty":0,"seed":17},
+      "Harbour office (the docks’)"
+    ],
+    "buildings/village/range-farmhouse": [
+      {"width":7,"depth":5,"storeys":1,"ground":"stone","roof":"tiles","plasterColor":"white","seed":21},
+      "Farmhouse (the armour range’s)"
+    ],
+    "buildings/village/spell-hall-house": [
+      {"width":6,"depth":4.5,"storeys":1,"ground":"stone","roof":"tiles","plasterColor":"white","seed":24},
+      "Village house (the spell hall’s)"
+    ],
+    "buildings/stone-house": [
+      {"width":7,"depth":5.5,"storeys":2,"ground":"stone","roof":"tiles","jetty":0.4,"seed":3},
+      "Village house (stone, two storeys)"
+    ],
+    "buildings/cottage": [
+      {"width":6,"depth":4.5,"storeys":1,"ground":"plaster","roof":"thatch","jetty":0,"seed":7},
+      "Village cottage (thatched)"
+    ]
+  }
+}

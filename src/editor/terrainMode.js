@@ -6,7 +6,7 @@
  * or Alt + drag, then turns it), F fits it again.
  *
  * Tools (the panel on the left, roomy):
- *   Areas      the terrain's areas (models/terrain.js) as in Edit world: the list, the presets, the
+ *   Areas      the terrain's areas (world/gen/terrain/terrain.js) as in Edit world: the list, the presets, the
  *              picked one's fields; in the view their outlines, and on the picked one its handles:
  *              drag its centre (or inside it) to move it, its side handles to size it, the one
  *              beyond its edge to turn it, a polygon's corners (Shift + click on an edge: a new
@@ -31,21 +31,21 @@
  * the trees sway, the rain fall, the snow build and the ground get wet; the Plant brush's forests
  * (needle, broadleaf, jungle) in one click.
  *
- * What the brushes do is the terrain's brush layer (models/terrainLayer.js), saved with the scene
+ * What the brushes do is the terrain's brush layer (world/gen/terrain/terrainLayer.js), saved with the scene
  * and applied when the terrain builds, after its areas. Ctrl+Z / Ctrl+Y undo and redo here too.
  */
 import * as THREE from 'three';
 import GUI from 'lil-gui';
 import { MODELS, defaultParams, resolveParams } from '../models/index.js';
-import { SURFACES, SURFACE_KEYS, terrainField, resolveArea, areaPolygon, toArea, fromArea, areaInside, grassColor } from '../models/terrain.js';
+import { SURFACES, SURFACE_KEYS, terrainField, resolveArea, areaPolygon, toArea, fromArea, areaInside, grassColor } from '../world/gen/terrain/terrain.js';
 import { VEG_PARAMS, VEG_KEYS } from '../models/vegetation.js';
-import { layerFor, encodeLayer, decodeLayer, layerEmpty, applyStroke, strokeCells, emptyLayer, normalizeRiver, riverArrows, riverSpeed, normalizeRoute, ROUTE_KINDS, ROUTE_DEFAULTS, ROUTE_LIMITS, ROUTE_STATIONS, ROUTE_LIGHTS } from '../models/terrainLayer.js';
+import { layerFor, encodeLayer, decodeLayer, layerEmpty, applyStroke, strokeCells, emptyLayer, normalizeRiver, riverArrows, riverSpeed, normalizeRoute, ROUTE_KINDS, ROUTE_DEFAULTS, ROUTE_LIMITS, ROUTE_STATIONS, ROUTE_LIGHTS } from '../world/gen/terrain/terrainLayer.js';
 import { MATERIALS, MAT } from '../sim/materials.js';
 import { isPlace } from '../models/composite.js';
-import { startTakeover, isTakeover, landOwners } from '../models/groundTakeover.js';
-import { regroundTerrain } from '../models/terrainRebuild.js';
-import { PATH_KINDS, PATH_LININGS, PATH_SOURCES, PATH_MOUTHS, PATH_KIND_DEFAULTS, PATH_LIMITS, pathSpeeds, pathFlow, pathProfile } from '../models/waterPaths.js';
-import { PATH_STRUCTURES, BANK_STRUCTURES, hasPathLinks } from '../models/pathStructures.js';
+import { startTakeover, isTakeover, landOwners } from '../world/gen/terrain/groundTakeover.js';
+import { regroundTerrain } from '../world/gen/terrain/terrainRebuild.js';
+import { PATH_KINDS, PATH_LININGS, PATH_SOURCES, PATH_MOUTHS, PATH_KIND_DEFAULTS, PATH_LIMITS, pathSpeeds, pathFlow, pathProfile } from '../world/gen/terrain/waterPaths.js';
+import { PATH_STRUCTURES, BANK_STRUCTURES, hasPathLinks } from '../world/gen/terrain/pathStructures.js';
 import { placeStation, stationPanel } from './transitTools.js';
 import { cityBakeRows } from './cityBakeTools.js';
 import { cityLifeRows } from './cityLifeRows.js';
@@ -54,16 +54,16 @@ import { norm360 } from './gizmoPose.js';
 import { TopoOverlay, topoGrid, contourLines, legendItems, flowLayer } from './topoMap.js';
 import { WindOverlay, windSamples, arrowShapes, streamlines, streamShapes, windLegend } from './windMap.js';
 import { FORESTS, CROP_FIELDS } from '../models/vegetation.js';
-import { DUNE_DEFAULTS, DUNE_SURFACES } from '../models/dunePaint.js';
-import { SWARM_DEFAULTS, SWARM_SPECIES, SWARM_LIMITS, speciesOf, swarmMessage } from '../models/swarmPaint.js';
-import { IVY_DEFAULTS, IVY_KINDS } from '../models/ivyPaint.js';
+import { DUNE_DEFAULTS, DUNE_SURFACES } from '../world/gen/terrain/dunePaint.js';
+import { SWARM_DEFAULTS, SWARM_SPECIES, SWARM_LIMITS, speciesOf, swarmMessage } from '../world/gen/terrain/swarmPaint.js';
+import { IVY_DEFAULTS, IVY_KINDS } from '../world/gen/terrain/ivyPaint.js';
 import { SEASONS } from '../sim/weather.js';
 import { natureAction } from '../sim/nature.js';
 import { relaySeaSpawns } from '../sim/seaLife.js';
 import { el } from '../ui/dom.js';
 import { SeaRouteTool } from './seaRouteTool.js';
 import { SurfaceBrush } from './surfaceBrush.js';
-import { SURFACE_TOOLS, OBJECT_TOOLS } from '../models/surfacePaint.js';
+import { SURFACE_TOOLS, OBJECT_TOOLS } from '../world/gen/terrain/surfacePaint.js';
 import { registerPane, registerViewOptions, viewOptionsChanged } from '../ui/panes.js';
 import { cullDynamic, alwaysDrawn } from '../render/culling.js';
 import { askConfirm, notify } from '../ui/dialogs.js';
@@ -242,13 +242,13 @@ export class TerrainMode {
     this.brush = { radius: 3, strength: 0.6, falloff: 0.6, surface: 'sand', fixed: false, height: 1 };
     this.reef = { depth: 2.5, crest: 1.2, life: 1, strength: 1 }; // (the Reef brush's own, PLAN3 HG: its radius and falloff the brush's; strength 0..1: how far the bed goes to the reef's shape in a stroke, FEAT-207)
     this.dune = { ...DUNE_DEFAULTS }; // (the Dunes brush's own: its radius and falloff the brush's)
-    // (the Swarm brush's own, PLAN3 HM d: a region's kind, density, species mix and reach; models/swarmPaint.js)
+    // (the Swarm brush's own, PLAN3 HM d: a region's kind, density, species mix and reach; world/gen/terrain/swarmPaint.js)
     this.swarm = { kind: 'insects', density: SWARM_DEFAULTS.insects.density, near: SWARM_DEFAULTS.insects.near, mix: { ...SWARM_DEFAULTS.insects.mix }, pick: 0 };
     this.ivy = { ...IVY_DEFAULTS }; // (the Ivy brush's own: its kind, leaf density, climbable cliffs; radius and falloff the brush's)
     this.lava = { width: 4, depth: 0.8, flow: 8 };
     this.veg = { ...Object.fromEntries(VEG_KEYS.filter((k) => k !== 'vegSeed').map((k) => [k, VEG_PARAMS[k].value])), trees: 'mix: temperate', treeDensity: 4 };
     this.road = { width: 3, shoulder: 1.5, surface: 'gravel' };
-    // (a water path, FEAT-235 W1: models/waterPaths.js; level null: the layer's painted water level)
+    // (a water path, FEAT-235 W1: world/gen/terrain/waterPaths.js; level null: the layer's painted water level)
     this.river = { kind: 'stream', width: 4, depth: 0.8, flow: 8, bank: 'mud', bankHeight: 0.2, lining: 'earth', ownLevel: false, level: 0, fall: 0, source: 'spring', sourceArea: '', mouth: 'none', mouthArea: '', name: '', pick: 0, wp: 0 };
     this.route = { kind: 'road', width: 12, shoulder: 2, surface: 'paving', depth: 1.2, name: '', pick: 0, lanes: 4, height: 0, station: 'none', roundabout: false, crossing: false, trafficLights: false, streetlight: 'none', waypoints: false, showcase: '', altitude: 900 };
     this.tilt = false;
@@ -440,7 +440,7 @@ export class TerrainMode {
 
   /**
    * Take over this ground: the scene's voxel ground (laid by its generators) sampled into a terrain
-   * with a height map (models/groundTakeover.js), a few rows of columns a frame with a progress
+   * with a height map (world/gen/terrain/groundTakeover.js), a few rows of columns a frame with a progress
    * line, then put in the scene (last: the other objects keep their numbers, and so their seeds)
    * and the scene rebuilt from it, the generator's ground stripped (models/voxelizer.js). One undo step.
    */
@@ -714,7 +714,7 @@ export class TerrainMode {
   }
   /**
    * A taken-over ground laid again only in the columns its params' change touched
-   * (models/terrainRebuild.js), not the whole scene rebuilt (that took 50–85 s on the city and the
+   * (world/gen/terrain/terrainRebuild.js), not the whole scene rebuilt (that took 50–85 s on the city and the
    * forest). old: its params before. → done (false: rebuild the scene).
    */
   reground(old) {
@@ -881,7 +881,7 @@ export class TerrainMode {
     }
   }
   /**
-   * A structure of the water works (FEAT-235 W2, models/pathStructures.js) put on the picked path at its picked waypoint:
+   * A structure of the water works (FEAT-235 W2, world/gen/terrain/pathStructures.js) put on the picked path at its picked waypoint:
    * linked to it (its place along it), placed and fitted by it when the scene builds (its width, depth, its turn across
    * the flow). One undo step.
    */
@@ -1367,7 +1367,7 @@ export class TerrainMode {
       gui.add({ lay: () => this.layRoad() }, 'lay').name('Lay the road (Enter)');
       this.hint('Click the points of the road · Enter or double click lays it · Backspace: its last point · Esc: drop it');
     } else if (this.tool === 'river') {
-      // a water path (FEAT-235 W1, models/waterPaths.js): its kind gives its lining and banks
+      // a water path (FEAT-235 W1, world/gen/terrain/waterPaths.js): its kind gives its lining and banks
       const R = this.river;
       const D0 = layerFor(T.p);
       if (!R.ownLevel) R.level = D0.water ?? -0.2;
@@ -1534,14 +1534,14 @@ export class TerrainMode {
       }
       if (this.tool === 'paint') gui.add(b, 'surface', SURFACE_KEYS).name('Surface');
       if (this.tool === 'reef') {
-        // (PLAN3 HG, models/reef.js: only under water; its life comes with it, near the eye)
+        // (PLAN3 HG, world/gen/terrain/reef.js: only under water; its life comes with it, near the eye)
         gui.add(this.reef, 'strength', 0.05, 1, 0.05).name('Strength (1: fully)');
         gui.add(this.reef, 'depth', 0.6, 10, 0.1).name('Its flat under the water (m)');
         gui.add(this.reef, 'crest', 0, 4, 0.05).name('Its crest, seaward (m)');
         gui.add(this.reef, 'life', 0, 3, 0.1).name('Sea life (× a reef’s; 0: none; its small fish too)');
       }
       if (this.tool === 'swarm') {
-        // (PLAN3 HM d, models/swarmPaint.js: a population in a painted region, spawned near the eye, posed in the GPU)
+        // (PLAN3 HM d, world/gen/terrain/swarmPaint.js: a population in a painted region, spawned near the eye, posed in the GPU)
         const sw = this.swarm;
         gui.add(sw, 'kind', { 'Insects': 'insects', 'Small fish schools (in water only)': 'fish' }).name('Kind').onChange((v) => this.swarmKind(v));
         gui.add(sw, 'density', SWARM_LIMITS.density[0], SWARM_LIMITS.density[1], 0.1).name(sw.kind === 'fish' ? 'Schools per 100 m²' : 'Swarms per 100 m²');
@@ -1562,7 +1562,7 @@ export class TerrainMode {
         }
       }
       if (this.tool === 'dune') {
-        // (models/dunePaint.js: the Dunes scene's dunes, of a material)
+        // (world/gen/terrain/dunePaint.js: the Dunes scene's dunes, of a material)
         gui.add(this.dune, 'surface', DUNE_SURFACES).name('Dune material');
         gui.add(this.dune, 'rows', 1, 6, 1).name('Rows across the wind');
         gui.add(this.dune, 'height', 0.2, 6, 0.1).name('Dune height (m)');
@@ -1572,7 +1572,7 @@ export class TerrainMode {
         gui.add(this.dune, 'marram', 0, 1, 0.05).name('Marram grass (share)');
       }
       if (this.tool === 'ivy') {
-        // (models/ivyPaint.js: vines routed over the ground, leaves from its procedural texture; steep cliffs become a climbable rock face)
+        // (world/gen/terrain/ivyPaint.js: vines routed over the ground, leaves from its procedural texture; steep cliffs become a climbable rock face)
         gui.add(this.ivy, 'kind', IVY_KINDS).name('Plant');
         gui.add(this.ivy, 'density', 0.05, 1, 0.05).name('Leaf density');
         gui.add(this.ivy, 'climb').name('Climbable where steep (rock face)');

@@ -3,7 +3,7 @@ import { cityLayout } from './layout.js';
 /**
  * A city's streets as a layout (WP-MODELFILES6B, from models/cityStreets.js): which layout a City streets object
  * (library/models/cityStreets.json) lays: its scene's own (`layout`: what of the city's layout its streets draw,
- * streetsData; tools/authoring/makeCity.mjs writes it with the city, models/citySaved.js as the editor saves) when it is of
+ * streetsData; tools/authoring/makeCity.mjs writes it with the city, world/gen/city/citySaved.js as the editor saves) when it is of
  * its params, else laid out from its seed (the generator, src/world/gen/city/layout.js). Read by the streets' model file
  * (models/shapeModel.js makers), the city's place (cityPlace.js), its making (cityMake.js) and the saved city.
  *
@@ -36,7 +36,7 @@ export function streetsData(L) {
 }
 
 /**
- * The params a city streets object's stored `layout` is of (models/citySaved.js writes it with its layout as the editor
+ * The params a city streets object's stored `layout` is of (world/gen/city/citySaved.js writes it with its layout as the editor
  * saves the scene, FEAT-220): one of other params (its seed changed since) is not read. A layout without one is read
  * (tools/authoring/makeCity.mjs).
  */

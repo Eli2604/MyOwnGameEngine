@@ -11,10 +11,10 @@
  *    mouth, nose, brow); (objects/pieces.js HINTS gives creature parts their role);
  *  - its kind: `eyes` for an eye piece, `teeth` for a teeth piece (by its tag `eyes` or `teeth` first: the split
  *    proposal, objects/pieces.js proposePieces, tags a head `head`, its eyes `eyes` and its teeth `teeth`), else `head`;
- *  - the face is kept on the object's entry as `headFace` (models/modelLibrary.js normalizeEntry:
+ *  - the face is kept on the object's entry as `headFace` (objects/modelLibrary.js normalizeEntry:
  *    normalizeHeadFace), with its morph-target names (when the mesh has them) and a simple
  *    rig (jaw pivot, eye positions) computed from the piece's shape;
- *  - its teeth and tongue sets by name (FEAT-233 T6: `headFace.teeth`, `headFace.tongue`; models/teethSet.js,
+ *  - its teeth and tongue sets by name (FEAT-233 T6: `headFace.teeth`, `headFace.tongue`; people/body/teethSet.js,
  *    tongueSet.js): resolveObjectHead gives them resolved (teethSet, tongueSet: null while not read or none);
  *  - a recorded speech line becomes visemes (faceAnim's visemesOf / lipTrack) → jawOpen and
  *    the mouth shapes (mouthAt);
@@ -29,8 +29,8 @@
 
 import { pieceFaces, skinRegionOf } from './pieces.js';
 import { lcg } from '../sim/rng.js';
-import { teethSetId, teethSet } from '../models/teethSet.js';
-import { tongueSetId, tongueSet } from '../models/tongueSet.js';
+import { teethSetId, teethSet } from '../people/body/teethSet.js';
+import { tongueSetId, tongueSet } from '../people/body/tongueSet.js';
 import { VISEMES as FACE_VISEMES } from '../operator/faceAnim.js';
 import LIP_AUDIO from '../files/rules/lipAudio.json' with { type: 'json' };
 import { normalizeSpeechTake } from '../audio/speechTake.js';

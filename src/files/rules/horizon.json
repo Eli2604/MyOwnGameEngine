@@ -46,7 +46,7 @@
     "kindSpeed": { "stream": 0.4, "race": 0.8, "channel": 0.6, "canal": 0.1, "river": 0.5 }
   },
   "areaFeather": {
-    "_": "a terrain area's ragged edge (models/terrain.js featherIn, the area's feather m): its surface where a noise of patches is under how far in it is over its feather. scales: the octaves' size (m), weights: their shares (summing to 1).",
+    "_": "a terrain area's ragged edge (world/gen/terrain/terrain.js featherIn, the area's feather m): its surface where a noise of patches is under how far in it is over its feather. scales: the octaves' size (m), weights: their shares (summing to 1).",
     "scales": [0.9, 0.35],
     "weights": [0.65, 0.35]
   },

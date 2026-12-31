@@ -260,7 +260,7 @@
   "maxHouses": 6000
  },
  "streets": {
-  "_": "OSM highway=* → the terrain's routes (models/terrainLayer.js normalizeRoute: the Terrain mode's Route tool): kind, width (m), lanes, surface; a class not listed left out; farClasses the ones the far places keep (simplified to farSimplify m; a focus tile's to simplify m), a piece under minLength m left out; a settled place with no road within roadNear m gets a fillRoad to the nearest place on the same land (checked over land every fillStep m, at most fillMaxKm km).",
+  "_": "OSM highway=* → the terrain's routes (world/gen/terrain/terrainLayer.js normalizeRoute: the Terrain mode's Route tool): kind, width (m), lanes, surface; a class not listed left out; farClasses the ones the far places keep (simplified to farSimplify m; a focus tile's to simplify m), a piece under minLength m left out; a settled place with no road within roadNear m gets a fillRoad to the nearest place on the same land (checked over land every fillStep m, at most fillMaxKm km).",
   "classes": {
    "motorway": { "kind": "road", "width": 12, "lanes": 4, "surface": "asphalt" },
    "trunk": { "kind": "road", "width": 10, "lanes": 2, "surface": "asphalt" },
@@ -302,7 +302,7 @@
   "stop": { "platforms": 2, "dwell": 300 }
  },
  "routes": {
-  "_": "The boat routes: OSM route=ferry ways as the engine's sea routes (models/terrainLayer.js normalizeRoute kind sea, world/transport/sea/drawnRoute.js) with a port stop at each end (the nearest harbour or place within stopNear m), each run by a ferry line every `every` minutes from first to last; where OSM has none, boat routes made between harbours on different islands (a tree of the nearest, each leg straight, left out when more than maxLandShare of it crosses land, at most maxLegKm km).",
+  "_": "The boat routes: OSM route=ferry ways as the engine's sea routes (world/gen/terrain/terrainLayer.js normalizeRoute kind sea, world/transport/sea/drawnRoute.js) with a port stop at each end (the nearest harbour or place within stopNear m), each run by a ferry line every `every` minutes from first to last; where OSM has none, boat routes made between harbours on different islands (a tree of the nearest, each leg straight, left out when more than maxLandShare of it crosses land, at most maxLegKm km).",
   "vessel": "motor",
   "draught": 0.6,
   "width": 2,

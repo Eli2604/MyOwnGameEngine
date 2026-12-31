@@ -12,7 +12,7 @@ import { F_GROUND } from './world.js';
  *                        brick, stone: a kerb, a slab, a floor stay flat)
  *   RAMPED_M             per material id: 1 ramped
  *   rampedAt(w, i)       is voxel i ramped ground: of those materials, or laid as ground by a
- *                        terrain (sim/world.js F_GROUND: its paving and asphalt, models/terrain.js laid)
+ *                        terrain (sim/world.js F_GROUND: its paving and asphalt, world/gen/terrain/terrain.js laid)
  *   terraceRamp(top, gx, gz, reach)
  *                        the offset (voxels, −0.5..0.5) of column (gx, gz)'s top on the ramp of its
  *                        terrace: from the next column one voxel down along x or z to the next one

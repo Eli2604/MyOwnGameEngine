@@ -132,7 +132,7 @@ eye; linear) are in the same entries since WP-COATS2, beside the groom: `coats.<
 read at load through `src/files/coatColours.js` (the entries imported, not fetched: the renderers read `COATS` as they
 draw; a test, test/coats2.test.js, keeps every entry with colours in its list and the colours as the code had them).
 Where no entry has a coat's colours its rules file's stand: the goats' breeds (goat.json), the magpie, the mallard and
-the cock (birds.json; the chickens' entry has the hen's coat only). An entry's save keeps them (models/modelLibrary.js
+the cock (birds.json; the chickens' entry has the hen's coat only). An entry's save keeps them (objects/modelLibrary.js
 `normalizeCoats`; the Rig's Save as species preset, `entryWithCoat`, keeps a coat's other fields).
 The leopard has no object of its own: its coat is the tiger's entry's second (`species: "leopard"` on the coat; the
 tiger's model is tagged leopard). `files/creatureCoats.js` reads every creatures/ entry of the library's index once
@@ -1561,7 +1561,7 @@ one undo history (`sim/groomHistory.js`).
   - The merged coats: `render/furGroom.js applyCreatureGroom`, aGroom.
   - The beasts' hide: `render/beasts.js` → `sim/kindGroom.js hideGroom`, aKindG. The zones are part of `ownGroomKey`.
   - The guard-hair cards: `render/coatCards.js`; a card where the coat grows under `creature.cardGrow` is dropped.
-  - The dog head: `models/dogHead.js groomDogHead`, aHair, aKindG and colour. A zone of its own does not grow where the
+  - The dog head: `render/dogHead.js groomDogHead`, aHair, aKindG and colour. A zone of its own does not grow where the
     head is bare (its nose, its eyes: `creature.dogHead.bare`).
 - **Clippings on an animal**: 🪒 Shave sprays `barber.json clippings.coat.perDab` clippings under the brush
   (`HairClippings.spray`; the coat's colour, its length). They fall to the creature's floor (the `floor` option), kept off
@@ -1595,7 +1595,7 @@ rayHit` `tri`, through the geometry's region order; `objects/panel.js`). The zon
 **Bench shots**: none change (only a brushed coat or zone draws differently).
 
 **Files:** `src/sim/coatZones.js`, `src/sim/hairMask.js`, `src/sim/groom.js`, `src/sim/kindGroom.js`, `src/render/furGroom.js`,
-`src/render/beasts.js`, `src/render/coatCards.js`, `src/models/dogHead.js`, `src/ui/headClothLab.js`, `src/rig/groomPanel.js`,
+`src/render/beasts.js`, `src/render/coatCards.js`, `src/render/dogHead.js`, `src/ui/headClothLab.js`, `src/rig/groomPanel.js`,
 `src/rig/hairZonePanel.js`, `src/operator/hairClippings.js`, `src/operator/hairZones.js`, `src/operator/hairCards.js`,
 `src/operator/hairBuild.js`, `src/objects/pieces.js`, `src/objects/headFace.js`, `src/objects/hairGroom.js`,
 `src/objects/stage.js`, `src/objects/design.js`, `src/objects/panel.js`. **Tests:** test/furBrush.test.js,
@@ -1882,7 +1882,7 @@ History: [PLAN3 phase BV](../../plans/history/plan3-ba-bz.md#phase-bv--faces-tha
 
 ### Teeth sets
 
-A mouth's teeth as data ([FEAT-233](../../plans/PLAN.md#feat-233) T1, `src/models/teethSet.js`): a 📦 library object of
+A mouth's teeth as data ([FEAT-233](../../plans/PLAN.md#feat-233) T1, `src/people/body/teethSet.js`): a 📦 library object of
 data only, `public/library/objects/anatomy/teeth/<id>/entry.json` (`main: null`, no files, its `teethSet`), so every
 mouth is one base with changes.
 
@@ -1916,7 +1916,7 @@ mouth is one base with changes.
 - **Still to do:** a tooth chart and `makeTeethSet` (T7). Creatures' and objects' heads read the sets (T6, done):
   [creatures' teeth and tongues](#creatures-teeth-and-tongues).
 
-**Files:** `src/models/teethSet.js` (load, resolve, validate, pack), `public/library/objects/anatomy/teeth/`,
+**Files:** `src/people/body/teethSet.js` (load, resolve, validate, pack), `public/library/objects/anatomy/teeth/`,
 `src/sim/faceSculpt.js` (`faceTeeth`), `src/operator/garment.js` (the strip's gold).
 **Tests:** test/teethSet.test.js (the shipped sets, from chains, validation, the state texture, the strip, a face
 naming a set), test/sculptPanel.test.js (the picker), test/assistantScripts.test.js (`sculptFace { teeth }`).
@@ -1971,7 +1971,7 @@ lower lip's top with the jaw open).
 
 ### Tongue sets
 
-A tongue as data ([FEAT-233](../../plans/PLAN.md#feat-233) T9, `src/models/tongueSet.js`), as the teeth sets are: a 📦
+A tongue as data ([FEAT-233](../../plans/PLAN.md#feat-233) T9, `src/people/body/tongueSet.js`), as the teeth sets are: a 📦
 library object of data only, `public/library/objects/anatomy/tongues/<id>/entry.json` (its `tongueSet`), one base with
 changes.
 
@@ -2013,7 +2013,7 @@ changes.
   bench of means; none playing: unchanged); the shape a few multiplies on the tongue's 144 (or 84) vertices, skipped
   for a human's (all 0).
 
-**Files:** `src/models/tongueSet.js` (read, resolve, validate, the motions, `packTongue`),
+**Files:** `src/people/body/tongueSet.js` (read, resolve, validate, the motions, `packTongue`),
 `public/library/objects/anatomy/tongues/`, `src/operator/faceRig.js` (`tongueShape`, `tongueAt`, `FACE_VERT`),
 `src/operator/faceTeeth.js` (`TONGUE_TE`), `src/operator/garment.js` (the colour), `src/operator/faceAnim.js`
 (`tongueMotion`), `src/operator/rig.js` (`applyFace`, `tongueMotion`). **Tests:** test/tongueSet.test.js.
@@ -2877,7 +2877,7 @@ of it (or in), tipped (its tip out), longer or shorter (its crown, from the gum 
 (folded into its root: no triangle drawn), on the head at rest (operator/ictHead.js `ictRest`: after its shape, before the
 figure's space; the moving head's shapes move them as before, the jaw the lower row). A tooth's numbers (sim/teethVary.js
 `toothMoves`) come from:
-- his **teeth set**'s slot (models/teethSet.js: `turn`, `along`, `out` -1..1 new, with `tilt`, `len`, `size` and the
+- his **teeth set**'s slot (people/body/teethSet.js: `turn`, `along`, `out` -1..1 new, with `tilt`, `len`, `size` and the
   state `missing` or `stump`, which until now only the painted strip and the sculpted head's close-up read). New sets:
   `anatomy/teeth/crowded` (front teeth turned and overlapping, the upper left canine high and out) and
   `anatomy/teeth/missing-front` (the upper right central incisor gone, its neighbour drifted into the gap); the
@@ -2971,7 +2971,7 @@ query's `teethPreset` (straight, crowded, gapToothed, missingFront, braces), `br
 (`faceLab.pickTooth(x, y)`, the corner says which).
 
 **Files:** `src/files/rules/teethVary.json`, `src/sim/teethVary.js`, `src/operator/teethBraces.js`,
-`src/operator/ictHead.js`, `src/models/teethSet.js`, `src/rig/facePanel.js`, `src/sim/personLooks.js`, `human.html`,
+`src/operator/ictHead.js`, `src/people/body/teethSet.js`, `src/rig/facePanel.js`, `src/sim/personLooks.js`, `human.html`,
 `src/operator/faceTeeth.js`, `src/operator/garment.js`, `src/rig/headBrush.js`, `src/rig/sculptPanel.js`,
 `src/editor/assistantStudio.js`, `src/render/tslTeeth.js`.
 **Tests:** test/mouth.test.js, test/teethSet.test.js, test/teeth3.test.js, test/gpuTeeth2.test.js.
@@ -3252,7 +3252,7 @@ in src/files/rules/humanLabUx.json; src/ui/humanLabUx.js.
   eyes, state }.
   **One colour for both** (WP-ANIMALTOOLS, FEAT-466, the triage's 807): the coat and eye colours are kept in one place
   (`faceLab.dogLooks`, ui/humanLabCreature.js `dogLooks`: { get, set({ coat, eyes }), on(fn) }), which the whole dog and the
-  close-up head both follow: the head's coat and eyes (models/dogHead.js `tintDogHead`: its coat's vertices by 1 − their
+  close-up head both follow: the head's coat and eyes (render/dogHead.js `tintDogHead`: its coat's vertices by 1 − their
   bare, its eyes' those nearest the sculpt's eye colour, each the colour × its own shade against the built one, under its
   groom) take the colour set while the whole dog is shown, and the other way round.
 
@@ -3301,7 +3301,7 @@ nodes (a gaussian, the weights summing to one: the skin moved whole moves its ve
   closed), its normals by how the moved triangles' normals changed; written incrementally into the positions the face's
   shapes are mixed into, so the expressions, the tongue and the neck's correctives stay theirs (IctHead.mix puts its
   moves back after a reset). ~1200 nodes, ~11 k vertices, ~2.5 ms a frame on the CPU.
-- **The dog's head** (models/dogHead.js): a 📦 library object (`anatomy/animal-heads/dog`, below), its skin's
+- **The dog's head** (render/dogHead.js): a 📦 library object (`anatomy/animal-heads/dog`, below), its skin's
   behaviour a preset of its own (headCloth.json `presets.dog`): its skull and muzzle sculpted of masses (render/sculpt.js:
   the cranium, stop, brows, cheeks, the muzzle and lower jaw, the flews hanging over the jaw with dark edges, the nose's
   leather with its nostrils, the eyes, the dropped ears, the neck and the dewlap), drawn in the apes' coat
@@ -3323,7 +3323,7 @@ read: node from the disk, the browser by fetch when the dog is first shown), its
 - `model`: a .glb of the object's folder (listed in its `files`) drawn instead, with no change of code: its first mesh,
   head-local metres (x his left, y up, z forward, the origin the skull's middle, as the cloth's regions are), its vertex
   colours (`COLOR_0`) the coat's, its `_FUR` (m) and `_BARE` (0..1, over 1.5 wet) attributes the hair's, else the
-  entry's `fur` and `bare` (models/dogHead.js `dogHeadMesh`);
+  entry's `fur` and `bare` (render/dogHead.js `dogHeadMesh`);
 - `clothOver`: the preset's fields a model needs otherwise (its own `regions`, `pins` where its flews and ears sit).
 
 `dogHeadSpec()` lays the object's mesh over the rules' preset, `loadDogHead()` reads the object (and its model) and builds
@@ -3463,7 +3463,7 @@ teeth's keep-out two upright cylinders round the rows (not each tooth's shape: a
 at the arch); on WebGPU the dog's coat is drawn as the apes' are.
 
 **Files:** `src/files/rules/headCloth.json`, `src/sim/headCloth.js`, `src/operator/headClothFig.js`,
-`src/models/dogHead.js`, `src/ui/headClothLab.js`, `src/operator/ictHead.js` (the mix's reapply), `human.html`,
+`src/render/dogHead.js`, `src/ui/headClothLab.js`, `src/operator/ictHead.js` (the mix's reapply), `human.html`,
 `src/operator/rig.js` (updateFace's call), `src/rig/sculptPanel.js`, `src/rig/headSculpt.js`, `src/rig/skinPull.js`,
 `src/rig/stage.js`, `src/sim/body.js` (`body.headSkin`), `src/ai/agents.js` (old saves).
 **Tests:** test/headCloth.test.js, test/headClothGame.test.js (the budget's turns, a figure's skin swinging, asleep,

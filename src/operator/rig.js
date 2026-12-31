@@ -103,10 +103,10 @@ import { NeckBend } from './neckBend.js';
 import { faceMarkSlots, faceMarkLids, faceSwellStep } from './faceMarksFig.js';
 import { FACE_MARKS, faceMarksOf } from '../sim/faceMarks.js';
 import { figureSkinCloth } from './headClothFig.js';
-import { teethSetReady, loadTeethSet, teethSet } from '../models/teethSet.js';
+import { teethSetReady, loadTeethSet, teethSet } from '../people/body/teethSet.js';
 import { teethUniforms, TEETH_SHOW, TONGUE_TE, TC as TEETH_TC } from './faceTeeth.js';
 import { toothMoves } from '../sim/teethVary.js';
-import { tongueSet, tongueSetReady, loadTongueSet, packTongue, HUMAN_TONGUE } from '../models/tongueSet.js';
+import { tongueSet, tongueSetReady, loadTongueSet, packTongue, HUMAN_TONGUE } from '../people/body/tongueSet.js';
 import { attachHair } from './hairGroom.js';
 import { attachCloth } from './clothFigure.js';
 import { stepBodyHair, disposeBodyHair } from './bodyHairFig.js';
@@ -7483,9 +7483,9 @@ export class OperatorFigure {
     // not read yet: a human's; operator/faceTeeth.js)
     const G = this.mat?.userData?.garment;
     if (G?.uTE) teethUniforms(f?.teeth ? teethSet(f.teeth) : null, { missing: Array.isArray(f?.missing) ? f.missing : null, missingBack: Array.isArray(f?.missingBack) ? f.missingBack : null, shade: Number.isFinite(f?.teethShade) ? faceValue(f, 'teethShade') : null, gap: Number.isFinite(f?.teethGap) ? faceValue(f, 'teethGap') : null, moves: toothMoves(f, ctx, null) }, G.uTE.value, G.uTP.value);
-    // (his teeth set not read yet, models/teethSet.js: his face again once it is, if it still names it)
+    // (his teeth set not read yet, people/body/teethSet.js: his face again once it is, if it still names it)
     if (f?.teeth && !teethSetReady(f.teeth)) loadTeethSet(f.teeth).then(() => (face !== undefined ? face : this.looks?.face)?.teeth === f.teeth && this.applyFace(rebuild, face), () => {});
-    // (his tongue set, FEAT-233 T9, models/tongueSet.js: its shape, colour and wetness in uTE[36..37] (none: a human's, all 0); its
+    // (his tongue set, FEAT-233 T9, people/body/tongueSet.js: its shape, colour and wetness in uTE[36..37] (none: a human's, all 0); its
     // motions' timing for tongueMotion; not read yet: a human's, his face again once it is)
     this.tongueSetNow = f?.tongue ? tongueSet(f.tongue) : null;
     if (G?.uTE) packTongue(this.tongueSetNow, G.uTE.value, TONGUE_TE);
@@ -8866,7 +8866,7 @@ export class OperatorFigure {
     return this;
   }
   /**
-   * His tongue's own motion (FEAT-233 T9: 'flick', 'pant', 'lick', 'shot', 'curl'; models/tongueSet.js), timed by his face's
+   * His tongue's own motion (FEAT-233 T9: 'flick', 'pant', 'lick', 'shot', 'curl'; people/body/tongueSet.js), timed by his face's
    * tongue set (looks.face.tongue; none: a human's, whose lick and curl it has, the rest by their defaults); once, or
    * { loop: true } (a pant loops); null: stopped. Seen close up only (his face's level 2), as speech.
    */

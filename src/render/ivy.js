@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { mat } from './materials.js';
-import { ivyTextureData, ivyFaceGrowth } from '../models/ivyPaint.js';
+import { ivyTextureData, ivyFaceGrowth } from '../world/gen/terrain/ivyPaint.js';
 
 /**
- * Climbing plants (models/ivyPaint.js): the Terrain mode's Ivy brush, drawn from world.ivy (the
+ * Climbing plants (world/gen/terrain/ivyPaint.js): the Terrain mode's Ivy brush, drawn from world.ivy (the
  * vines routed over a terrain's ground) and from every world.climbRocks record whose spec.ivy
  * is set (ivy grown up a climbable cliff face; models/climbRock.js format).
  * Two kinds of mesh: the stems (thin tubes along each vine's points) and the leaves (a lobed

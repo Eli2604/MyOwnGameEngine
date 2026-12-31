@@ -102,7 +102,7 @@ apart with its voxels, piece by piece. Voxelised, each part keeps its own materi
 steel leg does not); a part thinner than the world's voxels still fills the voxel it is in. A box or a hull is of the
 material most of it is. A weight spreads over its voxels as their density. **Burning at start** lights it at its
 lowest cell of a part that burns. The library's entries are made known to the world when the page opens
-(`models/modelLibrary.js` `registerEntries`); a scene with imported objects is built again when they come in, or when
+(`objects/modelLibrary.js` `registerEntries`); a scene with imported objects is built again when they come in, or when
 one changes in the object editor. A file's own metals are drawn at most 0.4 metallic (`models/meshTools.js`: without
 an environment to reflect, a full metal would draw black).
 
@@ -113,7 +113,7 @@ its properties saying so; import the model or the library file and it is back.
 
 ## The entry
 
-`models/modelLibrary.js`: id, name, tags, source, its files' names and the one read, its transform (scale or height,
+`objects/modelLibrary.js`: id, name, tags, source, its files' names and the one read, its transform (scale or height,
 up, quarter turns, pivot), collision (mode, cell), parts (name, colour, material), weight, picture, and its
 **shape**, made from the mesh in its own frame (y up, metres, the pivot at the origin): its bounds, the cells (each a
 part's number + 1, run-length coded, base64) and the convex hull as planes. `public/library/models/imported.json` builds the object
@@ -123,7 +123,7 @@ from that shape without the mesh, so scenes with imported models build in node t
 ## Files
 
 `src/editor/modelLibraryUi.js` (overlay and object editor), `src/editor/modelStore.js` (IndexedDB),
-`src/models/modelLibrary.js` (entries, `searchLibrary`, `PART_MATERIALS`, `COLLISION_MODES`, `UP_AXES`,
+`src/objects/modelLibrary.js` (entries, `searchLibrary`, `PART_MATERIALS`, `COLLISION_MODES`, `UP_AXES`,
 `registerEntries`), `src/models/meshTools.js` (`parseModel`, `computeShape`, `voxelizeTriangles`),
 `src/models/importedObject.js` (`public/library/models/imported.json`), `public/library/models/scannedProp.json`, `src/render/statue.js`, `src/render/stage.js`.
 Tests: `test/assetSources.test.js` (the online sources: adapters, gate, proxy, zip, import; no network) and `test/modelImport.test.js` (reads the fixtures in `test/fixtures`: `chair.glb`, `post.obj` and `post.mtl`, made by

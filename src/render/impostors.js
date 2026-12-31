@@ -29,7 +29,7 @@
  */
 import * as THREE from 'three';
 import RULES from '../files/rules/crowns.json' with { type: 'json' };
-import { GROWTH, grownSize, TREE_KINDS } from '../models/treeKinds.js';
+import { GROWTH, grownSize, TREE_KINDS } from '../sim/treeKinds.js';
 import { matUnique } from './materials.js';
 import { patchShader } from './shaderPatch.js';
 import { crownTier } from './crowns.js';
@@ -124,7 +124,7 @@ export const impostorKind = (kind, height, R = IMPOSTOR) => R.kinds.includes(kin
 
 /**
  * What the bake makes: [{ key, kind, age, file, params: the tree's (height, crown and trunk radius, seed) }], one per
- * kind and age class; the tree at its class's `bake` × its kind's full height (models/treeKinds.js grownSize).
+ * kind and age class; the tree at its class's `bake` × its kind's full height (sim/treeKinds.js grownSize).
  */
 export function bakePlan(R = IMPOSTOR) {
   const out = [];

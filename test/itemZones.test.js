@@ -3,13 +3,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { defaultZones, applyItemZones, applyStoredZones, ZONE_TABLE_ITEMS } from '../src/sim/zoneTables.js';
 import { itemZoneSet, zoneScale, extraZoneAt, toItemFrame, strikeZone, clearAllItemZones } from '../src/sim/itemZones.js';
-import { VEHICLE_ZONES, hitPart, rayZone, integrity } from '../src/models/vehicleZones.js';
-import { CREATURE_ZONES, creatureZoneAt } from '../src/models/creatureZones.js';
+import { VEHICLE_ZONES, hitPart, rayZone, integrity } from '../src/sim/vehicleZones.js';
+import { CREATURE_ZONES, creatureZoneAt } from '../src/sim/creatureZones.js';
 import { DRAGON_ZONES } from '../src/ai/dragon.js';
 import { PHOENIX_ZONES } from '../src/ai/phoenix.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { shoot } from '../src/sim/wounds.js';
-import { toLibraryZone, normalizeZone } from '../src/models/hitZones.js';
+import { toLibraryZone, normalizeZone } from '../src/sim/hitZones.js';
 
 test('the fixed tables are the defaults the zones are seeded from, for every kind', () => {
   for (const item of Object.keys(ZONE_TABLE_ITEMS)) {

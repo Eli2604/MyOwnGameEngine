@@ -18,7 +18,7 @@
  *                                         (a flight also y, pitch, flight (its phase: air/flightPhases.js), ground, gate)
  *   boardAt(svc, stationId, t?, n?)       a station's departure board: [{ line, time, expected, to, vehicle }]
  *   holdVehicle(svc, id, s)               a vehicle held where it is s seconds (a red signal, a blocked road: the tests)
- *   stepTransit(sim, dt)                  a world's service (world.transit = { transport, routes }: models/transitRoutes.js)
+ *   stepTransit(sim, dt)                  a world's service (world.transit = { transport, routes }: world/transport/routes/transitRoutes.js)
  *                                         made the first time and stepped by the sky's clock while it runs, else by dt
  *   worldSea(world, transit)              the world's sea for its sea legs (carried services too: carryService.js)
  *   svc.log                               [{ t, what: 'depart' | 'arrive' | 'late', line, vehicle, station, late }]

@@ -20,7 +20,7 @@
  */
 import { BREEDS } from '../files/creatures.js';
 import { SPECIES } from '../files/creatures.js';
-import { normalizeEntry } from '../models/modelLibrary.js';
+import { normalizeEntry } from './modelLibrary.js';
 import { bakeMaterial } from './library.js';
 import { rigTargetForCreature } from '../rig/objects.js';
 

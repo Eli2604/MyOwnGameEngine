@@ -24,7 +24,7 @@
  *   node tools/authoring/makeAirportBuildings.mjs scene    the airfield scene's procedural airport on its terrain converted
  *                                                      (src/world/gen/airport/airportConvert.js); run again: nothing
  */
-import { Building, bakeBuilding } from '../../src/models/buildingDesign.js';
+import { Building, bakeBuilding } from '../../src/world/gen/building/buildingDesign.js';
 import { writeObject } from '../../scripts/devObjects.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';

@@ -1,5 +1,5 @@
 /**
- * Places in the world for agents (PLAN FEAT-232): the terrain's ◩ Areas (models/terrain.js) as the
+ * Places in the world for agents (PLAN FEAT-232): the terrain's ◩ Areas (world/gen/terrain/terrain.js) as the
  * one area kind a placed group's home and a patrol keep to. An area is drawn or picked in the Terrain
  * mode's Areas tool (a "Place" area: height 0, its surface kept, changes nothing of the ground) and
  * named by its id (stable: given when it is made, editor/terrainPanel.js) or, for an older area
@@ -20,7 +20,7 @@
  *
  * Pure logic (no three.js, no DOM).
  */
-import { DEFAULT_AREAS, resolveArea, areaPolygon, fromArea, newAreaId } from '../models/terrain.js';
+import { DEFAULT_AREAS, resolveArea, areaPolygon, fromArea, newAreaId } from '../world/gen/terrain/terrain.js';
 import { rotationMatrix } from '../models/composite.js';
 import { pointInPolygon, randomInPoly } from './patrol.js';
 

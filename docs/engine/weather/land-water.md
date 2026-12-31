@@ -48,7 +48,7 @@ on any river bank, or in a whirlpool's current. Overshot wheels and other curren
 
 ## Water paths: the current and what is in it
 
-FEAT-235 W1: models/waterPaths.js, sim/river.js, sim/stirrers.js. The Terrain editor's water paths
+FEAT-235 W1: world/gen/terrain/waterPaths.js, sim/river.js, sim/stirrers.js. The Terrain editor's water paths
 ([terrain tools › water paths](../editor/terrain-tools.md#water-paths)) become rivers of sim/river.js when the
 terrain builds. They work like the island's river: v = Q / A through each cross-section, the source filling
 it again, dammed or frozen shut.

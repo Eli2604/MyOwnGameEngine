@@ -4,10 +4,10 @@ import { MODELS, resolveParams } from '../src/models/index.js';
 import { buildScene } from '../src/models/voxelizer.js';
 import { layoutExpr, layoutContext, layoutShapes, checkLayout } from '../src/rig/rigLayout.js';
 import { objectEntry } from '../src/models/buildingFile.js';
-import { terrainField } from '../src/models/terrain.js';
-import { layerFor, encodeLayer, decodeLayer, applyStroke } from '../src/models/terrainLayer.js';
+import { terrainField } from '../src/world/gen/terrain/terrain.js';
+import { layerFor, encodeLayer, decodeLayer, applyStroke } from '../src/world/gen/terrain/terrainLayer.js';
 import { groundSampler } from '../src/editor/terrainMode.js';
-import { followPaths, linkToPath, pathPlace, PATH_STRUCTURES } from '../src/models/pathStructures.js';
+import { followPaths, linkToPath, pathPlace, PATH_STRUCTURES } from '../src/world/gen/terrain/pathStructures.js';
 import { WATER_FILES } from '../src/models/buildingFile.js';
 import { PRIM_FILES } from '../src/models/generatedFiles.js';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -15,7 +15,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 /**
  * The water structures as library objects with parameters (FEAT-235 W2): their entries' layouts of shapes sized by
  * "=…" of their parameters (src/rig/rigLayout.js layoutExpr, layoutContext, layoutShapes), laid for any value with no
- * file per size (models/layoutModel.js); put on a water path, they follow it (models/pathStructures.js).
+ * file per size (models/layoutModel.js); put on a water path, they follow it (world/gen/terrain/pathStructures.js).
  */
 const P = (type, params = {}) => resolveParams(MODELS[type], params);
 const voxels = (type, params, size = [40, 12, 40], h = 0.25) => {

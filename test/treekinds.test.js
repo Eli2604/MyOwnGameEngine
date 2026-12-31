@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildScene } from '../src/models/voxelizer.js';
 import { MODELS, defaultParams } from '../src/models/index.js';
-import { TREE_KINDS, treeKind } from '../src/models/treeKinds.js';
+import { TREE_KINDS, treeKind } from '../src/sim/treeKinds.js';
 import { TREE_OBJECTS } from '../src/models/treeObjects.js';
 import { MAT } from '../src/sim/materials.js';
 import { SCENARIOS, SCENARIO_ALIASES, openScenario, resolveScenario, zoneScene, placeBoxes } from './scenes.js';

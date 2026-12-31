@@ -8,7 +8,7 @@
  *                               of the same folder, or of an example (referenced, not copied)
  *     library.json              its own agents, groups, stories, clips and their sounds (what a scene
  *                               file's `library` holds: sceneFile.js pickLibrary), when it has any
- *     models.json               the imported models its scenes place (models/modelLibrary.js, their
+ *     models.json               the imported models its scenes place (objects/modelLibrary.js, their
  *                               files inside), when it has any
  *     <name>.bake               its start scene's bake (sim/bake.js), when it has one
  *     thumbnail.svg | .png      its picture in the Open dialog

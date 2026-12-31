@@ -1,4 +1,4 @@
-// PLAN FEAT-233 T1: teeth sets as library objects of data only (models/teethSet.js): their from chains, validation,
+// PLAN FEAT-233 T1: teeth sets as library objects of data only (people/body/teethSet.js): their from chains, validation,
 // the state texture T2 reads, today's painted strip driven by them, a face naming one (sim/faceSculpt.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import {
   TEETH_SET_IDS, TEETH_STATES, TEETH_CLASSES, STRIP_SLOTS, HUMAN_ROW, BASE_TEETH, teethSetId, validateTeethSet, resolveTeethSet,
   teethSet, teethSetReady, loadTeethSet, packTeethState, stripOfSet, shadeOf,
-} from '../src/models/teethSet.js';
+} from '../src/people/body/teethSet.js';
 import { normalizeFace, applyFacePreset, faceUniforms, faceTeeth, isBaseFace, FACE_PRESETS } from '../src/sim/faceSculpt.js';
 import { normalizeAgent } from '../src/ai/agents.js';
 import { GARMENT_FRAG } from '../src/operator/garment.js';

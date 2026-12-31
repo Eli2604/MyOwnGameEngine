@@ -1,6 +1,6 @@
 /**
  * The teeth close up (PLAN FEAT-233 T2): a mesh a tooth along the dental arch, the gums, and the enamel's shading, from a
- * teeth set (models/teethSet.js). Pure JS (no three.js): the sculpt's worker builds the mesh, the main thread packs the
+ * teeth set (people/body/teethSet.js). Pure JS (no three.js): the sculpt's worker builds the mesh, the main thread packs the
  * uniforms, Node tests both.
  *
  * One mesh for every head (the sculpt is cached per name and spacing): each tooth a small lathe (TC.NU columns round it,
@@ -38,7 +38,7 @@
  *   addTeeth(G, id)                  the parts added to a growing head mesh (faceRig.js addFaceParts)
  *   TEETH_DECL, TEETH_VERT, TEETH_FRAG   the GLSL (garment.js, faceRig.js FACE_VERT)
  */
-import { TEETH_CLASSES, TEETH_STATES, HUMAN_ROW, STRIP_SLOTS } from '../models/teethSet.js';
+import { TEETH_CLASSES, TEETH_STATES, HUMAN_ROW, STRIP_SLOTS } from '../people/body/teethSet.js';
 import { teethShadeRgb } from '../sim/headShape.js';
 import { TEETH_VARY } from '../sim/teethVary.js';
 
@@ -79,7 +79,7 @@ export const TC = {
   TRING: [0, 0.4, 0.75, 1],
   NG: 25,
   NC: 5,
-  // the uniforms: TE 38 vec4s (the slots' 32, the arch, the gum's; 36, 37 the tongue set's: FEAT-233 T9, models/tongueSet.js
+  // the uniforms: TE 38 vec4s (the slots' 32, the arch, the gum's; 36, 37 the tongue set's: FEAT-233 T9, people/body/tongueSet.js
   // packTongue, kept by teethUniforms), TP 32 (each slot's place)
   NTE: 38,
   NTP: 32,
@@ -194,7 +194,7 @@ export function teethLayout(set0 = null, moves = null) {
 }
 
 /**
- * The uniforms for a set (resolved, models/teethSet.js; null: a human's), with a face's own over it (over: missing
+ * The uniforms for a set (resolved, people/body/teethSet.js; null: a human's), with a face's own over it (over: missing
  * (the strip's teeth 0..19, faceSculpt.js; WP-HUMANTEETH missingBack: the molars behind them by the set's slot, given in place of
  * the set's there: a listed one folded, the others put back), shade (-1 bleached .. 0 natural .. 1 stained: the slider's), gap): TE (NTE vec4s) a slot each
  * (state + 8 × class, its colour 0xrrggbb, B, filling + chip × 0.99: teethSet.js packTeethState's r, g and a), then the
