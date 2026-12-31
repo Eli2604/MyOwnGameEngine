@@ -4787,4 +4787,11 @@ export const CHECKS = {
         'Step back: &dist=2 (cards, no single strands), &dist=8 (the painted short look, no cards); no pop, no Graphics switch needed. Try &quality=ultra and the WebGPU switch.'],
       answer: 'Does every moustache style look like its name, can you grow, comb and thicken a moustache with strands as the beard and the scalp, does a long one stay over the lips (never through them, the teeth or into the open mouth) while he talks, eats and smiles, do the waxed ends keep their curl and the loose tails swing, and does it fade to the painted look far off? Which style or pose looks wrong?', state: 'waiting', note: 'The user\'s order of 2026-12-31 (FEAT-513, P0: every hair region alike), round 496.' },
   ],
+  'ENG-122': [
+    { wp: 'WP-ISLEFRAMES', title: 'The Fantasy isle: walking from the village to the island and back without long frames', link: '/?scenario=fantasy',
+      steps: ['Open the link at medium (the laptop\'s tier) and wait for the village to settle. Walk west along the road to the island\'s border (the voyages\' boats on the water, the dragons on the island): no long stop as you cross, the island\'s boats and people there at once, not built one by one after it.',
+        'Stand on the island for a minute: the frame steady, the dragons drawn as before (their teeth, brows and plates in place, moving with the jaw).',
+        'Walk back to the village, then to the siege and to the frigate and back: a voyage\'s boat coming into the place you are in appears on the water without a hitch.'],
+      answer: 'Do the crossings on the Fantasy isle go without a long frame, and do the boats, the people and the dragons look as before? Which crossing still stops?', state: 'waiting', note: 'Round 512 (WP-ISLEFRAMES, ENG-122): made ahead and counted in node; the lead times it in the browser.' },
+  ],
 };

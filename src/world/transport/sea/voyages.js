@@ -1,9 +1,11 @@
 import { makeRoute, planRoute, nextWaypoint, pointAlong, sAlong, legOf, legCount, voxelDepth } from './route.js';
 import { placeRowBoat, BOAT_PRESETS } from '../../../vehicles/boat/rowBoat.js';
 import { boardSeat, leaveSeat, makeFast, castOff, row, stopMotor, startMotor, underPower } from '../../../sim/boats.js';
-import { initFloat, floatOwns } from '../../../sim/buoyancy.js';
+import { initFloat, floatOwns, bodyFromSpec, placeAt, restAhead, RHO_SEA, RHO_FRESH } from '../../../sim/buoyancy.js';
+import { rowBoatSpec, rowBoatDraft } from '../../../vehicles/boat/rowBoat.js';
+import ISLE from '../../../files/rules/isleFrames.json' with { type: 'json' };
 import { MATERIALS } from '../../../sim/materials.js';
-import { placeObject } from '../../../models/voxelizer.js';
+import { placeObject, buildModel } from '../../../models/voxelizer.js';
 import { alive, copiesOf } from '../../../sim/movingBody.js';
 import { clockHours, timeOf, yearSeconds } from '../../../sim/clock.js';
 import { normalizeSchedule, departureTimes, dayKindOf, keepToTime, firstWeekdayOf, hhmm, DAY } from '../routes/schedule.js';
@@ -162,6 +164,7 @@ export function addVoyage(svc, spec) {
   V.party = spec.party ?? null;
   V.route.loop = true;
   svc.voyages.push(V);
+  svc.warmed = false; // (its boat worked out ahead too, if it is not of a spec already: warmVoyages)
   if (svc.sim) {
     plan(svc, V, svc.sim);
     sync(svc.sim, svc, V);
@@ -287,6 +290,17 @@ function sync(sim, svc, V) {
  * what it lost before (V.lost: its voxels burnt or shot away, in its own frame) lost again.
  */
 function putFloat(sim, svc, V) {
+  const t0 = now();
+  try {
+    putFloatNow(sim, svc, V);
+  } finally {
+    // (what putting it on the water took, ms: the tests' counter, WP-ISLEFRAMES)
+    const P = (svc.stats.puts ??= []);
+    P.push({ ms: now() - t0, voyage: V.id, warm: !!V.warm?.done });
+    if (P.length > 32) P.shift();
+  }
+}
+function putFloatNow(sim, svc, V) {
   const w = sim.world;
   const at = V.route.stops[V.stop];
   const underway = V.phase === 'underway';
@@ -432,11 +446,71 @@ function dropMan(c) {
 function seatCrew(V) {
   const f = V.f;
   if (!f?.seats) return;
-  const aboard = V.crew.filter((c) => c.aboard && c.e && !c.e.dead);
+  seatInOrder(f, V.crew.filter((c) => c.aboard && c.e && !c.e.dead));
+}
+/** Crewmen (each with his man, c.e) boarded in their order: the skipper, else the first, in the drive seat (seatCrew; warmBoat's dummies). */
+function seatInOrder(f, aboard) {
   // (the skipper, else the first: in the drive seat)
   const drive = f.seats.findIndex((s) => s.drive || s.role === 'rower' || s.role === 'helm');
   const order = [...aboard].sort((a, b) => (a.role === 'skipper' ? -1 : b.role === 'skipper' ? 1 : 0));
   for (const c of order) if (c.e.boat !== f) boardSeat(f, c.e, c === order[0] && drive >= 0 && !f.seats[drive].who ? drive : undefined);
+}
+
+/* ------------------------------------------------------------------ worked out ahead (WP-ISLEFRAMES, ENG-122) */
+
+/**
+ * A voyage's boat worked out before it is first put on the water: the first time a spec came into a place on the
+ * Fantasy isle it took 40-150 ms of that frame (its hull's cells sampled, its draft, its rest, its tuning with its crew
+ * aboard: sim/buoyancy.js, all kept by spec once made). Here one of those a step, while the service's step has room
+ * (src/files/rules/isleFrames.json warm.msUnder), in the order putFloat needs them, with the very spec putFloat's
+ * model build gives (models/voxelizer.js buildModel) and its crew's weights boarded in seatCrew's order. A spec warmed once
+ * is warm for every voyage of it. → whether a task ran.
+ */
+const WARMED = new Set();
+export function warmVoyages(svc, { all = false } = {}) {
+  let ran = false;
+  for (const V of svc.voyages) {
+    if (V.warm?.done) continue;
+    const W = (V.warm ??= { step: 0, done: false });
+    do {
+      warmStep(svc, V, W);
+      ran = true;
+    } while (all && !W.done);
+    if (!all) return ran;
+  }
+  return ran;
+}
+const WARM_STEPS = 4;
+function warmStep(svc, V, W) {
+  const params = { ...V.boat, label: V.boat.label ?? V.name, moored: false };
+  const P = (W.P ??= buildModel('rowBoat', params, 0.25, { resolveOnly: true }).P);
+  const rho = P.water === 'fresh' ? RHO_FRESH : RHO_SEA;
+  W.key ??= JSON.stringify([rowBoatSpec(P), rho, V.crew.length]);
+  if (WARMED.has(W.key) && V.drawn) return void (W.done = true);
+  const k = W.step++;
+  // (1: its hull's cells sampled, kept by shape; 2: its draft (its rest at its build's weight); 3: its float as the
+  // model builds it, put at rest, its first tuning with nobody aboard; 4: with its crew aboard, as seatCrew boards them)
+  if (k === 0) bodyFromSpec(rowBoatSpec(P), rho);
+  else if (k === 1) rowBoatDraft(P);
+  else {
+    const f = (W.f ??= buildModel('rowBoat', params, 0.25).built.floats[0]);
+    // (what it is drawn by: render/floats.js makes its mesh ahead from these, render/view.js prepareAhead)
+    V.drawn ??= f.params;
+    if (!f.body) {
+      f.body = bodyFromSpec(f.spec, rho);
+      placeAt(f.body, 0, 0, 0, 0);
+    }
+    if (k === 2) restAhead(f.body, 0);
+    else if (f.seats?.length) {
+      seatInOrder(f, V.crew.filter((c) => !c.dead).map((c) => ({ role: c.role, e: { mass: 78, warm: true } })));
+      restAhead(f.body, 0);
+    }
+  }
+  if (W.step >= WARM_STEPS) {
+    W.done = true;
+    W.f = W.P = null;
+    WARMED.add(W.key);
+  }
 }
 
 /* ------------------------------------------------------------------ the step */
@@ -451,7 +525,11 @@ export function stepVoyages(sim, dt) {
   // (a place left, stepped as a neighbour near while another runs the voyages (main.js activateZone): not theirs
   // now. It took the service back at each of its steps and the place you are in took it again at the next: the
   // boats put on and taken off the water each time, 170 ms a step on the Fantasy isle; PLAN3 GF)
-  if (R.idle) return;
+  if (R.idle) {
+    // (a place stepped as a neighbour: the service's boats worked out ahead there too, one task a step, before they come into a place)
+    if (R.svc && !R.svc.warmed) R.svc.warmed = !warmVoyages(R.svc);
+    return;
+  }
   const svc = R.svc;
   const t0 = now();
   if (svc.sim !== sim || svc.place !== R.place) attachVoyages(sim, svc, R.place, R.origin);
@@ -464,6 +542,8 @@ export function stepVoyages(sim, dt) {
   // the frigates on their routes' legs (src/world/transport/sea/ships.js)
   stepShipRoutes(sim, svc);
   heardUpTo(sim.world);
+  // (its boats worked out ahead, one task a step while the step has room: WP-ISLEFRAMES)
+  if (!svc.warmed && now() - t0 < (ISLE.warm.msUnder ?? 6)) svc.warmed = !warmVoyages(svc);
   const ms = now() - t0;
   const S = svc.stats;
   S.steps++;

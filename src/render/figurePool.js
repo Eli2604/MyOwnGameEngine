@@ -112,7 +112,8 @@ export class FigurePool {
 
   /**
    * Every figure given back, hidden and kept for the next ones (an edit's rebuild of the same place: its men are new
-   * objects, the same men; WP-PLACEFAST). Who each was kept on it (o.who) for his own to take it again. Those not
+   * objects, the same men; WP-PLACEFAST; and a crossing into the next area of a world of places, whose people take the
+   * figures of the area left by kind, WP-ISLEFRAMES). Who each was kept on it (o.who) for his own to take it again. Those not
    * reusable, or past the pool's keep, are disposed of as give() does.
    */
   release() {
@@ -128,6 +129,44 @@ export class FigurePool {
     }
     this.figs.clear();
     this.stats.released = (this.stats.released ?? 0) + 1;
+  }
+
+  /** How many free figures of a kind (its pool key: the loadout, or what it was made as) are kept. */
+  spareOf(key) {
+    let n = 0;
+    for (const f of this.free) if ((f.poolKey ?? f.loadout) === key) n++;
+    return n;
+  }
+
+  /**
+   * Figures built ahead, hidden, for people who are coming (the area you are walking into: render/enemies.js
+   * prepareFigures): for each key wanted (a list of pool keys, one an expected person) not already free, one built
+   * while the call has had under ms. → whether every one wanted is there.
+   */
+  prepare(keys, ms = FIGURE_BUILD.ms) {
+    const t0 = this.now();
+    const have = new Map();
+    for (const f of this.free) {
+      const k = f.poolKey ?? f.loadout;
+      have.set(k, (have.get(k) ?? 0) + 1);
+    }
+    for (const k of keys) {
+      const n = have.get(k) ?? 0;
+      if (n > 0) {
+        have.set(k, n - 1);
+        continue;
+      }
+      // (the pool full: nothing more kept ahead)
+      if (this.free.length >= FIGURE_BUILD.keep) return true;
+      if (this.now() - t0 >= ms) return false;
+      const f = this.o.build(null, k);
+      if (!f) return false;
+      this.all.add(f);
+      this.o.hide?.(f);
+      this.free.push(f);
+      this.stats.ahead = (this.stats.ahead ?? 0) + 1;
+    }
+    return true;
   }
 
   /** Every figure disposed of (a new scene). */

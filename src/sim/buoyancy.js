@@ -12,6 +12,7 @@ import { fetchLimited, shoalFactor, shoreWave } from './seaState.js';
 import { swellFn, swellMax } from './swells.js';
 import { shelterAt, seaShelter } from './seaShelter.js';
 import { beginBoat, trackBoat, endBoat } from '../physics/boatCore.js';
+import ISLE from '../files/rules/isleFrames.json' with { type: 'json' };
 
 /**
  * Floating bodies: Archimedes for a rigid hull (a rowing boat, the aircraft carrier).
@@ -804,35 +805,45 @@ function sloshStep(S, h) {
  * `sinks`: even wholly under it does not carry its weight (overloaded, or a dense hull swamped).
  */
 export function equilibrium(b, { level = 0, roll = 0, pitch = 0 } = {}) {
-  const k = restKey(b, 'eq', level, roll, pitch);
+  const k = restKey(b, 'eq', roll, pitch);
   if (!k) return equilibriumOf(b, level, roll, pitch);
   let r = REST.get(k);
-  if (!r) keepRest(k, (r = equilibriumOf(b, level, roll, pitch)));
-  return { ...r };
+  REST_STATS[r ? 'kept' : 'worked']++;
+  // (kept over the still water's level: the same rest at any level, its height from it)
+  if (!r) keepRest(k, (r = ((q) => ({ ...q, Y: q.Y - level }))(equilibriumOf(b, level, roll, pitch))));
+  return { ...r, Y: r.Y + level };
 }
 /**
  * At rest worked out once for a body of a spec (bodyFromSpec's eqKey) in a state (its mass and its centre,
  * the water in it, its shell lost, its heading) on water at a level: a boat put on the water again where it
  * was (a voyage's boat at its stop, the area walked into again) took 40-150 ms of a frame on the Fantasy isle
  * (its equilibrium, then its tuning at the first step); the same numbers, kept (PLAN3 GL, ENG-122).
+ * (WP-ISLEFRAMES, ENG-122: kept whatever its heading and the still water's level, its height over that level: on
+ * still water a hull's rest and stiffness do not depend on either (the waterline's height is the same row of its turn
+ * at any heading), so a boat put on the water at another heading, or in a place whose sea lies at another height,
+ * is not worked out again; the Fantasy isle's voyages came in on a new heading each time and were.)
  */
 const REST = new Map();
+/** How many rests (and first tunings) were worked out, and how many were kept ones (the tests' counters). */
+export const REST_STATS = { worked: 0, kept: 0, tuned: 0, tuneKept: 0 };
 function restKey(b, what, ...more) {
   if (!b.eqKey) return null;
-  return [b.eqKey, what, b.M, b.G?.join(','), b.water, b.shellLoss || 0, b.yaw, ...more].join('|');
+  return [b.eqKey, what, b.M, b.G?.join(','), b.water, b.shellLoss || 0, ...more].join('|');
 }
 function keepRest(k, v) {
   REST.set(k, v);
-  if (REST.size > 256) REST.delete(REST.keys().next().value);
+  if (REST.size > (ISLE.rest.keep ?? 256)) REST.delete(REST.keys().next().value);
 }
 function equilibriumOf(b, level, roll, pitch) {
   const surf = () => level;
   const W = (b.M + b.rho * b.water) * G;
   const pose = { Y: level, roll, pitch };
   const lo0 = level - b.hull.D * 2 - 1, hi0 = level + b.hull.D * 2 + 1;
+  // (halved till the bracket is within rest.heaveTol m: ~25 halvings, not 50 (to 1e-15 m) seven times over)
+  const tol = ISLE.rest.heaveTol ?? 0;
   const heave = () => {
     let lo = lo0, hi = hi0;
-    for (let k = 0; k < 50; k++) {
+    for (let k = 0; k < 50 && hi - lo > tol; k++) {
       pose.Y = (lo + hi) / 2;
       if (hydro(b, pose, surf).F > W) lo = pose.Y; // (it carries more than its weight: it rides higher)
       else hi = pose.Y;
@@ -926,13 +937,31 @@ export function placeAt(b, x, level, z, yaw = 0) {
 
 /** Stiffness and natural periods at rest (for the damping and the step size). */
 function tune(b, level) {
-  // (the first tuning of a body (none before: the sinking one keeps what it had) as worked out before: REST)
-  const k = b.tuned ? null : restKey(b, 'tune', level);
+  // (the first tuning of a body (none before: the sinking one keeps what it had) as worked out before: REST; its
+  // height at rest over the still water's level, as the rest's)
+  const k = b.tuned ? null : restKey(b, 'tune');
   const t = k && REST.get(k);
-  if (t) return (b.tuned = { ...t, periods: t.periods.slice() });
+  if (t) {
+    REST_STATS.tuneKept++;
+    return (b.tuned = { ...t, eqY: t.eqY + level, periods: t.periods.slice() });
+  }
+  if (k) REST_STATS.tuned++;
   tuneOf(b, level);
-  if (k) keepRest(k, { ...b.tuned, periods: b.tuned.periods.slice() });
+  if (k) keepRest(k, { ...b.tuned, eqY: b.tuned.eqY - level, periods: b.tuned.periods.slice() });
   return b.tuned;
+}
+/**
+ * A body's rest and first tuning worked out ahead, kept for when it is put on the water (WP-ISLEFRAMES, ENG-122:
+ * world/transport/sea/voyages.js warms its boats' specs a step at a time before they come into a place). Its own
+ * tuning left as it was. → whether it floats.
+ */
+export function restAhead(b, level = 0) {
+  const had = b.tuned;
+  b.tuned = null;
+  const eq = equilibrium(b, { level });
+  if (!eq.sinks) tune(b, level);
+  b.tuned = had;
+  return !eq.sinks;
 }
 function tuneOf(b, level) {
   const surf = () => level;
