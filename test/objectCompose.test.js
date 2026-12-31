@@ -50,7 +50,7 @@ test('a city building is pictured composed: its bounds its height, not its slab\
     sizes.add([0, 1, 2].map((a) => (B.max[a] - B.min[a]).toFixed(1)).join('×'));
   }
   assert.ok(sizes.size > ids.length * 0.5, `the blocks' pictures differ (${sizes.size} sizes among ${ids.length})`);
-  // (its storeys as the world builds it: models/cityBuilding.js fileCtx)
+  // (its storeys as the world builds it: models/cityFiles.js fileCtx)
   const ctx = pictureCtx(entryOf(ids[0]));
   assert.equal(ctx.roofed, true);
   assert.equal(ctx.f0, true);

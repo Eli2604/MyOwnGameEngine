@@ -4412,5 +4412,11 @@ export const CHECKS = {
         'Change its seed: the sofas\', rugs\' and duvets\' colours change, and a shop\'s goods; doorways stay clear.',
         'Open `/?scenario=portCity&zone=city-b0`: its stored furniture as before.'],
       answer: 'Are the rooms furnished as before (the same pieces, the same places, the same colours for a seed)?', state: 'waiting' },
+    { wp: 'WP-CITYFILES3', title: 'The city building from its model file: shells, insides, doors and stairs as before', link: '/?scenario=portCity&zone=city',
+      steps: ['Open the link at medium and at high: the city\'s buildings as before (walls in their colours, windows and curtains, roofs, the entrance doors and canopies); no error on the page.',
+        'Walk to a building\'s door and through it: you arrive inside, by the door, facing in; the rooms furnished as before. Walk back out through the door: you arrive on the street in front of it.',
+        'Open `/?scenario=portCity&zone=city-b0` and go up the stairs to the top of the band (a tall building\'s inside is in bands of floors): its stairs\' portal takes you up to the band above, arriving at the stair core; going down takes you back.',
+        'Open `/?scenario=parkCity` (its buildings made as it opens: a few seconds) and `/?scenario=region`: their buildings as before; then `/?mode=edit` › add › City building: change its kind, floors, detail (full / shell) and seed: it is built each time, the editor\'s "Its file" line names its file.'],
+      answer: 'Do the city\'s buildings, their doors and their stairs look and lead exactly as before?', state: 'waiting' },
   ],
 };

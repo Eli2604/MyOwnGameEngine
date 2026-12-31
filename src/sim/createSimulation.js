@@ -1,6 +1,6 @@
 import { buildScene } from '../models/voxelizer.js';
 import { MODELS } from '../models/index.js';
-import { floorBand, cityPlanOf } from '../models/cityBuilding.js';
+import { floorBand, cityPlanOf } from '../models/cityFiles.js';
 import { Simulation } from './simulation.js';
 import { applyStoredZones } from './zoneTables.js';
 import { defaultWeather, exposureOf, INSIDE_AIR, liveWeather } from './weather.js';
@@ -120,14 +120,14 @@ export function createSimulation(scene, prebuilt = null) {
     // (a city on the railway: its key in the line, for its commuters: src/world/transport/rail/trains.js)
     const zk = scene.zone ?? scene.startZone;
     const railCity = zone?.group === 'port' && LINE_PLACES.has(zk) && cityDef.layout.stations?.length ? zk : null;
-    // (its buildings' plans their files', models/cityBuilding.js: what its people walk inside)
+    // (its buildings' plans their files', library/models/cityBuilding.json: what its people walk inside)
     cityLife(sim, cityDef.layout, { persist: !!zone, ...cityDef, origin, railCity, planOf: cityPlanOf });
   } else if (zone) {
     const zkey = scene.zone ?? scene.startZone;
     const bld = (scene.objects ?? []).find((o) => o.type === 'cityBuilding' && o.params?.floorFrom != null);
     if (/^city-/.test(zkey ?? '') && bld) {
       const P = bld.params;
-      // (the band of floors built, as models/cityBuilding.js builds it: floorTo 0 is "its top", not floor 0)
+      // (the band of floors built, as library/models/cityBuilding.json builds it: floorTo 0 is "its top", not floor 0)
       const [lo, hi] = floorBand(P, P.floors > 0 ? P.floors : MODELS.cityBuilding.params.floors.value);
       cityInterior(sim, zkey, { ground: spawnFloor(world, [0.5, null, 0.5]), floors: hi - lo });
     }

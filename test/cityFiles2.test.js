@@ -13,7 +13,7 @@ import { oldModule } from '../scripts/creatureFigures/lib.mjs';
 import { furnishRoom, furnishFrom, furnishData, roomRng } from '../src/world/gen/city/furnish.js';
 import { ROOM_KINDS, roomLayout, roomList, roomInset } from '../src/files/roomLayouts.js';
 import { cityFabric, planOf } from '../src/world/gen/city/cityBuildingIds.js';
-import { MODEL_DEFAULTS, floorBand } from '../src/models/cityBuilding.js';
+import { MODEL_DEFAULTS, floorBand } from '../src/models/cityFiles.js';
 
 const ROOT = new URL('../', import.meta.url);
 const REV = '52acb9be3';

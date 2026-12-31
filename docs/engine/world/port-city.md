@@ -280,7 +280,7 @@ pane and the route network see and edit them:
 
 Its numbers are the rules' `bake` (src/files/rules/cityRules.json: the cell, the level, the trough, the surfaces, each
 road kind's traffic, crossings and lights, the tracks' width and the stop's kind and dwell). The buildings stay the
-generator's placed objects (models/cityBuilding.js: each its library file `buildings/city/…`, its door a portal into its
+generator's placed objects (library/models/cityBuilding.json: each its library file `buildings/city/…`, its door a portal into its
 inside): moved and turned in the editor as any object. The page runs no generator as it opens (test/cityBake.test.js
 against the generator's streets, blocks, buildings, rails and stations; test/cityFromFile.test.js). The world built
 from the terrain is the one the streets object built (the same voxels by material within a few hundred of 239 000).
@@ -324,8 +324,10 @@ test/cityFollowMore.test.js.
   room, kitchen, bathroom, bedrooms), offices (`desks`), shops; a hospital's wards, a school's classrooms, the police
   station's cells, the fire station's dormitory (`use`). Each room with its rectangle in the place's frame.
 
-**The buildings** (models/cityBuilding.js, a model of its own: Edit world › add › *City building*; drawn from their
-library files, world/gen/city/cityBuildingDesign.js): kind, width, depth, floors, floor height, shops below, seed, and a
+**The buildings** (public/library/models/cityBuilding.json, a model file of its own since WP-CITYFILES3: an `entry` over
+its building file, its band of floors the file's `ctx`, its doors' and stairs' portals `emit`s, its makers and the
+city's API models/cityFiles.js; Edit world › add › *City building*; drawn from their library files,
+world/gen/city/cityBuildingDesign.js): kind, width, depth, floors, floor height, shops below, seed, and a
 **detail**:
 
 | Detail | What is built | Where |

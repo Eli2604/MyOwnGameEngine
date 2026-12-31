@@ -1063,7 +1063,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 - **The Park city's buildings are made as it opens**: its 59 building sets the library has not got are not written
   (written they were 382 files, 9.3 MB, nearly doubling the city building files and their meshes past
-  test/cityFiles.test.js's budget), so the page makes them in memory before its first build (models/cityBuilding.js
+  test/cityFiles.test.js's budget), so the page makes them in memory before its first build (models/cityFiles.js
   loadCityFiles; a few seconds more to open, again in the worker that builds it ahead). Written by `node
   tools/authoring/makeCity.mjs buildings` only if it is made one of CITY_SCENES. (WP-PARKS2) test/sceneFiles.test.js builds
   every scene file as the page does, its city buildings' files read first (loadCityFiles: the Park city's sets made in

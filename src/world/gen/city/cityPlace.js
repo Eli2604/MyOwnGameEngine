@@ -17,7 +17,7 @@ import { parkObjects } from './parks.js';
  *    (library/models/cityStreets.json: roads, pavements, markings, crossings, street lights, car parks,
  *    the park), trees along the avenues and in the parks (each park's plan: its layout file's trees and library
  *    objects, the benches and lamps drawn by render/cityProps.js; ./parks.js, FEAT-479), and its buildings
- *    (models/cityBuilding.js) as shells: their outsides as they are, windows where their rooms
+ *    (library/models/cityBuilding.json) as shells: their outsides as they are, windows where their rooms
  *    have them, entrance doors; hollow floors inside.
  *  - layout: src/world/gen/city/layout.js's (the roads, blocks, buildings, units, car parks, the entry).
  *  - world: the world it wants (its size, its height for its tallest building, a coarse grid).

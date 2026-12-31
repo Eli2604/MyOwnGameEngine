@@ -109,7 +109,7 @@ export const PALETTE = {
   barnacle: ['stoneRubble', { scale: 0.12, color: [1.3, 1.28, 1.2] }],
   water: ['glass', { transparent: true, opacity: 0.75, color: [0.2, 0.28, 0.27], roughness: 0.05 }],
   brick: ['brick', { scale: 0.4 }],
-  // (a city building's parts, models/cityBuilding.js assembledDrawing: the sim materials its files name)
+  // (a city building's parts, library/models/cityBuilding.json assembledDrawing: the sim materials its files name)
   concrete: ['concrete', { scale: 0.6 }],
   plastic: ['paintedSteel', { scale: 0.8, color: [1.1, 1.1, 1.08], roughness: 1.6, metalness: 0.1 }],
   aluminium: ['steel', { scale: 0.5, color: [1.15, 1.15, 1.12], roughness: 1.4 }],

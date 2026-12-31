@@ -911,6 +911,47 @@ inline.
   placing its stored `furniture`, the file made in memory for a set the library lacks a hook too), models/cityBuilding.js
   deleted; (4) the city's API (cityPlanOf, floorBand, furnitureOf, loadCityFiles, cityBuildingsOf, cityFilesOf,
   cityFilesReady, cityFiles.onMade) to world/gen/city, its importers repointed.
+
+### The showcase audit's ports: the city building a model file (round 477, WP-CITYFILES3)
+
+FEAT-489 stage 3 (the showcase audit's G9). After stages 1 and 2 the rooms' pieces and recipes were files, but the
+model was still code: models/cityBuilding.js picked its building file, worked out its band of floors and its colours,
+laid the file, made its doors' and stairs' portals and its spawn from its plan, and furnished its rooms.
+
+- **Moved**: the model. public/library/models/cityBuilding.json is an `entry` model file over the building's file
+  (models/entryModel.js): its parameters the code's (18, the same labels and ranges); `derive` its detail (the old
+  `box` read as `shell`), its file (`@make: cityFileOf`: the one its scene names while still of its set, else its
+  parameters'), its plan and origin, its band of floors (`cityFloorBand`), its walls' colour by its seed
+  (`cityWallColor`) and its curtains' (`@pick` from src/files/rules/cityBuilding.json); `bare` when its file is not
+  read (`cityFileMissing`: node an error, the page makes it in memory and rebuilds the scene); `idOf` its file;
+  **its band of floors its file's `ctx`** (inside, coarse, fine, roofed, yTop, its colours, and `f<k>`, `y<k>`,
+  `t<k>` for each storey of the band, made by `@each` and `@pairs`); **its portals and spawn `emit`s**: the
+  entrance's door into its interior (a shell's `doorTo`) or out to the street (`exitTo`), the stair core's portals up
+  and down to the bands above and below (`upTo`, `downTo`, their points worked out from the core's rect and entry
+  side), the spawn inside the door or at the stairs; a shell's drawing (`cityDrawing`) at 0.4 m and coarser; the
+  numbers cityBuilding.json's and cityRules.json's plan (`@rule`: recordModel.js RULE_FILES `cityBuilding`,
+  `cityRules`). Its furniture a hook: `cityFurnish` runs the packer (world/gen/city/furnish.js) on the room layouts,
+  or places its stored `furniture` (of its file, seed and band), → prims (appended), seats, bodies, items, its fire.
+  The makers are models/cityFiles.js's (entryModel.js ENTRY_MAKERS, read when called: cityFiles.js imports furnish.js,
+  which imports fileModel.js), with the city's API (floorBand, furnitureOf, cityFileIdOf, cityFileOf, cityPlanOf,
+  cityBuildingsOf, cityFilesOf, cityFilesReady, loadCityFiles, cityFiles.onMade, MODEL_DEFAULTS from the model file,
+  fileCtx); its importers (main.js, sim/createSimulation.js, the prebuild worker, cityMake, citySaved, makeCity.mjs,
+  makeRegion.mjs, the tests) repointed. The Park city's building files are still made in memory as the scene opens
+  (loadCityFiles), not written. models/cityBuilding.js deleted.
+- **The same**: test/cityFiles3.test.js loads models/cityBuilding.js at 26c3ec9b1 from git and compares: its parameters,
+  label and defaults, the API (floorBand, furnitureOf, a scene's buildings and files); every city building of portCity,
+  parkCity and the region (their files read or made in memory) built at its detail's voxel sizes, the whole build
+  (prims, portals, spawn, seats, bodies, the fire's start, the plan and items, a shell's drawing and its ctx) and its
+  file as the editor names it; fresh buildings of the 8 kinds (four sizes; shells with a door in, the old `box` with a
+  colour, full bands with stairs up and down and a door out, bodies off, other seeds; their stored furniture of their
+  band and of another's) at two or three voxel sizes; a set with no file the same error; and four voxelized both ways
+  (the world's voxels, portals, spawn, seats and bodies).
+- **Left** (FEAT-489): (4) the city's API (models/cityFiles.js: floorBand, furnitureOf, cityFileIdOf, cityFileOf,
+  cityPlanOf, cityBuildingsOf, cityFilesOf, cityFilesReady, loadCityFiles, cityFiles.onMade, MODEL_DEFAULTS, fileCtx) to
+  world/gen/city, its importers (main.js, sim/createSimulation.js and the prebuild worker, which drops their two
+  srcLayout exceptions, cityMake, citySaved, makeCity.mjs, makeRegion.mjs, the editor's thumbnails, the tests)
+  repointed; models/cityFiles.js keeping only the makers the model file names.
+
 ## What sets the shape of the work
 
 1. **Every scene has a file, but the code is still the source.** `scripts/scenes.mjs export` writes public/examples/scenes/ from src/scenarios.js, and `check` compares the files against the code. main.js boots `?scenario=` from `SCENARIOS`. Moving a scene needs no new feature, only the flip to files-as-source (async boot).
