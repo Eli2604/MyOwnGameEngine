@@ -25,7 +25,7 @@ import { JIG_N } from '../sim/bodyDesign.js';
 import { clothFollow, bandOf } from '../sim/softSkin.js';
 import { ictHeadReady, skinEndOf, bodyProfile, NECK_FOOT, HEAD as ICT_HEAD } from './ictHead.js';
 import { fitKit, unfitKit, kitPieces, KIT_FIT_RULES } from './kitFit.js';
-import { dqSkinMaterial, skinVertexAt } from './dqSkin.js';
+import { dqSkinMaterial, skinVertexAt, dqShadow } from './dqSkin.js';
 
 /**
  * Cloth by patterns on a figure (the sculpting tool's phase 4; the patterns sim/clothPattern.js, the
@@ -1023,6 +1023,8 @@ export class ClothRig {
       const m = new THREE.SkinnedMesh(geo, mat);
       m.frustumCulled = false;
       m.castShadow = m.receiveShadow = true;
+      // (its shadow skinned as it is drawn: operator/dqSkin.js, WP-DQGPU)
+      dqShadow(m);
       m.userData.cloth = g.t;
       m.name = 'cloth:' + g.t;
       this.person()?.add(m);
@@ -1582,6 +1584,7 @@ export function drapedPiece(fig, g, opts = {}) {
   const m = new THREE.SkinnedMesh(geo, clothMaterial(g));
   m.frustumCulled = false;
   m.castShadow = m.receiveShadow = true;
+  dqShadow(m);
   m.userData.cloth = g.t;
   m.name = 'cloth:' + g.t;
   (fig.group.children.find((c) => c.name === 'person') ?? fig.group).add(m);

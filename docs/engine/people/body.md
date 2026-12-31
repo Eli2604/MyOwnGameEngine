@@ -717,30 +717,50 @@ from Kavan et al., "Geometric skinning with approximate dual quaternion blending
   a joint (4 × w_child × w_parent, 1 at an even blend) moves along its rest normal before skinning, by how far the
   joint is bent of its `full`: in on the crease side (`inner`, so the two sides meet instead of passing through each
   other), out on the far side (`outer`: the elbow's point, the kneecap). Nothing baked: it reads the vertex's weights.
-- **Twist.** The rig has no twist bones; the forearm's and the thigh's twist is the dual-quaternion blend alone (the
-  wrist keeps its radius; the twist is not spread along the forearm).
+- **Twist (WP-DQGPU).** The rig has no twist bones; the twist is spread along the limb by the weights instead. For
+  each joint with a `twist` in the rules, its child bone is a segment (from this joint to the next) and each frame
+  `jointTwist` takes the twist part of a swing-twist split about the segment's rest direction: of `end` the end
+  bone's turn about the segment (the hand's about the forearm, the foot's about the shin), of `own` the segment's
+  own about its parent (the upper arm's about the chest, the thigh's about the hips). A vertex's influence of that
+  bone is turned about the segment's line by the twist × the share at its place t along it (`root` at the joint,
+  `tip` at the next; `own` less the whole turn, holding the skin near the shoulder or hip back): a 180° wrist turns
+  the mid forearm by 90° and the elbow by none, the radius kept. Before the blend, on the CPU, GLSL (`dqTwist`) and
+  TSL alike, so linear and dual quaternion both use the turned matrices.
 - **Where the numbers live.** In the skeleton's bone texture after the bones (made with room by `dqRoom`, written by
-  `writeSkinState` each time the skeleton updates): the switch, the blend, a bone→joint table and two texels a joint.
+  `writeSkinState` each time the skeleton updates): the switch, the blend, a bone→joint table and four texels a joint
+  (`JOINT_TEXELS`: its bend and amount; its corrective's numbers and parent; its segment's start and the twist's α; the
+  segment's direction over its length and the twist's β; the turn at t is α + β·t).
   `dqSkeleton(skel, on)` makes a skeleton carry it: his own (operator/rig.js) and the close rung's skeleton with the
   digit bones (operator/figureDetail.js: his hands and feet at the wrist and ankle; the digits' own joints linear).
   So every program skinned to his skeleton reads the same (his body, his ICT head, his garments and cloth, his body
-  hair, his shadow's depth materials, the velocity pass through its previous bones: render/velocity.js `dq_pre`,
-  `dq_post`) and so does every CPU skinning of his (`skinPoint`, `skinVertexAt`: his cloth's anchors and live
+  hair, his shadow's depth materials and his garments' (`dqShadow`), the hair cards' shadow (render/cardShadows.js
+  hairCardDepth), his stand-in while his program compiles (operator/shader.js makeOperatorLite), the velocity pass
+  through its previous bones: render/velocity.js `dq_pre`, `dq_post`) and so does every CPU skinning of his (`skinPoint`, `skinVertexAt`: his cloth's anchors and live
   garments; three's `getVertexPosition` for every skinned mesh whose skeleton carries the state: hair roots, kit
   fitting, the brushes; `skinMatrix` for a hit undone to the bind pose, operator/traceFig.js, the corrective's few mm
   left out). A skeleton without the state is skinned linearly, to the bit.
 - **The switch.** `rungAllows(rung).dq` (render/people.js): the close and near rungs where the tier's
   `figureLadder.dq` (render/quality.js: ultra, high and medium 1; low and lowest 0); the far rung's meshes and the
-  instanced crowd keep linear skinning; drawn by a WebGPU renderer, linear too (`skinGpu`, from the renderer in his
-  body's onBeforeRender: the TSL path's skinning is three's). One program for both: the header's switch, not a variant.
+  instanced crowd keep linear skinning. One program for both: the header's switch, not a variant.
+- **On WebGPU (WP-DQGPU).** render/tslSkinDQ.js: the same blend, twist and correctives in TSL, reading the bones and
+  the state from the same bone texture (three's own WebGPU skinning reads the bones from a uniform array sized to the
+  bones and cannot see the texels after them). three's `NodeMaterial.setupPosition` is patched once (imported by
+  render/tslMaterials.js) to call it in place of three's skinning where the mesh's skeleton carries the state
+  (`skel.dqJoints`); every other skinned mesh keeps three's. Being the prototype's it also serves three's shadow pass
+  and every per-material wrapper of setupPosition. Last frame's position for the TAA's velocity from three's
+  `previousBoneTexture` (a whole copy of the texture, the state with it). test/dqSkinGpu.test.js evaluates the built
+  WGSL against `skinPoint` within 1e-4.
 - **The numbers:** src/files/rules/skinning.json (`blend`, each kind of joint's `blend`, `full`, `inner`, `outer`; the
   `figure` table: each joint's kind, parent bone, child bone and the bone at the child's end).
 - **Cost:** per vertex about 4 bone texel fetches more for the table, a header fetch, and per influence a
   Gram-Schmidt, a matrix-to-quaternion and a 3×3 product (~150 ALU each, ~600-700 a vertex with the corrective), off
   behind one branch when the switch is off; nothing per pixel. On the CPU a skeleton's 10 joints and 22 bones' turns
   once a frame; a cloth vertex ~3× linear's work.
-- **Left:** the WebGPU path (render/tslFigure.js, tslBody.js: three's TSL skinning node, still linear); twist bones;
-  the stand-in while his program compiles (linear); shadows of the garments and hair cards (three's depth, linear).
+  The twist: per influence of a segment bone a table read, two texels, a sin and cos and a 4×4 product (~60 ALU).
+  The stand-in's vertex stage ~8.6 k characters inlined with it (src/files/rules/shaderCompile.json standIn).
+- **Left:** the finger joints (linear; the digits' skeleton is blended but has no correctives or twist); the hair cards'
+  shadow on WebGPU offsets its cards' width by three's linear skinning of the direction (tslLook.js skinnedDirection),
+  the point itself skinned by the port.
 
 ## Fat and muscle that jiggle
 

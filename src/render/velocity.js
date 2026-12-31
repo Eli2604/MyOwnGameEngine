@@ -147,7 +147,8 @@ export const VEL_CHUNKS = {
 #endif`,
 	// (FEAT-477 WP-SKINNING: the figure's volume-keeping blend, operator/dqSkin.js, at its marks round three's skinning: the
 	// previous point before its skinning kept, then skinned by last frame's bones the same way, its blend and corrective
-	// last frame's (the state is in the previous bones' texture too); velBase the blended point, so project_vertex adds nothing)
+	// last frame's (the state is in the previous bones' texture too), its bones turned by last frame's twist along the limbs
+	// (WP-DQGPU: dqTwist at the bind place dqPb); velBase the blended point, so project_vertex adds nothing)
 	dq_pre: /* glsl */ `
 #ifdef VEL_ON
 	vec3 dqV0 = velPrev + transformed - velBase;
@@ -157,8 +158,9 @@ export const VEL_CHUNKS = {
 	velBase = transformed;
 	{
 		mat4 dqP0m = dqBone( velPrevBoneTexture, skinIndex.x ), dqP1m = dqBone( velPrevBoneTexture, skinIndex.y ), dqP2m = dqBone( velPrevBoneTexture, skinIndex.z ), dqP3m = dqBone( velPrevBoneTexture, skinIndex.w );
+		dqTwist( velPrevBoneTexture, dqP0m, dqP1m, dqP2m, dqP3m, skinIndex, skinWeight, dqPb );
 		DqS dqQ = dqBlend( velPrevBoneTexture, dqP0m, dqP1m, dqP2m, dqP3m, skinIndex, skinWeight, normal );
-		if ( dqQ.a > 0. ) {
+		if ( dqQ.on > 0. ) {
 			vec4 dqVb = bindMatrix * vec4( dqV0 - dqS.off + dqQ.off, 1.0 );
 			vec4 dqL = dqP0m * dqVb * skinWeight.x + dqP1m * dqVb * skinWeight.y + dqP2m * dqVb * skinWeight.z + dqP3m * dqVb * skinWeight.w;
 			velPrev = ( bindMatrixInverse * vec4( mix( dqL.xyz, dqApply( dqQ, dqVb.xyz ), dqQ.a ), 1.0 ) ).xyz;
