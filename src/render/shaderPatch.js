@@ -23,6 +23,71 @@ import * as THREE from 'three';
  */
 export const glslNum = (x, digits = 5) => (+x).toFixed(digits).replace(/0+$/, '').replace(/^(-?)0\.(?=\d)/, '$1.');
 export const glslVec = (a, digits = 5) => `vec${a.length}(${a.map((x) => glslNum(x, digits)).join(',')})`;
+/**
+ * (WP-OPCOMPILE) GLSL left out of the figure's far program (operator/shader.js makeOperatorFarHeadMaterial: its #define
+ * OP_FAR): what the far rung never draws (an id or a region its head has not, a switch its rung has off, detail its
+ * distance fades to its mean). The close program's text the same once the preprocessor has run: OP_FAR is not defined there.
+ * notFar(s) the text dropped on the far program; farElse(s, far) s there, far in its place on the far program.
+ */
+export const notFar = (s) => `\n#ifndef OP_FAR\n${s}\n#endif\n`;
+export const farElse = (s, far) => `\n#ifndef OP_FAR\n${s}\n#else\n${far}\n#endif\n`;
+/**
+ * (WP-OPCOMPILE) The far program's text with its notFar parts resolved before the driver has it (the far side of each
+ * `#ifndef OP_FAR` kept, the rest dropped; directives nested in one kept balanced): the text it is handed the far program's
+ * own, not the close program's with most of it switched off.
+ */
+export function resolveFar(s) {
+  const lines = s.split('\n'), out = [], stack = []; // { own: an OP_FAR block, keep: whether its lines are kept now }
+  const keep = () => stack.every((b) => b.keep);
+  for (const l of lines) {
+    const d = l.trim().match(/^#\s*(ifndef|ifdef|if|else|elif|endif)\b\s*(.*)$/);
+    if (!d) {
+      if (keep()) out.push(l);
+      continue;
+    }
+    const [, k, rest] = d;
+    if ((k === 'ifndef' || k === 'ifdef') && rest.trim() === 'OP_FAR') stack.push({ own: true, keep: k === 'ifdef' });
+    else if (k === 'ifndef' || k === 'ifdef' || k === 'if') {
+      stack.push({ own: false, keep: true });
+      if (keep()) out.push(l);
+    } else if (k === 'else' && stack.at(-1)?.own) stack.at(-1).keep = !stack.at(-1).keep;
+    else if (k === 'endif' && stack.at(-1)?.own) stack.pop();
+    else {
+      if (k === 'endif') stack.pop();
+      if (keep() || (k === 'endif' && stack.every((b) => b.keep))) out.push(l);
+    }
+  }
+  if (stack.length) throw new Error('shaderPatch resolveFar: unbalanced #if');
+  return out.join('\n');
+}
+/**
+ * (WP-OPCOMPILE) The far program's noise octaves that its distance fades to their mean, written as that mean: each call of
+ * the figure's band-limited noise (operator/shader.js vA(p, f), vQ(q, f): .5 where aF(f) is 0; aF(f) itself 0) whose
+ * frequency f (cycles a metre, a number in the text) is at least `freq`, the frequency whose cells are under a third of a
+ * pixel (aF: 1 - smoothstep(.15, .45, gFw f)) at the far rung's nearest on the largest screen (src/files/rules/shaderCompile.json
+ * far.fadeFreq). The same pixels there, the call's inlined noise gone from the text. → the text and how many calls it wrote out.
+ */
+export function fadeFar(s, freq) {
+  let out = '', i = 0, n = 0;
+  const re = /\b(vA|vQ|aF)\(/g;
+  for (let m; (m = re.exec(s)); ) {
+    // (a declaration, `float vQ(vec3 q,float f)`: its last argument is not a number, left as it is)
+    let d = 0, j = m.index + m[1].length, last = j + 1;
+    for (; j < s.length; j++) {
+      const c = s[j];
+      if (c === '(') d++;
+      else if (c === ')' && --d === 0) break;
+      else if (c === ',' && d === 1) last = j + 1;
+    }
+    const arg = s.slice(last, j).trim();
+    if (!/^(?:\d+\.?\d*|\.\d+)$/.test(arg) || +arg < freq) continue;
+    out += s.slice(i, m.index) + (m[1] === 'aF' ? '0.' : '.5');
+    i = j + 1;
+    re.lastIndex = i;
+    n++;
+  }
+  return { text: out + s.slice(i), n };
+}
 
 const PATCHES = new WeakMap();
 const KEYS = new Map(); // (a patch's source -> a short key: the source itself would make every program's key as long)

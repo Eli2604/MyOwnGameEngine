@@ -3554,7 +3554,7 @@ his head draws **his own face's picture**, baked on the page from the far head h
 - **Read by the far head's material** (`shader.js makeOperatorFarHeadMaterial`): a sibling of his head's material
   (the same uniform holders) with one more sampler (`uFarT`) and two vec4s (`uFarB`: the window; `uFarW`: the weight
   `runtime.weight` 0.8, the front fade `runtime.front` head-local z 0–3.5 cm, so the sides and the ears take none of the
-  front view). **One program for every figure's far head** (its key `operator-far-v1`): each person's picture is a uniform,
+  front view). **One program for every figure's far head** (its key `operator-far-v2`, its own text since WP-OPCOMPILE: [the figure's far program](../rendering/renderer-core.md#the-figures-far-program-wp-opcompile)): each person's picture is a uniform,
   not a program. On his face's skin only (id 1, aG.x 3.25), at head-local x, y in the window (`headL` of the bind point),
   read by its gradients from the surface's (`gOx`, `gOy`: no gradient operation in a branch). rig.js `ictMeshOn(geo, far)`
   puts the far material on the ICT mesh at the far rung and the head's own back at the near and close rungs.
@@ -3566,7 +3566,7 @@ his head draws **his own face's picture**, baked on the page from the far head h
 
 | | Before | After |
 |---|---|---|
-| Programs | body = head (`operator-v31`) | the same, plus one far head program (`operator-far-v1`) for every figure |
+| Programs | body = head (`operator-v31`) | the same, plus one far head program (`operator-far-v2`, the far rung's paths only) for every figure |
 | Per person | nothing at the far rung | one 64 × 64 texture per distinct face (shared by identical faces) |
 | CPU | none | ~8 ms a new face, spread over frames at ≤ 1.5 ms a frame |
 

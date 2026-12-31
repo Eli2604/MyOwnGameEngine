@@ -40,6 +40,8 @@ import SKIN_RULES from '../files/rules/skin.json' with { type: 'json' };
 // (WP-GPUNECKHAIR: the creases' smooth share at the vertex, vNk: NECK_VARYING, NECK_CREASE_VERT)
 import { NECK_VERT_DECL, NECK_VERT_PRE, NECK_HEAD_GLSL, NECK_TRAP_GLSL, NECK_TRAP_MOVE, NECK_CREASE_VERT, NECK_CREASE_GLSL, NECK_VARYING } from './neckShade.js';
 import { glslVec } from '../render/shaderPatch.js';
+// (WP-OPCOMPILE: what the far program leaves out, render/shaderPatch.js notFar: OP_FAR defined there only)
+const NF0 = '\n#ifndef OP_FAR\n', NF1 = '\n#endif\n', NFE = '\n#else\n';
 import { EYE_SIGHT_GLSL } from './eyeShade.js';
 
 /** The lips' colour on the ICT head (aG.x 3.25): its wider mouth (FEAT-288; face.json ictLips: the colour reached short of its corners): its x × widthK. */
@@ -217,17 +219,17 @@ export const GARMENT_VERT_NORMAL = NECK_VERT_PRE + FACE_VERT.replace('FACE_SHAPE
  d2.z+=(uFace.x-.5)*.01*exp(-(r.x*r.x+(r.y+.092)*(r.y+.092))/.0007)*step(.03,r.z);
  d2.x+=sign(r.x)*(uFace2.z-.5)*.005*exp(-((abs(r.x)-.05)*(abs(r.x)-.05)+(r.y+.005)*(r.y+.005))/.0005)*step(.02,r.z);
  // (a painted face's eyes (the far and low sculpts) a little forward in their sockets: the sculpt sets them deep)
- if(fid==16)d2+=normalize(r-vec3(sign(r.x)*.031,.017,.06))*.0022+vec3(0.,0.,.0012);
+${NF0} if(fid==16)d2+=normalize(r-vec3(sign(r.x)*.031,.017,.06))*.0022+vec3(0.,0.,.0012);${NF1}
  // (the face as sculpted: sim/faceSculpt.js, faceRig.js faceShape)
  ${FACE_SHAPE_GLSL}
  // (FEAT-349 WP-PERSONBODY: the head's region moves, sim/headShape.js: built into the ICT head at rest, here the sculpted head's)
- ${sculptedShapeGlsl('uHS', [FID.eye, 16])}
+${NF0} ${sculptedShapeGlsl('uHS', [FID.eye, 16])}${NF1}
  // (its life, PLAN3 ET: the nostrils' wings flared and lifted (effort, anger, disgust's wrinkle), the ears' twitch up and back)
  if(uFL.x+uFL.y!=0.&&fid!=${FID.eye}&&fid!=${FID.lid}){float gN=exp(-(r.x*r.x/.0003+sq(r.y+.022)/.00006))*smoothstep(.07,.085,r.z);d2.x+=r.x*.25*uFL.x*gN;d2.y+=.0006*uFL.x*gN;
   float gE=exp(-(sq(abs(r.x)-.085)/.0002+sq(r.y-.004)/.0012+sq(r.z+.014)/.0005));d2.y+=.0012*uFL.y*gE;d2.z-=.001*uFL.y*gE;}
- ${NECK_HEAD_GLSL} h+=d2;}`) + NECK_TRAP_GLSL;
+${NF0} ${NECK_HEAD_GLSL}${NF1} h+=d2;}`) + NF0 + NECK_TRAP_GLSL + NF1;
 /** After begin_vertex: the garment's thickness, and the face where its rig put it. */
-export const GARMENT_VERT = `vG=aG;
+export const GARMENT_VERT = `vG=aG;${NF0}
 if(uGOn.x>.5&&aG.x<2.5){int gid=int(aId+.5);if(gid==0||gid==17||gid==18||gid==1||gid==12){float gd=0.;
  if(aG.x<.5)gd=uGCoat.a>0.?.007:(uGWaist.a>0.?.0035:.002);
  else if(aG.x<1.5)gd=(uGCoat.a>0.?.0065:.002)*(1.-smoothstep(1.84,1.9,aG.y));
@@ -242,8 +244,8 @@ if(uGOn.x>.5&&aG.x<2.5){int gid=int(aId+.5);if(gid==0||gid==17||gid==18||gid==1|
   vec3 r=transformed-c;float dr=length(r.xz);float tt=aG.y<1.?u:1.+u;
   float lim=(tt<1.?mix(.088,.062,tt):mix(.06,.042,tt-1.))*1.12;
   if(dr>lim)transformed.xz=c.xz+r.xz/dr*(lim+(dr-lim)*.2);}
- transformed+=normal*gd;}}
-if(fHead)transformed=fP;${NECK_TRAP_MOVE}${NECK_CREASE_VERT}`;
+ transformed+=normal*gd;}}${NF1}
+if(fHead)transformed=fP;${NF0}${NECK_TRAP_MOVE}${NF1}${NECK_CREASE_VERT}`;
 
 // (FEAT-350: uMK his make-up and marks, operator/faceMakeup.js: the fragment's only)
 export const GARMENT_FRAG_DECL = `varying vec2 vG;${NECK_VARYING}${UNI}${HEAD}${MK_DECL}`;
@@ -270,8 +272,8 @@ float browY(float ax){return .041+.004*uFX[8].x+.005*(1.-sq((ax-.033)/.024))-.00
 // (WP-AGESKIN2: smoothstep's short name in the wrinkles and the skin's look, render/skinLook.js SMS: the program at its size budget)
 #define ${SMS} smoothstep
 // (WP-AGESKIN3: a wrinkle's cross-section, the fold and its ridges, each line its own: operator/faceWrinkles.js)
-${WRINKLE_FN}
-${MK_FN}void skinSurf(vec3 p,bool face){
+${NF0}${WRINKLE_FN}
+${MK_FN}${NF1}void skinSurf(vec3 p,bool face){
  vec3 t=lin(uSkin.a>0.?uSkin.rgb:vec3(.80,.58,.45));
  sc=t*(.94+.1*vn(p*45.));
  sc=mix(sc,t*vec3(1.06,.88,.84),.3*smoothstep(.45,.75,fbm(p*120.)));
@@ -280,7 +282,7 @@ ${MK_FN}void skinSurf(vec3 p,bool face){
  // (pores: a fine, shallow grain, only where it resolves (vA); the old 2.6 and 5.2 mm^-1 octaves were a stipple)
  // (the ladder's skin rung, PLAN3 ET: uSkM.z 0 unset (all of it), 1 none, 2 baked colours, 3 the fine detail too: the pores at 3 only)
  float cr=uSkM.z<.5||uSkM.z>2.5?1.:0.;
- sh=(.000016*vA(p,1600.)+.000008*vA(p,3200.))*cr;
+${NF0} sh=(.000016*vA(p,1600.)+.000008*vA(p,3200.))*cr;${NFE} sh=0.;${NF1}
  sSheen=vec3(0.);
  sEm=t*vec3(.05,.016,.011);
  // (AAA-2) the light under the skin (shader.js: the terminator wrapped, red the furthest; the red lit through the pores'
@@ -289,11 +291,11 @@ ${MK_FN}void skinSurf(vec3 p,bool face){
  // (AAA-2) the close rung's micro detail where it resolves: pores, small pits (rougher and a little darker in them), and the
  // skin's fine criss-cross of lines; too fine to see, the highlight a little broader for them (its roughness)
  // (FEAT-284: each faded by its pits' and lines' own size, skin.json spotFade: by their cells', a speckle at 0.6-1.4 m)
- if(cr>0.){float pa=aF(${f(1100 * SF.pores)}),la=aF(${f(560 * SF.lines)});
+${NF0} if(cr>0.){float pa=aF(${f(1100 * SF.pores)}),la=aF(${f(560 * SF.lines)});
   float po=pa>0.?smoothstep(.62,.84,vn(p*1100.+3.))*pa:0.;
   float ln=0.;if(la>0.){float wv=.35*vn(p*70.);
    ln=(1.-smoothstep(.0,.16,abs(fract(dot(p,vec3(.62,.74,.26))*560.+wv)-.5)))+(1.-smoothstep(.0,.16,abs(fract(dot(p,vec3(-.66,.71,-.24))*560.+wv)-.5)));ln*=la*.5;}
-  sh-=.00008*po+.000028*ln;sr+=.16*po+.04*ln+.06*(1.-pa);sc*=1.-.08*po-.04*ln;}
+  sh-=.00008*po+.000028*ln;sr+=.16*po+.04*ln+.06*(1.-pa);sc*=1.-.08*po-.04*ln;}${NF1}
  // (FEAT-455, WP-AGESKIN: the oil's base, the sheen broken at the 4 mm scale, the skin's own uneven colour: render/skinLook.js)
  ${SKIN_LOOK_COMMON}
  // (FEAT-347) blushing's neck and throat: below the jaw, front and sides (face.json blush.neck), body or head skin alike
@@ -302,11 +304,11 @@ ${MK_FN}void skinSurf(vec3 p,bool face){
  if(uFE.x>0.){vec3 hn=headL(p);float nk=smoothstep(${f(BL.neck.y0)},${f(BL.neck.y0 + 0.04)},hn.y)*(1.-smoothstep(${f(BL.neck.y1 - 0.02)},${f(BL.neck.y1)},hn.y))*smoothstep(-.03,.02,hn.z)*(1.-smoothstep(.05,.075,abs(hn.x)));
   sc=mix(sc,sc*${v3f(BL.tint)},${f(BL.amount * BL.neck.w)}*bdk*uFE.x*nk);}${NECK_CREASE_GLSL}
  // (FEAT-455: the elbows and knees rougher and darker, more with age; his age's creases across them: render/skinLook.js)
- ${SKIN_LOOK_BODY}
+ ${NF0}${SKIN_LOOK_BODY}${NF1}
  vec3 h=headL(p);float ax=abs(h.x);
  // (AAA-2) the face's larger pores: the nose and the cheeks
- if(cr>0.){float pz=e2(vec2(h.x,h.y+.012)/vec2(.016,.03))*step(.07,h.z)+e2(vec2(ax-.04,h.y+.02)/vec2(.022,.02))*step(.04,h.z);float pa=aF(${f(800 * SF.pores)});
-  if(pz*pa>0.){float po=smoothstep(.64,.84,vn(h*800.+7.))*pa*min(pz,1.);sh-=.0001*po;sr+=.14*po;sc*=1.-.07*po;}}
+${NF0} if(cr>0.){float pz=e2(vec2(h.x,h.y+.012)/vec2(.016,.03))*step(.07,h.z)+e2(vec2(ax-.04,h.y+.02)/vec2(.022,.02))*step(.04,h.z);float pa=aF(${f(800 * SF.pores)});
+  if(pz*pa>0.){float po=smoothstep(.64,.84,vn(h*800.+7.))*pa*min(pz,1.);sh-=.0001*po;sr+=.14*po;sc*=1.-.07*po;}}${NF1}
  // (FEAT-455, WP-AGESKIN: the face's regions, render/skinLook.js, src/files/rules/skinLook.json: the T-zone oily (the old T-zone
  // line's place), the cheeks, temples and ears dry, the skin under the eyes darker with his skin's age (kA); their red the flush's map)
  ${SKIN_LOOK_FACE}
@@ -335,7 +337,7 @@ ${MK_FN}void skinSurf(vec3 p,bool face){
  float lowl=(1.-smS(0.,.25,abs(alm)))*step(ey,0.)*.5;
  if(gReal){open=0.;lash=0.;lowl=0.;}
  sc*=mix(gReal?vec3(.9,.86,.88):vec3(.8),vec3(1.),smoothstep(.6,2.2,length(vec2(ex,ey*.5)))); // (the socket's shade: a rig's eye its own shadow, a little)
- if(open>0.){vec2 ir=vec2((ax-.0305)/.0058,(h.y-.0168)/.0058);float r=length(ir);
+${NF0} if(open>0.){vec2 ir=vec2((ax-.0305)/.0058,(h.y-.0168)/.0058);float r=length(ir);
   // (painted far off: the sculpt's iris, its limbal ring, the pupil's size, the sclera's tint)
   vec3 ic=irisC()*(.7+.55*vn(vec3(atan(ir.y,ir.x)*5.,r*9.,3.)));float pp=.4*(1.+.45*uFX[1].x);
   vec3 scl=mix(mix(lin(vec3(.84,.8,.76)),lin(vec3(.8,.72,.5)),uFX[1].y),lin(vec3(.82,.5,.46)),.5*uFX[1].z);
@@ -346,7 +348,7 @@ ${MK_FN}void skinSurf(vec3 p,bool face){
   float bs=h.x>0.?uFM.x:uFM.y;if(bs>.5)ec=mix(ec,lin(vec3(.66,.68,.7))*(bs>1.5?.8:1.),(1.-smS(.85,1.05,r))*(bs>1.5?.85:.7));
   ec=mix(ec,ec*vec3(1.2,.62,.58),uFL.w*.55*smS(.9,1.1,r));
   sc=mix(sc,ec,open);sr=mix(sr,.05,open);sEm*=1.-open;}
- sc=mix(sc,lin(vec3(.05,.035,.03)),.9*lash+.35*lowl);${MK_EYES}
+ sc=mix(sc,lin(vec3(.05,.035,.03)),.9*lash+.35*lowl);${NF1}${MK_EYES}
  // the lips (sculpt.js: their volume): the upper's red over its roll, the lower's fuller; fine upright creases on them
  // (as sculpted, sim/faceSculpt.js: wider, each lip fuller, the cupid's bow's peaks; their own colour)
  float lyy=h.y+.0528;lyy-=step(0.,lyy)*.0011*uFX[4].w*(exp(-sq((ax-.0055)/.0035))-.7*exp(-sq(h.x/.0025)));
@@ -354,7 +356,7 @@ ${MK_FN}void skinSurf(vec3 p,bool face){
  sh+=.000022*lip*sin(h.x*2300.+3.*sin(h.x*310.))*aF(370.);
  sc=mix(sc,(uFX[5].w>.5?uFX[5].rgb:t*mix(vec3(.84,.52,.52),vec3(.7,.43,.43),uFace2.y))*mix(.86,1.,step(h.y,-.0528)),lip);
  float ml=lip*(1.-smoothstep(.0004,.0011,abs(h.y+.0528+.0018*(1.-cos(h.x*70.)))));
- sc*=1.-.65*ml;sr=mix(sr,.3,lip);${MK_LIPS}${MK_LIP_TEX}
+ sc*=1.-.65*ml;sr=mix(sr,.3,lip);${MK_LIPS}${NF0}${MK_LIP_TEX}${NF1}
  // (AAA-1) the lips' detail at a close-up: their colour deeper towards the line between them and paler at the border, the
  // upper's white roll (the skin's pale ridge along its border), the lower's middle wetter (its highlight)
  {float lr=length(lq);sc*=mix(1.,mix(.8,1.,smS(.0,.65,abs(lq.y))),lip);
@@ -370,7 +372,7 @@ ${MK_FN}void skinSurf(vec3 p,bool face){
  // to the mouth's corners, the frown's lines: masks on the head at rest (they move with the skin, never over an eye or a lid),
  // faint at rest by his age (and the static age-wrinkle amount, uFE.y: faceWrinkles.js wrinkleAge), deep as the expression that makes each has it (uFB the brows, corners, upper lip; uFG.z the squint)
  float ag=min(clamp(smoothstep(.35,1.,uBuild.z)+uFX[8].w+uFE.y,0.,1.)+${(FACE_AGE.over ?? 0).toFixed(3)}*max(uBuild.z-1.,0.),${Math.max(1, FACE_AGE.max ?? 1).toFixed(3)});
- ${WRINKLE_GLSL}
+ ${NF0}${WRINKLE_GLSL}${NF1}
  // (PLAN3 ET) red eyes: the lids' rims and round the eyes reddened; tears: the lower lid's rim wet and a wet track
  // from the inner corner down beside the nose over the cheek (darker, glossy); a scarred blind eye: a pale, raised
  // line down through the brow and the lids; freckles over the nose and the cheeks (the skin rung's: colour from 2)
@@ -380,12 +382,12 @@ ${MK_FN}void skinSurf(vec3 p,bool face){
   float tr=uTD[0].x>.5?0.:(1.-smS(.001,.0028,abs(ax-tx)))*step(h.y,.012)*(1.-smS(-.07,-.085,h.y))*step(.055,h.z);
   float lw=exp(-sq((de-.0105)/.0018))*step(h.y,.017)*step(.06,h.z);float wt=uFL.z*max(tr*(1.-.6*smoothstep(.6,1.,ty)),lw);
   sc*=1.-.14*wt;sr=mix(sr,.05,wt);sh+=.00015*tr*uFL.z;}
- {${TEAR_GLSL}}
- {${SWEAT_GLSL}}
+${NF0} {${TEAR_GLSL}}
+ {${SWEAT_GLSL}}${NF1}
  float bsc=h.x>0.?uFM.x:uFM.y;if(bsc>1.5){float lx=abs(ax-.031-.12*(h.y-.017));float sl=(1.-smoothstep(.0008,.0022,lx))*smS(-.012,-.002,h.y)*(1.-smS(.05,.06,h.y))*step(.05,h.z);
   sc=mix(sc,sc*vec3(1.15,.92,.9),sl*.8);sh+=.0004*sl;sr=mix(sr,.3,sl);}
  // (FEAT-350: the freckles' density, size and seed, operator/faceMakeup.js; then the pimples and warts)
- ${MK_FRECKLES_FACE}${MK_SPOTS}
+${NF0} ${MK_FRECKLES_FACE}${MK_SPOTS}${NF1}
 }
 // an eyeball (faceRig.js, id 23; its vUV from its front, the iris's edge at .425): the iris as it grows (fibres out
 // from the pupil, the collarette's ring, crypts, a warmer ring round the pupil, the limbal ring at its edge) in the
@@ -394,7 +396,7 @@ ${MK_FN}void skinSurf(vec3 p,bool face){
 void eyeSurf(){
  float er=length(vUV),an=atan(vUV.y,vUV.x);
  const float IR=.425;float pr=clamp(.145*(1.+.45*uFX[1].x),.07,.3);float t=clamp((er-pr)/(IR-pr),0.,1.);float dd=aF(2200.),d2=aF(5000.);vec3 ic=irisC();
- float fib=mix(.5,vn(vec3(an*15.,er*4.,1.)),dd)*.6+mix(.5,vn(vec3(an*44.,er*9.,4.)),d2)*.4;float crypt=dd*smoothstep(.62,.8,vn(vec3(an*9.,t*7.,8.)))*(1.-smoothstep(.55,.8,t))*smS(.25,.4,t);
+${NF0} float fib=mix(.5,vn(vec3(an*15.,er*4.,1.)),dd)*.6+mix(.5,vn(vec3(an*44.,er*9.,4.)),d2)*.4;float crypt=dd*smoothstep(.62,.8,vn(vec3(an*9.,t*7.,8.)))*(1.-smoothstep(.55,.8,t))*smS(.25,.4,t);${NFE} const float fib=.5,crypt=0.;${NF1}
  vec3 c=ic*(.55+.75*fib);c=mix(c,ic*1.45+vec3(.03,.02,0.),exp(-sq((t-.33)/.07))*.45*dd+.15*exp(-sq((t-.33)/.12))); // the collarette
  c=mix(c,ic*vec3(1.25,1.,.55)+lin(vec3(.25,.16,.04))*.3,(1.-smoothstep(0.,.3,t))*.4);  // the pupil's warm ring
  c*=1.-.5*crypt;c*=1.-(.3+.45*max(uFX[1].w+.4,0.))*smoothstep(.72,1.,t); // the limbal ring
@@ -402,15 +404,19 @@ void eyeSurf(){
  sc=mix(scl,c,1.-smS(IR-.02,IR+.015,er));sc*=1.-.35*(1.-smS(.0,.035,abs(er-IR)));sc=mix(sc,vec3(.004),1.-smS(pr-.025,pr+.02,er));
  sr=.06;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;
 }
-void cloth(vec3 c,int k,vec3 p){
+${NF0}void cloth(vec3 c,int k,vec3 p){
  sm=0.;sEm=vec3(0.);float aa=aF(1000.); // (gFw: |fwidth(p)|, taken in surf() before its branches: in one, D3D flattens the chain)
- if(k==0){float wv=abs(fract(p.x*650.+p.z*650.)-.5)+abs(fract(p.y*650.)-.5);c*=.93+.08*vA(p,900.)+.05*(vn(vec3(p.y*120.,p.x*3.,p.z*3.))-.5);sr=.8;sh+=(.00012*wv+.00008*vQ(vec3(p.x*40.,p.y*600.,p.z*40.),600.))*aa;sSheen=c*.45+.02;}
- else if(k==1){float tw=fract((p.x+p.z)*700.+p.y*700.);c*=.88+.14*vn(p*30.)+.04*vA(p,520.);sr=.86;sh+=(.00007*tw+.00011*vA(p,800.))*aa;sSheen=c*.75+.02;}
+ // (WP-OPCOMPILE: each cloth's noises in three slots, one call each whatever the cloth (its own frequency, its own lattice
+ // point: the same values), not one copy a branch: every call is inlined on D3D, and the six cloths' fourteen were ~4 000 chars of the program)
+ float fA=k==0||k==3?900.:k==1?520.:k==2?1600.:k==4?600.:400.,nA=vA(p,fA),nB=k==1||k==5?vA(p,k==1?800.:620.):0.,
+  nN=k==2||k==4?0.:vn(k==0?vec3(p.y*120.,p.x*3.,p.z*3.):p*(k==1?30.:k==3?55.:22.));
+ if(k==0){float wv=abs(fract(p.x*650.+p.z*650.)-.5)+abs(fract(p.y*650.)-.5);c*=.93+.08*nA+.05*(nN-.5);sr=.8;sh+=(.00012*wv+.00008*vQ(vec3(p.x*40.,p.y*600.,p.z*40.),600.))*aa;sSheen=c*.45+.02;}
+ else if(k==1){float tw=fract((p.x+p.z)*700.+p.y*700.);c*=.88+.14*nN+.04*nA;sr=.86;sh+=(.00007*tw+.00011*nB)*aa;sSheen=c*.75+.02;}
  else if(k==2){vec2 q=vec2((abs(p.x)+p.z*.3)*44.,p.y*34.);float m=sin(q.x*3.1416)*sin(q.y*3.1416)+.6*sin((q.x+q.y*.5)*6.283)*cos(q.y*3.1416);float pat=smS(.3,.65,m);
-  c=mix(c*.86,c*1.28+uGTrim.rgb*.08,pat);sr=mix(.55,.3,pat);sh+=.00028*pat+.00005*vA(p,1600.);sSheen=c*.9+.03;}
- else if(k==3){c*=.82+.25*vn(p*55.);sr=.32+.22*vn(p*80.);sh+=.00008*vA(p,900.);sSheen=vec3(0.);}
- else if(k==4){float rib=abs(sin((p.x*.7+p.z)*1700.));c*=.9+.1*vA(p,600.)+.04*rib*aa;sr=.88;sh+=.00008*rib*aa;sSheen=c*.55+.02;}
- else{c*=.84+.2*vn(p*22.)+.05*vA(p,400.);sr=.94;sh+=.00018*vA(p,620.)+.0001*abs(sin(p.y*900.+p.x*300.))*aF(300.);sSheen=c*.5+.02;}
+  c=mix(c*.86,c*1.28+uGTrim.rgb*.08,pat);sr=mix(.55,.3,pat);sh+=.00028*pat+.00005*nA;sSheen=c*.9+.03;}
+ else if(k==3){c*=.82+.25*nN;sr=.32+.22*vn(p*80.);sh+=.00008*nA;sSheen=vec3(0.);}
+ else if(k==4){float rib=abs(sin((p.x*.7+p.z)*1700.));c*=.9+.1*nA+.04*rib*aa;sr=.88;sh+=.00008*rib*aa;sSheen=c*.55+.02;}
+ else{c*=.84+.2*nN+.05*nA;sr=.94;sh+=.00018*nB+.0001*abs(sin(p.y*900.+p.x*300.))*aF(300.);sSheen=c*.5+.02;}
  sc=c;
 }
 void metal(vec3 c){sc=c;sm=.85;sr=.32;sSheen=vec3(0.);sEm=vec3(0.);}
@@ -420,6 +426,9 @@ void metal(vec3 c){sc=c;sm=.85;sr=.32;sSheen=vec3(0.);sEm=vec3(0.);}
 bool garment(int id,vec3 p){
  float rg=vG.x,t=vG.y,ax=abs(p.x);bool coat=uGCoat.a>0.;
  int part=0;float fold=0.;float open=mix(.028,.15,smS(1.3,.96,p.y));bool front=p.z>.02;
+ // (WP-OPCOMPILE: the folds' noises in three slots, one call each whatever the region (its own frequency: the same values), not one a branch)
+ int gr=id==11?-1:rg<.5?0:rg<1.5?1:rg<2.5?2:rg>4.5?5:-1;
+ float g1=gr<0?0.:vn(p*(gr==0?14.:gr==1?18.:gr==2?16.:6.)),g2=gr<0||gr==5?0.:vn(p*(gr==0?7.:gr==1?9.:10.)),g3=gr==0||gr==2?vn(p*(gr==0?9.:80.)):0.;
  if(id==11)part=uGShoe.a<.5?6:(uGShoe.a>1.5?10:5);
  else if(rg<.5){
   bool inOpen=front&&ax<open;
@@ -429,26 +438,26 @@ bool garment(int id,vec3 p){
   if(uGLegs.a>0.&&((p.y<.985&&part==0)||(p.y<.945-.03*smoothstep(.0,.06,ax)&&part==1)))part=3; // (below the waist: the breeches, the shirt tucked in)
   if(uGSash.a>0.&&p.y>.95&&p.y<1.08&&part!=2)part=7;
   if(uGShirt.a>0.&&front&&ax<.06&&p.y>1.385)part=8;
-  fold=.0006*sin(p.y*85.+vn(p*14.)*5.)*smS(1.17,.98,p.y);
-  if(part==2)fold+=.0009*sin(p.x*42.+vn(p*7.)*6.)*step(p.z,0.)*smS(1.36,1.,p.y)+.0005*sin(p.y*60.+ax*30.+vn(p*9.)*5.)*smoothstep(.12,.2,ax);
+  fold=.0006*sin(p.y*85.+g1*5.)*smS(1.17,.98,p.y);
+  if(part==2)fold+=.0009*sin(p.x*42.+g2*6.)*step(p.z,0.)*smS(1.36,1.,p.y)+.0005*sin(p.y*60.+ax*30.+g3*5.)*smoothstep(.12,.2,ax);
  }else if(rg<1.5){
   float e=coat?1.84:1.97;
   if(t<e){part=coat?2:0;if(coat&&t>1.62&&uGFace.a>0.)part=9;}
   else part=(coat&&t<1.93)?0:6;
-  fold=.0012*sin(t*48.+vn(p*18.)*5.)*exp(-sq((t-1.)/.17))+.00045*sin(t*23.+vn(p*9.)*6.);
+  fold=.0012*sin(t*48.+g1*5.)*exp(-sq((t-1.)/.17))+.00045*sin(t*23.+g2*6.);
   if(coat&&t>1.6&&t<e)fold=.0004*sin(t*90.);
  }else if(rg<2.5){
-  float e=uGLegs.a>1.5?1.42+.05*(vn(p*80.)-.5):1.08;
+  float e=uGLegs.a>1.5?1.42+.05*(g3-.5):1.08;
   if(uGLegs.a>0.&&t<e)part=3;else part=uGStock.a>0.?4:6;
   if(uGShoe.a>1.5&&t>1.47)part=10;
   if(uGSash.a>0.&&t<0.&&p.y>.95)part=7;
-  fold=.0012*sin(t*46.+vn(p*16.)*5.)*exp(-sq((t-1.)/.12))+.0007*sin(p.y*70.+ax*90.+vn(p*10.)*4.)*smS(.35,0.,t);
+  fold=.0012*sin(t*46.+g1*5.)*exp(-sq((t-1.)/.12))+.0007*sin(p.y*70.+ax*90.+g2*4.)*smS(.35,0.,t);
   if(uGLegs.a>1.5&&part==3)fold+=.0014*sin(atan(p.x-sign(p.x)*.11,p.z)*5.+vn(p*6.)*4.+p.y*20.);
   if(part==4)fold=.0002*sin(t*70.)*smS(1.3,1.1,t);
  }else if(rg>4.5){
   part=rg>5.5?11:2;
   if(rg<5.5&&uGFace.a>0.&&vUV.x<.05)part=9;
-  fold=.002*sin(vUV.x*80.+vn(p*6.)*3.)*smS(0.,.6,vUV.y);
+  fold=.002*sin(vUV.x*80.+g1*3.)*smS(0.,.6,vUV.y);
  }
  if(part==6)return true;
  vec3 cc=vec3(0.);int ck=-1;
@@ -480,13 +489,13 @@ bool garment(int id,vec3 p){
  // a shoe's buckle
  if(part==5&&p.z>.035&&p.y>.09&&p.y<.15){vec2 q=abs(vec2(ax-.125,p.y-.12));float b=max(q.x/1.4,q.y);if(b<.017&&b>.011)metal(vec3(.75,.74,.7));}
  return false;
-}
+}${NF1}
 `;
 /** In surf(), after its own ids and uCloth: the clothes over the body, the face, the eyes, the hair. */
 export const GARMENT_FRAG = `
  bool gSkin=false,gFace=false;gReal=id==20||(id==1&&vUV.x>.5);
- if(uGOn.x>.5&&(vG.x>4.5||(vG.x<2.5&&(id==0||id==17||id==18||id==11||id==12||(id==1&&vG.x>.5)))))gSkin=garment(id,p);
- else if(id==1||id==16||id==20||(uGOn.x>.5&&vG.x>3.5&&vG.x<4.5)){gSkin=true;gFace=vG.x>2.5&&vG.x<3.5;} // (a period hand bare: no glove knuckles)
+${NF0} if(uGOn.x>.5&&(vG.x>4.5||(vG.x<2.5&&(id==0||id==17||id==18||id==11||id==12||(id==1&&vG.x>.5)))))gSkin=garment(id,p);
+ else ${NF1} if(id==1||id==16||id==20||(uGOn.x>.5&&vG.x>3.5&&vG.x<4.5)){gSkin=true;gFace=vG.x>2.5&&vG.x<3.5;} // (a period hand bare: no glove knuckles)
  if(gSkin)skinSurf(p,gFace);
  // a triangle reaching into the hair or the beard (sculpt.js uvHead: v 1 there): its colour taken in by v, so
  // their edge is smooth, not the mesh's staircase
@@ -496,7 +505,7 @@ export const GARMENT_FRAG = `
  // lid), the mouth's inside (21: the tongue on its floor), the teeth (22)
  // (FEAT-233 T4+T5, the close eye: faceRig.js EYE_PART) the tear line (12..13: a wet strip, pink by the lid, clear by the
  // ball) and the caruncle (14..15: the inner corner's pink, moist); red eyes redden them
- if(id==20&&vUV.y>11.5){if(vUV.y>13.5){sc=lin(vec3(.78,.44,.42))*(.82+.25*vn(vec3(vUV*vec2(60.,9.),3.)));sr=.16;}
+${NF0} if(id==20&&vUV.y>11.5){if(vUV.y>13.5){sc=lin(vec3(.78,.44,.42))*(.82+.25*vn(vec3(vUV*vec2(60.,9.),3.)));sr=.16;}
   else{float s=vUV.y-12.;sc=mix(mix(sc,lin(vec3(.8,.5,.47)),.7),lin(vec3(.86,.8,.78)),s);sr=.03;}
   sc=mix(sc,sc*vec3(1.2,.6,.58),uFL.w*.6);sm=0.;sh=0.;sSheen=vec3(0.);sEm=vec3(0.);}
  else if(id==20&&vUV.y>3.5){
@@ -512,7 +521,7 @@ export const GARMENT_FRAG = `
   vec3 lc=(uHair.a>0.?uHair.rgb:lin(vec3(.23,.16,.11)))*.45;${MK_LASH_CARD}sc=lc*(.8+.4*fract(vUV.x*37.));sr=.55;sh=0.;sSheen=vec3(0.);sEm=vec3(0.);} // (a lash: faceRig.js)
  else if(id==20){float lv=vUV.y>1.5?vUV.y-2.:vUV.y;float up=vUV.y>1.5?0.:1.;float la=1.-smS(.02,.07+.05*up,lv);
   sc=mix(sc,lin(vec3(.06,.04,.035)),la*(.3+.4*up));sc*=mix(.9,1.,smS(0.,.6,lv));sr=mix(sr,.4,la);}
- else if(id==1&&vUV.x>1.001){float rd=smS(1.,1.35,vUV.x);sc*=mix(1.,.22,rd);sr=mix(sr,.35,rd);} // (a lip's rim into the mouth: faceRig.js, darker in)
+ else ${NF1} if(id==1&&vUV.x>1.001){float rd=smS(1.,1.35,vUV.x);sc*=mix(1.,.22,rd);sr=mix(sr,.35,rd);} // (a lip's rim into the mouth: faceRig.js, darker in)
  else if(id==23){eyeSurf();vec3 hl=headL(p);
   // (PLAN3 ET) red eyes: the white reddened, more towards its edge (by 0: as it was); tears: a wetter, brighter film; a blind
   // eye: clouded milky over the iris and pupil (1), or scarred, dull and grey all over (2); (FEAT-460, WP-SIGHT) below 1 the
@@ -541,7 +550,7 @@ export const GARMENT_FRAG = `
   // its set's colour and wetness, FEAT-233 T9: uTE[37] (0: a human's), people/body/tongueSet.js packTongue)
   if(vUV.y>2.5){float tv=vUV.y>4.5?vUV.y-5.:vUV.y-3.;bool ts=uTE[37].x>0.;sc=lin(ts?rgb24(uTE[37].x):vec3(.66,.3,.3))*(.88+.18*vn(p*900.))*mix(.3,1.,smoothstep(0.,.75,tv))*(vUV.y>4.5?.6:1.);sr=ts?.6-.35*uTE[37].y:.38;}}
  // (the teeth close up, FEAT-233 T2: a mesh a tooth and the gums, faceTeeth.js; cross-faded with the strip by uTE[33].w)
- else if(id==22&&vUV.x>1.5)${TEETH_FRAG_SURF}
+${NF0} else if(id==22&&vUV.x>1.5)${TEETH_FRAG_SURF}
  // (teeth as sculpted, sim/faceSculpt.js: their shade, the gaps between them, the missing ones the mouth's dark, a gold one gold;
  // ten a row across vUV.y, the upper row vUV.x 0, the lower 1; dithered out as the teeth close up fade in; FEAT-376: the ICT head's
  // molars past the ten (ow false): the end slot's shade, not its missing or gold, ictHead.js ictAttributes)
@@ -551,7 +560,7 @@ export const GARMENT_FRAG = `
   sc=tc*(1.-.45*(1.-smS(0.,.07,db)));float gp=.13*uFX[6].w;
   if(gp>0.)sc=mix(sc,vec3(.012,.003,.003),1.-smS(gp,gp+.05,db));
   if(ow&&((int(uFX[7].x+.5)>>k)&1)==1){sc=vec3(.012,.003,.003);gd=false;}
-  sr=gd?.3:.22;sm=gd?.85:0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;}
+  sr=gd?.3:.22;sm=gd?.85:0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;}${NF1}
  // (the eyeball (16) drawn as the face paints the eye over it: skinSurf)
  if(id==19&&uHair.a>0.)sc=mix(uHair.rgb,lin(vec3(.62,.6,.57)),smoothstep(.65,1.,uBuild.z)*(.5+.5*vA(p,900.)))*(.75+.4*vn(p*160.))*(.8+.3*sh/.0004);${MK_LASH_ICT}
  // (hair or beard by the skin: its triangle's skin side the skin's, sculpt.js uvHead)

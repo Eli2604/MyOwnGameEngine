@@ -338,9 +338,18 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   face's eyes) and its files go once the hair grows on the ICT head directly. It costs no draw call and no upload.
   See [the far rung](people/hair-and-faces.md#the-far-rung-wp-nosculpthead).
 - **The far-face bake** (FEAT-337, WP-FARFACE; [each person's far head wears his own bake](people/hair-and-faces.md#each-persons-far-head-wears-his-own-bake-wp-farface)):
-  - The far head's program is a second copy of the figure's (`operator-far-v1`: the head's program and the bake's read):
-    one more program in all (not one a person), but on D3D (ANGLE) from a cold program cache as slow to compile as his body's;
-    his stand-in is drawn at the far rung until it is in.
+  - The far head's program is its own text (`operator-far-v2`, `#define OP_FAR`, WP-OPCOMPILE; [the figure's far
+    program](rendering/renderer-core.md#the-figures-far-program-wp-opcompile)): one more program in all (not one a person),
+    what the far rung draws only, ~47 % of the close program's inlined size under the pasture's lights (54 421 of 115 821;
+    before, a copy, 127 472), its vertex stage ~21 % (10 442 of 49 632). It still keeps the skin's whole look for ids 1
+    and 21 (skinSurf's common layers, the age, the scars, the weather, the eye's iris and its corner), so it is three times
+    the stand-in's (16 327), not the stand-in's size; his stand-in is drawn at the far rung until it is in, however long
+    the driver takes (render/asyncCompile.js: a material with its own stand-in is never let through still compiling).
+    What it leaves out draws nothing there (no garments, hands, lids, teeth, body hair on the far head; the close rung's
+    pores, freckles, lip texture, wrinkles, tears and sweat off at uSkM.z 1), and the noise octaves at or over
+    `far.fadeFreq` (150 a metre) are written as their mean, which aF fades them to beyond ~4 m anyway; the bones'
+    relief, veins and tendons, the wet skin's beads and the iris's fibres are left out as under a pixel there. Not
+    measured in a browser yet (the lead's `?scenario=pasture&quality=high&shaderStats=1`).
   - The picture is a front view: the sides of the face and the ears take none of it (`runtime.front`); a head turned far
     on its neck reads it by its bind place, so it turns with him.
   - Both the far head's own paint (the brows' line, the lips' outline, the eyeballs) and the picture draw the features:
@@ -908,7 +917,13 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   162 000 (lines of the eye's GLSL joined and two needless ifs dropped to pay for it).
 
 - **The figure's WebGL fragment is near its limit**: ~87,950 of the 88,000 characters test/bodyFix.test.js allows
-  (the ANGLE/D3D11 compile time). The face's regions are a uniform array (`uSkG`) read in a loop for that reason; a
+  (the ANGLE/D3D11 compile time). (WP-OPCOMPILE, 2026-12-31: the surface's per-part noises, the cloths' and the
+  folds' one call a slot, the same values: the text 87 808 → 88 417 of a limit raised to 88 500, for the inlined size,
+  what D3D actually compiles, 127 036 → 115 821 under the pasture's lights and 161 931 → 150 716 of shaderCompile.json's
+  `figure.maxInlined`, lowered 162 000 → 153 000, under the studio's: ~2 300 inlined characters of room now, ~80
+  characters of text. The close program is still one for the close and near rungs, the body and the ICT head: it keeps
+  ~30 copies of the value noise through the skin's unconditional layers and its two RE_Direct copies; a near-rung program
+  without the close-only paths, and one light loop for every light, are what is left, test/opCompile.test.js.) The face's regions are a uniform array (`uSkG`) read in a loop for that reason; a
   further look in skinSurf needs something else taken out first. (WP-AGESKIN) WP-AGESKIN2 made room for the old look by
   short literals (eyeShade.js, skinA6.js, faceWrinkles.js: no leading 0) and a short name for smoothstep in the
   wrinkles and the skin's look (`#define smS smoothstep`, render/skinLook.js SMS): ~50 characters under where it was.
