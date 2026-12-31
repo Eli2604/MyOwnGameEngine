@@ -7,7 +7,7 @@ docks that mends a damaged ship. The ship itself: [frigate.md](frigate.md); figh
 
 Main files: src/ai/crews/crew.js, src/ai/crews/crewClips.js, src/vehicles/ship/stations.js (on src/vehicles/core/stations.js), src/vehicles/ship/machine.js,
 src/ai/crews/crewGroups.js, render/frigateCrew.js, ui/frigateOrders.js, src/world/transport/sea/route.js, src/world/transport/sea/ (voyages.js,
-ships.js; story/crewTalk.js), render/voyages.js, models/voyage.js, render/rowBoatMesh.js, src/world/transport/sea/shipyard.js,
+ships.js; story/crewTalk.js), render/voyages.js, public/library/models/voyage.json (campSite.json, tavern.json), render/rowBoatMesh.js, src/world/transport/sea/shipyard.js,
 src/story/yardTalk.js, render/shipyardDrawing.js.
 
 ## The frigate's crew
@@ -227,7 +227,7 @@ in a light air); to windward it beats, making good what it does close-hauled; be
 drawn there from wherever you are (render/voyages.js: hull at its draft, rocking on the waves); at a stop in
 another place its crew's stay is a clock. Indoors (the catacombs) it all runs as arithmetic.
 
-**Models** (models/voyage.js; the editor's *Voyages* group): `voyage` (name; stops as text in its own
+**Models** (model files: public/library/models/voyage.json, campSite.json, tavern.json, WP-MODELFILES5B; the editor's *Voyages* group): `voyage` (name; stops as text in its own
 frame: `name x,z[,heading°] kind stay ashore [land=dx,dz]; …`; boat kind and colour; crew 1–4; the start
 stop; how long it lies there first; the sea route it sails, by the name it was drawn under), `campSite` (id, bedrolls, wood moisture), `tavern` (name, size,
 tables, locals). A voyage model needs a sea (an island, a fantasyLand, a world's `sea`).

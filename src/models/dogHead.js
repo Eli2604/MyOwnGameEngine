@@ -45,7 +45,7 @@ import { animalHead, loadAnimalHead } from '../objects/animalHead.js';
 import { resolveGroom, groomBase, groomAt } from '../sim/groom.js';
 import { coatZones, coatAt } from '../sim/coatZones.js';
 import { HAIR_MASK } from '../sim/hairMask.js';
-import { BREEDS } from './dog.js';
+import { BREEDS } from '../files/creatures.js';
 
 export const DOG_HEAD = HEAD_CLOTH.presets.dog;
 

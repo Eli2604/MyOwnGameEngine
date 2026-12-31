@@ -6,7 +6,7 @@ one tyre model all of them read. The road's grip, ice and wind, the exhaust and 
 shaped bodies drawn over the voxels are here too.
 Main files: `player/carDrive.js`, `sim/carPhysics.js`, `sim/cars.js`, `sim/carBody.js`, `ai/carDriver.js`,
 `render/cars.js`, `sim/groundContact.js`, `sim/roadIce.js`, `sim/carWind.js`, `sim/exhaust.js`,
-`sim/carWinter.js`, `sim/carShape.js`, `models/suv.js`, `sim/suvDynamics.js`, `sim/suvParts.js`,
+`sim/carWinter.js`, `sim/carShape.js`, `public/library/models/suv.json`, `sim/suvDynamics.js`, `sim/suvParts.js`,
 `physics/suspension.js`, `models/motorcycle.js`, `sim/bikeDynamics.js`, `rig/motorcycleMesh.js`,
 `sim/tyres.js`, `render/tyres.js`.
 
@@ -100,7 +100,7 @@ their keys are in [people-in-vehicles.md](people-in-vehicles.md#the-mirrors).
     roughness 0.09, the texture's relief mostly filled (on medium and up water stands in the hollows).
     Black ice: ~0.65 albedo, bluish, roughness 0.03, a near-mirror at a slant. A freezing rain's glaze is
     paler; hoar frost is white crystals on the high points, most by the verges and parapets. A flat top
-    more than 2.5 m over a gully floor (a bridge deck) is laid as asphalt (`models/wall.js topFinish`).
+    more than 2.5 m over a gully floor (a bridge deck) is laid as asphalt (`library/models/wall.json topFinish`).
     Copied over ≤ 4 times a second; one texture fetch a fragment. By tier (`render/quality.js roadIce`):
     1 tints and gloss (low, lowest), 2 pools, crystals and a ragged edge, 3 the frost's glints (ultra).
 - **Uphill**: the engine's torque through the gears against the slope: a car slows on 12 %; a truck with
@@ -218,7 +218,7 @@ parks and whether the two arms work in **tandem** (side by side, parked the same
 - **winterMorning**: the driver still clears his glass by hand; once he is in at the wheel the wipers sweep once
   for what the scraper left.
 
-## The luxury SUV (models/suv.js, sim/suvDynamics.js)
+## The luxury SUV (public/library/models/suv.json, sim/suvDynamics.js)
 
 Scenario **Test track** (`suvTrack`): a large luxury all-wheel-drive SUV (~4.93 m, 2.1 t, a turbo V6 of
 ~250 kW, an 8-speed automatic, air suspension; an original vehicle). Drive it like the other cars. It runs

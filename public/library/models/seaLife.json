@@ -1,0 +1,323 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "seaLife",
+ "label": "Sea life (sharks, fish schools, octopus, jellyfish, crabs, rays; kelp, seagrass, coral)",
+ "about": "Laid out on the sea bed where the water is deep enough for each (sim/seaLife.js)",
+ "shape": {
+  "kind": "records",
+  "note": "No voxels: what it makes is what its hooks emit (WP-MODELFILES4B)."
+ },
+ "params": {
+  "width": {
+   "value": 60,
+   "min": 4,
+   "max": 400,
+   "step": 1,
+   "label": "Width X (m)"
+  },
+  "depth": {
+   "value": 60,
+   "min": 4,
+   "max": 400,
+   "step": 1,
+   "label": "Depth Z (m)"
+  },
+  "kind": {
+   "value": "reef",
+   "optionsFrom": "seaKinds",
+   "label": "Water (reef: the most and coral; coast; harbour: sparse; river mouth; open: the deep sea, big schools)"
+  },
+  "density": {
+   "value": 1,
+   "min": 0,
+   "max": 3,
+   "step": 0.1,
+   "label": "How much (× its kind’s)"
+  },
+  "sharks": {
+   "value": -1,
+   "min": -1,
+   "max": 6,
+   "step": 1,
+   "label": "Sharks (−1: its kind’s)"
+  },
+  "hunts": {
+   "value": true,
+   "label": "Sharks go for swimmers and waders"
+  },
+  "hunger": {
+   "value": 0.5,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "The sharks’ hunger (the hungrier, the bolder)"
+  },
+  "schools": {
+   "value": -1,
+   "min": -1,
+   "max": 30,
+   "step": 1,
+   "label": "Fish schools (−1: its kind’s)"
+  },
+  "fishPerSchool": {
+   "value": 40,
+   "min": 5,
+   "max": 600,
+   "step": 1,
+   "label": "Fish in a school (each a boid: sim/fishSchool.js; drawn instanced, how many of them by the quality)"
+  },
+  "schoolRoam": {
+   "value": 0,
+   "min": 0,
+   "max": 100,
+   "step": 1,
+   "label": "How far its schools wander from where they start (m; 0: 12)"
+  },
+  "octopi": {
+   "value": -1,
+   "min": -1,
+   "max": 12,
+   "step": 1,
+   "label": "Octopuses (−1: its kind’s)"
+  },
+  "dolphins": {
+   "value": -1,
+   "min": -1,
+   "max": 6,
+   "step": 1,
+   "label": "Dolphin pods (−1: none unless asked)"
+  },
+  "podSize": {
+   "value": 0,
+   "min": 0,
+   "max": 8,
+   "step": 1,
+   "label": "Dolphins in a pod (0: 3–8)"
+  },
+  "whales": {
+   "value": 0,
+   "min": 0,
+   "max": 3,
+   "step": 1,
+   "label": "Humpback whales (further out, in the deep water)"
+  },
+  "roam": {
+   "value": 40,
+   "min": 0,
+   "max": 200,
+   "step": 5,
+   "label": "How far out past the area the dolphins and whales go (m)"
+  },
+  "coral": {
+   "value": -1,
+   "min": -1,
+   "max": 6,
+   "step": 0.1,
+   "label": "Coral (per 100 m²; −1: its kind’s: only a reef)"
+  },
+  "kelp": {
+   "value": -1,
+   "min": -1,
+   "max": 6,
+   "step": 0.1,
+   "label": "Kelp (per 100 m²; −1: its kind’s)"
+  },
+  "seed": {
+   "value": 1,
+   "min": 1,
+   "max": 999,
+   "step": 1,
+   "label": "Random seed"
+  }
+ },
+ "hooks": {
+  "let": {
+   "K": {
+    "@key": "$kind",
+    "from": {
+     "@rule": "seaLife.kinds"
+    },
+    "else": {
+     "@rule": "seaLife.kinds.reef"
+    }
+   },
+   "K_sharks": "$K.sharks",
+   "K_schools": "$K.schools",
+   "K_bigFish": "$K.bigFish",
+   "K_octopi": "$K.octopi",
+   "K_jellies": "$K.jellies",
+   "K_crabs": "$K.crabs",
+   "K_rays": "$K.rays",
+   "K_kelp": "$K.kelp",
+   "K_wrack": "$K.wrack",
+   "K_seagrass": "$K.seagrass",
+   "K_coral": "$K.coral",
+   "K_dolphins": {
+    "@or": [
+     "$K.dolphins"
+    ],
+    "else": 0
+   },
+   "k": {
+    "@or": [
+     "$density"
+    ],
+    "else": 1
+   },
+   "W": "=$width / 2",
+   "D": "=$depth / 2",
+   "area": "=$width * $depth / 100",
+   "a36": "=min(2, $area / 36)",
+   "sh": {
+    "@if": {
+     "test": {
+      "@or": [
+       "$sharks"
+      ]
+     },
+     "atLeast": 0
+    },
+    "then": "$sharks",
+    "else": "=$K_sharks * min(1, $k)"
+   },
+   "sc": {
+    "@if": {
+     "test": {
+      "@or": [
+       "$schools"
+      ]
+     },
+     "atLeast": 0
+    },
+    "then": "$schools",
+    "else": "=$K_schools * $k * $a36"
+   },
+   "oc": {
+    "@if": {
+     "test": {
+      "@or": [
+       "$octopi"
+      ]
+     },
+     "atLeast": 0
+    },
+    "then": "$octopi",
+    "else": "=$K_octopi * $k * $a36"
+   },
+   "dl": {
+    "@if": {
+     "test": {
+      "@or": [
+       "$dolphins"
+      ]
+     },
+     "atLeast": 0
+    },
+    "then": "$dolphins",
+    "else": "$K_dolphins"
+   },
+   "kl": {
+    "@if": {
+     "test": {
+      "@or": [
+       "$kelp"
+      ]
+     },
+     "atLeast": 0
+    },
+    "then": "$kelp",
+    "else": "$K_kelp"
+   },
+   "co": {
+    "@if": {
+     "test": {
+      "@or": [
+       "$coral"
+      ]
+     },
+     "atLeast": 0
+    },
+    "then": "$coral",
+    "else": "$K_coral"
+   },
+   "wh": {
+    "@or": [
+     "$whales"
+    ],
+    "else": 0
+   }
+  },
+  "emit": [
+   {
+    "into": "seaLife",
+    "item": {
+     "box": [
+      "=-$W",
+      "=-$D",
+      "$W",
+      "$D"
+     ],
+     "kind": "$kind",
+     "seed": {
+      "@or": [
+       "$seed"
+      ],
+      "else": 1
+     },
+     "hunts": {
+      "@if": {
+       "param": "hunts",
+       "is": false
+      },
+      "then": false,
+      "else": true
+     },
+     "hunger": {
+      "@or": [
+       "$hunger"
+      ],
+      "else": 0.5
+     },
+     "sharks": "=round($sh)",
+     "schools": "=round($sc)",
+     "fishPerSchool": {
+      "@or": [
+       "$fishPerSchool"
+      ],
+      "else": 40
+     },
+     "schoolRoam": {
+      "@or": [
+       "$schoolRoam"
+      ],
+      "else": 0
+     },
+     "bigFish": "=round($K_bigFish * $k * $a36)",
+     "octopi": "=round($oc)",
+     "jellies": "=round($K_jellies * $k * $a36)",
+     "crabs": "=round($K_crabs * $k * $a36)",
+     "rays": "=round($K_rays * $k * $a36)",
+     "dolphins": "=round($dl)",
+     "podSize": {
+      "@or": [
+       "$podSize"
+      ],
+      "else": 0
+     },
+     "whales": "=round($wh)",
+     "roam": {
+      "@or": [
+       "$roam"
+      ],
+      "else": 40
+     },
+     "kelp": "=$kl * $k",
+     "wrack": "=$K_wrack * $k",
+     "seagrass": "=$K_seagrass * $k",
+     "coral": "=$co * $k"
+    }
+   }
+  ]
+ }
+}

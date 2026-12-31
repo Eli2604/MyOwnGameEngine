@@ -131,8 +131,8 @@ History: [PLAN3 phase GY](../../plans/history/plan3-gr-hb.md#phase-gy--the-creat
 
 ## Working dogs
 
-A dog (models/dog.js: German shepherd, Malinois, Labrador, husky; its size, its side) is a creature of its own
-(sim/dogs.js), drawn in fur (render/dogs.js: shells over a body of parts, the coat's pattern by breed, models/dog.js
+A dog (public/library/models/dog.json: German shepherd, Malinois, Labrador, husky; its size, its side) is a creature of its own
+(sim/dogs.js), drawn in fur (render/dogs.js: shells over a body of parts, the coat's pattern by breed, public/library/models/dog.json
 `BREEDS`; drawn at its breed's withers × its size, its fur as long). Gaits by speed: walk, trot, gallop. Acts: sit,
 lie, sniff with its nose to the ground, bark, bite and hold, pant after a run (its pant's jaw, breath and depth from the
 dog's tongue set: [tongue sets](../people/hair-and-faces.md#tongue-sets)).
@@ -178,12 +178,12 @@ Its gaits' speeds (walk 1.4, trot 3.6, gallop 9 m/s) and the speeds its legs cha
 (`animals.rig.json` `dog`: `speed.*`, `walkFrom`, `trotFrom`, `gallopFrom`; `sim/dogs.js` `GAITS`, FEAT-305).
 
 **Use:** a Dog object (breed, size, side, `unit`, `handler`, skills, `start`); `?scenario=k9`, `?scenario=petYard`.
-**Files:** `models/dog.js`, `sim/dogs.js`, `render/dogs.js`.
+**Files:** `public/library/models/dog.json`, `sim/dogs.js`, `render/dogs.js`.
 History: [PLAN3 phase BZ](../../plans/history/plan3-ba-bz.md#phase-bz--the-dogs-scent-what-fades-it)
 
 ## Cats, squirrels and rabbits
 
-An animal (models/animal.js: house cat, tiger, leopard, lion, red or grey squirrel, rabbit; its coat, how many, the
+An animal (public/library/models/animal.json: house cat, tiger, leopard, lion, red or grey squirrel, rabbit; its coat, how many, the
 range they wander in; a big cat's *Hunts*) is a creature as the dog is (sim/animals.js), drawn in shell fur
 (render/animals.js: the coat's pattern in the fragment shader — a tabby's stripes, a tiger's broken black stripes and
 white belly, a leopard's rosettes, a lion's mane; a squirrel's bushy tail curled over its back, a rabbit's long ears
@@ -206,7 +206,7 @@ and white scut).
 
 **Use:** `?scenario=wildlife&walk=1` (*Wildlife*: a meadow by a copse with rabbits, squirrels, two cats on a crate
 and a wall, a tiger at the far end that hunts you).
-**Files:** `models/animal.js`, `sim/animals.js`, `render/animals.js`.
+**Files:** `public/library/models/animal.json`, `sim/animals.js`, `render/animals.js`.
 
 ### A face close up (WP-ANIMALHEADS)
 
@@ -447,11 +447,11 @@ More species of the animal, with their own bodies, gaits and fears (sim/animals.
 *Fantasy world* (`?scenario=fantasy`): cats, pigeons, crows and gulls in the village, mice in its houses and the
 smithy, crows and pigeons at the castle, squirrels and rabbits in the forests, a tiger and grass snakes in the great
 forest's rainforest by the river, adders on warm stones, buzzards over the mountains.
-**Files:** `models/animal.js`, `sim/animals.js`, `render/animals.js`.
+**Files:** `public/library/models/animal.json`, `sim/animals.js`, `render/animals.js`.
 
 ## Deer, wild boar, a fox, horses, cattle and sheep
 
-The hoofed animals and the fox (models/animal.js kinds `ungulate` and `fox`): red deer (the first of a herd a stag
+The hoofed animals and the fox (public/library/models/animal.json kinds `ungulate` and `fox`): red deer (the first of a herd a stag
 with antlers, *Males*), wild boar (a tusker), the red fox, horses (bay, chestnut, dapple grey, black; *Saddled*),
 cattle (Holstein, Hereford, a brown cow), sheep (white or black-faced; a ram with curled horns), goats (Saanen,
 chamoisée, Toggenburg, black; a billy with longer horns and beard: [goats](#goats)).
@@ -538,7 +538,7 @@ chamoisée, Toggenburg, black; a billy with longer horns and beard: [goats](#goa
 **Use:** `?scenario=pasture&walk=1` (*Pasture*: all of them and a saddled horse by the gate); *Wildlife* has a fox.
 Fantasy world: two saddled horses at the village square's west end, cattle and sheep on the siege field, red deer in
 the great forest's broadleaf woods and on its alpine meadow, a sounder of boar by the river, foxes in its clearings.
-**Files:** `models/animal.js`, `sim/herds.js`, `sim/animals.js`, `render/beasts.js`, `sim/rigForces.js`,
+**Files:** `public/library/models/animal.json`, `sim/herds.js`, `sim/animals.js`, `render/beasts.js`, `sim/rigForces.js`,
 `ai/riding.js`, `player/horseRide.js`, `rig/beastGround.js`, `render/beastLimp.js`.
 **Limits:** you are not drawn in the saddle (the view from behind shows the horse alone); agents do not ride by
 themselves (only mounted [cavalry](#knights-on-horses-the-king-on-his-elephant), which start mounted).
@@ -578,7 +578,7 @@ jumps up 1.5 m and leaps down off a height as a cat does), its breeds' coats and
 
 **Use:** *Pasture*: five goats by the two boulders at the wood's west end. They browse the wood's edge and climb the
 boulders.
-**Files:** `src/files/rules/goat.json`, `models/animal.js`, `sim/herds.js`, `render/beasts.js`,
+**Files:** `src/files/rules/goat.json`, `public/library/models/animal.json`, `sim/herds.js`, `render/beasts.js`,
 `scripts/creatureFigures/makeGoat.mjs`, `scripts/creatureFigures/goatObject.mjs`. **Tests:** `test/goat.test.js`.
 **Limits:** a goat's breed is its coat (no mixed coats, no polled or long-haired breeds). Its groom is its breed's (a
 billy's coat no longer than a nanny's). It browses twigs, not the leaves of a crown it cannot reach, and does not
@@ -604,11 +604,11 @@ most its jump at a time.
 
 **Use:** Fantasy world: golden eagles over the great forest's peaks and the temple's mountain; war elephants in the
 king's procession (below).
-**Files:** `models/animal.js`, `sim/animals.js`, `sim/herds.js`, `render/beasts.js`, `render/animals.js`, `audio/sound.js`.
+**Files:** `public/library/models/animal.json`, `sim/animals.js`, `sim/herds.js`, `render/beasts.js`, `render/animals.js`, `audio/sound.js`.
 
 ## Knights on horses, the king on his elephant
 
-A *Cavalry* object (models/cavalry.js); sim/mounts.js rides them every step.
+A *Cavalry* object (public/library/models/cavalry.json); sim/mounts.js rides them every step.
 
 - **Knights** (archetype `knight`: great helm, plate, surcoat; the riding skill) on **barded horses** (a caparison in
   their colours to the knees with a gold hem, a steel chanfron; render/beasts.js), each with his **lance** and
@@ -635,7 +635,7 @@ A *Cavalry* object (models/cavalry.js); sim/mounts.js rides them every step.
 **Use:** *Pasture*; Fantasy world: the king's procession up and down the village square on the castle road (two war
 elephants, the king and archers in the first's howdah, two knights riding escort), a patrol of knights on the siege
 field.
-**Files:** `models/cavalry.js`, `sim/mounts.js`, `render/beasts.js`, `operator/rig.js`, `ai/enemies.js`.
+**Files:** `public/library/models/cavalry.json`, `sim/mounts.js`, `render/beasts.js`, `operator/rig.js`, `ai/enemies.js`.
 **Limits:** you are not drawn in the saddle; agents do not mount by themselves (they start mounted); a cavalry group's
 route is not turned with its object.
 
@@ -720,7 +720,7 @@ the saddlebags: kit.json `animalCloth.barding` and `animalCloth.caparison`, thei
   tethered to where its bones carry them; the horse's barrel, neck and upper legs are its capsules. Elsewhere at the
   close and near rungs the **baked drape** (object.glb) is skinned to the bones; far, the **lighter mesh** (lod1.glb).
   Shadows come from the close and near rungs. No Graphics switch.
-- **Old scenes:** a knight's barded horse (`tack: 'barding'`, models/cavalry.js) wears the saddle, bridle, reins and
+- **Old scenes:** a knight's barded horse (`tack: 'barding'`, public/library/models/cavalry.json) wears the saddle, bridle, reins and
   barding by default (animalTack.json `old.barding`), as old saddled horses got the saddle. The figure's baked
   barding variant is no longer used for horses. The knight's lance and shield on the horse's frame are still taken from
   it, alone (render/beasts.js `knightArms`). Other species keep their figure's variants (the elephant's howdah).

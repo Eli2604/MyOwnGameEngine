@@ -170,7 +170,7 @@ test('the parts move with the skin\'s own weights: their anchors where the torso
 test('an object of the 📦 Objects library carried (objects/carry.js): on its socket as the kit; held in two hands, over the shoulder; saved with the agent and carried by his men in the world', async () => {
   const { carryOn, carriedOf, carryOff } = await import('../src/objects/carry.js');
   const { normalizeAgent, agentToMan, squadFromAgents } = await import('../src/ai/agents.js');
-  const squadModel = (await import('../src/models/squad.js')).default;
+  const squadModel = (await import('../src/models/fileModel.js')).fileModel('squad');
   const plank = async () => {
     const g = new THREE.Group();
     g.add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.06, 0.06), new THREE.MeshBasicMaterial()));

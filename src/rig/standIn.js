@@ -17,7 +17,7 @@
  *
  * No three.js at the top: the pure parts are tested as they are (test/rigStandIn.test.js).
  */
-import { SPECIES } from '../models/animal.js';
+import { SPECIES } from '../files/creatures.js';
 import { VEHICLE_TYPES, shellOf } from '../ai/agents.js';
 import { vehiclePosts, POSTS } from '../ai/crewSkills.js';
 import { rigTargetForCreature } from './objects.js';
@@ -264,7 +264,7 @@ export async function buildStandIn(A) {
   } else if (A.kind === 'dog') {
     const dogs = await import('../render/dogs.js');
     const animals = await import('../render/animals.js');
-    const { BREEDS } = await import('../models/dog.js');
+    const { BREEDS } = await import('../files/creatures.js');
     await dogs.dogFigureReady(); // (its body read from its file first: render/partFigures.js)
     F = dogs.buildDog(A.dog?.breed ?? 'shepherd', A.dog?.size ?? 1);
     if (!F.beast && !F.world) animals.mergeCreature(F);
@@ -280,7 +280,7 @@ export async function buildStandIn(A) {
     poseFn = await withTack(F, { breed: A.dog?.breed ?? 'shepherd', size: A.dog?.size ?? 1, gear: A.kit?.gear ?? null }, poseFn);
   } else if (A.kind === 'animal') {
     const animals = await import('../render/animals.js');
-    const { COATS } = await import('../models/animal.js');
+    const { COATS } = await import('../files/creatures.js');
     const sp = SPECIES[A.animal?.species] ? A.animal.species : 'cat';
     const coat = A.animal?.coat && A.animal.coat !== 'auto' && COATS[A.animal.coat] ? A.animal.coat : SPECIES[sp].coats[0];
     // (a hoofed one's body read from its file first: render/beasts.js)

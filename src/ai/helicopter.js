@@ -1675,7 +1675,7 @@ export class Helicopter {
 }
 
 /* =============================================================================================
- * The simulation's helicopters (w.helis, models/helicopter.js): each spec gets its Helicopter
+ * The simulation's helicopters (w.helis, library/models/helicopter.json): each spec gets its Helicopter
  * (spec.ai) on the first step, with a host on this simulation: the ground is the voxels' tops
  * (or the sea), the crew are w.enemies, the guns shoot real rounds (sim/wounds.js) at you, a crash
  * goes through sim/impact.js and the fire simulation. Bullets (sim/wounds.js shoot → shot), arrows
@@ -1737,7 +1737,7 @@ export class HeliAI {
   step(dt) {
     const w = this.world;
     for (const s of w.helis ?? []) {
-      // (one that comes later: not there until then, models/helicopter.js startAfter)
+      // (one that comes later: not there until then, library/models/helicopter.json startAfter)
       if (!s.ai && (s.startAfter ?? 0) > (w.time ?? 0)) continue;
       s.ai ??= new Helicopter(s, this.host());
       s.ai.step(dt);

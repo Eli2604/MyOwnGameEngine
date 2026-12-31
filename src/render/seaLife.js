@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { SEA_SPECIES, seaFilesWanted } from '../models/seaLife.js';
+import { SEA_SPECIES } from '../files/creatures.js';
+import { seaFilesWanted } from '../sim/seaFiles.js';
 import { addUnderwater, WATER_UNIFORMS } from './waterSurface.js';
 import { WATER_GLSL } from './waterOptics.js';
 import { fishGeometry, fishFragment, fishFigure, fishFigureSettled } from './fishLook.js';
@@ -13,7 +14,7 @@ import { partFigure, partFigureSettled, partFiguresReady } from './partFigures.j
 import { clipOf, playClip } from '../rig/beastClips.js';
 
 /**
- * Sea life drawn (models/seaLife.js; sim/seaLife.js w.marine), all of it under the water's look
+ * Sea life drawn (library/models/seaLife.json; sim/seaLife.js w.marine), all of it under the water's look
  * (render/waterSurface.js addUnderwater: red going first, bluer and darker deeper, the caustics),
  * so it is seen through the sea from above (the ocean's refraction of what is under it) and from
  * under water alike.

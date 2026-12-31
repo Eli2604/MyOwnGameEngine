@@ -128,7 +128,7 @@ view (src/ai/groupFlowWatch.js `flowInstances`) shows each running one in its st
 | `gangs` (City) | ai/factions.js, ai/enemies.js, ai/groupMorale.js | factions.json | `turf` → `fight` (a hostile rival seen) → `flight` (morale broken) → `rally` |
 | `apes` (Animals) | sim/apes.js | apes.json | `forage` (by rank round the silverback) ⇄ `travel`; `alarm` (a man within `alertAt`) ⇄ `display` (within `displayAt`: the bluff charge); `flee` (a shot, fire: a rule of every stage): its links the troop's moments (`moveOn`, `arrived`, `man`, `display`, `displayed`, `gone`, `fright`, `calm`) |
 | `wolves` (Animals) | sim/animalLife.js `wildDogStep` | wolfPack.json | `den` → `howl` → `roam` → `hunt` → `kill`; `off` (a man within `shy`) |
-| `herd` (Animals) | sim/herds.js | herds.json (its species' distances: models/animal.js SPECIES) | `graze` → `alert` → `flight` (a man within `fleeAt`, a shot, a hunting pack) → `lookBack` |
+| `herd` (Animals) | sim/herds.js | herds.json (its species' distances: public/library/models/animal.json SPECIES) | `graze` → `alert` → `flight` (a man within `fleeAt`, a shot, a hunting pack) → `lookBack` |
 
 **Graphs driving the city** (`cityFlow(machine)`): the riot and the danger run by their graph when their rules file's
 `driver` is `'graph'` (riot.json, cityAlarm.json; `'code'`: the code's own; `city.opts.riotDriver` /
@@ -177,7 +177,7 @@ what the code does (test/groupFlow2.test.js compares them step by step):
   graph (an ape group's: its troop's machine runs it, `machineRun(machine, seed, now, own)`); `setSceneFlows(map)`: the
   scene's copies driving the city (`cityFlow`: the editor's, else the scene's, else the preset; `cityFlowSource`
   `'copy' | 'scene' | 'preset'`).
-- models/agentGroup.js `expandGroup`: a prop `{ type: 'groupFlow', params: { group, groupId, kind, seed, flow?, drives?,
+- public/library/models/agentGroup.json `expandGroup`: a prop `{ type: 'groupFlow', params: { group, groupId, kind, seed, flow?, drives?,
   drivesFlow? } }` where the group stands; an ape group's copy as its `apes` prop's `flow`.
 - sim/groupFlows.js `stepGroupFlows(sim, dt)` (sim/simulation.js, every step; groupFlow.json `play.every` s a group):
   the world's props scanned once (the scene's copies handed to the city: `H.sceneFlows`), each group's graph stepped on

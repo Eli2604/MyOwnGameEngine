@@ -36,8 +36,8 @@ import * as THREE from 'three';
 import RULES from '../files/rules/beastLimp.json' with { type: 'json' };
 import { PhysicsWorld, VoxelGridCollider } from '../physics/index.js';
 import { createRagdoll, rigRagdoll } from '../physics/ragdoll.js';
-import { SPECIES } from '../models/animal.js';
-import { BREEDS } from '../models/dog.js';
+import { SPECIES } from '../files/creatures.js';
+import { BREEDS } from '../files/creatures.js';
 
 export const BEAST_LIMP = RULES;
 
@@ -46,7 +46,7 @@ const ONE = new THREE.Vector3(1, 1, 1);
 
 /**
  * A beast's ragdoll spec (physics/ragdoll.js rigRagdoll, cached) for its species at its size; null: it keeps its death clip.
- * A dog's (species 'dog'): its breed's (models/dog.js BREEDS) withers × its size against the rig's (the entry's withers).
+ * A dog's (species 'dog'): its breed's (library/models/dog.json BREEDS) withers × its size against the rig's (the entry's withers).
  */
 export function limpSpecOf(species, size = 1, rules = RULES, breed = null) {
   const S = rules.species?.[species];

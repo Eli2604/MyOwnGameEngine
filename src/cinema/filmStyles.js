@@ -4,7 +4,7 @@
  * techniques' sums (a rack focus, a dolly zoom, a speed ramp, a wipe or an iris) and the lens
  * flare's layout. The passes themselves: render/filmStylePass.js, run by render/cinePost.js.
  *
- * A look (cinema/filmLook.js) is params over the camera's (models/camera.js); these are the new ones:
+ * A look (cinema/filmLook.js) is params over the camera's (library/models/camera.json); these are the new ones:
  *   style        a style pass (STYLES: old film, VHS, CCTV, heat haze, manga, anime, comic, pencil,
  *                charcoal, ink and wash, watercolour, oil paint, pixel art, blueprint, toon, tilt-shift)
  *   styleAmount  0..1 (the picture through the style, mixed with the picture as it was)

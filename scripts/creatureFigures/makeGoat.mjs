@@ -2,7 +2,7 @@
 /**
  * The goat's figure (WP-GOAT, AAA-10): made as the other hoofed beasts' were, with their old builder (render/beasts.js at
  * 4059a4220^, the lofting code GY deleted once their figures were made: `lib.mjs oldModule`), its body the numbers in
- * bodies/goat.body.json and its breeds' coats src/files/rules/goat.json (models/animal.js COATS). What the old builder
+ * bodies/goat.body.json and its breeds' coats src/files/rules/goat.json (library/models/animal.json COATS). What the old builder
  * did not know of a goat is put into its copy here (the `PATCHES` below): its coat by where on the body (coarse guard
  * hair, longest along the spine and in the skirt; a breed's dorsal stripe, dark points, white socks and face stripes),
  * its horns (both sexes, a billy's longer), its beard (long hair, on the jaw), its amber eye with its level slit pupil,
@@ -118,7 +118,7 @@ async function goatBuilder() {
 }
 
 const M = await goatBuilder();
-const { SPECIES } = await import('../../src/models/animal.js');
+const { SPECIES } = await import('../../src/files/creatures.js');
 const { writeFigure } = await import('../../src/objects/figureFile.js');
 const BODY = JSON.parse(readFileSync(join(ROOT, 'scripts/creatureFigures/bodies/goat.body.json'), 'utf8'));
 delete BODY.about;

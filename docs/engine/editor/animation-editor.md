@@ -49,7 +49,7 @@ frame); with them the test's bound is under 1 ms a frame per figure, the heap st
 **Where they are played**: in the Rig, the selected man's figure (his own set over his archetype's); in the world,
 an agent's `anim` (ai/agents.js `normalizeAgent`, `animOf`) goes into his squad's men (`agentToMan`,
 `squadFromAgents(design, { animSets })`: the archetype's folded in, so the scene stands on its own), onto the man
-(models/squad.js → models/voxelizer.js `animAdjust`) and onto his figure (render/enemies.js `adjustFigure`).
+(public/library/models/squad.json → models/voxelizer.js `animAdjust`) and onto his figure (render/enemies.js `adjustFigure`).
 
 ## New animations (+ New animation)
 
@@ -717,7 +717,7 @@ src/files/rules/handReach.json, the kind `stile` (a ladder's side gripped: the f
   railing's top, a counter's or a table's near edge, a wall's face at its foot), the surface's normal, the side one
   stands on (none: either); `{ kind: 'ladder', a: foot, b: top, width, out? }`. Tagged so far: the wooden fence
   (buildings/parts/fence: its top rail), the dining table and the desk (furniture/dining-table, furniture/desk: their
-  long edges). models/imported.js `holdsOf` (at the copy's scale; kept in a scene's embedded copy), models/voxelizer.js
+  long edges). public/library/models/imported.json `holdsOf` (at the copy's scale; kept in a scene's embedded copy), models/voxelizer.js
   `placeHolds` turns and moves them with the object into `w.handHolds`. A ship's from her layout: ai/crews/crew.js
   `frigateHolds` (her rail along each side at `railY`, `idle.ship.inboard` in from her inner face, in straight pieces of
   `idle.ship.piece` m; her ladders), in her frame.

@@ -1,0 +1,852 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "tavern",
+ "label": "Tavern (bar counter, tables and chairs, its keeper)",
+ "about": "An open timber tavern on a voyage's round (models/voyage.json; src/world/transport/sea/ashore.js: the crew goes there): plank floor, walls with windows, a shingled roof (its roof and its gables cut shapes, WP-MODELFILES5B), a door in its front (+z) up steps; a bar counter along the back with barrels and mugs, its keeper's place behind it; tables with chairs (world.seats: someone sits on them, sim/acts.js), plates, bowls and mugs on them (bodies: files/furniturePieces.js); a few locals (`voyageSpots`).",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5); its cut shapes (`shape: 'cut'`) a box cut by tests on its coordinates and a pitched roof's slope (WP-MODELFILES5B)."
+ },
+ "params": {
+  "name": {
+   "value": "The Anchor",
+   "label": "Name"
+  },
+  "width": {
+   "value": 7,
+   "min": 5,
+   "max": 12,
+   "step": 0.5,
+   "label": "Width (m)"
+  },
+  "depth": {
+   "value": 5.5,
+   "min": 4,
+   "max": 9,
+   "step": 0.5,
+   "label": "Depth (m)"
+  },
+  "tables": {
+   "value": 3,
+   "min": 1,
+   "max": 5,
+   "step": 1,
+   "label": "Tables"
+  },
+  "locals": {
+   "value": 2,
+   "min": 0,
+   "max": 4,
+   "step": 1,
+   "label": "Locals at its tables"
+  },
+  "wallColor": {
+   "value": "#8a6a48",
+   "color": true,
+   "label": "Timber colour"
+  }
+ },
+ "hooks": {
+  "let": {
+   "W": "=$width/2",
+   "D": "=$depth/2",
+   "H": 2.6,
+   "f0": 0.14,
+   "timberColor": {
+    "@make": "hexToRgb",
+    "args": [
+     "$wallColor"
+    ]
+   },
+   "t": "=max($h,0.15)",
+   "ridge": "=$H+1.4",
+   "bz0": "=-$D+1.1",
+   "bz1": "=$bz0+0.45",
+   "bx0": "=-$W+0.8",
+   "bx1": "=min($W-1.8,1.2)",
+   "span": "=2*$W-1.6"
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "=-$W-0.1",
+       "=-0.3",
+       "=-$D-0.1"
+      ],
+      "max": [
+       "=$W+0.1",
+       "=$f0-0.04",
+       "=$D+0.1"
+      ],
+      "material": "stone",
+      "color": [
+       0.55,
+       0.53,
+       0.48
+      ],
+      "variation": 0.08
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=-$W",
+       "=$f0-0.04",
+       "=-$D"
+      ],
+      "max": [
+       "=$W",
+       "=$f0",
+       "=$D"
+      ],
+      "material": "wood",
+      "color": [
+       0.48,
+       0.36,
+       0.24
+      ],
+      "density": "=min(1,0.04/$h)"
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=-$W",
+       "=$f0",
+       "=-$D"
+      ],
+      "max": [
+       "=$W",
+       "=$H",
+       "=-$D+$t"
+      ],
+      "material": "wood",
+      "color": "$timberColor",
+      "variation": 0.05
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=-$W",
+       "=$f0",
+       "=-$D"
+      ],
+      "max": [
+       "=-$W+$t",
+       "=$H",
+       "=$D"
+      ],
+      "material": "wood",
+      "color": "$timberColor",
+      "variation": 0.05
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=$W-$t",
+       "=$f0",
+       "=-$D"
+      ],
+      "max": [
+       "=$W",
+       "=$H",
+       "=$D"
+      ],
+      "material": "wood",
+      "color": "$timberColor",
+      "variation": 0.05
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=-$W",
+       "=$f0",
+       "=$D-$t"
+      ],
+      "max": [
+       "=$W",
+       "=$H",
+       "=$D"
+      ],
+      "material": "wood",
+      "color": "$timberColor",
+      "variation": 0.05
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=-0.7",
+       "=$f0",
+       "=$D-$t-0.01"
+      ],
+      "max": [
+       "=0.7",
+       "=$f0+2.1",
+       "=$D+0.01"
+      ],
+      "mode": "carve"
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=-$W+0.8",
+       "=1",
+       "=$D-$t-0.01"
+      ],
+      "max": [
+       "=-1.3",
+       "=1.9",
+       "=$D+0.01"
+      ],
+      "mode": "carve"
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=1.3",
+       "=1",
+       "=$D-$t-0.01"
+      ],
+      "max": [
+       "=$W-0.8",
+       "=1.9",
+       "=$D+0.01"
+      ],
+      "mode": "carve"
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=-$W-0.01",
+       "=1",
+       "=-0.8"
+      ],
+      "max": [
+       "=-$W+$t+0.01",
+       "=1.9",
+       "=0.8"
+      ],
+      "mode": "carve"
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=$W-$t-0.01",
+       "=1",
+       "=-0.8"
+      ],
+      "max": [
+       "=$W+0.01",
+       "=1.9",
+       "=0.8"
+      ],
+      "mode": "carve"
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "repeat": {
+     "as": [
+      "x",
+      "z"
+     ],
+     "over": [
+      [
+       "=-$W",
+       "=-$D"
+      ],
+      [
+       "$W",
+       "=-$D"
+      ],
+      [
+       "=-$W",
+       "$D"
+      ],
+      [
+       "$W",
+       "$D"
+      ]
+     ]
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=$x-0.12",
+      "=$f0",
+      "=$z-0.12"
+     ],
+     "max": [
+      "=$x+0.12",
+      "=$H+0.1",
+      "=$z+0.12"
+     ],
+     "material": "wood",
+     "color": [
+      0.32,
+      0.22,
+      0.14
+     ],
+     "variation": 0.04
+    }
+   },
+   {
+    "into": "prims",
+    "item": {
+     "shape": "box",
+     "min": [
+      "=-0.9",
+      "=$f0+2.1",
+      "=$D-$t-0.04"
+     ],
+     "max": [
+      "=0.9",
+      "=$f0+2.3",
+      "=$D+0.04"
+     ],
+     "material": "wood",
+     "color": [
+      0.32,
+      0.22,
+      0.14
+     ],
+     "variation": 0.04
+    }
+   },
+   {
+    "into": "prims",
+    "repeat": {
+     "as": "k",
+     "over": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=-0.85",
+      "=-1.4",
+      "=$D+0.1+0.32*$k"
+     ],
+     "max": [
+      "=0.85",
+      "=$f0-0.04-0.24*($k+1)",
+      "=$D+0.1+0.32*($k+1)"
+     ],
+     "material": "stone",
+     "color": [
+      0.55,
+      0.53,
+      0.48
+     ],
+     "variation": 0.08
+    }
+   },
+   {
+    "into": "prims",
+    "items": [
+     {
+      "shape": "cut",
+      "bounds": [
+       [
+        "=-$W-0.4",
+        "=$H-0.2",
+        "=-$D-0.6"
+       ],
+       [
+        "=$W+0.4",
+        "=$ridge+0.3",
+        "=$D+0.6"
+       ]
+      ],
+      "all": [
+       {
+        "on": "x",
+        "abs": true,
+        "max": "=$W+0.4"
+       },
+       {
+        "on": "z",
+        "abs": true,
+        "max": "=$D+0.5"
+       },
+       {
+        "on": "y",
+        "roof": {
+         "along": "z",
+         "mid": 0,
+         "peak": "$ridge",
+         "fall": 1.4,
+         "run": "=$D+0.5"
+        },
+        "min": -0.12,
+        "max": 0.06
+       }
+      ],
+      "material": "shingles",
+      "color": [
+       0.36,
+       0.26,
+       0.2
+      ],
+      "variation": 0.08
+     },
+     {
+      "shape": "cut",
+      "bounds": [
+       [
+        "=-$W",
+        "$H",
+        "=-$D"
+       ],
+       [
+        "$W",
+        "$ridge",
+        "$D"
+       ]
+      ],
+      "all": [
+       {
+        "on": "x",
+        "abs": true,
+        "min": "=$W-$t"
+       },
+       {
+        "on": "y",
+        "min": "$H"
+       },
+       {
+        "on": "y",
+        "roof": {
+         "along": "z",
+         "mid": 0,
+         "peak": "$ridge",
+         "fall": 1.4,
+         "run": "=$D+0.5"
+        },
+        "max": -0.1
+       }
+      ],
+      "material": "wood",
+      "color": "$timberColor",
+      "variation": 0.05
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=$bx0",
+       "=$f0",
+       "=$bz0"
+      ],
+      "max": [
+       "=$bx1",
+       "=$f0+1.0",
+       "=$bz1"
+      ],
+      "material": "wood",
+      "color": [
+       0.32,
+       0.22,
+       0.14
+      ],
+      "variation": 0.04
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=$bx0-0.04",
+       "=$f0+1.0",
+       "=$bz0-0.04"
+      ],
+      "max": [
+       "=$bx1+0.04",
+       "=$f0+1.07",
+       "=$bz1+0.06"
+      ],
+      "material": "wood",
+      "color": [
+       0.45,
+       0.3,
+       0.18
+      ]
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "repeat": {
+     "as": "x",
+     "over": [
+      "=$W-1.2",
+      "=$W-0.55"
+     ]
+    },
+    "item": {
+     "shape": "cylinder",
+     "a": [
+      "$x",
+      "$f0",
+      "=-$D+0.55"
+     ],
+     "b": [
+      "$x",
+      "=$f0+0.9",
+      "=-$D+0.55"
+     ],
+     "r": 0.3,
+     "material": "wood",
+     "color": [
+      0.5,
+      0.34,
+      0.2
+     ],
+     "variation": 0.05
+    }
+   },
+   {
+    "into": "prims",
+    "item": {
+     "shape": "box",
+     "min": [
+      "=$bx0",
+      "=$f0+1.45",
+      "=-$D+$t"
+     ],
+     "max": [
+      "=$bx1",
+      "=$f0+1.5",
+      "=-$D+$t+0.25"
+     ],
+     "material": "wood",
+     "color": [
+      0.32,
+      0.22,
+      0.14
+     ],
+     "variation": 0.04
+    }
+   },
+   {
+    "into": "furniture",
+    "repeat": [
+     {
+      "as": "k",
+      "from": 0,
+      "while": {
+       "test": "=$k-$tables",
+       "below": 0
+      }
+     },
+     {
+      "as": [
+       "x",
+       "z",
+       "top"
+      ],
+      "over": [
+       [
+        "=-$W+0.8+$span*(($k+0.5)/$tables)",
+        {
+         "@if": {
+          "all": [
+           {
+            "test": "$tables",
+            "above": 2
+           },
+           {
+            "test": "=mod($k,2)",
+            "above": 0
+           }
+          ]
+         },
+         "then": "=$D-1.55",
+         "else": {
+          "@if": {
+           "test": "$tables",
+           "above": 2
+          },
+          "then": "=$D-2.35+0",
+          "else": "=$D-2.35+0.6"
+         }
+        },
+        "=$f0+0.76"
+       ]
+      ]
+     },
+     {
+      "as": "P",
+      "over": [
+       [
+        "diningTable",
+        "$x",
+        "$f0",
+        "$z",
+        0,
+        {
+         "width": 1.1,
+         "depth": 0.75,
+         "color": [
+          0.42,
+          0.3,
+          0.18
+         ]
+        }
+       ],
+       [
+        "chair",
+        "=$x+-1*0.28-0.0",
+        "$f0",
+        "=$z-0.68",
+        0,
+        {
+         "kind": "wooden"
+        }
+       ],
+       [
+        "chair",
+        "=$x+-1*0.28",
+        "$f0",
+        "=$z+0.68",
+        "=pi",
+        {
+         "kind": "wooden"
+        }
+       ],
+       [
+        "chair",
+        "=$x+1*0.28-0.0",
+        "$f0",
+        "=$z-0.68",
+        0,
+        {
+         "kind": "wooden"
+        }
+       ],
+       [
+        "chair",
+        "=$x+1*0.28",
+        "$f0",
+        "=$z+0.68",
+        "=pi",
+        {
+         "kind": "wooden"
+        }
+       ],
+       [
+        "plate",
+        "=$x-0.28",
+        "$top",
+        "=$z-0.2",
+        0,
+        {}
+       ],
+       [
+        "plate",
+        "=$x+0.28",
+        "$top",
+        "=$z+0.2",
+        0,
+        {}
+       ],
+       [
+        "mug",
+        "=$x-0.1",
+        "$top",
+        "=$z+0.12",
+        0,
+        {
+         "color": [
+          0.62,
+          0.48,
+          0.3
+         ]
+        }
+       ],
+       [
+        "mug",
+        "=$x+0.12",
+        "$top",
+        "=$z-0.1",
+        0,
+        {
+         "color": [
+          0.55,
+          0.42,
+          0.28
+         ]
+        }
+       ],
+       {
+        "@if": {
+         "test": "=mod($k,2)",
+         "atMost": 0
+        },
+        "then": [
+         "bowl",
+         "$x",
+         "$top",
+         "$z",
+         0,
+         {
+          "color": [
+           0.75,
+           0.68,
+           0.52
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "as": "f",
+      "over": {
+       "@make": "placed",
+       "args": [
+        "$P.0",
+        [
+         "$P.1",
+         "$P.2",
+         "$P.3"
+        ],
+        "$P.4",
+        "$P.5"
+       ]
+      }
+     }
+    ],
+    "item": "$f"
+   },
+   {
+    "into": "furniture",
+    "repeat": [
+     {
+      "as": "P",
+      "over": [
+       [
+        "mug",
+        "=$bx0+0.4",
+        "=$f0+1.07",
+        "=$bz0+0.2",
+        0,
+        {
+         "color": [
+          0.6,
+          0.46,
+          0.3
+         ]
+        }
+       ],
+       [
+        "mug",
+        "=$bx0+0.8",
+        "=$f0+1.07",
+        "=$bz0+0.2",
+        0,
+        {
+         "color": [
+          0.6,
+          0.46,
+          0.3
+         ]
+        }
+       ],
+       [
+        "mug",
+        "=$bx1-0.5",
+        "=$f0+1.07",
+        "=$bz0+0.2",
+        0,
+        {
+         "color": [
+          0.6,
+          0.46,
+          0.3
+         ]
+        }
+       ],
+       [
+        "pot",
+        "=$bx1-0.15",
+        "=$f0+1.07",
+        "=$bz0+0.22",
+        0,
+        {
+         "radius": 0.12
+        }
+       ]
+      ]
+     },
+     {
+      "as": "f",
+      "over": {
+       "@make": "placed",
+       "args": [
+        "$P.0",
+        [
+         "$P.1",
+         "$P.2",
+         "$P.3"
+        ],
+        "$P.4",
+        "$P.5"
+       ]
+      }
+     }
+    ],
+    "item": "$f"
+   },
+   {
+    "into": "voyageSpots",
+    "item": {
+     "kind": "tavern",
+     "id": "$name",
+     "name": "$name",
+     "p": [
+      0,
+      "$f0",
+      0
+     ],
+     "r": "=max($W,$D)+0.5",
+     "door": [
+      0,
+      "$f0",
+      "=$D-0.6"
+     ],
+     "bar": {
+      "@each": {
+       "as": "u",
+       "over": [
+        0.2,
+        0.45,
+        0.75
+       ]
+      },
+      "item": [
+       "=$bx0+($bx1-$bx0)*$u",
+       "$f0",
+       "=$bz1+0.42",
+       0,
+       -1
+      ]
+     },
+     "keeper": [
+      "=($bx0+$bx1)/2",
+      "$f0",
+      "=$bz0-0.4",
+      0,
+      1
+     ],
+     "locals": "$locals"
+    }
+   }
+  ]
+ }
+}

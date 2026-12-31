@@ -155,7 +155,7 @@ export function carrierChildren(p = {}, keys = { below: 'below', lower: 'lower' 
     { type: 'car', params: { length: 2.8, width: 1.6, height: 1.1, bodyColor: '#d8b21c', fuelLiters: 30, tankMaterial: 'steel' }, x: -1.5, z: 13.5, y: 'auto', rotation: 90 },
     { type: 'gasCylinder', params: { capacity: 40, fill: 0.9, color: '#2f6b3a' }, x: 1.6, z: 22.2, y: 'auto' },
     { type: 'gasCylinder', params: { capacity: 11, fill: 0.8 }, x: 2.3, z: 22.3, y: 'auto' },
-    // two oil drums by the island (models/scannedProp.js)
+    // two oil drums by the island (library/models/scannedProp.json)
     { type: 'scannedProp', params: { asset: 'drum' }, x: 3.4, z: 22.1, y: 'auto' },
     { type: 'scannedProp', params: { asset: 'drum' }, x: 4.1, z: 22.2, y: 'auto', rotation: 40 },
     // below deck: a place of its own in the hull under the flight deck (its floor 4.3 m below
@@ -175,7 +175,7 @@ export function carrierChildren(p = {}, keys = { below: 'below', lower: 'lower' 
         { type: 'enemy', params: { count: 2, spread: 1, level: 0.2, patrol: 'route', patrolWidth: 18, patrolDepth: 1, patrolOffsetX: -4 }, x: 24, z: 8.5 },
         { type: 'enemy', params: { count: 2, spread: 1.5, level: 0.2, seed: 2 }, x: 8, z: 4.5 },
         // a rack of gas cylinders against the aft bulkhead of the store room (welding and cutting
-        // gas for the ship's workshop, galley spares), on the deck plating: models/gasCylinder.js
+        // gas for the ship's workshop, galley spares), on the deck plating: library/models/gasCylinder.json
         { type: 'gasCylinder', params: { capacity: 33, fill: 0.8, color: '#2f6b3a' }, x: 2.75, z: 10.5, y: 0 },
         { type: 'gasCylinder', params: { capacity: 11, fill: 0.8 }, x: 2.7, z: 11.2, y: 0 },
         { type: 'gasCylinder', params: { capacity: 11, fill: 0.5 }, x: 2.7, z: 11.75, y: 0 },

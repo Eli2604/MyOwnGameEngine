@@ -12,13 +12,13 @@ import { newConversation, addLine } from '../../../story/dialogue.js';
  * him (actTask 'voyage'); he walks the world's voxels by its paths (ai/enemies.js path, move: the
  * floors, the steps, round what is hot), sits on its chairs (sim/acts.js sit), and:
  *
- *  - makes camp (a camp site: models/voyage.js campSite; its woodpile in a ring of stones): one
+ *  - makes camp (a camp site: library/models/campSite.json; its woodpile in a ring of stones): one
  *    pitches the tent, one gathers wood (three armfuls from round about) and lights the fire (real
  *    fire: sim.ignite in its kindling; it burns as the logs do), one lays the bedrolls and, once it
  *    burns, cooks; they eat round it, sit and talk; at night they sleep in their bedrolls. Leaving,
  *    one douses the fire (sim.douse, again and again, until nothing in the pit burns or smoulders),
  *    one strikes the tent and rolls the bedrolls, and they go back to the boat;
- *  - or goes to the tavern (models/voyage.js tavern: tables and chairs, a bar counter, its keeper
+ *  - or goes to the tavern (library/models/tavern.json: tables and chairs, a bar counter, its keeper
  *    and a few locals): the skipper stands at the bar with a drink and talks with the keeper, the
  *    others sit at a table and eat and drink; leaving they get up and walk back.
  *  Threats: heat or flames where he is (the hazard the guards' paths avoid) and he gets away from

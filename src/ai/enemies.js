@@ -360,7 +360,7 @@ export class EnemyAI {
         m.armour ??= false;
         m.unit = unit;
         m.guardCtl = true;
-        // (a loadout from the scene, models/enemy.js: his load sets his pace on patrol too, ai/loadout.js)
+        // (a loadout from the scene, library/models/enemy.json: his load sets his pace on patrol too, ai/loadout.js)
         if (m.kit) applyKit(m);
       }
     }
@@ -579,7 +579,7 @@ export class EnemyAI {
         }
       } else if (e.state === 'flee' && !(e.onFire > 0)) e.state = 'patrol';
       // his own tracking order (WP-TRACK2, ai/tracker.js): on the signs he was set on till they end or he finds whom he is after
-      // (the scene's, models/enemy.js Tracking: whom, after how long; taken up when his signs are near)
+      // (the scene's, library/models/enemy.json Tracking: whom, after how long; taken up when his signs are near)
       if (e.trackSpec && !e.trackOrder) sceneTrackStep(this, e);
       if (e.trackOrder && e.state !== 'flee' && trackOrderStep(this, e, dt, seesPlayer && (e.trackOrder.target == null || e.trackOrder.target === 'player' || !!e.trackOrder.target?.isPlayer))) continue;
       // a guard's team in action (a threat, or something to look into): the squad AI has him

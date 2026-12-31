@@ -1,0 +1,122 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "boulder",
+ "label": "Stone (boulder)",
+ "about": "A stone (PLAN3 N): a boulder of rock, a few lumps run together, half sunk in the ground; size m across. Scattered by the vegetation (models/vegetation.js) or put by hand; a boulders coating lays them where painted (models/coatings.js). Its lumps' places and sizes are its seed's Park–Miller draws.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5)."
+ },
+ "params": {
+  "size": {
+   "value": 0.6,
+   "min": 0.1,
+   "max": 4,
+   "step": 0.05,
+   "label": "Size (m)"
+  },
+  "rock": {
+   "value": "hillRock",
+   "options": [
+    "hillRock",
+    "basalt",
+    "sandstone",
+    "stone"
+   ],
+   "label": "Rock"
+  },
+  "seed": {
+   "value": 1,
+   "min": 1,
+   "max": 9999,
+   "step": 1,
+   "label": "Seed"
+  }
+ },
+ "hooks": {
+  "let": {
+   "r": {
+    "@make": "parkMiller",
+    "args": [
+     "=$seed*7919",
+     6
+    ]
+   },
+   "R": "=$size/2",
+   "col": {
+    "@key": "$rock",
+    "from": {
+     "basalt": [
+      0.25,
+      0.25,
+      0.27
+     ],
+     "sandstone": [
+      0.72,
+      0.6,
+      0.45
+     ]
+    },
+    "else": [
+     0.5,
+     0.5,
+     0.48
+    ]
+   }
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "item": {
+     "shape": "sphere",
+     "c": [
+      0,
+      "=$R*0.35",
+      0
+     ],
+     "r": "$R",
+     "material": "$rock",
+     "color": "$col",
+     "variation": 0.12,
+     "anchored": true
+    }
+   },
+   {
+    "into": "prims",
+    "repeat": {
+     "as": "k",
+     "count": 2
+    },
+    "let": {
+     "a": {
+      "@pick": "=3*$k",
+      "from": "$r"
+     },
+     "ry": {
+      "@pick": "=3*$k+1",
+      "from": "$r"
+     },
+     "rr": {
+      "@pick": "=3*$k+2",
+      "from": "$r"
+     },
+     "ang": "=$a*pi*2"
+    },
+    "item": {
+     "shape": "sphere",
+     "c": [
+      "=cos($ang)*$R*0.5",
+      "=$R*(0.1+0.3*$ry)",
+      "=sin($ang)*$R*0.5"
+     ],
+     "r": "=$R*(0.5+0.3*$rr)",
+     "material": "$rock",
+     "color": "$col",
+     "variation": 0.12,
+     "anchored": true
+    }
+   }
+  ]
+ }
+}

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { coveringOf, shedOf, COVERINGS } from '../src/sim/coatShed.js';
 import { createCreatureWeather, stepCreatureWeather, BW, dryRate } from '../src/sim/bodyWeather.js';
 import { coatMap, startCoat, feedCoat } from '../src/sim/coatTrace.js';
-import { SPECIES } from '../src/models/animal.js';
+import { SPECIES } from '../src/files/creatures.js';
 
 /** Points over a sphere (r) at y0, their normals (as test/coatTrace.test.js). */
 function sphere(n = 3000, r = 0.4, y0 = 1) {
