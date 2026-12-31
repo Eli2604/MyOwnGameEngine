@@ -1269,13 +1269,26 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **A placed dog's handler and post**: a Dog with a leash and no squad is taken by the nearest man of its side among
   the simulation's men (`world.enemies`), never by you; at its first look with no one near it is tied to another
   creature's tie post or one in `world.tiePosts`, not to a fence, a hitching rail or a tree. (WP-TACKREINS)
-- **The lead and reins do not collide with the animal**: as lines they hang through its body where they would drape
-  over it. (WP-TACK)
+- **The lines' body proxy is coarse**: a lead or the reins drape over a few capsules (a dog's back and neck; a horse's
+  barrel, neck and face), not the hide itself: over the withers, the chest's sides or a thick coat they lie a few cm
+  off or into it, and the head is left out (a rein can pass through the jaw or the cheek when pulled across it). The
+  capsules follow the posed bones only where the renderer has drawn the animal; elsewhere they are at its rest pose.
+  The lines do not touch other animals, the rider's legs or the saddle. (WP-TACK3)
 - **The hanging lead and the resting reins are rigid**: drawn as part of the object on the neck, they do not swing.
   (WP-TACK)
-- **Only dogs, horses and elephants wear tack**: the elephant its howdah (FEAT-480, WP-ANIMALRIDE; the cavalry's war
-  elephants still the figure's own variant); a donkey, a camel or cattle have none. (WP-TACK; the knights' barding is
-  the kit's since WP-TACK2)
+- **Dogs, horses, cattle, goats and elephants wear tack**: there is no donkey, mule or camel species in the engine (a
+  📦 camel is an imported mesh fitted to another species' rig, and fitted beasts wear no tack), so they have none; one
+  added as a hoofed species gets the horse's by a kind entry and `node scripts/measureTackFit.mjs`. The elephant wears
+  only its howdah (no collar, bridle or reins: a mahout steers it with his feet). (WP-TACK, WP-TACK3)
+- **Cattle are not ridden**: their saddle is a pack saddle for their bags (the riding seat and the rider's pose are the
+  horse figure's alone); a goat wears no saddle, only its saddlebags. (WP-TACK3)
+- **A fitted species' tack is the horse's reshaped**: each vertex is moved by the species' measures (its spine chain and
+  16 × 5 cross-sections a link), so the bridle's noseband on a broad bovine muzzle, the stirrup irons and the buckles
+  bend a little, and a piece crossing from one link of the chain to the next (the cheekpieces at the poll) may kink
+  slightly; the fit is measured on the species' default coat's figure (a goat buck's variant wears the doe's fit).
+  (WP-TACK3)
+- **A beast's lead has no object of its own**: it is drawn only as a line (within `lines.sim.within` m of the eye);
+  further off, or with nobody holding it and no line, nothing hangs from the collar's ring. (WP-TACK3)
 - **A horse cloth's legs and rider** (FEAT-465, WP-TACK2): the simulated barding or caparison collides with the
   horse's barrel, neck and upper legs (capsules), not its lower legs, its tail or its rider's legs; baked (near, far)
   it is skinned to the body's bones and a striding foreleg or the rider's boot can pass through its front or sides.

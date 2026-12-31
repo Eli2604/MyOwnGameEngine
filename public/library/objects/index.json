@@ -12530,6 +12530,16 @@
     "lod1.glb"
    ],
    "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/tack/beast-collar",
+   "name": "Collar (cattle, goat)",
+   "rev": 2,
+   "savedAt": "2026-12-31T22:53:46.096Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ]
   }
  ]
 }

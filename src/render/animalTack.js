@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { wornParts, onWornReady } from '../operator/wornObjects.js';
-import { TACK, tackKind, tackWorn, tackHeraldry } from '../sim/animalTack.js';
+import { TACK, tackKind, tackWorn, tackHeraldry, tackOn, fitPoint, kindAnchors, kindDrape, breedFit } from '../sim/animalTack.js';
 import { BREEDS } from '../files/creatures.js';
 import { matUnique } from './materials.js';
 import { FUR_WIND } from './furShade.js';
@@ -18,14 +18,19 @@ import { toOwn } from '../sim/animalRide.js';
  *    breed and grown by its fur, src/files/rules/animalTack.json kinds.dog.fit);
  *  - a horse (render/beasts.js): its figure's skeleton, each piece in its bind pose (its root scaled by its size);
  *  - an elephant (FEAT-480): its howdah likewise, its seats' anchors published in its own frame too (e.tackLocal: its
- *    riders follow its gait, sim/animalRide.js).
+ *    riders follow its gait, sim/animalRide.js);
+ *  - cattle and goats (WP-TACK3): the horse's objects (and a collar of their own, kit/tack/beast-collar, made on the horse)
+ *    fitted to their own body by its measures (sim/animalTack.js fitPoint: the spine's chain and the hide's cross-sections,
+ *    src/files/rules/animalTackFit.json), each vertex moved once (its geometry shared by every creature of the species),
+ *    skinned to their own skeleton as a horse's.
  *
  * One SkinnedMesh per item and material (its geometry shared by every creature of the same fit: GEOS), under the
  * creature's root. By its rung (rules lod): its level (0 its full mesh and small pieces, 1 its lod1.glb), shadows near
  * only, past an item's far m not drawn; the lead's strap and the resting reins not drawn while their line is
  * (e.tackLine: sim/animalTack.js draws them as lines of the one line simulation). Each frame it is drawn the anchors'
  * posed places are put on the creature (e.tackPose: the leash's ring, the bit's rings, the rider's hands, the withers),
- * for the simulation's lines to hang from.
+ * for the simulation's lines to hang from; and its body's proxy, the rules' drape capsules where its bones carry them
+ * (e.tackDrape: [ax, ay, az, bx, by, bz] each, WP-TACK3), for those lines to drape over.
  *
  * A knight's horse cloth (FEAT-465: the barding, the caparison; kit.json kitObjects.animalCloth heraldic): in its rider's
  * colours and device (sim/animalTack.js tackHeraldry; heraldryTexture: a tile of the field, the device in the charge's
@@ -69,7 +74,8 @@ const furOf = (breed) => (BREEDS[breed] ?? BREEDS.shepherd).fur ?? 0.03;
 export function dogFit(bone, breed, s) {
   const K = TACK.kinds.dog;
   const f = K.fit[bone] ?? K.fit.neck;
-  const by = K.breeds[breed]?.[f.by] ?? 1;
+  // (the rules' breeds, else by its build: every breed, WP-TACK3)
+  const by = breedFit(breed)[f.by] ?? 1;
   const k = (f.R * s * by + furOf(breed) * f.furK) / (f.R * s);
   const [cx, cy] = f.centre;
   return new THREE.Matrix4().makeTranslation(cx * s, cy * s, 0).multiply(new THREE.Matrix4().makeScale(s * k, s * k, s)).multiply(new THREE.Matrix4().makeTranslation(-cx, -cy, 0));
@@ -105,6 +111,9 @@ function fitPart(part, piece, S, F) {
   if (!bi.length) bi.push(0);
   const M = S.kind === 'dog' ? dogFit(names[0], S.breed, S.s) : null;
   const NM = M ? new THREE.Matrix3().getNormalMatrix(M) : null;
+  // (a kind fitted like the horse, WP-TACK3: each vertex onto its own body by its measures, its normal by the fit's change)
+  const fitted = S.kind !== 'dog' && !!TACK.kinds[S.kind]?.like;
+  const eps = TACK.fit.nrm;
   const v = new THREE.Vector3(), nv = new THREE.Vector3();
   for (let k = 0; k < n; k++) {
     const i = used[k];
@@ -112,6 +121,14 @@ function fitPart(part, piece, S, F) {
     if (N) nv.fromBufferAttribute(N, i);
     else nv.set(0, 1, 0);
     if (M) v.applyMatrix4(M), nv.applyMatrix3(NM).normalize();
+    if (fitted) {
+      const a = fitPoint(S.kind, [v.x, v.y, v.z]);
+      const b = fitPoint(S.kind, [v.x + nv.x * eps, v.y + nv.y * eps, v.z + nv.z * eps]);
+      v.set(a[0], a[1], a[2]);
+      nv.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+      if (nv.lengthSq() > 1e-14) nv.normalize();
+      else if (N) nv.fromBufferAttribute(N, i);
+    }
     pos.set([v.x, v.y, v.z], k * 3);
     nrm.set([nv.x, nv.y, nv.z], k * 3);
     if (U) uv.set([U.getX(i), U.getY(i)], k * 2);
@@ -455,27 +472,41 @@ function dropLive(F, S, keep = false) {
 /** Is its cloth simulated now (tests, the bench)? */
 export const tackClothLive = (F) => !!F?.tack && LIVE_ON.has(F.tack);
 
-const _m = new THREE.Matrix4(), _v = new THREE.Vector3();
-/** The anchors' posed places on the creature (its bones' last world matrices, brought up to date). */
+const _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _t = new THREE.Matrix4();
+/** A point on a bone of its kind's frame where its bone carries it now (world) into P, or false (no such bone). */
+function posedOn(S, bone, at, P, k = 0) {
+  const B = S.bones.list.find((b) => b.name === bone);
+  if (!B) return false;
+  B.o.updateWorldMatrix(true, false);
+  if (S.kind === 'dog') _m.multiplyMatrices(B.o.matrixWorld, dogFit(bone, S.breed, S.s));
+  else _m.copy(B.o.matrixWorld).multiply(_t.makeTranslation(-(B.bind?.x ?? 0), -(B.bind?.y ?? 0), -(B.bind?.z ?? 0)));
+  _v.set(at[0], at[1], at[2]).applyMatrix4(_m);
+  P[k] = _v.x;
+  P[k + 1] = _v.y;
+  P[k + 2] = _v.z;
+  return true;
+}
+/** The anchors' posed places on the creature (its bones' last world matrices, brought up to date), and its drape's capsules. */
 function publish(F, S, e) {
-  const A = TACK.anchors[S.kind];
+  const A = kindAnchors(S.kind);
   if (!A) return;
   const seats = S.worn.some((t) => ANIMAL_TACK[t.key]?.seats);
   const out = (e.tackPose ??= {});
   for (const [name, a] of Object.entries(A)) {
-    if (name === '_') continue;
-    const B = S.bones.list.find((b) => b.name === a.bone);
-    if (!B) continue;
-    B.o.updateWorldMatrix(true, false);
-    if (S.kind === 'dog') _m.multiplyMatrices(B.o.matrixWorld, dogFit(a.bone, S.breed, S.s));
-    else _m.copy(B.o.matrixWorld).multiply(new THREE.Matrix4().makeTranslation(-(B.bind?.x ?? 0), -(B.bind?.y ?? 0), -(B.bind?.z ?? 0)));
-    _v.set(a.at[0], a.at[1], a.at[2]).applyMatrix4(_m);
+    if (name === '_' || !a?.at) continue;
     const P = (out[name] ??= [0, 0, 0]);
-    P[0] = _v.x;
-    P[1] = _v.y;
-    P[2] = _v.z;
+    if (!posedOn(S, a.bone, a.at, P)) continue;
     // (a seat's anchor, FEAT-480: in its own frame as well, its riders put on it however it has moved since)
     if (seats && e.p) (e.tackLocal ??= {})[name] = toOwn(e, P);
+  }
+  // (its body's proxy for its lines to drape over, while one is drawn: WP-TACK3, sim/animalTack.js drapeOf)
+  if (!e.tackLine) return;
+  const D = kindDrape(S.kind);
+  const Q = (e.tackDrape ??= []);
+  Q.length = D.length;
+  for (let i = 0; i < D.length; i++) {
+    const q = (Q[i] ??= [0, 0, 0, 0, 0, 0]);
+    if (!posedOn(S, D[i].a.bone, D[i].a.at, q, 0) || !posedOn(S, D[i].b.bone, D[i].b.at, q, 3)) Q[i] = null;
   }
 }
 
@@ -508,7 +539,7 @@ export function updateTack(F, e, { rung = 0, dist = 0 } = {}) {
     m.mesh.castShadow = vis && shadow;
   }
   // (only where a line hangs from it, or will: the simulation reads them)
-  if (S.worn.some((t) => t.key === 'leash' || t.key === 'reins' || ANIMAL_TACK[t.key]?.seats)) publish(F, S, e);
+  if (S.worn.some((t) => t.key === 'leash' || t.key === 'reins' || ANIMAL_TACK[t.key]?.seats) || tackOn(e, 'leash')) publish(F, S, e);
 }
 
 const _hw = new THREE.Vector3(), _fw = new THREE.Vector3();

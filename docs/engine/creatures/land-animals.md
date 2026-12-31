@@ -731,10 +731,37 @@ stirrup leathers and irons), a **bridle** with its bit, **reins** and **saddleba
 - **Detail by distance** (animalTack.json `lod`): the close rung draws the full object with its small pieces, nearer
   and far rungs the lod1 level; past each item's `far` m (× its size) it is not drawn; shadows from the close and near
   rungs only. No Graphics switch.
+- **Cattle and goats** (WP-TACK3): cattle wear a collar, a lead, the saddle (a pack saddle: cattle are not ridden),
+  the bridle, the reins and the saddlebags; a goat a collar, a lead and the saddlebags (kit.json `animalTack` kinds,
+  `kitObjects.animalBags`; their 📦 entries' `wears.tack`; a placed *Animal* of these species takes its `kit` and
+  `lead`: animalTack.json `placed`). They wear the horse's objects, each vertex moved once onto their own body
+  (`kinds.<kind>.like`), and a collar of their own, `kit/tack/beast-collar` (made on the horse's neck by
+  scripts/bakeAnimalTack.mjs `beastCollar`, its ring under the throat: `anchors.horse.collarRing`). **The fit is by
+  the species' own body measures** (sim/animalTack.js `fitPoint`, render/animalTack.js): each species' spine chain
+  (its figure's bones hips, body, chest, neck, neck2, head and its muzzle) and its hide's cross-sections along each link
+  (5 stations, 16 angles), measured by rays at its figure's trunk in its bind pose by `node scripts/measureTackFit.mjs`
+  into src/files/rules/animalTackFit.json (generated; animalTack.json `fit` holds its numbers). A point on the horse
+  keeps its link, how far along it and its angle round it; its height over the hide is kept in metres up to `fit.keep`
+  (a strap's gap and thickness) and scaled by the two hides' ratio beyond it (a stirrup's drop) and under the skin (the
+  bit through the mouth). Their anchors (the bit's rings, the collar's ring, the withers) and drape are the horse's
+  fitted the same way (`kindAnchors`, `kindDrape`). Their lead is a lead rope (`lines.leadRope`, `kinds.<kind>.line`)
+  from the collar's ring, held, tied or trailing as a dog's, slipped past `letGo`; led, they walk at their kind's
+  `led` place by the handler (`ledSide`). Another hoofed species is added by a kind entry and a run of the script.
+- **Every dog breed** (WP-TACK3): a breed without its own neck and chest numbers (`kinds.dog.breeds`) is fitted by its
+  build, its kg over its withers cubed against the shepherd's (`kinds.dog.build`: sim/animalTack.js `breedFit`).
+- **The lines draped over the body** (WP-TACK3, animalTack.json `drape`): a lead or the reins no longer pass through
+  the animal. Each creature's line carries its body's proxy, a few capsules of its own (a dog: its back and neck; a
+  horse: its barrel, neck and face; cattle and goats the horse's fitted to them), on `net.capsules`: sim/lines.js
+  `stepNet` pushes every free point out of each, every substep, as it does a man's limbs for cloth. Only the line's own
+  creature's capsules are tested (two or three per line, a line only within `lines.sim.within` m of the eye), so it
+  stays cheap. Where the renderer has drawn the creature, the capsules follow its posed bones (`e.tackDrape`, put on
+  it by render/animalTack.js while a line is drawn); elsewhere they are at its rest pose (sim/animalTack.js
+  `drapeOf`). The head is left out: the bit's rings and the collar's ring are outside every capsule.
 
 **Files:** `src/sim/animalTack.js`, `src/render/animalTack.js`, `src/files/rules/animalTack.json`,
-`scripts/bakeAnimalTack.mjs`, `public/library/tables/kit.json`, `test/animalTack.test.js`,
-`test/animalTackReins.test.js` (the led horse, the rider's hands, the placed dog).
+`src/files/rules/animalTackFit.json`, `scripts/bakeAnimalTack.mjs`, `scripts/measureTackFit.mjs`,
+`public/library/tables/kit.json`, `test/animalTack.test.js`, `test/animalTackReins.test.js` (the led horse, the
+rider's hands, the placed dog), `test/animalTack3.test.js` (cattle, goats, the breeds, the drape).
 **Limits:** see [known limitations](../known-limitations.md#animal-tack-feat-461).
 
 ### A knight's horse cloth (FEAT-465)

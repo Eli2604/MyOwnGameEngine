@@ -382,7 +382,7 @@ export function mountKitSection(el, o) {
     const ck = o.creature?.() ?? null;
     const offer = ck ? tackOffer(ck).filter((t) => t.table === 'tack') : [];
     if (offer.length) {
-      d = group('animalTack', ck === 'dog' ? '🦮 Tack: collar and leash' : '🐴 Tack: saddle, bridle, reins, barding');
+      d = group('animalTack', ck === 'dog' ? '🦮 Tack: collar and leash' : ck === 'horse' ? '🐴 Tack: saddle, bridle, reins, barding' : `🐄 Tack: ${offer.map((t) => t.key).join(', ')}`);
       const on = new Set(G.tack ?? []);
       for (const t of offer) d.append(field(t.label, check(on.has(t.key), (v) => setGear({ tack: v ? [...on, t.key] : [...on].filter((k) => k !== t.key) }), 'tack:' + t.key), ANIMAL_TACK[t.key]?.needs ? 'Drawn with its ' + ANIMAL_TACK[t.key].needs.join(' or ') : ''));
       // (a knight's horse cloth, FEAT-465: the barding or the caparison, one at a time, under the saddle; its colours and device)
@@ -393,9 +393,11 @@ export function mountKitSection(el, o) {
         d.append(field('Its charge', colour(G.clothColour2 ?? TACK.heraldry.default.charge, (v) => setGear({ clothColour2: v }), 'clothColour2')));
         d.append(field('Its device', sel([['auto', 'By its rider'], ...TACK.heraldry.devices.map((k) => [k, k[0].toUpperCase() + k.slice(1)])], G.clothDevice ?? 'auto', (v) => setGear({ clothDevice: v === 'auto' ? undefined : v }), 'clothDevice')));
       }
-      const leads = Object.entries(ANIMAL_LEADS).filter(([k]) => ck === 'dog' || k !== 'hand');
-      d.append(field(ck === 'dog' ? 'Its leash' : 'Its reins', sel(leads.map(([k, L]) => [k, L.label]), G.lead ?? 'auto', (v) => setGear({ lead: v === 'auto' ? undefined : v }), 'lead')));
-      d.append(mk('p', 'hint', ck === 'dog' ? 'Fitted to its breed; its harness is its cloth. The leash in its handler’s hand, tied to a post, or trailing: a line of the world.' : 'Saddled it can be ridden; its saddlebags are its bags. The reins in its rider’s hands, tied to a post, or on its neck.'));
+      // (a beast with a lead on its collar, WP-TACK3: its lead as a dog's, in a hand too)
+      const leash = ck === 'dog' || offer.some((t) => t.key === 'leash');
+      const leads = Object.entries(ANIMAL_LEADS).filter(([k]) => leash || k !== 'hand');
+      d.append(field(ck === 'dog' ? 'Its leash' : leash ? 'Its lead' : 'Its reins', sel(leads.map(([k, L]) => [k, L.label]), G.lead ?? 'auto', (v) => setGear({ lead: v === 'auto' ? undefined : v }), 'lead')));
+      d.append(mk('p', 'hint', ck === 'dog' ? 'Fitted to its breed; its harness is its cloth. The leash in its handler’s hand, tied to a post, or trailing: a line of the world.' : ck === 'horse' ? 'Saddled it can be ridden; its saddlebags are its bags. The reins in its rider’s hands, tied to a post, or on its neck.' : 'The horse’s tack fitted to its own body, and a collar of its own; its saddlebags are its bags. Its lead in its handler’s hand, tied to a post, or trailing, draped over its neck: a line of the world.'));
     }
     root.append(mk('p', 'hint', 'Its cloth, bags and tack are saved with the agent.'));
     }
