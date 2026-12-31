@@ -231,6 +231,11 @@ export function personOf(seed, rules = RULES, o = {}) {
   // everyone who has them; a stream of its own, the rest as before)
   const zones = crowdZones(rng(variant * 668265263 + 4194301), sex, looks.beard, age);
   if (zones) looks.groom = { ...(looks.groom ?? { v: 1 }), zones };
+  // (WP-MOUSTACHE, FEAT-513: a moustache's style (rules.moustache by weight; plain: the old moustache, nothing added); a stream of its own)
+  if (looks.beard === 'moustache' && rules.moustache) {
+    const mo = pick(rng(variant * 2654435761 + 8388593), rules.moustache);
+    if (mo && mo !== 'plain') looks.moustache = mo;
+  }
   return { variant, sex, body, build, looks, life };
 }
 

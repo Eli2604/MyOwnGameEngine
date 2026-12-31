@@ -489,6 +489,8 @@ export function faceTest(env) {
     if (qs.get('quality')) quality(qs.get('quality'));
     if (qs.get('hair')) env.setLook?.('hair', qs.get('hair'));
     if (qs.get('beard')) env.setLook?.('beard', qs.get('beard'));
+    // (WP-MOUSTACHE: &moustache=<style> his moustache a groom of its own)
+    if (qs.get('moustache')) env.setLook?.('moustache', qs.get('moustache'));
     if (n('amount') != null) state.amount = n('amount');
     if (qs.get('expr')) express(qs.get('expr'));
     if (n('focus') != null) gaze({ focus: n('focus'), on: true });

@@ -1238,6 +1238,31 @@ creatures' zones have their own lines under [People](#people).
   in the sheen is WebGL only (the WebGPU skin has no sheen). The head hair, the beard and the brows are not raised by
   the cold. (WP-HAIRCOLD)
 
+## The moustache a groom of its own (FEAT-513, WP-MOUSTACHE)
+
+What it is: [the moustache a groom of its own](people/hair-and-faces.md#the-moustache-a-groom-of-its-own-wp-moustache).
+
+- **The lips are kept clear by their front, not their shape**: a moustache point over the lips' height is held 1.2 mm in
+  front of the most forward lip vertex of its 2.5 mm column and both neighbours (`hairStyles.json moustache.guard`), so a
+  hair over a pursed or smiling mouth may stand a little further off the lip than a strand lying on it would. The first
+  3 mm of each hair (`guard.skip`) are not held (they leave the skin above the lips).
+- **The teeth and the open mouth are kept out by the lips' front**: the guard has no teeth of its own; it holds the hair in
+  front of the lips, the teeth being behind them. A tongue put out past the lips is not a collider.
+- **A full beard without a moustache style keeps its upper lip hair in the beard's guides** (as before): pick a moustache
+  style (Plain is the old short one) to groom the moustache apart.
+- **A hanging moustache (or any moustache style that hangs over the lips) draws the whole beard in 8 steps a card** (the
+  merged geometry has one step count: `face.long.segs`), as a beard with a guide edited does: about 2.2 × the beard's
+  vertices on the close rungs, the same draws.
+- **The painted far look of a moustache with a beard is the beard's**: the shells and the skin's paint far off are the
+  beard region's (8 cm at most); a moustache alone paints its own zone. The far-face bake does not read the cards (as the
+  beard's).
+- **A Fu Manchu's tails swing on the beard's locks** (5 across the chin, binned by x): a tail and a long beard at the same x
+  share a lock. A waxed handlebar does not swing (stiff on the upper lip's skin).
+- **The sculpted head** (never drawn, the hair's scaffold) has no moustache guides.
+
+**Left (FEAT-513)**: the lead's close-up shots of each style (WebGL and WebGPU); a crowd's moustache styles are drawn as their
+beard's by the tier (no class of their own).
+
 ## Models from files (FEAT-200, WP-MODELFILES)
 
 - **A parameter set no scene used has no baked file, and the editor cannot bake one**: the catacombs' (or any model

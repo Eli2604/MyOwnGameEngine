@@ -33,6 +33,8 @@ import { EXPORT_LABEL, exportTitle, exportFile as handOver } from '../ui/project
  * painted zones, the brows: hairCards.js faceGuideArrays), edited the same way: longer (past the painted 8 cm cap a beard
  * hangs as cards over the neck and chest), combed, thicker; Show picks one zone's guides (scalp, beard, brows);
  * lengthenZone(zone, k) every guide of a zone × k (human.html &beardLong=k, &browLong=k), &strandZone=beard the zone shown.
+ * WP-MOUSTACHE (FEAT-513): the moustache a zone of its own (Show › Moustache), edited as the beard; lengthenZone(zone, k, to)
+ * with to (m): every guide of the zone made that long (human.html &moustacheLong=<cm>).
  */
 export function strandEditTab(env) {
   let ov = null, on = false, raf = 0, box = null;
@@ -129,16 +131,16 @@ export function strandEditTab(env) {
     // (WP-BEARDGROOM: one zone's guides shown and picked: the scalp's, the beard's, the brows')
     const Zn = ov.zones(), zs = el('select');
     zs.dataset.id = 'strandZone';
-    for (const [k, label] of [['all', 'All'], ['scalp', 'Scalp'], ['beard', 'Beard'], ['brows', 'Brows']]) if (k === 'all' || Zn[k]) zs.add(new Option(k === 'all' ? label : `${label} (${Zn[k]})`, k, false, (ov.only ?? 'all') === k));
+    for (const [k, label] of [['all', 'All'], ['scalp', 'Scalp'], ['beard', 'Beard'], ['moustache', 'Moustache'], ['brows', 'Brows']]) if (k === 'all' || Zn[k]) zs.add(new Option(k === 'all' ? label : `${label} (${Zn[k]})`, k, false, (ov.only ?? 'all') === k));
     zs.addEventListener('change', () => (ov.setOnly(zs.value), draw()));
-    box.append(el('label', { className: 'sl ag', title: 'Whose guide strands are drawn and picked: the scalp\'s, the beard\'s (its painted zones too: grown longer past the painted 8 cm they hang) or the brows\'' }, el('span', { textContent: 'Show' }), zs));
+    box.append(el('label', { className: 'sl ag', title: 'Whose guide strands are drawn and picked: the scalp\'s, the beard\'s (its painted zones too: grown longer past the painted 8 cm they hang), the moustache\'s (its style\'s shape, kept over the lips) or the brows\'' }, el('span', { textContent: 'Show' }), zs));
     // (WP-HAIRSTRAND2: the mirror switch, as the brushes' symmetry)
     const mir = el('input', { type: 'checkbox', checked: ov.mirror });
     mir.dataset.id = 'strandMirror';
     mir.addEventListener('change', () => (ov.setMirror(mir.checked), draw()));
     box.append(el('label', { className: 'sl ag', title: 'Each edit made on the strands across the middle of his head too (left to right)' }, el('span', { textContent: '⇋ Mirror' }), mir));
     box.append(slider('Clump (mm)', { value: Math.round(ov.radius * 1000), min: R[0] * 1000, max: R[1] * 1000, step: 1, id: 'strandRadius', live: false, commit: true, title: 'The strands whose roots are this near the picked one\'s edited with it (0: the one alone)' }, (v) => (ov.setRadius(v / 1000), draw())));
-    box.append(el('p', { className: 'hint', textContent: I ? `${I.zone === 'scalp' ? 'Strand' : I.zone === 'beard' ? 'Beard strand' : 'Brow strand'} ${I.gi}: ${(I.len * 100).toFixed(1)} cm (× ${I.k.toFixed(2)}), width × ${I.w.toFixed(2)}, ${I.x}; ${I.clump} in its clump${I.mirrored ? ` (+ ${I.mirrored} mirrored)` : ''} · ${ov.edits.length} edited` : `${ov.guides.length} strands · ${ov.edits.length} edited · click one on his head to pick it` }));
+    box.append(el('p', { className: 'hint', textContent: I ? `${I.zone === 'scalp' ? 'Strand' : I.zone === 'beard' ? 'Beard strand' : I.zone === 'moustache' ? 'Moustache strand' : 'Brow strand'} ${I.gi}: ${(I.len * 100).toFixed(1)} cm (× ${I.k.toFixed(2)}), width × ${I.w.toFixed(2)}, ${I.x}; ${I.clump} in its clump${I.mirrored ? ` (+ ${I.mirrored} mirrored)` : ''} · ${ov.edits.length} edited` : `${ov.guides.length} strands · ${ov.edits.length} edited · click one on his head to pick it` }));
     if (!I) return;
     const W = GUIDE_EDIT.width;
     box.append(slider('Thickness ×', { value: I.w, min: W[0], max: W[1], step: 0.05, id: 'strandWidth', live: false, commit: true, show: (v) => v.toFixed(2), title: 'The picked clump\'s cards as much wider (thicker) or narrower' }, (v) => ov.setWidth(v)));
@@ -328,12 +330,13 @@ export function mountStrandPanel({ fig, scene, camera, canvas, bar, agent = null
    * (WP-BEARDGROOM) Every guide of a zone ('beard', 'brows', 'scalp') × k longer: his groom's edits so (one undo step in the
    * overlay when it is open), his hair grown again, kept in the agent bound. → how many guides, 0 none (his hair not made yet).
    */
-  const lengthenZone = (zone, k) => {
+  const lengthenZone = (zone, k, to = 0) => {
     const set = fig.hair?.guideSet?.();
     const G = set?.guides.filter((L) => (guideZone(L) ?? 'scalp') === zone) ?? [];
-    if (!G.length || !(k > 0)) return 0;
+    if (!G.length || !(k > 0 || to > 0)) return 0;
     let E = normalizeGuideEdits(groom()?.guides) ?? [];
-    for (const L of G) E = withGuideEdit(E, L, (e) => ({ ...e, k: (e.k ?? 1) * k }));
+    // (WP-MOUSTACHE: to (m): each guide as long as that, its k from its own grown length)
+    for (const L of G) E = withGuideEdit(E, L, (e) => ({ ...e, k: to > 0 ? to / Math.max(1e-4, L.rawLen ?? L.len / (e.k ?? 1)) : (e.k ?? 1) * k }));
     // (the overlay open: its commit grows his hair again and keeps it, as a drag's end does)
     const ov = tab.overlay;
     if (ov) ov.commit(ov.edits, E);

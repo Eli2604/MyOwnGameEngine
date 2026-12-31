@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { openOverlay } from '../ui/overlay.js';
-import { GroomDoc, GROOM_BRUSHES, GROOM_BRUSH_KEYS, GROOM_FALLOFFS, HUMAN_REGIONS, CREATURE_REGIONS, PATTERNS, HUMAN_CELL, HAIR_STYLES, BEARD_STYLES, normalizeGroom, resolveGroom, rgbHex, hexRGB } from '../sim/groom.js';
+import { GroomDoc, GROOM_BRUSHES, GROOM_BRUSH_KEYS, GROOM_FALLOFFS, HUMAN_REGIONS, CREATURE_REGIONS, PATTERNS, HUMAN_CELL, HAIR_STYLES, BEARD_STYLES, MOUSTACHE_STYLES, normalizeGroom, resolveGroom, rgbHex, hexRGB } from '../sim/groom.js';
 import { setFurWind, FUR_WIND } from '../render/furShade.js';
 import { h as el, slider as rangeRow } from '../ui/dom.js';
 import { dryFur, WET_TEST } from '../sim/headWet.js';
@@ -561,12 +561,14 @@ export function groomTab(env) {
   return api;
 }
 
-/** A man's style bases for the Groom tab: his hairstyle, beard and hair colour (ai/agents.js LOOKS; FEAT-273: on the head). */
+/** A man's style bases for the Groom tab: his hairstyle, beard, moustache and hair colour (ai/agents.js LOOKS; FEAT-273: on the head). */
 // (FEAT-355: fig given: a figure with no looks at all draws no hair (operator/rig.js setLooks(null)), so 'none' is shown, not the
 // 'short' his looks would default to: the face test showed 'short' on a bald soldier)
 export const humanBases = (looks, fig = null) => [
   ['hair', 'Hairstyle', Object.keys(HAIR_STYLES), () => looks().hair ?? (fig && !fig.looks ? 'none' : 'short')],
   ['beard', 'Beard', Object.keys(BEARD_STYLES), () => looks().beard ?? 'clean'],
+  // (WP-MOUSTACHE, FEAT-513: the moustache a groom of its own: alone on a clean face or with a beard; hairStyles.json moustache.styles)
+  ['moustache', 'Moustache', ['none', ...Object.keys(MOUSTACHE_STYLES)], () => looks().moustache ?? 'none'],
   ['hairColour', 'Hair colour', 'colour', () => looks().hairColour ?? '#3a2a1c'],
 ];
 

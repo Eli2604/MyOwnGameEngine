@@ -82,7 +82,8 @@ test('the eyeballs: never painted into, no hair, card, strand or guide rooted on
 });
 
 test('a face zone\'s edits: tagged, kept in their own range (past the painted cap), found only among their zone\'s guides', () => {
-  assert.deepEqual(F.zones, ['beard', 'brows']);
+  // (WP-MOUSTACHE: the moustache a zone of its own)
+  assert.deepEqual(F.zones, ['beard', 'brows', 'moustache']);
   const E = normalizeGuideEdits([
     { at: [0, -0.1, 0.09], z: 'beard', k: 12 },
     { at: [0, -0.1, 0.09], k: 12 },
@@ -166,10 +167,11 @@ test('the face\'s guides: the beard\'s (its painted zones\' too) and the brows\'
     assert.ok(Math.abs(L.r.h[1] - 0.042) < 0.012, 'on the brows\' line');
     assert.ok(Math.abs(L.pts.at(-1)[0]) > Math.abs(L.r.h[0]) - 0.002, 'laid out along the brow');
   }
-  // a moustache: a few, on the upper lip
-  const mo = faceOf(groomOf('moustache')).guides.filter((L) => L.face === 'beard');
-  assert.ok(mo.length >= F.beard.min && mo.length < beard.length, 'fewer');
-  for (const L of mo) assert.ok(L.r.h[1] > -0.07 && L.r.h[1] < -0.03, 'on the upper lip');
+  // a moustache: a few, on the upper lip (WP-MOUSTACHE: its own zone's guides)
+  const mo = faceOf(groomOf('moustache')).guides.filter((L) => L.face === 'moustache');
+  assert.ok(mo.length >= F.moustache.min && mo.length < beard.length, 'fewer');
+  // (more of them since WP-MOUSTACHE: its corners' soft edge rises with the beard's top line there)
+  for (const L of mo) assert.ok(L.r.h[1] > -0.07 && L.r.h[1] < -0.025, 'on the upper lip');
   // a clean face with brows: the brows\' alone
   const clean = faceOf(groomOf('clean'));
   assert.ok(clean.guides.every((L) => L.face === 'brows'));
