@@ -3455,6 +3455,13 @@ export const CHECKS = {
         'Add &stagegpu=webgpu: the same fringe, muzzle and nose (their edges may be a little grainier there).',
         'In the game (or Edit world), walk close to a cat and a horse (within 2 m): their outline\'s fringe lies with their coat; the horse\'s short coat a fine grain, no grid.'],
       answer: 'Does the dog\'s fringe lie with its coat (not like static), its muzzle read as short dense fur, its nose as leather? A cat and a horse close up too? On WebGL and WebGPU?', state: 'waiting' },
+    // ---- human.html's words her or his, and the sleeves' shards at the elbow (WP-HUMANWORDS, round 502)
+    { wp: 'WP-HUMANWORDS', title: 'human.html with a woman speaks of her; no torn shards at the elbows (her vest, the pirate\'s sleeve)', link: '/human.html?head=female&ruler=1&measure=ankle&dist=4',
+      steps: ['Open the link (npm run dev). Top left: **Her face answers:** with the hint "The look her face takes toward whom she faces…"; the Vocal sound\'s hint "Plays a sound in her voice…"; Focus on\'s tooltip "The part of her…". The right pane: the speech panel\'s **💾 Keep with her**, the 👁 eyes tab\'s Sight hint "How well she sees", the 🧍 body tab\'s clothes tooltip "What she wears". No he, his or him anywhere on the page.',
+        'Head: 🙂 One size fits all (or 👨 Male): every word back to his (His face answers, Keep with him). Head: 👩 Female again: hers again.',
+        'Look at her chest and her arms (zoom in, turn the view): no dark ragged hole or shards in her brown vest beside her bust or at her elbows; the white sleeves whole at the elbow.',
+        'Open /human.html?quality=high&head=ict&dist=2.6&outfit=pirate&pitch=-5&hands=rest: the pirate\'s right sleeve (on the left of the view) whole at the elbow, no pale or dark shards; the left the same.'],
+      answer: 'Is every word on the page hers with the woman and his with the man? Are her vest and both pirate sleeves whole at the elbows?', state: 'waiting' },
   ],
   'FEAT-447': [
     { wp: 'WP-GROUPSUX', title: 'Add members by the list and in the right-click menu; Formation and Home area folding in the right pane', link: '/?mode=groups',
