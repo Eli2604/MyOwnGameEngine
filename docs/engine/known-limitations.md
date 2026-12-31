@@ -1675,9 +1675,10 @@ The field: [A corn field](world/terrain-and-vegetation.md#a-corn-field). Numbers
   zone's water (a world's edge, `minOut` m at least, straight in when its line leaves the zone soon); a straight way
   in is tested for water depth at 5 m steps, not for rocks between them or other boats. Otherwise you start on the quay
   and `w.aboard.why` says why. (world/transport/routes/ferryArrival.js, src/files/rules/ferryStart.json)
-- **The deck is boxes**: the walk body is the deck floor, four rails and the deckhouse sized by the rig's `deck.*`
-  tuning, not the ferry model's own surfaces; stairs, the wheelhouse inside and the gangway are not walkable.
-  (ferryAfloat.js deckBoxes)
+- **The deck is boxes**: the walk body is its decks, saloons, stairs and benches as boxes of the plan's numbers
+  (src/files/rules/ferryAboard.json `plan`, kept by hand with the ferry model's authoring numbers), not the model's own
+  surfaces; the rails are in the walk body but not drawn on the model; the saloons and the wheelhouse inside and the
+  gangway are not walkable. (ferryAfloat.js deckBoxes, ferryPlan.js planBoxes)
 - **The story's memory of other zones lasts one run**: what a zone's world showed (a group down, an agent's feeling) is
   remembered from when you were last there (or a running neighbour showed it) and is not saved with the scene; a zone
   never visited reads as nothing. The optional `worlds()` hook (other running zones' worlds) is not wired in main.js:
@@ -1765,3 +1766,28 @@ The field: [A corn field](world/terrain-and-vegetation.md#a-corn-field). Numbers
   cadence. The maps drawn in node are not measured. (scripts/fpsLog.mjs, tools/personFromPicture.js fps)
 - **Without a browser the numbers are made up** (`mock`: stable for each step, so the comparison's code runs; they say
   nothing of the engine).
+
+## The 40 m ferry's people, voxels and look-out (FEAT-250, WP-FERRY2)
+
+[transport.md](world/transport.md#its-users-the-railway-the-voyages-the-citys-bus), src/world/transport/routes/ferryPlan.js,
+ferryPeople.js, ferryVoxels.js, ferryAvoid.js; numbers in src/files/rules/ferryAboard.json:
+
+- **Only its open decks have people**: the saloons and the wheelhouse are closed boxes behind dark glass; the riders
+  in them are counted, not drawn or walked, and nobody goes in or out of a saloon but at its doors (they appear and
+  vanish there). The upper deck forward of the upper saloon is out of reach (its side decks are blocked by the
+  liferafts): nobody walks there. Its master is not drawn.
+- **The deck plan is kept by hand with the model**: the decks, saloons, stairs and benches are the plan's numbers,
+  copied from tools/authoring/makeTransitFiles.mjs's ferry; the stairs, the benches and the rails are in the walk
+  body and the nav but not drawn on the model (it has none). A changed ferry model needs its plan changed too.
+- **People walk through each other**: each keeps to the nav's clear ways and takes a seat or a rail spot nobody else
+  has, but two walkers on crossing ways do not step aside. They do not react to a fire on the deck, to the ferry
+  heeling hard or to shots (a person shot is dead where he fell and is carried with the deck).
+- **Its voxels are hidden and near only**: within `voxels.near` m of the eye; the drawn ferry is the library's mesh,
+  so a hole burnt or shot in it is not cut out of the drawing (its fire and smoke are drawn where they burn). Out
+  past the ring the fire stops (its voxels are taken out of the grid; what burnt away is remembered and gone again
+  when they come back, the holes it had in its hull stay). A 40 m ferry at a 0.25 m grid is about 24 000 voxels,
+  restamped while it moves or rolls; two ferries near the eye together are twice that. The rails and the stairs are
+  not voxels.
+- **The look-out is between ferries only**: other boats, the voyages' launches, the frigate and the ships at their
+  berths are not seen; near a berth (`avoid.berth` m) the ferries do not give way, and the give way is a fixed turn
+  added to the master's mark (no plan round several others at once: the nearest danger leads).

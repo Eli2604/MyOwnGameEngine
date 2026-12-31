@@ -19,13 +19,20 @@
  *    place and heading the ferry's (what the boards, the time pane's follow and render/transit.js read);
  *  - out of the place's water (`afloat.edge` m inside its edge), or the clock run faster than the simulation (the time
  *    pane's 10× and on: over `afloat.rate`), the service's arithmetic as before; back in, afloat where that has it.
- * Its people are in the wheelhouse (a master at the helm: not drawn, not walked). No voxels: its hull is drawn by
- * render/transit.js (the library's ferry, ships/ships/ferry) in the float's pose (render/floats.js leaves a float
- * with `drawnBy` to it).
- * Its deck is a walk body (sim/walkBodies.js, WP-FALKLANDS2): the main deck, its rails and its deckhouse as boxes of the
- * rig's `deck.*` numbers, in the float's pose each step (heave, roll and pitch: its R), `moving` so you ride on it
- * (player/trainRide.js) and walk about on it; taken off with the float. A vehicle the ferry start put on its last leg
- * (`arriving`: ferryArrival.js, service.js arriveAt) comes straight in to its berth, not off a berth it never lay at.
+ * Its master is in the wheelhouse (at the helm: not drawn). It is drawn by render/transit.js (the library's ferry,
+ * ships/ships/ferry) in the float's pose (render/floats.js leaves a float with `drawnBy` to it). WP-FERRY2:
+ *  - its people (ferryPeople.js): its deckhands and a share of its riders out on its open decks, sitting on its
+ *    benches, at its rails, strolling and up and down its stairs on its deck nav (ferryPlan.js), riding with it;
+ *    people of the world near the eye;
+ *  - its voxels near the eye (ferryVoxels.js): its hull, decks, saloons and benches, its float's own (they burn, are
+ *    shot through, the sea comes in where its hull is holed);
+ *  - its look-out (ferryAvoid.js): another ferry under way on a collision course, the give way of the collision
+ *    regulations (the turn added to its mark's bearing, its speed cut); its master's helm law helmFor.
+ * Its decks are a walk body (sim/walkBodies.js, WP-FALKLANDS2): its decks as drawn (ferryPlan.js planBoxes: floors, the
+ * saloons, the rails the rig's `deck.*` high, the stairs, the benches), in the float's pose each step (heave, roll and
+ * pitch: its R), `moving` so you ride on it (player/trainRide.js) and walk about on it; taken off with the float. A
+ * vehicle the ferry start put on its last leg (`arriving`: ferryArrival.js, service.js arriveAt) comes straight in to
+ * its berth, not off a berth it never lay at.
  *
  *   ferryAfloat()                the rig's numbers: { length, width, height, draught, cruise, …, afloat: {…}, fleet: {…} }
  *   ferrySpec()                  the float spec (sim/buoyancy.js bodyFromSpec): { hull, loads, windage, keelY }
@@ -36,19 +43,24 @@
  *   sAlongLine(line, x, z)       the way along a polyline (routes.js polyline's) of the point of it nearest (x, z)
  *   stepFerries(sim, T, by, dt)  each step after the service's (service.js stepTransit): the ferries afloat
  *   dropFerry(T, id), ferryDeck(T, id)   a ferry's float taken off the water; its deck (walk body) or null
- *   deckBoxes(F)                 its deck's walk boxes in its hull's frame (x forward, y up from the keel, z to port): { boxes, start }
+ *   deckBoxes(F)                 its decks' walk boxes in its hull's frame (x forward, y up from the keel, z to port): { boxes, start }
+ *   ferryFloat(F, v, x, z, yaw, level)   a ferry's float (sim/buoyancy.js initFloat puts it on the water)
  */
 import { tuned } from '../../../rig/rigTuning.js';
 import { bodyFromSpec, hydro, initFloat, G as GRAV } from '../../../sim/buoyancy.js';
 import { boardSeat, row, castOff, startMotor, stopMotor, underPower } from '../../../sim/boats.js';
 import { MATERIALS } from '../../../sim/materials.js';
 import { polyline, pointAt } from './routes.js';
+import { ABOARD, planBoxes } from './ferryPlan.js';
+import { makeAboard, stepAboard, dropAboard } from './ferryPeople.js';
+import { ferryVoxelsWanted, putFerryVoxels, dropFerryVoxels } from './ferryVoxels.js';
+import { keepClear, helmFor } from './ferryAvoid.js';
 
 const BASE = { length: 40, width: 10, height: 12.6, draught: 1.8, cruise: 5 };
 const AFLOAT = { depth: 4.2, run: 0.5, kg: 3, motorPower: 1500, speed: 6, brake: 0.06, slow: 0.7, lookahead: 40, lead: 25, intercept: 8, turnSpeed: 0.3, turnPull: 0.35, round: 100, approach: 90, dock: 12, fender: 2, clear: 8, held: 20, quay: 40, warp: 0.1, helm: 1.6, damp: 3, keel: 0.025, throttle: 0.8, edge: 30, rate: 1.5 };
 const FLEET = { thereAndBack: 2, loop: 1 };
 const LAUNCH = { places: 12 };
-const DECK = { aft: 1, fore: 0.7, inset: 0.6, thick: 0.4, rail: 1.1, railT: 0.12, houseAft: -2, houseFore: 11, houseW: 6.5, houseH: 3, startX: -13, startZ: 0 };
+const DECK = { thick: 0.4, rail: 1.1, railT: 0.12, startX: -18, startZ: 0 };
 
 let RIG = null;
 /** The ferry's numbers (its rig file's, kept live: the Rig workbench's edit, rigTuning.js retune, reaches them). */
@@ -65,24 +77,15 @@ export function ferryAfloat() {
 }
 
 /**
- * Its deck's walk boxes in its hull's frame (x forward from amidships, y up from the keel, z across): the main deck
- * (afloat.depth its top), a rail round it, the deckhouse; and where you stand coming in aboard. → { boxes, start: [x, y, z] }.
+ * Its decks' walk boxes in its hull's frame (x forward from amidships, y up from the keel, z across): its decks as drawn
+ * (src/files/rules/ferryAboard.json plan, ferryPlan.js planBoxes: the main deck, the saloons on it, the upper deck on
+ * the main saloon's roof, the wheelhouse, the rails round the open decks the rig's deck.rail high, the stairs between
+ * the decks, the benches); and where you stand coming in aboard, on the open deck aft. → { boxes, start: [x, y, z] }.
  */
 export function deckBoxes(F = ferryAfloat()) {
-  const D = F.deck ?? DECK, top = F.afloat.depth;
-  const x0 = -F.length / 2 + D.aft, x1 = (F.length / 2) * D.fore, hw = F.width / 2 - D.inset, t = D.railT, up = top + D.rail;
-  const box = (min, max, kind) => ({ min, max, kind });
-  return {
-    boxes: [
-      box([x0, top - D.thick, -hw], [x1, top, hw], 'floor'),
-      box([x0, top, hw - t], [x1, up, hw], 'wall'),
-      box([x0, top, -hw], [x1, up, -hw + t], 'wall'),
-      box([x0, top, -hw], [x0 + t, up, hw], 'wall'),
-      box([x1 - t, top, -hw], [x1, up, hw], 'wall'),
-      box([D.houseAft, top, -D.houseW / 2], [D.houseFore, top + D.houseH, D.houseW / 2], 'wall'),
-    ],
-    start: [Math.max(x0 + 1, Math.min(x1 - 1, D.startX)), top, Math.max(-hw + 0.8, Math.min(hw - 0.8, D.startZ))],
-  };
+  const D = F.deck ?? DECK;
+  const top = ABOARD.plan.decks.main.y;
+  return { boxes: planBoxes(D), start: [D.startX ?? ABOARD.plan.start[0], top, D.startZ ?? ABOARD.plan.start[1]] };
 }
 
 /** A ferry's deck where it is: the float's frame (its keel amidships) and its whole rotation (sim/walkBodies.js R). */
@@ -209,8 +212,8 @@ export function quayBerth(w, st, F = ferryAfloat()) {
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v, a = -1, b = 1) => (v < a ? a : v > b ? b : v);
 
-/** The float of a ferry (no voxels: drawn by render/transit.js), at (x, z) on the water at `level`, its bow along yaw. */
-function ferryFloat(F, v, x, z, yaw, level) {
+/** The float of a ferry (drawn by render/transit.js; its voxels put on near the eye: ferryVoxels.js), at (x, z) on the water at `level`, its bow along yaw. */
+export function ferryFloat(F, v, x, z, yaw, level) {
   const spec = ferrySpec(F);
   const A = F.afloat;
   return {
@@ -237,9 +240,18 @@ function stateOf(sim, T) {
   return S;
 }
 
+/** A ferry's voxels' owner number (one a ferry of this place, down from the rules' voxels.owner). */
+function ownerOf(S, B) {
+  S.owners ??= new Map();
+  if (!S.owners.has(B.id)) S.owners.set(B.id, ABOARD.voxels.owner - S.owners.size);
+  return S.owners.get(B.id);
+}
+
 function dropBoat(S, B) {
   const w = S.w;
-  // (its deck taken off the walk bodies with it)
+  // (its people off the world, its voxels out of the grid, its deck off the walk bodies with it)
+  dropAboard(w, B.aboard);
+  dropFerryVoxels(w, B.f);
   if (B.deck && w.walkBodies) w.walkBodies = w.walkBodies.filter((q) => q !== B.deck);
   const i = w.floats?.indexOf(B.f) ?? -1;
   if (i >= 0) {
@@ -347,7 +359,7 @@ function putBoat(sim, S, v, F) {
     b.vx = Math.cos(yaw) * (v.v ?? 0);
     b.vz = -Math.sin(yaw) * (v.v ?? 0);
   }
-  const B = { id: v.id, v, f, leg: null, way: null, docked: false };
+  const B = { id: v.id, v, f, leg: null, way: null, docked: false, aboard: makeAboard(v.id, v.name), lost: null };
   // (its deck to walk on, riding with it: deckBoxes, moveDeck)
   const D = deckBoxes(F);
   B.deck = { boxes: D.boxes, start: D.start, origin: [x, level, z], yaw, moving: true, ferry: v.id, label: v.name };
@@ -402,6 +414,12 @@ export function stepFerries(sim, T, by, dt) {
     }
     const pose = f.body.pose;
     moveDeck(B);
+    // (near the eye: its voxels in the grid; its people on its decks, drawn by the eye's distance)
+    const eye = w.eye ?? sim.ai?.player?.p ?? null;
+    const wantV = ferryVoxelsWanted(w, f, eye);
+    if (wantV && !f.mb) putFerryVoxels(w, f, F, ownerOf(S, B), B.lost);
+    else if (!wantV && f.mb) B.lost = dropFerryVoxels(w, f);
+    stepAboard(sim, B.aboard, f, v, { docked: !!v.afloat?.docked, dt, eye });
     v.x = pose.p[0];
     v.z = pose.p[2];
     v.heading = -f.body.yaw;
@@ -478,13 +496,27 @@ function steer(S, B, v, F, still, dt, svc) {
     const top = svc.t + rest / F.cruise > due ? A.speed : F.cruise;
     // (as it could stop at its brake by the time it is `dock` m off the berth: there at its `slow` speed)
     // (off its mark, slower: at most `turnSpeed` of it turning round, so it turns tighter)
-    const vt = still ? 0 : Math.min(top, A.slow + Math.sqrt(2 * A.brake * Math.max(0, dEnd - A.dock))) * Math.max(A.turnSpeed, Math.cos(a));
-    let pull = clamp(A.throttle * (vt - us));
-    // (turning hard: its engines at least at `turnPull`, their wash on the rudder, unless it goes too fast)
-    if (!still && Math.abs(a) > Math.PI / 4 && us < vt + A.slow) pull = Math.max(pull, A.turnPull);
-    // (its rate of turn to port, b.wy > 0, eases a helm to starboard: it does not swing past its mark)
-    const turn = clamp(A.helm * (a + A.damp * (b.wy ?? 0)));
-    row(f, pull, turn);
+    let vt = still ? 0 : Math.min(top, A.slow + Math.sqrt(2 * A.brake * Math.max(0, dEnd - A.dock))) * Math.max(A.turnSpeed, Math.cos(a));
+    // (the other ferries under way: its look-out, the give way (ferryAvoid.js); not by its berth, nor theirs)
+    B.dEnd = dEnd;
+    const AV = ABOARD.avoid;
+    B.avoid = null;
+    if (!still && dEnd > AV.berth) {
+      const others = [];
+      for (const O of S.boats.values()) {
+        const ob = O.f?.body;
+        if (O === B || !ob || O.docked || !O.leg || O.way?.off || (O.dEnd ?? Infinity) <= AV.berth) continue;
+        others.push({ id: O.id, x: ob.X, z: ob.Z, vx: ob.vx, vz: ob.vz, yaw: ob.yaw });
+      }
+      if (others.length) {
+        const k = keepClear({ id: B.id, x: b.X, z: b.Z, vx: b.vx, vz: b.vz, yaw: b.yaw }, others, AV, B.giving);
+        B.giving = k.with ? k : null;
+        a += k.turn;
+        vt *= k.slow;
+        B.avoid = B.giving;
+      } else B.giving = null;
+    }
+    helmFor(f, a, vt, A, still);
     // (held up near its berth, against the quay or another's side, for a while: its lines thrown there)
     const St = (B.stuck ??= { t: svc.t, x: b.X, z: b.Z });
     if (Math.hypot(b.X - St.x, b.Z - St.z) > 2 || still) Object.assign(St, { t: svc.t, x: b.X, z: b.Z });

@@ -296,6 +296,19 @@ boat drawn off stage, a few visibility flags per camp.
 Tests: test/voyages.test.js, test/voyageTalk.test.js (orders on a bare service; the story runner's hook;
 told to sail, the crew at the tavern leave long before their 300 s stay is out).
 
+## The 40 m ferry's people, voxels and look-out (FEAT-250, WP-FERRY2)
+
+The ferry lines' 40 m ferry (src/world/transport/routes/ferryAfloat.js) carries people as the frigate does, in its
+own frame on its decks, but by a deck nav of its decks as drawn rather than lanes of a crew (ferryPlan.js
+`deckNav`, ferryPeople.js): two deckhands (their rounds under way, at the lines at a berth) and a share of its riders
+on its open decks, sitting on its benches, at its rails, strolling and up and down its stairs, coming out of and going
+back into its saloons at a berth; people of the world near the eye (the city's crowd records, tilted with its deck
+near), stand-ins farther, none far off. Near the eye its hull, decks, saloons and benches are voxels as a boat's
+planking is (ferryVoxels.js: a moving body; they burn, are shot through, its hull floods where holed), and two ferries
+under way give way to each other by the collision regulations (ferryAvoid.js). The whole of it:
+[transport.md](../world/transport.md#its-users-the-railway-the-voyages-the-citys-bus); its numbers
+src/files/rules/ferryAboard.json; test/ferryAboard.test.js.
+
 ## The shipyard: a damaged ship mended
 
 (src/world/transport/sea/shipyard.js) At the docks where the frigate lies ([the docks](../world/fantasy-world.md#the-docks-and-the-shipyard):

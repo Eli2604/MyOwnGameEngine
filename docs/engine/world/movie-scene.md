@@ -91,7 +91,8 @@ moved to dry land within `dryWithin` m of that stop in its zone (that zone the s
 src/files/rules/ferryStart.json) makes a trip for one of the line's ferries that comes in there in about `secs` s,
 put afloat on this place's water: along its line's own last leg when that stays inside the world's edge for `minOut` m,
 else straight in from the longest clear run of `headings` ways round the berth over `depth` m of water. Its deck is a
-walk body (ferryAfloat.js `deckBoxes`: the deck floor, its rails and the deckhouse, the rig's `deck.*` tuning in
+walk body (ferryAfloat.js `deckBoxes`: its decks as drawn, src/files/rules/ferryAboard.json `plan` (WP-FERRY2): the
+main deck, the saloons, the upper deck and the stairs up to it, the benches, its rails the rig's `deck.*` in
 transit.rig.json); once it is afloat you stand on the open deck aft facing the bow, riding with it to the quay
 (player/trainRide.js `boardStart`). No stop, no clear water, or the ferry not afloat in `giveUpAfter` s: you start on
 the quay, and `w.aboard.why` says why.
