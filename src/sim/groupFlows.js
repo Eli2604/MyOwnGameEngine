@@ -16,7 +16,11 @@
  *
  * The code's moments are told to the graph (the tell): 'start'; 'alarm' and 'calm' (the first of them alerted, none
  * any more: cue triggers and events { type: 'contact' }, { type: 'calm' }); { type: 'memberDown' } (one of them dead);
- * { type: 'retreat' } (its squad falling back). Its effects: a call ('groupTold') and an emit into world.events, a
+ * { type: 'retreat' } (its squad falling back); the drills' moments (WP-GROUPGRAPH3, as the arena tells them, ai/groupBehaviour.js):
+ * { type: 'inCover' } (its squad's men at the covers the squad AI found them), { type: 'doorBreached', door, p } (the squad's
+ * room breach, ai/tactics.js, sending its men in; a breach act's room reached without one: bang false), { type: 'groupArrived',
+ * at } (a move's point reached, or a breach act's room): pushed into world.events with the group's name and read by its own
+ * graph only (another group's moments are not its own). Its effects: a call ('groupTold') and an emit into world.events, a
  * noise into world.noises, { type: 'groupStage', group, from, to } on a stage change, an order's men marked (task).
  *
  * The scene's copies set to drive the city (the prop's drives, drivesFlow) are handed to the host when the world is
@@ -33,6 +37,8 @@ import { fireNear } from './fear.js';
 import { scare } from './animals.js';
 
 const P = RULES.play;
+const M = P.moments;
+const MOMENTS = new Set(M.types);
 const ORDER_PRIORITY = RULES.flow.orderPriority;
 
 const alive = (q) => q && !q.dead && (q.health == null || q.health > 0);
@@ -41,10 +47,15 @@ const hd = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 /** The groups running their graphs in world w. */
 export const groupFlowsOf = (w) => w?.groupFlows ?? [];
 
+/** Each member's group name as first seen (WP-GROUPGRAPH3; not on the member: its own fields left as they are). */
+const GROUP_OF = new WeakMap();
+
 /** The members of a group by its name: its men, dogs and animals. */
 function membersOf(w, name) {
+  // (a squad's man moved as one with his team has that move in e.group (ai/tactics.js): his group's name kept aside)
+  const mine = (q) => (q.group === name ? (GROUP_OF.set(q, name), true) : GROUP_OF.get(q) === name);
   return {
-    men: (w.enemies ?? []).filter((e) => e.group === name),
+    men: (w.enemies ?? []).filter(mine),
     dogs: (w.dogs ?? []).filter((d) => d.group === name),
     animals: (w.animals ?? []).filter((a) => a.group === name),
   };
@@ -86,6 +97,10 @@ function scan(sim) {
         retreating: false,
         dead: 0,
         key: null,
+        // (WP-GROUPGRAPH3: the moments told: the directive they were told under, in cover, the squads' breaches seen)
+        told: { key: null },
+        inCover: false,
+        breachN: {},
         ctx: null,
         ...membersOf(w, c.group),
       });
@@ -158,10 +173,20 @@ function newEvents(w, g) {
     from = k >= 0 ? k + 1 : E.findIndex((ev) => (ev.time ?? 0) >= g.noiseT);
     if (from < 0) from = E.length;
   }
-  const out = E.slice(from);
+  // (the drills' moments of another group are not this one's)
+  const out = E.slice(from).filter((ev) => !(MOMENTS.has(ev?.type) && ev.group != null && ev.group !== g.name));
   g.evN = E.length;
   g.evRef = E[E.length - 1] ?? null;
   return out;
+}
+
+/** The threat the squads of the group's men know (their squad AI's, ai/squad.js sq.threat), or null. */
+function squadThreat(sim, g) {
+  for (const e of g.men) {
+    const T = e.squad && alive(e) ? sim.squadMap?.get(e.unit ?? 'Alpha')?.threat : null;
+    if (Array.isArray(T)) return T;
+  }
+  return null;
 }
 
 /** The graph's context in the world (ai/groupFlow.js stepFlow's ctx), and what the code tells it this step. */
@@ -169,7 +194,8 @@ function contextOf(sim, g, H, tells) {
   const w = sim.world;
   const { all, C } = present(g);
   const things = thingsNear(sim, g, C, H);
-  const threat = things.find((q) => q.kind === 'threat')?.p ?? g.men.find((e) => e.threat)?.threat ?? null;
+  // (WP-GROUPGRAPH3: else the threat its squad knows, so a cover act of a squad has something to take cover from)
+  const threat = things.find((q) => q.kind === 'threat')?.p ?? g.men.find((e) => e.threat)?.threat ?? squadThreat(sim, g) ?? null;
   const noises = (w.noises ?? []).filter((n) => (n.time ?? 0) > g.noiseT && n.p);
   const events = [...newEvents(w, g), ...tells];
   const moments = [];
@@ -228,15 +254,17 @@ function directiveAt(D, C) {
   if (D.kind === 'attack') return { kind: 'attack', at: at(D.at) };
   if (D.kind === 'flee') return { kind: 'flee', from: at(D.from), to: D.to };
   // (WP-GROUPGRAPH1: the drills. Take cover: a squad's own AI takes it (ai/tactics.js, under fire), the others hold where
-  // they are; breach a door: to its point when the act gives one (the squad's own room breach on its way in), else its own)
+  // they are; breach a door (WP-GROUPGRAPH3): a squad into the room, its own room breach on the way in (ai/groupFlowPlay.js);
+  // the others to its point when the act gives one, else their own)
   if (D.kind === 'cover') return { kind: 'cover', from: at(D.from) };
-  if (D.kind === 'breach') return D.at ? { kind: 'move', to: at(D.at), run: true } : { kind: 'behave' };
+  if (D.kind === 'breach') return { kind: 'breach', door: D.door ?? 'nearest', at: at(D.at) };
   return { kind: D.kind };
 }
 const keyOf = (D) => {
-  // (a flee's to is a distance, a move's a point)
-  const r = (v) => (Array.isArray(v) ? v.map((x) => Math.round(x / P.arrive)).join(',') : Number.isFinite(v) ? String(Math.round(v / P.arrive)) : '');
-  return `${D.kind}:${r(D.to)}:${r(D.at)}:${r(D.from)}:${D.run ? 1 : 0}`;
+  // (a flee's to is a distance, a move's a point: on the ground, its x and z (WP-GROUPGRAPH3: the group's height changing,
+  // up a stair, is not a new directive))
+  const r = (v) => (Array.isArray(v) ? (v.length === 3 ? [v[0], v[2]] : v).map((x) => Math.round(x / P.arrive)).join(',') : Number.isFinite(v) ? String(Math.round(v / P.arrive)) : '');
+  return `${D.kind}:${r(D.to)}:${r(D.at)}:${r(D.from)}:${D.run ? 1 : 0}${D.door ? `:${D.door}` : ''}`;
 };
 /** A point `to` m from `from` away through p (on the ground at p's height). */
 function awayFrom(p, from, to) {
@@ -261,10 +289,13 @@ function drive(sim, g, D, C, H) {
     if (g.key !== keyOf(D)) H.squad(sq, D.kind === 'cover' ? { kind: 'behave' } : D.kind === 'flee' ? { ...D, rally: D.from ? awayFrom(C, D.from, D.to ?? RULES.flow.fleeTo) : null } : D, g);
   }
   if (g.key === keyOf(D)) return;
+  const key = keyOf(D);
+  // (the others' breach: to its point, else their own)
+  if (D.kind === 'breach') D = D.at ? { kind: 'move', to: D.at, run: true } : { kind: 'behave' };
   // (WP-GROUPGRAPH2: its own behaviour as the first thing it is given: nothing to give back (their homes, legs and goals
   // are their own already), so a group whose graph only runs its own behaviour moves exactly as it did without one)
   if (g.key == null && D.kind === 'behave') {
-    if (ok) g.key = keyOf(D);
+    if (ok) g.key = key;
     return;
   }
   // (its men on a patrol: the guard AI's legs)
@@ -295,7 +326,63 @@ function drive(sim, g, D, C, H) {
       if (Hd) Hd.goalT = -1;
     }
   }
-  if (ok) g.key = keyOf(D);
+  if (ok) g.key = key;
+}
+
+/**
+ * The drills' moments in Play (WP-GROUPGRAPH3), told into world.events with the group's name before its graph's step reads
+ * them (src/files/rules/groupFlow.json play.moments): inCover, doorBreached, groupArrived, as the arena tells them. D: the
+ * directive the group was under (the world's terms, directiveAt); each told once under it (inCover again once out of cover).
+ */
+function moments(sim, g, D, C, all) {
+  const w = sim.world;
+  const now = w.time ?? 0;
+  const tell = (ev) => (w.events ??= []).push({ ...ev, group: g.name, pos: C.slice(), time: now });
+  // (the directive as its graph gave it, [x, z]: the group's height changing is not a new one)
+  const key = g.Dkey ?? null;
+  if (g.told.key !== key) g.told = { key };
+  const men = g.men.filter((e) => e.squad && !e.guard && e.squad !== 'UAV' && alive(e));
+  // (in cover: the covers the squad AI found them, a cover cell or higher ground, reached by coverShare of them and by
+  // every man it sent to one (bounding overwatch: one team moves to cover while the other covers it))
+  if (men.length) {
+    const at = (e) => (e.coverCell >= 0 || e.highGround) && e.cover && e.arrived && !e.path && hd(e.p, e.cover) <= M.coverNear;
+    const sent = (e) => (e.coverCell >= 0 || e.highGround) && e.cover;
+    const inCover = men.filter(at).length >= Math.max(1, Math.ceil(men.length * M.coverShare - 1e-9)) && men.every((e) => !sent(e) || at(e));
+    if (inCover && !g.inCover) tell({ type: 'inCover', men: men.filter(at).length, ...(D?.from ? { from: D.from.slice() } : {}) });
+    g.inCover = inCover;
+  }
+  // (the squads' room breaches: one that sent any of its men in)
+  let breachedNow = false;
+  for (const u of new Set(men.map((e) => e.unit ?? 'Alpha'))) {
+    const sq = sim.squadMap?.get(u);
+    const B = sq?.breached;
+    const seen = g.breachN[u];
+    g.breachN[u] = B?.n ?? 0;
+    if (seen == null || !B || B.n === seen || !B.men?.some((m) => g.men.includes(m))) continue;
+    tell({ type: 'doorBreached', door: B.room ?? null, p: B.door?.slice() ?? null, bang: true });
+    g.told.breached = breachedNow = true;
+  }
+  if (!D || g.told.arrived) return;
+  // (arrived: a move's point; a breach act's room (the squad's), else its point)
+  const near = (p) => p && (hd(C, p) <= M.arrived || all.some((m) => hd(m.p, p) <= M.arrivedNear));
+  if (D.kind === 'move' && near(D.to)) {
+    g.told.arrived = true;
+    return void tell({ type: 'groupArrived', at: D.to.slice() });
+  }
+  if (D.kind !== 'breach') return;
+  const sqs = [...new Set(men.map((e) => e.unit ?? 'Alpha'))].map((u) => sim.squadMap?.get(u)).filter((sq) => sq?.flowBreach?.group === g.name);
+  const B = sqs.find((sq) => sq.flowBreach.arrived)?.flowBreach;
+  if (B || (!sqs.length && D.at && near(D.at))) {
+    // (in without a bang: a team that has not drilled the breach, no one to throw it, or the room open: the door told passed)
+    // (then groupArrived on the graph's next step: a link waiting on it from the stage doorBreached leads to sees it)
+    if (!g.told.breached) {
+      g.told.breached = true;
+      return void tell({ type: 'doorBreached', door: B?.room ?? null, p: null, bang: false });
+    }
+    if (breachedNow) return;
+    g.told.arrived = true;
+    tell({ type: 'groupArrived', at: (B?.at ?? D.at).slice() });
+  }
 }
 
 /**
@@ -340,6 +427,9 @@ export function stepGroupFlows(sim, dt) {
     const retreating = g.men.some((e) => e.squad && sim.squadMap?.get(e.unit ?? 'Alpha')?.retreating);
     if (retreating && !g.retreating) tells.push({ type: 'retreat', group: g.name });
     g.retreating = retreating;
+    // (the drills' moments under the directive it was given, told before its step reads the world's events)
+    const here = present(g);
+    if (here.all.length && g.key != null) moments(sim, g, g.D ?? null, here.C, here.all);
     const { all, C, ctx } = contextOf(sim, g, H, tells);
     if (!all.length) continue;
     g.ctx = ctx;
@@ -349,6 +439,8 @@ export function stepGroupFlows(sim, dt) {
     g.started = true;
     g.noiseT = w.time ?? 0;
     applyEffects(sim, g, out, C);
-    drive(sim, g, directiveAt(g.run.directive, C), C, H);
+    g.D = directiveAt(g.run.directive, C);
+    g.Dkey = JSON.stringify(g.run.directive ?? null);
+    drive(sim, g, g.D, C, H);
   }
 }
