@@ -124,6 +124,27 @@ Version 1:
   without it); the [movie scene](../world/movie-scene.md#playing-it-the-scenes-start-story) writes it.
 - A **variant** has `base` (another file's id) and `at` (`zone`, `weather`, `view`, `walkStart`) instead of `scene`:
   the old scenario keys that are now a place of a world (`temple`: the Fantasy world, starting at the temple).
+- A **world on another** (FEAT-493, WP-VARIANTPLACES) has `base` and `patch` (and `at` when it starts at a place of its
+  base): its differences from its base, the places, objects and settings it adds, takes away or changes, instead of a
+  copy of its base's file. The intro is the Fantasy world with Wreck Point and its film (`base: "fantasy"`, 63 kB for the
+  copy's 264 kB), heliBattle the carrier world with its helicopters (`carrier`, 8 kB for 48 kB), the region the Port
+  city's two cities renamed and moved plus Saltmere, the airports and the country (`portCity`, 720 kB for 2.1 MB).
+  Read: the base's scene (a world on another resolved first), its `at`, then its `patch` (`files/sceneFile.js`
+  `resolveVariant`; the page and the editor `sceneOfFile`, node `diskScene` and `diskSceneFile`). The patch
+  (`files/scenePatch.js`) is a JSON merge patch (an object's keys merged, `null` takes a key away, anything else
+  replaces) with `{ "$seq": [ops] }` for an array edited in place (a number keeps that many of the base's items,
+  `{ "-": n }` drops, `{ "+": [items] }` puts in, `{ "~": patch }` keeps one patched; the rest kept),
+  `{ "$from": "<key>", … }` for an object started from a base sibling (the region's `portCity` is the Port city
+  world's `city`), `{ "$order": [keys] }` when its keys are in another order, `{ "$value": v }` for a value that
+  would read as a patch. Written, never by hand: `scenePatch(base, scene)` makes it, `applyScenePatch` reads it
+  back to the key order. Unlike a place variant it is a scene of its own: its own key (the page's `?scenario=intro`
+  opens it as `intro`, its bake its own), listed in the index with `extends` (not `base`), its project `uses` its
+  base. A place variant may have a world on another as its base (`heliBattleCamp` on heliBattle).
+- **Saving a variant** (the editor's Save, Save as, a project's scene stashed; WP-VARIANTPLACES): a scene opened from a
+  variant, either kind, is written as one: its base, its `at`, and only its differences from them as its `patch`
+  (`editor/fileMenu.js` `fileOf`, `files/sceneFile.js` `variantOf`; the base's scene kept from when it opened). A place
+  variant left as it opened writes its `base` and `at` alone. A copy made of it (⧉ Duplicate as a project or a scene)
+  and its bake take the scene whole.
 - `library`: what of the editor's libraries the scene uses: the agents and groups it names, the stories with a node of
   it, the clips edited (with their sound cues and imported audio). Opened, they go into the editor's libraries (one of
   the same name replaced).
@@ -180,7 +201,8 @@ library (public/library/lands/, src/files/landMaps.js: [the Fantasy world's](../
    folder left out of the index, the library files' examples read as their kind (exit 1 on any). Then it says the drift
    of the library examples from the code without failing; `node scripts/scenes.mjs drift` fails on it.
 3. `node scripts/scenes.mjs export [id …]` rewrites the project files, the index and the thumbnails from the scene
-   files as it reads them, and the library examples as their files read (`editor/libraryExamples.js`: the agents'
+   files as it reads them (a world on another as one: its patch made again from its scene and its base's, so it reads
+   back the same; `node scripts/scenes.mjs vary <id> <base>` turns a whole copy into one, FEAT-493), and the library examples as their files read (`editor/libraryExamples.js`: the agents'
    presets, the groups, the stories are their own source). A film's script is its file's own: export keeps it as the
    file has it. A project's data file made from its scene (`"placesFrom": "<scene file>"`, with `"landFrom": "<land>"`:
    Port City's coast.json, read at start by src/files/coastFile.js) is written whole from the scene (its zones' frames,

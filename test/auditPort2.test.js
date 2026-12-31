@@ -14,6 +14,7 @@ import { buildingRig, buildingDrawing, CAMP_LAYOUT, BUILDING_FILES } from '../sr
 import { layoutParts, layoutContext, ringCopies, checkLayout, layoutHolds } from '../src/rig/rigLayout.js';
 import { cleanRepeat } from '../src/rig/rigLayoutEdit.js';
 import { oldModule } from '../scripts/creatureFigures/lib.mjs';
+import { diskSceneFile } from '../src/files/sceneKeys.js';
 
 const ROOT = new URL('../', import.meta.url);
 const REV = '2e9045b34';
@@ -21,7 +22,8 @@ const EPS = 1e-9;
 
 /** Every droneCamp object of a scene's file (its places' and zones' too). */
 function placements(scene) {
-  const S = JSON.parse(readFileSync(new URL(`public/examples/scenes/${scene}/${scene}.scene.json`, ROOT), 'utf8'));
+  // (its file as if whole: a world on another, FEAT-493, read with its base's)
+  const S = diskSceneFile(scene);
   const out = [];
   const walk = (x) => {
     if (Array.isArray(x)) return x.forEach(walk);

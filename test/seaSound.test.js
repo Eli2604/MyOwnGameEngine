@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { IntroSound, introEventSound } from '../src/audio/introSound.js';
-import INTRO_FILE from '../public/examples/scenes/intro/intro.scene.json' with { type: 'json' };
+import { diskSceneFile } from '../src/files/sceneKeys.js';
 import { CHANTY, CHANTY_BEATS, chantyAt, midiHz, BEDS } from '../src/audio/seaVoices.js';
 import { SoundScape } from '../src/audio/sound.js';
 import { INTRO_SCRIPT } from './introFrame.mjs';
 
 // (each beat's ambience the intro's film's data since FEAT-492: its scene file's film.sound)
-const INTRO_AMBIENCE = INTRO_FILE.scene.film.sound.ambience;
+// (the intro a world on the Fantasy world, FEAT-493: its file read with its base's)
+const INTRO_AMBIENCE = diskSceneFile('intro').scene.film.sound.ambience;
 
 /** A Web Audio stand-in that counts the nodes made (as in gunSound.test.js). */
 function fakeAudio() {

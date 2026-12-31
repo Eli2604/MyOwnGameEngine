@@ -4353,4 +4353,12 @@ export const CHECKS = {
         'Open fps.json in a run\'s folder (next to its pictures): its entries and the comparison. A run with --no-shots says [mock] and its numbers are made up.'],
       answer: 'Are these the numbers you want to follow (and is the fly-through\'s frame rate in the Park city acceptable)?', state: 'waiting' },
   ],
+  'FEAT-493': [
+    { wp: 'WP-VARIANTPLACES', title: 'The intro, the helicopter battle and the region open as before, now worlds on the Fantasy world, the carrier and the Port city (their differences, no copies)', link: '/?scenario=intro',
+      steps: ['Open the intro (`?scenario=intro`): the film plays as before, the docks at evening, the frigate sailing, the storm, the kraken, Wreck Point at dawn; skip it (Esc): you wake on the beach of Wreck Point.',
+        'Open the helicopter battle (`?project=heliBattle`): the carrier world with its helicopters, the blue patrol taking off twenty seconds in, the red attack; the camp island\'s convoy and the gunship (`?project=heliBattleCamp`).',
+        'Open the region (`?scenario=region`): you start over Port City Airport; Port City, Eastgate and Saltmere, their airports, the country and the coast as before; fly to Port City and Eastgate: their buildings, trees and parking as before.',
+        'In the editor open the helicopter battle, move a tree in a place, Save as a project: its scene file is small (its base and its differences); open the project again: the tree where you moved it.'],
+      answer: 'Does any of the three look or play differently from before? It should not: each opens as its copy did.', state: 'waiting' },
+  ],
 };

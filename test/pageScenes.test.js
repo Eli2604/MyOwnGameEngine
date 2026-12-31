@@ -10,6 +10,8 @@ import { PAGE_STAGES, HUMAN_STAGE, stageParams } from '../src/files/pageStages.j
 import { reefTerrain } from '../src/world/gen/terrain/reef.js';
 import { FILM_KINDS, filmOf, filmSound } from '../src/cinema/films.js';
 import { oldModule } from '../scripts/creatureFigures/lib.mjs';
+import { sceneKeyOf } from '../src/files/filmScenes.js';
+import { diskSceneFile } from '../src/files/sceneKeys.js';
 
 const ROOT = new URL('../', import.meta.url);
 const REV = '2e9045b34';
@@ -169,10 +171,11 @@ test('the human lab\'s stage defaults: the old page\'s background, lens, head, s
 
 test('the films\' sounds are their films\' data: the intro\'s and the office raid\'s ambience as audio/introSound.js had them', async () => {
   const { INTRO_AMBIENCE, OFFICE_AMBIENCE } = await oldModule(REV, 'src/audio/introSound.js');
-  assert.deepEqual(FILM_KINDS.intro.file.scene.film.sound.ambience, INTRO_AMBIENCE);
+  // (the intro a world on the Fantasy world, FEAT-493: its film in its patch)
+  assert.deepEqual(sceneKeyOf(FILM_KINDS.intro.file, 'film').sound.ambience, INTRO_AMBIENCE);
   assert.deepEqual(FILM_KINDS.office.file.scene.film.sound.ambience, OFFICE_AMBIENCE);
   // the player gets the same sound options as before: the intro's ambience, the office's ambience and its events
-  const intro = JSON.parse(JSON.stringify(FILM_KINDS.intro.file.scene));
+  const intro = diskSceneFile('intro').scene;
   const office = JSON.parse(JSON.stringify(FILM_KINDS.office.file.scene));
   assert.deepEqual(filmOf(intro).sound.ambience, INTRO_AMBIENCE);
   assert.deepEqual(filmOf(office).sound.ambience, OFFICE_AMBIENCE);
