@@ -1070,6 +1070,19 @@ file draws nothing and does not hold the scene. A posed figure with pivots (the 
   painted over each window's layout and the sun through it (patches on the floor and walls, shafts), the painted
   stone, vault, oak and the rosette's marble, the candles' flames, the parts' voxels (a part chars with them and goes
   when they do). test/placeParts1.test.js holds the drawing to the old one mesh by mesh.
+- the village houses (render/villageDrawing.js; FEAT-491 stage 3, WP-PLACEPARTS3): they were files already (FEAT-200
+  HI), a building a house kind: `buildings/village/square-tiles`, `square-thatch`, `square-shingles`, `square-timber`,
+  `harbour-office`, `range-farmhouse`, `spell-hall-house`, `buildings/stone-house`, `buildings/cottage` (the kinds of
+  src/files/rules/villageHouses.json, each its own sizes, roof, plaster and seed: the scenes pick one by `file`), its
+  drawing stored part by part (walls in pieces round the openings, quoins, the timber frame and infill, windows,
+  shutters, flower boxes, the roof's timbers, gutters, the chimney, the furniture; its `drawing` point and its
+  triangles in order) with its voxels made from the same parts, the roofs' repeated pieces stored once
+  (`buildings/parts/village/pantile`, `board`, `ridge-tile`) and laid by its layout, one entry a tile. A house's file
+  is read when a scene places it (the model's `entry` shape), not before. The generator they were made from,
+  render/villageHouse.js, is gone from src/: `tools/authoring/makeVillageHouses.mjs` reads it from git at its REV
+  (`oldModule`), remakes the files through makeBuildingFiles.mjs and, with `--check`, holds each to it (its stored
+  layout to the bit, its drawing mesh by mesh: test/placeParts3.test.js). The renderer keeps what follows the sim: each
+  part tied to its voxels, charring, glowing and going with them, the level of detail.
 
 **Left in code**, sized at run time or drawing aids: the window frames (the voxel's size), the route's bridge decks
 and the signs' lettering, the crew's staves, the guard's muzzle flash, the police cars' beacons and bands, the

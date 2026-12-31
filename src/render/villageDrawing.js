@@ -14,7 +14,8 @@ import { patchShader } from './shaderPatch.js';
  * The harbour village's buildings and props drawn as modelled meshes over their voxels
  * (library/models/villageHouse.json, library/models/villageProp.json; the props' `{ type: 'village', kind }`). The
  * voxels stay the simulation (heat, fire, char, breaking, falling) but are hidden; this draws the
- * model (render/villageHouse.js, render/villageProps.js) in their place and keeps it true to them:
+ * model in their place (a house its file, buildings/village/*: made by the old render/villageHouse.js, which is no longer
+ * in src/, FEAT-491 stage 3; a prop its file or render/villageProps.js) and keeps it true to them:
  *
  *  - every part is tied to the voxels under it when it is built (those of its object inside its
  *    bounds, else the nearest); a part follows them: it chars (darkens) as they char, is sooted

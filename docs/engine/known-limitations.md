@@ -1231,6 +1231,18 @@ creatures' zones have their own lines under [People](#people).
   from the code's at most), not to the bit; their normals are the drawing's own, not creased, so the Objects module
   shows them as drawn until it welds and creases them on an edit. They have no detail ladder: the church is drawn
   whole as before (its parts hide with their voxels). (WP-PLACEPARTS1)
+- **A village house is a file a kind, not a house a seed**: the houses vary by kind (sizes, storeys, ground floor,
+  roof, plaster, jetty, seed: src/files/rules/villageHouses.json), and each kind is one file (buildings/village/*,
+  buildings/stone-house, buildings/cottage) whose seeded shutters, tiles and moss are fixed in it; two houses of one
+  kind in a scene are the same house (turned as placed). A new kind is a line in villageHouses.json and
+  `node tools/authoring/makeVillageHouses.mjs <id>`, which builds it with the old generator read from git (its REV;
+  the plan and kit today's): a new kind of detail goes into a copy of that code first. (WP-PLACEPARTS3)
+- **The houses' drawn normals are creased, not the code's**: the file's drawing creases each part's triangles at 36°
+  (render/villageKit.js partsFromDrawing) where the old code smoothed its round things (the downpipes, hinge pins and
+  spars, the chimney pots, the gutters, the thatch, the pantiles' rolls); since FEAT-200 HI those show their facets
+  (up to about 22° on an 8-sided pipe). The positions, tints and order are the code's (test/placeParts3.test.js). The
+  houses' files store a welded, creased mesh for their voxels too, so keeping the drawing's own normals (objects/glb.js
+  crease `'kept'`, as the church's parts) would need a second mesh in each file. (WP-PLACEPARTS3)
 
 ## The page stages (FEAT-492, WP-PAGESCENES)
 

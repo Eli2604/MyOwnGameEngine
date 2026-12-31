@@ -4,7 +4,9 @@ import * as THREE from 'three';
 import { PBR_NAMES, PBR_LAYERS, PBR, PBR_OF_MAT, pbrOfMaterial, material, pbrMacro } from '../src/render/pbr.js';
 import { BAKE_FRAG } from '../src/render/pbrBake.js';
 import { PALETTE, villageMaterial, VillageDrawing } from '../src/render/villageDrawing.js';
-import { pantile } from '../src/render/villageHouse.js';
+// (the pantile's generator: the old render/villageHouse.js, read from git since FEAT-491 stage 3; the roofs draw its file, buildings/parts/village/pantile)
+import { oldVillageHouse } from '../tools/authoring/makeVillageHouses.mjs';
+const { pantile } = await oldVillageHouse();
 import { DecalMap, villageDecals, decalAt } from '../src/render/decals.js';
 import { buildScene } from '../src/models/voxelizer.js';
 import { MAT } from '../src/sim/materials.js';

@@ -172,8 +172,8 @@ A variant opens its base world at a place: its row is that place's.
 | castleBridge (card fantasy) | `?project=castleBridge` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | castleCourt (card fantasy) | `?project=castleCourt` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | castleFountain (card fantasy) | `?project=castleFountain` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| tavern (card fantasy) | `?project=tavern` (fantasy at village) | G1 trees; G5 villageProp; G6 signpost / landingStage; C1 drawn by render/villageHouse.js | FEAT-484, FEAT-486, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| tavernInside (card fantasy) | `?project=tavernInside` (fantasy at village) | G1 trees; G5 villageProp; G6 signpost / landingStage; C1 drawn by render/villageHouse.js | FEAT-484, FEAT-486, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| tavern (card fantasy) | `?project=tavern` (fantasy at village) | G1 trees; G5 villageProp; G6 signpost / landingStage; C1 drawn from their files (buildings/village/*; their generator out of src/ since FEAT-491 stage 3) | FEAT-484, FEAT-486, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| tavernInside (card fantasy) | `?project=tavernInside` (fantasy at village) | G1 trees; G5 villageProp; G6 signpost / landingStage; C1 drawn from their files (buildings/village/*; their generator out of src/ since FEAT-491 stage 3) | FEAT-484, FEAT-486, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | campIsland (card campIsland) | `?project=campIsland` (carrier at camp) | G1 trees; G7 droneCamp; C1 drawn by render/campPower.js | FEAT-485, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | campNight (card campNight) | `?project=campNight` (carrier at camp) | G1 trees; G7 droneCamp; C1 drawn by render/campPower.js | FEAT-485, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | harbour (card portCity) | `?project=harbour` (portCity at harbour) | G4 terrain; G6 signpost / landingStage; (G11 the coast: a model file and a heightmap since WP-AUDITPORT3) | FEAT-484, FEAT-488 done on its branch, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
@@ -199,8 +199,8 @@ A variant opens its base world at a place: its row is that place's.
 | castleBridge (card fantasy) | `?project=castleBridge` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js | FEAT-484, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | castleCourt (card fantasy) | `?project=castleCourt` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js | FEAT-484, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | castleFountain (card fantasy) | `?project=castleFountain` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js | FEAT-484, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| tavern (card fantasy) | `?project=tavern` (fantasy at village) | G1 trees; G5 villageProp; G6 signpost / landingStage; C1 drawn by render/villageHouse.js | FEAT-484, FEAT-486, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| tavernInside (card fantasy) | `?project=tavernInside` (fantasy at village) | G1 trees; G5 villageProp; G6 signpost / landingStage; C1 drawn by render/villageHouse.js | FEAT-484, FEAT-486, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| tavern (card fantasy) | `?project=tavern` (fantasy at village) | G1 trees; G5 villageProp; G6 signpost / landingStage; C1 drawn from their files (buildings/village/*; their generator out of src/ since FEAT-491 stage 3) | FEAT-484, FEAT-486, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| tavernInside (card fantasy) | `?project=tavernInside` (fantasy at village) | G1 trees; G5 villageProp; G6 signpost / landingStage; C1 drawn from their files (buildings/village/*; their generator out of src/ since FEAT-491 stage 3) | FEAT-484, FEAT-486, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | campIsland (card campIsland) | `?project=campIsland` (carrier at camp) | G1 trees; G7 droneCamp; C1 drawn by render/campPower.js | FEAT-485, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | campNight (card campNight) | `?project=campNight` (carrier at camp) | G1 trees; G7 droneCamp; C1 drawn by render/campPower.js | FEAT-485, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | harbour (card portCity) | `?project=harbour` (portCity at harbour) | G4 terrain; G6 signpost / landingStage; G11 portLand | FEAT-484, FEAT-488, FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
@@ -558,7 +558,7 @@ Size: S under a day, M one to three days, L more (the sizes of [code to files](.
 What render/ draws over a place's voxels from code, by place: the church's tracery, stained glass and its light
 (render/church.js, 1621 lines: the Fantasy world's island), the ossuary's arrangement of its bones (render/ossuary.js:
 the catacombs; the bones themselves a library file), the castle's court and its great hall (render/castleCourt.js,
-greatHall.js: the castle, feast), the village houses' timber and plaster (render/villageHouse.js: the village), the
+greatHall.js: the castle, feast), the village houses' timber and plaster (render/villageHouse.js: the village; files since FEAT-200 HI, the generator out of src/ since stage 3), the
 office's finishes (render/officeDress.js: officeMovie), the camp's lit and moving things (render/campPower.js), the
 trees' close-up growth (render/treeDetail.js: oldWood, the great forest), the frigate's hull, sails, crew and damage
 (render/frigate*.js: every frigate scene) and the docks (render/docks.js, shipyardDrawing.js). FEAT-200 (c) and (d)
@@ -574,10 +574,14 @@ list most of them; some are "left as code by choice" there (masts, radars, nets,
   render/fileShapes.js; it keeps the glass's painting and the sun through it, the painted stone and wood, the flames, the
   parts' voxels (1621 lines to about 1070; test/placeParts1.test.js: the same meshes within 0.3 mm and 0.4°).
   [Shapes from library files](../rendering/renderer-core.md#shapes-from-library-files).
+- **Done on its branch: the village houses** (stage 3, WP-PLACEPARTS3, round 474, 2026-12-31): they were drawn from
+  their files already (FEAT-200 HI: buildings/village/* a file a house kind, the roofs' pieces buildings/parts/village/*;
+  render/villageDrawing.js only follows the voxels); the generator they were made from, render/villageHouse.js, left
+  src/ and is read from git by tools/authoring/makeVillageHouses.mjs, which remakes them and holds them to it
+  (`--check`; test/placeParts3.test.js: the stored layout to the bit, the drawing mesh by mesh).
 - **The next stages**, each a package: (2) the castle's court and great hall (render/castleCourt.js, greatHall.js:
-  their fixed trims, panels, timber and furniture as `buildings/parts/castle/*`; M); (3) the village houses' frames
-  and plaster (render/villageHouse.js, sized by each house's file: a part per house kind, or a layout of shared
-  timbers; M); (4) the office's finishes (render/officeDress.js: the fixed trims and fittings; what is sized by the
+  their fixed trims, panels, timber and furniture as `buildings/parts/castle/*`; M); (3) the village houses (done on
+  its branch, above); (4) the office's finishes (render/officeDress.js: the fixed trims and fittings; what is sized by the
   voxel stays; S); (5) the camp's lit and moving things (render/campPower.js: the fixed housings as parts, the power,
   lights and motion its own; S–M); (6) the trees' close-up growth (render/treeDetail.js: trees stay procedural by the
   user's decision, so only its fixed bark and branch kit, if any; S, or kept with that reason); (7) the frigate
