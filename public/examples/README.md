@@ -23,4 +23,4 @@ with its id now; `node scripts/libraryLayout.mjs` moves the folders by it and re
 loaders still find an object by its old id. `node scripts/codeObjects.mjs` writes the code-built objects there,
 the dev server's "Save to project" writes yours.
 The editor reads the library's index and entries at start and fetches an object's files when it is
-first needed (src/objects/projectLibrary.js, src/editor/modelStore.js).
+first needed (src/objects/projectLibrary.js, src/objects/modelStore.js).

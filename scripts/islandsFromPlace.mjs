@@ -725,6 +725,9 @@ export async function runPipeline(o = {}, deps = {}) {
   for (const { place, o: ob } of run.towns.objects) place.objects.push(ob);
   run.streets = GB.makeStreets(feat, places, far, R);
   for (const { place, r } of run.streets.routes) place.D.routes.push(r);
+  // (OpenStreetMap's parks laid out by the made city's park layouts: walks, squares, pitches, benches, trees; FEAT-479)
+  run.parks = GB.makeParks(feat, places);
+  for (const { place, o: ob } of run.parks.objects) place.objects.push(ob);
   // (for the maps: the streets in the region's frame, the houses as boxes)
   const back = (P, pts) => pts.map(([x, z]) => [x + (P.rect[0] + P.rect[2]) / 2, z + (P.rect[1] + P.rect[3]) / 2]);
   run.streetLines = run.streets.routes.map(({ place, r }) => ({ line: back(place, r.points), kind: r.kind, width: r.width }));
@@ -737,7 +740,7 @@ export async function runPipeline(o = {}, deps = {}) {
   const ids = new Set(run.towns.objects.map(({ o: ob }) => ob.params.file ?? ob.params.id));
   const missing = [...ids].filter((id) => !libraryHas(id));
   const focusPlaces = feat.places.filter((p) => GB.placeAt(places, p.at[0], p.at[1])?.kind === 'focus').length;
-  done(stepOf('towns', 'The towns: houses from the footprints, the streets', { fromOsm: tc.fromOsm, filled: tc.filled, filledPlaces: tc.filledPlaces, scaled: tc.imported, skipped: tc.skipped, kinds: ids.size, streets: run.streets.counts.pieces, libraryMissing: lib.missing.length },
+  done(stepOf('towns', 'The towns: houses from the footprints, the streets', { fromOsm: tc.fromOsm, filled: tc.filled, filledPlaces: tc.filledPlaces, scaled: tc.imported, skipped: tc.skipped, kinds: ids.size, streets: run.streets.counts.pieces, parks: run.parks.counts.parks, libraryMissing: lib.missing.length },
     [check('houses placed', tc.fromOsm + tc.filled > 0 || (!feat.buildings.length && !focusPlaces), tc.fromOsm + tc.filled, '>= 1 where there are buildings or places'), check('every house a library file', !missing.length, missing, 'none missing'), check('streets laid', run.streets.counts.pieces > 0 || !feat.roads.length, run.streets.counts.pieces, '>= 1 where OSM has roads')]), Date.now() - t, () => maps.towns());
 
   // 6. the ports: piers and quays, breakwaters, boats moored

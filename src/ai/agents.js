@@ -33,7 +33,7 @@ import UPDATES from '../files/rules/presetUpdates.json' with { type: 'json' };
  * kit: the weapons, the kit, his mail and rope coil among it); his clothing and looks (his garments by patterns, a
  * period garment, skin, hair, tattoos; a dog's breed and size, an animal's coat, a vehicle's paint); a human's body (sim/body.js:
  * his skeleton's proportions, so his height; the anatomy his hits meet follows it). Its animations follow
- * from the kind, the skills and the gear (editor/animations.js); how a human plays them, his own
+ * from the kind, the skills and the gear (rig/animations.js); how a human plays them, his own
  * way, is his `anim` (the Rig's animation editor: { clip: adjustment }, operator/animAdjust.js),
  * over what is kept for everyone deployed as his archetype (loadAnimSets). A squad: its name, its members
  * (agents: men, dogs, animals, vehicles), its tactics as a group (ai/squadSkills.js: strategies,
@@ -300,7 +300,7 @@ export function describeAgent(a) {
  * The agents to start from: the library is seeded with them the first time (ensureLibrary), so the
  * Rig's picker offers men who are not all one soldier: each his own tree, gear, hair, clothes,
  * skin and build (sim/body.js BODY_PRESETS). Their files are the source (FEAT-205, WP-F205b): the agents' examples
- * (public/examples/agents/, editor/libraryFiles.js the format) whose index item says `"preset": true` (the foot
+ * (public/examples/agents/, files/libraryFiles.js the format) whose index item says `"preset": true` (the foot
  * soldier, the sniper, the knight … the kitted ones, Rex, the alley cat, the jeep), read at start (files/exampleItems.js),
  * each its file's agent of that name. Edit a preset in its file (or the Agent tab, then File › Save as over it).
  */

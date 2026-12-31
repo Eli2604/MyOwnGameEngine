@@ -11,7 +11,7 @@
  */
 import { paramSpecs, setParam, laidFromParams } from '../objects/fileParams.js';
 import { remember } from './settingsPanel.js';
-import { modelStore } from './modelStore.js';
+import { modelStore } from '../objects/modelStore.js';
 
 /** A new shape file kept: its files the old one's (its layout lays it), in this browser, then in the project. */
 async function keepShapeFile(E, file) {

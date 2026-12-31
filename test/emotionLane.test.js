@@ -1,7 +1,7 @@
 // WP-EMOLANE (FEAT-375; the user's answer 558, the lead's triage of 785): the emotion lane in the Rig's clip timeline. A
 // clip's emotion keys (WP-EMOKEYS: clip.emotions) added, picked, moved, copied and deleted by hand, each an emotion, an
 // amount, a hold and an ease in and out, the blend they give his face drawn along the clip, a click or a drag on the lane
-// scrubbing there; the same keys the clip file and the assistant keep (rig/emotionLane.js, editor/clipEditor.js 'emotions').
+// scrubbing there; the same keys the clip file and the assistant keep (rig/emotionLane.js, rig/clipEditor.js 'emotions').
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

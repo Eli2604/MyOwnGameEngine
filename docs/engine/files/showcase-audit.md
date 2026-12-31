@@ -1,0 +1,673 @@
+# The showcase audit: what each scene still builds in code (FEAT-482, 2026-12-31)
+
+The user (2026-12-31), as before about the catacombs, the church, the cenote and the catapult that were still code in
+src/models and not scenes: go through every showcase scene and find what each one still builds in code instead of
+files (objects, rigs, scenes, data). The user's rule (2026-12-30): **"Generators kept in code: should be really good
+reason because most can be ported to object, rig, etc."** This page is that run's code half (WP-SCENEAUDIT, round 454):
+one row per scene, one section per generator, the ports put in the plan. The earlier stages it follows are FEAT-200's
+Code to files stages ([code to files](../../plans/history/code-to-files.md#inventory-of-srcmodels-2026-12-30-wp-modelfiles),
+[model files](../world/models.md#model-files-the-definition-is-a-file-too)). Nothing is ported here: audit and plan only.
+
+The columns *loads*, *plays*, *frame rate* and *faults* are the lead's: the lead opens every link below in the browser
+(medium and high) and fills them in.
+
+## How it was found
+
+- **The scenes**: every entry of public/examples/scenes/index.json (what `?project=<id>` and `?scenario=<id>` open: both
+  go through files/sceneKeys.js `sceneFiles().open`, the table of scenes in code is gone since FEAT-205), read from its
+  file. A variant (a `base` and an `at`) is read as its base's place: the objects of that zone.
+- **The showcase**: every card of showcase.html and every link on it (`?project=`, `?scenario=`, the pages human.html,
+  creatures.html, rig.html, camp.html, test/pages/clouds.html and the editor's modes).
+- **What is code**: each object's `type` looked up in src/models/index.js `MODELS`. A model file
+  (public/library/models/<model>.json, read by models/fileModel.js) or a library file is a file; a model whose `build` is
+  a module of src/models (or src/world/gen) is code. Then, by reading: what render/ draws over a place from code, the
+  pages whose scene is set up in inline JS, the films' tables in code, and worlds copied from file to file.
+- **Counts**: 135 entries in the index: 86 scenes of their own (two of them page scenes: droneCamp opens camp.html,
+  rigTest rig.html) and 49 variants (places of the Fantasy world, the carrier world, the Port city and the helicopter
+  battle). showcase.html has 82 cards; they link 93 of the 135 ids (42 are not on the showcase: the carrier and its
+  variants, the castle's camera spots, harbour, city2, the tavern, tankDuel, region, airfield, campHome …), plus 7
+  human.html links, 2 creatures.html links, the clouds test page and 7 editor links.
+- **Every id resolves**: each `?project=` and `?scenario=` id the showcase links is in the index; no scene file places
+  an object type the registry does not know (campHome's `graze`, `patrol` … are a group's layers, not objects).
+- **One broken link found and fixed**: creatures.html?show=fish (the Ape glade card's fish school) placed a
+  `reefCoast` object, a code model removed in PLAN3 HG, so the page threw *Unknown model type 'reefCoast'*. It now
+  places a terrain of `reefTerrain(...)`'s params (world/gen/terrain/reef.js), as the sea life's tests do.
+
+## What is left, in short
+
+- **35 entries build from files only** (the squad yards, the fight yards, the portraits, the cloth market, the
+  fairground, the impact lab, the catacomb altar, the dunes, the sea spray, the carrier's hallways …).
+- **The others build from 14 code generators** (G1–G14 below) and four kinds of other code (C1–C4). By how many of the
+  135 entries use them: the trees 59, the terrain 35, the signposts and landing stage 34, the place drawings in render/
+  29, the vegetation 14, the village props 12, the Port city's coast 12, the city buildings 10, the climbing rock 8, the
+  file buildings registered in code 7, the drone camp 5, the films' sound tables 3, the copied worlds 3, the carrier 2,
+  the surveillance kit 2, the tree growth 1, the page scenes 2 (and the pages outside the index: creatures.html,
+  human.html, test/pages/clouds.html).
+- **Ported by stage** (each a plan item, P0: the showcase scenes need them): the surveillance kit
+  ([FEAT-483](../../plans/PLAN.md#feat-483), M), the small code models: signpost, landing stage, tree growth, the four
+  file buildings, rope ([FEAT-484](../../plans/PLAN.md#feat-484), M), the drone camp ([FEAT-485](../../plans/PLAN.md#feat-485),
+  M), the village props ([FEAT-486](../../plans/PLAN.md#feat-486), M), the carrier ([FEAT-487](../../plans/PLAN.md#feat-487),
+  S), the Port city's coast ([FEAT-488](../../plans/PLAN.md#feat-488), M), the city buildings
+  ([FEAT-489](../../plans/PLAN.md#feat-489), L), the kept generators' parameters and numbers: trees, vegetation, the
+  climbing rock, the terrain's tables ([FEAT-490](../../plans/PLAN.md#feat-490), M), the place drawings in render/
+  ([FEAT-491](../../plans/PLAN.md#feat-491), L), the page scenes and the films' tables
+  ([FEAT-492](../../plans/PLAN.md#feat-492), M), the copied worlds ([FEAT-493](../../plans/PLAN.md#feat-493), M). Each is
+  also a stage line (h) in [FEAT-200](../../plans/PLAN.md#feat-200)'s left.
+- **Kept in code, with the reason** (no port proposed): the terrain's builder itself (it is the interpreter of the
+  scene's terrain data: areas, brush layer, height map), the cable and the curve (data objects: their points are the
+  scene's, the line simulation draws them), the composite's group and place, the city's builder from its layout data
+  (world/gen/city/cityPlace.js, streets: the layout is the scene's data), and the model runner's machinery
+  (fileModel, buildingFile, entryModel, recordModel, shapeModel, landModel, primFile, voxelizer). The behaviour modules
+  (world/life, world/transport, sim/, ai/) are engine code, not content: they read their numbers from rules and rig
+  files already where the earlier stages moved them; their remaining in-code numbers are the engine audit's, not a
+  scene's.
+
+## Scene by scene
+
+G = a generator of src/models or src/world/gen (sections below); C = other code. The port column names the plan item.
+A variant opens its base world at a place: its row is that place's.
+
+| Scene (showcase card) | How it opens | Code it still builds from | Port | Loads | Plays | Frame rate | Faults |
+|---|---|---|---|---|---|---|---|
+| armourRange (card armourRange) | `?project=armourRange` | G1 trees; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| ricochet (card ricochet) | `?project=ricochet` | G3 vegetation | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| winterMorning (card winterMorning) | `?project=winterMorning` | G1 trees; G13 file buildings in code | FEAT-484, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| suvTrack (card suvTrack) | `?project=suvTrack` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| winterPass (card winterPass) | `?project=winterPass` | G1 trees; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| motocross (card motocross) | `?project=motocross` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| squadRange (card squadRange) | `?project=squadRange` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| surveilPost (card surveilPost) | `?project=surveilPost` | G12 surveillance kit | FEAT-483 | lead's run | lead's run | lead's run | lead's run |
+| squadClash (card squadRange) | `?project=squadClash` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| actsYard (card actsYard) | `?project=actsYard` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| furnishedHouse (card furnishedHouse) | `?project=furnishedHouse` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| rescueTeam (card rescueTeam) | `?project=rescueTeam` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| windowEntry (card windowEntry) | `?project=windowEntry` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| windowEntryNight (card windowEntry) | `?project=windowEntryNight` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| ambushValley (card ambushValley) | `?project=ambushValley` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| battleFormations (card battleFormations) | `?project=battleFormations` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| arena (card arena) | `?project=arena` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| dojo (card dojo) | `?project=dojo` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| fightYard (card fightYard) | `?project=fightYard` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| martialYard (card martialYard) | `?project=martialYard` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| wallCourse (card wallCourse) | `?project=wallCourse` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| faceGallery (card faceGallery) | `?project=faceGallery` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| bodyParade (card bodyParade) | `?project=bodyParade` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| wineInFace (card wineInFace) | `?project=wineInFace` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| armoury (card armoury) | `?project=armoury` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| riverPatrol (card riverPatrol) | `?project=riverPatrol` (fantasy at greatForest) | G1 trees; G6 signpost / landingStage; C1 drawn by render/treeDetail.js | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| crag (card crag) | `?project=crag` (portCity at climbGym) | G10 climbRock | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| k9 (card k9) | `?project=k9` | G3 vegetation | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| wildlife (card wildlife) | `?project=wildlife` | G1 trees; G3 vegetation | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| pasture (card pasture) | `?project=pasture` | G1 trees; G3 vegetation | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| beeMeadow (card beeMeadow) | `?project=beeMeadow` | G3 vegetation; G5 villageProp | FEAT-486, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| aviary (card aviary) | `?project=aviary` | G1 trees; G3 vegetation; G5 villageProp | FEAT-486, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| oldWood (card oldWood) | `?project=oldWood` | G1 trees; G2 treeGrowth; G3 vegetation; C1 drawn by render/treeDetail.js | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| wolfValley (card wolfValley) | `?project=wolfValley` | G3 vegetation; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| petYard (card petYard) | `?project=petYard` | G4 terrain; G5 villageProp | FEAT-486, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| reef (card reef) | `?project=reef` | G1 trees; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| apeGlade (card apeGlade) | `?project=apeGlade` | G1 trees; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| riverBank (card riverBank) | `?project=riverBank` | G1 trees; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| greatForest (card pasture) | `?project=greatForest` (fantasy at greatForest) | G1 trees; G6 signpost / landingStage; C1 drawn by render/treeDetail.js | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| fantasy (card fantasy) | `?project=fantasy` | G1 trees; G3 vegetation; G5 villageProp; G6 signpost / landingStage; C1 drawn by the place drawings of its zones | FEAT-484, FEAT-486, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| portCity (card portCity) | `?project=portCity` | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| gravityLab (card gravityLab) | `?project=gravityLab` | G1 trees | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| glassGallery (card glassGallery) | `?project=glassGallery` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| seaSpray (card seaSpray) | `?project=seaSpray` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| seaBattle (card seaBattle) | `?project=seaBattle` | C1 drawn by render/frigate*.js | FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| spiderForest (card spiderForest) | `?project=spiderForest` | G1 trees | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| kraken (card kraken) | `?project=kraken` | C1 drawn by render/frigate*.js | FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| krakenStorm (card kraken) | `?project=krakenStorm` | C1 drawn by render/frigate*.js | FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| submarine (card submarine) | `?project=submarine` | C1 drawn by render/frigate*.js | FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| dragonSiege (card dragonSiege) | `?project=dragonSiege` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| impactLab (card impactLab) | `?project=impactLab` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| fairground (card fairground) | `?project=fairground` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| clothMarket (card clothMarket) | `?project=clothMarket` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| intro (card intro) | `?project=intro` | G1 trees; G3 vegetation; G5 villageProp; G6 signpost / landingStage; C1 drawn by the place drawings of its zones; C4 a copy of the Fantasy world; C3 film sound tables (audio/introSound.js) | FEAT-484, FEAT-486, FEAT-490, FEAT-491, FEAT-492, FEAT-493 | lead's run | lead's run | lead's run | lead's run |
+| officeMovie (card officeMovie) | `?project=officeMovie` | G1 trees; G12 surveillance kit; C1 drawn by render/officeDress.js; C3 film sound tables (audio/introSound.js OFFICE_AMBIENCE) | FEAT-483, FEAT-490, FEAT-491, FEAT-492 | lead's run | lead's run | lead's run | lead's run |
+| spellHall (card spellHall) | `?project=spellHall` | G1 trees; G4 terrain; C3 film sound tables (audio/introSound.js) | FEAT-490, FEAT-492 | lead's run | lead's run | lead's run | lead's run |
+| feast (card fantasy) | `?project=feast` | C1 drawn by render/greatHall.js | FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| carMirrors (card carMirrors) | `?project=carMirrors` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| heliTreeFall (card heliTreeFall) | `?project=heliTreeFall` | G1 trees | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| timeLab (card timeLab) | `?project=timeLab` | G1 trees | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| catacombs (card fantasy) | `?project=catacombs` (fantasy at catacombs) | C1 drawn by render/ossuary.js | FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| foggyForest (card spiderForest) | `?project=foggyForest` (fantasy at forest) | G1 trees; G3 vegetation; G6 signpost / landingStage | FEAT-484, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| temple (card temple) | `?project=temple` (fantasy at temple) | G6 signpost / landingStage | FEAT-484 | lead's run | lead's run | lead's run | lead's run |
+| catapult (card catapult) | `?project=catapult` (fantasy at siege) | G6 signpost / landingStage | FEAT-484 | lead's run | lead's run | lead's run | lead's run |
+| colossus (card colossus) | `?project=colossus` (fantasy at colossus) | G6 signpost / landingStage | FEAT-484 | lead's run | lead's run | lead's run | lead's run |
+| frigate (card fantasy) | `?project=frigate` (fantasy at frigate) | G5 villageProp; G6 signpost / landingStage; C1 drawn by render/frigate*.js, render/docks.js | FEAT-484, FEAT-486, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| metalBars (card fantasy) | `?project=metalBars` (fantasy at smithy) | G6 signpost / landingStage | FEAT-484 | lead's run | lead's run | lead's run | lead's run |
+| castleAvenue (card fantasy) | `?project=castleAvenue` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| castleBridge (card fantasy) | `?project=castleBridge` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| castleCourt (card fantasy) | `?project=castleCourt` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| castleFountain (card fantasy) | `?project=castleFountain` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| tavern (card fantasy) | `?project=tavern` (fantasy at village) | G1 trees; G5 villageProp; G6 signpost / landingStage; C1 drawn by render/villageHouse.js | FEAT-484, FEAT-486, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| tavernInside (card fantasy) | `?project=tavernInside` (fantasy at village) | G1 trees; G5 villageProp; G6 signpost / landingStage; C1 drawn by render/villageHouse.js | FEAT-484, FEAT-486, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| campIsland (card campIsland) | `?project=campIsland` (carrier at camp) | G1 trees; G7 droneCamp; C1 drawn by render/campPower.js | FEAT-485, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| campNight (card campNight) | `?project=campNight` (carrier at camp) | G1 trees; G7 droneCamp; C1 drawn by render/campPower.js | FEAT-485, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| harbour (card portCity) | `?project=harbour` (portCity at harbour) | G4 terrain; G6 signpost / landingStage; G11 portLand | FEAT-484, FEAT-488, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| highway (card portCity) | `?project=highway` (portCity at highway) | G4 terrain; G6 signpost / landingStage; G11 portLand | FEAT-484, FEAT-488, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| city (card railway) | `?project=city` (portCity at city) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| railway (card railway) | `?project=railway` (portCity at railway) | G4 terrain; G6 signpost / landingStage; G11 portLand | FEAT-484, FEAT-488, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| city2 (card portCity) | `?project=city2` (portCity at city2) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| eastgate (card railway) | `?project=eastgate` (portCity at city2) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| climbGym (card portCity) | `?project=climbGym` (portCity at climbGym) | G10 climbRock | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| castle (card fantasy) | `?project=castle` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| greatForestTrunks (card greatForest) | `?project=greatForestTrunks` (fantasy at greatForest) | G1 trees; G6 signpost / landingStage; C1 drawn by render/treeDetail.js | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| frigateGunDeck (card frigate) | `?project=frigateGunDeck` (fantasy at frigate) | G5 villageProp; G6 signpost / landingStage; C1 drawn by render/frigate*.js, render/docks.js | FEAT-484, FEAT-486, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| frigateUpperDeck (card frigate) | `?project=frigateUpperDeck` (fantasy at frigate) | G5 villageProp; G6 signpost / landingStage; C1 drawn by render/frigate*.js, render/docks.js | FEAT-484, FEAT-486, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| frigateQuay (card frigate) | `?project=frigateQuay` (fantasy at frigate) | G5 villageProp; G6 signpost / landingStage; C1 drawn by render/frigate*.js, render/docks.js | FEAT-484, FEAT-486, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| frigateShipyard (card frigate) | `?project=frigateShipyard` (fantasy at frigate) | G5 villageProp; G6 signpost / landingStage; C1 drawn by render/frigate*.js, render/docks.js | FEAT-484, FEAT-486, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| cityStation (card railway) | `?project=cityStation` (portCity at city) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| cityTrain (card railway) | `?project=cityTrain` (portCity at city) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| cityAvenue (card city) | `?project=cityAvenue` (portCity at city) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| cityNight (card city) | `?project=cityNight` (portCity at city) | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| railwayLine (card railway) | `?project=railwayLine` (portCity at railway) | G4 terrain; G6 signpost / landingStage; G11 portLand | FEAT-484, FEAT-488, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| hailstorm (card hailstorm) | `?project=hailstorm` | G1 trees; G13 file buildings in code | FEAT-484, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| skyValley (card skyValley) | `?project=skyValley` | G1 trees; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| rainyYard (card rainyYard) | `?project=rainyYard` | G1 trees; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| orchard (card orchard) | `?project=orchard` | G1 trees | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| waterWorks (card waterWorks) | `?project=waterWorks` | G3 vegetation; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| dunes (card dunes) | `?project=dunes` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| catacombAltar (card catacombAltar) | `?project=catacombAltar` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| cenote (card cenote) | `?project=cenote` | G1 trees | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| diverBubbles (card diverBubbles) | `?project=diverBubbles` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| forestFloor (card forestFloor) | `?project=forestFloor` | G1 trees; G3 vegetation | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| terrainWater (card terrainWater) | `?project=terrainWater` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| carrier | `?project=carrier` | G1 trees; G7 droneCamp; G8 carrier; G13 file buildings in code; C1 drawn by the place drawings of its zones | FEAT-484, FEAT-485, FEAT-487, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| tankDuel | `?project=tankDuel` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| shakeLand | `?project=shakeLand` | G1 trees; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| shakeSea | `?project=shakeSea` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| secureVehicle | `?project=secureVehicle` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| droneCamp | `/camp.html` (a page scene) | C2 page scene: camp.html, editor/camp/stage.js (a second builder of the camp beside G7) | FEAT-492 | lead's run | lead's run | lead's run | lead's run |
+| rigTest | `/rig.html` (a page scene) | none: the Rig editor's own page (rig.html), its stage the editor's | – (an editor page, not a scene) | lead's run | lead's run | lead's run | lead's run |
+| smithyplace | `?project=smithyplace` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| heliBattle | `?project=heliBattle` | G1 trees; G7 droneCamp; G8 carrier; G13 file buildings in code; C1 drawn by the place drawings of its zones; C4 a copy of the carrier world | FEAT-484, FEAT-485, FEAT-487, FEAT-490, FEAT-491, FEAT-493 | lead's run | lead's run | lead's run | lead's run |
+| airfield | `?project=airfield` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| region | `?project=region` | G1 trees; G4 terrain; G9 cityBuilding; C4 copies of the Port city's cities | FEAT-489, FEAT-490, FEAT-493 | lead's run | lead's run | lead's run | lead's run |
+| tracesYard | `?project=tracesYard` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| cornField | `?project=cornField` | G3 vegetation | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| breakWalls | `?project=breakWalls` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| breakThrough | `?project=breakThrough` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| dragonWash | `?project=dragonWash` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| campHome | `?project=campHome` | G1 trees; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| lodBake | `?project=lodBake` | G9 cityBuilding | FEAT-489 | lead's run | lead's run | lead's run | lead's run |
+| teaGarden | `?project=teaGarden` (carrier at lake) | G1 trees; G13 file buildings in code | FEAT-484, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| laundry | `?project=laundry` (carrier at garden) | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| winterTea | `?project=winterTea` (carrier at lake) | G1 trees; G13 file buildings in code | FEAT-484, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| grassFire | `?project=grassFire` (carrier at meadow) | G1 trees | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| threeTrees | `?project=threeTrees` (carrier at trees) | G1 trees | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| carHouse | `?project=carHouse` (carrier at carHouse) | G1 trees | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| neighbourhood | `?project=neighbourhood` (carrier at dryGarden) | G1 trees | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| rainyHouse | `?project=rainyHouse` (carrier at lake) | G1 trees; G13 file buildings in code | FEAT-484, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| tankRupture | `?project=tankRupture` (carrier at carHouse) | G1 trees | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+| hallwaySprinklers | `?project=hallwaySprinklers` (carrier at headquarters) | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| gasCylinders | `?project=gasCylinders` (carrier at below) | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| hallway | `?project=hallway` (carrier at below) | none: files only | – | lead's run | lead's run | lead's run | lead's run |
+| heliBattleCamp | `?project=heliBattleCamp` (heliBattle at camp) | G1 trees; G7 droneCamp | FEAT-485, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
+
+### The pages the showcase links outside the index
+
+| Page (showcase card) | How it opens | Code it still builds from | Port | Loads | Plays | Frame rate | Faults |
+|---|---|---|---|---|---|---|---|
+| creatures.html (apeGlade) | `/creatures.html`, `/creatures.html?show=fish&hunt=1` | C2 its two stages in inline JS (the apes' and monkeys' studio: a ground plane, fog and hand-made materials; the fish school: the reef terrain, the sea life, a sand plane), set by URL numbers | FEAT-492 | lead's run | lead's run | lead's run | lead's run |
+| human.html (faces) | `/human.html` and its 6 links | C2 the human lab (2018 lines of inline JS: the figure, its panels, its stage); a lab, its figure from the kit's files | FEAT-492 (its stage's defaults only) | lead's run | lead's run | lead's run | lead's run |
+| test/pages/clouds.html (skyValley) | `/test/pages/clouds.html` | C2 a test page: the sky and clouds over a plane, its sky set in inline JS | FEAT-492 | lead's run | lead's run | lead's run | lead's run |
+| rig.html (editor-rig) | `/rig.html?tab=skills` | none: the Rig editor | – | lead's run | lead's run | lead's run | lead's run |
+| the editor's modes (editor-*) | `/?mode=edit`, `/?mode=story`, `/?mode=terrain`, `/?mode=rig&tab=agent`, `/?mode=rig&tab=anim` | none: the editor | – | lead's run | lead's run | lead's run | lead's run |
+
+## The generators, one by one
+
+Size: S under a day, M one to three days, L more (the sizes of [code to files](../../plans/history/code-to-files.md#inventory-size-s--3)).
+
+### G1 The trees (models/tree.js, treeObjects.js, crownForm.js, treeFoot.js)
+
+- **Makes**: every tree, procedurally from its kind (sim/treeKinds.js) and its seed: trunk, limbs, twigs, leaf
+  clusters, their fuel; treeObjects.js the palette's `oakTree`, `pineTree` … (the kind fixed); crownForm the forest's
+  crowns; treeFoot the foot and its roots.
+- **Used by** 59 entries: the Fantasy world (its great forest 303 trees), the Port city's cities, the carrier world,
+  the orchard, the forest floor, the old wood, the cenote, the spider forest, most outdoor yards.
+- **Port**: the user decided trees stay procedural (2026-12-19). What can still be a file: the parameter list and label
+  of the tree and of each kind (a thin model file: the parameters, its `about`, its build a named maker, as recordModel's
+  makers), and the generator's numbers: tree.js has some 470 decimal constants outside rules files (crownForm already
+  reads src/files/rules/crowns.json): to a rules file (trees.json), the generator reading them.
+  [FEAT-490](../../plans/PLAN.md#feat-490), M (with G3, G4, G10).
+- **Kept in code, the reason**: the branching itself (a recursive growth from a seed, a different tree a seed; the
+  user's decision), not its numbers.
+
+### G2 The tree's growth marker (models/treeGrowth.js)
+
+- **Makes**: a marker with no voxels at a tree's foot that says what that tree carries close up (ivy, fungi, moss,
+  lichen, mistletoe, resin, a nest, ants, beetles): `{ prims: [], treeGrowth: params }`.
+- **Used by**: oldWood (9).
+- **Port**: a model file of `records` (stage 4's shape), its one emit the placement's parameters (`{ "@params": true }`).
+  [FEAT-484](../../plans/PLAN.md#feat-484), S.
+
+### G3 Vegetation (models/vegetation.js)
+
+- **Makes**: trees by kind or mix, shrubs, flowers and stones scattered over an outline on a jittered grid (each tree
+  an object of its own), and the terrain's areas' vegetation fields (expandVegetation, at the scene's build).
+- **Used by** 14: ricochet, k9, wildlife, pasture, beeMeadow, aviary, oldWood, wolfValley, the Fantasy world's forest,
+  waterWorks, forestFloor, cornField.
+- **Port**: the scatter stays an engine step (it expands a placement into objects as the setups do), but its tables are
+  code: VEG_MIXES, SHRUB_MIXES, FORESTS, the flower and stone tables (some 100 decimals): to a rules file
+  (vegetation.json); its parameter list a thin model file as G1's. [FEAT-490](../../plans/PLAN.md#feat-490), S.
+
+### G4 The terrain (world/gen/terrain/terrain.js, the `terrain` model)
+
+- **Makes**: a place's ground from its areas (hills, pits, levels, surfaces, water, lava), its brush layer and height
+  map, its characters (reef, dunes, ivy, swarms, water paths), voxelised as columns.
+- **Used by** 35 (every scene with shaped ground; the Port city's places since their coast was baked into terrains).
+- **Kept in code, the reason**: it is the interpreter of the terrain's data, which is the scene's (params.areas,
+  params.layer, the height map): not a generator of content of its own. **Port of what is left**: its tables
+  (SURFACES, the profiles, the defaults) to a rules file. [FEAT-490](../../plans/PLAN.md#feat-490), S.
+
+### G5 The village props (models/villageProp.js)
+
+- **Makes**: thirteen kinds of one type (barrel, crate, cart, well, fence, woodpile, sacks, lantern, stall, forge, hive,
+  dung, cobbles); each but the cobbles its library file laid by its kind's parameters; the cobbles drawn along a way; a
+  hitched cart a moving prop of the sim.
+- **Used by** 12: the Fantasy world (21) and its frigate's quay, the intro, beeMeadow, aviary, petYard.
+- **Why it was kept** (stage 3): one type of three builds; a model file a kind would change every scene's type.
+- **Port**: one model file `villageProp` with an `entry` shape whose file is named by the kind (`idParam`, the house's
+  way), its parameters clamped (`clamp`) and shown by kind (`when`), the cobbles a branch with no voxels (`records`,
+  drawn), the hitched cart a branch building `groundProp` (`@build`). No scene changes type. The kind tables the tests
+  read (PROP_KINDS, VILLAGE_PROP_FILES, VILLAGE_PROP_PARAMS) read from the file. [FEAT-486](../../plans/PLAN.md#feat-486), M.
+
+### G6 The signpost and the landing stage (models/landingStage.js)
+
+- **Makes**: a signpost (two boxes and a road portal to another place) and a wooden landing stage with a rowing boat
+  moored at its end and its walk-in spot.
+- **Used by** 34: every place of the Fantasy world and the intro (20 signposts), the Port city's places (8).
+- **Port**: two model files of `shapes`: the signpost's boxes and its `portalsTo`; the landing stage's planks and piles
+  as repeats along its length, the boat `@build: rowBoat` (the boats are model files since stage 6b), its portal and
+  spawn as emits. Their colours from the library's wood. [FEAT-484](../../plans/PLAN.md#feat-484), S.
+
+### G7 The drone camp (models/droneCamp.js; and editor/camp/stage.js)
+
+- **Makes**: the HESCO ring round any radius with a gap at the gate's bearing, the tents, the operations desk, pads,
+  mast, jammers, panel, lamp poles and sandbags (each a library file), laid by its parameters as a layout made in memory.
+- **Used by** 5: the carrier world's camp (carrier, heliBattle, campIsland, campNight, heliBattleCamp); and the camp
+  page (camp.html) builds the same camp again from its scene file's `camp` data (C2).
+- **Why it was kept** (stage 3): a layout's repeats are linear; the ring is polar with a gap.
+- **Port**: the setup files already say a ring (public/library/setups/: an item's `ring { r, n, from, span }`,
+  world/gen/terrain/homeSetups.js). Give rig/rigLayout.js the same polar repeat (a radius, a count or a cell size, a
+  start and a span) and the camp is a model file with a `layout` shape over its pieces' files, its spots sums of the
+  radius and the gate (as the docks'); the camp page then reads that file for its props, one camp for both.
+  [FEAT-485](../../plans/PLAN.md#feat-485), M.
+
+### G8 The carrier (models/carrier.js)
+
+- **Makes**: the flight deck (its file ships/ships/carrier-deck laid with a helipad count; its props, marks, sea,
+  spawn, the hatch's and the boat's portals, all read from the file's points) and the carrier (a composite whose
+  children are the deck, below deck and its places).
+- **Used by** 2 (carrier, heliBattle) and every variant of the carrier world opens it.
+- **Port**: the flight deck is an `entry` model file (stage 3's shape: the file, a `ctx` of the helipads, `portalsTo`
+  from the file's points, `when` on the marks); the carrier a model file with `children` (stage 4b's camera and group
+  have them). [FEAT-487](../../plans/PLAN.md#feat-487), S.
+
+### G9 The city buildings (models/cityBuilding.js)
+
+- **Makes**: a building of the city (flats, offices, a shop, a terrace, a school, a hospital, a police or fire station):
+  its fabric its file's (cityBuildingDesign writes one a parameter set), then in code: each room furnished by its kind
+  and the seed (world/gen/city/furnish.js: hundreds of pieces), the portals and stairs between bands of floors, a file
+  made in memory for a set the library lacks; and the city's API (cityPlanOf, floorBand, loadCityFiles, cityBuildingsOf).
+- **Used by** 10: the Port city and its city and Eastgate (248 placements), the region (332), lodBake.
+- **Why it was kept** (stage 3): a generator of what is in it, and the city's API.
+- **Port**: the furnishing is the part that is content: rooms by kind as layout files (a bedroom, a kitchen, an office
+  floor … each a layout of library furniture with parameters for its size, as the furnished house's rooms), picked by
+  the room's kind and seed, written by tools/authoring/makeCity.mjs for the scenes' buildings; the model a file of an
+  `entry` shape over the building's file, its portals and stairs `emit`s from its plan's points, its band of floors a
+  `ctx`; the city's API stays engine code beside it (world/gen/city), the model no longer holding it. Its labels,
+  curtain colours and portal offsets to a rules file first. [FEAT-489](../../plans/PLAN.md#feat-489), L.
+
+### G10 The climbing rock (models/climbRock.js)
+
+- **Makes**: a climbable rock face as a signed distance field (a leaning slab, arêtes, dihedrals, roofs, bulges, ledges)
+  and its holds found from it.
+- **Used by** 8: the Port city's climbing gym (9 placements: crag, climbGym, city, portCity …).
+- **Kept in code, the reason**: the user's decision (2026-12-19: the climbing rock stays procedural) and an SDF with
+  hold extraction is no shape a file can say. **Port of what is left**: its parameter list a thin model file (G1's way)
+  and its 400 decimal constants to a rules file (climbRock.json). [FEAT-490](../../plans/PLAN.md#feat-490), M (with G1).
+
+### G11 The Port city's coast (models/portCoast.js `portLand`)
+
+- **Makes**: one surface function for the coast (the quay, the yard, the highway, the slip roads, the rail's bed) that
+  laid the places' ground; since WP-PORTCITY2 their ground is baked into terrains (world/gen/port/coastBake.js) and the
+  `portLand` objects are `seaOnly` (the sea's level and the ramp's walk boxes); its function still draws the far land
+  round the places (LANDS.portCoast, world/gen/terrain/archipelago.js) and its constants (HW, HARBOUR, HIGHWAY, CROSS,
+  SLIP, SEA_Y) are read by coastBake, render/rail.js and the archipelago.
+- **Used by** 12: the Port city and its variants (harbour, highway, city, city2, eastgate, railway, railwayLine,
+  cityStation, cityTrain, cityAvenue, cityNight).
+- **Port**: the `seaOnly` coast a model file of `records` (the sea, the walk boxes); the far land a land file (stage 7's
+  way: tools/authoring/landFiles.mjs bakes portCoast's heights); the constants read from coast.json by their readers;
+  portCoast.js then an authoring tool (tools/authoring/lands/). [FEAT-488](../../plans/PLAN.md#feat-488), M.
+
+### G12 The surveillance kit (models/surveillance.js)
+
+- **Makes**: the security camera (cctv: fixed, pan or dome; its housing, mount, aim, cabling), the power cabinet, the
+  server rack, the monitor wall and the mirror: their prims and records (guardedOffice is a model file since stage 2).
+- **Used by** 2: surveilPost and officeMovie (6 cameras, 2 cabinets, a rack, a monitor wall, 3 mirrors).
+- **Port**: five model files of `shapes` (stage 5's way: boxes and cylinders by the parameters, the records `emit`ted,
+  the aim by the `lampDir` maker already in models/lightAim.js); the kinds' and hardening tables (CAMERA_KINDS,
+  HARDENING_NAMES, MIRROR_KINDS) to a rules file the sim and the editor read. [FEAT-483](../../plans/PLAN.md#feat-483), M.
+
+### G13 The file buildings registered in code (models/index.js `fileBuilding`)
+
+- **Makes**: the veranda, the greenhouse, the tiled shed and the garage: library files (buildings/*) whose label is a
+  string in models/index.js.
+- **Used by** 7: winterMorning (garage), hailstorm (greenhouse, tiled shed), the carrier world's lake (veranda).
+- **Port**: four `entry` model files (stage 3's shape, one line each). [FEAT-484](../../plans/PLAN.md#feat-484), S.
+
+### G14 The rope (models/rope.js)
+
+- **Makes**: a fast rope from a gantry, a zipline between two poles, a rappel anchor (with a tower), a line between two
+  posts: the posts' prims and the world's rope or line.
+- **Used by**: no scene file; the editor's palette and the squads' training (ai/rope.js).
+- **Port**: a model file of `shapes` (its posts and beam by kind, its rope a record). [FEAT-484](../../plans/PLAN.md#feat-484), S.
+
+### Kept in code: the machinery and the data objects
+
+- **cable, curve** (models/cable.js, curve.js): their content is the scene's data (each strand's points, the curve's
+  control points); the code turns it into lines for the simulation. No port.
+- **group, place** (models/composite.js), **building** (models/buildingFile.js), the model runner and its makers
+  (fileModel, entryModel, recordModel, shapeModel, landModel, layoutModel, primFile, generatedFiles, groupExpand,
+  importedObject, meshTools, meshVoxels, voxelizer, wheelDrawn, officeBlockFile, modelGenerators): the engine that
+  reads the files. No port.
+- **The city's builder** (world/gen/city: cityPlace, layout, streets, furnish's picking, plan): it lays a city from
+  its layout data, which is the scene's (zone.city.layout: its seed, roads, blocks); the parks WP-PARKS1 adds go
+  there as data and rules. The furnishing's content moves to files with G9.
+
+## The other code
+
+### C1 The place drawings in render/
+
+What render/ draws over a place's voxels from code, by place: the church's tracery, stained glass and its light
+(render/church.js, 1621 lines: the Fantasy world's island), the ossuary's arrangement of its bones (render/ossuary.js:
+the catacombs; the bones themselves a library file), the castle's court and its great hall (render/castleCourt.js,
+greatHall.js: the castle, feast), the village houses' timber and plaster (render/villageHouse.js: the village), the
+office's finishes (render/officeDress.js: officeMovie), the camp's lit and moving things (render/campPower.js), the
+trees' close-up growth (render/treeDetail.js: oldWood, the great forest), the frigate's hull, sails, crew and damage
+(render/frigate*.js: every frigate scene) and the docks (render/docks.js, shipyardDrawing.js). FEAT-200 (c) and (d)
+list most of them; some are "left as code by choice" there (masts, radars, nets, doors' hardware, torches).
+
+- **Port**: their fixed geometry (tracery, trims, panels, mouldings) as library parts drawn by render/fileShapes.js,
+  as WP-L did for the ossuary's bones and the city's props; what follows the sim (light through the glass, the sails'
+  cloth, the camp's power, damage) stays the renderer's. A stage per place, the church first (the most geometry).
+  [FEAT-491](../../plans/PLAN.md#feat-491), L.
+
+### C2 Page scenes in inline JS, and the films' tables
+
+- **creatures.html**: its two stages (the apes' and monkeys' studio, the fish school over a reef) are set up in inline
+  JS with hand-made materials (a ground plane, a sand plane); port: two scene files (a studio scene and a reef scene,
+  public/examples/scenes/) the page opens through the editor's stage, its URL numbers their parameters.
+- **camp.html** (droneCamp): its camp is data (the scene file's `camp`, FEAT-205) but editor/camp/stage.js builds the
+  camp's props again beside models/droneCamp.js: one camp file for both (with G7).
+- **test/pages/clouds.html**: a test page with its sky in inline JS; port: a scene file of the sky valley's weather.
+- **human.html**: the human lab (a tool page, not a scene): only its stage's defaults (light, ground, camera) to a rules
+  file; the figure is the kit's files already.
+- **The films' sounds**: audio/introSound.js INTRO_AMBIENCE and OFFICE_AMBIENCE (the beds and one-shots of each beat)
+  are tables in code; port: into each scene file's `film` (data, as the shots and beats are since FEAT-205).
+- [FEAT-492](../../plans/PLAN.md#feat-492), M.
+
+### C3 (folded into C2)
+
+The films' tables are C2's last point; the films themselves (intro, officeMovie, spellHall, kraken) are their scene
+files' `film` data played by the one director (cinema/filmDirector.js), their actions generic (cinema/worldActions.js,
+vesselActions.js): no port beyond the sounds.
+
+### C4 Worlds copied from file to file
+
+Not code, but the user's rule of no duplicates: three scene files carry a copy of another world.
+
+- **intro**: its scene file holds the whole Fantasy world (its eleven places, 331 trees, 64 animals …) plus the wreck
+  coast and its film, a second copy of fantasy.scene.json kept in step by hand.
+- **heliBattle**: the whole carrier world plus its helicopters.
+- **region**: the Port city's two cities (their 248 buildings and trees) plus Saltmere, the airports and the country.
+- **Port**: a variant that adds places: `base` + `at` today opens a base at one of its places; a variant's own `zones`
+  (added places: the wreck, the helicopters' attack) and objects merged into a base place (the helicopters) would make
+  intro a variant of fantasy, heliBattle one of carrier, region one over the Port city's cities.
+  [FEAT-493](../../plans/PLAN.md#feat-493), M.
+
+## Every link to open (the lead's run)
+
+On the integration server; one per line: each scene by its id (the 135 of the index: the two page scenes by their
+page), then the showcase's other links (its `&walk=1`, `&as=`, `?scenario=` with parameters, the pages and the editor's
+modes). Fill the table's last four columns from it.
+
+```text
+http://localhost:5174/showcase.html
+http://localhost:5174/?project=armourRange
+http://localhost:5174/?project=ricochet
+http://localhost:5174/?project=winterMorning
+http://localhost:5174/?project=suvTrack
+http://localhost:5174/?project=winterPass
+http://localhost:5174/?project=motocross
+http://localhost:5174/?project=squadRange
+http://localhost:5174/?project=surveilPost
+http://localhost:5174/?project=squadClash
+http://localhost:5174/?project=actsYard
+http://localhost:5174/?project=furnishedHouse
+http://localhost:5174/?project=rescueTeam
+http://localhost:5174/?project=windowEntry
+http://localhost:5174/?project=windowEntryNight
+http://localhost:5174/?project=ambushValley
+http://localhost:5174/?project=battleFormations
+http://localhost:5174/?project=arena
+http://localhost:5174/?project=dojo
+http://localhost:5174/?project=fightYard
+http://localhost:5174/?project=martialYard
+http://localhost:5174/?project=wallCourse
+http://localhost:5174/?project=faceGallery
+http://localhost:5174/?project=bodyParade
+http://localhost:5174/?project=wineInFace
+http://localhost:5174/?project=armoury
+http://localhost:5174/?project=riverPatrol
+http://localhost:5174/?project=crag
+http://localhost:5174/?project=k9
+http://localhost:5174/?project=wildlife
+http://localhost:5174/?project=pasture
+http://localhost:5174/?project=beeMeadow
+http://localhost:5174/?project=aviary
+http://localhost:5174/?project=oldWood
+http://localhost:5174/?project=wolfValley
+http://localhost:5174/?project=petYard
+http://localhost:5174/?project=reef
+http://localhost:5174/?project=apeGlade
+http://localhost:5174/?project=riverBank
+http://localhost:5174/?project=greatForest
+http://localhost:5174/?project=fantasy
+http://localhost:5174/?project=portCity
+http://localhost:5174/?project=gravityLab
+http://localhost:5174/?project=glassGallery
+http://localhost:5174/?project=seaSpray
+http://localhost:5174/?project=seaBattle
+http://localhost:5174/?project=spiderForest
+http://localhost:5174/?project=kraken
+http://localhost:5174/?project=krakenStorm
+http://localhost:5174/?project=submarine
+http://localhost:5174/?project=dragonSiege
+http://localhost:5174/?project=impactLab
+http://localhost:5174/?project=fairground
+http://localhost:5174/?project=clothMarket
+http://localhost:5174/?project=intro
+http://localhost:5174/?project=officeMovie
+http://localhost:5174/?project=spellHall
+http://localhost:5174/?project=feast
+http://localhost:5174/?project=carMirrors
+http://localhost:5174/?project=heliTreeFall
+http://localhost:5174/?project=timeLab
+http://localhost:5174/?project=catacombs
+http://localhost:5174/?project=foggyForest
+http://localhost:5174/?project=temple
+http://localhost:5174/?project=catapult
+http://localhost:5174/?project=colossus
+http://localhost:5174/?project=frigate
+http://localhost:5174/?project=metalBars
+http://localhost:5174/?project=castleAvenue
+http://localhost:5174/?project=castleBridge
+http://localhost:5174/?project=castleCourt
+http://localhost:5174/?project=castleFountain
+http://localhost:5174/?project=tavern
+http://localhost:5174/?project=tavernInside
+http://localhost:5174/?project=campIsland
+http://localhost:5174/?project=campNight
+http://localhost:5174/?project=harbour
+http://localhost:5174/?project=highway
+http://localhost:5174/?project=city
+http://localhost:5174/?project=railway
+http://localhost:5174/?project=city2
+http://localhost:5174/?project=eastgate
+http://localhost:5174/?project=climbGym
+http://localhost:5174/?project=castle
+http://localhost:5174/?project=greatForestTrunks
+http://localhost:5174/?project=frigateGunDeck
+http://localhost:5174/?project=frigateUpperDeck
+http://localhost:5174/?project=frigateQuay
+http://localhost:5174/?project=frigateShipyard
+http://localhost:5174/?project=cityStation
+http://localhost:5174/?project=cityTrain
+http://localhost:5174/?project=cityAvenue
+http://localhost:5174/?project=cityNight
+http://localhost:5174/?project=railwayLine
+http://localhost:5174/?project=hailstorm
+http://localhost:5174/?project=skyValley
+http://localhost:5174/?project=rainyYard
+http://localhost:5174/?project=orchard
+http://localhost:5174/?project=waterWorks
+http://localhost:5174/?project=dunes
+http://localhost:5174/?project=catacombAltar
+http://localhost:5174/?project=cenote
+http://localhost:5174/?project=diverBubbles
+http://localhost:5174/?project=forestFloor
+http://localhost:5174/?project=terrainWater
+http://localhost:5174/?project=carrier
+http://localhost:5174/?project=tankDuel
+http://localhost:5174/?project=shakeLand
+http://localhost:5174/?project=shakeSea
+http://localhost:5174/?project=secureVehicle
+http://localhost:5174/camp.html
+http://localhost:5174/rig.html
+http://localhost:5174/?project=smithyplace
+http://localhost:5174/?project=heliBattle
+http://localhost:5174/?project=airfield
+http://localhost:5174/?project=region
+http://localhost:5174/?project=tracesYard
+http://localhost:5174/?project=cornField
+http://localhost:5174/?project=breakWalls
+http://localhost:5174/?project=breakThrough
+http://localhost:5174/?project=dragonWash
+http://localhost:5174/?project=campHome
+http://localhost:5174/?project=lodBake
+http://localhost:5174/?project=teaGarden
+http://localhost:5174/?project=laundry
+http://localhost:5174/?project=winterTea
+http://localhost:5174/?project=grassFire
+http://localhost:5174/?project=threeTrees
+http://localhost:5174/?project=carHouse
+http://localhost:5174/?project=neighbourhood
+http://localhost:5174/?project=rainyHouse
+http://localhost:5174/?project=tankRupture
+http://localhost:5174/?project=hallwaySprinklers
+http://localhost:5174/?project=gasCylinders
+http://localhost:5174/?project=hallway
+http://localhost:5174/?project=heliBattleCamp
+http://localhost:5174/?project=suvTrack&walk=1
+http://localhost:5174/?project=suvTrack&as=edit
+http://localhost:5174/?project=motocross&walk=1
+http://localhost:5174/?project=armourRange&walk=1
+http://localhost:5174/?project=ricochet&walk=1
+http://localhost:5174/?project=winterMorning&walk=1
+http://localhost:5174/?project=winterPass&walk=1
+http://localhost:5174/?project=crag&walk=1
+http://localhost:5174/?project=arena&walk=1
+http://localhost:5174/?project=battleFormations&as=movie
+http://localhost:5174/?project=battleFormations&walk=1
+http://localhost:5174/?project=faceGallery&walk=1
+http://localhost:5174/?project=bodyParade&walk=1
+http://localhost:5174/?project=wineInFace&walk=1
+http://localhost:5174/?project=armoury&walk=1
+http://localhost:5174/?project=dojo&walk=1
+http://localhost:5174/?project=fightYard&walk=1
+http://localhost:5174/?project=martialYard&walk=1
+http://localhost:5174/?project=wallCourse&walk=1
+http://localhost:5174/?project=squadRange&walk=1
+http://localhost:5174/?project=actsYard&walk=1
+http://localhost:5174/?project=furnishedHouse&walk=1
+http://localhost:5174/?project=riverPatrol&walk=1
+http://localhost:5174/?project=windowEntry&walk=1
+http://localhost:5174/?project=surveilPost&walk=1
+http://localhost:5174/human.html
+http://localhost:5174/human.html?hair=beard
+http://localhost:5174/human.html?quality=ultra&jaw=0.8&teeth=pirate
+http://localhost:5174/human.html?quality=ultra&jaw=0.8&teeth=vampire
+http://localhost:5174/human.html?tongueSet=snake&tongueMotion=flick
+http://localhost:5174/human.html?tongueSet=dog&tongueMotion=pant
+http://localhost:5174/human.html?tongueSet=chameleon&tongueMotion=shot
+http://localhost:5174/?project=k9&walk=1
+http://localhost:5174/?project=wildlife&walk=1
+http://localhost:5174/?project=pasture&walk=1
+http://localhost:5174/?project=beeMeadow&walk=1
+http://localhost:5174/?project=oldWood&walk=1
+http://localhost:5174/?project=aviary&walk=1
+http://localhost:5174/?project=wolfValley&walk=1
+http://localhost:5174/?project=petYard&walk=1
+http://localhost:5174/?project=reef&walk=1
+http://localhost:5174/?project=apeGlade&walk=1
+http://localhost:5174/creatures.html
+http://localhost:5174/creatures.html?show=fish&hunt=1
+http://localhost:5174/?project=riverBank&walk=1
+http://localhost:5174/?project=fantasy&walk=1
+http://localhost:5174/?project=temple&walk=1
+http://localhost:5174/?project=catapult&walk=1
+http://localhost:5174/?project=dragonSiege&walk=1
+http://localhost:5174/?project=impactLab&walk=1
+http://localhost:5174/?project=fairground&walk=1
+http://localhost:5174/?project=greatForest&walk=1
+http://localhost:5174/?project=spiderForest&walk=1
+http://localhost:5174/?project=colossus&walk=1
+http://localhost:5174/?project=frigate&walk=1
+http://localhost:5174/?scenario=intro
+http://localhost:5174/?scenario=intro&beat=kraken
+http://localhost:5174/?scenario=intro&beat=morning
+http://localhost:5174/?scenario=officeMovie
+http://localhost:5174/?scenario=spellHall
+http://localhost:5174/?scenario=spellHall&beat=spell:telekinesisPerson
+http://localhost:5174/?scenario=spellHall&beat=spell:weightless
+http://localhost:5174/?project=submarine&walk=1
+http://localhost:5174/?scenario=seaSpray&wind=12&cam=50,12,52&look=40,9,68
+http://localhost:5174/?scenario=seaSpray&wind=20&cam=50,12,52&look=40,9,68
+http://localhost:5174/?scenario=seaSpray&wind=1&cam=50,12,52&look=40,9,68
+http://localhost:5174/?project=seaSpray&walk=1
+http://localhost:5174/?scenario=portCity&deploy=harbour
+http://localhost:5174/?scenario=city&walk=1&at=200,2.1,8.5,100,0
+http://localhost:5174/?project=city&walk=1
+http://localhost:5174/?scenario=city&walk=1&riot=60
+http://localhost:5174/?scenario=campIsland&walk=1&dryGale=1&at=52,4.1,79.5,180
+http://localhost:5174/?project=campNight&walk=1
+http://localhost:5174/?project=glassGallery&walk=1
+http://localhost:5174/?project=gravityLab&walk=1
+http://localhost:5174/?project=timeLab&walk=1
+http://localhost:5174/?project=heliTreeFall&walk=1
+http://localhost:5174/?project=carMirrors&walk=1
+http://localhost:5174/?project=clothMarket&walk=1
+http://localhost:5174/?project=hailstorm&walk=1
+http://localhost:5174/?project=orchard&walk=1
+http://localhost:5174/?project=rainyYard&walk=1
+http://localhost:5174/?scenario=rainyYard&walk=1&advance=900
+http://localhost:5174/?project=skyValley&walk=1
+http://localhost:5174/test/pages/clouds.html
+http://localhost:5174/?project=dunes&walk=1
+http://localhost:5174/?project=catacombAltar&walk=1
+http://localhost:5174/?project=cenote&walk=1
+http://localhost:5174/?project=waterWorks&walk=1
+http://localhost:5174/?project=terrainWater&walk=1
+http://localhost:5174/?project=forestFloor&walk=1
+http://localhost:5174/?project=diverBubbles&walk=1
+http://localhost:5174/?project=suvTrack&as=movie
+http://localhost:5174/?mode=rig&tab=agent
+http://localhost:5174/rig.html?tab=skills
+http://localhost:5174/?mode=rig&tab=anim
+http://localhost:5174/?mode=edit
+http://localhost:5174/?mode=story
+http://localhost:5174/?mode=terrain
+```
