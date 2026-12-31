@@ -5,7 +5,7 @@
  *
  * An entry:
  *   { id, name, tags: [..], source: 'imported',
- *     files: [{ name, type, size }]     the original files (kept in the browser: editor/modelStore.js)
+ *     files: [{ name, type, size }]     the original files (kept in the browser: objects/modelStore.js)
  *     main                              the one of them that is read (the .glb, .gltf or .obj)
  *     transform: { scale, height, up, rot: [qx, qy, qz], pivot }
  *                scale: a factor, or height: its real height in metres (then the scale follows);
@@ -203,7 +203,7 @@ export function normalizeEntry(e = {}) {
     // (what it is: a plant, a vehicle…; its parts' roles and forces, objects/partPhysics.js)
     ...(normalizeKind(e.kind) ? { kind: e.kind } : {}),
     ...(normalizeLayout(e.layout) ? { layout: normalizeLayout(e.layout) } : {}),
-    // (its parameters, set per placement (a village prop's count, lids, tint: models/villageProp.js; PLAN3 HN): { name: { value, min, max, step, options, label } })
+    // (its parameters, set per placement (a village prop's count, lids, tint: library/models/villageProp.json; PLAN3 HN): { name: { value, min, max, step, options, label } })
     ...(e.params && typeof e.params === 'object' && !Array.isArray(e.params) ? { params: JSON.parse(JSON.stringify(e.params)) } : {}),
     // (written by a generator from its parameters: the house generator's, world/gen/building/houseGenerator.js; PLAN3 HI)
     ...(e.generator && typeof e.generator === 'object' && typeof e.generator.model === 'string' ? { generator: JSON.parse(JSON.stringify(e.generator)) } : {}),
@@ -286,10 +286,13 @@ export const WIND_KINDS = ['trunk', 'leaves'];
 /* ---------------- the registry: what the world can build ---------------- */
 
 const REG = new Map();
-/** Make entries known to the world (library/models/imported.json): by id, replacing one of that id. */
-export function registerEntries(list) {
+/**
+ * Make entries known to the world (library/models/imported.json): by id, replacing one of that id. { quiet: true }: those
+ * listening not told (a scene's own entries read before it is built, objects/sceneEntries.js; a worker's copy of them).
+ */
+export function registerEntries(list, { quiet = false } = {}) {
   for (const e of list ?? []) if (e?.id) REG.set(e.id, e);
-  for (const f of listeners) f();
+  if (!quiet) for (const f of listeners) f();
 }
 export function unregisterEntry(id) {
   REG.delete(id);

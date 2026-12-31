@@ -1,6 +1,6 @@
 /**
  * The custom animations as they are in use (ai/customAnims.js installs them here): a leaf module
- * the weapons' rules (ai/weapons.js), the animations' groups (editor/animations.js) and the figure
+ * the weapons' rules (ai/weapons.js), the animations' groups (rig/animations.js) and the figure
  * (operator/rig.js) read without importing the rest.
  *
  *   CUSTOM[id]   the clip's definition (ids start with 'c_')

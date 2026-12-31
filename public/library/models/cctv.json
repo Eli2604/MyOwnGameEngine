@@ -1,0 +1,268 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "cctv",
+ "label": "Security camera (CCTV)",
+ "about": "A security camera (sim/surveil.js; drawn by render/surveil.js) on a wall bracket, a pole or a ceiling, aimed (pan, tilt down): a fixed one (a view cone), a pan camera sweeping its arc, or a dome seeing all round under it. Its housing's hardening: plain (one round breaks it), vandal-proof dome (blows and a pistol shrug off, rifle rounds break it), armoured (only heavy rounds or a charge). Cabled to its power cabinet and its server by their names (else the nearest of its side). Its housing's voxels are hidden (drawn by its own mesh); its lens just out of the housing, so its own voxel does not blind it; its aim render/lightAim.js lampDir (a dome looks straight down). The kinds' names: src/files/rules/surveillance.json.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5); its record for sim/surveil.js the placement's parameters with its points (FEAT-483, WP-AUDITPORT1: from models/surveillance.js)."
+ },
+ "params": {
+  "name": {
+   "value": "Cam 1",
+   "label": "Name (on the monitors)"
+  },
+  "kind": {
+   "value": "fixed",
+   "optionsFrom": "cameraKinds",
+   "label": "Kind"
+  },
+  "mount": {
+   "value": "wall",
+   "options": [
+    "wall",
+    "pole",
+    "ceiling"
+   ],
+   "label": "Mount"
+  },
+  "height": {
+   "value": 2.8,
+   "min": 0.5,
+   "max": 12,
+   "step": 0.1,
+   "label": "Height (m)"
+  },
+  "pan": {
+   "value": 0,
+   "min": -180,
+   "max": 180,
+   "step": 1,
+   "label": "Aim: round (°, 0: out of its wall)"
+  },
+  "tilt": {
+   "value": 25,
+   "min": 0,
+   "max": 90,
+   "step": 1,
+   "label": "Aim: down (°)"
+  },
+  "fov": {
+   "value": 70,
+   "min": 10,
+   "max": 360,
+   "step": 5,
+   "label": "Field of view (°; a dome 360)"
+  },
+  "range": {
+   "value": 28,
+   "min": 3,
+   "max": 120,
+   "step": 1,
+   "label": "Reach (m: makes out a man)"
+  },
+  "sweep": {
+   "value": 100,
+   "min": 0,
+   "max": 340,
+   "step": 5,
+   "label": "Pan: its arc (°)"
+  },
+  "sweepSpeed": {
+   "value": 12,
+   "min": 1,
+   "max": 90,
+   "step": 1,
+   "label": "Pan: speed (°/s)"
+  },
+  "hardening": {
+   "value": "plain",
+   "optionsFrom": "hardenings",
+   "label": "Housing"
+  },
+  "ir": {
+   "value": true,
+   "label": "Infrared (sees in the dark while it has power)"
+  },
+  "side": {
+   "value": "red",
+   "options": [
+    "red",
+    "blue",
+    "green",
+    "none"
+   ],
+   "label": "Whose"
+  },
+  "cabinet": {
+   "value": "",
+   "label": "Power cabinet (its name; empty: the nearest)"
+  },
+  "server": {
+   "value": "",
+   "label": "Server (its name; empty: the nearest)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "H": "$height",
+   "y0": {
+    "@if": {
+     "param": "mount",
+     "is": "ceiling"
+    },
+    "then": "=$H-0.2",
+    "else": "=$H-0.1"
+   }
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "when": {
+     "param": "mount",
+     "is": "pole"
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      -0.06,
+      0,
+      -0.06
+     ],
+     "max": [
+      0.06,
+      "$H",
+      0.06
+     ],
+     "material": "steel",
+     "color": [
+      0.3,
+      0.31,
+      0.33
+     ],
+     "anchored": true
+    }
+   },
+   {
+    "into": "prims",
+    "when": {
+     "param": "mount",
+     "is": "pole"
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      -0.2,
+      0,
+      -0.2
+     ],
+     "max": [
+      0.2,
+      0.12,
+      0.2
+     ],
+     "material": "concrete",
+     "color": [
+      0.6,
+      0.6,
+      0.58
+     ],
+     "anchored": true
+    }
+   },
+   {
+    "into": "prims",
+    "append": true,
+    "item": {
+     "shape": "box",
+     "min": [
+      -0.1,
+      "$y0",
+      0.05
+     ],
+     "max": [
+      0.1,
+      "=$y0+0.2",
+      0.35
+     ],
+     "material": {
+      "@if": {
+       "param": "hardening",
+       "is": "armoured"
+      },
+      "then": "steel",
+      "else": {
+       "@if": {
+        "param": "kind",
+        "is": "dome"
+       },
+       "then": "plastic",
+       "else": "steel"
+      }
+     },
+     "color": {
+      "@if": {
+       "param": "hardening",
+       "is": "armoured"
+      },
+      "then": [
+       0.25,
+       0.26,
+       0.27
+      ],
+      "else": [
+       0.85,
+       0.85,
+       0.83
+      ]
+     },
+     "anchored": true,
+     "hidden": true
+    }
+   },
+   {
+    "into": "cctv",
+    "value": {
+     "@merge": [
+      {
+       "@params": true
+      },
+      {
+       "p": {
+        "@if": {
+         "param": "mount",
+         "is": "ceiling"
+        },
+        "then": [
+         0,
+         "=$H-0.32",
+         0.2
+        ],
+        "else": [
+         0,
+         "$H",
+         0.45
+        ]
+       },
+       "face": {
+        "@make": "lampDir",
+        "args": [
+         "$pan",
+         {
+          "@if": {
+           "param": "kind",
+           "is": "dome"
+          },
+          "then": 90,
+          "else": "$tilt"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

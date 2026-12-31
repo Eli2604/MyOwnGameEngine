@@ -1,13 +1,15 @@
-import tree from './tree.js';
+import { fileModel } from './fileModel.js';
 import { TREE_KINDS } from '../sim/treeKinds.js';
 
 /**
  * Every kind of tree (sim/treeKinds.js) as an object of its own for the editor's palette
  * and for scenes: `oakTree`, `willowTree`, `pineTree`, `birchTree`, ... Each is the tree
- * model (models/tree.js) with its kind fixed and the kind's own starting parameters, so it
+ * model (its model file public/library/models/tree.json, its build models/tree.js) with its kind fixed and the kind's own starting parameters, so it
  * builds, burns and breaks exactly as `{ type: 'tree', params: { species: <kind>, ... } }`
  * with the same parameters does.
  */
+/** The tree: its model file (public/library/models/tree.json), its build the maker `treeBuild` (models/tree.js; FEAT-490). */
+export const tree = fileModel('tree');
 const KNOBS = ['height', 'crownRadius', 'trunkRadius', 'foliageDensity', 'foliageMoisture', 'trunkMoisture', 'branches'];
 
 function kindModel(kind) {

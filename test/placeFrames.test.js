@@ -142,12 +142,13 @@ test('the hair worker imports nothing bare (no import map in a worker): it loads
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/operator/hairBuild.worker.js');
   const seen = new Set();
   const bare = [];
-  const re = /(?:^|\n)\s*(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|(?:^|\n)\s*import\s*['"]([^'"]+)['"]/g;
+  // (import('…') followed too: the worker imports hairBuild.js so, its listener set first, WP-DESIGNTHUMBS5)
+  const re = /(?:^|\n)\s*(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|(?:^|\n)\s*import\s*['"]([^'"]+)['"]|\bimport\(\s*['"]([^'"]+)['"]\s*\)/g;
   const walk = (f) => {
     if (seen.has(f)) return;
     seen.add(f);
     for (const m of fs.readFileSync(f, 'utf8').matchAll(re)) {
-      const spec = m[1] ?? m[2];
+      const spec = m[1] ?? m[2] ?? m[3];
       if (spec.startsWith('.')) walk(path.resolve(path.dirname(f), spec));
       else bare.push(`${spec} in ${path.relative(path.dirname(root), f)}`);
     }

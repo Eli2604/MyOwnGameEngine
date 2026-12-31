@@ -23,52 +23,31 @@
  */
 import { mulberry32 } from '../sim/rng.js';
 import STEEP from '../files/rules/climbSteep.json' with { type: 'json' };
+// (the generator's tables and numbers: src/files/rules/climbRock.json, read once here; FEAT-490 WP-AUDITPORT4)
+import ROCK from '../files/rules/climbRock.json' with { type: 'json' };
 /** The library object whose procedural region (gen 'climbFace') draws a climbing rock or a gym's wall (render/climbRock.js; objects/procedural.js). */
 export const CLIMB_ROCK_FILE = 'nature/rocks/climb-rock';
-export const ROCK_KINDS = {
-  cliff: { lean: 0, label: 'Cliff (vertical)' },
-  slab: { lean: -40, label: 'Slab (leaning back)' },
-  overhang: { lean: 25, label: 'Overhang (leaning out)' },
-  boulder: { lean: 10, label: 'Boulder (a little steep)' },
-};
+export const ROCK_KINDS = ROCK.kinds;
 /** The mix of features per grade: weights of jug, crimp, ledge, pocket, sloper, crack. */
-export const GRADES = {
-  easy: { jug: 6, crimp: 1, ledge: 3, pocket: 1, sloper: 1, crack: 0.5 },
-  medium: { jug: 3, crimp: 3, ledge: 2, pocket: 2, sloper: 2, crack: 1 },
-  hard: { jug: 1, crimp: 5, ledge: 1, pocket: 3, sloper: 3, crack: 1 },
-};
+export const GRADES = ROCK.grades;
 
-export default {
-  label: 'Climbing rock (a face with holds)',
-  params: {
-    kind: { value: 'cliff', options: Object.keys(ROCK_KINDS), label: 'Kind (cliff, slab, overhang, boulder)' },
-    width: { value: 4, min: 1.5, max: 12, step: 0.5, label: 'Width (m)' },
-    height: { value: 6, min: 2, max: 20, step: 0.5, label: 'Height (m)' },
-    lean: { value: null, min: -60, max: 50, step: 1, label: 'Lean (°; + overhangs; empty: the kind’s)' },
-    grade: { value: 'medium', options: Object.keys(GRADES), label: 'Grade (the holds: easy jugs … hard crimps and slopers)' },
-    depth: { value: null, min: 0.8, max: 20, step: 0.5, label: 'Depth (m: how far back its top goes; empty: from its height)' },
-    spacing: { value: 0.38, min: 0.2, max: 0.8, step: 0.02, label: 'Spacing of the holds (m)' },
-    seed: { value: 1, min: 1, max: 999, step: 1, label: 'Variation' },
-    topRope: { value: 'none', options: ['none', 'top rope'], label: 'A top rope over each lane (a climber is tied in: a fall is caught, ai/topRope.js)' },
-    relief: { value: 'plain', options: ['plain', 'natural'], label: 'Rock (plain: a slab with holds in rows; natural: an arête, a corner with a crack, a roof or bulge, a ledge, holds as the rock’s own)' },
-    surface: { value: 'rock', options: ['rock', 'gym'], label: 'Surface (rock; gym: a painted plywood wall, resin holds set as coloured routes, PLAN3 DR)' },
-    routes: { value: 3, min: 1, max: 6, step: 1, label: 'Routes set on it (gym: each its own colour and grade)' },
-    volumes: { value: 0, min: 0, max: 8, step: 1, label: 'Volumes bolted on (gym: plywood pyramids and triangles)' },
-    belay: { value: 'none', options: ['none', 'top rope', 'auto-belay', 'lead'], label: 'Ropes (gym: a top rope and a belayer, an auto-belay, or lead with quickdraws)' },
-    topOut: { value: false, label: 'A gym’s wall climbed over its top (off: the top hold matched, then down again: lowered, or a drop to the mats)' },
-  },
-  build(p) {
-    const spec = rockSpec(p);
-    const sdf = rockSDF(spec);
-    const b = rockBounds(spec);
-    const gym = spec.surface === 'gym';
-    return {
-      // (simulated as stone voxels, a gym's wall as plywood; drawn by the library object's procedural region, render/climbRock.js)
-      prims: [{ shape: 'custom', bounds: b, test: (x, y, z) => sdf(x, y, z) <= 0, material: gym ? 'wood' : 'stone', anchored: true, hidden: true, color: gym ? [0.8, 0.78, 0.74] : [0.52, 0.5, 0.47], variation: 0.08 }],
-      climbRocks: [{ spec, object: CLIMB_ROCK_FILE }],
-    };
-  },
-};
+/**
+ * A climbing rock's build (FEAT-490, WP-AUDITPORT4): its model file (public/library/models/climbRock.json: its label and
+ * parameters) names this maker (`climbRockBuild`, models/recordModel.js); the face stays code (the user's decision,
+ * 2026-12-19), its tables and numbers src/files/rules/climbRock.json. → { prims, climbRocks }
+ */
+export function climbRockBuild(p) {
+  const spec = rockSpec(p);
+  const sdf = rockSDF(spec);
+  const b = rockBounds(spec);
+  const gym = spec.surface === 'gym';
+  const B = ROCK.build;
+  return {
+    // (simulated as stone voxels, a gym's wall as plywood; drawn by the library object's procedural region, render/climbRock.js)
+    prims: [{ shape: 'custom', bounds: b, test: (x, y, z) => sdf(x, y, z) <= 0, material: gym ? 'wood' : 'stone', anchored: true, hidden: true, color: (gym ? B.gymColor : B.rockColor).slice(), variation: B.variation }],
+    climbRocks: [{ spec, object: CLIMB_ROCK_FILE }],
+  };
+}
 
 /** A small seeded random (mulberry32). */
 export const rng = (seed) => mulberry32((seed * 2654435761) >>> 0);
@@ -102,16 +81,16 @@ export function reliefOff(S, u, v) {
     switch (R.type) {
       case 'arete': {
         const x = (u - R.u) * R.s;
-        if (x > 0) o -= softPlus(x, 0.06) * R.k;
+        if (x > 0) o -= softPlus(x, ROCK.reliefOff.arete.softPlus) * R.k;
         break;
       }
       case 'corner': {
-        const fade = R.v0 == null ? 1 : sstep(R.v0 - 0.3, R.v0 + 0.2, v) * (1 - sstep(R.v1 - 0.2, R.v1 + 0.3, v));
-        o -= Math.max(0, R.d - softAbs(u - R.u, 0.05) * R.k) * fade;
+        const fade = R.v0 == null ? 1 : sstep(R.v0 - ROCK.reliefOff.corner.sstep[0], R.v0 + ROCK.reliefOff.corner.sstep[1], v) * (1 - sstep(R.v1 - ROCK.reliefOff.corner.sstep[2], R.v1 + ROCK.reliefOff.corner.sstep[3], v));
+        o -= Math.max(0, R.d - softAbs(u - R.u, ROCK.reliefOff.corner.softAbs) * R.k) * fade;
         break;
       }
       case 'roof': {
-        const across = sstep(R.u0 - 0.25, R.u0 + 0.05, u) * (1 - sstep(R.u1 - 0.05, R.u1 + 0.25, u));
+        const across = sstep(R.u0 - ROCK.reliefOff.roof.sstep[0], R.u0 + ROCK.reliefOff.roof.sstep[1], u) * (1 - sstep(R.u1 - ROCK.reliefOff.roof.sstep[2], R.u1 + ROCK.reliefOff.roof.sstep[3], u));
         o += R.a * sstep(R.v, R.v + R.hgt, v) * across;
         break;
       }
@@ -121,7 +100,7 @@ export function reliefOff(S, u, v) {
         break;
       }
       case 'noise':
-        o += R.a * noise3(u * R.f + 11.3, v * R.f + 3.7, R.seed ?? 0.5);
+        o += R.a * noise3(u * R.f + ROCK.reliefOff.noise.noise3[0], v * R.f + ROCK.reliefOff.noise.noise3[1], R.seed ?? ROCK.reliefOff.noise.noise3[2]);
         break;
       case 'volume':
         o += volumeOff(R, u, v);
@@ -138,7 +117,7 @@ export function reliefOff(S, u, v) {
 export function volumeOff(R, u, v) {
   const c = Math.cos(R.rot ?? 0), s = Math.sin(R.rot ?? 0);
   const du = ((u - R.u) * c + (v - R.v) * s) / R.r, dv = (-(u - R.u) * s + (v - R.v) * c) / R.r;
-  const k = R.shape === 'tri' ? Math.max(-dv * 1.6 - 0.45, dv * 0.8 + Math.abs(du) * 1.5 - 0.35) / 0.65 : Math.abs(du) + Math.abs(dv) / (R.long ?? 1);
+  const k = R.shape === 'tri' ? Math.max(-dv * ROCK.volumeOff.k[0] - ROCK.volumeOff.k[1], dv * ROCK.volumeOff.k[2] + Math.abs(du) * ROCK.volumeOff.k[3] - ROCK.volumeOff.k[4]) / ROCK.volumeOff.k[5] : Math.abs(du) + Math.abs(dv) / (R.long ?? 1);
   return k < 1 ? R.a * (1 - Math.max(0, k)) : 0;
 }
 const sstep = (a, b, x) => {
@@ -151,13 +130,13 @@ const softPlus = (x, k) => (x > k ? x - k / 2 : (x * x) / (2 * k));
 export function reliefRange(S) {
   if (!S.relief?.length) return [0, 0];
   let lo = 0, hi = 0;
-  for (let u = -S.w / 2; u <= S.w / 2 + 1e-9; u += 0.1)
-    for (let v = 0; v <= S.h + 1e-9; v += 0.1) {
+  for (let u = -S.w / 2; u <= S.w / 2 + 1e-9; u += ROCK.reliefRange.u)
+    for (let v = 0; v <= S.h + 1e-9; v += ROCK.reliefRange.v) {
       const o = reliefOff(S, u, v);
       lo = Math.min(lo, o);
       hi = Math.max(hi, o);
     }
-  return [lo - 0.02, hi + 0.02];
+  return [lo - ROCK.reliefRange.return[0], hi + ROCK.reliefRange.return[1]];
 }
 
 /**
@@ -167,10 +146,10 @@ export function reliefRange(S) {
 export function rockSpec(p = {}) {
   const kind = ROCK_KINDS[p.kind] ? p.kind : 'cliff';
   const leanDeg = p.lean ?? ROCK_KINDS[kind].lean;
-  const w = p.width ?? 4;
-  const h = p.height ?? 6;
+  const w = p.width ?? ROCK.rockSpec.w;
+  const h = p.height ?? ROCK.rockSpec.h;
   const grade = GRADES[p.grade] ? p.grade : 'medium';
-  const sp = p.spacing ?? 0.38;
+  const sp = p.spacing ?? ROCK.rockSpec.sp;
   const R = rng(p.seed ?? 1);
   const mix = Object.entries(GRADES[grade]);
   const tot = mix.reduce((s, [, k]) => s + k, 0);
@@ -185,13 +164,13 @@ export function rockSpec(p = {}) {
   let relief = Array.isArray(p.relief) ? p.relief.map((r) => ({ ...r })) : null;
   let routes = null;
   if (gym && !p.features) {
-    const G = gymRoutes({ kind, w, h, grade, lean: leanDeg, n: p.routes ?? 3, volumes: p.volumes ?? 0, rope: (p.belay ?? 'none') !== 'none', seed: p.seed ?? 1 }, R);
+    const G = gymRoutes({ kind, w, h, grade, lean: leanDeg, n: p.routes ?? ROCK.rockSpec.gymRoutesN, volumes: p.volumes ?? 0, rope: (p.belay ?? 'none') !== 'none', seed: p.seed ?? 1 }, R);
     relief ??= G.relief;
     features.push(...G.features);
     routes = G.routes;
   } else if (gym) routes = p.routeList ?? null;
   if (gym) {
-    const S = { kind, lean: (leanDeg * Math.PI) / 180, w, h, depth: p.depth ?? 0.3, grade, seed: p.seed ?? 1, rough: 0, features, surface: 'gym', routes, belay: p.belay ?? 'none', topOut: p.topOut === true, topRope: (p.belay ?? 'none') !== 'none' || p.topRope === 'top rope' };
+    const S = { kind, lean: (leanDeg * Math.PI) / 180, w, h, depth: p.depth ?? ROCK.rockSpec.SDepth[0], grade, seed: p.seed ?? 1, rough: 0, features, surface: 'gym', routes, belay: p.belay ?? 'none', topOut: p.topOut === true, topRope: (p.belay ?? 'none') !== 'none' || p.topRope === 'top rope' };
     if (relief?.length) S.relief = relief;
     return S;
   }
@@ -200,34 +179,24 @@ export function rockSpec(p = {}) {
     relief ??= N.relief;
     features.push(...N.features);
   } else if (!p.features)
-    for (let v = 0.25; v < h - 0.15; v += sp * (0.8 + 0.4 * R())) {
-      for (let u = -w / 2 + 0.2 + R() * sp; u < w / 2 - 0.2; u += sp * (0.9 + 0.6 * R())) {
+    for (let v = ROCK.rockSpec.v[0]; v < h - ROCK.rockSpec.value[0]; v += sp * (ROCK.rockSpec.v[1] + ROCK.rockSpec.v[2] * R())) {
+      for (let u = -w / 2 + ROCK.rockSpec.u[0] + R() * sp; u < w / 2 - ROCK.rockSpec.value[1]; u += sp * (ROCK.rockSpec.u[1] + ROCK.rockSpec.u[2] * R())) {
         // (the low rows: ledges for the feet more often)
-        const type = v < 0.9 && R() < 0.35 ? 'ledge' : pick();
-        features.push({ type, u: +u.toFixed(3), v: +(v + (R() - 0.5) * sp * 0.4).toFixed(3), size: 0.8 + 0.4 * R() });
+        const type = v < ROCK.rockSpec.type[0] && R() < ROCK.rockSpec.type[1] ? 'ledge' : pick();
+        features.push({ type, u: +u.toFixed(3), v: +(v + (R() - 0.5) * sp * ROCK.rockSpec.featuresV).toFixed(3), size: ROCK.rockSpec.featuresSize[0] + ROCK.rockSpec.featuresSize[1] * R() });
       }
     }
-  const S = { kind, lean: (leanDeg * Math.PI) / 180, w, h, depth: p.depth ?? Math.max(0.8, h * 0.25 + Math.abs(Math.tan((leanDeg * Math.PI) / 180)) * h * 0.5), grade, seed: p.seed ?? 1, rough: p.rough ?? 0.003, features, topRope: p.topRope === 'top rope' || p.topRope === true };
+  const S = { kind, lean: (leanDeg * Math.PI) / 180, w, h, depth: p.depth ?? Math.max(ROCK.rockSpec.SDepth[1], h * ROCK.rockSpec.SDepth[2] + Math.abs(Math.tan((leanDeg * Math.PI) / 180)) * h * ROCK.rockSpec.SDepth[3]), grade, seed: p.seed ?? 1, rough: p.rough ?? ROCK.rockSpec.SRough, features, topRope: p.topRope === 'top rope' || p.topRope === true };
   if (relief?.length) S.relief = relief;
   return S;
 }
 
 /** The colours of a gym's holds (one per route): name, the resin's colour. */
-export const HOLD_COLOURS = [
-  ['yellow', '#f0c018'], ['green', '#2f9e4a'], ['blue', '#1f66c8'], ['red', '#d02a2e'], ['purple', '#7440a8'],
-  ['orange', '#ee7418'], ['black', '#232326'], ['white', '#e8e6e0'], ['pink', '#e2589a'], ['teal', '#1b9a9a'],
-];
+export const HOLD_COLOURS = ROCK.holdColours;
 /** Grades by difficulty (0 easiest … 5): a boulder's (Fontainebleau) and a rope route's (French). */
-export const GYM_GRADES = { boulder: ['4', '5', '6A', '6B', '6C+', '7A'], rope: ['5a', '5c', '6a', '6b+', '6c+', '7a+'] };
+export const GYM_GRADES = ROCK.gymGrades;
 /** The hold mix per difficulty (jug, ledge, crimp, sloper, pocket, flake, underflake). */
-const ROUTE_MIX = [
-  { jug: 8, ledge: 3, flake: 1 },
-  { jug: 6, ledge: 2, crimp: 1, flake: 1.5 },
-  { jug: 4, ledge: 2, crimp: 2.5, sloper: 1, flake: 1.5, pocket: 0.5 },
-  { jug: 2.5, ledge: 1, crimp: 3, sloper: 1.5, flake: 1.5, pocket: 1, underflake: 0.5 },
-  { jug: 1.5, ledge: 1, crimp: 4, sloper: 2, pocket: 1.5, flake: 1.5, underflake: 0.7 },
-  { jug: 1, crimp: 5, sloper: 2.5, pocket: 2, flake: 1.5, underflake: 1 },
-];
+const ROUTE_MIX = ROCK.routeMix;
 
 /**
  * A gym's wall set with routes (PLAN3 DR), where a crag's rock has its own holds: n routes side
@@ -240,7 +209,7 @@ const ROUTE_MIX = [
  * → { features, relief, routes: [{ id, u, colour, hex, grade, d }] }
  */
 /** gymRoutes: a wall leaning past this (°) has its start holds this much lower (m): a sit start (ai/climb.js startHolds looks lower up a leaning face). */
-export const SIT_START = { lean: 30, low: 0.3 };
+export const SIT_START = ROCK.sitStart;
 /** Slopers on the walls leaning out past SLOPER.from° (src/files/rules/climbSteep.json sloper): set, found and held there. */
 export const SLOPER = STEEP.sloper;
 /** The share of a route mix's slopers on a wall leaning `lean`° (SLOPER.share: straight between its points, held past its ends). */
@@ -250,27 +219,27 @@ export function sloperShare(lean) {
   for (let i = 1; i < T.length; i++) if (lean <= T[i][0]) return T[i - 1][1] + ((T[i][1] - T[i - 1][1]) * (lean - T[i - 1][0])) / (T[i][0] - T[i - 1][0]);
   return T[T.length - 1][1];
 }
-function gymRoutes({ kind, w, h, grade, lean = 0, n = 3, volumes = 0, rope = false, seed = 1 }, R) {
+function gymRoutes({ kind, w, h, grade, lean = 0, n = ROCK.gymRoutes.n, volumes = 0, rope = false, seed = 1 }, R) {
   const features = [], relief = [], routes = [];
   // (the slopers' own draw on a wall leaning past SLOPER.from°: the set's draw R untouched)
   const SR = lean > SLOPER.from ? rng(seed * SLOPER.seed + 1) : null;
   for (let k = 0; k < volumes; k++) {
-    const r = 0.38 + R() * 0.35;
-    relief.push({ type: 'volume', shape: R() < 0.4 ? 'tri' : 'pyramid', u: +(-w / 2 + r + R() * (w - 2 * r)).toFixed(3), v: +(0.9 + R() * Math.max(0.2, h - 1.8)).toFixed(3), r: +r.toFixed(3), a: +(0.12 + R() * 0.16).toFixed(3), rot: +((R() - 0.5) * 1.2).toFixed(3), long: +(0.8 + R() * 0.6).toFixed(3) });
+    const r = ROCK.gymRoutes.r[0] + R() * ROCK.gymRoutes.r[1];
+    relief.push({ type: 'volume', shape: R() < ROCK.gymRoutes.reliefShape ? 'tri' : 'pyramid', u: +(-w / 2 + r + R() * (w - 2 * r)).toFixed(3), v: +(ROCK.gymRoutes.reliefV[0] + R() * Math.max(ROCK.gymRoutes.reliefV[1], h - ROCK.gymRoutes.reliefV[2])).toFixed(3), r: +r.toFixed(3), a: +(ROCK.gymRoutes.reliefA[0] + R() * ROCK.gymRoutes.reliefA[1]).toFixed(3), rot: +((R() - 0.5) * ROCK.gymRoutes.reliefRot).toFixed(3), long: +(ROCK.gymRoutes.reliefLong[0] + R() * ROCK.gymRoutes.reliefLong[1]).toFixed(3) });
   }
-  const base = { easy: 0, medium: 2, hard: 3.5 }[grade] ?? 2;
-  const steep = lean > 30 ? 2 : lean > 15 ? 1 : 0;
+  const base = { easy: 0, medium: 2, hard: ROCK.gymRoutes.baseHard }[grade] ?? 2;
+  const steep = lean > ROCK.gymRoutes.steep[0] ? 2 : lean > ROCK.gymRoutes.steep[1] ? 1 : 0;
   const used = new Set();
   for (let r = 0; r < n; r++) {
     // (each route its own colour: none twice on a wall)
     let c = Math.floor(R() * HOLD_COLOURS.length);
     while (used.has(c)) c = (c + 1) % HOLD_COLOURS.length;
     used.add(c);
-    const d = Math.max(0, Math.min(5, Math.round(base + (n > 1 ? (r / (n - 1) - 0.5) * 2.2 : 0) + (R() - 0.5))));
-    const u0 = -w / 2 + (w * (r + 0.5)) / n;
-    const room = w / n / 2 - 0.12;
-    const sway = Math.min(0.2, room * 0.5), ph = R() * 6.28;
-    const line = (v) => u0 + sway * Math.sin(v * 1.1 + ph);
+    const d = Math.max(0, Math.min(ROCK.gymRoutes.d[0], Math.round(base + (n > 1 ? (r / (n - 1) - ROCK.gymRoutes.d[1]) * ROCK.gymRoutes.d[2] : 0) + (R() - 0.5))));
+    const u0 = -w / 2 + (w * (r + ROCK.gymRoutes.u0)) / n;
+    const room = w / n / 2 - ROCK.gymRoutes.room;
+    const sway = Math.min(ROCK.gymRoutes.sway[0], room * ROCK.gymRoutes.sway[1]), ph = R() * ROCK.gymRoutes.ph;
+    const line = (v) => u0 + sway * Math.sin(v * ROCK.gymRoutes.line.value + ph);
     // (the mix's draw on a wall leaning past 15° without slopers, as WP-GYM3 set it (the accepted set kept); slopers put back
     // there below, by their own draw: SR)
     const mix = Object.entries(ROUTE_MIX[Math.max(0, d - steep)]).filter(([t]) => !(steep && t === 'sloper'));
@@ -284,22 +253,22 @@ function gymRoutes({ kind, w, h, grade, lean = 0, n = 3, volumes = 0, rope = fal
     // (the moves' spacing up the face, not in height: on a wall leaning past SIT_START.lean the heights closer by the lean's
     // cosine, or a move up the 45° cave was 1.4 times a vertical wall's and none reached from the sit start: FEAT-306)
     const along = lean > SIT_START.lean ? Math.cos((lean * Math.PI) / 180) : 1;
-    const dv = (0.29 + 0.03 * d) * along;
-    const side = Math.min(room, 0.16 + 0.03 * d);
-    const put = (type, u, v, size, o = {}) => features.push({ type, u: +Math.max(-w / 2 + 0.12, Math.min(w / 2 - 0.12, u)).toFixed(3), v: +v.toFixed(3), size: +size.toFixed(3), route: r, ...o });
+    const dv = (ROCK.gymRoutes.dv[0] + ROCK.gymRoutes.dv[1] * d) * along;
+    const side = Math.min(room, ROCK.gymRoutes.side[0] + ROCK.gymRoutes.side[1] * d);
+    const put = (type, u, v, size, o = {}) => features.push({ type, u: +Math.max(-w / 2 + ROCK.gymRoutes.put.featuresU[0], Math.min(w / 2 - ROCK.gymRoutes.put.featuresU[1], u)).toFixed(3), v: +v.toFixed(3), size: +size.toFixed(3), route: r, ...o });
     // the start (marked with tape): two foot holds low either side of the route's foot, the hands on
     // two holds either side at head height; on a wall leaning past 30° (a cave, a board) lower, a sit start: from the
     // foot holds to head height up a face that steep is further than a climber's body reaches (WP-CLIMB4)
-    put('ledge', u0 - 0.21, 0.3, 0.55);
-    put('ledge', u0 + 0.21, 0.32, 0.55);
+    put('ledge', u0 - ROCK.gymRoutes.put_[0], ROCK.gymRoutes.put_[1], ROCK.gymRoutes.put_[2]);
+    put('ledge', u0 + ROCK.gymRoutes.put_[3], ROCK.gymRoutes.put_[4], ROCK.gymRoutes.put_[5]);
     // (the hold mix's difficulty: on a steep wall bigger holds for the same grade; a crimp for a sloper there)
     const dm = d - steep;
     const low = lean > SIT_START.lean ? SIT_START.low : 0;
-    put(dm > 3 ? 'crimp' : 'jug', u0 - 0.24, 1.62 - low, 1, { start: true });
-    put(dm > 3 ? (steep ? 'crimp' : 'sloper') : 'jug', u0 + 0.24, 1.78 - low, 0.9, { start: true });
+    put(dm > ROCK.gymRoutes.put_[6] ? 'crimp' : 'jug', u0 - ROCK.gymRoutes.put_[7], ROCK.gymRoutes.put_[8] - low, 1, { start: true });
+    put(dm > ROCK.gymRoutes.put_[9] ? (steep ? 'crimp' : 'sloper') : 'jug', u0 + ROCK.gymRoutes.put_[10], ROCK.gymRoutes.put_[11] - low, ROCK.gymRoutes.put_[12], { start: true });
     // the line up the wall: a hold left, a hold right, foot chips between
     let s = -1;
-    for (let v = 0.8 + R() * 0.15; v < h - 0.28; v += dv * (0.85 + 0.3 * R())) {
+    for (let v = ROCK.gymRoutes.v[0] + R() * ROCK.gymRoutes.v[1]; v < h - ROCK.gymRoutes.value[0]; v += dv * (ROCK.gymRoutes.v[2] + ROCK.gymRoutes.v[3] * R())) {
       let type = v < 1.0 ? 'jug' : pick();
       // (slopers back on a wall leaning past SLOPER.from°: a hand hold made a sloper by the wall's share, by a draw of its own
       // so the rest of the set stays as it was; its top judged against the face's up (extractHolds) and held in a good body
@@ -307,19 +276,19 @@ function gymRoutes({ kind, w, h, grade, lean = 0, n = 3, volumes = 0, rope = fal
       // that steep had no top and no hold was found, a gap in the route)
       if (SR && v >= 1.0 && SR() < pSloper) type = 'sloper';
       // (none crowding the start holds)
-      if (Math.abs(v - (1.7 - low)) < 0.35 * along && Math.abs(line(v) + s * side - u0) < 0.42) {
+      if (Math.abs(v - (ROCK.gymRoutes.value[1] - low)) < ROCK.gymRoutes.value[2] * along && Math.abs(line(v) + s * side - u0) < ROCK.gymRoutes.value[3]) {
         s = -s;
         continue;
       }
-      put(type, line(v) + s * side * (0.6 + 0.4 * R()), v, (0.85 + 0.3 * R()) * (type === 'sloper' && lean > SLOPER.from ? SLOPER.size : 1));
+      put(type, line(v) + s * side * (ROCK.gymRoutes.put_[13] + ROCK.gymRoutes.put_[14] * R()), v, (ROCK.gymRoutes.put_[15] + ROCK.gymRoutes.put_[16] * R()) * (type === 'sloper' && lean > SLOPER.from ? SLOPER.size : 1));
       // (a foot chip at every move: one left out at random, as it was, left the feet 0.6–0.9 m below the next
       // and the planner at a dead end, FEAT-306; the draw kept so the rest of the set stays where it was)
       R();
-      put('ledge', line(v) - s * side * 0.8, v - dv * 0.45, 0.38);
+      put('ledge', line(v) - s * side * ROCK.gymRoutes.put_[17], v - dv * ROCK.gymRoutes.put_[18], ROCK.gymRoutes.put_[19]);
       s = -s;
     }
     // the top: a jug to match (or a ledge over a rope route's last clip)
-    put('jug', line(h - 0.22), h - 0.22, 1.1, { top: true });
+    put('jug', line(h - ROCK.gymRoutes.line_), h - ROCK.gymRoutes.put_[20], ROCK.gymRoutes.put_[21], { top: true });
     routes.push({ id: r, u: +u0.toFixed(3), colour: HOLD_COLOURS[c][0], hex: HOLD_COLOURS[c][1], d, grade: GYM_GRADES[rope ? 'rope' : 'boulder'][d] });
   }
   return { features, relief, routes, kind };
@@ -339,21 +308,21 @@ function gymRoutes({ kind, w, h, grade, lean = 0, n = 3, volumes = 0, rope = fal
  */
 function naturalRock({ kind, w, h, grade, sp }, R) {
   const relief = [], features = [];
-  const side = R() < 0.5 ? -1 : 1;
-  const ua = side * (w / 2 - 0.5);
-  relief.push({ type: 'arete', u: +ua.toFixed(3), s: side, k: 0.78 });
-  const uc = -side * (w / 2 - 0.95 - R() * 0.3);
-  relief.push({ type: 'corner', u: +uc.toFixed(3), d: kind === 'slab' ? 0.2 : 0.26, k: 0.7, v0: 0.2, v1: h - 0.35 });
+  const side = R() < ROCK.naturalRock.side ? -1 : 1;
+  const ua = side * (w / 2 - ROCK.naturalRock.ua);
+  relief.push({ type: 'arete', u: +ua.toFixed(3), s: side, k: ROCK.naturalRock.reliefK[0] });
+  const uc = -side * (w / 2 - ROCK.naturalRock.uc[0] - R() * ROCK.naturalRock.uc[1]);
+  relief.push({ type: 'corner', u: +uc.toFixed(3), d: kind === 'slab' ? ROCK.naturalRock.reliefD[0] : ROCK.naturalRock.reliefD[1], k: ROCK.naturalRock.reliefK[1], v0: ROCK.naturalRock.reliefV0, v1: h - ROCK.naturalRock.reliefV1 });
   let roof = null, bulge = null;
   if (kind === 'overhang') {
-    roof = { type: 'roof', v: +(h * (0.55 + R() * 0.1)).toFixed(3), a: 0.14, hgt: 0.22, u0: +(uc + 0.45 * side).toFixed(3), u1: +(ua - 0.15 * side).toFixed(3) };
+    roof = { type: 'roof', v: +(h * (ROCK.naturalRock.roof.roofV[0] + R() * ROCK.naturalRock.roof.roofV[1])).toFixed(3), a: ROCK.naturalRock.roof.roofA, hgt: ROCK.naturalRock.roof.roofHgt, u0: +(uc + ROCK.naturalRock.roof.roofU0 * side).toFixed(3), u1: +(ua - ROCK.naturalRock.roof.roofU1 * side).toFixed(3) };
     if (roof.u0 > roof.u1) [roof.u0, roof.u1] = [roof.u1, roof.u0];
     relief.push(roof);
   } else {
-    bulge = { type: 'bulge', u: +((uc + ua) / 2 + (R() - 0.5) * 0.4).toFixed(3), v: +(h * (0.35 + R() * 0.3)).toFixed(3), r: 0.75, a: 0.1 };
+    bulge = { type: 'bulge', u: +((uc + ua) / 2 + (R() - 0.5) * ROCK.naturalRock.bulge.bulgeU).toFixed(3), v: +(h * (ROCK.naturalRock.bulge.bulgeV[0] + R() * ROCK.naturalRock.bulge.bulgeV[1])).toFixed(3), r: ROCK.naturalRock.bulge.bulgeR, a: ROCK.naturalRock.bulge.bulgeA };
     relief.push(bulge);
   }
-  relief.push({ type: 'noise', a: 0.035, f: 1.4, seed: +R().toFixed(3) });
+  relief.push({ type: 'noise', a: ROCK.naturalRock.reliefA, f: ROCK.naturalRock.reliefF, seed: +R().toFixed(3) });
   const placed = [];
   const put = (f, r) => {
     features.push(f);
@@ -361,11 +330,11 @@ function naturalRock({ kind, w, h, grade, sp }, R) {
   };
   const free = (u, v, r) => placed.every((q) => (q.u - u) ** 2 + (q.v - v) ** 2 >= Math.max(r, q.r) ** 2);
   // the crack up the back of the corner (in pieces of ~0.6 m, one after another)
-  for (let v = 0.55; v < h - 0.45; v += 0.62) put({ type: 'crack', u: +(uc + (R() - 0.5) * 0.03).toFixed(3), v: +v.toFixed(3), size: 1 }, 0.16);
+  for (let v = ROCK.naturalRock.v[0]; v < h - ROCK.naturalRock.value[0]; v += ROCK.naturalRock.v[1]) put({ type: 'crack', u: +(uc + (R() - 0.5) * ROCK.naturalRock.putU).toFixed(3), v: +v.toFixed(3), size: 1 }, ROCK.naturalRock.put[0]);
   // a shelf part-way up, on the open face between the corner and the arête
-  const vs = h * (0.42 + R() * 0.12);
+  const vs = h * (ROCK.naturalRock.vs[0] + R() * ROCK.naturalRock.vs[1]);
   const us = (uc + ua) / 2;
-  put({ type: 'shelf', u: +us.toFixed(3), v: +vs.toFixed(3), size: 0.9 + R() * 0.3 }, 0.42);
+  put({ type: 'shelf', u: +us.toFixed(3), v: +vs.toFixed(3), size: ROCK.naturalRock.putSize[0] + R() * ROCK.naturalRock.putSize[1] }, ROCK.naturalRock.put[1]);
   // the grade's mix for the open face
   const mix = Object.entries(GRADES[grade]).filter(([t]) => t !== 'crack');
   const tot = mix.reduce((s, [, k]) => s + k, 0);
@@ -375,32 +344,32 @@ function naturalRock({ kind, w, h, grade, sp }, R) {
     return mix[0][0];
   };
   const hard = grade === 'hard', easy = grade === 'easy';
-  const r0 = sp * (easy ? 0.68 : 0.74);
+  const r0 = sp * (easy ? ROCK.naturalRock.r0[0] : ROCK.naturalRock.r0[1]);
   // (dart throwing: many tries, each kept only if nothing is nearer than its spacing)
-  for (let n = 0; n < Math.ceil((w * h) / (r0 * r0)) * 14; n++) {
-    const u = -w / 2 + 0.16 + R() * (w - 0.32);
-    const v = 0.22 + R() * (h - 0.4);
-    const r = r0 * (0.85 + 0.4 * R());
+  for (let n = 0; n < Math.ceil((w * h) / (r0 * r0)) * ROCK.naturalRock.value[1]; n++) {
+    const u = -w / 2 + ROCK.naturalRock.u[0] + R() * (w - ROCK.naturalRock.u[1]);
+    const v = ROCK.naturalRock.v[2] + R() * (h - ROCK.naturalRock.v[3]);
+    const r = r0 * (ROCK.naturalRock.r[0] + ROCK.naturalRock.r[1] * R());
     if (!free(u, v, r)) continue;
     let type;
-    const onArete = Math.abs(u - ua) < 0.16;
-    const inCorner = Math.abs(u - uc) < 0.42;
-    if (onArete) type = R() < 0.55 ? 'flake' : R() < 0.6 ? 'crimp' : 'jug';
+    const onArete = Math.abs(u - ua) < ROCK.naturalRock.onArete;
+    const inCorner = Math.abs(u - uc) < ROCK.naturalRock.inCorner;
+    if (onArete) type = R() < ROCK.naturalRock.arete.type[0] ? 'flake' : R() < ROCK.naturalRock.arete.type[1] ? 'crimp' : 'jug';
     else if (inCorner) {
-      if (Math.abs(u - uc) < 0.1) continue; // (the crack's line)
-      type = R() < 0.45 ? 'ledge' : R() < 0.5 ? 'crimp' : 'flake';
-    } else if (roof && u > roof.u0 && u < roof.u1 && v > roof.v - 0.3 && v < roof.v + 0.02) type = 'underflake';
-    else if (roof && u > roof.u0 && u < roof.u1 && v > roof.v + roof.hgt && v < roof.v + roof.hgt + 0.22) type = 'jug';
-    else if (bulge && (u - bulge.u) ** 2 + (v - bulge.v) ** 2 < bulge.r * bulge.r) type = R() < 0.55 ? 'sloper' : 'pocket';
-    else if (v < 0.9 && R() < 0.4) type = 'ledge';
+      if (Math.abs(u - uc) < ROCK.naturalRock.corner.value) continue; // (the crack's line)
+      type = R() < ROCK.naturalRock.corner.type[0] ? 'ledge' : R() < ROCK.naturalRock.corner.type[1] ? 'crimp' : 'flake';
+    } else if (roof && u > roof.u0 && u < roof.u1 && v > roof.v - ROCK.naturalRock.value[2] && v < roof.v + ROCK.naturalRock.value[3]) type = 'underflake';
+    else if (roof && u > roof.u0 && u < roof.u1 && v > roof.v + roof.hgt && v < roof.v + roof.hgt + ROCK.naturalRock.value[4]) type = 'jug';
+    else if (bulge && (u - bulge.u) ** 2 + (v - bulge.v) ** 2 < bulge.r * bulge.r) type = R() < ROCK.naturalRock.type ? 'sloper' : 'pocket';
+    else if (v < ROCK.naturalRock.value[5] && R() < ROCK.naturalRock.value[6]) type = 'ledge';
     else {
       type = pick();
       // (some side-pulls and underclings on the open face too: flakes standing out of it)
       const k = R();
-      if (k < (hard ? 0.16 : 0.1)) type = 'flake';
-      else if (k < (hard ? 0.24 : 0.15)) type = 'underflake';
+      if (k < (hard ? ROCK.naturalRock.value[7] : ROCK.naturalRock.value[8])) type = 'flake';
+      else if (k < (hard ? ROCK.naturalRock.value[9] : ROCK.naturalRock.value[10])) type = 'underflake';
     }
-    put({ type, u: +u.toFixed(3), v: +v.toFixed(3), size: +(0.8 + 0.4 * R()).toFixed(3) }, r);
+    put({ type, u: +u.toFixed(3), v: +v.toFixed(3), size: +(ROCK.naturalRock.putSize[2] + ROCK.naturalRock.putSize[3] * R()).toFixed(3) }, r);
   }
   return { relief, features };
 }
@@ -411,8 +380,8 @@ export function rockBounds(S) {
   const zs = [0, S.h * t, -S.depth, S.h * t - S.depth].map((z) => z);
   const hi = reliefRange(S)[1];
   return [
-    [-S.w / 2 - 0.05, -0.05, Math.min(...zs) - 0.1],
-    [S.w / 2 + 0.05, S.h + 0.05, Math.max(...zs) + 0.25 + hi],
+    [-S.w / 2 - ROCK.rockBounds.return[0], -ROCK.rockBounds.return[1], Math.min(...zs) - ROCK.rockBounds.return[2]],
+    [S.w / 2 + ROCK.rockBounds.return[3], S.h + ROCK.rockBounds.return[4], Math.max(...zs) + ROCK.rockBounds.return[5] + hi],
   ];
 }
 
@@ -459,7 +428,7 @@ function featureShape(f, F) {
   const s = f.size ?? 1;
   const P = facePoint(F, f.u, f.v);
   // (its own frame: on a natural face turned with the relief across it, the arête's and the corner's walls)
-  const g = (F.off(f.u + 0.02, f.v) - F.off(f.u - 0.02, f.v)) / 0.04;
+  const g = (F.off(f.u + ROCK.featureShape.off[0], f.v) - F.off(f.u - ROCK.featureShape.off[1], f.v)) / ROCK.featureShape.g;
   const U = F.U;
   const N = g ? norm([-g, F.N[1], F.N[2]]) : F.N;
   const X = g ? [U[1] * N[2] - U[2] * N[1], U[2] * N[0] - U[0] * N[2], U[0] * N[1] - U[1] * N[0]] : [1, 0, 0];
@@ -467,64 +436,64 @@ function featureShape(f, F) {
   switch (f.type) {
     case 'jug': {
       // a round lip across the face (radius ~3.5 cm, out ~4.5 cm), 14–24 cm long
-      const r = 0.035 * s, L = 0.19 * s;
-      const c = at(r * 0.3);
+      const r = ROCK.featureShape.jug.r * s, L = ROCK.featureShape.jug.L * s;
+      const c = at(r * ROCK.featureShape.jug.at);
       const a = [c[0] - (X[0] * L) / 2, c[1] - (X[1] * L) / 2, c[2] - (X[2] * L) / 2], b = [c[0] + (X[0] * L) / 2, c[1] + (X[1] * L) / 2, c[2] + (X[2] * L) / 2];
-      return { op: 'add', k: 0.012, reach: L / 2 + r + 0.05, ru: L / 2 + r + 0.02, rv: r + 0.03, d: (x, y, z) => capsule(x, y, z, a, b, r) };
+      return { op: 'add', k: ROCK.featureShape.jug.returnK, reach: L / 2 + r + ROCK.featureShape.jug.returnReach, ru: L / 2 + r + ROCK.featureShape.jug.returnRu, rv: r + ROCK.featureShape.jug.returnRv, d: (x, y, z) => capsule(x, y, z, a, b, r) };
     }
     case 'crimp': {
       // a thin edge: out ~1.5 cm, 1.4 cm thick, 10–15 cm long
-      const L = 0.12 * s;
+      const L = ROCK.featureShape.crimp.L * s;
       const c = at(0.0, 0);
-      return { op: 'add', k: 0.004, reach: L / 2 + 0.05, ru: L / 2 + 0.02, rv: 0.035, d: (x, y, z) => obox3(x, y, z, c, X, U, N, L / 2, 0.007, 0.016, 0.002) };
+      return { op: 'add', k: ROCK.featureShape.crimp.returnK, reach: L / 2 + ROCK.featureShape.crimp.returnReach, ru: L / 2 + ROCK.featureShape.crimp.returnRu, rv: ROCK.featureShape.crimp.returnRv, d: (x, y, z) => obox3(x, y, z, c, X, U, N, L / 2, ROCK.featureShape.crimp.d.obox3[0], ROCK.featureShape.crimp.d.obox3[1], ROCK.featureShape.crimp.d.obox3[2]) };
     }
     case 'ledge': {
       // a foot ledge: wide and flat, out ~3.5 cm
-      const L = 0.32 * s;
-      const c = at(0.0, -0.02);
-      return { op: 'add', k: 0.006, reach: L / 2 + 0.05, ru: L / 2 + 0.02, rv: 0.06, d: (x, y, z) => obox3(x, y, z, c, X, U, N, L / 2, 0.025, 0.035, 0.004) };
+      const L = ROCK.featureShape.ledge.L * s;
+      const c = at(0.0, -ROCK.featureShape.ledge.at);
+      return { op: 'add', k: ROCK.featureShape.ledge.returnK, reach: L / 2 + ROCK.featureShape.ledge.returnReach, ru: L / 2 + ROCK.featureShape.ledge.returnRu, rv: ROCK.featureShape.ledge.returnRv, d: (x, y, z) => obox3(x, y, z, c, X, U, N, L / 2, ROCK.featureShape.ledge.d.obox3[0], ROCK.featureShape.ledge.d.obox3[1], ROCK.featureShape.ledge.d.obox3[2]) };
     }
     case 'pocket': {
       // a hole for two or three fingers, its floor to stand the fingers on
-      const r = 0.035 * s;
-      const c = at(-0.012);
-      return { op: 'cut', k: 0.006, reach: r + 0.05, ru: r + 0.01, rv: r + 0.02, d: (x, y, z) => Math.hypot(x - c[0], y - c[1], z - c[2]) - r };
+      const r = ROCK.featureShape.pocket.r * s;
+      const c = at(-ROCK.featureShape.pocket.at);
+      return { op: 'cut', k: ROCK.featureShape.pocket.returnK, reach: r + ROCK.featureShape.pocket.returnReach, ru: r + ROCK.featureShape.pocket.returnRu, rv: r + ROCK.featureShape.pocket.returnRv, d: (x, y, z) => Math.hypot(x - c[0], y - c[1], z - c[2]) - r };
     }
     case 'sloper': {
       // a round bulge: a ball of 18 cm, its centre 11 cm into the face (out ~7 cm, no edge)
-      const r = 0.18 * s;
-      const c = at(-0.11 * s);
-      return { op: 'add', k: 0.02, reach: r + 0.05, ru: r * 0.85, rv: r + 0.02, d: (x, y, z) => Math.hypot(x - c[0], y - c[1], z - c[2]) - r };
+      const r = ROCK.featureShape.sloper.r * s;
+      const c = at(-ROCK.featureShape.sloper.at * s);
+      return { op: 'add', k: ROCK.featureShape.sloper.returnK, reach: r + ROCK.featureShape.sloper.returnReach, ru: r * ROCK.featureShape.sloper.returnRu, rv: r + ROCK.featureShape.sloper.returnRv, d: (x, y, z) => Math.hypot(x - c[0], y - c[1], z - c[2]) - r };
     }
     case 'crack': {
       // a slot up the face: 2.6 cm wide, 9 cm deep, 50–70 cm long
-      const L = 0.6 * s;
+      const L = ROCK.featureShape.crack.L * s;
       const c = at(0, 0);
-      return { op: 'cut', k: 0.004, reach: L / 2 + 0.05, ru: 0.03, rv: L / 2 + 0.02, d: (x, y, z) => obox3(x, y, z, c, X, U, N, 0.013, L / 2, 0.09, 0.002) };
+      return { op: 'cut', k: ROCK.featureShape.crack.returnK, reach: L / 2 + ROCK.featureShape.crack.returnReach, ru: ROCK.featureShape.crack.returnRu, rv: L / 2 + ROCK.featureShape.crack.returnRv, d: (x, y, z) => obox3(x, y, z, c, X, U, N, ROCK.featureShape.crack.d.obox3[0], L / 2, ROCK.featureShape.crack.d.obox3[1], ROCK.featureShape.crack.d.obox3[2]) };
     }
     case 'flake': {
       // a flake standing out of the face edge-on: 2.4 cm thick, 16–22 cm tall, out ~4 cm; its two
       // sides face across the face (side-pulls and gastons), both together a pinch
-      const L = 0.19 * s;
-      const c = at(0.012, 0);
-      return { op: 'add', k: 0.006, reach: L / 2 + 0.06, ru: 0.06, rv: L / 2 + 0.02, d: (x, y, z) => obox3(x, y, z, c, X, U, N, 0.012, L / 2, 0.04, 0.003) };
+      const L = ROCK.featureShape.flake.L * s;
+      const c = at(ROCK.featureShape.flake.at, 0);
+      return { op: 'add', k: ROCK.featureShape.flake.returnK, reach: L / 2 + ROCK.featureShape.flake.returnReach, ru: ROCK.featureShape.flake.returnRu, rv: L / 2 + ROCK.featureShape.flake.returnRv, d: (x, y, z) => obox3(x, y, z, c, X, U, N, ROCK.featureShape.flake.d.obox3[0], L / 2, ROCK.featureShape.flake.d.obox3[1], ROCK.featureShape.flake.d.obox3[2]) };
     }
     case 'underflake': {
       // a flake lying across the face, its sharp edge facing down (an undercling), its top
       // rounded into the face: out ~4.5 cm, 16–22 cm long
       // (a wedge: a box cut by a plane slanting up into the face from its lower outer edge, so its
       // top is no edge to pull down on)
-      const L = 0.19 * s;
-      const c = at(0.01, 0.01);
-      const e = at(0.045, -0.02);
-      const m = norm([N[0] * 0.92, U[1] * 0.4 + N[1] * 0.92, U[2] * 0.4 + N[2] * 0.92]);
-      return { op: 'add', k: 0.008, reach: L / 2 + 0.06, ru: L / 2 + 0.02, rv: 0.07, d: (x, y, z) => Math.max(obox3(x, y, z, c, X, U, N, L / 2, 0.035, 0.035, 0.004), (x - e[0]) * m[0] + (y - e[1]) * m[1] + (z - e[2]) * m[2]) };
+      const L = ROCK.featureShape.underflake.L * s;
+      const c = at(ROCK.featureShape.underflake.at[0], ROCK.featureShape.underflake.at[1]);
+      const e = at(ROCK.featureShape.underflake.at[2], -ROCK.featureShape.underflake.at[3]);
+      const m = norm([N[0] * ROCK.featureShape.underflake.norm[0], U[1] * ROCK.featureShape.underflake.norm[1] + N[1] * ROCK.featureShape.underflake.norm[2], U[2] * ROCK.featureShape.underflake.norm[3] + N[2] * ROCK.featureShape.underflake.norm[4]]);
+      return { op: 'add', k: ROCK.featureShape.underflake.returnK, reach: L / 2 + ROCK.featureShape.underflake.returnReach, ru: L / 2 + ROCK.featureShape.underflake.returnRu, rv: ROCK.featureShape.underflake.returnRv, d: (x, y, z) => Math.max(obox3(x, y, z, c, X, U, N, L / 2, ROCK.featureShape.underflake.d.obox3[0], ROCK.featureShape.underflake.d.obox3[1], ROCK.featureShape.underflake.d.obox3[2]), (x - e[0]) * m[0] + (y - e[1]) * m[1] + (z - e[2]) * m[2]) };
     }
     case 'shelf': {
       // a rest ledge: 0.8–1.2 m wide, 9 cm deep, flat on top
-      const L = 0.9 * s;
-      const c = at(0.03, -0.04);
-      return { op: 'add', k: 0.012, reach: L / 2 + 0.08, ru: L / 2 + 0.02, rv: 0.08, d: (x, y, z) => obox3(x, y, z, c, X, U, N, L / 2, 0.04, 0.075, 0.006) };
+      const L = ROCK.featureShape.shelf.L * s;
+      const c = at(ROCK.featureShape.shelf.at[0], -ROCK.featureShape.shelf.at[1]);
+      return { op: 'add', k: ROCK.featureShape.shelf.returnK, reach: L / 2 + ROCK.featureShape.shelf.returnReach, ru: L / 2 + ROCK.featureShape.shelf.returnRu, rv: ROCK.featureShape.shelf.returnRv, d: (x, y, z) => obox3(x, y, z, c, X, U, N, L / 2, ROCK.featureShape.shelf.d.obox3[0], ROCK.featureShape.shelf.d.obox3[1], ROCK.featureShape.shelf.d.obox3[2]) };
     }
     default:
       return null;
@@ -539,7 +508,7 @@ export function rockSDF(S) {
   const F = faceFrame(S.lean, S);
   const cl = Math.cos(S.lean);
   const shapes = S.features.map((f) => ({ f, ...featureShape(f, F) })).filter((s) => s.d);
-  const B = 0.5;
+  const B = ROCK.rockSDF.B;
   const buckets = new Map();
   for (const s of shapes) {
     const r = s.reach;
@@ -550,15 +519,15 @@ export function rockSDF(S) {
         buckets.get(k).push(s);
       }
   }
-  const rough = S.rough ?? 0.003;
+  const rough = S.rough ?? ROCK.rockSDF.rough;
   const sdf = (x, y, z) => {
     // the slab: in front of the face (+), behind its back, its sides, the ground, the top
     const plane = (z - y * F.t) * cl;
     const face = plane - F.off(x, y);
     let d = Math.max(face, -plane - S.depth, Math.abs(x) - S.w / 2, -y, y - S.h);
-    if (rough) d += rough * noise3(x * 9, y * 9, z * 9);
+    if (rough) d += rough * noise3(x * ROCK.rockSDF.sdf.noise3[0], y * ROCK.rockSDF.sdf.noise3[1], z * ROCK.rockSDF.sdf.noise3[2]);
     // (the features: on the face only)
-    if (face > 0.3 || face < -0.25) return d;
+    if (face > ROCK.rockSDF.sdf.value[0] || face < -ROCK.rockSDF.sdf.value[1]) return d;
     const list = buckets.get(Math.floor(x / B) * 4096 + Math.floor(y / B));
     if (!list) return d;
     for (const s of list) {
@@ -573,7 +542,7 @@ export function rockSDF(S) {
 }
 
 /** The gradient (outward normal) of the SDF at p. */
-export function sdfNormal(sdf, x, y, z, e = 0.0015) {
+export function sdfNormal(sdf, x, y, z, e = ROCK.sdfNormal.e) {
   const nx = sdf(x + e, y, z) - sdf(x - e, y, z);
   const ny = sdf(x, y + e, z) - sdf(x, y - e, z);
   const nz = sdf(x, y, z + e) - sdf(x, y, z - e);
@@ -582,30 +551,19 @@ export function sdfNormal(sdf, x, y, z, e = 0.0015) {
 }
 
 /** March a ray (o, unit d) to the surface; null if it misses within maxT. */
-export function march(sdf, o, d, maxT = 0.6) {
+export function march(sdf, o, d, maxT = ROCK.march.maxT) {
   let t = 0;
-  for (let i = 0; i < 96 && t < maxT; i++) {
+  for (let i = 0; i < ROCK.march.value[0] && t < maxT; i++) {
     const p = [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t];
     const s = sdf(p[0], p[1], p[2]);
-    if (s < 0.0004) return p;
-    t += Math.max(s * 0.8, 0.0006);
+    if (s < ROCK.march.value[1]) return p;
+    t += Math.max(s * ROCK.march.t[0], ROCK.march.t[1]);
   }
   return null;
 }
 
 /** How a hand grips each kind: friction μ, the most one hand can hold (× body weight, a regular climber), the pump rate. */
-export const HOLD_KIND = {
-  jug: { mu: 1.3, cap: 0.85, pump: 0.7 },
-  ledge: { mu: 1.2, cap: 0.8, pump: 0.8 },
-  pocket: { mu: 1.1, cap: 0.5, pump: 1.2 },
-  crimp: { mu: 1.0, cap: 0.42, pump: 1.6 },
-  sloper: { mu: 0.75, cap: 0.4, pump: 1.4 },
-  pinch: { mu: 1.0, cap: 0.5, pump: 1.3 },
-  crack: { mu: 1.1, cap: 0.6, pump: 1.0 },
-  sidepull: { mu: 0.9, cap: 0.5, pump: 1.2 },
-  undercling: { mu: 1.0, cap: 0.55, pump: 1.1 },
-  smear: { mu: 1.1, cap: 0, pump: 0 },
-};
+export const HOLD_KIND = ROCK.holdKinds;
 
 /**
  * The holds of a rock, from its SDF: rays at the face round each feature (from the front, from
@@ -620,7 +578,7 @@ export const HOLD_KIND = {
 export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
   const F = sdf.frame ?? faceFrame(S.lean, S);
   // (up and down: against the face's own facing, so a slab's face is not a hold)
-  const UP = Math.max(0.5, F.N[1] + 0.3), DOWN = Math.min(-0.5, F.N[1] - 0.3);
+  const UP = Math.max(ROCK.extractHolds.UP[0], F.N[1] + ROCK.extractHolds.UP[1]), DOWN = Math.min(-ROCK.extractHolds.DOWN[0], F.N[1] - ROCK.extractHolds.DOWN[1]);
   // (on a face leaning out past STEEP.steep° a hand pulls on a hold along the face, his body hanging under it with his
   // feet on: a hold's top judged against the face's up, not the world's; a jug there was found as a crimp or a sloper, its
   // lip's top, turned out with the face, not 60° from level: FEAT-306, the 45° cave)
@@ -631,13 +589,13 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
   // (a sloper on a face leaning out past SLOPER.from°: its top judged against the face's up too; in the world's up a ball
   // on the 16° lead wall or the 25° overhang has too little top facing up and no hold was found: FEAT-306, the user's 379b)
   const PUs = S.lean > (SLOPER.from * Math.PI) / 180 ? [0, F.U[1], F.U[2]] : PU;
-  const STEP = 0.01;
+  const STEP = ROCK.extractHolds.STEP;
   const dirs = {
     front: [0, -F.N[1], -F.N[2]],
-    above: norm([0, -F.N[1] * 0.55 - F.U[1] * 0.83, -F.N[2] * 0.55 - F.U[2] * 0.83]),
-    below: norm([0, -F.N[1] * 0.55 + F.U[1] * 0.83, -F.N[2] * 0.55 + F.U[2] * 0.83]),
-    left: norm([0.83, -F.N[1] * 0.55, -F.N[2] * 0.55]),
-    right: norm([-0.83, -F.N[1] * 0.55, -F.N[2] * 0.55]),
+    above: norm([0, -F.N[1] * ROCK.extractHolds.norm[0] - F.U[1] * ROCK.extractHolds.norm[1], -F.N[2] * ROCK.extractHolds.norm[2] - F.U[2] * ROCK.extractHolds.norm[3]]),
+    below: norm([0, -F.N[1] * ROCK.extractHolds.norm[4] + F.U[1] * ROCK.extractHolds.norm[5], -F.N[2] * ROCK.extractHolds.norm[6] + F.U[2] * ROCK.extractHolds.norm[7]]),
+    left: norm([ROCK.extractHolds.norm[8], -F.N[1] * ROCK.extractHolds.norm[9], -F.N[2] * ROCK.extractHolds.norm[10]]),
+    right: norm([-ROCK.extractHolds.norm[11], -F.N[1] * ROCK.extractHolds.norm[12], -F.N[2] * ROCK.extractHolds.norm[13]]),
   };
   const pts = [];
   const seen = new Set();
@@ -646,15 +604,15 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
   const onABall = (q) => balls.some((b) => b.d(q[0], q[1], q[2]) < SLOPER.onBall);
   for (const f of S.features) {
     const sh = featureShape(f, F);
-    const RU = sh?.ru ?? 0.2, RV = sh?.rv ?? 0.2;
-    for (let u = f.u - RU; u <= f.u + RU; u += STEP * 1.5)
+    const RU = sh?.ru ?? ROCK.extractHolds.RU, RV = sh?.rv ?? ROCK.extractHolds.RV;
+    for (let u = f.u - RU; u <= f.u + RU; u += STEP * ROCK.extractHolds.u)
       for (let v = f.v - RV; v <= f.v + RV; v += STEP) {
         for (const [name, d] of Object.entries(dirs)) {
           const P = facePoint(F, u, v);
-          const o = [P[0] - d[0] * 0.25, P[1] - d[1] * 0.25, P[2] - d[2] * 0.25];
-          const hit = march(sdf, o, d, 0.5);
+          const o = [P[0] - d[0] * ROCK.extractHolds.o[0], P[1] - d[1] * ROCK.extractHolds.o[1], P[2] - d[2] * ROCK.extractHolds.o[2]];
+          const hit = march(sdf, o, d, ROCK.extractHolds.march);
           if (!hit) continue;
-          const key = cellKey(Math.round(hit[0] / 0.006), Math.round(hit[1] / 0.006), Math.round(hit[2] / 0.006), 0);
+          const key = cellKey(Math.round(hit[0] / ROCK.extractHolds.cellKey[0]), Math.round(hit[1] / ROCK.extractHolds.cellKey[1]), Math.round(hit[2] / ROCK.extractHolds.cellKey[2]), 0);
           if (seen.has(key)) continue;
           // (on a steep wall a point is its own feature's: a sloper's scan takes only its ball (the rest, a neighbour's hold's top
           // or the crease, left for the neighbour's own scan: the fragments it took were typed as slopers or jugs and a taped
@@ -669,15 +627,15 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
           // neighbours' (a foot chip, a taped start jug, the top jug) and the merged hold was no sloper, or lost its start tape)
           const onBall = PUs !== PU && f.type === 'sloper' && sh.d(hit[0], hit[1], hit[2]) < SLOPER.onBall;
           const pu = onBall ? PUs : PU;
-          const cls = n[1] * pu[1] + n[2] * pu[2] > UP ? 'up' : n[1] < DOWN ? 'down' : Math.abs(n[0]) > 0.65 ? (n[0] > 0 ? 'sideL' : 'sideR') : null;
-          if (!cls || Math.abs(off) > 0.25) continue;
+          const cls = n[1] * pu[1] + n[2] * pu[2] > UP ? 'up' : n[1] < DOWN ? 'down' : Math.abs(n[0]) > ROCK.extractHolds.cls ? (n[0] > 0 ? 'sideL' : 'sideR') : null;
+          if (!cls || Math.abs(off) > ROCK.extractHolds.value[0]) continue;
           void name;
           pts.push({ p: hit, n, off, cls, f, sep: onBall && cls === 'up' });
         }
       }
   }
   // patches: the points of one class in touching cells of a 2 cm grid (union-find over the cells)
-  const G = 0.02;
+  const G = ROCK.extractHolds.G;
   const cellOf = new Map(); // key -> index of the cell
   const cells = [];
   for (const q of pts) {
@@ -719,7 +677,7 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
       const lo = Math.min(...g.map((q) => q.p[1]));
       const parts = new Map();
       for (const q of g) {
-        const k = Math.floor((q.p[1] - lo) / 0.15);
+        const k = Math.floor((q.p[1] - lo) / ROCK.extractHolds.k);
         if (!parts.has(k)) parts.set(k, []);
         parts.get(k).push(q);
       }
@@ -727,7 +685,7 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
     } else split.push(g);
   }
   for (const g of split) {
-    if (g.length < 4) continue;
+    if (g.length < ROCK.extractHolds.value[1]) continue;
     const cls0 = g[0].cls;
     // (the ends of a lip, a pocket's sides: not holds of their own; a crack's are)
     if ((cls0 === 'sideL' || cls0 === 'sideR') && g[0].f.type !== 'crack' && g[0].f.type !== 'flake') continue;
@@ -747,7 +705,7 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
       oMax = Math.max(oMax, q.off);
     }
     const arc = Math.hypot(sMax - sMin, oMax - oMin);
-    const curv = arc > 1e-4 ? (thMax - thMin) / arc : 99;
+    const curv = arc > 1e-4 ? (thMax - thMin) / arc : ROCK.extractHolds.curv;
     for (const q of g) {
       for (let k = 0; k < 3; k++) {
         c[k] += q.p[k] / g.length;
@@ -774,20 +732,20 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
     const cls = g[0].cls;
     let kind;
     if (cls === 'up') {
-      if (off < -0.008) kind = 'pocket';
+      if (off < -ROCK.extractHolds.up.value[0]) kind = 'pocket';
       // (rounded: its facing turns a lot, slowly; flat or a sharp edge is something to hold)
-      else if (curv < 7) kind = 'sloper';
-      else if (depth >= 0.022) kind = size >= 0.26 ? 'ledge' : 'jug';
+      else if (curv < ROCK.extractHolds.up.value[1]) kind = 'sloper';
+      else if (depth >= ROCK.extractHolds.up.value[2]) kind = size >= ROCK.extractHolds.up.kind ? 'ledge' : 'jug';
       else kind = 'crimp';
       // (a steep wall's sloper ball's own patch: a sloper, whatever its blend into the face does to its curvature)
       if (g[0].sep) kind = 'sloper';
     } else if (cls === 'down') kind = 'undercling';
     else kind = g[0].f.type === 'crack' ? 'crack' : 'sidepull';
-    if (kind === 'undercling' && (depth < 0.018 || size < 0.05 || nn[1] > -0.75)) continue;
-    if (size < 0.02 && kind !== 'pocket' && cls === 'up') continue;
+    if (kind === 'undercling' && (depth < ROCK.extractHolds.value[2] || size < ROCK.extractHolds.value[3] || nn[1] > -ROCK.extractHolds.value[4])) continue;
+    if (size < ROCK.extractHolds.value[5] && kind !== 'pocket' && cls === 'up') continue;
     // (a crack's ends: nothing to hold)
     if (g[0].f.type === 'crack' && (cls === 'up' || cls === 'down')) continue;
-    holds.push({ curv: +curv.toFixed(1), turn: +(thMax - thMin).toFixed(2), p: c, n: nn, pullDir: nn, kind, size: +Math.max(size, 0.02).toFixed(3), depth: +depth.toFixed(3), off, foot: cls === 'up', cls, from: g[0].f.type, ...(g[0].f.route != null ? { route: g[0].f.route } : {}), ...(g[0].f.start ? { start: true } : {}) });
+    holds.push({ curv: +curv.toFixed(1), turn: +(thMax - thMin).toFixed(2), p: c, n: nn, pullDir: nn, kind, size: +Math.max(size, ROCK.extractHolds.holdsSize[0]).toFixed(3), depth: +depth.toFixed(3), off, foot: cls === 'up', cls, from: g[0].f.type, ...(g[0].f.route != null ? { route: g[0].f.route } : {}), ...(g[0].f.start ? { start: true } : {}) });
   }
   // pinches: two side-pulls facing each other, close (a crack's walls, a flake's two sides)
   const sides = holds.filter((h) => h.kind === 'sidepull');
@@ -796,9 +754,9 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
       if (a === b || a.pinch || b.pinch || a.n[0] * b.n[0] > 0) continue;
       // facing each other: a's normal points at b
       const dx = b.p[0] - a.p[0];
-      if (Math.sign(dx) !== Math.sign(a.n[0]) || Math.hypot(dx, b.p[1] - a.p[1], b.p[2] - a.p[2]) > 0.12) continue;
+      if (Math.sign(dx) !== Math.sign(a.n[0]) || Math.hypot(dx, b.p[1] - a.p[1], b.p[2] - a.p[2]) > ROCK.extractHolds.value[6]) continue;
       a.pinch = b.pinch = true;
-      holds.push({ p: mid(a.p, b.p), n: norm([0, 0.3 + Math.max(0, a.n[1] + b.n[1]) / 2, 1]), pullDir: [0, 1, 0], kind: 'pinch', size: Math.abs(dx), depth: 0.05, off: 0, foot: false, cls: 'pinch', from: a.from, ...(a.route != null && a.route === b.route ? { route: a.route } : {}) });
+      holds.push({ p: mid(a.p, b.p), n: norm([0, ROCK.extractHolds.norm[14] + Math.max(0, a.n[1] + b.n[1]) / 2, 1]), pullDir: [0, 1, 0], kind: 'pinch', size: Math.abs(dx), depth: ROCK.extractHolds.holdsDepth[0], off: 0, foot: false, cls: 'pinch', from: a.from, ...(a.route != null && a.route === b.route ? { route: a.route } : {}) });
     }
   // a flake's two sides (facing away from each other, a flake's thickness apart): a pinch of it too,
   // its side-pulls kept (a side-pull or a gaston by which way he pulls: ai/climbTech.js)
@@ -807,18 +765,18 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
     for (const b of flakes) {
       if (a === b || a.flakePinch || b.flakePinch || a.n[0] * b.n[0] >= 0) continue;
       const dx = b.p[0] - a.p[0];
-      if (Math.sign(dx) === Math.sign(a.n[0]) || Math.abs(dx) > 0.06 || Math.abs(b.p[1] - a.p[1]) > 0.08) continue;
+      if (Math.sign(dx) === Math.sign(a.n[0]) || Math.abs(dx) > ROCK.extractHolds.value[7] || Math.abs(b.p[1] - a.p[1]) > ROCK.extractHolds.value[8]) continue;
       a.flakePinch = b.flakePinch = true;
-      holds.push({ p: mid(a.p, b.p), n: norm([0, 0.35, 1]), pullDir: [0, 1, 0], kind: 'pinch', size: Math.max(a.size, 0.05), depth: 0.04, off: 0, foot: false, cls: 'pinch', from: 'flake', ...(a.route != null && a.route === b.route ? { route: a.route } : {}) });
+      holds.push({ p: mid(a.p, b.p), n: norm([0, ROCK.extractHolds.norm[15], 1]), pullDir: [0, 1, 0], kind: 'pinch', size: Math.max(a.size, ROCK.extractHolds.holdsSize[1]), depth: ROCK.extractHolds.holdsDepth[1], off: 0, foot: false, cls: 'pinch', from: 'flake', ...(a.route != null && a.route === b.route ? { route: a.route } : {}) });
     }
   holds = holds.filter((h) => !(h.kind === 'sidepull' && h.pinch));
   // (a crack's two walls: one jam where both are)
   const cracks = holds.filter((h) => h.kind === 'crack');
   for (const a of cracks)
     for (const b of cracks)
-      if (a !== b && !a.gone && !b.gone && a.n[0] * b.n[0] < 0 && Math.abs(a.p[1] - b.p[1]) < 0.08 && Math.abs(a.p[0] - b.p[0]) < 0.05) {
+      if (a !== b && !a.gone && !b.gone && a.n[0] * b.n[0] < 0 && Math.abs(a.p[1] - b.p[1]) < ROCK.extractHolds.value[9] && Math.abs(a.p[0] - b.p[0]) < ROCK.extractHolds.value[10]) {
         a.p = mid(a.p, b.p);
-        a.n = norm([0, 0.2, 1]);
+        a.n = norm([0, ROCK.extractHolds.norm[16], 1]);
         a.pullDir = [0, 1, 0];
         b.gone = true;
       }
@@ -829,7 +787,7 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
     h.mu = K.mu;
     h.cap = K.cap;
     // quality: bigger and deeper is better, for its kind
-    h.quality = +Math.min(1, (K.cap / 0.85) * (0.6 + Math.min(1, h.size / 0.2) * 0.2 + Math.min(1, h.depth / 0.04) * 0.2)).toFixed(3);
+    h.quality = +Math.min(1, (K.cap / ROCK.extractHolds.quality[0]) * (ROCK.extractHolds.quality[1] + Math.min(1, h.size / ROCK.extractHolds.quality[2]) * ROCK.extractHolds.quality[3] + Math.min(1, h.depth / ROCK.extractHolds.quality[4]) * ROCK.extractHolds.quality[5])).toFixed(3);
   });
   return indexHolds({ spec: S, holds });
 }
@@ -845,7 +803,7 @@ const norm = (v) => {
 };
 const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
 
-const CELL = 0.25;
+const CELL = ROCK.module.CELL;
 /** A spatial hash over the holds. */
 export function indexHolds(H) {
   H.hash = new Map();

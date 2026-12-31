@@ -1,0 +1,116 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "signpost",
+ "label": "Signpost (a road to another place)",
+ "about": "A signpost at a road's end: walk up to it and press E to go along the road to another place (a portal, its `to`); coming back from there you arrive here at `arrive` (its frame). Two boxes of wood, a post and its board; the portal's reach the larger of 0.9 m and three voxels. Every place of the Fantasy world and the intro, and the Port city's places.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims (FEAT-484, WP-AUDITPORT5: from models/landingStage.js signpost)."
+ },
+ "params": {
+  "to": {
+   "value": "",
+   "label": "Place the road goes to"
+  },
+  "label": {
+   "value": "Road",
+   "label": "What it says (its hint)"
+  },
+  "arriveX": {
+   "value": 1.5,
+   "min": -10,
+   "max": 10,
+   "step": 0.1,
+   "label": "Coming back: arrive here, X (m)"
+  },
+  "arriveZ": {
+   "value": 0,
+   "min": -10,
+   "max": 10,
+   "step": 0.1,
+   "label": "Coming back: arrive here, Z (m)"
+  },
+  "arriveYaw": {
+   "value": 0,
+   "min": -180,
+   "max": 180,
+   "step": 5,
+   "label": "Coming back: facing (degrees)"
+  }
+ },
+ "hooks": {
+  "emit": [
+   {
+    "into": "prims",
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       -0.06,
+       0,
+       -0.06
+      ],
+      "max": [
+       0.06,
+       2.1,
+       0.06
+      ],
+      "material": "wood",
+      "color": [
+       0.42,
+       0.3,
+       0.18
+      ],
+      "anchored": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       -0.05,
+       1.6,
+       -0.45
+      ],
+      "max": [
+       0.05,
+       1.95,
+       0.45
+      ],
+      "material": "wood",
+      "color": [
+       0.62,
+       0.48,
+       0.3
+      ],
+      "anchored": true
+     }
+    ]
+   },
+   {
+    "into": "portals",
+    "when": {
+     "truthy": "$to"
+    },
+    "item": {
+     "p": [
+      0,
+      0,
+      0
+     ],
+     "r": "=max(0.9, $h*3)",
+     "to": "$to",
+     "label": "$label",
+     "kind": "road",
+     "arrive": {
+      "p": [
+       "$arriveX",
+       0,
+       "$arriveZ"
+      ],
+      "yaw": "=$arriveYaw*pi/180"
+     }
+    }
+   }
+  ]
+ }
+}

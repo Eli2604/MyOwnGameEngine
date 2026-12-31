@@ -8,7 +8,7 @@ import * as THREE from 'three';
 const mem = new Map();
 globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
 const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-const { ModelStore, memoryBackend } = await import('../src/editor/modelStore.js');
+const { ModelStore, memoryBackend } = await import('../src/objects/modelStore.js');
 const { saveDesign, loadDesign } = await import('../src/objects/library.js');
 const { fitQuadruped, RIG_BONES, normalizeRig } = await import('../src/objects/rigFit.js');
 const { writeRiggedGlb, riggedImport, rigJoints, RIGGED_FORMAT, ROOT_JOINT } = await import('../src/objects/riggedGlb.js');

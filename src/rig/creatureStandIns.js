@@ -7,7 +7,7 @@
  *   CREATURE_STAND_INS: { type → { label, clips: { id → label }, first } }
  *   creatureStandIn(type) → { F, root, tall, pose(anim, t, dt), keyed?() } (rig/standIn.js buildStandIn)
  * The jellyfish and the crabs have no bones (their motion a few numbers in the vertex shader, render/seaLife.js): no
- * stand-in of theirs. No three.js at the top (its table read by the Rig's lists: rig/objects.js, editor/animations.js).
+ * stand-in of theirs. No three.js at the top (its table read by the Rig's lists: rig/objects.js, rig/animations.js).
  */
 
 const APE_CLIPS = { stand: 'Stand', walk: 'Walk (knuckles)', run: 'Run', sit: 'Sit', eat: 'Eat', gather: 'Gather', groom: 'Groom', groomed: 'Being groomed', climb: 'Climb', rise: 'Rise (to stand)', beat: 'Chest beat', throw: 'Throw', slap: 'Slap the ground', call: 'Call', alert: 'Alert', carry: 'Carry', dead: 'Dead' };

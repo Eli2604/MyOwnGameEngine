@@ -10,8 +10,9 @@ import { MATERIALS, MAT } from '../src/sim/materials.js';
 import { describeThing } from '../src/sim/inspectThings.js';
 import { defaultWeather } from '../src/sim/weather.js';
 import { SCENARIOS, SCENARIO_ALIASES, resolveScenario, openScenario, cloneScene } from './scenes.js';
-import { carrierChildren } from '../src/models/carrier.js';
 import { MODELS } from '../src/models/index.js';
+// (a carrier's objects: its model file's children since FEAT-487, library/models/carrier.json)
+const carrierChildren = (p = {}) => MODELS.carrier.children(p);
 
 const LONG = { timeout: 10 * 60 * 1000 };
 const run = (sim, t, stop = () => false) => {

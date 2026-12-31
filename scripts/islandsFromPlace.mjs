@@ -48,6 +48,9 @@ import * as GM from '../src/world/gen/geo/geoMap.js';
 import { readGlb } from '../src/objects/glbRead.js';
 import { decodeLayer, normalizeRoute } from '../src/world/gen/terrain/terrainLayer.js';
 import { readPng, writePng } from './rayRefImage.mjs';
+import { FpsLog, mockStats, measure, finishFps } from './fpsLog.mjs';
+import { sceneFlight, shootFlight, playFlight, shiftPark, flightFrames } from './flyThroughShots.mjs';
+import { FLY_RULES } from '../src/cinema/flyThrough.js';
 
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));
 export const MOCK = path.join(ROOT, 'test', 'fixtures', 'islandsFromPlace', 'mock-islands.json');
@@ -534,6 +537,8 @@ export async function runPipeline(o = {}, deps = {}) {
   const writeLog = () => writeJson(path.join(dir, 'log.json'), record);
   const pictures = o.pictures !== false;
   const stills = [];
+  // (the frame rate at every pictured step and over the fly-through, FEAT-477: made-up numbers without a browser, marked mock)
+  const fps = new FpsLog({ script: 'islandsFromPlace', mock: !deps.shots, page: { run: o.mock ? 'mock' : 'real', browser: !!deps.shots } });
   let n = 0;
   const done = (s, ms, picture = null) => {
     n++;
@@ -543,6 +548,8 @@ export async function runPipeline(o = {}, deps = {}) {
         fs.writeFileSync(path.join(dir, name), picture());
         stills.push(name);
         s.picture = name;
+        if (deps.shots) fps.add(s.id, 'step', null, 'a map drawn in node: no page');
+        else fps.add(s.id, 'step', mockStats(s.id));
       } catch (e) {
         s.pictureError = e.message;
         log(`       (its picture failed: ${e.message})`);
@@ -725,6 +732,9 @@ export async function runPipeline(o = {}, deps = {}) {
   for (const { place, o: ob } of run.towns.objects) place.objects.push(ob);
   run.streets = GB.makeStreets(feat, places, far, R);
   for (const { place, r } of run.streets.routes) place.D.routes.push(r);
+  // (OpenStreetMap's parks laid out by the made city's park layouts: walks, squares, pitches, benches, trees; FEAT-479)
+  run.parks = GB.makeParks(feat, places);
+  for (const { place, o: ob } of run.parks.objects) place.objects.push(ob);
   // (for the maps: the streets in the region's frame, the houses as boxes)
   const back = (P, pts) => pts.map(([x, z]) => [x + (P.rect[0] + P.rect[2]) / 2, z + (P.rect[1] + P.rect[3]) / 2]);
   run.streetLines = run.streets.routes.map(({ place, r }) => ({ line: back(place, r.points), kind: r.kind, width: r.width }));
@@ -737,7 +747,7 @@ export async function runPipeline(o = {}, deps = {}) {
   const ids = new Set(run.towns.objects.map(({ o: ob }) => ob.params.file ?? ob.params.id));
   const missing = [...ids].filter((id) => !libraryHas(id));
   const focusPlaces = feat.places.filter((p) => GB.placeAt(places, p.at[0], p.at[1])?.kind === 'focus').length;
-  done(stepOf('towns', 'The towns: houses from the footprints, the streets', { fromOsm: tc.fromOsm, filled: tc.filled, filledPlaces: tc.filledPlaces, scaled: tc.imported, skipped: tc.skipped, kinds: ids.size, streets: run.streets.counts.pieces, libraryMissing: lib.missing.length },
+  done(stepOf('towns', 'The towns: houses from the footprints, the streets', { fromOsm: tc.fromOsm, filled: tc.filled, filledPlaces: tc.filledPlaces, scaled: tc.imported, skipped: tc.skipped, kinds: ids.size, streets: run.streets.counts.pieces, parks: run.parks.counts.parks, libraryMissing: lib.missing.length },
     [check('houses placed', tc.fromOsm + tc.filled > 0 || (!feat.buildings.length && !focusPlaces), tc.fromOsm + tc.filled, '>= 1 where there are buildings or places'), check('every house a library file', !missing.length, missing, 'none missing'), check('streets laid', run.streets.counts.pieces > 0 || !feat.roads.length, run.streets.counts.pieces, '>= 1 where OSM has roads')]), Date.now() - t, () => maps.towns());
 
   // 6. the ports: piers and quays, breakwaters, boats moored
@@ -775,6 +785,14 @@ export async function runPipeline(o = {}, deps = {}) {
   run.made = { houses: tc.fromOsm + tc.filled, boats: pc.boats, roads: run.streets.counts.pieces, seaRoutes: run.sea.routes.length };
   const { scene, project } = GS.makeScene(run, R);
   const sceneFile = path.join(dir, `${R.out.sceneId}.scene.json`);
+  // (the fly-through of the start place's town, FEAT-478: its parks' plans kept in their places (zone.geo.parks) for it, then
+  // a film camera and a sequence of its Movie from its streets, houses, parks and harbour: tools/authoring/makeFlyThrough.mjs)
+  for (const { place, plan } of run.parks?.plans ?? []) {
+    const z = scene.scene.zones[place.key];
+    if (z) (z.geo ??= {}), (z.geo.parks ??= []).push(shiftPark(plan, -place.rect[0], -place.rect[1]));
+  }
+  const fly = sceneFlight(scene);
+  if (fly) record.flyThrough = { zone: fly.key, duration: fly.duration, places: fly.places, keys: fly.made.camera.keys.length };
   writeJson(sceneFile, scene, 0);
   writeJson(path.join(dir, 'project.json'), project);
   fs.writeFileSync(path.join(dir, 'attribution.txt'), [scene.name, '', ...scene.scene.attribution, '', `Heights: ${run.sources.heights}`, `OSM: ${run.sources.osm}`, `Elevation licence: ${R.sources.terrain.licence}`, ...(run.sources.place ? [`Place: ${run.sources.place}`] : [])].join('\r\n') + '\r\n');
@@ -831,6 +849,7 @@ export async function runPipeline(o = {}, deps = {}) {
           GM.drawCaption(C, `8  The scene in the editor: ${name}`, scene.name, [maps.attr.join('  ·  ')]);
           fs.writeFileSync(path.join(dir, file), writePng(C.W, C.H, C.px));
           views.push(file);
+          fps.add(`view-${name}`, 'step', await measure(shots.tab).catch(() => null), 'the page did not answer');
         }
         // (the flight: along the route at its altitude, looking ahead and down)
         const len = GF.lineLength(route), F = R.shots.flight;
@@ -848,6 +867,35 @@ export async function runPipeline(o = {}, deps = {}) {
         log(`       (the editor's shots stopped: ${e.message})`);
       }
   }
+  // the fly-through: filmed in the page and played live in it while its frame rate is measured; without a browser drawn
+  // over the map (its numbers made up, marked mock)
+  const fly2 = [];
+  const SPk = places.find((P) => P.key === run.start);
+  if (fly && shots && pictures) {
+    try {
+      await shootFlight(shots, fly.made, (i, png) => {
+        const C = pngRgba(png);
+        GM.drawCaption(C, scene.name, `the fly-through (${FLY_RULES.name})`, [maps.attr.join('  ·  ')]);
+        const name = `fly-${String(i).padStart(4, '0')}.png`;
+        fs.writeFileSync(path.join(dir, 'frames', name), writePng(C.W, C.H, C.px));
+        fly2.push(name);
+      }, { worldH: scene.scene.zones[fly.key]?.world?.h ?? 0 });
+      fps.add('fly-through', 'flight', await playFlight(shots.tab, fly.made), 'its Movie sequence did not play');
+    } catch (e) {
+      log(`       (the fly-through's shots stopped: ${e.message})`);
+    }
+  } else if (fly) {
+    if (pictures && SPk) {
+      const line = flightFrames(fly.made, { fps: FLY_RULES.film.mapFps }).map((q) => [q.cam[0] + SPk.rect[0], q.cam[2] + SPk.rect[1]]);
+      let i = 0;
+      for (const png of maps.flight(line, line.length)) {
+        const name = `fly-${String(++i).padStart(4, '0')}.png`;
+        fs.writeFileSync(path.join(dir, 'frames', name), png);
+        fly2.push(name);
+      }
+    }
+    fps.add('fly-through', 'flight', shots ? null : mockStats('fly-through', 'flight'), 'no pictures');
+  }
   if (pictures && !flight.length) {
     // (no browser: the flight over the map)
     let f = 0;
@@ -859,20 +907,27 @@ export async function runPipeline(o = {}, deps = {}) {
   }
   // the movie's frames: one numbered run (each still held, then the flight)
   record.stills = [...stills, ...views];
-  record.frames = flight;
+  record.frames = [...flight, ...fly2];
   if (pictures) {
     const hold = Math.max(1, Math.round(R.shots.holdSec * R.shots.fps));
     let k = 0;
     const add = (from) => fs.copyFileSync(path.join(dir, from), path.join(dir, 'movie', `frame-${String(++k).padStart(R.shots.digits, '0')}.png`));
     for (const s of record.stills) for (let i = 0; i < hold; i++) add(s);
     for (const f of flight) add(`frames/${f}`);
+    // (the fly-through's frames, each held to the movie's rate)
+    const each = Math.max(1, Math.round(R.shots.fps / (shots ? FLY_RULES.film.fps : FLY_RULES.film.mapFps)));
+    for (const f of fly2) for (let i = 0; i < each; i++) add(`frames/${f}`);
     const q = (p) => `"${p.replace(/\\/g, '/')}"`;
     record.movie = { frames: k, fps: R.shots.fps, ffmpeg: [`ffmpeg -y -framerate ${R.shots.fps} -i ${q(`${dir}/movie/frame-%0${R.shots.digits}d.png`)} -c:v libx264 -pix_fmt yuv420p -crf 18 ${q(`${dir}/islands-from-place.mp4`)}`] };
   }
   record.net = { asked: net.asked ?? 0, cached: net.cached ?? 0 };
   record.ok = record.steps.every((s) => s.ok);
   record.finished = new Date().toISOString();
+  // (the frame rate: fps.json next to the pictures, compared with the last run's beside it, printed)
+  const FP = finishFps(fps, dir, log);
+  record.fps = { file: path.basename(FP.file), mock: FP.json.mock, overall: FP.json.overall, verdict: FP.compared?.verdict ?? null };
   writeLog();
+  if (fly) log(`the fly-through (${fly.key}): ${fly.duration.toFixed(0)} s, ${fly.places.join(' → ')}; in the editor: Edit world › 🎬 Movie › ${FLY_RULES.name} › ▶ Play movie`);
   log(`${record.ok ? 'ALL PASS' : 'SOME FAILED'}: ${record.steps.filter((s) => s.ok).length} of ${record.steps.length} steps; ${record.stills.length} pictures, ${flight.length} flight frames → ${dir}`);
   log(`the scene: ${path.relative(ROOT, sceneFile).replace(/\\/g, '/')} (open it: ?scene=/${path.relative(ROOT, sceneFile).replace(/\\/g, '/')}&as=edit)`);
   if (record.movie) {
