@@ -26,6 +26,14 @@
  *                               straps, a slit and a train on heels, her hair long and wavy; from the front, the side,
  *                               three quarters (a corset, a flared skirt, sandals), or before a room (cut out first);
  *                               her pose known: no MediaPipe)
+ *        [--walk-editor [always] | --no-walk-editor]   (FEAT-478) a run that needs a hand step (it fell to an object, a
+ *                               step failed: its fix.json) is walked through 📦 Objects by the script itself in the same
+ *                               browser, as a user would (scripts/pictureRunWalk.mjs: Open a picture run…, Picture run,
+ *                               what it shows, a garment, its pieces, 🧍 Rig, 💾 Save for the script), each screen a
+ *                               picture (editor-01-open.png …, checked, PASS/FAIL E lines), then carried on with --from
+ *                               (on by default with pictures; always: walk even a run that passed). Saving needs the dev
+ *                               server: --url to scripts/serve.mjs --dev-save (or npm run dev)
+ *        [--walk-garment gown [--walk-length floor]]   the walk sets the first garment to this (and its length)
  *        [--no-shots]           the steps and their checks only (no browser, no pictures)
  *        [--out <folder>]       where the run goes (default bench/person-from-picture/<date-time>/, gitignored)
  *        [--height 1.75]        the person's height (m; an animal's: its species' unless given)
@@ -109,7 +117,7 @@ export function readRules(root = ROOT) {
 
 /** The command line → { picture, out, mock, shots, height, subject, name, sex, age, server, url, browser, help }. */
 export function parseArgs(argv) {
-  const o = { picture: null, out: null, mock: false, shots: true, height: null, subject: null, name: null, sex: null, age: null, server: null, url: null, browser: null, shell: false, library: null, from: null, objectOnly: false, mockPicture: null, help: false };
+  const o = { picture: null, out: null, mock: false, shots: true, height: null, subject: null, name: null, sex: null, age: null, server: null, url: null, browser: null, shell: false, library: null, from: null, objectOnly: false, mockPicture: null, walkEditor: 'auto', walkGarment: null, walkLength: null, help: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const val = () => {
@@ -125,6 +133,10 @@ export function parseArgs(argv) {
     else if (a === '--picture') o.picture = val();
     else if (a === '--out' || a === '--run') o.out = val();
     else if (a === '--object-only') o.objectOnly = true;
+    else if (a === '--walk-editor') o.walkEditor = argv[i + 1] === 'always' ? (i++, 'always') : 'auto';
+    else if (a === '--no-walk-editor') o.walkEditor = false;
+    else if (a === '--walk-garment') o.walkGarment = val();
+    else if (a === '--walk-length') o.walkLength = val();
     else if (a === '--mock-picture') {
       o.mockPicture = val();
       if (!GOWN_PICTURES[o.mockPicture]) throw new Error(`--mock-picture: ${Object.keys(GOWN_PICTURES).join(', ')}`);
@@ -491,7 +503,8 @@ export async function runPipeline(o = {}, deps = {}) {
   else if (o.mockPicture) {
     const gp = gownPicture(GOWN_PICTURES[o.mockPicture]);
     picBytes = new Uint8Array(writePng(gp.px.w, gp.px.h, gp.px.data));
-    mockPose = gp.pose;
+    // (deps.poseOver: the tests' pose changed, a person not found)
+    mockPose = deps.poseOver ? deps.poseOver(gp.pose) : gp.pose;
     picFrom = `the gown's test picture ${o.mockPicture} (src/objects/gownPicture.js, drawn by code)`;
     record.mockPicture = { name: o.mockPicture, truth: gp.truth };
   } else if (o.mock) {
@@ -596,6 +609,13 @@ export async function runPipeline(o = {}, deps = {}) {
       log(`   the editor's mesh: ${edited.file} (${edited.M.triangles} triangles; regions ${edited.regions.map((r) => r.name).join(', ')})`);
     }
   }
+  // (FEAT-478: the editor's screens the script walked before carrying on, in the movie after the steps kept)
+  if (o.from && fs.existsSync(path.join(dir, 'editor-walk.json')))
+    try {
+      const W = JSON.parse(fs.readFileSync(path.join(dir, 'editor-walk.json'), 'utf8'));
+      for (const sc of W.screens ?? []) if (fs.existsSync(path.join(dir, sc.file))) stills.push(sc.file);
+      record.editorWalk = { ok: W.ok, screens: (W.screens ?? []).map((sc) => `${sc.ok ? 'PASS' : 'FAIL'} ${sc.file}`) };
+    } catch {}
   const M2 = edited ? edited.M : P.readPlacedMesh(clean);
   const U = usedMesh(M2);
 
@@ -621,7 +641,7 @@ export async function runPipeline(o = {}, deps = {}) {
   const shape = S.meshShape(U.pos, U.idx, SR);
   let subject;
   try {
-    subject = S.classifySubject({ pose, shape, choice: o.subject ?? edits?.subject ?? 'auto' }, SR);
+    subject = S.classifySubject({ pose, shape, px, choice: o.subject ?? edits?.subject ?? 'auto' }, SR);
   } catch (e) {
     return fail('what the picture shows', e.message);
   }
@@ -694,6 +714,8 @@ export async function runPipeline(o = {}, deps = {}) {
       let d0 = sh0 ? S.dressPerson(pose, px, sh0, SR) : null;
       if (dressEdit) d0 = PR.dressedWith(d0, dressEdit);
       skirt = PR.skirtOf(d0);
+      // (her legs hidden in the picture, a whole person all the same: FEAT-478)
+      if (!skirt && record.subject?.found?.legsHidden) skirt = { heel: Math.max(0, ...(d0?.garments ?? []).map((g) => +g.heel || 0)), length: 'floor' };
     }
     const { rigged, step: s6 } = P.rigStep(U.pos, size, R, edits?.rig && edited ? { rig: edits.rig } : skirt ? { skirt } : {});
     if (edits?.rig && edited) s6.numbers.from = 'the editor\'s Rig (edits)';
@@ -790,10 +812,21 @@ export async function runPipeline(o = {}, deps = {}) {
   record.ok = record.steps.every((s) => s.ok);
   record.finished = new Date().toISOString();
   // (FEAT-478: a run that failed says what to fix, where, and how to carry on; one that passed leaves no old advice)
+  // (FEAT-478: what was made said; a picture with a person in it made as an animal or an object is not a plain pass)
+  const madeAs = kind === 'person' ? 'a person' : kind === 'animal' ? `an animal (${subject.species})` : 'an object';
+  const notPerson = kind !== 'person' && subject.choice === 'auto' && !!pose;
+  record.madeAs = notPerson ? `${madeAs}, not a person — the picture's person not found: ${subject.found.why}` : madeAs;
   if (!record.ok) writeFix();
-  else fs.rmSync(path.join(dir, RU.fixFile), { force: true });
+  else if (notPerson) {
+    const s4r = record.steps.find((s) => s.id === 'subject') ?? { id: 'subject', title: 'What the picture shows', checks: [] };
+    record.fix = PR.fixAdvice(s4r, { dir, regions: regionsFile, shell: !!o.shell });
+    writeJson(path.join(dir, RU.fixFile), record.fix);
+    log(`FIX  ${record.fix.what}`);
+    log(`     where: ${record.fix.where}`);
+    if (record.fix.then) log(`     then:  ${record.fix.then}`);
+  } else fs.rmSync(path.join(dir, RU.fixFile), { force: true });
   writeLog();
-  log(`${record.ok ? 'ALL PASS' : 'SOME FAILED'}: ${record.steps.filter((s) => s.ok).length} of ${record.steps.length} steps; ${stills.length} step pictures, ${made.length} frames → ${dir}`);
+  log(`${record.ok ? (notPerson ? 'STEPS PASS' : 'ALL PASS') : 'SOME FAILED'}: ${record.steps.filter((s) => s.ok).length} of ${record.steps.length} steps; made: ${record.madeAs}; ${stills.length} step pictures, ${made.length} frames → ${dir}`);
   if (record.movie) {
     log(`the movie (${record.movie.frames} frames at ${plan.fps} fps), if FFmpeg is installed:`);
     for (const c of record.movie.ffmpeg) log(`  ${c}`);
@@ -940,7 +973,21 @@ async function main(argv) {
   process.once('SIGINT', () => (shots?.stop() ?? Promise.resolve()).finally(() => process.exit(130)));
   try {
     await shots?.start();
-    const r = await runPipeline(o, { shots, rules: R, log });
+    let r = await runPipeline(o, { shots, rules: R, log });
+    // (FEAT-478: not fully automatic: the editor's by-hand path walked by the script, each screen pictured, then carried on)
+    const W = await import('./pictureRunWalk.mjs');
+    const fix = r.record.fix ?? (o.walkEditor === 'always' ? { step: o.shell ? 'rig' : 'dress', what: 'a hand check of the run (--walk-editor always)', then: `--from ${o.shell ? 'rig' : 'dress'}` } : null);
+    if (shots && o.walkEditor && fix && !o.objectOnly && fs.existsSync(path.join(r.dir, r.record.regions?.file ?? 'step05-regions.glb'))) {
+      log(`WALK the editor's by-hand path (${fix.step}): 📦 Objects in the browser, as a user would`);
+      const plan = W.walkPlan(fix, { dir: r.dir, regionsFile: r.record.regions?.file, url: o.url ?? shots.server?.url, garment: o.walkGarment, length: o.walkLength, rig: o.shell || fix.step === 'rig' });
+      const walked = await W.walkEditor(plan, { B: shots.B, T: shots.T, dir: r.dir, log });
+      fs.writeFileSync(path.join(r.dir, 'editor-walk.json'), JSON.stringify({ fix: fix.step, ...walked }, null, 1));
+      const from = W.carryOnStep(fix);
+      if (walked.ok && from) {
+        log(`CARRY ON from ${from} with the editor's edits`);
+        r = await runPipeline({ ...o, from, picture: null, mockPicture: null, walkEditor: false }, { shots, rules: R, log });
+      } else log(`the walk did not finish (${walked.screens.filter((s) => !s.ok).map((s) => s.id).join(', ') || 'no carry-on step'}): see editor-*.png in ${r.dir}`);
+    }
     log(`(${((Date.now() - T0) / 1000).toFixed(0)} s)`);
     if (!r.ok) process.exitCode = 1;
   } finally {

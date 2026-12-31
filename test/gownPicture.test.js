@@ -237,3 +237,50 @@ test('the script with the gown\'s test picture: --mock-picture, its background c
     fs.rmSync(out, { recursive: true, force: true });
   }
 });
+
+test('legs hidden under a floor-length gown: still a whole person (the user\'s generated gown picture\'s landmarks), her legs recorded as hidden', async () => {
+  // (the Pose Landmarker's numbers on that picture, copied; not the picture: [x, y, visibility] in its box)
+  const L = { 0: [0.524, 0.127, 1], 11: [0.478, 0.196, 0.999], 12: [0.461, 0.191, 1], 23: [0.473, 0.432, 0.994], 24: [0.494, 0.43, 0.997], 25: [0.473, 0.623, 0.063], 26: [0.564, 0.636, 0.353], 27: [0.446, 0.802, 0.089], 28: [0.56, 0.86, 0.371], 29: [0.423, 0.833, 0.176], 30: [0.528, 0.899, 0.491], 31: [0.524, 0.835, 0.171], 32: [0.633, 0.886, 0.454] };
+  const pose = { lm: Array.from({ length: 33 }, (_, i) => L[i] ?? [0.5, 0.3, 0.9]), box: [0, 0, 1, 1], aspect: 0.671 };
+  const { wholeBody } = await import('../src/objects/photoPose.js');
+  assert.equal(wholeBody(pose), false, 'not sure of a knee or an ankle on either side');
+  const c = S.classifySubject({ pose, shape: null });
+  assert.equal(c.kind, 'person');
+  assert.equal(c.found.legsHidden, true);
+  assert.match(c.found.why, /legs hidden/);
+  // not a person: the ankles above the knees, or the shoulders unsure
+  const bad = structuredClone(pose);
+  bad.lm[27] = [0.446, 0.5, 0.09];
+  assert.equal(S.classifySubject({ pose: bad, shape: null }).kind, 'object');
+  const unsure = structuredClone(pose);
+  unsure.lm[11][2] = 0.4;
+  assert.equal(S.hiddenLegs(unsure).ok, false);
+  // with the picture's pixels: the subject must reach down to her ankles (the gown's test picture, her pose so placed)
+  const g = gownPicture({});
+  const gp = structuredClone(g.pose);
+  for (const i of [25, 26, 27, 28]) gp.lm[i][2] = 0.1;
+  assert.equal(S.hiddenLegs(gp, g.px).ok, true);
+  const cropped = { ...g.px, data: g.px.data.slice() };
+  for (let y = Math.round(g.px.h * 0.7); y < g.px.h; y++) cropped.data.fill(255, y * g.px.w * 4, (y + 1) * g.px.w * 4);
+  assert.equal(S.hiddenLegs(gp, cropped).ok, false, 'cut off above her ankles');
+});
+
+test('a run whose person is not found says what it made, and how to make it a person', async () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'moge-gown-obj-'));
+  try {
+    const dir = path.join(out, 'run');
+    const lines = [];
+    // (her pose with the shoulders unsure: no whole person)
+    const shots = null;
+    const r = await runPipeline({ mock: true, shots: false, mockPicture: 'gown', out: dir }, { shots, log: (t) => lines.push(t), poseOver: (p) => ((p.lm[11][2] = 0.2), (p.lm[25][2] = p.lm[26][2] = p.lm[27][2] = p.lm[28][2] = 0.1), p) });
+    const last = lines.find((l) => /made:/.test(l));
+    assert.ok(last, lines.slice(-3).join(' | '));
+    assert.notEqual(r.record.subject.kind, 'person');
+    assert.match(last, /^STEPS PASS: .* made: (an object|an animal .*), not a person — the picture's person not found/);
+    const fix = JSON.parse(fs.readFileSync(path.join(dir, 'fix.json'), 'utf8'));
+    assert.equal(fix.step, 'subject');
+    assert.match(fix.where, /What the picture shows/);
+  } finally {
+    fs.rmSync(out, { recursive: true, force: true });
+  }
+});

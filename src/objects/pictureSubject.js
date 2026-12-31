@@ -198,17 +198,46 @@ export function parseSubject(s, R = RULES) {
  * (or null); choice: the user's (parseSubject's text; 'auto' the found one). → { found: { kind, species, distance, why },
  * kind, species (the chosen), choice, nearest (the species nearest first, R.match.top of them) }.
  */
-export function classifySubject({ pose = null, shape = null, choice = 'auto' } = {}, R = RULES) {
+export function classifySubject({ pose = null, shape = null, choice = 'auto', px = null } = {}, R = RULES) {
   const nearest = shape ? matchSpecies(shape, R) : [];
   let found;
+  const hidden = pose && !wholeBody(pose) ? hiddenLegs(pose, px, R, shape) : null;
   if (pose && wholeBody(pose)) found = { kind: 'person', species: null, distance: null, why: 'a whole person found in the picture (the Pose Landmarker: shoulders, hips, knees or ankles)' };
+  else if (hidden?.ok) found = { kind: 'person', species: null, distance: null, legsHidden: true, why: `a whole person found in the picture, her legs hidden (a long skirt or a gown): ${hidden.why}` };
   else if (nearest.length && nearest[0].distance <= R.match.maxDistance)
     found = { kind: 'animal', species: nearest[0].id, distance: nearest[0].distance, why: `${pose ? 'not a whole person in the picture' : 'no person found in the picture'}; the mesh's shape (${shape.legs} legs, their top at ${shape.legShare} of its height, ${shape.lengthShare} × its height long${shape.wings ? ', wings' : ''}) nearest the ${nearest[0].label}` };
-  else found = { kind: 'object', species: null, distance: nearest[0]?.distance ?? null, why: `${pose ? 'not a whole person in the picture' : 'no person found in the picture'}; ${shape ? `the mesh's shape near no species (the nearest, the ${nearest[0]?.label ?? '-'}, at ${nearest[0]?.distance ?? '-'}, over ${R.match.maxDistance})` : 'no mesh to match'}` };
+  else found = { kind: 'object', species: null, distance: nearest[0]?.distance ?? null, why: `${pose ? `not a whole person in the picture${hidden ? ` (${hidden.why})` : ''}` : 'no person found in the picture'}; ${shape ? `the mesh's shape near no species (the nearest, the ${nearest[0]?.label ?? '-'}, at ${nearest[0]?.distance ?? '-'}, over ${R.match.maxDistance})` : 'no mesh to match'}` };
   const C = parseSubject(choice, R);
   const kind = C.kind === 'auto' ? found.kind : C.kind;
   const species = kind === 'animal' ? C.species ?? (found.kind === 'animal' ? found.species : nearest[0]?.id ?? Object.keys(R.species).find((k) => k !== '_')) : null;
   return { found, kind, species, choice: C.kind === 'auto' ? 'auto' : kind === 'animal' ? `animal:${species}` : kind, nearest: nearest.slice(0, R.match.top) };
+}
+
+/**
+ * A person whose legs are hidden (FEAT-478, WP-GOWN2: a floor-length skirt or gown, where the Pose Landmarker places the
+ * knees and ankles but is not sure of them; R.hiddenLegs): the shoulders and hips sure (at least sure), the nose seen, each
+ * side's knee and ankle placed below its hip in order (any visibility), the hips to the ankles legShare (of the shoulders
+ * to the hips) in range, and with pixels the subject reaching down at least to the ankles (floor of the ankles' height
+ * from the bottom); the mesh (shape: meshShape's) on no more than maxMeshLegs legs. → { ok, why }.
+ */
+export function hiddenLegs(pose, px = null, R = RULES, shape = null) {
+  const Hl = R.hiddenLegs, lm = pose?.lm;
+  if (!lm) return { ok: false, why: 'no pose' };
+  // (the mesh on more legs than a person's: an animal's, not a gown's)
+  if (shape && shape.legs > Hl.maxMeshLegs) return { ok: false, why: `the mesh on ${shape.legs} legs` };
+  const vis = (i) => lm[i]?.[2] ?? 0, y = (i) => lm[i]?.[1];
+  if (![11, 12, 23, 24].every((i) => vis(i) >= Hl.sure)) return { ok: false, why: 'the shoulders or hips not sure' };
+  if (vis(0) < Hl.sure) return { ok: false, why: 'no face' };
+  for (const [hip, knee, ankle] of [[23, 25, 27], [24, 26, 28]]) if (!(y(knee) > y(hip) && y(ankle) > y(knee))) return { ok: false, why: 'the knees or ankles not below the hips' };
+  const trunk = (y(23) + y(24)) / 2 - (y(11) + y(12)) / 2, legs = (y(27) + y(28)) / 2 - (y(23) + y(24)) / 2;
+  const share = trunk > 0 ? legs / trunk : 0;
+  if (share < Hl.legShare[0] || share > Hl.legShare[1]) return { ok: false, why: `the legs ${r3(share)} × the trunk, out of ${Hl.legShare.join('..')}` };
+  if (px) {
+    const b = subjectBounds(px, R), ankleY = Math.max(y(27), y(28)) * px.h;
+    if (!b || b[3] < ankleY - Hl.floor * px.h) return { ok: false, why: 'the subject does not reach down to the ankles' };
+  }
+  const low = Math.max(vis(25), vis(26), vis(27), vis(28));
+  return { ok: true, why: `shoulders and hips sure, the knees and ankles placed below them (seen at most ${r3(low)}), the legs ${r3(share)} × the trunk` };
 }
 
 /** The import's choice: person, each species (the nearest first), object; the found one marked. */
@@ -369,7 +398,9 @@ export function backgroundCut(px, R = RULES) {
       out[i * 4] = out[i * 4 + 1] = out[i * 4 + 2] = out[i * 4 + 3] = 255;
       taken++;
     }
-  return { px: { data: out, w, h }, cut: bestN >= C.minKeep * N, share: r3(taken / N) };
+  // (too little left to be the subject: the flood ran into it; the picture kept as it was)
+  if (bestN < C.minKeep * N) return { px, cut: false, share: 0, failed: true };
+  return { px: { data: out, w, h }, cut: true, share: r3(taken / N) };
 }
 
 /* ------------------------------------------------------------------ the person's measures */
