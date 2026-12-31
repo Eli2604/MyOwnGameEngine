@@ -34,7 +34,8 @@ import { readGlb, readGlbMesh } from './glbRead.js';
 
 export const OPT_GENERATOR = 'fire-simulation objects';
 export const QUANT_EXT = 'KHR_mesh_quantization';
-const KNOWN_ATTRS = new Set(['POSITION', 'NORMAL', 'TEXCOORD_0', 'COLOR_0', '_BASE']);
+// (TEXCOORD_1: a lighter rung's own atlas, its baked detail's: objects/lodBake.js, FEAT-464)
+const KNOWN_ATTRS = new Set(['POSITION', 'NORMAL', 'TEXCOORD_0', 'TEXCOORD_1', 'COLOR_0', '_BASE']);
 
 export function quantizeSnorm(v, bits) {
   v = Math.max(-1, Math.min(1, v));
@@ -231,7 +232,7 @@ function encodingOf(name, data, comps, R, extra) {
       return { componentType: 5122, normalized: true, comps: 3, stride: 8, kind: 'snorm16', write: (dv, at, v) => { for (let k = 0; k < 3; k++) dv.setInt16(at + k * 2, quantizeSnorm(unit(v, k), 16), true); } };
     return float;
   }
-  if ((name === 'TEXCOORD_0' || name === 'COLOR_0') && inUnit()) {
+  if ((name === 'TEXCOORD_0' || name === 'TEXCOORD_1' || name === 'COLOR_0') && inUnit()) {
     const st = comps === 2 ? 4 : 8;
     return { componentType: 5123, normalized: true, comps, stride: st, kind: 'unorm16', write: (dv, at, v) => { for (let k = 0; k < comps; k++) dv.setUint16(at + k * 2, quantizeUnorm(data[v * comps + k], 16), true); } };
   }
@@ -460,6 +461,7 @@ export function verifyOptimized(orig, opt, map, R = {}, { keepOrder = false } = 
       }
     }
     if (A.uv && B.uv) for (let k = 0; k < 2; k++) worstUv = Math.max(worstUv, Math.abs(A.uv[v * 2 + k] - B.uv[w * 2 + k]));
+    if (A.uv1 && B.uv1) for (let k = 0; k < 2; k++) worstUv = Math.max(worstUv, Math.abs(A.uv1[v * 2 + k] - B.uv1[w * 2 + k]));
     if (A.col && B.col) for (let k = 0; k < 3; k++) worstUv = Math.max(worstUv, Math.abs(A.col[v * 3 + k] - B.col[w * 3 + k]));
   }
   if (worstPos > tol) bad.push(`a point moved ${worstPos.toExponential(2)} m (tolerance ${tol.toExponential(2)})`);

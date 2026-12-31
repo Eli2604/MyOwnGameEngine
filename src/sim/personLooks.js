@@ -18,17 +18,23 @@
  *   looksSex(looks, rules)       the sex his own looks settle ('woman' | 'man') or undefined (his person's)
  *   bodySex(B)                   the sex a body of his own settles (its preset) or undefined
  *   personOfLooks(looks, rules)  the person his looks take (cached per variant and sex), or null when off
+ *   (personLooks also gives a crowd person his bandages, FEAT-435: personLooks.json bandages, sim/bandages.js crowdBandages)
+ *   (personOf also gives a crowd person a hair accessory now and then, FEAT-468: hairAccessories.json crowd)
  */
 import RULES from '../files/rules/personLooks.json' with { type: 'json' };
 import { SHAPE_FIELDS } from './headShape.js';
 import { drawMakeup, pickInRegions } from './faceMakeup.js';
 import { normalizeFaceScars, normalizeFaceMoles } from './faceScars.js';
 import { drawTeeth } from './teethVary.js';
-import { jewelModelOf, pickJewel } from './headJewellery.js';
+import { jewelModelOf, pickJewel, JEWEL_KINDS } from './headJewellery.js';
+import { HAIR_ACC } from './hairAccessories.js';
+import { yearsOf } from './ageYears.js';
 import { crowdHands, splitHands } from './handShape.js';
+import { crowdBandages } from './bandages.js';
 import { handsOnly, withHands } from './body.js';
 import { sexBody } from './bodyDesign.js';
 import { setBodyHair, personGrowth } from './bodyHair.js';
+import { crowdZones } from './crowdHair.js';
 import SCULPT from '../files/rules/bodySculpt.json' with { type: 'json' };
 
 export const PERSON_RULES = RULES;
@@ -171,6 +177,28 @@ export function personOf(seed, rules = RULES, o = {}) {
       looks.jewellery = [...(looks.jewellery ?? []), p && !own.includes(p) && own.some((q) => at.includes(q)) ? `${id}@${p}` : id];
     }
   }
+  // (FEAT-468, WP-PEOPLEREAL, the user's 873: a hair accessory now and then, src/files/rules/hairAccessories.json crowd: each
+  // kind by its chance for the sex and his years, only on a hair style it fits (a tie on a tied one); its model by the library's
+  // crowd weights, at one of the kind's points where it has them; one on the crown at most; a stream of its own)
+  const HA = HAIR_ACC.crowd?.[sex];
+  if (HA) {
+    const RA = rng(variant * 2654435761 + 262139), yrs = yearsOf(age), used = new Set();
+    for (const [kind, C] of Object.entries(HA)) {
+      if (kind === '_') continue;
+      // (each kind's draws taken whether or not it is worn: the others the same)
+      const u = RA(), pm = RA(), pp = RA();
+      if (!C?.hair?.includes(looks.hair) || !(u < (C.chance ?? 0))) continue;
+      if (Array.isArray(C.years) && (yrs < C.years[0] || yrs > C.years[1])) continue;
+      const id = pickJewel(() => pm, kind);
+      if (!id) continue;
+      const pts = JEWEL_KINDS[kind]?.points, own = jewelModelOf(id).at ?? [];
+      const pt = pts?.length ? pts[Math.floor(pp * pts.length)] : null;
+      const at = pt ? [pt] : own;
+      if (at.some((q) => used.has(q))) continue;
+      at.forEach((q) => used.add(q));
+      looks.jewellery = [...(looks.jewellery ?? []), pt && !own.includes(pt) ? `${id}@${pt}` : id];
+    }
+  }
   const T = M.tattoos;
   if (T && R() < T.chance) looks.marks = [{ at: T.spots[Math.floor(R() * T.spots.length)], design: T.designs[Math.floor(R() * T.designs.length)], scale: within(R, [0.7, 1.2]) }];
   if (life.freckles) looks.freckles = life.freckles;
@@ -199,6 +227,10 @@ export function personOf(seed, rules = RULES, o = {}) {
   // (WP-PERSON2: the scalp's stubble, shaved or cut close by his hair style; a stream of its own)
   const scalp = scalpStubble(rng(variant * 2654435761 + 2097143), sex, age, looks.hair, rules.scalp);
   if (scalp) looks.groom = { v: 1, regions: { scalp } };
+  // (WP-CROWDHAIR: his face and body hair as the presets' references (src/files/rules/crowdHair.json draw), the masks shared by
+  // everyone who has them; a stream of its own, the rest as before)
+  const zones = crowdZones(rng(variant * 668265263 + 4194301), sex, looks.beard, age);
+  if (zones) looks.groom = { ...(looks.groom ?? { v: 1 }), zones };
   return { variant, sex, body, build, looks, life };
 }
 
@@ -299,5 +331,13 @@ export function personLooks(L, rules = RULES) {
   const out = { ...P.looks, ...Object.fromEntries(Object.entries(L).filter(([, v]) => v != null)) };
   out.face = { ...P.looks.face, ...(L.face ?? {}) };
   out.sex = looksSex(L, rules) ?? P.sex;
+  // (WP-CROWDHAIR: the groom his person's, not one of his own: its zones are the crowd's, cut by the tier: sim/crowdHair.js)
+  if (L.groom == null && P.looks.groom?.zones) out.personGroom = true;
+  // (FEAT-435: a share of the crowd wounded and bandaged by the rules' bandages block (his looks' wounded: a preset or a
+  // share; none: the default, nobody), by his own seed, not his person's; his own bandages (even none: []) win)
+  if (L.bandages === undefined) {
+    const b = crowdBandages(L.seed ?? L.name ?? 0, L.wounded, rules.bandages);
+    if (b) out.bandages = b;
+  }
   return out;
 }

@@ -10,7 +10,7 @@
  *
  * Every change is a change of the scene (undo, redo, saved with it), and rebuilds it.
  */
-import { VEG_KEYS, FORESTS } from '../models/vegetation.js';
+import { VEG_KEYS, FORESTS, CROP_FIELDS } from '../models/vegetation.js';
 import * as THREE from 'three';
 import { AREA_PARAMS, SURFACES, DEFAULT_AREAS, newArea, newAreaId, resolveArea, areaPolygon, areaInside, fromArea, terrainAt, PLACE_AREA } from '../models/terrain.js';
 import { MODELS, resolveParams } from '../models/index.js';
@@ -58,6 +58,8 @@ const PRESETS = {
   'Broadleaf wood': { name: 'Broadleaf wood', shape: 'ellipse', width: 20, depth: 16, height: 0, slope: 0, surface: 'grass', ...FORESTS.broadleaf },
   Jungle: { name: 'Jungle', shape: 'ellipse', width: 20, depth: 16, height: 0, slope: 0, surface: 'mud', ...FORESTS.jungle },
   'Bamboo grove': { name: 'Bamboo grove', shape: 'ellipse', width: 16, depth: 12, height: 0, slope: 0, surface: 'soil', ...FORESTS.bamboo },
+  // (a corn field, FEAT-473: maize in rows on tilled soil; sim/crops.js)
+  'Corn field': { name: 'Corn field', shape: 'rectangle', width: 24, depth: 18, height: 0, slope: 0, surface: 'soil', ...CROP_FIELDS.corn },
   'Hot spring': { name: 'Hot spring', shape: 'ellipse', width: 5, depth: 4, height: -0.8, slope: 1, surface: 'hotSpring', level: -0.2 },
   Desert: { name: 'Desert', shape: 'rectangle', width: 24, depth: 20, height: 0, slope: 3, surface: 'desert', dunes: 1.5, duneDir: 0 },
   Beach: { name: 'Beach', shape: 'rectangle', width: 16, depth: 10, height: 0, slope: 0, surface: 'beach', beachDrop: 1.6, level: -0.4 },

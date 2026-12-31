@@ -24,6 +24,8 @@ import { weatherRows, traceLookups, traceUV, trStain, trGrain } from './tslWeath
  *       colour; the trace map close up (wet, mud, stains, sand, the snow lying), the far stain's tint; snow on what faces up
  *     - the roughness wet and by the weave, the relief on the surface's own normal (Mikkelsen's surface gradient, from
  *       surfaceNormalView()), the specular AA (garments.json specAA), a sheer cloth's light through its weave (uOpen)
+ *     - the faux fur's and the hair-like cloths' pile (uFur, uFur2), the glitter's sequins (a share of them by the tier and the
+ *       distance) and its finer dust (uGlt2, uGlt3: FEAT-408, WP-CLOTHMAT), as emissive
  *   The sheen by fabric is the physical material's own (matUnique's sheen, sheenRoughness: three's node material reads them).
  *   Not here: the vertex stage (wet cloth clinging to the skin, the soft-body jiggle): the garment at its drape.
  *
@@ -199,7 +201,7 @@ export function clothNode(m, base) {
   const C = m.userData.cloth;
   const ref = (k, t) => materialReference(`userData.cloth.${k}.value`, t);
   const U = { Fab: ref('uFab', 'vec4'), Fab2: ref('uFab2', 'vec4'), Scan: ref('uScan', 'vec4'), ScM: ref('uScM', 'vec3'), ScF: ref('uScF', 'float'), Wr: ref('uWr', 'vec4'), Fur: ref('uFur', 'vec4'), Fur2: ref('uFur2', 'vec2') };
-  const Glt = ref('uGlt', 'vec4'), GltSun = ref('uGltSun', 'vec3');
+  const Glt = ref('uGlt', 'vec4'), Glt2 = ref('uGlt2', 'vec4'), Glt3 = ref('uGlt3', 'vec2'), GltSun = ref('uGltSun', 'vec3');
   const Open = ref('uOpen', 'vec2'), SAA = ref('uSAA', 'vec2'), Col2 = ref('uCol2', 'color'), Pr = ref('uPrint', 'float'), Wx = ref('uWx', 'vec3'), TrOn = ref('uTrOn', 'vec4');
   // (his weather's regions, their extras and stains, the holes, the trace chart: one array, one uniform buffer)
   const W = weatherRows([['uWxR', C.uWxR, 18], ['uWxS', C.uWxS, 18], ['uWxE', C.uWxE, 2], ['uHoA', C.uHoA, 4], ['uHoB', C.uHoB, 4], ['uHoN', C.uHoN, 4]]);
@@ -352,15 +354,26 @@ export function clothNode(m, base) {
     const glt = float(0).toVar('tsl_cglt');
     If(Glt.x.greaterThan(0), () => {
       const af = one.sub(smoothstep(0.35, 0.8, fabFw.div(Glt.y))).toVar();
+      const t1 = normalize(cross(nrm, select(abs(nrm.y).lessThan(0.9), vec3(0, 1, 0), vec3(1, 0, 0)))).toVar();
+      const t2 = cross(nrm, t1).toVar();
+      const H = normalize(GltSun.add(positionViewDirection)).toVar();
       If(af.greaterThan(0.001), () => {
         const cell = floor(vCl.xy.div(Glt.y)).toVar();
         const h1 = clH(cell), h2 = clH(cell.add(19.7)), h3 = clH(cell.add(53.1));
-        const t1 = normalize(cross(nrm, select(abs(nrm.y).lessThan(0.9), vec3(0, 1, 0), vec3(1, 0, 0)))).toVar();
-        const t2 = cross(nrm, t1);
         const ta = h2.mul(6.2831853).toVar();
         const nf = normalize(nrm.add(t1.mul(cos(ta)).add(t2.mul(sin(ta))).mul(Glt.z.mul(h3.mul(0.5).add(0.5)))));
-        const H = normalize(GltSun.add(positionViewDirection));
-        glt.assign(af.mul(pow(max(dot(nf, H), 0.0), Glt.w).mul(h1.mul(0.65).add(0.35))));
+        // (WP-CLOTHMAT: the tier's and the distance's share of the sequins that glint, uGlt2.x)
+        glt.assign(af.mul(pow(max(dot(nf, H), 0.0), Glt.w).mul(h1.mul(0.65).add(0.35))).mul(step(clH(cell.add(87.3)), Glt2.x)));
+      });
+      // (WP-CLOTHMAT: the glitter dust, finer flecks between the sequins close up on the higher tiers, uGlt2.y, uGlt3)
+      const fd = Glt.y.mul(Glt2.z).toVar();
+      const ad = one.sub(smoothstep(0.35, 0.8, fabFw.div(fd))).mul(Glt2.y).toVar();
+      If(ad.greaterThan(0.001), () => {
+        const c2 = floor(vCl.xy.div(fd).add(7.3)).toVar();
+        const d1 = clH(c2.add(3.1)).toVar(), d2 = clH(c2.add(41.9));
+        const da = d2.mul(6.2831853).toVar();
+        const nd = normalize(nrm.add(t1.mul(cos(da)).add(t2.mul(sin(da))).mul(Glt3.x.mul(d1))));
+        glt.addAssign(ad.mul(pow(max(dot(nd, H), 0.0), Glt3.y)).mul(step(d1, Glt2.w)));
       });
     });
     const ndx = dFdx(nrm), ndy = dFdy(nrm);

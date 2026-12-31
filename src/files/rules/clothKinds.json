@@ -1,0 +1,45 @@
+{
+  "_": "FEAT-408 (WP-CLOTHMAT): the cloths beyond the weaves, by quality tier and by distance (the detail-by-distance rule: the full version close up, less further off, no Graphics switch). The hair-like cloths (mohair, angora) are cloths of sim/clothPattern.js CLOTH_MATERIALS made here; glitter and faux fur are its own, their looks in garments.json glitter and fur. Read by operator/clothPile.js (kindDetail, the pile's shells) and operator/clothFigure.js (clothMaterial's uGlt2, uFur). Docs: docs/engine/people/clothes-and-kit.md#cloths-beyond-the-weaves-by-tier-and-distance.",
+  "hairy": {
+    "_": "The hair-like cloths: a knit whose long fibres stand off it in a soft halo. Each as a cloth of CLOTH_MATERIALS (label, stretch, bend, weight kg/m², friction, rough, sheen, thick mm), its fabric drawn (operator/clothFigure.js FABRICS: weave, period m, relief, streak, stitch m, sheen, sheenRough), its scan (garments.json scans.set) and its pile in the fragment (as garments.json fur: hair m (the fibres' length), clump m, rim (the halo where the cloth turns away), wet (darker still where wet), dark (the fibres' light and dark × the colour), tip (the lean's slope on the normal)). Mohair: long, lustrous, a little curled, a wide halo; angora: short, very soft and fine, a pale fuzz over the knit.",
+    "cloths": {
+      "mohair": { "label": "Mohair (fuzzy knit)", "stretch": 0.84, "bend": 0.22, "weight": 0.3, "friction": 0.75, "rough": 0.9, "sheen": 0.9, "thick": 2.5,
+        "fabric": { "weave": "knit", "period": 0.004, "relief": 0.18, "streak": 0.15, "stitch": 0.004, "sheen": 1, "sheenRough": 0.6 },
+        "pile": { "hair": 0.006, "clump": 0.012, "rim": 0.9, "wet": 0.2, "dark": 0.18, "tip": 0.25 } },
+      "angora": { "label": "Angora (soft fuzz)", "stretch": 0.82, "bend": 0.15, "weight": 0.25, "friction": 0.7, "rough": 0.95, "sheen": 0.7, "thick": 2.5,
+        "fabric": { "weave": "knit", "period": 0.0034, "relief": 0.12, "streak": 0.1, "stitch": 0.004, "sheen": 0.9, "sheenRough": 0.8 },
+        "pile": { "hair": 0.004, "clump": 0.008, "rim": 1.0, "wet": 0.2, "dark": 0.12, "tip": 0.2 } }
+    }
+  },
+  "tiers": {
+    "_": "By quality tier (render/quality.js LIVE.name; medium where none is set). glitter: the share of the sequins that glint (0: none, the satin's sheen only); dust: the gain of a second, finer set of flecks (glitter dust between the sequins); shells: how many shells of pile stand over a pile cloth (faux fur, mohair, angora: operator/clothPile.js, the groom's own shell material) at the close rung; near (m): within it the shells and the dust are drawn (the figure's equivalent distance, as his cloth's).",
+    "ultra": { "glitter": 1, "dust": 1, "shells": 8, "near": 3 },
+    "high": { "glitter": 0.85, "dust": 0.6, "shells": 6, "near": 2.5 },
+    "medium": { "glitter": 0.6, "dust": 0, "shells": 3, "near": 1.6 },
+    "low": { "glitter": 0.35, "dust": 0, "shells": 0, "near": 0 },
+    "lowest": { "glitter": 0, "dust": 0, "shells": 0, "near": 0 }
+  },
+  "rungs": {
+    "_": "By distance (m, his equivalent distance): the sequins glint fully within glitterNear and fade out to none at glitterFar (past it a sequinned dress is its sheen); the dust and the shells fade over the last fade share of the tier's near (the shells' count stepping down, then none). Only on the figure's close meshes (fig.detail) are there shells at all.",
+    "glitterNear": 8,
+    "glitterFar": 30,
+    "fade": 0.3
+  },
+  "glitter": {
+    "_": "The glitter dust (clothMaterial's uGlt2.z): its flecks' size × the sequins' (garments.json glitter.fleck), their tilt × the sequins', their glint's exponent × the sequins' sharp, and the share of them that glint at all.",
+    "dustSize": 0.3,
+    "dustTilt": 1.6,
+    "dustSharp": 2,
+    "dustShare": 0.4
+  },
+  "pileShadow": {
+    "_": "WP-PILELOOK (the user's answer 900): the pile's shadow. On the tiers whose hair and coat cards cast theirs (shadows.json tiers' cards: high and ultra; render/cardShadows.js, the fur's switch render/furShadow.js) a pile's shells cast as drawn, rigged and worn garments alike, wherever they are drawn (the tier's near, the close rung): out along the strand, each dithered by the fur's opacity (fur.json shadow: opacity × (1 − how far out)^fade) × the cloth's dens (its strands' share). shells: at most this many of the drawn shells in the shadow pass (every ceil(drawn / shells)-th from the innermost; the rest collapsed in the vertex stage, no fragment), to keep its cost small.",
+    "shells": 3
+  },
+  "pile": {
+    "_": "The pile's shells (operator/clothPile.js pileGeometry; drawn by operator/hairGroom.js shellMaterial, the same program as the people's scalp and body hair and its WebGPU port tsl:shells): by cloth, len (m, a strand's length), dens (the share of cells with a strand), clump (strands drawn into locks), curl, lie (0 straight out, 1 lying along the comb: the comb runs down the garment, wandering by wander radians), rootDark and tipLight (× the garment's colour at the root and at the tip; the fur brush's root darkness: operator/hairZones.js rootShade), shells (× the tier's count, at least two where any), kk (the two Kajiya-Kay lobes: exponent, shift, the second's strength, the backlight; render/furShade.js), flow (× the figure's hair spring's sway).",
+    "fauxFur": { "len": 0.014, "dens": 0.85, "clump": 0.6, "curl": 0.15, "lie": 0.6, "wander": 0.6, "rootDark": 0.55, "tipLight": 1.12, "shells": 1, "kk": [60, 0.18, 0.25, 0.6], "flow": 0.5 },
+    "mohair": { "len": 0.006, "dens": 0.22, "clump": 0.1, "curl": 0.6, "lie": 0.25, "wander": 1.2, "rootDark": 0.9, "tipLight": 1.15, "shells": 0.5, "kk": [90, 0.2, 0.3, 0.75], "flow": 0.3 },
+    "angora": { "len": 0.004, "dens": 0.32, "clump": 0.05, "curl": 0.3, "lie": 0.15, "wander": 1.5, "rootDark": 0.95, "tipLight": 1.2, "shells": 0.5, "kk": [50, 0.15, 0.3, 0.8], "flow": 0.2 }
+  }
+}

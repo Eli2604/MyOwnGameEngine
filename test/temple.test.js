@@ -1,4 +1,4 @@
-import { templeObject } from '../src/models/temple.js';
+import { templeObject } from '../src/models/templeObject.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';

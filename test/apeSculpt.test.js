@@ -267,7 +267,11 @@ test('drawn: a draw an ape (and one for its hair near), by its distance; what it
   // (each near one its skin and its hair; the stems; the branch in the air)
   const furs = [...R.figs.values()].filter((f) => f.fur?.visible).length;
   assert.ok(furs >= 3, `hair on the near ones (${furs})`);
-  assert.equal(R.stats.calls, 6 + furs + 2);
+  // (WP-ANIMALHEADS3: each near one's close face too, its ten meshes at its two finer sculpt levels only, known-limitations;
+  // far off none: the seven draws above)
+  const close = [...R.figs.values()].reduce((s, f) => s + (f.root.visible && f.close?.face.on ? f.close.face.extras.length : 0), 0);
+  assert.ok(close > 0 && close <= 10 * 6, `the near ones' close faces (${close})`);
+  assert.equal(R.stats.calls, 6 + furs + 2 + close);
   const F = R.figs.get(apes[1]);
   assert.ok(F.held.visible && F.fur.geometry.userData.shells >= 1);
   // the budget: the nearest on high no more than ~120k triangles, its hair included

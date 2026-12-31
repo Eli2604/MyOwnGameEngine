@@ -2,7 +2,7 @@
 // building's centre and ground, the guards' posts), the floors' tops from the building's file (models/officeBlock.js),
 // and its film as the director plays it (cinema/films.js: the scene file's film through the generic actions).
 import OFFICE_FILE from '../public/examples/scenes/officeMovie/officeMovie.scene.json' with { type: 'json' };
-import { OFFICE_BLOCK } from '../src/models/officeBlock.js';
+import { OFFICE_BLOCK } from '../src/models/officeBlockFile.js';
 import { filmOf } from '../src/cinema/films.js';
 
 const STAGE = OFFICE_FILE.scene.officeMovie;

@@ -11,7 +11,7 @@ import { mulv } from '../../physics/floating/subDynamics.js';
 
 /**
  * Submarines in the simulation's world (src/vehicles/sub/sim.js): every 'submarine' prop
- * (models/submarine.js) gets a boat, stepped with the world's sea (its waves: sim/waveSpray.js
+ * (library/models/submarine.json) gets a boat, stepped with the world's sea (its waves: sim/waveSpray.js
  * seaWaves; the bed under her: the voxels, deep water off the place), her crew (src/ai/crews/subCrew.js)
  * and her captain (src/ai/commanders/subCaptain.js: his orders, the sound room's contacts, the attack). On
  * w.subs: [{ pr, sub, crew, ai, contacts, body }]; the drawing follows them (render/submarine.js).
@@ -67,7 +67,7 @@ export function stepSubs(sim, dt) {
   }
 }
 
-/** A submarine for a prop (its params: models/submarine.js). */
+/** A submarine for a prop (its params: library/models/submarine.json). */
 export function addSub(sim, pr, opts = {}) {
   const w = sim.world;
   const P = { ...(pr.params ?? {}), ...opts };

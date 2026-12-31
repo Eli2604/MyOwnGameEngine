@@ -1,4 +1,4 @@
-import { templeObject } from '../src/models/temple.js';
+import { templeObject } from '../src/models/templeObject.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { World } from '../src/sim/world.js';
@@ -8,7 +8,9 @@ import { defaultWeather } from '../src/sim/weather.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { toggleDoor } from '../src/sim/doors.js';
 import { anchorWeb, stepWebs, stepWebSway, webFrequency, tearWebs } from '../src/sim/webs.js';
-import { webSpec } from '../src/models/spiderWeb.js';
+import { MODELS, resolveParams } from '../src/models/index.js';
+/** A web's record as its model file emits it (public/library/models/spiderWeb.json, WP-MODELFILES4), its hub at `at`. */
+const webSpec = (p, at = [0, 0, 0]) => ({ ...MODELS.spiderWeb.build(resolveParams(MODELS.spiderWeb, p)).webs[0], p: at });
 import { webGeometry } from '../src/render/webs.js';
 
 /** A corner (two walls and a ceiling) and a doorframe, in a small world. */

@@ -2,70 +2,9 @@
 // over stdio with a fake editor page; the word patterns that pick the groups (GG, GH); the groups' sizes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import http from 'node:http';
-import { spawn } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { TOOLS, TOOL_GROUPS, pickToolGroups, toolsOfGroups, mcpToolTokens } from '../src/editor/assistantTools.js';
+import { startBridge, fakePage } from './mcpBridge.js';
 
-/** The server over stdio: rpc() answers, and the notifications it sends (seen). */
-function startBridge(token, extra = []) {
-  const script = fileURLToPath(new URL('../scripts/mcp-server.mjs', import.meta.url));
-  const p = spawn(process.execPath, [script, '--port', '0', '--token', token, ...extra], { stdio: ['pipe', 'pipe', 'pipe'] });
-  let buf = '';
-  const waiting = new Map();
-  const seen = [];
-  p.stdout.on('data', (d) => {
-    buf += d;
-    let i;
-    while ((i = buf.indexOf('\n')) >= 0) {
-      const m = JSON.parse(buf.slice(0, i));
-      buf = buf.slice(i + 1);
-      if (m.method) seen.push({ method: m.method, after: [...waiting.keys()].length });
-      else waiting.get(m.id)?.(m);
-    }
-  });
-  const port = new Promise((res) => {
-    let err = '';
-    p.stderr.on('data', (d) => {
-      err += d;
-      const m = /listening on 127\.0\.0\.1:(\d+)/.exec(err);
-      if (m) res(+m[1]);
-    });
-  });
-  let id = 0;
-  const rpc = (method, params) =>
-    new Promise((res) => {
-      const k = ++id;
-      waiting.set(k, (m) => (waiting.delete(k), res(m)));
-      p.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: k, method, params })}\n`);
-    });
-  return { p, port, rpc, seen };
-}
-/** A fake editor page: each request answered by answer(q). */
-function fakePage(port, token, answer) {
-  return new Promise((res) => {
-    const q = http.get({ host: '127.0.0.1', port, path: `/page/events?token=${token}`, headers: { Origin: 'http://localhost:5244' } }, (r) => {
-      let buf = '';
-      r.on('data', (d) => {
-        buf += d;
-        let i;
-        while ((i = buf.indexOf('\n\n')) >= 0) {
-          const block = buf.slice(0, i);
-          buf = buf.slice(i + 2);
-          const ev = /event: (\w+)/.exec(block)?.[1];
-          const data = /data: (.*)/.exec(block)?.[1];
-          if (ev === 'hello') res(q);
-          if (ev === 'request') {
-            const rq = JSON.parse(data);
-            const body = JSON.stringify({ id: rq.id, result: answer(rq) });
-            const w = http.request({ host: '127.0.0.1', port, path: '/page/reply', method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Engine-Token': token, Origin: 'http://localhost:5244' } }, (x) => x.resume());
-            w.end(body);
-          }
-        }
-      });
-    });
-  });
-}
 const names = async (B) => (await B.rpc('tools/list', {})).result.tools.map((t) => t.name);
 const until = async (f, ms = 3000) => {
   for (const t0 = Date.now(); Date.now() - t0 < ms; await new Promise((r) => setTimeout(r, 10))) if (f()) return true;
@@ -76,7 +15,11 @@ const INIT = { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { na
 test('loadTools / unloadTools: a group added and dropped while connected, the client told (list_changed), its tools then callable', async (t) => {
   const token = 'tok_' + Math.random().toString(36).slice(2, 12);
   const B = startBridge(token, ['--tools', 'look,addAnnotation']);
-  t.after(() => B.p.kill());
+  let page = null;
+  t.after(async () => {
+    await page?.close();
+    await B.close();
+  });
   const port = await B.port;
   const init = await B.rpc('initialize', INIT);
   assert.equal(init.result.capabilities.tools.listChanged, true, 'a subset: the list can change');
@@ -102,8 +45,7 @@ test('loadTools / unloadTools: a group added and dropped while connected, the cl
   for (const n of TOOL_GROUPS.objects.tools) assert.ok(N.includes(n), n);
   assert.ok(!(await B.rpc('tools/list', {})).result.tools.find((x) => x.name === 'loadTools').inputSchema.properties.groups.items.enum.includes('objects'));
   // its tools are called through the page
-  const page = await fakePage(port, token, (q) => (q.name === 'getObject' ? { name: 'Crate', faces: 12 } : { error: 'no' }));
-  t.after(() => page.destroy());
+  page = await fakePage(port, token, (q) => (q.name === 'getObject' ? { name: 'Crate', faces: 12 } : { error: 'no' }));
   const got = await B.rpc('tools/call', { name: 'getObject', arguments: {} });
   assert.match(got.result.content[0].text, /"faces": 12/);
   // loading it again changes nothing (no notification)
@@ -128,7 +70,7 @@ test('loadTools / unloadTools: a group added and dropped while connected, the cl
 test('the MCP server: all tools by default or --no-load: no loadTools, the list does not change', async (t) => {
   for (const extra of [[], ['--tools', 'look,objects', '--no-load']]) {
     const B = startBridge('tok_' + Math.random().toString(36).slice(2, 12), extra);
-    t.after(() => B.p.kill());
+    t.after(() => B.close());
     await B.port;
     const init = await B.rpc('initialize', INIT);
     assert.equal(init.result.capabilities.tools.listChanged, false, extra.join(' '));
@@ -188,6 +130,7 @@ test('pickToolGroups: every group, by phrasings that must pick it and near misse
     generate: { yes: ['make a 3D model from this photo', 'build a two-storey brick house with 3 windows a side', 'turn these pictures into 3D models', 'mesh this point cloud', 'import the scan.ply as an object', 'an animation from this video of me dancing', 'motion capture from a video', 'generate a 3D model of the camel', 'rig the camel like a horse', 'make the palm sway in the wind'], no: ['take a picture of the scene', 'record a video of the battle', 'paint the photo frame red', 'scan the area for enemies', 'open the rig clip', 'set the wind to 8 m/s'] },
     worldbuild: { yes: ['make a 3D house from this floor plan', 'build the terrain from a map area', 'import this world map from OpenStreetMap', 'use the floor plan tool with ilu'], no: ['paint the photo frame red', 'put the crate on the ground', 'take a picture of the scene'] },
     scene: { yes: ['put a crate next to the house', 'make the wall taller', 'delete the selected car'], no: [] },
+    cables: { yes: ['hang a cable from the pole', 'lay a rope along the edges of the roof', 'a cable along the bezier curve', 'put a hook on the cable at 2 m'], no: ['put a crate next to the house', 'make it rain at dusk', 'hang the picture on the wall'] },
     lights: { yes: ['add a light by the door', 'dim the lamp at night', 'make the spotlight brighter'], no: ['light rain at dusk', 'make the wall taller'] },
     vfx: { yes: ['make a fire particle shader effect', 'more sparks on the explosion', 'key the portal vfx at 2 s'], no: ['set fire to the barn', 'make it rain at dusk'] },
     speech: { yes: ['add a text to speech line angry', 'make him say hello', 'speak the line aloud'], no: ['change his voice to deeper', 'the conversation’s reply to Mara'] },
@@ -231,8 +174,8 @@ test('the groups’ sizes (tools/list JSON, chars/4): every group trimmed (GG, G
   // (HJ: the lights out of scene, the clothes out of body and agents, the pieces, textures and physics
   // out of objects; world + paintRiver, editRiver; animation + updateClip, deleteClip and the rig's
   // events and detail (HA); movie + keyCamera; vfx, speech, lights, clothes and objectParts new)
-  const ceiling = { look: 1100, scene: 5600 /* WP-FREAD (FEAT-227): setParams names a file's parameters (+4); FEAT-394: addCable (1706); cable commands (FEAT-400, 406, 407): createCable, editCable, addPathNodes, addHook, removeHook, addStrand, removeStrand, splitCable, importBlenderCables */, lights: 1300, world: 2400, terrain: 3750 /* HJ merge: paintTerrain, rivers, placeReef, placeForest out of world; + placeDunes, placeLava (the Dunes brush); + placeIvy (the Ivy brush, its climbable cliff faces); WP-W4 (FEAT-235): + layWaterPath, putOnPath, operateWater (+717) */,
-    lipsync: 1200, vfx: 950 /* WP-LIGHTPAINT (FEAT-365): setVfx attach, trail, lightPaint; keyVfx trail (886); WP-LIGHTPAINT2: + setVfx world, the held prop (about +31) */, speech: 2200, files: 1360, notes: 1100, agents: 2200, body: 3900 /* GT: + splat; WP-HAIRZONE1 (FEAT-417): + paintHair, setHairZone (+882: 2925 → 3807) */, clothes: 1750, animation: 2474 /* WP-ASSISTRIG (FEAT-7): keyClip's setKeys, its keys (+49); WP-EMOKEYS: keyClip's emotion keys, deleteEmotion (about +22) */, layout: 700 /* HH: getRigLayout, editRigLayout */, tuning: 726 /* WP-ANS (FEAT-247 (3)): getRigTuning, setRigTuning; WP-WOUNDTUNE (FEAT-273): + tuneHitMarks (+226: 373 → 599) */, groups: 1760 /* WP-CAMP: + setHomeSetup, placeGroup's setup; WP-ANS (FEAT-268): + listFactions, setFactions, a group's faction */, materials: 1270, objects: 2550, objectParts: 3996 /* WP-HEADHINT (FEAT-211): saveObjectRig, makeObjectRigGroup (about +304); WP-HAIRZONE6 (FEAT-422): + paintObjectHair (+536: 3438 → 3974) */, generate: 2635 /* WP-ASSISTRIG (FEAT-7): rigModel, "rig this" (+235) */, worldbuild: 1700 /* floor plan and world map tools, external tools + local helpers */, movie: 2949 /* WP-ASSISTRIG (FEAT-7): moveCamera (+284); WP-EMOKEYS: editFilmScript's feel action (about +12) */, scripts: 6510 /* WP-EMOKEYS: addScriptStep's feel action (about +9) */, logic: 1305 /* FEAT-152: the scene's rules and game scripts; WP-EMOKEYS: the feel world action (about +2) */, transport: 1550 /* FEAT-238 RT4: layRoute, makeLine, listTransport, getDepartures; WP-ANS (FEAT-247): + setRoadTraffic, getCityLife, setCityLife (1477) */, ground: 300 /* FEAT-258: setRigGround */, emotions: 640 /* FEAT-375: listEmotions, defineEmotion; WP-FACEEDIT: defineEmotion's side, save (+40) */ };
+  const ceiling = { cables: 2600 /* WP-CABLES3 (FEAT-395, 397, 398, 404, 407): addCurve, editCurve, addCableFromCurve, addCableFromEdges, addHangingCable, attachCable, setCableHook, and editCables shared with scene (2470) */, look: 1100, scene: 5600 /* WP-FREAD (FEAT-227): setParams names a file's parameters (+4); FEAT-394: addCable (1706); cable commands (FEAT-400, 406, 407): createCable, editCable, addPathNodes, addHook, removeHook, addStrand, removeStrand, splitCable, importBlenderCables */, lights: 1300, world: 2400, terrain: 3750 /* HJ merge: paintTerrain, rivers, placeReef, placeForest out of world; + placeDunes, placeLava (the Dunes brush); + placeIvy (the Ivy brush, its climbable cliff faces); WP-W4 (FEAT-235): + layWaterPath, putOnPath, operateWater (+717) */,
+    lipsync: 1400 /* WP-LIPSYNC2 (FEAT-213): + lipSyncFromAudio, a recording kept with an object's head (+297: 984 → 1281) */, vfx: 950 /* WP-LIGHTPAINT (FEAT-365): setVfx attach, trail, lightPaint; keyVfx trail (886); WP-LIGHTPAINT2: + setVfx world, the held prop (about +31) */, speech: 2200, files: 1540 /* WP-DUPLICATE (FEAT-451): + duplicate, an agent, group or object copied (about +176, its apply with it) */, notes: 1100, agents: 2200, body: 4200 /* GT: + splat; WP-HAIRZONE1 (FEAT-417): + paintHair, setHairZone (+882: 2925 → 3807); WP-BANDAGE (FEAT-435): + bandage (+304: 3807 → 4111; 4129 with WP-FURBRUSH merged) */, clothes: 1750, animation: 2474 /* WP-ASSISTRIG (FEAT-7): keyClip's setKeys, its keys (+49); WP-EMOKEYS: keyClip's emotion keys, deleteEmotion (about +22) */, layout: 700 /* HH: getRigLayout, editRigLayout */, tuning: 726 /* WP-ANS (FEAT-247 (3)): getRigTuning, setRigTuning; WP-WOUNDTUNE (FEAT-273): + tuneHitMarks (+226: 373 → 599) */, groups: 1800 /* WP-SAVEUNIFORM: setFactions save (+16: 1733 → 1749); WP-CAMP: + setHomeSetup, placeGroup's setup; WP-ANS (FEAT-268): + listFactions, setFactions, a group's faction */, materials: 1270, objects: 2550, objectParts: 3996 /* WP-HEADHINT (FEAT-211): saveObjectRig, makeObjectRigGroup (about +304); WP-HAIRZONE6 (FEAT-422): + paintObjectHair (+536: 3438 → 3974) */, generate: 2635 /* WP-ASSISTRIG (FEAT-7): rigModel, "rig this" (+235) */, worldbuild: 1700 /* floor plan and world map tools, external tools + local helpers */, movie: 2949 /* WP-ASSISTRIG (FEAT-7): moveCamera (+284); WP-EMOKEYS: editFilmScript's feel action (about +12) */, scripts: 6510 /* WP-EMOKEYS: addScriptStep's feel action (about +9) */, logic: 1305 /* FEAT-152: the scene's rules and game scripts; WP-EMOKEYS: the feel world action (about +2) */, transport: 1550 /* FEAT-238 RT4: layRoute, makeLine, listTransport, getDepartures; WP-ANS (FEAT-247): + setRoadTraffic, getCityLife, setCityLife (1477) */, ground: 300 /* FEAT-258: setRigGround */, emotions: 640 /* FEAT-375: listEmotions, defineEmotion; WP-FACEEDIT: defineEmotion's side, save (+40) */ };
   for (const [g, max] of Object.entries(ceiling)) assert.ok(size([g]) < max, `${g} ${size([g])} (under ${max})`);
   assert.deepEqual(Object.keys(ceiling).sort(), Object.keys(TOOL_GROUPS).sort(), 'a ceiling for every group');
   assert.ok(size(['look', 'objects']) < 3600, `look,objects ${size(['look', 'objects'])}`);
@@ -268,5 +211,10 @@ test('the groups’ sizes (tools/list JSON, chars/4): every group trimmed (GG, G
   // (+ WP-WOUNDTUNE, FEAT-273: tuneHitMarks in tuning, the wounds' sizes and the blood's colour: 226, 54953 → 55179)
   // (+ WP-FACEEDIT, FEAT-375: defineEmotion's side (one side only when asked) and save (to the project file): about 40, 55179 → 55219)
   // (+ WP-EMOKEYS, FEAT-375: emotions keyed: keyClip's emotion keys and deleteEmotion, the film's and the scripts' feel action, the rules' feel: about 45, → 55264)
-  assert.ok(mcpToolTokens(TOOLS) < 55350,`all ${mcpToolTokens(TOOLS)}`);
+  // (+ WP-LIPSYNC2, FEAT-213: lipSyncFromAudio in lipsync, a recording kept with an object's head: 297, 55277 → 55574)
+  // (+ WP-SAVEUNIFORM, FEAT-273: save on setFactions and setRigTuning, designBody's skin.stiffness: 51, 55574 → 55625)
+  // (+ WP-BANDAGE, FEAT-435: bandage in body, bandages on a person: 284, 55625 → 55909; with WP-FURBRUSH's tools merged: 56004)
+  // (+ WP-DUPLICATE, FEAT-451: duplicate in files, an agent, group or object copied as "<name> (copy)": about 176)
+  // (+ WP-CABLES3, the cables group: addCurve, editCurve, addCableFromCurve, addCableFromEdges, addHangingCable, attachCable, setCableHook: about 2100, → 58282; a new group raises it)
+  assert.ok(mcpToolTokens(TOOLS) < 58700,`all ${mcpToolTokens(TOOLS)}`);
 });

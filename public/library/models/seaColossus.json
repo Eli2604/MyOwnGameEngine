@@ -1,0 +1,22 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "seaColossus",
+ "label": "Sea colossus (a stone giant on a rock in the sea)",
+ "about": "The rock (weathered, from the sea floor up out of the water; barnacles in a pale crust round the waterline, weed under it, dark and wet where the waves wash), a dressed stone pedestal on it with a ledge round the giant's feet, a landing on its landward side a quarter metre over the still sea and steps from it up to the ledge. On the pedestal the giant: a hooded figure in a long robe, its cloak down its back, its right arm raised with a torch whose bowl burns (a heater with its light: a beacon over the sea), its left hand on the pommel of a sword standing point down before it. Sandstone, weathered grey-green and stained green at its hem: it takes heat and soot, cracks and spalls, and pieces broken off it fall (only its lowest layer is held, as the scanned statue's). Its frame: x, z from the giant's centre, facing +x; y up from the place's floor; `sea` the still sea's level in that frame, `bed` the sea's depth round the rock. The rock and the pedestal are what the sea's waves break on. The sea colossus of the Fantasy world (its place `colossus`) and the way out to it: a robed giant of carved stone on a rock in the sea, a causeway of stone blocks out to it, awash, and the waystone on the beach where it starts (three model files: seaColossus, causeway, waystone).",
+ "shape": {
+  "kind": "generated",
+  "note": "Its baked files: generated/<model>/<hash>-h<cm>, what its builder made at 9c705e08 for the scenes' parameters and its defaults (FEAT-200, WP-E), by `node tools/authoring/primFiles.mjs seaColossus`; read by models/primFile.js. Made with its torch burning (`bake`)."
+ },
+ "free": ["lit"],
+ "bake": {"lit":true},
+ "params": {
+  "sea": {"value":9.25,"min":0,"max":30,"step":0.05,"label":"The sea's level (its frame, m)"},
+  "bed": {"value":7.5,"min":2,"max":20,"step":0.1,"label":"The sea's depth round the rock (m)"},
+  "rock": {"value":9.5,"min":5,"max":16,"step":0.1,"label":"The rock: radius (m)"},
+  "ledge": {"value":3.25,"min":1,"max":8,"step":0.05,"label":"The ledge at its feet: over the sea (m)"},
+  "scale": {"value":1.1,"min":0.3,"max":1.6,"step":0.05,"label":"The giant: scale (1 = 22 m to the crown)"},
+  "lit": {"value":true,"label":"Its torch burning"}
+ },
+ "hooks": {"drop":[{"key":"heaters","unless":"lit","note":"its torch put out"}]}
+}

@@ -35,6 +35,8 @@ import { MAT } from './materials.js';
  *   doorLeaf(w, k)                            door k's leaf as it is now: { pivot, yaw, slide, W, T } (a city
  *                                             building's on its hinge, w.cityRig; as drawn, d.leafDrawn by
  *                                             render/doors.js; else measured from its voxels; AAA-23 stage 4)
+ *   closedLeaf(w, k)                          door k's leaf shut: { pivot, yaw, slide, W, T } (FEAT-456, sim/doorWalk.js)
+ *   startDoorFollow(w, k, e, s, p, n)         his hand s taking door k's leaf at p (then followDoor)
  *   followDoor(w, e)                          his hand kept where it took door k's leaf as the leaf swings (set by
  *                                             touchDoor: e.doorTouch), each step until he lets go (the swing over,
  *                                             the handle out of his reach, door.follow s)
@@ -184,6 +186,16 @@ export function doorLeaf(w, k, F = null, R = RULES) {
   return { pivot: G.pivot, yaw: G.yaw0 - R.door.openAngle * u, slide: 0, W: G.W, T: G.T };
 }
 
+/**
+ * Door k's leaf shut, as measured from its voxels (FEAT-456 WP-SKILLDOOR, sim/doorWalk.js: which side he is on, where its
+ * handle is): { pivot, yaw, slide: 0, W, T } or null. Its frame: x along the leaf from the hinge, z the side it swings to.
+ */
+export function closedLeaf(w, k) {
+  const d = w?.doors?.[k];
+  const G = d ? (d.leafGeo ??= measureLeaf(w, d)) : null;
+  return G ? { pivot: G.pivot, yaw: G.yaw0, slide: 0, W: G.W, T: G.T } : null;
+}
+
 /** A door's leaf measured from its voxels (render/doors.js measure, build: the hinge at the low end of its wide axis). */
 function measureLeaf(w, d) {
   if (!d.voxels?.length || !w.coords) return null;
@@ -215,7 +227,7 @@ export function fromLeaf(L, q) {
 const turnY = (v, a) => [v[0] * Math.cos(a) + v[2] * Math.sin(a), v[1], -v[0] * Math.sin(a) + v[2] * Math.cos(a)];
 
 /** His hand s taking door k's leaf at p (world, n its normal; the leaf where it was as it starts to swing). */
-function startDoorFollow(w, k, e, s, p, n, R = RULES) {
+export function startDoorFollow(w, k, e, s, p, n, R = RULES) {
   const d = w?.doors?.[k];
   if (!d || !e) return null;
   const F = { k, s, t0: w.time ?? 0, u0: d.open ? 0 : 1, at: null, n: null, yaw: null, still: 0, t: w.time ?? 0 };

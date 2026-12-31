@@ -24,6 +24,11 @@
  *    beyond (nothing moves, no cost per frame). The distances come from the quality tier
  *    (render/quality.js faceNear, faceFar) and shrink with the field of view (a long lens brings
  *    a face near: a cinema close-up); a face held in a close-up is always 2.
+ *  - WP-TONGUESNEEZE (FEAT-457): an emotion's tongue held out (faceLife.json emotions' tongue: sticking out the tongue,
+ *    teasing) by its share of the face, close up only (T, R: level 2); its head's turn (head: teasing's tilt) laid over his
+ *    look (FaceAnim.head, read by operator/rig.js turnHead); a time-based emotion (once: the sneeze) played once and back
+ *    (playOnce: its keys' pose, life, shapes close up, its head and his trunk's lean (FaceAnim.lean) from level 1 up; a sound
+ *    as a cue, takeCue). setState, feel and a keyed emotion start it by its name; a man's state when it comes.
  *  - FaceAnim: one face's state; update(dt, level) writes its pose (twelve numbers, faceRig.js; close up four more
  *    for the tongue and the lips' funnel and press, and two for the lips rolled in: FEAT-233 T3). setCapture lays a
  *    captured face over it (ARKit blendshapes: faceFromArkit).
@@ -38,10 +43,11 @@ import { NECK_TURN } from '../sim/neckTurn.js';
 import { tongueMotionAt } from '../models/tongueSet.js';
 import { tuned } from '../rig/rigTuning.js';
 import FACE_LIFE_RULES from '../files/rules/faceLife.json' with { type: 'json' };
+import { EYE_SIGHT, sightValue } from '../sim/eyeSight.js';
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 import { tiredOf } from './eyeLife.js';
 // (FEAT-375: the emotions edited, src/files/rules/faceEmotions.json and this browser's, merged into LIFE.emotions on import)
-import { EMOTION_KEYS, onEmotionChange, easeOf } from '../sim/faceEmotions.js';
+import { EMOTION_KEYS, onEmotionChange, easeOf, onceOf, TONGUE_RANGES, HEAD_RANGE } from '../sim/faceEmotions.js';
 // (WP-EMOKEYS: an emotion keyed over time, a film's, a clip's, a game script's: sim/emotionKeys.js; its numbers emotionKeys.json)
 import { FEEL, feelOf, feelDone, feelSample, agentFeelAt } from '../sim/emotionKeys.js';
 // (WP-FACELIFE: the mouth from the voice's sound, the face answering whom he faces: operator/faceAnswer.js; the sound's tap)
@@ -50,6 +56,8 @@ import { voiceTapOf } from '../audio/voiceTap.js';
 
 /** The face's life as data (FEAT-337): src/files/rules/faceLife.json (the blink, the visemes, the emotions; operator/faceShapes.js the shapes). */
 export const LIFE = FACE_LIFE_RULES;
+/** (WP-TONGUESNEEZE) a time-based emotion's play: faceLife.json once (follow, fade, the trunk's lean shares, cues). */
+export const FACE_ONCE = LIFE.once ?? { follow: 25, fade: [0.15, 0.4], lean: { spine: 0.4, chest: 0.6 }, cues: 4 };
 
 /**
  * The face at rest (FEAT-254: a calm face is still but for its blinks, the breath and a small saccade now and then):
@@ -254,6 +262,12 @@ export function lifeMixed(LA, a, LB, b) {
   for (const k in _lifeB) _lifeB[k] = (LA[k] ?? 0) * a + (LB[k] ?? 0) * b;
   return _lifeB;
 }
+/** (WP-TONGUESNEEZE) a life (FL, × k) and a time-based emotion's (AL) at its weight a: one shared copy. */
+const _lifeC = { flare: 0, flush: 0, tears: 0, red: 0, blush: 0 };
+function lifeOver(FL, k, AL, a) {
+  for (const n in _lifeC) _lifeC[n] = (FL[n] ?? 0) * k + (AL[n] ?? 0) * a;
+  return _lifeC;
+}
 /** (WP-EMOKEYS) a keyed emotion's sample copied into the face's own (into: its last, reused), or null. */
 function copyFeel(f, into) {
   if (!f || !(f.w > 0) || !f.name) return null;
@@ -274,7 +288,8 @@ export const BLUSH = FACE_RULES.blush;
  * heat: his body's warmth, sim/bodyWeather.js heat), blindL, blindR (an eye blind: 1 clouded, 2 scarred; his looks'
  * blindEye 'left', 'right', 'both', blindKind), freckles (his looks', 0..1), goose (0..1: fear; the cold is the
  * body's weather's: operator/rig.js), blush (0..1, FEAT-347: embarrassed or ashamed: e.embarrassed, e.mood 'embarrassed',
- * e.blush), ageWrinkles (his looks', 0..1: the static age-wrinkle amount, WP-FACESHAPE's age) }.
+ * e.blush), ageWrinkles (his looks', 0..1: the static age-wrinkle amount, WP-FACESHAPE's age), sight (FEAT-460: the agent's own,
+ * e.sight 0..1, when he has one: over his looks'; operator/rig.js setLife) }.
  */
 export function lifeOf(e, time = 0) {
   if (!e) return {};
@@ -301,6 +316,8 @@ export function lifeOf(e, time = 0) {
     bruises: bruisesOf(e, time),
     // (FEAT-348: his eyes' tiredness, operator/eyeLife.js tiredOf: his fatigue or his stamina's lack; rig.js setLife)
     tired: tiredOf(e),
+    // (FEAT-460, WP-SIGHT: his own sight where the agent has one, sim/eyeSight.js; else his looks' drawn: rig.js setLooks)
+    ...(sightValue(e.sight) !== undefined ? { sight: sightValue(e.sight) } : {}),
   };
 }
 
@@ -331,6 +348,8 @@ export const VOCAL_FACE = {
   shout: { say: 'Haaa!', expr: 'shout' }, scream: { say: 'Aaaaah!', expr: 'fear' }, pain: { say: 'Ah! Uh.', expr: 'pain' },
   grunt: { say: 'Mm. Uh.', expr: 'strain' }, cough: { say: 'Huh. Kuh. Huh.', expr: 'strain', red: 0.4 }, pant: { say: 'Ha, ha, ha, ha, ha', expr: 'strain' },
   laugh: { say: 'Ha ha ha ha ha!', expr: 'joy' }, cry: { say: 'Uh, huh, uh, huh', expr: 'pain', tears: 1 }, whistle: { say: 'Woo, ooo', expr: 'calm' },
+  // (FEAT-468: a sneeze's own sound; its face is the sneeze emotion's, faceLife.json once)
+  sneeze: { say: 'Ah, ah, choo!', expr: 'strain', red: 0.3 },
 };
 
 /**
@@ -509,7 +528,8 @@ export class FaceAnim {
     this.M = [0, 0, 0, 0];
     // (FEAT-347) E (blush, ageWrinkles: the static age-wrinkle amount, 0, 0): garment.js uFE
     this.E = [0, 0, 0, 0];
-    this.life = { tears: 0, red: 0, flush: 0, blindL: 0, blindR: 0, freckles: 0, blush: 0, ageWrinkles: 0 };
+    // (FEAT-460, WP-SIGHT: haze, his lens's clouding by his sight, sim/eyeSight.js eyeLookOf: on uFM.x, uFM.y where no blind eye is)
+    this.life = { tears: 0, red: 0, flush: 0, blindL: 0, blindR: 0, freckles: 0, blush: 0, ageWrinkles: 0, haze: 0 };
     this.vocalExpr = null;
     this.earAt = 3 + this.rand() * 8;
     this.earT = -1;
@@ -553,7 +573,101 @@ export class FaceAnim {
     this.feelOwn = null;
     this.feelO = {};
     this.ewFlip = {};
+    // (WP-TONGUESNEEZE) a time-based emotion playing (playOnce: { name, t, O its once, amount, cued }) or null; its pose, life
+    // and shapes now (actP, actL, actS) and its weight (actW); the head's turn over his look (head: [yaw, pitch, roll] rad, an
+    // emotion's and the act's) and his trunk's lean (rad, + forward), read by operator/rig.js turnHead; the cues waiting
+    // (a sound: takeCue); the last names that started one (a state's, a clip's, a man's feel: each starts it as it comes)
+    this.act = null;
+    this.actP = Object.fromEntries(EKEYS.map((k) => [k, 0]));
+    this.actL = { flare: 0, flush: 0, tears: 0, red: 0, blush: 0 };
+    this.actS = {};
+    this.actW = 0;
+    this.actH = [0, 0, 0];
+    this.actLean = 0;
+    this.head = [0, 0, 0];
+    this.lean = 0;
+    this.cues = [];
+    this.onceFrom = null;
+    this.onceC = null;
+    this.onceS = null;
     this.dirty = true;
+  }
+
+  /**
+   * (WP-TONGUESNEEZE) A time-based emotion (faceLife.json emotions' once: the sneeze) played from now, once, over whatever
+   * his face shows, which it goes back to; amount (0..1.5) how strongly. One playing already is left to finish unless again
+   * is true. null (or a name with no once): stopped.
+   */
+  playOnce(name, amount = 1, again = true) {
+    const O = name ? onceOf(name) : null;
+    if (!O) {
+      this.act = null;
+      this.actW = 0;
+      return this;
+    }
+    if (this.act && !again) return this;
+    const a = Math.max(0, Math.min(1.5, Number.isFinite(+amount) ? +amount : 1));
+    this.act = { name, t: 0, O, amount: a, cued: false, dur: O.dur ?? O.keys.at(-1).t ?? 0 };
+    this.dirty = true;
+    return this;
+  }
+  /** (WP-TONGUESNEEZE) The time-based emotion playing (its name) or null. */
+  get acting() {
+    return this.act?.name ?? null;
+  }
+  /** (WP-TONGUESNEEZE) The next cue of a time-based emotion ({ vocal, name }: a sound to play, its emotion's name) or null. */
+  takeCue() {
+    return this.cues.shift() ?? null;
+  }
+  /**
+   * (WP-TONGUESNEEZE, update's) the time-based emotion dt on: its keys eased (smoothstep) from one to the next into actP,
+   * actL, actS, actH, actLean; its sound handed out as a cue when it comes. → its weight now (eased in and out by
+   * FACE_ONCE.fade, × its amount), 0 when none or done.
+   */
+  actStep(dt) {
+    const A = this.act;
+    if (!A) return (this.actW = 0);
+    A.t += dt;
+    if (A.t >= A.dur) {
+      this.act = null;
+      return (this.actW = 0);
+    }
+    const O = A.O, K = O.keys;
+    if (O.sound?.vocal && !A.cued && A.t >= (O.sound.at ?? 0)) {
+      A.cued = true;
+      this.cues.push({ vocal: O.sound.vocal, name: A.name });
+      while (this.cues.length > (FACE_ONCE.cues ?? 4)) this.cues.shift();
+    }
+    let i = 0;
+    while (i + 1 < K.length && K[i + 1].t <= A.t) i++;
+    const a = K[i], b = K[Math.min(i + 1, K.length - 1)];
+    const u = b.t > a.t ? smooth(Math.max(0, Math.min(1, (A.t - a.t) / (b.t - a.t)))) : 0;
+    const P = this.actP, L = this.actL, S = this.actS, H = this.actH;
+    for (const k of EKEYS) P[k] = (a.pose?.[k] ?? 0) * (1 - u) + (b.pose?.[k] ?? 0) * u;
+    for (const k in L) L[k] = (a.life?.[k] ?? 0) * (1 - u) + (b.life?.[k] ?? 0) * u;
+    for (const n in S) delete S[n];
+    for (const n in a.shapes) S[n] = a.shapes[n] * (1 - u);
+    for (const n in b.shapes) S[n] = (S[n] ?? 0) + b.shapes[n] * u;
+    for (let j = 0; j < 3; j++) H[j] = (a.head?.[j] ?? 0) * (1 - u) + (b.head?.[j] ?? 0) * u;
+    this.actLean = (a.lean ?? 0) * (1 - u) + (b.lean ?? 0) * u;
+    const F = O.fade ?? FACE_ONCE.fade;
+    return (this.actW = A.amount * smooth(Math.min(1, A.t / Math.max(1e-3, F[0]))) * smooth(Math.min(1, (A.dur - A.t) / Math.max(1e-3, F[1]))));
+  }
+  /**
+   * (WP-TONGUESNEEZE, update's) the head's turn over his look and his trunk's lean: the emotions' own heads by their share
+   * of the face (near only: withEmotions), the time-based one's by its weight aw.
+   */
+  bodyStep(aw, withEmotions) {
+    const H = this.head;
+    H[0] = H[1] = H[2] = 0;
+    if (withEmotions)
+      for (const n in this.ew) {
+        const h = LIFE.emotions[n]?.head;
+        if (h) for (let j = 0; j < 3; j++) H[j] += h[j] * this.ew[n];
+      }
+    if (aw > 0) for (let j = 0; j < 3; j++) H[j] += this.actH[j] * aw;
+    for (let j = 0; j < 3; j++) H[j] = Math.max(HEAD_RANGE[0], Math.min(HEAD_RANGE[1], H[j]));
+    this.lean = aw > 0 ? this.actLean * aw : 0;
   }
 
   /**
@@ -562,6 +676,15 @@ export class FaceAnim {
    */
   setState(s, amount = 1) {
     const e = typeof s === 'string' ? s : expressionOf(s);
+    // (WP-TONGUESNEEZE) a time-based one (the sneeze) played once over what he shows: by its name when none of it plays,
+    // from his state as it comes; his expression stays what it was
+    if (onceOf(e)) {
+      if (this.onceFrom !== e || (typeof s === 'string' && this.act?.name !== e)) this.playOnce(e, amount, typeof s !== 'string');
+      this.onceFrom = e;
+      this.feelS = copyFeel(typeof s !== 'string' ? s?.feel : null, this.feelS);
+      return this;
+    }
+    this.onceFrom = null;
     // (WP-FACELIFE: his answer to whom he faces shows at its own amount)
     const ans = typeof s !== 'string' && byAnswer && EXPRESSIONS[e] ? s.answer : null;
     if (ans) amount = (Number.isFinite(+amount) ? +amount : 1) * (ans.amount ?? 1);
@@ -594,12 +717,26 @@ export class FaceAnim {
    * (which runs while his face is seen: level 1 and up). null: none.
    */
   feel(name, amount = null, o = {}) {
+    // (WP-TONGUESNEEZE: a time-based one played once)
+    if (name && onceOf(name)) return this.playOnce(name, amount ?? 1);
     this.feelOwn = name ? feelOf({ ...o, emotion: name, amount }, this.t) : null;
     return this;
   }
   /** (WP-EMOKEYS) The keyed emotion shown now ({ name, amount, side, flip, w }) or null: setFeel's, feel's, then his state's. */
   feelNow() {
-    const C = this.feelC;
+    // (WP-TONGUESNEEZE) a time-based one keyed (a clip's, a man's feel) played once as its key comes, not held
+    let C = this.feelC;
+    if (C && C.w > 0 && onceOf(C.name)) {
+      if (this.onceC !== C.name) this.playOnce(C.name, C.amount);
+      this.onceC = C.name;
+      C = null;
+    } else this.onceC = null;
+    let S0 = this.feelS;
+    if (S0 && S0.w > 0 && onceOf(S0.name)) {
+      if (this.onceS !== S0.name) this.playOnce(S0.name, S0.amount);
+      this.onceS = S0.name;
+      S0 = null;
+    } else this.onceS = null;
     if (C && C.w > 0 && EXPRESSIONS[C.name]) return C;
     const O = this.feelOwn;
     if (O) {
@@ -609,8 +746,7 @@ export class FaceAnim {
         if (S && EXPRESSIONS[S.name]) return S;
       }
     }
-    const S = this.feelS;
-    return S && S.w > 0 && EXPRESSIONS[S.name] ? S : null;
+    return S0 && S0.w > 0 && EXPRESSIONS[S0.name] ? S0 : null;
   }
 
   /**
@@ -655,7 +791,7 @@ export class FaceAnim {
   }
 
   /**
-   * A vocal sound of his (audio/voice.js VOCALS: shout, scream, pain, grunt, cough, pant, laugh, cry, whistle) over dur s:
+   * A vocal sound of his (audio/voice.js VOCALS: shout, scream, pain, grunt, cough, pant, laugh, cry, whistle, sneeze) over dur s:
    * its mouth (VOCAL_FACE's shapes through the visemes) and its face for as long; a cough reddens the eyes a little,
    * crying brings tears.
    */
@@ -671,15 +807,26 @@ export class FaceAnim {
     return this;
   }
 
-  /** The life besides the pose (lifeOf's: tears, red, flush, blindL, blindR, freckles, blush, ageWrinkles; any left out kept). */
+  /** The life besides the pose (lifeOf's: tears, red, flush, blindL, blindR, freckles, blush, ageWrinkles, haze; any left out kept). */
   setLife(s = {}) {
     for (const k in this.life) if (s[k] != null) this.life[k] = s[k];
     this.E[1] = Math.max(0, Math.min(1, this.life.ageWrinkles));
     // (what does not move is written at once: the blind eye and the freckles at any level)
-    this.M[0] = this.life.blindL;
-    this.M[1] = this.life.blindR;
+    this.eyesM();
     this.M[3] = this.life.freckles;
     return this;
+  }
+  /**
+   * (FEAT-460, WP-SIGHT) each eye's state on uFM.x (his left), uFM.y (his right): a blind eye's (1 clouded, 2 scarred), else
+   * his lens's haze (0..1: garment.js and render/tslFace.js draw it over the pupil, spreading over the iris; 1 the clouded
+   * blind eye's milky white). Detail by distance (eyeSight.json lod): graded at the close level only; further out only a
+   * haze of farHaze or more (the painted eye's milky look), none below it.
+   */
+  eyesM() {
+    const D = EYE_SIGHT.lod, h = Math.max(0, Math.min(1, +this.life.haze || 0));
+    const hz = this.level >= D.close || h >= D.farHaze ? h : 0;
+    this.M[0] = this.life.blindL > 0 ? this.life.blindL : hz;
+    this.M[1] = this.life.blindR > 0 ? this.life.blindR : hz;
   }
   /**
    * A captured face for this frame (ARKit's blendshapes by name, 0..1: MediaPipe's, a lip-sync track's frame), or null:
@@ -739,6 +886,12 @@ export class FaceAnim {
     this.M[2] = this.life.flush;
     this.E[0] = Math.max(this.life.blush, FL.blush);
     this.droop();
+  }
+  /** (WP-TONGUESNEEZE) nothing of a time-based emotion or of an emotion's head far off: let go, the head and the trunk back. */
+  letGo() {
+    this.act = null;
+    this.actW = this.lean = 0;
+    this.head[0] = this.head[1] = this.head[2] = 0;
   }
   /** (FEAT-347) the eye's wetness (the tears, 0..1): a named parameter for the eye's own shader (WP-EYES2's). */
   get eyeWet() {
@@ -837,8 +990,10 @@ export class FaceAnim {
     if (level !== this.level) {
       this.level = level;
       this.dirty = true;
+      this.eyesM();
     }
     if (level <= 0 || (level === 1 && (this.expr === 'dead' || this.expr === 'asleep' || !this.eyes))) {
+      if (this.act || this.lean || this.head[0] || this.head[1] || this.head[2]) this.letGo();
       if (!this.dirty) return false;
       this.dirty = false;
       this.still();
@@ -849,6 +1004,9 @@ export class FaceAnim {
       const was = this.A[1];
       const moved = this.dirty;
       if (this.dirty) (this.still(), (this.dirty = false));
+      // (WP-TONGUESNEEZE: a time-based one's head and lean from here; its face close up only)
+      if (this.act || this.lean) this.bodyStep(this.actStep(dt), false);
+      else if (this.head[0] || this.head[1] || this.head[2]) this.bodyStep(0, false);
       const b = this.blink(dt);
       this.A[1] = this.A[2] = this.cur.lid + (1 - this.cur.lid) * b;
       this.droop();
@@ -880,14 +1038,19 @@ export class FaceAnim {
     const k = Math.min(1, dt * (FK ? FEEL.follow : !VE && (this.fromAnswer || (this.wasAnswer && exS === 'calm')) ? FACE_ANSWER.toward.ease : easeOf(exS)));
     // (FEAT-354: its amount, the face test's; calm's pose is all 0, so the pose scales from it; a vocal sound's in full)
     const amt = VE ? 1 : this.amount;
-    const sA = amt * (1 - w), EF = FK ? EXPRESSIONS[FK.name] : null, fA = FK ? FK.amount * w : 0;
-    for (const key of EKEYS) C[key] += (E[key] * sA + (EF ? EF[key] * fA : 0) - C[key]) * k;
+    // (WP-TONGUESNEEZE) a time-based one over it all at its weight aw now (its keys followed fast: FACE_ONCE.follow); none on
+    // a dead or sleeping face
+    if (this.act && (this.expr === 'dead' || this.expr === 'asleep')) this.act = null;
+    const aw = this.act ? this.actStep(dt) : (this.actW = 0), aw1 = 1 - Math.min(1, aw), AP = this.actP;
+    const kA = aw > 0 ? Math.min(1, dt * FACE_ONCE.follow) : k;
+    const sA = amt * (1 - w) * aw1, EF = FK ? EXPRESSIONS[FK.name] : null, fA = FK ? FK.amount * w * aw1 : 0;
+    for (const key of EKEYS) C[key] += (E[key] * sA + (EF ? EF[key] * fA : 0) + AP[key] * aw - C[key]) * kA;
     const EW = this.ew;
     EW[exS] ??= 0;
     if (FK) EW[FK.name] ??= 0;
     for (const n in EW) {
       const to = (n === exS ? sA : 0) + (FK && n === FK.name ? fA : 0);
-      EW[n] += (to - EW[n]) * k;
+      EW[n] += (to - EW[n]) * kA;
       if (n !== exS && (!FK || n !== FK.name) && EW[n] < 1e-3) delete EW[n];
     }
     // (a sided emotion shown on its other side: mirrored, faceShapes.js)
@@ -955,6 +1118,22 @@ export class FaceAnim {
         if (o.jaw > this.A[0]) this.A[0] = o.jaw;
       }
     }
+    // (WP-TONGUESNEEZE) the tongue an emotion holds out (sticking out the tongue, teasing) by its share of the face: out past
+    // speech's and the motion's, its tip down or up, to the side (faceEmotions.json tongue's ranges)
+    if (!stillFace) {
+      let to = 0, tu = 0, ts = 0;
+      for (const n in EW) {
+        const g = LIFE.emotions[n]?.tongue;
+        if (g) (to += (g.out ?? 0) * EW[n]), (tu += (g.up ?? 0) * EW[n]), (ts += (g.side ?? 0) * EW[n]);
+      }
+      if (to || tu || ts) {
+        T[1] = Math.max(T[1], Math.min(TONGUE_RANGES.out[1], to));
+        T[0] = Math.max(-1, Math.min(1, T[0] + tu));
+        R[2] = Math.max(-1, Math.min(1, R[2] + ts));
+      }
+    }
+    // (WP-TONGUESNEEZE) the head's turn of the emotions shown and of a time-based one, his trunk's lean
+    this.bodyStep(stillFace ? 0 : aw, !stillFace);
     if (this.eyes) {
       // the gaze: to what he looks at, or glances of his own (small, every second or so); a saccade
       // is quick (the eyes there in ~50 ms), and a large one takes a blink with it
@@ -986,7 +1165,10 @@ export class FaceAnim {
     // (PLAN3 ET) the nostrils flared by effort, anger, fear and disgust's wrinkle, with each breath of a hard one; the
     // ears' twitch; tears and red eyes eased (a vocal sound's own on top: a cough, crying); the flush
     // (WP-EMOKEYS: under a keyed emotion its life and his state's by their shares)
-    const FL = FK ? lifeMixed(FACE_LIFE[exS] ?? FACE_LIFE.calm, sA, FACE_LIFE[FK.name] ?? FACE_LIFE.calm, fA) : lifeScaled(FACE_LIFE[exS] ?? FACE_LIFE.calm, amt), Lf = this.life;
+    // (WP-TONGUESNEEZE: a time-based one's life over it by its weight)
+    const FL0 = FK ? lifeMixed(FACE_LIFE[exS] ?? FACE_LIFE.calm, sA, FACE_LIFE[FK.name] ?? FACE_LIFE.calm, fA) : lifeScaled(FACE_LIFE[exS] ?? FACE_LIFE.calm, amt), Lf = this.life;
+    // (the keyed mix's shares have the act's weight in them already; his state's own life not)
+    const FL = aw > 0 ? lifeOver(FL0, FK ? 1 : aw1, this.actL, aw) : FL0;
     const breath = FL.flare > 0.4 ? 0.15 * Math.sin(this.t * 5.5) : 0;
     const e = Math.min(1, dt * 4);
     this.L[0] += (Math.max(0, FL.flare + breath) * (stillFace ? 0 : 1) - this.L[0]) * Math.min(1, dt * 8);

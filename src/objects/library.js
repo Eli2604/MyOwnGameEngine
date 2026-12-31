@@ -21,6 +21,7 @@ import { computeShape, meshParts, entryMatrix, parseModel } from '../models/mesh
 import { toGeometry, fromObject3D, primitive, voxelBlock, meshBounds, weldExact, triangleCount, vertexCount, PRIMITIVES, CREASE_DEFAULT, defaultRegion, mergeMeshes, cloneMesh } from './design.js';
 import { normalizeLod, normalizeLodSpec, LOD_METHODS, LOD_MAX_LEVELS, DEFAULT_LOD_THRESHOLDS } from './lod.js';
 import { makeLevelMesh } from './lodMake.js';
+import { isBakeFile } from './lodBake.js';
 import { normalizePieces, defaultPieces, piecesOf, findPiece, meshOfPiece, normalizePiece, proposePieces, hintForName, pieceFaces } from './pieces.js';
 import { physicsTags } from './partPhysics.js';
 import { normalizeLayers, hasLayers, bakedMaps } from './materialLayers.js';
@@ -29,6 +30,8 @@ import { regionMaps, regionSlotMaps, uvFlipFor } from './textures.js';
 import { animFileName, animMetaOf } from './animTexture.js';
 import { garmentTagFor, normalizeGarment, boxOf } from './garmentTag.js';
 import { objectFolder, folderLabel } from './libraryIds.js';
+import { soundMime } from '../audio/speechTake.js';
+import { duplicateRecord } from '../files/duplicate.js';
 
 /** The picker's headings, by source (an entry's own category first). */
 export const SOURCE_HEADINGS = { designed: 'Designed', scan: 'Scans and point clouds', photo: 'From photos', imported: 'Imported files' };
@@ -134,6 +137,12 @@ export async function saveDesign(store, mesh0, { entry = null, name = 'Object', 
       if (f) files.push({ name: f.name, data: f.data });
     }
   }
+  // (its speech's sound, WP-LIPSYNC2: the file of the entry its head's take names, kept: objects/headFace.js audioTrack.sound)
+  const said = entry?.headFace?.audioTrack?.sound;
+  if (said && !files.some((f) => f.name === said)) {
+    const data = (await store.db?.get?.('files', `${entry.id}/${said}`)) ?? (await store.files(entry.id)).find((q) => q.name === said)?.data ?? null;
+    if (data) files.push({ name: said, mime: soundMime(said, entry.headFace.audioTrack.mime), data: data instanceof Uint8Array ? data : new Uint8Array(data) });
+  }
   const B = meshBounds(mesh);
   const E = normalizeEntry({
     ...(entry ?? { id: newId(name), name, tags: [], created: Date.now() }),
@@ -188,9 +197,11 @@ async function rawLodMesh(store, E) {
  * kept in its entry. A level that is not made by code (hand-made, imported) keeps its file; a locked one too.
  * levels: the recipes (normalizeLodSpec's; none: the entry's when count is theirs, else count decimated ones);
  * remake: the full mesh changed (its locked levels kept and marked stale). Collision, shape, hit zones, pieces,
- * rig and physics are kept as they are. → the saved entry.
+ * rig and physics are kept as they are. bake (FEAT-464, objects/lodBake.js): each level made here gets the full mesh
+ * baked into its own atlas (its normal, occlusion, height, colour and the edge decals' wear: <rung>.normal.png,
+ * .orh.png, .color.png beside its .glb; the level's `bake`); a level made again without it loses its maps. → the saved entry.
  */
-export async function saveLod(store, id, { count = null, thresholds = null, levels: specs = null, remake = false } = {}) {
+export async function saveLod(store, id, { count = null, thresholds = null, levels: specs = null, remake = false, bake = false } = {}) {
   const E = await store.get(id);
   if (!E) throw new Error('No such object');
   const was = normalizeLod(E.lod);
@@ -202,6 +213,7 @@ export async function saveLod(store, id, { count = null, thresholds = null, leve
   const levelMesh = async (k) => meshes[k] ?? (meshes[k] = await loadLodMesh(store, E, k));
   const put = [];
   const levels = [];
+  let images = null;
   for (let i = 0; i < n; i++) {
     const R = recipes[i];
     const file = `lod${i + 1}.glb`;
@@ -213,18 +225,32 @@ export async function saveLod(store, id, { count = null, thresholds = null, leve
     }
     if (!LOD_METHODS[R.method].made) throw new Error(`LOD ${i + 1} is ${R.method}: give it its mesh (edit it, or import a file)`);
     const m = (meshes[i + 1] = await makeLevelMesh(await levelMesh(Math.min(R.from, i)), R));
-    const data = writeGlb(m, { name: `${E.name} LOD ${i + 1}`, crease: creaseOf(E) });
+    // (its detail baked from the full mesh into its own atlas, FEAT-464: the next level is made from it without)
+    let drawn = m, baked = null;
+    if (bake) {
+      const LB = await import('./lodBake.js');
+      images ??= await (await import('./remesh.js')).decodeImages(meshes[0]).catch(() => []);
+      const B = LB.bakeRung(meshes[0], m, { size: LB.rungSize(i + 1, R.method), method: R.method, parts: E.parts, images });
+      const F = await LB.bakedFiles(file, B);
+      drawn = B.mesh;
+      put.push(...F.files);
+      baked = F.bake;
+    }
+    const data = writeGlb(drawn, { name: `${E.name} LOD ${i + 1}`, crease: creaseOf(E) });
     put.push({ name: file, data });
-    levels.push({ file, triangles: triangleCount(m), vertices: vertexCount(m), ...R });
+    levels.push({ file, triangles: triangleCount(m), vertices: vertexCount(drawn), ...R, ...(baked ? { bake: baked } : {}) });
   }
   const lod = normalizeLod({ thresholds: thresholds ?? E.lod?.thresholds ?? DEFAULT_LOD_THRESHOLDS, levels });
   const lodNames = new Set(levels.map((l) => l.file));
   const kept = new Set(levels.filter((l) => !put.some((f) => f.name === l.file)).map((l) => l.file));
+  // (a kept level's baked maps kept with it; a level made again has its own now, or none)
+  const keptBake = new Set(levels.filter((l) => l.bake && kept.has(l.file)).flatMap((l) => [l.bake.normal, l.bake.orh, l.bake.color]));
+  const putNames = new Set(put.map((f) => f.name));
   const files = [
-    ...E.files.filter((f) => (!/^lod\d+\.glb$/i.test(f.name) && !lodNames.has(f.name)) || kept.has(f.name)),
-    ...put.map((f) => ({ name: f.name, type: 'model/gltf-binary', size: f.data.length })),
+    ...E.files.filter((f) => ((!/^lod\d+\.glb$/i.test(f.name) && !lodNames.has(f.name) && !isBakeFile(f.name)) || kept.has(f.name) || keptBake.has(f.name)) && !putNames.has(f.name)),
+    ...put.map((f) => ({ name: f.name, type: /\.png$/i.test(f.name) ? 'image/png' : 'model/gltf-binary', size: f.data.length })),
   ];
-  for (const f of E.files) if (/^lod\d+\.glb$/i.test(f.name) && !lodNames.has(f.name)) await store.db.del('files', `${id}/${f.name}`);
+  for (const f of E.files) if ((/^lod\d+\.glb$/i.test(f.name) && !lodNames.has(f.name)) || (isBakeFile(f.name) && !putNames.has(f.name) && !keptBake.has(f.name))) await store.db.del('files', `${id}/${f.name}`);
   // (old files kept as they are: only the LOD files are written)
   await store.putFiles(id, put);
   return store.save({ ...E, files, lod, rev: (E.rev ?? 0) + 1 });
@@ -545,13 +571,32 @@ export async function splitObject(store, id, { regions = [], names = null, categ
 }
 
 /** A copy of an object (its files too), named "<name> copy". → the new entry. */
-export async function duplicateObject(store, id) {
+/**
+ * ⧉ Duplicate (WP-DUPLICATE, files/duplicate.js): a copy of the object, whole: its entry (regions, materials and layers,
+ * pieces, lines, LODs, groom, rig, every field the library keeps) and its files (mesh, maps, LOD meshes), "<name> (copy)"
+ * (made unique), a fresh id re-pointed where it names itself; its library pieces (children) copied with it, theirs the
+ * copy. A project library object (built in) is copied into the user's library: the copy is theirs, editable.
+ * o.parentId: (a child's) the copy's parent. → the copy's entry (null: no such object).
+ */
+export async function duplicateObject(store, id, o = {}) {
   const E = await store.get(id);
   if (!E) return null;
-  const all = await store.list();
-  const C = normalizeEntry({ ...E, id: newId(E.name), name: uniqueName(all, `${E.name} copy`), created: Date.now() });
-  await store.putFiles(C.id, await store.files(id));
-  return store.save(C);
+  const all = o.all ?? (await store.list());
+  const C0 = duplicateRecord(E, { taken: all.map((e) => e.name), kind: 'object', newId: (name) => newId(name), normalize: normalizeEntry, extra: { created: Date.now(), rev: 0 } });
+  delete C0.savedAt;
+  if (o.parentId) C0.parentId = o.parentId;
+  const taken = all.concat([C0]);
+  // (its pieces made library objects: each copied, the copy's)
+  if (Array.isArray(E.children) && E.children.length) {
+    const kids = [];
+    for (const k of E.children) {
+      const K = await duplicateObject(store, k, { parentId: C0.id, all: taken }).catch(() => null);
+      if (K) (kids.push(K.id), taken.push(K));
+    }
+    C0.children = kids;
+  }
+  await store.putFiles(C0.id, await store.files(id));
+  return store.save(C0);
 }
 
 /** Renamed (a name not taken). → the entry, or null (taken, empty, not there). */

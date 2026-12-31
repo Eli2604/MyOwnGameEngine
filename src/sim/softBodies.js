@@ -57,7 +57,7 @@ import { windAt } from './wind.js';
  *                                   kind's), color, gas ('helium' | 'air'), fill, detail (0..2: mesh level), name,
  *                                   owner, string: { length, to ([x,y,z] | () => [x,y,z]), seg } }
  *   addSoft(w, o)                 makeSoft and into world.lines
- *   addBuiltSofts(w, built, toWorld, owner)    a model's built.softs (models/fairground.js)
+ *   addBuiltSofts(w, built, toWorld, owner)    a model's built.softs (library/models/fairground.json)
  *   softVolume(N)                 m³ now
  *   centreOf(N)                   its middle [x,y,z] (the skin's points' mean)
  *   pierceSoft(w, p, r, tool)     a point at p (a dart's tip, a pin) into what soft body it is in → net | null

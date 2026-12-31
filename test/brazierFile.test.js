@@ -1,13 +1,17 @@
 // The bronze brazier from its file (FEAT-200): props/lights/bronze-brazier, its legs and bowl laid by its layout for a
 // placement's height and radius (git e0001b44:scripts/makeBrazierFile.mjs made it from models/brazier.js's old prims; --check
-// compares the voxels with them); models/brazier.js keeps only the fire.
+// compares the voxels with them); its fire its model file's (public/library/models/brazier.json).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import brazier, { BRAZIER_FILE } from '../src/models/brazier.js';
+import { MODELS } from '../src/models/index.js';
 import { buildScene } from '../src/models/voxelizer.js';
 import { BUILDING_FILES, buildingPoints } from '../src/models/buildingFile.js';
 import { materialId } from '../src/sim/materials.js';
+
+// (its model file, public/library/models/brazier.json: WP-MODELFILES3)
+const brazier = MODELS.brazier;
+const BRAZIER_FILE = 'props/lights/bronze-brazier';
 
 const brassVoxels = (params, h = 0.05) => {
   const { world: w } = buildScene({ world: { size: [3, 3, 3], h, ground: 'none' }, objects: [{ type: 'brazier', params, x: 1.5, z: 1.5 }] });
@@ -27,8 +31,9 @@ test('the brazier is a file: its entry names its parameters, its layout its legs
   assert.deepEqual(E.layout.parts.map((p) => p.object), ['props/lights/parts/brazier-legs', 'props/lights/parts/brazier-bowl']);
   assert.ok(E.parts.every((p) => p.tags.includes('drawn')), 'its own mesh drawn only: its voxels are its pieces');
   assert.ok(BUILDING_FILES.includes(BRAZIER_FILE));
-  const src = readFileSync(new URL('../src/models/brazier.js', import.meta.url), 'utf8');
-  assert.ok(!/shape:\s*'cylinder'/.test(src), 'no shape built in code');
+  const M = JSON.parse(readFileSync(new URL('../public/library/models/brazier.json', import.meta.url), 'utf8'));
+  assert.equal(M.shape.id, BRAZIER_FILE, 'its model file names its entry: no shape built in code');
+  assert.equal(brazier.file, BRAZIER_FILE);
 });
 
 test('its voxels as the old code made them (within 15 % at 5 cm), taller and wider with its parameters; the fire where the file says', () => {

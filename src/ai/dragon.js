@@ -1006,7 +1006,7 @@ export class DragonAI {
     }
 
     // --- behaviour
-    // (an aggressive one fights on longer before it flees: models/dragon.js aggression, 0.5 → a quarter of its health)
+    // (an aggressive one fights on longer before it flees: library/models/dragon.json aggression, 0.5 → a quarter of its health)
     if (d.health < d.maxHealth * (0.4 - 0.3 * (d.aggression ?? 0.5)) && d.state !== 'devour' && d.state !== 'snatch') d.state = 'flee';
     else if (d.state === 'flee' && d.health > d.maxHealth * 0.6) d.state = 'rest';
     const T = d.target;
@@ -2374,7 +2374,7 @@ export class DragonAI {
 
   wound(d, amount, by = null) {
     const w = this.world;
-    // (its scales take some of it: the editor's armour setting, models/dragon.js)
+    // (its scales take some of it: the editor's armour setting, library/models/dragon.json)
     d.health -= amount * (1 - Math.max(0, Math.min(0.9, d.scaleArmour ?? 0)));
     d.hurtFlash = 0.3;
     d.anger = 30;

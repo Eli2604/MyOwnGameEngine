@@ -15,7 +15,9 @@
  *    under it (on the body beneath).
  *  - What shows on the skin (veins, tendons, age, scars) and the weather's masks (wet, mud, snow,
  *    sweat per region of the body: `skinMasks`, for phase 5) are uniforms of his material
- *    (operator/skinShader.js), read by the one shared program.
+ *    (operator/skinShader.js), read by the one shared program. His scars' slots (`bodyScarsOn`, FEAT-462 WP-BODYSCARS):
+ *    his body layer's own scars, then his looks' body scars (sim/bodyScars.js), then (operator/rig.js showBruises) his
+ *    wounds and bruises.
  *
  * The Rig's sculpt mode (rig/sculptPanel.js) edits on a live copy (`startSculpt`): the brushes'
  * vertices moved in place, uploaded by range. `skinPositions` and `pickFigure`: his posed meshes on
@@ -28,6 +30,9 @@ import { surfaceBasis, meshNormals, bakeSurface, decodeField, sculptKey, SculptD
 import { workers } from '../ui/workers.js';
 import { reliefAmounts, RELIEF_GROUPS } from '../render/skinRelief.js';
 import { bodyHairOfBody, setBodyHair } from '../sim/bodyHair.js';
+import { skinAgeOf } from '../sim/ageLook.js';
+import { bodyScarSlots, bodyScarsKey, zoneRho, BODY_SCARS } from '../sim/bodyScars.js';
+import { onSkin } from './hitMarksFig.js';
 
 /** How many designs' bakes are kept at once (near: the full meshes; coarse: the 'low' ones). */
 export const FLESH_BUDGET = { near: 12, coarse: 64 };
@@ -156,7 +161,10 @@ function makeBaked(base, B, kind) {
   g.setIndex(base.index);
   for (const gr of base.groups) g.addGroup(gr.start, gr.count, gr.materialIndex);
   if (base.boundingSphere) (g.boundingSphere = base.boundingSphere.clone()), (g.boundingSphere.radius += 0.12);
-  g.userData.fleshOf = base;
+  // (what the base mesh says of itself kept on its bake, WP-FIXPEOPLE: the hands' digitsRigid and their nails' own bones
+  // (digitOwn), its skin depth; an aged figure's hands were baked without them: neither shaped for his hands nor skinned to
+  // his digit bones (operator/handSculpt.js handsMesh, figureDetail.js fineSkin), his nails on the finger's middle bone)
+  g.userData = { ...base.userData, fleshOf: base };
   STATS.bakes++;
   STATS.ms += performance.now() - t0;
   return { geo: g, bytes: pos.byteLength + n8.byteLength };
@@ -166,6 +174,12 @@ function release(fig) {
   for (const e of fig.fleshHeld ?? []) e.users.delete(fig);
   fig.fleshHeld = new Set();
 }
+/**
+ * (WP-FIXPEOPLE) A figure gone (OperatorFigure.dispose) lets go of his bakes: a design nobody wears may go when the budget is
+ * reached. Before, a disposed figure held his for good: past FLESH_BUDGET designs ever made (every aged step of every build
+ * since FEAT-468) each new figure drew the average body's meshes.
+ */
+export const fleshRelease = release;
 function evict(near) {
   const cap = near ? FLESH_BUDGET.near : FLESH_BUDGET.coarse;
   const all = [];
@@ -231,33 +245,87 @@ export function fleshDetail(fig, hi) {
   const src = hi || !fig.A.lo ? fig.A : fig.A.lo;
   for (const [m, k, i] of fig.lod) m.geometry = fleshGeometry(fig, i < 0 ? src[k] : src[k][i], k);
 }
-function applySkin(fig, B) {
-  const U = fig.mat?.userData;
-  if (!U?.uSkL) return fig;
-  const S = skinDetail(B?.layers ?? null);
-  const v = U.uSkL.value;
+/**
+ * (FEAT-455, WP-AGESKIN) His age on his skin's uniforms: the skin's ageing (uSkL.z, sim/ageLook.js skinAgeOf: his body's own skin
+ * age, else his looks' age, through src/files/rules/ageLook.json's skin curve; the body, the neck, the face (his head's material
+ * shares the uniform) and the hands read it), the bones and veins showing by it (uSkR), his body hair by his age (uBH). Before it
+ * the body's skin read only the Body tab's own skin age: his looks' age (human.html's, the Face tab's) never reached it. → the
+ * relief's amounts (null: no layers).
+ */
+function applyAge(fig, B, U = fig.mat?.userData) {
+  if (!U?.uSkL) return null;
+  const age = skinAgeOf(fig.looks, B);
+  U.uSkL.value[2] = age;
   // (FEAT-379: the bones and veins through his skin, render/skinRelief.js: by his fat, muscle, age, and the effort and heat
   // set on him (reliefOn); his arms' and neck's veins too, unless his layers give them)
-  const R = B?.layers ? reliefAmounts(B.layers, fig.reliefLive ?? {}) : null;
+  const R = B?.layers ? reliefAmounts(B.layers, { ...(fig.reliefLive ?? {}), age }) : null;
   if (U.uSkR) RELIEF_GROUPS.forEach((g, i) => (U.uSkR.value[i] = R ? R[g] : 0));
   // (FEAT-379 stage 2: his body hair by his sex, age and its growth, sim/bodyHair.js; drawn by render/bodySkin.js)
   if (U.uBH) {
     const H = bodyHairOfBody(B, fig.looks?.age);
     for (let i = 0; i < 4; i++) (U.uBH.value[i] = H[i]), (U.uBH2.value[i] = H[4 + i]);
   }
-  v[0] = B?.layers ? (B.layers.skin?.veins == null ? Math.max(S.veins, R.veins) : S.veins) : 0;
-  v[1] = B?.layers ? S.tendons : 0;
-  v[2] = S.age;
+  return R;
+}
+/**
+ * (FEAT-455) His age put on his skin again (OperatorFigure.setLooks: his looks' age changed): the uniforms only; his scars' slots
+ * kept unless his looks' body scars changed (FEAT-462: then put again, bodyScarsOn).
+ */
+export function skinAgeOn(fig) {
+  const B = fig.flesh?.B ?? fig.body ?? null;
+  applyAge(fig, B);
+  if (scarsKey(fig, B) !== fig.scarsKey) bodyScarsOn(fig);
+  return fig;
+}
+const scarsKey = (fig, B) => JSON.stringify(B?.layers?.skin?.scars ?? []) + '|' + bodyScarsKey(fig.looks?.bodyScars) + '|' + (fig.flesh?.key ?? '');
+/**
+ * (FEAT-462, WP-BODYSCARS) His scars into his material's slots (operator/skinShader.js uScA, uScB; render/tslBody.js on WebGPU):
+ * his body layer's own (sim/bodyLayers.js skin.scars: segments, their line pale) then his looks' body scars (sim/bodyScars.js:
+ * each in its zone, aged), at most the four slots (MAX_SCARS) together; uSkM.x and scarBase their count, so his wounds and
+ * bruises go after them (operator/rig.js showBruises, put again at his next ladder step). A body scar's middle moved to his skin
+ * (the nearest vertex of his body as he is built, onSkin) where it lies further than the rules' snap off it.
+ */
+export function bodyScarsOn(fig, B = fig.flesh?.B ?? fig.body ?? null) {
+  const U = fig.mat?.userData;
+  if (!U?.uScA) return fig;
+  const own = (B?.layers?.skin?.scars ?? []).slice(0, MAX_SCARS);
   const a = U.uScA.value, b = U.uScB.value;
   a.fill(0);
   b.fill(0);
-  S.scars.slice(0, MAX_SCARS).forEach((s, i) => {
+  own.forEach((s, i) => {
     a.set([s[0], s[1], s[2], s[6]], i * 4);
     b.set([s[3], s[4], s[5], 0], i * 4);
   });
-  U.uSkM.value[0] = S.scars.length;
-  // (how many are his own: the wounds and bruises go in the slots after them, operator/rig.js showBruises)
-  U.scarBase = Math.min(MAX_SCARS, S.scars.length);
+  const list = fig.looks?.bodyScars;
+  // (each one's skin found once per list and body: onSkin scans his mesh)
+  const rk = bodyScarsKey(list) + '|' + (fig.flesh?.key ?? '') + '|' + !!fig.detail;
+  if (fig.scarRho?.key !== rk) fig.scarRho = { key: rk, v: [] };
+  const rho = (s, i) => {
+    const V = fig.scarRho.v;
+    if (V[i] === undefined) {
+      const p = [s.x, s.y, s.z], r0 = zoneRho(s.zone, p), r1 = zoneRho(s.zone, onSkin(fig, p));
+      V[i] = r0 != null && r1 != null && Math.abs(r1 - r0) > BODY_SCARS.snap ? r1 : null;
+    }
+    return V[i];
+  };
+  const n = own.length + (Array.isArray(list) && list.length ? bodyScarSlots(list, own.length, a, b, MAX_SCARS - own.length, rho) : 0);
+  U.uSkM.value[0] = n;
+  // (how many are his own: the wounds and bruises go in the slots after them, operator/rig.js showBruises: shown again)
+  U.scarBase = n;
+  fig.bruisesShown = {};
+  fig.scarsKey = scarsKey(fig, B);
+  return fig;
+}
+function applySkin(fig, B) {
+  const U = fig.mat?.userData;
+  if (!U?.uSkL) return fig;
+  const S = skinDetail(B?.layers ?? null);
+  const v = U.uSkL.value;
+  const R = applyAge(fig, B, U);
+  v[0] = B?.layers ? (B.layers.skin?.veins == null ? Math.max(S.veins, R.veins) : S.veins) : 0;
+  v[1] = B?.layers ? S.tendons : 0;
+  // (his scars: his body layer's and his looks' body scars, FEAT-462)
+  bodyScarsOn(fig, B);
   return fig;
 }
 /**
@@ -273,7 +341,8 @@ export function reliefOn(fig, { effort = 0, heat = 0 } = {}) {
  * saved with it; his meshes' bake is the same (the growth is the skin's, not the shape's).
  */
 export function bodyHairOn(fig, growth) {
-  const B = setBodyHair(fig.body ?? null, growth);
+  // (FEAT-468: the body he was given, not the one drawn at his age: rig.js bodyAt)
+  const B = setBodyHair((fig.bodyGiven !== undefined ? fig.bodyGiven : fig.body) ?? null, growth);
   if (fig.setBody) fig.setBody(B);
   else applySkin(fig, B);
   return B;

@@ -312,7 +312,8 @@ export function meanEdge(m) {
 /** The angle (degrees) over which an edge is drawn sharp by default (its normals split: creasedMesh). */
 export const CREASE_DEFAULT = 35;
 /** Per-vertex arrays a mesh may carry, and their sizes (copied to the twins a split makes). */
-export const VERTEX_ARRAYS = [['col', 3], ['uv', 2], ['base', 3]];
+// (uv1: a lighter rung's own atlas, objects/lodBake.js, FEAT-464: split and welded with the others)
+export const VERTEX_ARRAYS = [['col', 3], ['uv', 2], ['base', 3], ['uv1', 2]];
 
 /**
  * Its normals for drawing, split at sharp edges: each corner of a face takes the faces round its
@@ -448,6 +449,8 @@ export function toGeometry(m0, { crease = null } = {}) {
   const I = new Uint32Array(m.idx.length);
   order.forEach((t, j) => I.set(m.idx.subarray(t * 3, t * 3 + 3), j * 3));
   g.setIndex(new THREE.BufferAttribute(I, 1));
+  // (WP-FURBRUSH: a drawn triangle's own number in the mesh: the stage's pick names the piece under the brush)
+  g.userData.order = order;
   let start = 0;
   for (let j = 0; j <= nt; j++)
     if (j === nt || (j > 0 && m.reg[order[j]] !== m.reg[order[j - 1]])) {

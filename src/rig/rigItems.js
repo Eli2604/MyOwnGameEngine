@@ -24,6 +24,12 @@
  *                               her pivots), else a stand-in of its own ('rigItem': its object drawn from its file, or a
  *                               marker when it has none); bench: item, the workbench kept on its rig (not for the Rig's
  *                               own kinds: their stage finds it)
+ *   rigItemStandInKind(item)    WP-RIGCLOSEUP: the workbench kind of a rig item that is a dog's or an animal's own entry
+ *                               (horse → 'animal', dog → 'dog'), else null
+ *   closeUpRouteOf(pick)        WP-RIGCLOSEUP: how ?closeUp= is opened for a ?pick=: 'beast' (dog:, sp:), 'creature' (cr:),
+ *                               else 'person'
+ *   rigAskedByUrl(search)       WP-RIGCLOSEUP: the Rig object a page address asks for (?obj=, ?pick=, ?dragon, ?phoenix,
+ *                               ?tab=dragon|phoenix|heli), or null (editor/editor.js)
  *
  * Pure: no three.js, no DOM.
  */
@@ -185,6 +191,29 @@ export function rigPickTarget(value, o = {}) {
   return o.forCreature?.(v) ?? { kind: v };
 }
 
+/**
+ * WP-RIGCLOSEUP: the workbench kind of a rig item that is a dog's or an animal's own entry (its pick a breed's or a species':
+ * dog → 'dog', horse → 'animal'), else null. The stage gave the horse's item a machine's kind ('parts'), so its workbench had no
+ * animal close-ups and ?pick=sp:horse&closeUp=animalHead waited for one in vain.
+ */
+export function rigItemStandInKind(item) {
+  const p = ITEM_PICK[String(item ?? '')] ?? '';
+  return p.startsWith('dog:') ? 'dog' : p.startsWith('sp:') ? 'animal' : null;
+}
+/** WP-RIGCLOSEUP: how the stage opens ?closeUp= for a ?pick=: on a dog's or an animal's workbench ('beast'), framed on a creature's stand-in ('creature'), else a person's. */
+export function closeUpRouteOf(pick) {
+  const v = String(pick ?? '');
+  return /^(dog|sp):/.test(v) ? 'beast' : /^cr:/.test(v) ? 'creature' : 'person';
+}
+/**
+ * WP-RIGCLOSEUP: the Rig's object a page's address asks for (rig/stage.js reads ?obj=, ?pick=, ?dragon, ?phoenix,
+ * ?tab=dragon|phoenix|heli), or null: then the editor puts no selection of its own over it (editor/editor.js; WP-ANIMALEYES:
+ * ?pick=cr:gorilla had opened Soldier 1).
+ */
+export function rigAskedByUrl(search = '') {
+  const q = new URLSearchParams(search);
+  return q.get('obj') || q.get('pick') || (q.get('dragon') || q.get('tab') === 'dragon' ? 'dragon' : q.get('phoenix') || q.get('tab') === 'phoenix' ? 'phoenix' : q.get('tab') === 'heli' ? 'helicopter' : null);
+}
 /** A rig item's rows in its stand-in's side panel (rig/standIn.js skillRows). */
 export function rigItemRows(I) {
   const R = rigItemOf(I?.item) ?? (I?.file ? rigFileItems().find((x) => x.file === I.file && x.id === I.id) : null);

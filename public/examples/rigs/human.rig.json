@@ -61,7 +61,6 @@
     "idle.hips": {"value": 0.004, "unit": "m", "min": 0, "max": 0.02, "step": 0.001, "note": "The hips' rise with the breath (was 0.006)"},
     "gait.walkKnee": {"value": 2.67, "unit": "rad", "min": 0, "max": 3.14, "step": 0.01, "note": "The walk's knee bend phased after the thigh's swing (FEAT-340): bent in the swing, straight through the stance (0: as it was, the foot sliding forward while down)"},
     "gait.runKnee": {"value": 2.51, "unit": "rad", "min": 0, "max": 3.14, "step": 0.01, "note": "The run's knee bend phased after the thigh's swing (FEAT-340; 0: as it was)"},
-    "head.model": {"value": "ict", "note": "Every figure's head (FEAT-248): 'ict' the head of real proportions (operator/ictHead.js, the library's anatomy/heads/ict-face), 'sculpted' the old sculpted head; the sculpted head stays the fallback wherever the ICT files cannot be read"},
     "head.jawFront": {"value": -0.105, "unit": "m", "min": -0.14, "max": -0.07, "step": 0.001, "note": "The jaw's underside under the chin (head-local y, the head's frame): above the jaw line the head is turned and skinned whole, so the chin moves with the head"},
     "head.jawBack": {"value": -0.07, "unit": "m", "min": -0.12, "max": -0.03, "step": 0.001, "note": "The jaw line under the ears and at the back of the skull (head-local y)"},
     "head.jawZ0": {"value": -0.02, "unit": "m", "min": -0.1, "max": 0.06, "step": 0.005, "note": "Behind this (head-local z) the jaw line is at jawBack"},
@@ -69,7 +68,7 @@
     "head.twist": {"value": 0.08, "unit": "m", "min": 0.02, "max": 0.15, "step": 0.005, "note": "Down the neck from the jaw line, the length over which the neck turns from the head's frame to the body's"},
     "head.skinFade": {"value": 0.05, "unit": "m", "min": 0.02, "max": 0.1, "step": 0.005, "note": "Down the neck from the jaw line, the length over which the skin goes from the head bone to the neck bone"},
     "head.ownKeep": {"value": 30, "unit": "s", "min": 0, "max": 600, "step": 5, "note": "A figure's own moving face (the close rung) kept this long after he leaves the close rung, then freed (he wears the shared still copy)"},
-    "head.nearCopy": {"value": 1, "min": 0, "max": 1, "step": 1, "note": "1: at the near rung a figure wears the ICT head too, a still copy shared by every figure of the same face, without the mouth's inside, gums and teeth (no pop between the rungs); 0: the sculpted head below the close rung"},
+    "head.nearCopy": {"value": 1, "min": 0, "max": 1, "step": 1, "note": "1: at the near rung a figure wears the ICT head too, a still copy shared by every figure of the same face, without the mouth's inside, gums and teeth (no pop between the rungs); 0: the ICT head's far rung below the close rung (operator/ictFar.js; WP-NOSCULPTHEAD: the old sculpted head is gone)"},
     "head.earMove": {"value": 0.2, "min": 0, "max": 1, "step": 0.05, "note": "How much of the expressions' movement reaches the ears (FEAT-283, ictHead.js earQuiet: the scans' smile and jaw moved them 2 mm; 0.2 of it)"},
     "head.neckBlend": {"value": 0.05, "unit": "m", "min": 0, "max": 0.12, "step": 0.005, "note": "Above the body's top (FEAT-285, ictHead.js fitNeckToBody) the ICT neck no wider than the body's rim, eased back to its own shape over this height (its trapezius stood out behind the body's top by up to 3.7 cm)"},
     "head.neckRim": {"value": 0.015, "unit": "m", "min": 0.005, "max": 0.04, "step": 0.005, "note": "How far below the body's top its rim (the body's outline the neck keeps within) is read"},
@@ -93,6 +92,13 @@
     "anatNeck.r": {"value": 0.08, "unit": "m", "min": 0.03, "max": 0.15, "step": 0.005, "note": "Within this of the neck's axis (its trapezius, further out, stays with the chest)"},
     "anatNeck.fade": {"value": 0.04, "unit": "m", "min": 0.005, "max": 0.1, "step": 0.005, "note": "Fading out over this further"},
     "anatNeck.z": {"value": 0.005, "unit": "m", "min": -0.05, "max": 0.05, "step": 0.005, "note": "The neck's axis (z, bind space: the neck bone's)"},
+    "skinSeam.jump": {"value": 0.25, "min": 0.05, "max": 1, "step": 0.05, "note": "An edge of the bare body whose two vertices' skin weights differ by more than this (half their summed difference) is a seam, smoothed (operator/rig.js smoothSkinSeams, WP-RIGCLOSE: the trunk's all-hips skin met the legs' all-thigh in one edge round the seat and groin, and the legs looked stitched on)"},
+    "skinSeam.band": {"value": 0.05, "unit": "m", "min": 0, "max": 0.15, "step": 0.005, "note": "The bare body's vertices within this of a seam (along its edges) are smoothed"},
+    "skinSeam.passes": {"value": 60, "min": 0, "max": 200, "step": 5, "note": "Passes of the smoothing, each taking a vertex in the band halfway to its neighbours' mean (0: none)"},
+    "skinSeam.mid": {"value": 0.03, "unit": "m", "min": 0, "max": 0.08, "step": 0.005, "note": "The legs' weights (the legs' mesh, the bare body's legs) blended from the right leg's to the left's over this either side of the crotch's middle, not split at x = 0 (the inseam tore in a stride)"},
+    "skinSeam.crease": {"value": 0.04, "unit": "m", "min": 0, "max": 0.06, "step": 0.005, "note": "A limb's place along it blended between its two segments' readings over this difference of their distances (operator/rig.js limbAlong): a bent elbow's or knee's crease no longer jumps from the upper bone's skin to the lower's in one edge"},
+    "skinSeam.shoulder": {"value": 0.08, "unit": "m", "min": 0, "max": 0.15, "step": 0.005, "note": "The trunk's skin within this of an upper arm's line (past its start) weighted as the arm's own skin there (the sculpted groups' border round the shoulder: all chest met three quarters arm)"},
+    "skinSeam.shoulderFade": {"value": 0.05, "unit": "m", "min": 0.005, "max": 0.1, "step": 0.005, "note": "Fading out over this further"},
     "digitSkin.reach": {"value": 1.45, "min": 1, "max": 3, "step": 0.05, "note": "A digit's bones take the hand's skin wholly within this many of the segment's radius (+ pad) (operator/figureDetail.js fineSkin, FEAT-284)"},
     "digitSkin.pad": {"value": 0.0035, "unit": "m", "min": 0, "max": 0.01, "step": 0.0005, "note": "Added to the reach and the fade"},
     "digitSkin.fade": {"value": 2.3, "min": 1.5, "max": 4, "step": 0.05, "note": "Out to this many of the segment's radius (+ pad) the digit's share fades to the hand's (FEAT-284: the knuckles' and the thumb's base flesh no longer torn at a hard edge)"},
@@ -2474,6 +2480,89 @@
        1.5,
        1.7,
        0.95
+      ],
+      "thumb": [
+       -0.3,
+       1,
+       1.1
+      ],
+      "thumbR": [
+       -0.12,
+       0.42,
+       0.6
+      ]
+     },
+     "oppose": {
+      "thumb": 0.25,
+      "indexR": 0.483,
+      "thumbR": 0.6
+     }
+    },
+    "phoneThumb": {
+     "label": "Phone in the hand, the thumb over its screen (FEAT-458 WP-PHONECALL: writing a text; the fingers round its back edge, the thumb straight out across it)",
+     "curl": {
+      "finger": [
+       0.8,
+       0.95,
+       0.5
+      ],
+      "little": [
+       0.95,
+       1.05,
+       0.55
+      ],
+      "thumb": [
+       0.1,
+       0.12,
+       0.08
+      ]
+     },
+     "oppose": {
+      "thumb": 0.35,
+      "indexR": 0.483
+     }
+    },
+    "phoneTap": {
+     "label": "Phone in the hand, the thumb pressing its screen (FEAT-458 WP-PHONECALL: a key tapped; as phoneThumb, the thumb bent down onto it)",
+     "curl": {
+      "finger": [
+       0.8,
+       0.95,
+       0.5
+      ],
+      "little": [
+       0.95,
+       1.05,
+       0.55
+      ],
+      "thumb": [
+       0.2,
+       0.45,
+       0.45
+      ]
+     },
+     "oppose": {
+      "thumb": 0.45,
+      "indexR": 0.483
+     }
+    },
+    "bowString": {
+     "label": "Bow string (the draw hand: a fist hooked on the string, the index, middle and ring fingers closed round it in their first joints' crease, the knuckles less bent than a fist's so the back of the hand lies along the forearm, the little finger tucked, the thumb curled under; WP-BOW3, operator/bowRig.js drawHandPose)",
+     "curl": {
+      "finger": [
+       1.05,
+       1.65,
+       0.9
+      ],
+      "little": [
+       1.45,
+       1.7,
+       0.95
+      ],
+      "indexR": [
+       1.0,
+       1.6,
+       0.85
       ],
       "thumb": [
        -0.3,

@@ -8,7 +8,9 @@
  * listed with the rest of his garments and kit.)
  * Pure: no three.js, no DOM.
  *
- *   wearsOf(agent)  → [{ label, object (a library id, or null), old (a key of his older looks, or null), value }]
+ *   wearsOf(agent)  → [{ label, object (a library id, or null), old (a key of his older looks, or null), value, slot }]
+ *                   (slot, WP-RIGLAYOUT2: where on him it is, for the close-ups by region, rigLayout.json closeUp keys wear:…:
+ *                   deployed, head, face, armour, over, feet, acc, tools, worn, garment, old)
  *   headOf(agent)   → [{ key, label, value }]   (his head as set: the head preset, face, hair, beard, skin, age, groom)
  *   oldLooksOff(looks, key) → his looks with that older one back to its default (taken off)
  *   personChoices(agent, seed) (WP-PERSON2, FEAT-291) the Looks · Head's person: { value ('auto' by his seed, 'off', or a
@@ -30,22 +32,22 @@ export function wearsOf(A) {
   const out = [];
   const G = normalizeGear(A?.kit?.gear ?? null) ?? {};
   const arch = ARCHETYPES[A?.archetype ?? 'soldier'];
-  out.push({ label: `What he is deployed as wears (${arch?.label ?? A?.archetype ?? 'soldier'})`, object: null, old: null, value: arch?.outfit?.id ?? null });
-  const add = (label, object) => out.push({ label, object: object ?? null, old: null, value: null });
-  if (G.head && G.head !== 'auto' && G.head !== 'none') add(lab(HEADGEAR, G.head), KIT_OBJECTS.head[G.head]?.object ?? KIT_GARMENTS.head[G.head] ?? (G.head === 'military' ? KIT_GARMENTS.helmet : null));
-  if (G.face && G.face !== 'auto' && G.face !== 'none') add(lab(FACEGEAR, G.face), (KIT_OBJECTS.face[G.face] ?? KIT_OBJECTS.mask[G.face])?.object);
-  for (const a of G.armour ?? []) add(lab(ARMOUR_LAYERS, a), KIT_OBJECTS.armour[a]?.object);
-  if (G.over) add(lab(OVER, G.over), ((G.armour ?? []).includes('breastplate') ? KIT_GARMENTS.overPlate : KIT_GARMENTS.over)[G.over]);
-  if (G.feet && G.feet !== 'auto') add(lab(FOOTWEAR, G.feet), KIT_OBJECTS.feet[G.feet]?.object);
-  for (const a of G.acc ?? []) add(lab(ACCESSORIES, a), KIT_OBJECTS.acc[a]?.object);
+  out.push({ label: `What he is deployed as wears (${arch?.label ?? A?.archetype ?? 'soldier'})`, object: null, old: null, value: arch?.outfit?.id ?? null, slot: 'deployed' });
+  const add = (label, object, slot) => out.push({ label, object: object ?? null, old: null, value: null, slot });
+  if (G.head && G.head !== 'auto' && G.head !== 'none') add(lab(HEADGEAR, G.head), KIT_OBJECTS.head[G.head]?.object ?? KIT_GARMENTS.head[G.head] ?? (G.head === 'military' ? KIT_GARMENTS.helmet : null), 'head');
+  if (G.face && G.face !== 'auto' && G.face !== 'none') add(lab(FACEGEAR, G.face), (KIT_OBJECTS.face[G.face] ?? KIT_OBJECTS.mask[G.face])?.object, 'face');
+  for (const a of G.armour ?? []) add(lab(ARMOUR_LAYERS, a), KIT_OBJECTS.armour[a]?.object, 'armour');
+  if (G.over) add(lab(OVER, G.over), ((G.armour ?? []).includes('breastplate') ? KIT_GARMENTS.overPlate : KIT_GARMENTS.over)[G.over], 'over');
+  if (G.feet && G.feet !== 'auto') add(lab(FOOTWEAR, G.feet), KIT_OBJECTS.feet[G.feet]?.object, 'feet');
+  for (const a of G.acc ?? []) add(lab(ACCESSORIES, a), KIT_OBJECTS.acc[a]?.object, 'acc');
   // (his tools, each its kit object: kit/tools/<id>; the rope coil slung across his chest, FEAT-273)
-  for (const x of G.tools ?? []) add(`${lab(TOOLS, x.id)}${x.at === 'hand' ? ' (in his hand)' : ''}`, `kit/tools/${x.id}`);
-  for (const w of G.worn ?? []) add(`${w.name ?? w.object} (worn: ${w.at})`, w.object);
-  for (const w of G.garments ?? []) add(`${w.name ?? w.object} (a garment)`, w.object);
+  for (const x of G.tools ?? []) add(`${lab(TOOLS, x.id)}${x.at === 'hand' ? ' (in his hand)' : ''}`, `kit/tools/${x.id}`, 'tools');
+  for (const w of G.worn ?? []) add(`${w.name ?? w.object} (worn: ${w.at})`, w.object, 'worn');
+  for (const w of G.garments ?? []) add(`${w.name ?? w.object} (a garment)`, w.object, 'garment');
   // (his older looks' clothing, still drawn: shown, and taken off here; changed by choosing garments)
   const L = A?.looks ?? {};
-  if (L.garment && L.garment !== 'none') out.push({ label: `Period garment: ${L.garment}${L.garmentColour ? `, ${L.garmentColour}` : ''}`, object: null, old: 'garment', value: L.garment });
-  for (const k of ['tattoos']) if (L[k] === true) out.push({ label: LOOKS[k].label, object: null, old: k, value: true });
+  if (L.garment && L.garment !== 'none') out.push({ label: `Period garment: ${L.garment}${L.garmentColour ? `, ${L.garmentColour}` : ''}`, object: null, old: 'garment', value: L.garment, slot: 'old' });
+  for (const k of ['tattoos']) if (L[k] === true) out.push({ label: LOOKS[k].label, object: null, old: k, value: true, slot: 'old' });
   return out;
 }
 

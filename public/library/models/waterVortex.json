@@ -1,0 +1,106 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "waterVortex",
+ "label": "Water vortex (whirlpool)",
+ "about": "A whirlpool in the water (sim/stirrers.js): the water going round and in, its surface dipping into a funnel with spiral streaks of foam (render/stirrers.js). It carries round and draws in what floats: loose things, a swimmer. Put it on the sea, a lake or a pond (it finds the surface under it). Optionally a few empty crates floating in it.",
+ "shape": {
+  "kind": "records",
+  "note": "No voxels: what it makes is what its hooks emit (WP-MODELFILES4)."
+ },
+ "params": {
+  "radius": {
+   "value": 6,
+   "min": 1,
+   "max": 40,
+   "step": 0.5,
+   "label": "Radius (m)"
+  },
+  "strength": {
+   "value": 3,
+   "min": 0.2,
+   "max": 12,
+   "step": 0.1,
+   "label": "Rotation speed at the core (m/s)"
+  },
+  "depth": {
+   "value": 1.5,
+   "min": 0.1,
+   "max": 10,
+   "step": 0.1,
+   "label": "Depth of the funnel (m)"
+  },
+  "direction": {
+   "value": "anticlockwise",
+   "options": [
+    "anticlockwise",
+    "clockwise"
+   ],
+   "label": "Turns (seen from above)"
+  },
+  "inflow": {
+   "value": 0.3,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "Drawn in (share of the rotation)"
+  },
+  "flotsam": {
+   "value": 4,
+   "min": 0,
+   "max": 16,
+   "step": 1,
+   "label": "Floating crates in it"
+  }
+ },
+ "hooks": {
+  "emit": [
+   {
+    "into": "stirrers",
+    "item": {
+     "kind": "vortex",
+     "p": [
+      0,
+      0,
+      0
+     ],
+     "radius": "$radius",
+     "strength": "$strength",
+     "depth": "$depth",
+     "dir": {
+      "@if": {
+       "param": "direction",
+       "is": "clockwise"
+      },
+      "then": -1,
+      "else": 1
+     },
+     "inflow": "$inflow"
+    }
+   },
+   {
+    "into": "loose",
+    "repeat": {
+     "as": "k",
+     "count": "=ceil($flotsam)"
+    },
+    "let": {
+     "a": "=$k / max(1, $flotsam) * pi * 2 + 0.4",
+     "r": "=$radius * (0.75 + 0.35 * mod($k * 0.618, 1))"
+    },
+    "item": {
+     "kind": "crate",
+     "p": [
+      "=cos($a) * $r",
+      0,
+      "=sin($a) * $r"
+     ],
+     "r": 0.25,
+     "half": 0.22,
+     "mass": 6,
+     "onWater": true
+    }
+   }
+  ]
+ }
+}

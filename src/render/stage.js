@@ -6,6 +6,7 @@ import { CLOUD_UNIFORMS } from './clouds.js';
 import { Owned } from './rendererSet.js';
 import { installAsyncCompile } from './asyncCompile.js';
 import { applyShaderChecks } from './shaderChecks.js';
+import { installStableShaderText } from './shaderText.js';
 import { StylePass } from './filmStylePass.js';
 import { pbrDrawsWith, pbrStageContext } from './pbr.js';
 import { FILM_LOOK_TIERS, styleSettings } from '../cinema/filmStyles.js';
@@ -94,6 +95,8 @@ class EditorStage {
     this.webgpu = isWebGPU(r);
     // (three's shader error check by the rules: on under the dev server, off in a built page; render/shaderChecks.js, WP-RIGLOAD)
     this.shaderChecks = applyShaderChecks(r);
+    // (the programs' text the same from one load to the next: the browser's shader cache keeps them, render/shaderText.js, WP-SHADERCACHE)
+    installStableShaderText(r);
     this.gpu = { path: this.webgpu ? 'webgpu' : 'webgl', want: opened?.want ?? 'webgl', from: opened?.from ?? 'default', reason: opened?.reason ?? '', auto: opened?.auto ?? null, surface: opened?.surface ?? 'stage', label: rendererLabel(r) };
     // (WebGPU: one invalid draw drops the whole pass, a black view: its errors counted, the first ones kept, S.gpu.errors)
     if (this.webgpu) watchGpuErrors(r, this.gpu);
@@ -241,7 +244,8 @@ class EditorStage {
       cam.updateProjectionMatrix();
     }
     this.rim.target.position.copy(c);
-    this.rim.position.fromArray(STUDIO.rim.dir).normalize().multiplyScalar(10).add(c);
+    // (a view's own rim direction: human.html's studio rim light aimed by its handle, WP-LIGHTUX models/lightAim.js studioDir)
+    this.rim.position.fromArray(v.rimDir ?? STUDIO.rim.dir).normalize().multiplyScalar(10).add(c);
     // the rig: the stand-ins under this scene, near this camera
     this.rig.retarget(scene, camera);
   }
@@ -524,6 +528,7 @@ class StageView {
     this.grade = grade;
     this.env = env;
     this.keyDir = keyDir;
+    this.rimDir = null;
     this.blueprint = !!blueprint;
     this.css = [this.canvas.width, this.canvas.height];
     this.raf = 0;

@@ -1,0 +1,1015 @@
+{
+ "id": "props/city/sign-digits",
+ "name": "Sign digits",
+ "tags": [
+  "street",
+  "city",
+  "sign",
+  "digits",
+  "numbers"
+ ],
+ "source": "designed",
+ "created": 1798588800000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 139216
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 67020
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.09
+ },
+ "parts": [
+  {
+   "name": "object / Digit 0",
+   "color": "#141414",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#141414",
+    "draw": {
+     "color": "#141414"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Digit 1",
+   "color": "#141414",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#141414",
+    "draw": {
+     "color": "#141414"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Digit 2",
+   "color": "#141414",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#141414",
+    "draw": {
+     "color": "#141414"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Digit 3",
+   "color": "#141414",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#141414",
+    "draw": {
+     "color": "#141414"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Digit 4",
+   "color": "#141414",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#141414",
+    "draw": {
+     "color": "#141414"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Digit 5",
+   "color": "#141414",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#141414",
+    "draw": {
+     "color": "#141414"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Digit 6",
+   "color": "#141414",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#141414",
+    "draw": {
+     "color": "#141414"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Digit 7",
+   "color": "#141414",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#141414",
+    "draw": {
+     "color": "#141414"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Digit 8",
+   "color": "#141414",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#141414",
+    "draw": {
+     "color": "#141414"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Digit 9",
+   "color": "#141414",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#141414",
+    "draw": {
+     "color": "#141414"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 0.1,
+ "shape": {
+  "min": [
+   -1.3038516447072546e-11,
+   -0.16315793991088867,
+   -2.8049216270446777
+  ],
+  "max": [
+   0.003000000026077032,
+   0.1632135659456253,
+   0.1034044697880745
+  ],
+  "size": [
+   0.0030000000391155485,
+   0.326371505856514,
+   2.9083260968327522
+  ],
+  "cell": 0.09,
+  "origin": [
+   -0.04349999999348074,
+   -0.17997218698263168,
+   -2.8357585786283015
+  ],
+  "n": [
+   1,
+   4,
+   33
+  ],
+  "cells": "DAoMCQEAAQkBAAEIAQAHCAMAAQgMBwwGBAAEBQEAAwUBAAEFAgAMBAEDAQALAwMACAICAAECAQAMAQ==",
+  "count": 111,
+  "hull": [
+   [
+    1,
+    0,
+    0,
+    0.003
+   ],
+   [
+    -1,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0.99992,
+    0.01245,
+    0.15942
+   ],
+   [
+    0,
+    -0.99938,
+    -0.0352,
+    0.24349
+   ],
+   [
+    0,
+    -0.99999,
+    -0.00457,
+    0.16989
+   ],
+   [
+    0,
+    -1,
+    -0.0018,
+    0.16409
+   ],
+   [
+    0,
+    0.40737,
+    0.91326,
+    0.11525
+   ],
+   [
+    0,
+    0.9981,
+    0.06169,
+    0.15973
+   ],
+   [
+    0,
+    -0.94979,
+    -0.31289,
+    0.97246
+   ],
+   [
+    0,
+    -0.9981,
+    0.06169,
+    0.15973
+   ],
+   [
+    0,
+    -0.99997,
+    0.00727,
+    0.15936
+   ],
+   [
+    0,
+    0.5731,
+    0.81948,
+    0.1255
+   ],
+   [
+    0,
+    0.75885,
+    0.65127,
+    0.13925
+   ],
+   [
+    0,
+    0.92784,
+    0.37297,
+    0.15313
+   ],
+   [
+    0,
+    0.26092,
+    0.96536,
+    0.10846
+   ],
+   [
+    0,
+    -0.92784,
+    0.37297,
+    0.15313
+   ],
+   [
+    0,
+    0.99342,
+    -0.1145,
+    0.46802
+   ],
+   [
+    0,
+    1,
+    -0.00093,
+    0.1635
+   ],
+   [
+    0,
+    -0.73063,
+    -0.68278,
+    1.94602
+   ],
+   [
+    0,
+    -0.86515,
+    -0.50152,
+    1.46847
+   ],
+   [
+    0,
+    0.11149,
+    0.99377,
+    0.10453
+   ],
+   [
+    0,
+    0.12638,
+    0.99198,
+    0.1046
+   ],
+   [
+    0,
+    0,
+    1,
+    0.1034
+   ],
+   [
+    0,
+    1,
+    -0.00236,
+    0.16546
+   ],
+   [
+    0,
+    -0.63953,
+    -0.76877,
+    2.17411
+   ],
+   [
+    0,
+    -0.79222,
+    -0.61024,
+    1.75532
+   ],
+   [
+    0,
+    -0.75885,
+    0.65127,
+    0.13925
+   ],
+   [
+    0,
+    -0.5731,
+    0.81948,
+    0.1255
+   ],
+   [
+    0,
+    -0.40737,
+    0.91326,
+    0.11525
+   ],
+   [
+    0,
+    -0.26092,
+    0.96536,
+    0.10846
+   ],
+   [
+    0,
+    -0.11149,
+    0.99377,
+    0.10453
+   ],
+   [
+    0,
+    -0.12638,
+    0.99198,
+    0.1046
+   ],
+   [
+    0,
+    1,
+    -0.00214,
+    0.16499
+   ],
+   [
+    0,
+    -0.19518,
+    -0.98077,
+    2.74414
+   ],
+   [
+    0,
+    -0.10958,
+    -0.99398,
+    2.78323
+   ],
+   [
+    0,
+    0,
+    -1,
+    2.80492
+   ],
+   [
+    0,
+    0.10942,
+    -0.994,
+    2.79451
+   ],
+   [
+    0,
+    -0.10942,
+    -0.994,
+    2.78328
+   ],
+   [
+    0,
+    -0.38614,
+    -0.92244,
+    2.58382
+   ],
+   [
+    0,
+    -0.28373,
+    -0.95891,
+    2.68378
+   ],
+   [
+    0,
+    -0.46709,
+    -0.88421,
+    2.48152
+   ],
+   [
+    0,
+    -0.56731,
+    -0.8235,
+    2.31884
+   ],
+   [
+    0,
+    0.21354,
+    -0.97693,
+    2.75373
+   ],
+   [
+    0,
+    0.97275,
+    -0.23185,
+    0.78351
+   ],
+   [
+    0,
+    0.89339,
+    -0.44927,
+    1.36608
+   ],
+   [
+    0,
+    0.9415,
+    -0.33703,
+    1.0659
+   ],
+   [
+    0,
+    0.60693,
+    -0.79475,
+    2.28295
+   ],
+   [
+    0,
+    0.41878,
+    -0.90809,
+    2.57875
+   ],
+   [
+    0,
+    0.32352,
+    -0.94622,
+    2.67677
+   ],
+   [
+    0,
+    0.69895,
+    -0.71517,
+    2.07329
+   ],
+   [
+    0,
+    0.84119,
+    -0.54075,
+    1.61029
+   ],
+   [
+    0,
+    0.52326,
+    -0.85217,
+    2.43357
+   ],
+   [
+    0,
+    0.76843,
+    -0.63993,
+    1.87386
+   ]
+  ],
+  "tris": 2856
+ },
+ "category": "Props",
+ "design": {
+  "from": "streetKit"
+ },
+ "rev": 2,
+ "motion": {
+  "parts": [
+   {
+    "name": "Digit 0",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Digit 1",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Digit 2",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Digit 3",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Digit 4",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Digit 5",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Digit 6",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Digit 7",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Digit 8",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Digit 9",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   22
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 1308,
+    "vertices": 2616,
+    "method": "hand",
+    "params": {},
+    "from": 0,
+    "locked": true,
+    "drop": 0,
+    "materials": 0
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-digit-0",
+   "name": "Digit 0",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-digit-1",
+   "name": "Digit 1",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-digit-2",
+   "name": "Digit 2",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-digit-3",
+   "name": "Digit 3",
+   "regions": [
+    3
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-digit-4",
+   "name": "Digit 4",
+   "regions": [
+    4
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-digit-5",
+   "name": "Digit 5",
+   "regions": [
+    5
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-digit-6",
+   "name": "Digit 6",
+   "regions": [
+    6
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-digit-7",
+   "name": "Digit 7",
+   "regions": [
+    7
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-digit-8",
+   "name": "Digit 8",
+   "regions": [
+    8
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-digit-9",
+   "name": "Digit 9",
+   "regions": [
+    9
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "notes": "The digits 0 .. 9 for the city's signs (FEAT-412): each a piece \"Digit <d>\", black strokes 0.003 m deep standing out of the plane x = 0 toward +x (read from +x), 0.27 m high, centred at height 0 and laid out side by side along −z every 0.3 m (digit d at z = −d × 0.3). src/render/streetKit.js stands a speed limit sign's number on its face from them. The strokes are the rules' (src/files/rules/streetKit.json bake.digits.glyphs). Baked by scripts/bakeStreetKit.mjs (CC0).",
+ "savedAt": "2026-12-30T19:25:21.239Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
+}

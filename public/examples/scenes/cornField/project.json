@@ -1,0 +1,16 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "cornField",
+ "title": "Corn field: stalks that sway, part and break along the trail (FEAT-473)",
+ "description": "A field of maize two and a half metres tall in its rows on tilled soil, swaying in a summer wind (sim/crops.js, render/cornField.js). A guard walks his route across it, a pair of horses graze along its edge and wander in: where they push through, the stalks part and bend, and where the push is strong enough they snap and fall the way they went, and stay broken. A man leaves a narrow trail, a horse a wider one; walk the same way again and it widens and flattens. Go in yourself: the corn slows you, rustles, snaps as you break it, and hides you from the guard a few metres in (his view down your own trail is clearer). The Terrain editor’s Plant brush paints more of it (🌽 Corn field).",
+ "category": "Other examples",
+ "start": {
+  "scene": "cornField.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "cornField.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg"
+}

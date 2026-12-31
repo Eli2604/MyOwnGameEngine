@@ -103,7 +103,8 @@ export class PlayerArms {
     this.holster();
     this.slot = slot;
     this.gun = g;
-    this.R = recoilSpec(slot === 'primary' ? (this.primary === 'carbine' ? 'rifle' : this.primary) : g.kind === 'secondary' ? 'rifle' : g.kind);
+    // (the compact 9 mm secondary kicks as itself: ai/recoil.js GUNS carbine, WP-SIDEARM)
+    this.R = recoilSpec(slot === 'primary' ? (this.primary === 'carbine' ? 'rifle' : this.primary) : g.kind === 'secondary' ? 'carbine' : g.kind);
     this.zoomI = 0;
     this.mode = 'gun';
     this.trigWas = false;

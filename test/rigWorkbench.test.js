@@ -346,8 +346,10 @@ test('FEAT-170/171/178: the panel docked for every kind: open, the shared sectio
   assert.deepEqual(tabs(), rigNavIds('human', [...RIG_SECTIONS, ...ownSections(sectionsFor('human'))]));
   const groups = P.panel.querySelectorAll('*').map((n) => n.getAttribute('data-group')).filter(Boolean);
   assert.deepEqual(groups, ['item', 'skeleton', 'made']);
-  assert.deepEqual(P.panel.querySelectorAll('*').map((n) => n.getAttribute('data-left')).filter(Boolean), ['animations', 'events', 'hitZones'], 'the left pane (at the panel’s foot when no outliner is given)');
-  assert.deepEqual(P.subnav.querySelectorAll('button').map((b) => b.getAttribute('data-subnav')), ['io', 'hit', 'physics'], 'the sub navigation');
+  assert.deepEqual(P.panel.querySelectorAll('*').map((n) => n.getAttribute('data-left')).filter(Boolean), ['animations', 'hitZones'], 'the left pane (at the panel’s foot when no outliner is given)');
+  assert.deepEqual(P.subnav.querySelectorAll('button').map((b) => b.getAttribute('data-subnav')).filter(Boolean), ['io', 'hit', 'physics'], 'the sub navigation');
+  // (WP-RIGLAYOUT: then its panes)
+  assert.deepEqual(P.subnav.querySelectorAll('button').map((b) => b.getAttribute('data-subpane')).filter(Boolean), ['objects', 'clip', 'flow', 'events'], 'its panes');
   assert.match(P.panel.textContent, /Wears & looks/);
   assert.match(P.panel.textContent, /Open clips/, 'his clips’ controls under Animations');
   P.openSection('looks');

@@ -17,6 +17,8 @@ import { Readable } from 'node:stream';
 import RULES from '../src/files/rules/assetSources.json' with { type: 'json' };
 import { fromThisMachine } from './devObjects.mjs';
 
+const SOURCE_IMPORT_URL = new URL('./sourceImport.mjs', import.meta.url).href;
+
 const HOP = new Set(['content-type', 'content-length', 'last-modified', 'etag', 'content-disposition']);
 
 /** /asset-proxy/<source>/<host>/<path> → { source, host, path } (path with its leading /), or null. */
@@ -133,7 +135,9 @@ export function assetSourcesPlugin(root) {
     configureServer(server) {
       server.middlewares.use((req, res, next) => proxy(req, res, next));
       server.middlewares.use(RULES.importEndpoint, async (req, res) => {
-        const { sourceImportHandler } = await import('./sourceImport.mjs');
+        // (a URL, not a literal: Vite bundles the config's imports, dynamic ones with a literal path too, and
+        // sourceImport.mjs's graph (credits.mjs, blendToGlb.mjs: shebang scripts, src/objects/sources/) stays node's, WP-VITEDEV)
+        const { sourceImportHandler } = await import(SOURCE_IMPORT_URL);
         return sourceImportHandler(root)(req, res);
       });
     },

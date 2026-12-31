@@ -1,13 +1,14 @@
 // FEAT-341 (AAA A6): skin and eyes. The curvature bake, the pre-integrated table, the SSS kernel, the tier switches, the
-// wrinkles' weights from the ICT shapes, and the chunks spliced into the operator's program and MakeHuman's eye material.
+// wrinkles' action units from the ICT shapes (WP-FACEFOLDS: faceWrinkles.js foldAUs), and the chunks spliced into the operator's program and MakeHuman's eye material.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { preIntegratedTable, vertexCurvature, bakeCurvature, bakeThin, bakeSkin, A6_MASK, wrinkleFromShapes, skinTier, A6_UNIFORM, SSS_STATE, SKIN_RULES, splice, A6_SPLICES, mhEyeShader } from '../src/operator/skinA6.js';
+import { preIntegratedTable, vertexCurvature, bakeCurvature, bakeThin, bakeSkin, A6_MASK, skinTier, A6_UNIFORM, SSS_STATE, SKIN_RULES, splice, A6_SPLICES, mhEyeShader } from '../src/operator/skinA6.js';
 import { sssKernel, SkinSSSPass, installSkinSSS, stageSkinSSS } from '../src/render/skinSSS.js';
 import { makeOperatorMaterial, makeOperatorHeadMaterial } from '../src/operator/shader.js';
 import { QUALITY_PRESETS, QUALITY_LEVELS, LIVE } from '../src/render/quality.js';
 import { patchShader } from '../src/render/shaderPatch.js';
+import { foldAUs, FOLD_AUS, WRINKLES } from '../src/operator/faceWrinkles.js';
 import { matUnique } from '../src/render/materials.js';
 
 const sphere = (r, w = 48, h = 32) => {
@@ -115,19 +116,20 @@ test('the tier switches: SSS on high and ultra only, pre-integration everywhere;
   }
 });
 
-test('the wrinkles from the ICT expression shapes: the larger side, times its factor', () => {
+test('the wrinkles\' action units from the ICT expression shapes: each side its own, times its factor (WP-FACEFOLDS)', () => {
   const names = ['browInnerUp_L', 'browInnerUp_R', 'mouthSmile_L', 'mouthSmile_R', 'noseSneer_L', 'noseSneer_R', 'browDown_L', 'browDown_R', 'jawOpen'];
-  const w = new Float32Array(names.length);
-  assert.deepEqual(Array.from(wrinkleFromShapes(w, names)), [0, 0, 0, 0]);
+  const w = new Float32Array(names.length), A = (k, s) => FOLD_AUS.indexOf(k) * 2 + s;
+  assert.deepEqual(Array.from(foldAUs(w, names)), new Array(14).fill(0));
   w[1] = 1; // (browInnerUp_R)
   w[2] = 0.5; // (mouthSmile_L)
   w[5] = 0.4; // (noseSneer_R)
   w[8] = 1; // (jawOpen: none)
-  const o = wrinkleFromShapes(w, names), W = SKIN_RULES.wrinkleShapes;
-  assert.ok(Math.abs(o[0] - W.browUp.browInnerUp) < 1e-6);
-  assert.ok(Math.abs(o[1] - 0.5 * W.smile.mouthSmile) < 1e-6);
-  assert.ok(Math.abs(o[2] - 0.4 * W.lipUp.noseSneer) < 1e-6);
-  assert.equal(o[3], 0);
+  const o = foldAUs(w, names), S = WRINKLES.folds.shapes;
+  assert.ok(Math.abs(o[A('inner', 1)] - S.inner.browInnerUp) < 1e-6 && o[A('inner', 0)] === 0, 'the inner brow his right only');
+  assert.ok(Math.abs(o[A('smile', 0)] - 0.5 * S.smile.mouthSmile) < 1e-6 && o[A('smile', 1)] === 0, 'the smile his left only');
+  assert.ok(Math.abs(o[A('nose', 1)] - 0.4 * S.nose.noseSneer) < 1e-6 && o[A('nose', 0)] === 0, 'the nose wrinkler his right only');
+  assert.equal(o[A('down', 0)] + o[A('down', 1)], 0);
+  assert.equal(SKIN_RULES.wrinkleShapes, undefined, 'the old table gone (face.json wrinkles.folds.shapes)');
 });
 
 test('the chunks: spliced into the operator program at their anchors (a missing anchor throws)', () => {
@@ -137,7 +139,7 @@ test('the chunks: spliced into the operator program at their anchors (a missing 
   const sh = { uniforms: THREE.UniformsUtils.clone(L.uniforms), vertexShader: L.vertexShader, fragmentShader: L.fragmentShader };
   m.onBeforeCompile(sh, {});
   const fs = sh.fragmentShader, full = fs.replace(/#include <(\w+)>/g, (_, k) => THREE.ShaderChunk[k] ?? '');
-  for (const k of ['uniform vec4 uA6;', 'a6Pores(h,ax,lip)', 'a6EyeUV(vUV)', 'a6EyeAfter(er)', 'bUp=max(bUp,uWrk.x)', 'sSpO=mix', 'indirectSpecular*=aoD*sSpO', 'gl_FragColor.a=', 'a6N=normalize(vNormal)', 'float wl=exp('])
+  for (const k of ['uniform vec4 uA6;', 'a6Pores(h,ax,lip)', 'a6EyeUV(vUV)', 'a6EyeAfter(er)', 'uniform vec4 uWrk[3];', 'vec4 wS=h.x>0.?uWrk[0]:uWrk[1],wC=uWrk[2];', 'sSpO=mix', 'indirectSpecular*=aoD*sSpO', 'gl_FragColor.a=', 'a6N=normalize(vNormal)', 'float wl=exp('])
     assert.ok(fs.includes(k), k);
   assert.ok(full.includes('a6PreInt(sl0,sl)'), 'the pre-integrated diffuse in the light');
   assert.ok(full.includes('PhysicalMaterial a6m=material'), 'the two lobes');
@@ -152,6 +154,7 @@ test('the chunks: spliced into the operator program at their anchors (a missing 
   assert.match(fs, /vec3 a6N=vec3\(0\.,0\.,1\.\);float sSpO=1\.;/);
   const h = makeOperatorHeadMaterial(m);
   assert.notEqual(h.userData.U.uWrk, m.userData.U.uWrk, 'the head its own wrinkle weights');
+  assert.equal(h.userData.U.uWrk.value.length, 12, 'three vec4s: his left, his right, the middle (WP-FACEFOLDS)');
   assert.equal(h.userData.U.uA6, m.userData.U.uA6, 'the tier shared');
 });
 
