@@ -1241,11 +1241,17 @@ side (labelled at each foot and every 6″); its top a little over his height, a
 written in cm and in feet and inches. The Rig's **View › Show › 📏 Ruler**, human.html's **📏 Ruler**, `&ruler=1`.
 
 **The measurements** (📏 Measure: the Rig's **View › Show › 📏 Measure…**, human.html's **📏 Measure**, `&measure=1`
-or `&measure=<key>` to draw one): read from his body **at rest** (`operator/measureFig.js`): his body, legs and hands
-(the meshes he shows, his muscle and fat baked in as his figure draws them, `sculptLayers.js bakeBody`) and his ICT
-head, each vertex put where his skeleton's layout takes it by its skin weights (`rig.js rigLayout`), whatever clip he
-plays; his clothes' depth over his skin (`userData.skinDepth`, the depth the sculpt is read at) taken off, so the tape is
-on his bare body. `sim/measure.js` (pure; its levels and numbers in `measure.json`):
+or `&measure=<key>` to draw one): read from his body **at rest** (`operator/measureFig.js`) on **the measuring body**
+(`measureKit`: the operator's coarse body, legs, face and hands, without his kit, and an ICT head; made once a page,
+the panel says *Measuring…* till then), his body's numbers (`fig.body`) on it, his muscle and fat baked in as his figure
+draws them (`sculptLayers.js bakeBody`), each vertex put where his skeleton's layout takes it by its skin weights
+(`rig.js rigLayout`), whatever clip he plays; the clothes' depth over the skin (`userData.skinDepth`, the depth the
+sculpt is read at) taken off, so the tape is on the bare body. The same surface for every tool (`measureOn`): the Rig's
+and human.html's panel, the sizing, the assistant, node and the tests read one body the same way, whichever meshes the
+figure shows (WP-MEASURE2: human.html's figure, the seaman's set with bare feet and no ICT head, or dressed by patterns
+the anatomical body under the garments, had read an ankle of 3.6 cm and a neck of 28 cm for the woman node read 20 and
+34: the bare feet are the boots shrink-wrapped onto the skin still carrying the boots' depths, taken in a second time).
+The panel's words follow the body's sex (his / her). `sim/measure.js` (pure; its levels and numbers in `measure.json`):
 
 - **A girth**: the section of the parts skinned to the level's bones (the arms' triangles are not the chest's) cut by a
   plane across the level's axis (two joints, or the vertical), the tape's path round it: the perimeter of the section's
@@ -1269,7 +1275,8 @@ height by the long bones as `sexBody` grows him, the head circumference by the h
 hand and foot by their bones, the neck, chest (the torso's width), hips, upper arm, wrist, thigh and calf by their widths,
 the waist by his fatness); all the targets' knobs are moved together by a damped Gauss–Newton step (they pull on each
 other: fatness fills the hips as well as the waist), a knob at the end of its range held there and the others solved
-without it. Solved on his coarse meshes, then read on the ones he shows and set right (`sizeBody`). A target out of reach
+without it. Solved on the measuring body, the one the panel reads (`sizeBody` still solves on one mesh and sets right on
+another, for a caller with two). A target out of reach
 (a waist under what no fat at all gives him) gives the nearest body, and the panel says how far off each is. His body
 is set through the page's own setter (the Rig's Agent tab's: the sliders follow, his clothes drape again as for any
 change of body).
@@ -1279,8 +1286,8 @@ coarse meshes and an ICT head of its own, `measureFig.js measureKit`; in node re
 fields given; `designBody { measure: true }` (or any measurements) gives his measurements (cm) in its result; `listLooks`
 lists them (`measurements`: the keys, which can be given, ANSUR II's averages).
 
-**The average man and woman** (`sexBody('male')`, `sexBody('female')`; cm, on the meshes the Rig shows, the coarse ones
-within about 1–3 cm), against ANSUR II's means (the US Army's 2012 survey, Gordon et al. 2014; test/measure.test.js holds
+**The average man and woman** (`sexBody('male')`, `sexBody('female')`; cm, on the full meshes the Rig shows close up; the panel's measuring
+body's coarse ones within about 1–3 cm: the woman's neck 33.9, ankle 19.8, waist 73.2, hips 108.0), against ANSUR II's means (the US Army's 2012 survey, Gordon et al. 2014; test/measure.test.js holds
 each within the normal range kept in `measure.json reference`):
 
 | | head | neck | chest | under-bust | waist | hips | upper arm | wrist | thigh | calf | ankle |
@@ -1297,8 +1304,8 @@ Limits: [known limitations › Body measurements](../known-limitations.md#people
 
 **Files:** `src/sim/measure.js` (`restSurface`, `girthAt`, `girthOf`, `lengthOf`, `measureBody`, `solveSizing`,
 `sizeBody`, `rulerMarks`), `src/files/rules/measure.json`, `src/operator/measureFig.js` (`measureFigure`,
-`measureFigureAt`, `figureMeasurer`, `measureAssets`, `assetsMeasurer`, `measureKit`, `anchorOf`), `src/rig/measurePanel.js`
-(`mountMeasure`, `buildRuler`, `measureFromQuery`), `src/rig/stage.js` (View › Show), `human.html`,
+`measureFigureAt`, `measureOn`, `figureMeasurer`, `measureAssets`, `assetsMeasurer`, `measureKit`, `measureKitNow`, `anchorOf`), `src/rig/measurePanel.js`
+(`mountMeasure`, `buildRuler`, `measureFromQuery`, `words`), `src/rig/stage.js` (View › Show), `human.html`,
 `src/editor/assistantStudio.js` (`designBody`, `listLooks`); test/measure.test.js.
 
 ## What a design does in the simulation

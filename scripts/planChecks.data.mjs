@@ -4662,7 +4662,7 @@ export const CHECKS = {
   'FEAT-514': [
     { wp: 'WP-MEASURE', title: 'A ruler beside him and his measurements in the Rig, drawn on him', link: '/?mode=rig&ruler=1&measure=waist',
       steps: ['Open the link and wait for the man: a ruler stands on the floor at his left, cm marks on the side facing him (labelled 10, 20 … 180), feet and inches on the other side (1′ … 6′, 6″ between); a line across at the top of his head with his height written (about 176 cm · 5′ 9″).',
-        'The 📏 Measure panel is open on the right: girths (head circumference 58, neck 39, chest 109, waist 84, hips 93 …) and lengths (height 176, arm 61, inside leg 83 …) in cm and in; the waist is drawn on him as a yellow loop round his middle, following him as he idles.',
+        'The 📏 Measure panel is open on the right: girths (head circumference 58, neck 38, chest 106, waist 84, hips 92.5 …) and lengths (height 175, arm 61, inside leg 83 …) in cm and in; the waist is drawn on him as a yellow loop round his middle, following him as he idles.',
         'Click other rows (head circumference, hips, thigh, arm, inside leg, foot length): each drawn on him where it is taken (a loop for a girth, a line for a length); click the row again to take it off.',
         'In the Agent tab pick a woman\'s body (♀ Female) or move Fatness: the ruler\'s top and the numbers follow (her under-bust appears; his fatness raises the waist and hips most).',
         'Type 80 beside Waist and 57 beside Head circumference, press ⇢ Size to these: after a moment his body changes, the panel reads waist 80 and head circumference 57 (within half a cm), the Agent tab\'s Fatness and Head size sliders moved. Type a waist of 60: the panel says how far off the nearest body is.',
@@ -4674,6 +4674,12 @@ export const CHECKS = {
         'The top bar\'s 📏 Ruler and 📏 Measure buttons switch them off and on; type 170 beside Height and press ⇢ Size to these: she grows, the ruler\'s top line follows.',
         'Open `/human.html?head=male&ruler=1&size=waist:90,height:185&dist=3`: he is sized to a 90 cm waist and 185 cm on opening.'],
       answer: 'Do the ruler and the panel work in the human lab as in the Rig?', state: 'waiting' },
+    { wp: 'WP-MEASURE2', title: 'Her ankle and neck in human.html as node reads them, the panel saying her', link: '/human.html?head=female&ruler=1&measure=ankle&dist=4',
+      steps: ['Open the link and wait for her (the panel may say Measuring… for a moment): the Measure panel reads Ankle about 19.8 cm and Neck about 33.9 cm (not 3.6 and 28.1), waist about 73, hips about 108, height about 164.',
+        'The ankle\'s yellow loop goes round her whole right ankle just above the foot, not a small piece of it; click the Neck row: its loop goes round her whole neck under the jaw.',
+        'The hint under the rows says "Read from her body at rest (her bare skin under her clothes)…"; hover a row: "Draw the tape round the ankle on her".',
+        'Open `/human.html?head=male&ruler=1&measure=ankle&dist=4`: his ankle about 21.7 cm, neck about 38.2, the words his / him.'],
+      answer: 'Are her ankle and neck plausible (about 20 and 34 cm), each loop round the whole limb, and does the panel say her for a woman?', state: 'waiting' },
   ],
   'FEAT-513': [
     { wp: 'WP-MOUSTACHE', title: 'Long moustaches with strands like the beard: handlebar, walrus, horseshoe, Fu Manchu, chevron, pencil; over the lips, never through them', link: '/human.html?quality=high&head=ict&moustache=handlebar&dist=0.5',
