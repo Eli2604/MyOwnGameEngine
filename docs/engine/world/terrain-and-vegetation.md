@@ -316,7 +316,7 @@ ladder, by its distance from the eye and the tier (render/quality.js `TIER_SECTI
   and beetles.
 - **Dead wood** (library/models/deadWood.json; `w.deadWood`, `deadWoodGrowth`): a stump, a log and a snag (a `stump` some metres
   long) carry brackets on their damp side, moss cushions and beetles.
-- **Saying what a tree carries**: a `treeGrowth` object (models/treeGrowth.js, *Tree growth*) put within 1.5 m of a
+- **Saying what a tree carries**: a `treeGrowth` object (library/models/treeGrowth.json, *Tree growth*) put within 1.5 m of a
   tree's foot: `ivy`, `climber` (ivy | creeper), `fungi`, `moss`, `lichen`, `mistletoe`, `resin`, `nest`, `ants`,
   `beetles` (−1: by the tree's seed; 0 none; up to 1) and `dead` (a dying tree: fungi and beetles as on dead wood). It
   has no voxels. (The editor's ivy brush paints ivy on any surface: [editor-and-tools.md](../editor-and-tools.md).)

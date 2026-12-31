@@ -626,7 +626,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   for (const wb of built.walkBodies ?? []) (world.walkBodies ??= []).push({ ...wb, origin: toWorld(...(wb.origin ?? [0, 0, 0])), yaw: rot + (wb.yaw ?? 0), owner: ownerIndex });
   // gates that are run (sim/gates.js: a barrier a driver radios to have raised): their points in the world
   for (const g of built.gates ?? []) (world.gates ??= []).push({ ...g, p: toWorld(...g.p), pivot: toWorld(...g.pivot), tip: toWorld(...g.tip), control: g.control && toWorld(...g.control), booth: g.booth && toWorld(...g.booth), dir: dirToWorld(g.dir), owner: ownerIndex });
-  // ropes and cables (models/rope.js; ai/rope.js): their ends in the world, a rappel rope's way out from the wall turned with the object
+  // ropes and cables (library/models/rope.json; ai/rope.js): their ends in the world, a rappel rope's way out from the wall turned with the object
   (built.ropes ?? []).forEach((r, k) => {
     const out = r.out && dirToWorld([r.out[0], 0, r.out[1]]);
     (world.ropes ??= []).push({ ...r, id: r.id ?? `rope-${ownerIndex}-${k}`, top: toWorld(...r.top), bottom: toWorld(...r.bottom), ...(out ? { out: [out[0], out[2]] } : {}), ...(r.anchor ? { anchor: { ...r.anchor, p: toWorld(...r.anchor.p) } } : {}), owner: ownerIndex });
@@ -745,7 +745,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   if (built.vacuum?.autoSeal === false) world.autoSeal = false; // (its doors do not close themselves on a pressure drop)
   // (a tree held in bloom: sim/foliage.js; an old tree's hollow: drawn by render/castleCourt.js)
   if (built.tree) world.trees.push({ owner: ownerIndex, species: built.tree.species, kind: built.tree.kind ?? built.tree.species, seed: built.tree.seed ?? 1, segs: built.tree.skeleton.map((s) => ({ ...s, a: toWorld(...s.a), b: toWorld(...s.b) })), ...(built.tree.bloom != null ? { bloom: built.tree.bloom } : {}), ...(built.tree.hollow ? { hollow: { ...built.tree.hollow, p: toWorld(...built.tree.hollow.p), n: dirToWorld(built.tree.hollow.n) } } : {}) });
-  // dead wood and what a scene says grows on a tree (library/models/deadWood.json, models/treeGrowth.js; sim/treeDetail.js: its growths close up)
+  // dead wood and what a scene says grows on a tree (library/models/deadWood.json, library/models/treeGrowth.json; sim/treeDetail.js: its growths close up)
   if (built.deadWood) (world.deadWood ??= []).push({ ...built.deadWood, p: toWorld(0, 0, 0), axis: dirToWorld([1, 0, 0]), owner: ownerIndex });
   if (built.treeGrowth) (world.treeGrowth ??= []).push({ ...built.treeGrowth, p: toWorld(0, 0, 0) });
   // a shore's small things (tools/authoring/lands/beach.js beachShore; render/shore.js): marram tufts, wrack, shells: [x, y, z, size, turn]

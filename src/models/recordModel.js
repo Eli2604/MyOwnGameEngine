@@ -11,7 +11,8 @@
  *   RECORD_MAKERS   `@make` makers: `dressedAs` (ai/archetypes.js: a man's clothes by a kind and a number),
  *                   `drawnPatrol` (ai/patrol.js: a path or area drawn in the editor, as a patrol's area), `placed`
  *                   (files/furniturePieces.js: a piece of furniture's bodies), `livingRoomPrims` (world/gen/building/furniture.js:
- *                   the living room's sofa, table, shelf, carpet and bed), `hexToRgb` (a colour '#rrggbb' as [r, g, b]);
+ *                   the living room's sofa, table, shelf, carpet and bed), `hexToRgb` (a colour '#rrggbb' as [r, g, b]),
+ *                   `hexRgb` (the same, white when none or not a colour: a village prop's tint, WP-AUDITPORT5);
  *                   (WP-MODELFILES4B) the men's: `squadMen` and `squadPreset` (ai/squadMen.js, ai/squadSkills.js),
  *                   `guardKit`, `guardWeapon`, `trackSpecOf`, `guardAgentFields` (ai/guardMen.js), `fullKit`,
  *                   `archetypeKit`, `sculptedLooks`, `sculptBody`, `hasSculpt`, `primaryLoadout` (ai/loadout.js,
@@ -41,7 +42,7 @@
  * Read lazily (functions): they are asked for when a model is made, after every module has run.
  * Pure: no three.js, no DOM.
  */
-import { hexToRgb } from './util.js';
+import { hexToRgb, hexRgb } from './util.js';
 import { dressedAs, archetypeKit, sculptedLooks, sculptBody, SCULPTS, ARCHETYPE_KEYS } from '../ai/archetypes.js';
 import { PATROL_PARAMS, drawnPatrol } from '../ai/patrol.js';
 import { PIECE_KINDS, placed } from '../files/furniturePieces.js';
@@ -55,6 +56,8 @@ import TACK from '../files/rules/animalTack.json' with { type: 'json' };
 import SCANNED from '../files/rules/scannedProps.json' with { type: 'json' };
 import SUV from '../files/rules/suvParts.json' with { type: 'json' };
 import SEA from '../files/rules/seaLife.json' with { type: 'json' };
+// (FEAT-486 WP-AUDITPORT5: the village props' numbers, the fence's bays: library/models/villageProp.json reads them)
+import VILLAGE_PROPS from '../files/rules/villageProps.json' with { type: 'json' };
 import { squadMen, SQUAD_WEAPON_PARAMS } from '../ai/squadMen.js';
 import { squadPreset } from '../ai/squadSkills.js';
 import { guardKit, guardWeapon, trackSpecOf, guardAgentFields } from '../ai/guardMen.js';
@@ -129,7 +132,7 @@ function solidBoxes(file, scale, material, color) {
 
 /** `@make` makers of records (engine code a model file names). */
 export const RECORD_MAKERS = {
-  dressedAs, drawnPatrol, placed, livingRoomPrims, hexToRgb,
+  dressedAs, drawnPatrol, placed, livingRoomPrims, hexToRgb, hexRgb,
   // (WP-MODELFILES4B: the men)
   squadMen, squadPreset, guardKit, guardWeapon, trackSpecOf, guardAgentFields, fullKit, archetypeKit, sculptedLooks, sculptBody,
   hasSculpt: (key) => !!SCULPTS[key],
@@ -212,4 +215,4 @@ export const RECORD_LISTS = {
 export const PARAM_SETS = { patrol: () => PATROL_PARAMS, squadWeapons: () => SQUAD_WEAPON_PARAMS, vegetation: () => VEG_PARAMS };
 
 /** `@rule` values: the rules files a model file reads numbers from. */
-export const RULE_FILES = { waterPaths: () => WATER_PATHS, animalTack: () => TACK, seaLife: () => SEA, scannedProps: () => SCANNED, suvParts: () => SUV, coast: () => COAST };
+export const RULE_FILES = { waterPaths: () => WATER_PATHS, animalTack: () => TACK, seaLife: () => SEA, scannedProps: () => SCANNED, suvParts: () => SUV, coast: () => COAST, villageProps: () => VILLAGE_PROPS };

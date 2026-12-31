@@ -1,0 +1,210 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "landingStage",
+ "label": "Landing stage with a boat",
+ "about": "A wooden landing stage running out from the shore along +z, a rowing boat moored at its end (vehicles/boat/rowBoat.js placeRowBoat, across the stage's end, its bow to +x; E: it takes you to `boatTo`), and where you come ashore: on it, at its landward end (the place's walk-in start, `spawn`). `sea`: the sea's level in its frame; the deck 0.6 m above it. Its voxels are hidden: it is drawn as a modelled stage over them (planks, piles with weed and barnacles, mooring posts, rope, a net: render/villageProps.js, its prop `{ type: 'village', kind: 'landing' }`).",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its deck and piles (a pile pair every 2 m) are what its hooks emit; the moored boat a maker's (placeRowBoat: the rowing boat's build moved to the stage's end, its prims tied to its float), its portal and float with it (FEAT-484, WP-AUDITPORT5: from models/landingStage.js)."
+ },
+ "params": {
+  "length": {
+   "value": 8,
+   "min": 3,
+   "max": 20,
+   "step": 0.5,
+   "label": "Length (m)"
+  },
+  "sea": {
+   "value": 2.4,
+   "min": -5,
+   "max": 10,
+   "step": 0.05,
+   "label": "The sea's level (its frame, m)"
+  },
+  "boatTo": {
+   "value": "",
+   "label": "Place the boat takes you to"
+  },
+  "boatLabel": {
+   "value": "Boat",
+   "label": "What the boat is (its hint)"
+  },
+  "seed": {
+   "value": 3,
+   "min": 1,
+   "max": 999,
+   "step": 1,
+   "label": "Seed"
+  }
+ },
+ "hooks": {
+  "let": {
+   "ph": "=$sea+0.6",
+   "boat": {
+    "@if": {
+     "truthy": "$boatTo"
+    },
+    "then": {
+     "@make": "placeRowBoat",
+     "args": [
+      {
+       "goesTo": "$boatTo",
+       "label": "$boatLabel",
+       "hullColor": "#2f6b4f",
+       "stripeColor": "#e8d8a0",
+       "seed": "$seed",
+       "arriveX": 0,
+       "arriveY": "=$ph-$sea",
+       "arriveZ": -1.9,
+       "mooredAft": true
+      },
+      [
+       0,
+       "$sea",
+       "=$length+1.6"
+      ],
+      "$h",
+      0
+     ]
+    },
+    "else": null
+   }
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "item": {
+     "shape": "box",
+     "min": [
+      -0.8,
+      "=$ph-0.12",
+      0
+     ],
+     "max": [
+      0.8,
+      "$ph",
+      "$length"
+     ],
+     "material": "wood",
+     "density": 0.3,
+     "color": [
+      0.5,
+      0.38,
+      0.24
+     ],
+     "anchored": true,
+     "hidden": true
+    }
+   },
+   {
+    "into": "prims",
+    "repeat": {
+     "as": "k",
+     "count": "=floor($length/2)+1"
+    },
+    "let": {
+     "z": "=min($length-0.2, $k*2+0.3)"
+    },
+    "items": [
+     {
+      "shape": "cylinder",
+      "a": [
+       -0.7,
+       -1.5,
+       "$z"
+      ],
+      "b": [
+       -0.7,
+       "$ph",
+       "$z"
+      ],
+      "r": 0.1,
+      "material": "wood",
+      "anchored": true,
+      "hidden": true
+     },
+     {
+      "shape": "cylinder",
+      "a": [
+       0.7,
+       -1.5,
+       "$z"
+      ],
+      "b": [
+       0.7,
+       "$ph",
+       "$z"
+      ],
+      "r": 0.1,
+      "material": "wood",
+      "anchored": true,
+      "hidden": true
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "when": {
+     "truthy": "$boatTo"
+    },
+    "item": "$boat.prims",
+    "spread": true
+   },
+   {
+    "into": "portals",
+    "value": []
+   },
+   {
+    "into": "portals",
+    "when": {
+     "truthy": "$boatTo"
+    },
+    "value": "$boat.portals"
+   },
+   {
+    "into": "floats",
+    "value": []
+   },
+   {
+    "into": "floats",
+    "when": {
+     "truthy": "$boatTo"
+    },
+    "value": "$boat.floats"
+   },
+   {
+    "into": "props",
+    "value": [
+     {
+      "type": "village",
+      "kind": "landing",
+      "params": {
+       "length": "$length",
+       "ph": "$ph",
+       "sea": "$sea",
+       "seed": "$seed"
+      },
+      "p": [
+       0,
+       0,
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "into": "spawn",
+    "value": {
+     "p": [
+      0,
+      "$ph",
+      1.2
+     ],
+     "yaw": "=-pi/2"
+    }
+   }
+  ]
+ }
+}

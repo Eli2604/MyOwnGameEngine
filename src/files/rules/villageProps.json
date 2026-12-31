@@ -1,5 +1,5 @@
 {
-  "_": "FEAT-200 WP-MODELFILES3: the village props' numbers the model works out of a placement's parameters (src/models/villageProp.js propCtx; the props' shapes are their files, props/village/<kind>). fence: its bays, a post about every `bay` m along its length (at least one bay), the rails stretched to them; its file was made `madeLength` m long in `madeBays` bays (the rails' stretch: a bay over madeLength / madeBays).",
+  "_": "FEAT-200 WP-MODELFILES3: the village props' numbers the model works out of a placement's parameters (library/models/villageProp.json: its `kinds` read by `@clamped`, the fence's bays its shape's `derive`; the props' shapes are their files, props/village/<kind>). fence: its bays, a post about every `bay` m along its length (at least one bay), the rails stretched to them; its file was made `madeLength` m long in `madeBays` bays (the rails' stretch: a bay over madeLength / madeBays).",
   "fence": {
     "bay": 1.25,
     "madeLength": 4,
