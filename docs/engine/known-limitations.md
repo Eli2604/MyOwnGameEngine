@@ -1635,16 +1635,28 @@ The field: [A corn field](world/terrain-and-vegetation.md#a-corn-field). Numbers
 
 ## An island group from its place (FEAT-474)
 
-[islands-from-place.md](world/islands-from-place.md), scripts/islandsFromPlace.mjs (WP-GEOISLANDS, stage 1):
+[islands-from-place.md](world/islands-from-place.md), scripts/islandsFromPlace.mjs (WP-GEOISLANDS, stage 1; WP-ISLANDS2, the far land and the sea bed):
 
-- **The sea bed is held to 9.5 m** under the sea (`sea.maxDepth`). The terrain's base is at most 10 m thick, so
-  deeper water is flattened at that depth. Cliffs are cut down to the same depth.
-- **The coast comes from the heights**, not from OSM's coastline. Ground over 0 m is land. Within a focus area, land
-  that OSM covers is raised to 0.6 m, but a coastline drawn finer than the heights' step (zoom 13: about 12 m at 52°)
-  is not followed. Away from the focus areas the coast is the far grid's (100 m).
-- **A far place's far rung is a flat plate** at its land (render/farView.js `farRung`). The far land's hills appear
-  only once the place is built. A far place is 16.2 km across at voxels of 10 m, and is built only when the camera is
-  within `farView.json buildNear` of it.
+- **In a place's voxels the sea bed is held to 9.5 m** under the sea (`sea.maxDepth`), and cliffs are cut down to that
+  depth. The voxels are dense: a metre more of base is about 27 MB in a focus tile (600 × 600 m at 1 m) and ten metres
+  about 200 MB in a far place (16.2 km at 10 m), so the base stays 10 m. The real bed, bounded at `seaBed.maxDepth`
+  (120 m), is drawn round the place you are in (the scene's archipelago field) and gives the sea its colour. Inside a
+  built neighbour the bed is still its 9.5 m voxels, though the sea's colour there comes from the deeper field. Only the
+  focus tiles are shelves (the field eased up to their floor at their edges); at a far place's edge, when that far place
+  is the one you are in, the deep field can show its 10 m voxel floor's side under the water.
+- **The real bed is the far grid's**, resampled at 200 m (coarser for a big region: about 350 m for the Falklands,
+  within 400 000 nodes). Its shape near the shore is bounded by a slope (`seaBed.slope`), not measured, and it is
+  drawn only within `seaBed.extent` (8 km) of the place you are in.
+- **The coast follows OSM's coastline only near it**: within `coast.band` (24 m; a far place 150 m) of the line. Where
+  the heights' coast lies farther from OSM's, a strip between the two keeps the heights' side. The side comes from the
+  line's direction (the land on its left), so a coastline drawn the wrong way round in OSM turns its strip inside out.
+  Lakes' shores are OSM's water polygons, not the coastline. The mock has no coastline (the unit tests use made-up lines).
+- **The far rung's heightfield is made when the scene is written** (`proxy.field`): a terrain edited afterwards in the
+  editor keeps its old far rung until the scene is made again. It has 65 vertices along a far place's side (250 m apart
+  over 16.2 km), so a coast's detail and the roads do not show in it, and its sea bed is the voxels' 9.5 m under a plate
+  of the sea's colour.
+- **The far land's islets outside every place** are drawn by the sea bed's field (its land kept), at its 200 m cell, in
+  the archipelago's colours (sand, grass, rock by height and slope), not the biome's cover.
 - **A focus tile can be tall**: 600 × 600 m at 1 m voxels, as high as its relief plus the 10 m base. A steep focus
   area (Stanley's hills, Viti Levu's slopes) gives tall worlds. Their load time has not been measured.
 - **Big scene files**: each focus tile's layer stores a height for every 2 m cell (about 0.4 MB of text per tile). The

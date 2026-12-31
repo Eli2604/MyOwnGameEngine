@@ -56,9 +56,47 @@ places, [region.md](region.md#seen-from-afar-the-camera-the-load-and-the-frame-f
   in `farView.json groups`, so from a distance each is drawn as its far rung.
 
 The sea's level is the world's 0. A place with sea has its terrain's `sea: true` and `level: 0`, its origin `base` m
-under 0. The sea bed is held to 9.5 m (`sea.maxDepth`) because the terrain's base holds no deeper. A place with no sea
+under 0. In a place's voxels the sea bed is held to 9.5 m (`sea.maxDepth`) because the terrain's base holds no deeper;
+the real bed, deeper, is drawn round the place you are in ([the far land and the sea bed](#the-far-land-and-the-sea-bed-wp-islands2)). A place with no sea
 sits at its lowest ground. Each zone keeps `geo` (its kind, its rectangle in the region's frame, its datum, its
 cell); the scene keeps `scene.geo` (the place, the bounds, the frame's corner, the sources).
+
+## The far land and the sea bed (WP-ISLANDS2)
+
+FEAT-474's later stages (round 516). The detail rises by the rung the place is drawn at:
+
+| Rung | What you see | Its land | Its coast | Its sea bed |
+|---|---|---|---|---|
+| far rung (a place not built: from afar) | a heightfield, one mesh in its cover's colours | the place's heights at `farField.farN` (65) vertices along a far place's longer side, `focusN` (33) along a focus tile's | as its heights have it | the region's real bed round the place you are in; under the far rung a plate of the sea's colour just under the sea |
+| a far place built (within `farView.json buildNear`) | voxels of 10 m, a layer of 100 m | the far grid's heights | OSM's coastline at its 100 m cell | 9.5 m in its voxels |
+| a focus tile (round a town or harbour) | voxels of 1 m, a layer of 2 m, the procedural detail | the zoom-13 heights | OSM's coastline at its 2 m cell | 9.5 m in its voxels, eased into the real bed past its edge |
+
+- **The far rung from the far land's heights** (`geoScene.js farField`, the zone's `proxy.field`; render/farView.js
+  `farRung`, render/proxies.js `fieldMesh`): each place carries its own heightfield, its heights in the place's own frame
+  (decimetres, run-length text), its cover class's colour at each vertex (an index into its palette), and its sea's
+  level. From afar it is drawn instead of the flat plate: the hills of West Falkland, Viti Levu's ridges, at one draw and
+  8 192 triangles a far place (2 048 a focus tile). Where the place has sea a plate of the sea's colour lies
+  `farView.json farRung.fieldSea` (0.3 m) under the sea's level, under the sea drawn round you and, beyond it, as the
+  water.
+- **A sea bed deeper than the terrain's 10 m base** (`geoLand.js seaBedField`, the scene's `archipelago.field`;
+  world/gen/terrain/archipelago.js): the voxels keep their 10 m base (a metre more of base is 27 MB of voxels in a focus
+  tile, ten metres 200 MB in a far place: [limits](../known-limitations.md#an-island-group-from-its-place-feat-474)), and the
+  region's real bed is drawn round the place you are in, out to `seaBed.extent` (8 km), as the island groups of the carrier
+  and Fantasy scenes draw theirs: the sea takes its colour from its depth (clear over the shallows, deep blue over the
+  deep). It is the far grid resampled at `seaBed.cell` (200 m; coarser for a big region, at most `maxCells` nodes). Off
+  the coast it slopes: at most `shore` + `slope` × the distance to land (1 m + 0.35 m a metre), then it is bounded
+  softly: as it is to `knee` (40 m), easing towards `maxDepth` (120 m) and never past it. Land in a place's box sinks
+  `underPlace` (0.5 m) under the sea, because the place draws its own ground there; an islet the layout left out (no place
+  over it) keeps its height and is drawn. Each focus tile with sea is a shelf (`archipelago.zones`): the bed rises to its
+  voxel floor at its edge and slopes away, so no wall shows where the voxels end.
+- **The coast from OSM's coastline, finer than the heights** (`geoLand.js coastSide`, `followCoast`; `geoIslands.json
+  coast`): OSM draws `natural=coastline` with the land on its left. Each node within `coast.band` (24 m) of the line
+  (a far place: 1.5 of its cells) gets its signed distance to it; a node on the land side under the sea is raised to
+  0.4 m + 0.08 × its distance (at most 2.5 m), and one on the sea side over it sinks to 0.4 m + 0.15 × its distance under
+  the sea (not where OSM marks land or a building). The focus tiles follow the line at their 2 m cell, so a cove or a
+  point drawn finer than the zoom-13 heights (about 12 m) shows, and the beaches, cliffs and the cover's distance to the
+  sea follow it. Step 4 counts the nodes it moved (`coastNodes`) and the sea bed's size and deepest point, and checks
+  the bed is bounded.
 
 ## The terrain: real heights with procedural detail
 
@@ -144,10 +182,15 @@ compared with the last run ([the frame rate of a run](movie-scene.md#the-frame-r
 - `scripts/islandsFromPlace.mjs`: the command, the network and cache, the terrain tiles, the library's footprints,
   the steps, the maps' camera, the editor's shots, the movie.
 - `src/world/gen/geo/`: `geoFrame.js` (the frame, tiles, grids, noise, polygons and lines), `geoOsm.js` (the queries
-  and features), `geoLand.js` (the layout, heights, detail, cover and layers), `geoBuilt.js` (towns, streets, ports,
-  boat routes), `geoScene.js` (the scene), `geoMap.js` (the maps).
+  and features), `geoLand.js` (the layout, heights, detail, cover and layers; the coast from OSM's coastline and the
+  region's sea bed), `geoBuilt.js` (towns, streets, ports, boat routes), `geoScene.js` (the scene; each place's far
+  rung field and the scene's archipelago), `geoMap.js` (the maps).
+- `src/world/gen/terrain/archipelago.js` (`spec.field`: the floor from a real field), `src/render/farView.js` (`farField`,
+  the far rung with its field), `src/render/proxies.js` (`fieldMesh`).
 - `src/files/rules/geoIslands.json`: every number.
 - `test/geoIslands.test.js`: the mock end to end, plus the frame, presets, queries, cover rules, houses and layout.
+- `test/geoIslands2.test.js` (WP-ISLANDS2, made-up fixtures): the coast's side and the heights following it, the bed's
+  bound, the region's sea bed field and the archipelago's floor from it, the far rung's heightfield and its mesh.
 
 ## Limits
 

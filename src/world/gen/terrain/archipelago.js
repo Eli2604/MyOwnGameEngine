@@ -18,11 +18,28 @@
  *    tools/authoring/landMaps.mjs; FEAT-205 (c), FEAT-488);
  *  - patches (spec.patches: [{ box, margin, height(x, z) }], the Port city's baked coast places as edited:
  *    src/world/gen/port/coastBake.js coastArchSpec; WP-PORTROUTES): a land's height inside a patch's box its own
- *    (where it has ground; null: the land's), past its edge the box's edge ground eased into the land over its margin.
+ *    (where it has ground; null: the land's), past its edge the box's edge ground eased into the land over its margin;
+ *  - a field (spec.field: { x0, z0, cell, nx, nz, h: run-length text of decimetres over the sea }, an island group made
+ *    from its place on Earth: its real sea bed and land, src/world/gen/geo/geoLand.js seaBedField; WP-ISLANDS2): the
+ *    floor from it instead of the made-up deep floor (bilinear; past its edge its edge's), the rest laid over it as ever.
  *
  * makeArchipelago(spec) → { heightAt(x, z), extent }.
  */
 import { landMap } from '../../../files/landMaps.js';
+import { decodeRle } from './terrainLayer.js';
+
+/** A field's height (m over the sea) at (x, z): bilinear between its nodes, held to its edge past it. */
+export function fieldHeight(F) {
+  const n = F.nx * F.nz;
+  const h = decodeRle(F.h, n, Int32Array);
+  return (x, z) => {
+    const fx = Math.max(0, Math.min(F.nx - 1, (x - F.x0) / F.cell)), fz = Math.max(0, Math.min(F.nz - 1, (z - F.z0) / F.cell));
+    const i = Math.min(F.nx - 2, Math.floor(fx)), k = Math.min(F.nz - 2, Math.floor(fz));
+    const tx = fx - i, tz = fz - k, c = i + F.nx * k;
+    const top = h[c] + (h[c + 1] - h[c]) * tx, bot = h[c + F.nx] + (h[c + F.nx + 1] - h[c + F.nx]) * tx;
+    return (top + (bot - top) * tz) / 10;
+  };
+}
 
 export function makeArchipelago(spec) {
   const islands = spec.islands ?? [];
@@ -59,6 +76,7 @@ export function makeArchipelago(spec) {
     return s;
   };
 
+  const field = spec.field?.nx >= 2 && spec.field?.nz >= 2 ? fieldHeight(spec.field) : null;
   const lands = (spec.lands ?? []).map((n) => landMap(n)?.height).filter(Boolean);
   const patches = spec.patches ?? [];
   /** A land's height with the patches over it: inside one its own; within a margin of one's edge eased from it. */
@@ -77,8 +95,8 @@ export function makeArchipelago(spec) {
     return hp + (y0 - hp) * t * t * (3 - 2 * t);
   };
   function heightAt(x, z) {
-    // the deep floor: ridges and troughs
-    let y = -62 - 22 * fbm(x / 700, z / 700, 3) + 14 * Math.abs(noise(x / 400 + 3, z / 400) - 0.5);
+    // the deep floor: ridges and troughs (a real one: its field)
+    let y = field ? field(x, z) : -62 - 22 * fbm(x / 700, z / 700, 3) + 14 * Math.abs(noise(x / 400 + 3, z / 400) - 0.5);
     for (const I of islands) {
       const dx = x - I.c[0];
       const dz = z - I.c[1];

@@ -144,6 +144,11 @@ test('the --mock run end to end: every step passes, the scene is an ordinary reg
     const seaZone = Z.find((z) => z.geo.kind === 'focus' && z.objects[0].params.sea);
     const SF = terrainField(seaZone.objects[0].params, 2);
     assert.ok(SF.fluid.some((v) => Number.isFinite(v)), 'the sea in a focus place by the coast');
+    // (WP-ISLANDS2: each place's far rung a heightfield; the region's sea bed, deeper than the base, round the places)
+    for (const z of Z) assert.ok(z.proxy.field?.nx >= 2 && z.proxy.field.palette.length >= 1, `${z.name}: its far rung's field`);
+    const A = sc.archipelago;
+    assert.ok(A?.field?.nx >= 2 && A.field.h, 'the scene\'s sea bed field');
+    assert.ok(A.zones.length >= 1 && A.zones.every((q) => q.box[2] > q.box[0] && q.floor < 0), 'the focus tiles with sea as shelves');
     void F;
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

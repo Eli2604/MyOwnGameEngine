@@ -710,20 +710,22 @@ export async function runPipeline(o = {}, deps = {}) {
   });
   for (const P of places) (P.biomeRules = BR), (P.objects = []);
   run.places = places;
+  // (the region's sea bed deeper than the places' voxel base, drawn round the place you are in: WP-ISLANDS2)
+  run.seaBed = GL.seaBedField(far, FD.land, places.map((P) => P.rect), [run.frame.bounds[0], run.frame.bounds[1]], R);
   run.land = landSampler(places, far);
-  const tot = { cliffs: 0, beaches: 0, outcrops: 0, ridged: 0, lakes: 0 };
+  const tot = { cliffs: 0, beaches: 0, outcrops: 0, ridged: 0, lakes: 0, coast: 0 };
   const classesUsed = new Set();
   let maxOver = 0;
   for (const P of places) {
-    for (const k of ['cliffs', 'beaches', 'outcrops', 'ridged']) tot[k] += P.stats[k] ?? 0;
+    for (const k of ['cliffs', 'beaches', 'outcrops', 'ridged', 'coast']) tot[k] += P.stats[k] ?? 0;
     tot.lakes += P.areas.length;
     for (const k of Object.keys(P.stats.classes)) classesUsed.add(k);
     maxOver = Math.max(maxOver, P.stats.maxH - hmax);
   }
   run.terrainTotals = tot;
   const badLayer = places.filter((P) => P.D.dh.length !== P.D.nx * P.D.nz || P.D.nx * P.D.cell !== GF.r2(P.rect[2] - P.rect[0]) || P.D.dh.some((v) => v < -P.base));
-  done(stepOf('terrain', 'The terrain made: real heights, procedural detail, the cover', { focusTiles: lay.focusTiles.length, farPlaces: lay.farRects.length, cells: places.reduce((s, P) => s + P.stats.cells, 0), cliffs: tot.cliffs, beaches: tot.beaches, outcrops: tot.outcrops, ridged: tot.ridged, lakes: tot.lakes, classes: [...classesUsed].join(' ') },
-    [check('places laid out', lay.focusTiles.length > 0, lay.focusTiles.length, '>= 1 focus tile'), check('every layer whole and over the base', !badLayer.length, badLayer.map((P) => P.key).slice(0, 5), 'none short or under the base'), check('the detail kept to the real hills', maxOver <= R.detail.maxAbs + 0.5, GF.r2(maxOver), `<= ${R.detail.maxAbs} m over the highest real ground`), check('the cover painted', classesUsed.size >= 2, classesUsed.size, '>= 2 classes')]), Date.now() - t, () => maps.terrainStill());
+  done(stepOf('terrain', 'The terrain made: real heights, procedural detail, the cover', { focusTiles: lay.focusTiles.length, farPlaces: lay.farRects.length, cells: places.reduce((s, P) => s + P.stats.cells, 0), cliffs: tot.cliffs, beaches: tot.beaches, outcrops: tot.outcrops, ridged: tot.ridged, lakes: tot.lakes, coastNodes: tot.coast, seaBed: `${run.seaBed.nx} × ${run.seaBed.nz} at ${run.seaBed.cell} m, deepest ${run.seaBed.deepest} m`, classes: [...classesUsed].join(' ') },
+    [check('places laid out', lay.focusTiles.length > 0, lay.focusTiles.length, '>= 1 focus tile'), check('every layer whole and over the base', !badLayer.length, badLayer.map((P) => P.key).slice(0, 5), 'none short or under the base'), check('the detail kept to the real hills', maxOver <= R.detail.maxAbs + 0.5, GF.r2(maxOver), `<= ${R.detail.maxAbs} m over the highest real ground`), check('the cover painted', classesUsed.size >= 2, classesUsed.size, '>= 2 classes'), check('the sea bed bounded', run.seaBed.deepest <= R.seaBed.maxDepth, run.seaBed.deepest, `<= ${R.seaBed.maxDepth} m`)]), Date.now() - t, () => maps.terrainStill());
 
   // 5. the towns: houses from the footprints (filled where a place has none), the streets
   t = Date.now();
