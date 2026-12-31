@@ -4087,4 +4087,14 @@ export const CHECKS = {
         'An old heavy man in the period outfit (shirt, waistcoat, breeches) close up: the collar round his neck, not sunk into it.'],
       answer: 'Are the old hands right (shaped, nails pale), the crusaders\' armour fitted, the collar round the neck?', state: 'waiting' },
   ],
+  // ---- close combat's marks on the face (WP-FACEMARKS, round 436)
+  'FEAT-476': [
+    { wp: 'WP-FACEMARKS', title: 'A nosebleed, a split lip and a black eye close up, healing by their age; set by close combat', link: '/human.html?faceMarks=nosebleed:L:0.01,splitLip:R:0.002,blackEye:L:0.05&dist=0.45',
+      steps: ['Open `/human.html?faceMarks=nosebleed:L:0.01,splitLip:R:0.002,blackEye:L:0.05&dist=0.45` (WebGL2, then WebGPU by the corner\'s switch): blood from his left nostril over the upper lip and down the chin, running, a drop now and then; a small wet red cut on the right of his lower lip with blood at the corner of the mouth and the lip a little swollen; round his left eye a dark red-purple bruise, the lids puffy, the eye partly shut.',
+        'Change the ages: `blackEye:L:0.3` purple and less swollen, `blackEye:L:0.7` yellow-green, the eye open; `nosebleed:L:0.25` the blood dried dark and still; `nosebleed:L:0.8` faint; `splitLip:R:0.3` the cut closing to a line, no blood.',
+        'Step back (`&dist=6`): nothing of them at a distance.',
+        'In the Rig (`/?mode=rig`), Agent tab › Looks › 🩹 Skin: switch on Nosebleed, Split lip and Black eye; set each side, how bad, and move its age slider to see it heal.',
+        'In a fight (the showcase\'s fight pair, or hand-to-hand in a scene), walk close to a man who took punches to the face: one of the marks on him.'],
+      answer: 'Do the three marks read as a nosebleed, a split lip and a black eye close up? Are the colours, the swelling and the shut lid right, and the times they take to heal (a nosebleed an hour and a half, a split lip four days, a black eye ten)? Do they come too often or too seldom in a fight?', state: 'waiting' },
+  ],
 };

@@ -173,6 +173,12 @@
               sim/bodyDesign.js setAge; with &body: the tendons by his leanness), a wound in the scars' slots at a zone of
               operator/rig.js BRUISE_AT (head, torso, armL, armR, legL, legR; fresh 1 open and wet red .. 0 the scar's pale
               line), bruises there (age 0 fresh .. 1 yellowed): to compare the WebGPU path's marks with WebGL's
+  &faceMarks=<kind>[:L|R][:age][:sev],…   (FEAT-476, WP-FACEMARKS) close combat's marks on his face (src/files/rules/faceMarks.json):
+              nosebleed, splitLip, blackEye; his left (L, the default) or right; age 0 just hit .. 1 healed (a nosebleed flows
+              till about 0.09, dries by 0.17, fades from 0.35; a split lip's blood gone by 0.03, the cut closed by 0.5; a black
+              eye red-purple, purple by 0.35, yellow-green after 0.45, swollen most from 0.002 to 0.1); sev 0..1 (1 the default).
+              Drawn up close only: the black eye and the cut in the skin's slots, the blood on his trace map (made for it
+              here), the swelling on his own moving head, the lid shut partly; faceLab.faceMarks(list | text) live
   &vocal=<shout|scream|pain|grunt|cough|pant|laugh|cry|whistle>[&spell=0]   (WP-FACELIFE) a vocal sound in his voice played
               through WebAudio and tapped (audio/voiceTap.js): his mouth by its loudness and bands, blended with the
               sound's spelling (&spell=0: the sound alone); faceLab.vocal(kind, { spell }), faceLab.hearFile(url[, text]) a
@@ -223,6 +229,9 @@ import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { loadSailorAssets, loadOperatorAssets, OperatorFigure, BRUISE_AT } from './src/operator/rig.js';
 import { HIT_MARKS } from './src/sim/hitMarks.js';
 import { onSkin } from './src/operator/hitMarksFig.js';
+import { faceMarksOn, faceMarksBleed } from './src/operator/faceMarksFig.js';
+import { parseFaceMarks, normalizeFaceMarks } from './src/sim/faceMarks.js';
+import { attachTraces, stepTraces } from './src/operator/traceFig.js';
 import { stripKit } from './src/render/bareFigure.js';
 import { faceView } from './src/operator/faceAnim.js';
 import { clayUniform } from './src/operator/shader.js';
@@ -447,6 +456,20 @@ lab.sight = (v) => {
   return s;
 };
 if (qs.has('sight')) lab.sight(num('sight', 1));
+/**
+ * (FEAT-476, WP-FACEMARKS) Every figure's marks of close combat on his face: his looks' faceMarks [{ kind, side, sev, age }]
+ * or the link's text ('nosebleed:L:0.02,blackEye:R:0.1'); null none. A trace map made for the blood (stepped in tick). → the
+ * marks as kept.
+ */
+lab.faceMarks = (v) => {
+  const list = typeof v === 'string' ? parseFaceMarks(v) : normalizeFaceMarks(v);
+  lab.figs.forEach((f) => {
+    f.setLooks({ ...(f.looks ?? {}), faceMarks: list ?? undefined });
+    if (faceMarksBleed(f.faceMarks) && !f.traces) attachTraces(f, { N: 128 });
+  });
+  return list;
+};
+if (qs.has('faceMarks')) lab.faceMarks(qs.get('faceMarks'));
 // (WP-ANATOMY: the anatomy view, src/ui/anatomyPanel.js: the Anatomy group in the controls; &anatomy=skeleton|muscles|both,
 // &xray=0..1 for shots: its parts read before the first frame)
 // (WP-ANATOMY2: its Frame list frames a region of him, his whole body head included for any height: anatFrame, below)
@@ -1958,6 +1981,8 @@ function tick() {
   if (wetNow.v > 0) (dryWet(dt), frames % 15 === 0 && (wetI.value = wetNow.v));
   bodyWet.step(dt, innerHeight / (2 * Math.tan((camera.fov * Math.PI) / 360)));
   for (const f of lab.figs) f.mh?.update();
+  // (FEAT-476: his face's marks' blood on his trace map, the nosebleed's drops, the map stepped and uploaded)
+  for (const f of lab.figs) if (f.traces && (f.faceMarks || f.faceBloodOn)) (faceMarksOn(f, f.faceMarks ?? [], clock.getElapsed()), stepTraces(f, dt));
   headCloth.update(dt);
   creature.update(performance.now() / 1000, dt, camera.position);
   frame();

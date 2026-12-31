@@ -6,6 +6,27 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## People
 
+- **Marks on the face** (FEAT-476, WP-FACEMARKS; [marks on the face](people/weather-and-harm.md#marks-on-the-face)):
+  - No move is an elbow or a head butt yet: the rules' `elbow` and `headButt` spots are used by a move named with them
+    (none in ai/melee.js, ai/closeCombat.js or ai/martialArts.js today).
+  - Where on the face a blow lands is drawn from the move's shares, not from where the fist met the head.
+  - A fall on the face is told by his being held face down or flung the way he faces (sim/flung.js `faceFirst`), not by
+    the ragdoll head's own turn.
+  - You, the player, get none (first person).
+  - The black eye and the split lip share the skin's four scar slots with wounds, scars and bruises. With more than
+    four, the newest wounds come first, then the face's marks, and the zone bruises last.
+  - Far away there is nothing: no tint in the weather masks for the face's blood, and no slots past `lod.slots`.
+  - The blood needs his trace map (the near figures', render/traceFx.js). In the Rig only the selected figure's map is
+    made and stepped.
+  - The swelling is on his own moving head only. The near rung's shared still head and the far meshes have none. The
+    skin-as-cloth (FEAT-377) steps over the swollen shape as it is.
+  - The split lip's cut and the black eye's bruise use the skin's scar colours. Whether the ICT head's lip paint lies
+    over the cut is to be seen in the lead's shot.
+  - Repainting the blood at a new stage fades all the blood within a little over a centimetre of the points painted
+    before, including a hit mark's blood that lies there.
+  - The leaning-forward drip rate comes from his head bone's tilt. The trace map's runs go down the face's chart, not
+    down the world as his head is turned.
+
 - **A sneeze in the game is heard unplaced** (WP-TONGUESNEEZE, FEAT-457; FEAT-468 WP-PEOPLEREAL): its sound (audio/voice.js
   `sneeze`, its own) is a cue on the face (`FaceAnim.takeCue`), which plays only where his face is alive (near the
   camera); render/enemies.js plays it in his voice as loud as his distance lets a voice be (audio/radio.js `playVocal`,

@@ -99,6 +99,9 @@ import { sightOf, eyeLookOf, yearsOfLooks } from '../sim/eyeSight.js';
 import { NECK_TURN, clampTurn, splitTurn, lookSplit, lookMaxOf, turnEuler, turnOf, neckShadeOf } from '../sim/neckTurn.js';
 import { shapeValues, headShapeUniforms } from '../sim/headShape.js';
 import { NeckBend } from './neckBend.js';
+// (FEAT-476: close combat's marks on his face drawn up close: the skin's slots, his own head's swelling, the lids)
+import { faceMarkSlots, faceMarkLids, faceSwellStep } from './faceMarksFig.js';
+import { FACE_MARKS, faceMarksOf } from '../sim/faceMarks.js';
 import { figureSkinCloth } from './headClothFig.js';
 import { teethSetReady, loadTeethSet, teethSet } from '../models/teethSet.js';
 import { teethUniforms, TEETH_SHOW, TONGUE_TE, TC as TEETH_TC } from './faceTeeth.js';
@@ -7675,6 +7678,8 @@ export class OperatorFigure {
     // (WP-CROWDHAIR: the crowd's face and body hair cut to his class at the tier: sim/crowdHair.js, render/quality.js crowdHair)
     L = crowdHairLooks(L, LIVE.crowdHair);
     if (L && Number.isFinite(L.freckles)) this.face?.setLife({ freckles: L.freckles });
+    // (FEAT-476: his looks' marks of close combat, by their ages: sim/faceMarks.js; an agent's own over them by setLife)
+    if (L?.faceMarks || this.faceMarksLooks) this.setFaceMarks(faceMarksOf((this.faceMarksLooks = { looks: L }), 0));
     for (const o of this.looksParts ?? []) o.parent?.remove(o);
     this.looksParts = [];
     const U = this.mat?.userData ?? {};
@@ -8806,6 +8811,9 @@ export class OperatorFigure {
       const I = this.ictHead;
       if (!I.neckBend) (I.neckBend = new NeckBend(I)), (I.neckVals = shapeValues(this.faceNow, this.faceCtxNow));
       I.neckBend.set(this.headTurnNow(), I.neckVals);
+      // (FEAT-476: his marks' swelling, the black eye's puffy lids, the split lip's, the nose's: his own copy only,
+      // operator/faceMarksFig.js; the near rung's shared still copy and the far meshes none)
+      if (this.faceMarks || I.swell) faceSwellStep(this);
     }
     // (WP-FACEFOLDS, FEAT-463 stage 2: the wrinkles deepened by the face's action units, each side its own: his own ICT head's
     // shapes as mixed at the close rung, the pose at the near rung's still copy, none past face.json wrinkles.folds.rung (only the
@@ -8953,6 +8961,23 @@ export class OperatorFigure {
     if (s.tired != null) this.eyeTired = s.tired;
     if (s.cryRed != null) this.eyeCryRed = s.cryRed;
     if (s.bruises) this.bruises = s.bruises;
+    if (s.faceMarks) this.setFaceMarks(s.faceMarks);
+    return this;
+  }
+  /**
+   * (FEAT-476) His marks of close combat now (sim/faceMarks.js faceMarksOf: a nosebleed, a split lip, a black eye): the black
+   * eye's lid shut by its swelling at once; the skin's slots at his next ladder step (showBruises), his own head's swelling
+   * at the close rung (updateFace: operator/faceMarksFig.js faceSwellStep), the blood on his trace map (faceMarksOn: the
+   * game's render/bodyWeatherFx.js, the Rig's stage, human.html).
+   */
+  setFaceMarks(list) {
+    const L = list ?? [];
+    const key = L.map((m) => m.kind + m.side + (+m.sev).toFixed(2) + ':' + (+m.age).toFixed(4)).join(',');
+    if (key === this.faceMarksKey) return this;
+    this.faceMarksKey = key;
+    this.faceMarks = L.length ? L : null;
+    const [l, r] = faceMarkLids(L);
+    this.face?.setSwellLids(l, r);
     return this;
   }
   /**
@@ -8970,7 +8995,11 @@ export class OperatorFigure {
       S[3] = A.skin >= 2 ? g : 0;
       this.goose = S[3];
     }
-    if (this.bruises !== this.bruisesShown || this.woundSlots !== this.woundsShown || (S && this.bruiseSlots && S[0] !== this.bruiseSlots)) this.showBruises();
+    // (FEAT-476: his face's marks in the slots at rungs ≤ faceMarks.json lod.slots: shown again as he crosses it)
+    // (and again when his head at rest is another: the marks snapped to his face as it is, operator/faceMarksFig.js snapHead)
+    const fmNear = !!this.faceMarks && (this.rung ?? 0) <= FACE_MARKS.lod.slots;
+    const fmRest = fmNear ? this.ictHead?.rest ?? this.ictNear ?? null : null;
+    if (this.bruises !== this.bruisesShown || this.woundSlots !== this.woundsShown || this.faceMarks !== this.faceMarksShown || fmNear !== this.faceMarksNear || fmRest !== (this.faceMarksRest ?? null) || (S && this.bruiseSlots && S[0] !== this.bruiseSlots)) this.showBruises();
     const jk = this.looks?.jewellery ?? null;
     // (FEAT-368: the head jewellery's points snapped to his head at rest: again when his head's shape changes)
     if (jk !== this.jewelKey || (jk && this.jewelHead().H !== (this.jewelHeadNow?.H ?? undefined))) this.setJewellery(jk);
@@ -8994,6 +9023,12 @@ export class OperatorFigure {
     if (this.scarsDisplaced) (this.scarsDisplaced = false), bodyScarsOn(this);
     this.bruisesShown = this.bruises;
     this.woundsShown = this.woundSlots;
+    // (FEAT-476: his face's marks after his wounds, as they are: a split lip a wound, a black eye a bruise round the eye
+    // socket, operator/faceMarksFig.js; past lod.slots none)
+    this.faceMarksShown = this.faceMarks;
+    this.faceMarksNear = !!this.faceMarks && (this.rung ?? 0) <= FACE_MARKS.lod.slots;
+    this.faceMarksRest = this.faceMarksNear ? this.ictHead?.rest ?? this.ictNear ?? null : null;
+    const FM = this.faceMarksNear ? faceMarkSlots(this, this.faceMarks) : [];
     const U = this.mat?.userData;
     if (!U?.uScA) return;
     const a = U.uScA.value, b = U.uScB.value, S = U.uSkM.value;
@@ -9003,8 +9038,11 @@ export class OperatorFigure {
     else while (n < 4 && a[n * 4 + 3] > 0 && !(b[n * 4 + 3] > 0)) n++;
     const nw = Math.min(4, this.woundSlots?.length ?? 0);
     if (n > 4 - nw) (n = 4 - nw), (this.scarsDisplaced = true);
+    // (FEAT-476: his face's marks take the scars' slots as his wounds do, after them)
+    const nf = Math.min(4 - nw, FM.length);
+    if (n > 4 - nw - nf) (n = 4 - nw - nf), (this.scarsDisplaced = true);
     for (let i = n; i < 4; i++) a.fill(0, i * 4, i * 4 + 4), b.fill(0, i * 4, i * 4 + 4);
-    for (const W of (this.woundSlots ?? []).slice(0, 4 - n)) {
+    for (const W of [...(this.woundSlots ?? []), ...FM].slice(0, 4 - n)) {
       a.set(W[0], n * 4);
       b.set(W[1], n * 4);
       n++;
