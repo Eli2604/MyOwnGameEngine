@@ -1,0 +1,72 @@
+{
+  "_": "The 40 m ferry with people on its decks, its voxels and its look-out (FEAT-250, WP-FERRY2; src/world/transport/routes/ferryPlan.js, ferryPeople.js, ferryVoxels.js, ferryAvoid.js; docs/engine/world/transport.md). All in its hull's frame: x forward from amidships, y up from the keel, z to port (m).",
+  "plan": {
+    "_": "Its decks as drawn (tools/authoring/makeTransitFiles.mjs, ships/ships/ferry: the main deck 3.4 m over the keel, the main saloon on it, the upper saloon on the saloon's roof, the wheelhouse on top). decks: each deck's top (y) and its floors ([x0, z0, x1, z1]: what is walked on). blocks: what stands on them ([[x0, y0, z0], [x1, y1, z1]]); shell: its walls and roof as voxels, windows: the band of its walls [y0, y1] that is glass; walk: false, not in the walk body (inside it: nobody walks there). rails: [deck, x0, z0, x1, z1] round the open decks, the rig's deck.rail high (transit.rig.json). stairs: from one deck's floor up to the next along z, its band x [x0, x1] from z0, steps of an even rise; landing: its platform at the top ([x0, z0, x1, z1] at the upper deck's level) and where you step off it onto the upper deck (at). benches: [deck, x0, z0, x1, z1] and the way their seats face (face: [x, z]). doors: where the saloons' people come out onto the open decks and go back in. lines: where the deckhands stand at a berth (the bow's and the stern's lines). hull: the hull's sections for its voxels (sections: [y, half breadth] from the keel up, as far forward as bow; forward of it narrowing to stem m at the stem).",
+    "decks": {
+      "main": { "y": 3.4, "floors": [[-20, -5, 11, 5], [11, -3.4, 14, 3.4]] },
+      "upper": { "y": 5.9, "floors": [[-16, -4.4, 10, 4.4]] }
+    },
+    "blocks": [
+      { "name": "main saloon", "box": [[-16, 3.4, -4.4], [10, 5.9, 4.4]], "shell": true, "windows": [4.3, 5.3] },
+      { "name": "upper saloon", "box": [[-11, 5.9, -3.6], [6, 8.1, 3.6]], "shell": true, "windows": [6.6, 7.5] },
+      { "name": "wheelhouse", "box": [[2, 8.1, -2.4], [6, 10, 2.4]], "shell": true, "windows": [8.9, 9.7] },
+      { "name": "funnel", "box": [[-9.85, 8.1, -0.85], [-8.15, 10.8, 0.85]], "shell": true },
+      { "name": "liferaft", "box": [[-6.6, 5.9, 3.8], [-5.4, 6.65, 4.4]] },
+      { "name": "liferaft", "box": [[-0.6, 5.9, 3.8], [0.6, 6.65, 4.4]] },
+      { "name": "liferaft", "box": [[-6.6, 5.9, -4.4], [-5.4, 6.65, -3.8]] },
+      { "name": "liferaft", "box": [[-0.6, 5.9, -4.4], [0.6, 6.65, -3.8]] },
+      { "name": "bow ramp", "box": [[10.5, 3.4, -1.8], [10.8, 5.0, 1.8]] }
+    ],
+    "rails": [
+      ["main", -20, -5, -19.88, 5],
+      ["main", -20, 4.88, -16, 5],
+      ["main", -20, -5, -16, -4.88],
+      ["main", 10, 4.88, 11, 5],
+      ["main", 10, -5, 11, -4.88],
+      ["main", 11, 3.28, 14, 3.4],
+      ["main", 11, -3.4, 14, -3.28],
+      ["main", 13.88, -3.4, 14, 3.4],
+      ["upper", -16, -4.4, -15.88, 3.5],
+      ["upper", -16, 4.28, 10, 4.4],
+      ["upper", -16, -4.4, 10, -4.28],
+      ["upper", 9.88, -4.4, 10, 4.4]
+    ],
+    "stairs": [
+      { "from": "main", "to": "upper", "x": [-17.3, -16], "z0": 0, "steps": 10, "tread": 0.36, "landing": { "box": [-17.3, 3.6, -16, 4.4], "at": [-15.45, 3.9] } }
+    ],
+    "benches": [
+      { "deck": "main", "box": [-19.88, -4.2, -19.38, -1], "face": [1, 0] },
+      { "deck": "main", "box": [-19.88, 1, -19.38, 4.2], "face": [1, 0] },
+      { "deck": "upper", "box": [-11.5, -3.2, -11, -0.6], "face": [-1, 0] },
+      { "deck": "upper", "box": [-11.5, 0.6, -11, 3.2], "face": [-1, 0] },
+      { "deck": "upper", "box": [-15.2, -4.28, -12.6, -3.78], "face": [0, 1] }
+    ],
+    "doors": [
+      { "deck": "main", "at": [-16.4, -2.6] },
+      { "deck": "upper", "at": [-11.4, 0] },
+      { "deck": "main", "at": [10.4, 3.4] }
+    ],
+    "lines": [
+      { "deck": "main", "at": [13.2, 0] },
+      { "deck": "main", "at": [-18.6, -4.45] }
+    ],
+    "hull": { "sections": [[0, 3.4], [1.8, 4.55], [3.4, 5]], "bow": 11, "stem": 0.3 },
+    "start": [-18, 0]
+  },
+  "bench": { "_": "A bench's seat this high (m); a sitter's feet this far out from its front (m); its seats this far apart along it (m).", "seat": 0.45, "out": 0.05, "pitch": 0.62 },
+  "nav": { "_": "Its deck nav: a person's body this far from what stands on the deck or its edge at least (m); its points about this far apart across a deck (m), a column of them every cell m along it; a point by a rail within rail m of it (where one stands looking out over the side).", "margin": 0.35, "cell": 0.9, "rail": 0.75 },
+  "people": {
+    "_": "Who is out on its decks. passengers: of its riders (the service's) this share out on the open decks, at least least and at most most, their kind (the outfit they are dressed in: civilian, as the city's people) and what they do (shares of sitting on a bench, standing at a rail, strolling); how long they keep at each (s, [least, most]); their walking speed (m/s). crew: the deckhands (their kind, how many), walking their rounds under way, at the lines at a berth. cloth: the passengers' clothes' colours (one each); crewCloth: the crew's (a uniform's navy); looks: their skins and hair, one of each by turns.",
+    "passengers": { "kind": "civilian", "share": 0.3, "least": 6, "most": 30, "acts": { "sit": 0.45, "stand": 0.3, "walk": 0.25 } },
+    "crew": { "kind": "civilian", "n": 2 },
+    "keep": { "sit": [40, 160], "stand": [20, 80], "walk": [2, 6], "pause": [3, 10], "round": [4, 12] },
+    "speed": [0.95, 1.35],
+    "cloth": [[0.2, 0.24, 0.36], [0.45, 0.12, 0.12], [0.32, 0.32, 0.3], [0.15, 0.3, 0.2], [0.55, 0.45, 0.3], [0.12, 0.12, 0.14], [0.6, 0.6, 0.62], [0.25, 0.35, 0.55], [0.5, 0.3, 0.4], [0.4, 0.42, 0.2]],
+    "crewCloth": [0.12, 0.16, 0.3],
+    "looks": { "skin": ["light", "medium", "tan", "dark"], "hair": ["short", "long", "ponytail", "short", "beard", "none"] }
+  },
+  "feel": { "_": "How much of the ferry's roll and pitch a figure takes (its frame tilted with the deck by this share): seated all of it, standing and walking less (they keep upright on their feet).", "sit": 1, "stand": 0.3 },
+  "lod": { "_": "By distance from the eye (the camera, else you): within far m its people are people of the world (world.enemies: drawn by render/enemies.js, full figures near, the far crowd's stand-ins past its reach), at most most of them a ferry, the nearest; within tilt m their figures tilted with its deck (feel); farther, nobody drawn. Looked at again every every s.", "far": 260, "most": 28, "tilt": 70, "every": 0.25 },
+  "voxels": { "_": "Its hull, decks, saloons and benches as voxels of the world (they burn, are shot through, the sea comes in where its hull is holed: sim/buoyancy.js, sim/movingBody.js) while it is within near m of the eye (the camera, else you), off again past near + hysteresis m (what burnt or was shot away kept, gone again when they come back). Their owner numbers down from owner, one a ferry. Their materials: hull, deck (its open decks' and its saloons' floors: seasoned timber, wood), house (the saloons' walls and roofs), glass (their windows), bench.", "near": 180, "hysteresis": 40, "owner": 31000, "hull": "steel", "deck": "wood", "house": "steel", "glass": "glass", "bench": "wood" },
+  "avoid": { "_": "Two ferries under way see each other (the collision regulations' give way): another whose closest approach within horizon s comes nearer than clear m is a danger; crossing with it on her starboard side (out to abaft the beam: within crossing degrees of the bow) she gives way, head on (within headOn degrees each way) both do, overtaking her the one astern does: turning to starboard by turn degrees off her mark and at slow of her speed till they are past and opening, or the danger is gone by keep of clear; the stand-on one keeps her course and speed unless within close m (then she turns to starboard too). Not near a berth (within berth m of hers: lying alongside, coming in or leaving).", "horizon": 180, "clear": 70, "crossing": 112.5, "headOn": 12, "turn": 30, "slow": 0.7, "keep": 1.3, "close": 70, "berth": 60 }
+}
