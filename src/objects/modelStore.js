@@ -14,7 +14,8 @@
  * and not kept here, they are fetched from it, kept (so asked once per browser), and requests for the
  * same files at the same time share one fetch.
  */
-import { normalizeEntry, registerEntries, unregisterEntry, libraryToJson, libraryFromJson } from './modelLibrary.js';
+import { normalizeEntry, registerEntries, unregisterEntry, libraryToJson, libraryFromJson, getEntry } from './modelLibrary.js';
+import { fetchedSource } from './projectLibrary.js';
 import { parseModel, entryFromModel, computeShape, meshParts } from '../models/meshTools.js';
 import { openDb } from '../ui/store.js';
 import { glbEngineExtras } from './glb.js';
@@ -60,6 +61,8 @@ export class ModelStore {
   constructor(backend = memoryBackend()) {
     this.db = backend;
     this.remote = null;
+    // (the files of the entries read ahead of the library for a scene: projectLibrary.js fetchedSource, WP-PARKS3)
+    this.early = fetchedSource;
     this.fetching = new Map();
   }
   /** Where files not kept here come from: { has(id), files(id, names) → Promise<[{ name, data }]> } (null: nowhere). */
@@ -142,7 +145,10 @@ export class ModelStore {
    */
   async files(id0) {
     const id = (await this.db.get('entries', id0)) || resolveObjectId(id0) === id0 ? id0 : resolveObjectId(id0);
-    const e = await this.db.get('entries', id);
+    // (an entry not kept here but known to the world, read ahead of the library for a scene (objects/sceneEntries.js,
+    // projectLibrary.js fetchEntries): its files by the registry's entry, from where it was read (fetchedSource) until the
+    // project's source is set; else none, and the Port city's park shrubs and flower beds stood as bare voxels, WP-PARKS3)
+    const e = (await this.db.get('entries', id)) ?? getEntry(id);
     const got = new Map();
     const missing = [];
     for (const f of e?.files ?? []) {
@@ -150,17 +156,18 @@ export class ModelStore {
       if (data) got.set(f.name, await u8(data));
       else missing.push(f.name);
     }
-    if (missing.length && this.remote?.has(id)) for (const f of await this.fetchFiles(id, missing)) got.set(f.name, f.data);
+    const src = this.remote?.has(id) ? this.remote : this.early?.has(id) ? this.early : null;
+    if (missing.length && src) for (const f of await this.fetchFiles(id, missing, src)) got.set(f.name, f.data);
     return (e?.files ?? []).filter((f) => got.has(f.name)).map((f) => ({ name: f.name, data: got.get(f.name) }));
   }
   /** Files of an entry fetched from the remote source and kept; the same request at the same time shared. → [{ name, data }] ([] when it fails: said). */
-  fetchFiles(id, names) {
+  fetchFiles(id, names, src = this.remote) {
     const key = `${id}\n${names.join('\n')}`;
     if (!this.fetching.has(key)) {
       const p = (async () => {
         let files;
         try {
-          files = await this.remote.files(id, names);
+          files = await src.files(id, names);
         } catch (err) {
           console.warn(`the files of ${id} could not be fetched`, err);
           return [];

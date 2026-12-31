@@ -575,5 +575,7 @@
     "when": "kit"
    }
   ]
- }
+ },
+ "thumbFile": "thumb.webp",
+ "thumbRev": 1
 }

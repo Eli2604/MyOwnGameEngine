@@ -52,7 +52,8 @@
  *   settleVerdict(s, S)              → { settled, stop: 'ready' | 'timeout' | null }: the settle's verdict at a frame (pure)
  *   waitState(fig, o)                → what a figure is still waiting on (his clothes, drapes, bare body, head, hair, the
  *                                      workers, the sculpt), for a failed picture's message (pure on what it is given)
- *   designedBuildable(entry)         is it built by the picture page (a plan, an animal head, or its layout's shapes)? (pure)
+ *   designedBuildable(entry)         is it built by the picture page (a plan, an animal head, its layout's shapes, or its
+ *                                      layout's placed library objects at its parameters' defaults: the drone camp)? (pure)
  *   frameRules(frame)                the framing rules for a plan's frame (the top level's with the frame's over them) (pure)
  *   regionBox(at, half)              → { min, max } round a point (pure)
  *   grownBox(box, pad)               → the box grown by pad m all round (pure)
@@ -68,7 +69,7 @@
 import * as THREE from 'three';
 import RULES from '../files/rules/objectThumbs.json' with { type: 'json' };
 import HEADS from '../files/rules/humanHeads.json' with { type: 'json' };
-import { designedShapes } from './objectThumb.js';
+import { designedShapes, composedParts } from './objectThumb.js';
 import { wheelShapes } from '../models/wheelDrawn.js';
 import { dressFor, outfitDress } from '../people/kit/outfits.js';
 
@@ -193,10 +194,15 @@ export function waitState(fig, o = {}) {
   };
 }
 
-/** Is it built by the picture page: a plan of its own, an animal head (objectThumb.js animalHeadModel), or its layout's shapes (a water prop)? A model file: not made by its design. */
+/**
+ * Is it built by the picture page: a plan of its own, an animal head (objectThumb.js animalHeadModel), its layout's shapes
+ * (a water prop) or its layout's placed library objects at its parameters' defaults (a layout with parameters that lays
+ * other objects, as the world lays it: the drone camp's HESCO ring, tents, pads, mast; objectThumb.js composedParts,
+ * drawObject's composedModel; WP-PARKS3)? A model file: not made by its design.
+ */
 export function designedBuildable(E) {
   if (!E?.design?.from) return false;
-  return !!designedPlan(E) || !!E.animalHead || designedShapes(E).length > 0;
+  return !!designedPlan(E) || !!E.animalHead || designedShapes(E).length > 0 || composedParts(E).length > 0;
 }
 
 /** The framing rules for a plan's frame: the top level's (objectThumb.js thumbFrame) with the frame's own over them. */

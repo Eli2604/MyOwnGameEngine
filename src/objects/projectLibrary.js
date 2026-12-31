@@ -13,6 +13,7 @@
  *                               in git), the same way, their files from there
  *   fetchEntries(ids)           those ids' entries read now (entry.json only), not kept: a scene's own objects known before
  *                               it is built (objects/sceneEntries.js; the whole library comes later, WP-PARKS2)
+ *   fetchedSource               their files' remote source (objects/modelStore.js files: before setRemote, WP-PARKS3)
  *
  * A scene that places a project object (placeObject { object }, + Add › From 📦 Objects) finds it by id on any
  * machine, after any browser is cleared. git keeps the GLB as a file (no base64).
@@ -91,6 +92,19 @@ async function fetchEntry(it, { F, base }) {
   return E;
 }
 
+/** The ids fetchEntries read, each with where its files are (its fetch, its base). */
+const FETCHED = new Map();
+/**
+ * The files of the entries fetchEntries read, as a remote source (objects/modelStore.js files): a scene's own objects are
+ * known before the project's index is read and the store told where the project's files are (loadProjectLibrary
+ * setRemote), and a fresh browser keeps no entry of them; their meshes were asked for then, found no files, and the
+ * objects stood as their bare voxels (the Port city's park shrubs and flower beds as pale flat blocks, WP-PARKS3).
+ */
+export const fetchedSource = {
+  has: (id) => FETCHED.has(id),
+  files: (id, names) => projectSource([{ id }], FETCHED.get(id) ?? {}).files(id, names),
+};
+
 /**
  * The project's entries of these ids read now (their entry.json only, a few at a time; no .glb): → [entry] (normalized),
  * those the project has not got left out quietly. objects/sceneEntries.js: a scene's own objects known before it is built.
@@ -103,7 +117,10 @@ export async function fetchEntries(ids, { fetch: F = globalThis.fetch, base = PR
     while (next < todo.length) {
       const id = todo[next++];
       try {
-        out.push(normalizeEntry(await fetchEntry({ id }, { F, base })));
+        const E = normalizeEntry(await fetchEntry({ id }, { F, base }));
+        out.push(E);
+        // (its files from the same place when first drawn: fetchedSource, WP-PARKS3)
+        for (const k of new Set([id, E.id])) FETCHED.set(k, { fetch: F, base });
       } catch {
         // (not the project's: a user's own object, kept in the browser; it comes with the browser's library)
       }

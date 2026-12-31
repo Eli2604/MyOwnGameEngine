@@ -4329,6 +4329,10 @@ export const CHECKS = {
       steps: ['Play the intro with sound on: the harbour with gulls, creaks and ropes at the dock; the sea and wind sailing out; storm, rain and thunder at night; the surf in the morning.',
         'Play `/?scenario=officeMovie`: rain on the motorway and the car park, the building\'s hum upstairs and in the lab, shots and blasts as they happen.'],
       answer: 'Do both films sound as they did before?', state: 'waiting' },
+    { wp: 'WP-PARKS3', title: 'The Port city park\'s shrubs and flower beds as plants (no flat pale-blue blocks on the lawn)', link: '/?scenario=portCity&place=park0&time=11:00&quality=high',
+      steps: ['Open the link in a fresh browser profile (or after clearing the site\'s data) and wait for the park.',
+        'Look along the park\'s edges and at the four corners round the crossing of its walks: shrubs and flower beds stand there.'],
+      answer: 'Do the shrubs and flower beds show as plants, with no flat pale-blue patches where they stand?', state: 'waiting' },
   ],
   'FEAT-478': [
     { wp: 'WP-FLYTHROUGH', title: 'The Park city\'s fly-through: over the roofs, down to the square, through the three parks, the crowd life', link: '/?scenario=parkCity&time=11:00&quality=high',
