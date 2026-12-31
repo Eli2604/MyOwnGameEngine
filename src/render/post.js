@@ -13,7 +13,7 @@ import { TemporalAA, SceneMark, MotionPass, TAAPass } from './taa.js';
 import { clearVelocity, velocityWrites, materialWrites } from './velocity.js';
 import { SSRPass, ssrConfig } from './ssr.js';
 import { FroxelFogPass, vfogConfig } from './froxelFog.js';
-import { installSpecOcc, soFrame, soConfig, installBentNormals, bentConfig } from './specularOcclusion.js';
+import { installSpecOcc, soFrame, soConfig, installBentNormals, bentConfig, bounceConfig } from './specularOcclusion.js';
 import { DofPass } from './depthOfField.js';
 
 /**
@@ -141,7 +141,7 @@ export class PostFX {
         ao.pdMaterial.uniforms.tDepth.value = d;
       }
       // (the material output only while it is drawn: the AO alone otherwise)
-      soFrame(ao, { depth: d, mat: this.soOn && this.matOn ? readBuffer.textures?.[2] : null, camera: this.camera, width: readBuffer.width, height: readBuffer.height, strength: this.soStrength, bent: this.bentStrength });
+      soFrame(ao, { depth: d, mat: this.soOn && this.matOn ? readBuffer.textures?.[2] : null, camera: this.camera, width: readBuffer.width, height: readBuffer.height, strength: this.soStrength, bent: this.bentStrength, bounce: this.bounceStrength ?? 0 });
       aoRender(renderer, writeBuffer, readBuffer, dt, mask);
     };
     this.ao = ao;
@@ -235,6 +235,8 @@ export class PostFX {
     this.soStrength = so.strength;
     // WP-FOG2: GTAO's bent normals where the tier has them and the AO is on (the diffuse and the specular occlusion by them)
     this.bentStrength = bentConfig(p.aoBent, { ao: !!p.ao, ready: !!this.bentReady }).strength;
+    // WP-FACELIGHT: GTAO's multi-bounce colour where the tier has it and the AO is on (skin warm, not grey; render/specularOcclusion.js)
+    this.bounceStrength = bounceConfig(p.aoBounce, { ao: !!p.ao }).strength;
     this.matOn = taa && (!!this.ssrOn || so.on);
     if (this.ssr) materialWrites(this.matOn);
     // AAA-24: the volumetric fog where the tier has it and the settings do not turn it off

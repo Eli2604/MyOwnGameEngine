@@ -25,6 +25,7 @@ import { defaultChartTexture } from './bodyHairMaskFig.js';
 import { JIG_UNIFORM, jiggleUniformValue, JIGGLE_VERT_DECL, JIGGLE_VERT, MUS_UNIFORM, musUniformValue, PRESS_UNIFORM, pressUniformValue } from './jiggleShader.js';
 import { a6Uniforms, A6_UNIFORM_NAMES, A6_VERT_DECL, A6_VERT, A6_CURV0, A6_FRAG_DECL, A6_FRAG_FN, A6_MASK, patchOperatorA6, splice } from './skinA6.js';
 import { RELIEF_RED } from '../render/skinRelief.js';
+import { figureCloseShadow } from '../render/figureShadow.js';
 
 // (the garment's surface with the skin's detail (skinShader.js): the sculpt view's clothes as skin, then veins, tendons, age, scars)
 const SKIN_GARMENT_FRAG_0 = GARMENT_FRAG.replace(' if(gSkin)skinSurf(p,gFace);', SKIN_VIEW + ' if(gSkin)skinSurf(p,gFace);' + SKIN_AFTER);
@@ -101,6 +102,8 @@ export function makeOperatorMaterial() {
   patchShader(m, 'shader:39', (sh) => operatorShader(sh, U));
   // (FEAT-477: skinned keeping its volume where his skeleton says so: operator/dqSkin.js)
   dqSkinMaterial(m);
+  // (WP-FACELIGHT: the key's close map round the nearest head, render/figureShadow.js; his body and ICT head the same patch: one program)
+  figureCloseShadow(m);
   m.customProgramCacheKey = () => 'operator-v31';
   m.userData.uHit = U.hit;
   m.userData.uCloth = U.cloth;
@@ -144,6 +147,8 @@ export function makeOperatorHeadMaterial(base) {
   const m = new base.constructor({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
   patchShader(m, 'shader:39', (sh) => operatorShader(sh, U));
   dqSkinMaterial(m);
+  // (WP-FACELIGHT: the key's close map round the nearest head, render/figureShadow.js; his body and ICT head the same patch: one program)
+  figureCloseShadow(m);
   m.customProgramCacheKey = () => 'operator-v31';
   Object.assign(m.userData, base.userData, { U, uFX: U.uFX, uWrk: U.uWrk, head: true });
   m.userData.standIn = makeOperatorLite(U);
@@ -451,7 +456,7 @@ ${SKIN_GARMENT_FRAG}
    .replace('#include <color_fragment>','#include <color_fragment>\ncoverCut();a6N=normalize(vNormal);surf();if(int(vId+.5)==1){if(uTattoo>0.&&abs(vObj.x)>.16&&vObj.y>.82&&vObj.y<1.22){float tt=smoothstep(.55,.59,fbm(vObj*26.))+smoothstep(.93,.97,abs(sin(vObj.y*70.+fbm(vObj*8.)*5.)))*.7;sc=mix(sc,lin(vec3(.08,.11,.18)),clamp(tt,0.,1.)*.85);}'+TATTOO_ART+'}if(uSkM.y>.5)wxSurf(vObj,int(vId+.5),transformDirectionByInverseViewMatrix(normalize(vNormal),viewMatrix).y);if(uMud.x+uMud.y+uMud.z>0.){float mn=fbm(vObj*18.)*.6+fbm(vObj*55.)*.4;float mf=uMud.x*smoothstep(.2,.06,vObj.y)+uMud.y*smoothstep(.7,.15,vObj.y)*.9+uMud.z*.7;mf=smoothstep(.35,.75,mf*(.55+.9*mn));vec3 mc=mix(lin(vec3(.5,.42,.31)),lin(vec3(.2,.15,.1)),uMud.w);sc=mix(sc,mc*(.85+.3*mn),mf);sr=mix(sr,mix(.95,.35,uMud.w),mf);}float aoD=vAO*vAO*(3.-2.*vAO);diffuseColor.rgb=sc*mix(1.,aoD,.45);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.04,.02),uHit*.5);')
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=sr;')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=sm;')
-   .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef USE_SHEEN\nmaterial.sheenColor=sSheen;\n#endif')
+   .replace('#include <lights_physical_fragment>','#define MAT_SKIN (sSSS>0.)\n#include <lights_physical_fragment>\n#ifdef USE_SHEEN\nmaterial.sheenColor=sSheen;\n#endif')
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=sEm*aoD+vec3(.5,.02,.01)*uHit*.35;'+LENS)
    .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=sSSS>0.?mix(vec3(aoD),pow(vec3(aoD),vec3(.55,1.,1.2)),sSSS):vec3(aoD);reflectedLight.indirectSpecular*=aoD*sSpO*sOil;')
    .replace('#include <lights_physical_pars_fragment>',SKIN_LIGHT)

@@ -386,6 +386,7 @@ const HTML = `
   <div class="lab" data-id="stats">Skinned sculpt · 21 bones</div>
   <h1>Rig</h1>
   <label class="obj"><span class="lab">Object</span><select data-id="objSel" aria-label="Object to rig"></select></label>
+  <label class="obj" title="The stage's light: the game's sun and sky (as in the game), or a photographer's studio (a warm key, a soft fill, a rim, a neutral grey shade) for looking at a face"><span class="lab">Light</span><select data-id="lightSel" aria-label="The stage's light"><option value="sky">Game sky</option><option value="studio">Studio</option></select></label>
   <div class="sel" data-id="selBox">
     <div class="selrow"><b data-id="selName">Soldier 1</b><span data-id="selState">idle · 100 HP</span></div>
     <div class="hp"><i data-id="selHp"></i></div>
@@ -4599,6 +4600,16 @@ export function mountRig(root, opts = {}) {
   tg('tgFlameTr', (v) => ((squadOpts.flameTrooper = v), arrange('squad')));
   tg('tgUav', (v) => ((squadOpts.droneOperator = v), arrange('squad')));
 
+  /* ================= the stage's light (WP-FACELIGHT, FEAT-358) ================= */
+  // (the game's sky by default; Studio: render/stage.js setLighting, src/files/rules/studioLights.json; ?light=studio for one visit)
+  {
+    const lightSel = $('lightSel');
+    if (lightSel) {
+      lightSel.value = editorStage().setLighting(qs.get('light') ?? editorStage().lighting ?? 'sky');
+      lightSel.onchange = () => (lightSel.value = editorStage().setLighting(lightSel.value));
+    }
+  }
+
   /* ================= the Object drop-down ================= */
   let kind = 'human';
   const objSel = $('objSel');
@@ -6304,6 +6315,13 @@ export function mountRig(root, opts = {}) {
     setBlueprint(on = true) {
       sv.blueprint = !!on;
       return sv.blueprint;
+    },
+    /** (WP-FACELIGHT, FEAT-358) The stage's light: 'sky' (the game's, the default) or 'studio'. → the name in force. */
+    setLighting(name) {
+      const n = editorStage().setLighting(name);
+      const sel = $('lightSel');
+      if (sel) sel.value = n;
+      return n;
     },
   };
 }

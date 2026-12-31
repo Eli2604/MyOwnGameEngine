@@ -7,7 +7,8 @@
  "studio": {
   "hdri": "assets/hdri/studio_small_09_1k.hdr",
   "intensity": 1.0,
-  "lights": 0.35
+  "lights": 0.35,
+  "light": "studio"
  },
  "shots": [
   { "id": "teaser-land", "group": "teaser", "kind": "scene", "project": "rescueTeam", "camera": [54, 20, 64], "target": [28, 1.5, 27], "fov": 42, "time": "17:12", "weather": { "rain": 0, "fog": 0, "windSpeed": 2.5 }, "tiers": "all", "evidence": "the teaser's opening: the land" },

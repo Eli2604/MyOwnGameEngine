@@ -13,6 +13,8 @@ import { FILM_LOOK_TIERS, styleSettings } from '../cinema/filmStyles.js';
 import { stageSkinSSS } from './skinSSS.js';
 import { StageDof } from './depthOfField.js';
 import { HairOpacityMap } from './hairOpacity.js';
+import { FigureShadowMap } from './figureShadow.js';
+import STUDIO_LIGHTS from '../files/rules/studioLights.json' with { type: 'json' };
 import { LIVE } from './quality.js';
 import { openRenderer, gpuWanted, guardUniformLimit } from './gpuPath.js';
 import { guardVertexBuffers } from './gpuVertexBuffers.js';
@@ -81,6 +83,34 @@ export const STUDIO = {
 
 const _v = new THREE.Vector3();
 
+/** (WP-FACELIGHT, FEAT-358) The stage's light sets: src/files/rules/studioLights.json ('sky' the game's, the default; 'studio'). */
+export const STUDIO_SETS = STUDIO_LIGHTS;
+/** A light set's name from a page's query (?light=studio), else the rules' default. */
+export function lightingOf(search = globalThis.location?.search ?? '', rules = STUDIO_LIGHTS) {
+  const q = new URLSearchParams(search ?? '').get('light');
+  return rules.names.includes(q) ? q : rules.default;
+}
+/**
+ * A light set's lights (pure: the tests'): { key, rim: { color, intensity, dir }, ambient: { sky, ground, intensity }, fill:
+ * { color, intensity, from, priority } or null, env: { hdri, intensity } or null (the sky's map) }. 'sky': render/stage.js
+ * STUDIO (the game's), its key, fill and rim scaled by lights (an environment given by useEnvironment: the look bench's
+ * older HDRI studio); 'studio': studioLights.json studio.
+ */
+export function lightSet(name, { lights = 1, rules = STUDIO_LIGHTS } = {}) {
+  if (name === 'studio') {
+    const S = rules.studio;
+    return { name, key: { ...S.key }, rim: { ...S.rim }, ambient: { ...S.ambient }, fill: { ...S.fill }, env: { ...S.env } };
+  }
+  return {
+    name: 'sky',
+    key: { color: STUDIO.key.color, intensity: STUDIO.key.intensity * lights, dir: STUDIO.key.dir },
+    rim: { color: STUDIO.rim.color, intensity: STUDIO.rim.intensity * lights, dir: STUDIO.rim.dir },
+    ambient: { sky: STUDIO.fill.sky, ground: STUDIO.fill.ground, intensity: STUDIO.fill.intensity * lights },
+    fill: null,
+    env: null,
+  };
+}
+
 class EditorStage {
   /** opened: what prepareEditorStage opened ({ renderer, path, want, from, reason, auto, surface, nodes }), else WebGL2 made here. */
   constructor(opened = null) {
@@ -139,6 +169,10 @@ class EditorStage {
     // (the editor's page has the world's rig: requestLight stays the world's; alone (a lab, rig.html) it is this one)
     this.rig = new LightRig(S, null, { counts: STUDIO.lights, hook: false, register: !theRig() });
     this.env = null;
+    // (WP-FACELIGHT, FEAT-358: the light set, 'sky' the game's (the default) or 'studio'; ?light=studio for one visit)
+    this.lighting = lightingOf();
+    if (this.lighting === 'studio') this.studioEnvironment();
+    this.studioEnv = null;
     this.queue = [];
     this.pumping = false;
   }
@@ -206,10 +240,52 @@ class EditorStage {
    */
   useEnvironment(tex, { intensity = STUDIO.env, lights = 1 } = {}) {
     this.envOverride = tex ? { tex, intensity } : null;
-    const k = tex ? lights : 1;
-    this.key.intensity = STUDIO.key.intensity * k;
-    this.fill.intensity = STUDIO.fill.intensity * k;
-    this.rim.intensity = STUDIO.rim.intensity * k;
+    this.envLights = tex ? lights : 1;
+    this.applyLighting();
+  }
+
+  /**
+   * (WP-FACELIGHT, FEAT-358) The stage's light set: 'sky' (the game's sun, sky and rim, the default) or 'studio' (a three-point
+   * set, src/files/rules/studioLights.json: a warm key, a cool-neutral fill beside the camera from the light rig, a near-white
+   * rim, the studio HDRI's soft neutral environment, a low neutral ambient). The stage's own lights only: no compile. → the name.
+   */
+  setLighting(name) {
+    this.lighting = STUDIO_LIGHTS.names.includes(name) ? name : STUDIO_LIGHTS.default;
+    if (this.lighting === 'studio') this.studioEnvironment();
+    this.applyLighting();
+    return this.lighting;
+  }
+  /** The light set's colours and strengths on the key, the rim and the hemisphere light (their aims are prepare's). */
+  applyLighting() {
+    const L = (this.lightNow = lightSet(this.lighting, { lights: this.envLights ?? 1 }));
+    this.key.color.set(L.key.color);
+    this.key.intensity = L.key.intensity;
+    this.rim.color.set(L.rim.color);
+    this.rim.intensity = L.rim.intensity;
+    this.fill.color.set(L.ambient.sky);
+    this.fill.groundColor.set(L.ambient.ground);
+    this.fill.intensity = L.ambient.intensity;
+    return L;
+  }
+  /** The studio set's environment: its HDRI prefiltered, loaded once (the sky's map meanwhile). → a promise of the texture. */
+  studioEnvironment() {
+    if (this.studioEnvP) return this.studioEnvP;
+    const file = STUDIO_LIGHTS.studio.env.hdri;
+    return (this.studioEnvP = import('three/addons/loaders/HDRLoader.js')
+      .then(({ HDRLoader }) => new HDRLoader().loadAsync(new URL(`../../${file}`, import.meta.url).href))
+      .then((tex) => {
+        if (this.disposed) return tex.dispose(), null;
+        tex.mapping = THREE.EquirectangularReflectionMapping;
+        const pm = makePMREM(this.renderer);
+        const rt = this.life.own(pm.fromEquirectangular(tex));
+        pm.dispose();
+        tex.dispose();
+        return (this.studioEnv = rt.texture);
+      })
+      .catch((e) => {
+        console.warn('the stage\'s studio environment not loaded:', e);
+        return null;
+      }));
   }
 
   /** A view (see the module's comment). opts: { canvas, scene, camera, shadow, pixelRatio (a number or a function), grade (true), env (true), keyDir, dof (WP-PORTRAIT: the lens for its depth of field, render/depthOfField.js; view.dof later too) }. */
@@ -224,15 +300,18 @@ class EditorStage {
     if (this.studio.parent !== scene) scene.add(this.studio);
     // (the Rig's vehicles, dragon, phoenix and helicopter hide the stage's other things while they play: never its light)
     this.studio.visible = true;
+    // (WP-FACELIGHT, FEAT-358: the light set's; the studio's HDRI once loaded, an environment given by useEnvironment over both)
+    const LS = this.lightNow ?? this.applyLighting();
     if (v.env !== false) {
-      scene.environment = this.envOverride?.tex ?? this.environment();
-      scene.environmentIntensity = this.envOverride?.intensity ?? STUDIO.env;
+      const studioEnv = LS.env ? this.studioEnv : null;
+      scene.environment = this.envOverride?.tex ?? studioEnv ?? this.environment();
+      scene.environmentIntensity = this.envOverride?.intensity ?? (studioEnv ? LS.env.intensity : STUDIO.env);
     }
     const sh = v.shadow ?? {};
     const at = typeof sh.at === 'function' ? sh.at() : sh.at;
     const c = at ? (at.isVector3 ? _v.copy(at) : _v.fromArray(at)) : _v.set(0, 0, 0);
     const half = sh.half ?? 8, far = sh.far ?? half * 4;
-    const dir = v.keyDir ?? STUDIO.key.dir;
+    const dir = v.keyDir ?? LS.key.dir;
     const k = this.key;
     k.castShadow = sh.cast !== false;
     k.shadow.normalBias = sh.normalBias ?? STUDIO.shadow.normalBias;
@@ -246,9 +325,18 @@ class EditorStage {
     }
     this.rim.target.position.copy(c);
     // (a view's own rim direction: human.html's studio rim light aimed by its handle, WP-LIGHTUX render/lightAim.js studioDir)
-    this.rim.position.fromArray(v.rimDir ?? STUDIO.rim.dir).normalize().multiplyScalar(10).add(c);
+    this.rim.position.fromArray(v.rimDir ?? LS.rim.dir).normalize().multiplyScalar(10).add(c);
     // the rig: the stand-ins under this scene, near this camera
     this.rig.retarget(scene, camera);
+    // (the studio set's fill: one of the rig's point lights beside the camera, no falloff; this frame only, asked again each draw)
+    if (LS.fill && camera) {
+      const F = LS.fill.from;
+      camera.updateMatrixWorld();
+      const e = camera.matrixWorld.elements;
+      const p = (this._fillP ??= new THREE.Vector3()).setFromMatrixPosition(camera.matrixWorld);
+      for (let i = 0; i < 3; i++) p.setComponent(i, p.getComponent(i) + e[i] * F[0] + e[4 + i] * F[1] + e[8 + i] * F[2]);
+      this.rig.request({ key: 'studioFill', kind: 'point', pos: [p.x, p.y, p.z], color: LS.fill.color, intensity: LS.fill.intensity, range: 0, decay: 0, priority: LS.fill.priority ?? 2, ttl: 0 });
+    }
   }
 
   /** The blueprint pass's kit (made the first time a view asks for it: the style, the copied frame, the depth target). */
@@ -310,6 +398,15 @@ class EditorStage {
     const d = k.getWorldPosition((this._hdP ??= new THREE.Vector3())).sub(k.target.getWorldPosition((this._hdT ??= new THREE.Vector3()))).normalize();
     this.hairDom.update(this.renderer, { scene, camera, sunDir: d, tier: on ? LIVE.cascades.dom : null });
   }
+  /** (WP-FACELIGHT) the key's close map round the nearest figure's head for this draw (render/figureShadow.js): the tier's figure; off without the key's shadow. */
+  figShadowFor(scene, camera) {
+    const k = this.key;
+    const on = camera.isPerspectiveCamera && k.castShadow && k.intensity > 0 && LIVE.cascades?.figure?.on;
+    if (!on && !this.figShadow) return;
+    this.figShadow ??= this.life.own(new FigureShadowMap());
+    const d = k.getWorldPosition((this._hdP ??= new THREE.Vector3())).sub(k.target.getWorldPosition((this._hdT ??= new THREE.Vector3()))).normalize();
+    this.figShadow.update(this.renderer, { scene, camera, lightDir: d, tier: on ? LIVE.cascades.figure : null, range: LIVE.faceNear ?? Infinity });
+  }
   /** The skin's SSS frame by the path (WebGL render/skinSSS.js, WebGPU render/tslSkinSSS.js): → true when it drew the frame. */
   skinSSSDraw(r, scene, camera, w, h, dof = null) {
     if (!this.webgpu) return stageSkinSSS(this).draw(r, scene, camera, w, h, dof ? this.dof.post(dof, camera) : null);
@@ -345,6 +442,8 @@ class EditorStage {
     // (FEAT-346, WP-HAIRSHADOW: the hair's deep opacity map from the key, the tier's dom: high and ultra; render/hairOpacity.js;
     // WP-GPUNECKHAIR: on the WebGPU path too, its passes render/tslHairDom.js)
     this.hairDomFor(scene, camera);
+    // (WP-FACELIGHT: the key's close map round the nearest head, the tier's figure: high and ultra; WebGL only)
+    this.figShadowFor(scene, camera);
     r.setRenderTarget(null);
     r.setViewport(0, 0, w, h);
     r.setScissor(0, 0, w, h);

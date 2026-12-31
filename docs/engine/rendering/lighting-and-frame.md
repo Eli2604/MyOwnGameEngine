@@ -171,6 +171,19 @@ ultra, where the AO is).
   WebGL only: the WebGPU scene pass's colour targets are near the adapter's limit (40 bytes a sample) and three's
   GTAONode gives no bent normal (gpuPath.json `postLeft`). Cost: a few instructions a slice in GTAO, the blend's
   normal from the depth read when the material output is not (estimate < 0.05 ms at 1080p).
+  The bent normal reaches the diffuse ambient here, in GTAO's blend, as the sky's light through its cone; the forward
+  pass's probe lookup (render/probeGI.js) still takes the surface's normal: turning that lookup to the bent normal needs
+  the AO before the lighting (a depth pre-pass or last frame's AO reprojected), not done (WP-FACELIGHT's note).
+- **Multi-bounce colour** (WP-FACELIGHT; `volumetricFog.json` `multiBounce`, the tier's `aoBounce`: high and ultra;
+  `multiBounce`, GLSL `soBounce`): GTAO's occlusion was a grey dip, so a crease on skin went grey. Jimenez et al. 2016's
+  fitted cubic gives back the light that bounces once more inside the crease, more on a bright surface and in its own
+  colour: ao' = max(ao, ((a·ao + b)·ao + c)·ao), a = 2.0404·albedo − 0.3324, b = −4.7951·albedo + 0.6417, c =
+  2.7552·albedo + 0.6903, per channel, on the diffuse share of the blend (the specular share keeps its so). The post
+  chain has no albedo: the material output marks skin (render/velocity.js: the figure's program sets its metalness to
+  −0.1 where its SSS weight is, so the output's G is 0.45, read by every other reader as a dielectric, metal 0), whose
+  albedo is `skin` (0.78, 0.5, 0.4: a crease on skin keeps a warm share); every other pixel the grey `albedo` (0.4).
+  A screen-space bounce of the neighbours' colour (SSGI) is out of scope. WebGL only. Cost: a few ALU a pixel in the
+  blend. test/faceLight.test.js.
 
 ## Depth of field outside the films
 
@@ -244,6 +257,19 @@ human.html's studio (`render/stage.js` STUDIO) uses the same model: its key and 
 `public/library/models/light.json` params (`render/lightAim.js` `studioLights`: the stage's colour, strength and direction, so the
 default look is unchanged), set with the scene editor's light panel and drawn with its icon; the key's direction is
 the view's `keyDir`, the rim's its `rimDir`. The fill is the sky's hemisphere light and stays as it is.
+
+**The studio light set** (WP-FACELIGHT, FEAT-358; src/files/rules/studioLights.json; render/stage.js `setLighting`,
+`lightSet`): the stage has two sets. `sky`, the default, is the game's, as above. `studio` is a photographer's three-point
+set for looking at a figure: a warm key (#ffe8d0, 1.7) from front left above, a cool-neutral fill (#e4ecf7, 0.5) from
+beside the camera (1.4 m to its right, a little up), a near-white rim (1.5) from behind, a low neutral ambient (the
+hemisphere light grey, 0.12) and the CC0 Poly Haven studio HDRI (assets/hdri/studio_small_09, the look bench's) as a soft
+neutral environment (0.6). Before it the shadow side of a face took the sky dome's environment and the hemisphere's
+blue: a saturated blue shade. Now it reads grey. The set uses the stage's own lights: the key, the rim, the hemisphere
+light, and one point light of the stage's light rig for the fill (no falloff, decay 0, so its strength does not change
+with the camera's distance; asked each draw). Nothing is added, so no program compiles again on the switch. A view's own
+aim (human.html's handles: `keyDir`, `rimDir`) still wins. It is chosen by the Rig's **Light** choice (Game sky, Studio),
+`?light=studio` on any stage page (human.html, the editor) for one visit, and the look bench's Rig close-ups
+(lookBench.json `studio.light`). The HDRI is loaded and prefiltered once, the sky's map drawn meanwhile.
 
 ## A steady image under a moving camera
 

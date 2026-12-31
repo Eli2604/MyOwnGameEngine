@@ -28,6 +28,7 @@ import { NearCascades, CASCADES_INSTALLED } from './shadowCascades.js';
 import { installContactShadows } from './contactShadows.js';
 import { setCardShadows } from './cardShadows.js';
 import { HairOpacityMap } from './hairOpacity.js';
+import { FigureShadowMap } from './figureShadow.js';
 import { bakePBR, pbrTick, setPBRQuality } from './pbr.js';
 import { setMaterialQuality, setMaterialWeather } from './materials.js';
 import { presetOf, AUTO_BEST, QUALITY_LEVELS, governFrame, governReset, gpuClass, startLevel, cameraCut, CUT } from './quality.js';
@@ -906,6 +907,10 @@ export class View {
     // ultra; render/hairOpacity.js. Off: no target, no pass. WP-GPUNECKHAIR: on the WebGPU path too, render/tslHairDom.js)
     const domOn = !!CT?.dom?.on && !this.qualityNoShadows && S.intensity > 0 && this.sun.intensity > 0;
     if (domOn || this.hairDom) (this.hairDom ??= new HairOpacityMap()).update(this.renderer, { scene: this.scene, camera: this.camera, sunDir: sd, tier: domOn ? CT.dom : null });
+    // (WP-FACELIGHT: the sun's close map round the nearest figure's head at the close rung, the tier's figure: high and ultra;
+    // render/figureShadow.js. Off: no target, no pass, the figure's lookup skipped)
+    const figOn = !!CT?.figure?.on && !this.qualityNoShadows && S.intensity > 0 && this.sun.intensity > 0;
+    if (figOn || this.figShadow) (this.figShadow ??= new FigureShadowMap()).update(this.renderer, { scene: this.scene, camera: this.camera, lightDir: sd, tier: figOn ? CT.figure : null, range: this.preset?.faceNear ?? Infinity });
   }
 
   resize() {

@@ -275,7 +275,7 @@ void main() {
 	#endif
 #endif
 #ifdef OPAQUE
-	velMat = vec4(clamp(velRough, 0.0, 1.0), velSsr > 0.5 ? 0.5 + 0.5 * clamp(velMetal, 0.0, 1.0) : 0.0, (128.0 + 127.0 * clamp(velDet, -1.0, 1.0)) / 255.0);
+	velMat = vec4(clamp(velRough, 0.0, 1.0), velSsr > 0.5 ? 0.5 + 0.5 * clamp(velMetal, -0.1, 1.0) : 0.0, (128.0 + 127.0 * clamp(velDet, -1.0, 1.0)) / 255.0);
 #elif defined( SSR_OWN )
 	velMat = vec4(0.0, 0.0, 128.0 / 255.0, 1.0);
 #else
@@ -291,7 +291,8 @@ void main() {
 /**
  * The third output (location 2, the scene target's 'material' texture, RGBA8: render/post.js): R the roughness, G 0
  * where no reflection is to be traced (the sky, a surface not lit by three's physical lighting, the water, a blended
- * surface), else 0.5 + 0.5 × the metalness; (WP-SSR2) B and A the normal map's detail: the view-space x and y of how
+ * surface), else 0.5 + 0.5 × the metalness (WP-FACELIGHT: a skin pixel, where its program's MAT_SKIN says so, sets its metalness to -0.1 here, 0.45: lit as a
+ * dielectric, metal 0 to every reader, the GTAO blend's multi-bounce reads it as skin: render/specularOcclusion.js); (WP-SSR2) B and A the normal map's detail: the view-space x and y of how
  * far the final normal (its map, the rain's ripples, a triplanar's maps) is from the mesh's own (nonPerturbedNormal,
  * turned with it where a patch flipped it), over ssr.json detail.range, 128 none. Set after three's physical
  * lighting's own roughness line (its geometry's roughness and the floor added: what its specular uses), so every patch
@@ -303,7 +304,7 @@ const MAT_DECL = ['layout(location = 2) out highp vec4 velMat;', 'highp float ve
 /** (the line of three's lights_physical_fragment after which the material's roughness is final) */
 export const MAT_AT = 'material.roughness = min( material.roughness, 1.0 );';
 const DET_RANGE = (+SSR_R.detail.range).toFixed(4);
-const MAT_SET = `\n\tvelRough = material.roughness; velMetal = material.metalness; velSsr = 1.0;\n\t{ vec3 velNp = dot( normal, nonPerturbedNormal ) < 0.0 ? -nonPerturbedNormal : nonPerturbedNormal; velDet = ( normal - velNp ).xy / ${DET_RANGE}; }`;
+const MAT_SET = `\n\tvelRough = material.roughness; velMetal = material.metalness; velSsr = 1.0;\n\t{ vec3 velNp = dot( normal, nonPerturbedNormal ) < 0.0 ? -nonPerturbedNormal : nonPerturbedNormal; velDet = ( normal - velNp ).xy / ${DET_RANGE}; }\n#ifdef MAT_SKIN\n\tif ( MAT_SKIN ) velMetal = -0.1; // (WP-FACELIGHT: the skin's mark, a program's MAT_SKIN: operator/shader.js)\n#endif`;
 /** A program the SSR skips: a material's SSR_SKIP define (ssrSkip), or the water's surfaces (their planar mirror: render/waterOptics.js WATER_SURFACE_GLSL's uWMirror). */
 const SSR_NOT = /#define SSR_SKIP\b|uniform sampler2D uWMirror\b/;
 

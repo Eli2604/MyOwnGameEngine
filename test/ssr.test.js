@@ -250,7 +250,7 @@ test('the scene\'s draw writes the roughness and metalness after three\'s physic
   const f = velocityFragment(lit, true);
   assert.ok(f.includes('layout(location = 2) out highp vec4 velMat;'));
   assert.ok(f.indexOf('velRough = material.roughness;') > f.indexOf(MAT_AT), 'after the roughness is final');
-  assert.match(f, /velMat = vec4\(clamp\(velRough, 0\.0, 1\.0\), velSsr > 0\.5 \? 0\.5 \+ 0\.5 \* clamp\(velMetal, 0\.0, 1\.0\) : 0\.0/);
+  assert.match(f, /velMat = vec4\(clamp\(velRough, 0\.0, 1\.0\), velSsr > 0\.5 \? 0\.5 \+ 0\.5 \* clamp\(velMetal, -0\.1, 1\.0\) : 0\.0/); // (WP-FACELIGHT: down to 0.45, the skin's mark)
   assert.equal(velocityFragment(f, true), f, 'once');
   // the water's surfaces: their planar mirror
   const water = velocityFragment(FS(`PhysicalMaterial material;\n${MAT_AT}`, 'uniform sampler2D uWMirror, uWBehind;'), true);

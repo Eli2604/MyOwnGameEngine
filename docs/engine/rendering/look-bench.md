@@ -141,6 +141,12 @@ and gives it to the editor's stage as its environment (render/stage.js `useEnvir
 the studio's key, fill and rim scaled by `studio.lights`, 0.35); `useEnvironment(null)` gives the sky's back. The
 backdrop stays the Rig's grey gradient.
 
+Since WP-FACELIGHT (FEAT-358) the close-ups are lit by the stage's **studio light set** instead (lookBench.json
+`studio.light`: "studio"; render/stage.js `setLighting`, src/files/rules/studioLights.json): a warm key, a cool-neutral fill
+beside the camera, a near-white rim, the same HDRI as a soft neutral environment and a low grey ambient, so the shade
+reads grey, not the sky's blue ([lighting-and-frame.md](lighting-and-frame.md#scene-lights-and-the-studios-lights)).
+Without `studio.light` the older HDRI studio above. The Rig close-ups shot before and after this change differ by it.
+
 ### A close-up's depth of field
 
 A rig shot may carry `dof: { on, fstop, focus }` (WP-PORTRAIT; render/lookBench.js `benchDof`), the portrait's depth of

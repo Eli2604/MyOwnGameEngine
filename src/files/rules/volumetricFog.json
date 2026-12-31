@@ -69,6 +69,12 @@
     "f0": 0.04,
     "tiers": { "ultra": 1, "high": 1, "medium": 0, "low": 0, "lowest": 0 }
   },
+  "multiBounce": {
+    "_": "(WP-FACELIGHT) GTAO's multi-bounce colour (Jimenez et al. 2016, Practical Real-Time Strategies for Accurate Indirect Occlusion, the fitted cubic: ao' = max(ao, ((a·ao + b)·ao + c)·ao) with a = 2.0404·albedo − 0.3324, b = −4.7951·albedo + 0.6417, c = 2.7552·albedo + 0.6903, per colour channel): the light that bounces once more inside a crease gives some back, more on a bright surface and in its own colour, so the occlusion on skin is warm, not grey (render/specularOcclusion.js multiBounce, GTAO's blend). The surface's albedo is not in the post chain: a skin pixel (the material output's skin mark, render/velocity.js: the figure's program sets it where its SSS weight is) takes skin, every other pixel the grey albedo. strength 0..1 per tier (0: the AO as before); on where the tier's AO is (high, ultra). A screen-space bounce of the neighbours' colour (SSGI) is out of scope: only the colour of the surface itself. WebGL only (the WebGPU path's GTAONode as before).",
+    "albedo": 0.4,
+    "skin": [0.78, 0.5, 0.4],
+    "tiers": { "ultra": 1, "high": 1, "medium": 0, "low": 0, "lowest": 0 }
+  },
   "bent": {
     "_": "GTAO with bent normals (WP-FOG2; render/specularOcclusion.js installBentNormals): three's GTAO also finds each pixel's bent normal (the mean of the unoccluded directions: each slice's two horizons' bisector, weighted by the normal's share in the slice), kept beside the AO in its target (green and blue, in a frame round the view ray: the bent normal always faces the eye) and denoised with it. Diffuse: the AO by the sky's light through the open cone round the bent normal against the whole hemisphere round the normal (the sky L = 1 + skyTilt × (ω · up): an opening toward the sky a little lighter, the underside of an eave darker than the AO alone; bentDiffuse). Specular: the cone-cone occlusion of Jimenez et al. 2016 (the visibility cone round the bent normal, cos = sqrt(1 - ao), against the reflection's cone from the roughness) over the same for the open hemisphere round the normal (an open surface 1 at any angle: the wet street's grazing reflection kept; conesSO), in place of Lagarde's formula, on GTAO's blend and the SSR. strength 0..1 per tier (0: the AO and Lagarde's as before); on where the tier's AO is (high, ultra). WebGL only (the WebGPU scene pass has no room for another output).",
     "skyTilt": 0.6,

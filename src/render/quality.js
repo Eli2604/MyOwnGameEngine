@@ -285,6 +285,8 @@ export const TIER_SECTIONS = {
   specOcc: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, VFOG_RULES.specOcc.tiers[L]])),
   // GTAO's bent normals' strength by tier (volumetricFog.json bent.tiers; render/specularOcclusion.js; WP-FOG2): where the AO is
   aoBent: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, VFOG_RULES.bent.tiers[L]])),
+  // GTAO's multi-bounce colour's strength by tier (volumetricFog.json multiBounce.tiers; render/specularOcclusion.js; WP-FACELIGHT): where the AO is
+  aoBounce: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, VFOG_RULES.multiBounce.tiers[L]])),
   // the depth of field outside the films (WP-PORTRAIT; render/depthOfField.js, src/files/rules/portraitDof.json tiers): on, scale (1
   // full resolution, 0.5 half), samples; off on low and lowest
   dof: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, DOF_RULES.tiers[L]])),
