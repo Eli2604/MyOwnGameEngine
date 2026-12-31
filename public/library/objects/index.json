@@ -1723,6 +1723,46 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "buildings/parts/office/office-00fa7d69",
+   "name": "Office fittings (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T09:25:27.608Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "buildings/parts/camp/kit",
+   "name": "Drone camp kit (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T09:26:30.503Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "buildings/parts/docks/docks-e84ebe25",
+   "name": "Docks and shipyard (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T09:44:20.063Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "buildings/parts/docks/kit",
+   "name": "Docks kit (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T09:44:20.082Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
    "id": "props/water/cistern",
    "name": "Cistern (a stone tank on a plinth holding water, a flume's source at its outlet)",
    "rev": 1,
@@ -10670,6 +10710,66 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "ships/parts/frigate/hull",
+   "name": "Frigate hull (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T10:08:56.983Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "ships/parts/frigate/hull-76002847",
+   "name": "Frigate hull, seed 5 (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T10:08:57.056Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "ships/parts/frigate/hull-760922a3",
+   "name": "Frigate hull, seed 1 (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T10:08:57.025Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "ships/parts/frigate/hull-76117168",
+   "name": "Frigate hull, seed 2 (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T10:08:57.040Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "ships/parts/frigate/hull-7a0da61d",
+   "name": "Frigate hull, seed 3 (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T10:08:57.078Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "ships/parts/frigate/kit",
+   "name": "Frigate hull kit (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T10:08:57.010Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
    "id": "buildings/modular/stone-corner",
    "name": "Stone corner (modular)",
    "rev": 3,
@@ -11805,6 +11905,16 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "nature/parts/trees/kit",
+   "name": "Tree close-up kit (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T10:02:12.856Z",
+   "files": [
+    "object.glb"
    ],
    "thumb": "thumb.webp"
   },

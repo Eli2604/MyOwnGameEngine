@@ -1,5 +1,5 @@
 // The city's buildings from files (FEAT-200, FEAT-205, PLAN3 HI: world/gen/city/cityBuildingDesign.js writes one a parameter
-// set, its storeys' modules stored once as pieces shared by every set in buildings/city/parts/; models/cityBuilding.js
+// set, its storeys' modules stored once as pieces shared by every set in buildings/city/parts/; library/models/cityBuilding.json
 // builds only from it): its doors, furniture and rooms its plan's, its pieces shared, a band of a tall one's floors in
 // its place, no fabric made in code.
 import { test } from 'node:test';
@@ -8,7 +8,7 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { MAT } from '../src/sim/materials.js';
 import { MODELS } from '../src/models/index.js';
 import { cityBuildingDesign, cityBuildingFileFor, cityBuildingFileId, CITY_PARTS } from '../src/world/gen/city/cityBuildingDesign.js';
-import { cityFileOf } from '../src/models/cityBuilding.js';
+import { cityFileOf } from '../src/world/gen/city/cityFiles.js';
 import { buildingRig } from '../src/models/buildingFile.js';
 import { floorPlan } from '../src/world/gen/city/plan.js';
 
@@ -81,7 +81,7 @@ test('a shell on the city’s metre grid: its walls, windows, door out and roof;
 
 test('the Port city’s buildings name their files, and the library has every one', async () => {
   const { diskScene } = await import('../src/files/sceneKeys.js');
-  const { cityBuildingsOf } = await import('../src/models/cityBuilding.js');
+  const { cityBuildingsOf } = await import('../src/world/gen/city/cityFiles.js');
   const all = cityBuildingsOf(diskScene('portCity'));
   assert.ok(all.length > 100);
   for (const p of all) {

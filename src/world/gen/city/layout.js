@@ -41,7 +41,7 @@ import { moreParkBlocks, parkPlan, parkSize, PARK_RULES } from './parks.js';
  * than a small town several: ./parks.js, src/files/rules/cityParks.json).
  *
  * A building's units (flats, offices, shops, wards, classrooms) are counted from its floor plan
- * (src/world/gen/city/plan.js), the plan its model is built from (models/cityBuilding.js).
+ * (src/world/gen/city/plan.js), the plan its model is built from (library/models/cityBuilding.json).
  *
  * Its rules are data: src/files/rules/cityRules.json (the roads, the grid's spacing, the blocks' uses, the civic buildings,
  * the kinds by district, the buildings' widths, depths and storeys). It is the generator: tools/authoring/makeCity.mjs runs

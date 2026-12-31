@@ -16,6 +16,7 @@ import { houseDesign } from '../../src/world/gen/building/houseGenerator.js';
 import { TEMPLE_FILES } from './templeObject.js';
 import { VILLAGE_HOUSES } from '../../src/world/gen/building/villageHousePlan.js';
 import { villageHouseDesign, villageShapeDesign, VILLAGE_SHAPES } from '../../src/world/gen/building/villageHouseDesign.js';
+import { oldVillageHouse } from './makeVillageHouses.mjs';
 import { DOCK_DESIGNS } from '../../src/world/gen/building/docksDesign.js';
 import { furnishedHouseDesign, FURNISHED_HOUSE_FILE } from '../../src/world/gen/building/furnishedHouseDesign.js';
 import { officeBlockDesign, OFFICE_BLOCK_FILE } from '../../src/world/gen/building/officeBlockDesign.js';
@@ -942,10 +943,11 @@ export const SCENE_HOUSES = {
 };
 for (const [id, [params, name]] of Object.entries(SCENE_HOUSES)) B[id] = () => houseDesign(params, name);
 
-// ---- the harbour village's houses (models/villageHouse.js VILLAGE_HOUSES): their drawing part by part, their voxels
-// from the same parts (world/gen/building/villageHouseDesign.js); the roofs' repeated pieces stored once (PLAN3 HI group 3)
-for (const key of ['tile', 'shingle', 'ridgeTile']) B[VILLAGE_SHAPES[key]] = () => villageShapeDesign(key);
-for (const [id, [params, name]] of Object.entries(VILLAGE_HOUSES)) B[id] = () => villageHouseDesign(params, name);
+// ---- the harbour village's houses (src/files/rules/villageHouses.json VILLAGE_HOUSES): their drawing part by part, their voxels
+// from the same parts (world/gen/building/villageHouseDesign.js); the roofs' repeated pieces stored once (PLAN3 HI group 3).
+// Their drawing's generator the old render/villageHouse.js, read from git (FEAT-491 stage 3: tools/authoring/makeVillageHouses.mjs)
+for (const key of ['tile', 'shingle', 'ridgeTile']) B[VILLAGE_SHAPES[key]] = async () => villageShapeDesign(key, (await oldVillageHouse()).buildHouse);
+for (const [id, [params, name]] of Object.entries(VILLAGE_HOUSES)) B[id] = async () => villageHouseDesign(params, name, (await oldVillageHouse()).buildHouse);
 
 // ---- the docks (PLAN3 HI): the quay's points (its bollards, moorings, the brow's foot) and the pieces the yard draws
 // (the spar, the cart, the sheers: render/docks.js buildDockPiece's parts stored part by part; world/gen/building/docksDesign.js)

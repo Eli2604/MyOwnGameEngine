@@ -52,7 +52,7 @@ The columns *loads*, *plays*, *frame rate* and *faults* are the lead's: the lead
   file buildings, rope ([FEAT-484](../../plans/PLAN.md#feat-484), M), the drone camp ([FEAT-485](../../plans/PLAN.md#feat-485),
   M), the village props ([FEAT-486](../../plans/PLAN.md#feat-486), M), the carrier ([FEAT-487](../../plans/PLAN.md#feat-487),
   S), the Port city's coast ([FEAT-488](../../plans/PLAN.md#feat-488), M), the city buildings
-  ([FEAT-489](../../plans/PLAN.md#feat-489), L), the kept generators' parameters and numbers: trees, vegetation, the
+  ([FEAT-489](../../plans/history/done-items.md#feat-489), L), the kept generators' parameters and numbers: trees, vegetation, the
   climbing rock, the terrain's tables ([FEAT-490](../../plans/PLAN.md#feat-490), M), the place drawings in render/
   ([FEAT-491](../../plans/PLAN.md#feat-491), L), the page scenes and the films' tables
   ([FEAT-492](../../plans/PLAN.md#feat-492), M), the copied worlds ([FEAT-493](../../plans/PLAN.md#feat-493), M). Each is
@@ -172,8 +172,8 @@ A variant opens its base world at a place: its row is that place's.
 | castleBridge (card fantasy) | `?project=castleBridge` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js (from library parts since FEAT-491 stage 2) | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | castleCourt (card fantasy) | `?project=castleCourt` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js (from library parts since FEAT-491 stage 2) | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | castleFountain (card fantasy) | `?project=castleFountain` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js (from library parts since FEAT-491 stage 2) | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| tavern (card fantasy) | `?project=tavern` (fantasy at village) | G1 trees; G5 villageProp; G6 signpost / landingStage; C1 drawn by render/villageHouse.js | FEAT-484, FEAT-486, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| tavernInside (card fantasy) | `?project=tavernInside` (fantasy at village) | G1 trees; G5 villageProp; G6 signpost / landingStage; C1 drawn by render/villageHouse.js | FEAT-484, FEAT-486, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| tavern (card fantasy) | `?project=tavern` (fantasy at village) | G1 trees; G5 villageProp; G6 signpost / landingStage; C1 drawn from their files (buildings/village/*; their generator out of src/ since FEAT-491 stage 3) | FEAT-484, FEAT-486, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| tavernInside (card fantasy) | `?project=tavernInside` (fantasy at village) | G1 trees; G5 villageProp; G6 signpost / landingStage; C1 drawn from their files (buildings/village/*; their generator out of src/ since FEAT-491 stage 3) | FEAT-484, FEAT-486, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | campIsland (card campIsland) | `?project=campIsland` (carrier at camp) | G1 trees; G7 droneCamp; C1 drawn by render/campPower.js | FEAT-485, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | campNight (card campNight) | `?project=campNight` (carrier at camp) | G1 trees; G7 droneCamp; C1 drawn by render/campPower.js | FEAT-485, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | harbour (card portCity) | `?project=harbour` (portCity at harbour) | G4 terrain; G6 signpost / landingStage; (G11 the coast: a model file and a heightmap since WP-AUDITPORT3) | FEAT-484, FEAT-488 done on its branch, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
@@ -199,8 +199,8 @@ A variant opens its base world at a place: its row is that place's.
 | castleBridge (card fantasy) | `?project=castleBridge` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js (from library parts since FEAT-491 stage 2) | FEAT-484, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | castleCourt (card fantasy) | `?project=castleCourt` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js (from library parts since FEAT-491 stage 2) | FEAT-484, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | castleFountain (card fantasy) | `?project=castleFountain` (fantasy at castle) | G1 trees; G6 signpost / landingStage; C1 drawn by render/castleCourt.js, render/greatHall.js (from library parts since FEAT-491 stage 2) | FEAT-484, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| tavern (card fantasy) | `?project=tavern` (fantasy at village) | G1 trees; G5 villageProp; G6 signpost / landingStage; C1 drawn by render/villageHouse.js | FEAT-484, FEAT-486, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| tavernInside (card fantasy) | `?project=tavernInside` (fantasy at village) | G1 trees; G5 villageProp; G6 signpost / landingStage; C1 drawn by render/villageHouse.js | FEAT-484, FEAT-486, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| tavern (card fantasy) | `?project=tavern` (fantasy at village) | G1 trees; G5 villageProp; G6 signpost / landingStage; C1 drawn from their files (buildings/village/*; their generator out of src/ since FEAT-491 stage 3) | FEAT-484, FEAT-486, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| tavernInside (card fantasy) | `?project=tavernInside` (fantasy at village) | G1 trees; G5 villageProp; G6 signpost / landingStage; C1 drawn from their files (buildings/village/*; their generator out of src/ since FEAT-491 stage 3) | FEAT-484, FEAT-486, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | campIsland (card campIsland) | `?project=campIsland` (carrier at camp) | G1 trees; G7 droneCamp; C1 drawn by render/campPower.js | FEAT-485, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | campNight (card campNight) | `?project=campNight` (carrier at camp) | G1 trees; G7 droneCamp; C1 drawn by render/campPower.js | FEAT-485, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | harbour (card portCity) | `?project=harbour` (portCity at harbour) | G4 terrain; G6 signpost / landingStage; G11 portLand | FEAT-484, FEAT-488, FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
@@ -443,7 +443,7 @@ Size: S under a day, M one to three days, L more (the sizes of [code to files](.
   build (`@build`, `paramsFrom`) with its `children`; models/carrier.js deleted, nothing left in code. The same as the
   code for every case compared (test/auditPort1.test.js: [the stage](../../plans/history/code-to-files.md#the-showcase-audits-ports-the-surveillance-kit-and-the-carrier-round-457-wp-auditport1)).
 
-### G9 The city buildings (models/cityBuilding.js)
+### G9 The city buildings (library/models/cityBuilding.json, models/cityFiles.js, world/gen/city/cityFiles.js; was models/cityBuilding.js)
 
 - **Makes**: a building of the city (flats, offices, a shop, a terrace, a school, a hospital, a police or fire station):
   its fabric its file's (cityBuildingDesign writes one a parameter set), then in code: each room furnished by its kind
@@ -456,7 +456,7 @@ Size: S under a day, M one to three days, L more (the sizes of [code to files](.
   the room's kind and seed, written by tools/authoring/makeCity.mjs for the scenes' buildings; the model a file of an
   `entry` shape over the building's file, its portals and stairs `emit`s from its plan's points, its band of floors a
   `ctx`; the city's API stays engine code beside it (world/gen/city), the model no longer holding it. Its labels,
-  curtain colours and portal offsets to a rules file first. [FEAT-489](../../plans/PLAN.md#feat-489), L.
+  curtain colours and portal offsets to a rules file first. [FEAT-489](../../plans/history/done-items.md#feat-489), L.
 - **Done on its branch, stage 1** (WP-CITYFILES1, round 470): the pieces the rooms are furnished with (31: the sofa,
   beds, desks, shelves, counters, the bath … all but the chair and the armchair, which are the chair model file's) are
   public/library/tables/room-pieces.json, read by src/files/roomPieces.js; furnish.js keeps the rooms' recipes and the
@@ -483,6 +483,21 @@ Size: S under a day, M one to three days, L more (the sizes of [code to files](.
   deleted; (4) the city's API (cityPlanOf, floorBand, furnitureOf, loadCityFiles, cityBuildingsOf, cityFilesOf,
   cityFilesReady, cityFiles.onMade) to world/gen/city, its importers (main.js, cityMake, citySaved, the prebuild
   worker, the editor) repointed; then G9 is files and the packer only.
+- **Done on its branch, stage 3** (WP-CITYFILES3, round 477): the model is public/library/models/cityBuilding.json, an
+  `entry` model file over the building's file: its band of floors the file's `ctx` (`f<k>`, `y<k>`, `t<k>`, its detail
+  and colours), its doors' and stairs' portals and its spawn `emit`s from its plan's entrance and stair core, its
+  numbers src/files/rules/cityBuilding.json's and cityRules.json's; its file's id, a missing file, its walls' colour and
+  its furniture (the packer on the room layouts, or its stored `furniture`) makers it names, models/cityFiles.js's, with
+  the city's API; models/cityBuilding.js deleted. Every scene's city building (portCity, parkCity, region) and fresh ones
+  of the 8 kinds built the same, a sample voxelized the same (test/cityFiles3.test.js, against models/cityBuilding.js at
+  26c3ec9b1: [the stage](../../plans/history/code-to-files.md#the-showcase-audits-ports-the-city-building-a-model-file-round-477-wp-cityfiles3)).
+  **Left** (stage 4): the city's API (models/cityFiles.js) to world/gen/city, its importers repointed.
+- **Done on its branch, stage 4** (WP-CITYFILES4, round 479): the city's API (floorBand, furnitureOf, cityFileIdOf,
+  cityFileOf, cityFileRead, cityPlanOf, cityBuildingsOf, cityFilesOf, cityFilesReady, loadCityFiles, cityFiles.onMade,
+  MODEL_DEFAULTS, fileCtx) is src/world/gen/city/cityFiles.js; main.js, the simulation (its two srcLayout exceptions
+  dropped), cityMake, citySaved, makeCity.mjs, makeRegion.mjs and the tests import it there; models/cityFiles.js keeps
+  the makers the model file names. G9 is files and the packer only: FEAT-489 done
+  ([the stage](../../plans/history/code-to-files.md#the-showcase-audits-ports-the-citys-api-beside-its-generator-round-479-wp-cityfiles4)).
 
 ### G10 The climbing rock (models/climbRock.js)
 
@@ -570,7 +585,7 @@ Size: S under a day, M one to three days, L more (the sizes of [code to files](.
 What render/ draws over a place's voxels from code, by place: the church's tracery, stained glass and its light
 (render/church.js, 1621 lines: the Fantasy world's island), the ossuary's arrangement of its bones (render/ossuary.js:
 the catacombs; the bones themselves a library file), the castle's court and its great hall (render/castleCourt.js,
-greatHall.js: the castle, feast), the village houses' timber and plaster (render/villageHouse.js: the village), the
+greatHall.js: the castle, feast), the village houses' timber and plaster (render/villageHouse.js: the village; files since FEAT-200 HI, the generator out of src/ since stage 3), the
 office's finishes (render/officeDress.js: officeMovie), the camp's lit and moving things (render/campPower.js), the
 trees' close-up growth (render/treeDetail.js: oldWood, the great forest), the frigate's hull, sails, crew and damage
 (render/frigate*.js: every frigate scene) and the docks (render/docks.js, shipyardDrawing.js). FEAT-200 (c) and (d)
@@ -594,15 +609,54 @@ list most of them; some are "left as code by choice" there (masts, radars, nets,
   the charring and burning, the jester's fire). render/castleCourt.js 770 lines to about 530, greatHall.js 717 to
   about 490; test/placeParts2.test.js: the same objects within 0.3 mm. A parameter set no scene placed has no file till
   the maker runs (the place draws what follows the sim only and warns).
-- **The next stages**, each a package: (3) the village houses' frames
-  and plaster (render/villageHouse.js, sized by each house's file: a part per house kind, or a layout of shared
-  timbers; M); (4) the office's finishes (render/officeDress.js: the fixed trims and fittings; what is sized by the
-  voxel stays; S); (5) the camp's lit and moving things (render/campPower.js: the fixed housings as parts, the power,
-  lights and motion its own; S–M); (6) the trees' close-up growth (render/treeDetail.js: trees stay procedural by the
-  user's decision, so only its fixed bark and branch kit, if any; S, or kept with that reason); (7) the frigate
+- **Done on its branch: the village houses** (stage 3, WP-PLACEPARTS3, round 474, 2026-12-31): they were drawn from
+  their files already (FEAT-200 HI: buildings/village/* a file a house kind, the roofs' pieces buildings/parts/village/*;
+  render/villageDrawing.js only follows the voxels); the generator they were made from, render/villageHouse.js, left
+  src/ and is read from git by tools/authoring/makeVillageHouses.mjs, which remakes them and holds them to it
+  (`--check`; test/placeParts3.test.js: the stored layout to the bit, the drawing mesh by mesh).
+- **Done on its branch: the office's fittings and the camp's housings** (stages 4 and 5, WP-PLACEPARTS4, round 476,
+  2026-12-31): render/officeDress.js's cills, coping, entrance, lab door frame, fume hood, architraves and doors' leaves
+  are `buildings/parts/office/office-<key>` (a file a parameter set, tools/authoring/makeOfficeParts.mjs), its tiles
+  (snapped to their voxels) and light panels its own; render/campPower.js's monitors, chair, map stand, lamp heads,
+  jammers' whips and lights and the park's status light are one kit, `buildings/parts/camp/kit`
+  (tools/authoring/makeCampParts.mjs), its arrangement the kit's drawing, the power, lights, rotor and cables its own
+  (the turbine, panels, drones and mast were files already). test/placeParts4.test.js: the same objects within 1 mm.
+- **Done on its branch: the docks** (stage 7 of the plan's numbering, (8) below; WP-PLACEPARTS5, round 478,
+  2026-12-31): render/docks.js's fixed drawing (the quay, its coping, flags, bollards, fenders, steps and lanterns, the
+  sheers and crane, the slip's ways, blocks and scaffolding, the sawpit, timber, steam box, pitch pots, rope walk and
+  workshop) is `buildings/parts/docks/docks-<key>` (a file a parameter set: its parts list the entry's drawing) and the
+  kit of shapes it repeats, `buildings/parts/docks/kit` (tools/authoring/makeDocksParts.mjs, `--check`); the hull on
+  the stocks stays code (framed and planked as the yard gets on), and render/shipyardDrawing.js had nothing fixed of its
+  own left (its brow, spar, cart, sheers, stage, hawser and launch were FEAT-200's files; a stage of another size is
+  made to it). render/docks.js 616 lines to about 380; test/placeParts5.test.js: the same objects and parts within 1 mm.
+- **Done on its branch: the trees' close-up kit** (stage 6 of the plan's numbering, (6) below; WP-PLACEPARTS7, round
+  481, 2026-12-31): render/treeDetail.js's fixed shapes (the three brackets, the climber's stem piece, the ivy leaf, the
+  moss cushion, the lichen rosette, the mistletoe ball, the resin drop, the wasp nest) are one kit,
+  `nature/parts/trees/kit` (tools/authoring/makeTreeParts.mjs, `--check`), instanced as before. **Kept in code, the
+  reason**: where each one grows and how big (sim/treeDetail.js treeGrowth, from each tree's seed, trunk line, limbs and
+  the ground's slope), how many the season and the tier give, the fade-in, the moss's cover and dryness over the days,
+  the charring and a felled tree's fall: all of it follows each tree's own growth and the sim, and the trees stay
+  procedural (the user's decision, G1). The roots are the tree's own bark (render/trees.js), the honey fungus the
+  mushrooms' file already. render/treeDetail.js 705 lines to about 560; test/placeParts7.test.js: a wood of five kinds
+  at two seeds, every season, the same objects (each instance's matrix and tint, each shape within 0.1 mm).
+- **The next stages**, each a package: (6) the trees' close-up growth: done (above); (7) the frigate
   (render/frigate*.js: the hull's fixed fittings, guns, boats and deck furniture as parts; its sails' cloth, rigging
-  under load, crew and damage its own; L, in two packages); (8) the docks and shipyard (render/docks.js,
-  shipyardDrawing.js; M). Also left of the church: its painted textures (stone, vault, oak, the glass, the rosette)
+  under load, crew and damage its own; L, in two packages); (8) the docks and shipyard: done (above). Also left of the church: its painted textures (stone, vault, oak, the glass, the rosette)
+
+- **Done on its branch: the frigate's hull** (stage 6a of two, WP-PLACEPARTS6, round 480, 2026-12-31): her guns, lids,
+  anchors, capstan, wheel, rudder, lanterns, lion and launch were FEAT-200's files already; render/frigateHull.js's
+  hull (the shell and its skin, the stern and galleries, the bow, the decks, the fittings, the gun deck's furniture,
+  the booms, the keel and stem: 4 342 parts) is `ships/parts/frigate/hull` (what every seed draws alike, its parts list
+  the entry's drawing), `ships/parts/frigate/kit` (the shapes it repeats) and `ships/parts/frigate/hull-<key>` a
+  seed (its carvings and tints), made by tools/authoring/makeFrigateParts.mjs from the old code read from git
+  (`--check`); her shape for the sim stays her layout's, `hullPoint` and the lower hull's grid code. render/frigateHull.js
+  1039 lines to about 380; test/placeParts6.test.js: the same parts and objects within 1 mm, for seeds 1, 2, 3 and 5.
+- **The next stages**, each a package: (6) the trees' close-up growth (render/treeDetail.js: trees stay procedural by the
+  user's decision, so only its fixed bark and branch kit, if any; S, or kept with that reason); (7) the frigate
+  (render/frigate*.js: the hull done (above); left 6b: the rig's fixed spars in render/frigate.js (masts, tops,
+  crosstrees, caps, bowsprit, the yards' and blocks' shapes, tagged by mast for a mast lost) and what of
+  frigateSail.js, frigateCrew.js and frigateDamage.js is fixed; their sails' cloth, rigging under load, crew and damage
+  their own); (8) the docks and shipyard: done (above). Also left of the church: its painted textures (stone, vault, oak, the glass, the rosette)
   as image files, and the windows' layout (the lights' outlines the glass is painted and lit over) as data of its file.
 
 ### C2 Page scenes in inline JS, and the films' tables
