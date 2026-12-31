@@ -592,7 +592,7 @@ export function groundPropsToWorld(world, list, toWorld, rot, owner) {
  * A prop's spec for the world (built.groundProps: sim/groundProps.js groundPropsToWorld): kind, cargo (kg; < 0 or none:
  * its rig file's), round (a cart: its horse's round, m across its middle; 0: it stands in its shafts), coat (the horse's),
  * scale (a world's own prop of another size than its rig's). Also what a world's own cart or crate is when it moves
- * (models/villageProp.js a cart, library/models/crate.json; FEAT-246). Were library/models/groundProp.json's (its placement a model file,
+ * (library/models/villageProp.json a cart, library/models/crate.json; FEAT-246). Were library/models/groundProp.json's (its placement a model file,
  * library/models/groundProp.json, FEAT-200 WP-MODELFILES4B).
  */
 export function groundPropSpec(kind, p = {}) {

@@ -7,8 +7,9 @@ model's look comes from a library file (📦 public/library/objects/), the file 
 ([code-to-files](../../plans/PLAN.md#area-files)).
 
 **What src/models holds** (FEAT-200 stage 8, WP-MODELFILES8, 2026-12-31): the models still made in code (the trees,
-plants and climbing rock, rope, cable and curve, the drone camp, the village props, the city building, the landing stage,
-the Port city's coast; the carrier and the surveillance kit model files since WP-AUDITPORT1, below) and the model machinery (the voxelizer, composite, the index,
+plants and climbing rock, cable and curve, the drone camp, the city building, the Port city's coast; the carrier and the
+surveillance kit model files since WP-AUDITPORT1, the signpost, landing stage, tree growth, rope and village props since
+WP-AUDITPORT5, below) and the model machinery (the voxelizer, composite, the index,
 
 plants and climbing rock, rope, cable and curve, the carrier, the drone camp, the village props, the city building, the
 surveillance kit, the landing stage; the Port city's coast a model file and a heightmap since WP-AUDITPORT3) and the model machinery (the voxelizer, composite, the index,
@@ -278,17 +279,26 @@ mill's axle, the brazier's fire), `{ "@ignite": true, else }` (where its fire st
 furniture as bodies: the furnished house, the office block), `{ "@cell": [x, y, z] }` and `{ "@cellBox": [x0, y0, z0,
 x1, y1, z1], … }` (on the voxel cell grid: the smithy's stations, poses and charcoal), `{ "@shown": list }` (WP-AUDITPORT1:
 the list's items whose `when` holds for its context, `when` taken off, and so in the lists of objects in them: the
-carrier deck's drawn spots and their painted marks by its spots' count). A **condition**: rig/rigLayout.js `layoutHolds`'s (`'flag'`, `'!flag'`,
+carrier deck's drawn spots and their painted marks by its spots' count), `{ "@lights": true }` (WP-AUDITPORT5: its file's
+lights: the garage's, the greenhouse's). Any model file's hooks (WP-AUDITPORT5): `{ "@model": path }` (a path into its own
+model file: a table it holds, the village props' `kinds`) and `{ "@clamped": specs, given }` (the values given read by a
+table of parameter specs: each given or its default, an option not offered its default, a number clamped to its range
+and rounded when its step is 1 or more, not a number its default, colours left out: a village prop's parameters by its
+kind). A **condition**: rig/rigLayout.js `layoutHolds`'s (`'flag'`, `'!flag'`,
 `{ param, is, min, max }`), `all`, `any`, `not`, `{ test: value, above, below, atLeast, atMost }`, `{ has: key }` (the baked
 file built that).
 
 An `entry` shape may say more than its id (models/entryModel.js builds it, the hooks after, `$fileId` the file laid):
 `ctx` (the context its layout is laid by and its points read with: the brazier's height and radius, the mill's axle and
 race wall, the temple's open doors), `derive` (names worked out before: the mill's `high`, `{ test: '$axleHeight', above:
-0.5 }`), `idParam` (the parameter naming its file: the house's and the village house's `file`), `pick` (the file whose
+0.5 }`), `idParam` (the parameter naming its file: the house's and the village house's `file`), `idOf` (WP-AUDITPORT5: a value
+naming its file, worked out on the names: the village prop's `"props/village/${kind}"`), `bare` (WP-AUDITPORT5: a
+condition on the names on which no file is laid, its hooks alone make what it builds, the name `bare` theirs too: the
+cobbles drawn along their way, a kind with no file, the hitched cart the ground prop's build), `pick` (the file whose
 sizes the placement's are, `{ table, match }`: the temples'); and the file `clamp` (parameters clamped to their range:
 the brazier's) and `generator` (the editor's generator of its files, models/modelGenerators.js: the house's, whose panel
-writes a new file).
+writes a new file). Its derive, idOf, bare, ctx and hooks read `{ "@params": true }` as the parameters given (before
+their defaults: a village prop's kind's own defaults then apply) and `$fileCtx`, the context its file was laid by.
 
 The simulation reads what the hooks make (the world's portals, heaters and enemies; `world.catapults` from the
 catapult's record): no model has code of its own. A model file's parameters that **shape** it pick its baked file;
@@ -381,7 +391,22 @@ deck's height). models/surveillance.js and models/carrier.js are deleted; nothin
 office's plan, which no reader imported, is in its model file's about). Each the same as its code (read from git at
 c2a4352d: test/auditPort1.test.js) for its defaults, each parameter at each option, its min, max and middle, the camera's
 mount, kind and housing crossed, the mirror's kind with its pole, every placement in surveilPost, officeMovie, carrier and
-heliBattle, and the spots' counts 0 to 6 with the portals on and off: all identical. The models still
+heliBattle, and the spots' counts 0 to 6 with the portals on and off: all identical. **The small code models and the
+village props** (WP-AUDITPORT5, FEAT-484 and FEAT-486, the audit's G2, G5, G6, G13, G14, 2026-12-31): the signpost
+(`signpost.json`, shapes: its post and board, its road portal by `to`), the landing stage (`landingStage.json`, shapes:
+its deck and a pile pair every 2 m by a repeat, its moored rowing boat the maker `placeRowBoat`'s (vehicles/boat/rowBoat.js:
+the boat's build moved to the stage's end, its prims tied to its float), its portal, float, drawn prop and spawn), the
+rope (`rope.json`, shapes: the gantry, the poles and platform, the posts, the rappel tower and eye by its kind, its rope or
+line a record), the tree growth marker (`treeGrowth.json`, records: its record the placement's parameters), the veranda,
+greenhouse, tiled shed and garage (`entry` model files of their buildings' files, their fire and lights by `@ignite` and
+`@lights`; models/buildingFile.js `fileBuilding` gone) and the village props (`villageProp.json`, one `entry` model file
+of thirteen kinds: its file `props/village/${kind}` by `idOf`, laid by its kind's parameters, the file's `kinds`, read by
+`@clamped` from the parameters given, the fence's bays a `derive` of src/files/rules/villageProps.json's numbers; `bare`
+for the cobbles, a kind with no file (the landing) and the hitched cart, `@build` of groundProp; the tint by the maker
+`hexRgb`, models/util.js). models/landingStage.js, treeGrowth.js, rope.js and villageProp.js are deleted: no scene changes
+type. Each the same as its code (read from git at 54ffdfa0d: test/auditPort5.test.js) for its defaults, each parameter at
+each option, its min, max and middle, every kind with each kind's own ranges and the parameters given alone, and every
+placement of every scene file: all identical. The models still
 in code follow in later stages
 ([the 2026-12-30 inventory](../../plans/history/code-to-files.md#inventory-of-srcmodels-2026-12-30-wp-modelfiles)).
 

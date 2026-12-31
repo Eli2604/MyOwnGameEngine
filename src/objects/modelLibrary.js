@@ -203,7 +203,7 @@ export function normalizeEntry(e = {}) {
     // (what it is: a plant, a vehicle…; its parts' roles and forces, objects/partPhysics.js)
     ...(normalizeKind(e.kind) ? { kind: e.kind } : {}),
     ...(normalizeLayout(e.layout) ? { layout: normalizeLayout(e.layout) } : {}),
-    // (its parameters, set per placement (a village prop's count, lids, tint: models/villageProp.js; PLAN3 HN): { name: { value, min, max, step, options, label } })
+    // (its parameters, set per placement (a village prop's count, lids, tint: library/models/villageProp.json; PLAN3 HN): { name: { value, min, max, step, options, label } })
     ...(e.params && typeof e.params === 'object' && !Array.isArray(e.params) ? { params: JSON.parse(JSON.stringify(e.params)) } : {}),
     // (written by a generator from its parameters: the house generator's, world/gen/building/houseGenerator.js; PLAN3 HI)
     ...(e.generator && typeof e.generator === 'object' && typeof e.generator.model === 'string' ? { generator: JSON.parse(JSON.stringify(e.generator)) } : {}),

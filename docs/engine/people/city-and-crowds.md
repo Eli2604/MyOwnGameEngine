@@ -679,6 +679,8 @@ while his resident does). `test/portCityLife.test.js`.
 
 ## Parks in the made city (FEAT-479)
 
+(A camera flight through the city and its parks, kept as scene data: [the fly-through of a city](../editor/films.md#the-fly-through-of-a-city-feat-478), FEAT-478.)
+
 A small town has one park, a city several, and what each holds rises with its size (WP-PARKS1). The numbers are
 src/files/rules/cityParks.json; what a park holds is its layout file's; src/world/gen/city/parks.js only places it.
 

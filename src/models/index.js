@@ -42,13 +42,14 @@ const MODELS_6B = Object.fromEntries(['clothesline', 'blastWall', 'road', 'tank'
 const { clothesline, blastWall, road, tank, rocketTruck, navalLauncher, cityStreets, rowBoat, motorBoat, sailBoat, canoe } = MODELS_6B;
 const officeBlock = fileModel('officeBlock');
 // (buildings whose files are their source: models/buildingFile.js, FEAT-200 V)
-import building, { fileBuilding } from './buildingFile.js';
-const veranda = fileBuilding('buildings/veranda', 'Veranda (deck, back wall, roof; open at the front)');
+import building from './buildingFile.js';
+// (FEAT-484, WP-AUDITPORT5: the veranda, greenhouse, tiled shed and garage `entry` model files of their buildings' files)
+const veranda = fileModel('veranda');
 const deck = fileModel('deck');
 // (the drone camp: its model file over its layout file props/military/drone-camp, FEAT-485 WP-AUDITPORT2)
 const droneCamp = fileModel('droneCamp');
 const mill = fileModel('mill');
-import rope from './rope.js';
+const rope = fileModel('rope'); // (FEAT-484, WP-AUDITPORT5: a model file of shapes; models/rope.js gone)
 import cable from './cable.js';
 import curve from './curve.js';
 import terrain from '../world/gen/terrain/terrain.js';
@@ -61,13 +62,16 @@ const furnishedHouse = fileModel('furnishedHouse');
 const catapult = fileModel('catapult');
 const vegetation = fileModel('vegetation');
 // a group of the 👥 Groups library placed in a scene (ai/groups.js): one object, its members in formation
-import treeGrowth from './treeGrowth.js';
-const greenhouse = fileBuilding('buildings/greenhouse', 'Greenhouse (glass on a timber frame)');
-const tiledShed = fileBuilding('buildings/tiled-shed', 'Shed with a tiled roof (open front)');
-const garage = fileBuilding('buildings/garage', 'Garage');
-import { signpost, landingStage } from './landingStage.js';
+const treeGrowth = fileModel('treeGrowth'); // (FEAT-484, WP-AUDITPORT5: a model file of records; models/treeGrowth.js gone)
+const greenhouse = fileModel('greenhouse');
+const tiledShed = fileModel('tiledShed');
+const garage = fileModel('garage');
+// (FEAT-484, WP-AUDITPORT5: the signpost and the landing stage model files of shapes, the stage's boat placeRowBoat's; models/landingStage.js gone)
+const signpost = fileModel('signpost');
+const landingStage = fileModel('landingStage');
 const villageHouse = fileModel('villageHouse');
-import villageProp from './villageProp.js';
+// (FEAT-486, WP-AUDITPORT5: the village props one `entry` model file, its file named by its kind; models/villageProp.js gone)
+const villageProp = fileModel('villageProp');
 // (the frigate's world steps and her points her model file names, registered here where models/frigate.js did: src/vehicles/ship/register.js)
 import '../vehicles/ship/register.js';
 import { TREE_OBJECTS, tree } from './treeObjects.js';

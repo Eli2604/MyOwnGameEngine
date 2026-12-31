@@ -38,14 +38,14 @@ The columns *loads*, *plays*, *frame rate* and *faults* are the lead's: the lead
 - **35 entries build from files only** (the squad yards, the fight yards, the portraits, the cloth market, the
   fairground, the impact lab, the catacomb altar, the dunes, the sea spray, the carrier's hallways …).
 - **The others build from 14 code generators** (G1–G14 below) and four kinds of other code (C1–C4). By how many of the
-  135 entries use them: the trees 59, the terrain 35, the signposts and landing stage 34, the place drawings in render/
-  29, the vegetation 14, the village props 12, the Port city's coast 12, the city buildings 10, the climbing rock 8, the
-  file buildings registered in code 7, the drone camp 5, the films' sound tables 3, the copied worlds 3, the carrier 2
-  and the surveillance kit 2 (both model files since WP-AUDITPORT1, round 457), the tree growth 1, the page scenes 2 (and the pages outside the index: creatures.html,
+  135 entries use them: the trees 59, the terrain 35, the signposts and landing stage 34 (model files since WP-AUDITPORT5, round 465), the place drawings in render/
+  29, the vegetation 14, the village props 12 (a model file since WP-AUDITPORT5), the Port city's coast 12, the city buildings 10, the climbing rock 8, the
+  file buildings registered in code 7 (model files since WP-AUDITPORT5), the drone camp 5, the films' sound tables 3, the copied worlds 3, the carrier 2
+  and the surveillance kit 2 (both model files since WP-AUDITPORT1, round 457), the tree growth 1 (a model file since WP-AUDITPORT5), the page scenes 2 (and the pages outside the index: creatures.html,
 
-  29, the vegetation 14, the village props 12, the Port city's coast 12 (a model file and a heightmap since WP-AUDITPORT3, round 460), the city buildings 10, the climbing rock 8, the
-  file buildings registered in code 7, the drone camp 5, the films' sound tables 3, the copied worlds 3, the carrier 2,
-  the surveillance kit 2, the tree growth 1, the page scenes 2 (and the pages outside the index: creatures.html,
+  29, the vegetation 14, the village props 12 (a model file since WP-AUDITPORT5), the Port city's coast 12 (a model file and a heightmap since WP-AUDITPORT3, round 460), the city buildings 10, the climbing rock 8, the
+  file buildings registered in code 7 (model files since WP-AUDITPORT5), the drone camp 5, the films' sound tables 3, the copied worlds 3, the carrier 2,
+  the surveillance kit 2, the tree growth 1 (a model file since WP-AUDITPORT5), the page scenes 2 (and the pages outside the index: creatures.html,
   human.html, test/pages/clouds.html).
 - **Ported by stage** (each a plan item, P0: the showcase scenes need them): the surveillance kit
   ([FEAT-483](../../plans/PLAN.md#feat-483), M), the small code models: signpost, landing stage, tree growth, the four
@@ -332,6 +332,8 @@ Size: S under a day, M one to three days, L more (the sizes of [code to files](.
 - **Used by**: oldWood (9).
 - **Port**: a model file of `records` (stage 4's shape), its one emit the placement's parameters (`{ "@params": true }`).
   [FEAT-484](../../plans/PLAN.md#feat-484), S.
+- **Done on its branch** (WP-AUDITPORT5, round 465): library/models/treeGrowth.json; models/treeGrowth.js deleted
+  (test/auditPort5.test.js: the same record).
 
 ### G3 Vegetation (models/vegetation.js)
 
@@ -374,6 +376,12 @@ Size: S under a day, M one to three days, L more (the sizes of [code to files](.
   way), its parameters clamped (`clamp`) and shown by kind (`when`), the cobbles a branch with no voxels (`records`,
   drawn), the hitched cart a branch building `groundProp` (`@build`). No scene changes type. The kind tables the tests
   read (PROP_KINDS, VILLAGE_PROP_FILES, VILLAGE_PROP_PARAMS) read from the file. [FEAT-486](../../plans/PLAN.md#feat-486), M.
+- **Done on its branch** (WP-AUDITPORT5, round 465): library/models/villageProp.json, one `entry` model file: its file
+  named by its kind (`idOf` "props/village/${kind}", not `idParam`: the kind is not the file's id), its kinds' parameters
+  the file's `kinds` read by `@clamped` from the parameters given (one `clamp` range a parameter could not give each
+  kind its own count), the fence's bays a `derive`; `bare` (no file) for the cobbles, a kind with no file and the
+  hitched cart (`@build` groundProp). models/villageProp.js deleted; the tests read the kinds from the model file. The
+  same build for every kind, parameter and placement (test/auditPort5.test.js).
 
 ### G6 The signpost and the landing stage (models/landingStage.js)
 
@@ -383,6 +391,11 @@ Size: S under a day, M one to three days, L more (the sizes of [code to files](.
 - **Port**: two model files of `shapes`: the signpost's boxes and its `portalsTo`; the landing stage's planks and piles
   as repeats along its length, the boat `@build: rowBoat` (the boats are model files since stage 6b), its portal and
   spawn as emits. Their colours from the library's wood. [FEAT-484](../../plans/PLAN.md#feat-484), S.
+- **Done on its branch** (WP-AUDITPORT5, round 465): library/models/signpost.json and landingStage.json (shapes); the boat
+  by the maker `placeRowBoat` rather than `@build: rowBoat` (the boat's build moved to the stage's end, its custom hull
+  test moved with it and its prims tied to the stage's float, which `@build` does not do); the colours kept as the code
+  had them (the same build to the bit). models/landingStage.js deleted (test/auditPort5.test.js: all 34 scenes'
+  placements).
 
 ### G7 The drone camp (models/droneCamp.js; and editor/camp/stage.js)
 
@@ -495,6 +508,8 @@ Size: S under a day, M one to three days, L more (the sizes of [code to files](.
   string in models/index.js.
 - **Used by** 7: winterMorning (garage), hailstorm (greenhouse, tiled shed), the carrier world's lake (veranda).
 - **Port**: four `entry` model files (stage 3's shape, one line each). [FEAT-484](../../plans/PLAN.md#feat-484), S.
+- **Done on its branch** (WP-AUDITPORT5, round 465): library/models/veranda.json, greenhouse.json, tiledShed.json,
+  garage.json; their fire and lights `@ignite`, `@lights`; models/buildingFile.js `fileBuilding` deleted.
 
 ### G14 The rope (models/rope.js)
 
@@ -502,6 +517,7 @@ Size: S under a day, M one to three days, L more (the sizes of [code to files](.
   posts: the posts' prims and the world's rope or line.
 - **Used by**: no scene file; the editor's palette and the squads' training (ai/rope.js).
 - **Port**: a model file of `shapes` (its posts and beam by kind, its rope a record). [FEAT-484](../../plans/PLAN.md#feat-484), S.
+- **Done on its branch** (WP-AUDITPORT5, round 465): library/models/rope.json; models/rope.js deleted.
 
 ### Kept in code: the machinery and the data objects
 

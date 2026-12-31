@@ -118,9 +118,42 @@ into the browser's libraries, plays it walking at the zone's `walkStart`, then s
 (src/editor/fileMenu.js `startStory`). A storyline not in the library gives a message and the scene plays without it.
 See [projects and files](../editor/projects-and-files.md).
 
+## The fly-through at the end (FEAT-478)
+
+The scene's start place (the town you walk in at) gets the [fly-through of a city](../editor/films.md#the-fly-through-of-a-city-feat-478):
+a film camera and a sequence *Fly-through* of its Movie from its streets, houses, parks and harbour, written into
+movie.scene.json before it is read back. With a browser it is filmed (frames/fly-0001.png …, each held to the movie's rate
+after the route's flight) and played live in the page (its Movie sequence, the story's groups and the town's life
+running) while the frame rate is measured; without one it is drawn over the map. The run's log names its places and
+times (`record.flyThrough`); in the editor: Edit world › 🎬 Movie › Fly-through › ▶ Play movie.
+
+## The frame rate of a run (FEAT-477)
+
+The three movie scripts (scripts/personFromPicture.mjs, scripts/islandsFromPlace.mjs and this one) record the frame rate
+at every pictured step and over the fly-through, with the shared helper scripts/fpsLog.mjs (its numbers
+src/files/rules/fpsLog.json):
+
+- **in the page**: after each step shot in the editor (step08-view-*) the page's frames are timed for `stepMs` ms
+  (requestAnimationFrame) with the renderer's draw calls and triangles (window.fire.view.renderer, the F3 profiler's);
+  the fly-through is measured while it plays live, at most `flightMaxSec` s. The person page
+  (tools/personFromPicture.html, no frame loop of its own) draws each step again `benchFrames` times, each timed to the
+  GPU finishing it (personShots.fps). The steps drawn in node (the maps) say "not measured";
+- **the numbers**: frames, the average fps and ms, the **1% low** (the slowest 1% of the frames' average, as fps), the
+  worst frame, the 95th percentile, the most draw calls and triangles;
+- **fps.json** next to the pictures, one per run: `{ format: 'fireSim.fpsLog', script, started, mock, page, overall,
+  entries: [{ label, kind: 'step' | 'flight', … }], compared }`;
+- **compared with the last run**: the latest earlier run's fps.json in the folders beside it (the same script, the same
+  kind), each step by its label and the whole over the steps both measured: better or worse and by how much (fps up is
+  better; the worst frame, draw calls and triangles down; within `samePct` % the same), printed at the end and kept as
+  `compared` (the log's `record.fps` its verdict);
+- **without a browser** (`--mock --no-shots`, `--no-shots`) the numbers are made up, stable for each step, and marked
+  `mock` everywhere (a mock run compares only with mock runs).
+
 ## Files
 
 - scripts/movieScene.mjs: the steps, their checks, the maps, the flight, the frames.
+- scripts/fpsLog.mjs, src/files/rules/fpsLog.json, test/fpsLog.test.js: the frame rate of a run (FEAT-477).
+- scripts/flyThroughShots.mjs: the fly-through put into the scene, filmed and played live (FEAT-478).
 - src/world/gen/geo/geoCast.js: the pure logic (zones, ground, places, people, objects, areas, groups, the story's
   names and checks, the walk-in).
 - src/files/rules/movieScene.json, movieScene.groups.json, movieScene.story.json: the data.

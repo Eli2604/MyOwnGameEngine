@@ -1,0 +1,15 @@
+{
+ "format": "fireSim.fpsLog",
+ "version": 1,
+ "note": "The frame rate of the three movie scripts' runs (FEAT-477, WP-FLYTHROUGH; scripts/fpsLog.mjs; docs/engine/world/movie-scene.md 'The frame rate of a run'): how long each pictured step is measured in the page, how long a flight at most, and how far apart two runs' numbers must be to count as better or worse.",
+ "stepMs": 1500,
+ "flightMaxSec": 240,
+ "benchFrames": 60,
+ "samePct": 2,
+ "notes": {
+  "stepMs": "after each pictured step the page's frames are timed for stepMs ms (requestAnimationFrame; the renderer's draw calls and triangles where the page has them)",
+  "flightMaxSec": "a fly-through played in the page (its Movie sequence) is measured while it plays, at most flightMaxSec s",
+  "benchFrames": "the person page (tools/personFromPicture.html: no frame loop of its own) draws its step benchFrames times, each timed to the GPU finishing it",
+  "samePct": "two runs' numbers within samePct % of each other are the same; further apart better or worse"
+ }
+}

@@ -423,6 +423,59 @@ With an object selected that moves by a drawn track, its folder in the propertie
 
 ◇ Patrols shows every one of them in the view (in Play: as the world has them).
 
+## The fly-through of a city (FEAT-478)
+
+A camera flight through a made city that shows its crowd life, made from the city's files and kept as **scene data**: a
+film camera **Fly-through** (move *keys*) in the city's place and a sequence **Fly-through** of that place's 🎬 Movie
+(one clip, its places captioned on the script track). In Edit world it is a camera like any other (its keys, its
+path drawn, 👁 Look through, ▶ Preview); **🎬 Movie › Fly-through › ▶ Play movie** plays it with the world running, its
+people walking, sitting and jogging, its cars and buses on their routes; ⏺ Record films it. The LOD ladder follows
+the camera (the view's camera is the film camera while it plays), so the people it passes close come up in detail
+by their rungs; there is no switch for it.
+
+**The flight** (`src/cinema/flyThrough.js`; its numbers `src/files/rules/flyThrough.json`):
+
+- in from outside the city high over its roofs (`heights.openOverRoofs` over the tallest), along the street that comes
+  into its central square from the side away from the first park;
+- down that street to street level (`heights.street`, over the buses and under the lamps), a descent along a straight
+  run of streets (`route.descent` m), to the **square** (the junction nearest the centre's blocks), looking at the
+  centre's shops;
+- along the streets to the **parks** (the city layout's `parks[k].plan`, the largest first, at most `route.parksMost`;
+  `city.parkPlans` at run time are the same plans in the world's frame): in at the gate nearest, round
+  `route.parkLoopShare` of the park's walking round (its `loops.stroll`, else the jogging track) low over the walks
+  (`heights.park`), looking every `look.parkEvery` m at the nearest of its places ahead (the playground, the pitch, the
+  court, the pond or lake, the square, its middle) and out at another gate;
+- places farther apart by the streets than `route.hopOver` flown between high over the roofs (a climb and a descent
+  along straight streets);
+- a city without parks goes through its streets to the corner farthest from the square;
+- at the end it climbs a straight street and rises looking back over the city, or, when a harbour place of the same
+  group lies within `route.harbourWithin` (the Port city's), flies out past the harbour looking at it.
+
+Below the roofs it keeps to the streets' middles and the parks' walks; each turn gets **guards** `route.turnGuard` m
+either side so the curve stays inside the junction (a way turning back rounds in the junction). The curve through its
+points is `cinema/path.js`'s centripetal spline by arc length, timed by a speed for each height (`speeds`: high, street,
+park; smoothed over `speeds.smoothSec`, eased in from still and out to still over `speeds.rampSec`), written as a key
+every `keys.every` s (linear between them: the speed is in their times), with the focal length by height (`lens`).
+Where it looks is eased by direction and distance over `look.smoothSec` (never nearer than half `look.spotMin`), so it
+never snaps from one thing to the next.
+
+**Making it** (`tools/authoring/makeFlyThrough.mjs`): `node tools/authoring/makeFlyThrough.mjs parkCity portCity` (an
+example by its id, or any scene file's path; `--zone <place>`, `--dry`) gives each city place of the scene its flight
+(the camera and the sequence of the same name replaced, the place's other cameras and sequences kept; a place without a
+movie gets one, the flight its active sequence). `tools/authoring/makeCity.mjs parkcity` and `scene` make it again
+with the city. A **town of a region scene** (no city layout: FEAT-474's islands) flies its terrain's road routes over its
+houses (`town` in the rules: a house's height and footprint), its parks from `zone.geo.parks` (islandsFromPlace keeps
+the plans there), its harbour where its boats and piers are, its heights over the terrain. The place-to-towns script
+(scripts/islandsFromPlace.mjs) and the final scene script (scripts/movieScene.mjs) end with it: put into their scene's
+start place, filmed in the page (`flyThrough.film`: frames from its keys) or drawn over their map without a browser,
+and played live while its frame rate is measured ([the frame rate of a run](../world/movie-scene.md#the-frame-rate-of-a-run-feat-477)).
+
+**In the scenes**: the Park city (`?scenario=parkCity`, its place *city*: about 4 minutes, over the roofs, the square,
+the large, the medium and the small park) and the Port city (its places *city*, ending out past the harbour, and
+*city2*). test/flyThrough.test.js holds it to its files: high it is `clear.roof` m over every roof it passes, low
+`clear.street` m from every building, it passes low through each park, its speed, acceleration and the turn of its look
+stay gentle, the camera plays its keys where the flight is, and the two scenes carry the tool's output as it is now.
+
 ## Files
 
 - Cameras and the movie: `public/library/models/camera.json`, `src/cinema/` (`lens.js`, `look.js`, `aim.js`, `rig.js`,
@@ -438,6 +491,8 @@ With an object selected that moves by a drawn track, its folder in the propertie
 - Worlds of the films: `tools/authoring/lands/wreckCoast.js`, `officeBlock.js`, `furniturePieces.js`,
   `src/render/officeDress.js`, `src/vehicles/ship/frigateWorld.js`, `shipyard.js`, `tactics.js`.
 - Tracks: `src/editor/patrolPanel.js`, `src/ai/patrol.js`, `src/sim/boatPatrol.js`, `src/cinema/routeFilm.js`.
+- The fly-through of a city: `src/cinema/flyThrough.js`, `src/files/rules/flyThrough.json`,
+  `tools/authoring/makeFlyThrough.mjs`, `scripts/flyThroughShots.mjs` (the movie scripts' end); `test/flyThrough.test.js`.
 - Tests: `test/cinema*.test.js`, `test/filmScript.test.js` (both films from their files against recorded runs,
   `test/fixtures/filmScriptRef.json`), `test/filmGolden.test.js` (all 14 beats held to recordings),
   `test/filmActions.test.js`, `test/filmLooks.test.js`, `test/filmLight.test.js`, `test/introMovie.test.js`,
