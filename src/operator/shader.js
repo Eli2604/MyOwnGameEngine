@@ -20,7 +20,7 @@ import { MAKEUP_UNIFORM, makeupUniformValue } from './faceMakeup.js';
 import { GARMENT_UNIFORMS, TEETH_UNIFORMS, TEAR_UNIFORM, SWEAT_UNIFORM, HEAD_SHAPE_UNIFORM, GARMENT_VERT_DECL, GARMENT_VERT, GARMENT_VERT_NORMAL, GARMENT_FRAG_DECL, GARMENT_FRAG_FN, GARMENT_FRAG } from './garment.js';
 import { SKIN_UNIFORMS, skinUniformValues, SKIN_FRAG_DECL, SKIN_FRAG_FN, SKIN_VIEW, SKIN_AFTER } from './skinShader.js';
 import { dqSkinMaterial } from './dqSkin.js';
-import { patchShader, notFar, fadeFar, resolveFar, resolveNear, cutIfs } from '../render/shaderPatch.js';
+import { patchShader, notFar, fadeFar, resolveFar, resolveNear, cutIfs, uniformBounds } from '../render/shaderPatch.js';
 import { defaultChartTexture } from './bodyHairMaskFig.js';
 import { JIG_UNIFORM, jiggleUniformValue, JIGGLE_VERT_DECL, JIGGLE_VERT, MUS_UNIFORM, musUniformValue, PRESS_UNIFORM, pressUniformValue } from './jiggleShader.js';
 import { a6Uniforms, A6_UNIFORM_NAMES, A6_VERT_DECL, A6_VERT, A6_CURV0, A6_FRAG_DECL, A6_FRAG_FN, A6_MASK, patchOperatorA6, splice } from './skinA6.js';
@@ -29,7 +29,8 @@ import { figureCloseShadow } from '../render/figureShadow.js';
 import GARMENTS from '../files/rules/garments.json' with { type: 'json' };
 import { FAR_FACE, FAR_FACE_TEX } from './farFace.js';
 import COMPILE from '../files/rules/shaderCompile.json' with { type: 'json' };
-import { oneDirectCall } from '../render/lightLoops.js';
+import { oneLightLoop } from '../render/lightLoops.js';
+import { cascadeOnce } from '../render/shadowCascades.js';
 
 // (FEAT-494, WP-GARMENTS2: his boot's sole (the legs' id 5 under it drawn as id 11: operator/rig.js soleAsBoot) a band of its
 // own under garments.json sole.height in its rubber's colour, the welt's groove over it; the dust after, as on the boot)
@@ -58,6 +59,9 @@ const TATTOO_ART = 'for(int i=0;i<4;i++){if(i>=uTatN)break;vec3 tq=(uTatP[i]*vec
 // (the noise's loops bounded by a uniform (4) the compiler cannot see, so it keeps each loop once
 // instead of unrolling it: on D3D (ANGLE) the unrolled surface took 45 s to compile, the page frozen)
 const opN = { value: 4 };
+// (WP-OPCOMPILE3: 0, never set: the figure's own loops of a number count bounded by it plus that number, render/shaderPatch.js
+// uniformBounds, so D3D keeps each a loop (one copy of its body) instead of writing it out each turn: ownLoops below)
+const opZ = { value: 0 };
 // (WP-BODYFIX: the bones', veins' and tendons' relief (shM) in the red's normal too, as much as src/files/rules/skinRelief.json redFollow; × the bump's 1.4)
 const RED_H = (1.4 * RELIEF_RED).toFixed(4);
 
@@ -116,7 +120,7 @@ export function makeOperatorMaterial() {
   dqSkinMaterial(m);
   // (WP-FACELIGHT: the key's close map round the nearest head, render/figureShadow.js; his body and ICT head the same patch: one program)
   figureCloseShadow(m);
-  m.customProgramCacheKey = () => 'operator-v32';
+  m.customProgramCacheKey = () => 'operator-v33';
   m.userData.uHit = U.hit;
   m.userData.uCloth = U.cloth;
   m.userData.uMud = U.mud;
@@ -161,7 +165,7 @@ export function makeOperatorHeadMaterial(base) {
   dqSkinMaterial(m);
   // (WP-FACELIGHT: the key's close map round the nearest head, render/figureShadow.js; his body and ICT head the same patch: one program)
   figureCloseShadow(m);
-  m.customProgramCacheKey = () => 'operator-v32';
+  m.customProgramCacheKey = () => 'operator-v33';
   Object.assign(m.userData, base.userData, { U, uFX: U.uFX, uWrk: U.uWrk, head: true });
   // (WP-OPCOMPILE2: the body's near sibling not the head's: its own, makeOperatorNearMaterial(this))
   delete m.userData.nearMat;
@@ -174,7 +178,7 @@ export function makeOperatorHeadMaterial(base) {
  * (FEAT-337, AAA A5, WP-FARFACE) A sibling of his ICT head's material (head: makeOperatorHeadMaterial's) for his far rung
  * (operator/ictFar.js, rig.js farStep): the head's program with his own far-face bake read over his face's skin (FAR_FACE_FRAG:
  * operator/farFace.js, a picture of his face from the front, a ratio over the neutral skin, his own skin times it). One
- * program for every figure's far head (its key 'operator-far-v3': one more program in all, not one a person; its own text,
+ * program for every figure's far head (its key 'operator-far-v4': one more program in all, not one a person; its own text,
  * the far rung's only: #define OP_FAR strips the close-only paths, WP-OPCOMPILE); each figure's
  * picture its own uniform (uFarT), its window (uFarB) and weight (uFarW: 0 until his bake is done). His head's uniforms shared
  * (the same holders: what rig.js writes into the head's reaches this one). Detail by distance: the close and near rungs draw
@@ -189,7 +193,7 @@ export function makeOperatorFarHeadMaterial(head) {
   m.defines = { OP_FAR: '' };
   patchShader(m, 'shader:39', (sh) => operatorShader(sh, U, false, true));
   // (WP-MAINMERGE: not dqSkinMaterial: the far rung skins linearly, rig.js skinOn (the close and near rungs only), so its vertex stage stays the far one's)
-  m.customProgramCacheKey = () => 'operator-far-v3';
+  m.customProgramCacheKey = () => 'operator-far-v4';
   Object.assign(m.userData, head.userData, { U, head: true, farFace: { tex: U.uFarT, box: U.uFarB, w: U.uFarW } });
   delete m.userData.nearMat;
   delete m.userData.standInFirst;
@@ -204,7 +208,7 @@ export function makeOperatorFarHeadMaterial(head) {
  * off the close rung): the same surface without what only the close rung draws (#define OP_NEAR: NEAR_CUT, the skin's fine
  * detail, the goosebumps, the hands' fine relief, the simulated tears and sweat, each off by its uniform off the close rung)
  * and its noise octaves under a pixel at the near rung's nearest written as their mean (shaderCompile.json near.fadeFreq).
- * One program for every figure's near body and head (its key 'operator-near-v2'); his uniforms shared (the same holders). His
+ * One program for every figure's near body and head (its key 'operator-near-v3'); his uniforms shared (the same holders). His
  * close material's stand-in while its program compiles (render/asyncCompile.js: the near program drawn meanwhile, not the plain
  * one): the close program is compiled only once someone comes close. Its own stand-in the plain one (makeOperatorLite).
  */
@@ -216,7 +220,7 @@ export function makeOperatorNearMaterial(base) {
   patchShader(m, 'shader:39', (sh) => operatorShader(sh, U, false, false, true));
   // (WP-MAINMERGE: skinned as his close program skins him, operator/dqSkin.js WP-DQGPU: it is that program's stand-in, no jump when it comes in)
   dqSkinMaterial(m);
-  m.customProgramCacheKey = () => 'operator-near-v2';
+  m.customProgramCacheKey = () => 'operator-near-v3';
   Object.assign(m.userData, base.userData, { isNear: true, closeMat: base });
   delete m.userData.nearMat;
   delete m.userData.standInFirst;
@@ -413,6 +417,22 @@ void coverCut(){if(vSk<.5)return;int cid=int(vId+.5);
 const SHADOW_TAP = /texture\( shadowMap, (vec3\( shadowCoord\.xy \+ vogelDiskSample\( \d, 5, phi \) \* radius, shadowCoord\.z \)) \)/g;
 export const lodShadowTaps = (chunk) => chunk.replace(SHADOW_TAP, 'textureLod( shadowMap, $1, 0.0 )');
 /**
+ * (WP-OPCOMPILE3) His shadows' lookups each written once (D3D's compiler writes out every call and unrolls every loop of a
+ * constant count; the pasture's three shadowed spot lights, the sun's far map and cascades were ~25 k characters of each of
+ * his programs): three's PCF taps (lodShadowTaps' five reads) a loop bounded by a uniform the compiler cannot count
+ * (uLightLoop0, 0: lights_pars_begin's, declared before; the same reads, the same sum: 0 + the first is the first), the
+ * near cascades' lookup with each read once (render/shadowCascades.js cascadeOnce), the close map's taps (figShadow) a loop
+ * of the same kind. rules shaderCompile.json figure.shadowLoops false: lodShadowTaps alone (as before WP-OPCOMPILE3).
+ */
+const TAPS5 = /shadow = \(\s*textureLod\( shadowMap, vec3\( shadowCoord\.xy \+ vogelDiskSample\( 0, 5, phi \) \* radius, shadowCoord\.z \), 0\.0 \)(?:\s*\+\s*textureLod\( shadowMap, vec3\( shadowCoord\.xy \+ vogelDiskSample\( [1-4], 5, phi \) \* radius, shadowCoord\.z \), 0\.0 \)){4}\s*\) \* 0\.2;/;
+const TAPS_LOOP = 'shadow = 0.0; for ( int opT = 0; opT < 5 + uLightLoop0; opT ++ ) shadow += textureLod( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( opT, 5, phi ) * radius, shadowCoord.z ), 0.0 ); shadow *= 0.2;';
+const FIG_TAPS = /for \( int j = 0; j < (\d+); j \+\+ \) c \+= textureLod\( uFigSh,/;
+export function figureShadows(chunk) {
+  const lod = lodShadowTaps(chunk);
+  if (COMPILE.figure.shadowLoops === false) return lod;
+  return cascadeOnce(lod.replace(TAPS5, TAPS_LOOP).replace(FIG_TAPS, 'for ( int j = 0; j < $1 + uLightLoop0; j ++ ) c += textureLod( uFigSh,'));
+}
+/**
  * (WP-SHADERCOST) The kit's vertices (makeOperatorKitMaterial): the id, the uv, the occlusion and the bind point, nothing of his
  * body's (the garments' thickness, the face's rig, the jiggle and the press, the skin's curvature: all keyed on the body's own
  * attributes, aG, aJig, aCurv, which the kit's meshes have not); the varyings his fragment declares, the body's ones 0.
@@ -517,18 +537,32 @@ const SURF_IDS = `float wv=vA(p,1400.);float rf=clamp(1.-gFw*220.*1.5,0.,1.);
  if(id==0||id==17||id==18||id==9||id==12||id==15||id==4||id==19)sSheen=sc*.55+.03;
  if(uCloth.a>0.&&(id==0||id==17||id==18)){sc=mix(sc,lin(uCloth.rgb)*(.85+.3*vn(p*60.)),uCloth.a);}`;
 const HAIR19 = SURF_IDS.slice(SURF_IDS.indexOf(' else if(id==19){') + 16, SURF_IDS.indexOf('\n', SURF_IDS.indexOf(' else if(id==19){')));
+/**
+ * (WP-OPCOMPILE3) His own GLSL's loops of a number count kept loops on D3D (render/shaderPatch.js uniformBounds, by uOpZ): in
+ * the text his patch adds (the declarations and functions after three's common chunk, the surface's call and its marks in
+ * three's colour chunk), not three's chunks (their loops as three wrote them). The same turns: the same pixels.
+ */
+function ownLoops(frag) {
+  let out = frag;
+  for (const mark of ['uniform int uOpN;', 'coverCut();a6N=normalize(vNormal);surf();']) {
+    const a = out.indexOf(mark), b = a < 0 ? -1 : out.indexOf('#include <', a);
+    if (b < 0) throw new Error(`shader.js ownLoops: ${mark} not found`);
+    out = out.slice(0, a) + uniformBounds(out.slice(a, b), 'uOpZ').text + out.slice(b);
+  }
+  return out;
+}
 function operatorShader(sh, U, kit = false, far = false, near = false) {
   if (far) (sh.uniforms.uFarT = U.uFarT), (sh.uniforms.uFarB = U.uFarB), (sh.uniforms.uFarW = U.uFarW);
   sh.uniforms.uCov = U.cov;
   sh.uniforms.uCov2 = U.cov2;
   sh.uniforms.uSkC = U.skc;
   sh.uniforms.uSkC2 = U.skc2;
-  sh.uniforms.uOpN=opN;sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;sh.uniforms.uCloth=U.cloth;sh.uniforms.uMud=U.mud;sh.uniforms.uSkin=U.skin;sh.uniforms.uTattoo=U.tattoo;sh.uniforms.uTatN=U.tatN;sh.uniforms.uTatP=U.tatP;sh.uniforms.uTatTex=U.tatTex;for(const k of GARMENT_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms.uFX=U.uFX;sh.uniforms[HEAD_SHAPE_UNIFORM]=U[HEAD_SHAPE_UNIFORM];sh.uniforms[TEAR_UNIFORM]=U[TEAR_UNIFORM];sh.uniforms[SWEAT_UNIFORM]=U[SWEAT_UNIFORM];sh.uniforms[MAKEUP_UNIFORM]=U[MAKEUP_UNIFORM];for(const k of Object.keys(TEETH_UNIFORMS))sh.uniforms[k]=U[k];for(const k of SKIN_UNIFORMS)sh.uniforms[k]=U[k];for(const k of A6_UNIFORM_NAMES)sh.uniforms[k]=U[k];sh.uniforms[JIG_UNIFORM]=U[JIG_UNIFORM];sh.uniforms[MUS_UNIFORM]=U[MUS_UNIFORM];sh.uniforms[PRESS_UNIFORM]=U[PRESS_UNIFORM];
+  sh.uniforms.uOpN=opN;sh.uniforms.uOpZ=opZ;sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;sh.uniforms.uCloth=U.cloth;sh.uniforms.uMud=U.mud;sh.uniforms.uSkin=U.skin;sh.uniforms.uTattoo=U.tattoo;sh.uniforms.uTatN=U.tatN;sh.uniforms.uTatP=U.tatP;sh.uniforms.uTatTex=U.tatTex;for(const k of GARMENT_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms.uFX=U.uFX;sh.uniforms[HEAD_SHAPE_UNIFORM]=U[HEAD_SHAPE_UNIFORM];sh.uniforms[TEAR_UNIFORM]=U[TEAR_UNIFORM];sh.uniforms[SWEAT_UNIFORM]=U[SWEAT_UNIFORM];sh.uniforms[MAKEUP_UNIFORM]=U[MAKEUP_UNIFORM];for(const k of Object.keys(TEETH_UNIFORMS))sh.uniforms[k]=U[k];for(const k of SKIN_UNIFORMS)sh.uniforms[k]=U[k];for(const k of A6_UNIFORM_NAMES)sh.uniforms[k]=U[k];sh.uniforms[JIG_UNIFORM]=U[JIG_UNIFORM];sh.uniforms[MUS_UNIFORM]=U[MUS_UNIFORM];sh.uniforms[PRESS_UNIFORM]=U[PRESS_UNIFORM];
   if (kit) operatorKitVertex(sh);
   else operatorVertex(sh);
   sh.fragmentShader=sh.fragmentShader
    .replace('#include <common>',`#include <common>
-uniform int uOpN;uniform float uClay;uniform float uHit;uniform vec4 uCloth;uniform vec4 uMud;uniform vec4 uSkin;uniform float uTattoo;uniform int uTatN;uniform mat4 uTatP[4];uniform sampler2D uTatTex;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;
+uniform int uOpN;uniform int uOpZ;uniform float uClay;uniform float uHit;uniform vec4 uCloth;uniform vec4 uMud;uniform vec4 uSkin;uniform float uTattoo;uniform int uTatN;uniform mat4 uTatP[4];uniform sampler2D uTatTex;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;
 ${GARMENT_FRAG_DECL}${SKIN_FRAG_DECL}${A6_FRAG_DECL}${far ? FAR_FACE_DECL : ''}
 ${COVER_FRAG}
 float h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -587,11 +621,14 @@ ${far ? FAR_FACE_FRAG : ''} if(uClay>.5){sc=lin(vec3(.74,.68,.62));sr=.65;sm=0.;
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=sEm*aoD+vec3(.5,.02,.01)*uHit*.35;'+LENS)
    .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=sSSS>0.?mix(vec3(aoD),pow(vec3(aoD),vec3(.55,1.,1.2)),sSSS):vec3(aoD);reflectedLight.indirectSpecular*=aoD*sSpO*sOil;')
    .replace('#include <lights_physical_pars_fragment>',SKIN_LIGHT)
-   // (WP-OPCOMPILE2: the sun and directional lights' RE_Direct once, in a loop: render/lightLoops.js oneDirectCall)
-   .replace('#include <lights_fragment_begin>',()=>oneDirectCall(THREE.ShaderChunk.lights_fragment_begin,(sh.numSunLights|0)+2*(sh.numDirLights|0)))
+   // (WP-OPCOMPILE3: every light's RE_Direct once, in one loop: render/lightLoops.js oneLightLoop; WP-OPCOMPILE2's oneDirectCall the directional lights' alone)
+   .replace('#include <lights_fragment_begin>',()=>oneLightLoop(THREE.ShaderChunk.lights_fragment_begin,sh.numDirLights|0,sh.numSunLights|0))
    .replace('#include <opaque_fragment>','#include <opaque_fragment>\n'+A6_MASK)
-   .replace('#include <shadowmap_pars_fragment>',()=>lodShadowTaps(THREE.ShaderChunk.shadowmap_pars_fragment))
+   .replace('#include <shadowmap_pars_fragment>',()=>figureShadows(THREE.ShaderChunk.shadowmap_pars_fragment))
+   // (WP-OPCOMPILE3: the probes' eight corners a loop kept, render/probeGI.js probeGISample: render/shaderPatch.js uniformBounds)
+   .replace('#include <lights_pars_begin>',()=>THREE.ShaderChunk.lights_pars_begin.replace('#include <lightprobes_pars_fragment>',()=>COMPILE.figure.shadowLoops===false?THREE.ShaderChunk.lightprobes_pars_fragment:uniformBounds(THREE.ShaderChunk.lightprobes_pars_fragment,'uLightLoop0').text))
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nsN0=bumpN(-vViewPosition,normal,shM*'+RED_H+');normal=bumpN(-vViewPosition,normal,sh*1.4);');
+  sh.fragmentShader = ownLoops(sh.fragmentShader);
   if (kit) sh.fragmentShader = kitFragment(sh.fragmentShader);
   // (WP-OPCOMPILE: the far program's noise octaves its distance fades written as their mean: render/shaderPatch.js fadeFar)
   if (far) (sh.vertexShader = resolveFar(sh.vertexShader)), (sh.fragmentShader = fadeFar(resolveFar(sh.fragmentShader), COMPILE.far.fadeFreq).text);

@@ -295,7 +295,7 @@ test('wired, with no skin shader code: rig.js setLife, showBruises, updateFace; 
   assert.match(read('human.html'), /lab\.faceMarks = /);
   const fig = read('src/operator/faceMarksFig.js');
   assert.doesNotMatch(fig, /onBeforeCompile|patchShader|GLSL|wgsl/i, 'no shader of its own');
-  assert.match(read('src/operator/shader.js'), /'operator-v32'/, 'the program\'s key as it was');
+  assert.match(read('src/operator/shader.js'), /'operator-v33'/, 'the program\'s key as it was');
   // (sim/ imports nothing of the render)
   const sim = read('src/sim/faceMarks.js');
   for (const m of sim.matchAll(/from '([^']+)'/g)) assert.doesNotMatch(m[1], /render|models|editor|ui|operator/, m[1]);

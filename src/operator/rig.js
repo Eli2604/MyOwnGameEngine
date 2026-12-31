@@ -5624,10 +5624,13 @@ const SCULPT_COST = { anat: 3.2, handsBare: 1.1, face: 2.7, faceBare: 2.1, legs:
  * makeOperatorKitMaterial; it was his body's material on both, a second full program, unskinned, that
  * no figure drew, and his kit's never ahead). Its materials are kept, so the programs stay in the
  * renderer's cache for the figures that follow. Once per page. → the stand-in's group (to compile), or
- * null (done already).
+ * null (done already). (WP-OPCOMPILE3) near: his body's near material skinned (shader.js makeOperatorNearMaterial), not his close
+ * one: a scene's figures start on the near program (render/enemies.js near: true), the close one compiled only once someone
+ * comes close (render/asyncCompile.js, the near one drawn meanwhile); the pasture's first load compiled the close program
+ * (198 s on the lead's D3D) for nobody.
  */
 let stub = null;
-export function operatorStub() {
+export function operatorStub({ near = false } = {}) {
   if (stub) return null;
   const geo = () => {
     const g = new THREE.BufferGeometry();
@@ -5647,7 +5650,7 @@ export function operatorStub() {
   const g = new THREE.Group();
   const bone = new THREE.Bone();
   g.add(bone);
-  const sk = new THREE.SkinnedMesh(geo(), mat);
+  const sk = new THREE.SkinnedMesh(geo(), near ? makeOperatorNearMaterial(mat) : mat);
   sk.castShadow = sk.receiveShadow = true;
   g.add(sk);
   sk.bind(new THREE.Skeleton([bone]));

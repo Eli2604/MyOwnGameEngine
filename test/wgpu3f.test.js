@@ -149,7 +149,7 @@ test('the GLSL\'s uniforms and gates: the head\'s material carries the body\'s; 
   }
   // the head's program is the body's: its fragment runs TATTOO_ART in part 1 and wxSurf under the masks' switch
   // (WP-MAINMERGE: main's dqSkinMaterial and figureCloseShadow patches between, WP-DQGPU and WP-FACELIGHT: the body's too)
-  assert.match(SHADER, /patchShader\(m, 'shader:39', \(sh\) => operatorShader\(sh, U\)\);\n {2}dqSkinMaterial\(m\);\n(?: {2}\/\/[^\n]*\n)? {2}figureCloseShadow\(m\);\n {2}m\.customProgramCacheKey = \(\) => 'operator-v32';\n {2}Object\.assign\(m\.userData, base\.userData, \{ U, uFX: U\.uFX, uWrk: U\.uWrk, head: true \}\);/);
+  assert.match(SHADER, /patchShader\(m, 'shader:39', \(sh\) => operatorShader\(sh, U\)\);\n {2}dqSkinMaterial\(m\);\n(?: {2}\/\/[^\n]*\n)? {2}figureCloseShadow\(m\);\n {2}m\.customProgramCacheKey = \(\) => 'operator-v33';\n {2}Object\.assign\(m\.userData, base\.userData, \{ U, uFX: U\.uFX, uWrk: U\.uWrk, head: true \}\);/);
   assert.match(SHADER, /'\+TATTOO_ART\+'\}if\(uSkM\.y>\.5\)wxSurf\(vObj,/);
   // the wet face's gate as the GLSL's (uSkM.y > .5), on the skin
   assert.match(MATS, /const on = skinK\.mul\(select\(U\('uSkM'\)\.y\.greaterThan\(0\.5\), float\(1\), float\(0\)\)\);/);
