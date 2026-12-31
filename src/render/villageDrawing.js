@@ -12,7 +12,7 @@ import { patchShader } from './shaderPatch.js';
 
 /**
  * The harbour village's buildings and props drawn as modelled meshes over their voxels
- * (library/models/villageHouse.json, models/villageProp.js; the props' `{ type: 'village', kind }`). The
+ * (library/models/villageHouse.json, library/models/villageProp.json; the props' `{ type: 'village', kind }`). The
  * voxels stay the simulation (heat, fire, char, breaking, falling) but are hidden; this draws the
  * model (render/villageHouse.js, render/villageProps.js) in their place and keeps it true to them:
  *
@@ -49,7 +49,7 @@ export const VILLAGE_KINDS = {
 };
 
 /**
- * A village prop's drawing read from its file (models/villageProp.js: { file, ctx (its parameters as its layout reads
+ * A village prop's drawing read from its file (library/models/villageProp.json: { file, ctx (its parameters as its layout reads
  * them), tint }): its parts, every tint times the placement's; or null.
  */
 function propFromFile(p) {

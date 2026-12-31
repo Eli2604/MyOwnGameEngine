@@ -4276,6 +4276,21 @@ export const CHECKS = {
         'In the editor, place a Security camera: its Kind, Housing and Mount lists as before (fixed, pan, dome; plain, vandal, armoured; wall, pole, ceiling).'],
       answer: 'Do both scenes look and play as before?', state: 'waiting' },
   ],
+  'FEAT-484': [
+    { wp: 'WP-AUDITPORT5', title: 'The signposts, the landing stage and its boat, the four file buildings and the rope from their model files', link: '/?scenario=fantasy',
+      steps: ['Open the link: the signposts at the roads\' ends of every place (post and board), walk up to one and press E: the road takes you to its place, and coming back you arrive by the signpost as before.',
+        'At the harbour the landing stage runs out over the water, planks and piles as before, the green rowing boat moored across its end; press E by the boat: it takes you where it did.',
+        'Open `/?scenario=portCity`: its places\' signposts lead where they did. Open `/?project=winterMorning` (the garage) and `/?project=hailstorm` (the greenhouse and the tiled shed): the buildings as before.',
+        'In Edit world add a Rope / zipline: a fast rope from its gantry, a zipline between its poles, a rappel tower, a chain between two posts; a soldier still uses them.'],
+      answer: 'Do they look and work as before?', state: 'waiting' },
+  ],
+  'FEAT-486': [
+    { wp: 'WP-AUDITPORT5', title: 'The village props from one model file by kind', link: '/?scenario=intro',
+      steps: ['Open the link: the harbour village\'s barrels, crates, cart, well, fence, woodpile, sacks, lantern, stall, forge and the cobbled ways as before.',
+        'Open `/?project=beeMeadow`: the hives with their bees and the dung heap with its flies; `/?project=petYard`: the horse walking the cart round the mud, its ruts.',
+        'In Edit world add a Village prop: change What (barrel, crate, fence …), How many and Length: the prop follows, a barrel stops at 4, a crate at 5; its tint colours it.'],
+      answer: 'Do the props look and behave as before?', state: 'waiting' },
+  ],
   'FEAT-487': [
     { wp: 'WP-AUDITPORT1', title: 'The carrier and the helicopter battle with the flight deck and the carrier from their model files', link: '/?project=carrier',
       steps: ['Open the link: the flight deck, its marks, its three helicopter spots, the island with its mast and radars, the catapults, the 16 jets and the tow tractor where they were; the hull drawn round it.',

@@ -2,11 +2,11 @@ import * as THREE from 'three';
 import { Parts, box, boxMinMax, beam, rod, lathe, hoop, ring, lump, prism, mat4, tint, clean } from './villageKit.js';
 
 /**
- * What of the village is still modelled in code: the landing stage of models/landingStage.js (planks with gaps on
+ * What of the village is still modelled in code: the landing stage of library/models/landingStage.json (planks with gaps on
  * stringers, piles with weed and barnacles at the waterline, mooring posts, rope, a coil, a net, a ladder, a barrel and
- * crates at its end) and a cobbled way (models/villageProp.js 'cobbles': stones laid along its line on the ground).
+ * crates at its end) and a cobbled way (library/models/villageProp.json 'cobbles': stones laid along its line on the ground).
  * The props themselves (barrel, crate, cart, well, fence, woodpile, sacks, lantern, stall, forge, hive, dung) are
- * files, drawn from them (models/villageProp.js VILLAGE_PROP_FILES; FEAT-200, PLAN3 HN: made by
+ * files, drawn from them (library/models/villageProp.json, its file named by its kind; FEAT-200, PLAN3 HN: made by
  * git e0001b44:scripts/makePropFiles.mjs from the builders that were here).
  *
  * Each returns { parts } (render/villageKit.js); the drawing ties them to their voxels
@@ -144,7 +144,7 @@ const BUILD = {
       }
     }
   },
-  /** The landing stage (models/landingStage.js landingStage): p.length, p.ph (deck), p.sea. */
+  /** The landing stage (library/models/landingStage.json): p.length, p.ph (deck), p.sea. */
   landing(B, Lo, p) {
     const R = B.R;
     const L = p.length;

@@ -12,6 +12,6 @@
    "navalLauncher", "rocketTruck", "tank", "blastWall", "road", "curtain", "banner", "flag", "marketStall", "tent", "tarpaulin", "clothWalker", "clothesline",
    "railTrack", "railStation", "railBridge", "levelCrossing", "railTrain", "cityStreets",
    "rowBoat", "motorBoat", "sailBoat", "canoe",
-   "cctv", "powerCabinet", "serverRack", "monitorWall", "mirror", "carrierDeck", "carrier", "portLand", "droneCamp", "tree", "climbRock", "vegetation"
+   "cctv", "powerCabinet", "serverRack", "monitorWall", "mirror", "carrierDeck", "carrier", "portLand", "droneCamp", "tree", "climbRock", "vegetation", "signpost", "landingStage", "treeGrowth", "veranda", "greenhouse", "tiledShed", "garage", "rope", "villageProp"
  ]
 }
