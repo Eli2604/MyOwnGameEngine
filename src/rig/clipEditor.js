@@ -2,9 +2,9 @@ import { ADJ_BONES, BONE_LABELS, IK_TARGETS, PREVIEW_RATES, evalKeys, setKey, re
 import { HANDS } from '../ai/customReg.js';
 import { KINDS, EVENT_TYPES, ROOT6, copyPose, pastePose, mirrorAt, mirrorClip } from '../ai/customAnims.js';
 import { GROUP_NAMES } from './animations.js';
-import { keyTimes, moveKeys, deleteKeys, scaleKeys, copyKeys, pasteKeys } from '../rig/clipHistory.js';
+import { keyTimes, moveKeys, deleteKeys, scaleKeys, copyKeys, pasteKeys } from './clipHistory.js';
 import { mk, slider as rangeRow } from '../ui/dom.js';
-import { EMO_LANE, laneKeys, addEmotionKey, setEmotionKey, moveEmotionKeys, deleteEmotionKeys, copyEmotionKeys, pasteEmotionKeys, keySpan, keyWeight, laneBlend, keyNear, emotionColour } from '../rig/emotionLane.js';
+import { EMO_LANE, laneKeys, addEmotionKey, setEmotionKey, moveEmotionKeys, deleteEmotionKeys, copyEmotionKeys, pasteEmotionKeys, keySpan, keyWeight, laneBlend, keyNear, emotionColour } from './emotionLane.js';
 import { emotionNames } from '../sim/faceEmotions.js';
 import { FEEL } from '../sim/emotionKeys.js';
 

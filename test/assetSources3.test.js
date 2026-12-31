@@ -11,7 +11,7 @@ import { licenceKey, licenceGate, importMode, gated, searchSource, sourceGet, pr
 import * as fab from '../src/objects/sources/fab.js';
 import { importLocal, importModel, localLicenceText } from '../scripts/sourceImport.mjs';
 import { writeObject } from '../scripts/devObjects.mjs';
-import { ModelStore } from '../src/editor/modelStore.js';
+import { ModelStore } from '../src/objects/modelStore.js';
 import { projectLibrary, normalizeClip } from '../src/ai/customAnims.js';
 
 const FAB = JSON.parse(readFileSync(new URL('./fixtures/assetSources/fab-search.json', import.meta.url), 'utf8'));

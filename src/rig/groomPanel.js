@@ -665,7 +665,7 @@ export function creatureTitle(A, { BREEDS = {}, SPECIES = {} } = {}) {
  * A species' coat written into its creature's 📦 entry (FEAT-275): the entry in this browser's library given the
  * coat's groom, then saved to the project as an object save is (objects/projectLibrary.js saveToProject: the dev
  * server's POST /__dev/objects, scripts/devObjects.mjs). → the entry's id, or null (no creature entry has the
- * species' coats). store: this browser's 📦 library (editor/modelStore.js: the Rig's stage gives it); save: the
+ * species' coats). store: this browser's 📦 library (objects/modelStore.js: the Rig's stage gives it); save: the
  * object save (tests).
  */
 export async function saveCoatToEntry(species, coat, groom, { store = null, save = null } = {}) {

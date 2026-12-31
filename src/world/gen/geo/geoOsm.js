@@ -6,10 +6,10 @@
  *
  *   regionQuery(bbox, R)        the light query: places, ferry routes, harbours, main roads, coastline, land cover, water
  *   focusQuery(bbox, R)         the detailed one: buildings, every road and path, piers, quays, breakwaters, slipways,
- *                               harbours, land cover, water
+ *                               harbours, parks (leisure=park, FEAT-479), land cover, water
  *   queryTiles(bbox, R)         the region's bounds cut into tiles no wider than the rules' maxTileKm
  *   osmFeatures(elements, F, R) Overpass JSON's elements (out geom) → { places, ferries, harbours, roads, coast, cover,
- *                               water, buildings, piers, breakwaters, slipways } in metres (F: geoFrame makeFrame's)
+ *                               water, buildings, piers, breakwaters, slipways, parks } in metres (F: geoFrame makeFrame's)
  *   mergeFeatures(a, b)         two sets joined (the same OSM element once)
  */
 import { polygonArea } from './geoFrame.js';
@@ -43,6 +43,7 @@ wr["building"]${B};
 way["highway"]${B};
 nwr["man_made"~"^(pier|quay|breakwater|groyne)$"]${B};
 nwr["leisure"="slipway"]${B};
+wr["leisure"="park"]${B};
 nwr["harbour"]${B};
 nwr["leisure"="marina"]${B};
 way["landuse"="harbour"]${B};
@@ -101,7 +102,7 @@ function rings(members, role = 'outer') {
 }
 
 /** An empty set of features. */
-export const noFeatures = () => ({ places: [], ferries: [], harbours: [], roads: [], coast: [], cover: [], water: [], buildings: [], piers: [], breakwaters: [], slipways: [], ids: new Set() });
+export const noFeatures = () => ({ places: [], ferries: [], harbours: [], roads: [], coast: [], cover: [], water: [], buildings: [], piers: [], breakwaters: [], slipways: [], parks: [], ids: new Set() });
 
 /** Overpass's elements (out geom) → features in the frame F (metres). */
 export function osmFeatures(elements, F, R, into = noFeatures()) {
@@ -133,6 +134,8 @@ export function osmFeatures(elements, F, R, into = noFeatures()) {
     if ((t.man_made === 'pier' || t.man_made === 'quay') && (L || polys.length)) into.piers.push({ id, kind: t.man_made, line: L ?? polys[0], width: Number.parseFloat(t.width) || null, area: !!polys.length && t.area !== 'no' });
     if ((t.man_made === 'breakwater' || t.man_made === 'groyne') && L) into.breakwaters.push({ id, line: L });
     if (t.leisure === 'slipway') into.slipways.push({ id, at });
+    // (the parks: laid out by the city's park layouts, src/world/gen/geo/geoBuilt.js makeParks; FEAT-479)
+    if (t.leisure === 'park' && polys.length) for (const p of polys) into.parks.push({ id, name, poly: p });
     if (t.natural === 'water' && polys.length) for (const p of polys) into.water.push({ id, kind: t.water ?? 'lake', poly: p, name });
     const cls = t.natural === 'water' ? null : coverClass(t, R);
     if (cls && polys.length) for (const p of polys) into.cover.push({ id, cls, poly: p });

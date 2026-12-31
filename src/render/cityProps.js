@@ -172,6 +172,14 @@ export class CityProps {
       put('benchWood', B.x, B.z, B.yaw);
       put('benchIron', B.x, B.z, B.yaw);
     }
+    // the parks' lamps and bins along their walks (a park's plan, src/world/gen/city/parks.js; side: away from the walk,
+    // the prop's +x toward it as the street's: FEAT-479)
+    for (const P of city.parkLamps ?? []) {
+      const yaw = Math.atan2(P.side[1], -P.side[0]);
+      put('post', P.x, P.z, yaw);
+      put('lens', P.x, P.z, yaw);
+    }
+    for (const P of city.parkBins ?? []) put('bin', P.x, P.z, Math.atan2(P.side[1], -P.side[0]));
     // the flat roofs' plant
     const [ox, , oz] = S.O ?? [0, 0, 0];
     for (const b of city.layout?.buildings ?? []) {
