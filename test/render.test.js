@@ -7,7 +7,7 @@ import { SurfaceRenderer } from '../src/render/surface.js';
 import { VolumeRenderer } from '../src/render/volume.js';
 import { SCENARIOS, cloneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { loadCityFiles } from '../src/models/cityBuilding.js';
+import { loadCityFiles } from '../src/models/cityFiles.js';
 
 function meshOf(world) {
   const s = new SurfaceRenderer(new THREE.Scene());

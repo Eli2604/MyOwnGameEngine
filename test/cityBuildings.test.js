@@ -9,7 +9,7 @@ import { liftPlaces } from '../src/models/composite.js';
 import { EnemyAI } from '../src/ai/enemies.js';
 import { MAT } from '../src/sim/materials.js';
 import { cityBuildingFileFor } from '../src/world/gen/city/cityBuildingDesign.js';
-import { loadCityFiles } from '../src/models/cityBuilding.js';
+import { loadCityFiles } from '../src/models/cityFiles.js';
 
 // (a building is built from its set's file, FEAT-205: the sets these tests make up are made in memory first, the
 // generator's way, tools/authoring/makeCity.mjs; the Port city's are the library's)

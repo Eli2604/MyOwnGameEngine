@@ -18,8 +18,9 @@ const ROOT = new URL('../', import.meta.url);
 
 // what src/models may hold: the models still made in code and the machinery (the reasons: code-to-files.md stage 8; carrier and
 // surveillance model files since WP-AUDITPORT1, FEAT-487 and FEAT-483; the drone camp a layout file since WP-AUDITPORT2, FEAT-485;
-// the signpost, landing stage, tree growth, rope and village props model files since WP-AUDITPORT5, FEAT-484 and FEAT-486)
-const MODELS_DIR = ['buildingFile', 'cable', 'cityBuilding', 'climbRock', 'composite', 'crownForm', 'curve',
+// the signpost, landing stage, tree growth, rope and village props model files since WP-AUDITPORT5, FEAT-484 and FEAT-486;
+// the city building a model file since WP-CITYFILES3, FEAT-489: cityFiles its makers and the city's API until stage 4)
+const MODELS_DIR = ['buildingFile', 'cable', 'cityFiles', 'climbRock', 'composite', 'crownForm', 'curve',
   'entryModel', 'fileModel', 'generatedFiles', 'groupExpand', 'importedObject', 'index', 'landModel', 'layoutModel',
   'meshTools', 'meshVoxels', 'modelGenerators', 'officeBlockFile', 'primFile', 'recordModel', 'shapeModel',
   'tree', 'treeFoot', 'treeObjects', 'util', 'vegetation', 'voxelizer', 'wheelDrawn'];

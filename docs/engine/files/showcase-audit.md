@@ -443,7 +443,7 @@ Size: S under a day, M one to three days, L more (the sizes of [code to files](.
   build (`@build`, `paramsFrom`) with its `children`; models/carrier.js deleted, nothing left in code. The same as the
   code for every case compared (test/auditPort1.test.js: [the stage](../../plans/history/code-to-files.md#the-showcase-audits-ports-the-surveillance-kit-and-the-carrier-round-457-wp-auditport1)).
 
-### G9 The city buildings (models/cityBuilding.js)
+### G9 The city buildings (library/models/cityBuilding.json, models/cityFiles.js; was models/cityBuilding.js)
 
 - **Makes**: a building of the city (flats, offices, a shop, a terrace, a school, a hospital, a police or fire station):
   its fabric its file's (cityBuildingDesign writes one a parameter set), then in code: each room furnished by its kind
@@ -483,6 +483,15 @@ Size: S under a day, M one to three days, L more (the sizes of [code to files](.
   deleted; (4) the city's API (cityPlanOf, floorBand, furnitureOf, loadCityFiles, cityBuildingsOf, cityFilesOf,
   cityFilesReady, cityFiles.onMade) to world/gen/city, its importers (main.js, cityMake, citySaved, the prebuild
   worker, the editor) repointed; then G9 is files and the packer only.
+- **Done on its branch, stage 3** (WP-CITYFILES3, round 477): the model is public/library/models/cityBuilding.json, an
+  `entry` model file over the building's file: its band of floors the file's `ctx` (`f<k>`, `y<k>`, `t<k>`, its detail
+  and colours), its doors' and stairs' portals and its spawn `emit`s from its plan's entrance and stair core, its
+  numbers src/files/rules/cityBuilding.json's and cityRules.json's; its file's id, a missing file, its walls' colour and
+  its furniture (the packer on the room layouts, or its stored `furniture`) makers it names, models/cityFiles.js's, with
+  the city's API; models/cityBuilding.js deleted. Every scene's city building (portCity, parkCity, region) and fresh ones
+  of the 8 kinds built the same, a sample voxelized the same (test/cityFiles3.test.js, against models/cityBuilding.js at
+  26c3ec9b1: [the stage](../../plans/history/code-to-files.md#the-showcase-audits-ports-the-city-building-a-model-file-round-477-wp-cityfiles3)).
+  **Left** (stage 4): the city's API (models/cityFiles.js) to world/gen/city, its importers repointed.
 
 ### G10 The climbing rock (models/climbRock.js)
 

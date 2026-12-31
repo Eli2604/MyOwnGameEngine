@@ -17,7 +17,7 @@
  *     storey, repeated along it; the curtains (buildings/parts/curtain); the inner doors' leaves
  *     (buildings/parts/door-leaf), each its own name.
  *
- * Each storey has its frame (f0 … : at "$y<k>"): the model (models/cityBuilding.js) builds a band of its floors by its
+ * Each storey has its frame (f0 … : at "$y<k>"): the model (library/models/cityBuilding.json) builds a band of its floors by its
  * ctx: f<k> (storey k is built), t<k> (it is the band's top: its slab whole, the rail at its stair), y<k> (where it
  * stands), inside (full detail: the insides, the doors' leaves, the curtains, the slabs round the core), coarse (the
  * city's metre grid: no floors inside), fine (a fine grid: the canopy), roofed (the band reaches the roof). The doors'

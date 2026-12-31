@@ -190,7 +190,7 @@ test('the Park city (480 m, its file made by tools/authoring/makeCity.mjs parkci
     registerEntries([normalizeEntry(readEntry(id))], { quiet: true });
     assert.ok(!importedBuild({ id }, z.world.h).missing, `${id} built as itself`);
   }
-  // every building its file named; those the library has not got made by the page as it opens (models/cityBuilding.js
+  // every building its file named; those the library has not got made by the page as it opens (models/cityFiles.js
   // loadCityFiles: not written, WP-PARKS2), the most of them
   const { cityBuildingFileId } = await import('../src/world/gen/city/cityBuildingDesign.js');
   const b = z.objects.filter((o) => o.type === 'cityBuilding');

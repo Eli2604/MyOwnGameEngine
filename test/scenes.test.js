@@ -5,7 +5,7 @@ import { SCENARIOS, cloneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { MODELS, defaultParams } from '../src/models/index.js';
 import { buildScene } from '../src/models/voxelizer.js';
-import { loadCityFiles } from '../src/models/cityBuilding.js';
+import { loadCityFiles } from '../src/models/cityFiles.js';
 import { VoxelRenderer } from '../src/render/voxels.js';
 import { FlameRenderer } from '../src/render/flames.js';
 import { SmokeRenderer } from '../src/render/smoke.js';
