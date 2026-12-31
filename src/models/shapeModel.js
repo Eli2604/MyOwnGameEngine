@@ -50,7 +50,7 @@ import { footbridgeBoxes, stationFurniture, hallX } from '../world/transport/rai
 import { railLine, STATIONS, TRACK_Z, pointAt } from '../world/transport/rail/line.js';
 import { STATION, BRIDGE, RIVER } from '../world/transport/rail/plan.js';
 import { TRAIN, trainColliders, carPose } from '../vehicles/train/trainData.js';
-import { RAIL_PLACES, RAILWAY, SEA_Y, LAND } from './portCoast.js';
+import { RAIL_PLACES, RAILWAY, SEA_Y, LAND } from '../files/coastFile.js';
 import { streetsLayout } from '../world/gen/city/streetsLayout.js';
 import { ROADS } from '../world/gen/city/layout.js';
 import { rowBoatBuild } from '../vehicles/boat/rowBoat.js';

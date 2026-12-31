@@ -1,15 +1,15 @@
 import { startTakeover } from '../terrain/groundTakeover.js';
 import { flattenObjects } from '../../../models/composite.js';
 import { emptyLayer, decodeLayer, encodeLayer, normalizeRoute } from '../terrain/terrainLayer.js';
-import { HW, HARBOUR, HIGHWAY, ROAD_Z, GATE_X, CROSS, SLIP, SEA_Y } from '../../../models/portCoast.js';
+import { HW, HARBOUR, HIGHWAY, ROAD_Z, GATE_X, CROSS, SLIP, SEA_Y } from '../../../files/coastFile.js';
 import { terrainField } from '../terrain/terrain.js';
 import ROADS from '../../../files/rules/coastRoads.json' with { type: 'json' };
 import LAND_RULES from '../../../files/rules/coastLand.json' with { type: 'json' };
 
 /**
  * The Port city's coast places baked into terrains (FEAT-269, WP-PORTCITY2): the harbour, the highway and the railway
- * stood on a window of the coast (models/portCoast.js portLand: the coast's one surface function voxelised in each
- * place). Baked, each place's ground is a terrain (world/gen/terrain/terrain.js) with a height map (world/gen/terrain/terrainHeightmap.js):
+ * stood on a window of the coast (the portLand model before round 460, now tools/authoring/lands/portCoast.js coastLand:
+ * the coast's one surface function voxelised in each place; FEAT-488 made the engine's portLand the sea only). Baked, each place's ground is a terrain (world/gen/terrain/terrain.js) with a height map (world/gen/terrain/terrainHeightmap.js):
  * its columns as the coast laid them (the quay and its wall down to the floor, the yard's paving, the highway's
  * asphalt and lines, the crane rails and the spur's rails flush in their ground, the railway's bed, its embankment and
  * cutting, the river's channel: their tops, depths, materials and colours), which the Terrain mode's brushes, areas,
@@ -23,11 +23,11 @@ import LAND_RULES from '../../../files/rules/coastLand.json' with { type: 'json'
  *                                  coast (y 'auto') put at the height it stood at in `world` (the terrain is laid
  *                                  after the place's objects, models/voxelizer.js: they would find no ground under them)
  *   unbakeCoastZone(zone)        → the zone on its coast land again (the terrain out, the coast object whole; what stood
- *                                  on it keeps its height)
+ *                                  on it keeps its height; its voxels the authoring tool's coastLand: withCoastLand)
  *   isBakedCoast(zone)           → its ground a baked coast's terrain
  *   coastRoads(key)              → the place's coast roads as road routes (its frame; WP-PORTDECK): on the highway its
  *                                  two carriageways, one way each between their edge lines (the coast's cross-section,
- *                                  models/portCoast.js HW), from the harbour's gate road to the city's edge; in the
+ *                                  src/files/coastFile.js HW), from the harbour's gate road to the city's edge; in the
  *                                  harbour the access road from the yard's middle lane out through the gate, two way;
  *                                  the interchange's four slip roads (one way) and its crossroad (its deck a route at
  *                                  the bridge's height, over the carriageways) too (WP-PORTROUTES: interchangeRoads).
@@ -43,7 +43,8 @@ import LAND_RULES from '../../../files/rules/coastLand.json' with { type: 'json'
  *                                  height(x, z) (m over the sea; null where its terrain has no ground: the sea), key (its
  *                                  terrain's as edited) }: world/gen/terrain/archipelago.js draws the land there as its terrain has
  *                                  it (a brush stroke, an area: edited), past its edge its edge's ground eased into the
- *                                  coast's function over the margin, not the function over it
+ *                                  coast's land (its heightmap, public/library/lands/portCoast.land.json) over the margin,
+ *                                  not the land over it
  *   coastArchSpec(scene)         → the scene's archipelago with its coast's patches (main.js: the view's; null: none)
  *
  * Run by tools/authoring/makePortFiles.mjs `terrain` (it builds each place's world first). Pure but for the world

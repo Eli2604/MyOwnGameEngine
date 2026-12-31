@@ -8,7 +8,7 @@ model's look comes from a library file (📦 public/library/objects/), the file 
 
 **What src/models holds** (FEAT-200 stage 8, WP-MODELFILES8, 2026-12-31): the models still made in code (the trees,
 plants and climbing rock, rope, cable and curve, the carrier, the drone camp, the village props, the city building, the
-surveillance kit, the landing stage, the Port city's coast) and the model machinery (the voxelizer, composite, the index,
+surveillance kit, the landing stage; the Port city's coast a model file and a heightmap since WP-AUDITPORT3) and the model machinery (the voxelizer, composite, the index,
 the runner of model files and its makers: fileModel, entryModel, recordModel, shapeModel, landModel, layoutModel,
 primFile, buildingFile, groupExpand, importedObject …). What was not a model lives with its subsystem: the terrain engine
 and its brushes in world/gen/terrain/, the building designs in world/gen/building/, the routes in world/transport/routes/,
@@ -353,7 +353,7 @@ cloth simulation is the engine's, sim/hangingCloth.js and sim/lines.js: what mov
 the washing line (its wash src/files/rules/laundry.json, a garment's pieces sim/laundry.js: sim/cloth.js no longer imports
 models/), the blast wall and the road (any length), the railway's track, station, bridge, level crossing and standing train
 (the station's plan world/transport/rail/station.js, which its drawing and riders read: riders.js no longer imports models/;
-the places' tracks models/portCoast.js), the city's streets laid along their layout's roads (its layout's choice
+the places' tracks world/transport/rail/line.js `placeTracks` since WP-AUDITPORT3), the city's streets laid along their layout's roads (its layout's choice
 world/gen/city/streetsLayout.js), the naval launcher, the rocket truck and the tank (their bodies the car's file), and the
 rowing boat with the motor boat, the sailing dinghy and the canoe (their parameters the rowing boat's, `paramsFrom`; the
 hull, its seats and loads src/vehicles/boat/rowBoat.js, which every reader of a boat now imports: voyages.js no longer
@@ -412,8 +412,16 @@ cells that size. The page reads a scene's land files before it builds it (main.j
 
 Not land files (the reasons in [code-to-files.md](../../plans/history/code-to-files.md#stage-7-the-lands-round-419-wp-modelfiles7)):
 the reef and the dunes (terrain brushes and characters shaping any painted ground), the archipelago (the drawn sea floor
-round a scene's places, from the scene's own list of islands) and the Port city's coast (its surface read live by the
-rails and the sea: a later stage).
+round a scene's places, from the scene's own list of islands) and the Port city's coast.
+
+**The Port city's coast** (FEAT-488, WP-AUDITPORT3, round 460; [the stage](../../plans/history/code-to-files.md#the-showcase-audits-ports-the-port-citys-coast-round-460-wp-auditport3)):
+its places' ground is their baked terrains (world/gen/port/coastBake.js); `portLand` is a model file of `records`
+(public/library/models/portLand.json: the sea's level and the ramp's walk boxes, from the coast file's numbers by
+`@rule` coast, models/recordModel.js RULE_FILES); the land drawn round the places is a **heightmap** of
+src/files/landMaps.js's format (public/library/lands/portCoast.land.json and .heights.bin: a grid every metre, as the
+dragon isle's), not a land file of voxel windows: it is a height field the archipelago draws, made from the coast's
+surface function by tools/authoring/landMaps.mjs. The coast's numbers are read from coast.json by src/files/coastFile.js;
+its surface function and voxel coast (`coastLand`) are the authoring tool's, tools/authoring/lands/portCoast.js.
 
 ## Layouts with parameters: a library object for any value
 

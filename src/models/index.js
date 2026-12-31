@@ -67,7 +67,7 @@ import villageProp from './villageProp.js';
 // (the frigate's world steps and her points her model file names, registered here where models/frigate.js did: src/vehicles/ship/register.js)
 import '../vehicles/ship/register.js';
 import { TREE_OBJECTS } from './treeObjects.js';
-import { portLand } from './portCoast.js';
+const portLand = fileModel('portLand'); // (FEAT-488, WP-AUDITPORT3: the sea-only coast, a model file of records; models/portCoast.js gone)
 import cityBuilding from './cityBuilding.js';
 import { SURVEIL_MODELS } from './surveillance.js';
 

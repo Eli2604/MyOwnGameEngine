@@ -1160,6 +1160,16 @@ creatures' zones have their own lines under [People](#people).
 - **The audit counts placements, not what they expand into**: a scene's objects are read from its file; what the
   build adds from them (a vegetation patch's trees, a setup's pieces, a city's streets and lamps from its layout, a
   group's members) is counted as the placement that makes it ([the showcase audit](files/showcase-audit.md)). (WP-SCENEAUDIT)
+- **The Port city's coast object lays no ground** (public/library/models/portLand.json, FEAT-488): its places' ground is
+  their baked terrains, so a coast object placed from the palette (or a baked place unbaked, coastBake.js
+  `unbakeCoastZone`) is the sea and the ramp only; the voxel coast is the authoring tool's (tools/authoring/lands/portCoast.js
+  `coastLand`, which makePortFiles.mjs terrain puts in while it bakes). A new coast place starts from a terrain instead. (WP-AUDITPORT3)
+- **The land drawn round the Port city is a 1 m grid** (public/library/lands/portCoast.land.json, heights in 1 cm steps,
+  bilinear between its points): on its whole metres it is the coast's function to the centimetre; between them an
+  upright step of the function (the quay's wall, the bank where a place's box ends, the river's channel) is a slope
+  over the metre (0.13 % of points off the grid more than 10 cm out, the most 16 m at the quay's wall). The archipelago
+  draws it as a polar mesh whose rings are metres apart there, and the places stand on their own terrains and the
+  patches over them (coastBake.js `coastLandPatches`), so it is not seen. (WP-AUDITPORT3)
 
 ## Corn field (FEAT-473)
 

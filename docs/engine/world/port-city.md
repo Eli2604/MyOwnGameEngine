@@ -2,7 +2,7 @@
 
 The scene `portCity` (public/examples/scenes/portCity/; `?scenario=harbour`, `highway`, `city`, `railway`, `city2` /
 `eastgate`, `climbGym` open it at that place; `?scenario=portCity&deploy=harbour` puts you down walking on the quay) is a
-world of places side by side along a flat North Sea coast (models/portCoast.js: the sea at y 6, the polder 4 m above it,
+world of places side by side along a flat North Sea coast (its numbers the coast file's, src/files/coastFile.js: the sea at y 6, the polder 4 m above it,
 the sea to the south), all neighbours (group `port`), walked and driven across as
 [areas side by side](places-and-zones.md#areas-side-by-side). The city's people and traffic are in
 [people-and-ai.md](../people/city-and-crowds.md#the-citys-life-residents-and-traffic) (near the camera its residents
@@ -23,17 +23,20 @@ editor moves a place there) and the land's data its `lands.portCoast` (the sea's
 highway's cross-section `hw`, the interchange `cross` and `slip`, the yard and its ground `blocks`, the crane rails, the
 gate, the spur's tracks, the city's ramp, the ground's `kinds` and their `materials`; WP-F205b). The coast file
 (public/examples/scenes/portCity/coast.json, `placesFrom`, `landFrom`) is made from it, never edited, for the code that
-reads it at start (models/portCoast.js `HARBOUR`, `HIGHWAY`, `CITY`, `RAILWAY`, `CITY2`, `SEA_Y`, `HW` …: the coast's
-surface, the railway; it does not wait for the scene's 2 MB): written by `node scripts/scenes.mjs export`; `check` (and
+reads it at start (src/files/coastFile.js `HARBOUR`, `HIGHWAY`, `CITY`, `RAILWAY`, `CITY2`, `SEA_Y`, `HW` …: the
+sea-only coast, the bake and its roads, the railway; it does not wait for the scene's 2 MB): written by `node scripts/scenes.mjs export`; `check` (and
 test/portCityPlaceFrames.test.js) says when it differs from the scene.
 
 ## The world
 
-- **One ground** (models/portCoast.js `portSurface`): the ground's height above the sea and what it is (quay concrete,
-  yard paving, asphalt, white and yellow lines, rails flush in ballast, grass), in the world's frame. Each place
-  voxelises its window of it (`portLand`: columns, down to the floor along the quay's wall; no voxels at all over deep
-  water, where the sea is drawn), and the island group renderer draws the same land round the place you are in
-  (`lands: ['portCoast']`, registered in `LANDS`), so the ground runs on past a place's edge.
+- **One ground** (tools/authoring/lands/portCoast.js `portSurface`, the authoring tool's since FEAT-488): the ground's
+  height above the sea and what it is (quay concrete, yard paving, asphalt, white and yellow lines, rails flush in
+  ballast, grass), in the world's frame. Each coast place's window of it was voxelised (`coastLand`: columns, down to the
+  floor along the quay's wall; no voxels at all over deep water, where the sea is drawn) and baked into its terrain
+  (world/gen/port/coastBake.js); the place's `portLand` object (public/library/models/portLand.json, a model file of
+  records) is its sea and the ramp's walk boxes. The island group renderer draws the same land round the place you are in
+  from its heightmap (`lands: ['portCoast']`: public/library/lands/portCoast.land.json, a grid every metre made from the
+  function by tools/authoring/landMaps.mjs; src/files/landMaps.js), so the ground runs on past a place's edge.
 - **The harbour, the highway and the railway on terrains** (FEAT-269, WP-PORTCITY2: src/world/gen/port/coastBake.js,
   run by `node tools/authoring/makePortFiles.mjs terrain`): each place's ground is a terrain (world/gen/terrain/terrain.js,
   `baked: 'coast'`) with a height map (world/gen/terrain/terrainHeightmap.js) of the coast's columns as `portLand` laid them: the
@@ -127,9 +130,9 @@ test/portCityPlaceFrames.test.js) says when it differs from the scene.
   steps: scenery), slip roads leaving and joining each carriageway that meet the crossroad where it is back at the
   land's level; sign gantries before the exits. Level because a car does not climb a metre's voxel step: an AI car
   (ai/carDriver.js) drives it end to end (test/portCity.test.js), and plans a way off it by a slip road.
-- **The city's kerb** (models/portCoast.js `CITY_RAMP`): the city's streets are one voxel over its ground, so the
+- **The city's kerb** (the coast file's `cityRamp`, src/files/coastFile.js `CITY_RAMP`): the city's streets are one voxel over its ground, so the
   highway's last 10 m are a voxel (1 m) higher, level with them. On foot you go up a ramp of 12 shallow walk boxes
-  (sim/walkBodies.js; `cityRampBoxes`); at the wheel the step is driven as a slope (sim/cars.js `smoothGround`).
+  (sim/walkBodies.js; portLand.json's `walkBodies`); at the wheel the step is driven as a slope (sim/cars.js `smoothGround`).
 - **Signposts** at the roads' ends join the places both ways (harbour ↔ highway ↔ city, city ↔ railway ↔ Eastgate).
 - **Cost** (node, one core, test/portCity.test.js on a loaded machine): the harbour builds in ~2.2 s and steps in
   ~30 ms at dt 0.2 (`node scripts/bench.js portCity 50 20 0.2`: 1.5 M cells, ~82 000 solids), the highway ~0.25 s and
@@ -506,7 +509,7 @@ Phase: [PLAN3 BD](../../plans/history/plan3-ba-bz.md#phase-bd--the-railway-train
   station (`cityLayout({ …, centre })`).
 - **The railway** place (a metre's voxels, the track drawn instanced: cheap): the line on the polder, up a 2 m
   embankment (2.4 % at most) to a truss bridge over the river, down again and through a cutting in a low ridge
-  (models/portCoast.js `railwaySurface`: the bed, its 1 : 1.5 slopes, the river, the ridge; the land drawn round the
+  (tools/authoring/lands/portCoast.js `railwaySurface`, baked into the railway's terrain: the bed, its 1 : 1.5 slopes, the river, the ridge; the land drawn round the
   places has them too); a lane crosses it at a level crossing (half barriers on the right of each way, their lights and
   St Andrew's crosses); fences either side.
 - **The line drawn**: ballast with its shoulders, concrete sleepers every 0.6 m and their clips (the library's `props/rail/sleeper`, instanced), rails

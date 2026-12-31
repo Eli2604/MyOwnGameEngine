@@ -19,7 +19,7 @@ const ROOT = new URL('../', import.meta.url);
 // what src/models may hold: the models still made in code and the machinery (the reasons: code-to-files.md stage 8)
 const MODELS_DIR = ['buildingFile', 'cable', 'carrier', 'cityBuilding', 'climbRock', 'composite', 'crownForm', 'curve', 'droneCamp',
   'entryModel', 'fileModel', 'generatedFiles', 'groupExpand', 'importedObject', 'index', 'landModel', 'landingStage', 'layoutModel',
-  'meshTools', 'meshVoxels', 'modelGenerators', 'officeBlockFile', 'portCoast', 'primFile', 'recordModel', 'rope', 'shapeModel',
+  'meshTools', 'meshVoxels', 'modelGenerators', 'officeBlockFile', 'primFile', 'recordModel', 'rope', 'shapeModel',
   'surveillance', 'tree', 'treeFoot', 'treeGrowth', 'treeObjects', 'util', 'vegetation', 'villageProp', 'voxelizer', 'wheelDrawn'];
 
 test('src/models holds the models and their machinery only (a new file there needs its reason)', () => {

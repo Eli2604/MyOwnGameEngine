@@ -4244,4 +4244,13 @@ export const CHECKS = {
         'Close up the swings\' chains and the goal\'s net show; further off they go (the far level). On WebGPU too.'],
       answer: 'Do the parks read as a city\'s parks, the great one rich enough? Are the people\'s activities right for each place? What else should a great park have (boats on the lake, ducks, a bandstand, dog walkers)?', state: 'waiting' },
   ],
+  'FEAT-488': [
+    { wp: 'WP-AUDITPORT3', title: 'The Port city with its coast from files: the sea-only coast a model file, the land round the places a heightmap', link: '/?scenario=portCity',
+      steps: ['Open the link: you stand on the quay; the sea at the quay\'s wall as before, the yard, the cranes, the ship.',
+        'Fly up and out over the harbour (or take a far view): the polder runs on past the places\' edges without a seam, the coast\'s bank south-east to the city\'s waterfront, the river and the low ridge east of the city, the sea floor beyond the coast as before.',
+        'Open `/?project=highway` and walk east to the city\'s edge: the ramp of shallow steps up to the city\'s level as before; drive it: the step a slope.',
+        'Open `/?project=railwayLine`: the fences either side of the line stand on the ground (none floating, none buried), gaps at the lane and the river.',
+        'Open `/?scenario=region`: the region as before.'],
+      answer: 'Does the Port city look as before, near and far?', state: 'waiting' },
+  ],
 };

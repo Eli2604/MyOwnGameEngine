@@ -12,7 +12,7 @@ import { coastRoads, roadCoastZone } from '../src/world/gen/port/coastBake.js';
 import { normalizeRoute } from '../src/world/gen/terrain/terrainLayer.js';
 import { worldRouteNet } from '../src/world/transport/routes/routeNet.js';
 import { createFlow, stepFlow, flowCounts } from '../src/world/transport/routes/flow.js';
-import { HW, ROAD_Z } from '../src/models/portCoast.js';
+import { HW, ROAD_Z } from '../src/files/coastFile.js';
 
 /**
  * The container ship's deck rides with her (FEAT-269, WP-PORTDECK): the boxes the terminal works on her deck go with her
