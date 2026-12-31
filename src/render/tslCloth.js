@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import {
   Fn, If, float, int, vec2, vec3, vec4, attribute, varying, property, materialReference, reference, positionView, positionViewDirection, normalWorldGeometry, materialOpacity,
-  mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, min, pow, sin, cos, sqrt, exp, sign, step, select, dFdx, dFdy, length, cross,
+  mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, min, pow, sin, cos, sqrt, exp, sign, step, select, dFdx, dFdy, length, cross, frontFacing,
 } from 'three/tsl';
 import { MAT_GLOBAL } from './materials.js';
 import { SEAM_REACH } from '../operator/clothFigure.js';
+import { HEM } from '../operator/clothFolds.js';
 import { liveTexture, surfaceNormalView } from './tslLook.js';
 import { weatherRows, traceLookups, traceUV, trStain, trGrain } from './tslWeather.js';
 
@@ -27,7 +28,10 @@ import { weatherRows, traceLookups, traceUV, trStain, trGrain } from './tslWeath
  *     - the faux fur's and the hair-like cloths' pile (uFur, uFur2), the glitter's sequins (a share of them by the tier and the
  *       distance) and its finer dust (uGlt2, uGlt3: FEAT-408, WP-CLOTHMAT), as emissive
  *   The sheen by fabric is the physical material's own (matUnique's sheen, sheenRoughness: three's node material reads them).
- *   Not here: the vertex stage (wet cloth clinging to the skin, the soft-body jiggle): the garment at its drape.
+ *     - the folds at his bent joints, the rolled hems' lips and grooves, a boot's sole and laces (FEAT-477, WP-GARMENTS2:
+ *       operator/clothFolds.js's fragment, the fold's amount from its attributes per pixel; its bump after the specular AA)
+ *   Not here: the vertex stage (wet cloth clinging to the skin, the soft-body jiggle; the folds' puff and the hem's lift):
+ *   the garment at its drape.
  *
  * Each block marked glsl:NAME holds the GLSL's own numbers (test/wgpu3e.test.js finds every literal of the GLSL block in it).
  */
@@ -211,6 +215,8 @@ export function clothNode(m, base) {
   const vWxR = attr('aWxR', 'float', float(0), true);
   const vSeam = attr('aSeam', 'float', float(0));
   const vStr = attr('aStr', 'vec3', vec3(0));
+  const vFo = attr('aFold', 'vec4', vec4(-1, 0, 0, 0)), vHem = attr('aHem', 'float', float(0));
+  const FoA = ref('uFoldA', 'vec4'), FoB = ref('uFoldB', 'vec4'), FoK = ref('uFoldK', 'vec4'), FoF = ref('uFoldF', 'vec4'), HmF = ref('uHemF', 'vec4'), So = ref('uSole', 'vec4'), SoC = ref('uSoleC', 'vec3');
   const vUp = normalWorldGeometry.y;
   const det = reference('value', 'vec4', MAT_GLOBAL.uMatWx).y;
   const out = { color: property('vec3', 'tsl_cc'), rough: property('float', 'tsl_cr'), normal: property('vec3', 'tsl_cn'), opacity: property('float', 'tsl_co'), cut: property('float', 'tsl_ccut'), em: property('vec3', 'tsl_cem') };
@@ -337,6 +343,32 @@ export function clothNode(m, base) {
     });
     dc.assign(mix(dc, vec3(0.92, 0.94, 0.97), max(clW.z.mul(smoothstep(0.25, 0.75, vUp)), clSn.mul(smoothstep(-0.15, 0.35, vUp)))));
     /* /glsl:weather */
+    // (FEAT-477, WP-GARMENTS2: the folds where the cloth bunches at his bent joints, the hems' rolled lips, a boot's sole and
+    // laces; operator/clothFolds.js CLOTH_FOLD_VERT and CLOTH_FOLD_FRAG, clothFigure.js's sole: the amount from the attribute
+    // here, per pixel, as there is no vertex stage of its own)
+    const fsl = vFo.x, hi = fsl.greaterThan(3.5);
+    const kk = fsl.sub(select(hi, float(4), float(0))).toVar();
+    const dep = dot(select(hi, FoB, FoA), vec4(step(abs(kk), 0.5), step(abs(kk.sub(1)), 0.5), step(abs(kk.sub(2)), 0.5), step(abs(kk.sub(3)), 0.5)));
+    const fdF = select(fsl.greaterThan(-0.5), max(0.0, dep.mul(vFo.y).mul(mix(FoK.y, 1.0, vFo.z)).mul(FoK.w)), float(0)).toVar();
+    const fdP = vFo.w.div(FoK.x).add(sin(vBP.x.mul(31).add(vBP.z.mul(23))).mul(0.35)).add(sin(vBP.y.mul(19).add(vBP.x.mul(13))).mul(0.3));
+    const hz = vHem.mul(FoK.w).toVar();
+    const fa = one.sub(smoothstep(0.3, 0.7, fabFw.div(FoK.x))).toVar();
+    const rgf = cos(fdP.mul(6.2831853)).mul(0.5).add(0.5).toVar();
+    const hu = one.sub(clamp(hz, 0.0, 1.0)).mul(HEM.reach).toVar();
+    const ha = one.sub(smoothstep(0.3, 0.7, fabFw.div(HmF.x))).toVar();
+    const hon = step(0.001, hz);
+    const lip = select(hu.lessThan(HmF.x), sin(hu.div(HmF.x).mul(3.14159)), float(0));
+    const gr = exp(pow(hu.sub(HmF.x).div(HmF.x.mul(0.22)), 2).negate()).mul(hon);
+    const sw = step(0.5, So.w), soY = vBP.y;
+    dc.assign(mix(dc, SoC, sw.mul(one.sub(smoothstep(So.x.sub(0.002), So.x, soY)))));
+    dc.mulAssign(one.sub(sw.mul(0.4).mul(exp(pow(soY.sub(So.x).div(So.y), 2).negate()))));
+    const lx = abs(abs(vBP.x).sub(0.125));
+    const Lc = sw.mul(step(0.03, vBP.z)).mul(step(0.07, soY)).mul(step(soY, 0.2)).mul(one.sub(smoothstep(0.016, 0.022, lx))).mul(step(0.62, fract(soY.mul(75).add(lx.mul(40))))).toVar();
+    dc.mulAssign(one.sub(Lc.mul(0.3)));
+    const fdH = fdF.mul(rgf).mul(fa).mul(FoF.x).add(lip.mul(ha).mul(HmF.y).mul(hon)).add(Lc.mul(So.z).mul(one.sub(smoothstep(0.3, 0.7, fabFw.div(0.004))))).toVar();
+    const fdDx = dFdx(fdH).toVar(), fdDy = dFdy(fdH).toVar();
+    dc.mulAssign(one.sub(FoF.y.mul(fdF).mul(mix(0.5, one.sub(rgf), fa))).mul(one.sub(HmF.z.mul(gr).mul(mix(0.4, 1.0, ha)))));
+    dc.mulAssign(select(frontFacing, one, mix(one, HmF.w, clamp(hz.mul(1.6), 0.0, 1.0))));
     /* glsl:finish */
     const rf = clamp(base.rough.mul(one.sub(clW.x.mul(0.55))).add(F.R.mul(one.sub(clW.x))), 0.03, 1.0).toVar();
     const N0 = surfaceNormalView();
@@ -382,6 +414,10 @@ export function clothNode(m, base) {
     const cs = max(Open.y, abs(dot(nrm, positionViewDirection)));
     const sheer = select(Open.x.greaterThan(0), one.sub(pow(min(0.95, Open.x.mul(clW.x.mul(0.35).add(1))), one.div(cs))), one);
     /* /glsl:finish */
+    // (the folds' and hems' height as a bump, Mikkelsen's surface gradient: WP-GARMENTS2)
+    const s1 = cross(fp2, nrm).toVar(), s2 = cross(nrm, fp1).toVar();
+    const fde = dot(fp1, s1).toVar();
+    nrm.assign(select(abs(fde).greaterThan(0), normalize(abs(fde).mul(nrm).sub(sign(fde).mul(fdDx.mul(s1).add(fdDy.mul(s2))))), nrm));
     out.color.assign(dc);
     out.rough.assign(rf);
     out.normal.assign(nrm);

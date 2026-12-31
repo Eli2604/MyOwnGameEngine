@@ -6475,9 +6475,10 @@
   "sheen": 1,
   "clearcoat": 0,
   "patches": [
-   "shader:39"
+   "shader:39",
+   "dqSkin"
   ],
-  "key": "operator-v31|shader:39:11suekct",
+  "key": "operator-v31|shader:39:11suekct,dqSkin:1qxlkuxbe",
   "mat": {},
   "pbr": {},
   "shader": null
@@ -6516,9 +6517,10 @@
   "clearcoat": 0,
   "patches": [
    "mat",
+   "dqSkin",
    "clothFigure:157"
   ],
-  "key": "cloth-v9|mat:4kfelvxt,clothFigure:157:1koit1t7vq",
+  "key": "cloth-v9|mat:4kfelvxt,dqSkin:1qxlkuxbe,clothFigure:157:l56b548in",
   "mat": {
    "uMatA": [
     0,

@@ -235,5 +235,39 @@
       "max": 0.15,
       "footLen": 0.15
     }
+  },
+  "folds": {
+    "_": "FEAT-477 point 1 (WP-GARMENTS2): the folds where the cloth bunches at a bent joint, at every rung the garments are drawn on (baked near, far, live), not only the close rung's simulated cloth (operator/clothFolds.js, operator/clothFigure.js clothMaterial). Each frame the bends of his elbows, knees, hips (trunk to thigh) and waist (neck to hips) from his bones (the angle between the two segments at the joint: 0 straight); each joint's depth 0 up to from (degrees), full at full, × depth. Each garment vertex its joint (the nearest, by its bone and its distance along the limb: reach m, a Gaussian), its side (the bend's concave side all the folds, the convex side convex × as much) and its phase along the limb (slant: the folds run aslant round the limb, m per m across). The vertex stage puffs the cloth out by the joint's depth × puff (m; never in: the cloth stands off his skin by at least its thickness, bent or not); the fragment lays ridges round the limb every wave (m) as a bump (relief m) and darkens the folds' valleys (ao), faded to the mean darkening where a ridge is under ~2 pixels. break: the trousers' break over the boot (a few still folds over the hem's last reach m on the shins, depth constant, no bend). tiers: × the whole by the quality (a uniform, no program per tier). at: m from the joint's bone along his bind pose to the fold's middle (the hip's crease in front of the joint, the waist under the belt line); inner: the concave side where the bind pose does not give it (null: from the bend in the bind pose).",
+    "wave": 0.034,
+    "relief": 0.0026,
+    "ao": 0.42,
+    "puff": 0.006,
+    "convex": 0.22,
+    "slant": 0.45,
+    "joints": {
+      "elbow": { "from": 25, "full": 110, "depth": 1, "reach": 0.075, "at": [0, 0, 0], "inner": null },
+      "knee": { "from": 20, "full": 105, "depth": 1, "reach": 0.09, "at": [0, 0, 0], "inner": null },
+      "hip": { "from": 20, "full": 100, "depth": 0.85, "reach": 0.08, "at": [0, -0.07, 0.06], "inner": [0, 0, 1] },
+      "waist": { "from": 12, "full": 60, "depth": 0.7, "reach": 0.07, "at": [0, -0.08, 0.04], "inner": [0, 0, 1] }
+    },
+    "break": { "depth": 0.6, "reach": 0.09, "below": 0.3 },
+    "tiers": { "ultra": 1, "high": 1, "medium": 1, "low": 0.7, "lowest": 0 }
+  },
+  "hem": {
+    "_": "FEAT-477 point 1 (WP-GARMENTS2): a garment's open edges (the hems, cuffs, collar, waistband and openings: its panels' border edges that are no seam; operator/clothFolds.js hemNearness) turned back in a rolled lip, not a painted line: the edge's row of vertices stood out by lift + its thickness × liftK (m, outward only), the lip's roll over its last width m as a bump of relief m with a groove under it (groove: its darkening), and the cloth's inside seen past the edge darker (inside: × its colour, the thickness read at the cuff). reach: how far in (m, in the pattern) the attribute runs. Faded under ~2 pixels.",
+    "reach": 0.025,
+    "width": 0.012,
+    "relief": 0.0018,
+    "lift": 0.002,
+    "liftK": 1.2,
+    "groove": 0.3,
+    "inside": 0.55
+  },
+  "sole": {
+    "_": "FEAT-477 point 1 (WP-GARMENTS2): a boot's sole where it was drawn as part of the upper (a shell's lowest height m over the ground in the bind pose; operator/clothFigure.js clothMaterial uSole): a rubber's colour (sRGB), a welt's groove at its top (groove: darkening, m wide), so the boot meets the ground on a sole of its own and not a dark slab. laces: the laces' rungs up the shaft's front at near range (their relief m), as the soldier's painted boots have. The painted soldier's sole (operator/sculpt.js gLegs, id 5 black polymer: a near-black slab under each boot at the figure distance) is drawn as his boot's (id 11) with this band (operator/rig.js soleAsBoot).",
+    "height": 0.018,
+    "color": "#4a4036",
+    "groove": 0.0016,
+    "laces": 0.0012
   }
 }
