@@ -8,7 +8,7 @@ globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v
 const { buildStandIn, standsIn, standInKey, clipMotion } = await import('../src/rig/standIn.js');
 const { CREATURE_STAND_INS } = await import('../src/rig/creatureStandIns.js');
 const { rigCreatures, rigTargetForCreature } = await import('../src/rig/objects.js');
-const { animationGroups } = await import('../src/editor/animations.js');
+const { animationGroups } = await import('../src/rig/animations.js');
 const BC = await import('../src/rig/beastClips.js');
 
 // FEAT-208, PLAN3 HM: the apes, the monkeys, the giant spider and the sea's creatures with bones on a stand-in of

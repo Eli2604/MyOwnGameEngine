@@ -1,23 +1,23 @@
 import { openOverlay } from '../ui/overlay.js';
-import { mountSkillTree, treeSummary } from '../editor/skillTree.js';
+import { mountSkillTree, treeSummary } from './skillTree.js';
 import { NODES, DISCIPLINES, closeTree } from '../ai/skills.js';
-import { mountAnimations } from '../editor/animations.js';
-import { mountAnimEditor } from '../editor/animEditor.js';
-import { mountNewClip, mountClipEditor } from '../editor/clipEditor.js';
+import { mountAnimations } from './animations.js';
+import { mountAnimEditor } from './animEditor.js';
+import { mountNewClip, mountClipEditor } from './clipEditor.js';
 import { mk } from '../ui/dom.js';
 
 /**
  * The Rig's overlays (PLAN3 V), opened beside the figure (ui/overlay.js docked left: the figure
  * stays in sight on the right, live, as he plays what is clicked):
  *
- *  - openSkillsOverlay: his skill tree full size (editor/skillTree.js at SKILL_TREE_SIZE): who he is
+ *  - openSkillsOverlay: his skill tree full size (rig/skillTree.js at SKILL_TREE_SIZE): who he is
  *    deployed as, the tree in a few lines over it; a discipline clicked opens, a skill clicked is
  *    learnt or forgotten and he shows its act.
- *  - openAnimsOverlay: his animations in groups, as the skill tree is (editor/animations.js
+ *  - openAnimsOverlay: his animations in groups, as the skill tree is (rig/animations.js
  *    animationGroups: moving, weapons, close combat, blades and bows, ropes, water, vehicles...),
  *    each a card that plays it on him; one his kind, skills or gear rule out greyed and disabled,
  *    the reason on it; ✏️ Edit on a card opens the animation editor on it.
- *  - openAnimEditor: one clip of his, adjusted his way (editor/animEditor.js): its timing, its
+ *  - openAnimEditor: one clip of his, adjusted his way (rig/animEditor.js): its timing, its
  *    bones keyed over it, its IK ends, before and after; saved for him or his archetype.
  *
  * Kept apart from rig/stage.js (WebGL) so the tests can open them on stand-ins.
@@ -206,7 +206,7 @@ export function mountNodeCard(el, e, o = {}) {
 }
 
 /**
- * e: the selected human. o: { agent() → { kind, skills, kit } (editor/animations.js clipAllowed),
+ * e: the selected human. o: { agent() → { kind, skills, kit } (rig/animations.js clipAllowed),
  * check(id) → { allowed, why } | null (what the figure itself rules out: the weapon in his hands),
  * play(id), edit(id) (✏️ Edit on a card), edited(id), onOpen(overlay), onClose() }. → { overlay, ui (refresh(), groups()) }.
  */
@@ -228,7 +228,7 @@ export function openAnimsOverlay(e, o = {}) {
 }
 
 /**
- * The animation editor on clip id of the selected human, docked beside him (editor/animEditor.js).
+ * The animation editor on clip id of the selected human, docked beside him (rig/animEditor.js).
  * o: mountAnimEditor's (get, changed, clock, reading, setGhost, setGizmos, selectBone, scopes,
  * save, reset, exportJSON, importJSON, back) with info (operator/rig.js clipInfo), onOpen(overlay),
  * onClose(). → { overlay, ui (refresh, tick, selectBone) }.
@@ -253,7 +253,7 @@ export function openAnimEditor(e, id, o = {}) {
   return out;
 }
 
-/** "+ New animation" beside him (editor/clipEditor.js mountNewClip). o: { clips, groups, create(spec), onOpen, onClose }. */
+/** "+ New animation" beside him (rig/clipEditor.js mountNewClip). o: { clips, groups, create(spec), onOpen, onClose }. */
 export function openNewClip(e, o = {}) {
   const out = { overlay: null, ui: null };
   out.overlay = openOverlay({
@@ -270,7 +270,7 @@ export function openNewClip(e, o = {}) {
   o.onOpen?.(out.overlay);
   return out;
 }
-/** A custom clip in its editor beside him (editor/clipEditor.js mountClipEditor). */
+/** A custom clip in its editor beside him (rig/clipEditor.js mountClipEditor). */
 export function openClipEditor(e, id, o = {}) {
   const out = { overlay: null, ui: null };
   out.overlay = openOverlay({

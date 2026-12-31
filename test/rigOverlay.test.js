@@ -5,7 +5,7 @@ import { installFakeDom } from './fakeDom.js';
 import { OperatorFigure, BONES, ZONES, showZones, placeZone } from '../src/operator/rig.js';
 import { ARCHETYPES } from '../src/ai/archetypes.js';
 import { DISCIPLINE_KEYS, DISCIPLINES, presetTree } from '../src/ai/skills.js';
-import { animationGroups, clipAllowed, DOG_CLIPS, ANIMAL_CLIPS } from '../src/editor/animations.js';
+import { animationGroups, clipAllowed, DOG_CLIPS, ANIMAL_CLIPS } from '../src/rig/animations.js';
 import { normalizeAgent, squadFromAgents, UI_KINDS, AGENT_PRESETS, LOOKS } from '../src/ai/agents.js';
 import { RIG_NAV } from '../src/rig/rigWorkbench.js';
 

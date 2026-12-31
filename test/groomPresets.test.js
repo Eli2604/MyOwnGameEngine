@@ -92,7 +92,7 @@ test('files/creatureCoats: an entry’s coats, the catalog, a coat written into 
 });
 
 test('Save as species preset writes the coat into its creature’s entry: this browser’s library, then an object save', async () => {
-  const { ModelStore } = await import('../src/editor/modelStore.js');
+  const { ModelStore } = await import('../src/objects/modelStore.js');
   const { saveCoatToEntry } = await import('../src/rig/groomPanel.js');
   const store = new ModelStore();
   const E = JSON.parse(readFileSync(new URL('../public/library/objects/creatures/animals/tiger/entry.json', import.meta.url), 'utf8'));

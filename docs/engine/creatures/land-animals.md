@@ -414,6 +414,46 @@ Close-ups to check: `/?mode=rig&pick=sp:<horse|deer|cattle|goat|sheep|fox|boar|e
 `rig/rigItems.js` (`rigItemStandInKind`, `closeUpRouteOf`, `rigAskedByUrl`), `rig/stage.js`, `editor/editor.js`;
 test/rigCloseUpUrl.test.js.
 
+### Brow whiskers, the pupils by the mood, a bird's blink (WP-ANIMALFACE2)
+
+FEAT-470's left, round 450. Three things a face does close up, by the same code (`render/creatureFace.js`) and its data
+(`src/files/rules/creatureFace.json`):
+
+- **The brow whiskers** (the supraorbital vibrissae) of the cat, the lion, the tiger, the leopard, the dogs (every breed,
+  by `as`), the fox, the rabbit, the squirrel and the mouse (`species.<sp>.browWhiskers`): a short row of long hairs over
+  each eye, drawn as the muzzle's whiskers (tapered tubes in their colour). Each hair's root is on the head's own surface
+  at the brow's height (`at[1]` × the eye's radius over its middle), where a ray out to the side and forward meets it (a
+  figure's eye ball bulges out of its head, so the skin straight over its middle lies inside the ball); it leans up and
+  out (`dir`), fanned along the row (`spread`), arched back and drooping a little to its tip, `len` × the eye's radius
+  long. On a hoofed beast's or the fox's skinned head they are found on its hide, once for its template. **The closest rung
+  only** (`lodMax` 0): their own material (`userData.faceLod`), so merged they are their own draw, hidden at the near rung
+  where the muzzle whiskers still show (`creatureFaceLod`).
+- **The pupils by the mood**, × their width by the light: `moodPupil` by the species' pupil kind (`mood.pupil.slit |
+  round | bar`, an `eye.mood` over it): 1 + the strongest of fear, alertness, anger and joy each × its own, + rest × its
+  own (calm narrows them), within [min, max] and never past the iris. A cat's slit opens to a near disc in fright (as
+  before: 1 + 3.5 × the stronger of fear and 0.4 × alertness), a dog's or a big cat's round pupil less, a goat's or a
+  horse's bar a little. The mood: the creature's own (sim/animalLife.js `c.mood`: the dogs, the cats, the fox), else read
+  off what it does (`moodOf`, `mood.state`: afraid fleeing or scared, alert, angry charging, excited at a run, calm lying,
+  sitting or grazing, at rest asleep); an ape's or a monkey's expression (render/apeFace.js `apeFaceState`) as a mood
+  (`mood.expressions`). The cat's own pupils are posed by it (render/animals.js `poseCatMood`); the made ones (a dog's, a
+  big cat's, a hoofed beast's) and a bird's are eased (`creatureFaceMood`, `mood.tau`) and scaled with the light
+  (`creatureFaceLight`), while the close face is drawn.
+- **A bird's nictitating membrane sweeps across its eye as it blinks** (`eye.membrane.blink`: every 2.5 to 7 s, 0.28 s
+  across and back): from where it rests folded in the eye's front corner (towards the beak) its edge, bowed as at rest,
+  goes over the cornea to its back edge and returns (`membraneFill`: its rows' points spread from the edge to the limbus
+  on the cornea's dome, its normals the dome's). Its vertices are rewritten for the frames of a blink, in its share of the
+  merged face draw (`F.faceMerged`, render/animals.js `mergeCreature`) or its own geometry; asleep or dead it rests. The
+  bat has none.
+
+The Rig's stand-in plays its close face live as the world does (rig/standIn.js `animalPoser`'s `face`: the pupils by the
+light and the mood, a bird's blink), and `?mood=fear|calm|alert|anger|joy` shows a mood (`benchMood`, the rules'
+`mood.bench` presets). Close-ups: `/?mode=rig&pick=sp:cat&closeUp=animalHead` (brow whiskers),
+`…&mood=fear` against `…&mood=calm` (the pupils), `/?mode=rig&pick=sp:crow&closeUp=animalHead` (a blink every few
+seconds). **Files:** `render/creatureFace.js` (`browWhiskersGeometry`, `moodOf`, `moodPupil`, `creatureFaceMood`,
+`creatureFaceBlink`, `membraneFill`), `render/animals.js`, `render/dogs.js`, `render/apes.js`, `render/monkeys.js`,
+`rig/standIn.js`, `src/files/rules/creatureFace.json` (`mood`, `browWhiskers`, `eye.membrane.blink`);
+test/animalFace2.test.js.
+
 ## Mice, snakes and birds
 
 More species of the animal, with their own bodies, gaits and fears (sim/animals.js, render/animals.js):

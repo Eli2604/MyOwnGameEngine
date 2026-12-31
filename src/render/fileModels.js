@@ -75,7 +75,7 @@ const parseJson = (b) => JSON.parse(new TextDecoder().decode(b));
 
 /**
  * The page's 📦 copy of an object's file when it is newer than the project's (its entry's rev or savedAt), else null.
- * S: the store (editor/modelStore.js: get(id), files(id)); entry: () → Promise of the project's entry.
+ * S: the store (objects/modelStore.js: get(id), files(id)); entry: () → Promise of the project's entry.
  */
 export async function storeCopyBytes(S, id, name, entry) {
   const mine = await S.get(id);
@@ -97,7 +97,7 @@ export async function fileBytes(id, name, { store = null, wait = STORE_WAIT_MS }
     if (!isNode || store)
       try {
         stage(key, 'store');
-        const S = store ?? (await import('../editor/modelStore.js')).modelStore();
+        const S = store ?? (await import('../objects/modelStore.js')).modelStore();
         const mine = await bounded(storeCopyBytes(S, id, name, () => readBytes(id, 'entry.json').then(parseJson)), wait);
         if (mine === TIMED_OUT) storeSlow(key, wait);
         else if (mine) return mine;
@@ -146,7 +146,7 @@ export function fileModel(id0) {
       if (!isNode)
         try {
           stage(id, 'store');
-          const S = (await import('../editor/modelStore.js')).modelStore();
+          const S = (await import('../objects/modelStore.js')).modelStore();
           const mine = await bounded(
             (async () => {
               const m = await S.get(id);

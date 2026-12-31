@@ -24,7 +24,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const base = (...p) => join(ROOT, ...LIBRARY_DIR, ...p);
 
 const THREE = await import('three');
-const { ModelStore } = await import('../src/editor/modelStore.js');
+const { ModelStore } = await import('../src/objects/modelStore.js');
 const { saveDesign, saveLevelMesh } = await import('../src/objects/library.js');
 const { mat } = await import('../src/render/materials.js');
 const { bakeObject, bakedTextures } = await import('../src/objects/bakedObjects.js');

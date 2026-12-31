@@ -1,0 +1,423 @@
+{
+ "id": "props/park/picnic-table",
+ "name": "Picnic table",
+ "tags": [
+  "park",
+  "picnic",
+  "table",
+  "bench",
+  "seat"
+ ],
+ "source": "designed",
+ "created": 1798675200000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 7284
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 7000
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.06
+ },
+ "parts": [
+  {
+   "name": "object / Top",
+   "color": "#ffffff",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#8a6440",
+    "draw": {
+     "color": "#8a6440"
+    }
+   },
+   "phys": {
+    "role": "timber",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.15,
+    "friction": 0.7,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Benches",
+   "color": "#ffffff",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#8a6440",
+    "draw": {
+     "color": "#8a6440"
+    }
+   },
+   "phys": {
+    "role": "timber",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.15,
+    "friction": 0.7,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Legs",
+   "color": "#ffffff",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#8a6440",
+    "draw": {
+     "color": "#8a6440"
+    }
+   },
+   "phys": {
+    "role": "timber",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.15,
+    "friction": 0.7,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 70,
+ "shape": {
+  "min": [
+   -0.8999999761581421,
+   -0.016269797459244728,
+   -0.768981397151947
+  ],
+  "max": [
+   0.8999999761581421,
+   0.7599999904632568,
+   0.768981397151947
+  ],
+  "size": [
+   1.7999999523162842,
+   0.7762697879225016,
+   1.537962794303894
+  ],
+  "cell": 0.06,
+  "origin": [
+   -0.8999999999999999,
+   -0.01813490349799396,
+   -0.78
+  ],
+  "n": [
+   30,
+   13,
+   26
+  ],
+  "cells": "AwACAxQAAgMGAAIDFAACA34AAgMUAAIDAwA8AnsAAgMUAAIDBgACAxQAAgMGAAIDFAACA2AAAgMUAAIDAwA8ApoBAAEDFAABAwcAAgMUAAIDBgACAxQAAgNCAAIDFAACAwMAPAK4AQABAxQAAQMHAAIDFAACAwYAAgMUAAIDJAACAxQAAgMDADwC1gEAAQMUAAEDBwACAxQAAgMGAAIDFAACAwYAAgMUAAIDAwA8AvQBAAEDFAABAwcAAgMUAAIDBgACAxQAAgMDADwCrwIAAgMUAAIDBgACAxQAAgMHAAEDFAABA14AHgG3AQACAxQAAgMGAAIDFAACAwYAAgMUAAIDBgACAxQAAgM/AB4BtwEAAgMUAAIDBgACAxQAAgMGAAIDFAACAwYAAgMUAAIDBgACAxQAAgMhAB4BtwEAAgMUAAIDBgACAxQAAgMkAAIDFAACAwYAAgMUAAIDBgACAxQAAgMDAB4BtwEAAgMUAAIDBgACAxQAAgNDAAEDFAABAwcAAgMUAAIDAwAeAbcBAAIDFAACAwYAAgMUAAIDewAeAbcBAAIDFAACAwYAAgMUAAIDewAeAbcBAAIDFAACAwYAAgMUAAIDewAeAbcBAAIDFAACAwYAAgMUAAIDewAeAbcBAAIDFAACAwYAAgMUAAIDQwABAxQAAQMHAAIDFAACAwMAHgG3AQACAxQAAgMGAAIDFAACAyQAAgMUAAIDBgACAxQAAgMGAAIDFAACAwMAHgG3AQACAxQAAgMGAAIDFAACAwYAAgMUAAIDBgACAxQAAgMGAAIDFAACAyEAHgG3AQACAxQAAgMGAAIDFAACAwYAAgMUAAIDBgACAxQAAgM/AB4BtwEAAgMUAAIDBgACAxQAAgMHAAEDFAABA14AHgF8AAEDFAABAwcAAgMUAAIDBgACAxQAAgMDADwC1gEAAQMUAAEDBwACAxQAAgMGAAIDFAACAwYAAgMUAAIDAwA8ArgBAAEDFAABAwcAAgMUAAIDBgACAxQAAgMkAAIDFAACAwMAPAKaAQABAxQAAQMHAAIDFAACAwYAAgMUAAIDQgACAxQAAgMDADwCewACAxQAAgMGAAIDFAACAwYAAgMUAAIDYAACAxQAAgMDADwCewACAxQAAgMGAAIDFAACA34AAgMUAAIDAwA8AngA",
+  "count": 1492,
+  "hull": [
+   [
+    0,
+    1,
+    0,
+    0.76
+   ],
+   [
+    -0.54545,
+    -0.83814,
+    0,
+    0.36818
+   ],
+   [
+    0.88603,
+    -0.46362,
+    0,
+    0.59807
+   ],
+   [
+    1,
+    0,
+    0,
+    0.9
+   ],
+   [
+    -0.88603,
+    -0.46362,
+    0,
+    0.59807
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.9
+   ],
+   [
+    0.54545,
+    -0.83814,
+    0,
+    0.36818
+   ],
+   [
+    0,
+    0.78296,
+    0.62208,
+    0.82833
+   ],
+   [
+    0,
+    -1,
+    0,
+    0.01627
+   ],
+   [
+    0.48622,
+    -0.23484,
+    -0.84169,
+    0.95946
+   ],
+   [
+    0,
+    -0.75926,
+    -0.65079,
+    0.48809
+   ],
+   [
+    -0.48622,
+    -0.23484,
+    0.84169,
+    0.95946
+   ],
+   [
+    0,
+    -0.75926,
+    0.65079,
+    0.48809
+   ],
+   [
+    0,
+    0.78296,
+    -0.62208,
+    0.82833
+   ],
+   [
+    0.48622,
+    -0.23484,
+    0.84169,
+    0.95946
+   ],
+   [
+    0.11515,
+    0,
+    0.99335,
+    0.83872
+   ],
+   [
+    0,
+    0.06374,
+    0.99797,
+    0.76845
+   ],
+   [
+    -0.11515,
+    0,
+    0.99335,
+    0.83872
+   ],
+   [
+    0.11515,
+    0,
+    -0.99335,
+    0.83872
+   ],
+   [
+    0,
+    0.06374,
+    -0.99797,
+    0.76845
+   ],
+   [
+    -0.48622,
+    -0.23484,
+    -0.84169,
+    0.95946
+   ],
+   [
+    -0.11515,
+    0,
+    -0.99335,
+    0.83872
+   ]
+  ],
+  "tris": 124
+ },
+ "category": "Props",
+ "design": {
+  "from": "parkKit"
+ },
+ "rev": 2,
+ "motion": {
+  "parts": [
+   {
+    "name": "Top",
+    "phys": {
+     "role": "timber",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.15,
+     "friction": 0.7,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Benches",
+    "phys": {
+     "role": "timber",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.15,
+     "friction": 0.7,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Legs",
+    "phys": {
+     "role": "timber",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.15,
+     "friction": 0.7,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   24
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 124,
+    "vertices": 224,
+    "method": "hand",
+    "params": {},
+    "from": 0,
+    "locked": true,
+    "drop": 0,
+    "materials": 0
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-top",
+   "name": "Top",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "timber",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.15,
+    "friction": 0.7,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-benches",
+   "name": "Benches",
+   "regions": [
+    1
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "timber",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.15,
+    "friction": 0.7,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-legs",
+   "name": "Legs",
+   "regions": [
+    2
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "timber",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.15,
+    "friction": 0.7,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "notes": "A park picnic table of timber: its top and a bench along each side (z), on legs at either end. Baked by scripts/bakeParkKit.mjs from src/files/rules/parkKit.json (CC0: our own shapes); placed by the parks' layout files (public/library/parks/), laid out by src/world/gen/city/parks.js (FEAT-479).",
+ "savedAt": "2026-12-31T06:18:56.905Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
+}
