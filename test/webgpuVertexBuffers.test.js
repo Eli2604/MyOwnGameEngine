@@ -32,13 +32,17 @@ SCENE.add(LIGHT, HEMI);
 /**
  * The node attributes a mesh's draw reads on the WebGPU path (its material as the path converts it), the warnings its
  * build gave (an attribute not found on its geometry: read as nought) and the bytes of its bone matrices' uniform buffer
- * (three's skinning: array<mat4x4f, n> sized by the skeleton's bones at the build; 0 unskinned).
+ * (three's skinning: array<mat4x4f, n> sized by the skeleton's bones at the build; 0 unskinned, and 0 on the figure's
+ * volume-keeping skinning, render/tslSkinDQ.js, which reads the skeleton's bone texture instead). linear: built as three's
+ * own skinning builds it (the skeleton's dqJoints hidden for the build: what every skinned mesh without them gets).
  */
-function nodeAttributesOf(o, m) {
+function nodeAttributesOf(o, m, { linear = false } = {}) {
   const n = R.library.fromMaterial(m);
   const oe = console.error, ow = console.warn;
   const warns = [];
   console.error = console.warn = (...a) => warns.push(a.join(' '));
+  const sk = linear ? o.skeleton : null, dq = sk?.dqJoints;
+  if (sk) sk.dqJoints = undefined;
   try {
     const b = new W.WGSLNodeBuilder(o, R);
     b.scene = SCENE;
@@ -55,6 +59,7 @@ function nodeAttributesOf(o, m) {
   } finally {
     console.error = oe;
     console.warn = ow;
+    if (sk) sk.dqJoints = dq;
   }
 }
 
@@ -332,7 +337,8 @@ test('three sizes a skinned draw\'s bone buffer by its skeleton at the build, an
 
 /** three's RenderObjects.get as r187 has it (the steps the bone guard relies on): one render object per object and material, rebuilt only when the material's version moved (or its geometry's attributes) and its key changed; the key holds the skeleton's bones. */
 class MiniRenderObjects {
-  constructor() {
+  constructor(opts = {}) {
+    this.opts = opts;
     this.map = new Map();
     this.made = 0;
   }
@@ -343,7 +349,7 @@ class MiniRenderObjects {
     let ro = this.map.get(object);
     if (!ro) {
       const map = this.map;
-      ro = { object, material, version: material.version, initialCacheKey: this.key(object), build: nodeAttributesOf(object, material), dispose: () => map.delete(object) };
+      ro = { object, material, version: material.version, initialCacheKey: this.key(object), build: nodeAttributesOf(object, material, this.opts), dispose: () => map.delete(object) };
       this.made++;
       map.set(object, ro);
     } else if (ro.version !== material.version) {
@@ -381,7 +387,16 @@ test('the close rung\'s digit bones on WebGPU: each skinned draw rebuilt for its
       };
       // (as human.html: compiled before his first frame, on his 22 bones; then a frame, the close rung's digit bones on)
       SCENE.updateMatrixWorld(true);
-      const plain = new MiniRenderObjects(), guarded = new MiniRenderObjects();
+      // (FEAT-494 WP-DQGPU 43b0087db: his skeletons carry the volume-keeping state, render/tslSkinDQ.js, whose draws read the
+      // bones from the skeleton's bone texture (swapped to the current skeleton's each frame), no uniform buffer: the fault
+      // below is three's own skinning's, which every skinned mesh without that state still draws with, so built as that)
+      const dqOn = skinned().filter((o) => o.skeleton.dqJoints);
+      assert.ok(dqOn.length >= 1, 'his skeletons on the volume-keeping skinning');
+      for (const o of dqOn) assert.equal(nodeAttributesOf(o, o.material).boneBytes, 0, 'the volume-keeping skinning: no bone uniform buffer');
+      const plain = new MiniRenderObjects({ linear: true }), guarded = new MiniRenderObjects({ linear: true });
+      // (what three's skinning writes of a skeleton without that state: its bones' matrices; dqSkin.js dqRoom grows his
+      // boneMatrices past them for the state, which only the volume-keeping skinning reads)
+      const wroteOf = (o) => o.skeleton.bones.length * 64;
       const r = { _objects: guarded };
       assert.equal(guardBoneCounts(r), true);
       assert.equal(guardBoneCounts(r), true, 'once');
@@ -397,7 +412,7 @@ test('the close rung\'s digit bones on WebGPU: each skinned draw rebuilt for its
       // (the fault reproduced: three's own render object kept, its bone buffer built for 22 and 54 written)
       for (const o of grown) {
         const ro = plain.get(o, o.material);
-        const wrote = o.skeleton.boneMatrices.byteLength;
+        const wrote = wroteOf(o);
         assert.ok(ro.build.boneBytes < wrote, `unguarded: ${ro.build.boneBytes} < ${wrote}`);
       }
       assert.equal(plain.get(hands, hands.material).build.boneBytes, 1408);
@@ -405,7 +420,7 @@ test('the close rung\'s digit bones on WebGPU: each skinned draw rebuilt for its
       const before = guarded.made;
       for (const o of skinned()) {
         const ro = r._objects.get(o, o.material);
-        const wrote = o.skeleton.boneMatrices.byteLength;
+        const wrote = wroteOf(o);
         assert.ok(ro.build.boneBytes >= wrote, `${o.name || o.geometry.name || o.type}: bone buffer ${ro.build.boneBytes} bytes, ${wrote} written`);
         assert.equal(r._objects.get(o, o.material), ro, 'built once, then kept');
       }
@@ -417,6 +432,8 @@ test('the close rung\'s digit bones on WebGPU: each skinned draw rebuilt for its
       assert.equal(r._objects.get(hands, hands.material).build.boneBytes, 1408);
       hands.skeleton = sk;
       assert.equal(r._objects.get(hands, hands.material).build.boneBytes, 3456);
+      // (the volume-keeping skinning's bone texture holds what each skeleton writes, the bones and the state after them)
+      for (const o of skinned().filter((x) => x.skeleton.dqJoints)) assert.ok(o.skeleton.boneTexture.image.data.length >= o.skeleton.boneMatrices.length, 'its bone texture holds its bones');
       // every attribute each shown mesh's material reads is on its geometry, and so through the packing guard
       let n = 0;
       f.group.traverse((o) => {

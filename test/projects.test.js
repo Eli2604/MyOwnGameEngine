@@ -243,6 +243,11 @@ async function editorFiles() {
   return { F, ed, fetched, scene: () => scene };
 }
 
+/** The Open dialog up (showOpenDialog awaits the examples' index first): polled, up to 2 s. */
+async function dialogUp() {
+  for (let i = 0; i < 400 && !document.querySelector('.openDialog'); i++) await new Promise((r) => setTimeout(r, 5));
+}
+
 test('the File menu lists no scenes: Open… is the Open dialog (the examples as projects, a folder, a file)', async () => {
   const { F } = await editorFiles();
   const m = document.createElement('div');
@@ -268,7 +273,8 @@ test('the File menu lists no scenes: Open… is the Open dialog (the examples as
   const opened = [];
   F.openExample = async (id, o) => opened.push([id, o]);
   const shown = showOpenDialog(F);
-  await new Promise((r) => setTimeout(r, 5));
+  // (up once the examples' index is read: a few ms, more on a busy machine; waited for, not a fixed 5 ms, WP-SUITEFIX4)
+  await dialogUp();
   const dlg = document.querySelector('.openDialog');
   assert.ok(dlg, 'the dialog is up');
   const cards = () => dlg.querySelectorAll('.exCard');
@@ -288,7 +294,7 @@ test('the File menu lists no scenes: Open… is the Open dialog (the examples as
   assert.equal(document.querySelector('.openDialog'), null, 'closed');
   // the other tab: a folder, a file
   const again = showOpenDialog(F, { tab: 'computer' });
-  await new Promise((r) => setTimeout(r, 5));
+  await dialogUp();
   const acts = document.querySelector('.openActs').querySelectorAll('button').map((b) => b.getAttribute('data-act'));
   assert.deepEqual(acts, ['folder', 'file']);
   document.querySelector('.openHead').querySelector('.x').click();

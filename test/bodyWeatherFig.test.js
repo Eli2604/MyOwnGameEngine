@@ -48,7 +48,8 @@ test('his weather on his material: the masks, the mud\'s colour and dryness, the
   assert.equal(U.uSkM.value[1], 1);
   assert.equal(applyBodyWeather(f, st), false, 'nothing again until it steps');
   // the shader reads the extras (one program for all)
-  const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <beginnormal_vertex>\n#include <begin_vertex>', fragmentShader: ['common', 'color_fragment', 'roughnessmap_fragment', 'metalnessmap_fragment', 'lights_physical_fragment', 'emissivemap_fragment', 'aomap_fragment', 'normal_fragment_maps'].map((k) => `#include <${k}>`).join('\n') };
+  // (WP-SKINNING 55bb7605c: his programs carry three's skinning chunks, which operator/dqSkin.js patches round)
+  const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <skinning_pars_vertex>\n#include <beginnormal_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>', fragmentShader: ['common', 'color_fragment', 'roughnessmap_fragment', 'metalnessmap_fragment', 'lights_physical_fragment', 'emissivemap_fragment', 'aomap_fragment', 'normal_fragment_maps'].map((k) => `#include <${k}>`).join('\n') };
   f.mat.onBeforeCompile(sh);
   assert.ok(sh.uniforms.uWxE && /uniform vec4 uWxE\[2\]/.test(sh.fragmentShader) && /uWxE\[1\]\.x/.test(sh.fragmentShader), 'the water line and rime in the skin');
   clearBodyWeather(f);
@@ -110,7 +111,8 @@ test('his clothes read his masks per region: the region of each point by its bon
   assert.ok(regs(trousers).has(12) && regs(trousers).has(14), 'the trousers: thighs and shins');
   assert.ok(trousers.wet > 0.5, `the trousers wet to the line (${trousers.wet.toFixed(2)})`);
   assert.ok(shirt.wet < 0.1, 'the shirt above it dry');
-  const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>\n#include <defaultnormal_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <roughnessmap_fragment>' };
+  // (WP-SKINNING 55bb7605c: his programs carry three's skinning chunks, which operator/dqSkin.js patches round)
+  const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <skinning_pars_vertex>\n#include <skinbase_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\n#include <defaultnormal_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <roughnessmap_fragment>' };
   shirt.mat.onBeforeCompile(sh);
   assert.ok(/uWxR\[int\(vWxR\+\.5\)\]/.test(sh.fragmentShader) && /sweat/.test(sh.fragmentShader) && sh.uniforms.uWxR, 'its shader reads them');
 });
