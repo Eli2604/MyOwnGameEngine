@@ -882,6 +882,9 @@ frames; the rest, walk and rest planned; the movie's concat list).
   guess from the hem's spread; a slit's side from the side view is the near side.
 - **Hair and gown by their classes** (WP-GOWN3): the segmenter's 256 × 256 model sees fine curls as a coarse edge (the
   waves read from it are a floor); a print or two colours in one gown read as its median; the cloth's near rung on the
-  bench only (in the world it is by distance as before).
+  bench only (in the world it is by distance as before); **in the walk her shins still pass through the live skirt**
+  (it stays on her, but bunches between her legs: the live cloth is tethered to where the CPU skins her, without her
+  flesh's shape, and her capsules are the average man's); the calm rest's elbows a little bent and the hands in fists
+  (the unarmed hand pose); the blank person's body a man's under her hair and gown (her sex not read in the mock run).
 - **TRELLIS:** 1024 timed on the 780M; multi-view (several photos) through `/jobs`' multi-image form; an
   assistant tool (`generateModel`) beside the panel.
