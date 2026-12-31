@@ -2170,6 +2170,14 @@ export const CHECKS = {
       steps: ['In Edge (WebGPU on): the page as linked, beside the same link without `&stagegpu=webgpu` (WebGL).', 'Both: the crease lines on the side turned to, the top of the shoulder tilted to a little fuller (the trapezius), no gap where the neck goes into the shoulders.', 'With &head=sculpted&who=sailor and &neck=1.1,0,0 on WebGPU: the muscle behind the ear standing out on his right, the oblique creases on his left, as on WebGL.', 'With &neck=0,0,0 on both: the neck as before, nothing moved.'],
       answer: 'Does the turned neck on WebGPU look the same as on WebGL (creases, muscle, shoulder), with no gaps?', state: 'waiting' },
   ],
+  'ENG-81': [
+    { wp: 'WP-PLACEFAST', title: 'A group placed in Edit world: no long frame', link: '/?scenario=windowEntry',
+      steps: ['Open the link, go to Edit world, then 👥 Groups: pick the Fire team and + Place it.',
+        'The view does not stop: the frame counter keeps going while the group appears a moment later (its place built in the background); the Fire team stands where the view looked, selected, its gizmo on it.',
+        'Place it again two or three times, and move one of them: each placement smooth; the men already there keep their figures (no stand-ins for them again).',
+        'The browser\'s console: fire.lastBuild shows worker (the background build\'s ms); no shader stall lines naming getProgramInfoLog after a placement.'],
+      answer: 'Is a group placed without the view stopping, the group there a moment later, and are the men already in the place drawn as they were?', state: 'waiting', note: 'Round 511 (ENG-81).' },
+  ],
   'ENG-139': [
     { wp: 'WP-SEEDFIX', title: 'The sea battle: both ships sight each other and fight', link: '/?scenario=seaBattle',
       steps: ['Open the scene, set the speed to ×40 and note when each frigate beats to quarters and when the first broadside goes (the events list).'],

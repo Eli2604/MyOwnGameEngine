@@ -957,6 +957,19 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## Shaders compiled once
 
+- **A group placed shows a moment later** (WP-PLACEFAST, ui/rebuildAhead.js): its place is built again in a worker and
+  the group appears when that world is in (the worker's build, ~0.1–1 s; the first placement after Edit world opened may
+  wait for the worker's modules too). Meanwhile the place is the one before it, and the selection's box stands at the
+  group's point without its height. In a world of places (zones) and without workers the place is built at once, as
+  before: the placing frame there still costs the world's build. Other edits (moving, deleting, the properties) still
+  start the place again at once ([ENG-80](../plans/PLAN.md#eng-80)).
+- **An edit's worker is one more copy of the place builder's modules** (ui/rebuildAhead.js: a worker of its own beside
+  the places' prebuild, made as Edit world opens), and the edited place's arrays are built twice over while it is on its
+  way (the world drawn and the one coming). (WP-PLACEFAST)
+- **A program can still be compiled at its first draw** when three asks for a new one without the material changing:
+  the scene's lights or shadows counted otherwise (the light rig keeps them fixed: render/lightRig.js), a new fog or
+  environment map; and a material changed more than src/files/rules/placeFast.json `compile.staleMax` times, or drawn
+  outside the view's scene (the overlay's flames and particles, a one-off render). (WP-PLACEFAST)
 - **The first open on a new browser profile, or after a browser, GPU driver or Windows graphics update, still compiles
   every program** (the figure's ~105 s cold on a Radeon 780M through ANGLE/D3D11, behind its stand-in). A page cannot
   store compiled programs (WebGL has no program binary, WebGPU no pipeline cache); the browser's own GPU shader disk
