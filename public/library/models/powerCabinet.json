@@ -1,0 +1,109 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "powerCabinet",
+ "label": "Power cabinet (feeds cameras and lights)",
+ "about": "The electrical cabinet (sim/surveil.js): its switch, its main cable coming out of the ground at its foot in front of it (cut there), the group of lamps it feeds (the building's lights: library/models/floodLight.json group).",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5); its record for sim/surveil.js the placement's parameters with its points (FEAT-483, WP-AUDITPORT1: from models/surveillance.js)."
+ },
+ "params": {
+  "name": {
+   "value": "Cabinet A",
+   "label": "Name"
+  },
+  "feeds": {
+   "value": "building",
+   "label": "Lights it feeds (their group)"
+  },
+  "side": {
+   "value": "red",
+   "options": [
+    "red",
+    "blue",
+    "green",
+    "none"
+   ],
+   "label": "Whose"
+  },
+  "on": {
+   "value": true,
+   "label": "On"
+  },
+  "width": {
+   "value": 0.8,
+   "min": 0.4,
+   "max": 2,
+   "step": 0.05,
+   "label": "Width (m)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "W": "=$width/2"
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "item": {
+     "shape": "box",
+     "min": [
+      "=-$W",
+      0,
+      0
+     ],
+     "max": [
+      "$W",
+      1.5,
+      0.4
+     ],
+     "material": "steel",
+     "color": [
+      0.55,
+      0.58,
+      0.52
+     ],
+     "anchored": true
+    }
+   },
+   {
+    "into": "cabinet",
+    "value": {
+     "@merge": [
+      {
+       "@params": true
+      },
+      {
+       "p": [
+        0,
+        0.9,
+        0.42
+       ],
+       "front": [
+        0,
+        0,
+        1
+       ],
+       "mainA": [
+        0,
+        0.05,
+        0.45
+       ],
+       "mainB": [
+        0,
+        0.05,
+        1.4
+       ],
+       "half": [
+        "$W",
+        0.75,
+        0.2
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

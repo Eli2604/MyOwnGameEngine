@@ -1,11 +1,13 @@
 // The intro's places and marks for its tests (PLAN3 HE): its scene file's `intro` (the film's places, the night's sea),
 // Wreck Point's marks from its coast model (models/wreckCoast.js), the cast and the shots its tests look at from its film,
 // and the film as the director plays it (cinema/films.js: the scene file's film through the generic actions).
-import INTRO_FILE from '../public/examples/scenes/intro/intro.scene.json' with { type: 'json' };
+import { diskSceneFile } from '../src/files/sceneKeys.js';
 import { WRECK_COAST, wreckCoastAt, shoreOffset } from '../tools/authoring/lands/wreckCoast.js';
 import { yardPoint } from '../src/cinema/vesselActions.js';
 import { filmOf } from '../src/cinema/films.js';
 
+// (the intro a world on the Fantasy world, FEAT-493: its file read with its base's)
+const INTRO_FILE = diskSceneFile('intro');
 export const { dock: DOCK_PLACE, sea: SEA_PLACE } = INTRO_FILE.scene.intro.places;
 const FILM = INTRO_FILE.scene.film;
 

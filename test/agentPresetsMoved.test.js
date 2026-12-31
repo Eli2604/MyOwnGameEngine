@@ -11,7 +11,7 @@ import { AGENT_PRESETS, normalizeAgent, templatesFor, ensureLibrary } from '../s
 import { terminalDefGaps, terminalLayout } from '../src/world/transport/port/terminal.js';
 import { diskScene } from '../src/files/sceneKeys.js';
 import { derivedData, placeFrameFiles } from '../scripts/scenes.mjs';
-import { SEA_Y, LAND, HW, K, BLOCKS, CITY_RAMP } from '../src/models/portCoast.js';
+import { SEA_Y, LAND, HW, K, BLOCKS, CITY_RAMP } from '../src/files/coastFile.js';
 import { terminalRun } from './fixtures/makeAgentPresetsMoved.mjs';
 
 const FIX = JSON.parse(fs.readFileSync(new URL('./fixtures/agentPresetsMoved.json', import.meta.url), 'utf8'));
@@ -94,7 +94,7 @@ test('a terminal def without its numbers is said, not filled in by the code', ()
   assert.equal(terminalDefGaps(null).length, 12);
 });
 
-test('the coast is the scene’s land: coast.json made from it is what it was; models/portCoast.js reads the same', async () => {
+test('the coast is the scene’s land: coast.json made from it is what it was; src/files/coastFile.js reads the same', async () => {
   const scene = diskScene('portCity');
   const { about, landFrom, ...was } = FIX.coast;
   const [F] = await placeFrameFiles();

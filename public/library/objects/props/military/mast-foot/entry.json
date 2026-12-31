@@ -37,7 +37,7 @@
  "parts": [
   {
    "name": "object / Foot",
-   "color": "#a8a8a3",
+   "color": "#928f87",
    "material": "concrete",
    "tags": [
     "physics:rigid",
@@ -62,7 +62,7 @@
   },
   {
    "name": "object / Base plate",
-   "color": "#85878c",
+   "color": "#737579",
    "material": "steel",
    "tags": [
     "physics:rigid",
@@ -416,7 +416,7 @@
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 3,
  "savedAt": "2026-12-23T08:04:46.306Z",
  "kind": "thing",
  "layout": {
@@ -594,5 +594,5 @@
   }
  ],
  "thumbFile": "thumb.webp",
- "thumbRev": 2
+ "thumbRev": 3
 }

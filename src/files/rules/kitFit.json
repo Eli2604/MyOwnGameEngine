@@ -1,5 +1,5 @@
 {
-  "_": "The kit fitted to his sculpted body as drawn (FEAT-257, WP-FIT3; operator/kitFit.js fitKit): what hangs rigid on a bone of his trunk or legs (the knife's leg strap, a rope coil across his chest, a pouch, a canteen) was placed for the average man, and on the sculpted builds went into him by up to 4 cm. A piece that goes round him (the normals of his surface under it point every way: their mean's length under wrap) is laid on him as a garment is, a copy of its geometry, each vertex out along his skin by the most any vertex within conform (m) of it lacks; any other is pushed out whole along his skin (passes tries). Each till every vertex is gap (m) clear of his skin and garments, at most maxMove (m). reach (m): how far from a vertex his surface is looked for; bones: the bones whose pieces are fitted (not his hands and what they hold; not his head and neck, whose pieces are in him by design: braces in his mouth, earrings through his lobes; his helmet measured clear); skinned: the names of the skinned meshes fitted (his kit merged onto his bones, operator/kitGear.js; not his eyes or teeth); skip: the names of the pieces never moved (his weapons and held props, as test/figureOnePiece.test.js leaves them out); every (frames): how often a near figure's pieces are looked at for a change (a fit only when they or his surfaces changed).",
+  "_": "The kit fitted to his sculpted body as drawn (FEAT-257, WP-FIT3; operator/kitFit.js fitKit): what hangs rigid on a bone of his trunk or legs (the knife's leg strap, a rope coil across his chest, a pouch, a canteen) was placed for the average man, and on the sculpted builds went into him by up to 4 cm. A piece that goes round him (the normals of his surface under it point every way: their mean's length under wrap) is laid on him as a garment is, a copy of its geometry, each vertex out along his skin by the most any vertex within conform (m) of it lacks; any other is pushed out whole along his skin (passes tries). Each till every vertex is gap (m) clear of his skin and garments, at most maxMove (m) a pass, passes times (pushed out of a shirt, a strand may lie under the waistcoat over it). reach (m): how far from a vertex his surface is looked for; bones: the bones whose pieces are fitted (not his hands and what they hold; not his head and neck, whose pieces are in him by design: braces in his mouth, earrings through his lobes; his helmet measured clear); skinned: the names of the skinned meshes fitted (his kit merged onto his bones, operator/kitGear.js; not his eyes or teeth); skip: the names of the pieces never moved (his weapons and held props, as test/figureOnePiece.test.js leaves them out); ictBones: his ICT head's vertices taken as his surface, by their strongest bone (WP-FIT5: the foot of its neck is skinned as his chest and lies inside it, and a necklace nearest it there was read as outside him); every (frames): how often a near figure's pieces are looked at for a change (a fit only when they or his surfaces changed).",
   "gap": 0.004,
   "wrap": 0.5,
   "conform": 0.02,
@@ -7,7 +7,22 @@
   "passes": 6,
   "reach": 0.05,
   "every": 1,
+  "ictBones": ["neck", "head"],
   "bones": ["hips", "spine", "chest", "thighL", "thighR", "shinL", "shinR"],
   "skinned": "^kit$",
-  "skip": "rifle|mag|secondary|pistol|sword|knife|spear|pike|bow|shield|sling|torch|flash|frag|smoke|rope|drone|blade|axe"
+  "skip": "rifle|mag|secondary|pistol|sword|knife|spear|pike|bow|shield|sling|torch|flash|frag|smoke|rope|drone|blade|axe",
+  "bare": "WP-FIT5 (FEAT-257): a figure with no clothes by patterns (his painted body, his bare one) has his kit fitted to his body as drawn too (operator/kitFit.js kitBare, from operator/rig.js each frame while he is near: fig.detail), the same rules; looked at every every frames, fitted when his pieces or his body or ICT head change.",
+  "hair": {
+    "_": "WP-FIT5 (FEAT-257): his hanging hair and his long beard laid on his clothes (operator/kitFit.js fitHair, from operator/clothFigure.js kitNow while he is bare under his garments, near): the hair cards of the kinds below (his hair's userData.hair) whose vertices lie more than gap (m) inside his garments as drawn (the nearest vertex of a garment within reach (m), not on its open edge, and the hair vertex over it within tangent (m) across its normal: a hair above a collar's top is not under it) are pushed out along that garment's normal till gap out, and the hair round each within conform (m) by the push tapering to none at conform (so a strand bends over the collar, its neighbours with it; reckoned on a grid of cell (m) cells; measured at every stride-th vertex of a mesh, the rest taking their cell's push, and after the first pass only those just pushed), at most maxMove (m). Through his skin to his bind pose (each vertex by its blend of bones), so it stays on the cloth as he moves near that pose; the beard's cards, which follow his face each frame, add their push after (operator/hairGroom.js beardCardsAt). The shells on his scalp, face and neck lie on his skin: under a collar they are under it (not fitted). rung: the last rung of the human ladder (render/people.js RUNG: 0 close, 1 near) it is fitted at; further away the fit is kept as it was (the hair there a painted cap or coarse cards).",
+    "kinds": ["clump", "cards", "strands", "beardCards"],
+    "gap": 0.003,
+    "reach": 0.04,
+    "tangent": 0.015,
+    "conform": 0.03,
+    "cell": 0.01,
+    "maxMove": 0.06,
+    "passes": 3,
+    "stride": 3,
+    "rung": 1
+  }
 }

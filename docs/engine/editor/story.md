@@ -40,6 +40,16 @@ storyline as it plays (`start.story`, FEAT-475; the [movie scene](../world/movie
 
 The side panel has a field for each (*A character*, *Talked to a character*, …).
 
+### Conditions and actions across zones
+
+In a scene of several zones (a world of places, the [movie scene](../world/movie-scene.md)), a group, character or
+object condition can name the zone it reads: `{ group: 'Raiders', state: 'down', zone: 'Far coast' }`. The runner keeps
+what each zone's world showed when it last ran (`story/zoneMemory.js`: the zone you are in each frame, and the running
+neighbours given by the optional `worlds()` hook), so a condition met in one zone can take a choice when you are in
+another. A choice's effects can name a zone too (`zone` on the effects): its world effects (an attitude, an object, a
+riot) then wait until that zone runs (`splitAction`; at once in a running neighbour), while its message, scene load and
+flags apply now. Without `zone` a condition reads the zone you are in, as before.
+
 **A choice's effects** (*Then*): set flags and counters; load the next scene (and its place); show a
 message; start a riot in the city (`riot: { size }`: main.js starts it once the city is there); set a
 character's attitude (*Then set a character's attitude*: `agent` and `attitude` `join`, `pass`, `alarm` or
@@ -187,7 +197,9 @@ An empty library starts with the example stories, their files the source (`publi
 - Effects into the world: `src/ai/training.js`, `src/ai/sides.js`, `src/ai/enemies.js`,
   `src/cinema/followCam.js`; main.js `playStoryMovie`.
 - Data: `public/examples/stories/*.story.json`.
-- Tests: `test/story.test.js`, `test/storyAgents.test.js`, `test/storyMovie.test.js`, `test/dialogue.test.js`.
+- Across zones: `src/story/zoneMemory.js` (the memory of each zone, `splitAction`).
+- Tests: `test/story.test.js`, `test/storyAgents.test.js`, `test/storyMovie.test.js`, `test/dialogue.test.js`,
+  `test/storyZones.test.js`.
 
 ## Limits
 

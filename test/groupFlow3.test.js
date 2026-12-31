@@ -167,7 +167,10 @@ test('the police run by its graph (police.json driver graph, the preset): the sa
   assert.deepEqual(b, a, 'control: the code twice, the same (else the city is not repeatable here: the comparison means nothing)');
   assert.ok(a.C1 && a.sus, 'a car to steal, a suspect about');
   assert.equal(a.flows, 0, 'the code: no graphs');
-  for (const s of ['reported', 'onScene']) assert.ok(a.seen.includes(s), `the code's crimes went ${s} (${a.seen.join(', ')})`);
+  // (onScene may last less than a step: a suspect out in sight as the car arrives is chased on foot in the same step
+  // (police.js onScene, then stepUnit); its moment, policeOnScene, is in the events all the same)
+  assert.ok(a.seen.includes('reported'), `the code's crimes went reported (${a.seen.join(', ')})`);
+  assert.ok(a.seen.includes('onScene') || a.events.some(([type]) => type === 'policeOnScene'), `the code's crimes went onScene (${a.seen.join(', ')})`);
   assert.ok(a.seen.includes('assigned') || a.seen.includes('pursuit'), 'a patrol car sent');
   const g = policeRun('graph');
   assert.ok(g.flows >= 2, 'each crime its graph');

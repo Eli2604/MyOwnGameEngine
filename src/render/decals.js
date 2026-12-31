@@ -278,7 +278,7 @@ const GLASS_L = PBR.glass;
 const WALL_L = new Set(['brick', 'plaster', 'concrete', 'stoneAshlar', 'stoneRubble', 'timberPlanks'].map((n) => PBR[n]));
 
 /**
- * The decals of a world whose buildings are only voxels (the city: models/cityBuilding.js), read
+ * The decals of a world whose buildings are only voxels (the city: library/models/cityBuilding.json), read
  * from the voxels: under every window (the lowest pane of a run, its face to the air) a sill the
  * grime streaks run down from, over it an opening's head (soot once fire has been there), and
  * along the top of every outer wall standing over minEaves metres (a parapet, the eaves) the

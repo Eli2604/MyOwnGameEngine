@@ -161,7 +161,7 @@ lorries and the rail spur's train are not served; nobody on the quay.
 ## Phase L — models from real 3D files
 
 **Status: Done.** The model library and the object editor (editor/modelLibraryUi.js,
-editor/modelStore.js), the files read and voxelised (models/meshTools.js), the `imported` object
+objects/modelStore.js), the files read and voxelised (models/meshTools.js), the `imported` object
 (models/imported.js); described in [docs/engine/editor-and-tools.md](../../engine/editor/model-library.md).
 Shortfalls: no online source yet (Poly Haven, Sketchfab need a key); a box or a hull is all of one
 material ([docs/TODO.md](../../engine/editor-and-tools.md#known-limits)).

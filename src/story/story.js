@@ -40,6 +40,9 @@
  *                                 countStatuses/AGENT_STATES), which the rig also reads
  *      { met: 'Gate guard' }      you have talked to that character (a talk with him ended, by his
  *                                 name or unit, part of it: run.met, kept on the run and its path)
+ *      (a world of places, WP-FALKLANDS2: the group, agent and object conditions count every zone's world as it was last
+ *      seen, the one you are in now as it is: story/zoneMemory.js; `zone: '<zone key>'` on one of them reads that zone's
+ *      only: { group: 'Raiders', state: 'down', zone: 'coast' })
  *      { all: [ … ] } / { any: [ … ] } / { not: { … } }
  *      {} (or none): at once
  *    `set`: { flags: { spared: true }, add: { kills: 1 } } when taken; `action`: { load: scene key,
@@ -53,7 +56,9 @@
  *    one so named; the world's events it makes are news like the dialogue's); train: { place: 'camp' | 'school' | 'master', at?, r?, disciplines?,
  *    nodes?, who?, master? } training there, his tree's nodes learnt while he stays: ai/training.js,
  *    each a 'skillLearnt' event); relation: { a, b, is: 'allied' | 'neutral' | 'hostile' } (or a list) two factions of
- *    src/files/rules/factions.json (nations, the armies' sides) set so from then on: ai/factions.js setRelation).
+ *    src/files/rules/factions.json (nations, the armies' sides) set so from then on: ai/factions.js setRelation); zone: the
+ *    zone whose world the rest of the action is done in (its message shown at once; while you are elsewhere it waits
+ *    for that zone, or is done in its world when it runs near: story/runner.js, story/zoneMemory.js; WP-FALKLANDS2).
  * A run: where the player is (one node), the flags and counters, the events counted since he came
  * to the node, the path (each edge taken, when). feed(run, events, ctx) takes the edges whose
  * conditions hold (the first that does, in order), as many in a row as hold.
@@ -162,7 +167,7 @@ export function holds(c, run, ctx = {}) {
   if (c.talked) return !!run.talked && c.talked in run.talked && (c.ended == null || run.talked[c.talked] === c.ended);
   if (c.item) return (run.items ?? []).includes(c.item);
   if (c.object) {
-    const g = ctx.object?.(c.object);
+    const g = ctx.object?.(c.object, c.zone);
     if (!g) return false;
     const st = c.state ?? 'present';
     if (st === 'picked up' || st === 'picked') return (g.picked ?? 0) > 0;
@@ -172,7 +177,7 @@ export function holds(c, run, ctx = {}) {
     return (g.placed > 0 && g.voxels > 0) || (g.pickups ?? 0) > (g.picked ?? 0);
   }
   if (c.group) {
-    const g = ctx.group?.(c.group);
+    const g = ctx.group?.(c.group, c.zone);
     if (!g || !g.members) return false;
     const n = Math.min(g.members, c.count ?? g.members);
     // (the statuses, one list: story/agentStatus.js; their old words kept: down = dead or out of action, seen = alerted)
@@ -181,7 +186,7 @@ export function holds(c, run, ctx = {}) {
     return (have ?? 0) >= n;
   }
   if (c.agent) {
-    const g = ctx.agent?.(c.agent);
+    const g = ctx.agent?.(c.agent, c.zone);
     if (!g || !g.found) return false;
     // (the statuses, one list: story/agentStatus.js)
     const st = c.state ?? 'dead';

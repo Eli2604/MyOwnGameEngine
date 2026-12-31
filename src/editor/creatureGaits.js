@@ -18,7 +18,7 @@
 import { SPECIES } from '../files/creatures.js';
 import { gaitOf } from '../sim/animals.js';
 import { rigOf } from '../rig/rigFiles.js';
-import { animationGroups, DOG_CLIPS } from './animations.js';
+import { animationGroups, DOG_CLIPS } from '../rig/animations.js';
 import { plainName } from './objectNames.js';
 
 /** The rig (of animals.rig.json) that drives a body (library/models/animal.json SPECIES kind; a dog's). */

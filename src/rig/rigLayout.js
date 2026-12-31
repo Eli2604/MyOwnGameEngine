@@ -29,14 +29,35 @@
  *               for each axis named (port and starboard:
  *               mirror ['z']); flip: a copy flipped in place, about the part's own origin (a door's other leaf)
  *   Repeat      { axis: 'x' | 'y' | 'z', count, spacing, from? (the first's offset, 0) } | { axis, at: [offsets] } |
- *               { axis, count, from, to } (count spread from..to); a list of them: a grid (bays × storeys)
+ *               { axis, count, from, to } (count spread from..to); a list of them: a grid (bays × storeys); or a ring
+ *               (polar, about the frame's y; FEAT-485, the drone camp's HESCO bastions):
+ *               { ring: { r, count | spacing, from?, span?, gap?, face? } }
+ *                 r        its radius (m)
+ *                 count    how many round it; or spacing: m of arc between them (count = round(arc / spacing), an
+ *                          open span one more)
+ *                 from     the first one's angle (°, 0); angles as a set-up file's ring (world/gen/terrain/homeSetups.js:
+ *                          0° the frame's +z, 90° its +x; a compass bearing b is the angle 180 - b, x east, z south)
+ *                 span     the angle it goes round (°, 360; negative: the other way); 360 or more a closed ring (its
+ *                          last a step short of its first), less an arc with both ends laid
+ *                 gap      { at (°), width (° in all) | arc (m in all) }: the copies within half of it either side of
+ *                          `at` left out (a gate); the others keep their index round the whole ring
+ *                 face     'out' (each turned its angle: its +z points out), 'centre' (its +z in), 'along' (its +z along
+ *                          the ring, the way the angles go), 'none' (default: not turned)
+ *               each copy at [sin a · r, 0, cos a · r] plus the entry's `at`, turned by its face about its own place
+ *               before the entry's own rot; with linear repeats in the list their offsets add (a ring of rings)
+ *   on          a point type: a copy at each of the layout's points of that type (as laid for the context, their
+ *               `when`s held), the part's at, rot and repeat in that point's frame; `i` the point's index (FEAT-485:
+ *               the camp's launch pads, jammers and floodlight poles where its spots are)
+ *   name        a part's name; "{n}" in it is its copy's number (its index + 1, the first index in a grid): "bastion {n}"
  *   Cond        what it is placed under, on the context the driver gives (its flags: { cabFront: true, storeys: 3 }):
  *               'flag', '!flag', or the film script's conditions (cinema/filmScript.js holdsCond: { flag, is },
  *               { all }, { any }, { not })
  *   "$name"     a number written "$name" is the context's value (a repeat's count "$storeys", an offset "$bay")
  *   "=…"        a number written "=…" is a sum of the context's (layoutExpr: "=-$length/2 + 2*$bay", floor, max …):
  *               a village fence's posts and rails along its length (PLAN3 HN)
- *   { param, min?, max?, is? }  a condition on a parameter of the context (a prop's second barrel: { param: 'count', min: 2 })
+ *   { param, min?, max?, above?, below?, is? }  a condition on a parameter of the context (a prop's second barrel:
+ *               { param: 'count', min: 2 }); min and max inclusive, above and below strict; `param` may be a sum "=…"
+ *               of the context (a launch pad laid only inside the ring: { param: '=$radius-1.2-hypot(5.2,-5.4)', above: 0 })
  *
  * A layout with parameters (FEAT-235 W2: a library object laid for any value of its parameters, the brazier's way grown):
  *   the entry's `params` { <name>: { value, min, max, step, label } | { value, options } | { value: true|false } } and
@@ -198,15 +219,16 @@ const scaleOf = (s, ctx) => (s == null ? [1, 1, 1] : Array.isArray(s) ? vec(s, c
 
 /**
  * A condition on the context: 'flag', '!flag', a film script condition (holdsCond's { flag, is }, all, any, not), or
- * one on a parameter: { param, min?, max?, is? } (a barrel shown from a count of 2: { param: 'count', min: 2 }).
+ * one on a parameter: { param, min?, max?, above?, below?, is? } (a barrel shown from a count of 2: { param: 'count',
+ * min: 2 }; `param` a sum "=…" of the context's: FEAT-485).
  */
 export function layoutHolds(when, ctx = {}) {
   if (when == null || when === true) return true;
   if (when === false) return false;
   if (typeof when === 'string') return when.startsWith('!') ? !ctx[when.slice(1)] : !!ctx[when];
   const param = (c) => () => {
-    const v = ctx[c.param];
-    return (c.is === undefined || v === c.is) && (c.min == null || +v >= c.min) && (c.max == null || +v <= c.max);
+    const v = typeof c.param === 'string' && c.param.startsWith('=') ? layoutExpr(c.param.slice(1), ctx) : ctx[c.param];
+    return (c.is === undefined || v === c.is) && (c.min == null || +v >= c.min) && (c.max == null || +v <= c.max) && (c.above == null || +v > c.above) && (c.below == null || +v < c.below);
   };
   const conv = (c) => (typeof c === 'string' ? (c.startsWith('!') ? { not: { flag: c.slice(1) } } : { flag: c }) : isPlain(c) && c.param != null ? param(c) : isPlain(c) ? Object.fromEntries(Object.entries(c).map(([k, v]) => [k, k === 'all' || k === 'any' ? v.map(conv) : k === 'not' ? conv(v) : v])) : c);
   // (the film's player is the context: its flags; the context's truthy values, as 'flag' reads them)
@@ -236,14 +258,43 @@ function offsets(R, ctx) {
   const sp = num(R.spacing, ctx, 0);
   return Array.from({ length: n }, (_, k) => from + sp * k);
 }
-/** Every copy an entry makes: [{ offset: [x, y, z], i, mirror: { x: ±1 … }, flip: { … } }]. */
+/**
+ * A ring's copies (FEAT-485: a polar repeat, see the head of this file): [{ offset: [x, 0, z], yaw (radians), k (its
+ * index round the whole ring) }], those in its gap left out.
+ */
+export function ringCopies(G = {}, ctx = {}) {
+  const r = num(G.r, ctx, 0), from = num(G.from, ctx, 0), span = num(G.span, ctx, 360);
+  const closed = Math.abs(span) >= 360;
+  const sp = num(G.spacing, ctx, 0);
+  const n = Math.max(0, Math.floor(G.count != null ? num(G.count, ctx, 1) : sp > 0 ? Math.round((r * Math.abs(span) * D2R) / sp) + (closed ? 0 : 1) : 1));
+  const step = closed ? span / Math.max(1, n) : n > 1 ? span / (n - 1) : 0;
+  const gap = isPlain(G.gap) ? { at: num(G.gap.at, ctx, 0) * D2R, half: G.gap.width != null ? (num(G.gap.width, ctx, 0) / 2) * D2R : r > 0 ? num(G.gap.arc, ctx, 0) / 2 / r : 0 } : null;
+  const face = { out: 0, centre: Math.PI, center: Math.PI, in: Math.PI, along: Math.PI / 2 }[G.face];
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    const a = (from + step * k) * D2R;
+    if (gap && gap.half > 0) {
+      const d = a - gap.at;
+      if (Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < gap.half) continue;
+    }
+    out.push({ offset: [Math.sin(a) * r, 0, Math.cos(a) * r], yaw: face == null ? 0 : a + face, k });
+  }
+  return out;
+}
+
+/** Every copy an entry makes: [{ offset: [x, y, z], yaw, i, mirror: { x: ±1 … }, flip: { … } }]. */
 function copiesOf(E, ctx) {
   const reps = E.repeat == null ? [] : Array.isArray(E.repeat) ? E.repeat : [E.repeat];
-  let list = [{ offset: [0, 0, 0], idx: [] }];
+  let list = [{ offset: [0, 0, 0], yaw: 0, idx: [] }];
   for (const R of reps) {
-    const a = AX[R.axis] ?? 0;
     const next = [];
-    for (const c of list) offsets(R, ctx).forEach((v, k) => { const o = c.offset.slice(); o[a] += v; next.push({ offset: o, idx: [...c.idx, k] }); });
+    if (isPlain(R?.ring)) {
+      const ring = ringCopies(R.ring, ctx);
+      for (const c of list) for (const q of ring) next.push({ offset: c.offset.map((v, a) => v + q.offset[a]), yaw: c.yaw + q.yaw, idx: [...c.idx, q.k] });
+    } else {
+      const a = AX[R.axis] ?? 0;
+      for (const c of list) offsets(R, ctx).forEach((v, k) => { const o = c.offset.slice(); o[a] += v; next.push({ offset: o, yaw: c.yaw, idx: [...c.idx, k] }); });
+    }
     list = next;
   }
   const signs = (axes) => {
@@ -253,7 +304,7 @@ function copiesOf(E, ctx) {
   };
   const mirrors = signs(E.mirror), flips = signs(E.flip);
   const out = [];
-  for (const c of list) for (const m of mirrors) for (const f of flips) out.push({ offset: c.offset, i: c.idx.length === 0 ? 0 : c.idx.length === 1 ? c.idx[0] : c.idx, mirror: m, flip: f });
+  for (const c of list) for (const m of mirrors) for (const f of flips) out.push({ offset: c.offset, yaw: c.yaw, i: c.idx.length === 0 ? 0 : c.idx.length === 1 ? c.idx[0] : c.idx, mirror: m, flip: f });
   return out;
 }
 const signVec = (s) => [s.x ?? 1, s.y ?? 1, s.z ?? 1];
@@ -261,22 +312,41 @@ const signVec = (s) => [s.x ?? 1, s.y ?? 1, s.z ?? 1];
 /** One entry's copies placed: [{ matrix, position, rotation, scale, i, mirror, flip }]. */
 function place(layout, E, ctx) {
   if (!layoutHolds(E.when, ctx)) return [];
+  // (on a type of point, FEAT-485: a copy in each such point's frame, its index the point's)
+  if (E.on != null) {
+    const { on, ...rest } = E;
+    return pointsPlaced(layout, on, ctx).flatMap((P, j) => place(layout, { ...rest, frame: undefined }, ctx).map((c) => {
+      const m = mul(P.matrix, c.matrix);
+      const d = decomposeMatrix(m);
+      return { ...c, matrix: m, position: d.position, rotation: d.rotation, scale: d.scale, i: E.repeat == null ? j : [j, c.i].flat() };
+    }));
+  }
   const F = frameMatrix(layout, E.frame, ctx);
   const at = vec(E.at, ctx);
   const rot = vec(E.rot, ctx).map((v) => v * D2R);
   const own = mul(composeMatrix([0, 0, 0], [0, num(E.turn, ctx) * D2R, 0]), composeMatrix([0, 0, 0], rot, scaleOf(E.scale, ctx)));
   return copiesOf(E, ctx).map((c) => {
     const ms = signVec(c.mirror), fs = signVec(c.flip);
-    // (in the frame: mirrored across the host's planes; placed at its point plus its repeat's offset; flipped in place)
+    // (in the frame: mirrored across the host's planes; placed at its point plus its repeat's offset (a ring's copy
+    // turned by its face about its place); flipped in place)
     const p = [at[0] + c.offset[0], at[1] + c.offset[1], at[2] + c.offset[2]];
-    const m = mul(F, mul(composeMatrix([0, 0, 0], [0, 0, 0], ms), mul(composeMatrix(p), mul(own, composeMatrix([0, 0, 0], [0, 0, 0], fs)))));
+    const own2 = c.yaw ? mul(composeMatrix([0, 0, 0], [0, c.yaw, 0]), own) : own;
+    const m = mul(F, mul(composeMatrix([0, 0, 0], [0, 0, 0], ms), mul(composeMatrix(p), mul(own2, composeMatrix([0, 0, 0], [0, 0, 0], fs)))));
     const d = decomposeMatrix(m);
     return { matrix: m, position: d.position, rotation: d.rotation, scale: d.scale, i: c.i, mirror: c.mirror, flip: c.flip };
   });
 }
+/** A layout's points of a type placed (their own `on` not followed: a point is not laid on points). */
+function pointsPlaced(L, type, ctx) {
+  const out = [];
+  for (const E of Object.values(L.points ?? {})) if (E.type === type) out.push(...place(L, { ...E, on: undefined }, ctx));
+  return out;
+}
 
 /* ---------------------------------------------------------------- reading */
-const PLACE_KEYS = new Set(['at', 'rot', 'scale', 'turn', 'frame', 'when', 'repeat', 'mirror', 'flip']);
+const PLACE_KEYS = new Set(['at', 'rot', 'scale', 'turn', 'frame', 'when', 'repeat', 'mirror', 'flip', 'on']);
+/** A part's name with its copy's number in it ("{n}": its index + 1, the first index in a grid; FEAT-485). */
+const nameOf = (E, i) => (typeof E.name === 'string' && E.name.includes('{n}') ? { name: E.name.replaceAll('{n}', String((Array.isArray(i) ? i[0] : i) + 1)) } : {});
 const dataOf = (E) => Object.fromEntries(Object.entries(E).filter(([k]) => !PLACE_KEYS.has(k)));
 
 /** A rig's layout (a rig, or the layout itself), or {}. */
@@ -302,7 +372,7 @@ export function layoutParts(rig, ctx = {}) {
   const out = [];
   for (const E of readParts(L.parts)) {
     const show = E.show ? Object.fromEntries(Object.entries(E.show).map(([piece, c]) => [piece, layoutHolds(c, ctx)])) : undefined;
-    for (const P of place(L, E, ctx)) out.push({ ...dataOf(E), ...(show ? { show } : {}), ...P });
+    for (const P of place(L, E, ctx)) out.push({ ...dataOf(E), ...nameOf(E, P.i), ...(show ? { show } : {}), ...P });
   }
   return out;
 }
@@ -474,7 +544,13 @@ export function checkLayout(layout) {
     if (!E.object && !E.model && !E.shape) out.push(`part ${k}: no object`);
     if (E.shape && !SHAPES.has(E.shape)) out.push(`part ${k}: no shape “${E.shape}” (box, cylinder, wedge)`); // (or a code model laid in: a building's furniture, models/buildingFile.js)
     frameOk(E, `part ${k}`);
-    for (const R of E.repeat == null ? [] : Array.isArray(E.repeat) ? E.repeat : [E.repeat]) if (!(R.axis in AX)) out.push(`part ${k}: repeat along “${R.axis}”`);
+    for (const R of E.repeat == null ? [] : Array.isArray(E.repeat) ? E.repeat : [E.repeat]) {
+      if (isPlain(R?.ring)) {
+        if (R.ring.r == null) out.push(`part ${k}: a ring without its radius (r)`);
+        if (R.ring.face != null && !['out', 'centre', 'center', 'in', 'along', 'none'].includes(R.ring.face)) out.push(`part ${k}: a ring facing “${R.ring.face}” (out, centre, along, none)`);
+      } else if (!(R.axis in AX)) out.push(`part ${k}: repeat along “${R.axis}”`);
+    }
+    if (E.on != null && !Object.values(L.points ?? {}).some((P) => P.type === E.on)) out.push(`part ${k}: on “${E.on}”: no point of that type`);
   });
   for (const [n, T] of Object.entries(L.tables ?? {})) {
     if (!Array.isArray(T.along) || !Array.isArray(T.values) || T.values.length !== T.along.length) out.push(`table ${n}: a value per station (along)`);

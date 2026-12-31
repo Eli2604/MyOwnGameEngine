@@ -82,14 +82,16 @@ export const VILLAGE_HOUSE_FILES = ['buildings/village/square-tiles', 'buildings
 export const HOUSE_FILES = ['buildings/houses/house', 'buildings/houses/timber-house', 'buildings/houses/garden-house', 'buildings/houses/range-house', 'buildings/houses/cottage'];
 /** The docks' files: the quay's points (world/gen/port/docksLayout.js DOCKS_FILE), the pieces the yard draws (DOCK_PIECE_FILES) and the brow's shapes (BROW_FILE). */
 export const DOCKS_FILES = ['buildings/docks/quay', 'buildings/docks/spar', 'buildings/docks/cart', 'buildings/docks/sheers', 'buildings/docks/stage', 'buildings/docks/hawser', 'buildings/docks/brow', 'ships/boats/dock-launch'];
-/** The village's props (models/villageProp.js VILLAGE_PROP_FILES; their pieces read with them; PLAN3 HN). */
+/** The village's props (library/models/villageProp.json, its file named by its kind; their pieces read with them; PLAN3 HN). */
 export const PROP_FILES = ['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'hive', 'dung'].map((k) => `props/village/${k}`);
-/** The drone camp's bastion and tents (models/droneCamp.js lays them; git e0001b44:scripts/makeCampFiles.mjs made them: WP-E). */
+/** The drone camp's bastion and tents (its layout file props/military/drone-camp lays them, CAMP_LAYOUT; git e0001b44:scripts/makeCampFiles.mjs made them: WP-E). */
+/** The drone camp's layout file (FEAT-485: its pieces laid for any radius, gate and gap; library/models/droneCamp.json, the camp page's ring). */
+export const CAMP_LAYOUT = 'props/military/drone-camp';
 export const CAMP_FILES = ['props/military/hesco-bastion', 'props/military/tent-command', 'props/military/tent-crew', 'props/military/ops-desk', 'props/military/launch-pad', 'props/military/jammer-case', 'props/military/power-panel', 'props/military/mast-foot', 'props/military/lamp-pole', 'props/military/sandbag-wall'];
 /** The water works' structures, library objects with parameters (their model files in library/models/; FEAT-235 W2). */
 export const WATER_FILES = ['spout', 'hose-jet', 'sluice-gate', 'reservoir', 'water-wheel', 'tipping-trough', 'weir', 'lock', 'culvert', 'flume', 'cistern'].map((k) => `props/water/${k}`);
 /** The buildings the scenes place from their files (read before a scene is built: main.js). */
-export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES, ...VILLAGE_HOUSE_FILES, ...DOCKS_FILES, ...PROP_FILES, 'props/lights/bronze-brazier', ...CAMP_FILES, 'buildings/furnished-house', 'buildings/office-block', 'ships/ships/carrier-deck', ...WATER_FILES, ...PRIM_FILES];
+export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES, ...VILLAGE_HOUSE_FILES, ...DOCKS_FILES, ...PROP_FILES, 'props/lights/bronze-brazier', ...CAMP_FILES, CAMP_LAYOUT, 'buildings/furnished-house', 'buildings/office-block', 'ships/ships/carrier-deck', ...WATER_FILES, ...PRIM_FILES];
 
 /** The files whose entry alone a model reads (their mesh not wanted: the scanned statue's solid cells, library/models/statue.json). */
 export const ENTRY_FILES = ['scans/gothic-statue'];
@@ -121,7 +123,7 @@ export async function loadBuildingFiles(ids = null) {
   const listed = await libraryListed();
   if (ids == null) {
     // (and every house the generator wrote to the library: the editor's, PLAN3 HI; not the city's buildings' files,
-    // read with the scene that places them: models/cityBuilding.js loadCityFiles)
+    // read with the scene that places them: models/cityFiles.js loadCityFiles)
     ids = [...new Set([...BUILDING_FILES, ...[...(listed ?? [])].filter((id) => /^buildings\/houses\//.test(id))])];
     await loadObjectEntries(ENTRY_FILES);
   }
@@ -188,9 +190,10 @@ export function registerBuildingFile(id, entry, files) {
 }
 
 /**
- * A file of its layout alone kept in memory (no mesh of its own: the pieces it lays, read as files; a place a model lays
- * out from its parameters, models/droneCamp.js's camp), drawn by its layout's instances (buildingDrawing: an empty
- * `drawing` point is given it) and voxelized from its pieces (buildingPrims). Its id: one the library has not.
+ * A file of its layout alone kept in memory (no mesh of its own: the pieces it lays, read as files), drawn by its layout's
+ * instances (buildingDrawing: an empty `drawing` point is given it) and voxelized from its pieces (buildingPrims). Its id:
+ * one the library has not. (The drone camp made its layout so until FEAT-485, WP-AUDITPORT2: now a library file,
+ * props/military/drone-camp; test/auditPort2.test.js reads the old camp from git through it.)
  */
 export function registerLayoutFile(id, layout, entry = {}) {
   const L = { ...layout, points: { drawing: { type: 'drawing', at: [0, 0, 0], groups: [], pieces: [], marks: [] }, ...(layout.points ?? {}) } };
@@ -502,7 +505,7 @@ function trianglesOf(mesh, r, k, n, o) {
 }
 
 /**
- * Its drawing from its assembled mesh (a city building's shell, models/cityBuilding.js; render/cityDrawing.js draws it over the
+ * Its drawing from its assembled mesh (a city building's shell, library/models/cityBuilding.json; render/cityDrawing.js draws it over the
  * hidden voxels): its pieces laid in by its layout, a piece a part, its triangles (moved by -o) with its palette key (the part's
  * `surface` or `look` tag, else its sim material), its tint (its colour, or the scene's for a named part). null: not read.
  */
@@ -624,22 +627,5 @@ export default {
   },
 };
 
-/**
- * A model type that is one building's file (the scenes' 'garage', 'greenhouse' …: their code builders deleted, their
- * types kept so a scene that names them stands as it did). Its file is one building: the sizes a scene gave the old
- * builder are not read (resize it in the 📦 Objects module, or place another file).
- */
-export function fileBuilding(id, label, about = '') {
-  return {
-    label,
-    about: about || `${label}: its file, public/library/objects/${id} (models/buildingFile.js)`,
-    params: {},
-    build(_p, { h = 0.1 } = {}) {
-      const prims = buildingPrims(id, h);
-      if (!prims) console.warn(`building: ${id} is not read (models/buildingFile.js loadBuildingFiles)`);
-      const ignite = prims && buildingIgnite(id);
-      const lights = prims ? buildingLights(id) : [];
-      return { prims: prims ?? [], ...(ignite ? { ignite } : {}), ...(lights.length ? { lights } : {}) };
-    },
-  };
-}
+// (the scenes' 'garage', 'greenhouse', 'tiledShed' and 'veranda', one building's file each, were registered here by
+// fileBuilding: they are entry model files since FEAT-484, WP-AUDITPORT5: library/models/garage.json …)

@@ -1,6 +1,6 @@
 /**
  * The carrier's lines (no three.js here): the whole ship round the simulated slice of its deck
- * (models/carrier.js carrierDeck; pr: its 'carrierHull' prop { hx, hz, D, draft }). Drawn by
+ * (library/models/carrierDeck.json; pr: its 'carrierHull' prop { hx, hz, D, draft }). Drawn by
  * render/hull.js, its body in the physics (physics/shipCore.js) from the same.
  *
  *   carrierHullEnds(pr)   where it ends along its length (its own frame): the transom, the bow

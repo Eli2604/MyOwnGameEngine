@@ -1,0 +1,556 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "rope",
+ "label": "Rope / zipline (fast rope, rappel, cable)",
+ "about": "A rope or a cable for the soldiers (ai/rope.js): it gives the world a rope (world.ropes) and, if asked (`structure`), what holds it up. fastrope: a rope hanging from a high beam (a gantry: two steel posts and the beam at `height`), `length` m long (it lies on the ground if longer than the beam is high), the training stand-in for a helicopter's rope. zipline: a cable from a tall pole (its top at `height`) down to a shorter one `span` m along x, `drop` m lower (never below 2.4 m); a platform to start from on the tall pole when it is over 3 m. rappel: an anchor at a roof edge, the rope from the origin (on the edge) down `length` m, the wall's face along x, the drop on the +z side; with `structure` a rappel tower of its own (a concrete block `height` high behind the edge, -z), without it place it on a roof's edge. span: a line of any kind (sim/lines.js LINE_KINDS) between two posts `span` m apart (at most 30), `height` m up (at most 6), `slack` m longer than the span: it hangs in its catenary, swings, is cut by what cuts it, parts at its breaking load. Local frame: the origin on the ground (a rappel: at the edge, on the roof), x along the beam or the cable. The rope itself is drawn by render/ropes.js, not voxels.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its posts, beam, poles, tower and eye are what its hooks emit by its kind, its rope (or line) a record (FEAT-484, WP-AUDITPORT5: from models/rope.js)."
+ },
+ "params": {
+  "kind": {
+   "value": "fastrope",
+   "options": [
+    "fastrope",
+    "zipline",
+    "rappel",
+    "span"
+   ],
+   "label": "Kind (fast rope from a beam, zipline cable, rappel anchor at an edge, a line between two posts)"
+  },
+  "line": {
+   "value": "chain",
+   "options": [
+    "chain",
+    "ironChain",
+    "wire",
+    "cable",
+    "manila",
+    "hemp",
+    "nylon",
+    "static",
+    "dynamic",
+    "dyneema",
+    "cord",
+    "clothesline",
+    "wireThin"
+   ],
+   "label": "Span: what the line is (sim/lines.js LINE_KINDS)"
+  },
+  "slack": {
+   "value": 0.4,
+   "min": 0,
+   "max": 5,
+   "step": 0.05,
+   "label": "Span: how much longer than the span (m)"
+  },
+  "height": {
+   "value": 8,
+   "min": 2.5,
+   "max": 40,
+   "step": 0.5,
+   "label": "Height of the beam / the high end / the tower (m)"
+  },
+  "length": {
+   "value": 8,
+   "min": 2,
+   "max": 45,
+   "step": 0.5,
+   "label": "Rope length (fast rope, rappel; m)"
+  },
+  "span": {
+   "value": 30,
+   "min": 5,
+   "max": 150,
+   "step": 1,
+   "label": "Zipline: how far along (m)"
+  },
+  "drop": {
+   "value": 6,
+   "min": 0,
+   "max": 40,
+   "step": 0.5,
+   "label": "Zipline: how much lower the far end is (m)"
+  },
+  "structure": {
+   "value": true,
+   "label": "Build what holds it (the gantry, the poles, a rappel tower)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "H2": "=max(2.4, $height-$drop)",
+   "Hs": "=min($height, 6)",
+   "Ss": "=min($span, 30)",
+   "slack0": {
+    "@or": [
+     "$slack"
+    ],
+    "else": 0.4
+   },
+   "HR": {
+    "@if": "structure",
+    "then": "$height",
+    "else": 0
+   }
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "when": {
+     "all": [
+      {
+       "param": "kind",
+       "is": "fastrope"
+      },
+      "structure"
+     ]
+    },
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       -2.1,
+       0,
+       -0.1
+      ],
+      "max": [
+       -1.9,
+       "=$height+0.25",
+       0.1
+      ],
+      "material": "steel",
+      "color": [
+       0.38,
+       0.4,
+       0.42
+      ],
+      "anchored": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       1.9,
+       0,
+       -0.1
+      ],
+      "max": [
+       2.1,
+       "=$height+0.25",
+       0.1
+      ],
+      "material": "steel",
+      "color": [
+       0.38,
+       0.4,
+       0.42
+      ],
+      "anchored": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       -2.1,
+       "$height",
+       -0.1
+      ],
+      "max": [
+       2.1,
+       "=$height+0.25",
+       0.1
+      ],
+      "material": "steel",
+      "color": [
+       0.38,
+       0.4,
+       0.42
+      ],
+      "anchored": true
+     }
+    ]
+   },
+   {
+    "into": "ropes",
+    "when": {
+     "param": "kind",
+     "is": "fastrope"
+    },
+    "value": [
+     {
+      "kind": "fastrope",
+      "top": [
+       0,
+       "=$height-0.02",
+       0
+      ],
+      "bottom": [
+       0,
+       "=max(0, $height-$length)",
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "when": {
+     "all": [
+      {
+       "param": "kind",
+       "is": "zipline"
+      },
+      "structure"
+     ]
+    },
+    "items": [
+     {
+      "shape": "cylinder",
+      "a": [
+       0,
+       0,
+       0
+      ],
+      "b": [
+       0,
+       "=$height+0.3",
+       0
+      ],
+      "r": 0.14,
+      "material": "wood",
+      "color": [
+       0.42,
+       0.32,
+       0.22
+      ],
+      "anchored": true
+     },
+     {
+      "shape": "cylinder",
+      "a": [
+       "$span",
+       0,
+       0
+      ],
+      "b": [
+       "$span",
+       "=$H2+0.3",
+       0
+      ],
+      "r": 0.12,
+      "material": "wood",
+      "color": [
+       0.42,
+       0.32,
+       0.22
+      ],
+      "anchored": true
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "when": {
+     "all": [
+      {
+       "param": "kind",
+       "is": "zipline"
+      },
+      "structure",
+      {
+       "test": "$height",
+       "above": 3
+      }
+     ]
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      -1.2,
+      "=$height-2.3",
+      -0.8
+     ],
+     "max": [
+      0.2,
+      "=$height-2.15",
+      0.8
+     ],
+     "material": "wood",
+     "color": [
+      0.42,
+      0.32,
+      0.22
+     ],
+     "anchored": true
+    }
+   },
+   {
+    "into": "ropes",
+    "when": {
+     "param": "kind",
+     "is": "zipline"
+    },
+    "value": [
+     {
+      "kind": "zipline",
+      "top": [
+       0,
+       "$height",
+       0
+      ],
+      "bottom": [
+       "$span",
+       "$H2",
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "when": {
+     "all": [
+      {
+       "param": "kind",
+       "is": "span"
+      },
+      "structure"
+     ]
+    },
+    "items": [
+     {
+      "shape": "cylinder",
+      "a": [
+       0,
+       0,
+       0
+      ],
+      "b": [
+       0,
+       "=$Hs+0.1",
+       0
+      ],
+      "r": 0.06,
+      "material": "steel",
+      "color": [
+       0.38,
+       0.4,
+       0.42
+      ],
+      "anchored": true
+     },
+     {
+      "shape": "cylinder",
+      "a": [
+       "$Ss",
+       0,
+       0
+      ],
+      "b": [
+       "$Ss",
+       "=$Hs+0.1",
+       0
+      ],
+      "r": 0.06,
+      "material": "steel",
+      "color": [
+       0.38,
+       0.4,
+       0.42
+      ],
+      "anchored": true
+     }
+    ]
+   },
+   {
+    "into": "ropes",
+    "when": {
+     "param": "kind",
+     "is": "span"
+    },
+    "value": []
+   },
+   {
+    "into": "lines",
+    "when": {
+     "param": "kind",
+     "is": "span"
+    },
+    "value": [
+     {
+      "id": "span",
+      "kind": {
+       "@or": [
+        "$line"
+       ],
+       "else": "chain"
+      },
+      "points": [
+       [
+        0,
+        "$Hs",
+        0
+       ],
+       [
+        "$Ss",
+        "$Hs",
+        0
+       ]
+      ],
+      "length": "=$Ss+$slack0",
+      "pins": [
+       {
+        "s": 0,
+        "at": [
+         0,
+         "$Hs",
+         0
+        ]
+       },
+       {
+        "s": "end",
+        "at": [
+         "$Ss",
+         "$Hs",
+         0
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "when": {
+     "all": [
+      "structure",
+      {
+       "not": {
+        "any": [
+         {
+          "param": "kind",
+          "is": "fastrope"
+         },
+         {
+          "param": "kind",
+          "is": "zipline"
+         },
+         {
+          "param": "kind",
+          "is": "span"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      -1.5,
+      0,
+      -3
+     ],
+     "max": [
+      1.5,
+      "$HR",
+      0
+     ],
+     "material": "concrete",
+     "color": [
+      0.66,
+      0.65,
+      0.62
+     ],
+     "anchored": true
+    }
+   },
+   {
+    "into": "prims",
+    "unless": {
+     "any": [
+      {
+       "param": "kind",
+       "is": "fastrope"
+      },
+      {
+       "param": "kind",
+       "is": "zipline"
+      },
+      {
+       "param": "kind",
+       "is": "span"
+      }
+     ]
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      -0.06,
+      "$HR",
+      -0.35
+     ],
+     "max": [
+      0.06,
+      "=$HR+0.1",
+      -0.15
+     ],
+     "material": "steel",
+     "color": [
+      0.38,
+      0.4,
+      0.42
+     ],
+     "anchored": true
+    }
+   },
+   {
+    "into": "ropes",
+    "unless": {
+     "any": [
+      {
+       "param": "kind",
+       "is": "fastrope"
+      },
+      {
+       "param": "kind",
+       "is": "zipline"
+      },
+      {
+       "param": "kind",
+       "is": "span"
+      }
+     ]
+    },
+    "value": [
+     {
+      "kind": "rappel",
+      "top": [
+       0,
+       "$HR",
+       0
+      ],
+      "bottom": [
+       0,
+       "=max($HR-$length, -60)",
+       0.08
+      ],
+      "out": [
+       0,
+       1
+      ],
+      "length": "=$length+0.4",
+      "anchor": {
+       "p": [
+        0,
+        "=$HR+0.05",
+        -0.25
+       ],
+       "kind": "eye"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

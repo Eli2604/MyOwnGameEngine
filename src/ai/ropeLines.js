@@ -2,7 +2,7 @@ import { makeLine, setPin, unpin, throwCoil, addNet, removeNet, lineAt, pointOf 
 import { outward, groundBelow, FAST } from './rope.js';
 
 /**
- * The world's ropes (world.ropes: ai/rope.js, ai/ropeTeam.js, ai/windowEntry.js, models/rope.js,
+ * The world's ropes (world.ropes: ai/rope.js, ai/ropeTeam.js, ai/windowEntry.js, library/models/rope.json,
  * a helicopter's) as real lines of the one line simulation (sim/lines.js), each world.ropes entry's
  * rope.line (in world.lines too: stepped with every other net). Logic still reads a rope's top and
  * bottom (ai/rope.js); this keeps its line:

@@ -6,16 +6,16 @@ import { MATERIALS } from '../sim/materials.js';
 import { AB } from '../sim/activity.js';
 import { partsFromDrawing } from './villageKit.js';
 import { buildingDrawing } from '../models/buildingFile.js';
-import { campFile } from '../models/droneCamp.js';
 import { buildProp } from './villageProps.js';
 import { buildDocks } from './docks.js';
 import { patchShader } from './shaderPatch.js';
 
 /**
  * The harbour village's buildings and props drawn as modelled meshes over their voxels
- * (library/models/villageHouse.json, models/villageProp.js; the props' `{ type: 'village', kind }`). The
+ * (library/models/villageHouse.json, library/models/villageProp.json; the props' `{ type: 'village', kind }`). The
  * voxels stay the simulation (heat, fire, char, breaking, falling) but are hidden; this draws the
- * model (render/villageHouse.js, render/villageProps.js) in their place and keeps it true to them:
+ * model in their place (a house its file, buildings/village/*: made by the old render/villageHouse.js, which is no longer
+ * in src/, FEAT-491 stage 3; a prop its file or render/villageProps.js) and keeps it true to them:
  *
  *  - every part is tied to the voxels under it when it is built (those of its object inside its
  *    bounds, else the nearest); a part follows them: it chars (darkens) as they char, is sooted
@@ -42,15 +42,15 @@ export const VILLAGE_KINDS = {
   house: (p) => houseFromFile(p.file),
   // (the props: their files, PLAN3 HN; the landing stage and the cobbles still made in code)
   ...Object.fromEntries(['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'hive', 'dung'].map((k) => [k, (p) => propFromFile(p)])),
-  // (the drone camp's bastions and tents: its layout kept in memory, made again here if the camp was built elsewhere)
-  camp: (p) => (p.camp && campFile(...p.camp), propFromFile(p)),
+  // (the drone camp's pieces: its layout file props/military/drone-camp laid for its ctx, FEAT-485)
+  camp: (p) => propFromFile(p),
   landing: (p, ctx) => buildProp('landing', p, ctx),
   cobbles: (p, ctx) => buildProp('cobbles', p, ctx),
   docks: (p, ctx) => buildDocks(p, ctx),
 };
 
 /**
- * A village prop's drawing read from its file (models/villageProp.js: { file, ctx (its parameters as its layout reads
+ * A village prop's drawing read from its file (library/models/villageProp.json: { file, ctx (its parameters as its layout reads
  * them), tint }): its parts, every tint times the placement's; or null.
  */
 function propFromFile(p) {
@@ -109,7 +109,7 @@ export const PALETTE = {
   barnacle: ['stoneRubble', { scale: 0.12, color: [1.3, 1.28, 1.2] }],
   water: ['glass', { transparent: true, opacity: 0.75, color: [0.2, 0.28, 0.27], roughness: 0.05 }],
   brick: ['brick', { scale: 0.4 }],
-  // (a city building's parts, models/cityBuilding.js assembledDrawing: the sim materials its files name)
+  // (a city building's parts, library/models/cityBuilding.json assembledDrawing: the sim materials its files name)
   concrete: ['concrete', { scale: 0.6 }],
   plastic: ['paintedSteel', { scale: 0.8, color: [1.1, 1.1, 1.08], roughness: 1.6, metalness: 0.1 }],
   aluminium: ['steel', { scale: 0.5, color: [1.15, 1.15, 1.12], roughness: 1.4 }],

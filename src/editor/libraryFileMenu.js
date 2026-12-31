@@ -7,7 +7,7 @@
  *                    (public/examples/<agents|groups|stories>/; the objects' the project's 📦 library itself,
  *                    public/library/objects/ in its folders), their thumbnails, categories,
  *                    search), yours (the library in this browser), or a file on this computer
- *   Export “X”…  Ctrl+S   the one selected as its file (<name>.agent.json …: editor/libraryFiles.js),
+ *   Export “X”…  Ctrl+S   the one selected as its file (<name>.agent.json …: files/libraryFiles.js),
  *                    what it needs with it (a group's agents, an agent's clips and props, a story's
  *                    groups, people and objects, an object's files)
  *   Export all …     the kind's whole library as one file
@@ -24,7 +24,7 @@
  *
  *   const LF = new LibraryFileMenu(ed);  LF.menu('agent', m, item);  LF.openDialog('group');
  */
-import { ITEM_KINDS, KIND_DIRS, readItemFile, toItemFile, itemFileText, itemFileName, depsOf, applyImport, clashesOf, clashKey, objectRecord, referenceFiles, readKindIndex, resolveItemFiles, hasFileRefs, projectFileUrl, itemThumbnail, itemSummary, itemCategory, kindOfFileName, detectKind } from './libraryFiles.js';
+import { ITEM_KINDS, KIND_DIRS, readItemFile, toItemFile, itemFileText, itemFileName, depsOf, applyImport, clashesOf, clashKey, objectRecord, referenceFiles, readKindIndex, resolveItemFiles, hasFileRefs, projectFileUrl, itemThumbnail, itemSummary, itemCategory, kindOfFileName, detectKind } from '../files/libraryFiles.js';
 import { EXAMPLES_DIR } from '../files/project.js';
 import { ensureLibrary, saveLibrary, loadAnimSets, saveAnimSets, duplicateAgent, deleteAgent, normalizeAgent, AGENT_PRESETS } from '../ai/agents.js';
 import { ensureGroups, saveGroups, duplicateGroup, deleteGroup, normalizeGroup, GROUP_PRESETS } from '../ai/groups.js';
@@ -32,7 +32,7 @@ import { DUPLICATE_LABEL, DUPLICATE_KEY, DuplicateHistory, copyName } from '../f
 import { newId as newObjectId } from '../objects/modelLibrary.js';
 import { loadStories, saveStories } from '../story/story.js';
 import { loadCustom, saveCustom, installCustom } from '../ai/customAnims.js';
-import { modelStore } from './modelStore.js';
+import { modelStore } from '../objects/modelStore.js';
 import { PROJECT_LIBRARY } from '../objects/projectLibrary.js';
 import { isOldObjectId, objectPath, resolveObjectId } from '../objects/libraryIds.js';
 import { el } from '../ui/dom.js';
@@ -97,7 +97,7 @@ export class LibraryFileMenu {
   /* ------------------------------------------------------------ export */
   /**
    * The file of some of a kind's items (names; null: all of them), what they need with them.
-   * → the file object (editor/libraryFiles.js toItemFile).
+   * → the file object (files/libraryFiles.js toItemFile).
    */
   async fileOf(kind, names = null) {
     const L = await this.libs();
@@ -330,7 +330,7 @@ export class LibraryFileMenu {
     const { liveThumb } = await import('./objectThumb.js');
     return liveThumb(this.objects(), id, rev, o);
   }
-  /** An object of the project's library as a file (its entry, its files named by url: editor/libraryFiles.js referenceFiles). */
+  /** An object of the project's library as a file (its entry, its files named by url: files/libraryFiles.js referenceFiles). */
   async libraryObjectText(id) {
     const r = await fetch(`${PROJECT_LIBRARY.base}${objectPath(id)}/entry.json`, { cache: 'no-cache' });
     if (!r.ok) throw new Error(`${id}: ${r.status}`);
@@ -349,7 +349,7 @@ export class LibraryFileMenu {
     if (!r.ok) throw new Error(`${e.file}: ${r.status}`);
     return r.text();
   }
-  /** A file an example names: a project library object's through the store (editor/modelStore.js files: fetched once, kept), else fetched. */
+  /** A file an example names: a project library object's through the store (objects/modelStore.js files: fetched once, kept), else fetched. */
   async exampleFile(url, { id, name } = {}) {
     const S = this.objects();
     if (id && S.remote?.has?.(id) && url === projectFileUrl(id, name)) {

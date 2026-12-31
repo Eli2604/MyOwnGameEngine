@@ -9,7 +9,7 @@ import { TREE_DETAIL_SWITCH, TREE_DETAIL_TIERS, treeGrowth, deadWoodGrowth, trun
  * thing of its own with a place, a speed and a purpose, drawn by render/insects.js and heard
  * through the scene's sound (audio/insectSounds.js, SoundScape.place).
  *
- *  - Bees: a colony at each entrance of a hive (models/villageProp.js 'hive': straw skeps on a
+ *  - Bees: a colony at each entrance of a hive (library/models/villageProp.json 'hive': straw skeps on a
  *    bench; without a hive, bumblebees from a nest in the ground by each patch of flowers). They go
  *    out to the flowers (world.flowers: the planted beds and the wildflowers, a burnt or wilted one
  *    passed over), feed on each for a few seconds, go from flower to flower near it, and fly home
@@ -19,7 +19,7 @@ import { TREE_DETAIL_SWITCH, TREE_DETAIL_TIERS, treeGrowth, deadWoodGrowth, trun
  *    (fewer in a breeze, none over ~8 m/s, by sim/wind.js windAt at the colony) and the sun
  *    (sim/clock.js timeOf: none at night, fewer as it sinks: dusk and dawn).
  *  - Flies: round the cattle, the horses and the sheep (more round a cow than a sheep), round a
- *    dung heap (models/villageProp.js 'dung') and round the dead (a man, a dog or an animal killed:
+ *    dung heap (library/models/villageProp.json 'dung') and round the dead (a man, a dog or an animal killed:
  *    more and more come over the first minute and a half). More in the heat; none in winter or the
  *    cold; at night, in rain or a strong wind they sit on what they are round instead of flying.
  *  - Reacting: a cow or a horse swats with its tail at the flies on its hindquarters (a.swat, and
