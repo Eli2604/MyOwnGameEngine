@@ -68,7 +68,8 @@ Rig, `?mode=camp` the drone camp. The old pages `rig.html` and `camp.html` only 
 `editor/camp/stage.js`) and opens as a stage of its own, with a way back. Its scene is its file's (FEAT-205:
 public/examples/scenes/droneCamp/droneCamp.scene.json `scene.camp`: the drones' simulation, the camp's radius, the
 HESCO ring and its gate (`camp.ring`: the drone camp's layout file, library/objects/props/military/drone-camp, and its
-parameters, the world's camp's file too: FEAT-485), the tents, the sandbags, the desk and chair, the operator's walk, the views).
+parameters, the world's camp's file too: FEAT-485), the tents, the sandbags, the desk and chair (`camp.objects`, `camp.sandbags.object`:
+the library's buildings/parts/camp/desk, desk-monitor, desk-chair and sandbag since WP-PAGESCENES2), the operator's walk, the views).
 
 ## The modes and modules
 

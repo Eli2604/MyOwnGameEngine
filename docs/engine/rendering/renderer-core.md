@@ -1118,6 +1118,17 @@ file draws nothing and does not hold the scene. A posed figure with pivots (the 
   lights and status lights switched, the beacon's blink, the rotor, the panels lost) and draws the cables along their
   paths; the turbine, the panels and rack, the drones and the mast were files already (FEAT-200). test/placeParts4.test.js
   holds both drawings to the old ones object by object;
+- the trees' close-up kit (render/treeDetail.js; FEAT-491, WP-PLACEPARTS7): the fixed shapes the close rung instances
+  over every tree in reach (a shelf bracket, a birch's hoof, a conifer's conk, a climber's stem piece, an ivy leaf, a
+  moss cushion, a lichen rosette, a ball of mistletoe, a resin drop, a wasp's nest) are one kit,
+  `nature/parts/trees/kit`, a piece a shape about its own origin at its unit size with its painted vertex colours
+  (render/treeDetail.js `TREE_KIT`, `TREE_KIT_SHAPES`: each shape's pool, the stem's uv), read when the module loads
+  (`drawsShapesFrom`); made by `tools/authoring/makeTreeParts.mjs` from render/treeDetail.js at its REV (`--check`).
+  The renderer keeps where each one grows (sim/treeDetail.js `treeGrowth`, by the tree's seed: its trunk line, limbs
+  and ground), how many the season and the tier give, the fade-in, the moss's cover and dryness, the charring and a
+  felled tree's fall (the trees stay procedural: the user's decision); the roots are the tree's own bark
+  (render/trees.js) and the honey fungus the mushrooms' file. test/placeParts7.test.js holds the drawing of a wood to
+  the old one object by object, every season;
 - the docks (render/docks.js; FEAT-491 stage 7, WP-PLACEPARTS5): the quay's walls, weed, coping and flagged apron,
   the bollards, fenders, boat steps and lanterns, the sheers and the crane, the slip's ways, keel blocks and
   scaffolding, the sawpit, the timber stacks, the steam box and boiler, the pitch pots, the rope walk and the workshop
@@ -1132,7 +1143,28 @@ file draws nothing and does not hold the scene. A posed figure with pivots (the 
   they follow the yard: the hull on the stocks (render/docks.js `slipHull`, framed and planked a frame or a strake at a
   time by render/shipyardDrawing.js) and a stage slung where her shot holes are (another size than its file's); the
   yard's other pieces (the brow's shapes, spar, cart, sheers, stage, hawser, launch) were files already (FEAT-200).
-  test/placeParts5.test.js holds the drawing to the old one object by object and part by part.
+  test/placeParts5.test.js holds the drawing to the old one object by object and part by part;
+- the frigate's hull (render/frigateHull.js; FEAT-491 stage 6a, WP-PLACEPARTS6): the shell (the lower hull's skin, the
+  strakes, wales and paint, the ports lined), the stern and its galleries, the bow, the decks, the fittings, the gun
+  deck's furniture, the booms, the keel and the stem are `ships/parts/frigate/hull` (what every seed draws alike, a
+  piece a material; its entry's drawing the parts list in order, an instance's matrix, where the lion and the launch
+  are laid: their own files), `ships/parts/frigate/kit` (the shapes it repeats) and `ships/parts/frigate/hull-<key>`
+  a seed (its carvings and the tints; render/frigateHull.js `frigateHullId`; render/placeParts.js `hull`). Made by
+  `tools/authoring/makeFrigateParts.mjs` from render/frigateHull.js at its REV (`--check`). Drawn through
+  render/villageDrawing.js as before; read when a frigate is drawn (render/frigate.js `frigateParts`, `fitParts`;
+  render/props.js `filesReady`). Kept in code: her shape as numbers (`hullPoint`, `lowerHullGrid`, the wet band),
+  what follows the sim (motion, damage, fire, guns, rig, sails, crew). test/placeParts6.test.js holds the hull to the
+  old one part by part and object by object, for every seed the scenes place;
+- the frigate's rig (render/frigate.js; FEAT-491 stage 6b, WP-PLACEPARTS8): her masts, tops, crosstrees, caps,
+  bowsprit and jib boom are `ships/parts/frigate/rig` (a piece a material, a stump a mast; its entry's drawing the
+  parts list in order, each part's mast and whether its tint takes her seed's jitter), the yards' spar, the block, the
+  deadeye, the launch's oar and the holes on her side `ships/parts/frigate/rig-kit` (render/frigateHull.js
+  `frigateRigFiles`, `rigKitShape`; render/placeParts.js `FRIGATE_RIG`, `FRIGATE_RIG_KIT`). Made by
+  `tools/authoring/makeFrigateRig.mjs` from render/frigate.js, frigateSail.js and frigateDamage.js at its REV
+  (`--check`); asked for as render/frigate.js loads in a page, with her fittings (built bare and fitted with them,
+  `fitRig`, if not in). Kept in code: the sails' cloth, the lines, the flags, the spars' places, the crew, the holes'
+  places, fire and THREE's primitives sized by a number. test/placeParts8.test.js holds her drawing to the old one
+  object by object and part by part, for every seed the scenes place and with a mast lost.
 
 **Left in code**, sized at run time or drawing aids: the window frames (the voxel's size), the route's bridge decks
 and the signs' lettering, the crew's staves, the guard's muzzle flash, the police cars' beacons and bands, the

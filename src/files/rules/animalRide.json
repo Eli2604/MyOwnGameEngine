@@ -1,0 +1,39 @@
+{
+  "_": "An animal as a group's vehicle (FEAT-480, WP-ANIMALRIDE; the user, 2026-12-31: \"For the grouping also allow adding an animal as a vehicle for the people (eg. elephant with many people on it in a saddle)\"). A group of the 👥 Groups editor rides animals (its behaviour.ride: { animal, count, seats }, ai/groupRide.js): animals of this file, each wearing its tack (kit.json animalTack: the elephant's howdah, a horse's saddle), its seats filled by the group's men in order (or by the seats chosen in the editor), the first of each the driver (the mahout on the elephant's neck), the rest riding; the men left over walk with it. The animals follow the group's route and formation as the mounted groups do (sim/mounts.js: the first leads along the route, the rest keep their places), their riders put on their seats every step (sim/animalRide.js: the posed seats, render/animalTack.js publish). Numbers only here: the code follows them.",
+  "animals": {
+    "_": "The animals a group can ride: label (the editor's), species (src/files/rules/species: its figure), tack (gear.tack: what it wears, kit.json animalTack), seats (the seats it has, in order: seats below), most (the most of them a group rides), health, kg (its record's, as library/models/cavalry.json's).",
+    "elephant": { "label": "Elephant with a howdah (a mahout and six riders)", "species": "elephant", "coat": "elephant", "tack": ["howdah"], "seats": "howdah", "most": 4, "health": 900, "kg": 4500 },
+    "horse": { "label": "Horses, saddled (a rider each)", "species": "horse", "coat": "bay", "tack": ["saddle", "bridle", "reins"], "seats": "saddle", "most": 12, "health": 300, "kg": 500 }
+  },
+  "seats": {
+    "_": "Each tack's seats in order (the first the driver): anchor (src/files/rules/animalTack.json anchors.<kind>: its place on the animal, posed by the renderer, its rest place where it is not drawn), role (driver: he drives it, the mahout; rider), how he sits (astride: his legs either side, his clip the riding one, his hips on the anchor; sit: seated on a bench, his clip anim, his root drop m under the anchor, his feet on the howdah's floor), label (the editor's), face (deg from the animal's ahead: 0 looks ahead). saddle: a horse's own seat (sim/mounts.js seatsOf, its rig's astride seat).",
+    "howdah": [
+      { "anchor": "mahout", "role": "driver", "how": "astride", "label": "Mahout (on its neck)", "face": 0 },
+      { "anchor": "seat1", "role": "rider", "how": "sit", "label": "Front bench, left", "face": 0 },
+      { "anchor": "seat2", "role": "rider", "how": "sit", "label": "Front bench, middle", "face": 0 },
+      { "anchor": "seat3", "role": "rider", "how": "sit", "label": "Front bench, right", "face": 0 },
+      { "anchor": "seat4", "role": "rider", "how": "sit", "label": "Back bench, left", "face": 0 },
+      { "anchor": "seat5", "role": "rider", "how": "sit", "label": "Back bench, middle", "face": 0 },
+      { "anchor": "seat6", "role": "rider", "how": "sit", "label": "Back bench, right", "face": 0 }
+    ],
+    "saddle": [
+      { "anchor": null, "role": "driver", "how": "saddle", "label": "Rider", "face": 0 }
+    ]
+  },
+  "sit": { "_": "Seated on a bench: his clip (carSit: hands on his thighs, looking about), his root this far under the bench's top (his feet on the floor: as a car's seat, ai/battle.js).", "anim": "carSit", "drop": 0.45 },
+  "astride": {
+    "_": "The mahout astride its neck (sim/mounts.js astrideOn for a rider of the howdah's driver seat; as the horse rig's seat group): hips the anchor (mahout); stirrup: his feet [across, under his hips, ahead] m at size 1 (behind its ears, under the neck rope: across and ahead by its size, under his hips his leg's); knee his knee's way out round its neck (out, up, ahead); thigh (rad) the stand-ins' thighs forward; his clip anim.",
+    "stirrup": [0.68, 0.42, 0.88],
+    "knee": [1, 0.25, 0.35],
+    "thigh": 0.8,
+    "anim": "horseRide"
+  },
+  "move": {
+    "_": "How the ridden animals go (sim/mounts.js: a group of the ridden, kind ride): gap m between them in file by species (the first leads along the route, the rest each its place behind; a line formation abreast, gap apart side by side), charge false (they keep to their route whatever comes: a group's ride is no cavalry charge; a fire still panics an elephant), start: where they stand at first, back m behind the group's place and gap apart.",
+    "gap": { "elephant": 7.5, "horse": 3.8 },
+    "abreast": { "elephant": 5.5, "horse": 2.2 },
+    "charge": false,
+    "back": 6
+  },
+  "count": { "_": "How many animals a group rides: at least min, at most its animal's most; seats chosen in the editor: at most seats many.", "min": 1, "seats": 64 }
+}

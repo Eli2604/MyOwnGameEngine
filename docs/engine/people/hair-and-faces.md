@@ -2344,7 +2344,7 @@ The AAA roadmap's step A5 ([the plan](../../plans/history/AAA-plan.md)) checked 
 | MakeHuman CC0 brows and lashes | Done (WP-ANS, human.html `brows=mh`, `lashes=mh`) | Kept |
 | MakeHuman CC0 eyes and teeth | Not vendored (the ICT head's own eyeballs and teeth) | Fetched at a pinned commit and a pinned pack, fitted; WP-HEADID: on a figure's looks (`face.mhEyes`, `face.mhTeeth`; human.html `mhEyes=1`, `mhTeeth=1`), the teeth painted from his looks, the iris his ([below](#makehumans-eyes-and-teeth-feat-337)) |
 | The nose's width, bridge and tip, the cheekbones | The shader's fields (the identity modes explain too little of them) | WP-HEADID: the head's own shape modes, `headShape.json` `sliders` ([below](#the-nose-and-the-cheekbones-as-shape-modes)) |
-| A far-face bake | None (the far meshes kept the sculpted head; WP-NOSCULPTHEAD: [its far rung](#the-far-rung-wp-nosculpthead) since) | `scripts/farFaceBake.mjs`: each head preset's look baked in node to a 64 px picture; the far meshes do not read it ([why](#the-far-face-bake)) |
+| A far-face bake | None (the far meshes kept the sculpted head; WP-NOSCULPTHEAD: [its far rung](#the-far-rung-wp-nosculpthead) since) | `scripts/farFaceBake.mjs`: each head preset's look baked in node to a 64 px picture; WP-FARFACE: each person's own face baked on the page and drawn by his far head, one program for all ([below](#each-persons-far-head-wears-his-own-bake-wp-farface)) |
 
 ### The face sliders behind the identity
 
@@ -3527,16 +3527,54 @@ left (the scene mirrored on the cornea, the lids' shade on the ball, the painted
 `node scripts/farFaceBake.mjs [--only female,older] [--dry]`: each head preset's ICT head (and the default man's look),
 shaped by its identity, seen from the front and drawn in node (no browser): its shape's light, the eyes, lips and
 brows at its landmarks on a neutral skin, into a 64 × 64 picture (`public/library/objects/anatomy/heads/ict-face/far/
-<preset>.png`, `far.json`: the window drawn, the skin); its numbers `src/files/rules/farFace.json`. **Left:** the far
-meshes reading it (their face's colour from it, tinted by his skin); a bake per person (his sliders and colours) rather
-than per preset.
+<preset>.png`, `far.json`: the window drawn, the skin); its numbers `src/files/rules/farFace.json`. The drawing is the
+figure's own (`src/operator/farFace.js faceRaster`): the presets' pictures are what it gave before.
 
-**Why it is left** (WP-HEADID, 2026-12-26): the far meshes are drawn by his body's material (the operator's shader,
-garment.js): reading a picture there means a sampler and a texture per figure in that shader, a new program variant
-for every figure's material (the shader's size and its variants were another package's work that round), and a bake per
-person costs ~46 ms of CPU each in node (the shape 4.5 ms of it): ~10 s for a crowd of 200, so a worker or a GPU bake
-first. At the far rung's few pixels the painted face already gives the eyes, lips and brows; the gain was judged smaller
-than the cost.
+#### Each person's far head wears his own bake (WP-FARFACE)
+
+Round 488 ([FEAT-337](../../plans/PLAN.md#feat-337)): past the near rung (his far meshes, [the far rung](#the-far-rung-wp-nosculpthead))
+his head draws **his own face's picture**, baked on the page from the far head he wears:
+
+- **The picture** (`src/operator/farFace.js`): his far head's own vertices (the far rung's 3 773 face, neck and eye
+  triangles, his identity, sliders, region moves: `ictFar.js farShape`), seen from the front as the presets' bake, his eyes,
+  lips and brows painted at **his** landmarks (`faceMarks`, from his whole head when his far head is built), his brows in his
+  hair's colour; no light baked in (`runtime.light`: the far mesh is lit as it is drawn), no occlusion; drawn `runtime.sub`
+  (2) times finer and averaged. Kept as a **ratio over the neutral skin** (rgb: the linear colour / `skin` / 2; alpha its
+  cover), so the shader multiplies **his own skin** by it: his tone, blush, weather and marks stay his, the features darker
+  or redder where the picture is. A 64 × 64 texture (16 kB, mipmapped).
+- **One a face** (`farFaceFor`, `farFaceKey`): keyed by his far head's identity (`ictFar.js ictFarWho`: the identity
+  coefficients, the shape modes, the irregular variant, his preset) and his brows' colour. Identical faces share one picture
+  (on any body), a different face has its own; freed with its last wearer. A figure keeps his while he is nearer (he comes back
+  to it); the default man's far head (his own identity's not built yet, or before the ICT files are read) has none.
+- **Off the frame's critical path** (`pumpFarFaces`): each picture a generator drawing `runtime.chunk` (300) triangles a
+  step; the queue pumped once a frame for `runtime.msPerFrame` (1.5) ms (rig.js `farFaceStep`, from `farStep`). A bake costs
+  ~8 ms warm in node in ~14 steps of 0.3–1.4 ms (the cold first one ~20 ms, steps up to ~5 ms while the JIT warms;
+  test/farFace.test.js logs it), where the old estimate was ~46 ms on the whole head at 3×. Until it is done his far head
+  draws without it (weight 0).
+- **Read by the far head's material** (`shader.js makeOperatorFarHeadMaterial`): a sibling of his head's material
+  (the same uniform holders) with one more sampler (`uFarT`) and two vec4s (`uFarB`: the window; `uFarW`: the weight
+  `runtime.weight` 0.8, the front fade `runtime.front` head-local z 0–3.5 cm, so the sides and the ears take none of the
+  front view). **One program for every figure's far head** (its key `operator-far-v1`): each person's picture is a uniform,
+  not a program. On his face's skin only (id 1, aG.x 3.25), at head-local x, y in the window (`headL` of the bind point),
+  read by its gradients from the surface's (`gOx`, `gOy`: no gradient operation in a branch). rig.js `ictMeshOn(geo, far)`
+  puts the far material on the ICT mesh at the far rung and the head's own back at the near and close rungs.
+- **WebGPU** (`render/tslMaterials.js farFaceNode`, in `figureSurface`'s head branch when `userData.farFace`): the same
+  factor on the colour, the picture a live texture of `uFarT`; the normals as the head's (`surfaceNormalView()`), none of
+  its own.
+- **Detail by distance**: the close and near rungs draw the face procedurally in full (his own or the shared ICT head,
+  the head's material); the far rung his baked picture over the far head's painted face. No Graphics switch.
+
+| | Before | After |
+|---|---|---|
+| Programs | body = head (`operator-v31`) | the same, plus one far head program (`operator-far-v1`) for every figure |
+| Per person | nothing at the far rung | one 64 × 64 texture per distinct face (shared by identical faces) |
+| CPU | none | ~8 ms a new face, spread over frames at ≤ 1.5 ms a frame |
+
+Limits: [known limitations › people](../known-limitations.md#people).
+Tests: `test/farFace.test.js` (two faces two pictures, the same face one, steps, the far material samples it on WebGL and
+WebGPU, the program count does not grow per person), `test/headA5.test.js`, `test/ictFar.test.js`, `test/mouthGpu.test.js`.
+Use: `human.html?n=4&person=1&far=1` (four people on the far rung, each his own face); a city's people far off,
+`?scenario=city`.
 
 **Files (FEAT-337):** `src/files/rules/faceIdentity.json`, `src/sim/faceIdentity.js`, `tools/authoring/faceIdentity.mjs`,
 `src/files/rules/faceLife.json`, `src/operator/faceShapes.js`, `src/operator/mhEyesTeeth.js`,
@@ -3544,7 +3582,10 @@ than the cost.
 WP-HEADID: `src/files/rules/headShape.json` (`sliders`, `mhTeeth`), `src/sim/headShape.js` (`SLIDER_SHAPE_KEYS`),
 `src/operator/ictHead.js` (`ictShapeValues`, `ictShapeKey`, `ictCarries`, `IctHead.setHide`), `src/operator/mhEyesTeeth.js`
 (`mhTeethPaint`, `mhTeethPlace`, `mhIrisShader`, `wearMhEyesTeeth`), `src/operator/garment.js` (`IRIS_GLSL`),
-`src/files/rules/skin.json` (`mhEye.irisLum`, `irisEdge`), `src/sim/faceSculpt.js`, `test/headId.test.js`
+`src/files/rules/skin.json` (`mhEye.irisLum`, `irisEdge`), `src/sim/faceSculpt.js`, `test/headId.test.js`; WP-FARFACE:
+`src/operator/farFace.js`, `src/files/rules/farFace.json` (`runtime`), `src/operator/ictFar.js` (`ictFarWho`, `faceKey`,
+`faceSrc`), `src/operator/shader.js` (`makeOperatorFarHeadMaterial`, `FAR_FACE_GLSL`), `src/operator/rig.js` (`farFaceStep`,
+`ictMeshOn`), `src/render/tslMaterials.js` (`farFaceNode`), `scripts/farFaceBake.mjs`, `test/farFace.test.js`
 
 ## Face sculpt
 
