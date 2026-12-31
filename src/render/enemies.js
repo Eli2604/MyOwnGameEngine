@@ -685,7 +685,8 @@ export class EnemyRenderer {
       this.opLoading = true;
       this.opTimes = { t0: performance.now() }; // (where the wait went: the sculpt, the compile; main.js figuresStatus)
       // the figures' program compiling from now, beside the sculpt, not after it (operator/rig.js operatorStub)
-      const stub = this.precompile ? operatorStub() : null;
+      // (WP-OPCOMPILE3: his near program, the one the scene's figures start on: operatorStub near)
+      const stub = this.precompile ? operatorStub({ near: true }) : null;
       if (stub)
         try {
           this.early = Promise.resolve(this.precompile(stub)).then(() => (this.opTimes.compiled = Math.round(performance.now() - this.opTimes.t0)), () => {});

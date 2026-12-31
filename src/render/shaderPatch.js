@@ -73,6 +73,34 @@ export function resolveFar(s, name = 'OP_FAR') {
 }
 export const resolveNear = (s) => resolveFar(s, 'OP_NEAR');
 /**
+ * (WP-OPCOMPILE3) Loops kept loops on D3D: FXC (behind ANGLE) unrolls a loop whose count it can work out (its body written
+ * out each turn, every call in it inlined each time): the figure's make-up spots (18 turns), tears and sweat (27 each),
+ * scars (6), the hand's hair (18). Each `for(int i=A;i<B;i++)` (<=, i+=n) with number bounds and at least minTrips turns
+ * gets its bound plus `zero`, an int uniform that is always 0 (the compiler cannot count it): the same turns, the same
+ * values, one copy of the body. Not a loop whose body indexes a sampler array (that needs a constant index). → { text,
+ * count }.
+ */
+const LOOP_HEAD = /for\s*\(\s*int\s+(\w+)\s*=\s*(-?\d+)\s*;\s*(\w+)\s*(<=|<)\s*(-?\d+)\s*;\s*(\w+)\s*(\+\+|\+=\s*\d+)\s*\)/g;
+export function uniformBounds(s, zero, minTrips = 2) {
+  let count = 0;
+  const text = s.replace(LOOP_HEAD, (m, v, a, v2, op, b, v3, inc, at) => {
+    if (v2 !== v || v3 !== v) return m;
+    const step = inc === '++' ? 1 : +inc.replace(/\D/g, '');
+    const trips = Math.max(0, Math.ceil((+b - +a + (op === '<=' ? 1 : 0)) / step));
+    if (trips < minTrips) return m;
+    // (the body: a sampler array indexed in it keeps the loop as it is)
+    let i = at + m.length;
+    while (/\s/.test(s[i])) i++;
+    let j = i;
+    if (s[i] === '{') for (let d = 0; j < s.length; j++) { if (s[j] === '{') d++; else if (s[j] === '}' && --d === 0) break; }
+    else j = s.indexOf(';', i);
+    if (/\b\w*(?:Map|Tex|Sh)\s*\[/.test(s.slice(i, j))) return m;
+    count++;
+    return `for(int ${v}=${a};${v}${op}${b}+${zero};${v}${inc})`;
+  });
+  return { text, count };
+}
+/**
  * (WP-OPCOMPILE) The far program's noise octaves that its distance fades to their mean, written as that mean: each call of
  * the figure's band-limited noise (operator/shader.js vA(p, f), vQ(q, f): .5 where aF(f) is 0; aF(f) itself 0) whose
  * frequency f (cycles a metre, a number in the text) is at least `freq`, the frequency whose cells are under a third of a

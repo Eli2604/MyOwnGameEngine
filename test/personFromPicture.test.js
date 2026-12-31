@@ -80,7 +80,12 @@ test('the mock run: a person found, the blank person shaped and dressed; every s
     assert.ok(fs.existsSync(path.join(r.dir, name)), name);
   });
   // the page was asked for each step's picture in order (the mock's pose its own: MediaPipe not asked)
-  assert.deepEqual(shots.calls.filter((c) => c[0] !== 'frame').map((c) => c[0]), ['picture', 'mesh', 'clean', 'subject', 'sized', 'person', 'dressed', 'bench']);
+  // (FEAT-495, WP-SCRIPTRUN2: the landmarks drawn over the picture only in a debug picture of their own (debug/), asked for after
+  // the step's own: not a step, not in the movie)
+  assert.deepEqual(shots.calls.filter((c) => c[0] !== 'frame' && !c[1]?.landmarks).map((c) => c[0]), ['picture', 'mesh', 'clean', 'subject', 'sized', 'person', 'dressed', 'bench']);
+  assert.equal(shots.calls.filter((c) => c[0] === 'subject' && c[1]?.landmarks).length, 1, 'the landmarks\' debug picture asked for once');
+  assert.ok(r.record.steps.find((s) => s.id === 'subject').debug?.startsWith('debug/'), 'kept in debug/');
+  assert.equal(new Set(r.record.steps.map((s) => s.id)).size, r.record.steps.length, 'each step recorded once');
   const subj = shots.calls.find((c) => c[0] === 'subject')[1];
   assert.equal(subj.kind, 'person');
   assert.equal(subj.pose.lm.length, 33);

@@ -44,7 +44,8 @@ test('a garment\'s material: the library\'s (its kind, untextured, sheen), the f
   assert.ok(m.isMeshPhysicalMaterial && m.sheen > 0, 'the fibres\' sheen');
   assert.equal(m.side, THREE.DoubleSide);
   assert.ok(!m.map, 'its own weave, not the PBR library\'s texture');
-  assert.deepEqual(patchesOf(m), ['mat', 'clothFigure:157']);
+  // (WP-SKINNING 55bb7605c: skinned as his body is, operator/dqSkin.js, between the library's and the fabric's)
+  assert.deepEqual(patchesOf(m), ['mat', 'dqSkin', 'clothFigure:157']);
   assert.equal(clothMaterial({ ...g, mat: 'leather' }).userData.matKind, 'leather');
   const U = m.userData.cloth;
   assert.equal(U.uFab.value.x, FABRIC_WEAVES.indexOf('twill'));

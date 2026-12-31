@@ -263,6 +263,73 @@ ${SEARCH}
 #endif
 ${FIG_GLSL}`;
 
+/**
+ * (WP-OPCOMPILE3) The cascades' lookup for a program that must compile quickly on D3D (the figure's: operator/shader.js
+ * figureShadows): the same shadow, each lookup written once. D3D's compiler (FXC behind ANGLE) writes out every call and
+ * unrolls every loop of a constant count: cascadeShadow had three getShadow copies (the far map's: k other than 0, no
+ * cascade over the point, the fade past the last) and two csmShadow copies (the cascade's and the next one's in the fade),
+ * each with its PCSS search and PCF filter unrolled: ~14 k characters of the figure's far program. Here the far map is read
+ * at most once (its value where any of the three asks for it), the cascades by one csmShadow in a loop of one or two turns
+ * (the cascade, then the next where the fade needs it: its count worked out first, no break round a read), the cascade's
+ * coordinate in a loop, and the taps' loops (PCF, the blocker search, the filter) bounded by a uniform the compiler
+ * cannot count (uLightLoop0, 0): one copy of each. The same reads, in the same order, the same sums. Anchors missing
+ * (another three, the chunk not installed): the chunk as it was.
+ */
+const CSM_FN = '\tfloat cascadeShadow( const in int k, sampler2DShadow farMap, DirectionalLightShadow ds, vec4 farCoord ) {';
+const CSM_END = '\t#define DIR_SHADOW( k, map, ds, coord ) cascadeShadow( k, map, ds, coord )';
+const CSM_ONCE = /* glsl */ `	float cascadeShadow( const in int k, sampler2DShadow farMap, DirectionalLightShadow ds, vec4 farCoord ) {
+
+		int sel = SUN_LIGHT_CASCADES;
+		float ws = 0.0;
+		vec4 cs = vec4( 0.0 );
+		if ( k == 0 && sunLightShadows[ 0 ].shadowIntensity > 0.0 ) {
+
+			for ( int i = SUN_LIGHT_CASCADES - 1; i >= uLightLoop0; i -- ) {
+
+				float w;
+				vec4 c = csmCoord( i, w );
+				if ( w > 0.0 ) {
+
+					sel = i;
+					ws = w;
+					cs = c;
+
+				}
+
+			}
+
+		}
+		float w2 = 0.0;
+		vec4 c2 = vec4( 0.0 );
+		if ( sel < SUN_LIGHT_CASCADES && ws < 1.0 && sel + 1 < SUN_LIGHT_CASCADES ) c2 = csmCoord( sel + 1, w2 );
+		// (the far map: no cascade over the point, or the fade past the last one)
+		float g = 1.0;
+		if ( sel == SUN_LIGHT_CASCADES || ( ws < 1.0 && ! ( w2 > 0.0 ) ) ) g = getShadow( farMap, ds.shadowMapSize, ds.shadowIntensity, ds.shadowBias, ds.shadowRadius, farCoord );
+		if ( sel == SUN_LIGHT_CASCADES ) return g;
+		float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;
+		float s = 1.0, s2 = g;
+		int n = ( ws < 1.0 && w2 > 0.0 ) ? 2 : 1;
+		for ( int j = 0; j < n; j ++ ) {
+
+			int i = sel + j;
+			float v = csmShadow( i, j == 0 ? cs : c2, phi, i == 0 );
+			if ( j == 0 ) s = v;
+			else s2 = v;
+
+		}
+		if ( ws >= 1.0 ) return s;
+		return mix( s2, s, ws );
+
+	}
+
+`;
+export function cascadeOnce(chunk) {
+  const a = chunk.indexOf(CSM_FN), b = a < 0 ? -1 : chunk.indexOf(CSM_END, a);
+  if (b < 0) return chunk;
+  const pre = chunk.slice(0, a).replace(/for \( int k = 0; k < (\d+); k \+\+ \)/g, (m, n, i) => (chunk.lastIndexOf('float csmTap(', i) >= 0 ? `for ( int k = 0; k < ${n} + uLightLoop0; k ++ )` : m));
+  return pre + CSM_ONCE + chunk.slice(b);
+}
+
 const DIR_LINE =
   'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;';
 const DIR_NEW = 'directLight.color *= ( directLight.visible && receiveShadow ) ? FIG_SHADOW( UNROLLED_LOOP_INDEX, DIR_SHADOW( UNROLLED_LOOP_INDEX, directionalShadowMap[ i ], directionalLightShadow, vDirectionalShadowCoord[ i ] ) ) : 1.0; // (FEAT-346, WP-FACELIGHT: render/shadowCascades.js)';

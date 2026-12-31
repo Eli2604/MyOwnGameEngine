@@ -3434,6 +3434,13 @@ in src/files/rules/humanLabUx.json; src/ui/humanLabUx.js.
 
 ### The human lab's top bar, the dog framed and its coat close up (WP-HUMANLABFIX)
 
+**Her words or his** (WP-HUMANWORDS, round 502, FEAT-454): every word the page shows follows the figure's sex: its
+labels ("Her face answers"), hints, panes (the speech panel's "Keep with her", the body expressions, the eyes' Sight),
+tooltips and what it writes later (src/ui/humanLabUx.js `followSex` over the page, a MutationObserver; `sexWords` by
+`humanLabUx.json` `words`: he, his, him, himself as she, her, herself, whole words, the case as written; typed text left).
+The sex is the first figure's body's (sim/bodyDesign.js `sexOf`; none: its looks' sex), read again when the Head or
+`faceLab.body` changes it. A man's words are the page's own; the &-parameters keep their names.
+
 The lead's shots after WP-HUMANLABUX (round 357, FEAT-454):
 
 - **The top bar in one column.** `Focus on:` was a box of its own at a fixed place (left 8 px, top 76 px), drawn over

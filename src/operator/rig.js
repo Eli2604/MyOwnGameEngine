@@ -4738,10 +4738,13 @@ CLIPS._rest = [1, () => freeHands(stance(pose0()), [0.23, 0.93, 0.03], [-0.23, 0
 // (WP-SCRIPTRUN2, the lead: "the rest pose holds the fists forward": at y 0.8 a smaller woman's straight arm did not reach so far
 // down, so her elbows bent and her forearms came forward; lower (0.66), out of any arm's reach, the arms hang straight; and the
 // hands relaxed, not the unarmed fist: operator/figureDetail.js handPoseOf)
+// (WP-SUITEFIX4 then WP-SCRIPTRUN2: out to x 0.36: the arm hanging straight to a lower hand brings the forearm's sleeve in to
+// the hip, and the pirate's shirt sleeve came over his baldric at his left hip (16 faces at x 0.3, still over at 0.32 and
+// 0.34, 2 at 0.36, none at 0.4: test/pirateKit.test.js); the arms 5° further out from the sides, still straight)
 // (fingers: each hand's long axis in its own bind frame (its wrist to its middle finger's root: the human rig file's digits; the
 // bind holds a rifle, the hands not mirrored): a calm hand's fingers turned onto its forearm's line, lAl / rAl; knuckles: its
 // knuckles' line there (ring to index), turned forward: the palm to the thigh)
-export const CALM_HANDS = { l: [0.3, 0.66, 0.04], r: [-0.3, 0.66, 0.04], lPole: [1, -0.3, -0.6], rPole: [-1, -0.3, -0.6], swing: 0.13, fingers: { L: [0.05, -0.052, 0.027], R: [0.04, -0.061, 0.025] }, knuckles: { L: [0.027, 0.033, 0.004], R: [0.045, 0.017, 0.014] } };
+export const CALM_HANDS = { l: [0.36, 0.66, 0.04], r: [-0.36, 0.66, 0.04], lPole: [1, -0.3, -0.6], rPole: [-1, -0.3, -0.6], swing: 0.13, fingers: { L: [0.05, -0.052, 0.027], R: [0.04, -0.061, 0.025] }, knuckles: { L: [0.027, 0.033, 0.004], R: [0.045, 0.017, 0.014] } };
 CLIPS.calmIdle = [IDLE.period, (t, u) => {
   const H = CALM_HANDS, p = freeHands(pose0(), H.l.slice(), H.r.slice(), H.lPole, H.rPole), f = TAU * u;
   p.chest = [IDLE.chest * sin(f), 0, 0]; p.spine = [IDLE.spine * sin(f), 0, 0]; p.head = [IDLE.headPitch * sin(f), IDLE.headYaw * sin(f + 0.9), 0];
@@ -5658,10 +5661,13 @@ const SCULPT_COST = { anat: 3.2, handsBare: 1.1, face: 2.7, faceBare: 2.1, legs:
  * makeOperatorKitMaterial; it was his body's material on both, a second full program, unskinned, that
  * no figure drew, and his kit's never ahead). Its materials are kept, so the programs stay in the
  * renderer's cache for the figures that follow. Once per page. → the stand-in's group (to compile), or
- * null (done already).
+ * null (done already). (WP-OPCOMPILE3) near: his body's near material skinned (shader.js makeOperatorNearMaterial), not his close
+ * one: a scene's figures start on the near program (render/enemies.js near: true), the close one compiled only once someone
+ * comes close (render/asyncCompile.js, the near one drawn meanwhile); the pasture's first load compiled the close program
+ * (198 s on the lead's D3D) for nobody.
  */
 let stub = null;
-export function operatorStub() {
+export function operatorStub({ near = false } = {}) {
   if (stub) return null;
   const geo = () => {
     const g = new THREE.BufferGeometry();
@@ -5681,7 +5687,7 @@ export function operatorStub() {
   const g = new THREE.Group();
   const bone = new THREE.Bone();
   g.add(bone);
-  const sk = new THREE.SkinnedMesh(geo(), mat);
+  const sk = new THREE.SkinnedMesh(geo(), near ? makeOperatorNearMaterial(mat) : mat);
   sk.castShadow = sk.receiveShadow = true;
   g.add(sk);
   sk.bind(new THREE.Skeleton([bone]));

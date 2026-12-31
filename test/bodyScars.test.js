@@ -159,7 +159,7 @@ test('the shader: an old body scar (freshness below 0) sunken, on WebGL and WebG
   assert.ok(SKIN_FRAG_FN.includes(line), 'the GLSL');
   assert.ok(MARKS_GLSL.some((q) => q.includes(line)), 'the port\'s copy of it');
   assert.match(read('src/render/tslBody.js'), /\.mul\(rl\)\.mul\(float\(1\)\.sub\(l\.mul\(2\)\)\.add\(min\(l, 0\)\.mul\(20\)\)\)/);
-  assert.match(read('src/operator/shader.js'), /'operator-v32'/);
+  assert.match(read('src/operator/shader.js'), /'operator-v34'/);
 });
 
 test('saved with his looks (the agent: ai/agents.js), the Rig\'s Looks › Skin and human.html\'s scars tab (Where: head / body)', async () => {
@@ -176,7 +176,8 @@ test('saved with his looks (the agent: ai/agents.js), the Rig\'s Looks › Skin 
   const H = read('human.html');
   assert.match(H, /lab\.bodyScars = \(list\) =>/);
   assert.match(H, /if \(qs\.get\('bodyScars'\)\) lab\.bodyScars\(qs\.get\('bodyScars'\)\);/);
-  assert.match(H, /looks: \(\) => \(\{ face: fig\.looks\?\.face \?\? undefined, sight: sightValue\(fig\.looks\?\.sight\), bodyScars: fig\.looks\?\.bodyScars \?\? undefined \}\)/);
+  // (WP-MOUSTACHE fb1f9232a: his moustache saved with them too)
+  assert.match(H, /looks: \(\) => \(\{ face: fig\.looks\?\.face \?\? undefined, sight: sightValue\(fig\.looks\?\.sight\), bodyScars: fig\.looks\?\.bodyScars \?\? undefined, moustache: fig\.looks\?\.moustache \?\? undefined \}\)/);
   assert.match(H, /lab\.bodyScars\(L\.bodyScars \?\? null\);/);
   assert.match(H, /\['head', 'Head'\], \['body', 'Body'\]/);
   assert.match(H, /if \(where === 'body'\) drawBodyScars\(\);/);

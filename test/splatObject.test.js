@@ -103,7 +103,8 @@ test('the map\'s snow reaches his skin and garments: its extras bound to their u
   assert.ok(snow > 60, `snow in the texture's extras ${snow}`);
   // the shaders read it: the skin's weather function and the garment's colour
   assert.match(SKIN_FRAG_FN, /tsn=clamp\(trX\(tuv\)\.x/);
-  const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>\n#include <defaultnormal_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <normal_fragment_maps>' };
+  // (WP-SKINNING 55bb7605c: his programs carry three's skinning chunks, which operator/dqSkin.js patches round)
+  const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <skinning_pars_vertex>\n#include <skinbase_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\n#include <defaultnormal_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <normal_fragment_maps>' };
   cloth.onBeforeCompile(sh);
   assert.match(sh.fragmentShader, /clSn=clamp\(trX\(tuv\)\.x/);
   assert.ok(sh.uniforms.uTr.value === T.tex);

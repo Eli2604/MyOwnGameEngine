@@ -25,6 +25,11 @@
  *                                   stays for every focus)
  *   PANE_LABELS, JEWEL_SKIP       a tab's words; the jewellery kinds not on the jewelry tab (rings: hands; brow: eyes)
  *   withParam(search, key, value) → the query with key set to value (null, '' or false: taken out), for history.replaceState
+ *   sexWords(text, sex)           → the page's words (a man's: he, his, him) in the words of that sex ('female': she, her;
+ *                                   rules words; whole words, their case as written)
+ *   followSex(root, sexNow)       → { update(), stop() }: every text and tooltip under root in the words of sexNow() (WP-HUMANWORDS:
+ *                                   what the page and its panes write later too, by a MutationObserver; update() after the
+ *                                   figure's sex changed: each text from what was written, not from the words last shown)
  */
 import RULES from '../files/rules/humanLabUx.json' with { type: 'json' };
 import { FOOTWEAR } from '../ai/agentKit.js';
@@ -33,6 +38,65 @@ import { h } from './dom.js';
 
 export const HUMAN_LAB_UX = RULES;
 export const ANSWER_LABELS = RULES.answer.labels;
+
+const WORDS = RULES.words;
+const WORD_RE = new Map();
+/** The page's words in the words of a sex ('female' | 'male'; rules words: none for a man, the page's own). */
+export function sexWords(text, sex = 'male') {
+  const T = WORDS[sex];
+  if (!T || typeof text !== 'string' || !text) return text;
+  let re = WORD_RE.get(sex);
+  if (!re) WORD_RE.set(sex, (re = new RegExp(`\\b(${Object.keys(T).join('|')})\\b`, 'g')));
+  return text.replace(re, (w) => T[w] ?? w);
+}
+
+/**
+ * Every text node and tooltip under root in the words of sexNow() (→ 'female' | 'male'), and what is written under it later
+ * (a MutationObserver, where there is one). Each node's own text kept (what the page wrote), so the words go back as the
+ * sex does.
+ */
+export function followSex(root, sexNow) {
+  const text = new WeakMap(), attr = new WeakMap(), skip = new Set(WORDS.skip), names = WORDS.attrs;
+  const sex = () => sexNow() ?? 'male';
+  // (what was written, the words shown for it: a change that is not ours is what the page writes now)
+  const put = (rec, cur, set) => {
+    const orig = rec && cur === rec.shown ? rec.orig : cur;
+    const shown = sexWords(orig, sex());
+    if (shown !== cur) set(shown);
+    return { orig, shown };
+  };
+  const fixText = (n) => {
+    if (skip.has(n.parentNode?.tagName)) return;
+    text.set(n, put(text.get(n), n.data, (v) => (n.data = v)));
+  };
+  const fixAttr = (el, a) => {
+    const v = el.getAttribute?.(a);
+    if (v == null) return;
+    let M = attr.get(el);
+    if (!M) attr.set(el, (M = new Map()));
+    M.set(a, put(M.get(a), v, (s) => el.setAttribute(a, s)));
+  };
+  const walk = (n) => {
+    if (!n) return;
+    if (n.nodeType === 3) return fixText(n);
+    if (n.nodeType !== 1 || skip.has(n.tagName)) return;
+    for (const a of names) fixAttr(n, a);
+    for (const c of [...(n.childNodes ?? [])]) walk(c);
+  };
+  walk(root);
+  const MO = globalThis.MutationObserver;
+  const obs = MO
+    ? new MO((list) => {
+        for (const r of list) {
+          if (r.type === 'characterData') fixText(r.target);
+          else if (r.type === 'attributes') fixAttr(r.target, r.attributeName);
+          else for (const n of r.addedNodes) walk(n);
+        }
+      })
+    : null;
+  obs?.observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: names });
+  return { update: () => walk(root), stop: () => obs?.disconnect() };
+}
 
 export function labelled(key, controls, { hint: show = false } = {}) {
   const hint = RULES.hints[key] ?? '';

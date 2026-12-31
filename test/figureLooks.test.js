@@ -111,7 +111,10 @@ test('faces: joy, surprise and disgust by the face\'s muscles; the nostrils, the
   assert.ok(dis.B[3] > 0.8 && dis.B[2] < -0.4, 'disgust: the upper lip raised, the corners down');
   assert.ok(dis.L[0] > 0.5 && anger.L[0] > 0.5, 'the nostrils flared (disgust, anger)');
   assert.ok(calm.L[0] < 0.05, 'not at rest');
-  assert.ok(anger.M[2] > calm.M[2] + 0.3, 'anger flushes the face');
+  // (WP-SKINTONE cdc198b12: anger's redness is the face's blood by anger, FaceAnim H[2] (skin.json pigment.map), its flush
+  // 0.6 → 0.25 in faceLife.json; both together)
+  assert.ok(anger.M[2] > calm.M[2] + 0.2, 'anger flushes the face');
+  assert.ok(anger.H[2] > calm.H[2] + 0.4, `anger's blood in the face (${anger.H[2].toFixed(2)})`);
   for (const e of ['joy', 'surprise', 'disgust']) assert.ok(EXPRESSIONS[e]);
   // the ears still at rest (FEAT-254: human.rig.json face.ear 0), a small twitch on a surprise (face.earSurprise)
   const F = new FaceAnim({ seed: 9, eyes: true });

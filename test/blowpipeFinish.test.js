@@ -18,6 +18,7 @@ import { dartedNow } from '../src/player/darted.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { blowpipeShot, aimArc } from '../src/sim/acts.js';
 import { hears } from '../src/ai/perception.js';
+import { seedSim } from '../src/sim/rng.js';
 
 /* FEAT-240: the blowpipe finished: carried from the start and drawn from its file, the dart drawn, the cheeks' puff, the
    tip's slow read by walking, the player darted, the holds from the rig file, a patrol put to sleep */
@@ -213,6 +214,9 @@ test('the dart drawn: the library\'s dart, its tip at the dart along its flight;
 });
 
 test('the tip\'s slow is read by walking: a darted guard goes by its share, and stumbles now and then', () => {
+  // (the stumbles and the patrol's wander drawn from the simulation's stream: seeded, the same every run, WP-SUITEFIX4;
+  // unseeded, the two walks' wanders (pauses, turns) differed run to run and about one in three failed)
+  seedSim(7);
   const h = { p: [0, 0, 0], moving: true };
   applyTip(h, { effect: 'paralytic', dose: 0.5, onset: 0, duration: 30 }, 0);
   const s = { world: { time: 0, events: [] } };
@@ -228,6 +232,7 @@ test('the tip\'s slow is read by walking: a darted guard goes by its share, and 
   assert.ok(Math.abs(paces / n - 0.6 * TIP.stumblePace) < 1e-9, 'a stumble: slower still');
   // in the world: a guard on his patrol with a paralytic dart in him covers less ground than without
   const walked = (dart) => {
+    seedSim(50); // (each walk from the same point of the stream)
     const sim = createSimulation({ world: { size: [40, 6, 40], h: 0.25, ground: 'concrete' }, weather: { windSpeed: 0 }, objects: [{ type: 'enemy', params: { count: 1, patrol: 'wander' }, x: 20, z: 20 }], noFire: true });
     sim.step(sim.dt);
     const e = sim.world.enemies[0];

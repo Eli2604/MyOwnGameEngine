@@ -16,7 +16,7 @@ import { BODY_FIELDS } from '../src/sim/body.js';
 const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }) });
 globalThis.document ??= { createElement: () => ({ getContext: () => ctx }) };
 const MF = await import('../src/operator/measureFig.js');
-const { measureFromQuery } = await import('../src/rig/measurePanel.js');
+const { measureFromQuery, words } = await import('../src/rig/measurePanel.js');
 const KIT = await MF.measureKit();
 const measure = (B) => MF.measureAssets(KIT.A, B, { head: KIT.head });
 const numbers = (M) => Object.fromEntries(Object.entries(M).map(([k, v]) => [k, v.cm]));
@@ -185,6 +185,38 @@ test('on a figure: his measurements as on his assets, a loop for a girth, a line
   // (his clothes' depth taken off: the bare body's tape, under his shirt's)
   const { S } = MF.restBody(KIT.A, sexBody('male'), { head: KIT.head });
   assert.ok(S.parts.length === 4);
+});
+
+// (WP-MEASURE2: human.html's 📏 panel read Ankle 3.6 cm and Neck 28.1 cm for the woman node read 20.5 and 33.6. Its figure
+// stood on the seaman's set (operator/rig.js loadSailorAssets: personBare, the legs with bare feet, faceBare, handsBare) without
+// an ICT head, and dressed by patterns on the anatomical body (clothFigure.js bareOn): the bare feet are the boots shrink-wrapped
+// onto the skin that still carry the boots' depths over it (rig.js bareFeet clones the legs, userData shared), so measureFig.js
+// took them in a second time (an ankle of 4 cm), and the neck was the bare face's. Now every figure is measured on the
+// measuring body (measureKit), the one node reads: these are the page's meshes, built as human.html builds them.)
+test('the browser\'s figure (human.html: the seaman\'s set, bare feet, no ICT head; or dressed, the anatomical body): measured as node measures, the ankle and neck in range', async () => {
+  const { OperatorFigure, loadSailorAssets, loadAnatAssets } = await import('../src/operator/rig.js');
+  const SA = await loadSailorAssets({ lod: 'low', sync: true, kit: [] });
+  const AN = await loadAnatAssets({ lod: 'low', sync: true });
+  const B = sexBody('female');
+  const seaman = new OperatorFigure(SA, { zones: false, loadout: 'unarmed' });
+  seaman.setBody(B);
+  // (dressed by patterns: his set over the seaman's, its person the anatomical body's (no legs of their own), as bareOn makes it)
+  const dressed = new OperatorFigure(SA, { zones: false, loadout: 'unarmed' });
+  dressed.setBody(B);
+  dressed.A = Object.assign(Object.create(SA), { person: [AN[0], null, AN[2], AN[3]], clothBase: SA });
+  const [lo, hi] = [RULES.reference.female.ankle, RULES.reference.female.neck];
+  for (const [name, fig] of [['seaman', seaman], ['dressed', dressed]]) {
+    const W = numbers(MF.measureFigureAt(fig).M);
+    for (const k of Object.keys(WOMAN)) assert.ok(Math.abs(W[k] - WOMAN[k]) < 0.05, `${name} ${k}: ${W[k]} / node's ${WOMAN[k]}`);
+    assert.ok(W.ankle >= lo[1] && W.ankle <= lo[2], `${name} ankle ${W.ankle} in ${lo[1]}..${lo[2]}`);
+    assert.ok(W.neck >= hi[1] && W.neck <= hi[2], `${name} neck ${W.neck} in ${hi[1]}..${hi[2]}`);
+    // (the sizing's measurer the same body: a fatter waist read)
+    assert.ok(MF.figureMeasurer(fig)(setFatness(B, 1), ['waist']).waist > W.waist + 3);
+  }
+  // (the panel's words follow her sex)
+  assert.equal(words(B).his, 'her');
+  assert.equal(words(sexBody('male')).him, 'him');
+  assert.equal(words(null).he, 'he');
 });
 
 test('the tool\'s query: &ruler=1, &measure=<key>, &size=waist:80,headCirc:57 (unknown keys left)', () => {

@@ -6,12 +6,23 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## People
 
+- **A sleeve's own folds at the bent elbow** (WP-HUMANWORDS): the garments are draped in the bind pose with the elbows
+  bent, and the drape's crease there keeps a few faces turned in (the pirate's shirt: 9 of 121 round the right elbow);
+  their skin is smoothed (`garments.json` `clear.smooth`) so straightening the arm turns no more, but those the drape
+  made stay until the live cloth takes over close up. ([clothes and kit](people/clothes-and-kit.md))
+
 - **Body measurements** (FEAT-514, WP-MEASURE; [the body › Measurements](people/body.md#measurements-the-ruler-and-the-tape-feat-514)):
   - The tape is on his skin as the meshes give it: his clothed meshes taken in by their depth over the skin (the depth
     the sculpt is read at, clamped to −1.5..9 cm), not a separate bare body; the boots' and gloves' depths make the
     ankle, the wrist and the hand within a centimetre or two of a bare one. A garment's own drape (cloth) is not measured.
-  - The coarse meshes (the sizing's) read 1–3 cm off the full ones (the chest, the thigh); the sizing is set right on
-    the full ones once at the end (`sizeBody`), the assistant's measurements are the coarse meshes'.
+  - A figure is measured on the measuring body (`measureFig.js measureKit`: the operator's coarse meshes and an ICT
+    head) with his body's numbers, not on the meshes he shows (WP-MEASURE2: the seaman's bare feet carry the boots'
+    depths, the anatomical body under patterns is another surface): his own face's shape (a head preset, a sculpted head)
+    is not in the head's tape, and the coarse meshes read 1–3 cm off the full ones he shows close up (the chest, the
+    thigh). The first measuring on a page waits for it to be made (*Measuring…*).
+  - The seaman's legs with bare feet (`rig.js bareFeet`) keep the boots' `userData.skinDepth` (the clone shares it), so
+    anything reading the sculpt under them (`sculptLayers.js` anchors) reads it a boot's depth inside the foot; the
+    measuring no longer reads them.
   - The drawn height (his body's top) is about 4 cm under `sim/body.js stature` (1.80 m for the average man: its crown's
     0.20 m over the head joint is more than the ICT head's); the panel and the ruler show the drawn one.
   - The limbs measured are his right's; a left one of another width (`asym`) is not listed.
@@ -353,7 +364,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   face's eyes) and its files go once the hair grows on the ICT head directly. It costs no draw call and no upload.
   See [the far rung](people/hair-and-faces.md#the-far-rung-wp-nosculpthead).
 - **The far-face bake** (FEAT-337, WP-FARFACE; [each person's far head wears his own bake](people/hair-and-faces.md#each-persons-far-head-wears-his-own-bake-wp-farface)):
-  - The far head's program is its own text (`operator-far-v3`, `#define OP_FAR`, WP-OPCOMPILE; [the figure's far
+  - The far head's program is its own text (`operator-far-v5` since WP-OPCOMPILE4, `#define OP_FAR`, WP-OPCOMPILE; [the figure's far
     program](rendering/renderer-core.md#the-figures-far-program-wp-opcompile)): one more program in all (not one a person),
     what the far rung draws only, ~47 % of the close program's inlined size under the pasture's lights (54 421 of 115 821;
     before, a copy, 127 472), its vertex stage ~21 % (10 442 of 49 632). It still keeps the skin's whole look for ids 1
@@ -980,6 +991,29 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   (200 a metre) as their mean, exact past every tier's close reach (faceNear); a figure inside that reach but past the
   tier's closeN nearest is on the near rung and, nearer than ~0.7 of the reach, loses those fine octaves (sub-millimetre
   grain) as well as the close rung's pores. The near program is ~91 k inlined, not the ~70 k aimed at.
+- **The near program's surface is still ~60 k of its inlined size** (WP-OPCOMPILE3): under the test's sun and sky the near
+  program is 88 827 inlined (test/opCompile2.test.js), not the ~70 k aimed at; under the pasture's own lights 109 951
+  (137 513 before WP-OPCOMPILE3, which took the light rig's and the shadows' code from ~45 k to ~20 k of it:
+  [the figure's programs by their parts](rendering/renderer-core.md#the-figures-programs-by-their-parts-wp-opcompile3)).
+  What is left is what the near rung draws: the surface's ~63 value-noise calls (each ~260 inlined characters: FXC writes
+  every one out), the skin (skinSurf ~12 k), the weather (wxSurf ~10 k), the garments, the eyes. Each noise call shared
+  between branches that never run together is a few hundred characters with the same pixels; no single cut of that kind
+  is large, and `node test/helpers/figurePrograms.mjs pasture` lists them by their share. (WP-OPCOMPILE4: 102 301 under
+  the pasture's lights, 81 181 under the test's; its value-noise copies 63 → 39: what the fades left constant folded
+  out, the raw noises over the fade as their mean, up to four noises batched in one loop: operator/shader.js FADE_FOLDS,
+  vn4, fbm4. Left: the skin (skinSurf ~12 k inlined: its six noises, the face's marks, the brows and lashes), the
+  garments (garment.js: five noises, the cloth), the eyes' veins: each further batch or near cut there is in garment.js's
+  text; a baked map for the near rung was not taken: the program's cost is its inlined text, not the noise's
+  arithmetic, and a texture would be one more sampler of the 16 the light rig's shadows are fitted to, render/textureUnits.js.)
+- **The figure's shadow taps are loops on D3D** (WP-OPCOMPILE3): three's five PCF taps, the near cascades' PCSS search and
+  filter, the close map's eight reads and the probes' eight corners are loops bounded by a uniform (uLightLoop0, 0) in the
+  figure's programs, not written out: the same reads and sums, one copy each for FXC. WP-SHADOWS' first cascades lost the
+  tab on a Radeon 780M (every loop then of a constant count, no break or continue round a read: these keep the latter).
+  If a GPU misbehaves on the figure's shadows, src/files/rules/shaderCompile.json `figure.shadowLoops` false puts three's
+  and the cascades' own text back (the lights' one loop and the cascades' one-read structure stay).
+- **The sun lights' block is left out of the figure's programs** (WP-OPCOMPILE3, render/lightLoops.js oneLightLoop): the
+  engine's only sun light is the near cascades' shadow-only one (black: its block never lit anything; test/opCompile3.test.js
+  holds that no other file makes a sun light). A sun light that gives light would need the block back.
 - **The near program follows the rig file's muscles**: it leaves the muscles' bulge out of its vertex stage because
   human.rig.json gives every muscle lod `close` (test/opCompile2.test.js checks it); a muscle given a further lod would
   need it back.
@@ -987,7 +1021,28 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   compiles another variant of it when drawn with a vertex input layout (an integer attribute read as floats: three's
   skinIndex is Uint16) or draw buffers (the velocity's and the SSR's outputs) its link did not foresee, synchronously
   on the GPU process. Not measured yet: ?shaderStats=1 now names the programs whose first draw a long frame followed
-  (render/shaderStats.js stalls); a figure's skinIndex as floats would be the fix if it is the vertex one.
+  (render/shaderStats.js stalls); a figure's skinIndex as floats would be the fix if it is the vertex one. (WP-OPCOMPILE3:
+  as ANGLE's D3D11 back end is written, a program's pixel shader is linked for its first output alone, so every program
+  drawn into the scene's target with the velocity (and the SSR's) outputs is compiled a second time at that first draw,
+  the page waiting; for the figure's near program that is about its own compile time, the likely ~30-40 s the lead saw.
+  The stall line now names the draw buffers of each first draw ('[draw buffers 0,1,2]'); the engine cannot ask ANGLE for
+  that variant in the background, so the cut is the program's size (render/lightLoops.js oneLightLoop and the rest).)
+  (WP-OPCOMPILE4: the figure's programs are now drawn with what their link made: their first output alone, their motion
+  and material outputs by a small twin each (render/velocity.js velocitySolo), their integer attributes as floats
+  (render/drawLayout.js); [never compiled at their first draw](rendering/renderer-core.md#the-figures-programs-never-compiled-at-their-first-draw-wp-opcompile4).
+  Every other program drawn into the scene's target still gets its second, small, pixel compile at its first draw (a
+  frame's hitch each, not seconds); a large program of another kind would need velocitySolo and a twin too.)
+- **A figure's motion twin is per part, and late** (WP-OPCOMPILE4, render/velocity.js velocitySolo, operator/shader.js
+  makeOperatorMotion): the SSR's roughness and metalness on a figure are his part's (src/files/rules/shaderCompile.json
+  motion.byId), not the pixel's (the wet skin's gloss, the mud's, a metal buckle's wear do not change what the SSR traces
+  there), and the normal map's detail none (128). Until a twin's own program is in (a few seconds, in the background) his
+  pixels keep the motion of what was drawn under them (the TAA may ghost a moving figure for those seconds). The twin's
+  depth is LEQUAL a hair nearer (motion.polygonOffset): its motion may reach a pixel past his silhouette.
+- **The near and far rungs' raw noises over the fade are their mean** (WP-OPCOMPILE4, operator/shader.js FADE_FOLDS'
+  means, shaderCompile.json near.rawMeans and far.rawMeans): the nails' tint (near), the rime's break-up, the mouth's
+  inside and the eye's inner corner, value noises of the position at 260-2600 cycles a metre that no aF band-limits, were
+  drawn there as a pixel's sample of them (a stipple that crawled as he moved); now their mean, as the fade gives every
+  other octave there. Not the same pixels; false in the rules puts them back.
 - **The wrinkles' variation is the close and near rungs'** (uSkM.z not 1): the far rung keeps the regular, unbroken lines
   (sub-pixel there). **The under-eye lines are the crow's feet's rays** reaching in under the eye, shallower; they do
   not follow the lower lid's curve as concentric arcs. (WP-AGESKIN3)
