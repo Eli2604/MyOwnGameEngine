@@ -5899,6 +5899,7 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **511 · WP-PLACEFAST · no long frame when a group is placed** ([ENG-81](#eng-81); P1 · M): the placing frame's rebuild (~0.45 s) and a program drawn before its compile is done (getProgramInfoLog at its first draw, up to ~0.55 s). **Started 2026-12-31.**
 - **512 · WP-ISLEFRAMES · the Fantasy isle's frames after a crossing** ([ENG-122](#eng-122); P1 · M): a boat's spec first put on the water (40–150 ms), the new area's first draws and its people's first figures; the page's frame alone 50–350 ms on the laptop. **Started 2026-12-31.**
 - **513 · WP-FERRY2 · the 40 m ferry with people on its deck** ([FEAT-250](#feat-250); P1 · M): its people drawn and walking its deck, two ferries seeing each other, voxels so it burns. **Started 2026-12-31.**
+- **514 · WP-SCRIPTRUN5 · the woman in the dress, fifth round: hands by her thighs, a thin halter cord, the hairline, the neck's front** ([FEAT-495](#feat-495); P0 · M): the lead's look at WP-SCRIPTRUN4's run: the hands a few cm off her thighs with spread fingers (a fixed target, not her body's width), the halter cord a bulky crumpled silver rope round the neck, a frosted fuzzy hairline, a faint collar line at the neck's front, a soft bulge at the elbow. **Started 2026-12-31.**
 
 ## How a round runs
 
