@@ -2,6 +2,8 @@
 
 The question: which code in src/ is not engine code but a kind's behaviour (it belongs in a rig file), a world or place (a scene file), or geometry (a library object, FEAT-200)? This page is the answer and the plan. FEAT-205 (scenes) and FEAT-206 (rig tuning, layout, events, munitions) in [features-plan.md](features-plan.md) carry it.
 
+**Since (2026-12-31, FEAT-482):** what every showcase scene still builds in code, scene by scene, and the ports that follow (stage (h) of FEAT-200, FEAT-483 to FEAT-493): [the showcase audit](../../engine/files/showcase-audit.md).
+
 ## State 2026-12-19 (after HE, HH, HN and the first port slice)
 
 **How the audit reads now** (the five points above):

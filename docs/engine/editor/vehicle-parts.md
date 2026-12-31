@@ -32,7 +32,7 @@ clips. Back to the [editor index](../editor-and-tools.md); the clips are played 
   (`@hatch`) is the door of the seat being got into (`doorFor`: its side, front or back; the van's sliding door for
   its back; the tank's hatch).
 - **🔊 Soundtrack** on the clip shown (rig/soundtrackPanel.js, as for figure clips:
-  [animation-editor.md](animation-editor.md#the-soundtrack-of-a-clip--editorsoundtrackpaneljs-audiocuesjs)).
+  [animation-editor.md](animation-editor.md#the-soundtrack-of-a-clip--rigsoundtrackpaneljs-audiocuesjs)).
 - **💾 Save clip** keeps it in the browser (`fireSim.partClips`: `{ clips, limits }`), over the built-in;
   **↺ Revert** goes back to the built-in.
 

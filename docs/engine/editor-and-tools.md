@@ -207,7 +207,7 @@ Moved to [Animation editor › seeing the moves](editor/animation-editor.md#seei
 
 ### The soundtrack of a clip (🔊: rig/soundtrackPanel.js, audio/cues.js)
 
-Moved to [Animation editor › the soundtrack](editor/animation-editor.md#the-soundtrack-of-a-clip--editorsoundtrackpaneljs-audiocuesjs).
+Moved to [Animation editor › the soundtrack](editor/animation-editor.md#the-soundtrack-of-a-clip--rigsoundtrackpaneljs-audiocuesjs).
 
 ### Vehicle parts, doors and getting in and out (🚪 Parts: rig/partsRig.js, rig/rigParts.js)
 
