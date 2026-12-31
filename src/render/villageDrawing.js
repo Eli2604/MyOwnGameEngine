@@ -6,7 +6,6 @@ import { MATERIALS } from '../sim/materials.js';
 import { AB } from '../sim/activity.js';
 import { partsFromDrawing } from './villageKit.js';
 import { buildingDrawing } from '../models/buildingFile.js';
-import { campFile } from '../models/droneCamp.js';
 import { buildProp } from './villageProps.js';
 import { buildDocks } from './docks.js';
 import { patchShader } from './shaderPatch.js';
@@ -42,8 +41,8 @@ export const VILLAGE_KINDS = {
   house: (p) => houseFromFile(p.file),
   // (the props: their files, PLAN3 HN; the landing stage and the cobbles still made in code)
   ...Object.fromEntries(['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'hive', 'dung'].map((k) => [k, (p) => propFromFile(p)])),
-  // (the drone camp's bastions and tents: its layout kept in memory, made again here if the camp was built elsewhere)
-  camp: (p) => (p.camp && campFile(...p.camp), propFromFile(p)),
+  // (the drone camp's pieces: its layout file props/military/drone-camp laid for its ctx, FEAT-485)
+  camp: (p) => propFromFile(p),
   landing: (p, ctx) => buildProp('landing', p, ctx),
   cobbles: (p, ctx) => buildProp('cobbles', p, ctx),
   docks: (p, ctx) => buildDocks(p, ctx),

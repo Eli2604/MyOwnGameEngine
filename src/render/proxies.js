@@ -220,7 +220,7 @@ export class ProxyRenderer {
       const at = hint.at ?? [sx / 2, 0, sz / 2];
       hull.position.set(...at);
       g.add(hull);
-      // (its island as models/carrier.js has it)
+      // (its island as the carrier deck's file has it)
       const IL = Math.max(11, B * 0.45);
       const IW = Math.max(4.5, B * 0.15);
       const IH = Math.max(6, B * 0.19) + 3;

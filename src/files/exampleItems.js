@@ -1,7 +1,7 @@
 /**
  * The library's example files of a kind read by their folder's index (FEAT-205: the files are the source; the code
  * reads them): public/examples/<agents|groups|stories>/index.json (`fireSim.itemExamples`: its items' id, title, category,
- * file, and `preset` where it is one of the Agent tab's presets) and each item's file (`fireSim.item`, editor/libraryFiles.js the format). The group presets (ai/groups.js),
+ * file, and `preset` where it is one of the Agent tab's presets) and each item's file (`fireSim.item`, files/libraryFiles.js the format). The group presets (ai/groups.js),
  * the ships' crews (ai/crews/crewGroups.js), the agents' presets (ai/agents.js AGENT_PRESETS, WP-F205b) and the Story's
  * example storylines (story/examples.js) are read here; the
  * export (scripts/scenes.mjs, editor/libraryExamples.js) writes the index's summaries and the thumbnails from them.

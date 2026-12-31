@@ -28,7 +28,8 @@
  *                                                    (models/port.js) replaced by these objects where they stood
  *                                                    (portObjects below); run again it changes nothing
  *   node tools/authoring/makePortFiles.mjs terrain    the Port city's harbour, highway and railway: their coast land
- *                                                    (models/portCoast.js portLand) baked into a terrain each, voxel
+ *                                                    (tools/authoring/lands/portCoast.js coastLand, the voxel coast:
+ *                                                    the engine's portLand is the sea only) baked into a terrain each, voxel
  *                                                    for voxel (src/world/gen/port/coastBake.js; FEAT-269); a place
  *                                                    baked already is left as it is; then its roads (below)
  *   node tools/authoring/makePortFiles.mjs roads      the highway's carriageways and the harbour's access road as road
@@ -284,6 +285,9 @@ async function writeTerrains() {
   const { bakeCoastZone, isBakedCoast, roadCoastZone } = await import('../../src/world/gen/port/coastBake.js');
   const { writeSceneFile } = await import('./makeCity.mjs');
   const { diskScene } = await import('../../src/files/sceneKeys.js');
+  // (a place's coast as voxels: the authoring tool's coastLand stands in for the engine's sea-only portLand, FEAT-488)
+  const { MODELS } = await import('../../src/models/index.js');
+  const { withCoastLand } = await import('./lands/portCoast.js');
   const F = JSON.parse(await readFile(`${ROOT}/public/examples/scenes/portCity/portCity.scene.json`, 'utf8'));
   const done = [];
   for (const key of COAST_PLACES) {
@@ -294,7 +298,7 @@ async function writeTerrains() {
     const entries = [];
     for (const id of ids) entries.push(normalizeEntry(JSON.parse(await readFile(`${ROOT}/public/library/objects/${id}/entry.json`, 'utf8'))));
     registerEntries(entries);
-    const sim = createSimulation({ ...diskScene('portCity'), zone: key, noFire: true });
+    const sim = await withCoastLand(MODELS, () => createSimulation({ ...diskScene('portCity'), zone: key, noFire: true }));
     F.scene.zones[key] = bakeCoastZone(zd, sim.world);
     done.push(key);
   }

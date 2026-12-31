@@ -59,7 +59,7 @@ test('the dogs by breed: the iris its breed’s colour, a round pupil made (none
     assert.ok(F.face && finite(F), b);
     assert.equal(F.face.eyes.length, 2, b);
     const names = F.face.extras.map((o) => o.name).sort();
-    assert.deepEqual(names, ['cornea', 'cornea', 'lips', 'nostril', 'nostril', 'pupil', 'pupil', 'whiskers'], b);
+    assert.deepEqual(names, ['browWhiskers', 'browWhiskers', 'cornea', 'cornea', 'lips', 'nostril', 'nostril', 'pupil', 'pupil', 'whiskers'], b);
     for (const e of F.face.eyes) {
       assert.ok(e.made && e.pupil.parent === e.mesh, `${b}: its pupil made, a child of the eye`);
       assert.equal(F.face.pupilOf.get(e.pupil).kind, 'round');
@@ -191,7 +191,8 @@ test('merged: a dog’s and a squirrel’s close face four draws (the eyes, the 
   const { creatureFaceLod } = await import('../src/render/creatureFace.js');
   for (const F of [buildDog('husky', 1), buildAnimal('squirrel', undefined, 1, {})]) {
     mergeCreature(F);
-    assert.equal(F.faceDraws.length, 4);
+    // (WP-ANIMALFACE2: and the brow whiskers' own, shown at the closest rung only)
+    assert.equal(F.faceDraws.length, 5);
     assert.equal(creatureFaceLod(F, 2), false);
     assert.ok(F.faceDraws.every((m) => !m.visible) && F.face.twins.every((t) => t.scale.x === 1));
   }

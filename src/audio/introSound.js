@@ -4,7 +4,7 @@ import { bed, gull, creak, thunder, broadside, krakenRoar, timberCrack, babble, 
 /**
  * The intro movie's sound (PLAN3 phase BN; cinema/filmPlayer.js): its own Web Audio context
  * (the walk-through's soundscape is not running in the film), the ambience of each beat (beds
- * crossfaded at the cuts, one-shots at random intervals: INTRO_AMBIENCE), what happens in the
+ * crossfaded at the cuts, one-shots at random intervals: its film's data, scene.film.sound.ambience, FEAT-492), what happens in the
  * world it is filming (the running place's events: the guns, the kraken, the lightning, round
  * shot striking) and a voice's babble under each line of the dialogue. All synthesised
  * (audio/seaVoices.js).
@@ -15,30 +15,13 @@ import { bed, gull, creak, thunder, broadside, krakenRoar, timberCrack, babble, 
  *   S.stop()
  */
 
-/** Each beat's ambience: its beds (kind → level) and its one-shots (kind → [min, max] s between). */
-export const INTRO_AMBIENCE = {
-  dock: { beds: { harbour: 1, wind: 0.5 }, every: { gull: [2.5, 6], creak: [2, 5], rope: [5, 10] } },
-  departure: { beds: { sea: 0.9, wind: 0.8 }, every: { gull: [5, 11], creak: [2, 4], pawl: [6, 12] } },
-  night: { beds: { storm: 1, gale: 1, rain: 1 }, every: { thunder: [6, 14], creak: [1.2, 3] } },
-  pirates: { beds: { sea: 1, gale: 0.6, rain: 0.4 }, every: { creak: [1.5, 3.5], distantGuns: [9, 16] } },
-  kraken: { beds: { storm: 1, gale: 0.8, rain: 0.7 }, every: { creak: [1, 2.5], groan: [7, 13], thunder: [10, 20] } },
-  wreck: { beds: { surf: 1, wind: 0.7, rain: 0.3 }, every: { creak: [4, 9] } },
-  morning: { beds: { surf: 0.8, wind: 0.35 }, every: { gull: [3, 7] } },
-};
-
-/**
- * The office movie's (its scene file's film, public/examples/scenes/officeMovie/): rain on the motorway and the car park, the hum of
- * the building inside; its events: rounds fired (a short crack), the charge and the blasts, glass.
+/*
+ * Each beat's ambience (its beds, kind → level, and its one-shots, kind → [min, max] s between) is its film's data
+ * (FEAT-492, WP-PAGESCENES): scene.film.sound.ambience in the intro's and the office raid's scene files
+ * (public/examples/scenes/intro/, officeMovie/), handed in by cinema/films.js filmOf (filmSound). The office raid's:
+ * rain on the motorway and the car park, the hum of the building inside; its events: rounds fired (a short crack),
+ * the charge and the blasts, glass (officeEventSound).
  */
-export const OFFICE_AMBIENCE = {
-  motorway: { beds: { rain: 1, wind: 0.6, storm: 0.35 }, every: {} },
-  arrival: { beds: { rain: 0.9, wind: 0.4 }, every: {} },
-  heliCall: { beds: { rain: 0.8, wind: 0.4 }, every: {} },
-  roof: { beds: { rain: 0.9, wind: 0.7 }, every: {} },
-  upstairs: { beds: { rain: 0.25, harbour: 0.3 }, every: {} },
-  carPark: { beds: { rain: 0.9, wind: 0.4 }, every: {} },
-  lab: { beds: { harbour: 0.4, rain: 0.15 }, every: {} },
-};
 /** What an event of the office film sounds as. */
 export function officeEventSound(e) {
   if (!e) return null;
@@ -59,7 +42,7 @@ export function introEventSound(e) {
 }
 
 export class IntroSound {
-  constructor({ Ctx = null, ambience = INTRO_AMBIENCE, eventSound = introEventSound } = {}) {
+  constructor({ Ctx = null, ambience = {}, eventSound = introEventSound } = {}) {
     this.Ctx = Ctx;
     this.ambience = ambience;
     this.eventSound = eventSound;

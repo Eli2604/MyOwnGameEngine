@@ -112,7 +112,7 @@ test('an old id still found: the registry, the object’s files, a scene file, t
 });
 
 test('a browser that kept objects under old ids: moved to their ids now, edits kept; the project loaded over it', async () => {
-  const { ModelStore } = await import('../src/editor/modelStore.js');
+  const { ModelStore } = await import('../src/objects/modelStore.js');
   const { loadProjectLibrary, migrateOldIds } = await import('../src/objects/projectLibrary.js');
   const disk = async (url) => {
     const buf = await readFile(new URL(`public/${decodeURIComponent(String(url))}`, ROOT)).catch(() => null);

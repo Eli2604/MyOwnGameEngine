@@ -13,7 +13,7 @@ drawsFrom(DRONE);
 
 /**
  * The camp island's objects as they are drawn (props of library/models/windTurbine.json, solarPark.json and
- * droneCamp.js; their state from sim/power.js on the world): the turbine's tower, nacelle and
+ * droneCamp.json; their state from sim/power.js on the world): the turbine's tower, nacelle and
  * rotor from its 📦 object's file (public/library/objects/machines/energy/wind-turbine, FEAT-200: its pieces
  * on its rig's pivots, its levels of detail), turning with the wind and yawing into it; the solar park's panels on their frames (one
  * instanced mesh: a panel blown away is gone from it); the camp's monitors, map, floodlights,

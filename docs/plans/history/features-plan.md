@@ -68,7 +68,7 @@ item and into a group.
   temple, church, office block, three city buildings; the frigate's 18-pounder (barrel pivot), bower anchor and
   capstan (pivot); the drone camp's desk, jammer and mast; 20 and 40 ft containers, the STS crane (boom pivot),
   the straddle carrier. Third pass (2026-12-16): 285 in all. The examples name their .glb in the project library
-  instead of carrying it (public/examples/objects 61.0 MB → 6.0 MB; editor/libraryFiles.js referenceFiles,
+  instead of carrying it (public/examples/objects 61.0 MB → 6.0 MB; files/libraryFiles.js referenceFiles,
   resolveItemFiles), and the project library is loaded lazily (ENG-127: the editor up in 8 s instead of 40 s on a
   fresh profile). 16 added: 10 CC0 Poly Haven scans vendored at 1k into public/library/objects/scan-*
   (scripts/vendorScans.mjs, src/objects/scanObjects.js; 0.6–4.0 MB each: wooden chair, brass vase, painted bench,

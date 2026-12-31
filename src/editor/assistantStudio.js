@@ -874,7 +874,7 @@ export const studioPlans = {
     const { A, i, name } = agentIn(T, a, this, ['human']);
     let list = libraryEntries();
     try {
-      const { modelStore } = await import('./modelStore.js');
+      const { modelStore } = await import('../objects/modelStore.js');
       const own = (await modelStore().list()) ?? [];
       list = [...own, ...list.filter((e) => !own.some((o) => o.id === e.id))];
     } catch {

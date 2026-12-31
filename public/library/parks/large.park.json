@@ -1,0 +1,49 @@
+{
+ "format": "fireSim.parkLayout",
+ "version": 1,
+ "id": "large",
+ "name": "City park",
+ "about": "A city's great park: a running track round its edge (red cinder) and a gravel promenade inside it, two walks across from street to street meeting at a square with the kiosk café and its terrace of parasols, and in its quarters a lake ringed by willows, a football pitch, a tennis court, a playground; between them wide open lawns kept free of trees for lying in the sun; benches, lamps and bins along the walks, trees and shrubs round the lawns. u along the long side, v across (0 .. 1); an area's size in metres, shrunk to keep clear of the walks.",
+ "paths": [
+  { "id": "track", "kind": "jog", "width": 3, "surface": "track", "inset": 2  },
+  { "id": "promenade", "kind": "stroll", "width": 3, "surface": "parkPath", "inset": 7.5  },
+  { "id": "long", "kind": "walk", "width": 3.5, "surface": "parkPath", "points": [[0, 0.5], [1, 0.5]]  },
+  { "id": "across", "kind": "walk", "width": 3.5, "surface": "parkPath", "points": [[0.5, 0], [0.5, 1]]  }
+ ],
+ "areas": [
+  { "id": "square", "role": "plaza", "shape": "rect", "c": [0.5, 0.5], "m": [15, 13], "surface": "paving", "keep": true  },
+  { "id": "lake", "role": "lake", "shape": "ellipse", "c": [0.28, 0.29], "m": [30, 20], "most": [0.34, 0.3], "surface": "water", "dh": -1  },
+  { "id": "pitch", "role": "pitch", "shape": "rect", "c": [0.72, 0.28], "m": [36, 22], "most": [0.34, 0.3], "surface": "grass"  },
+  { "id": "tennis", "role": "court", "shape": "rect", "c": [0.74, 0.72], "m": [24, 11], "most": [0.3, 0.22], "surface": "paving"  },
+  { "id": "playground", "role": "playground", "shape": "rect", "c": [0.27, 0.73], "m": [16, 13], "most": [0.3, 0.24], "surface": "sand"  },
+  { "id": "lawnW", "role": "lawn", "shape": "ellipse", "c": [0.4, 0.73], "m": [12, 12], "most": [0.14, 0.24], "surface": "grass"  },
+  { "id": "lawnE", "role": "lawn", "shape": "ellipse", "c": [0.58, 0.28], "m": [12, 14], "most": [0.12, 0.26], "surface": "grass"  }
+ ],
+ "loops": {
+  "stroll": { "path": "promenade", "closed": true  },
+  "jog": { "path": "track", "closed": true  }
+  },
+ "items": [
+  { "role": "object", "object": "props/city/kiosk", "on": "square", "at": [0,-0.3], "face": [0,1], "r": 2.5 },
+  { "role": "cafe", "object": "props/park/cafe-parasol", "on": "square", "at": [-0.3,0.2], "face": [0,-1], "r": 1.6 },
+  { "role": "cafe", "object": "props/park/cafe-parasol", "on": "square", "at": [0,0.25], "face": [0,-1], "r": 1.6 },
+  { "role": "cafe", "object": "props/park/cafe-parasol", "on": "square", "at": [0.3,0.2], "face": [0,-1], "r": 1.6 },
+  { "role": "play", "object": "props/park/swing-set", "on": "playground", "at": [-0.25,-0.2], "face": [0,1], "r": 2.2 },
+  { "role": "play", "object": "props/park/slide", "on": "playground", "at": [0.24,-0.2], "face": [0,1], "r": 1.8 },
+  { "role": "play", "object": "props/park/climbing-frame", "on": "playground", "at": [0,0.24], "face": [0,-1], "r": 1.6 },
+  { "role": "goal", "object": "props/park/football-goal", "on": "pitch", "at": [-0.5,0], "face": [1,0], "r": 1.5 },
+  { "role": "goal", "object": "props/park/football-goal", "on": "pitch", "at": [0.5,0], "face": [-1,0], "r": 1.5 },
+  { "role": "net", "object": "props/park/tennis-net", "on": "tennis", "at": [0,0], "face": [1,0], "r": 0.5 },
+  { "role": "lamp", "along": ["long", "across"], "every": 15, "sides": [1], "off": 0.5, "clear": 2.5, "start": 7 },
+  { "role": "lamp", "along": ["promenade"], "every": 18, "sides": [1], "off": 0.5, "clear": 2.5, "start": 9 },
+  { "role": "bin", "along": ["long", "across", "promenade"], "every": 24, "sides": [1], "off": 0.6, "clear": 2.5, "start": 12 },
+  { "role": "bench", "along": ["long", "across"], "every": 8, "sides": [-1,1], "off": 0.9, "clear": 4, "start": 4 },
+  { "role": "bench", "along": ["promenade"], "every": 12, "sides": [1], "off": 0.9, "clear": 3.5, "start": 6 },
+  { "role": "picnic", "object": "props/park/picnic-table", "beside": "playground", "out": 3, "n": 3, "r": 1.3 },
+  { "role": "tree", "ring": "lake", "out": 3, "every": 7.5, "species": ["willow", "willow", "poplar"], "height": [7,11], "crown": [2.8,4] },
+  { "role": "tree", "scatter": "lawn", "perHa": 45, "gap": 6.5, "clear": 2, "species": ["oak", "plane", "beech", "maple", "birch", "sakura"], "height": [9,16], "crown": [2.6,4.5] },
+  { "role": "shrub", "object": "nature/plants/shrub", "scatter": "edge", "band": 1.6, "perHa": 30, "gap": 2.5, "clear": 1, "r": 0.8 },
+  { "role": "planting", "object": "nature/plants/flower-bed", "near": "square", "out": 2, "r": 1.2 }
+ ],
+ "life": { "sit": 1, "stroll": 1, "jog": 1.3, "play": 1, "pond": 1  }
+ }

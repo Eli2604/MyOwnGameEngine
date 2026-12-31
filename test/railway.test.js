@@ -8,7 +8,7 @@ import { STATION, stationPlan } from '../src/world/transport/rail/plan.js';
 import { TRAIN, trainColliders, carOf, carSeats, carPose } from '../src/vehicles/train/trainData.js';
 import { bodySolidAt, bodyFloorAt } from '../src/sim/walkBodies.js';
 import { buildStreets, footOf, pedRoute } from '../src/world/gen/city/streets.js';
-import { CITY, CITY2, RAILWAY } from '../src/models/portCoast.js';
+import { CITY, CITY2, RAILWAY } from '../src/files/coastFile.js';
 // (Eastgate's seed, as the Port city's builder gave it: its file has it, PLAN3 HE (d))
 const CITY2_SEED = 31;
 import { stepRail } from '../src/world/transport/rail/trains.js';

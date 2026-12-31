@@ -20,7 +20,7 @@ import { screenState } from '../sim/surveil.js';
 import { mat } from './materials.js';
 
 /**
- * Surveillance as seen (sim/surveil.js, models/surveillance.js):
+ * Surveillance as seen (sim/surveil.js, library/models/cctv.json …):
  *  - the cameras: a box housing on its bracket (a pan one turning with its sweep), a dome's smoked
  *    half sphere, an armoured one's dark steel shroud; a red light on while it has power; a
  *    broken one tipped and dark;

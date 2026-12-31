@@ -1,0 +1,134 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "climbRock",
+ "label": "Climbing rock (a face with holds)",
+ "about": "A climbable rock face: a signed distance field of a leaning slab with its features (jugs, crimps, ledges, pockets, slopers, cracks, flakes), a natural face's relief or a gym's wall set with coloured routes; its holds found from the field. The face stays code by the user's decision (2026-12-19): its build the named maker `climbRockBuild` (models/climbRock.js), its tables and numbers src/files/rules/climbRock.json (FEAT-490, WP-AUDITPORT4).",
+ "shape": {
+  "kind": "records",
+  "note": "A generator kept in code (the user's decision): what it lays is its maker's build, `climbRockBuild` (models/recordModel.js)."
+ },
+ "params": {
+  "kind": {
+   "value": "cliff",
+   "optionsFrom": "rockKinds",
+   "label": "Kind (cliff, slab, overhang, boulder)"
+  },
+  "width": {
+   "value": 4,
+   "min": 1.5,
+   "max": 12,
+   "step": 0.5,
+   "label": "Width (m)"
+  },
+  "height": {
+   "value": 6,
+   "min": 2,
+   "max": 20,
+   "step": 0.5,
+   "label": "Height (m)"
+  },
+  "lean": {
+   "value": null,
+   "min": -60,
+   "max": 50,
+   "step": 1,
+   "label": "Lean (°; + overhangs; empty: the kind’s)"
+  },
+  "grade": {
+   "value": "medium",
+   "optionsFrom": "rockGrades",
+   "label": "Grade (the holds: easy jugs … hard crimps and slopers)"
+  },
+  "depth": {
+   "value": null,
+   "min": 0.8,
+   "max": 20,
+   "step": 0.5,
+   "label": "Depth (m: how far back its top goes; empty: from its height)"
+  },
+  "spacing": {
+   "value": 0.38,
+   "min": 0.2,
+   "max": 0.8,
+   "step": 0.02,
+   "label": "Spacing of the holds (m)"
+  },
+  "seed": {
+   "value": 1,
+   "min": 1,
+   "max": 999,
+   "step": 1,
+   "label": "Variation"
+  },
+  "topRope": {
+   "value": "none",
+   "options": [
+    "none",
+    "top rope"
+   ],
+   "label": "A top rope over each lane (a climber is tied in: a fall is caught, ai/topRope.js)"
+  },
+  "relief": {
+   "value": "plain",
+   "options": [
+    "plain",
+    "natural"
+   ],
+   "label": "Rock (plain: a slab with holds in rows; natural: an arête, a corner with a crack, a roof or bulge, a ledge, holds as the rock’s own)"
+  },
+  "surface": {
+   "value": "rock",
+   "options": [
+    "rock",
+    "gym"
+   ],
+   "label": "Surface (rock; gym: a painted plywood wall, resin holds set as coloured routes, PLAN3 DR)"
+  },
+  "routes": {
+   "value": 3,
+   "min": 1,
+   "max": 6,
+   "step": 1,
+   "label": "Routes set on it (gym: each its own colour and grade)"
+  },
+  "volumes": {
+   "value": 0,
+   "min": 0,
+   "max": 8,
+   "step": 1,
+   "label": "Volumes bolted on (gym: plywood pyramids and triangles)"
+  },
+  "belay": {
+   "value": "none",
+   "options": [
+    "none",
+    "top rope",
+    "auto-belay",
+    "lead"
+   ],
+   "label": "Ropes (gym: a top rope and a belayer, an auto-belay, or lead with quickdraws)"
+  },
+  "topOut": {
+   "value": false,
+   "label": "A gym’s wall climbed over its top (off: the top hold matched, then down again: lowered, or a drop to the mats)"
+  }
+ },
+ "hooks": {
+  "emit": [
+   {
+    "assign": {
+     "@make": "climbRockBuild",
+     "args": [
+      {
+       "@params": true
+      },
+      {
+       "@buildCtx": true
+      }
+     ]
+    }
+   }
+  ]
+ }
+}
