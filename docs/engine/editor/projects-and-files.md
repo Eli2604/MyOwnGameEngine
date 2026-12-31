@@ -126,8 +126,8 @@ Version 1:
   the old scenario keys that are now a place of a world (`temple`: the Fantasy world, starting at the temple).
 - A **world on another** (FEAT-493, WP-VARIANTPLACES) has `base` and `patch` (and `at` when it starts at a place of its
   base): its differences from its base, the places, objects and settings it adds, takes away or changes, instead of a
-  copy of its base's file. The intro is the Fantasy world with Wreck Point and its film (`base: "fantasy"`, 60 kB for the
-  copy's 263 kB), heliBattle the carrier world with its helicopters (`carrier`, 8 kB for 48 kB), the region the Port
+  copy of its base's file. The intro is the Fantasy world with Wreck Point and its film (`base: "fantasy"`, 63 kB for the
+  copy's 264 kB), heliBattle the carrier world with its helicopters (`carrier`, 8 kB for 48 kB), the region the Port
   city's two cities renamed and moved plus Saltmere, the airports and the country (`portCity`, 720 kB for 2.1 MB).
   Read: the base's scene (a world on another resolved first), its `at`, then its `patch` (`files/sceneFile.js`
   `resolveVariant`; the page and the editor `sceneOfFile`, node `diskScene` and `diskSceneFile`). The patch

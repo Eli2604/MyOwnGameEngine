@@ -566,7 +566,7 @@ vesselActions.js): no port beyond the sounds.
 Not code, but the user's rule of no duplicates: three scene files carried a copy of another world. **Done on its branch
 (WP-VARIANTPLACES, round 466):** each is a world on its base now, `base` and `patch` (files/scenePatch.js: its places,
 objects and settings added, taken away or changed; [projects and files](../editor/projects-and-files.md)), opening exactly
-as the copy did (test/variantPlaces.test.js reads the copies from git): the intro on fantasy (263 → 60 kB), heliBattle on
+as the copy did (test/variantPlaces.test.js reads the copies from git): the intro on fantasy (264 → 63 kB), heliBattle on
 carrier (48 → 8 kB), region on portCity (2.1 MB → 720 kB). What follows is how they were.
 
 - **intro**: its scene file holds the whole Fantasy world (its eleven places, 331 trees, 64 animals …) plus the wreck
