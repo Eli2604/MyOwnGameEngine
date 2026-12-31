@@ -181,10 +181,5 @@
    "colour": "#1c1e22",
    "bars": 0
   }
- },
- "design": {
-  "from": "species",
-  "species": "penguin",
-  "note": "drawn on the gull figure by birds.json until its own figure is made"
  }
 }

@@ -310,10 +310,5 @@
     }
    }
   }
- },
- "design": {
-  "from": "species",
-  "species": "goose",
-  "note": "drawn on the gull figure by birds.json until its own figure is made"
  }
 }

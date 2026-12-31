@@ -1355,7 +1355,9 @@ Objects is what every figure wears (a new revision of the entry: the wearers dre
     reads it, the 📦 Objects picker orders them by folder heading then name; `scripts/codeObjects.mjs --check` checks the files.
 - **Fitted objects** (`at: 'body'`): each piece named `"<label> @<bone>"` in bind space (`@headFrame`: the head's frame),
   `" (small)"` at the close rungs only (kitGear.js `wornPiece`); the kit's look applied at wear time (`armourDress`: mail
-  rings, quilt, lamellae, plates of his metal; the coif off under a helm).
+  rings, quilt, lamellae, plates of his metal; the coif off under a helm). Blackened lamellar (the samurai's): the
+  lacquer's tones painted in the plates and the red lacing on them, the material white (WP-DESIGNTHUMBS4: the map times
+  the near black lacquer was one black slab on his chest).
 - **Any object** worn at any point: `gear.worn` [{ object, at, name, offset, rot, scale }] (`normalizeWorn`, at most
   `MAX_WORN` 8).
 - **Drawn** (operator/kitGear.js `wearObject`, operator/wornObjects.js `wornParts`): the object's meshes (the library's
