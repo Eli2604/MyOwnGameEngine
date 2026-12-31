@@ -4252,6 +4252,12 @@ export const CHECKS = {
         'Watch by day: joggers run the track, walkers the promenade, players run round on the pitch, children at the playground, people by the lake and on the benches; at night (`&time=22:00`) a few joggers only.',
         'Close up the swings\' chains and the goal\'s net show; further off they go (the far level). On WebGPU too.'],
       answer: 'Do the parks read as a city\'s parks, the great one rich enough? Are the people\'s activities right for each place? What else should a great park have (boats on the lake, ducks, a bandstand, dog walkers)?', state: 'waiting' },
+    { wp: 'WP-AUDITPORT4', title: 'The trees, the vegetation, the terrain and the climbing rock look as before (their numbers now rules files)', link: '/?project=oldWood',
+      steps: ['Open the old wood (`?project=oldWood`): the oaks, beeches and their undergrowth, the dead wood and the mushrooms stand as before; walk up to an old oak: its ivy, moss and fungi as before.',
+        'Open the great forest (`?project=greatForest`) and the forest floor (`?project=forestFloor`): the needle and broadleaf stands, their crowns, leaning and clumped, as before; a palm and a bamboo grove in a jungle area (`?project=wildlife`).',
+        'Open the crag (`?project=crag`) and the climbing gym (`?project=climbGym`): the cliff, slab and overhang and the gym\'s coloured routes as before; a climber still finds his holds and tops out.',
+        'In Edit world add a Tree, a Climbing rock and a Vegetation patch: their parameters (kinds, grades, the patch\'s trees a temperate mix) as before; change a tree\'s kind and seed, a rock\'s kind and grade: they rebuild.'],
+      answer: 'Does anything look different from before (a tree\'s shape, a crown, the undergrowth, a rock\'s holds)? It should not: every value is the same.', state: 'waiting' },
   ],
   'FEAT-483': [
     { wp: 'WP-AUDITPORT1', title: 'The surveillance post and the office film with the cameras, cabinets, racks, monitors and mirrors from their model files', link: '/?project=surveilPost',

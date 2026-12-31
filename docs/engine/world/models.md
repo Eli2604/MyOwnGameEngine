@@ -391,6 +391,21 @@ as it is built (`src/world/gen/terrain/cenote.js` `cenoteStamp(feature, …)`, t
 stair's width there: its layering exception is gone). Since stage 7 the island is a land file (below): its file keeps
 the record and the passage's exit, and the carves are made again from them (`cenoteCarves`).
 
+### The generators kept in code: thin model files
+
+The trees and the climbing rock stay procedural by the user's decision (2026-12-19); since FEAT-490 (WP-AUDITPORT4) they
+are model files all the same, thin ones: `tree.json`, `climbRock.json` (and the vegetation patch, `vegetation.json`)
+hold the label and the parameter list (options from the lists `treeKinds`, `rockKinds`, `rockGrades`), shape
+`records`, and one hook: `emit [{ assign: { "@make": "treeBuild", args: [{ "@params": true }, { "@buildCtx": true }] } }]`,
+the generator's build called by name with the placement's parameters and the build's `{ h, rng, rig }` (models/tree.js
+`treeBuild`, models/climbRock.js `climbRockBuild`; models/recordModel.js registers them). The vegetation patch lays
+nothing: its fields are the parameter set `vegetation` (models/vegetation.js VEG_PARAMS), its trees' default its own by
+the entry's `values` (`{ "paramSet": "vegetation", "values": { "trees": "mix: temperate" } }`). The generators' numbers
+are rules files they read once at their load: src/files/rules/trees.json, climbRock.json, vegetation.json, and the
+terrain's tables, area fields, defaults and numbers terrain.json (the terrain model itself stays code: it interprets the
+scene's data). The same builds to the bit as before: test/auditPort4.test.js; the stage:
+[code to files](../../plans/history/code-to-files.md#the-kept-generators-as-thin-model-files-their-numbers-in-rules-files-round-461-wp-auditport4).
+
 ## Land files: the lands are files too
 
 Stage 7 of the code-to-files work (WP-MODELFILES7, round 419): the lands the scenes place (the **island** with its
