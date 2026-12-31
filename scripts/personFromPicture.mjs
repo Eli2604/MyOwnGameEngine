@@ -67,6 +67,7 @@ import * as P from '../src/objects/pictureSteps.js';
 import * as S from '../src/objects/pictureSubject.js';
 import { readGlbMesh } from '../src/objects/glbRead.js';
 import { readPng, writePng } from './rayRefImage.mjs';
+import { FpsLog, mockStats, frameStats, finishFps, FPS_RULES } from './fpsLog.mjs';
 
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));
 export const MOCK_MESH = path.join(ROOT, 'test', 'fixtures', 'personFromPicture', 'mock-person.json');
@@ -311,6 +312,11 @@ export class BrowserShots {
   async shot(kind, state) {
     return this.png(await this.call(`window.personShots.shot(${JSON.stringify(kind)}, ${JSON.stringify(state)})`));
   }
+  /** The last step's frame rate (the page draws it again, each frame timed: FEAT-477) → frameStats, or null. */
+  async fps(n = FPS_RULES.benchFrames) {
+    const r = await this.call(`window.personShots.fps(${n})`);
+    return r ? frameStats(r.ms, r) : null;
+  }
   async frame(f) {
     const r = await this.call(`window.personShots.frame(${JSON.stringify({ turn: f.turn, clip: f.clip, t: f.t })})`);
     return { png: this.png(r.url), move: r.move };
@@ -357,16 +363,21 @@ export async function runPipeline(o = {}, deps = {}) {
   const record = { format: 'fireSim.personFromPicture', version: 1, started: new Date().toISOString(), mode: o.mock ? 'mock' : 'trellis', dir, picture: null, steps: [], stills: [], frames: [], movie: null, ok: false };
   const writeLog = () => fs.writeFileSync(path.join(dir, 'log.json'), JSON.stringify(record, null, 1).replace(/\n/g, '\r\n') + '\r\n');
   const stills = [];
+  // (the frame rate at every pictured step, FEAT-477: the page draws the step again, timed; made-up numbers without a
+  // browser (--no-shots), marked mock)
+  const fps = new FpsLog({ script: 'personFromPicture', mock: !shots, page: { run: o.mock ? 'mock' : 'trellis', browser: !!shots } });
   let n = 0;
   /** A step done: its record, its lines, its picture (when the pictures are drawn). */
   const done = async (s, ms, picture = null) => {
     n++;
     const name = `step${String(n).padStart(2, '0')}-${s.id}.png`;
+    if (picture && !shots) fps.add(s.id, 'step', mockStats(s.id));
     if (picture && shots) {
       try {
         fs.writeFileSync(path.join(dir, name), await picture());
         stills.push(name);
         s.picture = name;
+        fps.add(s.id, 'step', shots.fps ? await shots.fps().catch(() => null) : null, shots.fps ? 'the page did not answer' : 'the page has no frame timing');
       } catch (e) {
         s.picture = null;
         s.pictureError = e.message;
@@ -581,6 +592,9 @@ export async function runPipeline(o = {}, deps = {}) {
   }
   record.ok = record.steps.every((s) => s.ok);
   record.finished = new Date().toISOString();
+  // (the frame rate: fps.json next to the pictures, compared with the last run's beside it, printed)
+  const FP = finishFps(fps, dir, log);
+  record.fps = { file: path.basename(FP.file), mock: FP.json.mock, overall: FP.json.overall, verdict: FP.compared?.verdict ?? null };
   writeLog();
   log(`${record.ok ? 'ALL PASS' : 'SOME FAILED'}: ${record.steps.filter((s) => s.ok).length} of ${record.steps.length} steps; ${stills.length} step pictures, ${made.length} frames → ${dir}`);
   if (record.movie) {

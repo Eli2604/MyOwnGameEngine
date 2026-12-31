@@ -5,7 +5,7 @@ the carrier's jets (rockets, damage by part, ejection) and the flight into space
 spaceship, with its decompression.
 Main files: `public/library/models/helicopter.json`, `ai/helicopter.js`, `render/heliMesh.js`, `render/helis.js`,
 `player/heliFlight.js`, `rig/heli.js`, `rig/heliStage.js`, `player/flight.js`, `library/models/jetFlight.json`,
-`models/carrier.js`, `library/models/spaceship.json`, `sim/vacuum.js`, `sim/breach.js`.
+`library/models/carrierDeck.json`, `library/models/carrier.json`, `library/models/spaceship.json`, `sim/vacuum.js`, `sim/breach.js`.
 
 ## The helicopter: crew, door guns, fast-rope, and how it comes down
 

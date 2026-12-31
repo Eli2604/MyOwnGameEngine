@@ -1,0 +1,88 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "serverRack",
+ "label": "Server rack (the cameras’ recorder)",
+ "about": "The recorder in the server room the cameras' feeds go to (sim/surveil.js); with analytics it raises the guards on movement by itself, else only a guard at the monitors does.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5); its record for sim/surveil.js the placement's parameters with its points (FEAT-483, WP-AUDITPORT1: from models/surveillance.js)."
+ },
+ "params": {
+  "name": {
+   "value": "Server 1",
+   "label": "Name"
+  },
+  "side": {
+   "value": "red",
+   "options": [
+    "red",
+    "blue",
+    "green",
+    "none"
+   ],
+   "label": "Whose"
+  },
+  "analytics": {
+   "value": false,
+   "label": "Motion analytics (raises the guards by itself)"
+  },
+  "response": {
+   "value": "careful",
+   "options": [
+    "careful",
+    "rush"
+   ],
+   "label": "Guards sent: carefully (two) or all running"
+  }
+ },
+ "hooks": {
+  "emit": [
+   {
+    "into": "prims",
+    "item": {
+     "shape": "box",
+     "min": [
+      -0.3,
+      0,
+      -0.5
+     ],
+     "max": [
+      0.3,
+      2,
+      0.5
+     ],
+     "material": "steel",
+     "color": [
+      0.12,
+      0.12,
+      0.14
+     ],
+     "anchored": true
+    }
+   },
+   {
+    "into": "server",
+    "value": {
+     "@merge": [
+      {
+       "@params": true
+      },
+      {
+       "p": [
+        0,
+        1,
+        0
+       ],
+       "half": [
+        0.3,
+        1,
+        0.5
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

@@ -14,7 +14,7 @@ import { normalizeSpeechTake, normalizeAgentSpeech, speechSoundName, isSpeechSou
 import { lipTrackFromAudio, decodeRecording } from '../src/audio/lipAudio.js';
 import { normalizeSpeechTrack, normalizeObjectHead, resolveObjectHead } from '../src/objects/headFace.js';
 import { attachHeadPlayback } from '../src/operator/objectHead.js';
-import { ModelStore } from '../src/editor/modelStore.js';
+import { ModelStore } from '../src/objects/modelStore.js';
 import { saveDesign } from '../src/objects/library.js';
 import { primitive } from '../src/objects/design.js';
 import { normalizeAgent } from '../src/ai/agents.js';

@@ -1,5 +1,5 @@
 {
- "_": "The movie scene's default storyline for an island region (FEAT-475, WP-MOVIESCENE): a story of the 📖 Story editor (story/story.js: nodes, choices with their conditions and actions, conversations; docs/engine/editor/story.md) whose places and people are named by role, filled in by scripts/movieScene.mjs (src/files/rules/movieScene.json story): @scene the scene's id, @harbour, @town, @camp, @coast the zones the spots are in, @greeter the greeter's name; {region}, {harbour}, {town} in its texts the names. The arrival by ferry at the harbour, a talk on the quay, the town, the garrison's patrol, the incident (raiders landed on the coast, turned on you), and two endings.",
+ "_": "The movie scene's default storyline for an island region (FEAT-475, WP-MOVIESCENE): a story of the 📖 Story editor (story/story.js: nodes, choices with their conditions and actions, conversations; docs/engine/editor/story.md) whose places and people are named by role, filled in by scripts/movieScene.mjs (src/files/rules/movieScene.json story): @scene the scene's id, @harbour, @town, @camp, @coast the zones the spots are in, @greeter the greeter's name; {region}, {harbour}, {town} in its texts the names. The arrival by ferry at the harbour, a talk on the quay, the town, the garrison's patrol, the incident (raiders landed on the coast, turned on you), and two endings. Across zones (WP-FALKLANDS2, story/zoneMemory.js): the raiders turn hostile in the coast's zone (action zone @coast) when you get there or after a while wherever you are; the raiders seen down at the coast (condition zone @coast) carry the beat in the town (action zone @town: the islanders' joy), and the ending comes back in town.",
  "format": "fireSim.item",
  "version": 1,
  "kind": "story",
@@ -15,7 +15,8 @@
     { "id": "isl.town", "kind": "moment", "label": "Into town", "x": 680, "y": 200, "text": "The road climbs from the quay into {town}: a few houses, a stall or two, smoke from the chimneys." },
     { "id": "isl.patrol", "kind": "moment", "label": "The patrol", "x": 880, "y": 200, "text": "A patrol of the garrison comes down the road from the camp above {town}." },
     { "id": "isl.incident", "kind": "moment", "label": "The incident", "x": 1080, "y": 200, "text": "Shots from the coast: raiders have landed." },
-    { "id": "isl.won", "kind": "ending", "label": "The raiders driven off", "x": 1300, "y": 120, "text": "The last of the raiders is down. The garrison takes over; {town} will talk of nothing else for a year." },
+    { "id": "isl.word", "kind": "moment", "label": "Word reaches the town", "x": 1200, "y": 120, "text": "Word of the fight at the coast runs ahead of you to {town}." },
+    { "id": "isl.won", "kind": "ending", "label": "The raiders driven off", "x": 1400, "y": 120, "text": "The last of the raiders is down. The garrison takes over; {town} will talk of nothing else for a year." },
     { "id": "isl.night", "kind": "ending", "label": "Nightfall", "x": 1300, "y": 300, "text": "Night falls over {region}. The raiders slip back to their boat; the ferry sails at dawn." }
    ],
    "edges": [
@@ -23,8 +24,9 @@
     { "id": "isl.e2", "from": "isl.arrival", "to": "isl.quay", "label": "On the quay", "when": { "time": 5 } },
     { "id": "isl.e3", "from": "isl.quay", "to": "isl.town", "label": "Talked, or walked on", "when": { "any": [{ "talked": "isl.welcome" }, { "time": 90 }] } },
     { "id": "isl.e4", "from": "isl.town", "to": "isl.patrol", "label": "In town a while", "when": { "any": [{ "reach": "@camp" }, { "time": 60 }] } },
-    { "id": "isl.e5", "from": "isl.patrol", "to": "isl.incident", "label": "Out on the coast", "when": { "all": [{ "time": 45 }, { "reach": "@coast" }] }, "action": { "agent": "Raider", "attitude": "attack", "message": "Shots from the coast!" } },
-    { "id": "isl.e6", "from": "isl.incident", "to": "isl.won", "label": "The raiders down", "when": { "group": "Raiders", "state": "down" } },
+    { "id": "isl.e5", "from": "isl.patrol", "to": "isl.incident", "label": "Out on the coast", "when": { "any": [{ "all": [{ "time": 45 }, { "reach": "@coast" }] }, { "time": 300 }] }, "action": { "zone": "@coast", "agent": "Raider", "attitude": "attack", "message": "Shots from the coast!" } },
+    { "id": "isl.e6", "from": "isl.incident", "to": "isl.word", "label": "The raiders down at the coast", "when": { "group": "Raiders", "state": "down", "zone": "@coast" }, "action": { "zone": "@town", "agent": "Civilian", "feel": "joy", "for": 30, "message": "The raiders are down." } },
+    { "id": "isl.e8", "from": "isl.word", "to": "isl.won", "label": "Back in town", "when": { "any": [{ "reach": "@town" }, { "time": 120 }] } },
     { "id": "isl.e7", "from": "isl.incident", "to": "isl.night", "label": "Ten minutes on", "when": { "time": 600 } }
    ],
    "conversations": [

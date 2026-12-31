@@ -236,7 +236,7 @@ comes with an engine test for the ship case.
 - **ENG-127** · done (FEAT-177's third pass, no phase) · P2 · S — **The project library loaded lazily**: at start only
   public/library/objects/index.json and the entries newer than this browser's (8 at a time, made known to the world at
   once: one rebuild of a scene waiting for its models, not one per entry); an object's .glb fetched when first needed
-  (placed, opened, edited, an example that names it), from one place (editor/modelStore.js files: the remote source,
+  (placed, opened, edited, an example that names it), from one place (objects/modelStore.js files: the remote source,
   the same request at the same time shared, then kept in IndexedDB); a newer entry drops the old files. On a fresh
   profile, windowEntry&mode=edit: the editor up in 8 s (was 40–42 s), all 271 entries in at 21–25 s (was still loading
   after 4 min, entry and .glb one by one: about 63 MB), 0.1–3 MB fetched at start.

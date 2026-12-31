@@ -1504,8 +1504,9 @@ const inside = (w, x, z, m = 1.5) => [Math.max(m, Math.min(w.size[0] - m, x)), M
 function birdSite(sim, a, S, centre, reach, avoid, minD) {
   const w = sim.world;
   const base = a.home?.[1] ?? a.p[1];
-  // (a duck's flock settles on water most of the time, WP-BIRDS3: a spot on a pond or a river round where it was)
-  if (S.swims && simRandom() < BIRD_SWIM.waterShare) {
+  // (a duck's flock settles on water most of the time, WP-BIRDS3: a spot on a pond or a river round where it was; a goose its own
+  // share, birds.json waterShare: WP-FALKLANDS2)
+  if (S.swims && simRandom() < (S.waterShare ?? BIRD_SWIM.waterShare)) {
     const ws = waterSite(w, centre, reach, avoid, minD);
     if (ws) return ws;
   }
@@ -1706,10 +1707,10 @@ function birdIdle(sim, a, S, dt) {
     const G = S.gaits;
     // (poultry on its perch a while: down again now and then once awake, WP-BIRDS3)
     const P = PERCH_HOP;
-    const down = S.grounded && a.perch && now - (a.perchedAt ?? -1e9) > P.stay && R > 1 - P.downChance && (a.life?.active ?? 1) > P.roostBelow ? downSpot(topOf(w), a.p, a.seed ?? 0.4, P) : null;
+    const down = S.grounded && !S.noPerch && a.perch && now - (a.perchedAt ?? -1e9) > P.stay && R > 1 - P.downChance && (a.life?.active ?? 1) > P.roostBelow ? downSpot(topOf(w), a.p, a.seed ?? 0.4, P) : null;
     // (poultry at rest: up onto a perch now and then, in its looking-round turns; mostly so at dusk, to roost)
     const sleepy = (a.life?.active ?? 1) < P.roostBelow;
-    const up = S.grounded && !a.perch && (sleepy ? R < P.roostChance : R >= 0.85 && R < 0.85 + 0.15 * P.chance) ? perchSpot(topOf(w), a.p, a.seed ?? 0.4, P) : null;
+    const up = S.grounded && !S.noPerch && !a.perch && (sleepy ? R < P.roostChance : R >= 0.85 && R < 0.85 + 0.15 * P.chance) ? perchSpot(topOf(w), a.p, a.seed ?? 0.4, P) : null;
     if (down || up) {
       a.leap = flutterLeap(a.p, down ?? up, P, up ? 'roost' : null);
       a.act = { kind: 'look', then: 'stand', until: now + 1 };

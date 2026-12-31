@@ -14,7 +14,7 @@
  * world: the variant files' table, kept to check them by) with resolveKey/openKey over a table of scenes.
  */
 import { liftPlaces } from '../models/composite.js';
-import { readSceneFile, sceneOfFile, applyAt } from './sceneFile.js';
+import { readSceneFile, sceneOfFile, applyAt, resolveVariant, isWorldVariant, placeBaseOf } from './sceneFile.js';
 import { SCENES_DIR, readExamplesIndex, findExample, exampleUrl } from './project.js';
 import WEATHER_FILE from './rules/weathers.json' with { type: 'json' };
 
@@ -235,7 +235,8 @@ export function sceneFiles(read = fetchText) {
         return f;
       };
       const scene = liftPlaces(await sceneOfFile(r, load));
-      return { key, id: x.project.id, scene, entry: x.project, base: r.base, zone: r.at?.zone ?? null, page: x.project.page ?? scene.page ?? null };
+      // (base: the key it opens as, a place variant's base; a world on another, FEAT-493, is its own: extends names that)
+      return { key, id: x.project.id, scene, entry: x.project, base: placeBaseOf(r), extends: isWorldVariant(r) ? r.base : null, zone: r.at?.zone ?? null, page: x.project.page ?? scene.page ?? null };
     },
     /** The scenes of their own (not the variants): [{ id, title, page, movie }] in the index's order. */
     async scenes() {
@@ -252,18 +253,45 @@ export function sceneFiles(read = fetchText) {
 // (node, a fake DOM installed or not: the page has no process)
 const isNode = typeof process !== 'undefined' && !!process.versions?.node && typeof process.getBuiltinModule === 'function';
 
+/** An example's scene file read from the disk (node only). */
+function diskRead(key) {
+  const fs = process.getBuiltinModule('node:fs');
+  return readSceneFile(fs.readFileSync(new URL(`../../public/${SCENES_DIR}${key}/${key}.scene.json`, import.meta.url), 'utf8'));
+}
+
+/** A read file's scene as its file has it (not lifted): a variant's base read and its start and patch applied (node only). */
+function diskResolved(read, seen = new Set()) {
+  if (!read.base) return read.scene;
+  if (seen.has(read.base)) throw new Error(`a variant's bases go round: "${read.base}" again`);
+  seen.add(read.base);
+  return resolveVariant(diskResolved(diskRead(read.base), seen), read, WEATHERS);
+}
+
 /**
- * A scene of its own read from its file on disk, at once (node only: the tests, the scripts, diskSceneTable).
- * A copy, its places as the file has them (not lifted). Throws in a browser, or for a variant (open it with sceneFiles().open).
+ * An example's file from the disk as if it held its whole scene (node only: the tests and scripts that walk a file's
+ * objects): a world on another (base and patch, FEAT-493) resolved, its places as the file has them (not lifted);
+ * a file of its own as it is. → the file object ({ format, …, scene }).
+ */
+export function diskSceneFile(key) {
+  if (!isNode) throw new Error(`diskSceneFile("${key}"): node only`);
+  const read = diskRead(key);
+  if (!read.base) return read.file;
+  const { patch: _p, at: _a, base: _b, ...rest } = read.file;
+  return { ...rest, scene: diskResolved(read) };
+}
+
+/**
+ * A scene of its own read from its file on disk, at once (node only: the tests, the scripts, diskSceneTable): a
+ * world on another (base and patch, FEAT-493: the intro, heliBattle, region) with its base's read and resolved.
+ * A copy, its places as the file has them (not lifted). Throws in a browser, or for a place variant (open it with sceneFiles().open).
  */
 export function diskScene(key) {
   if (!isNode) throw new Error(`diskScene("${key}"): node only (the page opens scenes with openScene)`);
-  const fs = process.getBuiltinModule('node:fs');
-  const read = readSceneFile(fs.readFileSync(new URL(`../../public/${SCENES_DIR}${key}/${key}.scene.json`, import.meta.url), 'utf8'));
-  if (read.base) throw new Error(`diskScene("${key}"): a variant of "${read.base}" (open it with sceneFiles().open)`);
+  const read = diskRead(key);
+  if (read.base && !isWorldVariant(read)) throw new Error(`diskScene("${key}"): a variant of "${read.base}" (open it with sceneFiles().open)`);
   // (a world of places: its places in objects lifted as zones, as it opens; a file keeps each once, in its object, FEAT-220.
   // A scene of one world is left as it is: diskSceneTable and the page lift it)
-  const s = JSON.parse(JSON.stringify(read.scene));
+  const s = JSON.parse(JSON.stringify(diskResolved(read)));
   return s.zones ? liftPlaces(s) : s;
 }
 

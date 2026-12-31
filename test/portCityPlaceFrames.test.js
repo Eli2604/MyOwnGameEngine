@@ -1,10 +1,10 @@
 // FEAT-205: the Port city's places' frames and its land have one source, its scene (portCity.scene.json: its zones,
-// its lands.portCoast); the coast file (coast.json, `placesFrom`, `landFrom`), which models/portCoast.js reads at start,
+// its lands.portCoast); the coast file (coast.json, `placesFrom`, `landFrom`), which src/files/coastFile.js reads at start,
 // is made from it (scripts/scenes.mjs export writes it, check says where they differ).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { placeFramesOf, derivedText, placeFrameFiles } from '../scripts/scenes.mjs';
-import { CITY, CITY2, HARBOUR, HIGHWAY, RAILWAY } from '../src/models/portCoast.js';
+import { CITY, CITY2, HARBOUR, HIGHWAY, RAILWAY } from '../src/files/coastFile.js';
 import { diskScene } from '../src/files/sceneKeys.js';
 
 test("the coast file's places are the scene's zones' frames", async () => {

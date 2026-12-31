@@ -177,6 +177,17 @@ export function plumageOf(species, coatName, coat, { male = true, winter = 0 } =
     underC: mixC(belly, base, 0.5), iri: 0, iriHue: 0.6, neckIri: 0, neckHue: 0.35, tailIri: 0,
   };
   switch (coatName) {
+    // (the Falklands' birds, WP-FALKLANDS2: the gentoo black above and white below, its white cheek patch; the upland
+    // gander white-headed, barred black on his grey back; the goose brown, barred)
+    case 'gentoo':
+      Object.assign(P, { flight: base, flightU: belly, tip: base, covert: base, tail: base, tailTip: base, back: base, head: base, nape: base, throat: base, cheek: mane, breast: belly, under: belly, underC: belly });
+      break;
+    case 'uplandGander':
+      Object.assign(P, { flight: stripe, tip: stripe, bars: 5, barC: stripe, covert: belly, back: base, head: mane, nape: mane, throat: mane, breast: belly, under: belly, underC: belly });
+      break;
+    case 'uplandGoose':
+      Object.assign(P, { bars: 5, barC: stripe, head: mane, nape: mane, breast: mixC(belly, stripe, 0.2), under: belly });
+      break;
     case 'crow':
       Object.assign(P, { flight: base, flightU: mulC(base, 1.3), tip: base, tail: base, tailTip: base, gloss: 0.9, under: mulC(base, 1.1), breast: base, head: base, nape: base, throat: base, underC: mulC(base, 1.2), iri: 0.45, iriHue: 0.62 });
       break;

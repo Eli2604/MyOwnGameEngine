@@ -4,7 +4,7 @@ import { windHeading } from './wind.js';
 
 /**
  * Electric power off the grid: a wind turbine and a solar park feeding a camp (library/models/windTurbine.json,
- * library/models/solarPark.json, models/droneCamp.js). Plain numbers, no three.js: the renderer reads the
+ * library/models/solarPark.json, library/models/droneCamp.json). Plain numbers, no three.js: the renderer reads the
  * state it leaves on the world (render/campPower.js).
  *
  *  - Wind turbine (world.generators, kind 'wind'): the wind at the hub from the weather's wind at

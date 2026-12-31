@@ -1,0 +1,14 @@
+{
+  "_": "The ferry start (FEAT-475, WP-FALKLANDS2; src/world/transport/routes/ferryArrival.js, docs/engine/world/movie-scene.md): a zone's walk-in start with aboard (walkStart.aboard: { station?, secs? }) puts you on the deck of a ferry coming in to that station (none named: the ferry line's station nearest the start, within near m), secs s out at its cruise (service.js arriveAt), as far out as this world's water allows (edge m inside its edge and the ferry's half length more: it is afloat there, ferryAfloat.js); you are carried aboard (its deck a walk body: player/trainRide.js) once it is afloat, if the walk is on within boardWithin s of then (else you start where the walk-in is). giveUpAfter: s of the world's time to wait for its float before the start is given up (you start on the quay). Its line's own way in leaving this place's water within minOut m (a harbour near the world's edge): it comes straight in instead, from the longest clear run of headings ways round the berth (step m a test, over depth m of water past the first berthClear m by the quay, inside the edge as above); none minOut m long: you start on the quay.",
+  "secs": 75,
+  "near": 400,
+  "edge": 45,
+  "boardWithin": 240,
+  "giveUpAfter": 20,
+  "minOut": 120,
+  "headings": 24,
+  "step": 5,
+  "depth": 2,
+  "berthClear": 25,
+  "say": "Aboard the ferry, coming in to {station}"
+}

@@ -10,7 +10,10 @@ Every editor view that shows one thing on its own draws through one stage: the R
 vehicles, the vehicle parts, the dragon, the phoenix, the helicopter, the sculpt panel, the animation ghosts), the
 📦 Objects module (sculpt and paint), the 👥 Groups preview, the camp, the model library's pictures and its object
 editor's preview, and the two labs (human.html, creatures.html). So a figure in the Rig looks as it does in the game:
-one renderer, the world's light, exposure and grade.
+one renderer, the world's light, exposure and grade. What the labs put on the stage is data (FEAT-492, WP-PAGESCENES):
+creatures.html's studio and reef are page stage files (public/library/stages/*.stage.json, src/files/pageStages.js,
+their backdrop render/pageStage.js `stageBackdrop`, the URL's numbers their `params`: `stageParams`), the human lab's
+defaults src/files/rules/humanStage.json (`HUMAN_STAGE`).
 
 ```js
 import { editorStage, STUDIO } from '../render/stage.js';
@@ -88,7 +91,7 @@ Not yet through it: `rig/clothPanel.js` and `objects/splatTool.js` (their own `e
 ## Browser storage (src/ui/store.js)
 
 One way to open IndexedDB and localStorage, used by the saved games and the scene versions (`ui/saveStore.js`
-`openKvStore`), the model library (`editor/modelStore.js` `idbBackend`), the bakes kept (`editor/fileMenu.js`) and the
+`openKvStore`), the model library (`objects/modelStore.js` `idbBackend`), the bakes kept (`editor/fileMenu.js`) and the
 PBR texture cache (`render/pbr.js`):
 
 | call | what |
@@ -101,8 +104,31 @@ PBR texture cache (`render/pbr.js`):
 The saved games' store rejects a save that does not fit with `err.quota` ("browser storage full: not saved"); the
 model library's put the same.
 
+## Play without the editor (src/ui/playShell.js)
+
+A game loads none of the editor (FEAT-234, WP-EDITORSPLIT2). `src/main.js` names editor/ in one place, `loadEditor`
+(`import('./editor/editor.js')`): at the start when the page is no game page, as before. `gamePage()` (ui/playShell.js)
+says which page it is:
+
+- `<html data-game>` (a game page or build): Play only, the editor never loaded; the Play panel's ✎ Edit the world,
+  📂 Open… and 🦴 Rig buttons hidden.
+- `?play=1`: Play without the editor at the start; it is loaded the first time it is asked for (the bar's ✎ Edit world
+  or ⛰ Terrain, E, the Play panel's buttons, File › Open from the scene's name, `&mode=…`, a project file in the link:
+  main.js `openEditor(mode, what)`), made over the same context, the shell let go and the open scene handed to its files.
+- Anything else: the editor at the start (the Editor of editor/editor.js), unchanged.
+
+In the editor's place a `PlayShell` has the face main.js uses (mode, setMode, open, select, refresh, followFocus, files,
+onHelp, dispose) and Play's own parts only: a scene opened by key (its old homes and patrol areas made places, then
+built: the game menu's scenes, the story's scene and film nodes), the game's scene list (`files.sceneChoices`), the mode
+bar in the editor's bar's place and look (`#modebar`: the scene's name, ▶ Play, ? Help), the movie director
+(cinema/director.js: a place's 🎬 Movie sequences a story plays), the project's own objects read into the model library
+(objects/modelStore.js, objects/projectLibrary.js) and a group's city flows adopted, as the Editor does at its start.
+`test/gameEntry.test.js` checks that main.js and the shell reach no src/editor/ file through their static imports, that
+the shell reaches none by `import()` either, and that main.js reaches editor/ only through `loadEditor`.
+
 ## Files
 
+- `src/ui/playShell.js` (`PlayShell`, `gamePage`); test: `test/gameEntry.test.js`
 - `src/render/stage.js` (`editorStage`, `STUDIO`, `stageIfMade`, `disposeEditorStage`), `src/render/lightRig.js`,
   `src/render/pbr.js` (`pbrDrawsWith`, `pbrStageContext`), `src/render/stageControls.js`
 - `src/ui/dom.js`, `src/ui/store.js`

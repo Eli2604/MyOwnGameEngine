@@ -5,8 +5,8 @@ import { patchShader } from './shaderPatch.js';
 import { mat, matUnique } from './materials.js';
 
 /**
- * The whole carrier around the simulated slice of its flight deck (models/carrier.js,
- * carrierDeck): the slice is a box of voxels; this draws the ship it belongs to, in
+ * The whole carrier around the simulated slice of its flight deck (library/models/
+ * carrierDeck.json): the slice is a box of voxels; this draws the ship it belongs to, in
  * the proportions of a Nimitz-class carrier (length ≈ 4.3 × the deck's width; when the slice is
  * most of the deck, the bow narrows beyond it):
  *

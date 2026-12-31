@@ -5,12 +5,14 @@ let CHAIR = null;
 const chair = { build: (p, ctx) => (CHAIR ??= fileModel('chair')).build(p, ctx) };
 import { deskGrid, bedRow, inner, GENERATOR_RUNS } from './plan.js';
 import { placed } from '../../../files/furniturePieces.js';
+import { ROOM_PIECES, roomPiece } from '../../../files/roomPieces.js';
 import { simRandom } from '../../../sim/rng.js';
 import { rng } from './layout.js';
 
 /**
  * The furniture of the city's rooms (models/cityBuilding.js furnishes each room of a building
- * in full detail with it): compact models as primitives, of what burns as it should (wooden
+ * in full detail with it): compact models as primitives (their file: public/library/tables/room-pieces.json, read by
+ * files/roomPieces.js; FEAT-489 stage 1, WP-CITYFILES1), of what burns as it should (wooden
  * frames, foam upholstery and mattresses, fabric, books on the shelves, paper in the offices,
  * plastic), set in a room by its kind:
  *
@@ -72,149 +74,14 @@ function place(p, t, f) {
   return p;
 }
 
-const box = (x0, y0, z0, x1, y1, z1, material, o = {}) => ({ shape: 'box', min: [x0, y0, z0], max: [x1, y1, z1], material, ...o });
+/* ---------------- the pieces: their file (public/library/tables/room-pieces.json, files/roomPieces.js; FEAT-489 stage 1,
+ * WP-CITYFILES1), the chair and the armchair the chair model's turned to face out ---------------- */
 
-/* ---------------- the pieces (each: { w, d, prims, seats?, tag? }) ---------------- */
-
+// (the colours a room's recipe picks its sofa's, its rug's and its duvet's from: furnishRoom)
 const SOFAS = [[0.3, 0.42, 0.55], [0.45, 0.3, 0.25], [0.35, 0.4, 0.3], [0.55, 0.52, 0.48], [0.25, 0.25, 0.28]];
 const RUGS = [[0.55, 0.2, 0.2], [0.3, 0.35, 0.5], [0.6, 0.5, 0.35], [0.35, 0.45, 0.35]];
 
-const sofa = (col, w = 2.0) => ({
-  w, d: 0.9, tag: 'sofa',
-  prims: [
-    box(-w / 2, 0, 0.05, w / 2, 0.12, 0.88, 'wood', { color: [0.3, 0.2, 0.12] }),
-    box(-w / 2, 0.12, 0.05, w / 2, 0.44, 0.88, 'foam', { color: col, variation: 0.03 }),
-    box(-w / 2, 0.12, 0.05, w / 2, 0.85, 0.3, 'foam', { color: col, variation: 0.03 }),
-    box(-w / 2, 0.12, 0.05, -w / 2 + 0.18, 0.62, 0.88, 'foam', { color: col }),
-    box(w / 2 - 0.18, 0.12, 0.05, w / 2, 0.62, 0.88, 'foam', { color: col }),
-  ],
-  seats: [-0.5, 0.5].map((x) => ({ p: [x, 0.46, 0.55], facing: [0, 0, 1] })),
-  body: [{ kind: 'sofa', at: [0, 0, 0.47], o: { width: w, color: col, plaid: false } }],
-});
-const bookshelf = (w = 1.0, H = 1.9) => ({
-  w, d: 0.35, tag: 'bookshelf',
-  prims: [
-    box(-w / 2, 0, 0, w / 2, H, 0.35, 'wood', { color: [0.42, 0.3, 0.2], density: 0.15 }),
-    // the books on its shelves (bound paper, many colours)
-    box(-w / 2 + 0.04, 0.1, 0.03, w / 2 - 0.04, H - 0.12, 0.3, 'books', { color: [0.55, 0.35, 0.25], variation: 0.35 }),
-  ],
-  body: [{ kind: 'bookshelf', at: [0, 0, 0.17], o: { width: w, height: H, rows: true } }],
-});
-const tv = () => ({
-  w: 1.4, d: 0.45, tag: 'tv',
-  prims: [
-    box(-0.7, 0, 0, 0.7, 0.5, 0.45, 'wood', { color: [0.25, 0.22, 0.2] }),
-    box(-0.55, 0.5, 0.15, 0.55, 1.15, 0.22, 'plastic', { color: [0.06, 0.06, 0.07] }),
-  ],
-  body: [{ kind: 'tvStand', at: [0, 0, 0.24], o: { width: 1.4 } }, { kind: 'tv', at: [0, 0.48, 0.26], o: { width: 1.1 } }],
-});
-const lamp = () => ({
-  w: 0.45, d: 0.45, tag: 'lamp',
-  prims: [
-    { shape: 'cylinder', a: [0, 0, 0.22], b: [0, 1.5, 0.22], r: 0.03, material: 'steel', color: [0.3, 0.3, 0.3] },
-    { shape: 'cylinder', a: [0, 1.4, 0.22], b: [0, 1.7, 0.22], r: 0.2, material: 'fabric', color: [0.92, 0.88, 0.75] },
-  ],
-  body: [{ kind: 'floorLamp', at: [0, 0, 0.23] }],
-});
 const armchair = () => chairPiece('armchair', 0.8);
-const wardrobe = () => ({
-  w: 1.2, d: 0.6, tag: 'wardrobe',
-  prims: [
-    box(-0.6, 0, 0, 0.6, 2.0, 0.6, 'wood', { color: [0.5, 0.36, 0.24], density: 0.15 }),
-    box(-0.5, 0.8, 0.05, 0.5, 1.8, 0.5, 'fabric', { color: [0.5, 0.4, 0.45], variation: 0.3, density: 0.4 }),
-  ],
-});
-const bed = (w, col) => ({
-  w, d: 2.1, tag: 'bed',
-  prims: [
-    box(-w / 2, 0, 0.05, w / 2, 0.3, 2.1, 'wood', { density: 0.2, color: [0.45, 0.32, 0.2] }),
-    box(-w / 2, 0, 0, w / 2, 0.9, 0.08, 'wood', { color: [0.45, 0.32, 0.2] }),
-    box(-w / 2 + 0.05, 0.3, 0.1, w / 2 - 0.05, 0.52, 2.05, 'foam', { color: [0.9, 0.9, 0.88] }),
-    box(-w / 2 + 0.05, 0.52, 0.6, w / 2 - 0.05, 0.6, 2.05, 'fabric', { color: col, density: 0.3 }),
-    box(-w / 2 + 0.15, 0.52, 0.12, w / 2 - 0.15, 0.64, 0.5, 'fabric', { color: [0.95, 0.95, 0.93], density: 0.3 }),
-  ],
-  body: [{ kind: 'bed', at: [0, 0, 1.06], o: { width: w, duvet: col } }],
-});
-const hospitalBed = () => ({
-  w: 1.0, d: 2.1, tag: 'bed',
-  prims: [
-    box(-0.5, 0.2, 0.05, 0.5, 0.5, 2.05, 'steel', { color: [0.85, 0.86, 0.88], density: 0.1 }),
-    box(-0.45, 0.5, 0.1, 0.45, 0.65, 2.0, 'foam', { color: [0.92, 0.94, 0.95] }),
-    box(-0.45, 0.65, 0.7, 0.45, 0.7, 2.0, 'fabric', { color: [0.75, 0.85, 0.9], density: 0.3 }),
-    ...[-0.45, 0.45].flatMap((x) => [0.1, 2.0].map((z) => box(x - 0.03, 0, z - 0.03, x + 0.03, 0.2, z + 0.03, 'steel'))),
-  ],
-  body: [{ kind: 'bed', at: [0, 0, 1.06], o: { width: 1.0, color: [0.85, 0.86, 0.88], duvet: [0.75, 0.85, 0.9] } }],
-});
-const nightstand = () => ({
-  w: 0.45, d: 0.4, tag: 'nightstand',
-  prims: [box(-0.22, 0, 0, 0.22, 0.5, 0.4, 'wood', { color: [0.5, 0.36, 0.24], density: 0.3 }), box(-0.06, 0.5, 0.1, 0.06, 0.75, 0.22, 'fabric', { color: [0.95, 0.9, 0.7] })],
-  body: [{ kind: 'nightstand', at: [0, 0, 0.21] }, { kind: 'tableLamp', at: [0, 0.5, 0.18], o: { color: [0.85, 0.8, 0.7] } }],
-});
-const desk = (w = 1.2, d = 0.6, office = false) => ({
-  w, d, tag: 'desk',
-  body: [{ kind: 'desk', at: [0, 0, d / 2], o: { width: w, depth: d, color: office ? [0.75, 0.72, 0.66] : [0.55, 0.4, 0.26] } }],
-  prims: [
-    box(-w / 2, 0.71, 0, w / 2, 0.75, d, 'wood', { color: office ? [0.75, 0.72, 0.66] : [0.55, 0.4, 0.26] }),
-    ...[-1, 1].map((s) => box(s * (w / 2 - 0.05) - 0.03, 0, 0.05, s * (w / 2 - 0.05) + 0.03, 0.71, d - 0.05, office ? 'steel' : 'wood', { color: [0.3, 0.3, 0.32] })),
-    ...(office
-      ? [box(-0.25, 0.75, 0.05, 0.25, 1.1, 0.1, 'plastic', { color: [0.08, 0.08, 0.09] }), box(0.3, 0.75, 0.2, 0.55, 0.85, 0.5, 'paper', { color: [0.95, 0.95, 0.92] })]
-      : [box(-0.4, 0.75, 0.1, -0.1, 0.8, 0.4, 'paper', { color: [0.95, 0.95, 0.9] })]),
-  ],
-});
-const counter = (w) => ({
-  w, d: 0.62, tag: 'counter',
-  prims: [box(-w / 2, 0, 0, w / 2, 0.86, 0.6, 'wood', { color: [0.82, 0.8, 0.76], density: 0.3 }), box(-w / 2, 0.86, 0, w / 2, 0.9, 0.62, 'stone', { color: [0.3, 0.3, 0.32] })],
-});
-const stove = () => ({
-  w: 0.6, d: 0.62, tag: 'stove',
-  prims: [box(-0.3, 0, 0, 0.3, 0.9, 0.6, 'steel', { color: [0.85, 0.85, 0.86], density: 0.15 }), box(-0.25, 0.9, 0.1, 0.25, 0.92, 0.55, 'steel', { color: [0.1, 0.1, 0.1] })],
-});
-const fridge = () => ({
-  w: 0.62, d: 0.66, tag: 'fridge',
-  prims: [box(-0.31, 0, 0, 0.31, 1.8, 0.64, 'steel', { color: [0.92, 0.92, 0.93], density: 0.1 }), box(-0.27, 0.1, 0.04, 0.27, 1.7, 0.58, 'plastic', { color: [0.95, 0.95, 0.95], density: 0.1 })],
-});
-const bath = () => ({
-  w: 1.7, d: 0.75, tag: 'bath',
-  prims: [box(-0.85, 0, 0, 0.85, 0.55, 0.75, 'ceramic', { color: [0.95, 0.95, 0.94] }), box(-0.75, 0.15, 0.08, 0.75, 0.56, 0.67, null, { mode: 'carve' })],
-});
-const shower = () => ({
-  w: 0.9, d: 0.9, tag: 'shower',
-  prims: [box(-0.45, 0, 0, 0.45, 0.08, 0.9, 'ceramic', { color: [0.95, 0.95, 0.94] }), box(-0.45, 0.08, 0.86, 0.45, 2.0, 0.9, 'glass', { density: 0.05 })],
-});
-const basin = () => ({
-  w: 0.55, d: 0.45, tag: 'basin',
-  prims: [box(-0.27, 0.7, 0, 0.27, 0.85, 0.45, 'ceramic', { color: [0.96, 0.96, 0.95] }), box(-0.06, 0, 0.05, 0.06, 0.7, 0.15, 'ceramic', { color: [0.96, 0.96, 0.95] }), box(-0.3, 1.1, 0, 0.3, 1.7, 0.03, 'glass', { color: [0.8, 0.85, 0.9], density: 0.05 })],
-});
-const toilet = () => ({
-  w: 0.42, d: 0.7, tag: 'toilet',
-  prims: [box(-0.2, 0, 0.2, 0.2, 0.42, 0.7, 'ceramic', { color: [0.97, 0.97, 0.96] }), box(-0.2, 0.42, 0, 0.2, 0.8, 0.18, 'ceramic', { color: [0.97, 0.97, 0.96] })],
-});
-const towel = () => ({ w: 0.6, d: 0.08, tag: 'towel', prims: [box(-0.3, 0.9, 0, 0.3, 1.5, 0.06, 'fabric', { color: [0.85, 0.9, 0.95], density: 0.3 })] });
-const shelf = (w, goods, col) => ({
-  w, d: 0.5, tag: 'shelf',
-  prims: [box(-w / 2, 0, 0, w / 2, 1.9, 0.5, 'steel', { color: [0.7, 0.7, 0.72], density: 0.08 }), box(-w / 2 + 0.03, 0.12, 0.04, w / 2 - 0.03, 1.8, 0.46, goods, { color: col, variation: 0.35, density: 0.5 })],
-});
-const lockers = (w) => ({ w, d: 0.5, tag: 'lockers', prims: [box(-w / 2, 0, 0, w / 2, 1.9, 0.5, 'steel', { color: [0.45, 0.5, 0.58], density: 0.08 }), box(-w / 2 + 0.05, 0.5, 0.05, w / 2 - 0.05, 1.7, 0.45, 'fabric', { color: [0.6, 0.3, 0.2], variation: 0.3, density: 0.3 })] });
-const blackboard = (w) => ({ w, d: 0.06, tag: 'blackboard', prims: [box(-w / 2, 0.9, 0, w / 2, 2.1, 0.05, 'wood', { color: [0.12, 0.2, 0.15] })] });
-const mailboxes = () => ({ w: 1.2, d: 0.3, tag: 'mailboxes', prims: [box(-0.6, 0.9, 0, 0.6, 1.6, 0.3, 'steel', { color: [0.55, 0.57, 0.6], density: 0.1 })] });
-const bench = (w = 1.4) => ({ w, d: 0.45, tag: 'bench', prims: [box(-w / 2, 0.42, 0, w / 2, 0.47, 0.45, 'wood', { color: [0.5, 0.35, 0.2] }), ...[-1, 1].map((s) => box(s * (w / 2 - 0.08) - 0.03, 0, 0.05, s * (w / 2 - 0.08) + 0.03, 0.42, 0.4, 'steel'))], seats: [{ p: [0, 0.48, 0.25], facing: [0, 0, 1] }] });
-const plant = () => ({ w: 0.5, d: 0.5, tag: 'plant', prims: [{ shape: 'cylinder', a: [0, 0, 0.25], b: [0, 0.4, 0.25], r: 0.18, material: 'ceramic', color: [0.6, 0.35, 0.25] }, { shape: 'sphere', c: [0, 0.85, 0.25], r: 0.3, material: 'leaves', color: [0.25, 0.45, 0.2], fill: 0.7 }], body: [{ kind: 'plant', at: [0, 0, 0.25] }] });
-const washer = () => ({ w: 0.6, d: 0.62, tag: 'washer', prims: [box(-0.3, 0, 0, 0.3, 0.85, 0.6, 'steel', { color: [0.94, 0.94, 0.95], density: 0.12 })] });
-const coatRack = () => ({ w: 0.9, d: 0.3, tag: 'coats', prims: [box(-0.45, 1.0, 0.02, 0.45, 1.7, 0.28, 'fabric', { color: [0.35, 0.3, 0.3], variation: 0.3, density: 0.3 }), box(-0.45, 0, 0, 0.45, 0.45, 0.3, 'wood', { color: [0.5, 0.4, 0.3] })] });
-const hoseRack = (w) => ({ w, d: 0.4, tag: 'hoses', prims: [box(-w / 2, 0, 0, w / 2, 1.8, 0.4, 'steel', { color: [0.6, 0.15, 0.12], density: 0.08 }), box(-w / 2 + 0.05, 0.4, 0.05, w / 2 - 0.05, 1.6, 0.35, 'rubber', { color: [0.75, 0.7, 0.6], density: 0.4 })] });
-const bunk = () => ({ w: 0.9, d: 2.0, tag: 'bed', prims: [box(-0.45, 0, 0, 0.45, 0.45, 2.0, 'concrete', { color: [0.6, 0.6, 0.6] }), box(-0.4, 0.45, 0.05, 0.4, 0.55, 1.95, 'foam', { color: [0.5, 0.55, 0.6] })] });
-
-const rugPiece = (sx, sz, col) => ({ w: sx, d: sz, tag: 'rug', prims: [box(-sx / 2, 0, 0, sx / 2, 0.02, sz, 'fabric', { color: col, density: 0.3 })] });
-const coffeeTable = () => ({ w: 1.0, d: 0.55, tag: 'coffeeTable', body: [{ kind: 'coffeeTable', at: [0, 0, 0.275] }], prims: [box(-0.5, 0.38, 0, 0.5, 0.42, 0.55, 'wood', { color: [0.4, 0.28, 0.18] }), ...[-0.44, 0.44].flatMap((x) => [0.05, 0.5].map((z) => box(x - 0.025, 0, z - 0.025, x + 0.025, 0.38, z + 0.025, 'wood')))] });
-const wardCurtain = () => ({ w: 0.05, d: 2.2, tag: 'curtain', prims: [box(-0.02, 0.2, 0, 0.02, 2.0, 2.2, 'fabric', { color: [0.6, 0.75, 0.8], density: 0.2 })] });
-const tablePiece = (w, d, col) => ({
-  w, d, tag: 'table',
-  body: [{ kind: 'diningTable', at: [0, 0, d / 2], o: { width: w, depth: d, color: col } }],
-  prims: [
-    box(-w / 2, 0.72, 0, w / 2, 0.76, d, 'wood', { color: col }),
-    ...[-1, 1].flatMap((sx) => [0.06, d - 0.06].map((z) => box(sx * (w / 2 - 0.06) - 0.03, 0, z - 0.03, sx * (w / 2 - 0.06) + 0.03, 0.72, z + 0.03, 'wood', { color: col }))),
-  ],
-});
 
 /** A chair of the chair model as a piece (turned to face +z, out from the wall). */
 function chairPiece(kind, w = 0.5) {
@@ -234,7 +101,7 @@ function chairPiece(kind, w = 0.5) {
 /* ---------------- the pieces by name: what a room's furniture is as data ---------------- */
 
 /** The pieces a room's furniture is made of, by name (a placement's `make`: [name, …its arguments]). */
-const PIECES = { sofa, bookshelf, tv, lamp, armchair, wardrobe, bed, hospitalBed, nightstand, desk, counter, stove, fridge, bath, shower, basin, toilet, towel, shelf, lockers, blackboard, mailboxes, bench, plant, washer, coatRack, hoseRack, bunk, chairPiece, rugPiece, coffeeTable, wardCurtain, tablePiece };
+const PIECES = { ...Object.fromEntries(ROOM_PIECES.map((n) => [n, (...args) => roomPiece(n, args)])), armchair, chairPiece };
 const r4 = (v) => (typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : Array.isArray(v) ? v.map(r4) : v);
 /** A piece by its name and its arguments (its numbers to 0.1 mm: what a file keeps is what was placed). */
 function mk(name, ...args) {

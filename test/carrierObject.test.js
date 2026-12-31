@@ -4,10 +4,12 @@ import { SCENARIOS, cloneScene, placeBoxes } from './scenes.js';
 import { buildScene } from '../src/models/voxelizer.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { MODELS, defaultParams } from '../src/models/index.js';
-import { carrierObject } from '../src/models/carrier.js';
 import { flattenObjects, resolveTree, childRecord, toLocal, poseOf, liftPlaces, uniquifyPlaces, placeKeys, matrixToEuler, rotationMatrix, isPlace } from '../src/models/composite.js';
 
 const near = (a, b, e = 1e-6) => Math.abs(a - b) < e;
+
+/** A carrier object at x, z of a world (its params over the defaults', its objects its model file's children: library/models/carrier.json, FEAT-487). */
+const carrierObject = ({ x, z, rotation = 0, params = {} } = {}) => ({ type: 'carrier', params: { hatchTo: 'below', ...params }, x, z, rotation, children: MODELS.carrier.children(params) });
 
 // the carrier's deck as it was written before it was one object: the same objects, flat
 const OLD_DECK = [

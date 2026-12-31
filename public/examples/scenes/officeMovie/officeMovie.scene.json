@@ -2555,6 +2555,60 @@
   },
   "film": {
    "hooks": "office",
+   "sound": {
+    "ambience": {
+     "motorway": {
+      "beds": {
+       "rain": 1,
+       "wind": 0.6,
+       "storm": 0.35
+      },
+      "every": {}
+     },
+     "arrival": {
+      "beds": {
+       "rain": 0.9,
+       "wind": 0.4
+      },
+      "every": {}
+     },
+     "heliCall": {
+      "beds": {
+       "rain": 0.8,
+       "wind": 0.4
+      },
+      "every": {}
+     },
+     "roof": {
+      "beds": {
+       "rain": 0.9,
+       "wind": 0.7
+      },
+      "every": {}
+     },
+     "upstairs": {
+      "beds": {
+       "rain": 0.25,
+       "harbour": 0.3
+      },
+      "every": {}
+     },
+     "carPark": {
+      "beds": {
+       "rain": 0.9,
+       "wind": 0.4
+      },
+      "every": {}
+     },
+     "lab": {
+      "beds": {
+       "harbour": 0.4,
+       "rain": 0.15
+      },
+      "every": {}
+     }
+    }
+   },
    "cast": {},
    "look": {
     "letterbox": "2.39:1",

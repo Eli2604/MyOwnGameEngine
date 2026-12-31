@@ -3,7 +3,7 @@
  * in (the Rig's weather, rig/weatherPanel.js rigWeather / setRigWeather: what its "In the Rig's weather" clip sways
  * it by), and its parts' forces (objects/motionMap.js: each mapped part's wind response, stiffness, damping and
  * mass) changed live on the figure (render/riggedObject.js setMappedPart) and kept on its entry's motion map
- * (setMotionPartPhys, saved in the library a moment later: editor/modelStore.js).
+ * (setMotionPartPhys, saved in the library a moment later: objects/modelStore.js).
  *
  *   mappedSection(F, { save }) → an element (save(id, fields): the entry's motion fields kept; else the library's store)
  */
@@ -14,7 +14,7 @@ import { rigWeather, setRigWeather } from './weatherPanel.js';
 
 /** The library entry's motion fields kept (its store; the entry registered again: the world reads it). */
 async function keepFields(id, fields) {
-  const { modelStore } = await import('../editor/modelStore.js');
+  const { modelStore } = await import('../objects/modelStore.js');
   const { normalizeEntry } = await import('../objects/modelLibrary.js');
   const S = modelStore();
   const E = await S.get(id);

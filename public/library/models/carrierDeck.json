@@ -1,0 +1,99 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "carrierDeck",
+ "label": "Carrier flight deck",
+ "about": "The flight deck of a Nimitz-class carrier (210 × 48 m, its deck 11 m over the keel): its file, public/library/objects/ships/ships/carrier-deck (git e0001b44:scripts/makeCarrierFile.mjs); its helicopter spots and where its hatch and boat ladder go its parameters. Its shape, its drawn detail (render/props.js: mast, radars, catapults, wires, nets, number, hull, the spots), the deck's painted marks, its sea (a Nimitz-class carrier displaces ~100 000 t on a ~20 000 m² waterplane: a flooded compartment hardly moves it), spawn and fire are its file's drawing point `deck`, laid by the spots' count (FEAT-487, WP-AUDITPORT1: from models/carrier.js).",
+ "shape": {
+  "kind": "entry",
+  "id": "ships/ships/carrier-deck",
+  "ctx": {
+   "helipads": "=clamp(round($helipads),0,6)"
+  },
+  "note": "Its file laid by the spots' count (its spots' and their marks' `when`); its points read with the same context."
+ },
+ "params": {
+  "helipads": {
+   "value": 3,
+   "min": 0,
+   "max": 6,
+   "step": 1,
+   "label": "Helicopter spots"
+  },
+  "boatTo": {
+   "value": "",
+   "label": "Zone the boat at the stern goes to (empty: none)"
+  },
+  "boatLabel": {
+   "value": "Boat ladder: to the islet",
+   "label": "What the boat at the stern is (its hint)"
+  },
+  "hatchTo": {
+   "value": "below",
+   "label": "Place the hatch by the island leads down to (empty: none)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "P": {
+    "@filePoint": "drawing",
+    "name": "deck",
+    "else": null
+   }
+  },
+  "emit": [
+   {
+    "into": "props",
+    "value": {
+     "@shown": "$P.props"
+    }
+   },
+   {
+    "into": "sea",
+    "value": "$P.sea"
+   },
+   {
+    "into": "spawn",
+    "value": "$P.spawn"
+   },
+   {
+    "into": "portals",
+    "value": [
+     {
+      "@if": {
+       "truthy": "$hatchTo"
+      },
+      "then": {
+       "p": "$P.hatch.p",
+       "r": "$P.hatch.r",
+       "to": "$hatchTo",
+       "label": "$P.hatch.label",
+       "arrive": "$P.hatch.arrive"
+      }
+     },
+     {
+      "@if": {
+       "truthy": "$boatTo"
+      },
+      "then": {
+       "p": "$P.boat.p",
+       "r": "$P.boat.r",
+       "to": "$boatTo",
+       "label": {
+        "@or": [
+         "$boatLabel"
+        ],
+        "else": "Boat ladder"
+       },
+       "arrive": "$P.boat.arrive"
+      }
+     }
+    ]
+   },
+   {
+    "into": "ignite",
+    "value": "$P.ignite"
+   }
+  ]
+ }
+}

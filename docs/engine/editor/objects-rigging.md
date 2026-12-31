@@ -148,7 +148,7 @@ reader load skinned and moving (the Khronos glTF validator: no errors, no warnin
   and the scene's `extras.fireSim` (`format: 'fireSim.riggedObject'`, v1): name, tags, kind, weight, wind, collision,
   the rig in the file's frame and where it came from (forward, yaw, scale), its parts, keyed clips, moves, fps.
 
-**Imported again** (⤒ 3D files…, `editor/modelStore.js` `importFiles` → `riggedImport`): its rig (in the file's
+**Imported again** (⤒ 3D files…, `objects/modelStore.js` `importFiles` → `riggedImport`): its rig (in the file's
 frame: no turn, no scale; its transform as the file is, pivot at the origin), its parts' materials, physics and wind,
 its kind, and its keyed moves saved for the new entry; its skinned mesh read as a plain one in its rest pose
 (`models/meshTools.js` `unskin`: the world skins it again from its rig). A still object is refused.
