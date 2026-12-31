@@ -888,7 +888,7 @@
    "movie": true,
    "summary": "The game’s opening as a movie, played with the engine’s own systems: a fine evening at the docks, a man of the town asks the captain for a passage and goes aboard with the other passengers; she…",
    "showcase": "intro",
-   "bytes": 263351
+   "bytes": 264006
   },
   {
    "id": "officeMovie",
@@ -906,7 +906,7 @@
    "movie": true,
    "summary": "The second showcase film, played with the engine’s own systems: a van with soldiers drives along a motorway in mist and rain, its wipers going; it comes to an office building at dusk and the team…",
    "showcase": "officeMovie",
-   "bytes": 132129
+   "bytes": 132952
   },
   {
    "id": "spellHall",
@@ -2032,6 +2032,22 @@
    },
    "summary": "Detail baked into the lighter rungs (FEAT-464): a brick wall, a city building and the worn crate, each at 4, 18, 60 metres from the camera, down a meadow. Up close the brick is layered (parallax,…",
    "bytes": 4406
+  },
+  {
+   "id": "parkCity",
+   "title": "Park city",
+   "category": "Other examples",
+   "thumbnail": "parkCity/thumbnail.svg",
+   "scene": "parkCity.scene.json",
+   "scenes": [
+    "parkCity.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "places": 174,
+   "summary": "A city of 480 × 480 m made by the city generator (FEAT-479, WP-PARKS2): streets, blocks and buildings with their insides, its residents and cars, and three parks by their size from their layout…",
+   "bytes": 2196972
   },
   {
    "id": "teaGarden",

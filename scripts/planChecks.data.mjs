@@ -1066,6 +1066,9 @@ export const CHECKS = {
     { wp: 'WP-FIT3', title: 'Sleeves, sandals and kit on the body', link: '/?mode=edit',
       steps: ['👥 Groups › the sniper team and the fire team: round the sniper, the rifleman and a foot soldier close up: the smock\'s sleeves follow the bent forearm to the wrist, no forearm skin through them.', 'The pike square: the pikeman\'s calves bare above his sandals, the sandals\' tops not folded, no calf through them.', 'The knife\'s leg strap round the right thigh lies on the trousers (not in the thigh); the rifleman\'s rope coil across his chest lies on him; the legionary\'s lorica and the pikeman\'s linothorax not into the body.', 'Expect still: a strand of hair or the beard into the collar or shoulders.'],
       answer: 'Where does the body still show through, or the kit go in?', state: 'waiting' },
+    { wp: 'WP-FIT5', title: 'Long hair and a beard on the collar; the kit on a bare body', link: '/human.html?outfit=gentleman&hair=long&beard=full&head=ict&dist=1.2&yaw=180',
+      steps: ['As linked (from behind), then &yaw=90 (the side) and &outfit=seaman, &outfit=pirate: the long hair falls over the collar and down the back of the shirt and waistcoat, lying on the cloth, none of it going into the collar or through the shoulders.', 'From the front (&yaw=0): the full beard hangs over the shirt and the kerchief, not into them.', '👥 Groups › the fire team, the sniper team, the pike square: the officer, the rifleman and the pikeman close up: no neck skin through the collar\'s back (expect still: the pikeman\'s a little), no kit in them.'],
+      answer: 'Does the hair lie on the clothes, or go into them anywhere?', state: 'waiting' },
   ],
   'FEAT-262': [
     { wp: 'WP-FIT', title: 'The arena\'s fighters at every rung', link: '/?scenario=arena',
@@ -4283,5 +4286,27 @@ export const CHECKS = {
         'Open `/?project=railwayLine`: the fences either side of the line stand on the ground (none floating, none buried), gaps at the lane and the river.',
         'Open `/?scenario=region`: the region as before.'],
       answer: 'Does the Port city look as before, near and far?', state: 'waiting' },
+
+    { wp: 'WP-PARKS2', title: 'The parks\' shrubs and flower beds drawn as themselves (no magenta and black cubes); the Park city\'s great park from a link', link: '/?scenario=parkCity&place=park-large&time=11:00&quality=high',
+      steps: ['Open `/?scenario=portCity&place=park0&time=11:00&quality=high` in a private window (no library kept): the shrubs along the park\'s edge and the flower beds by the crossing are green bushes and flowers from the start, no magenta and black checkered blocks anywhere in the city.',
+        'Open the link: the Park city (480 m, its buildings made as it opens: a few seconds), over its large park: the running track, the lake, the square with the kiosk and the parasols, the pitch, the tennis court, the playground, the shrubs and flower beds all drawn as themselves.',
+        'Open `&place=park-medium` and `&place=park-small` too, and the large park at night (`&time=22:00`).'],
+      answer: 'Are the shrubs and flower beds right in both cities, and is the Park city\'s great park a good place for the fly-through?', state: 'waiting' },
+  ],
+  // ---- the page scenes as files (WP-PAGESCENES, round 463)
+  'FEAT-492': [
+    { wp: 'WP-PAGESCENES', title: 'The creature lab\'s two stages from their files look as before', link: '/creatures.html?show=ape',
+      steps: ['Open the link: a silverback gorilla standing on a dark olive ground under a pale blue sky fading into fog, seen from the front at chest height; no error on the page.',
+        'Open `/creatures.html?show=monkey&n=3`: three macaques sitting in a row; `&species=capuchin&anim=walk` changes them.',
+        'Open `/creatures.html?show=fish` and `/creatures.html?show=fish&hunt=1`: a school of sardines in blue-green murk over sand; with hunt a shark circles and the school packs into a ball.'],
+      answer: 'Do the ape, monkey and fish views look as they did before (the same ground, sky, fog, sand and framing)?', state: 'waiting' },
+    { wp: 'WP-PAGESCENES', title: 'The clouds page and the human lab from their files look as before', link: '/test/pages/clouds.html?time=12&clouds=0.45&quality=high',
+      steps: ['Open the link: the sky with clouds over a green plain, grey blocks spiralling out, the clouds\' shadows on the ground.',
+        'Open `/human.html`: the sailor\'s head close up on the dark grey background, framed and lit as before.'],
+      answer: 'Do both look as before?', state: 'waiting' },
+    { wp: 'WP-PAGESCENES', title: 'The intro and the office raid sound as before (their sounds now their films\' data)', link: '/?scenario=intro',
+      steps: ['Play the intro with sound on: the harbour with gulls, creaks and ropes at the dock; the sea and wind sailing out; storm, rain and thunder at night; the surf in the morning.',
+        'Play `/?scenario=officeMovie`: rain on the motorway and the car park, the building\'s hum upstairs and in the lab, shots and blasts as they happen.'],
+      answer: 'Do both films sound as they did before?', state: 'waiting' },
   ],
 };

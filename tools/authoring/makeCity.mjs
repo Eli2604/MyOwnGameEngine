@@ -18,6 +18,15 @@
  *                                           baked (src/world/gen/city/cityBake.js, FEAT-269): its ground a terrain with
  *                                           its streets and railway as routes, its blocks as areas
  *
+ *   node tools/authoring/makeCity.mjs parkcity      the Park city (WP-PARKS2, FEAT-479: src/files/rules/parkCity.json), an example city of
+ *                                           480 m with a large, a medium and a small park: the generator run once and baked as
+ *                                           the Port city's, public/examples/scenes/parkCity/ written (its scene, project,
+ *                                           thumbnail, its line in the scenes' index). Its building files are not written:
+ *                                           made in memory here (cityBuildingFileFor) and by the page as it opens (59 sets
+ *                                           the library has not got: written they were 382 files, 9.3 MB, the city meshes
+ *                                           over test/cityFiles.test.js's budget). Not one of CITY_SCENES or BAKED_SCENES
+ *                                           (`buildings` would write its files): made again by this command only
+ *
  *   node tools/authoring/makeCity.mjs compact       the city's building files on the disk made small as `buildings` writes them
  *                                           (FEAT-220, objects/glbCompact.js: no normals, the same points one, 16-bit
  *                                           indices; their triangles read back the same), their entries' sizes with them
@@ -25,15 +34,17 @@
  * The sets: the library's three (the baked examples' and the tests': a shop, a terraced house, a block of flats) and
  * every city building of the scenes' files (the Port city's).
  */
-import { readFile, readdir, rm, writeFile, rename } from 'node:fs/promises';
+import { readFile, readdir, rm, writeFile, rename, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { makeCityBuildingFiles, cityBuildingFileId, cityFabric, CITY_PARTS } from '../../src/world/gen/city/cityBuildingDesign.js';
+import { makeCityBuildingFiles, cityBuildingFileId, cityFabric, CITY_PARTS, cityBuildingFileFor } from '../../src/world/gen/city/cityBuildingDesign.js';
 import { cityBuildingsOf } from '../../src/models/cityBuilding.js';
 import { bakeCity } from '../../src/world/gen/city/cityMake.js';
 import { isBakedCity } from '../../src/world/gen/city/cityBake.js';
 import { writeObject, readIndex, LIBRARY_DIR } from '../../scripts/devObjects.mjs';
 import { compactGlb } from '../../src/objects/glbCompact.js';
+import { cityPlace } from '../../src/world/gen/city/cityPlace.js';
+import PARK_CITY from '../../src/files/rules/parkCity.json' with { type: 'json' };
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url)).replace(/[\\/]$/, '');
 /** The scenes whose files hold city buildings (the region's three cities, FEAT-272: tools/authoring/makeRegion.mjs). */
@@ -221,10 +232,63 @@ async function writeScenes() {
   }
 }
 
+/**
+ * The Park city (WP-PARKS2, FEAT-479; for the fly-through, FEAT-478): its design (src/files/rules/parkCity.json) made a scene.
+ * Its building files the library has not got made in memory first (not written: the page makes them as it opens, as it
+ * does an editor's city's; models/cityBuilding.js loadCityFiles), then its city baked (cityMake.js bakeCity: its layout with its parks, its streets a terrain's routes, its buildings with their
+ * insides, the parks' library objects), and public/examples/scenes/parkCity/ written: its scene, its project, its
+ * thumbnail, its line in the scenes' index (its size and places as scripts/scenes.mjs export writes them).
+ */
+async function writeParkCity(C = PARK_CITY) {
+  const t0 = Date.now();
+  const S = C.size;
+  const streets = { seed: C.seed, width: S, depth: S };
+  const zd = {
+    name: C.name, label: C.label, world: { size: [S, C.height, S], h: C.h, ground: C.ground }, view: { ...C.view },
+    city: { seed: C.seed, residents: C.residents, cars: C.cars, buses: { ...C.buses }, insides: C.insides },
+    objects: [{ type: 'cityStreets', params: streets, x: S / 2, z: S / 2 }],
+  };
+  // (its buildings' files first: the generator's plan of each, as cityOfZone lays it out; the library's kept)
+  const built = cityPlace({ seed: C.seed, size: [S, S], h: C.h, keyPrefix: C.insides, interiors: false });
+  const sets = new Map();
+  for (const p of cityBuildingsOf(built.objects)) {
+    const id = cityBuildingFileId(p);
+    if (!sets.has(id)) sets.set(id, cityFabric(p));
+  }
+  const have = new Set((await readIndex(ROOT)).items.map((x) => x.id));
+  const fresh = [...sets.keys()].filter((id) => !have.has(id));
+  for (const p of cityBuildingsOf(built.objects)) await cityBuildingFileFor(p);
+  const { zone } = bakeCity(zd, C.zone);
+  const L = zone.city.layout;
+  const scene = { name: C.name, description: C.description, weather: { ...C.weather }, timeScale: 1, walkKit: 'civilian', startZone: C.zone, zones: { [C.zone]: zone } };
+  const F = { format: 'fireSim.scene', version: 1, id: C.key, name: C.name, description: C.description, start: { as: 'environment' }, scene };
+  const dir = join(ROOT, 'public', 'examples', 'scenes', C.key);
+  await mkdir(dir, { recursive: true });
+  const P = await import('../../src/files/project.js');
+  const { liftPlaces } = await import('../../src/models/composite.js');
+  const crlf = (o) => JSON.stringify(o, null, 1).replace(/\n/g, '\r\n') + '\r\n';
+  const project = { format: 'fireSim.project', version: 1, id: C.key, title: C.name, description: C.description, category: C.category, start: { scene: `${C.key}.scene.json`, as: 'environment' }, scenes: [`${C.key}.scene.json`], thumbnail: 'thumbnail.svg' };
+  await writeFile(join(dir, 'project.json'), crlf(project));
+  await writeFile(join(dir, 'thumbnail.svg'), P.sceneThumbnail(scene));
+  // (its line in the scenes' index, as scripts/scenes.mjs export writes it: its places as it opens, its summary)
+  const places = Object.keys(liftPlaces(JSON.parse(JSON.stringify(scene))).zones).length;
+  const D = C.description;
+  const entry = { id: C.key, title: C.name, category: C.category, thumbnail: `${C.key}/thumbnail.svg`, scene: `${C.key}.scene.json`, scenes: [`${C.key}.scene.json`], start: { as: 'environment' }, places, summary: D.length > 200 ? D.slice(0, D.lastIndexOf(' ', 197)) + '…' : D, bytes: 0 };
+  const ip = join(ROOT, 'public', 'examples', 'scenes', 'index.json');
+  const I = JSON.parse(await readFile(ip, 'utf8'));
+  const at = I.projects.findIndex((e) => e.id === C.key);
+  if (at >= 0) I.projects[at] = entry;
+  else I.projects.splice(I.projects.findLastIndex((e) => e.category === C.category) + 1, 0, entry);
+  await writeFile(ip, crlf(I));
+  await writeSceneFile(C.key, F);
+  console.log(`${C.key}: ${L.buildings.length} buildings, parks ${L.parks.map((p) => `${p.id} ${p.size}`).join(', ')}; ${places} places; building files: ${sets.size} sets, ${fresh.length} of them made by the page as it opens; its scene ${(Buffer.byteLength(JSON.stringify(F)) / 1048576).toFixed(2)} MB; ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+}
+
 // (run as a script; imported (makeRegion.mjs: writeSets), nothing runs)
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const what = process.argv.slice(2);
   if (what.includes('compact')) await compactBuildings();
+  if (what.includes('parkcity')) await writeParkCity();
   if (!what.length || what.includes('buildings')) await writeBuildings();
   if (!what.length || what.includes('scene')) await writeScenes();
 }

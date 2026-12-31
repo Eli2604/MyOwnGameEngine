@@ -26,6 +26,18 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   - The baldric holds no sword of its own: a scabbard hangs at his left hip only when his kit carries a blade.
   - The seat's back panels are kept apart in the drape and the fit; the close rung's live cloth starts from that and is
     not held apart while it moves.
+- **Hair on the collar, kit with no garments** (FEAT-257, WP-FIT5; [hair on his clothes](people/clothes-and-kit.md#his-hair-on-his-clothes-his-kit-with-no-garments-wp-fit5)):
+  - The hair is laid on his garments where they are in the pose he had when it was fitted (in its bind pose through its
+    skin); as he moves far from it (arms raised, head bowed) a strand can go back into the cloth, and the close rung's
+    live cloth moving over it is not followed. A handful of vertices a figure stay in (where a strand meets two layers'
+    edges at once): at most 0.06 % of the long hair's, to 3.4 cm.
+  - The shells on his scalp, face and neck are not fitted: a full beard's shells on his neck lie under his collar (2 % of
+    them more than 1 cm in it), hidden by it.
+  - A fit costs 90-270 ms (node) the first time a long-haired figure in garments is near (again when his garments or
+    his hair change), not spread over frames.
+  - The pikeman's neck under his collar's back (9 vertices, to 1.3 cm, his small build's neck outside his ICT one there)
+    and the sniper's elbow in the smock's sleeve (15, to 0.6 cm) still come through as he stands.
+  - Jewellery is not kit: a neck pendant skinned to him under a painted uniform's collar lies in it.
 - **Marks on the face** (FEAT-476, WP-FACEMARKS; [marks on the face](people/weather-and-harm.md#marks-on-the-face)):
   - No move is an elbow or a head butt yet: the rules' `elbow` and `headButt` spots are used by a move named with them
     (none in ai/melee.js, ai/closeCombat.js or ai/martialArts.js today).
@@ -1046,10 +1058,15 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## Parks in the made city (FEAT-479)
 
-- **No example scene has a city's great park yet**: the example cities (the Port city, Eastgate, Saltmere) are small
-  towns of 300 m with one small park each; a city of several parks (400 m and more) is made by placing a City streets
-  object and baking it in the editor (its buildings' files made in memory the first time), or by a new scene of
-  tools/authoring/makeCity.mjs (its buildings' files then written into the library). (WP-PARKS1)
+- **The Park city's buildings are made as it opens**: its 59 building sets the library has not got are not written
+  (written they were 382 files, 9.3 MB, nearly doubling the city building files and their meshes past
+  test/cityFiles.test.js's budget), so the page makes them in memory before its first build (models/cityBuilding.js
+  loadCityFiles; a few seconds more to open, again in the worker that builds it ahead). Written by `node
+  tools/authoring/makeCity.mjs buildings` only if it is made one of CITY_SCENES. (WP-PARKS2)
+- **A library object stands as the missing sign while its entry is not known**: the page now reads the entries a scene
+  names before it builds it (objects/sceneEntries.js), but one placed later from a browser's own library that has
+  not read them (an object only in another browser) still stands as the magenta and black cube until it is in the
+  library. (WP-PARKS2)
 - **The parks' detail is the ground's metre**: the walks, the track, the pond and the pitches are painted on the city's
   terrain at its 1 m cell, so a curve or an ellipse is stepped and a pitch has no white lines; the pond is a metre down,
   filled as the terrain's water fills. (WP-PARKS1)
@@ -1180,6 +1197,27 @@ creatures' zones have their own lines under [People](#people).
   over the metre (0.13 % of points off the grid more than 10 cm out, the most 16 m at the quay's wall). The archipelago
   draws it as a polar mesh whose rings are metres apart there, and the places stand on their own terrains and the
   patches over them (coastBake.js `coastLandPatches`), so it is not seen. (WP-AUDITPORT3)
+
+## The page stages (FEAT-492, WP-PAGESCENES)
+
+- **A page stage is not an example scene**: creatures.html's and the clouds page's stages are files of their own
+  (public/library/stages/*.stage.json, format `fireSim.pageStage`), not projects in public/examples/scenes/: an example
+  there is listed in the editor's Open dialog and the showcase, and opening a page scene switches the editor to a mode
+  of its own (rig, camp) that these labs do not have. Their `sim` part is a scene file's world, weather and objects.
+  (WP-PAGESCENES)
+- **The stages' planes and blocks are a colour and a roughness, not a library material**: a library material
+  (render/materials.js `mat`) carries the world's weather patch, which would change the labs' look; render/pageStage.js
+  makes a plain surface from the file's numbers, as the pages did. (WP-PAGESCENES)
+- **The clouds page's light still follows render/view.js applySky in its own copy**: the sun's and hemisphere's colours
+  and strengths at full are the file's; how the hour, the storm and the moon scale them each frame is the page's copy
+  of view.js's formula (one function shared by both needs view.js split first). (WP-PAGESCENES)
+- **The films' event sounds are code**: which one-shot an event of the filmed world makes (audio/introSound.js
+  `introEventSound`, `officeEventSound`: a cannon a gun, a kraken's surfacing a roar, a shot a crack) is a switch on
+  the event's type, kind and name, kept beside the synthesiser; the beds and one-shots of each beat are the films'
+  data. (WP-PAGESCENES)
+- **The camp page's desk, chair and sandbags are still boxes in code** (editor/camp/stage.js, with hand-made
+  materials): left while WP-AUDITPORT2 changes that file; to library objects or the camp's layout after it merges.
+  (WP-PAGESCENES)
 
 ## Corn field (FEAT-473)
 
