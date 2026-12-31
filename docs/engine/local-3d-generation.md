@@ -953,6 +953,43 @@ Checked by `test/scriptRun2.test.js` (the halter's cut and reading, strappy sand
 the pigment fit, the torso fit, calm hands and the tight cloth's wrinkles), `test/gownPicture.test.js` and
 `test/handSculpt.test.js` (a flesh bake's hands shaped as the sculpt's).
 
+### The woman's photo, third round: her arms, a whole bodice, calm hands, the hairline, soft waves, sandals (WP-SCRIPTRUN3)
+
+The third pass on the user's photo (2026-12-31, round 504), from the lead's look at WP-SCRIPTRUN2's run. The photo and every
+run stay on this machine (`runs/scriptrun3/`); the tests use the gown pictures drawn by code and made-up numbers.
+
+- **Her arms.** Two causes: the made body was the average man's muscle under her (the picture's woman had no woman's
+  layers), and nothing read her arms. A woman's made body now takes her sex's layers (`pictureSubject.js personOver`,
+  `bodyDesign.js sexBody`), her muscles' definition soft at rest (`bodySculpt.json sexes.female.def`, × in `setMuscle`).
+  Her bare arms' widths are read on the skin class across each arm at the upper arm's and the wrist's places
+  (`pictureSubject.js armWidths`, `pictureSubject.json person.arms`), and the body fitted to them: the bones' widths by
+  `sim/measure.js solveSizing` (upper arm, wrist; each girth over π), then, the bones at their least, her arms' fat and
+  muscles slimmed (`fitArms`, never under `vMin`; the forearm never wider than the upper arm, `foreMax`; the wrist read at
+  most `wristMax` of the upper arm). The shape step checks her arms within 1.5 cm of the picture's widths
+  (`personFromPicture.mjs armFit`).
+- **The bodice over her bust.** The cloth's 2.5 cm triangles cut across her curved bust between their vertices, and the skin
+  is not cut away there (her garments do not cover all round above the band): each still triangle of a styled garment is
+  now sampled between its corners and pushed out of her skin (`clothDrape.js chordOut`, `garments.json gown.chord`).
+- **Her hands.** In a long gown her calm rest and walk hold the hands nearer her sides (`rig.js gownIdle`, `gownWalk`,
+  `CALM_HANDS.near`; the plain calm rest keeps x 0.36, the pirate's sleeves clear of his baldric), half of the hand's twist
+  about the forearm turned in the forearm (`lTw` / `rTw`: the wrist's skin was wrung into a lump) and the wrist left a little
+  bent (`CALM_HANDS.align`). The fingers keep the relaxed curl (`handPoseOf`).
+- **The hairline.** The scalp's shells, the short cards and strands under long hair and the cap took the long hair's tip
+  colour (the sun-lightened blonde end) over their 1-3 cm: a frosted pale band round her face. A short hair now ends as far
+  towards that tip as it is long of the region's hair (`hairBuild.js tipAtLength`; the shells, `hairCards.js` cap and short
+  cards, `scalpStrands.js`).
+- **Soft waves.** A loose wavy style's locks are waved along their length as wholes (`hairStyles.json softWave`,
+  `hairStrands.js`: the guides, so the cards and strands follow them), a long wave that shows in the silhouette; slow enough
+  (0.3 m) for the guides' 16 points to draw it smooth, not as a zigzag; the curly corkscrew and straight styles unchanged.
+- **Sandals.** The strappy sandal's shell lies on her skin (`gown.heels.straps.off`), a thin sole under the foot (`soleOff`,
+  `soleDown`), straps over the toes and the instep and a strap round the ankle (`bands`), a back stay and the heel post; her
+  foot's skin is no longer cut under it (`clothDrape.js coverOfDrapes`: only a closed shoe hides it), so it shows between
+  the straps.
+
+Checked by `test/scriptRun3.test.js` (the arm widths read and fitted, a woman's soft definition, no skin through the bodice,
+the sandal's sole and skin, the hair's tip by length, the soft wave's rules, the gown's calm hands and the wrist's twist);
+`test/scriptRun2.test.js`'s strappy sandal now compared by its surface (under half the closed shoe's), not its triangles.
+
 ## Left
 
 - **Rigging a generated model** (FEAT-4's second half): a person is rigged ([FEAT-166](../plans/PLAN.md#feat-166), and

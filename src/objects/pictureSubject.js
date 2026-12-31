@@ -47,6 +47,7 @@ import { stepOf, check, boundsOf } from './pictureSteps.js';
 import { SEG_CLASS, classIn, classColour, hairPixels } from './photoSegment.js';
 import { solveSizing } from '../sim/measure.js';
 import { normalizeBody } from '../sim/body.js';
+import { sexBody } from '../sim/bodyDesign.js';
 
 export const SUBJECT_RULES = RULES;
 export const SUBJECT_KINDS = ['person', 'animal', 'object'];
@@ -623,6 +624,8 @@ export function shapePerson(pose, px, o = {}, R = RULES) {
   // (FEAT-495, WP-SCRIPTRUN2: with the picture's classes, her skin's lit pixels, body and face: PR.skinSeen)
   // (FEAT-495, WP-SCRIPTRUN2: her torso's widths from the front on her clothes' class: the script fits the made body to them)
   const torso = px ? torsoWidths(px, P, m.heightPx, height, R) : null;
+  // (FEAT-495, WP-SCRIPTRUN3: her bare arms' widths from the front on her skin's class: the script fits the made arms to them)
+  const arms = px ? armWidths(px, P, m.heightPx, height, R) : null;
   const skinSeen = px?.seg && PR.skinSeen ? classColour(px, px.seg, [SEG_CLASS.bodySkin, SEG_CLASS.faceSkin], null, PR.skinSeen) : null;
   const looks = { skin: skinSeen ? skinTone(skinSeen, R) : faceColour ? skinTone(faceColour, R) : 'medium' };
   // the hair: the top of the head
@@ -666,7 +669,7 @@ export function shapePerson(pose, px, o = {}, R = RULES) {
     looks,
     faceColour,
     skinSeen,
-    numbers: { height, ...(torso ? { torso } : {}), ...(skinSeen ? { skinSeen: hex(skinSeen), skin: looks.skin } : {}), stature: r3(stature(body)), build: r3(build), fromPicture: r3(fromPicture), fromGuide: fromGuide == null ? null : r3(fromGuide), clamped, measures: m, ...(hairRead ? { hair: hairRead.numbers } : {}) },
+    numbers: { height, ...(torso ? { torso } : {}), ...(arms ? { arms } : {}), ...(skinSeen ? { skinSeen: hex(skinSeen), skin: looks.skin } : {}), stature: r3(stature(body)), build: r3(build), fromPicture: r3(fromPicture), fromGuide: fromGuide == null ? null : r3(fromGuide), clamped, measures: m, ...(hairRead ? { hair: hairRead.numbers } : {}) },
   };
 }
 
@@ -1379,6 +1382,107 @@ export function torsoWidths(px, P, heightPx, height, R = RULES) {
   return Object.values(out).some((v) => v == null) ? null : out;
 }
 
+/**
+ * Her arms' widths from the front (FEAT-495, WP-SCRIPTRUN3; pictureSubject.json person.arms): across each bare arm, square to
+ * its bone in the picture, the run of her skin's class (bodySkin) through it, at upperArm of the way from the shoulder to the
+ * elbow and at wrist of the way from the elbow to the wrist (sim/measure.js's upperArm and wrist girths' places); a gap of at
+ * most gapPx pixels of another class bridged, a run under minPx or one touching the picture's edge not read; the two arms'
+ * mean (one arm alone when the other is not read), over her height in pixels × her height. → { upperArm, wrist } (m) or null
+ * (no classes, sleeves, or neither arm read at one of the places).
+ */
+export function armWidths(px, P, heightPx, height, R = RULES) {
+  const A = R.person.arms, seg = segOf(px);
+  if (!A || !seg || !(heightPx > 0)) return null;
+  const perM = heightPx / height, skin = SEG_CLASS.bodySkin;
+  const isSkin = (x, y) => {
+    const X = Math.round(x), Y = Math.round(y);
+    return X >= 0 && Y >= 0 && X < px.w && Y < px.h && seg.cls[Y * px.w + X] === skin;
+  };
+  // (the run through c across the bone a → b: out each way while skin, a gap of gapPx bridged; the centre the nearest skin
+  // pixel within searchPx along the line across, the landmark a few pixels off the arm's middle)
+  const runAt = (a, b, t) => {
+    if (!a || !b) return 0;
+    const c = lerp2(a, b, t), L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (!(L > 0)) return 0;
+    const n = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L];
+    let s0 = null;
+    for (let k = 0; k <= A.searchPx && s0 == null; k++) for (const sg of k ? [1, -1] : [1]) if (s0 == null && isSkin(c[0] + n[0] * k * sg, c[1] + n[1] * k * sg)) s0 = k * sg;
+    if (s0 == null) return 0;
+    const out = (sg) => {
+      let k = s0, last = s0, gap = 0;
+      for (;;) {
+        k += sg;
+        const x = c[0] + n[0] * k, y = c[1] + n[1] * k;
+        if (x < 0 || y < 0 || x >= px.w || y >= px.h) return null;
+        if (isSkin(x, y)) (last = k), (gap = 0);
+        else if (++gap > A.gapPx) return last;
+      }
+    };
+    const hi = out(1), lo = out(-1);
+    if (hi == null || lo == null) return 0;
+    const w = hi - lo + 1;
+    return w >= A.minPx ? w : 0;
+  };
+  const both = (f) => {
+    const w = ['L', 'R'].map(f).filter((v) => v > 0);
+    return w.length ? r3(w.reduce((x, y) => x + y, 0) / w.length / perM) : null;
+  };
+  const upperArm = both((s) => runAt(P['shoulder' + s], P['elbow' + s], A.upperArm));
+  const wrist = both((s) => runAt(P['elbow' + s], P['wrist' + s], A.wrist));
+  return upperArm && wrist ? { upperArm, wrist } : null;
+}
+
+/**
+ * The made body's arms fitted to the picture's (FEAT-495, WP-SCRIPTRUN3; pictureSubject.json person.arms): photo (armWidths's,
+ * m); measure(B, keys) → { key: cm } the body's arm widths at sim/measure.js's upperArm and wrist girths (each girth over π:
+ * the width of the round arm it would be, whichever way the arm is turned in the bind pose it is measured in). Her
+ * arms' fat (fat.arms) and their muscles' volume (biceps, triceps, deltoids, forearms) brought down together by slim (0..1:
+ * the arms' fat to fat[0] of hers and the muscles' v by muscle) while the bones' widths are at their least and her arm is still
+ * wider than the picture's; then sim/measure.js solveSizing on the upper arm's and the forearm's widths (upperArmW, foreArmW).
+ * → { body, photo, before, after (cm each), slim }.
+ */
+export function fitArms(body, photo, measure, R = RULES) {
+  const A = R.person.arms, keys = ['upperArm', 'wrist'];
+  const cm = Object.fromEntries(Object.entries(photo).map(([k, v]) => [k, Math.round(v * 1000) / 10]));
+  // (the wrist at most wristMax of the upper arm: never a forearm sized past the upper arm)
+  if (cm.upperArm > 0 && cm.wrist > A.wristMax * cm.upperArm) cm.wrist = Math.round(A.wristMax * cm.upperArm * 10) / 10;
+  const before = measure(body, keys);
+  const L0 = body.layers ?? normalizeLayers({ fat: {} }) ?? { muscle: {}, fat: {} };
+  const slimmed = (B, s) => {
+    if (!(s > 0)) return B;
+    const fat = { ...(L0.fat ?? {}), arms: r3((L0.fat?.arms ?? 1) + (A.fat[0] - (L0.fat?.arms ?? 1)) * s) };
+    const muscle = { ...(L0.muscle ?? {}) };
+    for (const k of A.muscles) {
+      const m = L0.muscle?.[k] ?? { v: 0, d: 0.3 };
+      muscle[k] = { v: r3(Math.max(Math.min(m.v, A.vMin ?? -1), m.v + A.muscle * s)), d: m.d };
+    }
+    const L = normalizeLayers({ ...L0, fat, muscle });
+    return normalizeBody({ ...B, layers: L }) ?? B;
+  };
+  // (the forearm's bone never wider than foreMax of the upper arm's)
+  const capped = (B) => (B && A.foreMax && (B.foreArmW ?? 1) > A.foreMax * (B.upperArmW ?? 1) ? normalizeBody({ ...B, foreArmW: r3(A.foreMax * (B.upperArmW ?? 1)) }) ?? B : B);
+  const sized = (B) => capped(solveSizing(B, { upperArm: cm.upperArm, wrist: cm.wrist }, measure, { tol: A.tolCm }).body ?? B);
+  // (the bones alone first; slimmer flesh only when they reach their least and the arm is still wider than the picture's)
+  let B = sized(body), s = 0;
+  const over = (B) => {
+    const g = measure(B, keys);
+    return Math.max(g.upperArm - cm.upperArm, g.wrist - cm.wrist);
+  };
+  if (over(B) > A.tolCm) {
+    let lo = 0, hi = 1;
+    if (over(sized(slimmed(body, 1))) > A.tolCm) lo = hi;
+    else
+      for (let i = 0; i < A.steps; i++) {
+        const m = (lo + hi) / 2;
+        if (over(sized(slimmed(body, m))) > A.tolCm) lo = m;
+        else hi = m;
+      }
+    s = r3(hi);
+    B = sized(slimmed(body, s));
+  }
+  return { body: B, photo: cm, before, after: measure(B, keys), slim: s };
+}
+
 /** A body with her chest's fat (sim/bodyLayers.js fat.chest) set to c, the rest as it was. */
 const withChestFat = (B, c) => {
   const L = normalizeLayers({ ...(B.layers ?? {}), fat: { ...(B.layers?.fat ?? {}), chest: r3(c) } });
@@ -1433,6 +1537,10 @@ export function personOver(shaped, dressed, { name = 'Person from a picture', bl
   if (sexAge?.sex === 'female' || sexAge?.sex === 'male') {
     const woman = sexAge.sex === 'female';
     body = { ...body, preset: woman ? 'woman' : body?.preset === 'woman' ? 'average' : body?.preset ?? 'average' };
+    // (WP-SCRIPTRUN3, the lead: "her arms and shoulders bulky and muscular, a man's deltoids and biceps": a woman's flesh is the
+    // female body's (sim/bodyDesign.js sexBody: her muscle under the average man's, softly defined; her fat where a woman's is),
+    // not the average man's under her bones; layers already made (a fit) kept)
+    if (woman && !body.layers) body = { ...body, layers: sexBody('female').layers };
     // (WP-SCRIPTRUN1: a woman's bust from the picture: the silhouette's width at the bust over the waist's, her chest's fat by
     // the rules' knots (person.bust); her other layers as they were)
     const bw = shaped.numbers?.measures?.widths;

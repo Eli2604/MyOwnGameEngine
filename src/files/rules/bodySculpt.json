@@ -6,6 +6,8 @@
       "bones": { "preset": "woman", "shoulders": 0.87, "hips": 1.1, "torsoW": 0.87, "neckW": 0.79, "upperArmW": 0.8, "foreArmW": 0.78, "thighW": 0.97 },
       "fatness": 0.5,
       "muscle": 0.4,
+      "def_": "FEAT-495 (WP-SCRIPTRUN3, the lead: her arms a man's deltoids and biceps): × her muscles' definition (sim/bodyDesign.js setMuscle: muscle.d at her muscle): a woman's muscles at rest soft under her skin, their edges not drawn as a man's.",
+      "def": 0.45,
       "groups": { "neck": -0.3, "deltoids": -0.2, "lats": -0.25, "chest": -0.15, "biceps": -0.1, "triceps": -0.1, "forearms": -0.1, "glutes": 0.05 },
       "skin": { "tendons": 0.2 }
     },

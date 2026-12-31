@@ -539,13 +539,14 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   Headwear, jewellery, weapons, prints and patterns are not read (a plain colour a garment); his garments are the
   library's templates in the picture's colours, not their cut. See
   [a person shaped and dressed by the picture](local-3d-generation.md#a-person-the-blank-person-shaped-and-dressed-by-the-picture).
-- **A woman in a long dress from a photo keeps these limits (WP-SCRIPTRUN1 and WP-SCRIPTRUN2, the user's photo runs of
+- **A woman in a long dress from a photo keeps these limits (WP-SCRIPTRUN1, WP-SCRIPTRUN2 and WP-SCRIPTRUN3, the user's photo runs of
   2026-12-31).**
   - In the stride a long gown's skirt still wraps each leg (the live cloth is tethered to where the CPU skins her); the
     slit opens for the leg on its side and the step is shorter, but without a slit the back leg's shin can still pass
     out through a fitted floor-length skirt.
-  - Her sandals' straps are bands cut from the library's closed sandal shell (no ankle strap of their own, no clear
-    straps); their heel post stands behind the foot as a stick.
+  - Her sandals' straps are bands cut from the library's closed sandal shell (WP-SCRIPTRUN3: on her skin, a thin sole, an
+    ankle band and a back stay; no clear straps); their edges are ragged (the shell's rings cut, not modelled straps), the
+    foot under them the body's plain foot (no toes of its own), the heel post a stick behind it.
   - The halter's cord behind the neck is a narrow live panel: on one side it can slip off the strap's top, the strap then
     hanging short of the neck; the bodice's sides by the arms show small gaps where the corset's cut meets them.
   - Thin straps are read by a line of the dress's colour crossing the strap regions (`stripCross`): dark hair lying over
@@ -555,9 +556,21 @@ what happens, why, and where the code is. What is simply not built yet is in [th
     depth is not seen); the body's frame has its limits (`torsoW` at its narrowest, a slim waist comes out wider than
     the picture's).
   - Her hair's ends take their lighter pixels' colour lifted from the roots' within natural hair's hues (`hairPigment`): a
-    pale beige blonde comes out more golden, and the short hair at the hairline (all tip) looks frosted pale.
+    pale beige blonde comes out more golden (WP-SCRIPTRUN3: the hairline's short hair and shells end by their length
+    towards the tip, no longer all tip).
   - Her skin's pigments are fitted to the photo's lit pixels, not to the light it was taken in (no white balance): a warm
     studio light reads as warmer skin.
+  - Her arms' widths (WP-SCRIPTRUN3) are read on bare skin seen from the front only (sleeves, gloves or an arm across her
+    body: not read, the body's own kept); the wrist's reading is held to 0.85 of the upper arm's (a hand or a bangle beside
+    it reads wider); the bones stop at their least width (0.75) and the flesh is slimmed only so far (muscle at least -0.6),
+    so a very slender arm comes out up to ~1 cm wider than the picture's. The bind pose holds a rifle, so a girth over π is
+    taken as the arm's width, a round arm's.
+  - A calm hand in a gown turns half its twist in the forearm and keeps its wrist a little bent; the bind's rifle grip is
+    still undone at the wrist, and at the near rung (the whole hand baked) the wrist can show a small lump.
+  - The bodice is pushed off her skin between its vertices in its drape (4 mm); in her rest the cloth follows its own skin
+    weights, and a pin-hole can still show at its side by the arm.
+  - The soft wave is drawn on the guides' 16 points: its wavelength at least ~0.3 m, longer than a real loose wave's; the
+    cards' own small curl gives the crinkle between.
   - Jewellery (a necklace, earrings, a ring) is not read.
   - On the mock's capsule shell (`--mock --shell`) a long dress with heels fails the shell's `pokeMax` check (a little
     over the 0.1 of the covered paint allowed through it): the shoe shell and the hems on thin capsules; a real TRELLIS shell of
