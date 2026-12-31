@@ -888,7 +888,10 @@ export function ictAttributes(D, H) {
     for (let i = t.s; i < t.s + t.c; i++) (uv[i * 2] = t.row), (uv[i * 2 + 1] = (t.slot + past - 5 + 0.5) / 4.5);
   });
   const T = ictTongue(D);
-  for (let j = 0; j < T.idx.length; j++) if (T.m[j] > 0.5) (uv[T.idx[j] * 2] = T.u[j]), (uv[T.idx[j] * 2 + 1] = 3 + T.v[j]);
+  // (every vertex the tongue moves by at least ICT_TONGUE.shade of its move drawn as the tongue: at 0.5 its faded edge, drawn as the
+  // mouth's dark inside, went out over the lower lip beside a long tongue, the dog's dark marks; WP-DESIGNTHUMBS4)
+  const shade = ICT_TONGUE.shade ?? 0.5;
+  for (let j = 0; j < T.idx.length; j++) if (T.m[j] > shade) (uv[T.idx[j] * 2] = T.u[j]), (uv[T.idx[j] * 2 + 1] = 3 + T.v[j]);
   return { id, uv, ao };
 }
 

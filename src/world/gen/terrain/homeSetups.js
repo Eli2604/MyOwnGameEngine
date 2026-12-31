@@ -34,6 +34,7 @@
 import terrainModel, { terrainField, terrainAt, resolveArea, fromArea, toArea, SURFACES, DEFAULT_AREAS } from './terrain.js';
 import { rotationMatrix } from '../../../models/composite.js';
 import { readPublicJson } from '../../../files/publicFiles.js';
+import { ringCopies } from '../../../rig/rigLayout.js';
 
 const r2 = (v) => +(+v).toFixed(2);
 const DEG = Math.PI / 180;
@@ -130,9 +131,9 @@ export function setupPieces(preset) {
   (preset?.items ?? []).forEach((it, i) => {
     let at;
     if (it.ring) {
+      // (the layout format's ring, one reading for both: rig/rigLayout.js ringCopies, FEAT-485; its angles these files')
       const { r = 3, n = 1, from = 0, span = 360 } = it.ring;
-      const step = span >= 360 ? span / Math.max(1, n) : span / Math.max(1, n - 1);
-      at = Array.from({ length: Math.max(1, n) }, (_, j) => polar(from + j * step, r));
+      at = ringCopies({ r, count: Math.max(1, n), from, span }).map((q) => [q.offset[0], q.offset[2]]);
     } else if (Array.isArray(it.polar)) at = [polar(it.polar[0], it.polar[1])];
     else at = [Array.isArray(it.at) ? it.at.slice(0, 2) : [0, 0]];
     at.forEach(([x, z], j) => out.push({ key: `${i}.${j}`, i, j, role: it.role ?? 'piece', object: it.object ?? null, x, z, yaw: 0, face: it.face ?? 'none', turn: it.turn ?? 0, radius: it.radius ?? 1, parts: it.parts ?? [], sit: it.sit ?? null, beds: it.beds ?? null, door: it.door ?? null, post: it.post ?? null, fire: it.fire ?? null }));

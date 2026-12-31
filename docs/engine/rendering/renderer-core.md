@@ -1055,11 +1055,26 @@ file draws nothing and does not hold the scene. A posed figure with pivots (the 
 - the loose gas cylinder and training dummy (render/loose.js): the library's own `props/containers/gas-cylinder` and
   `props/range/training-dummy`, at the thing's size;
 - the railway's sleepers (render/rail.js): `props/rail/sleeper` (the monoblock and its four clips), one matrix a
-  sleeper.
+  sleeper;
+- the church's drawn parts (render/church.js; FEAT-491 stage 1, WP-PLACEPARTS1): `buildings/parts/church/stonework`
+  (tracery and the reveals' infill, sills, arch rings, rib vaults, bosses, the portal, pinnacles, cornices, the iron
+  armatures, the rosette's disc), `glass` (each glazed window's panes), `furnishings` (pews, the altar) and `timber`
+  (frames, trusses, scaffolding, ladders, the bell, centering, the partition, the crane), in the church's own frame,
+  a piece a drawn part and material (`'<part>:<material>'`: `static:stone`, `window3:glass`, `pew0-1:pew`,
+  `crane:rope`). Made by `tools/authoring/makeChurchParts.mjs` from render/church.js at the revision before it (the
+  old drawing built from git, `oldModule`), its normals and uv as the code drew them (objects/glb.js crease `'kept'`;
+  the uv turned back from glTF's on reading), optimised with their triangles in order and no detail ladder (the
+  model pipeline's `keep`: within 0.3 mm and 0.4° of the code's). Their 2.3 MB are asked for when a church is drawn,
+  not when the module loads (no `drawsShapesFrom`: most scenes have no church); the scene waits for them
+  (`fileShapesSettled`, and render/props.js `filesReady` till the drawing is built). The renderer keeps what follows the sim: the glass
+  painted over each window's layout and the sun through it (patches on the floor and walls, shafts), the painted
+  stone, vault, oak and the rosette's marble, the candles' flames, the parts' voxels (a part chars with them and goes
+  when they do). test/placeParts1.test.js holds the drawing to the old one mesh by mesh.
 
 **Left in code**, sized at run time or drawing aids: the window frames (the voxel's size), the route's bridge decks
 and the signs' lettering, the crew's staves, the guard's muzzle flash, the police cars' beacons and bands, the
 passengers' heads, the shops' shutters, the impact lab's boxes and pots, arrows and spears, grenades, tripwires and
 marker cones, the rails, ballast, overhead line and stations (render/railKit.js), props.js's masts, radars and nets,
-doors.js' hardware, the mill wheel, the torches (their lean follows the wall), the church (tied to its voxels). The
+doors.js' hardware, the mill wheel, the torches (their lean follows the wall); the church's painted textures and the
+windows' layout their glass is painted over (its fixed geometry is its files since FEAT-491 stage 1). The
 models that laid prims: [models from their files](../world/models.md#models-from-their-files-primmodel).

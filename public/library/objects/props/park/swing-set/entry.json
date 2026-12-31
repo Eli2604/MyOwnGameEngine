@@ -1,0 +1,692 @@
+{
+ "id": "props/park/swing-set",
+ "name": "Swing set",
+ "tags": [
+  "park",
+  "playground",
+  "swing",
+  "children"
+ ],
+ "source": "designed",
+ "created": 1798675200000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 13324
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 9396
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.1
+ },
+ "parts": [
+  {
+   "name": "object / Frame",
+   "color": "#2f6b3a",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#2f6b3a",
+    "draw": {
+     "color": "#2f6b3a"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Seats",
+   "color": "#1c1c1c",
+   "material": "rubber",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "rubber",
+    "kind": "rubber",
+    "color": "#1c1c1c",
+    "draw": {
+     "color": "#1c1c1c"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Chains (small)",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#9a9d9c",
+    "draw": {
+     "color": "#9a9d9c"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 140,
+ "shape": {
+  "min": [
+   -0.9416496157646179,
+   -0.017038488760590553,
+   -1.649999976158142
+  ],
+  "max": [
+   0.9416496157646179,
+   2.25,
+   1.649999976158142
+  ],
+  "size": [
+   1.8832992315292358,
+   2.2670384887605906,
+   3.299999952316284
+  ],
+  "cell": 0.1,
+  "origin": [
+   -0.9500000000000001,
+   -0.03351924438029541,
+   -1.6500000000000001
+  ],
+  "n": [
+   19,
+   23,
+   33
+  ],
+  "cells": "AgEPAAQBDwAFAQ0AAwEBAAIBDQACAQIAAgENAAIBAgADAQsAAwEDAAIBCwACAQQAAwEJAAMBBQACAQkAAgEGAAIBCQACAQcAAgEHAAIBCAACAQcAAgEIAAMBBQADAQkAAgEFAAIBCgACAQUAAgELAAIBAwACAQwAAgEDAAIBDAADAQEAAwENAAIBAQACAQ4AAgEBAAIBDwADARAAAwEQAAMBoAMAAQERAAMBoAMAAQERAAMBoAMAAQERAAMBoAMAAQERAAMBoAMAAQERAAMBoAMAAQERAAMBXAADAhAAAwI3AAEDEgABAxIAAQMSAAEDEgABAxIAAQMSAAEDEgABAxIAAQMSAAEDEgABAxIAAQMSAAEDEgABAREAAwFcAAMCEAADAhEAAQMSAAEDEgABAxIAAQMSAAEDEgABAxIAAQMSAAEDEgABAxIAAQMSAAEDEgABAxIAAQMSAAEDEgABAxIAAQERAAMBXAADAhAAAwKuAgABAREAAwFcAAMCEAADAq4CAAEBEQADAVwAAwIQAAMCEQABAxIAAQMSAAEDEgABAxIAAQMSAAEDEgABAxIAAQMSAAEDEgABAxIAAQMSAAEDEgABAxIAAQMSAAEDEgABAREAAwFcAAMCEAADAjcAAQMSAAEDEgABAxIAAQMSAAEDEgABAxIAAQMSAAEDEgABAxIAAQMSAAEDEgABAxIAAQMSAAEBEQADAaADAAEBEQADAaADAAEBEQADAaADAAEBEQADAaADAAEBEQADAaADAAEBEQADAaADAAEBEQADAaADAAEBEQADAVwAAwIQAAMCNwABAxIAAQMSAAEDEgABAxIAAQMSAAEDEgABAxIAAQMSAAEDEgABAxIAAQMSAAEDEgABAxIAAQERAAMBXAADAhAAAwIRAAEDEgABAxIAAQMSAAEDEgABAxIAAQMSAAEDEgABAxIAAQMSAAEDEgABAxIAAQMSAAEDEgABAxIAAQMSAAEBEQADAVwAAwIQAAMCrgIAAQERAAMBXAADAhAAAwKuAgABAREAAwFcAAMCEAADAhEAAQMSAAEDEgABAxIAAQMSAAEDEgABAxIAAQMSAAEDEgABAxIAAQMSAAEDEgABAxIAAQMSAAEDEgABAxIAAQERAAMBXAADAhAAAwI3AAEDEgABAxIAAQMSAAEDEgABAxIAAQMSAAEDEgABAxIAAQMSAAEDEgABAxIAAQMSAAEDEgABAREAAwGgAwABAREAAwGgAwABAREAAwGgAwABAREAAwGgAwABAREAAwGgAwABAREAAwGgAwABAREAAwEIAAIBDwAEAQ8ABQENAAMBAQACAQ0AAgECAAIBDQACAQIAAwELAAMBAwACAQsAAgEEAAMBCQADAQUAAgEJAAIBBgACAQkAAgEHAAIBBwACAQgAAgEHAAIBCAADAQUAAwEJAAIBBQACAQoAAgEFAAIBCwACAQMAAgEMAAIBAwACAQwAAwEBAAMBDQACAQEAAgEOAAIBAQACAQ8AAwEQAAMBEAADAQgA",
+  "count": 506,
+  "hull": [
+   [
+    0,
+    0,
+    -1,
+    1.65
+   ],
+   [
+    0.92634,
+    0.37669,
+    0,
+    0.87871
+   ],
+   [
+    0.37863,
+    -0.92555,
+    0,
+    0.34078
+   ],
+   [
+    -0.92634,
+    0.37669,
+    0,
+    0.87871
+   ],
+   [
+    0,
+    0,
+    1,
+    1.65
+   ],
+   [
+    0,
+    -0.46506,
+    -0.88528,
+    1.45628
+   ],
+   [
+    0,
+    -0.00233,
+    -1,
+    1.645
+   ],
+   [
+    0.37863,
+    -0.92555,
+    0,
+    0.34077
+   ],
+   [
+    0,
+    -1,
+    0,
+    0.01704
+   ],
+   [
+    0.51819,
+    0.20053,
+    -0.83142,
+    1.84078
+   ],
+   [
+    0.37864,
+    -0.92554,
+    -0.00002,
+    0.3408
+   ],
+   [
+    0.18289,
+    0.06816,
+    -0.98077,
+    1.77797
+   ],
+   [
+    0.00388,
+    -0.00077,
+    -0.99999,
+    1.64848
+   ],
+   [
+    0.01212,
+    0.00241,
+    -0.99992,
+    1.65579
+   ],
+   [
+    0.00043,
+    -0.00215,
+    -1,
+    1.64538
+   ],
+   [
+    -0.37864,
+    -0.92554,
+    0,
+    0.34078
+   ],
+   [
+    0.83147,
+    0.55557,
+    0,
+    1.27129
+   ],
+   [
+    0.18289,
+    0.06816,
+    0.98077,
+    1.77797
+   ],
+   [
+    -0.83147,
+    0.55557,
+    0,
+    1.27129
+   ],
+   [
+    -0.18289,
+    0.06816,
+    -0.98077,
+    1.77797
+   ],
+   [
+    -0.00388,
+    -0.00077,
+    -0.99999,
+    1.64848
+   ],
+   [
+    -0.01212,
+    0.00241,
+    -0.99992,
+    1.65579
+   ],
+   [
+    -0.00043,
+    -0.00215,
+    -1,
+    1.64538
+   ],
+   [
+    0.77354,
+    0.30499,
+    -0.55554,
+    1.62918
+   ],
+   [
+    0.91008,
+    0.36564,
+    -0.19509,
+    1.17534
+   ],
+   [
+    0.37864,
+    -0.92554,
+    0,
+    0.34078
+   ],
+   [
+    0.00122,
+    -0.00182,
+    -1,
+    1.64609
+   ],
+   [
+    0.00216,
+    -0.00145,
+    -1,
+    1.64694
+   ],
+   [
+    -0.77354,
+    0.30499,
+    0.55554,
+    1.62918
+   ],
+   [
+    -0.91008,
+    0.36564,
+    0.19509,
+    1.17534
+   ],
+   [
+    -0.37863,
+    -0.92555,
+    0,
+    0.34077
+   ],
+   [
+    0.00388,
+    -0.00077,
+    0.99999,
+    1.64848
+   ],
+   [
+    0.01212,
+    0.00241,
+    0.99992,
+    1.65579
+   ],
+   [
+    0.00043,
+    -0.00215,
+    1,
+    1.64538
+   ],
+   [
+    0.19509,
+    0.98078,
+    0,
+    2.20676
+   ],
+   [
+    0.55557,
+    0.83147,
+    0,
+    1.87828
+   ],
+   [
+    -0.19509,
+    0.98078,
+    0,
+    2.20676
+   ],
+   [
+    -0.55557,
+    0.83147,
+    0,
+    1.87828
+   ],
+   [
+    0,
+    -0.99718,
+    0.0751,
+    0.13716
+   ],
+   [
+    -0.51819,
+    0.20053,
+    0.83142,
+    1.84078
+   ],
+   [
+    0,
+    -0.87003,
+    -0.49301,
+    0.81498
+   ],
+   [
+    -0.00122,
+    -0.00182,
+    -1,
+    1.64609
+   ],
+   [
+    -0.00216,
+    -0.00145,
+    -1,
+    1.64694
+   ],
+   [
+    0,
+    -0.99718,
+    -0.0751,
+    0.13716
+   ],
+   [
+    0,
+    -0.46506,
+    0.88528,
+    1.45628
+   ],
+   [
+    0,
+    -0.00233,
+    1,
+    1.645
+   ],
+   [
+    -0.00216,
+    -0.00145,
+    1,
+    1.64694
+   ],
+   [
+    -0.00388,
+    -0.00077,
+    0.99999,
+    1.64848
+   ],
+   [
+    -0.01212,
+    0.00241,
+    0.99992,
+    1.65579
+   ],
+   [
+    -0.18289,
+    0.06816,
+    0.98077,
+    1.77797
+   ],
+   [
+    -0.37864,
+    -0.92554,
+    0.00002,
+    0.3408
+   ],
+   [
+    0,
+    -0.87003,
+    0.49301,
+    0.81498
+   ],
+   [
+    -0.37863,
+    -0.92555,
+    0,
+    0.34078
+   ],
+   [
+    0.37864,
+    -0.92554,
+    0.00002,
+    0.3408
+   ],
+   [
+    0.77354,
+    0.30499,
+    0.55554,
+    1.62918
+   ],
+   [
+    0.51819,
+    0.20053,
+    0.83142,
+    1.84078
+   ],
+   [
+    0.91008,
+    0.36564,
+    0.19509,
+    1.17534
+   ],
+   [
+    0.00122,
+    -0.00182,
+    1,
+    1.64609
+   ],
+   [
+    0.00216,
+    -0.00145,
+    1,
+    1.64694
+   ],
+   [
+    0,
+    -0.96946,
+    0.24527,
+    0.41191
+   ],
+   [
+    -0.91008,
+    0.36564,
+    -0.19509,
+    1.17534
+   ],
+   [
+    0,
+    -0.96946,
+    -0.24527,
+    0.41191
+   ],
+   [
+    -0.00122,
+    -0.00182,
+    1,
+    1.64609
+   ],
+   [
+    -0.00043,
+    -0.00215,
+    1,
+    1.64538
+   ],
+   [
+    -0.37864,
+    -0.92554,
+    -0.00002,
+    0.3408
+   ],
+   [
+    -0.77354,
+    0.30499,
+    -0.55554,
+    1.62918
+   ],
+   [
+    -0.51819,
+    0.20053,
+    -0.83142,
+    1.84078
+   ]
+  ],
+  "tris": 408
+ },
+ "category": "Props",
+ "design": {
+  "from": "parkKit"
+ },
+ "rev": 2,
+ "motion": {
+  "parts": [
+   {
+    "name": "Frame",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Seats",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Chains (small)",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   24
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 208,
+    "vertices": 334,
+    "method": "hand",
+    "params": {},
+    "from": 0,
+    "locked": true,
+    "drop": 0,
+    "materials": 0
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-frame",
+   "name": "Frame",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-seats",
+   "name": "Seats",
+   "regions": [
+    1
+   ],
+   "material": "rubber",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-chains-small-",
+   "name": "Chains (small)",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "notes": "A playground swing set: two A-frames of painted steel tube and a top beam, two rubber seats on chains (the chains small: close up only; far off a bar each). The seats swing along x. Baked by scripts/bakeParkKit.mjs from src/files/rules/parkKit.json (CC0: our own shapes); placed by the parks' layout files (public/library/parks/), laid out by src/world/gen/city/parks.js (FEAT-479).",
+ "savedAt": "2026-12-31T06:18:56.804Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
+}

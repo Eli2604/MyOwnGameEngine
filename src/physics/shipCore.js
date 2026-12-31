@@ -1,6 +1,6 @@
 /**
- * The carrier's hull as a body (the whole ship round the simulated slice of its deck: models/
- * carrier.js's 'carrierHull' prop, drawn by render/hull.js from the same lines, models/
+ * The carrier's hull as a body (the whole ship round the simulated slice of its deck: library/
+ * models/carrierDeck.json's 'carrierHull' prop, drawn by render/hull.js from the same lines, models/
  * carrierLines.js): a static compound of convex sections along its length, from the bottom to just
  * under the deck (the deck itself is voxels where it is simulated), in the shared physics world
  * (physics/vehicleCore.js), meeting the boats, the helicopters and debris (GROUP.SHIP): a boat run

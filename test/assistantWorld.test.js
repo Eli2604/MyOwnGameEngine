@@ -11,7 +11,7 @@ import http from 'node:http';
 import { TOOLS, checkArgs, pickToolGroups, TOOL_GROUPS, toolsOfGroups } from '../src/editor/assistantTools.js';
 import { inlineFile, GENERATE } from '../scripts/mcpFiles.mjs';
 import { startWorldHelper, commandArgs, bboxAround } from '../scripts/worldHelper.mjs';
-import { loadHelperConfig, saveHelperConfig, TRELLIS_DEFAULTS } from '../src/editor/helperConfig.js';
+import { loadHelperConfig, saveHelperConfig, TRELLIS_DEFAULTS } from '../src/ui/helperConfig.js';
 import { loopbackBase, loadWorldConfig, WORLD_KEY } from '../src/editor/assistantWorld.js';
 import { FLOORPLAN_SOURCE_KEYS, MAP_SOURCE_KEYS } from '../src/editor/worldSources.js';
 

@@ -164,8 +164,8 @@ test('the Fantasy world’s example story begins with the intro movie, then the 
   feed(S, r2, [], 9); // (on your feet: alone on the sand)
   feed(S, r2, [{ type: 'swept' }], 0.1);
   assert.equal(S.nodes.find((n) => n.id === r2.at).label, 'Taken by the sea');
-  // as a file (editor/libraryFiles.js): its movie node kept
-  const { normalizeStory } = await import('../src/editor/libraryFiles.js');
+  // as a file (files/libraryFiles.js): its movie node kept
+  const { normalizeStory } = await import('../src/files/libraryFiles.js');
   const N = normalizeStory(ex);
   assert.deepEqual(N.nodes.find((n) => n.kind === 'movie').film, 'intro');
 });

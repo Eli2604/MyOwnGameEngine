@@ -138,7 +138,7 @@ Hanging cloth has its own distances and budget (*By distance and budget* in
   cloth with its pieces (`shape`: the cells outside them are not cloth: a shirt's sleeves, the legs of
   jeans), folded over its line (`fold`: a sheet hanging both sides) and pegged to it (`pegs`: its points
   on the line's, the line loaded with its weight so it sags under the wash). library/models/clothesline.json gives
-  its line and wash so; models/rope.js `span`: any kind of line between two posts (a chain across a road,
+  its line and wash so; library/models/rope.json `span`: any kind of line between two posts (a chain across a road,
   a steel cable); models/cable.js: a cable through points on geometry (pinned at each point, its kind,
   diameter and slack; see [Cables](cables.md)).
 - **Rounds and blasts**: sim/wounds.js `shoot` passes every shot through `roundThroughLines` (a rope's
