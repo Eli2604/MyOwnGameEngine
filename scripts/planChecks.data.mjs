@@ -4105,5 +4105,9 @@ export const CHECKS = {
         'Aged: `/human.html?faceMarks=nosebleed:L:0.2,splitLip:R:0.3,blackEye:L:0.3&dist=0.9`: the nosebleed\'s streak dried dark brown-red and dull; the cut closing to a fainter line, no blood.',
         'A light nosebleed: `nosebleed:L:0.01:0.3`: a shorter trickle, to the upper lip only.'],
       answer: 'Does the fresh nosebleed read as fresh blood (red enough, wide enough) and the dried one as dried? Does the split lip read as a cut, not a red patch?', state: 'waiting' },
+    { wp: 'WP-DESIGNTHUMBS', title: 'Every object made by its design shows its own picture in File › Open', link: '/tools/objectThumbs.html?ids=anatomy/heads/female,anatomy/heads/older,anatomy/teeth/vampire,anatomy/tongues/snake,kit/outfits/knight,creatures/humans/human,props/water/water-wheel,ships/parts/frigate-cabin-light',
+      steps: ['Open `/tools/objectThumbs.html?ids=anatomy/heads/female,anatomy/heads/older,anatomy/teeth/vampire,anatomy/tongues/snake,kit/outfits/knight,creatures/humans/human,props/water/water-wheel,ships/parts/frigate-cabin-light` and wait for the eight pictures: a woman\'s head and an older man\'s, each the head framed whole; an open mouth with a vampire\'s fangs; a forked tongue out of the mouth; a knight standing whole in his outfit; the bare body whole; a water wheel with its paddles and axle; three lit cabin windows with gilt mullions.',
+        'After the lead\'s bake: File › Open › Objects, the Anatomy folders (heads, teeth, tongues) and Kit › outfits: each tile its own picture, none blank or the same as another.'],
+      answer: 'Does each picture show its object whole and recognisable (the head, the teeth, the tongue, the outfit)? Is the mouth framed well for teeth and tongues?', state: 'waiting' },
   ],
 };
