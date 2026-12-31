@@ -12,7 +12,7 @@
  *                                never in git), read by the editor beside the project's (src/objects/projectLibrary.js)
  *   writeLocalObject(dir, { entry, files: [{ name, data (bytes) }], notes })   an entry into a local library folder (node)
  *   POST /__dev/picture-run      { dir, files: [{ name (edits.json | edited.glb), data (base64) }] } → { written }: the
- *                                editor's edits into a person-from-a-picture run's edits/ folder (FEAT-478: 📦 Objects ›
+ *                                editor's edits into a person-from-a-picture run's edits/ folder (FEAT-495: 📦 Objects ›
  *                                Picture run › Save for the script; scripts/personFromPicture.mjs --from reads them)
  *
  * From this machine only (a loopback address, a local Host, no other origin): the dev servers' (vite.config.js's
@@ -252,13 +252,13 @@ export function localLibraryHandler(root) {
   };
 }
 
-/* ------------------------------------------------------------------ a picture run's edits (FEAT-478) */
+/* ------------------------------------------------------------------ a picture run's edits (FEAT-495) */
 
 /** The files the editor may write into a run's edits folder (src/files/rules/personFromPicture.json run). */
 export const PICTURE_RUN_FILES = ['edits.json', 'edited.glb'];
 
 /**
- * The editor's edits written into a person-from-a-picture run (FEAT-478): dir (absolute, or under root) must be a run's
+ * The editor's edits written into a person-from-a-picture run (FEAT-495): dir (absolute, or under root) must be a run's
  * folder (its state.json, and its log.json of format fireSim.personFromPicture); only edits.json and edited.glb, into its
  * edits/ folder. → { dir, written: [paths] }. Throws when it is not a run or a file is another.
  */

@@ -32,7 +32,7 @@ function png(w, h, v = 255) {
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
 }
 
-/** A frame's look in the stand-in: the same where he stands turned the same (FEAT-478, WP-GOWN3: only a changed frame kept). */
+/** A frame's look in the stand-in: the same where he stands turned the same (FEAT-495, WP-GOWN3: only a changed frame kept). */
 const frameKey = (f) => `${f.turn}|${f.x ?? 0}`;
 /** A stand-in for the browser's page: every picture a small PNG (a frame's grey its frameKey's), every clip moving its hands 0.2 m; no one found by MediaPipe. */
 function stubShots() {

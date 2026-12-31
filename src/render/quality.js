@@ -225,8 +225,8 @@ export const FX_TIERS = {
  *                     close: how far the close ranges reach (WP-HANDLOD: a step of groundIK.json lod.close: the people's
  *                     rungs with their feet on the ground and their hands on what they touch, the m for beasts' feet and paws);
  *                     hairSwing: how far the hair swings fully and sways cheaply (WP-HAIRCHAINS: a step of hairSwing.json lod.steps);
- *                     dq: the close and near rungs skinned keeping their volume (FEAT-477: operator/dqSkin.js; 0 linear);
- *                     subdiv: the close head refined once (FEAT-477 WP-DISPLACE: operator/headSubdiv.js; 0 the mesh as it is)
+ *                     dq: the close and near rungs skinned keeping their volume (FEAT-494: operator/dqSkin.js; 0 linear);
+ *                     subdiv: the close head refined once (FEAT-494 WP-DISPLACE: operator/headSubdiv.js; 0 the mesh as it is)
  *   tyres             the tyres drawn as they are (render/tyres.js; PLAN3 EU): near m within which a wheel's tyre is
  *                     squashed where it meets the ground (its contact patch, the sidewall's bulge: a vertex patch on its
  *                     own material; past it the shared one), sparks: × the sparks thrown off a rim on a hard road (0: none)
@@ -451,11 +451,11 @@ export const TIER_SECTIONS = {
     // (hairSwing: WP-HAIRCHAINS, a step of src/files/rules/hairSwing.json lod.steps: how far his hair (the ring's chains, the locks:
     // a fringe, a bob's sides, a bun, a long beard) swings fully, every link sprung, and how far it sways cheaply, one spring for all
     // (sim/hairSwing.js swingReach); 2 (medium) the reference 6 m and 20 m, high 3 and ultra 4 farther, low and lowest nearer: a visible step a tier)
-    // (subdiv: FEAT-477 WP-DISPLACE, operator/headSubdiv.js: 1 his own moving ICT head at the close rung refined once (the modified
+    // (subdiv: FEAT-494 WP-DISPLACE, operator/headSubdiv.js: 1 his own moving ICT head at the close rung refined once (the modified
     // butterfly: a vertex on each edge of the face, the head and neck, the mouth and the eye sockets: 50.8k → 135k triangles, 27.2k →
     // 69.4k vertices a close head; the near and far rungs keep theirs); 0 the mesh as before. Medium 0: no GPU measured yet, the laptop's
     // too slow to judge; to be set by the browser check's numbers)
-    // (dq: FEAT-477 WP-SKINNING, operator/dqSkin.js, src/files/rules/skinning.json: 1 the close and near rungs skinned keeping their volume
+    // (dq: FEAT-494 WP-SKINNING, operator/dqSkin.js, src/files/rules/skinning.json: 1 the close and near rungs skinned keeping their volume
     // (dual quaternions blended with linear, the joints' correctives: a few dozen instructions more a vertex); 0 linear, three's own)
     ultra: { closeN: 8, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2, teeth: 1, skinShade: 3, eyeShade: 2, sss: 25, hairCards: 4, close: 4, hairSwing: 4, dq: 1, subdiv: 1 },
     high: { closeN: 5, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2, teeth: 1, skinShade: 3, eyeShade: 2, sss: 17, hairCards: 3, close: 3, hairSwing: 3, dq: 1, subdiv: 1 },

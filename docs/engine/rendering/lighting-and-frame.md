@@ -187,7 +187,7 @@ ultra, where the AO is).
 
 ## Depth of field outside the films
 
-A portrait's shallow focus (WP-PORTRAIT, FEAT-477 point 9): the eyes sharp, the ears, the shoulders and what is behind
+A portrait's shallow focus (WP-PORTRAIT, FEAT-494 point 9): the eyes sharp, the ears, the shoulders and what is behind
 soft. `render/depthOfField.js`, the numbers in `src/files/rules/portraitDof.json`, the tiers in render/quality.js
 `TIER_SECTIONS.dof` (LIVE.dof).
 

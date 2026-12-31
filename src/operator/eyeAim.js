@@ -5,7 +5,7 @@
  * material's uEyA, uEyP (operator/eyeShade.js; the ICT head's material shares them). The cornea's scene reflection: the
  * view's one cube probe (render/reflections.js), asked for while a close face's tier lists it (eyes.json reflect.probe),
  * its texture shared by every figure (EYE_ENV). Nothing at levels 0 and 1: no cost on mid and far heads.
- * (WP-EYES2, FEAT-477 point 6) the light at his eyes reads shadows: the voxel world marched toward the key light (the sun)
+ * (WP-EYES2, FEAT-494 point 6) the light at his eyes reads shadows: the voxel world marched toward the key light (the sun)
  * and up (eyeShadow; render/view.js hands the world in as EYE_VIEW.solid), a helmet's brim; a face indoors or in a house's
  * shadow dilates. The key light (keyLightOf) bound for the eye's shading (uEyK, uEyC: operator/eyeShade.js eyKeyL), by the
  * tier (eyes.json key.tiers).

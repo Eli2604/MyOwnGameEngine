@@ -1,5 +1,5 @@
 /**
- * One level of smooth subdivision for the close rung's ICT head (WP-DISPLACE, FEAT-477 point 8): the silhouettes of the
+ * One level of smooth subdivision for the close rung's ICT head (WP-DISPLACE, FEAT-494 point 8): the silhouettes of the
  * ears, nostrils, lips, lids and jaw showed the mesh's edges close up (its vertices ~4 mm apart, no tessellation shaders
  * on WebGL2 nor on three r187's WebGPU path), so the mesh itself is refined once on the CPU.
  *

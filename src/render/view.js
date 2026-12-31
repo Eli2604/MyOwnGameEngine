@@ -267,7 +267,7 @@ export function shadowFit(st, fit, world, map, h) {
 }
 
 /**
- * (WP-EYES2, FEAT-477) the view's voxel world for the light at the eyes (operator/eyeAim.js eyeShadow): (x, y, z) in the
+ * (WP-EYES2, FEAT-494) the view's voxel world for the light at the eyes (operator/eyeAim.js eyeShadow): (x, y, z) in the
  * scene's world → solid (not air, not a fluid); inv the root's inverse (set each frame), step the voxel's size.
  */
 function eyeSolidOf(view) {

@@ -1,4 +1,4 @@
-// WP-EYES2 (FEAT-477 point 6): the key light on the eye. The sclera's scattering, the iris's caustic (a crescent on the far
+// WP-EYES2 (FEAT-494 point 6): the key light on the eye. The sclera's scattering, the iris's caustic (a crescent on the far
 // side from the light, growing with grazing light), the lid's band and the lashes' shadow, the light at his eyes in shadow
 // (the voxel world toward the sun and up, a helmet's brim: a face indoors dilates), the key's uniforms by the tier, the chunks
 // in the figure's program and MakeHuman's eye, and WebGPU's port.

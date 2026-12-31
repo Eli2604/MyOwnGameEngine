@@ -375,7 +375,7 @@ function build(fig, S) {
   const inv = S.list.map(() => new THREE.Matrix4());
   S.inv = inv;
   S.skel = new THREE.Skeleton([...BONES.map((b) => fig.bones[b[0]]), ...S.list.map((j) => B[j.name])], [...fig.skel.boneInverses, ...inv]);
-  // (skinned as his body is at the wrist and ankle, FEAT-477: operator/dqSkin.js; the digits' own joints linear)
+  // (skinned as his body is at the wrist and ankle, FEAT-494: operator/dqSkin.js; the digits' own joints linear)
   if (fig.skinOn) dqSkeleton(S.skel, fig.skinOn);
   fit(fig, S);
 }

@@ -1,4 +1,4 @@
-// The editor's by-hand path walked by the script (FEAT-478, WP-GOWN2: scripts/pictureRunWalk.mjs): the screens and their
+// The editor's by-hand path walked by the script (FEAT-495, WP-GOWN2: scripts/pictureRunWalk.mjs): the screens and their
 // actions derived from a run's fix.json, each on the editor's own elements (data-id), checked; node only (the walk itself
 // needs the browser: the lead runs it).
 import test from 'node:test';

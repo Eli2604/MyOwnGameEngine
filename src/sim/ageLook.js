@@ -105,7 +105,7 @@ export function ageFace(face, a, R = AGE_LOOK) {
   add(R.old, ko);
   // (WP-AGESKIN4: the old face's own shape, headShape.json aged, by the aged curve: 0 to 55 years)
   add(R.aged, kg);
-  // (WP-AGEING, FEAT-483: the sagging's own shape, headShape.json ageSag, by its curve: 0 to 45 years)
+  // (WP-AGEING, FEAT-500: the sagging's own shape, headShape.json ageSag, by its curve: 0 to 45 years)
   add(R.ageSag, ks);
   return o;
 }

@@ -1,5 +1,5 @@
 /**
- * Folds and rolled hems on the garments at every rung they are drawn on (FEAT-477 point 1, WP-GARMENTS2; numbers:
+ * Folds and rolled hems on the garments at every rung they are drawn on (FEAT-494 point 1, WP-GARMENTS2; numbers:
  * src/files/rules/garments.json `folds`, `hem`, `sole`; docs/engine/people/clothes-and-kit.md "Folds at the joints, rolled
  * hems, soles"). At a full figure's distance the clothes read as body paint: no folds where the cloth bunches, no
  * thickness at the edges. The close rung's simulated cloth folds by itself; the baked and far garments did not.

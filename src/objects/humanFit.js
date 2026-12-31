@@ -365,7 +365,7 @@ export function fitHuman(pos, o = {}) {
 }
 
 /**
- * Legs under a skirt or a gown (FEAT-478, WP-GOWN2): the shell has no legs of its own to fit (a cone of cloth), so its
+ * Legs under a skirt or a gown (FEAT-495, WP-GOWN2): the shell has no legs of its own to fit (a cone of cloth), so its
  * hips, knees and ankles are put by her proportions (L: rules, shares of her height less the heel: hips, knees, ankles;
  * hipHalf, ankleHalf: their half spread across), lifted by her heel, and each ankle at the leg the shell shows near the
  * floor when it shows one (a visible ankle, a leg through a slit: the points at the ankles' height on that side, while

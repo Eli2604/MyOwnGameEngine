@@ -1,5 +1,5 @@
 /**
- * A test picture of a woman in a gown, drawn by code (FEAT-478, WP-GOWN2): no real person, a figure of the average
+ * A test picture of a woman in a gown, drawn by code (FEAT-495, WP-GOWN2): no real person, a figure of the average
  * proportions (pictureSubject.json person.average) in a gown of a given style (sim/clothPattern.js gownStyle: its top,
  * silhouette, length, slit, train, bodice), on heels or sandals, her hair long and wavy, seen from the front, three
  * quarters or the side, on white or before a room (a background to cut out first: pictureSubject.js backgroundCut). Its

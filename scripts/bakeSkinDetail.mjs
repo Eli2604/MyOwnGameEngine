@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The skin's tiling micro-detail map (WP-SKINMAPS, FEAT-477): baked here, not fetched. A search (2026-12-31) found no
+ * The skin's tiling micro-detail map (WP-SKINMAPS, FEAT-494): baked here, not fetched. A search (2026-12-31) found no
  * human skin set under plain CC0 (ShareTextures' "Human Skin" sets are under its own "custom CC0-based license" that
  * forbids redistribution "as part of collections" and automated downloads; Poly Haven and ambientCG have none), so the
  * repo's own map is made by this script from a model of the skin's surface, the project's own work (CC0 1.0):

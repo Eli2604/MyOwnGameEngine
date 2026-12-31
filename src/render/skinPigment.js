@@ -1,5 +1,5 @@
 /**
- * The skin's colour from its pigments (WP-SKINTONE, FEAT-477 point 7; src/files/rules/skin.json pigment; docs/engine/people/age-and-skin.md
+ * The skin's colour from its pigments (WP-SKINTONE, FEAT-494 point 7; src/files/rules/skin.json pigment; docs/engine/people/age-and-skin.md
  * "The skin's colour from its pigments"). Written from the papers, no code copied:
  *
  *  - Donner and Jensen 2006, "A spectral BSSRDF for shading human skin" (EGSR): two layers, the epidermis's melanin (a blend of

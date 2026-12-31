@@ -4126,7 +4126,7 @@ export const CHECKS = {
       answer: 'Are the old hands right (shaped, nails pale), the crusaders\' armour fitted, the collar round the neck?', state: 'waiting' },
   ],
   // ---- close combat's marks on the face (WP-FACEMARKS, round 436)
-  'FEAT-483': [
+  'FEAT-500': [
     { wp: 'WP-AGEING', title: 'Forehead lines and crow\'s feet eased at old age', link: '/human.html?quality=ultra&dist=0.5&age=90',
       steps: ['On a machine with a good GPU, open `/human.html?quality=ultra&dist=0.5&age=90`, then `&age=70`.',
         'Compare with a build before WP-AGEING (`git checkout 9458fe10c`).'],
@@ -4141,7 +4141,7 @@ export const CHECKS = {
       steps: ['Open the link; then the other expressions and blinks.'],
       answer: 'Are the jowls and the softer jaw line visible, and do the smile and blinks still look right?', state: 'waiting' },
   ],
-  'FEAT-477': [
+  'FEAT-494': [
     { wp: 'WP-SKINMAPS', title: 'The skin\'s pores and furrows close up, stuck to the skin', link: '/human.html?quality=high&dist=0.5',
       steps: ['On a machine with a good GPU, open `/human.html?quality=high&dist=0.5` (WebGL2, then WebGPU by the corner\'s switch). Wait a few seconds after he appears: the detail map loads after the figure.',
         'Turn a side light on his face (the lights panel). On the cheeks and forehead a fine pattern of pores and furrows; larger pores on the nose; the lips smooth.',
@@ -4328,14 +4328,14 @@ export const CHECKS = {
         'Open human.html: the teeth and the tongue sets, the dog\'s head as before. In the Objects editor: paint ivy on an object, draw its lines (the Lines tool): as before.'],
       answer: 'Does everything named look, play and edit as before?', state: 'waiting' },
   ],
-  // ---- Voicebox as an offline tool: two of the intro's lines recorded and tried as takes, before FEAT-479's work (2026-12-31)
-  'FEAT-479': [
+  // ---- Voicebox as an offline tool: two of the intro's lines recorded and tried as takes, before FEAT-496's work (2026-12-31)
+  'FEAT-496': [
     { wp: null, title: 'Two of the intro\'s lines recorded with Voicebox, tried as takes beside the browser\'s voice', link: '/human.html?agent=Mara&dist=0.6',
       steps: ['First, in Voicebox (installed from its Windows MSI; the CPU backend on the laptop): an engine whose weights allow commercial use (Qwen3-TTS, Chatterbox or Kokoro; **not** OmniVoice) and one voice for the captain, a preset or a voice described in words (no real person\'s voice cloned).',
         'Generate the captain\'s calm line `She is, sir: the Santa Rosalía, out for the islands and the Main beyond. Who asks?` and his urgent line `Cut the lines! Cut them! All hands, make sail, and run before it, for your lives!` (from public/examples/scenes/intro/intro.scene.json); export each as a mono WAV. Note how long each took.',
         'Open the link, the emotions tab › **🗣 Speech from a recording**: choose the calm WAV, type its words, emotion **calm**, ▶ Preview. Then the urgent WAV, emotion **fear**, ▶ Preview.',
         'For comparison, the same two lines in the browser\'s voice: `/?mode=rig`, the 💬 Text & speech pane, a line with each text (emotions neutral and urgent), ▶.'],
-      answer: 'Is the Voicebox take clearly better than the browser\'s voice for these lines, does his mouth follow it, and is the time per line on the laptop acceptable for recording the intro\'s lines this way? (A yes makes FEAT-479 worth doing next.)',
-      note: 'Nothing in the engine changes for this check: it tests the offline route of open-source-tools.md › Voicebox with what is there today. The takes play only in human.html\'s preview until FEAT-479.', state: 'waiting' },
+      answer: 'Is the Voicebox take clearly better than the browser\'s voice for these lines, does his mouth follow it, and is the time per line on the laptop acceptable for recording the intro\'s lines this way? (A yes makes FEAT-496 worth doing next.)',
+      note: 'Nothing in the engine changes for this check: it tests the offline route of open-source-tools.md › Voicebox with what is there today. The takes play only in human.html\'s preview until FEAT-496.', state: 'waiting' },
   ],
 };

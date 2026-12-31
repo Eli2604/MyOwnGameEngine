@@ -447,7 +447,7 @@ step, and saves a picture of each step for a movie:
                                                              --picture the mock's own picture and pose (no MediaPipe)
          [--subject auto|person|animal|animal:<species>|object] [--name <agent's name>] [--height 1.75]
          [--no-shots] [--out <folder>] [--server http://127.0.0.1:8080] [--url <dev server>]
-         [--object-only]  [--from <step> --out <the run's folder>]   (FEAT-478: fixed by hand, below)
+         [--object-only]  [--from <step> --out <the run's folder>]   (FEAT-495: fixed by hand, below)
 
 **The picture.** By default the library's pirate (`creatures/humans/pirate`, a figure made by code, so not a photo
 of a real person), drawn from the front on white by the engine itself (`tools/personFromPicture.html`), the
@@ -661,7 +661,7 @@ import's choice (📦 Objects › Physics › What the picture shows: **Sex**, t
 
 Limits: [known limitations](known-limitations.md#people).
 
-### Fixed by hand at any step, and just the object (FEAT-478, WP-GOWN)
+### Fixed by hand at any step, and just the object (FEAT-495, WP-GOWN)
 
 A hard picture (a gown with a slit and a train, long wavy hair, seen from the side) will not always come out right by
 itself. So a run's result so far is never lost: it opens in 📦 Objects at the step it reached, is put right there by
@@ -721,7 +721,7 @@ renamed, the edits checked, the garments as edited, the advice per step, `--from
 garments given, the rig as moved, `--object-only` then `--from shape`, a failed run's `fix.json`, and 📦 Objects opening
 a run, its Picture run section and Save for the script, its download carried on by the script; the dev server's writer kept to a run's edits/ folder and its two files).
 
-### A gown, a skirt, heels and long wavy hair; side views and backgrounds (FEAT-478, WP-GOWN2)
+### A gown, a skirt, heels and long wavy hair; side views and backgrounds (FEAT-495, WP-GOWN2)
 
 The garment kinds a picture of a woman in evening wear needs, read from it and made as cloth:
 
@@ -804,7 +804,7 @@ skirt and the corset; heels and sandals; the hair style; the test picture read b
 quarters and before a room; her agent on heels; the legs under a skirt on a gown's shell, to the floor and to the knee;
 the edits; the script's mock run with the background picture, then `--from dress` with a gown set by hand).
 
-### Her hair and her gown by what each pixel is; a calm rest and a walk; fewer, better pictures (FEAT-478, WP-GOWN3)
+### Her hair and her gown by what each pixel is; a calm rest and a walk; fewer, better pictures (FEAT-495, WP-GOWN3)
 
 The user's verdict on the run of their generated gown picture (a generated woman, never in git: long wavy blond hair, a
 black strapless gown to the floor, side on, on stone stairs before hedges): the hair was read as short and grey-green,

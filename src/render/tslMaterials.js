@@ -25,7 +25,7 @@ const BUMP_K = SKIN_GLSL_NUMBERS.bump.k;
 import { bodyHairNode, wetSkinNode, wxRegionNode, skinVeinsNode, skinMarksNode, neckCreaseNode, neckCreaseAmps, neckMoveNode, headY } from './tslBody.js';
 // (WP-GPUNECKHAIR: the hair's deep opacity map's passes on this path, registered with render/hairOpacity.js)
 import './tslHairDom.js';
-// (FEAT-477 WP-DQGPU: the figure's volume-keeping skinning in three's NodeMaterial.setupPosition)
+// (FEAT-494 WP-DQGPU: the figure's volume-keeping skinning in three's NodeMaterial.setupPosition)
 import './tslSkinDQ.js';
 import { handSurface } from './tslHand.js';
 import { vertexPaintSurface } from './tslVertexPaint.js';

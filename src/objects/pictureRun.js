@@ -1,5 +1,5 @@
 /**
- * A person from a picture, fixable by hand at every step (FEAT-478, WP-GOWN, the P0 part): what a run of
+ * A person from a picture, fixable by hand at every step (FEAT-495, WP-GOWN, the P0 part): what a run of
  * scripts/personFromPicture.mjs leaves so its result so far opens in 📦 Objects, is put right there by hand (its pieces
  * and regions painted, split, merged and retagged; the shell sculpted; the rig's joints moved in the Rig; a garment's
  * kind, cut, length and colour changed), and the script carries on from a step (`--from <step>` on the run's folder),
@@ -33,7 +33,7 @@ import { normalizeHuman } from './humanFit.js';
 import { posePoints, subjectBounds, parseSubject } from './pictureSubject.js';
 import { pieceFaces } from './pieces.js';
 import { gownStyle, GOWN_LENGTHS, GOWN_TOPS, GOWN_SILHOUETTES, GOWN_BODICES } from '../sim/clothPattern.js';
-/** (FEAT-478: a gown's or a skirt's style as 📦 Objects' Picture run sets it) */
+/** (FEAT-495: a gown's or a skirt's style as 📦 Objects' Picture run sets it) */
 export { GOWN_TOPS, GOWN_SILHOUETTES, GOWN_BODICES };
 import GARMENTS from '../files/rules/garments.json' with { type: 'json' };
 
@@ -68,7 +68,7 @@ export const GARMENT_TEMPLATES = TEMPLATES;
 // (the order matters: a T-shirt before a shirt, a waistcoat before a coat, garments before the body's own words)
 const KIND_WORDS = [
   ['hair', null, /\b(hair|wig|braid|ponytail|fringe|bun)\b/],
-  // (FEAT-478, WP-GOWN2: sandals, heeled shoes, a gown, a corset or a bodice their own)
+  // (FEAT-495, WP-GOWN2: sandals, heeled shoes, a gown, a corset or a bodice their own)
   ['shoes', 'sandals', /sandal/],
   ['shoes', 'heels', /(heel|pump|stiletto)/],
   ['shoes', 'boots', /(shoe|boot|sneaker|slipper|feet|foot)/],
@@ -210,7 +210,7 @@ export function personMatrix(size) {
 }
 
 /**
- * The cleaned .glb split into a primitive a region (FEAT-478): each region's triangles with their own index list over
+ * The cleaned .glb split into a primitive a region (FEAT-495): each region's triangles with their own index list over
  * the same points (uv, normals, the TRELLIS texture as they were), their material a copy of the source's named as the
  * region (its colour in extras.color, as the editor's regions keep it; its kind and template in extras.pictureRegion);
  * o.matrix: a root node over the file's (personMatrix: the person's frame). M: readPlacedMesh(glb); tri: a region a
@@ -331,7 +331,7 @@ const SAFE_FILE = /^[A-Za-z0-9][A-Za-z0-9 ._()-]{0,120}$/;
 
 /**
  * A garment as the edits give it → dressPerson's { slot, t, object, n, col, ease, cut, length, style?, heel? } (throws on
- * a wrong one). FEAT-478: a gown's or a skirt's style (sim/clothPattern.js gownStyle: top, silhouette, length, slit, train,
+ * a wrong one). FEAT-495: a gown's or a skirt's style (sim/clothPattern.js gownStyle: top, silhouette, length, slit, train,
  * bodice; given as style or as its own fields), a heeled shoe's or a sandal's heel (m).
  */
 export function garmentOf(g) {
@@ -410,7 +410,7 @@ function summaryOf(garments, was = {}) {
 }
 
 /**
- * dressPerson's reading as the edits say (FEAT-478): the garments the editor gave, as they are; else the regions of the
+ * dressPerson's reading as the edits say (FEAT-495): the garments the editor gave, as they are; else the regions of the
  * edited mesh (readRegionsGlb's): a garment kept while a region of its template (or its shoes) is left, dropped when its
  * region was painted away, one added for a garment region the reading had not (its colour the region's). → a new
  * dressed (its regions as read), with changed: [what the edits changed].
@@ -439,7 +439,7 @@ export function dressedWith(dressed, { garments = null, regions = null } = {}) {
 }
 
 /**
- * Whether her legs are under a long skirt or a gown (FEAT-478): a gown or a skirt to the calf, the ankle or the floor in
+ * Whether her legs are under a long skirt or a gown (FEAT-495): a gown or a skirt to the calf, the ankle or the floor in
  * a dressed reading (dressPerson's or dressedWith's). → { heel (m: her shoes'), length } | null.
  */
 export function skirtOf(dressed) {
@@ -483,7 +483,7 @@ export function fixAdvice(step, { dir = '.', regions = null, shell = false, scri
 /* ------------------------------------------------------------------ just the object */
 
 /**
- * A picture's object kept as it is (--object-only, FEAT-478): its cleaned shell in the person's (or its own) frame, sized,
+ * A picture's object kept as it is (--object-only, FEAT-495): its cleaned shell in the person's (or its own) frame, sized,
  * its regions proposed (a person's), no rig, no clothes; the steps after started on demand (📦 Objects, the assistant,
  * `--from`). o: { id, name, size (bytes), picture, kind, run (the run's folder), at }. → the local library's entry.
  */
@@ -509,7 +509,7 @@ export function objectEntry(o, R = RULES) {
 /* ------------------------------------------------------------------ the editor's side: Save for the script */
 
 /**
- * The editor's mesh with a region a piece (FEAT-478: 📦 Objects' pieces as painted, split, merged and renamed): each
+ * The editor's mesh with a region a piece (FEAT-495: 📦 Objects' pieces as painted, split, merged and renamed): each
  * piece's triangles (objects/pieces.js pieceFaces) a region named as the piece (its first region's colour and maps
  * kept), a triangle in no piece its own region as it was; unused regions dropped. mesh: { idx, reg, regions, … }. → a mesh
  * for objects/glb.js writeGlb, whose materials readRegionsGlb reads back.
@@ -555,7 +555,7 @@ export function editsOf(rec = {}, rig = null) {
 }
 
 /**
- * What 📦 Objects keeps of a run it opened (FEAT-478): the regions' .glb's own record (its asset extras: the run's folder,
+ * What 📦 Objects keeps of a run it opened (FEAT-495): the regions' .glb's own record (its asset extras: the run's folder,
  * its regions) with the run's fix.json and state.json when they were picked with it. → { dir, kind, regions, garments
  * ([{ t, col, cut, length }] from the garment and shoe regions), fix, subject, height, step (where to carry on from) }.
  */

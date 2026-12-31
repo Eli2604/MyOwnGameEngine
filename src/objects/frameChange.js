@@ -1,5 +1,5 @@
 /**
- * Pictures that follow change (FEAT-478, WP-GOWN3; the user, 2026-12-31: "too many pictures from same moment, and missing on
+ * Pictures that follow change (FEAT-495, WP-GOWN3; the user, 2026-12-31: "too many pictures from same moment, and missing on
  * the best (where actually something changed)"): a frame is kept only when it differs enough from the last one kept, the
  * movie holds each kept picture for as long as nothing changed (an FFmpeg concat list of durations, not copies), a step is
  * shown as the change itself (its before dissolving into its after), and each step has a summary picture of its before and

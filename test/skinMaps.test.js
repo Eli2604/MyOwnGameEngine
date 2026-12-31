@@ -6,7 +6,7 @@ import { skinTier, skinDetailMap, A6_SPLICES, A6_FRAG_FN, A6_FRAG_DECL, A6_VERT,
 import { makeOperatorMaterial } from '../src/operator/shader.js';
 import { bakeSkinDetail, DETAIL_MODEL } from '../scripts/bakeSkinDetail.mjs';
 
-// WP-SKINMAPS (FEAT-477): the skin's micro-detail map under the procedural pores: a tiling height, cavity and roughness map
+// WP-SKINMAPS (FEAT-494): the skin's micro-detail map under the procedural pores: a tiling height, cavity and roughness map
 // baked by scripts/bakeSkinDetail.mjs (no plain-CC0 human skin set found: ShareTextures' licence restricts redistribution),
 // projected three ways on the skin at rest, by region (skin.json detail), on at skinShade 3 with the map loaded (uA6.w).
 
@@ -67,7 +67,7 @@ test('the shader: the map read three ways by the rest normal, its numbers from s
   assert.match(A6_FRAG_DECL, /uniform sampler2D uSkD;/);
   assert.match(A6_FRAG_FN, /textureGrad\(uSkD,q\.yz,x\.yz,y\.yz\)/, 'by the derivatives taken before the branches');
   assert.ok(A6_FRAG_FN.includes(`aF(s*${f(D.fade)})`), 'faded by the pixel');
-  // (WP-AGEING, FEAT-483, 2026-12-31: a6Tri's scale a vec3 (S = vec3(s)), for the crêpe octave's stretched read; a6Map's 4th argument its share)
+  // (WP-AGEING, FEAT-500, 2026-12-31: a6Tri's scale a vec3 (S = vec3(s)), for the crêpe octave's stretched read; a6Map's 4th argument its share)
   assert.ok(A6_FRAG_FN.includes(`a6Tri(w,S*${f(D.octave[0])},${f(D.octave[1])})`), 'the second octave');
   assert.ok(A6_FRAG_FN.includes(`a6Tri(w,S*vec3(${f(D.crepe.stretch[0])},${f(D.crepe.stretch[1])},${f(D.crepe.stretch[0])}),${f(D.crepe.o)})`), 'the crêpe octave');
   assert.ok(A6_FRAG_FN.includes(`e*=smoothstep(${f(D.crepe.age[0])},${f(D.crepe.age[1])},uSkL.z);if(e>0.)`), 'by his skin\'s age, not read when 0');

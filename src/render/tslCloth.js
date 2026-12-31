@@ -28,7 +28,7 @@ import { weatherRows, traceLookups, traceUV, trStain, trGrain } from './tslWeath
  *     - the faux fur's and the hair-like cloths' pile (uFur, uFur2), the glitter's sequins (a share of them by the tier and the
  *       distance) and its finer dust (uGlt2, uGlt3: FEAT-408, WP-CLOTHMAT), as emissive
  *   The sheen by fabric is the physical material's own (matUnique's sheen, sheenRoughness: three's node material reads them).
- *     - the folds at his bent joints, the rolled hems' lips and grooves, a boot's sole and laces (FEAT-477, WP-GARMENTS2:
+ *     - the folds at his bent joints, the rolled hems' lips and grooves, a boot's sole and laces (FEAT-494, WP-GARMENTS2:
  *       operator/clothFolds.js's fragment, the fold's amount from its attributes per pixel; its bump after the specular AA)
  *   Not here: the vertex stage (wet cloth clinging to the skin, the soft-body jiggle; the folds' puff and the hem's lift):
  *   the garment at its drape.
@@ -343,7 +343,7 @@ export function clothNode(m, base) {
     });
     dc.assign(mix(dc, vec3(0.92, 0.94, 0.97), max(clW.z.mul(smoothstep(0.25, 0.75, vUp)), clSn.mul(smoothstep(-0.15, 0.35, vUp)))));
     /* /glsl:weather */
-    // (FEAT-477, WP-GARMENTS2: the folds where the cloth bunches at his bent joints, the hems' rolled lips, a boot's sole and
+    // (FEAT-494, WP-GARMENTS2: the folds where the cloth bunches at his bent joints, the hems' rolled lips, a boot's sole and
     // laces; operator/clothFolds.js CLOTH_FOLD_VERT and CLOTH_FOLD_FRAG, clothFigure.js's sole: the amount from the attribute
     // here, per pixel, as there is no vertex stage of its own)
     const fsl = vFo.x, hi = fsl.greaterThan(3.5);

@@ -977,7 +977,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The brows thin through the groom's density** (sim/groom.js); MakeHuman's brow cards are not thinned. (WP-AGESKIN)
 - **The skin's regions and oil are the operator figure's**: the far stand-in (its own lite material) and the crowd's
   impostors keep one specular and roughness. (WP-AGESKIN)
-- **The old skin's crêpe is the close rung's, with skinShade 3 and the detail map loaded** (WP-AGEING, FEAT-483): further away,
+- **The old skin's crêpe is the close rung's, with skinShade 3 and the detail map loaded** (WP-AGEING, FEAT-500): further away,
   and on medium and lower, only skinDetail's procedural crepe shows. Its creases lie along each of the map's three projection
   planes (finer up and down than across: on the face and neck mostly level), not along the skin's own tension lines (Langer's
   lines). On the body it is on every bare part alike (the arms, the legs), not only the backs of the hands. The figure's

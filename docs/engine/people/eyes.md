@@ -37,7 +37,7 @@ image-based light × 3000 × its intensity; a point or spot light × 60 / d² wi
 view's exposure^0.5 (render/view.js `exposureAt`: the engine's lights are not physical, so a scene drawn brighter
 counts as brighter). Starlight at least (0.002 lux).
 
-**Shadows** (WP-EYES2, FEAT-477 point 6): every `shadow.every` (6) frames a figure, `eyeShadow` marches the view's voxel
+**Shadows** (WP-EYES2, FEAT-494 point 6): every `shadow.every` (6) frames a figure, `eyeShadow` marches the view's voxel
 world (render/view.js hands it in as `EYE_VIEW.solid`, the root's inverse and the voxel's size with it) from his eyes toward
 the key light (the brightest shown directional light: the sun) and twice for the sky (straight up, and up past his face's
 front), from 0.3 m out to 40 m in steps of the voxel (at most 0.25 m). The sun hidden: its light × `sunHidden` (0.006: direct
@@ -49,9 +49,9 @@ in), under a roof, a tree's leaves, a bridge. No world (an editor stage, human.h
 **Not counted:** the light bounced off walls (left to the sky's share), emissive surfaces, a hat from an outfit (only the
 helmet and `fig.eyeBrim`), the figure's own body (his arm over his eyes).
 
-## The key light on the eye (WP-EYES2, FEAT-477 point 6)
+## The key light on the eye (WP-EYES2, FEAT-494 point 6)
 
-[FEAT-477](../../plans/PLAN.md#feat-477) point 6 (2026-12-31), written from the papers (Jimenez et al., *Next-Generation
+[FEAT-494](../../plans/PLAN.md#feat-494) point 6 (2026-12-31), written from the papers (Jimenez et al., *Next-Generation
 Character Rendering*, the eyes; no code copied). The key light (operator/eyeAim.js `keyLightOf`: the brightest shown directional
 light) is bound each frame his face is close (level 2) on the tiers `key.tiers` lists (medium, high, ultra; low and lowest
 off): `uEyK` its world direction and its elevation over his head's up × how much it is in front of his face, `uEyC` its colour
@@ -121,7 +121,7 @@ uniforms after A6's; MakeHuman's eye: the pupil remapped on its texture, the whi
 (`lifeOf`'s `tired`), `src/files/rules/faceLife.json` (the `tired` emotion), `src/sim/faceSculpt.js` (`lazyX`, `lazyY`,
 `lazyLeft`), `src/render/reflections.js` (`eyesWant`), `src/render/view.js` (the exposure, the probe asked and bound).
 
-(WP-EYES2, FEAT-477) eyes.json `key`, `shadow`; eyeShade.js `EYE_KEY_GLSL` (`eyKeyL`, the hook), the splices; eyeAim.js `keyLightOf`,
+(WP-EYES2, FEAT-494) eyes.json `key`, `shadow`; eyeShade.js `EYE_KEY_GLSL` (`eyKeyL`, the hook), the splices; eyeAim.js `keyLightOf`,
 `eyeShadow`, `openToward`; skinA6.js (`eyT`, MakeHuman's eye); render/view.js (`EYE_VIEW.solid`); render/tslFace.js, tslLook.js
 `eyeKeyNode`, `EYE_KEY_SHADOW`; `test/eyesKey.test.js`.
 

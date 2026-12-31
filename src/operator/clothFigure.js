@@ -27,7 +27,7 @@ import { ictHeadReady, skinEndOf, bodyProfile, NECK_FOOT, HEAD as ICT_HEAD } fro
 import { fitKit, unfitKit, kitPieces, KIT_FIT_RULES } from './kitFit.js';
 import { dqSkinMaterial, skinVertexAt, dqShadow } from './dqSkin.js';
 import { FOLDS, HEM, SOLE, foldJoints, foldAttributes, hemNearness, jointBends, tierFolds, CLOTH_FOLD_VERT, CLOTH_FOLD_FRAG, CLOTH_FOLD_NORMAL } from './clothFolds.js';
-// (FEAT-477, WP-GARMENTS2: the folds' and hems' declarations, operator/clothFolds.js's stages: the slots' depths as two vec4s)
+// (FEAT-494, WP-GARMENTS2: the folds' and hems' declarations, operator/clothFolds.js's stages: the slots' depths as two vec4s)
 const CLOTH_FOLD_DECL = '\nattribute vec4 aFold;attribute float aHem;uniform vec4 uFoldA;uniform vec4 uFoldB;uniform vec4 uFoldK;uniform vec4 uHemK;varying vec3 vFd;';
 const CLOTH_FOLD_FRAG_DECL = '\nvarying vec3 vFd;uniform vec4 uFoldK;uniform vec4 uFoldF;uniform vec4 uHemF;float fdH,fdDx,fdDy;';
 
@@ -433,7 +433,7 @@ export function drapeGeometry(D, skel) {
   // (the soft skin under it, FEAT-24: the lumps it follows and the press it takes; none where it was not fitted to his body)
   g.setAttribute('aJig', new THREE.BufferAttribute(D.soft?.jig ?? new Float32Array(D.n * 4), 4));
   g.setAttribute('aPr', new THREE.BufferAttribute(D.soft?.pr ?? new Float32Array(D.n * 3), 3));
-  // (FEAT-477, WP-GARMENTS2: its folds at his bent joints and its open edges' rolled hems: operator/clothFolds.js; once a drape)
+  // (FEAT-494, WP-GARMENTS2: its folds at his bent joints and its open edges' rolled hems: operator/clothFolds.js; once a drape)
   g.setAttribute('aHem', new THREE.BufferAttribute((D.hemNear ??= hemNearness(D, HEM.reach)), 1));
   g.setAttribute('aFold', new THREE.BufferAttribute((D.folds ??= foldAttributes(D, foldJointsBind(), BONE_NAMES, D.shell ? null : hemNearness(D, FOLDS.break.reach))), 4));
   g.setIndex(new THREE.BufferAttribute(D.idx, 1));
@@ -694,7 +694,7 @@ float fabW(vec2 q,float fw,float sd,vec2 sg,float det){
  return al;}`;
 
 /**
- * A garment's folds, hems and sole (FEAT-477, WP-GARMENTS2; garments.json folds, hem, sole; operator/clothFolds.js):
+ * A garment's folds, hems and sole (FEAT-494, WP-GARMENTS2; garments.json folds, hem, sole; operator/clothFolds.js):
  * uFoldA, uFoldB the eight slots' depths (set each frame by ClothRig.update), uFoldK (the
  * ridges' wave m, the convex side's share, the puff m, the quality's share), uFoldF (the ridges' relief m, their ao),
  * uHemK.x the open edge's lift (m: + its thickness × liftK), uHemF (the lip's width m, relief m, the groove's darkening,
@@ -763,7 +763,7 @@ export function clothMaterial(g) {
     FABRIC_SCAN_STATS.garments++;
   });
   mat.userData.cloth = U;
-  // (FEAT-477: skinned as his body is, keeping its volume where his skeleton says so: operator/dqSkin.js)
+  // (FEAT-494: skinned as his body is, keeping its volume where his skeleton says so: operator/dqSkin.js)
   dqSkinMaterial(mat);
   patchShader(mat, 'clothFigure:157', (sh) => {
     Object.assign(sh.uniforms, U);
@@ -838,7 +838,7 @@ ${FABRIC_GLSL}`)
   else if(uWx.z>.5){vec4 ws=uWxS[int(vWxR+.5)];if(ws.w>.01)diffuseColor.rgb=trStain(diffuseColor.rgb,vec4(pow(ws.rgb,vec3(2.2)),1.),ws.w*.7*smoothstep(.3,.6,clN(bq*22.)));}
   // snow on what faces up
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.92,.94,.97),max(clW.z*smoothstep(.25,.75,vUp),clSn*smoothstep(-.15,.35,vUp)));}
-  // (FEAT-477, WP-GARMENTS2: a boot's sole of its own, its welt's groove, the laces up its front at near range: garments.json sole)
+  // (FEAT-494, WP-GARMENTS2: a boot's sole of its own, its welt's groove, the laces up its front at near range: garments.json sole)
   float fdS=0.;
   if(uSole.w>.5){float sy=vBP.y;diffuseColor.rgb=mix(diffuseColor.rgb,uSoleC,1.-smoothstep(uSole.x-.002,uSole.x,sy));
    diffuseColor.rgb*=1.-.4*exp(-pow((sy-uSole.x)/uSole.y,2.));
@@ -1350,7 +1350,7 @@ export class ClothRig {
       C.uJig.value = FU.uJig.value;
       if (FU.uPress) C.uPress.value = FU.uPress.value;
     }
-    // (FEAT-477, WP-GARMENTS2: the folds' depths by his joints' bends now, one array for all his garments, and the quality's
+    // (FEAT-494, WP-GARMENTS2: the folds' depths by his joints' bends now, one array for all his garments, and the quality's
     // share; operator/clothFolds.js. Not while nothing of them is drawn)
     if (this.mode !== 'painted') this.foldsNow();
     const W = fig.mat?.userData?.uWx?.value, WE = fig.mat?.userData?.uWxE?.value;
@@ -1502,7 +1502,7 @@ export class ClothRig {
       // (the weather read by the bind pose's place and region, as the baked drape's)
       if (it.mesh.geometry.attributes.aWxR) g.setAttribute('aWxR', it.mesh.geometry.attributes.aWxR);
       if (it.mesh.geometry.attributes.aBind) g.setAttribute('aBind', it.mesh.geometry.attributes.aBind);
-      // (its folds and hems as the baked drape's: FEAT-477, WP-GARMENTS2)
+      // (its folds and hems as the baked drape's: FEAT-494, WP-GARMENTS2)
       for (const k of ['aFold', 'aHem']) if (it.mesh.geometry.attributes[k]) g.setAttribute(k, it.mesh.geometry.attributes[k]);
       g.setIndex(it.mesh.geometry.index); // (the drape's, or what a blade left of it: applyClothCuts)
       const m = new THREE.Mesh(g, it.mat);

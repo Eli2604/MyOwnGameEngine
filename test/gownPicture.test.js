@@ -1,4 +1,4 @@
-// A person from a picture in a gown (FEAT-478, WP-GOWN2): the garment kinds cut to a style (sim/clothPattern.js: a gown,
+// A person from a picture in a gown (FEAT-495, WP-GOWN2): the garment kinds cut to a style (sim/clothPattern.js: a gown,
 // a skirt, a corset; heeled shoes and sandals; long wavy hair), the gown's test picture drawn by code (no real person:
 // objects/gownPicture.js) read back (objects/pictureSubject.js: its view, top, silhouette, length, slit, train, corset,
 // heels, sandals, hair; a background cut out first), her legs under the skirt (objects/humanFit.js legsUnderSkirt), the

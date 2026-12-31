@@ -21,12 +21,12 @@
  *   node scripts/personFromPicture.mjs --mock                  a stored small mesh instead of TRELLIS (no service); without
  *                                                              --picture the mock's own picture (the average man drawn
  *                                                              by code, his pose known: no MediaPipe)
- *        [--mock-picture gown|gown-side|gown-34|gown-bg]   the gown's test picture instead (FEAT-478, WP-GOWN2:
+ *        [--mock-picture gown|gown-side|gown-34|gown-bg]   the gown's test picture instead (FEAT-495, WP-GOWN2:
  *                               src/objects/gownPicture.js, a woman drawn by code, no real person: a mermaid gown with
  *                               straps, a slit and a train on heels, her hair long and wavy; from the front, the side,
  *                               three quarters (a corset, a flared skirt, sandals), or before a room (cut out first);
  *                               her pose known: no MediaPipe)
- *        [--walk-editor [always] | --no-walk-editor]   (FEAT-478) a run that needs a hand step (it fell to an object, a
+ *        [--walk-editor [always] | --no-walk-editor]   (FEAT-495) a run that needs a hand step (it fell to an object, a
  *                               step failed: its fix.json) is walked through 📦 Objects by the script itself in the same
  *                               browser, as a user would (scripts/pictureRunWalk.mjs: Open a picture run…, Picture run,
  *                               what it shows, a garment, its pieces, 🧍 Rig, 💾 Save for the script), each screen a
@@ -52,11 +52,11 @@
  *                               local-assets/library/<id>/; a --mock run's in its out folder's library/), and his agent's
  *                               looks.shell on it: the editor (npm run dev) reads it beside the project's library, so his
  *                               agent walks in a scene as himself
- *        [--object-only]        just the object (FEAT-478): stop after the size step; the cleaned shell, sized (a person's
+ *        [--object-only]        just the object (FEAT-495): stop after the size step; the cleaned shell, sized (a person's
  *                               split into the regions proposed: skin, hair, each garment, shoes) kept in the local
  *                               library as an object, not rigged, not dressed; the steps after on demand (📦 Objects, the
  *                               assistant, or --from)
- *        [--from <step> --out <the run's folder>]   carry a run on (FEAT-478): the steps before <step> (picture, mesh,
+ *        [--from <step> --out <the run's folder>]   carry a run on (FEAT-495): the steps before <step> (picture, mesh,
  *                               clean) taken from its folder, never made again (no TRELLIS, no browser: the pose it read is
  *                               in its state.json); from what it shows on, each step runs again reading the editor's edits
  *                               (<run>/edits/edits.json and edited.glb: 📦 Objects › Import… › Open a picture run…, then
@@ -101,7 +101,7 @@ import { readGlbMesh } from '../src/objects/glbRead.js';
 import { readPng, writePng } from './rayRefImage.mjs';
 import { gownPicture } from '../src/objects/gownPicture.js';
 
-/** The gown's test pictures (--mock-picture, FEAT-478): gownPicture's options (pictureSubject.json gownMock: no real person). */
+/** The gown's test pictures (--mock-picture, FEAT-495): gownPicture's options (pictureSubject.json gownMock: no real person). */
 export const GOWN_PICTURES = {
   gown: {},
   'gown-side': { view: 'side' },
@@ -302,7 +302,7 @@ export async function picturePixels(bytes, type, shots = null) {
 }
 
 /**
- * The picture's classes (FEAT-478, WP-GOWN3): her place found first by the Pose Landmarker (the tiles go down her upper body,
+ * The picture's classes (FEAT-495, WP-GOWN3): her place found first by the Pose Landmarker (the tiles go down her upper body,
  * objects/photoSegment.js tilesBox, segTiles), then the page's Image Segmenter on the whole picture and those tiles. A failure
  * is said and left: the flood's cut instead. → { w, h, cls, tiles } | null.
  */
@@ -380,7 +380,7 @@ export class BrowserShots {
     return this.call(`window.personShots.pose(${JSON.stringify(`data:image/${type};base64,${Buffer.from(bytes).toString('base64')}`)})`);
   }
   /**
-   * The picture's pixels by what they are (FEAT-478, WP-GOWN3: MediaPipe's Image Segmenter in the page,
+   * The picture's pixels by what they are (FEAT-495, WP-GOWN3: MediaPipe's Image Segmenter in the page,
    * objects/photoSegment.js): the whole picture, then the tiles → { w, h, cls }.
    */
   async segment(bytes, type, tiles = []) {
@@ -393,7 +393,7 @@ export class BrowserShots {
   async shot(kind, state) {
     return this.png(await this.call(`window.personShots.shot(${JSON.stringify(kind)}, ${JSON.stringify(state)})`));
   }
-  /** A summary picture (FEAT-478, WP-GOWN3): panels [{ url, label }] side by side, a caption under them → PNG bytes. */
+  /** A summary picture (FEAT-495, WP-GOWN3): panels [{ url, label }] side by side, a caption under them → PNG bytes. */
   async compose(panels, caption, o) {
     return this.png(await this.call(`window.personShots.compose(${JSON.stringify(panels)}, ${JSON.stringify(caption)}, ${JSON.stringify(o ?? {})})`));
   }
@@ -440,7 +440,7 @@ export async function runPipeline(o = {}, deps = {}) {
   const log = deps.log ?? ((t) => console.log(t));
   const shots = deps.shots ?? null;
   const dir = path.resolve(o.out ?? path.join(ROOT, R.out.dir, stamp()));
-  // (--from <step>, FEAT-478: the run in dir carried on; its state, its old log and the editor's edits read first)
+  // (--from <step>, FEAT-495: the run in dir carried on; its state, its old log and the editor's edits read first)
   const from = o.from ? PR.stepIndex(o.from) : 0;
   let state = {}, old = null, edits = null;
   if (o.from) {
@@ -499,7 +499,7 @@ export async function runPipeline(o = {}, deps = {}) {
     writeLog();
   };
   let regionsFile = null;
-  /** What to fix and where (fix.json): the first step that failed (else the last), FEAT-478. */
+  /** What to fix and where (fix.json): the first step that failed (else the last), FEAT-495. */
   const writeFix = () => {
     const s = record.steps.find((x) => !x.ok) ?? record.steps.at(-1);
     if (!s) return;
@@ -530,7 +530,7 @@ export async function runPipeline(o = {}, deps = {}) {
     if (state.mockPose) mockPose = state.mockPose;
     // (a picture with a background: its cut-out, as the run went on with it)
     if (state.cutout && fs.existsSync(path.join(dir, state.cutout))) picBytes = new Uint8Array(fs.readFileSync(path.join(dir, state.cutout)));
-    // (FEAT-478, WP-GOWN3: the picture's classes as the run read them)
+    // (FEAT-495, WP-GOWN3: the picture's classes as the run read them)
     if (state.segment && fs.existsSync(path.join(dir, state.segment))) seg = G.segOfPng(pngPixels(fs.readFileSync(path.join(dir, state.segment))));
   } else if (o.picture) (picBytes = new Uint8Array(fs.readFileSync(o.picture))), (picFrom = path.resolve(o.picture));
   else if (o.mockPicture) {
@@ -568,12 +568,12 @@ export async function runPipeline(o = {}, deps = {}) {
       const file = `input.${pinfo.type === 'jpeg' ? 'jpg' : 'png'}`;
       fs.writeFileSync(path.join(dir, file), picBytes);
       saveState({ mode: o.mock ? 'mock' : 'trellis', picture: file, pictureFrom: picFrom, ...(mockPose ? { mockPose } : {}) });
-      // (FEAT-478: a picture with a background, the subject cut out first onto white: TRELLIS and the readings take that)
+      // (FEAT-495: a picture with a background, the subject cut out first onto white: TRELLIS and the readings take that)
       let px0 = null;
       try {
         px0 = await picturePixels(picBytes, pinfo.type === 'jpeg' ? 'jpeg' : 'png', shots);
       } catch {}
-      // (FEAT-478, WP-GOWN3: the picture's pixels by what they are, MediaPipe's Image Segmenter in the page: the person cut
+      // (FEAT-495, WP-GOWN3: the picture's pixels by what they are, MediaPipe's Image Segmenter in the page: the person cut
       // out by its classes, her hair and her clothes read from them; without the page, or when it finds no one, the flood)
       const T0 = Date.now();
       seg = px0 && shots?.segment ? await segmentPicture(picBytes, pinfo.type === 'jpeg' ? 'jpeg' : 'png', px0, shots, SR, log) : null;
@@ -643,7 +643,7 @@ export async function runPipeline(o = {}, deps = {}) {
     s3.numbers.verticesUsed = usedMesh(P.readPlacedMesh(clean)).pos.length / 3;
     await done(s3, Date.now() - t, () => shots.shot('clean', { glb: b64(clean) }));
   }
-  // (the editor's mesh, FEAT-478: the shell as it was sculpted and its pieces painted, in the person's frame; a rig moved
+  // (the editor's mesh, FEAT-495: the shell as it was sculpted and its pieces painted, in the person's frame; a rig moved
   // by hand without a mesh saved is on the regions file it was made on)
   let edited = null;
   if (edits && from >= PR.stepIndex('subject')) {
@@ -656,11 +656,11 @@ export async function runPipeline(o = {}, deps = {}) {
       log(`   the editor's mesh: ${edited.file} (${edited.M.triangles} triangles; regions ${edited.regions.map((r) => r.name).join(', ')})`);
     }
   }
-  // (FEAT-478: the editor's screens the script walked before carrying on, in the movie after the steps kept)
+  // (FEAT-495: the editor's screens the script walked before carrying on, in the movie after the steps kept)
   if (o.from && fs.existsSync(path.join(dir, 'editor-walk.json')))
     try {
       const W = JSON.parse(fs.readFileSync(path.join(dir, 'editor-walk.json'), 'utf8'));
-      // (FEAT-478, WP-GOWN3: only the screens that changed: pictureRunWalk.mjs keeps a screen when it differs from the last)
+      // (FEAT-495, WP-GOWN3: only the screens that changed: pictureRunWalk.mjs keeps a screen when it differs from the last)
       for (const sc of W.screens ?? []) if (sc.kept !== false && fs.existsSync(path.join(dir, sc.file))) stills.push(sc.file);
       record.editorWalk = { ok: W.ok, screens: (W.screens ?? []).map((sc) => `${sc.ok ? 'PASS' : 'FAIL'} ${sc.file}`) };
     } catch {}
@@ -710,7 +710,7 @@ export async function runPipeline(o = {}, deps = {}) {
     s5.ok = s5.checks.every((c) => c.ok);
     s5.title = kind === 'animal' ? 'Sized as the animal' : 'Sized';
   }
-  // (FEAT-478: the shell in the person's frame, its triangles proposed as regions, the file 📦 Objects opens to fix it)
+  // (FEAT-495: the shell in the person's frame, its triangles proposed as regions, the file 📦 Objects opens to fix it)
   if (!edited) {
     let prop;
     if (kind === 'person') {
@@ -726,7 +726,7 @@ export async function runPipeline(o = {}, deps = {}) {
   saveState({ height, size, kind });
   await done(s5, Date.now() - t, () => shots.shot('sized', { size }));
 
-  // (--object-only, FEAT-478: the cleaned, sized shell kept as an object; the steps after it on demand)
+  // (--object-only, FEAT-495: the cleaned, sized shell kept as an object; the steps after it on demand)
   if (o.objectOnly) {
     const file = edited ? edited.file : regionsFile;
     record.made = { kind: 'object', objectOnly: true, subject: kind, file };
@@ -750,20 +750,20 @@ export async function runPipeline(o = {}, deps = {}) {
   }
 
   const has = (id) => fs.existsSync(path.join(ROOT, 'public', 'library', 'objects', ...id.split('/'), 'entry.json'));
-  // (the garments as the editor left them: its list, else its painted regions: FEAT-478)
+  // (the garments as the editor left them: its list, else its painted regions: FEAT-495)
   const dressEdit = edits?.garments || edited ? { garments: edits?.garments ?? null, regions: edited?.regions ?? null } : null;
   let clips = [];
   if (kind === 'person' && o.shell) {
     // 6. (--shell, WP-SHELLCLOTH) the shell itself rigged as a person (its joints as moved by hand: the edits' rig)
     t = Date.now();
-    // (FEAT-478: a long skirt or a gown read (or given by the edits): her legs under it by her proportions)
+    // (FEAT-495: a long skirt or a gown read (or given by the edits): her legs under it by her proportions)
     let skirt = null;
     if (!(edits?.rig && edited)) {
       const sh0 = pose && px ? S.shapePerson(pose, px, { height, guide: size }, SR) : null;
       let d0 = sh0 ? S.dressPerson(pose, px, sh0, SR) : null;
       if (dressEdit) d0 = PR.dressedWith(d0, dressEdit);
       skirt = PR.skirtOf(d0);
-      // (her legs hidden in the picture, a whole person all the same: FEAT-478)
+      // (her legs hidden in the picture, a whole person all the same: FEAT-495)
       if (!skirt && record.subject?.found?.legsHidden) skirt = { heel: Math.max(0, ...(d0?.garments ?? []).map((g) => +g.heel || 0)), length: 'floor' };
     }
     const { rigged, step: s6 } = P.rigStep(U.pos, size, R, edits?.rig && edited ? { rig: edits.rig } : skirt ? { skirt } : {});
@@ -798,7 +798,7 @@ export async function runPipeline(o = {}, deps = {}) {
     const name = `${o.name ?? (o.picture ? path.basename(o.picture).replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ') : 'Person')} (picture)`;
     const blankLooks = A.BLANK_PERSON?.looks ?? {};
     // (his sex and age: read from the picture (the pose's points and its pixels; the page's face points are the 📦 import's),
-    // or as given (the command line, else the editor's edits): FEAT-437, FEAT-478)
+    // or as given (the command line, else the editor's edits): FEAT-437, FEAT-495)
     const read = S.readSexAge(pose, px, shaped, null, SR);
     const sexAge = { sex: o.sex ?? edits?.sex ?? read.sex, ageYears: o.age ?? edits?.age ?? read.ageYears };
     record.sexAge = { read, made: sexAge };
@@ -819,7 +819,7 @@ export async function runPipeline(o = {}, deps = {}) {
     const s7 = S.dressStep(dressed, has);
     if (dressed.changed?.length) s7.numbers.edited = dressed.changed.join('; ');
     await done(s7, Date.now() - t, () => shots.shot('dressed', { agent }));
-    // (FEAT-478, WP-GOWN3: his calm rest, a walk across the bench, his rest again)
+    // (FEAT-495, WP-GOWN3: his calm rest, a walk across the bench, his rest again)
     clips = R.animate.sequence ?? R.animate.clips;
   } else if (kind === 'animal') {
     // 6. the library's animal: its rig and coat, the picture's colour, its size
@@ -831,7 +831,7 @@ export async function runPipeline(o = {}, deps = {}) {
   } else record.made = { kind: 'object', file: edited ? edited.file : 'step03-clean.glb' };
 
   // 8 (or 7, 6). on the bench, animated: the turntable and, a person, his clips
-  // (FEAT-478, WP-GOWN3: a frame kept only when it changed from the last kept: objects/frameChange.js)
+  // (FEAT-495, WP-GOWN3: a frame kept only when it changed from the last kept: objects/frameChange.js)
   t = Date.now();
   const plan = P.animationPlan(R, { clips });
   const made = [];
@@ -862,7 +862,7 @@ export async function runPipeline(o = {}, deps = {}) {
   const s8 = shots ? P.animateStep(plan, made, moves, R, drawn) : P.stepOf('animate', 'On the bench, animated', { frames: 'not drawn (--no-shots)', clips: plan.clips.map((c) => c.id) }, [P.check('the turntable planned', plan.turntable.length > 0, plan.turntable.length, '>= 1 frame'), ...plan.clips.map((c) => P.check(`the clip ${c.id} known`, c.known, c.known ? 'yes' : 'no', 'objects/humanFit.js HUMAN_CLIPS'))]);
   await done(s8, Date.now() - t, () => shots.shot('bench', {}));
 
-  // the movie (FEAT-478, WP-GOWN3): the pictures that changed, each shown for as long as nothing did (movie/movie.txt), a
+  // the movie (FEAT-495, WP-GOWN3): the pictures that changed, each shown for as long as nothing did (movie/movie.txt), a
   // dissolve from each step's picture into the next; each step's before and after as a summary picture
   record.stills = stills;
   if (shots && made.length) {
@@ -877,8 +877,8 @@ export async function runPipeline(o = {}, deps = {}) {
   }
   record.ok = record.steps.every((s) => s.ok);
   record.finished = new Date().toISOString();
-  // (FEAT-478: a run that failed says what to fix, where, and how to carry on; one that passed leaves no old advice)
-  // (FEAT-478: what was made said; a picture with a person in it made as an animal or an object is not a plain pass)
+  // (FEAT-495: a run that failed says what to fix, where, and how to carry on; one that passed leaves no old advice)
+  // (FEAT-495: what was made said; a picture with a person in it made as an animal or an object is not a plain pass)
   const madeAs = kind === 'person' ? 'a person' : kind === 'animal' ? `an animal (${subject.species})` : 'an object';
   const notPerson = kind !== 'person' && subject.choice === 'auto' && !!pose;
   record.madeAs = notPerson ? `${madeAs}, not a person — the picture's person not found: ${subject.found.why}` : madeAs;
@@ -901,7 +901,7 @@ export async function runPipeline(o = {}, deps = {}) {
 }
 
 /**
- * A PNG made small for comparing (FEAT-478, WP-GOWN3: objects/frameChange.js signature), or null when it cannot be read.
+ * A PNG made small for comparing (FEAT-495, WP-GOWN3: objects/frameChange.js signature), or null when it cannot be read.
  */
 export function pngSignature(bytes, R = readRules()) {
   try {
@@ -912,7 +912,7 @@ export function pngSignature(bytes, R = readRules()) {
 }
 
 /**
- * The movie (FEAT-478, WP-GOWN3; objects/frameChange.js): the steps' pictures (each kept when it changed from the last kept),
+ * The movie (FEAT-495, WP-GOWN3; objects/frameChange.js): the steps' pictures (each kept when it changed from the last kept),
  * the frames kept (made), a dissolve between two steps' pictures, written as movie/frame-NNNNN.png and movie/movie.txt
  * (FFmpeg's concat list: how long each shows). → { frames, sec, stills, stillsKept, framesKept, list }.
  */
@@ -954,7 +954,7 @@ export async function writeMovie(dir, stills, plan, made, R = readRules()) {
 }
 
 /**
- * Each step's summary picture (FEAT-478, WP-GOWN3): its before and its after side by side (the picture: as given, its
+ * Each step's summary picture (FEAT-495, WP-GOWN3): its before and its after side by side (the picture: as given, its
  * classes, cut out; the animation: at rest, its most changed moment, at rest again), a caption with its numbers
  * (summary/stepNN-<id>.png; the page's compose). → the files written.
  */
@@ -1002,7 +1002,7 @@ export function editsSummary(E) {
 }
 
 /**
- * A picture's object kept in the local library as it is (--object-only, FEAT-478): its sized shell (a person's split into
+ * A picture's object kept in the local library as it is (--object-only, FEAT-495): its sized shell (a person's split into
  * the regions proposed), no rig, no clothes (src/objects/pictureRun.js objectEntry; scripts/devObjects.mjs
  * writeLocalObject). → { entry, dir, step }.
  */
@@ -1045,7 +1045,7 @@ export async function dressShellPerson({ rigged, idx, pose, px, height, size, SR
   if (pose && px) {
     const shaped = S.shapePerson(pose, px, { height, guide: size }, SR);
     let dressed = S.dressPerson(pose, px, shaped, SR);
-    // (as the editor's edits say: its garments, else its painted regions, FEAT-478)
+    // (as the editor's edits say: its garments, else its painted regions, FEAT-495)
     if (dressEdit) dressed = PR.dressedWith(dressed, dressEdit);
     agent = A.blankPerson(S.personOver(shaped, dressed, { name: who, blankLooks: A.BLANK_PERSON?.looks ?? {}, from: path.basename(String(picFrom)), sexAge }));
     from = dressEdit ? 'the picture and the editor\'s edits' : 'the picture';
@@ -1127,7 +1127,7 @@ async function main(argv) {
   try {
     await shots?.start();
     let r = await runPipeline(o, { shots, rules: R, log });
-    // (FEAT-478: not fully automatic: the editor's by-hand path walked by the script, each screen pictured, then carried on)
+    // (FEAT-495: not fully automatic: the editor's by-hand path walked by the script, each screen pictured, then carried on)
     const W = await import('./pictureRunWalk.mjs');
     const fix = r.record.fix ?? (o.walkEditor === 'always' ? { step: o.shell ? 'rig' : 'dress', what: 'a hand check of the run (--walk-editor always)', then: `--from ${o.shell ? 'rig' : 'dress'}` } : null);
     if (shots && o.walkEditor && fix && !o.objectOnly && fs.existsSync(path.join(r.dir, r.record.regions?.file ?? 'step05-regions.glb'))) {

@@ -215,7 +215,7 @@ export function classifySubject({ pose = null, shape = null, choice = 'auto', px
 }
 
 /**
- * A person whose legs are hidden (FEAT-478, WP-GOWN2: a floor-length skirt or gown, where the Pose Landmarker places the
+ * A person whose legs are hidden (FEAT-495, WP-GOWN2: a floor-length skirt or gown, where the Pose Landmarker places the
  * knees and ankles but is not sure of them; R.hiddenLegs): the shoulders and hips sure (at least sure), the nose seen, each
  * side's knee and ankle placed below its hip in order (any visibility), the hips to the ankles legShare (of the shoulders
  * to the hips) in range, and with pixels the subject reaching down at least to the ankles (floor of the ankles' height
@@ -292,7 +292,7 @@ export function stripColour(px, a, b, t, half, R = RULES) {
   const ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len;
   const along = Math.max(2, Math.min(64, Math.ceil(len * (t[1] - t[0])))), across = Math.max(1, Math.min(24, Math.ceil(2 * half)));
   const cols = [];
-  // (FEAT-478, WP-GOWN3: the picture's classes (px.seg, objects/photoSegment.js): its skin's, its clothes' and its hair's pixels
+  // (FEAT-495, WP-GOWN3: the picture's classes (px.seg, objects/photoSegment.js): its skin's, its clothes' and its hair's pixels
   // apart, the background's never; the strip's colour then its clothes' or its skin's, whichever has more of it)
   const seg = px.seg?.w === px.w && px.seg?.h === px.h ? px.seg : null;
   const by = seg ? { skin: [], cloth: [], hair: [] } : null;
@@ -347,7 +347,7 @@ export function stripShare(px, a, b, t, half, test, R = RULES) {
   const ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len;
   const along = Math.max(2, Math.min(64, Math.ceil(len * (t[1] - t[0])))), across = Math.max(1, Math.min(24, Math.ceil(2 * half)));
   let n = 0, yes = 0;
-  // (FEAT-478, WP-GOWN3: test(rgb, its class) when the picture's classes are read: px.seg; -1 without; its background skipped)
+  // (FEAT-495, WP-GOWN3: test(rgb, its class) when the picture's classes are read: px.seg; -1 without; its background skipped)
   const seg = px.seg?.w === px.w && px.seg?.h === px.h ? px.seg : null;
   for (let i = 0; i <= along; i++) {
     const sv = (t[0] + ((t[1] - t[0]) * i) / along) * len;
@@ -365,7 +365,7 @@ export function stripShare(px, a, b, t, half, test, R = RULES) {
 }
 
 /**
- * A picture with a background (FEAT-478, WP-GOWN2): the subject cut out first, onto white (as TRELLIS is given it and the
+ * A picture with a background (FEAT-495, WP-GOWN2): the subject cut out first, onto white (as TRELLIS is given it and the
  * readings take it). Its border not white nor transparent (R.cut.whiteBorder of it at most): the background flooded in from
  * the border, a pixel taken while it is within R.cut.step of its neighbour's colour (a wall's gradient, a floor's), then
  * of what is left only the largest piece kept (8 neighbours: the subject; a window or a picture on the wall dropped).
@@ -580,11 +580,11 @@ export function shapePerson(pose, px, o = {}, R = RULES) {
   const looks = { skin: faceColour ? skinTone(faceColour, R) : 'medium' };
   // the hair: the top of the head
   const Hh = PR.hair, tol = R.dress.skinTol;
-  // (FEAT-478: from the side the ears are one over the other: their span at least earMin of his height)
+  // (FEAT-495: from the side the ears are one over the other: their span at least earMin of his height)
   const earSpan = Math.max(D(P.earL, P.earR), (Hh.earMin ?? 0) * m.heightPx);
   let hairRead = null;
   if (px?.seg && px.seg.w === px.w && px.seg.h === px.h) {
-    // (FEAT-478, WP-GOWN3: her hair from its own class, joined to her head: its colour, its reach, its length and waves)
+    // (FEAT-495, WP-GOWN3: her hair from its own class, joined to her head: its colour, its reach, its length and waves)
     hairRead = segHair(px, P, m, earSpan, height, R);
     Object.assign(looks, hairRead.looks);
   } else if (px && faceColour) {
@@ -597,7 +597,7 @@ export function shapePerson(pose, px, o = {}, R = RULES) {
       looks.hairColour = hex(hc.col);
       // long: the strips beside the neck below the ears in its colour
       const yTo = P.earMid[1] + Hh.longTo * (P.shoulderMid[1] - P.earMid[1]);
-      // (FEAT-478: either side's strip enough: from three quarters or the side the hair falls down one side, behind)
+      // (FEAT-495: either side's strip enough: from three quarters or the side the hair falls down one side, behind)
       let same = 0, all = 0, oneSide = 0;
       for (const side of [1, -1]) {
         const e = side > 0 ? (P.earL[0] > P.earR[0] ? P.earL : P.earR) : P.earL[0] > P.earR[0] ? P.earR : P.earL;
@@ -630,7 +630,7 @@ const knotLine = (K, x) => {
   return K[K.length - 1][1];
 };
 /**
- * Her hair from the picture's classes (FEAT-478, WP-GOWN3; px.seg: objects/photoSegment.js; rules segment.hair): the hair
+ * Her hair from the picture's classes (FEAT-495, WP-GOWN3; px.seg: objects/photoSegment.js; rules segment.hair): the hair
  * pixels joined to those by her head (headPad of the ears' span round it, from her top to below her ears), so hair-like
  * leaves are never hers; none when under minShare of the top of her head (to the eyes) is hair. Its colour their median,
  * its root's and its tip's (the top and the bottom rootTip of its height); its reach by its lowest row (her ears, neck,
@@ -681,7 +681,7 @@ export function segHair(px, P, m, earSpan, height, R = RULES) {
 }
 
 /**
- * A hair colour as the picture shows it (lit by its light: a sunset's warm grey) made a hair's own (FEAT-478, WP-GOWN3; the
+ * A hair colour as the picture shows it (lit by its light: a sunset's warm grey) made a hair's own (FEAT-495, WP-GOWN3; the
  * user: the blond hair read as grey): its hue kept within natural hair's (pg.hue, degrees: from red-brown to golden), its
  * saturation at least pg.minSat, its lightness as seen; a grey (saturation under pg.greyBelow) left grey. rgb → [r, g, b].
  */
@@ -699,7 +699,7 @@ export function hairPigment(rgb, pg) {
 }
 
 /**
- * How much long hair's edges wave (FEAT-478, WP-GOWN2; m): down from below the ears (wavyFrom of the way to the shoulders)
+ * How much long hair's edges wave (FEAT-495, WP-GOWN2; m): down from below the ears (wavyFrom of the way to the shoulders)
  * to wavyTo past them, the outermost pixel of the hair's colour each row each side; its wobble about its own moving mean
  * (over wavyWindow m), root mean square, the larger side's (a side with at least wavyRows rows).
  */
@@ -879,7 +879,7 @@ export function sexOptions(read) {
 export function dressPerson(pose, px, shaped, R = RULES) {
   const Dr = R.dress, Gw = Dr.gown;
   const P = posePoints(pose, px.w, px.h);
-  // (FEAT-478: the view, by the shoulders' span over her height; from three quarters or the side the regions sized as from the front)
+  // (FEAT-495: the view, by the shoulders' span over her height; from three quarters or the side the regions sized as from the front)
   const Hpx = shaped.numbers?.measures?.heightPx ?? pictureMeasures(pose, px, R).heightPx;
   const view = viewOf(P, Hpx, R);
   const span = view === 'front' ? D(P.shoulderL, P.shoulderR) : Math.max(D(P.shoulderL, P.shoulderR), Gw.minSpan * Hpx);
@@ -889,10 +889,10 @@ export function dressPerson(pose, px, shaped, R = RULES) {
   const waistHalf = view === 'front' ? 0 : 0.45 * widthAcross(px, lerp2(P.shoulderMid, P.hipMid, R.person.measureAt.waist), [1, 0], Math.round(0.4 * Hpx), R);
   for (const [n, G] of Object.entries(Dr.regions)) {
     const s = stripColour(px, P[G.from], P[G.to], G.t, n === 'torso' ? Math.max(G.half * span, waistHalf) : G.half * span, R);
-    // (FEAT-478, WP-GOWN3: with the picture's classes skin is its skin's class, not a colour near the face's: stone stairs are not a leg)
+    // (FEAT-495, WP-GOWN3: with the picture's classes skin is its skin's class, not a colour near the face's: stone stairs are not a leg)
     reg[n] = { ...s, skin: !!s.col && (s.classSkin != null ? s.classSkin : dist3(s.col, skin) <= Dr.skinTol) };
   }
-  // (FEAT-478, WP-GOWN3: the clothes' class from her chest down: one garment of one colour to the knees or lower is a dress)
+  // (FEAT-495, WP-GOWN3: the clothes' class from her chest down: one garment of one colour to the knees or lower is a dress)
   const sg = px.seg?.w === px.w && px.seg?.h === px.h ? segGarment(px, P, R) : null;
   const both = (a, b) => {
     const A = reg[a], B = reg[b];
@@ -948,7 +948,7 @@ export function dressPerson(pose, px, shaped, R = RULES) {
       add(legs, thigh.col, { ...c, length: legs === 'breeches' ? 'knee' : 'ankle' });
     }
   }
-  // the feet: boots, heeled shoes (FEAT-478: the heel landmark raised over the toe's), sandals (a skin foot strapped), bare
+  // the feet: boots, heeled shoes (FEAT-495: the heel landmark raised over the toe's), sandals (a skin foot strapped), bare
   const height = shaped.numbers?.height ?? R.person.height;
   const heel = heelOf(P, Hpx, height, R);
   let feet = 'bare';
@@ -965,7 +965,7 @@ export function dressPerson(pose, px, shaped, R = RULES) {
       if (!garments.at(-1).heel) delete garments.at(-1).heel;
     }
   }
-  // (FEAT-478: a dress read as a gown, a skirt to its style, a sleeveless top over bare shoulders as a corset)
+  // (FEAT-495: a dress read as a gown, a skirt to its style, a sleeveless top over bare shoulders as a corset)
   const ctx = { P, px, Hpx, height, heel, view, span, skin, reg, R };
   const body = garments.find((g) => g.slot === 'body');
   if (body && top === 'dress') {
@@ -987,12 +987,12 @@ export function dressPerson(pose, px, shaped, R = RULES) {
   return { garments, regions, top, sleeves, hem, legs, feet, view, heel, ...(sg ? { segment: { one: sg.one, below: sg.below, col: sg.col ? hex(sg.col) : null, top: sg.top, skirt: sg.skirt, shares: sg.shares } } : {}) };
 }
 
-/** The view (FEAT-478): front, threeQuarter or side, by the shoulders' span over her height (dress.gown.view). */
+/** The view (FEAT-495): front, threeQuarter or side, by the shoulders' span over her height (dress.gown.view). */
 export function viewOf(P, Hpx, R = RULES) {
   const V = R.dress.gown.view, r = D(P.shoulderL, P.shoulderR) / Math.max(1, Hpx);
   return r >= V.front ? 'front' : r >= V.threeQuarter ? 'threeQuarter' : 'side';
 }
-/** Her heel (m, FEAT-478): the heel landmarks over the toes', less a bare foot's (flatRaise); 0 under heelMin. */
+/** Her heel (m, FEAT-495): the heel landmarks over the toes', less a bare foot's (flatRaise); 0 under heelMin. */
 export function heelOf(P, Hpx, height, R = RULES) {
   const Gw = R.dress.gown;
   const raise = ((P.footL[1] - P.heelL[1] + (P.footR[1] - P.heelR[1])) / 2 / Math.max(1, Hpx)) * height;
@@ -1018,7 +1018,7 @@ function strapColour(px, P, skin, span, R) {
   }
   return median(cols) ?? [96, 64, 40];
 }
-/** (FEAT-478, WP-GOWN3) the picture's classes when read and the size of its pixels (px.seg), else null. */
+/** (FEAT-495, WP-GOWN3) the picture's classes when read and the size of its pixels (px.seg), else null. */
 const segOf = (px) => (px?.seg && px.seg.w === px.w && px.seg.h === px.h ? px.seg : null);
 /** Is the pixel (its RGBA index i) the garment of colour col: its clothes' class when the classes are read, else its colour. */
 function garmentAt(px, i, col, R) {
@@ -1033,7 +1033,7 @@ function skinAt(px, i, c, skin, R) {
   return dist3(c, skin) <= R.dress.skinTol;
 }
 /**
- * One garment from her chest down (FEAT-478, WP-GOWN3; px.seg; rules segment.gown): the clothes' class among her clothes and
+ * One garment from her chest down (FEAT-495, WP-GOWN3; px.seg; rules segment.gown): the clothes' class among her clothes and
  * skin in the rows from her chest (segment.hair.chest of the way from the shoulders to the hips) to her hips, from her hips to
  * her knees, and from her knees to her ankles; one when the first two are at least oneShare clothes and their colours one
  * (the dress's sameTol), down to the ankles when the third is too. → { one, below ('knee' | 'ankle'), col, top, skirt, shares }.
@@ -1095,7 +1095,7 @@ function narrowWaist(ctx, col) {
   return hw > 0 && ww / hw < R.dress.gown.corsetWaist;
 }
 /**
- * A gown's or a skirt's style read from the picture (FEAT-478, WP-GOWN2; sim/clothPattern.js gownStyle's fields): rows
+ * A gown's or a skirt's style read from the picture (FEAT-495, WP-GOWN2; sim/clothPattern.js gownStyle's fields): rows
  * from the hips down in its colour (col; bodice: the bodice's colour, if its own). → { top, silhouette, length, slit,
  * train, bodice, hemAt (m over the floor), widths: { hips, knee, hem } (m) }.
  */
@@ -1212,7 +1212,7 @@ export function personOver(shaped, dressed, { name = 'Person from a picture', bl
     looks.age = r3(ageOf(sexAge.ageYears));
     said.push(`${yearsOf(looks.age)} years old`);
   }
-  // (FEAT-478: on heels her own stature less by the heel, her lengths scaled; a gown's or a skirt's style, a shoe's heel)
+  // (FEAT-495: on heels her own stature less by the heel, her lengths scaled; a gown's or a skirt's style, a shoe's heel)
   const heel = Math.max(0, ...(dressed?.garments ?? []).map((g) => +g.heel || 0));
   if (heel > 0 && body) {
     const was = stature(body), k = (was - heel) / was;
@@ -1325,7 +1325,7 @@ export function dressStep(d, has = () => true) {
   for (const g of d.garments) checks.push(check(`${g.t}: its library garment`, has(g.object), g.object, 'in public/library/objects/'));
   return stepOf('dress', 'Dressed from the picture', { top: d.top, sleeves: d.sleeves, hem: d.hem, legs: d.legs, feet: d.feet, garments: d.garments.map((g) => `${g.t} ${g.col} ${g.cut} ${g.length}${g.style ? ` (${styleWords(g.style)})` : ''}${g.heel ? ` (heel ${g.heel} m)` : ''}`), ...(d.view ? { view: d.view } : {}), regions: d.regions }, checks);
 }
-/** A gown's or a skirt's style in words (FEAT-478): its top, silhouette, slit, train, bodice. */
+/** A gown's or a skirt's style in words (FEAT-495): its top, silhouette, slit, train, bodice. */
 export const styleWords = (st) => [st.top !== 'none' ? st.top : null, st.silhouette, st.slit ? `a slit ${st.slit.side} to ${st.slit.height} m` : null, st.train ? `a train of ${st.train} m` : null, st.bodice !== 'plain' ? st.bodice : null].filter(Boolean).join(', ');
 /** Step: the animal (animalOf's a; has(id): the library has its entry). */
 export function animalStep(a, has = () => true) {

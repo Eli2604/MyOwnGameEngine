@@ -8,7 +8,7 @@ import {
 import { DQ_MAGIC, JOINT_TEXELS } from '../operator/dqSkin.js';
 
 /**
- * The figure's volume-keeping skinning on the WebGPU path (FEAT-477 WP-DQGPU): operator/dqSkin.js's GLSL (dqTwist,
+ * The figure's volume-keeping skinning on the WebGPU path (FEAT-494 WP-DQGPU): operator/dqSkin.js's GLSL (dqTwist,
  * dqBlend, dqApply and the normal's turn) in TSL, reading the same state from the same bone texture (the switch, the
  * blend, the bone→joint table and each joint's four texels after the bones: dqSkin.js writeSkinState), so his programs on
  * both paths and every CPU skinning of his (skinPoint, getVertexPosition, his cloth's anchors, his hit marks) agree.

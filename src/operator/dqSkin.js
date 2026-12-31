@@ -1,5 +1,5 @@
 /**
- * The human figure's volume-keeping skinning (FEAT-477, WP-SKINNING; written from Kavan, Collins, Žára, O'Sullivan,
+ * The human figure's volume-keeping skinning (FEAT-494, WP-SKINNING; written from Kavan, Collins, Žára, O'Sullivan,
  * "Geometric skinning with approximate dual quaternion blending", ACM TOG 2008).
  *
  * Linear blend skinning (three's own: the bones' matrices summed by the weights) loses volume where a vertex's bones turn

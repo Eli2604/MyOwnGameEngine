@@ -2968,10 +2968,10 @@ export function mountObjectsPanel(root, o = {}) {
   const rigPersonLabel = (id) => (cutouts.has(id) ? '🧍 Rig as a person (from the photo)' : '🧍 Rig as a person (from the 3D model)');
   // (what each model made from a picture in this session shows, by its id: WP-PICPERSON; never saved, as its cut-out)
   const subjects = new Map();
-  // (FEAT-478: a person-from-a-picture run opened to fix it by hand, by the object's id: its folder, its advice, its edits)
+  // (FEAT-495: a person-from-a-picture run opened to fix it by hand, by the object's id: its folder, its advice, its edits)
   const pictureRuns = new Map();
   /**
-   * A run of scripts/personFromPicture.mjs opened here (FEAT-478): F, the files picked from its folder: its regions'
+   * A run of scripts/personFromPicture.mjs opened here (FEAT-495): F, the files picked from its folder: its regions'
    * .glb (step05-regions.glb, or edits/edited.glb: the shell in the person's frame, a region each of skin, hair, each
    * garment, shoes: a piece each), and its fix.json and state.json when picked with it. The shell imported as an object;
    * Physics › Picture run then shows what to fix and where, and Save for the script. → the entry.
@@ -2999,7 +2999,7 @@ export function mountObjectsPanel(root, o = {}) {
     if (D.entry?.id === entry.id) draw();
     return entry;
   }
-  /** The run's section in Physics (FEAT-478): what to fix and where, what it shows, height, sex, age, the garments; Save for the script. */
+  /** The run's section in Physics (FEAT-495): what to fix and where, what it shows, height, sex, age, the garments; Save for the script. */
   function drawPictureRun(to, E) {
     const rec = pictureRuns.get(E.id);
     if (!rec) return;
@@ -3041,7 +3041,7 @@ export function mountObjectsPanel(root, o = {}) {
         btn('✕', edit(() => rec.garments.splice(k, 1)), 'Not worn', '', 'objRunGarmentDrop'),
       );
       to.append(r);
-      // (FEAT-478: a gown's or a skirt's style: its top, silhouette, slit and train; a heeled shoe's or a sandal's heel)
+      // (FEAT-495: a gown's or a skirt's style: its top, silhouette, slit and train; a heeled shoe's or a sandal's heel)
       if (g.t === 'gown' || g.t === 'skirt') {
         const st = (g.style ??= {});
         const r2 = mk('div', 'row');
@@ -3068,7 +3068,7 @@ export function mountObjectsPanel(root, o = {}) {
     if (rec.dir) to.append(mk('p', 'hint', `Then: node scripts/personFromPicture.mjs --from ${rec.step} --out "${rec.dir}"${rec.fix?.then?.includes('--shell') ? ' --shell' : ''}`));
   }
   /**
-   * The run's edits written for the script (FEAT-478): the open object's mesh with a region a piece (objects/glb.js
+   * The run's edits written for the script (FEAT-495): the open object's mesh with a region a piece (objects/glb.js
    * writeGlb: edited.glb), and edits.json (what it shows, height, sex, age, its person rig, the garments if set here),
    * into the run's edits/ folder by the dev server (POST /__dev/picture-run), else downloaded. → { written, summary }.
    */
@@ -3174,7 +3174,7 @@ export function mountObjectsPanel(root, o = {}) {
   function drawSubject(to, E) {
     const rec = subjects.get(E.id);
     if (!rec?.c) {
-      // (imported as just the object, FEAT-478: what it shows found only when asked, then made, rigged or dressed on demand)
+      // (imported as just the object, FEAT-495: what it shows found only when asked, then made, rigged or dressed on demand)
       if (!cutouts.has(E.id)) return;
       to.append(mk('div', 'lab', 'What the picture shows'));
       to.append(btn('🔍 Find what it shows', () => findSubject(E.id).then(draw, (e) => say(`Could not tell: ${e.message}`)), 'Imported as just the object: look for a person (MediaPipe, fetched from its CDN then) or the nearest animal now; then Make it, 🧍 Rig as a person, or sculpt it, each when you want', '', 'objPictureFind'));
@@ -3325,7 +3325,7 @@ export function mountObjectsPanel(root, o = {}) {
   }
   function drawImport(to, done = () => {}) {
     to.append(filePick('⤒ 3D files…', FILE_ACCEPT, true, (F) => (done(), importFiles(F)), 'objImport', 'glTF / GLB (with its .bin, textures), OBJ (with its .mtl), FBX, STL, PLY; photogrammetry meshes (Meshroom, RealityCapture, Polycam) too'));
-    // (FEAT-478: a person-from-a-picture run's shell, to fix by hand and give back to the script)
+    // (FEAT-495: a person-from-a-picture run's shell, to fix by hand and give back to the script)
     to.append(filePick('⤒ Open a picture run…', '.glb,.json', true, (F) => (done(), openPictureRun(F).catch((e) => say(`Could not open the run: ${e.message}`))), 'objPictureRun', 'From a run of scripts/personFromPicture.mjs (bench/person-from-picture/<run>/): its step05-regions.glb (or edits/edited.glb), with its fix.json and state.json. Its shell opens with a piece each of skin, hair, each garment and shoes; Physics › Picture run says what to fix and saves it for the script (--from)'));
     to.append(mk('div', 'sub', 'A point cloud or scan, meshed here (normals, a signed distance, marching cubes; at most 2 M points)'));
     to.append(field('Detail (cells)', num(cloudO.res, 32, 192, 8, (v) => (cloudO.res = v), 'objCloudRes')));
@@ -3342,7 +3342,7 @@ export function mountObjectsPanel(root, o = {}) {
       to.append(field('Background off by', select(Object.entries(MATTES), photo.matte, (v) => ((photo.matte = v), draw()), 'objGenMatte')));
       if (photo.matte === 'border') to.append(slider('Background tolerance', photo.tol, 0.02, 0.6, 0.01, (v) => (photo.tol = v), 'objPhotoTol'));
       to.append(field('Detail', select([[512, '512 (about 6–8 min on a 780M)'], [1024, '1024 (finer; 15–30 min)']], photo.res, (v) => (photo.res = Number(v)), 'objGenRes')));
-      // (FEAT-478: just the object, nothing found, sculpted, dressed or rigged by itself; each step on demand after)
+      // (FEAT-495: just the object, nothing found, sculpted, dressed or rigged by itself; each step on demand after)
       to.append(field('Then', select([['find', 'Find what it shows (a person, an animal or an object)'], ['object', 'Just the object (no sculpt, clothes or rig)']], photo.objectOnly ? 'object' : 'find', (v) => (photo.objectOnly = v === 'object'), 'objGenThen')));
       const srv = mk('input');
       srv.type = 'text';
@@ -3493,7 +3493,7 @@ export function mountObjectsPanel(root, o = {}) {
    * file (an image) → a new object: cut out here, made by the TRELLIS.2 server (local, or a rented GPU
    * server when photo.allowRemote is ticked), imported as its GLB.
    * o: { matte, bg, tol, res, server, allowRemote, name, subject (what it shows: 'auto' | 'person' | 'animal:<species>' |
-   * 'object'; WP-PICPERSON), objectOnly (FEAT-478: just the object, cleaned and kept; what it shows not looked for, so
+   * 'object'; WP-PICPERSON), objectOnly (FEAT-495: just the object, cleaned and kept; what it shows not looked for, so
    * nothing is made, dressed or rigged by itself: each step on demand after) }. → { entry, how, seconds, subject
    * (findSubject's, or null), objectOnly } (throws; the panel says it too).
    */
@@ -3522,7 +3522,7 @@ export function mountObjectsPanel(root, o = {}) {
       // MediaPipe is fetched from its CDN then, never by itself on import: FEAT-166)
       if (entry?.id) cutouts.set(entry.id, new Uint8Array(await png.arrayBuffer()));
       // (what it shows, found on import: WP-PICPERSON, the user's answer 717; shown as a choice in Physics › What the picture shows)
-      // (just the object, FEAT-478: not looked at; Physics › What the picture shows › Find what it shows when wanted)
+      // (just the object, FEAT-495: not looked at; Physics › What the picture shows › Find what it shows when wanted)
       const subject = entry?.id && !objectOnly ? await findSubject(entry.id, { choice: subjectChoice ?? 'auto' }).catch((e) => (console.warn('the picture’s subject', e), null)) : null;
       const shows = subject ? (subject.kind === 'animal' ? `an animal (${subject.species})` : `a${subject.kind === 'object' ? 'n' : ''} ${subject.kind}`) : null;
       say(`Made from ${file.name ?? 'the picture'} (background: ${how}) in ${seconds} s by TRELLIS.2.${objectOnly ? ' Kept as just the object: Physics › What the picture shows › Find what it shows, Make it, 🧍 Rig as a person or Sculpt, each when you want.' : shows ? ` It shows ${shows}: Physics › What the picture shows to change it and make it.` : ''}`);
@@ -3958,7 +3958,7 @@ export function mountObjectsPanel(root, o = {}) {
     findSubject,
     makeFromPicture,
     subjects,
-    // (FEAT-478: a person-from-a-picture run fixed by hand here and given back to the script)
+    // (FEAT-495: a person-from-a-picture run fixed by hand here and given back to the script)
     openPictureRun,
     savePictureRun,
     pictureRuns,

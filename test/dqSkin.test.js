@@ -1,4 +1,4 @@
-// FEAT-477 WP-SKINNING: the figure's volume-keeping skinning (operator/dqSkin.js).
+// FEAT-494 WP-SKINNING: the figure's volume-keeping skinning (operator/dqSkin.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';

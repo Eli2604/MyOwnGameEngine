@@ -1,4 +1,4 @@
-// WP-HAIRSCATTER (FEAT-477 point 5): the hair cards' TT lobe and dual scattering (operator/hairCardMaterial.js hairLobes, the
+// WP-HAIRSCATTER (FEAT-494 point 5): the hair cards' TT lobe and dual scattering (operator/hairCardMaterial.js hairLobes, the
 // JS twin of HAIR_CARD_LIGHT; render/tslLook.js hairCardNode on WebGPU). The lobes' energy per channel at most 1 for a white light;
 // fair hair brighter under back light and inside the volume; black hair within a few per cent; the tier's weight 0 the old shading
 // exactly; the patched program still has its anchors.

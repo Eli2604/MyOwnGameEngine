@@ -221,7 +221,7 @@ the cards' shader: one bilinear read and a few ALU a fragment where it is on.
 ## The figure's close map (WP-FACELIGHT)
 
 render/figureShadow.js, on high and ultra (the tiers' `figure`: 1024² every frame on ultra, 512² every other frame on
-high; numbers in src/files/rules/shadows.json `figure`). FEAT-477's audit put the light on our faces next to MetaHuman-class
+high; numbers in src/files/rules/shadows.json `figure`). FEAT-494's audit put the light on our faces next to MetaHuman-class
 renders: up close the nose, the brow ridge, the lashes and the lips shadowed only by the sun's nearest cascade (2-5 mm
 a texel, PCSS-soft) or, on the editor's stage, by the studio key's one map, whose box is the Rig's whole field (17 m
 half side over 2048 texels: ~1.7 cm a texel). Now the nearest figure's head and shoulders have a map of their own from

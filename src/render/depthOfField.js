@@ -4,7 +4,7 @@ import RULES from '../files/rules/portraitDof.json' with { type: 'json' };
 import { cocScalePx, focalForFov } from '../cinema/lens.js';
 
 /**
- * Depth of field outside the films (WP-PORTRAIT, FEAT-477 point 9; docs/engine/rendering/lighting-and-frame.md, Depth of field outside the films; the numbers:
+ * Depth of field outside the films (WP-PORTRAIT, FEAT-494 point 9; docs/engine/rendering/lighting-and-frame.md, Depth of field outside the films; the numbers:
  * src/files/rules/portraitDof.json): a portrait's shallow focus, the eyes sharp and the ears and what is behind soft.
  *
  *   lens      a thin lens on a full-frame sensor (36 mm): the focal length from the camera's own field of view (a page

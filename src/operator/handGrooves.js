@@ -1,5 +1,5 @@
 /**
- * The fingers read apart on a coarse hand (FEAT-477 point 1, WP-GARMENTS2; numbers: src/files/rules/hands.json `grooves`;
+ * The fingers read apart on a coarse hand (FEAT-494 point 1, WP-GARMENTS2; numbers: src/files/rules/hands.json `grooves`;
  * docs/engine/people/clothes-and-kit.md "Folds at the joints, rolled hems, soles"). The 'low' meshes (the figure rung,
  * render/lod.js FIGURE_LOD: past ~6 m) are sculpted at 0.9 to 1.1 cm (operator/rig.js LOD.low): the fingers, under 2 cm
  * across with a few millimetres between them, run together and the hand reads as a mitt at a full figure's distance.

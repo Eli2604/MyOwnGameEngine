@@ -235,7 +235,7 @@ scalp a dithered, patchy cap that read as bald with fuzz, and the brows as paint
   TRT (tinted by the hair's colour, shifted `shiftTRT` +6° towards the tip, twice as wide), Gaussians in the longitudinal
   half angle along the strand's tangent; R by cos(φ/2) round the strand, TRT towards the light's side; the library's own
   direct specular removed; the backlight scatter kept. Wet sharpens them (as before).
-- **The light through and between the strands** (WP-HAIRSCATTER, FEAT-477; `hairCards.json` `scatter`; `hairLobes` is
+- **The light through and between the strands** (WP-HAIRSCATTER, FEAT-494; `hairCards.json` `scatter`; `hairLobes` is
   the shader's JS twin, `test/hairScatter.test.js`). On the cards, the cap, the flyaways, the brows and the close rung's
   strands (one material), WebGL and WebGPU (`tslLook.js` `hairCardNode`) alike. Per directional light:
   - **TT**, the light once through the strand, forward (Marschner; azimuth after Karis 2016): strength `tt`, tinted by
@@ -2349,7 +2349,7 @@ Tests: `test/ictFar.test.js`, `test/ictHeadDefault.test.js`, `test/ictHead.test.
 
 ### The close head refined (WP-DISPLACE)
 
-FEAT-477 point 8. Next to MetaHuman-class heads, the silhouettes of the ICT head's ears, nostrils, lips, lids and jaw
+FEAT-494 point 8. Next to MetaHuman-class heads, the silhouettes of the ICT head's ears, nostrils, lips, lids and jaw
 showed the mesh's edges close up. Its vertices are about 4 mm apart (the skin's edges 3.9 mm on average, up to 2.5 cm
 low on the neck). WebGL2 has no tessellation shaders, and three r187's WebGPU path has none either, so the mesh is
 refined once on the CPU (`src/operator/headSubdiv.js`).
@@ -3591,7 +3591,7 @@ cause and its fix:
   27 % on a light or medium skin) and `dark`: the amount × 0.45 on the darkest skins (their linear luminance up to 0.06)
   rising to × 1 at 0.4 (`garment.js blushMul`, the shader the same): a dark skin shows it, less (about 12 %).
   (WP-SKINTONE: superseded. The blush is now blood in the pigment model, its colour from the table: see
-  [the skin's colour from its pigments](age-and-skin.md#the-skins-colour-from-its-pigments-wp-skintone-feat-477-point-7);
+  [the skin's colour from its pigments](age-and-skin.md#the-skins-colour-from-its-pigments-wp-skintone-feat-494-point-7);
   `blushMul` is kept as a helper but no longer drawn.)
 
 **Files:** `src/operator/ictHead.js` (`ictLashes`, `openEdge`), `public/examples/rigs/human.rig.json` (`lash.band`),
@@ -3963,7 +3963,7 @@ plan's decision D4: no Lee Perry-Smith scan; the separable SSS written from the 
 | Region detail normals (pores) | Procedural pits all over (1100 cells a metre) and larger ones on the nose and cheeks, the skin's criss-cross of fine lines, at the close rung | Kept, and pores by region at the close rung: forehead, cheeks, nose, chin, each its share of fine (1700/m) and coarse (950/m) pits from a 3D cell pattern and its depth; faded where finer than the pixel |
 | Wrinkle maps by expression | Done (FEAT-287, FEAT-290, `operator/faceWrinkles.js`): forehead, crow's feet, nasolabial, frown; by the pose's brows, corners, upper lip and squint, faint at rest by age | By the face's action units per side (WP-FACEFOLDS, `foldAUs`, `foldWeights`: at the close rung his own ICT head's shapes as mixed, the brow raisers, the brow lowerer, the cheek raiser, the smile, the upper lip and the nose wrinkler, each side its own; the nose wrinkler's lines across the bridge): [folds by the action units](age-and-skin.md#folds-by-the-expressions-action-units-wp-facefolds) |
 | Separable SSS on high and ultra | None | `render/skinSSS.js`: two passes after the scene (across, then down), in the game view's chain (inserted from render/view.js, render/post.js untouched) and in the editor stage's frame (render/stage.js: the Rig, the bench's rig shots, the labs; the scene then drawn into a linear multisampled target and tone mapped by three's output pass; human.html too, drawn by the editor stage's view), the skin's pixels taken NaN as 0 and at most `sss.clamp` (FEAT-352: one bad pixel was spread into a black box), the skin's pixels marked in the alpha by the program while the pass is on, its kernel from the profile (17 taps high, 25 ultra), a neighbour off the skin or deeper than 8 mm not taken |
-| The eye | The eyeball (`eyeSurf`): iris fibres, collarette, crypts, a limbal ring, the sclera's veins; the lids' shade on the ball (every tier) and the eye-occlusion shell, tear line and caruncle at the close eye (high and ultra, close rung); one roughness (0.06); no refraction | `eyeShade` 1: the cornea's sharp highlight over the iris (0.03) and the sclera's broader (0.11), the limbal ring darker as the eye turns away; 2: the iris refracted through the cornea (a parallax by the view's angle, 2.2 mm deep at its middle, none at its edge, mapped to uv by the surface's own derivatives), the lids' occlusion on the ball's reflections at every rung, a wet line along the lower lid; (WP-EYES2, FEAT-477, medium and up) the key light on it: the sclera's scattering, the iris's caustic, the lashes' shadow ([the eyes](eyes.md#the-key-light-on-the-eye-wp-eyes2-feat-477-point-6)) |
+| The eye | The eyeball (`eyeSurf`): iris fibres, collarette, crypts, a limbal ring, the sclera's veins; the lids' shade on the ball (every tier) and the eye-occlusion shell, tear line and caruncle at the close eye (high and ultra, close rung); one roughness (0.06); no refraction | `eyeShade` 1: the cornea's sharp highlight over the iris (0.03) and the sclera's broader (0.11), the limbal ring darker as the eye turns away; 2: the iris refracted through the cornea (a parallax by the view's angle, 2.2 mm deep at its middle, none at its edge, mapped to uv by the surface's own derivatives), the lids' occlusion on the ball's reflections at every rung, a wet line along the lower lid; (WP-EYES2, FEAT-494, medium and up) the key light on it: the sclera's scattering, the iris's caustic, the lashes' shadow ([the eyes](eyes.md#the-key-light-on-the-eye-wp-eyes2-feat-494-point-6)) |
 | MakeHuman's eyes | Their texture's cornea patch drawn opaque over the iris (a clear shell in MakeHuman) | Their own material patched (`mhEyeShader`): the cornea shell left out, the iris refracted and the cornea's highlight as the head's own eyes' |
 
 **By tier** (`figureLadder`):
@@ -4085,7 +4085,7 @@ touched: `src/render/nodePost.js` (the `sss` step, `passPlan`), `src/render/tslM
 `src/render/stage.js` (`skinSSSDraw`, the WebGPU modules' load), `src/operator/ictHead.js` (`ictRest`), `src/operator/rig.js`
 (`ictSpec`, `seamOf`).
 
-### The skin's micro-detail map (WP-SKINMAPS, FEAT-477)
+### The skin's micro-detail map (WP-SKINMAPS, FEAT-494)
 
 Next to MetaHuman-class heads the skin read as smooth: its shader read no texture map at all. The pores were
 procedural cells and noise, and the ICT head's vertices are about 6 mm apart. This package puts a real map under the

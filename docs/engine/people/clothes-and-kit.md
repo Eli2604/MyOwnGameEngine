@@ -31,10 +31,10 @@ compact). A garment is panels and seams.
 - **Templates** (`CLOTH_TEMPLATES`, the average man's measures in the held-rifle bind pose): T-shirt, shirt (long sleeves,
   collar, cuffs), jacket, coat to the knee, combat smock (camo), trousers, cargo trousers (pinned side pockets), breeches
   to the knee, skirt, dress, waistcoat, period coat (cut away in front, turned cuffs), cloak or cape, hood, tabard, apron,
-  scarf; boots and gloves as shells. A **gown**, a **corset** and a skirt given a style are cut to it (FEAT-478,
+  scarf; boots and gloves as shells. A **gown**, a **corset** and a skirt given a style are cut to it (FEAT-495,
   WP-GOWN2: `gownStyle`, `gownMade`: strapless, straps or sleeves; fitted, flared or mermaid; hip to floor; a slit, a
   train, a corset's waist), **heeled shoes** and **sandals** are feet shells with a heel (`heelOf`, `heelPose`):
-  [a gown from a picture](../local-3d-generation.md#a-gown-a-skirt-heels-and-long-wavy-hair-side-views-and-backgrounds-feat-478-wp-gown2).
+  [a gown from a picture](../local-3d-generation.md#a-gown-a-skirt-heels-and-long-wavy-hair-side-views-and-backgrounds-feat-495-wp-gown2).
 - **Saved compact** (`encodeCloth`): a template's panels and seams left out where unchanged (a T-shirt, cargo trousers
   and boots: ~100 characters), an edited outline in mm (an edited shirt ~1.9 kB).
 
@@ -213,7 +213,7 @@ WP-FIT (FEAT-257, FEAT-262), every figure that wears patterns:
 - Tests: test/figureOnePiece.test.js, test/figureRungs.test.js, test/clothRungs.test.js, test/rungSteady.test.js,
   test/garmentsA3.test.js.
 
-### Folds at the joints, rolled hems, soles (FEAT-477, WP-GARMENTS2)
+### Folds at the joints, rolled hems, soles (FEAT-494, WP-GARMENTS2)
 
 At a full figure's distance (3 to 5 m) his clothes read as body paint: no folds where the cloth bunches, no thickness at
 the collar, cuffs and hems, the painted soldier's boots on black slabs, his hands mitts. The close rung's simulated cloth

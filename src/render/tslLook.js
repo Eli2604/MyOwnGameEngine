@@ -748,7 +748,7 @@ export function hairCardNode(m, n) {
       const domL = normalize(cameraViewMatrix.mul(vec4(R(DOM_U.uHcDomDir, 'vec3'), 0)).xyz);
       const sh = mix(exp(thick.negate().mul(float(1).sub(self.z.mul(lit)))), exp(strandSh.negate().sub(dom.z.mul(domO))), domW.mul(smoothstep(0.995, 0.9995, dot(L, domL))));
       const lobeOld = vec3(mR.mul(nR).mul(spec.x).mul(gloss)).add(lobeTRT.mul(mT).mul(spec.y));
-      // (WP-HAIRSCATTER, FEAT-477: as hairCardMaterial.js HAIR_CARD_LIGHT (its JS twin hairLobes): TT, Zinke's local backscatter and
+      // (WP-HAIRSCATTER, FEAT-494: as hairCardMaterial.js HAIR_CARD_LIGHT (its JS twin hairLobes): TT, Zinke's local backscatter and
       // the global multiple scattering by the strands crossed; mixed in by the tier's weight ms2.w, 0 the old shading)
       const w = ms2.w;
       const dcs = max(dc, vec3(1e-4));
@@ -942,7 +942,7 @@ export function coatCardNode(m, n, strands) {
 /* ------------------------------------------------------------------- the eye ------------------------------------------------------------------- */
 
 /**
- * (WP-EYES2, FEAT-477) the key light's shadow at a point of the eye: () → a float node, 1; WP-FACELIGHT's close shadow map sets
+ * (WP-EYES2, FEAT-494) the key light's shadow at a point of the eye: () → a float node, 1; WP-FACELIGHT's close shadow map sets
  * EYE_KEY_SHADOW.node (WebGL's hook: operator/eyeShade.js EYE_KEY_SHADOW_HOOK).
  */
 export const EYE_KEY_SHADOW = { node: () => float(1) };

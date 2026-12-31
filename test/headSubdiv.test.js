@@ -7,7 +7,7 @@ import { butterflyStencils, refinedArray } from '../src/operator/headSubdiv.js';
 import { rungAllows, peopleTier, RUNG } from '../src/render/people.js';
 import { QUALITY_PRESETS } from '../src/render/quality.js';
 
-// WP-DISPLACE (FEAT-477 point 8): the close rung's ICT head refined once by the modified butterfly (operator/headSubdiv.js):
+// WP-DISPLACE (FEAT-494 point 8): the close rung's ICT head refined once by the modified butterfly (operator/headSubdiv.js):
 // the originals kept (the first n, unmoved), the new vertices on the edges of the face, head and neck, mouth and sockets.
 
 const DIR = new URL('../public/library/objects/anatomy/heads/ict-face/', import.meta.url);

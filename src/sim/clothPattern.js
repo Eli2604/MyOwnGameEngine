@@ -178,7 +178,7 @@ const CUFF_SEAMS = (s) => [S('cuff' + s, 'top', 'sleeve' + s, 'cuff'), S('cuff' 
 const COLLAR_SEAMS = [S('collarF', 'bottom', 'front', 'neck'), S('collarB', 'bottom', 'back', 'neck'), S('collarF', 'sideL', 'collarB', 'sideL'), S('collarF', 'sideR', 'collarB', 'sideR')];
 const LEG_SEAMS = [S('frontL', 'side', 'backL', 'side'), S('frontL', 'inseam', 'backL', 'inseam'), S('frontR', 'side', 'backR', 'side'), S('frontR', 'inseam', 'backR', 'inseam'), S('frontL', 'cf', 'frontR', 'cf'), S('backL', 'cb', 'backR', 'cb')];
 
-/* ---------- a gown, a dress or a skirt cut to a style (FEAT-478, WP-GOWN2) ---------- */
+/* ---------- a gown, a dress or a skirt cut to a style (FEAT-495, WP-GOWN2) ---------- */
 /**
  * Its top (strapless, straps, sleeves; a skirt none), its silhouette (fitted, flared, mermaid), its length (hip, knee,
  * calf, ankle, floor), a slit (which side, how high: its side seam left open below its top, an opening), a train (its
@@ -465,12 +465,12 @@ export const CLOTH_TEMPLATES = {
       seams: [S('band', 'endA', 'band', 'endB')],
     }),
   },
-  // (FEAT-478, WP-GOWN2: a gown cut to its style (gownMade: its top, silhouette, length, slit, train, bodice); a skirt
+  // (FEAT-495, WP-GOWN2: a gown cut to its style (gownMade: its top, silhouette, length, slit, train, bodice); a skirt
   // given a style is cut the same way from the waist; a corset a short strapless bodice laced in at the waist)
   gown: { label: 'Gown', mat: 'silk', col: '#7a2a3a', layer: 2, styled: 'gown', make: (st) => gownMade(st ?? {}) },
   corset: { label: 'Corset', mat: 'canvas', col: '#3a2a2a', layer: 2, styled: 'gown', style: { top: 'strapless', bodice: 'corset', length: 'hip' }, make: (st) => gownMade(st ?? { top: 'strapless', bodice: 'corset', length: 'hip' }) },
   boots: { label: 'Boots (a shell)', mat: 'leather', col: '#2a2420', layer: 2, shell: 'feet', h: 0.24 },
-  // (FEAT-478, WP-GOWN2: heeled shoes and sandals, shells with a heel (m): the foot pitched over it, her stature on it: heelPose)
+  // (FEAT-495, WP-GOWN2: heeled shoes and sandals, shells with a heel (m): the foot pitched over it, her stature on it: heelPose)
   heels: { label: 'Heeled shoes (a shell)', mat: 'leather', col: '#1c1a1a', layer: 2, shell: 'feet', h: GOWN.heels.h, heel: GOWN.heels.heel },
   sandals: { label: 'Sandals (a shell)', mat: 'leather', col: '#6a4a32', layer: 2, shell: 'feet', h: GOWN.heels.sandalH, heel: GOWN.heels.sandalHeel },
   gloves: { label: 'Gloves (a shell)', mat: 'leather', col: '#2a2826', layer: 2, shell: 'hands', h: 0.04 },
@@ -580,7 +580,7 @@ export function normalizeGarment(g) {
   if (T.shell || g.shell) {
     o.shell = SHELLS.includes(g.shell) ? g.shell : T.shell ?? 'feet';
     o.h = mm(num(g.h, 0.01, 0.5, T.h ?? 0.2));
-    // (FEAT-478: a heeled shoe's or a sandal's heel, m)
+    // (FEAT-495: a heeled shoe's or a sandal's heel, m)
     const heel = mm(num(g.heel, 0, GOWN.heels.max, T.heel ?? 0));
     if (heel > 0) o.heel = heel;
     return o;
@@ -590,7 +590,7 @@ export function normalizeGarment(g) {
   // (its fastening, how open, its pockets: FEAT-409)
   const st = fastenState(T, g);
   for (const k of ['fasten', 'open', 'pockets']) if (st[k] !== undefined) o[k] = st[k];
-  // (FEAT-478: a gown's, a skirt's or a corset's style: what its pattern was cut for)
+  // (FEAT-495: a gown's, a skirt's or a corset's style: what its pattern was cut for)
   if (T.styled && g.style && typeof g.style === 'object') o.style = styleOf(T, g);
   const panels = (Array.isArray(g.panels) ? g.panels : templateParts(t, o).panels).map(normalizePanel).filter(Boolean).slice(0, 24);
   if (!panels.length) return null;
@@ -746,7 +746,7 @@ export const seamsOf = (g, p, e) => (g?.seams ?? []).filter(([a, ea, b, eb]) => 
 /** The heel she stands on (m): her shoes' (a heeled shoe's or a sandal's), 0 barefoot or in flat shoes. */
 export const heelOf = (c) => Math.max(0, ...((c?.g ?? []).filter((g) => g?.shell === 'feet').map((g) => +g.heel || 0)));
 /**
- * Her foot over a heel (FEAT-478): lift (m, her heel bone raised: her stature that much more, her legs as they were),
+ * Her foot over a heel (FEAT-495): lift (m, her heel bone raised: her stature that much more, her legs as they were),
  * pitch (rad, her foot turned down at the toes about the ball of her foot: over the foot's length heel to ball).
  */
 export function heelPose(heel) {

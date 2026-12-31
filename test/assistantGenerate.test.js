@@ -25,9 +25,9 @@ test('the generation tools: in the table, their own group, picked by their words
   assert.deepEqual(checkArgs(P, { image: 'x', server: 'https://gpu.example:8080' }), [], 'a rented GPU server URL is a field');
   assert.ok(checkArgs(P, { image: 'x', resolution: 700 }).length, '512 or 1024');
   assert.deepEqual(checkArgs(P, { image: 'x', subject: 'animal:horse', make: true }), [], 'WP-PICPERSON: what it shows, and made');
-  assert.deepEqual(checkArgs(P, { image: 'x', objectOnly: true }), [], 'FEAT-478: just the object');
+  assert.deepEqual(checkArgs(P, { image: 'x', objectOnly: true }), [], 'FEAT-495: just the object');
   const PS = TOOLS.find((t) => t.name === 'pictureStep');
-  assert.ok(PS, 'FEAT-478: a picture object\'s steps on demand');
+  assert.ok(PS, 'FEAT-495: a picture object\'s steps on demand');
   assert.deepEqual(checkArgs(PS.input, { step: 'find' }), []);
   assert.deepEqual(checkArgs(PS.input, { object: 'Bride', step: 'make', subject: 'person' }), []);
   assert.ok(checkArgs(PS.input, { step: 'rig' }).length, 'find or make (rig: objectMotion)');

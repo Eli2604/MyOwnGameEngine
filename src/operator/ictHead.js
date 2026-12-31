@@ -1122,7 +1122,7 @@ export function ictRelease(R) {
   R.hairOwn = R.hairStrands = R.hairBeard = R.hairOwnAttrs = null;
 }
 
-/* ------------------------------------------------------------------ the close head refined (WP-DISPLACE, FEAT-477) */
+/* ------------------------------------------------------------------ the close head refined (WP-DISPLACE, FEAT-494) */
 
 /** The parts refined: the skin (face, head and neck) and the surfaces joined to it (the mouth's inside, the eye sockets): one manifold, its only boundary the neck's foot. */
 export const ICT_SUBDIV_PARTS = ['face', 'headNeck', 'mouth', 'socketL', 'socketR'];

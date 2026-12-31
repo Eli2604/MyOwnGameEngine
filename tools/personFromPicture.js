@@ -23,7 +23,7 @@
  *                                  WP-SHELLWORLD: 'library' { glb (base64) } the shell as kept in the library, its far
  *                                  version (the world's figure rung: fewer triangles over the same points) at his size
  *   frame({ turn, clip, t, x, cam }) one frame of the turntable or a clip → { url, move (m: its hands and feet from where
- *                                  they stand) }; FEAT-478, WP-GOWN3: x where he is along the bench (the walk across), cam
+ *                                  they stand) }; FEAT-495, WP-GOWN3: x where he is along the bench (the walk across), cam
  *                                  the camera moved with him; a person's figure calm (operator/rig.js CALM_AS: at rest,
  *                                  walking with loose arms) and his cloth simulated at the near rung against his limbs
  *   segment(dataUrl, tiles)        MediaPipe's Image Segmenter on the picture, then on each tile ([x0, y0, x1, y1] px)
@@ -87,7 +87,7 @@ function init(shots) {
 function fixedFrame() {
   const C = S.shots.camera;
   const d = Math.hypot(...C.position.map((v, k) => v - C.target[k]));
-  // (FEAT-478, WP-GOWN3: following the walk across the bench: the camera shifted along x by the frame's cam)
+  // (FEAT-495, WP-GOWN3: following the walk across the bench: the camera shifted along x by the frame's cam)
   const k = S.camShift ?? 0;
   return { position: [C.position[0] + k, C.position[1], C.position[2]], target: [C.target[0] + k, C.target[1], C.target[2]], radius: S.shots.floor.radius + 0.6, fov: C.fovDeg, near: 0.05, far: d * 6 };
 }
@@ -197,7 +197,7 @@ async function pose(dataUrl) {
   return detectPhotoPose({ data: d.data, w: c.width, h: c.height });
 }
 /**
- * The picture's pixels by what they are (FEAT-478, WP-GOWN3: objects/photoSegment.js, MediaPipe's Image Segmenter, its
+ * The picture's pixels by what they are (FEAT-495, WP-GOWN3: objects/photoSegment.js, MediaPipe's Image Segmenter, its
  * selfie multiclass model): the whole picture, then the tiles given ([x0, y0, x1, y1] px) → { w, h, b64 (a class a pixel) }.
  */
 async function segment(dataUrl, tiles = []) {
@@ -276,7 +276,7 @@ async function agentFigure(agent) {
   const a = normalizeAgent(agent);
   S.fig?.dispose?.();
   const f = new OperatorFigure(A, { zones: false, loadout: 'unarmed' });
-  // (FEAT-478, WP-GOWN3: a person from a picture is a civilian: his calm rest and walk, not the soldier's guard: rig.js calmNow)
+  // (FEAT-495, WP-GOWN3: a person from a picture is a civilian: his calm rest and walk, not the soldier's guard: rig.js calmNow)
   f.calm = true;
   f.autoDetail = false;
   stripKit(f, A);
@@ -429,7 +429,7 @@ async function shot(kind, st = {}) {
 }
 
 /**
- * The animation begun (FEAT-478, WP-GOWN3): his cloth at the near rung (the rules' animate.cloth.tier, its distance held at 0:
+ * The animation begun (FEAT-495, WP-GOWN3): his cloth at the near rung (the rules' animate.cloth.tier, its distance held at 0:
  * simulated against his limbs' capsules, so a leg pushes the skirt and never goes through it), his rest played and stepped
  * for animate.preroll s, the cloth settled before the first frame.
  */
@@ -460,7 +460,7 @@ function animStart(f) {
   f.picT = 0;
 }
 /**
- * A summary picture (FEAT-478, WP-GOWN3): the panels side by side (each { url, label }: fitted in panel px, its label over
+ * A summary picture (FEAT-495, WP-GOWN3): the panels side by side (each { url, label }: fitted in panel px, its label over
  * it), a caption bar under them → a PNG data URL.
  */
 async function compose(panels, caption, o = {}) {

@@ -7,7 +7,7 @@ import { viewZFor } from '../src/render/tslDof.js';
 import { QUALITY_LEVELS, presetOf, LIVE } from '../src/render/quality.js';
 import { parseBench, benchDof } from '../src/render/lookBench.js';
 
-// WP-PORTRAIT (FEAT-477 point 9): the depth of field outside the films: the thin lens's blur, the autofocus on the eyes,
+// WP-PORTRAIT (FEAT-494 point 9): the depth of field outside the films: the thin lens's blur, the autofocus on the eyes,
 // the tiers, the link's parameters, and the paths that share the films' gather.
 
 const src = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');

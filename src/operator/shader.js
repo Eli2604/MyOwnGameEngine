@@ -28,7 +28,7 @@ import { RELIEF_RED } from '../render/skinRelief.js';
 import { figureCloseShadow } from '../render/figureShadow.js';
 import GARMENTS from '../files/rules/garments.json' with { type: 'json' };
 
-// (FEAT-477, WP-GARMENTS2: his boot's sole (the legs' id 5 under it drawn as id 11: operator/rig.js soleAsBoot) a band of its
+// (FEAT-494, WP-GARMENTS2: his boot's sole (the legs' id 5 under it drawn as id 11: operator/rig.js soleAsBoot) a band of its
 // own under garments.json sole.height in its rubber's colour, the welt's groove over it; the dust after, as on the boot)
 const SOLE_GLSL = (() => {
   const S = GARMENTS.sole, v = parseInt(String(S.color).slice(1), 16) || 0, c = { r: ((v >> 16) & 255) / 255, g: ((v >> 8) & 255) / 255, b: (v & 255) / 255 };
@@ -109,7 +109,7 @@ export function makeOperatorMaterial() {
   // (its program's name in ?shaderStats=1 and the background compile's slowest list: render/shaderStats.js, WP-SHADERCOST)
   m.name = 'operator';
   patchShader(m, 'shader:39', (sh) => operatorShader(sh, U));
-  // (FEAT-477: skinned keeping its volume where his skeleton says so: operator/dqSkin.js)
+  // (FEAT-494: skinned keeping its volume where his skeleton says so: operator/dqSkin.js)
   dqSkinMaterial(m);
   // (WP-FACELIGHT: the key's close map round the nearest head, render/figureShadow.js; his body and ICT head the same patch: one program)
   figureCloseShadow(m);

@@ -1,4 +1,4 @@
-// Garments at the figure distance (FEAT-477 point 1, WP-GARMENTS2; docs/engine/people/clothes-and-kit.md "Folds at the
+// Garments at the figure distance (FEAT-494 point 1, WP-GARMENTS2; docs/engine/people/clothes-and-kit.md "Folds at the
 // joints, rolled hems, soles"): folds where the cloth bunches at a bent joint (none when straight), the cloth only ever
 // puffed out (never into his skin, at rest or at a 120° elbow and knee), the open edges' rolled hems, a boot's sole of its
 // own (the painted soldier's black slab gone), a coarse hand's fingers apart.

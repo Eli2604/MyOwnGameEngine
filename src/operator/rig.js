@@ -4711,7 +4711,7 @@ const CLIPS = {
 };
 // the rest pose a blank custom clip (ai/customAnims.js) is keyed over: standing, the weapon slung, the arms down at his sides
 CLIPS._rest = [1, () => freeHands(stance(pose0()), [0.23, 0.93, 0.03], [-0.23, 0.93, 0.03], [1, -0.3, -0.6], [-1, -0.3, -0.6])];
-// (FEAT-478, WP-GOWN3: a civilian's rest and walk, a person from a picture's (the user: "it rigs but puts the soldier stance on
+// (FEAT-495, WP-GOWN3: a civilian's rest and walk, a person from a picture's (the user: "it rigs but puts the soldier stance on
 // it, instead use calm rest position and make it walk"): standing easy, both legs straight, the weight even, the arms relaxed
 // at the sides and a breath; walking with them swinging loose. Not the soldier's stance nor his fists up (the unarmed idle is
 // the guard): OperatorFigure.clipName plays these for idle and walk when he is calm, CALM_AS)
@@ -5395,7 +5395,7 @@ function stagedAssets(lod, onProgress, sync) {
   S.body = Promise.all([sculptParts(BODY_PARTS, LOD[lod], { onProgress, sync }), wornGearParts(lod, sync, ['pack'])]).then(([R, W]) => {
     const t0 = nowMs();
     const A = Object.assign(assemble({ ...R, ...W }), { lod });
-    // (FEAT-477, WP-GARMENTS2: his boots on soles of their own, not black slabs; a coarse hand's fingers read apart)
+    // (FEAT-494, WP-GARMENTS2: his boots on soles of their own, not black slabs; a coarse hand's fingers read apart)
     soleAsBoot(A.person[1]);
     groovedHands(A.person[3]);
     loadStat('assemble', nowMs() - t0);
@@ -5729,7 +5729,7 @@ export function loadAnatAssets({ lod = 'game', sync = false } = {}) {
     for (let i = 0; i < R.handsBare.ao.length; i++) R.handsBare.ao[i] = 1 - (1 - R.handsBare.ao[i]) * BARE_HAND_AO;
     const hands = geometryOf(R.handsBare, null, 'hands');
     hands.userData.digitsRigid = true;
-    groovedHands(hands); // (FEAT-477, WP-GARMENTS2: the low mesh's fingers apart)
+    groovedHands(hands); // (FEAT-494, WP-GARMENTS2: the low mesh's fingers apart)
     markNails(hands); // (FEAT-378: the nails marked for their polish)
     return [body, null, face, hands];
   });
@@ -5779,7 +5779,7 @@ function sculptedBareHands(d) {
   for (let i = 0; i < d.ao.length; i++) d.ao[i] = 1 - (1 - d.ao[i]) * BARE_HAND_AO;
   d.figured = geometryOf(d, null, 'hands');
   d.figured.userData.digitsRigid = true;
-  groovedHands(d.figured); // (FEAT-477, WP-GARMENTS2: the low mesh's fingers apart)
+  groovedHands(d.figured); // (FEAT-494, WP-GARMENTS2: the low mesh's fingers apart)
   markNails(d.figured); // (FEAT-378: the nails marked for their polish)
   return d.figured;
 }
@@ -5838,7 +5838,7 @@ export function bareFeet(legs) {
  */
 export const BARE_HAND_AO = 0.5;
 /**
- * The soldier's boots on soles of their own (FEAT-477, WP-GARMENTS2; garments.json sole): his legs' soles (sculpt.js gLegs,
+ * The soldier's boots on soles of their own (FEAT-494, WP-GARMENTS2; garments.json sole): his legs' soles (sculpt.js gLegs,
  * id 5, the black polymer of his kit: a near-black slab under each boot at the figure distance, its 1.8 cm swollen by the
  * low mesh's spacing) drawn as his boot (id 11), whose program gives the band under sole.height its rubber's colour and
  * the welt's groove (operator/shader.js SOLE_GLSL). In place, once a geometry; → how many vertices.
@@ -6797,7 +6797,7 @@ export class OperatorFigure {
     g.add(bones.root);
     g.updateMatrixWorld(true);
     const skel = (this.skel = new THREE.Skeleton(BONES.map((b) => bones[b[0]])));
-    // (FEAT-477 WP-SKINNING: his skinning keeps its volume at the close and near rungs (operator/dqSkin.js): the switch,
+    // (FEAT-494 WP-SKINNING: his skinning keeps its volume at the close and near rungs (operator/dqSkin.js): the switch,
     // the blend and his joints' bends written after his bones in the bone texture each time it is updated, so every
     // program and CPU skinning of his reads the same; rungAllows.dq the switch, linear till his rung is known. On the
     // WebGPU path too (WP-DQGPU: render/tslSkinDQ.js, the same blend in TSL from the same texture; skinGpu kept as which
@@ -7131,7 +7131,7 @@ export class OperatorFigure {
     this.play('idle', { fade: 0 });
   }
   /**
-   * Whether he rests and walks calm (FEAT-478, WP-GOWN3: CALM_AS): his hands empty (no weapon out, no sword, nothing held for
+   * Whether he rests and walks calm (FEAT-495, WP-GOWN3: CALM_AS): his hands empty (no weapon out, no sword, nothing held for
    * close combat) and he is calm: calm set true (a civilian: render/enemies.js; a person from a picture: tools/personFromPicture.js),
    * or not set false and his kit the blank person's with nothing in his hands (setLoadout: calmKit). A soldier, armed or not, never.
    */
@@ -7155,7 +7155,7 @@ export class OperatorFigure {
       if (n !== name || /^sword/.test(n)) return n;
     }
     if (NO_UNARMED[name]) return name;
-    // (FEAT-478, WP-GOWN3: a calm man's rest and walk, his hands empty: not the guard nor the soldier's stance)
+    // (FEAT-495, WP-GOWN3: a calm man's rest and walk, his hands empty: not the guard nor the soldier's stance)
     if (CALM_AS[name] && this.calmNow()) return CALM_AS[name];
     if (this.weapon === 'fists') {
       // fists up: the guard for the aimed clips, the hand-to-hand clips themselves, else empty-handed
@@ -7814,7 +7814,7 @@ export class OperatorFigure {
     tattooArt(this, L?.marks ?? null);
     // his face's own (garment.js faceOf: brows, lips, stubble, eyes' colour, the jaw and nose), from his seed
     const Fc = faceOf(L?.seed ?? L?.name ?? (this.faceSeed ??= ++FACE_SEED), L ?? {});
-    // (WP-SKINTONE, FEAT-477: his skin's tone as pigments, render/skinPigment.js: melanin, blood, carotene (skin.json pigment.tones), his
+    // (WP-SKINTONE, FEAT-494: his skin's tone as pigments, render/skinPigment.js: melanin, blood, carotene (skin.json pigment.tones), his
     // seed's flush his ruddiness; the vertex stage works his colour out of them (uHb, operator/skinA6.js A6_VERT), his pre-integrated
     // table by his melanin's step (uPreInt); uSkin his rest colour as sRGB for the stand-in and what else reads it)
     const tone = L && TONES[L.skin] ? L.skin : 'medium';
@@ -8953,7 +8953,7 @@ export class OperatorFigure {
     // of figures a frame (headCloth.json game); off the rung its moves taken off: operator/headClothFig.js; WP-HEADCLOTH4: his
     // lips and teeth collide by his rung, headCloth.json collide)
     if (ictShown || this.headCloth) figureSkinCloth(this, dt, ictShown && lv === 2 && this.ictMesh?.geometry === this.ictHead?.geometry, R.rung);
-    // (WP-DISPLACE, FEAT-477: his own refined copy's new vertices following all that moved his originals this frame, operator/ictHead.js refine)
+    // (WP-DISPLACE, FEAT-494: his own refined copy's new vertices following all that moved his originals this frame, operator/ictHead.js refine)
     if (ictShown && this.ictHead?.S && this.ictMesh?.geometry === this.ictHead.geometry) this.ictHead.refine();
     // (FEAT-376: his braces drawn on his own moving ICT head only)
     showBraces(this, lv);
@@ -10005,7 +10005,7 @@ export class OperatorFigure {
     const flags = {};
     // the primary on the weapon bone (the flame gun and bare hands need a figure made with them)
     const want = KIT_PRIMARY[k.primary]?.rig ?? 'rifle';
-    // (FEAT-478, WP-GOWN3: the blank person's kit with nothing in his hands rests calm, OperatorFigure.calmNow)
+    // (FEAT-495, WP-GOWN3: the blank person's kit with nothing in his hands rests calm, OperatorFigure.calmNow)
     this.calmKit = this.kitBase === 'person' && want === 'unarmed' && !KIT_PRIMARY[k.primary]?.sword;
     // a sword (a knight's, a samurai's): in his hands (setSword); the Agent tab's hand weapons too, in the hand chosen
     this.setSword(KIT_PRIMARY[k.primary]?.sword ?? null, { hand: k.gear?.hand, banner: k.gear?.banner });

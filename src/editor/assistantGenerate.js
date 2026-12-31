@@ -6,9 +6,9 @@
  *                        or a rented GPU server when allowed in 📦 Objects: objects/generate.js), into the 📦 Objects library;
  *                        what it shows found (subject: a person, an animal of a species, an object; WP-PICPERSON,
  *                        objects/pictureSubject.js) and, make: true, made (the blank person dressed from the picture, or
- *                        the species' agent, into the agents' library); objectOnly: true (FEAT-478) just the object,
+ *                        the species' agent, into the agents' library); objectOnly: true (FEAT-495) just the object,
  *                        nothing looked at, made or rigged by itself
- *   pictureStep          one step on demand on an object made from a picture (FEAT-478): find what it shows, or make it
+ *   pictureStep          one step on demand on an object made from a picture (FEAT-495): find what it shows, or make it
  *   modelFromPointCloud  a point cloud (PLY, XYZ, PTS…) meshed (objects/scan.js), into the 📦 Objects library
  *   clipFromVideo        a video of a person → an animation clip of our skeleton (MediaPipe: rig/videoMocapRun.js,
  *                        rig/videoMocap.js), into the Rig's clip library
@@ -95,7 +95,7 @@ export const generateMethods = {
     const file = await mediaFile(a.image, { name: nameOf(a, 'photo'), mime: a.mime, what: 'image' });
     // (a.server: a rented GPU server; the user's "Allow a rented GPU server" box in 📦 Objects is still required)
     if (a.subject) (await import('../objects/pictureSubject.js')).parseSubject(a.subject);
-    // (objectOnly, FEAT-478: just the object, kept as it came; nothing looked at, split, made or rigged by itself)
+    // (objectOnly, FEAT-495: just the object, kept as it came; nothing looked at, split, made or rigged by itself)
     if (a.objectOnly && a.make) throw new Error('objectOnly keeps just the object: make it later (pictureStep { step: "make" }), or drop objectOnly.');
     const r = await P.modelFromPhoto(file, { matte: a.matte ?? 'auto', res: a.resolution ?? 512, ...(a.server ? { server: a.server } : {}), name: a.name ?? null, subject: a.subject ?? 'auto', objectOnly: !!a.objectOnly });
     if (a.objectOnly)
@@ -154,7 +154,7 @@ export const generateMethods = {
     const r = await saveToProject(P.store, id);
     return { summary: `${r.item.name}: saved to the project (public/library/objects/${r.item.id}/, ${r.written.length} files); every editor of the project loads it.`, written: r.written, id: r.item.id };
   },
-  /** One step on demand on an object made from a picture this session (FEAT-478): find what it shows, or make it. */
+  /** One step on demand on an object made from a picture this session (FEAT-495): find what it shows, or make it. */
   async pictureStep(a = {}) {
     const { P, id } = await libraryObject(this, a.object);
     if (a.subject) (await import('../objects/pictureSubject.js')).parseSubject(a.subject);

@@ -1,4 +1,4 @@
-// FEAT-477 WP-DQGPU: the figure's volume-keeping skinning on the WebGPU path (render/tslSkinDQ.js) and the twist spread
+// FEAT-494 WP-DQGPU: the figure's volume-keeping skinning on the WebGPU path (render/tslSkinDQ.js) and the twist spread
 // along the limbs (operator/dqSkin.js). The TSL is built by three's WGSL node builder offline and evaluated in node by
 // test/helpers/wgslEval.mjs (one lane, f32) against the CPU's skinPoint on the same bone texture.
 import { test } from 'node:test';

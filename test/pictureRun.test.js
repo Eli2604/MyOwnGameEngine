@@ -1,4 +1,4 @@
-// A person from a picture, fixable by hand at every step (FEAT-478, WP-GOWN, the P0 part): src/objects/pictureRun.js
+// A person from a picture, fixable by hand at every step (FEAT-495, WP-GOWN, the P0 part): src/objects/pictureRun.js
 // (the shell's regions proposed from the step's reading, the regions' .glb the editor opens and gives back, the editor's
 // edits, what to fix and where) and scripts/personFromPicture.mjs --from <step> (the run carried on from its folder, its
 // later steps reading the edits) and --object-only (just the object, kept; the steps after on demand). Mock runs only
@@ -59,7 +59,7 @@ test('a region\'s name read as skin, hair, a garment (its template) or shoes', (
   assert.deepEqual(k('T-shirt'), { kind: 'garment', t: 'tshirt' });
   assert.deepEqual(k('shirt'), { kind: 'garment', t: 'shirt' });
   assert.deepEqual(k('waistcoat'), { kind: 'garment', t: 'waistcoat' });
-  assert.deepEqual(k('red gown'), { kind: 'garment', t: 'gown' }, 'a gown its own (FEAT-478, WP-GOWN2)');
+  assert.deepEqual(k('red gown'), { kind: 'garment', t: 'gown' }, 'a gown its own (FEAT-495, WP-GOWN2)');
   assert.deepEqual(k('red dress'), { kind: 'garment', t: 'dress' });
   assert.deepEqual(k('skirt'), { kind: 'garment', t: 'skirt' });
   assert.deepEqual(k('jeans'), { kind: 'garment', t: 'trousers' });
@@ -343,7 +343,7 @@ test('📦 Objects: a run opened (its pieces from its regions), Physics › Pict
   fs.rmSync(out, { recursive: true, force: true });
 });
 
-test('a model from a photo as just the object looks for nothing by itself (FEAT-478)', () => {
+test('a model from a photo as just the object looks for nothing by itself (FEAT-495)', () => {
   const src = fs.readFileSync(new URL('../src/objects/panel.js', import.meta.url), 'utf8');
   const a = src.indexOf('async function modelFromPhoto(');
   const body = src.slice(a, src.indexOf('\n  async function makeFromPhoto(', a));

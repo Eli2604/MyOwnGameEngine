@@ -196,7 +196,7 @@
     }
   },
   "grooves": {
-    "_": "FEAT-477 point 1 (WP-GARMENTS2): the grooves between the fingers baked into a coarse hand mesh's occlusion (operator/handGrooves.js fingerGrooves; the 'low' meshes of the figure rung, sculpted at 0.9 to 1.1 cm, where the fingers ran together into a mitt). coarse: a mesh whose edges average under this (m) has its fingers apart already and is left alone; a vertex on a finger (within its radius + band m of the nearest finger's line, past its knuckle by from m) whose next finger of the same hand is within width m as near is darkened by depth × its closeness (1 at the groove's middle). tip: the last joint carried on by this × its segment to the fingertip.",
+    "_": "FEAT-494 point 1 (WP-GARMENTS2): the grooves between the fingers baked into a coarse hand mesh's occlusion (operator/handGrooves.js fingerGrooves; the 'low' meshes of the figure rung, sculpted at 0.9 to 1.1 cm, where the fingers ran together into a mitt). coarse: a mesh whose edges average under this (m) has its fingers apart already and is left alone; a vertex on a finger (within its radius + band m of the nearest finger's line, past its knuckle by from m) whose next finger of the same hand is within width m as near is darkened by depth × its closeness (1 at the groove's middle). tip: the last joint carried on by this × its segment to the fingertip.",
     "coarse": 0.0062,
     "band": 0.009,
     "from": 0.006,

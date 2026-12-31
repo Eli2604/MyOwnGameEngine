@@ -1328,7 +1328,7 @@ export class EnemyRenderer {
     }
     // a civilian's hands are empty (not up for a fight)
     if (e.civilian && f.weapon === 'fists') f.weapon = 'none';
-    // (FEAT-478, WP-GOWN3: and he rests and walks calm, his arms at his sides: operator/rig.js calmNow; never a soldier)
+    // (FEAT-495, WP-GOWN3: and he rests and walks calm, his arms at his sides: operator/rig.js calmNow; never a soldier)
     if (e.civilian) f.calm = true;
     showHeld(f, e); // (a knife or a pistol the close-combat code has him hold: render/closeCombat.js)
     f.setGear({ thermal: !!e.thermal, light: e.lightSrc !== undefined ? !!e.lightOn && e.lightSrc === 'weapon' : !!e.light, rope: carriesCoil(e), mask: !!e.maskOn });

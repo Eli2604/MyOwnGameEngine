@@ -395,7 +395,7 @@ export function sizeStep(pos, R = RULES, height = R.size.height, o = {}) {
   const S = R.size;
   const raw = boundsOf(pos);
   const upright = raw.size[1] / Math.max(1e-9, raw.size[0], raw.size[2]);
-  // (o.forward: its way when known: a mesh the editor gave back in the person's frame looks along +z, FEAT-478)
+  // (o.forward: its way when known: a mesh the editor gave back in the person's frame looks along +z, FEAT-495)
   const forward = YAW[o.forward] != null ? o.forward : facingOf(pos);
   const yaw = YAW[forward];
   const T = boundsOf(turnY(pos, yaw));
@@ -428,9 +428,9 @@ export function rigStep(pos, size, R = RULES, o = {}) {
   const G = R.rig;
   let rig = null, why = null;
   try {
-    // (o.rig: a person's rig given, its joints as moved by hand in the editor's Rig, FEAT-478: taken as it is, not fitted)
+    // (o.rig: a person's rig given, its joints as moved by hand in the editor's Rig, FEAT-495: taken as it is, not fitted)
     rig = o.rig ?? fitHuman(pos, { forward: size.forward, height: size.height });
-    // (FEAT-478: under a long skirt or a gown her legs by her proportions and the ankle or the slit's leg it shows)
+    // (FEAT-495: under a long skirt or a gown her legs by her proportions and the ankle or the slit's leg it shows)
     if (o.skirt && !o.rig) rig = legsUnderSkirt(rig, toHumanFrame(pos, rig), G.skirtLegs, { heel: o.skirt.heel });
   } catch (e) {
     why = e.message;
@@ -668,7 +668,7 @@ const pad = (n, d) => String(n).padStart(d, '0');
  * The frames: the turntable (the person seen from the rules' views sides, one picture each) and each clip, named;
  * → { fps, turntable, clips: [{ id, known, travel, frames: [{ name, turn, clip, t, x, cam, sec }] }] }. o.clips: the clips
  * to play (default the rules'; an animal or an object of WP-PICPERSON: none, the turntable only; a person's figure the
- * rules' sequence, FEAT-478 WP-GOWN3: his calm rest, a walk across the bench, his rest again). A travel clip carries him
+ * rules' sequence, FEAT-495 WP-GOWN3: his calm rest, a walk across the bench, his rest again). A travel clip carries him
  * along +x at walk.speed (the walks centred on the bench), turned to his way over walk.turnSec and back after; x the
  * figure's place (m), cam the camera's shift (x × walk.follow), turn its turn (rad), sec how long a frame stands for.
  */
@@ -697,7 +697,7 @@ export function animationPlan(R = RULES, o = {}) {
 }
 
 /**
- * Step 8: on the bench, animated. plan: animationPlan's; made: the frames' names kept (FEAT-478, WP-GOWN3: only those that
+ * Step 8: on the bench, animated. plan: animationPlan's; made: the frames' names kept (FEAT-495, WP-GOWN3: only those that
  * changed from the last kept, objects/frameChange.js); moves: { clip id: the furthest its hands and feet went from where
  * they stand (m) } or null (no pictures drawn: not measured); drawn: how many frames were drawn (default made's).
  */
@@ -716,7 +716,7 @@ export function animateStep(plan, made, moves, R = RULES, drawn = made.length) {
 }
 
 /**
- * The movie's items in order (FEAT-478, WP-GOWN3: frameChange.js movieList makes the movie of those kept): each step's
+ * The movie's items in order (FEAT-495, WP-GOWN3: frameChange.js movieList makes the movie of those kept): each step's
  * picture (held R.movie.holdSec), then the turntable's and the clips' frames (each its own sec). → [{ file, sec, kind }].
  */
 export function moviePlan(stills, plan, R = RULES) {

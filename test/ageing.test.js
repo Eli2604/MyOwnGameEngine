@@ -11,7 +11,7 @@ import { wrinkleWeights, wrinkleShade, WRINKLES } from '../src/operator/faceWrin
 import { crepeAt, A6_FRAG_FN, SKIN_RULES } from '../src/operator/skinA6.js';
 import { HEAD_SHAPE } from '../src/sim/headShape.js';
 
-// WP-AGEING (FEAT-483; the user, 2026-12-31, on an old head after FEAT-477): (1) the forehead's lines and the crow's feet eased
+// WP-AGEING (FEAT-500; the user, 2026-12-31, on an old head after FEAT-494): (1) the forehead's lines and the crow's feet eased
 // at old age; (2) a fine crêpe all over by age in the skin's micro-detail map (skin.json detail.crepe, the regions' q); (3) the
 // sagging round the eyes and the jaw as shape (headShape.json ageSag): built into the ICT head's rest, so the subdivided close
 // copy carries it through its stencils and the expressions still add on top.

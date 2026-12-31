@@ -410,7 +410,7 @@ and render/tslFace.js FACE_GLSL_NUMBERS.flushMix (the age term from skinLook.js 
 it: skinLook.json face.red.age 0.8 → 1.3 in WP-AGESKIN4/5). **Bench shots that may change:** an old person's hands close
 up (shaped, the nails pale), the armoury's crusaders (the plate on their bodies), an old heavy man's collar.
 
-## The skin's colour from its pigments (WP-SKINTONE, FEAT-477 point 7)
+## The skin's colour from its pigments (WP-SKINTONE, FEAT-494 point 7)
 
 A figure's skin colour is no longer a fixed RGB per tone. It is worked out from three pigments: melanin, blood
 (haemoglobin) and carotene. The light model is a two-layer Kubelka–Munk model, after Donner & Jensen 2006 ("A Spectral
@@ -450,9 +450,9 @@ skinA6, faceFix (blushing now by the pigment model), gpuVaryings, gpuNeckHair, w
 **Known gaps:** blushing is more physical but subtler (on a light cheek green down about 25 %, red down too; on a dark one
 it is barely visible). Pressure blanching is not done. The SSS kernel's melanin is the nearest figure's, not per pixel.
 
-## Old age on the finished head (WP-AGEING, FEAT-483)
+## Old age on the finished head (WP-AGEING, FEAT-500)
 
-The user (2026-12-31), looking at an old head after FEAT-477's skin maps, subdivision and light: the wrinkles round the eyes
+The user (2026-12-31), looking at an old head after FEAT-494's skin maps, subdivision and light: the wrinkles round the eyes
 and on the forehead too strong; the skin overall not wrinkled enough; the sagging round the eyes missing.
 
 - **Fewer creases** (face.json `wrinkles.old`): the forehead's rest weight `fore` 0.7 → 0.35 and the crow's feet's `crow`

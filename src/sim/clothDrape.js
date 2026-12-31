@@ -1418,7 +1418,7 @@ export function drapeGarment(g, opts = {}) {
       const i = base[pi] + v;
       live[i] = pinned ? sm01((M.uv[v * 2 + 1] - 0.05) / 0.3) : sm01((1.0 - pos[i * 3 + 1]) / 0.25);
       // (a gown or a dress: its bodice worn on her (a strapless top held up by it), its skirt live below her knees, where it hangs off her;
-      // FEAT-478, WP-GOWN3: from the top the whole gown sagged its tether, the bodice down to her hips: garments.json gown.live)
+      // FEAT-495, WP-GOWN3: from the top the whole gown sagged its tether, the bodice down to her hips: garments.json gown.live)
       if (GOWN_LIVE && (g.t === 'gown' || g.t === 'dress')) live[i] = Math.min(live[i], sm01((GOWN_LIVE.from - pos[i * 3 + 1]) / GOWN_LIVE.ramp));
     }
   });

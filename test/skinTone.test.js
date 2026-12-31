@@ -8,7 +8,7 @@ import { LIFE_KEYS } from '../src/sim/faceEmotions.js';
 import { GARMENT_FRAG_FN } from '../src/operator/garment.js';
 import SKIN from '../src/files/rules/skin.json' with { type: 'json' };
 
-// WP-SKINTONE (FEAT-477 point 7): the skin's colour from its pigments (render/skinPigment.js; skin.json pigment)
+// WP-SKINTONE (FEAT-494 point 7): the skin's colour from its pigments (render/skinPigment.js; skin.json pigment)
 const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 const PG = SKIN.pigment, ch = PG.map.find((R) => R.name === 'cheeks'), CHEEK = [ch.c[0], ch.c[1], 0.06];
 

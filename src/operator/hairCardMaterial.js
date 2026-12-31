@@ -189,7 +189,7 @@ const TRT_TINT = (CARD_RULES.shade.trtTint ?? 0.5).toFixed(3);
 
 /* ------------------------------------------------- WP-HAIRSCATTER: TT and dual scattering ------------------------------------------------- */
 
-/** (WP-HAIRSCATTER, FEAT-477) The light through and between the strands (hairCards.json scatter). */
+/** (WP-HAIRSCATTER, FEAT-494) The light through and between the strands (hairCards.json scatter). */
 export const SCATTER = CARD_RULES.scatter ?? { tiers: {}, tt: 0, ttTint: 0.75, ttAzim: 6, ttWidth: 0.5, fwd: 0, df: 0, db: 0, strands: 1, spread: 0.15 };
 /** ∫ f(cos φ) dφ round the strand (midpoint rule). */
 function ringInt(f, n = 720) {
@@ -593,7 +593,7 @@ export const HAIR_CARD_LIGHT = `{
     vec3 hcLobe = mR * nR * uHcSpec.x * furGloss + mT * uHcSpec.y * lobeTRT;
     vec3 hcMsL = vec3(0.0);
     float hcBsK = 1.0;
-    // (WP-HAIRSCATTER, FEAT-477: the light through and between the strands, hairCards.json scatter; uHcMs2.w the tier's weight, 0:
+    // (WP-HAIRSCATTER, FEAT-494: the light through and between the strands, hairCards.json scatter; uHcMs2.w the tier's weight, 0:
     // the old shading exactly. hcTt: once through the strand, the hair's colour to ttTint. Energies a lobe (its azimuth's integral
     // × its strength): R white, TT, TRT; a_f, a_b the strand's forward and backward albedo; Zinke's local backscatter A_b × db;
     // the transmitted ones scaled to 1 − R where over it. TT replaces the old backlight scatter. hairLobes is its JS twin.)

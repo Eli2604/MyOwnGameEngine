@@ -19,12 +19,12 @@
  *   EYE_ENV                 the probe's cube map, shared (operator/eyeAim.js bindEyeProbe)
  *   EYE_* GLSL              the chunks; EYE_SPLICES { fn, frag } after A6's; EYE_MH the MakeHuman eye's
  *   EYE_SIGHT_GLSL          (FEAT-460) the haze, a blind eye and the arcus on the eyeball (garment.js, id 23: er, hl, vUV in scope)
- *   EYE_KEY_GLSL            (WP-EYES2, FEAT-477) eyKeySh() (the key's shadow at the point: WP-FACELIGHT's hook) and eyKeyL(): the
+ *   EYE_KEY_GLSL            (WP-EYES2, FEAT-494) eyKeySh() (the key's shadow at the point: WP-FACELIGHT's hook) and eyKeyL(): the
  *                           key light on the ball, the sclera's scattering and the iris's caustic; the figure's eye and MakeHuman's
  *   EYE_KEY_SHADOW_HOOK     the hook's text as written (1), for a splice that replaces it
  *   scleraScatter, irisCaustic, lidBand, lashShadow  the same models in JS (pure: the tests)
  *
- * (WP-EYES2, FEAT-477 point 6) the key light (uEyK its world direction and its elevation over his head, uEyC its colour ×
+ * (WP-EYES2, FEAT-494 point 6) the key light (uEyK its world direction and its elevation over his head, uEyC its colour ×
  * intensity / pi × its visibility at his face and its share of his eyes' light; operator/eyeAim.js) on the close eye, by the
  * tier (eyes.json key.tiers: uEyC 0 off): the sclera's soft subsurface look (a wrapped diffuse's extra, warm pink), the white
  * greyer toward the limbus, its veins softer; the cornea's caustic on the iris (a bright crescent on the side away from the
@@ -105,7 +105,7 @@ export const lashShadow = (below, elev, L = KL) => L.dark * Math.min(3 * elev, 1
 export const EYE_KEY_SHADOW_HOOK = 'float eyKeySh(){return 1.;}';
 /** (WP-EYES2) the key light on the ball: the figure's eye (eyAfter) and MakeHuman's (skinA6.js mhEyeShader). uEyK, uEyC, viewMatrix. */
 export const EYE_KEY_GLSL = `
-// (WP-EYES2, FEAT-477) the key light's shadow at this point (vViewPosition): 1; WP-FACELIGHT's close shadow map in its place
+// (WP-EYES2, FEAT-494) the key light's shadow at this point (vViewPosition): 1; WP-FACELIGHT's close shadow map in its place
 ${EYE_KEY_SHADOW_HOOK}
 // (WP-EYES2) the key light on the ball (N the view-space normal, T the iris's outward way there (any length; 0 off it), r the
 // radius in the iris's (1 its edge), F the fibres' height (.5 flat)): rgb × the albedo added as light (the white's scattering,

@@ -145,7 +145,7 @@ export const VEL_CHUNKS = {
 #ifdef VEL_ON
 	vVelCur = gl_Position;
 #endif`,
-	// (FEAT-477 WP-SKINNING: the figure's volume-keeping blend, operator/dqSkin.js, at its marks round three's skinning: the
+	// (FEAT-494 WP-SKINNING: the figure's volume-keeping blend, operator/dqSkin.js, at its marks round three's skinning: the
 	// previous point before its skinning kept, then skinned by last frame's bones the same way, its blend and corrective
 	// last frame's (the state is in the previous bones' texture too), its bones turned by last frame's twist along the limbs
 	// (WP-DQGPU: dqTwist at the bind place dqPb); velBase the blended point, so project_vertex adds nothing)

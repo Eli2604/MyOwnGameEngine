@@ -697,7 +697,7 @@ its tables against `reliefAt`, the program's size and samplers); test/sculptFigu
 
 **Left:** the browser checks (the lead's shot, FPS and the compile time in Edge).
 
-## How the body bends at its joints (FEAT-477)
+## How the body bends at its joints (FEAT-494)
 
 Linear skinning (three's own: a vertex's bones' matrices summed by its weights) loses volume where those bones turn
 apart: a forearm twisted half a turn collapses to a line at the wrist (the candy wrapper), a bent elbow or knee pinches

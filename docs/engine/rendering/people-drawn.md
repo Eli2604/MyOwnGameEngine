@@ -126,20 +126,20 @@ face where set; the spots' loop runs only at the fine-detail rung on the ICT hea
   (WP-NOSCULPTHEAD: decimated to 3 999 triangles, its look and cap baked, in place of the old sculpted head's low mesh;
   [the far rung](../people/hair-and-faces.md#the-far-rung-wp-nosculpthead)).
 - **The crowd**: the colours and the silhouette.
-- **Folds, hems and soles at every rung the garments are drawn on** (FEAT-477, WP-GARMENTS2; garments.json `folds.tiers`: 1
+- **Folds, hems and soles at every rung the garments are drawn on** (FEAT-494, WP-GARMENTS2; garments.json `folds.tiers`: 1
   down to medium, 0.7 on low, 0 on lowest): the folds at his bent joints, the rolled hems, a boot's sole; the 'low' hands'
-  fingers apart by a groove baked into their occlusion ([folds at the joints](../people/clothes-and-kit.md#folds-at-the-joints-rolled-hems-soles-feat-477-wp-garments2)).
+  fingers apart by a groove baked into their occlusion ([folds at the joints](../people/clothes-and-kit.md#folds-at-the-joints-rolled-hems-soles-feat-494-wp-garments2)).
 - **Your first-person hands and rifle** at the top rung (`figureLadder.vmFull`, high and ultra): sculpted at the 'full'
   spacings (operator/rig.js `loadViewModelAssets`, a few seconds of the workers' once).
 - **Fat and muscle swinging** (PLAN3 [FH](../../plans/history/plan3-fa-fn.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle);
   `figureLadder.jiggle`: 1 down to low, 0 at the lowest) are the close rung's: eight springs a figure (operator/rig.js
   `jiggleStep`, about 2 µs a figure a frame; `JIGGLE_COST`), their offsets one uniform of the one operator program; the
   other rungs keep his build's silhouette.
-- **Joints that keep their volume** (FEAT-477; `figureLadder.dq`: 1 on ultra, high and
+- **Joints that keep their volume** (FEAT-494; `figureLadder.dq`: 1 on ultra, high and
   medium, 0 on low and lowest) at the close and near rungs: dual-quaternion skinning mixed with linear and the main
-  joints' correctives ([how the body bends](../people/body.md#how-the-body-bends-at-its-joints-feat-477)); the far rung,
+  joints' correctives ([how the body bends](../people/body.md#how-the-body-bends-at-its-joints-feat-494)); the far rung,
   the crowd and the WebGPU path keep linear skinning. A switch in his bone texture, not a program per tier.
-- **The close head refined** (FEAT-477 WP-DISPLACE; `figureLadder.subdiv`: 1 on ultra and high, 0 on medium, low and
+- **The close head refined** (FEAT-494 WP-DISPLACE; `figureLadder.subdiv`: 1 on ultra and high, 0 on medium, low and
   lowest): his own moving ICT head at the close rung is subdivided once on the CPU (the modified butterfly: 27.2 k → 69.4 k
   vertices, 50.8 k → 135 k triangles), so the ears, nostrils, lips, lids and jaw no longer show the mesh's edges close up
   ([the close head refined](../people/hair-and-faces.md#the-close-head-refined-wp-displace)). The near rung's shared copy and

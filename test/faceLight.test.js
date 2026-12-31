@@ -1,4 +1,4 @@
-// WP-FACELIGHT (FEAT-477 point 4, FEAT-358): the light on a face. The key's close map round the nearest figure's head
+// WP-FACELIGHT (FEAT-494 point 4, FEAT-358): the light on a face. The key's close map round the nearest figure's head
 // (render/figureShadow.js, its lookup render/shadowCascades.js FIG_GLSL), GTAO's bent normals on the ambient (WP-FOG2's,
 // checked here by tier) and its multi-bounce colour (render/specularOcclusion.js), the stage's studio light set
 // (render/stage.js lightSet, src/files/rules/studioLights.json).

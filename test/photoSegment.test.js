@@ -1,4 +1,4 @@
-// A person's classes from a picture (FEAT-478 stage 3, WP-GOWN3; src/objects/photoSegment.js): MediaPipe's Image Segmenter
+// A person's classes from a picture (FEAT-495 stage 3, WP-GOWN3; src/objects/photoSegment.js): MediaPipe's Image Segmenter
 // (selfie_multiclass_256x256) gives each pixel a class (background, hair, body skin, face skin, clothes, others); the hair
 // is read from the hair class (its colour, its length, its waves: the groom) and the clothes from the clothes class (one
 // gown when the same colour from the chest to the knees), the background never sampled. Here the classes are made from a

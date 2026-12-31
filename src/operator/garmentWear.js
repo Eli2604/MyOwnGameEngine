@@ -458,7 +458,7 @@ function stepLive(fig, it, dt, L) {
   }
   fig.skel.update();
   const bm = fig.skel.boneMatrices;
-  // (his programs' skinning, FEAT-477: operator/dqSkin.js)
+  // (his programs' skinning, FEAT-494: operator/dqSkin.js)
   const S = it.skinned, P = D.pos, si = it.mesh.geometry.attributes.skinIndex.array, sw = D.sw, na = it.mesh.geometry.attributes.normal?.array;
   for (let i = 0; i < D.n; i++) skinVertexAt(bm, si, sw, P, na, i, S);
   // his limbs' capsules where they are now (his flesh's radii)

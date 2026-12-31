@@ -1,4 +1,4 @@
-// Pictures that follow change (FEAT-478 stage 3, WP-GOWN3; the user, 2026-12-31: "too many pictures from same moment, and
+// Pictures that follow change (FEAT-495 stage 3, WP-GOWN3; the user, 2026-12-31: "too many pictures from same moment, and
 // missing on the best (where actually something changed)"): src/objects/frameChange.js keeps a frame only when it changed
 // enough from the last kept, holds it in the movie for as long as nothing changed, dissolves one step's picture into the
 // next, and finds a run's most changed moment (its summary picture).

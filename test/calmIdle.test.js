@@ -1,4 +1,4 @@
-// The calm rest (FEAT-478 stage 3, WP-GOWN3; the user, 2026-12-31: "It rigs but puts the soldier stance on it, instead use
+// The calm rest (FEAT-495 stage 3, WP-GOWN3; the user, 2026-12-31: "It rigs but puts the soldier stance on it, instead use
 // calm rest position and make it walk"): a person from a picture, and any civilian, stands at rest (arms relaxed at the
 // sides, weight even) and walks with loose arms (src/operator/rig.js calmIdle, calmWalk, CALM_AS); a soldier unchanged
 // (fists up: the guard; empty-handed: the knife's stance; a sword: its guard).

@@ -15,7 +15,7 @@
  *  - the frame's skin pixels marked for the separable SSS (render/skinSSS.js, sss > 0: high and ultra), with their
  *    specular's share so the pass keeps the highlight out of the blur (WP-SKIN7);
  *  - the light through the thin parts (ears, nostrils) when backlit, by each vertex's baked thinness (WP-SKIN7);
- *  - the skin's micro-detail map under it all (WP-SKINMAPS, FEAT-477; skin.json detail): a tiling height, cavity and
+ *  - the skin's micro-detail map under it all (WP-SKINMAPS, FEAT-494; skin.json detail): a tiling height, cavity and
  *    roughness map (assets/textures/skinDetail/detail.png, scripts/bakeSkinDetail.mjs) projected three ways on the skin at
  *    rest, its scale and depth by region, two octaves; in the procedural pores' place where it is on and loaded (uA6.w).
  *
@@ -337,7 +337,7 @@ export function skinDetailMap() {
 }
 
 /**
- * (WP-AGEING, FEAT-483) The crêpe octave's share of the detail map in a region (skin.json detail.regions: forehead, cheeks, nose,
+ * (WP-AGEING, FEAT-500) The crêpe octave's share of the detail map in a region (skin.json detail.regions: forehead, cheeks, nose,
  * chin, base, body) at his skin's age kA (uSkL.z: sim/ageLook.js skinAgeOf): the region's q × smoothstep(crepe.age); 0 young
  * (a6Map's e, as the shader works it out).
  */
@@ -578,7 +578,7 @@ const ME = SKIN.mhEye;
  * MakeHuman's eye material patched (its own material, the library's: no new one): the cornea shell's patch left out (a
  * clear shell drawn opaque hid the iris), the iris refracted as the head's own eyes' (its uv scaled to theirs), the
  * cornea's roughness over the iris and the limbal ring by the view's angle. → the patch's function (patchShader's).
- * (WP-EYES2, FEAT-477) the key light on it as on the head's own eyes (eyeShade.js eyKeyL: the white's scattering, the iris's
+ * (WP-EYES2, FEAT-494) the key light on it as on the head's own eyes (eyeShade.js eyKeyL: the white's scattering, the iris's
  * caustic), its uniforms (uEyK, uEyC) the figure's when operator/mhEyesTeeth.js hands them in (else off).
  */
 export function mhEyeShader(sh) {

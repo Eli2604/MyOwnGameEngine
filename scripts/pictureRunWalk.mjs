@@ -1,5 +1,5 @@
 /**
- * The editor's by-hand path walked by the script itself (FEAT-478, WP-GOWN2; the user, 2026-12-31: "when not fully
+ * The editor's by-hand path walked by the script itself (FEAT-495, WP-GOWN2; the user, 2026-12-31: "when not fully
  * automatic, then let the script go through the screen steps itself and make pictures so I can verify it works in the
  * end"). A person-from-a-picture run that needs a hand step (it fell to an object, a step failed, or one asks for a hand
  * edit: its fix.json) is opened in 📦 Objects in the same headless browser and put right as a user would, through the
@@ -11,7 +11,7 @@
  * carries on with --from (scripts/personFromPicture.mjs main).
  *
  *   walkPlan(fix, o)       the actions, derived from fix.json (pure: node-tested)
- *   walkEditor(plan, o)    done in a tab of the browser → { ok, screens: [{ n, id, file, kept, ok, checks }] } (FEAT-478,
+ *   walkEditor(plan, o)    done in a tab of the browser → { ok, screens: [{ n, id, file, kept, ok, checks }] } (FEAT-495,
  *                          WP-GOWN3: a screen pictured only when it changed from the last kept: o.readPng, PNG bytes → pixels)
  *   carryOnStep(fix)       the step the script carries on from (fix.then's --from)
  */
@@ -134,7 +134,7 @@ export async function walkEditor(plan, { B, T, dir, log = () => {}, stepMs = 15e
   };
   const screens = [];
   let ok = true, lastSig = null, lastFile = null;
-  // (FEAT-478, WP-GOWN3: a screen pictured only when it changed from the last one kept (objects/frameChange.js), its caption
+  // (FEAT-495, WP-GOWN3: a screen pictured only when it changed from the last one kept (objects/frameChange.js), its caption
   // bar left out of the comparison; one that did not is checked all the same and says which picture it looks like)
   const sigOf = (b64) => {
     try {

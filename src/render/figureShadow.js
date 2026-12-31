@@ -6,7 +6,7 @@ import { hairDomCasters } from './hairOpacity.js';
 import { EYE_KEY_SHADOW_HOOK } from '../operator/eyeShade.js';
 
 /**
- * The key light's close map round the nearest figure's head (WP-FACELIGHT, FEAT-477 point 4; docs/engine/rendering/
+ * The key light's close map round the nearest figure's head (WP-FACELIGHT, FEAT-494 point 4; docs/engine/rendering/
  * shadows.md 'The figure's close map'; numbers: src/files/rules/shadows.json figure and the tiers' figure).
  *
  * Up close the nose, the brow ridge, the lashes and the lips shadowed only by the sun's nearest cascade (2-5 mm a texel at

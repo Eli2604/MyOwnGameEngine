@@ -1,5 +1,5 @@
 /**
- * The picture's pixels by what they are (FEAT-478, WP-GOWN3; the user, 2026-12-31: "the curly, long, blond hair isn't
+ * The picture's pixels by what they are (FEAT-495, WP-GOWN3; the user, 2026-12-31: "the curly, long, blond hair isn't
  * modeled", "the dress is full black on picture and the model has green with black"): on a busy background (hedges, stone
  * stairs) the flood of pictureSubject.js backgroundCut kept the hedges, so her hair's and her top's colours were read from
  * them. MediaPipe's Image Segmenter with its selfie multiclass model (Apache-2.0; the same Tasks Vision runtime as the Pose
