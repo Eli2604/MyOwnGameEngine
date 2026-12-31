@@ -1002,6 +1002,39 @@ FEAT-491's stage for render/treeDetail.js (the showcase audit's C1; G1 the trees
   roots' attributes).
 - **Left**: the lead's shots (the look unchanged) and the kit's picture.
 
+### The showcase audit's ports: the frigate's rig (round 486, WP-PLACEPARTS8)
+
+FEAT-491's stage 6b (the showcase audit's C1), after the hull (round 480) and WP-FRIGATEFIX (round 482: her files asked
+for as render/frigate.js loads in a page, so she is built whole; a part built after the scene said it was ready broke
+the frame loop).
+
+- **Moved**: render/frigate.js buildSpars' still spars (her three masts tapered and hooped, their caps and trucks, the
+  tops with rim, rail, trestle and cross trees, the crosstrees, the bowsprit, jib boom, cap, gammoning, spritsail yard
+  and martingale: 162 parts, tagged by mast) and the stumps (setMastLost) are `ships/parts/frigate/rig`: a piece a
+  material, its parts' triangles in order; the parts list its entry's drawing (each part's material, mast, triangles, and
+  whether its tint takes her seed's jitter, ±0.05: the jitter drawn from the seed's stream at draw time in the same order,
+  so every seed is drawn as before, not only those made). The yards' unit spar, the block and the deadeye (buildSpars,
+  buildLines), the launch's oar (frigateSail.js boatOars) and the shot hole and stove-in planking (frigateDamage.js
+  shotHoleGeo, stoveGeo, with their painted colours) are `ships/parts/frigate/rig-kit`. Made by
+  tools/authoring/makeFrigateRig.mjs from those files at 1ece6fdf4 (read from git), `--check`. The block was a lump of
+  `Math.random`'s, each frigate's its own: now one, drawn on `seedRandom(1)` (known limitations).
+- **Kept in code, the reason**: what follows the sim. The sails are cloth: a grid a sail bellied by the wind, set and
+  furled on its yard, braced round, torn and shot away (render/frigate.js setSail, setSailSet; frigateSail.js;
+  frigateDamage.js tatters, flapShreds, tearMaterial), drawn as its net close by; their rest shape is her layout's
+  corners, not a shape to keep. The lines are a unit tube laid along each line's polyline as it sags, hauls and parts;
+  the flags are waved each frame; the yards', gaff's and boom's places follow the braces and a mast lost; the crew is
+  posed by their work (render/frigateCrew.js; what they hold was kit/tools/ship-tools already, a staff a rod sized to it
+  each frame); the holes' and grapnels' places, fire and smoke, her voxels. THREE's own primitives sized by a number (the
+  lines' and cables' unit tube, a cannon ball, an abandoning boat's bowl, the saw's blade, a plank) stay as they are: a
+  file would hold the same few numbers as thousands of points.
+- **The same**: test/placeParts8.test.js: the files are what the maker writes now; for seeds 1, 2, 3 and 5 her drawing
+  from the files is the old one object by object (every child of her rig in order: kind, material, shadows, vertices
+  within 1 mm, normals 2.5°, tints exactly, every instance's matrix and tint; the kit's shapes within 0.1 mm) and part
+  by part (each still part's material, mast, triangles and tint in the old order), and with her main mast lost and
+  stepped again; the oar and the holes the old shapes. test/frigateFix.test.js: her rig built bare when her files come
+  late (as in a page) and fitted with the rest, drawn as one built whole.
+- **Left**: the lead's shots (the look unchanged) and the two files' pictures.
+
 ## What sets the shape of the work
 
 1. **Every scene has a file, but the code is still the source.** `scripts/scenes.mjs export` writes public/examples/scenes/ from src/scenarios.js, and `check` compares the files against the code. main.js boots `?scenario=` from `SCENARIOS`. Moving a scene needs no new feature, only the flip to files-as-source (async boot).

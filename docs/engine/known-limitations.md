@@ -1321,6 +1321,10 @@ creatures' zones have their own lines under [People](#people).
 - **The frigate's hawse holes drawn as discs**: the old drawing took their two indexed discs' 16 points as unindexed
   triangles (five stray triangles each, and every later shipPitch triangle a point out); the files hold their
   triangles, so the holes are dark discs and the pitch after them in its place. (WP-PLACEPARTS6)
+- **The frigate's blocks are one shape**: the old drawing made each frigate's rigging block a lump of `Math.random`'s
+  (a little different in every frigate, every load); ships/parts/frigate/rig-kit holds one (drawn on sim/rng.js
+  `seedRandom(1)`), the same in every frigate. Her rig draws no spars till its files are read (built bare, its
+  materials made, fitted with her other files: the scene waits, render/props.js `filesReady`). (WP-PLACEPARTS8)
 
 ## The page stages (FEAT-492, WP-PAGESCENES)
 

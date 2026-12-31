@@ -1154,7 +1154,17 @@ file draws nothing and does not hold the scene. A posed figure with pivots (the 
   render/villageDrawing.js as before; read when a frigate is drawn (render/frigate.js `frigateParts`, `fitParts`;
   render/props.js `filesReady`). Kept in code: her shape as numbers (`hullPoint`, `lowerHullGrid`, the wet band),
   what follows the sim (motion, damage, fire, guns, rig, sails, crew). test/placeParts6.test.js holds the hull to the
-  old one part by part and object by object, for every seed the scenes place.
+  old one part by part and object by object, for every seed the scenes place;
+- the frigate's rig (render/frigate.js; FEAT-491 stage 6b, WP-PLACEPARTS8): her masts, tops, crosstrees, caps,
+  bowsprit and jib boom are `ships/parts/frigate/rig` (a piece a material, a stump a mast; its entry's drawing the
+  parts list in order, each part's mast and whether its tint takes her seed's jitter), the yards' spar, the block, the
+  deadeye, the launch's oar and the holes on her side `ships/parts/frigate/rig-kit` (render/frigateHull.js
+  `frigateRigFiles`, `rigKitShape`; render/placeParts.js `FRIGATE_RIG`, `FRIGATE_RIG_KIT`). Made by
+  `tools/authoring/makeFrigateRig.mjs` from render/frigate.js, frigateSail.js and frigateDamage.js at its REV
+  (`--check`); asked for as render/frigate.js loads in a page, with her fittings (built bare and fitted with them,
+  `fitRig`, if not in). Kept in code: the sails' cloth, the lines, the flags, the spars' places, the crew, the holes'
+  places, fire and THREE's primitives sized by a number. test/placeParts8.test.js holds her drawing to the old one
+  object by object and part by part, for every seed the scenes place and with a mast lost.
 
 **Left in code**, sized at run time or drawing aids: the window frames (the voxel's size), the route's bridge decks
 and the signs' lettering, the crew's staves, the guard's muzzle flash, the police cars' beacons and bands, the
