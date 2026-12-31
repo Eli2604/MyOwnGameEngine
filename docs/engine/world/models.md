@@ -7,7 +7,8 @@ model's look comes from a library file (📦 public/library/objects/), the file 
 ([code-to-files](../../plans/PLAN.md#area-files)).
 
 **What src/models holds** (FEAT-200 stage 8, WP-MODELFILES8, 2026-12-31): the models still made in code (the trees,
-plants and climbing rock, cable and curve, the drone camp, the city building, the Port city's coast; the carrier and the
+plants and climbing rock, cable and curve, the drone camp, the Port city's coast; the city building a model file since
+WP-CITYFILES3, its makers and the city's API models/cityFiles.js; the carrier and the
 surveillance kit model files since WP-AUDITPORT1, the signpost, landing stage, tree growth, rope and village props since
 WP-AUDITPORT5, below) and the model machinery (the voxelizer, composite, the index,
 
@@ -406,7 +407,14 @@ for the cobbles, a kind with no file (the landing) and the hitched cart, `@build
 `hexRgb`, models/util.js). models/landingStage.js, treeGrowth.js, rope.js and villageProp.js are deleted: no scene changes
 type. Each the same as its code (read from git at 54ffdfa0d: test/auditPort5.test.js) for its defaults, each parameter at
 each option, its min, max and middle, every kind with each kind's own ranges and the parameters given alone, and every
-placement of every scene file: all identical. The models still
+placement of every scene file: all identical. The city building (FEAT-489 stage 3, WP-CITYFILES3) is `cityBuilding.json`,
+an `entry` model file over its building file (buildings/city/…, made by world/gen/city/cityBuildingDesign.js; the Park
+city's made in memory as the scene opens, models/cityFiles.js loadCityFiles): its file, plan, band of floors and walls'
+colour `derive`d (the makers `cityFileOf`, `cityFileRead`, `cityFloorBand`, `cityWallColor`), `bare` when its file is
+not read (`cityFileMissing`), its band of floors the file's `ctx` (`f<k>`, `y<k>`, `t<k>` by `@each` and `@pairs`), its
+doors' and stairs' portals and its spawn `emit`s from its plan's entrance and stair core, its rooms furnished by the
+maker `cityFurnish` (the packer on the room layouts, or its stored `furniture`); models/cityBuilding.js is deleted, the
+same as its code for every scene's city building and fresh ones of each kind (test/cityFiles3.test.js). The models still
 in code follow in later stages
 ([the 2026-12-30 inventory](../../plans/history/code-to-files.md#inventory-of-srcmodels-2026-12-30-wp-modelfiles)).
 

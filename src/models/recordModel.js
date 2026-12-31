@@ -37,7 +37,8 @@
  *                   vegetation fields a terrain area and a patch share: models/vegetation.js VEG_PARAMS)
  *   RULE_FILES      `@rule` values: the rules files (src/files/rules/*.json) a model file reads its numbers from
  *                   (`waterPaths`: a log's size and wood; `animalTack`, `seaLife`, `scannedProps`, `suvParts`; `coast`:
- *                   the Port city's coast file, public/examples/scenes/portCity/coast.json by src/files/coastFile.js)
+ *                   the Port city's coast file, public/examples/scenes/portCity/coast.json by src/files/coastFile.js;
+ *                   `cityBuilding`, `cityRules`: the city building's, WP-CITYFILES3)
  *
  * Read lazily (functions): they are asked for when a model is made, after every module has run.
  * Pure: no three.js, no DOM.
@@ -58,6 +59,9 @@ import SUV from '../files/rules/suvParts.json' with { type: 'json' };
 import SEA from '../files/rules/seaLife.json' with { type: 'json' };
 // (FEAT-486 WP-AUDITPORT5: the village props' numbers, the fence's bays: library/models/villageProp.json reads them)
 import VILLAGE_PROPS from '../files/rules/villageProps.json' with { type: 'json' };
+// (FEAT-489 WP-CITYFILES3: the city building's numbers, its doors', stairs' and labels, and its plan's walls and stair core)
+import CITY_BUILDING from '../files/rules/cityBuilding.json' with { type: 'json' };
+import CITY_RULES from '../files/rules/cityRules.json' with { type: 'json' };
 import { squadMen, SQUAD_WEAPON_PARAMS } from '../ai/squadMen.js';
 import { squadPreset } from '../ai/squadSkills.js';
 import { guardKit, guardWeapon, trackSpecOf, guardAgentFields } from '../ai/guardMen.js';
@@ -215,4 +219,4 @@ export const RECORD_LISTS = {
 export const PARAM_SETS = { patrol: () => PATROL_PARAMS, squadWeapons: () => SQUAD_WEAPON_PARAMS, vegetation: () => VEG_PARAMS };
 
 /** `@rule` values: the rules files a model file reads numbers from. */
-export const RULE_FILES = { waterPaths: () => WATER_PATHS, animalTack: () => TACK, seaLife: () => SEA, scannedProps: () => SCANNED, suvParts: () => SUV, coast: () => COAST, villageProps: () => VILLAGE_PROPS };
+export const RULE_FILES = { waterPaths: () => WATER_PATHS, animalTack: () => TACK, seaLife: () => SEA, scannedProps: () => SCANNED, suvParts: () => SUV, coast: () => COAST, villageProps: () => VILLAGE_PROPS, cityBuilding: () => CITY_BUILDING, cityRules: () => CITY_RULES };

@@ -18,7 +18,7 @@
  * (FEAT-303: a water prop's layout with parameters) is built from its layout's shapes (designedModel).
  *
  *   pictureCtx(entry)              the layout's context a picture is drawn for (its parameters' defaults; a city
- *                                  building's storeys, as models/cityBuilding.js fileCtx has them)
+ *                                  building's storeys, as world/gen/city/cityFiles.js fileCtx has them)
  *   composedParts(entry, ctx)      its layout's pieces of other objects: [{ object, matrix }] (pure)
  *   composedBounds(entry, boxOf)   its bounds with them laid in (boxOf(id) → a piece's { min, max }) (pure)
  *   designedShapes(entry, ctx)     a design-made object's shapes (its layout's boxes, cylinders, wedges) (pure)
@@ -129,7 +129,7 @@ export function pictureCtx(E) {
   const floors = G?.floors ?? E?.plan?.floors;
   const floorH = G?.floorH ?? E?.plan?.floorH;
   if (floors > 0 && floorH > 0) {
-    // (as models/cityBuilding.js fileCtx: its storeys' frames over its origin, the ground floor's top)
+    // (as world/gen/city/cityFiles.js fileCtx: its storeys' frames over its origin, the ground floor's top)
     const lay = layoutOfEntry(E);
     const y0 = lay?.points?.origin ? layoutPoints({ layout: lay }, 'origin')[0]?.position[1] ?? 0 : 0;
     Object.assign(ctx, { roofed: true, yTop: y0 + floors * floorH });

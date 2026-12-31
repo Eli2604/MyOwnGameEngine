@@ -1,7 +1,7 @@
 /**
  * The harbour village's house plan (FEAT-200; the model is its model file, public/library/models/villageHouse.json,
- * WP-MODELFILES3; this the plan its files are made from: world/gen/building/villageHouseDesign.js and render/villageHouse.js read
- * it, tools/authoring/makeBuildingFiles.mjs writes VILLAGE_HOUSES).
+ * WP-MODELFILES3; this the plan its files are made from: world/gen/building/villageHouseDesign.js and the old render/villageHouse.js
+ * (read from git by tools/authoring/makeVillageHouses.mjs since FEAT-491 stage 3) read it, tools/authoring/makeBuildingFiles.mjs writes VILLAGE_HOUSES).
  *
  * A house of the harbour village (the Fantasy world, the Fantasy world's file): a stone or plastered
  * ground floor with thick walls, a timber-framed upper storey jettied out over the street (posts,
@@ -9,7 +9,7 @@
  * chimney stack on one gable, glazed windows with shutters, a plank door on a stone step.
  *
  * A house is its file (FEAT-200, PLAN3 HI): world/gen/building/villageHouseDesign.js writes it from the plan here (`housePlan`)
- * and its drawing (render/villageHouse.js buildHouse), each drawn part's palette key a sim material its voxels are made
+ * and its drawing (the old render/villageHouse.js buildHouse, tools/authoring/makeVillageHouses.mjs), each drawn part's palette key a sim material its voxels are made
  * of (stone, ashlar, plaster, the oak of the frame, the roof's timbers, glass, the furniture), with the floors, the
  * roof's boards and covering (thatch is dry straw: twigs) and the door (sim/doors.js: it opens, E) as voxels only.
  * The voxels are hidden: render/villageDrawing.js draws the file's parts over them and follows them as they char,
