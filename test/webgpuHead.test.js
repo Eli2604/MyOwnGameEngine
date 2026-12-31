@@ -123,6 +123,21 @@ test('MakeHuman\'s eye: the pupil by the light and the white reddened from the f
   assert.match(read('src/operator/mhEyesTeeth.js'), /mat\.userData\.uEyP = uEyP/, 'the figure\'s uniform on the eye\'s material');
 });
 
+test('(WP-EYES2) the key light on the eye: MakeHuman\'s with the figure\'s uEyK, uEyC its emission (the white\'s scattering, the iris\'s caustic); the head\'s in its look', async () => {
+  const { mhEyeShader } = await import('../src/operator/skinA6.js');
+  const m = matUnique('organic', { color: 0xffffff, maps: false });
+  m.map = new THREE.DataTexture(new Uint8Array(16), 2, 2);
+  patchShader(m, 'mhEye:a6', mhEyeShader);
+  Object.assign(m.userData, { uEyP: { value: [4, 0, 0, 0] }, uEyK: { value: [0, 1, 0, 0.5] }, uEyC: { value: [1, 1, 1, 0.6] } });
+  const o = onWebGPU(m, new THREE.SphereGeometry(0.012, 8, 6));
+  assert.deepEqual(o.errors, []);
+  assert.ok(o.n.emissiveNode, 'its emission');
+  assert.match(o.fs, /tsl_eyeKey/);
+  const src = read('src/render/tslFace.js');
+  for (const k of ['eyeKeyNode(Nv, eyT, er.div(IR), eyF, EYK, EYC)', "U4('uEyK')", 'KS.veinSoft', 'KR.dark', 'KS.limbus']) assert.ok(src.includes(k), k);
+  assert.match(read('src/render/tslLook.js'), /export const EYE_KEY_SHADOW = \{ node: \(\) => float\(1\) \}/, 'the close shadow\'s hook');
+});
+
 /* ------------------------------------------------------------------ the sky ------------------------------------------------------------------ */
 
 test('the sky: the LUT, the Milky Way and the eclipse compiled on the dome from its own uniforms; domeFrag\'s numbers', async () => {

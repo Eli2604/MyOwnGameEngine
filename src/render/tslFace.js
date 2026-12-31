@@ -20,7 +20,7 @@ import { MOUTH_IN, ICT_LIP_GLSL } from '../operator/garment.js';
 import { MOUTH_LIGHT, FID } from '../operator/faceRig.js';
 import { linHex } from '../operator/eyeShade.js';
 import { A6_UNIFORM } from '../operator/skinA6.js';
-import { matVec4, surfaceNormalView } from './tslLook.js';
+import { matVec4, surfaceNormalView, eyeKeyNode } from './tslLook.js';
 import { h31, vn, facePores, regionPores, faceMap, skinLookFace } from './tslSkin.js';
 import { SKIN_LOOK, SKIN_LOOK_FLUSH_AGE } from './skinLook.js';
 import { neckCreaseNode, neckCreaseAmps } from './tslBody.js';
@@ -389,6 +389,8 @@ export const faceRows = (U) => [['uFX', U.uFX, FX_N], ['uTD', U.uTD, TEAR_SLOTS]
 export function faceSurface(U, b) {
   const FE = U4('uFE'), FL = U4('uFL'), FM = U4('uFM'), FACE2 = U4('uFace2'), BUILD = U4('uBuild');
   const SKM = U4('uSkM'), EYP = U4('uEyP'), SKL = U4('uSkL');
+  // (WP-EYES2: the key light on the eye, operator/eyeAim.js)
+  const EYK = U4('uEyK'), EYC = U4('uEyC');
   // (WP-FACEFOLDS: the wrinkles' expression per side, uWrk's three vec4s: his left, his right, the middle; faceWrinkles.js foldWeights)
   const WKL = U4At('uWrk', 0), WKR = U4At('uWrk', 1), WKC = U4At('uWrk', 2);
   const A6 = reference('value', 'vec4', A6_UNIFORM);
@@ -713,6 +715,8 @@ export function faceSurface(U, b) {
       const dUv = clamp(vec2(dot(Tu, off), dot(Tv, off)).div(select(abs(det).greaterThan(1e-20), det, float(1))), -0.25, 0.25);
       const on = step(1.5, A6.y).mul(step(1e-20, abs(det)));
       const eUV = vUV.add(dUv.mul(m0).mul(on));
+      // (WP-EYES2: the iris's outward way here for the key light's caustic, skinA6.js a6EyeUV's eyT; 0 off the iris or below eyeShade 2)
+      const eyT = Tu.mul(vUV.x).add(Tv.mul(vUV.y)).div(select(abs(det).greaterThan(1e-20), det, float(1))).mul(on).mul(step(r0, 1.12));
       const er = length(eUV).toVar('tsl_er'), an = atan(eUV.y, eUV.x);
       const IR = EY.iris;
       const pupK = select(EYP.x.greaterThan(0), EYP.x.div(EYES.pupil.base), float(1));
@@ -726,15 +730,20 @@ export function faceSurface(U, b) {
       c = mix(c, ic.mul(1.45).add(vec3(0.03, 0.02, 0)), exp(sq(tI.sub(0.33).div(0.07)).negate()).mul(0.45).mul(dd).add(exp(sq(tI.sub(0.33).div(0.12)).negate()).mul(0.15)));
       c = mix(c, ic.mul(vec3(1.25, 1, 0.55)).add(lin3([0.25, 0.16, 0.04]).mul(0.3)), one.sub(smoothstep(0, 0.3, tI)).mul(0.4));
       c = c.mul(one.sub(crypt.mul(0.5)));
+      const eyF = fib.sub(crypt.mul(0.5)); // (WP-EYES2: the fibres' height, for the caustic)
       c = c.mul(one.sub(max(fx(1).w.add(0.4), 0).mul(0.45).add(0.3).mul(smoothstep(0.72, 1.0, tI))));
       let scl = mix(mix(lin3([0.86, 0.83, 0.79]), lin3([0.82, 0.74, 0.5]), fx(1).y), lin3([0.8, 0.62, 0.58]), smoothstep(0.75, 1.0, er).mul(0.4));
       // the veins: the sculpt's bloodshot or tiredness's (eyeShade.js eyRed)
       const red = max(fx(1).z, EYP.y.mul(T.veins));
-      const vein = smoothstep(0.45, 0.95, er).mul(one.sub(smoothstep(0, red.mul(T.veinWidth).add(0.06), abs(vn(vec3(an.mul(11), er.mul(5), 9)).sub(0.5)))))
+      // (WP-EYES2: on the close eye the veins under the surface: wider, fainter; eyes.json key.scatter)
+      const close = A6.y.greaterThan(1.5), KS = EYES.key.scatter, KR = EYES.key.ruff;
+      const vein = smoothstep(0.45, 0.95, er).mul(one.sub(smoothstep(0, red.mul(T.veinWidth).add(0.06).mul(select(close, float(KS.veinSoft), float(1))), abs(vn(vec3(an.mul(11), er.mul(5), 9)).sub(0.5)))))
         .mul(mix(0.5, 1.0, smoothstep(0.4, 0.6, vn(vec3(an.mul(5), er.mul(3), 5)))));
-      scl = mix(scl, lin3([0.72, 0.2, 0.18]), vein.mul(red.mul(0.88).add(0.12)).mul(0.85).mul(mix(0.4, 1.0, dd)));
+      scl = mix(scl, lin3([0.72, 0.2, 0.18]), vein.mul(red.mul(0.88).add(0.12)).mul(0.85).mul(mix(0.4, 1.0, dd)).mul(select(close, float(KS.veinFade), float(1))));
       let e = mix(scl, c, one.sub(smoothstep(IR - 0.02, IR + 0.015, er)));
       e = e.mul(one.sub(one.sub(smoothstep(0, 0.035, abs(er.sub(IR)))).mul(0.35)));
+      // (WP-EYES2: the pupil's dark ruff on the close eye)
+      e = e.mul(one.sub(exp(sq(er.sub(pr).sub(KR.at).div(KR.width)).negate()).mul(dd).mul(step(1.5, A6.y)).mul(KR.dark)));
       e = mix(e, vec3(0.004), one.sub(smoothstep(pr.sub(0.025), pr.add(0.02), er)));
       sc.assign(e);
       sr.assign(0.06);
@@ -748,6 +757,13 @@ export function faceSurface(U, b) {
       // the white reddened (tiredness, crying), the tear film's gloss (eyeShade.js eyAfter; the probe's mirrored scene left)
       const rd = clamp(EYP.y.mul(T.white).add(EYP.z), 0.0, 1.0);
       sc.assign(mix(sc, sc.mul(vec3(...T.whiteTint)), rd.mul(0.7).mul(smoothstep(IR, 0.9, er))));
+      // (WP-EYES2, eyeShade.js eyAfter: the close eye's white greyer toward the limbus; the key light: the white's scattering, the iris's caustic)
+      If(close, () => {
+        sc.mulAssign(select(er.greaterThan(IR), mix(vec3(...KS.limbus), vec3(1), smoothstep(IR, IR * KS.limbusWidth, er)), vec3(1)));
+        const kl = eyeKeyNode(Nv, eyT, er.div(IR), eyF, EYK, EYC);
+        em.addAssign(sc.mul(kl.add));
+        sc.mulAssign(one.sub(kl.dark));
+      });
       const onC = one.sub(smoothstep(IR, IR * 1.15, er));
       sr.assign(mix(sr, mix(RF.tearFilm.sclera, RF.tearFilm.cornea, onC), a6));
       // red eyes (PLAN3 ET), tears' wetter film

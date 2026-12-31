@@ -283,7 +283,7 @@ test('6. the figure\'s program: the relief one loop (not 29 inlined copies), cul
   assert.ok(calls('rlSeg') <= 2, 'rlSeg declared and called once: the relief a loop');
   assert.match(BODY_RELIEF_GLSL, /for\(int i=0;i<uOpN\*\d+;i\+\+\)/, 'its bound one the compiler cannot see (not unrolled)');
   assert.match(BODY_RELIEF_GLSL, /if\(dot\(e,e\)>S\.w\)continue;/, 'each line skipped outside its sphere');
-  assert.ok(f.length < 89000, `the fragment's text ${f.length}`); // WP-SKINMAPS (FEAT-477): the skin's micro-detail map (skinA6.js a6Tri, a6Map, a6Face, the pores' regions shared), 87 948 → ~88 880: 88 000 → 89 000; 87 500 → 88 500: the user's sweat (garment.js SWEAT_UNIFORM, 2026-12-29) +~900; WP-GPUNECKHAIR: the neck's creases' and the skin table's row moved to the vertex stage, 88 313 → 87 808: 88 500 → 88 000
+  assert.ok(f.length < 90000, `the fragment's text ${f.length}`); // WP-EYES2 (FEAT-477): the key light on the close eye (eyeShade.js eyKeyL, the lashes' shadow, the ruff), ~88 880 → 89 933: 89 000 → 90 000; WP-SKINMAPS (FEAT-477): the skin's micro-detail map (skinA6.js a6Tri, a6Map, a6Face, the pores' regions shared), 87 948 → ~88 880: 88 000 → 89 000; 87 500 → 88 500: the user's sweat (garment.js SWEAT_UNIFORM, 2026-12-29) +~900; WP-GPUNECKHAIR: the neck's creases' and the skin table's row moved to the vertex stage, 88 313 → 87 808: 88 500 → 88 000
   assert.ok(samplers <= 8, `${samplers} samplers (the 780M's 16 units)`); // (WP-SKINMAPS: 7 → 8, the detail map uSkD)
 });
 

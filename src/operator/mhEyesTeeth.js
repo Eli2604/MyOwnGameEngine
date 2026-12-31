@@ -201,11 +201,15 @@ export class MhEyesTeethOnFigure {
           const uEyP = fig.mat?.userData?.uEyP;
           // (and on the material, for the WebGPU path's port: render/tslLook.js eyeNode)
           if (uEyP) mat.userData.uEyP = uEyP;
+          // (WP-EYES2: the key light, the figure's; render/tslLook.js eyeNode too)
+          for (const k of ['uEyK', 'uEyC']) if (fig.mat?.userData?.[k]) mat.userData[k] = fig.mat.userData[k];
           // (WP-HEADID: the iris his, by his material's face uniforms: uFX[0] the face's colour, uFace2.w his seed's)
           const GU = fig.mat?.userData?.garment, iris = !!(GU?.uFX && GU?.uFace2);
           patchShader(mat, iris ? 'mhEye:a6:iris' : 'mhEye:a6', (sh) => {
             mhEyeShader(sh);
             if (uEyP) sh.uniforms.uEyP = uEyP;
+            // (WP-EYES2: the key light on it, the figure's: operator/eyeAim.js)
+            for (const k of ['uEyK', 'uEyC']) if (fig.mat?.userData?.[k]) sh.uniforms[k] = fig.mat.userData[k];
             if (iris) mhIrisShader(sh, GU);
           });
         }
