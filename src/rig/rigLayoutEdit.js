@@ -101,6 +101,11 @@ function cleanPart(P) {
 /** A repeat checked: one ({ axis, count, spacing, from } | { axis, at } | { axis, count, from, to }) or a list. */
 export function cleanRepeat(R) {
   if (Array.isArray(R)) return R.map(cleanRepeat);
+  // (a ring, FEAT-485: kept as it is, its numbers or "$name" / "=…"; rig/rigLayout.js ringCopies reads it)
+  if (isPlain(R) && isPlain(R.ring)) {
+    if (R.ring.r == null) throw new Error('repeat: a ring { r, count | spacing, from?, span?, gap?, face? } needs its radius r');
+    return { ring: clone(R.ring) };
+  }
   if (!isPlain(R) || !['x', 'y', 'z'].includes(R.axis)) throw new Error('repeat: { axis: x | y | z, count, spacing, from? } or { axis, at: [offsets] } or { axis, count, from, to }');
   const out = { axis: R.axis };
   for (const k of ['count', 'spacing', 'from', 'to']) if (R[k] != null && R[k] !== '') out[k] = typeof R[k] === 'string' && R[k].startsWith('$') ? R[k] : r3(+R[k]);

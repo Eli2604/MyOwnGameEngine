@@ -17,7 +17,7 @@ import GYM from '../src/files/rules/climbGymPlan.json' with { type: 'json' };
 const ROOT = new URL('../', import.meta.url);
 
 // what src/models may hold: the models still made in code and the machinery (the reasons: code-to-files.md stage 8)
-const MODELS_DIR = ['buildingFile', 'cable', 'carrier', 'cityBuilding', 'climbRock', 'composite', 'crownForm', 'curve', 'droneCamp',
+const MODELS_DIR = ['buildingFile', 'cable', 'carrier', 'cityBuilding', 'climbRock', 'composite', 'crownForm', 'curve',
   'entryModel', 'fileModel', 'generatedFiles', 'groupExpand', 'importedObject', 'index', 'landModel', 'landingStage', 'layoutModel',
   'meshTools', 'meshVoxels', 'modelGenerators', 'officeBlockFile', 'portCoast', 'primFile', 'recordModel', 'rope', 'shapeModel',
   'surveillance', 'tree', 'treeFoot', 'treeGrowth', 'treeObjects', 'util', 'vegetation', 'villageProp', 'voxelizer', 'wheelDrawn'];

@@ -651,7 +651,8 @@ export function fileModel(name) {
         return Object.fromEntries(Object.keys(S.derive).map((k) => [k, c.ctx[k]]));
       } : undefined,
       also: S.also ? (ctx, h) => S.also.flatMap((A) => (holds(A.when ?? true, { ctx, out: {} }) ? layoutFilePrims(A.file, ctx, h) : [])) : undefined,
-      pass: D.hooks ? (out, ctx, { h }) => applyHooks(out, D.hooks, ctx, { h, entry: entry() }) : undefined,
+      // (its file and context the hooks' too: { "@filePoint" } and { "@filePoints" } read its layout's points laid for it, FEAT-485)
+      pass: D.hooks ? (out, ctx, { h }) => applyHooks(out, D.hooks, ctx, { h, entry: entry(), file: S.file, layoutCtx: ctx }) : undefined,
     });
     return M;
   }

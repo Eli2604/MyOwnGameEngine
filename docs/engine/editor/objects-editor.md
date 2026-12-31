@@ -123,7 +123,7 @@ list shows is a file and every rig the Rig lists is a rig file. The last pieces 
 launch (`ships/boats/motor-launch`, named by boats.rig.json `motorBoat`), the swarms' shapes (one figure file,
 `creatures/animals/swarms`) and the drone camp's bastions, tents and small pieces (`props/military/hesco-bastion`,
 `tent-command`, `tent-crew`, `ops-desk`, `launch-pad`, `mast-foot`, `jammer-case`, `power-panel`, `lamp-pole`,
-`sandbag-wall`, made by `git e0001b44:scripts/makeCampFiles.mjs [--check]`, laid by `models/droneCamp.js` and drawn instanced by
+`sandbag-wall`, made by `git e0001b44:scripts/makeCampFiles.mjs [--check]`, laid by the camp's layout file `props/military/drone-camp` (FEAT-485; its model library/models/droneCamp.json) and drawn instanced by
 `render/villageDrawing.js`: [the camp island](../world/carrier-world.md#the-camp-island)).
 
 Two more kinds of file are made from code that used to draw or lay them, each by a script whose `--check` holds the

@@ -61,7 +61,8 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
   `props/military/tent-command` (6 × 5 m frame tent, its east end open under the rolled-up door) and
   `props/military/tent-crew` (5 × 3.6 m, its door closed): canvas sagging between the aluminium arches, sod cloth, mesh
   windows, guy ropes and stakes. Made by `scripts/makeCampFiles.mjs` (`--check`: their parts and voxels). models/droneCamp.js
-  lays them by its radius and gate (a layout file kept in memory: models/buildingFile.js `registerLayoutFile`); their
+  lays them by its radius and gate (a layout file kept in memory: models/buildingFile.js `registerLayoutFile`; since
+  FEAT-485, round 459, the library's layout file props/military/drone-camp: [the drone camp as files](#the-drone-camp-as-files-feat-485-round-459-wp-auditport2)); their
   voxels hidden (the earth anchored, the canvas fabric 1.5 mm, as wet as `tentMoisture`), drawn over by
   render/villageDrawing.js (kind `camp`: one instanced draw a piece's part, 16 draws and ~32k triangles for the camp, each
   copy tied to its voxels: it burns and is blown away with them). The Military camp page (src/editor/camp/stage.js) draws the
@@ -322,7 +323,27 @@ the furnished house's file id to its design. **Kept in code from this stage, wit
   sandbags by the radius; a layout's repeats are linear (an axis, a count, a spacing), so it makes its layout and
   registers it in memory, and render/villageDrawing.js makes the same one to draw it. Its numbers moved to
   src/files/rules/droneCamp.json. A polar repeat with a gap in rig/rigLayout.js would make it a model file (a layout
-  shape with parameters): a change to the layout format every rig reads, left for its own package.
+  shape with parameters): a change to the layout format every rig reads, left for its own package. **Done** (FEAT-485,
+  round 459): [the drone camp as files](#the-drone-camp-as-files-feat-485-round-459-wp-auditport2).
+
+### The drone camp as files (FEAT-485, round 459, WP-AUDITPORT2)
+
+The showcase audit's G7 ([the showcase audit](../../engine/files/showcase-audit.md)). The layout format got a **ring**
+(rig/rigLayout.js: `{ ring: { r, count | spacing, from, span, gap: { at, width | arc }, face } }`, the set-up files'
+angles, which world/gen/terrain/homeSetups.js now reads through the same `ringCopies`), a part laid **on** a type of
+point, **"{n}"** in a part's name and a condition on a **sum** (`{ param: '=…', above }`)
+([rig files](../../engine/editor/rig-files.md#layout-where-things-are-on-it)). With them the camp is one file: the
+library's layout file props/military/drone-camp (parameters radius, gate, gateGap, drones, jammers and kit; the ring of
+bastions, the command and crews' tents, and the small pieces on its points: desk, pads, mast, jammers, panel,
+floodlights, sandbags; every number of models/droneCamp.js and src/files/rules/droneCamp.json in it) under the model
+file library/models/droneCamp.json (a `layout` shape; its hooks the tents' moisture, the camp's load and what
+render/campPower.js draws, read from the file's points with `@filePoint(s)`: a layout model's hooks now have its file and
+context). render/villageDrawing.js draws the same file for the placement's context; the camp page (editor/camp/stage.js)
+lays its HESCO ring from it (its scene file's `camp.ring`, the kit off). models/droneCamp.js and its rules file are
+deleted; nothing of the camp is left in code. test/auditPort2.test.js reads the old module from git (2e9045b34) and
+compares the placements (radii 5 to 30 m, seven gates, every count of drones and jammers), the build (prims with their
+voxels sampled, loads, props) for the scenes' placements and more, the drawing's instances, the page's cells and the
+set-up files' rings.
 - **villageProp**: one type of thirteen kinds built three ways (the cobbles drawn along a way, no voxels; a hitched
   cart a moving prop of the simulation, models/groundProp.js; the rest its kind's file laid by its kind's own clamped and
   rounded parameters, the fence's bays from its length), its kind tables read by the tests. A model file a kind would
@@ -661,7 +682,7 @@ records, 29 small props, 8 places, 6 vehicles, 10 lands, 6 networks and cloth, 4
 | **Networks and cloth** (6) | port, rail, docks, cityStreets, clothWorks, clothesline | the port's kinds, the docks' pieces and the cloth works' curtains, banners, flags, stalls, tents and tarpaulins layouts with parameters; the streets' and the rail's runs laid along the scene's route data by the kept sweep, their numbers in rules (stage 6). Done (round 418, 6a): the port's nine kinds and the docks model files of `shapes` (the docks' plan models/docksLayout.js); (round 445, 6b) the rail's five, the city's streets, the cloth works' seven and the washing line model files of `shapes` (a station's plan world/transport/rail/station.js, a city's layout's choice world/gen/city/streetsLayout.js) |
 | **Not models** (45: tools, data and engine parts in the wrong folder) | cableCommands, cableData, cablePick, cableShapes, cableSources, curveMath; carrierLines, objectLines; buildingDesign, cityBuildingDesign, docksDesign, furnishedHouseDesign, officeBlockDesign, officeBlockPlan, villageHouseDesign, houseGenerator, houseParams; cityBuildingIds, citySaved; hitZones, humanZones, creatureZones, vehicleZones; lightAim, lightAnim, lightWhen, pieceLightWorld; teethSet, tongueSet, dogHead, crownForm; surfacePaint, swarmPaint, ivyPaint, dunePaint, groundTakeover; routeNet, transitRoutes, pathStructures, waterPaths; homeSetups, coatings; modelLibrary; climbHolds, climbHolds.worker | moved to their folders (src-layout.md): the cable tool and designs to editor/ or tools/authoring (they write files), the zones' tables to rig and rules files, lights to render/lights and sim/, teeth, tongue, dog's head and crowns to people/ and creatures/, the paints to editor/brushes, routes to world/transport, homeSetups and coatings to data files, the hull lines to vehicles/ (stage 8). **Done (round 420, WP-MODELFILES8)**: all 45 and furniture, templeObject, villageHousePlan, docksLayout, treeKinds and the terrain engine moved ([stage 8](#stage-8-the-not-models-to-their-folders-round-420-wp-modelfiles8)) |
 | **Kept in code, with the reason** (25, +1 in stage 2) | voxelizer, primFile, fileModel, layoutModel, buildingFile, composite, index, generatedFiles, meshVoxels, meshTools, util | the engine's loaders: they read the files (no content) |
-| | droneCamp, villageProp, cityBuilding (stage 3) | the camp's ring round any radius with a gap (no polar repeat in the layout format); the props' thirteen kinds built three ways under one type; the city building's furnishing by room and seed and the city's API (the reasons above); their numbers in rules files (droneCamp.json, villageProps.json; the city building's cityBuilding.json, round 420) |
+| | ~~droneCamp~~ (a file since FEAT-485, round 459), villageProp, cityBuilding (stage 3) | the camp's ring round any radius with a gap (a polar repeat in the layout format since round 459); the props' thirteen kinds built three ways under one type; the city building's furnishing by room and seed and the city's API (the reasons above); their numbers in rules files (droneCamp.json, villageProps.json; the city building's cityBuilding.json, round 420) |
 | | entryModel, modelGenerators (stage 3) | the runner's entry values and the house's generator (an authoring panel that writes files): engine code, no content |
 | | recordModel (stage 4) | the engine code a model file of records names (makers, lists, a shared parameter set, a rules file): engine code, no content; stage 4b added groupExpand and importedObject (the group's reading, an import's test functions), and the men's modules ai/squadMen, guardMen, drillMen |
 | | shapeModel (stage 5) | the engine code a model file of shapes names (makers, lists, rules files): engine code, no content; the window's shape moved to sim/windowShape.js (the sim's, read by render/ too) |

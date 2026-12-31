@@ -4228,6 +4228,15 @@ export const CHECKS = {
       answer: 'Do both open and show the fish school?', state: 'waiting',
       note: 'The rest of FEAT-482\'s browser run is the lead\'s: every link in docs/engine/files/showcase-audit.md, its table\'s last four columns.' },
   ],
+  // ---- the drone camp as one file (WP-AUDITPORT2, round 459)
+  'FEAT-485': [
+    { wp: 'WP-AUDITPORT2', title: 'The drone camp from its file: the world\'s camp and the camp page as before', link: '/?project=campIsland',
+      steps: ['Open the link: the HESCO ring round the camp, its gate open to the east, the command tent with the desk, the two crew tents, four launch pads with drones, the mast, two jammers, four floodlights and the sandbags by the gate, as before.',
+        'Open `?project=campNight` (the floodlights lit) and `?project=heliBattleCamp`: the same camp.',
+        'Open `/?mode=camp` (camp.html): the ring of bastions round the camp with its gap to the north, as before; the tents, desk and operator unchanged.',
+        'In Edit, select the drone camp and change its radius, gate and gate gap: the ring follows, the pads inside it only.'],
+      answer: 'Is the camp the same in the world and on the camp page, and does it follow its parameters?', state: 'waiting' },
+  ],
   // ---- parks in the made city (WP-PARKS1, round 455)
   'FEAT-479': [
     { wp: 'WP-PARKS1', title: 'A small town\'s park: walks, benches facing them, lamps, trees and shrubs, people in it by day, few at night', link: '/?scenario=portCity&place=park0&time=11:00&quality=high',
