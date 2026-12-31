@@ -45,6 +45,7 @@ import { tissueOf, surfaceWeights, surfaceOffset, surfaceValues, armFrames, NCH 
 import { CLOTH_MATERIALS, CLOTH_TEMPLATES, outlineOf, layered, garmentKey, onLegs } from './clothPattern.js';
 import { makeMeshCloth, stepNet, part, crossesSweep, CLOTHS } from './lines.js';
 import GARMENT_RULES from '../files/rules/garments.json' with { type: 'json' };
+import SOFT_RULES from '../files/rules/softSkin.json' with { type: 'json' };
 
 const TAU = Math.PI * 2;
 const sm01 = (t) => {
@@ -2421,6 +2422,54 @@ function turnOut(D, pos, ring) {
   }
   return out;
 }
+/** (softSkin.json follow: the fade of the soft skin's follow off his skin, and how near the cloth under a vertex is looked for) */
+const FOLLOW = SOFT_RULES.follow;
+/**
+ * Each vertex's follow of the soft skin under it (before the live fade; operator/jiggleShader.js clothSoftAttrs near.fol):
+ * 1 at its offset off his skin (sd ≤ off), fading to 0 over FOLLOW.reach past it; at least the follow of the nearest
+ * vertex of the garments fitted under it (unders: fitDrapes' done, each with its fol) within FOLLOW.over (m), so a
+ * garment never follows the lumps and the band less than what it lies on (WP-PIRATEKIT3: the snug baldric over the
+ * waistcoat). → Float32Array n.
+ */
+export function followOver(unders, pos, n, sd, off, R = FOLLOW) {
+  const fol = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const t = Math.max(0, Math.min(1, (sd[i] - off) / R.reach));
+    fol[i] = 1 - t * t * (3 - 2 * t);
+  }
+  const H = R.over ?? 0;
+  if (!(H > 0) || !unders?.length) return fol;
+  const cell = new Map(), key = (x, y, z) => (Math.floor(x / H) + 512) * 1048576 + (Math.floor(y / H) + 512) * 1024 + (Math.floor(z / H) + 512);
+  for (const L of unders) {
+    if (!L?.fol) continue;
+    for (let v = 0; v < L.n; v++) {
+      const k = key(L.pos[v * 3], L.pos[v * 3 + 1], L.pos[v * 3 + 2]);
+      let C = cell.get(k);
+      if (!C) cell.set(k, (C = []));
+      C.push(L, v);
+    }
+  }
+  if (!cell.size) return fol;
+  for (let i = 0; i < n; i++) {
+    if (fol[i] >= 1) continue;
+    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+    const cx = Math.floor(x / H), cy = Math.floor(y / H), cz = Math.floor(z / H);
+    let best = H * H, f = -1;
+    for (let a = -1; a <= 1; a++)
+      for (let b = -1; b <= 1; b++)
+        for (let c = -1; c <= 1; c++) {
+          const C = cell.get((cx + a + 512) * 1048576 + (cy + b + 512) * 1024 + (cz + c + 512));
+          if (!C) continue;
+          for (let q = 0; q < C.length; q += 2) {
+            const L = C[q], v = C[q + 1];
+            const d = (L.pos[v * 3] - x) ** 2 + (L.pos[v * 3 + 1] - y) ** 2 + (L.pos[v * 3 + 2] - z) ** 2;
+            if (d < best) (best = d), (f = L.fol[v]);
+          }
+        }
+    if (f > fol[i]) fol[i] = f;
+  }
+  return fol;
+}
 /**
  * A man's drapes (drapeCloth's, in layer order) fitted to his sculpted body (bodyIndex): each garment's cloth pushed
  * out to its offset from the body's actual surface where it was nearer (the push spread smoothly to the cloth round
@@ -2473,6 +2522,22 @@ export function fitDrapes(Ds, B, maps = null) {
     // (a head cloth fitted down onto his head, not only pushed out of it: the bandana on his ICT head, FEAT-361
     // WP-PIRATEKIT2; garments.json headCloth.hug)
     const hug = hugHead(D, pos, B, { has, sd, tri, bar, nn });
+    // (its seams one line again after the hug moved each vertex on its own: the two crown panels' seam down the middle of
+    // his forehead and over his crown had parted into a crack the skin showed through, WP-PIRATEKIT3); what the weld drew
+    // into him put back out to its offset, and each head vertex's nearest point of him taken again
+    if (hug?.moved && D.seams?.length && D.panel) {
+      weldSeams(D.seams, D.panel, pos);
+      for (let i = 0; i < n; i++) {
+        if (D.panelParts?.[D.panel[i]] !== 'head' || !nearestBody(B, pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], Q)) continue;
+        const o = Math.max(0, off - Q.sd);
+        for (let q = 0; q < 3; q++) pos[i * 3 + q] += Q.n[q] * o;
+        has[i] = 1;
+        sd[i] = Q.sd + o;
+        (tri[i * 3] = Q.a), (tri[i * 3 + 1] = Q.b), (tri[i * 3 + 2] = Q.c);
+        (bar[i * 3] = Q.u), (bar[i * 3 + 1] = Q.v), (bar[i * 3 + 2] = Q.w);
+        (nn[i * 3] = Q.n[0]), (nn[i * 3 + 1] = Q.n[1]), (nn[i * 3 + 2] = Q.n[2]);
+      }
+    }
     // over the garments under it (fitted already): out over their nearest vertex's face by the layers' spacing
     const prev = done.length ? done[done.length - 1].off ?? 0 : 0;
     // (a shell (the boots) against his body only: not over the garments, not under the next; as drapeCloth lays it)
@@ -2557,7 +2622,11 @@ export function fitDrapes(Ds, B, maps = null) {
     // (and their seams welded again: a seam's two sides under it and beside it had parted as he stood, the shirt's)
     if (under) for (const W of done) if (W.seams?.length && W.panel) weldSeamSkin(W.seams, W.panel, W.si, W.sw);
     // (the garments under the next one as fitted, in the space it is fitted in: their skin and parts for the one over them)
-    if (!D.shell) done.push({ n, pos: maps ? pos.slice() : pos, nrm: faceNormals(pos, I, n), idx: I, off, si, sw, part, seams: D.seams, panel: D.panel, panelParts: D.panelParts, edges: D.edges });
+    // (how much of the soft skin under it each vertex follows (operator/jiggleShader.js clothSoftAttrs): faded out past its
+    // offset, but at least as much as the cloth under it there: WP-PIRATEKIT3, the snug baldric (its offset its own
+    // thickness) had followed half as much as the waistcoat under it, which then came through it on his chest)
+    const fol = D.shell ? null : followOver(done, pos, n, sd, off);
+    if (!D.shell) done.push({ n, pos: maps ? pos.slice() : pos, fol, nrm: faceNormals(pos, I, n), idx: I, off, si, sw, part, seams: D.seams, panel: D.panel, panelParts: D.panelParts, edges: D.edges });
     const mine = D.shell ? null : done[done.length - 1];
     // back to the bind pose: where its new skin carries it to the place it was fitted to
     const bind = maps ? unmapPoints(pos, si, sw, maps) : pos;
@@ -2565,7 +2634,7 @@ export function fitDrapes(Ds, B, maps = null) {
     for (let i = 0; i < n; i++) if (r[i] > 0) depth[i] += r[i];
     if (hug) for (let i = 0; i < n; i++) if (hug.pull[i] > 0) depth[i] = Math.max(off * 0.5, depth[i] - hug.pull[i]);
     // (where each vertex lies over his body: the soft skin under it, FEAT-24: operator/jiggleShader.js clothSoftAttrs)
-    const near = { n, has, tri, bar, sd, off };
+    const near = { n, has, tri, bar, sd, off, ...(fol ? { fol } : {}) };
     const F = { ...D, idx: I, pos: bind, nrm: faceNormals(bind, I, n), si, sw, depth, near, fit: { pushed, maxPush, skinned, overUnder, cleared, behind, under, ring: ring?.n ?? 0, ringWorst: ring?.worst ?? 0, hugged: hug?.moved ?? 0 } };
     if (mine) fitted.push([F, mine]);
     return F;

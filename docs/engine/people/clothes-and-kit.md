@@ -1002,6 +1002,38 @@ knot within 2 cm of the back of his head; drawn, his scalp's hair hidden; the ba
 nothing of what is under it over them, bind and posed; the hoop in his drawn jewellery at the close rung, every parent of
 it shown, the mic its own group). Not yet seen in a browser.
 
+### The bandana low on his forehead, the baldric on his chest (WP-PIRATEKIT3)
+
+The lead's front shot after WP-PIRATEKIT2 (round 448: `human.html?quality=high&head=ict&dist=1.2&outfit=pirate`; from
+behind it was right): (1) from the front only a red band over the top of his crown, his forehead and the front half of his
+crown bare skin; (2) the baldric not seen on his chest, only the waistcoat's front. What was found and done:
+
+- **The bandana's cut.** Its two crown panels (sim/clothPattern.js `bandana`) had a front edge from the top of his crown
+  slanting back to his temples, so over the middle of his forehead it began 5 cm over his brows (on the ICT head, the
+  front hem at 9.6 cm over the eyes' line, his brows at 4.5). The outline is in the rules now (garments.json
+  `headCloth.bandana.crown`: `pts`, `edges`, `pin`, `seams`): the panels are sewn down the middle of his forehead too
+  (`face`), and the hem runs from the knot over his ear (`hem`) and across his forehead (`brow`), both held snug (pinned);
+  fitted to the ICT head its front hem lies about 3 cm over his brows' line in the middle, dropping toward his temples (still over
+  1 cm over the ends of his brows). The hug (`hugHead`) moves each vertex on its own, which had parted the seams into cracks: the seams
+  are welded again after it (`weldSeams`) and what that drew into him put back out to its offset.
+- **The baldric on his chest.** In node it lies over the waistcoat on his chest posed, in the page's guard and with his
+  hands at rest (every face of its front over his chest with nothing of the waistcoat, the shirt or the sash over it). The
+  page's figure with no `&hands` holds a boxer's guard: from the shot's camera (dist 1.2, framed on his head) his fists
+  and forearms are before his chest and cover most of where the baldric crosses it (in node about 37 of the 54 faces of it
+  in that frame; with `&hands=rest` none). One real fault was found under it: the soft skin's follow (FEAT-24,
+  operator/jiggleShader.js `clothSoftAttrs`) fades out past a garment's own offset, and the snug baldric's offset is its
+  own thickness, so over the waistcoat it followed the lumps and the band's press about half as much as the waistcoat
+  under it (at his waist 5-10 % against 40-50 %): close up, a lump swinging out or the band's bulge brought the waistcoat
+  through it. A garment now follows at least as much as the nearest vertex of the garments fitted under it
+  (sim/clothDrape.js `followOver`, in `fitDrapes`; softSkin.json `follow.over`).
+
+Tests: test/pirateKit.test.js (the page's man, his ICT head: the bandana's front hem over the middle of his forehead 1-4
+cm over his brows' landmarks, none of it within 8 mm of their line, his forehead over its hem covered; the baldric's
+chest faces with none of the waistcoat, the shirt or the sash over them, posed in the guard and at rest, and with the band
+pressing its most and every lump swung 5 cm forward; `followOver` alone). The drape on the sculpted head (no ICT head)
+stands up to 2.6 cm off his forehead, being cut for the ICT head's: that test's bound is 14 mm for 90 % of it now. Not yet
+seen in a browser.
+
 ### The collar and the kerchief fitted to any neck (WP-NECKFIT)
 
 WP-PERSONFIX (FEAT-291) found the faces page's collar and kerchief passing or failing by one vertex as the neck's lengths
