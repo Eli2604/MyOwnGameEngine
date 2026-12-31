@@ -4349,6 +4349,14 @@ export const CHECKS = {
         'Open `/?project=church&quality=high` (no such project: the page\'s small ground stays) and look along the edges of the square of ground.'],
       answer: 'Is the lawn whole under the shrubs and flower beds, and the small ground level with the land round it, with no sky-blue patches or gaps?', state: 'waiting' },
   ],
+  'FEAT-480': [
+    { wp: 'WP-ANIMALRIDE', title: 'An elephant as a group\'s vehicle: the pasture\'s travellers in its howdah, the mahout on its neck', link: '/?scenario=pasture&cam=40,4.5,40&look=46,3,46',
+      steps: ['Open the link (Edit world, the world not running): the elephant by the rabbits\' warren wears the howdah: a red quilt over its back, rope girths round its belly, the wooden floor, two benches with red cushions, the rail round it, four gilt posts and a cloth roof; the mahout sits astride its neck behind its ears, six travellers sit on the benches, three a bench, their feet on its floor.',
+        'Walk up to it (Play) and watch it go round the pasture by the cattle (a square of about 16 by 14 m): the riders rise and fall and sway with its walk and stay in their seats at its turns; none sinks into the benches or floats above them; the howdah stays on its back.',
+        'Open the 👥 Groups editor (`/?mode=groups`), pick a squad or patrol, Behaviour › Ridden animal › Elephant with a howdah: How many, a field per seat (the mahout first); give a member another seat, then In order. Place the group in a scene (Place › into the scene) and open Edit world: the elephant a few metres behind it with the members on its seats; ▶ Play: it rides the group\'s route, the rest walk.',
+        'Open a horse or elephant agent in the Rig › Gear & loadout › Tack: the elephant offers the howdah; ticked, the stand-in wears it.'],
+      answer: 'Does the elephant ride look right (the howdah\'s size and look on its back, the riders seated in it, the mahout on its neck), and do you want more (a ladder or the elephant kneeling to get on, a camel, the made city\'s crowds riding)?', state: 'waiting' },
+  ],
   'FEAT-478': [
     { wp: 'WP-FLYTHROUGH', title: 'The Park city\'s fly-through: over the roofs, down to the square, through the three parks, the crowd life', link: '/?scenario=parkCity&time=11:00&quality=high',
       steps: ['Open the link and wait for the city to settle, then Edit world › 🎬 Movie: the sequence Fly-through (a film camera Fly-through in the city with its keys; its path drawn when the camera is selected).',

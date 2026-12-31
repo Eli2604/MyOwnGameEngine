@@ -4,7 +4,8 @@ The last of the three movie scripts ([FEAT-475](../../plans/PLAN.md#feat-475), W
 made by [islandsFromPlace](islands-from-place.md) and the people made by
 [personFromPicture --shell](../local-3d-generation.md#the-shell-in-the-world-and-kept-in-the-library-wp-shellworld),
 places the library's objects by the harbour, the town and a camp, adds a storyline of the Story editor and groups of the
-Groups editor (townsfolk, a crowd on the quay, a garrison with its camp and patrol, raiders, animals by the climate),
+Groups editor (townsfolk, a crowd on the quay, a garrison with its camp and patrol, raiders, an elephant ride round the
+town with its riders in its howdah (FEAT-480), animals by the climate),
 sets the walk-in point at the harbour and writes it all as ordinary scene files. Then it prints the link that drops you in
 walking, with the story running. Like the other two scripts, every step is checked (a PASS or FAIL line with its
 numbers), every step gets a picture from one map camera, and the pictures and a flight are numbered as one frame
@@ -63,7 +64,8 @@ Every number and rule is in a data file; the code only follows them.
   goes where, the animals per climate, the story's dry run, the walk-in, the mock and the pictures.
 - [src/files/rules/movieScene.groups.json](../../../src/files/rules/movieScene.groups.json): the groups as a Groups
   editor library file (`fireSim.item`, kind `group`): `movie-islanders`, `movie-quay-crowd`, `movie-garrison`,
-  `movie-patrol`, `movie-raiders` and the animal groups (sheep, horses, cattle, goats, chickens, village dogs, shore
+  `movie-patrol`, `movie-raiders`, `movie-elephant-ride` (seven townsfolk on an elephant, its ridden animal:
+  [an animal as a group's vehicle](../creatures/land-animals.md#an-animal-as-a-groups-vehicle-the-elephants-howdah-feat-480)) and the animal groups (sheep, horses, cattle, goats, chickens, village dogs, shore
   birds, penguins, upland geese). Each has its [behaviour graph](../editor/group-behaviour-graph.md).
 - [src/files/rules/movieScene.story.json](../../../src/files/rules/movieScene.story.json): the storyline "Off the
   ferry" in the [Story editor's format](../editor/story.md): arrival at the harbour, a talk with the greeter on the
