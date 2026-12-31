@@ -1643,6 +1643,46 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "buildings/parts/church/furnishings",
+   "name": "Church furnishings (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T08:03:50.840Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "buildings/parts/church/glass",
+   "name": "Church glass (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T08:03:50.828Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "buildings/parts/church/stonework",
+   "name": "Church stonework (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T08:03:50.804Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "buildings/parts/church/timber",
+   "name": "Church timber (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T08:03:50.899Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
    "id": "props/water/cistern",
    "name": "Cistern (a stone tank on a plinth holding water, a flume's source at its outlet)",
    "rev": 1,
