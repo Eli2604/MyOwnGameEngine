@@ -1058,10 +1058,15 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## Parks in the made city (FEAT-479)
 
-- **No example scene has a city's great park yet**: the example cities (the Port city, Eastgate, Saltmere) are small
-  towns of 300 m with one small park each; a city of several parks (400 m and more) is made by placing a City streets
-  object and baking it in the editor (its buildings' files made in memory the first time), or by a new scene of
-  tools/authoring/makeCity.mjs (its buildings' files then written into the library). (WP-PARKS1)
+- **The Park city's buildings are made as it opens**: its 59 building sets the library has not got are not written
+  (written they were 382 files, 9.3 MB, nearly doubling the city building files and their meshes past
+  test/cityFiles.test.js's budget), so the page makes them in memory before its first build (models/cityBuilding.js
+  loadCityFiles; a few seconds more to open, again in the worker that builds it ahead). Written by `node
+  tools/authoring/makeCity.mjs buildings` only if it is made one of CITY_SCENES. (WP-PARKS2)
+- **A library object stands as the missing sign while its entry is not known**: the page now reads the entries a scene
+  names before it builds it (objects/sceneEntries.js), but one placed later from a browser's own library that has
+  not read them (an object only in another browser) still stands as the magenta and black cube until it is in the
+  library. (WP-PARKS2)
 - **The parks' detail is the ground's metre**: the walks, the track, the pond and the pitches are painted on the city's
   terrain at its 1 m cell, so a curve or an ellipse is stepped and a pitch has no white lines; the pond is a metre down,
   filled as the terrain's water fills. (WP-PARKS1)

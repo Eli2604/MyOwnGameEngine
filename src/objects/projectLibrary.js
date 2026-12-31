@@ -11,12 +11,15 @@
  *                               then the local library's (LOCAL_LIBRARY: local-assets/library/, served by the dev server
  *                               only; WP-SHELLWORLD: a picture's shell kept by scripts/personFromPicture.mjs --shell, never
  *                               in git), the same way, their files from there
+ *   fetchEntries(ids)           those ids' entries read now (entry.json only), not kept: a scene's own objects known before
+ *                               it is built (objects/sceneEntries.js; the whole library comes later, WP-PARKS2)
  *
  * A scene that places a project object (placeObject { object }, + Add › From 📦 Objects) finds it by id on any
  * machine, after any browser is cleared. git keeps the GLB as a file (no base64).
  */
 
 import { resolveObjectId, objectPath, isOldObjectId } from './libraryIds.js';
+import { normalizeEntry } from './modelLibrary.js';
 
 export const PROJECT_LIBRARY = { base: 'library/objects/', endpoint: '/__dev/objects', format: 'fireSim.projectObjects' };
 /**
@@ -86,6 +89,28 @@ async function fetchEntry(it, { F, base }) {
   if (E.thumbFile) E.thumb = `${dir}${enc(E.thumbFile)}`;
   delete E.thumbFile;
   return E;
+}
+
+/**
+ * The project's entries of these ids read now (their entry.json only, a few at a time; no .glb): → [entry] (normalized),
+ * those the project has not got left out quietly. objects/sceneEntries.js: a scene's own objects known before it is built.
+ */
+export async function fetchEntries(ids, { fetch: F = globalThis.fetch, base = PROJECT_LIBRARY.base, parallel = 8 } = {}) {
+  const todo = [...new Set(ids)].map((id) => resolveObjectId(id));
+  const out = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < todo.length) {
+      const id = todo[next++];
+      try {
+        out.push(normalizeEntry(await fetchEntry({ id }, { F, base })));
+      } catch {
+        // (not the project's: a user's own object, kept in the browser; it comes with the browser's library)
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(parallel, todo.length) }, worker));
+  return out;
 }
 
 /** One object of the project's folder into the library now (its entry, its files). → its entry. */
