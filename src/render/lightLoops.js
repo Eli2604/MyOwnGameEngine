@@ -179,5 +179,69 @@ RE_Direct(opLq,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoat
   return chunk.slice(0, a) + head + mid.replace(DIRECT_CALL, 'opPut($1);') + loop + chunk.slice(b);
 }
 
+/**
+ * (WP-OPCOMPILE3) Every light's lighting model compiled once for a program (the figure's: operator/shader.js): the point lights'
+ * loop, the spot lights' loop and the directional lights' stored calls (oneDirectCall's) one loop after the directional lights'
+ * block, bounded by a uniform the compiler cannot count (uLightLoop0): its first NUM_POINT_LIGHTS turns the point lights' (as
+ * their loop had them: the light, its shadow from the array), the next NUM_SPOT_LIGHTS the spot lights', then each stored
+ * directional call; one RE_Direct for all, in the same order as before (the point lights', the spot lights', the directional
+ * ones'): the same lights, the same sums. On D3D (ANGLE) every RE_Direct is the whole model inlined again: three copies were
+ * ~17 k of the figure's ~5.7 k model under the pasture's lights. The shadows still come first as before (the shadowed point
+ * and spot lights' maps indexed by a constant). The sun lights' block left out: the engine's only sun light is the near
+ * cascades' shadow-only light (render/shadowCascades.js NearCascades: black, its block's `dot(color) > 0` never true; its
+ * shadow reaches the figure through the directional light's DIR_SHADOW). A spot light with a picture (NUM_SPOT_LIGHT_MAPS > 0:
+ * none in the engine) keeps three's own block. chunk: lights_fragment_begin as installed; nDir: the program's directional
+ * lights, nSun its sun lights. → the chunk for this program (oneDirectCall's where its anchors are not found).
+ */
+const POINT_MAIN = '\tfor ( int i = 0; i < NUM_POINT_LIGHTS + uLightLoop0; i ++ ) {';
+const SPOT_MAIN = '\tfor ( int i = 0; i < NUM_SPOT_LIGHTS + uLightLoop0; i ++ ) {';
+export function oneLightLoop(chunk, nDir, nSun = 0) {
+  const k = 2 * Math.max(0, nDir | 0);
+  const cut = (s, a, end) => {
+    const i = s.indexOf(a), j = i < 0 ? -1 : s.indexOf(end, i);
+    return i < 0 || j < 0 || s.indexOf(a, i + 1) >= 0 ? null : s.slice(0, i) + s.slice(j + end.length);
+  };
+  let s = cut(chunk, POINT_MAIN, '#undef PL_SHADOW\n');
+  s = s && cut(s, SPOT_MAIN, '#undef SL_SHADOW\n');
+  if (s) {
+    const a = s.indexOf(SUN_BLOCK), e = a < 0 ? -1 : s.indexOf('#pragma unroll_loop_end', a), end = e < 0 ? -1 : s.indexOf('#endif\n', e);
+    s = end < 0 ? null : `${s.slice(0, a)}// (no sun lights' block: the near cascades' sun is shadow-only, render/lightLoops.js oneLightLoop)\n${s.slice(end + 7)}`;
+  }
+  const a = s ? s.indexOf('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )') : -1, b = s ? s.indexOf(RECT_BLOCK) : -1;
+  if (a < 0 || b < a) return oneDirectCall(chunk, (nSun | 0) + k);
+  const mid = s.slice(a, b);
+  const slots = Array.from({ length: k }, (_, i) => `opL${i}`);
+  const put = slots.map((n, i) => `${i ? 'else ' : ''}if(opN==${i})${n}=L;`).join('');
+  const pick = slots.slice(1).map((n, i) => `if(opJ==${i + 1})directLight=${n};`).join('');
+  const head = `#if defined( RE_Direct )
+${k ? `IncidentLight ${slots.join(',')};` : ''}int opN=0;
+#define opPut(L) {${put}opN++;}
+#endif
+`;
+  const loop = `
+#if defined( RE_Direct )
+for(int opQ=0;opQ<NUM_POINT_LIGHTS+NUM_SPOT_LIGHTS+${k}+uLightLoop0;opQ++){
+#if ( NUM_POINT_LIGHTS > 0 )
+if(opQ<NUM_POINT_LIGHTS){pointLight=pointLights[opQ];getPointLightInfo(pointLight,geometryPosition,directLight);directLight.color*=PL_SHADOW(opQ);}else
+#endif
+#if ( NUM_SPOT_LIGHTS > 0 ) && ( NUM_SPOT_LIGHT_MAPS == 0 )
+if(opQ<NUM_POINT_LIGHTS+NUM_SPOT_LIGHTS){spotLight=spotLights[opQ-NUM_POINT_LIGHTS];getSpotLightInfo(spotLight,geometryPosition,directLight);directLight.color*=SL_SHADOW(opQ-NUM_POINT_LIGHTS);}else
+#elif ( NUM_SPOT_LIGHTS > 0 )
+if(opQ<NUM_POINT_LIGHTS+NUM_SPOT_LIGHTS)continue;else
+#endif
+{int opJ=opQ-NUM_POINT_LIGHTS-NUM_SPOT_LIGHTS;if(opJ>=opN)break;${k ? `directLight=opL0;${pick}` : ''}}
+RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);}
+#undef opPut
+#endif
+#ifdef PL_SHADOW
+#undef PL_SHADOW
+#endif
+#ifdef SL_SHADOW
+#undef SL_SHADOW
+#endif
+`;
+  return s.slice(0, a) + head + mid.replace(DIRECT_CALL, 'opPut($1);') + loop + s.slice(b);
+}
+
 installLightLoops();
 installNoLambertIBL();

@@ -353,7 +353,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   face's eyes) and its files go once the hair grows on the ICT head directly. It costs no draw call and no upload.
   See [the far rung](people/hair-and-faces.md#the-far-rung-wp-nosculpthead).
 - **The far-face bake** (FEAT-337, WP-FARFACE; [each person's far head wears his own bake](people/hair-and-faces.md#each-persons-far-head-wears-his-own-bake-wp-farface)):
-  - The far head's program is its own text (`operator-far-v3`, `#define OP_FAR`, WP-OPCOMPILE; [the figure's far
+  - The far head's program is its own text (`operator-far-v4`, `#define OP_FAR`, WP-OPCOMPILE; [the figure's far
     program](rendering/renderer-core.md#the-figures-far-program-wp-opcompile)): one more program in all (not one a person),
     what the far rung draws only, ~47 % of the close program's inlined size under the pasture's lights (54 421 of 115 821;
     before, a copy, 127 472), its vertex stage ~21 % (10 442 of 49 632). It still keeps the skin's whole look for ids 1
@@ -973,6 +973,23 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   (200 a metre) as their mean, exact past every tier's close reach (faceNear); a figure inside that reach but past the
   tier's closeN nearest is on the near rung and, nearer than ~0.7 of the reach, loses those fine octaves (sub-millimetre
   grain) as well as the close rung's pores. The near program is ~91 k inlined, not the ~70 k aimed at.
+- **The near program's surface is still ~60 k of its inlined size** (WP-OPCOMPILE3): under the test's sun and sky the near
+  program is 88 827 inlined (test/opCompile2.test.js), not the ~70 k aimed at; under the pasture's own lights 109 951
+  (137 513 before WP-OPCOMPILE3, which took the light rig's and the shadows' code from ~45 k to ~20 k of it:
+  [the figure's programs by their parts](rendering/renderer-core.md#the-figures-programs-by-their-parts-wp-opcompile3)).
+  What is left is what the near rung draws: the surface's ~63 value-noise calls (each ~260 inlined characters: FXC writes
+  every one out), the skin (skinSurf ~12 k), the weather (wxSurf ~10 k), the garments, the eyes. Each noise call shared
+  between branches that never run together is a few hundred characters with the same pixels; no single cut of that kind
+  is large, and `node test/helpers/figurePrograms.mjs pasture` lists them by their share.
+- **The figure's shadow taps are loops on D3D** (WP-OPCOMPILE3): three's five PCF taps, the near cascades' PCSS search and
+  filter, the close map's eight reads and the probes' eight corners are loops bounded by a uniform (uLightLoop0, 0) in the
+  figure's programs, not written out: the same reads and sums, one copy each for FXC. WP-SHADOWS' first cascades lost the
+  tab on a Radeon 780M (every loop then of a constant count, no break or continue round a read: these keep the latter).
+  If a GPU misbehaves on the figure's shadows, src/files/rules/shaderCompile.json `figure.shadowLoops` false puts three's
+  and the cascades' own text back (the lights' one loop and the cascades' one-read structure stay).
+- **The sun lights' block is left out of the figure's programs** (WP-OPCOMPILE3, render/lightLoops.js oneLightLoop): the
+  engine's only sun light is the near cascades' shadow-only one (black: its block never lit anything; test/opCompile3.test.js
+  holds that no other file makes a sun light). A sun light that gives light would need the block back.
 - **The near program follows the rig file's muscles**: it leaves the muscles' bulge out of its vertex stage because
   human.rig.json gives every muscle lod `close` (test/opCompile2.test.js checks it); a muscle given a further lod would
   need it back.
@@ -980,7 +997,12 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   compiles another variant of it when drawn with a vertex input layout (an integer attribute read as floats: three's
   skinIndex is Uint16) or draw buffers (the velocity's and the SSR's outputs) its link did not foresee, synchronously
   on the GPU process. Not measured yet: ?shaderStats=1 now names the programs whose first draw a long frame followed
-  (render/shaderStats.js stalls); a figure's skinIndex as floats would be the fix if it is the vertex one.
+  (render/shaderStats.js stalls); a figure's skinIndex as floats would be the fix if it is the vertex one. (WP-OPCOMPILE3:
+  as ANGLE's D3D11 back end is written, a program's pixel shader is linked for its first output alone, so every program
+  drawn into the scene's target with the velocity (and the SSR's) outputs is compiled a second time at that first draw,
+  the page waiting; for the figure's near program that is about its own compile time, the likely ~30-40 s the lead saw.
+  The stall line now names the draw buffers of each first draw ('[draw buffers 0,1,2]'); the engine cannot ask ANGLE for
+  that variant in the background, so the cut is the program's size (render/lightLoops.js oneLightLoop and the rest).)
 - **The wrinkles' variation is the close and near rungs'** (uSkM.z not 1): the far rung keeps the regular, unbroken lines
   (sub-pixel there). **The under-eye lines are the crow's feet's rays** reaching in under the eye, shallower; they do
   not follow the lower lid's curve as concentric arcs. (WP-AGESKIN3)
