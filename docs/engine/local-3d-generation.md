@@ -446,6 +446,7 @@ step, and saves a picture of each step for a movie:
                                                              --picture the mock's own picture and pose (no MediaPipe)
          [--subject auto|person|animal|animal:<species>|object] [--name <agent's name>] [--height 1.75]
          [--no-shots] [--out <folder>] [--server http://127.0.0.1:8080] [--url <dev server>]
+         [--object-only]  [--from <step> --out <the run's folder>]   (FEAT-478: fixed by hand, below)
 
 **The picture.** By default the library's pirate (`creatures/humans/pirate`, a figure made by code, so not a photo
 of a real person), drawn from the front on white by the engine itself (`tools/personFromPicture.html`), the
@@ -658,6 +659,66 @@ import's choice (📦 Objects › Physics › What the picture shows: **Sex**, t
   cues are in the shape step's numbers (`sexAge`) and `log.json`'s `sexAge`.
 
 Limits: [known limitations](known-limitations.md#people).
+
+### Fixed by hand at any step, and just the object (FEAT-478, WP-GOWN)
+
+A hard picture (a gown with a slit and a train, long wavy hair, seen from the side) will not always come out right by
+itself. So a run's result so far is never lost: it opens in 📦 Objects at the step it reached, is put right there by
+hand with the editor's own tools, and the script carries on from that step, reading the edits
+(`src/objects/pictureRun.js`, three-free; the numbers in `src/files/rules/personFromPicture.json` `run`).
+
+    node scripts/personFromPicture.mjs --mock --no-shots --out runs/a          a run (here the mock)
+    node scripts/personFromPicture.mjs --from dress --out runs/a               carried on from the dress step
+    node scripts/personFromPicture.mjs --object-only --picture p.png           just the object: stop after the size step
+    node scripts/personFromPicture.mjs --from rig --shell --out runs/a         ... later, the shell rigged and dressed
+
+**What a run leaves for it.** Besides its steps' files: `state.json` (the picture's file, the pose MediaPipe read,
+what it shows, the height and size: what `--from` needs, so carrying on needs neither TRELLIS nor the browser),
+`step05-regions.glb` (written at the size step: the cleaned shell in the person's frame, metres, standing on y = 0,
+looking along +z, its triangles split into named regions, a primitive with its own material each, the TRELLIS texture
+kept: **skin**, **hair**, each garment read (**shirt**, **trousers**, **dress** …) and **shoes**), and, when a step
+fails, `fix.json`: the step, its failed checks, what to fix, where in the editor, the file to open, and the command that
+carries on (also printed as `FIX`, `where:`, `then:` lines). A triangle's region is proposed from the step's reading:
+its middle seen in the picture (the subject's bounds over the mesh's height, the mesh's middle on the subject's) and its
+colour nearest the skin's, the hair's or a garment's among those its height allows (hair above the shoulders, shoes
+below the ankles, a garment between its top and its hem, by the pose's landmarks); off the subject, or without the
+picture's pixels, by its height alone (without a pose, the average body's heights).
+
+**In the editor.** 📦 Objects › Import… › **Open a picture run…**: pick the run's `step05-regions.glb` (or
+`edits/edited.glb`) with its `fix.json` and `state.json`. The shell opens as an object with a piece a region (skin,
+hair, each garment, shoes); everything the module has works on it: paint a piece's faces, split, merge, rename or
+retag pieces (a piece's name says what it is: "skirt", "gown", "heeled sandals", "long hair"), sculpt the shell (the
+brushes and layers), 🧍 Rig as a person and move its joints in the 🦴 Rig. Physics › **Picture run** says where the run
+stopped and what to fix, and holds what the script cannot read from the mesh: what it shows, the height, the sex and
+age, and the garments (each one's kind, cut, length and colour; changing one makes the list the script's). **💾 Save
+for the script** writes `edits/edited.glb` (the shell as it is now, a region a piece: `meshByPieces`, the editor's own
+`writeGlb`) and `edits/edits.json` (`editsOf`: those choices and its person rig) into the run's folder through the dev
+server (`POST /__dev/picture-run`, `scripts/devObjects.mjs`: only into a run's folder, only those two files; `npm run
+dev`, or `scripts/serve.mjs --dev-save`), else downloads both to put there; it prints the command that carries on.
+
+**Carrying on** (`--from <step> --out <run>`; steps: mesh, clean, subject, size, rig, shape, dress, library, animate):
+the steps before it among picture, mesh and clean are taken from the folder (`KEPT` lines, their records from the old
+log, kept as `log.before.json`), never made again; from what it shows on, each step is quick and runs again, reading
+the edits: the edited mesh instead of the cleaned one (the size step takes its frame as it is, looking along +z), its
+regions (`readRegionsGlb`: a region by its material's name; the editor's "node / material" names read by the last part),
+the rig as moved (taken as it is, not fitted again: `rigStep`'s `o.rig`), what it shows, the height, sex and age, and the
+garments: the list given, else the painted regions (`dressedWith`: a garment kept while a region of it is left, dropped
+when its region was painted away, added for a garment region the reading had not, its colour the region's). A wrong
+edit stops the run with its file and field named.
+
+**Just the object** (`--object-only`; 📦 Objects › Import… › A photo to 3D › A full 3D model › **Then: Just the
+object**; the assistant's `modelFromPhoto { objectOnly: true }`): the picture made a mesh, cleaned and sized, kept as an
+object, nothing else done by itself. The script stops after the size step and keeps the shell (a person's split into
+its proposed regions) in the local library as an object (`objectEntry`: no rig, tagged `object-only`, local-only), and
+says how to carry on (`--from rig --shell`, or `--from shape` for the blank person). The editor does not even look for
+what it shows: Physics › What the picture shows › **🔍 Find what it shows** does it when asked, then **Make it**, **🧍
+Rig as a person** or the sculpt brushes, each on its own; the assistant does the same steps with `pictureStep { step:
+"find" | "make" }` and `objectMotion { rig: "person" }`.
+
+Checked by `test/pictureRun.test.js` (node only: the regions proposed on the mock, the regions' file read back, a piece
+renamed, the edits checked, the garments as edited, the advice per step, `--from` after a renamed piece and after
+garments given, the rig as moved, `--object-only` then `--from shape`, a failed run's `fix.json`, and 📦 Objects opening
+a run, its Picture run section and Save for the script, its download carried on by the script; the dev server's writer kept to a run's edits/ folder and its two files).
 
 ## Left
 

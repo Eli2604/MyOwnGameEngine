@@ -67,7 +67,7 @@ import { SPEECH, speechSoundName, soundMime, speechEmotions, speechCaption, spee
 import { emotionNames } from '../sim/faceEmotions.js';
 import { groomTab } from '../rig/groomPanel.js';
 import { GARMENT_KINDS, GARMENT_KIND_KEYS, normalizeGarment, garmentTagFor } from './garmentTag.js';
-import { subjectOptions, sexOptions } from './pictureSubject.js';
+import { subjectOptions, sexOptions, SUBJECT_RULES } from './pictureSubject.js';
 import { objectLooks, objectCoats, objectTack } from './objectLooks.js';
 import { PART_MATERIALS, COLLISION_MODES, normalizeEntry } from './modelLibrary.js';
 import { openOverlay } from '../ui/overlay.js';
@@ -248,7 +248,7 @@ export function mountObjectsPanel(root, o = {}) {
   // (the outliner's rows, marked in place when a region or a hit zone is picked: no rebuild, no jump)
   const regionBtns = [];
   const zoneBtns = [];
-  const photo = { mode: 'relief', useModel: true, size: 1, depth: 0.12, tol: 0.2, bg: null, img: null, file: null, matte: 'auto', res: 512, server: 'http://127.0.0.1:8080', allowRemote: false, busy: null };
+  const photo = { mode: 'relief', useModel: true, size: 1, depth: 0.12, tol: 0.2, bg: null, img: null, file: null, matte: 'auto', res: 512, server: 'http://127.0.0.1:8080', allowRemote: false, objectOnly: false, busy: null };
   // (the model server's address and the rented-GPU switch are shared with the ⚙ Config page: editor/helperConfig.js)
   import('../editor/helperConfig.js').then(({ loadHelperConfig }) => {
     const h = loadHelperConfig().trellis;
@@ -2968,6 +2968,115 @@ export function mountObjectsPanel(root, o = {}) {
   const rigPersonLabel = (id) => (cutouts.has(id) ? '🧍 Rig as a person (from the photo)' : '🧍 Rig as a person (from the 3D model)');
   // (what each model made from a picture in this session shows, by its id: WP-PICPERSON; never saved, as its cut-out)
   const subjects = new Map();
+  // (FEAT-478: a person-from-a-picture run opened to fix it by hand, by the object's id: its folder, its advice, its edits)
+  const pictureRuns = new Map();
+  /**
+   * A run of scripts/personFromPicture.mjs opened here (FEAT-478): F, the files picked from its folder: its regions'
+   * .glb (step05-regions.glb, or edits/edited.glb: the shell in the person's frame, a region each of skin, hair, each
+   * garment, shoes: a piece each), and its fix.json and state.json when picked with it. The shell imported as an object;
+   * Physics › Picture run then shows what to fix and where, and Save for the script. → the entry.
+   */
+  async function openPictureRun(F) {
+    const glbF = F.find((f) => /^edited\.glb$/i.test(f.name)) ?? F.find((f) => /regions\.glb$/i.test(f.name)) ?? F.find((f) => /\.glb$/i.test(f.name));
+    if (!glbF) throw new Error('Pick the run’s step05-regions.glb (or edits/edited.glb), with its fix.json and state.json.');
+    const json = async (name) => {
+      const f = F.find((x) => x.name.toLowerCase() === name);
+      return f ? JSON.parse(await f.text()) : null;
+    };
+    const PRun = await import('./pictureRun.js');
+    const bytes = new Uint8Array(await glbF.arrayBuffer());
+    const run = PRun.runOfGlb(bytes, { fix: await json('fix.json').catch(() => null), state: await json('state.json').catch(() => null) });
+    const entry = await importFiles([new File([bytes], glbF.name.replace(/\.glb$/i, '') === 'edited' ? 'picture run (edited).glb' : 'picture run.glb', { type: 'model/gltf-binary' })], { throws: true });
+    if (!entry?.id) return null;
+    pictureRuns.set(entry.id, {
+      ...run,
+      garmentsEdited: false,
+      sex: null,
+      age: null,
+      T: { templates: Object.entries(PRun.GARMENT_TEMPLATES).map(([t, T]) => [t, T.label]), lengths: PRun.LENGTHS, cuts: PRun.CUTS },
+    });
+    say(`The run opened${run.dir ? ` (${run.dir})` : ''}: its shell with a piece a region (${run.regions.map((r) => r.name).join(', ') || 'none named'}).${run.fix ? ` It stopped at ${run.fix.step}: ${run.fix.what}` : ''} Physics › Picture run to fix it and save it for the script.`);
+    if (D.entry?.id === entry.id) draw();
+    return entry;
+  }
+  /** The run's section in Physics (FEAT-478): what to fix and where, what it shows, height, sex, age, the garments; Save for the script. */
+  function drawPictureRun(to, E) {
+    const rec = pictureRuns.get(E.id);
+    if (!rec) return;
+    to.append(mk('div', 'lab', 'Picture run (fix it by hand)'));
+    if (rec.fix) to.append(mk('p', 'hint', `Stopped at ${rec.fix.step}${rec.fix.failed?.length ? ` (${rec.fix.failed.join('; ')})` : ''}: ${rec.fix.what} ${rec.fix.where}`));
+    else to.append(mk('p', 'hint', 'Paint, split, merge or rename its pieces (a piece’s name says what it is: skin, hair, dress, skirt, shoes…), sculpt it, 🧍 Rig it and move its joints in the 🦴 Rig; then Save for the script.'));
+    const kinds = [['person', 'Person'], ['object', 'Object'], ...Object.entries(SUBJECT_RULES.species ?? {}).map(([k, s]) => [`animal:${k}`, `Animal: ${s.label}`])];
+    const row = mk('div', 'row');
+    row.dataset.id = 'objRunWhat';
+    row.append(
+      field('What it shows', select(kinds, rec.subject ?? 'person', (v) => (rec.subject = v), 'objRunSubject')),
+      field('Height (m)', num(rec.height ?? 1.75, 0.5, 3, 0.01, (v) => (rec.height = v), 'objRunHeight')),
+    );
+    to.append(row);
+    const who = mk('div', 'row');
+    who.append(
+      field('Sex', select([['', 'as read'], ['female', 'Woman'], ['male', 'Man']], rec.sex ?? '', (v) => (rec.sex = v || null), 'objRunSex')),
+      field('Age (years)', num(rec.age ?? 30, 0, 150, 1, (v) => (rec.age = Math.round(v)), 'objRunAge')),
+    );
+    to.append(who);
+    to.append(mk('div', 'sub', rec.garmentsEdited ? 'Garments (as set here: the script takes this list)' : 'Garments (as read; the pieces’ names say which are worn: change one here to give the list)'));
+    const edit = (f) => () => {
+      rec.garmentsEdited = true;
+      f();
+      draw();
+    };
+    rec.garments.forEach((g, k) => {
+      const r = mk('div', 'row');
+      r.dataset.id = 'objRunGarment';
+      const col = mk('input');
+      col.type = 'color';
+      col.value = g.col;
+      col.addEventListener('change', edit(() => (g.col = col.value)));
+      r.append(
+        select(rec.T.templates, g.t, (v) => edit(() => (g.t = v))(), 'objRunGarmentKind'),
+        select(rec.T.cuts.map((c) => [c, c]), g.cut, (v) => edit(() => (g.cut = v))(), 'objRunGarmentCut'),
+        select(rec.T.lengths.map((c) => [c, `to the ${c}`]), g.length, (v) => edit(() => (g.length = v))(), 'objRunGarmentLength'),
+        col,
+        btn('✕', edit(() => rec.garments.splice(k, 1)), 'Not worn', '', 'objRunGarmentDrop'),
+      );
+      to.append(r);
+    });
+    to.append(btn('+ Garment', edit(() => rec.garments.push({ t: 'dress', col: '#7a2a3a', cut: 'fitted', length: 'ankle' })), 'Another garment worn', '', 'objRunGarmentAdd'));
+    const go = mk('div', 'row');
+    go.append(btn('💾 Save for the script', () => savePictureRun(E.id).then((r) => say(r.summary), (e) => say(`Could not save it: ${e.message}`)), 'The shell as it is now (its pieces as regions, sculpted), its rig, and the choices here into the run’s edits/ folder (the dev server), else downloaded to put there; then the script carries on: --from <step>', 'big', 'objRunSave'));
+    to.append(go);
+    if (rec.dir) to.append(mk('p', 'hint', `Then: node scripts/personFromPicture.mjs --from ${rec.step} --out "${rec.dir}"${rec.fix?.then?.includes('--shell') ? ' --shell' : ''}`));
+  }
+  /**
+   * The run's edits written for the script (FEAT-478): the open object's mesh with a region a piece (objects/glb.js
+   * writeGlb: edited.glb), and edits.json (what it shows, height, sex, age, its person rig, the garments if set here),
+   * into the run's edits/ folder by the dev server (POST /__dev/picture-run), else downloaded. → { written, summary }.
+   */
+  async function savePictureRun(id = D.entry?.id) {
+    const rec = pictureRuns.get(id);
+    if (!rec) throw new Error('Not a picture run (📦 Objects › Import… › Open a picture run…).');
+    if (D.entry?.id !== id) await open(id);
+    if (D.dirty) await save();
+    const PRun = await import('./pictureRun.js');
+    const { base: _b, ...shown } = D.mesh;
+    const glb = writeGlb(PRun.meshByPieces(shown, piecesOf(D.entry, D.mesh)), { name: D.entry.name, crease: creaseOf(D.entry) });
+    const edits = JSON.stringify(PRun.editsOf(rec, D.entry.rig ?? null), null, 1);
+    const then = rec.dir ? `node scripts/personFromPicture.mjs --from ${rec.step} --out "${rec.dir}"${rec.fix?.then?.includes('--shell') ? ' --shell' : ''}` : 'node scripts/personFromPicture.mjs --from <step> --out <the run>';
+    const b64 = (u8) => {
+      let s = '';
+      for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000));
+      return btoa(s);
+    };
+    if (rec.dir) {
+      const r = await fetch('/__dev/picture-run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ dir: rec.dir, files: [{ name: 'edited.glb', data: b64(glb) }, { name: 'edits.json', data: b64(new TextEncoder().encode(edits)) }] }) }).catch(() => null);
+      const j = r ? await r.json().catch(() => null) : null;
+      if (r?.ok && j?.written) return { written: j.written, summary: `Saved into the run’s edits/ (${j.written.length} files). Carry on: ${then}` };
+    }
+    o.download?.('edited.glb', glb, 'model/gltf-binary');
+    o.download?.('edits.json', edits, 'application/json');
+    return { written: [], summary: `Downloaded edited.glb and edits.json (no dev server to write them): put both in the run’s edits/ folder${rec.dir ? ` (${rec.dir}\\edits)` : ''}, then: ${then}` };
+  }
   /**
    * What the picture of model id shows (WP-PICPERSON, objects/pictureSubject.js): MediaPipe's Pose Landmarker on its
    * cut-out (objects/photoPose.js; o.subjectPose(bytes) instead when given: the tests) finding a whole person → a
@@ -3045,7 +3154,14 @@ export function mountObjectsPanel(root, o = {}) {
   /** The import's choice of what the picture shows (person, animal: its species, object), the found one picked. */
   function drawSubject(to, E) {
     const rec = subjects.get(E.id);
-    if (!rec?.c) return;
+    if (!rec?.c) {
+      // (imported as just the object, FEAT-478: what it shows found only when asked, then made, rigged or dressed on demand)
+      if (!cutouts.has(E.id)) return;
+      to.append(mk('div', 'lab', 'What the picture shows'));
+      to.append(btn('🔍 Find what it shows', () => findSubject(E.id).then(draw, (e) => say(`Could not tell: ${e.message}`)), 'Imported as just the object: look for a person (MediaPipe, fetched from its CDN then) or the nearest animal now; then Make it, 🧍 Rig as a person, or sculpt it, each when you want', '', 'objPictureFind'));
+      to.append(mk('p', 'hint', 'Kept as just the object: nothing was sculpted, dressed or rigged. Each step on demand: Find what it shows, Make it, 🧍 Rig as a person (below), Sculpt; or ask the assistant.'));
+      return;
+    }
     to.append(mk('div', 'lab', 'What the picture shows'));
     const c = rec.c;
     const row = mk('div', 'row');
@@ -3084,6 +3200,7 @@ export function mountObjectsPanel(root, o = {}) {
   function drawMotion(to, E) {
     const kind = E.kind ?? (E.rig ? 'creature' : 'thing');
     drawSubject(to, E);
+    drawPictureRun(to, E);
     to.append(mk('div', 'lab', 'Rig and motion'));
     to.append(btn('🦴 Prepare for the Rig…', () => openRigDialog(E, kind), 'Choose what kind of motion this object needs, apply a skeleton or pivot rig, and open it in the Rig navigation', 'big', 'objOpenRig'));
     const run = async (what, f) => {
@@ -3189,6 +3306,8 @@ export function mountObjectsPanel(root, o = {}) {
   }
   function drawImport(to, done = () => {}) {
     to.append(filePick('⤒ 3D files…', FILE_ACCEPT, true, (F) => (done(), importFiles(F)), 'objImport', 'glTF / GLB (with its .bin, textures), OBJ (with its .mtl), FBX, STL, PLY; photogrammetry meshes (Meshroom, RealityCapture, Polycam) too'));
+    // (FEAT-478: a person-from-a-picture run's shell, to fix by hand and give back to the script)
+    to.append(filePick('⤒ Open a picture run…', '.glb,.json', true, (F) => (done(), openPictureRun(F).catch((e) => say(`Could not open the run: ${e.message}`))), 'objPictureRun', 'From a run of scripts/personFromPicture.mjs (bench/person-from-picture/<run>/): its step05-regions.glb (or edits/edited.glb), with its fix.json and state.json. Its shell opens with a piece each of skin, hair, each garment and shoes; Physics › Picture run says what to fix and saves it for the script (--from)'));
     to.append(mk('div', 'sub', 'A point cloud or scan, meshed here (normals, a signed distance, marching cubes; at most 2 M points)'));
     to.append(field('Detail (cells)', num(cloudO.res, 32, 192, 8, (v) => (cloudO.res = v), 'objCloudRes')));
     to.append(filePick('⤒ Point cloud…', CLOUD_ACCEPT, false, (F) => (done(), importCloud(F[0])), 'objCloud', 'PLY (points), XYZ / TXT (x y z [r g b] [nx ny nz]), LAS (uncompressed)'));
@@ -3204,6 +3323,8 @@ export function mountObjectsPanel(root, o = {}) {
       to.append(field('Background off by', select(Object.entries(MATTES), photo.matte, (v) => ((photo.matte = v), draw()), 'objGenMatte')));
       if (photo.matte === 'border') to.append(slider('Background tolerance', photo.tol, 0.02, 0.6, 0.01, (v) => (photo.tol = v), 'objPhotoTol'));
       to.append(field('Detail', select([[512, '512 (about 6–8 min on a 780M)'], [1024, '1024 (finer; 15–30 min)']], photo.res, (v) => (photo.res = Number(v)), 'objGenRes')));
+      // (FEAT-478: just the object, nothing found, sculpted, dressed or rigged by itself; each step on demand after)
+      to.append(field('Then', select([['find', 'Find what it shows (a person, an animal or an object)'], ['object', 'Just the object (no sculpt, clothes or rig)']], photo.objectOnly ? 'object' : 'find', (v) => (photo.objectOnly = v === 'object'), 'objGenThen')));
       const srv = mk('input');
       srv.type = 'text';
       srv.value = photo.server;
@@ -3347,15 +3468,17 @@ export function mountObjectsPanel(root, o = {}) {
   /** A full 3D model from the photo (FEAT-4): cut out here, made by the local TRELLIS.2 server, imported as its GLB. */
   async function makeModelFromPhoto() {
     if (!photo.file || photo.busy) return;
-    await modelFromPhoto(photo.file, { matte: photo.matte, bg: photo.bg, tol: photo.tol, res: photo.res, server: photo.server, allowRemote: photo.allowRemote }).catch(() => {});
+    await modelFromPhoto(photo.file, { matte: photo.matte, bg: photo.bg, tol: photo.tol, res: photo.res, server: photo.server, allowRemote: photo.allowRemote, objectOnly: !!photo.objectOnly }).catch(() => {});
   }
   /**
    * file (an image) → a new object: cut out here, made by the TRELLIS.2 server (local, or a rented GPU
    * server when photo.allowRemote is ticked), imported as its GLB.
    * o: { matte, bg, tol, res, server, allowRemote, name, subject (what it shows: 'auto' | 'person' | 'animal:<species>' |
-   * 'object'; WP-PICPERSON) }. → { entry, how, seconds, subject (findSubject's) } (throws; the panel says it too).
+   * 'object'; WP-PICPERSON), objectOnly (FEAT-478: just the object, cleaned and kept; what it shows not looked for, so
+   * nothing is made, dressed or rigged by itself: each step on demand after) }. → { entry, how, seconds, subject
+   * (findSubject's, or null), objectOnly } (throws; the panel says it too).
    */
-  async function modelFromPhoto(file, { matte = 'auto', bg = null, tol = 0.2, res = 512, server = photo.server, allowRemote = photo.allowRemote, name = null, subject: subjectChoice = null } = {}) {
+  async function modelFromPhoto(file, { matte = 'auto', bg = null, tol = 0.2, res = 512, server = photo.server, allowRemote = photo.allowRemote, name = null, subject: subjectChoice = null, objectOnly = false } = {}) {
     if (photo.busy) throw new Error('A model is being made already (📦 Objects › Import/Export: Stop).');
     const G = await import('./generate.js');
     const P = await import('./photo.js');
@@ -3380,11 +3503,12 @@ export function mountObjectsPanel(root, o = {}) {
       // MediaPipe is fetched from its CDN then, never by itself on import: FEAT-166)
       if (entry?.id) cutouts.set(entry.id, new Uint8Array(await png.arrayBuffer()));
       // (what it shows, found on import: WP-PICPERSON, the user's answer 717; shown as a choice in Physics › What the picture shows)
-      const subject = entry?.id ? await findSubject(entry.id, { choice: subjectChoice ?? 'auto' }).catch((e) => (console.warn('the picture’s subject', e), null)) : null;
+      // (just the object, FEAT-478: not looked at; Physics › What the picture shows › Find what it shows when wanted)
+      const subject = entry?.id && !objectOnly ? await findSubject(entry.id, { choice: subjectChoice ?? 'auto' }).catch((e) => (console.warn('the picture’s subject', e), null)) : null;
       const shows = subject ? (subject.kind === 'animal' ? `an animal (${subject.species})` : `a${subject.kind === 'object' ? 'n' : ''} ${subject.kind}`) : null;
-      say(`Made from ${file.name ?? 'the picture'} (background: ${how}) in ${seconds} s by TRELLIS.2.${shows ? ` It shows ${shows}: Physics › What the picture shows to change it and make it.` : ''}`);
+      say(`Made from ${file.name ?? 'the picture'} (background: ${how}) in ${seconds} s by TRELLIS.2.${objectOnly ? ' Kept as just the object: Physics › What the picture shows › Find what it shows, Make it, 🧍 Rig as a person or Sculpt, each when you want.' : shows ? ` It shows ${shows}: Physics › What the picture shows to change it and make it.` : ''}`);
       if (entry?.id && D.entry?.id === entry.id) draw();
-      return { entry, how, seconds, cutout: png, subject };
+      return { entry, how, seconds, cutout: png, subject, objectOnly: !!objectOnly };
     } catch (e) {
       say(e?.name === 'AbortError' ? 'Stopped waiting (the server finishes its job; it is dropped).' : `Could not make it: ${e.message}`);
       throw e;
@@ -3815,6 +3939,10 @@ export function mountObjectsPanel(root, o = {}) {
     findSubject,
     makeFromPicture,
     subjects,
+    // (FEAT-478: a person-from-a-picture run fixed by hand here and given back to the script)
+    openPictureRun,
+    savePictureRun,
+    pictureRuns,
     // (the cut-outs of this session's models made from photos, by id: FEAT-166)
     cutouts,
     saveProject,
