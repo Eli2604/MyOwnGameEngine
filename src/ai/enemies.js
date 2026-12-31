@@ -23,7 +23,7 @@ import { hitZone, wound, shoot } from '../sim/wounds.js';
 import { drillHit } from '../sim/formations.js';
 import { dangers, pickRoll, startRoll, stepRoll, worthRolling } from './evade.js';
 import { impact, groundMaterial, bodyLanding } from '../sim/impact.js';
-import { nextLeg, areaGoal, holdAt, paceOf, leashHolds, insideZone } from './patrol.js';
+import { nextLeg, areaGoal, holdAt, paceOf, leashHolds, insideZone, outside } from './patrol.js';
 import { clockHours } from '../sim/clock.js';
 import { sideOf, hostile, PLAYER_SIDE } from './sides.js';
 import { applyKit } from './loadout.js';
@@ -1173,6 +1173,8 @@ export class EnemyAI {
     if (!a) return Math.hypot(p[0] - e.home[0], p[2] - e.home[2]) < 8;
     const z = insideZone(a, p);
     if (z !== null) return z; // (a drawn area or zone: ai/patrol.js)
+    // (a route of fewer than four points, no zone: near its path, as near home; it read a corner it has not: FEAT-480)
+    if (!(a.corners?.length >= 4)) return outside(a, p) < 8;
     const [c0, c1, , c3] = a.corners;
     const ux = c1[0] - c0[0];
     const uz = c1[2] - c0[2];

@@ -115,6 +115,7 @@ import { periodMan, periodWords, periodShout } from '../ai/comms.js';
 import { stepRopes } from '../ai/rope.js';
 import { stepLines } from './lines.js';
 import { stepAnimalTack } from './animalTack.js';
+import { stepLinkLines } from './animalLink.js';
 import { stepSoftBodies } from './softBodies.js';
 import { stepFairground } from './fairground.js';
 import { stepClothWorld, bladeStroke, clothAhead } from './clothCut.js';
@@ -759,6 +760,7 @@ export class Simulation {
     if (w.dogs?.length) stepDogs(this, dt); // working dogs: their senses, orders, tracking and hunting (sim/dogs.js)
     if (w.animals?.length) stepAnimals(this, dt); // cats, squirrels, rabbits: their days, their fears, a tiger's hunt (sim/animals.js)
     if (w.dogs?.length || w.animals?.length) stepAnimalTack(this, dt); // a dog's lead, a horse's reins as lines; a tied one by its post (sim/animalTack.js, FEAT-461)
+    if (w.animals?.length) stepLinkLines(this); // the lead of a cat or a goat on a lead to a person (sim/animalLink.js, FEAT-481)
     if (w.groundProps?.length) stepGroundProps(this, dt); // carts behind their horses, balls kicked, crates pushed and dragged: their traces (sim/groundProps.js, FEAT-258)
     if (!w._forestScan || w.giantSpiders?.length || w.monkeys?.length || w.apes?.length || w.apeThrown?.length || w.songbirds) stepForestLife(this, dt); // the forest's giant spider, its monkeys, its birdsong (sim/forestLife.js)
     if (w.beyondBuilt) carryGroups(w); // a placed group's members walked over into the next zone handed to its world (sim/groupCrossing.js, WP-FALKLANDS2)

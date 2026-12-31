@@ -3,10 +3,11 @@ import { SEA_WAVES, OCEAN_RISE_GLSL } from './ocean.js';
 import { lod } from './lod.js';
 import { NATIONS } from '../ai/nations.js';
 import { VillageDrawing, villageMaterial, PALETTE } from './villageDrawing.js';
-import { clean, box, beam, rod, lathe, hoop, ring, lump, merge, rng } from './villageKit.js';
-import { buildFrigateHull, gridGeo, wetBandGeometry } from './frigateHull.js';
+import { Parts, clean, merge, rng } from './villageKit.js';
+import { buildFrigateHull, frigateHullFiles, loadFrigateHull, frigateRigFiles, loadFrigateRig, rigKitShape, wetBandGeometry } from './frigateHull.js';
+import { drawnPiece, FRIGATE_RIG } from './placeParts.js';
 import { waitingForFile, unwaiting } from './fileWait.js';
-import { frigateLayout, DECK_Y, halfBreadth } from '../vehicles/ship/frigateLayout.js';
+import { frigateLayout, halfBreadth } from '../vehicles/ship/frigateLayout.js';
 import { pickObject } from './pickThings.js';
 import { driveFrigate, hullFollowsBerth } from './frigateSail.js';
 import { tatters, flapShreds, tearMaterial } from './frigateDamage.js';
@@ -42,13 +43,15 @@ export function jointValue(J, v) {
  * The frigate drawn (library/models/frigate.json; its layout src/vehicles/ship/frigateLayout.js), in the ship's frame
  * (x forward, y up from the waterline, z to port) under one group the props renderer places:
  *
- *  - the hull (render/frigateHull.js) over its voxels, following them as they char and burn
- *    (render/villageDrawing.js; never shown as voxels far off: it keeps its modelled look);
- *  - the rig: masts, tops, crosstrees, caps, the bowsprit and jib boom (one merged mesh a
- *    material); the yards, gaff and boom (one instanced mesh: each turns and slides on its own);
+ *  - the hull (render/frigateHull.js: its library files, ships/parts/frigate/hull and the seed's hull-<key>) over its
+ *    voxels, following them as they char and burn (render/villageDrawing.js; never shown as voxels far off: it keeps
+ *    its modelled look);
+ *  - the rig: masts, tops, crosstrees, caps, the bowsprit and jib boom (her rig's file, ships/parts/frigate/rig: one
+ *    merged mesh a material); the yards, gaff and boom (one instanced mesh of the rig kit's spar, ships/parts/frigate/rig-kit:
+ *    each turns and slides on its own);
  *    every line (standing and running rigging, ratlines, footropes, deadeye lanyards, the anchor
  *    cables, the guns' breechings and tackles) as segments of one instanced tube, each line a
- *    range of it; blocks and deadeyes (instanced); the sails, each a grid of cloth (one mesh, a
+ *    range of it; blocks and deadeyes (instanced, the rig kit's); the sails, each a grid of cloth (one mesh, a
  *    range of its vertices each, uv in metres); the ensign and the pennant;
  *  - what moves: the guns on their carriages (instanced barrels and carriages), the port lids
  *    (instanced, hinged), the capstan (its drum and head turn, its bars come out), the wheel, the
@@ -95,6 +98,10 @@ export const SHIP_PALETTE = {
   shipFlag: ['cloth', { scale: 0.25, side: THREE.DoubleSide, space: 'object', moss: 0, dirt: 0.2 }],
 };
 Object.assign(PALETTE, SHIP_PALETTE);
+
+/** Her rig file's materials (its pieces 'rig:<material>'): made with the drawing when she is built before it is in. */
+const RIG_KEYS = ['shipMast', 'shipIron', 'shipBlack', 'shipWood', 'shipOak', 'shipRope'];
+let RIG_WARNED = false;
 
 /** Screen sizes (px, the ship's radius) where it drops a level: 1 the fine rigging and detail off; 2 the running rigging, blocks and guns off. */
 export const FRIGATE_LOD = [[260, 200], [70, 55]];
@@ -292,6 +299,7 @@ class FrigateHullDrawing extends VillageDrawing {
   update(dt = 0) {
     if (!this.parts || !this.world || !this.bound) return;
     const all = this.parts.list;
+    if (!all.length) return; // (bare: her hull's files not in yet)
     this.cursor ??= 0;
     const n = Math.max(1, Math.ceil((all.length * Math.min(dt, 0.25)) / 0.25));
     const slice = [];
@@ -399,7 +407,9 @@ class FrigateHullDrawing extends VillageDrawing {
  * once for every frigate, each piece in the frame the drawing moves it in: the barrel about its trunnions (the gun's
  * pivot, its rig's 'elevation'), the carriage under it (the trunnions where the layout has them on it), the anchor
  * from its ring (its rig's 'ring'), the capstan about its axis (its rig's 'capstan'). Drawn empty till they are in
- * (FrigateDrawing.fitParts); the scene waits for them (frigatePartsReady: render/props.js filesReady).
+ * (FrigateDrawing.fitParts); the scene waits for them (frigatePartsReady: render/props.js filesReady). Her hull's own
+ * files (render/frigateHull.js: ships/parts/frigate/hull, the seed's hull-<key>) and her rig's (ships/parts/frigate/rig,
+ * ships/parts/frigate/rig-kit) are read with them.
  */
 /** The barrel's length the layout's guns are scaled from (an 18-pounder's, as its file has it); the anchor's shank, ring to crown. */
 const BARREL_LENGTH = 2.75;
@@ -415,9 +425,13 @@ let PARTS = null, PARTS_P = null, PARTS_FAILED = false;
 /**
  * The shapes (a promise, once), non-indexed, each in the frame the drawing moves it in: { barrel, carriage, anchorIron,
  * anchorStock, drum, hoops, bars, rim, pawls, lid, wheel, wheelHubs, wheelStands, rudderCopper, rudderBlade, tiller,
- * gunLantern, sternLantern, lion, launch } (the lion and the launch: render/frigateHull.js makes them parts of the hull).
+ * gunLantern, sternLantern, lion, launch } (the lion and the launch: render/frigateHull.js makes them parts of the hull);
+ * resolved once her hull's files for that seed are read too.
  */
-export function frigateParts() {
+export function frigateParts(seed = 1) {
+  return Promise.all([askParts(), loadFrigateHull({ seed })]).then(([P]) => P);
+}
+function askParts() {
   PARTS_P ??= loadParts().then(
     (P) => (PARTS = P),
     (e) => {
@@ -430,17 +444,21 @@ export function frigateParts() {
 }
 /** The shapes if they are in (else null, and asked for). */
 export function frigatePartsNow() {
-  if (!PARTS) frigateParts();
+  if (!PARTS) askParts();
   return PARTS;
 }
 /** In (or never to be: drawn without them). */
 export const frigatePartsReady = () => !!PARTS || PARTS_FAILED;
 /** Never to be in (drawn without them). */
 export const frigatePartsFailed = () => PARTS_FAILED;
-// (in a page, asked for as this module loads: in long before the world's frigates are built)
-if (typeof window !== 'undefined') frigateParts();
+// (in a page asked for as this module loads, her fittings' and her default seed's hull files: in long before the world's
+// frigates are built, so each is built whole, not bare and built again once the scene has said it is ready; WP-FRIGATEFIX.
+// In node read when a frigate is drawn: render/fileModels.js reads them then, at once)
+if (typeof window !== 'undefined') frigateParts().catch(() => {}); // (one not read: drawn without it, warned where it is read)
 
 async function loadParts() {
+  // (her rig's files with them: her spars, yards, blocks and deadeyes, render/frigateHull.js frigateRigFiles)
+  await loadFrigateRig();
   const { fileModel, pieceGeometry } = await import('./fileModels.js');
   const [G, A, C, Lid, W, Rd, GL, SL, Lion, Ln] = await Promise.all(PART_FILES.map((id) => fileModel(id)));
   const pivot = (M, name) => M.entry.rig?.pivots?.find((p) => p.name === name)?.at ?? [0, 0, 0];
@@ -540,11 +558,14 @@ export class FrigateDrawing {
     // follow; drawn as built, tied to them once she is berthed: render/frigateSail.js)
     const F = world?.frigates?.find((f) => f.pr === pr);
     const free = !!pr.away || (F && F.mode !== 'berth');
-    // (her lion and launch are parts of the hull from their files: built without them if those are not in yet, and
-    // built again with them once they are, fitParts)
+    // (her hull from its files, her lion and launch parts of it from theirs: built bare while they are not in yet,
+    // her hull's own files empty, and built again with them once they are, fitParts)
     this.seed = seed;
-    this.hullBare = !frigatePartsNow();
-    this.hull = new FrigateHullDrawing({ ...pr, kind: 'frigate' }, free ? null : world, { parts: buildFrigateHull(this.L, seed, frigatePartsNow()) });
+    const P0 = frigatePartsNow();
+    const H0 = buildFrigateHull(seed, P0);
+    if (!H0) loadFrigateHull({ seed });
+    this.hullBare = !P0 || !H0;
+    this.hull = new FrigateHullDrawing({ ...pr, kind: 'frigate' }, free ? null : world, { parts: H0 ?? new Parts(seed) });
     this.group.add(this.hull.group);
     // her side darkened where the sea washes it (render/frigateHull.js wetBandGeometry), and glossy:
     // wet paint mirrors the sky (on her black boot-top a darkening alone could not be seen)
@@ -594,80 +615,16 @@ export class FrigateDrawing {
 
   buildSpars() {
     const L = this.L;
-    const C = this.still;
-    const R = this.R;
-    const t = (b = 0.05) => [1 + R.jit(b), 1 + R.jit(b), 1 + R.jit(b)];
     this.stumps = {};
-    for (const m of L.masts) {
-      C.tag = m.id;
-      for (const pt of m.parts) {
-        const len = pt.b[1] - pt.a[1];
-        // (the lower mast broken off a few metres over the deck: what stands when the mast has gone)
-        if (pt.kind === 'lower') {
-          const h = DECK_Y[m.deck] + 3.4 - pt.a[1];
-          const rs = pt.r0 + (pt.r1 - pt.r0) * (h / len);
-          this.stumps[m.id] = { geo: clean(lathe([[pt.r0 * 0.9, 0], [pt.r0, 0.02 * h], [rs, h - 0.5], [rs * 0.8, h - 0.15], [rs * 0.45, h], [rs * 0.15, h + 0.35]], 9).translate(pt.a[0], pt.a[1], pt.a[2])), top: pt.a[1] + h };
-        }
-        // tapered, the hounds swelling under the head, iron hoops down it (the lower mast: fished, its hoops close)
-        const prof = [[pt.r0 * 0.9, 0], [pt.r0, 0.02 * len], [pt.r0 * 0.98, 0.3 * len], [pt.r1 * 1.08, 0.82 * len], [pt.r1 * 1.15, 0.86 * len], [pt.r1 * 0.95, 0.9 * len], [pt.r1 * 0.9, len - 0.02], [pt.r1 * 0.6, len]];
-        C.add('shipMast', lathe(prof, 12).translate(pt.a[0], pt.a[1], pt.a[2]), t());
-        const hoops = pt.kind === 'lower' ? 9 : 3;
-        for (let k = 1; k <= hoops; k++) {
-          const y = pt.a[1] + 0.25 * len + ((0.55 * len) * k) / (hoops + 1);
-          if (y < DECK_Y[m.deck] + 0.3) continue;
-          const r = pt.r0 + (pt.r1 - pt.r0) * ((y - pt.a[1]) / len);
-          C.add('shipIron', hoop(r * 0.99, y, 0.06, 0.015, 12).translate(pt.a[0], 0, 0));
-        }
-        // the masthead's cap (a block over the head holding the next mast up)
-        if (pt.kind !== 'topgallant') C.add('shipBlack', box(1.25 * (pt.r1 * 3), 0.32, pt.r1 * 3.2, pt.a[0] + pt.r1 * 0.9, pt.b[1] - 0.16, 0));
-        // a truck on the topgallant's head
-        else C.add('shipBlack', lathe([[0.001, 0], [0.14, 0.02], [0.15, 0.1], [0.001, 0.14]], 10).translate(pt.b[0], pt.b[1], 0));
-      }
-      // the top: a platform (planks, rounded forward), its rim, a rail on its after edge, trestle and cross trees under it
-      const T = m.tops[0];
-      const W = L.walkColliders.find((c) => c.kind === 'top' && c.mast === m.id);
-      const shape = new THREE.Shape(W.outline.map(([x, z]) => new THREE.Vector2(x, -z)));
-      const hole = T.hole;
-      shape.holes.push(new THREE.Path([new THREE.Vector2(hole.x0, hole.z), new THREE.Vector2(hole.x1, hole.z), new THREE.Vector2(hole.x1, -hole.z), new THREE.Vector2(hole.x0, -hole.z)]));
-      const plat = new THREE.ExtrudeGeometry(shape, { depth: 0.1, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, T.y - 0.1, 0);
-      C.add('shipWood', plat, t());
-      for (let k = 0; k < W.outline.length - 1; k++) {
-        const [x0, z0] = W.outline[k];
-        const [x1, z1] = W.outline[k + 1];
-        C.add('shipBlack', beam([x0, T.y + 0.04, z0], [x1, T.y + 0.04, z1], 0.08, 0.16, 0.01));
-      }
-      const xa = T.centre[0] - T.length / 2;
-      C.add('shipOak', beam([xa, T.y + 0.85, -T.width / 2 + 0.1], [xa, T.y + 0.85, T.width / 2 - 0.1], 0.08, 0.08, 0.01));
-      for (let z = -T.width / 2 + 0.15; z <= T.width / 2 - 0.1; z += 0.45) C.add('shipIron', rod([xa, T.y, z], [xa, T.y + 0.85, z], 0.022, 0.022, 5));
-      for (const s of [1, -1]) C.add('shipOak', box(T.length * 0.95, 0.2, 0.14, T.centre[0] + 0.1, T.y - 0.2, s * 0.42));
-      for (const dx of [-0.9, 0.0, 0.9]) C.add('shipOak', box(0.14, 0.18, T.width * 0.92, m.x + dx * T.length * 0.32, T.y - 0.33, 0));
-      // the crosstrees at the topmast head
-      const X = m.tops[1];
-      for (const s of [1, -1]) C.add('shipOak', box(1.6, 0.14, 0.1, m.x, X.y - 0.06, s * 0.22));
-      for (const dx of [-0.45, 0.25]) C.add('shipOak', box(0.1, 0.12, X.width, m.x + dx, X.y + 0.06, 0));
-    }
-    C.tag = null;
-    // the bowsprit and the jib boom, the bowsprit's cap, the spritsail yard across under it, the martingale (dolphin striker)
-    const S = L.spars;
-    C.add('shipMast', rod(S.bowsprit.a, S.bowsprit.b, S.bowsprit.r0, S.bowsprit.r1, 12), t());
-    C.add('shipMast', rod(S.jibBoom.a, S.jibBoom.b, S.jibBoom.r0, S.jibBoom.r1, 10), t());
-    C.add('shipBlack', box(0.7, 0.75, 0.55, S.bowsprit.cap[0], S.bowsprit.cap[1] + 0.12, 0).rotateZ(0).translate(0, 0, 0));
-    for (let k = 0; k < 6; k++) {
-      const u = 0.1 + k * 0.07;
-      const p = S.bowsprit.a.map((v, j) => v + (S.bowsprit.b[j] - v) * u);
-      C.add('shipRope', hoop(S.bowsprit.r0 * 1.02, 0, 0.1, 0.035, 10).rotateZ(-Math.PI / 2 + (30 * Math.PI) / 180).translate(p[0], p[1], p[2]));
-    }
-    const sy = S.bowsprit.a.map((v, j) => v + (S.bowsprit.b[j] - v) * 0.62);
-    C.add('shipMast', rod([sy[0], sy[1] - 0.35, -4.2], [sy[0], sy[1] - 0.35, 4.2], 0.11, 0.11, 8), t());
-    C.add('shipMast', rod(S.bowsprit.cap, [S.bowsprit.cap[0] + 0.2, S.bowsprit.cap[1] - 2.1, 0], 0.07, 0.05, 6), t());
-    // the yards, the gaff and the boom: one instanced spar, each its own matrix
-    const unit = lathe(Array.from({ length: 13 }, (_, k) => {
-      const y = -0.5 + k / 12;
-      const a = Math.abs(y) * 2;
-      return [a > 0.94 ? 0.42 : 1 - 0.45 * a * a, y];
-    }), 10).rotateX(Math.PI / 2);
+    // (her masts, tops, crosstrees, caps, bowsprit and jib boom from her rig's file, merged with what stands still; built
+    // bare while it is not in yet, its materials made now, and fitted with her other files: fitParts, fitRig)
+    const F = frigateRigFiles();
+    this.rigBare = !F;
+    if (F) this.addRig(F);
+    else for (const key of RIG_KEYS) this.still.mats.has(key) || this.still.mats.set(key, villageMaterial(key, true));
+    // the yards, the gaff and the boom: one instanced spar (the rig kit's), each its own matrix
     const ids = [...Object.keys(L.yards), 'gaff', 'boom'];
-    this.yards = instanced(unit, 'shipMast', ids.length, 'frigate:yards');
+    this.yards = instanced((F && rigKitShape('yard')) || noGeometry(), 'shipMast', ids.length, 'frigate:yards');
     this.yardIdx = {};
     this.yardState = {};
     ids.forEach((id, k) => {
@@ -678,6 +635,39 @@ export class FrigateDrawing {
     this.setSpar('gaff', {});
     this.setSpar('boom', {});
     this.rig.add(this.yards);
+  }
+
+  /**
+   * Her rig's still parts from its file (render/frigateHull.js frigateRigFiles: ships/parts/frigate/rig), in the
+   * drawing's order: each a run of its material's piece's triangles, tagged with its mast (for a mast lost: setMastLost),
+   * a spar's tint the seed's (its jitter drawn from her seed's stream in the same order as the code that made them drew
+   * it); each mast's stump, what stands when it has gone.
+   */
+  addRig(F) {
+    const D = F.R.drawing;
+    if (!D?.parts) {
+      if (!RIG_WARNED) console.warn(`frigate: no rig file (${FRIGATE_RIG}): node tools/authoring/makeFrigateRig.mjs`);
+      RIG_WARNED = true;
+      return;
+    }
+    const C = this.still;
+    const R = this.R;
+    const at = new Map(); // piece → its triangles taken so far
+    const run = (name, n) => {
+      const g = drawnPiece(F.R.shapes.get(name), { plain: true });
+      const t0 = at.get(name) ?? 0;
+      at.set(name, t0 + n);
+      const part = new THREE.BufferGeometry();
+      for (const a of ['position', 'normal']) part.setAttribute(a, new THREE.BufferAttribute(g.attributes[a].array.slice(t0 * 9, (t0 + n) * 9), 3));
+      return part;
+    };
+    for (const q of D.parts) {
+      C.tag = q.tag ?? null;
+      const geo = run(`rig:${q.key}`, q.tris);
+      C.add(q.key, geo, q.jit ? [1 + R.jit(q.jit), 1 + R.jit(q.jit), 1 + R.jit(q.jit)] : undefined);
+    }
+    C.tag = null;
+    for (const S of D.stumps ?? []) this.stumps[S.mast] = { geo: run(`stump:${S.mast}`, S.tris), top: S.top };
   }
 
   /** A yard: hoisted to y (its height), braced round by `brace` (rad about y, + its port arm aft). */
@@ -813,14 +803,16 @@ export class FrigateDrawing {
     // (her lines move with her yards and sails: the sphere round them made again as they are placed, render/culling.js)
     cullDynamic(this.lineMesh, { pad: 0.5 });
     this.rig.add(this.lineMesh);
-    // the blocks (at every lead of the running rigging) and the deadeyes
+    // the blocks (at every lead of the running rigging) and the deadeyes: the rig kit's shapes (built empty while it is
+    // not in: fitRig)
     const leads = L.rigging.filter((r) => r.pin).flatMap((r) => r.via ?? []);
-    this.blocks = instanced(lump(1, [0.7, 1, 0.45], 0.05, Math.random, 1), 'shipOak', leads.length, 'frigate:blocks');
+    const kit = !this.rigBare;
+    this.blocks = instanced((kit && rigKitShape('block')) || noGeometry(), 'shipOak', leads.length, 'frigate:blocks');
     leads.forEach((p, k) => {
       this.blocks.setMatrixAt(k, M4.compose(P3.set(...p), Q.identity(), S3.set(0.09, 0.13, 0.09)));
       this.blocks.setColorAt(k, c.setRGB(0.7, 0.55, 0.4));
     });
-    this.deadeyeMesh = instanced(lathe([[0.001, -0.05], [0.13, -0.05], [0.16, -0.02], [0.16, 0.02], [0.13, 0.05], [0.001, 0.05]], 12), 'shipOak', this.deadeyes.length, 'frigate:deadeyes');
+    this.deadeyeMesh = instanced((kit && rigKitShape('deadeye')) || noGeometry(), 'shipOak', this.deadeyes.length, 'frigate:deadeyes');
     this.deadeyes.forEach((D, k) => {
       // (its face out from the side: its axis across the shroud, athwartships)
       const z = V(0, 0, D.side === 'port' ? 1 : -1);
@@ -1323,8 +1315,13 @@ export class FrigateDrawing {
    */
   fitParts(P = PARTS) {
     if (this.partsFitted || !P) return false;
+    // (and her hull's files: fitted with them)
+    if (this.hullBare && !frigateHullFiles({ seed: this.seed })) return false;
+    // (and her rig's: her spars merged with what stands still before her fittings, as when built with them)
+    if (this.rigBare && !frigateRigFiles()) return false;
     this.partsFitted = true;
     if (this.hullBare) this.rebuildHull(P);
+    if (this.rigBare) this.fitRig(frigateRigFiles());
     const give = (m, g) => {
       const q = g.clone();
       q.setAttribute('aGlow', new THREE.InstancedBufferAttribute(new Float32Array(m.count), 1));
@@ -1506,20 +1503,44 @@ export class FrigateDrawing {
   }
 
   /**
-   * The hull built again with the lion and the launch (built before their files were in): over the same voxels, with
+   * The hull built again from its files with the lion and the launch (built before they were in): over the same voxels, with
    * the bare hull's materials (none made late: a material compiling draws plain meanwhile), at its level, as tied.
    */
   rebuildHull(P) {
     const old = this.hull;
-    const h = new FrigateHullDrawing(old.pr, old.world, { parts: buildFrigateHull(this.L, this.seed, P), mats: old.mats });
+    const h = new FrigateHullDrawing(old.pr, old.world, { parts: buildFrigateHull(this.seed, P) ?? new Parts(this.seed), mats: old.mats });
     if (old.world) h.bound = old.bound;
     h.setLevel(old.level);
+    // (in the bare hull's place among her children, drawn in the same order)
+    const at = this.group.children.indexOf(old.group);
     this.group.remove(old.group);
     this.group.add(h.group);
+    if (at >= 0 && at < this.group.children.length - 1) {
+      this.group.children.pop();
+      this.group.children.splice(at, 0, h.group);
+    }
     for (const m of old.meshes ?? []) m.geometry.dispose();
     this.hull = h;
     this.hullBare = false;
+    // (her launch looked for again in the new hull: none was found in the bare one, frigateDamage.js launchParts, launchModel)
     this._launchParts = undefined;
+    if (this._launchModel === null) this._launchModel = undefined;
+  }
+
+  /** Her rig from its files, built bare before they were in: her spars, the yards', blocks' and deadeyes' shapes. */
+  fitRig(F) {
+    this.rigBare = false;
+    this.addRig(F);
+    const give = (m, name) => {
+      const g = rigKitShape(name);
+      if (!g) return;
+      g.setAttribute('aGlow', new THREE.InstancedBufferAttribute(new Float32Array(m.count), 1));
+      m.geometry.dispose();
+      m.geometry = g;
+    };
+    give(this.yards, 'yard');
+    give(this.blocks, 'block');
+    give(this.deadeyeMesh, 'deadeye');
   }
 
   /** 0 everything; 1 no ratlines, lanyards or footropes, the hull's fine detail off, no shadow from the lines; 2 the running rigging, blocks, deadeyes and guns off too. */

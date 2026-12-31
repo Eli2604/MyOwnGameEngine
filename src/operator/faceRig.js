@@ -41,6 +41,8 @@
  */
 import { addTeeth, teethPartPoint, isTeethPart, teethRow, TEETH_SHOW, TONGUE_TE, TEETH_VERT } from './faceTeeth.js';
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
+// (WP-OPCOMPILE: what the far program leaves out, render/shaderPatch.js notFar: OP_FAR defined there only)
+const NF0 = '\n#ifndef OP_FAR\n', NF1 = '\n#endif\n';
 
 export const FC = {
   // the eyes: the middle of the left one (the right mirrored), the eyeball's and the lids' radii
@@ -559,7 +561,7 @@ if(fHead){int fid=int(aId+.5);vec3 fq=position-HO;vec3 h=vec3(dot(fq,HX),dot(fq,
  if(fid==${FID.eye}){vec3 e=vec3(fsx*FE.x,FE.yz);vec3 q=h-e;vec2 eg=uFG.xy+(fsx>0.?uEyA.xy:uEyA.zw);float cp=cos(eg.y),sp=sin(eg.y),cy=cos(eg.x),sy=sin(eg.x);
   float y1=q.y*cp+q.z*sp,z1=-q.y*sp+q.z*cp;h=e+vec3(q.x*cy+z1*sy,y1,-q.x*sy+z1*cy);
   y1=fn.y*cp+fn.z*sp;z1=-fn.y*sp+fn.z*cp;fn=vec3(fn.x*cy+z1*sy,y1,-fn.x*sy+z1*cy);}
- else if(fid==${FID.lid}){float yv=aUV.y;int pk=yv<3.5?0:yv<7.5?1:yv<11.5?2:yv<13.5?3:4;float u=aUV.x;bool ly=u>2.;if(ly)u-=4.;
+${NF0} else if(fid==${FID.lid}){float yv=aUV.y;int pk=yv<3.5?0:yv<7.5?1:yv<11.5?2:yv<13.5?3:4;float u=aUV.x;bool ly=u>2.;if(ly)u-=4.;
   bool up=pk==0?yv<1.5:pk==1?yv<5.5:pk==2?yv<9.5:false;float v=pk==0?(up?yv:yv-2.):0.;float lid=fsx>0.?uFA.y:uFA.z;float cs=uFG.w>1.5?1.:0.;
   if(pk==4)u=-.99+${f(FC.CAR_U)}*aUV.x*cs;
   float k=1.-u*u,c=${f(FC.TILT)}*u;float low=c-${f(FC.AL)}*(1.+.3*uFX[3].y)*k*(1.-.6*uFG.z);
@@ -572,8 +574,8 @@ if(fHead){int fid=int(aId+.5);vec3 fq=position-HO;vec3 h=vec3(dot(fq,HX),dot(fq,
   if(pk==1){float t=yv-(up?4.:6.),s=up?1.:-1.,sw=uFG.w>1.5?0.:uFG.w;float L=(up?${f(FC.LASH[0])}:${f(FC.LASH[1])})*(1.-.55*u*u)*sw*(.75+.5*fract(sin(u*91.7)*437.5))*(1.+.45*uFX[13].x);
    h+=normalize(fn+vec3(0.,.3*s,0.))*L*t+fn*.0003+vec3(0.,s*(up?.0034:.0012)*(1.+.8*uFX[13].y)*t*t*sw,0.);}
   else if(pk==2){float t=yv-(up?8.:10.),s=up?1.:-1.;float L=(up?${f(FC.LASH[0])}:${f(FC.LASH[1])})*(1.-.55*u*u)*cs*(1.+.45*uFX[13].x)*${f(FC.CARD_LEN)}*(ly?.85:1.);
-   h+=normalize(fn+vec3(0.,(ly?.5:.25)*s,0.))*L*t+fn*.0003+vec3(0.,s*(up?.0034:.0012)*(1.+.8*uFX[13].y)*t*t*cs,0.);}}
- else if(fid==1||fid==2||fid==${FID.mouth}||fid==${FID.teeth}){float w;
+   h+=normalize(fn+vec3(0.,(ly?.5:.25)*s,0.))*L*t+fn*.0003+vec3(0.,s*(up?.0034:.0012)*(1.+.8*uFX[13].y)*t*t*cs,0.);}}${NF1}
+${NF0} else if(fid==1||fid==2||fid==${FID.mouth}||fid==${FID.teeth}){float w;
   if(fid<3&&fIct)w=0.;else if(fid<3){float ax=abs(h.x);float front=smoothstep(.04,.06,h.z);
    float s=.03*clamp((ax-${f(FC.MW)})/.02,0.,1.)+1e-6;float ym=${f(FC.MY)}-${f(FC.MC)}*(1.-cos(${f(FC.MK)}*h.x));
    float tt=smoothstep(.55,1.,ax/${f(FC.MW)})*(1.-smoothstep(${f(FC.MW)},${f(FC.MW + 0.012)},ax));
@@ -599,7 +601,7 @@ if(fHead){int fid=int(aId+.5);vec3 fq=position-HO;vec3 h=vec3(dot(fq,HX),dot(fq,
    h.y+=min(op,1.)*${f(TONGUE_LIP.lift)}*smoothstep(${f(TONGUE_LIP.z0)},${f(TONGUE_LIP.z1)},h.z);
    w=1.-max(uFT.x,0.)*.85*smoothstep(.35,1.,tv);}
   float a=fIct?0.:uFA.x*${f(FC.JAW)}*w;float ca=cos(a),sa=sin(a);vec2 q=h.yz-FJ.yz;h.yz=FJ.yz+vec2(q.x*ca-q.y*sa,q.x*sa+q.y*ca);
-  fn.yz=vec2(fn.y*ca-fn.z*sa,fn.y*sa+fn.z*ca);}
+  fn.yz=vec2(fn.y*ca-fn.z*sa,fn.y*sa+fn.z*ca);}${NF1}
  if(uFX[2]!=vec4(0.)){vec3 E0=vec3(fsx*FE.x,FE.yz);vec3 E1=E0+vec3(fsx*.003*uFX[2].y,.003*uFX[2].z,0.);float es=1.+${f(EYE_SCALE)}*uFX[2].x;float ea=fsx*.18*uFX[2].w;float ce=cos(ea),se=sin(ea);
   if(fid==${FID.eye}||fid==${FID.lid}||fid==16){vec3 q=h-E0;h=E1+es*vec3(q.x*ce-q.y*se,q.x*se+q.y*ce,q.z);fn=vec3(fn.x*ce-fn.y*se,fn.x*se+fn.y*ce,fn.z);}
   else{vec3 q=fH-E0;float ew=(1.-smoothstep(.016,.034,length(q)))*smoothstep(.035,.045,fH.z);h+=ew*(E1+es*vec3(q.x*ce-q.y*se,q.x*se+q.y*ce,q.z)-fH);}}

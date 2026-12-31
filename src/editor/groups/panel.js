@@ -20,7 +20,8 @@
  *              deer, sheep, wolves, fish, apes)
  *   Formation  (a foldable group) a line, a wedge, a column, a circle, a loose herd, a flock cloud; spacing; facing
  *   Behaviour  its mode and its settings: squad tactics (the squad's tree, ai/squadSkills.js), a patrol
- *              route (points with waits, posts), a crew's vehicle, flocking (separation, alignment,
+ *              route (points with waits, posts), a crew's vehicle, an animal to ride (FEAT-480: an elephant with its
+ *              howdah, its seats given to the members), flocking (separation, alignment,
  *              cohesion, wander), grazing (moving on), following the leader, fleeing (at, to), the threat
  *   Home area  (a foldable group) a radius, or a polygon (its corners), or a place in the world
  *   Place      into the scene (Edit world) as one object; the library exported and imported as JSON
@@ -62,6 +63,10 @@ import { mountFlowEditor } from './flowEditor.js';
 import { flowOf } from '../../ai/groupFlow.js';
 import { ARENA_KINDS, addObstacle, moveObstacle, removeObstacle } from '../../ai/groupArena.js';
 import { CUE_EVENTS } from '../../ai/groups.js';
+// (a member's own animal, on a leash or free: FEAT-481)
+import { LINK_LABELS, memberCompanion, setMemberCompanion, sameCompanion } from '../../ai/animalLink.js';
+import { normalizeAgent } from '../../ai/agents.js';
+import { RIDE_ANIMALS, normalizeRide, rideSeatList, seatAssignment } from '../../ai/groupRide.js';
 
 /** Every section the bar may show (the rules' sections pick them, in this order). */
 const SECTION_DEFS = [
@@ -183,7 +188,7 @@ export function mountGroupsPanel(root, o = {}) {
   function addMember(m, at = null) {
     if (!G || !(m?.agent || m?.species)) return -1;
     snap();
-    const same = (q) => (m.agent ? q.agent === m.agent && !q.agentDef : q.species === m.species);
+    const same = (q) => (m.agent ? q.agent === m.agent && !q.agentDef && sameCompanion(q, m) : q.species === m.species);
     let j = memberList(G, agents()).length;
     if (at) {
       // (the slots with one more: the nearest to where it landed)
@@ -257,7 +262,7 @@ export function mountGroupsPanel(root, o = {}) {
     }
     const i = at[a], j = at[b];
     if (i == null || j == null) return false;
-    const same = (p, q) => (p.agent ? p.agent === q.agent && !p.agentDef && !q.agentDef : p.species === q.species);
+    const same = (p, q) => (p.agent ? p.agent === q.agent && !p.agentDef && !q.agentDef && sameCompanion(p, q) : p.species === q.species);
     if (same(one[i], one[j])) return false;
     snap();
     [one[i], one[j]] = [one[j], one[i]];
@@ -281,11 +286,53 @@ export function mountGroupsPanel(root, o = {}) {
         { label: '★ Make the leader', disabled: j === 0, title: 'It changes places with the leader (the first: the others follow him)', action: () => swapMembers(j, 0) },
         { label: '↑ A place forward', disabled: j === 0, action: () => swapMembers(j, j - 1) },
         { label: '↓ A place back', disabled: j >= n - 1, action: () => swapMembers(j, j + 1) },
+        ...animalItems(j),
         '-',
         { label: '↶ Undo', key: 'Ctrl+Z', disabled: !U.length, action: () => back(U, R) },
         { label: 'Take out', key: 'Del', danger: true, action: () => removeMember(j) },
       ],
     });
+  }
+  /** The entry of member j (its number in the formation), or null. */
+  function entryOf(j) {
+    let c = 0;
+    for (const q of G?.members ?? []) {
+      const ok = (q.agent && (q.agentDef || agents().some((x) => x.name === q.agent))) || q.species || q.object;
+      if (!ok) continue;
+      if (j < c + q.count) return q;
+      c += q.count;
+    }
+    return null;
+  }
+  /**
+   * A man's animal in his member menu (FEAT-481, ai/animalLink.js): on a leash or running free (his agent's animal, else a
+   * dog), at heel, none, or his agent's own again. One undo step.
+   */
+  function animalItems(j) {
+    const q = entryOf(j);
+    const A = q?.agent ? (q.agentDef ?? agents().find((a) => a.name === q.agent)) : null;
+    if (!A || normalizeAgent(A).kind !== 'human') return [];
+    const own = memberCompanion(q);
+    const cur = own === undefined ? normalizeAgent(A).companion ?? null : own;
+    const link = cur ? cur.link ?? 'heel' : null;
+    const set = (c) => {
+      const M = setMemberCompanion(G, j, c, agents());
+      if (!M) return;
+      snap();
+      G.members = M;
+      touch();
+      draw();
+    };
+    const as = (l) => ({ pick: cur?.pick ?? 'dog:labrador', side: cur?.side ?? 'left', ...(l !== 'heel' ? { link: l } : {}) });
+    const tick = (on) => (on ? '✓ ' : '');
+    return [
+      '-',
+      { label: `${tick(link === 'leash')}🦮 Animal: ${LINK_LABELS.leash.toLowerCase()}`, title: `${cur ? 'His animal' : 'A dog'} on a lead from his hand (its length: src/files/rules/animalLink.json leash)`, action: () => set(as('leash')) },
+      { label: `${tick(link === 'free')}🐕 Animal: ${LINK_LABELS.free.toLowerCase()}`, title: `${cur ? 'His animal' : 'A dog'} running about him, within the rules' radius (animalLink.json free)`, action: () => set(as('free')) },
+      { label: `${tick(link === 'heel')}Animal: ${LINK_LABELS.heel.toLowerCase()}`, disabled: !cur, action: () => set(as('heel')) },
+      { label: `${tick(cur == null)}No animal`, action: () => set(null) },
+      { label: 'His agent’s own animal', disabled: own === undefined, title: 'As his agent has it in the Rig', action: () => set(undefined) },
+    ];
   }
   /** The context menus' Add members item (WP-GROUPSUX): the picker opened under the members' list. */
   const addItem = () => ({ label: '＋ Add members…', disabled: !G, title: 'The picker of the library’s agents and the species, under the members’ list (drag a tile onto the list or the stage, or click it)', action: () => openPicker() });
@@ -328,7 +375,7 @@ export function mountGroupsPanel(root, o = {}) {
     for (const q of M) {
       const p = out.at(-1);
       const lim = q.agent ? 24 : 200;
-      if (p && !p.agentDef && !q.agentDef && ((q.agent && p.agent === q.agent) || (q.species && p.species === q.species)) && p.count + q.count <= lim) p.count += q.count;
+      if (p && !p.agentDef && !q.agentDef && ((q.agent && p.agent === q.agent) || (q.species && p.species === q.species)) && sameCompanion(p, q) && p.count + q.count <= lim) p.count += q.count;
       else out.push({ ...q });
     }
     return out;
@@ -440,12 +487,15 @@ export function mountGroupsPanel(root, o = {}) {
       if (m.agent && !A) return;
       const name = m.agent ? m.agent : m.object ? `📦 ${m.label ?? m.object}` : GROUP_SPECIES[m.species]?.label.replace(/ \(.*/, '') ?? m.species;
       const kids = [];
+      // (its own animal: on a leash, free, at heel; FEAT-481)
+      const own = memberCompanion(m);
+      const mark = own ? (own.link === 'free' ? ' · 🐕 free' : own.link === 'leash' ? ' · 🦮 on a leash' : ' · 🐕') : '';
       for (let c = 0; c < m.count; c++, k++) {
         const j = k;
         kids.push({
           id: `m:${j}`,
           icon: j === 0 ? '★' : String(j + 1),
-          label: name,
+          label: name + mark,
           labelCls: j === 0 ? 'leader' : '',
           labelData: { member: j },
           title: `${j === 0 ? 'The leader (the others follow him). ' : ''}Drag it out of the list, or Delete: taken out`,
@@ -686,6 +736,44 @@ export function mountGroupsPanel(root, o = {}) {
     to.append(mk('p', 'hint', 'Fired in the preview and in Play when the moment comes (alarm, calm, halt, moving on).'));
   }
 
+  /**
+   * The animal the group rides as its vehicle (FEAT-480, WP-ANIMALRIDE: ai/groupRide.js): none, an elephant with its howdah,
+   * saddled horses; how many; each seat's man (in order: the first the driver, the mahout; or one picked per seat).
+   */
+  function drawRide(to) {
+    const B = G.behaviour;
+    const R = B.ride ?? null;
+    to.append(mk('div', 'lab', 'Ridden animal (a vehicle of an animal: its seats for the members)'));
+    to.append(field('Animal', select([['none', 'None (on foot)'], ...Object.entries(RIDE_ANIMALS).map(([k, A]) => [k, A.label])], R?.animal ?? 'none', (v) => {
+      if (v === 'none') delete B.ride;
+      else B.ride = normalizeRide({ animal: v, count: R?.count ?? 1 });
+      touch();
+      draw();
+    }, 'grpRide')));
+    if (!R) return;
+    to.append(field('How many', num(R.count, 1, RIDE_ANIMALS[R.animal].most, 1, (v) => ((B.ride = normalizeRide({ ...R, count: v })), touch(), draw()), 'grpRideCount')));
+    const men = memberList(G, agents()).filter((m) => m.as === 'man');
+    const list = rideSeatList(R);
+    const { seated } = seatAssignment(R, men.length);
+    const on = list.map((q) => seated.find((s) => s.animal === q.animal && s.seat === q.seat)?.man ?? null);
+    to.append(mk('div', 'sub', `Seats: ${seated.length} of ${list.length} taken${men.length > seated.length ? `, ${men.length - seated.length} on foot` : ''}`));
+    list.forEach((q, i) => {
+      const opts = [['', '— empty —'], ...men.map((m, k) => [String(k), `${k + 1}. ${m.agent?.name ?? 'man'}`])];
+      const sel = select(opts, on[i] == null ? '' : String(on[i]), (v) => {
+        const seats = on.slice();
+        const k = v === '' ? null : +v;
+        // (a man picked for this seat leaves the one he had)
+        if (k != null) seats.forEach((x, j) => x === k && (seats[j] = null));
+        seats[i] = k;
+        B.ride = normalizeRide({ ...R, seats });
+        touch();
+        draw();
+      }, `grpRideSeat-${i}`);
+      to.append(field(q.label, sel));
+    });
+    if (R.seats) to.append(btn('In order', () => ((B.ride = normalizeRide({ animal: R.animal, count: R.count })), touch(), draw()), 'The members on the seats in their order (the first the driver)', '', 'grpRideOrder'));
+    to.append(mk('p', 'hint', 'They ride it along the group’s route in its formation; the rest walk with it. Placed in a scene, it stands a few metres behind the group, its riders on it.'));
+  }
   function drawBehaviour(to) {
     const B = G.behaviour;
     to.append(field('Behaviour', select(Object.entries(BEHAVIOURS), B.mode, (v) => ((B.mode = v), B.layers = layersForMode(v, B), Object.assign(B, normalizeGroup(G).behaviour), touch(), draw()), 'grpMode')));
@@ -735,6 +823,7 @@ export function mountGroupsPanel(root, o = {}) {
       to.append(slider('Threat Z (m)', B.threat[1], -60, 60, 0.5, (v) => ((B.threat[1] = v), touch())));
     }
     if (B.mode === 'crew') to.append(field('Vehicle', select(Object.keys(SQUAD_VEHICLES).map((k) => [k, k]), B.vehicle, (v) => ((B.vehicle = v), touch()), 'grpVehicle')));
+    if (GROUP_KINDS[G.kind].cat === 'units' && B.mode !== 'drill' && !B.vessel) drawRide(to);
     if (B.mode === 'patrol') {
       to.append(mk('div', 'lab', 'Route (m from the group; a post: they wait and look round)'));
       to.append(field('Order', select([['loop', 'loop'], ['back and forth', 'back and forth'], ['one way', 'one way']], B.order, (v) => ((B.order = v), touch()))));

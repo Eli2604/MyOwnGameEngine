@@ -244,6 +244,49 @@ three makes at a draw (a material already drawn whose lights, fog or environment
 program inside the draw and waits for it) is still compiled when drawn; the scene keeps its light counts fixed
 (render/lightRig.js) so this should be rare.
 
+### The figure's far program (WP-OPCOMPILE)
+
+The lead's probe (ANGLE/D3D11 on a Radeon 780M, a cold cache, `?scenario=pasture&quality=high&shaderStats=1`, round 490):
+`operator` 132 s, `operator:far` 161 s, the kit 13.6 s, the stand-in 2.4 s; the page unresponsive ~80 s and the GPU
+reset. FXC inlines every call, so the size main() comes to with every function written out at each call
+(test/helpers/programStats.mjs `inlined`) is the measure; the four programs' times went as about its square.
+
+- **The far head's program is its own text.** makeOperatorFarHeadMaterial (operator/shader.js) sets `defines.OP_FAR`
+  (its key `operator-far-v2`; one program for every figure's far head, each one's bake a uniform as before). Whatever
+  the far rung does not draw is written inside `#ifndef OP_FAR` (render/shaderPatch.js `notFar`, `farElse`):
+  the camouflage, the kit's and the garments' surfaces, the cloth, the lids, the teeth, the hands, the arms' veins,
+  the body hair, the body's look, the briefs, the glass's beads (none of them on the far head: ids 1, 19, 21, 23); what
+  its rung has off (uSkM.z 1: the pores, the freckles, the lip texture, the pimples, warts and face scars, the wrinkles,
+  the tears and the sweat); and detail under a pixel there (the bones' relief, veins and tendons, the wet skin's beads
+  and rivulets, the iris's refraction, fibres and crypts); in the vertex stage the garments' thickness, the sculpted
+  head's fields, the neck's and the mouth's and the lids' moves (identity on the ICT head) and the muscles' bulge.
+  The far text is then written out on its side (`resolveFar`: the driver never sees the close paths) and its noise
+  octaves at or over `far.fadeFreq` (150 a metre, src/files/rules/shaderCompile.json) written as their mean
+  (`fadeFar`: aF fades them to it from ~4 m, the far rung's nearest). Its hair (id 19) keeps its own branch alone.
+- **The close program's noises one call a slot.** The surface's per-part chain (operator/shader.js `SURF_IDS`), the
+  cloths (garment.js `cloth`) and the folds by region (`garment`) each called the value noise in every branch, each
+  call a copy; now each slot is one call with its frequency picked by the part (the same values: the same lattice
+  points, the same frequencies). The close program is still the body's and the ICT head's, for the close and near rungs.
+- **A figure's program is never let through still compiling.** render/asyncCompile.js let a program still compiling
+  after 120 s through to be drawn (three then waited for it on the page's thread: the ~80 s freeze); that is now
+  `load.forceMs` and never for a material with its own stand-in (`userData.standIn`, the figures'), which keeps
+  drawing its stand-in however long the driver takes.
+
+| Pasture's lights (sun shadowed, sky) | before | after |
+|---|---|---|
+| close fragment, inlined | 127 036 | 115 821 |
+| far fragment, inlined | 127 472 | 54 421 |
+| close / far vertex, inlined | 49 631 / 49 631 | 49 632 / 10 442 |
+| studio's lights (test/figureCompile.test.js), close inlined | 161 931 | 150 716 |
+
+test/opCompile.test.js holds it (`far.maxInlined`, `maxInlinedShare`, `closeMaxInlined`, `maxVertexInlinedShare`,
+`closeOnly` none reached in the far program, no more programs, the stand-in kept past `forceMs`). **Expected** (the
+lead's check, the same URL from a cold cache): `operator:far` a fraction of its 161 s, `operator` somewhat under its 132 s
+(about the square of 116/127), no long freeze and no GPU reset while they compile, the figures their stand-ins meanwhile.
+**Left**: the close and near rungs share one program (a near program without the close-only paths would be one more
+program per figure kind), and each directional light, the point lights' loop and the spot lights' loop each have their
+own RE_Direct copy ([known limitations](../known-limitations.md#age-and-skin-feat-455)).
+
 ## Shaders compiled once (WP-SHADERCACHE)
 
 The user (2026-12-30): every open of `localhost:5174` compiles many shaders. **A page cannot keep a compiled program**:
@@ -1118,6 +1161,17 @@ file draws nothing and does not hold the scene. A posed figure with pivots (the 
   lights and status lights switched, the beacon's blink, the rotor, the panels lost) and draws the cables along their
   paths; the turbine, the panels and rack, the drones and the mast were files already (FEAT-200). test/placeParts4.test.js
   holds both drawings to the old ones object by object;
+- the trees' close-up kit (render/treeDetail.js; FEAT-491, WP-PLACEPARTS7): the fixed shapes the close rung instances
+  over every tree in reach (a shelf bracket, a birch's hoof, a conifer's conk, a climber's stem piece, an ivy leaf, a
+  moss cushion, a lichen rosette, a ball of mistletoe, a resin drop, a wasp's nest) are one kit,
+  `nature/parts/trees/kit`, a piece a shape about its own origin at its unit size with its painted vertex colours
+  (render/treeDetail.js `TREE_KIT`, `TREE_KIT_SHAPES`: each shape's pool, the stem's uv), read when the module loads
+  (`drawsShapesFrom`); made by `tools/authoring/makeTreeParts.mjs` from render/treeDetail.js at its REV (`--check`).
+  The renderer keeps where each one grows (sim/treeDetail.js `treeGrowth`, by the tree's seed: its trunk line, limbs
+  and ground), how many the season and the tier give, the fade-in, the moss's cover and dryness, the charring and a
+  felled tree's fall (the trees stay procedural: the user's decision); the roots are the tree's own bark
+  (render/trees.js) and the honey fungus the mushrooms' file. test/placeParts7.test.js holds the drawing of a wood to
+  the old one object by object, every season;
 - the docks (render/docks.js; FEAT-491 stage 7, WP-PLACEPARTS5): the quay's walls, weed, coping and flagged apron,
   the bollards, fenders, boat steps and lanterns, the sheers and the crane, the slip's ways, keel blocks and
   scaffolding, the sawpit, the timber stacks, the steam box and boiler, the pitch pots, the rope walk and the workshop
@@ -1132,7 +1186,28 @@ file draws nothing and does not hold the scene. A posed figure with pivots (the 
   they follow the yard: the hull on the stocks (render/docks.js `slipHull`, framed and planked a frame or a strake at a
   time by render/shipyardDrawing.js) and a stage slung where her shot holes are (another size than its file's); the
   yard's other pieces (the brow's shapes, spar, cart, sheers, stage, hawser, launch) were files already (FEAT-200).
-  test/placeParts5.test.js holds the drawing to the old one object by object and part by part.
+  test/placeParts5.test.js holds the drawing to the old one object by object and part by part;
+- the frigate's hull (render/frigateHull.js; FEAT-491 stage 6a, WP-PLACEPARTS6): the shell (the lower hull's skin, the
+  strakes, wales and paint, the ports lined), the stern and its galleries, the bow, the decks, the fittings, the gun
+  deck's furniture, the booms, the keel and the stem are `ships/parts/frigate/hull` (what every seed draws alike, a
+  piece a material; its entry's drawing the parts list in order, an instance's matrix, where the lion and the launch
+  are laid: their own files), `ships/parts/frigate/kit` (the shapes it repeats) and `ships/parts/frigate/hull-<key>`
+  a seed (its carvings and the tints; render/frigateHull.js `frigateHullId`; render/placeParts.js `hull`). Made by
+  `tools/authoring/makeFrigateParts.mjs` from render/frigateHull.js at its REV (`--check`). Drawn through
+  render/villageDrawing.js as before; read when a frigate is drawn (render/frigate.js `frigateParts`, `fitParts`;
+  render/props.js `filesReady`). Kept in code: her shape as numbers (`hullPoint`, `lowerHullGrid`, the wet band),
+  what follows the sim (motion, damage, fire, guns, rig, sails, crew). test/placeParts6.test.js holds the hull to the
+  old one part by part and object by object, for every seed the scenes place;
+- the frigate's rig (render/frigate.js; FEAT-491 stage 6b, WP-PLACEPARTS8): her masts, tops, crosstrees, caps,
+  bowsprit and jib boom are `ships/parts/frigate/rig` (a piece a material, a stump a mast; its entry's drawing the
+  parts list in order, each part's mast and whether its tint takes her seed's jitter), the yards' spar, the block, the
+  deadeye, the launch's oar and the holes on her side `ships/parts/frigate/rig-kit` (render/frigateHull.js
+  `frigateRigFiles`, `rigKitShape`; render/placeParts.js `FRIGATE_RIG`, `FRIGATE_RIG_KIT`). Made by
+  `tools/authoring/makeFrigateRig.mjs` from render/frigate.js, frigateSail.js and frigateDamage.js at its REV
+  (`--check`); asked for as render/frigate.js loads in a page, with her fittings (built bare and fitted with them,
+  `fitRig`, if not in). Kept in code: the sails' cloth, the lines, the flags, the spars' places, the crew, the holes'
+  places, fire and THREE's primitives sized by a number. test/placeParts8.test.js holds her drawing to the old one
+  object by object and part by part, for every seed the scenes place and with a mast lost.
 
 **Left in code**, sized at run time or drawing aids: the window frames (the voxel's size), the route's bridge decks
 and the signs' lettering, the crew's staves, the guard's muzzle flash, the police cars' beacons and bands, the
