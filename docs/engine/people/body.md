@@ -697,6 +697,51 @@ its tables against `reliefAt`, the program's size and samplers); test/sculptFigu
 
 **Left:** the browser checks (the lead's shot, FPS and the compile time in Edge).
 
+## How the body bends at its joints (FEAT-477)
+
+Linear skinning (three's own: a vertex's bones' matrices summed by its weights) loses volume where those bones turn
+apart: a forearm twisted half a turn collapses to a line at the wrist (the candy wrapper), a bent elbow or knee pinches
+thin. The human figure's close and near rungs are skinned with dual quaternions instead (operator/dqSkin.js, written
+from Kavan et al., "Geometric skinning with approximate dual quaternion blending", 2008).
+
+- **The blend.** Each bone's matrix is split into its turn (its columns orthonormalised) and the stretch left over;
+  the turns and shifts are blended as unit dual quaternions, each flipped to the first influence's side first (q and
+  -q are the same turn: summed they would cancel), and normalised: a blend of rigid moves stays rigid, the limb keeps
+  its radius. The stretch is blended linearly before it (exact for one bone whatever its scale, plain dual
+  quaternions where nothing is scaled; the figure's bones are not scaled today). Normals and tangents are turned by
+  the blended turn.
+- **Mixed with linear.** Pure dual quaternions round a bent joint out a little; each vertex is drawn as the two mixed:
+  `blend` 0.8, a joint's own share where its corrective reaches (the wrist 1: all twist).
+- **Correctives.** For the shoulders, elbows, wrists, hips and knees, each frame: the joint's bend (the child bone's
+  rest direction turned by its turn relative to its parent) and the way it bends. A vertex weighted to both bones of
+  a joint (4 × w_child × w_parent, 1 at an even blend) moves along its rest normal before skinning, by how far the
+  joint is bent of its `full`: in on the crease side (`inner`, so the two sides meet instead of passing through each
+  other), out on the far side (`outer`: the elbow's point, the kneecap). Nothing baked: it reads the vertex's weights.
+- **Twist.** The rig has no twist bones; the forearm's and the thigh's twist is the dual-quaternion blend alone (the
+  wrist keeps its radius; the twist is not spread along the forearm).
+- **Where the numbers live.** In the skeleton's bone texture after the bones (made with room by `dqRoom`, written by
+  `writeSkinState` each time the skeleton updates): the switch, the blend, a bone→joint table and two texels a joint.
+  `dqSkeleton(skel, on)` makes a skeleton carry it: his own (operator/rig.js) and the close rung's skeleton with the
+  digit bones (operator/figureDetail.js: his hands and feet at the wrist and ankle; the digits' own joints linear).
+  So every program skinned to his skeleton reads the same (his body, his ICT head, his garments and cloth, his body
+  hair, his shadow's depth materials, the velocity pass through its previous bones: render/velocity.js `dq_pre`,
+  `dq_post`) and so does every CPU skinning of his (`skinPoint`, `skinVertexAt`: his cloth's anchors and live
+  garments; three's `getVertexPosition` for every skinned mesh whose skeleton carries the state: hair roots, kit
+  fitting, the brushes; `skinMatrix` for a hit undone to the bind pose, operator/traceFig.js, the corrective's few mm
+  left out). A skeleton without the state is skinned linearly, to the bit.
+- **The switch.** `rungAllows(rung).dq` (render/people.js): the close and near rungs where the tier's
+  `figureLadder.dq` (render/quality.js: ultra, high and medium 1; low and lowest 0); the far rung's meshes and the
+  instanced crowd keep linear skinning; drawn by a WebGPU renderer, linear too (`skinGpu`, from the renderer in his
+  body's onBeforeRender: the TSL path's skinning is three's). One program for both: the header's switch, not a variant.
+- **The numbers:** src/files/rules/skinning.json (`blend`, each kind of joint's `blend`, `full`, `inner`, `outer`; the
+  `figure` table: each joint's kind, parent bone, child bone and the bone at the child's end).
+- **Cost:** per vertex about 4 bone texel fetches more for the table, a header fetch, and per influence a
+  Gram-Schmidt, a matrix-to-quaternion and a 3×3 product (~150 ALU each, ~600-700 a vertex with the corrective), off
+  behind one branch when the switch is off; nothing per pixel. On the CPU a skeleton's 10 joints and 22 bones' turns
+  once a frame; a cloth vertex ~3× linear's work.
+- **Left:** the WebGPU path (render/tslFigure.js, tslBody.js: three's TSL skinning node, still linear); twist bones;
+  the stand-in while his program compiles (linear); shadows of the garments and hair cards (three's depth, linear).
+
 ## Fat and muscle that jiggle
 
 What is soft on a body swings against its bones (operator/rig.js `jiggleStep`, sim/softBodies.js `jiggle`).

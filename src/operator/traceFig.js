@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { patchShader, glslVec } from '../render/shaderPatch.js';
 import { TR_CHART, TraceMap, TR_REGIONS, normalizeCoverage, THROWS, FLUIDS } from '../sim/traceMap.js';
 import { ownZoneNames } from './hairZones.js';
+import { skinMatrix } from './dqSkin.js';
 
 /**
  * A figure's trace map (sim/traceMap.js, FEAT-197 / PLAN3 GT) on his materials: one small RGBA8
@@ -198,23 +199,19 @@ export function detachTraces(fig) {
   return T.map;
 }
 
-const _m = new THREE.Matrix4(), _b = new THREE.Matrix4(), _v = new THREE.Vector3();
+const _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _hi = [0, 0, 0, 0], _hw = [0, 0, 0, 0];
 /**
  * A world point on his skinned mesh (a ray's hit: { point, face }) and a world direction, in his bind
- * pose: the skinning at the hit's first vertex undone (its bones blended by its weights).
+ * pose: the skinning at the hit's first vertex undone (its bones blended by its weights, as his programs blend them:
+ * operator/dqSkin.js skinMatrix; the joints' correctives, a few mm, left out).
  */
 export function bindOfHit(mesh, hit, dir) {
   const g = mesh.geometry, i = hit.face?.a ?? 0;
   const si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
   const bm = mesh.skeleton?.boneMatrices;
-  _m.set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
   if (bm && si) {
-    for (let k = 0; k < 4; k++) {
-      const w = sw.getComponent(i, k);
-      if (w <= 0) continue;
-      _b.fromArray(bm, si.getComponent(i, k) * 16);
-      for (let e = 0; e < 16; e++) _m.elements[e] += _b.elements[e] * w;
-    }
+    for (let k = 0; k < 4; k++) (_hi[k] = si.getComponent(i, k)), (_hw[k] = sw.getComponent(i, k));
+    _m.fromArray(Array.from(skinMatrix(bm, _hi, _hw)));
     _m.premultiply(mesh.bindMatrixInverse).multiply(mesh.bindMatrix);
   } else _m.identity();
   _m.premultiply(mesh.matrixWorld);

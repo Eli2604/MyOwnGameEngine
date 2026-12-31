@@ -1,0 +1,23 @@
+{
+  "about": "The human figure's skinning (operator/dqSkin.js, FEAT-477 WP-SKINNING). blend: the share of dual-quaternion skinning over linear where no joint's own is (0 linear, 1 dual quaternion). Each joint: blend its own share where its corrective reaches; full the bend (rad) at which its corrective is whole; inner and outer how far (m, along the rest normal, + outward) the skin on the side it bends to (the crease) and the side away (the elbow's point, the kneecap) moves at full bend. The close and near rungs on medium and up (quality.js figureLadder.dq); far figures and the crowd keep linear skinning.",
+  "blend": 0.8,
+  "joints": {
+    "shoulder": { "blend": 0.75, "full": 1.6, "inner": -0.006, "outer": 0.004 },
+    "elbow": { "blend": 0.8, "full": 2.0, "inner": -0.008, "outer": 0.006 },
+    "wrist": { "blend": 1.0, "full": 1.2, "inner": -0.003, "outer": 0.002 },
+    "hip": { "blend": 0.75, "full": 1.8, "inner": -0.008, "outer": 0.004 },
+    "knee": { "blend": 0.8, "full": 2.2, "inner": -0.009, "outer": 0.007 }
+  },
+  "figure": {
+    "shoulderR": ["shoulder", "chest", "upperArmR", "foreArmR"],
+    "elbowR": ["elbow", "upperArmR", "foreArmR", "handR"],
+    "wristR": ["wrist", "foreArmR", "handR", null],
+    "shoulderL": ["shoulder", "chest", "upperArmL", "foreArmL"],
+    "elbowL": ["elbow", "upperArmL", "foreArmL", "handL"],
+    "wristL": ["wrist", "foreArmL", "handL", null],
+    "hipR": ["hip", "hips", "thighR", "shinR"],
+    "kneeR": ["knee", "thighR", "shinR", "footR"],
+    "hipL": ["hip", "hips", "thighL", "shinL"],
+    "kneeL": ["knee", "thighL", "shinL", "footL"]
+  }
+}

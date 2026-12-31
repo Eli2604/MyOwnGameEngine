@@ -20,6 +20,7 @@ import { MAKEUP_UNIFORM, makeupUniformValue } from './faceMakeup.js';
 import { GARMENT_UNIFORMS, TEETH_UNIFORMS, TEAR_UNIFORM, SWEAT_UNIFORM, HEAD_SHAPE_UNIFORM, GARMENT_VERT_DECL, GARMENT_VERT, GARMENT_VERT_NORMAL, GARMENT_FRAG_DECL, GARMENT_FRAG_FN, GARMENT_FRAG } from './garment.js';
 import { SKIN_UNIFORMS, skinUniformValues, SKIN_FRAG_DECL, SKIN_FRAG_FN, SKIN_VIEW, SKIN_AFTER } from './skinShader.js';
 import { patchShader } from '../render/shaderPatch.js';
+import { dqSkinMaterial } from './dqSkin.js';
 import { defaultChartTexture } from './bodyHairMaskFig.js';
 import { JIG_UNIFORM, jiggleUniformValue, JIGGLE_VERT_DECL, JIGGLE_VERT, MUS_UNIFORM, musUniformValue, PRESS_UNIFORM, pressUniformValue } from './jiggleShader.js';
 import { a6Uniforms, A6_UNIFORM_NAMES, A6_VERT_DECL, A6_VERT, A6_CURV0, A6_FRAG_DECL, A6_FRAG_FN, A6_MASK, patchOperatorA6, splice } from './skinA6.js';
@@ -98,6 +99,8 @@ export function makeOperatorMaterial() {
   // (its program's name in ?shaderStats=1 and the background compile's slowest list: render/shaderStats.js, WP-SHADERCOST)
   m.name = 'operator';
   patchShader(m, 'shader:39', (sh) => operatorShader(sh, U));
+  // (FEAT-477: skinned keeping its volume where his skeleton says so: operator/dqSkin.js)
+  dqSkinMaterial(m);
   m.customProgramCacheKey = () => 'operator-v31';
   m.userData.uHit = U.hit;
   m.userData.uCloth = U.cloth;
@@ -140,6 +143,7 @@ export function makeOperatorHeadMaterial(base) {
   // (his own material's kind: not one more hand-made lit material, test/materials.test.js)
   const m = new base.constructor({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
   patchShader(m, 'shader:39', (sh) => operatorShader(sh, U));
+  dqSkinMaterial(m);
   m.customProgramCacheKey = () => 'operator-v31';
   Object.assign(m.userData, base.userData, { U, uFX: U.uFX, uWrk: U.uWrk, head: true });
   m.userData.standIn = makeOperatorLite(U);

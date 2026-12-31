@@ -148,6 +148,7 @@ import { hingeIK, limitEnd, jointLimits } from './jointLimits.js';
 import { clipObjectOf, clipLength, travelAt, handTargets } from '../sim/clipObjects.js';
 import { phonePlaceAt, PHONE_RULES, PHONE_CLIPS, PHONE_LOOPS } from '../sim/phoneCalls.js';
 import { phoneStep } from './phoneHold.js';
+import { dqSkeleton, dqDepthMaterials } from './dqSkin.js';
 // (FEAT-467: the stretcher's carry and the fire hose, their numbers: src/files/rules/rescueGear.json)
 import { RESCUE } from '../sim/rescueGear.js';
 
@@ -6733,6 +6734,12 @@ export class OperatorFigure {
     g.add(bones.root);
     g.updateMatrixWorld(true);
     const skel = (this.skel = new THREE.Skeleton(BONES.map((b) => bones[b[0]])));
+    // (FEAT-477 WP-SKINNING: his skinning keeps its volume at the close and near rungs (operator/dqSkin.js): the switch,
+    // the blend and his joints' bends written after his bones in the bone texture each time it is updated, so every
+    // program and CPU skinning of his reads the same; rungAllows.dq the switch, linear till his rung is known and on the
+    // WebGPU path (its TSL skinning is three's linear one: skinGpu, from the renderer that draws him))
+    this.skinOn = () => !this.skinGpu && this.rung <= RUNG.NEAR && !!this.rungAllows?.dq;
+    dqSkeleton(skel, this.skinOn);
     const opMat = (this.mat = makeOperatorMaterial());
     // (WP-SHADERCOST: his kit (rifle, magazine, carbine, helmet, pack) its own small program, not a second copy of his whole one: shader.js makeOperatorKitMaterial)
     const kitMat = (this.kitMat = makeOperatorKitMaterial(opMat));
@@ -6751,12 +6758,16 @@ export class OperatorFigure {
       if (i === 2) m.visible = false;
       person.add(m);
       m.bind(skel, BIND_I);
+      // (his shadow skinned as he is drawn: operator/dqSkin.js)
+      m.customDepthMaterial = dqDepthMaterials().depth;
+      m.customDistanceMaterial = dqDepthMaterials().distance;
     });
     // each frame, just before the body is drawn: full meshes near the camera, the low ones further off
     // (takes effect from the next frame; the shadow pass does not call it)
     this.autoDetail = true;
     // (and the kit he shows asked for, where his assets came body first: askKit)
     person.children[0].onBeforeRender = (r, s, cam) => {
+      this.skinGpu = !!r?.isWebGPURenderer;
       if (this.autoDetail) this.detailFor(cam);
       if (this.A.loadKit && this.kitAll !== this.A) this.askKit();
     };
@@ -7590,6 +7601,8 @@ export class OperatorFigure {
       m.visible = false;
       this.group.getObjectByName('person').add(m);
       m.bind(this.skel, BIND_I);
+      m.customDepthMaterial = dqDepthMaterials().depth;
+      m.customDistanceMaterial = dqDepthMaterials().distance;
       this.ictOn = false;
     } else if (this.ictMesh.geometry !== geo) this.ictMesh.geometry = geo;
   }
