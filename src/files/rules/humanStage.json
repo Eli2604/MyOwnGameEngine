@@ -1,0 +1,8 @@
+{
+  "_": "human.html's stage defaults (FEAT-492, WP-PAGESCENES; the showcase audit's C2: the lab's stage was numbers in its inline JS): drawn by the editor's one stage (render/stage.js), its studio's light the world's. background the lab's dark grey behind him; camera its lens (fov degrees, &fov=; near, far m); head where the stage's key shadow and the camera first look (m: his head standing); shadow the key's shadow box round the head (half its size, near, far, normalBias); view the orbit he is seen from at first: yaw and pitch (degrees, &yaw=, &pitch=), dist (m, &dist=) for one figure, and for &n= of them group[0] + n × group[1]. Read by human.html through src/files/pageStages.js HUMAN_STAGE.",
+  "background": "#24272b",
+  "camera": { "fov": 24, "near": 0.05, "far": 50 },
+  "head": [0, 1.6, 0],
+  "shadow": { "half": 0.8, "near": 0.05, "far": 8, "normalBias": 0.005 },
+  "view": { "yaw": 12, "pitch": 0, "dist": 0.62, "group": [0.5, 0.5] }
+}

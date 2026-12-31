@@ -1,6 +1,6 @@
 /**
  * Surveillance: security cameras, the power and the server behind them, the monitor wall, and the
- * world's reflective surfaces as the agents use them (models/surveillance.js; ai/reflect.js,
+ * world's reflective surfaces as the agents use them (library/models/cctv.json …; ai/reflect.js,
  * ai/glass.js; drawn by render/surveil.js). Plain logic, no three.js.
  *
  * Cameras (w.cctvs): a fixed one sees its cone, a pan one sweeps its arc, a dome all round under
@@ -25,7 +25,7 @@
  * lights going out of themselves sends them to the cabinet.
  *
  * Reflections: w.mirrors is what ai/perception.js bounces sight lines off: the placed mirrors
- * (models/surveillance.js mirror), both faces of every window (glass: a mirror against a dark
+ * (library/models/mirror.json), both faces of every window (glass: a mirror against a dark
  * room; its back light measured each second) and the cars' wing mirrors and paint. A guard or a
  * soldier who thinks the enemy watches him in one breaks it (a round, or a blow close by), or
  * keeps out of what it shows (wary). They also look for dangers (charges, trip wires, a laser

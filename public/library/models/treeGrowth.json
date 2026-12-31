@@ -1,0 +1,102 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "treeGrowth",
+ "label": "Tree growth (ivy, fungi, moss, ants on the tree it stands by)",
+ "about": "Put it at a tree’s foot: it says what that tree carries close up (ivy or a creeper, bracket fungi, moss, lichen, mistletoe, resin, a wasp nest, an ants’ trail, beetles). A marker with no voxels at a tree's foot (within 1.5 m): its parameters are its record, read by sim/treeDetail.js (treeGrowth). -1 leaves a thing to the tree's seed; 0 none; up to 1 as much as there can be.",
+ "shape": {
+  "kind": "records",
+  "note": "No voxels: its one record the placement's parameters (FEAT-484, WP-AUDITPORT5: from models/treeGrowth.js)."
+ },
+ "params": {
+  "ivy": {
+   "value": -1,
+   "min": -1,
+   "max": 1,
+   "step": 0.05,
+   "label": "Climber up the trunk (-1: by the tree's own seed; 0 none .. 1)"
+  },
+  "climber": {
+   "value": "auto",
+   "options": [
+    "auto",
+    "ivy",
+    "creeper"
+   ],
+   "label": "Climber (ivy: evergreen; creeper: crimson in autumn, bare in winter)"
+  },
+  "fungi": {
+   "value": -1,
+   "min": -1,
+   "max": 1,
+   "step": 0.05,
+   "label": "Bracket fungi (-1: by the tree's own seed; 0 none .. 1)"
+  },
+  "moss": {
+   "value": -1,
+   "min": -1,
+   "max": 1,
+   "step": 0.05,
+   "label": "Moss cushions (-1: by the tree's own seed; 0 none .. 1)"
+  },
+  "lichen": {
+   "value": -1,
+   "min": -1,
+   "max": 1,
+   "step": 0.05,
+   "label": "Lichen (-1: by the tree's own seed; 0 none .. 1)"
+  },
+  "mistletoe": {
+   "value": -1,
+   "min": -1,
+   "max": 1,
+   "step": 0.05,
+   "label": "Mistletoe in the crown (-1: by the tree's own seed; 0 none .. 1)"
+  },
+  "resin": {
+   "value": -1,
+   "min": -1,
+   "max": 1,
+   "step": 0.05,
+   "label": "Resin (a conifer) (-1: by the tree's own seed; 0 none .. 1)"
+  },
+  "nest": {
+   "value": -1,
+   "min": -1,
+   "max": 1,
+   "step": 0.05,
+   "label": "A wasp nest (-1: by the tree's own seed; 0 none .. 1)"
+  },
+  "ants": {
+   "value": -1,
+   "min": -1,
+   "max": 1,
+   "step": 0.05,
+   "label": "An ants’ trail up the bark (-1: by the tree's own seed; 0 none .. 1)"
+  },
+  "beetles": {
+   "value": -1,
+   "min": -1,
+   "max": 1,
+   "step": 0.05,
+   "label": "Beetles on the bark (-1: by the tree's own seed; 0 none .. 1)"
+  },
+  "dead": {
+   "value": 0,
+   "min": 0,
+   "max": 1,
+   "step": 1,
+   "label": "The tree is dying (0 | 1: fungi and beetles as on dead wood)"
+  }
+ },
+ "hooks": {
+  "emit": [
+   {
+    "into": "treeGrowth",
+    "value": {
+     "@params": true
+    }
+   }
+  ]
+ }
+}

@@ -212,7 +212,7 @@ guards in the dark.
 Try it: `?scenario=surveilPost`.
 
 - **Seeing by reflection.** When the straight sight line fails, `perceive` tries one bounce off a reflective surface in
-  the looker's field of view, within 60 m (`REFLECT_RANGE`, ai/reflect.js): placed mirrors (models/surveillance.js
+  the looker's field of view, within 60 m (`REFLECT_RANGE`, ai/reflect.js): placed mirrors (library/models/mirror.json
   `mirror`: wall, convex (a wide, small image), polished metal, still water), both faces of every window (a pane is a
   mirror against a dark room behind it, measured each second), the cars' wing mirrors and paint. How well it shows
   depends on the kind, size, angle and light; it counts for less than a direct sighting (`via`, `unsure` on the result)
@@ -236,7 +236,7 @@ The naked eye keeps ~0.4 of its range under a full moon, ~0.1 on a moonless nigh
 loss, thermals and a camera's infrared all of it. In the dark everyone hears 1.25× further.
 
 **Use:** window params or `W.glass` at run time for the glass state; mirrors are the `mirror` object
-(models/surveillance.js).
+(library/models/mirror.json).
 **Files:** `src/ai/reflect.js` (reflections), `src/ai/glass.js` (glass), `src/sim/lights.js` (light at a point),
 `src/sim/surveil.js` (`waryOfMirrors`), `src/render/surveil.js` (drawing).
 History: [PLAN3 phase CB](../../plans/history/plan3-ca-cz.md#phase-cb--senses-mirrors-glass-and-the-light),
@@ -265,7 +265,7 @@ cabinet, a server room and a guard at a monitor wall.
   (rendered to texture: 512 px at 15 Hz on ultra down to 96 px at 1 Hz on lowest; infrared grey by night, the name and
   time, VIDEO LOSS for a dead camera, black when the power is cut: sim/surveil.js `screenState`).
 
-**Files:** `src/models/surveillance.js` (cameras, cabinets, mirrors), `src/sim/surveil.js` (power, feeds, cables),
+**Files:** `public/library/models/cctv.json`, `powerCabinet.json`, `serverRack.json`, `monitorWall.json`, `mirror.json` (cameras, cabinets, mirrors: model files of shapes, FEAT-483; their kinds' names `src/files/rules/surveillance.json`), `src/sim/surveil.js` (power, feeds, cables),
 `src/ai/darken.js` (a squad blinding them), `src/render/surveil.js` (drawing).
 History: [PLAN3 phase CC](../../plans/history/plan3-ca-cz.md#phase-cc--security-cameras-and-their-power),
 [PLAN3 phase DI](../../plans/history/plan3-da-dn.md#phase-di--open-points-and-logic-bugs-after-dh)

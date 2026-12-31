@@ -1,0 +1,128 @@
+{
+ "about": "The vegetation's tables and numbers (models/vegetation.js; FEAT-490 WP-AUDITPORT4): the tree mixes (a vegetation field's 'mix: …'), the undergrowth's mixes, the forests and the crop fields (the Terrain editor's), the flowers' colours, the vegetation fields (a terrain area's and a patch's: `fields`, the editor's knobs; `shrubKinds` the shrub kinds offered before the mixes) and the scatter's numbers (`scatter`, `sowRows`: each key named by what it is bound to in the code, a list where a name holds several, in the code's order). The scatter stays an engine step: it expands a placement into objects.",
+ "mixes": {
+  "rainforest": [["kapok", 1], ["fig", 2], ["palm", 2], ["treeFern", 3]],
+  "temperate": [["oak", 3], ["maple", 2], ["birch", 2], ["plane", 1]],
+  "conifers": [["spruce", 3], ["fir", 2], ["pine", 2]],
+  "alpine": [["larch", 2], ["dwarfPine", 3], ["juniper", 2]],
+  "orchard": [["apple", 1]],
+  "needle": [["spruce", 4], ["fir", 3], ["pine", 3], ["larch", 1]],
+  "broadleaf": [["oak", 4], ["beech", 3], ["maple", 2], ["birch", 2], ["plane", 1]],
+  "jungle": [["jungleGiant", 2], ["kapok", 1], ["fig", 2], ["palm", 3], ["treeFern", 2]],
+  "bamboo": [["bamboo", 1]]
+ },
+ "shrubMixes": {
+  "needle": [["juniper", 2], ["fern", 2], ["shrub", 1]],
+  "broadleaf": [["shrub", 3], ["fern", 2]],
+  "jungle": [["fern", 4], ["banana", 3], ["treeFern", 1], ["shrub", 1]],
+  "bamboo": [["fern", 3], ["shrub", 1]]
+ },
+ "forests": {
+  "needle": {
+   "trees": "mix: needle",
+   "treeDensity": 7,
+   "treeAge": 60,
+   "ageSpread": 0.5,
+   "shrubs": 6,
+   "shrubKind": "mix: needle",
+   "deadWood": 1.5,
+   "mushrooms": 0.1,
+   "grassTufts": 0.5,
+   "flowers": 0
+  },
+  "broadleaf": {
+   "trees": "mix: broadleaf",
+   "treeDensity": 4,
+   "treeAge": 70,
+   "ageSpread": 0.6,
+   "shrubs": 8,
+   "shrubKind": "mix: broadleaf",
+   "deadWood": 2,
+   "mushrooms": 0.15,
+   "grassTufts": 1,
+   "flowers": 0.5,
+   "flowerColor": "wildflowers"
+  },
+  "jungle": {
+   "trees": "mix: jungle",
+   "treeDensity": 6,
+   "treeAge": 50,
+   "ageSpread": 0.7,
+   "shrubs": 24,
+   "shrubKind": "mix: jungle",
+   "deadWood": 1,
+   "mushrooms": 0.05,
+   "grassTufts": 0,
+   "flowers": 0.3,
+   "flowerColor": "mixed"
+  },
+  "bamboo": {
+   "trees": "mix: bamboo",
+   "treeDensity": 16,
+   "treeAge": 8,
+   "ageSpread": 0.5,
+   "shrubs": 3,
+   "shrubKind": "mix: bamboo",
+   "deadWood": 0.5,
+   "mushrooms": 0.05,
+   "grassTufts": 0,
+   "flowers": 0
+  }
+ },
+ "cropFields": {
+  "corn": {
+   "trees": "none",
+   "treeDensity": 0,
+   "shrubs": 0,
+   "deadWood": 0,
+   "mushrooms": 0,
+   "grassTufts": 0,
+   "flowers": 0,
+   "webs": 0,
+   "corn": 7.5,
+   "cornRowAngle": 0
+  }
+ },
+ "flowerColours": {
+  "red": [[0.82, 0.12, 0.1]],
+  "yellow": [[0.95, 0.82, 0.15]],
+  "white": [[0.95, 0.95, 0.92]],
+  "blue": [[0.25, 0.4, 0.9]],
+  "purple": [[0.55, 0.25, 0.75]],
+  "mixed": [[0.82, 0.12, 0.1], [0.95, 0.82, 0.15], [0.95, 0.95, 0.92], [0.25, 0.4, 0.9], [0.9, 0.45, 0.6]],
+  "alpine": [[0.3, 0.35, 0.9], [0.95, 0.95, 0.9], [0.95, 0.85, 0.2], [0.8, 0.3, 0.6]]
+ },
+ "shrubKinds": ["shrub", "juniper", "dwarfPine", "treeFern", "fern", "banana", "bamboo"],
+ "fields": {
+  "trees": { "value": "none", "label": "Trees (a kind, or a mix)" },
+  "treeDensity": { "value": 2, "min": 0, "max": 60, "step": 0.5, "label": "Trees per 100 m²" },
+  "treeAge": { "value": 40, "min": 1, "max": 300, "step": 1, "label": "Age of the trees (years)" },
+  "ageSpread": { "value": 0.5, "min": 0, "max": 1, "step": 0.05, "label": "Ages varied (0 all alike .. 1 seedlings to old)" },
+  "shrubs": { "value": 0, "min": 0, "max": 80, "step": 0.5, "label": "Shrubs per 100 m²" },
+  "shrubKind": { "value": "shrub", "label": "Shrub kind (or a forest’s undergrowth: mix)" },
+  "flowers": { "value": 0, "min": 0, "max": 40, "step": 0.5, "label": "Flowers per m²" },
+  "flowerColor": { "value": "mixed", "options": ["mixed", "red", "yellow", "white", "blue", "purple", "alpine", "wildflowers"], "label": "Flowers (a colour, or wildflowers: daisies, poppies, cornflowers… in the sun)" },
+  "mushrooms": { "value": 0, "min": 0, "max": 10, "step": 0.05, "label": "Mushrooms (clusters per m², where it is shady and damp)" },
+  "mushroomKind": { "value": "mixed", "options": ["mixed", "flyAgaric", "porcini", "chanterelle", "honey", "champignon", "bracket"], "label": "Mushrooms (a kind, or each where it grows)" },
+  "grassTufts": { "value": 0, "min": 0, "max": 30, "step": 0.25, "label": "Grass tufts per m² (tussocks, seed heads, sedge, fescue: in the open)" },
+  "deadWood": { "value": 0, "min": 0, "max": 20, "step": 0.25, "label": "Dead wood per 100 m² (fallen logs, stumps)" },
+  "webs": { "value": 0, "min": 0, "max": 20, "step": 0.25, "label": "Spider webs per 100 m² (in the trees and shrubs, seen close up)" },
+  "corn": { "value": 0, "min": 0, "max": 12, "step": 0.5, "label": "Corn (maize) stalks per m², in rows (a field: 7–9)" },
+  "cornRowAngle": { "value": 0, "min": 0, "max": 180, "step": 5, "label": "Corn rows’ way (° from north–south)" },
+  "ecology": { "value": 1, "min": 0, "max": 1, "step": 0.05, "label": "Placed by ecology (0 anywhere .. 1 only where each grows)" },
+  "stones": { "value": 0, "min": 0, "max": 30, "step": 0.25, "label": "Stones per 100 m²" },
+  "stoneSize": { "value": 0.5, "min": 0.1, "max": 3, "step": 0.05, "label": "Stone size (m)" },
+  "vegSeed": { "value": 1, "min": 1, "max": 9999, "step": 1, "label": "Seed (another scatter)" }
+ },
+ "scatter": {
+  "about": "A jittered grid a kind (one candidate a cell at its density; over max candidates its density lowered to max), each draw its own stream (vegSeed × seedMul + the stream's number); a tree's seed under seedMax, a shrub's age shrubAge[0] × a tree's + shrubAge[1], a tree's age drawn to the power ageCurve; the ground cover's candidates at most maxCover, its share of the box found by insideSamples draws, coverTries tries a candidate; a fairy ring a perArea m² (at most max), its radius; the flowers' beds at most max, their size; a corn stalk's leaves' way jittered by rowYawJitter (rad).",
+  "max": 4000, "overGrid": 4, "seedMul": 31,
+  "streams": { "trees": 1, "shrubs": 2, "stones": 3, "flowers": 4, "deadWood": 5, "mushrooms": 6, "grass": 7, "rings": 8, "inside": 9, "corn": 10 },
+  "jitter": 0.9, "seedMax": 9999, "ageCurve": 1.5, "shrubAge": [0.4, 2], "stoneSize": 0.5,
+  "deadWood": { "stump": 0.35, "stumpLength": [0.25, 0.35], "logLength": [1.4, 2.4], "radius": [0.12, 0.14], "decay": [0.3, 0.7] },
+  "maxCover": 30000, "insideSamples": 400, "coverTries": 3,
+  "rings": { "max": 40, "perArea": 150, "byMushrooms": 2, "tries": 4, "radius": [0.8, 1.6] },
+  "flowers": { "max": 20000, "tries": 3, "size": [0.15, 0.3] },
+  "rowYawJitter": 0.5
+ }
+}

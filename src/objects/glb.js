@@ -35,10 +35,12 @@ export function compactRegions(m) {
 /**
  * The mesh with its normals for a file: split at edges sharper than crease degrees (design.js
  * creasedMesh: a box's faces flat, a cut's edges clean); crease ≥ 180 (or null): smooth over the
- * welded mesh. → the mesh (its regions compacted) with nrm.
+ * welded mesh; crease 'kept': the mesh's own nrm as it is (a drawing's normals carried into its file exactly, WP-PLACEPARTS1:
+ * tools/authoring/makeChurchParts.mjs). → the mesh (its regions compacted) with nrm.
  */
 export function drawnMesh(mesh, crease = CREASE_DEFAULT) {
   const m = compactRegions(mesh);
+  if (crease === 'kept' && m.nrm?.length === m.pos.length) return m;
   if (crease != null && crease < 180) return creasedMesh(m, crease);
   const geo = toGeometry(m);
   const nrm = geo.getAttribute('normal').array;

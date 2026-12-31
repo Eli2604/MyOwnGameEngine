@@ -389,7 +389,7 @@ export class PropsRenderer {
         return g;
       }
       case 'deckMarks': {
-        // a deck's painted markings as one decal over it (models/carrier.js: lines, the foul line, the
+        // a deck's painted markings as one decal over it (library/models/carrierDeck.json, its file's: lines, the foul line, the
         // spots' rings): drawn on a canvas at DECK_PPM pixels a metre (as far as the GPU's texture
         // goes), mipmapped, filtered anisotropically: crisp near, not blurred to the far mesh's metre
         if (typeof document === 'undefined' || typeof document.createElement('canvas').getContext !== 'function') return null;
@@ -573,7 +573,8 @@ export class PropsRenderer {
    * change (its readiness must not go back).
    */
   filesReady() {
-    return this.drawings.every((d) => !(d instanceof FrigateDrawing) || d.partsFitted || frigatePartsFailed());
+    // (and the church built from its parts' files, render/church.js: asked for when it is drawn)
+    return this.drawings.every((d) => (!(d instanceof FrigateDrawing) || d.partsFitted || frigatePartsFailed()) && (!(d instanceof ChurchDrawing) || d.built));
   }
 
   update(dt) {

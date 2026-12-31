@@ -12,7 +12,7 @@ import { decimate } from '../src/objects/decimate.js';
 import { remeshMesh, remapPieces, isClosed } from '../src/objects/remesh.js';
 import { simplifyMesh } from '../src/objects/lod.js';
 import { installFakeDom } from './fakeDom.js';
-import { ModelStore } from '../src/editor/modelStore.js';
+import { ModelStore } from '../src/objects/modelStore.js';
 import { mountObjectsPanel } from '../src/objects/panel.js';
 import { saveDesign } from '../src/objects/library.js';
 import { AssistantApi } from '../src/editor/assistantApi.js';

@@ -197,7 +197,16 @@ test('workers: one pool, sized by the machine, task kinds sharing it, cancelled 
   assert.ok(/worker/.test((await pf).message));
   assert.equal(F.send('f', { x: 1 }), 0, 'no worker for it now');
   // no workers at all (node): nothing sent
-  assert.equal(new WorkerPool({ on: false }).kind('x', { make: () => ({}) }).send('x', {}), 0);
+  assert.equal(new WorkerPool({ on: false }).kind('x', { make: () => ({}) }).send('x', {}), 0);  // (WP-DESIGNTHUMBS4) an open worker (the sculpt's) filling the pool: a task queued behind it starts once it is let go, with
+  // no other task coming or going (it waited for the next send: the bake page's drape behind the sculpt)
+  const O = new WorkerPool({ size: 1, on: true });
+  const om = [];
+  O.kind('sculpt', { make: () => echoWorker(om, { hang: true }), scene: false }).kind('drape', { make: () => echoWorker(om), max: 2, scene: false });
+  const ow = O.open('sculpt');
+  const pd = O.run('drape', { x: 5 });
+  assert.equal(O.info().queued, 1, 'queued behind the open worker');
+  O.close(ow);
+  assert.equal((await pd).out, 10, 'started once the open worker was let go');
 });
 
 import { installFakeDom } from './fakeDom.js';

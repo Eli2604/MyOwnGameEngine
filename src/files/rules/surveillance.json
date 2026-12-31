@@ -1,0 +1,19 @@
+{
+  "about": "The surveillance kit's kinds (FEAT-483, WP-AUDITPORT1; from models/surveillance.js CAMERA_KINDS, HARDENING_NAMES, MIRROR_KINDS): their keys are the model files' options (public/library/models/cctv.json kind and hardening, mirror.json kind: models/shapeModel.js SHAPE_LISTS cameraKinds, hardenings, mirrorKinds), their names what each is. sim/surveil.js and ai/reflect.js read the records by these keys.",
+  "cameraKinds": {
+    "fixed": "Fixed (a view cone)",
+    "pan": "Pan (sweeps its arc)",
+    "dome": "Dome (all round under it)"
+  },
+  "hardening": {
+    "plain": "Plain housing",
+    "vandal": "Vandal-proof dome",
+    "armoured": "Armoured housing"
+  },
+  "mirrorKinds": {
+    "mirror": "Wall mirror",
+    "convex": "Convex corner mirror",
+    "metal": "Polished metal panel",
+    "water": "Still water (a pool)"
+  }
+}

@@ -11,7 +11,7 @@
  * or 🧥 Wear: the stage asks at which attach point (rig/attachPoints.js) and puts it in his kit's worn objects.
  *   ui.refresh()   (another man selected, an agent put on him)
  */
-import { modelStore } from '../editor/modelStore.js';
+import { modelStore } from './modelStore.js';
 import { categoryOf } from './library.js';
 import { CARRY_AT, CARRY_GRIPS, MAX_PROPS, normalizeProps, propFor } from './carryProps.js';
 import { mk } from '../ui/dom.js';

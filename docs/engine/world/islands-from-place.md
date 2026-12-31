@@ -131,6 +131,14 @@ and everything made from it stay local and out of git.
 - The **mock** (`test/fixtures/islandsFromPlace/mock-islands.json`) is a made-up island group, the Skerries, placed in
   open water. Its heights and OSM-like extract were written by hand. It contains no real data.
 
+## The fly-through at the end (FEAT-478)
+
+After the scene is written its start place gets the [fly-through of a city](../editor/films.md#the-fly-through-of-a-city-feat-478)
+(its town's roads, houses and harbour; its parks' plans kept in each place as `zone.geo.parks`): filmed in the page and
+played live while its frame rate is measured, or drawn over the map without a browser (frames/fly-0001.png …, after the
+route's flight in the movie). Each pictured step's frame rate and the flight's go to fps.json beside the pictures,
+compared with the last run ([the frame rate of a run](movie-scene.md#the-frame-rate-of-a-run-feat-477)).
+
 ## Files
 
 - `scripts/islandsFromPlace.mjs`: the command, the network and cache, the terrain tiles, the library's footprints,

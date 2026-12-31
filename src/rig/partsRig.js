@@ -10,13 +10,13 @@
  * The pane (ui): the kind; each part with its value (within its limits, keyed at the time shown when
  * a clip is on the bar), its limits (edited: kept), pivot and axis; the clips; for a two-actor clip
  * the person's line (in, up, turn) keyed the same way; the keys at the time shown deleted; Save and
- * Revert (rig/rigParts.js's library, in the browser); the Soundtrack panel (editor/soundtrackPanel.js)
+ * Revert (rig/rigParts.js's library, in the browser); the Soundtrack panel (rig/soundtrackPanel.js)
  * on the clip shown. The transport (rig/clipTransport.js) plays it: trState, pause, play, step, seek.
  */
 import * as THREE from 'three';
 import { RIGS, RIG_PART_KINDS, partDef, partTransform, clampPart, openness, partValue, clipsOf, partClip, samplePartClip, anchors, personAt, DEFAULT_SEAT, trackPart, setTrackKey, deleteTrackKey, keyTimes, normalizePartClip, partLibrary, savePartLibrary, loadPartLibrary, builtinPartClips, isPartClipEdited } from './rigParts.js';
 import { fireCues } from '../audio/cues.js';
-import { mountSoundtrack } from '../editor/soundtrackPanel.js';
+import { mountSoundtrack } from './soundtrackPanel.js';
 import { buildCarMesh, buildBoatMesh, buildJet, disposeTree } from './vehicleMeshes.js';
 import { buildSuvMesh } from './suvMesh.js';
 import { buildTankMesh } from './tankMesh.js';

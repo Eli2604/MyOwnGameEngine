@@ -2,6 +2,7 @@ import { World } from './world.js';
 import { buildWorld } from './createSimulation.js';
 import { simRandom } from './rng.js';
 import { workers } from '../ui/workers.js';
+import { entriesOf } from '../objects/sceneEntries.js';
 
 /**
  * Places of a world built ahead, in the background: the scenery of a place you have not been to
@@ -217,7 +218,8 @@ export class Prebuild {
     if (this.worker) {
       job.id = (this.nextId = (this.nextId ?? 0) + 1);
       try {
-        this.worker.postMessage({ id: job.id, desc: q.desc });
+        // (with the library objects it places: a worker has no registry of its own, objects/sceneEntries.js; WP-PARKS2)
+        this.worker.postMessage({ id: job.id, desc: q.desc, entries: entriesOf(q.desc) });
         return;
       } catch {
         // (a description that cannot be sent: build here)

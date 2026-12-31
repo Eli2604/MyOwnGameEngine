@@ -1,0 +1,10 @@
+{
+ "format": "fireSim.parkLayouts",
+ "version": 1,
+ "about": "The made city's park layouts (FEAT-479, WP-PARKS1): each file what a park of its size holds, laid on its block by src/world/gen/city/parks.js (parkPlan) as the city is made (tools/authoring/makeCity.mjs; a city placed in the editor; OpenStreetMap's parks in scripts/islandsFromPlace.mjs). Which size a park is: src/files/rules/cityParks.json sizes. Add a park style by adding its file here and naming it there.",
+ "items": [
+  { "id": "small", "file": "small.park.json" },
+  { "id": "medium", "file": "medium.park.json" },
+  { "id": "large", "file": "large.park.json" }
+ ]
+}

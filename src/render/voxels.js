@@ -93,7 +93,11 @@ export class VoxelRenderer {
     // (render/waterSurface.js) its voxels are not drawn, the bed and the banks are; in a lined path's band on every tier
     const top = drawnWaterTops(w, this.seeThroughWater);
     const water = MAT.water;
-    const open = (j, c, yy) => !mat[j] || (mat[j] === water && yy >= top[c]);
+    // (a neighbour drawn by its own mesh, its voxel hidden: open, the face against it drawn. Taken for solid, the turf
+    // under a park's shrub or flower bed was left out, and the soil under it, and the lawn showed the sky through a hole
+    // the shape of the plant's bottom voxels: WP-PARKS4)
+    const gone = (j) => !mat[j] || flags[j] & F_HIDDEN;
+    const open = (j, c, yy) => gone(j) || (mat[j] === water && yy >= top[c]);
     this.waterKey = this.waterKeyOf(w);
     const solids = w.solids;
     const n = w.solidCount;
@@ -117,7 +121,7 @@ export class VoxelRenderer {
         const c = x + nx * z;
         if (mat[i] === water && y >= top[c]) continue; // the water's surface is drawn instead
         exposed = edge || open(i - 1, c - 1, y) || open(i + 1, c + 1, y) || open(i + nx, c, y + 1) || (y > 0 && open(i - nx, c, y - 1)) || open(i - nxy, c - nx, y) || open(i + nxy, c + nx, y);
-      } else exposed = edge || !mat[i - 1] || !mat[i + 1] || !mat[i + nx] || (y > 0 && !mat[i - nx]) || !mat[i - nxy] || !mat[i + nxy];
+      } else exposed = edge || gone(i - 1) || gone(i + 1) || gone(i + nx) || (y > 0 && gone(i - nx)) || gone(i - nxy) || gone(i + nxy);
       // (beside a sheet drawn at its thickness, render/thinVoxels.js: its face shows round it)
       if (!exposed && thin) exposed = thin(i - 1) || thin(i + 1) || thin(i + nx) || (y > 0 && thin(i - nx)) || thin(i - nxy) || thin(i + nxy);
       if (!exposed) continue;

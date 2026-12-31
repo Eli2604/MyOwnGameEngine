@@ -261,7 +261,7 @@ Decided: a full rename. The internal kind becomes `'human'` everywhere, not only
 - **Data flow**: `p.men[i].skills` → `squadMen()` → `m.skills` (a Set). The scene format gets one optional field per man, with nothing breaking.
 
 ### 3d. The skill tree UI: a central item that expands (M)
-- Add [editor/skillTree.js](../../../src/editor/skillTree.js), an SVG radial tree:
+- Add [rig/skillTree.js](../../../src/rig/skillTree.js), an SVG radial tree:
   - **The centre** is the human (archetype icon, name, experience level, points used out of the budget).
   - **Ring 1** is the disciplines. Clicking one **expands** it: it animates outward and the others shrink.
   - **Ring 2** is that discipline's acts as toggles. Locked prerequisites are dimmed and the links are drawn.

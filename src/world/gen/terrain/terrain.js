@@ -9,6 +9,8 @@ import { terrainIvy } from './ivyPaint.js';
 import { pathRivers } from './waterPaths.js';
 import { decodeHeightmap, applyHeightmap } from './terrainHeightmap.js';
 import HORIZON from '../../../files/rules/horizon.json' with { type: 'json' };
+// (the terrain's tables and numbers: src/files/rules/terrain.json, read once here; FEAT-490 WP-AUDITPORT4)
+import TERRAIN from '../../../files/rules/terrain.json' with { type: 'json' };
 import { CHARACTER_PARAMS, applyCharacters, geothermalSources, duneProfile, heatBand, cellHash } from './terrainCharacter.js';
 
 /**
@@ -46,84 +48,19 @@ import { CHARACTER_PARAMS, applyCharacters, geothermalSources, duneProfile, heat
  */
 
 /** The surfaces: what the top is (and how thick, voxels), what is under it, what fills it. */
-export const SURFACES = {
-  grass: { label: 'Grass on soil', top: 'grass', under: 'soil', grass: true },
-  soil: { label: 'Soil / dirt', top: 'soil', under: 'soil' },
-  mud: { label: 'Mud', top: 'mud', under: 'soil', thick: 2 },
-  sand: { label: 'Sand', top: 'beachSand', under: 'beachSand' },
-  gravel: { label: 'Gravel', top: 'quarrySand', under: 'soil', color: [0.5, 0.49, 0.46] },
-  // (laid: its top laid as ground though it is concrete (sim/world.js F_GROUND): a road up a hill drawn and driven as a
-  // ramp, its voxel terraces as earth's are, not as steps; a kerb, a slab, a floor (not the terrain's) stay as they are: FEAT-48)
-  paving: { label: 'Paving (concrete slabs)', top: 'concrete', under: 'soil', color: [0.58, 0.57, 0.55], laid: true },
-  rock: { label: 'Rock', top: 'hillRock', under: 'hillRock' },
-  volcanic: { label: 'Volcanic rock (basalt)', top: 'basalt', under: 'basalt' },
-  ash: { label: 'Volcanic ash and cinders', top: 'tephra', under: 'basalt', thick: 2 },
-  // (under its snow the frozen ground of a mountain's snow line: frost-shattered stone and grit, grey
-  // with frost, not the dark loam of a field: seen through the snow's thin patches, PLAN3 DK)
-  snow: { label: 'Snow (on frozen soil)', top: 'soil', under: 'soil', snow: true, color: [0.5, 0.49, 0.47] },
-  water: { label: 'Water (a lake bed of mud, filled to its level)', top: 'mud', under: 'soil', fluid: 'water' },
-  lava: { label: 'Lava (molten basalt, filled to its level)', top: 'basalt', under: 'basalt', fluid: 'basalt', temp: 1180, fluidColor: [0.25, 0.12, 0.08] },
-  // ---- the Terrain editor's grounds (PLAN3 CW): world/gen/terrain/terrainCharacter.js, sim/geothermal.js
-  whiteSand: { label: 'White sand (coral beach)', top: 'whiteSand', under: 'whiteSand' },
-  blackSand: { label: 'Black sand (volcanic)', top: 'blackSand', under: 'basalt', thick: 3 },
-  pebbles: { label: 'Pebbles (shingle, loose)', top: 'pebbles', under: 'soil', thick: 2, loose: true },
-  desert: { label: 'Desert sand with dunes', top: 'desertSand', under: 'desertSand', dunes: true },
-  beach: { label: 'Beach (sand falling into the water to its level)', top: 'beachSand', under: 'beachSand', fluid: 'water', beach: true },
-  seagrass: { label: 'Sea grass (under water, on sand)', top: 'beachSand', under: 'beachSand', fluid: 'water', plants: { material: 'seagrass', height: 0.5, fill: 0.55 } },
-  kelp: { label: 'Kelp forest (under water, on rock)', top: 'hillRock', under: 'hillRock', fluid: 'water', plants: { material: 'kelp', reach: 0.4, fill: 0.85, every: 0.12 } },
-  coral: { label: 'Coral reef (under water)', top: 'coral', under: 'hillRock', thick: 3, fluid: 'water', coral: true },
-  seaweed: { label: 'Seaweed on rock (under water)', top: 'hillRock', under: 'hillRock', fluid: 'water', plants: { material: 'seaweed', height: 0.25, fill: 0.6 } },
-  hotSpring: { label: 'Hot spring (hot water, steaming, a sinter rim)', top: 'sinter', under: 'hillRock', thick: 2, fluid: 'water', temp: 70, heat: 70 },
-  glacier: { label: 'Glacier ice (snow on it that never melts)', top: 'glacierIce', under: 'hillRock', thick: 6, snow: true, keep: true },
-  hotGround: { label: 'Hot volcanic ground (steaming)', top: 'tephra', under: 'basalt', thick: 2, heat: 160 },
-  // (a reef's flat, PLAN3 HG: coral sand of broken shells and coral; its rubble and shells dressed on it, render/underseaDressing.js)
-  reefSand: { label: 'Reef sand (under water: coral sand, rubble and shells)', top: 'whiteSand', under: 'whiteSand', fluid: 'water' },
-  // (a water path's linings, FEAT-235 W1, world/gen/terrain/waterPaths.js: its bed under the water, its walls and towpath)
-  channelStone: { label: 'Water in a stone-lined channel (dressed stone bed)', top: 'ashlar', under: 'hillRock', thick: 2, fluid: 'water' },
-  channelTimber: { label: 'Water in a timber-lined race (plank bed)', top: 'oak', under: 'soil', fluid: 'water' },
-  masonry: { label: 'Masonry (dressed stone: a channel\'s wall, a quay)', top: 'ashlar', under: 'soil', thick: 2 },
-  planking: { label: 'Planking (timber: a race\'s sides, a walkway)', top: 'oak', under: 'soil' },
-  // (a city's ground baked into its scene, WP-CITY: src/world/gen/city/cityBake.js; the colours the city's streets had,
-  // which render/worldSurface.js draws as asphalt and a mown lawn)
-  asphalt: { label: 'Asphalt (a road, a car park)', top: 'concrete', under: 'soil', color: [0.2, 0.2, 0.22], laid: true },
-  lawn: { label: 'Lawn (a city block\'s mown ground)', top: 'soil', under: 'soil', color: [0.36, 0.42, 0.26] },
-};
+export const SURFACES = TERRAIN.surfaces;
 /** The coral's colours (a reef in its living colours, a voxel column each). */
-const CORAL_COLOURS = [[0.86, 0.45, 0.42], [0.92, 0.66, 0.36], [0.62, 0.36, 0.58], [0.88, 0.84, 0.74], [0.45, 0.62, 0.6]];
+const CORAL_COLOURS = TERRAIN.coralColours;
 export const SURFACE_KEYS = Object.keys(SURFACES);
 
 /** An area's fields: their defaults and how the editor shows them (as a model's params). */
-export const AREA_PARAMS = {
-  name: { value: 'Area', label: 'Name' },
-  enabled: { value: true, label: 'On' },
-  shape: { value: 'ellipse', options: ['rectangle', 'ellipse', 'polygon'], label: 'Shape' },
-  x: { value: 0, min: -100, max: 100, step: 0.1, label: 'X in the terrain (m)' },
-  z: { value: 0, min: -100, max: 100, step: 0.1, label: 'Z in the terrain (m)' },
-  width: { value: 6, min: 0.2, max: 200, step: 0.1, label: 'Width X (m; ellipse: across)' },
-  depth: { value: 6, min: 0.2, max: 200, step: 0.1, label: 'Depth Z (m; ellipse: across)' },
-  rotation: { value: 0, min: 0, max: 360, step: 1, label: 'Turn (°)' },
-  height: { value: 1.5, min: -10, max: 20, step: 0.05, label: 'Height (m; − digs a pit)' },
-  mode: { value: 'add', options: { 'Raise / dig by the height': 'add', 'Level at the height (flatten)': 'level' }, label: 'Height is' },
-  slope: { value: 2, min: 0, max: 40, step: 0.1, label: 'Edge slope width (m; 0: a cliff)' },
-  profile: { value: 'smooth', options: ['smooth', 'linear', 'dome'], label: 'Slope profile' },
-  noise: { value: 0, min: 0, max: 4, step: 0.05, label: 'Roughness (m)' },
-  // (AAA-6: a pond's wet margin going over into the grass in patches, not along a line; its height as it is)
-  feather: { value: 0, min: 0, max: 10, step: 0.05, label: 'Ragged edge (m: its surface in patches this far in from its outline)' },
-  surface: { value: 'grass', options: [...SURFACE_KEYS, 'keep'], label: 'Surface (keep: height only)' },
-  // (null: the terrain's own)
-  moisture: { value: null, min: 0.03, max: 1.5, step: 0.01, label: 'Grass moisture (kg/kg): <0.15 dry, >0.6 green' },
-  tall: { value: null, min: 0, max: 1.5, step: 0.05, label: 'Tall grass above the turf (m)' },
-  level: { value: -0.2, min: -10, max: 20, step: 0.05, label: 'Water / lava level (m above the base ground)' },
-  snow: { value: 0.3, min: 0, max: 2, step: 0.05, label: 'Snow depth (m)' },
-  // its character (world/gen/terrain/terrainCharacter.js: volcanic, eternal snow, a boulder field) and the
-  // desert's dunes, a beach's fall
-  ...CHARACTER_PARAMS,
-  // what grows on it (models/vegetation.js: trees by kind or a mix, their age, shrubs, flowers, stones)
-  ...VEG_PARAMS,
-  // (wildlife: the animals to populate this area with, and their density, PLAN3)
-  wildlife: { value: '', label: 'Wildlife (species, comma-separated)' },
-  wildlifeDensity: { value: 1, min: 0, max: 100, step: 0.1, label: 'Wildlife density (per ha)' },
-};
+export const AREA_PARAMS = Object.fromEntries(
+  Object.entries(TERRAIN.area).flatMap(([k, S]) =>
+    // (its character, world/gen/terrain/terrainCharacter.js: volcanic, eternal snow, a boulder field, the desert's dunes, a
+    // beach's fall; what grows on it, models/vegetation.js: trees by kind or a mix, their age, shrubs, flowers, stones)
+    k === '@character' ? Object.entries(CHARACTER_PARAMS) : k === '@vegetation' ? Object.entries(VEG_PARAMS) : [[k, k === 'surface' ? { ...S, options: [...SURFACE_KEYS, 'keep'] } : S]],
+  ),
+);
 const AREA_DEFAULTS = Object.fromEntries(Object.entries(AREA_PARAMS).map(([k, s]) => [k, s.value]));
 
 /** A new area: the defaults and what is given (points: a polygon's corners, [[x, z], ...] in its frame). */
@@ -136,15 +73,10 @@ export const resolveArea = (a) => ({ ...AREA_DEFAULTS, ...a });
  */
 export const newAreaId = () => `area-${Math.random().toString(36).slice(2, 8)}`;
 /** A place for agents (a home, a patrol area): changes nothing of the ground (the Areas tool's + Place, ai/placeConvert.js). */
-export const PLACE_AREA = { name: 'Place', shape: 'polygon', width: 16, depth: 16, height: 0, slope: 0, noise: 0, surface: 'keep', points: [[-8, -6], [6, -8], [9, 4], [0, 9], [-8, 5]] };
+export const PLACE_AREA = TERRAIN.placeArea;
 
 /** What a new terrain has: a grassy hill with a rocky top, a sandy shore and a pond dug into it. */
-export const DEFAULT_AREAS = [
-  newArea({ name: 'Hill', x: -6, z: -5, width: 12, depth: 9, height: 3, slope: 4.5, noise: 0.3, surface: 'grass' }),
-  newArea({ name: 'Rocky top', x: -6.5, z: -5.5, width: 4.5, depth: 3.5, rotation: 30, height: 0.4, slope: 1, noise: 0.25, surface: 'rock' }),
-  newArea({ name: 'Shore', x: 6, z: 5, width: 10, depth: 8, height: 0, slope: 0, surface: 'sand' }),
-  newArea({ name: 'Pond', x: 6, z: 5, width: 7.5, depth: 5.5, height: -1.2, slope: 2, surface: 'water', level: -0.2 }),
-];
+export const DEFAULT_AREAS = TERRAIN.defaultAreas.map((o) => newArea(o));
 
 /** A polygon area's corners: its points, or a hexagon in its width and depth. */
 export function areaPolygon(a) {
@@ -237,7 +169,7 @@ function noise1(x, z, s) {
   const b = hash2(i, k + 1, s) + (hash2(i + 1, k + 1, s) - hash2(i, k + 1, s)) * fx;
   return a + (b - a) * fz;
 }
-export const roughness = (x, z, s) => (noise1(x / 3, z / 3, s) - 0.5) * 1.4 + (noise1(x / 1.2, z / 1.2, s + 7) - 0.5) * 0.6;
+export const roughness = (x, z, s) => (noise1(x / TERRAIN.roughness.noise1[0], z / TERRAIN.roughness.noise1[1], s) - TERRAIN.roughness.value[0]) * TERRAIN.roughness.value[1] + (noise1(x / TERRAIN.roughness.noise1[2], z / TERRAIN.roughness.noise1[3], s + TERRAIN.roughness.noise1[4]) - TERRAIN.roughness.value[2]) * TERRAIN.roughness.value[3];
 const FEATHER = HORIZON.areaFeather;
 /**
  * An area's ragged edge (its `feather`, m; AAA-6): does its surface lie at (x, z), d m in from its outline? Within
@@ -247,7 +179,7 @@ const FEATHER = HORIZON.areaFeather;
 export function featherIn(a, x, z, d, seed) {
   if (!(a.feather > 0) || d >= a.feather) return true;
   let n = 0;
-  FEATHER.scales.forEach((m, k) => (n += FEATHER.weights[k] * noise1(x / m, z / m, seed + 29 + k)));
+  FEATHER.scales.forEach((m, k) => (n += FEATHER.weights[k] * noise1(x / m, z / m, seed + TERRAIN.featherIn.noise1 + k)));
   return n < d / a.feather;
 }
 
@@ -278,15 +210,15 @@ export function terrainField(p, h) {
   const surf = new Uint8Array(N).fill(surf0);
   const moist = new Float32Array(N).fill(p.moisture);
   const tall = new Float32Array(N).fill(p.tall ?? 0);
-  const fluid = new Float32Array(N).fill(S0.fluid && !HM ? base + (p.level ?? -0.2) : -Infinity);
-  const snow = new Float32Array(N).fill(S0.snow ? p.snow ?? 0.3 : 0);
+  const fluid = new Float32Array(N).fill(S0.fluid && !HM ? base + (p.level ?? -TERRAIN.terrainField.fill[0]) : -Infinity);
+  const snow = new Float32Array(N).fill(S0.snow ? p.snow ?? TERRAIN.terrainField.fill[1] : 0);
   const spec = HM ? new Uint16Array(N) : null; // (1 + its palette entry: the generator's materials; 0: the surface's own)
   const depth = HM ? new Float32Array(N) : null; // (its column's depth under the top, m)
   const ground0 = HM ? new Float32Array(N).fill(-1) : null; // (its ground as taken over: -1 none)
   // (PLAN3 CW: the heat the ground is held at (°C; 0 none), the snow that never melts (m), the cells
   // a brush painted (the characters leave them), the steam vents: world/gen/terrain/terrainCharacter.js)
   const heat = new Float32Array(N).fill(HM ? 0 : S0.heat ?? 0);
-  const keep = new Float32Array(N).fill(S0.keep && !HM ? p.snow ?? 0.3 : 0);
+  const keep = new Float32Array(N).fill(S0.keep && !HM ? p.snow ?? TERRAIN.terrainField.fill[2] : 0);
   const painted = new Uint8Array(N);
   const vents = [];
   const reefs = []; // (the areas' reefs: world/gen/terrain/terrainCharacter.js, PLAN3 HG)
@@ -297,7 +229,7 @@ export function terrainField(p, h) {
       for (let i = 0; i < nx; i++) {
         const d = Math.min(p.width / 2 - Math.abs((i - hx) * h), p.depth / 2 - Math.abs((k - hz) * h));
         const t = Math.max(0, Math.min(1, d / p.edge));
-        ground[i + nx * k] = base * t * t * (3 - 2 * t);
+        ground[i + nx * k] = base * t * t * (TERRAIN.terrainField.value[0] - 2 * t);
       }
   let bankOf = null;
   (p.areas ?? []).forEach((a0, n) => {
@@ -310,7 +242,7 @@ export function terrainField(p, h) {
     const i1 = Math.min(nx - 1, Math.ceil((a.x + R - x0) / h));
     const k0 = Math.max(0, Math.floor((a.z - R - z0) / h));
     const k1 = Math.min(nz - 1, Math.ceil((a.z + R - z0) / h));
-    const seed = (p.seed ?? 1) * 131 + n * 17;
+    const seed = (p.seed ?? 1) * TERRAIN.terrainField.seed[0] + n * TERRAIN.terrainField.seed[1];
     for (let k = k0; k <= k1; k++)
       for (let i = i0; i <= i1; i++) {
         const x = (i - hx) * h;
@@ -324,7 +256,7 @@ export function terrainField(p, h) {
         else ground[c] += a.height * w + rough;
         // a desert's dunes, a beach falling across its depth to its waterline (towards its +z side)
         if (S?.dunes && a.dunes > 0) ground[c] += a.dunes * w * duneProfile(x, z, a.duneDir ?? 0, seed);
-        if (S?.beach && a.beachDrop > 0) ground[c] -= a.beachDrop * w * Math.min(1, Math.max(0, 0.5 + toArea(a, x, z)[1] / Math.max(0.2, a.depth)));
+        if (S?.beach && a.beachDrop > 0) ground[c] -= a.beachDrop * w * Math.min(1, Math.max(0, TERRAIN.terrainField.value[1] + toArea(a, x, z)[1] / Math.max(TERRAIN.terrainField.value[2], a.depth)));
         if (!S) continue; // ('keep': its height only)
         if (!featherIn(a, x, z, d, seed)) continue; // (its ragged edge: the surface round it here)
         // (a pond's bed: the surface it lies in kept, for its bank above the water: below)
@@ -343,13 +275,13 @@ export function terrainField(p, h) {
   if (p.layer) applyLayer({ nx, nz, hx, hz, h, ground, surf, moist, tall, fluid, snow, spec, heat, keep, painted }, p, { SURFACES, SURFACE_KEYS });
   // the areas' characters over it all (world/gen/terrain/terrainCharacter.js: volcanic, eternal snow)
   const AR = (p.areas ?? []).filter((a) => a && a.enabled !== false && a.character && a.character !== 'none').map(resolveArea);
-  if (AR.length) applyCharacters({ nx, nz, hx, hz, h, ground, surf, fluid, snow, heat, keep, painted, vents, spec, reefs, sea: p.sea ? (p.base ?? 1) + (p.level ?? -0.2) : -Infinity }, p, AR, { SURFACES, SURFACE_KEYS, areaInside, areaWeight, areaRadius, toArea });
+  if (AR.length) applyCharacters({ nx, nz, hx, hz, h, ground, surf, fluid, snow, heat, keep, painted, vents, spec, reefs, sea: p.sea ? (p.base ?? 1) + (p.level ?? -TERRAIN.terrainField.applyCharactersSea) : -Infinity }, p, AR, { SURFACES, SURFACE_KEYS, areaInside, areaWeight, areaRadius, toArea });
   for (let c = 0; c < N; c++) if (ground[c] < 0) ground[c] = 0;
   // a pond's bank above its water is the ground it was dug in (the grass, the soil), its mud only at
   // the water and a hand or two over it, where the water wets it (PLAN3 DU: a mud ring in the voxels'
   // squares round every pond, up the whole slope of its hollow)
   if (bankOf) {
-    const wetUp = Math.max(0.3, 0.6 * h);
+    const wetUp = Math.max(TERRAIN.terrainField.wetUp[0], TERRAIN.terrainField.wetUp[1] * h);
     for (let c = 0; c < N; c++) if (bankOf[c] >= 0 && ground[c] > fluid[c] + wetUp && !painted?.[c]) surf[c] = bankOf[c];
   }
   return { nx, nz, hx, hz, x0, z0, h, ground, surf, moist, tall, fluid, snow, heat, keep, vents, reefs, ...(HM ? { spec, depth, ground0, palette: HM.palette } : {}) };
@@ -357,8 +289,8 @@ export function terrainField(p, h) {
 
 /** The colour of grass of a moisture (as the grass patch: cured straw to green). */
 export function grassColor(m) {
-  const g = Math.min(1, Math.max(0, (m - 0.1) / 0.6));
-  return [0.62 - 0.27 * g, 0.58 - 0.12 * g, 0.28 - 0.08 * g];
+  const g = Math.min(1, Math.max(0, (m - TERRAIN.grassColor.g[0]) / TERRAIN.grassColor.g[1]));
+  return [TERRAIN.grassColor.return[0] - TERRAIN.grassColor.return[1] * g, TERRAIN.grassColor.return[2] - TERRAIN.grassColor.return[3] * g, TERRAIN.grassColor.return[4] - TERRAIN.grassColor.return[5] * g];
 }
 
 /** The prims of a terrain (columns of each material) from its height field. */
@@ -372,11 +304,11 @@ export function terrainPrims(p, F) {
   const put = (key, spec, c, lo, hi) => {
     if (!(hi > lo)) return;
     let L = layers.get(key);
-    if (!L) layers.set(key, (L = { shape: 'columns', x0, z0, cell: h, nx, nz, lo: new Float32Array(N), hi: new Float32Array(N), variation: 0.06, ...spec }));
+    if (!L) layers.set(key, (L = { shape: 'columns', x0, z0, cell: h, nx, nz, lo: new Float32Array(N), hi: new Float32Array(N), variation: TERRAIN.terrainPrims.put.LVariation, ...spec }));
     L.lo[c] = lo;
     L.hi[c] = hi;
   };
-  const shell = Math.max(p.shell ?? 1.2, 2 * h);
+  const shell = Math.max(p.shell ?? TERRAIN.terrainPrims.shell, 2 * h);
   // a taken-over ground (world/gen/terrain/terrainHeightmap.js): its columns as deep as the generator laid
   // them, of its materials and colours where it is as it was; laid only into empty cells (what
   // stands on it and in it, the buildings, quays and trees, as they were: world/gen/terrain/groundTakeover.js)
@@ -386,7 +318,7 @@ export function terrainPrims(p, F) {
   const PAL = HM
     ? F.palette.map((E) =>
         (E.layers ?? []).map((L, n) => {
-          const spec = { material: L.m, color: L.color, variation: L.v ?? 0.06, ...(n === 0 && E.moisture != null ? { moisture: E.moisture } : {}), anchored: !L.loose, mode: 'fill' };
+          const spec = { material: L.m, color: L.color, variation: L.v ?? TERRAIN.terrainPrims.specVariation, ...(n === 0 && E.moisture != null ? { moisture: E.moisture } : {}), anchored: !L.loose, mode: 'fill' };
           return { spec, key: `hm|${n}|${L.m}|${L.color?.join(',')}|${spec.variation}|${spec.moisture ?? ''}|${L.loose ? 1 : 0}`, n: (L.n ?? 0) * h };
         }),
       )
@@ -396,7 +328,7 @@ export function terrainPrims(p, F) {
   // step in the ground shows no gap under the shell (a taken-over ground: its neighbours with ground)
   const nbt = (cc, out, y) => (out ? (HM ? y : 0) : HM && !(top[cc] > 0) ? y : top[cc]);
   // (a taken-over column as it was: its ground as taken over, or none there)
-  const same = (cc, out) => out || F.ground0[cc] < 0 || Math.abs(top[cc] - F.ground0[cc]) < h * 0.01;
+  const same = (cc, out) => out || F.ground0[cc] < 0 || Math.abs(top[cc] - F.ground0[cc]) < h * TERRAIN.terrainPrims.same.value;
   for (let k = 0; k < nz; k++)
     for (let i = 0; i < nx; i++) {
       const c = i + nx * k;
@@ -428,19 +360,19 @@ export function terrainPrims(p, F) {
       const m = Math.round(moist[c] * 100) / 100;
       // (held hot: volcanic ground, a hot spring's bed (PLAN3 CW), laid at its band's heat; a coral's colour of its own)
       const hb = F.heat ? heatBand(F.heat[c]) : 0;
-      const cc = S.coral ? Math.floor(cellHash(i, k, 77) * CORAL_COLOURS.length) : -1;
+      const cc = S.coral ? Math.floor(cellHash(i, k, TERRAIN.terrainPrims.cellHash[0]) * CORAL_COLOURS.length) : -1;
       const topSpec = S.grass
         ? { material: 'grass', moisture: m, color: grassColor(m), anchored: true }
-        : { material: S.top, color: cc >= 0 ? CORAL_COLOURS[cc] : S.color ?? MATERIALS[MAT[S.top]].color, anchored: !S.loose, ...(S.laid ? { ground: true } : {}), ...(hb ? { temp: hb } : {}), ...(cc >= 0 ? { variation: 0.14 } : {}) };
+        : { material: S.top, color: cc >= 0 ? CORAL_COLOURS[cc] : S.color ?? MATERIALS[MAT[S.top]].color, anchored: !S.loose, ...(S.laid ? { ground: true } : {}), ...(hb ? { temp: hb } : {}), ...(cc >= 0 ? { variation: TERRAIN.terrainPrims.topSpecVariation } : {}) };
       const topKey = `top|${S.top}|${S.grass ? m : key}${hb ? '|' + hb : ''}${cc >= 0 ? '|' + cc : ''}`;
       if (S.top === S.under) put(topKey, topSpec, c, bottom, y);
       else {
         // (under the turf: soil a shade darker, as on the island)
-        put(`under|${S.under}|${S.grass ? 'turf' : ''}${hb ? '|' + hb : ''}`, { material: S.under, color: S.grass ? [0.3, 0.24, 0.16] : MATERIALS[MAT[S.under]].color, anchored: true, ...(hb ? { temp: hb } : {}) }, c, bottom, Math.max(bottom, y - thick));
+        put(`under|${S.under}|${S.grass ? 'turf' : ''}${hb ? '|' + hb : ''}`, { material: S.under, color: S.grass ? [TERRAIN.terrainPrims.putColor[0], TERRAIN.terrainPrims.putColor[1], TERRAIN.terrainPrims.putColor[2]] : MATERIALS[MAT[S.under]].color, anchored: true, ...(hb ? { temp: hb } : {}) }, c, bottom, Math.max(bottom, y - thick));
         put(topKey, topSpec, c, Math.max(bottom, y - thick), y);
       }
       // tall grass over the turf: blades standing in the air (they let it through; a fire runs in them)
-      if (S.grass && tall[c] >= h * 0.5) put(`tall|${m}`, { material: 'grass', moisture: m, color: grassColor(m), fill: 0.75, seed: p.seed ?? 1, variation: 0.18 }, c, y, y + q(tall[c]));
+      if (S.grass && tall[c] >= h * TERRAIN.terrainPrims.value) put(`tall|${m}`, { material: 'grass', moisture: m, color: grassColor(m), fill: TERRAIN.terrainPrims.putFill, seed: p.seed ?? 1, variation: TERRAIN.terrainPrims.putVariation[0] }, c, y, y + q(tall[c]));
       // under water (PLAN3 CW): sea grass, seaweed and kelp (here and there) a cover one voxel thick on the
       // bed, whole (no gaps): their blades and stipes, and the reef's coral heads, are drawn from where it is
       // (render/underseaDressing.js). Standing taller (stipes to the surface, heads 1–3 voxels, with gaps)
@@ -449,13 +381,13 @@ export function terrainPrims(p, F) {
       const lv0 = S.fluid ? q(fluid[c]) : -Infinity;
       if (S.plants && lv0 >= y + h) {
         const Pl = S.plants;
-        if (!Pl.every || cellHash(i, k, 31) < Pl.every) put(`plant|${Pl.material}`, { material: Pl.material, color: MATERIALS[MAT[Pl.material]].color, seed: p.seed ?? 1, variation: 0.2, anchored: true }, c, y, y + h);
+        if (!Pl.every || cellHash(i, k, TERRAIN.terrainPrims.cellHash[1]) < Pl.every) put(`plant|${Pl.material}`, { material: Pl.material, color: MATERIALS[MAT[Pl.material]].color, seed: p.seed ?? 1, variation: TERRAIN.terrainPrims.putVariation[1], anchored: true }, c, y, y + h);
       }
       // water to its level over the lake bed (in the cells the plants left: 'fill'); lava (molten basalt) over its bed
       if (S.fluid) {
         const lv = lv0;
         const hot = S.temp && S.fluid !== 'water';
-        if (lv > y) put(`fluid|${key}`, { material: S.fluid, ...(hot ? { temp: S.temp, color: S.fluidColor, variation: 0.05 } : S.temp ? { temp: S.temp } : {}), ...(S.plants || S.coral ? { mode: 'fill' } : {}) }, c, y, lv);
+        if (lv > y) put(`fluid|${key}`, { material: S.fluid, ...(hot ? { temp: S.temp, color: S.fluidColor, variation: TERRAIN.terrainPrims.putVariation[2] } : S.temp ? { temp: S.temp } : {}), ...(S.plants || S.coral ? { mode: 'fill' } : {}) }, c, y, lv);
       }
     }
   if (HM) {
@@ -515,14 +447,14 @@ export function areaSwarms(p) {
       if (sp) mix[SWARM_SPECIES[sp].kind][sp] = 1;
     }
     const R = areaRadius(a);
-    const step = Math.max(4, Math.min(16, R / 4));
+    const step = Math.max(TERRAIN.areaSwarms.step[0], Math.min(TERRAIN.areaSwarms.step[1], R / TERRAIN.areaSwarms.step[2]));
     const discs = [];
-    for (let z = a.z - R; z <= a.z + R; z += step) for (let x = a.x - R; x <= a.x + R; x += step) if (areaInside(a, x, z) > -step * 0.3) discs.push([Math.round(x * 100) / 100, Math.round(z * 100) / 100, Math.round(step * 0.72 * 100) / 100]);
+    for (let z = a.z - R; z <= a.z + R; z += step) for (let x = a.x - R; x <= a.x + R; x += step) if (areaInside(a, x, z) > -step * TERRAIN.areaSwarms.value) discs.push([Math.round(x * 100) / 100, Math.round(z * 100) / 100, Math.round(step * TERRAIN.areaSwarms.discs * 100) / 100]);
     if (!discs.length) return;
     for (const kind of ['fish', 'insects']) {
       if (!Object.keys(mix[kind]).length) continue;
       const name = String(a.name ?? `Area ${n + 1}`);
-      out.push({ id: `area-${n + 1}-${kind}`, name: `${name}: its ${kind}`.slice(0, 60), kind, discs: discs.slice(0, 400), density: Math.max(0, +a.wildlifeDensity || 0) / 100, mix: mix[kind], seed: ((p.seed ?? 1) * 131 + n * 17 + (kind === 'fish' ? 3 : 5)) % 9973 || 1, near: SWARM_DEFAULTS[kind].near });
+      out.push({ id: `area-${n + 1}-${kind}`, name: `${name}: its ${kind}`.slice(0, 60), kind, discs: discs.slice(0, 400), density: Math.max(0, +a.wildlifeDensity || 0) / 100, mix: mix[kind], seed: ((p.seed ?? 1) * TERRAIN.areaSwarms.outSeed[0] + n * TERRAIN.areaSwarms.outSeed[1] + (kind === 'fish' ? TERRAIN.areaSwarms.outSeed[2] : TERRAIN.areaSwarms.outSeed[3])) % TERRAIN.areaSwarms.outSeed[4] || 1, near: SWARM_DEFAULTS[kind].near });
     }
   });
   return out;
@@ -546,24 +478,24 @@ export function terrainMarram(p, F) {
     const cov = marramCover(d);
     if (!(cov > 0) || !(marram > 0)) return;
     // (in clumps: thick here, thin there, as on the Dunes scene's beach: tools/authoring/lands/beach.js)
-    const clump = 0.55 + 0.45 * Math.sin(x * 0.9 + seed) * Math.sin(s1 * 1.1 + seed * 0.3);
-    if (hash2(gi, gk, seed + 11) >= marram * 1.6 * cov * clump) return;
-    out.push([x, groundAt(x, z) - 0.04, z, 0.5 + 0.45 * hash2(gi, gk, seed + 13) + 0.2 * d.rel, hash2(gi, gk, seed + 41) * 6.2832]);
+    const clump = TERRAIN.terrainMarram.add.clump[0] + TERRAIN.terrainMarram.add.clump[1] * Math.sin(x * TERRAIN.terrainMarram.add.clump[2] + seed) * Math.sin(s1 * TERRAIN.terrainMarram.add.clump[3] + seed * TERRAIN.terrainMarram.add.clump[4]);
+    if (hash2(gi, gk, seed + TERRAIN.terrainMarram.add.hash2[0]) >= marram * TERRAIN.terrainMarram.add.value * cov * clump) return;
+    out.push([x, groundAt(x, z) - TERRAIN.terrainMarram.add.out[0], z, TERRAIN.terrainMarram.add.out[1] + TERRAIN.terrainMarram.add.out[2] * hash2(gi, gk, seed + TERRAIN.terrainMarram.add.hash2[1]) + TERRAIN.terrainMarram.add.out[3] * d.rel, hash2(gi, gk, seed + TERRAIN.terrainMarram.add.hash2[2]) * 6.2832]);
   };
   (p.areas ?? []).forEach((a0, n) => {
     if (!a0 || a0.enabled === false || a0.character !== 'dune') return;
     const a = resolveArea(a0);
     if (!(a.duneMarram > 0)) return;
-    const seed = (p.seed ?? 1) * 131 + n * 17 + 5;
+    const seed = (p.seed ?? 1) * TERRAIN.terrainMarram.seed[0] + n * TERRAIN.terrainMarram.seed[1] + TERRAIN.terrainMarram.seed[2];
     const o = duneFieldOptions({ depth: a.depth, rows: a.duneRows, height: a.duneHeight, blowout: a.duneBlowout, paths: a.dunePaths, seed, half: a.width / 2 });
-    const R = Math.max(a.width, a.depth) / 2 + 0.5;
-    const g = 0.42;
+    const R = Math.max(a.width, a.depth) / 2 + TERRAIN.terrainMarram.R;
+    const g = TERRAIN.terrainMarram.g;
     for (let k = 0, z0 = a.z - R; z0 < a.z + R; z0 += g, k++)
       for (let i = 0, x0 = a.x - R; x0 < a.x + R; x0 += g, i++) {
         const gi = Math.floor(x0 / g), gk = Math.floor(z0 / g);
-        const x = x0 + hash2(gi, gk, seed + 31) * g, z = z0 + hash2(gi, gk, seed + 37) * g;
+        const x = x0 + hash2(gi, gk, seed + TERRAIN.terrainMarram.hash2[0]) * g, z = z0 + hash2(gi, gk, seed + TERRAIN.terrainMarram.hash2[1]) * g;
         const inside = areaInside(a, x, z);
-        if (!(inside > 0) || areaWeight(a, inside) < 0.35) continue;
+        if (!(inside > 0) || areaWeight(a, inside) < TERRAIN.terrainMarram.value[0]) continue;
         const [lx, lz] = toArea(a, x, z);
         const s1 = lz + a.depth / 2;
         add(x, z, s1, duneField(s1, lx, o), seed, a.duneMarram, gi, gk);
@@ -574,15 +506,15 @@ export function terrainMarram(p, F) {
     if (!(r.area > 0) || !(r.marram > 0)) continue;
     const sid = D.surfaces.indexOf(r.surface) + 1;
     if (!(sid > 0)) continue;
-    const cells = strokeCells(D, r.points, r.radius, r.falloff ?? 0.6);
+    const cells = strokeCells(D, r.points, r.radius, r.falloff ?? TERRAIN.terrainMarram.strokeCells);
     const rad = ((r.dir ?? 0) * Math.PI) / 180, co = Math.cos(rad), si = Math.sin(rad);
     const o = duneFieldOptions({ depth: r.depth, rows: r.rows, height: r.height, blowout: r.blowout, paths: r.paths, seed: r.seed, half: r.half });
     for (const [c, w] of cells) {
-      if (w < 0.25 || D.surf[c] !== sid) continue;
+      if (w < TERRAIN.terrainMarram.value[1] || D.surf[c] !== sid) continue;
       const [x, z] = cellCentre(D, c);
       const s1 = x * co + z * si - r.u0;
       const along = -x * si + z * co - r.v0;
-      add(x, z, s1, duneField(s1, along, o), r.seed, r.marram, Math.floor(x / 0.42), Math.floor(z / 0.42));
+      add(x, z, s1, duneField(s1, along, o), r.seed, r.marram, Math.floor(x / TERRAIN.terrainMarram.add_[0]), Math.floor(z / TERRAIN.terrainMarram.add_[1]));
     }
   }
   return out;
@@ -597,33 +529,12 @@ export function terrainAt(p, h, x, z, F = terrainField(p, h)) {
 }
 
 export default {
-  label: 'Terrain (areas: hills, pits, grass, rock, sand, water…)',
-  about: 'Ground shaped by areas: hills, plateaus, pits and lake beds, each with its surface (grass, rock, sand, volcanic, snow, water, lava…)',
+  label: TERRAIN.model.label,
+  about: TERRAIN.model.about,
   // (the editor puts it first in the scene, and the objects already there on it: y 'auto')
   ground: true,
-  params: {
-    width: { value: 30, min: 2, max: 200, step: 0.5, label: 'Width X (m)' },
-    depth: { value: 30, min: 2, max: 200, step: 0.5, label: 'Depth Z (m)' },
-    base: { value: 1, min: 0.2, max: 10, step: 0.1, label: 'Base ground thickness (m; pits dig into it)' },
-    surface: { value: 'grass', options: SURFACE_KEYS, label: 'Base surface' },
-    moisture: { value: 0.2, min: 0.03, max: 1.5, step: 0.01, label: 'Grass moisture (kg/kg): <0.15 dry, >0.6 green' },
-    tall: { value: 0, min: 0, max: 1.5, step: 0.05, label: 'Tall grass above the turf (m)' },
-    level: { value: -0.2, min: -10, max: 20, step: 0.05, label: 'Water / lava level (base surface water or lava, m)' },
-    snow: { value: 0.3, min: 0, max: 2, step: 0.05, label: 'Snow depth (base surface snow, m)' },
-    edge: { value: 0, min: 0, max: 20, step: 0.1, label: 'Border slope (m; 0: a cliff at its edge)' },
-    // the open sea at the base water level (PLAN3 CX: sim/seaState.js): drawn as the ocean, its waves
-    // shoaling, turning and breaking on the terrain's floor, its tide rising and falling over hours
-    sea: { value: false, label: 'The open sea at the base water level (waves, tides)' },
-    tideRange: { value: 0, min: 0, max: 12, step: 0.1, label: 'Tidal range at springs (m; neaps ~⅓ of it)' },
-    fetch: { value: 0, min: 0, max: 2000, step: 1, label: 'The wind’s fetch over the sea (km; 0: the open ocean)' },
-    shell: { value: 1.2, min: 0.4, max: 6, step: 0.1, label: 'Ground under the surface (m; hollow below)' },
-    seed: { value: 1, min: 1, max: 999, step: 1, label: 'Random seed (roughness)' },
-    areas: { value: DEFAULT_AREAS, list: true, label: 'Areas' },
-    // (the Terrain mode's brush strokes: world/gen/terrain/terrainLayer.js; null: none)
-    layer: { value: null, list: true, label: 'Brush layer' },
-    // (a ground taken over from a scene built in code: world/gen/terrain/terrainHeightmap.js, world/gen/terrain/groundTakeover.js; null: none)
-    heightmap: { value: null, list: true, label: 'Taken-over ground (height map)' },
-  },
+  // (its parameters: terrain.json model.params; its base surface's options the surfaces, its areas' default a new terrain's)
+  params: Object.fromEntries(Object.entries(TERRAIN.model.params).map(([k, S]) => [k, k === 'surface' ? { ...S, options: SURFACE_KEYS } : k === 'areas' ? { ...S, value: DEFAULT_AREAS } : S])),
   /** A new one: its areas its own (not the defaults' arrays). */
   create(o) {
     o.params = { ...o.params, areas: JSON.parse(JSON.stringify(o.params?.areas ?? DEFAULT_AREAS)) };
