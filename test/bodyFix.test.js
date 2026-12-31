@@ -227,7 +227,8 @@ test('3. no red streaks: the bones\', veins\' and tendons\' relief in the red li
 test('3b. the operator program: sN0 from shM (the relief), the bump from sh', async () => {
   const { makeOperatorMaterial } = await import('../src/operator/shader.js');
   const m = makeOperatorMaterial();
-  const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <beginnormal_vertex>\n#include <begin_vertex>', fragmentShader: ['common', 'color_fragment', 'roughnessmap_fragment', 'metalnessmap_fragment', 'lights_physical_fragment', 'emissivemap_fragment', 'aomap_fragment', 'normal_fragment_maps', 'lights_physical_pars_fragment'].map((k) => `#include <${k}>`).join('\n') };
+  // (WP-SKINNING: the figure's program carries three's skinning chunks, which operator/dqSkin.js patches round)
+  const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <skinning_pars_vertex>\n#include <beginnormal_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>', fragmentShader: ['common', 'color_fragment', 'roughnessmap_fragment', 'metalnessmap_fragment', 'lights_physical_fragment', 'emissivemap_fragment', 'aomap_fragment', 'normal_fragment_maps', 'lights_physical_pars_fragment'].map((k) => `#include <${k}>`).join('\n') };
   m.onBeforeCompile(sh);
   assert.match(sh.fragmentShader, /sN0=bumpN\(-vViewPosition,normal,shM\*[\d.]+\);normal=bumpN\(-vViewPosition,normal,sh\*1\.4\);/);
   assert.match(sh.fragmentShader, /float sr,sm,sh,shM;/);
