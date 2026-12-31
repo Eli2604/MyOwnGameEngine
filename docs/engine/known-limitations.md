@@ -1296,3 +1296,29 @@ The field: [A corn field](world/terrain-and-vegetation.md#a-corn-field). Numbers
   smooth slopes (the crossroad's embankments within a metre of it); its sea where it has no ground is the function's.
 - **A car under the crossroad's bridge is drawn at the ground just beyond it**: a road dipping under a bridge is drawn
   level there.
+
+## The fly-through of a city and the movie scripts' frame rate (FEAT-478, FEAT-477)
+
+[films.md](editor/films.md#the-fly-through-of-a-city-feat-478), [movie-scene.md](world/movie-scene.md#the-frame-rate-of-a-run-feat-477) (WP-FLYTHROUGH):
+
+- **The flight knows the buildings' footprints, not the trees, lamps or bridges**: low it keeps to the streets' middles
+  and the parks' walks, clear of the buildings' rects; a tree's crown over a walk, a lamp post at a junction's corner or
+  a footbridge can pass through the picture for a moment. (src/cinema/flyThrough.js; heights in src/files/rules/flyThrough.json)
+- **It looks at where the life is, not at a person**: the square, the parks' playgrounds, pitches, ponds and walks,
+  ahead along the streets; the crowd is simulated as it plays, so who is in the frame is whoever is there (a park at
+  night is nearly empty). A shot that must follow someone is a camera of its own (follow / look at a subject).
+- **A town of a region scene is read from its houses and roads**: its houses' heights and footprints are the rules'
+  (`town.houseHeight`, `houseFoot`), its ground the terrain's base plus the layer's heights (a few metres off where the
+  engine smooths the terrain), its road ends joined within `town.merge` m (two roads crossing between their points are
+  not a junction). (tools/authoring/makeFlyThrough.mjs townOfZone)
+- **The harbour is another place**: in the Port city the flight ends flying out towards the harbour's place, drawn from
+  the city as the places round it are drawn; it does not cross into that place.
+- **A stored flight follows its city only when made again**: moving a building or a park in the editor leaves the
+  Fly-through's keys as they were; run tools/authoring/makeFlyThrough.mjs (or makeCity.mjs) again.
+- **The frame rate in the page is the page's**: the probe times the browser's frames (requestAnimationFrame) while the
+  scripts drive a headless page, so its numbers compare runs on the same machine, not machines; the draw calls and
+  triangles are the renderer's last draw of each frame (three.js `info.render`, reset each draw). The person page has no
+  frame loop: its numbers are its step drawn again, timed to the GPU finishing it (a pixel read back), not a frame's
+  cadence. The maps drawn in node are not measured. (scripts/fpsLog.mjs, tools/personFromPicture.js fps)
+- **Without a browser the numbers are made up** (`mock`: stable for each step, so the comparison's code runs; they say
+  nothing of the engine).

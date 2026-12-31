@@ -4249,4 +4249,23 @@ export const CHECKS = {
         'Open `&place=park-medium` and `&place=park-small` too, and the large park at night (`&time=22:00`).'],
       answer: 'Are the shrubs and flower beds right in both cities, and is the Park city\'s great park a good place for the fly-through?', state: 'waiting' },
   ],
+  'FEAT-478': [
+    { wp: 'WP-FLYTHROUGH', title: 'The Park city\'s fly-through: over the roofs, down to the square, through the three parks, the crowd life', link: '/?scenario=parkCity&time=11:00&quality=high',
+      steps: ['Open the link and wait for the city to settle, then Edit world › 🎬 Movie: the sequence Fly-through (a film camera Fly-through in the city with its keys; its path drawn when the camera is selected).',
+        '▶ Play movie: in from the east high over the roofs, down a street to the square by the shops, then into the large park (the lake, the track, the café, the pitch), the medium and the small park low over their walks, captions naming each; at the end it rises over the city. About four minutes; Esc stops.',
+        'Watch the people it passes: walking, sitting on the benches, jogging the track, playing; the cars and buses in the streets; the near people in full detail.',
+        'Nowhere should it go through a building or dip under the ground; it should never jerk or swing its look round fast.'],
+      answer: 'Is the flight good for the movie (its heights, its speed, what it looks at), and does it show enough of the crowd life?', state: 'waiting' },
+    { wp: 'WP-FLYTHROUGH', title: 'The Port city\'s fly-through: its streets and its park, out past the harbour', link: '/?scenario=portCity&zone=city&time=11:00&quality=high',
+      steps: ['Open the link (the Port city\'s city place: &zone=city2 for the other), Edit world › 🎬 Movie › Fly-through › ▶ Play movie: down to the square, through its small park, then up and out west over the highway to the harbour, looking at it.',
+        'The city2 place has its own (through its streets and park, up over the city at the end).'],
+      answer: 'Is the way out to the harbour right, or should it end over the city?', state: 'waiting' },
+  ],
+  'FEAT-477': [
+    { wp: 'WP-FLYTHROUGH', title: 'The movie scripts\' frame rate: fps.json per run, compared with the last', link: '/?scenario=parkCity',
+      steps: ['Run node scripts/islandsFromPlace.mjs --mock twice (with a browser: the dev server is started for it). At the end of each: "frame rate:" with each editor view\'s fps, 1% low, worst frame, draw calls and triangles, and the fly-through\'s while it played; the second run adds "against the last run" with better / worse by how much.',
+        'The same for node scripts/movieScene.mjs --mock and node scripts/personFromPicture.mjs --mock (each step\'s numbers from the person page).',
+        'Open fps.json in a run\'s folder (next to its pictures): its entries and the comparison. A run with --no-shots says [mock] and its numbers are made up.'],
+      answer: 'Are these the numbers you want to follow (and is the fly-through\'s frame rate in the Park city acceptable)?', state: 'waiting' },
+  ],
 };

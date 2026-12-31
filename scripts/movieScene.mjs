@@ -45,6 +45,9 @@ import * as GF from '../src/world/gen/geo/geoFrame.js';
 import { readSceneFile } from '../src/files/sceneFile.js';
 import { readPng, writePng } from './rayRefImage.mjs';
 import { check, stepOf, stepLines, writeJson, SceneShots, runPipeline as runIslands, readRules as readIslandRules, readMock as readIslandMock } from './islandsFromPlace.mjs';
+import { FpsLog, mockStats, measure, finishFps } from './fpsLog.mjs';
+import { sceneFlight, shootFlight, playFlight, flightFrames } from './flyThroughShots.mjs';
+import { FLY_RULES } from '../src/cinema/flyThrough.js';
 
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -318,6 +321,8 @@ export async function runPipeline(o = {}, deps = {}) {
   const writeLog = () => writeJson(path.join(dir, 'log.json'), record);
   const pictures = o.pictures !== false;
   const stills = [];
+  // (the frame rate at every pictured step and over the fly-through, FEAT-477: made-up numbers without a browser, marked mock)
+  const fps = new FpsLog({ script: 'movieScene', mock: !deps.shots, page: { run: o.mock ? 'mock' : 'real', browser: !!deps.shots } });
   let n = 0;
   const done = (s, ms, picture = null) => {
     n++;
@@ -327,6 +332,8 @@ export async function runPipeline(o = {}, deps = {}) {
         fs.writeFileSync(path.join(dir, name), picture());
         stills.push(name);
         s.picture = name;
+        if (deps.shots) fps.add(s.id, 'step', null, 'a map drawn in node: no page');
+        else fps.add(s.id, 'step', mockStats(s.id));
       } catch (e) {
         s.pictureError = e.message;
         log(`       (its picture failed: ${e.message})`);
@@ -489,6 +496,10 @@ export async function runPipeline(o = {}, deps = {}) {
   file.scene.geo = { ...(geo ?? {}), cast: { area: run.area.name, spots: run.spots, people: run.people.map((p) => ({ name: p.name, shell: p.shell, zone: p.zone })), groups: run.groups.map((g) => ({ id: g.id, name: g.name, zone: g.zone })), story: S.id, by: 'scripts/movieScene.mjs' } };
   file.library = { agents: run.peopleAgents, groups: run.groupDefs, stories: [S] };
   const sceneFile = path.join(dir, R.out.sceneFile);
+  // (the fly-through of the town you walk in at, FEAT-478: a film camera and a sequence of its place's Movie from its streets,
+  // houses, parks (the islands' zone.geo.parks) and harbour: tools/authoring/makeFlyThrough.mjs)
+  const fly = sceneFlight(file, run.walk.zone);
+  if (fly) record.flyThrough = { zone: fly.key, duration: fly.duration, places: fly.places, keys: fly.made.camera.keys.length };
   writeJson(sceneFile, file, 0);
   const rel = path.relative(ROOT, sceneFile).replace(/\\/g, '/');
   run.sceneRel = rel;
@@ -527,6 +538,7 @@ export async function runPipeline(o = {}, deps = {}) {
         const f = `step08-view-${name}.png`;
         fs.writeFileSync(path.join(dir, f), writePng(C.W, C.H, C.px));
         views.push(f);
+        fps.add(`view-${name}`, 'step', await measure(shots.tab).catch(() => null), 'the page did not answer');
       }
       const len = GF.lineLength(way), FL = R.shots.flight;
       for (let f = 0; f < flightN; f++) {
@@ -543,6 +555,35 @@ export async function runPipeline(o = {}, deps = {}) {
       log(`       (the editor's shots stopped: ${e.message})`);
     }
   }
+  // the fly-through: filmed in the page and played live in it while its frame rate is measured (the story's people, the
+  // groups, the town's life); without a browser drawn over the map (its numbers made up, marked mock)
+  const fly2 = [];
+  const SZf = run.Zs.find((Z) => Z.key === fly?.key);
+  if (fly && shots && pictures) {
+    try {
+      await shootFlight(shots, fly.made, (i, png) => {
+        const C = pngRgba(png);
+        GM.drawCaption(C, file.name, `the fly-through (${FLY_RULES.name})`, [maps.attr.join('  ·  ')]);
+        const name = `fly-${String(i).padStart(4, '0')}.png`;
+        fs.writeFileSync(path.join(dir, 'frames', name), writePng(C.W, C.H, C.px));
+        fly2.push(name);
+      }, { worldH: file.scene.zones[fly.key]?.world?.h ?? 0 });
+      fps.add('fly-through', 'flight', await playFlight(shots.tab, fly.made), 'its Movie sequence did not play');
+    } catch (e) {
+      log(`       (the fly-through's shots stopped: ${e.message})`);
+    }
+  } else if (fly) {
+    if (pictures && SZf?.rect) {
+      const line = flightFrames(fly.made, { fps: FLY_RULES.film.mapFps }).map((q) => [q.cam[0] + SZf.rect[0], q.cam[2] + SZf.rect[1]]);
+      let i = 0;
+      for (const png of maps.flight(line, line.length)) {
+        const name = `fly-${String(++i).padStart(4, '0')}.png`;
+        fs.writeFileSync(path.join(dir, 'frames', name), png);
+        fly2.push(name);
+      }
+    }
+    fps.add('fly-through', 'flight', shots ? null : mockStats('fly-through', 'flight'), 'no pictures');
+  }
   if (pictures && !flight.length) {
     let f = 0;
     for (const png of maps.flight(way, flightN)) {
@@ -552,20 +593,27 @@ export async function runPipeline(o = {}, deps = {}) {
     }
   }
   record.stills = [...stills, ...views];
-  record.frames = flight;
+  record.frames = [...flight, ...fly2];
   if (pictures) {
     const hold = Math.max(1, Math.round(R.shots.holdSec * R.shots.fps));
     let k = 0;
     const add = (from) => fs.copyFileSync(path.join(dir, from), path.join(dir, 'movie', `frame-${String(++k).padStart(R.shots.digits, '0')}.png`));
     for (const s of record.stills) for (let i = 0; i < hold; i++) add(s);
     for (const f of flight) add(`frames/${f}`);
+    // (the fly-through's frames, each held to the movie's rate)
+    const each = Math.max(1, Math.round(R.shots.fps / (shots ? FLY_RULES.film.fps : FLY_RULES.film.mapFps)));
+    for (const f of fly2) for (let i = 0; i < each; i++) add(`frames/${f}`);
     const q = (p) => `"${p.replace(/\\/g, '/')}"`;
     record.movie = { frames: k, fps: R.shots.fps, ffmpeg: [`ffmpeg -y -framerate ${R.shots.fps} -i ${q(`${dir}/movie/frame-%0${R.shots.digits}d.png`)} -c:v libx264 -pix_fmt yuv420p -crf 18 ${q(`${dir}/movie-scene.mp4`)}`] };
   }
   record.cast = { area: run.area.name, spots: run.spots, people: run.people, objects: run.objects.length, groups: run.groups, story: { id: S.id, check: run.storyCheck }, walkIn: run.walk };
   record.ok = record.steps.every((s) => s.ok);
   record.finished = new Date().toISOString();
+  // (the frame rate: fps.json next to the pictures, compared with the last run's beside it, printed)
+  const FP = finishFps(fps, dir, log);
+  record.fps = { file: path.basename(FP.file), mock: FP.json.mock, overall: FP.json.overall, verdict: FP.compared?.verdict ?? null };
   writeLog();
+  if (fly) log(`the fly-through (${fly.key}): ${fly.duration.toFixed(0)} s, ${fly.places.join(' → ')}; in the editor: Edit world › 🎬 Movie › ${FLY_RULES.name} › ▶ Play movie`);
   log(`${record.ok ? 'ALL PASS' : 'SOME FAILED'}: ${record.steps.filter((s) => s.ok).length} of ${record.steps.length} steps; ${record.stills.length} pictures, ${flight.length} flight frames → ${dir}`);
   log(`the scene: ${rel}`);
   log(`play it (npm run dev, then open): http://localhost:5173/${url}`);
