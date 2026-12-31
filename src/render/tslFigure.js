@@ -477,7 +477,7 @@ export function figureProcedural({ vId, vG, vObj, vUV, vSk: vSkIn = null }) {
       sOil.assign(skinLookBase({ sc, sr }, { p, vG, vA, kA: min(skl.z, 1), A6x: A6.x }));
       // (WP-SKINMAPS) the body's bare skin at the close rung: the micro-detail map (skinA6.js's frag splice; the face's: tslFace.js faceMap)
       const DB = SKIN.detail.regions.body;
-      If(is(1).and(gFace.lessThan(0.5)).and(A6.w.greaterThan(0.5)).and(cr.greaterThan(0.5)), () => void skinMap({ sc, sr, sh, oil: sOil }, { p, gx: gOx, gy: gOy, aF }, float(DB.s), float(DB.k), float(DB.c)));
+      If(is(1).and(gFace.lessThan(0.5)).and(A6.w.greaterThan(0.5)).and(cr.greaterThan(0.5)), () => void skinMap({ sc, sr, sh, oil: sOil }, { p, gx: gOx, gy: gOy, aF, kA: skl.z }, float(DB.s), float(DB.k), float(DB.c), float(DB.q ?? 0)));
     });
     /* glsl:hair */
     If(is(19).and(hair.w.greaterThan(0)), () => {

@@ -977,6 +977,14 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The brows thin through the groom's density** (sim/groom.js); MakeHuman's brow cards are not thinned. (WP-AGESKIN)
 - **The skin's regions and oil are the operator figure's**: the far stand-in (its own lite material) and the crowd's
   impostors keep one specular and roughness. (WP-AGESKIN)
+- **The old skin's crêpe is the close rung's, with skinShade 3 and the detail map loaded** (WP-AGEING, FEAT-483): further away,
+  and on medium and lower, only skinDetail's procedural crepe shows. Its creases lie along each of the map's three projection
+  planes (finer up and down than across: on the face and neck mostly level), not along the skin's own tension lines (Langer's
+  lines). On the body it is on every bare part alike (the arms, the legs), not only the backs of the hands. The figure's
+  fragment after it: 98 201 of 99 200 characters, inlined 166 888 of 168 000.
+- **The old sagging is the ICT head's only** (WP-AGEING, headShape.json `ageSag`, `"sculpted": false` as `aged`): the sculpted
+  head (the fallback before the ICT head is read) keeps it out. The hood is a pull of the skin, not a fold that rests on the
+  lashes; the lids' own blink and squint shapes are as built for the young lid, added on top.
 
 ## Animal tack (FEAT-461)
 

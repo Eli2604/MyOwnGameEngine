@@ -450,6 +450,40 @@ skinA6, faceFix (blushing now by the pigment model), gpuVaryings, gpuNeckHair, w
 **Known gaps:** blushing is more physical but subtler (on a light cheek green down about 25 %, red down too; on a dark one
 it is barely visible). Pressure blanching is not done. The SSS kernel's melanin is the nearest figure's, not per pixel.
 
+## Old age on the finished head (WP-AGEING, FEAT-483)
+
+The user (2026-12-31), looking at an old head after FEAT-477's skin maps, subdivision and light: the wrinkles round the eyes
+and on the forehead too strong; the skin overall not wrinkled enough; the sagging round the eyes missing.
+
+- **Fewer creases** (face.json `wrinkles.old`): the forehead's rest weight `fore` 0.7 → 0.35 and the crow's feet's `crow`
+  1.04 → 0.55. At 90 the forehead's rest relief is ~0.62 of before and the crow's feet's ~0.62, at 70 ~0.65. The depth every
+  line shares (`deeper`), the nasolabial fold and the expressions' share (a raised brow, a smile, a squint) are unchanged.
+  20 and 45 are as before (kO 0). No shader change: the numbers are literals of WRINKLE_GLSL and render/tslFace.js.
+- **A fine crêpe all over** (skin.json `detail.crepe`, the regions' `q`; operator/skinA6.js `a6Map`'s fourth argument, WebGPU
+  render/tslSkin.js `skinMap`'s `e`): where the micro-detail map is on (the close rung, skinShade 3), a third read of the same
+  map, finer across than along (the tiles a metre × `stretch` [0.8 on x and z, 1.9 on y]: the furrows' cells drawn out into
+  fine crossing creases, ~0.5 mm apart and ~1.3 mm long on the face), added to the map's height, cavity and roughness by the
+  region's `q` × smoothstep(`age`) of his skin's age uSkL.z. That is 0 to 45 years, ~0.05 at 50, ~0.65 at 70 and 1 at 90.
+  It is strongest on the neck and the rest of the head (`base` 1.4), the body with the backs of the hands (`body` 1.2) and the
+  cheeks (0.9), and weakest on the forehead (0.45) and the nose (0.25). The read is skipped where the weight is 0, so a young
+  man's skin costs what it did. `crepeAt(region, kA)` gives the weight in JS.
+- **Sagging as shape** (headShape.json `ageSag`, `sculpted: false`; its value from ageLook.json `curves.ageSag`: 0 to 45 years,
+  0.1 at 50, 0.55 at 70, 1 at 90, through sim/ageLook.js `ageFace`): eight pulls built into the ICT head's rest with `aged`.
+  They are the upper lid's hood (the skin over the crease down and forward over the lid, more to the outside), the lid's outer
+  third and the brow's tail down over the corner, the outer corner dropping, the bags forward over a tear trough and the
+  lid-cheek junction, the jowls down and out, and the jaw's line softer. At 90 its own share is ~3 mm down at the hood, ~1.2 mm
+  at the outer corner, ~1 mm down and ~1.2 mm forward at the bag, ~0.8 mm back in the trough and ~2.4 mm down at the jowl.
+  The lids' margins move under 0.3 mm, so WP-EYES2's band under the lid (drawn from the lid's own model) still meets the lid.
+  The eyeballs never move. The lashes move with the same pulls and the brow cards ride on the skin's vertices.
+  Being in the rest head, it reaches every rung: the close copy refined by the butterfly's stencils (operator/headSubdiv.js;
+  its originals are the unsubdivided head's, its new vertices their stencils), the near rung's shared copy and the far rung
+  (operator/ictFar.js farShape). The expressions add their deltas on top as before. The sculpted head's vertex program and the
+  baked figure parts are unchanged.
+
+Sizes: the WebGL fragment 98 053 → 98 201 characters and inlined 166 313 → 166 888 (test/figureCompile.test.js; ceilings 99 200
+and 168 000, not raised); the vertex stage is unchanged. Tests: test/ageing.test.js (new), test/ageSkin.test.js (75's forehead
+and crow's feet weights 0.27 and 0.42), test/skinMaps.test.js (a6Tri's vec3 scale, the crêpe read).
+
 ## Limits
 
 See [known limitations](../known-limitations.md#age-and-skin-feat-455).

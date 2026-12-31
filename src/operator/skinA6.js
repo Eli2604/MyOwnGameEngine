@@ -28,6 +28,7 @@
  *   bakeSkin(pos, nrm, idx, ids)      → aCurv: (curvature, thinness) a vertex (the ICT head, his own meshes: rig.js)
  *   skinTier(ladder, sssOn)           → [skinShade, eyeShade, mask on, the detail map's octaves] (uA6)
  *   skinDetailMap()                   → { texture, ready, promise, url }: the micro-detail map, loaded once (the displacement may reuse it)
+ *   crepeAt(region, kA)               → (WP-AGEING) the map's crêpe octave's share in a region at his skin's age (0 young)
  *   a6Uniforms()                      → { uA6, uPreInt, uWrk } for a material (uA6, uPreInt shared)
  *   patchOperatorA6({ fn, frag, light }) → the operator's chunks with A6's spliced in
  *   A6_* GLSL                         the chunks
@@ -335,6 +336,16 @@ export function skinDetailMap() {
   return DETAIL;
 }
 
+/**
+ * (WP-AGEING, FEAT-483) The crêpe octave's share of the detail map in a region (skin.json detail.regions: forehead, cheeks, nose,
+ * chin, base, body) at his skin's age kA (uSkL.z: sim/ageLook.js skinAgeOf): the region's q × smoothstep(crepe.age); 0 young
+ * (a6Map's e, as the shader works it out).
+ */
+export function crepeAt(region, kA, D = DT) {
+  const A = D.crepe?.age ?? [1, 2], t = Math.min(1, Math.max(0, (kA - A[0]) / (A[1] - A[0])));
+  return (D.regions[region]?.q ?? 0) * t * t * (3 - 2 * t);
+}
+
 /* ---------- the tier ---------- */
 
 /**
@@ -385,7 +396,7 @@ const f = (v) => {
   return s === '.' || s === '-.' ? '0.' : s;
 };
 const P = SKIN.preIntegrated, TR = SKIN.transmission, SP = SKIN.specular, PO = SKIN.pores, E = SKIN.eye, SS = SKIN.sss;
-const RG = PO.regions, DR = DT.regions;
+const RG = PO.regions, DR = DT.regions, CP = DT.crepe;
 const v2 = (a) => `vec2(${f(a[0])},${f(a[1])})`;
 
 /**
@@ -455,17 +466,19 @@ void a6Pores(vec3 h,float ax,float lip){
 // (WP-SKINMAPS) the micro-detail map (uSkD: r height, g cavity, b roughness) three ways on the skin at rest at s tiles a metre (q
 // offset), blended by the rest normal (w); read by vObj's derivatives (gOx, gOy, taken before surf's branches: no gradient
 // operation in a branch, WP-FIGCOMPILE)
-vec3 a6Tri(vec3 w,float s,float o){vec3 q=vObj*s+o,x=gOx*s,y=gOy*s;
+vec3 a6Tri(vec3 w,vec3 s,float o){vec3 q=vObj*s+o,x=gOx*s,y=gOy*s;
  return textureGrad(uSkD,q.yz,x.yz,y.yz).rgb*w.x+textureGrad(uSkD,q.zx,x.zx,y.zx).rgb*w.y+textureGrad(uSkD,q.xy,x.xy,y.xy).rgb*w.z;}
 // (WP-SKINMAPS) the map at s tiles a metre, k m of height a unit, c the second (larger) octave's share (uA6.w 2); faded where its
-// pores are finer than the pixel; the cavity darkens a little and lessens the specular (sOil)
-void a6Map(float s,float k,float c){float a=aF(s*${f(DT.fade)});if(a<=0.)return;
- vec3 w=pow(abs(normalize(vNr)),vec3(4.));w/=w.x+w.y+w.z+1e-5;vec3 d=a6Tri(w,s,0.);
- if(uA6.w>1.5)d=mix(d,a6Tri(w,s*${f(DT.octave[0])},${f(DT.octave[1])}),c);
+// pores are finer than the pixel; the cavity darkens a little and lessens the specular (sOil); (WP-AGEING) e the crêpe's share, × his
+// skin's age (skin.json detail.crepe): a third read, finer across than along, added where it is not 0
+void a6Map(float s,float k,float c,float e){float a=aF(s*${f(DT.fade)});if(a<=0.)return;
+ vec3 w=pow(abs(normalize(vNr)),vec3(4.));w/=w.x+w.y+w.z+1e-5;vec3 S=vec3(s),d=a6Tri(w,S,0.);
+ if(uA6.w>1.5)d=mix(d,a6Tri(w,S*${f(DT.octave[0])},${f(DT.octave[1])}),c);
+ e*=smoothstep(${f(CP.age[0])},${f(CP.age[1])},uSkL.z);if(e>0.)d+=e*(a6Tri(w,S*vec3(${f(CP.stretch[0])},${f(CP.stretch[1])},${f(CP.stretch[0])}),${f(CP.o)})-vec3(.5,0.,.5));
  sh+=k*a*(d.r-.5);sr+=${f(DT.rough)}*a*(d.b-.5);sc*=1.-${f(DT.cavity[0])}*a*d.g;sOil*=1.-${f(DT.cavity[1])}*a*d.g;}
 // (WP-SKINMAPS) the face's: each region's scale, depth and octave share (the rest of the head the base's), off the lips
 void a6Face(vec3 h,float ax,float lip){vec4 W=a6Rw(h,ax);float t=W.x+W.y+W.z+W.w,n=1./max(1.,t),b=max(0.,1.-t);
- a6Map(dot(W,vec4(${f(DR.forehead.s)},${f(DR.cheeks.s)},${f(DR.nose.s)},${f(DR.chin.s)}))*n+b*${f(DR.base.s)},(dot(W,vec4(${f(DR.forehead.k)},${f(DR.cheeks.k)},${f(DR.nose.k)},${f(DR.chin.k)}))*n+b*${f(DR.base.k)})*(1.-lip),dot(W,vec4(${f(DR.forehead.c)},${f(DR.cheeks.c)},${f(DR.nose.c)},${f(DR.chin.c)}))*n+b*${f(DR.base.c)});}
+ a6Map(dot(W,vec4(${f(DR.forehead.s)},${f(DR.cheeks.s)},${f(DR.nose.s)},${f(DR.chin.s)}))*n+b*${f(DR.base.s)},(dot(W,vec4(${f(DR.forehead.k)},${f(DR.cheeks.k)},${f(DR.nose.k)},${f(DR.chin.k)}))*n+b*${f(DR.base.k)})*(1.-lip),dot(W,vec4(${f(DR.forehead.c)},${f(DR.cheeks.c)},${f(DR.nose.c)},${f(DR.chin.c)}))*n+b*${f(DR.base.c)},dot(W,vec4(${f(DR.forehead.q)},${f(DR.cheeks.q)},${f(DR.nose.q)},${f(DR.chin.q)}))*n+b*${f(DR.base.q)});}
 // (A6) the iris seen through the cornea: the eye's uv moved by the refracted view (its depth under the cornea most at the
 // middle, none past the iris's edge), mapped to uv by the surface's own derivatives (no tangents needed; uv is vUV: its
 // derivatives and the view position's taken in surf() before its branches, gUx, gUy, gPx, gPy (WP-FIGCOMPILE: a gradient
@@ -529,7 +542,7 @@ export const A6_SPLICES = {
   ],
   frag: [
     // (WP-SKINMAPS) the body's bare skin (not the face's: a6Face) at the close rung: the detail map
-    [' if(gSkin)skinSurf(p,gFace);', ` if(gSkin)skinSurf(p,gFace);if(id==1&&!gFace&&uA6.w>.5&&(uSkM.z<.5||uSkM.z>2.5))a6Map(${f(DR.body.s)},${f(DR.body.k)},${f(DR.body.c)});`],
+    [' if(gSkin)skinSurf(p,gFace);', ` if(gSkin)skinSurf(p,gFace);if(id==1&&!gFace&&uA6.w>.5&&(uSkM.z<.5||uSkM.z>2.5))a6Map(${f(DR.body.s)},${f(DR.body.k)},${f(DR.body.c)},${f(DR.body.q)});`],
     // the eyeball: a wet line along the lower lid's edge, the lids' occlusion at eyeShade 2 too (not only the close eye's),
     // and on the ball's reflections (sSpO: the aomap step)
     ['if(uFG.w>1.5){float oc=', `if(uA6.y>1.5){float wl=exp(-sq((ph-lo-${f(WR.at)})/${f(WR.width)}))*smoothstep(0.,.3,k);sr=mix(sr,${f(WR.rough)},wl);sc*=1.+${f(WR.bright)}*wl;}\n   if(uFG.w>1.5||uA6.y>1.5){float oc=`],
