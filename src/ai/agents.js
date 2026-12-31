@@ -15,6 +15,7 @@ import { normalizeProps } from '../objects/carryProps.js';
 import { normalizeVoice } from '../audio/voice.js';
 import { normalizeAgentSpeech } from '../audio/speechTake.js';
 import { normalizeGear, normalizeMarks, JEWELLERY } from './agentKit.js';
+import { normalizeLink, LINK } from '../sim/animalLink.js';
 import { normalizeJewellery } from '../sim/headJewellery.js';
 import { normalizeBandages } from '../sim/bandages.js';
 import { normalizeBodyScars } from '../sim/bodyScars.js';
@@ -92,11 +93,23 @@ export const ANIMALS = Object.keys(SPECIES);
 export const VEHICLE_TYPES = { car: { label: 'Car', paint: true }, suv: { label: 'SUV', paint: false }, tank: { label: 'Tank', paint: false }, motorcycle: { label: 'Motorbike', paint: true } };
 const DEFAULT = { name: 'Soldier', kind: 'human', notes: '', nodeClips: null, archetype: 'soldier', role: 'rifleman', skill: 'regular', rank: 'PVT', kit: null, skills: null, looks: null, body: null, dog: null, animal: null, vehicle: null, anim: null, sculpt: null, voice: null };
 
-/** A human's companion ({ pick: 'dog:<breed>' | 'sp:<species>' | 'agent:<name>', side: 'left' | 'right' }), or null. */
+/**
+ * A human's companion ({ pick: 'dog:<breed>' | 'sp:<species>' | 'agent:<name>', side: 'left' | 'right', link?, length?,
+ * radius? }), or null. Its link to him (FEAT-481, sim/animalLink.js): 'heel' (left out: at his side as before), 'leash' (on
+ * a lead from his hand; its own length m within src/files/rules/animalLink.json leash.lengthMin..lengthMax) or 'free'
+ * (running about him; its own radius m within free.radiusMin..radiusMax).
+ */
 export function normalizeCompanion(c) {
   const pick = typeof c?.pick === 'string' ? c.pick.slice(0, 60) : '';
   if (!/^(dog|sp|agent):.+/.test(pick)) return null;
   const o = { pick, side: c.side === 'right' ? 'right' : 'left' };
+  const link = normalizeLink(c.link);
+  if (link && link !== 'heel') o.link = link;
+  const num = (v, a, b) => (v != null && v !== '' && Number.isFinite(+v) ? Math.round(Math.min(b, Math.max(a, +v)) * 100) / 100 : null);
+  const len = link === 'leash' ? num(c.length, LINK.leash.lengthMin, LINK.leash.lengthMax) : null;
+  if (len != null) o.length = len;
+  const rad = link === 'free' ? num(c.radius, LINK.free.radiusMin, LINK.free.radiusMax) : null;
+  if (rad != null) o.radius = rad;
   // (an agent of the library's copied in, so a scene that holds him stands without the library: withCompanionDef)
   if (pick.startsWith('agent:') && (c.agentDef?.kind === 'dog' || c.agentDef?.kind === 'animal')) o.agentDef = normalizeAgent(c.agentDef);
   return o;
@@ -127,12 +140,14 @@ export function companionSpec(c, lib = []) {
     A = L ? normalizeAgent(L) : C.agentDef ?? null;
   }
   if (!A) return null;
+  // (its link to him: FEAT-481, sim/animalLink.js)
+  const link = C.link ? { link: C.link, ...(C.length != null ? { length: C.length } : {}), ...(C.radius != null ? { radius: C.radius } : {}) } : {};
   if (A.kind === 'dog') {
     const D = A.dog;
-    return { kind: 'dog', side: C.side, name: A.name, breed: BREEDS[D.breed] ? D.breed : 'shepherd', size: D.size ?? 1, skills: { tracking: D.tracking ?? 0.8, hunting: D.hunting ?? 0.6, guarding: D.guarding ?? 0.7, search: D.search ?? 0.6 }, ...(D.groom ? { groom: D.groom } : {}), ...trackOwn(A), ...tackOwn(A) };
+    return { kind: 'dog', side: C.side, ...link, name: A.name, breed: BREEDS[D.breed] ? D.breed : 'shepherd', size: D.size ?? 1, skills: { tracking: D.tracking ?? 0.8, hunting: D.hunting ?? 0.6, guarding: D.guarding ?? 0.7, search: D.search ?? 0.6 }, ...(D.groom ? { groom: D.groom } : {}), ...trackOwn(A), ...tackOwn(A) };
   }
   const N = A.animal;
-  return { kind: 'animal', side: C.side, name: A.name, species: N.species, ...(N.coat && N.coat !== 'auto' ? { coat: N.coat } : {}), size: N.size ?? 1, ...(N.groom ? { groom: N.groom } : {}), ...trackOwn(A), ...tackOwn(A) };
+  return { kind: 'animal', side: C.side, ...link, name: A.name, species: N.species, ...(N.coat && N.coat !== 'auto' ? { coat: N.coat } : {}), size: N.size ?? 1, ...(N.groom ? { groom: N.groom } : {}), ...trackOwn(A), ...tackOwn(A) };
 }
 /** A dog's or an animal's tack as the creature spawned from it carries it ({ gear } or nothing: its kit's gear, FEAT-461 sim/animalTack.js). */
 export const tackOwn = (A) => (A?.kit?.gear ? { gear: structuredClone(A.kit.gear) } : {});

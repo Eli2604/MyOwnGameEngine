@@ -2607,6 +2607,13 @@
       },
       "every": {}
      }
+    },
+    "events": {
+     "shot": "shot",
+     "explosion": "thunderNear",
+     "breach": "thunderNear",
+     "glass": "glass",
+     "windowGo": "glass"
     }
    },
    "cast": {},

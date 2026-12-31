@@ -569,7 +569,7 @@ export class PropsRenderer {
 
   /**
    * Its things drawn from their files once those are in (FEAT-200): every frigate's parts fitted (render/frigate.js
-   * fitParts, her hull built again with them), not only read: the scene is not ready while her drawing is still to
+   * fitParts, her hull built again with them and from her hull's own files, render/frigateHull.js), not only read: the scene is not ready while her drawing is still to
    * change (its readiness must not go back).
    */
   filesReady() {

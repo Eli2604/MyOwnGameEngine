@@ -10,6 +10,8 @@
 import { JIG_N } from '../sim/bodyDesign.js';
 import { tuned } from '../rig/rigTuning.js';
 import { SOFT_SKIN } from '../sim/softSkin.js';
+// (WP-OPCOMPILE: what the far program leaves out, render/shaderPatch.js notFar: OP_FAR defined there only)
+const NF0 = '\n#ifndef OP_FAR\n', NF1 = '\n#endif\n';
 
 export const JIG_UNIFORM = 'uJig';
 /**
@@ -59,14 +61,14 @@ if(uJig[0].w>.5){int jid=int(aId+.5);if(jid==0||jid==1||jid==2||jid==12||jid==17
  else if(aG.x<3.5)jo=uJig[7].xyz*((fHead?jDome((abs(fH.x)-${g(CHEEK.x)})/${g(CHEEK.rx)},(fH.y-(${g(CHEEK.y)}))/${g(CHEEK.ry)})*smoothstep(${g(CHEEK.z0)},${g(CHEEK.z1)},fH.z):smoothstep(1.5,1.54,jy)*(1.-smoothstep(1.6,1.65,jy))*smoothstep(.015,.04,jax)*(1.-smoothstep(.07,.09,jax))*smoothstep(-.2,.4,objectNormal.z))
   +smoothstep(1.46,1.49,jy)*(1.-smoothstep(1.53,1.56,jy))*smoothstep(.05,.5,-objectNormal.y)*(1.-smoothstep(.04,.06,jax)));
  transformed+=jo;}}
-if(uMus[2].w>.5){int mid=int(aId+.5);if(mid==0||mid==1||mid==12||mid==17||mid==18){
+${NF0}if(uMus[2].w>.5){int mid=int(aId+.5);if(mid==0||mid==1||mid==12||mid==17||mid==18){
  float mo=0.,mx=position.x;
  if(aG.x>.5&&aG.x<1.5){vec4 m=mx<0.?vec4(uMus[0].x,uMus[0].z,0.,0.):vec4(uMus[0].y,uMus[0].w,0.,0.);
   mo=m.x*jDome((aG.y-.58)/.36,0.)+m.y*jDome((aG.y-1.28)/.3,0.);}
  else if(aG.x>1.5&&aG.x<2.5){vec2 m=mx<0.?vec2(uMus[1].x,uMus[1].z):vec2(uMus[1].y,uMus[1].w);
   mo=m.x*jDome((aG.y-.52)/.34,0.)*smoothstep(-.3,.4,objectNormal.z)+m.y*jDome((aG.y-1.3)/.22,0.)*smoothstep(-.2,.5,-objectNormal.z);}
  else if(aG.x<.5)mo=uMus[2].x*jDome((position.y-1.515)/.055,(abs(mx)-.038)/.018)*smoothstep(-.4,.3,objectNormal.z);
- transformed+=objectNormal*mo;}}`;
+ transformed+=objectNormal*mo;}}${NF1}`;
 /* ------------------------------------------------------------ the soft skin under the clothes (FEAT-24, WP-JIGGLE) */
 /**
  * The press on his flesh (sim/softSkin.js pressValues; operator/rig.js pressStep writes it every frame): uPress[0] a tight
@@ -133,12 +135,12 @@ export function pressWeights(p, n, G, out = [0, 0, 0]) {
 }
 
 /** The press on his own skin: after JIGGLE_VERT (position, objectNormal, aG, aId in scope). */
-export const PRESS_VERT = `
+export const PRESS_VERT = `${NF0}
 if(uPress[0].z>0.||uPress[1].x>0.){int pid=int(aId+.5);if(pid==0||pid==1||pid==2||pid==12||pid==17||pid==18){
  float pbk=smoothstep(.05,.6,-objectNormal.z),psd=smoothstep(.4,.9,abs(objectNormal.x)),pe=0.,pi=0.,po=0.;
  if(aG.x<.5){float s=jDome((abs(position.x)-.075)/.11,(position.y-.86)/.12);pe=1.;pi=s*pbk;po=s*psd*(1.-pbk);}
  else if(aG.x>1.5&&aG.x<2.5){float w=smoothstep(-.05,.1,aG.y)*(1.-smoothstep(.55,.8,aG.y));pe=1.-smoothstep(.1,.25,aG.y);pi=w*pbk;po=w*psd*(1.-pbk);}
- transformed+=objectNormal*(fpBand(position.y)*pe-uPress[1].x*pi+uPress[1].y*po);}}`;
+ transformed+=objectNormal*(fpBand(position.y)*pe-uPress[1].x*pi+uPress[1].y*po);}}${NF1}`;
 
 /**
  * A garment's vertices on the soft skin under it (operator/clothFigure.js fittedFor, from sim/clothDrape.js fitDrapes'

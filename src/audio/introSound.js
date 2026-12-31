@@ -19,33 +19,28 @@ import { bed, gull, creak, thunder, broadside, krakenRoar, timberCrack, babble, 
  * Each beat's ambience (its beds, kind → level, and its one-shots, kind → [min, max] s between) is its film's data
  * (FEAT-492, WP-PAGESCENES): scene.film.sound.ambience in the intro's and the office raid's scene files
  * (public/examples/scenes/intro/, officeMovie/), handed in by cinema/films.js filmOf (filmSound). The office raid's:
- * rain on the motorway and the car park, the hum of the building inside; its events: rounds fired (a short crack),
- * the charge and the blasts, glass (officeEventSound).
+ * rain on the motorway and the car park, the hum of the building inside.
+ *
+ * What the world's events sound as is the film's data too (FEAT-492, WP-PAGESCENES2): scene.film.sound.events, an
+ * event's type → the one-shot's kind, or { by: a field of the event, sounds: { its value → the kind }, else?: the kind
+ * when none matches } (the intro's and the kraken's: the guns, the lightning, round shot, the kraken by what it does;
+ * the office raid's and the spell hall's: rounds fired, the charge and the blasts, glass).
  */
-/** What an event of the office film sounds as. */
-export function officeEventSound(e) {
-  if (!e) return null;
-  if (e.type === 'shot') return 'shot';
-  if (e.type === 'explosion' || e.type === 'breach') return 'thunderNear';
-  if (e.type === 'glass' || e.type === 'windowGo') return 'glass';
-  return null;
-}
-
-/** What an event of the world being filmed sounds as: the kind of one-shot (null: nothing). */
-export function introEventSound(e) {
-  if (!e) return null;
-  if (e.type === 'cannon') return 'gun';
-  if (e.type === 'lightning' || (e.type === 'explosion' && e.name === 'lightning')) return 'thunderNear';
-  if (e.type === 'roundShot') return 'crack';
-  if (e.type === 'kraken') return { crack: 'crack', surfaced: 'roar', seized: 'groan', flinched: 'shriek', mastSnapped: 'crackBig', draggedUnder: 'groan', submerged: 'roar', fled: 'shriek' }[e.kind] ?? null;
-  return null;
+/** What an event sounds as by a film's events table: the kind of one-shot (null: nothing). */
+export function eventSound(events, e) {
+  if (!e || !events || typeof e.type !== 'string' || !Object.hasOwn(events, e.type)) return null;
+  const r = events[e.type];
+  if (typeof r === 'string') return r;
+  if (!r || typeof r.by !== 'string') return null;
+  const v = e[r.by];
+  return (typeof v === 'string' && r.sounds && Object.hasOwn(r.sounds, v) ? r.sounds[v] : null) ?? r.else ?? null;
 }
 
 export class IntroSound {
-  constructor({ Ctx = null, ambience = {}, eventSound = introEventSound } = {}) {
+  constructor({ Ctx = null, ambience = {}, events = {} } = {}) {
     this.Ctx = Ctx;
     this.ambience = ambience;
-    this.eventSound = eventSound;
+    this.events = events;
     this.ctx = null;
     this.beds = new Map();
     this.beat = null;
@@ -110,7 +105,7 @@ export class IntroSound {
       }
     }
     for (const e of events) {
-      const k = this.eventSound(e);
+      const k = eventSound(this.events, e);
       if (k) this.play(k, e);
     }
   }

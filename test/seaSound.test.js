@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { IntroSound, introEventSound } from '../src/audio/introSound.js';
+import { IntroSound, eventSound } from '../src/audio/introSound.js';
 import { diskSceneFile } from '../src/files/sceneKeys.js';
 import { CHANTY, CHANTY_BEATS, chantyAt, midiHz, BEDS } from '../src/audio/seaVoices.js';
 import { SoundScape } from '../src/audio/sound.js';
@@ -9,6 +9,9 @@ import { INTRO_SCRIPT } from './introFrame.mjs';
 // (each beat's ambience the intro's film's data since FEAT-492: its scene file's film.sound)
 // (the intro a world on the Fantasy world, FEAT-493: its file read with its base's)
 const INTRO_AMBIENCE = diskSceneFile('intro').scene.film.sound.ambience;
+// (what the world's events sound as: the intro's film's data, FEAT-492 WP-PAGESCENES2)
+const INTRO_EVENTS = diskSceneFile('intro').scene.film.sound.events;
+const introEventSound = (e) => eventSound(INTRO_EVENTS, e);
 
 /** A Web Audio stand-in that counts the nodes made (as in gunSound.test.js). */
 function fakeAudio() {
@@ -58,7 +61,7 @@ test('the intro has sound: each beat its ambience, the world\'s guns and the kra
   assert.equal(introEventSound({ type: 'kraken', kind: 'crack' }), 'crack');
   assert.equal(introEventSound({ type: 'kraken', kind: 'mastSnapped' }), 'crackBig');
   const { Ctx, st } = fakeAudio();
-  const S = new IntroSound({ Ctx, ambience: INTRO_AMBIENCE }).start();
+  const S = new IntroSound({ Ctx, ambience: INTRO_AMBIENCE, events: INTRO_EVENTS }).start();
   assert.ok(S.ctx);
   for (const B of INTRO_SCRIPT.beats) {
     const m0 = st.made;

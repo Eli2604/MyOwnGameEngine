@@ -727,7 +727,13 @@ flower beds the vegetation library's, the trees the tree kinds.
 what one does there is by the rules' `life` shares and the layout's own (`planPlace`): sit on one of its benches
 facing the walk, stroll its walking round, jog its running round (from medium up), play (round a pitch's or a court's
 middle, or about the playground: a child mostly, `childPlay`), or stand by the water; a senior mostly sits
-(`seniorSit`). A round is walked or run from when one reaches it (`loopAt`: posNow puts him along it, an open walk
+(`seniorSit`). **Dog walkers** (FEAT-481, world/life/dogWalkers.js; src/files/rules/animalLink.json `crowd`): some
+of the households' first (adults and seniors, `owners`, by their own seeds) own a dog, `leashShare` of them on a lead,
+the rest free; a dog owner's time in a park is a walk with it (most along the walking round: `walkShare`), his evening
+out one too (`evening`), a day off's morning one in the park; the dog is in the world while he is one of the near
+people and out with it (on his way there, in the park, home again: `dogOut`), walked by the link
+([an animal tied to a person](../creatures/land-animals.md#an-animal-tied-to-a-person-on-a-leash-or-running-free-feat-481)).
+A round is walked or run from when one reaches it (`loopAt`: posNow puts him along it, an open walk
 there and back), its people of the world walking or running (their `moving` and speed). After dinner `evening` of the
 adults go out again for `eveningLength` h, a jog (`eveningJog`) or a walk: few at night. Who is drawn how is the
 crowd's (the nearest the world's people, the rest the crowd's rungs): no Graphics switch.

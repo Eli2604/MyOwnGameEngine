@@ -14,19 +14,22 @@
 import * as THREE from 'three';
 import { FX_N } from '../sim/faceSculpt.js';
 import { HS_N } from '../sim/headShape.js';
-import { teethUniforms } from './faceTeeth.js';
+import { teethUniforms, TEETH_SHOW } from './faceTeeth.js';
 import { TEAR_SLOTS, SWEAT_SLOTS } from './faceTears.js';
 import { MAKEUP_UNIFORM, makeupUniformValue } from './faceMakeup.js';
 import { GARMENT_UNIFORMS, TEETH_UNIFORMS, TEAR_UNIFORM, SWEAT_UNIFORM, HEAD_SHAPE_UNIFORM, GARMENT_VERT_DECL, GARMENT_VERT, GARMENT_VERT_NORMAL, GARMENT_FRAG_DECL, GARMENT_FRAG_FN, GARMENT_FRAG } from './garment.js';
 import { SKIN_UNIFORMS, skinUniformValues, SKIN_FRAG_DECL, SKIN_FRAG_FN, SKIN_VIEW, SKIN_AFTER } from './skinShader.js';
-import { patchShader } from '../render/shaderPatch.js';
 import { dqSkinMaterial } from './dqSkin.js';
+import { patchShader, notFar, fadeFar, resolveFar, resolveNear, cutIfs } from '../render/shaderPatch.js';
 import { defaultChartTexture } from './bodyHairMaskFig.js';
 import { JIG_UNIFORM, jiggleUniformValue, JIGGLE_VERT_DECL, JIGGLE_VERT, MUS_UNIFORM, musUniformValue, PRESS_UNIFORM, pressUniformValue } from './jiggleShader.js';
 import { a6Uniforms, A6_UNIFORM_NAMES, A6_VERT_DECL, A6_VERT, A6_CURV0, A6_FRAG_DECL, A6_FRAG_FN, A6_MASK, patchOperatorA6, splice } from './skinA6.js';
 import { RELIEF_RED } from '../render/skinRelief.js';
 import { figureCloseShadow } from '../render/figureShadow.js';
 import GARMENTS from '../files/rules/garments.json' with { type: 'json' };
+import { FAR_FACE, FAR_FACE_TEX } from './farFace.js';
+import COMPILE from '../files/rules/shaderCompile.json' with { type: 'json' };
+import { oneDirectCall } from '../render/lightLoops.js';
 
 // (FEAT-494, WP-GARMENTS2: his boot's sole (the legs' id 5 under it drawn as id 11: operator/rig.js soleAsBoot) a band of its
 // own under garments.json sole.height in its rubber's colour, the welt's groove over it; the dust after, as on the boot)
@@ -37,7 +40,7 @@ const SOLE_GLSL = (() => {
 })();
 
 // (the garment's surface with the skin's detail (skinShader.js): the sculpt view's clothes as skin, then veins, tendons, age, scars)
-const SKIN_GARMENT_FRAG_0 = GARMENT_FRAG.replace(' if(gSkin)skinSurf(p,gFace);', SKIN_VIEW + ' if(gSkin)skinSurf(p,gFace);' + SKIN_AFTER);
+const SKIN_GARMENT_FRAG_0 = GARMENT_FRAG.replace(' if(gSkin)skinSurf(p,gFace);', notFar(SKIN_VIEW) + ' if(gSkin)skinSurf(p,gFace);' + SKIN_AFTER);
 
 export const clayUniform = { value: 0 };
 // (no tattoo picture: one clear texel)
@@ -113,7 +116,7 @@ export function makeOperatorMaterial() {
   dqSkinMaterial(m);
   // (WP-FACELIGHT: the key's close map round the nearest head, render/figureShadow.js; his body and ICT head the same patch: one program)
   figureCloseShadow(m);
-  m.customProgramCacheKey = () => 'operator-v31';
+  m.customProgramCacheKey = () => 'operator-v32';
   m.userData.uHit = U.hit;
   m.userData.uCloth = U.cloth;
   m.userData.uMud = U.mud;
@@ -158,11 +161,97 @@ export function makeOperatorHeadMaterial(base) {
   dqSkinMaterial(m);
   // (WP-FACELIGHT: the key's close map round the nearest head, render/figureShadow.js; his body and ICT head the same patch: one program)
   figureCloseShadow(m);
-  m.customProgramCacheKey = () => 'operator-v31';
+  m.customProgramCacheKey = () => 'operator-v32';
   Object.assign(m.userData, base.userData, { U, uFX: U.uFX, uWrk: U.uWrk, head: true });
+  // (WP-OPCOMPILE2: the body's near sibling not the head's: its own, makeOperatorNearMaterial(this))
+  delete m.userData.nearMat;
+  delete m.userData.standInFirst;
   m.userData.standIn = makeOperatorLite(U);
   return m;
 }
+
+/**
+ * (FEAT-337, AAA A5, WP-FARFACE) A sibling of his ICT head's material (head: makeOperatorHeadMaterial's) for his far rung
+ * (operator/ictFar.js, rig.js farStep): the head's program with his own far-face bake read over his face's skin (FAR_FACE_FRAG:
+ * operator/farFace.js, a picture of his face from the front, a ratio over the neutral skin, his own skin times it). One
+ * program for every figure's far head (its key 'operator-far-v3': one more program in all, not one a person; its own text,
+ * the far rung's only: #define OP_FAR strips the close-only paths, WP-OPCOMPILE); each figure's
+ * picture its own uniform (uFarT), its window (uFarB) and weight (uFarW: 0 until his bake is done). His head's uniforms shared
+ * (the same holders: what rig.js writes into the head's reaches this one). Detail by distance: the close and near rungs draw
+ * his face procedurally in full (the head's own material), the far rung takes the bake.
+ */
+export function makeOperatorFarHeadMaterial(head) {
+  const B = head.userData.U, [x0, x1, y0, y1] = FAR_FACE.box;
+  const U = { ...B, uFarT: { value: FAR_FACE_TEX }, uFarB: { value: [x0, 1 / (x1 - x0), y1, 1 / (y1 - y0)] }, uFarW: { value: [0, ...FAR_FACE.runtime.front, 0] } };
+  const m = new head.constructor({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
+  m.name = 'operator:far';
+  // (WP-OPCOMPILE: the far program's own text, what the far rung draws only: render/shaderPatch.js notFar)
+  m.defines = { OP_FAR: '' };
+  patchShader(m, 'shader:39', (sh) => operatorShader(sh, U, false, true));
+  // (WP-MAINMERGE: not dqSkinMaterial: the far rung skins linearly, rig.js skinOn (the close and near rungs only), so its vertex stage stays the far one's)
+  m.customProgramCacheKey = () => 'operator-far-v3';
+  Object.assign(m.userData, head.userData, { U, head: true, farFace: { tex: U.uFarT, box: U.uFarB, w: U.uFarW } });
+  delete m.userData.nearMat;
+  delete m.userData.standInFirst;
+  delete m.userData.isNear;
+  delete m.userData.closeMat;
+  m.userData.standIn = makeOperatorLite(U);
+  return m;
+}
+/**
+ * (WP-OPCOMPILE2) A sibling of a figure's material (his body's, makeOperatorMaterial, or his ICT head's, makeOperatorHeadMaterial)
+ * for the near rung and further (render/people.js RUNG.NEAR, RUNG.FIGURE: operator/rig.js rungMaterials puts it on his meshes
+ * off the close rung): the same surface without what only the close rung draws (#define OP_NEAR: NEAR_CUT, the skin's fine
+ * detail, the goosebumps, the hands' fine relief, the simulated tears and sweat, each off by its uniform off the close rung)
+ * and its noise octaves under a pixel at the near rung's nearest written as their mean (shaderCompile.json near.fadeFreq).
+ * One program for every figure's near body and head (its key 'operator-near-v2'); his uniforms shared (the same holders). His
+ * close material's stand-in while its program compiles (render/asyncCompile.js: the near program drawn meanwhile, not the plain
+ * one): the close program is compiled only once someone comes close. Its own stand-in the plain one (makeOperatorLite).
+ */
+export function makeOperatorNearMaterial(base) {
+  const U = base.userData.U;
+  const m = new base.constructor({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
+  m.name = 'operator:near';
+  m.defines = { OP_NEAR: '' };
+  patchShader(m, 'shader:39', (sh) => operatorShader(sh, U, false, false, true));
+  // (WP-MAINMERGE: skinned as his close program skins him, operator/dqSkin.js WP-DQGPU: it is that program's stand-in, no jump when it comes in)
+  dqSkinMaterial(m);
+  m.customProgramCacheKey = () => 'operator-near-v2';
+  Object.assign(m.userData, base.userData, { isNear: true, closeMat: base });
+  delete m.userData.nearMat;
+  delete m.userData.standInFirst;
+  m.userData.standIn = base.userData.standIn ?? makeOperatorLite(U);
+  // (the close material drawn as this one while its own program compiles, once this one's is in: render/asyncCompile.js standInFirst)
+  base.userData.nearMat = m;
+  base.userData.standInFirst = m;
+  return m;
+}
+/**
+ * (WP-OPCOMPILE2) What the near program cuts (shaderPatch.js cutIfs): the ifs off at the near rung by their uniforms (each found:
+ * a moved anchor throws) and the close rung's switches as constants (uSkM.z 1 or 2 there: render/people.js rungAllows' skin, so
+ * the fine detail's cr and the scars' relief rl 0). vertex: its vertex stage's (the teeth close up, faceTeeth.js TEETH_SHOW: shown
+ * at the close rung only, rig.js updateFace, never on the ICT head's own uTE; the muscles working, jiggleShader.js uMus[2].w:
+ * human.rig.json's muscles all lod 'close', operator/figureDetail.js clears them off it).
+ */
+export const NEAR_CUT = {
+  vertex: [`uTE[${(TEETH_SHOW - 3) / 4}].w>0.`, 'uMus[2].w>.5'],
+  heads: ['cr>0.', 'uSkM.w>0.&&body&&uSkM.z>2.5', 'uHd.w>1.5&&abs(uSkM.z-1.5)>.9', 'uTD[0].x>.5&&', 'uSD[0].x>.5&&'],
+  swaps: [
+    ['float cr=uSkM.z<.5||uSkM.z>2.5?1.:0.;', 'const float cr=0.;'],
+    ['float rl=uSkM.z<.5||uSkM.z>2.5?1.:0.;', 'const float rl=0.;'],
+  ],
+};
+/**
+ * (FAR_FACE_FRAG) the far head's face skin (id 1, aG.x 3.25) times his bake: head-local x, y in its window (uFarB: x0, 1/width,
+ * y1, 1/height), read by its gradients from vObj's (gOx, gOy: no gradient operation in a branch, WP-FIGCOMPILE), its rgb a ratio
+ * halved, by its cover, the weight uFarW.x and towards the front (head-local z from uFarW.y to .z).
+ */
+const FAR_FACE_DECL = 'uniform sampler2D uFarT;uniform vec4 uFarB,uFarW;';
+const FAR_FACE_FRAG = ` if(uFarW.x>0.&&id==1&&vG.x>2.5&&vG.x<3.5){vec3 fh=headL(p);vec2 fu=vec2((fh.x-uFarB.x)*uFarB.y,(uFarB.z-fh.y)*uFarB.w);
+  if(fu.x>0.&&fu.x<1.&&fu.y>0.&&fu.y<1.){vec2 fs=vec2(uFarB.y,-uFarB.w);vec4 fb=textureGrad(uFarT,fu,vec2(dot(gOx,HX),dot(gOx,HY))*fs,vec2(dot(gOy,HX),dot(gOy,HY))*fs);
+   float fw=uFarW.x*fb.a*smoothstep(uFarW.y,uFarW.z,fh.z);sc*=mix(vec3(1.),fb.rgb*2.,fw);}}
+`;
+export const FAR_FACE_GLSL = FAR_FACE_FRAG;
 
 /**
  * (WP-SHADERCOST) A sibling of a figure's material for his kit: the rifle, its magazine, the carbine on his back, the helmet and
@@ -183,6 +272,8 @@ export function makeOperatorKitMaterial(base) {
   patchShader(m, 'shader:39', (sh) => operatorShader(sh, U, true));
   m.customProgramCacheKey = () => 'operator-kit-v1';
   Object.assign(m.userData, base.userData, { kit: true });
+  delete m.userData.nearMat;
+  delete m.userData.standInFirst;
   return m;
 }
 
@@ -373,7 +464,61 @@ function kitFragment(s) {
     ['float rime=0.;if(uWxE[1].z>0.&&vG.x>2.5', 'float rime=0.;if(false&&uWxE[1].z>0.&&vG.x>2.5'],
   ]);
 }
-function operatorShader(sh, U, kit = false) {
+/**
+ * (WP-OPCOMPILE) surf()'s parts by id (camouflage, kit, beard, hair...), each id's noises one call apiece (nF, nG, nH, nV, nA:
+ * WP-OPCOMPILE, the noise inlined once for all the ids, not in each id's branch). Not on the far program (OP_FAR,
+ * makeOperatorFarHeadMaterial): the far head's ids are 1 (his skin, its own branch empty), 19 (the painted cap of hair), 21 and
+ * 23 (ictFar.js: the sockets, the eyeballs; drawn after, in the garment's part): of the chain only the hair's branch and its
+ * sheen (HAIR19: the same text).
+ */
+const SURF_IDS = `float wv=vA(p,1400.);float rf=clamp(1.-gFw*220.*1.5,0.,1.);
+ // (WP-OPCOMPILE: the ids' noises, one call each by its id's frequency (nF, nG, nH fbm, nV vn, nA vA): each call is inlined, a
+ // branch's own was one more copy of the noise in the program: the same numbers)
+ float fF=id==3?35.:id==4?70.:id==6?120.:id==10||id==13?60.:id==11?50.:id==15?40.:id==18?22.:0.,fG=id==3?80.:id==11?22.:0.,
+  fV=id==2?90.:id==5||id==9?200.:id==8?150.:0.,fA=id==2||id==9?500.:id==0||id==17||id==18?420.:id==4?1300.:id==5?2000.:id==6?1800.:id==8||id==10||id==13?1500.:id==11?900.:0.;
+ float nF=fF>0.?fbm(p*fF):0.,nG=fG>0.?fbm(p*fG):0.,nH=id==3?fbm(p*350.):0.,nV=fV>0.?vn(p*fV):0.;
+ vec3 hw=id==2?p+.004*vec3(nV,0.,vn(p*90.+3.)):p;float nA=fA>0.?vA(hw,fA):0.;
+ if(id==0||id==17||id==18){sc=camo(p);sr=.92;sh=.00025*wv+.0004*nA;
+   sh+=.00018*rf*max(step(.92,fract(p.x*220.+p.z*220.)),step(.92,fract(p.y*220.)));
+   if(id==18){float sd=abs(p.z-.006);float outer=step(.14,abs(p.x));
+     sh-=.0008*outer*(1.-smoothstep(.0008,.0024,sd));
+     sc*=1.-.3*outer*(1.-smoothstep(.0,.0012,abs(sd-.0042)))*step(.45,fract(p.y*260.));
+     float dust=smoothstep(.55,.05,p.y)*(.45+.55*nF);sc=mix(sc,lin(vec3(.74,.66,.54)),dust*.5);sr=mix(sr,1.,dust);}
+   if(id==17){float row=fract(p.y*38.);float band=smoothstep(.0,.06,row)*(1.-smoothstep(.56,.62,row));
+     float tack=smoothstep(.0,.05,abs(fract(p.x*26.)-.5)-.44);sh+=.0016*band-.0006*tack*band;sc*=mix(.78,1.,band);}}
+ else if(id==1){}
+ else if(id==2){float s=.6*vQ(vec3(hw.x*1100.,hw.y*300.,hw.z*1100.),1100.)+.4*nA;sc=mix(lin(vec3(.62,.38,.2)),lin(vec3(.34,.19,.09)),s);sc*=.85+.3*nV;sr=.85;sh=.0007*s;
+   if(uHair.a>0.)sc=mix(mix(uHair.rgb*1.3,uHair.rgb*.55,s),lin(vec3(.62,.6,.57)),smoothstep(.65,1.,uBuild.z)*.8)*(.85+.3*nV);}
+ else if(id==3){sc=lin(vec3(.64,.56,.43))*(.92+.1*nF);sc=mix(sc,lin(vec3(.74,.67,.54)),smoothstep(.68,.72,nG));sr=.72;sh=.00025*nH;}
+ else if(id==4){sc=lin(vec3(.68,.53,.38))*(.88+.17*nF);sr=.95;sh=.00035*nA;}
+ else if(id==5){sc=lin(vec3(.11,.11,.11))*(.9+.2*nV);sr=.62;sh=.00012*nA;}
+ else if(id==6){sc=lin(vec3(.15,.155,.16));sm=.6;sr=.36;sc=mix(sc,lin(vec3(.35,.35,.36)),smoothstep(.72,.8,nF));sh=.00006*nA;}
+ else if(id==7){sc=lin(vec3(.05,.042,.03));sr=.05;sm=0.;
+   // (a pair of sunglasses' lens, sculpt.js: his eye behind the tint, faintly; its reflection at the emissive stage)
+   if(vG.x>2.5&&vG.x<3.5){vec3 h=headL(p);float ex=(abs(h.x)-.031)/.0128,ey=(h.y-.017)/.006;float al=max(0.,1.-ex*ex);float o=1.-smoothstep(-.1,0.,ey*ey-al*sqrt(al));
+    float ir=length(vec2((abs(h.x)-.031)/.0058,(h.y-.017)/.0058));vec3 ec=mix(lin(vec3(.8,.76,.72)),lin(vec3(.3,.22,.14)),1.-smoothstep(.9,1.,ir));ec=mix(ec,vec3(.003),1.-smoothstep(.36,.44,ir));
+    sc+=ec*.06*o;}}
+ else if(id==8){sc=lin(vec3(.42,.3,.19))*(.92+.1*nV);sr=.48;sh=.00015*nA;}
+ else if(id==9){vec2 g=vUV*78.;float lx=1.-smoothstep(.08,.14,fract(g.x)),ly=1.-smoothstep(.08,.14,fract(g.y));
+   float dots=step(.72,fract(g.x*3.))*step(.72,fract(g.y*3.));
+   sc=mix(lin(vec3(.72,.64,.49)),lin(vec3(.24,.2,.15)),.8*clamp(lx+ly+dots*.5,0.,1.));sc*=.9+.15*nV;sr=1.;sh=.00045*wv+.0005*nA;}
+ else if(id==10||id==13){sc=lin(vec3(.58,.48,.36))*(.92+.1*nF);sr=.68;sh=.0001*nA;}
+ else if(id==11){sc=lin(vec3(.52,.42,.3))*(.88+.15*nF);sr=.85;sh=.0003*nA;
+   float lx=abs(abs(p.x)-.125);
+   if(p.z>.03&&p.y>.07&&p.y<.2){float L=step(.62,fract(p.y*75.+lx*40.))*(1.-smoothstep(.016,.022,lx));sc=mix(sc,lin(vec3(.22,.19,.15)),L*.85);sh+=.0009*L;}
+   ${SOLE_GLSL}
+   float dust=.6*(.4+.6*nG);sc=mix(sc,lin(vec3(.74,.66,.54)),dust*.45);sr=1.;}
+ else if(id==12){sc=lin(vec3(.45,.38,.28));sr=.95;sh=.0004*abs(sin(p.y*2400.+p.x*2400.))*aF(1080.);}
+ else if(id==14){vec2 u=clamp(vUV,0.,1.);float st=step(.5,fract(u.y*6.5));sc=mix(lin(vec3(.23,.23,.21)),lin(vec3(.74,.72,.66)),st);
+   if(u.x<.42&&u.y>.46){sc=lin(vec3(.2,.2,.19));vec2 q=fract(vec2(u.x*12.,u.y*10.));if(length(q-.5)<.22)sc=lin(vec3(.74,.72,.66));}sr=.9;}
+ else if(id==19){vec3 hw=p+.003*vec3(vn(p*120.),0.,vn(p*120.+3.));float s=vQ(vec3(hw.x*1500.,hw.y*900.,hw.z*1500.),1500.);sc=mix(lin(vec3(.5,.31,.17)),lin(vec3(.28,.16,.08)),s);sc*=.85+.25*vn(p*160.);sr=.8;sh=.0004*s;}
+ else if(id==15){sc=lin(vec3(.48,.4,.3))*(.9+.12*nF);sr=.95;sh=.0004*wv;
+   float row=fract(p.y*38.);sh+=.0012*smoothstep(.0,.06,row)*(1.-smoothstep(.56,.62,row));}
+ if(id==0||id==17||id==18||id==9||id==12||id==15||id==4||id==19)sSheen=sc*.55+.03;
+ if(uCloth.a>0.&&(id==0||id==17||id==18)){sc=mix(sc,lin(uCloth.rgb)*(.85+.3*vn(p*60.)),uCloth.a);}`;
+const HAIR19 = SURF_IDS.slice(SURF_IDS.indexOf(' else if(id==19){') + 16, SURF_IDS.indexOf('\n', SURF_IDS.indexOf(' else if(id==19){')));
+function operatorShader(sh, U, kit = false, far = false, near = false) {
+  if (far) (sh.uniforms.uFarT = U.uFarT), (sh.uniforms.uFarB = U.uFarB), (sh.uniforms.uFarW = U.uFarW);
   sh.uniforms.uCov = U.cov;
   sh.uniforms.uCov2 = U.cov2;
   sh.uniforms.uSkC = U.skc;
@@ -384,7 +529,7 @@ function operatorShader(sh, U, kit = false) {
   sh.fragmentShader=sh.fragmentShader
    .replace('#include <common>',`#include <common>
 uniform int uOpN;uniform float uClay;uniform float uHit;uniform vec4 uCloth;uniform vec4 uMud;uniform vec4 uSkin;uniform float uTattoo;uniform int uTatN;uniform mat4 uTatP[4];uniform sampler2D uTatTex;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;
-${GARMENT_FRAG_DECL}${SKIN_FRAG_DECL}${A6_FRAG_DECL}
+${GARMENT_FRAG_DECL}${SKIN_FRAG_DECL}${A6_FRAG_DECL}${far ? FAR_FACE_DECL : ''}
 ${COVER_FRAG}
 float h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 // (its eight corners a loop of a bound the compiler cannot see (uOpN*2: 8): one hash compiled in each of the
@@ -396,6 +541,7 @@ float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
  return s;}
 float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<uOpN;i++){s+=a*vn(p);p=p*2.03+vec3(1.7,9.2,3.1);a*=.5;}return s/.9375;}
 vec3 lin(vec3 c){return pow(c,vec3(2.2));}
+#ifndef OP_FAR
 vec3 camo(vec3 p){
  vec3 w=p;for(int i=0;i<uOpN-1;i++)w[i]+=.03*fbm(p*14.+4.*float(i));
  vec3 c=lin(vec3(.62,.54,.40));
@@ -405,6 +551,7 @@ vec3 camo(vec3 p){
  const vec4 PS[5]=vec4[5](vec4(10.,7.,2.,5.),vec4(7.,0.,0.,0.),vec4(8.5,11.,11.,11.),vec4(7.,0.,0.,0.),vec4(24.,3.,3.,3.));
  for(int i=0;i<uOpN+1;i++){c=mix(c,lin(PC[i]),smoothstep(PT[i].x,PT[i].y,fbm(w*PS[i].x+PS[i].yzw)));}
  return c;}
+#endif
 vec3 bumpN(vec3 sp,vec3 n,float h){vec3 dx=dFdx(sp),dy=dFdy(sp);vec3 r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);
  vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(det)*n-g);}
 vec3 sc,sSheen,sEm;float sr,sm,sh,shM;
@@ -422,58 +569,32 @@ float vA(vec3 p,float f){return vQ(p*f,f);}
 ${A6_FRAG_FN}${A6.fn}${SKIN_FRAG_FN}
 void surf(){
  int id=int(vId+.5);vec3 p=vObj;sc=vec3(.5);sr=.8;sm=0.;sh=0.;shM=0.;sSheen=vec3(0.);sEm=vec3(0.);sSSS=0.;sOil=1.;
- gOx=dFdx(p);gOy=dFdy(p);gFw=length(abs(gOx)+abs(gOy));gPx=dFdx(-vViewPosition);gPy=dFdy(-vViewPosition);gUx=dFdx(vUV);gUy=dFdy(vUV);float wv=vA(p,1400.);float rf=clamp(1.-gFw*220.*1.5,0.,1.);
- if(id==0||id==17||id==18){sc=camo(p);sr=.92;sh=.00025*wv+.0004*vA(p,420.);
-   sh+=.00018*rf*max(step(.92,fract(p.x*220.+p.z*220.)),step(.92,fract(p.y*220.)));
-   if(id==18){float sd=abs(p.z-.006);float outer=step(.14,abs(p.x));
-     sh-=.0008*outer*(1.-smoothstep(.0008,.0024,sd));
-     sc*=1.-.3*outer*(1.-smoothstep(.0,.0012,abs(sd-.0042)))*step(.45,fract(p.y*260.));
-     float dust=smoothstep(.55,.05,p.y)*(.45+.55*fbm(p*22.));sc=mix(sc,lin(vec3(.74,.66,.54)),dust*.5);sr=mix(sr,1.,dust);}
-   if(id==17){float row=fract(p.y*38.);float band=smoothstep(.0,.06,row)*(1.-smoothstep(.56,.62,row));
-     float tack=smoothstep(.0,.05,abs(fract(p.x*26.)-.5)-.44);sh+=.0016*band-.0006*tack*band;sc*=mix(.78,1.,band);}}
- else if(id==1){}
- else if(id==2){vec3 hw=p+.004*vec3(vn(p*90.),0.,vn(p*90.+3.));float s=.6*vQ(vec3(hw.x*1100.,hw.y*300.,hw.z*1100.),1100.)+.4*vA(hw,500.);sc=mix(lin(vec3(.62,.38,.2)),lin(vec3(.34,.19,.09)),s);sc*=.85+.3*vn(p*90.);sr=.85;sh=.0007*s;
-   if(uHair.a>0.)sc=mix(mix(uHair.rgb*1.3,uHair.rgb*.55,s),lin(vec3(.62,.6,.57)),smoothstep(.65,1.,uBuild.z)*.8)*(.85+.3*vn(p*90.));}
- else if(id==3){sc=lin(vec3(.64,.56,.43))*(.92+.1*fbm(p*35.));sc=mix(sc,lin(vec3(.74,.67,.54)),smoothstep(.68,.72,fbm(p*80.)));sr=.72;sh=.00025*fbm(p*350.);}
- else if(id==4){sc=lin(vec3(.68,.53,.38))*(.88+.17*fbm(p*70.));sr=.95;sh=.00035*vA(p,1300.);}
- else if(id==5){sc=lin(vec3(.11,.11,.11))*(.9+.2*vn(p*200.));sr=.62;sh=.00012*vA(p,2000.);}
- else if(id==6){sc=lin(vec3(.15,.155,.16));sm=.6;sr=.36;sc=mix(sc,lin(vec3(.35,.35,.36)),smoothstep(.72,.8,fbm(p*120.)));sh=.00006*vA(p,1800.);}
- else if(id==7){sc=lin(vec3(.05,.042,.03));sr=.05;sm=0.;
-   // (a pair of sunglasses' lens, sculpt.js: his eye behind the tint, faintly; its reflection at the emissive stage)
-   if(vG.x>2.5&&vG.x<3.5){vec3 h=headL(p);float ex=(abs(h.x)-.031)/.0128,ey=(h.y-.017)/.006;float al=max(0.,1.-ex*ex);float o=1.-smoothstep(-.1,0.,ey*ey-al*sqrt(al));
-    float ir=length(vec2((abs(h.x)-.031)/.0058,(h.y-.017)/.0058));vec3 ec=mix(lin(vec3(.8,.76,.72)),lin(vec3(.3,.22,.14)),1.-smoothstep(.9,1.,ir));ec=mix(ec,vec3(.003),1.-smoothstep(.36,.44,ir));
-    sc+=ec*.06*o;}}
- else if(id==8){sc=lin(vec3(.42,.3,.19))*(.92+.1*vn(p*150.));sr=.48;sh=.00015*vA(p,1500.);}
- else if(id==9){vec2 g=vUV*78.;float lx=1.-smoothstep(.08,.14,fract(g.x)),ly=1.-smoothstep(.08,.14,fract(g.y));
-   float dots=step(.72,fract(g.x*3.))*step(.72,fract(g.y*3.));
-   sc=mix(lin(vec3(.72,.64,.49)),lin(vec3(.24,.2,.15)),.8*clamp(lx+ly+dots*.5,0.,1.));sc*=.9+.15*vn(p*200.);sr=1.;sh=.00045*wv+.0005*vA(p,500.);}
- else if(id==10||id==13){sc=lin(vec3(.58,.48,.36))*(.92+.1*fbm(p*60.));sr=.68;sh=.0001*vA(p,1500.);}
- else if(id==11){sc=lin(vec3(.52,.42,.3))*(.88+.15*fbm(p*50.));sr=.85;sh=.0003*vA(p,900.);
-   float lx=abs(abs(p.x)-.125);
-   if(p.z>.03&&p.y>.07&&p.y<.2){float L=step(.62,fract(p.y*75.+lx*40.))*(1.-smoothstep(.016,.022,lx));sc=mix(sc,lin(vec3(.22,.19,.15)),L*.85);sh+=.0009*L;}
-   ${SOLE_GLSL}
-   float dust=.6*(.4+.6*fbm(p*22.));sc=mix(sc,lin(vec3(.74,.66,.54)),dust*.45);sr=1.;}
- else if(id==12){sc=lin(vec3(.45,.38,.28));sr=.95;sh=.0004*abs(sin(p.y*2400.+p.x*2400.))*aF(1080.);}
- else if(id==14){vec2 u=clamp(vUV,0.,1.);float st=step(.5,fract(u.y*6.5));sc=mix(lin(vec3(.23,.23,.21)),lin(vec3(.74,.72,.66)),st);
-   if(u.x<.42&&u.y>.46){sc=lin(vec3(.2,.2,.19));vec2 q=fract(vec2(u.x*12.,u.y*10.));if(length(q-.5)<.22)sc=lin(vec3(.74,.72,.66));}sr=.9;}
- else if(id==19){vec3 hw=p+.003*vec3(vn(p*120.),0.,vn(p*120.+3.));float s=vQ(vec3(hw.x*1500.,hw.y*900.,hw.z*1500.),1500.);sc=mix(lin(vec3(.5,.31,.17)),lin(vec3(.28,.16,.08)),s);sc*=.85+.25*vn(p*160.);sr=.8;sh=.0004*s;}
- else if(id==15){sc=lin(vec3(.48,.4,.3))*(.9+.12*fbm(p*40.));sr=.95;sh=.0004*wv;
-   float row=fract(p.y*38.);sh+=.0012*smoothstep(.0,.06,row)*(1.-smoothstep(.56,.62,row));}
- if(id==0||id==17||id==18||id==9||id==12||id==15||id==4||id==19)sSheen=sc*.55+.03;
- if(uCloth.a>0.&&(id==0||id==17||id==18)){sc=mix(sc,lin(uCloth.rgb)*(.85+.3*vn(p*60.)),uCloth.a);}
+ gOx=dFdx(p);gOy=dFdy(p);gFw=length(abs(gOx)+abs(gOy));gPx=dFdx(-vViewPosition);gPy=dFdy(-vViewPosition);gUx=dFdx(vUV);gUy=dFdy(vUV);
+#ifndef OP_FAR
+ ${SURF_IDS}
+#else
+ if(id==19){${HAIR19}sSheen=sc*.55+.03;}
+#endif
+
 ${SKIN_GARMENT_FRAG}
- if(uClay>.5){sc=lin(vec3(.74,.68,.62));sr=.65;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sSSS=0.;}
+${far ? FAR_FACE_FRAG : ''} if(uClay>.5){sc=lin(vec3(.74,.68,.62));sr=.65;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sSSS=0.;}
  if(uClay>1.5){float k=float(id);sc=.5+.5*cos(6.28*(k*.13+vec3(0.,.33,.67)));sh=0.;sm=0.;sr=1.;}
 }`)
-   .replace('#include <color_fragment>','#include <color_fragment>\ncoverCut();a6N=normalize(vNormal);surf();if(int(vId+.5)==1){if(uTattoo>0.&&abs(vObj.x)>.16&&vObj.y>.82&&vObj.y<1.22){float tt=smoothstep(.55,.59,fbm(vObj*26.))+smoothstep(.93,.97,abs(sin(vObj.y*70.+fbm(vObj*8.)*5.)))*.7;sc=mix(sc,lin(vec3(.08,.11,.18)),clamp(tt,0.,1.)*.85);}'+TATTOO_ART+'}if(uSkM.y>.5)wxSurf(vObj,int(vId+.5),transformDirectionByInverseViewMatrix(normalize(vNormal),viewMatrix).y);if(uMud.x+uMud.y+uMud.z>0.){float mn=fbm(vObj*18.)*.6+fbm(vObj*55.)*.4;float mf=uMud.x*smoothstep(.2,.06,vObj.y)+uMud.y*smoothstep(.7,.15,vObj.y)*.9+uMud.z*.7;mf=smoothstep(.35,.75,mf*(.55+.9*mn));vec3 mc=mix(lin(vec3(.5,.42,.31)),lin(vec3(.2,.15,.1)),uMud.w);sc=mix(sc,mc*(.85+.3*mn),mf);sr=mix(sr,mix(.95,.35,uMud.w),mf);}float aoD=vAO*vAO*(3.-2.*vAO);diffuseColor.rgb=sc*mix(1.,aoD,.45);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.04,.02),uHit*.5);')
+   .replace('#include <color_fragment>','#include <color_fragment>\ncoverCut();a6N=normalize(vNormal);surf();if(int(vId+.5)==1){'+notFar('if(uTattoo>0.&&abs(vObj.x)>.16&&vObj.y>.82&&vObj.y<1.22){float tt=smoothstep(.55,.59,fbm(vObj*26.))+smoothstep(.93,.97,abs(sin(vObj.y*70.+fbm(vObj*8.)*5.)))*.7;sc=mix(sc,lin(vec3(.08,.11,.18)),clamp(tt,0.,1.)*.85);}')+' '+TATTOO_ART+'}if(uSkM.y>.5)wxSurf(vObj,int(vId+.5),transformDirectionByInverseViewMatrix(normalize(vNormal),viewMatrix).y);if(uMud.x+uMud.y+uMud.z>0.){float mn=fbm(vObj*18.)*.6+fbm(vObj*55.)*.4;float mf=uMud.x*smoothstep(.2,.06,vObj.y)+uMud.y*smoothstep(.7,.15,vObj.y)*.9+uMud.z*.7;mf=smoothstep(.35,.75,mf*(.55+.9*mn));vec3 mc=mix(lin(vec3(.5,.42,.31)),lin(vec3(.2,.15,.1)),uMud.w);sc=mix(sc,mc*(.85+.3*mn),mf);sr=mix(sr,mix(.95,.35,uMud.w),mf);}float aoD=vAO*vAO*(3.-2.*vAO);diffuseColor.rgb=sc*mix(1.,aoD,.45);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.04,.02),uHit*.5);')
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=sr;')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=sm;')
    .replace('#include <lights_physical_fragment>','#define MAT_SKIN (sSSS>0.)\n#include <lights_physical_fragment>\n#ifdef USE_SHEEN\nmaterial.sheenColor=sSheen;\n#endif')
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=sEm*aoD+vec3(.5,.02,.01)*uHit*.35;'+LENS)
    .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=sSSS>0.?mix(vec3(aoD),pow(vec3(aoD),vec3(.55,1.,1.2)),sSSS):vec3(aoD);reflectedLight.indirectSpecular*=aoD*sSpO*sOil;')
    .replace('#include <lights_physical_pars_fragment>',SKIN_LIGHT)
+   // (WP-OPCOMPILE2: the sun and directional lights' RE_Direct once, in a loop: render/lightLoops.js oneDirectCall)
+   .replace('#include <lights_fragment_begin>',()=>oneDirectCall(THREE.ShaderChunk.lights_fragment_begin,(sh.numSunLights|0)+2*(sh.numDirLights|0)))
    .replace('#include <opaque_fragment>','#include <opaque_fragment>\n'+A6_MASK)
    .replace('#include <shadowmap_pars_fragment>',()=>lodShadowTaps(THREE.ShaderChunk.shadowmap_pars_fragment))
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nsN0=bumpN(-vViewPosition,normal,shM*'+RED_H+');normal=bumpN(-vViewPosition,normal,sh*1.4);');
   if (kit) sh.fragmentShader = kitFragment(sh.fragmentShader);
+  // (WP-OPCOMPILE: the far program's noise octaves its distance fades written as their mean: render/shaderPatch.js fadeFar)
+  if (far) (sh.vertexShader = resolveFar(sh.vertexShader)), (sh.fragmentShader = fadeFar(resolveFar(sh.fragmentShader), COMPILE.far.fadeFreq).text);
+  // (WP-OPCOMPILE2: the near program's: what only the close rung draws cut, its octaves under a pixel there as their mean)
+  if (near) (sh.vertexShader = cutIfs(resolveNear(sh.vertexShader), NEAR_CUT.vertex).text), (sh.fragmentShader = fadeFar(cutIfs(resolveNear(sh.fragmentShader), NEAR_CUT.heads, NEAR_CUT.swaps).text, COMPILE.near.fadeFreq).text);
 }
