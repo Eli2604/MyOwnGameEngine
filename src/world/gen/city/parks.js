@@ -355,7 +355,9 @@ export function parkObjects(plan, y = 0) {
 /** What a plan paints on the ground, in order (its lawn, its areas, its walks, its squares over them). */
 export function parkGround(plan, lawn = RULES.surfaces.grass) {
   const ops = [{ shape: 'rect', rect: plan.rect, surface: lawn }];
-  const area = (q) => ({ shape: q.shape, c: q.c, half: q.half, surface: q.surface, ...(q.dh ? { dh: q.dh } : {}) });
+  // (a rect area its rect too, [x0, z0, x1, z1], as the lawn's: the bake paints rects by it, cityBake.js; a medium or a large
+  // park's pitches and courts had none and the bake stopped on them, WP-PARKS2)
+  const area = (q) => ({ shape: q.shape, c: q.c, half: q.half, ...(q.shape === 'rect' ? { rect: [r2(q.c[0] - q.half[0]), r2(q.c[1] - q.half[1]), r2(q.c[0] + q.half[0]), r2(q.c[1] + q.half[1])] } : {}), surface: q.surface, ...(q.dh ? { dh: q.dh } : {}) });
   for (const q of plan.areas) if (q.role !== 'plaza' && q.role !== 'lawn') ops.push(area(q));
   for (const P of plan.paths) ops.push({ shape: 'line', points: P.points, closed: P.closed, width: P.width, surface: P.surface });
   for (const q of plan.areas) if (q.role === 'plaza') ops.push(area(q));
