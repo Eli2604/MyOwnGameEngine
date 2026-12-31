@@ -659,16 +659,22 @@ export function buildBeastCards(F, regions, { own = false, pattern = 0, patch = 
 /**
  * An ape's or a monkey's cards over its coarsest sculpt (render/apes.js, render/monkeys.js: M its arrays, its bones'
  * names): none where the sculpt is bare (the face, the palms, a gorilla's chest), the sculpt's own colours (a
- * silverback's saddle). Kept on its template T (one a build).
+ * silverback's saddle). Kept on its template T (one a build). WP-APEFUR (FEAT-377): Z the coat zones it is drawn with
+ * (sim/coatZones.js coatZones: its species' coat's, or its own groom's; render/apes.js sculptCards): no card where its coat is
+ * shaved, its regions those of that groom, its colours (colour: the shells' under the zones' paint); one set of cards a template for each (kept by Z, the same object for the same zones).
  */
-export function buildSculptCards(F, T, M, boneNames, regions) {
+export function buildSculptCards(F, T, M, boneNames, regions, Z = null, colour = null) {
   if (!M) return false;
-  let geo = T.coatCardGeo;
+  T.coatCardGeos ??= new WeakMap();
+  let geo = Z ? T.coatCardGeos.get(Z) : T.coatCardGeo;
   if (!geo) {
-    const src = { position: attr(M.position, 3), normal: attr(M.normal, 3), skinIndex: attr(M.skinIndex, 4), skinWeight: attr(M.skinWeight, 4), color: attr(M.color, 3) };
-    geo = coatCardGeometry(src, regionsByBone(src, boneNames, regions, (i) => M.bare[i] > 0.5 || !(M.fur[i] > 0)), regions, MAX_COAT_CARDS, { vertexColour: true, flows: T.kindGroom?.flows });
+    const src = { position: attr(M.position, 3), normal: attr(M.normal, 3), skinIndex: attr(M.skinIndex, 4), skinWeight: attr(M.skinWeight, 4), color: attr(Z && colour ? colour : M.color, 3) };
+    const P = M.position;
+    const zo = Z ? { zones: Z, rest: (i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]] } : {};
+    geo = coatCardGeometry(src, regionsByBone(src, boneNames, regions, (i) => M.bare[i] > 0.5 || !(M.fur[i] > 0)), regions, MAX_COAT_CARDS, { vertexColour: true, flows: T.kindGroom?.flows, ...zo });
     geo.userData.shared = true;
-    T.coatCardGeo = geo;
+    if (Z) T.coatCardGeos.set(Z, geo);
+    else T.coatCardGeo = geo;
   }
   if (!geo.userData.cards) return (F.noCoatCards = true), false;
   attachCoatCards(F, geo, F.skeleton, coatCardMaterial(), new THREE.Matrix4());
