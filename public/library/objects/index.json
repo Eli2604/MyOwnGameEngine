@@ -1743,6 +1743,46 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "buildings/parts/camp/desk",
+   "name": "Drone operations desk",
+   "rev": 1,
+   "savedAt": "2026-12-31T12:08:35.853Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "buildings/parts/camp/desk-monitor",
+   "name": "Drone desk monitor",
+   "rev": 1,
+   "savedAt": "2026-12-31T12:08:35.870Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "buildings/parts/camp/desk-chair",
+   "name": "Drone operator's chair",
+   "rev": 1,
+   "savedAt": "2026-12-31T12:08:35.876Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "buildings/parts/camp/sandbag",
+   "name": "Sandbag",
+   "rev": 1,
+   "savedAt": "2026-12-31T12:08:35.886Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
    "id": "buildings/parts/docks/docks-e84ebe25",
    "name": "Docks and shipyard (drawn)",
    "rev": 1,

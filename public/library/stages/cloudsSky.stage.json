@@ -4,7 +4,7 @@
  "id": "cloudsSky",
  "name": "The sky alone: its clouds over a plain with a few blocks",
  "page": "test/pages/clouds.html",
- "about": "test/pages/clouds.html (FEAT-492, WP-PAGESCENES: the page's sky in a file, no longer inline JS): weather the sky's (sim/sky.js skyState, render/clouds.js updateClouds: the hour, the season, the cover (-1: by the sunshine), the clouds' kind, rain, fog, lightning, the wind); camera its lens (fov degrees, near, far m), the eye at y m looking yaw and pitch degrees; light: the sun (colour, strength at full: the page's applySky scales it as render/view.js does) and the hemisphere (sky, ground, strength); planes: the ground (size m square, the clouds' shadows on it: cloudShadow); blocks: count boxes on a spiral (each turn rad round, r0 m out and dr further each), size m square, height plus heightStep for each of heightCycle, their colour and roughness, the clouds' shadows on them; start the clouds' clock (s); flash 0..1 lightning held on. params: the URL's (files/pageStages.js stageParams: a number with no value here is set only when the URL has it, the day).",
+ "about": "test/pages/clouds.html (FEAT-492, WP-PAGESCENES: the page's sky in a file, no longer inline JS): weather the sky's (sim/sky.js skyState, render/clouds.js updateClouds: the hour, the season, the cover (-1: by the sunshine), the clouds' kind, rain, fog, lightning, the wind); camera its lens (fov degrees, near, far m), the eye at y m looking yaw and pitch degrees; light: the sun (colour, strength at full: the page's applySky scales it as render/view.js does) and the hemisphere (sky, ground, strength), by its sun's and moon's height as the world's view (render/skyLight.js skyLight, FEAT-492 WP-PAGESCENES2); light.night the page's night: the sky's light hemi plus moonHemi × the moon's phase × its height's smoothstep (moonUp, degrees), the exposure opened by exposure at night; planes: the ground (size m square, the clouds' shadows on it: cloudShadow); blocks: count boxes on a spiral (each turn rad round, r0 m out and dr further each), size m square, height plus heightStep for each of heightCycle, their colour and roughness, the clouds' shadows on them; start the clouds' clock (s); flash 0..1 lightning held on. params: the URL's (files/pageStages.js stageParams: a number with no value here is set only when the URL has it, the day).",
  "weather": {
   "time": 12,
   "season": "summer",
@@ -35,6 +35,15 @@
    "sky": "#dfeeff",
    "ground": "#4a3f30",
    "intensity": 1
+  },
+  "night": {
+   "hemi": 0.42,
+   "moonHemi": 0.3,
+   "moonUp": [
+    -2,
+    15
+   ],
+   "exposure": 0.7
   }
  },
  "planes": [

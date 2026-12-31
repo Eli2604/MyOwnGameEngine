@@ -1336,16 +1336,23 @@ creatures' zones have their own lines under [People](#people).
 - **The stages' planes and blocks are a colour and a roughness, not a library material**: a library material
   (render/materials.js `mat`) carries the world's weather patch, which would change the labs' look; render/pageStage.js
   makes a plain surface from the file's numbers, as the pages did. (WP-PAGESCENES)
-- **The clouds page's light still follows render/view.js applySky in its own copy**: the sun's and hemisphere's colours
-  and strengths at full are the file's; how the hour, the storm and the moon scale them each frame is the page's copy
-  of view.js's formula (one function shared by both needs view.js split first). (WP-PAGESCENES)
-- **The films' event sounds are code**: which one-shot an event of the filmed world makes (audio/introSound.js
-  `introEventSound`, `officeEventSound`: a cannon a gun, a kraken's surfacing a roar, a shot a crack) is a switch on
-  the event's type, kind and name, kept beside the synthesiser; the beds and one-shots of each beat are the films'
-  data. (WP-PAGESCENES)
-- **The camp page's desk, chair and sandbags are still boxes in code** (editor/camp/stage.js, with hand-made
-  materials): left while WP-AUDITPORT2 changes that file; to library objects or the camp's layout after it merges.
-  (WP-PAGESCENES)
+- **The clouds page's weather to light is its own**: how the hour and the moon light the sky is the world view's rule
+  (render/skyLight.js, src/files/rules/skyLight.json: the sun's, the moon's and the night sky's strength, the clouds'
+  light, the sky's light by day; WP-PAGESCENES2), but the page has no world: its grey and storm from the rain, fog and
+  lightning, its fog, its sky's light by night (light.night in its stage file) and its exposure are the page's, as
+  before (the view's come from the scene's weather, ai/perception.js's night and render/nightLight.js). In an eclipse
+  the page now lights as the view does (the sun cut to what passes the moon, the moon dimmed in the Earth's shadow),
+  and with the sun just under the horizon (-2° to about -1.9°) the clouds keep the night sky's floor; its old copy did
+  neither. (WP-PAGESCENES2)
+- **The camp page's desk, monitors, chair and sandbags are the library's materials**: buildings/parts/camp/desk,
+  desk-monitor, desk-chair and sandbag (tools/authoring/makeCampDesk.mjs) carry the material library's painted metal
+  and canvas (render/materials.js) in the old colours and roughness, so they take its wandering colour and the
+  weather patch as the tents beside them do; the page's jammer masts and a drone drawn before its file is read are the
+  same painted metal (render/materials.js `mat`), still shapes in code (a mast a cylinder, a drone a box): the drones'
+  sim (vendor/drones) places them per jammer and drone. (WP-PAGESCENES2)
+- **A film's events table maps an event's type, then one field**: film.sound.events gives an event type a one-shot,
+  or picks one by a single field of the event (the kraken's `kind`, an explosion's `name`); a sound by two fields
+  or by a number (a blast's size) is not expressible. (WP-PAGESCENES2)
 
 ## Corn field (FEAT-473)
 
