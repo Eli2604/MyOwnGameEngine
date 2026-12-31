@@ -54,6 +54,15 @@
  * behind the skin; the close eye is moved out along its axis till its iris is before the head's own surface (eyeOut, the
  * rules' fit), and a bird's cere and nares lie on its beak's own surface where it is out of the feathers (birdBeak).
  *
+ * WP-ANIMALFACE2 (round 450, FEAT-470's left): the brow whiskers (supraorbital vibrissae: the cats, the dogs, the fox, the
+ * rabbit and the rodents; species.*.browWhiskers) over each eye, out of the head's surface at the brow's height, drawn as
+ * the muzzle's whiskers but at the closest rung only (their own material's userData.faceLod: browWhiskersGeometry); the
+ * pupils by the mood × the light (moodPupil by the pupil's kind, the rules' mood: a cat's slit to a disc in fright, a
+ * dog's round one less, a bar a little, calm narrower; a creature's own mood, else read off what it does: moodOf; the made
+ * and a bird's own pupils eased by creatureFaceMood, a cat's posed by render/animals.js poseCatMood); a bird's
+ * nictitating membrane swept across the cornea from its front corner and back as it blinks (creatureFaceBlink every few
+ * seconds, membraneFill: its vertices rewritten, in its merged draw's share where merged: F.faceMerged).
+ *
  *   CREATURE_FACE                       the rules
  *   faceRules(species)                  → a species' entry (its `as` resolved; 'species:variant' else the species'), or null
  *   ellipsoidOf(geometry, tol?)         → { c, h } an axis-aligned ellipsoid (its box's, else fitted), or null
@@ -71,6 +80,12 @@
  *   sculptFaceFollow(holder)            its eyes' followers set to its eyes' bones as posed
  *   surfaceOut(tris, c, axis, r, ring, rays)  how far out along axis a surface lies: { mid, ring (mean), each }
  *   eyeOut(tris, c, axis, r, ball)      how far a close eye moves out so its iris is before the surface (≥ 0)
+ *   browWhiskersGeometry(B, tris, c, r, s, U, Fw)  one eye's brow whiskers (WP-ANIMALFACE2) → BufferGeometry
+ *   moodOf(a)                           a creature's mood for its pupils (its own, else read off what it does)
+ *   moodPupil(R, mood)                  the pupils' width factor for a mood by the species' pupil kind
+ *   creatureFaceMood(F, a, dt)          the made pupils' mood factor eased (before creatureFaceLight) → it
+ *   creatureFaceBlink(F, dt, a?)        a bird's membrane swept as it blinks → its closing now (0..1)
+ *   membraneFill(S, t, pos, nrm, o?)    a membrane's places (and normals) at a closing t
  */
 import * as THREE from 'three';
 import RULES from '../files/rules/creatureFace.json' with { type: 'json' };
@@ -359,10 +374,17 @@ export function shapeCreatureFace(F, species) {
 
 const MATS = new Map();
 const keep = (m) => ((m.dispose = () => {}), m);
-/** A plain material of the face (a colour, its roughness), shared. */
-function faceMat(colour, rough) {
-  const k = `p|${colour.join(',')}|${rough}`;
-  if (!MATS.has(k)) MATS.set(k, keep(new THREE.MeshStandardMaterial({ color: new THREE.Color(...colour), roughness: rough })));
+/**
+ * A plain material of the face (a colour, its roughness), shared; lod (WP-ANIMALFACE2): the last rung its parts are drawn
+ * at, closer than the close face's (userData.faceLod: a draw of its own, merged; creatureFaceLod).
+ */
+function faceMat(colour, rough, lod = null) {
+  const k = `p|${colour.join(',')}|${rough}${lod == null ? '' : '|l' + lod}`;
+  if (!MATS.has(k)) {
+    const m = keep(new THREE.MeshStandardMaterial({ color: new THREE.Color(...colour), roughness: rough }));
+    if (lod != null) m.userData.faceLod = lod;
+    MATS.set(k, m);
+  }
   return MATS.get(k);
 }
 /** The cornea: black, only its reflection added over what is under it (the iris seen through it). */
@@ -702,6 +724,49 @@ function whiskersGeometry(W, at, hw, c) {
   return tubesGeometry(tubes);
 }
 
+/**
+ * A creature's brow whiskers over one eye (WP-ANIMALFACE2; the supraorbital vibrissae of the cats, the dogs, the fox, the
+ * rabbit and the rodents: R.browWhiskers), drawn as its muzzle's whiskers (tapered tubes, their colour): B.count hairs in a
+ * row along the brow (B.row × r apart), each out of the head's surface at the brow's height (B.at[1] × r over the eye's
+ * middle), where a ray out to the side and forward (B.at[0], B.at[2]) meets it (T: trisNear's triangles in the eye's frame;
+ * none met or none given: B.reach × r out; a figure's eye ball bulges out of its head, so the skin straight over its middle
+ * lies inside the ball), sunk B.sink;
+ * each B.len × r long (the outer ones B.shorter less), leaning B.dir (out, up, forward), fanned B.spread along the row,
+ * arched back (B.arch) and drooping (B.droop) towards its tip, B.r × r thick tapering to B.tip of it. c the eye's middle
+ * and r its radius, s its side (±1), U up and Fw forward (unit) in that frame. → BufferGeometry in that frame
+ */
+export function browWhiskersGeometry(B, T, c, r, s, U, Fw) {
+  const out = new THREE.Vector3().crossVectors(U, Fw).normalize().multiplyScalar(s);
+  const n = B.count ?? 4, seg = B.segments ?? 6, at = B.at ?? [0.3, 1, 0.2], D = B.dir ?? [0.5, 0.8, -0.1], tubes = [];
+  const half = Math.max(1, (n - 1) / 2);
+  for (let k = 0; k < n; k++) {
+    const m = k - (n - 1) / 2;
+    const p0 = c.clone().addScaledVector(U, at[1] * r).addScaledVector(Fw, m * (B.row ?? 0.3) * r);
+    const d0 = new THREE.Vector3().addScaledVector(out, at[0]).addScaledVector(Fw, at[2]).normalize();
+    let h = T?.length ? surfaceOut(T, p0, d0, 2.5 * r, 0, 0).mid : -Infinity;
+    if (!Number.isFinite(h)) h = (B.reach ?? 1.3) * r;
+    const root = p0.addScaledVector(d0, h - (B.sink ?? 0.05) * r);
+    const dir = new THREE.Vector3().addScaledVector(out, D[0]).addScaledVector(U, D[1]).addScaledVector(Fw, D[2] + m * (B.spread ?? 0.2)).normalize();
+    const L = (B.len ?? 4) * r * (1 - ((B.shorter ?? 0.15) * Math.abs(m)) / half);
+    const pts = [], rad = [];
+    for (let j = 0; j <= seg; j++) {
+      const t = j / seg;
+      pts.push(root.clone().addScaledVector(dir, L * t).addScaledVector(Fw, -(B.arch ?? 0.2) * L * t * t).addScaledVector(U, -(B.droop ?? 0.05) * L * t * t));
+      rad.push((B.r ?? 0.014) * r * (1 - (1 - (B.tip ?? 0.15)) * t));
+    }
+    tubes.push(tube(pts, rad, 4));
+  }
+  return tubesGeometry(tubes);
+}
+/** The brow whiskers' part (WP-ANIMALFACE2): the muzzle whiskers' colour, drawn to browWhiskers.lodMax only (its own draw). */
+function browPart(F, g, R, parent) {
+  const W = R.whiskers, lod = R.browWhiskers.lodMax ?? 0;
+  const m = closePart(F, new THREE.Mesh(g, faceMat(W.colour ?? [0.82, 0.8, 0.76], W.rough ?? 0.35, lod)), parent);
+  m.name = 'browWhiskers';
+  m.userData.faceLod = lod;
+  return m;
+}
+
 /** A close part: its own draw merged, hidden past the close rungs (no shadow of its own). */
 function closePart(F, mesh, parent) {
   mesh.castShadow = false;
@@ -774,7 +839,8 @@ export function closeCreatureFace(F, species) {
     // (WP-ANIMALEYES: its iris before the head's skin: the figure's ball sunk in its head shows a cap about as wide as the
     // limbus, so the iris set back under it lay behind the skin, the fur over it; the close eye moved out along its axis)
     e.updateMatrixWorld(true);
-    const out = eyeOut(trisNear(surface, new THREE.Matrix4().copy(e.matrixWorld).invert(), E.c, 3 * r), E.c, axis, r, ball);
+    const near = trisNear(surface, new THREE.Matrix4().copy(e.matrixWorld).invert(), E.c, 3 * r);
+    const out = eyeOut(near, E.c, axis, r, ball);
     const C = E.c.clone().addScaledVector(axis, out);
     ball.geo.applyQuaternion(q).translate(C.x, C.y, C.z);
     const farGeo = e.geometry, farMat = e.material;
@@ -824,7 +890,15 @@ export function closeCreatureFace(F, species) {
       if (made || R.eye.aim) pupil.quaternion.copy(q);
     }
     // (WP-ANIMALHEADS3: a bird's eye ring round it, its nictitating membrane at its front corner)
-    eyeRims(F, R.eye, e, C, q, r, ball);
+    rec.membrane = eyeRims(F, R.eye, e, C, q, r, ball);
+    // (WP-ANIMALFACE2: its brow whiskers over it, out of the head's surface found round it, closest rung only)
+    if (R.browWhiskers && R.whiskers && e.parent) {
+      e.updateMatrix();
+      const qi = e.quaternion.clone().invert();
+      const g = browWhiskersGeometry(R.browWhiskers, near, E.c, r, Math.sign(e.position.x + E.c.x) || 1, new THREE.Vector3(0, 1, 0).applyQuaternion(qi), new THREE.Vector3(0, 0, 1).applyQuaternion(qi));
+      g.applyMatrix4(e.matrix);
+      browPart(F, g, R, e.parent);
+    }
     F.face.eyes.push(rec);
   }
   // the whiskers and the lips on the muzzle (its pads' shape: shapeCreatureFace)
@@ -887,14 +961,18 @@ export function creatureFaceLod(F, rung = 0) {
   const X = F?.face;
   if (!X) return false;
   const on = faceAt(rung);
-  if (X.on === on) return on;
+  // (WP-ANIMALFACE2: a part closer than the close face's, the brow whiskers: shown to its own rung, userData.faceLod)
+  const r = rung ?? 0, fine = (o) => o.userData?.faceLod == null || r <= o.userData.faceLod;
+  if (X.on === on && X.rung === r) return on;
+  const was = X.on;
   X.on = on;
+  X.rung = r;
   if (F.faceDraws) {
-    for (const m of F.faceDraws) m.visible = on;
+    for (const m of F.faceDraws) m.visible = on && fine(m.material);
     for (const t of X.twins) t.scale.setScalar(on ? 0 : 1);
   } else {
-    for (const e of X.eyes) if (e.farGeo) (e.mesh.geometry = on ? e.closeGeo : e.farGeo), (e.mesh.material = on ? e.closeMat : e.farMat);
-    for (const o of X.extras) o.visible = on;
+    if (was !== on) for (const e of X.eyes) if (e.farGeo) (e.mesh.geometry = on ? e.closeGeo : e.farGeo), (e.mesh.material = on ? e.closeMat : e.farMat);
+    for (const o of X.extras) o.visible = on && fine(o);
   }
   // (WP-ANIMALHEADS2: a skinned beast's plain eyes and nostrils on bones of their own, at nothing close up: beastFaceTemplate)
   for (const b of X.hide ?? []) b.scale.setScalar(on ? 0 : 1);
@@ -939,8 +1017,56 @@ export function creatureFaceLight(F, dt = 0, scene = null) {
   F.pupilWide = X.wide;
   // (the pupils the face made (no pose of the figure's turns them): their width now, WP-ANIMALHEADS2)
   // (WP-ANIMALHEADS3: and a bird's own, which its figure does not pose)
-  for (const e of X.eyes) if ((e.made || e.lit) && e.pupil) pupilScale(F, e.pupil, X.wide, false);
+  // (WP-ANIMALFACE2: × the mood, creatureFaceMood)
+  for (const e of X.eyes) if ((e.made || e.lit) && e.pupil) pupilScale(F, e.pupil, X.wide * (X.mood ?? 1), false);
   return X.wide;
+}
+
+/* ───────────────────────── the pupils by the mood (WP-ANIMALFACE2) ───────────────────────── */
+
+const _mood = { fear: 0, alert: 0, anger: 0, joy: 0, rest: 0 };
+/**
+ * A creature's mood for its pupils: its own (sim/animalLife.js c.mood: the dogs, the cats, the fox), else (a hoofed beast,
+ * a bird, a rabbit) read off what it does (CREATURE_FACE.mood.state): afraid fleeing or scared, alert, angry charging,
+ * excited at a run, calm lying, sitting, grazing, at rest asleep. → { fear, alert, anger, joy, rest } (shared), or null
+ */
+export function moodOf(a) {
+  if (!a) return null;
+  if (a.mood) return a.mood;
+  const S = RULES.mood?.state ?? {}, anim = a.anim ?? 'stand';
+  _mood.fear = a.fear || a.scared || a.fleeing || anim === 'flee' ? S.fear ?? 0.85 : 0;
+  _mood.alert = a.alert ? S.alert ?? 0.7 : (a.speed ?? 0) > (S.runSpeed ?? 5) ? S.run ?? 0.45 : 0;
+  _mood.anger = a.charge ? S.charge ?? 0.8 : 0;
+  _mood.joy = 0;
+  _mood.rest = a.asleep ? 1 : (S.calm ?? []).includes(anim) ? S.rest ?? 0.6 : 0;
+  return _mood;
+}
+/**
+ * The pupils' width for a mood (× their width by the light), by the species' pupil (CREATURE_FACE.mood.pupil[slit | round
+ * | bar], its eye.mood over it): fear, alertness, anger, joy widen them (the strongest of them), calm narrows them; within
+ * [min, max]. A cat's slit opens to a disc in fright, a dog's round one less, a goat's or a horse's bar a little. R a
+ * species' face rules (null: a slit's). → its factor (1: as the light asks)
+ */
+export function moodPupil(R, M) {
+  if (!M) return 1;
+  const E = R?.eye, kind = E?.pupil === 'round' || E?.pupil === 'bar' ? E.pupil : 'slit';
+  const K = { ...(RULES.mood?.pupil?.[kind] ?? {}), ...(E?.mood ?? {}) };
+  const up = Math.max((M.fear ?? 0) * (K.fear ?? 0), (M.alert ?? 0) * (K.alert ?? 0), (M.anger ?? 0) * (K.anger ?? 0), (M.joy ?? 0) * (K.joy ?? 0));
+  return clamp(1 + up + (M.rest ?? 0) * (K.rest ?? 0), K.min ?? 0.5, K.max ?? 4.5);
+}
+/**
+ * The made pupils' (and a bird's own) width by the mood while the close face is drawn: moodPupil of moodOf(a), eased by
+ * CREATURE_FACE.mood.tau; read by creatureFaceLight (call it first). A figure posing its own pupils (the cat's,
+ * render/animals.js poseCatMood) reads moodPupil itself. → the factor now
+ */
+export function creatureFaceMood(F, a, dt = 0) {
+  const X = F?.face;
+  if (!X?.rules?.eye) return 1;
+  X.mood ??= 1;
+  if (!X.on) return X.mood;
+  const to = moodPupil(X.rules, moodOf(a));
+  X.mood += (to - X.mood) * (1 - Math.exp(-Math.max(0, dt) / Math.max(1e-3, RULES.mood?.tau ?? 0.4)));
+  return X.mood;
 }
 
 /* ───────────────────────── a bird's eyes and beak (WP-ANIMALHEADS3) ───────────────────────── */
@@ -979,17 +1105,11 @@ function eyeRims(F, R, e, c, q, r, ball) {
   if (R.membrane) {
     const M = R.membrane, f = forwardIn(F, e, q);
     const ang = Math.atan2(f.y, f.x);
-    const H = (R.dome ?? 0.5) * r, x0 = rl * (1 - 2 * (M.share ?? 0.25)), nu = 6, nv = 12;
-    const pos = [], idx = [];
-    for (let j = 0; j <= nv; j++) {
-      const v = (j / nv) * 2 - 1, y = v * rl * 0.98, xm = Math.sqrt(Math.max(0, rl * rl - y * y));
-      const xa = Math.min(xm, x0 + (M.bow ?? 0.3) * rl * v * v);
-      for (let i = 0; i <= nu; i++) {
-        const x = xa + ((xm - xa) * i) / nu, qq = Math.min(rl, Math.hypot(x, y));
-        const z = zl + H * Math.sqrt(Math.max(0, 1 - (qq / rl) ** 2)) + (M.lift ?? 0.02) * r;
-        pos.push(x * Math.cos(ang) - y * Math.sin(ang), x * Math.sin(ang) + y * Math.cos(ang), z);
-      }
-    }
+    const nu = 6, nv = 12;
+    // (WP-ANIMALFACE2: its shape by a closing t, so a blink sweeps it across: membraneFill)
+    const S = { rl, zl, H: (R.dome ?? 0.5) * r, ang, x0: rl * (1 - 2 * (M.share ?? 0.25)), bow: M.bow ?? 0.3, lift: (M.lift ?? 0.02) * r, reach: M.blink?.reach ?? 0.92, nu, nv };
+    const pos = new Array((nu + 1) * (nv + 1) * 3).fill(0), idx = [];
+    membraneFill(S, 0, pos, null);
     for (let j = 0; j < nv; j++)
       for (let i = 0; i < nu; i++) {
         const a = j * (nu + 1) + i, b = a + nu + 1;
@@ -1004,13 +1124,82 @@ function eyeRims(F, R, e, c, q, r, ball) {
     if (N.getZ(Math.floor(N.count / 2)) < 0) for (let i = 0; i < idx.length; i += 3) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]];
     g.setIndex(idx);
     g.computeVertexNormals();
-    g.computeBoundingSphere();
+    // (its bounds the whole cornea's: it sweeps over it as it blinks)
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, zl), Math.hypot(rl, S.H + S.lift) * 1.05);
     const m = closePart(F, new THREE.Mesh(g, veilMat(M.colour ?? [0.62, 0.64, 0.68], M.rough ?? 0.25, M.opacity ?? 0.4)), e);
     m.name = 'membrane';
     m.position.copy(c);
     m.quaternion.copy(q);
     m.renderOrder = 2;
+    return { mesh: m, S, t: 0 };
   }
+  return null;
+}
+/**
+ * A bird's nictitating membrane at a closing t (WP-ANIMALFACE2; 0 at rest, folded in the eye's front corner as built; 1
+ * swept across the cornea to its back edge, its edge bowed as at rest): each row's leading edge from where it rests to
+ * across, its points spread from it to the limbus, on the cornea's dome (S: eyeRims' rl, zl, H, ang, x0, bow, lift, reach,
+ * nu, nv). Its places (and, nrm given, its normals: the dome's, out of the eye) into pos and nrm from float o.
+ */
+export function membraneFill(S, t, pos, nrm, o = 0) {
+  const { rl, zl, H, ang, x0, bow, lift, reach, nu, nv } = S;
+  const ca = Math.cos(ang), sa = Math.sin(ang);
+  let k = o;
+  for (let j = 0; j <= nv; j++) {
+    const v = (j / nv) * 2 - 1, y = v * rl * 0.98, xm = Math.sqrt(Math.max(0, rl * rl - y * y));
+    const rest = Math.min(xm, x0 + bow * rl * v * v), shut = Math.min(xm, -xm * reach + bow * rl * v * v);
+    const xa = rest + (shut - rest) * t;
+    for (let i = 0; i <= nu; i++) {
+      const x = xa + ((xm - xa) * i) / nu, qq = Math.min(rl, Math.hypot(x, y));
+      const h = H * Math.sqrt(Math.max(0, 1 - (qq / rl) ** 2));
+      pos[k] = x * ca - y * sa;
+      pos[k + 1] = x * sa + y * ca;
+      pos[k + 2] = zl + h + lift;
+      if (nrm) {
+        const nx = x / (rl * rl), ny = y / (rl * rl), nz = h / (H * H || 1e-9), l = Math.hypot(nx, ny, nz) || 1;
+        nrm[k] = (nx * ca - ny * sa) / l;
+        nrm[k + 1] = (nx * sa + ny * ca) / l;
+        nrm[k + 2] = nz / l;
+      }
+      k += 3;
+    }
+  }
+  return k;
+}
+/** A membrane's shape at t written where it is drawn: its own geometry, or its share of the merged face draw (F.faceMerged). */
+function membraneWrite(F, Mb, t) {
+  const at = F.faceMerged?.get(Mb.mesh);
+  const g = at ? at.mesh.geometry : Mb.mesh.geometry;
+  const P = g.attributes.position, N = g.attributes.normal;
+  if (!P || !N) return;
+  membraneFill(Mb.S, t, P.array, N.array, (at ? at.v0 : 0) * 3);
+  P.needsUpdate = N.needsUpdate = true;
+  Mb.t = t;
+}
+/**
+ * A bird's blink (WP-ANIMALFACE2; eye.membrane.blink: every [min, max] s, dur s, hold): its nictitating membrane swept
+ * across both eyes from their front corners and back, while its close face is drawn (detail by distance); asleep or dead
+ * at rest. → its closing now (0..1)
+ */
+export function creatureFaceBlink(F, dt = 0, a = null) {
+  const X = F?.face, B = X?.rules?.eye?.membrane?.blink;
+  if (!X || !B || !X.on) return 0;
+  const every = B.every ?? [2, 6];
+  const wait = () => every[0] + (every[1] - every[0]) * hashS((X.bn = (X.bn ?? 0) + 1) * 7.31 + (a?.seed ?? 0) * 13);
+  X.bt ??= wait();
+  X.bp ??= -1;
+  let t = 0;
+  if (a?.asleep || a?.dead) X.bp = -1;
+  else if (X.bp < 0) {
+    X.bt -= Math.max(0, dt);
+    if (X.bt <= 0) X.bp = 0;
+  } else {
+    X.bp += Math.max(0, dt) / Math.max(1e-3, B.dur ?? 0.3);
+    if (X.bp >= 1) (X.bp = -1), (X.bt = wait());
+    else t = Math.min(1, Math.sin(Math.PI * X.bp) * (B.hold ?? 1.3));
+  }
+  for (const E of X.eyes) if (E.membrane && E.membrane.t !== t) membraneWrite(F, E.membrane, t);
+  return t;
 }
 
 /** A part's geometry in the head's frame (F.head), and its box's middle and half sizes there. */
@@ -1452,6 +1641,27 @@ export function beastCreatureFace(F, FT, species, bones) {
       const m = closePart(F, new THREE.Mesh(g, faceMat(W.colour, W.rough)), headBone);
       m.name = 'whiskers';
     }
+  }
+  // (WP-ANIMALFACE2: the brow whiskers over each eye, out of its hide; once for its template)
+  if (R.browWhiskers && W && FT.eyes.length) {
+    const g = keep('brow', () => {
+      const list = FT.eyes.map((e) => browWhiskersGeometry(R.browWhiskers, FT.hide?.tris ?? null, new THREE.Vector3(...e.c), e.r, e.side || 1, new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)));
+      const pos = [], nrm = [], idx = [];
+      for (const b of list) {
+        const o = pos.length / 3;
+        pos.push(...b.attributes.position.array);
+        nrm.push(...b.attributes.normal.array);
+        for (const i of b.index.array) idx.push(i + o);
+      }
+      const out = new THREE.BufferGeometry();
+      out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      out.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+      out.setIndex(idx);
+      out.translate(-H0.x, -H0.y, -H0.z);
+      out.computeBoundingSphere();
+      return out;
+    });
+    browPart(F, g, R, headBone);
   }
   creatureFaceLod(F, 0);
   return true;

@@ -2,6 +2,8 @@
 
 The question: which code in src/ is not engine code but a kind's behaviour (it belongs in a rig file), a world or place (a scene file), or geometry (a library object, FEAT-200)? This page is the answer and the plan. FEAT-205 (scenes) and FEAT-206 (rig tuning, layout, events, munitions) in [features-plan.md](features-plan.md) carry it.
 
+**Since (2026-12-31, FEAT-482):** what every showcase scene still builds in code, scene by scene, and the ports that follow (stage (h) of FEAT-200, FEAT-483 to FEAT-493): [the showcase audit](../../engine/files/showcase-audit.md).
+
 ## State 2026-12-19 (after HE, HH, HN and the first port slice)
 
 **How the audit reads now** (the five points above):
@@ -59,7 +61,8 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
   `props/military/tent-command` (6 × 5 m frame tent, its east end open under the rolled-up door) and
   `props/military/tent-crew` (5 × 3.6 m, its door closed): canvas sagging between the aluminium arches, sod cloth, mesh
   windows, guy ropes and stakes. Made by `scripts/makeCampFiles.mjs` (`--check`: their parts and voxels). models/droneCamp.js
-  lays them by its radius and gate (a layout file kept in memory: models/buildingFile.js `registerLayoutFile`); their
+  lays them by its radius and gate (a layout file kept in memory: models/buildingFile.js `registerLayoutFile`; since
+  FEAT-485, round 459, the library's layout file props/military/drone-camp: [the drone camp as files](#the-drone-camp-as-files-feat-485-round-459-wp-auditport2)); their
   voxels hidden (the earth anchored, the canvas fabric 1.5 mm, as wet as `tentMoisture`), drawn over by
   render/villageDrawing.js (kind `camp`: one instanced draw a piece's part, 16 draws and ~32k triangles for the camp, each
   copy tied to its voxels: it burns and is blown away with them). The Military camp page (src/editor/camp/stage.js) draws the
@@ -320,7 +323,27 @@ the furnished house's file id to its design. **Kept in code from this stage, wit
   sandbags by the radius; a layout's repeats are linear (an axis, a count, a spacing), so it makes its layout and
   registers it in memory, and render/villageDrawing.js makes the same one to draw it. Its numbers moved to
   src/files/rules/droneCamp.json. A polar repeat with a gap in rig/rigLayout.js would make it a model file (a layout
-  shape with parameters): a change to the layout format every rig reads, left for its own package.
+  shape with parameters): a change to the layout format every rig reads, left for its own package. **Done** (FEAT-485,
+  round 459): [the drone camp as files](#the-drone-camp-as-files-feat-485-round-459-wp-auditport2).
+
+### The drone camp as files (FEAT-485, round 459, WP-AUDITPORT2)
+
+The showcase audit's G7 ([the showcase audit](../../engine/files/showcase-audit.md)). The layout format got a **ring**
+(rig/rigLayout.js: `{ ring: { r, count | spacing, from, span, gap: { at, width | arc }, face } }`, the set-up files'
+angles, which world/gen/terrain/homeSetups.js now reads through the same `ringCopies`), a part laid **on** a type of
+point, **"{n}"** in a part's name and a condition on a **sum** (`{ param: '=…', above }`)
+([rig files](../../engine/editor/rig-files.md#layout-where-things-are-on-it)). With them the camp is one file: the
+library's layout file props/military/drone-camp (parameters radius, gate, gateGap, drones, jammers and kit; the ring of
+bastions, the command and crews' tents, and the small pieces on its points: desk, pads, mast, jammers, panel,
+floodlights, sandbags; every number of models/droneCamp.js and src/files/rules/droneCamp.json in it) under the model
+file library/models/droneCamp.json (a `layout` shape; its hooks the tents' moisture, the camp's load and what
+render/campPower.js draws, read from the file's points with `@filePoint(s)`: a layout model's hooks now have its file and
+context). render/villageDrawing.js draws the same file for the placement's context; the camp page (editor/camp/stage.js)
+lays its HESCO ring from it (its scene file's `camp.ring`, the kit off). models/droneCamp.js and its rules file are
+deleted; nothing of the camp is left in code. test/auditPort2.test.js reads the old module from git (2e9045b34) and
+compares the placements (radii 5 to 30 m, seven gates, every count of drones and jammers), the build (prims with their
+voxels sampled, loads, props) for the scenes' placements and more, the drawing's instances, the page's cells and the
+set-up files' rings.
 - **villageProp**: one type of thirteen kinds built three ways (the cobbles drawn along a way, no voxels; a hitched
   cart a moving prop of the simulation, models/groundProp.js; the rest its kind's file laid by its kind's own clamped and
   rounded parameters, the fence's bays from its length), its kind tables read by the tests. A model file a kind would
@@ -571,7 +594,7 @@ The colour noise itself is not in the file: the build's rng is drawn once per ce
   renderer's. (A question: bake each scene's archipelago into a heightmap? Default: no.)
 - **portCoast** (the Port city's coast, 5 placements): left for a later stage: its surface (portSurface, drawnHeight) is
   read live by the rails' drawing (render/rail.js), the sea and world/gen/port/coastBake.js; those readers move to the
-  file's grid first.
+  file's grid first. Done in round 460 ([the Port city's coast](#the-showcase-audits-ports-the-port-citys-coast-round-460-wp-auditport3)).
 
 ### Stage 8: the not-models to their folders (round 420, WP-MODELFILES8)
 
@@ -600,7 +623,7 @@ mv, every importer, test, tool, worker URL and doc path rewritten; the code itse
 - the temple's candles, braziers and webs (an authoring helper: makeBuildingFiles.mjs and the tests) to
   **tools/authoring/templeObject.js**.
 
-srcLayout: 22 exceptions gone, one renamed (world/gen/building/buildingDesign.js → editor/modelStore.js: its bake loads the
+srcLayout: 22 exceptions gone, one renamed (world/gen/building/buildingDesign.js → objects/modelStore.js: its bake loads the
 editor's store when a building is baked), none added. **Tables to rules files** (each module reads its file; deep-equal
 to the code's tables, checked as they were written): the zones (src/files/rules/hitZones.json, humanZones.json,
 creatureZones.json, vehicleZones.json), the trees' kinds and growth (treeKinds.json), the office block's plan
@@ -631,7 +654,7 @@ with their hulls' tests sampled).
   along the placement's own path), carrier (the flight deck and its children), droneCamp, villageProp, cityBuilding (the
   reasons of stage 3), surveillance (its cameras, cabinets, racks, monitors and mirrors: stage 6's "layouts with parameters"
   not yet made), landingStage (the signpost and the landing stage, laid by the boat's hull code), portCoast (stage 7: its
-  surface is read live by the rails' drawing, the sea and the coast bake). FEAT-200's left work.
+  surface is read live by the rails' drawing, the sea and the coast bake; gone in round 460, WP-AUDITPORT3). FEAT-200's left work.
 - **The terrain engine's own tables** (world/gen/terrain: SURFACES, AREA_PARAMS, DEFAULT_AREAS, the brushes' kinds and
   defaults, PATH_STRUCTURES): the Terrain editor's parameter specs and option lists, read by its panels as they are; a
   rules file of them is the editor's change to make.
@@ -659,7 +682,7 @@ records, 29 small props, 8 places, 6 vehicles, 10 lands, 6 networks and cloth, 4
 | **Networks and cloth** (6) | port, rail, docks, cityStreets, clothWorks, clothesline | the port's kinds, the docks' pieces and the cloth works' curtains, banners, flags, stalls, tents and tarpaulins layouts with parameters; the streets' and the rail's runs laid along the scene's route data by the kept sweep, their numbers in rules (stage 6). Done (round 418, 6a): the port's nine kinds and the docks model files of `shapes` (the docks' plan models/docksLayout.js); (round 445, 6b) the rail's five, the city's streets, the cloth works' seven and the washing line model files of `shapes` (a station's plan world/transport/rail/station.js, a city's layout's choice world/gen/city/streetsLayout.js) |
 | **Not models** (45: tools, data and engine parts in the wrong folder) | cableCommands, cableData, cablePick, cableShapes, cableSources, curveMath; carrierLines, objectLines; buildingDesign, cityBuildingDesign, docksDesign, furnishedHouseDesign, officeBlockDesign, officeBlockPlan, villageHouseDesign, houseGenerator, houseParams; cityBuildingIds, citySaved; hitZones, humanZones, creatureZones, vehicleZones; lightAim, lightAnim, lightWhen, pieceLightWorld; teethSet, tongueSet, dogHead, crownForm; surfacePaint, swarmPaint, ivyPaint, dunePaint, groundTakeover; routeNet, transitRoutes, pathStructures, waterPaths; homeSetups, coatings; modelLibrary; climbHolds, climbHolds.worker | moved to their folders (src-layout.md): the cable tool and designs to editor/ or tools/authoring (they write files), the zones' tables to rig and rules files, lights to render/lights and sim/, teeth, tongue, dog's head and crowns to people/ and creatures/, the paints to editor/brushes, routes to world/transport, homeSetups and coatings to data files, the hull lines to vehicles/ (stage 8). **Done (round 420, WP-MODELFILES8)**: all 45 and furniture, templeObject, villageHousePlan, docksLayout, treeKinds and the terrain engine moved ([stage 8](#stage-8-the-not-models-to-their-folders-round-420-wp-modelfiles8)) |
 | **Kept in code, with the reason** (25, +1 in stage 2) | voxelizer, primFile, fileModel, layoutModel, buildingFile, composite, index, generatedFiles, meshVoxels, meshTools, util | the engine's loaders: they read the files (no content) |
-| | droneCamp, villageProp, cityBuilding (stage 3) | the camp's ring round any radius with a gap (no polar repeat in the layout format); the props' thirteen kinds built three ways under one type; the city building's furnishing by room and seed and the city's API (the reasons above); their numbers in rules files (droneCamp.json, villageProps.json; the city building's cityBuilding.json, round 420) |
+| | ~~droneCamp~~ (a file since FEAT-485, round 459), villageProp, cityBuilding (stage 3) | the camp's ring round any radius with a gap (a polar repeat in the layout format since round 459); the props' thirteen kinds built three ways under one type; the city building's furnishing by room and seed and the city's API (the reasons above); their numbers in rules files (droneCamp.json, villageProps.json; the city building's cityBuilding.json, round 420) |
 | | entryModel, modelGenerators (stage 3) | the runner's entry values and the house's generator (an authoring panel that writes files): engine code, no content |
 | | recordModel (stage 4) | the engine code a model file of records names (makers, lists, a shared parameter set, a rules file): engine code, no content; stage 4b added groupExpand and importedObject (the group's reading, an import's test functions), and the men's modules ai/squadMen, guardMen, drillMen |
 | | shapeModel (stage 5) | the engine code a model file of shapes names (makers, lists, rules files): engine code, no content; the window's shape moved to sim/windowShape.js (the sim's, read by render/ too) |
@@ -676,6 +699,115 @@ their tables moved out first; treeObjects stays); 5 the
 small props and the places laid in code (5a done in round 417: 28 props and 4 places; 5b done in round 437: greatHall, climbGym, voyage); 6 the vehicles, the port, docks and cloth works as layouts with parameters (6a done in round 418: the car, the motorcycle, the jet, the port's kinds and the docks; 6b done in round 445: the cloth works, the washing line, the blast walls and roads, the railway, the streets, the rocket truck, the naval launcher, the tank and the boats),
 the networks' sweeps on route data; 7 the lands as land files (the cenote's record into the island's); 8 the not-models
 to their folders and the kept generators' numbers to rules files (done in round 420: [stage 8](#stage-8-the-not-models-to-their-folders-round-420-wp-modelfiles8)).
+
+### The showcase audit's ports: the surveillance kit and the carrier (round 457, WP-AUDITPORT1)
+
+FEAT-483 and FEAT-487 ([the showcase audit](../../engine/files/showcase-audit.md), G12 and G8), the user's rule "Generators
+kept in code: should be really good reason because most can be ported to object, rig, etc.": neither had one.
+
+- **The surveillance kit** (models/surveillance.js, 155 lines): `cctv`, `powerCabinet`, `serverRack`, `monitorWall` and
+  `mirror` are model files of `shapes` (public/library/models/<name>.json): their boxes `emit`ted from the placement's
+  numbers (the pole and its foot, the housing by its hardening and kind, the desk and the screens' backing, the glass or
+  the pool), their records (`cctv`, `cabinet`, `server`, `monitor`, `mirror`) the placement's parameters merged with their
+  points (`@merge` of `@params`), the camera's and the mirror's aim `{ "@make": "lampDir" }` (render/lightAim.js, now a
+  maker of models/shapeModel.js). CAMERA_KINDS, HARDENING_NAMES and MIRROR_KINDS are src/files/rules/surveillance.json
+  (the options' lists `cameraKinds`, `hardenings`, `mirrorKinds`; the names kept with their keys). OFFICE, the guarded
+  office's plan, had no reader: its numbers are in library/models/guardedOffice.json's about.
+- **The carrier** (models/carrier.js, 150 lines): `carrierDeck` an `entry` model file (its file ships/ships/carrier-deck,
+  `shape.ctx` `{ helipads: clamp(round($helipads), 0, 6) }`; its drawing point `deck` read by `@filePoint`: the props kept
+  by the spots' count through a new entry value `@shown` (models/entryModel.js `shownBy`: a list's items whose `when` holds,
+  `when` taken off, and so in their lists of objects: the deck marks' spots), the sea, spawn and fire, the hatch's and the
+  boat's portals by `hatchTo` and `boatTo`); `carrier` a model file of shapes whose build is the deck's (`assign` of
+  `@build carrierDeck`, its parameters the deck's by `paramsFrom`) with `children` (an `@each` over the deck's height,
+  11 m unless the placement says `deckHeight`, and the places' keys `below` and `lower`). carrierChildren and
+  carrierObject were read by tests only: they read `MODELS.carrier.children` now.
+- **Built the same**: test/auditPort1.test.js reads both modules from git at c2a4352d (scripts/creatureFigures/lib.mjs
+  oldModule) and compares the parameters, labels and builds (prims, records, props, portals, sea, spawn, fire; the
+  children) for the defaults, each parameter at each option, its min, max and middle, the camera's mount × kind × housing,
+  the mirror's kind × pole, every placement of surveilPost, officeMovie, carrier and heliBattle and the spots 0 to 6 with
+  the portals on and off, at two voxel sizes: all identical. `scenes.mjs check` without drift.
+- **Left in code**: nothing of these two. What the runner gained is engine code with no content: `@shown` and the
+  `lampDir` maker.
+
+### The showcase audit's ports: the Port city's coast (round 460, WP-AUDITPORT3)
+
+FEAT-488 ([the showcase audit](../../engine/files/showcase-audit.md), G11), the user's rule "Generators kept in code:
+should be really good reason because most can be ported to object, rig, etc.": models/portCoast.js (334 lines) had none
+left. Since WP-PORTCITY2 the places' ground was baked into terrains and its `portLand` objects were `seaOnly`; what it
+still did at run time was the sea, the ramp's walk boxes, the land drawn round the places and its constants.
+
+- **The sea-only coast** is public/library/models/portLand.json, a model file of `records`: its `let` reads the coast's
+  numbers (`@rule` coast: the sea's level, the land's, the highway's frame, CITY_RAMP), its `emit` sets `sea` and, when
+  the place's window takes in the ramp (three conditions: the ramp's x range and the highway's z range overlap it), one
+  walk body `cityRamp` whose boxes are an `@each` over the ramp's steps. The sums are written in the order the code
+  added them, so the numbers are the same to the bit. Its parameters are the old ones (the editor's knobs, `seaOnly` too);
+  a placement lays the sea and the ramp whatever `seaOnly` says: no scene places the voxel coast, its voxels are the
+  authoring tool's.
+- **The far land** is the heightmap public/library/lands/portCoast.land.json and .heights.bin (src/files/landMaps.js's
+  format, the dragon isle's since WP-LANDDATA): a grid every metre over [-766, -1206]–[2496, 696] (3263 × 1903 heights,
+  34 kB deflated; beyond it the coast's sea floor, -54 m, which the function gave there too), made by
+  tools/authoring/landMaps.mjs portCoast from `LANDS.portCoast.drawn`. The archipelago reads it as it reads the dragon
+  isle's (its by-function fallback gone); the railway's fences (render/rail.js lineFences) sample it at their posts,
+  which stand on its whole metres: there it is the function's height to its centimetre step. The heightmap and not a
+  land file of src/files/landFiles.js: those hold a model's voxel windows (cells, columns, prims) per parameter set; the
+  far land is a height field drawn round the places, which is what landMaps.js holds and the archipelago reads.
+- **The constants** are read from coast.json by src/files/coastFile.js (the only module that imports the file: the
+  srcLayout exception for models/portCoast.js importing public/ is gone): coastBake (HW, HARBOUR, HIGHWAY, ROAD_Z,
+  GATE_X, CROSS, SLIP, SEA_Y), models/shapeModel.js (RAIL_PLACES, RAILWAY, SEA_Y, LAND), render/rail.js (RAIL_PLACES,
+  SEA_Y), the model file (through models/recordModel.js RULE_FILES `coast`). `placeTracks` (a place's tracks in its
+  frame) moved to world/transport/rail/line.js beside `railLine`.
+- **The surface function and the voxel coast** (portSurface, drawnHeight, coastLand: the old portLand's build) are
+  tools/authoring/lands/portCoast.js, the dragon isle's way: what makes the heightmap (landMaps.mjs) and bakes a place's
+  terrain again (makePortFiles.mjs terrain, which puts coastLand in for MODELS.portLand while it builds the place:
+  `withCoastLand`; so does test/coastBake.test.js to compare the baked world with the coast's voxels).
+- **Built the same**: test/auditPort3.test.js reads models/portCoast.js and coastBake.js from git at 2e9045b34
+  (scripts/creatureFigures/lib.mjs oldModule) and compares the parameters and label, the records for the five placements,
+  each parameter at its ends and middle and 576 windows round the ramp at three voxel sizes (with `seaOnly` on and off);
+  the authoring tool's coastLand and portSurface with the old ones; the heightmap with the function on every third grid
+  point (within 0.005 m, the file's centimetre step), its floor beyond; the archipelago's ground round the Port city
+  (within 0.0051 m); the 400 fence posts (identical); every constant and the readers' outputs (the coast roads, each
+  place's tracks, the rail models' rules). `scenes.mjs check` without drift.
+- **Left in code**: nothing of the coast in src/. The authoring module stays code: it is the source the terrains and the
+  heightmap were made from (a function of the coast's file), run only to make them again.
+
+### The kept generators as thin model files, their numbers in rules files (round 461, WP-AUDITPORT4)
+
+FEAT-490, the showcase audit's G1, G3, G4 and G10 ([the showcase audit](../../engine/files/showcase-audit.md)). The trees
+and the climbing rock stay procedural by the user's decision (2026-12-19), the vegetation's scatter and the terrain's
+builder are engine steps; what need not be code moved out of it:
+
+- **Thin model files** (public/library/models/, shape `records`): `tree.json` (its label and eleven parameters, the kinds
+  by `optionsFrom: treeKinds`), `climbRock.json` (fifteen, the kinds and grades by `rockKinds`, `rockGrades`) and
+  `vegetation.json` (the patch: its shape, width, depth and the vegetation fields as the parameter set `vegetation`,
+  its trees a temperate mix by the set's `values`). A generator's build is a named maker their hook calls with the
+  placement's parameters and the build's context (`{ "@make": "treeBuild", "args": [{ "@params": true }, { "@buildCtx":
+  true }] }`: models/tree.js `treeBuild`, models/climbRock.js `climbRockBuild`, registered in models/recordModel.js);
+  fileModel's new value `@buildCtx` gives { h, rng, rig } and a `{ paramSet, values }` entry sets that set's defaults.
+  The palette's tree kinds (treeObjects.js) take their knobs from the tree's file; tree.js and climbRock.js have no model
+  object of their own.
+- **Rules files, read once at the generator's load** (a JSON import: no read per build): `src/files/rules/trees.json`
+  (tree.js's 461 numbers, by form and step: `form` the start every tree shares, `pine`, `willow`, `oak` the old oak,
+  `oakClumped`, `clumped`, `branching` with its `limb`, `excurrent`, `decurrent`, `buttress` and `lianas`, `palm`,
+  `bamboo`, `ancientOak`), `climbRock.json` (its seven tables: kinds, grades, a gym's hold colours, grades and route
+  mixes, the sit start, the holds' grip; the build's colours; 331 numbers by step: `reliefOff`, `rockSpec`,
+  `gymRoutes`, `naturalRock` with `roof`, `bulge`, `arete`, `corner`, `featureShape` by the feature's type,
+  `rockSDF`, `march`, `extractHolds` …), `vegetation.json` (the mixes, the undergrowth's mixes, the forests, the crop
+  fields, the flowers' colours, the fields a terrain area and a patch share, the shrub kinds, the scatter's numbers
+  named: its grid, streams, dead wood, fairy rings, flowers) and `terrain.json` (the surfaces, the coral's colours, the
+  Place area, an area's fields with markers where the characters' and the vegetation's go, a new terrain's areas, the
+  model's label and parameters, the builder's numbers). In trees.json and climbRock.json each key is named by what it is
+  bound to in the code (the variable, the call, the field), a list where a name holds several numbers in the code's
+  order: moved mechanically so that every value stays the same.
+- **Left in code, the reasons**: the growth and the face (the user's decision), the math helpers' constants (a smooth
+  step's, the noise's hash, a centred draw's 0.5, the degrees' 180), the hash keys' strides, the terrain's builder and
+  its `create` and `ground` (it interprets the scene's data), the scatter's per-100 m² units and rounding.
+- **The same, to the bit** (test/auditPort4.test.js, the old modules read from git at 2e9045b34): every tree kind at its
+  defaults and three ages, two seeds, varied or not, four voxel sizes (800 trees) and the palette's 25 kinds; 112
+  climbing rocks over kinds, grades, reliefs, surfaces, seeds and sizes (their spec, bounds, custom prim and field on a
+  grid) and the holds of four; every mix, undergrowth mix, forest, crop field and flower colour scattered over two
+  outlines with and without caps; the terrain's tables, area fields, defaults and parameters and a terrain with an area
+  of every surface (field and build at two voxel sizes). The cost: 160 trees at 0.1 m six times, 91 ms through the
+  model file against 122 ms before (the same within the noise); a natural face's holds 4471 against 4369 ms for four.
 
 ## What sets the shape of the work
 

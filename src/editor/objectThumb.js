@@ -247,7 +247,7 @@ export async function animalHeadModel(E, { fetch: F = globalThis.fetch, base } =
 
 /** An object's model (as the world draws it; composed of its pieces; built from its design; or an animal head) pictured by the editor's stage. → a data URL. */
 export async function drawObject(id, rules = RULES) {
-  const [{ loadImportedModel }, { editorStage }, { modelStore }] = await Promise.all([import('../render/importedModels.js'), import('../render/stage.js'), import('./modelStore.js')]);
+  const [{ loadImportedModel }, { editorStage }, { modelStore }] = await Promise.all([import('../render/importedModels.js'), import('../render/stage.js'), import('../objects/modelStore.js')]);
   const E = await modelStore().get(id).catch(() => null);
   // (an animal head: its own builder, its model file too when it names one, not the plain imported model)
   if (E?.animalHead) return editorStage().thumb(await animalHeadModel(E), thumbOptions({ rules }));

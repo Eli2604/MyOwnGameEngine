@@ -11,7 +11,7 @@ import { makeArchipelago } from '../src/world/gen/terrain/archipelago.js';
 import { landOf, landBed } from '../src/vehicles/ship/frigateWorld.js';
 import { sceneVoyages } from '../src/world/transport/sea/voyages.js';
 import { railLine, TRACK_Z, STATIONS } from '../src/world/transport/rail/line.js';
-import { CITY, CITY2 } from '../src/models/portCoast.js';
+import { CITY, CITY2 } from '../src/files/coastFile.js';
 
 const json = (p) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'));
 

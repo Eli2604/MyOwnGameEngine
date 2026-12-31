@@ -205,9 +205,9 @@ Moved to [Animation editor › where the overrides are played](editor/animation-
 
 Moved to [Animation editor › seeing the moves](editor/animation-editor.md#seeing-the-moves-the-skeleton-and-the-flow-rigmotionvizjs).
 
-### The soundtrack of a clip (🔊: editor/soundtrackPanel.js, audio/cues.js)
+### The soundtrack of a clip (🔊: rig/soundtrackPanel.js, audio/cues.js)
 
-Moved to [Animation editor › the soundtrack](editor/animation-editor.md#the-soundtrack-of-a-clip--editorsoundtrackpaneljs-audiocuesjs).
+Moved to [Animation editor › the soundtrack](editor/animation-editor.md#the-soundtrack-of-a-clip--rigsoundtrackpaneljs-audiocuesjs).
 
 ### Vehicle parts, doors and getting in and out (🚪 Parts: rig/partsRig.js, rig/rigParts.js)
 

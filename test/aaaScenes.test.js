@@ -224,7 +224,9 @@ test("the tank field's edge trees keep their trunks: the template shaded against
 });
 
 test('the carrier deck’s markings a decal of their own (crisp far off), the deck’s voxels under them its grey', async () => {
-  const { carrierDeck } = await import('../src/models/carrier.js');
+  // (the flight deck a model file since FEAT-487: library/models/carrierDeck.json)
+  const { MODELS } = await import('../src/models/index.js');
+  const carrierDeck = MODELS.carrierDeck;
   const p = Object.fromEntries(Object.entries(carrierDeck.params).map(([k, v]) => [k, v.value]));
   const R = carrierDeck.build(p, { h: 0.5 });
   const D = R.props.find((q) => q.type === 'deckMarks');

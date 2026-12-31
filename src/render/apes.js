@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BONES, BI, buildOf, restOf, buildNumbers, apeVariant, apeFiguresSettled, faceOf, primsOf } from './apeAnatomy.js';
-import { sculptCreatureFace, sculptFaceFollow, creatureFaceLod, creatureFaceLight } from './creatureFace.js';
+import { sculptCreatureFace, sculptFaceFollow, creatureFaceLod, creatureFaceLight, creatureFaceMood, CREATURE_FACE } from './creatureFace.js';
 import { poseOf, blendPose, solvePose } from './apePose.js';
 import { LOD_K } from './creatureSculpt.js';
 import { requestSculpt, sculptNow, SCULPT_WORKER } from './sculptClient.js';
-import { ApeFace } from './apeFace.js';
+import { ApeFace, apeFaceState } from './apeFace.js';
 import { CREATURE_WX, COAT_WX_DECL, coatWeather } from './furShade.js';
 import { COAT_VERT_DECL, COAT_VERTEX, COAT_FRAG_DECL, COAT_OFF, coatLook } from './furGroom.js';
 import { patchShader } from './shaderPatch.js';
@@ -698,6 +698,8 @@ export class ApeRenderer {
       if (F.close) {
         creatureFaceLod(F.close, F.lod);
         sculptFaceFollow(F.close);
+        // (WP-ANIMALFACE2: its pupils by its expression's mood too: creatureFace.json mood.expressions)
+        creatureFaceMood(F.close, { mood: CREATURE_FACE.mood?.expressions?.[apeFaceState(m, time)] ?? null }, dt || 0);
         creatureFaceLight(F.close, dt || 0);
         if (F.close.face.on) st.calls += F.close.face.extras.length;
       }

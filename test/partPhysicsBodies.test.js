@@ -10,7 +10,7 @@ import {
 import { vehicleModel, damageVehiclePart, vehicleSteer } from '../src/sim/vehicleGear.js';
 import { saveDesign } from '../src/objects/library.js';
 import { readObjectFiles } from '../src/objects/fileObjects.js';
-import { ModelStore } from '../src/editor/modelStore.js';
+import { ModelStore } from '../src/objects/modelStore.js';
 import { mountObjectsPanel, OBJECT_SECTIONS } from '../src/objects/panel.js';
 import { AssistantApi } from '../src/editor/assistantApi.js';
 import { OBJECT_VIEWS } from '../src/editor/assistantTools.js';

@@ -677,7 +677,7 @@
    "places": 132,
    "summary": "A world of its own: a flat coast on the North Sea, a grey breezy morning. You are put down on the quay of a container terminal (after Antwerp's Deurganckdok): three ship-to-shore gantry cranes on…",
    "showcase": "portCity",
-   "bytes": 1555875
+   "bytes": 1575728
   },
   {
    "id": "gravityLab",
@@ -1849,7 +1849,7 @@
    },
    "page": "camp.html",
    "summary": "A camp with a swarm of drones flown by the group logic of the drones repo (vendor/drones); a drone operator walks to his desk with a monitor per drone and a tactical map; jammers cut the link to…",
-   "bytes": 3168
+   "bytes": 3342
   },
   {
    "id": "rigTest",
