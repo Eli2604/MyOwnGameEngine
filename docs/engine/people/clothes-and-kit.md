@@ -934,6 +934,17 @@ test/kitFix2.test.js run on its own failed: the gentleman's waistcoat through hi
     forward over his belly; the coat's front was a quarter the forearm's and went off with it, posed): the trunk's cloth
     takes the arm's weights by the upper arm only.
 
+*The sleeves broken at the elbow* (WP-HUMANWORDS, FEAT-454; the lead's shots of human.html: the pirate's right sleeve at
+the elbow in pale and dark shards, the woman's vest torn beside her bust, where her hanging sleeve's elbow lies): the
+garments are fitted in the bind pose, its elbows bent (the held rifle), and each sleeve vertex took the skin nearest it,
+the upper arm's or the forearm's, across the crease; as the arm straightened the faces between two such vertices turned
+over (23 of 153 faces round the pirate's right elbow turned in towards its bones, 9 in the bind pose). The sleeved
+garments' skin is smoothed along their edges as the waistcoat's is (`garments.json` `clear.smooth`: shirt, tshirt,
+jacket, coat, smock 12 passes), and the smoothing evens out the arms' share only (`clear.smoothBones`; sim/clothDrape.js
+`smoothSkin(E, n, si, sw, passes, only)`): the rest of each vertex's weight keeps its own split of the trunk, so the chest
+and spine under a woman's bust, smoothed up from the waistcoat's hem, no longer lag her bust as she moves. Standing, the
+pirate's elbows now turn in no more faces than the drape's own folds (7 and 5), the woman's none (test/sleeveElbow.test.js).
+
 Cold and warm alike (the test alone, after test/kitFix.test.js in one process, after other figures): the gentleman's
 waistcoat through his coat on 6 rays from the front and 4 from behind, his shirt through either on 0 (cold before: 9, 50
 and 80; 44-51 for the waistcoat in the lead's runs); the villager's shirt through his waistcoat on 5, the seaman's

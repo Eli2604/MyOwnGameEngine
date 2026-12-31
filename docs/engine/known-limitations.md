@@ -6,6 +6,11 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## People
 
+- **A sleeve's own folds at the bent elbow** (WP-HUMANWORDS): the garments are draped in the bind pose with the elbows
+  bent, and the drape's crease there keeps a few faces turned in (the pirate's shirt: 9 of 121 round the right elbow);
+  their skin is smoothed (`garments.json` `clear.smooth`) so straightening the arm turns no more, but those the drape
+  made stay until the live cloth takes over close up. ([clothes and kit](people/clothes-and-kit.md))
+
 - **Body measurements** (FEAT-514, WP-MEASURE; [the body › Measurements](people/body.md#measurements-the-ruler-and-the-tape-feat-514)):
   - The tape is on his skin as the meshes give it: his clothed meshes taken in by their depth over the skin (the depth
     the sculpt is read at, clamped to −1.5..9 cm), not a separate bare body; the boots' and gloves' depths make the

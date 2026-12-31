@@ -1148,8 +1148,12 @@ export function skinUnder(over, unders, near) {
 /**
  * A garment's skin smoothed along its edges (passes of each vertex's weights averaged with its neighbours', half and
  * half; the four largest kept): its faces then span little of a bone's share, so they bend as what is under them does.
+ * only (a Set of bone indices, or null: every bone): just those bones' share smoothed (the arms'), the rest of each
+ * vertex's weight split among its other bones as its own was (WP-HUMANWORDS: the waistcoat's chest and spine split, smoothed
+ * eight passes from its hem up, had taken the spine's share up under a woman's bust; posed, her bust (her skin's chest)
+ * came through it below the breast, a dark tear in the vest).
  */
-export function smoothSkin(E, n, si, sw, passes) {
+export function smoothSkin(E, n, si, sw, passes, only = null) {
   const nb = Array.from({ length: n }, () => []);
   for (let e = 0; e < E.length; e += 2) nb[E[e]].push(E[e + 1]), nb[E[e + 1]].push(E[e]);
   const W = new Map();
@@ -1161,6 +1165,17 @@ export function smoothSkin(E, n, si, sw, passes) {
       for (let q = 0; q < 4; q++) if (sw[i * 4 + q] > 0) W.set(si[i * 4 + q], (W.get(si[i * 4 + q]) ?? 0) + sw[i * 4 + q] * 0.5);
       const f = 0.5 / nb[i].length;
       for (const j of nb[i]) for (let q = 0; q < 4; q++) if (sw[j * 4 + q] > 0) W.set(si[j * 4 + q], (W.get(si[j * 4 + q]) ?? 0) + sw[j * 4 + q] * f);
+      if (only) {
+        // (the smoothed share of the bones given; what is left split as the vertex's own other bones split it)
+        let S = 0, O = 0;
+        for (const [b, w] of W) if (only.has(b)) S += w;
+        for (let q = 0; q < 4; q++) if (sw[i * 4 + q] > 0 && !only.has(si[i * 4 + q])) O += sw[i * 4 + q];
+        if (O > 0) {
+          for (const b of [...W.keys()]) if (!only.has(b)) W.delete(b);
+          const k = Math.max(0, 1 - Math.min(1, S)) / O;
+          for (let q = 0; q < 4; q++) if (sw[i * 4 + q] > 0 && !only.has(si[i * 4 + q])) W.set(si[i * 4 + q], (W.get(si[i * 4 + q]) ?? 0) + sw[i * 4 + q] * k);
+        }
+      }
       const top = [...W].sort((a, b) => b[1] - a[1]).slice(0, 4);
       const t = top.reduce((a, x) => a + x[1], 0) || 1;
       for (let q = 0; q < 4; q++) (si2[i * 4 + q] = top[q]?.[0] ?? 0), (sw2[i * 4 + q] = top[q] ? top[q][1] / t : 0);
@@ -1175,6 +1190,8 @@ const FACING = CLEAR_RULE.facing ?? 0;
 const CLEAR = CLEAR_RULE.gap;
 /** (garments.json clear.under: the templates that also hold what is under them behind them and skin it as them) */
 const HOLDS = { has: (t) => (CLEAR_RULE.under ?? []).includes(t) };
+/** (garments.json clear.smoothBones: the bones whose share a garment's skin smoothing evens out; null: every bone's) */
+export const SMOOTH_ONLY = CLEAR_RULE.smoothBones ? new Set(CLEAR_RULE.smoothBones.map((b) => BONE_NAMES.indexOf(b)).filter((i) => i >= 0)) : null;
 /**
  * The seat's two back panels each kept on its own side of its centre seam (FEAT-361, WP-PIRATEKIT; garments.json seat): a
  * loose pair's back panels are placed round each leg wider than the leg is from his middle and settled crossing at the
@@ -2618,7 +2635,8 @@ export function fitDrapes(Ds, B, maps = null) {
     // from a quarter to nine tenths at the armholes, and posed a face so skinned bends away from what lies under it)
     const smooth = CLEAR_RULE.smooth?.[D.t] ?? 0;
     if (smooth > 0 && D.edges?.length) {
-      smoothSkin(D.edges, n, si, sw, smooth);
+      // (only the arms' share smoothed, garments.json clear.smoothBones: the trunk's split kept as fitted, WP-HUMANWORDS)
+      smoothSkin(D.edges, n, si, sw, smooth, SMOOTH_ONLY);
       if (D.seams?.length && D.panel) weldSeamSkin(D.seams, D.panel, si, sw);
     }
     // (what is under it, where it covers it, skinned as it is: posed, the two move as one; FEAT-361)

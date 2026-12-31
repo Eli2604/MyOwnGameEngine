@@ -308,7 +308,7 @@ import { anatomyPanel } from './src/ui/anatomyPanel.js';
 import { slider as rangeRow } from './src/ui/dom.js';
 import { mountMeasure, measureFromQuery } from './src/rig/measurePanel.js';
 import { labCreature, dogLooks, CREATURE, CREATURE_FACE, CREATURE_BODY } from './src/ui/humanLabCreature.js';
-import { paneTabs, PANE_LABELS, JEWEL_SKIP, labelled, answerMenu, answerAmount, FEET_MENU, feetOf, feetId, kitWithFeet, outfitMenu, bodyOf, outfitFor, withParam } from './src/ui/humanLabUx.js';
+import { paneTabs, PANE_LABELS, JEWEL_SKIP, labelled, answerMenu, answerAmount, FEET_MENU, feetOf, feetId, kitWithFeet, outfitMenu, bodyOf, outfitFor, withParam, followSex } from './src/ui/humanLabUx.js';
 
 const qs = new URLSearchParams(location.search);
 /** A figure's hands by name (&hands=, lab.hands): guard (null too), rest, or a hand pose (the rig file's) held in the guard. */
@@ -507,7 +507,7 @@ if (['fingerLen', 'fingerThick', 'nails', 'nailShape', 'polish'].some((k) => qs.
 }
 /** The figures' hands: 'guard' (unarmed), 'rest' (empty-handed, at his sides) or a hand pose in the guard (FEAT-284). */
 /** (FEAT-379) every figure's body live: { body: 'female' | 'male', fatness, muscle (0..1), dress: 'gym', effort, heat }. */
-lab.body = (o) => lab.figs.forEach((f, i) => bodyOn(f, 7 + i * 13, o ?? {}));
+lab.body = (o) => (lab.figs.forEach((f, i) => bodyOn(f, 7 + i * 13, o ?? {})), lab.sexWords?.update());
 lab.hands = (name) => lab.figs.forEach((f) => (handsOn(f, name), f.play('idle', { fade: 0.2 })));
 /** The head on every face: the ICT-FaceKit head (AAA-1 A5, FEAT-248; the only one since WP-NOSCULPTHEAD: any kind gives it). */
 lab.head = (kind) => Promise.all(lab.figs.map((f) => f.setHeadModel(kind)));
@@ -1323,6 +1323,8 @@ lab.humanHead = async (id) => {
   const shown = await lab.headCloth.preset(H.cloth ?? 'human');
   headOut.textContent = H.cloth ? (shown === H.cloth ? '' : '⚠ not read') : '';
   creatureShown();
+  // (WP-HUMANWORDS: the page's words her or his as the figure now is)
+  lab.sexWords?.update();
   return H.id;
 };
 const headOut = document.createElement('output');
@@ -2042,6 +2044,13 @@ function drawRightPane() {
   }
 }
 drawRightPane();
+// (WP-HUMANWORDS, FEAT-454: every word the page shows, its panes' and its tooltips too, her or his as the figure is: ui/humanLabUx.js
+// followSex, the first figure's body (sim/bodyDesign.js sexOf) or, with none, its looks' sex; again when the Head or the body changes)
+const figSex = () => {
+  const f = lab.figs[0];
+  return f?.body ? sexOf(f.body) : /^(woman|female)$/.test(f?.looks?.sex ?? '') ? 'female' : 'male';
+};
+lab.sexWords = followSex(document.body, figSex);
 if (qs.get('emote') === '1') {
   if (qs.get('emotion')) emo.select(qs.get('emotion'));
   if (qs.get('emoteMode')) emo.mode(qs.get('emoteMode'));
