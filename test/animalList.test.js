@@ -72,7 +72,8 @@ test('the kind filter: every object has one of the filter’s kinds; animals, pe
   const by = {};
   for (const ob of S.objects) (by[of(ob)] ??= []).push(ob.type);
   assert.equal(by.animals.length, S.objects.filter((o) => o.type === 'animal').length);
-  assert.ok(by.people.every((t) => t === 'cavalry'));
+  // (and its travellers' group on their elephant, FEAT-480)
+  assert.ok(by.people.every((t) => t === 'cavalry' || t === 'agentGroup'));
 });
 
 test('the gaits of a horse, a deer and a dog, read from their rigs (animals.rig.json), at their speeds', () => {

@@ -225,6 +225,41 @@
    "formation": { "shape": "herd", "spacing": 1.6, "facing": 0 },
    "behaviour": { "mode": "flock", "route": [], "order": "loop", "flee": { "on": true, "at": 16, "to": 50 } },
    "home": { "shape": "radius", "r": 20 }
+  },
+  {
+   "id": "movie-elephant-ride",
+   "name": "Elephant ride",
+   "kind": "patrol",
+   "notes": "FEAT-480: seven townsfolk on an elephant round the town, the first its mahout on its neck, six on the benches of its howdah (the group's ridden animal: ai/groupRide.js).",
+   "side": "neutral",
+   "unit": "Echo",
+   "members": [
+    {
+     "agent": "Civilian",
+     "count": 7
+    }
+   ],
+   "formation": {
+    "shape": "column",
+    "spacing": 2.5,
+    "facing": 0
+   },
+   "behaviour": {
+    "mode": "patrol",
+    "route": [],
+    "order": "loop",
+    "flee": {
+     "on": false
+    },
+    "ride": {
+     "animal": "elephant",
+     "count": 1
+    }
+   },
+   "home": {
+    "shape": "radius",
+    "r": 30
+   }
   }
  ]
 }

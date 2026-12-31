@@ -51,13 +51,14 @@ import { knows } from '../ai/skills.js';
 import * as THREE from 'three';
 import { tuned } from '../rig/rigTuning.js';
 import { SC } from './sculpt.js';
-import { makeOperatorMaterial, makeOperatorHeadMaterial, makeOperatorKitMaterial } from './shader.js';
+import { makeOperatorMaterial, makeOperatorHeadMaterial, makeOperatorFarHeadMaterial, makeOperatorKitMaterial } from './shader.js';
 import { bakeSkin } from './skinA6.js';
 import { RigidSkinnedMesh } from './rigidSkin.js';
 import { tearStep, clearTears, sweatStep, clearSweat } from './faceTears.js';
 import { foldsOf, poseAUs, FOLD_RUNG } from './faceWrinkles.js';
 import { IctHead, loadIctHead, ictHeadReady, ictCarries, ictRest, ictRelease, ictFaceKey, ICT_SLIDERS, HEAD as ICT_USE } from './ictHead.js';
 import { loadIctFar, ictFarReady, ictFarRest, ictFarRelease, ictFarRests, ictFarKey, farCapOf, FAR_BUILD } from './ictFar.js';
+import { farFaceFor, farFaceRelease, farFaceKey, pumpFarFaces, FAR_FACE, FAR_FACE_TEX } from './farFace.js';
 import { headPresetReady, loadHeadPreset } from '../objects/headPreset.js';
 import { rootKeys, rootAt as pkRootAt, mono, MOVES as PK_MOVES, PARKOUR } from '../ai/parkour.js';
 import { rollKeys, rollAt, ROLLS, ROLL, ROLL_LABELS } from '../ai/evade.js';
@@ -7543,7 +7544,8 @@ export class OperatorFigure {
     ictRelease(this.ictNear);
     ictRelease(this.ictNearKept);
     ictFarRelease(this.ictFar);
-    this.ictHead = this.ictNear = this.ictNearKept = this.ictFar = this.ictMesh = this.ictMat = null;
+    farFaceRelease(this.farFace);
+    this.ictHead = this.ictNear = this.ictNearKept = this.ictFar = this.ictMesh = this.ictMat = this.ictFarMat = this.farFace = null;
   }
   /** His head's model: the ICT head (WP-NOSCULPTHEAD: the only one; kept for the pages and tools that ask). */
   headModelNow() {
@@ -7580,8 +7582,12 @@ export class OperatorFigure {
     this.applyFace(false);
     return this.ictHead;
   }
-  /** (attachIct's, updateFace's) the ICT mesh drawing a geometry (his own, or the near rung's shared copy); made once. */
-  ictMeshOn(geo) {
+  /**
+   * (attachIct's, updateFace's) the ICT mesh drawing a geometry (his own, or the near rung's shared copy); made once. far: his far
+   * rung's, drawn with the far head's material (shader.js makeOperatorFarHeadMaterial: his far-face bake read; WP-FARFACE), else
+   * the head's own.
+   */
+  ictMeshOn(geo, far = false) {
     if (!this.ictMesh) {
       this.ictMat = makeOperatorHeadMaterial(this.mat);
       const m = (this.ictMesh = new THREE.SkinnedMesh(geo, this.ictMat));
@@ -7593,6 +7599,8 @@ export class OperatorFigure {
       m.bind(this.skel, BIND_I);
       this.ictOn = false;
     } else if (this.ictMesh.geometry !== geo) this.ictMesh.geometry = geo;
+    const mat = far ? (this.ictFarMat ??= makeOperatorFarHeadMaterial(this.ictMat)) : this.ictMat;
+    if (this.ictMesh.material !== mat) this.ictMesh.material = mat;
   }
   /**
    * (updateFace's) which ICT head he wears this frame: lv the face's level (2 his own, moving), detail whether he is drawn
@@ -7667,10 +7675,34 @@ export class OperatorFigure {
       if (this.ictFar !== old) ictFarRelease(old);
     }
     const fresh = !this.ictMesh;
-    this.ictMeshOn(this.ictFar.geometry);
+    this.ictMeshOn(this.ictFar.geometry, true);
     if (fresh) this.applyFace(false);
+    this.farFaceStep();
     if (!this.ictOn) this.showIct(true);
     return true;
+  }
+  /**
+   * (farStep's) his far-face bake on his far head (FEAT-337, WP-FARFACE: operator/farFace.js): his own face's picture (shared by
+   * every figure of the same face and brows), asked for once his own identity's far head is in, drawn in its turn (the queue
+   * pumped once a frame for rules runtime.msPerFrame ms); until it is done, and on the default man's far head, none (weight 0).
+   * Kept while he is nearer (he comes back to it), let go when his face changes or he goes.
+   */
+  farFaceStep() {
+    const R = this.ictFar, U = this.ictFarMat?.userData?.U;
+    if (!U) return;
+    if (R?.faceKey && R.faceSrc) {
+      const brows = /^#[0-9a-f]{6}$/i.test(this.looks?.hairColour ?? '') ? this.looks.hairColour.toLowerCase() : null;
+      const key = farFaceKey(R.faceKey, brows);
+      if (this.farFace?.key !== key) {
+        const old = this.farFace;
+        this.farFace = farFaceFor(key, R.faceSrc, { brows });
+        farFaceRelease(old);
+      }
+    }
+    pumpFarFaces();
+    const E = R?.faceKey && this.farFace?.ready ? this.farFace : null;
+    U.uFarT.value = E ? E.tex : FAR_FACE_TEX;
+    U.uFarW.value[0] = E ? FAR_FACE.runtime.weight : 0;
   }
   /** The ICT head shown or not (WP-NOSCULPTHEAD: the old sculpted head's mesh is never drawn: his hair's scaffold only). */
   showIct(on) {

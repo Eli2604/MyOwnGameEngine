@@ -130,12 +130,40 @@ Drawn in her frame, textures in her frame too (`space: 'object'`: she may move).
   breastwork rails, gangway rails. Fittings: pin and fife rails, 302 belaying pins with a coil on each in
   use, channels and chainplates, riding bitts, galley stove and chimney, pumps, belfry, binnacle,
   skylight; on the gun deck shot racks, cartridge boxes, rammers and sponges on hooks, match tubs, mess
-  tables.
+  tables. **Library parts** since WP-PLACEPARTS6 (FEAT-491 stage 6a): `ships/parts/frigate/hull` (what every seed
+  draws alike: a piece a material, its parts' triangles in the drawing's order; its entry's drawing the parts list:
+  each part's name, material and detail, a run of its piece's triangles, an instance of a kit shape and its matrix, or
+  where the lion and the launch are laid), `ships/parts/frigate/kit` (the shapes it repeats: deck planks, beams,
+  knees, pillars, stanchions, pins, coils, balusters, partners, shot) and `ships/parts/frigate/hull-<key>` a seed (its
+  carvings' lumps and every part's tint: render/frigateHull.js `frigateHullId`, the seed only), made by
+  `tools/authoring/makeFrigateParts.mjs` from render/frigateHull.js at its REV (`--check`); a seed with no file is
+  drawn with the default's (warned). render/frigateHull.js `buildFrigateHull(seed, P)` builds the parts from them
+  (null while they are read). Kept in code: her shape as numbers (`hullPoint`, `lowerHullGrid`, the wet band; her
+  layout's half-breadths, decks and ports are what the sim reads for buoyancy, hits and walking: none of it from these
+  files), and everything that follows the sim (her motion on the water, damage and holes, burning, the guns, lids,
+  capstan, wheel, rudder, anchors, lanterns, rig, sails and crew). test/placeParts6.test.js.
 - **The rig**: masts (tapered, hounds, iron hoops), tops (planked, rimmed, after rail, trestle and cross
   trees), caps, crosstrees, bowsprit with gammoning, jib boom, spritsail yard, martingale: merged. Yards,
   gaff and boom: one instanced spar. Every line (standing and running rigging, ratlines, footropes and
   stirrups, deadeye lanyards, anchor cables, each gun's breeching and side tackles): segments of one
-  instanced tube (3 880), sagging by their length; blocks at every lead and deadeyes, instanced. The lines
+  instanced tube (3 880), sagging by their length; blocks at every lead and deadeyes, instanced. **Library parts**
+  since WP-PLACEPARTS8 (FEAT-491 stage 6b): `ships/parts/frigate/rig` (her still spars as every seed draws them: a
+  piece a material, `rig:<material>`, its parts' triangles in the drawing's order; a stump a mast, `stump:<mast>`;
+  its entry's drawing the parts list: each part's material, its mast (gone with it: `setMastLost`), its triangles,
+  and whether its tint is jittered by her seed's stream, ±0.05, as the code drew it; the stumps' tops) and
+  `ships/parts/frigate/rig-kit` (the shapes repeated, each about its own origin: the yards' unit spar, the block,
+  the deadeye, her launch's oar, the shot hole and stove-in planking with their painted colours), made by
+  `tools/authoring/makeFrigateRig.mjs` from render/frigate.js, frigateSail.js and frigateDamage.js at its REV
+  (`--check`). render/frigate.js `addRig` merges the spars with what stands still, in the old order (a seed's tints
+  drawn from its stream as before), `fitRig` when she was built before the files were in (built bare, its materials
+  made with her, fitted with her other files); render/frigateHull.js `frigateRigFiles`, `rigKitShape`. The block
+  was a lump of `Math.random`'s, each frigate's its own: the file's is one (drawn on sim/rng.js `seedRandom(1)`).
+  Kept in code, as they follow the sim: the sails' cloth (a grid a sail, bellied, set, furled, braced, torn and shot
+  away), the lines (a unit tube along each line's polyline as it sags, hauls and parts), the flags (waved), where each
+  yard, the gaff and the boom are (hoisted, braced, swung, gone with a mast), the crew (posed by their work: what they
+  hold was kit/tools/ship-tools already; a staff is a rod sized to it), the holes' places, the grapnels' lines, fire,
+  smoke and her voxels; and THREE's primitives sized by a number (the lines' and cables' unit tube, a cannon ball, an
+  abandoning boat's bowl, the saw's blade, a plank on the shoulder). test/placeParts8.test.js. The lines
   are kept at least 0.75 px wide on screen (`linesNoSparkle`: each tube widened in its vertex shader by
   radius and depth, alpha its coverage, so far off the rig is a faint web, not glitter; the line mesh is
   transparent for it).
@@ -156,10 +184,16 @@ Drawn in her frame, textures in her frame too (`space: 'object'`: she may move).
   the hull. `frigateParts` reads them once for every frigate, each piece in the frame the drawing moves it
   in (barrel about its rig's `elevation` pivot, carriage under the trunnions, anchor from its `ring`,
   capstan about its `capstan` axis, lid about its `hinge`, wheel and rudder about theirs, lanterns, lion
-  and launch at their `mount`); render/frigateHull.js `buildFrigateHull(L, seed, P)` takes the shapes.
-  Until they load the pieces are drawn empty and fitted on the next frame (`fitParts`); a hull built bare
-  is rebuilt with lion and launch (`rebuildHull`, keeping the materials); the scene waits for them
-  (render/props.js `filesReady`). Normals are the files' (creased at the library's 35°).
+  and launch at their `mount`); render/frigateHull.js `buildFrigateHull(seed, P)` takes the shapes.
+  In a page they are asked for as render/frigate.js loads, with the default seed's hull files and her rig's (WP-FRIGATEFIX: in
+  long before the world's frigates are built, so she is built whole; asked for only when she was drawn, WP-PLACEPARTS6,
+  her hull was built bare in every page and built again after the scene had said it was ready, and the frigate zone
+  lost her crew, her furled sails and the yard's slip hull and men); another seed's hull files when she is drawn; in
+  node when she is drawn (read at once). Until they
+  load the pieces are drawn empty and fitted on the next frame they are all in (`fitParts`); a hull built bare (no
+  hull files yet: nothing; no lion and launch yet: without them) is rebuilt with them (`rebuildHull`, keeping the
+  materials, in the bare hull's place among her children, her launch looked for again); the scene waits for them
+  (render/props.js `filesReady`). Normals are the files' (creased at the library's 35°). test/frigateFix.test.js.
 
 **Drawing API** (render/frigate.js `FrigateDrawing`, its group's `userData.drawing`): `setYard(id, { y,
 brace })`, `setSpar('gaff'|'boom', { swing, peak })`, `setLine(id, points)` (segments spread over a new
