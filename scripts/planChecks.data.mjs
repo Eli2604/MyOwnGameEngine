@@ -3193,6 +3193,13 @@ export const CHECKS = {
         'Open `/?scenario=tavern`: the tavern\'s shingled roof and timber gables, its tables, chairs and plates; the boat\'s crew comes ashore, goes to the tavern or makes camp at the camp site (the fire pit lit, the tent, the bedrolls).',
         'In Edit world pick the great hall: set On its own and Wall plate height to 8: the gables and the roof rise with it. Pick the tavern: set Width to 10: the roof spans it.'],
       answer: 'Do the hall, the gym, the tavern and the camp look and play as before? Do their parameters edit as before?', state: 'waiting' },
+    { wp: 'WP-MODELFILES7', title: 'The islands, the camp island, the beaches and the coasts laid from their land files, as before', link: '/?scenario=cenote',
+      steps: ['Open the link: the cenote\'s island as before: the limestone table, the shaft with its lip and bell, the pool, the stair, the passage out to the sea (dive to its mouth), the trees standing on the ground, the fish.',
+        'Open `/?scenario=fantasy`: the old dragon island (the waterfall, the river and its crates, the pier with the boat to the village), the village, the castle hill, the forest, the temple, the great forest and the frigate\'s bay as before (the ground, the roads, the quay). Open `/?scenario=carrier`: the camp island (the pad, the ridge, the beach with its driftwood and marram, the pier and its boat) and the two small islands with their boats.',
+        'Open `/?scenario=dunes` and `/?scenario=shakeSea`: the beaches (the wet strand, the dry sand, the dunes, the bars, the marram tufts, the wrack). Open `/?scenario=seaSpray` and the intro movie (`/?scenario=intro`): the rocky coast and the wreck coast as before.',
+        'In Edit world pick the cenote scene\'s island: its file line shows lands/island/…; set Size along X to 45: it says it needs a bake and gives the command (node tools/authoring/landFiles.mjs island); the island lays nothing until that is run. Put it back to 44.',
+        'Graphics › voxel scale Fine (0.5×) on the cenote scene: the island is still there (its file made at 0.25 m, its cells that size).'],
+      answer: 'Do the lands look and play as before (nothing missing, no seams)? Does an island with new settings say it needs a bake? Any scene where a land is missing: which?', state: 'waiting' },
   ],
   // ---- where hair grows, painted per zone: the assistant's tools, data only (WP-HAIRZONE1, round 288)
   'FEAT-417': [

@@ -1,0 +1,156 @@
+{
+ "format": "fireSim.land",
+ "version": 1,
+ "model": "fantasyLand",
+ "params": {
+  "land": "dragonIsle",
+  "wx": 145.125,
+  "wy": 8.25,
+  "wz": 47.125,
+  "width": 25,
+  "depth": 24,
+  "grass": true,
+  "shell": 1.2
+ },
+ "h": 0.25,
+ "columns": [
+  {
+   "shape": "columns",
+   "x0": -0.125,
+   "z0": -0.125,
+   "cell": 0.25,
+   "nx": 100,
+   "nz": 96,
+   "variation": 0.06,
+   "material": "soil",
+   "color": [
+    0.3,
+    0.24,
+    0.16
+   ],
+   "anchored": true
+  },
+  {
+   "shape": "columns",
+   "x0": -0.125,
+   "z0": -0.125,
+   "cell": 0.25,
+   "nx": 100,
+   "nz": 96,
+   "variation": 0.06,
+   "material": "grass",
+   "moisture": 0.2,
+   "color": [
+    0.32,
+    0.42,
+    0.2
+   ],
+   "anchored": true
+  },
+  {
+   "shape": "columns",
+   "x0": -0.125,
+   "z0": -0.125,
+   "cell": 0.25,
+   "nx": 100,
+   "nz": 96,
+   "variation": 0.06,
+   "material": "hillRock",
+   "color": [
+    0.37,
+    0.35,
+    0.32
+   ],
+   "anchored": true
+  },
+  {
+   "shape": "columns",
+   "x0": -0.125,
+   "z0": -0.125,
+   "cell": 0.25,
+   "nx": 100,
+   "nz": 96,
+   "variation": 0.06,
+   "material": "beachSand",
+   "color": [
+    0.78,
+    0.7,
+    0.5
+   ],
+   "anchored": true
+  },
+  {
+   "shape": "columns",
+   "x0": -0.125,
+   "z0": -0.125,
+   "cell": 0.25,
+   "nx": 100,
+   "nz": 96,
+   "variation": 0.06,
+   "material": "quarrySand",
+   "color": [
+    0.52,
+    0.46,
+    0.35
+   ],
+   "anchored": true
+  }
+ ],
+ "arrays": [
+  {
+   "at": "columns.0.lo",
+   "type": "f32",
+   "n": 9600
+  },
+  {
+   "at": "columns.0.hi",
+   "type": "f32",
+   "n": 9600
+  },
+  {
+   "at": "columns.1.lo",
+   "type": "f32",
+   "n": 9600
+  },
+  {
+   "at": "columns.1.hi",
+   "type": "f32",
+   "n": 9600
+  },
+  {
+   "at": "columns.2.lo",
+   "type": "f32",
+   "n": 9600
+  },
+  {
+   "at": "columns.2.hi",
+   "type": "f32",
+   "n": 9600
+  },
+  {
+   "at": "columns.3.lo",
+   "type": "f32",
+   "n": 9600
+  },
+  {
+   "at": "columns.3.hi",
+   "type": "f32",
+   "n": 9600
+  },
+  {
+   "at": "columns.4.lo",
+   "type": "f32",
+   "n": 9600
+  },
+  {
+   "at": "columns.4.hi",
+   "type": "f32",
+   "n": 9600
+  },
+  {
+   "at": "built",
+   "type": "json",
+   "n": 39
+  }
+ ]
+}

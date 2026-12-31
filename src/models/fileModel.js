@@ -23,6 +23,8 @@
  *               the default) are the hooks' too; a prim of `shape: 'cut'` (WP-MODELFILES5B: a box cut by tests on its
  *               coordinates and a pitched roof's slope, a hall's gables and its shingles) made the voxelizer's 'custom'
  *               prim (models/shapeModel.js cutPrim)
+ *   land        a land (WP-MODELFILES7: an island, a beach, a coast): its ground and features a land file per parameter
+ *               set and voxel size (models/landModel.js, src/files/landFiles.js), baked by tools/authoring/landFiles.mjs
  *
  * Its parameters: as the editor's (value, min, max, step, options, label), or `tuning: [rig, key]` (the value and range
  * a rig file's tuning key's, rig/rigTuning.js), `optionsFrom: '<list>'` (a named list: nations; formations, furniturePieces: models/recordModel.js). A file's `paramSets`
@@ -103,6 +105,8 @@ import { entryModel, ENTRY_VALUES, ENTRY_MAKERS } from './entryModel.js';
 import { RECORD_MAKERS, RECORD_LISTS, PARAM_SETS, RULE_FILES } from './recordModel.js';
 // (a model of shapes' makers, lists and rules files: models/shapeModel.js, WP-MODELFILES5)
 import { SHAPE_MAKERS, SHAPE_LISTS, SHAPE_RULES, cutPrim } from './shapeModel.js';
+// (a land: its ground and features a land file per parameter set, WP-MODELFILES7)
+import { landModel } from './landModel.js';
 
 let REGISTRY = {};
 /** The models a `with` hook may build (models/index.js MODELS). */
@@ -530,6 +534,7 @@ export function fileModel(name) {
   }
   const S = D.shape ?? { kind: 'generated' };
   const params = allParamsOf(D);
+  if (S.kind === 'land') return landModel(name, D, params);
   if (S.kind === 'records' || S.kind === 'shapes') {
     // (no voxels: what it makes is what its hooks emit, WP-MODELFILES4; or its shapes, what its hooks emit into its
     // prims, WP-MODELFILES5: the build's rng and its rig theirs too)

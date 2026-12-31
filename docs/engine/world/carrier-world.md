@@ -79,7 +79,7 @@ apart from any already there (`below2`, …, its hatch and ladders pointing at t
   back; the stone hut at the island's north shore has stairs down into the catacombs; the spaceship is reached only by
   flying (and docking). Flying, you see the zone under the jet in full and the others as stand-ins; crossing into the
   island's area makes it the zone that is simulated.
-- **The island** (models/island.js) is a height field: sandy shores, grassy slopes, two hills with rocky tops, a
+- **The island** (tools/authoring/lands/island.js) is a height field: sandy shores, grassy slopes, two hills with rocky tops, a
   canal from the hills to the sea, a pond on a terrace on the hillside, a plateau with a house and a campfire with dry
   grass around it, a waterfall and its river. Only the top layers are voxels, which keeps it cheap. Objects can be put
   on any surface with `"y": "auto"`.
@@ -113,7 +113,7 @@ figures.)
 ## The camp island
 
 Another island of the carrier's world (the place *Military base (camp island)*, zone `camp`;
-`?scenario=campIsland`, and `campNight` at night), south-west of the lake house (models/campIsland.js): a drone camp
+`?scenario=campIsland`, and `campNight` at night), south-west of the lake house (tools/authoring/lands/campIsland.js): a drone camp
 (models/droneCamp.js: tents, the operations desk, launch pads with drones, radio mast and jammers, as objects of the
 voxel world) inside a ring of bastions on a level pad in the west, powered by a **solar park** (library/models/solarPark.json)
 and a **wind turbine** (library/models/windTurbine.json) beside it, their cables on the ground to the camp's power panel. Across

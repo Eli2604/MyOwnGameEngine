@@ -678,7 +678,7 @@ export class View {
     });
     plain('webs', 'litter', 'rainPuddles', 'undersea', 'cenoteR', 'windowsR', 'glassLight', 'fogBanks', 'lampsR', 'sceneLights', 'surveilR', 'commandWallR', 'laserR', 'soldierFx', 'catapultR', 'flowersR', 'treeDetailR');
     R.add('coverR', { dispose: () => this.coverR?.dispose?.() }, { setWorld: (w) => (this.coverR ??= new GroundCoverRenderer(this.root, this.trees.windU, this.preset)).setWorld(w) });
-    // a shore's marram tufts, wrack and shells (render/shore.js; models/beach.js beachShore)
+    // a shore's marram tufts, wrack and shells (render/shore.js; tools/authoring/lands/beach.js beachShore)
     R.add('shoreR', { dispose: () => this.shoreR?.dispose?.() }, {
       setWorld: (w) => {
         if (!(w?.shore || this.shoreR)) return;

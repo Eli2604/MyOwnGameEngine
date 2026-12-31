@@ -1,7 +1,7 @@
 // The camp island's frame and landmarks (a place of the carrier's world: its file, public/examples/scenes/carrier/,
 // zone camp), for the tests that check it by them. Its builder (src/campIsland.js campIslandZone) was deleted once the
 // carrier opened from its file (PLAN3 HE (d), FEAT-205): these are the numbers it placed the base by.
-import { campIslandLayout } from '../src/models/campIsland.js';
+import { campIslandLayout } from '../tools/authoring/lands/campIsland.js';
 import { defaultParams } from '../src/models/index.js';
 
 const H = 0.5; // m voxels (the island's 0.4 for a bigger place: about as many cells)

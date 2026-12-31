@@ -17,7 +17,7 @@ In Play the editor's panel has these folders (the game menu, below, replaces it 
     voxel's cooling, then onto the rack of his shop corner;
   - a wind-driven grass fire, a forest fire in fog, gas cylinders in a bonfire, a car's fuel tank in a fire, a gas pipe
     bursting in an office corridor with sprinklers (the headquarters of the military base), a house fire in the rain;
-  - the **Fantasy world** (`?scenario=fantasy`, `models/fantasyIsland.js`): the dragon isle in a sea of its own, one
+  - the **Fantasy world** (`?scenario=fantasy`, `tools/authoring/lands/dragonIsle.js`): the dragon isle in a sea of its own, one
     land of several places: the dragon island (hills, a canal, a pond, a gothic church under construction, a campfire,
     a house, the volcano, the waterfall with its walkway, river and mill, the dragons) with the catacombs of limestone
     and stacked bones under the church (torches, guards); the harbour village where you arrive (its landing stage, a

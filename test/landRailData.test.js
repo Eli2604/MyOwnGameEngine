@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { landMap } from '../src/files/landMaps.js';
-import { dragonIsleHeight } from '../src/models/fantasyIsland.js';
+import { dragonIsleHeight } from '../tools/authoring/lands/dragonIsle.js';
 import { makeArchipelago } from '../src/models/archipelago.js';
 import { landOf, landBed } from '../src/vehicles/ship/frigateWorld.js';
 import { sceneVoyages } from '../src/world/transport/sea/voyages.js';
