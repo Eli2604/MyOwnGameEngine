@@ -213,6 +213,11 @@ function holds(cond, c) {
     if ('has' in cond) return !!c.out?.[cond.has];
     // (WP-MODELFILES4B: a value that is truthy, as the code's `x ? … : …` read it: a man's own skills, a list)
     if ('truthy' in cond) return !!val(cond.truthy, c);
+    // (WP-MODELFILES6B: a value that is an object or a list, as the code's `x && typeof x === 'object'`: an agent given)
+    if ('object' in cond) {
+      const y = val(cond.object, c);
+      return y != null && typeof y === 'object';
+    }
     if (Array.isArray(cond.all)) return cond.all.every((q) => holds(q, c));
     if (Array.isArray(cond.any)) return cond.any.some((q) => holds(q, c));
     if ('not' in cond) return !holds(cond.not, c);
@@ -255,13 +260,24 @@ function val(v, c) {
   }
   if ('@merge' in v) return Object.assign({}, ...val(v['@merge'], c).filter(isObj));
   if ('@each' in v) {
+    // (WP-MODELFILES6B: its own `carry`, as emit's: names carried from one repeat to the next, a running place along a line)
     const L = [];
+    let carried = v.carry ? val(v.carry.init ?? {}, c) : null;
     for (const rc of repeats(v['@each'], c)) {
-      const y = val(v.item, withLets(rc, v.let));
+      const ic = withLets(carried ? { ...rc, ctx: { ...rc.ctx, ...carried } } : rc, v.let);
+      const y = val(v.item, ic);
       if (y !== OMIT) L.push(y);
+      if (carried) carried = { ...carried, ...val(v.carry.next ?? {}, ic) };
     }
     return L;
   }
+  // (WP-MODELFILES6B: lists joined in turn, a value that is not a list one item: a walk body's boxes, its footbridge's then its benches')
+  // (WP-MODELFILES6B: an object from [key, value] pairs: a train's doors open, by their names)
+  // (WP-MODELFILES6B: the least and the greatest number of a list: a park's corners)
+  if ('@min' in v) return Math.min(...val(v['@min'], c));
+  if ('@max' in v) return Math.max(...val(v['@max'], c));
+  if ('@pairs' in v) return Object.fromEntries(val(v['@pairs'], c).filter((q) => Array.isArray(q)));
+  if ('@concat' in v) return val(v['@concat'], c).flatMap((x) => (Array.isArray(x) ? x : x == null ? [] : [x]));
   if ('@rule' in v) {
     const s = String(v['@rule']), dot = s.indexOf('.');
     const R = (RULE_FILES[dot < 0 ? s : s.slice(0, dot)] ?? SHAPE_RULES[dot < 0 ? s : s.slice(0, dot)])?.();
@@ -285,7 +301,10 @@ function val(v, c) {
       console.warn(`fileModel: no model '${name}' to build (@build)`);
       return null;
     }
-    return M.build(val(v.params ?? {}, c), { h: c.ctx.h, rng: c.rng });
+    // (WP-MODELFILES6B: `defaults`: its parameters' defaults under those given, as a whole parameter set: the tank's body)
+    const given = val(v.params ?? {}, c);
+    const P = v.defaults ? { ...Object.fromEntries(Object.entries(M.params ?? {}).map(([k, s]) => [k, s.value])), ...given } : given;
+    return M.build(P, { h: c.ctx.h, rng: c.rng });
   }
   if ('@pick' in v) {
     const L = val(v.from, c) ?? [], k = Math.round(+val(v['@pick'], c));
@@ -525,6 +544,31 @@ function paramsOf(P = {}) {
   }));
 }
 
+/**
+ * A model file's own parameter entries (WP-MODELFILES6B): with `paramsFrom` another model file's (its own entries, in its
+ * order, its `paramsFrom` followed in turn), each of this file's entries merged over the one of its name (a field given
+ * replaces that field; `replace: true` the whole entry) or added after them; `paramsFirst` [names] moved to the front
+ * in that order (the SUV's crew first). A parameter added to the other file is offered here too.
+ */
+function ownParamsOf(D, seen = new Set()) {
+  if (!D.paramsFrom) return D.params ?? {};
+  const from = String(D.paramsFrom), B = modelDef(from);
+  if (!B || seen.has(from)) {
+    console.warn(`fileModel: no model file '${from}' to take the parameters of (paramsFrom)`);
+    return D.params ?? {};
+  }
+  const P = { ...ownParamsOf(B, new Set([...seen, from])) };
+  for (const [k, S] of Object.entries(D.params ?? {})) {
+    if (isObj(S) && S.replace) {
+      const { replace, ...rest } = S;
+      void replace;
+      P[k] = rest;
+    } else P[k] = isObj(S) && isObj(P[k]) ? { ...P[k], ...S } : S;
+  }
+  if (!Array.isArray(D.paramsFirst)) return P;
+  return Object.fromEntries([...D.paramsFirst.filter((k) => k in P).map((k) => [k, P[k]]), ...Object.entries(P).filter(([k]) => !D.paramsFirst.includes(k))]);
+}
+
 /** A model file's parameters with its `paramSets` (parameters shared with code: models/recordModel.js) after them. */
 function allParamsOf(D) {
   const set = (s) => {
@@ -534,7 +578,7 @@ function allParamsOf(D) {
   };
   // (WP-MODELFILES4B: an entry { paramSet: name } among its own lays that set's parameters there, in their order)
   const own = {};
-  for (const [k, S] of Object.entries(D.params ?? {})) {
+  for (const [k, S] of Object.entries(ownParamsOf(D))) {
     if (S?.paramSet) Object.assign(own, set(S.paramSet));
     else own[k] = S;
   }

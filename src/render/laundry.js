@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { garmentShape } from '../models/clothesline.js';
+import { garmentShape } from '../sim/laundry.js';
 import { mat } from './materials.js';
 
 /**
- * The wash on the line (models/clothesline.js), drawn as cloth: every garment a panel of
+ * The wash on the line (library/models/clothesline.json), drawn as cloth: every garment a panel of
  * fabric with soft folds and a woven texture in its colour (stripes on the towels, seams on
  * the jeans), the sheet folded over the line, the line itself with a slight sag, wooden pegs.
  * render/statue.js ties the cloth to its voxels (it chars, glows, burns through to holes,

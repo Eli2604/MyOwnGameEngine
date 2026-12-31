@@ -19,7 +19,7 @@
  *   prims    the rest of its prims after the cells (a pier, a hut, a waterfall's rock, boats), plain data; an item
  *            { "@cenote": k } stands for the carves of its features' k-th cenote (src/world/gen/terrain/cenote.js
  *            cenoteCarves: a shaft and a passage cut by tests, made from its record and exit); an item { "@boat": { params,
- *            at, index } } a rowing boat moored there (models/rowBoat.js placeRowBoat: its hull is cut by a test too)
+ *            at, index } } a rowing boat moored there (vehicles/boat/rowBoat.js placeRowBoat: its hull is cut by a test too)
  *   built    what else its generator returned (the sea, portals, floats, spawn, rivers, cenotes, a shore's small things)
  *
  *   layLand(file, { h, rng }) → what its generator returned: { prims, ...built }
@@ -27,7 +27,7 @@
  * Pure: no three.js, no DOM.
  */
 import { cenoteCarves } from './cenote.js';
-import { placeRowBoat } from '../../../models/rowBoat.js';
+import { placeRowBoat } from '../../../vehicles/boat/rowBoat.js';
 
 /** A hash of a cell's place (the generators': models' hash2), 0..1. */
 export function hash2(i, k, s) {

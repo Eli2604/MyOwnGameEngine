@@ -3,195 +3,56 @@
  "version": 1,
  "id": "suv",
  "label": "Luxury SUV (per-wheel dynamics)",
- "about": "A large luxury SUV (docs/plans/history/PLAN1.md 11): the class of a ~4.93 m, 2.1 t all-wheel-drive SUV with a turbo V6, an 8-speed automatic and air suspension; an original vehicle (\"Luxury SUV\"), no brand's. Its body is the car model's (library/models/car.json, built whole: @build) at its size (its size and tank: its rig file's, public/examples/rigs/suv.rig.json tuning body.*), held together as built (anchored: its seats and dashboard do not drop as loose blocks before it is taken up as its body); it drives on its own dynamics, per wheel (sim/suvDynamics.js). Its parts (src/files/rules/suvParts.json: what it is made of, each with its mass and where it is) are the list its hits, dents and detachment go by (sim/suvParts.js).",
+ "about": "A large luxury SUV (docs/plans/history/PLAN1.md 11): the class of a ~4.93 m, 2.1 t all-wheel-drive SUV with a turbo V6, an 8-speed automatic and air suspension; an original vehicle (\"Luxury SUV\"), no brand's. Its body is the car model's (library/models/car.json, built whole: @build) at its size (its size and tank: its rig file's, public/examples/rigs/suv.rig.json tuning body.*), held together as built (anchored: its seats and dashboard do not drop as loose blocks before it is taken up as its body); it drives on its own dynamics, per wheel (sim/suvDynamics.js). Its parameters are the car's (paramsFrom: a parameter added to the car is the SUV's too), its crew first, with its own size, tank, paint, powertrain and drive, and its ESP and ABS. Its parts (src/files/rules/suvParts.json: what it is made of, each with its mass and where it is) are the list its hits, dents and detachment go by (sim/suvParts.js).",
  "shape": {
   "kind": "records",
   "note": "No voxels: what it makes is what its hooks emit (WP-MODELFILES4B)."
  },
+ "paramsFrom": "car",
+ "paramsFirst": [
+  "crewBoard",
+  "belts",
+  "crewMen"
+ ],
  "params": {
-  "crewBoard": {
-   "value": "seated",
-   "options": [
-    "seated",
-    "walk in"
-   ],
-   "label": "Its crew at the start: in their seats, or walking up and getting in (door open, in, door shut)"
-  },
-  "belts": {
-   "value": "on",
-   "options": [
-    "on",
-    "off"
-   ],
-   "label": "Seat belts (off: in a hard crash they go through the windscreen)"
-  },
-  "crewMen": {
-   "value": 0,
-   "min": 0,
-   "max": 4,
-   "step": 1,
-   "label": "Soldiers of its side in it (ai/battle.js: the first drives, the last mans the gun)"
-  },
   "length": {
    "tuningValue": [
     "suv#suv",
     "body.length"
-   ],
-   "min": 2.8,
-   "max": 5.5,
-   "step": 0.05,
-   "label": "Length (m)"
+   ]
   },
   "width": {
    "tuningValue": [
     "suv#suv",
     "body.width"
-   ],
-   "min": 1.4,
-   "max": 2.2,
-   "step": 0.05,
-   "label": "Width (m)"
+   ]
   },
   "height": {
    "tuningValue": [
     "suv#suv",
     "body.height"
-   ],
-   "min": 1.2,
-   "max": 2,
-   "step": 0.05,
-   "label": "Height (m)"
-  },
-  "bodyColor": {
-   "value": "#3a3f45",
-   "color": true,
-   "label": "Paint colour"
-  },
-  "upholstery": {
-   "value": "#5a5d66",
-   "color": true,
-   "label": "Seat colour"
+   ]
   },
   "fuelLiters": {
    "tuningValue": [
     "suv#suv",
     "body.tank"
-   ],
-   "min": 0,
-   "max": 90,
-   "step": 1,
-   "label": "Fuel (litres)"
+   ]
   },
-  "tankMaterial": {
-   "value": "plastic",
-   "options": [
-    "plastic",
-    "steel"
-   ],
-   "label": "Fuel tank"
-  },
-  "tankVent": {
-   "value": "working",
-   "options": [
-    "working",
-    "blocked"
-   ],
-   "label": "Tank vent valve"
+  "bodyColor": {
+   "value": "#3a3f45"
   },
   "powertrain": {
    "value": "petrol",
    "options": [
     "petrol"
-   ],
-   "label": "Powertrain (auto: diesel jeep / truck, petrol car)"
+   ]
   },
   "drivetrain": {
    "value": "awd",
    "options": [
     "awd"
-   ],
-   "label": "Drive (awd: 4×4 with a centre diff; 4x4: locked; auto: awd jeep / truck, rwd car)"
-  },
-  "batteryKWh": {
-   "value": 0,
-   "min": 0,
-   "max": 150,
-   "step": 1,
-   "label": "Battery pack (kWh; 0: EV 60, hybrid 1.5)"
-  },
-  "charge": {
-   "value": 0.8,
-   "min": 0,
-   "max": 1,
-   "step": 0.05,
-   "label": "Battery charge (share)"
-  },
-  "igniteAt": {
-   "value": "engine",
-   "options": [
-    "engine",
-    "interior",
-    "battery"
-   ],
-   "label": "Fire starts in"
-  },
-  "tyres": {
-   "value": "allSeason",
-   "options": [
-    "allSeason",
-    "summer",
-    "winter",
-    "chains"
-   ],
-   "label": "Tyres (winter: better on snow and ice; chains: much better, slow)"
-  },
-  "mass": {
-   "value": 0,
-   "min": 0,
-   "max": 20000,
-   "step": 50,
-   "label": "Mass empty (kg; 0: by its size)"
-  },
-  "cargo": {
-   "value": 0,
-   "min": 0,
-   "max": 30000,
-   "step": 50,
-   "label": "Cargo (kg)"
-  },
-  "side": {
-   "value": "auto",
-   "options": [
-    "auto",
-    "blue",
-    "red",
-    "green",
-    "neutral"
-   ],
-   "label": "Side (auto: of the men in it)"
-  },
-  "mountedGun": {
-   "value": "none",
-   "options": [
-    "none",
-    "mg",
-    "hmg"
-   ],
-   "label": "Machine gun on the roof (7.62 / 12.7 mm, manned from the rear right seat)"
-  },
-  "driveToX": {
-   "value": 0,
-   "min": -500,
-   "max": 500,
-   "step": 1,
-   "label": "Its driver takes it to X (0: stays)"
-  },
-  "driveToZ": {
-   "value": 0,
-   "min": -500,
-   "max": 500,
-   "step": 1,
-   "label": "Its driver takes it to Z (0: stays)"
+   ]
   },
   "esp": {
    "value": true,

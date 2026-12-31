@@ -154,7 +154,7 @@ export default {
       ]).flat(),
     );
     const portals = [];
-    // the boat: a rowing boat afloat alongside (models/rowBoat.js, sim/buoyancy.js), olive drab;
+    // the boat: a rowing boat afloat alongside (vehicles/boat/rowBoat.js, sim/buoyancy.js), olive drab;
     // coming back you step ashore at the pier's landward end, facing the island
     const floats = [];
     if (p.boatTo) {

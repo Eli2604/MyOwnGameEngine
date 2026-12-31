@@ -1,6 +1,6 @@
 import { cityPlace } from './cityPlace.js';
 import { furnishData } from './furnish.js';
-import { streetsData } from '../../../models/cityStreets.js';
+import { streetsData } from './streetsLayout.js';
 import { cityBuildingFileId } from '../../../models/cityBuildingDesign.js';
 import { buildingRig } from '../../../models/buildingFile.js';
 import { floorBand } from '../../../models/cityBuilding.js';
@@ -15,7 +15,7 @@ import { bakeCityZone, unbakeCityZone } from './cityBake.js';
  *
  *   cityOfZone(zd, key) → { zone, interiors, layout }: the city place zd (the scene's zone `key`, with a `city` and its
  *                       cityStreets) made
- *                       again: its layout (src/world/gen/city/layout.js), its streets (their `layout`: models/cityStreets.js
+ *                       again: its layout (src/world/gen/city/layout.js), its streets (their `layout`: world/gen/city/streetsLayout.js
  *                       streetsData), its trees, its buildings (each its file's id, `file`), their insides as places of
  *                       their own (each building's furniture where it stands, `furniture`: src/world/gen/city/furnish.js
  *                       furnishData), the rest of the zone's objects (its land, the climbing gym, the signposts, the

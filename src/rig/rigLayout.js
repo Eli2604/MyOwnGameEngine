@@ -119,9 +119,17 @@ function num(v, ctx, d = 0) {
  * gym's plan).
  * "=-$length/2 + 2*$bay". NaN when wrong.
  */
-const FN = { floor: Math.floor, ceil: Math.ceil, round: Math.round, min: Math.min, max: Math.max, abs: Math.abs, clamp: (x, a, b) => Math.min(b, Math.max(a, x)), sqrt: Math.sqrt, cbrt: Math.cbrt, pow: Math.pow, hypot: Math.hypot, sin: Math.sin, cos: Math.cos, mod: (a, b) => a % b, pick: (i, ...xs) => xs[Math.max(0, Math.min(xs.length - 1, Math.round(i)))] };
+const FN = { floor: Math.floor, ceil: Math.ceil, round: Math.round, min: Math.min, max: Math.max, abs: Math.abs, clamp: (x, a, b) => Math.min(b, Math.max(a, x)), sqrt: Math.sqrt, cbrt: Math.cbrt, pow: Math.pow, hypot: Math.hypot, sin: Math.sin, cos: Math.cos, atan2: Math.atan2, mod: (a, b) => a % b, pick: (i, ...xs) => xs[Math.max(0, Math.min(xs.length - 1, Math.round(i)))] };
+// (a sum's tokens, kept by its text: a model file's sums are worked out again for every placement and repeat, WP-MODELFILES6B)
+const TOKENS = new Map();
 export function layoutExpr(src, ctx = {}) {
-  const T = String(src).match(/\$[A-Za-z_]\w*(?:\.\w+)*|[A-Za-z_]\w*|\d*\.?\d+(?:e[+-]?\d+)?|[-+*/(),]/g) ?? [];
+  const key = String(src);
+  let T = TOKENS.get(key);
+  if (!T) {
+    T = key.match(/\$[A-Za-z_]\w*(?:\.\w+)*|[A-Za-z_]\w*|\d*\.?\d+(?:e[+-]?\d+)?|[-+*/(),]/g) ?? [];
+    if (TOKENS.size > 4096) TOKENS.clear();
+    TOKENS.set(key, T);
+  }
   let i = 0;
   const peek = () => T[i], take = () => T[i++];
   const atom = () => {

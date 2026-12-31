@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { initCars, stepCarList, boardCar } from '../src/sim/cars.js';
 import { carSpec, makeCar, stepCar, pedals, startEngine } from '../src/sim/carPhysics.js';
-import { placeRowBoat } from '../src/models/rowBoat.js';
+import { placeRowBoat } from '../src/vehicles/boat/rowBoat.js';
 import { launchBoat, stepBoat } from '../src/sim/boats.js';
 import { Helicopter } from '../src/ai/helicopter.js';
 

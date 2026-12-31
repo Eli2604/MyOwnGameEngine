@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { placeRowBoat } from '../src/models/rowBoat.js';
+import { placeRowBoat } from '../src/vehicles/boat/rowBoat.js';
 import { launchBoat, stepBoat, boardSeat, seatWorld, row, startMotor, OARS, HIKE } from '../src/sim/boats.js';
 import { seatPose, crewOf, placeCrew, boatmen, SIT_DROP } from '../src/sim/boatCrew.js';
 import { operatorClips, OperatorFigure, solve, pose0, weaponKit, boatClipPose, LABELS, ROW_DRIVE } from '../src/operator/rig.js';

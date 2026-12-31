@@ -1,0 +1,198 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "road",
+ "label": "Road / hardstanding (laid in the ground)",
+ "about": "A strip of tarmac (or hardstanding, soil, grass, sand) of any length and width, laid in the ground's top layer: its top level with the ground's, no step to trip on; at the world's bottom that layer is the world's own ground (inGround: the voxelizer lets it lay itself there). A dashed centre line on a road 3 m wide or more, marker posts at its ends.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES6B, from models/militaryBase.js)."
+ },
+ "params": {
+  "length": {
+   "value": 8,
+   "min": 1,
+   "max": 120,
+   "step": 0.5,
+   "label": "Length along X (m)"
+  },
+  "width": {
+   "value": 5,
+   "min": 1,
+   "max": 30,
+   "step": 0.5,
+   "label": "Width along Z (m)"
+  },
+  "color": {
+   "value": "#3a3b3d",
+   "color": true,
+   "label": "Surface colour"
+  },
+  "centreLine": {
+   "value": true,
+   "label": "Dashed centre line"
+  },
+  "posts": {
+   "value": true,
+   "label": "Marker posts at its ends"
+  },
+  "material": {
+   "value": "concrete",
+   "options": [
+    "concrete",
+    "soil",
+    "grass",
+    "quarrySand"
+   ],
+   "label": "Surface (concrete: a road; soil, grass: a verge, a field)"
+  },
+  "inGround": {
+   "value": false,
+   "label": "In the world’s own ground layer (at y 0: no step up onto it)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "L": "=$length/2",
+   "Wz": "=$width/2",
+   "g": {
+    "@if": "inGround",
+    "then": true,
+    "else": false
+   },
+   "mat": {
+    "@or": [
+     "$material"
+    ],
+    "else": "concrete"
+   }
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "item": {
+     "shape": "box",
+     "min": [
+      "=-$L",
+      "=-$h",
+      "=-$Wz"
+     ],
+     "max": [
+      "$L",
+      0,
+      "$Wz"
+     ],
+     "material": "$mat",
+     "color": {
+      "@make": "hexToRgb",
+      "args": [
+       "$color"
+      ]
+     },
+     "variation": {
+      "@if": {
+       "param": "mat",
+       "is": "concrete"
+      },
+      "then": 0.03,
+      "else": 0.14
+     },
+     "anchored": true,
+     "inGround": "$g",
+     "moisture": {
+      "@if": {
+       "param": "mat",
+       "is": "grass"
+      },
+      "then": 0.7
+     }
+    }
+   },
+   {
+    "into": "prims",
+    "note": "the dashed centre line",
+    "when": {
+     "all": [
+      "centreLine",
+      {
+       "param": "width",
+       "min": 3
+      }
+     ]
+    },
+    "repeat": {
+     "as": "x",
+     "from": "=-$L+1",
+     "step": 4,
+     "while": {
+      "test": "=$x-($L-1)",
+      "below": 0
+     }
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "$x",
+      "=-$h",
+      "=-max($h,0.12)/2"
+     ],
+     "max": [
+      "=min($L,$x+2)",
+      0,
+      "=max($h,0.12)/2"
+     ],
+     "material": "concrete",
+     "color": [
+      0.9,
+      0.9,
+      0.85
+     ],
+     "anchored": true,
+     "inGround": "$g"
+    }
+   },
+   {
+    "into": "prims",
+    "note": "the marker posts at its ends",
+    "when": "posts",
+    "repeat": [
+     {
+      "as": "a",
+      "over": [
+       -1,
+       1
+      ]
+     },
+     {
+      "as": "b",
+      "over": [
+       -1,
+       1
+      ]
+     }
+    ],
+    "item": {
+     "shape": "box",
+     "min": [
+      "=$a*$L-0.08",
+      0,
+      "=$b*($Wz+0.3)-0.08"
+     ],
+     "max": [
+      "=$a*$L+0.08",
+      1,
+      "=$b*($Wz+0.3)+0.08"
+     ],
+     "material": "plastic",
+     "color": [
+      0.92,
+      0.92,
+      0.9
+     ],
+     "density": 0.3,
+     "anchored": true
+    }
+   }
+  ]
+ }
+}

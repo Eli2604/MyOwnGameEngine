@@ -136,7 +136,7 @@ export const GROUPS = [
   // boats on voyages from harbour to harbour, and what their crews find ashore (library/models/voyage.json, src/world/transport/sea/voyages.js)
   ['Voyages', ['voyage', 'tavern', 'campSite']],
   ['Furniture & props', ['couch', 'livingRoom', 'sideTable', 'teaCup', 'clothesline', 'statue', 'scannedProp', 'spiderWeb']],
-  // cloth placed in scenes (models/clothWorks.js; PLAN3 EX): parted, drawn aside, cut and torn (sim/lines.js, sim/clothCut.js)
+  // cloth placed in scenes (library/models/curtain.json, tent.json …: the cloth works; PLAN3 EX): parted, drawn aside, cut and torn (sim/lines.js, sim/clothCut.js)
   ['Cloth & canvas', ['curtain', 'tent', 'marketStall', 'banner', 'flag', 'tarpaulin', 'clothWalker']],
   ['Nature', ['tree', 'grass', 'hedge', 'deadWood', 'volcano', 'terrain', 'beach']],
   // every kind of tree as an object of its own (models/treeObjects.js: oak, willow, pine, birch, ...)
@@ -156,7 +156,7 @@ export const GROUPS = [
   ['Cinema', ['camera']],
   // the Port city world's terminal and highway (library/models/*.json, models/portCoast.js: the Port city's file)
   ['Port & highway', ['containerBlock', 'containerShip', 'railWagons', 'terminalGate', 'terminalBuilding', 'lightMast', 'crashBarrier', 'roadBridge', 'signGantry', 'portLand']],
-  // the railway between the Port city and Eastgate (models/rail.js: src/world/transport/rail/line.js)
+  // the railway between the Port city and Eastgate (library/models/rail*.json: src/world/transport/rail/line.js)
   ['Railway', ['railTrack', 'railStation', 'railBridge', 'levelCrossing', 'railTrain']],
 ];
 

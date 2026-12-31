@@ -1,9 +1,9 @@
 /**
- * The boats the land generators moor (src/models/rowBoat.js placeRowBoat), each call kept (tools/authoring/landFiles.mjs:
+ * The boats the land generators moor (src/vehicles/boat/rowBoat.js placeRowBoat), each call kept (tools/authoring/landFiles.mjs:
  * a boat's prims in a land file are the call that made them, `{ "@boat": { params, at, index } }`, made again where it is
  * laid: its hull is cut by a test, not data).
  */
-import { placeRowBoat as place } from '../../../src/models/rowBoat.js';
+import { placeRowBoat as place } from '../../../src/vehicles/boat/rowBoat.js';
 
 /** The calls since the last `boatCalls.length = 0`: [{ args: { params, at, index }, prims }]. */
 export const boatCalls = [];

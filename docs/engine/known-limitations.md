@@ -364,7 +364,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   clips are made from clipObjects.json as the page loads; an edit kept in this browser shapes the figure's clip after the
   page is opened again only where the clip is made after the Rig mounts. Copy it into the rules (⧉ As JSON) to keep it.
 - **The Rig's curtain is the library's Curtains object** (WP-DOORS2): its cloth is gathered by a scale towards his left,
-  not draped (the world's curtains, models/clothWorks.js, are simulated cloth).
+  not draped (the world's curtains, the cloth works' model files (library/models/curtain.json, tent.json …), are simulated cloth).
 
 - **A phone call is taken standing** (FEAT-458, sim/phoneCalls.js): a city resident takes a call or writes a text only
   standing about at his place, not seated (a café, a desk, a bench) nor on his way; there is no seated or walking phone
@@ -1088,11 +1088,9 @@ creatures' zones have their own lines under [People](#people).
 - **A label that lists options is written out in its file**: the sitter's "Expressions in turn (calm, strain, …)" names
   the expressions as they were when it became a file (src/files/rules/faceLife.json); the code built that label from the
   table, so an expression added there is offered but missing from the label until the file is edited. A template over a list (`${list}`) would lift this. (WP-MODELFILES4B)
-- **The SUV's parameters are a copy of the car's**: public/library/models/suv.json lists the car model's parameters
-  as they were, with its size from its rig file (`tuningValue`). A parameter added to the car later is not offered on the
-  SUV until its file gets it too. The car is a file since WP-MODELFILES6A (public/library/models/car.json, the SUV's body
-  built from it with `@build`), but a model file cannot yet take another model file's parameter list (only a code
-  parameter set, `paramSets`): a `paramsFrom` would lift it. (WP-MODELFILES4B, WP-MODELFILES6A)
+- **A city's streets are slower to lay from their file**: public/library/models/cityStreets.json works out its sums for
+  every edge, crossing and lamp of the layout (some 1400 shapes): 25–50 ms a city where the code took under 1 ms. A city is
+  laid once as its scene opens. (WP-MODELFILES6B)
 - **A model's build keeps a few makers of code** (models/recordModel.js): the group's reading of its definition
   (`expandGroup`, shared with crews and the Story), an imported model's test functions over its library entry's cells
   (`importedBuild`), a library object's solid as boxes (`solidBoxes`) and the car's body (`carBuild`). Their reasons are in

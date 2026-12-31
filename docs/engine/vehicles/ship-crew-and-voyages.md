@@ -204,7 +204,7 @@ tight over deep water, kept clear of `keepOff` circles (the frigate at anchor). 
 mark to steer for (marks reached or passed dropped; the last is the stop, approached slowly);
 `pointAlong` / `sAlong` a point on a leg and back.
 
-**Under way** (src/world/transport/sea/voyages.js) the boat is a float of the world (models/rowBoat.js: rowing boat,
+**Under way** (src/world/transport/sea/voyages.js) the boat is a float of the world (vehicles/boat/rowBoat.js: rowing boat,
 motor launch, sailing dinghy, canoe; Archimedes on the waves, sim/buoyancy.js) **with voxels of its own**
 (voxelised by models/voxelizer.js `placeObject` under an owner number of its own, from `VOYAGE.owner`
 (32000) down, one a voyage: a moving body, stamped where it is; they burn, round shot and blasts break

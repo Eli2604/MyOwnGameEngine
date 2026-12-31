@@ -144,9 +144,10 @@ pieces are modelled library objects laid by a layout (`git e0001b44:scripts/make
 **Not converted, and why**: the car, the motorcycle and the jet (any colour, size, fuel, load: their parameters shape
 them), the port's kinds, the crash barriers and the light masts (any length; the container blocks by their rng): all of
 these model files of shapes since WP-MODELFILES6A, laid by their numbers (below); the
-cloth works' curtains, banners, flags, stalls, tents and tarpaulins (kinds of many colours and sizes), the
+cloth works' curtains, banners, flags, stalls, tents and tarpaulins (kinds of many colours and sizes: model files of
+shapes since WP-MODELFILES6B, below), the
 surveillance cameras, cabinets, racks, monitors and mirrors (a box or two each), the furniture (kinds; the couch is a model
-of shapes since WP-MODELFILES5), the island (its rng by its place in the scene), the base's blast walls and roads (any length), trees and climbing rock
+of shapes since WP-MODELFILES5), the island (its rng by its place in the scene: a land file since WP-MODELFILES7), the base's blast walls and roads (any length: model files of shapes since WP-MODELFILES6B), trees and climbing rock
 (procedural by choice). For kinds like these a layout with parameters ([below](#layouts-with-parameters-a-library-object-for-any-value))
 suits better than a file a parameter set; the water works went that way (FEAT-235 W2: their per-size files and
 scripts/makeWaterWorksFiles.mjs retired). What src/render drew in code is files too:
@@ -177,7 +178,12 @@ file's `paramSets` (`['patrol']`: the drawn path and area every patrolling man h
 appended to its own parameters, or laid where a `{ "paramSet": name }` entry stands among them (the squad's weapons per role
 before its men, `squadWeapons`), and a file may be `hidden` from the palette (the flowers, the ground cover: the vegetation
 places them). A parameter's `tuningValue: [rig, key]` takes only its default from a rig file's tuning (the SUV's length,
-width, height and tank). A model of records may also be `inert` (nothing simulated: the camera, the light), group its
+width, height and tank). Since WP-MODELFILES6B a file may take another model file's parameter list, `paramsFrom: '<model>'`
+(its entries in their order, that file's own `paramsFrom` followed in turn): each of its own entries is merged over the one
+of its name (a field given replaces that field; `replace: true` the whole entry) or added after them, and `paramsFirst`
+[names] moves those to the front. The SUV's parameters are the car's so (its crew first; its size and tank from its rig,
+its paint, powertrain and drive its own; ESP and ABS added), and the motor boat's, the sailing dinghy's and the canoe's
+the rowing boat's (each only its kind's own values): a parameter added to the car or the rowing boat is theirs too. A model of records may also be `inert` (nothing simulated: the camera, the light), group its
 parameters (`paramGroups`), make its placement's first parameters (`create: { let, value }`: a camera put at eye height)
 and list the scene objects it stands for (`children`: a group's members, by a maker). Since WP-MODELFILES4B.
 `src/files/modelFiles.js` reads them before anything that imports it runs (top-level await, the pattern of
@@ -231,7 +237,20 @@ as voxel shapes, models/docksLayout.js); its lists `chairKinds`, `toppings`, `la
 `carCabin` (src/files/rules/carCabin.json: the car's dashboard and front seats, sim/carPhysics.js DASH) and `containers`
 (the boxes' sizes, src/files/rules/containers.json, the lines' colours and the reefers' white)). Since WP-MODELFILES6A
 also `{ "@build": model, params }` (another model's whole build at this one's voxel size and rng: the SUV's body is the
-car's). Since WP-MODELFILES4B a
+car's; since WP-MODELFILES6B `defaults: true` fills that model's defaults under the params given: the tank's and the rocket
+truck's bodies, the car at their size). Since WP-MODELFILES6B also an `@each`'s own `carry` (as emit's: the washing
+line's place along it as its wash is pegged out, a stall's draws so far, a hall wall's openings in turn),
+`{ "@concat": [list, …] }` (lists joined, a value that is not a list one item: the station's walk boxes, the footbridge's
+then the benches'), `{ "@pairs": [[key, value], …] }` (an object from pairs: a train's doors open, by name),
+`{ "@min": list }` and `{ "@max": list }` (a park's corners), a condition `{ "object": value }` (an object or a list given:
+an agent designed in the Rig), `atan2` in the sums (the walker's first heading), and a sum's tokens kept by its text (a
+city's streets work out thousands); the makers `lcg` (the market stall's goods' draws), `garmentShape` and
+`garmentSpan` (the wash's pieces, sim/laundry.js; the wash itself src/files/rules/laundry.json, rule `laundry`),
+`stationPlan`, `footbridgeBoxes`, `stationFurniture`, `hallX` (a city's station, world/transport/rail/station.js),
+`railTrackOf`, `trainColliders`, `trainCarPose` (a track by its id, a train's cars and a car's pose along its track in its
+place's frame), `streetsLayout` (the layout a City streets object lays, world/gen/city/streetsLayout.js), `rowBoatBuild` (a
+boat's hull cut by its lines with its float and portal, src/vehicles/boat/rowBoat.js); the rules `railPlaces`,
+`railStation`, `railBridge`, `trainDoors`, `cityRoads` (the city's kinds of road), the list `hullMaterials`. Since WP-MODELFILES4B a
 condition `{ "truthy": value }` (any value, not only a parameter, taken as true or false), and the record makers of the
 men, the animals, the group and the things laid from their objects (models/recordModel.js: `squadMen`, `guardKit`,
 `drillTree` … from ai/squadMen.js, guardMen.js, drillMen.js; `seedRng` and `draw` (a seed's Park–Miller generator and its
@@ -315,7 +334,23 @@ as its code for its defaults at seven voxel sizes, the 167 placements in public/
 either side and a step in from each end, each option, three colours, and pairs (the car's powertrain, fire, pack and
 size; the block's reefers, twenties and fill; the train's locomotive and load; the docks' brow, level and berth), two
 rng seeds each (4568 cases: every prim, record and prop, the docks' custom shapes sampled over their bounds and at the
-voxels' middles, the parameters in order and the label): all identical. The models still
+voxels' middles, the parameters in order and the label): all identical. **The cloth works, the base's runs, the
+railway, the streets and the rest of the vehicles, stage 6b** (WP-MODELFILES6B, 2026-12-31): the curtain (a pair, one,
+strips, beads), the banner, the flag, the market stall, the ridge tent, the tarpaulin and the walker through cloth (the
+cloth simulation is the engine's, sim/hangingCloth.js and sim/lines.js: what moved is each placement's layout and numbers),
+the washing line (its wash src/files/rules/laundry.json, a garment's pieces sim/laundry.js: sim/cloth.js no longer imports
+models/), the blast wall and the road (any length), the railway's track, station, bridge, level crossing and standing train
+(the station's plan world/transport/rail/station.js, which its drawing and riders read: riders.js no longer imports models/;
+the places' tracks models/portCoast.js), the city's streets laid along their layout's roads (its layout's choice
+world/gen/city/streetsLayout.js), the naval launcher, the rocket truck and the tank (their bodies the car's file), and the
+rowing boat with the motor boat, the sailing dinghy and the canoe (their parameters the rowing boat's, `paramsFrom`; the
+hull, its seats and loads src/vehicles/boat/rowBoat.js, which every reader of a boat now imports: voyages.js no longer
+imports models/): 23 model files of shapes. Each the same as its code (src/models/*.js read from before the change) for its
+defaults, every placement in public/ (and the Port city's and the region's cities as stored and from their seeds), each
+parameter at its min, max, a step either side of each end and of its default, each option, three colours, combinations
+(the curtain's kind and cloth, the stall's goods and seed, the tent's walls and ridge, the walker's round and agent, the
+line at every length, the train on every track) at four voxel sizes and two rng seeds (14190 cases; every prim, record,
+cloth, line, prop and walk body, the boats' hulls sampled, the parameters in order and the label): all identical. The models still
 in code follow in later stages
 ([the 2026-12-30 inventory](../../plans/history/code-to-files.md#inventory-of-srcmodels-2026-12-30-wp-modelfiles)).
 
@@ -350,7 +385,7 @@ A land file holds what its generator built:
 - **columns**: height-field prims (the coasts, the dragon isle's windows) as they were (float32).
 - **prims**: the rest (a pier, a hut, a waterfall's rock): plain data; `{ "@cenote": k }` for the carves of its k-th
   cenote (`cenoteCarves` from its record and exit: a shaft and a passage cut by tests), `{ "@boat": { params, at, index } }`
-  for a moored rowing boat (`models/rowBoat.js placeRowBoat`: its hull is cut by a test too).
+  for a moored rowing boat (`vehicles/boat/rowBoat.js placeRowBoat`: its hull is cut by a test too).
 - **built**: what else the generator returned (the sea, portals, floats, the spawn, rivers, the cenote's record and its
   fish, a beach's small things).
 

@@ -20,7 +20,7 @@ import { OARS, underPower } from './boats.js';
  *   floor      woundedDown (a man down) / boatSit
  *   anyone not at work (the oars shipped, nobody steering): boatSit; a man down: woundedDown.
  *
- * Seats (models/rowBoat.js seatsOf, the hull frame): the seat's top at (x, y, z); his feet (the
+ * Seats (vehicles/boat/rowBoat.js seatsOf, the hull frame): the seat's top at (x, y, z); his feet (the
  * figure's origin) SIT_DROP under it, on the floorboards; the rower faces aft, the others forward.
  * A sailing crew's weight goes out over the windward side as they hike (sim/boats.js hikeCrew: the
  * loads move, so does the boat's centre of mass, and with it the heel): his figure goes with it.

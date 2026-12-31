@@ -572,7 +572,7 @@ region with a storyline and groups.
   that folder to this machine only, and the editor's library loads its index beside the project's
   (`objects/projectLibrary.js loadProjectLibrary`, `LOCAL_LIBRARY`), so the agent (added to the Rig's library from his
   file) walks in a scene as himself.
-- **To see it.** The **cloth market** (`clothMarket`): its new walker (`models/clothWorks.js clothWalker`'s `agent`) is
+- **To see it.** The **cloth market** (`clothMarket`): its new walker (`library/models/clothWalker.json`'s `agent`) is
   the Pirate (from a picture), bare-handed along the stalls and back.
 
 Limits: [known limitations](known-limitations.md#people).

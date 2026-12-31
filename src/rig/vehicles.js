@@ -5,7 +5,7 @@
  * the field; the boat bobs, cruises, turns and rides a rough sea) and its hit parts
  * (models/vehicleZones.js VEHICLE_ZONES: shown, resized, damage multipliers, damage on click).
  * A destroyed part does what it would: a fire in the engine bay, a flat tyre, a wing torn off, the
- * boat settling and sinking. The row boat (models/rowBoat.js, render/rowBoatMesh.js) floats by
+ * boat settling and sinking. The row boat (vehicles/boat/rowBoat.js, render/rowBoatMesh.js) floats by
  * Archimedes (sim/buoyancy.js) on the stage's sea: its draft from its load, heave, roll and pitch
  * on the waves, water in through a hole until it swamps.
  *
@@ -23,7 +23,7 @@ import { VEHICLE_ZONES, VEHICLE_WEAPONS, vehicleZones, rayZone, hitPart, integri
 import { buildCarMesh, buildJet, buildBoatMesh, Sea, disposeTree } from './vehicleMeshes.js';
 import { shadeJetPart } from '../render/jetMesh.js';
 import { buildRowBoatMesh } from '../render/rowBoatMesh.js';
-import { ROW_BOAT_PARAMS, rowBoatSpec, rowBoatDraft, thwartsOf, ROWLOCK_X } from '../models/rowBoat.js';
+import { ROW_BOAT_PARAMS, rowBoatSpec, rowBoatDraft, thwartsOf, ROWLOCK_X } from '../vehicles/boat/rowBoat.js';
 import { bodyFromSpec, placeAt, stepBody, framePose, makeBody, boxHull } from '../sim/buoyancy.js';
 import { RigPointLight } from '../render/lightRig.js';
 import { mat } from '../render/materials.js';

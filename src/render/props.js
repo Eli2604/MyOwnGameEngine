@@ -485,7 +485,7 @@ export class PropsRenderer {
         return d.group;
       }
       case 'rail': {
-        // the railway (models/rail.js): its line, stations, bridge, level crossing, a standing train (render/rail.js)
+        // the railway (library/models/rail*.json): its line, stations, bridge, level crossing, a standing train (render/rail.js)
         const d = railDrawing(pr, this.world);
         this.drawings.push(d);
         return d.group;

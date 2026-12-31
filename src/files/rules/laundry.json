@@ -1,0 +1,68 @@
+{
+  "about": "The wash on a washing line (library/models/clothesline.json, WP-MODELFILES6B; from models/clothesline.js): each garment in the order it is pegged out along the line from its west post, its kind (its flat pieces: sim/laundry.js garmentShape), width and drop (m), cloth (sim/lines.js CLOTHS) and colour.",
+  "wash": [
+    {
+      "kind": "sheet",
+      "w": 1.5,
+      "drop": 1.05,
+      "mat": "cotton",
+      "color": "#f2f1ec"
+    },
+    {
+      "kind": "towel",
+      "w": 0.55,
+      "drop": 0.85,
+      "mat": "cotton",
+      "color": "#3f6fa8"
+    },
+    {
+      "kind": "shirt",
+      "w": 0.5,
+      "drop": 0.72,
+      "mat": "polyester",
+      "color": "#c84a3a"
+    },
+    {
+      "kind": "jeans",
+      "w": 0.42,
+      "drop": 1,
+      "mat": "cotton",
+      "color": "#34495e"
+    },
+    {
+      "kind": "towel",
+      "w": 0.5,
+      "drop": 0.8,
+      "mat": "cotton",
+      "color": "#e9c46a"
+    },
+    {
+      "kind": "shirt",
+      "w": 0.48,
+      "drop": 0.7,
+      "mat": "polyester",
+      "color": "#5d8a5e"
+    },
+    {
+      "kind": "pillow",
+      "w": 0.5,
+      "drop": 0.65,
+      "mat": "cotton",
+      "color": "#e8dfd0"
+    },
+    {
+      "kind": "sock",
+      "w": 0.1,
+      "drop": 0.32,
+      "mat": "cotton",
+      "color": "#2b2b2b"
+    },
+    {
+      "kind": "sock",
+      "w": 0.1,
+      "drop": 0.32,
+      "mat": "cotton",
+      "color": "#2b2b2b"
+    }
+  ]
+}

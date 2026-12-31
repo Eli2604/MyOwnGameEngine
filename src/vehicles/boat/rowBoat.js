@@ -1,8 +1,15 @@
-import { HULL_MATERIALS, rowBoatHull, bodyFromSpec, equilibrium, RHO_SEA, RHO_FRESH } from '../sim/buoyancy.js';
-import { hexToRgb } from './util.js';
+import { HULL_MATERIALS, rowBoatHull, bodyFromSpec, equilibrium, RHO_SEA, RHO_FRESH } from '../../sim/buoyancy.js';
+import { modelDef } from '../../files/modelFiles.js';
+
+const hexToRgb = (hex) => {
+  const v = parseInt(String(hex).replace('#', ''), 16);
+  return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
+};
 
 /**
- * A rowing boat: an open hull with a transom stern and a fine stem, thwarts (seats) across it,
+ * A rowing boat (WP-MODELFILES6B, from models/rowBoat.js: its parameters, their folders and the other kinds' defaults are
+ * its model files, public/library/models/rowBoat.json, motorBoat.json, sailBoat.json and canoe.json; this module is
+ * the engine code they name: its hull cut by the lines it floats by and is drawn from, its seats, loads and rig): an open hull with a transom stern and a fine stem, thwarts (seats) across it,
  * floorboards, a pair of oars on the thwarts, a stripe along the sheer. Of wood (larch planks on
  * oak frames: it burns), aluminium or GRP. It floats by Archimedes (sim/buoyancy.js): its draft
  * comes from its weight (the hull from its planking's surface × thickness × density, its load,
@@ -15,7 +22,7 @@ import { hexToRgb } from './util.js';
  * burn as their material does); render/floats.js draws the hull in its pose on the water.
  * With `goesTo`, it is a boat that takes you to another place (walk up to it and press E): you
  * step ashore there, and coming back you land at `arrive` (in its frame: the pier beside it).
- * The island (tools/authoring/lands/island.js) moors its boats at its pier with this.
+ * The island (tools/authoring/lands/island.js) moors its boats at its pier with this (placeRowBoat).
  * Moored (`moored`, a `mooring` line from its stem to a point ahead of it) it swings on its line;
  * cast off it drifts with the current and the wind and can be rowed (sim/boats.js: its seats,
  * boardSeat / leaveSeat / row / rowToward, holes shot in its hull; player/boatRow.js: you at the oars).
@@ -25,57 +32,11 @@ import { hexToRgb } from './util.js';
  * sky's clock, lying at its berth `patrolPause` s and at the turn `turnPause` s; he reports what
  * he sees on the radio to the squads of his side as `unit` (sim/boatPatrol.js).
  */
-export const ROW_BOAT_PARAMS = {
-  length: { value: 4.3, min: 2.4, max: 7, step: 0.1, label: 'Length (m)' },
-  beam: { value: 1.45, min: 0.9, max: 2.4, step: 0.05, label: 'Beam (m)' },
-  depth: { value: 0.62, min: 0.35, max: 1.0, step: 0.01, label: 'Depth amidships, keel to gunwale (m)' },
-  material: { value: 'wood', options: Object.keys(HULL_MATERIALS), label: 'Hull (wood planks / aluminium / GRP)' },
-  hullColor: { value: '#b3332a', color: true, label: 'Hull colour' },
-  insideColor: { value: '#c9b48a', color: true, label: 'Inside colour' },
-  stripeColor: { value: '#efe9da', color: true, label: 'Stripe (along the sheer)' },
-  thwarts: { value: 3, min: 0, max: 5, step: 1, label: 'Thwarts (seats)' },
-  oars: { value: true, label: 'Oars' },
-  crew: { value: 0, min: 0, max: 8, step: 1, label: 'People aboard (80 kg each, on the thwarts)' },
-  load: { value: 0, min: 0, max: 2500, step: 10, label: 'Load on the floorboards (kg)' },
-  flotation: { value: 0, min: 0, max: 0.6, step: 0.01, label: 'Buoyancy tanks (m³ that cannot flood)' },
-  water: { value: 'auto', options: ['auto', 'sea', 'fresh'], label: 'Water (auto: the sea, or fresh on a pond)' },
-  moored: { value: true, label: 'Moored (its painter made fast ahead of its bow; off: it drifts with the current and the wind)' },
-  mooring: { value: 2, min: 0.5, max: 12, step: 0.1, label: 'Mooring line (m)' },
-  mooredAft: { value: false, label: 'Moored fore and aft (a stern line too: it lies where it is, alongside a stage, not swinging round its painter)' },
-  kind: { value: 'row', options: ['row', 'motor', 'sail', 'canoe'], label: 'Kind (rowing boat, outboard dinghy, sailing dinghy, canoe)' },
-  transom: { value: 0.62, min: 0, max: 0.9, step: 0.02, label: 'Transom width (of the beam; 0: pointed, a canoe)' },
-  motor: { value: 'none', options: ['none', 'outboard'], label: 'Motor (an outboard on the transom)' },
-  sailArea: { value: 7, min: 2, max: 20, step: 0.5, label: 'Sail area (m², a sailing dinghy)' },
-  motorPower: { value: 7.5, min: 1.5, max: 30, step: 0.5, label: 'Motor power (kW)' },
-  goesTo: { value: '', label: 'Place it takes you to (empty: none)' },
-  label: { value: 'Boat', label: 'What it is (its hint)' },
-  arriveX: { value: 0, min: -12, max: 12, step: 0.1, label: 'Ashore here, along it (m)' },
-  arriveY: { value: 0.6, min: -1, max: 4, step: 0.05, label: 'Ashore here, over its waterline (m)' },
-  arriveZ: { value: 1.8, min: -12, max: 12, step: 0.1, label: 'Ashore here, across it (m, + starboard)' },
-  arriveYaw: { value: 0, min: -180, max: 180, step: 5, label: 'Ashore facing (degrees from its bow)' },
-  seed: { value: 1, min: 1, max: 999, step: 1, label: 'Seed' },
-  // whose it is in a fight (ai/vehicleSides.js: auto, the side of the men in it; empty and unmarked: nobody's), a gun in its bow (ai/mountedGuns.js)
-  side: { value: 'auto', options: ['auto', 'blue', 'red', 'green', 'neutral'], label: 'Side (auto: of the men in it)' },
-  mountedGun: { value: 'none', options: ['none', 'mg', 'hmg'], label: 'Gun in the bow (7.62 / 12.7 mm, manned from the front thwart)' },
-  crewMen: { value: 0, min: 0, max: 4, step: 1, label: 'Soldiers of its side in it (ai/battle.js: one at the helm, one at the gun; with a route drawn: its patrol, sim/boatPatrol.js)' },
-  // on patrol (a route drawn for it, Route in the patrol panel: sim/boatPatrol.js)
-  lap: { value: [], list: true, label: 'On patrol: its route ([x, z, speed m/s] from where it lies; draw it in the view: Route)' },
-  unit: { value: 'Boat', label: 'On patrol: its call sign on the radio' },
-  dayFrom: { value: 7, min: 0, max: 24, step: 0.25, label: 'On patrol: out from (hour, by the sky’s clock when it runs)' },
-  dayTo: { value: 19, min: 0, max: 24, step: 0.25, label: 'On patrol: back at its berth by (hour)' },
-  patrolPause: { value: 60, min: 0, max: 3600, step: 5, label: 'On patrol: lies at its berth between rounds (s)' },
-  turnPause: { value: 20, min: 0, max: 600, step: 5, label: 'On patrol: lies to at the turn (s)' },
-};
-// (the editor's folders for these: editor/editor.js puts a param in the folder its group names)
-for (const [g, keys] of Object.entries({
-  'Crew & load': ['crew', 'load', 'flotation'],
-  Propulsion: ['kind', 'oars', 'motor', 'motorPower', 'sailArea'],
-  'Hull & paint': ['length', 'beam', 'depth', 'material', 'transom', 'thwarts', 'hullColor', 'insideColor', 'stripeColor'],
-  'Water & mooring': ['water', 'moored', 'mooring', 'mooredAft'],
-  'Where it takes you': ['goesTo', 'label', 'arriveX', 'arriveY', 'arriveZ', 'arriveYaw'],
-  Fight: ['side', 'mountedGun', 'crewMen'],
-  Patrol: ['unit', 'dayFrom', 'dayTo', 'patrolPause', 'turnPause'],
-})) for (const k of keys) if (ROW_BOAT_PARAMS[k]) ROW_BOAT_PARAMS[k].group = g;
+/**
+ * Its parameters as its model file lists them (public/library/models/rowBoat.json: value, range, options, label and
+ * the editor's folder, `group`), the hull's materials its options (sim/buoyancy.js HULL_MATERIALS).
+ */
+export const ROW_BOAT_PARAMS = Object.fromEntries(Object.entries(modelDef('rowBoat')?.params ?? {}).map(([k, S]) => [k, S.optionsFrom === 'hullMaterials' ? Object.fromEntries(Object.entries(S).map(([f, v]) => (f === 'optionsFrom' ? ['options', Object.keys(HULL_MATERIALS)] : [f, v]))) : S]));
 
 const PERSON = 80; // kg
 /** The rowlocks: this far along the boat from the rowing thwart (aft of it: in front of the rower, who faces aft; the handles come to his chest at the finish). */
@@ -214,33 +175,16 @@ export function rowBoatDraft(p) {
 }
 const DRAFTS = new Map();
 
-export default {
-  label: 'Rowing boat (floats: Archimedes; oars, thwarts)',
-  params: ROW_BOAT_PARAMS,
-  build: (p, ctx) => rowBoatBuild(p, ctx),
-};
-
 /**
- * The other kinds of boat: the rowing boat's model with other defaults (models/index.js registers
- * them: motorBoat, sailBoat, canoe). An outboard dinghy; a una-rigged sailing dinghy with a
- * centreboard; an open canoe (pointed both ends, paddled, low seats).
+ * The other kinds of boat: the rowing boat with other defaults, each its own model file over the rowing boat's parameters
+ * (paramsFrom: motorBoat, sailBoat, canoe): an outboard dinghy; a una-rigged sailing dinghy with a centreboard; an open
+ * canoe (pointed both ends, paddled, low seats). Here: each kind's own values, from its file.
  */
-export const BOAT_PRESETS = {
-  row: {},
-  motor: { kind: 'motor', motor: 'outboard', length: 4.0, beam: 1.6, depth: 0.6, material: 'aluminium', hullColor: '#8a9298', insideColor: '#a8adb0', stripeColor: '#22313f', label: 'Motor boat' },
-  sail: { kind: 'sail', length: 4.2, beam: 1.55, depth: 0.55, material: 'grp', hullColor: '#f2f0ea', insideColor: '#d9d6cc', stripeColor: '#1f4e8c', oars: false, label: 'Sailing dinghy' },
-  canoe: { kind: 'canoe', length: 4.8, beam: 0.88, depth: 0.38, transom: 0, thwarts: 2, oars: false, material: 'grp', hullColor: '#2f6b3a', insideColor: '#c8b88e', stripeColor: '#d8c27a', label: 'Canoe' },
-};
-const presetModel = (kind, label) => {
-  const pr = BOAT_PRESETS[kind];
-  const params = Object.fromEntries(Object.entries(ROW_BOAT_PARAMS).map(([k, s]) => [k, k in pr ? { ...s, value: pr[k] } : s]));
-  return { label, params, build: (p, ctx) => rowBoatBuild(p, ctx) };
-};
-export const motorBoat = presetModel('motor', 'Motor boat (an outboard dinghy: throttle, tiller)');
-export const sailBoat = presetModel('sail', 'Sailing dinghy (sail, centreboard, rudder: the wind drives it)');
-export const canoe = presetModel('canoe', 'Canoe (paddled)');
+const presetOf = (model) => Object.fromEntries(Object.entries(modelDef(model)?.params ?? {}).map(([k, S]) => [k, S.value]));
+export const BOAT_PRESETS = { row: {}, motor: presetOf('motorBoat'), sail: presetOf('sailBoat'), canoe: presetOf('canoe') };
 
-function rowBoatBuild(p, { h }) {
+/** A boat built (its model files' build: models/shapeModel.js maker `rowBoatBuild`): its hull's voxels, its float, its portal. */
+export function rowBoatBuild(p, { h }) {
     const spec = rowBoatSpec(p);
     const hull = rowBoatHull(spec.hull);
     const mat = HULL_MATERIALS[p.material] ?? HULL_MATERIALS.wood;
