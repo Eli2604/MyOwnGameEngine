@@ -1,7 +1,7 @@
 {
  "format": "fireSim.cableTool",
  "version": 1,
- "note": "The 🔌 Cable tool in Edit world (WP-CABLEUX, FEAT-394; editor/cableTool.js): the new cable's settings at the start (nodeKind auto: attach on an object, point on the ground, terrain or nothing; the other kinds as in files/cableData.js CABLE_NODE_KINDS), the Properties sliders' ranges [min, max, step], the hover colours (the object under the cursor boxed, the preview segment from the last node to the cursor), the node markers' colours and size, the hook markers beside them (lifted lift m, their size and colour by hook type), and the double click that finishes the cable (a second click within ms milliseconds and px pixels of the first). WP-CABLES3: followCurve (a second click on the same curve lays the nodes between, so the cable follows it), edgeMode (edge, chain or loop: objects/cableShapes.js edgeChain), lay (straight or hang: FEAT-398) and the hang sliders' ranges (its slack a share of each span, one anchor's drop and length in m); the hang's own defaults are cableShapes.json hang.",
+ "note": "The 🔌 Cable tool in Edit world (WP-CABLEUX, FEAT-394; editor/cableTool.js): the new cable's settings at the start (nodeKind auto: attach on an object, point on the ground, terrain or nothing; the other kinds as in files/cableData.js CABLE_NODE_KINDS), the Properties sliders' ranges [min, max, step], the hover colours (the object under the cursor boxed, the preview segment from the last node to the cursor), the node markers' colours and size, the hook markers beside them (lifted lift m, their size and colour by hook type), and the double click that finishes the cable (a second click within ms milliseconds and px pixels of the first). WP-CABLES3: followCurve (a second click on the same curve lays the nodes between, so the cable follows it), edgeMode (edge, chain or loop: objects/cableShapes.js edgeChain), lay (straight or hang: FEAT-398) and the hang sliders' ranges (its slack a share of each span, one anchor's drop and length in m); the hang's own defaults are cableShapes.json hang. WP-CABLES4: attachPart (an attach node on the part of the object clicked, its drawn node by name: a mast, a door's leaf, a bone; followed in Play), on at the start.",
  "defaults": {
   "nodeKind": "auto",
   "hookType": "auto",
@@ -13,7 +13,8 @@
   "slack": 0,
   "followCurve": true,
   "edgeMode": "chain",
-  "lay": "straight"
+  "lay": "straight",
+  "attachPart": true
  },
  "ranges": {
   "hookLoad": [

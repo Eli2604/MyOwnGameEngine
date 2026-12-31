@@ -6,7 +6,9 @@ and the editor tool and the assistant tool use the same object and the same help
 the model as built for FEAT-394, the fields the rest of the cable plan (FEAT-395 to FEAT-407) extends
 it with, and the mapping from each item to the model and the tools.
 
-**Status (2026-12-30, WP-CABLES3):** FEAT-395 (curves), FEAT-397 (edges), FEAT-398 (hanging), FEAT-403 (many
+**Status (2026-12-31, WP-CABLES4):** a cable's node attached to a part of an object (a mast, a yard, a door's leaf, a
+rig's bone), saved by the part's name, and every pin on an object or a part of it followed in Play too
+([below](#a-part-of-an-object-and-following-in-play-wp-cables4)). **Before (2026-12-30, WP-CABLES3):** FEAT-395 (curves), FEAT-397 (edges), FEAT-398 (hanging), FEAT-403 (many
 cables at once), FEAT-404 (attached points and segments) and FEAT-407 (hooks anywhere) are built in both editors with
 one shared core ([below](#the-shared-core-wp-cables3)). **Before (2026-12-28):** FEAT-394 is built: the cable scene object, its normalization, strands
 and path nodes, hooks, compile to the line solver, scene save and load, and hook markers. The
@@ -25,9 +27,10 @@ object), `editor/curveMarkers.js` (curves drawn and their handles), `files/cable
 of `createCable`), `scripts/mcpFiles.mjs` (`file` -> `data` for `importBlenderCables`),
 `models/voxelizer.js` (`placeObject` gives the model its object), `sim/hangingCloth.js`
 (`addBuiltNets`), `sim/lines.js` (`makeLine`, `setPin`, `addLoad`, `unpin`), `render/ropes.js`
-(tubes and hook markers), `files/rules/cableTool.json` (the editor tool's UI numbers). Tests:
+(tubes and hook markers), `files/rules/cableTool.json` (the editor tool's UI numbers), `sim/pinFollow.js` and `render/cableFollow.js` (WP-CABLES4: pins
+following objects and their parts in Play). Tests:
 `test/cable.test.js`, `test/cableUx.test.js` (the editor tool's linking and Properties, the shared core),
-`test/objCable.test.js` (an object's own lines and sails, below).
+`test/objCable.test.js` (an object's own lines and sails, below), `test/cables4.test.js` (a part of an object, following in Play).
 
 ## The cable scene object
 
@@ -63,8 +66,8 @@ The object lives in a scene file like any other object: its anchor point in the 
   A path node without a hook is pinned at that point (an anchor). `anchor` and `object` pin the
   point (with its strength, voxel flag and optional target object); `load` adds mass in kg (default
   10) and does not pin it; `free` leaves it unpinned. The model normalizes hooks (`normalizeCableHook`)
-  and compiles them to pins and loads of the line solver. The object hook pins at the hook's point
-  today; following the target object's motion is planned with FEAT-404.
+  and compiles them to pins and loads of the line solver. The object hook pins at the hook's point;
+  it follows the target object in the editor and in Play (WP-CABLES4, below).
 
 `files/cableData.js` normalizes the object (`normalizeCableNode`): params get their defaults and
 valid kinds and colours, strands with fewer than two distinct points are dropped, bare point arrays
@@ -85,7 +88,7 @@ cable made by either one is identical in the scene file.
 | Field (planned unless marked built) | Item | Meaning |
 |---|---|---|
 | `path[i].hook` | FEAT-407 | **Built:** normalized, compiled to pin/load/hook mark, saved and loaded; added anywhere along a cable in the view (🪝 Hooks in the view) and by `setCableHook`; a node put in for its hook carries `hookAdded: true` and goes with it. |
-| `path[i].attach` | FEAT-404 | **Built:** the point is fixed to another object: `{ object, part?, point, local }` (with `source: { type: 'attach' }` and an object hook); its world position follows that object (`resolveCableSources`). |
+| `path[i].attach` | FEAT-404 | **Built:** the point is fixed to another object: `{ object, part?, partLocal?, point, local }` (with `source: { type: 'attach' }` and an object hook); its world position follows that object (`resolveCableSources`). `part` (WP-CABLES4): the name of a part of it (a node of its drawn model), `partLocal` the point in that part's frame; followed in Play. A number there (an older scene's voxel) means the whole object. |
 | `path[i].segment` | FEAT-404 | **Built:** `true`: the stretch from this node to the next is held along what it lies on (a pin every `cableShapes.json` `segment.pinEvery` m); several running make a bent segment. |
 | `path[i].source` | FEAT-395, FEAT-396, FEAT-397 | **Built for curves and edges:** a curve (`{ type: 'curve', curve, t }`), a mesh edge vertex (`{ type: 'edges', object, edges, local }`), a surface point (`{ type: 'surface', object, local }` or a plane). It moves when the source moves. |
 | `strands[k].hang` | FEAT-398 | **Built:** `{ slack?, length?, coil? }`: the strand hangs in its catenary between its pinned nodes (`slack` a share of each span), one end free straight down (`length` its whole length, the rest `coil`ed at its foot). |
@@ -199,6 +202,34 @@ The editor tool uses the shared helpers in `models/cable.js`; it does not keep i
 - **Many cables at once** (FEAT-403): *Many cables at once*: all the scene's cables, this one's kind, or those ticked
   (`ed.cableMany`); width, diameter, kind, profile, material, colour and slack, each written to them all when let go
   (`editCablesNodes`), one undo step.
+
+### A part of an object, and following in Play (WP-CABLES4)
+
+A cable's node can be tied to a part of an object, not only the whole: a ship's mast or yard, a door's leaf, a rig's
+bone or limb (FEAT-404 stage 2).
+
+- **The data**: `path[i].attach.part` is the part's name, a node of the object's drawn model (a mesh, a group or a bone
+  of its skeleton), and `attach.partLocal` the point in that part's frame when it was picked. A name is robust to a
+  reload: the model's node names come back with it. `attach.local` (the object's frame) stays, so in the editor the
+  node follows its object as before. An older scene's number in `part` (a voxel) loads as it was and means the whole.
+- **The 🔌 Cable tool**: *Attach: to the part clicked* (on at the start: `cableTool.json` `defaults.attachPart`): a click
+  on an object makes its attach node on the drawn part under the pointer (`render/cableFollow.js` `pickPart`): the
+  mesh hit or its nearest named parent below the object, a skinned mesh's nearest bone; a name two nodes of the object
+  share is passed over (it would be the wrong one after a reload). The hint names the part under the pointer; the
+  node's row in *Hooks (path nodes)* and the Links line (`Ship › MainMast`) name it. 📎 *Attach to an object* on a
+  finished cable takes the part clicked the same way. The assistant's `attachCable` takes `part` by name.
+- **Compiled**: each pin on an object (an attach node, an object hook, an edges or surface node on one) carries
+  `follow: { object, name, part?, partLocal? }` (`objects/cableSources.js` `cableFollowOf`, `models/cable.js`); a segment
+  between two nodes on the same object follows it too. `sim/hangingCloth.js` `addBuiltNets` keeps them on the net
+  (`sim/pinFollow.js` `followPin`).
+- **In Play**: `sim/lines.js` `stepLines` puts every following pin where its object or part is now before the step
+  (`followPins`), so the line is pulled along and swings after it. Where it is now: the part's drawn frame, or the
+  whole object's (the props renderer's groups, given by `render/cableFollow.js` `installPartFrames` when the view's
+  world is set: `render/view.js`); with nothing drawn, the simulation's moving body of the object (a car, a boat afloat:
+  `cableShapes.json` `follow.movers`), from the pose it was built at; else it stays. The object is found by its number,
+  or by its name when the numbering has changed; one not there yet is looked for again every `follow.retryEvery` line
+  steps. A pin moved less than `follow.still` m is left (the line sleeps on). The sim takes the frames as numbers: it
+  imports nothing from render/.
 
 ### The shared core (WP-CABLES3)
 
@@ -327,7 +358,7 @@ as `createCable`: `{ summary, ghost?, select, result }`.
 | FEAT-401 | Insulation between selected cables or objects | `strands[k].insulation = { thickness, material, from, to }` or a covering object around the selected paths; it follows the simulated cable | Insulation tool; `insulateCables` | Planned |
 | FEAT-402 | Rope-like structures between selected cables or objects | Generated lines (`cable.structures` or their own cable objects) pinned to the selected cables and objects; presets tie, wrap, coil, weave | Rope structure tool; `addRopeStructure` | Planned |
 | FEAT-403 | Edit many cables at once: width and profile | Shared `params.width`, `profile`, `material`, `colour`, `diameter`, `kind`; each strand can override them; one undo step for many cables | Many cables at once; Objects › All lines; `editCables` | Built (WP-CABLES3) |
-| FEAT-404 | Geometry as segments and end points | `path[i].attach = { object, part, point, local }` for an end or a point; `segment = { from, to }` for a straight or bent part along an object | 📎 Attach, Let go, Held along (segment); `attachCable` | Built (WP-CABLES3) |
+| FEAT-404 | Geometry as segments and end points | `path[i].attach = { object, part, point, local }` for an end or a point; `segment = { from, to }` for a straight or bent part along an object | 📎 Attach, Let go, Held along (segment), a part of the object by its name; `attachCable` | Built (WP-CABLES3; a part, followed in Play: WP-CABLES4) |
 | FEAT-405 | Create cables based on meshes | `cable.from = { object, mesh, method }` turns a mesh's centre line or edges into `path`; a mesh can also be the drawn profile | Mesh picker; `cableFromMesh` | Planned |
 | FEAT-406 | Split cables with multi-curve profiles into separate cables | `cable.strands` holds the curves; split makes one cable object per strand (shared points where they meet), join puts them back | Split / join actions; `splitCable` (built), `joinCables` (planned) | Split built (assistant); join and editor action planned |
 | FEAT-407 | Add and remove hooks at cable points | `path[i].hook = { type, strength, voxel, load, at }`; built into `setPin`, `addLoad`, `unpin` (anchor, object pin or load) | 🪝 Hooks in the view; Objects › Hooks on a line; `addHook`, `removeHook`, `setCableHook` | Built (WP-CABLES3) |
@@ -343,7 +374,8 @@ as `createCable`: `{ summary, ghost?, select, result }`.
   can now be added/removed from the Properties panel, but points and sources are still edited by the
   assistant tools, and the Properties show the cable's parameters.
 - An `object` hook and an attached point follow their object when it is moved in the editor (and the scene is built
-  again); in Play the pin stays where it was built ([known limitations](../known-limitations.md#the-editors-tools)).
+  again) and in Play (WP-CABLES4); a part followed in Play only where its object is drawn by the props renderer, and
+  in the editor a part posed apart from its object is not followed ([known limitations](../known-limitations.md#the-editors-tools)).
 - A hanging strand is laid in its catenary in the cable's own frame (down is its `-y`): a cable tilted with the gizmo
   hangs along its tilt until the solver lets it fall.
 - `importBlenderCables` reads a Blender cable JSON export (points, optional hooks and strands) in
@@ -356,6 +388,10 @@ as `createCable`: `{ summary, ghost?, select, result }`.
   FEAT-403 and FEAT-405.
 
 ## History
+
+WP-CABLES4 (round 517, FEAT-404 stage 2, FEAT-398, 2026-12-31): a cable's node on a part of an object by its name (the
+Cable tool's pick, the assistant's `attachCable` `part`), and every pin on an object or a part of it followed in Play
+(`sim/pinFollow.js`, `render/cableFollow.js`; `test/cables4.test.js`).
 
 WP-CABLES3 (round 365, FEAT-395, 397, 398, 403, 404, 407, 2026-12-30): the curve object and its handles, curve nodes
 that snap and follow, edges from the drawn mesh in chains and loops, hanging cables (one anchor or many), hooks anywhere

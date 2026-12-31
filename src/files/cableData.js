@@ -121,6 +121,17 @@ export function normalizeCablePathNode(n) {
     if (a.object !== undefined) a.object = typeof a.object === 'number' ? a.object : String(a.object);
     const lp = vec3(a.local);
     if (lp) a.local = lp;
+    // (WP-CABLES4, FEAT-404 stage 2: a part of the object by its name (a mast, a door's leaf, a bone) and the point in
+    // that part's frame; an older scene's number there (a voxel) is kept as it was and means the whole object)
+    if (typeof a.part === 'string') {
+      a.part = a.part.trim().slice(0, 120);
+      if (!a.part) delete a.part;
+    }
+    if ('partLocal' in a) {
+      const pl = vec3(a.partLocal);
+      if (pl && typeof a.part === 'string') a.partLocal = pl;
+      else delete a.partLocal;
+    }
     out.attach = a;
   } else if ('attach' in n) delete out.attach;
   // (FEAT-404: the stretch from this node to the next held along the object it lies on)

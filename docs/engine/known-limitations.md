@@ -682,10 +682,19 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The 🔌 Cable tool's auto node kind treats only a terrain as ground** (cableTool.json `groundTypes`): a floor, a deck
   or a road made as an object is an object, so a click on it makes an attach node hooked to it, not a point. Pick the
   point node kind in Properties for a plain anchor there. See [the Cable tool](physics/cables.md#editor-api).
-- **A cable follows the objects and curves it is on in the editor, not in Play** (WP-CABLES3, objects/cableSources.js):
-  an attached point, an object hook, an edges node and a curve node are worked out again when the scene is built
-  (a move with the gizmo, a curve's handle dragged); in Play their pins stay where they were built, so a vehicle
-  driven off leaves the cable's end behind.
+- **A cable follows a curve only in the editor; objects and their parts in Play only where they are drawn or simulated as
+  moving** (WP-CABLES3, WP-CABLES4: objects/cableSources.js, sim/pinFollow.js): a curve node is worked out again when
+  the scene is built, but its pin stays in Play (a curve does not move there). An object's pin follows in Play its
+  drawn group of the props renderer (library objects with their meshes and bones as loaded, floating ships) or its moving body of the
+  simulation (`cableShapes.json` `follow.movers`: cars, boats afloat); the scene's people and animals (drawn by
+  render/enemies.js, render/animals.js) and the code-drawn vehicles with no moving body are neither, so a cable's end
+  on them stays where it was built. Play with no view (headless) has no drawn frames: only the moving bodies.
+- **A part of an object is found by its name in the drawn model** (WP-CABLES4, render/cableFollow.js): a prop whose
+  meshes are merged by material (render/props.js `MERGED`), an object drawn as voxels only and a mesh with no names
+  have no parts, so the 🔌 Cable tool takes the whole object there; a name two nodes share is passed over. A part
+  renamed or gone from its file is followed as the whole object. In the editor a part's node follows its object (its
+  frame), not a part posed apart from it (a door set open in its parameters after the cable was tied); Play puts the
+  pin on the part where it was picked (`partLocal`). The drawn frame is last frame's: the pin lags the part one frame.
 - **Edges are read from the drawn mesh round the click** (WP-CABLES3, cableShapes.json `edges`): only the triangles
   within `radius` m of the click (at most `maxTris`), so a chain stops at that reach; skinned meshes (people, animals)
   and the instanced voxels give no edges (their box's then).
