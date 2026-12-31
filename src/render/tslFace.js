@@ -471,7 +471,7 @@ export function faceSurface(U, b) {
       // (the T-zone's shine is the regions' oil now: skinLookFace above, FEAT-455)
       regionPores({ sc, sr, sh }, { h, ax, lip, aF, vA, cr });
       // (WP-SKINMAPS: the micro-detail map in the pores' place where it is on: skinA6.js a6Face)
-      faceMap({ sc, sr, sh, oil }, { h, ax, lip, cr, p, gx: gOx, gy: gOy, aF });
+      faceMap({ sc, sr, sh, oil }, { h, ax, lip, cr, p, gx: gOx, gy: gOy, aF, kA });
       // the wrinkles (operator/faceWrinkles.js WRINKLE_GLSL; the expression's share per side, uWrk: WP-FACEFOLDS)
       const ag = clamp(smoothstep(0.35, 1.0, BUILD.z).add(fx(8).w).add(FE.y), 0.0, 1.0);
       const wS = select(h.x.greaterThan(0), WKL, WKR);

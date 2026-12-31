@@ -67,7 +67,10 @@ test('the shader: the map read three ways by the rest normal, its numbers from s
   assert.match(A6_FRAG_DECL, /uniform sampler2D uSkD;/);
   assert.match(A6_FRAG_FN, /textureGrad\(uSkD,q\.yz,x\.yz,y\.yz\)/, 'by the derivatives taken before the branches');
   assert.ok(A6_FRAG_FN.includes(`aF(s*${f(D.fade)})`), 'faded by the pixel');
-  assert.ok(A6_FRAG_FN.includes(`a6Tri(w,s*${f(D.octave[0])},${f(D.octave[1])})`), 'the second octave');
+  // (WP-AGEING, FEAT-483, 2026-12-31: a6Tri's scale a vec3 (S = vec3(s)), for the crêpe octave's stretched read; a6Map's 4th argument its share)
+  assert.ok(A6_FRAG_FN.includes(`a6Tri(w,S*${f(D.octave[0])},${f(D.octave[1])})`), 'the second octave');
+  assert.ok(A6_FRAG_FN.includes(`a6Tri(w,S*vec3(${f(D.crepe.stretch[0])},${f(D.crepe.stretch[1])},${f(D.crepe.stretch[0])}),${f(D.crepe.o)})`), 'the crêpe octave');
+  assert.ok(A6_FRAG_FN.includes(`e*=smoothstep(${f(D.crepe.age[0])},${f(D.crepe.age[1])},uSkL.z);if(e>0.)`), 'by his skin\'s age, not read when 0');
   const R = D.regions;
   assert.ok(A6_FRAG_FN.includes(`vec4(${f(R.forehead.s)},${f(R.cheeks.s)},${f(R.nose.s)},${f(R.chin.s)})`), 'the face\'s scales by region');
   assert.ok(A6_FRAG_FN.includes(`b*${f(R.base.k)})*(1.-lip)`), 'off the lips');
@@ -76,7 +79,7 @@ test('the shader: the map read three ways by the rest normal, its numbers from s
   m.onBeforeCompile(sh, {});
   const fs = sh.fragmentShader;
   assert.ok(sh.uniforms.uSkD?.value?.isTexture, 'the map bound');
-  assert.ok(fs.includes(`a6Map(${f(R.body.s)},${f(R.body.k)},${f(R.body.c)})`), 'the body\'s');
+  assert.ok(fs.includes(`a6Map(${f(R.body.s)},${f(R.body.k)},${f(R.body.c)},${f(R.body.q)})`), 'the body\'s');
   // every call of the map behind uA6.w > .5; the procedural pores behind uA6.w < .5 (or the else of it): w 0 gives the old result
   assert.equal(fs.split('a6Face(h,ax,lip)').length, 2, 'called once');
   assert.ok(fs.includes('{if(uA6.w>.5)a6Face(h,ax,lip);else a6Pores(h,ax,lip);}'));

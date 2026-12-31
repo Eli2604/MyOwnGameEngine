@@ -99,7 +99,7 @@ const one = float(1);
 const e2 = (d) => exp(dot(d, d).negate());
 // (WP-SKINMAPS: the procedural pores off where the detail map is on, uA6.w > 0: skinA6.js's splices)
 const mapOff = () => one.sub(step(0.5, reference('value', 'vec4', A6_UNIFORM).w));
-const SF = SKIN.spotFade, PO = SKIN.pores, RG = PO.regions, DT = SKIN.detail, DR = DT.regions, P = SKIN.preIntegrated, TR = SKIN.transmission, SP = SKIN.specular;
+const SF = SKIN.spotFade, PO = SKIN.pores, RG = PO.regions, DT = SKIN.detail, DR = DT.regions, CP = DT.crepe, P = SKIN.preIntegrated, TR = SKIN.transmission, SP = SKIN.specular;
 
 /* -------------------------------------------------------------- the surface -------------------------------------------------------------- */
 
@@ -177,11 +177,14 @@ export function regionPores(s, { h, ax, lip, aF, vA, cr }) {
 /**
  * (WP-SKINMAPS) skinA6.js a6Tri, a6Map: the micro-detail map (r height, g cavity, b roughness) three ways on the skin at rest at
  * s tiles a metre, blended by the rest normal; k m of height a unit, c the second octave's share (uA6.w 2); faded where its pores
- * are finer than the pixel. s: { sc, sr, sh, oil } vars (changed); o: { p (vObj), gx, gy (its derivatives, taken at the top), aF }.
+ * are finer than the pixel. s: { sc, sr, sh, oil } vars (changed); o: { p (vObj), gx, gy (its derivatives, taken at the top), aF,
+ * kA (his skin's age, uSkL.z) }; (WP-AGEING) e the crêpe octave's share (skin.json detail.crepe: × smoothstep of kA; a third read
+ * where it is not 0, finer across than along).
  */
-export function skinMap(s, { p, gx, gy, aF }, S, k, c) {
+export function skinMap(s, { p, gx, gy, aF, kA = null }, S, k, c, e = null) {
   const T = skinDetailMap().texture;
   const tri = (w, sc, o) => {
+    // (sc a float or a vec3: the crêpe's stretched scale)
     const q = p.mul(sc).add(o), x = gx.mul(sc), y = gy.mul(sc);
     return texture(T, q.yz).grad(x.yz, y.yz).rgb.mul(w.x).add(texture(T, q.zx).grad(x.zx, y.zx).rgb.mul(w.y)).add(texture(T, q.xy).grad(x.xy, y.xy).rgb.mul(w.z));
   };
@@ -194,6 +197,13 @@ export function skinMap(s, { p, gx, gy, aF }, S, k, c) {
     If(A6.w.greaterThan(1.5), () => {
       d.assign(mix(d, tri(w, S.mul(DT.octave[0]), DT.octave[1]), c));
     });
+    // (WP-AGEING: the crêpe octave by his skin's age, skinA6.js a6Map's e)
+    if (e && kA) {
+      const ce = float(e).mul(smoothstep(CP.age[0], CP.age[1], kA)).toVar();
+      If(ce.greaterThan(0), () => {
+        d.addAssign(ce.mul(tri(w, vec3(S.mul(CP.stretch[0]), S.mul(CP.stretch[1]), S.mul(CP.stretch[0])), CP.o).sub(vec3(0.5, 0, 0.5))));
+      });
+    }
     s.sh.addAssign(k.mul(a).mul(d.x.sub(0.5)));
     s.sr.addAssign(a.mul(DT.rough).mul(d.z.sub(0.5)));
     s.sc.mulAssign(one.sub(a.mul(DT.cavity[0]).mul(d.y)));
@@ -209,7 +219,7 @@ export function faceMap(s, { h, ax, lip, cr, ...o }) {
     const W = vec4(w(RG.forehead, h.x), w(RG.cheeks, ax), w(RG.nose, h.x), w(RG.chin, h.x));
     const t = W.x.add(W.y).add(W.z).add(W.w), n = one.div(max(1, t)), b = max(0, one.sub(t));
     const by = (k) => dot(W, vec4(DR.forehead[k], DR.cheeks[k], DR.nose[k], DR.chin[k])).mul(n).add(b.mul(DR.base[k]));
-    skinMap(s, o, by('s'), by('k').mul(one.sub(lip)), by('c'));
+    skinMap(s, o, by('s'), by('k').mul(one.sub(lip)), by('c'), by('q'));
   });
 }
 
