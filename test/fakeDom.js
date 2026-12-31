@@ -1,8 +1,8 @@
 /**
  * A very small DOM for the UI tests in node (no jsdom here): elements with children, attributes,
  * classes, dataset, text, click listeners and simple selectors ('.cls', 'tag', '[data-x="y"]',
- * '[attr]', combined without spaces). Enough for ui/overlay.js, editor/skillTree.js,
- * editor/animations.js and rig/agentPanel.js. installFakeDom() sets globalThis.document, window and
+ * '[attr]', combined without spaces). Enough for ui/overlay.js, rig/skillTree.js,
+ * rig/animations.js and rig/agentPanel.js. installFakeDom() sets globalThis.document, window and
  * Option (once) and returns the document.
  */
 class Node {

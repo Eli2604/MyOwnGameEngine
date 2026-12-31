@@ -14,12 +14,14 @@
  *   pickFocus(areas, startZone, R)          the area the cast goes to
  *   findSpots(Zs, area, R)                  harbour, town, camp, pasture, shore, coast: { at, zone, fallback? }
  *   placePeople, placeObjects, castGroups, addAreas, resolveStory, checkStory, setWalkIn
+ *   ferryStops(Zs, scene)                  the ferry lines' stops: { id, name, at, zone, lines } (region metres)
  */
 import { decodeLayer } from '../terrain/terrainLayer.js';
 import { normalizeGroup, groupParams, GROUP_SPECIES, routeText } from '../../../ai/groups.js';
 import { checkFlow } from '../../../ai/groupFlow.js';
 import { storylines, newRun, feed, nodeOf } from '../../../story/story.js';
 import { r1, r2 } from './geoFrame.js';
+import { pointAt } from '../../transport/routes/routes.js';
 
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const inRect = (r, x, z) => x >= r[0] && x < r[2] && z >= r[1] && z < r[3];
@@ -235,6 +237,15 @@ export function putAt(Zs, at, ob) {
   Z.zone.objects.push({ ...ob, x: r2(at[0] - Z.rect[0]), z: r2(at[1] - Z.rect[1]) });
   return Z.key;
 }
+/** Is the way from a to b all dry land of focus zones (every step m along it)? */
+export function overLand(Zs, a, b, R, step = R.spots.step) {
+  const n = Math.max(1, Math.ceil(dist(a, b) / step));
+  for (let k = 0; k <= n; k++) {
+    const g = groundAt(Zs, a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n);
+    if (!g || g.Z.kind !== 'focus' || !(g.h >= R.spots.landMin)) return false;
+  }
+  return true;
+}
 /** A point held inside a zone's rect, m from its edges. */
 const keepIn = (Z, p, m) => [Math.max(Z.rect[0] + m, Math.min(Z.rect[2] - m, p[0])), Math.max(Z.rect[1] + m, Math.min(Z.rect[3] - m, p[1]))];
 
@@ -339,7 +350,8 @@ export function addAreas(Zs, spots, R) {
  * The groups cast (the rules' cast and the biome's animals): each group of the groups' file at its spot, its route and
  * home filled in, its agents' definitions copied in (groupParams), as one agentGroup object of its zone. files: the
  * groups' file's groups; agents: the library's agents (their definitions); areas: addAreas's. → { placed: [{ id, name,
- * kind, side, zone, members, route, home, graph }], left: [{ group, why }], defs: [the groups as placed] }.
+ * kind, side, zone, members, route, zones (those its route runs through), crosses, home, graph }], left: [{ group, why }],
+ * defs: [the groups as placed] }. A cast's cross: its route may run on into the next zone (overLand).
  */
 export function castGroups(Zs, spots, files, agents, areas, biome, R) {
   const G = R.groups;
@@ -375,7 +387,7 @@ export function castGroups(Zs, spots, files, agents, areas, biome, R) {
     const m = R.spots.edge + (def.home?.r ?? 0) * 0.5;
     const at = keepIn(Z0, [base[0] + (c.offset?.[0] ?? 0), base[1] + (c.offset?.[1] ?? 0)], m);
     const Z = zoneAt(Zs, at[0], at[1]);
-    // (its route, in its own frame, all of it in its zone)
+    // (its route, in its own frame, all of it in its zone; a crossing one's way on into the next: c.cross)
     let route = [];
     if (c.route === 'ring') {
       for (let k = 0; k < c.n; k++) {
@@ -385,10 +397,16 @@ export function castGroups(Zs, spots, files, agents, areas, biome, R) {
       }
     } else if (c.route === 'toward' && spots[c.to]) {
       const to = spots[c.to].at, d = dist(at, to), l = Math.min(c.routeLen, d);
-      const p = keepIn(Z, [at[0] + ((to[0] - at[0]) * l) / Math.max(d, 1e-6), at[1] + ((to[1] - at[1]) * l) / Math.max(d, 1e-6)], R.spots.edge);
+      const want = [at[0] + ((to[0] - at[0]) * l) / Math.max(d, 1e-6), at[1] + ((to[1] - at[1]) * l) / Math.max(d, 1e-6)];
+      // (a group that crosses zones, c.cross (WP-FALKLANDS2): its route on into the next zone of the focus area when the
+      // way there is all dry land of focus zones, its members handed over at the border as they walk it: sim/groupCrossing.js;
+      // else kept in its own zone)
+      const p = c.cross && overLand(Zs, at, want, R) ? want : keepIn(Z, want, R.spots.edge);
       route = [{ x: 0, z: 0, wait: c.wait, post: true }, { x: r1((p[0] - at[0]) / 2), z: r1((p[1] - at[1]) / 2), wait: 0 }, { x: r1(p[0] - at[0]), z: r1(p[1] - at[1]), wait: c.wait, post: true }];
     }
     def.behaviour.route = route;
+    // (the zones its route runs through: more than its own when it crosses)
+    const through = [...new Set([Z.key, ...route.map((q) => zoneAt(Zs, at[0] + q.x, at[1] + q.z)?.key).filter(Boolean)])];
     const home = c.home && areas[c.home] && areas[c.home].zone === Z.key ? areas[c.home].id : null;
     if (home) def.home = { ...def.home, area: home };
     const params = groupParams(def, agents);
@@ -397,7 +415,7 @@ export function castGroups(Zs, spots, files, agents, areas, biome, R) {
     const look = spots.town?.at ?? at;
     putAt(Zs, at, { type: 'agentGroup', name: def.name, params, rotation: degFacing(at, look) });
     const graph = def.behaviour.graph ? checkFlow(def.behaviour.graph) : null;
-    placed.push({ id: def.id, name: def.name, kind: def.kind, side: def.side, zone: Z.key, at: [r2(at[0]), r2(at[1])], members: def.members.reduce((s, q) => s + (q.count ?? 1), 0), agents: def.members.filter((q) => q.agent).map((q) => q.agent), species: def.members.filter((q) => q.species).map((q) => q.species), route: route.map((q) => [r2(at[0] + q.x), r2(at[1] + q.z)]), home, graph: def.behaviour.graph ? (graph.length ? graph : 'sound') : null });
+    placed.push({ id: def.id, name: def.name, kind: def.kind, side: def.side, zone: Z.key, at: [r2(at[0]), r2(at[1])], members: def.members.reduce((s, q) => s + (q.count ?? 1), 0), agents: def.members.filter((q) => q.agent).map((q) => q.agent), species: def.members.filter((q) => q.species).map((q) => q.species), route: route.map((q) => [r2(at[0] + q.x), r2(at[1] + q.z)]), zones: through, crosses: through.length > 1, home, graph: def.behaviour.graph ? (graph.length ? graph : 'sound') : null });
     defs.push(params.def);
   }
   return { placed, left, defs };
@@ -425,7 +443,7 @@ export function unfilled(v, out = []) {
   else if (v && typeof v === 'object') Object.values(v).forEach((x) => unfilled(x, out));
   return out;
 }
-/** What a condition names by key (story/story.js holds: { group }, { reach }), all through all / any / not. */
+/** What a condition names by key (story/story.js holds: { group }, { reach }, a condition's zone), all through all / any / not. */
 function named(c, key, out = []) {
   if (!c || typeof c !== 'object') return out;
   if (c[key]) out.push(c[key]);
@@ -452,6 +470,9 @@ export function checkStory(S, ctx) {
   for (const e of S.edges) {
     for (const g of named(e.when, 'group')) if (!ctx.groups.includes(g)) problems.push(`${e.label}: the group ${g} is not cast`);
     for (const z of named(e.when, 'reach')) if (!ctx.zones.includes(z)) problems.push(`${e.label}: its place ${z} is no zone of the scene`);
+    // (a condition read in one zone, an action done in another: story/zoneMemory.js, WP-FALKLANDS2)
+    for (const z of named(e.when, 'zone')) if (!ctx.zones.includes(z)) problems.push(`${e.label}: its condition's zone ${z} is no zone of the scene`);
+    if (e.action?.zone && !ctx.zones.includes(e.action.zone)) problems.push(`${e.label}: its action's zone ${e.action.zone} is no zone of the scene`);
     if (e.action?.agent && !ctx.agents.some((a) => a.toLowerCase().includes(String(e.action.agent).toLowerCase()))) problems.push(`${e.label}: nobody called ${e.action.agent}`);
     if (!nodeOf(S, e.from) || !nodeOf(S, e.to)) problems.push(`${e.id}: a choice between nodes that are not there`);
   }
@@ -469,7 +490,35 @@ export function checkStory(S, ctx) {
   return { lines: lines.length, endings: ends.length, ending, sec: t, path: run.path.filter((p) => p.edge).map((p) => nodeOf(S, p.to)?.label ?? p.to), problems };
 }
 
-/** The walk-in start at a spot (its zone's walkStart: y the ground's), back m away from what he looks at, facing it; the scene starts there. → { zone, p, yaw }. */
+/**
+ * The ferry lines' stops (scene.transport's sea lines of ferries, their stations on the sea routes of the zones' terrain
+ * layers): where each lies (its route's point at its s, region metres), its zone, the lines calling there.
+ */
+export function ferryStops(Zs, scene) {
+  const lines = (scene?.scene?.transport?.lines ?? scene?.transport?.lines ?? []).filter((L) => L.mode === 'sea' && (L.vehicle?.kind ?? 'ferry') === 'ferry');
+  const out = [];
+  for (const Z of Zs) {
+    const cx = (Z.rect[0] + Z.rect[2]) / 2, cz = (Z.rect[1] + Z.rect[3]) / 2;
+    for (const r of Z.terrain?.params?.layer?.routes ?? []) {
+      if (r.mode !== 'sea' || !r.points?.length || !r.stops?.length) continue;
+      const route = { ...r, points: r.points.map(([x, z]) => [x + cx, z + cz]) };
+      for (const st of r.stops) {
+        const by = lines.filter((L) => L.stops?.some((q) => q.station === st.id)).map((L) => L.id);
+        if (!by.length || out.some((q) => q.id === st.id)) continue;
+        const p = pointAt(route, st.s ?? 0);
+        out.push({ id: st.id, name: st.name ?? st.id, at: [r2(p.x), r2(p.z)], zone: zoneAt(Zs, p.x, p.z)?.key ?? null, lines: by });
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The walk-in start at a spot (its zone's walkStart: y the ground's), back m away from what he looks at, facing it; the
+ * scene starts there; with walkIn.aboard, aboard the ferry coming in to the harbour's stop when there is one (its own
+ * zone's within aboard.near m, else the nearest in another zone within that: the walk-in moved to dry land by that stop,
+ * in its zone, moved: the zone it left). → { zone, p, yaw, at, aboard: { station, name, d, lines, moved? } | null }.
+ */
 export function setWalkIn(scene, Zs, spots, R) {
   const W = R.walkIn;
   const at = spots[W.at]?.at, look = spots[W.lookAt]?.at;
@@ -483,5 +532,42 @@ export function setWalkIn(scene, Zs, spots, R) {
   const p = [r2(p0[0] - Z.rect[0]), null, r2(p0[1] - Z.rect[1])];
   Z.zone.walkStart = { p, yaw: Math.round(yaw * 1000) / 1000 };
   scene.scene.startZone = Z.key;
-  return { zone: Z.key, p, yaw: Z.zone.walkStart.yaw, at: [r2(p0[0]), r2(p0[1])] };
+  // (the start aboard the ferry coming in, WP-FALKLANDS2: a ferry line's stop by the harbour in this zone, within
+  // aboard.near m, else the nearest in another zone within that, the walk-in moved to dry land by it in its zone; the
+  // engine's ferry start brings one in there with you on its deck: world/transport/routes/ferryArrival.js)
+  let aboard = null;
+  if (W.aboard?.on) {
+    const near = ferryStops(Zs, scene).filter((q) => q.zone).map((q) => ({ ...q, d: dist(q.at, p0) })).filter((q) => q.d <= W.aboard.near).sort((a, b) => (a.zone === Z.key ? 0 : 1) - (b.zone === Z.key ? 0 : 1) || a.d - b.d);
+    const st = near[0];
+    const Z2 = st && Zs.find((z) => z.key === st.zone);
+    if (st && Z2 && Z2 !== Z) {
+      const dry = dryBy(Zs, Z2, st.at, R.spots, W.aboard.dryWithin ?? 120);
+      if (dry) {
+        delete Z.zone.walkStart;
+        const y2 = look ? yawTo(dry, look) : yaw;
+        const p2 = [r2(dry[0] - Z2.rect[0]), null, r2(dry[1] - Z2.rect[1])];
+        Z2.zone.walkStart = { p: p2, yaw: Math.round(y2 * 1000) / 1000, aboard: { station: st.id, secs: W.aboard.secs } };
+        scene.scene.startZone = Z2.key;
+        aboard = { station: st.id, name: st.name, d: r1(st.d), lines: st.lines, moved: Z.key };
+        return { zone: Z2.key, p: p2, yaw: Z2.zone.walkStart.yaw, at: [r2(dry[0]), r2(dry[1])], aboard };
+      }
+    } else if (st && Z2) {
+      aboard = { station: st.id, name: st.name, d: r1(st.d), lines: st.lines };
+      Z.zone.walkStart.aboard = { station: st.id, secs: W.aboard.secs };
+    }
+  }
+  return { zone: Z.key, p, yaw: Z.zone.walkStart.yaw, at: [r2(p0[0]), r2(p0[1])], aboard };
+}
+
+/** Dry land in zone Z nearest a (region metres), within r m (rings of 5 m, 16 ways), edge m inside its box; or null. */
+function dryBy(Zs, Z, a, S, r) {
+  for (let d = 0; d <= r; d += 5) {
+    const n = d ? 16 : 1;
+    for (let i = 0; i < n; i++) {
+      const q = keepIn(Z, [a[0] + Math.cos((i / n) * Math.PI * 2) * d, a[1] + Math.sin((i / n) * Math.PI * 2) * d], S.edge);
+      const g = groundAt(Zs, q[0], q[1]);
+      if (g && g.Z === Z && g.h >= S.landMin) return q;
+    }
+  }
+  return null;
 }

@@ -22,7 +22,9 @@ test(
     // outfits, the figure, the water wheel, the cabin light; a water prop's layout shapes, an animal head), so its picture is
     // required too; only one made by a design the page cannot build yet is listed, not failed)
     const entryOf = (it) => JSON.parse(fs.readFileSync(new URL(`${it.id.split('/').map(encodeURIComponent).join('/')}/entry.json`, LIB), 'utf8'));
-    const byDesign = (it) => { const E = entryOf(it); return !!E.design?.from && !(E.files ?? []).some((f) => /\.(glb|gltf|obj|fbx|ply|stl)$/i.test(f.name)) && !designedBuildable(E); };
+    // (a creature of a species with no file yet is drawn by the world from its species' rules (WP-FALKLANDS2's penguin and goose on the gull's figure): listed, not failed, until its figure is made)
+    const bySpecies = (E) => !!E.species && E.kind === 'creature' && !(E.files ?? []).length;
+    const byDesign = (it) => { const E = entryOf(it); if (bySpecies(E)) return true; return !!E.design?.from && !(E.files ?? []).some((f) => /\.(glb|gltf|obj|fbx|ply|stl)$/i.test(f.name)) && !designedBuildable(E); };
     const missing = I.items.filter((it) => !has(it));
     const designed = missing.filter(byDesign).map((it) => it.id);
     if (designed.length) console.log(`(${designed.length} objects made by a design the picture page cannot build have no picture: ${designed.slice(0, 8).join(', ')}…)`);

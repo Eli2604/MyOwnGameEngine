@@ -6,7 +6,7 @@ import { newClip, installCustom } from '../src/ai/customAnims.js';
 import { DISCIPLINE_KEYS, DISCIPLINES } from '../src/ai/skills.js';
 
 /**
- * "+ New animation" and its editor (editor/clipEditor.js through rig/overlays.js), on a stand-in
+ * "+ New animation" and its editor (rig/clipEditor.js through rig/overlays.js), on a stand-in
  * DOM: the form makes a clip from blank, a duplicate or a recording; the editor keys the body, the
  * root, an IK point, mirrors and copies poses, puts events on the timeline, sets what it needs,
  * places it in the skill tree (a new discipline too), and saves.
@@ -165,7 +165,7 @@ test('the new animation’s editor: keys, root, IK, pose tools, events, needs, t
 });
 
 test('in the Rig (one transport bar): no preview of its own; the keys several at once; the built-in’s motion under the curves', async () => {
-  const { mountClipEditor } = await import('../src/editor/clipEditor.js');
+  const { mountClipEditor } = await import('../src/rig/clipEditor.js');
   const { TransportClock } = await import('../src/rig/clipTransport.js');
   const c = newClip({ name: 'Wave', group: 'Other', length: 1 });
   c.bones.upperArmR = { amp: 1, keys: [[0.2, 0.1, 0, 0], [0.5, 0.4, 0, 0], [0.8, 0.1, 0, 0]] };

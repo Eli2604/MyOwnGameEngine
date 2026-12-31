@@ -24,8 +24,8 @@ globalThis.alert = (m) => {
 };
 
 const { LibraryFileMenu, kindOfModule } = await import('../src/editor/libraryFileMenu.js');
-const { ModelStore } = await import('../src/editor/modelStore.js');
-const { readItemFile } = await import('../src/editor/libraryFiles.js');
+const { ModelStore } = await import('../src/objects/modelStore.js');
+const { readItemFile } = await import('../src/files/libraryFiles.js');
 const { loadLibrary, saveLibrary, normalizeAgent } = await import('../src/ai/agents.js');
 const { loadGroups } = await import('../src/ai/groups.js');
 const { loadStories } = await import('../src/story/story.js');

@@ -6,7 +6,7 @@ import { mayDrive, startVault, stepVault, canVault, rideSpread, canShootRiding }
 import { aimPoint } from '../src/ai/soldier.js';
 import { NODES, DISCIPLINES, presetTree } from '../src/ai/skills.js';
 import { LABELS, bikeClipPose, barGrips } from '../src/operator/rig.js';
-import { animationGroups, clipAllowed } from '../src/editor/animations.js';
+import { animationGroups, clipAllowed } from '../src/rig/animations.js';
 import { MODELS } from '../src/models/index.js';
 import { buildScene } from '../src/models/voxelizer.js';
 import { createSimulation } from '../src/sim/createSimulation.js';

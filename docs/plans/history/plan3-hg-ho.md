@@ -952,7 +952,7 @@ object in the Rig) in progress, and FEAT-181's acceptance test walked again thro
   axis). Its clips (objects/rigFit.js `RIG_CLIPS.mapped`): still air, in the Rig's weather (rig/weatherPanel.js
   `rigWeather`, `setRigWeather`: the Weather tab's wind and direction), breeze 5 m/s, strong wind 12, gale 24
   gusting, a hit. rig/mappedPanel.js on its stand-in: the Rig's wind and direction, each part's response, stiffness,
-  damping and mass, live and kept on its entry's map 0.6 s later (editor/modelStore.js).
+  damping and mass, live and kept on its entry's map 0.6 s later (objects/modelStore.js).
 - Tests: test/objectMotionRig.test.js (5: the forces — a gale bends a trunk more than a breeze, a stiffer one less, a
   heavier one slower, more damping less overshoot, a rigid part stands, a hit comes back; the palm's rig file read
   into its map and kept by `normalizeEntry`; the Rig's listing, clips and rows, the tank and the frigate on their

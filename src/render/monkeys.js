@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { MBONES, MBI, monkeyBuild, monkeyRest, monkeyNumbers, monkeyVariant, monkeyFiguresSettled, monkeyFace, monkeyPrims } from './monkeyAnatomy.js';
-import { sculptCreatureFace, sculptFaceFollow, creatureFaceLod, creatureFaceLight } from './creatureFace.js';
+import { sculptCreatureFace, sculptFaceFollow, creatureFaceLod, creatureFaceLight, creatureFaceMood, CREATURE_FACE } from './creatureFace.js';
 import { monkeyPoseOf, solveMonkey, blendMonkey, rootPitch } from './monkeyPose.js';
 import { LOD_K } from './creatureSculpt.js';
 import { requestSculpt, sculptNow, SCULPT_WORKER } from './sculptClient.js';
 import { skinGeometry, coatMaterial, dressFur, keyedOver, groomSculptFur, sculptCards } from './apes.js';
 import { CoatCardRung, coatsRead } from './coatCards.js';
 import { COAT_RULES } from '../sim/coatCards.js';
-import { ApeFace } from './apeFace.js';
+import { ApeFace, apeFaceState } from './apeFace.js';
 import { tiersOf } from './quality.js';
 import { cullSkinned } from './culling.js';
 import { flatRig } from './boneRig.js';
@@ -256,6 +256,8 @@ export class MonkeyRenderer {
       if (F.close) {
         creatureFaceLod(F.close, F.lod);
         sculptFaceFollow(F.close);
+        // (WP-ANIMALFACE2: its pupils by its expression's mood too: creatureFace.json mood.expressions)
+        creatureFaceMood(F.close, { mood: CREATURE_FACE.mood?.expressions?.[apeFaceState(m, time)] ?? null }, dt || 0);
         creatureFaceLight(F.close, dt || 0);
         if (F.close.face.on) st.calls += F.close.face.extras.length;
       }

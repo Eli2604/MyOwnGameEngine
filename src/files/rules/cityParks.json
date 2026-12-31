@@ -1,0 +1,47 @@
+{
+ "format": "fireSim.cityParks",
+ "version": 1,
+ "note": "The made city's parks (FEAT-479, WP-PARKS1; src/world/gen/city/parks.js; docs/engine/people/city-and-crowds.md 'Parks'): how many a city has by its size, which blocks are given over to them, which layout each takes by its own size (the layouts are files: public/library/parks/), and how the city's people use them. Lengths in metres, areas in m².",
+ "count": {
+  "smallTown": 120000,
+  "perArea": 80000,
+  "least": 1,
+  "most": 8,
+  "keepBlocks": 0.7,
+  "note": "a city whose area (width × depth) is under smallTown is a small town: one park (the generator's own pick, src/world/gen/city/layout.js: a residential block smaller than cityRules.json blocks.parkUnder); a bigger one has its area / perArea parks (rounded, at least `least`, at most `most`), so long as keepBlocks of its residential blocks keep their buildings"
+ },
+ "pick": {
+  "spacing": 110,
+  "largestFirst": true,
+  "note": "a city's further parks: the largest free residential block first (its central park, largestFirst), then the block farthest from the parks already there; none closer than spacing m (middle to middle) to another while a block farther off is free"
+ },
+ "sizes": [
+  ["small", 0],
+  ["medium", 3800],
+  ["large", 6500]
+ ],
+ "sizesNote": "a park's size by its area (m²): the last whose least area it has; its layout the file of that name (public/library/parks/<name>.park.json)",
+ "surfaces": { "parkPath": "gravel", "track": "soil", "sand": "sand", "water": "water", "paving": "paving", "grass": "grass", "lawn": "grass", "note": "a layout's surface names → the terrain's (world/gen/terrain/terrain.js SURFACES): its walks gravel, the running track red-brown cinder (soil), the playground sand, a pond water a metre down (its dh), a court and a square paving" },
+ "osm": {
+  "least": 600,
+  "most": 12,
+  "shrinkStep": 0.94,
+  "note": "OpenStreetMap's parks (leisure=park; scripts/islandsFromPlace.mjs): those of at least `least` m², at most `most` of them (the largest first); a park's layout fitted to the largest rectangle about its middle inside its outline (its bounding box shrunk by shrinkStep until its corners are in), its planting over the rest of the outline"
+ },
+ "life": {
+  "sit": 0.35,
+  "stroll": 0.3,
+  "jog": 0.15,
+  "play": 0.12,
+  "pond": 0.08,
+  "childPlay": 0.65,
+  "seniorSit": 0.6,
+  "speed": { "stroll": 1.05, "jog": 2.9, "play": 2.4 },
+  "evening": 0.12,
+  "eveningJog": 0.55,
+  "eveningLength": 0.6,
+  "playRing": 0.32,
+  "note": "the city's people in the parks (src/world/life/life.js parkPlace): what one does there, as shares (sit on a bench facing the path; stroll a park's walking loop; jog its running loop; play on a pitch, a court or the playground; stand by the pond); a child plays at childPlay, a senior sits at seniorSit. speed m/s along their loop. By day the parks are visited by the day plans as before; after dinner evening of the adults go out again for eveningLength h (a jog at eveningJog, else a walk): few at night. playRing: players run a ring this share of the pitch's size round its middle"
+ },
+ "note2": "Detail by distance: the people in the parks are the city's residents, drawn by the eye's distance as every resident is (src/world/life/crowd.js agentsLod: the nearest the world's people, then the crowd's rungs); the park's objects are library files with their own levels (props/park/*: object.glb close, lod1.glb farther). No Graphics switch."
+}
