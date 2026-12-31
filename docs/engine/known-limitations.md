@@ -797,8 +797,25 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The drills' moments are told in the arena only** (WP-GROUPGRAPH1): `inCover`, `doorBreached` and `groupArrived` are
   the arena's events; in a scene's Play (sim/groupFlows.js) a cover act lets a squad's own AI take cover (ai/tactics.js,
   under fire) and holds the others, a breach act sends them to its `at` point (the squad's own room breach on its way in)
-  or gives them back their own AI, and a link waiting on those events does not move on. The scenes' groups converted to
-  graphs and played from them is FEAT-448's stage 2.
+  or gives them back their own AI, and a link waiting on those events does not move on.
+- **A scene's group converted from its old fields runs its own behaviour from its graph, not as stages of moves**
+  (WP-GROUPGRAPH2, ai/groupGraphs.js `groupGraphOf`): its graph's first stage runs its layer stack as it is (`behave
+  'layers'`), so its route stays the patrol's own (`behaviour.route`, the scene's `patrolPath`: posts, waits, the
+  order), its formation the group's, its flight the flee layer's and the herd's (sim/herds.js), its contact the squad
+  AI's; the graph's second stage (alarmed) marks the moment and runs the same again. A route as stages of `move` acts
+  would need Play to tell `groupArrived` (the arena only, above) and a ridden animal (the pasture's elephant) to take its
+  legs from the graph; the conversion keeps the positions the old way gave (test/groupGraph2.test.js: the same places
+  within groupFlow.json `convert.same.tol` m over `convert.same.secs` s).
+- **Only the 👥 Groups' placed groups are converted** (WP-GROUPGRAPH2): the scenes' other teams (the squad, guard post,
+  camp patrol, cavalry, enemy and guarded-office objects: 14 scenes have a squad, 15 an enemy post) are models of their
+  own with their AIs' parameters, not groups with a definition; they run as before and have no graph. Placing them as
+  groups instead (their men, routes and orders as a group's) is a scene's rework, one by one.
+- **The rescue team's film moves its people itself** (rescueTeam's movie script: put, walk, play): its two groups' graphs
+  run their own behaviour (hold) under it, as their layers did; the film's cues are the scene's, not the graph's.
+- **The arena's dock is the editor's, not the group's** (WP-GROUPGRAPH2, editor/groups/arenaDock.js): below or beside the
+  graph and its size are kept for the next visit in this browser (localStorage), not in the group or the project; the
+  arena is a 3D view drawn at the size it is given (a narrow dock is a narrow view, groupFlow.json `flow.view.min` px at
+  the least).
 - **The wolves, the herds and the gangs are not run from their graphs** (WP-GROUPFLOW3; wolfPack.json and herds.json
   `driver` 'code'): they have no machine of their own to run: each wolf picks each turn by its priorities (a man near,
   asleep, the howl, the hunt, rest, roam), each beast of a herd is afraid or on the alert on its own (the herd's alarm

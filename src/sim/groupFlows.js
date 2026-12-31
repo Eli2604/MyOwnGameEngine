@@ -261,6 +261,12 @@ function drive(sim, g, D, C, H) {
     if (g.key !== keyOf(D)) H.squad(sq, D.kind === 'cover' ? { kind: 'behave' } : D.kind === 'flee' ? { ...D, rally: D.from ? awayFrom(C, D.from, D.to ?? RULES.flow.fleeTo) : null } : D, g);
   }
   if (g.key === keyOf(D)) return;
+  // (WP-GROUPGRAPH2: its own behaviour as the first thing it is given: nothing to give back (their homes, legs and goals
+  // are their own already), so a group whose graph only runs its own behaviour moves exactly as it did without one)
+  if (g.key == null && D.kind === 'behave') {
+    if (ok) g.key = keyOf(D);
+    return;
+  }
   // (its men on a patrol: the guard AI's legs)
   for (const e of g.men) {
     if (!alive(e) || (e.squad && !e.guard)) continue;

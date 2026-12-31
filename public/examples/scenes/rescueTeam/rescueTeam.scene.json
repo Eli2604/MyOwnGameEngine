@@ -2263,6 +2263,130 @@
         "then": "advance",
         "after": 3,
         "skill": null
+       },
+       "graph": {
+        "version": 1,
+        "start": "hold",
+        "stages": [
+         {
+          "id": "hold",
+          "name": "Hold in formation, line 1.6 m",
+          "at": [
+           10,
+           10
+          ],
+          "rules": [
+           {
+            "id": "own",
+            "on": {
+             "start": true
+            },
+            "do": [
+             {
+              "behave": "layers"
+             }
+            ],
+            "name": "Its own behaviour: hold",
+            "at": {
+             "on": [
+              204,
+              10
+             ],
+             "do": [
+              [
+               398,
+               10
+              ]
+             ]
+            }
+           },
+           {
+            "id": "alarm",
+            "on": {
+             "cue": "alarm"
+            },
+            "do": [
+             {
+              "stage": "alarmed"
+             }
+            ],
+            "name": "Alarmed",
+            "at": {
+             "on": [
+              204,
+              160
+             ],
+             "do": [
+              [
+               398,
+               160
+              ]
+             ]
+            }
+           }
+          ]
+         },
+         {
+          "id": "alarmed",
+          "name": "Contact: its men's own (alert, tactics)",
+          "at": [
+           10,
+           330
+          ],
+          "rules": [
+           {
+            "id": "react",
+            "on": {
+             "start": true
+            },
+            "do": [
+             {
+              "behave": "layers"
+             }
+            ],
+            "name": "Its own reaction",
+            "at": {
+             "on": [
+              204,
+              330
+             ],
+             "do": [
+              [
+               398,
+               330
+              ]
+             ]
+            }
+           },
+           {
+            "id": "calm",
+            "on": {
+             "cue": "calm"
+            },
+            "do": [
+             {
+              "stage": "hold"
+             }
+            ],
+            "name": "Calm again",
+            "at": {
+             "on": [
+              204,
+              480
+             ],
+             "do": [
+              [
+               398,
+               480
+              ]
+             ]
+            }
+           }
+          ]
+         }
+        ],
+        "rules": [],
+        "edges": []
        }
       },
       "home": {
@@ -2669,6 +2793,130 @@
         "then": "advance",
         "after": 3,
         "skill": null
+       },
+       "graph": {
+        "version": 1,
+        "start": "hold",
+        "stages": [
+         {
+          "id": "hold",
+          "name": "Hold in formation, line 1 m",
+          "at": [
+           10,
+           10
+          ],
+          "rules": [
+           {
+            "id": "own",
+            "on": {
+             "start": true
+            },
+            "do": [
+             {
+              "behave": "layers"
+             }
+            ],
+            "name": "Its own behaviour: hold",
+            "at": {
+             "on": [
+              204,
+              10
+             ],
+             "do": [
+              [
+               398,
+               10
+              ]
+             ]
+            }
+           },
+           {
+            "id": "alarm",
+            "on": {
+             "cue": "alarm"
+            },
+            "do": [
+             {
+              "stage": "alarmed"
+             }
+            ],
+            "name": "Alarmed",
+            "at": {
+             "on": [
+              204,
+              160
+             ],
+             "do": [
+              [
+               398,
+               160
+              ]
+             ]
+            }
+           }
+          ]
+         },
+         {
+          "id": "alarmed",
+          "name": "Contact: its men's own (alert, tactics)",
+          "at": [
+           10,
+           330
+          ],
+          "rules": [
+           {
+            "id": "react",
+            "on": {
+             "start": true
+            },
+            "do": [
+             {
+              "behave": "layers"
+             }
+            ],
+            "name": "Its own reaction",
+            "at": {
+             "on": [
+              204,
+              330
+             ],
+             "do": [
+              [
+               398,
+               330
+              ]
+             ]
+            }
+           },
+           {
+            "id": "calm",
+            "on": {
+             "cue": "calm"
+            },
+            "do": [
+             {
+              "stage": "hold"
+             }
+            ],
+            "name": "Calm again",
+            "at": {
+             "on": [
+              204,
+              480
+             ],
+             "do": [
+              [
+               398,
+               480
+              ]
+             ]
+            }
+           }
+          ]
+         }
+        ],
+        "rules": [],
+        "edges": []
        }
       },
       "home": {

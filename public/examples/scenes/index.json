@@ -204,7 +204,7 @@
    "movie": true,
    "summary": "A farmhouse in a fold of the hills at the end of an autumn afternoon: a search-and-rescue team (a rescuer, her colleagues and their dog) built through the engine’s MCP tools from the base body up,…",
    "showcase": "rescueTeam",
-   "bytes": 90577
+   "bytes": 95377
   },
   {
    "id": "windowEntry",
@@ -497,7 +497,7 @@
    },
    "summary": "A summer pasture under a wooded ridge. Two knights on barded horses ride along its foot, and the king’s war elephant walks up and down by the cattle with the king and his archers in its howdah; a…",
    "showcase": "pasture",
-   "bytes": 16371
+   "bytes": 18814
   },
   {
    "id": "beeMeadow",
@@ -2020,7 +2020,7 @@
     "as": "environment"
    },
    "summary": "A summer evening in a quiet valley, the clock running (a minute of the day every second). Three groups each keep to a place drawn on the ground (FEAT-232): a squad at home in its military camp…",
-   "bytes": 19714
+   "bytes": 22140
   },
   {
    "id": "lodBake",

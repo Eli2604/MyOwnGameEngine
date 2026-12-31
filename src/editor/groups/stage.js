@@ -16,6 +16,7 @@
  *
  * WP-GROUPFLOW (FEAT-448): in the Behaviour section the view between the docks is the group's behaviour graph
  * (editor/groups/flowEditor.js), and this stage shrinks to the small arena in its corner (the rules' flow.view size):
+ * WP-GROUPGRAPH2: the arena docked below the graph or beside it (never over its nodes), sized at the seam (arenaDock.js).
  * ▶ Preview plays the graph there (ai/groupBehaviour.js stepGroupFlow), its moves drawn as a trail, the nodes that fire
  * lit in the graph; the arena's obstacles (walls, low walls, doors, cover, fires, cars: the strip's palette) put down
  * with a click on its ground, dragged to move (shift-drag turns one), ✕ or Delete taken out; saved with the group.
@@ -43,6 +44,7 @@ import { newFlowRun, flowOf } from '../../ai/groupFlow.js';
 import { FLOW_PRESETS } from '../../ai/groupFlowPresets.js';
 import { ARENA_KINDS, boxOf } from '../../ai/groupArena.js';
 import FLOW_RULES from '../../files/rules/groupFlow.json' with { type: 'json' };
+import { loadDock, applyDock, arenaBox, mountArenaSplit } from './arenaDock.js';
 import { moraleLabel } from '../../ai/groupMorale.js';
 import { homePolygon } from '../../ai/groups.js';
 import { EnemyRenderer } from '../../render/enemies.js';
@@ -116,7 +118,17 @@ const CSS = `
 #modebar .grpTabs{display:flex;gap:4px}
 .grpst .grp-flow{position:absolute;left:var(--dockL);right:var(--dockR);top:8px;bottom:calc(var(--dockB,8px) + 48px);display:flex;flex-direction:column;z-index:5;background:#1b1f23;border:1px solid rgba(255,255,255,.1);border-radius:8px;overflow:hidden;color:#eceae6;font:12px/1.35 system-ui,sans-serif}
 .grpst .grp-flow[hidden]{display:none}
-.grpst[data-section="behaviour"] canvas.grp-view{left:auto;top:auto;right:calc(var(--dockR) + 12px);bottom:calc(var(--dockB,8px) + 56px);width:${FLOW_RULES.flow.view.w}px;height:${FLOW_RULES.flow.view.h}px;z-index:6;border:1px solid rgba(255,255,255,.25);border-radius:6px;box-shadow:0 4px 18px rgba(0,0,0,.45)}
+.grpst[data-section="behaviour"][data-arena-dock="below"] .grp-flow{bottom:calc(var(--dockB,8px) + 48px + var(--arenaSize,${FLOW_RULES.flow.view.h}px) + var(--arenaGap,8px))}
+.grpst[data-section="behaviour"][data-arena-dock="beside"] .grp-flow{right:calc(var(--dockR) + var(--arenaSize,${FLOW_RULES.flow.view.w}px) + var(--arenaGap,8px))}
+.grpst[data-section="behaviour"] canvas.grp-view{inset:auto;z-index:6;box-sizing:border-box;border:1px solid rgba(255,255,255,.25);border-radius:6px}
+.grpst[data-section="behaviour"][data-arena-dock="below"] canvas.grp-view{left:var(--dockL);bottom:calc(var(--dockB,8px) + 48px)}
+.grpst[data-section="behaviour"][data-arena-dock="beside"] canvas.grp-view{right:var(--dockR);top:8px}
+.grpst .grp-arenaSplit{display:none;position:absolute;z-index:7;align-items:center;justify-content:center;border-radius:4px;touch-action:none}
+.grpst .grp-arenaSplit:hover,.grpst .grp-arenaSplit.on{background:rgba(197,138,249,.35)}
+.grpst[data-section="behaviour"] .grp-arenaSplit{display:flex}
+.grpst[data-arena-dock="below"] .grp-arenaSplit{left:var(--dockL);right:var(--dockR);height:var(--arenaGap,8px);bottom:calc(var(--dockB,8px) + 48px + var(--arenaSize,${FLOW_RULES.flow.view.h}px));cursor:row-resize}
+.grpst[data-arena-dock="beside"] .grp-arenaSplit{top:8px;bottom:calc(var(--dockB,8px) + 48px);width:var(--arenaGap,8px);right:calc(var(--dockR) + var(--arenaSize,${FLOW_RULES.flow.view.w}px));cursor:col-resize}
+.grpst .grp-arenaSplit button{padding:0 5px;height:16px;font-size:11px;line-height:1;background:#2a2c30;color:#eceae6;border:1px solid rgba(255,255,255,.2);border-radius:3px;cursor:pointer}
 .grpst .grp-flowBar,.grpst .grp-flowEdge{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:5px 6px;border-bottom:1px solid rgba(255,255,255,.08)}
 .grpst .grp-flowEdge:empty{display:none}
 .grpst .grp-flow button,.grpst .grp-flow select,.grpst .grp-flow input{background:#2a2c30;color:#eceae6;border:0;border-radius:4px;padding:3px 6px;font:inherit}
@@ -173,6 +185,11 @@ export function mountGroups(root, opts = {}) {
   const canvas = document.createElement('canvas');
   canvas.className = 'grp-view';
   root.append(canvas);
+  // (WP-GROUPGRAPH2: in the Behaviour section the arena docked below the graph or beside it, never over it; its seam
+  // dragged to size it, ⇄ to swap: editor/groups/arenaDock.js)
+  let arenaDock = loadDock();
+  applyDock(root, arenaDock);
+  mountArenaSplit(root, { get: () => arenaDock, set: (s) => (arenaDock = s), onChange: () => shown && resize() });
 
   /* ---------------- the view ---------------- */
   // drawn by the editor's one stage (render/stage.js): its studio's light, the world's exposure and grade
@@ -465,9 +482,12 @@ export function mountGroups(root, opts = {}) {
     controls.update();
   }
   function resize() {
-    // (WP-GROUPFLOW: in the Behaviour section the small arena in the graph's corner, the rules' flow.view)
+    // (WP-GROUPFLOW: in the Behaviour section the small arena; WP-GROUPGRAPH2: docked below the graph (its width) or beside it
+    // (its height), its size the dock's: editor/groups/arenaDock.js)
     const sm = small();
-    const w = sm ? FLOW_RULES.flow.view.w : root.clientWidth || innerWidth, h = sm ? FLOW_RULES.flow.view.h : root.clientHeight || innerHeight - RIG_LAYOUT.bar;
+    const fb = sm ? panel?.el.flow : null;
+    const box = sm ? arenaBox(arenaDock, { w: fb?.clientWidth ?? 0, h: fb?.clientHeight ?? 0 }) : null;
+    const w = sm ? box.w : root.clientWidth || innerWidth, h = sm ? box.h : root.clientHeight || innerHeight - RIG_LAYOUT.bar;
     sv.setSize(w, h);
     camera.aspect = w / h;
     if (sm) return void (camera.clearViewOffset(), camera.updateProjectionMatrix());

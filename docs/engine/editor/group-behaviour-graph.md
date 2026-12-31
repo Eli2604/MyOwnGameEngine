@@ -228,3 +228,42 @@ what the code does (test/groupFlow2.test.js compares them step by step):
 The others (`gangs`, `wolves`, `herd`) are shown and watched, not run from the graph (`FLOW_PRESETS[id].why`: the gangs
 are the squad AI's men each choosing on his own, a pack's wolves and a herd's beasts each in their own moment; wolfPack.json
 and herds.json `driver` 'code'): [the city's behaviour](groups.md#the-citys-behaviour-as-graphs-wp-groupflow2-feat-449).
+
+## The scenes' groups as graphs (WP-GROUPGRAPH2)
+
+FEAT-448 stage 2 of 2: a scene's groups run their graphs. A group placed in a scene (public/library/models/agentGroup.json,
+its definition in `params.def`) with no `behaviour.graph` (an old file's) is read as the graph of its old fields
+(src/ai/groupGraphs.js), so it plays from a graph in Play and moves exactly as it did:
+
+```json
+"graph": { "version": 1, "start": "patrol",
+  "stages": [
+    { "id": "patrol", "name": "Patrol its route (4 points, loop), column 2.5 m",
+      "rules": [ { "id": "own", "on": { "start": true }, "do": [ { "behave": "layers" } ] },
+                 { "id": "alarm", "on": { "cue": "alarm" }, "do": [ { "stage": "alarmed" } ] } ] },
+    { "id": "alarmed", "name": "Contact: its men's own (alert, tactics)",
+      "rules": [ { "id": "react", "on": { "start": true }, "do": [ { "behave": "layers" } ] },
+                 { "id": "calm", "on": { "cue": "calm" }, "do": [ { "stage": "patrol" } ] } ] } ] }
+```
+
+- `groupGraphOf(def)`: the first stage is its primary mode (the first locomotion layer on; ai/groups.js
+  `primaryModeOf`'s reading), named by it (a patrol's points and order, the grazing's move-on, its formation), whose start
+  runs its own behaviour (`behave: 'layers'`: the same stack, route, formation and flee layer); the second, `alarmed`, is
+  entered on the group's alarm (cue `alarm`: the first of them alerted or afraid) and left on its calm (cue `calm`), its
+  start its own behaviour again (the reaction its AI's: the flee layer's flight, the squad's tactics), named by what reacts
+  (the flee layer's distances, its men's, its animals'). The names and the board's places: groupFlow.json `convert`.
+- `graphSceneGroups(tree)`: every placed group of a scene (any depth: objects, children, places) without a graph given
+  that one, in place. src/files/sceneFile.js calls it in `readSceneFile` (an old file opens with its groups' graphs) and
+  in `toSceneFile` (a scene is written with them, a group placed from the library since too). The old fields stay in the
+  definition, readable; a graph of the group's own is never touched.
+- **Play**: sim/groupFlows.js runs the graph (a `groupFlow` prop where the group stands: `playFlowOf`); a `behave`
+  directive as the first thing given to a group is not given (nothing to give back: their homes, legs and goals are their
+  own already; a herd's next spot is not picked again), so the members move as they did without a graph. The stage
+  changes go into the world as `groupStage` events; 👁 Watch shows them.
+- The example scenes are saved so (scripts/scenes.mjs export): campHome's flock (graze → alarmed: its flight), pasture's
+  elephant ride (patrol → alarmed), the rescue team and its casualty (hold → alarmed); the rescue team's groups as
+  library examples (public/examples/groups/rescue-team, casualty) with them. test/groupGraph2.test.js: every example
+  scene's groups have a valid graph (`validateFlow`); campHome and pasture played headless (seeded,
+  `convert.same`) put their members where they were without the graphs.
+
+Limits: [known limitations](../known-limitations.md).
