@@ -3,6 +3,7 @@ import SHADOW_RULES from '../files/rules/shadows.json' with { type: 'json' };
 import { lightFrame } from './shadowCascades.js';
 import { patchShader } from './shaderPatch.js';
 import { hairDomCasters } from './hairOpacity.js';
+import { EYE_KEY_SHADOW_HOOK } from '../operator/eyeShade.js';
 
 /**
  * The key light's close map round the nearest figure's head (WP-FACELIGHT, FEAT-477 point 4; docs/engine/rendering/
@@ -55,6 +56,16 @@ const FIG_VERT = `
 	vFigC = ( uFigShM * vec4( worldPosition.xyz + shadowWorldNormal * uFigShP.y, 1.0 ) ).xyz; // (WP-FACELIGHT: render/figureShadow.js)
 #endif`;
 
+/** (WP-EYES2's hook, operator/eyeShade.js) the eye's key shadow: the close map's where the program has its lookup, else 1. */
+const EYE_KEY_SHADOW = `
+#if defined( USE_SHADOWMAP ) && defined( SHADOWMAP_TYPE_PCF ) && NUM_DIR_LIGHT_SHADOWS > 0
+float figKey();
+float eyKeySh(){return figKey();}
+#else
+${EYE_KEY_SHADOW_HOOK}
+#endif
+`;
+
 /**
  * A material reads the close map (once; a patch, so its program is its own: render/shaderPatch.js). Anchors: three's
  * common and shadowmap_vertex chunks in its vertex stage (missing: nothing patched, FIG_SHADOW stays its argument), FIG_CLOSE
@@ -67,6 +78,8 @@ export function figureCloseShadow(material) {
     Object.assign(sh.uniforms, FIG_U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>${FIG_VERT_DECL}`).replace('#include <shadowmap_vertex>', `#include <shadowmap_vertex>${FIG_VERT}`);
     sh.fragmentShader = `#define FIG_CLOSE\n${sh.fragmentShader}`;
+    // (WP-EYES2's hook: the figure's eye takes the key's close shadow on all its key-light terms; figKey is defined with the lookup)
+    if (sh.fragmentShader.includes(EYE_KEY_SHADOW_HOOK)) sh.fragmentShader = sh.fragmentShader.replace(EYE_KEY_SHADOW_HOOK, EYE_KEY_SHADOW);
   });
 }
 

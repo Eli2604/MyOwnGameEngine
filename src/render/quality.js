@@ -10,6 +10,7 @@ import SSR_RULES from '../files/rules/ssr.json' with { type: 'json' };
 import VFOG_RULES from '../files/rules/volumetricFog.json' with { type: 'json' };
 import CAUSTIC_RULES from '../files/rules/caustics.json' with { type: 'json' };
 import CROWD_HAIR_RULES from '../files/rules/crowdHair.json' with { type: 'json' };
+import DOF_RULES from '../files/rules/portraitDof.json' with { type: 'json' };
 /**
  * Graphics quality presets (Graphics › Quality; render/view.js setQuality). Level 0 is the best;
  * 'auto' starts by the GPU (startLevel: high on a discrete one, medium on an integrated one) and
@@ -224,7 +225,8 @@ export const FX_TIERS = {
  *                     close: how far the close ranges reach (WP-HANDLOD: a step of groundIK.json lod.close: the people's
  *                     rungs with their feet on the ground and their hands on what they touch, the m for beasts' feet and paws);
  *                     hairSwing: how far the hair swings fully and sways cheaply (WP-HAIRCHAINS: a step of hairSwing.json lod.steps);
- *                     dq: the close and near rungs skinned keeping their volume (FEAT-477: operator/dqSkin.js; 0 linear)
+ *                     dq: the close and near rungs skinned keeping their volume (FEAT-477: operator/dqSkin.js; 0 linear);
+ *                     subdiv: the close head refined once (FEAT-477 WP-DISPLACE: operator/headSubdiv.js; 0 the mesh as it is)
  *   tyres             the tyres drawn as they are (render/tyres.js; PLAN3 EU): near m within which a wheel's tyre is
  *                     squashed where it meets the ground (its contact patch, the sidewall's bulge: a vertex patch on its
  *                     own material; past it the shared one), sparks: × the sparks thrown off a rim on a hard road (0: none)
@@ -285,6 +287,9 @@ export const TIER_SECTIONS = {
   aoBent: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, VFOG_RULES.bent.tiers[L]])),
   // GTAO's multi-bounce colour's strength by tier (volumetricFog.json multiBounce.tiers; render/specularOcclusion.js; WP-FACELIGHT): where the AO is
   aoBounce: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, VFOG_RULES.multiBounce.tiers[L]])),
+  // the depth of field outside the films (WP-PORTRAIT; render/depthOfField.js, src/files/rules/portraitDof.json tiers): on, scale (1
+  // full resolution, 0.5 half), samples; off on low and lowest
+  dof: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, DOF_RULES.tiers[L]])),
   // the caustics under and over the water (FEAT-370; render/caustics.js, src/files/rules/caustics.json tiers): on (from medium),
   // above the light thrown up onto walls and hulls (from high), k × both
   caustics: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, CAUSTIC_RULES.tiers[L]])),
@@ -446,13 +451,17 @@ export const TIER_SECTIONS = {
     // (hairSwing: WP-HAIRCHAINS, a step of src/files/rules/hairSwing.json lod.steps: how far his hair (the ring's chains, the locks:
     // a fringe, a bob's sides, a bun, a long beard) swings fully, every link sprung, and how far it sways cheaply, one spring for all
     // (sim/hairSwing.js swingReach); 2 (medium) the reference 6 m and 20 m, high 3 and ultra 4 farther, low and lowest nearer: a visible step a tier)
+    // (subdiv: FEAT-477 WP-DISPLACE, operator/headSubdiv.js: 1 his own moving ICT head at the close rung refined once (the modified
+    // butterfly: a vertex on each edge of the face, the head and neck, the mouth and the eye sockets: 50.8k → 135k triangles, 27.2k →
+    // 69.4k vertices a close head; the near and far rungs keep theirs); 0 the mesh as before. Medium 0: no GPU measured yet, the laptop's
+    // too slow to judge; to be set by the browser check's numbers)
     // (dq: FEAT-477 WP-SKINNING, operator/dqSkin.js, src/files/rules/skinning.json: 1 the close and near rungs skinned keeping their volume
     // (dual quaternions blended with linear, the joints' correctives: a few dozen instructions more a vertex); 0 linear, three's own)
-    ultra: { closeN: 8, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2, teeth: 1, skinShade: 3, eyeShade: 2, sss: 25, hairCards: 4, close: 4, hairSwing: 4, dq: 1 },
-    high: { closeN: 5, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2, teeth: 1, skinShade: 3, eyeShade: 2, sss: 17, hairCards: 3, close: 3, hairSwing: 3, dq: 1 },
-    medium: { closeN: 3, skin: 2, jewel: 1, vmFull: 0, jiggle: 1, digits: 2, muscles: 1, eyes: 1, teeth: 1, skinShade: 3, eyeShade: 2, sss: 0, hairCards: 2, close: 2, hairSwing: 2, dq: 1 },
-    low: { closeN: 2, skin: 1, jewel: 1, vmFull: 0, jiggle: 1, digits: 2, muscles: 0, eyes: 1, teeth: 0, skinShade: 2, eyeShade: 1, sss: 0, hairCards: 1, close: 1, hairSwing: 1, dq: 0 },
-    lowest: { closeN: 1, skin: 1, jewel: 0, vmFull: 0, jiggle: 0, digits: 1, muscles: 0, eyes: 1, teeth: 0, skinShade: 1, eyeShade: 0, sss: 0, hairCards: 0, close: 0, hairSwing: 0, dq: 0 },
+    ultra: { closeN: 8, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2, teeth: 1, skinShade: 3, eyeShade: 2, sss: 25, hairCards: 4, close: 4, hairSwing: 4, dq: 1, subdiv: 1 },
+    high: { closeN: 5, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2, teeth: 1, skinShade: 3, eyeShade: 2, sss: 17, hairCards: 3, close: 3, hairSwing: 3, dq: 1, subdiv: 1 },
+    medium: { closeN: 3, skin: 2, jewel: 1, vmFull: 0, jiggle: 1, digits: 2, muscles: 1, eyes: 1, teeth: 1, skinShade: 3, eyeShade: 2, sss: 0, hairCards: 2, close: 2, hairSwing: 2, dq: 1, subdiv: 0 },
+    low: { closeN: 2, skin: 1, jewel: 1, vmFull: 0, jiggle: 1, digits: 2, muscles: 0, eyes: 1, teeth: 0, skinShade: 2, eyeShade: 1, sss: 0, hairCards: 1, close: 1, hairSwing: 1, dq: 0, subdiv: 0 },
+    lowest: { closeN: 1, skin: 1, jewel: 0, vmFull: 0, jiggle: 0, digits: 1, muscles: 0, eyes: 1, teeth: 0, skinShade: 1, eyeShade: 0, sss: 0, hairCards: 0, close: 0, hairSwing: 0, dq: 0, subdiv: 0 },
   },
   lines: {
     // the one line simulation's budgets (sim/lines.js: ropes, cables, chains, cords)
@@ -777,7 +786,7 @@ export const startLevel = (cls) => (cls === 'discrete' ? AUTO_BEST : AUTO_BEST +
  */
 export const LIVE = Object.fromEntries(
   // (name: the tier's, from presetOf: undefined in node and before the first setQuality; operator/motionMatch.js reads it)
-  ['name', 'aniso', 'waterMirror', 'figFar', 'figFull', 'figDetail', 'animRates', 'creatureLod', 'leafNear', 'leafShadow', 'cover', 'sprayNear', 'flameNear', 'smokeSteps', 'viewReach', 'crowdNear', 'oceanSeg', 'hair', 'hairNear', 'cenote', 'cloth', 'clothNear', 'traceN', 'traceNear', 'traceMax', 'sandHaze', 'puddleWaves', 'faceNear', 'faceFar', 'figureLadder', 'animalLife', 'areas', 'cascades', 'crowdHair'].map((k) => [k, QUALITY_PRESETS.medium[k]]),
+  ['name', 'aniso', 'waterMirror', 'figFar', 'figFull', 'figDetail', 'animRates', 'creatureLod', 'leafNear', 'leafShadow', 'cover', 'sprayNear', 'flameNear', 'smokeSteps', 'viewReach', 'crowdNear', 'oceanSeg', 'hair', 'hairNear', 'cenote', 'cloth', 'clothNear', 'traceN', 'traceNear', 'traceMax', 'sandHaze', 'puddleWaves', 'faceNear', 'faceFar', 'figureLadder', 'animalLife', 'areas', 'cascades', 'crowdHair', 'dof'].map((k) => [k, QUALITY_PRESETS.medium[k]]),
 );
 /** Copy the preset's audit fields into LIVE. */
 export function applyLive(P) {

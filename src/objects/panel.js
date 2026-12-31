@@ -2993,7 +2993,7 @@ export function mountObjectsPanel(root, o = {}) {
       garmentsEdited: false,
       sex: null,
       age: null,
-      T: { templates: Object.entries(PRun.GARMENT_TEMPLATES).map(([t, T]) => [t, T.label]), lengths: PRun.LENGTHS, cuts: PRun.CUTS },
+      T: { templates: Object.entries(PRun.GARMENT_TEMPLATES).map(([t, T]) => [t, T.label]), lengths: PRun.LENGTHS, cuts: PRun.CUTS, tops: PRun.GOWN_TOPS, silhouettes: PRun.GOWN_SILHOUETTES, bodices: PRun.GOWN_BODICES },
     });
     say(`The run opened${run.dir ? ` (${run.dir})` : ''}: its shell with a piece a region (${run.regions.map((r) => r.name).join(', ') || 'none named'}).${run.fix ? ` It stopped at ${run.fix.step}: ${run.fix.what}` : ''} Physics › Picture run to fix it and save it for the script.`);
     if (D.entry?.id === entry.id) draw();
@@ -3041,6 +3041,25 @@ export function mountObjectsPanel(root, o = {}) {
         btn('✕', edit(() => rec.garments.splice(k, 1)), 'Not worn', '', 'objRunGarmentDrop'),
       );
       to.append(r);
+      // (FEAT-478: a gown's or a skirt's style: its top, silhouette, slit and train; a heeled shoe's or a sandal's heel)
+      if (g.t === 'gown' || g.t === 'skirt') {
+        const st = (g.style ??= {});
+        const r2 = mk('div', 'row');
+        r2.dataset.id = 'objRunGarmentStyle';
+        if (g.t === 'gown') r2.append(select(rec.T.tops.map((c) => [c, c]), st.top ?? 'straps', (v) => edit(() => (st.top = v))(), 'objRunGarmentTop'));
+        r2.append(
+          select(rec.T.silhouettes.map((c) => [c, c]), st.silhouette ?? 'fitted', (v) => edit(() => (st.silhouette = v))(), 'objRunGarmentSilhouette'),
+          select([['', 'no slit'], ['L', 'slit left'], ['R', 'slit right']], st.slit?.side ?? '', (v) => edit(() => (st.slit = v ? { side: v, height: st.slit?.height ?? 0.6 } : null))(), 'objRunGarmentSlit'),
+          field('Slit to (m)', num(st.slit?.height ?? 0.6, 0.25, 0.95, 0.01, (v) => st.slit && edit(() => (st.slit.height = v))(), 'objRunGarmentSlitHeight')),
+          field('Train (m)', num(st.train ?? 0, 0, 1, 0.05, (v) => edit(() => (st.train = v))(), 'objRunGarmentTrain')),
+        );
+        if (g.t === 'gown') r2.append(select(rec.T.bodices.map((c) => [c, c]), st.bodice ?? 'plain', (v) => edit(() => (st.bodice = v))(), 'objRunGarmentBodice'));
+        to.append(r2);
+      } else if (g.t === 'heels' || g.t === 'sandals') {
+        const r2 = mk('div', 'row');
+        r2.append(field('Heel (m)', num(g.heel ?? 0.08, 0, 0.15, 0.005, (v) => edit(() => (g.heel = v))(), 'objRunGarmentHeel')));
+        to.append(r2);
+      }
     });
     to.append(btn('+ Garment', edit(() => rec.garments.push({ t: 'dress', col: '#7a2a3a', cut: 'fitted', length: 'ankle' })), 'Another garment worn', '', 'objRunGarmentAdd'));
     const go = mk('div', 'row');

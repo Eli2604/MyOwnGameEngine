@@ -128,9 +128,11 @@ const FIG_GLSL = /* glsl */ `
 		float w = float( k == 0 ) * uFigShP.x * smoothstep( 0.0, ${f(FIG.edge * 0.5)}, min( e.x, e.y ) ) * step( vFigC.z, 1.0 );
 		if ( w <= 0.0 ) return s;
 		float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2, c = 0.0;
-		for ( int k = 0; k < ${FIG.taps}; k ++ ) c += textureLod( uFigSh, vec3( vFigC.xy + vogelDiskSample( k, ${FIG.taps}, phi ) * uFigShP.w, vFigC.z - uFigShP.z ), 0.0 );
+		for ( int j = 0; j < ${FIG.taps}; j ++ ) c += textureLod( uFigSh, vec3( vFigC.xy + vogelDiskSample( j, ${FIG.taps}, phi ) * uFigShP.w, vFigC.z - uFigShP.z ), 0.0 );
 		return mix( s, c / ${f(FIG.taps)}, w );
 	}
+	// (the key's close shadow alone at the point, 1 outside the map: the figure's eye, operator/eyeShade.js eyKeySh)
+	float figKey() { return figShadow( 0, 1.0 ); }
 	#define FIG_SHADOW( k, s ) figShadow( k, s )
 #else
 	#define FIG_SHADOW( k, s ) s

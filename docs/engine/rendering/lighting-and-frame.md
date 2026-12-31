@@ -185,6 +185,53 @@ ultra, where the AO is).
   A screen-space bounce of the neighbours' colour (SSGI) is out of scope. WebGL only. Cost: a few ALU a pixel in the
   blend. test/faceLight.test.js.
 
+## Depth of field outside the films
+
+A portrait's shallow focus (WP-PORTRAIT, FEAT-477 point 9): the eyes sharp, the ears, the shoulders and what is behind
+soft. `render/depthOfField.js`, the numbers in `src/files/rules/portraitDof.json`, the tiers in render/quality.js
+`TIER_SECTIONS.dof` (LIVE.dof).
+
+- **The lens.** A thin lens on a full-frame sensor (36 mm wide): the focal length is the camera's own fov's
+  (`lensFocal`), the f-number, and the focus distance along the view. A point at d blurs to
+  `cocScale × |d − focus| / d` pixels (cinema/lens.js `cocScalePx`, the films' formula: c = f² |d − s| / (N d (s − f))
+  on the sensor), clamped to `maxCocShare` of the picture's width (0.012: 23 px at 1920). Off under `minCocPx`.
+- **The gather.** The films' gather, shared: `DOF_GATHER` (render/cinePost.js imports it). A golden-angle disc of taps
+  round each pixel, each counted where its own blur reaches this pixel (scatter as gather); a tap behind the pixel is
+  no blurrier there than the pixel's own blur, so in-focus hair and skin keep their edges and a blurred foreground
+  spreads over what is sharp behind it. In linear HDR, before the tone mapping: a bright spot keeps its weight.
+- **By tier.** Off on low and lowest. Medium gathers at half resolution (32 taps), then upsamples with depth weights
+  (`DOF_UPSAMPLE`: the four half-resolution taps weighted by how close their depth is to the pixel's, so a blurred
+  background does not take the face's colour at its edge). The sharp frame is kept where the pixel's own blur and the
+  foreground's cover are under a pixel. High is full resolution (48 taps), ultra 64.
+- **Autofocus.** The nearest shown figure's nearer eye (OperatorFigure `eyesWorld`: faceRig.js FC.E's eye centres plus
+  the eyeball's radius, from the head bone), its depth along the view (`eyeFocus`). Eased in dioptres at
+  `autofocus.ease` per second (`easeFocus`), and snapped on the first frame or on a jump of more than `snapDioptres`.
+  With no eyes it focuses on the middle of the picture (the gather's focus < 0).
+- **Where.** The editor stage (render/stage.js `dofFor`, its view's `dof` lens): the frame goes into render/skinSSS.js
+  StageSkinSSS's multisampled HDR target (its depth kept), then the SSS where the tier has it, then this, then the
+  output pass. human.html has it **on by default in its head close-ups** (closer than `human.closeUpDist`, 1.2 m;
+  `pages.human`), with the Controls tab's Lens row (auto / on / off, the f-stop, the focus: 0 means his eyes). The Rig
+  is off unless asked (`setLens`, the look bench's rig shots' `dof`: [the look bench](look-bench.md)). In the game it is
+  off unless the link asks: render/post.js `DofPass` after the firefly guard, before the bloom and the TAA. The TAA
+  resolves the gather's taps with the frame's jitter, as Unreal runs its DOF before its TAA; there the focus is the
+  middle of the picture or `&focus=`.
+- **The link.** `&dof=0|1`, `&fstop=2.8`, `&focal=85`, `&focus=auto|<m>` (`parseDofParams`). A given f-stop or focus
+  turns it on. On human.html and the Rig, `&focal=` sets the camera's fov for that lens on the 36 mm sensor
+  (`focalFov`). human.html also steps the camera back so the framing `&dist` gave is kept: a longer lens from further
+  off, as a photographer stands.
+- **WebGPU.** render/tslDof.js: three's DepthOfFieldNode (near and far fields kept apart, its 64 + 16 taps at half
+  resolution on every tier) given the thin lens's blur in place of its own linear ramp. The node blurs by
+  smoothstep(0, 1, |viewZ′|) × the largest blur, so it is handed the inverse smoothstep of the lens's blur over the
+  largest, signed by the side of the focus (`viewZFor`). On the stage it goes after the SSS (tslSkinSSS.js
+  StageNodeSSS), in the game before the TAA (render/nodePost.js).
+- **Motion blur** outside the films is not shared. The TAA's velocity exists, but the films' VelocityBlurPass blurs
+  by the camera's motion from the depth and its history pass mixes frames; neither is a per-object blur from the
+  velocity target, so it is left (the films keep theirs).
+- **Cost** (estimates, not measured on a good GPU): full resolution at 1080p, 48 taps a pixel of depth and colour, about
+  1–2 ms on a mid desktop GPU; medium's half-resolution gather about a quarter of that plus the upsample's 8 taps. On the
+  stage at medium it also routes the frame through the 4× multisampled HDR target the SSS uses on high (the WebGL
+  stage drew straight to the canvas there before). test/portraitDof.test.js.
+
 ## A fire's light in a big place
 
 The fire's light (render/view.js `updateFireLight`) sits at the flames' weighted centre and is scaled so that a fire

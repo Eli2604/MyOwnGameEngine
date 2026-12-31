@@ -11,6 +11,7 @@ import { StylePass } from './filmStylePass.js';
 import { pbrDrawsWith, pbrStageContext } from './pbr.js';
 import { FILM_LOOK_TIERS, styleSettings } from '../cinema/filmStyles.js';
 import { stageSkinSSS } from './skinSSS.js';
+import { StageDof } from './depthOfField.js';
 import { HairOpacityMap } from './hairOpacity.js';
 import { FigureShadowMap } from './figureShadow.js';
 import STUDIO_LIGHTS from '../files/rules/studioLights.json' with { type: 'json' };
@@ -287,7 +288,7 @@ class EditorStage {
       }));
   }
 
-  /** A view (see the module's comment). opts: { canvas, scene, camera, shadow, pixelRatio (a number or a function), grade (true), env (true), keyDir }. */
+  /** A view (see the module's comment). opts: { canvas, scene, camera, shadow, pixelRatio (a number or a function), grade (true), env (true), keyDir, dof (WP-PORTRAIT: the lens for its depth of field, render/depthOfField.js; view.dof later too) }. */
   view(opts = {}) {
     const v = new StageView(this, opts);
     this.views.add(v);
@@ -407,11 +408,23 @@ class EditorStage {
     this.figShadow.update(this.renderer, { scene, camera, lightDir: d, tier: on ? LIVE.cascades.figure : null, range: LIVE.faceNear ?? Infinity });
   }
   /** The skin's SSS frame by the path (WebGL render/skinSSS.js, WebGPU render/tslSkinSSS.js): → true when it drew the frame. */
-  skinSSSDraw(r, scene, camera, w, h) {
-    if (!this.webgpu) return stageSkinSSS(this).draw(r, scene, camera, w, h);
+  skinSSSDraw(r, scene, camera, w, h, dof = null) {
+    if (!this.webgpu) return stageSkinSSS(this).draw(r, scene, camera, w, h, dof ? this.dof.post(dof, camera) : null);
     if (!this.NodeSSS) return false;
     this.nodeSSS ??= this.life.own(new this.NodeSSS(r));
-    return this.nodeSSS.draw(scene, camera, w, h);
+    return this.nodeSSS.draw(scene, camera, w, h, dof);
+  }
+  /**
+   * (WP-PORTRAIT) The depth of field of view v's lens this frame (v.dof: render/depthOfField.js parseDofParams's, on set by
+   * the page: human.html, the Rig, the look bench's rig shots), its focus eased on the nearest figure's eyes; null when off.
+   */
+  dofFor(v, scene, camera, w) {
+    if (!v.dof?.on || !camera?.isPerspectiveCamera) return (v.dofNow = null);
+    this.dof ??= this.life.own(new StageDof());
+    const now = performance.now();
+    const dt = v.dofT ? Math.min(0.25, (now - v.dofT) / 1000) : 0;
+    v.dofT = now;
+    return this.dof.settingsFor(v, scene, camera, w, LIVE.dof ?? LIVE.name, dt);
   }
   /** Draws scene by camera into the stage's canvas for view v and copies it into v's canvas (its drawing-buffer size). */
   draw(v, scene, camera) {
@@ -437,7 +450,9 @@ class EditorStage {
     r.setScissorTest(true);
     // (FEAT-341, AAA A6: the skin's separable SSS on high and ultra by the tier, render/skinSSS.js; else drawn as before)
     // (WebGPU, WP-SKIN8: render/tslSkinSSS.js's node chain, when the canvas is the view's size; else drawn plain)
-    if (!(v.sss !== false && camera.isPerspectiveCamera && this.skinSSSDraw(r, scene, camera, w, h))) r.render(scene, camera);
+    // (WP-PORTRAIT: the view's depth of field through the same target, after the SSS: render/depthOfField.js StageDof)
+    const dof = this.dofFor(v, scene, camera, w);
+    if (!((v.sss !== false || dof) && camera.isPerspectiveCamera && this.skinSSSDraw(r, scene, camera, w, h, dof))) r.render(scene, camera);
     // (a scene compiled in the background: what it queued started after the frame)
     if (this.acScenes?.has(scene)) this.ac.flush();
     r.setScissorTest(false);
@@ -616,7 +631,7 @@ export function rendererFacade(target, overrides = {}) {
 
 /** One editor view's part of the stage (EditorStage.view). */
 class StageView {
-  constructor(stage, { canvas = null, scene = null, camera = null, shadow = null, pixelRatio = () => Math.min(globalThis.devicePixelRatio || 1, 1.5), grade = true, env = true, keyDir = null, blueprint = false } = {}) {
+  constructor(stage, { canvas = null, scene = null, camera = null, shadow = null, pixelRatio = () => Math.min(globalThis.devicePixelRatio || 1, 1.5), grade = true, env = true, keyDir = null, blueprint = false, dof = null } = {}) {
     this.stage = stage;
     this.canvas = canvas ?? document.createElement('canvas');
     this.ctx = this.canvas.getContext('2d', { alpha: false });
@@ -629,6 +644,8 @@ class StageView {
     this.keyDir = keyDir;
     this.rimDir = null;
     this.blueprint = !!blueprint;
+    // (WP-PORTRAIT: its lens for the depth of field, render/depthOfField.js parseDofParams's with on set; null: none)
+    this.dof = dof;
     this.css = [this.canvas.width, this.canvas.height];
     this.raf = 0;
     const R = stage.renderer;

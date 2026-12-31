@@ -147,6 +147,14 @@ beside the camera, a near-white rim, the same HDRI as a soft neutral environment
 reads grey, not the sky's blue ([lighting-and-frame.md](lighting-and-frame.md#scene-lights-and-the-studios-lights)).
 Without `studio.light` the older HDRI studio above. The Rig close-ups shot before and after this change differ by it.
 
+### A close-up's depth of field
+
+A rig shot may carry `dof: { on, fstop, focus }` (WP-PORTRAIT; render/lookBench.js `benchDof`), the portrait's depth of
+field on the Rig's stage (ui/lookBench.js gives it to rig/stage.js `setLens`). Its focus is `auto` (the figure's nearer eye)
+or a distance in m, and its focal length comes from the shot's fov. It is off unless `on` is true: rig-face carries it
+off, so the runs compare as before until the shot list turns it on. See
+[Depth of field outside the films](lighting-and-frame.md#depth-of-field-outside-the-films).
+
 ### The agent of a close-up
 
 A close-up's `figure` is an example agent (its id in public/examples/agents/). Its `kit` and `looks`, when the shot

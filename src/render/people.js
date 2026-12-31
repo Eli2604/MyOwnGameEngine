@@ -55,7 +55,7 @@ export const DETAIL_HYST = 0.12;
 export function peopleTier(L = LIVE) {
   const full = L.figFull ?? 4;
   const FL = L.figureLadder ?? {};
-  return { detail: L.figDetail ?? 6, far: L.figFar ?? PEOPLE_FAR.in, full, cap: Math.max(6, Math.round(full * CAP_PER_FULL)), rates: L.animRates ?? [1, 2, 4, 8], close: L.faceNear ?? 5, closeN: FL.closeN ?? 4, skin: FL.skin ?? 2, jewel: FL.jewel ?? 1, jiggle: FL.jiggle ?? 1, eyes: FL.eyes ?? 1, teeth: FL.teeth ?? 0, dq: FL.dq ?? 1 };
+  return { detail: L.figDetail ?? 6, far: L.figFar ?? PEOPLE_FAR.in, full, cap: Math.max(6, Math.round(full * CAP_PER_FULL)), rates: L.animRates ?? [1, 2, 4, 8], close: L.faceNear ?? 5, closeN: FL.closeN ?? 4, skin: FL.skin ?? 2, jewel: FL.jewel ?? 1, jiggle: FL.jiggle ?? 1, eyes: FL.eyes ?? 1, teeth: FL.teeth ?? 0, dq: FL.dq ?? 1, subdiv: FL.subdiv ?? 0 };
 }
 
 /** Frames between a person's posings at d m (the tier's animRates by figDetail, figFar, 2 figFar). */
@@ -250,15 +250,16 @@ export const RUNG_NAMES = ['close', 'near', 'figure', 'crowd'];
  * fat and muscle swinging: the close rung's, the tier's figureLadder.jiggle), hair: the
  * groom's tier at most (sim/groom.js hairLod: 3 strands and cards, 2, 1 shells, 0 painted; the tier's own `hair` the
  * cap), cloth: the cloth's tier at most (sim/clothDrape.js clothLod: 0 skinned or baked), dq: the volume-keeping skinning
- * (operator/dqSkin.js: the close and near rungs where the tier's figureLadder.dq; else linear), silhouette: always }.
+ * (operator/dqSkin.js: the close and near rungs where the tier's figureLadder.dq; else linear), subdiv: the close head's
+ * smooth subdivision (operator/headSubdiv.js, WP-DISPLACE: the close rung only, the tier's figureLadder.subdiv), silhouette: always }.
  */
 export function rungAllows(rung, T = peopleTier(), L = LIVE) {
   const hair = L.hair ?? 1, cloth = L.cloth ?? 1;
   // (eyes: the close eye, FEAT-233: 2 the lash cards, tear line, caruncle and occlusion shell, the tier's figureLadder.eyes; 1 the wedge lashes; 0 none drawn)
   // (teeth: the teeth close up, FEAT-233 T2: 1 a mesh a tooth and the gums, the tier's figureLadder.teeth; 0 the painted strip)
-  if (rung <= RUNG.CLOSE) return { face: 2, skin: Math.min(2, T.skin), jewel: !!T.jewel, jiggle: !!(T.jiggle ?? 1), hair, cloth, eyes: T.eyes ?? 1, teeth: T.teeth ?? 0, dq: !!(T.dq ?? 1), silhouette: true };
-  if (rung === RUNG.NEAR) return { face: 1, skin: Math.min(1, T.skin), jewel: false, jiggle: false, hair: Math.min(1, hair), cloth: 0, eyes: 0, teeth: 0, dq: !!(T.dq ?? 1), silhouette: true };
-  return { face: 0, skin: 0, jewel: false, jiggle: false, hair: 0, cloth: 0, eyes: 0, teeth: 0, dq: false, silhouette: true };
+  if (rung <= RUNG.CLOSE) return { face: 2, skin: Math.min(2, T.skin), jewel: !!T.jewel, jiggle: !!(T.jiggle ?? 1), hair, cloth, eyes: T.eyes ?? 1, teeth: T.teeth ?? 0, dq: !!(T.dq ?? 1), subdiv: T.subdiv ?? 0, silhouette: true };
+  if (rung === RUNG.NEAR) return { face: 1, skin: Math.min(1, T.skin), jewel: false, jiggle: false, hair: Math.min(1, hair), cloth: 0, eyes: 0, teeth: 0, dq: !!(T.dq ?? 1), subdiv: 0, silhouette: true };
+  return { face: 0, skin: 0, jewel: false, jiggle: false, hair: 0, cloth: 0, eyes: 0, teeth: 0, dq: false, subdiv: 0, silhouette: true };
 }
 
 /** The rung of a figure: his people level (0 DETAIL, 1 FIGURE, 2 CROWD) and whether he has the close rung. */

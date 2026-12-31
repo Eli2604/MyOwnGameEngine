@@ -106,9 +106,20 @@ export function benchAgent(agent, { kit = null, looks = null, name = null } = {}
 }
 
 /**
+ * A rig shot's depth of field (WP-PORTRAIT; its dof in the shot list): { on, fstop, focus ('auto': the figure's eyes, or m) },
+ * or null where the shot has none. Its focal length is the shot's fov's (render/depthOfField.js lensFocal).
+ */
+export function benchDof(d) {
+  if (!isObj(d)) return null;
+  const fstop = Number.isFinite(d.fstop) && d.fstop > 0 ? d.fstop : 2.8;
+  const focus = Number.isFinite(d.focus) && d.focus > 0 ? d.focus : 'auto';
+  return { on: d.on !== false, fstop, focus };
+}
+
+/**
  * The bench a link asks for: null (no ?bench), { error } (an unknown shot or tier), or the shot as the page applies it:
  * { id, kind, tier, camera, target, fov, time (hours), weather, figure, view, framing, turn, distance, kit, looks,
- * studio, settle } (kit, looks: a close-up's own over its agent's, benchAgent; else null).
+ * studio, dof, settle } (kit, looks: a close-up's own over its agent's, benchAgent; else null).
  * The tier: ?tier=, else ?quality=, else the first of the rules' (ultra).
  */
 export function parseBench(search, rules = RULES) {
@@ -131,6 +142,8 @@ export function parseBench(search, rules = RULES) {
       kit: isObj(shot.kit) ? clone(shot.kit) : null,
       looks: isObj(shot.looks) ? clone(shot.looks) : null,
       studio: { ...rules.studio },
+      // (WP-PORTRAIT: the shot's depth of field, its lens on the Rig's stage: render/depthOfField.js; null: the Rig's own, off)
+      dof: benchDof(shot.dof),
     });
   } else {
     Object.assign(out, {

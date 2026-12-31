@@ -266,6 +266,21 @@ export function shadowFit(st, fit, world, map, h) {
   return { R: RK(k), whole: false };
 }
 
+/**
+ * (WP-EYES2, FEAT-477) the view's voxel world for the light at the eyes (operator/eyeAim.js eyeShadow): (x, y, z) in the
+ * scene's world → solid (not air, not a fluid); inv the root's inverse (set each frame), step the voxel's size.
+ */
+function eyeSolidOf(view) {
+  const inv = new THREE.Matrix4(), v = new THREE.Vector3();
+  const f = (x, y, z) => {
+    const w = view.world;
+    v.set(x, y, z).applyMatrix4(inv);
+    const i = w.voxelAt(v.x, v.y, v.z);
+    return i >= 0 && w.mat[i] > 0 && !(MATERIALS[w.mat[i]]?.fluidity >= 0.95);
+  };
+  f.inv = inv;
+  return f;
+}
 /** A light's shadow drawn or not, without changing its castShadow (that would recompile the shaders). */
 function showShadow(l, on) {
   l.shadow.intensity = on ? 1 : 0;
@@ -1505,6 +1520,10 @@ export class View {
     const cw = cam.matrixWorld.elements;
     setFaceView(cw[12], cw[13], cw[14], this.preset ?? presetOf(this.quality.level), fov);
     EYE_VIEW.exposure = this.exposure; // (the eyes' pupils by it too: operator/eyeAim.js, FEAT-348)
+    // (WP-EYES2: the voxel world for the eyes' light in shadow: a face indoors dilates; operator/eyeAim.js eyeShadow)
+    const ES = this.world?.voxelAt ? (this._eyeSolid ??= eyeSolidOf(this)) : null;
+    if (ES) ES.inv.copy(this.root.matrixWorld).invert(), (ES.step = this.world.h);
+    EYE_VIEW.solid = ES;
     lod.begin(this.cameraLocal(), projection(h, fov), (x, y, z, r) => F.intersectsSphere(S.set(S.center.set(x, y, z), r)));
   }
 

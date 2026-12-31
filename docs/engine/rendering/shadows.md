@@ -242,7 +242,8 @@ the key:
 - **Its programs**: the depth materials drawn without lights are their own variant; compiled in the background first
   (three's `compileAsync`), the map off till they are in.
 - **The lookup** (render/shadowCascades.js `FIG_GLSL`, in the programs patched by `figureCloseShadow`: the figure's
-  program, his ICT head's (the same program) and the hair cards'): the map's coordinate, with the normal offset
+  program, his ICT head's (the same program) and the hair cards'; his eye through WP-EYES2's hook, operator/eyeShade.js
+  `eyKeySh`, which figureCloseShadow replaces by `figKey`: the close shadow alone, 1 outside the map, on all the eye's key-light terms): the map's coordinate, with the normal offset
   (`normal`: 2 texels), is worked out in the vertex stage (`vFigC`; the box is orthographic, so it is exact per
   vertex). In the fragment the first directional light's shadow line is `FIG_SHADOW( k, DIR_SHADOW( … ) )`: where the map
   covers the point (faded over `edge` of its half side at its border, off past its depth) its PCF stands in for the
@@ -290,8 +291,8 @@ the meshes with `frustumCulled` false are drawn into every tile).
 - **The near cascades on the WebGPU path** (the node renderer's `CSMShadowNode`, A15). The figure's close map is WebGL only
   too: the node materials keep the key's own map (a shadow node of their own for the figure's materials would carry it).
 - **The figure's close map**: one figure (the nearest); PCF of a fixed disc (no PCSS: the contact hardening of the
-  nose's shadow from a blocker's distance is left); the MakeHuman eyes' own material (operator/mhEyesTeeth.js, WP-EYES2's)
-  does not read it, the procedural eyes in the figure's program do; tuning of `normal`, `bias` and `soft` on a good GPU
+  nose's shadow from a blocker's distance is left); the MakeHuman eyes' own material (operator/mhEyesTeeth.js) keeps
+  its hook at 1, the eyes in the figure's program read it; the WebGPU eye's `EYE_KEY_SHADOW.node` stays 1; tuning of `normal`, `bias` and `soft` on a good GPU
   (acne on the lids or a floating nose shadow says which). The head's vertex stage moves (the sculpt's few mm, WP-DISPLACE's
   subdivision) are not in his depth material, as in the cascades.
 - **Atlas past the GPU's texture size**: three shrinks the tiles' width only (not square). The tiers stay within

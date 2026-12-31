@@ -482,6 +482,8 @@ export function clothTab(env) {
         slider('Layer', g.layer, 0, 9, 1, (v) => api.set({ layer: v }), (x) => String(x)),
       );
       if (g.shell) box.append(slider(g.shell === 'feet' ? 'Shaft (cm)' : 'Cuff (cm)', g.h * 100, 1, 50, 1, (v) => api.set({ h: v / 100 }), (x) => x.toFixed(0)));
+      // (FEAT-478, WP-GOWN2: a heeled shoe's or a sandal's heel: her foot pitched over it, her stature on it, sim/clothPattern.js heelPose)
+      if (g.shell === 'feet') box.append(slider('Heel (cm)', (g.heel ?? 0) * 100, 0, 15, 0.5, (v) => api.set({ heel: v / 100 }), (x) => x.toFixed(1)));
       // its fastening, how open, its pockets (FEAT-409), where its template has them
       const T = CLOTH_TEMPLATES[g.t];
       if (!g.shell && (T?.fastens || T?.pockets?.length)) {

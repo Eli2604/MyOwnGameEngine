@@ -32,6 +32,10 @@ import { readPlacedMesh, packGlb, boundsOf } from './pictureSteps.js';
 import { normalizeHuman } from './humanFit.js';
 import { posePoints, subjectBounds, parseSubject } from './pictureSubject.js';
 import { pieceFaces } from './pieces.js';
+import { gownStyle, GOWN_LENGTHS, GOWN_TOPS, GOWN_SILHOUETTES, GOWN_BODICES } from '../sim/clothPattern.js';
+/** (FEAT-478: a gown's or a skirt's style as 📦 Objects' Picture run sets it) */
+export { GOWN_TOPS, GOWN_SILHOUETTES, GOWN_BODICES };
+import GARMENTS from '../files/rules/garments.json' with { type: 'json' };
 
 export const RUN_RULES = RULES.run;
 
@@ -64,12 +68,17 @@ export const GARMENT_TEMPLATES = TEMPLATES;
 // (the order matters: a T-shirt before a shirt, a waistcoat before a coat, garments before the body's own words)
 const KIND_WORDS = [
   ['hair', null, /\b(hair|wig|braid|ponytail|fringe|bun)\b/],
-  ['shoes', 'boots', /(shoe|boot|sandal|heel|sneaker|slipper|feet|foot)/],
+  // (FEAT-478, WP-GOWN2: sandals, heeled shoes, a gown, a corset or a bodice their own)
+  ['shoes', 'sandals', /sandal/],
+  ['shoes', 'heels', /(heel|pump|stiletto)/],
+  ['shoes', 'boots', /(shoe|boot|sneaker|slipper|feet|foot)/],
   ['garment', 'tshirt', /\b(t-?shirt|tee)\b/],
-  ['garment', 'waistcoat', /(waistcoat|vest|sleeveless|corset|bodice)/],
+  ['garment', 'corset', /(corset|bodice|bustier)/],
+  ['garment', 'waistcoat', /(waistcoat|vest|sleeveless)/],
   ['garment', 'shirt', /(shirt|blouse|\btop\b)/],
   ['garment', 'coat', /(coat|jacket|tunic|cloak)/],
-  ['garment', 'dress', /(dress|gown)/],
+  ['garment', 'gown', /(gown|train)/],
+  ['garment', 'dress', /dress/],
   ['garment', 'skirt', /skirt/],
   ['garment', 'breeches', /(breeches|shorts)/],
   ['garment', 'trousers', /(trouser|pants|jeans|legging)/],
@@ -320,7 +329,11 @@ export const CUTS = ['tight', 'fitted', 'loose'];
 export const LENGTHS = ['hip', 'knee', 'calf', 'ankle', 'floor'];
 const SAFE_FILE = /^[A-Za-z0-9][A-Za-z0-9 ._()-]{0,120}$/;
 
-/** A garment as the edits give it → dressPerson's { slot, t, object, n, col, ease, cut, length } (throws on a wrong one). */
+/**
+ * A garment as the edits give it → dressPerson's { slot, t, object, n, col, ease, cut, length, style?, heel? } (throws on
+ * a wrong one). FEAT-478: a gown's or a skirt's style (sim/clothPattern.js gownStyle: top, silhouette, length, slit, train,
+ * bodice; given as style or as its own fields), a heeled shoe's or a sandal's heel (m).
+ */
 export function garmentOf(g) {
   const t = String(g?.t ?? g?.kind ?? '').trim();
   const T = TEMPLATES[t];
@@ -329,7 +342,19 @@ export function garmentOf(g) {
   const cut = CUTS.includes(g.cut) ? g.cut : 'fitted';
   const length = LENGTHS.includes(g.length) ? g.length : T.slot === 'legs' ? 'ankle' : T.slot === 'feet' ? 'ankle' : t === 'dress' ? 'ankle' : t === 'coat' ? 'knee' : 'hip';
   const ease = Number.isFinite(+g.ease) ? clamp(+g.ease, -0.1, 0.5) : cut === 'tight' ? -0.05 : cut === 'loose' ? 0.2 : 0;
-  return { slot: T.slot, t, object: T.object, n: T.label, col, ease: r3(ease), cut, length };
+  const out = { slot: T.slot, t, object: T.object, n: T.label, col, ease: r3(ease), cut, length };
+  if (t === 'gown' || t === 'skirt') {
+    const given = { ...(g.style ?? {}) };
+    for (const k of ['top', 'silhouette', 'slit', 'train', 'bodice']) if (g[k] !== undefined && given[k] === undefined) given[k] = g[k];
+    if (given.length === undefined && GOWN_LENGTHS.includes(length) && LENGTHS.includes(g.length)) given.length = length;
+    out.style = gownStyle(given, t === 'skirt');
+    out.length = out.style.length;
+  }
+  if (t === 'heels' || t === 'sandals') {
+    const H = GARMENTS.gown.heels;
+    out.heel = r3(clamp(Number.isFinite(+g.heel) ? +g.heel : t === 'heels' ? H.heel : H.sandalHeel, 0, H.max));
+  }
+  return out;
 }
 
 /**
@@ -413,6 +438,16 @@ export function dressedWith(dressed, { garments = null, regions = null } = {}) {
   return { ...was, garments: out, ...summaryOf(out, was), changed };
 }
 
+/**
+ * Whether her legs are under a long skirt or a gown (FEAT-478): a gown or a skirt to the calf, the ankle or the floor in
+ * a dressed reading (dressPerson's or dressedWith's). → { heel (m: her shoes'), length } | null.
+ */
+export function skirtOf(dressed) {
+  const g = (dressed?.garments ?? []).find((x) => (x.t === 'gown' || x.t === 'skirt' || x.t === 'dress') && ['calf', 'ankle', 'floor'].includes(x.style?.length ?? x.length));
+  if (!g) return null;
+  return { heel: Math.max(0, ...(dressed.garments ?? []).map((x) => +x.heel || 0)), length: g.style?.length ?? g.length };
+}
+
 /* ------------------------------------------------------------------ what to fix, and where */
 
 /**
@@ -432,7 +467,7 @@ export function fixAdvice(step, { dir = '.', regions = null, shell = false, scri
     picture: { what: 'The picture is not one TRELLIS takes (too small, a strip, not a PNG or JPEG).', where: 'Another picture: --picture <file> (the subject whole, on a plain background).', open: null, from: null },
     mesh: { what: 'TRELLIS made no mesh, or one of too few or too many triangles.', where: 'Run TRELLIS again (another seed or detail in the rules), or open step02-mesh.glb in 📦 Objects and mend it (Edit: delete, fill holes; Model: remesh), then Save for the script.', open: 'step02-mesh.glb', from: 'subject' },
     clean: { what: 'Cleaning dropped too much, or left floaters.', where: `${openRun}: delete the floaters (Edit), fill holes; then 📦 Objects › Physics › Picture run › Save for the script.`, open: regions ?? 'step03-clean.glb', from: 'subject' },
-    subject: { what: 'What the picture shows was not found as wanted (no whole person seen, or another species).', where: `${openRun}: Physics › Picture run › What it shows; or --subject person (animal:<species>, object).`, open: regions, from: 'subject' },
+    subject: { what: 'What the picture shows was not found as wanted (no whole person seen, or another species: made as an animal or an object).', where: `📦 Objects › Physics › What the picture shows: switch it to a person (or ${openRun}: Physics › Picture run › What it shows), then carry on; or --from subject --subject person (animal:<species>, object).`, open: regions, from: 'subject' },
     size: { what: 'Sized wrong: lying down, too wide or too deep for a person (a floater, a prop, a train or a wide gown).', where: `${openRun}: delete what is not the person (Edit), or set Height in Physics › Picture run (or --height); a gown's width is its own: the size step's proportions are only checked.`, open: regions, from: 'size' },
     rig: { what: 'The skeleton sits wrong on the shell (hips, knees or feet off: legs under a skirt).', where: `${openRun}: 🧍 Rig as a person, then move the joints in the 🦴 Rig (Skeleton & IK); back in 📦 Objects › Physics › Picture run › Save for the script (the rig goes with it).`, open: regions, from: 'rig' },
     shape: { what: 'The blank person could not be shaped (no pose read: the picture needs the browser) or came out wrong.', where: `${openRun}: Physics › Picture run: Height, Sex, Age; or run with pictures (no --no-shots) so the pose is read.`, open: regions, from: 'shape' },
@@ -513,7 +548,7 @@ export function editsOf(rec = {}, rig = null) {
     ...(rec.sex ? { sex: rec.sex } : {}),
     ...(Number.isInteger(rec.age) ? { age: rec.age } : {}),
     ...(rig?.kind === 'human' ? { rig } : {}),
-    ...(rec.garmentsEdited && Array.isArray(rec.garments) ? { garments: rec.garments.map((g) => ({ t: g.t, col: g.col, cut: g.cut, length: g.length })) } : {}),
+    ...(rec.garmentsEdited && Array.isArray(rec.garments) ? { garments: rec.garments.map((g) => ({ t: g.t, col: g.col, cut: g.cut, length: g.length, ...(g.style ? { style: g.style } : {}), ...(g.heel != null ? { heel: g.heel } : {}) })) } : {}),
     ...(rec.notes ? { notes: String(rec.notes) } : {}),
     saved: new Date().toISOString(),
   };
@@ -530,7 +565,7 @@ export function runOfGlb(glb, { fix = null, state = null } = {}) {
   const garments = regions.filter((r) => r.garment || r.kind === 'garment' || r.kind === 'shoes').map((r) => {
     try {
       const g = garmentOf({ ...(r.garment ?? {}), t: r.garment?.t ?? r.t ?? 'boots', col: r.garment?.col ?? r.col });
-      return { t: g.t, col: g.col, cut: g.cut, length: g.length };
+      return { t: g.t, col: g.col, cut: g.cut, length: g.length, ...(g.style ? { style: g.style } : {}), ...(g.heel != null ? { heel: g.heel } : {}) };
     } catch {
       return null;
     }

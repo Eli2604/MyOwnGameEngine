@@ -33,7 +33,7 @@ import RULES from '../files/rules/personFromPicture.json' with { type: 'json' };
 import { readGlb, glbAccessor } from './glbRead.js';
 import { connectedPieces } from './pieces.js';
 import { optimizeVertexCache, acmr } from './meshOpt.js';
-import { facingOf, turnY, fitHuman, toHumanFrame, humanWeights, humanSummary, HUMAN_BONES, HUMAN_CLIPS } from './humanFit.js';
+import { facingOf, turnY, fitHuman, legsUnderSkirt, toHumanFrame, humanWeights, humanSummary, HUMAN_BONES, HUMAN_CLIPS } from './humanFit.js';
 import { GARMENT_KINDS } from './garmentTag.js';
 import { resolveObjectGroom, objectHairFaces, shellArrays, cardArrays } from './hairGroom.js';
 
@@ -430,6 +430,8 @@ export function rigStep(pos, size, R = RULES, o = {}) {
   try {
     // (o.rig: a person's rig given, its joints as moved by hand in the editor's Rig, FEAT-478: taken as it is, not fitted)
     rig = o.rig ?? fitHuman(pos, { forward: size.forward, height: size.height });
+    // (FEAT-478: under a long skirt or a gown her legs by her proportions and the ankle or the slit's leg it shows)
+    if (o.skirt && !o.rig) rig = legsUnderSkirt(rig, toHumanFrame(pos, rig), G.skirtLegs, { heel: o.skirt.heel });
   } catch (e) {
     why = e.message;
   }
@@ -451,6 +453,7 @@ export function rigStep(pos, size, R = RULES, o = {}) {
   const hips = B.hips[1] / H;
   const feet = Math.max(B.footL[1], B.footR[1]) / H;
   const legs = Math.abs(B.thighL[1] - B.thighR[1]) / H;
+  const knees = (B.shinL[1] + B.shinR[1]) / 2 / H;
   const checks = [
     check('every bone placed', finite, finite ? HUMAN_BONES.length : 'NaN', `${HUMAN_BONES.length} bones`),
     check('the same size as sized', Math.abs(rig.scale - size.scale) <= 1e-3 * Math.max(1, size.scale) && rig.forward === size.forward, `${rig.scale} ${rig.forward}`, `${size.scale} ${size.forward}`),
@@ -460,8 +463,10 @@ export function rigStep(pos, size, R = RULES, o = {}) {
     check('its legs alike', legs <= G.legsAlike, r3(legs), `<= ${G.legsAlike} of its height`),
     check('its weights sum to 1', worst <= G.weightSum, r4(worst), `<= ${G.weightSum}`),
   ];
-  for (const part of ['head', 'trunk', 'arms', 'legs']) checks.push(check(`the ${part}'s share of its points`, inRange(share[part], G.shares[part]), share[part], G.shares[part].join('..')));
-  const numbers = { from: rig.from, forward: rig.forward, height: rig.height, width: rig.width, depth: rig.depth, hips: r3(B.hips[1]), shoulders: r3(Math.abs(B.upperArmL[0] - B.upperArmR[0])), share, vertices: n };
+  // (legs under a skirt: put by her proportions, their share of the cone of cloth not checked; their knees between hips and feet)
+  for (const part of ['head', 'trunk', 'arms', 'legs']) if (!(part === 'legs' && rig.legs === 'skirt')) checks.push(check(`the ${part}'s share of its points`, inRange(share[part], G.shares[part]), share[part], G.shares[part].join('..')));
+  if (rig.legs === 'skirt') checks.push(check('its legs by her proportions under the skirt (knees between the hips and the feet)', knees > feet && knees < hips, r3(knees), `${r3(feet)}..${r3(hips)}`));
+  const numbers = { ...(rig.legs ? { legs: rig.legs, seenAnkles: rig.seenAnkles } : {}), from: rig.from, forward: rig.forward, height: rig.height, width: rig.width, depth: rig.depth, hips: r3(B.hips[1]), shoulders: r3(Math.abs(B.upperArmL[0] - B.upperArmR[0])), share, vertices: n };
   return { rigged: { rig, P, main, share }, step: stepOf('rig', 'Rigged', numbers, checks) };
 }
 

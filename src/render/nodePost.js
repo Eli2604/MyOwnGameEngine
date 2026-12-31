@@ -1,4 +1,4 @@
-import { RenderPipeline, Vector3, UnsignedByteType } from 'three/webgpu';
+import { RenderPipeline, Vector2, Vector3, UnsignedByteType } from 'three/webgpu';
 import { pass, renderOutput, uniform, uint, uvec3, select, floatBitsToUint, uv, vec2, vec3, vec4, float, luminance, mix, clamp, smoothstep, max, min, length, mrt, output, velocity, normalView, metalness, roughness, diffuseColor, directionToColor, colorToDirection, sample, screenUV, getViewPosition, cameraProjectionMatrixInverse, normalize, dot, convertToTexture } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
@@ -13,6 +13,9 @@ import { soConfig } from './specularOcclusion.js';
 import { fogUniforms, setFogUniforms, fogMarchNode, soNode } from './tslFog.js';
 // (WP-SKIN8: the skin's separable SSS on this path, its own module: render/tslSkinSSS.js)
 import { SSS_OUTPUT, sssTaps, withSkinOutput, skinSSSNode } from './tslSkinSSS.js';
+// (WP-PORTRAIT: the depth of field, off unless the link asks: render/tslDof.js, render/depthOfField.js)
+import { dofUniforms, setDofUniforms, thinLensDof } from './tslDof.js';
+import { parseDofParams, dofSettings, DOF_RULES } from './depthOfField.js';
 
 /**
  * The frame's post-processing on the WebGPU path (FEAT-332, AAA roadmap A15 stage 1): render/post.js's chain on three's
@@ -31,6 +34,8 @@ import { SSS_OUTPUT, sssTaps, withSkinOutput, skinSSSNode } from './tslSkinSSS.j
  *   vfog      (AAA-24, WP-FOG) the volumetric fog, a march a pixel (render/tslFog.js fogMarchNode: WebGL's medium, phase
  *             and lamps, no shadow map yet), before the TAA (its jitter resolved by it); medium and up, Graphics ›
  *             Volumetric fog
+ *   dof       (WP-PORTRAIT) the thin lens's depth of field through three's DepthOfFieldNode (render/tslDof.js), before the TAA;
+ *             off unless the link asks (&dof=1, &fstop=, &focus=: render/depthOfField.js parseDofParams) and the tier has it
  *   taa       three's TRAANode (FEAT-339): the jitter on the camera (its view offset), the history by the velocity and the
  *             depth, the neighbourhood's clip; where the tier has TAA (render/quality.js taa.on; not upscaled on this path:
  *             gpuPath.json postLeft)
@@ -70,7 +75,7 @@ export function passPlan(o) {
   if (o.sss) names.push(SSS_OUTPUT);
   // (?gpuPost=show:albedo or show:rm: each material's albedo, or its roughness and metalness, as one more output)
   if (o.dbg) names.push('dbg');
-  const samples = o.taa || o.ssr || o.so || o.vfog || o.sss ? 0 : null;
+  const samples = o.taa || o.ssr || o.so || o.vfog || o.sss || o.dof ? 0 : null;
   return { names, samples, key: `${names.join(',')}|${samples}` };
 }
 
@@ -218,6 +223,10 @@ export class NodePost {
     this.vfogOn = false;
     this.soStrength = uniform(0);
     this.debug = postDebug(globalThis.location?.search ?? '');
+    this.dofLens = parseDofParams(globalThis.location?.search ?? '');
+    if (this.dofLens.on == null) this.dofLens.on = !!DOF_RULES.pages.game;
+    this.dofU = dofUniforms();
+    this.dofTier = null;
     this.configure({ bloom: true, aa: 'smaa', grade: true, firefly: 2 });
   }
 
@@ -233,11 +242,12 @@ export class NodePost {
     this.vfogOn = V.on;
     const so = soConfig(p.specOcc, { ao: taa && !D.off.has('so') });
     this.soStrength.value = so.strength;
-    const o = { bloom: !!p.bloom && !D.off.has('bloom'), aa: !taa && (p.aa === 'smaa' || p.aa === 'fxaa') ? 'fxaa' : 'none', grade: p.grade !== false && !D.off.has('grade'), firefly: (p.firefly ?? 2) > 0 && !D.off.has('firefly'), taa, dbg: D.show === 'albedo' || D.show === 'rm' ? D.show : undefined, ssr: ssrOn ? { maxDist: p.ssr.maxDist, maxRough: p.ssr.maxRough ?? SSR_RULES.tiers.high.maxRough } : null, vfog: V.on ? { steps: V.steps, lights: V.lights, far: V.far } : null, so: so.on, sss: sssTaps(p) };
+    const o = { bloom: !!p.bloom && !D.off.has('bloom'), aa: !taa && (p.aa === 'smaa' || p.aa === 'fxaa') ? 'fxaa' : 'none', grade: p.grade !== false && !D.off.has('grade'), firefly: (p.firefly ?? 2) > 0 && !D.off.has('firefly'), taa, dbg: D.show === 'albedo' || D.show === 'rm' ? D.show : undefined, ssr: ssrOn ? { maxDist: p.ssr.maxDist, maxRough: p.ssr.maxRough ?? SSR_RULES.tiers.high.maxRough } : null, vfog: V.on ? { steps: V.steps, lights: V.lights, far: V.far } : null, so: so.on, sss: sssTaps(p), dof: !!this.dofLens?.on && !!p.dof?.on };
     const key = JSON.stringify(o);
     if (key === this.key) return;
     this.key = key;
     this.options = o;
+    this.dofTier = p.dof ?? null;
     this.grade.enabled = o.grade;
     this.pipeline.outputNode = this.graph(o);
     this.pipeline.needsUpdate = true;
@@ -334,6 +344,8 @@ export class NodePost {
       this.fogNode = fogMarchNode(base, S.getTextureNode('depth'), this.fogU, { steps: o.vfog.steps, lights: o.vfog.lights });
       base = this.fogNode;
     }
+    // WP-PORTRAIT: the depth of field, in the HDR before the TAA (render/tslDof.js; its settings each frame: render())
+    if (o.dof) base = thinLensDof(base, S, this.dofU);
     // (the TAA's input made safe too: its history feeds itself, so one NaN or Inf pixel stays and spreads, frame on frame;
     // the guard after it is too late for the history: WP-GPUWORLD3; WP-SSRNAN: by the bits, a NaN 0 whatever the compiler
     // makes of min and max, and the resolve that becomes the history made finite too: finiteTraa)
@@ -411,6 +423,14 @@ export class NodePost {
   }
 
   render() {
+    // (WP-PORTRAIT: the lens's blur by this frame's camera and size; the middle of the picture or &focus=<m>)
+    if (this.options?.dof) {
+      const sz = this.renderer.getDrawingBufferSize?.((this._dofSize ??= new Vector2())) ?? null;
+      const L = this.dofLens;
+      const s = dofSettings({ lens: L, camera: this.camera, widthPx: sz?.x ?? 1920, tier: this.dofTier, focus: L.focus === 'auto' ? null : L.focus });
+      // (the blur under a pixel this frame: no blur, the node kept)
+      setDofUniforms(this.dofU, s.on ? s : { focus: 1, cocScale: 0, maxCoc: 1 }, this.camera);
+    }
     this.pipeline.render();
   }
 
