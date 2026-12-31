@@ -137,6 +137,93 @@ test('records: a furniture piece as bodies, the living room\'s furniture with it
   assert.ok(room.prims.length > 0 && room.ignite);
 });
 
+/* ---- stage 4b (WP-MODELFILES4B): the other placements of records, their modules' tables moved to data and engine code ---- */
+
+const RECORDS_4B = ['agentGroup', 'formation', 'squad', 'enemy', 'animal', 'dog', 'seaLife', 'cavalry', 'helicopter', 'suv', 'camera', 'light', 'portrait', 'imported', 'scannedProp', 'statue', 'groundProp'];
+const rng = (seed = 1) => { let s = seed * 7919 + 17; return () => ((s = (s * 1664525 + 1013904223) >>> 0), s / 4294967296); };
+const built4b = (m, given = {}, h = 0.1) => MODELS[m].build(resolveParams(MODELS[m], given), { h, rng: rng(given.seed) });
+
+test('stage 4b: 17 placements of records are model files, no code of their own; the trees\' palette stays code', () => {
+  for (const m of RECORDS_4B) {
+    assert.equal(MODEL_DEFS[m]?.shape?.kind, 'records', `${m}: its model file, shape records`);
+    assert.ok(!existsSync(new URL(`src/models/${m}.js`, ROOT)), `${m}: no src/models/${m}.js`);
+    assert.equal(MODELS[m].label, MODEL_DEFS[m].label);
+    assert.ok(MODELS[m].fromFile);
+  }
+  assert.ok(existsSync(new URL('src/models/treeObjects.js', ROOT)), 'treeObjects: the trees\' palette (the user\'s decision)');
+  // (the tables other code reads: data and engine modules, src/files/creatures.js, ai/squadMen.js …)
+  assert.ok(MODELS.animal.params.species.options.includes('horse') && MODELS.animal.params.coat.options.includes('auto'));
+  assert.ok(MODELS.dog.params.breed.options.includes('wolf'));
+  assert.ok(MODELS.squad.params.archetype.options.includes('knight'));
+  assert.ok(MODELS.camera.params.lens.options.length && MODELS.camera.inert && MODELS.camera.paramGroups.includes('Lens'));
+  assert.deepEqual(MODELS.light.params.kind.options, ['omni', 'directional']);
+  // (a parameter set laid where it was: the squad's weapons per role before its men, the patrol after its name)
+  const keys = Object.keys(MODELS.squad.params);
+  assert.ok(keys.indexOf('wpn_leader') > keys.indexOf('windowEntry') && keys.indexOf('wpn_leader') < keys.indexOf('men'));
+  assert.ok(keys.indexOf('patrolPath') > keys.indexOf('name'));
+  assert.equal(MODELS.suv.params.length.value, 4.93, 'the SUV\'s length its rig file\'s (tuningValue)');
+});
+
+test('stage 4b: a camera made at eye height, a light\'s beam, a helicopter\'s heading, the sea\'s counts', () => {
+  assert.deepEqual(MODELS.camera.create({ x: 1, y: 2 }), { x: 1, y: 3.6, keys: [] });
+  assert.deepEqual(built4b('camera').prims, []);
+  const L = built4b('light', { kind: 'directional', pan: 90, tilt: 0 }).light;
+  assert.equal(L.kind, 'directional');
+  assert.ok(Math.abs(L.dir[0] - 1) < 1e-9 && Math.abs(L.dir[2]) < 1e-9);
+  const H = built4b('helicopter', { fromX: -100, fromZ: 0, armament: 'none' }).helis[0];
+  assert.ok(Math.abs(H.yaw - Math.PI / 2) < 1e-9 && !('armament' in H));
+  const S = built4b('seaLife', { kind: 'harbour', sharks: 2 }).seaLife[0];
+  assert.equal(S.sharks, 2);
+  assert.equal(S.coral, 0);
+});
+
+test('stage 4b: animals by their seed, a horse tied to its post, an eyrie; a dog\'s leash post', () => {
+  const A = built4b('animal', { species: 'deer', count: 4 });
+  assert.equal(A.animals.length, 4);
+  assert.ok(A.animals[0].male && A.animals.every((a) => a.species === 'deer'));
+  assert.deepEqual(built4b('animal', { species: 'deer', count: 4 }), A, 'the same by its seed');
+  const T = built4b('animal', { species: 'horse', kit: 'saddle bridle reins', lead: 'post' });
+  assert.ok(T.animals[0].tieAt && T.animals[0].tack && T.prims.length === 1);
+  assert.equal(built4b('animal', { species: 'eagle', nest: true }).prims.length, 11);
+  const D = built4b('dog', { kit: 'collar leash', lead: 'post' });
+  assert.ok(D.dogs[0].tieAt && D.prims[0].anchored);
+});
+
+test('stage 4b: a squad\'s men, guards by the rng, a formation of horse archers, cavalry, a sitter, a group', () => {
+  const Q = built4b('squad', { size: 6, mission: 'ambush' }).enemies;
+  assert.equal(Q.length, 6);
+  assert.ok(Q.every((e) => e.ambush && !e.threat));
+  const E = built4b('enemy', { count: 5, key: true }).enemies;
+  assert.equal(E.length, 5);
+  assert.equal(E[0].key, 'dungeon');
+  assert.ok(!('key' in E[1]));
+  const F = built4b('formation', { kind: 'cantabrian', count: 6 });
+  assert.equal(F.enemies.length, 6);
+  assert.equal(F.animals.length, 6);
+  assert.ok(F.enemies.every((e, k) => e.rides === F.animals[k].mountId));
+  const C = built4b('cavalry', { kind: 'elephants', count: 2, archers: 2 });
+  assert.deepEqual(C.enemies.map((e) => e.name), ['The king', 'Archer 1.1', 'Archer 1.2', 'Archer 2.1', 'Archer 2.2']);
+  const P = built4b('portrait', { jewellery: 'necklace, ring', bruises: 'head armL' }).enemies[0];
+  assert.deepEqual(P.looks.jewellery, ['necklace', 'ring']);
+  assert.deepEqual(P.looks.bruises.map((b) => b.zone), ['head', 'armL']);
+  assert.equal(P.actor.act, 'pose');
+  assert.deepEqual(MODELS.agentGroup.children({ def: null }), undefined);
+});
+
+test('stage 4b: the things laid from their objects: a statue\'s solid, a scanned prop\'s outline, the SUV\'s body, a missing import', () => {
+  const St = built4b('statue');
+  assert.ok(St.prims.length > 0 && St.prims.every((q) => q.hidden && q.material === 'sandstone') && St.prims.some((q) => q.anchored));
+  assert.equal(St.props[0].polyhaven, 'gothic_statue');
+  const Sc = built4b('scannedProp', { asset: 'drum' });
+  assert.equal(Sc.prims[0].material, 'steel');
+  assert.ok(Sc.prims[0].density > 0 && Sc.prims[0].density <= 1);
+  const U = built4b('suv');
+  assert.ok(U.prims.length && U.prims.every((q) => q.anchored) && U.suvParts.some((q) => q.id === 'engine'));
+  const I = built4b('imported', { id: 'no-such-object', name: 'Lost' });
+  assert.ok(I.missing && I.prims.length === 8, 'the missing-model sign');
+  assert.equal(built4b('groundProp', { what: 'ball' }).groundProps[0].kind, 'ball');
+});
+
 /* ---- stage 5 (WP-MODELFILES5): the small props and four places that laid their shapes in code ---- */
 
 // (what each deleted builder made at its defaults, at 0.1 m, with an rng seeded 1 as the voxelizer's: its prims' count, its keys,

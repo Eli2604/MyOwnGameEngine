@@ -1,5 +1,5 @@
 /**
- * The film camera's figure (models/camera.js) as the editor draws it (editor/cinemaPanel.js): its body, its lens
+ * The film camera's figure (library/models/camera.json) as the editor draws it (editor/cinemaPanel.js): its body, its lens
  * (along +z) and its film magazine's two reels, so it reads as a film camera from any side; also the library's
  * object of it (objects/bakedModels.js). m(geometry) → a mesh of the caller's material.
  * → [body, lens, reel, reel].

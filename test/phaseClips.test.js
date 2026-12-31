@@ -5,7 +5,7 @@ const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
 const { buildAnimal, poseAnimal } = await import('../src/render/animals.js');
 const { buildDog, poseDog } = await import('../src/render/dogs.js');
-const { SPECIES } = await import('../src/models/animal.js');
+const { SPECIES } = await import('../src/files/creatures.js');
 const BC = await import('../src/rig/beastClips.js');
 
 // FEAT-208 (PLAN3 HM): a cyclic clip by keys (a gait) plays by the stride's phase, not the world's time, so its feet

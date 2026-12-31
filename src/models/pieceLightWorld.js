@@ -5,7 +5,7 @@
  * state (night, hour, season, sunUp).
  *
  *   pieceLightsFromEntry(E, mesh?, o?)      a library/building entry's light pieces as world
- *                                           lights (models/light.js shape: { kind, colour, intensity,
+ *                                           lights (library/models/light.json shape: { kind, colour, intensity,
  *                                           range, cone, when, p, dir, name, piece })
  *   carLampWhen(c, kind, objId?)            a car's lamp schedule (kind 'head' | 'tail'): from the
  *                                           matching piece of its object file, else 'night'

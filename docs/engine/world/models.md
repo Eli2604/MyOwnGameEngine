@@ -173,8 +173,12 @@ tavern's gables and shingles, made the voxelizer's `custom` prim by models/shape
 its **behaviour hooks as data**. A parameter may take its value and range from a rig file's tuning key (`tuning: [rig,
 key]`: the fairground's run times) or its options from a named list (`optionsFrom: 'nations'`: the frigate's flag; `formations`, `furniturePieces`: models/recordModel.js); a
 file's `paramSets` (`['patrol']`: the drawn path and area every patrolling man has, ai/patrol.js PATROL_PARAMS) are
-appended to its own parameters, and a file may be `hidden` from the palette (the flowers, the ground cover: the vegetation
-places them).
+appended to its own parameters, or laid where a `{ "paramSet": name }` entry stands among them (the squad's weapons per role
+before its men, `squadWeapons`), and a file may be `hidden` from the palette (the flowers, the ground cover: the vegetation
+places them). A parameter's `tuningValue: [rig, key]` takes only its default from a rig file's tuning (the SUV's length,
+width, height and tank). A model of records may also be `inert` (nothing simulated: the camera, the light), group its
+parameters (`paramGroups`), make its placement's first parameters (`create: { let, value }`: a camera put at eye height)
+and list the scene objects it stands for (`children`: a group's members, by a maker). Since WP-MODELFILES4B.
 `src/files/modelFiles.js` reads them before anything that imports it runs (top-level await, the pattern of
 files/simFiles.js); `src/models/fileModel.js` (`fileModel(name)`) makes each a model, one generic loader for all; the
 registry (models/index.js) names them by one line each. The hooks:
@@ -190,7 +194,7 @@ registry (models/index.js) names them by one line each. The hooks:
 | `doors [{ door, open }]` | the prims of a door shut or open by a condition | the castle's portcullis and gates; the castle court's drawbridge (its deck and its raised leaf) |
 | `set [{ in, where, index, first, keepIf, fields, remove, last, when, unless }]` | what the baked file built changed in place: `in` a path (`heaters[]` each item, `fountains[].spouts[]`, `settle` an object), `where` items by their fields (equal, `{ not }`, `{ truthy }`), `keepIf` a matched item dropped when false, `fields` set (`gasPipe.power` into a copy of that object), `remove` fields deleted, `last` moved to the end; an item's own fields are `$its_<field>`, its index `$i` | the hallway's burst, way out and extinguisher; the castle court's spouts and drawing; the dusty altar's dust; the spaceship's fire and her voxels shown at another size; the guard post's gate; the waystone's portal and start |
 | `drop [{ key, when, unless, delete }]` | a list emptied (or the key deleted) when it holds | the colossus's torch put out; the hallway's sprinklers; the spaceship's cargo |
-| `emit [{ into, when, unless, repeat, let, carry, item \| items \| value, append }]` | a list made from the placement (the first emit into a key empties it, unless `append`: added to what the file built, the smithy's charcoal to its prims) or a key set (`value`); `repeat` `{ as, count }`, `{ as, over }` (a tuple: `as` names) or `{ as, from, step, while }` (a counter, or a sum by `step`), nested in turn; `carry` `{ init, next }` names carried from one repeat to the next, `next` worked out after its items (a pile of books' height so far, the pile it is on: WP-MODELFILES5) | the fairground's balloons, jellies, bed, balls, sandbags and man; the frigate's prop and boat; the ship section's burst, sprinklers, stores and ladder; the carrier below deck's sprinklers; every water work's spouts, jets, gates, ponds, mills, weirs, locks, cisterns; every model of records' agents, zones, props, stirrers, webs, flights, cups and furniture (WP-MODELFILES4); every model of shapes' prims, seats, heaters, alarms, lamps, generators (WP-MODELFILES5) |
+| `emit [{ into, when, unless, repeat, let, carry, item \| items \| value, append }]` | a list made from the placement (the first emit into a key empties it, unless `append`: added to what the file built, the smithy's charcoal to its prims) or a key set (`value`), or a maker's whole record merged into the build (`assign`: a group's agents, an imported model's prims, the SUV's body; it empties nothing); `repeat` `{ as, count }`, `{ as, over }` (a tuple: `as` names) or `{ as, from, step, while }` (a counter, or a sum by `step`), nested in turn; `carry` `{ init, next }` names carried from one repeat to the next, `next` worked out after its items (a pile of books' height so far, the pile it is on: WP-MODELFILES5) | the fairground's balloons, jellies, bed, balls, sandbags and man; the frigate's prop and boat; the ship section's burst, sprinklers, stores and ladder; the carrier below deck's sprinklers; every water work's spouts, jets, gates, ponds, mills, weirs, locks, cisterns; every model of records' agents, zones, props, stirrers, webs, flights, cups and furniture (WP-MODELFILES4); every model of shapes' prims, seats, heaters, alarms, lamps, generators (WP-MODELFILES5) |
 
 A hook's **value**: a number, a string, an array or an object of values; `"$name"` (the placement's parameter, `h`, a
 `let`, a repeat's name, as it is), `"=…"` (a sum of them: rig/rigLayout.js `layoutExpr`, which has `mod` and `pick`
@@ -218,7 +222,14 @@ splinters, a pile of books), `serial` (a name's next number: the candelabra's ta
 `windowHalf` (a window's opening at a height, sim/windowShape.js); since WP-MODELFILES5B `gymLayout` (the climbing gym's
 plan, sim/climbGymLayout.js, its numbers src/files/rules/climbGymPlan.json) and `parseStops` (a voyage's stops from their
 text); its lists `chairKinds`, `toppings`, `lampWhen`,
-`lampSeasons`, `glassTypes`, `windowFrames`; its rules `chairKinds`, `failure`, `glassTypes`). An
+`lampSeasons`, `glassTypes`, `windowFrames`; its rules `chairKinds`, `failure`, `glassTypes`). Since WP-MODELFILES4B a
+condition `{ "truthy": value }` (any value, not only a parameter, taken as true or false), and the record makers of the
+men, the animals, the group and the things laid from their objects (models/recordModel.js: `squadMen`, `guardKit`,
+`drillTree` … from ai/squadMen.js, guardMen.js, drillMen.js; `seedRng` and `draw` (a seed's Park–Miller generator and its
+next draw, in turn: an animal's herd); `expandGroup`, `groupChildren` (models/groupExpand.js); `importedBuild`
+(models/importedObject.js); `solidBoxes` (a library object's solid as boxes: the statue); `carBuild` (the car model: the
+SUV's body)), with their lists (`species`, `dogBreeds`, `archetypes`, `lenses`, `lightKinds` …) and rules (`seaLife`,
+`scannedProps`, `suvParts`, `animalTack`). An
 **entry's own values** (models/entryModel.js, WP-MODELFILES3): `{ "@filePoint": type, name, field, else }` and
 `{ "@filePoints": type, field }` (its file's layout points, laid by its context: the deck's lookouts and stairs, the
 mill's axle, the brazier's fire), `{ "@ignite": true, else }` (where its fire starts), `{ "@furniture": ctx }` (its
@@ -276,7 +287,14 @@ sim/climbGymLayout.js, the tables it read, GYM_SIZE, GYM_NAME, GYM_WALLS and LEA
 the voyage, the camp site (its pit the wood pile's file, `with`) and the tavern (its roof and gables cut shapes): five
 models of shapes, each the same as its code for its defaults, the placements in public/, each parameter at its min, max
 and a step either side, each option and each pair, at eight voxel sizes (1872 cases, the cut shapes' tests at 2.05
-billion points: all identical). The models still
+billion points: all identical). **Records, stage 4b** (WP-MODELFILES4B, 2026-12-31): the group, the formation,
+the squad, the guards (`enemy`), the animals, the dog, the sea's life, the cavalry, the helicopter, the SUV, the camera,
+the light, the sitter (`portrait`), the imported model, the scanned prop, the statue and the ground prop: 17 model files
+of records, their tables first moved to rules files (species.json, dogBreeds.json, seaLife.json, suvParts.json,
+scannedProps.json, read through src/files/creatures.js and sim/suvPartList.js) and engine modules (ai/squadMen.js,
+guardMen.js, drillMen.js; sim/seaFiles.js, sim/portrait.js; models/groupExpand.js, importedObject.js). Each emits the same
+as its code (4497 cases at two voxel sizes: every record, the parameters in order, create and children; the only
+differences the `about` text added). treeObjects stays code (the trees' palette). The models still
 in code follow in later stages
 ([the 2026-12-30 inventory](../../plans/history/code-to-files.md#inventory-of-srcmodels-2026-12-30-wp-modelfiles)).
 

@@ -108,7 +108,7 @@ export function stepMagicAI(sim, dt) {
   const now = w.time ?? 0;
   for (const m of w.enemies ?? []) {
     // (a film's man casts what the film has him cast: src/spellHall/, the films' directors; a sitter standing for his
-    // portrait, models/portrait.js, casts nothing: the armoury's wizard turned the afternoon to night)
+    // portrait, library/models/portrait.json, casts nothing: the armoury's wizard turned the afternoon to night)
     if (!isMagician(m) || m.down || m.tkHeld || m.thrown || m.aboard != null || m.filmId || m.actor?.act === 'pose') continue;
     m.focus ??= 100;
     // holding a man up: flung away from him after a moment

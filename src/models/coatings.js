@@ -9,7 +9,7 @@
  *  - Only where the brush passed (FEAT-326, WP-COAT2): every part of a coating is built from its dabs alone (the
  *    climb faces from the painted cells of a wall, the leaves in the dabs' discs, the boulders at the dabs), never
  *    from the object's bounds or all its faces.
- *  - The behaviour, read from the entry when the object is built (models/imported.js), or from a scene's copy of
+ *  - The behaviour, read from the entry when the object is built (library/models/imported.json), or from a scene's copy of
  *    any object (its `coatings`, brushed in Edit world: editor/coatBrush.js; the voxelizer's withCoatings):
  *      ivy       climbable: the painted wall patches become climb faces (models/climbRock.js records with
  *                `coating: 'ivy'`; no ivy grown over the face), their holds found by the existing hold interface

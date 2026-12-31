@@ -13,8 +13,8 @@
  *
  * Pure: no DOM, no three.js (test/animalList.test.js).
  */
-import { SPECIES } from '../models/animal.js';
-import { BREEDS } from '../models/dog.js';
+import { SPECIES } from '../files/creatures.js';
+import { BREEDS } from '../files/creatures.js';
 import { MODELS } from '../models/index.js';
 import { GROUP_KINDS } from '../ai/groups.js';
 

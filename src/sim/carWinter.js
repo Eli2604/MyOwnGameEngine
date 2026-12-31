@@ -81,7 +81,7 @@ const hash = (i, k) => {
  * driver on −z): each { o, eu, ev, n } (a corner, its two sides as vectors, its outward normal)
  * and its size (m). The plain car's are its shaped body's glass (sim/carShape.js: a raked
  * windscreen and rear window, side windows leaning in; quad: a pane's four corners), the snow's
- * surfaces its roof, bonnet and boot (line: their height along them); the SUV's models/suv.js
+ * surfaces its roof, bonnet and boot (line: their height along them); the SUV's library/models/suv.json
  * SUV_PARTS cabin.
  */
 export function winterPanels(c) {

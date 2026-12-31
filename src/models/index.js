@@ -1,7 +1,6 @@
 import tree from './tree.js';
 import car from './car.js';
 const house = fileModel('house');
-import enemy from './enemy.js';
 // (models whose definition is a file: public/library/models/<model>.json, models/fileModel.js; FEAT-200 WP-MODELFILES,
 // the entry models' (brazier, deck, furnishedHouse, house, mill, officeBlock, smithy, temple, villageHouse) WP-MODELFILES3)
 import { fileModel, setModelRegistry } from './fileModel.js';
@@ -13,6 +12,10 @@ const { castle, castleCourt, cryptChapel, dustyAltar, fairground, frigate, hallw
 // (WP-MODELFILES4, stage 4: the placements of records, no voxels: agents, zones and drawn things; shape `records`)
 const RECORD_MODELS = Object.fromEntries(['gravityZone', 'timeZone', 'weatherZone', 'windJet', 'windHose', 'waterVortex', 'teaCup', 'flowerBed', 'groundCover', 'spikeStrip', 'looseProps', 'jetFlight', 'spiderWeb', 'monkeys', 'apes', 'giantSpider', 'kraken', 'submarine', 'dragon', 'climber', 'throwPair', 'wallRunner', 'fightPair', 'actor', 'campPatrol', 'furniturePiece', 'livingRoom'].map((m) => [m, fileModel(m)]));
 const { gravityZone, timeZone, weatherZone, windJet, windHose, waterVortex, teaCup, flowerBed, groundCover, spikeStrip, looseProps, jetFlight, spiderWeb, monkeys, apes, giantSpider, kraken, submarine, dragon, climber, throwPair, wallRunner, fightPair, actor, campPatrol, furniturePiece, livingRoom } = RECORD_MODELS;
+// (WP-MODELFILES4B, stage 4b: the other 18 placements of records but the trees' palette: groups, men, creatures, craft, a
+// camera, a light, a sitter, the objects laid from their library objects)
+const RECORD_MODELS_4B = Object.fromEntries(['agentGroup', 'formation', 'squad', 'enemy', 'animal', 'dog', 'seaLife', 'cavalry', 'helicopter', 'suv', 'camera', 'light', 'portrait', 'imported', 'scannedProp', 'statue', 'groundProp'].map((m) => [m, fileModel(m)]));
+const { agentGroup, formation, squad, enemy, animal, dog, seaLife, cavalry, helicopter, suv, camera, light, portrait, imported, scannedProp, statue, groundProp } = RECORD_MODELS_4B;
 // (WP-MODELFILES5, stage 5: the small props and the places that laid their shapes in code; shape `shapes`, its prims what its
 // hooks emit from the placement's numbers; WP-MODELFILES5B, stage 5b: the great hall, the climbing gym, the voyage, the camp
 // site and the tavern, their roofs and gables cut shapes)
@@ -22,48 +25,32 @@ import { carrierDeck, jet, carrier } from './carrier.js';
 import { group, place } from './composite.js';
 import island from './island.js';
 const church = fileModel('church');
-import statue from './statue.js';
 import clothesline from './clothesline.js';
 import { CLOTH_WORKS } from './clothWorks.js';
-import scannedProp from './scannedProp.js';
-import imported from './imported.js';
 const officeBlock = fileModel('officeBlock');
-import squad from './squad.js';
 // (buildings whose files are their source: models/buildingFile.js, FEAT-200 V)
 import building, { fileBuilding } from './buildingFile.js';
 const veranda = fileBuilding('buildings/veranda', 'Veranda (deck, back wall, roof; open at the front)');
 const deck = fileModel('deck');
-import groundProp from './groundProp.js';
 import campIsland from './campIsland.js';
 import droneCamp from './droneCamp.js';
 const mill = fileModel('mill');
 import rope from './rope.js';
 import cable from './cable.js';
 import curve from './curve.js';
-import helicopter from './helicopter.js';
 import terrain from './terrain.js';
 import rowBoat, { motorBoat, sailBoat, canoe } from './rowBoat.js';
 import { blastWall, road } from './militaryBase.js';
 const smithy = fileModel('smithy');
-import camera from './camera.js';
-import light from './light.js';
 const temple = fileModel('temple');
 import climbRock from './climbRock.js';
-import suv from './suv.js';
 const brazier = fileModel('brazier');
 const furnishedHouse = fileModel('furnishedHouse');
-import portrait from './portrait.js';
 const catapult = fileModel('catapult');
 import tank from './tank.js';
 import motorcycle from './motorcycle.js';
 import vegetation from './vegetation.js';
-import dog from './dog.js';
-import animal from './animal.js';
-import cavalry from './cavalry.js';
-import formation from './formation.js';
 // a group of the 👥 Groups library placed in a scene (ai/groups.js): one object, its members in formation
-import agentGroup from './agentGroup.js';
-import seaLife from './seaLife.js';
 import seaRocks from './seaRocks.js';
 import wreckCoast from './wreckCoast.js';
 import treeGrowth from './treeGrowth.js';

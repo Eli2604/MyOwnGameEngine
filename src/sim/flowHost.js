@@ -1,7 +1,7 @@
 /**
  * The graphs that drive the sim's machines (WP-GROUPFLOW3, FEAT-449): a hook the sim reads without importing the
  * graphs' interpreter (sim/ imports only from files/ and itself). ai/groupFlowPresets.js sets it when it loads (the
- * city loads it: world/life/riot.js, life.js; a scene's models load it too: models/agentGroup.js, WP-GROUPFLOW5); with none set, a machine whose rules file says driver 'graph' runs its
+ * city loads it: world/life/riot.js, life.js; a scene's models load it too: library/models/agentGroup.json, WP-GROUPFLOW5); with none set, a machine whose rules file says driver 'graph' runs its
  * code's own.
  *
  *   setFlowHost(H)   H: { run(machine, seed, now) → a graph's run (the preset's, or a group's copy set to drive it),

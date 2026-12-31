@@ -3,7 +3,7 @@
  * scene's model (WP-LIGHTUX, FEAT-452). Pure: no three.js, so the editor, human.html and the tests
  * share it.
  *
- * A light (models/light.js) aims by pan (round, 0 along +z) and tilt (down): its beam's direction in
+ * A light (library/models/light.json) aims by pan (round, 0 along +z) and tilt (down): its beam's direction in
  * its object's frame is dirOf(pan, tilt); the world's is that turned by its object's rotation matrix
  * R (models/composite.js rotationMatrix, row-major). Its cone is degrees across.
  *
@@ -14,12 +14,13 @@
  *   studioLights(STUDIO)      the studio's key and rim (render/stage.js) as light params
  *   lampDir(pan, tilt)        a flood light's or a camera's aim (local; the flood light's model file sums the same, library/models/floodLight.json)
  */
-import LIGHT from './light.js';
+import { modelDef } from '../files/modelFiles.js';
 import RULES from '../files/rules/lightUx.json' with { type: 'json' };
 
 export const LIGHT_UX = RULES;
 const DEG = 180 / Math.PI;
-const P = LIGHT.params;
+// (a light's ranges: its model file's, library/models/light.json; FEAT-200 WP-MODELFILES4B)
+const P = modelDef('light')?.params ?? {};
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -30,7 +31,7 @@ export function lampDir(pan, tilt) {
   return [Math.sin(p) * Math.cos(t), -Math.sin(t), Math.cos(p) * Math.cos(t)];
 }
 
-/** The beam's direction in its object's frame for pan and tilt (degrees), as models/light.js builds it. */
+/** The beam's direction in its object's frame for pan and tilt (degrees), as its model file builds it. */
 export function dirOf(pan = 0, tilt = 0) {
   const a = pan / DEG, t = tilt / DEG;
   return [Math.sin(a) * Math.cos(t), -Math.sin(t), Math.cos(a) * Math.cos(t)];
@@ -107,7 +108,7 @@ const hex = (c) => (typeof c === 'string' ? c : '#' + (c >>> 0).toString(16).pad
 
 /**
  * The studio's lights (render/stage.js STUDIO: the key, the rim; the fill is the sky's hemisphere light,
- * not a light of the model) as light params (models/light.js): directional, their colour and strength,
+ * not a light of the model) as light params (library/models/light.json): directional, their colour and strength,
  * their beam towards the subject (STUDIO's dir points from the subject to the light), the key's shadow.
  * Returns [{ id, label, params, dist }]; studioDir(params) gives the stage's dir back.
  */

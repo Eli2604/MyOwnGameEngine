@@ -5,7 +5,7 @@
  * operator/rig.js ZONES table itself, so edits apply in the simulation too), damage on click, the
  * detachable gear (rifle, helmet, pack as rigid bodies) and re-equipping, hand grenades and
  * flash-bangs with a local blast, an FPS readout. An Object drop-down picks what is on the stage
- * (rig/objects.js RIG_OBJECTS): the soldier; a squad (a fire team in formation, models/squad.js's
+ * (rig/objects.js RIG_OBJECTS): the soldier; a squad (a fire team in formation, library/models/squad.json's
  * roles, playing clips together, a member picked to work on); the dragon (rig/dragon.js: the
  * simulation's dragon, its acts, wing damage and hit zones: ai/dragon.js DRAGON_ZONES itself); a
  * car, a jet or a boat (rig/vehicles.js: their acts and hit parts, models/vehicleZones.js).
@@ -119,7 +119,7 @@ import { notify } from '../ui/dialogs.js';
 import { SKILL, SKILL_INFO } from '../ai/soldier.js';
 import { ROLES, ROLE_KEYS, KIT_FIELDS, PRIMARY as KIT_PRIMARY, SIDEARM, PACK, ARMOUR, RADIO, MEDKIT, BREATHER, fullKit, kitMass, mobility, loadSummary, diveStowage } from '../ai/loadout.js';
 import { diveSummary } from '../ai/dive.js';
-import squadModel from '../models/squad.js';
+import { fileModel } from '../models/fileModel.js';
 import { ensureStageFonts } from '../stageFonts.js';
 import { BODY_MASS, impactsOf } from './objects.js';
 import { rigObjectList, rigPickTarget, objectHasRigItem, RIG_ITEM_PICK, rigItemStandInKind, closeUpRouteOf } from './rigItems.js';
@@ -4516,14 +4516,15 @@ export function mountRig(root, opts = {}) {
   }
   $('vParts')?.addEventListener('click', () => setKind('parts', { rig: vehicleRig.kind === 'rowBoat' ? 'boat' : vehicleRig.kind === 'jetFlight' || vehicleRig.kind === 'pilot' ? 'jet' : vehicleRig.kind ?? 'car' }));
 
-  /* ================= the squad: a fire team in formation (models/squad.js's roles) ================= */
+  /* ================= the squad: a fire team in formation (library/models/squad.json's roles) ================= */
   const ROLE = { CMD: 'commander', MG: 'gunner', R1: 'rifleman', R2: 'rifleman', UAV: 'drone operator' };
   const squadOpts = { unit: 'Alpha', flameTrooper: false, droneOperator: false };
   /** The members as the scene's squad has them (turned to face the camera; the leader in front). */
   function formation() {
+    const squadModel = fileModel('squad');
     const p = Object.fromEntries(Object.entries(squadModel.params).map(([k, s]) => [k, s.value]));
     Object.assign(p, squadOpts, { level: 0 });
-    // (each with his loadout and role, models/squad.js: drawn as he carries it)
+    // (each with his loadout and role, library/models/squad.json: drawn as he carries it)
     return squadModel.build(p).enemies.map((m) => ({ role: m.squad, squadRole: m.squadRole, kit: m.kit, archetype: m.archetype, skills: m.skills, loadout: m.loadout === 'torch' || m.loadout === 'unarmed' || m.loadout === 'mg' || m.loadout === 'shotgun' || m.loadout === 'pistol' ? m.loadout : 'rifle', position: [-m.p[0], 0, -m.p[2]] }));
   }
   /** Soldier: one man at the middle. Squad: the team in formation, playing together. */

@@ -1,7 +1,7 @@
 /**
  * The CC0 Poly Haven scans the world draws, as objects of the project's 📦 Objects library (FEAT-177):
- * the scanned props (models/scannedProp.js: the chair, vase, bench, barrel, jerrycan, table), the gothic
- * statue (models/statue.js) and the brass candleholders (library/models/candelabra.json: three candlesticks, a .glb
+ * the scanned props (library/models/scannedProp.json: the chair, vase, bench, barrel, jerrycan, table), the gothic
+ * statue (library/models/statue.json) and the brass candleholders (library/models/candelabra.json: three candlesticks, a .glb
  * each). Their files are in the repo (decisions D2/D5): public/library/objects/<id>/<file>.glb, each the
  * 1k glTF the game used to fetch from polyhaven.com packed as it is (scripts/vendorScans.mjs).
  * render/assets.js loadPolyHavenModel loads these first (the network only when they are not there).

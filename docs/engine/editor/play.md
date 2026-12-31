@@ -222,7 +222,7 @@ stage, each file read out and its stage (`store`: this browser's 📦 library as
 `entry`, `levels`), with the seconds it has been out (render/fileModels.js `filesPending`). A page's 📦 copy
 (IndexedDB) is waited on at most `STORE_WAIT_MS` (3 s, render/fileModels.js), then the project's file is read, so a
 store that does not answer cannot hold a scene. What a scene will need is asked for **from the start**, not once its
-things are first made: the sea life's figures and looks from the world's sea areas (models/seaLife.js
+things are first made: the sea life's figures and looks from the world's sea areas (public/library/models/seaLife.json
 `seaFilesWanted`: fish, creatures, dolphins, whales), the insects' figure wherever they can come out (flowers, hives,
 dung, animals, trees, dead wood: render/insects.js `insectsWanted`), and the creatures of a placed prop the sim makes
 at its first step (a monkey troop, apes, giant spiders, the kraken: render/monkeys.js, apes.js, giantSpider.js,

@@ -1,4 +1,4 @@
-import { SEA_SPECIES } from '../models/seaLife.js';
+import { SEA_SPECIES } from '../files/creatures.js';
 import { MAT, MATERIALS } from './materials.js';
 import { emitSound } from '../ai/perception.js';
 import { predatorThreat, courageOf, hurtOf, splashNear, loudestAt } from './fear.js';
@@ -12,7 +12,7 @@ import { waterAt } from './cetaceans.js';
 import { floodedAt } from './waterBody.js';
 
 /**
- * Sea life (models/seaLife.js), laid out on the real bed and stepped; drawn by render/seaLife.js.
+ * Sea life (library/models/seaLife.json), laid out on the real bed and stepped; drawn by render/seaLife.js.
  * w.marine: { sharks, schools, fish (the single bigger ones), octopi, jellies, crabs, rays, inks,
  * plants: { kelp, wrack, seagrass, coral }, big (what a round can hit) }.
  *

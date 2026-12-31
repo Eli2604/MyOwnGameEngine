@@ -9,7 +9,7 @@ filmed in one click. Part of the [editor documentation](../editor-and-tools.md).
 
 ## Film cameras
 
-**Edit world › + Add › Cinema › Film camera** puts a camera in the world (`models/camera.js`). It is an
+**Edit world › + Add › Cinema › Film camera** puts a camera in the world (`public/library/models/camera.json`). It is an
 object like the others: saved with the scene, in a place / zone, moved and turned with the gizmo (turn =
 pan, *Tilt X* = tilt down, *Tilt Z* = roll). In Edit world it is drawn as a camera with its lens's
 frustum, its keyframed path and the focus plane; never in Play or in the movie. Its properties, in folders:
@@ -231,7 +231,7 @@ move it in time, into another beat too (`filmScript.js` `moveCue`); a click open
 ## Film looks
 
 A film, a sequence, a clip or a film's beat has a **look** (`cinema/filmLook.js`): params laid over its
-camera's (`models/camera.js`), chosen by name from the dropdowns (the film pane's sequence and beat forms,
+camera's (`public/library/models/camera.json`), chosen by name from the dropdowns (the film pane's sequence and beat forms,
 each clip row of the 🎬 Movie panel; grouped as grades and film stocks, photographic, drawn, technique,
 lens) or written in the scene file (`look: 'Manga'`, `look: { style: 'manga', impact: 1, title: 'Chapter 1' }`).
 The clip's is over the sequence's, the sequence's over the film's; in a film of places a beat's look and a
@@ -425,7 +425,7 @@ With an object selected that moves by a drawn track, its folder in the propertie
 
 ## Files
 
-- Cameras and the movie: `src/models/camera.js`, `src/cinema/` (`lens.js`, `look.js`, `aim.js`, `rig.js`,
+- Cameras and the movie: `public/library/models/camera.json`, `src/cinema/` (`lens.js`, `look.js`, `aim.js`, `rig.js`,
   `path.js`, `keyframes.js`, `followCam.js`, `timeline.js`, `sequence.js`, `cameraGizmo.js`, `director.js`),
   `src/editor/cinemaPanel.js`, `src/render/cinePost.js`.
 - Scripts and films: `src/cinema/filmScript.js`, `worldActions.js`, `vesselActions.js`, `hallReset.js`, `scriptPlayer.js`, `films.js`, `filmDirector.js`,

@@ -3,13 +3,13 @@
 The utility helicopter (flown by its own pilot model with a crew that fights from the doors, or by you),
 the carrier's jets (rockets, damage by part, ejection) and the flight into space up to the orbiting
 spaceship, with its decompression.
-Main files: `models/helicopter.js`, `ai/helicopter.js`, `render/heliMesh.js`, `render/helis.js`,
+Main files: `public/library/models/helicopter.json`, `ai/helicopter.js`, `render/heliMesh.js`, `render/helis.js`,
 `player/heliFlight.js`, `rig/heli.js`, `rig/heliStage.js`, `player/flight.js`, `library/models/jetFlight.json`,
 `models/carrier.js`, `library/models/spaceship.json`, `sim/vacuum.js`, `sim/breach.js`.
 
 ## The helicopter: crew, door guns, fast-rope, and how it comes down
 
-Model `helicopter` (editor group *Vehicles*; `models/helicopter.js`, flown by `ai/helicopter.js`, drawn
+Model `helicopter` (editor group *Vehicles*; `public/library/models/helicopter.json`, flown by `ai/helicopter.js`, drawn
 by `render/heliMesh.js` / `render/helis.js`) is a Black Hawk-sized utility helicopter: main rotor, tail
 rotor on the right of the fin, an open cabin with sliding doors each side, skids, roof engines, a fuel
 tank under the floor, cockpit glass. The object is its landing zone; it comes from an offset (in the

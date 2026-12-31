@@ -735,7 +735,7 @@ with it"*.
 groups of agents as a module in the top bar.
 
 - `👥 Groups: <name> ▾` after the Rig ([editor-and-tools.md › Groups](../../engine/editor/groups.md);
-  [ai/groups.js](../../../src/ai/groups.js), [src/editor/groups/](../../../src/editor/groups), [models/agentGroup.js](../../../src/models/agentGroup.js)):
+  [ai/groups.js](../../../src/ai/groups.js), [src/editor/groups/](../../../src/editor/groups), [models/agentGroup.js](../../../src/models/groupExpand.js) (now models/groupExpand.js and library/models/agentGroup.json)):
   a library of named groups (squads, patrols, crews; flocks, herds, packs; schools, troops) with
   members, formation, behaviour, home area and side; ten presets; a stage that previews the
   behaviour; placed in Edit world as one object that expands into its members; run by Play; named by

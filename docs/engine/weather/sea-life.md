@@ -8,7 +8,7 @@ History: [PLAN3 BY](../../plans/history/plan3-ba-bz.md#phase-by--water-shy-anima
 
 ## Sea life
 
-Files: `src/models/seaLife.js`, `src/sim/seaLife.js`, `src/render/seaLife.js`. A **sea life** object marks an
+Files: `public/library/models/seaLife.json` (`src/files/rules/seaLife.json`), `src/sim/seaLife.js`, `src/render/seaLife.js`. A **sea life** object marks an
 area (its kind: a *reef*, the most and coral; a *coast*; a *harbour*, sparse; a *river* mouth; `open` for open
 water); when the world is built its creatures and plants are **laid out on the real bed**: the water column at
 every metre (the surface, the sea's or the water voxels', the bed under it, rock or sand), each only where the

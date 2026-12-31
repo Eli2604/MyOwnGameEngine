@@ -1,0 +1,870 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "animal",
+ "label": "Animal (cats, squirrels, rabbits, mice, snakes, birds; deer, boar, fox, horses, cattle, sheep, goats)",
+ "about": "Wild and not so wild animals: creatures, not voxels (their species: src/files/rules/species.json, src/files/creatures.js). sim/animals.js gives them their senses, their fears and their days (wandering, grazing, resting; fleeing a man, up a tree, to cover, into the nest; a big cat set to hunt stalks from downwind; a viper strikes; a flock lifts off and wheels round); render/animals.js and render/beasts.js draw them in fur, scales and feathers; sim/herds.js the hoofed and the fox. count: how many, scattered round where it stands (the first where it stands), each its own coat, size, heading and hunger by its seed; a herd's males (auto: its first), a horse's tack (FEAT-461, FEAT-465: tied to a post placed in front of it, src/files/rules/animalTack.json post.horse), a bird aloft, perched or moulting, an eagle's eyrie, a carcass.",
+ "shape": {
+  "kind": "records",
+  "note": "No voxels: what it makes is what its hooks emit (WP-MODELFILES4B)."
+ },
+ "params": {
+  "species": {
+   "value": "cat",
+   "optionsFrom": "species",
+   "label": "Species"
+  },
+  "coat": {
+   "value": "auto",
+   "optionsFrom": "animalCoats",
+   "label": "Coat (a cat’s: tabby, black, ginger, white; a squirrel’s: red, grey; a mouse’s; an adder’s)"
+  },
+  "count": {
+   "value": 1,
+   "min": 1,
+   "max": 24,
+   "step": 1,
+   "label": "How many (a flock of birds: up to 24)"
+  },
+  "range": {
+   "value": 12,
+   "min": 2,
+   "max": 60,
+   "step": 1,
+   "label": "Range (m: the radius they wander in)"
+  },
+  "size": {
+   "value": 1,
+   "min": 0.7,
+   "max": 1.3,
+   "step": 0.05,
+   "label": "Size (× the species’)"
+  },
+  "hunts": {
+   "value": false,
+   "label": "Hunts (tiger, leopard, lion: stalks a man from downwind and takes him)"
+  },
+  "hunger": {
+   "value": 0.5,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "Hunger (a hunter: the hungrier, the bolder; fire, a shot, a shout drive it off the less)"
+  },
+  "aloft": {
+   "value": "auto",
+   "options": [
+    "auto",
+    "yes",
+    "no"
+   ],
+   "label": "Aloft (birds: in the air from the start; auto: a buzzard soars)"
+  },
+  "males": {
+   "value": "auto",
+   "options": [
+    "auto",
+    "none",
+    "all"
+   ],
+   "label": "Males (a herd’s: auto its first a stag with antlers, a ram with horns, a tusker)"
+  },
+  "tack": {
+   "value": false,
+   "label": "Saddled (a horse: saddle and bridle; E by it to ride)"
+  },
+  "kit": {
+   "value": "",
+   "label": "Tack (a horse: saddle, bridle, reins, saddlebags, barding or caparison; empty: by Saddled; FEAT-461, FEAT-465)",
+   "group": "Tack"
+  },
+  "lead": {
+   "value": "auto",
+   "options": [
+    "auto",
+    "post",
+    "loose"
+   ],
+   "label": "Its reins (auto: in its rider’s hands; led on foot, in its handler’s hand; else on its neck; post: tied to a post in front of it)",
+   "group": "Tack"
+  },
+  "perched": {
+   "value": false,
+   "label": "Perched (a bird: stays on what it is set on, a rock, a post, a stump, preening and looking round, until something frightens it)"
+  },
+  "nest": {
+   "value": false,
+   "label": "Nest (an eagle: its eyrie of sticks where it is set)"
+  },
+  "dead": {
+   "value": false,
+   "label": "Dead (a carcass on its side: the flies come to it, sim/insects.js)"
+  },
+  "moult": {
+   "value": "auto",
+   "options": [
+    "auto",
+    "none",
+    "early",
+    "mid",
+    "late"
+   ],
+   "label": "Moult (birds: auto by the season and each bird’s own; or set: its gaps in the wings, the tail and the body, sim/featherMoult.js)"
+  },
+  "seed": {
+   "value": 1,
+   "min": 1,
+   "max": 99,
+   "step": 1,
+   "label": "Seed (where they start)"
+  },
+  "body": {
+   "value": "",
+   "label": "Body: a rigged 📦 object (its id; a camel made from a photo), moving as the species does (empty: the species’ own)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "sp": {
+    "@if": {
+     "truthy": {
+      "@make": "speciesOf",
+      "args": [
+       "$species"
+      ]
+     }
+    },
+    "then": "$species",
+    "else": "cat"
+   },
+   "S": {
+    "@make": "speciesOf",
+    "args": [
+     "$sp"
+    ]
+   },
+   "S_kind": "$S.kind",
+   "S_kg": "$S.kg",
+   "S_coats": "$S.coats",
+   "S_herdR": "$S.herdR",
+   "S_maleShare": "$S.maleShare",
+   "bird": {
+    "@if": {
+     "param": "S_kind",
+     "is": "bird"
+    },
+    "then": true,
+    "else": false
+   },
+   "R": {
+    "@make": "seedRng",
+    "args": [
+     {
+      "@or": [
+       "$seed"
+      ],
+      "else": 1
+     }
+    ]
+   },
+   "c0": {
+    "@or": [
+     "$count"
+    ],
+    "else": 1
+   },
+   "n": "=max(1, round($c0))",
+   "range0": {
+    "@or": [
+     "$range"
+    ],
+    "else": 12
+   },
+   "size0": {
+    "@or": [
+     "$size"
+    ],
+    "else": 1
+   },
+   "hu0": {
+    "@or": [
+     "$hunger"
+    ],
+    "else": 0.5
+   },
+   "al0": {
+    "@or": [
+     "$aloft"
+    ],
+    "else": "auto"
+   },
+   "ml0": {
+    "@or": [
+     "$males"
+    ],
+    "else": "auto"
+   },
+   "lim": {
+    "@if": "bird",
+    "then": "=1 + $n * 0.25",
+    "else": {
+     "@if": "S_herdR",
+     "then": "=$S_herdR * (0.6 + 0.08 * $n)",
+     "else": "=1 / 0"
+    }
+   },
+   "nc": {
+    "@make": "count",
+    "args": [
+     "$S_coats"
+    ]
+   },
+   "cg": {
+    "@if": {
+     "all": [
+      "coat",
+      {
+       "not": {
+        "param": "coat",
+        "is": "auto"
+       }
+      },
+      {
+       "truthy": {
+        "@make": "includes",
+        "args": [
+         "$S_coats",
+         "$coat"
+        ]
+       }
+      }
+     ]
+    },
+    "then": true,
+    "else": false
+   },
+   "g": {
+    "@if": {
+     "truthy": {
+      "@make": "isObject",
+      "args": [
+       "$gear"
+      ]
+     }
+    },
+    "then": "$gear",
+    "else": {
+     "@make": "tackParam",
+     "args": [
+      "$kit",
+      "$lead"
+     ]
+    }
+   },
+   "g_lead": "$g.lead",
+   "g_tack": "$g.tack",
+   "gearOn": {
+    "@if": {
+     "all": [
+      "g",
+      {
+       "truthy": {
+        "@make": "includes",
+        "args": [
+         {
+          "@rule": "animalTack.kinds.horse.species"
+         },
+         "$sp"
+        ]
+       }
+      }
+     ]
+    },
+    "then": true,
+    "else": false
+   },
+   "pre": {
+    "@if": {
+     "all": [
+      {
+       "truthy": "$S.rideable"
+      },
+      "tack"
+     ]
+    },
+    "then": true,
+    "else": null
+   },
+   "nestOn": {
+    "@if": {
+     "all": [
+      "nest",
+      {
+       "truthy": "$S.hunter"
+      }
+     ]
+    },
+    "then": true,
+    "else": false
+   },
+   "y0": {
+    "@if": "nestOn",
+    "then": 0.35,
+    "else": 0
+   },
+   "isPost": {
+    "@if": {
+     "all": [
+      "gearOn",
+      {
+       "param": "g_lead",
+       "is": "post"
+      },
+      {
+       "truthy": {
+        "@make": "includes",
+        "args": [
+         "$g_tack",
+         "reins"
+        ]
+       }
+      }
+     ]
+    },
+    "then": true,
+    "else": false
+   },
+   "PH": {
+    "@rule": "animalTack.post.horse"
+   },
+   "PH_at0": "$PH.at.0",
+   "PH_at1": "$PH.at.1",
+   "PH_at2": "$PH.at.2",
+   "PH_h": "$PH.h",
+   "PH_ring": "$PH.ring",
+   "moults": {
+    "none": -1,
+    "early": 0.25,
+    "mid": 0.5,
+    "late": 0.75
+   }
+  },
+  "emit": [
+   {
+    "into": "animals",
+    "repeat": {
+     "as": "k",
+     "count": "$n"
+    },
+    "let": {
+     "ra": {
+      "@make": "draw",
+      "args": [
+       "$R"
+      ]
+     },
+     "rr": {
+      "@if": {
+       "test": "$k",
+       "above": 0
+      },
+      "then": {
+       "@make": "draw",
+       "args": [
+        "$R"
+       ]
+      },
+      "else": 0
+     },
+     "cd": {
+      "@if": {
+       "all": [
+        {
+         "test": "$k",
+         "above": 0
+        },
+        {
+         "not": "cg"
+        }
+       ]
+      },
+      "then": {
+       "@make": "draw",
+       "args": [
+        "$R"
+       ]
+      },
+      "else": 0
+     },
+     "sz": {
+      "@make": "draw",
+      "args": [
+       "$R"
+      ]
+     },
+     "yw": {
+      "@make": "draw",
+      "args": [
+       "$R"
+      ]
+     },
+     "hg": {
+      "@make": "draw",
+      "args": [
+       "$R"
+      ]
+     },
+     "sd": {
+      "@make": "draw",
+      "args": [
+       "$R"
+      ]
+     },
+     "aloftOn": {
+      "@if": {
+       "all": [
+        "bird",
+        {
+         "any": [
+          {
+           "param": "aloft",
+           "is": "yes"
+          },
+          {
+           "all": [
+            {
+             "param": "al0",
+             "is": "auto"
+            },
+            {
+             "truthy": "$S.soars"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      "then": true,
+      "else": false
+     },
+     "ldOn": {
+      "@if": {
+       "all": [
+        {
+         "not": "aloftOn"
+        },
+        {
+         "truthy": "$S.soars"
+        },
+        {
+         "param": "aloft",
+         "is": "no"
+        }
+       ]
+      },
+      "then": true,
+      "else": false
+     },
+     "ld": {
+      "@if": "ldOn",
+      "then": {
+       "@make": "draw",
+       "args": [
+        "$R"
+       ]
+      },
+      "else": 0
+     },
+     "ang": "=$ra * pi * 2",
+     "r": {
+      "@if": {
+       "test": "$k",
+       "above": 0
+      },
+      "then": "=(0.3 + 0.7 * $rr) * min($range0 * 0.35, $lim)",
+      "else": 0
+     },
+     "coatK": {
+      "@if": "cg",
+      "then": "$coat",
+      "else": {
+       "@if": {
+        "test": "$k",
+        "above": 0
+       },
+       "then": {
+        "@key": "=floor($cd * $nc)",
+        "from": "$S_coats"
+       },
+       "else": "$S_coats.0"
+      }
+     },
+     "sizeK": "=$size0 * (0.92 + 0.16 * $sz)",
+     "mOn": {
+      "@if": {
+       "all": [
+        {
+         "truthy": "$S.male"
+        },
+        {
+         "any": [
+          {
+           "param": "males",
+           "is": "all"
+          },
+          {
+           "all": [
+            {
+             "param": "ml0",
+             "is": "auto"
+            },
+            {
+             "any": [
+              {
+               "test": "$k",
+               "atMost": 0
+              },
+              {
+               "all": [
+                {
+                 "test": "$S_maleShare",
+                 "above": 0
+                },
+                {
+                 "test": "=mod($k, max(1, round(1 / $S_maleShare)))",
+                 "atMost": 0
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      "then": true,
+      "else": false
+     },
+     "tackOn": {
+      "@if": "gearOn",
+      "then": {
+       "@if": {
+        "truthy": "$S.rideable"
+       },
+       "then": {
+        "@if": {
+         "truthy": {
+          "@make": "rides",
+          "args": [
+           {
+            "species": "$sp",
+            "gear": "$g",
+            "tack": "$pre"
+           }
+          ]
+         }
+        },
+        "then": true,
+        "else": false
+       },
+       "else": false
+      },
+      "else": {
+       "@if": "pre",
+       "then": true,
+       "else": false
+      }
+     }
+    },
+    "item": {
+     "@merge": [
+      {
+       "p": [
+        "=cos($ang) * $r",
+        "$y0",
+        "=sin($ang) * $r"
+       ],
+       "home": [
+        0,
+        "$y0",
+        0
+       ],
+       "yaw": "=$yw * pi * 2",
+       "species": "$sp",
+       "coat": "$coatK",
+       "size": "$sizeK",
+       "range": "$range0",
+       "hunts": {
+        "@if": {
+         "all": [
+          "hunts",
+          {
+           "param": "S_kind",
+           "is": "feline"
+          },
+          {
+           "not": {
+            "param": "sp",
+            "is": "cat"
+           }
+          }
+         ]
+        },
+        "then": true,
+        "else": false
+       },
+       "hunger": "=$hu0 * (0.9 + 0.2 * $hg)",
+       "health": "=round(10 + $S_kg * 1.5)",
+       "kg": "=$S_kg * pow($sizeK, 3)",
+       "seed": "$sd"
+      },
+      {
+       "@if": {
+        "all": [
+         "groom",
+         {
+          "test": "$k",
+          "atMost": 0
+         }
+        ]
+       },
+       "then": {
+        "groom": "$groom"
+       }
+      },
+      {
+       "@if": {
+        "all": [
+         "body",
+         {
+          "param": "S_kind",
+          "is": "ungulate"
+         }
+        ]
+       },
+       "then": {
+        "meshId": "${body}"
+       }
+      },
+      {
+       "@if": {
+        "truthy": {
+         "@make": "isObject",
+         "args": [
+          "$trackOwn"
+         ]
+        }
+       },
+       "then": {
+        "tracking": {
+         "@merge": [
+          "$trackOwn"
+         ]
+        }
+       }
+      },
+      {
+       "@if": "aloftOn",
+       "then": {
+        "aloft": true
+       }
+      },
+      {
+       "@if": "ldOn",
+       "then": {
+        "landed": "=60 + 60 * $ld"
+       }
+      },
+      {
+       "@if": {
+        "all": [
+         "bird",
+         "perched",
+         {
+          "not": "aloftOn"
+         }
+        ]
+       },
+       "then": {
+        "perch": "set"
+       }
+      },
+      {
+       "@if": "mOn",
+       "then": {
+        "male": true
+       }
+      },
+      {
+       "@if": {
+        "all": [
+         "bird",
+         "moult",
+         {
+          "not": {
+           "param": "moult",
+           "is": "auto"
+          }
+         }
+        ]
+       },
+       "then": {
+        "moultSet": {
+         "@key": "$moult",
+         "from": "$moults",
+         "else": null
+        }
+       }
+      },
+      {
+       "@if": {
+        "all": [
+         "mOn",
+         {
+          "truthy": "$S.maleCoat"
+         },
+         {
+          "not": "cg"
+         }
+        ]
+       },
+       "then": {
+        "coat": "$S.maleCoat"
+       }
+      },
+      {
+       "@if": "tackOn",
+       "then": {
+        "tack": true
+       }
+      },
+      {
+       "@if": "gearOn",
+       "then": {
+        "gear": "$g"
+       }
+      },
+      {
+       "@if": "dead",
+       "then": {
+        "dead": true,
+        "health": 0,
+        "anim": "lie",
+        "speed": 0,
+        "aloft": false
+       }
+      },
+      {
+       "@if": {
+        "all": [
+         {
+          "test": "$k",
+          "atMost": 0
+         },
+         "isPost"
+        ]
+       },
+       "then": {
+        "yaw": 0,
+        "tieAt": [
+         "$PH_at0",
+         "=$PH_at1 + $PH_ring",
+         "$PH_at2"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "into": "prims",
+    "when": "nestOn",
+    "repeat": {
+     "as": "k",
+     "count": 10
+    },
+    "let": {
+     "a0": "=$k / 10 * pi * 2",
+     "a1": "=$a0 + 1.1"
+    },
+    "item": {
+     "shape": "cylinder",
+     "a": [
+      "=cos($a0) * 0.75",
+      "=0.15 + mod($k, 3) * 0.08",
+      "=sin($a0) * 0.75"
+     ],
+     "b": [
+      "=cos($a1) * 0.75",
+      "=0.2 + mod($k, 2) * 0.1",
+      "=sin($a1) * 0.75"
+     ],
+     "r": 0.06,
+     "material": "wood",
+     "moisture": 0.15,
+     "color": [
+      0.36,
+      0.27,
+      0.17
+     ]
+    }
+   },
+   {
+    "into": "prims",
+    "append": true,
+    "when": "nestOn",
+    "item": {
+     "shape": "cylinder",
+     "a": [
+      0,
+      0,
+      0
+     ],
+     "b": [
+      0,
+      0.14,
+      0
+     ],
+     "r": 0.7,
+     "material": "wood",
+     "moisture": 0.15,
+     "color": [
+      0.36,
+      0.27,
+      0.17
+     ]
+    }
+   },
+   {
+    "into": "prims",
+    "append": true,
+    "when": "isPost",
+    "item": {
+     "shape": "cylinder",
+     "a": [
+      "$PH_at0",
+      "$PH_at1",
+      "$PH_at2"
+     ],
+     "b": [
+      "$PH_at0",
+      "=$PH_at1 + $PH_h",
+      "$PH_at2"
+     ],
+     "r": "$PH.r",
+     "material": "wood",
+     "moisture": 0.15,
+     "color": [
+      0.42,
+      0.31,
+      0.2
+     ],
+     "anchored": true
+    }
+   }
+  ]
+ }
+}

@@ -1,6 +1,6 @@
 /**
  * When a light is on (request 2026-12-19): by time of day and season, for scene lights
- * (models/light.js), flood lights (library/models/floodLight.json) and light pieces (rig/pieceLights.js).
+ * (library/models/light.json), flood lights (library/models/floodLight.json) and light pieces (rig/pieceLights.js).
  *
  *   when is one of:
  *     'always' | 'off'
@@ -21,6 +21,10 @@
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 export const WHEN_MODES = ['always', 'day', 'night', 'evening', 'off'];
 export const EVENING_WINDOW = [17, 22];
+/** A placed light's kinds, its on-modes and seasons (library/models/light.json; were models/light.js's, FEAT-200 WP-MODELFILES4B: the editor's light tools read them). */
+export const LIGHT_KINDS = { omni: 'Omni (a bulb: all round)', directional: 'Directional (a beam: aimed)' };
+export const LIGHT_WHEN = [...WHEN_MODES, 'hours'];
+export const LIGHT_SEASONS = ['all', ...SEASONS];
 const MODE_SET = new Set(WHEN_MODES);
 const CLOCK = (v) => typeof v === 'string' && (v === 'off' || v === 'always');
 

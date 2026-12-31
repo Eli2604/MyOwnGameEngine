@@ -623,7 +623,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   troop's machine, a copy of the apes graph; a graph of its own drawn otherwise is not run for it.
 - **A point in a placed group's graph is round where it was placed, not turned with it** (sim/groupFlows.js
   `ctx.origin`): `at: [10, 0]` is 10 m east of the group's object whatever way the object faces.
-- **A placed group keeps the graph it had when it was placed** (models/agentGroup.js `params.def`, as the rest of its
+- **A placed group keeps the graph it had when it was placed** (public/library/models/agentGroup.json `params.def`, as the rest of its
   definition): a change in the Groups editor afterwards reaches the scene when the group is placed again.
 - **The graph's moments in Play are the group's as a whole** (sim/groupFlows.js): alarm is the first of its members
   alerted, afraid or falling back; seen is within groupFlow.json `play.thingRange` m of its centre, the nearest
@@ -659,7 +659,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   link on it added by a copy fires later on.
 - **The apes reach their graph only once the presets have loaded** (sim/flowHost.js): the sim imports nothing of ai/,
   ai/groupFlowPresets.js sets the hook as it loads (the city's code and the scene's models load it with the simulation:
-  models/agentGroup.js, WP-GROUPFLOW5); a sim built without them runs its code's own whatever apes.json says.
+  public/library/models/agentGroup.json, WP-GROUPFLOW5); a sim built without them runs its code's own whatever apes.json says.
 - **A group's copy drives the city where it is in the scene, or the editor is open** (ai/groupFlowPresets.js
   `setSceneFlows`, WP-GROUPFLOW5; `adoptCityFlows` when the editor starts): a game run without the editor runs the copy
   saved in the scene playing (a group placed in it), else the preset; a copy in the library only, not placed, drives
@@ -714,7 +714,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   the roadblock's car is the world's (solid) only while it stands near you.
 - **The watch maps the code's states to the graph's stages** (ai/groupFlowWatch.js): for the gangs, the wolves and the
   herds (and the police and the apes run by their code) a stage is read from the machine's own state, so a stage the code passes through within one step is not
-  seen; the herds' numbers per species stay in models/animal.js `SPECIES`, the morale defaults in ai/groupMorale.js.
+  seen; the herds' numbers per species stay in public/library/models/animal.json `SPECIES`, the morale defaults in ai/groupMorale.js.
 
 ## The editor's saving
 
@@ -1043,6 +1043,17 @@ creatures' zones have their own lines under [People](#people).
   WP-MODELFILES. (WP-MODELFILES)
 - **A model file's hooks are a fixed set** (portalsTo, points, units, with, record: models/fileModel.js): a behaviour
   none of them describes still needs a hook added there (generic, for any model), not a model's own code. (WP-MODELFILES)
+- **A label that lists options is written out in its file**: the sitter's "Expressions in turn (calm, strain, …)" names
+  the expressions as they were when it became a file (src/files/rules/faceLife.json); the code built that label from the
+  table, so an expression added there is offered but missing from the label until the file is edited. A template over a list (`${list}`) would lift this. (WP-MODELFILES4B)
+- **The SUV's parameters are a copy of the car's**: public/library/models/suv.json lists the car model's parameters
+  (models/car.js, still code until stage 6) as they were, with its size from its rig file (`tuningValue`). A parameter
+  added to the car later is not offered on the SUV until its file gets it too. It lifts once the car is a file (stage 6).
+  (WP-MODELFILES4B)
+- **A model's build keeps a few makers of code** (models/recordModel.js): the group's reading of its definition
+  (`expandGroup`, shared with crews and the Story), an imported model's test functions over its library entry's cells
+  (`importedBuild`), a library object's solid as boxes (`solidBoxes`) and the car's body (`carBuild`). Their reasons are in
+  [code to files](../plans/history/code-to-files.md#inventory-of-srcmodels-2026-12-30-wp-modelfiles). (WP-MODELFILES4B)
 
 ## Corn field (FEAT-473)
 

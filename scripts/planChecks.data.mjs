@@ -4105,5 +4105,11 @@ export const CHECKS = {
         'Aged: `/human.html?faceMarks=nosebleed:L:0.2,splitLip:R:0.3,blackEye:L:0.3&dist=0.9`: the nosebleed\'s streak dried dark brown-red and dull; the cut closing to a fainter line, no blood.',
         'A light nosebleed: `nosebleed:L:0.01:0.3`: a shorter trickle, to the upper lip only.'],
       answer: 'Does the fresh nosebleed read as fresh blood (red enough, wide enough) and the dried one as dried? Does the split lip read as a cut, not a red patch?', state: 'waiting' },
+    { wp: 'WP-MODELFILES4B', title: 'The groups, squads, guards, formations, cavalry, animals, dogs, the sea\'s life, the helicopter, the SUV, the cameras, the lights, the sitters and the scanned objects from their model files, as before', link: '/?scenario=battleFormations',
+      steps: ['Open the link: the formations and the cavalry (the horse archers, the elephants) stand and drill as before; open `/?scenario=squadClash` and `/?scenario=rescueTeam`: the squads, the guards and the group play as before.',
+        'Open `/?scenario=pasture`, `/?scenario=k9` and `/?scenario=petYard`: the herds, the horses (a tied one at its post), the dogs on their leads as before. Open `/?scenario=harbour`: the fish, the dolphins and the kelp.',
+        'Open `/?scenario=heliBattle` and `/?scenario=suvTrack`: the helicopters fly in from where they did; the SUV drives and its parts break off as before; the scanned objects and the statue in `/?scenario=intro` stand and burn as before.',
+        'Open `/?scenario=faceGallery`: the sitters go through their expressions and say their lines. In Edit world add a Camera (put at eye height), a Light (Kind: omni, directional), an Animal (Species lists the species, the goat and the birds too), a Dog (Breed), a Squad (Weapons per role before Men, the patrol after its name): their Parameters as before.'],
+      answer: 'Do these scenes look and play as before? Are the camera\'s, light\'s, animal\'s, dog\'s and squad\'s parameters as before?', state: 'waiting' },
   ],
 };

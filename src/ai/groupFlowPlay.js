@@ -2,7 +2,7 @@
  * The scenes' groups in Play (WP-GROUPFLOW5, FEAT-449 stage 5): what a group's graph has its squad do, given to the squad
  * AI (ai/squad.js) by its own orders, never in its place. sim/groupFlows.js steps the graphs and calls this through
  * sim/flowHost.js (sim/ imports nothing of ai/); this module adds it to the host ai/groupFlowPresets.js set, with the
- * sides (ai/sides.js) the host reads to tell a threat from a friend. Loaded with the scene's models (models/agentGroup.js).
+ * sides (ai/sides.js) the host reads to tell a threat from a friend. Loaded with the scene's models (library/models/agentGroup.json).
  *
  *   driveSquad(sq, D, g)   D (the world's terms, sim/groupFlows.js directiveAt): move { to } → the team sent there (its
  *                          goal: in formation, then bounding, as to a flank); hold → held where it is (holdOff); attack

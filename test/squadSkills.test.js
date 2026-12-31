@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SQUAD_NODES, squadPreset, squadLevel, squadKnows, closeSquadTree } from '../src/ai/squadSkills.js';
 import { choose, STRATEGIES } from '../src/ai/strategy.js';
-import { squadMen } from '../src/models/squad.js';
-import squadModel from '../src/models/squad.js';
+import { squadMen } from '../src/ai/squadMen.js';
+const squadModel = (await import('../src/models/fileModel.js')).fileModel('squad');
 
 test('squad tree: what each node needs exists; presets grow with the level; the tree says how drilled', () => {
   for (const N of Object.values(SQUAD_NODES)) for (const r of N.requires) assert.ok(SQUAD_NODES[r], `${N.id} needs ${r}`);

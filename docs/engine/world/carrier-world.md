@@ -95,7 +95,7 @@ apart from any already there (`below2`, …, its hatch and ladders pointing at t
 
 ### Scanned objects that burn and break
 
-models/statue.js, library/models/candelabra.json, models/scannedProp.js, render/statue.js: photo-scanned models (CC0, Poly
+public/library/models/statue.json, library/models/candelabra.json, public/library/models/scannedProp.json, render/statue.js: photo-scanned models (CC0, Poly
 Haven) are simulated as voxels of their material filling their shape, hidden, and the scan is drawn over them with
 every triangle tied to its nearest voxel. A part blown off flies, tumbles and lies as that piece of it; the rest stands
 or falls; it blackens with soot and glows where hot, and molten (brass) it is gone. In the underground church: a gothic

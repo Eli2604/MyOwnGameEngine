@@ -12,7 +12,10 @@
  *               value } more of its layout's context worked out first (a wheel's axle by its kind); `also` [{ file, when }]
  *               another layout laid with it (a sluice's own pond)
  *   records     no voxels (WP-MODELFILES4): what it makes, its hooks emit (an agent, a zone, a drawn thing: a time zone's
- *               record, a troop's prop, the men of a fight pair); its file may be `hidden` from the palette
+ *               record, a troop's prop, the men of a fight pair); its file may be `hidden` from the palette; (WP-MODELFILES4B)
+ *               `inert` (no fire), `paramGroups` (its parameters' folders), `create` { let?, value } (what a new scene
+ *               object of it is, worked out on the object: a camera at eye height) and `children` (a value: what is
+ *               placed with it, a group's vehicles)
  *   shapes      a small prop sized by its numbers (WP-MODELFILES5: a crate, a chair, a candle, a fence): its simple shapes
  *               (the voxelizer's prims: boxes, cylinders, capsules, spheres, ellipsoids, prisms) are what its hooks emit
  *               into `prims`, worked out from the placement's parameters, with what else it makes (a seat, a heater, an
@@ -23,7 +26,9 @@
  *
  * Its parameters: as the editor's (value, min, max, step, options, label), or `tuning: [rig, key]` (the value and range
  * a rig file's tuning key's, rig/rigTuning.js), `optionsFrom: '<list>'` (a named list: nations; formations, furniturePieces: models/recordModel.js). A file's `paramSets`
- * (['patrol']: parameters shared with code, models/recordModel.js PARAM_SETS) are appended to its own.
+ * (['patrol']: parameters shared with code, models/recordModel.js PARAM_SETS) are appended to its own; an entry
+ * { paramSet: name } among its own lays that set there instead, in its order (WP-MODELFILES4B: a squad's weapons per role);
+ * `tuningValue: [rig, key]` its default a rig file's tuning key's value, its range its own (WP-MODELFILES4B: the SUV's size).
  *
  * Its hooks, applied in this order (WP-MODELFILES2 added let, doors, set, drop, emit and the values below):
  *   let { name: value }                    names for the values below, worked out in turn (an array also gives name0…)
@@ -37,14 +42,16 @@
  *                                          deleted; `last` the matched items moved to the end. An item's own fields are
  *                                          $its_<field> (an array's also $its_<field>0…), its index $i
  *   drop [{ key, when?, unless?, delete? }] a list emptied (or the key deleted) when it holds
- *   emit [{ into, when?, unless?, repeat?, let?, carry?, item | items | value, append? }]
+ *   emit [{ into, when?, unless?, repeat?, let?, carry?, item | items | value, append? } | { assign }]
  *                                          a list made from the placement (the first emit into a key empties it, unless
  *                                          `append`: added to what its file built, the smithy's charcoal to its prims), or
  *                                          `value` a key set; `repeat` { as, count } | { as, over: […] } (as: a name or
  *                                          names for a tuple) | { as, from, step?, while } (a counter, or with `step` a
  *                                          sum, while the condition holds), several nested in turn; `carry`
  *                                          { init, next }: names carried from one repeat to the next (`next` worked
- *                                          out after its items: a pile's height so far, WP-MODELFILES5)
+ *                                          out after its items: a pile's height so far, WP-MODELFILES5); `assign`
+ *                                          a value (an object) whose keys are set on what it makes (WP-MODELFILES4B: a
+ *                                          maker's whole build, an imported object's)
  *   portalsTo { param }                    the file's portals lead to the zone the parameter names (none when empty)
  *   points { portals|heaters|drawing }     an entry's layout points made into portals (`to`: a parameter), heaters,
  *                                          and a drawn prop (`prop`: its type; the point's spec)
@@ -68,7 +75,8 @@
  * (WP-MODELFILES5) { "@rng": n } (the build's rng drawn n times, in turn: a list), { "@tuning": key } (its rig's tuning
  * key: the placement's rig, else the file's `rig`), { "@rig": path } (a path into the placement's rig: its file, its
  * events); a model of shapes's makers (models/shapeModel.js). A condition: rig/rigLayout.js layoutHolds's ('flag', '!flag', { param, is, min,
- * max }), all / any / not, { test: value, above?, below?, atLeast?, atMost? }, { has: key } (its file built that).
+ * max }), all / any / not, { test: value, above?, below?, atLeast?, atMost? }, { has: key } (its file built that), { truthy: value }
+ * (WP-MODELFILES4B: as the code's `x ? … : …` read it).
  * An entry's own values (models/entryModel.js): { "@filePoint": type, name?, field?, else? } and { "@filePoints": type,
  * field? } (its file's layout points, laid by its context), { "@ignite": true, else? } (where its fire starts),
  * { "@furniture": ctx } (its furniture as bodies), { "@cell": [x, y, z] } and { "@cellBox": [x0, y0, z0, x1, y1, z1], … }
@@ -195,6 +203,8 @@ function holds(cond, c) {
       return (cond.above == null || x > cond.above) && (cond.below == null || x < cond.below) && (cond.atLeast == null || x >= cond.atLeast) && (cond.atMost == null || x <= cond.atMost);
     }
     if ('has' in cond) return !!c.out?.[cond.has];
+    // (WP-MODELFILES4B: a value that is truthy, as the code's `x ? … : …` read it: a man's own skills, a list)
+    if ('truthy' in cond) return !!val(cond.truthy, c);
     if (Array.isArray(cond.all)) return cond.all.every((q) => holds(q, c));
     if (Array.isArray(cond.any)) return cond.any.some((q) => holds(q, c));
     if ('not' in cond) return !holds(cond.not, c);
@@ -396,7 +406,7 @@ export function applyHooks(out, hooks = {}, p = {}, { h, entry, file, layoutCtx,
   const started = new Set();
   for (const E of hooks.emit ?? []) {
     const isValue = 'value' in E;
-    if (!isValue && !E.append && !started.has(E.into)) {
+    if (!isValue && !('assign' in E) && !E.append && !started.has(E.into)) {
       started.add(E.into);
       out[E.into] = [];
     }
@@ -404,6 +414,12 @@ export function applyHooks(out, hooks = {}, p = {}, { h, entry, file, layoutCtx,
     if (isValue) {
       const y = val(E.value, c);
       if (y !== OMIT) out[E.into] = y;
+      continue;
+    }
+    // (WP-MODELFILES4B: `assign`: an object's keys set on what it makes, a maker's whole build: an imported object's)
+    if ('assign' in E) {
+      const y = val(E.assign, c);
+      if (isObj(y)) Object.assign(out, y);
       continue;
     }
     // (`carry`: names carried from one repeat to the next, WP-MODELFILES5: a stack's height so far, its last pile)
@@ -473,6 +489,13 @@ function paramsOf(P = {}) {
       if (!T) console.warn(`fileModel: no tuning key '${S.tuning[1]}' in ${S.tuning[0]}`);
       return [k, { value: T?.value, min: T?.min, max: T?.max, step: T?.step, label: S.label }];
     }
+    // (WP-MODELFILES4B: `tuningValue: [rig, key]`: its default a rig file's tuning key's value, its range its own: the SUV's size)
+    if (Array.isArray(S.tuningValue)) {
+      const { tuningValue, ...own } = S;
+      const T = tuningTable(tuningValue[0])[tuningValue[1]];
+      if (!T) console.warn(`fileModel: no tuning key '${tuningValue[1]}' in ${tuningValue[0]}`);
+      return [k, { ...own, value: T?.value }];
+    }
     if (S.optionsFrom == null) return [k, S];
     const list = LISTS[S.optionsFrom] ?? (RECORD_LISTS[S.optionsFrom] ?? SHAPE_LISTS[S.optionsFrom])?.();
     if (!list) console.warn(`fileModel: no list '${S.optionsFrom}'`);
@@ -482,12 +505,19 @@ function paramsOf(P = {}) {
 
 /** A model file's parameters with its `paramSets` (parameters shared with code: models/recordModel.js) after them. */
 function allParamsOf(D) {
-  const params = paramsOf(D.params);
-  for (const s of D.paramSets ?? []) {
+  const set = (s) => {
     const P = PARAM_SETS[s]?.();
     if (!P) console.warn(`fileModel: no parameter set '${s}' (models/recordModel.js PARAM_SETS)`);
-    Object.assign(params, P ?? {});
+    return P ?? {};
+  };
+  // (WP-MODELFILES4B: an entry { paramSet: name } among its own lays that set's parameters there, in their order)
+  const own = {};
+  for (const [k, S] of Object.entries(D.params ?? {})) {
+    if (S?.paramSet) Object.assign(own, set(S.paramSet));
+    else own[k] = S;
   }
+  const params = paramsOf(own);
+  for (const s of D.paramSets ?? []) Object.assign(params, set(s));
   return params;
 }
 
@@ -508,6 +538,12 @@ export function fileModel(name) {
       about: D.about,
       ...(D.hidden ? { hidden: true } : {}),
       ...(D.rig ? { rig: D.rig } : {}),
+      // (WP-MODELFILES4B: no fire, no voxels (the editor leaves out 'Burning at start'), its params in folders; what a new
+      // one of it is (`create`: its let and value, for the scene object o); its children placed with it (`children`))
+      ...(D.inert ? { inert: true } : {}),
+      ...(D.paramGroups ? { paramGroups: D.paramGroups.slice() } : {}),
+      ...(D.create ? { create: (o) => val(D.create.value, withLets({ ctx: { ...o }, out: {}, p: o }, D.create.let)) } : {}),
+      ...(D.children ? { children: (p = {}) => { const y = val(D.children, { ctx: { ...p }, out: {}, p }); return y === OMIT ? undefined : y; } } : {}),
       params,
       fromFile: true,
       build(p = {}, { h = 0.1, rng, rig } = {}) {

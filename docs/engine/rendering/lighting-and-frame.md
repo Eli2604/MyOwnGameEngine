@@ -187,14 +187,14 @@ pixel's share clamped, so a wall lit just over white does not bloom as much as t
 
 ## Scene lights and the studio's lights
 
-A scene's light (`models/light.js`: omni or directional) is drawn by `render/sceneLights.js` through the view's light
+A scene's light (`public/library/models/light.json`: omni or directional) is drawn by `render/sceneLights.js` through the view's light
 rig (`render/lightRig.js`): a stand-in point or spot light, so the shader's light count never changes. Each frame it
 reads its world entry (colour, strength, reach, cone, direction, place, shadow), so Edit world's handles and
 Properties change it live without building the world again (WP-LIGHTUX, `editor/lightMarkers.js` `live`). In Edit
 world it is drawn as an icon too ([the editor](../editor/editor.md), *Lights*).
 
 human.html's studio (`render/stage.js` STUDIO) uses the same model: its key and rim are directional lights of
-`models/light.js` params (`models/lightAim.js` `studioLights`: the stage's colour, strength and direction, so the
+`public/library/models/light.json` params (`models/lightAim.js` `studioLights`: the stage's colour, strength and direction, so the
 default look is unchanged), set with the scene editor's light panel and drawn with its icon; the key's direction is
 the view's `keyDir`, the rim's its `rimDir`. The fill is the sky's hemisphere light and stays as it is.
 
