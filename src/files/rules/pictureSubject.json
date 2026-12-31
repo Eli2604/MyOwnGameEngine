@@ -32,7 +32,10 @@
    "minShare": 0.2,
    "rootTip": 0.25,
    "lum": [0.6, 0.95],
-   "tipLum": [0.8, 0.98],
+   "tipLum": [0.9, 1],
+   "tipLift_": "FEAT-495 (WP-SCRIPTRUN2): the segmenter keeps the lightest strands of a blonde end out of its hair class (against a light wall they read as the wall or her skin), so the ends read darker than the picture shows: where the ends read lighter than the roots by at least from (lightness, 0..1: an ombre, a balayage, sun-lightened ends) their lightness is raised by l more, at most to max. clump: her scalp's groom clump (0..1), loose: the user asked for soft loose waves, less clumped (the style's is 0.4).",
+   "tipLift": { "from": 0.06, "l": 0.14, "max": 0.8 },
+   "clump": 0.2,
    "pigment": { "hue": [30, 44], "minSat": 0.45, "greyBelow": 0.12 },
    "chest": 0.32,
    "waist": 0.62,
@@ -111,9 +114,12 @@
    "widths": { "head": 0.16, "neck": 0.12, "waist": 0.3, "upperArm": 0.1, "foreArm": 0.08, "thigh": 0.16, "shin": 0.11 }
   },
   "measureAt": { "_": "where across a part its width is measured: the share of the way along it (the waist from the shoulders to the hips)", "waist": 0.62, "bust": 0.26, "upperArm": 0.5, "foreArm": 0.5, "thigh": 0.4, "shin": 0.5 },
+  "torso": { "_": "FEAT-495 (WP-SCRIPTRUN2; the user: the bust's proportions wrong): her torso's widths from the front read on the picture's clothes class (her arms, her skin, kept out: a hand on her hip or an arm along her side is not her waist): at each row the run of her clothes through the middle of her torso (from the shoulders' middle to the hips', at that row), its width over her height in pixels × her height: chest (the bust) at chest of the way from the shoulders to the hips, underBust at underBust, the waist the narrowest over waist [from, to], the hips the widest over hips [from, to]; a run of under minPx not read. Fitted on the made body (scripts/personFromPicture.mjs; objects/pictureSubject.js fitTorso): the front widths of sim/measure.js's girth loops (their extent across) sized to them by its solveSizing (chest: torsoW, waist: fatness, hips: hips), then her chest's fat (fat.chest, within chestFat) by a secant search so her bust over her under-bust is the picture's, passes times; tolCm the least miss that counts; okCm, okRatio: the step's checks, her bust and hips at most okCm off the picture's, her bust over her under-bust within okRatio of its (her waist as near as the knobs reach: torsoW and fatness at the ends of their ranges leave a slim waist a few cm wide of it).", "chest": 0.24, "underBust": 0.38, "waist": [0.45, 0.75], "hips": [0.85, 1.05], "minPx": 6, "chestFat": [0.3, 3], "passes": 2, "tolCm": 0.5, "okCm": 2, "okRatio": 0.03 },
   "bust": { "_": "WP-SCRIPTRUN1: a woman's bust read from the picture: the silhouette's width across the chest (measureAt.bust of the way from the shoulders to the hips) over the waist's, as knots [ratio, her chest's fat (sim/bodyLayers.js fat.chest: 1 the average's, the Woman layer preset's 3)]; her other layers as they were. A front view gives the bust's width, not its depth: a coarse read.", "chest": [[1.1, 0.6], [1.3, 0.9], [1.5, 1.4], [1.7, 2.2]] },
   "face": { "gain": 2.5 },
   "guide": { "depthShare": 0.2, "weight": 0.4 },
+  "skinSeen_": "FEAT-495 (WP-SCRIPTRUN2): with the picture's classes her skin's colour as lit is the median of her skin's pixels (body and face) between these lightness shares (its lit side: the face strip between nose and mouth, often in shade, had read her tan, too dark and orange); the tone the nearest of skinTones to it, the script fits her pigments to it (render/skinPigment.js pigmentFor, looks.skinPigment).",
+  "skinSeen": [0.7, 0.95],
   "skinTones": { "light": "#e9c6ab", "medium": "#c99a76", "tan": "#a4744f", "dark": "#5f3d2a" },
   "hair": { "hairTo": 0.5, "minShare": 0.4, "longTo": 0.8, "longOut": 0.7, "longShare": 0.45, "longOneSide": 0.6, "chinFrom": 0.35, "chinTo": 0.9, "earMin": 0.06, "wavyAmp": 0.005, "wavyFrom": 0.3, "wavyTo": 0.25, "wavyReach": 0.2, "wavyWindow": 0.12, "wavyRows": 12 }
  },
@@ -194,6 +200,8 @@
    "mermaidHem": 1.35,
    "strapShare": 0.12,
    "strapCross": { "t": [0.15, 0.85], "rows": 0.6 },
+   "halter_": "FEAT-495 (WP-SCRIPTRUN2): straps that go on up round her neck (a halter, a cord round the neck; the user's picture's): rows of the picture from the shoulders' line up rows [from, to] of the way to the ears' line, each side of her neck (within neck × the shoulders' span of their middle, but not within inner × it: her neck itself), each row holding a thin run (1 to maxRun × the span px) of the garment (its colour, not her hair's class): its rows at least share of them on a side: halter.",
+   "halter": { "rows": [0.12, 0.45], "neck": 0.42, "inner": 0.06, "maxRun": 0.06, "share": 0.5 },
    "slitPx": 3,
    "slitRows": 4,
    "slitPad": 0.06,
@@ -208,6 +216,8 @@
    "flatRaise": 0.025,
    "heelMin": 0.03,
    "sandalStraps": 0.06,
+   "metal_": "FEAT-495 (WP-SCRIPTRUN2): a sandal's straps read as metal (silver, a metallic leather): in a box round each seen foot (its ankle, heel and toe points padded by pad × the shoulders' span) her pixels (not the background's class, or not the background's colour without the classes) of HSL saturation under sat and lightness over light; at least minN of them: the straps that colour (their median) in the glittering cloth (sim/clothPattern.js CLOTH_MATERIALS glitter: a metallic sheen and flecks), the sandal strapped (its straps: sim/clothDrape.js shellDrape, garments.json gown.heels.straps). The user's picture's thin silver straps read as the others class' brown shadow (#604028) before.",
+   "metal": { "pad": 0.12, "sat": 0.15, "light": 0.55, "minN": 12, "mat": "glitter" },
    "hiddenShoes": "#1c1a1a"
   },
   "ease": { "gain": 1, "min": -0.1, "max": 0.5, "tightBelow": -0.03, "looseAbove": 0.1 }

@@ -185,7 +185,7 @@ const LEG_SEAMS = [S('frontL', 'side', 'backL', 'side'), S('frontL', 'inseam', '
  * back's hem carried out behind, onto the floor) and its bodice (plain, a corset's narrow waist, draped). The front's
  * sides a profile of half widths down the body, the back its mirror (garments.json gown).
  */
-export const GOWN_TOPS = ['strapless', 'straps', 'sleeves'];
+export const GOWN_TOPS = ['strapless', 'straps', 'halter', 'sleeves'];
 export const GOWN_SILHOUETTES = ['fitted', 'flared', 'mermaid'];
 export const GOWN_LENGTHS = ['hip', 'knee', 'calf', 'ankle', 'floor'];
 export const GOWN_BODICES = ['plain', 'corset', 'draped'];
@@ -243,37 +243,56 @@ export function gownMade(style = {}, skirt = false) {
   const L = sideOf('L'), R = sideOf('R');
   const edge = (side, k, a, b) => (slitV != null && st.slit.side === side && Math.min(a, b) >= slitV - 0.005 ? 'opening' : `side${side}${k}`);
   const cut = !skirt && st.top !== 'strapless';
+  // (FEAT-495, WP-SCRIPTRUN2: a halter: its neckline straight over the bust, thin straps from it up to the sides of her neck; its
+  // back strapless)
+  const halter = !skirt && st.top === 'halter', H = GOWN.halter;
   const sh = st.top === 'sleeves' ? GOWN.shoulder : GOWN.strap;
-  const neckSag = st.bodice === 'draped' ? GOWN.drape.neck : st.top === 'straps' ? GOWN.sweetheart : GOWN.neckSag;
-  const pts = [], e = [];
-  // (its top, from her right to her left (u < 0 her right), then down her left side, across the hem, up her right)
-  if (cut) {
-    pts.push([-sh[0], 0, neckSag], [sh[0], 0, 0], [sh[1], sh[2], 0.12]);
-    // (no sleeve: its armholes cut open, a hem's edge)
-    e.push('neck', 'shL', st.top === 'sleeves' ? 'ahL' : 'cutL');
-  } else {
-    pts.push([-R[0][1], R[0][0], 0]);
-    e.push(skirt ? 'waist' : 'top');
-  }
-  pts.push([L[0][1], L[0][0], 0]);
-  for (let k = 1; k < L.length; k++) {
-    e.push(edge('L', k - 1, L[k - 1][0], L[k][0]));
-    pts.push([L[k][1], L[k][0], 0]);
-  }
-  e.push('hem');
-  for (let k = R.length - 1; k >= 1; k--) {
-    pts.push([-R[k][1], R[k][0], 0]);
-    e.push(edge('R', k - 1, R[k - 1][0], R[k][0]));
-  }
-  if (cut) {
-    pts.push([-R[0][1], R[0][0], 0.12], [-sh[1], sh[2], 0]);
-    e.push(st.top === 'sleeves' ? 'ahR' : 'cutR', 'shR');
-  }
+  const neckSag = st.bodice === 'draped' ? GOWN.drape.neck : st.top === 'straps' ? GOWN.sweetheart : halter ? H.neckSag : GOWN.neckSag;
+  // (its outline: from her right to her left (u < 0 her right), then down her left side, across the hem, up her right;
+  // its top cut for straps or sleeves (topCut), else straight across, held at it)
+  const outline = (topCut) => {
+    const pts = [], e = [];
+    if (topCut && halter) {
+      // (the neckline across, a strap up to her neck (its inner edge, its top, its outer edge), the neckline on to her side)
+      pts.push([-H.base, H.neckV, neckSag], [H.base, H.neckV, 0], [H.neck, 0, 0], [H.neck + H.width, 0, 0], [H.base + H.width, H.neckV, 0]);
+      e.push('neck', 'strapInL', 'shL', 'strapOutL', 'cutL');
+    } else if (topCut) {
+      pts.push([-sh[0], 0, neckSag], [sh[0], 0, 0], [sh[1], sh[2], 0.12]);
+      // (no sleeve: its armholes cut open, a hem's edge)
+      e.push('neck', 'shL', st.top === 'sleeves' ? 'ahL' : 'cutL');
+    } else {
+      pts.push([-R[0][1], R[0][0], 0]);
+      e.push(skirt ? 'waist' : 'top');
+    }
+    pts.push([L[0][1], L[0][0], 0]);
+    for (let k = 1; k < L.length; k++) {
+      e.push(edge('L', k - 1, L[k - 1][0], L[k][0]));
+      pts.push([L[k][1], L[k][0], 0]);
+    }
+    e.push('hem');
+    for (let k = R.length - 1; k >= 1; k--) {
+      pts.push([-R[k][1], R[k][0], 0]);
+      e.push(edge('R', k - 1, R[k - 1][0], R[k][0]));
+    }
+    if (topCut && halter) {
+      pts.push([-R[0][1], R[0][0], 0], [-H.base - H.width, H.neckV, 0], [-H.neck - H.width, 0, 0], [-H.neck, 0, 0]);
+      e.push('cutR', 'strapOutR', 'shR', 'strapInR');
+    } else if (topCut) {
+      pts.push([-R[0][1], R[0][0], 0.12], [-sh[1], sh[2], 0]);
+      e.push(st.top === 'sleeves' ? 'ahR' : 'cutR', 'shR');
+    }
+    return { pts, e };
+  };
   // (a skirt's v from its waist: the panel placed there)
   const y0 = skirt ? GOWN.waistV : 0;
-  const front = P('front', 'torso', 0, y0, pts.map(([u, v, b]) => [u, mm(v - y0), b]), e, { live: 1, pin: cut ? [] : [skirt ? 'waist' : 'top'], span: skirt ? Math.PI : null });
-  const back = mirrorPanel(front, 'back', Math.PI);
-  if (cut) back.pts.forEach((q, i) => back.e[i] === 'neck' && (q[2] = 0.12));
+  const panelOf = (n, topCut) => {
+    const { pts, e } = outline(topCut);
+    // (a halter's front held at its neckline over the bust as a strapless top is: its straps too thin to hold it up)
+    return P(n, 'torso', 0, y0, pts.map(([u, v, b]) => [u, mm(v - y0), b]), e, { live: 1, pin: topCut ? (halter ? ['neck', 'cutL', 'cutR'] : []) : [skirt ? 'waist' : 'top'], span: skirt ? Math.PI : null });
+  };
+  const front = panelOf('front', cut);
+  const back = mirrorPanel(halter ? panelOf('back', false) : front, 'back', Math.PI);
+  if (cut && !halter) back.pts.forEach((q, i) => back.e[i] === 'neck' && (q[2] = 0.12));
   if (st.train > 0) {
     // (its back's hem split at its middle and carried out behind: it lies on the floor)
     const h = back.e.indexOf('hem');
@@ -288,7 +307,33 @@ export function gownMade(style = {}, skirt = false) {
     panels.push(sleeve('L', o), sleeve('R', o));
     seams.push(...SLEEVE_SEAMS('L'), ...SLEEVE_SEAMS('R'));
   }
+  if (halter) {
+    // (the cord round the back of her neck, from one strap's top to the other's: behind her (at π) +u is her right)
+    const C = GOWN.halter.cord, w = C.len / 2;
+    panels.push(P('cord', 'neck', Math.PI, C.y, [[-w, 0, 0], [w, 0, 0], [w, C.h, 0], [-w, C.h, 0]], ['top', 'endR', 'bottom', 'endL'], { span: C.len / C.r }));
+    seams.push(S('front', 'shL', 'cord', 'endL'), S('front', 'shR', 'cord', 'endR'));
+  }
   return { panels, seams };
+}
+
+/**
+ * How a person walks in what she wears (FEAT-495, WP-SCRIPTRUN2; garments.json gown.walk): 'gown' in a narrow long skirt (a
+ * gown's or a styled skirt's silhouette and length among walk's), the calm walk's short steps; else null. cloth: looks.cloth.
+ */
+export function clothGait(cloth) {
+  const W = GOWN.walk, C = normalizeCloth(cloth);
+  for (const g of C?.g ?? []) {
+    if (!g.style || !CLOTH_TEMPLATES[g.t]?.styled) continue;
+    if (W.lengths.includes(g.style.length) && W.silhouettes.includes(g.style.silhouette)) return 'gown';
+  }
+  return null;
+}
+/** The gait's numbers (garments.json gown.walk): { amp, knee, speed } for 'gown', else null. */
+export const gaitOf = (gait) => (gait === 'gown' ? GOWN.walk : null);
+/** The heel she stands on in what she wears (m): her feet shell's heel, 0 without (FEAT-495, WP-SCRIPTRUN2: operator/rig.js heelStep). */
+export function clothHeel(cloth) {
+  const C = normalizeCloth(cloth);
+  return Math.max(0, ...(C?.g ?? []).filter((g) => g.shell === 'feet').map((g) => g.heel ?? 0));
 }
 
 /**
@@ -583,6 +628,8 @@ export function normalizeGarment(g) {
     // (FEAT-495: a heeled shoe's or a sandal's heel, m)
     const heel = mm(num(g.heel, 0, GOWN.heels.max, T.heel ?? 0));
     if (heel > 0) o.heel = heel;
+    // (FEAT-495, WP-SCRIPTRUN2: a strappy sandal: its shell cut to straps, its heel a post: sim/clothDrape.js shellDrape)
+    if (g.straps) o.straps = 1;
     return o;
   }
   // (tucked into his trousers or breeches: FEAT-353, layered and sim/clothDrape.js drapeCloth)
@@ -623,7 +670,7 @@ export function encodeCloth(c) {
       const T = CLOTH_TEMPLATES[g.t];
       const o = { t: g.t };
       const d = templateGarment(g.t);
-      for (const k of ['n', 'mat', 'col', 'col2', 'print', 'ease', 'thick', 'layer', 'shell', 'h', 'heel', 'tuck', 'fasten', 'open', 'pockets']) if (g[k] !== undefined && g[k] !== d[k]) o[k] = g[k];
+      for (const k of ['n', 'mat', 'col', 'col2', 'print', 'ease', 'thick', 'layer', 'shell', 'h', 'heel', 'straps', 'tuck', 'fasten', 'open', 'pockets']) if (g[k] !== undefined && g[k] !== d[k]) o[k] = g[k];
       if (g.style) o.style = g.style;
       if (!T.shell) {
         // (the template's pattern as its fastening and pockets cut it: left out where it is that)
@@ -665,7 +712,7 @@ export const clothBytes = (c) => (c ? JSON.stringify(encodeCloth(c) ?? null).len
 /** A garment's key: everything its drape depends on (not its colour or print). */
 export function garmentKey(g) {
   if (!g) return '';
-  const s = JSON.stringify([g.t, g.mat, g.ease, g.thick, g.layer, g.shell ?? 0, g.h ?? 0, g.panels ?? 0, g.seams ?? 0, g.tuck ?? 0, ...(g.heel ? [g.heel] : [])]);
+  const s = JSON.stringify([g.t, g.mat, g.ease, g.thick, g.layer, g.shell ?? 0, g.h ?? 0, g.panels ?? 0, g.seams ?? 0, g.tuck ?? 0, ...(g.heel ? [g.heel] : []), ...(g.straps ? ['straps'] : [])]);
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return (h >>> 0).toString(36);
@@ -734,7 +781,7 @@ export function panelArea(panel) {
   return Math.abs(a) / 2;
 }
 /** Whether its panel's edges are all sewn, pinned, or open by their name (a hem, a neckline, a cuff…). */
-const OPEN = /^(neck|hem|hemL|hemR|cuff|edge|top|bottom|waist|face|end|endA|endB|gap|cutL|cutR|opening|crown|sideA|sideB|r|l|fo)$/;
+const OPEN = /^(neck|hem|hemL|hemR|cuff|edge|top|bottom|waist|face|end|endA|endB|gap|cutL|cutR|strapInL|strapInR|strapOutL|strapOutR|opening|crown|sideA|sideB|r|l|fo)$/;
 export function sewn(g) {
   if (!g?.panels) return true;
   const done = new Set(g.seams.flatMap(([a, ea, b, eb]) => [a + ':' + ea, b + ':' + eb]));
@@ -753,6 +800,11 @@ export function heelPose(heel) {
   const h = num(heel, 0, GOWN.heels.max, 0);
   return { lift: mm(h), pitch: Math.round(Math.asin(Math.min(0.95, h / GOWN.heels.footLen)) * 1000) / 1000 };
 }
+/**
+ * Her body's lift on heels (m; FEAT-495, WP-SCRIPTRUN2): her foot pitched (heelPose) about the ball of her foot (heels.ball
+ * ahead of her ankle), not her ankle: her ankle that much higher, her toes on the floor.
+ */
+export const heelLift = (heel) => mm((GOWN.heels.ball ?? GOWN.heels.footLen) * Math.sin(heelPose(heel).pitch));
 /** A gown, a skirt or a corset cut to a style (gownStyle's fields; others: as templateGarment). */
 export const styledGarment = (key, style = {}, over = {}) => templateGarment(key, { ...over, style });
 

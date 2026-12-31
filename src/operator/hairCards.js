@@ -190,8 +190,11 @@ function capInto(src, G, style, W) {
 /** The straight slots of the atlas, then the curly ones (atlas.curly.slots, the last): a slot of either kind for r in [0, 1). */
 const CURLY_FROM = RULES.atlas.slots - (RULES.atlas.curly?.slots ?? 0);
 const slotOf = (r, curly) => (curly && CURLY_FROM < RULES.atlas.slots ? CURLY_FROM + Math.min(RULES.atlas.slots - CURLY_FROM - 1, Math.floor(r * (RULES.atlas.slots - CURLY_FROM))) : Math.min(CURLY_FROM - 1, Math.floor(r * CURLY_FROM)));
-/** Whether a style's cards are curly (its cards' curl at least curly.amp): the curly slots, the corkscrew. */
-export const isCurly = (S) => !!S && (S.cards?.curl?.amp ?? 0) >= RULES.curly.amp;
+/**
+ * Whether a style's cards are curly (its cards' curl at least curly.amp, turning at least curly.minWave a metre where its
+ * wave is given; FEAT-495 WP-SCRIPTRUN2: a long soft wave is no corkscrew): the curly slots, the corkscrew.
+ */
+export const isCurly = (S) => !!S && (S.cards?.curl?.amp ?? 0) >= RULES.curly.amp && (S.cards.curl.wave == null || S.cards.curl.wave >= (RULES.curly.minWave ?? 0));
 
 /** The scalp's triangles where short hair grows (mask × density, area-weighted, a running total): null where none (stubble, bald). WP-HAIRSTRANDS: the close rung's strands rooted on them too (operator/scalpStrands.js); WP-HAIRSTRANDS2: o.min the least mask of a triangle (the cards' 0.3; the strands' strands.hairline.from, thinning out by their own draw). */
 export function shortTris(src, G, o = {}) {

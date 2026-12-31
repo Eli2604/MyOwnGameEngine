@@ -45,6 +45,7 @@ import { buildFittedPerson, posePerson, boneFrameMatrix } from '../src/render/fi
 import { resolveObjectGroom, objectHairFaces } from '../src/objects/hairGroom.js';
 import { buildObjectGroom } from '../src/operator/objectGroom.js';
 import { mat } from '../src/render/materials.js';
+import { lod, projection } from '../src/render/lod.js';
 
 const BASE = `/${PROJECT_LIBRARY.base}`;
 const log = (t) => (document.getElementById('log').textContent += `${t}\n`);
@@ -97,9 +98,21 @@ function fixedFrame() {
   return { position: [C.position[0] + k, C.position[1], C.position[2]], target: [C.target[0] + k, C.target[1], C.target[2]], radius: S.shots.floor.radius + 0.6, fov: C.fovDeg, near: 0.05, far: d * 6 };
 }
 
+/**
+ * The level of detail by the bench's camera (FEAT-495, WP-SCRIPTRUN2): the people's ladder and the hair's and cloth's levels
+ * read where the camera stands and how it sees (render/lod.js: its place, its projection), as anywhere else; before, no
+ * camera was known here, so everything was drawn at its closest (the long hair's every strand: 554k triangles at 0.4 fps).
+ */
+function benchLod() {
+  if (!S.shots) return;
+  const f = fixedFrame();
+  lod.begin(f.position, projection(S.shots.height, f.fov));
+}
+
 /** content on the bench's floor, drawn from the fixed camera: a PNG data URL. */
 async function render(content) {
   S.last = content;
+  benchLod();
   const g = new THREE.Group();
   g.add(S.floor, content);
   g.updateMatrixWorld(true);
@@ -249,7 +262,9 @@ async function subjectShot(st) {
   const k = Math.min(T.width / src.width, T.height / src.height) * 0.92;
   const w = src.width * k, h = src.height * k, ox = (T.width - w) / 2, oy = (T.height - h) / 2;
   const at = (i) => [ox + st.pose.lm[i][0] * w, oy + st.pose.lm[i][1] * h];
-  if (st.pose?.lm?.length === 33) {
+  // (FEAT-495, WP-SCRIPTRUN2, the user: "why is it generating lines?": the landmarks and their bones only in the debug picture
+  // (st.landmarks), not in the step's picture of the movie)
+  if (st.landmarks && st.pose?.lm?.length === 33) {
     const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 31], [28, 32], [7, 8], [9, 10]];
     x.strokeStyle = '#4fd1ff';
     x.lineWidth = 2;
@@ -311,12 +326,15 @@ async function agentFigure(agent) {
   dressFigure(f, a);
   if (ownBody(a.body)) f.setBody(a.body);
   dressForPicture(f, D, paintedOn);
-  f.play('idle', { force: true });
+  // (WP-SCRIPTRUN2: her rest at once, no blend from the bind's rifle hold: a figure made when the assets are warm settles in a
+  // few frames, and its picture caught the hands half way, turned at the wrist and their fingers half curled)
+  f.play('idle', { force: true, fade: 0 });
   // (ok: his garments drawn on his bare body; or none yet (the shaped blank person, step 6) and nothing painted on him)
   const shown = (P) => P.ok || (P.garments === 0 && !P.painted);
   // (stepped until his hair and clothes are in, drawn on his bare body, nothing painted; then a few frames more)
   let settled = null;
   for (let k = 0; ; k++) {
+    benchLod();
     f.update(D.settle.dt);
     if (f.cloth?.cloth && (f.cloth.tier !== (D.cloth?.tier ?? 0) || (f.cloth.items.length && !f.cloth.bare && !f.cloth.dressing))) dressForPicture(f, D, paintedOn);
     await new Promise((r) => setTimeout(r, 20));
@@ -397,6 +415,8 @@ async function shot(kind, st = {}) {
     S.placed.updateMatrixWorld(true);
     return url;
   }
+  // (WP-SCRIPTRUN2: the rigged shell with its skeleton's lines: a debug picture beside the step's)
+  if (kind === 'bones' && S.F) return render(person(true));
   if (kind === 'rigged') {
     S.F = buildFittedPerson({ id: 'picture-person', name: 'A person from a picture', rig: st.rig }, { placed: S.placed });
     if (!(await S.F.ready)) throw new Error('the fitted person did not build (see the console)');
@@ -404,7 +424,8 @@ async function shot(kind, st = {}) {
     S.helper = new THREE.SkeletonHelper(S.F.root);
     // (where its hands and feet stand: the clips' moves are measured from here)
     S.rest = Object.fromEntries(['handL', 'handR', 'footL', 'footR'].map((b) => [b, S.F.root.worldToLocal(S.F.b[b].getWorldPosition(new THREE.Vector3()))]));
-    return render(person(true));
+    // (WP-SCRIPTRUN2: the skeleton's lines only in the debug picture (shot 'bones'), not in the step's)
+    return render(person());
   }
   if (kind === 'clothed') {
     for (const w of st.worn ?? []) {
@@ -466,6 +487,7 @@ async function shot(kind, st = {}) {
  * against where he stood at the last picture (WP-GOWN3: the gown torn off him by the walk's first step).
  */
 function stepFigure(f, dt) {
+  benchLod();
   f.group.parent?.updateMatrixWorld(true);
   f.group.updateMatrixWorld(true);
   f.skel?.update?.();

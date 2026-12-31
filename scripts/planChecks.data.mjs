@@ -4701,6 +4701,16 @@ export const CHECKS = {
         'Open `/human.html?head=male&ruler=1&measure=ankle&dist=4`: his ankle about 21.7 cm, neck about 38.2, the words his / him.'],
       answer: 'Are her ankle and neck plausible (about 20 and 34 cm), each loop round the whole limb, and does the panel say her for a woman?', state: 'waiting' },
   ],
+  'FEAT-495': [
+    { wp: 'WP-SCRIPTRUN2', title: 'The woman in the dress again: no lines, her stride in the slit, her bust, her hair, strappy sandals, a halter, her skin and calm hands', link: '/tools/personFromPicture.html',
+      steps: ['Run node scripts/personFromPicture.mjs --mock --picture <your photo of the woman in the dress> --sex female --out <a runs folder outside the repo> (the dev server running), then open the run folder.',
+        'step04-subject.png, step06 and step07: no lines over her (the landmarks and the skeleton only in debug/); the dress without diagonal ridges.',
+        'step07-dress.png: a halter (straps up to her neck, a cord behind), her bust, waist and hips as in the photo (log.json torsoFit), her skin as light as the photo\'s, her hands at her sides with loose fingers.',
+        'The walk frames (frames/anim-*.png): a shorter step, the leg out through the slit, never through the cloth; thin silver sandals with a heel, the foot pitched over it.',
+        'Her hair: blonde soft loose waves (not corkscrews), paler at the ends than at the roots.',
+        'Run again with --shell into another folder: the shell rigged and dressed (its pokeMax check may fail on the mock\'s capsules, a known limit).'],
+      answer: 'Do her pictures come without lines, does her leg come out of the slit instead of through the dress, do her bust, hair, sandals, halter, skin and hands look like the photo? Which still looks wrong?', state: 'waiting', note: 'The user\'s verdict on the first photo run (2026-12-31, FEAT-495 P0), round 499.' },
+  ],
   'FEAT-513': [
     { wp: 'WP-MOUSTACHE', title: 'Long moustaches with strands like the beard: handlebar, walrus, horseshoe, Fu Manchu, chevron, pencil; over the lips, never through them', link: '/human.html?quality=high&head=ict&moustache=handlebar&dist=0.5',
       steps: ['Open the link: a clean-shaven man with a handlebar moustache, its ends swept out and curled up (waxed: stiff). Press joy and speak a line (the face tab): it moves with his upper lip, its ends keep their curl, no hair through his lips or into his open mouth.',

@@ -484,7 +484,8 @@ export function handPoseOf(fig, s) {
     if (m) return m;
     return held === fig.parts?.knife ? `grip:${GRIP_R.knife}` : `grip:${held.userData.carry?.radius ?? GRIP_R.carry}`;
   }
-  if (fig.weapon === 'fists' || MELEE_CLIP[fig.shown]) return 'fist';
+  // (a calm person's empty hands hang relaxed, not as fists, at rest and walking: FEAT-495, WP-SCRIPTRUN2)
+  if (MELEE_CLIP[fig.shown] || (fig.weapon === 'fists' && !fig.calmNow?.())) return 'fist';
   return 'relaxed';
 }
 

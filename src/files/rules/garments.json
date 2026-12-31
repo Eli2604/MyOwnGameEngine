@@ -142,6 +142,7 @@
     "depth": 0.55,
     "warp": 0.6,
     "liveEvery": 0.25,
+    "tight": { "_": "FEAT-495 (WP-SCRIPTRUN2): a garment cut tight (ease at or under ease: a fitted gown in a stretch cloth, -0.1) is stretched smooth over her, not squeezed: its drape's pull past the pattern read as ridges across, regular diagonal lines ~1 cm apart over the whole dress, a few pixels apart in the run's pictures (the user: why is it generating lines?). So: × the ridges' depth and × their spacing, as fitted.", "ease": -0.05, "depth": 0.12, "wave": 3 },
     "fitted": { "_": "FEAT-361 (WP-KITFIX2): a fitted, lined garment (a waistcoat: its cloth backed and pressed) does not ridge where the drape squeezes it, only folds softly where it bends: by template, × the ridges' depth and × their spacing. The pirate's silk waistcoat had ridged 1.3 cm apart, full depth, over the whole of it, front and back: corrugated plastic in the lead's shots (human.html?outfit=pirate, 2026-12-25).", "waistcoat": { "depth": 0.3, "wave": 2.5 } }
   },
   "sheer": {
@@ -235,8 +236,23 @@
       "sandalHeel": 0.05,
       "sandalH": 0.03,
       "max": 0.15,
-      "footLen": 0.15
-    }
+      "footLen": 0.15,
+        "ball_": "FEAT-495, WP-SCRIPTRUN2: the ball of her foot ahead of her ankle (m): on heels her foot turns about it (operator/rig.js heelStep, sim/clothPattern.js heelLift: her body lifted by ball × the pitch's sine, the toes kept on the floor, her heel footLen × it up).",
+        "ball": 0.11,
+      "straps_": "FEAT-495, WP-SCRIPTRUN2 (the user: \"strappy sandals with thin silver straps and an ankle strap and a heel, not brown lumps\"): a feet shell with straps (its garment's straps: 1; sim/clothDrape.js shellDrape) is its shell cut to bands: rings round the foot (its path from the ankle to the toe in rings, at most every ring m), kept where a band is (bands: [from, to] shares of the path's length, the ankle strap first), and the sole under the foot (its faces below sole m over the floor); its heel a post under the heel (post: [its x, z from the ankle's line m, its half width m]) as tall as the heel, for the foot pitched over it (operator/rig.js heelStep).",
+      "straps": { "ring": 0.006, "bands": [[0, 0.05], [0.47, 0.52], [0.78, 0.83], [0.92, 0.97]], "sole": 0.02, "post": [0, -0.045, 0.006] }
+    },
+    "halter_": "FEAT-495, WP-SCRIPTRUN2 (the user: \"the dress misses the cord around the neck\"): a halter top (the user's photo: a straight neckline over the bust, thin straps from it up to the sides of her neck). Its front's neckline straight across at neckV (m down from the torso's wrap top; the strapless top's is 0.23), sagging into the chest by neckSag; each strap from base (u at the neckline, its inner edge) up to neck (u at the neck, v 0) width wide (m), its top sewn to the cord; the neckline on outside the straps to her sides' top; its back strapless (held at its top); a cord round the back of her neck (on the neck's frame: y m down from its top, h its height, r the neck's radius it wraps at: its span its length over r) sewn to the straps' tops.",
+    "halter": {
+      "neckV": 0.16,
+      "base": 0.075,
+      "neck": 0.035,
+      "width": 0.016,
+      "neckSag": 0.15,
+      "cord": { "y": 0.035, "h": 0.016, "r": 0.078, "len": 0.42 }
+    },
+    "walk_": "FEAT-495, WP-SCRIPTRUN2 (the user: \"walking, the legs go through the dress\"): a calm person in a narrow long skirt (a gown's or a skirt's silhouette fitted or mermaid, to the calf or longer) walks with short steps, as one does in such a dress (operator/rig.js gownWalk): the thighs swing amp rad (the calm walk's 0.42), the knee bends knee rad at most (its 0.62), at speed m/s; so her legs stay inside the hem's reach, the slit's leg through the slit.",
+    "walk": { "amp": 0.2, "knee": 0.34, "speed": 0.72, "lengths": ["calf", "ankle", "floor"], "silhouettes": ["fitted", "mermaid"] }
   },
   "folds": {
     "_": "FEAT-494 point 1 (WP-GARMENTS2): the folds where the cloth bunches at a bent joint, at every rung the garments are drawn on (baked near, far, live), not only the close rung's simulated cloth (operator/clothFolds.js, operator/clothFigure.js clothMaterial). Each frame the bends of his elbows, knees, hips (trunk to thigh) and waist (neck to hips) from his bones (the angle between the two segments at the joint: 0 straight); each joint's depth 0 up to from (degrees), full at full, × depth. Each garment vertex its joint (the nearest, by its bone and its distance along the limb: reach m, a Gaussian), its side (the bend's concave side all the folds, the convex side convex × as much) and its phase along the limb (slant: the folds run aslant round the limb, m per m across). The vertex stage puffs the cloth out by the joint's depth × puff (m; never in: the cloth stands off his skin by at least its thickness, bent or not); the fragment lays ridges round the limb every wave (m) as a bump (relief m) and darkens the folds' valleys (ao), faded to the mean darkening where a ridge is under ~2 pixels. break: the trousers' break over the boot (a few still folds over the hem's last reach m on the shins, depth constant, no bend). tiers: × the whole by the quality (a uniform, no program per tier). at: m from the joint's bone along his bind pose to the fold's middle (the hip's crease in front of the joint, the waist under the belt line); inner: the concave side where the bind pose does not give it (null: from the bend in the bind pose).",

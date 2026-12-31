@@ -211,6 +211,8 @@ export function gownPicture(o = {}, R = RULES) {
   }
   const nw = wx(W.neck / 2, 0.055);
   poly([[X(0) - nw, Y(lift(1.6))], [X(0) + nw, Y(lift(1.6))], [X(0) + nw, Y(lift(1.44))], [X(0) - nw, Y(lift(1.44))]], C.skin);
+  // (a halter: thin straps from the bodice's top up to her neck, round it behind: FEAT-495, WP-SCRIPTRUN2)
+  if (st.top === 'halter') for (const sd of [1, -1]) capsule([X(sd * G.strap[0] * 1.15), Y(armpitH)], [X(0) + sd * (nw + 0.004 * k), Y(lift(1.57))], 0.006 * k, body);
   // (her head: from the side as deep as her face reaches forward, to her nose)
   const headH = lift(A.stature - 0.11), hx = X(0, (Z.head ?? 0) + s * 0.02), hr = Math.hypot((W.head / 2) * c, 0.1 * s);
   ellipse(hx, Y(headH), hr * k + 0.006 * k, 0.116 * k, C.hair);

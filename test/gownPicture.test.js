@@ -35,8 +35,8 @@ test('a gown cut to every style: each top, silhouette and length sewn; a slit an
         const g = C.styledGarment('gown', { top, silhouette, length });
         assert.equal(g.t, 'gown');
         assert.ok(C.sewn(g), `${top} ${silhouette} ${length}: sewn`);
-        assert.equal(g.panels.length, top === 'sleeves' ? 4 : 2, `${top}: its panels`);
-        assert.equal(g.panels[0].pin.length, top === 'strapless' ? 1 : 0, `${top}: a strapless top held on`);
+        assert.equal(g.panels.length, top === 'sleeves' ? 4 : top === 'halter' ? 3 : 2, `${top}: its panels (a halter's cord round the neck its third)`);
+        assert.equal(g.panels[0].pin.length, top === 'strapless' ? 1 : top === 'halter' ? 3 : 0, `${top}: a strapless top held on (a halter's at its neckline)`);
       }
   // the hem lower the longer, wider the more flared at the hem
   const hem = (st) => Math.max(...C.styledGarment('gown', st).panels[0].pts.map((p) => p[1]));
