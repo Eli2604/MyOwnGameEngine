@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { normalizeCloth, layered, clothKey, CLOTH_MATERIALS, PRINTS, garmentKey, clothOpen } from '../sim/clothPattern.js';
+import { normalizeCloth, layered, clothKey, CLOTH_MATERIALS, PRINTS, garmentKey, clothOpen, HIDES_HAIR } from '../sim/clothPattern.js';
 import { drapeCloth, drapeGarment, LiveCloth, clothLod, bodyCapsules, kitCap, BONE_NAMES, bodyIndex, fitDrapes, coverOfDrapes, clothStrain } from '../sim/clothDrape.js';
 import { layersKey } from '../sim/bodyLayers.js';
 import { LIVE } from '../render/quality.js';
@@ -288,19 +288,26 @@ function fittedFor(V, geo, skel, maps = null, stamp = '') {
  * triangles appended to the body's (positions, normals, skin, aG, aId: as the head's rest has them), so the collar is
  * pushed out of it and skinned as it is; the body's own neck inside it left out (the nearest to the collar, it held it
  * in). One a body mesh and rest head (kept while both are).
+ * head (FEAT-361, WP-PIRATEKIT: he wears a garment with a panel on his head, the bandana): the ICT head's whole skin over
+ * its neck foot joined, and the bare body's own head over garments.json neckFit.head.from left out, so the head cloth is
+ * fitted to the head he is drawn with (his seed's identity, his build), not the drape's ellipsoid; one of each kind.
  */
 const NECK_ADD = GARMENTS.neckFit;
 const WITH_NECK = new WeakMap();
-export function bodyWithNeck(geo, R) {
+export function bodyWithNeck(geo, R, head = false) {
   const D = ictHeadReady(), rg = R?.geometry;
   if (!D || !rg || !geo?.index) return geo;
   let M = WITH_NECK.get(geo);
   if (!M) WITH_NECK.set(geo, (M = new WeakMap()));
-  let out = M.get(rg);
+  let both = M.get(rg);
+  if (!both) M.set(rg, (both = {}));
+  const kind = head ? 'head' : 'neck';
+  let out = both[kind];
   if (out) return out;
   const se = skinEndOf(D), HP = rg.getAttribute('position').array, y0 = NECK_FOOT.full - NECK_ADD.below, y1 = NECK_FOOT.top + ICT_HEAD.coverUp + NECK_ADD.above;
+  const top = head ? Infinity : y1, from = head ? NECK_ADD.head.from : Infinity;
   const map = new Int32Array(se).fill(-1), list = [];
-  for (let i = 0; i < se; i++) if (HP[i * 3 + 1] >= y0 && HP[i * 3 + 1] <= y1) (map[i] = list.length), list.push(i);
+  for (let i = 0; i < se; i++) if (HP[i * 3 + 1] >= y0 && HP[i * 3 + 1] <= top) (map[i] = list.length), list.push(i);
   const HI = rg.index.array, tris = [];
   for (let t = 0; t < HI.length; t += 3) {
     const a = HI[t], b = HI[t + 1], c = HI[t + 2];
@@ -313,6 +320,11 @@ export function bodyWithNeck(geo, R) {
   const inNeck = new Uint8Array(n0);
   for (let i = 0; i < n0; i++) {
     const x = BP[i * 3], y = BP[i * 3 + 1], z = BP[i * 3 + 2];
+    // (his own head under the ICT head's, with a head cloth on: FEAT-361)
+    if (y >= from) {
+      inNeck[i] = 1;
+      continue;
+    }
     if (y <= NECK_FOOT.top || y >= y1) continue;
     const r = prof.near(y, x, z);
     if (r > 0 && Math.hypot(x, z) < r + ICT_HEAD.cover) inNeck[i] = 1;
@@ -340,7 +352,7 @@ export function bodyWithNeck(geo, R) {
   for (let t = 0; t < tris.length; t++) idx[keep.length + t] = tris[t] + n0;
   g.setIndex(new THREE.BufferAttribute(idx, 1));
   g.userData.neckOf = geo;
-  M.set(rg, (out = g));
+  both[kind] = out = g;
   return out;
 }
 
@@ -931,6 +943,14 @@ export class ClothRig {
     this.mode = null;
     return this;
   }
+  /**
+   * Whether a cloth of his on his head that hides his hair is drawn now (FEAT-361, WP-PIRATEKIT: the bandana; garments.json
+   * headCloth.hidesHair): operator/rig.js leaves his scalp's hair out while it is (operator/kitGear.js clothHair).
+   */
+  get hidesHair() {
+    if (!this.on) return false;
+    return this.items.some((it) => HIDES_HAIR.has(it.g.t) && (it.mesh.visible || !!it.liveMesh?.visible));
+  }
   /** The live cloth nearest a world ray (o, d: [x, y, z], d unit) → a handle { it, v, t } or null. */
   grab(o, d, r = 0.06) {
     let best = null;
@@ -1088,7 +1108,8 @@ export class ClothRig {
     } else if (!(geo === ANAT[0] || geo.userData?.fleshOf === ANAT[0])) return;
     // (his ICT head's neck in the body he is fitted to, when it shows: FEAT-353)
     const R = fig.ictOn ? fig.ictHead?.rest ?? fig.ictNear ?? null : null;
-    const fitGeo = R ? bodyWithNeck(geo, R) : geo;
+    // (and his whole ICT head when he wears a cloth on it: the bandana fitted to it, FEAT-361 WP-PIRATEKIT)
+    const fitGeo = R ? bodyWithNeck(geo, R, this.items.some((it) => it.g.panels?.some((p) => p.part === 'head'))) : geo;
     if (geo === this.fitOn && fitGeo === this.fitGeo && fig.body === this.fitBody && stamp === (this.fitStamp ?? '')) return;
     this.fitOn = geo;
     this.fitGeo = fitGeo;

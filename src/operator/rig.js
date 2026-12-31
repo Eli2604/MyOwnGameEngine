@@ -113,9 +113,10 @@ import { stepBodyHair, disposeBodyHair } from './bodyHairFig.js';
 import { rivuletsOnFigure } from './bodyWeatherFig.js';
 import { outfitDress, withOutfitGear } from '../people/kit/outfits.js';
 import { clearHeld, easeWrists } from './heldItems.js';
-import { wearKitGear, kitObjectModel, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame, pointObject, jewelParts, wearJewellery, jewelsUnder } from './kitGear.js';
+import { wearKitGear, kitObjectModel, kitPose, kitUnpose, kitLadder, kitCover, kitHair, clothHair, tattooArt, weaponModel, gripFrame, pointObject, jewelParts, wearJewellery, jewelsUnder } from './kitGear.js';
 import { followHeadJewels, followFingerJewels } from './headJewels.js';
 import { HAIR_ACC, pressOf, pressKey } from '../sim/hairAccessories.js';
+import { jewelEntry, jewelModelOf, entryPoints, isHeadJewel } from '../sim/headJewellery.js';
 import { bandagesStep, followFingerBandages, dropBandages } from './bandages.js';
 import { wearBraces, followBraces, showBraces } from './teethBraces.js';
 import { wearMhEyesTeeth } from './mhEyesTeeth.js';
@@ -8767,6 +8768,12 @@ export class OperatorFigure {
     this.hair?.update(dt);
     // (under a helmet, a hood, a balaclava: none of it)
     if (this.kitGear?.hidesHair) kitHair(this);
+    // (under a head cloth of his clothes by patterns, the bandana (FEAT-361, WP-PIRATEKIT): his scalp's hair while it is
+    // drawn; its own update shows it again once the cloth is off (its level of detail looked at afresh))
+    const clothHid = !!this.cloth?.hidesHair;
+    if (clothHid) clothHair(this);
+    else if (this.clothHidHair && this.hair) this.hair.lodNow = null;
+    this.clothHidHair = clothHid;
     // (his clothes by patterns: baked or live by distance and tier, the weather: operator/clothFigure.js)
     this.cloth?.update(dt);
   }
@@ -9000,7 +9007,7 @@ export class OperatorFigure {
     const fmNear = !!this.faceMarks && (this.rung ?? 0) <= FACE_MARKS.lod.slots;
     const fmRest = fmNear ? this.ictHead?.rest ?? this.ictNear ?? null : null;
     if (this.bruises !== this.bruisesShown || this.woundSlots !== this.woundsShown || this.faceMarks !== this.faceMarksShown || fmNear !== this.faceMarksNear || fmRest !== (this.faceMarksRest ?? null) || (S && this.bruiseSlots && S[0] !== this.bruiseSlots)) this.showBruises();
-    const jk = this.looks?.jewellery ?? null;
+    const jk = this.jewelList();
     // (FEAT-368: the head jewellery's points snapped to his head at rest: again when his head's shape changes)
     if (jk !== this.jewelKey || (jk && this.jewelHead().H !== (this.jewelHeadNow?.H ?? undefined))) this.setJewellery(jk);
     if (this.jewels && this.jewels.visible !== A.jewel) this.jewels.visible = A.jewel;
@@ -9070,6 +9077,37 @@ export class OperatorFigure {
     const H = this.hair;
     if (H && H.mode === 'set' && (H.G?.pressKey ?? '') !== pressKey(pressOf(list))) H.set({ ...(H.looks ?? this.looks ?? {}), jewellery: list ?? undefined });
     return this;
+  }
+  /**
+   * The jewellery he wears (FEAT-361, WP-PIRATEKIT): his looks' own and his outfit's (people/kit/outfits.js outfitDress
+   * jewellery: the pirate's gold hoop at his left lobe), the outfit's piece in its own places: a piece of his of the same
+   * kind kept at its other points (his studs: the right one), an old kind's object of that kind left off; the same list
+   * while neither changes (the ladder dresses him again when it is another).
+   */
+  jewelList() {
+    const own = this.looks?.jewellery ?? null, of = this.outfitDressed?.jewellery ?? null;
+    if (!of) return own;
+    const J = this.jewelListNow;
+    if (J && J.own === own && J.of === of) return J.list;
+    const mine = Array.isArray(own) ? own : typeof own === 'string' ? own.split(/[ ,]+/).filter(Boolean) : [];
+    const taken = new Map();
+    for (const e of of) {
+      const k = jewelModelOf(jewelEntry(e).id)?.kind;
+      if (k) taken.set(k, new Set([...(taken.get(k) ?? []), ...entryPoints(e)]));
+    }
+    const kept = [];
+    for (const e of mine) {
+      const E = jewelEntry(e), T = taken.get(jewelModelOf(E.id)?.kind);
+      if (!T) {
+        kept.push(e);
+        continue;
+      }
+      if (!isHeadJewel(E.id)) continue;
+      for (const p of entryPoints(E)) if (!T.has(p)) kept.push(`${E.id}@${p}${E.metal ? ':' + E.metal : ''}`);
+    }
+    const list = [...of, ...kept];
+    this.jewelListNow = { own, of, list };
+    return list;
   }
   /** (setJewellery's) his head for the head jewellery (FEAT-368, operator/headJewels.js): its model, and the ICT head's shape at rest and its skin's vertices. */
   jewelHead() {
