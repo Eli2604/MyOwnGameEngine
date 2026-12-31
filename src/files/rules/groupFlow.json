@@ -45,9 +45,18 @@
   "retreatStage": "retreat",
   "arrive": 0.5
  },
+ "convert": {
+  "note": "WP-GROUPGRAPH2 (FEAT-448 stage 2): a scene's placed group with no graph (its old fields: the layer stack, the route, the formation) read as a graph (ai/groupGraphs.js groupGraphOf) when its scene is read and written: its first stage its own behaviour (behave layers: the same route, formation, layers), a stage for its alarm (cue alarm; back on cue calm) whose start runs its own behaviour again (the AI's own reaction: the flee layer, the squad's tactics). modes: the first stage's name by its primary mode; alarmed: the second's by what reacts; x, dx: the stages' places on the board (px)",
+  "modes": { "tactics": "Squad tactics", "patrol": "Patrol its route", "crew": "Crew its vehicle", "flock": "Flocking", "graze": "Graze and move on", "follow": "Follow the leader", "hold": "Hold in formation", "drill": "Drill" },
+  "alarmed": { "id": "alarmed", "flee": "Flight: from {at} m till {to} m off", "men": "Contact: its men's own (alert, tactics)", "beasts": "Alarmed: its animals' own (alert, flight)" },
+  "x": 10,
+  "y": 10,
+  "dy": 320,
+  "same": { "note": "the scenes played headless with their graphs and without (test/groupGraph2.test.js): the members' places every sample s over secs s, seeded (seed), apart by at most tol m", "secs": 20, "sample": 1, "seed": 7, "tol": 0.05 }
+ },
  "flow": {
   "nodeH": 120,
-  "view": { "w": 380, "h": 270 },
+  "view": { "w": 380, "h": 270, "dock": "below", "min": 140, "max": 720, "gap": 8, "note": "WP-GROUPGRAPH2: the arena docked below the graph (h its height) or beside it (w its width), never over it; dragged at the seam between them (min..max px), the dock and its size kept for the next visit (localStorage fireSim.groupArenaDock); gap: the seam (px)" },
   "trail": { "every": 0.25, "points": 200 },
   "traceMax": 200,
   "stageEvents": 64,

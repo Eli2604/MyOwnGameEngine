@@ -37,13 +37,17 @@
  *                              render/bareFigure.js, render/boatCrew.js)
  *   outfitDress(o)           a figure's outfit ({ id, cloth, … } as setOutfit takes it) → what it wears:
  *                            { id, entry, cloth: { v: 1, g: [garments] } | null, gear | null, props | null,
- *                            jewellery: [entries] | null (its conditions' that hold: the pirate's earring) }
+ *                            jewellery: [entries] | null (its conditions' that hold: the pirate's earring) }; a garment worn
+ *                            as a library garment (its wear's object) with no fastening of its own gets that garment's
+ *                            (sim/clothFasten.js libraryFasten, shut; WP-FASTEN round 507), and o.fasten ({ <template or
+ *                            slot>: { fasten, open, pockets } }: the figure's own, human.html's &fasten=) over both
  *   creatureOutfits(entry)   a creature's entry → the outfit ids it can wear (its `outfits`)
  *   loadOutfits()            read them again (OUTFITS filled in place)
  *
  * Pure: no three.js, no DOM.
  */
 import { readPublicJson } from '../../files/publicFiles.js';
+import { libraryFasten } from '../../sim/clothFasten.js';
 
 export const OUTFITS_DIR = 'library/objects/';
 export const OUTFITS_FOLDER = 'kit/outfits/';
@@ -54,6 +58,8 @@ export const SEAMAN = 'kit/outfits/seaman';
 export const OUTFITS = {};
 /** The entry of an outfit id ('knight' → 'kit/outfits/knight'; 'sailor' → the seaman's). */
 export const OUTFIT_OF = {};
+/** (WP-FASTEN round 507) The outfits' entries' tags by entry id: which take the library garments' own fastenings (fastenings.json library). */
+export const OUTFIT_TAGS = {};
 
 /** An entry read and checked: → its outfit block. */
 export function readOutfit(E) {
@@ -142,6 +148,12 @@ export function outfitDress(o = null) {
         if (c) G[k] = c;
       } else G[k] = v;
     }
+    // (WP-FASTEN round 507: the library garment's own fastening where it has none of its own; the figure's own over it)
+    const lib = libraryFasten(w.object, w.t, w, OUTFIT_TAGS[OUTFIT_OF[O.id]] ?? []);
+    if (lib) Object.assign(G, lib);
+    const mine = own.fasten?.[w.t] ?? own.fasten?.[w.slot];
+    if (mine && typeof mine === 'object') for (const k of ['fasten', 'open', 'pockets']) if (mine[k] !== undefined) G[k] = mine[k];
+    if (G.fasten === 'none') (delete G.fasten, delete G.open);
     g.push(G);
   }
   if (g.length) out.cloth = { v: 1, g };
@@ -197,15 +209,20 @@ export async function loadOutfits() {
     console.warn(`outfits: the library's index not read: ${e.message}`);
   }
   const read = await Promise.all(ids.map(async (id) => {
-    try { return [id, readOutfit(await readPublicJson(`${OUTFITS_DIR}${id}/entry.json`))]; }
+    try {
+      const E = await readPublicJson(`${OUTFITS_DIR}${id}/entry.json`);
+      return [id, readOutfit(E), Array.isArray(E?.tags) ? E.tags.slice() : []];
+    }
     catch (e) { console.warn(`outfit ${id}: ${e.message}`); return null; }
   }));
   for (const k of Object.keys(OUTFITS)) delete OUTFITS[k];
   for (const k of Object.keys(OUTFIT_OF)) delete OUTFIT_OF[k];
+  for (const k of Object.keys(OUTFIT_TAGS)) delete OUTFIT_TAGS[k];
   OUTFIT_IDS.length = 0;
   for (const r of read) if (r) {
     OUTFITS[r[0]] = r[1];
     OUTFIT_OF[r[1].id] = r[0];
+    OUTFIT_TAGS[r[0]] = r[2];
     OUTFIT_IDS.push(r[0]);
   }
   return Object.keys(OUTFITS);

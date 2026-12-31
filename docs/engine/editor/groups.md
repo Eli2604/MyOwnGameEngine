@@ -312,7 +312,10 @@ one taken, a blue one where it would go; a click picks it in the list. One undo 
 
 In the **Behaviour** section the view between the docks is the group's **behaviour graph**, drawn as the Story's board
 is (src/editor/groups/flowEditor.js on the node graph of ui/nodeGraph.js), and the 3D stage shrinks to a **small arena**
-in its lower right corner that plays it. The user's words: *"instead of showing the formation have a view similar to
+that plays it, docked **below the graph** or **beside it** (WP-GROUPGRAPH2, src/editor/groups/arenaDock.js: never over its
+nodes; the seam between them dragged sizes it, **⇄** on the seam swaps the dock, a double click gives it its size by
+default; groupFlow.json `flow.view`: the dock, its size below (`h`) or beside (`w`), `min`..`max`; kept for the next
+visit, localStorage `fireSim.groupArenaDock`). The user's words: *"instead of showing the formation have a view similar to
 story where we can define the behavior of the group graphically and show in small area the formation and movement they
 take. And allow us in that area to add elements such as walls, vaults,.."*
 
@@ -373,7 +376,8 @@ and the arena above are its editor; this adds what a squad's drill needs:
 The format, the file's check (`validateFlow`) and the run without the view (`runGroupArena`):
 [the group behaviour graph](group-behaviour-graph.md#the-files-check-wp-groupgraph1). The interpreter stays the pure
 ai/groupFlow.js the scenes' Play runs through sim/groupFlows.js (sim/flowHost.js); stage 2, the scenes' groups converted
-to graphs and played from them, is left. Limits: [known limitations](../known-limitations.md).
+to graphs and played from them: [below](#the-scenes-groups-as-graphs-wp-groupgraph2-feat-448). Limits:
+[known limitations](../known-limitations.md).
 
 ## The city's behaviour as graphs (WP-GROUPFLOW2, FEAT-449)
 
@@ -458,6 +462,26 @@ A group placed in a scene runs the graph set on it in **Play**, not only in the 
 - The format and the limits: [the scenes' groups](group-behaviour-graph.md#the-scenes-groups-in-play-wp-groupflow5),
   [known limitations](../known-limitations.md).
 
+## The scenes' groups as graphs (WP-GROUPGRAPH2, FEAT-448)
+
+FEAT-448 stage 2 of 2 (the user: *"The scenes we have then play from these scripts: a scene's groups run their graphs"*):
+
+- **Every placed group has a graph**: a group placed in a scene with no graph of its own (an old file's: its layer stack,
+  its route, its formation) is read as one when the scene is opened and written with it when it is saved
+  (src/ai/groupGraphs.js through src/files/sceneFile.js): its first stage runs its own behaviour (the same route,
+  formation and layers), a second (*alarmed*) is entered on its alarm and left on its calm. Its old fields stay readable;
+  a graph of its own is kept as it is.
+- **Played from it**: Play runs it (sim/groupFlows.js) and its members move exactly as before (the same places over
+  20 s headless, test/groupGraph2.test.js); 👁 Watch shows its stage (alarmed when the first of them is alerted or afraid).
+  In the Groups editor its graph is changed like any other (a placed group's graph is its `params.def`'s: placed again
+  from the library, the library's).
+- **The scenes converted** (the examples, scripts/scenes.mjs export): campHome's flock of sheep and their dog (graze;
+  alarmed: their flight from 10 m), pasture's elephant ride (its patrol round the old wall, the riders on its howdah), the
+  rescue team and its casualty (hold; their film's script moves them). The scenes' other teams (squads, guard posts,
+  camp patrols, cavalry) are models of their own, not groups: they run as before.
+- The format: [the scenes' groups as graphs](group-behaviour-graph.md#the-scenes-groups-as-graphs-wp-groupgraph2); limits:
+  [known limitations](../known-limitations.md).
+
 ## Used everywhere
 
 - **Edit world**: *+ Add › From Groups* (or *Place* in the module, or *+ Place* in the picker) puts the group in the
@@ -486,7 +510,8 @@ A group placed in a scene runs the graph set on it in **Play**, not only in the 
 - src/ai/groupFlow.js (the graph's format and interpreter), src/ai/groupArena.js (the test arena), src/ai/groupFlowPresets.js
   (the city's and the animals' graphs; which drives the city; what a placed group runs), src/ai/groupFlowWatch.js (the live view), src/sim/flowHost.js
   (how the sim reaches the graphs), src/sim/groupFlows.js (the scenes' groups' graphs in Play), src/ai/groupFlowPlay.js (their squads' orders),
-  src/editor/groups/flowEditor.js (the graph editor)
+  src/editor/groups/flowEditor.js (the graph editor), src/ai/groupGraphs.js (a scene's groups' old fields as graphs, WP-GROUPGRAPH2),
+  src/editor/groups/arenaDock.js (the arena docked below or beside the graph)
 - src/ai/groups.js (kinds, formations, behaviours and layers, presets, the library), src/ai/groupBehaviour.js (the
   preview), src/ai/groupMorale.js, src/ai/formations.js, src/ai/stations.js, src/ai/squadSkills.js
 - src/editor/groups/panel.js, src/editor/groups/stage.js; src/editor/editor.js (`groupsMenu`, `placeGroup`, `selectGroup`,
@@ -497,7 +522,8 @@ A group placed in a scene runs the graph set on it in **Play**, not only in the 
 - src/story/story.js (`groupState`), src/story/agentStatus.js
 - Storage: localStorage `fireSim.groups`, `fireSim.group`
 - Tests: test/groups.test.js, test/groupsStage.test.js, test/groupsUx.test.js, test/topBar.test.js, test/rigAgents.test.js,
-  test/groupFlow.test.js, test/groupFlow2.test.js, test/groupFlow3.test.js, test/groupFlow5.test.js, test/animalRide.test.js
+  test/groupFlow.test.js, test/groupFlow2.test.js, test/groupFlow3.test.js, test/groupFlow5.test.js, test/animalRide.test.js,
+  test/groupGraph.test.js, test/groupGraph2.test.js
 
 ## Limits
 

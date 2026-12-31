@@ -17,6 +17,8 @@
  *   splitEdgeByV(p, e, vs, lab)    an edge cut where its v crosses each of vs
  *   fastenItems(g, T)              what is drawn on the drape: [{ k, p (panel), u, v, du, dv, side, w, … }] (pattern m)
  *   pocketReach(g)                 each pocket's opening: [{ kind, p, u, v, w, depth, du, dv }] (where a hand goes in)
+ *   libraryFasten(object, t, w, tags)  a library garment's own fastening as an outfit wears it (fastenings.json library)
+ *   bandAt(g, T)                   a buckle's place on its band: { p, u, v, du, dv, w (the band's width across, m) } or null
  *
  * The closure's edges are labelled fz (sewn: the zip's or buttons' shut part) and fo (open, not sewn); a panel cut in two
  * is named its name + L (u > 0, his left) and + R, each marked half (sim/clothDrape.js placePanel: its row's width twice
@@ -86,7 +88,7 @@ function tWhere(x, k, val) {
 /** A closure's open rounded for its kind (buttons: whole buttons undone, count of the template's; a zip: split.openStep). */
 export function openOf(T, kind, open) {
   const o = clamp(Number.isFinite(+open) ? +open : 0, 0, 1);
-  if (!kind || kind === 'drawstring') return 0;
+  if (!kind || FASTEN.fixed.includes(kind)) return 0;
   if (kind === 'buttons' || kind === 'snaps') {
     const n = Math.max(1, T?.fastens?.count ?? 5);
     return Math.round(Math.round(o * n) / n * 1000) / 1000;
@@ -411,7 +413,11 @@ export function fastenItems(g, T) {
   if (!g?.panels) return out;
   const kind = g.fasten && T?.fastens?.kinds?.includes(g.fasten) ? g.fasten : null;
   const idx = (n) => g.panels.findIndex((p) => p.n === n);
-  if (kind === 'drawstring') {
+  if (kind === 'buckle') {
+    // (WP-FASTEN round 507: a belt's or a strap's buckle on its band, nothing cut)
+    const b = bandAt(g, T);
+    if (b) out.push({ k: 'buckle', ...b, far: 1 });
+  } else if (kind === 'drawstring') {
     // (the cord's two ends from the bottom of the hood's face)
     g.panels.forEach((p, i) => {
       const e = p.e.indexOf('face');
@@ -524,4 +530,82 @@ export function pocketReach(g, T) {
     if (pi >= 0) out.push({ kind, i, p: pi, u: 0, v: 0.004, w: s.w, depth, du: 1, dv: 0 });
   });
   return out;
+}
+
+/* ---------- WP-FASTEN round 507: a buckle on its band; the library's garments' own fastenings ---------- */
+/** A panel's reach across at row v: [lo, hi] (u), or null where the row misses it. */
+function rowSpan(p, v) {
+  let lo = Infinity, hi = -Infinity;
+  for (const x of edgesOf(p))
+    for (let i = 0; i < 12; i++) {
+      const a = qAt(x.a, x.m, x.c, i / 12), b = qAt(x.a, x.m, x.c, (i + 1) / 12);
+      if ((a[1] - v) * (b[1] - v) > 0 || Math.abs(b[1] - a[1]) < 1e-9) continue;
+      const u = a[0] + ((b[0] - a[0]) * (v - a[1])) / (b[1] - a[1]);
+      lo = Math.min(lo, u);
+      hi = Math.max(hi, u);
+    }
+  return hi > lo ? [lo, hi] : null;
+}
+/** Is the pattern point (u, v) on panel p (inside its outline, by its row's reach)? */
+function onPanel(p, u, v) {
+  const s = rowSpan(p, v);
+  return !!s && u >= s[0] - 1e-9 && u <= s[1] + 1e-9;
+}
+/** How far from (u, v) along (x, y) the panel goes on (m, to 1 mm by halving; at most max). */
+function reachTo(p, u, v, x, y, max = 0.5) {
+  const st = 0.004;
+  let a = 0;
+  while (a < max && onPanel(p, u + x * (a + st), v + y * (a + st))) a += st;
+  let lo = a, hi = a + st;
+  for (let i = 0; i < 10; i++) {
+    const m = (lo + hi) / 2;
+    if (onPanel(p, u + x * m, v + y * m)) lo = m;
+    else hi = m;
+  }
+  return lo;
+}
+/**
+ * A buckle's place on its garment's band (its template's fastens: { line: 'band', panel (its name, 'band' if none), at: [u, v],
+ * way: 'strap' (its way along the strap there: the row's middle a little above to a little below) or across the band (u) }):
+ * → { p (the panel's index), u, v, du, dv, w } or null. w (WP-FASTEN2 round 510): the band's width across its way there
+ * (pattern m, square to (du, dv)), and (u, v) moved to its middle across, so the buckle's frame is sized to the strap it is on
+ * (fastenings.json buckle.margin), not a size of its own (the baldric's had been 40 % wider than the strap).
+ */
+export function bandAt(g, T) {
+  const F = T?.fastens;
+  if (F?.line !== 'band' || !g?.panels) return null;
+  const pi = g.panels.findIndex((p) => p.n === (F.panel ?? 'band'));
+  if (pi < 0) return null;
+  const P = g.panels[pi];
+  let [u, v] = F.at ?? [0, 0];
+  let du = 1, dv = 0;
+  if (F.way === 'strap') {
+    const a = rowSpan(P, v - 0.02), b = rowSpan(P, v + 0.02), m = rowSpan(P, v);
+    if (!a || !b || !m) (du = 0), (dv = 1);
+    else {
+      const x = (b[0] + b[1] - a[0] - a[1]) / 2, l = Math.hypot(x, 0.04);
+      (du = x / l), (dv = 0.04 / l), (u = (m[0] + m[1]) / 2);
+    }
+  }
+  // (its width across: the way square to (du, dv), each side to the panel's edge; the place moved to its middle)
+  const px = -dv, py = du;
+  const r1 = reachTo(P, u, v, px, py), r2 = reachTo(P, u, v, -px, -py);
+  const o = (r1 - r2) / 2;
+  if (o) (u += px * o), (v += py * o);
+  return { p: pi, u, v, du, dv, w: r1 + r2 };
+}
+/**
+ * The fastening a library garment has of its own (fastenings.json library: by its object, then its template), as an outfit
+ * wears it (w: its wear's fields; tags: the outfit's entry's): { fasten } shut, or null where it has one of its own, is
+ * tucked (skipTucked), or the outfit is not of the default's tags (a kind its template has not is dropped as the garment is cleaned).
+ */
+export function libraryFasten(object, t, w = {}, tags = []) {
+  const L = FASTEN.library;
+  if (!L || !object || !t || w.fasten != null) return null;
+  if (L.skipTucked && w.tuck) return null;
+  const d = L.objects?.[object]?.[t];
+  if (!d?.fasten) return null;
+  const want = d.tags ?? L.tags ?? [];
+  if (want.length && !want.some((x) => (tags ?? []).includes(x))) return null;
+  return { fasten: d.fasten };
 }

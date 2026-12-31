@@ -659,7 +659,131 @@
         }
        ],
        "rigs": [],
-       "cues": []
+       "cues": [],
+       "graph": {
+        "version": 1,
+        "start": "graze",
+        "stages": [
+         {
+          "id": "graze",
+          "name": "Graze and move on (20 s), herd 1.6 m",
+          "at": [
+           10,
+           10
+          ],
+          "rules": [
+           {
+            "id": "own",
+            "on": {
+             "start": true
+            },
+            "do": [
+             {
+              "behave": "layers"
+             }
+            ],
+            "name": "Its own behaviour: graze, follow, flee, morale",
+            "at": {
+             "on": [
+              204,
+              10
+             ],
+             "do": [
+              [
+               398,
+               10
+              ]
+             ]
+            }
+           },
+           {
+            "id": "alarm",
+            "on": {
+             "cue": "alarm"
+            },
+            "do": [
+             {
+              "stage": "alarmed"
+             }
+            ],
+            "name": "Alarmed",
+            "at": {
+             "on": [
+              204,
+              160
+             ],
+             "do": [
+              [
+               398,
+               160
+              ]
+             ]
+            }
+           }
+          ]
+         },
+         {
+          "id": "alarmed",
+          "name": "Flight: from 10 m till 32 m off",
+          "at": [
+           10,
+           330
+          ],
+          "rules": [
+           {
+            "id": "react",
+            "on": {
+             "start": true
+            },
+            "do": [
+             {
+              "behave": "layers"
+             }
+            ],
+            "name": "Its own reaction",
+            "at": {
+             "on": [
+              204,
+              330
+             ],
+             "do": [
+              [
+               398,
+               330
+              ]
+             ]
+            }
+           },
+           {
+            "id": "calm",
+            "on": {
+             "cue": "calm"
+            },
+            "do": [
+             {
+              "stage": "graze"
+             }
+            ],
+            "name": "Calm again",
+            "at": {
+             "on": [
+              204,
+              480
+             ],
+             "do": [
+              [
+               398,
+               480
+              ]
+             ]
+            }
+           }
+          ]
+         }
+        ],
+        "rules": [],
+        "edges": []
+       }
       },
       "home": {
        "shape": "radius",

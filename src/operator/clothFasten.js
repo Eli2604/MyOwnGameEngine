@@ -1,19 +1,27 @@
 import * as THREE from 'three';
-import { mat } from '../render/materials.js';
+import { mat, matUnique } from '../render/materials.js';
 import { FASTEN, fastenItems, pocketReach } from '../sim/clothFasten.js';
 import { CLOTH_TEMPLATES } from '../sim/clothPattern.js';
+import { HEM, hemNearness } from './clothFolds.js';
+import { dqSkinMaterial, dqShadow } from './dqSkin.js';
 
 /**
  * A garment's fastenings and pockets drawn on its drape (FEAT-409, WP-FASTEN; src/files/rules/fastenings.json; the
  * pattern's side sim/clothFasten.js; docs: docs/engine/people/clothes-and-kit.md#fastenings-and-pockets): a zip's teeth,
- * tape and slider, buttons with their holes and buttonholes, snaps and their sockets, a hood's cord ends, a welt pocket's
- * lips and a flap's button, each a small piece of geometry stood on the cloth where its pattern says (its panel, u, v),
+ * tape and slider, buttons with their holes and buttonholes, snaps and their sockets, a hood's cord ends, a belt's or a
+ * strap's buckle (round 507; round 510 WP-FASTEN2: one closed rounded frame of round bar sized to its strap, a centre bar and
+ * prong, the strap's tail through it under the far bar and a keeper, each point on the strap as drawn, in a lit metal of
+ * the rules: buckleParts, buckleMaterial), a welt pocket's lips and a flap's button, each a small piece of geometry stood on the cloth where its pattern says (its panel, u, v),
  * turned with the cloth there, skinned as the cloth under it.
  *
  *   fastenRung(tier, dist, close)  'close' | 'mid' | null: what is drawn at dist m on a tier (fastenings.json rungs)
  *   locate(D, p, u, v, k)          a pattern place on a drape: { a, b, c (its triangle), w0, w1, w2, miss (m off it) }
  *   fastenHardware(D, g, rung)     → { anchors, n (vertices), lp, ln (their place and normal about their anchor), aid,
- *                                     col, idx, groups } or null: what is drawn, in each piece's own frame
+ *                                     col, idx, groups, parts } or null: what is drawn, in each piece's own frame
+ *                                     (groups' materials: 0 the metal, 1 the rest, 2 a buckle's metal; parts: a buckle's
+ *                                     frame, bar, prong, tail and keeper as [start, count] of idx)
+ *   fastenMaterials(t)             the materials by group (with t, a template with a buckle: its buckle's metal third)
+ *   buckleMaterial(t)              a buckle's metal by template (fastenings.json buckle.metal): the library's, lit, DQ-skinned
  *   placeHardware(H, D, P, N, pos, nrm)  its vertices put on the drape as it lies (P, N: its places and normals)
  *   fastenGeometry(H, D, skinIndex)  the skinned geometry in the drape's bind pose
  *   fastenFrame(rig, dist, tier)   each frame (operator/clothFigure.js ClothRig.update): each garment's pieces shown by
@@ -22,7 +30,8 @@ import { CLOTH_TEMPLATES } from '../sim/clothPattern.js';
  *   pocketPlaces(it)               a garment's pockets' openings on its drape (bind pose): where a hand goes in
  *
  * Detail by distance, no Graphics switch: every tooth, the buttons round with their thread holes and the buttonholes close
- * up; the zip's tape and slider, plain buttons, the welts mid way; nothing further (the cloth's own seam line).
+ * up; the zip's tape and slider, plain buttons, the welts mid way; nothing further (the cloth's own seam line). Their
+ * shadows cast close and mid way (fastenings.json rungs.shadow).
  */
 export const FASTEN_RULES = FASTEN;
 
@@ -89,9 +98,10 @@ const hex = (h) => {
 };
 const times = (c, k) => c.map((x) => Math.max(0, Math.min(1, x * k)));
 
-/** A builder of pieces in their anchors' frames (x along the item's way, y out of the cloth, z across): two groups, metal (0) and the rest (1). */
+/** A builder of pieces in their anchors' frames (x along the item's way, y out of the cloth, z across): three groups, metal (0), the rest (1) and a buckle's metal (2). */
 function builder() {
-  const G = [0, 1].map(() => ({ lp: [], ln: [], aid: [], col: [], idx: [] }));
+  const G = [0, 1, 2].map(() => ({ lp: [], ln: [], aid: [], col: [], idx: [] }));
+  const parts = [];
   const vert = (g, aid, x, y, z, nx, ny, nz, c) => {
     const B = G[g];
     B.lp.push(x, y, z);
@@ -103,6 +113,15 @@ function builder() {
   const quad = (g, a, b, c, d) => G[g].idx.push(a, b, c, a, c, d);
   return {
     G,
+    parts,
+    vert,
+    quad,
+    /** A named part of group g begins (its triangles to the next end()): → end(). */
+    mark(g, name) {
+      const P = { name, g, i0: G[g].idx.length, i1: G[g].idx.length };
+      parts.push(P);
+      return () => (P.i1 = G[g].idx.length);
+    },
     /** A box centred at (cx, cy, cz), its sizes along x, y, z. */
     box(g, aid, cx, cy, cz, sx, sy, sz, c) {
       const h = [sx / 2, sy / 2, sz / 2];
@@ -230,6 +249,10 @@ export function fastenHardware(D, g, rung = 'close') {
         B.box(1, a, Dr.len + Dr.aglet / 2, Dr.thick, 0, Dr.aglet, Dr.thick * 1.3, Dr.thick * 1.3, ag);
         break;
       }
+      case 'buckle':
+        // (WP-FASTEN2 round 510: the frame, its bars, the prong and the strap's tail, each point on the strap where it is)
+        buckleParts(B, it, g, close, D, k, anchors, a);
+        break;
       case 'welt': {
         // (two lips across the slit, the slit dark between them)
         const lip = times(cloth, 0.8);
@@ -240,12 +263,13 @@ export function fastenHardware(D, g, rung = 'close') {
       }
     }
   }
-  const n = B.G[0].aid.length + B.G[1].aid.length;
+  const n = B.G.reduce((t, G) => t + G.aid.length, 0);
   if (!n) return null;
   const lp = new Float32Array(n * 3), ln = new Float32Array(n * 3), aid = new Uint32Array(n), col = new Uint8Array(n * 3);
-  const idx = [], groups = [];
+  const idx = [], groups = [], start = [];
   let o = 0;
   B.G.forEach((G, gi) => {
+    start[gi] = idx.length;
     lp.set(G.lp, o * 3);
     ln.set(G.ln, o * 3);
     aid.set(G.aid, o);
@@ -255,7 +279,156 @@ export function fastenHardware(D, g, rung = 'close') {
     if (G.idx.length) groups.push([s, G.idx.length, gi]);
     o += G.aid.length;
   });
-  return { anchors, n, lp, ln, aid, col, idx: Uint32Array.from(idx), groups, items: items.length };
+  const parts = {};
+  for (const P of B.parts) if (P.i1 > P.i0) parts[P.name] = [start[P.g] + P.i0, P.i1 - P.i0];
+  return { anchors, n, lp, ln, aid, col, idx: Uint32Array.from(idx), groups, parts, items: items.length };
+}
+
+/* ---------- WP-FASTEN2 (round 510): the buckle ---------- */
+const lin = (x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+/** The drape's point at a locate's weights. */
+const pointOf = (D, L) => [0, 1, 2].map((q) => D.pos[L.a * 3 + q] * L.w0 + D.pos[L.b * 3 + q] * L.w1 + D.pos[L.c * 3 + q] * L.w2);
+/** How far out the cloth is drawn at a locate (m): its hem's lip there (operator/clothFolds.js, the cloth's vertex stage: aHem² × the lift; the quality's share taken whole). */
+export function drawnLift(D, g, L) {
+  const hem = (D.hemNear ??= hemNearness(D, HEM.reach));
+  const lip = HEM.lift + ((g.thick ?? 1) / 1000) * HEM.liftK;
+  return lip * (L.w0 * hem[L.a] ** 2 + L.w1 * hem[L.b] ** 2 + L.w2 * hem[L.c] ** 2);
+}
+/** A rounded rectangle's middle line (half sizes hx, hz, corners' radius rc): [[x, z]], closed, cs segments a corner, segs a straight side. */
+function roundRect(hx, hz, rc, cs, segs) {
+  const C = [[hx - rc, hz - rc], [-hx + rc, hz - rc], [-hx + rc, -hz + rc], [hx - rc, -hz + rc]];
+  const out = [];
+  for (let q = 0; q < 4; q++) {
+    for (let i = 0; i <= cs; i++) {
+      const t = ((q + i / cs) * Math.PI) / 2;
+      out.push([C[q][0] + rc * Math.cos(t), C[q][1] + rc * Math.sin(t)]);
+    }
+    // (the straight side to the next corner's arc)
+    const e = out[out.length - 1], n = C[(q + 1) % 4], t1 = ((q + 1) * Math.PI) / 2;
+    const f = [n[0] + rc * Math.cos(t1), n[1] + rc * Math.sin(t1)];
+    for (let j = 1; j < segs; j++) out.push([e[0] + ((f[0] - e[0]) * j) / segs, e[1] + ((f[1] - e[1]) * j) / segs]);
+  }
+  return out;
+}
+/**
+ * A buckle on its band (fastenings.json buckle; the item: sim/clothFasten.js bandAt, w the band's width): in group 2 one
+ * closed frame (a rounded rectangle of round bar, its inside the band's width + margin each side), a centre bar across its
+ * middle and (close up) the prong to the far bar; in group 1 the strap's tail coming up through it under the far bar, to a
+ * point past it, and a keeper across it. Each point of it its own anchor on the cloth (it follows the strap's curve; one
+ * past the strap's edge from the nearest point on it), stood on the strap as drawn (drawnLift) + clear.
+ */
+function buckleParts(B, it, g, close, D, k, anchors, c0) {
+  const Bk = FASTEN.buckle, rung = close ? 'close' : 'mid';
+  const T = Bk.tail, r = Bk.bar / 2, tt = T.thick;
+  // (the pattern's way across that lands on the frame's +z, b = t × n: by where a step across lies on the drape)
+  const px = -it.dv, py = it.du;
+  const F0 = frame(anchors[c0], D, D.pos, D.nrm, k, { p: [0, 0, 0], n: [0, 0, 0], t: [0, 0, 0], b: [0, 0, 0] });
+  const L1 = locate(D, it.p, it.u + px * 0.01, it.v + py * 0.01, k);
+  let sg = 1;
+  if (L1) {
+    const q = pointOf(D, L1);
+    if ((q[0] - F0.p[0]) * F0.b[0] + (q[1] - F0.p[1]) * F0.b[1] + (q[2] - F0.p[2]) * F0.b[2] < 0) sg = -1;
+  }
+  const lift0 = drawnLift(D, g, anchors[c0]) + Bk.clear;
+  /** A point (x along, z across, m from the buckle's middle) on the cloth: its anchor, what is left of the way from it, its lift. */
+  const at = (x, z) => {
+    const u = it.u + it.du * x + sg * px * z, v = it.v + it.dv * x + sg * py * z;
+    const L = locate(D, it.p, u, v, k);
+    if (!L || L.miss > MISS) return { a: c0, x, z, y: lift0 };
+    anchors.push({ ...L, du: it.du, dv: it.dv });
+    let rx = 0, rz = 0;
+    if (L.miss > 0) {
+      const U = D.uv;
+      const cu = (U[L.a * 2] * L.w0 + U[L.b * 2] * L.w1 + U[L.c * 2] * L.w2) / k, cv = U[L.a * 2 + 1] * L.w0 + U[L.b * 2 + 1] * L.w1 + U[L.c * 2 + 1] * L.w2;
+      const eu = u - cu, ev = v - cv;
+      rx = eu * it.du + ev * it.dv;
+      rz = sg * (eu * px + ev * py);
+    }
+    return { a: anchors.length - 1, x: rx, z: rz, y: drawnLift(D, g, L) + Bk.clear };
+  };
+  const metal = hex((Bk.metal[g.t] ?? Bk.metal.default).col);
+  const sides = Bk.sides[rung];
+  /** A round bar along pts ([x, z, h]: h its middle's height over the cloth), closed or open, radius rr. */
+  const tube = (pts, closed, rr) => {
+    const n = pts.length;
+    const rings = pts.map(([x, z, h], j) => {
+      const P = at(x, z);
+      const q = pts[closed ? (j + 1) % n : Math.min(j + 1, n - 1)], o = pts[closed ? (j - 1 + n) % n : Math.max(j - 1, 0)];
+      let tx = q[0] - o[0], tz = q[1] - o[1];
+      const l = Math.hypot(tx, tz) || 1;
+      (tx /= l), (tz /= l);
+      const ring = [];
+      for (let i = 0; i < sides; i++) {
+        const th = (i / sides) * Math.PI * 2, c = Math.cos(th), s = Math.sin(th);
+        const ex = c * tz, ey = s, ez = -c * tx;
+        ring.push(B.vert(2, P.a, P.x + ex * rr, P.y + h + ey * rr, P.z + ez * rr, ex, ey, ez, metal));
+      }
+      return ring;
+    });
+    for (let j = 0; j < (closed ? n : n - 1); j++) {
+      const R0 = rings[j], R1 = rings[(j + 1) % n];
+      for (let i = 0; i < sides; i++) B.quad(2, R0[i], R0[(i + 1) % sides], R1[(i + 1) % sides], R1[i]);
+    }
+  };
+  // the frame's size: its inside the band's width and margin each side, its length aspect × its outside width
+  const w = it.w ?? 0.04;
+  const hz = w / 2 + Bk.margin + r;
+  const hx = Math.max(r * 3, (Bk.aspect * (w + 2 * Bk.margin + 4 * r)) / 2 - r);
+  const rc = Math.min(Bk.corner, hx - r, hz - r);
+  const h = tt + r;
+  let end = B.mark(2, 'frame');
+  tube(roundRect(hx, hz, rc, Bk.corners[rung], Bk.segs[rung]).map(([x, z]) => [x, z, h]), true, r);
+  end();
+  end = B.mark(2, 'bar');
+  const sg2 = Bk.segs[rung];
+  tube(Array.from({ length: sg2 + 1 }, (_, j) => [0, -hz + (2 * hz * j) / sg2, h]), false, r * 0.85);
+  end();
+  if (close) {
+    end = B.mark(2, 'prong');
+    const pr = Bk.prong / 2;
+    tube([[-r * 0.5, 0, h], [hx * 0.5, 0, tt + pr], [hx, 0, h - r * 0.3]], false, pr);
+    end();
+  }
+  // the strap's tail (its leather, as the strap is drawn: the vertex colour linear) from under the centre bar, under the far
+  // bar, to a point past it; and its keeper across it
+  const leather = hex(g.col).map((x) => lin(x));
+  /** A sheet of the leather: rows [x, half width] (its middle z = 0), top t over the cloth, cols across, its four sides walled. */
+  const sheet = (rows, t, cols, under = 0) => {
+    const G = rows.map(([x, hw]) =>
+      Array.from({ length: cols }, (_, j) => {
+        const z = -hw + (2 * hw * j) / (cols - 1);
+        return { x, z, P: at(x, z) };
+      }),
+    );
+    const top = G.map((R) => R.map((p) => B.vert(1, p.P.a, p.P.x, p.P.y + t, p.P.z, 0, 1, 0, leather)));
+    for (let i = 0; i + 1 < G.length; i++) for (let j = 0; j + 1 < cols; j++) B.quad(1, top[i][j], top[i][j + 1], top[i + 1][j + 1], top[i + 1][j]);
+    // (its edges walled down to the cloth, each facing out)
+    const loop = [...G.map((R) => R[0]), ...G[G.length - 1].slice(1), ...G.map((R) => R[cols - 1]).reverse().slice(1), ...G[0].slice(1, -1).reverse()];
+    const cx = loop.reduce((t, p) => t + p.x, 0) / loop.length, cz = loop.reduce((t, p) => t + p.z, 0) / loop.length;
+    for (let i = 0; i < loop.length; i++) {
+      const p = loop[i], q = loop[(i + 1) % loop.length];
+      const ex = q.x - p.x, ez = q.z - p.z, l = Math.hypot(ex, ez);
+      if (l < 1e-6) continue;
+      let nx = ez / l, nz = -ex / l;
+      if (nx * ((p.x + q.x) / 2 - cx) + nz * ((p.z + q.z) / 2 - cz) < 0) (nx = -nx), (nz = -nz);
+      const v = (P, y) => B.vert(1, P.P.a, P.P.x, P.P.y + y, P.P.z, nx, 0, nz, leather);
+      const a0 = v(p, under), b0 = v(q, under), b1 = v(q, t), a1 = v(p, t);
+      // (wound so it faces along its normal: (b - a) × up has the normal's sign)
+      if (-ez * nx + ex * nz > 0) B.quad(1, a0, b0, b1, a1);
+      else B.quad(1, a0, a1, b1, b0);
+    }
+  };
+  end = B.mark(1, 'tail');
+  const hw = Math.max(0.004, w / 2 - T.inset), xe = hx + r + T.len, x0 = -r * 2;
+  const step = close ? 0.01 : 0.02, rows = [];
+  for (let x = x0; x < xe - T.tip - 1e-6; x += step) rows.push([x, hw]);
+  rows.push([xe - T.tip, hw], [xe - T.tip / 2, hw * 0.55], [xe, 0.0008]);
+  sheet(rows, tt, close ? 3 : 2);
+  end();
+  end = B.mark(1, 'keeper');
+  const kx = hx + r + T.keeper[0];
+  sheet([[kx - T.keeper[1] / 2, w / 2 + 0.0012], [kx + T.keeper[1] / 2, w / 2 + 0.0012]], tt * 2, close ? 5 : 3, -0.0006);
+  end();
 }
 
 const _f = { p: [0, 0, 0], n: [0, 0, 0], t: [0, 0, 0], b: [0, 0, 0] };
@@ -344,12 +517,37 @@ export function fastenGeometry(H, D, skinIndex = null, k = 1) {
   return g;
 }
 
-/** The two materials: the metal (teeth, sliders, snaps) and the rest (tape, buttons, holes, lips, cords), coloured by vertex (the material library's, shared). */
+/** The two materials: the metal (teeth, sliders, snaps) and the rest (tape, buttons, holes, lips, cords), coloured by vertex (the material library's, shared); with t (a template with a buckle), its buckle's metal third. */
 let MATS = null;
-export function fastenMaterials() {
+const WITH = new Map();
+export function fastenMaterials(t = null) {
   MATS ??= [mat('steel', { color: '#ffffff', vertexColors: true, rough: 0.32 }), mat('plastic', { color: '#ffffff', vertexColors: true, rough: 0.55 })];
-  return MATS;
+  if (t == null) return MATS;
+  let M = WITH.get(t);
+  if (!M) WITH.set(t, (M = [...MATS, buckleMaterial(t)]));
+  return M;
 }
+/**
+ * A buckle's metal by template (fastenings.json buckle.metal, default otherwise; WP-FASTEN2 round 510: it had been the
+ * zip's vertex-coloured steel, its sRGB colour read as linear and every bar a flat box face: flat pale bars): the material
+ * library's kind in its colour, roughness and metalness (lit by the scene and its environment as the kit's other metal,
+ * no vertex colour, no texture on so small a piece), skinned as the cloth is (operator/dqSkin.js). One per kind.
+ */
+const BUCKLE_MATS = new Map();
+export function buckleMaterial(t) {
+  const M = FASTEN.buckle.metal[t] ?? FASTEN.buckle.metal.default;
+  const key = JSON.stringify(M);
+  let m = BUCKLE_MATS.get(key);
+  if (!m) {
+    m = matUnique(M.kind, { color: M.col, rough: M.rough, metal: M.metalness, maps: false });
+    dqSkinMaterial(m);
+    m.name = 'clothFasten:buckle:' + M.kind;
+    BUCKLE_MATS.set(key, m);
+  }
+  return m;
+}
+/** The materials a hardware's groups draw with. */
+const matsFor = (H, t) => (H.groups.some((x) => x[2] === 2) ? fastenMaterials(t) : fastenMaterials());
 
 /* ---------- on his garments, each frame ---------- */
 function hideAll(F) {
@@ -375,9 +573,12 @@ function rungMeshes(rig, it, F, rung) {
   if (!H) return { H: null };
   const k = 1 + (it.g.ease ?? 0);
   const geo = fastenGeometry(H, it.D, it.mesh.geometry.attributes.skinIndex?.array ?? null, k);
-  const m = new THREE.SkinnedMesh(geo, fastenMaterials());
+  const m = new THREE.SkinnedMesh(geo, matsFor(H, it.g.t));
   m.frustumCulled = false;
-  m.castShadow = false;
+  // (WP-FASTEN2: its shadow skinned as the cloth's is, operator/dqSkin.js)
+  dqShadow(m);
+  // (WP-FASTEN round 507: shadows close and mid way, fastenings.json rungs.shadow)
+  m.castShadow = FASTEN.rungs.shadow?.includes(rung) ?? false;
   m.receiveShadow = true;
   m.name = 'clothFasten:' + it.g.t;
   m.userData.cloth = it.g.t;
@@ -385,7 +586,7 @@ function rungMeshes(rig, it, F, rung) {
   m.visible = false;
   it.mesh.parent?.add(m);
   m.bind(rig.fig.skel, it.mesh.bindMatrix);
-  return { H, k, skinned: m, live: null };
+  return { H, k, skinned: m, live: null, rung };
 }
 /** A rung's pieces on the live cloth (its mesh's places and normals, in its parent's space), placed again this frame. */
 function liveOn(it, R) {
@@ -397,9 +598,9 @@ function liveOn(it, R) {
     g.setAttribute('color', new THREE.BufferAttribute(R.H.col, 3, true));
     g.setIndex(new THREE.BufferAttribute(R.H.idx, 1));
     for (const [s, c, m] of R.H.groups) g.addGroup(s, c, m);
-    const m = new THREE.Mesh(g, fastenMaterials());
+    const m = new THREE.Mesh(g, matsFor(R.H, it.g.t));
     m.frustumCulled = false;
-    m.castShadow = false;
+    m.castShadow = FASTEN.rungs.shadow?.includes(R.rung) ?? false;
     m.receiveShadow = true;
     m.matrixAutoUpdate = false;
     m.name = 'clothFastenLive:' + it.g.t;

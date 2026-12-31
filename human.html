@@ -214,6 +214,9 @@
               all but auto take his outfit's own shoes off (rules humanLabUx.json feet); faceLab.feet(id)
   &outfit=<id>&bare=1   (WP-HUMANLABUX) the Body pane's outfit (Focus on: body): any of the library's kit/outfits, the page's
               default (the villager), or bare (&bare=1: the blank person's bare body, no garments); faceLab.outfit(id | 'bare')
+  &fasten=<t>:<fasten>:<open>:<pockets>,…   (WP-FASTEN round 507, FEAT-409) his outfit's garments' fastenings by template or slot
+              (jacket:zip:0.5 half unzipped; shirt:buttons:0.29 two of seven undone; cargo:::flap flap pockets; baldric:buckle;
+              :none none); faceLab.fasten(text | null). With &outfit=: e.g. &outfit=riot-police&fasten=jacket:zip:1
   Focus on   (the select at the top left, WP-HUMANLABUX: labelled; WP-HUMANLABFIX: in the top bar's one column, under Head)
               head, hands, body or feet: what the camera frames and the right pane edits; with the dog shown its head
               (head) or its whole body (any other) framed by its own bounds (ui/humanLabCreature.js framing)
@@ -308,7 +311,7 @@ import { anatomyPanel } from './src/ui/anatomyPanel.js';
 import { slider as rangeRow } from './src/ui/dom.js';
 import { mountMeasure, measureFromQuery } from './src/rig/measurePanel.js';
 import { labCreature, dogLooks, CREATURE, CREATURE_FACE, CREATURE_BODY } from './src/ui/humanLabCreature.js';
-import { paneTabs, PANE_LABELS, JEWEL_SKIP, labelled, answerMenu, answerAmount, FEET_MENU, feetOf, feetId, kitWithFeet, outfitMenu, bodyOf, outfitFor, withParam, followSex } from './src/ui/humanLabUx.js';
+import { paneTabs, PANE_LABELS, JEWEL_SKIP, labelled, answerMenu, answerAmount, FEET_MENU, feetOf, feetId, kitWithFeet, outfitMenu, bodyOf, outfitFor, fastenOf, withParam, followSex } from './src/ui/humanLabUx.js';
 
 const qs = new URLSearchParams(location.search);
 /** A figure's hands by name (&hands=, lab.hands): guard (null too), rest, or a hand pose (the rig file's) held in the guard. */
@@ -415,7 +418,7 @@ for (let i = 0; i < n; i++) {
     // had worn the seaman's shirt, trousers and red scarf); default the period dress)
     // (WP-HUMANLABUX: the Body pane's choice, &bare=1 the bare body; &feet= barefoot or kit footwear: his outfit's shoes off;
     // ui/humanLabUx.js outfitFor, the default dress in rules humanLabUx.json body.default)
-    fig.setOutfit?.(outfitFor(bodyOf(qs), 7 + i * 13, feetOf(qs)));
+    fig.setOutfit?.(outfitFor(bodyOf(qs), 7 + i * 13, feetOf(qs), fastenOf(qs)));
     // (FEAT-291: each figure a different person by its seed, sim/personLooks.js: sex, face, hair, lashes, marks; on with n > 1
     // or &person=1, off with &person=0; &sex=woman|man forces it, &hair a style)
     // (WP-PERSON2: a person is every figure's default since; the bench's man off: person false; &who=k the people by hand)
@@ -821,7 +824,7 @@ if (qs.get('answer')) lab.answer(qs.get('answer'));
 // loadout 🥾 Footwear), his outfit the library's (setOutfit, people/kit/outfits.js); barefoot or kit footwear takes his
 // outfit's shoes off; bare: the blank person's bare body (his looks' own clothes kept aside to put back). Kept in the address:
 // &feet=, &outfit=, &bare=1 (ui/humanLabUx.js, rules humanLabUx.json))
-const dressNow = { feet: feetOf(qs), outfit: bodyOf(qs) };
+const dressNow = { feet: feetOf(qs), outfit: bodyOf(qs), fasten: fastenOf(qs) };
 const keepParam = (k, v) => history.replaceState(null, '', location.pathname + withParam(location.search, k, v) + location.hash);
 const redress = () => lab.figs.forEach((f, i) => {
   if (dressNow.outfit === 'bare' && f.looks?.cloth) {
@@ -829,7 +832,7 @@ const redress = () => lab.figs.forEach((f, i) => {
     const { cloth: _c, ...L } = f.looks;
     f.setLooks(L);
   } else if (dressNow.outfit !== 'bare' && f.labCloth && !f.looks?.cloth) (f.setLooks({ ...(f.looks ?? {}), cloth: f.labCloth }), (f.labCloth = null));
-  f.setOutfit?.(outfitFor(dressNow.outfit, 7 + i * 13, dressNow.feet));
+  f.setOutfit?.(outfitFor(dressNow.outfit, 7 + i * 13, dressNow.feet, dressNow.fasten));
   wearKitGear(f, kitWithFeet(f.kitGearKit ?? {}, dressNow.feet));
 });
 /** Every figure's footwear: a FEET_MENU id ('auto' his outfit's own shoes, 'barefoot', 'sandals' …). → the id worn. */
@@ -846,6 +849,13 @@ lab.outfit = (id) => {
   keepParam('outfit', dressNow.outfit === 'bare' ? null : dressNow.outfit || null);
   keepParam('bare', dressNow.outfit === 'bare' ? 1 : null);
   return dressNow.outfit;
+};
+/** (WP-FASTEN round 507) His outfit's garments' fastenings: &fasten='s text (jacket:zip:0.5,…) or null; kept in the address. */
+lab.fasten = (text) => {
+  dressNow.fasten = fastenOf(text ?? '');
+  redress();
+  keepParam('fasten', dressNow.fasten ? text : null);
+  return dressNow.fasten;
 };
 lab.dress = () => ({ ...dressNow });
 if (dressNow.feet !== 'auto' || dressNow.outfit === 'bare') redress();

@@ -316,7 +316,8 @@ test('each frame on his garments: skinned over the baked drape, placed on the li
   const close = it.fasten.R.close.skinned;
   assert.ok(close?.visible && close.parent === person, 'close up: on his baked garment');
   assert.ok(close.isSkinnedMesh && close.skeleton === skel);
-  assert.equal(close.castShadow, false);
+  // (WP-FASTEN round 507: the pieces cast shadows close and mid way, fastenings.json rungs.shadow)
+  assert.equal(close.castShadow, true);
   fastenFrame(rig, 0.8, 'medium');
   assert.equal(it.fasten.R.close.skinned, close, 'the same next frame');
   fastenFrame(rig, 3, 'medium');

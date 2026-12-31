@@ -3666,6 +3666,13 @@ export const CHECKS = {
         'Press **⧉ Copy into this group**: the graph becomes the fire team\'s and its arena comes with it (the palette works again); Ctrl+Z takes both away in one step, Ctrl+Y brings them back.',
         'In the copy add a **Do** node **Take cover from** or **Breach a door** to a rule; in the arena\'s palette put a **🔒 Door (shut: breach it)** and a **🎯 An enemy (contact)**; ▶: the group does what the graph says with them. ↺ Reset: the door is shut again.'],
       answer: 'Is this the graph and arena you meant in place of the formation view (orders, moves, conditions, formations, reactions; walls, vaults, doors, cover)? Do the cover and the breach look right, and what should stage 2 (the scenes\' groups played from their graphs) take first?', state: 'waiting' },
+    { wp: 'WP-GROUPGRAPH2', title: 'The scenes\' groups play from their graphs; the arena docked below or beside the graph', link: '/?mode=groups&group=preset-fireteam&section=behaviour&flow=assault',
+      steps: ['The link opens the fire team\'s **Behaviour** with **An assault**: the small arena is docked **below** the graph across its width (no longer over its lower nodes); every node of the four stages can be seen and clicked.',
+        'Drag the seam between the graph and the arena up and down: the arena grows and shrinks, the graph with it. Press **⇄** on the seam: the arena moves **beside** the graph (on its right, its full height); drag the seam left and right. Double-click the seam: its size by default. Reload: the dock and its size are kept.',
+        'Open **/?scenario=campHome** and play: the flock of sheep and their dog graze in the meadow as before; walk at the sheep: they run from about 10 m as before (their graph, *Graze and move on* then *Flight*, runs their own behaviour). In Groups › Open… › the examples, **Rescue team**: Behaviour shows the graph a scene\'s group was given, *Hold in formation, line 1.6 m* and *Contact: its men\'s own*.',
+        'Open **/?scenario=pasture** and play: the elephant ride walks its round by the old wall below the cattle as before, its riders on the howdah. Its group\'s graph: *Patrol its route (4 points, loop), column 2.5 m* and the alarmed stage.',
+        'Open **/?scenario=rescueTeam**: the film plays as before (the dog\'s search, first aid, the casualty carried out).'],
+      answer: 'Do the scenes\' groups behave as they did before, and is the graph each was given (its own behaviour, its alarm) a good start to change them from? Is the arena\'s dock (below or beside, the seam) what you wanted? Which scene\'s other teams (squads, guard posts, camp patrols) should become groups with graphs next?', state: 'waiting' },
   ],
   // ---- the city's and the animals' behaviour as graphs (WP-GROUPFLOW2, round 364)
   'FEAT-449': [
@@ -3900,6 +3907,19 @@ export const CHECKS = {
         'Look at a rioter (his jacket half unzipped, the hood\'s cord ends, his trousers\' fly) and the police (a buttoned shirt with a chest pocket) close up.',
         'Save and load the scene or the agent: the fastenings, how open, and the pockets come back as they were.'],
       answer: 'Do the pockets look sewn on and deep enough for a hand? Are the outfits\' open shirts and zips right for them?', state: 'waiting' },
+    { wp: 'WP-FASTEN', title: 'The library garments fastened by default; a zip open and shut, buttons undone, pockets and a buckle on the human bench', link: '/human.html?n=1&outfit=riot-police&dist=1.2&cy=-0.35',
+      steps: ['Open the link: the riot police\'s jacket zipped shut, its teeth and slider down his front close up; his front looks as it did before (no gap, no seam that was not there).',
+        'Add **&fasten=jacket:zip:1** (/human.html?n=1&outfit=riot-police&dist=1.2&cy=-0.35&fasten=jacket:zip:1): the jacket open to the hem, the two sides parted, the slider at the bottom. Then **jacket:zip:0.5**: parted above the slider, shut under it.',
+        '/human.html?n=1&outfit=police&dist=1.2&cy=-0.35&fasten=shirt:buttons:0.29: two buttons undone at the top, the shirt parted at the neck down to the third, its holes on the other side.',
+        '/human.html?n=1&outfit=soldier&dist=1.4&cy=-0.6&fasten=cargo:::flap,smock:::patch: flap pockets with their buttons on his thighs and back, patch pockets on his smock standing out over it; his smock and his fly zipped.',
+        '/human.html?n=1&outfit=pirate&dist=1&cy=-0.3: the baldric\'s buckle on his chest along the strap. Step back past 5 m: the pieces go; their shadows show close and at mid range.'],
+      answer: 'Do the default fastenings look right on the soldier, the police and the riot police (and none on the legionary\'s or samurai\'s shirt)? Do the zip, the undone buttons, the pockets and the buckle read as real close up?', state: 'waiting' },
+    { wp: 'WP-FASTEN2', title: 'The pirate\'s baldric buckle as a brass buckle the strap runs through', link: '/human.html?n=1&outfit=pirate&dist=1&cy=-0.3',
+      steps: ['Open the link: on his chest the baldric\'s buckle is one closed, rounded brass frame (no gap in it), only a little wider than the strap, with a bar across its middle and a prong lying along the strap.',
+        'It looks like metal: shaded along its round bars with a highlight, in the scene\'s light and his shadows, not flat pale bars.',
+        'The strap\'s end comes out from under the far bar and lies over the strap to a point, held by a leather keeper; the frame lies on the strap and turns with it as he moves.',
+        'Step back (dist=3): the frame, its bar and the tail stay, the prong goes; past 5 m the buckle goes.'],
+      answer: 'Does it read as a real brass buckle on a leather strap? Is its size right for the strap, and does the strap look as if it runs through it?', state: 'waiting' },
   ],
   // ---- the cloths beyond the weaves by tier and distance (WP-CLOTHMAT, round 367)
   'FEAT-408': [
