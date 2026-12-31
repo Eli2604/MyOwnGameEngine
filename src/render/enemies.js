@@ -36,6 +36,7 @@ import { zonePhysics } from '../sim/timeZones.js';
 import { FigureRagdoll, RAGDOLLS, applyBones, simBones } from '../operator/ragdoll.js';
 import { RAGDOLLS_FROM_FILES } from '../physics/ragdoll.js';
 import { FigurePool } from './figurePool.js';
+import PLACE_FAST from '../files/rules/placeFast.json' with { type: 'json' };
 import { bareAssets, stripKit } from './bareFigure.js';
 import { showHeld } from './closeCombat.js';
 import { CrowdFigures, CROWD_FIG, CROWD_ASTRIDE, CROWD_FOOT_X, figureLook, seedOf } from './crowdFigures.js';
@@ -603,6 +604,18 @@ export class EnemyRenderer {
     this.figures.length = 0;
   }
 
+  /**
+   * A scene change (render/rendererSet.js): as clear(); and a world that is the same place built again by an edit
+   * (main.js load: world.rebuildOf the one it replaces, the one these figures were drawn in) keeps its full figures:
+   * given back to the pool at its first frame, each man taking the one he had (render/figurePool.js release), only
+   * the new ones built (a group placed: its men alone, not the whole place's again; WP-PLACEFAST,
+   * files/rules/placeFast.json figures.keep).
+   */
+  setWorld(w) {
+    this.clear();
+    this.keepFor = PLACE_FAST.figures?.keep !== false && w?.rebuildOf && this.opWorld && w.rebuildOf === this.opWorld ? w : null;
+  }
+
   figure() {
     const M = this.mats;
     const g = new THREE.Group();
@@ -787,11 +800,12 @@ export class EnemyRenderer {
     this.lastTime = time;
     for (const f of this.figures) f.g.visible = false;
     if (this.opWorld !== world) {
-      // a new scene: new figures and physics
-      // (a crossing into the next area of a world of places (render/view.js setWorld: crossTo): its figures kept, given
-      // back for the new area's people of their kind, not disposed of and built again in the frames after it; WP-ISLEFRAMES)
-      const keep = !!this.pool && this.crossTo === world;
-      this.crossTo = null;
+      // a new scene: new figures and physics; its figures kept (given back to the pool, render/figurePool.js release) when
+      // it is the same place built again by an edit (setWorld: keepFor, WP-PLACEFAST: each man takes his own again) or the
+      // next area of a world of places crossed into (render/view.js setWorld: crossTo, WP-ISLEFRAMES: its people take
+      // those of their kind)
+      const keep = !!this.pool && (this.keepFor === world || this.crossTo === world);
+      this.keepFor = this.crossTo = null;
       if (keep) this.pool.release();
       else this.pool?.clear();
       // the figures: built a few a frame, the nearest first, and given back for reuse (render/figurePool.js)
@@ -820,6 +834,8 @@ export class EnemyRenderer {
       // (a man whose body is a picture's shell, his looks.shell: a figure of his own, the shell put on it, FEAT-472
       // WP-SHELLWORLD, render/shellFigure.js; given back, kept for the next man of the same shell and loadout, his shell on it)
       loadout: (e) => (manShellOf(e) ? `shell:${manShellOf(e)}|${loadoutOf(e)}` : e.body === 'bare' ? 'bare:unarmed' : loadoutOf(e)),
+      // (who he is over a rebuild of his place: release; his name and his object's place in the scene)
+      who: (e) => `${e.objIndex ?? -1}|${e.name ?? ''}|${e.group ?? ''}`,
       reset: (f) => resetFigure(f),
       hide: (f) => {
         f.ragdoll?.dispose();

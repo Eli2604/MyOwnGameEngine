@@ -2170,6 +2170,14 @@ export const CHECKS = {
       steps: ['In Edge (WebGPU on): the page as linked, beside the same link without `&stagegpu=webgpu` (WebGL).', 'Both: the crease lines on the side turned to, the top of the shoulder tilted to a little fuller (the trapezius), no gap where the neck goes into the shoulders.', 'With &head=sculpted&who=sailor and &neck=1.1,0,0 on WebGPU: the muscle behind the ear standing out on his right, the oblique creases on his left, as on WebGL.', 'With &neck=0,0,0 on both: the neck as before, nothing moved.'],
       answer: 'Does the turned neck on WebGPU look the same as on WebGL (creases, muscle, shoulder), with no gaps?', state: 'waiting' },
   ],
+  'ENG-81': [
+    { wp: 'WP-PLACEFAST', title: 'A group placed in Edit world: no long frame', link: '/?scenario=windowEntry',
+      steps: ['Open the link, go to Edit world, then 👥 Groups: pick the Fire team and + Place it.',
+        'The view does not stop: the frame counter keeps going while the group appears a moment later (its place built in the background); the Fire team stands where the view looked, selected, its gizmo on it.',
+        'Place it again two or three times, and move one of them: each placement smooth; the men already there keep their figures (no stand-ins for them again).',
+        'The browser\'s console: fire.lastBuild shows worker (the background build\'s ms); no shader stall lines naming getProgramInfoLog after a placement.'],
+      answer: 'Is a group placed without the view stopping, the group there a moment later, and are the men already in the place drawn as they were?', state: 'waiting', note: 'Round 511 (ENG-81).' },
+  ],
   'ENG-139': [
     { wp: 'WP-SEEDFIX', title: 'The sea battle: both ships sight each other and fight', link: '/?scenario=seaBattle',
       steps: ['Open the scene, set the speed to ×40 and note when each frigate beats to quarters and when the first broadside goes (the events list).'],
@@ -4751,6 +4759,13 @@ export const CHECKS = {
         'Her feet and the walk frames (frames/anim-*.png): sandals of thin metallic straps with a thin sole and heel, her foot\'s skin between the straps (not silver trainers).',
         'Run again with --shell into another folder: the shell rigged and dressed.'],
       answer: 'Do her arms, bodice, hands, hairline, waves and sandals look like the photo now? Which still looks wrong?', state: 'waiting', note: 'The lead\'s look at WP-SCRIPTRUN2\'s run (2026-12-31, FEAT-495 P0), round 504.' },
+    { wp: 'WP-SCRIPTRUN4', title: 'The woman in the dress, fourth round: smooth slender arms, one skin at the wrist, calm hands, the neck, the halter tied at the nape', link: '/tools/personFromPicture.html',
+      steps: ['Run node scripts/personFromPicture.mjs --mock --picture <your photo of the woman in the dress> --sex female --out <a runs folder outside the repo> (the dev server running), then open the run folder.',
+        'step07-dress.png and the turntable frames: her arms smooth and slender (no ridges along the upper arm, no lump at the elbow or the wrist), her hands hanging calm by her thighs, the fingers gently curled together (not clawed, the index not out).',
+        'Close up (the frames of her walk, or 🧍 Rig at the near rung): the wrist one skin, no rod or lump up the forearm.',
+        'Her neck: no ragged ring round its base behind; in front the head\'s neck meets hers (a line there is known).',
+        'Her back: the halter\'s cord round her neck tied at the nape, its two ends hanging down her back on her skin, not floating.'],
+      answer: 'Do her arms, wrists, hands, neck and halter look right now? Which still looks wrong?', state: 'waiting', note: 'The lead\'s look at WP-SCRIPTRUN3\'s run (2026-12-31, FEAT-495 P0), round 508. Known: the neck\'s line in front on a slim neck, the hands a few cm off a narrow body\'s thighs.' },
   ],
   'FEAT-513': [
     { wp: 'WP-MOUSTACHE', title: 'Long moustaches with strands like the beard: handlebar, walrus, horseshoe, Fu Manchu, chevron, pencil; over the lips, never through them', link: '/human.html?quality=high&head=ict&moustache=handlebar&dist=0.5',

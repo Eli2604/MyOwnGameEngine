@@ -27,6 +27,7 @@
  * differently). Undo and redo by stroke.
  */
 import { NCH, surfaceWeights, surfaceOffset } from './bodyLayers.js';
+import SCULPT_RULES from '../files/rules/bodySculpt.json' with { type: 'json' };
 
 /** The lattice: its origin (m, bind space), cell (m) and size in cells. */
 export const LAT = { O: [-1.0, -0.1, -0.8], H: 0.006, NX: 334, NY: 350, NZ: 267 };
@@ -598,6 +599,13 @@ export function meshNormals(pos, index, out = new Float32Array(pos.length)) {
  */
 /** The neck's seam (m, the bind pose): the layers fade out from [0] to [1], none to [1] + 5 cm, back by [2]. */
 export const NECK_SEAM = [1.38, 1.45, 1.56];
+/**
+ * (FEAT-495, WP-SCRIPTRUN4) How far round the neck's axis the seam's hold reaches (m, bind): whole within [0], none past [1],
+ * eased between (bodySculpt.json neckSeam.r). It ended at 11 cm at once: on a slim woman (her neck, shoulders and back
+ * well under the average) the skin past it sank by millimetres and the skin inside it did not, a saw-tooth ring round the
+ * neck's base along the vertices either side of that radius, its shading broken there too.
+ */
+export const NECK_SEAM_R = SCULPT_RULES.neckSeam?.r ?? [0.11, 0.11];
 const smooth01 = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 export function bakeSurface(M, V, doc) {
   const n = M.base.length / 3;
@@ -614,7 +622,11 @@ export function bakeSurface(M, V, doc) {
       // (where his body meets his head's own mesh at the neck, both sides of the seam held to the base: a
       // thinned neck (the skinny man, the woman) opened a dark gap there, a thick one a step)
       const sy = M.base[o + 1], sr = Math.hypot(M.base[o], M.base[o + 2] - 0.005);
-      if (sy > NECK_SEAM[0] && sy < NECK_SEAM[2] && sr < 0.11) d *= sy < NECK_SEAM[1] ? 1 - smooth01((sy - NECK_SEAM[0]) / (NECK_SEAM[1] - NECK_SEAM[0])) : sy > NECK_SEAM[1] + 0.05 ? smooth01((sy - NECK_SEAM[1] - 0.05) / (NECK_SEAM[2] - NECK_SEAM[1] - 0.05)) : 0;
+      if (sy > NECK_SEAM[0] && sy < NECK_SEAM[2] && sr < NECK_SEAM_R[1]) {
+        const f = sy < NECK_SEAM[1] ? 1 - smooth01((sy - NECK_SEAM[0]) / (NECK_SEAM[1] - NECK_SEAM[0])) : sy > NECK_SEAM[1] + 0.05 ? smooth01((sy - NECK_SEAM[1] - 0.05) / (NECK_SEAM[2] - NECK_SEAM[1] - 0.05)) : 0;
+        const out = NECK_SEAM_R[1] > NECK_SEAM_R[0] ? smooth01((sr - NECK_SEAM_R[0]) / (NECK_SEAM_R[1] - NECK_SEAM_R[0])) : 0;
+        d *= f + (1 - f) * out;
+      }
       const dn = M.dn ?? M.nrm;
       for (let k = 0; k < 3; k++) layer[o + k] = dn[o + k] * d;
     }

@@ -539,7 +539,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   Headwear, jewellery, weapons, prints and patterns are not read (a plain colour a garment); his garments are the
   library's templates in the picture's colours, not their cut. See
   [a person shaped and dressed by the picture](local-3d-generation.md#a-person-the-blank-person-shaped-and-dressed-by-the-picture).
-- **A woman in a long dress from a photo keeps these limits (WP-SCRIPTRUN1, WP-SCRIPTRUN2 and WP-SCRIPTRUN3, the user's photo runs of
+- **A woman in a long dress from a photo keeps these limits (WP-SCRIPTRUN1 to WP-SCRIPTRUN4, the user's photo runs of
   2026-12-31).**
   - In the stride a long gown's skirt still wraps each leg (the live cloth is tethered to where the CPU skins her); the
     slit opens for the leg on its side and the step is shorter, but without a slit the back leg's shin can still pass
@@ -547,8 +547,9 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   - Her sandals' straps are bands cut from the library's closed sandal shell (WP-SCRIPTRUN3: on her skin, a thin sole, an
     ankle band and a back stay; no clear straps); their edges are ragged (the shell's rings cut, not modelled straps), the
     foot under them the body's plain foot (no toes of its own), the heel post a stick behind it.
-  - The halter's cord behind the neck is a narrow live panel: on one side it can slip off the strap's top, the strap then
-    hanging short of the neck; the bodice's sides by the arms show small gaps where the corset's cut meets them.
+  - The halter's cord (WP-SCRIPTRUN4: lower on the neck, tied at the nape with two ends down the back) is still cloth
+    skinned to her, not live: its ends lie on her back stiffly, and at the neck's sides it can stand a few millimetres off;
+    the bodice's sides by the arms can show small gaps where the corset's cut meets them.
   - Thin straps are read by a line of the dress's colour crossing the strap regions (`stripCross`): dark hair lying over
     a bare shoulder in the dress's colour also reads as a strap, and a halter is told from straps by where the strap's
     pixels lean (towards the neck), so a strap seen at a slant can read as a halter.
@@ -565,8 +566,14 @@ what happens, why, and where the code is. What is simply not built yet is in [th
     it reads wider); the bones stop at their least width (0.75) and the flesh is slimmed only so far (muscle at least -0.6),
     so a very slender arm comes out up to ~1 cm wider than the picture's. The bind pose holds a rifle, so a girth over π is
     taken as the arm's width, a round arm's.
-  - A calm hand in a gown turns half its twist in the forearm and keeps its wrist a little bent; the bind's rifle grip is
-    still undone at the wrist, and at the near rung (the whole hand baked) the wrist can show a small lump.
+  - A calm hand in a gown (WP-SCRIPTRUN4) hangs at a fixed place beside the average woman's thigh (`CALM_HANDS.near`): on a
+    narrower body it hangs a few centimetres out from her thigh, on a wider one against it (the target is not read from her
+    hips). The wrist is one skin now, but the hands are still sculpted round the rifle grip: straightened, the wrist's
+    crease side is stretched over 2 cm and can look thin; the elbow, sculpted bent, keeps a soft bulge behind it and a fine
+    crease line in front when the arm hangs straight.
+  - The ICT head's neck still meets her body's neck in a visible line in front on a slim neck (WP-SCRIPTRUN4 smoothed the
+    body's side of the seam and the fit's outline): the head's neck crosses into the body nearly along its surface, so
+    where the two meet is ragged; a neck shaped as one surface with the body's is not done.
   - The bodice is pushed off her skin between its vertices in its drape (4 mm); in her rest the cloth follows its own skin
     weights, and a pin-hole can still show at its side by the arm.
   - The soft wave is drawn on the guides' 16 points: its wavelength at least ~0.3 m, longer than a real loose wave's; the
@@ -957,6 +964,19 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## Shaders compiled once
 
+- **A group placed shows a moment later** (WP-PLACEFAST, ui/rebuildAhead.js): its place is built again in a worker and
+  the group appears when that world is in (the worker's build, ~0.1–1 s; the first placement after Edit world opened may
+  wait for the worker's modules too). Meanwhile the place is the one before it, and the selection's box stands at the
+  group's point without its height. In a world of places (zones) and without workers the place is built at once, as
+  before: the placing frame there still costs the world's build. Other edits (moving, deleting, the properties) still
+  start the place again at once ([ENG-80](../plans/PLAN.md#eng-80)).
+- **An edit's worker is one more copy of the place builder's modules** (ui/rebuildAhead.js: a worker of its own beside
+  the places' prebuild, made as Edit world opens), and the edited place's arrays are built twice over while it is on its
+  way (the world drawn and the one coming). (WP-PLACEFAST)
+- **A program can still be compiled at its first draw** when three asks for a new one without the material changing:
+  the scene's lights or shadows counted otherwise (the light rig keeps them fixed: render/lightRig.js), a new fog or
+  environment map; and a material changed more than src/files/rules/placeFast.json `compile.staleMax` times, or drawn
+  outside the view's scene (the overlay's flames and particles, a one-off render). (WP-PLACEFAST)
 - **The first open on a new browser profile, or after a browser, GPU driver or Windows graphics update, still compiles
   every program** (the figure's ~105 s cold on a Radeon 780M through ANGLE/D3D11, behind its stand-in). A page cannot
   store compiled programs (WebGL has no program binary, WebGPU no pipeline cache); the browser's own GPU shader disk
