@@ -4,7 +4,7 @@ import { normalizeGroup, placeMembers, inHome, homePolygon, rngOf, groupSide, cu
 import { newMorale, stepMorale } from './groupMorale.js';
 import { DRILLS, newFormation, order as drillOrder, stepDrill, circleGoal, stepHorseArchers, bowShot, slotWorld } from './formations.js';
 import { formationSlots, FORMATIONS, BEHAVIOURS } from './groups.js';
-import { segmentBlocked, planPath, avoidArena, arenaThings, sightBlocked, ARENA } from './groupArena.js';
+import { segmentBlocked, planPath, avoidArena, arenaThings, sightBlocked, ARENA, DRILL, coverSpots, shutDoor, stackSpots, doorWay, openDoor } from './groupArena.js';
 import { stepFlow, newFlowRun, flowOf } from './groupFlow.js';
 import { pickMembers } from './orders.js';
 import { emitSound } from './perception.js';
@@ -466,6 +466,8 @@ export function stepGroup(w, dt) {
   ARENA_NOW.A = w.arena?.obstacles?.length ? w.arena : null;
   ARENA_NOW.t = w.time;
   ARENA_NOW.plans = 0;
+  // (WP-GROUPGRAPH1: a drill's pose and facing, set again each step by the drill under way)
+  for (const m of M) m.pose = m.face = null;
   try {
     // (WP-GROUPFLOW: what its graph has it do now, ai/groupFlow.js; none, or its own behaviour: as it always did)
     const D = w.directive;
@@ -531,8 +533,19 @@ function integrate(w, M, dt) {
       else m.p[1] = Math.sin(Math.PI * (m.vaultK ?? 0.5)) * ARENA.vault.hop;
     } else if (m._vaulted && m.as !== 'man') m.p[1] = 0;
     m._vaulted = !!m.vaulting;
+    if (m.as === 'man') {
+      // (WP-GROUPGRAPH1: a drill's pose where he stands (crouched in cover, the kick at the door), turned as the drill says)
+      if (m.pose && m.speed < 0.3 && !m.vaulting) m.anim = m.pose;
+      if (m.face != null && m.speed < 0.3) m.yaw = m.face;
+      // (what the world's renderer reads of a man, render/enemies.js: on the move, at a run; a clip of its own: the drill's, the vault)
+      m.moving = m.speed > 0.1;
+      m.urgent = m.anim === 'run';
+      m.previewAnim = DRILL_CLIPS.has(m.anim) ? m.anim : null;
+    }
   }
 }
+/** The clips a man of the preview plays as they are (the vault, the drills' poses), not by his pace (WP-GROUPGRAPH1). */
+const DRILL_CLIPS = new Set([ARENA.vault.anim, DRILL.cover.anim, DRILL.breach.anim]);
 
 /**
  * What the group's graph has it do (WP-GROUPFLOW: F.directive of ai/groupFlow.js), its members as in their own behaviour:
@@ -542,11 +555,19 @@ function directed(w, M, dt, D) {
   const [walk, run] = paces(M[0]);
   const B = w.group.behaviour;
   if (D.kind === 'move') {
-    // (there: they stand)
+    // (there: they stand; WP-GROUPGRAPH1: the moment told once, groupArrived)
     const L = M[0];
     const there = Math.hypot(L.p[0] - D.to[0], L.p[2] - D.to[1]) < FLOW.arrive;
+    const near = Math.hypot(L.p[0] - D.to[0], L.p[2] - D.to[1]) < DRILL.arrived;
+    const key = `move:${D.to.join(',')}`;
+    if (near && w._arrived !== key) {
+      w._arrived = key;
+      tell(w, M, { type: 'groupArrived', at: D.to.slice() });
+    }
     return follow(w, M, dt, there ? null : D.to, D.run ? run : walk);
   }
+  if (D.kind === 'cover') return takeCover(w, M, dt, D, run);
+  if (D.kind === 'breach') return breach(w, M, dt, D, run, walk);
   if (D.kind === 'attack') {
     const L = M[0];
     const close = Math.hypot(L.p[0] - D.at[0], L.p[2] - D.at[1]) < FLOW.strike;
@@ -582,6 +603,129 @@ function directed(w, M, dt, D) {
   return follow(w, M, dt, null, walk);
 }
 
+/** A moment of the group into its world's events (the graph reads it next step: a link's when { event }, an event trigger). */
+function tell(w, M, ev) {
+  const C = centre(M);
+  (w.events ??= []).push({ ...ev, group: w.group.name, pos: [C.x, 0, C.z], time: w.time });
+}
+/** The drills' state of the directive under way (a new directive: anew). */
+function drillOf(w, key, make) {
+  if (w._drill?.key !== key) w._drill = { key, ...make() };
+  return w._drill;
+}
+
+/**
+ * Take cover (WP-GROUPGRAPH1): each man to the place behind cover nearest him (ai/groupArena.js coverSpots: the arena's
+ * cover, low walls, walls and cars within reach, on their faces turned from the threat; the leader first), at a run;
+ * there crouched (DRILL.cover.anim), turned to the threat. All there (or none to be had: crouched where they stand): the
+ * moment inCover, once.
+ */
+function takeCover(w, M, dt, D, run) {
+  const C = centre(M);
+  const S = drillOf(w, `cover:${D.from.map((v) => Math.round(v)).join(',')}:${JSON.stringify(w.arena?.obstacles ?? [])}`, () => {
+    const spots = coverSpots(w.arena, D.from, [C.x, C.z]);
+    const free = spots.slice();
+    const at = new Map();
+    // (the leader first, each to the free place nearest him)
+    for (const m of M) {
+      let best = -1, bd = Infinity;
+      free.forEach((q, k) => {
+        const d = Math.hypot(q.p[0] - m.p[0], q.p[1] - m.p[2]);
+        if (d < bd) (bd = d), (best = k);
+      });
+      if (best >= 0) at.set(m, free.splice(best, 1)[0].p);
+    }
+    return { at, told: false };
+  });
+  let all = true;
+  for (const m of M) {
+    const p = S.at.get(m);
+    const face = Math.atan2(D.from[0] - m.p[0], D.from[1] - m.p[2]);
+    if (p && !goTo(m, p[0], p[1], run, dt, DRILL.cover.arrive, M)) all = false;
+    else if (!p) steer(m, 0, 0, 6, dt, run);
+    m.pose = DRILL.cover.anim;
+    m.face = face;
+  }
+  if (all && !S.told) {
+    S.told = true;
+    tell(w, M, { type: 'inCover', from: D.from.slice() });
+  }
+}
+
+/**
+ * Breach a shut door (WP-GROUPGRAPH1; the squad's room breach, ai/tactics.js, in the arena's terms): the stack beside it
+ * on the group's side (stackSpots, the leader nearest the doorway), waiting for the last man (at most DRILL.breach.waitMax
+ * s); the kick (the leader's clip) for DRILL.breach.time s; the door open (the run's copy of the arena, openDoor; a noise
+ * the world hears; the moment doorBreached { door }); then in, one behind the other through its mouth to their places
+ * past it (doorWay), the moment groupArrived when all are in. No shut door (or its `at` given): to that point. A door
+ * breached before (open): straight in.
+ */
+function breach(w, M, dt, D, run, walk) {
+  const C = centre(M);
+  const S = drillOf(w, `breach:${D.door}`, () => {
+    const o = shutDoor(w.arena, D.door, [C.x, C.z]) ?? (D.door !== 'nearest' ? (w.arena?.obstacles ?? []).find((q) => q.id === D.door) : null);
+    const from = [C.x, C.z];
+    return { o, from, phase: o ? (o.open ? 'in' : 'stack') : 'none', t: 0, stack: o ? stackSpots(o, from, M.length) : [], way: new Map(), told: false };
+  });
+  S.t += dt;
+  const B = DRILL.breach;
+  if (S.phase === 'none') {
+    if (D.at) return follow(w, M, dt, Math.hypot(M[0].p[0] - D.at[0], M[0].p[2] - D.at[1]) < FLOW.arrive ? null : D.at, walk);
+    return follow(w, M, dt, null, walk);
+  }
+  const o = S.o;
+  const face = Math.atan2(o.x - C.x, o.z - C.z);
+  if (S.phase === 'stack') {
+    let all = true;
+    M.forEach((m, k) => {
+      const p = S.stack[k];
+      if (!goTo(m, p[0], p[1], run, dt, B.arrive, M)) all = false;
+      m.face = Math.atan2(o.x - m.p[0], o.z - m.p[2]);
+    });
+    if (all || S.t > B.waitMax) (S.phase = 'kick'), (S.t = 0);
+    return;
+  }
+  if (S.phase === 'kick') {
+    M.forEach((m, k) => {
+      const p = S.stack[k];
+      goTo(m, p[0], p[1], walk, dt, B.arrive, M);
+      m.face = face;
+    });
+    M[0].pose = B.anim;
+    if (S.t >= B.time) {
+      w.arena = openDoor(w.arena, o.id);
+      (w.opened ??= new Set()).add(o.id);
+      w.arenaChanged = (w.arenaChanged ?? 0) + 1;
+      emitSound(w, { pos: [o.x, 1, o.z], kind: B.noise, loud: B.loud, source: { group: w.group.name } });
+      tell(w, M, { type: 'doorBreached', door: o.id, p: [o.x, 0, o.z] });
+      S.phase = 'in';
+      S.t = 0;
+    }
+    return;
+  }
+  // (in: one behind the other, each through the mouth once the man before him is through it)
+  let all = true;
+  M.forEach((m, k) => {
+    const W = S.way.get(m) ?? (S.way.set(m, { i: 0, pts: (({ near, far, inside }) => [near, far, inside])(doorWay(o, S.from, k)) }), S.way.get(m));
+    const before = k ? S.way.get(M[k - 1]) : null;
+    if (W.i === 0 && before && before.i < 1) {
+      steer(m, 0, 0, 6, dt, run);
+      all = false;
+      return;
+    }
+    const p = W.pts[W.i];
+    const last = W.i === W.pts.length - 1;
+    if (goTo(m, p[0], p[1], run, dt, last ? B.arrive : 0.5, M) || (!last && Math.hypot(m.p[0] - p[0], m.p[2] - p[1]) < 0.6)) {
+      if (!last) W.i++;
+    } else all = false;
+    if (!last) all = false;
+  });
+  if (all && !S.told) {
+    S.told = true;
+    tell(w, M, { type: 'groupArrived', at: doorWay(o, S.from, 0).inside });
+  }
+}
+
 /** The group in a new formation (WP-GROUPFLOW's act): its members' places made again (shape, spacing), its leader first. */
 export function setFormation(w, shape, spacing) {
   if (!FORMATIONS[shape]) return false;
@@ -605,7 +749,8 @@ export function previewFlowCtx(w, F) {
   const ctx = {
     name: w.group.name,
     home: w.homeC ?? [0, 0],
-    threat: w.threat ? [w.threat[0], w.threat[1]] : null,
+    // (WP-GROUPGRAPH1: else the arena's enemy nearest the group)
+    threat: w.threat ? [w.threat[0], w.threat[1]] : nearestEnemy(w),
     centre: (() => {
       const C = centre(alive());
       return [C.x, 0, C.z];
@@ -629,6 +774,14 @@ export function previewFlowCtx(w, F) {
   if ((w.wait ?? 0) > 0 && !((st.wait ?? 0) > 0)) mo.push('halt');
   st.moments = mo;
   return ctx;
+}
+/** The arena's enemy nearest the group's centre ([x, z]), or null. */
+function nearestEnemy(w) {
+  const E = arenaThings(w.arena).filter((q) => q.kind === 'threat');
+  if (!E.length) return null;
+  const C = centre(w.members.filter((m) => !m.dead));
+  E.sort((a, b) => Math.hypot(a.p[0] - C.x, a.p[2] - C.z) - Math.hypot(b.p[0] - C.x, b.p[2] - C.z));
+  return [E[0].p[0], E[0].p[2]];
 }
 /** After a step: what the graph read is behind it now (the next step reads only what is new). */
 function seenUpTo(w, F) {
@@ -671,6 +824,26 @@ export function stepGroupFlow(w, dt, F = (w.flow ??= newFlowRun(flowOf(w.group),
   w.directive = F.directive;
   stepGroup(w, dt);
   return out;
+}
+
+/**
+ * A group's graph run on its arena with nothing else (WP-GROUPGRAPH1: the Groups editor's ▶ without the view, the tests):
+ * its preview world (seed: the same seed, the same run), stepped dt s at a time until `until(w, F)` or maxT s.
+ * → { w, F, t, stages: [the stages it went through, in order] }. o.flow: a graph in place of the group's; o.arena: an
+ * arena in place of its own.
+ */
+export function runGroupArena(g, lib = [], { seed = 1, dt = 1 / 30, maxT = 60, until = null, flow = null, arena } = {}) {
+  const w = previewWorld(arena !== undefined ? { ...g, arena } : g, lib, { seed });
+  const F = (w.flow = newFlowRun(flow ?? flowOf(w.group), { seed }));
+  const stages = [F.stage];
+  let t = 0;
+  while (t < maxT - 1e-9) {
+    stepGroupFlow(w, dt, F);
+    t += dt;
+    if (stages.at(-1) !== F.stage) stages.push(F.stage);
+    if (until?.(w, F)) break;
+  }
+  return { w, F, t, stages };
 }
 
 /** The nearest two of the members (the tests: separation) and their spread from their centre (cohesion). */

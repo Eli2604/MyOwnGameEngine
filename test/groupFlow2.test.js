@@ -34,7 +34,8 @@ import HERD_RULES from '../src/files/rules/herds.json' with { type: 'json' };
 const src = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
 
 test('the presets: each made from its rules file, read-only and sound, under City or Animals', () => {
-  assert.deepEqual(Object.keys(FLOW_CATS), ['city', 'animals']);
+  // (WP-GROUPGRAPH1: and the squad drills, test/groupGraph.test.js)
+  assert.deepEqual(Object.keys(FLOW_CATS), ['city', 'animals', 'squad']);
   for (const [id, P] of Object.entries(FLOW_PRESETS)) {
     const F = P.make();
     assert.equal(F.readOnly, true, id);
@@ -297,7 +298,7 @@ test('the editor: the presets under City and Animals; 👁 Watch marks the stage
   const P = mountGroupsPanel(box, { groups: () => loadGroups(S), agents: () => agents, save: (L) => saveGroups(L, S), groupId: 'preset-guards', world: () => world });
   P.section('behaviour');
   const pick = P.el.flow.querySelector('[data-id="grpFlowPreset"]');
-  assert.deepEqual(pick.children.filter((c) => c.tagName?.toLowerCase?.() === 'optgroup' || c.label).map((c) => c.label), ['City', 'Animals']);
+  assert.deepEqual(pick.children.filter((c) => c.tagName?.toLowerCase?.() === 'optgroup' || c.label).map((c) => c.label), ['City', 'Animals', 'Squad drills']);
   // the riot shown: 👁 Watch lists the riot running, its stage
   P.flow.preset('riot');
   assert.ok(P.el.flow.querySelector('[data-id="grpFlowWatch"]'), 'a watch button');

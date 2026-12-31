@@ -210,7 +210,11 @@ export function shellArrays(geo, G, regionOf, style, X = null) {
     // (the shells carry the short layer, to 3 cm: what is longer hangs as cards)
     A.set([Math.min(q.len, SHELL_MAX) * Math.min(1, wt[i] * 1.4), q.dens * Math.min(1, 0.4 + wt[i]), q.clump, q.curl], j * 4);
     D.set([dir[0], dir[1], dir[2], q.pat], j * 4);
-    const root0 = (r === 'brows' && browC) || (q.root ?? [0.23, 0.16, 0.11]), tip = (r === 'brows' && browC) || (q.tip ?? root0);
+    // (WP-SCRIPTRUN3: a shell's hair SHELL_MAX long at most ends that share of the way to a long hair's lighter tip, the hair as
+    // long as its region's (q.len is cut short at the hairline): the long blonde's scalp shells were all tip colour, a frosted
+    // pale band round her face; tipAtLength)
+    const root0 = (r === 'brows' && browC) || (q.root ?? [0.23, 0.16, 0.11]);
+    const tip = (r === 'brows' && browC) || tipAtLength(root0, q.tip ?? root0, Math.min(q.len, SHELL_MAX), Math.max(q.len ?? 0, (G.regions?.[r] ?? zoneRegion(G, r)?.R)?.len ?? 0));
     // (WP-FURBRUSH: a built-in region's own root darkness, when its zone sets one)
     const root = G.regions[r] ? rootShade(root0, paintedZones(G, r)?.builtIn?.look?.rootDark) : rootShade(root0, zoneRegion(G, r)?.look.rootDark);
     for (let c = 0; c < 3; c++) (C0[j * 3 + c] = Math.round(root[c] * 255)), (C1[j * 3 + c] = Math.round(tip[c] * 255));
@@ -229,6 +233,17 @@ function indexArray(idx, nv) {
 }
 /** The shells' longest (m): longer hair hangs as cards (cardArrays). */
 export const SHELL_MAX = 0.03;
+/**
+ * (FEAT-495, WP-SCRIPTRUN3, the lead: "a frosted, pale hairline") The colour a hair of len m reaches at its end, its groom's hair
+ * full m long from root to tip: the tip's colour is a long hair's sun-lightened end, so a short hair at the hairline, the scalp's
+ * shells and the cap under them (len ≤ SHELL_MAX of hair full long) end that share of the way from the root's colour to the tip's.
+ * Hair no longer than its own shells (short hair): its tip as given.
+ */
+export const tipAtLength = (root, tip, len, full) => {
+  if (!root || !tip || !(full > len)) return tip ?? root;
+  const k = Math.max(0, len) / full;
+  return root.map((x, m) => x + (tip[m] - x) * k);
+};
 const toHeadDir = (v) => [dot(v, H.x), dot(v, H.y), dot(v, H.z)];
 
 /**

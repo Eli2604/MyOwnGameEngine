@@ -19,6 +19,8 @@
  * ▶ Preview plays the graph there (ai/groupBehaviour.js stepGroupFlow), its moves drawn as a trail, the nodes that fire
  * lit in the graph; the arena's obstacles (walls, low walls, doors, cover, fires, cars: the strip's palette) put down
  * with a click on its ground, dragged to move (shift-drag turns one), ✕ or Delete taken out; saved with the group.
+ * WP-GROUPGRAPH1: a shut door (breached in the run: drawn swung open, the run's copy of the arena) and an enemy (the
+ * contact) among them; a squad drill shown (ai/groupFlowPresets.js FLOW_PRESETS[id].arena) is played in its own arena.
  *
  * PLAN3 FY: the camera is the Rig's and the Objects' (render/stageControls.js: left drag turns, right
  * pans, the wheel zooms; framed between the docks open; a right click without a drag: the group's menu,
@@ -216,11 +218,14 @@ export function mountGroups(root, opts = {}) {
   // (WP-GROUPFLOW) the arena's obstacles, the moves' trail, the one picked
   const arenaG = new THREE.Group();
   scene.add(arenaG);
-  const arenaMats = Object.fromEntries(Object.entries(ARENA_KINDS).map(([k, K]) => [k, mat('plasticMatte', { color: K.colour, rough: 0.8, maps: false, ...(K.fire ? { emissive: K.colour, emissiveIntensity: 0.8 } : {}), ...(K.door ? { transparent: true, opacity: 0.45 } : {}) })]));
+  const arenaMats = Object.fromEntries(Object.entries(ARENA_KINDS).map(([k, K]) => [k, mat('plasticMatte', { color: K.colour, rough: 0.8, maps: false, ...(K.fire ? { emissive: K.colour, emissiveIntensity: 0.8 } : {}), ...(K.door && !K.shut ? { transparent: true, opacity: 0.45 } : {}) })]));
   let pickBox = null;
   const trailMat = new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.85 });
   let trail = null, trailPts = [], trailT = 0;
   let presetFlow = null; // (a read-only graph of the city's shown: the preview plays it)
+  let presetArena = null; // (WP-GROUPGRAPH1: a squad drill's own arena, shown and played with it)
+  let arenaSeen = 0; // (the run's arena changes drawn: a door breached)
+  const arenaOf = (G) => presetArena ?? G?.arena ?? null;
   // the members: the world's renderers
   const figures = new THREE.Group();
   scene.add(figures);
@@ -321,8 +326,19 @@ export function mountGroups(root, opts = {}) {
       if (c.isLine) c.material?.dispose(); // (the fear rings' own; the boxes' are the kinds', kept)
     }
     if (pickBox) (scene.remove(pickBox), pickBox.geometry.dispose(), (pickBox = null));
-    for (const o of G?.arena?.obstacles ?? []) {
+    for (const o of arenaOf(G)?.obstacles ?? []) {
       const B = boxOf(o);
+      // (WP-GROUPGRAPH1: a shut door breached in the run: swung open on its hinge)
+      if (B.K.shut && W?.opened?.has(o.id)) {
+        const leaf = new THREE.Mesh(new THREE.BoxGeometry(B.hd * 2, B.h, B.hw * 2), arenaMats[o.kind]);
+        const lx = -B.hw + B.hd, lz = -B.hw;
+        leaf.position.set(o.x + lx * B.c + lz * B.s, B.h / 2, o.z - lx * B.s + lz * B.c);
+        leaf.rotation.y = (o.yaw * Math.PI) / 180;
+        leaf.castShadow = leaf.receiveShadow = true;
+        leaf.userData.obstacle = o.id;
+        arenaG.add(leaf);
+        continue;
+      }
       const mesh = B.K.fire ? new THREE.Mesh(new THREE.ConeGeometry(B.K.radius, B.h, 10), arenaMats[o.kind]) : new THREE.Mesh(new THREE.BoxGeometry(B.hw * 2, B.h, B.hd * 2), arenaMats[o.kind]);
       mesh.position.set(o.x, B.h / 2, o.z);
       mesh.rotation.y = (o.yaw * Math.PI) / 180;
@@ -372,8 +388,12 @@ export function mountGroups(root, opts = {}) {
     });
     W.threat = null;
     W.time = 0;
-    // (WP-GROUPFLOW: its graph from its start again, its arena as it is now)
-    W.arena = G.arena ?? null;
+    // (WP-GROUPFLOW: its graph from its start again, its arena as it is now; WP-GROUPGRAPH1: a drill's own, its doors shut again)
+    W.arena = arenaOf(G);
+    W.opened = null;
+    W._drill = null;
+    W._arrived = null;
+    arenaSeen = 0;
     W.flow = null;
     W.directive = null;
     for (const m of W.members) m.task = null;
@@ -406,6 +426,8 @@ export function mountGroups(root, opts = {}) {
     const t0 = now();
     cast = castOf(G);
     W = G ? previewWorld(G, opts.agents?.() ?? []) : null;
+    if (W && presetArena) W.arena = presetArena;
+    arenaSeen = 0;
     timing = { group: G?.id ?? null, world: 0, draw: 0, render: 0, frames: [], built: [], all: 0, allAt: null, t0 };
     timing.world = +(now() - t0).toFixed(1);
     measure = 6;
@@ -461,6 +483,8 @@ export function mountGroups(root, opts = {}) {
       // (WP-GROUPFLOW: its graph stepped, then its behaviour as the graph says)
       const F = runOf(W);
       for (let k = 0; k < n; k++) stepGroupFlow(W, dt / n, F);
+      // (WP-GROUPGRAPH1: a door breached: drawn open)
+      if ((W.arenaChanged ?? 0) !== arenaSeen) ((arenaSeen = W.arenaChanged ?? 0), drawArena(panel.group()));
       const mr = root.querySelector('[data-id="grpMoraleRead"]');
       const stage = F.flow.stages.find((q) => q.id === F.stage);
       if (mr) mr.textContent = [W.morale ? `Morale ${moraleLabel(W.morale)}` : '', stage ? `Stage: ${stage.name} · ${F.directive.kind}` : ''].filter(Boolean).join(' · ');
@@ -528,7 +552,9 @@ export function mountGroups(root, opts = {}) {
     onSection: (k) => (opts.onSection?.(k), shown && resize()),
     onFlowPreset: (id) => {
       presetFlow = id ? FLOW_PRESETS[id]?.make() ?? null : null;
-      if (W) (W.flow = null), (W.directive = null);
+      // (WP-GROUPGRAPH1: a squad drill: played in its own arena; another: the group's own again; from the start)
+      presetArena = id ? FLOW_PRESETS[id]?.arena?.() ?? null : null;
+      if (W && panel) relayout(panel.group()) || rebuild(panel.group());
     },
     // (a dock folded or shown: the view framed again)
     onLayout: () => shown && resize(),

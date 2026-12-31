@@ -47,6 +47,33 @@ import { makeMeshCloth, stepNet, part, crossesSweep, CLOTHS } from './lines.js';
 import GARMENT_RULES from '../files/rules/garments.json' with { type: 'json' };
 import SOFT_RULES from '../files/rules/softSkin.json' with { type: 'json' };
 const GOWN_LIVE = GARMENT_RULES.gown?.live ?? null;
+const GOWN_CHORD = GARMENT_RULES.gown?.chord ?? null;
+/**
+ * (FEAT-495, WP-SCRIPTRUN3) A drape's still triangles held over the body between their vertices: each sampled at C.w (barycentric
+ * weights); where the body (dist(p, nrm): m out of the skin and its tissue, nrm its way out) is within C.min of a sample, its
+ * three vertices pushed out along nrm by the shortfall; C.passes passes. pos changed in place; → the samples pushed.
+ */
+export function chordOut(idx, pos, live, dist, nrm, C) {
+  let pushed = 0;
+  const p = [0, 0, 0];
+  for (let pass = 0; pass < C.passes; pass++) {
+    let moved = 0;
+    for (let t = 0; t < idx.length; t += 3) {
+      const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3;
+      if (live?.[idx[t]] > 0 || live?.[idx[t + 1]] > 0 || live?.[idx[t + 2]] > 0) continue;
+      for (const w of C.w) {
+        for (let q = 0; q < 3; q++) p[q] = pos[a + q] * w[0] + pos[b + q] * w[1] + pos[c + q] * w[2];
+        const d = dist(p, nrm) - C.min;
+        if (!(d < 0)) continue;
+        for (const v of [a, b, c]) for (let q = 0; q < 3; q++) pos[v + q] -= nrm[q] * d;
+        moved++;
+      }
+    }
+    pushed += moved;
+    if (!moved) break;
+  }
+  return pushed;
+}
 
 const TAU = Math.PI * 2;
 const sm01 = (t) => {
@@ -1691,6 +1718,12 @@ export function drapeGarment(g, opts = {}) {
       if (d < 0) for (let q = 0; q < 3; q++) pos[i * 3 + q] -= nrm[q] * (d - 0.001);
     }
   }
+  // (FEAT-495, WP-SCRIPTRUN3, the lead: skin through a halter's bodice at its top over the bust: a styled garment's still
+  // triangles held over the body between their vertices too: sampled across each (chordOut's weights), where the body comes
+  // within chord.min of a sample its three vertices pushed out by the shortfall along the body's normal there, passes times.
+  // A tight bodice's flat triangles had cut across her curved bust by several mm, and above the band covered all round (an open
+  // back) her skin is not cut away under it: garments.json gown.chord)
+  if (GOWN_CHORD && CLOTH_TEMPLATES[g.t]?.styled) chordOut(idx, pos, live, dist, nrm, GOWN_CHORD);
   // (held clear of the faces under it: a neckerchief over the collar, a sash over the shirt, FEAT-361)
   let out = null;
   if (O.clear > 0 && O.under?.length) {
@@ -1894,13 +1927,15 @@ function finish(g, O, D) {
  */
 function shellDrape(g, opts = {}) {
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
-  const off = (g.thick ?? 2.5) / 1000 + 0.003;
   if (g.shell !== 'feet') return null;
-  const grow = opts.grow !== undefined ? opts.grow : growOf(opts.L ?? null);
-  const NA = 20, pos = [], idx = [], uv = [];
-  const rings = [];
   // (FEAT-495, WP-SCRIPTRUN2: a strappy sandal: its rings close enough for a thin strap, cut to its bands and sole below)
   const ST = g.straps ? GARMENT_RULES.gown.heels.straps : null;
+  // (WP-SCRIPTRUN3: a sandal's thin straps lie on her skin, ST.off over it, not a boot's leather's depth out; its sole thin, soleOff
+  // under her foot)
+  const off = ST?.off ?? (g.thick ?? 2.5) / 1000 + 0.003, under = ST?.soleOff ?? 0.012;
+  const grow = opts.grow !== undefined ? opts.grow : growOf(opts.L ?? null);
+  const NA = 20, pos = [], idx = [], uv = [], dirs = [];
+  const rings = [];
   const keep = [];
   for (const sx of [-1, 1]) {
     const x = sx * 0.125;
@@ -1931,7 +1966,7 @@ function shellDrape(g, opts = {}) {
         // in from outside along the ring's ray, to where the field is off (a sole under the foot)
         let lo = 0, hi = rr;
         const at = (r) => [c[0] + dir[0] * r, c[1] + dir[1] * r, c[2] + dir[2] * r];
-        const extra = (p) => (p[1] < 0.06 && dir[1] < -0.3 ? 0.012 : 0);
+        const extra = (p) => (p[1] < 0.06 && dir[1] < -0.3 ? under : 0);
         if (bodyDistance(at(hi), grow) - off - extra(at(hi)) < 0) hi = rr * 1.6;
         for (let k = 0; k < 18; k++) {
           const m = (lo + hi) / 2;
@@ -1941,6 +1976,7 @@ function shellDrape(g, opts = {}) {
         const p = at(Math.max(hi, 0.01));
         if (p[1] < 0.004) p[1] = 0.004;
         pos.push(...p);
+        dirs.push(dir[1], dir[2]);
         uv.push((a / NA) * TAU * rr, down);
       }
       rings.push(s);
@@ -1954,19 +1990,25 @@ function shellDrape(g, opts = {}) {
         uv[i * 2] = u;
       }
     }
-    // (a strap's band: a ring's middle within one of the bands' shares of the path; the sole: a face below the sole's height)
+    // (a strap's band: a ring's middle within one of the bands' shares of the path; the sole: a face below the sole's height,
+    // WP-SCRIPTRUN3: facing down (its ring's way down at least soleDown: under her foot, not a shoe's sides up to it); the back
+    // stay: a face at the back of her heel (its way back at least back[2]) from back[0] to back[1] of the path, the ankle strap
+    // held down to the sole by it)
     const band = (s) => !ST || ST.bands.some(([a, b]) => (s + 0.5) / NS >= a && (s + 0.5) / NS <= b);
-    const low = (...vs) => !!ST && vs.reduce((m, i) => m + pos[i * 3 + 1], 0) / vs.length < ST.sole;
+    const mean = (vs, k) => vs.reduce((m, i) => m + dirs[i * 2 + k], 0) / vs.length;
+    const low = (...vs) => !!ST && vs.reduce((m, i) => m + pos[i * 3 + 1], 0) / vs.length < ST.sole && (ST.soleDown == null || -mean(vs, 0) >= ST.soleDown);
+    const stay = (s, vs) => !!ST?.back && (s + 0.5) / NS >= ST.back[0] && (s + 0.5) / NS <= ST.back[1] && -mean(vs, 1) >= ST.back[2];
     for (let s = 0; s < NS; s++)
       for (let a = 0; a < NA; a++) {
-        const i0 = r0 + s * NA + a, i1 = r0 + s * NA + ((a + 1) % NA), i2 = i0 + NA, i3 = i1 + NA;
-        if (band(s) || low(i0, i2, i1)) idx.push(i0, i2, i1);
-        if (band(s) || low(i1, i2, i3)) idx.push(i1, i2, i3);
+        const i0 = r0 + s * NA + a, i1 = r0 + s * NA + ((a + 1) % NA), i2 = i0 + NA, i3 = i1 + NA, back = stay(s, [i0, i1, i2, i3]);
+        if (band(s) || back || low(i0, i2, i1)) idx.push(i0, i2, i1);
+        if (band(s) || back || low(i1, i2, i3)) idx.push(i1, i2, i3);
       }
     // the toe closed (a sandal's: its sole's end only)
     const tc = pos.length / 3;
     const last = path[path.length - 1];
     pos.push(last[0], last[1], last[2] + 0.012);
+    dirs.push(-1, 0);
     uv.push(0.5 * TAU * R[R.length - 1], down + 0.012);
     for (let a = 0; a < NA; a++) if (!ST || low(r0 + NS * NA + a, tc, r0 + NS * NA + ((a + 1) % NA))) idx.push(r0 + NS * NA + a, tc, r0 + NS * NA + ((a + 1) % NA));
     // (its heel: a slim post under the heel, as tall as the heel, for the foot pitched over it: operator/rig.js heelStep)
@@ -1978,7 +2020,7 @@ function shellDrape(g, opts = {}) {
       const rot = (y, z, k) => [A[1] + (y - A[1]) * c - k * (z - A[2]) * sn, A[2] + k * (y - A[1]) * sn + (z - A[2]) * c];
       const wz = rot(0.004, pz, 1)[1];
       const [by, bz] = rot(-heelLift(g.heel), wz, -1);
-      for (const [y, z] of [[0.004, pz], [by, bz]]) for (const [dx, dz] of [[-hw, -hw], [hw, -hw], [hw, hw], [-hw, hw]]) pos.push(cx + dx, y, z + dz), uv.push(0, down + 0.02);
+      for (const [y, z] of [[0.004, pz], [by, bz]]) for (const [dx, dz] of [[-hw, -hw], [hw, -hw], [hw, hw], [-hw, hw]]) pos.push(cx + dx, y, z + dz), dirs.push(0, 0), uv.push(0, down + 0.02);
       for (let k = 0; k < 4; k++) {
         const a = p0 + k, b = p0 + ((k + 1) % 4), c = a + 4, d = b + 4;
         idx.push(a, c, b, b, c, d);
@@ -3067,7 +3109,8 @@ export function coverOfDrapes(list, o = {}) {
   for (const { g, D } of list) {
     if (!D) continue;
     if (g.shell === 'feet') {
-      feet = Math.max(feet, 0.1 + (g.h ?? 0.24) - margin);
+      // (WP-SCRIPTRUN3: a strappy sandal's straps leave her foot's skin seen between them: nothing cut under it)
+      if (!g.straps) feet = Math.max(feet, 0.1 + (g.h ?? 0.24) - margin);
       continue;
     }
     if (g.shell) continue;

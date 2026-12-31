@@ -61,6 +61,13 @@
  *                                   roadblock and PIT): true when, told the moment, a rule of it fires an order `order`
  *   flowGate(F, now, type, to, ctx?, extra?)    a choice put to its graph: true when it is (now) in stage `to`
  *                                   (WP-GROUPFLOW3: the police's and the apes' choices; their outcomes told)
+ * WP-GROUPGRAPH1 (FEAT-448 stage 1 of 2): the drills' acts { cover: 'threat' | 'target' } (directive { kind: 'cover',
+ *   from }: each man behind the cover nearest, turned from it, crouched) and { breach: 'nearest' | door id, at?: [x, z] }
+ *   (directive { kind: 'breach', door, at? }: the stack beside a shut door, the kick, through it); the host tells the
+ *   moments back as events a link's when or an event trigger reads: inCover, doorBreached { door }, groupArrived (a
+ *   move's point or the room past a breached door reached): ai/groupBehaviour.js in the arena, sim/groupFlows.js in Play.
+ *   validateFlow(raw) → [problem …]   the file's check before it is made sound (the format's schema: its keys and
+ *                                   kinds, the stages its start, links and acts name, each trigger, condition and act known)
  */
 import RULES from '../files/rules/groupFlow.json' with { type: 'json' };
 import { evalCond, matchEvent, runActions, trace as logTrace } from '../logic/rules.js';
@@ -128,6 +135,9 @@ export const ACT_TYPES = {
   follow: { label: 'Follow the leader', fields: [] },
   flee: { label: 'Flee from', fields: [['flee', 'select', ['threat', 'target', 'fire']], ['to', 'num']] },
   attack: { label: 'Attack', fields: [['attack', 'select', ['threat', 'target']]] },
+  // (WP-GROUPGRAPH1: the drills: behind cover from it; the stack at a shut door, the kick, in)
+  cover: { label: 'Take cover from', fields: [['cover', 'select', ['threat', 'target']]] },
+  breach: { label: 'Breach a door', fields: [['breach', 'text'], ['at', 'xz']] },
   call: { label: 'Call (tell a group)', fields: [['call', 'text'], ['msg', 'text']] },
   order: { label: 'Play an order', fields: [['order', 'text'], ['n', 'num'], ['role', 'text']] },
   setFlag: { label: 'Set a flag', fields: [['flag', 'text'], ['is', 'bool']] },
@@ -140,7 +150,7 @@ export const ACT_TYPES = {
 };
 export const TRIGGERS = Object.keys(TRIGGER_TYPES);
 export const ACTS = Object.keys(ACT_TYPES).filter((k) => k !== 'json');
-const GROUP_ACTS = ['behave', 'move', 'hold', 'formation', 'follow', 'flee', 'attack', 'call', 'order', 'stage', 'noise'];
+const GROUP_ACTS = ['behave', 'move', 'hold', 'formation', 'follow', 'flee', 'attack', 'cover', 'breach', 'call', 'order', 'stage', 'noise'];
 
 /** The type of a trigger, condition or act (its first known key). */
 export function typeOf(kind, v) {
@@ -410,6 +420,97 @@ export function checkFlow(flow) {
   return out;
 }
 
+/* ---------------- the file's check (WP-GROUPGRAPH1) ---------------- */
+
+/** The rules' own acts a graph may carry beside the group's (logic/rules.js runActions). */
+const RULE_ACTS = ['set', 'emit', 'say', 'wait', 'if', 'then', 'else', 'log', 'add', 'give', 'take'];
+/** The conditions' keys a graph may carry (the graph's own and the rules': story/story.js holds, logic/rules.js evalCond). */
+const COND_KEYS = ['all', 'any', 'not', 'flag', 'is', 'chance', 'inStage', 'time', 'seen', 'range', 'told', 'event', 'match', 'count', 'share', 'atMost', 'atLeast', 'counter', 'below', 'item', 'said', 'talked', 'met', 'state', 'agent', 'value', 'gte', 'lte', 'eq'];
+const FLOW_KEYS = ['version', 'start', 'stages', 'rules', 'edges', 'loose', 'readOnly', 'preset', 'drives', 'play', 'uses', 'name', 'notes'];
+const RULE_KEYS = ['id', 'name', 'on', 'if', 'do', 'once', 'cooldown', 'at', 'enabled'];
+const TRIGGER_KEYS = [...TRIGGERS, 'range', 'match'];
+/**
+ * A graph as written in a file (a group's behaviour.graph, before normalizeFlow makes it sound): what is wrong with it,
+ * [] when nothing. The format's schema: a version 1 object of known keys; stages with unique ids (letters, digits, _ . -),
+ * each rule a trigger of TRIGGER_TYPES, its conditions known keys, its acts each a group act (ACT_TYPES) or a rules' own;
+ * start, the links' from and to and the acts' stage name stages; a link's when an object.
+ */
+export function validateFlow(f) {
+  const out = [];
+  if (!isObj(f)) return ['not an object'];
+  if (f.version !== undefined && f.version !== 1) out.push(`version ${JSON.stringify(f.version)}: 1 expected`);
+  for (const k of Object.keys(f)) if (!FLOW_KEYS.includes(k)) out.push(`unknown key "${k}"`);
+  if (!Array.isArray(f.stages) || !f.stages.length) out.push('stages: a list of one or more');
+  const ids = new Set();
+  for (const [k, S] of (Array.isArray(f.stages) ? f.stages : []).entries()) {
+    if (!isObj(S)) {
+      out.push(`stages[${k}]: not an object`);
+      continue;
+    }
+    if (typeof S.id !== 'string' || !ID.test(S.id)) out.push(`stages[${k}]: id "${S.id}" (letters, digits, _ . -)`);
+    else if (ids.has(S.id)) out.push(`stages[${k}]: id "${S.id}" twice`);
+    else ids.add(S.id);
+    if (S.rules !== undefined && !Array.isArray(S.rules)) out.push(`${S.id}: rules not a list`);
+  }
+  const ruleIds = new Set();
+  const cond = (c, where) => {
+    if (c === undefined) return;
+    if (!isObj(c)) return void out.push(`${where}: a condition is an object`);
+    for (const k of Object.keys(c)) if (!COND_KEYS.includes(k)) out.push(`${where}: unknown condition "${k}"`);
+    for (const q of [...(Array.isArray(c.all) ? c.all : []), ...(Array.isArray(c.any) ? c.any : [])]) cond(q, where);
+    if (c.not !== undefined) cond(c.not, where);
+    if ((c.all !== undefined && !Array.isArray(c.all)) || (c.any !== undefined && !Array.isArray(c.any))) out.push(`${where}: all / any a list`);
+  };
+  const acts = (list, where) => {
+    for (const a of Array.isArray(list) ? list : []) {
+      if (!isObj(a)) {
+        out.push(`${where}: an act is an object`);
+        continue;
+      }
+      const keys = Object.keys(a);
+      const own = keys.find((k) => ACTS.includes(k) && k !== 'setFlag');
+      if (!own && !keys.some((k) => RULE_ACTS.includes(k))) out.push(`${where}: unknown act ${JSON.stringify(a)}`);
+      if (a.stage !== undefined && !ids.has(a.stage)) out.push(`${where}: no stage "${a.stage}"`);
+      if (a.formation !== undefined && FLOW_OPTIONS.formations.length && !FLOW_OPTIONS.formations.includes(a.formation)) out.push(`${where}: no formation "${a.formation}"`);
+      if (a.at !== undefined && !(Array.isArray(a.at) && a.at.length === 2 && a.at.every((v) => Number.isFinite(+v)))) out.push(`${where}: at is [x, z]`);
+      if (a.if !== undefined) cond(a.if, where), acts(a.then, where), acts(a.else, where);
+    }
+  };
+  const rule = (r, where) => {
+    if (!isObj(r)) return void out.push(`${where}: a rule is an object`);
+    const at = `${where}/${r.id ?? '?'}`;
+    if (typeof r.id === 'string') {
+      if (ruleIds.has(r.id)) out.push(`${at}: rule id twice`);
+      ruleIds.add(r.id);
+    }
+    for (const k of Object.keys(r)) if (!RULE_KEYS.includes(k)) out.push(`${at}: unknown key "${k}"`);
+    if (!isObj(r.on) || !TRIGGERS.some((k) => r.on[k] !== undefined)) out.push(`${at}: no trigger`);
+    else for (const k of Object.keys(r.on)) if (!TRIGGER_KEYS.includes(k)) out.push(`${at}: unknown trigger key "${k}"`);
+    if (isObj(r.on?.when)) cond(r.on.when, at);
+    cond(r.if, at);
+    if (!Array.isArray(r.do) || !r.do.length) out.push(`${at}: does nothing`);
+    acts(r.do, at);
+  };
+  for (const S of Array.isArray(f.stages) ? f.stages : []) if (isObj(S)) for (const r of Array.isArray(S.rules) ? S.rules : []) rule(r, S.id);
+  if (f.rules !== undefined && !Array.isArray(f.rules)) out.push('rules: not a list');
+  for (const r of Array.isArray(f.rules) ? f.rules : []) rule(r, 'any');
+  if (f.start !== undefined && !ids.has(f.start)) out.push(`start: no stage "${f.start}"`);
+  if (f.edges !== undefined && !Array.isArray(f.edges)) out.push('edges: not a list');
+  for (const [k, e] of (Array.isArray(f.edges) ? f.edges : []).entries()) {
+    const at = `edges[${k}]${e?.id ? ` (${e.id})` : ''}`;
+    if (!isObj(e)) {
+      out.push(`${at}: not an object`);
+      continue;
+    }
+    if (!ids.has(e.from)) out.push(`${at}: from no stage "${e.from}"`);
+    if (!ids.has(e.to)) out.push(`${at}: to no stage "${e.to}"`);
+    if (e.from === e.to) out.push(`${at}: from a stage to itself`);
+    if (e.when !== undefined && !isObj(e.when)) out.push(`${at}: when is a condition (an object)`);
+    else cond(e.when, at);
+  }
+  return out;
+}
+
 /* ---------------- the interpreter ---------------- */
 
 /** A run of a flow: its stage, its time, its flags and counters (logic/rules.js's state, the rules' own actions use it), its directive. */
@@ -565,6 +666,13 @@ function runActs(list, i, F, ctx, out, src, ev, ids) {
     } else if (a.attack !== undefined) {
       const at = pointOf(F, ctx, a.attack, null);
       if (at) F.directive = { kind: 'attack', at };
+    } else if (a.cover !== undefined) {
+      // (WP-GROUPGRAPH1: behind cover from it; nothing to take cover from: they hold)
+      const from = pointOf(F, ctx, a.cover === 'target' ? 'target' : 'threat', null);
+      F.directive = from ? { kind: 'cover', from } : { kind: 'hold' };
+    } else if (a.breach !== undefined) {
+      const at = Array.isArray(a.at) ? pointOf(F, ctx, 'point', a.at) : null;
+      F.directive = { kind: 'breach', door: typeof a.breach === 'string' && a.breach ? a.breach : 'nearest', ...(at ? { at } : {}) };
     }
     if (a.formation !== undefined) out.push({ kind: 'formation', shape: a.formation, ...(Number.isFinite(+a.spacing) ? { spacing: +a.spacing } : {}), ...src });
     if (a.call !== undefined) out.push({ kind: 'emit', event: { type: 'groupTold', to: String(a.call), from: ctx.name ?? '', msg: String(a.msg ?? ''), ...(ctx.centre ? { pos: ctx.centre.slice() } : {}) }, ...src });

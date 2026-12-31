@@ -1,6 +1,6 @@
 import { groomAt } from '../sim/groom.js';
 import { lcg } from '../sim/rng.js';
-import { fromHead, fromHeadDir, toHeadDir, shortGuideArrays, SHELL_MAX } from './hairBuild.js';
+import { fromHead, fromHeadDir, toHeadDir, shortGuideArrays, SHELL_MAX, tipAtLength } from './hairBuild.js';
 import { strandStyle, skullField, HAIR_RULES } from './hairStrands.js';
 import { edgeNoise, hairlineDist } from './hairline.js';
 import { scalpZoneSrc, rootShade } from './hairZones.js';
@@ -297,7 +297,8 @@ export function scalpStrandArrays(src, G, style, o = {}) {
       }
     } else for (let s = 0; s <= segs; s++) g.collide(pts[s], lift);
     // its colours: the groom's here (a painted zone's root shade); a share darker
-    const root0 = f.root ?? Rc?.root ?? [0.18, 0.12, 0.08], tip0 = f.tip ?? root0;
+    // (WP-SCRIPTRUN3: a short scalp hair ends as far towards the long hair's lighter tip as it is long of it: tipAtLength)
+    const root0 = f.root ?? Rc?.root ?? [0.18, 0.12, 0.08], tip0 = vel ? f.tip ?? root0 : tipAtLength(root0, f.tip ?? root0, lenK * gd.len, Math.max(f.len ?? 0, gd.glen ?? 0));
     // (WP-HAIRSPECKS: a vellus hair never one of the darker share, nor a painted zone's root shade)
     const dk = !vel && rDark < S.dark.share ? S.dark.k : 1;
     let root = (Y?.look && !vel ? rootShade(root0, Y.look.rootDark) : root0).map((x) => x * dk), tip = tip0.map((x) => x * dk);

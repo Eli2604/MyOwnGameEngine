@@ -94,6 +94,7 @@
     "soft": 0.008,
     "ears": { "x": 0.06, "y": [-0.05, 0.05], "z": [-0.065, 0.028] }
   },
+  "softWave": { "_": "FEAT-495 (WP-SCRIPTRUN3, the lead: the photo's long blonde hair in soft loose waves; the made hair hung straight, its cards' small curl at random phases cancelling in the silhouette): a loose wavy style's locks (its cards' curl at least styleAmp, turning under maxWave times a metre: longWavy, not the curly corkscrew) waved along their length as wholes (operator/hairStrands.js strandArrays: the guides, so the cards, the close rung's strands and the chains all follow): amp m × the groom's curl over full (at most 1), wavelength m, eased in from from to from + ease of the lock's length; across the lock and out from the head by out (0 across only, 1 out only), so the wave shows in the silhouette from the front and the side; its phase by the root's angle round the head × around plus jitter × the lock's own (neighbouring locks wave together, not in step). The guides have cards.segs points (16 over ~0.6 m): the wavelength at least ~8 of them, else the wave is drawn as a zigzag of straight pieces (0.15 m read so in the close-ups).", "styleAmp": 0.01, "maxWave": 12, "amp": 0.02, "full": 0.35, "wavelength": 0.3, "from": 0.18, "ease": 0.2, "out": 0.55, "around": 2, "jitter": 0.35 },
   "collide": {
     "parts": { "torso": 1, "upperArmR": 1.15, "upperArmL": 1.15, "head": 0.62 },
     "pad": 0.008,

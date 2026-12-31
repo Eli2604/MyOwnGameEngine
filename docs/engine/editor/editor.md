@@ -50,7 +50,7 @@ click elsewhere closes a picker.
 |---|---|
 | Scene | ▶ Play · ✎ Edit world · ⛰ Terrain, then the scene's starts **🔥 Fire at start ⊘ · 🪂 Deploy here ▶ · 📍 Walk-in start** ([below](#the-scenes-starts-fire-deploy-walk-in)), then the ◇ Patrols and 🎬 Movie toggles (added by `editor/patrolPanel.js` and `editor/cinemaPanel.js`) |
 | Rig | the read-outs (FPS, stats); the sections are the 🧩 Rig workbench's, docked at the top of its properties ([Rig](rig.md)) |
-| Groups | Members · Formation · Behaviour · Home area · Place ([Groups](groups.md)) |
+| Groups | Members · Behaviour · Place (Formation and Home area foldable groups of the right pane; Behaviour: the group's graph beside the small arena that plays it, [Groups](groups.md#the-behaviour-graph-and-the-arena-wp-groupflow-feat-448)) |
 | Objects | Model (steps Model / Edit / Sculpt / Modifiers) · Materials · Hair · Head · Textures & UV · Physics · LOD · Import/Export · Place (`objects/panel.js` `OBJECT_TABS`; [Objects](objects-editor.md)) |
 | Story | New story, + Scene, + Moment, + Ending, + Talk, 💬 Conversations, ✚ Connect, ✕ Delete, ⤓ / ⤒, its counts and **▶ Run** ([Story](story.md)) |
 
@@ -81,7 +81,9 @@ the library's buildings/parts/camp/desk, desk-monitor, desk-chair and sandbag si
 - **🦴 Rig** (Shift+R, or R from a selected character or vehicle): a stage of its own (`rig/stage.js`) for agents,
   squads, creatures and vehicles: their clips, gear, hit zones and rig files. See [Rig](rig.md),
   [rig files](rig-files.md), the [animation editor](animation-editor.md) and [vehicle parts](vehicle-parts.md).
-- **👥 Groups**: squads, crews, herds and flocks. See [Groups](groups.md).
+- **👥 Groups**: squads, crews, herds and flocks; a group's behaviour drawn as a graph (orders, moves, conditions,
+  formations, reactions, the drills: cover, a door breached) and played in a small arena with walls, low walls, doors and
+  cover (WP-GROUPGRAPH1, FEAT-448). See [Groups](groups.md) and [its drills](groups.md#drills-cover-a-shut-door-breached-an-enemy-wp-groupgraph1-feat-448).
 - **📦 Objects**: modelling, materials, physics and rigging of objects. See [Objects](objects-editor.md),
   [objects rigging](objects-rigging.md) and the [model library](model-library.md).
 - **📖 Story**: the storylines as a graph, played in Play. See [Story](story.md).

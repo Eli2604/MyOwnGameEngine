@@ -228,7 +228,8 @@ test('the arena: saved with the group; the preview goes round a wall, vaults a l
   const Ar = { obstacles: [] };
   assert.deepEqual(addObstacle(Ar, 'car', 3, 4, 90), { id: 'o1', kind: 'car', x: 3, z: 4, yaw: 90 });
   assert.equal(addObstacle(Ar, 'tank', 0, 0), null);
-  assert.deepEqual(Object.keys(ARENA_KINDS), ['wall', 'lowWall', 'door', 'cover', 'fire', 'car']);
+  // (WP-GROUPGRAPH1: a shut door to breach, an enemy for the contact)
+  assert.deepEqual(Object.keys(ARENA_KINDS), ['wall', 'lowWall', 'door', 'cover', 'fire', 'car', 'doorShut', 'enemy']);
 });
 
 test('the riot as a read-only graph: its stages riot.js\'s phases, its numbers riot.json\'s', () => {

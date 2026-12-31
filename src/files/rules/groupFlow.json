@@ -14,7 +14,15 @@
    "door": { "colour": "#7a5a3a", "label": "Door (a doorway)", "icon": "🚪", "size": [1.2, 0.3], "h": 2.1, "door": true },
    "cover": { "colour": "#6f7b4e", "label": "Cover (crates)", "icon": "▣", "size": [1.6, 0.8], "h": 1.1, "solid": true },
    "fire": { "colour": "#ff6a1a", "label": "Fire", "icon": "🔥", "size": [1.6, 1.6], "h": 1.2, "fire": true, "radius": 0.8, "fear": 6 },
-   "car": { "colour": "#3a6ea5", "label": "A car", "icon": "🚗", "size": [1.9, 4.4], "h": 1.5, "solid": true }
+   "car": { "colour": "#3a6ea5", "label": "A car", "icon": "🚗", "size": [1.9, 4.4], "h": 1.5, "solid": true },
+   "doorShut": { "colour": "#5a3d24", "label": "Door (shut: breach it)", "icon": "🔒", "size": [1.2, 0.3], "h": 2.1, "door": true, "shut": true },
+   "enemy": { "colour": "#c83a32", "label": "An enemy (contact)", "icon": "🎯", "size": [0.6, 0.6], "h": 1.8, "solid": true, "threat": true }
+  },
+  "drill": {
+   "note": "WP-GROUPGRAPH1 (FEAT-448): the arena's drills. cover: the acts' Take cover: the kinds that give cover, how far round the group's centre a cover is looked for (reach m), the gap between two men behind one (m), how far off its face they crouch (off m), within arrive m of his spot a man is in cover, anim the clip he takes there (crouched, aiming over it). breach: the acts' Breach a door (a shut door, kind doorShut): the stack beside it on the group's side (stackOff m off the wall, side m from the doorway's edge, stackGap m between two men), arrive m within which a man stands in the stack, waitMax s the stack waits for the last man, time s from the stack to the door open (the kick: anim, the leader's clip), noise and loud (m) what the world hears, into m past the door where the first man goes and gap m between those behind him. arrived: m from a move's point within which the leader has arrived (a groupArrived event).",
+   "cover": { "kinds": ["cover", "lowWall", "wall", "car"], "reach": 25, "gap": 0.9, "off": 0.45, "arrive": 0.6, "anim": "crouchAim" },
+   "breach": { "stackOff": 0.9, "side": 0.45, "stackGap": 0.8, "arrive": 0.6, "waitMax": 8, "time": 1.5, "anim": "frontKick", "noise": "blast", "loud": 60, "into": 3, "gap": 1.2 },
+   "arrived": 1
   },
   "max": 48,
   "vault": { "cost": 3, "anim": "vaultSpeed", "hop": 0.5, "who": ["man", "dog"] },
@@ -50,6 +58,6 @@
   "noiseDb": 80,
   "orderPriority": 50,
   "watchEvery": 0.5,
-  "defaults": { "every": 5, "after": 5, "inStage": 5, "time": 10, "chance": 0.5, "wait": 1, "seen": "threat", "heard": "any", "told": "", "cue": "alarm", "event": "groupCue", "flag": "ready", "counter": "count", "share": "active", "behave": "layers", "move": "home", "follow": "leader", "flee": "threat", "attack": "threat", "formation": "line", "call": "*", "order": "order", "stage": "", "noise": "shout", "emit": "signal", "say": "…" }
+  "defaults": { "every": 5, "after": 5, "inStage": 5, "time": 10, "chance": 0.5, "wait": 1, "seen": "threat", "heard": "any", "told": "", "cue": "alarm", "event": "groupCue", "flag": "ready", "counter": "count", "share": "active", "behave": "layers", "move": "home", "follow": "leader", "flee": "threat", "attack": "threat", "cover": "threat", "breach": "nearest", "formation": "line", "call": "*", "order": "order", "stage": "", "noise": "shout", "emit": "signal", "say": "…" }
  }
 }

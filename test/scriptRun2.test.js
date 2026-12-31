@@ -44,8 +44,18 @@ test('strappy sandals: thin straps and a heel post where the shell was a closed 
   assert.notEqual(C.garmentKey?.(plain) ?? JSON.stringify(plain), C.garmentKey?.(strap) ?? JSON.stringify(strap));
   const a = drapeGarment(plain), b = drapeGarment(strap);
   assert.ok(a && b, 'both draped');
-  const tris = (D) => (D.idx ?? D.index).length / 3;
-  assert.ok(tris(b) < tris(a), `the straps fewer triangles than the closed shoe (${tris(b)} < ${tris(a)})`);
+  // (WP-SCRIPTRUN3: the straps' shell now keeps a sole, a back stay and a heel post, its triangles about the closed shoe's;
+  // what it covers is far less: its surface under half the closed shoe's)
+  const area = (D) => {
+    let s = 0;
+    for (let i = 0; i < D.idx.length; i += 3) {
+      const [p, q, r] = [0, 1, 2].map((k) => [0, 1, 2].map((j) => D.pos[3 * D.idx[i + k] + j]));
+      const u = q.map((v, j) => v - p[j]), w = r.map((v, j) => v - p[j]);
+      s += Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]) / 2;
+    }
+    return s;
+  };
+  assert.ok(area(b) < 0.5 * area(a), `the straps under half the closed shoe's surface (${area(b).toFixed(4)} < ${area(a).toFixed(4)} / 2)`);
   // her heel's pose: lifted by the heel, the feet pitched
   const P = C.heelPose(0.09);
   assert.ok(P.lift > 0.08 && P.pitch > 0.2, JSON.stringify(P));

@@ -3660,6 +3660,12 @@ export const CHECKS = {
         'In the arena\'s bar place a wall, a low wall and a fire; drag one to move it, shift-drag to turn it, Delete to remove it. The members walk round the wall, vault the low wall and keep away from the fire. Reload: the graph and the arena are still there.',
         'Choose the preset **Riot** in the graph\'s bar: its stages (gathering, marching, the police line, dispersed) shown read-only; **⧉ Copy into this group** makes it editable for the group.'],
       answer: 'Is the graph clear to draw a group\'s behaviour, and does the arena play it as you expect (the moves round the obstacles, the lit nodes)? What is missing or wrong?', state: 'waiting' },
+    { wp: 'WP-GROUPGRAPH1', title: 'A squad drill drawn and played: advance in a wedge, vault, cover on contact, breach a door', link: '/?mode=groups&group=preset-fireteam&section=behaviour&flow=assault',
+      steps: ['The link opens the fire team in **Behaviour** with **An assault** (under **Squad drills** in the graph\'s menu) shown read-only: its stages Advance in a wedge, Take cover, Breach the door, Inside: hold; the small arena shows a low wall, two crates, a red enemy, a wall with a dark shut door in it, and the palette is greyed out.',
+        'Press **▶ Preview**: the team walks forward in a wedge, the men vault the low wall (the vault clip), on seeing the enemy the Take cover node lights and each runs to a place behind a crate or the low wall and crouches aiming; some 3 s later they run to the door and stack either side of it, the leader kicks it, it swings open and they go in one behind the other, then stand in a line inside. The strip says the stage as it goes.',
+        'Press **⧉ Copy into this group**: the graph becomes the fire team\'s and its arena comes with it (the palette works again); Ctrl+Z takes both away in one step, Ctrl+Y brings them back.',
+        'In the copy add a **Do** node **Take cover from** or **Breach a door** to a rule; in the arena\'s palette put a **🔒 Door (shut: breach it)** and a **🎯 An enemy (contact)**; ▶: the group does what the graph says with them. ↺ Reset: the door is shut again.'],
+      answer: 'Is this the graph and arena you meant in place of the formation view (orders, moves, conditions, formations, reactions; walls, vaults, doors, cover)? Do the cover and the breach look right, and what should stage 2 (the scenes\' groups played from their graphs) take first?', state: 'waiting' },
   ],
   // ---- the city's and the animals' behaviour as graphs (WP-GROUPFLOW2, round 364)
   'FEAT-449': [
@@ -4717,6 +4723,14 @@ export const CHECKS = {
         'Her hair: blonde soft loose waves (not corkscrews), paler at the ends than at the roots.',
         'Run again with --shell into another folder: the shell rigged and dressed (its pokeMax check may fail on the mock\'s capsules, a known limit).'],
       answer: 'Do her pictures come without lines, does her leg come out of the slit instead of through the dress, do her bust, hair, sandals, halter, skin and hands look like the photo? Which still looks wrong?', state: 'waiting', note: 'The user\'s verdict on the first photo run (2026-12-31, FEAT-495 P0), round 499.' },
+    { wp: 'WP-SCRIPTRUN3', title: 'The woman in the dress, third round: slender arms, a whole bodice, calm hands, no frosted hairline, soft waves, thin sandals', link: '/tools/personFromPicture.html',
+      steps: ['Run node scripts/personFromPicture.mjs --mock --picture <your photo of the woman in the dress> --sex female --out <a runs folder outside the repo> (the dev server running), then open the run folder.',
+        'step06-shape.png and log.json: her arms slender like the photo\'s (the check: her arms within 1.5 cm of the picture\'s widths), no man\'s deltoids or biceps.',
+        'step07-dress.png: no skin showing through the bodice\'s top over her bust; her hands hanging calm beside her thighs, the fingers gently curled together, the palms to her thighs.',
+        'Her hair: the hairline the roots\' colour, not a frosted pale band round her face; the long hair in soft waves you can see in her outline (not corkscrews, not a zigzag).',
+        'Her feet and the walk frames (frames/anim-*.png): sandals of thin metallic straps with a thin sole and heel, her foot\'s skin between the straps (not silver trainers).',
+        'Run again with --shell into another folder: the shell rigged and dressed.'],
+      answer: 'Do her arms, bodice, hands, hairline, waves and sandals look like the photo now? Which still looks wrong?', state: 'waiting', note: 'The lead\'s look at WP-SCRIPTRUN2\'s run (2026-12-31, FEAT-495 P0), round 504.' },
   ],
   'FEAT-513': [
     { wp: 'WP-MOUSTACHE', title: 'Long moustaches with strands like the beard: handlebar, walrus, horseshoe, Fu Manchu, chevron, pencil; over the lips, never through them', link: '/human.html?quality=high&head=ict&moustache=handlebar&dist=0.5',
