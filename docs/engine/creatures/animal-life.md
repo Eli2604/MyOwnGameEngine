@@ -8,7 +8,7 @@ moods (sleep, seasons, young, wolves and pets, ears and tails), and the birds' f
 
 sim/insects.js, stepped after the animals (sim/simulation.js `stepInsects`).
 
-- **Bees**: a colony at each entrance of a hive (models/villageProp.js `kind: 'hive'`: one to three skeps on a bench,
+- **Bees**: a colony at each entrance of a hive (library/models/villageProp.json `kind: 'hive'`: one to three skeps on a bench,
   entrances to its +z), or without one a bumblebee nest by each of the three biggest patches of flowers. Up to 40
   foragers a skep go out one after another to the flowers within 40 m (`world.flowers`, planted beds and wildflowers,
   on a 4 m grid; a burnt or badly wilted one passed over), feed on each for 1.5–5 s, move to a flower near it, and
@@ -55,7 +55,7 @@ sim/insects.js, stepped after the animals (sim/simulation.js `stepInsects`).
 sheep); `?project=oldWood` for the ants and beetles. Props: a village prop of `kind: 'hive'` or `'dung'`; an animal with
 `dead: true`.
 **Files:** `sim/insects.js`, `sim/treeDetail.js`, `render/insects.js`, `audio/insectSounds.js`,
-`models/villageProp.js`, `render/quality.js` (`insects`, `treeDetail`); tests: test/insects.test.js (the props; the
+`library/models/villageProp.json`, `render/quality.js` (`insects`, `treeDetail`); tests: test/insects.test.js (the props; the
 season and the day's shares; bees out, on their flowers and home; none in winter, rain or at night, rain sending them
 home; bumblebees without a hive; flies on the dung, a cow and the dead, more in the heat, sitting in the rain; the swat;
 a man through them, a shot, the guards' stings; the tiers' budgets and the step's cost).

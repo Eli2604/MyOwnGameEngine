@@ -19,7 +19,8 @@
  *                  `shipStowage` (world/transport/port/containers.js: a container ship's bays and rows), `numberList`
  *                  (comma separated numbers: a bridge's piers), `docksLayout`, `browSlab`, `slipRibs` (world/gen/port/docksLayout.js:
  *                  the docks' plan, the brow's slab and the hull on the stocks' ribs as voxel shapes); WP-AUDITPORT1:
- *                  `lampDir` (render/lightAim.js: a security camera's or a mirror's aim from its pan and tilt)
+ *                  `lampDir` (render/lightAim.js: a security camera's or a mirror's aim from its pan and tilt); WP-AUDITPORT5:
+ *                  `placeRowBoat` (vehicles/boat/rowBoat.js: a rowing boat moored in another model's frame, the landing stage's)
  *   SHAPE_LISTS    `optionsFrom` lists: `chairKinds` (files/furniturePieces.js), `toppings` (sim/wire.js), `lampWhen` and
  *                  `lampSeasons` (sim/lightWhen.js and the alarm's), `glassTypes` and `windowFrames` (sim/windowShape.js);
  *                  WP-AUDITPORT1: `cameraKinds`, `hardenings`, `mirrorKinds` (src/files/rules/surveillance.json)
@@ -55,7 +56,7 @@ import { TRAIN, trainColliders, carPose } from '../vehicles/train/trainData.js';
 import { RAIL_PLACES, RAILWAY, SEA_Y, LAND } from '../files/coastFile.js';
 import { streetsLayout } from '../world/gen/city/streetsLayout.js';
 import { ROADS } from '../world/gen/city/layout.js';
-import { rowBoatBuild } from '../vehicles/boat/rowBoat.js';
+import { rowBoatBuild, placeRowBoat } from '../vehicles/boat/rowBoat.js';
 import { HULL_MATERIALS } from '../sim/buoyancy.js';
 import { lampDir } from '../render/lightAim.js';
 import SURVEIL from '../files/rules/surveillance.json' with { type: 'json' };
@@ -124,6 +125,9 @@ export const SHAPE_MAKERS = {
   streetsLayout,
   // (the boats: a rowing boat's hull cut by its lines, its float and portal, src/vehicles/boat/rowBoat.js)
   rowBoatBuild,
+  // (FEAT-484 WP-AUDITPORT5: a rowing boat built and moved to a place in another model's frame, its prims tied to that
+  // model's float: the landing stage's moored boat, library/models/landingStage.json)
+  placeRowBoat,
   // (WP-AUDITPORT1: the surveillance kit's camera's and mirror's aim, local: pan round from +z, tilt down)
   lampDir,
   trainCarPose: (track, s) => {

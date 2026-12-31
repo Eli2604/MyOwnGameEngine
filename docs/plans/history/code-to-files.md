@@ -809,6 +809,53 @@ builder are engine steps; what need not be code moved out of it:
   of every surface (field and build at two voxel sizes). The cost: 160 trees at 0.1 m six times, 91 ms through the
   model file against 122 ms before (the same within the noise); a natural face's holds 4471 against 4369 ms for four.
 
+### The showcase audit's ports: the small code models and the village props (round 465, WP-AUDITPORT5)
+
+FEAT-484 and FEAT-486 ([the showcase audit](../../engine/files/showcase-audit.md), G2, G5, G6, G13, G14), the user's rule
+"Generators kept in code: should be really good reason because most can be ported to object, rig, etc.": none had one.
+
+- **The signpost and the landing stage** (models/landingStage.js, 72 lines): public/library/models/signpost.json and
+  landingStage.json, model files of `shapes`. The signpost's post and board are two boxes, its road portal an item when
+  `to` is set (its reach `=max(0.9, $h*3)`, its arrival's yaw `=$arriveYaw*pi/180`). The stage's deck a box, its piles a
+  repeat (`floor($length/2)+1` pairs at `min($length-0.2, $k*2+0.3)`), its moored boat a `let` of the maker
+  `placeRowBoat` (vehicles/boat/rowBoat.js, now registered in models/shapeModel.js), whose prims are spread into the
+  stage's and whose portal and float are the stage's; its drawn prop and spawn emits. Not `@build: rowBoat` as the audit
+  proposed: the boat has to be moved to the stage's end with its cut hull's test and tied to the stage's float, which is
+  what placeRowBoat does (the island's pier and the voyages use it too).
+- **The tree growth marker** (models/treeGrowth.js): public/library/models/treeGrowth.json, `records`, its one emit
+  `treeGrowth: { "@params": true }`.
+- **The rope** (models/rope.js, 76 lines): public/library/models/rope.json, `shapes`: the gantry, the zipline's poles and
+  platform, the span's posts, the rappel tower and its eye emitted by `kind` and `structure`, the rope (or the span's line)
+  a value emit; the code's defaults for a line and slack left out kept by `@or`.
+- **The file buildings** (models/index.js `fileBuilding` for the veranda, greenhouse, tiled shed and garage):
+  public/library/models/veranda.json, greenhouse.json, tiledShed.json, garage.json, `entry` model files; their fire and
+  lights emitted when their file has them (`@ignite`, and a new entry value `@lights`). fileBuilding deleted.
+- **The village props** (models/villageProp.js, 125 lines): public/library/models/villageProp.json, one `entry` model file
+  for the thirteen kinds, so no scene changes type. Its file is `props/village/${kind}` (a new `shape.idOf`: a value
+  naming the file; `idParam` names a parameter whose value is the file's id, which the kind is not). Its kinds' parameter
+  tables (VILLAGE_PROP_PARAMS) are the file's `kinds`, read by two new values of the hooks' language: `{ "@model": path }`
+  (a path into its own model file) and `{ "@clamped": specs, given }` (the code's propCtx made generic: each given or its
+  default, an option not offered its default, a number clamped and rounded by a step of 1 or more, colours left out); one
+  `clamp` range a parameter cannot give each kind its own (barrels up to 4, crates 5, sacks 6, skeps 3). The fence's bays
+  are a `derive` of src/files/rules/villageProps.json's numbers (registered for `@rule`). A new `shape.bare` (a condition:
+  no file laid, its hooks alone build) takes the cobbles (drawn along their way), a kind with no file (the landing stage's
+  drawing, by kind 'landing') and the hitched cart (`@build` of groundProp, as the audit said). An entry's derive, ctx and
+  hooks read `@params` as the parameters given before their defaults, so a kind's own default count applies as in the code;
+  `$fileCtx` is the context its file was laid by; the tint is the maker `hexRgb` (models/util.js). PROP_KINDS,
+  VILLAGE_PROP_FILES, VILLAGE_PROP_PARAMS and propCtx were read by tests only: village, villagePropFiles and insects read the
+  model file now.
+- **Built the same**: test/auditPort5.test.js reads the old modules from git at 54ffdfa0d (scripts/creatureFigures/lib.mjs
+  oldModule; fileBuilding from its source with today's helpers) and compares the parameters, labels and builds (prims, the
+  boat's hull test on a grid, portals, floats, props, spawn, ropes, lines, records, ignite, lights, ground props) for the
+  defaults, each parameter at each option, its min, max and middle, the rope's kinds × structure × heights × lengths, every
+  village kind with its own ranges (counts 0 to 7, a fraction and a word, lengths off the fence's bays, the logs past their
+  ends), the parameters given alone, the hitched cart's rounds, the cobbles' ways, and every placement of every scene file
+  (the signposts of the Fantasy world, the intro and the Port city; the props of the Fantasy world, the intro, beeMeadow,
+  aviary and petYard; oldWood's growth; the buildings of winterMorning, hailstorm and the carrier world), at two or three
+  voxel sizes: all identical. `scenes.mjs check` without drift.
+- **Left in code**: nothing of these. What the runner gained is engine code with no content: `@model`, `@clamped`, `@lights`,
+  `idOf`, `bare`, and the makers `placeRowBoat` and `hexRgb`.
+
 ## What sets the shape of the work
 
 1. **Every scene has a file, but the code is still the source.** `scripts/scenes.mjs export` writes public/examples/scenes/ from src/scenarios.js, and `check` compares the files against the code. main.js boots `?scenario=` from `SCENARIOS`. Moving a scene needs no new feature, only the flip to files-as-source (async boot).

@@ -82,7 +82,7 @@ export const VILLAGE_HOUSE_FILES = ['buildings/village/square-tiles', 'buildings
 export const HOUSE_FILES = ['buildings/houses/house', 'buildings/houses/timber-house', 'buildings/houses/garden-house', 'buildings/houses/range-house', 'buildings/houses/cottage'];
 /** The docks' files: the quay's points (world/gen/port/docksLayout.js DOCKS_FILE), the pieces the yard draws (DOCK_PIECE_FILES) and the brow's shapes (BROW_FILE). */
 export const DOCKS_FILES = ['buildings/docks/quay', 'buildings/docks/spar', 'buildings/docks/cart', 'buildings/docks/sheers', 'buildings/docks/stage', 'buildings/docks/hawser', 'buildings/docks/brow', 'ships/boats/dock-launch'];
-/** The village's props (models/villageProp.js VILLAGE_PROP_FILES; their pieces read with them; PLAN3 HN). */
+/** The village's props (library/models/villageProp.json, its file named by its kind; their pieces read with them; PLAN3 HN). */
 export const PROP_FILES = ['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'hive', 'dung'].map((k) => `props/village/${k}`);
 /** The drone camp's bastion and tents (its layout file props/military/drone-camp lays them, CAMP_LAYOUT; git e0001b44:scripts/makeCampFiles.mjs made them: WP-E). */
 /** The drone camp's layout file (FEAT-485: its pieces laid for any radius, gate and gap; library/models/droneCamp.json, the camp page's ring). */
@@ -627,22 +627,5 @@ export default {
   },
 };
 
-/**
- * A model type that is one building's file (the scenes' 'garage', 'greenhouse' …: their code builders deleted, their
- * types kept so a scene that names them stands as it did). Its file is one building: the sizes a scene gave the old
- * builder are not read (resize it in the 📦 Objects module, or place another file).
- */
-export function fileBuilding(id, label, about = '') {
-  return {
-    label,
-    about: about || `${label}: its file, public/library/objects/${id} (models/buildingFile.js)`,
-    params: {},
-    build(_p, { h = 0.1 } = {}) {
-      const prims = buildingPrims(id, h);
-      if (!prims) console.warn(`building: ${id} is not read (models/buildingFile.js loadBuildingFiles)`);
-      const ignite = prims && buildingIgnite(id);
-      const lights = prims ? buildingLights(id) : [];
-      return { prims: prims ?? [], ...(ignite ? { ignite } : {}), ...(lights.length ? { lights } : {}) };
-    },
-  };
-}
+// (the scenes' 'garage', 'greenhouse', 'tiledShed' and 'veranda', one building's file each, were registered here by
+// fileBuilding: they are entry model files since FEAT-484, WP-AUDITPORT5: library/models/garage.json …)
