@@ -15,7 +15,7 @@
  *                `coating: 'ivy'`; no ivy grown over the face), their holds found by the existing hold interface
  *                (extractHolds / climbAI holdsOf / climbLanes); its stems and leaves on the dabs (ivyGrowth,
  *                the built object's `ivy`: world.ivy, render/ivy.js);
- *      boulders  collision and cover: stone boulders (models/boulder.js's lumps) where painted: on the ground
+ *      boulders  collision and cover: stone boulders (the boulder model's lumps, library/models/boulder.json) where painted: on the ground
  *                against a wall painted low down, set into it higher up, on its painted tops; its own voxels.
  *
  * Old painted ivy and boulders (a place's surfacePaint ivy strokes, boulder objects, a terrain's ivy cells)
@@ -37,7 +37,11 @@
  */
 import RULES from '../files/rules/coatings.json' with { type: 'json' };
 import { rockSpec } from './climbRock.js';
-import boulder from './boulder.js';
+import { fileModel } from './fileModel.js';
+// (the boulder's model file, public/library/models/boulder.json: WP-MODELFILES5; made when first asked for, after the model
+// files are read: this module is imported while they are)
+let BOULDER = null;
+const boulder = { build: (p, ctx) => (BOULDER ??= fileModel('boulder')).build(p, ctx) };
 import { mulberry32 } from '../sim/rng.js';
 
 export const COAT_RULES = RULES;
@@ -245,7 +249,7 @@ export function ivyGrowth(c, k = 1) {
 
 /**
  * A boulders coating's boulders, only where painted: along the painted dabs every `every` m, a boulder
- * (models/boulder.js's lumps of a rock of the rules): on a painted top where it was painted; against a painted
+ * (the boulder model's lumps of a rock of the rules): on a painted top where it was painted; against a painted
  * wall low down (within footReach of the object's foot; ground: its lowest y) on the ground in front of it; higher
  * up a wall, set into the wall where it was painted. → prims in the object's frame (k: the placed scale).
  */

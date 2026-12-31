@@ -364,7 +364,7 @@ class Patch {
   }
 }
 
-/** A candle (models/candle.js). */
+/** A candle (library/models/candle.json). */
 class CandlePatch extends Patch {
   constructor(ht, coarse) {
     super(ht, coarse);
@@ -490,7 +490,7 @@ export function torchWall(w, p) {
 }
 
 /**
- * A wall torch's head (models/torch.js): leaning out from the wall as the drawn torch does,
+ * A wall torch's head (library/models/torch.json): leaning out from the wall as the drawn torch does,
  * its top just under the coarse flame. Its pitch melts and runs, its rag strands burn it.
  */
 class TorchPatch extends Patch {
@@ -565,7 +565,7 @@ class TorchPatch extends Patch {
 }
 
 /**
- * A campfire (models/woodPile.js) in a coarse scene. The coarse voxels stay the fire for the
+ * A campfire (library/models/woodPile.json) in a coarse scene. The coarse voxels stay the fire for the
  * scene (its heat and smoke, what it sets alight); the patch starts from them when it wakes
  * (fine wood where coarse wood still is, charred and burning as that is; gone where it has
  * burnt away) and burns on in detail while you are near: logs that char, split and fall in,

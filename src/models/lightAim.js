@@ -12,6 +12,7 @@
  *   iconScale(dist)           the icons' scale at a distance (lightUx.json icons)
  *   placedLight(hit, style)   a light record for the 💡 Light button's click
  *   studioLights(STUDIO)      the studio's key and rim (render/stage.js) as light params
+ *   lampDir(pan, tilt)        a flood light's or a camera's aim (local; the flood light's model file sums the same, library/models/floodLight.json)
  */
 import LIGHT from './light.js';
 import RULES from '../files/rules/lightUx.json' with { type: 'json' };
@@ -22,6 +23,12 @@ const P = LIGHT.params;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
+
+/** A flood light's (or a camera's, a mirror's) direction (local): pan (° round, 0: along +z, out of its wall) and tilt (° down). */
+export function lampDir(pan, tilt) {
+  const p = (pan * Math.PI) / 180, t = (tilt * Math.PI) / 180;
+  return [Math.sin(p) * Math.cos(t), -Math.sin(t), Math.cos(p) * Math.cos(t)];
+}
 
 /** The beam's direction in its object's frame for pan and tilt (degrees), as models/light.js builds it. */
 export function dirOf(pan = 0, tilt = 0) {

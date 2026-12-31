@@ -1,6 +1,6 @@
 /**
  * Wire on top of walls (PLAN3 Y): barbed wire (strands on posts) or razor wire (a coil), along a
- * wall's top (models/wall.js, models/militaryBase.js blastWall: their \`topping\`). Not voxels: it
+ * wall's top (library/models/wall.json, models/militaryBase.js blastWall: their \`topping\`). Not voxels: it
  * stops no bullet and is drawn as a mesh (render/wire.js); w.wires: [{ a, b, kind, height }] in the
  * world. The agents do not vault it or climb over it (ai/squad.js buildParkour: no top to stand on
  * where it runs, no move across it); you can, and it snags and cuts you (player/walk.js).

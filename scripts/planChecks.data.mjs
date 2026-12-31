@@ -3182,6 +3182,13 @@ export const CHECKS = {
         'Open `/?scenario=fightYard`, `/?scenario=martialYard`, `/?scenario=wallCourse` and `/?scenario=actsYard`: the fight pairs, the wall runners and the actors (sitting, a bow, leaning on the rail, a phone call) as before; `/?scenario=heliBattle`: the cup of tea steaming.',
         'In Edit world add a Soldier squad on patrol: its Parameters as before, with the drawn path and area at the end (draw a path: they walk it); add a Furniture piece: its Kind lists the pieces (no book); a Jet flight: its Formation lists the formations.'],
       answer: 'Do these scenes look and play as before? Are the patrol\'s, the furniture piece\'s and the jet flight\'s parameters as before?', state: 'waiting' },
+    { wp: 'WP-MODELFILES5', title: 'The small props, the volcano, the solar park, the open sea and the office shell from their model files, as before', link: '/?scenario=ricochet',
+      steps: ['Open the link: the firing point fires at its targets in turn (steel rings and sparks, the sandbags stop the rounds, the glass breaks, the water trough splashes) as before.',
+        'Open `/?scenario=impactLab`: the things dropped on the four floors in turn, then the bricks thrown, the steel blocks skidded, as before. Open `/?scenario=campIsland`: the wind turbine turns, the solar park\'s panels and container. Open `/?scenario=surveilPost` and `/?scenario=heliBattle`: the flood lights and the alarms (a guard runs to the button, the lamps come on).',
+        'Open `/?scenario=windowEntry`: the team goes in through the office shell\'s windows (the glass breaks as before). Open `/?scenario=seaBattle` (the open sea\'s sand under deep water) and `/?scenario=fantasy` (the volcano on the dragon isle; the candelabras and candles in the temple; the campfires).',
+        'Open `/?scenario=spellHall`: the training dummies burn and are knocked about as before; `/?scenario=armourRange` and `/?scenario=squadRange`: the walls and crates as before.',
+        'In Edit world add a Chair, a Wood pile (set Fuel to books), a Window (set Shape to lancet, Glass to stained), a Wall (Wire along its top: razor wire) and a Flood light: their Parameters as before (the chair\'s Kind lists its kinds, the flood light\'s On lists hours and alarm), each changes as before.'],
+      answer: 'Do these scenes look and play as before? Do the props\' parameters edit as before?', state: 'waiting' },
   ],
   // ---- where hair grows, painted per zone: the assistant's tools, data only (WP-HAIRZONE1, round 288)
   'FEAT-417': [

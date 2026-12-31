@@ -1,0 +1,183 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "wall",
+ "label": "Wall (cover)",
+ "about": "A free-standing wall (cover on a range): brick or concrete blocks, 1.25 m high by default (steel, wood: a parkour course's slicker walls, ai/wallMoves.js GRIP). Thinner than a voxel (a 2 cm plaster partition, a 12.5 mm plasterboard, a board: FEAT-363) and no thicker than the failure rule's sheets (src/files/rules/failure.json sheet.maxThickness) it is one voxel thick filled to its thickness (density t / h): a sheet that breaks as one (sim/failure.js: a man running into it goes through); a thicker wall is laid as it always was. Its top may be laid as a deck (a bridge's, a slab driven on: drawn as a road's, render/worldSurface.js; its top layer the same material, a voxel or so deep; else a flat top high over the ground is taken for a roof and drawn as ballast gravel); wire along its top (sim/wire.js: the agents do not climb over it).",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5)."
+ },
+ "params": {
+  "length": {
+   "value": 3,
+   "min": 0.5,
+   "max": 20,
+   "step": 0.1,
+   "label": "Length (m)"
+  },
+  "height": {
+   "value": 1.25,
+   "min": 0.4,
+   "max": 4,
+   "step": 0.05,
+   "label": "Height (m)"
+  },
+  "thickness": {
+   "value": 0.3,
+   "min": 0.01,
+   "max": 1,
+   "step": 0.005,
+   "label": "Thickness (m)"
+  },
+  "material": {
+   "value": "brick",
+   "options": [
+    "brick",
+    "concrete",
+    "steel",
+    "wood",
+    "plaster"
+   ],
+   "label": "Material"
+  },
+  "topping": {
+   "value": "none",
+   "optionsFrom": "toppings",
+   "label": "Wire along its top (the agents do not climb over it)"
+  },
+  "topFinish": {
+   "value": "none",
+   "options": [
+    "none",
+    "asphalt",
+    "paving"
+   ],
+   "label": "Its top laid as (a deck: asphalt)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "color": {
+    "@key": "$material",
+    "from": {
+     "brick": [
+      0.72,
+      0.66,
+      0.56
+     ],
+     "steel": [
+      0.5,
+      0.53,
+      0.56
+     ],
+     "wood": [
+      0.62,
+      0.48,
+      0.32
+     ],
+     "plaster": [
+      0.9,
+      0.89,
+      0.86
+     ]
+    },
+    "else": [
+     0.66,
+     0.65,
+     0.62
+    ]
+   },
+   "maxT": {
+    "@rule": "failure.sheet.maxThickness"
+   },
+   "thin": {
+    "@if": {
+     "all": [
+      {
+       "test": "=$thickness-$h*0.95",
+       "below": 0
+      },
+      {
+       "test": "=$thickness-$maxT",
+       "atMost": 0
+      }
+     ]
+    },
+    "then": true,
+    "else": false
+   },
+   "T": {
+    "@if": "thin",
+    "then": "$h",
+    "else": "$thickness"
+   }
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "value": [
+     {
+      "shape": "box",
+      "min": [
+       "=-$length/2",
+       0,
+       "=-$T/2"
+      ],
+      "max": [
+       "=$length/2",
+       "$height",
+       "=$T/2"
+      ],
+      "material": "$material",
+      "color": "$color",
+      "density": {
+       "@if": "thin",
+       "then": "=$thickness/$h"
+      }
+     },
+     {
+      "@if": {
+       "all": [
+        "topFinish",
+        {
+         "not": {
+          "param": "topFinish",
+          "is": "none"
+         }
+        }
+       ]
+      },
+      "then": {
+       "shape": "box",
+       "min": [
+        "=-$length/2",
+        "=max(0,$height-0.3)",
+        "=-$T/2"
+       ],
+       "max": [
+        "=$length/2",
+        "$height",
+        "=$T/2"
+       ],
+       "material": "$material",
+       "color": "$color",
+       "finish": "$topFinish"
+      }
+     }
+    ]
+   },
+   {
+    "into": "wires",
+    "value": {
+     "@make": "wireTopping",
+     "args": [
+      "$topping",
+      "$length",
+      "$height"
+     ]
+    }
+   }
+  ]
+ }
+}
