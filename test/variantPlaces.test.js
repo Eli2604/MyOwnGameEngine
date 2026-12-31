@@ -13,6 +13,8 @@ import { scenePatch, applyScenePatch } from '../src/files/scenePatch.js';
 import { readSceneFile, toSceneFile, sceneFileText, sceneOfFile, applyAt, variantOf, resolveVariant, isWorldVariant, placeBaseOf } from '../src/files/sceneFile.js';
 import { diskScene, diskSceneFile, diskSceneKeys } from '../src/files/sceneKeys.js';
 import { liftPlaces } from '../src/models/composite.js';
+import { convertSceneTeams } from '../src/models/groupExpand.js';
+import { graphSceneGroups } from '../src/ai/groupGraphs.js';
 
 /** The last commit with the whole copies (integrate-dec24 before WP-VARIANTPLACES wrote them as variants: the intro with its film's sound, WP-PAGESCENES). */
 const REV = 'a1de0646a';
@@ -29,6 +31,8 @@ const oldText = (id) => execFileSync('git', ['show', `${REV}:${PATH(id)}`], { cw
 const diskText = (id) => readFileSync(new URL(PATH(id), ROOT), 'utf8');
 /** A scene as the page opens it (its places lifted out of their objects). */
 const opened = (sc) => liftPlaces(copy(sc));
+/** The copy with its base's camp patrols and cavalry made groups, as WP-GROUPGRAPH4 made them in the base's file (ids by the base), with their graphs (in place). */
+const asGroups = (sc, base) => (convertSceneTeams(sc, { prefix: base }), graphSceneGroups(sc), sc);
 
 /* ------------------------------------------------------------------ the patch */
 
@@ -86,7 +90,7 @@ for (const [id, base] of WORLDS) {
     assert.equal(placeBaseOf(read), null, 'its own key (not its base’s)');
     // the file's own: its name, words and start
     for (const k of ['id', 'name', 'description', 'start']) assert.deepEqual(read.file[k], old.file[k], k);
-    const was = opened(old.scene);
+    const was = opened(asGroups(old.scene, base));
     const now = noEvents(diskScene(id));
     // settings: every key of the scene but its places
     assert.deepEqual(Object.keys(now), Object.keys(was), 'its keys, in order');
@@ -116,7 +120,7 @@ test("heliBattle's place (the camp's attack) opens as before: a place variant on
   const read = readSceneFile(diskText('heliBattleCamp'));
   assert.equal(placeBaseOf(read), 'heliBattle');
   const load = async (k) => readSceneFile(diskText(k));
-  const was = opened(applyAt(readSceneFile(oldText('heliBattle')).scene, read.at));
+  const was = opened(applyAt(asGroups(readSceneFile(oldText('heliBattle')).scene, 'carrier'), read.at));
   assert.equal(text(opened(await sceneOfFile(read, load))), text(was));
 });
 

@@ -10,6 +10,12 @@
  *
  *   expandGroup(p)        → { prims, enemies, dogs, animals, props, seaLife }
  *   groupChildren(def)    its vehicles beside it (a crew's, its vehicle members): children of their own, or undefined
+ *   teamDefaults(type)    an old team model's params' values (campPatrol, cavalry: ai/groupTeams.js reads no model file)
+ *   convertSceneTeams(tree, o)  a scene's camp patrols and cavalry made groups in place (ai/groupTeams.js convertTeams) → how many
+ *
+ * A group keeping its old team (WP-GROUPGRAPH4: behaviour.team, a scene's camp patrol or cavalry made a group) has its members
+ * built by that model from the group's count, route and side (ai/groupTeams.js teamParams), each tagged with the group's
+ * name, so they stand, walk, ride and fight as before and the group's graph runs over them in Play.
  *
  * Pure: no three.js, no DOM.
  */
@@ -21,6 +27,7 @@ import { playFlowOf, drivesFlowOf, shapedLike } from '../ai/groupFlowPresets.js'
 import { fileModel } from './fileModel.js';
 import R from '../files/rules/groupExpand.json' with { type: 'json' };
 import { expandRide } from '../ai/groupRide.js';
+import { teamParams, convertTeams } from '../ai/groupTeams.js';
 // (the squad driver the scenes' groups' graphs use, added to sim/flowHost.js as it loads: WP-GROUPFLOW5)
 import '../ai/groupFlowPlay.js';
 
@@ -44,6 +51,16 @@ export function expandGroup(p) {
   const troopFlow = flow && L.some((m) => m.as === 'ape') && shapedLike(flow, 'apes') ? flow : null;
   const drv = drivesFlowOf(G);
   if ((flow && !troopFlow) || drv) out.props.push({ type: 'groupFlow', params: { group: name, groupId: G.id, kind: G.kind, seed: p.seed ?? 1, ...(flow && !troopFlow ? { flow } : {}), ...(drv ? { drives: drv.machine, drivesFlow: drv.flow } : {}) }, p: [0, 0, 0] });
+  // (WP-GROUPGRAPH4: its old team, a camp patrol's or cavalry's: built by that model from the group's own fields, as before)
+  if (G.behaviour.team) {
+    const T = G.behaviour.team;
+    const B = model(T.model).build(teamParams(G, p, defaults(model(T.model)), { men: L.filter((m) => m.as === 'man').length, side }));
+    for (const k of Object.keys(out)) for (const r of Array.isArray(B[k]) ? B[k] : []) {
+      if (k !== 'prims' && k !== 'props') r.group = name;
+      out[k].push(r);
+    }
+    return out;
+  }
   // a ship's crew: its men aboard her (the vessel its child, src/ai/crews/crewGroups.js crewFromGroup at her stations), none on the ground
   if (G.behaviour.vessel) return out;
   // a formation in its drill: its men (their own kit, looks, trees) in its ranks, run by sim/formations.js
@@ -151,3 +168,8 @@ export function groupChildren(def) {
   const V = groupVehicles(def ?? {}, []);
   return V.length ? V : undefined;
 }
+
+/** An old team model's params' values (WP-GROUPGRAPH4: ai/groupTeams.js, which reads no model file). */
+export const teamDefaults = (type) => defaults(model(type));
+/** A scene's camp patrols and cavalry made groups in place (ai/groupTeams.js convertTeams) → how many. o: { prefix }. */
+export const convertSceneTeams = (tree, o = {}) => convertTeams(tree, teamDefaults, o);

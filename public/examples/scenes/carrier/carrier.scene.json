@@ -1691,12 +1691,544 @@
       "y": "auto"
      },
      {
-      "type": "campPatrol",
+      "type": "agentGroup",
       "params": {
-       "count": 4,
-       "radius": 12.5,
-       "corners": 8,
-       "unit": "Kilo"
+       "name": "Camp patrol Kilo",
+       "groupId": "carrier-campPatrol-1",
+       "kind": "patrol",
+       "side": "enemy",
+       "def": {
+        "id": "carrier-campPatrol-1",
+        "name": "Camp patrol Kilo",
+        "kind": "patrol",
+        "notes": "WP-GROUPGRAPH4: was a soldier squad on patrol (campPatrol): 4 soldiers of Kilo on a round of 12.5 m, 8 corners, in file; its team (behaviour.team) builds them as before.",
+        "side": "enemy",
+        "members": [
+         {
+          "agent": "Foot soldier",
+          "count": 4,
+          "agentDef": {
+           "name": "Foot soldier",
+           "kind": "human",
+           "notes": "The line infantryman: rifle, helmet, plate carrier.",
+           "nodeClips": null,
+           "archetype": "soldier",
+           "role": "rifleman",
+           "skill": "regular",
+           "rank": "PVT",
+           "kit": {
+            "base": "soldier",
+            "primary": "rifle",
+            "helmet": true,
+            "armour": "plates",
+            "pack": "assault",
+            "sidearm": "none",
+            "v": 1
+           },
+           "skills": [
+            "firearms",
+            "grenades",
+            "knife",
+            "radio",
+            "peek",
+            "flashbang",
+            "gasGrenade",
+            "medic",
+            "stoneThrow",
+            "sneak",
+            "camouflage",
+            "swim",
+            "dive",
+            "ditchGear",
+            "jump",
+            "drop",
+            "dropRoll",
+            "vault",
+            "roll",
+            "mantle",
+            "speedVault",
+            "slide",
+            "armour",
+            "mask",
+            "nvg",
+            "headcam",
+            "bicycle",
+            "car",
+            "horse",
+            "motorcycle",
+            "offroad"
+           ],
+           "looks": {
+            "garment": "none",
+            "garmentColour": "#d9d4c4",
+            "skin": "medium",
+            "hair": "short",
+            "hairColour": "#3a2a1c",
+            "beard": "stubble",
+            "age": 0.25,
+            "tattoos": false,
+            "groom": {
+             "v": 1,
+             "regions": {
+              "scalp": {
+               "len": 0.012
+              }
+             }
+            },
+            "cloth": {
+             "v": 1,
+             "g": [
+              {
+               "t": "cargo",
+               "s": [
+                [
+                 0,
+                 1,
+                 1,
+                 4
+                ],
+                [
+                 0,
+                 3,
+                 1,
+                 2
+                ],
+                [
+                 2,
+                 3,
+                 3,
+                 0
+                ],
+                [
+                 2,
+                 1,
+                 3,
+                 2
+                ],
+                [
+                 0,
+                 4,
+                 2,
+                 0
+                ],
+                [
+                 1,
+                 1,
+                 3,
+                 3
+                ]
+               ]
+              },
+              {
+               "t": "smock",
+               "s": [
+                [
+                 0,
+                 1,
+                 1,
+                 6
+                ],
+                [
+                 0,
+                 7,
+                 1,
+                 0
+                ],
+                [
+                 0,
+                 3,
+                 1,
+                 4
+                ],
+                [
+                 0,
+                 5,
+                 1,
+                 2
+                ],
+                [
+                 2,
+                 0,
+                 0,
+                 2
+                ],
+                [
+                 2,
+                 1,
+                 1,
+                 5
+                ],
+                [
+                 2,
+                 4,
+                 2,
+                 2
+                ],
+                [
+                 3,
+                 0,
+                 0,
+                 6
+                ],
+                [
+                 3,
+                 1,
+                 1,
+                 1
+                ],
+                [
+                 3,
+                 4,
+                 3,
+                 2
+                ],
+                [
+                 4,
+                 0,
+                 2,
+                 3
+                ],
+                [
+                 4,
+                 3,
+                 4,
+                 1
+                ],
+                [
+                 5,
+                 0,
+                 3,
+                 3
+                ],
+                [
+                 5,
+                 3,
+                 5,
+                 1
+                ],
+                [
+                 6,
+                 2,
+                 0,
+                 0
+                ],
+                [
+                 7,
+                 2,
+                 1,
+                 7
+                ],
+                [
+                 6,
+                 1,
+                 7,
+                 3
+                ],
+                [
+                 6,
+                 3,
+                 7,
+                 1
+                ]
+               ]
+              },
+              {
+               "t": "boots"
+              },
+              {
+               "t": "gloves",
+               "col": "#3a3a30"
+              }
+             ]
+            }
+           },
+           "body": {
+            "preset": "average",
+            "head": 1,
+            "neck": 1,
+            "neckW": 1,
+            "chest": 1,
+            "waist": 1,
+            "torsoW": 1,
+            "shoulders": 1,
+            "hips": 1,
+            "upperArm": 1,
+            "upperArmW": 1,
+            "foreArm": 1,
+            "foreArmW": 1,
+            "hand": 1,
+            "thigh": 1,
+            "thighW": 1,
+            "shin": 1,
+            "shinW": 1,
+            "foot": 1,
+            "layers": {
+             "muscle": {
+              "neck": {
+               "v": 0.5,
+               "d": 0.65
+              },
+              "deltoids": {
+               "v": 0.6,
+               "d": 0.7
+              },
+              "chest": {
+               "v": 0.5,
+               "d": 0.65
+              },
+              "biceps": {
+               "v": 0.5,
+               "d": 0.65
+              },
+              "triceps": {
+               "v": 0.5,
+               "d": 0.65
+              },
+              "forearms": {
+               "v": 0.5,
+               "d": 0.65
+              },
+              "lats": {
+               "v": 0.6,
+               "d": 0.65
+              },
+              "abs": {
+               "v": 0.5,
+               "d": 0.65
+              },
+              "glutes": {
+               "v": 0.5,
+               "d": 0.65
+              },
+              "quads": {
+               "v": 0.5,
+               "d": 0.65
+              },
+              "hamstrings": {
+               "v": 0.5,
+               "d": 0.65
+              },
+              "calves": {
+               "v": 0.5,
+               "d": 0.65
+              }
+             },
+             "fat": {
+              "total": 0.11,
+              "belly": 1,
+              "hips": 1,
+              "buttocks": 1,
+              "thighs": 1,
+              "chest": 1,
+              "arms": 1,
+              "face": 1
+             },
+             "skin": {
+              "veins": null,
+              "tendons": null,
+              "age": null,
+              "scars": []
+             }
+            }
+           },
+           "dog": null,
+           "animal": null,
+           "vehicle": null,
+           "anim": null,
+           "sculpt": null,
+           "voice": null
+          }
+         }
+        ],
+        "formation": {
+         "shape": "column",
+         "spacing": 3.5,
+         "facing": 0
+        },
+        "behaviour": {
+         "mode": "patrol",
+         "route": [
+          {
+           "x": 12.5,
+           "z": 0,
+           "wait": 0
+          },
+          {
+           "x": 8.84,
+           "z": 8.84,
+           "wait": 0
+          },
+          {
+           "x": 0,
+           "z": 12.5,
+           "wait": 0
+          },
+          {
+           "x": -8.84,
+           "z": 8.84,
+           "wait": 0
+          },
+          {
+           "x": -12.5,
+           "z": 0,
+           "wait": 0
+          },
+          {
+           "x": -8.84,
+           "z": -8.84,
+           "wait": 0
+          },
+          {
+           "x": 0,
+           "z": -12.5,
+           "wait": 0
+          },
+          {
+           "x": 8.84,
+           "z": -8.84,
+           "wait": 0
+          }
+         ],
+         "order": "loop",
+         "team": {
+          "model": "campPatrol",
+          "params": {
+           "radius": 12.5,
+           "corners": 8,
+           "clockwise": true,
+           "unit": "Kilo",
+           "skill": "mixed",
+           "armour": true,
+           "level": 0,
+           "recoil": 1
+          }
+         },
+         "graph": {
+          "version": 1,
+          "start": "patrol",
+          "stages": [
+           {
+            "id": "patrol",
+            "name": "Patrol its route (8 points, loop), column 3.5 m",
+            "at": [
+             10,
+             10
+            ],
+            "rules": [
+             {
+              "id": "own",
+              "on": {
+               "start": true
+              },
+              "do": [
+               {
+                "behave": "layers"
+               }
+              ],
+              "name": "Its own behaviour: patrol",
+              "at": {
+               "on": [
+                204,
+                10
+               ],
+               "do": [
+                [
+                 398,
+                 10
+                ]
+               ]
+              }
+             },
+             {
+              "id": "alarm",
+              "on": {
+               "cue": "alarm"
+              },
+              "do": [
+               {
+                "stage": "alarmed"
+               }
+              ],
+              "name": "Alarmed",
+              "at": {
+               "on": [
+                204,
+                160
+               ],
+               "do": [
+                [
+                 398,
+                 160
+                ]
+               ]
+              }
+             }
+            ]
+           },
+           {
+            "id": "alarmed",
+            "name": "Contact: its men's own (alert, tactics)",
+            "at": [
+             10,
+             330
+            ],
+            "rules": [
+             {
+              "id": "react",
+              "on": {
+               "start": true
+              },
+              "do": [
+               {
+                "behave": "layers"
+               }
+              ],
+              "name": "Its own reaction",
+              "at": {
+               "on": [
+                204,
+                330
+               ],
+               "do": [
+                [
+                 398,
+                 330
+                ]
+               ]
+              }
+             },
+             {
+              "id": "calm",
+              "on": {
+               "cue": "calm"
+              },
+              "do": [
+               {
+                "stage": "patrol"
+               }
+              ],
+              "name": "Calm again",
+              "at": {
+               "on": [
+                204,
+                480
+               ],
+               "do": [
+                [
+                 398,
+                 480
+                ]
+               ]
+              }
+             }
+            ]
+           }
+          ],
+          "rules": [],
+          "edges": []
+         }
+        }
+       }
       },
       "x": 32,
       "z": 41,
@@ -1963,12 +2495,524 @@
       "rotation": 90
      },
      {
-      "type": "campPatrol",
+      "type": "agentGroup",
       "params": {
-       "count": 2,
-       "radius": 1.8,
-       "corners": 4,
-       "unit": "Lima"
+       "name": "Camp patrol Lima",
+       "groupId": "carrier-campPatrol-2",
+       "kind": "patrol",
+       "side": "enemy",
+       "def": {
+        "id": "carrier-campPatrol-2",
+        "name": "Camp patrol Lima",
+        "kind": "patrol",
+        "notes": "WP-GROUPGRAPH4: was a soldier squad on patrol (campPatrol): 2 soldiers of Lima on a round of 1.8 m, 4 corners, in file; its team (behaviour.team) builds them as before.",
+        "side": "enemy",
+        "members": [
+         {
+          "agent": "Foot soldier",
+          "count": 2,
+          "agentDef": {
+           "name": "Foot soldier",
+           "kind": "human",
+           "notes": "The line infantryman: rifle, helmet, plate carrier.",
+           "nodeClips": null,
+           "archetype": "soldier",
+           "role": "rifleman",
+           "skill": "regular",
+           "rank": "PVT",
+           "kit": {
+            "base": "soldier",
+            "primary": "rifle",
+            "helmet": true,
+            "armour": "plates",
+            "pack": "assault",
+            "sidearm": "none",
+            "v": 1
+           },
+           "skills": [
+            "firearms",
+            "grenades",
+            "knife",
+            "radio",
+            "peek",
+            "flashbang",
+            "gasGrenade",
+            "medic",
+            "stoneThrow",
+            "sneak",
+            "camouflage",
+            "swim",
+            "dive",
+            "ditchGear",
+            "jump",
+            "drop",
+            "dropRoll",
+            "vault",
+            "roll",
+            "mantle",
+            "speedVault",
+            "slide",
+            "armour",
+            "mask",
+            "nvg",
+            "headcam",
+            "bicycle",
+            "car",
+            "horse",
+            "motorcycle",
+            "offroad"
+           ],
+           "looks": {
+            "garment": "none",
+            "garmentColour": "#d9d4c4",
+            "skin": "medium",
+            "hair": "short",
+            "hairColour": "#3a2a1c",
+            "beard": "stubble",
+            "age": 0.25,
+            "tattoos": false,
+            "groom": {
+             "v": 1,
+             "regions": {
+              "scalp": {
+               "len": 0.012
+              }
+             }
+            },
+            "cloth": {
+             "v": 1,
+             "g": [
+              {
+               "t": "cargo",
+               "s": [
+                [
+                 0,
+                 1,
+                 1,
+                 4
+                ],
+                [
+                 0,
+                 3,
+                 1,
+                 2
+                ],
+                [
+                 2,
+                 3,
+                 3,
+                 0
+                ],
+                [
+                 2,
+                 1,
+                 3,
+                 2
+                ],
+                [
+                 0,
+                 4,
+                 2,
+                 0
+                ],
+                [
+                 1,
+                 1,
+                 3,
+                 3
+                ]
+               ]
+              },
+              {
+               "t": "smock",
+               "s": [
+                [
+                 0,
+                 1,
+                 1,
+                 6
+                ],
+                [
+                 0,
+                 7,
+                 1,
+                 0
+                ],
+                [
+                 0,
+                 3,
+                 1,
+                 4
+                ],
+                [
+                 0,
+                 5,
+                 1,
+                 2
+                ],
+                [
+                 2,
+                 0,
+                 0,
+                 2
+                ],
+                [
+                 2,
+                 1,
+                 1,
+                 5
+                ],
+                [
+                 2,
+                 4,
+                 2,
+                 2
+                ],
+                [
+                 3,
+                 0,
+                 0,
+                 6
+                ],
+                [
+                 3,
+                 1,
+                 1,
+                 1
+                ],
+                [
+                 3,
+                 4,
+                 3,
+                 2
+                ],
+                [
+                 4,
+                 0,
+                 2,
+                 3
+                ],
+                [
+                 4,
+                 3,
+                 4,
+                 1
+                ],
+                [
+                 5,
+                 0,
+                 3,
+                 3
+                ],
+                [
+                 5,
+                 3,
+                 5,
+                 1
+                ],
+                [
+                 6,
+                 2,
+                 0,
+                 0
+                ],
+                [
+                 7,
+                 2,
+                 1,
+                 7
+                ],
+                [
+                 6,
+                 1,
+                 7,
+                 3
+                ],
+                [
+                 6,
+                 3,
+                 7,
+                 1
+                ]
+               ]
+              },
+              {
+               "t": "boots"
+              },
+              {
+               "t": "gloves",
+               "col": "#3a3a30"
+              }
+             ]
+            }
+           },
+           "body": {
+            "preset": "average",
+            "head": 1,
+            "neck": 1,
+            "neckW": 1,
+            "chest": 1,
+            "waist": 1,
+            "torsoW": 1,
+            "shoulders": 1,
+            "hips": 1,
+            "upperArm": 1,
+            "upperArmW": 1,
+            "foreArm": 1,
+            "foreArmW": 1,
+            "hand": 1,
+            "thigh": 1,
+            "thighW": 1,
+            "shin": 1,
+            "shinW": 1,
+            "foot": 1,
+            "layers": {
+             "muscle": {
+              "neck": {
+               "v": 0.5,
+               "d": 0.65
+              },
+              "deltoids": {
+               "v": 0.6,
+               "d": 0.7
+              },
+              "chest": {
+               "v": 0.5,
+               "d": 0.65
+              },
+              "biceps": {
+               "v": 0.5,
+               "d": 0.65
+              },
+              "triceps": {
+               "v": 0.5,
+               "d": 0.65
+              },
+              "forearms": {
+               "v": 0.5,
+               "d": 0.65
+              },
+              "lats": {
+               "v": 0.6,
+               "d": 0.65
+              },
+              "abs": {
+               "v": 0.5,
+               "d": 0.65
+              },
+              "glutes": {
+               "v": 0.5,
+               "d": 0.65
+              },
+              "quads": {
+               "v": 0.5,
+               "d": 0.65
+              },
+              "hamstrings": {
+               "v": 0.5,
+               "d": 0.65
+              },
+              "calves": {
+               "v": 0.5,
+               "d": 0.65
+              }
+             },
+             "fat": {
+              "total": 0.11,
+              "belly": 1,
+              "hips": 1,
+              "buttocks": 1,
+              "thighs": 1,
+              "chest": 1,
+              "arms": 1,
+              "face": 1
+             },
+             "skin": {
+              "veins": null,
+              "tendons": null,
+              "age": null,
+              "scars": []
+             }
+            }
+           },
+           "dog": null,
+           "animal": null,
+           "vehicle": null,
+           "anim": null,
+           "sculpt": null,
+           "voice": null
+          }
+         }
+        ],
+        "formation": {
+         "shape": "column",
+         "spacing": 3.5,
+         "facing": 0
+        },
+        "behaviour": {
+         "mode": "patrol",
+         "route": [
+          {
+           "x": 1.8,
+           "z": 0,
+           "wait": 0
+          },
+          {
+           "x": 0,
+           "z": 1.8,
+           "wait": 0
+          },
+          {
+           "x": -1.8,
+           "z": 0,
+           "wait": 0
+          },
+          {
+           "x": 0,
+           "z": -1.8,
+           "wait": 0
+          }
+         ],
+         "order": "loop",
+         "team": {
+          "model": "campPatrol",
+          "params": {
+           "radius": 1.8,
+           "corners": 4,
+           "clockwise": true,
+           "unit": "Lima",
+           "skill": "mixed",
+           "armour": true,
+           "level": 0,
+           "recoil": 1
+          }
+         },
+         "graph": {
+          "version": 1,
+          "start": "patrol",
+          "stages": [
+           {
+            "id": "patrol",
+            "name": "Patrol its route (4 points, loop), column 3.5 m",
+            "at": [
+             10,
+             10
+            ],
+            "rules": [
+             {
+              "id": "own",
+              "on": {
+               "start": true
+              },
+              "do": [
+               {
+                "behave": "layers"
+               }
+              ],
+              "name": "Its own behaviour: patrol",
+              "at": {
+               "on": [
+                204,
+                10
+               ],
+               "do": [
+                [
+                 398,
+                 10
+                ]
+               ]
+              }
+             },
+             {
+              "id": "alarm",
+              "on": {
+               "cue": "alarm"
+              },
+              "do": [
+               {
+                "stage": "alarmed"
+               }
+              ],
+              "name": "Alarmed",
+              "at": {
+               "on": [
+                204,
+                160
+               ],
+               "do": [
+                [
+                 398,
+                 160
+                ]
+               ]
+              }
+             }
+            ]
+           },
+           {
+            "id": "alarmed",
+            "name": "Contact: its men's own (alert, tactics)",
+            "at": [
+             10,
+             330
+            ],
+            "rules": [
+             {
+              "id": "react",
+              "on": {
+               "start": true
+              },
+              "do": [
+               {
+                "behave": "layers"
+               }
+              ],
+              "name": "Its own reaction",
+              "at": {
+               "on": [
+                204,
+                330
+               ],
+               "do": [
+                [
+                 398,
+                 330
+                ]
+               ]
+              }
+             },
+             {
+              "id": "calm",
+              "on": {
+               "cue": "calm"
+              },
+              "do": [
+               {
+                "stage": "patrol"
+               }
+              ],
+              "name": "Calm again",
+              "at": {
+               "on": [
+                204,
+                480
+               ],
+               "do": [
+                [
+                 398,
+                 480
+                ]
+               ]
+              }
+             }
+            ]
+           }
+          ],
+          "rules": [],
+          "edges": []
+         }
+        }
+       }
       },
       "x": 61.5,
       "z": 42.6,

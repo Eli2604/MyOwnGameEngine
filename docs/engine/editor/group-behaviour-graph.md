@@ -287,5 +287,8 @@ its definition in `params.def`) with no `behaviour.graph` (an old file's) is rea
   library examples (public/examples/groups/rescue-team, casualty) with them. test/groupGraph2.test.js: every example
   scene's groups have a valid graph (`validateFlow`); campHome and pasture played headless (seeded,
   `convert.same`) put their members where they were without the graphs.
+- **The camp patrols and cavalry** (WP-GROUPGRAPH4): made placed groups keeping their old team (`behaviour.team`), they get
+  the same graph of their fields (a patrol on its route); their members are their old model's, so the graph's `behave`
+  is their old AI's: [the scenes' camp patrols and cavalry as groups](groups.md#the-scenes-camp-patrols-and-cavalry-as-groups-wp-groupgraph4-feat-448).
 
 Limits: [known limitations](../known-limitations.md).

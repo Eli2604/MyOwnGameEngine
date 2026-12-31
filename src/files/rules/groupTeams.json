@@ -1,0 +1,29 @@
+{
+ "_": "WP-GROUPGRAPH4 (FEAT-448 stage 3, first part): the scenes' camp patrols (library/models/campPatrol.json) and cavalry (library/models/cavalry.json) as 👥 Groups groups that run behaviour graphs (ai/groupTeams.js, models/groupExpand.js). A converted group keeps its old team in behaviour.team ({ model, params }): its members are built by that model, so they stand, walk and fight as before, from the group's own fields: its men's count (a camp patrol), its ridden animals' count (cavalry: behaviour.ride), its route (cavalry: behaviour.route; a camp patrol: its round unless the route was changed), its side (cavalry). teams: per old model, the group it becomes: kind, name (when the object had none; {unit}, {kind} filled in), formation (shape, spacing m: as the model lays them out), the params kept in behaviour.team (keep), the members (an example agent by its title, or one written in), the param that is its count and its default. same: the old objects' places against the groups' (test/groupGraph4.test.js: played headless secs s, a sample every sample s, seeded seed, apart by at most tol m); round: m within which a route is still the camp patrol's round (its points rounded to cm when saved).",
+ "teams": {
+  "campPatrol": {
+   "kind": "patrol",
+   "name": "Camp patrol {unit}",
+   "formation": { "shape": "column", "spacing": 3.5 },
+   "keep": ["radius", "corners", "clockwise", "unit", "skill", "armour", "level", "recoil"],
+   "members": { "soldier": { "example": "Foot soldier" } }
+  },
+  "cavalry": {
+   "kind": "horse",
+   "name": "Cavalry ({kind})",
+   "formation": {
+    "knights": { "shape": "column", "spacing": 1.9 },
+    "elephants": { "shape": "column", "spacing": 7.5 }
+   },
+   "keep": ["kind", "cloth", "count", "side", "hostile", "king", "archers", "seed"],
+   "ride": { "knights": "horse", "elephants": "elephant" },
+   "members": {
+    "knight": { "example": "Knight" },
+    "king": { "agent": { "name": "King", "kind": "human", "archetype": "king", "notes": "The king in the first howdah (library/models/cavalry.json: his crown and robe)." } },
+    "archer": { "agent": { "name": "Howdah archer", "kind": "human", "archetype": "soldier", "notes": "An archer in a war elephant's howdah (library/models/cavalry.json: a bow, soft armour, a helmet)." } }
+   }
+  }
+ },
+ "round": 0.02,
+ "same": { "secs": 20, "sample": 1, "seed": 7, "tol": 0.05 }
+}
