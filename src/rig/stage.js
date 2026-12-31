@@ -5372,7 +5372,7 @@ export function mountRig(root, opts = {}) {
     }
   }
   // (WP-RIGCLOSEUP: a breed's or a species' own rig item, the horse's, an animal's kind (its close-ups), not a machine's)
-  const kindOfItem = (id) => rigItemStandInKind(id) ?? (['dog', 'animal', 'dragon', 'phoenix', 'car', 'tank', 'jet', 'helicopter', 'boat', 'rowBoat'].includes(id) ? id : id === 'human' ? 'human' : getEntry(id)?.kind === 'plant' || /palm|tree|plant/i.test(id) ? 'plant' : 'parts'));
+  const kindOfItem = (id) => rigItemStandInKind(id) ?? (['dog', 'animal', 'dragon', 'phoenix', 'car', 'tank', 'jet', 'helicopter', 'boat', 'rowBoat'].includes(id) ? id : id === 'human' ? 'human' : getEntry(id)?.kind === 'plant' || /palm|tree|plant/i.test(id) ? 'plant' : 'parts');
   /** The zones of an item to seed the workbench's from: its table's, else its 📦 entry's. */
   function seedZones(id) {
     const D = defaultZones(id);
