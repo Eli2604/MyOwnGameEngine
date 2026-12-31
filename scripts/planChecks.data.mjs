@@ -4138,5 +4138,12 @@ export const CHECKS = {
       steps: ['Open `/tools/objectThumbs.html?ids=anatomy/heads/female,anatomy/heads/older,anatomy/teeth/vampire,anatomy/tongues/snake,kit/outfits/knight,creatures/humans/human,props/water/water-wheel,ships/parts/frigate-cabin-light` and wait for the eight pictures: a woman\'s head and an older man\'s, each the head framed whole; an open mouth with a vampire\'s fangs; a forked tongue out of the mouth; a knight standing whole in his outfit; the bare body whole; a water wheel with its paddles and axle; three lit cabin windows with gilt mullions.',
         'After the lead\'s bake: File › Open › Objects, the Anatomy folders (heads, teeth, tongues) and Kit › outfits: each tile its own picture, none blank or the same as another.'],
       answer: 'Does each picture show its object whole and recognisable (the head, the teeth, the tongue, the outfit)? Is the mouth framed well for teeth and tongues?', state: 'waiting' },
+
+    { wp: 'WP-DESIGNTHUMBS2', title: 'The designed objects\' pictures: no camouflage, arms down, the mouth centred, the cabin light lit', link: '/tools/objectThumbs.html?ids=anatomy/heads/female,anatomy/heads/male,anatomy/teeth/vampire,anatomy/tongues/dog,kit/outfits/knight,creatures/humans/human,ships/parts/frigate-cabin-light',
+      steps: ['After the lead\'s rebake (node scripts/objectThumbs.mjs --url http://localhost:5174 --only <the 50 ids>), open the link and wait for the seven pictures.',
+        'anatomy/heads/female and male: head and shoulders, face to the camera, centred, eyes open, a calm face, a plain grey top, no hand in the picture, no camouflage.',
+        'anatomy/teeth/vampire: the open mouth in the middle of the picture and close, the lips parted so the fangs show, the eyes open. anatomy/tongues/dog: the tongue out, in the middle.',
+        'kit/outfits/knight: the whole knight, arms down, his trousers, tabard and plate: no camouflage on his legs. creatures/humans/human: the whole figure in the plain top and shorts. ships/parts/frigate-cabin-light: three warm glowing panes, not grey.'],
+      answer: 'Are the figures free of the soldier\'s camouflage and hands, the teeth and tongues centred with the mouth open, the heads facing you, the cabin panes lit?', state: 'waiting' },
   ],
 };

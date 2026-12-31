@@ -3,28 +3,42 @@
  * page (tools/objectThumbs.html, editor/objectThumb.js drawObject) and the Open dialog's live pictures build each from its
  * entry as human.html builds it, framed so the whole thing shows:
  *  - a head preset (anatomy/heads/<id>, objects/headPreset.js): the figure with that head (looks.face.head), his sex's
- *    body, sex and hair (src/files/rules/humanHeads.json male, female), his head framed;
- *  - the ICT head (anatomy/heads/ict-face): the figure with the one size fits all head, his head framed;
- *  - a teeth set (anatomy/teeth/<id>, models/teethSet.js): the figure with it (looks.face.teeth), his mouth held open, the
- *    mouth framed from the front (as human.html's &teeth=<id>&jaw=0.8);
+ *    body, sex and hair (src/files/rules/humanHeads.json male, female), his head and shoulders framed from the front;
+ *  - the ICT head (anatomy/heads/ict-face): the figure with the one size fits all head, framed so;
+ *  - a teeth set (anatomy/teeth/<id>, models/teethSet.js): the figure with it (looks.face.teeth), his jaw open and his lips
+ *    parted off the teeth, the mouth framed close from the front on its own bounds (the ICT head's lip landmarks as posed);
  *  - a tongue set (anatomy/tongues/<id>, models/tongueSet.js): the figure with it (looks.face.tongue), the tongue out, the
- *    mouth framed (as &tongueSet=<id>&jaw=…&tongue=0,…);
+ *    mouth framed so (as &tongueSet=<id>&jaw=…&tongue=0,…);
  *  - an outfit (kit/outfits/<id>, people/kit/outfits.js): the bare figure dressed in it for the rules' seed (as human.html's
- *    &outfit=<id>: ui/humanLabUx.js outfitFor), the whole figure framed;
- *  - the figure (creatures/humans/human): the bare body (&bare=1), the whole figure framed;
+ *    &outfit=<id>: ui/humanLabUx.js outfitFor), only its garments (plan.garments: outfitDress's), the whole figure framed;
+ *  - the figure (creatures/humans/human): his bare body in the plain dress, the whole figure framed;
  *  - the water wheel (props/water/water-wheel): the wheel as render/waterworks.js draws it (models/wheelDrawn.js
  *    wheelShapes from its parameters' defaults and its entry's wheel block) with its axle;
  *  - the frigate's cabin light (ships/parts/frigate-cabin-light): the great cabin's gallery lights (render/frigateHull.js),
  *    lit as at night.
+ * Every figure (WP-DESIGNTHUMBS2, the lead's bake): his arms down at his sides (rules arms 'rest': the boxer's guard of an
+ * unarmed man put a fist before a head's or a mouth's frame), his face held still and neutral (rules face: the eyes open, no
+ * blink caught), pictured once dressed as he will be drawn (operator/clothFigure.js dressedNow: his garments' drapes in and his
+ * bare body under them; before, a figure with no garment by pattern, or whose garments were still coming, wore the soldier's
+ * painted camouflage). With no outfit (a head, teeth, a tongue, the figure) he wears the rules' plain dress (a neutral top
+ * and shorts: garments by patterns, so his bare body is drawn, not the camouflage).
  * The numbers: src/files/rules/objectThumbs.json designed.
  *
- *   designedPlan(entry)              → what to build for it (pure): { kind: 'figure', frame, looks, body, outfit, pose,
- *                                      preset, teeth, tongue } | { kind: 'wheel', m, axle, centre } | { kind: 'cabinLight' }
- *                                      | null (not one of these: its layout's shapes, objectThumb.js designedModel)
+ *   designedPlan(entry)              → what to build for it (pure): { kind: 'figure', frame, looks (looks.cloth: the plain
+ *                                      dress, none under an outfit), body, outfit ({ id: 'bare' } or the outfit's id),
+ *                                      garments (an outfit's templates, else null), arms, pose (the face held), preset,
+ *                                      teeth, tongue } | { kind: 'wheel', m, axle, centre } | { kind: 'cabinLight', panes,
+ *                                      lit, glow, opaque } | null (not one of these: its layout's shapes, objectThumb.js
+ *                                      designedModel)
+ *   outfitGarments(entry, seed)      → the garments' templates an outfit wears for a seed (people/kit/outfits.js outfitDress)
  *   designedBuildable(entry)         is it built by the picture page (a plan, an animal head, or its layout's shapes)? (pure)
  *   frameRules(frame)                the framing rules for a plan's frame (the top level's with the frame's over them) (pure)
  *   regionBox(at, half)              → { min, max } round a point (pure)
  *   grownBox(box, pad)               → the box grown by pad m all round (pure)
+ *   pointsBox(points), unionBox(a, b) → the box round points; round two boxes (pure)
+ *   headShouldersBox(head, shoulders, pad) → the head's region box with his shoulders' joints in it, grown by pad (pure)
+ *   mouthBox(points, head, F)        → the mouth's frame box from its landmarks' points (null: none, or further than F.near
+ *                                      from the head joint: the head joint's offset then) (pure)
  *   mouthAt(head, quat, at)          → the mouth's point: the head joint plus at in the head's frame (pure; quat [x, y, z, w])
  *   wheelPlanShapes(entry)           → the wheel's shapes (models/wheelDrawn.js wheelShapes) and its axle's (pure)
  *   cabinLightPanes(R)               → the gallery lights' boxes: [{ size, pos, look }] (pure)
@@ -35,11 +49,18 @@ import RULES from '../files/rules/objectThumbs.json' with { type: 'json' };
 import HEADS from '../files/rules/humanHeads.json' with { type: 'json' };
 import { designedShapes } from './objectThumb.js';
 import { wheelShapes } from '../models/wheelDrawn.js';
+import { dressFor, outfitDress } from '../people/kit/outfits.js';
 
 export const DESIGNED = RULES.designed;
 
 const MODEL_EXT = /\.(glb|gltf|obj|fbx|ply|stl)$/i;
-const figure = (frame, extra) => ({ kind: 'figure', frame, looks: { ...DESIGNED.looks }, body: null, outfit: { id: 'bare' }, pose: null, preset: null, teeth: null, tongue: null, ...extra });
+// (a figure in the plain dress, arms down, his face held neutral; an outfit's plan takes the dress off and names its garments)
+const figure = (D, frame, extra = {}) => ({
+  kind: 'figure', frame, body: null, outfit: { id: 'bare' }, garments: null, arms: D.arms ?? 'rest', preset: null, teeth: null, tongue: null,
+  ...extra,
+  looks: { ...D.looks, ...(D.plain ? { cloth: structuredClone(D.plain) } : {}), ...(extra.looks ?? {}) },
+  pose: { ...(D.face ?? {}), ...(extra.pose ?? {}) },
+});
 
 /** What the picture page builds for an entry made by its design (see the head of this file), or null. */
 export function designedPlan(E, D = DESIGNED) {
@@ -47,19 +68,33 @@ export function designedPlan(E, D = DESIGNED) {
   if (!from) return null;
   if (from === 'headPreset' && E.headPreset) {
     const H = HEADS.heads[E.headPreset.woman ? 'female' : 'male'];
-    return figure('head', { preset: E.id, body: H.body ?? null, looks: { ...D.looks, face: { head: E.id }, sex: H.sex, hair: H.hair ?? D.looks.hair } });
+    return figure(D, 'head', { preset: E.id, body: H.body ?? null, looks: { face: { head: E.id }, sex: H.sex, hair: H.hair ?? D.looks.hair } });
   }
-  if (from === 'ictHead') return figure('head');
-  if (from === 'teethSet' && E.teethSet) return figure('mouth', { teeth: E.id, pose: { ...D.mouth.teeth }, looks: { ...D.looks, face: { teeth: E.id } } });
-  if (from === 'tongueSet' && E.tongueSet) return figure('mouth', { tongue: E.id, pose: { ...D.mouth.tongue }, looks: { ...D.looks, face: { tongue: E.id } } });
-  if (from === 'outfit' && E.outfit) return figure('whole', { outfit: E.id, seed: D.seed });
-  if (from === 'figure') return figure('whole');
+  if (from === 'ictHead') return figure(D, 'head');
+  if (from === 'teethSet' && E.teethSet) return figure(D, 'mouth', { teeth: E.id, pose: D.mouth.teeth, looks: { face: { teeth: E.id } } });
+  if (from === 'tongueSet' && E.tongueSet) return figure(D, 'tongue', { tongue: E.id, pose: D.mouth.tongue, looks: { face: { tongue: E.id } } });
+  if (from === 'outfit' && E.outfit) {
+    // (only the outfit's own garments: no plain dress under it (his looks' clothes would win over the outfit's), no soldier's)
+    const P = figure(D, 'whole', { outfit: E.id, seed: D.seed, garments: outfitGarments(E, D.seed) });
+    delete P.looks.cloth;
+    return P;
+  }
+  if (from === 'figure') return figure(D, 'whole');
   if (E.wheel && E.params?.radius) {
     const { shapes, axle, centre } = wheelPlanShapes(E, D);
     return { kind: 'wheel', shapes, axle, centre, looks: E.wheel.looks, segments: E.wheel.segments?.[0] ?? 40 };
   }
-  if (E.id === 'ships/parts/frigate-cabin-light') return { kind: 'cabinLight', panes: cabinLightPanes(D.cabinLight), lit: D.cabinLight.lit };
+  if (E.id === 'ships/parts/frigate-cabin-light') return { kind: 'cabinLight', panes: cabinLightPanes(D.cabinLight), lit: D.cabinLight.lit, opaque: !!D.cabinLight.opaque };
   return null;
+}
+
+/** The garments' templates an outfit wears for a seed (people/kit/outfits.js dressFor, outfitDress: what setOutfit puts on him); [] when it is not read. */
+export function outfitGarments(E, seed = DESIGNED.seed) {
+  try {
+    return (outfitDress(dressFor(E.id, seed)).cloth?.g ?? []).map((g) => g.t);
+  } catch {
+    return [];
+  }
 }
 
 /** Is it built by the picture page: a plan of its own, an animal head (objectThumb.js animalHeadModel), or its layout's shapes (a water prop)? A model file: not made by its design. */
@@ -71,7 +106,7 @@ export function designedBuildable(E) {
 /** The framing rules for a plan's frame: the top level's (objectThumb.js thumbFrame) with the frame's own over them. */
 export function frameRules(frame, rules = RULES) {
   const F = rules.designed?.frames?.[frame] ?? {};
-  const { pad, at, half, ...over } = F;
+  const { pad, at, half, shoulders, landmarks, shift, near, ...over } = F;
   return { ...rules, ...over };
 }
 
@@ -80,6 +115,41 @@ export const regionBox = (at, half) => ({ min: at.map((v, k) => v - half[k]), ma
 
 /** The box grown by pad m all round. */
 export const grownBox = (b, pad = 0) => ({ min: b.min.map((v) => v - pad), max: b.max.map((v) => v + pad) });
+
+/** The box round points ([[x, y, z], …]); null for none. */
+export function pointsBox(points) {
+  const P = (points ?? []).filter((p) => p && p.every(Number.isFinite));
+  if (!P.length) return null;
+  return { min: [0, 1, 2].map((k) => Math.min(...P.map((p) => p[k]))), max: [0, 1, 2].map((k) => Math.max(...P.map((p) => p[k]))) };
+}
+
+/** The box round two boxes (either may be null). */
+export function unionBox(a, b) {
+  if (!a) return b ?? null;
+  if (!b) return a;
+  return { min: a.min.map((v, k) => Math.min(v, b.min[k])), max: a.max.map((v, k) => Math.max(v, b.max[k])) };
+}
+
+/** Head and shoulders: his head's region box with his shoulders' joints (grown by pad) in it. */
+export const headShouldersBox = (head, shoulders, pad = 0) => {
+  const s = pointsBox(shoulders);
+  return unionBox(head, s ? grownBox(s, pad) : null);
+};
+
+/**
+ * The mouth's frame: the box round its landmarks' points (the lips' top and bottom, its corners, as posed), its centre moved
+ * by F.shift, half sizes at least F.half and the points' own half extent plus F.pad; null with no points, or when their
+ * middle is further than F.near from the head joint (a mesh not yet posed: the head joint's offset then, mouthAt).
+ */
+export function mouthBox(points, head, F) {
+  const b = pointsBox(points);
+  if (!b) return null;
+  const mid = b.min.map((v, k) => (v + b.max[k]) / 2);
+  if (head && F.near != null && Math.hypot(mid[0] - head[0], mid[1] - head[1], mid[2] - head[2]) > F.near) return null;
+  const at = mid.map((v, k) => v + (F.shift?.[k] ?? 0));
+  const half = mid.map((_, k) => Math.max(F.half?.[k] ?? 0, (b.max[k] - b.min[k]) / 2 + (F.pad ?? 0)));
+  return regionBox(at, half);
+}
 
 /** The head joint plus at ([right, up, forward] m) turned by the head's quaternion ([x, y, z, w]). */
 export function mouthAt(head, q, at) {
@@ -126,11 +196,21 @@ const nextFrame = () => new Promise((ok) => {
   setTimeout(go, 50);
 });
 
-/** The mouth view's pose held (human.html applyManual): the jaw, the tongue up and out; the ICT head's shapes and tongue by it. */
+/** The face held (human.html applyManual): the jaw, the lids, the mouth's spread, the brows, the corners, the upper lip, the gaze, the
+ * tongue up and out; the press and the rolls let go (the lips parted by a held jaw); the ICT head's shapes and tongue by it. */
 function holdPose(f, o, TONGUE_TE) {
   const F = f.face;
   if (!o || !F) return;
   F.A[0] = o.jaw ?? F.A[0];
+  if (o.lid != null) F.A[1] = F.A[2] = o.lid;
+  F.A[3] = o.wide ?? F.A[3];
+  F.B[0] = o.browIn ?? F.B[0];
+  F.B[1] = o.browOut ?? F.B[1];
+  F.B[2] = o.corner ?? F.B[2];
+  F.B[3] = o.lipUp ?? F.B[3];
+  F.G[0] = o.gx ?? F.G[0];
+  F.G[1] = o.gy ?? F.G[1];
+  F.G[2] = o.squint ?? F.G[2];
   F.T[0] = o.tUp ?? F.T[0];
   F.T[1] = o.tOut ?? F.T[1];
   F.T[3] = 0;
@@ -138,9 +218,32 @@ function holdPose(f, o, TONGUE_TE) {
   if (f.ictOn && f.ictHead && f.faceLevel === 2) f.ictHead.pose(F, f.mat?.userData?.garment?.uTE?.value?.subarray(TONGUE_TE, TONGUE_TE + 8) ?? null);
 }
 
+/** (figureScene's) the mouth's landmarks as posed (the ICT head's vertices, its data's landmarks or operator/ictHead.js ICT_LANDMARKS, skinned, in the world); null without his ICT head. */
+function mouthPoints(fig, names, LM) {
+  const m = fig.ictMesh;
+  const n = m?.geometry?.getAttribute?.('position')?.count ?? 0;
+  if (!fig.ictOn || !m?.visible || !n || m.geometry.userData?.ictFar) return null;
+  const v = new THREE.Vector3();
+  const out = [];
+  for (const k of names ?? []) {
+    const idx = LM[k];
+    if (!Number.isInteger(idx) || idx < 0 || idx >= n) return null;
+    m.getVertexPosition(idx, v);
+    out.push(m.localToWorld(v).toArray());
+  }
+  return out.length ? out : null;
+}
+
+/** (figureScene's) his hands down at his sides (human.html handsOn 'rest': no boxer's guard), unarmed only. */
+function armsDown(fig, arms) {
+  if (arms !== 'rest' || fig.loadout !== 'unarmed') return;
+  fig.weapon = 'none';
+  fig.handPose = null;
+}
+
 /** A figure as human.html makes one (the bare body, stripped of the soldier's kit, unarmed, idle), dressed and posed by the plan, settled. */
 async function figureScene(plan, D = DESIGNED) {
-  const [{ OperatorFigure }, { stripKit }, { faceView }, { outfitFor }, { loadHeadPreset }, { loadTeethSet }, { loadTongueSet }, { hairPending }, { drapesPending }, { sexBody }, { anatomyRegionBox }, { TONGUE_TE }] = await Promise.all([
+  const [{ OperatorFigure }, { stripKit }, { faceView }, { outfitFor }, { loadHeadPreset }, { loadTeethSet }, { loadTongueSet }, { hairPending }, { drapesPending, dressedNow }, { sexBody }, { anatomyRegionBox }, { TONGUE_TE }, { ICT_LANDMARKS }] = await Promise.all([
     import('../operator/rig.js'),
     import('../render/bareFigure.js'),
     import('../operator/faceAnim.js'),
@@ -153,6 +256,7 @@ async function figureScene(plan, D = DESIGNED) {
     import('../sim/bodyDesign.js'),
     import('../operator/anatomyLayers.js'),
     import('../operator/faceTeeth.js'),
+    import('../operator/ictHead.js'),
   ]);
   const A = await figureAssets();
   // (every face fully animated, as human.html: no view's distance)
@@ -163,33 +267,46 @@ async function figureScene(plan, D = DESIGNED) {
   const fig = new OperatorFigure(A, { zones: false, loadout: 'unarmed' });
   fig.autoDetail = false;
   stripKit(fig, A);
+  // (an outfit: its own garments alone; else { id: 'bare' } and the plain dress in his looks)
   fig.setOutfit?.(typeof plan.outfit === 'string' ? outfitFor(plan.outfit, plan.seed ?? D.seed) : plan.outfit);
   if (plan.body) fig.setBody(sexBody(plan.body));
   fig.setLooks(plan.looks);
+  armsDown(fig, plan.arms);
   fig.play('idle', { fade: 0 });
-  // (stepped until his head, hair and clothes are in, then a few frames more: human.html's ready)
+  // (stepped until his head (the ICT head, not its far rung), hair and clothes are in (his garments drawn on his bare body, not
+  // the soldier's painted clothes meanwhile: clothFigure.js dressedNow), then a few frames more: human.html's ready)
   const t0 = performance.now();
+  const headIn = () => fig.ictOn && !fig.ictMesh?.geometry?.userData?.ictFar;
   let settled = null;
   for (let k = 0; ; k++) {
     fig.update(D.settle.dt);
     holdPose(fig, plan.pose, TONGUE_TE);
     await nextFrame();
-    const inNow = k >= D.settle.minFrames && fig.ictOn && !hairPending() && !drapesPending() && !fig.hair?.waiting && !fig.cloth?.dressing;
+    const inNow = k >= D.settle.minFrames && headIn() && !hairPending() && !drapesPending() && !fig.hair?.waiting && !fig.cloth?.dressing && dressedNow(fig);
     if (inNow) settled ??= k;
     if ((settled != null && k - settled >= D.settle.afterFrames) || performance.now() - t0 > D.settle.maxSec * 1000) break;
   }
   holdPose(fig, plan.pose, TONGUE_TE);
   fig.group.updateMatrixWorld(true);
-  let box;
-  if (plan.frame === 'mouth') {
+  let box = null;
+  const F = D.frames[plan.frame] ?? {};
+  if (plan.frame === 'mouth' || plan.frame === 'tongue') {
+    // (the mouth's own bounds: its lip landmarks as posed; not posed yet, the head joint's offset)
     const h = fig.bones.head;
     const p = h.getWorldPosition(new THREE.Vector3()).toArray();
-    const q = h.getWorldQuaternion(new THREE.Quaternion()).toArray();
-    const F = D.frames.mouth;
-    box = regionBox(mouthAt(p, q, F.at), F.half);
+    box = mouthBox(mouthPoints(fig, F.landmarks, fig.ictHead?.D?.landmarks ?? ICT_LANDMARKS), p, F);
+    if (!box) {
+      const q = h.getWorldQuaternion(new THREE.Quaternion()).toArray();
+      box = regionBox(mouthAt(p, q, F.at), F.half);
+    }
+  } else if (plan.frame === 'head') {
+    // (head and shoulders: his head's region with his shoulders' joints)
+    const b = anatomyRegionBox(fig, 'head');
+    const sh = (F.shoulders ?? []).map((n) => fig.bones[n]?.getWorldPosition(new THREE.Vector3()).toArray()).filter(Boolean);
+    box = b ? headShouldersBox(b, sh, F.pad ?? 0) : null;
   } else {
-    const b = anatomyRegionBox(fig, plan.frame === 'head' ? 'head' : 'whole');
-    box = b ? grownBox(b, D.frames[plan.frame]?.pad ?? 0) : null;
+    const b = anatomyRegionBox(fig, 'whole');
+    box = b ? grownBox(b, F.pad ?? 0) : null;
   }
   return { group: fig.group, box, rules: frameRules(plan.frame), dispose: () => fig.dispose?.() };
 }
@@ -222,6 +339,17 @@ async function wheelScene(plan) {
   return { group: g, box: null, rules: RULES, dispose: () => g.traverse((o) => o.geometry?.dispose?.()) };
 }
 
+/**
+ * The cabin glass lit (WP-DESIGNTHUMBS2: drawn see-through at 0.42 its panes came out flat grey, the dark backdrop through them):
+ * her palette's glass with its glow at the night's intensity; opaque (the rules'): solid, its tint the glow's, as a lit
+ * window reads at night. (pure)
+ */
+export function litGlass(opts, plan) {
+  const o = { ...opts, emissiveIntensity: plan.lit };
+  if (plan.opaque) Object.assign(o, { transparent: false, opacity: 1, depthWrite: true, color: o.emissive ?? o.color });
+  return o;
+}
+
 /** The frigate's gallery lights: her palette's cabin glass, lit as at night, and gilt (render/frigate.js SHIP_PALETTE). */
 async function cabinLightScene(plan) {
   const [{ SHIP_PALETTE }, { mat }] = await Promise.all([import('../render/frigate.js'), import('../render/materials.js')]);
@@ -229,7 +357,7 @@ async function cabinLightScene(plan) {
   g.name = 'designed:frigate-cabin-light';
   for (const P of plan.panes) {
     const [kind, opts] = SHIP_PALETTE[P.look];
-    const o = new THREE.Mesh(new THREE.BoxGeometry(...P.size), mat(kind, P.look === 'shipCabinGlass' ? { ...opts, emissiveIntensity: plan.lit } : opts));
+    const o = new THREE.Mesh(new THREE.BoxGeometry(...P.size), mat(kind, P.look === 'shipCabinGlass' ? litGlass(opts, plan) : opts));
     o.position.set(...P.pos);
     o.name = P.look;
     g.add(o);
