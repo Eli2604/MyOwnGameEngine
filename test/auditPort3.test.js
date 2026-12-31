@@ -17,7 +17,7 @@ import { makeArchipelago } from '../src/world/gen/terrain/archipelago.js';
 import { coastRoads } from '../src/world/gen/port/coastBake.js';
 import { placeTracks, TRACK_Z, railLine } from '../src/world/transport/rail/line.js';
 import { RAILWAY_LEN } from '../src/world/transport/rail/plan.js';
-import { diskScene } from '../src/files/sceneKeys.js';
+import { diskScene, diskSceneFile } from '../src/files/sceneKeys.js';
 import { oldModule } from '../scripts/creatureFigures/lib.mjs';
 
 const ROOT = new URL('../', import.meta.url);
@@ -27,7 +27,8 @@ const plain = (v) => JSON.parse(JSON.stringify(v ?? null));
 
 /** Every portLand of a scene's file (its zones' objects and their children). */
 function placements(scene) {
-  const S = JSON.parse(readFileSync(new URL(`public/examples/scenes/${scene}/${scene}.scene.json`, ROOT), 'utf8'));
+  // (its file as if whole: a world on another, FEAT-493, read with its base's)
+  const S = diskSceneFile(scene);
   const out = [];
   const walk = (x) => {
     if (Array.isArray(x)) return x.forEach(walk);

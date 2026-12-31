@@ -10,6 +10,7 @@ import './scenes.js';
 import { MODELS, resolveParams } from '../src/models/index.js';
 import { shownBy } from '../src/models/entryModel.js';
 import { oldModule } from '../scripts/creatureFigures/lib.mjs';
+import { diskSceneFile } from '../src/files/sceneKeys.js';
 
 const ROOT = new URL('../', import.meta.url);
 const REV = 'c2a4352d';
@@ -17,7 +18,8 @@ const SURVEIL = ['cctv', 'powerCabinet', 'serverRack', 'monitorWall', 'mirror'];
 
 /** Every object of a scene's file (its places', children's and zones' too) of these types. */
 function placements(scene, types) {
-  const S = JSON.parse(readFileSync(new URL(`public/examples/scenes/${scene}/${scene}.scene.json`, ROOT), 'utf8'));
+  // (its file as if whole: a world on another, FEAT-493, read with its base's)
+  const S = diskSceneFile(scene);
   const out = [];
   const walk = (x) => {
     if (Array.isArray(x)) return x.forEach(walk);
