@@ -37,6 +37,7 @@ import { cloneScene, pageScenes } from '../files/sceneKeys.js';
 import { defaultWeather, EXPOSURES, VARY, INSIDE_AIR, exposureOf, WATER_SETTINGS } from '../sim/weather.js';
 import { skyFolder } from '../skyGui.js';
 import { rigTargetFor, RIG_TYPES, RIG_BUTTON, RIG_OBJECTS } from '../rig/objects.js';
+import { rigAskedByUrl } from '../rig/rigItems.js';
 import { TopBar, moduleOf } from './topBar.js';
 import { SceneStartsBar } from './sceneStartsBar.js';
 import { gpuViewGroups, reloadUrl } from './gpuMenu.js';
@@ -250,8 +251,8 @@ export function placeFacts(z) {
  * agent panel keeps, as a species' is).
  */
 function urlRigKind() {
-  const q = new URLSearchParams(location.search);
-  return q.get('obj') || q.get('pick') || (q.get('dragon') || q.get('tab') === 'dragon' ? 'dragon' : q.get('phoenix') || q.get('tab') === 'phoenix' ? 'phoenix' : q.get('tab') === 'heli' ? 'helicopter' : null);
+  // (WP-RIGCLOSEUP: the logic pure, in rig/rigItems.js rigAskedByUrl, so a test reads it without a page)
+  return rigAskedByUrl(location.search);
 }
 
 export class Editor {

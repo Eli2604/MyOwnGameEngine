@@ -110,7 +110,7 @@ import { animationGroups } from '../editor/animations.js';
 import { openBeastKeys, skeletonLines } from './beastClipPanel.js';
 import { clipsFor as keyedClipsFor, bonesOf as beastBonesOf } from './beastClips.js';
 import { ownSections, OWN_SECTION_IDS, agentPaneOf, sectionOfAgentPane, mocapWhyNot, keysWhyNot } from './rigWorkbench.js';
-import { closeUpRegion, closeUpFrame, creatureCloseUpFrame, closeUpOrbitMin, CLOSE_UP } from './closeUp.js';
+import { closeUpRegion, closeUpFrame, creatureCloseUpFrame, closeUpOrbitMin, CLOSE_UP, outlinesBackFor } from './closeUp.js';
 import FACE_TEST_RULES from '../files/rules/faceTest.json' with { type: 'json' };
 import { creatureHitZones } from './creatureHitZones.js';
 import { notify } from '../ui/dialogs.js';
@@ -120,7 +120,7 @@ import { diveSummary } from '../ai/dive.js';
 import squadModel from '../models/squad.js';
 import { ensureStageFonts } from '../stageFonts.js';
 import { BODY_MASS, impactsOf } from './objects.js';
-import { rigObjectList, rigPickTarget, objectHasRigItem, RIG_ITEM_PICK } from './rigItems.js';
+import { rigObjectList, rigPickTarget, objectHasRigItem, RIG_ITEM_PICK, rigItemStandInKind, closeUpRouteOf } from './rigItems.js';
 import { impact, computeImpact, actImpactArgs, ACT_FORCE, actForce } from '../sim/impact.js';
 import { SoundScape } from '../audio/sound.js';
 import { PartsRig } from './partsRig.js';
@@ -325,6 +325,8 @@ const CSS = `
 .rigst.ed:has(> .ov-back.in:not([hidden])) .ed-outliner{display:none!important}
 .rigst.ed .rig-strip{position:absolute;left:var(--dockL);right:var(--dockR);bottom:var(--dockB,8px);display:flex;flex-wrap:wrap-reverse;align-items:flex-end;justify-content:center;gap:8px;pointer-events:none;z-index:12;min-width:0}
 .rigst.ed .rig-strip > *{pointer-events:auto}
+/* (WP-RIGCLOSEUP: an animal's or a creature's close-up: the strip's transport and Force box (the hidden soldier's "Force · idle") not over its face; Whole brings them back) */
+.rigst.ed.standin.closeUpOn .rig-strip{display:none}
 .rigst .rigWbLeft .wbOwnBox [data-id="openAnims"]{display:none!important}
 .rigst.ed .rig-strip .transport.transport{position:relative;padding-right:48px;left:auto;right:auto;bottom:auto;transform:none;margin:0;flex:1 1 380px;max-width:640px;min-width:0}
 .rigst.ed .rig-strip .forcebox{position:relative;padding-right:48px;left:auto;right:auto;bottom:auto;top:auto;flex:0 1 250px;width:auto;min-width:200px}
@@ -733,7 +735,8 @@ export function mountRig(root, opts = {}) {
           // (WP-RIGLAYOUT2: 🔍 Close-up: the camera framed on a region of the selected man; Whole: back where it was)
           onCloseUp: (region) => frameCloseUp(region),
           // (WP-RIGCLOSE: the outlines over him hidden in a close-up, back when the workbench says)
-          onOutlines: (shown) => setCloseQuiet(!shown),
+          // (WP-RIGCLOSEUP: Damage on click on brings them back too; a creature's close-up framed by the stage itself keeps them hidden)
+          onOutlines: (shown) => setCloseQuiet((!shown && !fireMode) || creatureQuiet()),
           physicsTools: () => {
             const man = (kind === 'human' || kind === 'squad') && !standInFor;
             if (!man) return void $('paneHold').append(LAYOUT_OUT.cloth, LAYOUT_OUT.skin), {};
@@ -2080,6 +2083,25 @@ export function mountRig(root, opts = {}) {
   }
   globalThis.__rigCloseQuiet = () => closeQuiet;
   /**
+   * WP-RIGCLOSEUP (the lead's shot of ?pick=cr:gorilla&closeUp=animalHead: the hit-zone boxes, the joints and a big green
+   * bounds box over its face): a creature's close-up is framed by the stage itself (its workbench item is its rig file's, a
+   * creature's layout, no close-up row), so the workbench never says to hide the outlines. Hidden while its camera is on it,
+   * unless Damage on click is on, the workbench's ✏ Outlines pressed or a section of rigLayout.json closeUp.outlines.backFor
+   * (the hit zones, Hit damage, Skeleton & IK, View) opened.
+   */
+  var creatureClose = null;
+  function creatureQuiet() {
+    if (!creatureClose || !closeUpWas || standIn?.kind !== 'creature' || standIn.figure !== creatureClose) return false;
+    const P = globalThis.__rigWorkbenchPanel;
+    return !fireMode && !P?.outlinesOn && !outlinesBackFor(P?.section) && !outlinesBackFor(P?.leftFocus);
+  }
+  /** WP-RIGCLOSEUP: the outlines as the close-up wants them now (Damage on click switched, a creature's close-up framed or left). */
+  function closeQuietNow() {
+    const P = globalThis.__rigWorkbenchPanel;
+    const shown = typeof P?.outlinesShown === 'function' ? P.outlinesShown() : true;
+    setCloseQuiet((!shown && !fireMode) || creatureQuiet());
+  }
+  /**
    * WP-RIGLAYOUT2 (FEAT-446 stage 2): the workbench's 🔍 Close-up on a region of the selected man (rigLayout.json closeUp,
    * rig/closeUp.js closeUpFrame): the camera before it, the near plane brought in as close as the region needs (at most its
    * nearDefault: a hand or the face close up was cut by the 5 cm plane before), where it was kept for Whole. → a message
@@ -2131,6 +2153,7 @@ export function mountRig(root, opts = {}) {
     camera.updateProjectionMatrix();
     camera.lookAt(controls.target);
     controls.update();
+    root.classList.add('closeUpOn');
     return '';
   }
   /** WP-ANIMALFIX: a close-up left (its near plane and the orbit's least distance back; the camera where it is). → what was kept, or null. */
@@ -2138,6 +2161,9 @@ export function mountRig(root, opts = {}) {
     const w = closeUpWas;
     if (!w) return null;
     closeUpWas = null;
+    root.classList.remove('closeUpOn');
+    // (WP-RIGCLOSEUP: a creature's close-up left: its outlines as View › Overlays has them again)
+    if (creatureClose) (creatureClose = null), closeQuietNow();
     camera.near = w.near;
     camera.updateProjectionMatrix();
     controls.minDistance = w.min ?? controls.minDistance;
@@ -4003,13 +4029,16 @@ export function mountRig(root, opts = {}) {
   // (WP-RIGLAYOUT: Damage on click's second switch and its read-out go to the right pane's 🎯 Hit damage: held by reference)
   const tgFire2El = $('tgFire2'), lastHitEl = $('lastHit');
   const tgAll = tg('tgAll', (v) => (allMode = v));
+  // (WP-RIGCLOSEUP: in a close-up, Damage on click brings the outlines back: where to click is seen)
   const f1 = tg('tgFire', (v) => {
     fireMode = v;
     tgFire2El.setAttribute('aria-pressed', String(v));
+    closeQuietNow();
   });
   tg('tgFire2', (v) => {
     fireMode = v;
     f1.setAttribute('aria-pressed', String(v));
+    closeQuietNow();
   });
   tg('tgPull', (v) => {
     pullOn = v;
@@ -5342,7 +5371,8 @@ export function mountRig(root, opts = {}) {
       if (zs) bench.setZones(zs);
     }
   }
-  const kindOfItem = (id) => (['dog', 'animal', 'dragon', 'phoenix', 'car', 'tank', 'jet', 'helicopter', 'boat', 'rowBoat'].includes(id) ? id : id === 'human' ? 'human' : getEntry(id)?.kind === 'plant' || /palm|tree|plant/i.test(id) ? 'plant' : 'parts');
+  // (WP-RIGCLOSEUP: a breed's or a species' own rig item, the horse's, an animal's kind (its close-ups), not a machine's)
+  const kindOfItem = (id) => rigItemStandInKind(id) ?? (['dog', 'animal', 'dragon', 'phoenix', 'car', 'tank', 'jet', 'helicopter', 'boat', 'rowBoat'].includes(id) ? id : id === 'human' ? 'human' : getEntry(id)?.kind === 'plant' || /palm|tree|plant/i.test(id) ? 'plant' : 'parts'));
   /** The zones of an item to seed the workbench's from: its table's, else its 📦 entry's. */
   function seedZones(id) {
     const D = defaultZones(id);
@@ -5621,13 +5651,22 @@ export function mountRig(root, opts = {}) {
       // (WP-ANIMALFIX: waited for up to the rules' urlWaitS: a cat's figure, its fur and its file can take longer than 10 s)
       let tries = 0;
       const most = Math.max(1, (CLOSE_UP.urlWaitS ?? 60) * 10);
-      const beast = /^(dog|sp):/.test(qs.get('pick') ?? '');
+      // (WP-RIGCLOSEUP: the way by the pick, rig/rigItems.js closeUpRouteOf; a breed's or a species' own rig item (sp:horse,
+      // dog:shepherd: the workbench pinned on its rig file's item) an animal's kind by kindOfItem, so its close-up row is there)
+      const route = closeUpRouteOf(qs.get('pick'));
+      const beast = route === 'beast';
       // (WP-ANIMALEYES: a creature of a renderer of its own, ?pick=cr:gorilla: its workbench item its rig file's (no close-up
       // row of an animal's), so the stage framed on its region once its stand-in is up: frameCreatureCloseUp at its bones)
-      const creature = /^cr:/.test(qs.get('pick') ?? '');
+      const creature = route === 'creature';
       const go = () => {
         if (creature) {
-          if (standIn?.kind === 'creature' && standIn.figure) return void frameCloseUp(closeUpRegion(qs.get('closeUp'), 'animal').id);
+          if (standIn?.kind === 'creature' && standIn.figure) {
+            const R = closeUpRegion(qs.get('closeUp'), 'animal').id;
+            frameCloseUp(R);
+            // (WP-RIGCLOSEUP: its outlines hidden while the camera is on its region: creatureQuiet)
+            if (R !== 'all' && closeUpWas) (creatureClose = standIn.figure), closeQuietNow();
+            return;
+          }
           if (++tries < most) setTimeout(go, 100);
           return;
         }

@@ -385,6 +385,35 @@ bird's nares out of its head's feathers, its cere no wider than its beak. Close-
 **Files:** `render/creatureFace.js`, `src/files/rules/creatureFace.json` (`fit`, the cat's `eye.max`),
 `editor/editor.js`, `rig/stage.js`; test/animalHeads3.test.js.
 
+### Close-up links (WP-RIGCLOSEUP)
+
+FEAT-470, round 432 (the lead's shots after WP-ANIMALEYES). Three things seen on the close-up links:
+
+- **`?pick=sp:horse&closeUp=animalHead` showed the whole horse** on the workbench item "horse" with its hit-zone boxes
+  and bone markers. The cause: since WP-ANIMALEYES the editor puts no selection of its own over a `?pick=`
+  (rig/rigItems.js `rigAskedByUrl`, which editor/editor.js `urlRigKind` reads), so the horse stays on its own rig item,
+  horse.rig.json's (a breed's or a species' pick that is a rig's own entry pins the workbench on it: rig/rigItems.js
+  `ITEM_PICK`, `dog:shepherd` → dog, `sp:horse` → horse). The stage gave that item a machine's kind (rig/stage.js
+  `kindOfItem`: 'parts'), which has no animal close-up row, and `?closeUp=` waited for an animal's workbench in vain.
+  Before, the editor's selection put over the pick had let that pin go by chance. Now such an item has its stand-in's
+  kind (`rigItemStandInKind`: horse → animal, dog → dog), so the close-up opens on the workbench as for every other
+  species (which have no rig item of their own and use the animal's).
+- **`?pick=cr:gorilla&closeUp=animalHead` had the outlines over its face** (hit-zone boxes, joint markers, the green
+  bounds box). A creature's workbench item is its rig file's (the apes', a creature's layout with no close-up row),
+  so the stage frames its region itself (`frameCreatureCloseUp`) and the workbench never said to hide the outlines.
+  Now the stage keeps them hidden while the camera is on that region (`creatureQuiet`), unless Damage on click is on,
+  the workbench's ✏ Outlines is pressed or a section of rigLayout.json `closeUp.outlines.backFor` (the hit zones, Hit
+  damage, Skeleton & IK, View) is opened. Damage on click also brings the outlines back in a person's or an animal's
+  close-up (where to click is seen).
+- **The clip timeline and the Force box along the bottom** (the hidden soldier's "Force · idle"): out of an animal's
+  or a creature's close-up (the stage root's `closeUpOn` class while a region is framed, with `standin`); Whole brings
+  them back. A person's close-up keeps them.
+
+Close-ups to check: `/?mode=rig&pick=sp:<horse|deer|cattle|goat|sheep|fox|boar|elephant|tiger|eagle>&closeUp=animalHead`,
+`/?mode=rig&pick=dog:shepherd&closeUp=animalHead`, `/?mode=rig&pick=cr:gorilla&closeUp=animalHead`. **Files:**
+`rig/rigItems.js` (`rigItemStandInKind`, `closeUpRouteOf`, `rigAskedByUrl`), `rig/stage.js`, `editor/editor.js`;
+test/rigCloseUpUrl.test.js.
+
 ## Mice, snakes and birds
 
 More species of the animal, with their own bodies, gaits and fears (sim/animals.js, render/animals.js):

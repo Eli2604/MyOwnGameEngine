@@ -239,7 +239,8 @@ test('the outlines: hidden in a region, back by the row\'s button, a hit or skel
   assert.equal(seen.at(-1), true);
   assert.equal(byAttr(P.panel, 'data-id', 'wbOutlines'), null, 'no button in Whole');
   const st = fs.readFileSync(new URL('../src/rig/stage.js', import.meta.url), 'utf8');
-  assert.match(st, /onOutlines: \(shown\) => setCloseQuiet\(!shown\)/, 'the stage hides them');
+  // (WP-RIGCLOSEUP: Damage on click brings them back; a creature's close-up framed by the stage keeps them hidden)
+  assert.match(st, /onOutlines: \(shown\) => setCloseQuiet\(\(!shown && !fireMode\) \|\| creatureQuiet\(\)\)/, 'the stage hides them');
   assert.match(st, /boxes: false, ik: false, bones: false, zones: false/);
   assert.match(st, /\(zonesBySection \|\| zonesByHand\) && !closeQuiet/, 'the hit areas too');
 });
