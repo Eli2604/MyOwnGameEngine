@@ -2650,6 +2650,8 @@ async function sceneOfQuery(qs) {
   }
   // (its city buildings' files: read before it is built, FEAT-205)
   await loadCityFiles(sc).catch((e) => console.warn('city files', e?.message ?? e));
+  // (and its lands' files, so the first build is not put off past the query's steps, files/landFiles.js)
+  await loadSceneLands({ ...sc, voxelScale: state.voxelScale }).catch((e) => console.warn('land files', e?.message ?? e));
   return sc;
 }
 load(await sceneOfQuery(qs));
