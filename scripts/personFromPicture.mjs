@@ -19,8 +19,13 @@
  *   node scripts/personFromPicture.mjs --picture <png|jpg>     another picture (the subject on white; never a photo
  *                                                              of a real person without their leave)
  *   node scripts/personFromPicture.mjs --mock                  a stored small mesh instead of TRELLIS (no service); without
- *                                                              --picture the mock's own picture (the average man drawn
- *                                                              by code, his pose known: no MediaPipe)
+ *                                                              --picture or --agent the mock's own picture (the average
+ *                                                              man drawn by code, his pose known: no MediaPipe)
+ *   node scripts/personFromPicture.mjs --agent <id | file>     the picture an agent preset drawn by the engine from the
+ *                                                              front on white (WP-SCRIPTRUN1: public/examples/agents/
+ *                                                              <id>.agent.json, e.g. ines; his looks, clothes, body and
+ *                                                              kit as the Rig shows him), kept as <id>-front.png beside
+ *                                                              the runs for the next ones; his name the agent's
  *        [--no-shots]           the steps and their checks only (no browser, no pictures)
  *        [--out <folder>]       where the run goes (default bench/person-from-picture/<date-time>/, gitignored)
  *        [--height 1.75]        the person's height (m; an animal's: its species' unless given)
@@ -79,7 +84,7 @@ export function readRules(root = ROOT) {
 
 /** The command line → { picture, out, mock, shots, height, subject, name, sex, age, server, url, browser, help }. */
 export function parseArgs(argv) {
-  const o = { picture: null, out: null, mock: false, shots: true, height: null, subject: null, name: null, sex: null, age: null, server: null, url: null, browser: null, shell: false, library: null, help: false };
+  const o = { picture: null, agent: null, out: null, mock: false, shots: true, height: null, subject: null, name: null, sex: null, age: null, server: null, url: null, browser: null, shell: false, library: null, help: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const val = () => {
@@ -93,6 +98,7 @@ export function parseArgs(argv) {
     else if (a === '--no-library') o.library = false;
     else if (a === '--library') o.library = val();
     else if (a === '--picture') o.picture = val();
+    else if (a === '--agent') o.agent = val();
     else if (a === '--out') o.out = val();
     else if (a === '--server') o.server = val().replace(/\/+$/, '');
     else if (a === '--url') o.url = val().replace(/\/+$/, '');
@@ -114,7 +120,24 @@ export function parseArgs(argv) {
     } else if (a === '--help' || a === '-h') o.help = true;
     else throw new Error(`Unknown argument ${a}`);
   }
+  if (o.picture && o.agent) throw new Error('--picture or --agent, not both');
   return o;
+}
+
+/**
+ * An agent preset for the picture (--agent, WP-SCRIPTRUN1): an id (public/examples/agents/<id>.agent.json) or an agent
+ * file's path; its first agent, a person. → { id, file, agent, cached (the picture's file name: <id>-front.png) }.
+ */
+export function agentPreset(spec, root = ROOT) {
+  const byId = path.join(root, 'public', 'examples', 'agents', `${spec}.agent.json`);
+  const file = /[\\/]|\.json$/i.test(spec) && fs.existsSync(spec) ? path.resolve(spec) : byId;
+  if (!fs.existsSync(file)) throw new Error(`--agent ${spec}: no agent file (${path.relative(root, byId)}, or a path to one)`);
+  const J = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const agent = J.agents?.[0] ?? (J.kind === 'human' ? J : null);
+  if (!agent) throw new Error(`--agent ${spec}: ${path.relative(root, file)} has no agent`);
+  if ((agent.kind ?? 'human') !== 'human') throw new Error(`--agent ${spec}: a person's preset wanted (its kind is ${agent.kind})`);
+  const id = path.basename(file).replace(/\.agent\.json$|\.json$/i, '').replace(/[^A-Za-z0-9_-]+/g, '-');
+  return { id, file, agent, cached: `${id}-front.png` };
 }
 
 const stamp = (d = new Date()) => d.toISOString().slice(0, 19).replace(/[:T]/g, '-');
@@ -298,6 +321,10 @@ export class BrowserShots {
   async libraryPicture() {
     return this.png(await this.call(`window.personShots.libraryPicture(${JSON.stringify(this.R.picture)})`));
   }
+  /** An agent preset (--agent) drawn from the front on white as the default picture is: a PNG. */
+  async agentPicture(agent) {
+    return this.png(await this.call(`window.personShots.agentPicture(${JSON.stringify(this.R.picture)}, ${JSON.stringify(agent)})`));
+  }
   async picture(bytes, type) {
     return this.png(await this.call(`window.personShots.picture(${JSON.stringify(`data:image/${type};base64,${Buffer.from(bytes).toString('base64')}`)})`));
   }
@@ -398,10 +425,27 @@ export async function runPipeline(o = {}, deps = {}) {
   };
   let t = Date.now();
 
-  // 1. the picture (--mock without --picture: the mock's own, the average man drawn by code, his pose known)
-  let picBytes, picFrom, mockPose = null;
+  // 1. the picture (--agent: an agent preset drawn by the engine; --mock without either: the mock's own, the average man
+  // drawn by code, his pose known)
+  let picBytes, picFrom, mockPose = null, preset = null;
   if (o.picture) (picBytes = new Uint8Array(fs.readFileSync(o.picture))), (picFrom = path.resolve(o.picture));
-  else if (o.mock) {
+  else if (o.agent) {
+    try {
+      preset = agentPreset(o.agent);
+    } catch (e) {
+      return fail('the picture', e.message);
+    }
+    const cached = path.join(ROOT, R.out.dir, preset.cached);
+    record.agent = { id: preset.id, file: path.relative(ROOT, preset.file), name: preset.agent.name ?? null };
+    if (fs.existsSync(cached)) (picBytes = new Uint8Array(fs.readFileSync(cached))), (picFrom = cached);
+    else if (shots?.agentPicture) {
+      log(`(the picture: the agent ${preset.agent.name ?? preset.id} (${path.relative(ROOT, preset.file)}) drawn from the front on white → ${path.relative(ROOT, cached)})`);
+      picBytes = new Uint8Array(await shots.agentPicture(preset.agent));
+      fs.mkdirSync(path.dirname(cached), { recursive: true });
+      fs.writeFileSync(cached, picBytes);
+      picFrom = cached;
+    } else return fail('the picture', `no picture: run with pictures (no --no-shots) once so the engine draws the agent ${preset.id} into ${path.relative(ROOT, cached)}`);
+  } else if (o.mock) {
     const mp = S.mockPicture(SR);
     picBytes = new Uint8Array(writePng(mp.px.w, mp.px.h, mp.px.data));
     mockPose = mp.pose;
@@ -418,9 +462,29 @@ export async function runPipeline(o = {}, deps = {}) {
     } else return fail('the picture', `no picture: give --picture <file>, or run with pictures (no --no-shots) once so the engine draws the pirate (${R.picture.default}) into ${path.relative(ROOT, cached)}`);
   }
   record.picture = picFrom;
-  const s1 = P.pictureStep(picBytes, R);
-  const pinfo = s1.ok ? P.pictureInfo(picBytes) : null;
+  let s1 = P.pictureStep(picBytes, R);
+  let pinfo = s1.ok ? P.pictureInfo(picBytes) : null;
   if (pinfo) fs.writeFileSync(path.join(dir, `input.${pinfo.type === 'jpeg' ? 'jpg' : 'png'}`), picBytes);
+  // (a light studio backdrop, not white: keyed to white first, a copy in the out folder (input-keyed.png) that every step
+  // then reads: TRELLIS's threshold matting and the regions' colours see the subject alone; pictureSubject.js
+  // keyStudioBackground, WP-SCRIPTRUN1)
+  if (pinfo) {
+    let key = null;
+    try {
+      const px0 = await picturePixels(picBytes, pinfo.type === 'jpeg' ? 'jpeg' : 'png', shots);
+      key = px0 ? S.keyStudioBackground(px0, SR) : null;
+    } catch (e) {
+      log(`       (the backdrop not read: ${e.message})`);
+    }
+    if (key?.px) {
+      picBytes = new Uint8Array(writePng(key.px.w, key.px.h, key.px.data));
+      fs.writeFileSync(path.join(dir, 'input-keyed.png'), picBytes);
+      record.keyed = { file: 'input-keyed.png', colour: key.colour, share: key.share, holes: key.holes };
+      s1 = P.pictureStep(picBytes, R);
+      pinfo = s1.ok ? P.pictureInfo(picBytes) : null;
+    }
+    if (key) s1.numbers.backdrop = key.px ? `${key.colour} keyed to white (${key.share} of it)` : key.why;
+  }
   await done(s1, Date.now() - t, pinfo ? () => shots.picture(picBytes, pinfo.type) : null);
   if (!s1.ok) return fail('the picture', 'the picture is not one TRELLIS can take');
 
@@ -508,7 +572,7 @@ export async function runPipeline(o = {}, deps = {}) {
     // 7. dressed as any person: cloth garments fitted to the shell, its paint sunk under them, the kit's belt and hat
     t = Date.now();
     const A = await import('../src/ai/agents.js');
-    const made = await dressShellPerson({ rigged, idx: U.idx, pose, px, height, size, SR, A, name: o.name, picFrom });
+    const made = await dressShellPerson({ rigged, idx: U.idx, pose, px, height, size, SR, A, name: o.name ?? preset?.agent.name ?? null, picFrom });
     record.made = { kind: 'person', file: 'person.agent.json', name: made.agent.name, shell: 'step03-clean.glb', garments: made.agent.looks.cloth?.g?.map((g) => g.t) ?? [], gear: made.agent.kit?.gear ?? null, from: made.from };
     await done(made.step, Date.now() - t, () => shots.shot('shellDressed', { agent: made.agent }));
     // 8. (WP-SHELLWORLD) the shell kept as a library entry (local-only), his agent's looks.shell on it
@@ -530,7 +594,7 @@ export async function runPipeline(o = {}, deps = {}) {
     }
     const A = await import('../src/ai/agents.js');
     const shaped = S.shapePerson(pose, px, { height, guide: size }, SR);
-    const name = `${o.name ?? (o.picture ? path.basename(o.picture).replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ') : 'Person')} (picture)`;
+    const name = `${o.name ?? preset?.agent.name ?? (o.picture ? path.basename(o.picture).replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ') : 'Person')} (picture)`;
     const blankLooks = A.BLANK_PERSON?.looks ?? {};
     // (his sex and age: read from the picture (the pose's points and its pixels; the page's face points are the 📦 import's),
     // or as given: FEAT-437)

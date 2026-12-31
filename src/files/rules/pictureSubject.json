@@ -5,7 +5,20 @@
  "background": {
   "_": "A pixel of the picture that is not the subject: transparent (alpha at most alphaMax: a cut-out), or within whiteTol of pure white on every channel (the picture on white, as TRELLIS is given it).",
   "alphaMax": 16,
-  "whiteTol": 14
+  "whiteTol": 14,
+  "studio": {
+   "_": "A picture on a near-uniform light studio background (light grey, off-white: not pure white) keyed to white before anything reads it (keyStudioBackground, WP-SCRIPTRUN1), so TRELLIS's threshold matting and the regions' colours see the subject alone. The border's pixels (a band of border px round the edge, every step-th) give the background's colour (their median); keyed only when at least uniformShare of them are within tol of it (each channel) and its darkest channel is at least minLight (a light backdrop), and not when it is already white (within whiteTol). Then a flood from every border pixel within tol of it: a pixel joins when it is within tol of the background's colour (shadow: its channels may be up to shadow darker as long as its hue stays: its channels' spread within spreadTol of the background's) and within stepTol of the pixel it came from; the joined pixels made pure white. The backdrop seen through a gap (between an arm and the body: not reached from the border) is keyed too: each piece of pixels within tol of it (no shadow) not reached, of at least holeMin of the picture. At most maxShare of the picture keyed (more: the subject itself is like the backdrop, left alone).",
+   "holeMin": 0.002,
+   "border": 6,
+   "step": 2,
+   "tol": 22,
+   "shadow": 40,
+   "spreadTol": 14,
+   "stepTol": 10,
+   "uniformShare": 0.9,
+   "minLight": 150,
+   "maxShare": 0.97
+  }
  },
  "shape": {
   "_": "The mesh's shape (meshShape), the mesh standing on its lowest point, y up. Horizontal slices at levels from..to (step) of its height: where its surface crosses each (every triangle's cut by the plane, walked in steps under half a cell, at most maxSteps a triangle) marked in a grid of `cell` (of its height), and the marks' connected pieces (8 neighbours, at least minCells cells) counted. legs: the most common count in the slices up to baseTo (one piece on the ground: no legs, a snake or a thing; at most maxLegs). Each leg followed up slice by slice (its piece the one nearest where it was, within trackStep): where two meet or one ends is the legs' top (legShare). lengthShare: its longest way across over its height. wings: two legs and its longest way across at least wingsSpan of its height.",

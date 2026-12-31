@@ -32,6 +32,8 @@
  *   subjectStep / shapeStep / sexAgeStep / dressStep / animalStep → the script's steps (objects/pictureSteps.js stepOf)
  *   averagePose(R, size)                → the average man's pose in a size × size picture (the mock's)
  *   mockPicture(R)                      → { px, pose }: the average man drawn by code on white (the mock's picture)
+ *   keyStudioBackground(px, R)          → { px (a copy, its backdrop pure white) | null, keyed, share, holes, colour, why }: a
+ *                                         near-uniform light studio backdrop keyed to white (WP-SCRIPTRUN1)
  *
  * px: { data (RGBA bytes), w, h } (the picture; its background transparent or white). pose: objects/photoPose.js's
  * { lm: [33 [x, y, visibility]] (0..1 of the picture), box, aspect }.
@@ -231,6 +233,88 @@ const bgAt = (px, x, y, B) => {
   if (xi < 0 || yi < 0 || xi >= px.w || yi >= px.h) return true;
   return isBg(px, (yi * px.w + xi) * 4, B);
 };
+/**
+ * A near-uniform light studio backdrop (light grey, off-white) keyed to pure white (WP-SCRIPTRUN1; R.background.studio):
+ * its colour the border's median; keyed only when the border is near that colour all round and light, and not white
+ * already; a flood from the border through pixels near it (a shadow darker but of its hue, each step near the last).
+ * → { px (a copy, its backdrop white; null: left as it is), keyed (pixels), share (of the picture), colour (hex), why }.
+ */
+export function keyStudioBackground(px, R = RULES) {
+  const B = R.background, K = B.studio;
+  const { w, h, data } = px;
+  const border = [];
+  for (let y = 0; y < h; y += K.step)
+    for (let x = 0; x < w; x += K.step) if (x < K.border || y < K.border || x >= w - K.border || y >= h - K.border) border.push(y * w + x);
+  const cols = border.filter((p) => data[p * 4 + 3] > B.alphaMax).map((p) => [data[p * 4], data[p * 4 + 1], data[p * 4 + 2]]);
+  const bg = median(cols);
+  const none = (why) => ({ px: null, keyed: 0, share: 0, colour: bg ? hex(bg) : null, why });
+  if (!bg || cols.length < border.length * K.uniformShare) return none('the border is transparent: a cut-out');
+  if (bg.every((v) => v >= 255 - B.whiteTol)) return none('on white already');
+  if (Math.min(...bg) < K.minLight) return none(`its backdrop is not light (${hex(bg)})`);
+  const spread = (c) => Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]);
+  const sb = spread(bg);
+  const strict = (i) => Math.abs(data[i] - bg[0]) <= K.tol && Math.abs(data[i + 1] - bg[1]) <= K.tol && Math.abs(data[i + 2] - bg[2]) <= K.tol;
+  const near = (i) => {
+    let down = 0, up = 0;
+    for (let k = 0; k < 3; k++) {
+      const d = data[i + k] - bg[k];
+      if (d > up) up = d;
+      if (-d > down) down = -d;
+    }
+    if (up > K.tol) return false;
+    if (down <= K.tol) return true;
+    return down <= K.tol + K.shadow && Math.abs(spread([data[i], data[i + 1], data[i + 2]]) - sb) <= K.spreadTol;
+  };
+  const uniform = cols.filter((c) => c.every((v, k) => Math.abs(v - bg[k]) <= K.tol)).length / cols.length;
+  if (uniform < K.uniformShare) return none(`its border is not one colour (${r2(uniform)} near ${hex(bg)})`);
+  const seen = new Uint8Array(w * h);
+  const stack = [];
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++)
+      if ((x === 0 || y === 0 || x === w - 1 || y === h - 1) && near((y * w + x) * 4)) (seen[y * w + x] = 1), stack.push(y * w + x);
+  let keyed = 0;
+  while (stack.length) {
+    const p = stack.pop();
+    keyed++;
+    const x = p % w, y = (p - x) / w;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      const q = ny * w + nx;
+      if (seen[q] || !near(q * 4)) continue;
+      if (Math.max(Math.abs(data[q * 4] - data[p * 4]), Math.abs(data[q * 4 + 1] - data[p * 4 + 1]), Math.abs(data[q * 4 + 2] - data[p * 4 + 2])) > K.stepTol) continue;
+      seen[q] = 1;
+      stack.push(q);
+    }
+  }
+  // (the backdrop through a gap: each piece near its colour not reached from the border, when large enough)
+  let holes = 0;
+  for (let p0 = 0; p0 < w * h; p0++) {
+    if (seen[p0] || !strict(p0 * 4)) continue;
+    const piece = [p0];
+    seen[p0] = 2;
+    for (let k = 0; k < piece.length; k++) {
+      const p = piece[k], x = p % w, y = (p - x) / w;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const q = ny * w + nx;
+        if (!seen[q] && strict(q * 4)) (seen[q] = 2), piece.push(q);
+      }
+    }
+    if (piece.length >= K.holeMin * w * h) {
+      for (const p of piece) seen[p] = 1;
+      keyed += piece.length;
+      holes++;
+    }
+  }
+  const share = r3(keyed / (w * h));
+  if (share > K.maxShare) return none(`it would key ${share} of the picture: the subject is like its backdrop`);
+  const out = new Uint8Array(data);
+  for (let p = 0; p < w * h; p++) if (seen[p] === 1) (out[p * 4] = out[p * 4 + 1] = out[p * 4 + 2] = 255), (out[p * 4 + 3] = 255);
+  return { px: { data: out, w, h }, keyed, share, holes, colour: hex(bg), why: `a light studio backdrop (${hex(bg)}) keyed to white${holes ? ` (and ${holes} gap${holes > 1 ? 's' : ''} through the subject)` : ''}` };
+}
+
 /** The median of each channel. */
 function median(cols) {
   if (!cols.length) return null;

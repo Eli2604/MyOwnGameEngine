@@ -11,6 +11,8 @@
  *                                  model from their CDNs, the first time) → its pose, or null (WP-PICPERSON)
  *   pixels(dataUrl)                the picture's pixels as a PNG data URL (a JPEG decoded for node)
  *   libraryPicture(picture)        the library's pirate (made by code) from the front on white, keyed pure white: a PNG
+ *   agentPicture(picture, agent)   an agent preset (--agent, WP-SCRIPTRUN1: the operator's figure in his kit, looks,
+ *                                  clothes and body, standing) drawn the same way: a PNG
  *   picture(dataUrl)               the input picture letterboxed to the frames' size
  *   shot(kind, state)              'mesh' | 'clean' { glb (base64) }, 'sized' { size }, 'rigged' { rig }, 'clothed'
  *                                  { worn: [{ id, bone, matrix }] }, 'groomed' { hair }, 'bench' → a PNG data URL;
@@ -126,9 +128,8 @@ async function keyWhite(url, tol) {
   return c.toDataURL('image/png');
 }
 
-/** The library's figure (the pirate, made by code) from the front on white, square: the default picture. */
-async function libraryPicture(P) {
-  const model = await libraryModel(P.default);
+/** content drawn from the front on white, square, framed round its bounds, keyed pure white (the picture's rules). */
+async function frontPicture(model, P) {
   model.updateMatrixWorld(true);
   const dir = new THREE.Vector3(...P.dir).normalize();
   const frame = (box) => {
@@ -139,6 +140,17 @@ async function libraryPicture(P) {
   };
   const url = await (await stage()).thumb(model, { width: P.size, height: P.size, background: P.background, type: 'image/png', quality: 1, frame });
   return keyWhite(url, P.keyTolerance);
+}
+
+/** The library's figure (the pirate, made by code) from the front on white, square: the default picture. */
+async function libraryPicture(P) {
+  return frontPicture(await libraryModel(P.default), P);
+}
+
+/** An agent preset (--agent) from the front on white, square: the operator's figure as the Rig shows him. */
+async function agentPicture(P, agent) {
+  const f = await agentFigure(agent);
+  return frontPicture(f.group, P);
 }
 
 /** The input picture letterboxed to the frames' size, on their background. */
@@ -445,4 +457,4 @@ async function fps(n = 60) {
   return { ms, calls, tris };
 }
 
-window.personShots = { init, libraryPicture, picture, pose, pixels, shot, frame, fps, ready: true };
+window.personShots = { init, libraryPicture, agentPicture, picture, pose, pixels, shot, frame, fps, ready: true };
