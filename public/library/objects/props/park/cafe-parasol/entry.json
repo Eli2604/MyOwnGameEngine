@@ -1,0 +1,606 @@
+{
+ "id": "props/park/cafe-parasol",
+ "name": "Café table with parasol",
+ "tags": [
+  "park",
+  "cafe",
+  "table",
+  "parasol",
+  "chair",
+  "terrace"
+ ],
+ "source": "designed",
+ "created": 1798675200000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 26352
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 20404
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.08
+ },
+ "parts": [
+  {
+   "name": "object / Table",
+   "color": "#3a3d3c",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#3a3d3c",
+    "draw": {
+     "color": "#3a3d3c"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Parasol",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#9a9d9c",
+    "draw": {
+     "color": "#9a9d9c"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Canopy",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "canvas",
+    "kind": "canvas",
+    "color": "#d9c9a0",
+    "draw": {
+     "color": "#d9c9a0"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Chairs",
+   "color": "#3a3d3c",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#3a3d3c",
+    "draw": {
+     "color": "#3a3d3c"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 45,
+ "shape": {
+  "min": [
+   -1.2999999523162842,
+   -4.76837147544984e-9,
+   -1.2999999523162842
+  ],
+  "max": [
+   1.2999999523162842,
+   2.3499999046325684,
+   1.2999999523162842
+  ],
+  "size": [
+   2.5999999046325684,
+   2.34999990940094,
+   2.5999999046325684
+  ],
+  "cell": 0.08,
+  "origin": [
+   -1.32,
+   -0.025000050067901514,
+   -1.32
+  ],
+  "n": [
+   33,
+   30,
+   33
+  ],
+  "cells": "pAYACQPSBwAPA84HABEDywcAFQMRAAsDrAcAFwMOAA8DqQcAGQMMABEDpwcAGwMJABUDEgAJA4oHABsDCQAVAxEACwOIBwAdAwcAFwMOAA8DhQcAHwMFABkDDAARAxUABwPoBgAfAwUAGQMMABEDEwALA4QDAAUB3QMAHwMEABsDCgATAxEADQMZAAMD5QIACQHaAwAhAwMAGwMJABUDEAANAxcABwM8AAUBlwEABgQLAAYECQAHBAsABwQIAAIEFQACBAgAAgQVAAIECAACBAYACQEGAAIECAACBBUAAgQIAAIEFQACBJADACEDAwAbAwkAFQMPAA8DFQAJAzIAAQQDAAIEAgAHAQIAAgQDAAEECgABBAMAAgQLAAIEAwABBAoAAQQDAAIECwACBAMAAQQKAAEEAwACBAsAAgQDAAEECgABBAMAAgQLAAIEAwABBAoABgQLAAYECQAHBAsABwQIAAIEFQACBAgAAgQVAAIECAACBAUACwEFAAIECAACBBUAAgQIAAIEFQACBJADACEDAwAbAwkAFQMPAA8DFQAJAxsAAwMcAAcBlgEABgQLAAYECQAHBAsABwQIAAIEFQACBAgAAgQVAAIECAACBAUACwEFAAIECAACBBUAAgQIAAIEFQACBJADACEDAwAbAwkAFQMPAA8DFAALAxkABQMbAAcBHQABASAAAQEgAAEBIAABARUABgQFAAEBBQAGBAkABwQFAAEBBQAHBAgAAgQKAAEBCgACBAgAAgQKAAEBCgACBAgAAgQFAAsBBQACBAgAAgQKAAECCgACBAgAAgQKAAECCgACBBQAAQIgAAECIAABAiAAAQIgAAECIAABAiAAAQIgAAECIAABAiAAAQIgAAECIAABAhAAEAMOAgMDAwANAwsCAwMJAAoDCAIDAw8ABwMFAgMDFAAFAwICBAMZAAIDAQICAxsABwGWAQAGBAsABgQJAAcECwAHBAgAAgQVAAIECAACBBUAAgQIAAIEBQALAQUAAgQIAAIEFQACBAgAAgQVAAIEkAMAIQMDABsDCQAVAw8ADwMUAAsDGQAFAxMAAQQDAAIEAgAHAQIAAgQDAAEECgABBAMAAgQLAAIEAwABBAoAAQQDAAIECwACBAMAAQQKAAEEAwACBAsAAgQDAAEECgABBAMAAgQLAAIEAwABBAoABgQLAAYECQAHBAsABwQIAAIEFQACBAgAAgQVAAIECAACBAUACwEFAAIECAACBBUAAgQIAAIEFQACBJADACEDAwAbAwkAFQMPAA8DFQAJAxsAAwMdAAUBlwEABgQLAAYECQAHBAsABwQIAAIEFQACBAgAAgQVAAIECAACBAYACQEGAAIECAACBBUAAgQIAAIEFQACBJADACEDAwAbAwkAFQMPAA8DFQAJA+ICAAkB2gMAIQMDABsDCQAVAxAADQMXAAcD5QIABQHdAwAfAwQAGwMKABMDEQANAxkAAwPJBgAfAwUAGQMMABEDEwALA+YGAB8DBQAZAwwAEQMVAAcD6QYAHQMHABcDDgAPA4cHABsDCQAVAxEACwOJBwAbAwkAFQMSAAkDiwcAGQMMABEDqQcAFwMOAA8DqwcAFQMRAAsDrwcAEQPOBwAPA9IHAAkDsQEA",
+  "count": 2700,
+  "hull": [
+   [
+    0.05759,
+    -0.48288,
+    0.87379,
+    0.21845
+   ],
+   [
+    0.67998,
+    -0.27431,
+    0.67998,
+    0.72894
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    -0.05759,
+    -0.48288,
+    0.87379,
+    0.21845
+   ],
+   [
+    -0.67998,
+    -0.27431,
+    0.67998,
+    0.72894
+   ],
+   [
+    0.52763,
+    -0.31314,
+    0.78965,
+    0.61593
+   ],
+   [
+    0.1849,
+    0.94299,
+    0.27673,
+    2.21603
+   ],
+   [
+    0.06493,
+    0.94299,
+    0.32642,
+    2.21603
+   ],
+   [
+    0.17577,
+    -0.4339,
+    0.88365,
+    0.32434
+   ],
+   [
+    0.32642,
+    0.94299,
+    0.06493,
+    2.21603
+   ],
+   [
+    0.27673,
+    0.94299,
+    0.1849,
+    2.21603
+   ],
+   [
+    0.81065,
+    -0.22237,
+    0.54166,
+    0.8206
+   ],
+   [
+    0.96317,
+    -0.18868,
+    0.19159,
+    0.89363
+   ],
+   [
+    0.27673,
+    0.94299,
+    -0.1849,
+    2.21603
+   ],
+   [
+    0.32642,
+    0.94299,
+    -0.06493,
+    2.21603
+   ],
+   [
+    0.06493,
+    0.94299,
+    -0.32642,
+    2.21603
+   ],
+   [
+    0.1849,
+    0.94299,
+    -0.27673,
+    2.21603
+   ],
+   [
+    -0.81065,
+    -0.22237,
+    0.54166,
+    0.8206
+   ],
+   [
+    -0.27673,
+    0.94299,
+    0.1849,
+    2.21603
+   ],
+   [
+    -0.32642,
+    0.94299,
+    0.06493,
+    2.21603
+   ],
+   [
+    -0.96317,
+    -0.18868,
+    0.19159,
+    0.89363
+   ],
+   [
+    -0.06493,
+    0.94299,
+    0.32642,
+    2.21603
+   ],
+   [
+    -0.1849,
+    0.94299,
+    0.27673,
+    2.21603
+   ],
+   [
+    -0.52763,
+    -0.31314,
+    0.78965,
+    0.61593
+   ],
+   [
+    -0.17577,
+    -0.4339,
+    0.88365,
+    0.32434
+   ],
+   [
+    -0.32642,
+    0.94299,
+    -0.06493,
+    2.21603
+   ],
+   [
+    -0.27673,
+    0.94299,
+    -0.1849,
+    2.21603
+   ],
+   [
+    0.05759,
+    -0.48288,
+    -0.87379,
+    0.21845
+   ],
+   [
+    0.17577,
+    -0.4339,
+    -0.88365,
+    0.32434
+   ],
+   [
+    0.52763,
+    -0.31314,
+    -0.78965,
+    0.61593
+   ],
+   [
+    -0.97771,
+    -0.20995,
+    0,
+    0.87212
+   ],
+   [
+    -0.96317,
+    -0.18868,
+    -0.19159,
+    0.89363
+   ],
+   [
+    -0.81065,
+    -0.22237,
+    -0.54166,
+    0.8206
+   ],
+   [
+    -0.1849,
+    0.94299,
+    -0.27673,
+    2.21603
+   ],
+   [
+    -0.06493,
+    0.94299,
+    -0.32642,
+    2.21603
+   ],
+   [
+    0.67998,
+    -0.27431,
+    -0.67998,
+    0.72894
+   ],
+   [
+    0.81065,
+    -0.22237,
+    -0.54166,
+    0.8206
+   ],
+   [
+    0.96317,
+    -0.18868,
+    -0.19159,
+    0.89363
+   ],
+   [
+    0.97771,
+    -0.20995,
+    0,
+    0.87212
+   ],
+   [
+    -0.67998,
+    -0.27431,
+    -0.67998,
+    0.72894
+   ],
+   [
+    -0.52763,
+    -0.31314,
+    -0.78965,
+    0.61593
+   ],
+   [
+    -0.17577,
+    -0.4339,
+    -0.88365,
+    0.32434
+   ],
+   [
+    -0.05759,
+    -0.48288,
+    -0.87379,
+    0.21845
+   ]
+  ],
+  "tris": 384
+ },
+ "category": "Props",
+ "design": {
+  "from": "parkKit"
+ },
+ "rev": 2,
+ "motion": {
+  "parts": [
+   {
+    "name": "Table",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Parasol",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Canopy",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Chairs",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   24
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 262,
+    "vertices": 349,
+    "method": "hand",
+    "params": {},
+    "from": 0,
+    "locked": true,
+    "drop": 0,
+    "materials": 0
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-table",
+   "name": "Table",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-parasol",
+   "name": "Parasol",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-canopy",
+   "name": "Canopy",
+   "regions": [
+    2
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-chairs",
+   "name": "Chairs",
+   "regions": [
+    3
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "notes": "A café terrace's table under its canvas parasol, two chairs at it (along x), for the park kiosk's terrace. Baked by scripts/bakeParkKit.mjs from src/files/rules/parkKit.json (CC0: our own shapes); placed by the parks' layout files (public/library/parks/), laid out by src/world/gen/city/parks.js (FEAT-479).",
+ "savedAt": "2026-12-31T06:18:56.916Z"
+}

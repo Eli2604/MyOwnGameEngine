@@ -1,0 +1,732 @@
+{
+ "id": "props/park/football-goal",
+ "name": "Football goal",
+ "tags": [
+  "park",
+  "sport",
+  "football",
+  "goal"
+ ],
+ "source": "designed",
+ "created": 1798675200000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 49176
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 11540
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.16
+ },
+ "parts": [
+  {
+   "name": "object / Posts",
+   "color": "#ebeae5",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#ecebe6",
+    "draw": {
+     "color": "#ecebe6"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Back frame",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#9a9d9c",
+    "draw": {
+     "color": "#9a9d9c"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Net (small)",
+   "color": "#e2e2dc",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#e2e2dc",
+    "draw": {
+     "color": "#e2e2dc"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 90,
+ "shape": {
+  "min": [
+   -1.2300000190734863,
+   -0.009999999776482582,
+   -2.549999952316284
+  ],
+  "max": [
+   0.05000000074505806,
+   2.049999952316284,
+   2.549999952316284
+  ],
+  "size": [
+   1.2800000198185444,
+   2.0599999520927668,
+   5.099999904632568
+  ],
+  "cell": 0.16,
+  "origin": [
+   -1.310000009164214,
+   -0.020000023730099237,
+   -2.56
+  ],
+  "n": [
+   9,
+   13,
+   32
+  ],
+  "cells": "AgIFAAIBAgIFAAIBAQABAgUAAgEBAAICBAACAQEAAgIEAAIBAgABAgQAAgECAAICAwACAQIAAgIDAAIBAwABAgMAAgEDAAICAgACAQQAAgIBAAIBBAADAgIBBgABAgIBAQIIAAIDCAABAwgAAgMIAAEDCAABAwgAAQMJAAEDCAABAwgAAgMIAAEDFAACAQECCQABAxEAAQMJAAEDEQABAwkAAQMRAAIDHQACAQECCAACAwgAAQMIAAIDCAABAwgAAQMIAAEDCQABAwgAAQMIAAIDCAABAxQAAgEBAgkAAQMRAAEDCQABAxEAAQMJAAEDEQACAx0AAgEBAggAAgMIAAEDCAACAwgAAQMIAAEDCAABAwkAAQMIAAEDCAACAwgAAQMUAAIBAQIIAAIDCAABAwgAAgMIAAEDCAABAwgAAQMJAAEDCAABAwgAAgMIAAEDFAACAQECCQABAxEAAQMJAAEDEQABAwkAAQMRAAIDHQACAQECCAACAwgAAQMIAAIDCAABAwgAAQMIAAEDCQABAwgAAQMIAAIDCAABAxQAAgEBAggAAgMIAAEDCAACAwgAAQMIAAEDCAABAwkAAQMIAAEDCAACAwgAAQMUAAIBAQIJAAEDEQABAwkAAQMRAAEDCQABAxEAAgMdAAIBAQIIAAIDCAABAwgAAgMIAAEDCAABAwgAAQMJAAEDCAABAwgAAgMIAAEDFAACAQECCAACAwgAAQMIAAIDCAABAwgAAQMIAAEDCQABAwgAAQMIAAIDCAABAxQAAgEBAgkAAQMRAAEDCQABAxEAAQMJAAEDEQACAx0AAgEBAggAAgMIAAEDCAACAwgAAQMIAAEDCAABAwkAAQMIAAEDCAACAwgAAQMUAAIBAQIIAAIDCAABAwgAAgMIAAEDCAABAwgAAQMJAAEDCAABAwgAAgMIAAEDFAACAQECCAACAwgAAQMIAAIDCAABAwgAAQMIAAEDCQABAwgAAQMIAAIDCAABAxQAAgEBAggAAgMIAAEDCAACAwgAAQMIAAEDCAABAwkAAQMIAAEDCAACAwgAAQMUAAIBAQIJAAEDEQABAwkAAQMRAAEDCQABAxEAAgMdAAIBAQIIAAIDCAABAwgAAgMIAAEDCAABAwgAAQMJAAEDCAABAwgAAgMIAAEDFAACAQECCAACAwgAAQMIAAIDCAABAwgAAQMIAAEDCQABAwgAAQMIAAIDCAABAxQAAgEBAgkAAQMRAAEDCQABAxEAAQMJAAEDEQACAx0AAgEBAggAAgMIAAEDCAACAwgAAQMIAAEDCAABAwkAAQMIAAEDCAACAwgAAQMUAAIBAQIIAAIDCAABAwgAAgMIAAEDCAABAwgAAQMJAAEDCAABAwgAAgMIAAEDFAACAQECCQABAxEAAQMJAAEDEQABAwkAAQMRAAIDHQACAQECCAACAwgAAQMIAAIDCAABAwgAAQMIAAEDCQABAwgAAQMIAAIDCAABAxQAAgEBAggAAgMIAAEDCAACAwgAAQMIAAEDCAABAwkAAQMIAAEDCAACAwgAAQMUAAIBAQIJAAEDEQABAwkAAQMRAAEDCQABAxEAAgMdAAIBAQIIAAIDCAABAwgAAgMIAAEDCAABAwgAAQMJAAEDCAABAwgAAgMIAAEDFAACAQECCQABAxEAAQMJAAEDEQABAwkAAQMRAAIDHQACAQECCAACAwgAAQMIAAIDCAABAwgAAQMIAAEDCQABAwgAAQMIAAIDCAABAxQAAgECAgUAAgECAgUAAgEBAAECBQACAQEAAgIEAAIBAQACAgQAAgECAAECBAACAQIAAgIDAAIBAgACAgMAAgEDAAECAwACAQMAAgICAAIBBAACAgEAAgEEAAMCAgEGAAECAgE=",
+  "count": 518,
+  "hull": [
+   [
+    0,
+    0,
+    -1,
+    2.55
+   ],
+   [
+    0,
+    0,
+    1,
+    2.55
+   ],
+   [
+    1,
+    0,
+    0,
+    0.05
+   ],
+   [
+    -0.94207,
+    0.33542,
+    0,
+    1.16545
+   ],
+   [
+    0.00817,
+    -0.99997,
+    0.00163,
+    0.00447
+   ],
+   [
+    0.00817,
+    -0.99997,
+    0,
+    0.00041
+   ],
+   [
+    0.98077,
+    -0.00488,
+    0.19509,
+    0.53676
+   ],
+   [
+    0.00257,
+    -0.99049,
+    0.13755,
+    0.35075
+   ],
+   [
+    0.00701,
+    -0.99935,
+    0.03525,
+    0.08989
+   ],
+   [
+    0.19508,
+    -0.00488,
+    0.98078,
+    2.50098
+   ],
+   [
+    0.98079,
+    0.19509,
+    0,
+    0.43922
+   ],
+   [
+    0.00054,
+    -0.9906,
+    0.13677,
+    0.35119
+   ],
+   [
+    -0.38268,
+    -0.92388,
+    0,
+    0.46846
+   ],
+   [
+    0.00055,
+    -1,
+    0,
+    0.00935
+   ],
+   [
+    -0.98573,
+    -0.16833,
+    0,
+    1.20908
+   ],
+   [
+    0.83142,
+    -0.01016,
+    0.55554,
+    1.4379
+   ],
+   [
+    0.55555,
+    -0.01016,
+    0.83142,
+    2.1276
+   ],
+   [
+    0.00792,
+    -0.9999,
+    0.01186,
+    0.03035
+   ],
+   [
+    0.00811,
+    -0.99995,
+    0.00542,
+    0.01403
+   ],
+   [
+    -0.0102,
+    -0.7907,
+    0.61212,
+    1.56089
+   ],
+   [
+    -0.36573,
+    -0.88296,
+    0.29432,
+    1.18351
+   ],
+   [
+    -0.19227,
+    -0.93098,
+    0.31033,
+    1.01586
+   ],
+   [
+    0.55557,
+    0.83147,
+    0,
+    1.71197
+   ],
+   [
+    0.83147,
+    0.55557,
+    0,
+    1.16019
+   ],
+   [
+    -0.01666,
+    -0.00042,
+    -0.99986,
+    2.54965
+   ],
+   [
+    -0.36573,
+    -0.88296,
+    -0.29432,
+    1.18351
+   ],
+   [
+    -0.84535,
+    -0.53422,
+    0,
+    1.03299
+   ],
+   [
+    -0.19227,
+    -0.93098,
+    -0.31033,
+    1.01586
+   ],
+   [
+    -0.0102,
+    -0.7907,
+    -0.61212,
+    1.56089
+   ],
+   [
+    0.00257,
+    -0.99049,
+    -0.13755,
+    0.35075
+   ],
+   [
+    0.00054,
+    -0.9906,
+    -0.13677,
+    0.35119
+   ],
+   [
+    -0.30578,
+    0.26994,
+    0.91304,
+    2.95234
+   ],
+   [
+    -0.87036,
+    0.30989,
+    0.38268,
+    2.03344
+   ],
+   [
+    -0.69984,
+    0.6178,
+    0.35852,
+    2.39245
+   ],
+   [
+    -0.69984,
+    0.61781,
+    0.35853,
+    2.39246
+   ],
+   [
+    -0.46219,
+    0.80024,
+    0.3821,
+    2.62063
+   ],
+   [
+    -0.01666,
+    -0.00042,
+    0.99986,
+    2.54965
+   ],
+   [
+    0.19508,
+    0.98079,
+    0,
+    2.01061
+   ],
+   [
+    -0.74968,
+    0.6618,
+    0,
+    1.60268
+   ],
+   [
+    -0.87036,
+    0.30989,
+    -0.38268,
+    2.03344
+   ],
+   [
+    -0.44409,
+    -0.82588,
+    -0.34742,
+    1.41189
+   ],
+   [
+    -0.79159,
+    0.27939,
+    -0.54344,
+    2.33784
+   ],
+   [
+    -0.36086,
+    0.12736,
+    -0.92388,
+    2.77046
+   ],
+   [
+    0.00811,
+    -0.99995,
+    -0.00542,
+    0.01403
+   ],
+   [
+    0.83142,
+    -0.01016,
+    -0.55554,
+    1.4379
+   ],
+   [
+    0.98077,
+    -0.00488,
+    -0.19509,
+    0.53676
+   ],
+   [
+    0.00817,
+    -0.99997,
+    -0.00163,
+    0.00447
+   ],
+   [
+    0.19508,
+    -0.00488,
+    -0.98078,
+    2.50098
+   ],
+   [
+    0.55555,
+    -0.01016,
+    -0.83142,
+    2.1276
+   ],
+   [
+    0.00792,
+    -0.9999,
+    -0.01186,
+    0.03035
+   ],
+   [
+    0.00701,
+    -0.99935,
+    -0.03525,
+    0.08989
+   ],
+   [
+    -0.36086,
+    0.12736,
+    0.92388,
+    2.77046
+   ],
+   [
+    -0.79159,
+    0.27939,
+    0.54344,
+    2.33784
+   ],
+   [
+    -0.92692,
+    -0.15829,
+    0.34023,
+    1.98753
+   ],
+   [
+    -0.81883,
+    -0.51746,
+    0.2485,
+    1.62184
+   ],
+   [
+    -0.44409,
+    -0.82588,
+    0.34742,
+    1.41189
+   ],
+   [
+    -0.04528,
+    0.01598,
+    0.99885,
+    2.58142
+   ],
+   [
+    -0.02658,
+    0.00529,
+    0.99963,
+    2.56097
+   ],
+   [
+    -0.05858,
+    0.03914,
+    -0.99752,
+    2.6254
+   ],
+   [
+    -0.02658,
+    0.00529,
+    -0.99963,
+    2.56097
+   ],
+   [
+    -0.04528,
+    0.01598,
+    -0.99885,
+    2.58142
+   ],
+   [
+    -0.19508,
+    0.98079,
+    0,
+    2.01061
+   ],
+   [
+    -0.22081,
+    0.31678,
+    -0.92244,
+    3.00478
+   ],
+   [
+    -0.30578,
+    0.26994,
+    -0.91304,
+    2.95234
+   ],
+   [
+    -0.69984,
+    0.61781,
+    -0.35853,
+    2.39246
+   ],
+   [
+    -0.69984,
+    0.6178,
+    -0.35852,
+    2.39245
+   ],
+   [
+    -0.47337,
+    0.88086,
+    0,
+    1.81148
+   ],
+   [
+    -0.92692,
+    -0.15829,
+    -0.34023,
+    1.98753
+   ],
+   [
+    -0.81883,
+    -0.51746,
+    -0.2485,
+    1.62184
+   ],
+   [
+    -0.05858,
+    0.03914,
+    0.99752,
+    2.6254
+   ],
+   [
+    -0.25432,
+    0.38061,
+    0.88908,
+    3.05081
+   ],
+   [
+    -0.22081,
+    0.31678,
+    0.92244,
+    3.00478
+   ],
+   [
+    -0.46219,
+    0.80024,
+    -0.3821,
+    2.62063
+   ],
+   [
+    -0.25432,
+    0.38061,
+    -0.88908,
+    3.05081
+   ]
+  ],
+  "tris": 784
+ },
+ "category": "Props",
+ "design": {
+  "from": "parkKit"
+ },
+ "rev": 2,
+ "motion": {
+  "parts": [
+   {
+    "name": "Posts",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Back frame",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Net (small)",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   24
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 152,
+    "vertices": 184,
+    "method": "hand",
+    "params": {},
+    "from": 0,
+    "locked": true,
+    "drop": 0,
+    "materials": 0
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-posts",
+   "name": "Posts",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-back-frame",
+   "name": "Back frame",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-net-small-",
+   "name": "Net (small)",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "notes": "A park football goal 5 × 2 m: white posts and crossbar, its mouth toward +x, a steel back frame behind it and its net's cords (small: close up only). Baked by scripts/bakeParkKit.mjs from src/files/rules/parkKit.json (CC0: our own shapes); placed by the parks' layout files (public/library/parks/), laid out by src/world/gen/city/parks.js (FEAT-479).",
+ "savedAt": "2026-12-31T06:18:56.880Z"
+}

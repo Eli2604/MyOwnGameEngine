@@ -29,6 +29,7 @@ import { newFlowRun, stepFlowSettled } from '../../ai/groupFlow.js';
 import { cityFlow } from '../../ai/groupFlowPresets.js';
 import { SEATS, seatYaw } from '../../files/seats.js';
 import { residentPhone } from '../../sim/phoneCalls.js';
+import { PARK_RULES } from '../gen/city/parks.js';
 
 /**
  * The city's life (PLAN3: "people really live in it, have day and night chores and traffic"):
@@ -287,9 +288,94 @@ function places(city) {
   });
   city.parks = (L.parks ?? []).map((p) => p.poly);
   if (!city.parks.length) city.parks = (L.blocks ?? []).filter((b) => b.use === 'park').map((b) => b.poly);
-  // (its benches along the paths, in the world's frame: those resting in the park sit on them, render/cityProps.js draws them)
-  city.benches = city.parks.flatMap((poly) => parkBenches(poly, city.S.O, city.S.y));
+  // (its benches along the paths, in the world's frame: those resting in the park sit on them, render/cityProps.js draws them;
+  // a park laid out by its layout file (its plan, src/world/gen/city/parks.js, FEAT-479) its plan's benches, lamps and bins,
+  // its rounds walked and run, its play areas and water: parkPlace)
+  const O = city.S.O, y = city.S.y;
+  city.parkPlans = (L.parks ?? []).filter((p) => p.plan).map((p) => parkInWorld(p.plan, O, y));
+  city.benches = (L.parks?.length ? L.parks : city.parks.map((poly) => ({ poly }))).flatMap((p) => (p.plan ? city.parkPlans.find((q) => q.id === p.plan.id).benches : parkBenches(p.poly, O, y)));
+  city.parkLamps = city.parkPlans.flatMap((q) => q.lamps);
+  city.parkBins = city.parkPlans.flatMap((q) => q.bins);
 }
+
+/**
+ * A park's plan (src/world/gen/city/parks.js parkPlan: in the layout's frame) in the world's (O the city's origin, y its
+ * level): its benches with their seats (as parkBenches gives them), its lamps and bins, its rounds as points with their
+ * lengths (walked and run: parkPlace, loopAt), its play areas and water, its centre (a fly-through's, FEAT-478).
+ */
+export function parkInWorld(plan, O = [0, 0, 0], y = 0, B = CITY_RULES.bake, seat = SEATS[CITY_PROP_BENCH]) {
+  const P = B.parkBenches, out0 = seat?.out ?? 0;
+  const w = ([x, z]) => [x + O[0], z + O[2]];
+  const benches = plan.benches.map((b) => {
+    const [fx, fz] = b.facing, tx = -fz, tz = fx;
+    const sx = b.x + fx * out0, sz = b.z + fz * out0;
+    return { x: b.x + O[0], z: b.z + O[2], yaw: seatYaw(seat, [fx, fz]), facing: [fx, fz], seats: P.seats.map((s) => [sx + O[0] + tx * s, y, sz + O[2] + tz * s]), park: plan.id };
+  });
+  const round = (L) => {
+    if (!L?.points?.length) return null;
+    const pts = L.points.map((q) => { const [x, z] = w(q); return [x, y, z]; });
+    if (L.closed) pts.push(pts[0].slice());
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + hyp(pts[i][0] - pts[i - 1][0], pts[i][2] - pts[i - 1][2]));
+    return { pts, cum, len: cum.at(-1), closed: !!L.closed };
+  };
+  const area = (q) => ({ id: q.id, role: q.role, c: w(q.c), half: q.half.slice() });
+  return {
+    id: plan.id,
+    size: plan.size,
+    centre: w(plan.centre),
+    benches,
+    lamps: plan.lamps.map((q) => ({ x: q.x + O[0], z: q.z + O[2], side: q.side })),
+    bins: plan.bins.map((q) => ({ x: q.x + O[0], z: q.z + O[2], side: q.side })),
+    rounds: { stroll: round(plan.loops?.stroll), jog: round(plan.loops?.jog) },
+    play: (plan.play ?? []).map(area),
+    water: (plan.water ?? []).map(area),
+    life: plan.life ?? {},
+  };
+}
+
+/** A point s m along a round (its points and lengths; open: there and back), into out [x, y, z, dx, dz]. */
+export function roundAt(R, s, out = [0, 0, 0, 0, 1]) {
+  let d = 1;
+  if (R.len <= 0) s = 0;
+  else if (R.closed) s = ((s % R.len) + R.len) % R.len;
+  else {
+    const m = ((s % (2 * R.len)) + 2 * R.len) % (2 * R.len);
+    if (m > R.len) (s = 2 * R.len - m), (d = -1);
+    else s = m;
+  }
+  let i = 1;
+  while (i < R.cum.length - 1 && R.cum[i] < s) i++;
+  const a = R.pts[i - 1], b = R.pts[i] ?? a;
+  const L = R.cum[i] - R.cum[i - 1] || 1;
+  const t = Math.max(0, Math.min(1, (s - R.cum[i - 1]) / L));
+  out[0] = a[0] + (b[0] - a[0]) * t;
+  out[1] = a[1] + (b[1] - a[1]) * t;
+  out[2] = a[2] + (b[2] - a[2]) * t;
+  out[3] = ((b[0] - a[0]) / L) * d;
+  out[4] = ((b[2] - a[2]) / L) * d;
+  return out;
+}
+
+/** A resident at a place on a round (walking or running it, playing): where he is on it at t (from when he started it). */
+function loopAt(r, pl, t) {
+  const Lp = pl.loop;
+  if (r.loopOf !== Lp) {
+    r.loopOf = Lp;
+    r.loopT0 = t;
+  }
+  roundAt(Lp.round, Lp.phase + (t - r.loopT0) * Lp.speed, _r);
+  r.p[0] = _r[0];
+  r.p[1] = _r[1];
+  r.p[2] = _r[2];
+  r.yaw = Math.atan2(_r[3], _r[4]);
+  // (where he leaves it from: here, not where he came in)
+  pl.p[0] = _r[0];
+  pl.p[2] = _r[2];
+  pl.yaw = r.yaw;
+  return r.p;
+}
+const _r = [0, 0, 0, 0, 1];
 
 /** The park's bench: the library's (render/cityProps.js draws it). */
 const CITY_PROP_BENCH = 'props/city/bench';
@@ -498,10 +584,17 @@ function shopPlace(city, R, near, cafe = false) {
   return { kind: 'in', bi: q.bi, unit: q.unit, room: room.id, p: spot.p, yaw: spot.yaw, anim: cafe ? 'sitChair' : 'idle' };
 }
 
-/** A spot in the park (a bench: sitting on one of its benches, or standing about), else on a pavement nearby. */
-function parkPlace(city, R) {
+/**
+ * A spot in the park (a bench: sitting on one of its benches, or standing about), else on a pavement nearby. A park laid
+ * out by its layout file (city.parkPlans, FEAT-479): by the rules' shares (src/files/rules/cityParks.json life) sitting on
+ * one of its benches facing the walk, strolling its walking round, jogging its running round, playing (round a pitch or
+ * a court's middle, at the playground: a child mostly), or standing by the water; `evening` (after dinner): a jog or a
+ * walk. r: who goes (his age), optional.
+ */
+function parkPlace(city, R, r = null, when = 'day') {
   const O = city.S.O;
   if (!city.parks.length) return null;
+  if (city.parkPlans?.length) return planPlace(city, R, r, when);
   // (sitting: on a bench's seat, facing the path; FEAT-292: they sat on the grass's air)
   if (city.benches?.length && R() < 0.5) {
     const b = pick(R, city.benches);
@@ -515,6 +608,65 @@ function parkPlace(city, R) {
   return { kind: 'out', p: [x + O[0], city.S.y, z + O[2]], yaw: R() * 6.28, anim: 'idle' };
 }
 
+
+/** A spot in a park laid out by its layout file (parkPlace). */
+function planPlace(city, R, r, when) {
+  const LR = PARK_RULES.life, y = city.S.y;
+  const P = pick(R, city.parkPlans);
+  const F = P.life;
+  const w = when === 'evening'
+    ? { jog: P.rounds.jog || P.rounds.stroll ? LR.eveningJog : 0, stroll: P.rounds.stroll ? 1 - LR.eveningJog : 0 }
+    : {
+        sit: P.benches.length ? LR.sit * (F.sit ?? 1) : 0,
+        stroll: P.rounds.stroll ? LR.stroll * (F.stroll ?? 1) : 0,
+        jog: P.rounds.jog || P.rounds.stroll ? LR.jog * (F.jog ?? 0) : 0,
+        play: P.play.length ? LR.play * (F.play ?? 0) : 0,
+        pond: P.water.length ? LR.pond * (F.pond ?? 0) : 0,
+      };
+  if (r?.age === 'child') w.jog = 0;
+  let what = null;
+  if (r?.age === 'child' && w.play && R() < LR.childPlay) what = 'play';
+  else if (r?.age === 'senior' && w.sit && R() < LR.seniorSit) what = 'sit';
+  else {
+    const sum = Object.values(w).reduce((a, b) => a + b, 0);
+    let x = R() * sum;
+    for (const [k, v] of Object.entries(w)) if ((x -= v) < 0 && v > 0) { what = k; break; }
+  }
+  const onRound = (round, speed, anim) => {
+    const phase = R() * round.len;
+    roundAt(round, phase, _r);
+    return { kind: 'out', p: [_r[0], y, _r[2]], yaw: Math.atan2(_r[3], _r[4]), anim, park: P.id, loop: { round, speed, phase } };
+  };
+  if (what === 'sit' || !what) {
+    const b = pick(R, P.benches.length ? P.benches : city.benches);
+    if (!b) return null;
+    const s = b.seats[Math.floor(R() * b.seats.length)];
+    return { kind: 'out', p: s.slice(), yaw: Math.atan2(b.facing[0], b.facing[1]), anim: 'sitChair', bench: true, park: P.id };
+  }
+  if (what === 'stroll') return onRound(P.rounds.stroll, LR.speed.stroll * (0.9 + R() * 0.2), 'walk');
+  if (what === 'jog') return onRound(P.rounds.jog ?? P.rounds.stroll, LR.speed.jog * (0.9 + R() * 0.2), 'run');
+  if (what === 'pond') {
+    const q = pick(R, P.water);
+    const a = R() * Math.PI * 2, out = 1.4;
+    const x = q.c[0] + Math.cos(a) * (q.half[0] + out), z = q.c[1] + Math.sin(a) * (q.half[1] + out);
+    return { kind: 'out', p: [x, y, z], yaw: Math.atan2(q.c[0] - x, q.c[1] - z), anim: 'idle', park: P.id };
+  }
+  // (playing: at the playground standing about it; on a pitch or a court running a ring round its middle)
+  const q = pick(R, P.play);
+  if (q.role === 'playground') {
+    const x = q.c[0] + (R() - 0.5) * q.half[0] * 1.4, z = q.c[1] + (R() - 0.5) * q.half[1] * 1.4;
+    return { kind: 'out', p: [x, y, z], yaw: R() * 6.28, anim: 'idle', park: P.id };
+  }
+  const k = LR.playRing, n = 12;
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    pts.push([q.c[0] + Math.cos(a) * q.half[0] * k * 2, y, q.c[1] + Math.sin(a) * q.half[1] * k * 2]);
+  }
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + hyp(pts[i][0] - pts[i - 1][0], pts[i][2] - pts[i - 1][2]));
+  return onRound({ pts, cum, len: cum.at(-1), closed: true }, LR.speed.play * (0.8 + R() * 0.4), 'run');
+}
 
 /* ------------------------------------------------------------------ the day's plan */
 
@@ -542,6 +694,12 @@ export function dayPlan(city, r, dayIdx) {
     add('cook', home('cook'), from, from + 0.35);
     add('dinner', home('meal'), from + 0.35, from + 0.9);
     let t = from + 0.9;
+    // (a few out again after dinner: a jog or a walk in the park, few at night; FEAT-479, src/files/rules/cityParks.json life)
+    const LR = PARK_RULES.life;
+    if (city.parkPlans?.length && r.age !== 'child' && t < bed - LR.eveningLength - 0.6 && R() < LR.evening) {
+      add('park', parkPlace(city, R, r, 'evening'), t + 0.1, t + 0.1 + LR.eveningLength);
+      t += 0.2 + LR.eveningLength;
+    }
     if (t < bed - 0.5) add(R() < 0.6 ? 'tv' : 'reading', home(R() < 0.6 ? 'tv' : 'read'), t, bed);
     t = bed;
     add('sleep', home('sleep'), t, 24);
@@ -562,7 +720,7 @@ export function dayPlan(city, r, dayIdx) {
       add('breakfast', home('meal'), 8.5 + j(0.3), 9.2);
       if (R() < 0.6) add('shopping', shopPlace(city, R, homeXZ), 10.5, 11.2);
       add('reading', home('read'), 11.5, 13);
-      if (R() < 0.5) add('park', parkPlace(city, R), 14, 15.5);
+      if (R() < 0.5) add('park', parkPlace(city, R, r), 14, 15.5);
       evening(18 + j(0.4), 22.8 + j(0.4));
     }
     return finish(out);
@@ -577,7 +735,7 @@ export function dayPlan(city, r, dayIdx) {
       } else add('sleep', home('sleep'), 0, 9 + j(0.6));
       add('breakfast', home('meal'), 14.3, 14.9);
       if (R() < 0.5) add('shopping', shopPlace(city, R, homeXZ), 15.6, 16.2);
-      if (R() < 0.4) add('park', parkPlace(city, R), 16.5, 17.5);
+      if (R() < 0.4) add('park', parkPlace(city, R, r), 16.5, 17.5);
       if (works(dayIdx)) {
         add('cook', home('cook'), 18.5, 18.9);
         add('dinner', home('meal'), 18.9, 19.5);
@@ -619,7 +777,7 @@ export function dayPlan(city, r, dayIdx) {
       add('sleep', home('sleep'), 0, 7 + j(0.2));
       add('breakfast', home('meal'), 7.3, 8.05);
       add('school', schoolPlace(city, r), 8.4, 15.25);
-      if (R() < 0.3) add('park', parkPlace(city, R), 15.6, 16.6);
+      if (R() < 0.3) add('park', parkPlace(city, R, r), 15.6, 16.6);
       add('tv', home('tv'), 16.8, 18.2);
       add('dinner', home('meal'), 18.4, 19);
       add('reading', home('read'), 19, 20.3 + j(0.3));
@@ -629,10 +787,10 @@ export function dayPlan(city, r, dayIdx) {
     add('sleep', home('sleep'), 0, 8.5 + j(0.5));
     add('breakfast', home('meal'), 8.8, 9.4);
     add('tv', home('tv'), 9.4, 11);
-    if (R() < 0.6) add('park', parkPlace(city, R), 11.2, 12.6);
+    if (R() < 0.6) add('park', parkPlace(city, R, r), 11.2, 12.6);
     add('lunch', home('meal'), 12.9, 13.4);
     add('reading', home('read'), 13.4, 15.5);
-    if (R() < 0.4) add('park', parkPlace(city, R), 15.8, 17);
+    if (R() < 0.4) add('park', parkPlace(city, R, r), 15.8, 17);
     add('dinner', home('meal'), 18.3, 19);
     add('tv', home('tv'), 19, 21);
     add('sleep', home('sleep'), 21.3, 24);
@@ -675,7 +833,7 @@ export function dayPlan(city, r, dayIdx) {
       add('shopping', shopPlace(city, R, wp.p), t + 0.25, t + 0.6);
       t += 0.6;
     } else if (R() < 0.2) {
-      add(R() < 0.5 ? 'park' : 'café', R() < 0.5 ? parkPlace(city, R) : shopPlace(city, R, wp.p, true), t + 0.3, t + 1.3);
+      add(R() < 0.5 ? 'park' : 'café', R() < 0.5 ? parkPlace(city, R, r) : shopPlace(city, R, wp.p, true), t + 0.3, t + 1.3);
       t += 1.3;
     }
     evening(Math.max(t + 0.3, 18.2) + j(0.2), 22.6 + j(0.5));
@@ -692,14 +850,14 @@ function dayOff(city, r, R, out, add, evening, homeXZ, home, j) {
   add('breakfast', home('meal'), t + 0.25, t + 0.8);
   let h = Math.max(t + 1, 9.5);
   const a = R();
-  if (a < 0.45) add('park', parkPlace(city, R), h, h + 1.2 + j(0.3));
+  if (a < 0.45) add('park', parkPlace(city, R, r), h, h + 1.2 + j(0.3));
   else if (a < 0.7) add('café', shopPlace(city, R, homeXZ, true), h, h + 0.9);
   else add('reading', home('read'), h, h + 1.5);
   h = Math.max(h + 1.6, 11.3);
   if (R() < 0.7) add('shopping', shopPlace(city, R, homeXZ), h, h + 0.5);
   add('lunch', home('meal'), 12.8 + j(0.2), 13.5);
   add(r.age === 'senior' ? 'nap' : 'tv', home('tv'), 13.5, 15 + j(0.3));
-  if (R() < 0.5) add(R() < 0.6 ? 'park' : 'café', R() < 0.6 ? parkPlace(city, R) : shopPlace(city, R, homeXZ, true), 15.6, 17 + j(0.3));
+  if (R() < 0.5) add(R() < 0.6 ? 'park' : 'café', R() < 0.6 ? parkPlace(city, R, r) : shopPlace(city, R, homeXZ, true), 15.6, 17 + j(0.3));
   evening(18 + j(0.4), (r.age === 'senior' ? 22 : 23.2) + j(0.5));
   return finish(out);
 }
@@ -1875,6 +2033,13 @@ export function posNow(city, r, t = city.t) {
   if (r.dead && r.rec) return r.rec.p;
   if (!r.trip) {
     const pl = r.cur.place;
+    // (walking or running a park's round, playing: along it from when he began; FEAT-479)
+    if (pl.loop) {
+      loopAt(r, pl, t);
+      r.anim = pl.anim;
+      r.inside = false;
+      return r.p;
+    }
     r.p[0] = pl.p[0];
     r.p[1] = pl.p[1];
     r.p[2] = pl.p[2];
@@ -2038,7 +2203,9 @@ function updateRecs(city, sim, t) {
       const f = ai.floorAt(q[0], q[2], y + 0.6);
       if (f != null && Math.abs(f - y) < 0.8) y = f;
     }
-    const moving = !!L && L.kind !== 'drive' && !r.waiting;
+    // (on a park's round: walking or running it, FEAT-479)
+    const round = !r.trip && r.cur?.place?.loop;
+    const moving = (!!L && L.kind !== 'drive' && !r.waiting) || !!round;
     e.p = [q[0], y, q[2]];
     e.yaw = r.yaw + (city.view?.yaw ?? 0);
     e.anim = r.anim;
@@ -2052,7 +2219,7 @@ function updateRecs(city, sim, t) {
     // (on a park's bench: its seat is where his place is, not a piece of the world's furniture)
     if (w?.furniture?.length && !(r.cur?.place?.bench && !r.trip)) onFurniture(w, e, moving);
     e.moving = moving;
-    e.speed = moving ? L.speed : 0;
+    e.speed = moving ? (round ? round.speed : L.speed) : 0;
     e.state = L?.kind === 'run' ? 'flee' : 'calm';
   }
 }
