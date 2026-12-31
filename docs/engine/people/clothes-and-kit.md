@@ -1399,6 +1399,10 @@ Objects is what every figure wears (a new revision of the entry: the wearers dre
   rings, quilt, lamellae, plates of his metal; the coif off under a helm). Blackened lamellar (the samurai's): the
   lacquer's tones painted in the plates and the red lacing on them, the material white (WP-DESIGNTHUMBS4: the map times
   the near black lacquer was one black slab on his chest).
+  WP-PICFIX: the tones were still near black (one dark slab with a thin lacing line); the look is now in the kit table
+  (`public/library/tables/kit.json` `lamellarLook`: tones, lacing band and cords), and an outfit's gear may give
+  `lacquer` and `lacing` (`normalizeGear`; `$key` from the outfit's colours, `outfitDress`): the samurai's red lacquer
+  and gold lacing as his crowd figure has them; iron lamellar the same braid on steel.
 - **Any object** worn at any point: `gear.worn` [{ object, at, name, offset, rot, scale }] (`normalizeWorn`, at most
   `MAX_WORN` 8).
 - **Drawn** (operator/kitGear.js `wearObject`, operator/wornObjects.js `wornParts`): the object's meshes (the library's

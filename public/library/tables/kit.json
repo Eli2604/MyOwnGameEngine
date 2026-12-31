@@ -7,6 +7,7 @@
     "designs": "A shield's painted designs (operator/kitGear.js paints them; image: the chosen picture).",
     "armourLayers": "Armour layers, under to over: kg, the zones it covers (sim/wounds.js ZONES), and per damage class the share of blows it stops (stop) and what one that gets through still does (dmg ×).",
     "armourMetals": "The metals armour is drawn in.",
+    "lamellarLook": "How the lamellar's plates and lacing are painted (operator/kitGear.js lamellarTexture, one tile: 8 plates by 3 rows; WP-PICFIX). greys: the bare metal's plates' tones (left edge, middle, right edge, ground), tinted by his metal's colour. A lacquered lamellar (gear.lacquer, a colour: the samurai's his outfit's lacquer; or a blackened one, lacquer its colour): its plates painted in that colour, each tone the colour times its tones' [factor, added gloss] (sRGB), the material white and lacquerRough. lacing: the lacing's colour when the gear gives none (gear.lacing). band: the lacing's braid across the foot of each row (its share of the row's height); cords: the cords run down each plate (kebiki odoshi), cordWidth their width (share of a plate's).",
     "over": "Over the armour (or his clothes): kg; loose (a silhouette far off: the crowd figure's coat).",
     "treads": "Tread patterns a sole leaves (sim/groundMarks.js treadAt), with the depth (m) of their grooves.",
     "footwear": "Footwear: kg (a pair), noise (dB to his steps), grip (× on a climb), and the sole it leaves: sole (boot, shoe, bare), L and W (m), A (area m²), tread and groove (m).",
@@ -212,6 +213,17 @@
       "label": "Gilt",
       "colour": "#c9a24a"
     }
+  },
+  "lamellarLook": {
+    "greys": ["#8a8a8a", "#e8e8e8", "#7a7a7a", "#c8c8c8"],
+    "lacquer": "#2a2526",
+    "tones": [[0.6, 0], [1.1, 0.14], [0.55, 0], [0.85, 0.02]],
+    "lacquerRough": 0.25,
+    "rough": 0.35,
+    "lacing": "#7a1414",
+    "band": 0.2,
+    "cords": 2,
+    "cordWidth": 0.14
   },
   "over": {
     "none": {

@@ -1323,6 +1323,16 @@ export const CHECKS = {
     { wp: 'WP-RUNGS', title: 'Whole buildings in the Open dialog', link: '/?mode=edit',
       steps: ['File › Open, 📦 Objects: each apartment, office, shop and house of `buildings/city` its own whole building; the water props pictured.', 'The anatomy\'s heads, teeth and tongues still drawn live.'],
       answer: 'Are the pictures whole?', state: 'waiting', note: 'After the bake: `node scripts/objectThumbs.mjs --only <the ids in the report>`.' },
+    { wp: 'WP-PICFIX', title: 'The samurai, the dog tongue and the drone camp pictured right', link: '/?mode=edit',
+      steps: ['File › Open, 📦 Objects, after the rebake: the samurai (kit/outfits/samurai) in red lacquered lamellar with gold lacing across the plates, not a flat dark slab on his chest.',
+        'The dog tongue (anatomy/tongues/dog) and the other tongue sets: the tongue out of the open mouth, no dark marks by the corners of the mouth or over the upper lip.',
+        'The drone camp (props/military/drone-camp): the HESCO ring and sandbags sand-coloured, the tents khaki canvas, the mast foot and launch pad grey; nothing red, no pale blocks over the pieces.'],
+      answer: 'Are the three pictures right?', state: 'waiting', note: 'After the bake: `node scripts/objectThumbs.mjs --only kit/outfits/samurai kit/outfits/legionary anatomy/tongues/... props/military/...` (the ids in WP-PICFIX\'s report).' },
+    { wp: 'WP-PICFIX', title: 'A project link keeps its place, camera and time', link: '/?project=portCity&place=park0&time=21:30',
+      steps: ['Open the link: Port City opens at its park at night (21:30), the camera still at the park, not at the scene\'s start.',
+        'Open `/?project=parkCity&place=park-large&time=06:30`: the large park at dawn.',
+        'Open `/?project=fantasy&zone=castle&time=18:00`: the Fantasy world at its castle in the evening; with `&walk=1` added you walk from there.'],
+      answer: 'Do the project links open where and when they say?', state: 'waiting' },
   ],
 
   // ---- the gravity lab (WP-GRAV)

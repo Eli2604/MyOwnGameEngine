@@ -279,6 +279,10 @@ camera, a place or a time are variant projects now (`SCENARIO_ALIASES` in `files
 | `city&walk=1&at=…`, `campIsland&walk=1&dryGale=1&at=…` | a stance (x, y, z, yaw, pitch) and walking: a variant's `walkStart` has no pitch; left as links |
 - The showcase's cards link to the projects (`./?project=<id>`, `&walk=1`, `&as=movie|edit`), opened in its frame by
   `ui/showcaseHost.js` as the editor opens them.
+- A project link takes the same settings as a scenario link (WP-PICFIX): `&zone=`, `&place=`, `&cam=`/`&look=`, the
+  weather (`&season=`, `&dryGale=1`, …) and the clock (`&time=`, `&date=`, …) are applied to the scene read before it
+  is built (`world/sceneQuery.js` `applySceneQuery`, fileMenu.js `openRead` `adjust`); a place or camera holds the
+  camera still unless `&walk=1`.
 
 ## A project's scenes in the scene lists
 
@@ -556,6 +560,12 @@ WP-DESIGNTHUMBS: `editor/designedThumb.js` `designedPlan` says what to build for
 - **The samurai's black chest** (WP-DESIGNTHUMBS4): his blackened lamellar multiplied its plates' map, lacing and all, by
   the near black lacquer, one black slab; now the lacquer's tones are painted in the plates with the red lacing on them and
   the material left white (`operator/kitGear.js` `armourDress`, `lamellarTexture`); steel lamellar as before.
+- **Pictures fixed again** (WP-PICFIX): the samurai's lacquer and lacing from his outfit's colours (kit.json
+  `lamellarLook`); the tongues' upper gums left home and the tongue kept under the upper lip (face.json `ictTongue`
+  `jaw`, `edge`); the drone camp's pieces drawn red in pictures: their drawn parts' `color` was a placeholder
+  (#994040) the world never reads (it draws them by `look:` and `tint`), now each the colour the world draws; and a
+  picture hides a piece's voxel-only parts (`editor/objectThumb.js` `voxelParts`, hidden parts named as a drawn part
+  plus " (voxels)").
 - **The water wheel** (`props/water/water-wheel`): the wheel as `render/waterworks.js` draws it (`models/wheelDrawn.js`
   `wheelShapes` from its parameters' defaults and its entry's `wheel` block, the paddles its model file's default), its
   axle, standing on the ground.

@@ -86,6 +86,9 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   pack is not drawn; the rescuers' gear (rope, radio, medic's bag) is in their kit, not on their backs.
 - **The tongue stuck out is drawn close up only** (WP-TONGUESNEEZE): the tongue exists on the close rung's heads (the
   face's level 2); further out sticking out the tongue shows as the open jaw and the face's pose.
+- **The ICT tongue's edge shares triangles with the mouth's inside** (WP-PICFIX): the gums and tongue are one mesh, so
+  a triangle with tongue and gum corners blends the tongue's colour into the dark inside; a thin seam can show inside the
+  tongue's outline (no longer past the lips: `face.json` `ictTongue` `jaw`, `edge` and the lip clearances).
 
 - **Body scars are four at most and share their slots** (FEAT-462, WP-BODYSCARS): his material has four scar slots
   (`uScA[4]`, `uScB[4]`), shared by his body layer's own scars, his looks' body scars, his wounds and his bruises; a fifth

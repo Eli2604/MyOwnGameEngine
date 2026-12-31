@@ -36,7 +36,7 @@
  "design": {
   "from": "layout with parameters"
  },
- "rev": 1,
+ "rev": 2,
  "note": "FEAT-485 (WP-AUDITPORT2): the drone camp as a file, laid for any radius, gate and gap, drones and jammers (models/layoutModel.js; library/models/droneCamp.json the model, editor/camp/stage.js the camp page's ring). Frame: x east, z south, y up, the origin the camp's middle on the ground. Its pieces the library's props/military/* (git e0001b44:scripts/makeCampFiles.mjs made them), each placed by its middle (models/buildingFile.js assembled). The numbers were models/droneCamp.js and src/files/rules/droneCamp.json (FEAT-200 WP-MODELFILES3), as they were.",
  "params": {
   "radius": {
@@ -577,5 +577,5 @@
   ]
  },
  "thumbFile": "thumb.webp",
- "thumbRev": 1
+ "thumbRev": 2
 }

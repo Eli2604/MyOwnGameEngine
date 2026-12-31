@@ -6,7 +6,7 @@ import { templateGarment } from '../sim/clothPattern.js';
 import { REST } from './rig.js';
 import { SC } from './sculpt.js';
 import {
-  normalizeGear, normalizeMarks, SHIELD_KINDS, SHIELD_MATS, ARMOUR_METALS, ARMOUR_ORDER, TOOLS, HEADGEAR, FACEGEAR, HAND_WEAPONS, SPOT_GEO, limbEffects, kitObject, DEFAULT_FACE, KIT_GARMENTS, OWN_KNIFE,
+  normalizeGear, normalizeMarks, SHIELD_KINDS, SHIELD_MATS, ARMOUR_METALS, ARMOUR_ORDER, LAMELLAR_LOOK, TOOLS, HEADGEAR, FACEGEAR, HAND_WEAPONS, SPOT_GEO, limbEffects, kitObject, DEFAULT_FACE, KIT_GARMENTS, OWN_KNIFE,
 } from '../ai/agentKit.js';
 import { attachPoints } from '../rig/attachPoints.js';
 import { wornParts, wornFarLevel, onWornReady } from './wornObjects.js';
@@ -140,31 +140,50 @@ const quiltTexture = () =>
     g.stroke();
   }, { srgb: false, repeat: [5, 4] });
 /**
- * Lamellar: small plates in rows, laced (the plates' edges dark, the lacing in a colour). plate: the plates' own tones [left
- * edge, middle, right edge, base] (a blackened lacquer's: its material white, so the lacing keeps its colour; WP-DESIGNTHUMBS4: the lacing was
- * multiplied by the blackened metal's near black, the whole cuirass one black slab on the samurai's chest), else greys for the
- * metal's colour to tint.
+ * Lamellar: small plates in rows, laced (kit.json lamellarLook; WP-PICFIX). plate: the plates' own tones [left edge, middle,
+ * right edge, ground]: a lacquered lamellar's its lacquer's (lamellarTones; the material white, so the lacing keeps its
+ * colour), else greys for the metal's colour to tint. The lacing a braid across the foot of each row and cords run down each
+ * plate (kebiki odoshi). WP-DESIGNTHUMBS4 painted the lacquer's tones in, its material white; still the samurai's chest came
+ * out one dark slab in his picture: the blackened tones near black (#1e1a1b to #5a4f51) and the lacing one thin dark red line
+ * a row, his outfit's own lacquer and trim (red, gold: the crowd figure's far off) not used. Now the plates his lacquer, the
+ * lacing his trim, the braid and the cords wide enough to read.
  */
-const LAMELLAR_GREY = ['#8a8a8a', '#e8e8e8', '#7a7a7a', '#c8c8c8'];
-const LAMELLAR_LACQUER = ['#1e1a1b', '#5a4f51', '#1a1617', '#2a2526'];
-const lamellarTexture = (lace, plate = LAMELLAR_GREY) =>
-  paintedTexture(`lamellar:${lace}:${plate.join()}`, 128, 128, (g, w, h) => {
-    g.fillStyle = plate[3];
-    g.fillRect(0, 0, w, h);
-    const pw = w / 8, ph = h / 3;
-    for (let r = 0; r < 3; r++)
-      for (let c = 0; c < 8; c++) {
-        const x = c * pw + (r % 2 ? pw / 2 : 0), y = r * ph;
-        const grd = g.createLinearGradient(x, 0, x + pw, 0);
-        grd.addColorStop(0, plate[0]);
-        grd.addColorStop(0.5, plate[1]);
-        grd.addColorStop(1, plate[2]);
-        g.fillStyle = grd;
-        g.fillRect(x + 1, y + 1, pw - 2, ph - 4);
+export function lamellarTones(hex, L = LAMELLAR_LOOK) {
+  const c = [1, 3, 5].map((k) => parseInt(String(hex).slice(k, k + 2), 16) / 255);
+  const h = (v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0');
+  return (L.tones ?? [[0.6, 0], [1.1, 0.14], [0.55, 0], [0.85, 0.02]]).map(([k, add]) => '#' + c.map((v) => h(v * k + add)).join(''));
+}
+/** The lamellar's painting (pure on the canvas it is given): its plates in rows, the lacing's braid and cords over them. */
+export function paintLamellar(g, w, h, lace, plate, L = LAMELLAR_LOOK) {
+  g.fillStyle = plate[3];
+  g.fillRect(0, 0, w, h);
+  const pw = w / 8, ph = h / 3;
+  const band = Math.max(3, Math.round(ph * (L.band ?? 0.1)));
+  const cords = L.cords ?? 0, cw = Math.max(1, Math.round(pw * (L.cordWidth ?? 0.12)));
+  for (let r = 0; r < 3; r++)
+    for (let c = 0; c < 8; c++) {
+      const x = c * pw + (r % 2 ? pw / 2 : 0), y = r * ph;
+      const grd = g.createLinearGradient(x, 0, x + pw, 0);
+      grd.addColorStop(0, plate[0]);
+      grd.addColorStop(0.5, plate[1]);
+      grd.addColorStop(1, plate[2]);
+      g.fillStyle = grd;
+      g.fillRect(x + 1, y + 1, pw - 2, ph - band - 1);
+    }
+  g.fillStyle = lace;
+  for (let r = 0; r < 3; r++) {
+    // (the braid across the row's foot)
+    g.fillRect(0, r * ph + ph - band, w, band - 1);
+    // (the cords down each plate, from the braid above: a plate's offset row by row, wrapped)
+    for (let c = 0; c < 8; c++)
+      for (let k = 0; k < cords; k++) {
+        const x = (c * pw + (r % 2 ? pw / 2 : 0) + (pw * (k + 1)) / (cords + 1) - cw / 2) % w;
+        g.fillRect(x, r * ph, cw, ph - band);
       }
-    g.fillStyle = lace;
-    for (let r = 0; r < 3; r++) g.fillRect(0, r * ph + ph - 4, w, 3);
-  }, { repeat: [8, 3] });
+  }
+}
+const lamellarTexture = (lace, plate, L = LAMELLAR_LOOK) =>
+  paintedTexture(`lamellar:${lace}:${plate.join()}:${L.band}:${L.cords}:${L.cordWidth}`, 128, 128, (g, w, h) => paintLamellar(g, w, h, lace, plate, L), { repeat: [8, 3] });
 
 /**
  * A shield's painted face (256²): its field and charge by the design (ai/agentKit.js DESIGNS) in its two colours, the
@@ -817,10 +836,13 @@ function armourDress(layer, G, metal, metalCol) {
     return (p, part) => (isMetal(part) ? mm : null);
   }
   if (layer === 'lamellar') {
-    // (blackened: the lacquer's tones painted in its plates and the lacing red on them, the material white; else grey plates tinted by the metal)
-    const black = G.metal === 'blackened';
-    const tx = onFileUv(lamellarTexture('#7a1414', black ? LAMELLAR_LACQUER : LAMELLAR_GREY));
-    const lm = matUnique(black ? 'paint' : 'steel', { color: black ? (tx ? '#ffffff' : '#2a2526') : metalCol, rough: 0.35, ...(tx ? { map: tx } : {}) });
+    // (lacquered (his gear's lacquer, the samurai's his outfit's; or blackened: the look's lacquer): its tones painted in the
+    // plates and the lacing on them, the material white; else grey plates tinted by the metal. The lacing his gear's, else the
+    // look's: kit.json lamellarLook, WP-PICFIX)
+    const L = LAMELLAR_LOOK;
+    const lacquer = G.lacquer ?? (G.metal === 'blackened' ? L.lacquer ?? '#2a2526' : null);
+    const tx = onFileUv(lamellarTexture(G.lacing ?? L.lacing ?? '#7a1414', lacquer ? lamellarTones(lacquer, L) : L.greys ?? ['#8a8a8a', '#e8e8e8', '#7a7a7a', '#c8c8c8'], L));
+    const lm = matUnique(lacquer ? 'paint' : 'steel', { color: lacquer ? (tx ? '#ffffff' : lacquer) : metalCol, rough: lacquer ? L.lacquerRough ?? 0.25 : L.rough ?? 0.35, ...(tx ? { map: tx } : {}) });
     return (p, part) => (isMetal(part) ? lm : null);
   }
   return (p, part) => (isMetal(part) ? metal : null);

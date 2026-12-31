@@ -6352,7 +6352,7 @@
   {
    "id": "props/military/tent-command",
    "name": "Command tent (6 × 5 m)",
-   "rev": 2,
+   "rev": 3,
    "savedAt": "2026-12-23T07:44:50.350Z",
    "files": [
     "object.glb"
@@ -6447,7 +6447,7 @@
   {
    "id": "props/military/tent-crew",
    "name": "Crew tent (5 × 3.6 m)",
-   "rev": 2,
+   "rev": 3,
    "savedAt": "2026-12-23T07:44:50.564Z",
    "files": [
     "object.glb"
@@ -6706,7 +6706,7 @@
   {
    "id": "props/military/launch-pad",
    "name": "Drone launch pad",
-   "rev": 2,
+   "rev": 3,
    "savedAt": "2026-12-23T08:04:45.651Z",
    "files": [
     "object.glb"
@@ -6716,7 +6716,7 @@
   {
    "id": "props/military/ops-desk",
    "name": "Drone operations desk",
-   "rev": 2,
+   "rev": 3,
    "savedAt": "2026-12-23T08:04:45.415Z",
    "files": [
     "object.glb"
@@ -7114,7 +7114,7 @@
   {
    "id": "props/military/lamp-pole",
    "name": "Floodlight pole",
-   "rev": 2,
+   "rev": 3,
    "savedAt": "2026-12-23T08:04:46.489Z",
    "files": [
     "object.glb"
@@ -7887,7 +7887,7 @@
   {
    "id": "props/military/hesco-bastion",
    "name": "HESCO bastion (one cell)",
-   "rev": 2,
+   "rev": 3,
    "savedAt": "2026-12-23T07:44:49.622Z",
    "files": [
     "object.glb"
@@ -8029,7 +8029,7 @@
   {
    "id": "props/military/jammer-case",
    "name": "Jammer case",
-   "rev": 2,
+   "rev": 3,
    "savedAt": "2026-12-23T08:04:45.864Z",
    "files": [
     "object.glb"
@@ -8914,7 +8914,7 @@
   {
    "id": "kit/outfits/legionary",
    "name": "Outfit: legionary (braccae, tunic, caligae; helmet and the lorica)",
-   "rev": 0,
+   "rev": 1,
    "savedAt": "1970-01-01T00:00:00.000Z",
    "files": [],
    "thumb": "thumb.webp"
@@ -8986,7 +8986,7 @@
   {
    "id": "kit/outfits/samurai",
    "name": "Outfit: samurai (hakama, kosode, tabi; lamellar armour)",
-   "rev": 0,
+   "rev": 1,
    "savedAt": "1970-01-01T00:00:00.000Z",
    "files": [],
    "thumb": "thumb.webp"
@@ -9320,7 +9320,7 @@
   {
    "id": "props/military/power-panel",
    "name": "Power panel",
-   "rev": 2,
+   "rev": 3,
    "savedAt": "2026-12-23T08:04:46.140Z",
    "files": [
     "object.glb"
@@ -9403,7 +9403,7 @@
   {
    "id": "props/military/mast-foot",
    "name": "Radio mast foot",
-   "rev": 2,
+   "rev": 3,
    "savedAt": "2026-12-23T08:04:46.306Z",
    "files": [
     "object.glb"
@@ -9790,7 +9790,7 @@
   {
    "id": "props/military/sandbag-wall",
    "name": "Sandbags (a block of three courses)",
-   "rev": 2,
+   "rev": 3,
    "savedAt": "2026-12-23T08:04:46.629Z",
    "files": [
     "object.glb"
@@ -10477,7 +10477,7 @@
   {
    "id": "props/military/drone-camp",
    "name": "Drone camp (its pieces laid out: the HESCO ring with its gate, the tents, desk, pads, mast, jammers, panel, floodlights, sandbags)",
-   "rev": 1,
+   "rev": 2,
    "savedAt": "1970-01-01T00:00:00.000Z",
    "files": [],
    "thumb": "thumb.webp"
@@ -11168,7 +11168,7 @@
   {
    "id": "anatomy/tongues/chameleon",
    "name": "Tongue: chameleon (a sticky club; shot out and pulled back)",
-   "rev": 0,
+   "rev": 1,
    "savedAt": "1970-01-01T00:00:00.000Z",
    "files": [],
    "thumb": "thumb.webp"
@@ -11176,7 +11176,7 @@
   {
    "id": "anatomy/tongues/dog",
    "name": "Tongue: dog (long, flat; pants and licks)",
-   "rev": 0,
+   "rev": 1,
    "savedAt": "1970-01-01T00:00:00.000Z",
    "files": [],
    "thumb": "thumb.webp"
@@ -11184,7 +11184,7 @@
   {
    "id": "anatomy/tongues/dragon",
    "name": "Tongue: dragon (long, forked; flicks to taste the air)",
-   "rev": 0,
+   "rev": 1,
    "savedAt": "1970-01-01T00:00:00.000Z",
    "files": [],
    "thumb": "thumb.webp"
@@ -11192,7 +11192,7 @@
   {
    "id": "anatomy/tongues/frog",
    "name": "Tongue: frog (short, sticky; shot)",
-   "rev": 0,
+   "rev": 1,
    "savedAt": "1970-01-01T00:00:00.000Z",
    "files": [],
    "thumb": "thumb.webp"
@@ -11200,7 +11200,7 @@
   {
    "id": "anatomy/tongues/human",
    "name": "Tongue: human",
-   "rev": 0,
+   "rev": 1,
    "savedAt": "1970-01-01T00:00:00.000Z",
    "files": [],
    "thumb": "thumb.webp"
@@ -11208,7 +11208,7 @@
   {
    "id": "anatomy/tongues/lizard",
    "name": "Tongue: lizard (short, forked; flicks)",
-   "rev": 0,
+   "rev": 1,
    "savedAt": "1970-01-01T00:00:00.000Z",
    "files": [],
    "thumb": "thumb.webp"
@@ -11216,7 +11216,7 @@
   {
    "id": "anatomy/tongues/snake",
    "name": "Tongue: snake (long, thin, forked; flicks)",
-   "rev": 0,
+   "rev": 1,
    "savedAt": "1970-01-01T00:00:00.000Z",
    "files": [],
    "thumb": "thumb.webp"
