@@ -15,7 +15,7 @@
  */
 import { LINE_KINDS } from '../sim/lines.js';
 import { CABLE_KINDS, CABLE_PROFILES, CABLE_MATERIALS, CABLE_DEFAULT_COLOUR, normalizeCableNode, normalizeCableParams, normalizeCableHook, normalizeCablePath, toCableLocal } from '../files/cableData.js';
-import { resolveCableNode } from '../objects/cableSources.js';
+import { resolveCableNode, cableFollowOf } from '../objects/cableSources.js';
 import { hangLayout, segmentPins } from '../objects/cableShapes.js';
 
 export { CABLE_KINDS, CABLE_PROFILES, CABLE_MATERIALS, normalizeCableNode, normalizeCableParams, normalizeCableHook, normalizeCablePath } from '../files/cableData.js';
@@ -170,7 +170,10 @@ export function cableObject(points, h = 0.25, opts = {}) {
 /**
  * Compile a cable scene object into line descriptors for sim/lines.js (one per strand).
  * Each: { id, strand, kind (LINE_KINDS object), points (local), length (path + slack), seg, voxels,
- * pins: [{ s, at, kind, strength, voxel }], loads?: [{ s, kg }], hooks?: [{ s, type, … }], name }.
+ * pins: [{ s, at, kind, strength, voxel, follow? }], loads?: [{ s, kg }], hooks?: [{ s, type, … }], name }.
+ * A pin on an object (an attach node, an object hook, an edges or surface node on one) carries `follow`: the object
+ * and, for a part of it, the part's name (objects/cableSources.js cableFollowOf), so it follows it in Play
+ * (sim/pinFollow.js; WP-CABLES4). A segment between two nodes on the same object follows it too.
  * Path nodes without a hook are anchored; anchor/object hooks pin (with strength, voxel, optional
  * `at`); load hooks add mass and do not pin; free hooks leave the point unpinned.
  */
@@ -210,10 +213,12 @@ export function compileCableLines(node, params, opts = {}) {
     const pins = [];
     const loads = [];
     const hooks = [];
+    const follows = nodes.map((n) => cableFollowOf(n, opts.scene ?? null));
     for (let i = 0; i < nodes.length; i++) {
       const hk = nodes[i].hook;
+      const fw = follows[i] ? { follow: follows[i] } : {};
       if (!hk) {
-        pins.push({ s: s[i], at: pts[i], kind: 'anchor', strength: 0, voxel: false });
+        pins.push({ s: s[i], at: pts[i], kind: 'anchor', strength: 0, voxel: false, ...fw });
         continue;
       }
       if (hk.type === 'load') {
@@ -223,14 +228,20 @@ export function compileCableLines(node, params, opts = {}) {
       } else if (hk.type === 'free') {
         // (no pin, no load)
       } else {
-        const pin = { s: s[i], at: hk.at ?? pts[i], kind: hk.type === 'object' ? 'hook' : 'anchor', strength: hk.strength ?? 0, voxel: !!hk.voxel };
+        const pin = { s: s[i], at: hk.at ?? pts[i], kind: hk.type === 'object' ? 'hook' : 'anchor', strength: hk.strength ?? 0, voxel: !!hk.voxel, ...fw };
         pins.push(pin);
         hooks.push({ s: s[i], type: hk.type, ...(hk.object !== undefined ? { object: hk.object } : {}), ...(hk.strength ? { strength: hk.strength } : {}), ...(hk.voxel ? { voxel: true } : {}) });
       }
     }
     // (FEAT-404: a stretch held along the object it lies on: pinned every so often between its two nodes)
     if (!S.hang)
-      for (let i = 0; i + 1 < nodes.length; i++) if (nodes[i].segment) for (const q of segmentPins(pts, s[i], s[i + 1])) pins.push({ s: q.s, at: q.at, kind: 'segment', strength: 0, voxel: false });
+      for (let i = 0; i + 1 < nodes.length; i++) {
+        if (!nodes[i].segment) continue;
+        // (both its ends on the same object: the stretch follows that object, WP-CABLES4)
+        const a = follows[i], b = follows[i + 1];
+        const fw = a && b && String(a.object) === String(b.object) ? { follow: { object: a.object, ...(a.name ? { name: a.name } : {}) } } : {};
+        for (const q of segmentPins(pts, s[i], s[i + 1])) pins.push({ s: q.s, at: q.at, kind: 'segment', strength: 0, voxel: false, ...fw });
+      }
     const slack = S.hang ? 0 : Math.max(0, +P.slack || 0);
     const baseName = P.name || 'Cable';
     const name = S.name || (strands.length > 1 && k > 0 ? `${baseName} ${k + 1}` : baseName);

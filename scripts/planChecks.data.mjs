@@ -3996,6 +3996,13 @@ export const CHECKS = {
         'Move the crate: the end follows. **Let go of its object**: it stays where it is, a plain point.',
         'Lay a cable with three nodes over an object, tick **Held along to the next node** on node 1: in Play that stretch stays straight along it while the rest sags.'],
       answer: 'Does attaching by a click feel right? Is the segment (held along) useful as it is?', state: 'waiting' },
+    { wp: 'WP-CABLES4', title: 'A cable tied to a part of an object (a ship\'s mast, a yard, a door) that follows it in Play', link: '/?mode=edit',
+      steps: ['Edit world: place the library frigate (📦 Objects › Ships › frigate › + Place) and a crate beside her. Turn on **🔌 Cable**: in Properties *Attach: to the part clicked* is ticked.',
+        'Move the pointer over her: the hint names the part under it (a mast, a yard, the hull). Click a mast, then the crate, Enter: the cable is selected; its Links line reads `<her name> › <the mast\'s part>` ↔ the crate; node 1\'s row in Hooks says *on its part …*.',
+        'File › Save, reload the page and open the scene again: the Links line still names the same part.',
+        'Move her with the gizmo: the cable\'s end goes with her. Play: the cable hangs from the mast; where she floats and rolls (a scene with sea) the end stays on the mast and the cable swings after it.',
+        'A car in the scene: tie a cable from it to a post, Play and drive it off: the end goes with the car (it no longer stays where it was).'],
+      answer: 'Does the hint pick the part you meant? Does the cable stay on the moving part in Play? Which objects did you want to tie to whose parts were not found?', state: 'waiting' },
   ],
   'FEAT-407': [
     { wp: 'WP-CABLES3', title: 'Hooks anywhere on a cable, by clicking it; taken off by clicking them', link: '/?mode=edit',

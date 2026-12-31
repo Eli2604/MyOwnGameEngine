@@ -13,9 +13,9 @@
 import { CABLE_KINDS, CABLE_PROFILES, CABLE_MATERIALS } from '../models/cable.js';
 import { addCableHook, removeCableHook, addStrandToCable, removeStrandFromCable, removePathNodeFromCable, splitCableNode, editCablesNodes, cableWorldPoints, cableLocalToWorld, parseBlenderCables, createCableNode, detachCablePoint, setCableSegment, setCableHang } from './cableCommands.js';
 import { SHAPE_RULES } from '../objects/cableShapes.js';
-import { sceneObjectList, resolveCableSources, cableNodeKind, findSceneObject } from '../objects/cableSources.js';
+import { sceneObjectList, resolveCableSources, cableNodeKind, findSceneObject, cablePartOf } from '../objects/cableSources.js';
 
-/** The names of the objects a cable's nodes are attached or hooked to, in path order, each once. */
+/** The names of the objects a cable's nodes are attached or hooked to, in path order, each once (a part of one: `object › part`, WP-CABLES4). */
 export function cableLinks(scene, ob) {
   const out = [];
   for (const s of ob?.cable?.strands ?? [])
@@ -23,7 +23,9 @@ export function cableLinks(scene, ob) {
       const ref = n.attach?.object ?? n.source?.object ?? (n.hook?.type === 'object' ? n.hook.object : undefined);
       if (ref == null) continue;
       const t = findSceneObject(scene, ref);
-      const name = t ? t.params?.name || t.name || t.type : String(ref);
+      const base = t ? t.params?.name || t.name || t.type : String(ref);
+      const part = cablePartOf(n);
+      const name = part ? `${base} › ${part}` : base;
       if (!out.includes(name)) out.push(name);
     }
   return out;
@@ -215,7 +217,7 @@ export function cableFolder(ed, gui, ob, change) {
           }
         },
       };
-      const row = fh.addFolder(`Strand ${k + 1} · node ${i + 1} (${kind})`);
+      const row = fh.addFolder(`Strand ${k + 1} · node ${i + 1} (${kind}${cablePartOf(node) ? ` on its part ${cablePartOf(node)}` : ''})`);
       row.add(holder, 'type', ['none', 'anchor', 'load', 'object', 'free']).name('Hook').onFinishChange(change);
       if (node.hook?.type === 'load') row.add(holder, 'load', 0, 100000, 1).name('Load (kg)').onFinishChange(change);
       const act = {

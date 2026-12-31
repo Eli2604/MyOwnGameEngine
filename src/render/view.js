@@ -59,6 +59,7 @@ import { PassThroughRenderer } from './passThrough.js';
 import { TyreRenderer } from './tyres.js';
 import { timeRateAt } from '../sim/timeZones.js';
 import { PropsRenderer } from './props.js';
+import { installPartFrames } from './cableFollow.js';
 import { WebRenderer } from './webs.js';
 import { ClimbRockRenderer } from './climbRock.js';
 import { LitterRenderer } from './litter.js';
@@ -691,6 +692,8 @@ export class View {
         this.props.sunLight = this.sun; // stained glass: where its light falls, and how bright
         this.props.sunDir = new THREE.Vector3(...this.lightDir(this.weatherNow)).normalize();
         this.props.setWorld(w);
+        // (a cable's pins on an object or a part of it follow it as drawn in Play: render/cableFollow.js, WP-CABLES4)
+        installPartFrames(w, this.props.group, this.root);
       },
     });
     plain('webs', 'litter', 'rainPuddles', 'undersea', 'cenoteR', 'windowsR', 'glassLight', 'fogBanks', 'lampsR', 'sceneLights', 'surveilR', 'commandWallR', 'laserR', 'soldierFx', 'catapultR', 'flowersR', 'treeDetailR');

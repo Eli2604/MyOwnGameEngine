@@ -218,5 +218,6 @@ test('the groups’ sizes (tools/list JSON, chars/4): every group trimmed (GG, G
   // (+ WP-CABLES3, the cables group: addCurve, editCurve, addCableFromCurve, addCableFromEdges, addHangingCable, attachCable, setCableHook: about 2100, → 58282; a new group raises it)
   // (+ WP-MEASURE, FEAT-514: designBody's measurements and measure: 58, 58694 → 58752)
   // (+ WP-MOUSTACHE, FEAT-513: setAgentLooks' moustache styles, with WP-MEASURE: 58758 → kept a little over it)
+  // (+ WP-CABLES4, FEAT-404: attachCable's part, its description trimmed: 58760 → 58769)
   assert.ok(mcpToolTokens(TOOLS) < 58770,`all ${mcpToolTokens(TOOLS)}`);
 });

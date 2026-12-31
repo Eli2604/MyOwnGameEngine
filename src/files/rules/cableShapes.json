@@ -1,7 +1,7 @@
 {
  "format": "fireSim.cableShapes",
  "version": 1,
- "note": "The cable tools' shared core (WP-CABLES3, FEAT-395, 397, 398, 403, 404, 407; objects/curveMath.js, objects/cableShapes.js), the same in the Scene editor's 🔌 Cable tool and the Objects editor's 🔌 Lines tool. curve: a curve object's default control points (its own frame, m), the polyline steps a bezier span or a NURBS curve is drawn with (per control point), its default degree, a patrol path's or a vehicle's lap's height above its object (m) when read as a curve, the snap (m) within which a click on a curve takes its end or a control point (else the point at that distance along it), and the nodes laid between two picked points of one curve (alongSamples per metre of curve, at least alongMin, at most alongMax) so the cable follows it; marker: the edit view's curve line and handles (size m, colours). edges: a mesh's edges a cable can lie along (featureAngle degrees: two faces bent more than this make an edge; 0: every edge, as a terrain's grid), the vertices welded within weld m, only triangles within radius m of the click read (at most maxTris), a chain followed while it turns less than maxTurn degrees at a vertex and up to maxChain edges. hang: a hanging cable's extra length as a share of its span (slack), its laid points per span (points), one end free: the drop (m) when none is given, a coil at its foot (coilRadius m, coilRise m a turn). segment: a stretch fixed along an object held by a pin every pinEvery m. hooks: a click within pickPx pixels of the cable adds a hook there, within nodePx of a hook removes it; a new load hook's kg. many: the cables listed in the Many cables folder at most (list).",
+ "note": "The cable tools' shared core (WP-CABLES3, FEAT-395, 397, 398, 403, 404, 407; objects/curveMath.js, objects/cableShapes.js), the same in the Scene editor's 🔌 Cable tool and the Objects editor's 🔌 Lines tool. curve: a curve object's default control points (its own frame, m), the polyline steps a bezier span or a NURBS curve is drawn with (per control point), its default degree, a patrol path's or a vehicle's lap's height above its object (m) when read as a curve, the snap (m) within which a click on a curve takes its end or a control point (else the point at that distance along it), and the nodes laid between two picked points of one curve (alongSamples per metre of curve, at least alongMin, at most alongMax) so the cable follows it; marker: the edit view's curve line and handles (size m, colours). edges: a mesh's edges a cable can lie along (featureAngle degrees: two faces bent more than this make an edge; 0: every edge, as a terrain's grid), the vertices welded within weld m, only triangles within radius m of the click read (at most maxTris), a chain followed while it turns less than maxTurn degrees at a vertex and up to maxChain edges. hang: a hanging cable's extra length as a share of its span (slack), its laid points per span (points), one end free: the drop (m) when none is given, a coil at its foot (coilRadius m, coilRise m a turn). segment: a stretch fixed along an object held by a pin every pinEvery m. hooks: a click within pickPx pixels of the cable adds a hook there, within nodePx of a hook removes it; a new load hook's kg. many: the cables listed in the Many cables folder at most (list). follow (WP-CABLES4, FEAT-404 stage 2): in Play a pin on an object or a part of it follows it (sim/pinFollow.js): an object not found yet (its cable built before it) is looked for again every retryEvery line steps; a moving body of the simulation (a car, a boat afloat) is found in the world lists movers.lists by its field movers.fields when nothing draws the object; a pin moved less than still m is left where it is (the line sleeps on).",
  "curve": {
   "default": [
    [
@@ -72,5 +72,19 @@
  },
  "many": {
   "list": 60
+ },
+ "follow": {
+  "retryEvery": 60,
+  "still": 0.0005,
+  "movers": {
+   "lists": [
+    "cars",
+    "floats"
+   ],
+   "fields": [
+    "body",
+    "mb"
+   ]
+  }
  }
 }

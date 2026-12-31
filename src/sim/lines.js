@@ -1,5 +1,6 @@
 import { groundY, THROUGH } from './ground.js';
 import { airAt } from './airAt.js';
+import { followPins } from './pinFollow.js';
 import { tiersOf } from '../render/quality.js';
 
 /**
@@ -1951,6 +1952,8 @@ export function stepLines(sim, dt) {
   const ST = SOFT_TIERS[w.lineTier] ?? SOFT_TIERS.high;
   const ss = { softs: 0, softSim: 0, softWobble: 0, softStill: 0, softPoints: 0, softMs: 0 };
   w._lineTick = (w._lineTick ?? 0) + 1;
+  // (pins on an object or a part of it put where it is now: a cable tied to a mast, a door, a car; sim/pinFollow.js, WP-CABLES4)
+  for (const N of nets) if (N.follows) followPins(w, N);
   for (const { N, d } of order) {
     let held = false;
     for (const P of N.pins.values()) if (!P.fixed && P.kind !== 'peg') { held = true; break; }
