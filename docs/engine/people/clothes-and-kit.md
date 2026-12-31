@@ -967,6 +967,41 @@ test/kitFix.test.js, test/kitFix2.test.js, test/outfitFiles.test.js updated for 
 (human.html?outfit=pirate, front and `&yaw=180`, near and far). Limits:
 [known limitations](../known-limitations.md#people).
 
+### The bandana fitted down, his hair and his hoop (WP-PIRATEKIT2)
+
+The lead's shots of WP-PIRATEKIT (round 443: `human.html?quality=high&head=ict&dist=1.2&outfit=pirate`, front and
+`&yaw=180`): the bandana only a red rim at his hairline and above his ears with his crown bare, from behind no bandana, no
+knot and his hair, no baldric on his back, no gold hoop from either side, the shirt's collar edge jagged at the back of his
+neck. What was found and done:
+
+- **The hoop under a hidden parent.** The head's frame (operator/rig.js `headFrame`, where the head jewellery, a dive mask
+  and a head camera are put) was itself the boom mic's part (`parts.mic`), hidden whenever he has no radio: every piece on
+  it went with it, the pirate's hoop (and every earring of a man without a radio) among them. The mic and its foam are a
+  group of their own in the frame now (render/bareFigure.js and render/frigateCrew.js find their meshes inside it).
+- **His hair from behind.** operator/kitGear.js `clothHair` left his scalp's shells drawn (only the cards, the clump and the
+  close rung's strands went): where the strands were not on, the shells stood through the snug cloth. His face's shells (on
+  the ICT head his scalp's: its beard and brows are grown by the head itself) are hidden too, his beard's own kept. And
+  operator/clothFigure.js `hidesHair` goes by the mode the bandana is drawn in (baked or live), not by which of its two
+  meshes shows that frame: a refit (his ICT head in, a new build) drops the live mesh and the plain one stayed hidden till
+  the next step, so his hair came back for a frame.
+- **Fitted down onto his head.** sim/clothDrape.js `hugHead` (in `fitDrapes`, after the push out of him; garments.json
+  `headCloth.hug`): each vertex of the bandana's crown panels that does not hang live brought in to its own offset and
+  `gap` off the skin of the head he is drawn with (his ICT head, `bodyWithNeck`'s head kind), by at most `most`; the knot
+  moved whole so its top stands its `lift` over the cloth, its tails then kept out of him. It had been draped on the
+  drape's ellipsoid and only pushed out: on the bench's man (the page's one figure, his ICT head the larger default) its
+  crown stood up to 3.4 cm off and its knot 4 cm behind his head; now its crown is 3-6 mm off his skin.
+
+In node the drape and the fit covered his crown and the back of his head before as after (every crown vertex of his ICT
+head behind the hairline under it, none of it in him), and the baldric lay over the waistcoat, the shirt and the sash on
+his chest and back, bind and posed: the bare crown and the back without the bandana or the baldric are not reproduced
+there. If the shots still show them: `faceLab.fig.cloth.mode` and `faceLab.fig.cloth.stats()` at that moment (`painted`:
+his clothes by patterns not on him; the jagged collar would then be the painted body's).
+
+Tests: test/pirateKit.test.js (human.html's bench man: his crown covered, 90 % of it within 8 mm and none past 15 mm, the
+knot within 2 cm of the back of his head; drawn, his scalp's hair hidden; the baldric's faces over his chest and back with
+nothing of what is under it over them, bind and posed; the hoop in his drawn jewellery at the close rung, every parent of
+it shown, the mic its own group). Not yet seen in a browser.
+
 ### The collar and the kerchief fitted to any neck (WP-NECKFIT)
 
 WP-PERSONFIX (FEAT-291) found the faces page's collar and kerchief passing or failing by one vertex as the neck's lengths

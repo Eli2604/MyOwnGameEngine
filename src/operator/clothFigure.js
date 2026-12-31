@@ -948,8 +948,12 @@ export class ClothRig {
    * headCloth.hidesHair): operator/rig.js leaves his scalp's hair out while it is (operator/kitGear.js clothHair).
    */
   get hidesHair() {
-    if (!this.on) return false;
-    return this.items.some((it) => HIDES_HAIR.has(it.g.t) && (it.mesh.visible || !!it.liveMesh?.visible));
+    if (!this.on || !this.bare) return false;
+    // (by the mode it is drawn in, not by which of its two meshes shows this frame: a refit (his ICT head in, a new
+    // build) drops the live mesh and the plain one is still hidden till the next step, and the hair came back for that
+    // frame (its level of detail looked at afresh); WP-PIRATEKIT2. Far off ('far', 'painted') it is not drawn: his hair)
+    const drawn = this.mode === 'baked' || this.mode === 'live';
+    return this.items.some((it) => HIDES_HAIR.has(it.g.t) && (drawn || it.mesh.visible || !!it.liveMesh?.visible));
   }
   /** The live cloth nearest a world ray (o, d: [x, y, z], d unit) → a handle { it, v, t } or null. */
   grab(o, d, r = 0.06) {

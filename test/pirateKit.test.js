@@ -232,3 +232,145 @@ test("on the faces page's pirate: the bandana fitted to his ICT head (none of it
   await settle(f, 4);
   assert.equal(f.cloth.hidesHair, false, 'the bandana off: his hair drawn again');
 });
+
+// FEAT-361 (WP-PIRATEKIT2, round 443): the lead's shots of human.html?outfit=pirate (the bench's man: person false, his ICT
+// head the larger default one) front and from behind: the bandana only a rim at his hairline with his crown bare, no knot
+// and his hair from behind, no gold hoop. The man as the page makes him; what is drawn checked, not only the drape.
+
+/** Where a ray (o, d unit) meets triangle a b c: its t, or -1. */
+function rayTri(o, d, a, b, c) {
+  const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  const p = [d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0]];
+  const det = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2];
+  if (Math.abs(det) < 1e-12) return -1;
+  const t0 = [o[0] - a[0], o[1] - a[1], o[2] - a[2]];
+  const u = (t0[0] * p[0] + t0[1] * p[1] + t0[2] * p[2]) / det;
+  if (u < 0 || u > 1) return -1;
+  const q = [t0[1] * e1[2] - t0[2] * e1[1], t0[2] * e1[0] - t0[0] * e1[2], t0[0] * e1[1] - t0[1] * e1[0]];
+  const v = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) / det;
+  if (v < 0 || u + v > 1) return -1;
+  return (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det;
+}
+const vtx = (P, j) => [P[j * 3], P[j * 3 + 1], P[j * 3 + 2]];
+/** The faces of a drape (its own positions P) whose way out (their winding: finish turns each panel's out) meets one of others' faces within reach. */
+function facesUnder(D, P, others, keep = () => true, reach = 0.03) {
+  let n = 0, under = 0;
+  const I = D.idx;
+  for (let t = 0; t < I.length; t += 3) {
+    const a = vtx(P, I[t]), b = vtx(P, I[t + 1]), c = vtx(P, I[t + 2]);
+    const o = [0, 1, 2].map((q) => (a[q] + b[q] + c[q]) / 3);
+    if (!keep(o)) continue;
+    const e1 = [0, 1, 2].map((q) => b[q] - a[q]), e2 = [0, 1, 2].map((q) => c[q] - a[q]);
+    let w = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+    const l = Math.hypot(w[0], w[1], w[2]);
+    if (!(l > 0)) continue;
+    w = w.map((x) => x / l);
+    n++;
+    let hit = false;
+    for (const [O, PO] of others) {
+      const J = O.idx;
+      for (let u = 0; u < J.length && !hit; u += 3) {
+        const r = rayTri(o, w, vtx(PO, J[u]), vtx(PO, J[u + 1]), vtx(PO, J[u + 2]));
+        if (r > 0.0002 && r < reach) hit = true;
+      }
+      if (hit) break;
+    }
+    if (hit) under++;
+  }
+  return { n, under };
+}
+
+test("human.html's pirate (the bench's man): the bandana covers his ICT head's crown snugly, its knot at the back of his head; the baldric over the waistcoat; the gold hoop drawn; his scalp's hair hidden", async () => {
+  const f = new OperatorFigure(S, { zones: false, loadout: 'unarmed' });
+  f.autoDetail = false;
+  stripKit(f, S);
+  f.setOutfit(dressFor('pirate', 7));
+  // (as human.html makes its one figure: the bench's man, not a person by his seed)
+  f.setLooks({ person: false, skin: 'light', hair: 'short', hairColour: '#3b2a1a', seed: 7 });
+  f.weapon = 'none';
+  f.play('idle', { fade: 0, restart: true });
+  await settle(f, 6);
+  await f.setHeadModel('ict');
+  await settle(f, 6);
+  f.cloth.force = 1;
+  await settle(f, 10);
+  const it = f.cloth.items.find((x) => x.g.t === 'bandana');
+  const D = it.mesh.geometry.userData.drape;
+  assert.ok(D?.fit?.hugged > 40, `fitted down onto his head (garments.json headCloth.hug): ${D?.fit?.hugged}`);
+  const R = (f.ictHead?.rest ?? f.ictNear).geometry, se = skinEndOf(ictHeadReady());
+  const HP = R.getAttribute('position').array, HN = R.getAttribute('normal');
+  const crowns = it.g.panels.map((p, i) => (p.n.startsWith('crown') ? i : -1)).filter((i) => i >= 0), ki = it.g.panels.findIndex((p) => p.n === 'knot');
+  // (1) his crown covered: every vertex of his ICT head's skin above the eyes' line by 7 cm and behind his hairline (head
+  // frame z under 3 cm) has the bandana's crown over it along its way out, within 3 cm
+  let top = 0, bare = 0;
+  const bareAt = [];
+  for (let k = 0; k < se; k++) {
+    const h = vtx(HP, k), L = local(h);
+    if (L[1] < 0.07 || L[2] >= 0.03) continue;
+    top++;
+    const d = [HN.getX(k), HN.getY(k), HN.getZ(k)];
+    let hit = false;
+    for (let t = 0; t < D.idx.length && !hit; t += 3) {
+      if (!crowns.includes(D.panel[D.idx[t]])) continue;
+      const r = rayTri(h, d, vtx(D.pos, D.idx[t]), vtx(D.pos, D.idx[t + 1]), vtx(D.pos, D.idx[t + 2]));
+      if (r > -0.002 && r < 0.03) hit = true;
+    }
+    if (!hit) (bare++, bareAt.length < 4 && bareAt.push(L.map((x) => x.toFixed(3)).join(',')));
+  }
+  assert.ok(top > 200, `his crown's vertices: ${top}`);
+  assert.equal(bare, 0, `his crown bare at ${bare} of ${top}: ${bareAt.join(' | ')}`);
+  // (2) snug, as a head scarf: its crown at its own offset off his skin (none in him; 90 % within 8 mm; none past 15 mm)
+  const sd = [];
+  for (let v = 0; v < D.n; v++) {
+    if (!crowns.includes(D.panel[v])) continue;
+    const p = vtx(D.pos, v);
+    let best = Infinity, bj = -1;
+    for (let k = 0; k < se; k++) {
+      const q = (HP[k * 3] - p[0]) ** 2 + (HP[k * 3 + 1] - p[1]) ** 2 + (HP[k * 3 + 2] - p[2]) ** 2;
+      if (q < best) (best = q), (bj = k);
+    }
+    sd.push((p[0] - HP[bj * 3]) * HN.getX(bj) + (p[1] - HP[bj * 3 + 1]) * HN.getY(bj) + (p[2] - HP[bj * 3 + 2]) * HN.getZ(bj));
+  }
+  sd.sort((a, b) => a - b);
+  assert.ok(sd[0] > 0.001, `none of it in his head: ${sd[0]}`);
+  assert.ok(sd[Math.floor(sd.length * 0.9)] < 0.008, `snug: 90 % within 8 mm (${sd[Math.floor(sd.length * 0.9)]})`);
+  assert.ok(sd[sd.length - 1] < 0.015, `nowhere tented: ${sd[sd.length - 1]}`);
+  // (3) the knot on the back of his head (its top within 2 cm of his skin, behind it), its tails hanging behind his neck
+  const K = [];
+  for (let v = 0; v < D.n; v++) if (D.panel[v] === ki && D.pin[v]) K.push(vtx(D.pos, v));
+  assert.ok(K.length >= 3, `the knot's top: ${K.length}`);
+  for (const p of K) {
+    let best = Infinity;
+    for (let k = 0; k < se; k++) best = Math.min(best, (HP[k * 3] - p[0]) ** 2 + (HP[k * 3 + 1] - p[1]) ** 2 + (HP[k * 3 + 2] - p[2]) ** 2);
+    assert.ok(Math.sqrt(best) < 0.02 && local(p)[2] < -0.07, `the knot on the back of his head: ${Math.sqrt(best).toFixed(3)} m off, ${local(p).map((x) => x.toFixed(3))}`);
+  }
+  // (4) drawn: near and bare, it shows (live or baked), and his scalp's hair (cards, clump, strands, his face's shells) does not
+  assert.ok(it.mesh.visible || it.liveMesh?.visible, 'the bandana drawn');
+  assert.equal(f.cloth.hidesHair, true);
+  const H = f.hair;
+  for (const m of [H.cards, H.clump, H.scalpStrands, ...(H.shells ?? []).filter((x) => x !== H.beardIct && !H.body)]) if (m) assert.equal(m.visible, false, `${m.userData?.hair ?? m.name} hidden under it`);
+  const fake = { hair: { shells: [{ visible: true }, { visible: true }], body: true, beardIct: null } };
+  fake.hair.beardIct = fake.hair.shells[1];
+  clothHair(fake);
+  assert.deepEqual(fake.hair.shells.map((m) => m.visible), [false, true], 'his face\'s shells hidden, his beard\'s kept');
+  // (5) the baldric over the waistcoat, the shirt and the sash where it crosses his chest and his back, posed as drawn:
+  // no face of it with theirs over it along its way out
+  const of2 = (t) => f.cloth.items.find((x) => x.g.t === t);
+  const B = of2('baldric'), U = ['waistcoat', 'shirt', 'sash'].map(of2);
+  assert.ok(B && B.mesh.visible, 'the baldric drawn');
+  const trunk = (o) => o[1] > 1.05 && o[1] < 1.42;
+  const bind = facesUnder(B.D, B.D.pos, U.map((x) => [x.D, x.D.pos]), trunk);
+  const posed = facesUnder(B.D, f.cloth.skinNow(B).slice(), U.map((x) => [x.D, f.cloth.skinNow(x).slice()]), (o) => o[1] > 1.0 && o[1] < 1.45);
+  assert.ok(bind.n > 60, `its faces over his chest and back: ${bind.n}`);
+  assert.equal(bind.under, 0, `the baldric under what he wears under it at ${bind.under} of ${bind.n} faces`);
+  assert.ok(posed.under <= Math.ceil(posed.n * 0.02), `posed, the baldric under at ${posed.under} of ${posed.n} faces`);
+  // (6) the gold hoop: in his drawn jewellery at the close rung, its piece at his left lobe and every parent of it shown (the
+  // head's frame had been hidden with the boom mic: no radio, no hoop)
+  assert.equal(f.jewelList()[0], 'ear-hoop-large@lobeL');
+  assert.ok(f.jewels?.visible, 'his jewellery drawn at the close rung');
+  const hoop = f.jewels.userData.parts.find((m) => m.userData.point === 'lobeL');
+  assert.ok(hoop, 'a piece at his left lobe');
+  for (let o = hoop; o; o = o.parent) assert.ok(o.visible, `${o.name || o.type} shown (the hoop under it)`);
+  assert.equal(f.parts.mic.visible, false, 'no boom mic without a radio');
+  assert.notEqual(f.parts.mic, f.headFrame, 'the mic a group of its own in the head\'s frame');
+});
