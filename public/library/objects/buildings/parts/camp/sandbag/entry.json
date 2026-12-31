@@ -1,0 +1,74 @@
+{
+ "id": "buildings/parts/camp/sandbag",
+ "name": "Sandbag",
+ "tags": [
+  "camp",
+  "military",
+  "sandbag"
+ ],
+ "source": "designed",
+ "created": 1798675200000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 2172
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [
+  {
+   "name": "sandbag",
+   "color": "#a28c66",
+   "material": "fabric",
+   "look": {
+    "name": "canvas",
+    "kind": "canvas",
+    "color": "#a28c66",
+    "draw": {
+     "color": "#a28c66",
+     "rough": 0.9,
+     "maps": false
+    }
+   }
+  }
+ ],
+ "kg": null,
+ "shape": null,
+ "category": "Buildings",
+ "rev": 1,
+ "savedAt": "2026-12-31T12:08:35.886Z",
+ "physics": {
+  "environment": "land",
+  "gravity": 0,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [],
+ "pieces": [
+  {
+   "id": "piece-sandbag",
+   "name": "sandbag",
+   "regions": [
+    0
+   ],
+   "material": "fabric",
+   "tags": []
+  }
+ ]
+}

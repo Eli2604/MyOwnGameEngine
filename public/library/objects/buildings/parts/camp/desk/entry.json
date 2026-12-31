@@ -1,0 +1,189 @@
+{
+ "id": "buildings/parts/camp/desk",
+ "name": "Drone operations desk",
+ "tags": [
+  "camp",
+  "military",
+  "desk",
+  "map"
+ ],
+ "source": "designed",
+ "created": 1798675200000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 7692
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [
+  {
+   "name": "desk:top",
+   "color": "#3f4347",
+   "material": "steel",
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#3f4347",
+    "draw": {
+     "color": "#3f4347",
+     "rough": 0.6
+    }
+   }
+  },
+  {
+   "name": "desk:legs",
+   "color": "#4b4f52",
+   "material": "steel",
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#4b4f52",
+    "draw": {
+     "color": "#4b4f52",
+     "rough": 0.5
+    }
+   }
+  },
+  {
+   "name": "desk:keyboard",
+   "color": "#4b4f52",
+   "material": "steel",
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#4b4f52",
+    "draw": {
+     "color": "#4b4f52",
+     "rough": 0.5
+    }
+   }
+  },
+  {
+   "name": "desk:mouse",
+   "color": "#4b4f52",
+   "material": "steel",
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#4b4f52",
+    "draw": {
+     "color": "#4b4f52",
+     "rough": 0.5
+    }
+   }
+  },
+  {
+   "name": "map:board",
+   "color": "#4b4f52",
+   "material": "steel",
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#4b4f52",
+    "draw": {
+     "color": "#4b4f52",
+     "rough": 0.5
+    }
+   }
+  },
+  {
+   "name": "map:post",
+   "color": "#4b4f52",
+   "material": "steel",
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#4b4f52",
+    "draw": {
+     "color": "#4b4f52",
+     "rough": 0.5
+    }
+   }
+  }
+ ],
+ "kg": null,
+ "shape": null,
+ "category": "Buildings",
+ "rev": 1,
+ "savedAt": "2026-12-31T12:08:35.853Z",
+ "physics": {
+  "environment": "land",
+  "gravity": 0,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [],
+ "pieces": [
+  {
+   "id": "piece-desk-top",
+   "name": "desk:top",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-desk-legs",
+   "name": "desk:legs",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-desk-keyboard",
+   "name": "desk:keyboard",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-desk-mouse",
+   "name": "desk:mouse",
+   "regions": [
+    3
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-map-board",
+   "name": "map:board",
+   "regions": [
+    4
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-map-post",
+   "name": "map:post",
+   "regions": [
+    5
+   ],
+   "material": "steel",
+   "tags": []
+  }
+ ]
+}

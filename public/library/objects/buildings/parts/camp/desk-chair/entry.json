@@ -1,0 +1,119 @@
+{
+ "id": "buildings/parts/camp/desk-chair",
+ "name": "Drone operator's chair",
+ "tags": [
+  "camp",
+  "military",
+  "chair"
+ ],
+ "source": "designed",
+ "created": 1798675200000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 4200
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [
+  {
+   "name": "chair:seat",
+   "color": "#4b4f52",
+   "material": "steel",
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#4b4f52",
+    "draw": {
+     "color": "#4b4f52",
+     "rough": 0.5
+    }
+   }
+  },
+  {
+   "name": "chair:back",
+   "color": "#4b4f52",
+   "material": "steel",
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#4b4f52",
+    "draw": {
+     "color": "#4b4f52",
+     "rough": 0.5
+    }
+   }
+  },
+  {
+   "name": "chair:post",
+   "color": "#4b4f52",
+   "material": "steel",
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#4b4f52",
+    "draw": {
+     "color": "#4b4f52",
+     "rough": 0.5
+    }
+   }
+  }
+ ],
+ "kg": null,
+ "shape": null,
+ "category": "Buildings",
+ "rev": 1,
+ "savedAt": "2026-12-31T12:08:35.876Z",
+ "physics": {
+  "environment": "land",
+  "gravity": 0,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [],
+ "pieces": [
+  {
+   "id": "piece-chair-seat",
+   "name": "chair:seat",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-chair-back",
+   "name": "chair:back",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-chair-post",
+   "name": "chair:post",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "tags": []
+  }
+ ]
+}
