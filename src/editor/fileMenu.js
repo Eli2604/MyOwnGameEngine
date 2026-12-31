@@ -447,8 +447,10 @@ export class SceneFiles {
   /**
    * An example opened: a project of public/examples/scenes/ (by its id, or a scene's in it: ?scene=, ?project=,
    * an old key), its start scene (a variant's base from its own project). as: how it starts (its own by default).
+   * adjust(scene): the link's own settings put in its scene before it is built (main.js: world/sceneQuery.js, its &zone=,
+   * &place=, &cam=, &look=, &time=; WP-PICFIX); still: not walking at the start (a place or a camera asked for).
    */
-  async openExample(id, { as = null, ask = true, walk = false } = {}) {
+  async openExample(id, { as = null, ask = true, walk = false, adjust = null, still = false } = {}) {
     if (ask && !(await this.confirmLeave())) return null;
     const t0 = performance.now();
     const x = await this.resolveExample(id);
@@ -467,7 +469,7 @@ export class SceneFiles {
     } catch {
       bake = null;
     }
-    await this.openRead(read, { name: x.scene, example: true, id: sceneIdOf(x.scene), project, bake, as, walk, t0 });
+    await this.openRead(read, { name: x.scene, example: true, id: sceneIdOf(x.scene), project, bake, as, walk, adjust, still, t0 });
     return read;
   }
   /** An example project opened (?project=<id>&scene=<a scene of it>): as openExample. */
@@ -476,7 +478,7 @@ export class SceneFiles {
   }
 
   /** A scene file by its address (?scene=…/x.scene.json; an old example's address, …examples/<id>/…, read from scenes/ when it is not there): opened as an example is (not saved back to it). */
-  async openUrl(url, { as = null, ask = true, walk = false } = {}) {
+  async openUrl(url, { as = null, ask = true, walk = false, adjust = null, still = false } = {}) {
     if (ask && !(await this.confirmLeave())) return null;
     const t0 = performance.now();
     const moved = movedExampleUrl(url);
@@ -484,7 +486,7 @@ export class SceneFiles {
     const r = await this.fetchFirst(moved ? [moved, url] : [url]);
     if (!r.ok) throw new Error(`${r.status}`);
     const read = readSceneFile(await r.text());
-    await this.openRead(read, { name: decodeURIComponent(url.split('/').pop()), example: true, id: read.id, as, walk, t0 });
+    await this.openRead(read, { name: decodeURIComponent(url.split('/').pop()), example: true, id: read.id, as, walk, adjust, still, t0 });
     return read;
   }
 
@@ -496,11 +498,16 @@ export class SceneFiles {
     };
   }
 
-  /** A scene file read, opened: its scene (a variant's base fetched), its library kept, its bake used, started as it says. */
-  async openRead(read, { name, handle = null, dir = null, project = null, files = null, example = false, id = null, bake = null, as = null, walk = false, t0 = performance.now() } = {}) {
+  /**
+   * A scene file read, opened: its scene (a variant's base fetched), its library kept, its bake used, started as it says.
+   * adjust(scene): set up as its link asks before it is built (its start place, camera, weather, clock: WP-PICFIX); still:
+   * started standing, not walking.
+   */
+  async openRead(read, { name, handle = null, dir = null, project = null, files = null, example = false, id = null, bake = null, as = null, walk = false, adjust = null, still = false, t0 = performance.now() } = {}) {
     // (a variant: its base's scene kept, its save writes only its differences from it: fileOf)
     const baseScene = read.base ? await baseSceneOf(read, this.loadBase(files)) : null;
     const scene = liftPlaces(read.base ? resolveVariant(baseScene, read) : JSON.parse(JSON.stringify(read.scene)));
+    if (adjust) adjust(scene);
     if (scene.page) {
       // (a page of its own: the Rig, the drone camp)
       return this.ed.setMode(scene.page === 'camp.html' ? 'camp' : 'rig');
@@ -521,7 +528,7 @@ export class SceneFiles {
     // (a project's scene switched to keeps the project's unsaved scenes and their titles, FEAT-9)
     const keep = project && this.cur.project === project ? { pending: this.cur.pending, removed: this.cur.removed, titles: this.cur.titles } : {};
     this.cur = { name, handle, dir, project, files, id: read.id ?? id, example, base: read.base ?? null, baseScene, at: read.at ?? null, start: { ...read.start }, pending: keep.pending ?? new Map(), removed: keep.removed ?? new Set(), titles: { ...(keep.titles ?? {}), ...(name && read.name ? { [name]: read.name } : {}) } };
-    const start = { ...read.start, ...(as && START_MODES.includes(as) ? { as } : {}), ...(walk ? { walk: true } : {}) };
+    const start = { ...read.start, ...(as && START_MODES.includes(as) ? { as } : {}), ...(walk ? { walk: true } : still ? { walk: false } : {}) };
     const tb = performance.now();
     this.opening = true; // (the editor's open: not a scene opened another way, editor.js open)
     try {

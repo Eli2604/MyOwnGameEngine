@@ -554,16 +554,22 @@ export const ICT_TONGUE = FACE_RULES.ictTongue;
 /**
  * The ICT head's tongue (cached on D): the source's gums and tongue are one mesh with no shape that puts the tongue out, so
  * its vertices in ICT_TONGUE's box are the tongue (m its mask, faded at the box's edges; u across, v root to tip), moved by
- * the rig's tongue (ictTongueOn); lip: the lower lip's skin vertices it is kept above.
+ * the rig's tongue (ictTongueOn); lip: the lower lip's skin vertices it is kept above, lipU the upper's it is kept under
+ * (WP-PICFIX). Only what goes down with the jaw
+ * (its jawOpen shape's move, a share of the lower lip's middle's: ICT_TONGUE.jaw, faded between its two) is the tongue: the
+ * upper gums behind the upper teeth lie in the box too (WP-PICFIX: they went out with the tongue, 12 mm up and 25 mm forward,
+ * in front of the upper lip by its corners, the thin dark marks above the corners of every tongue's picture).
  */
 export function ictTongue(D, T = ICT_TONGUE) {
   if (D.tongue) return D.tongue;
   const P = D.pos, g = D.parts.find((p) => p.name === 'gums'), sk = D.parts.find((p) => p.name === 'face');
-  const fin = (a, b, x) => sm01((x - a) / (b - a)), I = [], M = [], U = [], V = [], lip = [];
+  const fin = (a, b, x) => sm01((x - a) / (b - a)), I = [], M = [], U = [], V = [], lip = [], lipU = [];
+  // (each vertex's share of the jaw's move: its jawOpen shape's down over the lower lip's middle's; none: all the tongue's)
+  const J = T.jaw && D.exprs && D.byName?.jawOpen !== undefined ? jawShares(D) : null;
   if (g)
     for (let i = g.s; i < g.s + g.c; i++) {
       const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
-      const m = (1 - fin(T.x, T.x + T.fade, Math.abs(x))) * fin(T.y0 - T.fade, T.y0, y) * (1 - fin(T.y1, T.y1 + T.fade, y)) * fin(T.z0 - T.fade, T.z0, z) * (1 - fin(T.z1, T.z1 + T.fade, z));
+      const m = (1 - fin(T.x, T.x + T.fade, Math.abs(x))) * fin(T.y0 - T.fade, T.y0, y) * (1 - fin(T.y1, T.y1 + T.fade, y)) * fin(T.z0 - T.fade, T.z0, z) * (1 - fin(T.z1, T.z1 + T.fade, z)) * (J ? fin(T.jaw[0], T.jaw[1], J[i]) : 1);
       if (m < 0.01) continue;
       I.push(i), M.push(m), U.push(clamp(x / T.x, -1, 1)), V.push(clamp((z - T.z0) / (T.z1 - T.z0)));
     }
@@ -571,14 +577,30 @@ export function ictTongue(D, T = ICT_TONGUE) {
     for (let i = sk.s; i < sk.s + sk.c; i++) {
       const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
       if (Math.abs(x) < 0.026 && y < FC.MY - 0.0005 && y > FC.MY - 0.016 && z > 0.1) lip.push(i);
+      else if (Math.abs(x) < 0.026 && y > FC.MY + 0.0005 && y < FC.MY + 0.016 && z > 0.1) lipU.push(i);
     }
-  return (D.tongue = { idx: Uint32Array.from(I), m: Float32Array.from(M), u: Float32Array.from(U), v: Float32Array.from(V), lip: Uint32Array.from(lip) });
+  return (D.tongue = { idx: Uint32Array.from(I), m: Float32Array.from(M), u: Float32Array.from(U), v: Float32Array.from(V), lip: Uint32Array.from(lip), lipU: Uint32Array.from(lipU) });
+}
+/** Each vertex's share of the jaw's move (its jawOpen shape's down over the lower lip's middle's: 1 the jaw's, 0 the head's). → Float32Array D.n. */
+export function jawShares(D) {
+  if (D.jawShares) return D.jawShares;
+  const e = D.exprs[D.byName.jawOpen], out = new Float32Array(D.n), P = D.pos, sk = D.parts.find((p) => p.name === 'face');
+  for (let k = 0; k < e.idx.length; k++) out[e.idx[k]] = -e.d[k * 3 + 1];
+  // (the lower lip's middle: the skin within 5 mm of the middle, under the mouth's line by up to 1.6 cm, at its front)
+  let sum = 0, n = 0;
+  if (sk)
+    for (let i = sk.s; i < sk.s + sk.c; i++)
+      if (Math.abs(P[i * 3]) < 0.005 && P[i * 3 + 1] < FC.MY - 0.0005 && P[i * 3 + 1] > FC.MY - 0.016 && P[i * 3 + 2] > 0.1) (sum += out[i]), n++;
+  const ref = n && sum > 0 ? sum / n : 1;
+  for (let i = 0; i < D.n; i++) out[i] /= ref;
+  return (D.jawShares = out);
 }
 const _tq = [0, 0, 0], _td = [0, 0, 0];
 /**
  * One tongue vertex's move (head-local) for a pose (T, R the face's; S its set's numbers or null): the sculpted head's
  * tongue's (its set's shape, out, up, back, lifted over the lip) as if this vertex lay ICT_TONGUE.shift from it, times
- * its mask. → out [dx, dy, dz].
+ * its mask to the power ICT_TONGUE.edge (WP-PICFIX: the faded edge moved by its mask went out through the lower lip by the
+ * corners, its sheet to the mouth's floor half the tongue's, half the mouth's dark inside). → out [dx, dy, dz].
  */
 export function ictTongueMove(D, j, T, R, S, out = [0, 0, 0]) {
   const t = ictTongue(D), i = t.idx[j], P = D.pos, sh = ICT_TONGUE.shift, ty = 3 + t.v[j];
@@ -588,7 +610,7 @@ export function ictTongueMove(D, j, T, R, S, out = [0, 0, 0]) {
   _tq[2] = z0;
   tongueShape(_tq, t.u[j], ty, S, R);
   tongueAt(_tq[0], ty, T, _td, S);
-  const x = _tq[0] + _td[0], y = _tq[1] + _td[1], z = _tq[2] + _td[2], m = t.m[j];
+  const x = _tq[0] + _td[0], y = _tq[1] + _td[1], z = _tq[2] + _td[2], m = t.m[j] ** (ICT_TONGUE.edge ?? 1);
   out[0] = (x - x0) * m;
   out[1] = (y + tongueLift(z, T) - y0) * m;
   out[2] = (z - z0) * m;
@@ -597,7 +619,9 @@ export function ictTongueMove(D, j, T, R, S, out = [0, 0, 0]) {
 /**
  * The tongue put on the mixed mesh (p: figure-space positions, its shapes mixed): each vertex moved (ictTongueMove, in
  * the head's frame), then kept clear of the lower lip as the mesh has it (ICT_TONGUE.clear over its top where the tongue
- * is over it: it rests on the lip, never through it). tD: each vertex's move (figure space), kept to take it off again.
+ * is over it: it rests on the lip, never through it), and under the upper lip where it is under it (ICT_TONGUE.clear under
+ * its underside, where the lips meet halfway between them: WP-PICFIX, a set's thick or curled tongue went up to 5 mm into
+ * it by the corners). tD: each vertex's move (figure space), kept to take it off again.
  */
 export function ictTongueOn(D, p, T, R, S, tD) {
   const t = ictTongue(D), F = SC.P.H, O = F.o, d = [0, 0, 0];
@@ -618,6 +642,16 @@ export function ictTongueOn(D, p, T, R, S, tD) {
     zA[b] = Math.min(zA[b], h[2]);
     zB[b] = Math.max(zB[b], h[2]);
   }
+  // (the upper lip's underside the same way: under it where it is over it)
+  const bot = new Float32Array(NB).fill(9), uA = new Float32Array(NB).fill(9), uB = new Float32Array(NB).fill(-9);
+  for (const i of t.lipU ?? []) {
+    toH(i, h);
+    const b = Math.floor((h[0] + 0.026) / 0.002);
+    if (b < 0 || b >= NB) continue;
+    if (h[1] < bot[b]) bot[b] = h[1];
+    uA[b] = Math.min(uA[b], h[2]);
+    uB[b] = Math.max(uB[b], h[2]);
+  }
   for (let j = 0; j < t.idx.length; j++) {
     const i = t.idx[j];
     ictTongueMove(D, j, T, R, S, d);
@@ -627,6 +661,7 @@ export function ictTongueOn(D, p, T, R, S, tD) {
     h[2] += d[2];
     const b = Math.floor((h[0] + 0.026) / 0.002);
     if (b >= 0 && b < NB && top[b] > -9 && h[2] > zA[b] - 0.002 && h[2] < zB[b] + 0.002) h[1] = Math.max(h[1], top[b] + ICT_TONGUE.clear);
+    if (b >= 0 && b < NB && bot[b] < 9 && h[2] > uA[b] - 0.002 && h[2] < uB[b] + 0.002) h[1] = Math.min(h[1], Math.max(bot[b] - ICT_TONGUE.clear, top[b] > -9 ? (top[b] + bot[b]) / 2 : -9));
     for (let k = 0; k < 3; k++) {
       const v = O[k] + F.x[k] * h[0] + F.y[k] * h[1] + F.z[k] * h[2];
       tD[j * 3 + k] = v - p[i * 3 + k];

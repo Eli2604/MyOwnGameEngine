@@ -34,8 +34,8 @@
  "design": {
   "from": "outfit"
  },
- "rev": 0,
- "about": "A samurai (ai/archetypes.js samurai): the hakama, the kosode and the tabi, the lacquered armour the kit's lamellar (blackened). His kabuto wants its library object (kit/headgear/kabuto: not made yet). Moved out of operator/rig.js (WP-KITS): what it wears are cloth garments by patterns on the bare body (`wear`: each its slot, its template, its library garment, its colour, `$key` one of the outfit's colours: `colours` its defaults; `if`: worn when the figure's outfit has that field, `!field`, `field=value`) and the kit's objects (`gear`, `gearIf`: ai/agentKit.js). Wants (no library object yet): kit/headgear/kabuto. Data only, no model.",
+ "rev": 1,
+ "about": "A samurai (ai/archetypes.js samurai): the hakama, the kosode and the tabi, the lacquered armour the kit's lamellar (its plates in his lacquer, laced in his trim: gear lacquer `$lacquer`, lacing `$trim`, the crowd figure's colours far off; WP-PICFIX: blackened, the plates near black and the lacing one thin dark line, his picture's chest was one dark slab). His kabuto wants its library object (kit/headgear/kabuto: not made yet). Moved out of operator/rig.js (WP-KITS): what it wears are cloth garments by patterns on the bare body (`wear`: each its slot, its template, its library garment, its colour, `$key` one of the outfit's colours: `colours` its defaults; `if`: worn when the figure's outfit has that field, `!field`, `field=value`) and the kit's objects (`gear`, `gearIf`: ai/agentKit.js). Wants (no library object yet): kit/headgear/kabuto. Data only, no model.",
  "outfit": {
   "v": 1,
   "id": "samurai",
@@ -97,7 +97,9 @@
    "armour": [
     "lamellar"
    ],
-   "metal": "blackened"
+   "metal": "blackened",
+   "lacquer": "$lacquer",
+   "lacing": "$trim"
   },
   "wants": [
    "kit/headgear/kabuto"

@@ -37,7 +37,7 @@
  "parts": [
   {
    "name": "object / Cabinet",
-   "color": "#85878c",
+   "color": "#7f857f",
    "material": "steel",
    "tags": [
     "physics:rigid",
@@ -62,7 +62,7 @@
   },
   {
    "name": "object / Doors",
-   "color": "#85878c",
+   "color": "#737873",
    "material": "steel",
    "tags": [
     "physics:rigid",
@@ -241,7 +241,7 @@
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 3,
  "savedAt": "2026-12-23T08:04:46.140Z",
  "kind": "thing",
  "layout": {

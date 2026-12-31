@@ -37,7 +37,7 @@
  "parts": [
   {
    "name": "object / Slab",
-   "color": "#a8a8a3",
+   "color": "#95938a",
    "material": "concrete",
    "tags": [
     "physics:rigid",
@@ -62,7 +62,7 @@
   },
   {
    "name": "object / Marking",
-   "color": "#333338",
+   "color": "#858985",
    "material": "plastic",
    "tags": [
     "physics:rigid",
@@ -204,7 +204,7 @@
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 3,
  "savedAt": "2026-12-23T08:04:45.651Z",
  "kind": "thing",
  "layout": {

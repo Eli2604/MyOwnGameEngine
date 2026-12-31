@@ -46,7 +46,7 @@ import { liftPlaces, flattenObjects } from './models/composite.js';
 import { defaultWeather, SEASONS, EXPOSURES, VARY, INSIDE_AIR, exposureOf, liveWeather, WeatherDrift, WATER_SETTINGS } from './sim/weather.js';
 import { initSnow } from './sim/snow.js';
 import { skyFolder } from './skyGui.js';
-import { dayOfDate, clockAt, hhmm as hhmmOf } from './sim/sky.js';
+import { clockAt, hhmm as hhmmOf } from './sim/sky.js';
 import { PATCH } from './sim/patches.js';
 import { warmWorld as benchWarmWorld, warmPatches } from './sim/benchWarm.js';
 import { lod } from './render/lod.js';
@@ -131,7 +131,7 @@ import { figuresPending } from './objects/figureCache.js';
 import { updateTreeWinds } from './objects/treeGen.js';
 import { cetaceanLooksPending } from './render/cetaceans.js';
 import { notify, fail } from './ui/dialogs.js';
-import { namedPlace } from './world/namedPlace.js';
+import { applySceneQuery, askedStill, DRY_GALE } from './world/sceneQuery.js';
 
 // the animations made in the Rig (ai/customAnims.js): in use from the start, in the world and its saved scenes
 installCustom();
@@ -2593,8 +2593,6 @@ function startWalk(at = null) {
 // (and a zone of it) straight in the walk-through, standing at a given spot
 // (...&bench=<shot>&tier=<tier>: the shot's own parameters filled in, render/lookBench.js pageQuery)
 const qs = pageQuery(location.search);
-/** A dry, sunny gale blowing north (off the sea onto the camp island's south beach): the sand blows (sim/sand.js). */
-const DRY_GALE = { windSpeed: 12, windDir: 270, rain: 0, humidity: 0.45, fog: 0, sunshine: 0.9 };
 // ...&voxel=1.5: every scene's voxels 1.5x their size; ...&detailvoxel=0.7: the close-up detail's
 if (Number(qs.get('voxel')) > 0) state.voxelScale = Number(qs.get('voxel'));
 // ...&solver=cpu|gpu|auto: where the air model runs (Simulation › Grid solvers)
@@ -2634,60 +2632,9 @@ async function sceneOfQuery(qs) {
   const own = asked && !asked.page ? asked : null;
   if (own) state.scenario = own.base ?? own.id;
   const sc = own?.scene ?? (await SCENES.open(state.scenario)).scene;
-  const zone = qs.get('zone');
-  if (sc.zones && sc.zones[zone]) sc.startZone = zone;
-  // ...&place=park: started at a named place (a zone by its key or name, a city's park, station or building:
-  // world/namedPlace.js), the camera looking at it (FEAT-292: for the checks)
-  if (qs.get('place')) {
-    const P = namedPlace(sc, qs.get('place'));
-    if (!P) console.warn(`place: no place "${qs.get('place')}" in this scene`);
-    else {
-      if (P.zone && sc.zones?.[P.zone]) sc.startZone = P.zone;
-      const zd = sc.zones?.[sc.startZone] ?? sc;
-      if (P.camera) zd.view = { ...zd.view, camera: P.camera, ...(P.target ? { target: P.target } : {}), walk: false };
-    }
-  }
-  // ...&cam=x,y,z&look=x,y,z: the camera (and what it looks at) in the place it starts in, its frame
-  {
-    const cam = (qs.get('cam') ?? '').split(',').map(Number);
-    const look = (qs.get('look') ?? '').split(',').map(Number);
-    const zd = sc.zones?.[sc.startZone] ?? sc;
-    if (cam.length === 3 && cam.every(Number.isFinite)) zd.view = { ...zd.view, camera: cam, walk: false };
-    if (look.length === 3 && look.every(Number.isFinite)) zd.view = { ...zd.view, target: look };
-  }
-  // (the weather of the place it starts in: its own, the one it shares, or the scene's)
-  const startWeather = (o = {}) => {
-    const zd = sc.zones?.[sc.startZone];
-    const src = zd?.weather ? zd : sc.zones?.[zd?.weatherOf]?.weather ? sc.zones[zd.weatherOf] : sc;
-    return (src.weather = { ...(src.weather ?? {}), ...o });
-  };
-  // ...&season=winter: a winter's day (snow lying, snow falling)
-  if (SEASONS[qs.get('season')]) startWeather({ ...SEASONS[qs.get('season')], season: qs.get('season') });
-  // ...&thaw=1: the snow lying, a sunny day above freezing (it melts, the roofs drip)
-  if (qs.get('thaw')) startWeather({ ambient: 5, rain: 0, sunshine: 1, humidity: 0.7, fog: 0 });
-  // ...&dew=1: a still, misty morning, the air at its dew point (dew on the grass; frost if it is freezing)
-  if (qs.get('frost')) startWeather({ ambient: -12, rain: 0, windSpeed: 3, sunshine: 0.6, iceCover: 0.15, season: 'winter', snowCover: 0.05 });
-  if (qs.get('freeze')) startWeather({ ambient: -15, rain: 0, windSpeed: 4, sunshine: 0.3, iceCover: 0, iceSpeed: 600, season: 'winter' });
-  if (Number.isFinite(Number(qs.get('ice'))) && qs.get('ice')) startWeather({ iceCover: Number(qs.get('ice')), ambient: Math.min(startWeather().ambient ?? 0, -2) });
-  if (qs.get('dew')) startWeather({ humidity: 0.99, fog: 0.2, windSpeed: 0.5, rain: 0 });
-  // ...&dryGale=1: a dry, sunny gale off the sea (from the south): the beach's dry sand blows (sim/sand.js)
-  if (qs.get('dryGale')) startWeather(DRY_GALE);
-  // ...&time=21:30&day=172 (or &date=2026-06-21)&clock=running&timeSpeed=60&lat=51.5: the sky's
-  // clock (sim/sky.js): the time of day, the date, fixed or running and how fast, the latitude;
-  // &kp=6: the sun's activity (the aurora: sim/aurora.js)
-  {
-    const o = {};
-    const tm = /^(\d{1,2})(?::(\d{2}))?$/.exec(qs.get('time') ?? '');
-    if (tm) o.time = (Number(tm[1]) % 24) + Number(tm[2] ?? 0) / 60;
-    const dt = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(qs.get('date') ?? '');
-    if (dt) Object.assign(o, { year: Number(dt[1]), day: dayOfDate(Number(dt[1]), Number(dt[2]), Number(dt[3])) });
-    if (Number(qs.get('day')) >= 1) o.day = Math.min(366, Math.round(Number(qs.get('day'))));
-    if (Number(qs.get('year')) > 0) o.year = Math.round(Number(qs.get('year')));
-    if (['fixed', 'running'].includes(qs.get('clock'))) o.clock = qs.get('clock');
-    if (Number(qs.get('timeSpeed')) > 0) o.timeSpeed = Number(qs.get('timeSpeed'));
-    for (const [k, key] of [['lat', 'latitude'], ['lon', 'longitude'], ['tz', 'utcOffset'], ['kp', 'kp']]) if (qs.get(k) !== null && Number.isFinite(Number(qs.get(k)))) o[key] = Number(qs.get(k));
-    if (Object.keys(o).length) startWeather(o);
-  }
+  // ...&zone=, &place=, &cam=, &look=, the weather's and the clock's (&season=, &time=, &date=, …): world/sceneQuery.js, a
+  // project's scene the same (sceneFileQuery's: editor/fileMenu.js openRead's adjust, WP-PICFIX)
+  applySceneQuery(sc, qs);
   // (its city buildings' files: read before it is built, FEAT-205)
   await loadCityFiles(sc).catch((e) => console.warn('city files', e?.message ?? e));
   // (and its lands' files, so the first build is not put off past the query's steps, files/landFiles.js)
@@ -3034,7 +2981,7 @@ async function openPage(search) {
     view.paused = false;
     while (loading.busy) await new Promise((r) => setTimeout(r, 100));
     if (gameMenu.isOpen) gameMenu.close();
-    const o = { as, ask: false, walk: !!q.get('walk') };
+    const o = { as, ask: false, walk: !!q.get('walk'), adjust: (sc) => applySceneQuery(sc, q), still: askedStill(q) };
     await (fq.url ? editor.files.openUrl(s, o) : editor.files.openExample(s, o));
     return true;
   }
@@ -3121,7 +3068,9 @@ if (sceneFileQuery(qs)) {
   const fq = sceneFileQuery(qs);
   const as = ['environment', 'movie', 'edit'].includes(qs.get('as')) ? qs.get('as') : null;
   const s = fq.id;
-  (fq.url ? F.openUrl(s, { as, ask: false, walk: !!qs.get('walk') }) : F.openExample(s, { as, ask: false, walk: !!qs.get('walk') })).catch((e) => toast(`Could not open ${s}: ${e.message}`));
+  // (its &zone=, &place=, &cam=, &look=, &time=, … as ?scenario=…'s: world/sceneQuery.js, WP-PICFIX)
+  const o = { as, ask: false, walk: !!qs.get('walk'), adjust: (sc) => applySceneQuery(sc, qs), still: askedStill(qs) };
+  (fq.url ? F.openUrl(s, o) : F.openExample(s, o)).catch((e) => toast(`Could not open ${s}: ${e.message}`));
 }
 
 window.fire = { areas: { stats: areaStats, marks: zoneMarks, zone: () => scene.zone, list: () => areasNow(), beyond: (x, z) => areaBeyond(x, z), get zoneSims() { return zoneSims; } }, people, sceneSound, get files() { return editor.files; }, get lastBuild() { return lastBuild; }, bakes, figures: figuresStatus, sceneReady, loadTimes, get sim() { return sim; }, view, state, load, scenes: SCENES, get editor() { return editor; }, openEditor, walk, places: { update: updatePlaces, go: goToPlace, prebuild, surround: SURROUND, around: () => surroundNow()?.name ?? null }, get intro() { return intro; }, playIntro, openPage, pausePage, sceneOfQuery, get settling() { return loading.busy; }, followShips: (on = !shipCam.on) => (shipCam.on = !!on), shaderStats: () => shaderStatsReport(view.shaderStats) };

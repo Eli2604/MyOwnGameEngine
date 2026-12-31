@@ -7,7 +7,7 @@
     "z1": 0.086
   },
   "ictTongue": {
-    "_": "The ICT head's tongue (FEAT-286; operator/ictHead.js ictTongue): the source has none of its own that moves (its gums and tongue one mesh): the gums' vertices within this box (head-local, at rest: |x| under x, y between y0 and y1, z between z0 and z1, each edge faded over fade) are the tongue, moved on the CPU by the rig's tongue (faceRig.js tongueShape, tongueAt, tongueLift) as if it lay shift (y, z) from the sculpted head's tongue; then kept clear of the lower lip by clear (m). u across it by x, v from its root (z0) to its tip (z1). shade: a vertex moved by at least this share of the tongue's move (its mask) is drawn as the tongue (its uv), the rest as the mouth's inside (WP-DESIGNTHUMBS4: at 0.5 the box's faded edge, drawn as the mouth's dark inside, was dragged out over the lower lip beside a long tongue: the dog's set 17 mm, dark marks by his pink tongue; at 0.05 none leaves the mouth).",
+    "_": "The ICT head's tongue (FEAT-286; operator/ictHead.js ictTongue): the source has none of its own that moves (its gums and tongue one mesh): the gums' vertices within this box (head-local, at rest: |x| under x, y between y0 and y1, z between z0 and z1, each edge faded over fade) are the tongue, moved on the CPU by the rig's tongue (faceRig.js tongueShape, tongueAt, tongueLift) as if it lay shift (y, z) from the sculpted head's tongue; then kept clear of the lower lip by clear (m). u across it by x, v from its root (z0) to its tip (z1). shade: a vertex moved by at least this share of the tongue's move (its mask) is drawn as the tongue (its uv), the rest as the mouth's inside (WP-DESIGNTHUMBS4: at 0.5 the box's faded edge, drawn as the mouth's dark inside, was dragged out over the lower lip beside a long tongue: the dog's set 17 mm, dark marks by his pink tongue; at 0.05 none leaves the mouth). jaw: only what goes down with the jaw is the tongue (its jawOpen shape's move a share of the lower lip's middle's, faded from jaw[0] to jaw[1]; WP-PICFIX: the upper gums behind the upper teeth lie in the box too, moved out with the tongue they went 12 mm up and 25 mm forward in front of the upper lip by its corners: the thin dark marks above the corners in every tongue's picture). edge: a vertex moves by its mask to this power (the faded edge less: by its mask it went out through the lower lip by the corners, the sheet from it to the mouth's floor drawn half the tongue's, half the mouth's dark inside; at 2 the dog's such cells in its picture's view 192 → 98, the snake's 277 → 86).",
     "shade": 0.05,
     "x": 0.021,
     "y0": -0.066,
@@ -16,7 +16,9 @@
     "z1": 0.091,
     "fade": 0.003,
     "shift": [0.002, 0.0125],
-    "clear": 0.0008
+    "clear": 0.0008,
+    "jaw": [0.05, 0.2],
+    "edge": 2
   },
   "mouthLight": {
     "_": "The mouth's inside (ids 21, 22: its walls, gums, tongue, teeth) lit by the light coming in at its front: its normals turned this far towards the head's forward (0 its own, 1 all forward), so the sky's light and the key reach it dimly instead of none (it read black at jaw 0.8).",

@@ -36,7 +36,7 @@
  "parts": [
   {
    "name": "object / Top",
-   "color": "#8c6138",
+   "color": "#634327",
    "material": "wood",
    "tags": [
     "physics:rigid",
@@ -61,7 +61,7 @@
   },
   {
    "name": "object / Frame",
-   "color": "#85878c",
+   "color": "#6d7075",
    "material": "steel",
    "tags": [
     "physics:rigid",
@@ -86,7 +86,7 @@
   },
   {
    "name": "object / Rack",
-   "color": "#85878c",
+   "color": "#43484b",
    "material": "steel",
    "tags": [
     "physics:rigid",
@@ -111,7 +111,7 @@
   },
   {
    "name": "object / Rack units",
-   "color": "#85878c",
+   "color": "#808388",
    "material": "steel",
    "tags": [
     "physics:rigid",
@@ -318,7 +318,7 @@
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 3,
  "savedAt": "2026-12-23T08:04:45.415Z",
  "kind": "thing",
  "layout": {

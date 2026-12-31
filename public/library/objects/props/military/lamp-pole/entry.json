@@ -37,7 +37,7 @@
  "parts": [
   {
    "name": "object / Pole",
-   "color": "#85878c",
+   "color": "#7d8187",
    "material": "steel",
    "tags": [
     "physics:rigid",
@@ -323,7 +323,7 @@
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 3,
  "savedAt": "2026-12-23T08:04:46.489Z",
  "kind": "thing",
  "layout": {

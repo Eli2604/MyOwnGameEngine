@@ -35,7 +35,7 @@
  "design": {
   "from": "outfit"
  },
- "rev": 0,
+ "rev": 1,
  "about": "A Roman legionary (ai/formations.js): the braccae, the tunic (`cloth`) and caligae; the helmet (the nasal helm until the galea is an object) and the lorica's bands (the kit's lamellar) in iron. His scutum is the drill's (operator/rig.js drillProps: held as the stance holds it). Moved out of operator/rig.js (WP-KITS): what it wears are cloth garments by patterns on the bare body (`wear`: each its slot, its template, its library garment, its colour, `$key` one of the outfit's colours: `colours` its defaults; `if`: worn when the figure's outfit has that field, `!field`, `field=value`) and the kit's objects (`gear`, `gearIf`: ai/agentKit.js). Wants (no library object yet): kit/headgear/galea. Data only, no model.",
  "outfit": {
   "v": 1,
