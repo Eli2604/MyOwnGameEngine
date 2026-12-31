@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { installFakeDom } from './fakeDom.js';
 import { normalizeCloth, layered, templateGarment, sewn, HIDES_HAIR, HEAD_CLOTH } from '../src/sim/clothPattern.js';
-import { drapeCloth, bodyDistance, layerOffsets, seatSides } from '../src/sim/clothDrape.js';
+import { drapeCloth, bodyDistance, layerOffsets, seatSides, followOver } from '../src/sim/clothDrape.js';
+import { bandProfile } from '../src/operator/jiggleShader.js';
+import SOFT_SKIN from '../src/files/rules/softSkin.json' with { type: 'json' };
 import { dressFor, outfitDress } from '../src/people/kit/outfits.js';
 import { SC } from '../src/operator/sculpt.js';
 import GARMENTS from '../src/files/rules/garments.json' with { type: 'json' };
@@ -67,7 +69,9 @@ test('draped, the bandana lies on his head: over his crown, its front at his hai
   const crown = verts(D, [0, 1]);
   const d = crown.map((p) => bodyDistance(p)).sort((a, b) => a - b);
   assert.ok(d[0] > 0.002, `none in his head: ${d[0]}`);
-  assert.ok(d[Math.floor(d.length * 0.9)] < 0.012, `most of it on his head (90% within 12 mm): ${d[Math.floor(d.length * 0.9)]}`);
+  // (WP-PIRATEKIT3: its front, cut low over the ICT head's forehead, stands a little off the sculpted head's; fitted to
+  // the ICT head it is drawn on, it is hugged snug: the tests below)
+  assert.ok(d[Math.floor(d.length * 0.9)] < 0.014, `most of it on his head (90% within 14 mm): ${d[Math.floor(d.length * 0.9)]}`);
   const L = crown.map(local);
   const top = Math.max(...L.map((p) => p[1]));
   assert.ok(top > 0.11 && top < 0.14, `over his crown: ${top}`);
@@ -162,7 +166,7 @@ const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }) });
 doc.createElement = (t) => Object.assign(mk(t), t === 'canvas' ? { getContext: () => ctx } : {});
 globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0);
 globalThis.cancelAnimationFrame ??= (i) => clearTimeout(i);
-const { parseIctHead, setIctHead, ictHeadReady, skinEndOf } = await import('../src/operator/ictHead.js');
+const { parseIctHead, setIctHead, ictHeadReady, skinEndOf, ICT_LANDMARKS } = await import('../src/operator/ictHead.js');
 const DIR = new URL('../public/library/objects/anatomy/heads/ict-face/', import.meta.url);
 const BIN = readFileSync(new URL('head.bin', DIR));
 setIctHead(parseIctHead(JSON.parse(readFileSync(new URL('head.json', DIR), 'utf8')), BIN.buffer.slice(BIN.byteOffset, BIN.byteOffset + BIN.byteLength)));
@@ -373,4 +377,135 @@ test("human.html's pirate (the bench's man): the bandana covers his ICT head's c
   for (let o = hoop; o; o = o.parent) assert.ok(o.visible, `${o.name || o.type} shown (the hoop under it)`);
   assert.equal(f.parts.mic.visible, false, 'no boom mic without a radio');
   assert.notEqual(f.parts.mic, f.headFrame, 'the mic a group of its own in the head\'s frame');
+});
+
+// FEAT-361 (WP-PIRATEKIT3, round 448): the lead's front shot of human.html?quality=high&head=ict&dist=1.2&outfit=pirate:
+// the bandana sat too far back (a red band over the top of his crown, his forehead and the front half of his crown bare)
+// and the baldric did not show on his chest. The bandana's front hem now low on his forehead, above his brows; the
+// baldric over the waistcoat posed (the page's guard and hands at rest) and with the soft skin under them moving.
+
+/** A ray's first hit (t, 0 < t < reach) on any face of the meshes (each [D, P]), or -1. */
+function firstHit(o, d, meshes, reach) {
+  let best = -1;
+  for (const [O, PO] of meshes)
+    for (let u = 0; u < O.idx.length; u += 3) {
+      const r = rayTri(o, d, vtx(PO, O.idx[u]), vtx(PO, O.idx[u + 1]), vtx(PO, O.idx[u + 2]));
+      if (r > 0.0002 && r < reach && (best < 0 || r < best)) best = r;
+    }
+  return best;
+}
+
+test("human.html's pirate from the front: the bandana's front hem low on his forehead (just above his brows, his forehead covered); the baldric's chest in front of the waistcoat, posed", async () => {
+  const f = new OperatorFigure(S, { zones: false, loadout: 'unarmed' });
+  f.autoDetail = false;
+  stripKit(f, S);
+  f.setOutfit(dressFor('pirate', 7));
+  f.setLooks({ person: false, skin: 'light', hair: 'short', hairColour: '#3b2a1a', seed: 7 });
+  // (the page's hands with no &hands: unarmed, a boxer's guard, the fists before his chest)
+  f.weapon = 'fists';
+  f.play('idle', { fade: 0, restart: true });
+  await settle(f, 6);
+  await f.setHeadModel('ict');
+  await settle(f, 6);
+  f.cloth.force = 1;
+  await settle(f, 10);
+  // (1) the bandana: its crown panels' lowest point over the middle of his forehead within 1 to 4 cm over his brows'
+  // landmarks (it had been 5 cm, its front at his crown's top); none of it down on his brows; his forehead above that
+  // covered (each of his ICT head's skin vertices over it has the bandana along its way out)
+  const it = f.cloth.items.find((x) => x.g.t === 'bandana'), D = it.mesh.geometry.userData.drape;
+  const R = (f.ictHead?.rest ?? f.ictNear).geometry, se = skinEndOf(ictHeadReady());
+  const HP = R.getAttribute('position').array, HN = R.getAttribute('normal');
+  const LM = ictHeadReady().landmarks ?? ICT_LANDMARKS;
+  const brows = [LM.browL, LM.browR].map((k) => local(vtx(HP, k)));
+  const browY = (brows[0][1] + brows[1][1]) / 2, browZ = Math.min(brows[0][2], brows[1][2]);
+  const crowns = it.g.panels.map((p, i) => (p.n.startsWith('crown') ? i : -1)).filter((i) => i >= 0);
+  const C = [];
+  for (let v = 0; v < D.n; v++) if (crowns.includes(D.panel[v])) C.push(local(vtx(D.pos, v)));
+  const front = C.filter((p) => p[2] > browZ - 0.04);
+  const mid = front.filter((p) => Math.abs(p[0]) < 0.015);
+  assert.ok(mid.length >= 2, `its front over the middle of his forehead: ${mid.length}`);
+  const hem = Math.min(...mid.map((p) => p[1])) - browY;
+  assert.ok(hem > 0.01 && hem < 0.04, `its front hem ${(hem * 100).toFixed(1)} cm over his brows' line (1 to 4)`);
+  const low = Math.min(...front.filter((p) => Math.abs(p[0]) < 0.05).map((p) => p[1])) - browY;
+  assert.ok(low > 0.008, `his brows clear of it: its lowest over them ${(low * 100).toFixed(1)} cm over their line`);
+  let fore = 0, bare = 0;
+  for (let k = 0; k < se; k++) {
+    const L = local(vtx(HP, k));
+    if (Math.abs(L[0]) > 0.03 || L[2] < 0.03 || L[1] < browY + hem + 0.012) continue;
+    fore++;
+    const h = vtx(HP, k), d = [HN.getX(k), HN.getY(k), HN.getZ(k)];
+    let hit = false;
+    for (let t = 0; t < D.idx.length && !hit; t += 3) {
+      if (!crowns.includes(D.panel[D.idx[t]])) continue;
+      const r = rayTri(h, d, vtx(D.pos, D.idx[t]), vtx(D.pos, D.idx[t + 1]), vtx(D.pos, D.idx[t + 2]));
+      if (r > -0.002 && r < 0.03) hit = true;
+    }
+    if (!hit) bare++;
+  }
+  assert.ok(fore > 30, `his forehead's vertices over its hem: ${fore}`);
+  assert.equal(bare, 0, `his forehead bare over its hem at ${bare} of ${fore}`);
+  // (2) the baldric across his chest, posed: in the page's guard and with his hands at rest, each of its front's faces
+  // over his chest has no face of the waistcoat, the shirt or the sash over it before him (within 3 cm: his sleeve in his
+  // guard is further out, before it), and most lie
+  // on the waistcoat (it behind them within 3 cm)
+  const of2 = (t) => f.cloth.items.find((x) => x.g.t === t);
+  const B = of2('baldric'), fi = B.g.panels.findIndex((p) => p.n === 'front');
+  const check = (pose) => {
+    const PB = f.cloth.skinNow(B).slice();
+    const U = ['waistcoat', 'shirt', 'sash'].map((t) => [of2(t).D, f.cloth.skinNow(of2(t)).slice()]);
+    let n = 0, hidden = 0, onIt = 0;
+    for (let t = 0; t < B.D.idx.length; t += 3) {
+      if (B.D.panel[B.D.idx[t]] !== fi) continue;
+      const a = vtx(PB, B.D.idx[t]), b = vtx(PB, B.D.idx[t + 1]), c = vtx(PB, B.D.idx[t + 2]);
+      const o = [0, 1, 2].map((q) => (a[q] + b[q] + c[q]) / 3);
+      if (o[1] < 1.15 || o[1] > 1.45 || o[2] < 0.03) continue;
+      n++;
+      if (firstHit(o, [0, 0, 1], U, 0.03) > 0) hidden++;
+      if (firstHit(o, [0, 0, -1], U.slice(0, 1), 0.03) > 0) onIt++;
+    }
+    assert.ok(n > 40, `${pose}: its faces over his chest ${n}`);
+    assert.equal(hidden, 0, `${pose}: the baldric behind what he wears under it at ${hidden} of ${n} faces over his chest`);
+    assert.ok(onIt > n * 0.8, `${pose}: on the waistcoat at ${onIt} of ${n}`);
+  };
+  check('guard');
+  f.weapon = 'none';
+  f.play('idle', { fade: 0, restart: true });
+  await settle(f, 10);
+  check('hands at rest');
+  // (3) with the soft skin under them moving (operator/jiggleShader.js CLOTH_SOFT_VERT, done here on the CPU in the bind
+  // pose): the band's press at its most and every lump swung 5 cm forward, the baldric still over the waistcoat on his
+  // chest and at his waist (fitted snug at its own thickness, it had followed them half as much and the waistcoat came
+  // through it; sim/clothDrape.js followOver)
+  const band = f.cloth.band;
+  assert.ok(band, 'his band (the trousers\' top)');
+  const P = [band.c, band.h, SOFT_SKIN.band.max, SOFT_SKIN.band.max * SOFT_SKIN.band.bulge, 0, 0, 0, 0], J = [0, 0, 0.05];
+  const soft = (I) => {
+    const A = I.mesh.geometry.attributes, out = Float32Array.from(I.D.pos), F = I.mat.userData.cloth.uFol.value;
+    for (let i = 0; i < I.D.n; i++) {
+      const nr = [A.normal.array[i * 3], A.normal.array[i * 3 + 1], A.normal.array[i * 3 + 2]];
+      const w = A.aJig.array[i * 4] + A.aJig.array[i * 4 + 2];
+      let sj = J.map((x) => x * w);
+      const sn = sj[0] * nr[0] + sj[1] * nr[1] + sj[2] * nr[2];
+      sj = sj.map((x, q) => (x - nr[q] * sn) * F.x + nr[q] * (sn > 0 ? sn * F.z : sn * F.x));
+      const pr = bandProfile(A.aBind.array[i * 3 + 1], P) * A.aPr.array[i * 3] * F.y;
+      for (let q = 0; q < 3; q++) out[i * 3 + q] += sj[q] + nr[q] * pr;
+    }
+    return out;
+  };
+  const moved = facesUnder(B.D, soft(B), ['waistcoat', 'shirt', 'sash'].map((t) => [of2(t).D, soft(of2(t))]), (o) => o[1] > 1.0 && o[1] < 1.45 && o[2] > 0.03);
+  assert.ok(moved.n > 60, `its faces over his front: ${moved.n}`);
+  assert.equal(moved.under, 0, `the soft skin moving, the baldric under what he wears under it at ${moved.under} of ${moved.n} faces`);
+});
+
+test('followOver: a garment follows the soft skin at least as much as the cloth fitted under it', () => {
+  const R = { reach: 0.05, over: 0.03 };
+  // (alone: 1 at its offset, fading to 0 past it over reach)
+  const own = followOver([], new Float32Array(9), 3, Float32Array.from([0.005, 0.03, 0.2]), 0.005, R);
+  assert.equal(own[0], 1);
+  assert.ok(own[1] > 0 && own[1] < 1 && own[2] === 0, `${[...own]}`);
+  // (over a cloth under it that follows 0.9 a centimetre under it: 0.9; one far from it keeps its own)
+  const under = { n: 1, pos: Float32Array.from([0, 1, 0.1]), fol: Float32Array.from([0.9]) };
+  const over = followOver([under], Float32Array.from([0, 1, 0.11, 0, 1, 0.5]), 2, Float32Array.from([0.04, 0.06]), 0.005, R);
+  assert.ok(Math.abs(over[0] - 0.9) < 1e-6 && over[1] === 0, `${[...over]}`);
+  assert.deepEqual([...followOver([under], Float32Array.from([0, 1, 0.11]), 1, Float32Array.from([0.04]), 0.005, { ...R, over: 0 })], [...followOver([], Float32Array.from([0, 1, 0.11]), 1, Float32Array.from([0.04]), 0.005, R)], 'over 0: its own follow');
 });

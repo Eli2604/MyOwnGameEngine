@@ -308,14 +308,18 @@ export const CLOTH_TEMPLATES = {
   },
   // (FEAT-361, WP-PIRATEKIT: the pirate's bandana, a head cloth over his crown knotted at the back of his head, two tails
   // hanging from the knot (one panel with it). Its two crown panels sewn along the middle of his crown and down the back of his head to the
-  // knot; its hem over his brow and above his ears. Turned with his head as the bind pose has it, the knot's and the
+  // knot and down the middle of his forehead; its hem low over his forehead, above his brows, and above his ears. Turned with his head as the bind pose has it, the knot's and the
   // tails' sizes by garments.json headCloth.bandana; fitted to his own ICT head (operator/clothFigure.js bodyWithNeck,
   // garments.json neckFit.head), his scalp's hair not drawn under it (headCloth.hidesHair); the tails live close up)
   bandana: {
     label: 'Bandana (knotted at the back of the head)', mat: 'cotton', col: '#9e1a14', layer: 5,
     make: () => {
       const B = HEAD_CLOTH.bandana, K = B.knot, T = B.tails, back = B.yaw + Math.PI;
-      const crown = P('crownL', 'head', B.yaw + Math.PI / 2, B.y, [[-0.14, 0, -0.06], [0.08, 0.02, -0.06], [0.11, 0.155, 0.02], [-0.05, 0.13, 0.03]], ['crown', 'back', 'hem', 'face'], { pin: ['hem'] });
+      // (its crown panels' outline the rules' (headCloth.bandana.crown): sewn over his crown (crown), down the back of his
+      // head to the knot (back) and down the middle of his forehead (face, WP-PIRATEKIT3: its front had started at his
+      // crown, his forehead bare); its hem from the knot over his ear (hem) and across his forehead low, above his brows (brow))
+      const CP = B.crown;
+      const crown = P('crownL', 'head', B.yaw + Math.PI / 2, B.y, CP.pts.map((q) => q.slice()), CP.edges.slice(), { pin: CP.pin.slice() });
       // (the knot and its two tails one panel: the knot's square pinned by its top over the crown panels' back seam, standing
       // out over them (lift), the tails hanging from its foot apart, live)
       const v1 = K.h + T.len;
@@ -324,7 +328,7 @@ export const CLOTH_TEMPLATES = {
       ], ['top', 'r', 'edge', 'endB', 'edge', 'edge', 'endA', 'edge', 'l'], { pin: ['top'], live: 1, span: 0.6 }), lift: K.lift };
       return {
         panels: [crown, mirrorPanel(crown, 'crownR', B.yaw - Math.PI / 2), knot],
-        seams: [S('crownL', 'crown', 'crownR', 'crown'), S('crownL', 'back', 'crownR', 'back')],
+        seams: CP.seams.map((e) => S('crownL', e, 'crownR', e)),
       };
     },
   },

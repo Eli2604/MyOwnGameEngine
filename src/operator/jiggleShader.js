@@ -144,7 +144,9 @@ if(uPress[0].z>0.||uPress[1].x>0.){int pid=int(aId+.5);if(pid==0||pid==1||pid==2
  * A garment's vertices on the soft skin under it (operator/clothFigure.js fittedFor, from sim/clothDrape.js fitDrapes'
  * near: each vertex's nearest point of his body, its triangle and barycentrics, how far out it is and its own offset):
  * the body's weights there blended (the same weights his skin moves by), faded out over SOFT_SKIN.follow.reach past its
- * offset and where it is live. body: the body mesh's arrays { pos, nrm (any scale), G (aG), id (aId) }. → { jig
+ * offset and where it is live (near.fol, when fitDrapes gives it: each vertex's follow before the live fade, at least
+ * that of the cloth under it: WP-PIRATEKIT3, the snug baldric had followed half as much as the waistcoat under it, which
+ * came through it on his chest). body: the body mesh's arrays { pos, nrm (any scale), G (aG), id (aId) }. → { jig
  * (Float32Array n × 4: the two lumps' weight and index), pr (n × 3: the band's, the seat's in and out) }.
  */
 export function clothSoftAttrs(near, body, live = null, R = SOFT_SKIN.follow) {
@@ -153,7 +155,7 @@ export function clothSoftAttrs(near, body, live = null, R = SOFT_SKIN.follow) {
   const BP = body.pos, BN = body.nrm, BG = body.G, BI = body.id;
   for (let i = 0; i < n; i++) {
     if (!near.has[i]) continue;
-    const f = (1 - sstep(near.off, near.off + R.reach, near.sd[i])) * (1 - (live?.[i] ?? 0));
+    const f = (near.fol ? near.fol[i] : 1 - sstep(near.off, near.off + R.reach, near.sd[i])) * (1 - (live?.[i] ?? 0));
     if (f <= 0.001) continue;
     W.fill(0);
     let e = 0, s = 0, o = 0;

@@ -15,6 +15,12 @@ what happens, why, and where the code is. What is simply not built yet is in [th
     head (the bench's man) up to 9 mm into it at the crown's sides, up to 3 cm off it elsewhere. Fitted, each crown vertex
     is brought onto his skin by itself (no folds of its own where the pattern is too wide for his head). The knot is moved
     whole onto the back of his head; its tails are pushed out of him in the fit only, live they keep off his neck's capsule.
+  - Its crown panels are cut for the ICT head (WP-PIRATEKIT3: the front hem low on his forehead): on the sculpted head
+    (the drape, before the fit) its front stands up to 2.6 cm off his forehead. The crown is a coarse mesh (about 2.5 cm
+    between vertices), so its front hem is a line of straight pieces that long.
+  - Close up the garments follow the soft skin's lumps and the band's press (FEAT-24) by the weights of the body nearest
+    each, so two layers still move a little apart (WP-PIRATEKIT3 keeps a garment's follow at least its under layer's,
+    not the same); a lump swung far out can still bring a few millimetres of one through the next where they lie closest.
   - Only the bandana and the baldric are snug (`headCloth.snug`): a hood (the wizard's, the ninja's) still stands off his
     head by every layer of his trunk.
   - The baldric holds no sword of its own: a scabbard hangs at his left hip only when his kit carries a blade.
