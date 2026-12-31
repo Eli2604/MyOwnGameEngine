@@ -383,8 +383,8 @@ since) is laid out or furnished anew and saved again.
 ## The climbing gym
 
 On the city's main avenue (the highway's way in), at the south end of the car park by the station road (x 205,
-z 121.5 of the city's frame; models/climbGym.js `GYM_SIZE`), a tall steel-framed hall, 44 × 30 m and 14 m high, its
-front glazed, its name over the door (**BLOC & ROPE**). [models/climbGym.js](../../../src/models/climbGym.js) is one
+z 121.5 of the city's frame; sim/climbGymLayout.js `GYM_SIZE`, src/files/rules/climbGymPlan.json), a tall steel-framed hall, 44 × 30 m and 14 m high, its
+front glazed, its name over the door (**BLOC & ROPE**). [library/models/climbGym.json](../../../public/library/models/climbGym.json) (its plan [sim/climbGymLayout.js](../../../src/sim/climbGymLayout.js)) is one
 model in two parts: `outside` in the city (a metre's voxels: the box, its cladding, the lit glass front, the sign; its
 door a portal into the gym) and `inside`, the gym's own place (`climbGym`, a child place of the building: `interior`,
 `indoor`, a 0.3 m grid, 48 × 16 × 38 m with the street before its front; built ahead when the camera is within 40 m).

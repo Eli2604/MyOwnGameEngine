@@ -20,6 +20,8 @@ import { CityLifeRenderer } from './cityLife.js';
 import { InlandWaterRenderer } from './waterSurface.js';
 import { waterSettings } from './waterOptics.js';
 import { requestLight } from './lightRig.js';
+import { MAT } from '../sim/materials.js';
+import SCENERY from '../files/rules/scenery.json' with { type: 'json' };
 
 /**
  * The places of a world you are not in, drawn as they are (the island seen from the flight deck:
@@ -30,7 +32,8 @@ import { requestLight } from './lightRig.js';
  *  - level 2 (small on the screen): the stand-in columns (render/proxies.js), or its placeholder
  *    before its world is built;
  *  - level 1: its surface as coarse voxels (several merged into one, ~0.5–0.8 m, coloured as the
- *    top voxel in each), and its objects: props (the church, the hull, statues), trees, parked
+ *    top voxel in each; what is built of voxels, a house's walls and roof, at its own voxel size:
+ *    coarseSurface, src/files/rules/scenery.json), and its objects: props (the church, the hull, statues), trees, parked
  *    jets, volcanoes, each with its own level of detail as when you are there;
  *  - level 0 (large on the screen: close by): its voxels in full: as smooth, textured surfaces
  *    (render/worldSurface.js, meshed in the background a few ms a frame: the village seen from the
@@ -381,7 +384,7 @@ export class PlaceScenery {
     it.coarse = { ready: false, mesh: null };
     const c = it.coarse;
     this.jobs.push(coarseSurface(it.world, it.sea, this.box, this.coarseMat, (mesh) => {
-      if (it.coarse !== c) return mesh.dispose();
+      if (it.coarse !== c) return disposeCoarse(mesh);
       c.mesh = mesh;
       c.ready = true;
       it.group.add(mesh);
@@ -542,7 +545,7 @@ export class PlaceScenery {
     }
     this.dropFull(it);
     this.dropObjects(it);
-    it.coarse?.mesh?.dispose(); // (its box and material are shared)
+    disposeCoarse(it.coarse?.mesh); // (its box and material are shared)
     it.coarse = null;
     this.group.remove(it.group);
   }
@@ -583,14 +586,55 @@ function disposeTree(obj) {
   });
 }
 
+/** (the coarse level's numbers: src/files/rules/scenery.json coarse) */
+const COARSE = SCENERY.coarse;
+/** Whether a material is merged into the coarse cells (the ground, rock, water, the trees' voxels); else it is built: drawn at its own size. */
+const MERGED_M = (() => {
+  const a = new Uint8Array(256);
+  for (const n of COARSE.merged) if (MAT[n] !== undefined) a[MAT[n]] = 1;
+  return a;
+})();
+/**
+ * A built voxel's faces, one kind for each side of it (-x, +x, -y, +y, -z, +z): a unit square on that side of the unit
+ * cube at the origin, facing out, so a face's matrix is the voxel's (its size h, its corner). Shared by every place.
+ */
+const FACE_DIRS = [[-1, 0, 0], [1, 0, 0], [0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1]];
+let FACES = null;
+function faceGeometries() {
+  if (FACES) return FACES;
+  FACES = FACE_DIRS.map(([x, y, z]) => {
+    const g = new THREE.PlaneGeometry(1, 1);
+    // (a plane faces +z: turned to face the side's way, then moved onto that side of the cube)
+    if (x) g.rotateY((x * Math.PI) / 2);
+    if (y) g.rotateX((-y * Math.PI) / 2);
+    if (z < 0) g.rotateY(Math.PI);
+    g.translate(0.5 + 0.5 * x, 0.5 + 0.5 * y, 0.5 + 0.5 * z);
+    return g;
+  });
+  return FACES;
+}
+
+/** A place's coarse surface let go: its cells' instances and its built faces' (the box, the faces' squares and the material are shared). */
+export function disposeCoarse(mesh) {
+  if (!mesh) return;
+  for (const m of mesh.userData.fine ?? []) m.dispose();
+  mesh.dispose();
+}
+
 /**
  * The coarse surface of a world (a generator: one slice a step): cells of k³ voxels (~0.5–0.8 m),
  * solid if any voxel in them is (as drawn: not the hidden ones, which are meshes), drawn where
- * one of their sides is open, coloured as the topmost voxel in them; none wholly under the sea.
+ * one of their sides is open, coloured as the topmost voxel in them, as high as it (fitTops: the
+ * shore and the terraces in steps of a voxel, not of a cell); none wholly under the sea. Only the
+ * ground is merged so (scenery.json coarse.merged): what is built of voxels (the island's house,
+ * mill and tavern, the castle's walls: FEAT-279, the far house seen from the village a lump of
+ * 0.8 m cells) is drawn as its open faces at its own voxel size, one instanced mesh for each side
+ * (mesh.userData.fine, children of the cells' mesh; userData.fineCell its size), at most
+ * coarse.maxFineFaces of them (more: merged with the ground, as before).
  */
 export function* coarseSurface(w, sea, box, mat, done, alive = () => true) {
   const { nx, ny, nz, h, mat: M, flags } = w;
-  const k = Math.max(2, Math.round(0.5 / h));
+  const k = Math.max(COARSE.minK ?? 2, Math.round((COARSE.cellM ?? 0.5) / h));
   const cx = Math.ceil(nx / k);
   const cy = Math.ceil(ny / k);
   const cz = Math.ceil(nz / k);
@@ -599,22 +643,56 @@ export function* coarseSurface(w, sea, box, mat, done, alive = () => true) {
   const solids = w.solids;
   const n = w.solidCount;
   const STEP = 120000;
+  const cellOf = (i) => {
+    const x = i % nx;
+    const r = (i - x) / nx;
+    const y = r % ny;
+    const z = (r - y) / ny;
+    return ((x / k) | 0) + cx * (((y / k) | 0) + cy * ((z / k) | 0));
+  };
+  const into = (i) => {
+    const c = cellOf(i);
+    const p = rep[c];
+    if (p < 0 || ((i / nx) | 0) % ny > ((p / nx) | 0) % ny) rep[c] = i;
+  };
+  // what is built of voxels, apart: its voxels and their open sides (a bit a side, FACE_DIRS' order)
+  const built = [];
+  const sides = [];
+  let faces = 0;
+  const shown = (x, y, z) => {
+    if (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz) return false;
+    const j = x + nx * (y + ny * z);
+    return !!M[j] && !(flags[j] & F_HIDDEN);
+  };
   for (let s = 0; s < n; s += STEP) {
     const e = Math.min(n, s + STEP);
     for (let q = s; q < e; q++) {
       const i = solids[q];
       if (!M[i] || flags[i] & F_HIDDEN) continue;
+      if (MERGED_M[M[i]]) {
+        into(i);
+        continue;
+      }
       const x = i % nx;
       const r = (i - x) / nx;
       const y = r % ny;
       const z = (r - y) / ny;
-      const c = ((x / k) | 0) + cx * (((y / k) | 0) + cy * ((z / k) | 0));
-      const p = rep[c];
-      if (p < 0 || y > ((p / nx) | 0) % ny) rep[c] = i;
+      let open = 0;
+      for (let d = 0; d < 6; d++) {
+        const D = FACE_DIRS[d];
+        if (!shown(x + D[0], y + D[1], z + D[2])) open |= 1 << d;
+      }
+      if (!open) continue; // (inside a wall: neither drawn nor a cell's)
+      built.push(i);
+      sides.push(open);
+      for (let b = open; b; b &= b - 1) faces++;
     }
     yield;
     if (!alive()) return;
   }
+  // (too much built for one place: merged with the ground, as every voxel was)
+  const fine = faces > 0 && faces <= (COARSE.maxFineFaces ?? Infinity);
+  if (!fine) for (const i of built) into(i);
   const cells = [];
   const cxy = cx * cy;
   const minTop = (sea ?? 0) - 0.6; // (wholly under the sea: not seen)
@@ -646,7 +724,10 @@ export function* coarseSurface(w, sea, box, mat, done, alive = () => true) {
     const r = (c - x) / cx;
     const y = r % cy;
     const z = (r - y) / cy;
-    m.makeScale(Math.min(s, w.size[0] - x * s), Math.min(s, w.size[1] - y * s), Math.min(s, w.size[2] - z * s));
+    // (open to the sky: as high as its top voxel, not the cell's top: FEAT-279's coarse voxel steps on the shore)
+    let sy = Math.min(s, w.size[1] - y * s);
+    if (COARSE.fitTops && (y === cy - 1 || rep[c + cx] < 0)) sy = Math.min(sy, (((((rep[c] / nx) | 0) % ny) + 1) * h) - y * s);
+    m.makeScale(Math.min(s, w.size[0] - x * s), Math.max(h, sy), Math.min(s, w.size[2] - z * s));
     m.setPosition(x * s, y * s, z * s);
     mesh.setMatrixAt(j, m);
     shadeVoxel(w, rep[c], 0, 'realistic', col, glow, j * 3);
@@ -661,5 +742,61 @@ export function* coarseSurface(w, sea, box, mat, done, alive = () => true) {
   mesh.receiveShadow = true;
   mesh.computeBoundingSphere();
   mesh.userData.cell = s;
+  mesh.userData.fine = [];
+  // what is built: each open side of its voxels a square of its own size, one instanced mesh a side
+  if (fine) {
+    const G = faceGeometries();
+    const counts = new Int32Array(6);
+    for (const o of sides) for (let d = 0; d < 6; d++) if (o & (1 << d)) counts[d]++;
+    const F = G.map((g, d) => {
+      const f = new THREE.InstancedMesh(g, mat, Math.max(1, counts[d]));
+      f.userData.col = new Float32Array(Math.max(1, counts[d]) * 3);
+      f.count = 0;
+      return f;
+    });
+    const one = new Float32Array(3);
+    const g1 = new Float32Array(3);
+    for (let j = 0; j < built.length; j++) {
+      const i = built[j];
+      const x = i % nx;
+      const r = (i - x) / nx;
+      const y = r % ny;
+      const z = (r - y) / ny;
+      m.makeScale(h, h, h);
+      m.setPosition(x * h, y * h, z * h);
+      shadeVoxel(w, i, 0, 'realistic', one, g1, 0);
+      for (let d = 0; d < 6; d++) {
+        if (!(sides[j] & (1 << d))) continue;
+        const f = F[d];
+        f.setMatrixAt(f.count, m);
+        f.userData.col.set(one, f.count * 3);
+        f.count++;
+      }
+      if (j % 4000 === 3999) {
+        yield;
+        if (!alive()) {
+          for (const f of F) f.dispose();
+          return mesh.dispose();
+        }
+      }
+    }
+    for (const f of F) {
+      if (!f.count) {
+        f.dispose();
+        continue;
+      }
+      f.instanceColor = new THREE.InstancedBufferAttribute(f.userData.col, 3);
+      delete f.userData.col;
+      f.castShadow = false;
+      f.receiveShadow = true;
+      f.computeBoundingSphere();
+      f.matrixAutoUpdate = false;
+      f.updateMatrix();
+      mesh.add(f);
+      mesh.userData.fine.push(f);
+    }
+    mesh.userData.fineCell = h;
+    mesh.userData.fineFaces = faces;
+  }
   done(mesh);
 }

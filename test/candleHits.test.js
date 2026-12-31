@@ -6,7 +6,10 @@ import { MAT } from '../src/sim/materials.js';
 import { defaultWeather } from '../src/sim/weather.js';
 import { shoot } from '../src/sim/wounds.js';
 import { candleOnSegment } from '../src/sim/candleHits.js';
-import candle from '../src/models/candle.js';
+import { MODELS } from '../src/models/index.js';
+
+// (the candle's model file, library/models/candle.json: WP-MODELFILES5)
+const candle = MODELS.candle;
 
 /** A stone floor and a stone stand 1.1 m high at (3, 3) with a candle on it (and one that is out at (3, 1.5)). */
 function room() {

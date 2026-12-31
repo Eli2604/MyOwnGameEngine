@@ -7,7 +7,7 @@
  *    off, rifle rounds break it), armoured (only heavy rounds or a charge). Cabled to its power
  *    cabinet and its server by their names (else the nearest of its side).
  *  - powerCabinet: the electrical cabinet: its switch, its main cable coming out of the ground at
- *    its foot, the group of lamps it feeds (the building's lights: models/floodLight.js group).
+ *    its foot, the group of lamps it feeds (the building's lights: library/models/floodLight.json group).
  *  - serverRack: the recorder in the server room the cameras' feeds go to; with analytics it raises
  *    the guards on movement by itself, else only a guard at the monitors does.
  *  - monitorWall: the guard room's desk and screens (cols × rows feeds of its server's cameras).
@@ -17,7 +17,7 @@
  *    room with a glass partition onto it, a server room, an office with windows, an L-shaped
  *    corridor to a glazed back door.
  */
-import { lampDir } from './floodLight.js';
+import { lampDir } from './lightAim.js';
 
 export const CAMERA_KINDS = { fixed: 'Fixed (a view cone)', pan: 'Pan (sweeps its arc)', dome: 'Dome (all round under it)' };
 export const HARDENING_NAMES = { plain: 'Plain housing', vandal: 'Vandal-proof dome', armoured: 'Armoured housing' };

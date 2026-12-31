@@ -190,7 +190,7 @@ carrier scene (a frost: a boat from the islet). Files: `public/library/models/te
 - The place round it: a small island (the island model with its pond made into a lake: `pondX`, `pondZ`,
   `pondRadius`, `pondRadiusZ`, `pondDepth`), the lake open (in the carrier's cold snap frozen over, 10 cm: it
   bears you), a veranda on the shore (library buildings/veranda, models/buildingFile.js), a couch with a plaid
-  (models/couch.js), a side table with a book and a candle (models/sideTable.js); in the carrier scene it has a
+  (library/models/couch.json), a side table with a book and a candle (library/models/sideTable.json); in the carrier scene it has a
   cold snap of its own (the zone's weather).
 
 ## Hail

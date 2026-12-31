@@ -388,7 +388,7 @@ climb faces, its leaves and its boulders. Nothing is grown over the rest of the 
     wall are two faces, not one over the wall between them. The ivy itself (`ivyGrowth`, the rules' `ivy.growth`):
     a stem along each run of a stroke's dabs and leaves scattered in each dab's disc, at most one per `step` m cell,
     handed to the world as the built object's `ivy` (`world.ivy`, drawn by `render/ivy.js`); none off the dabs.
-  - boulders: **collision and cover**. Along the dabs, a boulder (`models/boulder.js`'s lumps, a rock of the
+  - boulders: **collision and cover**. Along the dabs, a boulder (`library/models/boulder.json`'s lumps, a rock of the
     rules) every `every` m, where it was painted: on a painted top; against a wall painted low down (within
     `footReach` m of the foot) on the ground in front of it; higher up a wall, set into the wall at the dab. Stone
     voxels of the placed object.

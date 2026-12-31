@@ -62,7 +62,7 @@ with the scene like any parameter:
   - `eternalSnow`: above the snow line (`snowLine` m over the base, ragged by ± 40 cm) snow `snow` m deep that never
     melts below that depth (`world.snowKeep0` → the snow field's `keep`, sim/snow.js); `glacier` m higher, glacier ice
     under it.
-  - `boulders`: `boulders` per 100 m² (models/boulder.js), sizes round `boulderSize` spread by `boulderSpread` (a heavy
+  - `boulders`: `boulders` per 100 m² (library/models/boulder.json), sizes round `boulderSize` spread by `boulderSpread` (a heavy
     tail of big ones), scattered when the scene is built (voxelizer.js `expandVegetation`).
   - `reef`: a reef under water only (its bed, crest, slope, coral, sea grass, kelp and its sea life;
     [editor-and-tools.md](../editor/terrain-tools.md#a-reef-painted-under-water)).
@@ -311,7 +311,7 @@ ladder, by its distance from the eye and the tier (render/quality.js `TIER_SECTI
   `climberSeason`); moss cushions on the north side; lichen rosettes; mistletoe in the crown (apple, poplar, maple);
   resin on a conifer; rarely a wasp nest; fallen leaves at a broadleaf's foot (`litterSeason`: autumn); an ants' trail
   and beetles.
-- **Dead wood** (models/deadWood.js; `w.deadWood`, `deadWoodGrowth`): a stump, a log and a snag (a `stump` some metres
+- **Dead wood** (library/models/deadWood.json; `w.deadWood`, `deadWoodGrowth`): a stump, a log and a snag (a `stump` some metres
   long) carry brackets on their damp side, moss cushions and beetles.
 - **Saying what a tree carries**: a `treeGrowth` object (models/treeGrowth.js, *Tree growth*) put within 1.5 m of a
   tree's foot: `ivy`, `climber` (ivy | creeper), `fungi`, `moss`, `lichen`, `mistletoe`, `resin`, `nest`, `ants`,

@@ -8,6 +8,16 @@ import { throwBody, jointsAt, jointsOf, toPointFrom, dropJoints, stepThrownBodie
 import { waterBody, PLUNGE } from './waterBody.js';
 import { emit } from './events.js';
 import { shieldAbsorb } from '../ai/bookMagic.js';
+import { fallOnFace, FACE_MARKS } from './faceMarks.js';
+
+/** (FEAT-476) He comes down on his front: held face down, or flung the way he faces (pitched over forward). */
+function faceFirst(m) {
+  if (m.faceDown) return true;
+  const d = m.thrown?.dir;
+  if (!d) return false;
+  const y = m.yaw ?? 0;
+  return d[0] * Math.sin(y) + d[1] * Math.cos(y) > 0.3;
+}
 
 /**
  * One model for a body flung (PLAN3 EK; the engine audit's #20): a man thrown, blasted, crashed,
@@ -202,6 +212,8 @@ export function flungHit(sim, m, h) {
     const ownHarm = own > 0 ? computeImpact({ ...args, velocity: [0, -own, 0] }).damage : 0;
     harm = Math.max(0, r.damage - ownHarm);
   }
+  // (FEAT-476: his face onto the ground, not crown first: a nosebleed, a split lip or a black eye by how hard, sim/faceMarks.js)
+  if (h.part === 'head' && h.kind === 'fall' && v > 0 && (h.along ?? 0) < FACE_MARKS.blows.fall.crown && faceFirst(m)) fallOnFace(m, { v, t });
   applyHarm(sim, m, harm, injuries, h.at ?? m.p);
   return { harm, injuries };
 }

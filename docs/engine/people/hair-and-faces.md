@@ -3799,7 +3799,8 @@ criss-cross of fine lines, the highlight broader where they are too fine to see.
 pre-integrated table and added two specular lobes, pores by region and the separable SSS: [skin and eyes](#skin-and-eyes-feat-341).
 - **Bruises** (`bruisesOf`: where he was hurt, `e.wounds` by zone, fresh from his last hit and yellowing over ten
   minutes; his looks' `bruises`) use the scars' free slots (a width < 0: a soft blotch, red-purple to yellow-green by
-  age). The slots are four, shared with scars.
+  age). The slots are four, shared with scars. Close combat's black eye and split lip use the same slots (FEAT-476):
+  [marks on the face](weather-and-harm.md#marks-on-the-face).
 - **Goosebumps**: his chill (sim/bodyWeather.js `chillOf`, `st.chill`: the air as it feels on him, wind chill and wet
   skin colder, less his warmth, eased over half a minute) or fear raise the follicles on his bare trunk, arms and legs in
   small bumps, the skin paler and bluish, the fine hairs up (a little fuzz in the sheen); close rung only.

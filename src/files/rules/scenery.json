@@ -1,0 +1,40 @@
+{
+  "_": "The places you are not in, at their coarse level (render/scenery.js coarseSurface; docs/engine/world/places-and-zones.md 'The coarse level'; WP-FANTASYLOAD, FEAT-279). The ground merged into cells of about cellM (at least minK voxels a side), coloured as the top voxel in each, each cell with open sky over it as high as its top voxel (fitTops), not the whole cell. What is built of voxels (a house's walls and roof, a castle's stone, the island's mill and tavern) not merged: its open faces drawn at its own voxel size, so a house seen from the next place keeps its shape; at most maxFineFaces of them a place (more: merged as the ground). merged: the materials taken as ground (the ramped ground, rock, water, and the trees' voxels, which the trees' own meshes are drawn over).",
+  "coarse": {
+    "cellM": 0.5,
+    "minK": 2,
+    "fitTops": true,
+    "maxFineFaces": 200000,
+    "merged": [
+      "soil",
+      "grass",
+      "quarrySand",
+      "beachSand",
+      "mud",
+      "tephra",
+      "whiteSand",
+      "blackSand",
+      "desertSand",
+      "pebbles",
+      "coral",
+      "seaweed",
+      "kelp",
+      "seagrass",
+      "glacierIce",
+      "hillRock",
+      "bedrock",
+      "basalt",
+      "water",
+      "sinter",
+      "leaves",
+      "needles",
+      "oak",
+      "pine",
+      "willow",
+      "bark",
+      "twigs",
+      "deadWood",
+      "ash"
+    ]
+  }
+}

@@ -1,0 +1,1154 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "greatHall",
+ "label": "Great hall (feasting hall: hammer-beam roof, fireplace, dais and throne, long tables, tapestries)",
+ "about": "The castle's great hall (PLAN3 BT), in the castle's frame (library/models/castle.json: origin the middle of the courtyard on the ground, the gate to -x; put it where the castle is, turned as it is): a stone hall along the inside of the castle's back wall (its own -z), from the gatehouse to the keep, 7.6 m deep, its walls 6 m to the wall plate, a steep roof of shingles on hammer-beam trusses (drawn). Tall lancet windows in its front wall (and through the curtain wall behind), a door to the courtyard by the dais end; a great fireplace in its west end wall (a chimney breast, the hearth, its flue up through the roof: a woodpile lit in it burns, its smoke goes up the flue); a raised dais at the east end: the high table across it, the king's throne behind it (a cloth of estate on the wall over it), seats for four of his nobles beside him; two long tables down the hall with a bench each (the guests on the wall's side, facing the open floor between the tables, where the jester plays); tapestries on the walls (fabric: they burn), banners from the trusses (drawn); the light: two iron chandeliers of candles, candles on the tables, torches in sconces (the fire simulation's candles and torches: heaters with their light). Its gables and its roof's shingles are cut shapes (WP-MODELFILES5B): under, and a band over, the roof's slope. `standalone`: built on its own (the feast scene): its back wall its own, not the curtain wall's. The feast itself (who sits where, the servants' ways, the jester's floor, the musicians): `feasts` (sim/feast.js). Stone anchored; the tables, benches, dais, throne and tapestries are voxels that burn (hidden: drawn by render/greatHall.js, which also draws the walls' faces inside, the floor, the roof's timbers, the fireplace's hood, the chandeliers).",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5); its cut shapes (`shape: 'cut'`) a box cut by tests on its coordinates and a pitched roof's slope (WP-MODELFILES5B)."
+ },
+ "params": {
+  "width": {
+   "value": 24,
+   "min": 14,
+   "max": 40,
+   "step": 0.5,
+   "label": "The castle's outer width along X (m)"
+  },
+  "depth": {
+   "value": 26,
+   "min": 12,
+   "max": 36,
+   "step": 0.5,
+   "label": "The castle's outer depth along Z (m)"
+  },
+  "wallThickness": {
+   "value": 1.2,
+   "min": 0.6,
+   "max": 3,
+   "step": 0.1,
+   "label": "Its wall thickness (m)"
+  },
+  "plate": {
+   "value": 6,
+   "min": 4,
+   "max": 9,
+   "step": 0.1,
+   "label": "Wall plate height (m)"
+  },
+  "standalone": {
+   "value": false,
+   "label": "On its own (its own back wall: not in a castle)"
+  },
+  "benchSeats": {
+   "value": 5,
+   "min": 2,
+   "max": 8,
+   "step": 1,
+   "label": "Guests on each bench"
+  }
+ },
+ "hooks": {
+  "let": {
+   "W": "=$width/2",
+   "D": "=$depth/2",
+   "T": "$wallThickness",
+   "wt": 0.6,
+   "H": "$plate",
+   "x0": "=-$W+$T+1.2+$wt",
+   "x1": "=$W-$T-7.5-0.3-$wt",
+   "z0": "=-$D+$T",
+   "z1": "=$z0+7.6",
+   "zm": "=($z0+$z1)/2",
+   "ridge": "=$H+($z1-$z0)/2*0.95",
+   "base": -1,
+   "sw": {
+    "@if": "standalone",
+    "then": "$wt",
+    "else": 0
+   },
+   "doorX": "=$x1-2.75",
+   "front": [
+    "=$x0+1.4",
+    "=$x0+3.0",
+    "=$x1-4.8",
+    "=$x1-1.0"
+   ],
+   "back": [
+    "=$x0+2.5",
+    "=$x1-3.9"
+   ],
+   "hearth": [
+    "=$x0+0.42",
+    0,
+    "$zm"
+   ],
+   "dx0": "=$doorX+0.85",
+   "dY": 0.45,
+   "throneX": "=$x1-0.5",
+   "tx0": "=$x0+1.75",
+   "tx1": "=$doorX-1.0",
+   "tN": [
+    "=$z0+1.05",
+    "=$z0+1.85"
+   ],
+   "tS": [
+    "=$z1-1.85",
+    "=$z1-1.05"
+   ],
+   "tapestries": [
+    {
+     "a": "=$x0+0.5",
+     "b": "=$back0-0.55",
+     "side": "back",
+     "y0": 1.6,
+     "y1": 4.6
+    },
+    {
+     "a": "=$back0+0.55",
+     "b": "=$back1-0.55",
+     "side": "back",
+     "y0": 1.4,
+     "y1": 4.8
+    },
+    {
+     "a": "=$back1+0.55",
+     "b": "=$dx0-0.2",
+     "side": "back",
+     "y0": 1.6,
+     "y1": 4.6
+    }
+   ],
+   "chandeliers": [
+    {
+     "c": [
+      "=$x0+($x1-$x0)*0.3",
+      4.3,
+      "$zm"
+     ],
+     "r": 0.75,
+     "n": 8
+    },
+    {
+     "c": [
+      "=$x0+($x1-$x0)*0.62",
+      4.3,
+      "$zm"
+     ],
+     "r": 0.75,
+     "n": 8
+    }
+   ],
+   "tc1": {
+    "@each": [
+     {
+      "as": [
+       "za",
+       "zb"
+      ],
+      "over": [
+       [
+        "$tN0",
+        "$tN1"
+       ],
+       [
+        "$tS0",
+        "$tS1"
+       ]
+      ]
+     },
+     {
+      "as": "u",
+      "over": [
+       0.2,
+       0.5,
+       0.8
+      ]
+     }
+    ],
+    "item": [
+     "=$tx0+($tx1-$tx0)*$u",
+     "=0.75+0.1",
+     "=($za+$zb)/2"
+    ]
+   },
+   "tc2": {
+    "@each": {
+     "as": "z",
+     "over": [
+      "=$z0+1.6",
+      "$zm",
+      "=$z1-1.6"
+     ]
+    },
+    "item": [
+     "=$dx0+0.62",
+     "=$dY+0.75+0.1",
+     "$z"
+    ]
+   },
+   "tableCandles": {
+    "@each": [
+     {
+      "as": "_L",
+      "over": [
+       "$tc1",
+       "$tc2"
+      ]
+     },
+     {
+      "as": "_q",
+      "over": "$_L"
+     }
+    ],
+    "item": "$_q"
+   },
+   "seats": {
+    "@each": [
+     {
+      "as": "_L",
+      "over": [
+       [
+        {
+         "p": [
+          "$throneX",
+          "=$dY+0.47",
+          "$zm"
+         ],
+         "facing": [
+          -1,
+          0,
+          0
+         ],
+         "role": "king"
+        }
+       ],
+       {
+        "@each": {
+         "as": "dz",
+         "over": [
+          -1.7,
+          -0.85,
+          0.85,
+          1.7
+         ]
+        },
+        "item": {
+         "p": [
+          "=$dx0+1.45",
+          "=$dY+0.47",
+          "=$zm+$dz"
+         ],
+         "facing": [
+          -1,
+          0,
+          0
+         ],
+         "role": "high"
+        }
+       },
+       {
+        "@each": [
+         {
+          "as": "k",
+          "from": 0,
+          "while": {
+           "test": "=$k-$benchSeats",
+           "below": 0
+          }
+         },
+         {
+          "as": "tb",
+          "over": [
+           0,
+           1
+          ]
+         }
+        ],
+        "let": {
+         "x": "=$tx0+0.6+(($tx1-$tx0-1.2)*$k)/max(1,$benchSeats-1)"
+        },
+        "item": {
+         "@if": {
+          "test": "$tb",
+          "atMost": 0
+         },
+         "then": {
+          "p": [
+           "$x",
+           0.47,
+           "=$z0+0.46"
+          ],
+          "facing": [
+           0,
+           0,
+           1
+          ],
+          "role": "bench",
+          "table": 0
+         },
+         "else": {
+          "p": [
+           "$x",
+           0.47,
+           "=$z1-0.46"
+          ],
+          "facing": [
+           0,
+           0,
+           -1
+          ],
+          "role": "bench",
+          "table": 1
+         }
+        }
+       }
+      ]
+     },
+     {
+      "as": "_q",
+      "over": "$_L"
+     }
+    ],
+    "item": "$_q"
+   }
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "=min($x0,$x1)",
+       "=min(-0.3,0)",
+       "=min($z0,$z1)"
+      ],
+      "max": [
+       "=max($x0,$x1)",
+       "=max(-0.3,0)",
+       "=max($z0,$z1)"
+      ],
+      "material": "stone",
+      "color": [
+       0.56,
+       0.54,
+       0.5
+      ],
+      "variation": 0.12,
+      "anchored": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($x0,$x1)",
+       "=min(0,$ridge)",
+       "=min($z0,$z1)"
+      ],
+      "max": [
+       "=max($x0,$x1)",
+       "=max(0,$ridge)",
+       "=max($z0,$z1)"
+      ],
+      "mode": "carve"
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($x0-$wt,$x0)",
+       "=min($base,$H)",
+       "=min($z0-$sw,$z1+$wt)"
+      ],
+      "max": [
+       "=max($x0-$wt,$x0)",
+       "=max($base,$H)",
+       "=max($z0-$sw,$z1+$wt)"
+      ],
+      "material": "stone",
+      "color": [
+       0.56,
+       0.54,
+       0.5
+      ],
+      "variation": 0.12,
+      "anchored": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($x1,$x1+$wt)",
+       "=min($base,$H)",
+       "=min($z0-$sw,$z1+$wt)"
+      ],
+      "max": [
+       "=max($x1,$x1+$wt)",
+       "=max($base,$H)",
+       "=max($z0-$sw,$z1+$wt)"
+      ],
+      "material": "stone",
+      "color": [
+       0.56,
+       0.54,
+       0.5
+      ],
+      "variation": 0.12,
+      "anchored": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($x0-$wt,$x1+$wt)",
+       "=min($base,$H)",
+       "=min($z1,$z1+$wt)"
+      ],
+      "max": [
+       "=max($x0-$wt,$x1+$wt)",
+       "=max($base,$H)",
+       "=max($z1,$z1+$wt)"
+      ],
+      "material": "stone",
+      "color": [
+       0.56,
+       0.54,
+       0.5
+      ],
+      "variation": 0.12,
+      "anchored": true
+     },
+     {
+      "@if": "standalone",
+      "then": {
+       "shape": "box",
+       "min": [
+        "=min($x0-$wt,$x1+$wt)",
+        "=min($base,$H)",
+        "=min($z0-$wt,$z0)"
+       ],
+       "max": [
+        "=max($x0-$wt,$x1+$wt)",
+        "=max($base,$H)",
+        "=max($z0-$wt,$z0)"
+       ],
+       "material": "stone",
+       "color": [
+        0.56,
+        0.54,
+        0.5
+       ],
+       "variation": 0.12,
+       "anchored": true
+      }
+     },
+     {
+      "shape": "cut",
+      "bounds": [
+       [
+        "=$x0-$wt",
+        "$H",
+        "=$z0-$wt"
+       ],
+       [
+        "=$x1+$wt",
+        "$ridge",
+        "=$z1+$wt"
+       ]
+      ],
+      "all": [
+       {
+        "any": [
+         {
+          "on": "x",
+          "max": "$x0"
+         },
+         {
+          "on": "x",
+          "min": "$x1"
+         }
+        ]
+       },
+       {
+        "on": "y",
+        "min": "$H"
+       },
+       {
+        "on": "y",
+        "roof": {
+         "along": "z",
+         "mid": "$zm",
+         "peak": "$ridge",
+         "fall": "=$ridge-$H",
+         "run": "=($z1-$z0)/2+$wt"
+        },
+        "max": -0.05
+       }
+      ],
+      "material": "stone",
+      "color": [
+       0.56,
+       0.54,
+       0.5
+      ],
+      "variation": 0.12,
+      "anchored": true
+     },
+     {
+      "shape": "cut",
+      "bounds": [
+       [
+        "=$x0-$wt-0.4",
+        "=$H-0.3",
+        "=$z0-$wt-0.5"
+       ],
+       [
+        "=$x1+$wt+0.4",
+        "=$ridge+0.4",
+        "=$z1+$wt+0.6"
+       ]
+      ],
+      "all": [
+       {
+        "on": "x",
+        "min": "=$x0-$wt-0.4",
+        "max": "=$x1+$wt+0.4"
+       },
+       {
+        "on": "z",
+        "min": "=$z0-$wt-0.5",
+        "max": "=$z1+$wt+0.6"
+       },
+       {
+        "on": "y",
+        "roof": {
+         "along": "z",
+         "mid": "$zm",
+         "peak": "$ridge",
+         "fall": "=$ridge-$H",
+         "run": "=($z1-$z0)/2+$wt"
+        },
+        "min": -0.08,
+        "max": 0.18
+       }
+      ],
+      "material": "shingles",
+      "color": [
+       0.3,
+       0.24,
+       0.2
+      ],
+      "variation": 0.08,
+      "anchored": true
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "repeat": {
+     "as": "x",
+     "over": "$front"
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=min($x-0.35,$x+0.35)",
+      "=min(2.2,5.2)",
+      "=min($z1-0.01,$z1+$wt+0.01)"
+     ],
+     "max": [
+      "=max($x-0.35,$x+0.35)",
+      "=max(2.2,5.2)",
+      "=max($z1-0.01,$z1+$wt+0.01)"
+     ],
+     "mode": "carve"
+    }
+   },
+   {
+    "into": "prims",
+    "repeat": {
+     "as": "x",
+     "over": "$back"
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=min($x-0.35,$x+0.35)",
+      "=min(3,5.4)",
+      "=min($z0-$T-$wt-0.01,$z0+0.01)"
+     ],
+     "max": [
+      "=max($x-0.35,$x+0.35)",
+      "=max(3,5.4)",
+      "=max($z0-$T-$wt-0.01,$z0+0.01)"
+     ],
+     "mode": "carve"
+    }
+   },
+   {
+    "into": "prims",
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "=min($doorX-0.75,$doorX+0.75)",
+       "=min(0,3)",
+       "=min($z1-0.01,$z1+$wt+0.01)"
+      ],
+      "max": [
+       "=max($doorX-0.75,$doorX+0.75)",
+       "=max(0,3)",
+       "=max($z1-0.01,$z1+$wt+0.01)"
+      ],
+      "mode": "carve"
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($x0,$x0+0.8)",
+       "=min(0,$H)",
+       "=min($zm-1.5,$zm+1.5)"
+      ],
+      "max": [
+       "=max($x0,$x0+0.8)",
+       "=max(0,$H)",
+       "=max($zm-1.5,$zm+1.5)"
+      ],
+      "material": "stone",
+      "color": [
+       0.56,
+       0.54,
+       0.5
+      ],
+      "variation": 0.12,
+      "anchored": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($x0-0.01,$x0+0.85)",
+       "=min(0,1.6)",
+       "=min($zm-0.9,$zm+0.9)"
+      ],
+      "max": [
+       "=max($x0-0.01,$x0+0.85)",
+       "=max(0,1.6)",
+       "=max($zm-0.9,$zm+0.9)"
+      ],
+      "mode": "carve"
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($x0+0.1,$x0+0.6)",
+       "=min(1.5,$ridge+1)",
+       "=min($zm-0.3,$zm+0.3)"
+      ],
+      "max": [
+       "=max($x0+0.1,$x0+0.6)",
+       "=max(1.5,$ridge+1)",
+       "=max($zm-0.3,$zm+0.3)"
+      ],
+      "mode": "carve"
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($dx0,$x1)",
+       "=min(0,$dY)",
+       "=min($z0,$z1)"
+      ],
+      "max": [
+       "=max($dx0,$x1)",
+       "=max(0,$dY)",
+       "=max($z0,$z1)"
+      ],
+      "material": "oak",
+      "color": [
+       0.38,
+       0.26,
+       0.16
+      ],
+      "variation": 0.06,
+      "anchored": true,
+      "hidden": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($dx0+0.3,$dx0+0.95)",
+       "=min($dY,$dY+0.75)",
+       "=min($z0+1.2,$z1-1.2)"
+      ],
+      "max": [
+       "=max($dx0+0.3,$dx0+0.95)",
+       "=max($dY,$dY+0.75)",
+       "=max($z0+1.2,$z1-1.2)"
+      ],
+      "material": "oak",
+      "color": [
+       0.38,
+       0.26,
+       0.16
+      ],
+      "variation": 0.06,
+      "anchored": true,
+      "hidden": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($x1-0.3,$x1-0.05)",
+       "=min($dY,$dY+1.9)",
+       "=min($zm-0.38,$zm+0.38)"
+      ],
+      "max": [
+       "=max($x1-0.3,$x1-0.05)",
+       "=max($dY,$dY+1.9)",
+       "=max($zm-0.38,$zm+0.38)"
+      ],
+      "material": "oak",
+      "color": [
+       0.38,
+       0.26,
+       0.16
+      ],
+      "variation": 0.06,
+      "anchored": true,
+      "hidden": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($x1-0.25,$x1-0.01)",
+       "=min(1.3,4.4)",
+       "=min($zm-1.1,$zm+1.1)"
+      ],
+      "max": [
+       "=max($x1-0.25,$x1-0.01)",
+       "=max(1.3,4.4)",
+       "=max($zm-1.1,$zm+1.1)"
+      ],
+      "material": "fabric",
+      "color": [
+       0.55,
+       0.06,
+       0.08
+      ],
+      "variation": 0.08,
+      "anchored": true,
+      "hidden": true,
+      "moisture": 0.02
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($tx0,$tx1)",
+       "=min(0,0.75)",
+       "=min($tN0,$tN1)"
+      ],
+      "max": [
+       "=max($tx0,$tx1)",
+       "=max(0,0.75)",
+       "=max($tN0,$tN1)"
+      ],
+      "material": "oak",
+      "color": [
+       0.38,
+       0.26,
+       0.16
+      ],
+      "variation": 0.06,
+      "anchored": true,
+      "hidden": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($tx0,$tx1)",
+       "=min(0,0.75)",
+       "=min($tS0,$tS1)"
+      ],
+      "max": [
+       "=max($tx0,$tx1)",
+       "=max(0,0.75)",
+       "=max($tS0,$tS1)"
+      ],
+      "material": "oak",
+      "color": [
+       0.38,
+       0.26,
+       0.16
+      ],
+      "variation": 0.06,
+      "anchored": true,
+      "hidden": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($tx0,$tx1)",
+       "=min(0,0.45)",
+       "=min($z0+0.3,$z0+0.62)"
+      ],
+      "max": [
+       "=max($tx0,$tx1)",
+       "=max(0,0.45)",
+       "=max($z0+0.3,$z0+0.62)"
+      ],
+      "material": "oak",
+      "color": [
+       0.38,
+       0.26,
+       0.16
+      ],
+      "variation": 0.06,
+      "anchored": true,
+      "hidden": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($tx0,$tx1)",
+       "=min(0,0.45)",
+       "=min($z1-0.62,$z1-0.3)"
+      ],
+      "max": [
+       "=max($tx0,$tx1)",
+       "=max(0,0.45)",
+       "=max($z1-0.62,$z1-0.3)"
+      ],
+      "material": "oak",
+      "color": [
+       0.38,
+       0.26,
+       0.16
+      ],
+      "variation": 0.06,
+      "anchored": true,
+      "hidden": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($x0+0.5,$back0-0.55)",
+       "=min(1.6,4.6)",
+       "=min($z0,$z0+0.25)"
+      ],
+      "max": [
+       "=max($x0+0.5,$back0-0.55)",
+       "=max(1.6,4.6)",
+       "=max($z0,$z0+0.25)"
+      ],
+      "material": "fabric",
+      "color": [
+       0.28,
+       0.36,
+       0.22
+      ],
+      "variation": 0.08,
+      "anchored": true,
+      "hidden": true,
+      "moisture": 0.02
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($back0+0.55,$back1-0.55)",
+       "=min(1.4,4.8)",
+       "=min($z0,$z0+0.25)"
+      ],
+      "max": [
+       "=max($back0+0.55,$back1-0.55)",
+       "=max(1.4,4.8)",
+       "=max($z0,$z0+0.25)"
+      ],
+      "material": "fabric",
+      "color": [
+       0.5,
+       0.16,
+       0.12
+      ],
+      "variation": 0.08,
+      "anchored": true,
+      "hidden": true,
+      "moisture": 0.02
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($back1+0.55,$dx0-0.2)",
+       "=min(1.6,4.6)",
+       "=min($z0,$z0+0.25)"
+      ],
+      "max": [
+       "=max($back1+0.55,$dx0-0.2)",
+       "=max(1.6,4.6)",
+       "=max($z0,$z0+0.25)"
+      ],
+      "material": "fabric",
+      "color": [
+       0.2,
+       0.26,
+       0.42
+      ],
+      "variation": 0.08,
+      "anchored": true,
+      "hidden": true,
+      "moisture": 0.02
+     }
+    ]
+   },
+   {
+    "into": "heaters",
+    "repeat": [
+     {
+      "as": "ch",
+      "over": "$chandeliers"
+     },
+     {
+      "as": "k",
+      "count": 8
+     }
+    ],
+    "let": {
+     "cx": "$ch.c.0"
+    },
+    "item": {
+     "pos": [
+      "=$cx+cos($k/8*pi*2)*0.75",
+      "=4.3+0.2+0.012",
+      "=$zm+sin($k/8*pi*2)*0.75"
+     ],
+     "power": 80,
+     "radius": 0.01,
+     "height": 0.05,
+     "light": true,
+     "label": "candle",
+     "kind": "candle",
+     "candle": {
+      "height": 0.2,
+      "radius": 0.028,
+      "wick": 0.012,
+      "color": "#efe4c4",
+      "holder": false
+     }
+    }
+   },
+   {
+    "into": "heaters",
+    "repeat": {
+     "as": "q",
+     "over": "$tableCandles"
+    },
+    "item": {
+     "pos": [
+      "$q.0",
+      "=$q.1+0.2+0.012",
+      "$q.2"
+     ],
+     "power": 80,
+     "radius": 0.01,
+     "height": 0.05,
+     "light": true,
+     "label": "candle",
+     "kind": "candle",
+     "candle": {
+      "height": 0.2,
+      "radius": 0.028,
+      "wick": 0.012,
+      "color": "#efe4c4",
+      "holder": false
+     }
+    }
+   },
+   {
+    "into": "heaters",
+    "repeat": {
+     "as": "q",
+     "over": [
+      [
+       "=$x0+0.15",
+       2.6,
+       "=$z0+0.9"
+      ],
+      [
+       "=$x0+0.15",
+       2.6,
+       "=$z1-0.9"
+      ],
+      [
+       "=$x0+5.2",
+       2.6,
+       "=$z1-0.15"
+      ],
+      [
+       "=$x1-0.15",
+       2.8,
+       "=$z1-0.8"
+      ]
+     ]
+    },
+    "item": {
+     "pos": "$q",
+     "power": 1500,
+     "radius": 0.05,
+     "height": 0.35,
+     "light": true,
+     "label": "torch"
+    }
+   },
+   {
+    "into": "props",
+    "item": {
+     "type": "greatHall",
+     "p": [
+      0,
+      0,
+      0
+     ],
+     "params": {
+      "@merge": [
+       {
+        "@params": true
+       },
+       {
+        "x0": "$x0",
+        "x1": "$x1",
+        "z0": "$z0",
+        "z1": "$z1",
+        "zm": "$zm",
+        "H": "$H",
+        "ridge": "$ridge",
+        "wt": "$wt",
+        "doorX": "$doorX",
+        "front": "$front",
+        "back": "$back",
+        "dx0": "$dx0",
+        "dY": "$dY",
+        "throneX": "$throneX",
+        "tx0": "$tx0",
+        "tx1": "$tx1",
+        "tN": "$tN",
+        "tS": "$tS",
+        "hearth": "$hearth",
+        "chandeliers": "$chandeliers",
+        "tableCandles": "$tableCandles",
+        "tapestries": "$tapestries",
+        "T": "$T"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "into": "feasts",
+    "item": {
+     "name": "feast",
+     "hall": {
+      "x0": "$x0",
+      "x1": "$x1",
+      "z0": "$z0",
+      "z1": "$z1",
+      "plate": "$H",
+      "ridge": "$ridge",
+      "floor": 0,
+      "dais": "$dx0",
+      "daisY": "$dY"
+     },
+     "seats": "$seats",
+     "jester": {
+      "p": [
+       "=$x0+($dx0-$x0)*0.45",
+       0,
+       "$zm"
+      ],
+      "facing": [
+       1,
+       0,
+       0
+      ]
+     },
+     "door": [
+      "$doorX",
+      0,
+      "=$z1-0.4"
+     ],
+     "aisle": [
+      "$doorX",
+      0,
+      "$zm"
+     ],
+     "serve": {
+      "@each": [
+       {
+        "as": "k",
+        "from": 0,
+        "while": {
+         "test": "=$k-$benchSeats",
+         "below": 0
+        }
+       },
+       {
+        "as": "tb",
+        "over": [
+         0,
+         1
+        ]
+       }
+      ],
+      "let": {
+       "x": "=$tx0+0.6+(($tx1-$tx0-1.2)*$k)/max(1,$benchSeats-1)"
+      },
+      "item": {
+       "@if": {
+        "test": "$tb",
+        "atMost": 0
+       },
+       "then": [
+        "$x",
+        0,
+        "=$tN1+0.45",
+        0,
+        -1
+       ],
+       "else": [
+        "$x",
+        0,
+        "=$tS0-0.45",
+        0,
+        1
+       ]
+      }
+     },
+     "musicians": [
+      [
+       "=$x0+0.55",
+       0,
+       "=$z0+0.65",
+       1,
+       0.4
+      ],
+      [
+       "=$x0+0.55",
+       0,
+       "=$z1-0.65",
+       1,
+       -0.4
+      ]
+     ],
+     "hearth": "$hearth",
+     "tapestries": {
+      "@each": {
+       "as": "t",
+       "over": "$tapestries"
+      },
+      "item": {
+       "@merge": [
+        "$t"
+       ]
+      }
+     }
+    }
+   }
+  ]
+ }
+}

@@ -373,7 +373,7 @@ export function smoothWaterColumns(cols, nx, r) {
  * depth (m), floor (its bed's colour), tilt? ([dy/dx, dy/dz]: in a gravity zone its surface lies across the pull,
  * sim/zoneModelled.js; brim: how far its stone stands over the water, the most it climbs) }. The level: the top of the
  * water voxels most of its columns end at (not one standing higher), never over its brim (the ground round it).
- * A garden fountain's basin (models/waterJet.js, w.waterJets' basin) is one too (FEAT-261: its disc of water voxels was
+ * A garden fountain's basin (library/models/waterJet.json, w.waterJets' basin) is one too (FEAT-261: its disc of water voxels was
  * drawn column by column, a stair-stepped edge).
  */
 export function basinsOf(w) {

@@ -306,7 +306,7 @@ Scene: `ambushValley` (squad tree, headset cameras, command intel).
 - **The board** (`w.intel[side]`, `boardOf`): each linked man streams what he sees; it reaches the command after the
   link's latency (`LATENCY` 1 s) and ages out after 60 s (`CONTACT_T`; its confidence falling meanwhile). A drone sees
   what is under it (`DRONE`: 40 m round its point, 30 m up).
-- **The command post** (models/commandPost.js, *Military base* › Command post): `w.commandPosts` (the first is the
+- **The command post** (library/models/commandPost.json, *Military base* › Command post): `w.commandPosts` (the first is the
   board's `w.commandPost`), its desk, its screens, a map table, a radio mast.
 - **The monitor wall** (render/commandWall.js): each streaming man's headcam rendered from his eye (`eyeOf`: his posture
   and peek, looking where he faces) into a small render target, a few a frame in turn (`scheduleFeeds`: round-robin, the
@@ -329,7 +329,7 @@ Scene: `ambushValley` (squad tree, headset cameras, command intel).
   his radio still working; a shot radio, jamming or range cut the link. Without it a team works off what it sees and
   hears itself.
 
-**Files:** `src/ai/intel.js` (link, board, `stepIntel`), `src/models/commandPost.js`, `src/render/commandWall.js`,
+**Files:** `src/ai/intel.js` (link, board, `stepIntel`), `public/library/models/commandPost.json`, `src/render/commandWall.js`,
 `src/ai/artillery.js`.
 **Limits:** a drone sees what is under it in the open (40 m round its point; no line-of-sight test from its height).
 The monitor wall draws the scene again from each man's eye with no night-vision or infrared look. The command's guns are

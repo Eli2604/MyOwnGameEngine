@@ -1,0 +1,248 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "windTurbine",
+ "label": "Wind turbine (windmill)",
+ "about": "A wind turbine (the camp's \"windmill\"): a tapered steel tower (four sections, a tube ~20 mm thick: its density) on a concrete foundation flush with the ground and its plinth, a nacelle on top (gearbox, generator: heavy) on the yaw bearing, and a three-bladed rotor facing the wind (sim/power.js: it yaws into the wind, turns with the weather's wind from cut-in, makes up to its rating, and is feathered and braked above cut-out). The tower and the nacelle are voxels (steel: a blast or a fire can take them; hidden, drawn smooth by render/campPower.js), the rotor is drawn only. Its power goes to a grid (`grid`: the camp's), along a cable laid on the ground to (cableX, cableZ) from its foot. The nacelle gone, it makes nothing (its check).",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5)."
+ },
+ "params": {
+  "hubHeight": {
+   "value": 16,
+   "min": 6,
+   "max": 26,
+   "step": 0.5,
+   "label": "Hub height (m)"
+  },
+  "rotorRadius": {
+   "value": 6.5,
+   "min": 2,
+   "max": 12,
+   "step": 0.1,
+   "label": "Rotor radius (m)"
+  },
+  "ratedPower": {
+   "value": 30,
+   "min": 1,
+   "max": 300,
+   "step": 1,
+   "label": "Rated power (kW)"
+  },
+  "cutIn": {
+   "value": 3,
+   "min": 1,
+   "max": 6,
+   "step": 0.1,
+   "label": "Cut-in wind at the hub (m/s)"
+  },
+  "ratedWind": {
+   "value": 11,
+   "min": 6,
+   "max": 16,
+   "step": 0.1,
+   "label": "Rated wind at the hub (m/s)"
+  },
+  "cutOut": {
+   "value": 25,
+   "min": 12,
+   "max": 35,
+   "step": 0.5,
+   "label": "Cut-out wind at the hub (m/s)"
+  },
+  "restart": {
+   "value": 20,
+   "min": 8,
+   "max": 30,
+   "step": 0.5,
+   "label": "Restarts below (m/s, after a cut-out)"
+  },
+  "yawRate": {
+   "value": 6,
+   "min": 0.5,
+   "max": 30,
+   "step": 0.5,
+   "label": "Yaw rate (°/s)"
+  },
+  "grid": {
+   "value": "camp",
+   "label": "Grid it feeds"
+  },
+  "cableX": {
+   "value": 0,
+   "min": -60,
+   "max": 60,
+   "step": 0.5,
+   "label": "Cable runs to X (m from its foot)"
+  },
+  "cableZ": {
+   "value": 0,
+   "min": -60,
+   "max": 60,
+   "step": 0.5,
+   "label": "Cable runs to Z (m from its foot)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "H": "$hubHeight",
+   "r0": 0.75,
+   "r1": 0.45
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "item": {
+     "shape": "box",
+     "min": [
+      -2,
+      -0.6,
+      -2
+     ],
+     "max": [
+      2,
+      0.25,
+      2
+     ],
+     "material": "concrete",
+     "anchored": true,
+     "color": [
+      0.62,
+      0.61,
+      0.58
+     ]
+    }
+   },
+   {
+    "into": "prims",
+    "repeat": {
+     "as": "k",
+     "count": 4
+    },
+    "let": {
+     "y0": "=0.25+($H-1.6)*$k/4",
+     "y1": "=0.25+($H-1.6)*($k+1)/4",
+     "r": "=$r0+($r1-$r0)*($k+0.5)/4"
+    },
+    "item": {
+     "shape": "cylinder",
+     "a": [
+      0,
+      "$y0",
+      0
+     ],
+     "b": [
+      0,
+      "$y1",
+      0
+     ],
+     "r": "$r",
+     "material": "steel",
+     "color": [
+      0.86,
+      0.87,
+      0.86
+     ],
+     "hidden": true,
+     "anchored": true,
+     "density": "=min(1,max(0.004,(0.02*2*pi*$r/max($h,2*$r))/$h))"
+    }
+   },
+   {
+    "into": "prims",
+    "item": {
+     "shape": "box",
+     "min": [
+      -1.4,
+      "=$H-1.4",
+      -0.7
+     ],
+     "max": [
+      1.6,
+      "=$H+0.6",
+      0.7
+     ],
+     "material": "steel",
+     "color": [
+      0.86,
+      0.87,
+      0.86
+     ],
+     "hidden": true,
+     "anchored": true,
+     "density": 0.25
+    }
+   },
+   {
+    "into": "generators",
+    "value": [
+     {
+      "kind": "wind",
+      "grid": "$grid",
+      "p": [
+       0,
+       "$H",
+       0
+      ],
+      "check": [
+       0,
+       "=$H-0.4",
+       0
+      ],
+      "hub": "$H",
+      "R": "$rotorRadius",
+      "rated": "=$ratedPower*1000",
+      "cutIn": "$cutIn",
+      "ratedWind": "$ratedWind",
+      "cutOut": "$cutOut",
+      "restart": "=min($restart,$cutOut-0.5)",
+      "yawRate": "$yawRate",
+      "omega": 0,
+      "angle": 0,
+      "output": 0,
+      "state": "idle"
+     }
+    ]
+   },
+   {
+    "into": "props",
+    "value": [
+     {
+      "type": "windTurbine",
+      "p": [
+       0,
+       0,
+       0
+      ],
+      "hub": "$H",
+      "R": "$rotorRadius",
+      "r0": "$r0",
+      "r1": "$r1",
+      "cable": {
+       "@if": {
+        "any": [
+         "cableX",
+         "cableZ"
+        ]
+       },
+       "then": [
+        [
+         0.8,
+         0.05,
+         0
+        ],
+        [
+         "$cableX",
+         0.05,
+         "$cableZ"
+        ]
+       ],
+       "else": null
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

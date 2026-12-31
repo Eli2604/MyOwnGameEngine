@@ -46,6 +46,8 @@ import FACE_LIFE_RULES from '../files/rules/faceLife.json' with { type: 'json' }
 import { EYE_SIGHT, sightValue } from '../sim/eyeSight.js';
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 import { tiredOf } from './eyeLife.js';
+// (FEAT-476: close combat's marks on his face, sim/faceMarks.js: their stages, the black eye's lid)
+import { faceMarksOf } from '../sim/faceMarks.js';
 // (FEAT-375: the emotions edited, src/files/rules/faceEmotions.json and this browser's, merged into LIFE.emotions on import)
 import { EMOTION_KEYS, onEmotionChange, easeOf, onceOf, TONGUE_RANGES, HEAD_RANGE } from '../sim/faceEmotions.js';
 // (WP-EMOKEYS: an emotion keyed over time, a film's, a clip's, a game script's: sim/emotionKeys.js; its numbers emotionKeys.json)
@@ -289,7 +291,8 @@ export const BLUSH = FACE_RULES.blush;
  * blindEye 'left', 'right', 'both', blindKind), freckles (his looks', 0..1), goose (0..1: fear; the cold is the
  * body's weather's: operator/rig.js), blush (0..1, FEAT-347: embarrassed or ashamed: e.embarrassed, e.mood 'embarrassed',
  * e.blush), ageWrinkles (his looks', 0..1: the static age-wrinkle amount, WP-FACESHAPE's age), sight (FEAT-460: the agent's own,
- * e.sight 0..1, when he has one: over his looks'; operator/rig.js setLife) }.
+ * e.sight 0..1, when he has one: over his looks'; operator/rig.js setLife), faceMarks (FEAT-476: his marks of close combat now,
+ * sim/faceMarks.js faceMarksOf: a nosebleed, a split lip, a black eye; operator/rig.js setLife draws them) }.
  */
 export function lifeOf(e, time = 0) {
   if (!e) return {};
@@ -314,6 +317,7 @@ export function lifeOf(e, time = 0) {
     blush: Math.max(e.embarrassed || e.mood === 'embarrassed' ? 1 : 0, Math.min(1, Math.max(0, e.blush ?? 0))),
     ageWrinkles: Math.max(0, Math.min(1, L.ageWrinkles ?? 0)),
     bruises: bruisesOf(e, time),
+    faceMarks: faceMarksOf(e, time),
     // (FEAT-348: his eyes' tiredness, operator/eyeLife.js tiredOf: his fatigue or his stamina's lack; rig.js setLife)
     tired: tiredOf(e),
     // (FEAT-460, WP-SIGHT: his own sight where the agent has one, sim/eyeSight.js; else his looks' drawn: rig.js setLooks)
@@ -902,10 +906,22 @@ export class FaceAnim {
     return this.L[3];
   }
 
-  /** (a scarred blind eye's lid hangs half shut over it: M[0] his left, M[1] his right, 2 scarred) */
+  /**
+   * (a scarred blind eye's lid hangs half shut over it: M[0] his left, M[1] his right, 2 scarred; FEAT-476: a black eye's
+   * swelling shuts its lid partly, lidSwell [his left, his right]: setSwellLids)
+   */
   droop() {
     if (this.M[0] > 1.5) this.A[1] = Math.max(this.A[1], 0.5);
     if (this.M[1] > 1.5) this.A[2] = Math.max(this.A[2], 0.5);
+    const S = this.lidSwell;
+    if (S) (this.A[1] = Math.max(this.A[1], S[0])), (this.A[2] = Math.max(this.A[2], S[1]));
+  }
+  /** (FEAT-476) his marks' lids (sim/faceMarks.js markStage: a black eye's lid shut by its swelling), [his left, his right] or null. */
+  setSwellLids(L = 0, R = 0) {
+    const was = this.lidSwell;
+    this.lidSwell = L > 0 || R > 0 ? [L, R] : null;
+    if ((was?.[0] ?? 0) !== L || (was?.[1] ?? 0) !== R) this.dirty = true;
+    return this;
   }
 
   /** (update's, level 2: a captured face (setCapture) laid over the pose) */

@@ -3,7 +3,7 @@ import { mat } from './materials.js';
 import { fileShape, loadFileShapes, drawsShapesFrom } from './fileShapes.js';
 
 /**
- * The garden fountains (models/waterJet.js, w.waterJets: the gravity lab's, the time lab's) drawn from the library's
+ * The garden fountains (library/models/waterJet.json, w.waterJets: the gravity lab's, the time lab's) drawn from the library's
  * props/city/garden-fountain (that model at its defaults: a basin of 1 m and a stone rim of 0.15 m, FILE_R its outer
  * radius) over their voxels, which the model hides (simulated still: the basin holds its water, a blast breaks it):
  * its stone basin and its bronze nozzle, at the jet's size across (FEAT-261: they were drawn as their voxels, a
