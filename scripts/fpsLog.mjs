@@ -137,7 +137,7 @@ export class FpsLog {
 }
 
 /** The latest earlier run's fps.json beside dir (its parent's other folders), of the same script and kind, or null. */
-export function lastRun(dir, script, mock = false) {
+export function lastRun(dir, script, mock = false, variant = null) {
   const parent = path.dirname(path.resolve(dir));
   let best = null;
   let names = [];
@@ -152,6 +152,8 @@ export function lastRun(dir, script, mock = false) {
     try {
       const J = JSON.parse(fs.readFileSync(file, 'utf8'));
       if (J.format !== 'fireSim.fpsLog' || J.script !== script || !!J.mock !== !!mock) continue;
+      // (a run of another kind (its page's variant: a person's shell or the blank person, WP-SCRIPTRUN1) not compared)
+      if ((J.page?.variant ?? null) !== (variant ?? null)) continue;
       if (!best || J.started > best.started) best = { ...J, file };
     } catch {
       /* (not one of ours) */
@@ -220,7 +222,7 @@ export function fpsLines(log, cmp = null) {
 
 /** A run's end: fps.json written, compared with the last run's, the lines printed (log), the comparison kept in it. */
 export function finishFps(log, dir, print = (t) => console.log(t)) {
-  const before = lastRun(dir, log.script, log.mock);
+  const before = lastRun(dir, log.script, log.mock, log.page?.variant ?? null);
   const J = log.json();
   const cmp = compareRuns(J, before);
   const file = path.join(dir, FPS_FILE);

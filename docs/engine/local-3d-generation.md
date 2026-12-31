@@ -445,6 +445,7 @@ step, and saves a picture of each step for a movie:
     node scripts/personFromPicture.mjs --picture <png|jpg>   another picture (the subject on white)
     node scripts/personFromPicture.mjs --mock                a stored small mesh instead of TRELLIS (no service); without
                                                              --picture the mock's own picture and pose (no MediaPipe)
+    node scripts/personFromPicture.mjs --agent <id | file>   an agent preset drawn by the engine as the picture
          [--subject auto|person|animal|animal:<species>|object] [--name <agent's name>] [--height 1.75]
          [--no-shots] [--out <folder>] [--server http://127.0.0.1:8080] [--url <dev server>]
          [--object-only]  [--from <step> --out <the run's folder>]   (FEAT-495: fixed by hand, below)
@@ -454,6 +455,15 @@ of a real person), drawn from the front on white by the engine itself (`tools/pe
 background keyed to pure white, kept as `bench/person-from-picture/pirate-front.png` for the next runs. With `--mock`
 and no `--picture`, the mock's own picture: the average man drawn by code on white (`pictureSubject.js mockPicture`:
 skin, short dark hair, a red long-sleeved shirt, blue-grey trousers, boots), his pose known.
+
+**An agent preset as the picture** (`--agent <id | file>`, WP-SCRIPTRUN1): one of the agents' library
+(`public/examples/agents/<id>.agent.json`, e.g. `ines`, or a path to an agent file) drawn by the engine from the front
+on white as the pirate is (`tools/personFromPicture.js agentPicture`: the operator's figure in her kit, looks, clothes
+and body, standing), kept as `bench/person-from-picture/<id>-front.png` for the next runs (delete it to draw her
+again after her file changes); the agent made is named after her unless `--name` says. Of the library's women
+**Ines** is the clearest full-body front view (no helmet, weapon or pack: a T-shirt, a red jacket, cargo trousers,
+boots, long hair); Lena wears a helmet and a pack, the Medic a carbine and plates. Not with `--picture`,
+`--mock-picture` or `--from`.
 
 **TRELLIS** is asked over HTTP only (`/health`, then `/jobs`, or `/generate` on an older server: `objects/generate.js`,
 through node's `http` so the 300 s header limit does not cut a long `/generate`). The script **never starts, stops or
@@ -868,6 +878,34 @@ classes by its colours: cut out, the hair long wavy blond with its groom, one bl
 (calm figures at rest and walking; soldiers unchanged; the clips baked), `test/frameChange.test.js` (kept on change, the
 most changed moment, the movie list and its dissolves) and `test/personFromPicture.test.js` (the run keeps only changed
 frames; the rest, walk and rest planned; the movie's concat list).
+
+### A woman's photo, end to end (WP-SCRIPTRUN1)
+
+The first of the movie's three scripts run as the user ordered (2026-12-31): a woman in a long black dress from a
+catalogue photo the user gave (kept on this machine only, never in the repo), `--mock` (TRELLIS was down: the mesh only
+a guide, the person the blank person shaped and dressed by the picture). Every step passes; what the run taught:
+
+- **Thin straps.** Spaghetti straps a few pixels wide are skin to the picture's classes, so a strapped dress read as
+  strapless (its top under her bust). `pictureSubject.js stripCross`: the share of the strap regions' lines crossed by a
+  pixel of the garment's colour (`dress.gown.strapCross`: from the front, at least `rows` of them): a strap crosses every
+  line, bare skin none.
+- **Her legs under a long dress.** The thighs' and shins' widths were read from the silhouette, which there is the dress
+  (both legs and the cloth between them): her legs came out the widest the body allows (1.4), through the fitted dress.
+  `pictureMeasures` now marks the legs joined (`legsJoined`: half way between the legs is clothes, not her skin or the
+  background) and `shapePerson` gives joined legs the build's width.
+- **Her shoes.** One foot under the hem (the dress's colour), the other seen: the two were mixed into "boots". Under a
+  long dress the shoes are read from the foot seen alone: heeled sandals (`heel` from the pose), their straps' colour
+  from the picture's "others" class.
+- **Her bust.** A woman's chest fat from the bust's width over the waist's (`person.bust` knots, `measureAt.bust`); a
+  front view gives its width only.
+- **Her hair's ends.** Their colour from their lighter pixels (`segment.hair.tipLum`: sun-lightened ends, a balayage);
+  the curl's knots lower (a loose wave, not a ringlet).
+- **The script.** `--agent <id | file>` (above); the picture step's frame rate is "a flat picture" (nothing drawn in
+  3D); the frame rate is compared only with an earlier run of the same kind (`fps.json` `page.variant`: person, shell,
+  object; `scripts/fpsLog.mjs lastRun`); the editor's walk read the DevTools answers wrongly (`reading 'nodeId'`):
+  fixed (`scripts/pictureRunWalk.mjs`).
+
+What is left is in [known limitations](known-limitations.md#people).
 
 ## Left
 

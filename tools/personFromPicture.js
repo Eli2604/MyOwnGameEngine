@@ -11,6 +11,8 @@
  *                                  model from their CDNs, the first time) → its pose, or null (WP-PICPERSON)
  *   pixels(dataUrl)                the picture's pixels as a PNG data URL (a JPEG decoded for node)
  *   libraryPicture(picture)        the library's pirate (made by code) from the front on white, keyed pure white: a PNG
+ *   agentPicture(picture, agent)   an agent preset (--agent, WP-SCRIPTRUN1: the operator's figure in his kit, looks,
+ *                                  clothes and body, standing) drawn the same way: a PNG
  *   picture(dataUrl)               the input picture letterboxed to the frames' size
  *   shot(kind, state)              'mesh' | 'clean' { glb (base64) }, 'sized' { size }, 'rigged' { rig }, 'clothed'
  *                                  { worn: [{ id, bone, matrix }] }, 'groomed' { hair }, 'bench' → a PNG data URL;
@@ -134,19 +136,40 @@ async function keyWhite(url, tol) {
   return c.toDataURL('image/png');
 }
 
-/** The library's figure (the pirate, made by code) from the front on white, square: the default picture. */
-async function libraryPicture(P) {
-  const model = await libraryModel(P.default);
+/** content drawn from the front on white, square, framed round its bounds, keyed pure white (the picture's rules). */
+async function frontPicture(model, P, own = null) {
   model.updateMatrixWorld(true);
   const dir = new THREE.Vector3(...P.dir).normalize();
   const frame = (box) => {
-    const b = new THREE.Box3(new THREE.Vector3(...box.min), new THREE.Vector3(...box.max));
+    // (own: the bounds to frame instead of the stage's, which take every mesh in it, hidden ones too)
+    const b = own ?? new THREE.Box3(new THREE.Vector3(...box.min), new THREE.Vector3(...box.max));
     const s = b.getBoundingSphere(new THREE.Sphere());
     const dist = (s.radius * P.margin) / Math.sin(THREE.MathUtils.degToRad(P.fovDeg / 2));
     return { position: s.center.clone().addScaledVector(dir, dist).toArray(), target: s.center.toArray(), radius: s.radius, fov: P.fovDeg, near: Math.max(0.01, dist - s.radius * 1.5), far: dist + s.radius * 4 };
   };
   const url = await (await stage()).thumb(model, { width: P.size, height: P.size, background: P.background, type: 'image/png', quality: 1, frame });
   return keyWhite(url, P.keyTolerance);
+}
+
+/** The library's figure (the pirate, made by code) from the front on white, square: the default picture. */
+async function libraryPicture(P) {
+  return frontPicture(await libraryModel(P.default), P);
+}
+
+/** An agent preset (--agent) from the front on white, square: the operator's figure as the Rig shows him. */
+async function agentPicture(P, agent) {
+  const f = await agentFigure(agent);
+  // (framed on what is drawn of him: the operator's figure keeps hidden meshes (other levels, kit not worn) in its group;
+  // a skinned mesh by its posed points)
+  f.group.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  f.group.traverseVisible((o) => {
+    if (!o.isMesh || o.isInstancedMesh) return;
+    const b = new THREE.Box3().setFromObject(o, !!o.isSkinnedMesh);
+    // (an object's children counted with it: only its own geometry here, its visible children in their turn)
+    if (!b.isEmpty()) box.union(b);
+  });
+  return frontPicture(f.group, P, box.isEmpty() ? null : box);
 }
 
 /** The input picture letterboxed to the frames' size, on their background. */
@@ -566,4 +589,4 @@ async function fps(n = 60) {
   return { ms, calls, tris };
 }
 
-window.personShots = { init, libraryPicture, picture, pose, segment, pixels, shot, frame, compose, fps, ready: true };
+window.personShots = { init, libraryPicture, agentPicture, picture, pose, segment, pixels, shot, frame, compose, fps, ready: true };
