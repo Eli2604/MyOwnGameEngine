@@ -807,23 +807,45 @@ function sloshStep(S, h) {
 export function equilibrium(b, { level = 0, roll = 0, pitch = 0 } = {}) {
   const k = restKey(b, 'eq', roll, pitch);
   if (!k) return equilibriumOf(b, level, roll, pitch);
-  let r = REST.get(k);
-  REST_STATS[r ? 'kept' : 'worked']++;
-  // (kept over the still water's level: the same rest at any level, its height from it)
-  if (!r) keepRest(k, (r = ((q) => ({ ...q, Y: q.Y - level }))(equilibriumOf(b, level, roll, pitch))));
-  return { ...r, Y: r.Y + level };
+  // (kept at its heading and level: the very numbers; else one worked out ahead (restAhead), over the still water's
+  // level: the same rest at any heading and level to the heave's tolerance, its height from the level)
+  const ke = exactKey(k, b, level);
+  let r = REST.get(ke);
+  if (r) {
+    REST_STATS.kept++;
+    if (AHEAD.on && !REST.has(k)) keepRest(k, { ...r, Y: r.Y - level });
+    return { ...r };
+  }
+  const a = REST.get(k);
+  if (a) {
+    REST_STATS.kept++;
+    return { ...a, Y: a.Y + level };
+  }
+  REST_STATS.worked++;
+  keepRest(ke, (r = equilibriumOf(b, level, roll, pitch)));
+  if (AHEAD.on) keepRest(k, { ...r, Y: r.Y - level });
+  return { ...r };
 }
 /**
  * At rest worked out once for a body of a spec (bodyFromSpec's eqKey) in a state (its mass and its centre,
  * the water in it, its shell lost, its heading) on water at a level: a boat put on the water again where it
  * was (a voyage's boat at its stop, the area walked into again) took 40-150 ms of a frame on the Fantasy isle
  * (its equilibrium, then its tuning at the first step); the same numbers, kept (PLAN3 GL, ENG-122).
- * (WP-ISLEFRAMES, ENG-122: kept whatever its heading and the still water's level, its height over that level: on
+ * (WP-ISLEFRAMES, ENG-122: one worked out ahead (restAhead) kept whatever its heading and the still water's level, its height over that level: on
  * still water a hull's rest and stiffness do not depend on either (the waterline's height is the same row of its turn
  * at any heading), so a boat put on the water at another heading, or in a place whose sea lies at another height,
  * is not worked out again; the Fantasy isle's voyages came in on a new heading each time and were.)
  */
 const REST = new Map();
+/**
+ * (WP-KRAKENFIX: what is kept across headings and levels is only what restAhead worked out ahead, for a voyage's boat
+ * that comes in on a new heading each time; any other rest or tuning is kept at its own heading and level, the very
+ * numbers worked out there, as PLAN3 GL kept them. A rest worked out at level 0, heading 0 (a boat's draft) and
+ * taken for one put on the water at level 8.2 moved the kraken's boat by 1e-11 m a step from the old code's
+ * (test/krakenForces.test.js, its golden): the bisection at another level rounds otherwise.)
+ */
+const AHEAD = { on: false };
+const exactKey = (k, b, level) => `${k}|at|${level}|${b.yaw}`;
 /** How many rests (and first tunings) were worked out, and how many were kept ones (the tests' counters). */
 export const REST_STATS = { worked: 0, kept: 0, tuned: 0, tuneKept: 0 };
 function restKey(b, what, ...more) {
@@ -839,8 +861,9 @@ function equilibriumOf(b, level, roll, pitch) {
   const W = (b.M + b.rho * b.water) * G;
   const pose = { Y: level, roll, pitch };
   const lo0 = level - b.hull.D * 2 - 1, hi0 = level + b.hull.D * 2 + 1;
-  // (halved till the bracket is within rest.heaveTol m: ~25 halvings, not 50 (to 1e-15 m) seven times over)
-  const tol = ISLE.rest.heaveTol ?? 0;
+  // (worked out ahead (restAhead): halved till the bracket is within rest.heaveTol m, ~25 halvings, not 50 (to
+  // 1e-15 m) seven times over; any other rest to the full 50, as before (WP-KRAKENFIX))
+  const tol = AHEAD.on ? (ISLE.rest.heaveTol ?? 0) : 0;
   const heave = () => {
     let lo = lo0, hi = hi0;
     for (let k = 0; k < 50 && hi - lo > tol; k++) {
@@ -939,15 +962,26 @@ export function placeAt(b, x, level, z, yaw = 0) {
 function tune(b, level) {
   // (the first tuning of a body (none before: the sinking one keeps what it had) as worked out before: REST; its
   // height at rest over the still water's level, as the rest's)
+  // (as the rest's: kept at its heading and level, the very numbers; else one worked out ahead, its height over the level)
   const k = b.tuned ? null : restKey(b, 'tune');
-  const t = k && REST.get(k);
+  const ke = k && exactKey(k, b, level);
+  const t = ke && REST.get(ke);
   if (t) {
     REST_STATS.tuneKept++;
-    return (b.tuned = { ...t, eqY: t.eqY + level, periods: t.periods.slice() });
+    if (AHEAD.on && !REST.has(k)) keepRest(k, { ...t, eqY: t.eqY - level, periods: t.periods.slice() });
+    return (b.tuned = { ...t, periods: t.periods.slice() });
+  }
+  const a = k && REST.get(k);
+  if (a) {
+    REST_STATS.tuneKept++;
+    return (b.tuned = { ...a, eqY: a.eqY + level, periods: a.periods.slice() });
   }
   if (k) REST_STATS.tuned++;
   tuneOf(b, level);
-  if (k) keepRest(k, { ...b.tuned, eqY: b.tuned.eqY - level, periods: b.tuned.periods.slice() });
+  if (k) {
+    keepRest(ke, { ...b.tuned, periods: b.tuned.periods.slice() });
+    if (AHEAD.on) keepRest(k, { ...b.tuned, eqY: b.tuned.eqY - level, periods: b.tuned.periods.slice() });
+  }
   return b.tuned;
 }
 /**
@@ -958,10 +992,15 @@ function tune(b, level) {
 export function restAhead(b, level = 0) {
   const had = b.tuned;
   b.tuned = null;
-  const eq = equilibrium(b, { level });
-  if (!eq.sinks) tune(b, level);
-  b.tuned = had;
-  return !eq.sinks;
+  AHEAD.on = true;
+  try {
+    const eq = equilibrium(b, { level });
+    if (!eq.sinks) tune(b, level);
+    return !eq.sinks;
+  } finally {
+    AHEAD.on = false;
+    b.tuned = had;
+  }
 }
 function tuneOf(b, level) {
   const surf = () => level;

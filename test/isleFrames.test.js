@@ -5,7 +5,8 @@ import ISLE from '../src/files/rules/isleFrames.json' with { type: 'json' };
 
 /**
  * WP-ISLEFRAMES (ENG-122, plan round 512): the Fantasy isle's frames after a crossing.
- *  1. A boat's spec put on the water: its rest and tuning kept whatever its heading and the sea's level; worked out
+ *  1. A boat's spec put on the water: its rest and tuning worked out ahead (restAhead) kept whatever its heading and
+ *     the sea's level (any other kept at its own heading and level only, the very numbers: WP-KRAKENFIX); worked out
  *     ahead (world/transport/sea/voyages.js warmVoyages) so the first time it comes into a place costs what the second
  *     did; its drawn mesh kept by its params and made ahead (render/floats.js).
  *  2. The new area's first draws: the textures of what is made ahead uploaded before (render/uploadAhead.js); the whole
@@ -30,7 +31,7 @@ async function sound(kinds = ['motor', 'sail']) {
 }
 const delta = (a, b) => Object.fromEntries(Object.keys(a).map((k) => [k, a[k] - b[k]]));
 
-test("a float's rest and first tuning: the same whatever its heading and the still sea's level, worked out once", async () => {
+test("a float's rest and first tuning: worked out ahead, the same whatever its heading and the still sea's level, worked out once", async () => {
   const { placeRowBoat } = await import('../src/vehicles/boat/rowBoat.js');
   const { bodyFromSpec, equilibrium, REST_STATS, restAhead } = await import('../src/sim/buoyancy.js');
   const s0 = { ...REST_STATS };
@@ -42,8 +43,21 @@ test("a float's rest and first tuning: the same whatever its heading and the sti
     return equilibrium(b, { level });
   };
   const a = at(0, 0);
+  assert.equal(delta(REST_STATS, s0).worked, 1, 'its draft kept at its heading and level');
+  // not worked out ahead: at another level it is worked out there (the very numbers the old code had: the kraken's golden)
+  const s2 = { ...REST_STATS };
+  const a8 = at(0, 8.2);
+  assert.equal(delta(REST_STATS, s2).worked, 1, 'a rest not worked out ahead is not taken for another level');
+  assert.ok(Math.abs(a8.Y - 8.2 - a.Y) < 1e-5, `the same rest over the level, to the solve's tolerance (${(a8.Y - 8.2 - a.Y).toExponential(1)} m)`);
+  // ahead: its rest and tuning, the body's own tuning left
+  const e = bodyFromSpec(f.spec, 1025);
+  const s1 = { ...REST_STATS };
+  assert.equal(restAhead(e, 0), true);
+  assert.equal(e.tuned ?? null, null, 'its own tuning left as it was');
+  assert.equal(delta(REST_STATS, s1).tuned, 1);
+  assert.equal(delta(REST_STATS, s1).worked, 0, 'its draft\'s rest taken');
   const b = at(1.3, 2.5), c = at(-2.2, -0.4);
-  assert.equal(delta(REST_STATS, s0).worked, 1, 'worked out once, kept for the other heading and level');
+  assert.equal(delta(REST_STATS, s0).worked, 2, 'worked out ahead once, kept for the other heading and level');
   for (const q of [b, c]) {
     assert.ok(Math.abs(q.roll - a.roll) < 1e-9 && Math.abs(q.pitch - a.pitch) < 1e-9 && Math.abs(q.draft - a.draft) < 1e-9, 'the same heel, trim and draft');
   }
@@ -54,12 +68,6 @@ test("a float's rest and first tuning: the same whatever its heading and the sti
   fresh.yaw = 1.3;
   const d = equilibrium(fresh, { level: 2.5 });
   assert.ok(Math.abs(d.Y - b.Y) < 1e-5 && Math.abs(d.roll - b.roll) < 1e-4, `the same rest worked out at that heading (${(d.Y - b.Y).toExponential(1)} m)`);
-  // ahead: its rest and tuning, the body's own tuning left
-  const e = bodyFromSpec(f.spec, 1025);
-  const s1 = { ...REST_STATS };
-  assert.equal(restAhead(e, 0), true);
-  assert.equal(e.tuned ?? null, null, 'its own tuning left as it was');
-  assert.equal(delta(REST_STATS, s1).tuned, 1);
 });
 
 test("a boat's spec put on the water: worked out ahead a step at a time, its first time then costs what its second did", async () => {
