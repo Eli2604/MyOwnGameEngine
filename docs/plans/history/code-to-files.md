@@ -974,6 +974,34 @@ worker) imported models/: two srcLayout exceptions.
   with the two exceptions gone.
 - **Left**: none. FEAT-489 is done; the user checks of WP-CITYFILES1 to WP-CITYFILES3 stay in scripts/planChecks.data.mjs.
 
+### The showcase audit's ports: the trees' close-up kit (round 481, WP-PLACEPARTS7)
+
+FEAT-491's stage for render/treeDetail.js (the showcase audit's C1; G1 the trees stay procedural, the user's decision of
+2026-12-19). The close rung of a tree's ladder instances what grows on it in pools shared by every tree in reach.
+
+- **Moved**: the pools' fixed shapes, built in code by bracketGeometry (shelf, hoof, conk), a CylinderGeometry (the
+  climber's stem piece), leafGeometry, padGeometry, lichenGeometry, mistletoeGeometry (a seeded ball, the same for every
+  tree), resinGeometry and nestGeometry, are one kit, `nature/parts/trees/kit`: a piece a shape about its own origin at
+  its unit size, its vertex colours as painted, its normals as drawn. Made by tools/authoring/makeTreeParts.mjs from
+  render/treeDetail.js at 7dcb61483 (read from git; each pool's geometry as the old build() made it), `--check`.
+  render/treeDetail.js reads it through render/fileShapes.js (`drawsShapesFrom` at its load; a pool's shape is
+  render/placeParts.js `drawnPiece`: the uv turned back for the stem, dropped elsewhere, the colours dropped where the
+  old shape had none).
+- **Kept in code, the reason**: everything that follows each tree's own growth or the sim. Where each growth is and
+  how big (sim/treeDetail.js treeGrowth: from the tree's seed, its trunk line and limbs, the ground's slope), how many
+  the season gives (climberSeason, litterSeason, the honey fungus by the season) and the tier (`ivy`, `litter`), the
+  fade-in at the edge of reach, the cushions by the moss's cover and dryness over the days (sim/mossLife.js), the
+  charring segment by segment (growthLife) and a felled tree's fall (its growths swung about the cut each frame while it
+  topples). A tree's growth is procedural by the user's decision (G1); these are its placement, not shapes. The roots are
+  the tree's own bark geometry and batched material (render/trees.js barkGeometry, barkMaterial); the honey fungus was a
+  file already (nature/plants/mushrooms).
+- **The same**: test/placeParts7.test.js: the file is what the maker writes now; each shape as drawn is the old one corner
+  by corner (within 0.1 mm on a unit shape, 1.5°, the colours within 1e-4); a wood of five kinds (oak, birch, pine,
+  beech, apple) and two pieces of dead wood at two sets of seeds, in each season, drawn by the old renderer and the new
+  is the same object by object in order (each pool's material, shadows, count, every instance's matrix and tint, the
+  roots' attributes).
+- **Left**: the lead's shots (the look unchanged) and the kit's picture.
+
 ## What sets the shape of the work
 
 1. **Every scene has a file, but the code is still the source.** `scripts/scenes.mjs export` writes public/examples/scenes/ from src/scenarios.js, and `check` compares the files against the code. main.js boots `?scenario=` from `SCENARIOS`. Moving a scene needs no new feature, only the flip to files-as-source (async boot).

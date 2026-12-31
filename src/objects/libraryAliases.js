@@ -418,6 +418,8 @@ export const LIBRARY_FOLDERS = {
  "nature/plants": "Plants",
  "nature/rocks": "Rocks",
  "nature/sea": "Sea bed",
+ "nature/parts": "Pieces",
+ "nature/parts/trees": "Tree close-up kit (drawn)",
  "kit": "Kit",
  "kit/weapons": "Weapons",
  "kit/shields": "Shields",

@@ -11849,6 +11849,15 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "nature/parts/trees/kit",
+   "name": "Tree close-up kit (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T10:02:12.856Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "props/water/weir",
    "name": "Weir (a stone sill across the channel, its sloping face)",
    "rev": 1,
