@@ -233,11 +233,10 @@ test("the frigate's guns, anchors and capstan from their files (FEAT-200: ships/
   assert.deepEqual(d.rudderMeshes.map((m) => tris(m.geometry)), [50, 110, 28], 'the rudder: copper, black, the tiller');
   assert.equal(tris(d.lanternGlass.geometry), 200, "the seven lanterns' glass");
   const { buildFrigateHull } = await import('../src/render/frigateHull.js');
-  const { frigateLayout } = await import('../src/vehicles/ship/frigateLayout.js');
-  const B = buildFrigateHull(frigateLayout(), 1, P);
+  const B = buildFrigateHull(1, P);
   assert.ok(B.list.some((p) => p.name === 'figurehead'), 'the lion on the knee of the head, a part of her hull');
   assert.equal(B.list.filter((p) => p.name.startsWith('launch: ')).length, 6, "the launch's regions, parts of her hull");
-  assert.ok(!buildFrigateHull(frigateLayout(), 1, null).list.some((p) => p.name === 'figurehead'), 'without its files: built without them');
+  assert.ok(!buildFrigateHull(1, null).list.some((p) => p.name === 'figurehead'), 'without its files: built without them');
   // (the one built before they were in: her hull built again with them, the lion and the launch drawn: none were in the page)
   assert.ok(d.hull.parts.list.some((p) => p.name === 'figurehead'), 'her hull built again with the lion');
   assert.equal(d.hull.parts.list.filter((p) => p.name.startsWith('launch: ')).length, 6, 'and the launch');

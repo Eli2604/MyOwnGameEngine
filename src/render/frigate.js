@@ -3,8 +3,8 @@ import { SEA_WAVES, OCEAN_RISE_GLSL } from './ocean.js';
 import { lod } from './lod.js';
 import { NATIONS } from '../ai/nations.js';
 import { VillageDrawing, villageMaterial, PALETTE } from './villageDrawing.js';
-import { clean, box, beam, rod, lathe, hoop, ring, lump, merge, rng } from './villageKit.js';
-import { buildFrigateHull, gridGeo, wetBandGeometry } from './frigateHull.js';
+import { Parts, clean, box, beam, rod, lathe, hoop, ring, lump, merge, rng } from './villageKit.js';
+import { buildFrigateHull, frigateHullFiles, loadFrigateHull, gridGeo, wetBandGeometry } from './frigateHull.js';
 import { waitingForFile, unwaiting } from './fileWait.js';
 import { frigateLayout, DECK_Y, halfBreadth } from '../vehicles/ship/frigateLayout.js';
 import { pickObject } from './pickThings.js';
@@ -42,8 +42,9 @@ export function jointValue(J, v) {
  * The frigate drawn (library/models/frigate.json; its layout src/vehicles/ship/frigateLayout.js), in the ship's frame
  * (x forward, y up from the waterline, z to port) under one group the props renderer places:
  *
- *  - the hull (render/frigateHull.js) over its voxels, following them as they char and burn
- *    (render/villageDrawing.js; never shown as voxels far off: it keeps its modelled look);
+ *  - the hull (render/frigateHull.js: its library files, ships/parts/frigate/hull and the seed's hull-<key>) over its
+ *    voxels, following them as they char and burn (render/villageDrawing.js; never shown as voxels far off: it keeps
+ *    its modelled look);
  *  - the rig: masts, tops, crosstrees, caps, the bowsprit and jib boom (one merged mesh a
  *    material); the yards, gaff and boom (one instanced mesh: each turns and slides on its own);
  *    every line (standing and running rigging, ratlines, footropes, deadeye lanyards, the anchor
@@ -292,6 +293,7 @@ class FrigateHullDrawing extends VillageDrawing {
   update(dt = 0) {
     if (!this.parts || !this.world || !this.bound) return;
     const all = this.parts.list;
+    if (!all.length) return; // (bare: her hull's files not in yet)
     this.cursor ??= 0;
     const n = Math.max(1, Math.ceil((all.length * Math.min(dt, 0.25)) / 0.25));
     const slice = [];
@@ -399,7 +401,8 @@ class FrigateHullDrawing extends VillageDrawing {
  * once for every frigate, each piece in the frame the drawing moves it in: the barrel about its trunnions (the gun's
  * pivot, its rig's 'elevation'), the carriage under it (the trunnions where the layout has them on it), the anchor
  * from its ring (its rig's 'ring'), the capstan about its axis (its rig's 'capstan'). Drawn empty till they are in
- * (FrigateDrawing.fitParts); the scene waits for them (frigatePartsReady: render/props.js filesReady).
+ * (FrigateDrawing.fitParts); the scene waits for them (frigatePartsReady: render/props.js filesReady). Her hull's own
+ * files (render/frigateHull.js: ships/parts/frigate/hull, the seed's hull-<key>) are read with them, when she is drawn.
  */
 /** The barrel's length the layout's guns are scaled from (an 18-pounder's, as its file has it); the anchor's shank, ring to crown. */
 const BARREL_LENGTH = 2.75;
@@ -415,9 +418,13 @@ let PARTS = null, PARTS_P = null, PARTS_FAILED = false;
 /**
  * The shapes (a promise, once), non-indexed, each in the frame the drawing moves it in: { barrel, carriage, anchorIron,
  * anchorStock, drum, hoops, bars, rim, pawls, lid, wheel, wheelHubs, wheelStands, rudderCopper, rudderBlade, tiller,
- * gunLantern, sternLantern, lion, launch } (the lion and the launch: render/frigateHull.js makes them parts of the hull).
+ * gunLantern, sternLantern, lion, launch } (the lion and the launch: render/frigateHull.js makes them parts of the hull);
+ * resolved once her hull's files for that seed are read too.
  */
-export function frigateParts() {
+export function frigateParts(seed = 1) {
+  return Promise.all([askParts(), loadFrigateHull({ seed })]).then(([P]) => P);
+}
+function askParts() {
   PARTS_P ??= loadParts().then(
     (P) => (PARTS = P),
     (e) => {
@@ -430,15 +437,14 @@ export function frigateParts() {
 }
 /** The shapes if they are in (else null, and asked for). */
 export function frigatePartsNow() {
-  if (!PARTS) frigateParts();
+  if (!PARTS) askParts();
   return PARTS;
 }
 /** In (or never to be: drawn without them). */
 export const frigatePartsReady = () => !!PARTS || PARTS_FAILED;
 /** Never to be in (drawn without them). */
 export const frigatePartsFailed = () => PARTS_FAILED;
-// (in a page, asked for as this module loads: in long before the world's frigates are built)
-if (typeof window !== 'undefined') frigateParts();
+// (asked for when a frigate is drawn, not as this module loads: FrigateDrawing)
 
 async function loadParts() {
   const { fileModel, pieceGeometry } = await import('./fileModels.js');
@@ -540,11 +546,14 @@ export class FrigateDrawing {
     // follow; drawn as built, tied to them once she is berthed: render/frigateSail.js)
     const F = world?.frigates?.find((f) => f.pr === pr);
     const free = !!pr.away || (F && F.mode !== 'berth');
-    // (her lion and launch are parts of the hull from their files: built without them if those are not in yet, and
-    // built again with them once they are, fitParts)
+    // (her hull from its files, her lion and launch parts of it from theirs: built bare while they are not in yet,
+    // her hull's own files empty, and built again with them once they are, fitParts)
     this.seed = seed;
-    this.hullBare = !frigatePartsNow();
-    this.hull = new FrigateHullDrawing({ ...pr, kind: 'frigate' }, free ? null : world, { parts: buildFrigateHull(this.L, seed, frigatePartsNow()) });
+    const P0 = frigatePartsNow();
+    const H0 = buildFrigateHull(seed, P0);
+    if (!H0) loadFrigateHull({ seed });
+    this.hullBare = !P0 || !H0;
+    this.hull = new FrigateHullDrawing({ ...pr, kind: 'frigate' }, free ? null : world, { parts: H0 ?? new Parts(seed) });
     this.group.add(this.hull.group);
     // her side darkened where the sea washes it (render/frigateHull.js wetBandGeometry), and glossy:
     // wet paint mirrors the sky (on her black boot-top a darkening alone could not be seen)
@@ -1323,6 +1332,8 @@ export class FrigateDrawing {
    */
   fitParts(P = PARTS) {
     if (this.partsFitted || !P) return false;
+    // (and her hull's files: fitted with them)
+    if (this.hullBare && !frigateHullFiles({ seed: this.seed })) return false;
     this.partsFitted = true;
     if (this.hullBare) this.rebuildHull(P);
     const give = (m, g) => {
@@ -1506,12 +1517,12 @@ export class FrigateDrawing {
   }
 
   /**
-   * The hull built again with the lion and the launch (built before their files were in): over the same voxels, with
+   * The hull built again from its files with the lion and the launch (built before they were in): over the same voxels, with
    * the bare hull's materials (none made late: a material compiling draws plain meanwhile), at its level, as tied.
    */
   rebuildHull(P) {
     const old = this.hull;
-    const h = new FrigateHullDrawing(old.pr, old.world, { parts: buildFrigateHull(this.L, this.seed, P), mats: old.mats });
+    const h = new FrigateHullDrawing(old.pr, old.world, { parts: buildFrigateHull(this.seed, P) ?? new Parts(this.seed), mats: old.mats });
     if (old.world) h.bound = old.bound;
     h.setLevel(old.level);
     this.group.remove(old.group);

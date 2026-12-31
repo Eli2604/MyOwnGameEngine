@@ -629,10 +629,20 @@ list most of them; some are "left as code by choice" there (masts, radars, nets,
   the stocks stays code (framed and planked as the yard gets on), and render/shipyardDrawing.js had nothing fixed of its
   own left (its brow, spar, cart, sheers, stage, hawser and launch were FEAT-200's files; a stage of another size is
   made to it). render/docks.js 616 lines to about 380; test/placeParts5.test.js: the same objects and parts within 1 mm.
+- **Done on its branch: the frigate's hull** (stage 6a of two, WP-PLACEPARTS6, round 480, 2026-12-31): her guns, lids,
+  anchors, capstan, wheel, rudder, lanterns, lion and launch were FEAT-200's files already; render/frigateHull.js's
+  hull (the shell and its skin, the stern and galleries, the bow, the decks, the fittings, the gun deck's furniture,
+  the booms, the keel and stem: 4 342 parts) is `ships/parts/frigate/hull` (what every seed draws alike, its parts list
+  the entry's drawing), `ships/parts/frigate/kit` (the shapes it repeats) and `ships/parts/frigate/hull-<key>` a
+  seed (its carvings and tints), made by tools/authoring/makeFrigateParts.mjs from the old code read from git
+  (`--check`); her shape for the sim stays her layout's, `hullPoint` and the lower hull's grid code. render/frigateHull.js
+  1039 lines to about 380; test/placeParts6.test.js: the same parts and objects within 1 mm, for seeds 1, 2, 3 and 5.
 - **The next stages**, each a package: (6) the trees' close-up growth (render/treeDetail.js: trees stay procedural by the
   user's decision, so only its fixed bark and branch kit, if any; S, or kept with that reason); (7) the frigate
-  (render/frigate*.js: the hull's fixed fittings, guns, boats and deck furniture as parts; its sails' cloth, rigging
-  under load, crew and damage its own; L, in two packages); (8) the docks and shipyard: done (above). Also left of the church: its painted textures (stone, vault, oak, the glass, the rosette)
+  (render/frigate*.js: the hull done (above); left 6b: the rig's fixed spars in render/frigate.js (masts, tops,
+  crosstrees, caps, bowsprit, the yards' and blocks' shapes, tagged by mast for a mast lost) and what of
+  frigateSail.js, frigateCrew.js and frigateDamage.js is fixed; their sails' cloth, rigging under load, crew and damage
+  their own); (8) the docks and shipyard: done (above). Also left of the church: its painted textures (stone, vault, oak, the glass, the rosette)
   as image files, and the windows' layout (the lights' outlines the glass is painted and lit over) as data of its file.
 
 ### C2 Page scenes in inline JS, and the films' tables

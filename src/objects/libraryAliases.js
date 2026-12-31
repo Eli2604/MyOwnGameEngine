@@ -344,6 +344,7 @@ export const LIBRARY_FOLDERS = {
  "ships/ships": "Ships",
  "ships/boats": "Boats",
  "ships/parts": "Parts",
+ "ships/parts/frigate": "Frigate hull (drawn)",
  "creatures": "Creatures",
  "creatures/animals": "Animals",
  "creatures/birds": "Birds",

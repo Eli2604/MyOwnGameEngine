@@ -10710,6 +10710,60 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "ships/parts/frigate/hull",
+   "name": "Frigate hull (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T10:08:56.983Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "ships/parts/frigate/hull-76002847",
+   "name": "Frigate hull, seed 5 (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T10:08:57.056Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "ships/parts/frigate/hull-760922a3",
+   "name": "Frigate hull, seed 1 (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T10:08:57.025Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "ships/parts/frigate/hull-76117168",
+   "name": "Frigate hull, seed 2 (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T10:08:57.040Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "ships/parts/frigate/hull-7a0da61d",
+   "name": "Frigate hull, seed 3 (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T10:08:57.078Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "ships/parts/frigate/kit",
+   "name": "Frigate hull kit (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T10:08:57.010Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "buildings/modular/stone-corner",
    "name": "Stone corner (modular)",
    "rev": 3,
