@@ -673,7 +673,7 @@ unwrapper, not `usefoil/foil`, a macOS dictation app).
 | Tool | Licence | Runs in the browser? | What it could bring here | Recommendation |
 |---|---|---|---|---|
 | [Humanoit](#humanoit) | MIT (code); assets and add-ons have their own terms | Yes, Three.js + React/Vite, with a Node Companion for cloth | Body measurements with garment fit, lock-by-lock hair tint, MCP; spectral skin colour and hair self-shadow code (MIT) | **Do not embed or import its characters** (Epic's terms). Vendor small MIT shader parts; add measurements and fit check in our editor |
-| [Voicebox](#voicebox) | MIT (code); bundled parts GPL-3.0, OmniVoice weights CC-BY-NC | No (Tauri app + local Python server) | Local voice cloning and TTS in many languages, dictation (STT), agent voice over MCP | **Integrate as an optional local service** (HTTP API + MCP); add backend, cache and voice field in our editor |
+| [Voicebox](#voicebox) | MIT (code); bundled parts GPL-3.0, OmniVoice weights CC-BY-NC | No (Tauri app + local Python server) | Local voice cloning and TTS in many languages, dictation (STT), agent voice over MCP | **Use it offline** (since 2026-12-31) to record the lines that are known in advance as WAVs; do not make the page depend on it. Missing on our side: [FEAT-479](../plans/PLAN.md#feat-479), [FEAT-480](../plans/PLAN.md#feat-480), [FEAT-481](../plans/PLAN.md#feat-481) |
 | [AC9 Cloth Sim](#ac9-cloth-sim) | GPL-3.0-or-later (Newton and warp parts Apache-2.0) | No (Blender 5.2 add-on, Windows + NVIDIA only) | Strong draping, pins, self-contact, fabric presets, CLO/DXF/SVG pattern import | **Do not integrate.** Add DXF/SVG pattern import and pin/self-contact improvements to our cloth; Newton is a separate GPU option |
 | [Mesh2Hair](#mesh2hair) | MIT | Yes, WebGPU + TSL only | Hair strands and a scalp from an AI `GLB` bust with baked-in hair | **Add the feature, port the maths.** Do not embed the app (we use WebGL2); add "hair from mesh" to the Objects module |
 | [Foil](#foil) | MIT | Yes (WASM, Three.js adapter) | Automatic UV unwrap with hidden seams, tight packing, broken-mesh input | **Integrate.** Add it as a new unwrap kind beside our own in `src/objects/uv.js` |
@@ -779,6 +779,59 @@ we fetch our own local-only copy).
   transcription, and agent voice output over MCP (`voicebox_speak` and ten more tools). It also
   exposes an OpenAI-compatible API: `POST /v1/audio/speech`, `GET /v1/models`. Tauri desktop app
   for macOS, Windows (CUDA), Linux (CUDA/ROCm) and Docker; about 5 GB of models.
+
+#### Checked again 2026-12-31: an offline tool for recorded lines
+
+The recommendation changed from "optional local service" to **"offline tool"**. The page should not need a
+Python server and gigabytes of models running beside it. The development laptop (Radeon 780M, no CUDA; DirectML
+only from source) would run Voicebox on the CPU: too slow for live lines, fine for rendering files once. What the
+engine lacks is better speech for its lines, and most lines worth a real voice are known in advance.
+
+**When to use it (the cases):**
+
+| Case | Why Voicebox helps | Where the WAV goes today |
+|---|---|---|
+| The showcase intro's lines (docks at sunset, the voyage, the storm, the pirates, the kraken, the shipwreck: [the intro movie](editor/films.md#the-intro-movie)) and other film lines | The same words every time; a real voice with emotion instead of the browser's robot voice | A person's take: human.html › emotions tab › 🗣 Speech from a recording, 💾 Keep with him. Played in the film itself only after [FEAT-479](../plans/PLAN.md#feat-479) |
+| A named character's lines (the captain, a commander, a guide) | One voice profile for all his lines, in every scene; a voice made from a description (Qwen VoiceDesign) or a preset (Kokoro, Qwen CustomVoice) | The same, one take per line |
+| Talking heads and props | Lip sync from the recording, with an emotion over the line | 📦 Objects › Head › Speech from a recording (WP-LIPAUDIO, WP-LIPSYNC2: [lip sync from a recording](lip-sync-and-lip-reading-tools.md#7-lip-sync-from-a-recording-wp-lipaudio)) |
+| Fixed radio calls and dispatch messages | A real voice; the radio's band and squelch go over it once it plays through the SoundScape ([FEAT-479](../plans/PLAN.md#feat-479)) | Not playable in the game yet |
+| The same line in Dutch, French and English | 23 languages from one script | One take per language |
+
+**Not for:** sound effects, ambience and music (it makes speech only; ours are procedural: [physics sounds](sound/physics-sounds.md),
+[the scene's sound](sound/scene-and-voices.md)); the vocal sounds (shouts, screams, coughs, pain), which the formant synth
+in `src/audio/voice.js` makes from each person's voice and state; lines made at run time (a squad's chatter, the
+assistant's replies), which need a run-time voice ([FEAT-481](../plans/PLAN.md#feat-481)).
+
+**How to record a line:**
+
+1. Install Voicebox (Windows MSI; the CPU backend on the laptop). Use only engines whose weights allow commercial use:
+   Qwen3-TTS, Qwen CustomVoice/VoiceDesign, LuxTTS and Kokoro (Apache-2.0) or Chatterbox (MIT; Turbo takes tags such as
+   `[laugh]` and `[sigh]`). **Never OmniVoice** (CC-BY-NC). TADA comes under the Llama 3.2 Community License; read it first.
+2. Make a voice profile per character. Clone only a voice whose owner has agreed to it, never an actor's or a public
+   figure's.
+3. Generate the line, set its delivery (calm, urgent, afraid) to match the line's emotion in the engine, and export a
+   mono WAV. Name it after the line (`intro-captain-03.wav`) and keep the script beside it.
+4. Bring it in as a take (the table above). The take keeps its sound, its words, its mouth keys and its emotion; the
+   project saves the sound as a `sounds/` file.
+
+We use only the audio Voicebox makes. We do not ship or redistribute the app or its models, so the GPL-3.0 of its bundled
+binaries does not apply to us.
+
+**What is missing on our side** (in the plan):
+
+- [FEAT-479](../plans/PLAN.md#feat-479) (P2): a recorded take played in the game. A speech line, a film or dialogue
+  line, the intro's lines and a radio call play their WAV through the SoundScape (3D, the room, the radio's band), the
+  mouth from its keys; browser speech stays the fallback. Today every line in the game goes through `speechSynthesis`.
+- [FEAT-480](../plans/PLAN.md#feat-480) (P3): a script that renders a scene's or a film's lines through Voicebox's
+  local API (`POST /v1/audio/speech`, loopback only) into takes, with the agent's voice profile kept with his voice.
+  Optionally later, live use as below (steps 1, 2 and 4) when Voicebox is running.
+- [FEAT-481](../plans/PLAN.md#feat-481) (P3): a neural voice in the page for run-time lines: Kokoro-82M (Apache-2.0,
+  one of Voicebox's own engines) through kokoro-js on WebGPU or WASM, by quality tier, with browser speech on weak machines.
+
+The user check of the offline route is under [FEAT-479](../plans/PLAN.md#feat-479) in [the user checks](../plans/PLAN.md#user-checks).
+The text below is the first check (2026-12-21). Its integration steps are kept as the optional live route; FEAT-479 to
+FEAT-481 replace them as the plan.
+
 - **What we already have:** browser `speechSynthesis` for spoken lines with pitch/rate per agent
   (`src/audio/voice.js` `speechFor`, `src/audio/radio.js` `voiceSay`); procedural vocal sounds
   (shout, scream, cough, …) from a formant synth; a Text & speech library and assistant tools

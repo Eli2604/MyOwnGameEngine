@@ -4183,4 +4183,14 @@ export const CHECKS = {
         'Open human.html: the teeth and the tongue sets, the dog\'s head as before. In the Objects editor: paint ivy on an object, draw its lines (the Lines tool): as before.'],
       answer: 'Does everything named look, play and edit as before?', state: 'waiting' },
   ],
+  // ---- Voicebox as an offline tool: two of the intro's lines recorded and tried as takes, before FEAT-479's work (2026-12-31)
+  'FEAT-479': [
+    { wp: null, title: 'Two of the intro\'s lines recorded with Voicebox, tried as takes beside the browser\'s voice', link: '/human.html?agent=Mara&dist=0.6',
+      steps: ['First, in Voicebox (installed from its Windows MSI; the CPU backend on the laptop): an engine whose weights allow commercial use (Qwen3-TTS, Chatterbox or Kokoro; **not** OmniVoice) and one voice for the captain, a preset or a voice described in words (no real person\'s voice cloned).',
+        'Generate the captain\'s calm line `She is, sir: the Santa Rosalía, out for the islands and the Main beyond. Who asks?` and his urgent line `Cut the lines! Cut them! All hands, make sail, and run before it, for your lives!` (from public/examples/scenes/intro/intro.scene.json); export each as a mono WAV. Note how long each took.',
+        'Open the link, the emotions tab › **🗣 Speech from a recording**: choose the calm WAV, type its words, emotion **calm**, ▶ Preview. Then the urgent WAV, emotion **fear**, ▶ Preview.',
+        'For comparison, the same two lines in the browser\'s voice: `/?mode=rig`, the 💬 Text & speech pane, a line with each text (emotions neutral and urgent), ▶.'],
+      answer: 'Is the Voicebox take clearly better than the browser\'s voice for these lines, does his mouth follow it, and is the time per line on the laptop acceptable for recording the intro\'s lines this way? (A yes makes FEAT-479 worth doing next.)',
+      note: 'Nothing in the engine changes for this check: it tests the offline route of open-source-tools.md › Voicebox with what is there today. The takes play only in human.html\'s preview until FEAT-479.', state: 'waiting' },
+  ],
 };
