@@ -3996,6 +3996,79 @@ touched: `src/render/nodePost.js` (the `sss` step, `passPlan`), `src/render/tslM
 `src/render/stage.js` (`skinSSSDraw`, the WebGPU modules' load), `src/operator/ictHead.js` (`ictRest`), `src/operator/rig.js`
 (`ictSpec`, `seamOf`).
 
+### The skin's micro-detail map (WP-SKINMAPS, FEAT-477)
+
+Next to MetaHuman-class heads the skin read as smooth: its shader read no texture map at all. The pores were
+procedural cells and noise, and the ICT head's vertices are about 6 mm apart. This package puts a real map under the
+existing shading. The pre-integrated diffuse, the two lobes, the wrinkles and the SSS are unchanged.
+
+**The map.** `assets/textures/skinDetail/detail.png` is 1024², RGB and linear, and it tiles both ways. Its channels:
+r the height (0.5 is the mean; pores and furrows lie below it), g the cavity (how far a texel lies below the texels
+round it), b the change in roughness. The map is baked, not fetched. A search on 2026-12-31 found no human skin set
+under plain CC0:
+
+- ShareTextures' "Human Skin" sets are under a "custom CC0-based license". It forbids "asset redistribution … as part
+  of collections" without written permission and "automated downloads". So the sets are not vendored.
+- Poly Haven and ambientCG have no skin set.
+
+`node scripts/bakeSkinDetail.mjs` models the skin's surface and bakes it into the map. The model has the furrows
+round small plateaus in two sizes, wavy, each groove with its own depth and width. It has one pore in most cells of a
+32-cell grid, each pore a small, elongated pit with its own size, depth and angle. It also has a fine grain and a
+faint large swell. The bake is CC0 (the folder's own LICENSE). It is listed in `assets/CREDITS.md`. One tile is
+32 pores across: about 2 cm at the face's scale.
+
+**In the shader** (`operator/skinA6.js`: `a6Tri`, `a6Map`, `a6Face`). The map is projected three ways on the skin at
+rest: `vObj`, the bind pose, or for the ICT head its rest position. So the pattern moves with the skin and does not
+swim. The three projections are blended by the normal at rest. That is a new varying, `vNr`, set in A6's vertex
+chunk; the kit's program sets it too. The reads use `textureGrad` with the derivatives of `vObj` that `surf()` takes
+before its branches, because a gradient operation inside a branch broke the D3D compile once (WP-FIGCOMPILE).
+
+The map's effects:
+
+- its height goes into `sh`, the bump the rest of the skin's relief uses;
+- its cavity darkens the colour a little and lessens the specular (`sOil`);
+- its b channel changes the roughness.
+
+A second, larger octave (`octave`: × 0.383, offset) is mixed in by each region's share, so the tiling does not show.
+It also gives the larger pores on the nose.
+
+On the face the regions are the pores' own ellipses (forehead, cheeks, nose, chin; `a6Rw` is now shared with
+`a6Pores`). Each region has its own scale, depth and octave share. The rest of the head (temples, ears, the head's
+neck) takes the `base` numbers, and the lips are left out. The body's bare skin takes `body`. The hands share `body`:
+there is no hand region of its own yet. All the numbers are in `src/files/rules/skin.json` `detail`.
+
+**When it is on.** `uA6.w` holds the map's octaves. It is 0 unless skinShade is 3 and the map has loaded. It is 1 on
+medium (no SSS pass) and 2 on high and ultra. Per figure, the map shows at the close rung only (`uSkM.z`, the pores'
+`cr`). Per pixel, it fades where its pores are finer than the pixel (`aF(s × fade)`). Where the map is on, the
+procedural pores step aside: `a6Pores` and skinSurf's body pores, nose pores and cheek pores. Where it is off (low
+tiers, other rungs, before the load, node) every new path sits behind `uA6.w > .5`, so the program gives the old
+result exactly. The procedural pores stay as the fallback.
+
+**WebGPU.** `render/tslSkin.js` has `skinMap` and `faceMap`, the same reads through TSL's `texture().grad()` and
+`normalGeometry`. `tslFace.js` calls `faceMap` after `regionPores`, and `tslFigure.js` calls `skinMap` on the body's
+bare skin. The procedural pores step aside there too.
+
+**The cost.** The map adds one sampler, `uSkD`: the figure's program goes from 7 to 8 samplers (its own: 5 to 6 with
+three's environment, dfgLUT and bones; within `textureUnits.json` heaviestOwn 11). It adds three reads a skin pixel,
+six with the second octave, and only at the close rung. The fragment's text grows by about 930 characters: the size
+budget in `test/bodyFix.test.js`, `ageSkin.test.js` and `handSkin.test.js` goes from 88 000 to 89 000.
+
+**Not done.**
+
+- The pores do not deepen or stretch with the expression. The wrinkles' weights (`uWrk`) are per fold, not per
+  region, so a cheap tie-in was not found.
+- There is only the 1K file: no 2K rung by tier.
+- The MakeHuman skins' colour transfer is not done. The route: MakeHuman's Skins 01/02 are CC0 diffuse maps on
+  MakeHuman's uv. The ICT head has a MakeHuman fit (the head folder's `mh/fit.json`, `operator/mhEyesTeeth.js`). Bake
+  offline, per ICT vertex: the MakeHuman uv at the fitted point, the skin's low-pass colour there, divided by its mean.
+  That gives a 512² tint on a planar head projection (the ICT head has no skin uv), multiplied into the tone so that
+  every skin colour keeps working.
+- `skinDetailMap()` returns the texture's handle, for the displacement package to read the same r channel.
+
+**Files:** `scripts/bakeSkinDetail.mjs`, `assets/textures/skinDetail/` (detail.png, LICENSE), `src/operator/skinA6.js`,
+`src/files/rules/skin.json` (`detail`), `src/render/tslSkin.js`, `src/render/tslFace.js`, `src/render/tslFigure.js`,
+`src/operator/shader.js` (the kit's `vNr`), `test/skinMaps.test.js`.
+
 ### Jewellery and the sitter
 
 - **Jewellery** (`looks.jewellery`: necklace, chain, earrings, studs, ring, ringR, a bracelet, nose, brow and lip

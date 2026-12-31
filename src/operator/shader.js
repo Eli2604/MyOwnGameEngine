@@ -308,8 +308,8 @@ export const lodShadowTaps = (chunk) => chunk.replace(SHADOW_TAP, 'textureLod( s
  */
 function operatorKitVertex(sh) {
   sh.vertexShader = sh.vertexShader
-    .replace('#include <common>', '#include <common>\nattribute float aId;attribute vec2 aUV;attribute float aAO;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;varying float vSk;varying vec2 vG;varying vec2 vCurv;varying vec4 vNk;')
-    .replace('#include <begin_vertex>', `#include <begin_vertex>\nvId=aId;vUV=aUV;vObj=position;vAO=aAO;vSk=0.;vG=vec2(0.);vCurv=vec2(${A6_CURV0},0.);vNk=vec4(0.);`);
+    .replace('#include <common>', '#include <common>\nattribute float aId;attribute vec2 aUV;attribute float aAO;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;varying float vSk;varying vec2 vG;varying vec2 vCurv;varying vec3 vNr;varying vec4 vNk;')
+    .replace('#include <begin_vertex>', `#include <begin_vertex>\nvId=aId;vUV=aUV;vObj=position;vAO=aAO;vSk=0.;vG=vec2(0.);vCurv=vec2(${A6_CURV0},0.);vNr=normal;vNk=vec4(0.);`);
 }
 /** s with the text from a (found once in s from `from` to `to`) up to b (the first after it) put as rep: a missing anchor throws (what it cuts has changed). */
 function cutSpan(s, a, b, rep, from = 0, to = s.length) {

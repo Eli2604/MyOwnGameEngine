@@ -21,7 +21,7 @@ import { MOUTH_LIGHT, FID } from '../operator/faceRig.js';
 import { linHex } from '../operator/eyeShade.js';
 import { A6_UNIFORM } from '../operator/skinA6.js';
 import { matVec4, surfaceNormalView } from './tslLook.js';
-import { h31, vn, facePores, regionPores, skinLookFace } from './tslSkin.js';
+import { h31, vn, facePores, regionPores, faceMap, skinLookFace } from './tslSkin.js';
 import { SKIN_LOOK, SKIN_LOOK_FLUSH_AGE } from './skinLook.js';
 import { neckCreaseNode, neckCreaseAmps } from './tslBody.js';
 
@@ -424,6 +424,8 @@ export function faceSurface(U, b) {
     // (the eye's refraction: the surface's derivatives, at the top: not inside a branch)
     const Nv = surfaceNormalView().toVar('tsl_fNv'), V = positionViewDirection, Pv = positionView;
     const dp1 = dFdx(Pv).toVar('tsl_dp1'), dp2 = dFdy(Pv).toVar('tsl_dp2'), du1 = dFdx(vUV).toVar('tsl_du1'), du2 = dFdy(vUV).toVar('tsl_du2');
+    // (WP-SKINMAPS: the rest position's derivatives for the detail map's reads, at the top)
+    const gOx = dFdx(p).toVar('tsl_fgOx'), gOy = dFdy(p).toVar('tsl_fgOy');
     const h = headL(p).toVar('tsl_h');
     const ax = abs(h.x).toVar('tsl_ax');
     const t = b.tone;
@@ -495,6 +497,8 @@ export function faceSurface(U, b) {
       // the T-zone's shine, the finest relief off the lips and the pores by region at the close rung (WP-WGPU3C: skinA6.js a6Pores)
       // (the T-zone's shine is the regions' oil now: skinLookFace above, FEAT-455)
       regionPores({ sc, sr, sh }, { h, ax, lip, aF, vA, cr });
+      // (WP-SKINMAPS: the micro-detail map in the pores' place where it is on: skinA6.js a6Face)
+      faceMap({ sc, sr, sh, oil }, { h, ax, lip, cr, p, gx: gOx, gy: gOy, aF });
       // the wrinkles (operator/faceWrinkles.js WRINKLE_GLSL; the expression's share per side, uWrk: WP-FACEFOLDS)
       const ag = clamp(smoothstep(0.35, 1.0, BUILD.z).add(fx(8).w).add(FE.y), 0.0, 1.0);
       const wS = select(h.x.greaterThan(0), WKL, WKR);
