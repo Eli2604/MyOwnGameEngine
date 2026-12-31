@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseModel, meshParts, entryMatrix, entryFromModel, computeShape, voxelizeTriangles, collectTriangles, orientMatrix, hullPlanes } from '../src/models/meshTools.js';
 import { searchLibrary, guessMaterial, normalizeEntry, registerEntries, getEntry, unregisterEntry, encodeCells, decodeCells, libraryToJson, libraryFromJson, shapeCells } from '../src/objects/modelLibrary.js';
-import { ModelStore, memoryBackend } from '../src/editor/modelStore.js';
+import { ModelStore, memoryBackend } from '../src/objects/modelStore.js';
 import { buildScene } from '../src/models/voxelizer.js';
 import { MATERIALS } from '../src/sim/materials.js';
 import { F_HIDDEN } from '../src/sim/world.js';

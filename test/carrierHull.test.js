@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { buildCarrierHull, carrierHullEnds, HULL_SNOW } from '../src/render/hull.js';
 import { makeArchipelago } from '../src/world/gen/terrain/archipelago.js';
 import { SCENARIOS } from './scenes.js';
-import { carrierDeck } from '../src/models/carrier.js';
+import { MODELS } from '../src/models/index.js';
+
+// (the flight deck a model file since FEAT-487: library/models/carrierDeck.json)
+const carrierDeck = MODELS.carrierDeck;
 
 const defaults = (M) => Object.fromEntries(Object.entries(M.params ?? {}).map(([k, v]) => [k, v.value]));
 

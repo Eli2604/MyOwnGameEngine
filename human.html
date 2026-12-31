@@ -236,6 +236,7 @@ import { stripKit } from './src/render/bareFigure.js';
 import { faceView } from './src/operator/faceAnim.js';
 import { clayUniform } from './src/operator/shader.js';
 import { editorStage, prepareEditorStage, STUDIO } from './src/render/stage.js';
+import { HUMAN_STAGE } from './src/files/pageStages.js';
 import GUI from 'lil-gui';
 import { LightIcon } from './src/editor/lightIcons.js';
 import { lightParamFolders } from './src/editor/lightPanel.js';
@@ -326,19 +327,22 @@ function bodyOn(f, seed, o = {}) {
   if (q('bruises')) f.bruises = q('bruises').split(',').map((s) => s.split(':')).map(([zone, age]) => ({ zone, age: +(age ?? 0) }));
 }
 // drawn by the editor's one stage (render/stage.js): its studio's light (the world's sun as the key, its
-// sky's light and environment, a rim), the world's exposure and grade: the face as the game shows it
-const head = new THREE.Vector3(0, 1.6, 0);
+// sky's light and environment, a rim), the world's exposure and grade: the face as the game shows it.
+// Its defaults (the background, the lens, the head, the key's shadow, the first view) a rules file (FEAT-492):
+// src/files/rules/humanStage.json (src/files/pageStages.js HUMAN_STAGE)
+const HS = HUMAN_STAGE;
+const head = new THREE.Vector3(...HS.head);
 // (its renderer: WebGL2, or WebGPU as chosen in the corner's switch, ui/gpuSwitch.js; ?stagegpu= for one visit)
 await prepareEditorStage('faces');
-const view = editorStage().view({ pixelRatio: 1, shadow: { half: 0.8, near: 0.05, far: 8, at: head, normalBias: 0.005 } });
+const view = editorStage().view({ pixelRatio: 1, shadow: { half: HS.shadow.half, near: HS.shadow.near, far: HS.shadow.far, at: head, normalBias: HS.shadow.normalBias } });
 mountGpuSwitch({ surface: 'faces', active: editorStage().gpu });
 const renderer = view.renderer;
 renderer.setSize(innerWidth, innerHeight);
 renderer.domElement.style.cssText = 'display:block;width:100vw;height:100vh';
 document.body.append(renderer.domElement);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x24272b);
-const camera = new THREE.PerspectiveCamera(num('fov', 24), innerWidth / innerHeight, 0.05, 50);
+scene.background = new THREE.Color(HS.background);
+const camera = new THREE.PerspectiveCamera(num('fov', HS.camera.fov), innerWidth / innerHeight, HS.camera.near, HS.camera.far);
 const info = document.getElementById('info');
 const lab = (window.faceLab = { ready: false, figs: [], times: { t0: performance.now() } });
 // the tier's numbers for people (as the game's view: render/qualityApply.js applyLive), and the close eye forced (FEAT-233)
@@ -543,14 +547,14 @@ await Promise.all([loadIctHead().catch(() => {}), loadIctFar().catch(() => {})])
  * back to the start), the figures turned by the Turn slider (or &turn=<degrees>); &yaw, &pitch, &dist the start.
  * Further out the view looks lower, at his chest and then his middle, so the whole figure is seen.
  */
-const view0 = { yaw: num('yaw', 12), pitch: num('pitch', 0), dist: num('dist', n > 1 ? 0.5 + n * 0.5 : 0.62) };
+const view0 = { yaw: num('yaw', HS.view.yaw), pitch: num('pitch', HS.view.pitch), dist: num('dist', n > 1 ? HS.view.group[0] + n * HS.view.group[1] : HS.view.dist) };
 const orbit = (lab.view = { ...view0 });
 let focusPart = 'head';
 // (WP-ANATOMY: &anatomy= frames him whole)
 // (WP-ANATOMY2: framed by his own height, head to soles, not a fixed distance; the view then centred on the region)
 let anatFrame = false;
 if (anatomy.viewDist) (focusPart = 'body'), (anatFrame = true), scene.updateMatrixWorld(true), qs.has('dist') || (orbit.dist = view0.dist = anatomy.framing()?.dist ?? anatomy.viewDist);
-const smoothC = new THREE.Vector3(0, 1.6, 0);
+const smoothC = new THREE.Vector3(...HS.head);
 // (WP-HUMANLABFIX) the view framing the dog: set once each time the dog comes or the focus changes (the wheel and the drag
 // free after it; a double click back to it), the man's start view back when the dog goes; &dist given: kept
 const humanView = { ...view0 };

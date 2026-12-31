@@ -5,7 +5,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { diskSceneFile } from '../src/files/sceneKeys.js';
 import { spotPoint, runActions, holdsCond, hydrateFilm, missingHooks, ACTIONS, FILM_ACTIONS } from '../src/cinema/filmScript.js';
 import { vesselOf } from '../src/cinema/vesselActions.js';
 import { filmKindOf, isFilm, filmOf, filmEndTitle } from '../src/cinema/films.js';
@@ -88,7 +88,8 @@ test('a vessel ordered, put beside another, its crew drilled; the conditions on 
 });
 
 test('the films by kind: one path for the intro, the office raid and the spell hall', () => {
-  const read = (p) => JSON.parse(readFileSync(new URL(`../public/examples/scenes/${p}`, import.meta.url), 'utf8')).scene;
+  // (a scene file as if whole: the intro a world on the Fantasy world, FEAT-493)
+  const read = (p) => diskSceneFile(p.split('/')[0]).scene;
   const intro = read('intro/intro.scene.json'), office = read('officeMovie/officeMovie.scene.json'), spell = read('spellHall/spellHall.scene.json');
   assert.equal(filmKindOf(intro), 'intro');
   assert.equal(filmKindOf(office), 'office');
@@ -107,7 +108,7 @@ test('the films by kind: one path for the intro, the office raid and the spell h
 });
 
 test("no film's code left: the intro's, the office raid's and the spell hall's films name no hook, all of them data", () => {
-  const read = (p) => JSON.parse(readFileSync(new URL(`../public/examples/scenes/${p}`, import.meta.url), 'utf8')).scene.film;
+  const read = (p) => diskSceneFile(p.split('/')[0]).scene.film;
   for (const f of ['intro/intro.scene.json', 'officeMovie/officeMovie.scene.json', 'spellHall/spellHall.scene.json']) {
     const F = read(f);
     assert.deepEqual(missingHooks(F, {}), [], `${f}: no hook named`);

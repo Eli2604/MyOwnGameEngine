@@ -37,7 +37,7 @@
  "parts": [
   {
    "name": "object / Bags",
-   "color": "#994040",
+   "color": "#9b7b4a",
    "material": "fabric",
    "tags": [
     "physics:rigid",
@@ -191,7 +191,7 @@
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 3,
  "savedAt": "2026-12-23T08:04:46.629Z",
  "kind": "thing",
  "layout": {
@@ -305,5 +305,5 @@
   }
  ],
  "thumbFile": "thumb.webp",
- "thumbRev": 2
+ "thumbRev": 3
 }

@@ -1,15 +1,19 @@
 // WP-E (FEAT-200, code-to-files): the drone camp's bastions and tents are library objects (props/military/*, made by
-// git e0001b44:scripts/makeCampFiles.mjs), the camp (models/droneCamp.js) lays them out by its radius and gate, their voxels hidden
-// and drawn over by render/villageDrawing.js (kind 'camp', instanced), each copy tied to its voxels.
+// git e0001b44:scripts/makeCampFiles.mjs), the camp lays them out by its radius and gate (since FEAT-485, WP-AUDITPORT2: its layout
+// file props/military/drone-camp under library/models/droneCamp.json), their voxels hidden and drawn over by
+// render/villageDrawing.js (kind 'camp', instanced), each copy tied to its voxels.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildScene } from '../src/models/voxelizer.js';
-import { buildingRig, buildingDrawing, CAMP_FILES, BUILDING_FILES } from '../src/models/buildingFile.js';
-import { campFile, campLayout } from '../src/models/droneCamp.js';
+import { buildingRig, buildingDrawing, CAMP_FILES, CAMP_LAYOUT, BUILDING_FILES } from '../src/models/buildingFile.js';
+import { layoutParts, layoutContext } from '../src/rig/rigLayout.js';
 import { VillageDrawing } from '../src/render/villageDrawing.js';
 import { MATERIALS, MAT } from '../src/sim/materials.js';
 import { F_HIDDEN } from '../src/sim/world.js';
 
+/** The camp file laid for a radius, gate, drones and jammers: its parts as the old campLayout gave them ({ object, inst, name, at, rot (°) }). */
+const campCtx = (radius, gate, drones = 4, jammers = 2) => layoutContext(buildingRig(CAMP_LAYOUT).params, { radius, gate, drones, jammers });
+const campLayout = (...a) => ({ parts: layoutParts(buildingRig(CAMP_LAYOUT), campCtx(...a)).map((q) => ({ ...q, at: q.position, rot: q.rotation.map((r) => (r * 180) / Math.PI) })) });
 const camp = (params = {}, h = 0.5) => buildScene({ world: { size: [24, 10, 24], h }, objects: [{ type: 'droneCamp', params, x: 12, z: 12, rotation: 0 }] }).world;
 
 test('the camp pieces are files: a HESCO cell, the command and crew tents (drawn parts with their looks, voxel parts hidden)', () => {
@@ -42,7 +46,8 @@ test('the camp laid from them: a ring of cells with the gate open, the tents ins
   const shape = (id) => buildingRig(id).shape;
   for (const q of L.parts.filter((x) => x.inst === 'commandTent' || x.inst === 'crewTent')) {
     const S = shape(q.object);
-    const yaw = (q.rot[1] * Math.PI) / 180;
+    // (its turn about y from its matrix: a turn past 90° reads as x and z turned by 180° in Euler angles)
+    const yaw = Math.atan2(q.matrix[8], q.matrix[0]);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
       const x = (sx * S.size[0]) / 2, z = (sz * S.size[2]) / 2;
       const wx = q.at[0] + Math.cos(yaw) * x + Math.sin(yaw) * z, wz = q.at[2] - Math.sin(yaw) * x + Math.cos(yaw) * z;
@@ -64,7 +69,8 @@ test('the camp laid from them: a ring of cells with the gate open, the tents ins
   // the drawing: its file's instances, one draw a piece's part, each copy tied to its voxels
   const pr = w.props.find((p) => p.type === 'village' && p.kind === 'camp');
   assert.ok(pr, 'a camp drawing');
-  const D = buildingDrawing(pr.params.file, {});
+  assert.equal(pr.params.file, CAMP_LAYOUT);
+  const D = buildingDrawing(pr.params.file, pr.params.ctx);
   assert.equal(D.insts.filter((q) => q.inst.startsWith('bastion')).length / 4, cells.length, 'a bastion: its liner, top, mesh and coils');
   const d = new VillageDrawing(pr, w);
   assert.ok(d.stats.instanced >= 4 + 6 + 6, `${d.stats.instanced} instanced meshes`);
@@ -73,11 +79,8 @@ test('the camp laid from them: a ring of cells with the gate open, the tents ins
   assert.ok(d.parts.list.every((q) => !q.state.gone), 'all standing');
 });
 
-test('the camp file is made again for another radius or gate (and once a pair)', () => {
-  const a = campFile(9, 90), b = campFile(12, 180);
-  assert.notEqual(a, b);
-  assert.equal(campFile(9, 90), a);
-  const D = buildingDrawing(b, {});
+test('the camp file laid again for another radius or gate (one file, FEAT-485)', () => {
+  const D = buildingDrawing(CAMP_LAYOUT, campCtx(12, 180));
   const cells = D.insts.filter((q) => q.inst.startsWith('bastion')).length / 4;
   assert.ok(cells > Math.round((2 * Math.PI * 9) / 1.1), `${cells} cells round 12 m`);
 });
@@ -114,5 +117,5 @@ test('WP-E: the camp small pieces are files too (desk, pads, mast foot, jammers,
   assert.ok(sand >= 500 && sand <= 800, `sandbags: ${sand} voxels`);
   assert.equal(shown, 0, 'drawn by their files, not as voxels');
   const pr = w.props.find((p) => p.type === 'village' && p.kind === 'camp');
-  assert.deepEqual(pr.params.camp, [9, 90, 4, 3]);
+  assert.deepEqual(pr.params.ctx, { radius: 9, gate: 90, gateGap: 2.2, drones: 4, jammers: 3, kit: true });
 });

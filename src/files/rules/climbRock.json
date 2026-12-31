@@ -1,0 +1,259 @@
+{
+ "about": "The climbing rock's tables and numbers (models/climbRock.js; FEAT-490 WP-AUDITPORT4): its kinds and grades, a gym's hold colours, grades and route mixes, the sit start, how a hand grips each kind of hold; then each step's numbers (rockSpec, gymRoutes, naturalRock, featureShape by the feature's type, rockSDF, extractHolds …), each key named by what it is bound to in the code, a list where a name holds several (in the code's order). The face and its holds stay code (the user's decision, 2026-12-19); its steep walls' numbers: climbSteep.json.",
+ "kinds": {
+  "cliff": { "lean": 0, "label": "Cliff (vertical)" },
+  "slab": { "lean": -40, "label": "Slab (leaning back)" },
+  "overhang": { "lean": 25, "label": "Overhang (leaning out)" },
+  "boulder": { "lean": 10, "label": "Boulder (a little steep)" }
+ },
+ "grades": {
+  "easy": { "jug": 6, "crimp": 1, "ledge": 3, "pocket": 1, "sloper": 1, "crack": 0.5 },
+  "medium": { "jug": 3, "crimp": 3, "ledge": 2, "pocket": 2, "sloper": 2, "crack": 1 },
+  "hard": { "jug": 1, "crimp": 5, "ledge": 1, "pocket": 3, "sloper": 3, "crack": 1 }
+ },
+ "holdColours": [["yellow", "#f0c018"], ["green", "#2f9e4a"], ["blue", "#1f66c8"], ["red", "#d02a2e"], ["purple", "#7440a8"], ["orange", "#ee7418"], ["black", "#232326"], ["white", "#e8e6e0"], ["pink", "#e2589a"], ["teal", "#1b9a9a"]],
+ "gymGrades": {
+  "boulder": ["4", "5", "6A", "6B", "6C+", "7A"],
+  "rope": ["5a", "5c", "6a", "6b+", "6c+", "7a+"]
+ },
+ "routeMix": [
+  { "jug": 8, "ledge": 3, "flake": 1 },
+  { "jug": 6, "ledge": 2, "crimp": 1, "flake": 1.5 },
+  { "jug": 4, "ledge": 2, "crimp": 2.5, "sloper": 1, "flake": 1.5, "pocket": 0.5 },
+  { "jug": 2.5, "ledge": 1, "crimp": 3, "sloper": 1.5, "flake": 1.5, "pocket": 1, "underflake": 0.5 },
+  { "jug": 1.5, "ledge": 1, "crimp": 4, "sloper": 2, "pocket": 1.5, "flake": 1.5, "underflake": 0.7 },
+  { "jug": 1, "crimp": 5, "sloper": 2.5, "pocket": 2, "flake": 1.5, "underflake": 1 }
+ ],
+ "sitStart": { "lean": 30, "low": 0.3 },
+ "holdKinds": {
+  "jug": { "mu": 1.3, "cap": 0.85, "pump": 0.7 },
+  "ledge": { "mu": 1.2, "cap": 0.8, "pump": 0.8 },
+  "pocket": { "mu": 1.1, "cap": 0.5, "pump": 1.2 },
+  "crimp": { "mu": 1, "cap": 0.42, "pump": 1.6 },
+  "sloper": { "mu": 0.75, "cap": 0.4, "pump": 1.4 },
+  "pinch": { "mu": 1, "cap": 0.5, "pump": 1.3 },
+  "crack": { "mu": 1.1, "cap": 0.6, "pump": 1 },
+  "sidepull": { "mu": 0.9, "cap": 0.5, "pump": 1.2 },
+  "undercling": { "mu": 1, "cap": 0.55, "pump": 1.1 },
+  "smear": { "mu": 1.1, "cap": 0, "pump": 0 }
+ },
+ "build": { "gymColor": [0.8, 0.78, 0.74], "rockColor": [0.52, 0.5, 0.47], "variation": 0.08 },
+ "reliefOff": {
+  "arete": { "softPlus": 0.06 },
+  "corner": {
+   "sstep": [0.3, 0.2, 0.2, 0.3],
+   "softAbs": 0.05
+  },
+  "roof": {
+   "sstep": [0.25, 0.05, 0.05, 0.25]
+  },
+  "noise": {
+   "noise3": [11.3, 3.7, 0.5]
+  }
+ },
+ "volumeOff": {
+  "k": [1.6, 0.45, 0.8, 1.5, 0.35, 0.65]
+ },
+ "reliefRange": {
+  "u": 0.1,
+  "v": 0.1,
+  "return": [0.02, 0.02]
+ },
+ "rockSpec": {
+  "w": 4,
+  "h": 6,
+  "sp": 0.38,
+  "gymRoutesN": 3,
+  "SDepth": [0.3, 0.8, 0.25, 0.5],
+  "v": [0.25, 0.8, 0.4],
+  "value": [0.15, 0.2],
+  "u": [0.2, 0.9, 0.6],
+  "type": [0.9, 0.35],
+  "featuresV": 0.4,
+  "featuresSize": [0.8, 0.4],
+  "SRough": 0.003
+ },
+ "gymRoutes": {
+  "n": 3,
+  "r": [0.38, 0.35],
+  "reliefShape": 0.4,
+  "reliefV": [0.9, 0.2, 1.8],
+  "reliefA": [0.12, 0.16],
+  "reliefRot": 1.2,
+  "reliefLong": [0.8, 0.6],
+  "baseHard": 3.5,
+  "steep": [30, 15],
+  "d": [5, 0.5, 2.2],
+  "u0": 0.5,
+  "room": 0.12,
+  "sway": [0.2, 0.5],
+  "ph": 6.28,
+  "line": { "value": 1.1 },
+  "dv": [0.29, 0.03],
+  "side": [0.16, 0.03],
+  "put": {
+   "featuresU": [0.12, 0.12]
+  },
+  "put_": [0.21, 0.3, 0.55, 0.21, 0.32, 0.55, 3, 0.24, 1.62, 3, 0.24, 1.78, 0.9, 0.6, 0.4, 0.85, 0.3, 0.8, 0.45, 0.38, 0.22, 1.1],
+  "v": [0.8, 0.15, 0.85, 0.3],
+  "value": [0.28, 1.7, 0.35, 0.42],
+  "line_": 0.22
+ },
+ "naturalRock": {
+  "side": 0.5,
+  "ua": 0.5,
+  "reliefK": [0.78, 0.7],
+  "uc": [0.95, 0.3],
+  "reliefD": [0.2, 0.26],
+  "reliefV0": 0.2,
+  "reliefV1": 0.35,
+  "roof": {
+   "roofV": [0.55, 0.1],
+   "roofA": 0.14,
+   "roofHgt": 0.22,
+   "roofU0": 0.45,
+   "roofU1": 0.15
+  },
+  "bulge": {
+   "bulgeU": 0.4,
+   "bulgeV": [0.35, 0.3],
+   "bulgeR": 0.75,
+   "bulgeA": 0.1
+  },
+  "reliefA": 0.035,
+  "reliefF": 1.4,
+  "v": [0.55, 0.62, 0.22, 0.4],
+  "value": [0.45, 14, 0.3, 0.02, 0.22, 0.9, 0.4, 0.16, 0.1, 0.24, 0.15],
+  "putU": 0.03,
+  "put": [0.16, 0.42],
+  "vs": [0.42, 0.12],
+  "putSize": [0.9, 0.3, 0.8, 0.4],
+  "r0": [0.68, 0.74],
+  "u": [0.16, 0.32],
+  "r": [0.85, 0.4],
+  "onArete": 0.16,
+  "inCorner": 0.42,
+  "arete": {
+   "type": [0.55, 0.6]
+  },
+  "corner": {
+   "value": 0.1,
+   "type": [0.45, 0.5]
+  },
+  "type": 0.55
+ },
+ "rockBounds": {
+  "return": [0.05, 0.05, 0.1, 0.05, 0.05, 0.25]
+ },
+ "featureShape": {
+  "off": [0.02, 0.02],
+  "g": 0.04,
+  "jug": { "r": 0.035, "L": 0.19, "at": 0.3, "returnK": 0.012, "returnReach": 0.05, "returnRu": 0.02, "returnRv": 0.03 },
+  "crimp": {
+   "L": 0.12,
+   "returnK": 0.004,
+   "returnReach": 0.05,
+   "returnRu": 0.02,
+   "returnRv": 0.035,
+   "d": {
+    "obox3": [0.007, 0.016, 0.002]
+   }
+  },
+  "ledge": {
+   "L": 0.32,
+   "at": 0.02,
+   "returnK": 0.006,
+   "returnReach": 0.05,
+   "returnRu": 0.02,
+   "returnRv": 0.06,
+   "d": {
+    "obox3": [0.025, 0.035, 0.004]
+   }
+  },
+  "pocket": { "r": 0.035, "at": 0.012, "returnK": 0.006, "returnReach": 0.05, "returnRu": 0.01, "returnRv": 0.02 },
+  "sloper": { "r": 0.18, "at": 0.11, "returnK": 0.02, "returnReach": 0.05, "returnRu": 0.85, "returnRv": 0.02 },
+  "crack": {
+   "L": 0.6,
+   "returnK": 0.004,
+   "returnReach": 0.05,
+   "returnRu": 0.03,
+   "returnRv": 0.02,
+   "d": {
+    "obox3": [0.013, 0.09, 0.002]
+   }
+  },
+  "flake": {
+   "L": 0.19,
+   "at": 0.012,
+   "returnK": 0.006,
+   "returnReach": 0.06,
+   "returnRu": 0.06,
+   "returnRv": 0.02,
+   "d": {
+    "obox3": [0.012, 0.04, 0.003]
+   }
+  },
+  "underflake": {
+   "L": 0.19,
+   "at": [0.01, 0.01, 0.045, 0.02],
+   "norm": [0.92, 0.4, 0.92, 0.4, 0.92],
+   "returnK": 0.008,
+   "returnReach": 0.06,
+   "returnRu": 0.02,
+   "returnRv": 0.07,
+   "d": {
+    "obox3": [0.035, 0.035, 0.004]
+   }
+  },
+  "shelf": {
+   "L": 0.9,
+   "at": [0.03, 0.04],
+   "returnK": 0.012,
+   "returnReach": 0.08,
+   "returnRu": 0.02,
+   "returnRv": 0.08,
+   "d": {
+    "obox3": [0.04, 0.075, 0.006]
+   }
+  }
+ },
+ "rockSDF": {
+  "B": 0.5,
+  "rough": 0.003,
+  "sdf": {
+   "noise3": [9, 9, 9],
+   "value": [0.3, 0.25]
+  }
+ },
+ "sdfNormal": { "e": 0.0015 },
+ "march": {
+  "maxT": 0.6,
+  "value": [96, 0.0004],
+  "t": [0.8, 0.0006]
+ },
+ "extractHolds": {
+  "UP": [0.5, 0.3],
+  "DOWN": [0.5, 0.3],
+  "STEP": 0.01,
+  "norm": [0.55, 0.83, 0.55, 0.83, 0.55, 0.83, 0.55, 0.83, 0.83, 0.55, 0.55, 0.83, 0.55, 0.55, 0.3, 0.35, 0.2],
+  "RU": 0.2,
+  "RV": 0.2,
+  "u": 1.5,
+  "o": [0.25, 0.25, 0.25],
+  "march": 0.5,
+  "cellKey": [0.006, 0.006, 0.006],
+  "cls": 0.65,
+  "value": [0.25, 4, 0.018, 0.05, 0.75, 0.02, 0.12, 0.06, 0.08, 0.08, 0.05],
+  "G": 0.02,
+  "k": 0.15,
+  "curv": 99,
+  "up": {
+   "value": [0.008, 7, 0.022],
+   "kind": 0.26
+  },
+  "holdsSize": [0.02, 0.05],
+  "holdsDepth": [0.05, 0.04],
+  "quality": [0.85, 0.6, 0.2, 0.2, 0.04, 0.2]
+ },
+ "module": { "CELL": 0.25 }
+}

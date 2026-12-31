@@ -124,6 +124,27 @@ Version 1:
   without it); the [movie scene](../world/movie-scene.md#playing-it-the-scenes-start-story) writes it.
 - A **variant** has `base` (another file's id) and `at` (`zone`, `weather`, `view`, `walkStart`) instead of `scene`:
   the old scenario keys that are now a place of a world (`temple`: the Fantasy world, starting at the temple).
+- A **world on another** (FEAT-493, WP-VARIANTPLACES) has `base` and `patch` (and `at` when it starts at a place of its
+  base): its differences from its base, the places, objects and settings it adds, takes away or changes, instead of a
+  copy of its base's file. The intro is the Fantasy world with Wreck Point and its film (`base: "fantasy"`, 63 kB for the
+  copy's 264 kB), heliBattle the carrier world with its helicopters (`carrier`, 8 kB for 48 kB), the region the Port
+  city's two cities renamed and moved plus Saltmere, the airports and the country (`portCity`, 720 kB for 2.1 MB).
+  Read: the base's scene (a world on another resolved first), its `at`, then its `patch` (`files/sceneFile.js`
+  `resolveVariant`; the page and the editor `sceneOfFile`, node `diskScene` and `diskSceneFile`). The patch
+  (`files/scenePatch.js`) is a JSON merge patch (an object's keys merged, `null` takes a key away, anything else
+  replaces) with `{ "$seq": [ops] }` for an array edited in place (a number keeps that many of the base's items,
+  `{ "-": n }` drops, `{ "+": [items] }` puts in, `{ "~": patch }` keeps one patched; the rest kept),
+  `{ "$from": "<key>", … }` for an object started from a base sibling (the region's `portCity` is the Port city
+  world's `city`), `{ "$order": [keys] }` when its keys are in another order, `{ "$value": v }` for a value that
+  would read as a patch. Written, never by hand: `scenePatch(base, scene)` makes it, `applyScenePatch` reads it
+  back to the key order. Unlike a place variant it is a scene of its own: its own key (the page's `?scenario=intro`
+  opens it as `intro`, its bake its own), listed in the index with `extends` (not `base`), its project `uses` its
+  base. A place variant may have a world on another as its base (`heliBattleCamp` on heliBattle).
+- **Saving a variant** (the editor's Save, Save as, a project's scene stashed; WP-VARIANTPLACES): a scene opened from a
+  variant, either kind, is written as one: its base, its `at`, and only its differences from them as its `patch`
+  (`editor/fileMenu.js` `fileOf`, `files/sceneFile.js` `variantOf`; the base's scene kept from when it opened). A place
+  variant left as it opened writes its `base` and `at` alone. A copy made of it (⧉ Duplicate as a project or a scene)
+  and its bake take the scene whole.
 - `library`: what of the editor's libraries the scene uses: the agents and groups it names, the stories with a node of
   it, the clips edited (with their sound cues and imported audio). Opened, they go into the editor's libraries (one of
   the same name replaced).
@@ -180,10 +201,11 @@ library (public/library/lands/, src/files/landMaps.js: [the Fantasy world's](../
    folder left out of the index, the library files' examples read as their kind (exit 1 on any). Then it says the drift
    of the library examples from the code without failing; `node scripts/scenes.mjs drift` fails on it.
 3. `node scripts/scenes.mjs export [id …]` rewrites the project files, the index and the thumbnails from the scene
-   files as it reads them, and the library examples as their files read (`editor/libraryExamples.js`: the agents'
+   files as it reads them (a world on another as one: its patch made again from its scene and its base's, so it reads
+   back the same; `node scripts/scenes.mjs vary <id> <base>` turns a whole copy into one, FEAT-493), and the library examples as their files read (`editor/libraryExamples.js`: the agents'
    presets, the groups, the stories are their own source). A film's script is its file's own: export keeps it as the
    file has it. A project's data file made from its scene (`"placesFrom": "<scene file>"`, with `"landFrom": "<land>"`:
-   Port City's coast.json, read at start by models/portCoast.js) is written whole from the scene (its zones' frames,
+   Port City's coast.json, read at start by src/files/coastFile.js) is written whole from the scene (its zones' frames,
    its `lands[<land>]`); `check` fails when it differs.
 4. `node scripts/scenes.mjs bake [id …] [--all-places] [--voxel=1]` bakes examples to
    `public/examples/scenes/<id>/<id>.bake` for a build or a demo machine (not kept in git); the editor uses a served
@@ -257,6 +279,10 @@ camera, a place or a time are variant projects now (`SCENARIO_ALIASES` in `files
 | `city&walk=1&at=…`, `campIsland&walk=1&dryGale=1&at=…` | a stance (x, y, z, yaw, pitch) and walking: a variant's `walkStart` has no pitch; left as links |
 - The showcase's cards link to the projects (`./?project=<id>`, `&walk=1`, `&as=movie|edit`), opened in its frame by
   `ui/showcaseHost.js` as the editor opens them.
+- A project link takes the same settings as a scenario link (WP-PICFIX): `&zone=`, `&place=`, `&cam=`/`&look=`, the
+  weather (`&season=`, `&dryGale=1`, …) and the clock (`&time=`, `&date=`, …) are applied to the scene read before it
+  is built (`world/sceneQuery.js` `applySceneQuery`, fileMenu.js `openRead` `adjust`); a place or camera holds the
+  camera still unless `&walk=1`.
 
 ## A project's scenes in the scene lists
 
@@ -271,7 +297,7 @@ is meant to be played in its project).
 ## Library files: an agent, a group, an object, a story as a file
 
 The Rig's agents, 👥 Groups, 📦 Objects and the Story each have the Scene's **File** menu at the top of their picker
-(the top bar's ▾), one code path for the four (`editor/libraryFileMenu.js`; the format `editor/libraryFiles.js`):
+(the top bar's ▾), one code path for the four (`editor/libraryFileMenu.js`; the format `files/libraryFiles.js`):
 
 - **New …**: the module's own + New (an agent, a group, an object, a storyline).
 - **Open…** (Ctrl+O in the module): the same Open dialog as the scene's, filtered to the kind: *Examples* (their
@@ -465,7 +491,10 @@ An object composed of others is pictured composed (FEAT-303, `editor/objectThumb
 a city building's file is its ground slab, its facades, windows, doors and roof pieces of `buildings/city/parts` laid by
 its layout, so its picture lays each piece's model in (placed by its middle, as `models/buildingFile.js` `assembled`)
 for the whole building (every storey, roofed, from outside). An object made by its design with no model file (a water
-prop's layout with parameters) is built from its layout's shapes (`designedModel`). An animal head (FEAT-354,
+prop's layout with parameters) is built from its layout's shapes (`designedModel`); one whose layout lays other library
+objects, not shapes (the drone camp, `props/military/drone-camp`: its HESCO ring, tents, desk, pads, mast, jammers), is
+composed from them at its parameters' defaults, as the world lays it (`composedParts`; `designedBuildable` counts it,
+WP-PARKS3). An animal head (FEAT-354,
 WP-DOGTHUMB: an entry's `animalHead`, `objects/animalHead.js`, such as `anatomy/animal-heads/dog`) is built as
 human.html builds it (`animalHeadModel`: `render/dogHead.js` `loadDogHead`, its sculpt's masses or its own model file,
 in the apes' coat; the cloth preset `src/files/rules/headCloth.json` `presets[animalHead.cloth]`).
@@ -505,6 +534,38 @@ WP-DESIGNTHUMBS: `editor/designedThumb.js` `designedPlan` says what to build for
   outfit's painted clothes off (`uGOn`). The settle waits for `pictureCloth(fig).ok` as well as `dressedNow`, within
   `designed.settle.maxSec` from the start; a figure not dressed by then fails its picture (the bake's FAIL line) rather
   than keep a camouflage one. The game's own cloth ladder is untouched.
+- **Two clocks: his loads, then his dressing** (WP-DESIGNTHUMBS4: the lead's bakes failed the first batch of a run, 24
+  figures, every one `not dressed in 60 s` with no garment and no bare body, while the next page load's batch baked
+  fine). The 60 s ran from before his assets and bare body were loaded; on a fresh page nothing is kept in the browser yet
+  (his skin, the drapes, the ICT head at rest, the hair, the cloth's looks are all worked out afresh, in workers and on the
+  page), so his loads took his whole time and his drapes were asked for in the last frame. Now his loads (his assets, his
+  bare body, his head, teeth or tongue set) have `designed.settle.loadSec` from the start, and his dressing
+  `designed.settle.maxSec` from his build (`settleVerdict`); the loop also waits while his drapes are still asked for
+  (`waitDrape`). A figure that still fails says which phase and what was pending (`waitState`: his clothes, the drapes
+  waited on, his bare body, his head, the hair, the page's workers, the sculpt's parts out), in the bake's FAIL line.
+  The page's own timeout per object (`bake.objectTimeoutSec`) is over both clocks, so a figure is never cut off while it
+  goes on in the page beside the next. "Dressed" for a figure with no outfit (a head, teeth, a tongue, the figure): his
+  plain dress's garments drawn on his bare body. The page's worker pool also starts a task queued behind an open worker
+  (the sculpt's) as soon as that worker is let go (`ui/workers.js`: it waited for the next task to come or go).
+- **The drape that never came** (WP-DESIGNTHUMBS5: the lead's bake after WP-DESIGNTHUMBS4 failed all 26, each figure
+  loaded and then waiting in the dressing phase with `waitDrape: true`, the pool's drape and hair workers busy for good):
+  the drape and hair worker scripts set their listener after their modules, some of which wait at their top for files,
+  so the first job a new worker was sent went to no listener and was never answered. They set it first now, and a task
+  not answered in time is rejected and made on the page's thread ([a task never left waiting](../sim-core.md#a-task-never-left-waiting-wp-designthumbs5)).
+  A failed picture's `waitState.workers` also names the oldest task in flight a kind (`oldest`, seconds) and the timeouts.
+- **The dog tongue's dark marks** (WP-DESIGNTHUMBS4): the ICT tongue box's faded edge (its mask under 0.5) was drawn as
+  the mouth's dark inside but moved out with the tongue; beside a long tongue it hung out over the lower lip (the dog's set
+  17 mm, the chameleon's 64 mm). Every vertex the tongue moves by at least `face.json` `ictTongue.shade` (0.05) of its
+  move is now drawn as the tongue (`operator/ictHead.js` `ictAttributes`): none of the mouth's inside leaves the mouth.
+- **The samurai's black chest** (WP-DESIGNTHUMBS4): his blackened lamellar multiplied its plates' map, lacing and all, by
+  the near black lacquer, one black slab; now the lacquer's tones are painted in the plates with the red lacing on them and
+  the material left white (`operator/kitGear.js` `armourDress`, `lamellarTexture`); steel lamellar as before.
+- **Pictures fixed again** (WP-PICFIX): the samurai's lacquer and lacing from his outfit's colours (kit.json
+  `lamellarLook`); the tongues' upper gums left home and the tongue kept under the upper lip (face.json `ictTongue`
+  `jaw`, `edge`); the drone camp's pieces drawn red in pictures: their drawn parts' `color` was a placeholder
+  (#994040) the world never reads (it draws them by `look:` and `tint`), now each the colour the world draws; and a
+  picture hides a piece's voxel-only parts (`editor/objectThumb.js` `voxelParts`, hidden parts named as a drawn part
+  plus " (voxels)").
 - **The water wheel** (`props/water/water-wheel`): the wheel as `render/waterworks.js` draws it (`models/wheelDrawn.js`
   `wheelShapes` from its parameters' defaults and its entry's `wheel` block, the paddles its model file's default), its
   axle, standing on the ground.

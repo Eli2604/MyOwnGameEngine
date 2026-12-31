@@ -30,6 +30,11 @@
  *                                             and the library files' examples (PLAN3 FW: editor/
  *                                             libraryExamples.js): public/examples/agents/, groups/,
  *                                             stories/ (each a .<kind>.json, its .svg, index.json)
+ *   node scripts/scenes.mjs vary <id> <base>  the example <id> written as a world on <base> (FEAT-493: its base's id and
+ *                                             its differences, files/scenePatch.js, instead of a copy of the base's
+ *                                             file: the intro on fantasy, heliBattle on carrier, region on portCity);
+ *                                             it opens exactly as before, and export keeps it so (its patch made
+ *                                             again from the two scenes each time)
  *   node scripts/scenes.mjs bake [id …] [--all-places] [--voxel=1]
  *                                             bake them (sim/bake.js): public/examples/scenes/<id>/<id>.bake
  *                                             beside the file (not kept in git: made for a build or a
@@ -97,18 +102,55 @@ async function filmOf(id) {
   return text ? JSON.parse(text).scene?.film ?? null : null;
 }
 
-/** Every example's scene file: { id, file } (the file object to write), from the scenes as their files have them. */
-export async function exampleFiles() {
+/** A world on another (FEAT-493) as its file on the disk says: { base, at } (its base's id, where it starts in it), or null. */
+async function worldBaseOf(id) {
+  const text = await readFile(join(SCENES, id, sceneName(id)), 'utf8').catch(() => null);
+  const d = text ? JSON.parse(text) : null;
+  return d?.base && d.patch ? { base: d.base, at: d.at ?? null } : null;
+}
+
+/**
+ * Every example's scene file: { id, file, whole? } (the file object to write; whole: a world on another's file as a
+ * copy would be, its scene resolved), from the scenes as their files have them. vary: { id: base } examples written
+ * as worlds on another from now on (scripts/scenes.mjs vary).
+ */
+export async function exampleFiles({ vary = {} } = {}) {
   const { diskSceneTable, SCENARIO_ALIASES, WEATHERS } = await imp('src/files/sceneKeys.js');
   const SCENARIOS = diskSceneTable();
-  const { toSceneFile, variantFile, defaultStart } = await imp('src/files/sceneFile.js');
+  const { toSceneFile, variantFile, variantOf, readSceneFile, resolveVariant, defaultStart } = await imp('src/files/sceneFile.js');
   const out = [];
+  const worlds = [];
   for (const [id, s] of Object.entries(SCENARIOS)) {
     const scene = JSON.parse(JSON.stringify(s));
     // (a film's script is the file's own, edited in the editor: kept, never written from code: PLAN3 DO)
     const film = await filmOf(id);
     if (film) scene.film = film;
-    out.push({ id, file: toSceneFile(scene, { id, start: defaultStart(scene) }) });
+    const file = toSceneFile(scene, { id, start: defaultStart(scene) });
+    out.push({ id, file });
+    const w = vary[id] ? { base: vary[id], at: null } : await worldBaseOf(id);
+    if (w) worlds.push({ i: out.length - 1, ...w });
+  }
+  // (a world on another: its base's scene as its file will read, then only its differences from it; a base may be one too)
+  const files = new Map(out.map((o) => [o.id, o.file]));
+  const resolved = new Map();
+  const sceneOf = (id, seen = new Set()) => {
+    if (resolved.has(id)) return resolved.get(id);
+    if (seen.has(id)) throw new Error(`the worlds' bases go round: ${id}`);
+    seen.add(id);
+    const r = readSceneFile(JSON.parse(JSON.stringify(files.get(id))));
+    const sc = r.base ? resolveVariant(sceneOf(r.base, seen), r, WEATHERS) : r.scene;
+    resolved.set(id, sc);
+    return sc;
+  };
+  const left = [...worlds];
+  while (left.length) {
+    const k = left.findIndex((w) => !left.some((o) => out[o.i].id === w.base));
+    if (k < 0) throw new Error(`the worlds' bases go round: ${left.map((w) => out[w.i].id).join(', ')}`);
+    const [w] = left.splice(k, 1);
+    const whole = out[w.i].file;
+    const file = variantOf(whole, w.base, sceneOf(w.base), w.at);
+    out[w.i] = { id: out[w.i].id, file, whole };
+    files.set(out[w.i].id, file);
   }
   for (const [id, a] of Object.entries(SCENARIO_ALIASES)) {
     const base = SCENARIOS[a.scenario];
@@ -147,7 +189,7 @@ export async function showcaseCategories(html = null) {
  * (index: the index's text). The scene files as exampleFiles makes them; the project file naming its
  * start, title, description, category (its showcase section), thumbnail; a variant uses its base's project.
  */
-export async function exampleProjects() {
+export async function exampleProjects(o = {}) {
   const SF = await imp('src/files/sceneFile.js');
   const P = await imp('src/files/project.js');
   const { diskSceneTable, openKey } = await imp('src/files/sceneKeys.js');
@@ -155,14 +197,16 @@ export async function exampleProjects() {
   const SCENARIOS = diskSceneTable();
   const openScenario = (key) => openKey(key, SCENARIOS);
   const { categories, of } = await showcaseCategories();
-  const all = await exampleFiles();
+  const all = await exampleFiles(o);
   const projects = [];
-  for (const { id, file } of all) {
-    const scene = file.base ? openScenario(id) : SCENARIOS[id];
+  for (const { id, file, whole } of all) {
+    // (a place variant: its base at its place; a world on another, FEAT-493: its own scene, its base's id in the index's extends)
+    const place = !!file.base && !whole;
+    const scene = place ? openScenario(id) : SCENARIOS[id];
     const text = SF.sceneFileText(file);
-    const sc = of.get(id) ?? (file.base ? of.get(file.base) : null);
+    const sc = of.get(id) ?? (place ? of.get(file.base) : null);
     // (a variant: its place's own words, else where it is: its base's description is the base project's)
-    const description = file.description ?? file.scene?.description ?? (file.base ? `A place of ${SCENARIOS[file.base]?.name ?? file.base} (its project: ${file.base}).` : null);
+    const description = file.description ?? file.scene?.description ?? (place ? `A place of ${SCENARIOS[file.base]?.name ?? file.base} (its project: ${file.base}).` : null);
     const project = P.toProjectFile({
       id,
       title: file.name ?? scene?.name ?? id,
@@ -182,8 +226,9 @@ export async function exampleProjects() {
       ['thumbnail.svg', P.sceneThumbnail(scene)],
     ]);
     const e = { id, title: project.title, category: project.category, thumbnail: `${id}/thumbnail.svg`, scene: sceneName(id), scenes: [sceneName(id)], start: file.start };
-    if (file.base) Object.assign(e, { base: file.base, zone: file.at?.zone });
-    const s = file.scene;
+    if (place) Object.assign(e, { base: file.base, zone: file.at?.zone });
+    else if (file.base) e.extends = file.base;
+    const s = whole?.scene ?? file.scene;
     if (s?.page) e.page = s.page;
     // (its places as it opens: those in its objects lifted, the file keeping each once, FEAT-220)
     if (s?.zones) e.places = Object.keys(liftPlaces(JSON.parse(JSON.stringify(s))).zones).length;
@@ -212,8 +257,8 @@ export async function libraryExamples() {
 // (no objects/: the objects' examples are the 📦 library itself, public/library/objects/, PLAN3 HC)
 const KIND_DIRS = ['agents', 'groups', 'rigs', 'stories'];
 
-async function exportAll(ids) {
-  const { projects, index } = await exampleProjects();
+async function exportAll(ids, o = {}) {
+  const { projects, index } = await exampleProjects(o);
   let n = 0;
   for (const p of projects) {
     if (ids.length && !ids.includes(p.id)) continue;
@@ -292,7 +337,7 @@ function* objectsOf(scene, where = '') {
  * thumbnail; every object of a type the engine knows (models/index.js MODELS); a start place, a variant's
  * place, in its scene; a variant's base an example; the index's entry as its file says (movie, places,
  * page); no folder outside the index. The library files' examples: each index read as its kind, each file
- * listed there and read as an item of its kind (editor/libraryFiles.js), its thumbnail; none unlisted.
+ * listed there and read as an item of its kind (files/libraryFiles.js), its thumbnail; none unlisted.
  */
 export async function validateExamples({ root = DIR } = {}) {
   const SCENES = join(root, 'scenes');
@@ -300,7 +345,7 @@ export async function validateExamples({ root = DIR } = {}) {
   const P = await imp('src/files/project.js');
   const { MODELS } = await imp('src/models/index.js');
   const { liftPlaces } = await imp('src/models/composite.js');
-  const LF = await imp('src/editor/libraryFiles.js');
+  const LF = await imp('src/files/libraryFiles.js');
   const errors = [];
   const bad = (m) => errors.push(m);
   const text = async (...p) => readFile(join(...p), 'utf8').catch(() => null);
@@ -341,19 +386,52 @@ export async function validateExamples({ root = DIR } = {}) {
       bad(`${at}${e.scene}: ${err.message}`);
     }
   }
+  // (a file's scene as it reads: a variant's base's resolved and its start and patch applied, FEAT-493; null: it does not read)
+  const resolved = new Map();
+  const sceneOf = (id, seen = new Set()) => {
+    if (resolved.has(id)) return resolved.get(id);
+    const r = reads.get(id);
+    let sc = null;
+    if (r && !seen.has(id)) {
+      seen.add(id);
+      if (!r.base) sc = r.scene;
+      else {
+        const b = sceneOf(r.base, seen);
+        try {
+          sc = b ? SF.resolveVariant(b, r) : null;
+        } catch (err) {
+          bad(`scenes/${id}/${sceneName(id)}: its patch does not apply to ${r.base} (${err.message})`);
+        }
+      }
+    }
+    resolved.set(id, sc);
+    return sc;
+  };
   for (const e of index.projects) {
     const r = reads.get(e.id);
     if (!r) continue;
     const at = `scenes/${e.id}/${e.scene}`;
     if (r.base) {
       const b = reads.get(r.base);
+      const world = SF.isWorldVariant(r);
       if (!byId.has(r.base)) bad(`${at}: its base "${r.base}" is not an example`);
-      else if (b?.base) bad(`${at}: its base "${r.base}" is a variant itself`);
-      else if (b && r.at?.zone && !liftPlaces(JSON.parse(JSON.stringify(b.scene))).zones?.[r.at.zone]) bad(`${at}: its place "${r.at.zone}" is not a place of ${r.base}`);
-      if (e.base !== r.base || (e.zone ?? null) !== (r.at?.zone ?? null)) bad(`scenes/index.json ${e.id}: says ${e.base}/${e.zone}, its file ${r.base}/${r.at?.zone}`);
+      // (a place variant's base a scene of its own or a world on another; a world's base any example, but not round)
+      else if (!world && b?.base && !SF.isWorldVariant(b)) bad(`${at}: its base "${r.base}" is a place variant itself`);
+      else if (b && r.at?.zone) {
+        const bs = sceneOf(r.base);
+        if (bs && !liftPlaces(JSON.parse(JSON.stringify(bs))).zones?.[r.at.zone]) bad(`${at}: its place "${r.at.zone}" is not a place of ${r.base}`);
+      }
+      if (!world) {
+        if (e.base !== r.base || (e.zone ?? null) !== (r.at?.zone ?? null)) bad(`scenes/index.json ${e.id}: says ${e.base}/${e.zone}, its file ${r.base}/${r.at?.zone}`);
+        continue;
+      }
+      if (e.base || e.extends !== r.base) bad(`scenes/index.json ${e.id}: says ${e.base ? `a place of ${e.base}` : `on ${e.extends ?? 'nothing'}`}, its file a world on ${r.base}`);
+    } else if (e.base || e.extends) bad(`scenes/index.json ${e.id}: says it is on ${e.base ?? e.extends}, its file a scene of its own`);
+    const sc = sceneOf(e.id);
+    if (!sc) {
+      bad(`${at}: does not read (its base: ${r.base})`);
       continue;
     }
-    const sc = r.scene;
     for (const [where, o] of objectsOf(sc)) if (!o?.type || !MODELS[o.type]) bad(`${at}: ${where} of a type the engine does not know (${JSON.stringify(o?.type ?? null)})`);
     const lifted = liftPlaces(JSON.parse(JSON.stringify(sc)));
     if (sc.startZone && !lifted.zones?.[sc.startZone]) bad(`${at}: its start place "${sc.startZone}" is not one of its places`);
@@ -406,7 +484,7 @@ export async function validateExamples({ root = DIR } = {}) {
  * world's, h: its voxel }), and with `"landFrom": "<a land>"` the rest of it that land's data, the scene's
  * `lands[<land>]` (the ground's levels, roads and kinds: WP-F205b); with `"railFrom": "<a line>"` its `line` the scene's
  * `railways[<line>]` (the railway's tracks, stations, signals, crossings and crossovers as placed in the scene:
- * WP-LANDDATA, FEAT-205 (c)). Kept for the code that reads it at start (the Port city's coast.json: models/portCoast.js,
+ * WP-LANDDATA, FEAT-205 (c)). Kept for the code that reads it at start (the Port city's coast.json: src/files/coastFile.js,
  * and its railLine.json: files/railLines.js, which can not wait for the scene's 2 MB). The scene is the source (the
  * editor moves a place there; its land is the scene's `lands`, its railway its `railways`); its own keys (format,
  * kind, about, placesFrom, landFrom, railFrom) stay.
@@ -504,11 +582,20 @@ async function bake(ids, { allPlaces, voxel }) {
   await writeFile(join(SCENES, 'index.json'), idx);
 }
 
+/** The example <id> written as a world on <base> (FEAT-493): its file only its differences from its base's, it opening as before. */
+async function vary(id, base) {
+  if (!id || !base) throw new Error('node scripts/scenes.mjs vary <id> <base>');
+  const before = await readFile(join(SCENES, id, sceneName(id)), 'utf8');
+  await exportAll([id], { vary: { [id]: base } });
+  const after = await readFile(join(SCENES, id, sceneName(id)), 'utf8');
+  console.log(`${id}: ${Buffer.byteLength(before)} → ${Buffer.byteLength(after)} bytes, a world on ${base}`);
+}
+
 async function list() {
   for (const e of await readIndex()) {
     const files = new Set(await readdir(join(SCENES, e.id)).catch(() => []));
     const b = files.has(`${e.id}.bake`) ? ` baked ${((await stat(join(SCENES, e.id, `${e.id}.bake`))).size / 1e6).toFixed(1)} MB` : '';
-    console.log(`${e.id.padEnd(18)} ${e.start.as.padEnd(11)} ${(e.base ? `→ ${e.base}/${e.zone}` : `${Math.round(e.bytes / 1024)} kB`).padEnd(22)} ${e.category.padEnd(28)} ${e.title}${b}`);
+    console.log(`${e.id.padEnd(18)} ${e.start.as.padEnd(11)} ${(e.base ? `→ ${e.base}/${e.zone}` : `${Math.round(e.bytes / 1024)} kB${e.extends ? ` on ${e.extends}` : ''}`).padEnd(22)} ${e.category.padEnd(28)} ${e.title}${b}`);
   }
 }
 
@@ -516,9 +603,9 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [cmd, ...rest] = process.argv.slice(2);
   const ids = rest.filter((a) => !a.startsWith('--'));
   const voxel = Number(rest.find((a) => a.startsWith('--voxel='))?.split('=')[1] ?? 1) || 1;
-  const run = { export: () => exportAll(ids), check: () => check({ drift: !rest.includes('--no-drift') }), drift, bake: () => bake(ids, { allPlaces: rest.includes('--all-places'), voxel }), list }[cmd];
+  const run = { export: () => exportAll(ids), check: () => check({ drift: !rest.includes('--no-drift') }), drift, bake: () => bake(ids, { allPlaces: rest.includes('--all-places'), voxel }), vary: () => vary(ids[0], ids[1]), list }[cmd];
   if (!run) {
-    console.log('node scripts/scenes.mjs check|drift|export|bake|list [id …]');
+    console.log('node scripts/scenes.mjs check|drift|export|bake|list [id …] | vary <id> <base>');
     process.exitCode = 2;
   } else await run();
 }

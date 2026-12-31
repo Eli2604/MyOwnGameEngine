@@ -16,7 +16,9 @@
  * ghost and live result, the edit mode's picking and gizmo, the looks (each region drawn with its look,
  * objects/looks.js; the material browser's balls and hover).
  *
- *   const st = mountObjects(box, { toolbar, store, objectId, onObject(E), place(E) });
+ *   const st = mountObjects(box, { toolbar, store, objectId, onObject(E), place(E), renderThumb(object) });
+ *   (renderThumb: an object's picture, a promise of a data URL; the editor gives its own, editor/modelLibraryUi.js:
+ *   this module imports nothing from editor/, WP-EDITORSPLIT2. None given: no pictures made on an import.)
  *   st.show(); st.hide(); st.select(id); st.panel
  */
 import * as THREE from 'three';
@@ -108,11 +110,8 @@ const CSS = `
 #modebar .obj-read{padding:0 8px;font:11px/1.2 ui-monospace,monospace;color:#a9a6a0;white-space:nowrap}
 `;
 
-let thumbFn = null;
-async function thumbOf(root, E, imported = false) {
-  thumbFn ??= (await import('../editor/modelLibraryUi.js')).renderThumb;
-  return thumbFn(imported ? placedModel(root, E) : root);
-}
+/** An object's picture by the given renderThumb (an imported model placed as its entry stands first). */
+const thumbOf = (renderThumb) => async (root, E, imported = false) => renderThumb(imported ? placedModel(root, E) : root);
 
 export function mountObjects(root, opts = {}) {
   root.classList.add('objst');
@@ -1085,7 +1084,7 @@ export function mountObjects(root, opts = {}) {
   const tools = stageTools({ scene, camera, renderer, canvas, holder, root, panel: () => panel, view: () => view, sv, hitAt, redraw: (D, what) => redraw(D, what) });
   panel = mountObjectsPanel(root, {
     ...opts,
-    thumb: opts.thumb ?? thumbOf,
+    thumb: opts.thumb ?? (opts.renderThumb ? thumbOf(opts.renderThumb) : null),
     download: opts.download ?? download,
     onMesh: (D, what) => Promise.resolve(what === 'layers' ? layerRedraw(D) : redraw(D, what)).then(() => forcesOn() && applyField(true)),
     // (its regions' material layers baked into the .glb it is kept as: objects/layerTextures.js)

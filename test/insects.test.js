@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { insectWeather, seasonOf, INSECT_TIERS } from '../src/sim/insects.js';
 import { emitSound } from '../src/ai/perception.js';
-import villageProp from '../src/models/villageProp.js';
+import { MODELS } from '../src/models/index.js';
+// (the village props a model file since FEAT-486, WP-AUDITPORT5)
+const villageProp = MODELS.villageProp;
 import { TIER_SECTIONS, QUALITY_LEVELS } from '../src/render/quality.js';
 
 const SUMMER = { windSpeed: 1, ambient: 24, season: 'summer', time: 11, rain: 0, sunshine: 1 };

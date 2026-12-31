@@ -176,6 +176,8 @@ import { farRadiation } from './farRadiation.js';
 import { stepTerminal } from '../world/transport/port/terminal.js';
 import { stepCityRig } from '../world/gen/city/cityRig.js';
 import { simRandom } from './rng.js';
+import { carryGroups } from './groupCrossing.js';
+import { stepAboard } from '../world/transport/routes/ferryArrival.js';
 
 const SIGMA = 5.670374e-8; // Stefan–Boltzmann
 const LV = 2.26e6; // latent heat of vaporisation of water, J/kg
@@ -655,6 +657,7 @@ export class Simulation {
     if (w.floats?.some((f) => f.patrol)) stepBoatPatrols(this, dt); // a boat on patrol: its helmsman takes it round its route (sim/boatPatrol.js)
     if (w.voyages || w.voyageSpecs || w.voyageSpots) stepVoyages(this, dt); // boats on voyages from harbour to harbour, their crews ashore (src/world/transport/sea/voyages.js)
     if (w.transit) stepTransit(this, dt); // the scene's lines: buses, trams, trains, ferries between their stations by their timetables (src/world/transport/routes/service.js)
+    if (w.transit && (w.aboard || this.spawn?.aboard)) stepAboard(this, w.transit); // the ferry start: you walk in on a ferry's deck as it arrives (src/world/transport/routes/ferryArrival.js, WP-FALKLANDS2)
     if (w.travellers) stepTravellers(this, dt); // an airport's travellers on them: through the terminal to the gates, off the flights, cars in the tower (src/world/life/travellers.js)
     stepFloats(this, dt); // rowing boats afloat (Archimedes: sim/buoyancy.js), on the waves, taking water
     if (w.floats?.length) stepHullSpray(this, dt); // the waves on their sides, their bow's spray, slams, wake, oars (sim/hullSpray.js)
@@ -758,6 +761,7 @@ export class Simulation {
     if (w.dogs?.length || w.animals?.length) stepAnimalTack(this, dt); // a dog's lead, a horse's reins as lines; a tied one by its post (sim/animalTack.js, FEAT-461)
     if (w.groundProps?.length) stepGroundProps(this, dt); // carts behind their horses, balls kicked, crates pushed and dragged: their traces (sim/groundProps.js, FEAT-258)
     if (!w._forestScan || w.giantSpiders?.length || w.monkeys?.length || w.apes?.length || w.apeThrown?.length || w.songbirds) stepForestLife(this, dt); // the forest's giant spider, its monkeys, its birdsong (sim/forestLife.js)
+    if (w.beyondBuilt) carryGroups(w); // a placed group's members walked over into the next zone handed to its world (sim/groupCrossing.js, WP-FALKLANDS2)
     stepInsects(this, dt); // bees round the flowers and their hive, flies round the herds, the dung and the dead (sim/insects.js)
     if (w.seaSpawns?.length) stepSea(this, dt); // sharks, fish schools, octopuses, crabs, rays; kelp and seagrass laid out (sim/seaLife.js)
     // men on ropes and cables (ai/rope.js): rappelling, fast-roping (a helicopter's rope), on a zipline; the player's stand-in too

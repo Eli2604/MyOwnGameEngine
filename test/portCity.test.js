@@ -8,7 +8,9 @@ import { driveTo, navGrid, planPath } from '../src/ai/carDriver.js';
 import { makeArchipelago } from '../src/world/gen/terrain/archipelago.js';
 import { MODELS } from '../src/models/index.js';
 import { GROUPS } from '../src/editor/editor.js';
-import { SEA_Y, LAND, HARBOUR, HIGHWAY, CITY, QUAY_Z, CITY_ENTRY, ROAD_Z, HW, CROSS, SLIP, portSurface } from '../src/models/portCoast.js';
+import { SEA_Y, LAND, HARBOUR, HIGHWAY, CITY, QUAY_Z, CITY_ENTRY, ROAD_Z, HW, CROSS, SLIP } from '../src/files/coastFile.js';
+// (the coast's surface function: the authoring tool's since round 460, FEAT-488; the land drawn round the places its heightmap)
+import { portSurface } from '../tools/authoring/lands/portCoast.js';
 // (the port's kinds: model files, public/library/models/<kind>.json, WP-MODELFILES6A)
 const PORT_MODELS = Object.fromEntries(['containerBlock', 'containerShip', 'railWagons', 'terminalGate', 'lightMast', 'crashBarrier', 'roadBridge', 'signGantry', 'terminalBuilding'].map((k) => [k, true]));
 import { readFileSync } from 'node:fs';
@@ -76,7 +78,9 @@ test('the Port city world: places along a coast (harbour, highway, city; the rai
 
 test('one ground: the land drawn round the places is the land their voxels are made of; the sea south of the coast', () => {
   const A = makeArchipelago(pc.archipelago);
-  for (const [x, z] of [[100, 50], [239, 40], [241, 40], [400, 5], [639, 40], [700, 100], [-50, 50], [400, 140]]) assert.ok(Math.abs(A.heightAt(x, z) - portSurface(x, z).y) < 1e-9, `drawn at ${x}, ${z}`);
+  // (the land drawn: the heightmap made from the surface function, public/library/lands/portCoast.land.json: on its whole
+  // metres the function's height to its centimetre step)
+  for (const [x, z] of [[100, 50], [239, 40], [241, 40], [400, 5], [639, 40], [700, 100], [-50, 50], [400, 140]]) assert.ok(Math.abs(A.heightAt(x, z) - portSurface(x, z).y) < 0.0051, `drawn at ${x}, ${z}`);
   assert.equal(portSurface(120, 50).y, LAND);
   assert.ok(portSurface(120, QUAY_Z + 5).y < -5, 'deep water off the quay');
   assert.ok(A.heightAt(800, CITY.origin[2] + CITY.size[2] + 20) < -5, 'the sea off the city');

@@ -6,7 +6,7 @@
  * An object made by its design with no model file (a head preset, the ICT head, teeth, a tongue, an outfit, the figure, the
  * water wheel, the cabin light) is built as human.html builds it (editor/designedThumb.js, WP-DESIGNTHUMBS).
  */
-import { modelStore } from '../src/editor/modelStore.js';
+import { modelStore } from '../src/objects/modelStore.js';
 import { projectSource, PROJECT_LIBRARY } from '../src/objects/projectLibrary.js';
 import { objectPath } from '../src/objects/libraryIds.js';
 import { drawObject, composedParts, THUMB_RULES } from '../src/editor/objectThumb.js';

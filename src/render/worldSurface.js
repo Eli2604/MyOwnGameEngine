@@ -423,6 +423,14 @@ export class WorldSurface {
     this.forceAll = true;
   }
 
+  /** Whether land lies round the box (render/view.js layGround: the edge ground): its ground carried on past the sides (sampleAt). */
+  setLandAround(on) {
+    on = !!on;
+    if (on === !!this.landAround) return;
+    this.landAround = on;
+    this.invalidate();
+  }
+
   /**
    * The voxels changed only in the world's columns [x0, x1] × [z0, z1] since geomVersion was `seen`
    * (a terrain laid again where a brush touched it, world/gen/terrain/terrainRebuild.js): the chunks round them
@@ -465,6 +473,13 @@ export class WorldSurface {
   /** The material id at voxel (x, y, z) as the surface sees it (0: empty). */
   sampleAt(x, y, z) {
     const w = this.world;
+    // (past the box's sides with land round it, render/edgeGround.js: its edge column's ground carried on, so the surface
+    // runs out level under the land's ring; read as empty, the ground was rounded off a voxel in from the edge and a thin
+    // ground (one voxel of soil) showed the sky through the gap under the ring, the box a sunken plot: WP-PARKS4)
+    if (this.landAround && (x < 0 || z < 0 || x >= w.nx || z >= w.nz) && (this.cutZ ?? w.nz) >= w.nz && y < w.ny) {
+      const m = this.sampleAt(Math.max(0, Math.min(w.nx - 1, x)), y, Math.max(0, Math.min(w.nz - 1, z)));
+      return m && (m & LAID_GROUND || GROUND_MAT[m]) ? m : 0;
+    }
     if (y < 0) return x >= 0 && z >= 0 && x < w.nx && z < w.nz && this.showGround ? w.mat[x + w.nx * w.ny * z] || 0 : 0;
     if (x < 0 || z < 0 || x >= w.nx || z >= w.nz || y >= w.ny || z >= this.cutZ) return 0;
     if (y === 0 && !this.showGround) return 0;
@@ -782,7 +797,7 @@ export class WorldSurface {
         }
         const row = nx * (y + ny * z);
         for (let x = o[0]; x < o[0] + n[0]; x++, k++) {
-          if (x < 0 || x >= nx) data[k] = 0;
+          if (x < 0 || x >= nx) data[k] = this.landAround ? this.sampleAt(x, y, z) : 0;
           else {
             const i = row + x;
             const m = mat[i];
@@ -797,7 +812,7 @@ export class WorldSurface {
   /**
    * The ground's top in the columns of a chunk (the highest voxel of soil, sand, rock...); in a column
    * with none (land laid as a shell of concrete over nothing: the port's quays, its terminal yard,
-   * models/portCoast.js), the top of its lowest solid run: what stands on it is over the ground, the
+   * baked from the coast by src/world/gen/port/coastBake.js), the top of its lowest solid run: what stands on it is over the ground, the
    * slab itself is not (it was 99 m up, and the whole yard was drawn as a flat roof's gravel).
    */
   groundOf(x0, z0, x1, z1) {
@@ -843,8 +858,10 @@ export class WorldSurface {
     const x0 = ch.x * C, y0 = ch.y * C, z0 = ch.z * C;
     const x1 = Math.min(x0 + C, w.nx), y1 = Math.min(y0 + C, w.ny), z1 = Math.min(z0 + C, w.nz);
     let sample = (x, y, z) => this.sampleAt(x, y, z);
-    // (the chunks on the world's low sides own the faces against the outside there too)
-    let box = [x0 || -1, y0, z0 || -1, x1, y1, z1];
+    // (the chunks on the world's low sides own the faces against the outside there too; with land round it there are
+    // none: its ground carried on, sampleAt, and the surface ends at the box's side, not a voxel past it)
+    const lo = this.landAround ? 0 : -1;
+    let box = [x0 || lo, y0, z0 || lo, x1, y1, z1];
     if (s > 1) {
       // coarse: a sample per 2³ voxels, the topmost solid's material; one sample of overlap round it
       sample = (X, Y, Z) => {
@@ -1093,7 +1110,7 @@ export class WorldSurface {
     this.shadedMode = this.mode;
     this.uniforms.uPbrOn.value = this.mode === 'thermal' ? 0 : 1;
     this.pass++;
-    const { nx, ny, nz, mat } = w;
+    const { nx, ny, nz, mat, flags } = w;
     const C = CHUNK;
     const V = 2 * AB;
     const [bx, by] = w.blockDim ?? [0, 0];
@@ -1139,7 +1156,9 @@ export class WorldSurface {
                 const x = cx + dx, y = cy + dy, z = cz + dz;
                 if (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz) continue;
                 const i = x + nx * (y + ny * z);
-                if (!mat[i]) continue;
+                // (a hidden voxel is drawn by its own mesh, a library object's, a car's: not the surface's colour. Taken in,
+                // the lawn under a park's shrub took the shrub's leaves' colour, its bottom voxels' shape: WP-PARKS4)
+                if (!mat[i] || flags[i] & F_HIDDEN) continue;
                 this.voxelShade(i, time);
                 const o = i * 3;
                 r += this.vcol[o];

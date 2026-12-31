@@ -4,15 +4,20 @@ import { fileModel } from '../../../models/fileModel.js';
 let CHAIR = null;
 const chair = { build: (p, ctx) => (CHAIR ??= fileModel('chair')).build(p, ctx) };
 import { deskGrid, bedRow, inner, GENERATOR_RUNS } from './plan.js';
-import { placed } from '../../../files/furniturePieces.js';
+import { ROOM_PIECES, roomPiece } from '../../../files/roomPieces.js';
+import { roomLayout, roomList, roomInset } from '../../../files/roomLayouts.js';
+import { placed, valueOf } from '../../../files/furniturePieces.js';
 import { simRandom } from '../../../sim/rng.js';
 import { rng } from './layout.js';
 
 /**
  * The furniture of the city's rooms (models/cityBuilding.js furnishes each room of a building
- * in full detail with it): compact models as primitives, of what burns as it should (wooden
+ * in full detail with it): compact models as primitives (their file: public/library/tables/room-pieces.json, read by
+ * files/roomPieces.js; FEAT-489 stage 1, WP-CITYFILES1), of what burns as it should (wooden
  * frames, foam upholstery and mattresses, fabric, books on the shelves, paper in the offices,
- * plastic), set in a room by its kind:
+ * plastic), set in a room by its kind (what each kind holds, the walls it prefers and the colour lists it picks from:
+ * public/library/tables/room-layouts.json, read by files/roomLayouts.js; FEAT-489 stage 2, WP-CITYFILES2; this module
+ * the packer that runs a kind's steps):
  *
  *   living room  sofa, coffee table, armchair, bookshelves with books, a TV on its stand, a rug,
  *                a floor lamp, a dining table with chairs (a studio: its bed too)
@@ -72,149 +77,13 @@ function place(p, t, f) {
   return p;
 }
 
-const box = (x0, y0, z0, x1, y1, z1, material, o = {}) => ({ shape: 'box', min: [x0, y0, z0], max: [x1, y1, z1], material, ...o });
+/* ---------------- the pieces: their file (public/library/tables/room-pieces.json, files/roomPieces.js; FEAT-489 stage 1,
+ * WP-CITYFILES1), the chair and the armchair the chair model's turned to face out ---------------- */
 
-/* ---------------- the pieces (each: { w, d, prims, seats?, tag? }) ---------------- */
+// (the colours a room's recipe picks its sofa's, its rug's and its duvet's from: the room layouts' file's lists, sofas and
+// rugs; FEAT-489 stage 2, WP-CITYFILES2)
 
-const SOFAS = [[0.3, 0.42, 0.55], [0.45, 0.3, 0.25], [0.35, 0.4, 0.3], [0.55, 0.52, 0.48], [0.25, 0.25, 0.28]];
-const RUGS = [[0.55, 0.2, 0.2], [0.3, 0.35, 0.5], [0.6, 0.5, 0.35], [0.35, 0.45, 0.35]];
-
-const sofa = (col, w = 2.0) => ({
-  w, d: 0.9, tag: 'sofa',
-  prims: [
-    box(-w / 2, 0, 0.05, w / 2, 0.12, 0.88, 'wood', { color: [0.3, 0.2, 0.12] }),
-    box(-w / 2, 0.12, 0.05, w / 2, 0.44, 0.88, 'foam', { color: col, variation: 0.03 }),
-    box(-w / 2, 0.12, 0.05, w / 2, 0.85, 0.3, 'foam', { color: col, variation: 0.03 }),
-    box(-w / 2, 0.12, 0.05, -w / 2 + 0.18, 0.62, 0.88, 'foam', { color: col }),
-    box(w / 2 - 0.18, 0.12, 0.05, w / 2, 0.62, 0.88, 'foam', { color: col }),
-  ],
-  seats: [-0.5, 0.5].map((x) => ({ p: [x, 0.46, 0.55], facing: [0, 0, 1] })),
-  body: [{ kind: 'sofa', at: [0, 0, 0.47], o: { width: w, color: col, plaid: false } }],
-});
-const bookshelf = (w = 1.0, H = 1.9) => ({
-  w, d: 0.35, tag: 'bookshelf',
-  prims: [
-    box(-w / 2, 0, 0, w / 2, H, 0.35, 'wood', { color: [0.42, 0.3, 0.2], density: 0.15 }),
-    // the books on its shelves (bound paper, many colours)
-    box(-w / 2 + 0.04, 0.1, 0.03, w / 2 - 0.04, H - 0.12, 0.3, 'books', { color: [0.55, 0.35, 0.25], variation: 0.35 }),
-  ],
-  body: [{ kind: 'bookshelf', at: [0, 0, 0.17], o: { width: w, height: H, rows: true } }],
-});
-const tv = () => ({
-  w: 1.4, d: 0.45, tag: 'tv',
-  prims: [
-    box(-0.7, 0, 0, 0.7, 0.5, 0.45, 'wood', { color: [0.25, 0.22, 0.2] }),
-    box(-0.55, 0.5, 0.15, 0.55, 1.15, 0.22, 'plastic', { color: [0.06, 0.06, 0.07] }),
-  ],
-  body: [{ kind: 'tvStand', at: [0, 0, 0.24], o: { width: 1.4 } }, { kind: 'tv', at: [0, 0.48, 0.26], o: { width: 1.1 } }],
-});
-const lamp = () => ({
-  w: 0.45, d: 0.45, tag: 'lamp',
-  prims: [
-    { shape: 'cylinder', a: [0, 0, 0.22], b: [0, 1.5, 0.22], r: 0.03, material: 'steel', color: [0.3, 0.3, 0.3] },
-    { shape: 'cylinder', a: [0, 1.4, 0.22], b: [0, 1.7, 0.22], r: 0.2, material: 'fabric', color: [0.92, 0.88, 0.75] },
-  ],
-  body: [{ kind: 'floorLamp', at: [0, 0, 0.23] }],
-});
 const armchair = () => chairPiece('armchair', 0.8);
-const wardrobe = () => ({
-  w: 1.2, d: 0.6, tag: 'wardrobe',
-  prims: [
-    box(-0.6, 0, 0, 0.6, 2.0, 0.6, 'wood', { color: [0.5, 0.36, 0.24], density: 0.15 }),
-    box(-0.5, 0.8, 0.05, 0.5, 1.8, 0.5, 'fabric', { color: [0.5, 0.4, 0.45], variation: 0.3, density: 0.4 }),
-  ],
-});
-const bed = (w, col) => ({
-  w, d: 2.1, tag: 'bed',
-  prims: [
-    box(-w / 2, 0, 0.05, w / 2, 0.3, 2.1, 'wood', { density: 0.2, color: [0.45, 0.32, 0.2] }),
-    box(-w / 2, 0, 0, w / 2, 0.9, 0.08, 'wood', { color: [0.45, 0.32, 0.2] }),
-    box(-w / 2 + 0.05, 0.3, 0.1, w / 2 - 0.05, 0.52, 2.05, 'foam', { color: [0.9, 0.9, 0.88] }),
-    box(-w / 2 + 0.05, 0.52, 0.6, w / 2 - 0.05, 0.6, 2.05, 'fabric', { color: col, density: 0.3 }),
-    box(-w / 2 + 0.15, 0.52, 0.12, w / 2 - 0.15, 0.64, 0.5, 'fabric', { color: [0.95, 0.95, 0.93], density: 0.3 }),
-  ],
-  body: [{ kind: 'bed', at: [0, 0, 1.06], o: { width: w, duvet: col } }],
-});
-const hospitalBed = () => ({
-  w: 1.0, d: 2.1, tag: 'bed',
-  prims: [
-    box(-0.5, 0.2, 0.05, 0.5, 0.5, 2.05, 'steel', { color: [0.85, 0.86, 0.88], density: 0.1 }),
-    box(-0.45, 0.5, 0.1, 0.45, 0.65, 2.0, 'foam', { color: [0.92, 0.94, 0.95] }),
-    box(-0.45, 0.65, 0.7, 0.45, 0.7, 2.0, 'fabric', { color: [0.75, 0.85, 0.9], density: 0.3 }),
-    ...[-0.45, 0.45].flatMap((x) => [0.1, 2.0].map((z) => box(x - 0.03, 0, z - 0.03, x + 0.03, 0.2, z + 0.03, 'steel'))),
-  ],
-  body: [{ kind: 'bed', at: [0, 0, 1.06], o: { width: 1.0, color: [0.85, 0.86, 0.88], duvet: [0.75, 0.85, 0.9] } }],
-});
-const nightstand = () => ({
-  w: 0.45, d: 0.4, tag: 'nightstand',
-  prims: [box(-0.22, 0, 0, 0.22, 0.5, 0.4, 'wood', { color: [0.5, 0.36, 0.24], density: 0.3 }), box(-0.06, 0.5, 0.1, 0.06, 0.75, 0.22, 'fabric', { color: [0.95, 0.9, 0.7] })],
-  body: [{ kind: 'nightstand', at: [0, 0, 0.21] }, { kind: 'tableLamp', at: [0, 0.5, 0.18], o: { color: [0.85, 0.8, 0.7] } }],
-});
-const desk = (w = 1.2, d = 0.6, office = false) => ({
-  w, d, tag: 'desk',
-  body: [{ kind: 'desk', at: [0, 0, d / 2], o: { width: w, depth: d, color: office ? [0.75, 0.72, 0.66] : [0.55, 0.4, 0.26] } }],
-  prims: [
-    box(-w / 2, 0.71, 0, w / 2, 0.75, d, 'wood', { color: office ? [0.75, 0.72, 0.66] : [0.55, 0.4, 0.26] }),
-    ...[-1, 1].map((s) => box(s * (w / 2 - 0.05) - 0.03, 0, 0.05, s * (w / 2 - 0.05) + 0.03, 0.71, d - 0.05, office ? 'steel' : 'wood', { color: [0.3, 0.3, 0.32] })),
-    ...(office
-      ? [box(-0.25, 0.75, 0.05, 0.25, 1.1, 0.1, 'plastic', { color: [0.08, 0.08, 0.09] }), box(0.3, 0.75, 0.2, 0.55, 0.85, 0.5, 'paper', { color: [0.95, 0.95, 0.92] })]
-      : [box(-0.4, 0.75, 0.1, -0.1, 0.8, 0.4, 'paper', { color: [0.95, 0.95, 0.9] })]),
-  ],
-});
-const counter = (w) => ({
-  w, d: 0.62, tag: 'counter',
-  prims: [box(-w / 2, 0, 0, w / 2, 0.86, 0.6, 'wood', { color: [0.82, 0.8, 0.76], density: 0.3 }), box(-w / 2, 0.86, 0, w / 2, 0.9, 0.62, 'stone', { color: [0.3, 0.3, 0.32] })],
-});
-const stove = () => ({
-  w: 0.6, d: 0.62, tag: 'stove',
-  prims: [box(-0.3, 0, 0, 0.3, 0.9, 0.6, 'steel', { color: [0.85, 0.85, 0.86], density: 0.15 }), box(-0.25, 0.9, 0.1, 0.25, 0.92, 0.55, 'steel', { color: [0.1, 0.1, 0.1] })],
-});
-const fridge = () => ({
-  w: 0.62, d: 0.66, tag: 'fridge',
-  prims: [box(-0.31, 0, 0, 0.31, 1.8, 0.64, 'steel', { color: [0.92, 0.92, 0.93], density: 0.1 }), box(-0.27, 0.1, 0.04, 0.27, 1.7, 0.58, 'plastic', { color: [0.95, 0.95, 0.95], density: 0.1 })],
-});
-const bath = () => ({
-  w: 1.7, d: 0.75, tag: 'bath',
-  prims: [box(-0.85, 0, 0, 0.85, 0.55, 0.75, 'ceramic', { color: [0.95, 0.95, 0.94] }), box(-0.75, 0.15, 0.08, 0.75, 0.56, 0.67, null, { mode: 'carve' })],
-});
-const shower = () => ({
-  w: 0.9, d: 0.9, tag: 'shower',
-  prims: [box(-0.45, 0, 0, 0.45, 0.08, 0.9, 'ceramic', { color: [0.95, 0.95, 0.94] }), box(-0.45, 0.08, 0.86, 0.45, 2.0, 0.9, 'glass', { density: 0.05 })],
-});
-const basin = () => ({
-  w: 0.55, d: 0.45, tag: 'basin',
-  prims: [box(-0.27, 0.7, 0, 0.27, 0.85, 0.45, 'ceramic', { color: [0.96, 0.96, 0.95] }), box(-0.06, 0, 0.05, 0.06, 0.7, 0.15, 'ceramic', { color: [0.96, 0.96, 0.95] }), box(-0.3, 1.1, 0, 0.3, 1.7, 0.03, 'glass', { color: [0.8, 0.85, 0.9], density: 0.05 })],
-});
-const toilet = () => ({
-  w: 0.42, d: 0.7, tag: 'toilet',
-  prims: [box(-0.2, 0, 0.2, 0.2, 0.42, 0.7, 'ceramic', { color: [0.97, 0.97, 0.96] }), box(-0.2, 0.42, 0, 0.2, 0.8, 0.18, 'ceramic', { color: [0.97, 0.97, 0.96] })],
-});
-const towel = () => ({ w: 0.6, d: 0.08, tag: 'towel', prims: [box(-0.3, 0.9, 0, 0.3, 1.5, 0.06, 'fabric', { color: [0.85, 0.9, 0.95], density: 0.3 })] });
-const shelf = (w, goods, col) => ({
-  w, d: 0.5, tag: 'shelf',
-  prims: [box(-w / 2, 0, 0, w / 2, 1.9, 0.5, 'steel', { color: [0.7, 0.7, 0.72], density: 0.08 }), box(-w / 2 + 0.03, 0.12, 0.04, w / 2 - 0.03, 1.8, 0.46, goods, { color: col, variation: 0.35, density: 0.5 })],
-});
-const lockers = (w) => ({ w, d: 0.5, tag: 'lockers', prims: [box(-w / 2, 0, 0, w / 2, 1.9, 0.5, 'steel', { color: [0.45, 0.5, 0.58], density: 0.08 }), box(-w / 2 + 0.05, 0.5, 0.05, w / 2 - 0.05, 1.7, 0.45, 'fabric', { color: [0.6, 0.3, 0.2], variation: 0.3, density: 0.3 })] });
-const blackboard = (w) => ({ w, d: 0.06, tag: 'blackboard', prims: [box(-w / 2, 0.9, 0, w / 2, 2.1, 0.05, 'wood', { color: [0.12, 0.2, 0.15] })] });
-const mailboxes = () => ({ w: 1.2, d: 0.3, tag: 'mailboxes', prims: [box(-0.6, 0.9, 0, 0.6, 1.6, 0.3, 'steel', { color: [0.55, 0.57, 0.6], density: 0.1 })] });
-const bench = (w = 1.4) => ({ w, d: 0.45, tag: 'bench', prims: [box(-w / 2, 0.42, 0, w / 2, 0.47, 0.45, 'wood', { color: [0.5, 0.35, 0.2] }), ...[-1, 1].map((s) => box(s * (w / 2 - 0.08) - 0.03, 0, 0.05, s * (w / 2 - 0.08) + 0.03, 0.42, 0.4, 'steel'))], seats: [{ p: [0, 0.48, 0.25], facing: [0, 0, 1] }] });
-const plant = () => ({ w: 0.5, d: 0.5, tag: 'plant', prims: [{ shape: 'cylinder', a: [0, 0, 0.25], b: [0, 0.4, 0.25], r: 0.18, material: 'ceramic', color: [0.6, 0.35, 0.25] }, { shape: 'sphere', c: [0, 0.85, 0.25], r: 0.3, material: 'leaves', color: [0.25, 0.45, 0.2], fill: 0.7 }], body: [{ kind: 'plant', at: [0, 0, 0.25] }] });
-const washer = () => ({ w: 0.6, d: 0.62, tag: 'washer', prims: [box(-0.3, 0, 0, 0.3, 0.85, 0.6, 'steel', { color: [0.94, 0.94, 0.95], density: 0.12 })] });
-const coatRack = () => ({ w: 0.9, d: 0.3, tag: 'coats', prims: [box(-0.45, 1.0, 0.02, 0.45, 1.7, 0.28, 'fabric', { color: [0.35, 0.3, 0.3], variation: 0.3, density: 0.3 }), box(-0.45, 0, 0, 0.45, 0.45, 0.3, 'wood', { color: [0.5, 0.4, 0.3] })] });
-const hoseRack = (w) => ({ w, d: 0.4, tag: 'hoses', prims: [box(-w / 2, 0, 0, w / 2, 1.8, 0.4, 'steel', { color: [0.6, 0.15, 0.12], density: 0.08 }), box(-w / 2 + 0.05, 0.4, 0.05, w / 2 - 0.05, 1.6, 0.35, 'rubber', { color: [0.75, 0.7, 0.6], density: 0.4 })] });
-const bunk = () => ({ w: 0.9, d: 2.0, tag: 'bed', prims: [box(-0.45, 0, 0, 0.45, 0.45, 2.0, 'concrete', { color: [0.6, 0.6, 0.6] }), box(-0.4, 0.45, 0.05, 0.4, 0.55, 1.95, 'foam', { color: [0.5, 0.55, 0.6] })] });
-
-const rugPiece = (sx, sz, col) => ({ w: sx, d: sz, tag: 'rug', prims: [box(-sx / 2, 0, 0, sx / 2, 0.02, sz, 'fabric', { color: col, density: 0.3 })] });
-const coffeeTable = () => ({ w: 1.0, d: 0.55, tag: 'coffeeTable', body: [{ kind: 'coffeeTable', at: [0, 0, 0.275] }], prims: [box(-0.5, 0.38, 0, 0.5, 0.42, 0.55, 'wood', { color: [0.4, 0.28, 0.18] }), ...[-0.44, 0.44].flatMap((x) => [0.05, 0.5].map((z) => box(x - 0.025, 0, z - 0.025, x + 0.025, 0.38, z + 0.025, 'wood')))] });
-const wardCurtain = () => ({ w: 0.05, d: 2.2, tag: 'curtain', prims: [box(-0.02, 0.2, 0, 0.02, 2.0, 2.2, 'fabric', { color: [0.6, 0.75, 0.8], density: 0.2 })] });
-const tablePiece = (w, d, col) => ({
-  w, d, tag: 'table',
-  body: [{ kind: 'diningTable', at: [0, 0, d / 2], o: { width: w, depth: d, color: col } }],
-  prims: [
-    box(-w / 2, 0.72, 0, w / 2, 0.76, d, 'wood', { color: col }),
-    ...[-1, 1].flatMap((sx) => [0.06, d - 0.06].map((z) => box(sx * (w / 2 - 0.06) - 0.03, 0, z - 0.03, sx * (w / 2 - 0.06) + 0.03, 0.72, z + 0.03, 'wood', { color: col }))),
-  ],
-});
 
 /** A chair of the chair model as a piece (turned to face +z, out from the wall). */
 function chairPiece(kind, w = 0.5) {
@@ -234,7 +103,7 @@ function chairPiece(kind, w = 0.5) {
 /* ---------------- the pieces by name: what a room's furniture is as data ---------------- */
 
 /** The pieces a room's furniture is made of, by name (a placement's `make`: [name, …its arguments]). */
-const PIECES = { sofa, bookshelf, tv, lamp, armchair, wardrobe, bed, hospitalBed, nightstand, desk, counter, stove, fridge, bath, shower, basin, toilet, towel, shelf, lockers, blackboard, mailboxes, bench, plant, washer, coatRack, hoseRack, bunk, chairPiece, rugPiece, coffeeTable, wardCurtain, tablePiece };
+const PIECES = { ...Object.fromEntries(ROOM_PIECES.map((n) => [n, (...args) => roomPiece(n, args)])), armchair, chairPiece };
 const r4 = (v) => (typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : Array.isArray(v) ? v.map(r4) : v);
 /** A piece by its name and its arguments (its numbers to 0.1 mm: what a file keeps is what was placed). */
 function mk(name, ...args) {
@@ -367,145 +236,126 @@ function tableSet(R, cx, cz, w, d, n, col, kind = 'wooden') {
 
 const pick = (rng, list) => list[Math.floor(rng() * list.length) % list.length];
 
+/* ---------------- a kind's steps (public/library/tables/room-layouts.json, files/roomLayouts.js; FEAT-489 stage 2,
+ * WP-CITYFILES2): run in order on the room, its values of the room's context ---------------- */
+
+const isObj = (v) => v != null && typeof v === 'object' && !Array.isArray(v);
+
+/** A value of a step: a number, "$name" ("$a.0" an element), "=…", { pick }, { if, then, else }, arrays and objects of them
+ * (an array's in order: the picks are the room's random source's, in the order the code took them). */
+function val(v, S) {
+  if (typeof v === 'string') {
+    if (v.startsWith('$') && v.includes('.')) return v.slice(1).split('.').reduce((o, k) => o?.[k], S.ctx) ?? null;
+    return valueOf(v, S.ctx);
+  }
+  if (Array.isArray(v)) return v.map((x) => val(x, S));
+  if (!isObj(v)) return v;
+  if ('pick' in v) return pick(S.rng, roomList(v.pick));
+  if ('if' in v) return val(cond(v.if, S) ? v.then : v.else, S);
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, val(x, S)]));
+}
+
+/** A condition of a step: all, any, gt, ge, lt, eq, not, or a value. */
+function cond(c, S) {
+  if (isObj(c)) {
+    if ('all' in c) return c.all.every((x) => cond(x, S));
+    if ('any' in c) return c.any.some((x) => cond(x, S));
+    if ('not' in c) return !cond(c.not, S);
+    for (const op of ['gt', 'ge', 'lt', 'eq']) {
+      if (!(op in c)) continue;
+      const a = val(c[op][0], S), b = val(c[op][1], S);
+      return op === 'gt' ? a > b : op === 'ge' ? a >= b : op === 'lt' ? a < b : a === b;
+    }
+  }
+  return !!val(c, S);
+}
+
+/** A step's placement: at [q, X, Z] (from its `rel`'s placement when it has one), or { wall, s } along a wall. */
+function placeOf(st, S) {
+  const at = val(st.at, S);
+  if (!Array.isArray(at)) {
+    const { wall, s } = at;
+    const [x0, z0, x1, z1] = S.R.r;
+    return wall === 'z0' ? T(0, s, z0) : wall === 'z1' ? T(2, s, z1) : wall === 'x0' ? T(1, x0, s) : T(3, x1, s);
+  }
+  const t = T(...at);
+  return st.rel ? compose(S.ctx[st.rel], t) : t;
+}
+
+/** The walls a step tries, in order: the room's (inner first), a list, or { prefer } (those first). */
+function wallsOf(st, S) {
+  if (st.walls == null) return S.ctx.order;
+  if (isObj(st.walls) && 'prefer' in st.walls) return wallOrder(S.room, val(st.walls.prefer, S));
+  return val(st.walls, S);
+}
+
+/** The values an `each` goes through: a list `of`, a range (from, while, step: added as the code added), the desks' grid
+ * or the beds' row of the room's plan rect less their inset. */
+function eachOf(st, S) {
+  const inset = (E) => S.room.rect.map((v, k) => v + (k < 2 ? E.inset : -E.inset));
+  if (st.desks) return deskGrid(inset(st.desks), st.desks.grid ?? {});
+  if (st.beds) return bedRow(inset(st.beds), st.beds.max, S.room.bedWall);
+  if (st.of != null) return val(st.of, S) ?? [];
+  const out = [];
+  for (let x = val(st.from, S); ; x += st.step) {
+    S.ctx[st.each] = x;
+    if (!cond(st.while, S)) break;
+    out.push(x);
+  }
+  return out;
+}
+
+/** Run a step (→ its placement, or null). */
+function runStep(st, S) {
+  if (st.when != null && !cond(st.when, S)) return null;
+  const { R, ctx } = S;
+  for (const [k, v] of Object.entries(st.let ?? {})) ctx[k] = val(v, S);
+  let t = null;
+  if (st.each != null) {
+    const names = Array.isArray(st.each) ? st.each : [st.each];
+    for (const item of eachOf(st, S)) {
+      names.forEach((n, i) => {
+        ctx[n] = names.length === 1 ? item : Array.isArray(item) ? item[i] : item[n];
+      });
+      runSteps(st.steps, S);
+    }
+  } else if (st.wall) t = R.wall(mk(...val(st.wall, S)), wallsOf(st, S));
+  else if (st.put) {
+    const pc = mk(...val(st.put, S));
+    t = R.put(pc, placeOf(st, S), { force: !!st.force, solid: st.solid !== false });
+  } else if (st.table) tableSet(R, ...val(st.table, S));
+  else if (st.taken) R.taken.push(val(st.taken, S));
+  else if (st.ignite) {
+    const { rel, at, ...rest } = st.ignite;
+    const [x, y, z] = val(at, S);
+    S.ignite = { p: applyY(ctx[rel], x, y, z), ...val(rest, S) };
+  }
+  if (!t && st.else) t = runStep(st.else, S);
+  if (st.as) ctx[st.as] = t;
+  return t;
+}
+const runSteps = (steps, S) => {
+  for (const st of steps ?? []) runStep(st, S);
+};
+
 /**
  * The furniture of one room. room: a floor plan's room (src/world/gen/city/plan.js: rect, kind, outer, beds,
  * desks); f: its floor's height; doors: the doors in its walls (plan doors); rng: a random source
- * (its unit's: one style a flat).
+ * (its unit's: one style a flat). What it holds: its kind's steps (files/roomLayouts.js).
  */
 export function furnishRoom(room, { f = 0, doors = [], rng = simRandom, bodies = false } = {}) {
   GENERATOR_RUNS.rooms++;
-  const rect = inner(room.rect, 0.12);
+  const rect = inner(room.rect, roomInset);
   const R = new Room(rect, f, doors, bodies);
   const [x0, z0, x1, z1] = rect;
-  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-  const w = x1 - x0, d = z1 - z0;
   const order = wallOrder(room);
-  let ignite = null;
-  const rug = (sx, sz) => R.put(mk('rugPiece', sx, sz, pick(rng, RUGS)), T(0, cx, cz - sz / 2), { force: true, solid: false });
-  switch (room.kind) {
-    case 'living': {
-      if (room.beds) R.wall(mk('bed', 1.4, pick(rng, RUGS)), order);
-      const s = R.wall(mk('sofa', pick(rng, SOFAS), Math.min(2.0, Math.max(1.4, w - 1.2))), order);
-      if (s) {
-        // the coffee table in front of it, the rug under that, the TV across the room from it
-        R.put(mk('coffeeTable'), compose(s, T(0, 0, 1.1)), { solid: true });
-        ignite = { p: [...applyY(s, 0, 0.46 + f, 0.5)], radius: 0.35, materials: ['foam', 'fabric'], power: 8000 };
-      }
-      R.wall(mk('tv'), order.slice().reverse());
-      R.wall(mk('bookshelf', 1.0), order);
-      R.wall(mk('bookshelf', 0.8), order);
-      R.wall(mk('armchair'), order);
-      R.wall(mk('lamp'), order);
-      if (w * d > 16) tableSet(R, cx + (w > d ? w * 0.22 : 0), cz + (w > d ? 0 : d * 0.22), 1.2, 0.8, 4, [0.5, 0.36, 0.22]);
-      rug(Math.min(2, w - 1.2), Math.min(1.4, d - 1.4));
-      break;
-    }
-    case 'bedroom': {
-      const b = R.wall(mk('bed', Math.min(1.6, w - 1.1), pick(rng, RUGS)), order) ?? R.put(mk('bed', 1.4, pick(rng, RUGS)), T(0, cx, z0), { force: true });
-      if (b) {
-        R.put(mk('nightstand'), compose(b, T(0, 1.05, 0)));
-        R.put(mk('nightstand'), compose(b, T(0, -1.05, 0)));
-      }
-      R.wall(mk('wardrobe'), order);
-      R.wall(mk('desk', 1.0, 0.5), order);
-      rug(Math.min(1.6, w - 1.2), 0.9);
-      break;
-    }
-    case 'study':
-      R.wall(mk('desk', 1.4, 0.7), order);
-      R.wall(mk('bookshelf', 1.0), order);
-      R.wall(mk('bookshelf', 1.0), order);
-      R.wall(mk('chairPiece', 'armchair', 0.8), order);
-      break;
-    case 'kitchen': {
-      const L = Math.min(2.4, Math.max(w, d) - 0.9);
-      const side = w >= d ? wallOrder(room, ['z0', 'z1']) : wallOrder(room, ['x0', 'x1']);
-      R.wall(mk('fridge'), side);
-      R.wall(mk('counter', Math.max(0.6, L - 1.4)), side);
-      R.wall(mk('stove'), side);
-      R.wall(mk('counter', 0.6), side);
-      if (w * d > 7.5) tableSet(R, cx, cz, 0.8, 0.7, 2, [0.85, 0.82, 0.75]);
-      break;
-    }
-    case 'bathroom':
-      if (Math.max(w, d) >= 1.8 && Math.min(w, d) >= 1.4) R.wall(mk('bath'), order) ?? R.wall(mk('shower'), order);
-      else R.wall(mk('shower'), order);
-      R.wall(mk('basin'), order);
-      R.wall(mk('toilet'), order);
-      R.wall(mk('towel'), order);
-      break;
-    case 'office':
-    case 'classroom': {
-      const office = room.kind === 'office';
-      const grid = deskGrid(room.rect.map((v, k) => v + (k < 2 ? 0.1 : -0.1)), office ? {} : { pitchX: 1.6, pitchZ: 1.6, max: 30 });
-      for (const [x, z] of grid) {
-        // (the desk's far side at -z, its chair at +z facing it)
-        const dd = office ? 0.7 : 0.55;
-        const t = T(0, x, z - dd / 2);
-        R.put(mk('desk', office ? 1.4 : 1.2, dd, office), t, { force: true, solid: false });
-        R.put(mk('chairPiece', office ? 'office' : 'wooden'), compose(t, T(2, 0, dd + 0.65)), { force: true, solid: false });
-      }
-      R.taken.push([x0 + 1.1, z0 + 1.1, x1 - 1.1, z1 - 1.1]);
-      if (office) {
-        for (let k = 0; k < 3; k++) R.wall(mk('shelf', 1.2, 'paper', [0.85, 0.8, 0.6]), order);
-        R.wall(mk('plant'), order);
-      } else {
-        R.wall(mk('blackboard', Math.min(3, w - 1)), wallOrder(room, ['x0', 'x1']));
-        R.wall(mk('desk', 1.4, 0.7), order);
-        R.wall(mk('bookshelf', 1.2), order);
-      }
-      break;
-    }
-    case 'meeting':
-      tableSet(R, cx, cz, Math.min(2.4, Math.max(w, d) - 1.8), 1.0, 8, [0.4, 0.3, 0.22], 'office');
-      R.wall(mk('shelf', 1.2, 'paper', [0.9, 0.88, 0.8]), order);
-      break;
-    case 'shop': {
-      // a counter by the street door, rows of shelves through the room
-      R.wall(mk('counter', 1.8), wallOrder(room, ['x1', 'x0']));
-      const goods = pick(rng, [['paper', [0.8, 0.6, 0.4]], ['plastic', [0.7, 0.3, 0.3]], ['fabric', [0.4, 0.4, 0.6]], ['books', [0.5, 0.35, 0.3]]]);
-      for (let x = x0 + 1.4; x + 0.6 < x1 - 1.0; x += 2.2) R.put(mk('shelf', Math.min(4, d - 2.6), goods[0], goods[1]), T(1, x, cz));
-      for (const s of order) R.wall(mk('shelf', 1.5, goods[0], goods[1]), [s]);
-      break;
-    }
-    case 'ward':
-    case 'dorm': {
-      const ward = room.kind === 'ward';
-      for (const b of bedRow(room.rect.map((v, k) => v + (k < 2 ? 0.1 : -0.1)), ward ? 4 : 8, room.bedWall)) {
-        const t = b.wall === 'z0' ? T(0, b.s, z0) : b.wall === 'z1' ? T(2, b.s, z1) : b.wall === 'x0' ? T(1, x0, b.s) : T(3, x1, b.s);
-        R.put(ward ? mk('hospitalBed') : mk('bed', 0.9, [0.4, 0.4, 0.5]), t, { force: true });
-        if (ward) R.put(mk('wardCurtain'), compose(t, T(0, 0.67, 0)), { force: true, solid: false });
-      }
-      R.wall(ward ? mk('shelf', 1.0, 'plastic', [0.9, 0.9, 0.95]) : mk('lockers', 2.0), order.slice().reverse());
-      break;
-    }
-    case 'cell':
-      R.wall(mk('bunk'), order);
-      R.wall(mk('toilet'), order);
-      break;
-    case 'lobby':
-      R.wall(mk('mailboxes'), order);
-      R.wall(mk('bench'), order);
-      R.wall(mk('plant'), order);
-      break;
-    case 'hall':
-      R.wall(mk('coatRack'), order);
-      break;
-    case 'utility':
-      R.wall(mk('washer'), order);
-      R.wall(mk('shelf', 1.0, 'paper', [0.8, 0.7, 0.5]), order);
-      break;
-    case 'storage':
-      for (const s of order) R.wall(mk('shelf', Math.min(2, Math.max(w, d) - 0.6), 'paper', [0.75, 0.6, 0.4]), [s]);
-      break;
-    case 'garage':
-      for (const s of order) R.wall(mk('hoseRack', 2.0), [s]);
-      R.wall(mk('lockers', 3.0), order);
-      break;
-    default:
-      break;
-  }
-  return { prims: R.prims, seats: R.seats, items: R.items, furniture: R.furniture, ignite, placed: R.placed };
+  const ctx = {
+    f, x0, z0, x1, z1, w: x1 - x0, d: z1 - z0, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2,
+    kind: room.kind, beds: room.beds ?? null, bedWall: room.bedWall ?? null, order, reversed: order.slice().reverse(),
+  };
+  const S = { R, room, rng, ctx, ignite: null };
+  runSteps(roomLayout(room.kind), S);
+  return { prims: R.prims, seats: R.seats, items: R.items, furniture: R.furniture, ignite: S.ignite, placed: R.placed };
 }
 
 /**

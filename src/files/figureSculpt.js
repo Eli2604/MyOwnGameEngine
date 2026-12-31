@@ -66,9 +66,11 @@ function srcText(url) {
             const r = await fetch(url);
             t = r.ok ? await r.text() : '';
           }
-          // (a page's own HTML, a built bundle's 404: not the source; a rules file: its JSON)
+          // (a page's own HTML, a built bundle's 404: not the source; a rules file: its JSON; a module: one that imports or
+          // exports, a worker that sets its listener first and imports its modules after, import('./x.js'), among them:
+          // WP-DESIGNTHUMBS5's hair and drape workers. Those dynamic imports are not followed: a builder lists those modules too)
           const json = /\.json$/.test(url.pathname);
-          return t && !/^\s*</.test(t) && (json ? /^\s*[[{]/.test(t) : /\b(export|import)\s/.test(t)) ? t : null;
+          return t && !/^\s*</.test(t) && (json ? /^\s*[[{]/.test(t) : /\b(export|import)\s|\bimport\(/.test(t)) ? t : null;
         } catch {
           return null;
         }

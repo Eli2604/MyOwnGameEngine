@@ -2,10 +2,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildScene } from '../src/models/voxelizer.js';
 import { MODELS } from '../src/models/index.js';
-import { PROP_KINDS, VILLAGE_PROP_FILES, propCtx } from '../src/models/villageProp.js';
+import { modelDef } from '../src/files/modelFiles.js';
+// (the village props one model file since FEAT-486, WP-AUDITPORT5: its kinds, their files and a placement's context read from it, library/models/villageProp.json)
+const VP = modelDef('villageProp');
+const PROP_KINDS = MODELS.villageProp.params.kind.options;
+const VILLAGE_PROP_FILES = Object.fromEntries(Object.keys(VP.kinds).map((k) => [k, `props/village/${k}`]));
+const propCtx = (kind, p = {}) => MODELS.villageProp.build({ ...p, kind }, { h: 0.1 }).props[0].params.ctx;
 import { buildingDrawing } from '../src/models/buildingFile.js';
 import { VillageDrawing, VILLAGE_LOD } from '../src/render/villageDrawing.js';
-import { buildHouse } from '../src/render/villageHouse.js';
+// (the house's generator: the old render/villageHouse.js, read from git since FEAT-491 stage 3; the scenes draw the files it made)
+import { oldVillageHouse } from '../tools/authoring/makeVillageHouses.mjs';
+const { buildHouse } = await oldVillageHouse();
 import { lod, REF_PROJECTION } from '../src/render/lod.js';
 import { F_HIDDEN, F_FALLING } from '../src/sim/world.js';
 import { MATERIALS, MAT } from '../src/sim/materials.js';
