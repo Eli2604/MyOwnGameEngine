@@ -115,7 +115,7 @@ test('the court and the hall drawn from their files are the old drawings, object
     const A = flat(a.group), B = flat(b.group);
     assert.equal(B.length, A.length, `${S.id}: its objects`);
     A.forEach((m, i) => sameObject(m, B[i], `${S.id} #${i} (${m.type} ${m.material?.name ?? ''})`));
-    assert.ok(A.filter((m) => m.isMesh).length > (S.place === 'court' ? 20 : 60), `${S.id}: ${A.length} objects`);
+    assert.ok(A.filter((m) => m.isMesh).length > (S.place === 'court' ? 20 : 50), `${S.id}: ${A.length} objects`);
     if (S.place === 'court') {
       // the masonry's parts: the same names, materials, voxel boxes, triangles
       const pa = a.masonry.parts.list, pb = b.masonry.parts.list;

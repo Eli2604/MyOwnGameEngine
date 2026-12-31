@@ -346,6 +346,18 @@ hose racks. Pieces keep the doorways and a way between the doors clear (test/cit
 every floor as ai/enemies.js paths go). Chairs, sofas and benches are seats (`world.seats`). Furniture is voxels (wood,
 foam, fabric, books, paper, plastic): it burns, chars and falls as any voxels do.
 
+**The pieces are a file** (FEAT-489 stage 1, WP-CITYFILES1): every piece a room is furnished with (the sofa, bed,
+desk, shelf, counter, bath … 31 of them) is an entry of public/library/tables/room-pieces.json, read by
+src/files/roomPieces.js `roomPiece(name, args)` (read at start with the simulation's tables, files/simFiles.js): its
+arguments in order (a building's stored `furniture` keeps `[name, …arguments]`), their defaults, its footprint `w` and
+`d`, its `tag`, its primitives (`box` six numbers and its fields, or a cylinder or sphere as it is; `when` a condition),
+its seats and its rigid bodies, each number a number, `"$name"` or `"=…"`. The chair and the armchair are the chair
+model file's (library/models/chair.json) turned to face out. What stays code in world/gen/city/furnish.js: the rooms'
+recipes (which pieces a room of a kind gets, by its seed) and the packer that stands them along the walls; the scenes'
+buildings place theirs from their stored `furniture`, so they draw from the file and place nothing by the recipes.
+Every piece and every stored room made the same as the code made it (test/cityFiles1.test.js, against furnish.js at
+903960510 from git). The stages left: [FEAT-489](../../plans/PLAN.md#feat-489).
+
 **One level.** The streets object (library/models/cityStreets.json) lays one layer of voxels over the whole place on the world's
 ground (objects cannot change the ground layer itself): soil and lawn in the blocks, asphalt, pavements, crossings, car
 parks in it, all at that one level, so a car never meets a step (kerbs are a surface, not a step); the buildings and

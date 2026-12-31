@@ -856,6 +856,33 @@ FEAT-484 and FEAT-486 ([the showcase audit](../../engine/files/showcase-audit.md
 - **Left in code**: nothing of these. What the runner gained is engine code with no content: `@model`, `@clamped`, `@lights`,
   `idOf`, `bare`, and the makers `placeRowBoat` and `hexRgb`.
 
+### The showcase audit's ports: the city's room pieces (round 470, WP-CITYFILES1)
+
+FEAT-489 stage 1 (the showcase audit's G9). A city building's fabric (facades, slabs, insides, stairs, windows) was a
+building file already (world/gen/city/cityBuildingDesign.js writes one a parameter set, tools/authoring/makeCity.mjs the
+scenes'), and its plain numbers a rules file (src/files/rules/cityBuilding.json, WP-MODELFILES8). What was still code
+is what is in it: world/gen/city/furnish.js made each piece (31 of them: the sofa, the bookshelf, the beds, the desk,
+counters, the bath, the shop's shelves, the ward's curtains …) as primitives in functions of their arguments, chose
+them by the room's kind and seed, and packed them along the walls.
+
+- **Moved**: the pieces. public/library/tables/room-pieces.json holds each: its arguments in order and their
+  defaults, its footprint, its tag, its primitives (`box` six numbers and its fields, a cylinder or a sphere as it is,
+  `when` a condition), its seats and its rigid bodies, every number a number, `"$name"` or `"=…"` (rig/rigLayout.js
+  layoutExpr; a number the code worked out, a leg's `x - 0.03`, written as the same sum so it is the same to the bit).
+  src/files/roomPieces.js `roomPiece(name, args)` makes one (files/furniturePieces.js valueOf and holds: the house's
+  furniture file's forms); it is read at start with the simulation's tables (files/simFiles.js `roomPieces`).
+  furnish.js's `PIECES` are the file's and the chair model's two (the chair and the armchair: library/models/chair.json
+  turned to face out, kept as the transform of a model file they are).
+- **The same**: test/cityFiles1.test.js loads furnish.js at 903960510 from git (scripts/creatureFigures/lib.mjs
+  oldModule) and compares: the file's names with the code's; every piece with its defaults and other arguments, at
+  four placements, two floors, as voxels and as bodies; every stored room of every city building in the scenes' files
+  (portCity, parkCity, the region: 342 furnished buildings) as voxels and as bodies; every kind of building furnished
+  from its plan (three sizes, three seeds), which runs the recipes and the packer over the pieces' footprints.
+- **Left** (FEAT-489): (2) the rooms' recipes as room layout files of these pieces (what a room of a kind gets, the
+  walls it prefers, the colours it picks from: SOFAS and RUGS), furnish.js the packer that reads them; (3) the model a
+  file of an `entry` shape over the building's file, its band of floors a `ctx`, its portals and stairs `emit`s from
+  its plan's points, its furniture a hook, models/cityBuilding.js deleted; (4) the city's API (cityPlanOf, floorBand,
+  loadCityFiles, cityBuildingsOf, cityFilesReady) to world/gen/city.
 ## What sets the shape of the work
 
 1. **Every scene has a file, but the code is still the source.** `scripts/scenes.mjs export` writes public/examples/scenes/ from src/scenarios.js, and `check` compares the files against the code. main.js boots `?scenario=` from `SCENARIOS`. Moving a scene needs no new feature, only the flip to files-as-source (async boot).

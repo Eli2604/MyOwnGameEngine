@@ -182,8 +182,9 @@ export function courtPieces(d) {
   }
   for (const [k, ps] of groups) {
     pieces.push({ name: `masonry:${k}`, geos: ps.flatMap((p) => p.geos), material: COURT_SIM[k.split('.')[0]] ?? 'stone' });
-    for (const p of ps) parts.push({ name: p.name, key: p.mat, ...(p.detail ? { detail: true } : {}), tris: p.geos.reduce((s, g) => s + tris(g), 0), tint: round(p.tint), ...(p.bind ? { bind: p.bind.map(round) } : {}) });
   }
+  // (the parts in the drawing's own order: each a run of its piece's triangles, taken in turn by the renderer)
+  for (const p of d.masonry.parts.list) parts.push({ name: p.name, key: p.mat, ...(p.detail ? { detail: true } : {}), tris: p.geos.reduce((s, g) => s + tris(g), 0), tint: round(p.tint), ...(p.bind ? { bind: p.bind.map(round) } : {}) });
   // the lilies: their pads and flowers
   const kids = d.group.children;
   const pads = kids.find((m) => m.isMesh && m.material?.name === 'pbr:moss');

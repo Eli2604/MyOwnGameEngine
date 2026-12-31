@@ -4333,6 +4333,11 @@ export const CHECKS = {
       steps: ['Open the link in a fresh browser profile (or after clearing the site\'s data) and wait for the park.',
         'Look along the park\'s edges and at the four corners round the crossing of its walks: shrubs and flower beds stand there.'],
       answer: 'Do the shrubs and flower beds show as plants, with no flat pale-blue patches where they stand?', state: 'waiting' },
+    { wp: 'WP-PARKS4', title: 'No sky through the ground: the park\'s lawn under its shrubs and flower beds, the small ground\'s edges', link: '/?scenario=portCity&place=park0&time=11:00&quality=high',
+      steps: ['Open the link and wait for the park; look at the shrubs along its edges and the flower beds round the crossing of its walks.',
+        'Open `/?scenario=parkCity&place=park-large&quality=high` and look at its shrubs and beds the same way.',
+        'Open `/?project=church&quality=high` (no such project: the page\'s small ground stays) and look along the edges of the square of ground.'],
+      answer: 'Is the lawn whole under the shrubs and flower beds, and the small ground level with the land round it, with no sky-blue patches or gaps?', state: 'waiting' },
   ],
   'FEAT-478': [
     { wp: 'WP-FLYTHROUGH', title: 'The Park city\'s fly-through: over the roofs, down to the square, through the three parks, the crowd life', link: '/?scenario=parkCity&time=11:00&quality=high',
@@ -4376,5 +4381,14 @@ export const CHECKS = {
         'Open `/?scenario=fantasy&zone=castle&cam=24.05,13.6,31.25&look=24.05,12,22.47` (the great hall from the dais to the fireplace) and `/?project=feast`: the hammer-beam roof, banners swaying, tapestries, the tables, benches, the throne under its cloth of estate, the chandeliers, the feast on the tables; the jester\'s torches and poi, the servants\' dishes and jugs.',
         'Set fire to a tapestry or a table: it chars and burns away as before.'],
       answer: 'Do the court, the drawbridge and the hall look exactly as they did?', state: 'waiting' },
+  ],
+  // ---- the city's room pieces from their file (WP-CITYFILES1, round 470)
+  'FEAT-489': [
+    { wp: 'WP-CITYFILES1', title: 'The city\'s flats, offices and shops furnished from the room pieces\' file look as before', link: '/?scenario=portCity&zone=city-b0',
+      steps: ['Open the link at medium and at high: inside the Port city\'s terraced house (city-b0): the living room\'s sofa, coffee table, armchair, bookshelves of books, the TV and lamp, the rug; the kitchen\'s counters, stove and fridge; upstairs the beds, nightstands and wardrobe; the bathroom\'s bath, basin and toilet; no error on the page.',
+        'Open `/?scenario=portCity&zone=city-b20` (a block of flats or offices; if that zone is not found, open `/?scenario=portCity&zone=city` and walk in through a building\'s door): desks in rows with office chairs, screens and paper, shelves of files, or the flats\' rooms as above.',
+        'Open `/?scenario=parkCity` and walk into two buildings (a shop: shelves of goods and the counter; a school, hospital or station if you pass one: pupils\' desks and the blackboard, ward beds with curtains, lockers, hose racks).',
+        'Sit on a sofa or a bench; knock over a chair or a lamp; set fire to a sofa: it burns as before.'],
+      answer: 'Does the furniture in the city\'s buildings stand, look and burn exactly as before (the same pieces in the same places)?', state: 'waiting' },
   ],
 };

@@ -457,6 +457,20 @@ Size: S under a day, M one to three days, L more (the sizes of [code to files](.
   `entry` shape over the building's file, its portals and stairs `emit`s from its plan's points, its band of floors a
   `ctx`; the city's API stays engine code beside it (world/gen/city), the model no longer holding it. Its labels,
   curtain colours and portal offsets to a rules file first. [FEAT-489](../../plans/PLAN.md#feat-489), L.
+- **Done on its branch, stage 1** (WP-CITYFILES1, round 470): the pieces the rooms are furnished with (31: the sofa,
+  beds, desks, shelves, counters, the bath … all but the chair and the armchair, which are the chair model file's) are
+  public/library/tables/room-pieces.json, read by src/files/roomPieces.js; furnish.js keeps the rooms' recipes and the
+  packer. The scenes' furnished city buildings (342 in portCity, parkCity and the region's files) place their stored
+  `furniture` from the file. Every piece and every stored
+  room the same as the code made it, as voxels and as bodies, and every kind of building furnished from its plan the
+  same (test/cityFiles1.test.js, against furnish.js at 903960510). Its fabric (facades, slabs, insides, stairs,
+  windows) was a building file already (cityBuildingDesign, tools/authoring/makeCity.mjs; the labels, curtain colours
+  and portal offsets src/files/rules/cityBuilding.json since WP-MODELFILES8). **Left** (stages 2 to 4): (2) the rooms'
+  recipes by kind as room layout files of these pieces (which pieces a living room, bedroom, office … gets and the
+  walls it prefers, its colours' lists), furnish.js the packer reading them; (3) the model a file of an `entry` shape
+  over the building's file (its band of floors a `ctx`, its portals and stairs `emit`s from its plan's points, its
+  furniture a hook), models/cityBuilding.js deleted; (4) the city's API (cityPlanOf, floorBand, loadCityFiles,
+  cityBuildingsOf, cityFilesReady) to world/gen/city.
 
 ### G10 The climbing rock (models/climbRock.js)
 

@@ -334,7 +334,7 @@
  "shape": null,
  "category": "Buildings",
  "rev": 1,
- "savedAt": "2026-12-31T08:53:09.091Z",
+ "savedAt": "2026-12-31T08:59:35.886Z",
  "generator": {
   "model": "greatHall",
   "by": "tools/authoring/makeCastleParts.mjs",
