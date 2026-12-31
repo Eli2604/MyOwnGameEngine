@@ -350,7 +350,8 @@ export const HAIR_STATS = { built: 0, inWorker: 0, workerMs: 0, chainSteps: 0, k
  * these functions; keyed by the rest head's own inputs (ictHead.js ictRest's inH), the ICT head's code, the groom, the
  * style, seed and bones, the body's capsules). A groom painted by the brush (its grid: G.doc) is built as before.
  */
-defineBuilder('hairW', { v: 1, sources: ['operator/hairBuild.worker.js'] });
+// (the worker imports hairBuild.js by import(), not followed by the closure: named too; WP-DESIGNTHUMBS5)
+defineBuilder('hairW', { v: 1, sources: ['operator/hairBuild.worker.js', 'operator/hairBuild.js'] });
 defineBuilder('hairIct', { v: 1, sources: ['operator/hairStrands.js', 'operator/hairCards.js', 'operator/scalpStrands.js'], parts: [geometryOf, ictSrc, keptOnIct, clumpOnIct, browsOnIct, strandsOnIct, beardCardsOnIct, ictBeard, scalpStrandsOnIct] });
 const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 /** (what is being made in a worker: face mesh → key → the callbacks waiting for it) */

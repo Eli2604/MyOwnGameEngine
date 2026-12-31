@@ -129,7 +129,8 @@ const PENDING = new Map();
  * clothes, his build's layers, the kit), looked up before it is sent. Only here, at the cache's door: what drapes them is
  * untouched.
  */
-defineBuilder('drape', { v: 1, sources: ['sim/clothDrape.worker.js'] });
+// (the worker imports its drape by import(), not followed by the closure: named too; WP-DESIGNTHUMBS5)
+defineBuilder('drape', { v: 1, sources: ['sim/clothDrape.worker.js', 'sim/clothDrape.js'] });
 /**
  * The drapes of these clothes on this build: taken from the cache, or made. With ready (a function), where
  * there are workers, made in one and null returned: ready() is called when they are in (or made here, if the

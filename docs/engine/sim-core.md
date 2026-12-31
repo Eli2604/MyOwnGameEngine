@@ -272,7 +272,7 @@ stays in its own module, where the bundler finds the `new URL(…)`):
 | `workers.open(name)` / `workers.close(w)` | a worker for a protocol of its own (the operator's sculpt with its watchdog, the prebuild), counted in the pool |
 | `workers.warm(name, n)`, `ready(name)`, `free(name)`, `end(name, why)` | started ahead (the mesher), loaded, room for more, given up |
 | `workers.cancel(why, { all })` | the scene changed (main.js `load`): its tasks queued dropped, its busy workers ended, an idle one kept warm; `all`: the page gone (installPageLife's teardown) |
-| `workers.info()` | `{ size, live, busy, queued, byKind }` |
+| `workers.info()` | `{ size, live, busy, queued, byKind, oldest, timeouts }` (oldest: the oldest task in flight a kind, seconds) |
 
 Scheduling: a task goes to the least busy worker of its kind, else a new one while the pool has room
 (an idle worker of another kind let go to make it), else it waits. Kinds: `mesher` (render/meshPool.js
@@ -280,6 +280,31 @@ Scheduling: a task goes to the least busy worker of its kind, else a new one whi
 creatures), the scene's; `csg`, `scan` (the editor's objects), `prebuild`, `operatorSculpt` (kept
 across scenes). test/smallMerges.test.js: replies and progress, two kinds within the size, a cancel
 ending the scene's worker and not the editor's, a failure, no workers.
+
+### A task never left waiting (WP-DESIGNTHUMBS5)
+
+The picture page's figures failed "not dressed" with a drape task (and hair tasks) in the pool that never answered: the
+drape and hair workers busy for good, the queue growing behind them across objects. **The cause**: the worker scripts
+set their listener (`self.onmessage`) in their own body, which runs only after their static imports are in, and some of
+those modules wait at their top for files (top-level await: `rig/rigFiles.js` `await loadRigFiles()`, `files/simFiles.js`
+`await loadSimFiles()`). A module worker hands out the messages that come while its modules are still waiting to
+whatever listener is set by then: the job the pool sent as the worker was made went to none and was never answered. The
+workers whose modules wait for nothing (the flesh basis, the hands) answered; the drape's (`sim/clothDrape.worker.js`,
+171 modules), the hair's (`operator/hairBuild.worker.js`) and the climbers' planner's (`ai/climbPlan.worker.js`) did not.
+**The fix**: those scripts set their listener first and import their modules by `import()`, awaited inside the
+listener (their figure cache builders name the imported module too, `clothFigure.js` and `hairGroom.js`
+`defineBuilder`, as the closure follows static imports only). test/workerPool.test.js walks every `*.worker.js`'s
+static imports and fails on a module that waits at its top (`sim/prebuild.worker.js`, an open worker of its own
+protocol, listed as known).
+
+**The fail path**: a task its worker has not answered in its kind's `timeoutSec` (`src/files/rules/workers.json`
+`taskSec` 120 s, a kind's own in `kinds`: the drape and the hair 40, the long editor jobs longer; a progress message
+starts the clock again) is rejected with `err.timeout` and `err.kind` (its caller makes it on its own thread, as for a
+failed worker), named in the console and in `info().timeouts`, and that worker ended; after `failAfter` (2) a kind is given
+up for the page. A worker ended with tasks still on it (`terminate`, `close`) rejects them (`err.closed`); a reply that
+cannot be read (`messageerror`) fails its worker; a kind named again is changed in place (its workers and tasks hold it by
+identity). test/workerPool.test.js with fake workers: a task queued behind a closing worker, a worker that throws, a
+reply that cannot be read, a worker that never answers, progress keeping a long task alive, the counts back to zero.
 
 ## Steps independent of the machine (Simulation.tick; the detail patches' work)
 
