@@ -4126,6 +4126,21 @@ export const CHECKS = {
       answer: 'Are the old hands right (shaped, nails pale), the crusaders\' armour fitted, the collar round the neck?', state: 'waiting' },
   ],
   // ---- close combat's marks on the face (WP-FACEMARKS, round 436)
+  'FEAT-483': [
+    { wp: 'WP-AGEING', title: 'Forehead lines and crow\'s feet eased at old age', link: '/human.html?quality=ultra&dist=0.5&age=90',
+      steps: ['On a machine with a good GPU, open `/human.html?quality=ultra&dist=0.5&age=90`, then `&age=70`.',
+        'Compare with a build before WP-AGEING (`git checkout 9458fe10c`).'],
+      answer: 'Are the forehead lines and crow\'s feet softer than before while still reading as old?', state: 'waiting' },
+    { wp: 'WP-AGEING', title: 'Fine crêpe all over at old age', link: '/human.html?quality=ultra&dist=0.4&age=90',
+      steps: ['Open the link, then `&age=50`; look at the cheeks, the neck and the backs of the hands.'],
+      answer: 'At 90 is there a fine creped texture all over, with almost none at 50?', state: 'waiting' },
+    { wp: 'WP-AGEING', title: 'Sagging round the eyes', link: '/human.html?quality=ultra&dist=0.4&age=90',
+      steps: ['Open the link; compare with `&age=50` and `&age=70`; blink and look around.'],
+      answer: 'Do the upper lids hood, the outer corners droop and the bags sit over a tear trough, without the lids pulling off the eye or the lashes breaking?', state: 'waiting' },
+    { wp: 'WP-AGEING', title: 'Jowls, and expressions on the old face', link: '/human.html?quality=ultra&dist=0.9&age=90&expr=smile',
+      steps: ['Open the link; then the other expressions and blinks.'],
+      answer: 'Are the jowls and the softer jaw line visible, and do the smile and blinks still look right?', state: 'waiting' },
+  ],
   'FEAT-477': [
     { wp: 'WP-SKINMAPS', title: 'The skin\'s pores and furrows close up, stuck to the skin', link: '/human.html?quality=high&dist=0.5',
       steps: ['On a machine with a good GPU, open `/human.html?quality=high&dist=0.5` (WebGL2, then WebGPU by the corner\'s switch). Wait a few seconds after he appears: the detail map loads after the figure.',
