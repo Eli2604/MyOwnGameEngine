@@ -4675,4 +4675,15 @@ export const CHECKS = {
         'Open `/human.html?head=male&ruler=1&size=waist:90,height:185&dist=3`: he is sized to a 90 cm waist and 185 cm on opening.'],
       answer: 'Do the ruler and the panel work in the human lab as in the Rig?', state: 'waiting' },
   ],
+  'FEAT-513': [
+    { wp: 'WP-MOUSTACHE', title: 'Long moustaches with strands like the beard: handlebar, walrus, horseshoe, Fu Manchu, chevron, pencil; over the lips, never through them', link: '/human.html?quality=high&head=ict&moustache=handlebar&dist=0.5',
+      steps: ['Open the link: a clean-shaven man with a handlebar moustache, its ends swept out and curled up (waxed: stiff). Press joy and speak a line (the face tab): it moves with his upper lip, its ends keep their curl, no hair through his lips or into his open mouth.',
+        'Change moustache=handlebar to walrus (it hangs over his mouth), horseshoe (down past the corners of his mouth towards the jaw), fuManchu (long thin tails from the corners), chevron (thick over the upper lip), pencil (a thin line over the lip) and plain (the old short one). Each also from the 🧔 beard & moustache tab (Moustache beside the Beard slider) and the Rig\'s ✂ Groom tab (Moustache).',
+        'Add &beard=full: the beard and the moustache together, the moustache its own (no beard hair through it). Then &expr=surprise and &expr=joy: the mouth open or smiling, the moustache in front of the lips and the teeth.',
+        'Open /human.html?quality=high&head=ict&moustache=chevron&strands=1&strandZone=moustache&dist=0.5: 🧵 Strands with Show on Moustache, blue lines on the moustache alone. Pick one, ↕ Lengthen it down over the mouth, comb it with ✥ Move, change its thickness: the moustache follows; 💾 Save to agent, reload with &agent=<name>: it comes back the same.',
+        'Open /human.html?quality=high&head=ict&moustache=walrus&moustacheLong=6&dist=0.5&expr=joy: a 6 cm walrus over a smile, in front of the lips.',
+        'Open /human.html?quality=high&head=ict&moustache=fuManchu&dist=0.7&neck=1.2,0,0 and drag the Turn slider quickly: the tails swing and settle, never through the chin or the neck.',
+        'Step back: &dist=2 (cards, no single strands), &dist=8 (the painted short look, no cards); no pop, no Graphics switch needed. Try &quality=ultra and the WebGPU switch.'],
+      answer: 'Does every moustache style look like its name, can you grow, comb and thicken a moustache with strands as the beard and the scalp, does a long one stay over the lips (never through them, the teeth or into the open mouth) while he talks, eats and smiles, do the waxed ends keep their curl and the loose tails swing, and does it fade to the painted look far off? Which style or pose looks wrong?', state: 'waiting', note: 'The user\'s order of 2026-12-31 (FEAT-513, P0: every hair region alike), round 496.' },
+  ],
 };

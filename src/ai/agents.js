@@ -5,7 +5,7 @@ import { cleanSet, mergeSets } from '../operator/animSets.js'; // (three-free: t
 import { normalizeBody } from '../sim/body.js';
 import { AGE_MIN, AGE_MAX } from '../sim/ageYears.js';
 import { SCULPTS } from './archetypes.js';
-import { normalizeGroom } from '../sim/groom.js';
+import { normalizeGroom, MOUSTACHE_STYLES } from '../sim/groom.js';
 import { normalizeFace } from '../sim/faceSculpt.js';
 import { splitHands } from '../sim/handShape.js';
 import { normalizeHeadSkin } from '../sim/headCloth.js';
@@ -190,6 +190,8 @@ export function normalizeAgent(a = {}) {
     const g = normalizeGroom(o.looks.groom, 'human');
     if (g) o.looks.groom = g;
     else delete o.looks.groom;
+    // (WP-MOUSTACHE, FEAT-513: his moustache a groom of its own, one of hairStyles.json moustache.styles; none or another: none)
+    if (o.looks.moustache !== undefined && !MOUSTACHE_STYLES[o.looks.moustache]) delete o.looks.moustache;
     // (his clothes by patterns, sim/clothPattern.js: kept compact, the templates' panels left out where unchanged)
     const c = o.looks.cloth ? encodeCloth(normalizeCloth(o.looks.cloth)) : null;
     if (c) o.looks.cloth = c;

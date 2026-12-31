@@ -63,11 +63,27 @@ export function browMask(x, y, z, X = null) {
  * moustache's droop), soft at both. 0..1.
  */
 export function beardZone(h, zone, B = HAIR_RULES.beard) {
-  if (zone !== 'moustache') return 1;
-  const M = B.moustache, ax = Math.abs(h[0]), s = M.soft;
+  const id = moustacheStyleOf(zone);
+  if (!id) return 1;
+  // (WP-MOUSTACHE: a style's own zone over the moustache's: hairStyles.json moustache.styles zone)
+  const M = id === 'plain' ? B.moustache : { ...B.moustache, ...(HAIR_RULES.moustache?.styles?.[id]?.zone ?? {}) }, ax = Math.abs(h[0]), s = M.soft;
   let low = M.low[0][1];
   for (let i = 1; i < M.low.length; i++) if (ax >= M.low[i - 1][0]) low = ax >= M.low[i][0] ? M.low[i][1] : M.low[i - 1][1] + ((M.low[i][1] - M.low[i - 1][1]) * (ax - M.low[i - 1][0])) / (M.low[i][0] - M.low[i - 1][0]);
-  return (1 - sstep(M.x - s, M.x + s, ax)) * sstep(low - s, low + s, h[1]);
+  let m = (1 - sstep(M.x - s, M.x + s, ax)) * sstep(low - s, low + s, h[1]);
+  // (a pencil's line: only band over its low edge)
+  if (M.band) m *= 1 - sstep(low + M.band - s, low + M.band + s, h[1]);
+  // (a horseshoe's sides: down past the mouth's corners)
+  if (M.bars) m = Math.max(m, sstep(M.bars.x[0] - s, M.bars.x[0] + s, ax) * (1 - sstep(M.bars.x[1] - s, M.bars.x[1] + s, ax)) * sstep(M.bars.to - s, M.bars.to + s, h[1]) * (1 - sstep(low, low + s * 2, h[1])));
+  return m;
+}
+/**
+ * (WP-MOUSTACHE, FEAT-513) A beard region's zone as a moustache style: 'moustache' (the old beard style) 'plain', 'moustache:<id>'
+ * its style (hairStyles.json moustache.styles); null for a beard.
+ */
+export function moustacheStyleOf(zone) {
+  if (zone === 'moustache') return 'plain';
+  if (typeof zone === 'string' && zone.startsWith('moustache:')) return HAIR_RULES.moustache?.styles?.[zone.slice(10)] ? zone.slice(10) : 'plain';
+  return null;
 }
 /** The crown's whorl (head-local): the short hair grows away from it. */
 const WHORL = [0.012, 0.118, -0.05];

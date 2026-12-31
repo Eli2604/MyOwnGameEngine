@@ -155,6 +155,10 @@
               guide strands: every beard guide (its painted zones' too) × k (past the painted 8 cm a long beard hangs as cards
               over the neck and chest, e.g. &beard=full&beardLong=10), every brow guide × k; &strands=1&strandZone=beard the
               🧵 Strands panel showing the beard's guides alone; faceLab.strands.lengthenZone(zone, k)
+  &moustache=<plain|pencil|chevron|walrus|handlebar|horseshoe|fuManchu>&moustacheLong=<cm>   (WP-MOUSTACHE, FEAT-513) the
+              moustache a groom of its own (alone on a clean face, or with &beard=stubble|short|full): its style
+              (hairStyles.json moustache.styles), its guides (&strands=1&strandZone=moustache) made that long (cm);
+              over the lips, never through them or into the mouth (&expr=joy, &say=…); faceLab.moustache(style)
   &bodyHair=0..1&bodyWet=0..1&sweat=0..1&shower[=mm/h]   (FEAT-379 stage 2) the body hair's growth (saved with the body); the
               body wet, sweating (in beads), or under a shower, the water running down and dripping off the chin, elbows
               and fingertips, drying (with &effort, &heat: sweating as he works; render/bodyWetLab.js; faceLab.bodyHair(v),
@@ -259,6 +263,7 @@ import { drapesPending } from './src/operator/clothFigure.js';
 import { toothPickOf, headPointOf } from './src/rig/headBrush.js';
 import { TONGUE_TE } from './src/operator/faceTeeth.js';
 import { personOf } from './src/sim/personLooks.js';
+import { MOUSTACHE_STYLES } from './src/sim/groom.js';
 import { loadMhBrowsLashes, MhOnFigure } from './src/operator/mhBrowsLashes.js';
 import { loadMhEyesTeeth } from './src/operator/mhEyesTeeth.js';
 import { PerfReadout } from './src/ui/perfReadout.js';
@@ -549,6 +554,16 @@ lab.hairZones = {
   },
 };
 if (qs.get('hairZone') || qs.get('beard')) lab.hairZones.set(qs.get('hairZone') ?? '', qs.get('beard'));
+// (WP-MOUSTACHE, FEAT-513: his moustache a groom of its own, a style of hairStyles.json moustache.styles; 'none' none)
+lab.moustache = (style) => {
+  for (const f of lab.figs) {
+    const L = { ...(f.looks ?? {}) };
+    if (MOUSTACHE_STYLES[style]) L.moustache = style;
+    else delete L.moustache;
+    f.setLooks(L);
+  }
+};
+if (qs.get('moustache')) lab.moustache(qs.get('moustache'));
 // (the ICT head's files and its far rung read before the first frame (FEAT-286): with &still=1 the figures stop after three
 // frames, and the far rung stood in for the ICT one that came in after them)
 await Promise.all([loadIctHead().catch(() => {}), loadIctFar().catch(() => {})]);
@@ -1164,8 +1179,10 @@ if (qs.has('teethPreset') || qs.has('braces') || qs.has('crooked') || qs.has('un
 lab.strands = mountStrandPanel({
   fig, scene, camera, canvas: renderer.domElement, bar, agent: qs.get('agent') || null,
   // (FEAT-460: his sight kept with him too; none: his age's. FEAT-462: his body scars saved and read with his face)
-  looks: () => ({ face: fig.looks?.face ?? undefined, sight: sightValue(fig.looks?.sight), bodyScars: fig.looks?.bodyScars ?? undefined }),
+  // (WP-MOUSTACHE: his moustache's style kept with his groom: its guides' edits are its zone's)
+  looks: () => ({ face: fig.looks?.face ?? undefined, sight: sightValue(fig.looks?.sight), bodyScars: fig.looks?.bodyScars ?? undefined, moustache: fig.looks?.moustache ?? undefined }),
   applyLooks: (L) => {
+    if ((L.moustache ?? null) !== (fig.looks?.moustache ?? null)) lab.moustache(L.moustache ?? 'none');
     if (L.face) lab.figs.forEach((f) => { f.looks = { ...(f.looks ?? {}), face: { ...L.face } }; f.applyFace(); });
     const s = sightValue(L.sight);
     lab.figs.forEach((f) => { if (sightValue(f.looks?.sight) !== s) f.setLooks({ ...(f.looks ?? {}), sight: s }); });
@@ -1215,6 +1232,13 @@ for (const [p, zone] of [['beardLong', 'beard'], ['browLong', 'brows']]) {
   if (!(k > 0)) continue;
   let tries = 0;
   const tryLong = () => lab.strands.lengthenZone(zone, k) || (++tries < 40 && setTimeout(tryLong, 500));
+  setTimeout(tryLong, 700);
+}
+// (WP-MOUSTACHE: &moustacheLong=<cm> every moustache guide made that long, tried again till his hair is made)
+if (parseFloat(qs.get('moustacheLong')) > 0) {
+  const to = parseFloat(qs.get('moustacheLong')) / 100;
+  let tries = 0;
+  const tryLong = () => lab.strands.lengthenZone('moustache', 1, to) || (++tries < 40 && setTimeout(tryLong, 500));
   setTimeout(tryLong, 700);
 }
 // (FEAT-375, WP-EMOTE: ✎ Emotions: new emotions by name, the face's control points as an overlay, dragged (Pose: the emotion
@@ -1851,23 +1875,29 @@ function drawRightPane() {
     const beardL = document.createElement('label'); beardL.textContent = 'Beard ';
     const beardI = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 3, step: 1, value: Math.max(0, beardStyles.indexOf(fig.looks?.beard)) });
     const beardVal = document.createElement('span'); beardVal.textContent = ' clean';
+    // (WP-MOUSTACHE, FEAT-513: the moustache a groom of its own, its style chosen beside the beard: alone on a clean face or with
+    // a beard; the old moustache beard shown as the plain one)
     const moustacheL = document.createElement('label'); moustacheL.textContent = 'Moustache ';
-    const moustacheI = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 1, step: 1, value: fig.looks?.beard === 'moustache' ? 1 : 0 });
-    const moustacheVal = document.createElement('span'); moustacheVal.textContent = ' none';
+    const moustacheI = document.createElement('select');
+    moustacheI.dataset.id = 'moustacheStyle';
+    const moNow = fig.looks?.moustache ?? (fig.looks?.beard === 'moustache' ? 'plain' : 'none');
+    for (const k of ['none', ...Object.keys(MOUSTACHE_STYLES)]) moustacheI.add(new Option(k, k, false, k === moNow));
+    const moustacheVal = document.createElement('span');
     const applyBeard = () => {
-      const val = +moustacheI.value ? 'moustache' : beardStyles[+beardI.value];
-      beardVal.textContent = ' ' + (+moustacheI.value ? '—' : beardStyles[+beardI.value]);
-      moustacheVal.textContent = +moustacheI.value ? ' moustache' : ' none';
+      const val = beardStyles[+beardI.value], mo = moustacheI.value;
+      beardVal.textContent = ' ' + val;
       lab.figs.forEach((f) => {
         const L = f.looks ?? {};
         const g = stripBeardGroom(L.groom);
         const patch = { ...L, beard: val };
+        if (mo === 'none') delete patch.moustache;
+        else patch.moustache = mo;
         if (g !== undefined) patch.groom = g;
         f.setLooks(patch);
       });
     };
     beardI.oninput = applyBeard;
-    moustacheI.oninput = applyBeard;
+    moustacheI.onchange = applyBeard;
     beardL.append(beardI, beardVal);
     moustacheL.append(moustacheI, moustacheVal);
     rpBody.append(beardL, moustacheL);

@@ -716,7 +716,8 @@ shells over the ICT head's skin (`hairStrands.js ictBeardArrays`), its line on t
   (2 cm) and a **moustache** (1.3 cm, `zone: moustache`: only the upper lip between the corners, a little lower at
   them, `beard.moustache`; `hairBuild.js beardZone`, the sculpted head's shells too). The editor's Beard choice, the
   face test's, the assistant's `setAgentLooks` and the crowd (`personLooks.json beard`: short 1.5, moustache 1 by
-  weight) offer them.
+  weight) offer them. Since WP-MOUSTACHE the moustache is a groom of its own with its styles (handlebar, walrus, horseshoe,
+  Fu Manchu, chevron, pencil; the old one is plain): [below](#the-moustache-a-groom-of-its-own-wp-moustache).
 - **Cards and strands from the groom**: rooted on the ICT head's own skin where the beard grows (`ictBeardMask`, the
   style's zone), area-weighted by the density, resampled where the groom is brushed thin; each a lock from the strand
   atlas (`beard.width` 4.8 → 2 mm, 3 segments), so the beard gets WP-HAIR2's look as it is: locks and per-strand value,
@@ -1347,6 +1348,86 @@ cross-section of an edit are the scalp's only.
 `src/operator/hairGuideOverlay.js` (`setOnly`, `zones`), `src/rig/strandEditTab.js` (Show, `lengthenZone`),
 `src/files/rules/hairGuideEdit.json` (`face`), `src/files/rules/hairMask.json` (`exclude.eyeballs`), `human.html`. **Tests:**
 test/beardGroom.test.js, test/hairMask.test.js.
+
+### The moustache a groom of its own (WP-MOUSTACHE)
+
+FEAT-513, round 496; the user, 2026-12-31: "is our current implementation of moustache similar to short scalp or beard hair?
+... the mustache can get long too, as scalp and beard with strands", then "moustache: as it's making all the regions uniform
+basically: P0". Until now the moustache was the beard's short painted cards in its zone (1.3 cm, at most `lipOver` 2.5 mm over
+the upper lip), lengthened only as part of the beard's guides. Now every hair region works alike: the scalp, the beard, the
+brows and the moustache each have their guides in 🧵 Strands, their edits, their cards and strands, their far look.
+
+**The styles** (`src/files/rules/hairStyles.json moustache.styles`, `sim/groom.js MOUSTACHE_STYLES`): plain (the old one),
+pencil (a thin short line over the lip), chevron (thick, over the upper lip), walrus (hanging over the mouth), handlebar (its
+waxed ends swept out and curled up), horseshoe (down past the mouth's corners to the jaw) and Fu Manchu (long thin tails from
+the corners, the middle short). Each is its region's base (len, dens, clump, curl, lie), its zone (over the moustache's: its
+half width, its low edge by |x|, a pencil's `band`, a horseshoe's `bars`) and its shape: `over` (hangs over the lips), `droop`
+over `bend` (its way turning to gravity), `out` and `rise` (swept outward, combed level), `curl` (the tip turned up and round
+from `from` of its length), `wax` (stiff), `lenBy` (its length by |x|: a handlebar's ends, a Fu Manchu's tails), `cardsK`.
+- **Picked as looks**: `looks.moustache` (none: as before). The Rig's ✂ Groom and the face test (`groomPanel.js humanBases`:
+  Moustache beside Beard), human.html's 🧔 beard & moustache tab (a select beside the beard slider), the assistant's
+  `setAgentLooks { looks: { moustache } }` (`listLooks` groom.moustacheStyles; `groom.regions.moustache` its fields), the crowd
+  (`personLooks.json moustache`: a man with the moustache beard his style by weight, a stream of its own; plain adds nothing).
+  `normalizeAgent` keeps a known style only.
+- **Alone or with a beard** (`groomBase`): with a clean face (or the old moustache beard) the beard region *is* the moustache
+  (zone `moustache:<style>`, `hairBuild.js beardZone`, `moustacheStyleOf`), so its shells, its paint far off and its cards are
+  the beard's machinery as the old moustache's were. With a beard that grows (stubble, short, full) it is a region of its own
+  (`groom.regions.moustache`, kept by `normalizeGroom`) and the beard's cards and guides leave its zone to it
+  (`beardSystem`'s `cut`). The old `beard: 'moustache'` is the plain style alone, its cards byte for byte as before.
+
+**Its guides** (`hairCards.js faceGuideArrays`, `moustacheSystems`; numbers in `hairGuideEdit.json face.moustache`): its own
+roots on its zone (`perM2` of its grow-weighted area, 10 to 48, `gap`), each laid as its cards (the face's flow outward from
+the philtrum) and then by its style (`moustachePath`), as long as its hair there × `lenBy` (one that does not hang over the
+lips no longer than its room to them, as before). Tagged `face: 'moustache'`; its edits are `z: 'moustache'`
+(`hairGuideEdit.json face.zones`), matched, clumped and mirrored among its own guides, lengthened in the face's range
+(0.3 to 40 ×). Each grows longer its style's way (`grow(k)`: a walrus hangs further, a handlebar's curl rolls further).
+
+**In 🧵 Strands** (`rig/strandEditTab.js`): Show › Moustache; Move, Lengthen, the clump, ⇋ Mirror, thickness, comb (a moved
+tip), reset and undo as for the beard; the readout names a moustache strand. Saved with the groom into the agent (human.html
+keeps the style with it: `looks()` moustache). `lengthenZone(zone, k, to)`: with `to` (m) every guide of the zone made that
+long.
+
+**Over the lips, never through them** (`mouthGuard`, `lipFront`, `moustacheFollow`; numbers in `moustache.guard`): the lips'
+vertices (rest `lipDistance` under 0, in front of `lipsZ`) are binned by x (2.5 mm); each bin keeps its front (the most
+forward z) and its height. A moustache point past `skip` (3 mm) along its hair over a bin's height (or `below` under it) is
+held `pad` (1.2 mm) in front of the front of its bin and both neighbours: in its guide's path, on its cards as built, and
+each time the face moves (`beardFollow` calls `moustacheFollow` with the lips as drawn: the jaw open, chewing, a smile, joy,
+surprise, the speech visemes' funnel and pucker). The teeth and the inside of the mouth are behind the lips, so the hair stays
+out of them. Each card is rooted on its upper-lip triangle (`beardFollow`), so it moves with the upper lip.
+- **Waxed ends keep their curl**: a style with `wax` ≥ 0.5 (the handlebar) has no hang: its cards turn with the upper lip's
+  skin and keep their shape. **Loose tails swing**: a walrus's and a Fu Manchu's hairs past `face.long.skin` hang (`B.hang`),
+  are skinned on down to the neck and chest by height and swing on the beard's locks (WP-HAIRCHAINS `beardLockGroups`).
+
+**Detail by distance** (the user's rule; no Graphics switch): the moustache's cards and strands are merged into the beard's one
+geometry, a prefix a level (`mergeBeards`): close up (levels 3, 4: high, ultra) cards and single strands, near (1, 2) cards
+only, far (level 0) the painted short look: the beard region's shells and the skin's paint (the moustache alone paints its own
+zone). Its code is CPU only (the cards' geometry and its follow): no shader term, so the figure's close, near and far programs
+(`shaderCompile.json`) and their budgets are as they were.
+
+| a full beard and | cards (ultra) | of them the moustache's | steps a card |
+|---|---|---|---|
+| none | 2020 | (its upper lip in the beard's) | 3 |
+| plain | ~2050 | ~106 | 3 |
+| walrus | ~2065 | ~160 | 8 |
+| horseshoe | ~2127 | ~467 | 8 |
+
+Building a moustache's cards takes about 16–32 ms in node (alone), its guides 12–30 ms; its follow as the face moves reads
+the lips' 1.2 k vertices and its own cards (a fraction of a ms).
+
+**For the lead** (bench shots: none change unless a figure has `looks.moustache`; crowds with the moustache beard may now show
+a style): `human.html?quality=high&head=ict&moustache=handlebar&dist=0.5`, `…&moustache=walrus&dist=0.5&expr=joy`,
+`…&moustache=fuManchu&dist=0.7&neck=1.2,0,0` (the tails swing), `…&beard=full&moustache=horseshoe&dist=0.6`,
+`…&moustache=walrus&moustacheLong=6&dist=0.5&say=hello` (a long one while speaking),
+`…&moustache=chevron&strands=1&strandZone=moustache&dist=0.5` (its guides), far: `…&moustache=walrus&dist=8`.
+
+**Files:** `src/operator/hairCards.js` (`moustacheShape`, `moustacheLenBy`, `moustachePath`, `lipVertices`, `lipFront`,
+`mouthGuard`, `moustacheFollow`, `moustacheSystems`, `beardCardArrays`, `beardSystem`, `mergeBeards`), `src/operator/hairBuild.js`
+(`beardZone`, `moustacheStyleOf`), `src/sim/groom.js` (`MOUSTACHE_STYLES`, `moustacheOf`, `groomBase`, `groomKey`),
+`src/operator/hairGroom.js`, `src/rig/strandEditTab.js`, `src/rig/groomPanel.js`, `src/rig/faceTest.js`, `src/ai/agents.js`,
+`src/sim/personLooks.js`, `src/editor/assistantTools.js`, `src/editor/assistantStudio.js`, `human.html`,
+`src/files/rules/hairStyles.json` (`moustache`), `src/files/rules/hairGuideEdit.json` (`face.moustache`),
+`src/files/rules/personLooks.json` (`moustache`). **Tests:** test/moustache.test.js, test/beardGroom.test.js. Limits:
+[known limitations](../known-limitations.md#the-moustache-a-groom-of-its-own-feat-513-wp-moustache).
 
 ### At the barber: shaved hair falls, one undo history (WP-BARBER)
 

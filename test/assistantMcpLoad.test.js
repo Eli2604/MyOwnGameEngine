@@ -217,5 +217,6 @@ test('the groups’ sizes (tools/list JSON, chars/4): every group trimmed (GG, G
   // (+ WP-DUPLICATE, FEAT-451: duplicate in files, an agent, group or object copied as "<name> (copy)": about 176)
   // (+ WP-CABLES3, the cables group: addCurve, editCurve, addCableFromCurve, addCableFromEdges, addHangingCable, attachCable, setCableHook: about 2100, → 58282; a new group raises it)
   // (+ WP-MEASURE, FEAT-514: designBody's measurements and measure: 58, 58694 → 58752)
-  assert.ok(mcpToolTokens(TOOLS) < 58758,`all ${mcpToolTokens(TOOLS)}`);
+  // (+ WP-MOUSTACHE, FEAT-513: setAgentLooks' moustache styles, with WP-MEASURE: 58758 → kept a little over it)
+  assert.ok(mcpToolTokens(TOOLS) < 58770,`all ${mcpToolTokens(TOOLS)}`);
 });
