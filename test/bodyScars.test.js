@@ -176,7 +176,8 @@ test('saved with his looks (the agent: ai/agents.js), the Rig\'s Looks › Skin 
   const H = read('human.html');
   assert.match(H, /lab\.bodyScars = \(list\) =>/);
   assert.match(H, /if \(qs\.get\('bodyScars'\)\) lab\.bodyScars\(qs\.get\('bodyScars'\)\);/);
-  assert.match(H, /looks: \(\) => \(\{ face: fig\.looks\?\.face \?\? undefined, sight: sightValue\(fig\.looks\?\.sight\), bodyScars: fig\.looks\?\.bodyScars \?\? undefined \}\)/);
+  // (WP-MOUSTACHE fb1f9232a: his moustache saved with them too)
+  assert.match(H, /looks: \(\) => \(\{ face: fig\.looks\?\.face \?\? undefined, sight: sightValue\(fig\.looks\?\.sight\), bodyScars: fig\.looks\?\.bodyScars \?\? undefined, moustache: fig\.looks\?\.moustache \?\? undefined \}\)/);
   assert.match(H, /lab\.bodyScars\(L\.bodyScars \?\? null\);/);
   assert.match(H, /\['head', 'Head'\], \['body', 'Body'\]/);
   assert.match(H, /if \(where === 'body'\) drawBodyScars\(\);/);

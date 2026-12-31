@@ -862,7 +862,9 @@ sides and the weight even, breathing, and walks with loose arms; a soldier is un
 nothing held the knife's stance, a sword its guard; `calm: false` or a held weapon wins). The bench's animation
 (`personFromPicture.json` `animate.sequence`) is her rest, a walk across the bench (turned to her way, the camera
 following her: `animate.walk`), her rest again, one clock; the turntable is `animate.turntable.views` views, not a
-frame a degree of a still pose.
+frame a degree of a still pose. The rest's hands (`CALM_HANDS`) are put out past the hips at x ±0.32 m: nearer in, a
+woman's wider hips took the arms behind her, and at ±0.3 the elbows' sleeves pressed 1–2 cm into a man's sash and
+baldric at his waist's sides (WP-SUITEFIX4, `test/kitFix.test.js`, `test/pirateKit.test.js`).
 
 **Fewer, better pictures** (`src/objects/frameChange.js`; `personFromPicture.json` `movie`): each frame is made small
 (`change.w` × `change.h` cells of brightness) and kept only when enough of it changed from the last kept

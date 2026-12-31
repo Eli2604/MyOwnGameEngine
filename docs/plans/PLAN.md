@@ -5145,118 +5145,92 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Change the hair colour to blond, then black and dark brown (the hair panel): black looks as before.
    - Switch to `quality=low`: the hair exactly as before the change.
    - **Answer:** Does fair and grey hair look fuller and more like real hair? Is the back light right, and black hair unchanged?
-950. <a id="check-feat-494-3"></a>**Elbows, knees, shoulders and wrists keep their volume** · [FEAT-494](#feat-494) · WP-SKINNING — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
-   - On a machine with a good GPU, open `/?mode=rig` with a soldier, quality medium or higher, WebGL2.
-   - Play clips that bend the elbows and knees fully (crouch, aim) and one that turns the forearm (a reload). Zoom in close, then step back to mid distance.
-   - The joints keep their volume: no wrist twisted thin like a sweet wrapper, no pinched inner elbow, the elbow point and kneecap showing, no seam or jump between arm and hand at the wrist.
-   - Dress him in sleeves and trousers, sun and anti-aliasing on: the skin stays inside the cloth at elbows and knees; the shadow matches the limb; no smearing on the bending limbs.
-   - Switch the quality to low and back: no pop. On WebGPU (`&gpu=webgpu`) the skinning is the old one: nothing broken.
-   - *Note:* The numbers are in src/files/rules/skinning.json. The rig has no twist bones yet, so the forearm's twist is not spread along the arm.
-   - **Answer:** Do the joints bend like a body now? Any pop, seam, cloth cutting through or smearing?
-951. <a id="check-feat-494-4"></a>**WebGL2 draws a picture, not a black screen** · [FEAT-494](#feat-494) · WP-SKINNING — [http://localhost:5174/human.html?quality=high&dist=0.6](http://localhost:5174/human.html?quality=high&dist=0.6)
-   - On the laptop (2026-12-31) WebGL2 showed only a black screen while WebGPU drew; headless Chrome on the same laptop's Intel GPU drew the head on WebGL2. Open `/human.html?quality=high&dist=0.6` on WebGL2 on the better machine.
-   - If it is black: open the browser's console (F12) and copy any red error or `THREE.WebGLProgram` message; then try `quality=low` (the new skinning, skin map and hair scattering are off there).
-   - If still black on low, check the commit before these merges (`git checkout fb66f8a0f`): black there too means it is not this round's.
-   - **Answer:** Does WebGL2 draw the figure? If not: the console's messages, and whether low or the older commit draws.
-952. <a id="check-feat-494-5"></a>**The close head's silhouette smooth, no cracks** · [FEAT-494](#feat-494) · WP-DISPLACE — [http://localhost:5174/human.html?quality=ultra&dist=0.3](http://localhost:5174/human.html?quality=ultra&dist=0.3)
+950. <a id="check-feat-494-5"></a>**The close head's silhouette smooth, no cracks** · [FEAT-494](#feat-494) · WP-DISPLACE — [http://localhost:5174/human.html?quality=ultra&dist=0.3](http://localhost:5174/human.html?quality=ultra&dist=0.3)
    - On a machine with a good GPU, open `/human.html?quality=ultra&dist=0.3`; turn him to profile, then three-quarter.
    - Look at the ears, the nostril rims, the lip border, the eyelids and the jawline against the background.
    - Switch to `quality=medium` (not subdivided) and back to ultra.
    - **Answer:** On ultra, do those edges read as smooth curves where medium shows straight segments, with no cracks at the neck seam, the mouth or the eyes, and nothing poking through the eyeballs or between the lips?
-953. <a id="check-feat-494-6"></a>**Expressions and talking on the subdivided head** · [FEAT-494](#feat-494) · WP-DISPLACE — [http://localhost:5174/human.html?quality=ultra&dist=0.4](http://localhost:5174/human.html?quality=ultra&dist=0.4)
+951. <a id="check-feat-494-6"></a>**Expressions and talking on the subdivided head** · [FEAT-494](#feat-494) · WP-DISPLACE — [http://localhost:5174/human.html?quality=ultra&dist=0.4](http://localhost:5174/human.html?quality=ultra&dist=0.4)
    - On ultra, close up: play talking (the page's speech or a vocal sound) and the expressions smile, jaw open (surprise), a blink, a brow raise; turn the head.
    - Watch for spikes or vertices lagging between the original ones; the lashes, brows, beard and jewellery stay on the skin.
    - Read the frame time (top right) on ultra against medium.
    - **Answer:** Does the skin stay smooth and everything stay on it? What are the frame times on ultra and medium (they decide whether medium subdivides too)?
-954. <a id="check-feat-494-7"></a>**No pop when the head leaves the close rung** · [FEAT-494](#feat-494) · WP-DISPLACE — [http://localhost:5174/human.html?quality=ultra&dist=1](http://localhost:5174/human.html?quality=ultra&dist=1)
+952. <a id="check-feat-494-7"></a>**No pop when the head leaves the close rung** · [FEAT-494](#feat-494) · WP-DISPLACE — [http://localhost:5174/human.html?quality=ultra&dist=1](http://localhost:5174/human.html?quality=ultra&dist=1)
    - On ultra, move the camera from about 1 m to 10 m and back (the view's distance slider or the mouse wheel), past the close rung's edge.
    - WebGL2, then WebGPU (the corner's switch).
    - **Answer:** Does the head pop visibly when it swaps between the subdivided copy and the near one?
-955. <a id="check-feat-494-8"></a>**Portrait focus on the eyes** · [FEAT-494](#feat-494) · WP-PORTRAIT — [http://localhost:5174/human.html?quality=high&dist=0.5&fstop=2&focal=85](http://localhost:5174/human.html?quality=high&dist=0.5&fstop=2&focal=85)
+953. <a id="check-feat-494-8"></a>**Portrait focus on the eyes** · [FEAT-494](#feat-494) · WP-PORTRAIT — [http://localhost:5174/human.html?quality=high&dist=0.5&fstop=2&focal=85](http://localhost:5174/human.html?quality=high&dist=0.5&fstop=2&focal=85)
    - On a machine with a good GPU, open `/human.html?quality=high&dist=0.5&fstop=2&focal=85`.
    - Look at the face, then orbit slowly while he idles.
    - **Answer:** Are the eyes sharp and the ears and shoulders soft, with no halo at the hair's edge and no shimmer while he moves?
-956. <a id="check-feat-494-9"></a>**The default close-up and medium's half-resolution blur** · [FEAT-494](#feat-494) · WP-PORTRAIT — [http://localhost:5174/human.html?quality=medium](http://localhost:5174/human.html?quality=medium)
+954. <a id="check-feat-494-9"></a>**The default close-up and medium's half-resolution blur** · [FEAT-494](#feat-494) · WP-PORTRAIT — [http://localhost:5174/human.html?quality=medium](http://localhost:5174/human.html?quality=medium)
    - Open `/human.html?quality=medium`.
    - In the Controls tab, switch Lens between auto, on and off; try f/1.4 and f/8.
    - **Answer:** Is the blur clean at the face's outline (no face-coloured fringe on the background), and does off give the old picture?
-957. <a id="check-feat-494-10"></a>**Depth of field on WebGPU** · [FEAT-494](#feat-494) · WP-PORTRAIT — [http://localhost:5174/human.html?quality=high&dist=0.5&fstop=2&focal=85&stagegpu=webgpu](http://localhost:5174/human.html?quality=high&dist=0.5&fstop=2&focal=85&stagegpu=webgpu)
+955. <a id="check-feat-494-10"></a>**Depth of field on WebGPU** · [FEAT-494](#feat-494) · WP-PORTRAIT — [http://localhost:5174/human.html?quality=high&dist=0.5&fstop=2&focal=85&stagegpu=webgpu](http://localhost:5174/human.html?quality=high&dist=0.5&fstop=2&focal=85&stagegpu=webgpu)
    - Open `/human.html?quality=high&dist=0.5&fstop=2&focal=85&stagegpu=webgpu`.
    - Compare with the same link without `&stagegpu=webgpu`.
    - **Answer:** Is the blur similar to WebGL's, with no black frame?
-958. <a id="check-feat-494-11"></a>**The Rig's close-up focus follows the eye** · [FEAT-494](#feat-494) · WP-PORTRAIT — [http://localhost:5174/?mode=rig&quality=high&fstop=2&focal=85](http://localhost:5174/?mode=rig&quality=high&fstop=2&focal=85)
+956. <a id="check-feat-494-11"></a>**The Rig's close-up focus follows the eye** · [FEAT-494](#feat-494) · WP-PORTRAIT — [http://localhost:5174/?mode=rig&quality=high&fstop=2&focal=85](http://localhost:5174/?mode=rig&quality=high&fstop=2&focal=85)
    - Open `/?mode=rig&quality=high&fstop=2&focal=85`, select a human and use the face close-up.
    - Orbit, then change figures.
    - **Answer:** Does the focus land on the nearer eye and follow smoothly, without pumping?
-959. <a id="check-feat-494-16"></a>**The face's close shadows (WebGL2)** · [FEAT-494](#feat-494) · WP-FACELIGHT — [http://localhost:5174/human.html?quality=ultra&stagegpu=webgl](http://localhost:5174/human.html?quality=ultra&stagegpu=webgl)
+957. <a id="check-feat-494-16"></a>**The face's close shadows (WebGL2)** · [FEAT-494](#feat-494) · WP-FACELIGHT — [http://localhost:5174/human.html?quality=ultra&stagegpu=webgl](http://localhost:5174/human.html?quality=ultra&stagegpu=webgl)
    - On a machine with a good GPU, open `/human.html?quality=ultra&stagegpu=webgl`; bring the camera 0.5–1 m from the face.
    - Rotate the key light with its handle.
    - Repeat on `quality=high`.
    - **Answer:** Do the nose, brow, lashes and lips cast crisp shadows that move with the light, with no acne or striping on the lids and cheeks, and does the shadow blend into the coarser one at the shoulders without a seam?
-960. <a id="check-feat-494-17"></a>**The face on WebGPU unchanged** · [FEAT-494](#feat-494) · WP-FACELIGHT — [http://localhost:5174/human.html?quality=ultra&stagegpu=webgpu](http://localhost:5174/human.html?quality=ultra&stagegpu=webgpu)
+958. <a id="check-feat-494-17"></a>**The face on WebGPU unchanged** · [FEAT-494](#feat-494) · WP-FACELIGHT — [http://localhost:5174/human.html?quality=ultra&stagegpu=webgpu](http://localhost:5174/human.html?quality=ultra&stagegpu=webgpu)
    - Open `/human.html?quality=ultra&stagegpu=webgpu`, same framing.
    - **Answer:** Does the face look as before (no close map on WebGPU), with no black screen and no new errors in the console?
-961. <a id="check-feat-494-18"></a>**The studio light set in the Rig (FEAT-358)** · [FEAT-494](#feat-494) · WP-FACELIGHT — [http://localhost:5174/?mode=rig&quality=high](http://localhost:5174/?mode=rig&quality=high)
+959. <a id="check-feat-494-18"></a>**The studio light set in the Rig (FEAT-358)** · [FEAT-494](#feat-494) · WP-FACELIGHT — [http://localhost:5174/?mode=rig&quality=high](http://localhost:5174/?mode=rig&quality=high)
    - Open `/?mode=rig&quality=high`; under Object switch Light from Game sky to Studio and zoom onto the face.
    - Switch back.
    - **Answer:** Is the shadow side neutral grey rather than blue, with a warm key, a soft fill and a visible rim, and does switching back give the game's look with no compile stall?
-962. <a id="check-feat-494-19"></a>**Warm creases and sharp face shadows in the game** · [FEAT-494](#feat-494) · WP-FACELIGHT — [http://localhost:5174/?scenario=pasture&quality=ultra](http://localhost:5174/?scenario=pasture&quality=ultra)
+960. <a id="check-feat-494-19"></a>**Warm creases and sharp face shadows in the game** · [FEAT-494](#feat-494) · WP-FACELIGHT — [http://localhost:5174/?scenario=pasture&quality=ultra](http://localhost:5174/?scenario=pasture&quality=ultra)
    - Open `/?scenario=pasture&quality=ultra`; walk close to a figure in sunlight.
    - **Answer:** Do the eye sockets, under the nose and the chin keep a warm tone rather than going grey, and are the face's shadows sharp up close?
-963. <a id="check-feat-494-20"></a>**The bench's dressed figure: hems, the trousers' break, soles** · [FEAT-494](#feat-494) · WP-GARMENTS2 — [http://localhost:5174/human.html?who=sailor&outfit=soldier&n=1&dist=2&quality=high](http://localhost:5174/human.html?who=sailor&outfit=soldier&n=1&dist=2&quality=high)
+961. <a id="check-feat-494-20"></a>**The bench's dressed figure: hems, the trousers' break, soles** · [FEAT-494](#feat-494) · WP-GARMENTS2 — [http://localhost:5174/human.html?who=sailor&outfit=soldier&n=1&dist=2&quality=high](http://localhost:5174/human.html?who=sailor&outfit=soldier&n=1&dist=2&quality=high)
    - In the repo run `node scripts/personFromPicture.mjs --mock` and open the step07-dress.png it writes.
    - Or open the link on a machine with a good GPU and look at the collar, cuffs, hems and boots.
    - **Answer:** Do the clothes show a raised lip at the collar, cuffs and hems, a break over the boots, and boots standing on a brown-grey sole rather than a black slab?
-964. <a id="check-feat-494-21"></a>**Folds at the bent elbows, the camouflage on the cloth** · [FEAT-494](#feat-494) · WP-GARMENTS2 — [http://localhost:5174/human.html?who=sailor&outfit=soldier&n=1&dist=4&quality=high&pitch=-5&arm=raise](http://localhost:5174/human.html?who=sailor&outfit=soldier&n=1&dist=4&quality=high&pitch=-5&arm=raise)
+962. <a id="check-feat-494-21"></a>**Folds at the bent elbows, the camouflage on the cloth** · [FEAT-494](#feat-494) · WP-GARMENTS2 — [http://localhost:5174/human.html?who=sailor&outfit=soldier&n=1&dist=4&quality=high&pitch=-5&arm=raise](http://localhost:5174/human.html?who=sailor&outfit=soldier&n=1&dist=4&quality=high&pitch=-5&arm=raise)
    - Open the link on WebGL2 and again with `&gpu=webgpu`.
    - Compare with `&arm=down`.
    - **Answer:** Are there folds inside the bent elbows and none on the straight arms, and does the camouflage stay on the cloth through the folds?
-965. <a id="check-feat-494-22"></a>**The painted soldier's soles and hands far off** · [FEAT-494](#feat-494) · WP-GARMENTS2 — [http://localhost:5174/human.html?who=soldier&n=1&dist=4&lod=low&quality=high](http://localhost:5174/human.html?who=soldier&n=1&dist=4&lod=low&quality=high)
+963. <a id="check-feat-494-22"></a>**The painted soldier's soles and hands far off** · [FEAT-494](#feat-494) · WP-GARMENTS2 — [http://localhost:5174/human.html?who=soldier&n=1&dist=4&lod=low&quality=high](http://localhost:5174/human.html?who=soldier&n=1&dist=4&lod=low&quality=high)
    - Open the link; look at the boot soles and the hands.
    - **Answer:** Are the soles coyote-brown with a groove rather than black slabs, and are the finger lines visible on the hands?
-966. <a id="check-feat-494-23"></a>**The folds by tier** · [FEAT-494](#feat-494) · WP-GARMENTS2 — [http://localhost:5174/human.html?who=sailor&outfit=soldier&n=1&dist=4&quality=low&pitch=-5&arm=raise](http://localhost:5174/human.html?who=sailor&outfit=soldier&n=1&dist=4&quality=low&pitch=-5&arm=raise)
+964. <a id="check-feat-494-23"></a>**The folds by tier** · [FEAT-494](#feat-494) · WP-GARMENTS2 — [http://localhost:5174/human.html?who=sailor&outfit=soldier&n=1&dist=4&quality=low&pitch=-5&arm=raise](http://localhost:5174/human.html?who=sailor&outfit=soldier&n=1&dist=4&quality=low&pitch=-5&arm=raise)
    - Open the link on `quality=low`, then `quality=lowest`, then `quality=high`; also step back to 10 m.
    - **Answer:** Are the folds weaker on low, gone on lowest, and is there no shimmer in the distance?
-967. <a id="check-feat-494-24"></a>**Elbows and knees on WebGPU like WebGL** · [FEAT-494](#feat-494) · WP-DQGPU — [http://localhost:5174/?mode=rig&gpu=webgpu](http://localhost:5174/?mode=rig&gpu=webgpu)
-   - On a machine with a good GPU, open `/?mode=rig&gpu=webgpu`, close up on a human.
-   - Bend the elbow and knee fully; compare with `/?mode=rig`.
-   - **Answer:** Does the elbow keep its point and the inner crease close without pinching, the same as on WebGL?
-968. <a id="check-feat-494-25"></a>**The forearm's twist spread up the arm** · [FEAT-494](#feat-494) · WP-DQGPU — [http://localhost:5174/?mode=rig&gpu=webgpu](http://localhost:5174/?mode=rig&gpu=webgpu)
-   - In `/?mode=rig&gpu=webgpu` and `/?mode=rig`, play the reload or turn the hand about the forearm.
-   - **Answer:** Does the twist spread up the forearm instead of wringing the wrist into a candy wrapper, with no seam at the elbow?
-969. <a id="check-feat-494-26"></a>**The stand-in the same shape while compiling** · [FEAT-494](#feat-494) · WP-DQGPU — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
-   - Open `/?mode=rig` on a cold cache (a private window), the figure posed with bent elbows.
-   - **Answer:** Does the plain-coloured stand-in have the same limb shape as the finished figure, with no jump when the real program arrives?
-970. <a id="check-feat-494-27"></a>**Garment and hair shadows on bent limbs** · [FEAT-494](#feat-494) · WP-DQGPU — [http://localhost:5174/?mode=rig&gpu=webgpu](http://localhost:5174/?mode=rig&gpu=webgpu)
-   - In `/?mode=rig&gpu=webgpu`, a clothed figure in sun, the arm bent and twisted.
-   - **Answer:** Do the garments' and hair's shadows follow the limbs without gaps or doubled edges?
-971. <a id="check-feat-494-28"></a>**The four tones keep their look** · [FEAT-494](#feat-494) · WP-SKINTONE — [http://localhost:5174/human.html?n=4&quality=high&dist=1.6](http://localhost:5174/human.html?n=4&quality=high&dist=1.6)
+965. <a id="check-feat-494-28"></a>**The four tones keep their look** · [FEAT-494](#feat-494) · WP-SKINTONE — [http://localhost:5174/human.html?n=4&quality=high&dist=1.6](http://localhost:5174/human.html?n=4&quality=high&dist=1.6)
    - On a machine with a good GPU, open `/human.html?n=4&quality=high&dist=1.6`, then with `&stagegpu=webgpu`.
    - Compare the four figures (light, tan, medium, dark) with a build before WP-SKINTONE (`git checkout bb798a674`).
    - **Answer:** Does each tone look as before, natural rather than grey or orange, and the same on WebGL2 and WebGPU?
-972. <a id="check-feat-494-29"></a>**Blush, anger, fear, strain and back** · [FEAT-494](#feat-494) · WP-SKINTONE — [http://localhost:5174/human.html?n=4&dist=1.2&expr=embarrassed](http://localhost:5174/human.html?n=4&dist=1.2&expr=embarrassed)
+966. <a id="check-feat-494-29"></a>**Blush, anger, fear, strain and back** · [FEAT-494](#feat-494) · WP-SKINTONE — [http://localhost:5174/human.html?n=4&dist=1.2&expr=embarrassed](http://localhost:5174/human.html?n=4&dist=1.2&expr=embarrassed)
    - Open the link, then `expr=anger`, `expr=fear`, `expr=strain`, then calm; watch the cheeks, nose and lips about 10 s each and after going back to calm.
    - **Answer:** Do blush and anger redden, fear go pale, strain flush, and each fade back; is the blush visible enough, on dark skin too?
-973. <a id="check-feat-494-30"></a>**Medium's skin not grey** · [FEAT-494](#feat-494) · WP-SKINTONE — [http://localhost:5174/human.html?n=4&quality=medium&dist=0.6](http://localhost:5174/human.html?n=4&quality=medium&dist=0.6)
+967. <a id="check-feat-494-30"></a>**Medium's skin not grey** · [FEAT-494](#feat-494) · WP-SKINTONE — [http://localhost:5174/human.html?n=4&quality=medium&dist=0.6](http://localhost:5174/human.html?n=4&quality=medium&dist=0.6)
    - Open the link; compare with `quality=high`.
    - **Answer:** Does the skin still look warm and soft rather than grey or plastic?
-974. <a id="check-feat-494-31"></a>**Backlit ears** · [FEAT-494](#feat-494) · WP-SKINTONE — [http://localhost:5174/human.html?quality=high&dist=0.5&yaw=160](http://localhost:5174/human.html?quality=high&dist=0.5&yaw=160)
+968. <a id="check-feat-494-31"></a>**Backlit ears** · [FEAT-494](#feat-494) · WP-SKINTONE — [http://localhost:5174/human.html?quality=high&dist=0.5&yaw=160](http://localhost:5174/human.html?quality=high&dist=0.5&yaw=160)
    - Open the link with the light behind the head, WebGL2 and `&stagegpu=webgpu`; also on a dark-skinned figure.
    - **Answer:** Do the ears glow red-orange, less on dark skin, on both renderers?
-975. <a id="check-feat-500-1"></a>**Forehead lines and crow's feet eased at old age** · [FEAT-500](#feat-500) · WP-AGEING — [http://localhost:5174/human.html?quality=ultra&dist=0.5&age=90](http://localhost:5174/human.html?quality=ultra&dist=0.5&age=90)
+969. <a id="check-feat-500-1"></a>**Forehead lines and crow's feet eased at old age** · [FEAT-500](#feat-500) · WP-AGEING — [http://localhost:5174/human.html?quality=ultra&dist=0.5&age=90](http://localhost:5174/human.html?quality=ultra&dist=0.5&age=90)
    - On a machine with a good GPU, open `/human.html?quality=ultra&dist=0.5&age=90`, then `&age=70`.
    - Compare with a build before WP-AGEING (`git checkout 9458fe10c`).
    - **Answer:** Are the forehead lines and crow's feet softer than before while still reading as old?
-976. <a id="check-feat-500-2"></a>**Fine crêpe all over at old age** · [FEAT-500](#feat-500) · WP-AGEING — [http://localhost:5174/human.html?quality=ultra&dist=0.4&age=90](http://localhost:5174/human.html?quality=ultra&dist=0.4&age=90)
+970. <a id="check-feat-500-2"></a>**Fine crêpe all over at old age** · [FEAT-500](#feat-500) · WP-AGEING — [http://localhost:5174/human.html?quality=ultra&dist=0.4&age=90](http://localhost:5174/human.html?quality=ultra&dist=0.4&age=90)
    - Open the link, then `&age=50`; look at the cheeks, the neck and the backs of the hands.
    - **Answer:** At 90 is there a fine creped texture all over, with almost none at 50?
-977. <a id="check-feat-500-3"></a>**Sagging round the eyes** · [FEAT-500](#feat-500) · WP-AGEING — [http://localhost:5174/human.html?quality=ultra&dist=0.4&age=90](http://localhost:5174/human.html?quality=ultra&dist=0.4&age=90)
+971. <a id="check-feat-500-3"></a>**Sagging round the eyes** · [FEAT-500](#feat-500) · WP-AGEING — [http://localhost:5174/human.html?quality=ultra&dist=0.4&age=90](http://localhost:5174/human.html?quality=ultra&dist=0.4&age=90)
    - Open the link; compare with `&age=50` and `&age=70`; blink and look around.
    - **Answer:** Do the upper lids hood, the outer corners droop and the bags sit over a tear trough, without the lids pulling off the eye or the lashes breaking?
-978. <a id="check-feat-500-4"></a>**Jowls, and expressions on the old face** · [FEAT-500](#feat-500) · WP-AGEING — [http://localhost:5174/human.html?quality=ultra&dist=0.9&age=90&expr=smile](http://localhost:5174/human.html?quality=ultra&dist=0.9&age=90&expr=smile)
+972. <a id="check-feat-500-4"></a>**Jowls, and expressions on the old face** · [FEAT-500](#feat-500) · WP-AGEING — [http://localhost:5174/human.html?quality=ultra&dist=0.9&age=90&expr=smile](http://localhost:5174/human.html?quality=ultra&dist=0.9&age=90&expr=smile)
    - Open the link; then the other expressions and blinks.
    - **Answer:** Are the jowls and the softer jaw line visible, and do the smile and blinks still look right?
-979. <a id="check-feat-513-1"></a>**Long moustaches with strands like the beard: handlebar, walrus, horseshoe, Fu Manchu, chevron, pencil; over the lips, never through them** · [FEAT-513](#feat-513) · WP-MOUSTACHE — [http://localhost:5174/human.html?quality=high&head=ict&moustache=handlebar&dist=0.5](http://localhost:5174/human.html?quality=high&head=ict&moustache=handlebar&dist=0.5)
+973. <a id="check-feat-513-1"></a>**Long moustaches with strands like the beard: handlebar, walrus, horseshoe, Fu Manchu, chevron, pencil; over the lips, never through them** · [FEAT-513](#feat-513) · WP-MOUSTACHE — [http://localhost:5174/human.html?quality=high&head=ict&moustache=handlebar&dist=0.5](http://localhost:5174/human.html?quality=high&head=ict&moustache=handlebar&dist=0.5)
    - Open the link: a clean-shaven man with a handlebar moustache, its ends swept out and curled up (waxed: stiff). Press joy and speak a line (the face tab): it moves with his upper lip, its ends keep their curl, no hair through his lips or into his open mouth.
    - Change moustache=handlebar to walrus (it hangs over his mouth), horseshoe (down past the corners of his mouth towards the jaw), fuManchu (long thin tails from the corners), chevron (thick over the upper lip), pencil (a thin line over the lip) and plain (the old short one). Each also from the 🧔 beard & moustache tab (Moustache beside the Beard slider) and the Rig's ✂ Groom tab (Moustache).
    - Add &beard=full: the beard and the moustache together, the moustache its own (no beard hair through it). Then &expr=surprise and &expr=joy: the mouth open or smiling, the moustache in front of the lips and the teeth.
@@ -5266,7 +5240,7 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Step back: &dist=2 (cards, no single strands), &dist=8 (the painted short look, no cards); no pop, no Graphics switch needed. Try &quality=ultra and the WebGPU switch.
    - *Note:* The user's order of 2026-12-31 ([FEAT-513](#feat-513), P0: every hair region alike), round 496.
    - **Answer:** Does every moustache style look like its name, can you grow, comb and thicken a moustache with strands as the beard and the scalp, does a long one stay over the lips (never through them, the teeth or into the open mouth) while he talks, eats and smiles, do the waxed ends keep their curl and the loose tails swing, and does it fade to the painted look far off? Which style or pose looks wrong?
-980. <a id="check-feat-514-1"></a>**A ruler beside him and his measurements in the Rig, drawn on him** · [FEAT-514](#feat-514) · WP-MEASURE — [http://localhost:5174/?mode=rig&ruler=1&measure=waist](http://localhost:5174/?mode=rig&ruler=1&measure=waist)
+974. <a id="check-feat-514-1"></a>**A ruler beside him and his measurements in the Rig, drawn on him** · [FEAT-514](#feat-514) · WP-MEASURE — [http://localhost:5174/?mode=rig&ruler=1&measure=waist](http://localhost:5174/?mode=rig&ruler=1&measure=waist)
    - Open the link and wait for the man: a ruler stands on the floor at his left, cm marks on the side facing him (labelled 10, 20 … 180), feet and inches on the other side (1′ … 6′, 6″ between); a line across at the top of his head with his height written (about 176 cm · 5′ 9″).
    - The 📏 Measure panel is open on the right: girths (head circumference 58, neck 38, chest 106, waist 84, hips 92.5 …) and lengths (height 175, arm 61, inside leg 83 …) in cm and in; the waist is drawn on him as a yellow loop round his middle, following him as he idles.
    - Click other rows (head circumference, hips, thigh, arm, inside leg, foot length): each drawn on him where it is taken (a loop for a girth, a line for a length); click the row again to take it off.
@@ -5275,23 +5249,49 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Press ✚ Free tape and click his shoulder, then his wrist: a blue line between them and its length (about 60 cm).
    - Top bar View › Show: 📏 Ruler and 📏 Measure… switch them off and on.
    - **Answer:** Is the ruler beside him at his height, do the girths and lengths look as a tailor would take them (the loops at the right places on him), and does sizing by a waist and a head circumference move his body to them?
-981. <a id="check-feat-514-2"></a>**The ruler and the panel in human.html** · [FEAT-514](#feat-514) · WP-MEASURE — [http://localhost:5174/human.html?head=female&ruler=1&measure=headCirc&dist=2.6&pitch=0](http://localhost:5174/human.html?head=female&ruler=1&measure=headCirc&dist=2.6&pitch=0)
+975. <a id="check-feat-514-2"></a>**The ruler and the panel in human.html** · [FEAT-514](#feat-514) · WP-MEASURE — [http://localhost:5174/human.html?head=female&ruler=1&measure=headCirc&dist=2.6&pitch=0](http://localhost:5174/human.html?head=female&ruler=1&measure=headCirc&dist=2.6&pitch=0)
    - Open the link: her whole body in view, the ruler beside her (her height about 165 cm · 5′ 5″ at its top), the Measure panel left of the right pane with her head circumference drawn round her head over the brow.
    - The top bar's 📏 Ruler and 📏 Measure buttons switch them off and on; type 170 beside Height and press ⇢ Size to these: she grows, the ruler's top line follows.
    - Open `/human.html?head=male&ruler=1&size=waist:90,height:185&dist=3`: he is sized to a 90 cm waist and 185 cm on opening.
    - **Answer:** Do the ruler and the panel work in the human lab as in the Rig?
-982. <a id="check-feat-514-3"></a>**Her ankle and neck in human.html as node reads them, the panel saying her** · [FEAT-514](#feat-514) · WP-MEASURE2 — [http://localhost:5174/human.html?head=female&ruler=1&measure=ankle&dist=4](http://localhost:5174/human.html?head=female&ruler=1&measure=ankle&dist=4)
+976. <a id="check-feat-514-3"></a>**Her ankle and neck in human.html as node reads them, the panel saying her** · [FEAT-514](#feat-514) · WP-MEASURE2 — [http://localhost:5174/human.html?head=female&ruler=1&measure=ankle&dist=4](http://localhost:5174/human.html?head=female&ruler=1&measure=ankle&dist=4)
    - Open the link and wait for her (the panel may say Measuring… for a moment): the Measure panel reads Ankle about 19.8 cm and Neck about 33.9 cm (not 3.6 and 28.1), waist about 73, hips about 108, height about 164.
    - The ankle's yellow loop goes round her whole right ankle just above the foot, not a small piece of it; click the Neck row: its loop goes round her whole neck under the jaw.
    - The hint under the rows says "Read from her body at rest (her bare skin under her clothes)…"; hover a row: "Draw the tape round the ankle on her".
    - Open `/human.html?head=male&ruler=1&measure=ankle&dist=4`: his ankle about 21.7 cm, neck about 38.2, the words his / him.
    - **Answer:** Are her ankle and neck plausible (about 20 and 34 cm), each loop round the whole limb, and does the panel say her for a woman?
-983. <a id="check-feat-481-5"></a>**The pasture answers within seconds on a cold shader cache; the soldiers look as before** · [FEAT-481](#feat-481) · WP-OPCOMPILE3 — [http://localhost:5174/?scenario=pasture&quality=high&shaderStats=1](http://localhost:5174/?scenario=pasture&quality=high&shaderStats=1)
+977. <a id="check-feat-481-5"></a>**The pasture answers within seconds on a cold shader cache; the soldiers look as before** · [FEAT-481](#feat-481) · WP-OPCOMPILE3 — [http://localhost:5174/?scenario=pasture&quality=high&shaderStats=1](http://localhost:5174/?scenario=pasture&quality=high&shaderStats=1)
    - Clear the browser's shader cache (or use a fresh profile) and open the link; keep the console open.
    - shaderStats' table (fire.shaderStats()): operator:near well under its 95 s, operator:far well under its 74 s; no operator (close) row unless the camera is within a few metres of a soldier.
    - Any line '[shaderStats] a frame of N ms after the first draw of: ... [draw buffers ...]': note the program, its draw buffers and N (a figure's program with 0,1 or 0,1,2 is ANGLE compiling its pixel shader again at its first draw into the scene's target).
    - Walk close to a soldier and away again: the sun's and the lamps' and flashlights' light and shadows on him, his face, skin, clothes and kit look as before at every distance; no GPU reset.
    - **Answer:** How long do operator:near and operator:far take now, does the page keep answering, and do the soldiers look as before?
+978. <a id="check-feat-494-3"></a>**Elbows, knees, shoulders and wrists keep their volume** · [FEAT-494](#feat-494) · WP-SKINNING — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+   - On a machine with a good GPU, open `/?mode=rig` with a soldier, quality medium or higher, WebGL2.
+   - Play clips that bend the elbows and knees fully (crouch, aim) and one that turns the forearm (a reload). Zoom in close, then step back to mid distance.
+   - The joints keep their volume: no wrist twisted thin like a sweet wrapper, no pinched inner elbow, the elbow point and kneecap showing, no seam or jump between arm and hand at the wrist.
+   - Dress him in sleeves and trousers, sun and anti-aliasing on: the skin stays inside the cloth at elbows and knees; the shadow matches the limb; no smearing on the bending limbs.
+   - Switch the quality to low and back: no pop. On WebGPU (`&gpu=webgpu`) the skinning is the old one: nothing broken.
+   - *Note:* The numbers are in src/files/rules/skinning.json. The rig has no twist bones yet, so the forearm's twist is not spread along the arm.
+   - **Answer:** Do the joints bend like a body now? Any pop, seam, cloth cutting through or smearing?
+979. <a id="check-feat-494-4"></a>**WebGL2 draws a picture, not a black screen** · [FEAT-494](#feat-494) · WP-SKINNING — [http://localhost:5174/human.html?quality=high&dist=0.6](http://localhost:5174/human.html?quality=high&dist=0.6)
+   - On the laptop (2026-12-31) WebGL2 showed only a black screen while WebGPU drew; headless Chrome on the same laptop's Intel GPU drew the head on WebGL2. Open `/human.html?quality=high&dist=0.6` on WebGL2 on the better machine.
+   - If it is black: open the browser's console (F12) and copy any red error or `THREE.WebGLProgram` message; then try `quality=low` (the new skinning, skin map and hair scattering are off there).
+   - If still black on low, check the commit before these merges (`git checkout fb66f8a0f`): black there too means it is not this round's.
+   - **Answer:** Does WebGL2 draw the figure? If not: the console's messages, and whether low or the older commit draws.
+980. <a id="check-feat-494-24"></a>**Elbows and knees on WebGPU like WebGL** · [FEAT-494](#feat-494) · WP-DQGPU — [http://localhost:5174/?mode=rig&gpu=webgpu](http://localhost:5174/?mode=rig&gpu=webgpu)
+   - On a machine with a good GPU, open `/?mode=rig&gpu=webgpu`, close up on a human.
+   - Bend the elbow and knee fully; compare with `/?mode=rig`.
+   - **Answer:** Does the elbow keep its point and the inner crease close without pinching, the same as on WebGL?
+981. <a id="check-feat-494-25"></a>**The forearm's twist spread up the arm** · [FEAT-494](#feat-494) · WP-DQGPU — [http://localhost:5174/?mode=rig&gpu=webgpu](http://localhost:5174/?mode=rig&gpu=webgpu)
+   - In `/?mode=rig&gpu=webgpu` and `/?mode=rig`, play the reload or turn the hand about the forearm.
+   - **Answer:** Does the twist spread up the forearm instead of wringing the wrist into a candy wrapper, with no seam at the elbow?
+982. <a id="check-feat-494-26"></a>**The stand-in the same shape while compiling** · [FEAT-494](#feat-494) · WP-DQGPU — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+   - Open `/?mode=rig` on a cold cache (a private window), the figure posed with bent elbows.
+   - **Answer:** Does the plain-coloured stand-in have the same limb shape as the finished figure, with no jump when the real program arrives?
+983. <a id="check-feat-494-27"></a>**Garment and hair shadows on bent limbs** · [FEAT-494](#feat-494) · WP-DQGPU — [http://localhost:5174/?mode=rig&gpu=webgpu](http://localhost:5174/?mode=rig&gpu=webgpu)
+   - In `/?mode=rig&gpu=webgpu`, a clothed figure in sun, the arm bent and twisted.
+   - **Answer:** Do the garments' and hair's shadows follow the limbs without gaps or doubled edges?
 984. <a id="check-feat-496-1"></a>**Two of the intro's lines recorded with Voicebox, tried as takes beside the browser's voice** · [FEAT-496](#feat-496) — [http://localhost:5174/human.html?agent=Mara&dist=0.6](http://localhost:5174/human.html?agent=Mara&dist=0.6)
    - First, in Voicebox (installed from its Windows MSI; the CPU backend on the laptop): an engine whose weights allow commercial use (Qwen3-TTS, Chatterbox or Kokoro; **not** OmniVoice) and one voice for the captain, a preset or a voice described in words (no real person's voice cloned).
    - Generate the captain's calm line `She is, sir: the Santa Rosalía, out for the islands and the Main beyond. Who asks?` and his urgent line `Cut the lines! Cut them! All hands, make sail, and run before it, for your lives!` (from public/examples/scenes/intro/intro.scene.json); export each as a mono WAV. Note how long each took.
@@ -5814,7 +5814,7 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **498 · WP-MEASURE2 · the browser's girths as node reads them** ([FEAT-514](#feat-514); P1 · S): the lead's shot of human.html: the ankle 3.6 cm and the neck 28.1 cm in the browser where node reads about 20.5 and 33.6. **Started 2026-12-31.** **Done on its branch (2026-12-31):** the cause: the panel measured the meshes the figure shows; human.html's woman stands on the seaman's set (rig.js loadSailorAssets) whose legs with bare feet (bareFeet: the boots shrink-wrapped onto the skin) share the boots' userData.skinDepth, so measureFig.js took the feet in a second time by the boots' depth (an ankle of 4 cm), and without an ICT head the neck was the bare face's (28 cm); dressed by patterns she would have been measured on the anatomical body, another surface again. Now every figure is measured on the measuring body (measureFig.js measureKit: the operator's coarse body, legs, face and hands without the kit, loadOperatorBody low, the set a page's far meshes are, and an ICT head) with his body's numbers through one function (measureOn: the panel, the sizing, the assistant, node); the panel says Measuring… till it is made and sizes once it is; its words her / she for a woman (measurePanel.js words). The woman: neck 33.9, ankle 19.8, waist 73.2, hips 108.0 cm in the browser as in node. test/measure.test.js: a figure on human.html's seaman set and one dressed on the anatomical body, each read as node reads her, the ankle and neck in ANSUR II's ranges (measure.json reference). Docs: the body › Measurements, known limitations (the measuring body's coarse meshes; bareFeet's boots' depths).
 - **499 · WP-SCRIPTRUN2 · the woman in the dress again: her skirt in the stride, the bust, her hair, sandals and halter** ([FEAT-495](#feat-495); P0 · M): the user's verdict on the picture run of 2026-12-31: the legs through the dress walking, the bust's proportions, the hair's colour and waves, the shoes, the halter cord at the neck. **Started 2026-12-31.**
 - **500 · WP-OPCOMPILE3 · the pasture answers within seconds on a cold shader cache** ([FEAT-337](#feat-337); P0 · M): the lead's timing after WP-OPCOMPILE2 on the Radeon 780M, cold cache: operator 198 s, operator:near 95 s, operator:far 74 s, the page silent 30–40 s; the near program ~89k characters inlined against ~70k. **Started 2026-12-31.** **Done on its branch (2026-12-31).** Measured first (test/helpers/figurePrograms.mjs: the four programs under the pasture's own high-tier lights, the sun and its two near cascades, the light rig's 12 point and 8 spot lights, the probes, the fog; each by its parts, inlined and unrolled as FXC does): the light rig's and the shadows' code was ~45 k of the far program's 95 k (three RE_Direct copies, seven PCF lookups, the cascades twice, the probes' corners unrolled), and the close program unrolled its make-up spots, tears, sweat, scars and the hand's hair. Every light's RE_Direct one call in one loop (render/lightLoops.js oneLightLoop: the point, spot and stored directional lights in the same order; the near cascades' black sun's block left out); each shadow lookup once (operator/shader.js figureShadows: three's PCF taps a loop, render/shadowCascades.js cascadeOnce, the close map's taps; rules figure.shadowLoops); the figure's own loops and the probes' corners kept loops (render/shaderPatch.js uniformBounds by uOpZ / uLightLoop0); the scenes' precompile on the near program (operator/rig.js operatorStub near: the close program, 198 s, was compiled on every scene with people); ?shaderStats=1's stall line names each first draw's draw buffers (render/shaderStats.js: ANGLE's D3D11 pixel shader compiled again at its first draw into the velocity target). The same pixels. Pasture's lights, fragment inlined / unrolled: close 161 597 / 244 428 → 134 117 / 136 535, near 137 513 / 171 996 → 109 951 / 112 369, far 94 540 / 121 822 → 66 948 / 69 366, kit 76 124 / 102 578 → 52 489 / 54 907; studio 138 435 → 124 195. Budgets shaderCompile.json pasture (new), near.maxInlined 93 000 → 90 000, far.maxInlined 51 000 → 47 000, figure.maxInlined 141 000 → 126 000; keys operator-v33, operator-near-v3, operator-far-v4; test/opCompile3.test.js. Docs: [renderer core](../engine/rendering/renderer-core.md#the-figures-programs-by-their-parts-wp-opcompile3), [known limitations](../engine/known-limitations.md#age-and-skin-feat-455). Left: the lead's GPU timing; the near program's surface (~89 k under the test's lights).
-- **501 · WP-SUITEFIX4 · the full suite green for the main merge** ([FEAT-482](#feat-482); P0 · S): the 13 files failing alone in the suite pf21 (bodyWeatherFig, sculptFigure, splatObject, fabricSkin, wgpu3e, wgpu3f, webgpuVertexBuffers, figureLooks, kitFix, pirateKit, softSkin, projects, blowpipeFinish). **Started 2026-12-31.**
+- **501 · WP-SUITEFIX4 · the full suite green for the main merge** ([FEAT-482](#feat-482); P0 · S): the 13 files failing alone in the suite pf21 (bodyWeatherFig, sculptFigure, splatObject, fabricSkin, wgpu3e, wgpu3f, webgpuVertexBuffers, figureLooks, kitFix, pirateKit, softSkin, projects, blowpipeFinish). **Started 2026-12-31.** **Done on its branch (2026-12-31):** the causes, each checked alone on integrate-dec24 after WP-OPCOMPILE3: WP-SKINNING (55bb7605c) made every figure program carry three's skinning chunks for operator/dqSkin.js, whose anchor check threw on the hand-made shaders of bodyWeatherFig, sculptFigure, splatObject and softSkin (their shaders given the chunks, as bodyFix's were; the masks, snow extras and jiggle still asserted in them) and added dqSkin to fabricSkin's patch list; WP-SKINTONE (cdc198b12) moved anger's redness from the flush (0.6 → 0.25) to the face's blood (figureLooks checks both); WP-DQGPU (43b0087db) made his WebGPU draws read the bones from the bone texture, no uniform buffer (webgpuVertexBuffers: the bone-buffer fault and its guard built on three's own skinning, the DQ draws checked to read the texture); WP-MOUSTACHE (fb1f9232a) saved the moustache with the looks (bodyScars); projects waited a fixed 5 ms for the Open dialog that reads the examples' index first (now waits for it); blowpipeFinish's walks were random, about one in three failing (seeded: sim/rng.js seedSim). Code: WP-GOWN3's calm hands (b7d2210d9, x 0.3) put the elbows' sleeves 1–2 cm into the pirate's sash and baldric at his waist (kitFix, pirateKit; bisected): CALM_HANDS x 0.32 (rig.js). wgpu3e and wgpu3f already passed on this base. Docs: [a calm rest and a walk](../engine/local-3d-generation.md).
 - **502 · WP-HUMANWORDS · human.html speaks of her as her, and the tear over her shirt** ([FEAT-454](#feat-454); P0 · S): the lead's shot of human.html with a woman: the page still says His face answers and The look his face takes; a dark tear in her shirt over the left breast. **Started 2026-12-31.**
 
 ## How a round runs
