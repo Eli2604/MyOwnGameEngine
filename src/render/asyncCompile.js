@@ -31,6 +31,8 @@ import RULES from '../files/rules/shaderCompile.json' with { type: 'json' };
  *   ac.idle(ms)  nothing queued or compiling, and nothing new for ms (a scene's programs all in)
  *   (a material may give its own stand-in, userData.standIn: drawn as it is, lit, in its place; once that
  *   is in, its own program compiling on does not keep idle false: the figures', operator/shader.js)
+ *   (WP-OPCOMPILE2: userData.standInFirst, a material drawn in its place before that once its own program is in: a figure's
+ *   close material its near one; compiled first, the plain stand-in meanwhile)
  *   ac.idle(ms, true)  the same over what the loading screen waits for only (WP-SHADERCACHE): the programs of what is drawn
  *   on the screen and near (its bounds within shaderCompile.json load.nearM of the camera, not marked late: load.late);
  *   what is off the screen (warm's walk), far, or of a far rung compiles on behind its stand-in after the screen has
@@ -39,6 +41,8 @@ import RULES from '../files/rules/shaderCompile.json' with { type: 'json' };
 const LOAD = RULES.load ?? {};
 const NEAR_M = LOAD.nearM ?? Infinity;
 const LATE = LOAD.late ?? [];
+// (a program still compiling after this long is let through, drawn and waited for; never one whose material has its own stand-in: WP-OPCOMPILE)
+const FORCE_MS = LOAD.forceMs ?? 120000;
 const _c = new THREE.Vector3();
 const _o = new THREE.Vector3();
 
@@ -255,6 +259,18 @@ export function installAsyncCompile(renderer, opts = {}) {
         const need = loadNeeds(object, material, camera);
         if (need) add(needs, material, kind);
         enqueue(scene, target, camera, object, material, kind);
+        // (WP-OPCOMPILE2: a better stand-in first where the material names one (userData.standInFirst: a figure's close
+        // material its near one, operator/shader.js makeOperatorNearMaterial): drawn once its own program is in; till then
+        // compiled too, ahead of the large ones, and the plain stand-in drawn)
+        const first = material.userData?.standInFirst;
+        if (first?.isMaterial && first !== material && object.isMesh) {
+          if (has(seen, first, kind)) {
+            if (need) add(needs, first, kind);
+            return orig.call(this, camera, scene, geometry, first, object, group);
+          }
+          enqueue(scene, target, camera, object, first, kind);
+          if (need) add(needs, first, kind);
+        }
         const s = standFor(material, object);
         if (!s) return;
         if (need) add(needs, s, kind);
@@ -270,7 +286,9 @@ export function installAsyncCompile(renderer, opts = {}) {
   };
 
   function flush() {
-    // the compiles under way: drawn from the frame their program is ready (or after 2 min regardless)
+    // the compiles under way: drawn from the frame their program is ready (or after load.forceMs regardless, unless
+    // the material has its own stand-in: the figures' programs, 132-161 s on D3D from a cold cache, let through at
+    // 2 min, were drawn still compiling and three waited for them on the page's thread, ~80 s frozen; WP-OPCOMPILE)
     const t = now();
     for (let i = inflight.length - 1; i >= 0; i--) {
       const f = inflight[i];
@@ -282,7 +300,7 @@ export function installAsyncCompile(renderer, opts = {}) {
         // 160-240 ms in a frame after a crossing; PLAN3 GF)
         const P = renderer.properties.get(f.material);
         const progs = P?.programs?.size ? [...P.programs.values()] : P?.currentProgram ? [P.currentProgram] : [];
-        ready = !progs.length || progs.every((p) => (p.isReady ? p.isReady() : true)) || t - f.at > 120000;
+        ready = !progs.length || progs.every((p) => (p.isReady ? p.isReady() : true)) || (t - f.at > FORCE_MS && !f.material.userData?.standIn?.isMaterial);
       } catch {
         ready = true;
       }
@@ -312,7 +330,7 @@ export function installAsyncCompile(renderer, opts = {}) {
       // (the small programs first, the stand-ins' and the shadow pass's depth ones, then the rest: the
       // driver takes them in the order given, and a stand-in queued behind a scene's large programs waited
       // for them, its mesh not drawn at all meanwhile; PLAN3 GC)
-      const small = (it) => it[1].name === 'standIn' || !!it[1].userData?.isStandIn || it[2].endsWith('S');
+      const small = (it) => it[1].name === 'standIn' || !!it[1].userData?.isStandIn || !!it[1].userData?.isNear || it[2].endsWith('S');
       // (a few at a time within sliceMs this frame, the rest the next: three makes each program's text and starts it
       // here, ~1-4 ms each: a new area's dozens at once were a 70 ms frame on the Fantasy isle; PLAN3 GF)
       const c0 = clock();

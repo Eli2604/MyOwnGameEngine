@@ -327,7 +327,12 @@ director at the night's cut). The passengers are world agents the AI leaves alon
 walked along spots in the place's or the ship's frame. Orders come at set times, so the film is the same
 each time (headless, `Math.random` is seeded). Its sound (`audio/introSound.js`) is synthesised: each
 beat's ambience (beds crossfaded at the cuts, one-shots), the world's guns, the kraken, the lightning, and
-a voice's babble under each line.
+a voice's babble under each line. What it plays is the film's data (cinema/films.js `filmSound`; a scene saved
+without it takes its kind's file's): `film.sound.ambience` each beat's beds and one-shots (WP-PAGESCENES), and
+`film.sound.events` what an event of the filmed world sounds as (WP-PAGESCENES2): its type → a one-shot's kind, or
+`{ by, sounds, else? }` to pick one by a field of the event (the intro's and the kraken's: `cannon` a gun,
+`lightning` and an explosion named lightning near thunder, `roundShot` a crack, the kraken by its `kind`; the
+office raid's and the spell hall's: `shot`, `explosion` and `breach`, `glass` and `windowGo`).
 
 **Cost** (node, 0.2 s steps, the camera far off so no cloth; ms a step, all in): the docks 30–34 (with the
 British cruiser the place alone is ~44–51: [the docks](../world/fantasy-world.md#the-docks-and-the-shipyard)),

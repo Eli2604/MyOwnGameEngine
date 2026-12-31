@@ -140,5 +140,44 @@ export function installNoLambertIBL(chunks = THREE.ShaderChunk) {
   return true;
 }
 
+/**
+ * (WP-OPCOMPILE2) The sun lights' and the directional lights' lighting model compiled once for a program, not once for each
+ * light: three writes their loops out a light at a time (#pragma unroll_loop_start, their shadow maps indexed by a constant),
+ * and with the caustics' mirrored sun (render/caustics.js caR) each directional light called RE_Direct twice; on D3D (ANGLE)
+ * every call is the whole model inlined again (~5.8 k characters of the figure's program each: operator/shader.js; the
+ * pasture's figure had three). Here each of those calls stores its light (opPut: the next of k slots, in their order) and one
+ * loop after the directional lights' block, bounded by a uniform the compiler cannot count (uLightLoop0, 0), calls RE_Direct
+ * for each stored light in the same order: the same lights, the same sums, the model once. The point and spot lights' own
+ * loops (installLightLoops) come before, as they did. chunk: lights_fragment_begin as installed now; k: at most how many such
+ * calls the program has (its sun lights + twice its directional lights). → the chunk for this one program (as it was where
+ * k < 2 or its blocks are not found).
+ */
+const SUN_BLOCK = '#if ( NUM_SUN_LIGHTS > 0 ) && defined( RE_Direct )';
+const RECT_BLOCK = '#if ( NUM_RECT_AREA_LIGHTS > 0 ) && defined( RE_Direct_RectArea )';
+const DIRECT_CALL = /RE_Direct\(\s*(\w+)\s*,\s*geometryPosition\s*,\s*geometryNormal\s*,\s*geometryViewDir\s*,\s*geometryClearcoatNormal\s*,\s*material\s*,\s*reflectedLight\s*\);/g;
+export function oneDirectCall(chunk, k) {
+  const a = chunk.indexOf(SUN_BLOCK), b = chunk.indexOf(RECT_BLOCK);
+  if (!(k >= 2) || a < 0 || b < a) return chunk;
+  const mid = chunk.slice(a, b);
+  if ((mid.match(DIRECT_CALL) ?? []).length < 1) return chunk;
+  const slots = Array.from({ length: k }, (_, i) => `opL${i}`);
+  const put = slots.map((n, i) => `${i ? 'else ' : ''}if(opN==${i})${n}=L;`).join('');
+  const pick = slots.slice(1).map((n, i) => `${i ? 'else ' : ''}if(opQ==${i + 1})opLq=${n};`).join('');
+  // (the store a macro: its slot by the count so far; the loop's call the model's one copy)
+  const head = `#if defined( RE_Direct )
+IncidentLight ${slots.join(',')};int opN=0;
+#define opPut(L) {${put}opN++;}
+#endif
+`;
+  const loop = `
+#if defined( RE_Direct )
+for(int opQ=0;opQ<${k}+uLightLoop0;opQ++){if(opQ>=opN)break;IncidentLight opLq=opL0;${pick}
+RE_Direct(opLq,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);}
+#undef opPut
+#endif
+`;
+  return chunk.slice(0, a) + head + mid.replace(DIRECT_CALL, 'opPut($1);') + loop + chunk.slice(b);
+}
+
 installLightLoops();
 installNoLambertIBL();

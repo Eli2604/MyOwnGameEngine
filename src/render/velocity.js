@@ -775,10 +775,22 @@ export function installVelocity(renderer) {
   }
   const gl = renderer.getContext();
   const source = gl.shaderSource.bind(gl);
+  // (WP-OPCOMPILE2: each shader's type as it was made, kept here: asking the context (getShaderParameter SHADER_TYPE) was a
+  // round trip to the GPU process for every shader handed over, the page waiting behind whatever the GPU process was doing;
+  // a shader made before the hook, or by another path, is asked as before)
+  const types = new WeakMap();
+  if (typeof gl.createShader === 'function') {
+    const create = gl.createShader.bind(gl);
+    gl.createShader = (type) => {
+      const sh = create(type);
+      if (sh) types.set(sh, type);
+      return sh;
+    };
+  }
   let pending = false;
   gl.shaderSource = (shader, src) => {
     try {
-      const type = gl.getShaderParameter(shader, gl.SHADER_TYPE);
+      const type = types.get(shader) ?? gl.getShaderParameter(shader, gl.SHADER_TYPE);
       if (type === gl.VERTEX_SHADER) {
         const v = velocityVertex(src);
         pending = v.writes;
