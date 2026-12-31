@@ -14,7 +14,7 @@
  *   sceneTransitRoutes(scene)   the routes the editor's pane and the assistant read: the place's and its world's
  *   placedAirportRoutes(objects, taken)   the scene's placed 📦 airports (WP-AIR2): each an air route of its own (two
  *                               points along its runway's way, `placed: true`) with one stop of kind airport, its layout
- *                               the object's (its entry's `airport`, carried in its params: models/imported.js), turned
+ *                               the object's (its entry's `airport`, carried in its params: library/models/imported.json), turned
  *                               and moved with it. The station's id: its params' `airport.station` (stamped when it is
  *                               placed: stampAirportStation), else one made from its name. Flights name it as any.
  *   stampAirportStation(node, objects)    a placed airport's station id made unique in the scene (at placement)

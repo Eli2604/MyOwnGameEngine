@@ -7,7 +7,7 @@ import { stepCarList } from '../src/sim/cars.js';
 import { startEngine, pedals } from '../src/sim/carPhysics.js';
 import { marksOf, marksStats, footfall, trackFeet, beastFoot } from '../src/sim/groundMarks.js';
 import { snowPress, GC } from '../src/sim/contactImage.js';
-import { SPECIES, footOfSpecies } from '../src/models/animal.js';
+import { SPECIES, footOfSpecies } from '../src/files/creatures.js';
 import { dogFoot } from '../src/sim/dogs.js';
 
 // The user, 2026-12-24: "the freezing morning scene: the human doesn't leave a trail in the snow any

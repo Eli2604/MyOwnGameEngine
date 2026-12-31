@@ -11,7 +11,7 @@ import { featherAmbient, rootCover, contactShade, featherJitter, FEATHER_AO, FEA
 import { featherLayout, cardOcclusion, cardKey, jitterCards, packOcclusion, unpackOcclusion, neckOf, neckFeather, defaultTracts, plumageOf, cardColours, FeatherRenderer, featherState, FEATHER_GLSL, FEATHERLESS } from '../src/render/feathers.js';
 import { normalizeTracts } from '../src/sim/featherCoat.js';
 import { buildAnimal } from '../src/render/animals.js';
-import { SPECIES, COATS } from '../src/models/animal.js';
+import { SPECIES, COATS } from '../src/files/creatures.js';
 import { birdNests } from '../src/render/grassFur.js';
 
 const BIRDS = Object.keys(SPECIES).filter((k) => SPECIES[k].kind === 'bird' && !FEATHERLESS.has(k));

@@ -11,7 +11,7 @@ import { objectFileReady, wantObjectFile } from './objectFiles.js';
 import { buildMotorcycleMesh, BIKE_OBJECTS } from '../rig/motorcycleMesh.js';
 import { riderAnim, bikeToWorld } from '../sim/bikeDynamics.js';
 import { riderIK } from './riderIK.js';
-import { SUV_PARTS } from '../models/suv.js';
+import { SUV_PARTS } from '../sim/suvPartList.js';
 import * as THREE from 'three';
 import { buildCarMesh, carDebris, CAR_OBJECT } from '../rig/vehicleMeshes.js';
 import { mat, matUnique, isSharedMaterial } from './materials.js';

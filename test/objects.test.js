@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ModelStore } from '../src/editor/modelStore.js';
 import { getEntry, unregisterEntry, registerEntries } from '../src/models/modelLibrary.js';
 import { buildScene } from '../src/models/voxelizer.js';
-import { importedParams, embedDef } from '../src/models/imported.js';
+import { importedParams, embedDef } from '../src/models/importedObject.js';
 import { primitive, voxelBlock, meshVolume, meshBounds, edgeStats, transformMesh, cloneMesh, PRIMITIVE_KEYS, fromObject3D, triangleCount, creasedMesh, weldExact, toGeometry } from '../src/objects/design.js';
 import { MeshSculpt } from '../src/objects/sculptMesh.js';
 import { booleanMesh, booleanAsync, CSG_WORKER } from '../src/objects/csg.js';

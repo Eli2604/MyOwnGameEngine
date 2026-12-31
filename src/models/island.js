@@ -259,7 +259,7 @@ export function cenoteFeature(p, W, D) {
   return { kind: 'cenote', at: [p.cenoteX * W, p.cenoteZ * D], radius: p.cenoteRadius, rim: p.cenoteRim, depth: p.cenoteDepth, heading: p.cenoteHeading, bend: p.cenoteBend ?? 3, seed: p.seed ?? 1 };
 }
 
-/** The fish a cenote brings (models/seaLife.js's spec, as the area gives it): a school in its pool, one in its passage, one off its exit. */
+/** The fish a cenote brings (library/models/seaLife.json's spec, as the area gives it): a school in its pool, one in its passage, one off its exit. */
 function cenoteFish(C, seed) {
   const area = (c, r, kinds, n, roam) => ({
     box: [c[0] - r, c[2] - r, c[0] + r, c[2] + r], kind: 'coast', seed: 1 + Math.abs(Math.round(seed + c[0] * 7 + c[2] * 13)), hunts: false, hunger: 0, sharks: 0,

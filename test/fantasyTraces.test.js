@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { diskScene } from '../src/files/sceneKeys.js';
 import { trackFeet, beastFoot, marksOf } from '../src/sim/groundMarks.js';
-import { SPECIES, footOfSpecies } from '../src/models/animal.js';
+import { SPECIES, footOfSpecies } from '../src/files/creatures.js';
 import TRACKS from '../src/files/rules/beastTracks.json' with { type: 'json' };
 
 // FEAT-278: an elephant's prints under its four feet (not two rows under its middle), a horse's too;

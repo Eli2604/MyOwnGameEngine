@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The CC0 Poly Haven scans the world draws (models/scannedProp.js, statue.js, candelabra.js) copied into the
+ * The CC0 Poly Haven scans the world draws (library/models/scannedProp.json, statue.js, candelabra.js) copied into the
  * repo (FEAT-177, decisions D2/D5: everything in the repo, CC0 only): each the 1k glTF the game loads
  * (render/assets.js), its .bin and its 1k textures packed as one .glb in the project's 📦 Objects library,
  * public/library/objects/<id>/<file>.glb, as is (no re-encoding). The brass candleholders' scan (three

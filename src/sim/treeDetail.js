@@ -29,7 +29,7 @@ import CLOSE from '../files/rules/treeClose.json' with { type: 'json' };
  *   treeSeed(t)                its own number (its seed, its kind, where it stands)
  *   treeGrowth(t, w)           what is on it (cached on the tree): { roots, brackets, mushrooms, climber,
  *                              pads, lichen, mistletoe, resin, nest, trail, beetles, litter }
- *   deadWoodGrowth(d)          the same for a stump or a fallen log (models/deadWood.js w.deadWood); woodPoint: a place on it
+ *   deadWoodGrowth(d)          the same for a stump or a fallen log (library/models/deadWood.json w.deadWood); woodPoint: a place on it
  *   rungOf(d, T, was)          'far' | 'mid' | 'close' at d m (a little hysteresis: no flicker at an edge)
  *   closeSet(list, eye, T)     the nearest T.trees of them within T.close m: [{ item, d, fade }]
  *   climberSeason(kind, season) a climber's leaves: { share drawn, color }
@@ -684,7 +684,7 @@ export function woodPoint(d, f, a, out = 0) {
 }
 
 /**
- * The same for dead wood (models/deadWood.js, w.deadWood: { kind 'log' | 'stump', p, axis, length,
+ * The same for dead wood (library/models/deadWood.json, w.deadWood: { kind 'log' | 'stump', p, axis, length,
  * radius, decay, seed }): brackets along its damp side, moss cushions on its top, beetles in it.
  */
 export function deadWoodGrowth(d) {

@@ -412,7 +412,7 @@ terminal (a glass front to the apron), a jet bridge at each of its five stands a
 `airport` is its layout in its own frame (`custom` as above: a 2200 × 45 m runway 320 m to the right of the stands, its
 parallel taxiway with three exits and a holding point at each end, the apron's taxilane, five stands, the apron's and
 the terminal's footprints). Placed (Edit world › + Add › From 📦 Objects, or the assistant's `placeObject`), its params
-carry that layout (`models/imported.js importedParams`) and its station's id (`airport.station`, made unique in the
+carry that layout (`public/library/models/imported.json importedParams`) and its station's id (`airport.station`, made unique in the
 scene: `models/transitRoutes.js stampAirportStation`); `worldTransitRoutes` gives each placed airport an air route of
 its own (`placed: true`, two points along its runway's way) with one stop of kind airport, its layout turned and moved
 with the object (`placedAirportRoutes`), so the 🚆 Routing pane, the assistant's `makeLine`, the service and the

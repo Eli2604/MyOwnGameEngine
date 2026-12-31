@@ -4,18 +4,18 @@
  * groom, not in code:
  *
  *   public/library/objects/creatures/<group>/<name>/entry.json
- *     coats.<coat>.colours   { base, stripe, belly, pattern, mane?, tail?, beak?, legs?, eye? } (pattern: models/animal.js
+ *     coats.<coat>.colours   { base, stripe, belly, pattern, mane?, tail?, beak?, legs?, eye? } (pattern: library/models/animal.json
  *                            COATS' numbers: 0 plain, 1 tabby, 2 tiger stripes, 3 rosettes, 4/5 a snake's, 10-13 a
  *                            plumage's, 20-23 a hoofed one's)
  *
- *   ENTRY_COAT_COLOURS          { coat: colours } of every entry below (models/animal.js COATS reads it, at load: the
+ *   ENTRY_COAT_COLOURS          { coat: colours } of every entry below (library/models/animal.json COATS reads it, at load: the
  *                               renderers read COATS as they draw, so the entries are imported, not fetched)
  *   coatColoursOf(entries)      the same from entries in hand (the first entry naming a coat has it; a coat without
  *                               colours none)
  *   COAT_COLOUR_ENTRIES         the ids of the entries read (a test checks every creature entry with colours is one)
  *
  * A coat no entry has the colours of (the goats' breeds and the birds of WP-BIRDS3: src/files/rules/goat.json and
- * birds.json coats; the cock's, the chickens' entry having the hen's coat only) keeps those (models/animal.js).
+ * birds.json coats; the cock's, the chickens' entry having the hen's coat only) keeps those (library/models/animal.json).
  * Only files/ imports public/ (test/srcLayout.test.js).
  */
 import { isCoatColours } from './creatureCoats.js';
@@ -57,5 +57,5 @@ export function coatColoursOf(entries) {
 
 /** The ids of the entries read. */
 export const COAT_COLOUR_ENTRIES = ENTRIES.map((E) => E.id);
-/** Every coat's colours in the entries (models/animal.js COATS). */
+/** Every coat's colours in the entries (library/models/animal.json COATS). */
 export const ENTRY_COAT_COLOURS = coatColoursOf(ENTRIES);

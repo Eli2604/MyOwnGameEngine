@@ -34,7 +34,7 @@
  *                                         objects/rigFit.js); wind: how it sways (objects/wind.js); a part's wind: 'trunk' | 'leaves'
  *   }
  *
- * The entries the world knows are registered here (registerEntries): models/imported.js builds an
+ * The entries the world knows are registered here (registerEntries): library/models/imported.json builds an
  * object from its entry by id, synchronously, as every model builds. This file runs in node too.
  */
 import { MATERIALS, MAT } from '../sim/materials.js';
@@ -284,7 +284,7 @@ export const WIND_KINDS = ['trunk', 'leaves'];
 /* ---------------- the registry: what the world can build ---------------- */
 
 const REG = new Map();
-/** Make entries known to the world (models/imported.js): by id, replacing one of that id. */
+/** Make entries known to the world (library/models/imported.json): by id, replacing one of that id. */
 export function registerEntries(list) {
   for (const e of list ?? []) if (e?.id) REG.set(e.id, e);
   for (const f of listeners) f();

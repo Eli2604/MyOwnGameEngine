@@ -11,7 +11,7 @@ globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0);
 const { objectNames, creatureName, objectKind, OBJECT_KINDS, plainName } = await import('../src/editor/objectNames.js');
 const { gaitsOf, rigGaits, startPreview, creaturesOf } = await import('../src/editor/creatureGaits.js');
 const { rigOf } = await import('../src/rig/rigFiles.js');
-const { SPECIES } = await import('../src/models/animal.js');
+const { SPECIES } = await import('../src/files/creatures.js');
 
 const animal = (species, more = {}) => ({ type: 'animal', params: { species, ...more }, x: 1, z: 1 });
 

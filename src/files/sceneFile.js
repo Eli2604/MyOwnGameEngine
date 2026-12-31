@@ -20,7 +20,7 @@
  *                                          parameters, the terrain's areas and brush layer
  *                                          (models/terrainLayer.js, in its params), the weather,
  *                                          the film cameras and the movie (cinema/), the groups
- *                                          placed (models/agentGroup.js: their definitions with them);
+ *                                          placed (library/models/agentGroup.json: their definitions with them);
  *                                          a sequence's script track (movie.sequences[i].script) and a
  *                                          film of places (scene.film: the intro's, the office raid's):
  *                                          beats, cues at a time or on an event, actions, shots (PLAN3 DO:

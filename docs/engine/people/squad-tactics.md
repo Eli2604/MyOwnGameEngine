@@ -16,7 +16,7 @@ continue, and calls a pursuit when the threat moves away. "Threat has moved, now
 (`threatNews`, `THREAT_NEWS`: moved 5 m, or a quarter of how far off it is, from where it was last said, 8 s on).
 
 **Use:** scenario **Squad on a range** (`squadRange`); the tool *Squad: set the threat* moves the threat.
-**Files:** `src/ai/squad.js`, `src/models/squad.js`, `src/audio/radio.js`.
+**Files:** `src/ai/squad.js`, `public/library/models/squad.json` (`src/ai/squadMen.js`), `src/audio/radio.js`.
 
 ### Sides
 
@@ -101,7 +101,7 @@ go for. A team that has drilled it (veteran and up) lays the ambush:
 
 **Use:** squad params *Mission*, *Ambush: kill zone X / Z / radius*, *Lure*, *Spring when*, *already laid*; scene
 `ambushValley`.
-**Files:** `src/ai/ambush.js`, `src/models/squad.js`.
+**Files:** `src/ai/ambush.js`, `public/library/models/squad.json` (`src/ai/squadMen.js`).
 
 ## Closing in, the cordon, and fire support
 
@@ -135,7 +135,7 @@ off the map; "cornered" is from walls round the enemy or a team on its other sid
 Try it: `?scenario=windowEntry` (dusk, glass breakers) and `?scenario=windowEntryNight` (no breakers: the swing in;
 flares).
 
-- **In through the windows off the roof** (ai/windowEntry.js over ai/ropeTeam.js and ai/rope.js; models/officeShell.js):
+- **In through the windows off the roof** (ai/windowEntry.js over ai/ropeTeam.js and ai/rope.js; library/models/officeShell.json):
   each man with a rope goes to the edge over his window, ties off, throws it down; they go over together and hang braced
   beside the panes; each sets a glass breaker and on "Go!" the panes shatter at once and they go in. Or (the squad's
   *Window entry* "swing", or no breakers) each swings out from the wall and comes back in through the pane feet first.
@@ -154,7 +154,7 @@ flares).
   the drift, the light for the AI's eyes (`w.flareBeams`); one that lands burning sets fire to what it lands on; friends
   come, enemies look.
 
-**Files:** `src/ai/windowEntry.js`, `src/ai/ropeTeam.js`, `src/ai/rope.js`, `src/models/officeShell.js`,
+**Files:** `src/ai/windowEntry.js`, `src/ai/ropeTeam.js`, `src/ai/rope.js`, `public/library/models/officeShell.json`,
 `src/ai/blockedWay.js`, `src/ai/laserMark.js`, `src/render/soldierFx.js`, `src/sim/signalFlares.js`.
 History: [PLAN3 phase CA](../../plans/history/plan3-ca-cz.md#phase-ca--soldiers-in-through-the-windows-a-blocked-way-laser-marks-flares)
 
@@ -251,7 +251,7 @@ south bank its own strip of land down to the sea: `models/fantasyIsland.js`); on
   not skipped; a file on the narrow bridge passes its own waiting men.
 - **The undergrowth**: they push through the rainforest's leaves and twigs (slowed, the rustle and snaps heard:
   `sim/undergrowth.js`) and tread a trail in the grass (`sim/trails.js`); on contact the squad AI has them as anywhere.
-- **The patrol dog** (`models/dog.js` start `range`, handler 1: Alpha's leader): it ranges ahead of the point man
+- **The patrol dog** (`public/library/models/dog.json` start `range`, handler 1: Alpha's leader): it ranges ahead of the point man
   (`RANGE_AHEAD` 5 m in front, quartering ±3 m, never more than 15 m from its handler: `sim/dogs.js`), nose down; when
   the file stops it sits by its handler. What it scents (downwind of you, far) or sees, it goes to and indicates, and its
   squad looks into it. Squads take no notice of a rabbit's thump or a snake's hiss (the host's `noises`).
@@ -295,11 +295,11 @@ the submarine's men have home stations too.
 - **Short-handed** (ai/crewSkills.js `shortHandedK(have, need)` = (need / have)^0.7 in [1, 2.6]; `crewTimeK` = `timeK`
   × it): a crew short of men takes longer.
 - **Group files**: a group's `behaviour.vessel` (`frigate`, `submarine`) makes it a vessel's crew: placed
-  (models/agentGroup.js) it is the vessel carrying it (groups.js `groupVehicles`). In the library: *Ships' crews*,
+  (public/library/models/agentGroup.json) it is the vessel carrying it (groups.js `groupVehicles`). In the library: *Ships' crews*,
   frigate-crew and gun-crew (src/ai/crews/crewGroups.js).
 
 **Files:** `src/ai/stations.js`, `src/ai/orders.js`, `src/ai/machineOps.js`, `src/ai/crewSkills.js`, `src/ai/groups.js`,
-`src/models/agentGroup.js`, `src/ai/crews/crewGroups.js`.
+`src/models/groupExpand.js` (`public/library/models/agentGroup.json`), `src/ai/crews/crewGroups.js`.
 History: [PLAN3 phase GO](../../plans/history/plan3-ga-gq.md#phase-go--crews-as-groups-stations-on-a-moving-object-orders-as-data-members-working-a-machine-crewgroups)
 
 ## Groups of groups and fleets

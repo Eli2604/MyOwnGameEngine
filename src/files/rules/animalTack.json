@@ -1,7 +1,7 @@
 {
-  "_": "Tack on animals (FEAT-461, WP-TACK): a dog's collar, leash and harness, a horse's saddle (its pad, girth, stirrups), bridle and bit, reins and saddlebags, worn by the people's tools: kit.json's tables (animalTack, animalCloth, animalBags, animalLeads) and kitObjects (tack, animalCloth, animalBags: the 📦 library objects kit/tack/*), an agent's kit.gear (ai/agentKit.js normalizeGear: tack, lead), a placed dog's or animal's `kit` and `lead` (models/dog.js, models/animal.js). The numbers here: each creature kind's frame and fit (kinds), the anchors the lead and the reins hang from (anchors), the lines (lines), the post a lead is tied to (post), the detail by rung (lod) and the shapes the bake makes them from (bake: scripts/bakeAnimalTack.mjs). sim/animalTack.js reads them; render/animalTack.js draws them.",
+  "_": "Tack on animals (FEAT-461, WP-TACK): a dog's collar, leash and harness, a horse's saddle (its pad, girth, stirrups), bridle and bit, reins and saddlebags, worn by the people's tools: kit.json's tables (animalTack, animalCloth, animalBags, animalLeads) and kitObjects (tack, animalCloth, animalBags: the 📦 library objects kit/tack/*), an agent's kit.gear (ai/agentKit.js normalizeGear: tack, lead), a placed dog's or animal's `kit` and `lead` (library/models/dog.json, library/models/animal.json). The numbers here: each creature kind's frame and fit (kinds), the anchors the lead and the reins hang from (anchors), the lines (lines), the post a lead is tied to (post), the detail by rung (lod) and the shapes the bake makes them from (bake: scripts/bakeAnimalTack.mjs). sim/animalTack.js reads them; render/animalTack.js draws them.",
   "kinds": {
-    "_": "Who wears tack. dog: the dogs (world.dogs; models/dog.js), each piece of its objects on one of its parts' nodes (frame node: authored in that node's own frame on the shepherd at size 1, render/dogs.js buildDog), fitted to the breed by its scale (its withers) and its fur (fit: about the node's z axis through centre, the object's inner radius R at size 1 grown by the breed's fur × furK and the breed's neck or chest × its own); horse: the horses (world.animals of these species), each piece on its figure's bones (frame bind: authored in the figure's bind pose, public/library/objects/creatures/animals/horse/figure.glb, its root scaled by the animal's size; a piece on several bones '@a~b' blends them by distance).",
+    "_": "Who wears tack. dog: the dogs (world.dogs; library/models/dog.json), each piece of its objects on one of its parts' nodes (frame node: authored in that node's own frame on the shepherd at size 1, render/dogs.js buildDog), fitted to the breed by its scale (its withers) and its fur (fit: about the node's z axis through centre, the object's inner radius R at size 1 grown by the breed's fur × furK and the breed's neck or chest × its own); horse: the horses (world.animals of these species), each piece on its figure's bones (frame bind: authored in the figure's bind pose, public/library/objects/creatures/animals/horse/figure.glb, its root scaled by the animal's size; a piece on several bones '@a~b' blends them by distance).",
     "dog": {
       "frame": "node",
       "bones": ["body", "neck", "head"],
@@ -75,12 +75,12 @@
     "sim": { "within": 40, "drop": 50 }
   },
   "post": {
-    "_": "The post a lead or the reins are tied to (lead 'post': a wooden post placed with the dog or the horse, models/dog.js, models/animal.js): where it stands in front of the creature (its root's frame, m), its height and radius, the ring the line is tied to (m up).",
+    "_": "The post a lead or the reins are tied to (lead 'post': a wooden post placed with the dog or the horse, library/models/dog.json, library/models/animal.json): where it stands in front of the creature (its root's frame, m), its height and radius, the ring the line is tied to (m up).",
     "dog": { "at": [0.5, 0, 1.3], "h": 1.0, "r": 0.05, "ring": 0.62 },
     "horse": { "at": [0.4, 0, 2.6], "h": 1.25, "r": 0.07, "ring": 1.05 }
   },
   "old": {
-    "_": "What a horse of an old scene wears that has no gear of its own (sim/animalTack.js tackGear): saddled (tack true or 'saddle') the saddle, bridle and reins; a knight's barded horse (tack 'barding', models/cavalry.js) the same and its cloth (FEAT-465: the figure's baked barding variant retired for horses).",
+    "_": "What a horse of an old scene wears that has no gear of its own (sim/animalTack.js tackGear): saddled (tack true or 'saddle') the saddle, bridle and reins; a knight's barded horse (tack 'barding', library/models/cavalry.json) the same and its cloth (FEAT-465: the figure's baked barding variant retired for horses).",
     "saddle": { "tack": ["saddle", "bridle", "reins"] },
     "barding": { "tack": ["saddle", "bridle", "reins"], "cloth": "barding" }
   },

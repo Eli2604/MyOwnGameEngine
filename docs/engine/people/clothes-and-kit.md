@@ -983,7 +983,7 @@ or a staff and where, headgear, a mask, accessories, limbs and a crutch.
   brow and lip piercings), `freckles`, `bruises`, `blindEye`; scars on the body (FEAT-462: `bodyScars`, a zone, its
   size and age, sim/bodyScars.js `bodyScarAt`: [scars on the body](body.md#scars-on-the-body-feat-462)); the sculpt mode's
   scars still go into his body's skin layer (`body.layers.skin.scars`, sim/bodyLayers.js).
-- So it goes with the agent into the library, a squad's men (`agentToMan`, models/squad.js `squadMen`), the Groups, the
+- So it goes with the agent into the library, a squad's men (`agentToMan`, public/library/models/squad.json `squadMen`), the Groups, the
   scene files and the world's man.
 
 ### The older looks as garments and kit (WP-OLDLOOKS)
@@ -1122,7 +1122,7 @@ pilot) are agents built the same way (`guard`, `pirate`, `jet-pilot`); their mod
 naming the agent (`agent`). An old file that names a kit still loads: src/files/rules/kitAgents.json maps each kit id
 to its agent, ai/kitAgents.js `exampleAgent(ref)` finds an example agent by id, name or old kit id.
 
-**The showcase** `armoury` (its scene file; models/portrait.js `agent`: a sitter as one of the example agents, an old
+**The showcase** `armoury` (its scene file; public/library/models/portrait.json `agent`: a sitter as one of the example agents, an old
 file's `kit` read as its agent): twelve sitters kitted differently and two squads of kitted agents fighting (crusaders, a halberdier, a standard-bearer against
 Vikings, axe-throwing raiders and a Flemish militiaman). In node over 70 s: shields blocked 4 blows, armour stopped 8, 4
 parries, both raiders threw their axes, 2 men died; the step's median 2.8 ms.

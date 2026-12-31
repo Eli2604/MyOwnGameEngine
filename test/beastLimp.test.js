@@ -11,7 +11,7 @@ import { hurtAnimal } from '../src/sim/fear.js';
 import { VoxelGridCollider } from '../src/physics/index.js';
 import { rigRagdoll } from '../src/physics/ragdoll.js';
 import { buildAnimal } from '../src/render/animals.js';
-import { SPECIES } from '../src/models/animal.js';
+import { SPECIES } from '../src/files/creatures.js';
 
 const DT = 1 / 60;
 const floor = () => new VoxelGridCollider({ h: 0.25, nx: 1, ny: 1, nz: 1, solid: () => false });

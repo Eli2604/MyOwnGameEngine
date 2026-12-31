@@ -18,8 +18,8 @@ import { coatZones, coatField } from '../sim/coatZones.js';
  *  - aGCol: the paint (its colour and weight over the coat's own).
  * The shading (render/furShade.js): the anisotropic highlight, backlight scatter, the weather (wet:
  * clumped, flattened, darker, glossier; snow white on the back), the wind and its motion sprung.
- * Its breed's or species' coat is the base (groomBase: each part's length from models/dog.js
- * BREEDS' fur, models/animal.js SPECIES'), so a groom of nothing draws the coat as before.
+ * Its breed's or species' coat is the base (groomBase: each part's length from library/models/dog.json
+ * BREEDS' fur, library/models/animal.json SPECIES'), so a groom of nothing draws the coat as before.
  * WP-FURBRUSH (the user's 657): its painted zones over it (sim/coatZones.js: the built-in coat shaved or grown back, zones of
  * its own with their length, density and colours), at each vertex's rest point; none painted: as before.
  */

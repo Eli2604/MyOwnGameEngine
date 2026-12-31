@@ -75,7 +75,7 @@ the rest at a tenth. A sheet of metal (steel thinner than its cell: a shed's 1 m
   the world it is sim/wounds.js `bulletHole` (the layer along its way counts a thin voxel's fill: its hole, its exit
   and the dust out of the back); only a heavy round, a blast or a ram cracks brick and brings it down (`voxelToll`,
   the ram's `breakWork`, the load check).
-- **Walls**: models/wall.js thinner than a voxel is one voxel filled to its thickness (density t / h), material
+- **Walls**: library/models/wall.json thinner than a voxel is one voxel filled to its thickness (density t / h), material
   `plaster` among its own: a sheet.
 - **Buildings**: a building file's parts are voxelized at their real thickness, each voxel filled by its share
   (models/meshVoxels.js): at 10 cm a generated house's 6 mm panes, 4 cm door leaves, 2.2 cm floor boards, 3.5 cm tiles
@@ -412,7 +412,7 @@ after that is ~3 s (the crater re-meshed on the main thread).
 
 ## Glass: the light through it, hurt by it, a shard as a mirror
 
-The windows (models/window.js, sim/windows.js) and their shards; the glass gallery showcase
+The windows (library/models/window.json, sim/windows.js) and their shards; the glass gallery showcase
 (`?scenario=glassGallery`: a still, dusty hall on a summer morning, a window of each kind in its south
 wall).
 

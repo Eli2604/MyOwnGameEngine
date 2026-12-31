@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { normalizeAgent, companionSpec, agentToMan, withCompanionDef, squadFromAgents } from '../src/ai/agents.js';
 import { withAgentDefs } from '../src/ai/groups.js';
-import { expandGroup } from '../src/models/agentGroup.js';
+import { expandGroup } from '../src/models/groupExpand.js';
 import { heelSpot, companionCreature } from '../src/sim/companions.js';
 import { heelSpot as rigHeelSpot } from '../src/rig/standIn.js';
 

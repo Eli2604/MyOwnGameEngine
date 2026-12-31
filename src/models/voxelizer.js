@@ -588,7 +588,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
     // the patrol area in world coordinates (its corners, so a rotated object rotates it)
     // (a drawn patrol, ai/patrol.js: its order, stops, sweep and leash as they are, its zone too)
     const area = en.area ? { ...en.area, corners: en.area.corners.map((c) => toWorld(...c)), ...(en.area.zone ? { zone: en.area.zone.map((c) => toWorld(...c)) } : {}) } : null;
-    // a fire team on a drawn patrol (models/squad.js): guards of their own squad until contact (ai/enemies.js), no fires lit
+    // a fire team on a drawn patrol (library/models/squad.json): guards of their own squad until contact (ai/enemies.js), no fires lit
     world.enemies.push({ p, home: p.slice(), objIndex: ownerIndex, health: 100, state: 'patrol', yaw: 0, area, leg: (en.routeStart ?? 0) % 4, ...(en.guard ? { guard: true, lureCooldown: Infinity } : {}), ...(en.key ? { key: en.key } : {}), ...(en.recoil != null ? { recoil: en.recoil } : {}), ...(en.fireMode ? { fireMode: en.fireMode } : {}), ...(en.squad ? { squad: en.squad, unit: en.unit, ...(en.side ? { side: en.side } : {}), loadout: en.loadout, threat: en.threat ? toWorld(...en.threat) : null, skill: en.skill, armour: en.armour, ...(en.retreat ? { retreat: { ...en.retreat, rally: en.retreat.rally ? toWorld(...en.retreat.rally) : null } } : {}), ...(en.ropes != null ? { ropes: en.ropes } : {}), ...(en.teamRope === false ? { teamRope: false } : {}), ...(en.flares ? { flares: en.flares } : {}), ...(en.illumFlares ? { illumFlares: en.illumFlares } : {}), ...(en.breakers ? { breakers: en.breakers } : {}), ...(en.windowEntry ? { windowEntry: en.windowEntry } : {}), ...(en.ambush ? { ambush: { ...en.ambush, zone: toWorld(...en.ambush.zone) } } : {}) } : {}), ...(!en.squad && en.soldier ? { unit: en.unit, skill: en.skill, armour: en.armour, soldier: true, lureCooldown: Infinity } : {}), ...(en.forceScale != null && en.forceScale !== 1 ? { forceScale: en.forceScale } : {}), ...senseFields(en), ...personFields(en), ...(en.clothWalk ? { clothWalk: { ...en.clothWalk, route: en.clothWalk.route.map(([x, z, wait]) => [toWorld(x, 0, z)[0], toWorld(x, 0, z)[2], wait ?? 0]) }, yaw: (en.yaw ?? 0) + rot } : {}), ...(en.drill ? { drill: { ...en.drill, at: toWorld(...en.drill.at), heading: en.drill.heading + rot, ...(en.drill.target ? { target: toWorld(...en.drill.target) } : {}) } } : {}) });
     // his companion at heel (the Rig's Agent › Companion: ai/agents.js companionSpec): a dog or an animal at his side, spawned with him (sim/companions.js)
     if (en.companion) {
@@ -601,14 +601,14 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   if (built.handHolds?.length) placeHolds(world, built.handHolds, toWorld, dirToWorld, ownerIndex);
   // wire on walls' tops (sim/wire.js): segments in the world
   for (const wr of built.wires ?? []) (world.wires ??= []).push({ ...wr, a: toWorld(...wr.a), b: toWorld(...wr.b) });
-  // working dogs (models/dog.js, sim/dogs.js)
+  // working dogs (library/models/dog.json, sim/dogs.js)
   for (const dg of built.dogs ?? []) (world.dogs ??= []).push({ ...dg, p: toWorld(...dg.p), home: toWorld(...dg.p), yaw: (dg.yaw ?? 0) + rot, owner: ownerIndex });
-  // animals: cats, squirrels, rabbits (models/animal.js, sim/animals.js); home: the object's centre
+  // animals: cats, squirrels, rabbits (library/models/animal.json, sim/animals.js); home: the object's centre
   for (const an of built.animals ?? []) (world.animals ??= []).push({ ...an, p: toWorld(...an.p), home: toWorld(...(an.home ?? an.p)), yaw: (an.yaw ?? 0) + rot, owner: ownerIndex });
-  // carts, balls and crates that move over the ground and leave their traces (models/groundProp.js, sim/groundProps.js;
+  // carts, balls and crates that move over the ground and leave their traces (library/models/groundProp.json, sim/groundProps.js;
   // FEAT-258): a cart's horse into the animals with its round
   if (built.groundProps?.length) groundPropsToWorld(world, built.groundProps, toWorld, rot, ownerIndex);
-  // sea life (models/seaLife.js): its area in the world, laid out on the bed when the world is ready (sim/seaLife.js)
+  // sea life (library/models/seaLife.json): its area in the world, laid out on the bed when the world is ready (sim/seaLife.js)
   // (a terrain laid again where a brush changed it: its earlier areas replaced, not doubled; FEAT-207)
   if (clip && ownerIndex >= 0 && world.seaSpawns?.length) world.seaSpawns = world.seaSpawns.filter((s) => s.owner !== ownerIndex);
   for (const sl of built.seaLife ?? []) {
@@ -640,10 +640,10 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   // what catches cloth (sim/lines.js snags: a nail in a post, a branch): its point in the world
   for (const s of built.snags ?? []) (world.snags ??= []).push({ ...s, p: toWorld(...s.p), owner: ownerIndex });
   for (const s of built.inertSystems ?? []) world.inertSystems.push({ ...s, p: toWorld(...s.p), fired: false });
-  // a window (models/window.js): its params and its place (origin at its sill's middle, across it, out of it: sim/windows.js)
+  // a window (library/models/window.json): its params and its place (origin at its sill's middle, across it, out of it: sim/windows.js)
   // a weather zone (library/models/weatherZone.json): its settings and its place (sim/weatherZones.js)
   if (built.weatherZone) (world.weatherZones ??= []).push({ params: built.weatherZone, owner: ownerIndex, c: toWorld(0, 0, 0), across: dirToWorld([1, 0, 0]) });
-  // a flood light, an alarm, a gravity zone (models/floodLight.js, alarm.js, gravityZone.js: sim/alarms.js, sim/gravity.js)
+  // a flood light, an alarm, a gravity zone (library/models/floodLight.json, alarm.json, gravityZone.json: sim/alarms.js, sim/gravity.js)
   // a catapult (library/models/catapult.json): its parts' places in the world, the way it throws (sim/catapult.js)
   if (built.catapult) {
     const C = built.catapult;
@@ -681,7 +681,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
     (world.groundCoverRecs ??= []).push({ ...G, points: G.points.map(([x, z, t, s, a]) => { const q = pt(x, z); return a == null ? [q[0], q[2], t, s] : [q[0], q[2], t, s, a]; }), rings: G.rings.map(([x, z, r, s]) => { const q = pt(x, z); return [q[0], q[2], r, s]; }), region: [Math.min(r0[0], r1[0]), Math.min(r0[2], r1[2]), Math.max(r0[0], r1[0]), Math.max(r0[2], r1[2])] });
   }
   // a naval launcher (models/navalLauncher.js): its rack's place and way (sim/launchers.js)
-  // a firing point on a range (models/gunRest.js): its muzzle and aim points (sim/gunRest.js)
+  // a firing point on a range (library/models/gunRest.json): its muzzle and aim points (sim/gunRest.js)
   if (built.gunRest) (world.gunRests ??= []).push({ ...built.gunRest, p: toWorld(...built.gunRest.p), owner: ownerIndex });
   // a spike strip, a nail board on the road (its model file spikeStrip.json: sim/tyres.js w.tyreHazards); broken glass: lying
   // shards, the engine's own (sim/windows.js w.shards: they cut a tyre and a foot alike)
@@ -710,13 +710,13 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
       if (bed) (world.beds ??= []).push((P.bedSpot = bed));
     }
   }
-  // voyages (models/voyage.js, src/world/transport/sea/voyages.js): a voyage's stops, a camp site's, a tavern's spots
+  // voyages (library/models/voyage.json, campSite.json, tavern.json; src/world/transport/sea/voyages.js): a voyage's stops, a camp site's, a tavern's spots
   for (const v of built.voyages ?? []) (world.voyageSpecs ??= []).push({ ...voyageToWorld(v, toWorld, rot), owner: ownerIndex });
   for (const sp of built.voyageSpots ?? []) (world.voyageSpots ??= []).push({ ...spotToWorld(sp, toWorld, dirToWorld), owner: ownerIndex });
   // seats (a chair's, a couch's: sim/acts.js): where one sits, which way he faces
   for (const st of built.seats ?? []) (world.seats ??= []).push({ p: toWorld(...st.p), facing: dirToWorld(st.facing), owner: ownerIndex, by: null });
   if (built.lamp) (world.lamps ??= []).push({ ...built.lamp, p: toWorld(...built.lamp.p), dir: dirToWorld(built.lamp.dir), owner: ownerIndex, on: false });
-  // scene lights (models/light.js): omni or directional, its colour, strength, reach, when it is on (render/sceneLights.js)
+  // scene lights (library/models/light.json): omni or directional, its colour, strength, reach, when it is on (render/sceneLights.js)
   if (built.light) (world.lights ??= []).push({ ...built.light, ...(obj.keys?.length ? { keys: obj.keys } : {}), p: toWorld(...built.light.p), dir: dirToWorld(built.light.dir), owner: ownerIndex });
   // light pieces of an object or building (models/pieceLightWorld.js): each with its own schedule
   for (const L of built.lights ?? []) (world.lights ??= []).push({ ...L, p: toWorld(...L.p), dir: dirToWorld(L.dir), owner: ownerIndex });
@@ -726,7 +726,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   if (built.cabinet) (world.cabinets ??= []).push({ ...built.cabinet, p: toWorld(...built.cabinet.p), front: dirToWorld(built.cabinet.front), mainA: toWorld(...built.cabinet.mainA), mainB: toWorld(...built.cabinet.mainB), owner: ownerIndex });
   if (built.server) (world.servers ??= []).push({ ...built.server, p: toWorld(...built.server.p), owner: ownerIndex });
   if (built.monitor) (world.monitors ??= []).push({ ...built.monitor, p: toWorld(...built.monitor.p), face: dirToWorld(built.monitor.face), seat: toWorld(...built.monitor.seat), across: dirToWorld([1, 0, 0]), owner: ownerIndex });
-  // a command post (models/commandPost.js): the intel board's post (ai/intel.js w.commandPost), its monitor wall, its guns
+  // a command post (library/models/commandPost.json): the intel board's post (ai/intel.js w.commandPost), its monitor wall, its guns
   if (built.commandPost) {
     const C = built.commandPost;
     const cp = { ...C, p: toWorld(...C.p), wall: { ...C.wall, p: toWorld(...C.wall.p), face: dirToWorld(C.wall.face), across: dirToWorld([1, 0, 0]) }, owner: ownerIndex };
@@ -735,7 +735,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   }
   if (built.mirror) (world.mirrorSpecs ??= []).push({ ...built.mirror, c: toWorld(...built.mirror.c), n: dirToWorld(built.mirror.n), owner: ownerIndex });
   if (built.gravityZone) (world.gravityZones ??= []).push({ params: built.gravityZone, c: toWorld(0, built.gravityZone.shape === 'sphere' ? built.gravityZone.width / 2 : built.gravityZone.height / 2, 0), across: dirToWorld([1, 0, 0]), owner: ownerIndex });
-  // a time zone (library/models/timeZone.json: sim/timeZones.js), its middle as a gravity zone's; a fountain's jet (models/waterJet.js: sim/zoneWater.js)
+  // a time zone (library/models/timeZone.json: sim/timeZones.js), its middle as a gravity zone's; a fountain's jet (library/models/waterJet.json: sim/zoneWater.js)
   if (built.timeZone) (world.timeZones ??= []).push({ params: built.timeZone, c: toWorld(0, built.timeZone.shape === 'sphere' ? built.timeZone.width / 2 : built.timeZone.height / 2, 0), across: dirToWorld([1, 0, 0]), owner: ownerIndex, ...(built.timeZone.delay > 0 ? { fade: 0 } : {}) });
   if (built.waterJet) (world.waterJets ??= []).push({ ...built.waterJet, p: toWorld(...built.waterJet.p), v: dirToWorld(built.waterJet.v), basin: { ...built.waterJet.basin, c: toWorld(...built.waterJet.basin.c) }, owner: ownerIndex, acc: 0 });
   if (built.window) (world.windows ??= []).push({ params: built.window, owner: ownerIndex, origin: toWorld(0, 0, 0), across: dirToWorld([1, 0, 0]), out: dirToWorld([0, 0, 1]) });
@@ -745,7 +745,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   if (built.vacuum?.autoSeal === false) world.autoSeal = false; // (its doors do not close themselves on a pressure drop)
   // (a tree held in bloom: sim/foliage.js; an old tree's hollow: drawn by render/castleCourt.js)
   if (built.tree) world.trees.push({ owner: ownerIndex, species: built.tree.species, kind: built.tree.kind ?? built.tree.species, seed: built.tree.seed ?? 1, segs: built.tree.skeleton.map((s) => ({ ...s, a: toWorld(...s.a), b: toWorld(...s.b) })), ...(built.tree.bloom != null ? { bloom: built.tree.bloom } : {}), ...(built.tree.hollow ? { hollow: { ...built.tree.hollow, p: toWorld(...built.tree.hollow.p), n: dirToWorld(built.tree.hollow.n) } } : {}) });
-  // dead wood and what a scene says grows on a tree (models/deadWood.js, models/treeGrowth.js; sim/treeDetail.js: its growths close up)
+  // dead wood and what a scene says grows on a tree (library/models/deadWood.json, models/treeGrowth.js; sim/treeDetail.js: its growths close up)
   if (built.deadWood) (world.deadWood ??= []).push({ ...built.deadWood, p: toWorld(0, 0, 0), axis: dirToWorld([1, 0, 0]), owner: ownerIndex });
   if (built.treeGrowth) (world.treeGrowth ??= []).push({ ...built.treeGrowth, p: toWorld(0, 0, 0) });
   // a shore's small things (models/beach.js beachShore; render/shore.js): marram tufts, wrack, shells: [x, y, z, size, turn]
@@ -773,9 +773,9 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   }
   // the castle's court (library/models/castleCourt.json): its fountains and drawbridge (sim/castleCourt.js)
   for (const f of built.fountains ?? []) (world.fountains ??= []).push({ ...f, owner: ownerIndex, spouts: f.spouts.map((q) => ({ ...q, p: toWorld(...q.p), v: dirToWorld(q.v) })), pond: { ...f.pond, c: toWorld(...f.pond.c) } });
-  // a great hall's feast (models/greatHall.js, sim/feast.js): its seats, the jester's floor, the servants' ways
+  // a great hall's feast (library/models/greatHall.json, sim/feast.js): its seats, the jester's floor, the servants' ways
   for (const f of built.feasts ?? []) (world.feasts ??= []).push(feastToWorld(f, toWorld, dirToWorld, ownerIndex));
-  // a climbing gym's life (models/climbGym.js, sim/climbGym.js): its spots, its ways, its bar
+  // a climbing gym's life (library/models/climbGym.json, sim/climbGym.js): its spots, its ways, its bar
   for (const g of built.climbGyms ?? []) (world.climbGyms ??= []).push(gymToWorld(g, toWorld, dirToWorld, ownerIndex));
   for (const b of built.drawbridges ?? []) (world.drawbridges ??= []).push({ ...b, owner: ownerIndex, hinge: toWorld(...b.hinge), out: dirToWorld(b.out), across: dirToWorld(b.across), lever: toWorld(...b.lever), chainTop: b.chainTop.map((q) => toWorld(...q)) });
   if (built.volcano) {
