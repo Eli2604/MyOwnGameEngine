@@ -38,6 +38,7 @@ splat bundle) fit best in one of two ways:
 | [Newton](#newton) | Apache-2.0 | No (Python + NVIDIA Warp/CUDA) | GPU physics solvers (rigid, soft, cloth, MPM) | Reference / optional local tool (P3) |
 | [FluidNinja LIVE-2](#fluidninja-live-2) | Paid (Fab); free non-commercial community | No (Unreal) | Real-time fluid VFX (water, smoke, fire, sand) | Reference only |
 | [ComfyUI](#comfyui) | GPL-3.0 | No (Python + GPU) | Node-based generative AI workflows (image, video, audio, 3D) | External tool / optional local service (P3) |
+| [Mote](#mote) | MIT | Yes, but its own WebGPU app (TypeScript, no three.js) | Planet-scale terrain as splats made on the GPU, no mesh; positions exact over a planet | Reference only; a P3 spike for far terrain (FEAT-487) |
 
 ---
 
@@ -1161,3 +1162,26 @@ authoring). Do not bundle it or its models.
 
 **In one line:** ComfyUI is a graph-based AI asset factory that runs next to the editor, not inside
 it.
+
+## Mote (checked 2026-12-31)
+
+- **Repo:** https://github.com/3merillon/mote (demo: https://mote.gs). MIT; its upscaler parts carry their own MIT
+  notices (from pmndrs/upscaler and AMD FSR). About 490 stars, 81 commits; read from its README and package.json,
+  nothing run.
+- **What it is:** a standalone web app, not a library (`"private": true`, a Vite site; TypeScript, WGSL, no
+  three.js, no runtime dependencies). It draws an Earth-sized procedural planet in WebGPU, from orbit down to a
+  pebble, with no mesh, no training and no depth sort: the GPU makes Gaussian splats (position, normal, colour,
+  roughness) from a density field as the camera moves, in 16 × 16 × 16 bricks whose children add detail; the
+  nearest splat per pixel wins by one 64-bit atomic (or two 32-bit words); a filter, temporal smoothing and an
+  upscaler; positions in 1/256 m steps plus a remainder so a 6,371 km planet stays exact.
+- **Its needs:** desktop Chrome or Edge 157+, WebGPU subgroups, `float32-filterable`, 25 KiB of workgroup memory;
+  about 4.18 GB of GPU buffers and textures at 1920 × 1080 with its tree; 6.8 ms a frame (median) on an RTX 3080.
+- **What we already have:** the land to the horizon (FEAT-335, `render/farLand.js`), TAAU on medium and low
+  (FEAT-339), a WebGPU path (FEAT-332), region and island scenes (FEAT-272, FEAT-474); our worlds are voxel
+  simulations with authored terrain, not one density formula.
+- **Recommendation: reference only; port ideas, not files.** Not embeddable (D2: its own renderer and build), and
+  too heavy for the laptop (Radeon 780M, shared memory). Worth a spike for one case: a region scene's land far
+  below an aircraft, drawn as splats made on the GPU from its heights and cover, WebGPU on high and ultra only:
+  [FEAT-487](../plans/PLAN.md#feat-487) (P3). Its upscaler only as a second opinion beside our TAAU.
+
+**In one line:** Mote shows how to draw a planet with no mesh; we take the idea for far terrain, not the app.
