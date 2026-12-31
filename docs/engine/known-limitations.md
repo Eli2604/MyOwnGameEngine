@@ -833,10 +833,24 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   is drawn by hand (Play tells `groupArrived` since WP-GROUPGRAPH3, above; a ridden animal, the pasture's elephant, does
   not take its legs from the graph); the conversion keeps the positions the old way gave (test/groupGraph2.test.js: the same places
   within groupFlow.json `convert.same.tol` m over `convert.same.secs` s).
-- **Only the 👥 Groups' placed groups are converted** (WP-GROUPGRAPH2): the scenes' other teams (the squad, guard post,
-  camp patrol, cavalry, enemy and guarded-office objects: 14 scenes have a squad, 15 an enemy post) are models of their
-  own with their AIs' parameters, not groups with a definition; they run as before and have no graph. Placing them as
-  groups instead (their men, routes and orders as a group's) is a scene's rework, one by one.
+- **The squads, guard posts and guarded offices are not groups yet** (WP-GROUPGRAPH2; the camp patrols and cavalry are since
+  WP-GROUPGRAPH4, below): the scenes' squad, enemy and guarded-office objects (14 scenes have a squad, 15 an enemy post) are
+  models of their own with their AIs' parameters, not groups with a definition; they run as before and have no graph.
+- **A camp patrol or cavalry made a group keeps its old team** (WP-GROUPGRAPH4, ai/groupTeams.js, models/groupExpand.js): its
+  members are built by its old model (library/models/campPatrol.json, cavalry.json) from what the group says of them, so
+  they are the same men and mounts and move the same (test/groupGraph4.test.js: the very records, and the same places over
+  groupTeams.json `same.secs` s headless as the files before the change); what the group says: its men's count (a camp
+  patrol), how many it rides and its route (cavalry: *Ridden animal* and the route), its side (cavalry: friend blue, enemy
+  red), a camp patrol's route changed (walked as a drawn path: the round's in-file walk becomes the drawn path's guard
+  walk) and the drawn path, area and home where it is placed. The rest stays the team's, not the editor's: the camp
+  patrol's call sign (Kilo, Lima: not one of the Groups' Alpha … Echo), expertise, armour and recoil, the cavalry's cloth,
+  king, archers and seed; the members' agents are the team's names for them (their kit, looks and seats the model's, not
+  the agent's); a camp patrol's side is the model's (red); the group's formation, layers, tactics and morale are not read
+  for its members (their AIs are the model's: the camp patrol's fire team, sim/mounts.js's cavalry). A group of its own
+  members (agents with their kits, a ride by ai/groupRide.js) is a group without a team: taking it out of
+  `behaviour.team` in the file makes one, its men then a squad of the group's and its riders the ride's, which do not walk
+  or ride as the old team did. Its graph runs its own behaviour as any converted group's (above); the scenes' camp patrols
+  and cavalry were converted once (convertSceneTeams), an old file with them still loads them as the old objects.
 - **The rescue team's film moves its people itself** (rescueTeam's movie script: put, walk, play): its two groups' graphs
   run their own behaviour (hold) under it, as their layers did; the film's cues are the scene's, not the graph's.
 - **The arena's dock is the editor's, not the group's** (WP-GROUPGRAPH2, editor/groups/arenaDock.js): below or beside the

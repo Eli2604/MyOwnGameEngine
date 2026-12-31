@@ -269,7 +269,7 @@
    "movie": true,
    "summary": "Three fights of the ancient world on one dusty plain at the end of a summer afternoon. West: a Roman cohort in testudo (36 veterans, shields locked in front, at the sides and overhead) advances in…",
    "showcase": "battleFormations",
-   "bytes": 13704
+   "bytes": 24027
   },
   {
    "id": "arena",
@@ -497,7 +497,7 @@
    },
    "summary": "A summer pasture under a wooded ridge. Two knights on barded horses ride along its foot, and the king’s war elephant walks up and down by the cattle with the king and his archers in its howdah; a…",
    "showcase": "pasture",
-   "bytes": 18814
+   "bytes": 33161
   },
   {
    "id": "beeMeadow",
@@ -660,7 +660,7 @@
    "places": 11,
    "summary": "A world of its own: the dragon isle in an open sea, on a bright late-summer morning. You come ashore at the landing stage of the harbour village on its south coast. West along the road lies the old…",
    "showcase": "fantasy",
-   "bytes": 241966
+   "bytes": 250797
   },
   {
    "id": "portCity",
@@ -1775,7 +1775,7 @@
    },
    "places": 13,
    "summary": "The flight deck of a carrier at sea with a jet fighter: walk up to it and press E to fly it (W/S throttle, mouse to pitch and roll, A/D rudder, Space or click for rockets, E to climb out once…",
-   "bytes": 45018
+   "bytes": 67963
   },
   {
    "id": "tankDuel",
@@ -2020,7 +2020,7 @@
     "as": "environment"
    },
    "summary": "A summer evening in a quiet valley, the clock running (a minute of the day every second). Three groups each keep to a place drawn on the ground (FEAT-232): a squad at home in its military camp…",
-   "bytes": 22140
+   "bytes": 32618
   },
   {
    "id": "lodBake",
