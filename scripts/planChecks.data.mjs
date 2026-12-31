@@ -4431,6 +4431,11 @@ export const CHECKS = {
         'Open `/?scenario=fantasy&zone=frigate&cam=8,14.5,24&look=34,9.5,24` (her upper deck from over the quarterdeck: the deck planks, gratings, coamings, the capstan, the pin and fife rails with belaying pins and coils, the booms with the launch on its chocks, the galley chimney, the belfry) and `cam=6,8.6,24&look=30,8.2,24` (the gun deck: beams, hanging knees, pillars, the shot racks with their shot, cartridge boxes, mess tables, the guns at their ports).',
         'Open `/?project=seaBattle` and `/?project=intro`: the two ships of the sea battle (seeds 1 and 2: their tints a little different), the intro\'s (seed 5) as before; in the Fantasy world set fire to her deck at her berth: the planks char and burn away with their voxels as before.'],
       answer: 'Do the frigate\'s hull, decks, fittings and carvings look, char and burn exactly as they did (the hawse holes now dark discs)?', state: 'waiting' },
+    // (the frigate zone's crew, furled sails and the yard's slip hull and men back: WP-FRIGATEFIX, round 482)
+    { wp: 'WP-FRIGATEFIX', title: 'The frigate zone: her crew, her furled sails and the yard\'s hull on the stocks and men are back', link: '/?scenario=fantasy&zone=frigate&quality=high',
+      steps: ['Open the link and wait for the scene (about two minutes at high): sailors on her deck, her sails furled white on the yards, the hull on the stocks at the shipyard (its frames), the yard\'s men on the quay; no error on the page; the clock runs on Play.',
+        'Open it at medium too, and `/?project=seaBattle` (the two frigates under sail, their crews at the guns) and `/?project=intro`: as before.'],
+      answer: 'Are her crew, her furled sails and the yard\'s hull on the stocks and its men drawn again, as before round 480?', state: 'waiting' },
   ],
   // ---- the city's room pieces from their file (WP-CITYFILES1, round 470)
   'FEAT-489': [

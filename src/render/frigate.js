@@ -444,7 +444,10 @@ export function frigatePartsNow() {
 export const frigatePartsReady = () => !!PARTS || PARTS_FAILED;
 /** Never to be in (drawn without them). */
 export const frigatePartsFailed = () => PARTS_FAILED;
-// (asked for when a frigate is drawn, not as this module loads: FrigateDrawing)
+// (in a page asked for as this module loads, her fittings' and her default seed's hull files: in long before the world's
+// frigates are built, so each is built whole, not bare and built again once the scene has said it is ready; WP-FRIGATEFIX.
+// In node read when a frigate is drawn: render/fileModels.js reads them then, at once)
+if (typeof window !== 'undefined') frigateParts().catch(() => {}); // (one not read: drawn without it, warned where it is read)
 
 async function loadParts() {
   const { fileModel, pieceGeometry } = await import('./fileModels.js');
@@ -1525,12 +1528,20 @@ export class FrigateDrawing {
     const h = new FrigateHullDrawing(old.pr, old.world, { parts: buildFrigateHull(this.seed, P) ?? new Parts(this.seed), mats: old.mats });
     if (old.world) h.bound = old.bound;
     h.setLevel(old.level);
+    // (in the bare hull's place among her children, drawn in the same order)
+    const at = this.group.children.indexOf(old.group);
     this.group.remove(old.group);
     this.group.add(h.group);
+    if (at >= 0 && at < this.group.children.length - 1) {
+      this.group.children.pop();
+      this.group.children.splice(at, 0, h.group);
+    }
     for (const m of old.meshes ?? []) m.geometry.dispose();
     this.hull = h;
     this.hullBare = false;
+    // (her launch looked for again in the new hull: none was found in the bare one, frigateDamage.js launchParts, launchModel)
     this._launchParts = undefined;
+    if (this._launchModel === null) this._launchModel = undefined;
   }
 
   /** 0 everything; 1 no ratlines, lanyards or footropes, the hull's fine detail off, no shadow from the lines; 2 the running rigging, blocks, deadeyes and guns off too. */

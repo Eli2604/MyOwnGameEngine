@@ -168,10 +168,15 @@ Drawn in her frame, textures in her frame too (`space: 'object'`: she may move).
   in (barrel about its rig's `elevation` pivot, carriage under the trunnions, anchor from its `ring`,
   capstan about its `capstan` axis, lid about its `hinge`, wheel and rudder about theirs, lanterns, lion
   and launch at their `mount`); render/frigateHull.js `buildFrigateHull(seed, P)` takes the shapes.
-  They are asked for when a frigate is drawn (not as render/frigate.js loads), with her hull's files. Until they
+  In a page they are asked for as render/frigate.js loads, with the default seed's hull files (WP-FRIGATEFIX: in
+  long before the world's frigates are built, so she is built whole; asked for only when she was drawn, WP-PLACEPARTS6,
+  her hull was built bare in every page and built again after the scene had said it was ready, and the frigate zone
+  lost her crew, her furled sails and the yard's slip hull and men); another seed's hull files when she is drawn; in
+  node when she is drawn (read at once). Until they
   load the pieces are drawn empty and fitted on the next frame they are all in (`fitParts`); a hull built bare (no
-  hull files yet: nothing; no lion and launch yet: without them) is rebuilt with them (`rebuildHull`, keeping the materials); the scene waits for them
-  (render/props.js `filesReady`). Normals are the files' (creased at the library's 35°).
+  hull files yet: nothing; no lion and launch yet: without them) is rebuilt with them (`rebuildHull`, keeping the
+  materials, in the bare hull's place among her children, her launch looked for again); the scene waits for them
+  (render/props.js `filesReady`). Normals are the files' (creased at the library's 35°). test/frigateFix.test.js.
 
 **Drawing API** (render/frigate.js `FrigateDrawing`, its group's `userData.drawing`): `setYard(id, { y,
 brace })`, `setSpar('gaff'|'boom', { swing, peak })`, `setLine(id, points)` (segments spread over a new
