@@ -771,16 +771,16 @@ buckle and a drawstring are `fixed`: never undone from the top, so `open` stays 
 slider for them. The pirate's baldric has its buckle in his outfit's file.
 
 **The library garments' own.** An outfit's `wear` entry worn as a library garment (`object`: kit/garments/shirt,
-kit/garments/tunic for the jacket, smock and coat, kit/garments/trousers for the trousers, cargo trousers and breeches)
+kit/garments/tunic for the jacket, smock and coat, kit/garments/trousers for the trousers and cargo trousers)
 with no `fasten` of its own gets its garment's fastening, shut (fastenings.json `library`; people/kit/outfits.js
 `outfitDress`, sim/clothFasten.js `libraryFasten`). This applies only to outfits whose entry has one of
-`library.tags` (modern) or the default's own tags (the breeches' buttons: period). A tucked shirt is skipped
+`library.tags` (modern) or the default's own tags. A tucked shirt is skipped
 (`skipTucked`). Shut, the front's halves are sewn where the whole was, so the closed look is as it was; the buttons,
 teeth and fly are drawn close up. So:
 
 - the soldier's smock and cargo trousers are zipped, and so are the riot police's cargo trousers and the police's
   trousers;
-- the gentleman's, the period and the seaman's breeches are buttoned;
+- the breeches get none: their fly cut moved the gentleman's coat over his waistcoat (test/kitFix2.test.js);
 - the legionary's, phalangite's, samurai's and kung-fu fighter's shirts have none (not modern).
 
 Pockets are not given by default, since they would change the look; the cargo's pinned side panels stay its pockets.
@@ -795,10 +795,8 @@ takes it from `&fasten=<t>:<fasten>:<open>:<pockets>,…` (ui/humanLabUx.js `fas
 - `human.html?outfit=soldier&fasten=cargo:::flap,smock:::patch`: flap pockets on his cargo trousers, patch pockets on
   his smock.
 
-**The encoding.** sim/clothPattern.js `encodeCloth` now leaves out a garment's seams as well as its panels when they
-are its template's as cut for its fastening and pockets. Before, the seams were compared with an empty list and always
-kept. A jacket half unzipped with flap pockets is now `{ t: 'jacket', fasten: 'zip', open: 0.5, pockets: 'flap' }`.
-An old save's seams (`s`) are still read.
+**The encoding.** A buckle is saved as any fastening (`fasten: 'buckle'`, no `open`). A garment's template seams are
+still saved (`s`) even when unchanged (see known limitations).
 
 Tests: test/clothFasten.test.js, test/fastenDefaults.test.js. Limits: [known limitations](../known-limitations.md).
 

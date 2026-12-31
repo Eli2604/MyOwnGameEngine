@@ -679,10 +679,9 @@ export function encodeCloth(c) {
       if (!T.shell) {
         // (the template's pattern as its fastening and pockets cut it: left out where it is that)
         const st = { t: g.t, fasten: g.fasten, open: g.open, pockets: g.pockets, style: g.style };
-        // (WP-FASTEN round 507: its seams compared with the template's own as well; they had been compared with none and always kept)
-        const tg = templateGarment(g.t, st);
-        if (!same(g.panels, tg.panels)) o.p = g.panels.map((p) => ({ ...p, pts: p.pts.map(([u, v, b]) => [Math.round(u * 1000), Math.round(v * 1000), Math.round(b * 1000)]) }));
-        if (!same(g.seams, tg.seams)) o.s = g.seams;
+        const tp = normalizeGarment(st).panels;
+        if (!same(g.panels, tp)) o.p = g.panels.map((p) => ({ ...p, pts: p.pts.map(([u, v, b]) => [Math.round(u * 1000), Math.round(v * 1000), Math.round(b * 1000)]) }));
+        if (!same(g.seams, normalizeGarment(st).seams)) o.s = g.seams;
       }
       return o;
     }),

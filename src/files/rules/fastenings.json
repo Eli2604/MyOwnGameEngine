@@ -70,13 +70,13 @@
     "metal": "#b09a62"
   },
   "library": {
-    "_": "The library's garments' own fastenings (WP-FASTEN round 507): a garment an outfit wears as a library garment (its wear's object) and template, with no fasten of its own and not tucked (skipTucked: a tucked shirt cut for its buttons moved the pirate's trousers under his sash), gets its fasten here, shut (no open): its closed look as it was, the fastening drawn close up. Only for an outfit with one of tags (its entry's), or the default's own tags. Pockets are not given by default (they change its look); the cargo's pinned side panels stay its pockets.",
+    "_": "The library's garments' own fastenings (WP-FASTEN round 507): a garment an outfit wears as a library garment (its wear's object) and template, with no fasten of its own and not tucked (skipTucked: a tucked shirt cut for its buttons moved the pirate's trousers under his sash), gets its fasten here, shut (no open): its closed look as it was, the fastening drawn close up. Only for an outfit with one of tags (its entry's), or the default's own tags. The breeches have none: their fly cut moved the gentleman's coat over his waistcoat (test/kitFix2.test.js). Pockets are not given by default (they change its look); the cargo's pinned side panels stay its pockets.",
     "tags": ["modern"],
     "skipTucked": true,
     "objects": {
       "kit/garments/shirt": { "shirt": { "fasten": "buttons" } },
       "kit/garments/tunic": { "jacket": { "fasten": "zip" }, "smock": { "fasten": "zip" }, "coat": { "fasten": "buttons" } },
-      "kit/garments/trousers": { "trousers": { "fasten": "zip" }, "cargo": { "fasten": "zip" }, "breeches": { "fasten": "buttons", "tags": ["period"] } }
+      "kit/garments/trousers": { "trousers": { "fasten": "zip" }, "cargo": { "fasten": "zip" } }
     }
   },
   "rungs": {

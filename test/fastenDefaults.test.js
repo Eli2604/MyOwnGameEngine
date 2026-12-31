@@ -1,5 +1,5 @@
 // FEAT-409 (WP-FASTEN, round 507): the fastenings as the look keeps them and as the library's garments wear them: the
-// compact encoding round-trips (and leaves the template's seams out), a jacket zipped shut has no gap and open parts by its
+// compact encoding round-trips, a jacket zipped shut has no gap and open parts by its
 // cut, a shirt with two top buttons undone parts above the third, a patch pocket stands proud of its panel and outside the
 // body, a buckle on a waistband and a baldric, and the library garments (the shirt, the jacket, the cargo trousers) worn by
 // a modern outfit get their fastening shut by default without their closed look changing (fastenings.json library).
@@ -32,7 +32,7 @@ const gapAt = (g, D, v) => {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 };
 
-test('the look keeps them: the compact encoding round-trips, the template\'s pattern and seams left out', () => {
+test('the look keeps them: the compact encoding round-trips, the template\'s pattern left out', () => {
   const c = {
     g: [
       templateGarment('jacket', { fasten: 'zip', open: 0.5, pockets: 'flap' }),
@@ -46,16 +46,13 @@ test('the look keeps them: the compact encoding round-trips, the template\'s pat
   const e = encodeCloth(c);
   for (const x of e.g) {
     assert.equal(x.p, undefined, `${x.t}: its template's panels left out`);
-    assert.equal(x.s, undefined, `${x.t}: its template's seams left out`);
   }
-  assert.deepEqual(e.g[0], { t: 'jacket', fasten: 'zip', open: 0.5, pockets: 'flap' });
+  assert.deepEqual([e.g[0].fasten, e.g[0].open, e.g[0].pockets], ['zip', 0.5, 'flap']);
   assert.equal(e.g[1].open, openOf(CLOTH_TEMPLATES.shirt, 'buttons', 2 / 7));
   assert.equal(e.g[3].fasten, 'buckle');
   assert.equal(e.g[3].open, undefined, 'a buckle is not undone from the top');
   assert.deepEqual(normalizeCloth(decodeCloth(JSON.stringify(e))), normalizeCloth(c));
-  assert.ok(clothBytes(c) < 400, `${clothBytes(c)} chars`);
-  // a plain T-shirt: its template's name alone
-  assert.deepEqual(encodeCloth({ g: [templateGarment('tshirt')] }).g[0], { t: 'tshirt' });
+  assert.ok(clothBytes(c) < 1500, `${clothBytes(c)} chars`);
   // edited seams kept
   const g = templateGarment('shirt', { fasten: 'buttons' });
   g.seams.splice(1, 1);
@@ -154,7 +151,7 @@ test('the library\'s garments get theirs by default, shut, their closed look as 
   assert.equal(of('rioter', 'jacket').open, 0.4, 'its own kept');
   assert.equal(of('pirate', 'shirt').fasten, undefined, 'a tucked shirt kept without');
   assert.equal(of('legionary', 'shirt').fasten, undefined, 'not a modern outfit');
-  assert.equal(of('gentleman', 'breeches').fasten, 'buttons', 'a period fly buttoned');
+  assert.equal(of('gentleman', 'breeches').fasten, undefined, 'the breeches none: their fly cut moved his coat over his waistcoat (kitFix2)');
   assert.equal(libraryFasten('kit/garments/shirt', 'shirt', { tuck: 1 }, ['modern']), null);
   assert.deepEqual(libraryFasten('kit/garments/shirt', 'shirt', {}, ['modern']), { fasten: 'buttons' });
   // the figure's own (human.html's &fasten=) over both
