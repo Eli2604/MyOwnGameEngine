@@ -1,5 +1,5 @@
 /**
- * The impact lab's run (models/impactLab.js; PLAN3 FD): its loose things hang where they were put
+ * The impact lab's run (library/models/impactLab.json; PLAN3 FD): its loose things hang where they were put
  * until their time (o.lab.t s into the run), then are let go (or thrown: o.lab.v) as rigid bodies
  * (physics/simPhysics.js knockLoose); what they do when they land is the one collision rule's
  * (sim/contact.js, through physics/simPhysics.js contactOutcome). Every o.lab.every s the run starts

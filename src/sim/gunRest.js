@@ -11,7 +11,7 @@ const KIND_EVENTS = rigOf('gun-rest', 'gunRest').events ?? [];
 const ROUTINES = new WeakMap();
 
 /**
- * The firing points on a range (models/gunRest.js; w.gunRests): each fires a round at its next aim point by its
+ * The firing points on a range (library/models/gunRest.json; w.gunRests): each fires a round at its next aim point by its
  * routine (its rig file's timer: every `every` s after its first-shot delay; a little scatter: `spread` rad), from its
  * muzzle over the bench. What the round does is sim/ballistics.js's. The shot's events (the report, the strike, a
  * ricochet's whine) are the ordinary ones: the sound and the impact effects follow.

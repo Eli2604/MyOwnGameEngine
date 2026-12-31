@@ -1,0 +1,155 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "fence",
+ "label": "Wooden fence",
+ "about": "A wooden fence: posts about every 1.8 m along its length (x) and boards (one layer thinner than a voxel: its density the boards' 2 cm) or three rails between them. Lit near its west end.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5)."
+ },
+ "params": {
+  "length": {
+   "value": 5,
+   "min": 1,
+   "max": 30,
+   "step": 0.1,
+   "label": "Length (m)"
+  },
+  "height": {
+   "value": 1.2,
+   "min": 0.4,
+   "max": 2.5,
+   "step": 0.05,
+   "label": "Height (m)"
+  },
+  "style": {
+   "value": "boards",
+   "options": [
+    "boards",
+    "rails"
+   ],
+   "label": "Style"
+  },
+  "moisture": {
+   "value": 0.12,
+   "min": 0.05,
+   "max": 0.8,
+   "step": 0.01,
+   "label": "Wood moisture (kg/kg)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "L": "$length",
+   "np": "=max(2,round($L/1.8)+1)"
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "repeat": {
+     "as": "k",
+     "count": "$np"
+    },
+    "let": {
+     "x": "=-$L/2+$L*$k/($np-1)"
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=$x-0.05",
+      0,
+      -0.05
+     ],
+     "max": [
+      "=$x+0.05",
+      "=$height+0.1",
+      0.05
+     ],
+     "material": "wood",
+     "moisture": "$moisture",
+     "color": [
+      0.5,
+      0.36,
+      0.24
+     ]
+    }
+   },
+   {
+    "into": "prims",
+    "when": {
+     "param": "style",
+     "is": "boards"
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=-$L/2",
+      0.05,
+      0.05
+     ],
+     "max": [
+      "=$L/2",
+      "$height",
+      "=0.05+max($h,0.02)"
+     ],
+     "material": "wood",
+     "moisture": "$moisture",
+     "color": [
+      0.5,
+      0.36,
+      0.24
+     ],
+     "density": "=min(1,0.02/$h)"
+    }
+   },
+   {
+    "into": "prims",
+    "unless": {
+     "param": "style",
+     "is": "boards"
+    },
+    "repeat": {
+     "as": "y",
+     "over": [
+      0.3,
+      "=$height*0.6",
+      "=$height-0.05"
+     ]
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=-$L/2",
+      "$y",
+      0.05
+     ],
+     "max": [
+      "=$L/2",
+      "=$y+0.1",
+      "=0.05+0.04"
+     ],
+     "material": "wood",
+     "moisture": "$moisture",
+     "color": [
+      0.5,
+      0.36,
+      0.24
+     ]
+    }
+   },
+   {
+    "into": "ignite",
+    "value": {
+     "p": [
+      "=-$L/2+0.2",
+      0.4,
+      0.06
+     ],
+     "radius": 0.25,
+     "power": 4000
+    }
+   }
+  ]
+ }
+}

@@ -95,7 +95,7 @@ apart from any already there (`below2`, …, its hatch and ladders pointing at t
 
 ### Scanned objects that burn and break
 
-models/statue.js, models/candelabra.js, models/scannedProp.js, render/statue.js: photo-scanned models (CC0, Poly
+models/statue.js, library/models/candelabra.json, models/scannedProp.js, render/statue.js: photo-scanned models (CC0, Poly
 Haven) are simulated as voxels of their material filling their shape, hidden, and the scan is drawn over them with
 every triangle tied to its nearest voxel. A part blown off flies, tumbles and lies as that piece of it; the rest stands
 or falls; it blackens with soot and glows where hot, and molten (brass) it is gone. In the underground church: a gothic
@@ -115,8 +115,8 @@ figures.)
 Another island of the carrier's world (the place *Military base (camp island)*, zone `camp`;
 `?scenario=campIsland`, and `campNight` at night), south-west of the lake house (models/campIsland.js): a drone camp
 (models/droneCamp.js: tents, the operations desk, launch pads with drones, radio mast and jammers, as objects of the
-voxel world) inside a ring of bastions on a level pad in the west, powered by a **solar park** (models/solarPark.js)
-and a **wind turbine** (models/windTurbine.js) beside it, their cables on the ground to the camp's power panel. Across
+voxel world) inside a ring of bastions on a level pad in the west, powered by a **solar park** (library/models/solarPark.json)
+and a **wind turbine** (library/models/windTurbine.json) beside it, their cables on the ground to the camp's power panel. Across
 the middle runs a **ridge** (11 m); behind it, in the east, a grassy **landing ground** with a pier (a boat to the
 island). The HQ corridor (sprinklers) is an indoor place in the camp, drawn with the camp round it
 ([the place round an indoor place](places-and-zones.md#the-place-round-an-indoor-place)).

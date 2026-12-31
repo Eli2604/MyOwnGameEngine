@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { insideOutline, paneAt, STAINED } from '../models/window.js';
+import { insideOutline, paneAt, STAINED } from '../sim/windowShape.js';
 import { zoneWeight } from '../sim/weatherZones.js';
 import { dustAt } from '../sim/senses.js';
 import { smokeIn } from './lightBeams.js';
 import { cullDynamic } from './culling.js';
 
 /**
- * The sunlight through the windows' glass (PLAN3 phase DM; models/window.js, sim/windows.js), each
+ * The sunlight through the windows' glass (PLAN3 phase DM; library/models/window.json, sim/windows.js), each
  * glass drawing its light differently where it falls:
  *  - float, tempered: a sharp clear patch (a faint tint of the glass);
  *  - frosted: dimmed, its edges gone soft, a diffused glow spilling round where the patch would be;

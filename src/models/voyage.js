@@ -1,4 +1,8 @@
-import woodPile from './woodPile.js';
+import { fileModel } from './fileModel.js';
+// (the wood pile's model file, public/library/models/woodPile.json: WP-MODELFILES5; made when first asked for, after the model
+// files are read)
+let WOOD_PILE = null;
+const woodPile = { build: (p, ctx) => (WOOD_PILE ??= fileModel('woodPile')).build(p, ctx) };
 import { placed } from '../files/furniturePieces.js';
 import { parseStops } from '../world/transport/sea/route.js';
 import { hexToRgb } from './util.js';
