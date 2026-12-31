@@ -173,7 +173,8 @@ So the editor now sends the subject on white (`objects/generate.js onWhite`) wit
 
 TRELLIS.2: MIT (code and weights). trellis.cpp: MIT. Its image encoder **DINOv3**: Meta's DINOv3 licence (not
 MIT; to be read before a generated model ships in a product). BiRefNet_lite: MIT. The generated model's source
-(the photo) is the user's.
+(the photo) is the user's. MediaPipe's Image Segmenter and its selfie multiclass model (the picture's classes,
+WP-GOWN3): Apache-2.0 (`@mediapipe/tasks-vision` 1.3.0; `selfie_multiclass_256x256`, its model card's licence).
 
 ## A video to a clip: MediaPipe Pose Landmarker
 
@@ -803,6 +804,63 @@ skirt and the corset; heels and sandals; the hair style; the test picture read b
 quarters and before a room; her agent on heels; the legs under a skirt on a gown's shell, to the floor and to the knee;
 the edits; the script's mock run with the background picture, then `--from dress` with a gown set by hand).
 
+### Her hair and her gown by what each pixel is; a calm rest and a walk; fewer, better pictures (FEAT-478, WP-GOWN3)
+
+The user's verdict on the run of their generated gown picture (a generated woman, never in git: long wavy blond hair, a
+black strapless gown to the floor, side on, on stone stairs before hedges): the hair was read as short and grey-green,
+the gown as an olive shirt over a black skirt, her legs went through the cloth, she stood in a soldier's stance, and the
+pictures were many of the same moment. Each is fixed:
+
+**The picture's classes** (`src/objects/photoSegment.js`; `pictureSubject.json` `segment`): MediaPipe's **Image
+Segmenter** with its selfie multiclass model (`selfie_multiclass_256x256`, its classes background, hair, body skin, face
+skin, clothes, others; from the same Tasks Vision runtime and CDN as the Pose Landmarker, the model from Google's
+`mediapipe-models` bucket; **Apache-2.0**, both) gives each pixel what it is. It runs in the page (`personShots.segment`)
+on the whole picture, then on tiles over her head and upper body (the model's selfie scale there; on a gown alone a tile
+sees holes, so below her waist the whole picture's classes are kept). Step 1 keeps them (`segment-classes.png`, one class
+a pixel; `segment.png`, each class drawn in its colour; `state.json`) and cuts her out by them (`segmentCut`: every class
+but the background, its largest piece), the flood's cut only when the model finds no one. Every later reading takes the
+classes with the pixels, so **the background is never sampled**:
+
+- **Hair** (`segHair`): the hair pixels joined to the head; its colour the median of those between two brightness
+  percentiles (`hair.lum`: the shine and the shadow left out), its root and tip; its reach by its lowest row against her
+  ears, shoulders, chest, waist and hips; long past the shoulders, wavy by its edge's waves; and her **groom**
+  (`looks.groom` `scalp`: its length from her crown to its lowest row, its curl from the waves by `hair.curl`'s knots), so
+  the hair grown on her (`sim/groom.js`) is as long and as curly as the picture's. On the user's picture: long wavy, to
+  the chest, a warm blond, its groom 0.55 m with a curl of 0.31 (before: short, #4d523d).
+- **The gown** (`segGarment`): the clothes' share and median colour in bands from the chest to the hips, the hips to the
+  knees, the knees to the ankles; one garment when both upper bands are mostly clothes of the same colour (`gown.oneShare`,
+  the dress's `sameTol`); skin and clothes by their class (`skinAt`, `garmentAt`) for the top, the straps and a slit. A
+  narrow waist reads as a corset only from the front (a side view's waist is her depth). On the user's picture: one black
+  (#1f1920) strapless flared gown to the floor, no slit (before: a shirt #746a4c over a skirt).
+
+**Her legs inside the cloth.** The bench's camera (about 4.7 m) put her cloth on the far, baked rung (skinned with her,
+no collision), so a stride went through the skirt. The bench's animation now holds her cloth at the near rung
+(`animate.cloth.tier`, its distance held at 0): simulated against her limbs' capsules (thighs and shins included), settled
+over `animate.preroll` seconds of rest first. A slit opens only where the picture has one.
+
+**A calm rest and a walk** (`src/operator/rig.js` `calmIdle`, `calmWalk`, `CALM_AS`, `calmNow`): a person from a picture
+(the blank person's bare hands, `calmKit`), and any civilian (`render/enemies.js`), stands at rest, arms relaxed at the
+sides and the weight even, breathing, and walks with loose arms; a soldier is unchanged (bare-handed the guard, with
+nothing held the knife's stance, a sword its guard; `calm: false` or a held weapon wins). The bench's animation
+(`personFromPicture.json` `animate.sequence`) is her rest, a walk across the bench (turned to her way, the camera
+following her: `animate.walk`), her rest again, one clock; the turntable is `animate.turntable.views` views, not a
+frame a degree of a still pose.
+
+**Fewer, better pictures** (`src/objects/frameChange.js`; `personFromPicture.json` `movie`): each frame is made small
+(`change.w` × `change.h` cells of brightness) and kept only when enough of it changed from the last kept
+(`change.keep` of its cells by more than `change.cellTol`); so a still breath or an unchanged screen is one picture. The
+movie is the kept pictures (`movie/frame-NNNNN.png`) and `movie/movie.txt`, FFmpeg's concat list of how long each shows
+(a dropped frame lengthens the one before; between two steps' pictures a short dissolve shows the change itself); the
+FFmpeg command joins it. Each step has a **summary picture** (`summary/stepNN-<id>.png`, `personShots.compose`): its
+before beside its after (the picture: as given, its classes, cut out; the animation: at rest, its most changed moment, at
+rest again). The editor's walk (`scripts/pictureRunWalk.mjs`) keeps a screen only when it changed.
+
+Checked by `test/photoSegment.test.js` (a test picture drawn by code, blond in a black strapless gown before a room, its
+classes by its colours: cut out, the hair long wavy blond with its groom, one black gown, the tiles), `test/calmIdle.test.js`
+(calm figures at rest and walking; soldiers unchanged; the clips baked), `test/frameChange.test.js` (kept on change, the
+most changed moment, the movie list and its dissolves) and `test/personFromPicture.test.js` (the run keeps only changed
+frames; the rest, walk and rest planned; the movie's concat list).
+
 ## Left
 
 - **Rigging a generated model** (FEAT-4's second half): a person is rigged ([FEAT-166](../plans/PLAN.md#feat-166), and
@@ -813,7 +871,9 @@ the edits; the script's mock run with the background picture, then `--from dress
   fingers (MediaPipe's hand model), the face; a webcam live.
 - **A gown from a picture** (WP-GOWN2): her foot pitched over the heel and her lift drawn by the figure (`heelPose` is
   there, the renderer does not use it yet); a draped bodice read (set by hand only); a train from the front is a
-  guess from the hem's spread; a slit's side from the side view is the near side; the cut-out of a busy background
-  (the flood keeps to smooth walls and floors).
+  guess from the hem's spread; a slit's side from the side view is the near side.
+- **Hair and gown by their classes** (WP-GOWN3): the segmenter's 256 × 256 model sees fine curls as a coarse edge (the
+  waves read from it are a floor); a print or two colours in one gown read as its median; the cloth's near rung on the
+  bench only (in the world it is by distance as before).
 - **TRELLIS:** 1024 timed on the 780M; multi-view (several photos) through `/jobs`' multi-image form; an
   assistant tool (`generateModel`) beside the panel.

@@ -11,11 +11,13 @@
  * carries on with --from (scripts/personFromPicture.mjs main).
  *
  *   walkPlan(fix, o)       the actions, derived from fix.json (pure: node-tested)
- *   walkEditor(plan, o)    done in a tab of the browser → { ok, screens: [{ n, id, file, ok, checks }] }
+ *   walkEditor(plan, o)    done in a tab of the browser → { ok, screens: [{ n, id, file, kept, ok, checks }] } (FEAT-478,
+ *                          WP-GOWN3: a screen pictured only when it changed from the last kept: o.readPng, PNG bytes → pixels)
  *   carryOnStep(fix)       the step the script carries on from (fix.then's --from)
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { signature, changeOf, CHANGE_RULES } from '../src/objects/frameChange.js';
 
 const q = (id) => `[data-id="${id}"]`;
 const pad = (n) => String(n).padStart(2, '0');
@@ -109,7 +111,7 @@ const matches = (t, want) => (t == null ? false : want instanceof RegExp ? want.
  * mouse's at the element's place, a select's choice by the keyboard's arrows on it, a file chooser given the files.
  * o: { dir, log, caption (a bar on each picture: true) }. → { ok, screens }.
  */
-export async function walkEditor(plan, { B, T, dir, log = () => {}, stepMs = 15e3 } = {}) {
+export async function walkEditor(plan, { B, T, dir, log = () => {}, stepMs = 15e3, readPng = null, change = CHANGE_RULES } = {}) {
   const tab = await T.openTab(B.base, log);
   const send = tab.send;
   await send('Page.enable').catch(() => {});
@@ -131,7 +133,16 @@ export async function walkEditor(plan, { B, T, dir, log = () => {}, stepMs = 15e
     for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x: b.x, y: b.y, button: 'left', clickCount: 1 });
   };
   const screens = [];
-  let ok = true;
+  let ok = true, lastSig = null, lastFile = null;
+  // (FEAT-478, WP-GOWN3: a screen pictured only when it changed from the last one kept (objects/frameChange.js), its caption
+  // bar left out of the comparison; one that did not is checked all the same and says which picture it looks like)
+  const sigOf = (b64) => {
+    try {
+      return readPng ? signature(readPng(Buffer.from(b64, 'base64')), change) : null;
+    } catch {
+      return null;
+    }
+  };
   for (let k = 0; k < plan.length; k++) {
     const S = plan[k];
     const checks = [];
@@ -178,18 +189,29 @@ export async function walkEditor(plan, { B, T, dir, log = () => {}, stepMs = 15e
     // the screen with its caption bar (an overlay of the page, taken off after the picture)
     const file = `editor-${pad(k + 1)}-${S.id}.png`;
     const cap = `${pad(k + 1)} ${S.caption}`;
-    await ev(`(() => { const d = document.createElement('div'); d.id = '__walkCaption'; d.textContent = ${JSON.stringify(cap)}; Object.assign(d.style, { position: 'fixed', left: 0, right: 0, bottom: 0, padding: '10px 16px', font: '600 18px system-ui, sans-serif', color: '#fff', background: 'rgba(20,24,32,.88)', zIndex: 2147483647 }); document.body.append(d); return true; })()`).catch(() => {});
+    let kept = true;
     try {
-      const shot = await send('Page.captureScreenshot', { format: 'png' });
-      fs.writeFileSync(path.join(dir, file), Buffer.from(shot.data, 'base64'));
-    } catch (e) {
-      checks.push({ name: 'its picture', ok: false, value: e.message, want: 'a PNG' });
+      const raw = sigOf((await send('Page.captureScreenshot', { format: 'png' })).data);
+      if (raw && lastSig && changeOf(lastSig, raw, change).share < change.keep) kept = false;
+      else if (raw) lastSig = raw;
+    } catch {
+      /* (pictured as before) */
     }
+    if (kept) await ev(`(() => { const d = document.createElement('div'); d.id = '__walkCaption'; d.textContent = ${JSON.stringify(cap)}; Object.assign(d.style, { position: 'fixed', left: 0, right: 0, bottom: 0, padding: '10px 16px', font: '600 18px system-ui, sans-serif', color: '#fff', background: 'rgba(20,24,32,.88)', zIndex: 2147483647 }); document.body.append(d); return true; })()`).catch(() => {});
+    if (kept)
+      try {
+        const shot = await send('Page.captureScreenshot', { format: 'png' });
+        fs.writeFileSync(path.join(dir, file), Buffer.from(shot.data, 'base64'));
+        lastFile = file;
+      } catch (e) {
+        checks.push({ name: 'its picture', ok: false, value: e.message, want: 'a PNG' });
+      }
+    else fs.rmSync(path.join(dir, file), { force: true });
     await ev(`(document.getElementById('__walkCaption')?.remove(), true)`).catch(() => {});
     const sOk = checks.every((c) => c.ok);
     ok &&= sOk;
-    screens.push({ n: k + 1, id: S.id, caption: S.caption, file, ok: sOk, checks });
-    log(`${sOk ? 'PASS' : 'FAIL'} E${pad(k + 1)} ${S.id.padEnd(11)} ${S.caption}`);
+    screens.push({ n: k + 1, id: S.id, caption: S.caption, file: kept ? file : lastFile, kept, ok: sOk, checks });
+    log(`${sOk ? 'PASS' : 'FAIL'} E${pad(k + 1)} ${S.id.padEnd(11)} ${S.caption}${kept ? '' : ` (the screen as ${lastFile}: not pictured again)`}`);
     for (const c of checks) if (!c.ok) log(`       ✗ ${c.name}: ${c.value} (wanted ${c.want})`);
   }
   try {

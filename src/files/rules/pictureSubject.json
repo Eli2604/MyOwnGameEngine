@@ -15,6 +15,31 @@
   "step": 12,
   "minKeep": 0.02
  },
+ "segment": {
+  "_": "FEAT-478, WP-GOWN3: the picture's pixels by what they are (src/objects/photoSegment.js), so a busy background (hedges, stone stairs) is never read as her hair or her clothes. MediaPipe's Image Segmenter (the same Tasks Vision runtime as the Pose Landmarker, rig/videoMocapRun.js POSE_MODEL.lib; Apache-2.0) with its selfie multiclass model (model, Apache-2.0: 256 × 256, its classes in order: background, hair, body skin, face skin, clothes, others), run in the page on the whole picture, then on tiles over her head and upper body (from above her head down tileTo of her height: on a gown alone the model sees holes, the whole picture's classes kept there; squares tile of her whole height, overlapping by overlap, made at least minTile px; each pasted but for an edge band of its side, where it meets the picture's border kept): the model sees a selfie's scale in each. person: the classes not background, its largest piece (8 neighbours) kept and any piece at least keepShare of it; the cut taken when the person is at least minPerson of the picture (else the flood of cut). hair: the hair pixels joined (8 neighbours) to those within headPad (of the ears' span) of the head; at least minShare of the head's box hair to be hair at all; its colour the median of those between the lum percentiles of their brightness (the shine and the shadow left out; root: its top rootTip share by height, tip: its bottom share); its reach by its lowest row against her ears, shoulders, chest (chest of the way from the shoulders to the hips), waist (waist of that way), hips; long from reach shoulders on (longPast of the head's height below the shoulders); its length (m) the crown to its lowest row; its curl from its edge's waves (m) by the knots. gown: one garment from the chest down when the clothes' share in the torso and below the hips (to the knees, and below them for ankle or floor) is at least oneShare, its colour one (the top's and the skirt's medians within the dress's sameTol); its top (strapless, straps, sleeves) read as before, the shoulders' strip by its classes (skin or clothes). colours: each class drawn in the segment picture (segment.png).",
+  "model": "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/1/selfie_multiclass_256x256.tflite",
+  "licence": "Apache-2.0 (MediaPipe Tasks Vision; the selfie multiclass segmentation model, its model card)",
+  "classes": ["background", "hair", "bodySkin", "faceSkin", "clothes", "others"],
+  "tile": 0.36,
+  "tileTo": 0.5,
+  "overlap": 0.3,
+  "minTile": 192,
+  "edge": 0.08,
+  "minPerson": 0.02,
+  "keepShare": 0.15,
+  "hair": {
+   "headPad": 0.9,
+   "minShare": 0.2,
+   "rootTip": 0.25,
+   "lum": [0.6, 0.95],
+   "chest": 0.32,
+   "waist": 0.62,
+   "longPast": 0.15,
+   "curl": [[0, 0.1], [0.004, 0.25], [0.01, 0.45], [0.02, 0.7]]
+  },
+  "gown": { "oneShare": 0.5 },
+  "colours": { "background": "#23272e", "hair": "#f2c94c", "bodySkin": "#eb8f6a", "faceSkin": "#f6c9a8", "clothes": "#4f7ce0", "others": "#a66ad6" }
+ },
  "background": {
   "_": "A pixel of the picture that is not the subject: transparent (alpha at most alphaMax: a cut-out), or within whiteTol of pure white on every channel (the picture on white, as TRELLIS is given it).",
   "alphaMax": 16,
