@@ -754,6 +754,16 @@ part of its mesh, its parts of known materials, built as itself at the city's me
 benches, lamps and bins are drawn from with their pieces. A medium or a large park's pitches and courts are given
 their `rect` by `parkGround` (the bake stopped on them: no city with one had been baked).
 
+**Their meshes, not their bare voxels (WP-PARKS3).** After WP-PARKS2 the Port city's park showed no cubes, but flat
+pale blocks on the lawn where the shrubs and flower beds stood, and no plants. A placed library object is its hidden
+voxels with its mesh drawn over them (render/statue.js, its mesh by render/importedModels.js `loadImportedModel`); when
+its mesh cannot be read its voxels are shown instead, at the city's metre a block or two of leaves. Its mesh's files
+are listed by the store's kept entry (objects/modelStore.js `files`), and in a browser that has not kept the library
+the entries read ahead for the scene were known to the world but not kept (and the project's source not yet set, or
+set before the entries were kept): no files, the mesh rejected, the voxels shown for good. Now `files` lists them by
+the world's entry when the store keeps none, and fetches them from where it was read (objects/projectLibrary.js
+`fetchedSource`, the project's folder) until the project's source has it. test/parkObjects.test.js.
+
 **The Park city.** `public/examples/scenes/parkCity` (`?scenario=parkCity`): a city of 480 × 480 m (seed 42,
 src/files/rules/parkCity.json) with a small, a large and a medium park (park0, park1, park2), made by `node
 tools/authoring/makeCity.mjs parkcity` (the generator run once and baked as the Port city; its scene 2.1 MB). Its

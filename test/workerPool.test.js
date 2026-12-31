@@ -187,7 +187,8 @@ function waitsAtTop(entry) {
 }
 // (an open worker of a protocol of its own, not the pool's tasks: its first message may go unanswered the same way;
 // sim/prebuild.js's own. Taken off this list once its entry imports its modules by import())
-const KNOWN = { 'src/sim/prebuild.worker.js': 'its place builder (landFiles, landMaps, modelFiles, outfits, agents, groups … wait at their top)' };
+// (none now: the place builder's, sim/prebuild.worker.js, imports its modules by import() since WP-PARKS3)
+const KNOWN = {};
 
 test('the worker scripts set their listener before any of their modules waits at its top (a job sent meanwhile went to no listener)', () => {
   const entries = [];
@@ -209,7 +210,7 @@ test('the worker scripts set their listener before any of their modules waits at
   }
   assert.deepEqual(bad, [], 'import those modules by import() inside the listener (as sim/clothDrape.worker.js)');
   // (the two the picture page waited on and the climbers' planner: their modules by import(), the listener first)
-  for (const f of ['src/sim/clothDrape.worker.js', 'src/operator/hairBuild.worker.js', 'src/ai/climbPlan.worker.js']) {
+  for (const f of ['src/sim/clothDrape.worker.js', 'src/operator/hairBuild.worker.js', 'src/ai/climbPlan.worker.js', 'src/sim/prebuild.worker.js']) {
     const s = fs.readFileSync(path.join(ROOT, f), 'utf8');
     assert.ok(s.indexOf('import(') >= 0 && s.indexOf('import(') < s.indexOf('self.onmessage'), f + ': its modules by import(), before the listener is set');
     assert.equal([...s.matchAll(STATIC)].length, 0, f + ': no static import');

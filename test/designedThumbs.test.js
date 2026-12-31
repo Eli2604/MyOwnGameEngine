@@ -22,7 +22,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { designedPlan, designedBuildable, frameRules, regionBox, grownBox, mouthAt, cabinLightPanes, DESIGNED, outfitGarments, pointsBox, unionBox, headShouldersBox, mouthBox, litGlass, dressForPicture, pictureCloth, settleVerdict, waitState } from '../src/editor/designedThumb.js';
 import { dressFor, outfitDress } from '../src/people/kit/outfits.js';
-import { thumbFrame, THUMB_RULES } from '../src/editor/objectThumb.js';
+import { thumbFrame, THUMB_RULES, composedParts, composedBounds, designedShapes } from '../src/editor/objectThumb.js';
 
 const LIB = new URL('../public/library/objects/', import.meta.url);
 const I = JSON.parse(fs.readFileSync(new URL('index.json', LIB), 'utf8'));
@@ -119,6 +119,30 @@ test('the water wheel from its parameters, the cabin light\'s panes', () => {
   assert.equal(C.panes.filter((p) => p.look === 'shipCabinGlass').length, DESIGNED.cabinLight.panes);
   assert.equal(cabinLightPanes().length, DESIGNED.cabinLight.panes * 2);
   assert.ok(C.panes.every((p) => p.pos[1] > 0), 'over the ground');
+});
+
+test('a layout with parameters that lays library objects (the drone camp) is built at its defaults from them, as the world lays it (WP-PARKS3)', () => {
+  const E = entryOf('props/military/drone-camp');
+  assert.equal(E.main, null);
+  assert.equal(designedShapes(E).length, 0, 'no shapes of its own');
+  assert.equal(designedPlan(E), null, 'no plan: composed from its parts (objectThumb.js drawObject composedModel)');
+  assert.ok(designedBuildable(E), 'buildable');
+  const P = composedParts(E);
+  const ids = new Set(P.map((q) => q.object));
+  for (const id of ['props/military/hesco-bastion', 'props/military/tent-command', 'props/military/tent-crew', 'props/military/launch-pad']) assert.ok(ids.has(id), `its ${id}`);
+  for (const id of ids) assert.ok(I.items.some((it) => it.id === id), `${id}: in the library`);
+  // (the ring at its default radius: its bastions round it, the gate's gap left; its kit on by default)
+  const bastions = P.filter((q) => q.object === 'props/military/hesco-bastion');
+  const r = E.params.radius.value;
+  assert.ok(bastions.length > 30, `${bastions.length} bastions`);
+  for (const q of bastions) assert.ok(Math.abs(Math.hypot(q.matrix[12], q.matrix[14]) - r) < 0.05, 'on the ring');
+  // its bounds with its pieces laid in: about the ring's size
+  const boxOf = (id) => {
+    const S = entryOf(id).shape;
+    return S?.min ? { min: S.min, max: S.max } : null;
+  };
+  const B = composedBounds(E, boxOf);
+  assert.ok(B && B.max[0] - B.min[0] > 2 * r && B.max[0] - B.min[0] < 2 * r + 4, 'framed round the ring');
 });
 
 test('an object with a model file or no design has no plan', () => {

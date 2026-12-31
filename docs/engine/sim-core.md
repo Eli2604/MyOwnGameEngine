@@ -294,8 +294,10 @@ workers whose modules wait for nothing (the flesh basis, the hands) answered; th
 **The fix**: those scripts set their listener first and import their modules by `import()`, awaited inside the
 listener (their figure cache builders name the imported module too, `clothFigure.js` and `hairGroom.js`
 `defineBuilder`, as the closure follows static imports only). test/workerPool.test.js walks every `*.worker.js`'s
-static imports and fails on a module that waits at its top (`sim/prebuild.worker.js`, an open worker of its own
-protocol, listed as known).
+static imports and fails on a module that waits at its top. The place builder's (`sim/prebuild.worker.js`, an open
+worker of its own protocol: landFiles, landMaps, modelFiles, outfits, agents, groups wait at their top) was listed as
+known; since WP-PARKS3 it too sets its listener first and imports its modules by `import()` (a place's first prebuild
+job was lost: that place built on the page's thread when it was walked into).
 
 **The fail path**: a task its worker has not answered in its kind's `timeoutSec` (`src/files/rules/workers.json`
 `taskSec` 120 s, a kind's own in `kinds`: the drape and the hair 40, the long editor jobs longer; a progress message

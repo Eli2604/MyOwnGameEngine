@@ -1062,11 +1062,16 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   (written they were 382 files, 9.3 MB, nearly doubling the city building files and their meshes past
   test/cityFiles.test.js's budget), so the page makes them in memory before its first build (models/cityBuilding.js
   loadCityFiles; a few seconds more to open, again in the worker that builds it ahead). Written by `node
-  tools/authoring/makeCity.mjs buildings` only if it is made one of CITY_SCENES. (WP-PARKS2)
+  tools/authoring/makeCity.mjs buildings` only if it is made one of CITY_SCENES. (WP-PARKS2) test/sceneFiles.test.js builds
+  every scene file as the page does, its city buildings' files read first (loadCityFiles: the Park city's sets made in
+  memory, some 10 s more), rather than a marker on the scene: the test then checks what the page builds. (WP-PARKS3)
 - **A library object stands as the missing sign while its entry is not known**: the page now reads the entries a scene
   names before it builds it (objects/sceneEntries.js), but one placed later from a browser's own library that has
   not read them (an object only in another browser) still stands as the magenta and black cube until it is in the
   library. (WP-PARKS2)
+- **A library object whose mesh could not be read shows its bare voxels until the scene is built again**
+  (render/statue.js): it does not try again when its files come later (a dev server that was down, a file not in the
+  project). The entries read ahead for a scene now find their files (objects/modelStore.js files, WP-PARKS3). (WP-PARKS3)
 - **The parks' detail is the ground's metre**: the walks, the track, the pond and the pitches are painted on the city's
   terrain at its 1 m cell, so a curve or an ellipse is stepped and a pitch has no white lines; the pond is a metre down,
   filled as the terrain's water fills. (WP-PARKS1)

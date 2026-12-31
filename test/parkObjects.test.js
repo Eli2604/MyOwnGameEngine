@@ -7,7 +7,8 @@ import { importedBuild } from '../src/models/importedObject.js';
 import { MAT } from '../src/sim/materials.js';
 import { CITY_PROP_FILES } from '../src/render/cityProps.js';
 import { sceneEntryIds, sceneEntriesReady, loadSceneEntries, entriesOf } from '../src/objects/sceneEntries.js';
-import { fetchEntries } from '../src/objects/projectLibrary.js';
+import { fetchEntries, projectSource } from '../src/objects/projectLibrary.js';
+import { ModelStore, memoryBackend } from '../src/objects/modelStore.js';
 
 /**
  * WP-PARKS2 (FEAT-479): the parks' library objects draw as themselves, not as the missing-model sign (a magenta and
@@ -101,7 +102,11 @@ const diskFetch = (seen = []) => async (url) => {
   seen.push(path);
   const f = new URL(path, LIB);
   if (!existsSync(f)) return { ok: false, status: 404, json: async () => ({}) };
-  return { ok: true, status: 200, json: async () => JSON.parse(readFileSync(f, 'utf8')) };
+  const bytes = () => {
+    const b = readFileSync(f);
+    return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+  };
+  return { ok: true, status: 200, json: async () => JSON.parse(readFileSync(f, 'utf8')), arrayBuffer: async () => bytes() };
 };
 
 test('a scene\'s library objects known before it is built: the Port city\'s park shrubs and flower beds (WP-PARKS2)', async () => {
@@ -187,4 +192,34 @@ test('the Park city (480 m, its file made by tools/authoring/makeCity.mjs parkci
   assert.ok(b.length > 100 && b.every((o) => o.params.file === cityBuildingFileId(o.params)), `${b.length} buildings, each its file named`);
   const fresh = new Set(b.map((o) => o.params.file).filter((id) => !IDS.has(id)));
   assert.ok(fresh.size <= 70, `${fresh.size} building files made by the page`);
+});
+
+test('a scene\'s library objects read ahead draw their meshes: their files found with no entry kept in the browser (WP-PARKS3)', async () => {
+  // (the Port city in a fresh browser: the shrubs and flower beds known (read ahead for the scene) but not kept in the
+  // browser's store; their meshes asked for found no files (the store listed them by its kept entry), and render/statue.js
+  // showed their bare voxels: flat pale blocks on the lawn where the plants stood)
+  const ids = ['nature/plants/shrub', 'nature/plants/flower-bed'];
+  for (const id of ids) unregisterEntry(id);
+  const seen = [];
+  const F = diskFetch(seen);
+  registerEntries(await fetchEntries(ids, { fetch: F }), { quiet: true });
+  for (const id of ids) {
+    const E = getEntry(id);
+    const want = E.files.map((f) => f.name);
+    // before the project's index is read (no remote source yet): from where its entry was read
+    const early = new ModelStore(memoryBackend());
+    const got = await early.files(id);
+    assert.deepEqual(got.map((f) => f.name), want, `${id}: its files before the project's source is set`);
+    const main = got.find((f) => f.name === (E.main ?? 'object.glb'));
+    assert.ok(glbJson(Buffer.from(main.data)).meshes?.length, `${id}: its mesh`);
+    assert.ok(seen.some((p) => p === `${id}/${E.main ?? 'object.glb'}`), `${id}: its mesh fetched from the project's folder`);
+    // the project's source set, its entry not yet kept here (the library's 1 100 entries still being read): by the registry's entry
+    const later = new ModelStore(memoryBackend());
+    later.setRemote(projectSource(INDEX.items, { fetch: F }));
+    assert.deepEqual((await later.files(id)).map((f) => f.name), want, `${id}: its files with the project's source and no kept entry`);
+    // its LOD files too (render/statue.js lod levels)
+    for (const L of E.lod?.levels ?? []) assert.ok(want.includes(L.file), `${id}: its LOD file ${L.file}`);
+  }
+  // one neither kept nor known: no files (the missing sign's case, unchanged)
+  assert.deepEqual(await new ModelStore(memoryBackend()).files('nowhere/not-an-object'), []);
 });
