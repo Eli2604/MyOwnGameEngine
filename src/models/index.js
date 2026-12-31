@@ -1,4 +1,3 @@
-import tree from './tree.js';
 const house = fileModel('house');
 // (models whose definition is a file: public/library/models/<model>.json, models/fileModel.js; FEAT-200 WP-MODELFILES,
 // the entry models' (brazier, deck, furnishedHouse, house, mill, officeBlock, smithy, temple, villageHouse) WP-MODELFILES3)
@@ -24,7 +23,10 @@ const { alarm, boulder, burner, candelabra, candle, chair, commandPost, couch, c
 // tools/authoring/landFiles.mjs from their generators, tools/authoring/lands/; shape `land`, models/landModel.js)
 const LAND_MODELS = Object.fromEntries(['island', 'campIsland', 'beach', 'seaRocks', 'wreckCoast', 'fantasyLand'].map((m) => [m, fileModel(m)]));
 const { island, campIsland, beach, seaRocks, wreckCoast, fantasyLand } = LAND_MODELS;
-import { carrierDeck, carrier } from './carrier.js';
+// (FEAT-487, WP-AUDITPORT1: the carrier's flight deck an `entry` model file laid by its spots' count, the carrier a model
+// file of the deck's build with its `children`: library/models/carrierDeck.json, carrier.json; models/carrier.js gone)
+const carrierDeck = fileModel('carrierDeck');
+const carrier = fileModel('carrier');
 // (WP-MODELFILES6A, stage 6a: the vehicles (the car, the motorcycle, the jet), the port's kinds of any length and the docks;
 // shape `shapes`, laid by their numbers)
 const VEHICLE_MODELS = Object.fromEntries(['car', 'motorcycle', 'jet', 'docks'].map((m) => [m, fileModel(m)]));
@@ -40,36 +42,46 @@ const MODELS_6B = Object.fromEntries(['clothesline', 'blastWall', 'road', 'tank'
 const { clothesline, blastWall, road, tank, rocketTruck, navalLauncher, cityStreets, rowBoat, motorBoat, sailBoat, canoe } = MODELS_6B;
 const officeBlock = fileModel('officeBlock');
 // (buildings whose files are their source: models/buildingFile.js, FEAT-200 V)
-import building, { fileBuilding } from './buildingFile.js';
-const veranda = fileBuilding('buildings/veranda', 'Veranda (deck, back wall, roof; open at the front)');
+import building from './buildingFile.js';
+// (FEAT-484, WP-AUDITPORT5: the veranda, greenhouse, tiled shed and garage `entry` model files of their buildings' files)
+const veranda = fileModel('veranda');
 const deck = fileModel('deck');
-import droneCamp from './droneCamp.js';
+// (the drone camp: its model file over its layout file props/military/drone-camp, FEAT-485 WP-AUDITPORT2)
+const droneCamp = fileModel('droneCamp');
 const mill = fileModel('mill');
-import rope from './rope.js';
+const rope = fileModel('rope'); // (FEAT-484, WP-AUDITPORT5: a model file of shapes; models/rope.js gone)
 import cable from './cable.js';
 import curve from './curve.js';
 import terrain from '../world/gen/terrain/terrain.js';
 const smithy = fileModel('smithy');
 const temple = fileModel('temple');
-import climbRock from './climbRock.js';
+// (the generators kept in code by the user's decision as thin model files, their builds named makers: models/recordModel.js, FEAT-490)
+const climbRock = fileModel('climbRock');
 const brazier = fileModel('brazier');
 const furnishedHouse = fileModel('furnishedHouse');
 const catapult = fileModel('catapult');
-import vegetation from './vegetation.js';
+const vegetation = fileModel('vegetation');
 // a group of the 👥 Groups library placed in a scene (ai/groups.js): one object, its members in formation
-import treeGrowth from './treeGrowth.js';
-const greenhouse = fileBuilding('buildings/greenhouse', 'Greenhouse (glass on a timber frame)');
-const tiledShed = fileBuilding('buildings/tiled-shed', 'Shed with a tiled roof (open front)');
-const garage = fileBuilding('buildings/garage', 'Garage');
-import { signpost, landingStage } from './landingStage.js';
+const treeGrowth = fileModel('treeGrowth'); // (FEAT-484, WP-AUDITPORT5: a model file of records; models/treeGrowth.js gone)
+const greenhouse = fileModel('greenhouse');
+const tiledShed = fileModel('tiledShed');
+const garage = fileModel('garage');
+// (FEAT-484, WP-AUDITPORT5: the signpost and the landing stage model files of shapes, the stage's boat placeRowBoat's; models/landingStage.js gone)
+const signpost = fileModel('signpost');
+const landingStage = fileModel('landingStage');
 const villageHouse = fileModel('villageHouse');
-import villageProp from './villageProp.js';
+// (FEAT-486, WP-AUDITPORT5: the village props one `entry` model file, its file named by its kind; models/villageProp.js gone)
+const villageProp = fileModel('villageProp');
 // (the frigate's world steps and her points her model file names, registered here where models/frigate.js did: src/vehicles/ship/register.js)
 import '../vehicles/ship/register.js';
-import { TREE_OBJECTS } from './treeObjects.js';
-import { portLand } from './portCoast.js';
-import cityBuilding from './cityBuilding.js';
-import { SURVEIL_MODELS } from './surveillance.js';
+import { TREE_OBJECTS, tree } from './treeObjects.js';
+const portLand = fileModel('portLand'); // (FEAT-488, WP-AUDITPORT3: the sea-only coast, a model file of records; models/portCoast.js gone)
+// (FEAT-489, WP-CITYFILES3: the city building an `entry` model file over its building file, its band of floors a ctx, its portals
+// and stairs emits; what it runs in code models/cityFiles.js, the city's API world/gen/city/cityFiles.js (WP-CITYFILES4); models/cityBuilding.js gone)
+const cityBuilding = fileModel('cityBuilding');
+// (FEAT-483, WP-AUDITPORT1: the surveillance kit model files of shapes: library/models/cctv.json, powerCabinet, serverRack,
+// monitorWall, mirror; their kinds' names src/files/rules/surveillance.json; models/surveillance.js gone)
+const SURVEIL_MODELS = Object.fromEntries(['cctv', 'powerCabinet', 'serverRack', 'monitorWall', 'mirror'].map((m) => [m, fileModel(m)]));
 
 /**
  * Model registry. Every model is:
@@ -86,7 +98,7 @@ export const MODELS = { building, officeShell, officeBlock, tree, grass, car, ho
 Object.assign(MODELS, { giantSpider, monkeys, apes });
 // what a scene says grows on a tree close up (sim/treeDetail.js; PLAN3 FJ)
 Object.assign(MODELS, { treeGrowth });
-// security cameras, their power cabinet and server, the monitor wall, mirrors, a guarded office (models/surveillance.js)
+// security cameras, their power cabinet and server, the monitor wall, mirrors (library/models/cctv.json …), a guarded office
 Object.assign(MODELS, SURVEIL_MODELS, { guardedOffice });
 // the command post: the headcams on its monitor wall, its own artillery (library/models/commandPost.json, render/commandWall.js, ai/artillery.js)
 Object.assign(MODELS, { commandPost });

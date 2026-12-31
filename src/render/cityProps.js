@@ -50,7 +50,7 @@ const SHAPE_OF = {
  *  - on the flat roofs (not the houses' gables): air-conditioning units, vent stacks with their
  *    cowls, a skylight or two on the bigger ones (the roof itself drawn as ballast gravel:
  *    render/worldSurface.js streetLayer);
- *  - a canopy over a block's main entrance (on the coarse grid only: models/cityBuilding.js lays a
+ *  - a canopy over a block's main entrance (on the coarse grid only: library/models/cityBuilding.json lays a
  *    thin slab of voxels on a fine one, and leaves it out at a metre, where it was a metre-thick
  *    lump): a slab on two tie rods to the wall above it, a painted fascia along its front edge;
  *  - the windows: the city's panes are its glass voxels, a metre each; round every pane that
@@ -172,6 +172,14 @@ export class CityProps {
       put('benchWood', B.x, B.z, B.yaw);
       put('benchIron', B.x, B.z, B.yaw);
     }
+    // the parks' lamps and bins along their walks (a park's plan, src/world/gen/city/parks.js; side: away from the walk,
+    // the prop's +x toward it as the street's: FEAT-479)
+    for (const P of city.parkLamps ?? []) {
+      const yaw = Math.atan2(P.side[1], -P.side[0]);
+      put('post', P.x, P.z, yaw);
+      put('lens', P.x, P.z, yaw);
+    }
+    for (const P of city.parkBins ?? []) put('bin', P.x, P.z, Math.atan2(P.side[1], -P.side[0]));
     // the flat roofs' plant
     const [ox, , oz] = S.O ?? [0, 0, 0];
     for (const b of city.layout?.buildings ?? []) {

@@ -87,7 +87,7 @@ import { TransportClock, mountTransport, mountSaveRow, mountFlowOptions, FLOW0 }
 import { ClipHistory, keyTimes, restore as restoreClip } from './clipHistory.js';
 import { SkeletonView, FlowViz, figureSkeleton, chainSkeleton, samplesFrom, TRAIL_JOINTS } from './motionViz.js';
 import { dragonZones } from '../ai/dragon.js';
-import { mountClipEditor } from '../editor/clipEditor.js';
+import { mountClipEditor } from './clipEditor.js';
 import { ADJ_BONES, setKey } from '../operator/animAdjust.js';
 import { forgetCustom, REST } from '../operator/rig.js';
 import { forcesNow, figureLodInfo, humanDetailRig } from '../operator/figureDetail.js';
@@ -106,10 +106,10 @@ import { CreatureSplat } from './creatureSplat.js';
 import { bindToWorld } from '../render/traceFx.js';
 import { LIVE } from '../render/quality.js';
 import { openNewClip, openClipEditor } from './overlays.js';
-import { GROUP_NAMES } from '../editor/animations.js';
+import { GROUP_NAMES } from './animations.js';
 import { loadLibrary, saveLibrary, putAgent, outfitFor, loadKindClips, saveKindClips, mergedNodeClips, nodeClipsOf, addNodeClip, removeNodeClip } from '../ai/agents.js';
 import { setOverlaySection, shownOverlay, closeOverlays } from '../ui/overlay.js';
-import { animationGroups } from '../editor/animations.js';
+import { animationGroups } from './animations.js';
 import { openBeastKeys, skeletonLines } from './beastClipPanel.js';
 import { clipsFor as keyedClipsFor, bonesOf as beastBonesOf } from './beastClips.js';
 import { ownSections, OWN_SECTION_IDS, agentPaneOf, sectionOfAgentPane, mocapWhyNot, keysWhyNot } from './rigWorkbench.js';
@@ -144,7 +144,7 @@ import { setItemZones, storedItemZones } from '../sim/itemZones.js';
 import { phoenixZones } from '../ai/phoenix.js';
 import { setCueSink, cueSink } from '../audio/cues.js';
 import { cueSinkFor } from '../audio/cueSounds.js';
-import { mountSoundtrack } from '../editor/soundtrackPanel.js';
+import { mountSoundtrack } from './soundtrackPanel.js';
 import GUI from 'lil-gui';
 import { mk } from '../ui/dom.js';
 import { lifeOf } from '../operator/faceAnim.js';
@@ -281,7 +281,7 @@ const CSS = `
 .rigst.ed .rigWbPanel.docked h3{font-size:13px;margin:0}
 .rigst.ed .rigWbPanel.docked .wbOwnBox label.sl{width:100%}
 .rigst.ed .rigWbPanel.docked .wbOwnBox button.big{width:100%}
-/* the Clips folder: the clip shown edited at the frame shown (rig/clipTransport.js, editor/clipEditor.js) */
+/* the Clips folder: the clip shown edited at the frame shown (rig/clipTransport.js, rig/clipEditor.js) */
 .rigst .clipEdit .ae-bones{display:grid;grid-template-columns:1fr 1fr;gap:3px}
 .rigst .clipEdit .ae-bone.on{box-shadow:inset 0 0 0 1px var(--accent)}
 .rigst .clipEdit .ae-bone.adj{color:#ffd27a}
@@ -2041,7 +2041,7 @@ export function mountRig(root, opts = {}) {
         // (WP-HEADCLOTH4: the Head tab's 🤏 Pull the skin, the same tool as the anim pane's)
         skinPullTool: { on: () => skinPullOn, set: (v) => setSkinTool(v) },
         // (FEAT-383: the 🙂 Head tab's 💾 Save as preset: this browser's 📦 library, then the project's)
-        store: async () => (await import('../editor/modelStore.js')).modelStore(),
+        store: async () => (await import('../objects/modelStore.js')).modelStore(),
       });
     },
   }));
@@ -2263,7 +2263,7 @@ export function mountRig(root, opts = {}) {
       reframe: () => resize(),
       setGroom: (g, base) => agentUI?.setGroom?.(g, base),
       // (Save as species preset: the coat written into the creature's 📦 entry too, this browser's library saved to the project: FEAT-275)
-      saveCoat: async (sp, coat, g) => saveCoatToEntry(sp, coat, g, { store: (await import('../editor/modelStore.js')).modelStore() }),
+      saveCoat: async (sp, coat, g) => saveCoatToEntry(sp, coat, g, { store: (await import('../objects/modelStore.js')).modelStore() }),
       // (the men on the stage out of the way meanwhile)
       hideOthers: (on) => ((standInGroom = on), soldiers.forEach((s) => (s.fig.group.visible = !on))),
       // (its stand-in built again with its coat as groomed)
@@ -2282,7 +2282,7 @@ export function mountRig(root, opts = {}) {
       renderer, camera, controls, scene, host: root, S: standIn, type: Ag.creature?.type,
       label: CREATURE_STAND_INS[Ag.creature?.type]?.label,
       reframe: () => resize(),
-      saveCoat: async (sp, coat, g) => saveCoatToEntry(sp, coat, g, { store: (await import('../editor/modelStore.js')).modelStore() }),
+      saveCoat: async (sp, coat, g) => saveCoatToEntry(sp, coat, g, { store: (await import('../objects/modelStore.js')).modelStore() }),
       onClose: () => (root.classList.remove('sculpting'), resize()),
     });
   }
@@ -2666,7 +2666,7 @@ export function mountRig(root, opts = {}) {
   async function exportStandInGlb(id) {
     toast('Baking its moves into a .glb…');
     try {
-      const [{ modelStore }, { exportRiggedEntry }, { layerMaps }] = await Promise.all([import('../editor/modelStore.js'), import('../objects/riggedGlb.js'), import('../objects/layerTextures.js')]);
+      const [{ modelStore }, { exportRiggedEntry }, { layerMaps }] = await Promise.all([import('../objects/modelStore.js'), import('../objects/riggedGlb.js'), import('../objects/layerTextures.js')]);
       const r = await exportRiggedEntry(modelStore(), id, { layerMaps });
       await saveFile(new Blob([r.glb], { type: 'model/gltf-binary' }), r.file).catch(() => {});
       toast(`Exported ${r.entry.name}: ${r.joints.length} joints, ${r.animations.length} moves`);
@@ -2813,7 +2813,7 @@ export function mountRig(root, opts = {}) {
   tabsEl.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => openTab(b.dataset.tab)));
   /** The tab as if clicked. */
   const clickTab = (t) => tabsEl.querySelector(`button[data-tab="${t}"]`)?.click();
-  /* ================= the animations: in groups as the skill tree is (editor/animations.js), cards in an overlay beside him ================= */
+  /* ================= the animations: in groups as the skill tree is (rig/animations.js), cards in an overlay beside him ================= */
   let pkHeight = null; // the Obstacle slider (null: each act's own default)
   /** Play clip k on the selected man (or on all of them: Apply to all), as its card says. */
   function playAct(k) {
@@ -2841,7 +2841,7 @@ export function mountRig(root, opts = {}) {
     }
     onChange();
   }
-  /** The selected human as an agent for the animations (editor/animations.js clipAllowed): his kind, tree and kit. */
+  /** The selected human as an agent for the animations (rig/animations.js clipAllowed): his kind, tree and kit. */
   function animAgent(e = selected) {
     return { kind: 'human', skills: e?.skills ?? null, kit: e ? currentKit(e) : {} };
   }
@@ -2883,7 +2883,7 @@ export function mountRig(root, opts = {}) {
   }
   $('openAnims').onclick = openAnims;
 
-  /* ================= the animation editor (✏️ Edit on a card: editor/animEditor.js, operator/animAdjust.js) ================= */
+  /* ================= the animation editor (✏️ Edit on a card: rig/animEditor.js, operator/animAdjust.js) ================= */
   // (the archetypes' adjustments, kept in the browser beside the agent library: ai/agents.js)
   // eslint-disable-next-line no-var
   var animSets = loadAnimSets(), animEd = null, animEdOv = null;
@@ -2981,7 +2981,7 @@ export function mountRig(root, opts = {}) {
     applyAnim(e);
     return animEdOv;
   }
-  /* ---------- new animations (ai/customAnims.js, editor/clipEditor.js) ---------- */
+  /* ---------- new animations (ai/customAnims.js, rig/clipEditor.js) ---------- */
   /** The groups a clip can be in: the animations' and the custom ones'. */
   const clipGroups = () => [...new Set([...GROUP_NAMES, ...Object.values(CUSTOM).map((c) => c.group)])];
   /** Put the library in use again (after a change) and keep it. */
@@ -3282,7 +3282,7 @@ export function mountRig(root, opts = {}) {
   }
   /* ================= the transport: any clip he plays paused, stepped, scrubbed, and edited at that frame ================= */
   // (rig/clipTransport.js: the bar at the bottom middle and the Save row in the second row; the
-  // Clips folder on the right edits the clip shown at the frame shown: editor/clipEditor.js)
+  // Clips folder on the right edits the clip shown at the frame shown: rig/clipEditor.js)
   // TR: its clock; the man and the clip it is on; held (paused, stepped, scrubbed or edited: he is
   // posed at the clock's time, a parkour act's root path too, and his update gets no time); the
   // clips edited here (drafts: a built-in's copy, ai/customAnims.js overrideClip, played in its
@@ -4001,7 +4001,7 @@ export function mountRig(root, opts = {}) {
     hold.append(det);
     TR.flowEl = det;
     mountFlowOptions(det, TR.flowF, () => TR.flow?.invalidate());
-    // the clip's soundtrack (editor/soundtrackPanel.js): sounds and music at their times, saved with it; WP-RIGLAYOUT: a
+    // the clip's soundtrack (rig/soundtrackPanel.js): sounds and music at their times, saved with it; WP-RIGLAYOUT: a
     // lane under the clip editor's keys (its after: trMountEditor), his voice beside his emotions
     const sd = document.createElement('details');
     sd.className = 'clipEdit soundEdit';

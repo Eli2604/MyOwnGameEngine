@@ -209,7 +209,8 @@ WP-FIT (FEAT-257, FEAT-262), every figure that wears patterns:
   to its bind pose); any other pushed out whole (its place), at most `maxMove`. Put back when he is no longer bare
   (`unfitKit`). Weapons and held props are not moved (`skip`; the drill's scutum, aspis and sarissa are named
   `shield` and `pike` for it). Now 0–0.45 %, to 2.4 cm. His hair and beard are measured apart (they were most of the
-  "kit inside" before): 0–1.6 %, to 3.9 cm, not fitted here.
+  "kit inside" before): 0–1.6 %, to 3.9 cm, not fitted here. (WP-FIT5: that figure was his ICT head itself counted as hair,
+  [laid on his clothes](#his-hair-on-his-clothes-his-kit-with-no-garments-wp-fit5) since.)
 - Tests: test/figureOnePiece.test.js, test/figureRungs.test.js, test/clothRungs.test.js, test/rungSteady.test.js,
   test/garmentsA3.test.js.
 
@@ -426,7 +427,7 @@ person wearing the kit their archetype names, or as the soldier they are, drawn 
 
 - **One migration** (ai/oldKits.js `fromOldKit`; its rules src/files/rules/oldKits.json): every load path that reads
   people goes through it. ai/agents.js `normalizeAgent` (agent files, a group's members' copies, a project's library,
-  the browser's agents, presets and groups: editor/libraryFiles.js readItemFile, ai/groups.js normalizeGroup,
+  the browser's agents, presets and groups: files/libraryFiles.js readItemFile, ai/groups.js normalizeGroup,
   loadLibrary, loadUserPresets) reads each agent through it before his old looks (ai/oldLooks.js);
   files/sceneFile.js `readSceneFile` reads every person record of a scene through it (`rebasePeople`: a squad's men, an
   agent placed, a group's members, the file's library; the editor's File › Open, the examples, scripts/scenes.mjs).
@@ -945,6 +946,46 @@ start).
 **Limits:** the layering is still a matter of skins agreeing: a garment far off what is under it (over 1.5 cm,
 `clear.skin`) is not held by it, and a pose far from the idle (arms raised) is not checked.
 
+### His hair on his clothes, his kit with no garments (WP-FIT5)
+
+FEAT-257's left after WP-FIT3, measured again and fitted (operator/kitFit.js, `src/files/rules/kitFit.json` `hair`,
+`ictBones`, `bare`):
+- *What "his hair and beard through his collar, 0–1.6 %, to 3.9 cm" was*: test/figureOnePiece.test.js counted every mesh
+  with a body part's id as hair, and his ICT head is one: its neck in his body's and his collar, against a surface that
+  had no ICT head in it (it read `f.ictHead.mesh`; the ICT head is his mesh `fig.ictMesh`, and the kit's fit,
+  ClothRig `kitNow`, had read the same nothing). The example groups' men wear short hair: against their garments, 0.
+- *Long hair and a full beard over a collar* (the faces page's figure, the ICT head, the gentleman's, the seaman's and the
+  pirate's outfits, as he stands): 4.7–9.6 % of the long hair's cards' vertices and 3.8–9.4 % of the beard's lay more
+  than 1 cm inside his shirt, waistcoat or kerchief, to 4 cm: the chains' colliders are the average man's collar and
+  torso (hairStyles.json `collide.worn`), not his garments as fitted. `fitHair` (from ClothRig `hairNow`, while he is
+  bare under them and at the rungs up to `hair.rung`, near) lays the cards of `hair.kinds` (the long hair's clump and
+  cards, the short hair's strands, the beard's cards) on his garments as drawn: each vertex more than `gap` inside a
+  garment (over its face: its nearest vertex off its open edges within `reach`, the hair within `tangent` across its
+  normal, so hair above a collar's top is not under it) out along its normal, the hair round it within `conform` by the
+  push tapering to none (on a grid of `cell`: a strand bends over the collar, its neighbours with it), `passes` times
+  (out of the shirt, a strand may lie under the waistcoat), measured at every `stride`-th vertex. The push goes back
+  through each vertex's skin to its bind pose; a geometry of its own with its positions pushed, its other attributes the
+  hair cache's; the beard's cards (whose positions follow his face each frame) pushed in place, the push added after
+  `beardFollow` (operator/hairGroom.js `beardCardsAt`). Put back when his garments come off (`unfitHair`). After: at
+  most 0.06 % of the long hair's (to 3.4 cm, a strand at two layers' edges) and 0.01 % of the beard's.
+- *The officer's shirt and the rifleman's smock "at the chest"* (12 and 19 vertices of skin through, to 1.2 cm): the
+  collar's back over his body's neck cap, which lies 0–7 mm inside his ICT neck, drawn over it: not seen. The measure
+  leaves out his body's skin inside his ICT head now: 0 each. The rifleman's and the pikeman's forearms (WP-FIT3's 11 and
+  18) were already 0. Left: the pikeman's neck under the collar's back (9, 1.3 cm) and the sniper's elbow (15, 0.6 cm).
+- *His kit with no clothes by patterns* (`kitBare`, from operator/rig.js each frame while he is near): the fit ran only in
+  his ClothRig, with his bare body under garments; a man in his painted clothes, or bare with nothing over him (rig.js
+  `setBare`), kept his pieces where they were placed for the average man. The pikeman's linothorax and the horse
+  archer's lorica on their bare bodies: 2.1 and 2.4 % of their vertices inside, to 3.9 cm → 0.
+- *His ICT head in the kit's fit*: now a surface (`fig.ictMesh`), but only its vertices skinned to his neck and head
+  (`ictBones`): the foot of its neck is skinned as his chest and lies inside it, and a necklace's chain nearest it was
+  read as out of him. Of the surfaces, a vertex takes the one it is deepest in (each surface's nearest apart), and a
+  piece laid on him (a strap, a coil, the lorica) is laid again from where it lies, up to `passes` times: the knife's
+  leg strap 1.6 → 1.1 cm at most, the medic's 1.4 → 0.
+
+Tests: test/hairOnCloth.test.js (the three outfits before and after, fitted again, the beard after his face moves, by
+rung, put back), test/figureOnePiece.test.js (the skin under the ICT head left out, the hair against his garments, the kit
+on a bare body with no garments).
+
 ### The knob was his hand (WP-KITFIX3)
 
 The lead's shots after WP-KITFIX2 (the same page, `&yaw=180` and the front): the dark round knob, 4-5 cm, still at his
@@ -1172,7 +1213,7 @@ are real garments and objects now, and the fields and that code are gone:
   (ai/friendlyFire.js `teamLooks`: `team`, `teamAmount`, no longer `outfit`); the period garment and the forearms'
   tattoos (`looks.garment`, `looks.tattoos`) are still older looks, shown in the Rig with ✕ Take off. The Rig's list of
   what he wears names his tools with their objects (rig/rigReferences.js `wearsOf`); the Open dialog's picture of an
-  agent takes his outermost garment's colour (editor/libraryFiles.js).
+  agent takes his outermost garment's colour (files/libraryFiles.js).
 - **Tests**: test/oldLooks.test.js (the move's cases; no example file carrying the old fields; no code reading them; the
   knight's mail over his plate, the rifleman's coil, the objects there); test/rigLooksMoved.test.js, rigOverlay,
   rigAgents, agents, friendlyFire, agentPresetsMoved brought to it; the fit tests (figureOnePiece, kitFix, kitFix2,
@@ -1399,7 +1440,13 @@ Objects is what every figure wears (a new revision of the entry: the wearers dre
     reads it, the 📦 Objects picker orders them by folder heading then name; `scripts/codeObjects.mjs --check` checks the files.
 - **Fitted objects** (`at: 'body'`): each piece named `"<label> @<bone>"` in bind space (`@headFrame`: the head's frame),
   `" (small)"` at the close rungs only (kitGear.js `wornPiece`); the kit's look applied at wear time (`armourDress`: mail
-  rings, quilt, lamellae, plates of his metal; the coif off under a helm).
+  rings, quilt, lamellae, plates of his metal; the coif off under a helm). Blackened lamellar (the samurai's): the
+  lacquer's tones painted in the plates and the red lacing on them, the material white (WP-DESIGNTHUMBS4: the map times
+  the near black lacquer was one black slab on his chest).
+  WP-PICFIX: the tones were still near black (one dark slab with a thin lacing line); the look is now in the kit table
+  (`public/library/tables/kit.json` `lamellarLook`: tones, lacing band and cords), and an outfit's gear may give
+  `lacquer` and `lacing` (`normalizeGear`; `$key` from the outfit's colours, `outfitDress`): the samurai's red lacquer
+  and gold lacing as his crowd figure has them; iron lamellar the same braid on steel.
 - **Any object** worn at any point: `gear.worn` [{ object, at, name, offset, rot, scale }] (`normalizeWorn`, at most
   `MAX_WORN` 8).
 - **Drawn** (operator/kitGear.js `wearObject`, operator/wornObjects.js `wornParts`): the object's meshes (the library's

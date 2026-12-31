@@ -38,7 +38,7 @@ splat bundle) fit best in one of two ways:
 | [Newton](#newton) | Apache-2.0 | No (Python + NVIDIA Warp/CUDA) | GPU physics solvers (rigid, soft, cloth, MPM) | Reference / optional local tool (P3) |
 | [FluidNinja LIVE-2](#fluidninja-live-2) | Paid (Fab); free non-commercial community | No (Unreal) | Real-time fluid VFX (water, smoke, fire, sand) | Reference only |
 | [ComfyUI](#comfyui) | GPL-3.0 | No (Python + GPU) | Node-based generative AI workflows (image, video, audio, 3D) | External tool / optional local service (P3) |
-| [Mote](#mote) | MIT | Yes, but its own WebGPU app (TypeScript, no three.js) | Planet-scale terrain as splats made on the GPU, no mesh; positions exact over a planet | Reference only; a P3 spike for far terrain (FEAT-504) |
+| [Mote](#mote-checked-2026-12-31) | MIT | Yes, but its own WebGPU app (TypeScript, no three.js) | Planet-scale terrain as splats made on the GPU, no mesh; positions exact over a planet | Reference only; a P3 spike for far terrain (FEAT-504) |
 
 ---
 

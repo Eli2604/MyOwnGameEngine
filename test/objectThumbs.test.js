@@ -29,6 +29,17 @@ test('the bake: its arguments', () => {
   assert.throws(() => parseArgs(['--what']), /Unknown argument/);
 });
 
+test('the bake (WP-DESIGNTHUMBS4): one object\'s time over a designed figure\'s two clocks (his loads, then his dressing), the page fresh each batch', () => {
+  const R = readRules();
+  const S = R.designed.settle;
+  // (a figure cut off by the page's timeout went on in the page beside the next one: his loads and dressing fit under it)
+  assert.ok(R.bake.objectTimeoutSec > S.loadSec + S.maxSec, `${R.bake.objectTimeoutSec} s over ${S.loadSec} + ${S.maxSec}`);
+  const src = fs.readFileSync(new URL('../tools/objectThumbs.js', import.meta.url), 'utf8');
+  assert.match(src, /timeout\(one\(id\), THUMB_RULES\.bake\.objectTimeoutSec/, 'each object on the rules\' timeout');
+  const bake = fs.readFileSync(new URL('../scripts/objectThumbs.mjs', import.meta.url), 'utf8');
+  assert.match(bake, /rules\.bake\.objectTimeoutSec \* ids\.length/, 'the batch\'s time from it');
+});
+
 test('the bake: its browser is headless, in its own profile, on its own port', () => {
   const a = browserArgs('C:/tmp/cc-edge-moge-thumbs-x', 9555);
   for (const f of ['--headless=new', '--inprivate', '--no-first-run', '--disable-sync', '--disable-extensions', '--user-data-dir=C:/tmp/cc-edge-moge-thumbs-x', '--remote-debugging-port=9555', '--enable-unsafe-swiftshader', '--use-angle=swiftshader']) assert.ok(a.includes(f), f);

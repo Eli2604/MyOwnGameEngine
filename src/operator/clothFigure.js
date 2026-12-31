@@ -24,7 +24,7 @@ import { CLOTH_SOFT_DECL, CLOTH_SOFT_VERT, clothSoftAttrs } from './jiggleShader
 import { JIG_N } from '../sim/bodyDesign.js';
 import { clothFollow, bandOf } from '../sim/softSkin.js';
 import { ictHeadReady, skinEndOf, bodyProfile, NECK_FOOT, HEAD as ICT_HEAD } from './ictHead.js';
-import { fitKit, unfitKit, kitPieces, KIT_FIT_RULES } from './kitFit.js';
+import { fitKit, unfitKit, kitPieces, KIT_FIT_RULES, fitHair, unfitHair, hairPieces, HAIR_FIT } from './kitFit.js';
 import { dqSkinMaterial, skinVertexAt, dqShadow } from './dqSkin.js';
 import { FOLDS, HEM, SOLE, foldJoints, foldAttributes, hemNearness, jointBends, tierFolds, CLOTH_FOLD_VERT, CLOTH_FOLD_FRAG, CLOTH_FOLD_NORMAL } from './clothFolds.js';
 // (FEAT-494, WP-GARMENTS2: the folds' and hems' declarations, operator/clothFolds.js's stages: the slots' depths as two vec4s)
@@ -134,7 +134,8 @@ const PENDING = new Map();
  * clothes, his build's layers, the kit), looked up before it is sent. Only here, at the cache's door: what drapes them is
  * untouched.
  */
-defineBuilder('drape', { v: 1, sources: ['sim/clothDrape.worker.js'] });
+// (the worker imports its drape by import(), not followed by the closure: named too; WP-DESIGNTHUMBS5)
+defineBuilder('drape', { v: 1, sources: ['sim/clothDrape.worker.js', 'sim/clothDrape.js'] });
 /**
  * The drapes of these clothes on this build: taken from the cache, or made. With ready (a function), where
  * there are workers, made in one and null returned: ready() is called when they are in (or made here, if the
@@ -1110,7 +1111,10 @@ export class ClothRig {
     const fig = this.fig;
     if (!fig.A?.clothBase) return;
     unfitKit(fig);
-    this.kitKey = null;
+    unfitHair(fig);
+    this.kitKey = this.hairKey = null;
+    // (his kit fitted again to the body he is drawn with now: operator/kitFit.js kitBare)
+    fig.kitBareKey = null;
     fig.A = fig.A.clothBase;
     paintedOn(fig, true);
     this.retake();
@@ -1197,13 +1201,33 @@ export class ClothRig {
     const body = fig.lod?.find(([, k, i]) => k === 'person' && i === 0)?.[0];
     if (!body) return;
     const surf = [body, ...this.items.map((it) => it.mesh)];
-    const ict = fig.ictOn ? fig.ictHead?.mesh : null;
+    // (his ICT head is his mesh fig.ictMesh: WP-FIT5, this read fig.ictHead.mesh, which there is none of; kitFit.js takes of
+    // it only what is skinned to his neck and head, kitFit.json ictBones: the foot of its neck lies inside his chest, and a
+    // necklace's chain nearest it there was read as outside him)
+    const ict = fig.ictOn ? fig.ictMesh : null;
     if (ict?.visible) surf.push(ict);
+    this.hairNow();
     const pieces = kitPieces(fig, surf);
     const key = pieces.map((m) => m.id).join(',') + '|' + surf.map((m) => m.geometry.id).join(',');
     if (key === this.kitKey) return;
     this.kitKey = key;
     this.kitFit = fitKit(fig, surf, pieces);
+  }
+  /**
+   * His hanging hair and long beard laid on his garments as drawn (operator/kitFit.js fitHair, WP-FIT5): at the rungs
+   * up to kitFit.json hair.rung, whenever his garments are fitted again or his hair's meshes change.
+   */
+  hairNow() {
+    const fig = this.fig;
+    if ((fig.rung ?? 0) > HAIR_FIT.rung) return;
+    const garments = this.items.filter((it) => it.mesh.visible).map((it) => it.mesh);
+    const hair = hairPieces(fig);
+    // (a fitted mesh keyed by the geometry it was fitted from: its own is the fit's)
+    const src = (m) => (m.userData.hairFit?.geo === m.geometry ? m.userData.hairFit.src ?? m.geometry : m.geometry);
+    const key = hair.map((m) => m.id + ':' + src(m).id).join(',') + '|' + garments.map((m) => m.geometry.id).join(',');
+    if (key === this.hairKey) return;
+    this.hairKey = key;
+    this.hairFit = fitHair(fig, garments, hair);
   }
   /** The tight band among his garments (sim/softSkin.js bandOf: FEAT-24), pressed into his flesh by operator/rig.js pressStep. */
   bandNow() {

@@ -50,7 +50,7 @@ test('a city building is pictured composed: its bounds its height, not its slab\
     sizes.add([0, 1, 2].map((a) => (B.max[a] - B.min[a]).toFixed(1)).join('×'));
   }
   assert.ok(sizes.size > ids.length * 0.5, `the blocks' pictures differ (${sizes.size} sizes among ${ids.length})`);
-  // (its storeys as the world builds it: models/cityBuilding.js fileCtx)
+  // (its storeys as the world builds it: world/gen/city/cityFiles.js fileCtx)
   const ctx = pictureCtx(entryOf(ids[0]));
   assert.equal(ctx.roofed, true);
   assert.equal(ctx.f0, true);
@@ -64,7 +64,11 @@ test('a design-made object with no model file (a water prop) is built from its l
     const E = entryOf(id);
     assert.equal(hasModel(E), false, `${id}: no model file`);
     const g = designedModel(E);
-    if (!g) continue;
+    if (!g) {
+      // (one that lays library objects, not shapes (the drone camp, WP-AUDITPORT2): composed from them, WP-PARKS3)
+      if (composedParts(E).length) built++;
+      continue;
+    }
     built++;
     const b = new THREE.Box3().setFromObject(g);
     const s = b.getSize(new THREE.Vector3());

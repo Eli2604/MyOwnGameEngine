@@ -22,6 +22,9 @@
  *                                  the agent's clothes and kit (render/shellCloth.js dressShell), its covered paint sunk;
  *                                  WP-SHELLWORLD: 'library' { glb (base64) } the shell as kept in the library, its far
  *                                  version (the world's figure rung: fewer triangles over the same points) at his size
+ *   fps(n)                         the last step drawn again n times, each timed to the GPU finishing it (a pixel read
+ *                                  back), with the renderer's draw calls and triangles → { ms, calls, tris } (FEAT-477:
+ *                                  the step's frame rate, scripts/fpsLog.mjs; this page has no frame loop of its own)
  *   frame({ turn, clip, t, x, cam }) one frame of the turntable or a clip → { url, move (m: its hands and feet from where
  *                                  they stand) }; FEAT-495, WP-GOWN3: x where he is along the bench (the walk across), cam
  *                                  the camera moved with him; a person's figure calm (operator/rig.js CALM_AS: at rest,
@@ -33,7 +36,7 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { modelStore } from '../src/editor/modelStore.js';
+import { modelStore } from '../src/objects/modelStore.js';
 import { projectSource, PROJECT_LIBRARY } from '../src/objects/projectLibrary.js';
 import { objectPath } from '../src/objects/libraryIds.js';
 import { buildFittedPerson, posePerson, boneFrameMatrix } from '../src/render/fittedPerson.js';
@@ -94,6 +97,7 @@ function fixedFrame() {
 
 /** content on the bench's floor, drawn from the fixed camera: a PNG data URL. */
 async function render(content) {
+  S.last = content;
   const g = new THREE.Group();
   g.add(S.floor, content);
   g.updateMatrixWorld(true);
@@ -529,4 +533,37 @@ async function frame({ turn = 0, clip = 'stand', t = 0, x = 0, cam = 0 }) {
   return { url, move };
 }
 
-window.personShots = { init, libraryPicture, picture, pose, segment, pixels, shot, frame, compose, ready: true };
+/** The last step drawn again n times from the fixed camera, each timed to the GPU finishing it (FEAT-477). */
+async function fps(n = 60) {
+  if (!S.last) return null;
+  const st = await stage();
+  if (!st.tv || !st.tScene) return null;
+  const g = new THREE.Group();
+  g.add(S.floor, S.last);
+  g.updateMatrixWorld(true);
+  const f = fixedFrame();
+  const cam = new THREE.PerspectiveCamera(f.fov, S.shots.width / S.shots.height, f.near, f.far);
+  cam.position.fromArray(f.position);
+  cam.lookAt(new THREE.Vector3().fromArray(f.target));
+  st.tScene.add(g);
+  const gl = st.renderer.getContext?.();
+  const px = new Uint8Array(4);
+  const ms = [], calls = [], tris = [];
+  try {
+    for (let i = 0; i < n; i++) {
+      await new Promise((r) => requestAnimationFrame(r));
+      const t0 = performance.now();
+      st.draw(st.tv, st.tScene, cam);
+      if (gl?.readPixels) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      ms.push(performance.now() - t0);
+      const I = st.renderer.info?.render;
+      if (I) calls.push(I.calls), tris.push(I.triangles);
+    }
+  } finally {
+    st.tScene.remove(g);
+    g.remove(S.floor, S.last);
+  }
+  return { ms, calls, tris };
+}
+
+window.personShots = { init, libraryPicture, picture, pose, segment, pixels, shot, frame, compose, fps, ready: true };

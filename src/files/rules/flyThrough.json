@@ -1,0 +1,80 @@
+{
+ "format": "fireSim.flyThrough",
+ "version": 1,
+ "note": "The fly-through of a made city (FEAT-478, WP-FLYTHROUGH; src/cinema/flyThrough.js, tools/authoring/makeFlyThrough.mjs; docs/engine/editor/films.md 'The fly-through of a city'): a camera flight built from the city's files (its streets, buildings, parks, centre, harbour), written as scene data (a film camera with keys and a sequence of the place's Movie). Heights in metres over the ground, speeds in m/s, times in seconds.",
+ "name": "Fly-through",
+ "heights": {
+  "openOverRoofs": 55,
+  "highOverRoofs": 22,
+  "street": 4.5,
+  "park": 5.5,
+  "note": "the opening pass openOverRoofs m over the city's tallest roof; a hop between far places highOverRoofs over it; down at street level street m over the street's middle (over the buses, under the lamps); through a park park m over its walks"
+ },
+ "speeds": {
+  "high": 22,
+  "street": 7,
+  "park": 5,
+  "rampSec": 3,
+  "smoothSec": 2.5,
+  "note": "the camera's speed by its height (high, street, park; between them by the height), smoothed over smoothSec; eased in from still and out to still over rampSec at the flight's start and end"
+ },
+ "route": {
+  "hopOver": 220,
+  "descent": 70,
+  "turnGuard": 7,
+  "parkLoopShare": 0.55,
+  "parksMost": 4,
+  "openBack": 140,
+  "endRise": 60,
+  "harbourBack": 120,
+  "note": "two places farther apart than hopOver m by the streets are flown between high over the roofs; a descent (and a climb) runs descent m along a straight street; guards turnGuard m either side of a turn keep the curve inside the junction; parkLoopShare of a park's walking round is flown; at most parksMost parks (the largest first); the flight starts openBack m outside the city's edge and ends rising endRise m (looking back over the city, or out to the harbour harbourBack m beyond it, when a harbour place lies within harbourWithin m of the city's middle); a city or town without parks goes through its streets to the corner farthest from its square within 1.5 hopOver",
+  "harbourWithin": 800
+ },
+ "look": {
+  "ahead": 28,
+  "eye": 1.4,
+  "highAhead": 160,
+  "smoothSec": 3.5,
+  "spotMin": 16,
+  "parkEvery": 15,
+  "note": "at street level it looks ahead `ahead` m along its way at the people's eye height (eye m); high up at the life highAhead m ahead on the ground or at the place it is coming to; in a park, every parkEvery m of its round, at the nearest of its places (playground, pitch, court, pond, square, its middle) ahead of it and at least spotMin m away; the look eased over smoothSec so it never snaps"
+ },
+ "lens": {
+  "high": 24,
+  "street": 32,
+  "park": 35,
+  "note": "the focal length (mm) by height, keyed with the path"
+ },
+ "keys": {
+  "every": 0.5,
+  "note": "a key every `every` s of the flight (linear between them: the speed profile is in their times)"
+ },
+ "movie": {
+  "fadeIn": 1,
+  "fadeOut": 1.5,
+  "simSpeed": 1,
+  "captions": true,
+  "note": "the sequence's fades and the world's speed while it plays; captions: the place it comes to named on the script track"
+ },
+ "clear": {
+  "street": 1.5,
+  "roof": 6,
+  "note": "what test/flyThrough.test.js holds the flight to: below the roofs at least street m from every building's footprint; high at least roof m over every roof it passes"
+ },
+ "town": {
+  "houseHeight": 9,
+  "houseFoot": [
+   10,
+   8
+  ],
+  "merge": 4,
+  "window": 700,
+  "note": "a town of a region scene (no city layout: its houses and its terrain's road routes, FEAT-474): a house's height and footprint when its file is not read; road ends within merge m joined; only what lies within window m of the town's middle"
+ },
+ "film": {
+  "fps": 12,
+  "maxSec": 120,
+  "mapFps": 3,
+  "note": "the movie scripts film the flight in the page at fps frames a second (each held to the movie's own rate), at most maxSec of it; without a browser drawn over their map at mapFps"
+ }
+}

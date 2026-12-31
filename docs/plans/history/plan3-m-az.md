@@ -216,7 +216,7 @@ sit, lie, sniff, bark, bite, pant), a dog holding you slows you (player/walk.js)
 
 ## Phase V — squads as groups, skill tree and animations as overlays
 
-**Status: Done.** ui/overlay.js; editor/animations.js (the clips in groups, those the agent's kind, skills and gear allow, played on the figure); the skill tree full size; ai/agents.js (agents: name, kind, deployed as, role, experience, gear, skills, looks; a dog's breed and skills; the library in the browser; a squad of agents: its men as designed, its dogs and vehicle as its children, its tactics); rig/agentPanel.js (the Rig's Agent tab: name, kind, looks shown on the figure, save and load; 🪖 Squad designer: name, call sign, side, members, vehicle, tactics, placed in the world); operator/rig.js setLooks (clothing colour, skin, hair, beard, tattoos, chains, a rope coil); models/squad.js (each man's name and looks, its own tactics); test/agents.test.js, test/animations.test.js.
+**Status: Done.** ui/overlay.js; rig/animations.js (the clips in groups, those the agent's kind, skills and gear allow, played on the figure); the skill tree full size; ai/agents.js (agents: name, kind, deployed as, role, experience, gear, skills, looks; a dog's breed and skills; the library in the browser; a squad of agents: its men as designed, its dogs and vehicle as its children, its tactics); rig/agentPanel.js (the Rig's Agent tab: name, kind, looks shown on the figure, save and load; 🪖 Squad designer: name, call sign, side, members, vehicle, tactics, placed in the world); operator/rig.js setLooks (clothing colour, skin, hair, beard, tattoos, chains, a rope coil); models/squad.js (each man's name and looks, its own tactics); test/agents.test.js, test/animations.test.js.
 
 - **A squad is a group of objects**: humans, dogs and vehicles (a squad with its jeep, a handler
   and his dog), each member an object of its own (its kit, its skills, its look), the squad above
@@ -672,8 +672,8 @@ shown, a clip clicked played, what is ruled out greyed with its reason), ui/over
 'left'`), rig/stage.js (the view moved over), rig/agentPanel.js (the Agent tab in its order: name,
 kind, skills, gear, clothing and looks, animations; the squad designer), ai/agents.js (`KINDS`:
 human, dog, animal, vehicle; `AGENT_PRESETS`; a squad's animals and vehicles its children),
-editor/animations.js (`DOG_CLIPS`, `ANIMAL_CLIPS` by body, `VEHICLE_CLIPS`; the swords in the
-Blades group, needing one), editor/skillTree.js (`treeSummary`), operator/rig.js (`swordGuard`,
+rig/animations.js (`DOG_CLIPS`, `ANIMAL_CLIPS` by body, `VEHICLE_CLIPS`; the swords in the
+Blades group, needing one), rig/skillTree.js (`treeSummary`), operator/rig.js (`swordGuard`,
 `swordCut`, `swordThrust`, `walk_s`, `run_s`, `crouch_s`, `jump_s`, `SWORD_AS`), ai/soldier.js (the
 knights and samurai fight with them), render/enemies.js (`setLooks`: the looks drawn in the world).
 test/rigOverlay.test.js (with test/fakeDom.js, a DOM stand-in). Described in

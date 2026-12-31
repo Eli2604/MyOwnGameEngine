@@ -1643,6 +1643,126 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "buildings/parts/church/furnishings",
+   "name": "Church furnishings (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T08:03:50.840Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "buildings/parts/church/glass",
+   "name": "Church glass (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T08:03:50.828Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "buildings/parts/church/stonework",
+   "name": "Church stonework (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T08:03:50.804Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "buildings/parts/church/timber",
+   "name": "Church timber (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T08:03:50.899Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "buildings/parts/castle/court-3e0ec893",
+   "name": "Castle court (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T08:59:35.558Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "buildings/parts/castle/court-a7eb4267",
+   "name": "Castle court (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T08:59:35.721Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "buildings/parts/castle/hall-446648e6",
+   "name": "Great hall (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T08:59:36.024Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "buildings/parts/castle/hall-b4f7acf9",
+   "name": "Great hall (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T08:59:35.886Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "buildings/parts/office/office-00fa7d69",
+   "name": "Office fittings (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T09:25:27.608Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "buildings/parts/camp/kit",
+   "name": "Drone camp kit (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T09:26:30.503Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "buildings/parts/docks/docks-e84ebe25",
+   "name": "Docks and shipyard (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T09:44:20.063Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "buildings/parts/docks/kit",
+   "name": "Docks kit (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T09:44:20.082Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
    "id": "props/water/cistern",
    "name": "Cistern (a stone tank on a plinth holding water, a flume's source at its outlet)",
    "rev": 1,
@@ -6272,7 +6392,7 @@
   {
    "id": "props/military/tent-command",
    "name": "Command tent (6 × 5 m)",
-   "rev": 2,
+   "rev": 3,
    "savedAt": "2026-12-23T07:44:50.350Z",
    "files": [
     "object.glb"
@@ -6367,7 +6487,7 @@
   {
    "id": "props/military/tent-crew",
    "name": "Crew tent (5 × 3.6 m)",
-   "rev": 2,
+   "rev": 3,
    "savedAt": "2026-12-23T07:44:50.564Z",
    "files": [
     "object.glb"
@@ -6626,7 +6746,7 @@
   {
    "id": "props/military/launch-pad",
    "name": "Drone launch pad",
-   "rev": 2,
+   "rev": 3,
    "savedAt": "2026-12-23T08:04:45.651Z",
    "files": [
     "object.glb"
@@ -6636,7 +6756,7 @@
   {
    "id": "props/military/ops-desk",
    "name": "Drone operations desk",
-   "rev": 2,
+   "rev": 3,
    "savedAt": "2026-12-23T08:04:45.415Z",
    "files": [
     "object.glb"
@@ -7034,7 +7154,7 @@
   {
    "id": "props/military/lamp-pole",
    "name": "Floodlight pole",
-   "rev": 2,
+   "rev": 3,
    "savedAt": "2026-12-23T08:04:46.489Z",
    "files": [
     "object.glb"
@@ -7501,6 +7621,20 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "creatures/birds/penguin",
+   "name": "Gentoo penguin",
+   "rev": 1,
+   "savedAt": "2026-12-31T12:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "creatures/birds/goose",
+   "name": "Upland goose",
+   "rev": 1,
+   "savedAt": "2026-12-31T12:00:00.000Z",
+   "files": []
+  },
+  {
    "id": "ships/parts/gun-deck-lantern",
    "name": "Gun deck lantern",
    "rev": 2,
@@ -7793,7 +7927,7 @@
   {
    "id": "props/military/hesco-bastion",
    "name": "HESCO bastion (one cell)",
-   "rev": 2,
+   "rev": 3,
    "savedAt": "2026-12-23T07:44:49.622Z",
    "files": [
     "object.glb"
@@ -7935,7 +8069,7 @@
   {
    "id": "props/military/jammer-case",
    "name": "Jammer case",
-   "rev": 2,
+   "rev": 3,
    "savedAt": "2026-12-23T08:04:45.864Z",
    "files": [
     "object.glb"
@@ -8820,7 +8954,7 @@
   {
    "id": "kit/outfits/legionary",
    "name": "Outfit: legionary (braccae, tunic, caligae; helmet and the lorica)",
-   "rev": 0,
+   "rev": 1,
    "savedAt": "1970-01-01T00:00:00.000Z",
    "files": [],
    "thumb": "thumb.webp"
@@ -8892,7 +9026,7 @@
   {
    "id": "kit/outfits/samurai",
    "name": "Outfit: samurai (hakama, kosode, tabi; lamellar armour)",
-   "rev": 0,
+   "rev": 1,
    "savedAt": "1970-01-01T00:00:00.000Z",
    "files": [],
    "thumb": "thumb.webp"
@@ -9226,7 +9360,7 @@
   {
    "id": "props/military/power-panel",
    "name": "Power panel",
-   "rev": 2,
+   "rev": 3,
    "savedAt": "2026-12-23T08:04:46.140Z",
    "files": [
     "object.glb"
@@ -9309,7 +9443,7 @@
   {
    "id": "props/military/mast-foot",
    "name": "Radio mast foot",
-   "rev": 2,
+   "rev": 3,
    "savedAt": "2026-12-23T08:04:46.306Z",
    "files": [
     "object.glb"
@@ -9696,7 +9830,7 @@
   {
    "id": "props/military/sandbag-wall",
    "name": "Sandbags (a block of three courses)",
-   "rev": 2,
+   "rev": 3,
    "savedAt": "2026-12-23T08:04:46.629Z",
    "files": [
     "object.glb"
@@ -10378,6 +10512,14 @@
     "lod1.glb",
     "lod2.glb"
    ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/military/drone-camp",
+   "name": "Drone camp (its pieces laid out: the HESCO ring with its gate, the tents, desk, pads, mast, jammers, panel, floodlights, sandbags)",
+   "rev": 2,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": [],
    "thumb": "thumb.webp"
   },
   {
@@ -11066,7 +11208,7 @@
   {
    "id": "anatomy/tongues/chameleon",
    "name": "Tongue: chameleon (a sticky club; shot out and pulled back)",
-   "rev": 0,
+   "rev": 1,
    "savedAt": "1970-01-01T00:00:00.000Z",
    "files": [],
    "thumb": "thumb.webp"
@@ -11074,7 +11216,7 @@
   {
    "id": "anatomy/tongues/dog",
    "name": "Tongue: dog (long, flat; pants and licks)",
-   "rev": 0,
+   "rev": 1,
    "savedAt": "1970-01-01T00:00:00.000Z",
    "files": [],
    "thumb": "thumb.webp"
@@ -11082,7 +11224,7 @@
   {
    "id": "anatomy/tongues/dragon",
    "name": "Tongue: dragon (long, forked; flicks to taste the air)",
-   "rev": 0,
+   "rev": 1,
    "savedAt": "1970-01-01T00:00:00.000Z",
    "files": [],
    "thumb": "thumb.webp"
@@ -11090,7 +11232,7 @@
   {
    "id": "anatomy/tongues/frog",
    "name": "Tongue: frog (short, sticky; shot)",
-   "rev": 0,
+   "rev": 1,
    "savedAt": "1970-01-01T00:00:00.000Z",
    "files": [],
    "thumb": "thumb.webp"
@@ -11098,7 +11240,7 @@
   {
    "id": "anatomy/tongues/human",
    "name": "Tongue: human",
-   "rev": 0,
+   "rev": 1,
    "savedAt": "1970-01-01T00:00:00.000Z",
    "files": [],
    "thumb": "thumb.webp"
@@ -11106,7 +11248,7 @@
   {
    "id": "anatomy/tongues/lizard",
    "name": "Tongue: lizard (short, forked; flicks)",
-   "rev": 0,
+   "rev": 1,
    "savedAt": "1970-01-01T00:00:00.000Z",
    "files": [],
    "thumb": "thumb.webp"
@@ -11114,7 +11256,7 @@
   {
    "id": "anatomy/tongues/snake",
    "name": "Tongue: snake (long, thin, forked; flicks)",
-   "rev": 0,
+   "rev": 1,
    "savedAt": "1970-01-01T00:00:00.000Z",
    "files": [],
    "thumb": "thumb.webp"
@@ -12154,6 +12296,94 @@
    "name": "Stretcher",
    "rev": 2,
    "savedAt": "2026-12-30T20:01:59.840Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/park/swing-set",
+   "name": "Swing set",
+   "rev": 2,
+   "savedAt": "2026-12-31T06:18:56.804Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/park/slide",
+   "name": "Playground slide",
+   "rev": 2,
+   "savedAt": "2026-12-31T06:18:56.832Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/park/climbing-frame",
+   "name": "Climbing frame",
+   "rev": 2,
+   "savedAt": "2026-12-31T06:18:56.864Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/park/football-goal",
+   "name": "Football goal",
+   "rev": 2,
+   "savedAt": "2026-12-31T06:18:56.880Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/park/basketball-hoop",
+   "name": "Basketball hoop",
+   "rev": 2,
+   "savedAt": "2026-12-31T06:18:56.888Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/park/tennis-net",
+   "name": "Tennis net",
+   "rev": 2,
+   "savedAt": "2026-12-31T06:18:56.896Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/park/picnic-table",
+   "name": "Picnic table",
+   "rev": 2,
+   "savedAt": "2026-12-31T06:18:56.905Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/park/cafe-parasol",
+   "name": "Café table with parasol",
+   "rev": 2,
+   "savedAt": "2026-12-31T06:18:56.916Z",
    "files": [
     "object.glb",
     "lod1.glb"

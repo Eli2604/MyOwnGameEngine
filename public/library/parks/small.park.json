@@ -1,0 +1,25 @@
+{
+ "format": "fireSim.parkLayout",
+ "version": 1,
+ "id": "small",
+ "name": "Small park",
+ "about": "A neighbourhood green: two gravel walks across it from street to street, benches along them facing the walk, lamps and bins, a lawn with trees and shrubs along its edge. u runs along the park's long side, v across it (0 .. 1 from its corner); metres where a size says so. A walk that starts at 0 or 1 meets the pavement there (its gate).",
+ "paths": [
+  { "id": "long", "kind": "walk", "width": 3, "surface": "parkPath", "points": [[0, 0.5], [1, 0.5]]  },
+  { "id": "across", "kind": "walk", "width": 3, "surface": "parkPath", "points": [[0.5, 0], [0.5, 1]]  }
+ ],
+ "areas": [],
+ "loops": {
+  "stroll": { "path": "long", "closed": false  },
+  "jog": null
+  },
+ "items": [
+  { "role": "lamp", "along": ["long", "across"], "every": 16, "sides": [1], "off": 0.5, "clear": 2.5, "start": 8 },
+  { "role": "bin", "along": ["long"], "every": 24, "sides": [-1], "off": 0.6, "clear": 2.5, "start": 12 },
+  { "role": "bench", "along": ["long", "across"], "every": 9, "sides": [-1,1], "off": 0.9, "clear": 3.5, "start": 4.5 },
+  { "role": "tree", "scatter": "lawn", "perHa": 70, "gap": 6.5, "clear": 2, "species": ["oak", "plane", "birch", "maple"], "height": [7,12], "crown": [2,3.4] },
+  { "role": "shrub", "object": "nature/plants/shrub", "scatter": "edge", "band": 2.5, "perHa": 60, "gap": 2.5, "clear": 1.5, "r": 0.8 },
+  { "role": "planting", "object": "nature/plants/flower-bed", "near": "cross", "out": 4.5, "r": 1.2 }
+ ],
+ "life": { "sit": 1, "stroll": 1, "jog": 0.3, "play": 0, "pond": 0  }
+ }

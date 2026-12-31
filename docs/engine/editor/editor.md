@@ -67,7 +67,8 @@ Rig, `?mode=camp` the drone camp. The old pages `rig.html` and `camp.html` only 
 (`?mode=rig`, `?mode=camp`). The drone camp is a world of another scale (a swarm over kilometres of hills,
 `editor/camp/stage.js`) and opens as a stage of its own, with a way back. Its scene is its file's (FEAT-205:
 public/examples/scenes/droneCamp/droneCamp.scene.json `scene.camp`: the drones' simulation, the camp's radius, the
-HESCO ring and its gate, the tents, the sandbags, the desk and chair, the operator's walk, the views).
+HESCO ring and its gate (`camp.ring`: the drone camp's layout file, library/objects/props/military/drone-camp, and its
+parameters, the world's camp's file too: FEAT-485), the tents, the sandbags, the desk and chair, the operator's walk, the views).
 
 ## The modes and modules
 

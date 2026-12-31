@@ -1,0 +1,124 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "cityBuilding",
+ "label": "City building (flats, offices, shops; furnished floors)",
+ "about": "A building of the city (world/gen/city/layout.js puts them on its blocks, world/gen/city/cityPlace.js builds the city of them): apartments, offices, a shop, a terraced house, a school, a hospital, a police or a fire station, of so many floors, its fabric its building file (buildings/city/<kind>-<W>x<D>-<F>x<H>[-mixed]-<hash>: world/gen/city/cityBuildingDesign.js writes one a parameter set from its floor plan, world/gen/city/plan.js; tools/authoring/makeCity.mjs the scenes'; a set the library lacks made in memory, models/cityFiles.js loadCityFiles). 'full': a band of its floors as they are (floorFrom..floorTo, the band's lowest on the ground: a tall building's inside in places of a few floors each, joined by their stairs' portals), its rooms furnished by their kinds (world/gen/city/furnish.js on public/library/tables/room-layouts.json) or its stored `furniture` placed, its chairs seats, what can be moved bodies; 'shell': its outside and its slabs on the city's coarse grid, drawn as its file's mesh over the hidden voxels (render/cityDrawing.js), its main entrance a portal into its full interior (`doorTo`). Its band of floors is its file's context (f<k> each storey built, y<k> where it stands over the file's origin, t<k> the band's top), its doors' and stairs' portals and its spawn emitted from its plan's entrance and stair core, their numbers src/files/rules/cityBuilding.json and cityRules.json (FEAT-489 stage 3, WP-CITYFILES3: from models/cityBuilding.js). Frame: x along its front (width), z across (depth), its front with the entrance at +z, y up from the ground. Its build's `city`: its plan's summary and what is in it (every bed, desk, bookshelf… with its room, floor and unit).",
+ "shape": {
+  "kind": "entry",
+  "note": "Its file: the one its scene names while still of its set, else its parameters' (models/cityFiles.js cityFileIdOf); not read: `bare` (node: an error; the page: made in memory and the scene rebuilt, cityFileMissing). Its band of floors and colours its file's `ctx`.",
+  "derive": {
+   "detail": {"@if": {"param": "detail", "is": "box"}, "then": "shell", "else": "$detail"},
+   "full": {"@if": {"param": "detail", "is": "full"}, "then": true, "else": false},
+   "fab": {"kind": "$kind", "width": "$width", "depth": "$depth", "floors": "$floors", "floorH": "$floorH", "mixed": "$mixed", "seed": "$seed", "file": "$file"},
+   "cityFile": {"@make": "cityFileOf", "args": ["$fab"]},
+   "read": {"@if": {"truthy": "$cityFile"}, "then": {"@make": "cityFileRead", "args": ["$cityFile"]}, "else": null},
+   "P": "$read.plan",
+   "y0": "$read.y0",
+   "F": "$P.floors",
+   "H": "$P.floorH",
+   "band": {"@if": "full", "then": {"@make": "cityFloorBand", "args": [{"floorFrom": "$floorFrom", "floorTo": "$floorTo"}, "$F"]}, "else": [0, "$F"]},
+   "lo": "$band.0",
+   "hi": "$band.1",
+   "NF": "=$hi-$lo",
+   "wall": {"@make": "cityWallColor", "args": ["$kind", "$seed", "$color"]},
+   "curtain": {"@pick": "$seed", "from": {"@rule": "cityBuilding.curtains"}}
+  },
+  "bare": {"not": {"truthy": "$cityFile"}},
+  "idOf": {"@or": ["$cityFile"], "else": {"@make": "cityFileIdOf", "args": [{"kind": "$kind", "width": "$width", "depth": "$depth", "floors": "$floors", "floorH": "$floorH", "mixed": "$mixed", "seed": "$seed", "file": "$file"}]}},
+  "ctx": {
+   "@merge": [
+    {
+     "inside": "$full",
+     "coarse": {"@if": {"all": ["!full", {"test": "$h", "atLeast": 0.5}]}, "then": true, "else": false},
+     "fine": {"@if": {"test": "$h", "atMost": 0.3}, "then": true, "else": false},
+     "roofed": {"@if": {"param": "=$hi-$F", "is": 0}, "then": true, "else": false},
+     "yTop": "=$y0+($hi-$lo)*$H",
+     "colors": {"Outer walls": "$wall", "Parapet": "$wall", "Gable walls": "$wall", "Curtains": "$curtain"}
+    },
+    {
+     "@pairs": {
+      "@concat": [
+       {"@each": {"as": "j", "count": "$NF"}, "let": {"k": "=$lo+$j"}, "item": ["f${k}", true]},
+       {"@each": {"as": "j", "count": "$NF"}, "let": {"k": "=$lo+$j"}, "item": ["y${k}", "=$y0+$j*$H"]},
+       {"@each": {"as": "j", "count": "$NF"}, "let": {"k": "=$lo+$j"}, "item": {"@if": {"param": "=$NF-1-$j", "is": 0}, "then": ["t${k}", true]}}
+      ]
+     }
+    }
+   ]
+  }
+ },
+ "params": {
+  "kind": {"value": "apartments", "options": ["apartments", "offices", "shop", "house", "school", "hospital", "police", "fire"], "label": "Kind"},
+  "width": {"value": 20, "min": 6, "max": 44, "step": 0.5, "label": "Width along its front (m)"},
+  "depth": {"value": 14, "min": 9, "max": 22, "step": 0.5, "label": "Depth (m)"},
+  "floors": {"value": 3, "min": 1, "max": 14, "step": 1, "label": "Floors"},
+  "floorH": {"value": 2.8, "min": 2.8, "max": 4.4, "step": 0.4, "label": "Floor height (m, slab to slab)"},
+  "mixed": {"value": false, "label": "Shops on the ground floor"},
+  "detail": {"value": "full", "options": ["full", "shell"], "label": "Detail"},
+  "seed": {"value": 1, "min": 1, "max": 999999, "step": 1, "label": "Seed (its colours, its furniture)"},
+  "color": {"value": "", "color": true, "label": "Wall colour (empty: by its seed)"},
+  "doorTo": {"value": "", "label": "Place its door leads into (its interior)"},
+  "exitTo": {"value": "", "label": "Place its door leads out to (from its interior: ..)"},
+  "floorFrom": {"value": 0, "min": 0, "max": 14, "step": 1, "label": "Inside: from floor (a band of a tall one)"},
+  "floorTo": {"value": 0, "min": 0, "max": 14, "step": 1, "label": "Inside: up to floor (0: its top)"},
+  "upTo": {"value": "", "label": "Place its stairs lead up to (the band above)"},
+  "downTo": {"value": "", "label": "Place its stairs lead down to (the band below)"},
+  "bodies": {"value": true, "label": "Inside: its furniture as bodies (they fall, tip, break, burn)"},
+  "file": {"value": "", "label": "Its file (tools/authoring/makeCity.mjs; empty: its parameters’ set)"},
+  "furniture": {"value": null, "list": true, "label": "Inside: its furniture, where it stands room by room (tools/authoring/makeCity.mjs; none: furnished by its rooms’ kinds)"}
+ },
+ "hooks": {
+  "let": {
+   "missing": {"@if": "bare", "then": {"@make": "cityFileMissing", "args": ["$fab"]}, "else": null},
+   "main": "$P.entrances.0",
+   "ex": "$main.p.0",
+   "D": "$P.D",
+   "hz": "=$D/2",
+   "WT": {"@rule": "cityRules.plan.outerWall"},
+   "CW": {"@rule": "cityRules.plan.coreWidth"},
+   "door": {"@rule": "cityBuilding.door"},
+   "ST": {"@rule": "cityBuilding.stairs"},
+   "kindLabel": {"@key": "$kind", "from": {"@rule": "cityBuilding.labels"}},
+   "FL": "=($CW-0.2)/2",
+   "aUp": "=$FL/2",
+   "aDown": "=$FL+$ST.gap+$FL/2",
+   "aFront": "=$CW/2",
+   "coreEntry": "$P.core.entry",
+   "u0": {"@if": {"param": "coreEntry", "is": "u0"}, "then": true, "else": false},
+   "insideZ": "=$hz-$WT-$door.inside",
+   "below": "=$lo-1",
+   "yUp": "=($NF-1)*$H",
+   "upP": {"@if": "u0", "then": ["=$P.core.rect.0+$ST.across", "$yUp", "=$P.core.rect.1+$aUp"], "else": ["=$P.core.rect.0+$aUp", "$yUp", "=$P.core.rect.3-$ST.across"]},
+   "downP": {"@if": "u0", "then": ["=$P.core.rect.0+$ST.across", 0, "=$P.core.rect.1+$aDown"], "else": ["=$P.core.rect.0+$aDown", 0, "=$P.core.rect.3-$ST.across"]},
+   "frontUp": {"@if": "u0", "then": ["=$P.core.rect.0+$ST.front", "$yUp", "=$P.core.rect.1+$aFront"], "else": ["=$P.core.rect.0+$aFront", "$yUp", "=$P.core.rect.3-$ST.front"]},
+   "front0": {"@if": "u0", "then": ["=$P.core.rect.0+$ST.front", 0, "=$P.core.rect.1+$aFront"], "else": ["=$P.core.rect.0+$aFront", 0, "=$P.core.rect.3-$ST.front"]},
+   "fr": {"@if": {"all": ["full", "!bare"]}, "then": {"@make": "cityFurnish", "args": [{"seed": "$seed", "bodies": "$bodies", "furniture": "$furniture"}, "$cityFile", "$lo", "$hi"]}, "else": null}
+  },
+  "emit": [
+   {"into": "prims", "append": true, "spread": true, "when": "full", "unless": "bare", "item": "$fr.prims"},
+   {"into": "portals", "unless": "bare", "value": {"@concat": [
+    {"@if": {"all": [{"truthy": "$main"}, {"param": "lo", "is": 0}, "!full", {"truthy": "$doorTo"}]},
+     "then": {"p": ["$ex", 0, "=$hz+$door.into.z"], "r": "$door.into.r", "to": "$doorTo", "label": "Door: into the ${kindLabel}", "arrive": {"p": ["$ex", 0, "=$hz+$door.into.arrive"], "yaw": "=pi/2"}}},
+    {"@if": {"all": [{"truthy": "$main"}, {"param": "lo", "is": 0}, "full", {"truthy": "$exitTo"}]},
+     "then": {"p": ["$ex", 0, "=$hz+$door.out.z"], "r": "$door.out.r", "to": "$exitTo", "label": "Door: out to the street", "arrive": {"p": ["$ex", 0, "$insideZ"], "yaw": "=-pi/2"}}},
+    {"@if": {"all": ["full", {"param": "=$hi-$F", "below": 0}, {"truthy": "$upTo"}]},
+     "then": {"p": "$upP", "r": "$ST.r", "to": "$upTo", "label": "Stairs: up to floor ${hi}", "arrive": {"p": "$frontUp", "yaw": 0}}},
+    {"@if": {"all": ["full", {"param": "lo", "above": 0}, {"truthy": "$downTo"}]},
+     "then": {"p": "$downP", "r": "$ST.r", "to": "$downTo", "label": "Stairs: down to floor ${below}", "arrive": {"p": "$front0", "yaw": 0}}}
+   ]}},
+   {"into": "props", "unless": "bare", "when": "!full", "value": {"@if": {"test": "$h", "atLeast": 0.4}, "then": [{"type": "cityDrawing", "kind": "cityBuilding", "params": {"file": "$fileId", "ctx": "$fileCtx"}, "p": [0, 0, 0]}], "else": []}},
+   {"into": "spawn", "unless": "bare", "when": "full", "value": {
+    "@if": {"all": [{"truthy": "$main"}, {"param": "lo", "is": 0}]}, "then": {"p": ["$ex", 0, "$insideZ"], "yaw": "=-pi/2"},
+    "else": {"@if": {"all": [{"param": "lo", "above": 0}, {"truthy": "$downTo"}]}, "then": {"p": "$front0", "yaw": 0}}
+   }},
+   {"into": "seats", "unless": "bare", "when": "full", "value": "$fr.seats"},
+   {"into": "furniture", "unless": "bare", "when": "full", "value": "$fr.furniture"},
+   {"into": "ignite", "unless": "bare", "when": {"all": ["full", {"truthy": "$fr.ignite"}]}, "value": "$fr.ignite"},
+   {"into": "city", "value": {
+    "plan": {"@if": "bare", "then": null, "else": {"W": "$P.W", "D": "$P.D", "floorH": "$P.floorH", "floors": "$P.floors", "plan": "$P.plan", "core": "$P.core", "levels": "$P.levels", "units": "$P.units", "entrances": "$P.entrances"}},
+    "items": {"@if": {"all": ["full", "!bare"]}, "then": "$fr.items", "else": []}
+   }}
+  ]
+ }
+}

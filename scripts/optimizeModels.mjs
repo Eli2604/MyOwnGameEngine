@@ -69,7 +69,7 @@ export function wantsRungs(O, R = RULES) {
  * too (FEAT-464); levels, thresholds: these recipes (its own ladder made again), else the rules'. → { lod, files: [{ name, data }] }.
  */
 export async function makeRungs(O, R = RULES, { bake = BAKE_RULES.bake.onMake, levels = null, thresholds = null } = {}) {
-  const { ModelStore } = await import('../src/editor/modelStore.js');
+  const { ModelStore } = await import('../src/objects/modelStore.js');
   const { saveLod } = await import('../src/objects/library.js');
   const store = new ModelStore();
   await store.save(O.entry, { register: false });

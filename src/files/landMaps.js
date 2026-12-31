@@ -25,6 +25,9 @@ import { readPublicJson, readPublicBytes } from './publicFiles.js';
 export const LAND_FILES = {
   // the Fantasy world's dragon isle (tools/authoring/lands/dragonIsle.js LANDS.dragonIsle)
   dragonIsle: 'library/lands/dragonIsle.land.json',
+  // the Port city's coast (tools/authoring/lands/portCoast.js LANDS.portCoast; FEAT-488, WP-AUDITPORT3: the land drawn round
+  // its places, which models/portCoast.js drew by its function until round 460)
+  portCoast: 'library/lands/portCoast.land.json',
 };
 
 const MAPS = {};

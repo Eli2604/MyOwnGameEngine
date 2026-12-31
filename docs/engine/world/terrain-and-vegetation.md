@@ -9,7 +9,10 @@ tree models and kinds are in [models](models.md#models-and-their-parameters).
 
 `terrain` (world/gen/terrain/terrain.js, edited with editor/terrainPanel.js) is the ground of a place: a bed of ground `base`
 metres thick over the world's ground layer, of one surface, and on it a list of **areas** in `params.areas`, saved
-with the scene like any parameter:
+with the scene like any parameter (its surfaces, an area's fields, a new terrain's areas, its parameters and the builder's
+numbers: src/files/rules/terrain.json; the vegetation's mixes, forests, fields and scatter numbers: vegetation.json; the
+trees' numbers: trees.json, their label and parameters the model file public/library/models/tree.json: FEAT-490, the
+[models page](models.md#the-generators-kept-in-code-thin-model-files)):
 
 ```jsonc
 { "type": "terrain", "x": 15, "z": 15, "params": { "width": 30, "depth": 30, "base": 1, "surface": "grass",
@@ -313,7 +316,7 @@ ladder, by its distance from the eye and the tier (render/quality.js `TIER_SECTI
   and beetles.
 - **Dead wood** (library/models/deadWood.json; `w.deadWood`, `deadWoodGrowth`): a stump, a log and a snag (a `stump` some metres
   long) carry brackets on their damp side, moss cushions and beetles.
-- **Saying what a tree carries**: a `treeGrowth` object (models/treeGrowth.js, *Tree growth*) put within 1.5 m of a
+- **Saying what a tree carries**: a `treeGrowth` object (library/models/treeGrowth.json, *Tree growth*) put within 1.5 m of a
   tree's foot: `ivy`, `climber` (ivy | creeper), `fungi`, `moss`, `lichen`, `mistletoe`, `resin`, `nest`, `ants`,
   `beetles` (−1: by the tree's seed; 0 none; up to 1) and `dead` (a dying tree: fungi and beetles as on dead wood). It
   has no voxels. (The editor's ivy brush paints ivy on any surface: [editor-and-tools.md](../editor-and-tools.md).)

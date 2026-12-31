@@ -1,5 +1,5 @@
 import { PreviewClock, PREVIEW_RATES } from '../operator/animAdjust.js';
-import { GROUP_NAMES } from '../editor/animations.js';
+import { GROUP_NAMES } from './animations.js';
 import { mk } from '../ui/dom.js';
 
 /**

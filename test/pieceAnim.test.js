@@ -9,7 +9,7 @@ import {
 } from '../src/rig/pieceAnim.js';
 import { dueRigEvents, normalizeRigDef } from '../src/rig/rigEvents.js';
 import { saveDesign } from '../src/objects/library.js';
-import { ModelStore } from '../src/editor/modelStore.js';
+import { ModelStore } from '../src/objects/modelStore.js';
 import { piecesOf } from '../src/objects/pieces.js';
 import { meshBounds } from '../src/objects/design.js';
 import { readObjectDesign } from '../src/objects/fileObjects.js';

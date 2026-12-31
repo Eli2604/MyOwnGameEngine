@@ -6,16 +6,16 @@ import { MATERIALS } from '../sim/materials.js';
 import { AB } from '../sim/activity.js';
 import { partsFromDrawing } from './villageKit.js';
 import { buildingDrawing } from '../models/buildingFile.js';
-import { campFile } from '../models/droneCamp.js';
 import { buildProp } from './villageProps.js';
 import { buildDocks } from './docks.js';
 import { patchShader } from './shaderPatch.js';
 
 /**
  * The harbour village's buildings and props drawn as modelled meshes over their voxels
- * (library/models/villageHouse.json, models/villageProp.js; the props' `{ type: 'village', kind }`). The
+ * (library/models/villageHouse.json, library/models/villageProp.json; the props' `{ type: 'village', kind }`). The
  * voxels stay the simulation (heat, fire, char, breaking, falling) but are hidden; this draws the
- * model (render/villageHouse.js, render/villageProps.js) in their place and keeps it true to them:
+ * model in their place (a house its file, buildings/village/*: made by the old render/villageHouse.js, which is no longer
+ * in src/, FEAT-491 stage 3; a prop its file or render/villageProps.js) and keeps it true to them:
  *
  *  - every part is tied to the voxels under it when it is built (those of its object inside its
  *    bounds, else the nearest); a part follows them: it chars (darkens) as they char, is sooted
@@ -42,15 +42,15 @@ export const VILLAGE_KINDS = {
   house: (p) => houseFromFile(p.file),
   // (the props: their files, PLAN3 HN; the landing stage and the cobbles still made in code)
   ...Object.fromEntries(['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'hive', 'dung'].map((k) => [k, (p) => propFromFile(p)])),
-  // (the drone camp's bastions and tents: its layout kept in memory, made again here if the camp was built elsewhere)
-  camp: (p) => (p.camp && campFile(...p.camp), propFromFile(p)),
+  // (the drone camp's pieces: its layout file props/military/drone-camp laid for its ctx, FEAT-485)
+  camp: (p) => propFromFile(p),
   landing: (p, ctx) => buildProp('landing', p, ctx),
   cobbles: (p, ctx) => buildProp('cobbles', p, ctx),
   docks: (p, ctx) => buildDocks(p, ctx),
 };
 
 /**
- * A village prop's drawing read from its file (models/villageProp.js: { file, ctx (its parameters as its layout reads
+ * A village prop's drawing read from its file (library/models/villageProp.json: { file, ctx (its parameters as its layout reads
  * them), tint }): its parts, every tint times the placement's; or null.
  */
 function propFromFile(p) {
@@ -109,7 +109,7 @@ export const PALETTE = {
   barnacle: ['stoneRubble', { scale: 0.12, color: [1.3, 1.28, 1.2] }],
   water: ['glass', { transparent: true, opacity: 0.75, color: [0.2, 0.28, 0.27], roughness: 0.05 }],
   brick: ['brick', { scale: 0.4 }],
-  // (a city building's parts, models/cityBuilding.js assembledDrawing: the sim materials its files name)
+  // (a city building's parts, library/models/cityBuilding.json assembledDrawing: the sim materials its files name)
   concrete: ['concrete', { scale: 0.6 }],
   plastic: ['paintedSteel', { scale: 0.8, color: [1.1, 1.1, 1.08], roughness: 1.6, metalness: 0.1 }],
   aluminium: ['steel', { scale: 0.5, color: [1.15, 1.15, 1.12], roughness: 1.4 }],
@@ -153,16 +153,36 @@ export class VillageDrawing {
     this.group = new THREE.Group();
     this.group.name = `village:${pr.kind}`;
     const make = VILLAGE_KINDS[pr.kind];
-    this.built = built ?? (make ? make({ ...(pr.params ?? {}), seed: (pr.params?.seed ?? 1) * 7 + (pr.owner ?? 0) * 13 }, { ground: world ? (x, z) => this.groundAt(x, z) : null }) : null);
-    this.parts = this.built?.parts ?? null;
+    // (ctx.params: the placement's own, as the scene gives them: the docks' parts file is named by them, render/docks.js)
+    const made = () => (make ? make({ ...(pr.params ?? {}), seed: (pr.params?.seed ?? 1) * 7 + (pr.owner ?? 0) * 13 }, { ground: world ? (x, z) => this.groundAt(x, z) : null, params: pr.params ?? {} }) : null);
+    this.built = built ?? made();
     this.lodState = {};
     this.level = 0;
     this.check = 0;
     this.collapse = 0; // s left to sweep for its falling voxels
     this.stats = { parts: 0, gone: 0, merged: 0, instanced: 0, drawCalls: 0, tris: 0, inst: {} };
+    // (a model whose file is still being read, { wait }: the docks' parts, asked for when drawn; built once it is in,
+    // its voxels shown till then; render/props.js filesReady waits for it)
+    if (this.built?.wait) {
+      this.waiting = true;
+      this.ready = this.built.wait.then(() => {
+        this.waiting = false;
+        this.built = made();
+        this.finishBuild();
+      });
+      this.built = null;
+      this.parts = null;
+      return;
+    }
+    this.finishBuild();
+  }
+
+  /** Its meshes made from its parts, and tied to its voxels (once its parts are in). */
+  finishBuild() {
+    this.parts = this.built?.parts ?? null;
     if (!this.parts) return;
     this.buildMeshes();
-    if (world) this.bind();
+    if (this.world) this.bind();
   }
 
   // ------------------------------------------------------------ meshes

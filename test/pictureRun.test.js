@@ -278,7 +278,7 @@ test('a run that fails writes what to fix and where (fix.json), and the regions 
 test('📦 Objects: a run opened (its pieces from its regions), Physics › Picture run, Save for the script (downloaded with no dev server); just the object found on demand', async () => {
   const { installFakeDom } = await import('./fakeDom.js');
   const doc = installFakeDom();
-  const { modelStore } = await import('../src/editor/modelStore.js');
+  const { modelStore } = await import('../src/objects/modelStore.js');
   const { mountObjectsPanel } = await import('../src/objects/panel.js');
   const { unregisterEntry, libraryEntries } = await import('../src/objects/modelLibrary.js');
   const out = tmp('panel');

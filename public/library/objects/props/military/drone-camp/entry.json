@@ -1,0 +1,581 @@
+{
+ "id": "props/military/drone-camp",
+ "name": "Drone camp (its pieces laid out: the HESCO ring with its gate, the tents, desk, pads, mast, jammers, panel, floodlights, sandbags)",
+ "tags": [
+  "military",
+  "camp",
+  "drone",
+  "hesco",
+  "layout"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [],
+ "main": null,
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [],
+ "kg": null,
+ "shape": null,
+ "thumb": null,
+ "category": "Military",
+ "kind": "thing",
+ "design": {
+  "from": "layout with parameters"
+ },
+ "rev": 2,
+ "note": "FEAT-485 (WP-AUDITPORT2): the drone camp as a file, laid for any radius, gate and gap, drones and jammers (models/layoutModel.js; library/models/droneCamp.json the model, editor/camp/stage.js the camp page's ring). Frame: x east, z south, y up, the origin the camp's middle on the ground. Its pieces the library's props/military/* (git e0001b44:scripts/makeCampFiles.mjs made them), each placed by its middle (models/buildingFile.js assembled). The numbers were models/droneCamp.js and src/files/rules/droneCamp.json (FEAT-200 WP-MODELFILES3), as they were.",
+ "params": {
+  "radius": {
+   "value": 9,
+   "min": 5,
+   "max": 30,
+   "step": 0.5,
+   "label": "Bastion ring radius (m)"
+  },
+  "gate": {
+   "value": 90,
+   "min": 0,
+   "max": 359,
+   "step": 5,
+   "label": "Gate faces (compass °; 90: east, +x)"
+  },
+  "gateGap": {
+   "value": 2.2,
+   "min": 0,
+   "max": 10,
+   "step": 0.1,
+   "label": "Gate gap either side of its bearing (m along the ring)"
+  },
+  "drones": {
+   "value": 4,
+   "min": 0,
+   "max": 8,
+   "step": 1,
+   "label": "Drones on launch pads"
+  },
+  "jammers": {
+   "value": 2,
+   "min": 0,
+   "max": 4,
+   "step": 1,
+   "label": "Jammers"
+  },
+  "kit": {
+   "value": true,
+   "label": "Tents, desk, pads, mast, jammers, floodlights and sandbags (off: the ring alone, the camp page's)"
+  }
+ },
+ "layout": {
+  "points": {
+   "drawing": {
+    "type": "drawing",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "groups": [],
+    "pieces": [],
+    "marks": [],
+    "note": "drawn by its pieces' instances (models/buildingFile.js buildingDrawing; render/villageDrawing.js kind 'camp')"
+   },
+   "desk": {
+    "type": "desk",
+    "at": [
+     2.6,
+     0,
+     0
+    ],
+    "when": "kit",
+    "note": "the operations desk across the command tent, its screens facing east"
+   },
+   "pad1": {
+    "type": "pad",
+    "at": [
+     5.2,
+     0,
+     -5.4
+    ],
+    "when": {
+     "all": [
+      "kit",
+      {
+       "param": "=$radius-1.2-hypot(5.2,-5.4)",
+       "above": 0
+      }
+     ]
+    },
+    "note": "the launch pads in turn (as many as drones, at least two), those closer than 1.2 m to the ring left out; a pad's top 0.12 m up (library/models/droneCamp.json padY)"
+   },
+   "pad2": {
+    "type": "pad",
+    "at": [
+     7.2,
+     0,
+     -2.6
+    ],
+    "when": {
+     "all": [
+      "kit",
+      {
+       "param": "=$radius-1.2-hypot(7.2,-2.6)",
+       "above": 0
+      }
+     ]
+    }
+   },
+   "pad3": {
+    "type": "pad",
+    "at": [
+     5.2,
+     0,
+     5.4
+    ],
+    "when": {
+     "all": [
+      "kit",
+      {
+       "param": "drones",
+       "min": 3
+      },
+      {
+       "param": "=$radius-1.2-hypot(5.2,5.4)",
+       "above": 0
+      }
+     ]
+    }
+   },
+   "pad4": {
+    "type": "pad",
+    "at": [
+     7.2,
+     0,
+     2.6
+    ],
+    "when": {
+     "all": [
+      "kit",
+      {
+       "param": "drones",
+       "min": 4
+      },
+      {
+       "param": "=$radius-1.2-hypot(7.2,2.6)",
+       "above": 0
+      }
+     ]
+    }
+   },
+   "pad5": {
+    "type": "pad",
+    "at": [
+     3,
+     0,
+     -7.2
+    ],
+    "when": {
+     "all": [
+      "kit",
+      {
+       "param": "drones",
+       "min": 5
+      },
+      {
+       "param": "=$radius-1.2-hypot(3,-7.2)",
+       "above": 0
+      }
+     ]
+    }
+   },
+   "pad6": {
+    "type": "pad",
+    "at": [
+     3,
+     0,
+     7.2
+    ],
+    "when": {
+     "all": [
+      "kit",
+      {
+       "param": "drones",
+       "min": 6
+      },
+      {
+       "param": "=$radius-1.2-hypot(3,7.2)",
+       "above": 0
+      }
+     ]
+    }
+   },
+   "pad7": {
+    "type": "pad",
+    "at": [
+     -1,
+     0,
+     -7.6
+    ],
+    "when": {
+     "all": [
+      "kit",
+      {
+       "param": "drones",
+       "min": 7
+      },
+      {
+       "param": "=$radius-1.2-hypot(-1,-7.6)",
+       "above": 0
+      }
+     ]
+    }
+   },
+   "pad8": {
+    "type": "pad",
+    "at": [
+     -1,
+     0,
+     7.6
+    ],
+    "when": {
+     "all": [
+      "kit",
+      {
+       "param": "drones",
+       "min": 8
+      },
+      {
+       "param": "=$radius-1.2-hypot(-1,7.6)",
+       "above": 0
+      }
+     ]
+    }
+   },
+   "mast": {
+    "type": "mast",
+    "at": [
+     -6.8,
+     0,
+     1.6
+    ],
+    "when": "kit",
+    "note": "the radio mast"
+   },
+   "jammer1": {
+    "type": "jammer",
+    "at": [
+     -6.6,
+     0,
+     -1.8
+    ],
+    "kind": "gnss",
+    "when": {
+     "all": [
+      "kit",
+      {
+       "param": "jammers",
+       "min": 1
+      }
+     ]
+    },
+    "note": "the jammers in turn, as many as it has: the first GNSS, then comms, alternating"
+   },
+   "jammer2": {
+    "type": "jammer",
+    "at": [
+     -7.6,
+     0,
+     -0.4
+    ],
+    "kind": "comms",
+    "when": {
+     "all": [
+      "kit",
+      {
+       "param": "jammers",
+       "min": 2
+      }
+     ]
+    }
+   },
+   "jammer3": {
+    "type": "jammer",
+    "at": [
+     -6.2,
+     0,
+     3.9
+    ],
+    "kind": "gnss",
+    "when": {
+     "all": [
+      "kit",
+      {
+       "param": "jammers",
+       "min": 3
+      }
+     ]
+    }
+   },
+   "jammer4": {
+    "type": "jammer",
+    "at": [
+     -5.6,
+     0,
+     -3.4
+    ],
+    "kind": "comms",
+    "when": {
+     "all": [
+      "kit",
+      {
+       "param": "jammers",
+       "min": 4
+      }
+     ]
+    }
+   },
+   "panel": {
+    "type": "panel",
+    "at": [
+     -4.2,
+     0,
+     1.4
+    ],
+    "when": "kit",
+    "note": "the power panel where the cables come in (between the crews' tents)"
+   },
+   "lamp1": {
+    "type": "lamp",
+    "at": [
+     0.8,
+     0,
+     "=1.6-$radius"
+    ],
+    "head": 5.2,
+    "when": "kit",
+    "note": "the floodlights' poles (two by the crews' tents east of them, two by the ring); their heads 5.2 m up"
+   },
+   "lamp2": {
+    "type": "lamp",
+    "at": [
+     0.8,
+     0,
+     "=$radius-1.6"
+    ],
+    "head": 5.2,
+    "when": "kit"
+   },
+   "lamp3": {
+    "type": "lamp",
+    "at": [
+     "=$radius-2.2",
+     0,
+     0.2
+    ],
+    "head": 5.2,
+    "when": "kit"
+   },
+   "lamp4": {
+    "type": "lamp",
+    "at": [
+     "=1.8-$radius",
+     0,
+     -2.6
+    ],
+    "head": 5.2,
+    "when": "kit"
+   },
+   "sandbags": {
+    "type": "sandbags",
+    "at": [
+     "=sin($gate*pi/180)*($radius-1.6)",
+     0,
+     "=-cos($gate*pi/180)*($radius-1.6)-0.8"
+    ],
+    "when": "kit",
+    "note": "by the gate: 1.6 m in from the ring towards it, then -0.8 m along z"
+   }
+  },
+  "parts": [
+   {
+    "name": "bastion {n}",
+    "object": "props/military/hesco-bastion",
+    "inst": "bastion",
+    "at": [
+     0,
+     0.6850000023841858,
+     0
+    ],
+    "rot": [
+     0,
+     -90,
+     0
+    ],
+    "repeat": {
+     "ring": {
+      "r": "$radius",
+      "spacing": 1.1,
+      "from": 90,
+      "span": -360,
+      "gap": {
+       "at": "=180-$gate",
+       "arc": "=2*$gateGap"
+      },
+      "face": "out"
+     }
+    },
+    "note": "the HESCO ring: a cell each 1.1 m round it (the cage's width, the cells sharing their walls), each turned to face out (its +x), the first at +x going round towards -z; the gate's gap gateGap m either side of the gate's bearing (a compass bearing b is the ring's angle 180 - b)"
+   },
+   {
+    "name": "command tent",
+    "object": "props/military/tent-command",
+    "inst": "commandTent",
+    "at": [
+     1.6,
+     1.510679006576538,
+     0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "when": "kit",
+    "note": "its ridge along x, open to the east (the gate's side as made); the desk inside"
+   },
+   {
+    "name": "crew tent north",
+    "object": "props/military/tent-crew",
+    "inst": "crewTent",
+    "at": [
+     "=5.4*cos(-(120*pi)/180)",
+     1.510679006576538,
+     "=5.4*sin(-(120*pi)/180)"
+    ],
+    "rot": [
+     0,
+     "=-(-(120*pi)/180+pi/2)*180/pi",
+     0
+    ],
+    "when": "kit",
+    "note": "the crews' tents west of the command tent, 5.4 m out at ±120° from +x, their ridges round the ring (clear of the bastions, the mast and the jammers)"
+   },
+   {
+    "name": "crew tent south",
+    "object": "props/military/tent-crew",
+    "inst": "crewTent",
+    "at": [
+     "=5.4*cos((120*pi)/180)",
+     1.510679006576538,
+     "=5.4*sin((120*pi)/180)"
+    ],
+    "rot": [
+     0,
+     "=-((120*pi)/180+pi/2)*180/pi",
+     0
+    ],
+    "when": "kit"
+   },
+   {
+    "name": "operations desk",
+    "object": "props/military/ops-desk",
+    "inst": "desk",
+    "on": "desk",
+    "at": [
+     -0.25,
+     0.699999988079071,
+     0.5
+    ],
+    "when": "kit",
+    "note": "each small piece at its point: its middle less its maker's origin (its file's `origin` point) off the point, unturned"
+   },
+   {
+    "name": "launch pad {n}",
+    "object": "props/military/launch-pad",
+    "inst": "pad",
+    "on": "pad",
+    "at": [
+     0,
+     -0.03750000596046449,
+     0
+    ],
+    "when": "kit"
+   },
+   {
+    "name": "radio mast",
+    "object": "props/military/mast-foot",
+    "inst": "mast",
+    "on": "mast",
+    "at": [
+     0,
+     4.5,
+     0
+    ],
+    "when": "kit"
+   },
+   {
+    "name": "jammer {n}",
+    "object": "props/military/jammer-case",
+    "inst": "jammer",
+    "on": "jammer",
+    "at": [
+     0,
+     0.2862499952316284,
+     0.01
+    ],
+    "when": "kit"
+   },
+   {
+    "name": "power panel",
+    "object": "props/military/power-panel",
+    "inst": "panel",
+    "on": "panel",
+    "at": [
+     0,
+     0.8199999928474426,
+     0.015
+    ],
+    "when": "kit"
+   },
+   {
+    "name": "floodlight {n}",
+    "object": "props/military/lamp-pole",
+    "inst": "lampPole",
+    "on": "lamp",
+    "at": [
+     0,
+     2.5999999046325684,
+     0
+    ],
+    "when": "kit"
+   },
+   {
+    "name": "sandbags",
+    "object": "props/military/sandbag-wall",
+    "inst": "sandbags",
+    "on": "sandbags",
+    "at": [
+     0,
+     0.44999998807907104,
+     0
+    ],
+    "when": "kit"
+   }
+  ]
+ },
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
+}

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { installFakeDom } from './fakeDom.js';
-import { modelStore } from '../src/editor/modelStore.js';
+import { modelStore } from '../src/objects/modelStore.js';
 import { saveDesign, startMesh } from '../src/objects/library.js';
 import { mountObjectsPanel } from '../src/objects/panel.js';
 import { PHOTO_LM } from '../src/objects/humanFit.js';

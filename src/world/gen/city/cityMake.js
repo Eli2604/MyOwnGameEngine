@@ -3,7 +3,7 @@ import { furnishData } from './furnish.js';
 import { streetsData } from './streetsLayout.js';
 import { cityBuildingFileId } from './cityBuildingDesign.js';
 import { buildingRig } from '../../../models/buildingFile.js';
-import { floorBand } from '../../../models/cityBuilding.js';
+import { floorBand } from './cityFiles.js';
 import { GYM_SIZE } from '../../../sim/climbGymLayout.js';
 import { liftPlaces } from '../../../models/composite.js';
 import { bakeCityZone, unbakeCityZone } from './cityBake.js';
@@ -27,6 +27,8 @@ import { bakeCityZone, unbakeCityZone } from './cityBake.js';
  * and a block its people go round (`extraBlocks`: src/world/life/crowd.js), as the Port city's builder did.
  */
 const GENERATED = new Set(['cityStreets', 'tree', 'cityBuilding']);
+// (made by it too: the parks' library objects, each marked with its park: ./parks.js parkObjects; FEAT-479)
+const generated = (o) => GENERATED.has(o.type) || o.park != null;
 
 export function cityOfZone(zd, key) {
   const streets = zd.objects.find((o) => o.type === 'cityStreets');
@@ -62,9 +64,9 @@ export function cityOfZone(zd, key) {
     for (const c of o.children ?? []) for (const q of c.objects ?? []) if (q.type === 'cityBuilding') furnish(fileOf(q.params));
   }
   // its objects: the generated ones where they were in it, the rest kept
-  const kept = zd.objects.filter((o) => !GENERATED.has(o.type));
-  const at = Math.max(0, zd.objects.findIndex((o) => GENERATED.has(o.type)));
-  const before = zd.objects.slice(0, at).filter((o) => !GENERATED.has(o.type));
+  const kept = zd.objects.filter((o) => !generated(o));
+  const at = Math.max(0, zd.objects.findIndex(generated));
+  const before = zd.objects.slice(0, at).filter((o) => !generated(o));
   const zone = {
     ...zd,
     world: { ...zd.world, ...built.world },

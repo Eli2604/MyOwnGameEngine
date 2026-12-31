@@ -249,13 +249,13 @@ export function mountObjectsPanel(root, o = {}) {
   const regionBtns = [];
   const zoneBtns = [];
   const photo = { mode: 'relief', useModel: true, size: 1, depth: 0.12, tol: 0.2, bg: null, img: null, file: null, matte: 'auto', res: 512, server: 'http://127.0.0.1:8080', allowRemote: false, objectOnly: false, busy: null };
-  // (the model server's address and the rented-GPU switch are shared with the ⚙ Config page: editor/helperConfig.js)
-  import('../editor/helperConfig.js').then(({ loadHelperConfig }) => {
+  // (the model server's address and the rented-GPU switch are shared with the ⚙ Config page: ui/helperConfig.js)
+  import('../ui/helperConfig.js').then(({ loadHelperConfig }) => {
     const h = loadHelperConfig().trellis;
     photo.server = h.server;
     photo.allowRemote = h.allowRemote;
   });
-  const saveTrellis = () => import('../editor/helperConfig.js').then(({ loadHelperConfig, saveHelperConfig }) => saveHelperConfig(undefined, { trellis: { ...loadHelperConfig().trellis, server: photo.server, allowRemote: photo.allowRemote } }));
+  const saveTrellis = () => import('../ui/helperConfig.js').then(({ loadHelperConfig, saveHelperConfig }) => saveHelperConfig(undefined, { trellis: { ...loadHelperConfig().trellis, server: photo.server, allowRemote: photo.allowRemote } }));
   const cloudO = { res: 96 };
   // the remesh (Model › Shape): its method and settings; preview: the result shown before Apply
   const remeshT = { method: 'quad', faces: 2000, target: 1000, voxel: 0.02, symmetry: false, sharp: 40, pure: false, normalMap: true, voxelNormal: false, preview: null, busy: false, of: null };

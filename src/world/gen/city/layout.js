@@ -2,6 +2,7 @@ import { floorPlan, planKind, CORE_W, coreDepth, WT, CORRIDOR, GENERATOR_RUNS } 
 import { STATION, stationPlan } from '../../transport/rail/plan.js';
 import { mulberry32 } from '../../../sim/rng.js';
 import RULES from '../../../files/rules/cityRules.json' with { type: 'json' };
+import { moreParkBlocks, parkPlan, parkSize, PARK_RULES } from './parks.js';
 
 /**
  * The city's layout (no three.js, no DOM: the city place, its people and its traffic share it):
@@ -16,7 +17,8 @@ import RULES from '../../../files/rules/cityRules.json' with { type: 'json' };
  *                   building's own: rect, x, z, width, depth, rotation, facing, mixed, district,
  *                   seed, height }],
  *     parking: [{ id, block, poly, spaces: [{ p, yaw }] }],
- *     parks: [{ id, block, poly }],
+ *     parks: [{ id, block, poly, size, plan }]   (plan: its layout file laid on it, ./parks.js parkPlan: its walks,
+ *                 areas, benches, lamps, objects, trees, the rounds its people walk and run; FEAT-479),
  *     entry: { p: [x, z], road },
  *     stations: [{ id, name, kind: 'station', rect, hall, trough, platforms: [{ id, track, rect,
  *                  edge }], entrances: [{ p, floor, road, kind }], spots: { hall, platform1, … },
@@ -35,10 +37,11 @@ import RULES from '../../../files/rules/cityRules.json' with { type: 'json' };
  * north and south roads (a row each when it is deep enough), their fronts and entrances to the
  * road. Districts: the centre (offices and shops at street level with flats above, a department
  * store), the residential rest (apartment blocks, rows of terraced houses, a corner shop);
- * among them a school, a hospital, a police and a fire station, car parks and a park.
+ * among them a school, a hospital, a police and a fire station, car parks and a park (a city bigger
+ * than a small town several: ./parks.js, src/files/rules/cityParks.json).
  *
  * A building's units (flats, offices, shops, wards, classrooms) are counted from its floor plan
- * (src/world/gen/city/plan.js), the plan its model is built from (models/cityBuilding.js).
+ * (src/world/gen/city/plan.js), the plan its model is built from (library/models/cityBuilding.json).
  *
  * Its rules are data: src/files/rules/cityRules.json (the roads, the grid's spacing, the blocks' uses, the civic buildings,
  * the kinds by district, the buildings' widths, depths and storeys). It is the generator: tools/authoring/makeCity.mjs runs
@@ -167,6 +170,15 @@ export function cityLayout({ seed = 1, size = [400, 400], rail = null, centre: c
     if (b) parkingBlocks.push(b);
   }
   for (const b of parkingBlocks) b.use = 'parking';
+  // (a city, not a small town: its further parks, the largest block first, then spread out; FEAT-479: ./parks.js,
+  // src/files/rules/cityParks.json. A small town keeps the one above: its blocks, and so its buildings, as they were.)
+  if (w * d >= PARK_RULES.count.smallTown) {
+    const resAll = blocks.filter((b) => b.district === 'residential').length;
+    for (const b of moreParkBlocks(res, parkBlock ? [parkBlock] : [], size, resAll)) {
+      b.use = 'park';
+      res.splice(res.indexOf(b), 1);
+    }
+  }
 
   // ---- the buildings: rows along the blocks' north and south roads
   const buildings = [];
@@ -291,7 +303,11 @@ export function cityLayout({ seed = 1, size = [400, 400], rail = null, centre: c
     addBuilding(blk, kind, rect, row.facing, o);
   }
 
-  const parks = blocks.filter((b) => b.use === 'park').map((b, k) => ({ id: `park${k}`, block: b.id, poly: b.poly }));
+  // (each park its layout file laid on its block, by its size: ./parks.js parkPlan; its own seed, not the city's draws)
+  const parks = blocks.filter((b) => b.use === 'park').map((b, k) => {
+    const id = `park${k}`;
+    return { id, block: b.id, poly: b.poly, size: parkSize((b.rect[2] - b.rect[0]) * (b.rect[3] - b.rect[1])), plan: parkPlan({ id, rect: b.rect, seed: seed * 131 + b.id }) };
+  });
   return {
     seed,
     size: [w, d],

@@ -22,6 +22,10 @@
  * Its people are in the wheelhouse (a master at the helm: not drawn, not walked). No voxels: its hull is drawn by
  * render/transit.js (the library's ferry, ships/ships/ferry) in the float's pose (render/floats.js leaves a float
  * with `drawnBy` to it).
+ * Its deck is a walk body (sim/walkBodies.js, WP-FALKLANDS2): the main deck, its rails and its deckhouse as boxes of the
+ * rig's `deck.*` numbers, in the float's pose each step (heave, roll and pitch: its R), `moving` so you ride on it
+ * (player/trainRide.js) and walk about on it; taken off with the float. A vehicle the ferry start put on its last leg
+ * (`arriving`: ferryArrival.js, service.js arriveAt) comes straight in to its berth, not off a berth it never lay at.
  *
  *   ferryAfloat()                the rig's numbers: { length, width, height, draught, cruise, …, afloat: {…}, fleet: {…} }
  *   ferrySpec()                  the float spec (sim/buoyancy.js bodyFromSpec): { hull, loads, windage, keelY }
@@ -31,6 +35,8 @@
  *   quayBerth(world, st, F)      a station's berth alongside its quay: { p: [x, z], heading, quay (m off the station) | null }
  *   sAlongLine(line, x, z)       the way along a polyline (routes.js polyline's) of the point of it nearest (x, z)
  *   stepFerries(sim, T, by, dt)  each step after the service's (service.js stepTransit): the ferries afloat
+ *   dropFerry(T, id), ferryDeck(T, id)   a ferry's float taken off the water; its deck (walk body) or null
+ *   deckBoxes(F)                 its deck's walk boxes in its hull's frame (x forward, y up from the keel, z to port): { boxes, start }
  */
 import { tuned } from '../../../rig/rigTuning.js';
 import { bodyFromSpec, hydro, initFloat, G as GRAV } from '../../../sim/buoyancy.js';
@@ -42,19 +48,54 @@ const BASE = { length: 40, width: 10, height: 12.6, draught: 1.8, cruise: 5 };
 const AFLOAT = { depth: 4.2, run: 0.5, kg: 3, motorPower: 1500, speed: 6, brake: 0.06, slow: 0.7, lookahead: 40, lead: 25, intercept: 8, turnSpeed: 0.3, turnPull: 0.35, round: 100, approach: 90, dock: 12, fender: 2, clear: 8, held: 20, quay: 40, warp: 0.1, helm: 1.6, damp: 3, keel: 0.025, throttle: 0.8, edge: 30, rate: 1.5 };
 const FLEET = { thereAndBack: 2, loop: 1 };
 const LAUNCH = { places: 12 };
+const DECK = { aft: 1, fore: 0.7, inset: 0.6, thick: 0.4, rail: 1.1, railT: 0.12, houseAft: -2, houseFore: 11, houseW: 6.5, houseH: 3, startX: -13, startZ: 0 };
 
 let RIG = null;
 /** The ferry's numbers (its rig file's, kept live: the Rig workbench's edit, rigTuning.js retune, reaches them). */
 export function ferryAfloat() {
   if (!RIG) {
     try {
-      RIG = { base: tuned('transit#ferry', BASE), afloat: tuned('transit#ferry', AFLOAT, { group: 'afloat' }), fleet: tuned('transit#ferry', FLEET, { group: 'fleet' }), launch: tuned('transit#ferry', { places: LAUNCH.places }, { group: 'launch' }) };
+      RIG = { base: tuned('transit#ferry', BASE), afloat: tuned('transit#ferry', AFLOAT, { group: 'afloat' }), fleet: tuned('transit#ferry', FLEET, { group: 'fleet' }), launch: tuned('transit#ferry', { places: LAUNCH.places }, { group: 'launch' }), deck: tuned('transit#ferry', DECK, { group: 'deck' }) };
     } catch (e) {
       console.warn('ferry rig', e?.message ?? e);
-      RIG = { base: { ...BASE }, afloat: { ...AFLOAT }, fleet: { ...FLEET }, launch: { ...LAUNCH } };
+      RIG = { base: { ...BASE }, afloat: { ...AFLOAT }, fleet: { ...FLEET }, launch: { ...LAUNCH }, deck: { ...DECK } };
     }
   }
-  return { ...RIG.base, afloat: RIG.afloat, fleet: RIG.fleet, launchPlaces: Math.max(1, Math.round(+RIG.launch.places || LAUNCH.places)) };
+  return { ...RIG.base, afloat: RIG.afloat, fleet: RIG.fleet, deck: RIG.deck ?? DECK, launchPlaces: Math.max(1, Math.round(+RIG.launch.places || LAUNCH.places)) };
+}
+
+/**
+ * Its deck's walk boxes in its hull's frame (x forward from amidships, y up from the keel, z across): the main deck
+ * (afloat.depth its top), a rail round it, the deckhouse; and where you stand coming in aboard. → { boxes, start: [x, y, z] }.
+ */
+export function deckBoxes(F = ferryAfloat()) {
+  const D = F.deck ?? DECK, top = F.afloat.depth;
+  const x0 = -F.length / 2 + D.aft, x1 = (F.length / 2) * D.fore, hw = F.width / 2 - D.inset, t = D.railT, up = top + D.rail;
+  const box = (min, max, kind) => ({ min, max, kind });
+  return {
+    boxes: [
+      box([x0, top - D.thick, -hw], [x1, top, hw], 'floor'),
+      box([x0, top, hw - t], [x1, up, hw], 'wall'),
+      box([x0, top, -hw], [x1, up, -hw + t], 'wall'),
+      box([x0, top, -hw], [x0 + t, up, hw], 'wall'),
+      box([x1 - t, top, -hw], [x1, up, hw], 'wall'),
+      box([D.houseAft, top, -D.houseW / 2], [D.houseFore, top + D.houseH, D.houseW / 2], 'wall'),
+    ],
+    start: [Math.max(x0 + 1, Math.min(x1 - 1, D.startX)), top, Math.max(-hw + 0.8, Math.min(hw - 0.8, D.startZ))],
+  };
+}
+
+/** A ferry's deck where it is: the float's frame (its keel amidships) and its whole rotation (sim/walkBodies.js R). */
+function moveDeck(B) {
+  const P = B.f.body.pose;
+  const d = B.deck;
+  if (!P || !d) return;
+  d.origin[0] = P.p[0];
+  d.origin[1] = P.p[1];
+  d.origin[2] = P.p[2];
+  const R = (d.R ??= new Array(9));
+  for (let k = 0; k < 9; k++) R[k] = P.R[k];
+  d.yaw = P.yaw;
 }
 
 const SPECS = new Map();
@@ -198,6 +239,8 @@ function stateOf(sim, T) {
 
 function dropBoat(S, B) {
   const w = S.w;
+  // (its deck taken off the walk bodies with it)
+  if (B.deck && w.walkBodies) w.walkBodies = w.walkBodies.filter((q) => q !== B.deck);
   const i = w.floats?.indexOf(B.f) ?? -1;
   if (i >= 0) {
     w.floats.splice(i, 1);
@@ -206,6 +249,17 @@ function dropBoat(S, B) {
   if (B.v) B.v.afloat = null;
   S.boats.delete(B.id);
 }
+
+/** A ferry's float taken off the water (put on it again next step where the service has it: the ferry start moved it). */
+export function dropFerry(T, id) {
+  const S = T?.afloat;
+  const B = S?.boats.get(id);
+  if (B) dropBoat(S, B);
+  return !!B;
+}
+
+/** The deck (walk body) of a ferry afloat in this place, or null. */
+export const ferryDeck = (T, id) => T?.afloat?.boats.get(id)?.deck ?? null;
 
 function berthOf(S, st, F) {
   let b = S.berths.get(st.id);
@@ -294,6 +348,10 @@ function putBoat(sim, S, v, F) {
     b.vz = -Math.sin(yaw) * (v.v ?? 0);
   }
   const B = { id: v.id, v, f, leg: null, way: null, docked: false };
+  // (its deck to walk on, riding with it: deckBoxes, moveDeck)
+  const D = deckBoxes(F);
+  B.deck = { boxes: D.boxes, start: D.start, origin: [x, level, z], yaw, moving: true, ferry: v.id, label: v.name };
+  (w.walkBodies ??= []).push(B.deck);
   S.boats.set(v.id, B);
   return B;
 }
@@ -343,6 +401,7 @@ export function stepFerries(sim, T, by, dt) {
       continue;
     }
     const pose = f.body.pose;
+    moveDeck(B);
     v.x = pose.p[0];
     v.z = pose.p[2];
     v.heading = -f.body.yaw;
@@ -369,6 +428,12 @@ function steer(S, B, v, F, still, dt, svc) {
     // (its time: its lines cast off, the engines started, its way to the next berth)
     B.leg = v.leg;
     B.way = wayOf(S, v, F, b.yaw);
+    // (put on its last leg by the ferry start: it never lay at the berth it would leave; started off its leg's line on
+    // this place's water (arriveFrom), its way straight in to the berth from there: ferryArrival.js)
+    if (v.arriving === v.leg) {
+      B.way.off = null;
+      if (v.arriveFrom) B.way.path = { points: [v.arriveFrom.slice(), B.way.end.p.slice()] };
+    }
     B.docked = false;
     B.stuck = null;
     castOff(f);

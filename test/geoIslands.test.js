@@ -119,6 +119,8 @@ test('the --mock run end to end: every step passes, the scene is an ordinary reg
       for (const [k, rt] of (T.params.layer.routes ?? []).entries()) (normalizeRoute(rt, k), routes++);
       if (T.params.sea) (sea++, assert.equal(T.params.level, 0), assert.equal(z.origin[1], -T.params.base, 'the sea at the world\'s 0'));
       for (const o of z.objects.slice(1)) {
+        // (the fly-through's film camera, FEAT-478: not a library object, it starts outside the town)
+        if (o.type === 'camera') continue;
         if (o.type === 'house' || o.type === 'villageHouse') houses++;
         if (o.type === 'imported' && o.params.id.startsWith('ships/boats/')) boats++;
         const id = o.params.file ?? o.params.id;

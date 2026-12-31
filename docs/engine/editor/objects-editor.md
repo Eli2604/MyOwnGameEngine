@@ -73,7 +73,7 @@ garments, headgear, jewellery, tools), scans and imported (the user's own). `pub
 lists them; the editor loads them lazily (`objects/projectLibrary.js`): at start only the index and the entries
 newer than this browser's copy, 8 at a time and made known to the world at once (one rebuild of a scene waiting for
 its models, not one per entry); an object's `.glb` is fetched the first time it is needed (placed, opened, edited,
-named by an example) through `editor/modelStore.js` `files` (one request shared, then kept in IndexedDB; a newer
+named by an example) through `objects/modelStore.js` `files` (one request shared, then kept in IndexedDB; a newer
 entry drops the old files). On a fresh profile the editor is up in about 8 s and 0.1–3 MB is fetched at start.
 
 `public/library/layout.json` is the one source of the folders, their names, and every old id (the flat
@@ -86,7 +86,7 @@ objects or ids of the old kind.
 `src/objects/libraryIds.js`: `resolveObjectId` (an old id → its id now), `libraryId(name)` (code names an object
 by its plain name: `libraryId('hat')`), `renameObjectIds` (a scene file's), `objectFolder`, `folderLabel`
 (Vehicles › Road), `objectPath`. An old id still works everywhere: the registry (`objects/modelLibrary.js`
-`getEntry`), the files (`render/fileModels.js` `fileModel`), this browser's library (`editor/modelStore.js` `get`,
+`getEntry`), the files (`render/fileModels.js` `fileModel`), this browser's library (`objects/modelStore.js` `get`,
 `files`; `objects/projectLibrary.js` `migrateOldIds` moves objects kept under an old id before the project's are
 loaded), a scene file (`files/sceneFile.js` `readSceneFile`) and the rig files (`rig/rigFiles.js`
 `rigsOfObject`).
@@ -123,7 +123,7 @@ list shows is a file and every rig the Rig lists is a rig file. The last pieces 
 launch (`ships/boats/motor-launch`, named by boats.rig.json `motorBoat`), the swarms' shapes (one figure file,
 `creatures/animals/swarms`) and the drone camp's bastions, tents and small pieces (`props/military/hesco-bastion`,
 `tent-command`, `tent-crew`, `ops-desk`, `launch-pad`, `mast-foot`, `jammer-case`, `power-panel`, `lamp-pole`,
-`sandbag-wall`, made by `git e0001b44:scripts/makeCampFiles.mjs [--check]`, laid by `models/droneCamp.js` and drawn instanced by
+`sandbag-wall`, made by `git e0001b44:scripts/makeCampFiles.mjs [--check]`, laid by the camp's layout file `props/military/drone-camp` (FEAT-485; its model library/models/droneCamp.json) and drawn instanced by
 `render/villageDrawing.js`: [the camp island](../world/carrier-world.md#the-camp-island)).
 
 Two more kinds of file are made from code that used to draw or lay them, each by a script whose `--check` holds the
@@ -133,7 +133,7 @@ read by `render/fileShapes.js`: [shapes from library files](../rendering/rendere
 and the places and big things whose models laid prims (the catacombs, the castle, the frigate, the water works …:
 `generated/<model>/…`, made by `tools/authoring/primFiles.mjs <model>`, read by `models/primFile.js`
 `primModel`: [models from their files](../world/models.md#models-from-their-files-primmodel), which also lists what is
-not converted and why). What is left in code is listed in [code to files](../../plans/PLAN.md#area-files).
+not converted and why). What is left in code is listed in [code to files](../../plans/PLAN.md#area-files). What each showcase scene still builds in code, scene by scene, with the port of each generator: [the showcase audit](../files/showcase-audit.md) (FEAT-482).
 
 ### A file's parameters
 
@@ -700,7 +700,7 @@ Into the scene where Edit world's view looks.
 - Library and files: `objects/library.js`, `objects/glb.js`, `objects/lod.js`, `objects/lodMake.js`,
   `objects/exampleLevels.js`, `objects/examples.js`, `objects/fileObjects.js`,
   `objects/scanObjects.js`, `objects/fileCheck.js`, `objects/libraryIds.js`,
-  `objects/libraryAliases.js`, `objects/projectLibrary.js`, `objects/creatures.js`, `editor/modelStore.js`,
+  `objects/libraryAliases.js`, `objects/projectLibrary.js`, `objects/creatures.js`, `objects/modelStore.js`,
   `objects/modelLibrary.js`, `public/library/models/imported.json`, `render/fileModels.js`, `render/objectFiles.js`, `render/statue.js`,
   `render/lod.js`, `render/importedModels.js`.
 - Carrying and wearing: `objects/carryProps.js`, `objects/carry.js`, `operator/kitFollow.js`.

@@ -16,11 +16,14 @@ import GYM from '../src/files/rules/climbGymPlan.json' with { type: 'json' };
 
 const ROOT = new URL('../', import.meta.url);
 
-// what src/models may hold: the models still made in code and the machinery (the reasons: code-to-files.md stage 8)
-const MODELS_DIR = ['buildingFile', 'cable', 'carrier', 'cityBuilding', 'climbRock', 'composite', 'crownForm', 'curve', 'droneCamp',
-  'entryModel', 'fileModel', 'generatedFiles', 'groupExpand', 'importedObject', 'index', 'landModel', 'landingStage', 'layoutModel',
-  'meshTools', 'meshVoxels', 'modelGenerators', 'officeBlockFile', 'portCoast', 'primFile', 'recordModel', 'rope', 'shapeModel',
-  'surveillance', 'tree', 'treeFoot', 'treeGrowth', 'treeObjects', 'util', 'vegetation', 'villageProp', 'voxelizer', 'wheelDrawn'];
+// what src/models may hold: the models still made in code and the machinery (the reasons: code-to-files.md stage 8; carrier and
+// surveillance model files since WP-AUDITPORT1, FEAT-487 and FEAT-483; the drone camp a layout file since WP-AUDITPORT2, FEAT-485;
+// the signpost, landing stage, tree growth, rope and village props model files since WP-AUDITPORT5, FEAT-484 and FEAT-486;
+// the city building a model file since WP-CITYFILES3, FEAT-489: cityFiles its makers; the city's API world/gen/city/cityFiles.js since WP-CITYFILES4)
+const MODELS_DIR = ['buildingFile', 'cable', 'cityFiles', 'climbRock', 'composite', 'crownForm', 'curve',
+  'entryModel', 'fileModel', 'generatedFiles', 'groupExpand', 'importedObject', 'index', 'landModel', 'layoutModel',
+  'meshTools', 'meshVoxels', 'modelGenerators', 'officeBlockFile', 'primFile', 'recordModel', 'shapeModel',
+  'tree', 'treeFoot', 'treeObjects', 'util', 'vegetation', 'voxelizer', 'wheelDrawn'];
 
 test('src/models holds the models and their machinery only (a new file there needs its reason)', () => {
   const now = readdirSync(new URL('src/models/', ROOT)).filter((f) => f.endsWith('.js')).map((f) => f.slice(0, -3)).sort();

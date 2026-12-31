@@ -1239,9 +1239,12 @@ export class View {
       this.ground.position.y = this.surround.sea;
       this.ground.material.color.set(this.surround.color ?? 0x2d5566);
       this.ground.material.roughness = 0.3;
+      this.surface?.setLandAround(false);
       return null;
     }
     const edge = !this.groundAround && this.ground.visible ? edgeGround(world) : null;
+    // (the land round the box: the smooth surface's ground carried on past its sides under it, render/worldSurface.js sampleAt)
+    this.surface?.setLandAround(!!edge);
     if (edge) {
       this.ground.material = edgeMaterial(this.edgeLayer ?? edge.layer);
       setEdgeFade(this.ground.material, diag);

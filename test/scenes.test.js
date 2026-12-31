@@ -5,6 +5,7 @@ import { SCENARIOS, cloneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { MODELS, defaultParams } from '../src/models/index.js';
 import { buildScene } from '../src/models/voxelizer.js';
+import { loadCityFiles } from '../src/world/gen/city/cityFiles.js';
 import { VoxelRenderer } from '../src/render/voxels.js';
 import { FlameRenderer } from '../src/render/flames.js';
 import { SmokeRenderer } from '../src/render/smoke.js';
@@ -177,6 +178,12 @@ test('every model builds voxels with its default parameters', () => {
       assert.equal(world.lights?.length, 1, 'a light is a light, not voxels');
       continue;
     }
+    if (type === 'portLand') {
+      // (the Port city's coast, a model file of records since WP-AUDITPORT3, FEAT-488: the sea's level and the ramp's walk
+      // boxes; its ground the baked terrains' and the land's heightmap, public/library/models/portLand.json)
+      assert.ok(Number.isFinite(world.sea?.level), 'the coast lays its sea, not voxels');
+      continue;
+    }
     if (type === 'jetFlight') {
       assert.equal(world.flights.length, 1, 'a flight of jets flies (ai/flight.js), not voxels');
       continue;
@@ -211,9 +218,12 @@ test('default params are complete for every model', () => {
   }
 });
 
-test('all scenarios run without NaN and the render layers update', () => {
+test('all scenarios run without NaN and the render layers update', async () => {
   for (const [name, desc] of Object.entries(SCENARIOS)) {
     if (desc.page) continue; // a link to a page of its own (the soldier rig test)
+    // (its city buildings' files read, or made in memory, first, as the page does: the Park city's are not on the disk,
+    // WP-PARKS2, tools/authoring/makeCity.mjs parkcity)
+    await loadCityFiles(desc);
     const sim = createSimulation(cloneScene(desc));
     const w = sim.world;
     for (let k = 0; k < 15; k++) sim.step(sim.dt);

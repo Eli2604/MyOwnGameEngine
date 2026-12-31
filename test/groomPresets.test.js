@@ -31,8 +31,9 @@ test('FEAT-275: every preset of the old grooms file is a coat of its creature’
   const old = Object.values(BEFORE.presets);
   assert.equal(old.length, 41);
   // (and FEAT-334's ten: the dogs' five breeds, the apes' and the monkeys' five species; WP-GOAT's four: the goat's breeds;
-  // WP-BIRDS3's three: the magpie's on the crow's entry, the mallard's duck and drake on the gull's)
-  assert.equal(Object.keys(BUILTIN).length, 41 + 10 + 4 + 3, 'every coat of the entries read');
+  // WP-BIRDS3's three: the magpie's on the crow's entry, the mallard's duck and drake on the gull's; WP-FALKLANDS2's
+  // three: the gentoo penguin's, the upland goose's and gander's)
+  assert.equal(Object.keys(BUILTIN).length, 41 + 10 + 4 + 3 + 3, 'every coat of the entries read');
   for (const p of old) {
     const P = speciesPreset(p.species, p.coat, memory());
     assert.ok(P, `${p.species}/${p.coat}`);
@@ -92,7 +93,7 @@ test('files/creatureCoats: an entry’s coats, the catalog, a coat written into 
 });
 
 test('Save as species preset writes the coat into its creature’s entry: this browser’s library, then an object save', async () => {
-  const { ModelStore } = await import('../src/editor/modelStore.js');
+  const { ModelStore } = await import('../src/objects/modelStore.js');
   const { saveCoatToEntry } = await import('../src/rig/groomPanel.js');
   const store = new ModelStore();
   const E = JSON.parse(readFileSync(new URL('../public/library/objects/creatures/animals/tiger/entry.json', import.meta.url), 'utf8'));

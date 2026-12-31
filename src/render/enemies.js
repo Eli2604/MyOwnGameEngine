@@ -1194,7 +1194,7 @@ export class EnemyRenderer {
     // a man of a formation (sim/formations.js): his shield and pike where his stance holds them (operator/rig.js DRILL_HOLD)
     if (e.drill && f.setDrillStance) f.setDrillStance(e.dead ? 'shieldRest' : name);
     if (e.previewAnim && !e.dead) {
-      // the editor's animation overlay (editor/animations.js): the clip asked for, again each time it is asked
+      // the editor's animation overlay (rig/animations.js): the clip asked for, again each time it is asked
       name = e.previewAnim;
       if (f.shown !== name || f.previewT !== e.previewT) {
         f.previewT = e.previewT;

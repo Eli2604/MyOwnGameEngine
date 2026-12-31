@@ -407,7 +407,7 @@ coat, a harness) and its colour, and **🎒 Bags** (`ANIMAL_BAGS`: saddle bags, 
 ### Clips (the animations)
 
 The 🎬 Animations overlay (rig/overlays.js `openAnimsOverlay`) opens like the skill tree: cards in groups
-(editor/animations.js `animationGroups`: moving, weapons, close combat, blades and bows, ropes, water, vehicles…); a
+(rig/animations.js `animationGroups`: moving, weapons, close combat, blades and bows, ropes, water, vehicles…); a
 click plays one on the figure. A clip his kind, skills or gear rule out is greyed with the reason on its card ("needs a
 sword"). A dog, an animal and a vehicle have clips of their own (`DOG_CLIPS`, `ANIMAL_CLIPS`, `VEHICLE_CLIPS`); a hoofed beast's and a rigged object's: stand, gaits, graze, alert, lie, jump, rear. Editing a clip is
 the [animation editor](animation-editor.md)'s.
@@ -460,7 +460,7 @@ The rigged objects of 📦 Objects (a camel made from a photo) are in the Rig's 
 **on pivots** (the kraken, the frigates) is listed too (*rigged as an octopus* / *rigged on pivots: a ship…*,
 rig/objects.js `rigListLabel`) and opens on a stand-in of kind `'rigged'` (render/riggedObject.js
 `buildRiggedFigure`: its bones from the rig, its mesh skinned to them, shown about 3.6 m across so a ship fits). Its
-Animations are its `RIG_CLIPS` (editor/animations.js: *The octopus* or *Its moving parts*), played by code
+Animations are its `RIG_CLIPS` (rig/animations.js: *The octopus* or *Its moving parts*), played by code
 (`poseRigged`: the arms stirring, swimming up, the front arms reaching and curling, the leading arm rearing and lashing
 down; the rudder and wheel, yards braced, guns elevated, the capstan turning); its Skills say what it is rigged as, its
 bones, IK chains and pivots.
@@ -963,8 +963,8 @@ user asked:
   that item is on the stage and comes back with a person. Opening ⚡ Events from the assistant or the stage
   (`openSection('events')`) opens its pane.
 - **✏️ Clip** is one timeline: the keys, then the 🔊 soundtrack's lane under them (sounds and music at their times,
-  editor/soundtrackPanel.js), then his 😀 emotions with his 🎙 voice beside them, then bones, root and IK
-  (editor/clipEditor.js `o.after`). His voice (pitch, timbre, rasp, the speech voice and its language, ▶ Speak, 🎮 My
+  rig/soundtrackPanel.js), then his 😀 emotions with his 🎙 voice beside them, then bones, root and IK
+  (rig/clipEditor.js `o.after`). His voice (pitch, timbre, rasp, the speech voice and its language, ▶ Speak, 🎮 My
   voice) is still saved on him (the agent's `voice`, as before: a save does not change); the Agent item keeps a note
   and a **🎙 Voice…** button that opens the Clip pane.
 - Sizes and defaults: src/files/rules/rigLayout.json `panes` (each pane's width, where the first opens: top and right,
@@ -1090,7 +1090,7 @@ Weapon shows the gun he holds. All WP-RIGFIX5's ([objects on the stage](#objects
 | src/rig/sculptPanel.js, src/sim/bodySculpt.js, src/rig/boneHandles.js | the sculpt mode |
 | src/rig/headSculpt.js | the sculpt mode's 🙂 Head tab, 💾 Save as preset, `?sculpt=head` (FEAT-383) |
 | src/rig/rigLayoutEdit.js, src/rig/layoutGizmos.js | the Layout section; a seat drawn as a seated person |
-| src/rig/overlays.js, src/ui/overlay.js, src/editor/animations.js | the skill tree and animations overlays |
+| src/rig/overlays.js, src/ui/overlay.js, src/rig/animations.js | the skill tree and animations overlays |
 | src/rig/standIn.js, src/rig/objects.js, src/render/riggedObject.js | stand-ins, rigged objects |
 | src/rig/beastClips.js, src/rig/beastClipPanel.js, src/rig/dragon.js | 🦴 Keys for creatures and the dragon |
 | src/rig/creatureHitZones.js, src/sim/creatureZones.js, src/sim/hitZones.js, src/sim/zoneTables.js, src/sim/itemZones.js | hit zones |

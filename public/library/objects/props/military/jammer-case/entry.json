@@ -36,7 +36,7 @@
  "parts": [
   {
    "name": "object / Case",
-   "color": "#333338",
+   "color": "#697369",
    "material": "plastic",
    "tags": [
     "physics:rigid",
@@ -61,7 +61,7 @@
   },
   {
    "name": "object / Latches",
-   "color": "#85878c",
+   "color": "#7d7f83",
    "material": "steel",
    "tags": [
     "physics:rigid",
@@ -228,7 +228,7 @@
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 3,
  "savedAt": "2026-12-23T08:04:45.864Z",
  "kind": "thing",
  "layout": {
@@ -374,5 +374,5 @@
   }
  ],
  "thumbFile": "thumb.webp",
- "thumbRev": 2
+ "thumbRev": 3
 }

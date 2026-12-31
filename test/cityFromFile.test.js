@@ -6,7 +6,7 @@ import { MATERIALS } from '../src/sim/materials.js';
 import { bakeCity } from '../src/world/gen/city/cityMake.js';
 import { cityLife } from '../src/world/life/life.js';
 import { GENERATOR_RUNS, floorPlan } from '../src/world/gen/city/plan.js';
-import { cityPlanOf } from '../src/models/cityBuilding.js';
+import { cityPlanOf } from '../src/world/gen/city/cityFiles.js';
 
 /**
  * The Port city opened from its file (FEAT-205 (e) 8, PLAN3 HI): its streets, plots, buildings, their furniture and

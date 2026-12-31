@@ -455,7 +455,7 @@ export class TerrainEditing {
     const treeBtn = el('button', { title: 'Generate a procedural tree and place it where the view looks', onclick: async () => {
       try {
         const { generateTreeMesh, TREE_DEFAULTS } = await import('../objects/treeGen.js');
-        const { modelStore } = await import('../editor/modelStore.js');
+        const { modelStore } = await import('../objects/modelStore.js');
         const { saveDesign, saveLod } = await import('../objects/library.js');
         const mesh = await generateTreeMesh({});
         const store = modelStore();
@@ -467,7 +467,7 @@ export class TerrainEditing {
     const deadTreeBtn = el('button', { title: 'Generate a procedural dead tree (leafless) and place it where the view looks', onclick: async () => {
       try {
         const { generateTreeMesh, TREE_DEFAULTS } = await import('../objects/treeGen.js');
-        const { modelStore } = await import('../editor/modelStore.js');
+        const { modelStore } = await import('../objects/modelStore.js');
         const { saveDesign, saveLod } = await import('../objects/library.js');
         const mesh = await generateTreeMesh({ habit: 'dead' });
         const store = modelStore();
