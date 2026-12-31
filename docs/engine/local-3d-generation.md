@@ -840,7 +840,9 @@ no collision), so a stride went through the skirt. The bench's animation now hol
 (`animate.cloth.tier`, its distance held at 0): simulated against her limbs' capsules (thighs and shins included), settled
 over `animate.preroll` seconds of rest first. She is placed and turned before each step and her skeleton's matrices
 brought to where she is (the page draws once a picture; the cloth takes her skin's place from them), so the walk's start
-1.5 m along the bench does not tear the gown off her. A slit opens only where the picture has one.
+1.5 m along the bench does not tear the gown off her. Close up a gown's or a dress's bodice is worn on her and only its skirt simulated, from mid-thigh
+down (`garments.json` `gown.live`: before, the whole strapless gown sagged its tether, the bodice down to her hips), and
+the bench gives the cloth its floor (`fig.clothFloor`): a gown to the floor pools on it, not through it. A slit opens only where the picture has one.
 
 **A calm rest and a walk** (`src/operator/rig.js` `calmIdle`, `calmWalk`, `CALM_AS`, `calmNow`): a person from a picture
 (the blank person's bare hands, `calmKit`), and any civilian (`render/enemies.js`), stands at rest, arms relaxed at the
