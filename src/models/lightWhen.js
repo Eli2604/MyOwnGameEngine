@@ -1,6 +1,6 @@
 /**
  * When a light is on (request 2026-12-19): by time of day and season, for scene lights
- * (models/light.js), flood lights (models/floodLight.js) and light pieces (rig/pieceLights.js).
+ * (models/light.js), flood lights (library/models/floodLight.json) and light pieces (rig/pieceLights.js).
  *
  *   when is one of:
  *     'always' | 'off'

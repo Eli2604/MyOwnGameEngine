@@ -100,7 +100,7 @@ their keys are in [people-in-vehicles.md](people-in-vehicles.md#the-mirrors).
     roughness 0.09, the texture's relief mostly filled (on medium and up water stands in the hollows).
     Black ice: ~0.65 albedo, bluish, roughness 0.03, a near-mirror at a slant. A freezing rain's glaze is
     paler; hoar frost is white crystals on the high points, most by the verges and parapets. A flat top
-    more than 2.5 m over a gully floor (a bridge deck) is laid as asphalt (`models/wall.js topFinish`).
+    more than 2.5 m over a gully floor (a bridge deck) is laid as asphalt (`library/models/wall.json topFinish`).
     Copied over ≤ 4 times a second; one texture fetch a fragment. By tier (`render/quality.js roadIce`):
     1 tints and gloss (low, lowest), 2 pools, crystals and a ragged edge, 3 the frost's glints (ultra).
 - **Uphill**: the engine's torque through the gears against the slope: a car slows on 12 %; a truck with

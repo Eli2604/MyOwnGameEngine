@@ -1,4 +1,8 @@
-import chair from '../../../models/chair.js';
+import { fileModel } from '../../../models/fileModel.js';
+// (the chair's model file, public/library/models/chair.json: WP-MODELFILES5; made when first asked for, after the model files
+// are read)
+let CHAIR = null;
+const chair = { build: (p, ctx) => (CHAIR ??= fileModel('chair')).build(p, ctx) };
 import { deskGrid, bedRow, inner, GENERATOR_RUNS } from './plan.js';
 import { placed } from '../../../files/furniturePieces.js';
 import { simRandom } from '../../../sim/rng.js';
@@ -24,7 +28,7 @@ import { rng } from './layout.js';
  * Pieces stand against a wall where they keep the doorways clear (a small packer: each piece
  * tries the walls in its order, along each from the middle out, and goes where it overlaps
  * nothing placed and no door's way through), or free in the room (tables, desks in their grid,
- * beds in a ward's row). Chairs are models/chair.js's. A piece's frame: x across its front,
+ * beds in a ward's row). Chairs are the chair model's (library/models/chair.json). A piece's frame: x across its front,
  * z out from the wall it stands against (0 at the wall), y up from the floor; it faces +z.
  *
  * furnishRoom(room, { f, doors, rng, h, bodies }) -> { prims, seats, items: [{ kind, p }], furniture, ignite? }
@@ -212,7 +216,7 @@ const tablePiece = (w, d, col) => ({
   ],
 });
 
-/** A chair of models/chair.js as a piece (turned to face +z, out from the wall). */
+/** A chair of the chair model as a piece (turned to face +z, out from the wall). */
 function chairPiece(kind, w = 0.5) {
   const built = chair.build({ kind, color: '' });
   const t = T(2, 0, 0.28);

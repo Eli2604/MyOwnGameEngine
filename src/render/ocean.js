@@ -692,7 +692,7 @@ export class Ocean {
     const yTop = Math.min(ny - 1, Math.floor((level + 0.25) / h));
     const D = B.depthOnly, RG = B.depthData;
     // a ship at sea: open water under and around it (its hull is not the bottom); the open sea's
-    // place likewise (models/openSea.js: its sand is only the simulation's floor)
+    // place likewise (library/models/openSea.json: its sand is only the simulation's floor)
     if (w.sea.box[2] - w.sea.box[0] > 0.01 || w.sea.deep) {
       D.fill(255);
       for (let k = 0; k < nx * nz; k++) (RG[k * 4] = 255), (RG[k * 4 + 1] = 0), (RG[k * 4 + 2] = 255), (RG[k * 4 + 3] = 0); // (no shore out here)
