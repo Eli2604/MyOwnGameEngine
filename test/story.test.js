@@ -102,7 +102,7 @@ test('a story run in Play: the world’s new events through it, its actions done
 
 test('the Story’s actions with objects: one of the 📦 Objects library put into the running world (where, turned, tagged), seen by the object condition, then taken out by its tag', async () => {
   const { StoryRunner } = await import('../src/story/runner.js');
-  const { ModelStore } = await import('../src/editor/modelStore.js');
+  const { ModelStore } = await import('../src/objects/modelStore.js');
   const { saveDesign, startMesh } = await import('../src/objects/library.js');
   const { buildScene } = await import('../src/models/voxelizer.js');
   const { unregisterEntry } = await import('../src/objects/modelLibrary.js');

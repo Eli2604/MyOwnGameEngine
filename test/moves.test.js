@@ -4,7 +4,7 @@ import { CLOSE, COUNTERS_OF, COUNTER_OF, comOf, balanceAgainst, closeOdds, resol
 import { MARTIAL, ARTS, inAir, midMove, artNodes, idleStance, pickMartial, playerMartial } from '../src/ai/martialArts.js';
 import { DISCIPLINES, NODES, knows, closeTree } from '../src/ai/skills.js';
 import { clipPose, ONCE } from '../src/operator/rig.js';
-import { animationGroups } from '../src/editor/animations.js';
+import { animationGroups } from '../src/rig/animations.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { landClose } from '../src/sim/closeCombat.js';
 import { SCENARIOS } from './scenes.js';

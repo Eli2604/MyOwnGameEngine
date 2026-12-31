@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { ModelStore } from '../src/editor/modelStore.js';
+import { ModelStore } from '../src/objects/modelStore.js';
 import { unregisterEntry } from '../src/objects/modelLibrary.js';
 import { parseModel, MODEL_EXT } from '../src/models/meshTools.js';
 import { parseXYZ, parseLAS, meshPoints } from '../src/objects/pointCloud.js';

@@ -2,13 +2,13 @@
  * The assistant's library-file tools (PLAN3 FW; editor/assistantTools.js's table, its "library files" part):
  * the examples of a kind listed (listExamples), one opened into its library (openExample), an item as
  * its file (exportItem) and a file taken in (importItem), through the File menus' own code
- * (editor/libraryFileMenu.js, editor/libraryFiles.js). The two edits are previewed (what would come
+ * (editor/libraryFileMenu.js, files/libraryFiles.js). The two edits are previewed (what would come
  * in, what would be renamed or replaced) and applied as one undo step over every library they touch
  * (the agents, groups, stories, clips, the archetypes' adjustments, and the objects they bring:
  * assistantApi.js's 'items' library). duplicate (WP-DUPLICATE): the item's own file (or a built-in's), its main item
  * named "<name> (copy)" with a fresh id (editor/libraryFileMenu.js copyText), taken in the same way.
  */
-import { readItemFile, applyImport, ITEM_KINDS, nameOf, objectRecord, resolveItemFiles, hasFileRefs } from './libraryFiles.js';
+import { readItemFile, applyImport, ITEM_KINDS, nameOf, objectRecord, resolveItemFiles, hasFileRefs } from '../files/libraryFiles.js';
 import { LibraryFileMenu } from './libraryFileMenu.js';
 
 const words = (q) => String(q ?? '').toLowerCase().split(/\s+/).filter(Boolean);
@@ -53,7 +53,7 @@ export function itemsPutter(api, { before, after }) {
   const LF = filesOf(api);
   const managed = new Set([...Object.keys(before?.objects ?? {}), ...Object.keys(after?.objects ?? {})]);
   return async (v) => {
-    const { objectOfRecord } = await import('./libraryFiles.js');
+    const { objectOfRecord } = await import('../files/libraryFiles.js');
     const S = LF.objects();
     for (const id of managed) {
       await S.remove(id).catch(() => {});
@@ -89,7 +89,7 @@ export const libraryFileMethods = {
     // (no name and none selected: the whole library of the kind)
     const n = all ? null : name ?? LF.current(kind);
     const file = await LF.fileOf(kind, n ? [n] : null);
-    const { itemFileName } = await import('./libraryFiles.js');
+    const { itemFileName } = await import('../files/libraryFiles.js');
     return { fileName: n ? itemFileName(kind, n) : `all-${ITEM_KINDS[kind].plural}${ITEM_KINDS[kind].ext}`, file };
   },
 };

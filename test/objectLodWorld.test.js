@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { installFakeDom } from './fakeDom.js';
-import { ModelStore, modelStore } from '../src/editor/modelStore.js';
+import { ModelStore, modelStore } from '../src/objects/modelStore.js';
 import { saveDesign, startMesh, saveLod } from '../src/objects/library.js';
 import { unregisterEntry, libraryEntries, normalizeEntry } from '../src/objects/modelLibrary.js';
 import { PropsRenderer } from '../src/render/props.js';

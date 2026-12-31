@@ -553,6 +553,14 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## The editor's tools
 
+- **Play without the editor opens no project file** (WP-EDITORSPLIT2, [Play without the editor](editor/editor-internals.md#play-without-the-editor-srcuiplayshelljs)):
+  a project or a scene file (`?project=…`, File › Open, a file dropped) is opened by the editor's files
+  (editor/fileMenu.js: its libraries merged, its bake). On `?play=1` the editor is loaded for it; a game page
+  (`<html data-game>`) has none and says so. A game's scenes are the examples' keys, opened by Play itself.
+- **Play without the editor has none of the editor's Play panels** (WP-EDITORSPLIT2): the game logic pane showing the
+  rules firing, the routing pane's live counts, the scene's starts bar and the 🎬 Movie panel are the editor's; the
+  rules, routes and movies still run.
+
 - **The 🔌 Cable tool finds an object by its voxels** (WP-CABLEUX, editor/cableTool.js): an object with no voxels (a
   cable, a camera, a light) is not boxed on hover, and a click on it is not an object hit, so it cannot be linked by a
   click. Link it with the assistant's `createCable` (an attach node naming it).
@@ -590,7 +598,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   are not drawn on the library object (the code-made frigate, render/frigate.js, has them all).
 
 - **The Rig's ✏️ Clip pane shows the soundtrack as a lane of its own under the keys** (WP-RIGLAYOUT, rig/stage.js
-  `trMountEditor` `after`): its strip (editor/soundtrackPanel.js) is the clip's length as the keys' line is, but it is
+  `trMountEditor` `after`): its strip (rig/soundtrackPanel.js) is the clip's length as the keys' line is, but it is
   drawn and scrubbed on its own, not on the keys' timeline; picking several keys does not pick the cues between them.
   Drawing the cues on the keys' own line would mean one timeline widget for both, a rewrite of both editors.
 - **The Rig's ✏️ Clip and 〰 Flow panes are a person's** (rigLayout.json `panes` `only`): another kind's keys are its
@@ -1211,3 +1219,20 @@ The field: [A corn field](world/terrain-and-vegetation.md#a-corn-field). Numbers
   the page's thread: the pool's budget lets only one such figure into a frame, it does not split it.
 - **The coarse level's built faces** are flat squares coloured as their voxel (no smoothing, no texture): a house seen
   from the next place keeps its shape and its colours, not its surface's relief.
+
+## The Port city following its edits (FEAT-269, WP-PORTROUTES)
+
+- **A city's track moved bends at its place's edge**: the station's rail routes moved, the line's tracks in that city
+  follow them (and its crossovers), not the railway place's: the line is kinked where the places meet, by as much as
+  the route was moved there. The signals' and platforms' places are along the tracks (`at`), not moved apart.
+- **A world built in the prebuild's worker reads the line's copy**: the trains and the drawn tracks run the scene's
+  line as followed (src/world/transport/rail/line.js setRailLine, from sim/createSimulation.js), but what a worker
+  builds ahead (a rail bed's voxels in another place) has the copy until `node scripts/scenes.mjs export` writes it.
+- **A turned block's layout rects are bounds**: its buildings' rects and their rooms' rects (what the city's people
+  read) are the turned shapes' axis-aligned bounds; the footprints and entrances are turned exactly.
+- **A redrawn street's old ground is the terrain's own**: its old carriageway and pavements go back to the ground's
+  surface and vegetation, so paint laid there by hand (or a car park's edge under them) goes too.
+- **The drawn land in a coast place is whole metres**: its terrain's columns (voxel tops), not the coast's function's
+  smooth slopes (the crossroad's embankments within a metre of it); its sea where it has no ground is the function's.
+- **A car under the crossroad's bridge is drawn at the ground just beyond it**: a road dipping under a bridge is drawn
+  level there.

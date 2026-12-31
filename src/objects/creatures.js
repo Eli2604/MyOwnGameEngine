@@ -146,7 +146,7 @@ export async function creatureMesh(pick) {
 }
 
 /**
- * A creature made an object of the library (store: editor/modelStore.js): its mesh (creatureMesh) saved as a
+ * A creature made an object of the library (store: objects/modelStore.js): its mesh (creatureMesh) saved as a
  * designed object under "Creatures" (design.creature: its pick), rigged when it has four legs (fitQuadruped,
  * its head towards +z; a fit that fails: kept unrigged). o: { name, entries (the library: a name not taken),
  * thumb (root, E) → its picture }. → { entry, rigged }.

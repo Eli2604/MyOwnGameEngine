@@ -203,7 +203,7 @@ export function animalPoser(F, sp, tall, pose, root = F.root) {
   };
 }
 
-/** A bird's clips in the air (editor/animations.js ANIMAL_CLIPS.bird) as the simulation's acts (sim/animals.js wingbeat). */
+/** A bird's clips in the air (rig/animations.js ANIMAL_CLIPS.bird) as the simulation's acts (sim/animals.js wingbeat). */
 const BIRD_AIR = { fly: 'flap', wingbeat: 'flap', takeOff: 'takeoff', glide: 'glide', soar: 'soar', land: 'land' };
 /**
  * What a bird standing in does with its wings in the clip it plays (the simulation's act: 'flap', 'takeoff', 'glide',

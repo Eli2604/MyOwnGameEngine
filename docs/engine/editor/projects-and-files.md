@@ -271,7 +271,7 @@ is meant to be played in its project).
 ## Library files: an agent, a group, an object, a story as a file
 
 The Rig's agents, 👥 Groups, 📦 Objects and the Story each have the Scene's **File** menu at the top of their picker
-(the top bar's ▾), one code path for the four (`editor/libraryFileMenu.js`; the format `editor/libraryFiles.js`):
+(the top bar's ▾), one code path for the four (`editor/libraryFileMenu.js`; the format `files/libraryFiles.js`):
 
 - **New …**: the module's own + New (an agent, a group, an object, a storyline).
 - **Open…** (Ctrl+O in the module): the same Open dialog as the scene's, filtered to the kind: *Examples* (their
