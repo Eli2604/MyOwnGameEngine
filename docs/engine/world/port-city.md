@@ -81,11 +81,11 @@ test/portCityPlaceFrames.test.js) says when it differs from the scene.
 - **The ship afloat, her gangway rigged** (FEAT-269, WP-PORTCITY2: sim/shipAfloat.js, render/floatPoses.js): a library
   object whose entry gives a vessel's numbers (`vessel`: length, beam, depth, draught; `vessel.afloat`: her centre of
   mass `kg` over her keel, her `run` aft) and the sea as its element (`physics.environment`) is, placed on the sea, a
-  float as well as its voxels (models/imported.js: sim/buoyancy.js stepFloats, Archimedes on the harbour's sheltered
+  float as well as its voxels (public/library/models/imported.json: sim/buoyancy.js stepFloats, Archimedes on the harbour's sheltered
   waves): her hull a ship's of her size, her weight that of the water she displaces at her draught, put over the middle
   of it so she lies on an even keel (`vesselSpec`); moored (no helm, no drift) she lies where she was put, rising,
   rolling and pitching there (a few centimetres in the harbour's breeze). Her drawing goes with the float (a prop with
-  `follow: 'float'`); her voxels (walked on, hit, burnt) are her float's own (WP-PORTDECK: models/imported.js tags them
+  `follow: 'float'`); her voxels (walked on, hit, burnt) are her float's own (WP-PORTDECK: public/library/models/imported.json tags them
   `float: 0`), a moving body (sim/movingBody.js) restamped where she is once she has moved half a voxel, as a boat's
   are, and anchored (held by her float, not by what is under them: before, some 4 000 of them, her cell guides and
   the tops of her accommodation, settled apart at load); they are not the bottom under her (where the world has no

@@ -65,7 +65,7 @@ does, the cause is in the fire team's figures in the page (their programs or the
   it is not the side's own; a placed group's `faction` param overrides it in that scene), a call sign (Alpha … Echo),
   notes;
 - its **members**: agents of the library with counts (humans, dogs, animals, vehicles), species with counts
-  (`GROUP_SPECIES`: every animal of models/animal.js, the starling, the grey wolf and the sheepdog (run as dogs),
+  (`GROUP_SPECIES`: every animal of public/library/models/animal.json, the starling, the grey wolf and the sheepdog (run as dogs),
   gorillas and chimpanzees, the schooling fish), or 📦 objects of the library with their rig (`{ object, rig,
   label, count }`). Stored as `members: [{ agent | species | object, count }]`. The first is the leader. A member
   may also be **a group** (FEAT-193: `{ group, count, label }`, a library group's id or name or the group written
@@ -112,7 +112,7 @@ project's object library).
 ## A place in the world: home and patrol areas
 
 One area kind and one resolver for agents (src/ai/placeAreas.js): the terrain's ◩ Areas
-([terrain tools](terrain-tools.md)). A placed group (models/agentGroup.js), a squad, a guard post (enemy) and a
+([terrain tools](terrain-tools.md)). A placed group (public/library/models/agentGroup.json), a squad, a guard post (enemy) and a
 soldier squad on patrol (campPatrol) have the param **`homeArea`** (ai/patrol.js `PATROL_PARAMS`): empty, today's
 behaviour (the group's own radius or polygon round it, the patrol drawn, the model's own round); else a terrain
 area's id or name. When the world is built (models/voxelizer.js `buildScene` → `linkPlaces`) the area is resolved
@@ -422,7 +422,7 @@ A group placed in a scene runs the graph set on it in **Play**, not only in the 
 ## Used everywhere
 
 - **Edit world**: *+ Add › From Groups* (or *Place* in the module, or *+ Place* in the picker) puts the group in the
-  scene as **one object** (models/agentGroup.js; selected at once, its properties shown) that expands into its
+  scene as **one object** (public/library/models/agentGroup.json; selected at once, its properties shown) that expands into its
   members when the world is built, in its formation: its men a squad of their own (the squad AI, its tactics, side,
   call sign; a patrol on its route, a crew boarding its vehicle or at a ship's stations), its dogs (at a squad's
   heel; a pack ranging round; a herd's dog guarding it), its animals one herd or flock (sim/herds.js grazing and

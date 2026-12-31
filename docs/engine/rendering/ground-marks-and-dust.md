@@ -179,7 +179,7 @@ body on the rigid-body core (its rig's `core`, the world's one PhysicsWorld: [on
 a foot and springs back with a little wobble, drawn so ([the football as a soft body](../physics/rigid-bodies.md#the-football-as-a-soft-body-wp-ball)). A **crate** a
 man walks into he pushes; **E** takes hold and drags it (again: lets go), too heavy past the man's `strength`: its
 drag band, his boots deeper by the friction pushed through them (`groundLoadOf`). Placed by the scene object
-`groundProp` (models/groundProp.js: `what` cart, ball or crate; a cart comes with its horse walking a round of
+`groundProp` (public/library/models/groundProp.json: `what` cart, ball or crate; a cart comes with its horse walking a round of
 `round` m); drawn by render/groundProps.js from the library object (the cart's wheels turning, the ball rolling).
 Example: **tracesYard** (a mud yard: the cart going round, a ball, a crate and a crate too heavy).
 
@@ -189,7 +189,7 @@ rig's), hitched to a horse walking a round of `round` m across its place (0: the
 wooden crate (library/models/crate.json) with `moves` 'pushed' is the crate prop scaled to its `size` (addGroundProp `scale`: its
 base, its side where a man pushes it and its own mass by its volume — the rig's base its side —, drawn at that scale;
 `cargo` what is in it, −1 the rig's). Both then have no voxels (a moving crate neither burns nor breaks); without
-`moves` they are voxels as before. models/groundProp.js `groundPropSpec` builds the prop for all three. Example:
+`moves` they are voxels as before. public/library/models/groundProp.json `groundPropSpec` builds the prop for all three. Example:
 **petYard** (the farm cart round the mud patch, its ruts and the horse's prints; a football by the mud; a crate of
 0.8 m with 100 kg in it to push; its two crates the cats sleep on stay voxels). test/propTraces.test.js.
 

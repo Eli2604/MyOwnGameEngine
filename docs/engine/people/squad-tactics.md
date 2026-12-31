@@ -251,7 +251,7 @@ south bank its own strip of land down to the sea: `models/fantasyIsland.js`); on
   not skipped; a file on the narrow bridge passes its own waiting men.
 - **The undergrowth**: they push through the rainforest's leaves and twigs (slowed, the rustle and snaps heard:
   `sim/undergrowth.js`) and tread a trail in the grass (`sim/trails.js`); on contact the squad AI has them as anywhere.
-- **The patrol dog** (`models/dog.js` start `range`, handler 1: Alpha's leader): it ranges ahead of the point man
+- **The patrol dog** (`public/library/models/dog.json` start `range`, handler 1: Alpha's leader): it ranges ahead of the point man
   (`RANGE_AHEAD` 5 m in front, quartering ±3 m, never more than 15 m from its handler: `sim/dogs.js`), nose down; when
   the file stops it sits by its handler. What it scents (downwind of you, far) or sees, it goes to and indicates, and its
   squad looks into it. Squads take no notice of a rabbit's thump or a snake's hiss (the host's `noises`).
@@ -295,7 +295,7 @@ the submarine's men have home stations too.
 - **Short-handed** (ai/crewSkills.js `shortHandedK(have, need)` = (need / have)^0.7 in [1, 2.6]; `crewTimeK` = `timeK`
   × it): a crew short of men takes longer.
 - **Group files**: a group's `behaviour.vessel` (`frigate`, `submarine`) makes it a vessel's crew: placed
-  (models/agentGroup.js) it is the vessel carrying it (groups.js `groupVehicles`). In the library: *Ships' crews*,
+  (public/library/models/agentGroup.json) it is the vessel carrying it (groups.js `groupVehicles`). In the library: *Ships' crews*,
   frigate-crew and gun-crew (src/ai/crews/crewGroups.js).
 
 **Files:** `src/ai/stations.js`, `src/ai/orders.js`, `src/ai/machineOps.js`, `src/ai/crewSkills.js`, `src/ai/groups.js`,

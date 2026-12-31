@@ -116,7 +116,7 @@ feel. It asks the one clock (sim/clock.js `timeOf`) and the one season (sim/inse
   pupils wide in fear. The asleep lie with the head down and the eyes shut. A wolf's `howl` is a pose of its own.
 - **Heard** (audio/forestSounds.js `wildCall`): a howl (a long gliding note, rising, held with a waver, falling; each
   wolf at its own pitch), a tawny owl's hoot, a stag's roar.
-- **Species for the night and the year** (models/animal.js; drawn by the bird builds of render/animals.js): `owl`
+- **Species for the night and the year** (public/library/models/animal.json; drawn by the bird builds of render/animals.js): `owl`
   (tawny), `bat` (noctule), `swallow`.
 
 **Use:** `?project=wolfValley` (the clock at 120×, late September at dusk), `?project=petYard`. A Dog object's
@@ -269,7 +269,7 @@ the season's coat (`CREATURE_WX.z` when it is built): a starling's white-spotted
 
 ### Poultry and perched birds
 
-- **Poultry** (models/animal.js `chicken`: hens and a cock, the first of a flock `male` and in his own coat):
+- **Poultry** (public/library/models/animal.json `chicken`: hens and a cock, the first of a flock `male` and in his own coat):
   `grounded`: at a fright or a man close they run off (sim/animals.js), wings half open and flapping (render/animals.js),
   never flying off; a comb and wattles (his bigger); they roost at night (sim/animalLife.js `RHYTHMS.chicken`).
 - **Perched** (Animal › Perched): a bird set on a rock, a post or a stump stays there preening and looking round until
@@ -289,7 +289,7 @@ the season's coat (`CREATURE_WX.z` when it is built): a starling's white-spotted
 WP-BIRDS3 (AAA-11's Left; numbers in `src/files/rules/birds.json` and `src/files/rules/coats.json` `feathers.moult`,
 `feathers.shed`; tests `test/birds3.test.js`):
 
-- **Two more kinds** (models/animal.js SPECIES and COATS, read from birds.json `species`, `coats`): a **magpie** (a pair;
+- **Two more kinds** (public/library/models/animal.json SPECIES and COATS, read from birds.json `species`, `coats`): a **magpie** (a pair;
   hops, perches in trees) and a **mallard** (drakes and ducks: `maleShare` makes every other one of a flock a drake in
   the drake's coat). Each is drawn on another species' figure (`figure`: render/animals.js `buildBird`, `birdFigureId`):
   the magpie on the crow's corvid body, the mallard on the gull's web-footed one, scaled to its own length; its beak,

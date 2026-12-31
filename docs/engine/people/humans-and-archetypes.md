@@ -125,7 +125,7 @@ sculpt's face and groom, each with his own hair, skin and age, clothes by patter
 
 **Use:** the furnished house's family (library/models/actor.json `dress: 'civilian'`), a civilian car crew (ai/battle.js; a
 coat under 5 °C, e.g. the winter morning's driver), the crag's climbers (library/models/climber.json) and a portrait sitter's
-`gym` dress (models/portrait.js) wear them.
+`gym` dress (public/library/models/portrait.json) wear them.
 
 **Limits:** no sculpted body for them (a man's `body` is also his ragdoll's in a crash).
 
@@ -264,7 +264,7 @@ API:
 
 Drawing:
 - The agent presets use them (Foot soldier, Sniper, Knight, Samurai, Medic, Officer, Civilian), and a squad's
-  knights, samurai, magicians... without looks of their own are drawn with theirs (models/squad.js). A soldier of a
+  knights, samurai, magicians... without looks of their own are drawn with theirs (public/library/models/squad.json). A soldier of a
   squad or a side without looks of his own wears his sculpt's uniform garments in his side's colour (WP-REBASE stage 2:
   ai/friendlyFire.js `sideUniform`, render/people.js dressNow); his far meshes keep the side's colour painted.
 - Near the camera the garments and the groom are drawn (operator/clothFigure.js, operator/hairGroom.js), and the

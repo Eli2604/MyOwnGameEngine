@@ -132,7 +132,7 @@ cast; a dog always does.
     dogs and named beasts, at a walk or a run; *✋ Call off* while he tracks (`editor/trackMenu.js`).
 - **A dog's or an animal's own tracking** (the Rig's agent panel, as a man's) goes with the beast spawned from its agent:
   at a man's heel (`ai/agents.js` `companionSpec`, `sim/companions.js`), as a squad's dog or animal (`trackOwn` on
-  `models/dog.js` and `models/animal.js`) and in a group (`models/agentGroup.js`). A dog's nose then reads scent by its
+  `public/library/models/dog.json` and `public/library/models/animal.json`) and in a group (`public/library/models/agentGroup.json`). A dog's nose then reads scent by its
   own `scent` (over its tracking skill), and casts no more with `cast: 0`; a beast's by its own `scent` over its
   species' nose (`knows`, `trailPrey`).
 - **The big cats track beasts too**: besides the people, a hunting cat takes the beasts of its prey kinds (deer, boar,
