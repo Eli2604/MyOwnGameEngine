@@ -4237,5 +4237,10 @@ export const CHECKS = {
         'Watch by day: joggers run the track, walkers the promenade, players run round on the pitch, children at the playground, people by the lake and on the benches; at night (`&time=22:00`) a few joggers only.',
         'Close up the swings\' chains and the goal\'s net show; further off they go (the far level). On WebGPU too.'],
       answer: 'Do the parks read as a city\'s parks, the great one rich enough? Are the people\'s activities right for each place? What else should a great park have (boats on the lake, ducks, a bandstand, dog walkers)?', state: 'waiting' },
+    { wp: 'WP-PARKS2', title: 'The parks\' shrubs and flower beds drawn as themselves (no magenta and black cubes); the Park city\'s great park from a link', link: '/?scenario=parkCity&place=park-large&time=11:00&quality=high',
+      steps: ['Open `/?scenario=portCity&place=park0&time=11:00&quality=high` in a private window (no library kept): the shrubs along the park\'s edge and the flower beds by the crossing are green bushes and flowers from the start, no magenta and black checkered blocks anywhere in the city.',
+        'Open the link: the Park city (480 m, its buildings made as it opens: a few seconds), over its large park: the running track, the lake, the square with the kiosk and the parasols, the pitch, the tennis court, the playground, the shrubs and flower beds all drawn as themselves.',
+        'Open `&place=park-medium` and `&place=park-small` too, and the large park at night (`&time=22:00`).'],
+      answer: 'Are the shrubs and flower beds right in both cities, and is the Park city\'s great park a good place for the fly-through?', state: 'waiting' },
   ],
 };
