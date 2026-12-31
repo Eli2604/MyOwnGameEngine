@@ -379,6 +379,34 @@ out of the over-the-cap checks), test/ageSkin.test.js (75's forehead weight 0.54
 brows, the folds, the hairline) and WebGPU (the folds, the hairline, the brows' grey and wiry hairs), high and ultra; the
 forehead's folds at every rung and age (wider, softer, a young man's raised brows too); past 1.6 m the hairline as before.
 
+## The aged body everywhere, its bakes kept whole (WP-FIXPEOPLE)
+
+Since FEAT-468 (WP-PEOPLEREAL) a figure whose looks carry an age is drawn with that age's body (sim/ageLook.js bodyAtAge), so
+almost every person is drawn on a flesh bake of his meshes (operator/sculptLayers.js makeBaked; userData.fleshOf its base).
+Code that assumed the average man's meshes broke in four places; fixed where the behaviour was wrong:
+
+- **A bake keeps what its base says of itself.** makeBaked copies the base's userData (then fleshOf): an aged man's hands lost
+  digitsRigid and digitOwn on the bake, so operator/handSculpt.js handsMesh did not shape them for his hands and
+  figureDetail.js fineSkin did not skin them to his digit bones (his nails on the finger's middle bone, dark close up; the
+  backs of the joints folded inside out). Now his hands are shaped on his bake (the bake is the shaped mesh's shapedFrom).
+- **A figure gone lets go of his bakes.** OperatorFigure.dispose calls sculptLayers.js fleshRelease: before, a disposed figure
+  held his bakes for good, so past FLESH_BUDGET designs ever made (every age step of every build counts) each new figure was
+  drawn on the average body's meshes and his ICT neck no longer covered his own.
+- **The collar's ring fit within reach both ways** (sim/clothDrape.js ringFit): a collar vertex is moved only to a face of
+  the neck within garments.json ring.reach of it, inward as well as outward. An old heavy man's thinner neck under a
+  person's head left the ring's axis (its vertices' centre) by the neck's side: the ray crossed only the neck's near side
+  and the collar went 4 cm in.
+- **His bare set under his clothes** (operator/rig.js setBare, operator/clothFigure.js bareOn): a blank person's kit takes
+  his shemagh off, and when the seaman's bare set came in after his garments, it replaced the bare body under them (his
+  armour 5 cm off his heavy body). Now it becomes the base the bare body is put over again; bareOn builds his set over his
+  own (a prototype, not a copy of its own keys), so a bare set's inherited meshes (his weapons, his kit) stay.
+
+**Tests:** test/handFingers, kitFix2, neckSeam (its figures disposed after each is measured), garmentJoins, armouryDress.
+Two stale expectations brought up to date: test/fabricSkin.test.js (the skin's declaration `float sSSS,sOil;`, WP-AGESKIN)
+and render/tslFace.js FACE_GLSL_NUMBERS.flushMix (the age term from skinLook.js SKIN_LOOK_FLUSH_AGE, as garment.js writes
+it: skinLook.json face.red.age 0.8 → 1.3 in WP-AGESKIN4/5). **Bench shots that may change:** an old person's hands close
+up (shaped, the nails pale), the armoury's crusaders (the plate on their bodies), an old heavy man's collar.
+
 ## Limits
 
 See [known limitations](../known-limitations.md#age-and-skin-feat-455).

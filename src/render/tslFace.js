@@ -22,7 +22,7 @@ import { linHex } from '../operator/eyeShade.js';
 import { A6_UNIFORM } from '../operator/skinA6.js';
 import { matVec4, surfaceNormalView } from './tslLook.js';
 import { h31, vn, facePores, regionPores, skinLookFace } from './tslSkin.js';
-import { SKIN_LOOK } from './skinLook.js';
+import { SKIN_LOOK, SKIN_LOOK_FLUSH_AGE } from './skinLook.js';
 import { neckCreaseNode, neckCreaseAmps } from './tslBody.js';
 
 /**
@@ -94,7 +94,8 @@ export const FACE_GLSL_NUMBERS = {
   ears: { x: [0.066, 0.08], glsl: 'smoothstep(.066,.08,ax)' },
   cheekZ: { z: 0.03, glsl: '*step(.03,h.z)' },
   flush: { glsl: 'skw=min(skw,1.);float flush=skw.z;' },
-  flushMix: { glsl: 'sc=mix(sc,t*vec3(1.04,.74,.7),.3*flush*clamp(.5+.5*uFace2.z+1.3*max(uFM.z,0.)+.8*kA,0.,2.2));' },
+  // (WP-FIXPEOPLE: the age term from skinLook.js as garment.js writes it; skinLook.json face.red.age went 0.8 → 1.3 in WP-AGESKIN4/5)
+  flushMix: { glsl: 'sc=mix(sc,t*vec3(1.04,.74,.7),.3*flush*clamp(.5+.5*uFace2.z+1.3*max(uFM.z,0.)' + SKIN_LOOK_FLUSH_AGE + ',0.,2.2));' },
   pale: { glsl: 'if(uFM.z<0.)sc=mix(sc,vec3(dot(sc,vec3(.3,.5,.2)))*vec3(.98,1.,1.02),-.45*uFM.z);' },
   neck: { glsl: '*smoothstep(-.03,.02,hn.z)*(1.-smoothstep(.05,.075,abs(hn.x)))' },
   brow: { glsl: 'float browY(float ax){return .041+.004*uFX[8].x+.005*(1.-sq((ax-.033)/.024))-.004*smoothstep(.042,.058,ax)' },

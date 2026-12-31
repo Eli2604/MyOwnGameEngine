@@ -2113,8 +2113,8 @@ export function ringFit(D, pos, n, B, done = []) {
   }
   const moved = new Uint8Array(n), way = new Float32Array(n * 3), took = over ? new Uint8Array(n) : null, si = over ? D.si.slice() : null, sw = over ? D.sw.slice() : null;
   const seen = new Set(), W = new Map();
-  // (the furthest face a level ray from (ox, y, oz) along (dx, dz) crosses within tMax: Möller-Trumbore)
-  const cast = (ox, y, oz, dx, dz, tMax) => {
+  // (the furthest face a level ray from (ox, y, oz) along (dx, dz) crosses within tMax and past tMin: Möller-Trumbore)
+  const cast = (ox, y, oz, dx, dz, tMax, tMin = 0) => {
     let best = -1;
     seen.clear();
     for (let s = 0; s <= tMax + H; s += H / 2) {
@@ -2138,7 +2138,7 @@ export function ringFit(D, pos, n, B, done = []) {
         const w2 = (dx * qx + dz * qz) * f;
         if (w2 < 0 || w1 + w2 > 1) continue;
         const h = (e2x * qx + e2y * qy + e2z * qz) * f;
-        if (h > 0 && h <= tMax && h > best) best = h;
+        if (h > 0 && h >= tMin && h <= tMax && h > best) best = h;
       }
     }
     return best;
@@ -2192,12 +2192,16 @@ export function ringFit(D, pos, n, B, done = []) {
     (dx /= r), (dz /= r);
     // (the furthest face it crosses out to reach past the vertex; a clear garment's over a window of heights round it too:
     // a collar turned down at his throat lies in two layers, the lower one's faces turned down under the kerchief's knot)
-    let best = cast(ox, y, oz, dx, dz, r + R.reach);
+    // (within ring.reach of it inward too, WP-FIXPEOPLE: where the ring's axis is not inside the neck (an old heavy man's
+    // thinner neck under a person's head: the collar's centre 1.5 cm off his neck's) the ray crossed only the neck's near
+    // side by the axis, and the collar's vertex went 4 cm in, to 8 mm off the axis; none found within reach: left as it is)
+    const tMin = Math.max(0, r - R.reach);
+    let best = cast(ox, y, oz, dx, dz, r + R.reach, tMin);
     if (over)
       for (let k = 1; k <= R.rays; k++)
         for (const sg of [-1, 1]) {
           const yk = y + (sg * k * R.window) / R.rays;
-          best = Math.max(best, cast(cx(yk), yk, cz(yk), dx, dz, r + R.reach));
+          best = Math.max(best, cast(cx(yk), yk, cz(yk), dx, dz, r + R.reach, tMin));
         }
     if (best < 0) return null;
     if (over) return { ox, oz, dx, dz, r, to: Math.max(r, best + D.clear) };

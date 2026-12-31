@@ -869,6 +869,8 @@ const EMPTY = (() => {
 const _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _hp = new THREE.Vector3();
 /** (the anatomical body for whoever wears patterns: loaded once, shared; and its low meshes, for the figure rung) */
 let ANAT = null, ANAT_P = null, ANAT_LO = null, ANAT_LO_P = null;
+/** A set over another: these keys its own, the rest read from it (WP-FIXPEOPLE). */
+const over = (base, own) => Object.create(base, Object.fromEntries(Object.entries(own).map(([k, value]) => [k, { value, writable: true, enumerable: true, configurable: true }])));
 /**
  * The garments that make his silhouette (a robe, a coat, a cloak, a hood, a skirt, a tabard, an apron, a smock): past the
  * detail distance (render/people.js level 1) these stay on, baked, over his old painted low meshes, until his bare low
@@ -1027,8 +1029,10 @@ export class ClothRig {
     const A0 = fig.A.clothBase ?? fig.A;
     // far, his low meshes: his bare low body under the same garments (FEAT-262: one figure at every rung); till it is in,
     // his old painted ones with the loose garments over them (update)
-    const lo = A0.lo && ANAT_LO ? { ...A0.lo, person: [ANAT_LO[0], EMPTY, ANAT_LO[2], this.gloves ? A0.lo.person[3] : ANAT_LO[3]], clothLo: true } : A0.lo;
-    fig.A = { ...A0, person: [ANAT[0], EMPTY, ANAT[2], this.gloves ? A0.person[3] : ANAT[3]], lo, clothBase: A0 };
+    // (over his own set, not a copy of its own keys: a set with his bare head or body (rig.js setBare) holds only those
+    // and the rest by its prototype, his weapons' and kit's meshes; WP-FIXPEOPLE)
+    const lo = A0.lo && ANAT_LO ? over(A0.lo, { person: [ANAT_LO[0], EMPTY, ANAT_LO[2], this.gloves ? A0.lo.person[3] : ANAT_LO[3]], clothLo: true }) : A0.lo;
+    fig.A = over(A0, { person: [ANAT[0], EMPTY, ANAT[2], this.gloves ? A0.person[3] : ANAT[3]], lo, clothBase: A0 });
     paintedOn(fig, false);
     this.retake();
   }
