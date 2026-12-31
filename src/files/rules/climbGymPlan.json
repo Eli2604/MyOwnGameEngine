@@ -1,0 +1,168 @@
+{
+  "_": "The climbing gym's plan (sim/climbGymLayout.js gymLayout; its model file public/library/models/climbGym.json lays it, sim/climbGym.js plays it, render/climbGym.js draws it): its size, its name over the door, its walls to climb and the quickdraws up a lead route (WP-MODELFILES5B: what were GYM_SIZE, GYM_NAME, GYM_WALLS and LEAD_CLIPS in models/climbGym.js). Its people: climbGym.json; its day: public/examples/rigs/climb-gym.rig.json.",
+  "size": {
+    "W": 44,
+    "D": 30,
+    "H": 14
+  },
+  "_size": "m: the hall's outer width (x), depth (z) and height, as the model's defaults (its width, depth and height parameters change it; the city leaves its car park's bays out under this footprint: world/gen/city/cityMake.js)",
+  "name": "BLOC & ROPE",
+  "_name": "The gym's name, over its door",
+  "walls": [
+    {
+      "id": "slab",
+      "use": "boulder",
+      "bx": 3.5,
+      "bz": 1.25,
+      "y": 0.35,
+      "p": {
+        "kind": "slab",
+        "lean": -12,
+        "width": 4,
+        "height": 4.2,
+        "grade": "easy",
+        "routes": 3,
+        "seed": 11
+      }
+    },
+    {
+      "id": "vertical",
+      "use": "boulder",
+      "bx": 8,
+      "bz": 0.35,
+      "y": 0.35,
+      "p": {
+        "kind": "cliff",
+        "lean": 0,
+        "width": 4,
+        "height": 4.3,
+        "grade": "medium",
+        "routes": 3,
+        "seed": 12
+      }
+    },
+    {
+      "id": "overhang",
+      "use": "boulder",
+      "bx": 12.5,
+      "bz": 0.35,
+      "y": 0.35,
+      "p": {
+        "kind": "overhang",
+        "lean": 25,
+        "width": 4,
+        "height": 4.3,
+        "grade": "medium",
+        "routes": 3,
+        "seed": 13
+      }
+    },
+    {
+      "id": "cave",
+      "use": "boulder",
+      "bx": 17,
+      "bz": 0.35,
+      "y": 0.35,
+      "p": {
+        "kind": "overhang",
+        "lean": 45,
+        "width": 4,
+        "height": 3.6,
+        "grade": "hard",
+        "routes": 2,
+        "seed": 14
+      }
+    },
+    {
+      "id": "comp",
+      "use": "boulder",
+      "bx": 21.6,
+      "bz": 0.35,
+      "y": 0.35,
+      "p": {
+        "kind": "cliff",
+        "lean": 8,
+        "width": 4.2,
+        "height": 4.5,
+        "grade": "medium",
+        "routes": 3,
+        "volumes": 5,
+        "seed": 15
+      }
+    },
+    {
+      "id": "auto",
+      "use": "rope",
+      "bx": 27.2,
+      "bz": 0.35,
+      "y": 0,
+      "p": {
+        "kind": "cliff",
+        "lean": 0,
+        "width": 4,
+        "height": 12.5,
+        "grade": "easy",
+        "routes": 2,
+        "belay": "auto-belay",
+        "seed": 21
+      }
+    },
+    {
+      "id": "topRope",
+      "use": "rope",
+      "bx": 32.3,
+      "bz": 0.35,
+      "y": 0,
+      "p": {
+        "kind": "cliff",
+        "lean": 6,
+        "width": 5,
+        "height": 12.5,
+        "grade": "medium",
+        "routes": 3,
+        "belay": "top rope",
+        "seed": 22
+      }
+    },
+    {
+      "id": "lead",
+      "use": "rope",
+      "bx": 38.6,
+      "bz": 0.35,
+      "y": 0,
+      "p": {
+        "kind": "overhang",
+        "lean": 16,
+        "width": 6,
+        "height": 12.5,
+        "grade": "hard",
+        "routes": 3,
+        "belay": "lead",
+        "volumes": 3,
+        "seed": 23
+      }
+    },
+    {
+      "id": "board",
+      "use": "board",
+      "bx": 12.6,
+      "bz": 9.7,
+      "y": 0.3,
+      "p": {
+        "kind": "overhang",
+        "lean": 40,
+        "width": 3,
+        "height": 3,
+        "grade": "hard",
+        "routes": 2,
+        "seed": 31
+      }
+    }
+  ],
+  "_walls": "Its walls to climb, each a climbRock object (models/climbRock.js, surface 'gym'), in the building's frame (bx across from its west wall, bz from its back wall, m; the face looking along +z, its foot at y: on the mats). use: boulder | rope | board (the training area's system board); p: the climbRock's parameters. The scene files keep the same settings (public/examples/scenes/portCity/portCity.scene.json, zone climbGym): the gym's place and its walls are the scene's. The slab in the back corner leans back 12°: its foot out from the back wall by its height × tan 12° and a little (FEAT-306)",
+  "leadClips": {
+    "first": 2.2,
+    "every": 1.15
+  },
+  "_leadClips": "m: the quickdraws up a lead route: the first clip's height, then one every so many metres to the anchor"
+}

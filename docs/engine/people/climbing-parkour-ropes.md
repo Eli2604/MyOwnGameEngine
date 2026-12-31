@@ -265,7 +265,7 @@ What it was, and what holds him now:
   rises) and walked off from inside it. Now sim/climbers.js `standClear` moves a man standing in a rock's solid out
   along its face's normal: each step of a drop, where a fall lands, where he gets up, and every gym step for everyone
   off the walls.
-- **On the floor.** The gym's floors are what its hall file draws (models/climbGym.js `floors`: the concrete 1 cm,
+- **On the floor.** The gym's floors are what its hall file draws (sim/climbGymLayout.js `floors`: the concrete 1 cm,
   the rope walls' rubber and the café's oak 3 cm, the street's pavement 12 cm; the mats): sim/climbGym.js `floorAt`
   for its people (and for one who fell and lies there), walk boxes (sim/walkBodies.js) for you walking in.
 
@@ -287,7 +287,7 @@ standing in a wall, every landing clear of it.
   limits win over the hold).
 - **On the mats.** A ragdoll (render/enemies.js, player/climb.js) collided with the world's 0.3 m voxels only: the
   0.35 m mat's top was a voxel's 0.3, the system board's 2 cm mat, the rubber and the street's 12 cm pavement not there
-  at all. The gym's walk body (its mats and floors, models/climbGym.js) is marked `ground` (its boxes stand on the
+  at all. The gym's walk body (its mats and floors, public/library/models/climbGym.json) is marked `ground` (its boxes stand on the
   floor) and physics/voxelCollider.js `fromWorld(w, { floors: true })` takes such bodies' tops as its heightfield
   (sim/walkBodies.js `groundBodyTop`; off a box's edge its slope as flat as where it is).
 
@@ -696,7 +696,7 @@ dust a few hundred points.
 **The gym, next (FEAT-306, WP-GYM2).** Seven fixes, their numbers in `src/files/rules/climbGym.json`
 (`GYM_PEOPLE`; tested in test/climbGymPeople.test.js):
 - *The corner wall:* the slab leans 12° over 4.2 m, so its top stood 0.89 m back; at `bz` 0.35 it went
-  through the hall's back wall. Now `bz` 1.25 (models/climbGym.js GYM_WALLS, the port city's slab moved
+  through the hall's back wall. Now `bz` 1.25 (src/files/rules/climbGymPlan.json `walls`, sim/climbGymLayout.js GYM_WALLS, the port city's slab moved
   the same): the face lies wholly in the hall, and climbers on it stay out of the wall.
 - *Dressed as climbers:* `gymKit(P, climbing)` gives a member the climber agent's gear
   (public/examples/agents/climber.agent.json): climbing shoes, chalk bag, a harness on the rope walls,

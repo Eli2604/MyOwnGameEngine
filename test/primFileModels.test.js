@@ -188,3 +188,58 @@ test('shapes: branches, the rng, a running stack, a pushed crate, a candle coars
   assert.equal(chair.prims.filter((q) => q.shape === 'capsule').length, 5, 'an office chair on its five-star base');
   assert.equal(chair.seats.length, 1);
 });
+
+/* ---- stage 5b (WP-MODELFILES5B): the great hall, the climbing gym, the voyage, the camp site, the tavern ---- */
+
+// (what each deleted builder made at its defaults, at 0.1 m: its prims' count, its keys, its custom prims (the hall's and the
+// tavern's gables and roofs, cut shapes now), its first prim's far corner; taken from the code before it was deleted)
+const SHAPES_5B = {"greatHall":{"prims":28,"keys":"feasts,heaters,prims,props","custom":2,"first":[2.400000000000001,0,-4.200000000000001]},"climbGym":{"prims":57,"keys":"climbGyms,portals,prims,props,seats,walkBodies","custom":0,"first":[22,14,-14.7]},"voyage":{"prims":0,"keys":"prims,voyages","custom":0},"campSite":{"prims":36,"keys":"heaters,prims,voyageSpots","custom":0,"first":[0.06,0.7224999999999999,0]},"tavern":{"prims":27,"keys":"furniture,prims,voyageSpots","custom":2,"first":[3.6,0.1,2.85]}};
+
+test('stage 5b: the great hall, the climbing gym, the voyage, the camp site and the tavern are model files of shapes', () => {
+  for (const [m, R] of Object.entries(SHAPES_5B)) {
+    assert.equal(MODEL_DEFS[m]?.shape?.kind, 'shapes', `${m}: its model file, shape shapes`);
+    assert.equal(MODELS[m].label, MODEL_DEFS[m].label);
+    const b = MODELS[m].build(resolveParams(MODELS[m], {}), { h: 0.1 });
+    assert.equal(b.prims.length, R.prims, `${m}: its prims`);
+    assert.equal(Object.keys(b).sort().join(','), R.keys, `${m}: what it builds`);
+    assert.equal(b.prims.filter((q) => q.shape === 'custom' && typeof q.test === 'function').length, R.custom, `${m}: its cut shapes made custom prims`);
+    assert.ok(!b.prims.some((q) => q.shape === 'cut'), `${m}: no cut prim left for the voxelizer`);
+    if (R.first) assert.deepEqual(b.prims[0].max ?? b.prims[0].b ?? b.prims[0].c, R.first, `${m}: its first prim`);
+  }
+  for (const f of ['greatHall', 'climbGym', 'voyage']) assert.ok(!existsSync(new URL(`src/models/${f}.js`, ROOT)), `no src/models/${f}.js`);
+  assert.ok(existsSync(new URL('src/sim/climbGymLayout.js', ROOT)), "the climbing gym's plan: sim/climbGymLayout.js");
+});
+
+test("stage 5b: a cut shape's tests, a sum's paths, a model built beside it with the placement's numbers", async () => {
+  const { cutPrim } = await import('../src/models/shapeModel.js');
+  const { layoutExpr } = await import('../src/rig/rigLayout.js');
+  // (a gable: the ends of a 10 m hall, over its 3 m wall plate, under a roof peaking at 5 m over z 0, falling 2 m over 4 m)
+  const roof = { along: 'z', mid: 0, peak: 5, fall: 2, run: 4 };
+  const g = cutPrim({ shape: 'cut', bounds: [[-5, 3, -4], [5, 5, 4]], all: [{ any: [{ on: 'x', max: -4.5 }, { on: 'x', min: 4.5 }] }, { on: 'y', min: 3 }, { on: 'y', roof, max: 0 }], material: 'stone' });
+  assert.equal(g.shape, 'custom');
+  assert.equal(g.material, 'stone');
+  assert.deepEqual(g.bounds, [[-5, 3, -4], [5, 5, 4]]);
+  assert.equal(g.test(-4.8, 4.9, 0), true, 'under the ridge, in the end wall');
+  assert.equal(g.test(0, 4, 0), false, 'not between the end walls');
+  assert.equal(g.test(4.8, 4.1, 2), false, 'over the slope (4 m at z 2)');
+  assert.equal(g.test(4.8, 3.9, -2), true, 'under it, either side');
+  assert.equal(g.test(4.8, 2.9, 0), false, 'under the wall plate');
+  const band = cutPrim({ shape: 'cut', bounds: [[-1, 0, -4], [1, 6, 4]], all: [{ on: 'x', abs: true, max: 0.5 }, { on: 'y', roof, min: -0.1, max: 0.2 }] });
+  assert.equal(band.test(-0.4, 5.1, 0), true);
+  assert.equal(band.test(0.6, 5.1, 0), false, 'its size past 0.5');
+  assert.equal(band.test(0, 4.8, 0), false, 'under the band');
+  assert.throws(() => cutPrim({ shape: 'cut', bounds: [[0, 0, 0], [1, 1, 1]], all: [{ on: 'w' }] }));
+  assert.equal(layoutExpr('$G.W/2-$r.1.2', { G: { W: 44 }, r: [[0, 0, 0], [1, 2, 3]] }), 19, 'a path into a record, into a list');
+  // (the camp site's pit: the wood pile's file, its moisture the placement's)
+  const pit = MODELS.campSite.build(resolveParams(MODELS.campSite, { moisture: 0.4 }), { h: 0.1 });
+  assert.ok(pit.prims.length > 0 && pit.prims.filter((q) => q.moisture != null).every((q) => q.moisture === 0.4), "the pit's wood as wet as the placement says");
+  // (the climbing gym's plan from its rules file: the model's walls and size the scenes' and the city's)
+  const { GYM_SIZE, GYM_WALLS, LEAD_CLIPS, gymLayout } = await import('../src/sim/climbGymLayout.js');
+  const PLAN = JSON.parse(readFileSync(new URL('src/files/rules/climbGymPlan.json', ROOT), 'utf8'));
+  assert.deepEqual([GYM_SIZE, GYM_WALLS, LEAD_CLIPS], [PLAN.size, PLAN.walls, PLAN.leadClips]);
+  const gym = MODELS.climbGym.build(resolveParams(MODELS.climbGym, { width: 50 }), { h: 0.25 });
+  assert.deepEqual(gym.climbGyms[0].nodes, gymLayout({ width: 50, depth: 30, height: 14 }).nodes);
+  const out = MODELS.climbGym.build(resolveParams(MODELS.climbGym, { part: 'outside', doorTo: 'gym' }), { h: 1 });
+  assert.equal(out.portals[0].to, 'gym');
+  assert.equal(out.seats, undefined, 'outside: no seats, no life');
+});

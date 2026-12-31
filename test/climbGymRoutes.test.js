@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GYM_WALLS } from '../src/models/climbGym.js';
+import { GYM_WALLS } from '../src/sim/climbGymLayout.js';
 import { rockSpec } from '../src/models/climbRock.js';
 import { readRoute, holdsOf } from '../src/ai/climbAI.js';
 import { stancesOf } from '../src/ai/climbPlan.js';

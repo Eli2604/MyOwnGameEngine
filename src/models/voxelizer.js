@@ -710,7 +710,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
       if (bed) (world.beds ??= []).push((P.bedSpot = bed));
     }
   }
-  // voyages (models/voyage.js, src/world/transport/sea/voyages.js): a voyage's stops, a camp site's, a tavern's spots
+  // voyages (library/models/voyage.json, campSite.json, tavern.json; src/world/transport/sea/voyages.js): a voyage's stops, a camp site's, a tavern's spots
   for (const v of built.voyages ?? []) (world.voyageSpecs ??= []).push({ ...voyageToWorld(v, toWorld, rot), owner: ownerIndex });
   for (const sp of built.voyageSpots ?? []) (world.voyageSpots ??= []).push({ ...spotToWorld(sp, toWorld, dirToWorld), owner: ownerIndex });
   // seats (a chair's, a couch's: sim/acts.js): where one sits, which way he faces
@@ -773,9 +773,9 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   }
   // the castle's court (library/models/castleCourt.json): its fountains and drawbridge (sim/castleCourt.js)
   for (const f of built.fountains ?? []) (world.fountains ??= []).push({ ...f, owner: ownerIndex, spouts: f.spouts.map((q) => ({ ...q, p: toWorld(...q.p), v: dirToWorld(q.v) })), pond: { ...f.pond, c: toWorld(...f.pond.c) } });
-  // a great hall's feast (models/greatHall.js, sim/feast.js): its seats, the jester's floor, the servants' ways
+  // a great hall's feast (library/models/greatHall.json, sim/feast.js): its seats, the jester's floor, the servants' ways
   for (const f of built.feasts ?? []) (world.feasts ??= []).push(feastToWorld(f, toWorld, dirToWorld, ownerIndex));
-  // a climbing gym's life (models/climbGym.js, sim/climbGym.js): its spots, its ways, its bar
+  // a climbing gym's life (library/models/climbGym.json, sim/climbGym.js): its spots, its ways, its bar
   for (const g of built.climbGyms ?? []) (world.climbGyms ??= []).push(gymToWorld(g, toWorld, dirToWorld, ownerIndex));
   for (const b of built.drawbridges ?? []) (world.drawbridges ??= []).push({ ...b, owner: ownerIndex, hinge: toWorld(...b.hinge), out: dirToWorld(b.out), across: dirToWorld(b.across), lever: toWorld(...b.lever), chainTop: b.chainTop.map((q) => toWorld(...q)) });
   if (built.volcano) {
