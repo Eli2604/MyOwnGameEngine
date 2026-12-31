@@ -361,7 +361,9 @@ and the arena above are its editor; this adds what a squad's drill needs:
   nearest him (the crates, a low wall, a wall, a car, on the face away from the threat) and crouches there, aiming; at
   a shut door the team stacks either side of it, the leader kicks it in (its noise heard), it swings open and they go in
   one behind the other. Their moments are events a link waits on: *in cover*, *the door breached* (`doorBreached`),
-  *arrived* (`groupArrived`: a move's point, or all through the door): `{ event: 'inCover' }` in the link's when.
+  *arrived* (`groupArrived`: a move's point, or all through the door): `{ event: 'inCover' }` in the link's when. In a
+  scene's Play the same moments are told by the squad AI's own cover and room breach:
+  [the drills' moments in Play](#the-drills-moments-in-play-wp-groupgraph3-feat-448).
 - **Two obstacles** in the arena's palette: **🔒 Door (shut: breach it)**, solid until a breach opens it (for that run;
   ↺ Reset shuts it), and **🎯 An enemy (contact)**, a threat the *seen* trigger sees and what *Take cover from the
   threat* turns from.
@@ -480,6 +482,30 @@ FEAT-448 stage 2 of 2 (the user: *"The scenes we have then play from these scrip
   rescue team and its casualty (hold; their film's script moves them). The scenes' other teams (squads, guard posts,
   camp patrols, cavalry) are models of their own, not groups: they run as before.
 - The format: [the scenes' groups as graphs](group-behaviour-graph.md#the-scenes-groups-as-graphs-wp-groupgraph2); limits:
+  [known limitations](../known-limitations.md).
+
+## The drills' moments in Play (WP-GROUPGRAPH3, FEAT-448)
+
+The moments a graph's links wait on are told by Play itself, as the arena tells them, so a scene's group can be given a
+route drawn as **stages of moves** (stage *To the yard*: move there; its link on `groupArrived` to *Round the side*: move
+there; on to *Wait*) and a drill run on a scene's own buildings (sim/groupFlows.js `moments`, numbers in groupFlow.json
+`play.moments`):
+
+- **groupArrived**: a move's point reached (the group's centre within `arrived` m, or one of them within `arrivedNear` m:
+  the squad AI halts within 6.5 m of its goal), or the room of a breach act; once each time it is sent somewhere.
+- **inCover**: its squad's men at the covers the squad AI found them (its bounding overwatch picks a cover cell for each
+  man it moves, ai/squad.js): `coverShare` of them within `coverNear` m of theirs and none it sent still on his way. A
+  cover act in Play lets the squad's own AI take cover from the threat it knows.
+- **doorBreached**: the squad's room breach (ai/tactics.js: the stack at the doorway, the flash-bang, *Go, go, go*)
+  sending the group's men in, with the room (`door`, its key on the squad's grid) and the doorway (`p`). A **breach act**
+  in Play now moves the group's men of the squad as one into the room (the one at its `at` point, else the nearest they
+  are not in), so the squad's own drill breaches it on the way; its fighting strategy waits meanwhile, as while it clears a
+  building. A team with no one to throw a flash-bang (or that never drilled it) goes in without one: `doorBreached` with
+  `bang: false` as the room is reached, `groupArrived` the step after.
+- A group's moments are its own (with its name): another group's do not move its stages. Two groups in one squad (the
+  rescue team and its casualty) keep each other's orders: one's own behaviour does not let go of the other's move.
+- Tested headless: the rescue team's route of moves in rescueTeam, its breach given there, a room breached and a cover
+  found by the squad AI in a small world of their own (test/groupGraph3.test.js). Limits:
   [known limitations](../known-limitations.md).
 
 ## Used everywhere

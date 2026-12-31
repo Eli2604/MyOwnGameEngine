@@ -489,7 +489,7 @@ export function startBreach(sq, g, room, doorP) {
     const kk = sq.nearestFree(p[0], p[2]);
     m.stackAt = kk >= 0 ? sq.cellPos(kk) : p;
   });
-  sq.breach = { men: al, door: doorP, into, thrower, t: sq.time, thrown: false, goAt: Infinity, g };
+  sq.breach = { men: al, door: doorP, into, thrower, t: sq.time, thrown: false, goAt: Infinity, g, room: room.key };
 }
 
 export function breachStep(sq, g, dt) {
@@ -572,6 +572,8 @@ export function breachStep(sq, g, dt) {
   }
   if (sq.time >= B.goAt) {
     sq.breach = null;
+    // (WP-GROUPGRAPH3: the door breached, told: sim/groupFlows.js reads it as a group's moment doorBreached)
+    sq.breached = { n: (sq.breached?.n ?? 0) + 1, room: B.room ?? null, door: B.door.slice(), men: al.slice(), t: sq.time };
     const lead = g.leader && !g.leader.dead ? g.leader : al[0];
     if (lead) {
       lead.signal = { text: 'GO GO GO', until: sq.time + 1.5 };

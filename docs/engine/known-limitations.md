@@ -801,17 +801,28 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   leader's kick and the door open after `arena.drill.breach.time` s (no flash-bang, no charge, nothing behind the door to
   clear); the breached door is open for that run only (↺ Reset shuts it). A drill's poses (crouched, the kick) are the
   clips played in place, his feet not fitted.
-- **The drills' moments are told in the arena only** (WP-GROUPGRAPH1): `inCover`, `doorBreached` and `groupArrived` are
-  the arena's events; in a scene's Play (sim/groupFlows.js) a cover act lets a squad's own AI take cover (ai/tactics.js,
-  under fire) and holds the others, a breach act sends them to its `at` point (the squad's own room breach on its way in)
-  or gives them back their own AI, and a link waiting on those events does not move on.
+- **The drills' moments in Play: inCover and doorBreached are a squad's** (WP-GROUPGRAPH3, sim/groupFlows.js `moments`): they are told from the squad AI's own cover
+  (cells it picks while bounding, ai/squad.js) and its own room breach (ai/tactics.js); a patrol's men (the guard AI) and
+  animals hold on a cover act and are never told `inCover`, and a patrol's breach act is a walk to its point.
+- **A breach act needs a room on the squad's grid** (ai/groupFlowPlay.js `breachRoomOf`): a room is an enclosed wide
+  area of the floor the squad's grid was built on; a room on another floor, or a building whose way in the grid does not
+  find (rescueTeam's house: the team reaches its front and climbs, the route ends there), is not reached and
+  `groupArrived` is not told; the arena's 🔒 shut door is not a scene door (a scene's locked door is blown by the squad's
+  own sapper, if it has one). A contact seen on the way ends the move (ai/squad.js, as a clearing), and the room is not
+  told reached.
+- **A grazing flock or a ridden patrol does not go to a move's point** (campHome's sheep keep to their grazing area,
+  pasture's elephant ride to its ride's route: sim/herds.js and the ride's own legs), so a route of moves for them never
+  arrives; a squad's or a plain patrol's does.
+- **The rescue team, unarmed, falls back from its preset threat** when the squad AI meets it (low on ammunition): a graph
+  that should keep it on its route needs a stage `retreat` no link reaches (the gate, `play.retreatStage`); the retreat
+  decided in the very first steps, before its graph has run, is not put to it.
 - **A scene's group converted from its old fields runs its own behaviour from its graph, not as stages of moves**
   (WP-GROUPGRAPH2, ai/groupGraphs.js `groupGraphOf`): its graph's first stage runs its layer stack as it is (`behave
   'layers'`), so its route stays the patrol's own (`behaviour.route`, the scene's `patrolPath`: posts, waits, the
   order), its formation the group's, its flight the flee layer's and the herd's (sim/herds.js), its contact the squad
   AI's; the graph's second stage (alarmed) marks the moment and runs the same again. A route as stages of `move` acts
-  would need Play to tell `groupArrived` (the arena only, above) and a ridden animal (the pasture's elephant) to take its
-  legs from the graph; the conversion keeps the positions the old way gave (test/groupGraph2.test.js: the same places
+  is drawn by hand (Play tells `groupArrived` since WP-GROUPGRAPH3, above; a ridden animal, the pasture's elephant, does
+  not take its legs from the graph); the conversion keeps the positions the old way gave (test/groupGraph2.test.js: the same places
   within groupFlow.json `convert.same.tol` m over `convert.same.secs` s).
 - **Only the 👥 Groups' placed groups are converted** (WP-GROUPGRAPH2): the scenes' other teams (the squad, guard post,
   camp patrol, cavalry, enemy and guarded-office objects: 14 scenes have a squad, 15 an enemy post) are models of their
