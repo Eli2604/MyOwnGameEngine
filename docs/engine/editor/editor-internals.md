@@ -10,7 +10,10 @@ Every editor view that shows one thing on its own draws through one stage: the R
 vehicles, the vehicle parts, the dragon, the phoenix, the helicopter, the sculpt panel, the animation ghosts), the
 📦 Objects module (sculpt and paint), the 👥 Groups preview, the camp, the model library's pictures and its object
 editor's preview, and the two labs (human.html, creatures.html). So a figure in the Rig looks as it does in the game:
-one renderer, the world's light, exposure and grade.
+one renderer, the world's light, exposure and grade. What the labs put on the stage is data (FEAT-492, WP-PAGESCENES):
+creatures.html's studio and reef are page stage files (public/library/stages/*.stage.json, src/files/pageStages.js,
+their backdrop render/pageStage.js `stageBackdrop`, the URL's numbers their `params`: `stageParams`), the human lab's
+defaults src/files/rules/humanStage.json (`HUMAN_STAGE`).
 
 ```js
 import { editorStage, STUDIO } from '../render/stage.js';

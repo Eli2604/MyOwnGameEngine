@@ -178,7 +178,7 @@ A variant opens its base world at a place: its row is that place's.
 | shakeLand | `?project=shakeLand` | G1 trees; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | shakeSea | `?project=shakeSea` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | secureVehicle | `?project=secureVehicle` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
-| droneCamp | `/camp.html` (a page scene) | C2 page scene: camp.html, editor/camp/stage.js (a second builder of the camp beside G7) | FEAT-492 | lead's run | lead's run | lead's run | lead's run |
+| droneCamp | `/camp.html` (a page scene) | C2 page scene: camp.html, editor/camp/stage.js (a second builder of the camp beside G7; its desk, chair and sandbags boxes in code: after WP-AUDITPORT2) | FEAT-492 | lead's run | lead's run | lead's run | lead's run |
 | rigTest | `/rig.html` (a page scene) | none: the Rig editor's own page (rig.html), its stage the editor's | – (an editor page, not a scene) | lead's run | lead's run | lead's run | lead's run |
 | smithyplace | `?project=smithyplace` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | heliBattle | `?project=heliBattle` | G1 trees; G7 droneCamp; G8 carrier; G13 file buildings in code; C1 drawn by the place drawings of its zones; C4 a copy of the carrier world | FEAT-484, FEAT-485, FEAT-487, FEAT-490, FEAT-491, FEAT-493 | lead's run | lead's run | lead's run | lead's run |
@@ -209,9 +209,9 @@ A variant opens its base world at a place: its row is that place's.
 
 | Page (showcase card) | How it opens | Code it still builds from | Port | Loads | Plays | Frame rate | Faults |
 |---|---|---|---|---|---|---|---|
-| creatures.html (apeGlade) | `/creatures.html`, `/creatures.html?show=fish&hunt=1` | C2 its two stages in inline JS (the apes' and monkeys' studio: a ground plane, fog and hand-made materials; the fish school: the reef terrain, the sea life, a sand plane), set by URL numbers | FEAT-492 | lead's run | lead's run | lead's run | lead's run |
-| human.html (faces) | `/human.html` and its 6 links | C2 the human lab (2018 lines of inline JS: the figure, its panels, its stage); a lab, its figure from the kit's files | FEAT-492 (its stage's defaults only) | lead's run | lead's run | lead's run | lead's run |
-| test/pages/clouds.html (skyValley) | `/test/pages/clouds.html` | C2 a test page: the sky and clouds over a plane, its sky set in inline JS | FEAT-492 | lead's run | lead's run | lead's run | lead's run |
+| creatures.html (apeGlade) | `/creatures.html`, `/creatures.html?show=fish&hunt=1` | none since WP-PAGESCENES (done on its branch): its two stages files (public/library/stages/creatureStudio, fishReef.stage.json), the URL's numbers their params | FEAT-492 | lead's run | lead's run | lead's run | lead's run |
+| human.html (faces) | `/human.html` and its 6 links | a lab (its panels inline JS), its figure from the kit's files; its stage's defaults a rules file since WP-PAGESCENES (src/files/rules/humanStage.json) | FEAT-492 (its stage's defaults only) | lead's run | lead's run | lead's run | lead's run |
+| test/pages/clouds.html (skyValley) | `/test/pages/clouds.html` | a test page; its sky, ground, blocks, lens and lights a file since WP-PAGESCENES (public/library/stages/cloudsSky.stage.json); its light's scaling a copy of view.js applySky | FEAT-492 | lead's run | lead's run | lead's run | lead's run |
 | rig.html (editor-rig) | `/rig.html?tab=skills` | none: the Rig editor | – | lead's run | lead's run | lead's run | lead's run |
 | the editor's modes (editor-*) | `/?mode=edit`, `/?mode=story`, `/?mode=terrain`, `/?mode=rig&tab=agent`, `/?mode=rig&tab=anim` | none: the editor | – | lead's run | lead's run | lead's run | lead's run |
 
@@ -407,7 +407,14 @@ list most of them; some are "left as code by choice" there (masts, radars, nets,
   file; the figure is the kit's files already.
 - **The films' sounds**: audio/introSound.js INTRO_AMBIENCE and OFFICE_AMBIENCE (the beds and one-shots of each beat)
   are tables in code; port: into each scene file's `film` (data, as the shots and beats are since FEAT-205).
-- [FEAT-492](../../plans/PLAN.md#feat-492), M.
+- [FEAT-492](../../plans/PLAN.md#feat-492), M. **Done on its branch** (WP-PAGESCENES, round 463, 2026-12-31): creatures.html's
+  stages and the clouds page's sky are page stage files (public/library/stages/creatureStudio, fishReef, cloudsSky.stage.json,
+  format `fireSim.pageStage`, read by src/files/pageStages.js, the URL's numbers their `params`, the backdrop put in by
+  render/pageStage.js; not example scenes: [known limitations](../known-limitations.md#the-page-stages-feat-492-wp-pagescenes));
+  human.html's stage defaults src/files/rules/humanStage.json; the intro's and the office raid's ambience their scene files'
+  `film.sound` (cinema/films.js filmSound), audio/introSound.js holds no table. Each as the old code had it
+  (test/pageScenes.test.js, the old pages read from git). **Left:** camp.html's desk, chair and sandbags (editor/camp/stage.js,
+  after WP-AUDITPORT2 merges), the camp on its model file (with G7); the films' event sounds a switch in code.
 
 ### C3 (folded into C2)
 

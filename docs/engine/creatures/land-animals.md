@@ -924,7 +924,10 @@ History: [PLAN3 phase BO](../../plans/history/plan3-ba-bz.md#phase-bo--the-fores
 ## Water-shy animals, apes, sculpted monkeys
 
 **Use:** `?scenario=apeGlade`, `?scenario=riverBank`, and the lab page `creatures.html` (the apes, the monkeys, a fish
-school and its bait ball: `hunt=1`).
+school and its bait ball: `hunt=1`). The lab's two stages are files (FEAT-492, WP-PAGESCENES): public/library/stages/
+creatureStudio.stage.json (the apes' and monkeys' ground, sky, fog, lens and each show's row) and fishReef.stage.json
+(the reef's terrain and sea life as a scene file has them, the sea's murk, the sand, the hunt's circle), the URL's numbers
+their `params` (src/files/pageStages.js `stageParams`), their backdrop put in by render/pageStage.js.
 
 - **Afraid of water** (sim/waterShy.js): a species' `waterShy` depth (a paddle at most) bounds its range: its goals and
   ways stay dry; at the edge it stops, looks over, calls and goes along the bank; in flight it runs along the bank, not
