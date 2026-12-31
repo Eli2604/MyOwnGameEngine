@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buildRowBoatMesh } from './rowBoatMesh.js';
-import { placeRowBoat } from '../models/rowBoat.js';
+import { placeRowBoat } from '../vehicles/boat/rowBoat.js';
 import { mat } from './materials.js';
 
 /**

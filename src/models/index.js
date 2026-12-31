@@ -32,8 +32,12 @@ const { car, motorcycle, jet, docks } = VEHICLE_MODELS;
 const PORT_MODELS = Object.fromEntries(['containerBlock', 'containerShip', 'railWagons', 'terminalGate', 'lightMast', 'crashBarrier', 'roadBridge', 'signGantry', 'terminalBuilding'].map((m) => [m, fileModel(m)]));
 import { group, place } from './composite.js';
 const church = fileModel('church');
-import clothesline from './clothesline.js';
-import { CLOTH_WORKS } from './clothWorks.js';
+// (WP-MODELFILES6B, stage 6b: the cloth works and the washing line, the base's blast walls and roads, the railway's models,
+// the city's streets, the rocket truck, the naval launcher, the tank and the boats; shape `shapes`, laid by their numbers)
+const CLOTH_WORKS = Object.fromEntries(['curtain', 'banner', 'flag', 'marketStall', 'tent', 'tarpaulin', 'clothWalker'].map((m) => [m, fileModel(m)]));
+const RAIL_MODELS = Object.fromEntries(['railTrack', 'railStation', 'railBridge', 'levelCrossing', 'railTrain'].map((m) => [m, fileModel(m)]));
+const MODELS_6B = Object.fromEntries(['clothesline', 'blastWall', 'road', 'tank', 'rocketTruck', 'navalLauncher', 'cityStreets', 'rowBoat', 'motorBoat', 'sailBoat', 'canoe'].map((m) => [m, fileModel(m)]));
+const { clothesline, blastWall, road, tank, rocketTruck, navalLauncher, cityStreets, rowBoat, motorBoat, sailBoat, canoe } = MODELS_6B;
 const officeBlock = fileModel('officeBlock');
 // (buildings whose files are their source: models/buildingFile.js, FEAT-200 V)
 import building, { fileBuilding } from './buildingFile.js';
@@ -45,20 +49,15 @@ import rope from './rope.js';
 import cable from './cable.js';
 import curve from './curve.js';
 import terrain from './terrain.js';
-import rowBoat, { motorBoat, sailBoat, canoe } from './rowBoat.js';
-import { blastWall, road } from './militaryBase.js';
 const smithy = fileModel('smithy');
 const temple = fileModel('temple');
 import climbRock from './climbRock.js';
 const brazier = fileModel('brazier');
 const furnishedHouse = fileModel('furnishedHouse');
 const catapult = fileModel('catapult');
-import tank from './tank.js';
 import vegetation from './vegetation.js';
 // a group of the 👥 Groups library placed in a scene (ai/groups.js): one object, its members in formation
 import treeGrowth from './treeGrowth.js';
-import rocketTruck from './rocketTruck.js';
-import navalLauncher from './navalLauncher.js';
 const greenhouse = fileBuilding('buildings/greenhouse', 'Greenhouse (glass on a timber frame)');
 const tiledShed = fileBuilding('buildings/tiled-shed', 'Shed with a tiled roof (open front)');
 const garage = fileBuilding('buildings/garage', 'Garage');
@@ -69,9 +68,7 @@ import villageProp from './villageProp.js';
 import '../vehicles/ship/register.js';
 import { TREE_OBJECTS } from './treeObjects.js';
 import { portLand } from './portCoast.js';
-import { RAIL_MODELS } from './rail.js';
 import cityBuilding from './cityBuilding.js';
-import cityStreets from './cityStreets.js';
 import { SURVEIL_MODELS } from './surveillance.js';
 
 /**

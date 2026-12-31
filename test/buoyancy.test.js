@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBody, equilibrium, stability, placeAt, stepBody, updateMass, carrierBody, waveSpectrum, stepFloats, framePose, RHO_SEA, RHO_FRESH } from '../src/sim/buoyancy.js';
-import { ROW_BOAT_PARAMS, rowBoatSpec, rowBoatDraft } from '../src/models/rowBoat.js';
+import { ROW_BOAT_PARAMS, rowBoatSpec, rowBoatDraft } from '../src/vehicles/boat/rowBoat.js';
 import { bodyFromSpec } from '../src/sim/buoyancy.js';
 import { MODELS } from '../src/models/index.js';
 import { SCENARIOS, cloneScene } from './scenes.js';
@@ -273,7 +273,7 @@ test('a rowing boat on a pond floats in fresh water, still', () => {
   assert.equal(r.items.length, 1);
   const g = r.items[0].m.group;
   assert.ok(Math.abs(g.position.y - f.body.pose.p[1]) < 1e-9 && g.position.y < f.water.level && g.position.y > f.water.level - 0.3, 'its keel under the surface');
-  // and the rig has it (its Row boat: models/rowBoat.js params)
+  // and the rig has it (its Row boat: vehicles/boat/rowBoat.js params)
   assert.ok(RIG_KINDS.includes('rowBoat'));
   assert.equal(rigTargetFor({ type: 'rowBoat', params: {} }).kind, 'rowBoat');
 });

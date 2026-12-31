@@ -29,7 +29,7 @@ Places of the group `lake`, each a zone of its own voxel size laid out by its `o
 
 ### Laundry on the line
 
-The *Washing line & barbecue* place (models/clothesline.js, render/laundry.js; also the scene `laundry`): a sheet folded
+The *Washing line & barbecue* place (library/models/clothesline.json, render/laundry.js; also the scene `laundry`): a sheet folded
 over the line, towels, polyester shirts, jeans, a pillowcase, socks, nearly dry after a few hours. Cotton holds a lot
 of water and dries in the sun and the wind (a dead fuel's moisture, about half an hour from the machine; it will not
 burn while wet: the model's Water setting). Sparks from the barbecue land at the foot of the sheet for 20 s; it
@@ -90,7 +90,7 @@ apart from any already there (`below2`, …, its hatch and ladders pointing at t
   model (CC0, Khronos glTF samples) reduced to 3,000 triangles (render/models/skull.bin).
 - **The campfire** burns on an islet out on the reef (a second boat at the island's pier): a log-cabin fire lit from
   the kindling in a stone ring on dry grass, its logs charring into embers, then ash.
-- **The boats** at the piers are rowing boats (models/rowBoat.js) afloat on the sea: walk up to one and press E
+- **The boats** at the piers are rowing boats (vehicles/boat/rowBoat.js) afloat on the sea: walk up to one and press E
   (Shift+E: row it yourself).
 
 ### Scanned objects that burn and break

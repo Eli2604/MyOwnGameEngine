@@ -15,7 +15,7 @@ import { stepRail } from '../src/world/transport/rail/trains.js';
 import { schedulePos, routeOf } from '../src/world/transport/rail/timetable.js';
 
 /**
- * The railway of the Port city world (src/world/transport/rail/line.js, plan.js, trainData.js; models/rail.js):
+ * The railway of the Port city world (src/world/transport/rail/line.js, plan.js, trainData.js; library/models/rail*.json):
  * the line between the two cities through the railway place, the stations' platforms at the
  * train's floor, the stations on the cities' streets, a walk from the street over the footbridge
  * and into a standing train's car and through it to its cab, the car's colliders, Eastgate.

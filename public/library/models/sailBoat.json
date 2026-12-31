@@ -1,0 +1,62 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "sailBoat",
+ "label": "Sailing dinghy (sail, centreboard, rudder: the wind drives it)",
+ "about": "A una-rigged sailing dinghy: the rowing boat (library/models/rowBoat.json, its parameters: paramsFrom) of GRP, with a mast, boom and sail, a centreboard and a rudder. The kind's own defaults are listed here; the rest are the rowing boat's.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are its hull cut by its lines (models/shapeModel.js maker rowBoatBuild: src/vehicles/boat/rowBoat.js, the lines it floats by and is drawn from), with its float record and its portal (WP-MODELFILES6B, from models/rowBoat.js)."
+ },
+ "paramsFrom": "rowBoat",
+ "params": {
+  "kind": {
+   "value": "sail"
+  },
+  "length": {
+   "value": 4.2
+  },
+  "beam": {
+   "value": 1.55
+  },
+  "depth": {
+   "value": 0.55
+  },
+  "material": {
+   "value": "grp"
+  },
+  "hullColor": {
+   "value": "#f2f0ea"
+  },
+  "insideColor": {
+   "value": "#d9d6cc"
+  },
+  "stripeColor": {
+   "value": "#1f4e8c"
+  },
+  "oars": {
+   "value": false
+  },
+  "label": {
+   "value": "Sailing dinghy"
+  }
+ },
+ "hooks": {
+  "emit": [
+   {
+    "note": "its hull (planking, its open inside, the stripe, the floorboards, the thwarts, the oars), its float (seats, rowlocks, loads, mooring, crew, patrol, motor, sail) and its portal",
+    "assign": {
+     "@make": "rowBoatBuild",
+     "args": [
+      {
+       "@params": true
+      },
+      {
+       "h": "$h"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

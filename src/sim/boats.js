@@ -1,7 +1,7 @@
 import { G, RHO_AIR, RHO_SEA, rot, toWorld, framePose, updateMass, stepBody, bodyFromSpec, placeAt, surfaceOf } from './buoyancy.js';
 
 /**
- * Boats that move: a rowing boat (models/rowBoat.js) afloat (sim/buoyancy.js: heave, roll, pitch
+ * Boats that move: a rowing boat (vehicles/boat/rowBoat.js) afloat (sim/buoyancy.js: heave, roll, pitch
  * by Archimedes) also surges, sways and yaws on the water:
  *
  *   drift     the hull is dragged towards the water's own velocity (a river's current, a
@@ -18,7 +18,7 @@ import { G, RHO_AIR, RHO_SEA, rot, toWorld, framePose, updateMass, stepBody, bod
  *             each stroke (2 s: drive 42 %, recovery) pushes the boat with the blade's force
  *             (up to 160 N an oar, sin-shaped over the drive: its impulse ~ 85 N·s), at the
  *             rowlock, so pulling one oar harder (or backing the other) turns it; both: ~1.4 m/s.
- *   motor     an outboard (models/rowBoat.js motor: 'outboard', motorPower kW) on the transom: its
+ *   motor     an outboard (vehicles/boat/rowBoat.js motor: 'outboard', motorPower kW) on the transom: its
  *             speed n (rpm / max rpm) from the engine's torque (the throttle; idle ~950 rpm) against
  *             the propeller's (∝ n², less as the boat's speed through the water approaches the
  *             prop's pitch speed, J = v / (n·V_pitch)); thrust T = T₀·n²·(1 − J)·immersion (T₀ ~130 N
@@ -26,7 +26,7 @@ import { G, RHO_AIR, RHO_SEA, rot, toWorld, framePose, updateMass, stepBody, bod
  *             of the water on a wave it races (no load: to the rev limiter) and ventilates; shallow it
  *             cavitates (cav 0..1, less thrust); its powerhead under water (swamped, sunk) stalls it.
  *             Started by pulling the cord (startMotor: ~1.2 s of cranking).
- *   sail      a sailing dinghy (f.sail: models/rowBoat.js sailRigOf): the apparent wind (the true
+ *   sail      a sailing dinghy (f.sail: vehicles/boat/rowBoat.js sailRigOf): the apparent wind (the true
  *             wind less its velocity) on a una rig sheeted out to at most its sheet's angle, the boom to
  *             the lee; lift ⊥ the flow by the angle of attack (~2π·α to a stall at ~17°, then down to a
  *             flat plate's drag), drag along it, at the centre of effort; a centreboard's lift against
@@ -40,7 +40,7 @@ import { G, RHO_AIR, RHO_SEA, rot, toWorld, framePose, updateMass, stepBody, bod
  *             windward side, the centre of mass with them, and that is what rights it.
  *   paddle    a canoe: the stern paddler's strokes (1.3 s), on the side that turns it, else
  *             alternating; a bow paddler adds his on the other side.
- *   kinds     f.kind: 'row' | 'motor' | 'sail' | 'canoe' (models/rowBoat.js BOAT_PRESETS); the drive
+ *   kinds     f.kind: 'row' | 'motor' | 'sail' | 'canoe' (vehicles/boat/rowBoat.js BOAT_PRESETS); the drive
  *             seat (seats[i].drive): the rower, the helmsman, the stern paddler.
  *   sound     what happens to it that is heard (audio/boatSound.js): f.sfx, a short list of events
  *             { kind: 'slap' (the bow meeting the water: v, the closing speed), 'catch' / 'release'
@@ -53,7 +53,7 @@ import { G, RHO_AIR, RHO_SEA, rot, toWorld, framePose, updateMass, stepBody, bod
  *             people aboard, an aluminium one empty). Above the waterline they do nothing until
  *             it settles that deep.
  *
- * API (f: one of world.floats, a boat; its seats in its hull frame from models/rowBoat.js seatsOf)
+ * API (f: one of world.floats, a boat; its seats in its hull frame from vehicles/boat/rowBoat.js seatsOf)
  *
  *   f.seats                    [{ x, y, z (hull frame: y the thwart's top), role: 'rower' |
  *                              'passenger', who }]: who sits there (null: free)
@@ -85,7 +85,7 @@ import { G, RHO_AIR, RHO_SEA, rot, toWorld, framePose, updateMass, stepBody, bod
  *   boatAt(world, p, r)        the boat (not sunk) whose hull is within r m of p (null: none)
  *   boatShot(sim, from, dir, tMax, weapon)  a round against the boats → { boat, p, t, holes } | null
  *   boatBlast(sim, centre, R)  a blast's fragments hole the hulls within R, and push them
- *   launchBoat(f, { x, z, level, yaw, rho }) a float (models/rowBoat.js placeRowBoat(...).floats[0])
+ *   launchBoat(f, { x, z, level, yaw, rho }) a float (vehicles/boat/rowBoat.js placeRowBoat(...).floats[0])
  *                              afloat outside a simulation (the tests, the rig)
  *   stepBoat(f, dt, env)       one step: Archimedes (stepBody), then drift, mooring and oars
  *                              (env: stepBody's, plus current: [vx, vz] | (x, z) → [vx, vz])

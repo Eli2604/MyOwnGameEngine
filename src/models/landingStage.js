@@ -3,7 +3,7 @@
  * height functions are an authoring tool now: tools/authoring/lands/dragonIsle.js, its places laid from land files,
  * FEAT-200 stage 7): a signpost (a road to another place) and a landing stage with a boat.
  */
-import { placeRowBoat } from './rowBoat.js';
+import { placeRowBoat } from '../vehicles/boat/rowBoat.js';
 
 /**
  * A signpost at a road's end: walk up to it and press E to go along the road to another place
@@ -33,7 +33,7 @@ export const signpost = {
 
 /**
  * A wooden landing stage running out from the shore along +z, a rowing boat moored at its end
- * (models/rowBoat.js; E: it takes you to `boatTo`), and where you come ashore: on it, at its
+ * (vehicles/boat/rowBoat.js; E: it takes you to `boatTo`), and where you come ashore: on it, at its
  * landward end (the place's walk-in start). sea: the sea's level in its frame.
  */
 export const landingStage = {

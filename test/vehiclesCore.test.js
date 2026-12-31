@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { carSpec, makeCar, stepCar, pedals, startEngine, massOf } from '../src/sim/carPhysics.js';
 import { newCar, stepCarList } from '../src/sim/cars.js';
-import { placeRowBoat } from '../src/models/rowBoat.js';
+import { placeRowBoat } from '../src/vehicles/boat/rowBoat.js';
 import { launchBoat, stepBoat, stepBoats, castOff } from '../src/sim/boats.js';
 import { toWorld } from '../src/sim/buoyancy.js';
 import { boatSfxSound } from '../src/audio/boatSound.js';

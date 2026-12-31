@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { placeRowBoat } from '../src/models/rowBoat.js';
+import { placeRowBoat } from '../src/vehicles/boat/rowBoat.js';
 import { launchBoat, stepBoat, boardSeat, row, startMotor } from '../src/sim/boats.js';
 import { seaWaves, SprayCloud, findWaterline } from '../src/sim/waveSpray.js';
 import { hullSprayBoat, hullLine, hullImpact, HULL } from '../src/sim/hullSpray.js';

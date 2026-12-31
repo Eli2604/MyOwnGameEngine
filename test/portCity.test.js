@@ -183,7 +183,7 @@ test('the city: its place (its ground at the land’s level, its waterfront), wh
   assert.ok(w.sea && w.sea.level < 0, 'the sea below its ground (its waterfront)');
   assert.ok(w.portals.some((p) => p.to === 'highway'));
   // coming in from the highway you arrive on the city's level (its streets: one voxel over the
-  // ground layer, models/cityStreets.js), not in the ground under it
+  // ground layer, library/models/cityStreets.json), not in the ground under it
   const back = w.portals.find((p) => p.to === 'highway');
   const level = 2 * w.h;
   assert.ok(Math.abs(back.arrive.p[1] - level) < 1e-6, `arrive at ${back.arrive.p[1]}`);

@@ -14,7 +14,7 @@ test('the Object drop-down: soldier, squad, dragon, phoenix, car, jet, boat; eve
   assert.deepEqual(Object.keys(VEHICLE_ACTS.car), ['idle', 'drive', 'steer', 'doors', 'burning']);
   assert.deepEqual(Object.keys(VEHICLE_ACTS.jet), ['idle', 'taxi', 'gearUp', 'gearDown', 'flaps', 'afterburner', 'bank', 'eject', 'hit', 'burning', 'critical', 'crash', 'evadeBreak', 'evadeRoll']);
   assert.deepEqual(Object.keys(VEHICLE_ACTS.boat), ['idle', 'cruise', 'turn', 'rough']);
-  // the row boat (models/rowBoat.js): afloat by Archimedes (sim/buoyancy.js)
+  // the row boat (vehicles/boat/rowBoat.js): afloat by Archimedes (sim/buoyancy.js)
   assert.deepEqual(Object.keys(VEHICLE_ACTS.rowBoat), ['idle', 'row', 'loaded', 'rough', 'holed']);
   assert.deepEqual(rigTargetFor({ type: 'rowBoat', params: { crew: 2 } }), { kind: 'rowBoat', params: { crew: 2 } });
   for (const v of VEHICLES) assert.ok(VEHICLE_ZONES[v] && VEHICLE_DIMS[v], v);

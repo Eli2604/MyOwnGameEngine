@@ -44,6 +44,17 @@ import { BIKES } from '../sim/bikeDynamics.js';
 import { shipStowage, FT40, FT20, CW, CH, LINE_COLOURS, REEFER } from '../world/transport/port/containers.js';
 import { docksLayout, browSlab, slipRibs } from './docksLayout.js';
 import CAR_CABIN from '../files/rules/carCabin.json' with { type: 'json' };
+import LAUNDRY from '../files/rules/laundry.json' with { type: 'json' };
+import { garmentShape, garmentSpan } from '../sim/laundry.js';
+import { footbridgeBoxes, stationFurniture, hallX } from '../world/transport/rail/station.js';
+import { railLine, STATIONS, TRACK_Z, pointAt } from '../world/transport/rail/line.js';
+import { STATION, BRIDGE, RIVER } from '../world/transport/rail/plan.js';
+import { TRAIN, trainColliders, carPose } from '../vehicles/train/trainData.js';
+import { RAIL_PLACES, RAILWAY, SEA_Y, LAND } from './portCoast.js';
+import { streetsLayout } from '../world/gen/city/streetsLayout.js';
+import { ROADS } from '../world/gen/city/layout.js';
+import { rowBoatBuild } from '../vehicles/boat/rowBoat.js';
+import { HULL_MATERIALS } from '../sim/buoyancy.js';
 
 /** A seed's n Park–Miller draws in turn (s = s · 16807 mod 2³¹−1; each s / (2³¹−1)): the props' own seeded shapes. */
 export function parkMiller(seed, n) {
@@ -80,6 +91,15 @@ export function windowHalf(p, vm) {
   return half;
 }
 
+/**
+ * A seed's n draws of the small linear congruential generator the cloth works' market stall drew its goods by (r = (r ·
+ * 9301 + 49297) mod 233280, started at the seed's first step; each r / 233280).
+ */
+export function lcg(seed, n) {
+  let r = (seed * 9301 + 49297) % 233280;
+  return Array.from({ length: Math.max(0, n | 0) }, () => ((r = (r * 9301 + 49297) % 233280), r / 233280));
+}
+
 /** Comma separated numbers ('0, 12.5') → the finite ones (a bridge's piers). */
 export const numberList = (s) => String(s).split(',').map(Number).filter(Number.isFinite);
 
@@ -88,6 +108,22 @@ export const SHAPE_MAKERS = {
   parkMiller, serial, composeWhen, groundPropSpec, propBase, wireTopping, parseAims, windowHalf, gymLayout, parseStops,
   // (WP-MODELFILES6A: the vehicles, the port's kinds, the docks)
   tankLiters, powertrainOf, packKWh, bikeOf: (kind) => BIKES[kind], shipStowage, numberList, docksLayout, browSlab, slipRibs,
+  // (WP-MODELFILES6B: the cloth works' stall's draws, the wash's pieces)
+  lcg, garmentShape, garmentSpan,
+  // (WP-MODELFILES6B: the railway: a city's station plan, its footbridge and furniture (world/transport/rail/station.js), a
+  // track by its id, a train's cars and a car's pose at a place along its track (vehicles/train/trainData.js) in its place's frame)
+  stationPlan: (city) => STATIONS[city]?.plan ?? null,
+  footbridgeBoxes, stationFurniture, hallX,
+  railTrackOf: (id) => railLine().tracks.find((q) => q.id === id) ?? null,
+  trainColliders,
+  // (WP-MODELFILES6B: the layout a City streets object lays, world/gen/city/streetsLayout.js)
+  streetsLayout,
+  // (the boats: a rowing boat's hull cut by its lines, its float and portal, src/vehicles/boat/rowBoat.js)
+  rowBoatBuild,
+  trainCarPose: (track, s) => {
+    const P = RAIL_PLACES[track.place], pose = carPose(pointAt(track, s));
+    return { origin: [pose.origin[0] - P.origin[0], pose.origin[1] - P.origin[1], pose.origin[2] - P.origin[2]], yaw: pose.yaw };
+  },
 };
 
 const AXES = { x: 0, y: 1, z: 2 };
@@ -148,6 +184,8 @@ export const SHAPE_LISTS = {
   lampSeasons: () => ['all', ...SEASONS],
   glassTypes: () => Object.keys(GLASS_TYPES),
   windowFrames: () => Object.keys(FRAMES),
+  // (WP-MODELFILES6B: a boat's hull materials, sim/buoyancy.js)
+  hullMaterials: () => Object.keys(HULL_MATERIALS),
 };
 
 /** `@rule` values: the tables and rules files a model file of shapes reads numbers from. */
@@ -156,4 +194,13 @@ export const SHAPE_RULES = {
   // (WP-MODELFILES6A)
   carCabin: () => CAR_CABIN,
   containers: () => ({ ft40: FT40, ft20: FT20, width: CW, height: CH, lines: LINE_COLOURS, reefer: REEFER }),
+  // (WP-MODELFILES6B: the wash on a washing line, src/files/rules/laundry.json)
+  laundry: () => LAUNDRY,
+  // (WP-MODELFILES6B: the railway's numbers: its places, its station's, the bridge's frame and rise, the train's doors)
+  railPlaces: () => Object.fromEntries(Object.keys(RAIL_PLACES).map((k) => [k, true])),
+  railStation: () => STATION,
+  railBridge: () => ({ trackZ: TRACK_Z, railway: RAILWAY.origin, seaY: SEA_Y, land: LAND, rise: BRIDGE.rise, river: { u0: RIVER.u0, u1: RIVER.u1 } }),
+  trainDoors: () => TRAIN.doors.length,
+  // (the city's kinds of road: their widths and pavements, src/files/rules/cityRules.json through world/gen/city/layout.js)
+  cityRoads: () => ROADS,
 };

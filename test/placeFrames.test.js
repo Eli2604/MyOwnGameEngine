@@ -158,7 +158,7 @@ test('the hair worker imports nothing bare (no import map in a worker): it loads
 });
 
 test('a boat put on the water again where it was: its rest and tuning as worked out before, at once (ENG-122)', async () => {
-  const { placeRowBoat } = await import('../src/models/rowBoat.js');
+  const { placeRowBoat } = await import('../src/vehicles/boat/rowBoat.js');
   const { bodyFromSpec, placeAt, stepBody } = await import('../src/sim/buoyancy.js');
   const f = placeRowBoat({ kind: 'motor' }, [0, 0, 0], 0.1, 0).floats[0];
   const put = () => {

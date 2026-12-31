@@ -13,7 +13,7 @@ import { velPrevPositions } from './velocity.js';
  *    free edges where the cloth either side carries them (so a slit has no width until it is pulled
  *    open), a corner, a flap; burnt cells gone. A cut's edge runs clean, a tear's ragged (each free
  *    edge point set back by chance), and close up (the tier's `fray` m) loose threads hang from it.
- *  - Its look (net.look, from its model: models/clothWorks.js): plain weave in its colour, stripes
+ *  - Its look (net.look, from its model: library/models/curtain.json, tent.json …: the cloth works): plain weave in its colour, stripes
  *    or bands, a banner's device, a flag's design (drawn once into a texture, the weave's threads
  *    and their relief over it), canvas, a tarpaulin's sheen, a strip curtain's clear PVC, a bead
  *    curtain's beads (an instanced bead a point). By material: silk and nylon smoother, wet darker.

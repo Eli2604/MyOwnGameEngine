@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { placeRowBoat } from '../src/models/rowBoat.js';
+import { placeRowBoat } from '../src/vehicles/boat/rowBoat.js';
 import { launchBoat, stepBoat, boardSeat, leaveSeat, seatWorld, rower, row, rowToward, holeBoat, boatShot, castOff, toLocal } from '../src/sim/boats.js';
 import { toWorld, updateMass, stepFloats } from '../src/sim/buoyancy.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { shoot } from '../src/sim/wounds.js';
 import { MAT } from '../src/sim/materials.js';
 
-/** A rowing boat afloat outside a simulation: its float (seats, rowlocks, mooring) as models/rowBoat.js builds it. */
+/** A rowing boat afloat outside a simulation: its float (seats, rowlocks, mooring) as vehicles/boat/rowBoat.js builds it. */
 const boat = (params = {}, at = {}) => launchBoat(placeRowBoat({ moored: false, ...params }, [0, 0, 0], 0.1).floats[0], at);
 const run = (f, s, env = {}, dt = 0.05) => {
   for (let t = 0; t < s; t += dt) stepBoat(f, dt, { level: 0, ...env });

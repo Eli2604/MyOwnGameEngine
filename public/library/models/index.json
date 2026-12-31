@@ -8,6 +8,9 @@
    "greatHall", "climbGym", "voyage", "campSite", "tavern",
    "agentGroup", "formation", "squad", "enemy", "animal", "dog", "seaLife", "cavalry", "helicopter", "suv", "camera", "light", "portrait", "imported", "scannedProp", "statue", "groundProp",
    "car", "motorcycle", "jet", "containerBlock", "containerShip", "railWagons", "terminalGate", "lightMast", "crashBarrier", "roadBridge", "signGantry", "terminalBuilding", "docks",
-   "island", "campIsland", "beach", "seaRocks", "wreckCoast", "fantasyLand"
+   "island", "campIsland", "beach", "seaRocks", "wreckCoast", "fantasyLand",
+   "navalLauncher", "rocketTruck", "tank", "blastWall", "road", "curtain", "banner", "flag", "marketStall", "tent", "tarpaulin", "clothWalker", "clothesline",
+   "railTrack", "railStation", "railBridge", "levelCrossing", "railTrain", "cityStreets",
+   "rowBoat", "motorBoat", "sailBoat", "canoe"
  ]
 }
