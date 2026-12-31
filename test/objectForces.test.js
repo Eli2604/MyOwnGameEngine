@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { installFakeDom } from './fakeDom.js';
-import { ModelStore } from '../src/editor/modelStore.js';
+import { ModelStore } from '../src/objects/modelStore.js';
 import { mountObjectsPanel, sculptLinkOf } from '../src/objects/panel.js';
 import { saveDesign, startMesh } from '../src/objects/library.js';
 import { meshBounds } from '../src/objects/design.js';

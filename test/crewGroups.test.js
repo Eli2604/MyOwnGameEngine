@@ -5,7 +5,7 @@ import { Frigate } from '../src/vehicles/ship/frigateSim.js';
 import { deckOf } from '../src/ai/crews/crew.js';
 import { crewFromGroup, SHIP_CREW_GROUPS } from '../src/ai/crews/crewGroups.js';
 import { stationAt } from '../src/ai/stations.js';
-import { readItemFile, applyImport, toItemFile, itemFileText, depsOf } from '../src/editor/libraryFiles.js';
+import { readItemFile, applyImport, toItemFile, itemFileText, depsOf } from '../src/files/libraryFiles.js';
 import { normalizeGroup, groupObject, exportGroups, importGroups } from '../src/ai/groups.js';
 import { expandGroup } from '../src/models/groupExpand.js';
 import { MODELS } from '../src/models/index.js';

@@ -5,7 +5,7 @@ import { clipInfo } from '../src/operator/rig.js';
 import { PreviewClock, defaultAdjust, periodOf } from '../src/operator/animAdjust.js';
 
 /**
- * The Rig's animation editor (editor/animEditor.js in rig/overlays.js openAnimEditor), on a
+ * The Rig's animation editor (rig/animEditor.js in rig/overlays.js openAnimEditor), on a
  * stand-in DOM: ✏️ Edit on an animation's card opens it; its timing, its bones keyed at the time
  * shown, its IK ends, the foot lock, the ghost, the preview's frames, save and reset change the
  * clip's adjustment as they say.

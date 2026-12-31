@@ -353,7 +353,7 @@ export function barkWeather(W = {}) {
 const CONIFER = new Set(['plated', 'scaly']);
 /** (a tree's or a piece of dead wood's growths, kept off the world: out of its snapshot, made again the same from its seed) */
 const GROWN = new WeakMap();
-/** A marker (models/treeGrowth.js, w.treeGrowth) within 1.5 m of a foot: what the scene says grows there. */
+/** A marker (library/models/treeGrowth.json, w.treeGrowth) within 1.5 m of a foot: what the scene says grows there. */
 function markerFor(w, foot) {
   let best = null, bd = 2.25;
   for (const m of w?.treeGrowth ?? []) {

@@ -8,7 +8,7 @@ import { bevelEdges, knifeCut, bridgeLoops, edgeLoop, deleteSel, emptySel, faceN
 import { writeGlb, glbRegionMaterials } from '../src/objects/glb.js';
 import { unwrap } from '../src/objects/uv.js';
 import { installFakeDom } from './fakeDom.js';
-import { ModelStore } from '../src/editor/modelStore.js';
+import { ModelStore } from '../src/objects/modelStore.js';
 import { mountObjectsPanel } from '../src/objects/panel.js';
 import { saveDesign, startMesh } from '../src/objects/library.js';
 

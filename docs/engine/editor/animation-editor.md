@@ -10,7 +10,7 @@ functions sampled into the mixer's tracks). Back to the [editor index](../editor
 ## The animation editor (✏️ Edit on a clip)
 
 **✏️ Edit** on a card in 🎬 Open clips opens it on that clip (rig/overlays.js `openAnimEditor`,
-editor/animEditor.js `mountAnimEditor`), docked down the left like the other overlays, the figure playing the clip
+rig/animEditor.js `mountAnimEditor`), docked down the left like the other overlays, the figure playing the clip
 live beside it. It lays **adjustments** over the clip: one agent's way of playing it.
 
 | Section | What it sets |
@@ -53,7 +53,7 @@ an agent's `anim` (ai/agents.js `normalizeAgent`, `animOf`) goes into his squad'
 
 ## New animations (+ New animation)
 
-**+ New animation** heads the animations overlay (and is in both editors). The form (editor/clipEditor.js
+**+ New animation** heads the animations overlay (and is in both editors). The form (rig/clipEditor.js
 `mountNewClip`) asks for its **name** (its id: `c_` and the name, e.g. `c_palmStrike`), its **label**, its
 **group** (one of the animations' groups or a new one) and what it **starts from**:
 
@@ -95,7 +95,7 @@ assistant also rigs a library object (`rigModel`: "rig this", opened here in the
 ai/customAnims.js `installCustom`, run at start by main.js and the Rig and again on each save:
 
 - its label among the animations' (operator/rig.js `LABELS`; `ONCE` for a clip played once);
-- its card in its group (editor/animations.js `animationGroups`; `clipAllowed`: the kind, what is in his hands, and
+- its card in its group (rig/animations.js `animationGroups`; `clipAllowed`: the kind, what is in his hands, and
   its node: "needs Palm strike" for a man who has not learnt it);
 - its node in `DISCIPLINES`, `NODES` and `ACT_NODE` (ai/skills.js: `can` / `knows`, `presetTree` for an archetype
   whose disciplines hold it, its cost in `treePoints`); a new discipline in `DISCIPLINE_KEYS` and the tree;
@@ -135,7 +135,7 @@ samurai fight with them (ai/soldier.js). They are in the animations' Blades grou
 ## Editing any clip in the Rig
 
 Every clip the selected man plays in the Rig, built-in or custom, can be paused and edited at a frame
-(rig/clipTransport.js, rig/stage.js `TR`, editor/clipEditor.js, ai/customAnims.js).
+(rig/clipTransport.js, rig/stage.js `TR`, rig/clipEditor.js, ai/customAnims.js).
 
 ### The transport bar
 
@@ -150,7 +150,7 @@ At the bottom middle of the stage, above the hint line (it sits above it however
   (`TransportClock`: exact, not snapped to a frame, so pausing holds the very pose he was in); a parkour act's root
   is held on its path there too (`trHold`: the stage gives his update no time and poses him).
 - **One transport for all three editors**: the docked animation editor and new-animation editor are played by the
-  same bar and clock (`transport: true` on editor/animEditor.js and editor/clipEditor.js); their Preview keeps only
+  same bar and clock (`transport: true` on rig/animEditor.js and rig/clipEditor.js); their Preview keeps only
   the read-out, the marks and the onion skin; Space and the arrows are the bar's.
 
 ### Edit at the paused frame (✏️ Edit the clip)
@@ -271,7 +271,7 @@ On the Rig's second row, after the section buttons:
   A parkour act is sampled in the world along its path; a clip played in place is sampled in his frame (the flow
   goes with him).
 
-### The soundtrack of a clip (🔊: editor/soundtrackPanel.js, audio/cues.js)
+### The soundtrack of a clip (🔊: rig/soundtrackPanel.js, audio/cues.js)
 
 - **🔊 Soundtrack (sounds, music)**, a folder under the Clips folder (and in the parts' pane:
   [vehicle-parts.md](vehicle-parts.md)): the clip on the transport as a strip its length, each cue a mark at its
@@ -311,7 +311,7 @@ them) or in the clip's file: all three are the same `emotions` list. See
 ### The emotion lane (WP-EMOLANE)
 
 **😀 Emotions** is a section of the Rig's Clips folder, under **Keys** and beside the bones' keys. It is also in the
-new-animation editor. It is a lane the clip's length (editor/clipEditor.js `drawEmotions`; rig/emotionLane.js; its
+new-animation editor. It is a lane the clip's length (rig/clipEditor.js `drawEmotions`; rig/emotionLane.js; its
 numbers in src/files/rules/emotionLane.json):
 
 - **What it shows**: each key as a diamond along the top, coloured by its emotion and named; under it each key's own
@@ -602,7 +602,7 @@ The world uses the same clips for doors: see [The door walk-through](../people/h
 ### The object's tracks in the clip editor
 
 WP-DOORS2. A clip that keeps its object opens in the animation editor (✏️ Edit) with a section **The object (its tracks,
-keyed over the clip)** (editor/animEditor.js `drawObject`; its handle `rig/clipObjectEdits.js` `clipObjectEdits`):
+keyed over the clip)** (rig/animEditor.js `drawObject`; its handle `rig/clipObjectEdits.js` `clipObjectEdits`):
 
 - each track the clip has (how far open or drawn aside, his feet's travel x and z, each hand's weight on it) as curves
   over the clip, its keys as dots (a click goes to that time), the playhead with the Rig's transport;
@@ -798,8 +798,8 @@ points fixed to a joint (the ears, the toes' fallback) turn with it from its bin
 
 ## Files
 
-- Editors: src/editor/animEditor.js (✏️ Edit), src/editor/clipEditor.js (+ New animation, the in-place sections,
-  Keys), src/editor/animations.js (the cards, `animationGroups`), src/editor/soundtrackPanel.js
+- Editors: src/rig/animEditor.js (✏️ Edit), src/rig/clipEditor.js (+ New animation, the in-place sections,
+  Keys), src/rig/animations.js (the cards, `animationGroups`), src/rig/soundtrackPanel.js
 - Rig: src/rig/overlays.js (`openAnimEditor`, `openClipEditor`), src/rig/clipTransport.js, src/rig/stage.js (`TR`,
   the Save row), src/rig/clipHistory.js, src/rig/motionViz.js, src/rig/animGhost.js
 - Playing: src/operator/rig.js (clips, `OVERRIDE`, `LABELS`, `ONCE`, `fitParkour`, `clipEvents`, swords),

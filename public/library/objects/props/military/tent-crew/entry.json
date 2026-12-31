@@ -37,7 +37,7 @@
  "parts": [
   {
    "name": "object / Canvas",
-   "color": "#994040",
+   "color": "#79795d",
    "material": "fabric",
    "tags": [
     "physics:cloth",
@@ -62,7 +62,7 @@
   },
   {
    "name": "object / Door",
-   "color": "#994040",
+   "color": "#6d6d53",
    "material": "fabric",
    "tags": [
     "physics:rigid",
@@ -87,7 +87,7 @@
   },
   {
    "name": "object / Windows",
-   "color": "#994040",
+   "color": "#4d4835",
    "material": "fabric",
    "tags": [
     "physics:glass",
@@ -112,7 +112,7 @@
   },
   {
    "name": "object / Frame",
-   "color": "#c7c9d1",
+   "color": "#a8abae",
    "material": "aluminium",
    "tags": [
     "physics:rigid",
@@ -137,7 +137,7 @@
   },
   {
    "name": "object / Guy ropes",
-   "color": "#994040",
+   "color": "#977c4e",
    "material": "fabric",
    "tags": [
     "physics:spring",
@@ -162,7 +162,7 @@
   },
   {
    "name": "object / Stakes",
-   "color": "#85878c",
+   "color": "#737576",
    "material": "steel",
    "tags": [
     "physics:rigid",
@@ -544,7 +544,7 @@
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 3,
  "savedAt": "2026-12-23T07:44:50.564Z",
  "kind": "thing",
  "motion": {
@@ -806,5 +806,5 @@
   }
  ],
  "thumbFile": "thumb.webp",
- "thumbRev": 2
+ "thumbRev": 3
 }

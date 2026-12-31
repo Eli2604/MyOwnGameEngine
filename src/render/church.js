@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
 import { adaptFlame } from './flameLook.js';
@@ -7,26 +6,29 @@ import { raycastDrawn, nearestVoxel, nearestOf, toSim } from './pickThings.js';
 import { lcg } from '../sim/rng.js';
 import { mat } from './materials.js';
 import { cullStatic } from './culling.js';
+import { fileShape, fileShapes, fileShapesReady, loadFileShapes } from './fileShapes.js';
 
 /**
- * The gothic church (library/models/church.json) drawn over its voxels:
- *  - windows: bar tracery (two lancets and an oculus with a quatrefoil, single lancets,
- *    a rose of twelve petals) set in the window reveals, stained glass (painted on a
- *    canvas: blue grounds, ruby medallions, borders, leading) with its iron saddle bars;
- *    seen from inside it glows, from outside it is dark and glossy. Where the glass is
- *    still to come, only the iron armature stands in the opening.
- *  - the sun through the glass: each light of a window facing the sun is projected along
- *    the sunlight onto the floor and the walls behind (coloured patches, clipped to the
- *    room), with faint shafts of light through the air. The glass casts the shadow, so
- *    the sun only comes in coloured. Broken glass lets the plain sun in.
- *  - rib vaults (groin vaults of pointed arches, lunettes over the windows), the crossing
- *    arches, the west portal, pinnacles, the cornice, pews, the altar and the marble
- *    rosette in the crossing.
- *  - the unfinished tower and south arm: timber frame, trusses, iron ties, centering,
+ * The gothic church (library/models/church.json) drawn over its voxels. Its fixed geometry is library parts
+ * (FEAT-491, WP-PLACEPARTS1: tools/authoring/makeChurchParts.mjs made them from the code that drew it), read through
+ * render/fileShapes.js, a piece a drawn part and material ('<part>:<material>'):
+ *  - buildings/parts/church/stonework: bar tracery (two lancets and an oculus with a quatrefoil, single lancets, a rose
+ *    of twelve petals) in the window reveals, the iron saddle bars and the armatures of the windows still to be glazed,
+ *    rib vaults (groin vaults of pointed arches, lunettes over the windows), the crossing arches, the west portal,
+ *    pinnacles, the cornice, the crossing's rosette disc;
+ *  - buildings/parts/church/glass: the panes of each glazed window;
+ *  - buildings/parts/church/furnishings: the pews and the altar;
+ *  - buildings/parts/church/timber: the unfinished tower and south arm: timber frame, trusses, iron ties, centering,
  *    scaffolding, ladders, the bell, the treadwheel crane.
- * Timber, boards, glass, pews and the altar are simulated as hidden voxels: a part chars
- * as they do and disappears when most of them have burnt or been blown away (what is
- * left of burnt timber then shows as voxels).
+ * What follows the sim stays here:
+ *  - the stained glass painted (on a canvas: blue grounds, ruby medallions, borders, leading) over each window's
+ *    lights (windowLayout); seen from inside it glows as bright as the daylight, from outside it is dark and glossy;
+ *  - the sun through the glass: each light of a window facing the sun is projected along the sunlight onto the floor
+ *    and the walls behind (coloured patches, clipped to the room), with faint shafts of light through the air. The
+ *    glass casts the shadow, so the sun only comes in coloured. Broken glass lets the plain sun in;
+ *  - the painted stone, vault, oak and the floor's marble rosette; the candles' flickering flames;
+ *  - timber, boards, glass, pews and the altar are simulated as hidden voxels: a part chars as they do and
+ *    disappears when most of them have burnt or been blown away (what is left of burnt timber then shows as voxels).
  */
 
 // ---------------------------------------------------------------- textures
@@ -136,7 +138,7 @@ function textures() {
   return TEX;
 }
 
-// ---------------------------------------------------------------- pointed arches
+// ---------------------------------------------------------------- pointed arches (the windows' layout: the painted glass and the sun through it)
 
 /** Pointed arch through (±a, tS) with its apex at (0, tA): centre offset c and radius R. */
 function arch(a, tS, tA) {
@@ -701,14 +703,25 @@ function lightMaterial(map, boxes, excl, shaft = 0) {
 
 // ---------------------------------------------------------------- the drawing
 
+/** The church's drawn parts, library files (tools/authoring/makeChurchParts.mjs): a piece a drawn part and material, '<part>:<material>'. */
+export const CHURCH_PART_FILES = ['buildings/parts/church/stonework', 'buildings/parts/church/glass', 'buildings/parts/church/furnishings', 'buildings/parts/church/timber'];
+
+/** A piece's uv as the code drew it: the file keeps glTF's (v down the image), turned back once on the shared geometry. */
+function drawnUv(g) {
+  if (!g || g.userData.churchUv) return g;
+  const uv = g.attributes.uv;
+  if (uv) for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
+  g.userData.churchUv = true;
+  return g;
+}
+
 export class ChurchDrawing {
   constructor(spec, world, pr, sunDir, sunLight) {
     this.spec = spec;
     this.world = world;
     this.sunLight = sunLight;
     this.group = new THREE.Group();
-    this.parts = new Map(); // name -> { group, geos: {matKey: [geo]}, anchors, ... }
-    this.windowParts = [];
+    this.parts = new Map(); // name -> { group, meshes: [mesh], extra, voxels, n0, ... }
     this.lightMats = [];
     this.glassInner = [];
     this.flames = [];
@@ -739,17 +752,20 @@ export class ChurchDrawing {
     this.heading = pr.heading ?? 0;
     const sd = (sunDir ?? new THREE.Vector3(0.6, 1.2, 0.4)).clone().normalize();
     this.sunLocal = sd.applyAxisAngle(new THREE.Vector3(0, 1, 0), -this.heading);
+    // (its parts' files, 2.3 MB: asked for when a church is drawn, not when this module loads (not every scene has one);
+    // the scene's readiness waits for them, render/fileShapes.js fileShapesSettled; read already, it is built at once)
+    this.built = false;
+    if (fileShapesReady(CHURCH_PART_FILES)) this.build();
+    else this.ready = loadFileShapes(CHURCH_PART_FILES).then(() => this.build());
+  }
 
+  /** Its files read: the glass with its painting and the sun through it, the rosette, the flames, then every drawn part. */
+  build() {
+    if (this.built) return;
+    this.built = true;
     this.buildWindows();
-    this.buildOpenings();
-    this.buildVaults();
-    this.buildPortal();
-    this.buildPinnacles();
     this.buildInterior();
-    this.buildTimber();
-    this.buildPartition();
-    this.buildCentering();
-    this.buildCrane();
+    this.buildParts();
     this.finishParts();
   }
 
@@ -758,60 +774,17 @@ export class ChurchDrawing {
   part(name = 'static') {
     let p = this.parts.get(name);
     if (!p) {
-      p = { name, group: new THREE.Group(), geos: {}, anchors: [], extra: [] };
+      p = { name, group: new THREE.Group(), meshes: [], anchors: [], extra: [] };
       this.parts.set(name, p);
       this.group.add(p.group);
     }
     return p;
-  }
-  add(partName, matKey, geo) {
-    (this.part(partName).geos[matKey] ??= []).push(geo);
-  }
-  /** A box between two points (a beam): s = [width, depth]; wood grain along its length. */
-  beamGeo(a, b, s, round = false) {
-    const A = new THREE.Vector3(...a);
-    const B = new THREE.Vector3(...b);
-    const d = B.clone().sub(A);
-    const len = d.length();
-    if (len < 1e-4) return null;
-    d.normalize();
-    const geo = round ? new THREE.CylinderGeometry(s[0] / 2, s[0] / 2, len, 8) : new THREE.BoxGeometry(s[0], len, s[1]);
-    const uv = geo.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * len * 0.8);
-    // the wide side stays horizontal
-    let side = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 1, 0));
-    if (side.lengthSq() < 1e-6) side.set(1, 0, 0);
-    side.normalize();
-    const z = new THREE.Vector3().crossVectors(side, d).normalize();
-    const m = new THREE.Matrix4().makeBasis(side, d, z).setPosition(A.clone().add(B).multiplyScalar(0.5));
-    geo.applyMatrix4(m);
-    return geo;
-  }
-  boxGeo(c, size, rotY = 0) {
-    const g = new THREE.BoxGeometry(...size);
-    if (rotY) g.rotateY(rotY);
-    g.translate(...c);
-    return g;
   }
   /** The frame of an opening in a wall: (u, up, n), origin on the mid-plane at height y0. */
   frame(o, n, y0) {
     const N = new THREE.Vector3(n[0], 0, n[2]).normalize();
     const U = new THREE.Vector3(N.z, 0, -N.x);
     return new THREE.Matrix4().makeBasis(U, new THREE.Vector3(0, 1, 0), N).setPosition(o[0], y0, o[2]);
-  }
-  extrude(pts, holes, depth, bevel = 0) {
-    const shape = new THREE.Shape(pts);
-    for (const h of holes) shape.holes.push(new THREE.Path(h));
-    const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel * 0.8, bevelSegments: 1, curveSegments: 8 });
-    g.translate(0, 0, -depth / 2);
-    // world-ish texture coordinates (the stone grain)
-    const uv = g.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.6, uv.getY(i) * 0.6);
-    return g;
-  }
-  tube(points, r, closed = false, seg = 6) {
-    const curve = new THREE.CatmullRomCurve3(points.map((p) => (p.isVector3 ? p : new THREE.Vector3(...p))), closed);
-    return new THREE.TubeGeometry(curve, Math.max(8, points.length * 2), r, seg, closed);
   }
   /**
    * A click on the church (render/pick.js): its timber, boards, pews, altar and stained glass are
@@ -842,111 +815,22 @@ export class ChurchDrawing {
     return this.world?.voxelAt?.(v.x, v.y, v.z) ?? -1;
   }
 
-  // -------- windows
+  // -------- windows: the glass (its panes a file's piece), painted, and the sun through it
 
   buildWindows() {
-    const S = this.spec;
-    for (const w of S.windows) {
+    for (const w of this.spec.windows) {
+      if (!w.glass) continue; // (the tracery, the armatures and the centering of the unglazed: the files' pieces)
+      const geo = drawnUv(fileShape(CHURCH_PART_FILES[1], `${w.part}:glass`));
+      if (!geo) continue;
       const L = windowLayout(w);
       const F = this.frame(w.o, w.n, w.y0);
       const n = new THREE.Vector3(w.n[0], 0, w.n[2]).normalize();
-      if (w.glass) {
-        // stone infill of the reveal round the outline, and the tracery at the glass
-        const m = S.h;
-        const H = L.H;
-        const rect =
-          w.kind === 'rose'
-            ? [new THREE.Vector2(-L.W / 2 - m, -m), new THREE.Vector2(L.W / 2 + m, -m), new THREE.Vector2(L.W / 2 + m, H + m), new THREE.Vector2(-L.W / 2 - m, H + m)]
-            : [new THREE.Vector2(-L.W / 2 - m, 0), new THREE.Vector2(L.W / 2 + m, 0), new THREE.Vector2(L.W / 2 + m, H + m), new THREE.Vector2(-L.W / 2 - m, H + m)];
-        const outline = L.outline;
-        if (w.kind === 'rose') {
-          const g = this.extrude(rect, [outline], w.d - 0.01);
-          g.applyMatrix4(F);
-          this.add('static', 'stone', g);
-        } else {
-          // (the outline touches the bottom of the rect: build the infill as one polygon)
-          const infill = [new THREE.Vector2(-L.W / 2 - m, 0), ...outline.slice(0, 1).map((p) => p.clone()), ...outline.slice(2).reverse().map((p) => p.clone()), outline[1].clone(), new THREE.Vector2(L.W / 2 + m, 0), new THREE.Vector2(L.W / 2 + m, H + m), new THREE.Vector2(-L.W / 2 - m, H + m)];
-          const g = this.extrude(infill, [], w.d - 0.01);
-          g.applyMatrix4(F);
-          this.add('static', 'stone', g);
-        }
-        const tr = this.extrude(outline, L.lights.map((l) => l.pts), 0.14, 0.025);
-        tr.applyMatrix4(new THREE.Matrix4().makeTranslation(0, 0, 0.12).premultiply(F));
-        this.add('static', 'stone', tr);
-        // the sill outside slopes away (a wedge under the window)
-        const sill = new THREE.BoxGeometry(L.W + 0.1, 0.1, w.d / 2);
-        sill.translate(0, -0.05, w.d / 4);
-        sill.applyMatrix4(F);
-        this.add('static', 'stone', sill);
-        this.buildGlass(w, L, F, n);
-      } else {
-        // still to be glazed: the iron armature stands in the opening, the outline in iron
-        const pts = L.outline.map((p) => new THREE.Vector3(p.x, p.y, 0.12).applyMatrix4(F));
-        this.add('static', 'iron', this.tube(pts.slice(1), 0.022, w.kind === 'rose'));
-        for (const l of L.lights) this.add('static', 'iron', this.tube(l.pts.map((p) => new THREE.Vector3(p.x, p.y, 0.12).applyMatrix4(F)), 0.014, true, 5));
-        if (w.kind === 'rose') {
-          // spokes, and the timber that holds it up until the wall reaches it
-          for (let k = 0; k < 12; k++) {
-            const f = (k / 12) * Math.PI * 2 + Math.PI / 12;
-            const a = new THREE.Vector3(Math.cos(f) * L.W * 0.13, L.rose.tc + Math.sin(f) * L.W * 0.13, 0.12).applyMatrix4(F);
-            const b = new THREE.Vector3(Math.cos(f) * L.W * 0.5, L.rose.tc + Math.sin(f) * L.W * 0.5, 0.12).applyMatrix4(F);
-            this.add('static', 'iron', this.beamGeo(a.toArray(), b.toArray(), [0.03, 0.03]));
-          }
-          for (const s of [-1, 1]) {
-            const a = new THREE.Vector3(s * L.W * 0.42, -w.y0, -0.2).applyMatrix4(F);
-            const b = new THREE.Vector3(s * L.W * 0.42, L.H * 0.75, -0.2).applyMatrix4(F);
-            this.add('scenter', 'oak', this.beamGeo(a.toArray(), b.toArray(), [0.16, 0.16]));
-          }
-          const a = new THREE.Vector3(-L.W * 0.55, L.rose.tc * 0.55, -0.12).applyMatrix4(F);
-          const b = new THREE.Vector3(L.W * 0.55, L.rose.tc * 0.55, -0.12).applyMatrix4(F);
-          this.add('scenter', 'oak', this.beamGeo(a.toArray(), b.toArray(), [0.14, 0.14]));
-        } else {
-          // the centering for the arch head, resting on two props
-          const A = arch(L.W / 2, L.tS, L.H);
-          const cpts = [];
-          for (let i = 0; i <= 16; i++) {
-            const s = -L.W / 2 + (L.W * i) / 16;
-            cpts.push(new THREE.Vector3(s, archAt(A, s) - 0.05, -0.15).applyMatrix4(F));
-          }
-          this.add('scenter', 'board', this.tube(cpts, 0.05, false, 4));
-          for (const s of [-1, 1]) {
-            const a = new THREE.Vector3(s * (L.W / 2 - 0.1), 0, -0.15).applyMatrix4(F);
-            const b = new THREE.Vector3(s * (L.W / 2 - 0.1), L.tS, -0.15).applyMatrix4(F);
-            this.add('scenter', 'oak', this.beamGeo(a.toArray(), b.toArray(), [0.1, 0.1]));
-          }
-        }
-        this.armature(w, L, F, 'static');
-      }
+      this.buildGlass(w, L, F, n, geo);
     }
   }
 
-  /** Iron saddle bars across the lights. */
-  armature(w, L, F, partName) {
-    for (const l of L.lights) {
-      if (l.kind !== 'lancet') continue;
-      const A = arch(l.a, l.tS, l.tA);
-      for (let t = 0.42; t < l.tA - 0.2; t += 0.42) {
-        const hw = archHalf(A, t);
-        if (hw < 0.05) continue;
-        const a = new THREE.Vector3(l.sc - hw - 0.03, t, 0.1).applyMatrix4(F);
-        const b = new THREE.Vector3(l.sc + hw + 0.03, t, 0.1).applyMatrix4(F);
-        this.add(partName, 'iron', this.beamGeo(a.toArray(), b.toArray(), [0.022, 0.03]));
-      }
-    }
-  }
-
-  buildGlass(w, L, F, n) {
+  buildGlass(w, L, F, n, merged) {
     const tex = paintGlass(w, L);
-    const geos = L.lights.map((l) => {
-      const g = new THREE.ShapeGeometry(new THREE.Shape(l.pts), 12);
-      const uv = g.attributes.uv;
-      const pos = g.attributes.position;
-      for (let i = 0; i < uv.count; i++) uv.setXY(i, (pos.getX(i) + L.W / 2) / L.W, pos.getY(i) / L.H);
-      return g;
-    });
-    const merged = mergeGeometries(geos);
-    const glassF = new THREE.Matrix4().makeTranslation(0, 0, 0.12).premultiply(F);
-    merged.applyMatrix4(glassF);
     const sunFacing = n.dot(this.sunLocal) > 0.05 && this.sunLocal.y > 0.02;
     // inside: glowing with the daylight coming through (brighter where the sun stands on it)
     const inner = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, color: 0xffffff, fog: true });
@@ -961,7 +845,6 @@ export class ChurchDrawing {
     mo.castShadow = true; // the glass keeps the plain sun out: it comes in coloured (below)
     p.group.add(mi, mo);
     p.isGlass = true;
-    this.armature(w, L, F, 'static');
     if (!sunFacing || !tex) return;
 
     // the sunlight through each light: projected onto the floor and the walls behind
@@ -984,6 +867,7 @@ export class ChurchDrawing {
         e[12 + r] += (Lt.getComponent(r) / Lc) * pl.v;
       }
       const g = merged.clone().applyMatrix4(P);
+      delete g.userData.shared; // (its own: the file's panes moved onto the surface)
       g.setAttribute('aFade', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1));
       const mat = lightMaterial(tex, pl.boxes, pl.excl);
       mat.userData.base = 0.85 * Math.abs(Lc); // Lambert: how squarely it strikes the surface
@@ -1023,7 +907,7 @@ export class ChurchDrawing {
     const shaft = new THREE.Mesh(sg, smat);
     shaft.renderOrder = 3;
     shaft.userData.noShadow = true;
-      shaft.userData.noAO = true; // not a surface: keep it out of the ambient occlusion
+    shaft.userData.noAO = true; // not a surface: keep it out of the ambient occlusion
     cullStatic(shaft, 0.05);
     p.group.add(shaft);
   }
@@ -1051,509 +935,70 @@ export class ChurchDrawing {
       }
       return out;
     };
-    const { hw, xW, xE, xc, zA, WH, apseR } = S;
+    const { hw, xW, xc, zA, WH } = S;
     this._planes = [
       { axis: 1, v: e, boxes: S.room, excl: [] },
-      { axis: 2, v: -hw + e, boxes: [[xW, 0, -hw - 0.1, xE, WH, -hw + 0.1]], excl: holes(2, -hw) },
+      { axis: 2, v: -hw + e, boxes: [[xW, 0, -hw - 0.1, S.xE, WH, -hw + 0.1]], excl: holes(2, -hw) },
       { axis: 2, v: -zA + e, boxes: [[-xc, 0, -zA - 0.1, xc, WH, -zA + 0.1]], excl: holes(2, -zA) },
       { axis: 0, v: xW + e, boxes: [[xW - 0.1, 0, -hw, xW + 0.1, WH, hw]], excl: holes(0, xW) },
       { axis: 0, v: -xc + e, boxes: [[-xc - 0.1, 0, -zA, -xc + 0.1, WH, -hw - S.T]], excl: holes(0, -xc) },
     ];
-    void xE;
-    void apseR;
     return this._planes;
   }
 
-  // -------- arches through walls
-
-  buildOpenings() {
-    const S = this.spec;
-    for (const o of S.openings) {
-      const F = this.frame(o.o, o.n, 0);
-      const a = o.w / 2;
-      const A = arch(a, o.spring, o.h);
-      const m = S.h;
-      const arc = [];
-      for (let i = 0; i <= 24; i++) {
-        const s = -a + (2 * a * i) / 24;
-        arc.push(new THREE.Vector2(s, archAt(A, s)));
-      }
-      const poly = [new THREE.Vector2(-a - m, o.spring), ...arc, new THREE.Vector2(a + m, o.spring), new THREE.Vector2(a + m, o.h + m), new THREE.Vector2(-a - m, o.h + m)];
-      const g = this.extrude(poly, [], o.d - 0.01);
-      g.applyMatrix4(F);
-      this.add('static', 'stone', g);
-      // the moulded arch ring on both faces, and the imposts it springs from
-      for (const side of [-1, 1]) {
-        const ring = arc.map((p) => new THREE.Vector3(p.x, p.y + 0.06, side * (o.d / 2)).applyMatrix4(F));
-        this.add('static', 'rib', this.tube(ring, 0.09));
-        for (const s of [-1, 1]) {
-          const ib = new THREE.BoxGeometry(0.3, 0.22, 0.2);
-          ib.translate(s * (a - 0.05), o.spring - 0.11, side * (o.d / 2));
-          ib.applyMatrix4(F);
-          this.add('static', 'rib', ib);
-          // a slim shaft down the jamb to the floor
-          const sh = new THREE.CylinderGeometry(0.07, 0.07, o.spring - 0.22, 10);
-          sh.translate(s * (a - 0.02), (o.spring - 0.22) / 2, side * (o.d / 2 - 0.04));
-          sh.applyMatrix4(F);
-          this.add('static', 'rib', sh);
-        }
-      }
-    }
-  }
-
-  // -------- vaults
-
-  buildVaults() {
-    const S = this.spec;
-    const { ys, yc } = S;
-    for (const v of S.vaults) {
-      if (v.kind === 'bay') this.bayVault(v.x0, v.x1, v.z0, v.z1, ys, yc, v.boss, 'vault', 'rib', 'static');
-      else this.apseVault(v.cx, v.R, ys, yc);
-    }
-  }
-
-  /** A quadripartite rib vault over a rectangle: the surface of two crossing pointed barrels. */
-  bayVault(x0, x1, z0, z1, ys, yc, boss, webMat, ribMat, partName, web = true) {
-    const xc = (x0 + x1) / 2;
-    const zc = (z0 + z1) / 2;
-    const Ax = arch((x1 - x0) / 2, ys, yc);
-    const Az = arch((z1 - z0) / 2, ys, yc);
-    const y = (x, z) => Math.max(archAt(Ax, x - xc), archAt(Az, z - zc));
-    if (web) {
-      const n = 28;
-      const geo = new THREE.PlaneGeometry(1, 1, n, n);
-      const pos = geo.attributes.position;
-      const uv = geo.attributes.uv;
-      for (let i = 0; i < pos.count; i++) {
-        const u = pos.getX(i) + 0.5;
-        const w = pos.getY(i) + 0.5;
-        const x = x0 + (x1 - x0) * u;
-        const z = z0 + (z1 - z0) * w;
-        pos.setXYZ(i, x, y(x, z), z);
-        uv.setXY(i, x * 0.45, (z + y(x, z)) * 0.45);
-      }
-      geo.computeVertexNormals();
-      this.add(partName, webMat, geo);
-    }
-    // ribs: the two diagonals, transverse arches at both ends, wall ribs along the sides
-    const curve = (f, n = 24) => {
-      const pts = [];
-      for (let i = 0; i <= n; i++) {
-        const [x, z] = f(i / n);
-        pts.push(new THREE.Vector3(x, y(x, z) - 0.06, z));
-      }
-      return pts;
-    };
-    const r = ribMat === 'rib' ? 0.075 : 0.06;
-    this.add(partName, ribMat, this.tube(curve((t) => [x0 + (x1 - x0) * t, z0 + (z1 - z0) * t]), r));
-    this.add(partName, ribMat, this.tube(curve((t) => [x0 + (x1 - x0) * t, z1 - (z1 - z0) * t]), r));
-    for (const x of [x0 + 0.04, x1 - 0.04]) this.add(partName, ribMat, this.tube(curve((t) => [x, z0 + (z1 - z0) * t]), r * 1.25));
-    for (const z of [z0 + 0.04, z1 - 0.04]) this.add(partName, ribMat, this.tube(curve((t) => [x0 + (x1 - x0) * t, z]), r * 0.7));
-    if (boss) {
-      // a gilt boss where the ribs meet
-      const b = new THREE.SphereGeometry(0.2, 16, 10);
-      b.scale(1, 0.6, 1);
-      b.translate(xc, yc - 0.12, zc);
-      this.add(partName, 'gold', b);
-      const ringG = new THREE.TorusGeometry(0.24, 0.05, 6, 20);
-      ringG.rotateX(Math.PI / 2);
-      ringG.translate(xc, yc - 0.08, zc);
-      this.add(partName, 'rib', ringG);
-    } else if (ribMat === 'rib') {
-      const b = new THREE.SphereGeometry(0.13, 12, 8);
-      b.scale(1, 0.7, 1);
-      b.translate(xc, yc - 0.1, zc);
-      this.add(partName, 'rib', b);
-    }
-    return y;
-  }
-
-  /** The vault over the half-octagon apse: a pointed dome cut by a lunette over each window. */
-  apseVault(cx, R, ys, yc) {
-    const a = R * Math.cos(Math.PI / 8); // apothem
-    const hf = a * Math.tan(Math.PI / 8); // half a face
-    const Ad = arch(R, ys, yc);
-    const Al = arch(hf, ys, yc);
-    const y = (rho, f) => {
-      const k = Math.min(3, Math.max(0, Math.floor((f + Math.PI / 2) / (Math.PI / 4))));
-      const th = -Math.PI / 2 + Math.PI / 8 + (k * Math.PI) / 4;
-      const edge = a / Math.cos(f - th);
-      const s = Math.min(1, rho / edge);
-      const u = rho * Math.sin(f - th);
-      return Math.max(archAt(Ad, s * R), archAt(Al, u));
-    };
-    const nr = 16;
-    const nf = 48;
-    const pos = [];
-    const uvs = [];
-    const idx = [];
-    for (let j = 0; j <= nf; j++) {
-      const f = -Math.PI / 2 + (Math.PI * j) / nf;
-      const k = Math.min(3, Math.max(0, Math.floor((f + Math.PI / 2) / (Math.PI / 4))));
-      const th = -Math.PI / 2 + Math.PI / 8 + (k * Math.PI) / 4;
-      const edge = a / Math.cos(f - th);
-      for (let i = 0; i <= nr; i++) {
-        const rho = (edge * i) / nr;
-        const x = cx + rho * Math.cos(f);
-        const z = rho * Math.sin(f);
-        const yy = y(rho, f);
-        pos.push(x, yy, z);
-        uvs.push(x * 0.45, (z + yy) * 0.45);
-      }
-    }
-    for (let j = 0; j < nf; j++)
-      for (let i = 0; i < nr; i++) {
-        const A = j * (nr + 1) + i;
-        const B = A + nr + 1;
-        idx.push(A, B, A + 1, B, B + 1, A + 1);
-      }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-    geo.setIndex(idx);
-    geo.computeVertexNormals();
-    this.add('static', 'vault', geo);
-    // ribs from each corner of the polygon up to the keystone
-    for (const deg of [-45, 0, 45]) {
-      const f = (deg * Math.PI) / 180;
-      const pts = [];
-      for (let i = 0; i <= 20; i++) {
-        const rho = (R * (20 - i)) / 20;
-        pts.push(new THREE.Vector3(cx + rho * Math.cos(f), y(Math.max(rho, 1e-3), f) - 0.06, rho * Math.sin(f)));
-      }
-      this.add('static', 'rib', this.tube(pts, 0.075));
-      // a wall shaft down the corner to the floor
-      const sh = new THREE.CylinderGeometry(0.08, 0.08, ys, 10);
-      sh.translate(cx + (R - 0.05) * Math.cos(f), ys / 2, (R - 0.05) * Math.sin(f));
-      this.add('static', 'rib', sh);
-    }
-    const b = new THREE.SphereGeometry(0.16, 12, 8);
-    b.scale(1, 0.6, 1);
-    b.translate(cx, yc - 0.1, 0);
-    this.add('static', 'gold', b);
-  }
-
-  // -------- the west portal
-
-  buildPortal() {
-    const P = this.spec.portal;
-    if (!P) return;
-    const F = this.frame([P.o[0], 0, P.o[2]], [-1, 0, 0], 0);
-    const a = P.w / 2;
-    // three orders of archivolts, stepping out from the wall
-    for (let k = 0; k < 3; k++) {
-      const ak = a + 0.18 + k * 0.2;
-      const A = arch(ak, P.h, P.apex + k * 0.2);
-      const pts = [];
-      for (let i = 0; i <= 24; i++) {
-        const s = -ak + (2 * ak * i) / 24;
-        pts.push(new THREE.Vector3(s, archAt(A, s), 0.06 + k * 0.1));
-      }
-      pts.forEach((p) => p.applyMatrix4(F));
-      this.add('static', 'rib', this.tube(pts, 0.1));
-      for (const s of [-1, 1]) {
-        const c = new THREE.CylinderGeometry(0.075, 0.085, P.h, 10);
-        c.translate(s * ak, P.h / 2, 0.06 + k * 0.1);
-        c.applyMatrix4(F);
-        this.add('static', 'rib', c);
-        const cap = new THREE.CylinderGeometry(0.13, 0.08, 0.2, 10);
-        cap.translate(s * ak, P.h - 0.08, 0.06 + k * 0.1);
-        cap.applyMatrix4(F);
-        this.add('static', 'rib', cap);
-      }
-    }
-    // the tympanum over the door, with a carved rosette, and the lintel
-    const A = arch(a + 0.18, P.h, P.apex);
-    const tym = [];
-    for (let i = 0; i <= 24; i++) {
-      const s = -(a + 0.18) + (2 * (a + 0.18) * i) / 24;
-      tym.push(new THREE.Vector2(s, archAt(A, s)));
-    }
-    tym.reverse();
-    const g = this.extrude(tym, [], 0.12);
-    g.applyMatrix4(new THREE.Matrix4().makeTranslation(0, 0, 0.04).premultiply(F));
-    this.add('static', 'stone', g);
-    const ros = this.extrude(quatrefoil(0, P.h + (P.apex - P.h) * 0.42, 0.42), [circle(0, P.h + (P.apex - P.h) * 0.42, 0.14, 16)], 0.08, 0.02);
-    ros.applyMatrix4(new THREE.Matrix4().makeTranslation(0, 0, 0.12).premultiply(F));
-    this.add('static', 'rib', ros);
-    const lint = new THREE.BoxGeometry(P.w + 0.5, 0.22, 0.24);
-    lint.translate(0, P.h + 0.05, 0.1);
-    lint.applyMatrix4(F);
-    this.add('static', 'rib', lint);
-    // a gable (wimperg) over the portal
-    const top = P.apex + 1.5;
-    const gab = this.extrude([new THREE.Vector2(-a - 0.75, P.apex - 0.4), new THREE.Vector2(a + 0.75, P.apex - 0.4), new THREE.Vector2(0, top)], [circle(0, P.apex + 0.35, 0.28, 20)], 0.14, 0.02);
-    gab.applyMatrix4(new THREE.Matrix4().makeTranslation(0, 0, 0.25).premultiply(F));
-    this.add('static', 'stone', gab);
-    const fin = new THREE.ConeGeometry(0.1, 0.4, 8);
-    fin.translate(0, top + 0.15, 0.25);
-    fin.applyMatrix4(F);
-    this.add('static', 'rib', fin);
-  }
-
-  // -------- pinnacles and the cornice
-
-  buildPinnacles() {
-    const S = this.spec;
-    for (const p of S.pinnacles) {
-      const [x, y, z] = p;
-      const shaft = new THREE.BoxGeometry(0.36, 1.1, 0.36);
-      shaft.translate(x, y + 0.55, z);
-      this.add('static', 'stone', shaft);
-      for (let k = 0; k < 4; k++) {
-        // little gables on the four faces
-        const gab = new THREE.ConeGeometry(0.2, 0.36, 4, 1);
-        gab.rotateY(Math.PI / 4);
-        gab.scale(1, 1, 0.35);
-        gab.rotateY((k * Math.PI) / 2);
-        const d = 0.17;
-        gab.translate(x + (k === 1 ? d : k === 3 ? -d : 0), y + 1.2, z + (k === 0 ? d : k === 2 ? -d : 0));
-        this.add('static', 'stone', gab);
-      }
-      const spire = new THREE.ConeGeometry(0.2, 1.5, 8);
-      spire.translate(x, y + 1.1 + 0.75, z);
-      this.add('static', 'stone', spire);
-      // crockets up the spire, a finial on top
-      for (let k = 0; k < 4; k++)
-        for (let j = 0; j < 4; j++) {
-          const yy = y + 1.25 + j * 0.3;
-          const rr = 0.2 * (1 - (yy - y - 1.1) / 1.5) + 0.03;
-          const a = (k * Math.PI) / 2 + Math.PI / 4;
-          const c = new THREE.SphereGeometry(0.045, 6, 4);
-          c.translate(x + Math.cos(a) * rr, yy, z + Math.sin(a) * rr);
-          this.add('static', 'stone', c);
-        }
-      const fin = new THREE.SphereGeometry(0.07, 8, 6);
-      fin.translate(x, y + 2.65, z);
-      this.add('static', 'stone', fin);
-    }
-    for (const c of S.cornices) {
-      const g = this.beamGeo([c.a[0], c.a[1] - 0.12, c.a[2]], [c.b[0], c.b[1] - 0.12, c.b[2]], [0.34, 0.2]);
-      if (g) this.add('static', 'rib', g);
-      const g2 = this.beamGeo([c.a[0], c.a[1] - 0.28, c.a[2]], [c.b[0], c.b[1] - 0.28, c.b[2]], [0.24, 0.12]);
-      if (g2) this.add('static', 'rib', g2);
-    }
-  }
-
-  // -------- the interior: rosette, pews, altar
+  // -------- the interior: the rosette's marble (its disc a file's piece), the candles' flames
 
   buildInterior() {
     const S = this.spec;
-    const tex = paintRosette();
-    if (S.symbol) {
-      const g = new THREE.CircleGeometry(S.symbol.r, 96);
-      g.rotateX(-Math.PI / 2);
-      g.translate(...S.symbol.c);
-      const m = new THREE.Mesh(g, mat('stone', { map: tex, color: 0xffffff, rough: 0.32, metal: 0.05, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, rain: 0 }));
+    const disc = S.symbol ? drawnUv(fileShape(CHURCH_PART_FILES[0], 'static:rosette')) : null;
+    if (disc) {
+      const tex = paintRosette();
+      const m = new THREE.Mesh(disc, mat('stone', { map: tex, color: 0xffffff, rough: 0.32, metal: 0.05, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, rain: 0 }));
       m.receiveShadow = true;
       m.userData.floor = true;
       this.part('static').extra.push(m);
     }
-    for (const p of S.pews) {
-      // seat, back, two carved bench ends with poppyheads, a kneeler
-      const L = p.z1 - p.z0;
-      const zc = (p.z0 + p.z1) / 2;
-      this.add(p.part, 'pew', this.boxGeo([p.x - 0.02, 0.45, zc], [0.4, 0.05, L]));
-      // (they face the altar, east: the back is on the west side, the kneeler in front)
-      const back = new THREE.BoxGeometry(0.04, 0.5, L);
-      back.rotateZ(0.12);
-      back.translate(p.x - 0.2, 0.75, zc);
-      this.add(p.part, 'pew', back);
-      this.add(p.part, 'pew', this.boxGeo([p.x + 0.42, 0.12, zc], [0.14, 0.1, L]));
-      for (const z of [p.z0 + 0.03, p.z1 - 0.03]) {
-        this.add(p.part, 'pew', this.boxGeo([p.x, 0.47, z], [0.5, 0.94, 0.06]));
-        const ph = new THREE.SphereGeometry(0.07, 8, 6);
-        ph.scale(1, 1.3, 0.6);
-        ph.translate(p.x - 0.18, 0.98, z);
-        this.add(p.part, 'pew', ph);
-      }
-    }
     const A = S.altar;
     if (A) {
+      // a small flame on each candlestick (drawn, flickering)
       const [x, , z] = A.c;
-      this.add(A.part, 'stone', this.boxGeo([x, A.hgt / 2 - 0.06, z], [A.w - 0.1, A.hgt - 0.12, A.l - 0.1]));
-      this.add(A.part, 'rib', this.boxGeo([x, A.hgt - 0.06, z], [A.w + 0.1, 0.12, A.l + 0.16]));
-      this.add(A.part, 'linen', this.boxGeo([x, A.hgt + 0.005, z], [A.w + 0.12, 0.01, A.l + 0.3]));
-      this.add(A.part, 'linen', this.boxGeo([x - A.w / 2 - 0.065, A.hgt - 0.2, z], [0.01, 0.4, A.l + 0.3]));
-      this.add(A.part, 'gold', this.boxGeo([x - A.w / 2 - 0.072, A.hgt - 0.38, z], [0.008, 0.04, A.l + 0.3]));
-      // a gilt cross on a stepped foot, and two candlesticks
-      this.add(A.part, 'gold', this.boxGeo([x + 0.1, A.hgt + 0.06, z], [0.18, 0.1, 0.18]));
-      this.add(A.part, 'gold', this.boxGeo([x + 0.1, A.hgt + 0.45, z], [0.04, 0.7, 0.04]));
-      this.add(A.part, 'gold', this.boxGeo([x + 0.1, A.hgt + 0.62, z], [0.04, 0.04, 0.32]));
       for (const s of [-1, 1]) {
         const cz = z + s * (A.l / 2 - 0.25);
-        const st = new THREE.LatheGeometry([new THREE.Vector2(0, 0), new THREE.Vector2(0.08, 0), new THREE.Vector2(0.03, 0.05), new THREE.Vector2(0.02, 0.25), new THREE.Vector2(0.05, 0.27), new THREE.Vector2(0.045, 0.3), new THREE.Vector2(0, 0.3)], 12);
-        st.translate(x, A.hgt + 0.01, cz);
-        this.add(A.part, 'gold', st);
-        const c = new THREE.CylinderGeometry(0.022, 0.022, 0.3, 10);
-        c.translate(x, A.hgt + 0.46, cz);
-        this.add(A.part, 'wax', c);
-        // a small flame (drawn, flickering)
         const fl = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), adaptFlame(new THREE.MeshBasicMaterial({ color: 0xffc860 }))); // (by the flames' gain: render/flameLook.js)
         fl.scale.set(1, 2.2, 1);
         fl.position.set(x, A.hgt + 0.64, cz);
         fl.userData.noShadow = true;
-      fl.userData.noAO = true; // not a surface: keep it out of the ambient occlusion
+        fl.userData.noAO = true; // not a surface: keep it out of the ambient occlusion
         this.flames.push(fl);
         this.part(A.part).extra.push(fl);
       }
     }
   }
 
-  // -------- timber, iron and scaffolding
+  // -------- the drawn parts: the files' pieces, each its part's and material's
 
-  buildTimber() {
-    const S = this.spec;
-    for (const b of S.beams) {
-      const g = this.beamGeo(b.a, b.b, b.s, b.round || b.mat === 'pole');
-      if (!g) continue;
-      this.add(b.part, b.mat === 'iron' ? 'iron' : b.mat === 'pole' ? 'pole' : 'oak', g);
-    }
-    for (const d of S.boards) {
-      // planks with small gaps between them
-      const u = new THREE.Vector3(...d.u);
-      const v = new THREE.Vector3(...d.v);
-      const n = Math.max(1, Math.round(d.w / 0.24));
-      for (let k = 0; k < n; k++) {
-        const off = -d.w / 2 + ((k + 0.5) * d.w) / n;
-        const c = new THREE.Vector3(...d.c).addScaledVector(v, off);
-        const len = d.l * (0.96 + 0.04 * Math.sin(k * 7.3));
-        const g = new THREE.BoxGeometry(len, d.t, d.w / n - 0.012);
-        const uv = g.attributes.uv;
-        for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i) * len * 0.8);
-        const m = new THREE.Matrix4().makeBasis(u, new THREE.Vector3(0, 1, 0), new THREE.Vector3().crossVectors(u, new THREE.Vector3(0, 1, 0)).normalize()).setPosition(c.x, c.y - d.t / 2, c.z);
-        g.applyMatrix4(m);
-        this.add(d.part, 'board', g);
+  buildParts() {
+    for (const id of CHURCH_PART_FILES) {
+      const S = fileShapes(id);
+      if (!S) continue;
+      for (const [name, geo] of S) {
+        const k = name.lastIndexOf(':');
+        const partName = name.slice(0, k);
+        const key = name.slice(k + 1);
+        if (key === 'glass' || key === 'rosette' || !this.M[key]) continue; // (the glass and the rosette: their own above)
+        const mesh = new THREE.Mesh(drawnUv(geo), this.M[key]);
+        mesh.userData.mat = key;
+        this.part(partName).meshes.push(mesh);
       }
     }
-    for (const l of S.ladders ?? []) {
-      const a = new THREE.Vector3(...l.a);
-      const b = new THREE.Vector3(...l.b);
-      // two rails 0.45 apart along the wall, rungs every 0.32 m
-      const d = new THREE.Vector3(...(l.dir ?? [1, 0, 0]));
-      const len = b.y - a.y;
-      const at = (p, s, y) => [p.x + d.x * s, y, p.z + d.z * s];
-      for (const s of [-0.22, 0.22]) this.add(l.part, 'pole', this.beamGeo(at(a, s, a.y), at(b, s * 0.9, b.y), [0.07, 0.07], true));
-      for (let y = 0.3; y < len - 0.1; y += 0.32) this.add(l.part, 'pole', this.beamGeo(at(a, -0.22, a.y + y), at(a, 0.22, a.y + y), [0.04, 0.04], true));
-    }
-    // the bell, hung from its headstock
-    if (S.bell) {
-      const pr = [
-        [0, 0],
-        [0.98, 0],
-        [0.98, 0.04],
-        [0.9, 0.1],
-        [0.72, 0.22],
-        [0.6, 0.45],
-        [0.56, 0.75],
-        [0.5, 0.95],
-        [0.3, 1.0],
-        [0, 1.0],
-      ].map(([x, y]) => new THREE.Vector2(x * S.bell.r, y * S.bell.r * 1.35));
-      const g = new THREE.LatheGeometry(pr, 24);
-      g.translate(S.bell.p[0], S.bell.p[1] - S.bell.r * 1.35, S.bell.p[2]);
-      this.add(S.bell.part, 'bronze', g);
-    }
-    // a fir bough on the top of the spire frame: the topping out
-    if (S.cross) {
-      const f = new THREE.ConeGeometry(0.28, 0.9, 8);
-      f.translate(S.cross.p[0], S.cross.p[1] + 0.45, S.cross.p[2]);
-      this.add('tspire', 'fir', f);
-    }
   }
 
-  /** Boards closing the arch from the crossing into the unfinished south arm. */
-  buildPartition() {
-    const P = this.spec.partition;
-    if (!P) return;
-    const A = arch(P.w / 2, P.spring, P.h);
-    const n = Math.round(P.w / 0.22);
-    for (let k = 0; k < n; k++) {
-      const s = -P.w / 2 + ((k + 0.5) * P.w) / n;
-      const top = archAt(A, Math.abs(s) + P.w / n / 2) - 0.02;
-      const g = new THREE.BoxGeometry(P.w / n - 0.008, top, 0.04);
-      const uv = g.attributes.uv;
-      for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * top * 0.8);
-      g.translate(s, top / 2, P.z);
-      this.add(P.part, 'board', g);
-    }
-    for (const y of [0.9, 2.6, 4.2]) {
-      const half = y < P.spring ? P.w / 2 : archHalf(A, y);
-      this.add(P.part, 'oak', this.boxGeo([0, y, P.z + 0.06], [2 * half - 0.1, 0.12, 0.05]));
-    }
-  }
-
-  /** The centering of the south arm's vault: the ribs set out in timber, ready for the stone. */
-  buildCentering() {
-    const C = this.spec.centering;
-    if (!C) return;
-    const S = this.spec;
-    this.bayVault(C.x0, C.x1, C.z0, C.z1, S.ys, S.yc, false, 'board', 'board', C.part, false);
-  }
-
-  buildCrane() {
-    const C = this.spec.crane;
-    if (!C) return;
-    const [jx, jy, jz] = C.jib;
-    // the pulley block at the end of the jib, the rope down to the load and to the wheel
-    const pul = new THREE.CylinderGeometry(0.16, 0.16, 0.08, 14);
-    pul.rotateZ(Math.PI / 2);
-    pul.translate(jx, jy - 0.25, jz);
-    this.add(C.part, 'oak', pul);
-    this.add(C.part, 'iron', this.beamGeo([jx - 0.06, jy - 0.1, jz], [jx - 0.06, jy - 0.4, jz], [0.02, 0.06]));
-    this.add(C.part, 'iron', this.beamGeo([jx + 0.06, jy - 0.1, jz], [jx + 0.06, jy - 0.4, jz], [0.02, 0.06]));
-    const [lx, ly, lz] = C.load;
-    this.add(C.part, 'rope', this.beamGeo([jx, jy - 0.4, jz + 0.15], [lx, ly + 0.55, lz], [0.025, 0.025], true));
-    // a dressed block hanging in iron tongs
-    this.add(C.part, 'block', this.boxGeo([lx, ly, lz], [0.7, 0.4, 0.45]));
-    for (const s of [-1, 1]) {
-      this.add(C.part, 'iron', this.beamGeo([lx, ly + 0.55, lz], [lx + s * 0.38, ly + 0.15, lz], [0.03, 0.03]));
-      this.add(C.part, 'iron', this.beamGeo([lx + s * 0.38, ly + 0.15, lz], [lx + s * 0.36, ly, lz], [0.03, 0.03]));
-    }
-    // the treadwheel: two rims with spokes, treads between them, on an axle in A-frames
-    const [wx, wy, wz] = C.wheel;
-    const R = 1.5;
-    const cy = wy + R + 0.25;
-    for (const s of [-0.5, 0.5]) {
-      const rim = new THREE.TorusGeometry(R, 0.05, 6, 40);
-      rim.rotateY(Math.PI / 2);
-      rim.translate(wx + s, cy, wz);
-      this.add(C.part, 'oak', rim);
-      for (let k = 0; k < 8; k++) {
-        const a = (k / 8) * Math.PI * 2;
-        this.add(C.part, 'oak', this.beamGeo([wx + s, cy, wz], [wx + s, cy + Math.sin(a) * R, wz + Math.cos(a) * R], [0.06, 0.06]));
-      }
-      // A-frame
-      this.add(C.part, 'oak', this.beamGeo([wx + s * 1.5, wy, wz - 1.0], [wx + s * 0.75, cy, wz], [0.12, 0.12]));
-      this.add(C.part, 'oak', this.beamGeo([wx + s * 1.5, wy, wz + 1.0], [wx + s * 0.75, cy, wz], [0.12, 0.12]));
-    }
-    for (let k = 0; k < 28; k++) {
-      const a = (k / 28) * Math.PI * 2;
-      this.add(C.part, 'board', this.beamGeo([wx - 0.52, cy + Math.sin(a) * (R - 0.04), wz + Math.cos(a) * (R - 0.04)], [wx + 0.52, cy + Math.sin(a) * (R - 0.04), wz + Math.cos(a) * (R - 0.04)], [0.06, 0.18]));
-    }
-    this.add(C.part, 'oak', this.beamGeo([wx - 0.85, cy, wz], [wx + 0.85, cy, wz], [0.16, 0.16], true));
-    this.add(C.part, 'rope', this.beamGeo([wx, cy + 0.1, wz], [jx, jy - 0.4, jz - 0.15], [0.025, 0.025], true));
-  }
-
-  // -------- parts: merge their geometry, find their voxels
+  // -------- parts: their meshes, their voxels
 
   finishParts() {
     const S = this.spec;
     for (const p of this.parts.values()) {
-      for (const [k, geos] of Object.entries(p.geos)) {
-        const list = geos.filter(Boolean).map((g) => (g.index ? g.toNonIndexed() : g));
-        for (const g of list) {
-          // only the attributes every geometry has
-          for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
-          if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
-          if (!g.attributes.normal) g.computeVertexNormals();
-        }
-        if (!list.length) continue;
-        const merged = mergeGeometries(list);
-        const mesh = new THREE.Mesh(merged, this.M[k]);
-        mesh.userData.mat = k;
-        p.group.add(mesh);
-      }
+      for (const m of p.meshes) p.group.add(m);
       for (const e of p.extra) p.group.add(e);
       // its voxels: hidden voxels under its anchor points
       const set = new Set();

@@ -13,7 +13,8 @@ Scenario **Crag**: a cliff, a slab and an overhang side by side. Walk up to a fa
 On foot anywhere, **H** switches to third person (you drawn as the operator figure, the camera
 behind your shoulder, pulled in where a wall is in the way) and back to your eyes.
 
-- **The rock** (*Climbing rock* model, `models/climbRock.js`): a signed distance field: a slab of
+- **The rock** (*Climbing rock* model, `models/climbRock.js`; its label and parameters its model file
+  public/library/models/climbRock.json, its tables and numbers src/files/rules/climbRock.json since FEAT-490): a signed distance field: a slab of
   rock leaning at an angle (cliff, slab, overhang, boulder) with features by grade: jugs, crimps,
   foot ledges, pockets, slopers, cracks. Simulated as stone voxels and drawn as a fine mesh of its
   face (surface nets at 3 cm, render/climbRock.js). The crag's rock is `relief: 'natural'` (below);

@@ -10,14 +10,14 @@
  *     variable configures the external tool.
  *
  * Everything saves at once: the assistant's settings in fireEditor.assistant (editor/assistantPane.js),
- * the helpers' in fireEditor.helpers (editor/helperConfig.js) and fireEditor.worldTools
+ * the helpers' in fireEditor.helpers (ui/helperConfig.js) and fireEditor.worldTools
  * (editor/assistantWorld.js). No undo: none of it is part of the scene.
  */
 import { el } from '../ui/dom.js';
 import { openOverlay } from '../ui/overlay.js';
 import { ollamaModels, OLLAMA_BASE } from './assistantOllama.js';
 import { FLOORPLAN_SOURCES, MAP_SOURCES, FLOORPLAN_SOURCE_KEYS, MAP_SOURCE_KEYS, loadWorldConfig, saveWorldConfig, helperInfo, loopbackBase } from './assistantWorld.js';
-import { loadHelperConfig, saveHelperConfig, TRELLIS_DEFAULTS } from './helperConfig.js';
+import { loadHelperConfig, saveHelperConfig, TRELLIS_DEFAULTS } from '../ui/helperConfig.js';
 import { LIPSYNC_SOURCES, LIPSYNC_SOURCE_KEYS, loadLipSyncConfig, saveLipSyncConfig } from './lipSyncSources.js';
 
 const STATUS_TIMEOUT = 2500;

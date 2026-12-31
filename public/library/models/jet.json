@@ -3,7 +3,7 @@
  "version": 1,
  "id": "jet",
  "label": "Jet fighter (flyable)",
- "about": "A jet fighter parked (a carrier's deck park and catapults: models/carrier.js carrierChildren): an aluminium airframe (fuselage, nose and tail cone, wings, tailplane and fin), the canopy's glass, the engine's nozzle, the landing gear, rockets under the wings and an internal fuel tank (a pressure vessel of jet fuel). Its voxels hidden: drawn as the aircraft (render/jetMesh.js); it can be boarded and flown (player/flight.js).",
+ "about": "A jet fighter parked (a carrier's deck park and catapults: library/models/carrier.json's children): an aluminium airframe (fuselage, nose and tail cone, wings, tailplane and fin), the canopy's glass, the engine's nozzle, the landing gear, rockets under the wings and an internal fuel tank (a pressure vessel of jet fuel). Its voxels hidden: drawn as the aircraft (render/jetMesh.js); it can be boarded and flown (player/flight.js).",
  "shape": {
   "kind": "shapes",
   "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES6A, from its code model)."

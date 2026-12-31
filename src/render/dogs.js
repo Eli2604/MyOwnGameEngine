@@ -22,7 +22,7 @@ import { wearTack, updateTack, dropTack } from './animalTack.js';
 import { FUR_CLOSE_GLSL, FUR_CLOSE, FC_U, furCloseGlsl, furCloseMaterial, furKAttribute, shortFaceFur, shellPlaces, closeShellCount, shellsAt, setShellCount } from './furClose.js';
 import { FUR_VERT_DECL, FUR_FRAG_DECL, FUR_FRAG_LIGHT, furVertTan, furUniforms } from './furShade.js';
 import { noseLeather, noseLeatherLod } from './noseLeather.js';
-import { shapeCreatureFace, closeCreatureFace, creatureFaceLod, creatureFaceLight } from './creatureFace.js';
+import { shapeCreatureFace, closeCreatureFace, creatureFaceLod, creatureFaceLight, creatureFaceMood } from './creatureFace.js';
 import { layQuadDigits, stepDigits, digitsActive, creatureRung, quadLegs, quadWant, CREATURE_DIGITS } from './creatureDigits.js';
 
 /** A dog's legs' colour (linear rgb) from its breed's coat: its body's, a touch of the belly's, in the body's shade (rules fur.json dogLeg; WP-FUR: not the pale columns of before). The shader's the same. */
@@ -512,7 +512,8 @@ export class DogRenderer {
       // (its nose leather at the close rungs only, fur.json nose.lodMax: render/noseLeather.js, WP-ANIMALFIX)
       noseLeatherLod(F, eye ? animalLod(dist) : 0);
       // (WP-ANIMALHEADS: its close face at the close rungs only, its pupils by the light: render/creatureFace.js)
-      if (F.face) creatureFaceLod(F, eye ? animalLod(dist) : 0), creatureFaceLight(F, dt);
+      // (WP-ANIMALFACE2: and by its mood, d.mood: wide in fear or barking, narrower lying calm)
+      if (F.face) creatureFaceLod(F, eye ? animalLod(dist) : 0), creatureFaceMood(F, d, dt), creatureFaceLight(F, dt);
       poseDogMood(F, d.dead ? { p: d.p } : d, time, { mood: dist < T.mood, twitch: dist < T.twitch, hackles: dist < T.hackles, face: dist < T.face });
       // (its collar, harness and lead, its kit's, fitted to its breed: render/animalTack.js, FEAT-461)
       if (wearTack(F, d)) updateTack(F, d, { rung: eye ? animalLod(dist) : 0, dist });

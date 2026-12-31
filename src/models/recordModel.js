@@ -11,7 +11,8 @@
  *   RECORD_MAKERS   `@make` makers: `dressedAs` (ai/archetypes.js: a man's clothes by a kind and a number),
  *                   `drawnPatrol` (ai/patrol.js: a path or area drawn in the editor, as a patrol's area), `placed`
  *                   (files/furniturePieces.js: a piece of furniture's bodies), `livingRoomPrims` (world/gen/building/furniture.js:
- *                   the living room's sofa, table, shelf, carpet and bed), `hexToRgb` (a colour '#rrggbb' as [r, g, b]);
+ *                   the living room's sofa, table, shelf, carpet and bed), `hexToRgb` (a colour '#rrggbb' as [r, g, b]),
+ *                   `hexRgb` (the same, white when none or not a colour: a village prop's tint, WP-AUDITPORT5);
  *                   (WP-MODELFILES4B) the men's: `squadMen` and `squadPreset` (ai/squadMen.js, ai/squadSkills.js),
  *                   `guardKit`, `guardWeapon`, `trackSpecOf`, `guardAgentFields` (ai/guardMen.js), `fullKit`,
  *                   `archetypeKit`, `sculptedLooks`, `sculptBody`, `hasSculpt`, `primaryLoadout` (ai/loadout.js,
@@ -30,24 +31,37 @@
  *   PARAM_SETS      a model file's `paramSets`: parameters shared with code (`patrol`: ai/patrol.js PATROL_PARAMS, the
  *                   drawn path and area every patrolling man has; `squadWeapons`: ai/squadMen.js, a squad's weapon per
  *                   role), appended to its own
+ *   (FEAT-490, WP-AUDITPORT4) the generators kept in code by the user's decision as thin model files (tree.json,
+ *                   climbRock.json, vegetation.json): the makers `treeBuild` (models/tree.js) and `climbRockBuild`
+ *                   (models/climbRock.js), the lists `treeKinds`, `rockKinds`, `rockGrades`, the set `vegetation` (the
+ *                   vegetation fields a terrain area and a patch share: models/vegetation.js VEG_PARAMS)
  *   RULE_FILES      `@rule` values: the rules files (src/files/rules/*.json) a model file reads its numbers from
- *                   (`waterPaths`: a log's size and wood; `animalTack`, `seaLife`, `scannedProps`, `suvParts`)
+ *                   (`waterPaths`: a log's size and wood; `animalTack`, `seaLife`, `scannedProps`, `suvParts`; `coast`:
+ *                   the Port city's coast file, public/examples/scenes/portCity/coast.json by src/files/coastFile.js;
+ *                   `cityBuilding`, `cityRules`: the city building's, WP-CITYFILES3)
  *
  * Read lazily (functions): they are asked for when a model is made, after every module has run.
  * Pure: no three.js, no DOM.
  */
-import { hexToRgb } from './util.js';
+import { hexToRgb, hexRgb } from './util.js';
 import { dressedAs, archetypeKit, sculptedLooks, sculptBody, SCULPTS, ARCHETYPE_KEYS } from '../ai/archetypes.js';
 import { PATROL_PARAMS, drawnPatrol } from '../ai/patrol.js';
 import { PIECE_KINDS, placed } from '../files/furniturePieces.js';
 import { livingRoomPrims } from '../world/gen/building/furniture.js';
 import { FORMATIONS } from '../ai/flight.js';
 import WATER_PATHS from '../files/rules/waterPaths.json' with { type: 'json' };
+// (WP-AUDITPORT3: the Port city's coast file, src/files/coastFile.js: the sea-only coast's numbers, portLand.json)
+import { COAST } from '../files/coastFile.js';
 // (WP-MODELFILES4B)
 import TACK from '../files/rules/animalTack.json' with { type: 'json' };
 import SCANNED from '../files/rules/scannedProps.json' with { type: 'json' };
 import SUV from '../files/rules/suvParts.json' with { type: 'json' };
 import SEA from '../files/rules/seaLife.json' with { type: 'json' };
+// (FEAT-486 WP-AUDITPORT5: the village props' numbers, the fence's bays: library/models/villageProp.json reads them)
+import VILLAGE_PROPS from '../files/rules/villageProps.json' with { type: 'json' };
+// (FEAT-489 WP-CITYFILES3: the city building's numbers, its doors', stairs' and labels, and its plan's walls and stair core)
+import CITY_BUILDING from '../files/rules/cityBuilding.json' with { type: 'json' };
+import CITY_RULES from '../files/rules/cityRules.json' with { type: 'json' };
 import { squadMen, SQUAD_WEAPON_PARAMS } from '../ai/squadMen.js';
 import { squadPreset } from '../ai/squadSkills.js';
 import { guardKit, guardWeapon, trackSpecOf, guardAgentFields } from '../ai/guardMen.js';
@@ -68,6 +82,12 @@ import { PROP_KINDS } from '../sim/groundProps.js';
 import { SPECIES, COAT_OPTIONS, BREEDS } from '../files/creatures.js';
 import { expandGroup, groupChildren } from './groupExpand.js';
 import { importedBuild } from './importedObject.js';
+// (FEAT-490 WP-AUDITPORT4: the generators kept in code by the user's decision as thin model files: their builds, lists and the
+// vegetation's fields)
+import { treeBuild } from './tree.js';
+import { climbRockBuild, ROCK_KINDS, GRADES as ROCK_GRADES } from './climbRock.js';
+import { VEG_PARAMS } from './vegetation.js';
+import { TREE_KINDS } from '../sim/treeKinds.js';
 import { objectEntry } from './buildingFile.js';
 import { SENSORS, LENSES, FRAMES } from '../cinema/lens.js';
 import { GRADES } from '../cinema/look.js';
@@ -116,7 +136,7 @@ function solidBoxes(file, scale, material, color) {
 
 /** `@make` makers of records (engine code a model file names). */
 export const RECORD_MAKERS = {
-  dressedAs, drawnPatrol, placed, livingRoomPrims, hexToRgb,
+  dressedAs, drawnPatrol, placed, livingRoomPrims, hexToRgb, hexRgb,
   // (WP-MODELFILES4B: the men)
   squadMen, squadPreset, guardKit, guardWeapon, trackSpecOf, guardAgentFields, fullKit, archetypeKit, sculptedLooks, sculptBody,
   hasSculpt: (key) => !!SCULPTS[key],
@@ -138,6 +158,9 @@ export const RECORD_MAKERS = {
   count: (L) => (L?.length ?? 0),
   includes: (L, x) => (Array.isArray(L) ? L.includes(x) : false),
   jsonCopy: (v) => JSON.parse(JSON.stringify(v ?? {})),
+  // (FEAT-490: the generators kept in code, built by name from their model files with the placement's parameters and the
+  // build's context ({ "@buildCtx": true }): the tree (models/tree.js), the climbing rock (models/climbRock.js))
+  treeBuild, climbRockBuild,
 };
 
 /** `optionsFrom` lists. */
@@ -186,10 +209,14 @@ export const RECORD_LISTS = {
   lightKinds: () => Object.keys(LIGHT_KINDS),
   lightWhen: () => LIGHT_WHEN,
   lightSeasons: () => LIGHT_SEASONS,
+  // (FEAT-490: the tree's kinds, the climbing rock's kinds and grades)
+  treeKinds: () => Object.keys(TREE_KINDS),
+  rockKinds: () => Object.keys(ROCK_KINDS),
+  rockGrades: () => Object.keys(ROCK_GRADES),
 };
 
 /** A model file's `paramSets`: parameters shared with code, appended to its own. */
-export const PARAM_SETS = { patrol: () => PATROL_PARAMS, squadWeapons: () => SQUAD_WEAPON_PARAMS };
+export const PARAM_SETS = { patrol: () => PATROL_PARAMS, squadWeapons: () => SQUAD_WEAPON_PARAMS, vegetation: () => VEG_PARAMS };
 
 /** `@rule` values: the rules files a model file reads numbers from. */
-export const RULE_FILES = { waterPaths: () => WATER_PATHS, animalTack: () => TACK, seaLife: () => SEA, scannedProps: () => SCANNED, suvParts: () => SUV };
+export const RULE_FILES = { waterPaths: () => WATER_PATHS, animalTack: () => TACK, seaLife: () => SEA, scannedProps: () => SCANNED, suvParts: () => SUV, coast: () => COAST, villageProps: () => VILLAGE_PROPS, cityBuilding: () => CITY_BUILDING, cityRules: () => CITY_RULES };

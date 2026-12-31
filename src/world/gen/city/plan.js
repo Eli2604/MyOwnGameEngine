@@ -4,7 +4,7 @@
  * from its size, its kind and its storeys: the stair core, the corridor, the units (flats,
  * offices, shops, wards, classrooms) and their rooms, and the doors between them. The layout
  * (src/world/gen/city/layout.js) counts its units, beds and desks from it; the building
- * (models/cityBuilding.js) builds its walls, stairs, doors and furniture from it; so what the
+ * (library/models/cityBuilding.json) builds its walls, stairs, doors and furniture from it; so what the
  * city's people are told is in a building is what is in it.
  *
  * The building's own frame (as library/models/house.json and the headquarters): x along its front

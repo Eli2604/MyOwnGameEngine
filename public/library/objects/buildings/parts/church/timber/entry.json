@@ -1,0 +1,1791 @@
+{
+ "id": "buildings/parts/church/timber",
+ "name": "Church timber (drawn)",
+ "tags": [
+  "church",
+  "timber",
+  "scaffolding",
+  "crane"
+ ],
+ "source": "designed",
+ "created": 1798675200000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 708636
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [
+  {
+   "name": "scenter:board",
+   "color": "#ffffff",
+   "material": "wood",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "scenter:oak",
+   "color": "#ffffff",
+   "material": "oak",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "sframe-10:oak",
+   "color": "#ffffff",
+   "material": "oak",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "sframe-11:oak",
+   "color": "#ffffff",
+   "material": "oak",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "sframe10:oak",
+   "color": "#ffffff",
+   "material": "oak",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "sframe11:oak",
+   "color": "#ffffff",
+   "material": "oak",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "splate:oak",
+   "color": "#ffffff",
+   "material": "oak",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "struss0:oak",
+   "color": "#ffffff",
+   "material": "oak",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "struss0:iron",
+   "color": "#ffffff",
+   "material": "steel",
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "struss1:oak",
+   "color": "#ffffff",
+   "material": "oak",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "struss1:iron",
+   "color": "#ffffff",
+   "material": "steel",
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "struss2:oak",
+   "color": "#ffffff",
+   "material": "oak",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "struss2:iron",
+   "color": "#ffffff",
+   "material": "steel",
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "sridge:oak",
+   "color": "#ffffff",
+   "material": "oak",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "sridge:iron",
+   "color": "#ffffff",
+   "material": "steel",
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "tpost-1-1:oak",
+   "color": "#ffffff",
+   "material": "oak",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "tpost-11:oak",
+   "color": "#ffffff",
+   "material": "oak",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "tpost1-1:oak",
+   "color": "#ffffff",
+   "material": "oak",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "tpost11:oak",
+   "color": "#ffffff",
+   "material": "oak",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "tlevel0:oak",
+   "color": "#ffffff",
+   "material": "oak",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "tlevel0:iron",
+   "color": "#ffffff",
+   "material": "steel",
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "tlevel0:board",
+   "color": "#ffffff",
+   "material": "wood",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "tlevel1:oak",
+   "color": "#ffffff",
+   "material": "oak",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "tlevel1:iron",
+   "color": "#ffffff",
+   "material": "steel",
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "tlevel1:board",
+   "color": "#ffffff",
+   "material": "wood",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "tlevel2:oak",
+   "color": "#ffffff",
+   "material": "oak",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "tlevel2:iron",
+   "color": "#ffffff",
+   "material": "steel",
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "tlevel2:board",
+   "color": "#ffffff",
+   "material": "wood",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "tlevel2:bronze",
+   "color": "#9a7440",
+   "material": "copper",
+   "look": {
+    "name": "bronze",
+    "kind": "bronze",
+    "color": "#9a7440",
+    "draw": {
+     "color": "#9a7440"
+    }
+   }
+  },
+  {
+   "name": "tlevel3:oak",
+   "color": "#ffffff",
+   "material": "oak",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "tlevel3:iron",
+   "color": "#ffffff",
+   "material": "steel",
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "tspire:oak",
+   "color": "#ffffff",
+   "material": "oak",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "tspire:fir",
+   "color": "#2d5a2a",
+   "material": "needles",
+   "look": {
+    "name": "foliage",
+    "kind": "foliage",
+    "color": "#2d5a2a",
+    "draw": {
+     "color": "#2d5a2a"
+    }
+   }
+  },
+  {
+   "name": "crane:oak",
+   "color": "#ffffff",
+   "material": "oak",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "crane:iron",
+   "color": "#ffffff",
+   "material": "steel",
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "crane:rope",
+   "color": "#ffffff",
+   "material": "fabric",
+   "look": {
+    "name": "rope",
+    "kind": "rope",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "crane:block",
+   "color": "#ffffff",
+   "material": "ashlar",
+   "look": {
+    "name": "stone",
+    "kind": "stone",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "crane:board",
+   "color": "#ffffff",
+   "material": "wood",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "stwnp0:pole",
+   "color": "#ffffff",
+   "material": "pine",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "stwnp1:pole",
+   "color": "#ffffff",
+   "material": "pine",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "stwnp2:pole",
+   "color": "#ffffff",
+   "material": "pine",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "stwnl1:pole",
+   "color": "#ffffff",
+   "material": "pine",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "stwnl1:board",
+   "color": "#ffffff",
+   "material": "wood",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "stwnl3:pole",
+   "color": "#ffffff",
+   "material": "pine",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "stwnl3:board",
+   "color": "#ffffff",
+   "material": "wood",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "stwnl5:pole",
+   "color": "#ffffff",
+   "material": "pine",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "stwnl5:board",
+   "color": "#ffffff",
+   "material": "wood",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "stwwp0:pole",
+   "color": "#ffffff",
+   "material": "pine",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "stwwp3:pole",
+   "color": "#ffffff",
+   "material": "pine",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "stwwl3:pole",
+   "color": "#ffffff",
+   "material": "pine",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "stwwl3:board",
+   "color": "#ffffff",
+   "material": "wood",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "stwwl5:pole",
+   "color": "#ffffff",
+   "material": "pine",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "stwwl5:board",
+   "color": "#ffffff",
+   "material": "wood",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "stwsp0:pole",
+   "color": "#ffffff",
+   "material": "pine",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "stwsp1:pole",
+   "color": "#ffffff",
+   "material": "pine",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "stwsp2:pole",
+   "color": "#ffffff",
+   "material": "pine",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "stwsl1:pole",
+   "color": "#ffffff",
+   "material": "pine",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "stwsl1:board",
+   "color": "#ffffff",
+   "material": "wood",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "stwsl3:pole",
+   "color": "#ffffff",
+   "material": "pine",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "stwsl3:board",
+   "color": "#ffffff",
+   "material": "wood",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "stwsl5:pole",
+   "color": "#ffffff",
+   "material": "pine",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "stwsl5:board",
+   "color": "#ffffff",
+   "material": "wood",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "ssawp0:pole",
+   "color": "#ffffff",
+   "material": "pine",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "ssawp1:pole",
+   "color": "#ffffff",
+   "material": "pine",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "ssawp2:pole",
+   "color": "#ffffff",
+   "material": "pine",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "ssawl1:pole",
+   "color": "#ffffff",
+   "material": "pine",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "ssawl1:board",
+   "color": "#ffffff",
+   "material": "wood",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "ssawl3:pole",
+   "color": "#ffffff",
+   "material": "pine",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "ssawl3:board",
+   "color": "#ffffff",
+   "material": "wood",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "ssasp0:pole",
+   "color": "#ffffff",
+   "material": "pine",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "ssasp1:pole",
+   "color": "#ffffff",
+   "material": "pine",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "ssasp2:pole",
+   "color": "#ffffff",
+   "material": "pine",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "ssasp3:pole",
+   "color": "#ffffff",
+   "material": "pine",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "ssasl1:pole",
+   "color": "#ffffff",
+   "material": "pine",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "ssasl1:board",
+   "color": "#ffffff",
+   "material": "wood",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "ssasl3:pole",
+   "color": "#ffffff",
+   "material": "pine",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "ssasl3:board",
+   "color": "#ffffff",
+   "material": "wood",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "partition:board",
+   "color": "#ffffff",
+   "material": "wood",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  },
+  {
+   "name": "partition:oak",
+   "color": "#ffffff",
+   "material": "oak",
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff"
+    }
+   }
+  }
+ ],
+ "kg": null,
+ "shape": null,
+ "category": "Buildings",
+ "rev": 1,
+ "savedAt": "2026-12-31T08:03:50.899Z",
+ "physics": {
+  "environment": "land",
+  "gravity": 0,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [],
+ "pieces": [
+  {
+   "id": "piece-scenter-board",
+   "name": "scenter:board",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "tags": []
+  },
+  {
+   "id": "piece-scenter-oak",
+   "name": "scenter:oak",
+   "regions": [
+    1
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-sframe-10-oak",
+   "name": "sframe-10:oak",
+   "regions": [
+    2
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-sframe-11-oak",
+   "name": "sframe-11:oak",
+   "regions": [
+    3
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-sframe10-oak",
+   "name": "sframe10:oak",
+   "regions": [
+    4
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-sframe11-oak",
+   "name": "sframe11:oak",
+   "regions": [
+    5
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-splate-oak",
+   "name": "splate:oak",
+   "regions": [
+    6
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-struss0-oak",
+   "name": "struss0:oak",
+   "regions": [
+    7
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-struss0-iron",
+   "name": "struss0:iron",
+   "regions": [
+    8
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-struss1-oak",
+   "name": "struss1:oak",
+   "regions": [
+    9
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-struss1-iron",
+   "name": "struss1:iron",
+   "regions": [
+    10
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-struss2-oak",
+   "name": "struss2:oak",
+   "regions": [
+    11
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-struss2-iron",
+   "name": "struss2:iron",
+   "regions": [
+    12
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-sridge-oak",
+   "name": "sridge:oak",
+   "regions": [
+    13
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-sridge-iron",
+   "name": "sridge:iron",
+   "regions": [
+    14
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-tpost-1-1-oak",
+   "name": "tpost-1-1:oak",
+   "regions": [
+    15
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-tpost-11-oak",
+   "name": "tpost-11:oak",
+   "regions": [
+    16
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-tpost1-1-oak",
+   "name": "tpost1-1:oak",
+   "regions": [
+    17
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-tpost11-oak",
+   "name": "tpost11:oak",
+   "regions": [
+    18
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-tlevel0-oak",
+   "name": "tlevel0:oak",
+   "regions": [
+    19
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-tlevel0-iron",
+   "name": "tlevel0:iron",
+   "regions": [
+    20
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-tlevel0-board",
+   "name": "tlevel0:board",
+   "regions": [
+    21
+   ],
+   "material": "wood",
+   "tags": []
+  },
+  {
+   "id": "piece-tlevel1-oak",
+   "name": "tlevel1:oak",
+   "regions": [
+    22
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-tlevel1-iron",
+   "name": "tlevel1:iron",
+   "regions": [
+    23
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-tlevel1-board",
+   "name": "tlevel1:board",
+   "regions": [
+    24
+   ],
+   "material": "wood",
+   "tags": []
+  },
+  {
+   "id": "piece-tlevel2-oak",
+   "name": "tlevel2:oak",
+   "regions": [
+    25
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-tlevel2-iron",
+   "name": "tlevel2:iron",
+   "regions": [
+    26
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-tlevel2-board",
+   "name": "tlevel2:board",
+   "regions": [
+    27
+   ],
+   "material": "wood",
+   "tags": []
+  },
+  {
+   "id": "piece-tlevel2-bronze",
+   "name": "tlevel2:bronze",
+   "regions": [
+    28
+   ],
+   "material": "copper",
+   "tags": []
+  },
+  {
+   "id": "piece-tlevel3-oak",
+   "name": "tlevel3:oak",
+   "regions": [
+    29
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-tlevel3-iron",
+   "name": "tlevel3:iron",
+   "regions": [
+    30
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-tspire-oak",
+   "name": "tspire:oak",
+   "regions": [
+    31
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-tspire-fir",
+   "name": "tspire:fir",
+   "regions": [
+    32
+   ],
+   "material": "needles",
+   "tags": []
+  },
+  {
+   "id": "piece-crane-oak",
+   "name": "crane:oak",
+   "regions": [
+    33
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-crane-iron",
+   "name": "crane:iron",
+   "regions": [
+    34
+   ],
+   "material": "steel",
+   "tags": []
+  },
+  {
+   "id": "piece-crane-rope",
+   "name": "crane:rope",
+   "regions": [
+    35
+   ],
+   "material": "fabric",
+   "tags": []
+  },
+  {
+   "id": "piece-crane-block",
+   "name": "crane:block",
+   "regions": [
+    36
+   ],
+   "material": "ashlar",
+   "tags": []
+  },
+  {
+   "id": "piece-crane-board",
+   "name": "crane:board",
+   "regions": [
+    37
+   ],
+   "material": "wood",
+   "tags": []
+  },
+  {
+   "id": "piece-stwnp0-pole",
+   "name": "stwnp0:pole",
+   "regions": [
+    38
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-stwnp1-pole",
+   "name": "stwnp1:pole",
+   "regions": [
+    39
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-stwnp2-pole",
+   "name": "stwnp2:pole",
+   "regions": [
+    40
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-stwnl1-pole",
+   "name": "stwnl1:pole",
+   "regions": [
+    41
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-stwnl1-board",
+   "name": "stwnl1:board",
+   "regions": [
+    42
+   ],
+   "material": "wood",
+   "tags": []
+  },
+  {
+   "id": "piece-stwnl3-pole",
+   "name": "stwnl3:pole",
+   "regions": [
+    43
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-stwnl3-board",
+   "name": "stwnl3:board",
+   "regions": [
+    44
+   ],
+   "material": "wood",
+   "tags": []
+  },
+  {
+   "id": "piece-stwnl5-pole",
+   "name": "stwnl5:pole",
+   "regions": [
+    45
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-stwnl5-board",
+   "name": "stwnl5:board",
+   "regions": [
+    46
+   ],
+   "material": "wood",
+   "tags": []
+  },
+  {
+   "id": "piece-stwwp0-pole",
+   "name": "stwwp0:pole",
+   "regions": [
+    47
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-stwwp3-pole",
+   "name": "stwwp3:pole",
+   "regions": [
+    48
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-stwwl3-pole",
+   "name": "stwwl3:pole",
+   "regions": [
+    49
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-stwwl3-board",
+   "name": "stwwl3:board",
+   "regions": [
+    50
+   ],
+   "material": "wood",
+   "tags": []
+  },
+  {
+   "id": "piece-stwwl5-pole",
+   "name": "stwwl5:pole",
+   "regions": [
+    51
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-stwwl5-board",
+   "name": "stwwl5:board",
+   "regions": [
+    52
+   ],
+   "material": "wood",
+   "tags": []
+  },
+  {
+   "id": "piece-stwsp0-pole",
+   "name": "stwsp0:pole",
+   "regions": [
+    53
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-stwsp1-pole",
+   "name": "stwsp1:pole",
+   "regions": [
+    54
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-stwsp2-pole",
+   "name": "stwsp2:pole",
+   "regions": [
+    55
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-stwsl1-pole",
+   "name": "stwsl1:pole",
+   "regions": [
+    56
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-stwsl1-board",
+   "name": "stwsl1:board",
+   "regions": [
+    57
+   ],
+   "material": "wood",
+   "tags": []
+  },
+  {
+   "id": "piece-stwsl3-pole",
+   "name": "stwsl3:pole",
+   "regions": [
+    58
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-stwsl3-board",
+   "name": "stwsl3:board",
+   "regions": [
+    59
+   ],
+   "material": "wood",
+   "tags": []
+  },
+  {
+   "id": "piece-stwsl5-pole",
+   "name": "stwsl5:pole",
+   "regions": [
+    60
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-stwsl5-board",
+   "name": "stwsl5:board",
+   "regions": [
+    61
+   ],
+   "material": "wood",
+   "tags": []
+  },
+  {
+   "id": "piece-ssawp0-pole",
+   "name": "ssawp0:pole",
+   "regions": [
+    62
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-ssawp1-pole",
+   "name": "ssawp1:pole",
+   "regions": [
+    63
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-ssawp2-pole",
+   "name": "ssawp2:pole",
+   "regions": [
+    64
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-ssawl1-pole",
+   "name": "ssawl1:pole",
+   "regions": [
+    65
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-ssawl1-board",
+   "name": "ssawl1:board",
+   "regions": [
+    66
+   ],
+   "material": "wood",
+   "tags": []
+  },
+  {
+   "id": "piece-ssawl3-pole",
+   "name": "ssawl3:pole",
+   "regions": [
+    67
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-ssawl3-board",
+   "name": "ssawl3:board",
+   "regions": [
+    68
+   ],
+   "material": "wood",
+   "tags": []
+  },
+  {
+   "id": "piece-ssasp0-pole",
+   "name": "ssasp0:pole",
+   "regions": [
+    69
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-ssasp1-pole",
+   "name": "ssasp1:pole",
+   "regions": [
+    70
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-ssasp2-pole",
+   "name": "ssasp2:pole",
+   "regions": [
+    71
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-ssasp3-pole",
+   "name": "ssasp3:pole",
+   "regions": [
+    72
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-ssasl1-pole",
+   "name": "ssasl1:pole",
+   "regions": [
+    73
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-ssasl1-board",
+   "name": "ssasl1:board",
+   "regions": [
+    74
+   ],
+   "material": "wood",
+   "tags": []
+  },
+  {
+   "id": "piece-ssasl3-pole",
+   "name": "ssasl3:pole",
+   "regions": [
+    75
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-ssasl3-board",
+   "name": "ssasl3:board",
+   "regions": [
+    76
+   ],
+   "material": "wood",
+   "tags": []
+  },
+  {
+   "id": "piece-partition-board",
+   "name": "partition:board",
+   "regions": [
+    77
+   ],
+   "material": "wood",
+   "tags": []
+  },
+  {
+   "id": "piece-partition-oak",
+   "name": "partition:oak",
+   "regions": [
+    78
+   ],
+   "material": "oak",
+   "tags": []
+  }
+ ],
+ "thumbFile": "thumb.webp",
+ "thumbRev": 1
+}

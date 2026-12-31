@@ -256,7 +256,7 @@ test('ids: a game loaded into a fresh page gives ids after the loaded ones, neve
 
 import { MODELS, defaultParams } from '../src/models/index.js';
 import { buildScene } from '../src/models/voxelizer.js';
-import { floorBand } from '../src/models/cityBuilding.js';
+import { floorBand } from '../src/models/cityFiles.js';
 
 test('params: "0 means auto" read as auto: every model with such a param the same with its defaults filled in (as main.js does) or left out; no NaN', () => {
   const print = (world) => {

@@ -1,8 +1,9 @@
 /**
- * The harbour village's house as a file (FEAT-200, PLAN3 HI group 3): its drawing (render/villageHouse.js buildHouse:
- * walls in pieces, quoins, timbers, infill, windows, shutters, the roof's timbers, chimney, furniture) stored in its
- * file part by part, and its voxels made from the same parts (each drawn part's palette key a sim material: LOOK_MATERIAL).
- * Written by tools/authoring/makeBuildingFiles.mjs (VILLAGE_HOUSES); read by library/models/villageHouse.json (its voxels:
+ * The harbour village's house as a file (FEAT-200, PLAN3 HI group 3): its drawing (the old render/villageHouse.js buildHouse,
+ * given by its maker: walls in pieces, quoins, timbers, infill, windows, shutters, the roof's timbers, chimney, furniture)
+ * stored in its file part by part, and its voxels made from the same parts (each drawn part's palette key a sim material:
+ * LOOK_MATERIAL). The generator is no longer in src/ (FEAT-491 stage 3, WP-PLACEPARTS3): tools/authoring/makeVillageHouses.mjs
+ * reads it from git and holds the files to it. Written by tools/authoring/makeBuildingFiles.mjs (VILLAGE_HOUSES); read by library/models/villageHouse.json (its voxels:
  * models/buildingFile.js buildingPrims) and render/villageDrawing.js (its drawing: buildingDrawing, render/villageKit.js
  * partsFromDrawing), which ties each part to the voxels under it as before (its charring).
  *
@@ -20,7 +21,6 @@
 import * as THREE from 'three';
 import { Building, standBuilding } from './buildingDesign.js';
 import { housePlan, wallPoint } from './villageHousePlan.js';
-import { buildHouse } from '../../../render/villageHouse.js';
 import { decomposeMatrix } from '../../../rig/rigLayout.js';
 
 /** A palette key (render/villageDrawing.js PALETTE) as the sim's material (its voxels). */
@@ -126,9 +126,11 @@ export function partsDesign(B, o = {}) {
 
 /**
  * A village house's design: { b, layout, kg, hp, zones, name, tags, notes, generator, check }. `check` is what its
- * maker compares the file with when it is read back (each group's triangles).
+ * maker compares the file with when it is read back (each group's triangles). buildHouse: the drawing's generator
+ * (params, seed) → { parts } (tools/authoring/makeVillageHouses.mjs oldVillageHouse: the old render/villageHouse.js).
  */
-export function villageHouseDesign(p0 = {}, name = 'Village house') {
+export function villageHouseDesign(p0 = {}, name = 'Village house', buildHouse = null) {
+  if (!buildHouse) throw new Error('villageHouseDesign: give it the drawing\'s generator (tools/authoring/makeVillageHouses.mjs oldVillageHouse)');
   const p = { ...VILLAGE_HOUSE_DEFAULTS, ...p0 };
   const P = housePlan(p);
   const built = buildHouse(p, drawSeed(p));
@@ -194,8 +196,9 @@ function outward(geo) {
   return g;
 }
 
-/** A repeated shape's piece (a clay tile, a board, a ridge tile): made as a house makes it, drawn only. */
-export function villageShapeDesign(key) {
+/** A repeated shape's piece (a clay tile, a board, a ridge tile): made as a house makes it (buildHouse as villageHouseDesign's), drawn only. */
+export function villageShapeDesign(key, buildHouse = null) {
+  if (!buildHouse) throw new Error('villageShapeDesign: give it the drawing\'s generator (tools/authoring/makeVillageHouses.mjs oldVillageHouse)');
   const p = { ...VILLAGE_HOUSE_DEFAULTS, roof: key === 'tile' || key === 'ridgeTile' ? 'tiles' : 'shingles' };
   const B = buildHouse(p, 1).parts;
   const shape = B.shapes.get(key);

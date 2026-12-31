@@ -5,7 +5,7 @@ import { StatueDrawing } from './statue.js';
 import { loadPolyHavenModel } from './assets.js';
 import { ChurchDrawing } from './church.js';
 import { lod } from './lod.js';
-import { campPowerDrawing } from './campPower.js';
+import { campPowerDrawing, CampPowerDrawing } from './campPower.js';
 import { groundPropsDrawing } from './groundProps.js';
 import { pickObject } from './pickThings.js';
 import { VillageDrawing } from './villageDrawing.js';
@@ -389,7 +389,7 @@ export class PropsRenderer {
         return g;
       }
       case 'deckMarks': {
-        // a deck's painted markings as one decal over it (models/carrier.js: lines, the foul line, the
+        // a deck's painted markings as one decal over it (library/models/carrierDeck.json, its file's: lines, the foul line, the
         // spots' rings): drawn on a canvas at DECK_PPM pixels a metre (as far as the GPU's texture
         // goes), mipmapped, filtered anisotropically: crisp near, not blurred to the far mesh's metre
         if (typeof document === 'undefined' || typeof document.createElement('canvas').getContext !== 'function') return null;
@@ -573,7 +573,9 @@ export class PropsRenderer {
    * change (its readiness must not go back).
    */
   filesReady() {
-    return this.drawings.every((d) => !(d instanceof FrigateDrawing) || d.partsFitted || frigatePartsFailed());
+    // (and the church, the castle court, the great hall, the office's fittings and the camp's kit built from their parts'
+    // files, render/church.js, castleCourt.js, greatHall.js, officeDress.js, campPower.js: asked for when they are drawn)
+    return this.drawings.every((d) => (!(d instanceof FrigateDrawing) || d.partsFitted || frigatePartsFailed()) && (!(d instanceof ChurchDrawing || d instanceof CastleCourtDrawing || d instanceof GreatHallDrawing || d instanceof OfficeDress || d instanceof CampPowerDrawing) || d.built));
   }
 
   update(dt) {

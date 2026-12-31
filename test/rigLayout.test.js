@@ -167,7 +167,7 @@ import { VOICE_KEYS } from '../src/audio/voice.js';
 
 const doc = installFakeDom();
 const { mountAgentPanel } = await import('../src/rig/agentPanel.js');
-const { mountClipEditor } = await import('../src/editor/clipEditor.js');
+const { mountClipEditor } = await import('../src/rig/clipEditor.js');
 const { TransportClock } = await import('../src/rig/clipTransport.js');
 const { newClip } = await import('../src/ai/customAnims.js');
 

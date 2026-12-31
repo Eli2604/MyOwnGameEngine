@@ -677,6 +677,113 @@ through src/files/seats.js); they had stood with their backs to the path and the
 gets up when his plan's hour there ends (none was found staying in node, near or far; a person of the world sits only
 while his resident does). `test/portCityLife.test.js`.
 
+## Parks in the made city (FEAT-479)
+
+(A camera flight through the city and its parks, kept as scene data: [the fly-through of a city](../editor/films.md#the-fly-through-of-a-city-feat-478), FEAT-478.)
+
+A small town has one park, a city several, and what each holds rises with its size (WP-PARKS1). The numbers are
+src/files/rules/cityParks.json; what a park holds is its layout file's; src/world/gen/city/parks.js only places it.
+
+**How many, and where.** A city whose area is under `count.smallTown` (12 ha) is a small town: it keeps the one park
+the generator always picked (layout.js: a residential block under `blocks.parkUnder`), so a small town's blocks and
+buildings are as they were (the Port city's, Eastgate's, Saltmere's). A bigger city has its area / `count.perArea`
+(8 ha) parks, at most `count.most`, so long as `count.keepBlocks` of its residential blocks keep their buildings
+(`moreParkBlocks`): the largest free residential block first (its central park), then each the block farthest from
+the parks already there. A 400 m city has two, a 600 m one five, an 800 m one eight.
+
+**What each holds.** A park's size is its area's (`sizes`: small under 3800 m², medium under 6500 m², large past it), and
+its layout the file of that name in public/library/parks/ (read by src/files/parkLayouts.js; add a style by adding a file
+and naming it in the index):
+
+- *small* (small.park.json): two gravel walks across it from street to street, benches along both sides facing the walk,
+  lamps and bins, trees on the lawn, shrubs along its edge, flower beds by the crossing;
+- *medium*: a walking loop inside its edge, the two walks meeting at a paved square with the fountain
+  (props/city/fountain), a pond a metre down ringed by willows, a playground of sand (swing set, slide, climbing frame,
+  picnic tables by it), a small football pitch with its goals and a basketball court with its hoops;
+- *large*: a red cinder running track round its edge and a gravel promenade inside it, the square with the kiosk
+  (props/city/kiosk) and its café tables under parasols, a lake ringed by willows and poplars, a football pitch, a
+  tennis court with its net, a playground, wide lawns kept free of trees.
+
+A layout's walks and areas are in u, v (0 .. 1 along the park's long and short sides: a park turned either way reads the
+same), an area's size in metres (at most `most` of the park) shrunk until it is clear of the walks; its items are laid
+along the walks (`along`: every so many metres, each side, a bench facing the walk, a lamp or bin beside it, none
+round a corner or by another walk), on an area (`on`: a goal at a pitch's end facing in), beside or near one, in a
+ring round it (the willows), or scattered over the lawn or its edge (`scatter`, by the hectare, kept off the walks and
+areas). `parkPlan` lays it from the park's own seed (not the city's draws) and the layout keeps it: `parks[k].plan`
+(its `centre`, `paths` and `gates` where its walks meet the pavement, `areas`, `benches`, `lamps`, `bins`,
+`objects`, `trees`, `loops` (the walking and running rounds), `play`, `water`): what a fly-through over the parks
+reads (FEAT-478). The bake paints its ground (cityBake.js `parkGround`: lawn, the areas' surfaces by the rules'
+`surfaces`, the walks, the squares over them), the city place adds its kit and trees as objects (cityPlace.js
+`parkObjects`: each library object marked with its park, made again with the city), render/cityProps.js draws its
+benches, lamps and bins with the street's.
+
+**The kit.** Eight library objects made from numbers by scripts/bakeParkKit.mjs (src/files/rules/parkKit.json, CC0, their
+front toward +x, two levels: the swings' chains, the goal's net cords and the hoop's bracket close up only, switched at
+`lod.near`): props/park/swing-set, slide, climbing-frame, football-goal, basketball-hoop, tennis-net, picnic-table,
+cafe-parasol. The benches, lamps and bins are the street's (props/city/bench, lamp-post, litter-bin), the shrubs and
+flower beds the vegetation library's, the trees the tree kinds.
+
+**The people in them.** The day plans send residents to the park as before (life.js `dayPlan`); in a park with a plan
+what one does there is by the rules' `life` shares and the layout's own (`planPlace`): sit on one of its benches
+facing the walk, stroll its walking round, jog its running round (from medium up), play (round a pitch's or a court's
+middle, or about the playground: a child mostly, `childPlay`), or stand by the water; a senior mostly sits
+(`seniorSit`). A round is walked or run from when one reaches it (`loopAt`: posNow puts him along it, an open walk
+there and back), its people of the world walking or running (their `moving` and speed). After dinner `evening` of the
+adults go out again for `eveningLength` h, a jog (`eveningJog`) or a walk: few at night. Who is drawn how is the
+crowd's (the nearest the world's people, the rest the crowd's rungs): no Graphics switch.
+
+**OpenStreetMap's parks.** scripts/islandsFromPlace.mjs reads leisure=park (geoOsm.js `parks`) and lays out those in a
+focus tile, the largest first (geoBuilt.js `makeParks`, `osm` rules): the layout on the largest rectangle about the
+park's middle inside its outline (`parkInPolygon`), its planting over the whole outline, its water left to the map's
+lakes; its walks and areas painted into the place's layer, its benches, lamps, bins, kit and trees placed on the ground.
+
+**Links.** `&place=park-large` (or `park-medium`, `park-small`) starts over the first park of that size
+(world/namedPlace.js). The Port city was baked again (tools/authoring/makeCity.mjs scene): its two small parks laid out;
+the region's three cities keep their old parks until tools/authoring/makeRegion.mjs is run again. test/cityParks.test.js.
+
+**The parks' library objects draw as themselves (WP-PARKS2).** A park's shrubs, flower beds and kit are library objects
+placed by id (`imported`, models/importedObject.js); one whose entry the world does not know is built as the
+missing-model sign, a magenta and black checkered cube. The page reads the whole library's entries in the background as
+it starts (objects/projectLibrary.js loadProjectLibrary: some 1 100 entry files, half a minute and more in a browser
+that has not kept them) and builds a scene that waited for them again once they are in, so a fresh browser (the
+bench's) showed the Port city's park shrubs and flower beds as checkered cubes all that while. Now main.js reads the
+entries a scene names first, as it reads its city buildings' and lands' files (objects/sceneEntries.js
+`loadSceneEntries`: their entry.json only, a few dozen; one the browser's library has, maybe as edited there, kept;
+`objects` one of the scene's file terms the bench waits on), and a place built ahead in the worker (sim/prebuild.js) is
+sent the entries it names (a worker has no library: every library object of a place built ahead was the missing sign).
+test/parkObjects.test.js checks every object a park file names: in the library, its files there, a material on every
+part of its mesh, its parts of known materials, built as itself at the city's metre and close up; the props the
+benches, lamps and bins are drawn from with their pieces. A medium or a large park's pitches and courts are given
+their `rect` by `parkGround` (the bake stopped on them: no city with one had been baked).
+
+**Their meshes, not their bare voxels (WP-PARKS3).** After WP-PARKS2 the Port city's park showed no cubes, but flat
+pale blocks on the lawn where the shrubs and flower beds stood, and no plants. A placed library object is its hidden
+voxels with its mesh drawn over them (render/statue.js, its mesh by render/importedModels.js `loadImportedModel`); when
+its mesh cannot be read its voxels are shown instead, at the city's metre a block or two of leaves. Its mesh's files
+are listed by the store's kept entry (objects/modelStore.js `files`), and in a browser that has not kept the library
+the entries read ahead for the scene were known to the world but not kept (and the project's source not yet set, or
+set before the entries were kept): no files, the mesh rejected, the voxels shown for good. Now `files` lists them by
+the world's entry when the store keeps none, and fetches them from where it was read (objects/projectLibrary.js
+`fetchedSource`, the project's folder) until the project's source has it. test/parkObjects.test.js.
+
+**No sky through the lawn (WP-PARKS4).** After WP-PARKS3 the Port city's park still showed flat pale-blue
+patches flush with the lawn where the shrubs and flower beds stood, rectangles and L shapes with dark rims. They were
+holes: a placed library object is its hidden voxels with its mesh over them, and the voxel cubes (render/voxels.js)
+took a hidden voxel for solid, so the turf under the plant's bottom voxels was never drawn, nor the soil under it, and
+the sky showed through; the smooth surface coloured that turf by the plant's leaves (render/worldSurface.js shade). Both
+now leave hidden voxels out. The same pale gaps along the top edges of a box of ground one voxel thick (the page's small
+ground) were the surface rounded off at the box's sides under the land round it: now carried on level
+([the world surface](../rendering/world-surface.md#the-simulation-on-it)). test/parkObjects.test.js stands every park
+object on a lawn and checks the turf under it drawn, in its own colour.
+
+**The Park city.** `public/examples/scenes/parkCity` (`?scenario=parkCity`): a city of 480 × 480 m (seed 42,
+src/files/rules/parkCity.json) with a small, a large and a medium park (park0, park1, park2), made by `node
+tools/authoring/makeCity.mjs parkcity` (the generator run once and baked as the Port city; its scene 2.1 MB). Its
+building sets the library has not got (59) are not written: the page makes them as it opens
+([known limitations](../known-limitations.md#parks-in-the-made-city-feat-479)). `&place=park-large` starts over its
+central park: the city the fly-through (FEAT-478) is shot over.
+Limits: [known limitations](../known-limitations.md#parks-in-the-made-city-feat-479).
+
 ## Fire hydrants and speed limit signs (FEAT-412)
 
 The city's streets have fire hydrants along their pavements and speed limit signs at their entries (WP-STREETKIT),

@@ -7,13 +7,24 @@ import { mergeByMaterial } from './mergeStatic.js';
 import { fileModel, pieceGeometry, cachedPieceGeometry } from './fileModels.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { drawsFrom, objectModel, objectFileReady, wantObjectFile } from './objectFiles.js';
+import { CAMP_KIT, placeParts, loadPlaceParts, drawnPiece } from './placeParts.js';
 
 const DRONE = 'vehicles/air/drone';
 drawsFrom(DRONE);
 
+/*
+ * The camp's fixed housings (FEAT-491 stage 5, WP-PLACEPARTS4): the monitors' housings, screens and stands, the
+ * operator's chair, the map's stand, screen and post, a floodlight's head, a jammer's whips and light, the solar park's
+ * status light are the pieces of one library kit, buildings/parts/camp/kit (made by tools/authoring/makeCampParts.mjs from
+ * this file at its REV), and their arrangement about the camp's points (the desk, the lamps, the jammers, the
+ * container) the kit's drawing (its entry's generator.drawing), the cables' section too. Read when a camp, turbine or
+ * park is first drawn (render/placeParts.js): what follows the sim stays here (the power: the screens, lamps, lights
+ * and status lights switched; the rotor turning and yawing; the panels lost; the beacon's blink).
+ */
+
 /**
  * The camp island's objects as they are drawn (props of library/models/windTurbine.json, solarPark.json and
- * droneCamp.js; their state from sim/power.js on the world): the turbine's tower, nacelle and
+ * droneCamp.json; their state from sim/power.js on the world): the turbine's tower, nacelle and
  * rotor from its 📦 object's file (public/library/objects/machines/energy/wind-turbine, FEAT-200: its pieces
  * on its rig's pivots, its levels of detail), turning with the wind and yawing into it; the solar park's panels on their frames (one
  * instanced mesh: a panel blown away is gone from it); the camp's monitors, map, floodlights,
@@ -50,13 +61,16 @@ function strut(parent, a, b, r, mat, seg = 6) {
   return m;
 }
 
-/** A cable on the ground along a path (points in the prop's frame), on little sleepers. */
-function cable(parent, pts, mat) {
+/**
+ * A cable on the ground along a path (points in the prop's frame; its section C, the kit's drawing.cable: { r, seg, y }).
+ * A path's line, so drawn here (the showcase audit keeps the cable and the curve in code: data objects).
+ */
+function cable(parent, pts, mat, C) {
   const g = new THREE.Group();
   for (let k = 0; k + 1 < pts.length; k++) {
     const a = pts[k];
     const b = pts[k + 1];
-    strut(g, [a[0], 0.06, a[2]], [b[0], 0.06, b[2]], 0.03, mat, 5);
+    strut(g, [a[0], C.y, a[2]], [b[0], C.y, b[2]], C.r, mat, C.seg);
   }
   parent.add(g);
   // (its struts one mesh: PLAN3 GK, ENG-90)
@@ -69,7 +83,7 @@ function generatorOf(world, pr, kind) {
   return (world?.generators ?? []).find((g) => g.owner === pr.owner && g.kind === kind) ?? null;
 }
 
-class Drawing {
+export class CampPowerDrawing {
   constructor(pr, world, levels) {
     this.pr = pr;
     this.world = world;
@@ -80,6 +94,28 @@ class Drawing {
     this.frame = 0;
     this.detail = []; // hidden from level 1
     this.fine = []; // hidden from level 2
+    this.built = false; // (its kit's pieces put in: render/props.js filesReady waits for it)
+  }
+  /**
+   * fn(kit) once the camp's kit is read (at once if it is: node, or a camp drawn before): kit { piece(name), D } (a piece
+   * as drawn, uv kept; D the kit's drawing). A kit no maker wrote: fn not called, said once.
+   */
+  withKit(fn) {
+    const go = () => {
+      if (this.built) return;
+      this.built = true;
+      const F = placeParts(CAMP_KIT);
+      if (!F?.drawing) return void console.warn(`campPower: no kit (${CAMP_KIT}): node tools/authoring/makeCampParts.mjs`);
+      fn({ piece: (n) => drawnPiece(F.shapes.get(n), { uv: true }), D: F.drawing });
+    };
+    if (placeParts(CAMP_KIT)) go();
+    else this.kitReady = loadPlaceParts(CAMP_KIT).then(go);
+  }
+  /** o one of its details (hidden from level 1), shown as its level says (its kit may come in later). → o */
+  addDetail(o) {
+    o.visible = this.level < 1;
+    this.detail.push(o);
+    return o;
   }
   /** Its level by its size on the screen (its middle `c` and radius `r`, in its own frame). */
   pickLevel(c, r) {
@@ -117,7 +153,7 @@ class Drawing {
  * is the sim's voxels, drawn as they are. The file at its hub height; another hub height scales it.
  */
 const TURBINE_FILE = { id: 'machines/energy/wind-turbine', ground: 0.6 }; // (its foundation goes 0.6 m into the ground: library/models/windTurbine.json)
-export class TurbineDrawing extends Drawing {
+export class TurbineDrawing extends CampPowerDrawing {
   constructor(pr, world) {
     super(pr, world, TURBINE_LOD);
     const paint = mat('paint', { color: 0xffffff, vertexColors: true, rough: 0.45, metal: 0.1, dirt: 0.15 });
@@ -149,8 +185,8 @@ export class TurbineDrawing extends Drawing {
         this.body.visible = true;
       })
       .catch((e) => console.warn('wind turbine: its file', e));
-    // (the cable to the camp, along the ground)
-    if (pr.cable) this.detail.push(cable(this.group, pr.cable, std(0x1b1b1b, 0.8, 0, {}, 'rubber')));
+    // (the cable to the camp, along the ground: its section the kit's)
+    this.withKit(({ D }) => pr.cable && this.addDetail(cable(this.group, pr.cable, std(0x1b1b1b, 0.8, 0, {}, 'rubber'), D.cable)));
     this.update(0);
   }
 
@@ -256,7 +292,7 @@ export function parkGeometries(pr) {
 }
 
 /** A solar park: the panels (instanced), their frames, its rack, the cable to the camp. */
-export class ParkDrawing extends Drawing {
+export class ParkDrawing extends CampPowerDrawing {
   constructor(pr, world) {
     super(pr, world, PARK_LOD);
     const n = pr.panels.length;
@@ -311,11 +347,12 @@ export class ParkDrawing extends Drawing {
         rails.visible = this.level < 1;
       })
       .catch((e) => console.warn('solar park: its files', e));
-    // the inverter's status light on the container, the cable to the camp
-    const c = pr.container;
-    this.led = mesh(new THREE.SphereGeometry(0.06, 8, 6), std(0x30ff60, 0.4, 0, { emissive: 0x30ff60, emissiveIntensity: 1.5 }), this.group, c[0], 2.2, c[2] + (pr.containerExt?.[1] ?? 1.5) + 0.02);
-    this.detail.push(this.led);
-    if (pr.cable) this.detail.push(cable(this.group, pr.cable, std(0x1b1b1b, 0.8, 0, {}, 'rubber')));
+    // the inverter's status light on the container (the kit's piece, its place by the container's), the cable to the camp
+    this.withKit(({ piece, D }) => {
+      const c = pr.container, L = D.park;
+      this.led = this.addDetail(mesh(piece('park:led'), std(0x30ff60, 0.4, 0, { emissive: 0x30ff60, emissiveIntensity: 1.5 }), this.group, c[0], L.led[0], c[2] + (pr.containerExt?.[1] ?? L.ext) + L.led[1]));
+      if (pr.cable) this.addDetail(cable(this.group, pr.cable, std(0x1b1b1b, 0.8, 0, {}, 'rubber'), D.cable));
+    });
     this.update(0);
   }
 
@@ -335,6 +372,7 @@ export class ParkDrawing extends Drawing {
       this.panels.instanceMatrix.needsUpdate = true;
       this.frames.instanceMatrix.needsUpdate = true;
     }
+    if (!this.led) return; // (its kit not in yet)
     const on = g.state === 'producing';
     this.led.material.emissive.set(g.state === 'broken' ? 0xff3020 : on ? 0x30ff60 : 0xffa020);
     this.led.material.color.copy(this.led.material.emissive);
@@ -374,55 +412,67 @@ function feedTexture(k) {
 }
 
 /** The camp: monitors and map on the desk, floodlights, drones on their pads, the mast, the jammers. */
-export class CampDrawing extends Drawing {
+export class CampDrawing extends CampPowerDrawing {
   constructor(pr, world) {
     super(pr, world, CAMP_LOD);
+    this.screens = [];
+    this.lamps = [];
+    this.lights = [];
+    this.leds = [];
+    this.jamLeds = [];
+    this.withKit((K) => this.build(K));
+  }
+
+  /** Its things from the kit's pieces, laid as the kit's drawing says about the camp's points (the desk, lamps, pads, mast, jammers). */
+  build({ piece, D }) {
+    const pr = this.pr;
     const dark = std(0x26292c, 0.6, 0.5, {}, 'gunmetal');
     const metal = std(0x5a5f63, 0.5, 0.7, {}, 'gunmetal');
     // the monitors on the desk, facing east (+x) to the operator's chair
     const [dx, , dz] = pr.desk;
-    this.screens = [];
-    const per = 3;
+    const Mon = D.monitor;
+    const per = Mon.perRow;
     for (let k = 0; k < pr.monitors; k++) {
       const col = k % per;
       const row = Math.floor(k / per);
-      const z = dz + (col - (per - 1) / 2) * 0.62;
-      const y = 1.02 + row * 0.38;
-      mesh(new THREE.BoxGeometry(0.04, 0.36, 0.6), dark, this.group, dx - 0.12, y, z);
+      const z = dz + (col - (per - 1) / 2) * Mon.pitch;
+      const y = Mon.y + row * Mon.rise;
+      mesh(piece('monitor:housing'), dark, this.group, dx + Mon.housing, y, z);
       const feed = matUnique('screen', { color: 0x000000, rough: 0.3, metal: 0, emissive: 0xffffff, emissiveMap: feedTexture(k), emissiveIntensity: 1 });
       if (!feed.emissiveMap) feed.emissive.set(0x3a6a4a);
-      const s = mesh(new THREE.PlaneGeometry(0.56, 0.32), feed, this.group, dx - 0.095, y, z);
+      const s = mesh(piece('monitor:screen'), feed, this.group, dx + Mon.screen, y, z);
       s.rotation.y = Math.PI / 2;
       this.screens.push(s);
-      if (row === 0) this.fine.push(mesh(new THREE.BoxGeometry(0.05, 0.25, 0.05), metal, this.group, dx - 0.12, 0.9, z));
+      if (row === 0) this.fine.push(mesh(piece('monitor:stand'), metal, this.group, dx + Mon.stand[0], Mon.stand[1], z));
     }
     // the chair
+    const C = D.chair;
     const chair = new THREE.Group();
-    chair.position.set(dx + 0.75, 0, dz);
-    mesh(new THREE.BoxGeometry(0.46, 0.06, 0.48), dark, chair, 0, 0.46, 0);
-    mesh(new THREE.BoxGeometry(0.05, 0.5, 0.46), dark, chair, 0.23, 0.73, 0);
-    mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.44, 6), metal, chair, 0, 0.22, 0);
+    chair.position.set(dx + C.at[0], C.at[1], dz + C.at[2]);
+    mesh(piece('chair:seat'), dark, chair, ...C.seat);
+    mesh(piece('chair:back'), dark, chair, ...C.back);
+    mesh(piece('chair:post'), metal, chair, ...C.post);
     this.group.add(chair);
     this.detail.push(chair);
     // the tactical map on a stand beside the desk
+    const P = D.map;
     const map = matUnique('screen', { color: 0x000000, rough: 0.4, emissive: 0x2c5a6a, emissiveIntensity: 1 });
-    mesh(new THREE.BoxGeometry(0.05, 1.0, 1.0), dark, this.group, dx + 0.2, 1.45, dz + 1.75);
-    const ms = mesh(new THREE.PlaneGeometry(0.94, 0.94), map, this.group, dx + 0.23, 1.45, dz + 1.75);
+    mesh(piece('map:stand'), dark, this.group, dx + P.stand[0], P.stand[1], dz + P.stand[2]);
+    const ms = mesh(piece('map:screen'), map, this.group, dx + P.screen[0], P.screen[1], dz + P.screen[2]);
     ms.rotation.y = Math.PI / 2;
     this.screens.push(ms);
-    this.detail.push(strut(this.group, [dx + 0.2, 0, dz + 1.75], [dx + 0.2, 0.95, dz + 1.75], 0.04, metal));
-    // floodlights: a head on each pole, a light of its own (the first two)
-    this.lamps = [];
-    this.lights = [];
+    this.detail.push(mesh(piece('map:post'), metal, this.group, dx + P.post[0], P.post[1], dz + P.post[2]));
+    // floodlights: a head on each pole, a light of its own (the first few)
+    const L = D.lamp;
     const lampOn = std(0xfff4d8, 0.3, 0, { emissive: 0xfff1d0, emissiveIntensity: 2 }, 'plastic');
     pr.lamps.forEach((q, k) => {
       // (its pole the camp's file, props/military/lamp-pole: drawn by render/villageDrawing.js over its voxels)
-      const head = mesh(new THREE.BoxGeometry(0.45, 0.22, 0.3), lampOn.clone(), this.group, q[0], q[1] + 0.1, q[2]);
-      head.rotation.z = 0.35 * Math.sign(-q[0] || 1);
+      const head = mesh(piece('lamp:head'), lampOn.clone(), this.group, q[0], q[1] + L.head, q[2]);
+      head.rotation.z = L.tilt * Math.sign(-q[0] || 1);
       this.lamps.push(head);
-      if (k < 2) {
+      if (k < L.lights) {
         const l = new RigPointLight(0xfff0d0, 0, 22, 1.4);
-        l.position.set(q[0], q[1] - 0.3, q[2]);
+        l.position.set(q[0], q[1] + L.light, q[2]);
         this.group.add(l);
         this.lights.push(l);
       }
@@ -430,7 +480,6 @@ export class CampDrawing extends Drawing {
     // the drones on their pads, from their file (vehicles/air/drone, FEAT-200: a body, four arms, four rotors, skids, its
     // status light the piece Light, its own material to switch); all under one node, so their parts merge into a mesh
     // a material (they stand still on their pads). Its file's frame on its skids' feet: 7 cm over the pad's point.
-    this.leds = [];
     const drones = new THREE.Group();
     const placeDrones = () => {
       const lit = new Set();
@@ -475,14 +524,14 @@ export class CampDrawing extends Drawing {
     this.group.add(mast);
     this.fine.push(mast);
     // the jammers: a case with an array of whip antennas, a light (cyan GNSS, violet radio link)
-    this.jamLeds = [];
+    const J = D.jammer;
     const jams = new THREE.Group();
     for (const j of pr.jammers) {
       const g = new THREE.Group();
-      g.position.set(j.p[0], 0.55, j.p[2]);
-      for (let k = 0; k < 4; k++) strut(g, [-0.24 + k * 0.16, 0, 0], [-0.24 + k * 0.16, 1.1 + (k % 2) * 0.3, 0], 0.01, dark, 4);
+      g.position.set(j.p[0], J.y, j.p[2]);
+      for (const w of J.whips) mesh(piece(w.piece), dark, g, w.at[0], w.at[1], w.at[2]);
       const c = j.kind === 'gnss' ? 0x32d6ff : 0xb36bff;
-      this.jamLeds.push(mesh(new THREE.SphereGeometry(0.035, 6, 4), std(c, 0.4, 0, { emissive: c, emissiveIntensity: 2 }), g, 0.3, 0.02, 0.26));
+      this.jamLeds.push(mesh(piece('jammer:led'), std(c, 0.4, 0, { emissive: c, emissiveIntensity: 2 }), g, ...J.led));
       jams.add(g);
     }
     this.group.add(jams);
@@ -492,10 +541,14 @@ export class CampDrawing extends Drawing {
     const lit = new Set([...this.screens, ...this.lamps, ...this.leds, ...this.jamLeds, this.beacon]);
     mergeByMaterial(this.group, new Set([...lit, ...this.detail, ...this.fine]));
     for (const n of [chair, mast, jams]) mergeByMaterial(n, lit);
+    // (shown as its level says: its kit may come in when it is far off)
+    for (const o of this.detail) o.visible = this.level < 1;
+    for (const o of this.fine) if (o !== mast) o.visible = this.level < 2;
     this.update(0);
   }
 
   update(dt) {
+    if (!this.beacon) return; // (its kit not in yet)
     this.t = (this.t ?? 0) + dt;
     const go = this.pickLevel([0, 1.5, 0], (this.pr.ring ?? 9) + 1);
     if (!go && this.ops !== undefined) return;

@@ -75,7 +75,7 @@ async function filesToGlb(files) {
 const slim = (it) => ({ id: it.id, title: it.title, author: it.author, url: it.url, licence: it.licence, licenceLabel: it.licenceLabel, type: it.type, tags: (it.tags ?? []).slice(0, 8), ...(it.pack ? { pack: it.pack } : {}) });
 
 /**
- * The pane, mounted in the library's Online sources place. store: the browser's library (editor/modelStore.js);
+ * The pane, mounted in the library's Online sources place. store: the browser's library (objects/modelStore.js);
  * renderThumb(object): its picture; onImported(): the library drawn again; say(text): its status line.
  */
 export function mountOnlineSources(box, { store, renderThumb, onImported = () => {}, say = () => {} }) {

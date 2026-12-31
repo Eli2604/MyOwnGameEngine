@@ -74,7 +74,7 @@ trace. A man without a tree reads the trodden grass as before. Dogs and beasts r
   grappler clinches and throws), peeking, ropes, the knife, firing, grenades, flash-bangs, tear gas, the
   figure's own `allows` (the Rig's greyed buttons), the posts of a crew ([below](#crews-and-groups-by-their-skills)),
   and spells ([magic.md](magic.md)).
-- **Seeing and editing it** (editor/skillTree.js): the tree grows from the man in its middle (his archetype,
+- **Seeing and editing it** (rig/skillTree.js): the tree grows from the man in its middle (his archetype,
   how experienced it makes him, its points), the disciplines round him, each with an arc for how far into it
   he is.
   - Click a discipline: it opens beside the middle, the others close up round the side its nodes leave free,
@@ -90,7 +90,7 @@ trace. A man without a tree reads the trodden grass as before. Dogs and beasts r
 **Use:** the Rig's **Skills** tab (`?tab=skills`), with **Deployed as** (the archetype: its kit, outfit and
 preset tree) and a reset to the preset; and in the editor under each man of a squad.
 **Files:** `src/ai/skills.js` (disciplines, nodes, `presetTree`, `levelFromTree`, `can`, `whyNot`),
-`src/editor/skillTree.js` (drawing, `layoutTree`), `src/ai/customAnims.js` (disciplines added in the Rig).
+`src/rig/skillTree.js` (drawing, `layoutTree`), `src/ai/customAnims.js` (disciplines added in the Rig).
 
 ## The squad's skill tree
 

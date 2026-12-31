@@ -14,7 +14,9 @@
  *                  "col2", "print", "ease", "thick", "h", "if": "stripe" | "!coat" | "hat=knit" }, …],
  *       "gear": { "head": "greatHelm", "armour": [...], … }, "gearIf": [{ "if", "gear", "jewellery" }],
  *                                                                              (jewellery: the head jewellery library's
- *                                                                              pieces, 'id@point', FEAT-361 WP-PIRATEKIT)
+ *                                                                              pieces, 'id@point', FEAT-361 WP-PIRATEKIT;
+ *                                                                              a gear's colour "$key" its colours', as a
+ *                                                                              garment's: "lacquer": "$lacquer", WP-PICFIX)
  *       "props": { "shield": "scutum", "pike": "pike" },                     the drill's (operator/rig.js drillProps)
  *       "wants": [ids of library objects not made yet],
  *       "choices": { "cloth": { "of": [[r, g, b], …], "shift": 0, "add": 0 }, … },
@@ -153,6 +155,8 @@ export function outfitDress(o = null) {
     gear ??= {};
     for (const [k, v] of Object.entries(X.gear)) gear[k] = Array.isArray(v) ? [...new Set([...(gear[k] ?? []), ...v])] : v;
   }
+  // (a gear's colour '$key': the figure's outfit's, else the outfit's default, as a garment's: the samurai's lacquer; WP-PICFIX)
+  if (gear) for (const [k, v] of Object.entries(gear)) if (typeof v === 'string' && v.startsWith('$')) gear[k] = colourOf(v, own, D);
   out.gear = gear;
   out.jewellery = jewels?.length ? jewels : null;
   out.props = O.props ?? null;
