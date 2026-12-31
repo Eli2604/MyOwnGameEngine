@@ -3900,6 +3900,13 @@ export const CHECKS = {
         'Look at a rioter (his jacket half unzipped, the hood\'s cord ends, his trousers\' fly) and the police (a buttoned shirt with a chest pocket) close up.',
         'Save and load the scene or the agent: the fastenings, how open, and the pockets come back as they were.'],
       answer: 'Do the pockets look sewn on and deep enough for a hand? Are the outfits\' open shirts and zips right for them?', state: 'waiting' },
+    { wp: 'WP-FASTEN', title: 'The library garments fastened by default; a zip open and shut, buttons undone, pockets and a buckle on the human bench', link: '/human.html?n=1&outfit=riot-police&dist=1.2&cy=-0.35',
+      steps: ['Open the link: the riot police\'s jacket zipped shut, its teeth and slider down his front close up; his front looks as it did before (no gap, no seam that was not there).',
+        'Add **&fasten=jacket:zip:1** (/human.html?n=1&outfit=riot-police&dist=1.2&cy=-0.35&fasten=jacket:zip:1): the jacket open to the hem, the two sides parted, the slider at the bottom. Then **jacket:zip:0.5**: parted above the slider, shut under it.',
+        '/human.html?n=1&outfit=police&dist=1.2&cy=-0.35&fasten=shirt:buttons:0.29: two buttons undone at the top, the shirt parted at the neck down to the third, its holes on the other side.',
+        '/human.html?n=1&outfit=soldier&dist=1.4&cy=-0.6&fasten=cargo:::flap,smock:::patch: flap pockets with their buttons on his thighs and back, patch pockets on his smock standing out over it; his smock and his fly zipped.',
+        '/human.html?n=1&outfit=pirate&dist=1&cy=-0.3: the baldric\'s buckle on his chest along the strap. Step back past 5 m: the pieces go; their shadows show close and at mid range.'],
+      answer: 'Do the default fastenings look right on the soldier, the police and the riot police (and none on the legionary\'s or samurai\'s shirt)? Do the zip, the undone buttons, the pockets and the buckle read as real close up?', state: 'waiting' },
   ],
   // ---- the cloths beyond the weaves by tier and distance (WP-CLOTHMAT, round 367)
   'FEAT-408': [

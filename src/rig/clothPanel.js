@@ -1,5 +1,5 @@
 import { CLOTH_TEMPLATES, CLOTH_TEMPLATE_KEYS, CLOTH_MATERIALS, CLOTH_MATERIAL_KEYS, PRINTS, templateGarment, normalizeCloth, normalizeGarment, encodeCloth, clothBytes, edgeAt, edgeControl, outlineOf, seamsOf, sewn, layered, refasten } from '../sim/clothPattern.js';
-import { POCKET_KINDS } from '../sim/clothFasten.js';
+import { POCKET_KINDS, FASTEN } from '../sim/clothFasten.js';
 
 /**
  * The Cloth tab (the sculpting tool's phase 4; beside 🗿 Body and ✂ Groom in the Rig's sculpt mode,
@@ -495,7 +495,8 @@ export function clothTab(env) {
           for (const k of T.fastens.kinds) fz.add(new Option(k, k, false, k === g.fasten));
           fz.addEventListener('change', () => api.fasten({ fasten: fz.value || null }));
           box.append(el('label', { className: 'sl' }, el('span', { textContent: 'Fastening' }), fz));
-          if (g.fasten && g.fasten !== 'drawstring') {
+          // (a drawstring or a buckle is not undone from the top: fastenings.json fixed)
+          if (g.fasten && !FASTEN.fixed.includes(g.fasten)) {
             const step = g.fasten === 'zip' ? 0.05 : 1 / (T.fastens.count ?? 5);
             const sl = slider(g.fasten === 'zip' ? 'Open (from the top)' : 'Undone (from the top)', g.open ?? 0, 0, 1, step, (v) => api.fasten({ open: v }), (x) => (g.fasten === 'zip' ? Math.round(x * 100) + ' %' : Math.round(x * (T.fastens.count ?? 5)) + ' of ' + (T.fastens.count ?? 5)));
             sl.dataset.id = 'clothOpen';

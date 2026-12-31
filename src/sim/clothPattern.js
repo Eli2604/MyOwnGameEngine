@@ -496,6 +496,8 @@ export const CLOTH_TEMPLATES = {
   // it, garments.json clear.gap)
   baldric: {
     label: 'Baldric (a shoulder belt to the left hip)', mat: 'leather', col: '#4a3020', layer: 4,
+    // (WP-FASTEN round 507: its buckle on his chest, along the strap: sim/clothFasten.js bandAt)
+    fastens: { kinds: ['buckle'], line: 'band', panel: 'front', at: [0.06, 0.22], way: 'strap' },
     make: () => {
       const f = P('front', 'torso', 0, 0.01, [[-0.17, 0, 0], [-0.09, 0, 0], [0.29, 0.5, 0], [0.21, 0.5, 0]], ['shR', 'l', 'end', 'r']);
       return { panels: [f, mirrorPanel(f, 'back', Math.PI)], seams: [S('front', 'shR', 'back', 'shR'), S('front', 'end', 'back', 'end')] };
@@ -505,6 +507,8 @@ export const CLOTH_TEMPLATES = {
   // shirt's cut there had been a hard, jagged line where the trousers' top started. atWaist as the sash)
   waistband: {
     label: 'Waistband (over a tucked shirt)', mat: 'cotton', col: '#4a3c2e', layer: 1, atWaist: 0.4225,
+    // (WP-FASTEN round 507: a belt's buckle at its front where asked)
+    fastens: { kinds: ['buckle'], line: 'band', at: [0, 0.0225] },
     make: () => ({
       panels: [P('band', 'torso', 0, 0.4, [[-0.52, 0, 0], [0.52, 0, 0], [0.52, 0.045, 0], [-0.52, 0.045, 0]], ['top', 'endA', 'bottom', 'endB'], { pin: ['top', 'bottom'], span: TAU })],
       seams: [S('band', 'endA', 'band', 'endB')],
@@ -675,9 +679,10 @@ export function encodeCloth(c) {
       if (!T.shell) {
         // (the template's pattern as its fastening and pockets cut it: left out where it is that)
         const st = { t: g.t, fasten: g.fasten, open: g.open, pockets: g.pockets, style: g.style };
-        const tp = normalizeGarment(st).panels;
-        if (!same(g.panels, tp)) o.p = g.panels.map((p) => ({ ...p, pts: p.pts.map(([u, v, b]) => [Math.round(u * 1000), Math.round(v * 1000), Math.round(b * 1000)]) }));
-        if (!same(g.seams, normalizeGarment(st).seams)) o.s = g.seams;
+        // (WP-FASTEN round 507: its seams compared with the template's own as well; they had been compared with none and always kept)
+        const tg = templateGarment(g.t, st);
+        if (!same(g.panels, tg.panels)) o.p = g.panels.map((p) => ({ ...p, pts: p.pts.map(([u, v, b]) => [Math.round(u * 1000), Math.round(v * 1000), Math.round(b * 1000)]) }));
+        if (!same(g.seams, tg.seams)) o.s = g.seams;
       }
       return o;
     }),

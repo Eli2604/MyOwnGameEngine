@@ -149,6 +149,7 @@
     "n": "Baldric",
     "mat": "leather",
     "col": "#3b2416",
+    "fasten": "buckle",
     "if": "baldric"
    }
   ],
