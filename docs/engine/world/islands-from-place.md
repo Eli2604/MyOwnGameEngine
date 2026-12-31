@@ -98,6 +98,48 @@ FEAT-474's later stages (round 516). The detail rises by the rung the place is d
   sea follow it. Step 4 counts the nodes it moved (`coastNodes`) and the sea bed's size and deepest point, and checks
   the bed is bounded.
 
+## The far houses, the holes and the house files (WP-ISLANDS3)
+
+FEAT-474's next stage (round 518). The houses rise in detail by the rung they are drawn at:
+
+| Rung | Where | A house is |
+|---|---|---|
+| far rung (any place not built, and a far place even built) | the settlements outside the focus areas, and a focus tile seen from afar | a box of its walls (its levels × `farHouses.storeyH`, 2.8 m) and a gable of its roof (`farHouses.pitch`, 30°), one instanced mesh of walls and one of roofs a place, in the biome's colours (`farHouses.colours`: the Falklands' white and cream walls under red, green and blue tin roofs) |
+| a focus tile built | round the towns and harbours | its own house file (`houseFiles`): its walls, storeys and roof from OSM, its windows, doors, rooms and furniture, with the file's own LODs (lod1, lod2) |
+
+- **Houses at the far LOD** (`geoBuilt.js makeFarHouses`, `farHouseBox`; the zone's `proxy.houses`; render/farView.js
+  `farRung`, render/proxies.js `farMesh`, `gableGeometry`): the region's light query has no buildings, so step 3 asks
+  for the buildings round each settlement outside the focus areas (`geoOsm.js farQuery`, within `towns.radius` of it, at
+  most `farHouses.queryPlaces` (24) settlements, the biggest first; `islandsFromPlace.mjs farSettlements`). Each footprint
+  whose middle is in a far place becomes a box of its size and its levels (`building:levels`, else its `height`). A
+  settled place in a far place with fewer than `towns.fillMin` footprints gets `farHouses.fill` houses (8 a hamlet, 40 a
+  village, 160 a town) of `farHouses.size` (8 × 6 m, ±20 %) on a spiral round its middle, on dry land. At most
+  `maxPerPlace` (3 000) a place. They are never objects: the far place's far rung draws them, two draws whatever their
+  number (12 triangles a wall box, 8 a gable: 3 000 houses are 60 000 triangles). A focus tile's placed houses are in
+  its far rung too, so a town shows from afar before its tile is built.
+- **OSM's multipolygons with their holes** (`geoOsm.js osmFeatures`, `holeCount`; `geoFrame.js fillPolygon` with holes,
+  `inPolygonHoles`): a relation's outer ways are joined into rings and each inner ring goes with the outer ring it lies
+  in (`holes`). The land, the water and the cover leave the holes out: an island in a lake stays land (its ground at
+  least `water.isleMin`, 0.3 m, over the lake's level, its cover painted, no water on it), a lake in a wood is not wood
+  and not raised as dry land, a courtyard is not a building's floor. Lakes' cells are left unpainted in the layer, so
+  the terrain's water area is what shows there (before, the cover's land was painted over the lake's water). Step 3
+  counts the holes (`holes`), step 4 the lakes' islands kept (each place's `stats.isles`).
+- **A house file per footprint** (`geoBuilt.js houseFileOf`, `houseFilePlan`; `islandsFromPlace.mjs writeHouseFiles`;
+  `geoIslands.json houseFiles`): in the focus tiles a footprint of a house's kind whose oriented box, rounded to the
+  metre, fits the house generator (4 to 14 × 3 to 12 m) gets the house generator's parameters
+  (world/gen/building/houseParams.js): its storeys from `building:levels` (else its `height` less a roof's 2 m over
+  2.8 m, else its kind's: a terrace 2, apartments 3), its roof's pitch from `roof:angle` or `roof:shape` (flat 10°,
+  hipped 30°, gabled 35°, mansard 50° …), its roof from `roof:material` (slate and tiles: tiles; metal and tin: metal;
+  wood and thatch: wood shingles), its walls from `building:material` (stone and brick: brick; timber: wood; plaster:
+  concrete), its windows one every 3 m of its width; where OSM says nothing, the biome's (`houseFiles.biomes`: the
+  Falklands timber under a 30° tin roof, Fiji concrete under a 20° iron roof, Scilly brick under 40° tiles). The same
+  parameters are one file (`buildings/houses/house-<hash>`, the editor's House panel's id), so a street of like houses is
+  one file placed many times. The most used `houseFiles.max` (40) are written by the house generator (each about a
+  second) into the project's library with its index (`scripts/devObjects.mjs writeObject`, as the House panel saves);
+  a `--mock` run writes them into its own folder (`house-files/`) and never into the project. A file already there is
+  kept. The other footprints get the library's nearest house as before. Step 5 checks the files written and every
+  house a library file, and the far houses placed where a settlement lies outside the focus areas.
+
 ## The terrain: real heights with procedural detail
 
 In the focus tiles (`geoIslands.json detail`) the real heights stay as they are, and the detail is added on top.
@@ -137,6 +179,7 @@ distance from land.
   library object scaled to fit (at most ×4). Churches, sheds, warehouses, garages and offices use the library's church,
   tiled shed, garage and office block, scaled. If a settled place has fewer than 6 buildings within its radius, houses
   are added along its roads: one every 16 m on both sides, 9 m back from the road, on dry ground no steeper than 14°.
+  A footprint of a house's size gets its own house file instead ([the house files](#the-far-houses-the-holes-and-the-house-files-wp-islands3)).
   The most added is 8 for a hamlet, 40 for a village, 120 for a town, 300 for a city. A place with no road gets a
   spiral of houses around its middle instead.
 - **Streets and roads** (`streets`): each OSM road is cut at the place edges, and each piece becomes a route of that
@@ -183,14 +226,19 @@ compared with the last run ([the frame rate of a run](movie-scene.md#the-frame-r
   the steps, the maps' camera, the editor's shots, the movie.
 - `src/world/gen/geo/`: `geoFrame.js` (the frame, tiles, grids, noise, polygons and lines), `geoOsm.js` (the queries
   and features), `geoLand.js` (the layout, heights, detail, cover and layers; the coast from OSM's coastline and the
-  region's sea bed), `geoBuilt.js` (towns, streets, ports, boat routes), `geoScene.js` (the scene; each place's far
-  rung field and the scene's archipelago), `geoMap.js` (the maps).
+  region's sea bed), `geoBuilt.js` (towns, streets, ports, boat routes; the far houses and the house files per
+  footprint), `geoScene.js` (the scene; each place's far rung field and houses and the scene's archipelago), `geoMap.js`
+  (the maps).
 - `src/world/gen/terrain/archipelago.js` (`spec.field`: the floor from a real field), `src/render/farView.js` (`farField`,
-  the far rung with its field), `src/render/proxies.js` (`fieldMesh`).
+  the far rung with its field and its houses), `src/render/proxies.js` (`fieldMesh`, `gableGeometry`: the far houses'
+  roofs).
 - `src/files/rules/geoIslands.json`: every number.
 - `test/geoIslands.test.js`: the mock end to end, plus the frame, presets, queries, cover rules, houses and layout.
 - `test/geoIslands2.test.js` (WP-ISLANDS2, made-up fixtures): the coast's side and the heights following it, the bed's
   bound, the region's sea bed field and the archipelago's floor from it, the far rung's heightfield and its mesh.
+- `test/geoIslands3.test.js` (WP-ISLANDS3, made-up fixtures): a multipolygon's holes read and filled, a lake with an
+  island built as the engine's terrain, a footprint's house file and the files written to a made-up root, the far
+  houses and the far rung's walls and gables.
 
 ## Limits
 

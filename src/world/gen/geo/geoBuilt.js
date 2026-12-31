@@ -14,9 +14,17 @@
  *   makePorts(feat, places, R)         → { objects, routes, harbours, counts }
  *   makeSeaRoutes(feat, harbours, places, far, R)  → { routes: [{ place, r }], lines, counts }
  *   makeParks(feat, places)            → { objects: [{ place, o }], plans, counts }   OSM's parks laid out (FEAT-479)
+ *   houseFileOf(b, R, biome)           a footprint → its own house file's parameters (levels, roof, walls) and id, or
+ *                                      null (WP-ISLANDS3: the house generator's, world/gen/building/houseParams.js)
+ *   houseFilePlan(feat, places, R)     the focus tiles' footprints' house files: the most used kept (houseFiles.max)
+ *   farHouseBox(P, cx, cz, w, d, rotation, storeys, R, k)   a house as its far rung's walls and gabled roof (the
+ *                                      place's frame: [x, z, w, d, yaw°, wallH, roofH, y, wall colour, roof colour])
+ *   makeFarHouses(feat, places, R)     the houses of the settlements outside the focus areas, at the far LOD: from
+ *                                      their footprints, else filled round a settled place's middle (WP-ISLANDS3)
  */
 import { orientedBox, polygonArea, clipLine, simplify, lineLength, nearestOnLine, sampleGrid, rng, r2, r1 } from './geoFrame.js';
 import { placeHeight, distanceField } from './geoLand.js';
+import { houseParams, houseFileId } from '../building/houseParams.js';
 import { parkPlan, parkInPolygon, parkObjects, parkGround, inArea, yawTo, PARK_RULES } from '../city/parks.js';
 
 const slug = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32) || 'x';
@@ -114,10 +122,16 @@ export function makeTowns(feat, places, lib, R) {
     return true;
   };
   let k = 0;
+  counts.generated = 0;
   for (const b of feat.buildings) {
     if (out.length >= T.maxHouses) break;
-    const h = houseOf(b, lib, R, k++);
-    if (h && put(h, b.name)) counts.fromOsm++;
+    // (a footprint of the house generator's sizes: its own house file, its levels and roof, where the plan kept it,
+    // WP-ISLANDS3; else the library house nearest its size)
+    const P0 = lib.files?.size ? placeAt(places, ...polygonArea(b.poly).centroid) : null;
+    const g = P0?.kind === 'focus' ? houseFileOf(b, R, P0.biome) : null;
+    const own = g && lib.files.has(g.id) ? { type: 'house', params: { file: g.id }, cx: g.cx, cz: g.cz, rotation: g.rotation } : null;
+    const h = own ?? houseOf(b, lib, R, k++);
+    if (h && put(h, b.name)) (counts.fromOsm++, own && counts.generated++);
     else counts.skipped++;
   }
   // (settled places with (almost) no buildings: filled by the rules)
@@ -174,6 +188,140 @@ export function makeTowns(feat, places, lib, R) {
     if (n) (counts.filled += n), counts.filledPlaces++;
   }
   return { objects: out, counts };
+}
+
+/**
+ * A footprint's own house file (WP-ISLANDS3; geoIslands.json houseFiles): its oriented box (the long side the house's
+ * width, rounded to step m) within the house generator's sizes, its storeys from OSM's building:levels (else its height
+ * over storeyH, else the kind's), its roof's pitch from roof:angle (else roof:shape's, else the biome's), its roof's and
+ * walls' materials from roof:material and building:material (else the biome's), windows by its width. Only the kinds
+ * the rules name (a house, a cottage); a church or a shed stays the library's building. → { params, id, cx, cz,
+ * rotation, storeys } or null.
+ */
+export function houseFileOf(b, R, biome) {
+  const HF = R.houseFiles;
+  if (!HF || !b?.poly) return null;
+  const kind = R.towns.kinds[b.kind] ?? R.towns.kinds.yes;
+  if (!HF.kinds.includes(kind)) return null;
+  if (polygonArea(b.poly).area < R.towns.minArea) return null;
+  const ob = orientedBox(b.poly);
+  const q = (v, s) => Math.round(v / s) * s;
+  const long = r2(q(Math.max(ob.width, ob.depth), HF.step)), short = r2(q(Math.min(ob.width, ob.depth), HF.step));
+  if (long < HF.width[0] || long > HF.width[1] || short < HF.depth[0] || short > HF.depth[1]) return null;
+  const turn = ob.width >= ob.depth ? 0 : 90;
+  const roof = b.roof ?? {};
+  const B = HF.biomes[biome] ?? HF.biomes.default;
+  const flat = HF.flatRoofs.includes(roof.shape);
+  const levels = b.levels ?? (b.height ? (b.height - (flat ? 0 : HF.roofRise)) / HF.storeyH : null) ?? HF.levels[b.kind] ?? HF.levels.default;
+  const storeys = Math.max(1, Math.min(HF.maxStoreys, Math.round(levels)));
+  const pitch = Math.max(HF.pitch[0], Math.min(HF.pitch[1], q(roof.angle ?? HF.roofShapes[roof.shape] ?? B.pitch, HF.pitchStep)));
+  const params = houseParams({
+    width: long,
+    depth: short,
+    storeys,
+    roofPitch: pitch,
+    roofMaterial: HF.roofMaterials[roof.material] ?? B.roof,
+    wallMaterial: HF.wallMaterials[b.material] ?? B.wall,
+    windowsPerSide: Math.max(1, Math.min(HF.windowsMax, Math.round(long / HF.windowEvery))),
+  });
+  return { params, id: houseFileId(params), cx: ob.cx, cz: ob.cz, rotation: r1((ob.angle + turn) % 360), storeys };
+}
+
+/**
+ * The house files the focus tiles' footprints want (WP-ISLANDS3): each footprint in a focus tile its houseFileOf, the
+ * same parameters one file; the most used kept, at most houseFiles.max (the rest the library's nearest house).
+ * → { files: Map(id → { params, n }), keep: Set(id), wanted (footprints), dropped (files not kept) }.
+ */
+export function houseFilePlan(feat, places, R) {
+  const files = new Map();
+  let wanted = 0;
+  if (!R.houseFiles?.enabled) return { files, keep: new Set(), wanted, dropped: 0 };
+  for (const b of feat.buildings) {
+    const P = placeAt(places, ...polygonArea(b.poly).centroid);
+    if (P?.kind !== 'focus') continue;
+    const g = houseFileOf(b, R, P.biome);
+    if (!g) continue;
+    wanted++;
+    const f = files.get(g.id) ?? files.set(g.id, { params: g.params, n: 0 }).get(g.id);
+    f.n++;
+  }
+  const order = [...files.entries()].sort((a, b) => b[1].n - a[1].n || a[0].localeCompare(b[0]));
+  const keep = new Set(order.slice(0, R.houseFiles.max).map(([id]) => id));
+  return { files, keep, wanted, dropped: files.size - keep.size };
+}
+
+/**
+ * A house as its far rung's stand-in (WP-ISLANDS3; render/farView.js farRung reads the zone's proxy.houses): its walls a
+ * box storeys × storeyH m high, its roof a gable over it (the ridge along its width, farHouses.pitch), in the place's
+ * frame (x, z from its corner; y its ground's height there in the place's frame), its colours picked from the biome's
+ * lists by k. → [x, z, w, d, yaw°, wallH, roofH, y, wall, roof] (numbers, r1) or null where there is no ground.
+ */
+export function farHouseBox(P, cx, cz, w, d, rotation, storeys, R, k = 0) {
+  const FH = R.farHouses;
+  const g = placeHeight(P, cx, cz);
+  if (!(g > 0)) return null;
+  const C = FH.colours[P.biome] ?? FH.colours.default;
+  const wallH = Math.max(1, storeys) * FH.storeyH;
+  const roofH = (Math.min(w, d) / 2) * Math.tan((FH.pitch * Math.PI) / 180);
+  const [x, z] = placeXZ(P, cx, cz);
+  const ki = Math.abs(Math.round(k));
+  return [r1(x), r1(z), r1(w), r1(d), r1(((rotation % 360) + 360) % 360), r1(wallH), r1(roofH), r1(g - P.datum + P.base), ki % C.walls.length, (ki * 7 + 3) % C.roofs.length];
+}
+
+/**
+ * The houses of the settlements outside the focus areas at the far LOD (WP-ISLANDS3; geoIslands.json farHouses): each
+ * OSM footprint whose middle is in a far place (the region's light query has none: the script asks for the buildings
+ * round each settlement outside the focus areas, farQuery) a box of its size and levels; each settled place in a far
+ * place with fewer than towns.fillMin footprints round it filled (fill[its kind] houses of size, on a spiral round its
+ * middle, on dry land); at most maxPerPlace a place (the footprints first). Cheap: they are drawn as the place's far
+ * rung (one instanced mesh of walls, one of roofs), never as objects. → { byPlace: Map(key → boxes), counts }.
+ */
+export function makeFarHouses(feat, places, R) {
+  const FH = R.farHouses;
+  const byPlace = new Map();
+  const counts = { fromOsm: 0, filled: 0, filledPlaces: 0, capped: 0 };
+  if (!FH) return { byPlace, counts };
+  let k = 0;
+  const add = (P, box) => {
+    if (!box) return false;
+    const L = byPlace.get(P.key) ?? byPlace.set(P.key, []).get(P.key);
+    if (L.length >= FH.maxPerPlace) return counts.capped++, false;
+    L.push(box);
+    return true;
+  };
+  const near = [];
+  for (const b of feat.buildings) {
+    const area = polygonArea(b.poly).area;
+    if (area < R.towns.minArea) continue;
+    const ob = orientedBox(b.poly);
+    near.push([ob.cx, ob.cz]);
+    const P = placeAt(places, ob.cx, ob.cz);
+    if (!P || P.kind === 'focus') continue;
+    const turn = ob.width >= ob.depth ? 0 : 90;
+    const levels = b.levels ?? (b.height ? b.height / FH.storeyH : FH.levels);
+    const storeys = Math.max(1, Math.min(FH.maxStoreys, Math.round(levels)));
+    if (add(P, farHouseBox(P, ob.cx, ob.cz, Math.max(ob.width, ob.depth), Math.min(ob.width, ob.depth), ob.angle + turn, storeys, R, k++))) counts.fromOsm++;
+  }
+  for (const pl of feat.places) {
+    const P = placeAt(places, pl.at[0], pl.at[1]);
+    if (!P || P.kind === 'focus') continue;
+    const rad = R.towns.radius[pl.kind] ?? 200;
+    if (near.filter(([x, z]) => Math.hypot(x - pl.at[0], z - pl.at[1]) < rad).length >= R.towns.fillMin) continue;
+    const rand = rng(Number.parseInt(slug(pl.id).replace(/D/g, '').slice(0, 9) || '7', 10) + 518);
+    const most = FH.fill[pl.kind] ?? 0;
+    let n = 0;
+    for (let i = 0; n < most && i < most * 4; i++) {
+      const a = i * 2.39996, dd = FH.spacing * Math.sqrt(i + 0.5);
+      if (dd > rad) break;
+      const x = pl.at[0] + Math.cos(a) * dd, z = pl.at[1] + Math.sin(a) * dd;
+      const Q = placeAt(places, x, z);
+      if (!Q || Q.kind === 'focus' || !(placeHeight(Q, x, z) > R.sea.minLand)) continue;
+      const w = FH.size[0] * (1 - FH.jitter + rand() * 2 * FH.jitter), d = FH.size[1] * (1 - FH.jitter + rand() * 2 * FH.jitter);
+      if (add(Q, farHouseBox(Q, x, z, w, d, rand() * 180, 1 + (rand() < FH.twoStoreys ? 1 : 0), R, k++))) n++;
+    }
+    if (n) (counts.filled += n), counts.filledPlaces++;
+  }
+  return { byPlace, counts };
 }
 
 /** A route of the terrain (normalizeRoute's fields) from a road class's rules. */

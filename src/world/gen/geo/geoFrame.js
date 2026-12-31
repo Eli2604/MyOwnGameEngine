@@ -153,9 +153,12 @@ export function ridged(x, z, scale, octaves = 3, seed = 7) {
 }
 
 /* ---------------- polygons and lines ---------------- */
-/** Every node of G inside poly (even–odd, [[x, z], …]) → cb(index). → how many. */
-export function fillPolygon(G, poly, cb) {
+/** Every node of G inside poly (even–odd, [[x, z], …]) and outside its holes (rings) → cb(index). → how many. */
+export function fillPolygon(G, poly, cb, holes = null) {
   if (!poly || poly.length < 3) return 0;
+  // (with holes, WP-ISLANDS3: an OSM multipolygon's inner rings (an island in a lake, a lake in a wood) left out: the
+  // crossings of every ring together, even–odd)
+  const rings = holes?.length ? [poly, ...holes.filter((h) => h?.length >= 3)] : [poly];
   let zmin = Infinity, zmax = -Infinity;
   for (const p of poly) (zmin = Math.min(zmin, p[1])), (zmax = Math.max(zmax, p[1]));
   const k0 = Math.max(0, Math.ceil((zmin - G.z0) / G.cell)), k1 = Math.min(G.nz - 1, Math.floor((zmax - G.z0) / G.cell));
@@ -164,10 +167,11 @@ export function fillPolygon(G, poly, cb) {
   for (let k = k0; k <= k1; k++) {
     const z = G.z0 + k * G.cell;
     xs.length = 0;
-    for (let a = 0, b = poly.length - 1; a < poly.length; b = a++) {
-      const [ax, az] = poly[a], [bx, bz] = poly[b];
-      if (az > z !== bz > z) xs.push(ax + ((z - az) / (bz - az)) * (bx - ax));
-    }
+    for (const ring of rings)
+      for (let a = 0, b = ring.length - 1; a < ring.length; b = a++) {
+        const [ax, az] = ring[a], [bx, bz] = ring[b];
+        if (az > z !== bz > z) xs.push(ax + ((z - az) / (bz - az)) * (bx - ax));
+      }
     xs.sort((p, q) => p - q);
     for (let j = 0; j + 1 < xs.length; j += 2) {
       const i0 = Math.max(0, Math.ceil((xs[j] - G.x0) / G.cell)), i1 = Math.min(G.nx - 1, Math.floor((xs[j + 1] - G.x0) / G.cell));
@@ -185,6 +189,8 @@ export function inPolygon(poly, x, z) {
   }
   return inside;
 }
+/** Is a point inside a polygon and outside each of its holes (an OSM multipolygon's inner rings; WP-ISLANDS3)? */
+export const inPolygonHoles = (poly, holes, x, z) => inPolygon(poly, x, z) && !(holes ?? []).some((h) => inPolygon(h, x, z));
 /** A polygon's area (m², unsigned) and centroid. */
 export function polygonArea(poly) {
   let a = 0, cx = 0, cz = 0;

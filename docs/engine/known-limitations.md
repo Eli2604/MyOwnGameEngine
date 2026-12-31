@@ -1655,7 +1655,7 @@ The field: [A corn field](world/terrain-and-vegetation.md#a-corn-field). Numbers
 
 ## An island group from its place (FEAT-474)
 
-[islands-from-place.md](world/islands-from-place.md), scripts/islandsFromPlace.mjs (WP-GEOISLANDS, stage 1; WP-ISLANDS2, the far land and the sea bed):
+[islands-from-place.md](world/islands-from-place.md), scripts/islandsFromPlace.mjs (WP-GEOISLANDS, stage 1; WP-ISLANDS2, the far land and the sea bed; WP-ISLANDS3, the far houses, the holes and the house files):
 
 - **In a place's voxels the sea bed is held to 9.5 m** under the sea (`sea.maxDepth`), and cliffs are cut down to that
   depth. The voxels are dense: a metre more of base is about 27 MB in a focus tile (600 × 600 m at 1 m) and ten metres
@@ -1681,17 +1681,33 @@ The field: [A corn field](world/terrain-and-vegetation.md#a-corn-field). Numbers
   area (Stanley's hills, Viti Levu's slopes) gives tall worlds. Their load time has not been measured.
 - **Big scene files**: each focus tile's layer stores a height for every 2 m cell (about 0.4 MB of text per tile). The
   mock's 27 tiles come to about 11 MB, and a real run with 6 focus areas comes to about 40 to 60 MB.
-- **Polygons with holes**: a multipolygon's inner rings (a clearing in a wood, a courtyard) are not cut out. Smaller
-  cover drawn later paints over larger cover, so a clearing that OSM maps separately still shows.
-- **Houses are the library's**: the house nearest the footprint's size within ×0.6 to ×1.6. Others are library
-  objects scaled uniformly (at most ×4), so a long terrace is a scaled village house. No new house files are generated
-  per footprint. Roofs and walls are not matched to the place's style or OSM's `building:levels`.
+- **Polygons with holes** (WP-ISLANDS3): a multipolygon's inner rings are cut out of the land, the water and the cover,
+  each given to the outer ring its first point lies in. An inner ring that crosses its outer ring, or a multipolygon
+  whose ways do not close into rings, loses that ring. A lake's island is a hole of the lake only when OSM maps it as
+  one; an island mapped on its own (`place=islet` over a lake) is painted over by the lake. The far rung's heightfield
+  does not show a lake (its 250 m vertices), nor its islands. The terrain's water area is the lake's outer ring (its
+  shape has no holes): its islands stay dry because the layer paints them land over it and raises their ground to at
+  least `water.isleMin` over the lake's level, so an island lower than that in the heights is raised.
+- **House files per footprint only for houses of the generator's sizes** (WP-ISLANDS3): a footprint of a house's kind
+  fitting 4 to 14 × 3 to 12 m gets its own file (its levels, roof pitch and materials, walls); the generator makes
+  rectangular gabled houses, so an L-shaped or round footprint is its oriented box, a hipped or flat roof is a gable
+  of that roof's pitch (a flat roof 10°), and `roof:colour` and `building:colour` are not read. At most
+  `houseFiles.max` (40) files a run (the most used; about a second each to make); the rest, and churches, sheds, offices
+  and buildings bigger than the generator's, are the library's nearest house or building scaled (at most ×4), as
+  before. A real run writes its house files into the project's library and its index (as the editor's House panel
+  does): each file holds the generator's parameters only (sizes rounded to the metre, storeys, roof, walls), nothing of
+  the place; they show in `git status` until removed or kept.
+- **The far houses are boxes with a gabled roof** (WP-ISLANDS3), in the biome's colours (not OSM's `building:colour`),
+  their walls at their levels × 2.8 m; a settlement without footprints is filled on a spiral round its middle, not
+  along its streets, and only on dry land (no slope test). They are drawn by the far rung only: inside a built far
+  place they are still the far rung's boxes (not walkable, no collision; you cannot enter them). Their footprints are
+  asked for round at most 24 settlements outside the focus areas (`farHouses.queryPlaces`), within the settlement's
+  radius (`towns.radius`); a town bigger than that keeps its outskirts' footprints only where the focus queries had them.
+  The far rung is made when the scene is written: houses added in the editor do not appear in it.
 - **Mangroves, cane and diddle-dee are approximations**: figs on mud, bamboo shrubs on soil, and low shrubs with red
   flowers, because the engine has no mangrove, sugar cane or dwarf-shrub kinds of its own.
 - **Ferries keep to a timetable from the rules** (every 120 min, 07:30 to 18:30) because OSM has no timetables. They
   are the service's ferries, which run across places, not the voyages' launches.
-- **Settlements outside the focus areas** keep only their land cover (OSM's residential land, painted as `town`) and
-  their roads. Their houses are not placed (later: houses at the far LOD).
 - **The local frame is a flat plane** (equirectangular round the region's middle). Over the Falklands' 1.45° of latitude, east-west lengths
   are off by up to about 2 % at the north and south edges. Every OSM feature and height goes through the same frame, so they
   stay aligned with each other.

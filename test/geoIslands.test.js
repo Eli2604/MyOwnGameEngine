@@ -124,11 +124,15 @@ test('the --mock run end to end: every step passes, the scene is an ordinary reg
         if (o.type === 'house' || o.type === 'villageHouse') houses++;
         if (o.type === 'imported' && o.params.id.startsWith('ships/boats/')) boats++;
         const id = o.params.file ?? o.params.id;
-        assert.ok(fs.existsSync(path.join(S.ROOT, 'public/library/objects', ...id.split('/'), 'entry.json')), `${id} in the library`);
+        // (a footprint's own house file, WP-ISLANDS3: a --mock run writes it to its own folder, never the project's)
+        const own = r.record.houseFiles.ids.includes(id);
+        assert.ok(fs.existsSync(path.join(own ? r.record.houseFiles.root : S.ROOT, 'public/library/objects', ...id.split('/'), 'entry.json')), `${id} in the library`);
         assert.ok(o.x >= 0 && o.z >= 0 && o.x <= T.params.width && o.z <= T.params.depth, 'objects inside their place');
       }
     }
     assert.ok(houses >= 20, `${houses} houses`);
+    assert.ok(r.record.houseFiles.ids.length >= 1 && r.record.houseFiles.root.startsWith(dir), 'the mock\'s house files in its own folder');
+    assert.ok(Z.some((z) => z.proxy.houses?.b?.length), 'a focus tile\'s town in its far rung');
     assert.ok(boats >= 1, `${boats} boats`);
     assert.ok(sea >= 1 && routes >= 5);
     assert.equal(sc.transport.lines.length, 1, 'the mock\'s ferry run by a line');

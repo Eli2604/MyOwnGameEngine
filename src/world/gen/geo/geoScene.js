@@ -7,6 +7,7 @@
  * edits. Pure.
  *
  *   farField(P, R)                     its far rung's heightfield (the zone's proxy.field; WP-ISLANDS2)
+ *   farHouses(P, R)                    its houses at the far LOD (the zone's proxy.houses; WP-ISLANDS3)
  *   zoneOf(P, key, name, R)            one place as a zone (origins from the region's corner, so none is negative)
  *   makeScene(run, R)                  → { scene (the .scene.json's), project (project.json's) }
  */
@@ -49,12 +50,24 @@ export function farField(P, R) {
   return { nx, nz, y: encodeRle(y), c: encodeRle(c), palette, sea: P.hasSea ? r2(P.base - P.datum) : null };
 }
 
+/**
+ * A place's houses at the far LOD (WP-ISLANDS3; render/farView.js farRung reads the zone's proxy.houses): P.farHouses
+ * (geoBuilt farHouseBox's boxes: a far place's settlements, a focus tile's placed houses) with the biome's colours they
+ * index (geoIslands.json farHouses.colours). → { walls, roofs, b } or null.
+ */
+export function farHouses(P, R) {
+  if (!P.farHouses?.length || !R.farHouses) return null;
+  const C = R.farHouses.colours[P.biome] ?? R.farHouses.colours.default;
+  return { walls: C.walls, roofs: C.roofs, b: P.farHouses };
+}
+
 /** One place as a zone. P: geoLand's land (with P.objects, P.D.routes filled); corner: the region's [x0, z0]. */
 export function zoneOf(P, key, name, corner, R) {
   const B = R.biomes[P.biome];
   const w = r2(P.rect[2] - P.rect[0]), d = r2(P.rect[3] - P.rect[1]);
   const h = P.kind === 'focus' ? R.focus.h : R.far.h;
   const relief = Math.max(0, P.stats.maxH - P.datum);
+  const houses = farHouses(P, R);
   const sizeY = Math.max(12, Math.ceil(P.base + relief + 12));
   const terrain = {
     type: 'terrain',
@@ -79,7 +92,7 @@ export function zoneOf(P, key, name, corner, R) {
     origin: [r2(P.rect[0] - corner[0]), r2(P.datum - P.base), r2(P.rect[1] - corner[1])],
     world: { size: [w, sizeY, d], h, ground: 'soil' },
     view: { camera: [r2(w / 2), r2(P.base + relief + Math.max(60, w * 0.25)), r2(d * 1.15)], walk: P.kind === 'focus' },
-    proxy: { color: placeColour(P, B), height: P.base, ...(P.hasSea ? { sea: r2(P.base - P.datum) } : {}), ...(R.farField ? { field: farField(P, R) } : {}) },
+    proxy: { color: placeColour(P, B), height: P.base, ...(P.hasSea ? { sea: r2(P.base - P.datum) } : {}), ...(R.farField ? { field: farField(P, R) } : {}), ...(houses ? { houses } : {}) },
     geo: { kind: P.kind, rect: P.rect, datum: P.datum, cell: P.cell, landShare: P.stats.landShare, ...(P.focusName ? { focus: P.focusName } : {}) },
     objects: [terrain, ...(P.objects ?? [])],
   };

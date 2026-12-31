@@ -25,6 +25,11 @@
  *        [--out <folder>]       where the run goes (default bench/islands-from-place/<date-time>/, gitignored)
  *        [--url http://localhost:5173 (a dev server already running; else one is started)]  [--browser <exe>]
  *
+ * WP-ISLANDS3: the settlements outside the focus areas get their houses at the far LOD (their footprints asked for, else
+ * filled by the rules; drawn as the far places' far rung), OSM's multipolygons keep their holes (an island in a lake, a
+ * lake in a wood), and each footprint of a house's size in the focus tiles gets its own house file (its levels, its
+ * roof, its walls: the house generator's), written to the project's library (a --mock run: its own folder, house-files/).
+ *
  * Out: step01-place.png … step08-scene.png (the maps), step08-view-<name>.png (the scene in the editor, with a
  * browser), frames/flight-0001.png …, movie/frame-00001.png … (each step held, then the flight), islands.scene.json and
  * project.json (the scene: open it in the editor with ?scene=/<its path>&as=edit), attribution.txt, log.json (every
@@ -263,6 +268,50 @@ export function readLibrary(R, root = ROOT) {
   return lib;
 }
 const libraryHas = (id, root = ROOT) => fs.existsSync(path.join(root, 'public', 'library', 'objects', ...id.split('/'), 'entry.json'));
+
+/**
+ * The house files the plan kept (geoBuilt houseFilePlan; WP-ISLANDS3) written to a library (root: the project's, or a
+ * --mock run's own folder) by the house generator (world/gen/building/houseGenerator.js makeHouseFile, the editor's
+ * House panel's) and scripts/devObjects.mjs writeObject (its folder, the index); one already there kept. Each holds
+ * the generator's parameters only (sizes rounded, levels, roof, walls): nothing of the place. → { written, there, failed }.
+ */
+export async function writeHouseFiles(plan, root, log = () => {}) {
+  const out = { written: 0, there: 0, failed: [] };
+  if (!plan?.keep?.size) return out;
+  const { makeHouseFile } = await import('../src/world/gen/building/houseGenerator.js');
+  const { writeObject } = await import('./devObjects.mjs');
+  for (const id of plan.keep) {
+    if (libraryHas(id, root)) {
+      out.there++;
+      continue;
+    }
+    try {
+      const F = await makeHouseFile(plan.files.get(id).params, id);
+      await writeObject(root, { entry: { ...F.entry, id, tags: [...new Set([...(F.entry.tags ?? []), 'islands-from-place'])] }, files: F.files });
+      out.written++;
+    } catch (e) {
+      out.failed.push(`${id}: ${e.message}`);
+      log(`       (the house file ${id}: ${e.message})`);
+    }
+  }
+  return out;
+}
+
+/**
+ * The settlements outside the focus areas whose buildings are asked for (WP-ISLANDS3; geoIslands.json farHouses
+ * queryPlaces): settled places not in a focus area, the biggest first; each its box of towns.radius round it (m).
+ */
+export function farSettlements(feat, focus, R) {
+  const inside = (p) => focus.some((f) => p.at[0] >= f.rect[0] && p.at[0] < f.rect[2] && p.at[1] >= f.rect[1] && p.at[1] < f.rect[3]);
+  return feat.places
+    .filter((p) => !inside(p))
+    .sort((a, b) => (R.focus.rank[b.kind] ?? 1) - (R.focus.rank[a.kind] ?? 1) || String(a.id).localeCompare(String(b.id)))
+    .slice(0, R.farHouses?.queryPlaces ?? 0)
+    .map((p) => {
+      const r = R.towns.radius[p.kind] ?? 200;
+      return { ...p, rect: [p.at[0] - r, p.at[1] - r, p.at[0] + r, p.at[1] + r] };
+    });
+}
 
 /* ------------------------------------------------------------------ the steps' records */
 export const check = (name, ok, value, want) => ({ name, ok: !!ok, value, want });
@@ -646,20 +695,28 @@ export async function runPipeline(o = {}, deps = {}) {
       run.sources.osm = `OpenStreetMap over the Overpass API (${R.sources.overpass.url}), © OpenStreetMap contributors, ODbL`;
     }
     run.focus = GL.pickFocus(feat, far, R);
-    if (!o.mock)
+    if (!o.mock) {
       for (const f of run.focus) {
         const [la1, lo0] = run.frame.toLatLon(f.rect[0], f.rect[1]), [la0, lo1] = run.frame.toLatLon(f.rect[2], f.rect[3]);
         const J = JSON.parse((await net.get(R.sources.overpass.url, { body: `data=${encodeURIComponent(GO.focusQuery([la0, lo0, la1, lo1].map((v) => Math.round(v * 1e6) / 1e6), R))}`, pauseMs: R.sources.overpass.pauseMs, ext: 'json' })).toString('utf8'));
         feat = GO.osmFeatures(J.elements, run.frame, R, feat);
         queries++;
       }
+      // (the settlements outside the focus areas: their buildings, for their houses at the far LOD; WP-ISLANDS3)
+      for (const s of farSettlements(feat, run.focus, R)) {
+        const [la1, lo0] = run.frame.toLatLon(s.rect[0], s.rect[1]), [la0, lo1] = run.frame.toLatLon(s.rect[2], s.rect[3]);
+        const J = JSON.parse((await net.get(R.sources.overpass.url, { body: `data=${encodeURIComponent(GO.farQuery([la0, lo0, la1, lo1].map((v) => Math.round(v * 1e6) / 1e6), R))}`, pauseMs: R.sources.overpass.pauseMs, ext: 'json' })).toString('utf8'));
+        feat = GO.osmFeatures(J.elements, run.frame, R, feat);
+        queries++;
+      }
+    }
   } catch (e) {
     done(stepOf('osm', 'OpenStreetMap', { error: e.message }, [check('OSM read', false, e.message, 'the Overpass API\'s answers')]), Date.now() - t);
     return fail('OpenStreetMap', e.message);
   }
   run.feat = feat;
   const counts = GO.featureCounts(feat);
-  done(stepOf('osm', 'OpenStreetMap: coast, cover, buildings, roads, harbours, ferries', { ...counts, queries, focus: run.focus.map((f) => f.name).join(', ') || 'none' },
+  done(stepOf('osm', 'OpenStreetMap: coast, cover, buildings, roads, harbours, ferries', { ...counts, holes: GO.holeCount(feat), queries, focus: run.focus.map((f) => f.name).join(', ') || 'none' },
     [check('a settled place or harbour', feat.places.length + feat.harbours.length > 0, feat.places.length + feat.harbours.length, '>= 1'), check('focus areas picked', run.focus.length > 0, run.focus.length, `1 to ${R.focus.max}`)]), Date.now() - t, () => maps.osm());
   if (!run.focus.length) return fail('OpenStreetMap', 'no town, village or harbour on the land to focus on');
 
@@ -729,7 +786,16 @@ export async function runPipeline(o = {}, deps = {}) {
 
   // 5. the towns: houses from the footprints (filled where a place has none), the streets
   t = Date.now();
-  const lib = deps.library ?? readLibrary(R);
+  const lib0 = deps.library ?? readLibrary(R);
+  // (each footprint of a house's size its own house file: its levels, roof and walls, WP-ISLANDS3; the most used kept,
+  // written to the project's library (a --mock run: its own folder), the rest the library's nearest house)
+  const housePlan = GB.houseFilePlan(feat, places, R);
+  const houseRoot = deps.houseRoot ?? (o.mock ? path.join(dir, 'house-files') : ROOT);
+  const houseOut = await writeHouseFiles(housePlan, houseRoot, log);
+  const madeFiles = new Set([...housePlan.keep].filter((id) => libraryHas(id, houseRoot)));
+  const lib = { ...lib0, files: madeFiles };
+  run.houseFiles = { root: houseRoot, kept: housePlan.keep.size, wanted: housePlan.wanted, dropped: housePlan.dropped, ...houseOut, ids: [...madeFiles] };
+  record.houseFiles = run.houseFiles;
   run.towns = GB.makeTowns(feat, places, lib, R);
   for (const { place, o: ob } of run.towns.objects) place.objects.push(ob);
   run.streets = GB.makeStreets(feat, places, far, R);
@@ -741,16 +807,30 @@ export async function runPipeline(o = {}, deps = {}) {
   const back = (P, pts) => pts.map(([x, z]) => [x + (P.rect[0] + P.rect[2]) / 2, z + (P.rect[1] + P.rect[3]) / 2]);
   run.streetLines = run.streets.routes.map(({ place, r }) => ({ line: back(place, r.points), kind: r.kind, width: r.width }));
   const footOf = (ob) => (ob.type === 'imported' ? lib.big[ob.params.id] ?? [...lib.house, ...lib.villageHouse].find((c) => c.id === ob.params.id) : [...lib.house, ...lib.villageHouse].find((c) => c.id === ob.params.file)) ?? { w: 6, d: 5 };
+  const ownFile = (ob) => (ob.type === 'house' && madeFiles.has(ob.params.file) ? housePlan.files.get(ob.params.file)?.params : null);
   run.houseMarks = run.towns.objects.map(({ place, o: ob }) => {
-    const f = footOf(ob), k = ob.params.scale ?? 1;
-    return { cx: ob.x + place.rect[0], cz: ob.z + place.rect[1], w: f.w * k, d: f.d * k, rotation: ob.rotation, filled: !ob.name };
+    const own = ownFile(ob);
+    const f = own ? { w: own.width, d: own.depth } : footOf(ob), k = ob.params.scale ?? 1;
+    return { cx: ob.x + place.rect[0], cz: ob.z + place.rect[1], w: f.w * k, d: f.d * k, rotation: ob.rotation, filled: !ob.name, storeys: own?.storeys ?? 1, place };
   });
+  // (the houses at the far LOD, WP-ISLANDS3: the far places' settlements; and each focus tile's placed houses, so its
+  // far rung shows its town from afar)
+  run.farHouses = GB.makeFarHouses(feat, places, R);
+  for (const P of places) P.farHouses = run.farHouses.byPlace.get(P.key) ?? [];
+  run.houseMarks.forEach((h, k) => {
+    const b = GB.farHouseBox(h.place, h.cx, h.cz, h.w, h.d, h.rotation, h.storeys, R, k);
+    if (b && h.place.farHouses.length < R.farHouses.maxPerPlace) h.place.farHouses.push(b);
+  });
+  const farN = places.reduce((s, P) => s + (P.kind === 'far' ? P.farHouses.length : 0), 0);
+  const farSettled = feat.places.filter((p) => GB.placeAt(places, p.at[0], p.at[1])?.kind === 'far').length;
+  const farOnLand = places.every((P) => P.farHouses.every((b) => b[0] >= 0 && b[1] >= 0 && b[0] <= P.rect[2] - P.rect[0] && b[1] <= P.rect[3] - P.rect[1]));
   const tc = run.towns.counts;
   const ids = new Set(run.towns.objects.map(({ o: ob }) => ob.params.file ?? ob.params.id));
-  const missing = [...ids].filter((id) => !libraryHas(id));
+  const missing = [...ids].filter((id) => !libraryHas(id) && !(madeFiles.has(id) && libraryHas(id, houseRoot)));
   const focusPlaces = feat.places.filter((p) => GB.placeAt(places, p.at[0], p.at[1])?.kind === 'focus').length;
-  done(stepOf('towns', 'The towns: houses from the footprints, the streets', { fromOsm: tc.fromOsm, filled: tc.filled, filledPlaces: tc.filledPlaces, scaled: tc.imported, skipped: tc.skipped, kinds: ids.size, streets: run.streets.counts.pieces, parks: run.parks.counts.parks, libraryMissing: lib.missing.length },
-    [check('houses placed', tc.fromOsm + tc.filled > 0 || (!feat.buildings.length && !focusPlaces), tc.fromOsm + tc.filled, '>= 1 where there are buildings or places'), check('every house a library file', !missing.length, missing, 'none missing'), check('streets laid', run.streets.counts.pieces > 0 || !feat.roads.length, run.streets.counts.pieces, '>= 1 where OSM has roads')]), Date.now() - t, () => maps.towns());
+  const fc = run.farHouses.counts, hf = run.houseFiles;
+  done(stepOf('towns', 'The towns: houses from the footprints (their own house files), the streets; the far houses', { fromOsm: tc.fromOsm, ownFiles: tc.generated, houseFiles: `${hf.written} written, ${hf.there} there (${hf.kept} kept of ${hf.kept + hf.dropped})`, filled: tc.filled, farHouses: farN, streets: run.streets.counts.pieces, scaled: tc.imported, skipped: tc.skipped, kinds: ids.size, filledPlaces: tc.filledPlaces, parks: run.parks.counts.parks, farFromOsm: fc.fromOsm, farFilled: fc.filled, libraryMissing: lib.missing.length },
+    [check('houses placed', tc.fromOsm + tc.filled > 0 || (!feat.buildings.length && !focusPlaces), tc.fromOsm + tc.filled, '>= 1 where there are buildings or places'), check('every house a library file', !missing.length, missing, 'none missing'), check('the house files written', !hf.failed.length && hf.written + hf.there === hf.kept, hf.failed.slice(0, 3), 'every kept one in the library'), check('far houses where settlements lie outside the focus areas', !farSettled || farN > 0, farN, '>= 1 where a settled place is in a far place'), check('the far houses inside their places', farOnLand, farOnLand, 'all'), check('streets laid', run.streets.counts.pieces > 0 || !feat.roads.length, run.streets.counts.pieces, '>= 1 where OSM has roads')]), Date.now() - t, () => maps.towns());
 
   // 6. the ports: piers and quays, breakwaters, boats moored
   t = Date.now();
