@@ -5,7 +5,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as THREE from 'three';
 import { oldModule } from '../scripts/creatureFigures/lib.mjs';
 import { CAMP_DESK, CAMP_DESK_LOOKS, checkCampDesk, REV as DESK_REV } from '../tools/authoring/makeCampDesk.mjs';
@@ -97,7 +100,10 @@ test('the camp page\'s objects: the stored files the boxes, point for point, the
   // in the library's index, its folder listed
   const I = JSON.parse(now('public/library/objects/index.json'));
   for (const id of Object.keys(CAMP_DESK)) assert.ok(I.items.some((x) => x.id === id), `${id} in the index`);
-  assert.ok(!/\r\n/.test(readFileSync(new URL('public/library/objects/index.json', ROOT), 'utf8')), 'the index LF');
+  // the index LF as git stores it (WP-SUITEFIX3: a checkout with core.autocrlf writes it CRLF on disk; only an untracked index read as written)
+  const eol = execFileSync('git', ['ls-files', '--eol', 'public/library/objects/index.json'], { cwd: ROOT, encoding: 'utf8' });
+  if (eol.trim()) assert.match(eol, /^i\/lf\b/, 'the index LF in git');
+  else assert.ok(!/\r\n/.test(readFileSync(new URL('public/library/objects/index.json', ROOT), 'utf8')), 'the index LF');
   assert.ok('buildings/parts/camp' in JSON.parse(now('public/library/layout.json')).folders, 'the folder in the library\'s layout');
 });
 
@@ -232,4 +238,30 @@ test('the clouds page\'s light: the shared rule\'s, as its old copy lit it (outs
   has(OLD, `const nightHemi = ${STAGE.light.night.hemi} + ${STAGE.light.night.moonHemi} * S.moon.illumination * smooth(${STAGE.light.night.moonUp.join(', ')}, S.moon.elevation);`, 'the night\'s sky light');
   has(OLD, `renderer.toneMappingExposure = 1 + ${STAGE.light.night.exposure} * (1 - dayF);`, 'the night\'s exposure');
   assert.ok(!/const sunK = sunUp/.test(NEW) && !/0xa9bde8/.test(NEW) && /skyLight\(S, \{ light, nightHemi/.test(NEW));
+});
+test('oldModule: an old file cached pointing at another checkout is written again, its helpers this one\'s (WP-SUITEFIX3)', async () => {
+  // (a cache whose view.js lit another checkout\'s render/clouds.js left this one\'s CLOUD_SKY_UNIFORMS untouched: the sky light test\'s [1, 1, 1])
+  const rev = execFileSync('git', ['rev-parse', REV], { cwd: ROOT, encoding: 'utf8' }).trim();
+  const p = 'src/audio/introSound.js';
+  const out = fileURLToPath(new URL(`scripts/creatureFigures/old/${rev}/${p}`, ROOT));
+  const other = mkdtempSync(join(tmpdir(), 'oldModule-'));
+  try {
+    const here = pathToFileURL(fileURLToPath(ROOT)).href;
+    const there = pathToFileURL(other + '/').href;
+    const cached = old(p).replace(/(from\s*)(['"])\.\/([^'"]+)\2/g, (all, pre, q, s) => {
+      mkdirSync(join(other, 'src/audio'), { recursive: true });
+      writeFileSync(join(other, 'src/audio', s), '');
+      return `${pre}${q}${there}src/audio/${s}${q}`;
+    });
+    assert.ok(cached.includes(there));
+    mkdirSync(fileURLToPath(new URL('.', pathToFileURL(out))), { recursive: true });
+    writeFileSync(out, cached);
+    const M = await oldModule(rev, p);
+    assert.equal(typeof M.introEventSound, 'function');
+    const again = readFileSync(out, 'utf8');
+    assert.ok(!again.includes(there) && again.includes(here), 'the cache written again with this checkout\'s helpers');
+  } finally {
+    rmSync(other, { recursive: true, force: true });
+    rmSync(fileURLToPath(new URL(`scripts/creatureFigures/old/${rev}/`, ROOT)), { recursive: true, force: true });
+  }
 });
