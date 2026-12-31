@@ -9,6 +9,11 @@ import { CITY_PROP_FILES } from '../src/render/cityProps.js';
 import { sceneEntryIds, sceneEntriesReady, loadSceneEntries, entriesOf } from '../src/objects/sceneEntries.js';
 import { fetchEntries, projectSource } from '../src/objects/projectLibrary.js';
 import { ModelStore, memoryBackend } from '../src/objects/modelStore.js';
+import * as THREE from 'three';
+import { createSimulation } from '../src/sim/createSimulation.js';
+import { F_HIDDEN } from '../src/sim/world.js';
+import { VoxelRenderer } from '../src/render/voxels.js';
+import { WorldSurface } from '../src/render/worldSurface.js';
 
 /**
  * WP-PARKS2 (FEAT-479): the parks' library objects draw as themselves, not as the missing-model sign (a magenta and
@@ -222,4 +227,79 @@ test('a scene\'s library objects read ahead draw their meshes: their files found
   }
   // one neither kept nor known: no files (the missing sign's case, unchanged)
   assert.deepEqual(await new ModelStore(memoryBackend()).files('nowhere/not-an-object'), []);
+});
+
+/** A lawn (h 1 m, as the city's) with one library object stood on it; its surface meshed (all of it fine). */
+function lawnWith(id) {
+  const objects = id ? [{ type: 'imported', params: { id }, x: 14, z: 14, y: 0 }] : [];
+  const w = createSimulation({ world: { size: [28, 8, 28], h: 1, ground: 'grass' }, objects, noFire: true }).world;
+  const S = new WorldSurface(new THREE.Scene());
+  S.setWorld(w);
+  S.setVisible(true);
+  for (let k = 0; k < 50 && !S.ready; k++) S.update(0);
+  for (let k = 0; k < 50 && S.chunks.some((c) => c.dirty); k++) S.update(k);
+  const meshes = S.batches.filter((b) => b.mesh).map((b) => (b.mesh.updateMatrixWorld(true), (b.mesh.material.side = THREE.DoubleSide), b.mesh));
+  return { w, meshes };
+}
+/** The surface straight down at (x, z): { y, col } (its height, the colour of its vertex there) or null. */
+function surfaceAt(meshes, x, z) {
+  const hit = new THREE.Raycaster(new THREE.Vector3(x, 50, z), new THREE.Vector3(0, -1, 0)).intersectObjects(meshes, false)[0];
+  if (!hit) return null;
+  const c = hit.object.geometry.attributes.color.array, k = hit.face.a * 3;
+  return { y: hit.point.y, col: [c[k], c[k + 1], c[k + 2]] };
+}
+
+test('no hole in the lawn under a park\'s plants: the ground under their hidden voxels drawn, in its own colour (WP-PARKS4)', () => {
+  // (a placed library object is its hidden voxels with its mesh drawn over them, render/statue.js. The cubes took a hidden
+  // voxel for solid: the turf under it and the soil under that were left out, and the lawn showed the sky through holes the
+  // shape of the shrubs' and flower beds' bottom voxels; the smooth surface coloured the turf there by the plant's leaves)
+  const bare = lawnWith(null);
+  for (const id of parkObjectIds().keys()) {
+    registerEntries([normalizeEntry(readEntry(id))], { quiet: true });
+    const { w, meshes } = lawnWith(id);
+    const under = [];
+    for (let z = 1; z < w.nz - 1; z++)
+      for (let x = 1; x < w.nx - 1; x++)
+        for (let y = 1; y < w.ny; y++) {
+          const i = w.idx(x, y, z);
+          if (!w.mat[i]) continue;
+          if (w.flags[i] & F_HIDDEN && w.mat[i - w.nx] && !(w.flags[i - w.nx] & F_HIDDEN)) under.push([x, y - 1, z, i - w.nx]);
+          break;
+        }
+    assert.ok(under.length, `${id}: stands on the lawn, its hidden voxels on the turf`);
+    const V = new VoxelRenderer(new THREE.Scene());
+    V.setWorld(w);
+    V.update(0);
+    const drawn = new Set(V.visible.subarray(0, V.count));
+    for (const [x, y, z, i] of under) {
+      assert.ok(drawn.has(i), `${id}: the turf at ${x}, ${z} drawn by the cubes, not a hole`);
+      const a = surfaceAt(meshes, x + 0.5, z + 0.5), b = surfaceAt(bare.meshes, x + 0.5, z + 0.5);
+      assert.ok(a && Math.abs(a.y - (y + 1) * w.h) < 0.1, `${id}: the smooth surface over the turf at ${x}, ${z} (${a?.y})`);
+      for (let c = 0; c < 3; c++) assert.ok(Math.abs(a.col[c] - b.col[c]) < 1e-3, `${id}: the turf at ${x}, ${z} in its own colour (${a.col} against ${b.col})`);
+    }
+    unregisterEntry(id);
+  }
+});
+
+test('land round the box: its ground carried on past the sides, no gap under the land\'s ring (WP-PARKS4)', () => {
+  // (a ground one voxel thick (the page's small ground while a scene file opens): read as empty past the sides, its surface
+  // was rounded down to the box's bottom a voxel in from the edge, under the land round it at its top: sky-blue gaps)
+  const w = createSimulation({ world: { size: [8, 4, 8], h: 0.25, ground: 'soil' }, objects: [], noFire: true }).world;
+  const tops = (land) => {
+    const S = new WorldSurface(new THREE.Scene());
+    S.setLandAround(land);
+    S.setWorld(w);
+    S.setVisible(true);
+    for (let k = 0; k < 50 && !S.ready; k++) S.update(0);
+    const P = [];
+    for (const b of S.batches) if (b.mesh) P.push(...b.mesh.geometry.attributes.position.array);
+    const edge = [];
+    for (let i = 0; i < P.length; i += 3) if (P[i] <= 1e-3 || P[i] >= 8 - 1e-3 || P[i + 2] <= 1e-3 || P[i + 2] >= 8 - 1e-3) edge.push(P[i + 1]);
+    return { edge, xs: [Math.min(...P.filter((_, i) => i % 3 === 0)), Math.max(...P.filter((_, i) => i % 3 === 0))] };
+  };
+  const open = tops(false);
+  assert.ok(open.edge.every((y) => y < 0.2), 'no land round it: the box closed, its ground rounded off at the sides (as before)');
+  const land = tops(true);
+  assert.ok(land.edge.length && land.edge.every((y) => Math.abs(y - 0.25) < 1e-3), `land round it: the ground level to the box's sides (${[...new Set(land.edge)]})`);
+  assert.deepEqual(land.xs, [0, 8], 'and not past them');
 });
