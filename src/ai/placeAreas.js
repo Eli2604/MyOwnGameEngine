@@ -6,7 +6,7 @@
  * without one, its name. Several groups and patrols may name one.
  *
  * Who names one: the `homeArea` param (ai/patrol.js PATROL_PARAMS) of a squad, a guard post, a camp
- * patrol and a placed group (models/agentGroup.js; the Groups editor's Home area: `home.area` of the
+ * patrol and a placed group (library/models/agentGroup.json; the Groups editor's Home area: `home.area` of the
  * group, copied into the placed group's homeArea, ai/groups.js groupParams). Empty: not linked, today's
  * behaviour (the drawn patrol, or the group's radius or polygon round where it stands).
  *

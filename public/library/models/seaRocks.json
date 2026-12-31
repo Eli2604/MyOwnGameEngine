@@ -1,0 +1,136 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "seaRocks",
+ "label": "Rocky coast for breaking waves (a sea stack, a breakwater, a low causeway; the sea to its +Z)",
+ "about": "The waves break on what stands in the sea and throw spray (sim/waveSpray.js): try it in a storm",
+ "shape": {
+  "kind": "land",
+  "note": "Its ground and features are a land file per parameter set and voxel size (public/library/lands/generated/, src/files/landFiles.js), baked by tools/authoring/landFiles.mjs from its generator (tools/authoring/lands/); WP-MODELFILES7."
+ },
+ "params": {
+  "width": {
+   "value": 100,
+   "min": 20,
+   "max": 300,
+   "step": 1,
+   "label": "Length along the shore, X (m)"
+  },
+  "depth": {
+   "value": 80,
+   "min": 20,
+   "max": 300,
+   "step": 1,
+   "label": "From the land to the sea, Z (m)"
+  },
+  "seaLevel": {
+   "value": 9,
+   "min": 2,
+   "max": 30,
+   "step": 0.1,
+   "label": "Sea level (m over its base)"
+  },
+  "land": {
+   "value": 12,
+   "min": 4,
+   "max": 100,
+   "step": 1,
+   "label": "Land and beach (m from the north edge to the waterline)"
+  },
+  "deep": {
+   "value": 7,
+   "min": 1,
+   "max": 28,
+   "step": 0.5,
+   "label": "Deep water (m)"
+  },
+  "slope": {
+   "value": 30,
+   "min": 2,
+   "max": 120,
+   "step": 1,
+   "label": "The bed falling away (m)"
+  },
+  "pillarX": {
+   "value": -18,
+   "min": -150,
+   "max": 150,
+   "step": 0.5,
+   "label": "Pillar: x"
+  },
+  "pillarZ": {
+   "value": 14,
+   "min": -150,
+   "max": 150,
+   "step": 0.5,
+   "label": "Pillar: z"
+  },
+  "pillarRadius": {
+   "value": 4,
+   "min": 0.5,
+   "max": 20,
+   "step": 0.1,
+   "label": "Pillar: radius (m)"
+  },
+  "pillarHeight": {
+   "value": 13,
+   "min": 1,
+   "max": 60,
+   "step": 0.5,
+   "label": "Pillar: height over the sea (m)"
+  },
+  "wallX": {
+   "value": 20,
+   "min": -150,
+   "max": 150,
+   "step": 0.5,
+   "label": "Breakwater: x"
+  },
+  "wallZ": {
+   "value": 18,
+   "min": -150,
+   "max": 150,
+   "step": 0.5,
+   "label": "Breakwater: z"
+  },
+  "wallLength": {
+   "value": 30,
+   "min": 0,
+   "max": 300,
+   "step": 1,
+   "label": "Breakwater: length (0: none)"
+  },
+  "wallThick": {
+   "value": 3,
+   "min": 0.5,
+   "max": 20,
+   "step": 0.5,
+   "label": "Breakwater: thickness (m)"
+  },
+  "wallCrest": {
+   "value": 3.5,
+   "min": 0,
+   "max": 20,
+   "step": 0.1,
+   "label": "Breakwater: crest over the sea (m)"
+  },
+  "causeway": {
+   "value": true,
+   "label": "A causeway from the beach to the pillar"
+  },
+  "causewayHeight": {
+   "value": 0.6,
+   "min": 0,
+   "max": 5,
+   "step": 0.1,
+   "label": "Causeway: its top over the sea (m)"
+  },
+  "seed": {
+   "value": 4,
+   "min": 1,
+   "max": 999,
+   "step": 1,
+   "label": "Random seed"
+  }
+ }
+}

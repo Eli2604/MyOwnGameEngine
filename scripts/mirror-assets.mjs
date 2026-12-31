@@ -20,7 +20,10 @@ const all = (re, text) => [...text.matchAll(re)].map((m) => m[1]);
 
 const models = new Set();
 for (const f of readdirSync(resolve(root, 'src/models'))) if (f.endsWith('.js')) all(/polyhaven:\s*'([^']+)'/g, src(`src/models/${f}`)).forEach((id) => models.add(id));
-all(/\bid:\s*'([^']+)'/g, src('src/models/scannedProp.js')).forEach((id) => models.add(id));
+// (the model files' scans: a statue's, library/models/*.json "polyhaven" (not a hook's "$name"); the scanned props',
+// src/files/rules/scannedProps.json; FEAT-200 WP-MODELFILES4B)
+for (const f of readdirSync(resolve(root, 'public/library/models'))) if (f.endsWith('.json')) all(/"polyhaven":\s*"([^"$]+)"/g, src(`public/library/models/${f}`)).forEach((id) => models.add(id));
+for (const A of Object.values(JSON.parse(src('src/files/rules/scannedProps.json')).assets)) models.add(A.id);
 const textures = all(/file:\s*'([^']+)'/g, src('src/render/patterns.js'));
 
 async function get(url) {

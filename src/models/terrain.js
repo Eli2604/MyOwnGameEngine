@@ -36,7 +36,7 @@ import { CHARACTER_PARAMS, applyCharacters, geothermalSources, duneProfile, heat
  * mode's brushes did (raised, lowered, smoothed, flattened, roughened, painted a surface or
  * vegetation, laid a road), a grid of height deltas and painted surfaces applied after the areas.
  *
- * It is a height field (like the island's, models/island.js), voxelised as columns (the voxelizer's
+ * It is a height field (like the island's, tools/authoring/lands/island.js), voxelised as columns (the voxelizer's
  * 'columns' shape): per cell of one voxel a column of ground from its surface down, only a shell of
  * it (`shell` metres; at least down to the lowest neighbour, so no gap shows at a step) under the
  * hills: nobody digs into them. Put it first in a scene, and the objects on it with y 'auto' (the
@@ -545,7 +545,7 @@ export function terrainMarram(p, F) {
   const add = (x, z, s1, d, seed, marram, gi, gk) => {
     const cov = marramCover(d);
     if (!(cov > 0) || !(marram > 0)) return;
-    // (in clumps: thick here, thin there, as on the Dunes scene's beach: models/beach.js)
+    // (in clumps: thick here, thin there, as on the Dunes scene's beach: tools/authoring/lands/beach.js)
     const clump = 0.55 + 0.45 * Math.sin(x * 0.9 + seed) * Math.sin(s1 * 1.1 + seed * 0.3);
     if (hash2(gi, gk, seed + 11) >= marram * 1.6 * cov * clump) return;
     out.push([x, groundAt(x, z) - 0.04, z, 0.5 + 0.45 * hash2(gi, gk, seed + 13) + 0.2 * d.rel, hash2(gi, gk, seed + 41) * 6.2832]);

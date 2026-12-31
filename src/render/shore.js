@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { patchShader } from './shaderPatch.js';
 
 /**
- * A shore's small things (world.shore: models/beach.js beachShore), each kind one instanced mesh:
+ * A shore's small things (world.shore: tools/authoring/lands/beach.js beachShore), each kind one instanced mesh:
  *  - marram grass on the dunes: tufts of long, narrow, arching blades (grey-green, straw at the
  *    root, some dead and yellow), bending downwind and springing back in the gusts that roll over
  *    the dunes (the trees' wind: render/trees.js windU);
@@ -309,7 +309,7 @@ gl_Position = projectionMatrix * mvPosition;`,
       const t = SHELL_TINTS[Math.floor(r * 5.99)];
       c.setRGB(t[0], t[1], t[2]);
     });
-    // driftwood (models/beach.js: [x, y, z, length, turn, radius], its axis's middle)
+    // driftwood (tools/authoring/lands/beach.js: [x, y, z, length, turn, radius], its axis's middle)
     make(S.drift, driftLog(), (q, r, sc, c) => {
       sc.set(q[3], (q[5] ?? 0.12) * 2, (q[5] ?? 0.12) * 2);
       c.setRGB(0.95 + 0.12 * r, 0.95 + 0.1 * r, 0.95 + 0.08 * r);

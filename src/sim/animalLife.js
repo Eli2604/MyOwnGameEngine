@@ -2,7 +2,7 @@ import { timeOf } from './clock.js';
 import { seasonOf } from './insects.js';
 import { emitSound } from '../ai/perception.js';
 import { simRandom } from './rng.js';
-import { SPECIES } from '../models/animal.js';
+import { SPECIES } from '../files/creatures.js';
 import { moultProgress } from './featherMoult.js';
 import TRACKING from '../files/rules/tracking.json' with { type: 'json' };
 import WOLF_RULES from '../files/rules/wolfPack.json' with { type: 'json' };

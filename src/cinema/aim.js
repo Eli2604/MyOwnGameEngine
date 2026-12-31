@@ -1,5 +1,5 @@
 /**
- * Where a film camera (models/camera.js) points and what it follows, without three.js
+ * Where a film camera (library/models/camera.json) points and what it follows, without three.js
  * (test/cinemaAim.test.js).
  *
  *  - Its direction as pan / tilt (degrees: pan the turn, 0 along +z, 90 along +x; tilt up +) and

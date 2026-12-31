@@ -8,7 +8,7 @@ import { startEngine, pedals } from '../src/sim/carPhysics.js';
 import { stampMark, footfall, trackFeet, beastFoot, marksStats, marksOf, pushSpray, MARK_BY, PRINT_MAX } from '../src/sim/groundMarks.js';
 import { stepGroundFx } from '../src/sim/groundContact.js';
 import { stepSnow } from '../src/sim/snow.js';
-import { SPECIES, footOfSpecies } from '../src/models/animal.js';
+import { SPECIES, footOfSpecies } from '../src/files/creatures.js';
 import { dogFoot } from '../src/sim/dogs.js';
 
 // FEAT-218: every moving thing marks the ground through the one stamp (sim/groundMarks.js stampMark);

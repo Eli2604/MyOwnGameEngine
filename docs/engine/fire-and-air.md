@@ -288,7 +288,7 @@ The simulation knows no meshes: everything it burns, breaks, melts or blows away
   builds primitive shapes (`prims`: box, cylinder, capsule, sphere, cone, gable, prism, custom …), each with a
   material, a mode (set, fill, carve, replace) and a fill (a density share: foliage is a sparse fill of `leaves`).
   `placeObject` moves, turns and scales them into the world and sets every voxel whose centre is inside.
-- **A library object** (📦 Objects, public/library/objects/<id>/, models/imported.js) reaches the grid by its entry's
+- **A library object** (📦 Objects, public/library/objects/<id>/, public/library/models/imported.json) reaches the grid by its entry's
   `collision.mode`:
   - `voxels` (every object of the library today): the entry's `shape` keeps its own cells (`shape.cell`, often 5 or
     25 cm; `shape.cells` run-length coded), each cell the number of the part it belongs to. A part's material

@@ -1,0 +1,1173 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "car",
+ "label": "Car",
+ "about": "A car of any size (a hatchback, a jeep, a truck, a tow tractor: its length, width and height), any paint, fuel, powertrain and load: its body a thin steel shell (each panel's density its real thickness over the voxel's: a 1.5 mm panel in a 15 cm voxel is 1 % of it), the glasshouse, the firewall, the dashboard and the seats (src/files/rules/carCabin.json; sim/cars.js seats its crew by them), the engine bay, the fuel tank under the rear seat (a pressure vessel: a plastic one softens and leaks, a steel one with a blocked vent can burst), an EV's or a hybrid's battery pack (sim/batteries.js), a machine gun on the roof, the bumpers and the wheels. Its tank, powertrain and pack come from its params as sim/carPhysics.js reads them; drawn by its shaped body over its voxels (render/carShape.js), driven by sim/carPhysics.js. The SUV's body (library/models/suv.json) and the tank's and the rocket truck's (models/tank.js, rocketTruck.js) are this car at their sizes.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES6A, from its code model)."
+ },
+ "params": {
+  "crewBoard": {
+   "value": "seated",
+   "options": [
+    "seated",
+    "walk in"
+   ],
+   "label": "Its crew at the start: in their seats, or walking up and getting in (door open, in, door shut)"
+  },
+  "belts": {
+   "value": "on",
+   "options": [
+    "on",
+    "off"
+   ],
+   "label": "Seat belts (off: in a hard crash they go through the windscreen)"
+  },
+  "length": {
+   "value": 4.2,
+   "min": 2.8,
+   "max": 5.5,
+   "step": 0.05,
+   "label": "Length (m)"
+  },
+  "width": {
+   "value": 1.8,
+   "min": 1.4,
+   "max": 2.2,
+   "step": 0.05,
+   "label": "Width (m)"
+  },
+  "height": {
+   "value": 1.45,
+   "min": 1.2,
+   "max": 2,
+   "step": 0.05,
+   "label": "Height (m)"
+  },
+  "bodyColor": {
+   "value": "#2f5fa8",
+   "color": true,
+   "label": "Paint colour"
+  },
+  "upholstery": {
+   "value": "#5a5d66",
+   "color": true,
+   "label": "Seat colour"
+  },
+  "fuelLiters": {
+   "value": 40,
+   "min": 0,
+   "max": 90,
+   "step": 1,
+   "label": "Fuel (litres)"
+  },
+  "tankMaterial": {
+   "value": "plastic",
+   "options": [
+    "plastic",
+    "steel"
+   ],
+   "label": "Fuel tank"
+  },
+  "tankVent": {
+   "value": "working",
+   "options": [
+    "working",
+    "blocked"
+   ],
+   "label": "Tank vent valve"
+  },
+  "powertrain": {
+   "value": "auto",
+   "options": [
+    "auto",
+    "petrol",
+    "diesel",
+    "electric",
+    "hybrid"
+   ],
+   "label": "Powertrain (auto: diesel jeep / truck, petrol car)"
+  },
+  "drivetrain": {
+   "value": "auto",
+   "options": [
+    "auto",
+    "fwd",
+    "rwd",
+    "awd",
+    "4x4"
+   ],
+   "label": "Drive (awd: 4×4 with a centre diff; 4x4: locked; auto: awd jeep / truck, rwd car)"
+  },
+  "batteryKWh": {
+   "value": 0,
+   "min": 0,
+   "max": 150,
+   "step": 1,
+   "label": "Battery pack (kWh; 0: EV 60, hybrid 1.5)"
+  },
+  "charge": {
+   "value": 0.8,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "Battery charge (share)"
+  },
+  "igniteAt": {
+   "value": "engine",
+   "options": [
+    "engine",
+    "interior",
+    "battery"
+   ],
+   "label": "Fire starts in"
+  },
+  "tyres": {
+   "value": "allSeason",
+   "options": [
+    "allSeason",
+    "summer",
+    "winter",
+    "chains"
+   ],
+   "label": "Tyres (winter: better on snow and ice; chains: much better, slow)"
+  },
+  "mass": {
+   "value": 0,
+   "min": 0,
+   "max": 20000,
+   "step": 50,
+   "label": "Mass empty (kg; 0: by its size)"
+  },
+  "cargo": {
+   "value": 0,
+   "min": 0,
+   "max": 30000,
+   "step": 50,
+   "label": "Cargo (kg)"
+  },
+  "side": {
+   "value": "auto",
+   "options": [
+    "auto",
+    "blue",
+    "red",
+    "green",
+    "neutral"
+   ],
+   "label": "Side (auto: of the men in it)"
+  },
+  "mountedGun": {
+   "value": "none",
+   "options": [
+    "none",
+    "mg",
+    "hmg"
+   ],
+   "label": "Machine gun on the roof (7.62 / 12.7 mm, manned from the rear right seat)"
+  },
+  "crewMen": {
+   "value": 0,
+   "min": 0,
+   "max": 4,
+   "step": 1,
+   "label": "Soldiers of its side in it (ai/battle.js: the first drives, the last mans the gun)"
+  },
+  "driveToX": {
+   "value": 0,
+   "min": -500,
+   "max": 500,
+   "step": 1,
+   "label": "Its driver takes it to X (0: stays)"
+  },
+  "driveToZ": {
+   "value": 0,
+   "min": -500,
+   "max": 500,
+   "step": 1,
+   "label": "Its driver takes it to Z (0: stays)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "fuelL": {
+    "@make": "tankLiters",
+    "args": [
+     {
+      "@params": true
+     }
+    ]
+   },
+   "pt": {
+    "@make": "powertrainOf",
+    "args": [
+     {
+      "@params": true
+     }
+    ]
+   },
+   "kWh": {
+    "@make": "packKWh",
+    "args": [
+     {
+      "@params": true
+     }
+    ]
+   },
+   "t": "$h",
+   "L": "$length",
+   "W": "$width",
+   "H": "$height",
+   "paint": {
+    "@make": "hexToRgb",
+    "args": [
+     "$bodyColor"
+    ]
+   },
+   "seat": {
+    "@make": "hexToRgb",
+    "args": [
+     "$upholstery"
+    ]
+   },
+   "belt": 0.95,
+   "floor": 0.28,
+   "cx0": "=-$L*0.3",
+   "cx1": "=$L*0.2",
+   "inset": 0.06,
+   "steel": {
+    "material": "steel",
+    "color": "$paint",
+    "variation": 0.03,
+    "density": "=min(1,max(0.004,0.0015/$h))"
+   },
+   "dash": {
+    "@rule": "carCabin.dash"
+   },
+   "zi": "=$W/2-$inset-$t*1.5",
+   "up": {
+    "material": "foam",
+    "color": "$seat",
+    "variation": 0.05
+   },
+   "cushion": 0.48,
+   "sb": "=$dash.seatBack-0.75",
+   "vol": "=$fuelL/1000",
+   "lx": 0.5,
+   "lz": "=min($W*0.7,1.0)",
+   "ly": "=max($t,$vol/($lx*$lz))",
+   "fx0": "=$cx0+0.05",
+   "fy0": "=$floor+$t",
+   "px0": {
+    "@if": {
+     "param": "pt",
+     "is": "electric"
+    },
+    "then": "=$cx0+0.1",
+    "else": "=-$L/2+0.25"
+   },
+   "px1": {
+    "@if": {
+     "param": "pt",
+     "is": "electric"
+    },
+    "then": "=$cx1-0.1",
+    "else": "=$cx0-0.05"
+   },
+   "pzw": {
+    "@if": {
+     "param": "pt",
+     "is": "electric"
+    },
+    "then": "=$W/2-0.25",
+    "else": "=min(0.45,$W/2-0.3)"
+   },
+   "py0": {
+    "@if": {
+     "param": "pt",
+     "is": "electric"
+    },
+    "then": "=$floor-$t",
+    "else": "=$floor+$t"
+   },
+   "py1": {
+    "@if": {
+     "param": "pt",
+     "is": "electric"
+    },
+    "then": "$floor",
+    "else": "=$floor+$t+max($t,0.18)"
+   },
+   "pvol": "=($px1-$px0)*2*$pzw*($py1-$py0)",
+   "pdens": "=min(1,($kWh*3.6e6)/9e8/$pvol)",
+   "pack": [
+    "=($px0+$px1)/2",
+    "=($py0+$py1)/2",
+    0
+   ],
+   "gx": "=-0.2*$L",
+   "gl": {
+    "@if": {
+     "param": "mountedGun",
+     "is": "hmg"
+    },
+    "then": 1.35,
+    "else": 0.95
+   },
+   "gr": {
+    "@if": {
+     "param": "mountedGun",
+     "is": "hmg"
+    },
+    "then": 0.03,
+    "else": 0.018
+   },
+   "gunMetal": {
+    "material": "steel",
+    "color": [
+     0.16,
+     0.17,
+     0.16
+    ],
+    "variation": 0.02
+   },
+   "wr": 0.33
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "note": "the lower body shell, opened up; the firewall; the grille (the engine bay breathes through the front); the hood and boot lid; the glasshouse and its roof",
+    "items": [
+     {
+      "@merge": [
+       {
+        "shape": "box",
+        "min": [
+         "=-$L/2",
+         "$floor",
+         "=-$W/2"
+        ],
+        "max": [
+         "=$L/2",
+         "$belt",
+         "=$W/2"
+        ]
+       },
+       "$steel"
+      ]
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=-$L/2+$t",
+       "=$floor+$t",
+       "=-$W/2+$t"
+      ],
+      "max": [
+       "=$L/2-$t",
+       "=$belt+0.01",
+       "=$W/2-$t"
+      ],
+      "mode": "carve"
+     },
+     {
+      "shape": "box",
+      "min": [
+       "$cx1",
+       "$floor",
+       "=-$W/2"
+      ],
+      "max": [
+       "=$cx1+$t",
+       "$belt",
+       "=$W/2"
+      ],
+      "material": "steel",
+      "variation": 0.03,
+      "density": "=min(1,max(0.004,0.0015/$h))"
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=$L/2-$t",
+       0.5,
+       "=-$W/2+0.2"
+      ],
+      "max": [
+       "=$L/2+0.01",
+       "=$belt-$t-0.01",
+       "=$W/2-0.2"
+      ],
+      "mode": "carve"
+     },
+     {
+      "@merge": [
+       {
+        "shape": "box",
+        "min": [
+         "$cx1",
+         "=$belt-$t",
+         "=-$W/2"
+        ],
+        "max": [
+         "=$L/2",
+         "$belt",
+         "=$W/2"
+        ]
+       },
+       "$steel"
+      ]
+     },
+     {
+      "@merge": [
+       {
+        "shape": "box",
+        "min": [
+         "=-$L/2",
+         "=$belt-$t",
+         "=-$W/2"
+        ],
+        "max": [
+         "$cx0",
+         "$belt",
+         "=$W/2"
+        ]
+       },
+       "$steel"
+      ]
+     },
+     {
+      "shape": "box",
+      "min": [
+       "$cx0",
+       "$belt",
+       "=-$W/2+$inset"
+      ],
+      "max": [
+       "$cx1",
+       "$H",
+       "=$W/2-$inset"
+      ],
+      "material": "glass",
+      "variation": 0.02,
+      "density": "=min(1,max(0.004,0.0045/$h))"
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=$cx0+$t",
+       "=$belt-0.01",
+       "=-$W/2+$inset+$t"
+      ],
+      "max": [
+       "=$cx1-$t",
+       "=$H-$t",
+       "=$W/2-$inset-$t"
+      ],
+      "mode": "carve"
+     },
+     {
+      "@merge": [
+       {
+        "shape": "box",
+        "min": [
+         "$cx0",
+         "=$H-$t",
+         "=-$W/2+$inset"
+        ],
+        "max": [
+         "$cx1",
+         "$H",
+         "=$W/2-$inset"
+        ]
+       },
+       "$steel"
+      ]
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "note": "the pillars",
+    "repeat": [
+     {
+      "as": "x",
+      "over": [
+       "$cx0",
+       "=($cx0+$cx1)/2",
+       "=$cx1-$t"
+      ]
+     },
+     {
+      "as": "s",
+      "over": [
+       -1,
+       1
+      ]
+     }
+    ],
+    "let": {
+     "z": "=$s*($W/2-$inset-$t/2)"
+    },
+    "item": {
+     "@merge": [
+      {
+       "shape": "box",
+       "min": [
+        "$x",
+        "$belt",
+        "=$z-$t/2"
+       ],
+       "max": [
+        "=$x+$t",
+        "$H",
+        "=$z+$t/2"
+       ]
+      },
+      "$steel"
+     ]
+    }
+   },
+   {
+    "into": "prims",
+    "note": "the dashboard (a shelf under the windscreen, the footwell open under it) and its centre console; the front seats back from it (a seated man's feet on the footwell's floor), their backs; the rear bench and its back; the carpet. The cushions low enough for a seated man's head under the roof (sim/cars.js carSeats)",
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "=$cx1-$dash.depth",
+       "$dash.under",
+       "=-$zi"
+      ],
+      "max": [
+       "=$cx1-$t",
+       0.75,
+       "$zi"
+      ],
+      "material": "plastic",
+      "density": 0.06
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=$cx1-$dash.depth",
+       "=$floor+$t",
+       -0.12
+      ],
+      "max": [
+       "=$cx1-$t",
+       "$dash.under",
+       0.12
+      ],
+      "material": "plastic",
+      "density": 0.06
+     },
+     {
+      "@merge": [
+       {
+        "shape": "box",
+        "min": [
+         "=$cx1-1.0-$sb",
+         "=$floor+$t",
+         "=-$zi+0.05"
+        ],
+        "max": [
+         "=$cx1-0.5-$sb",
+         "$cushion",
+         -0.08
+        ]
+       },
+       "$up"
+      ]
+     },
+     {
+      "@merge": [
+       {
+        "shape": "box",
+        "min": [
+         "=$cx1-1.0-$sb",
+         "=$floor+$t",
+         0.08
+        ],
+        "max": [
+         "=$cx1-0.5-$sb",
+         "$cushion",
+         "=$zi-0.05"
+        ]
+       },
+       "$up"
+      ]
+     },
+     {
+      "@merge": [
+       {
+        "shape": "box",
+        "min": [
+         "=$cx1-1.12-$sb",
+         "=$floor+$t",
+         "=-$zi+0.05"
+        ],
+        "max": [
+         "=$cx1-0.98-$sb",
+         1.2,
+         -0.08
+        ]
+       },
+       "$up"
+      ]
+     },
+     {
+      "@merge": [
+       {
+        "shape": "box",
+        "min": [
+         "=$cx1-1.12-$sb",
+         "=$floor+$t",
+         0.08
+        ],
+        "max": [
+         "=$cx1-0.98-$sb",
+         1.2,
+         "=$zi-0.05"
+        ]
+       },
+       "$up"
+      ]
+     },
+     {
+      "@merge": [
+       {
+        "shape": "box",
+        "min": [
+         "=$cx0+$t",
+         "=$floor+$t",
+         "=-$zi"
+        ],
+        "max": [
+         "=$cx0+0.6",
+         "$cushion",
+         "$zi"
+        ]
+       },
+       "$up"
+      ]
+     },
+     {
+      "@merge": [
+       {
+        "shape": "box",
+        "min": [
+         "=$cx0+$t",
+         "=$floor+$t",
+         "=-$zi"
+        ],
+        "max": [
+         "=$cx0+0.18",
+         1.15,
+         "$zi"
+        ]
+       },
+       "$up"
+      ]
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=$cx0+$t",
+       "$floor",
+       "=-$zi"
+      ],
+      "max": [
+       "=$cx1-$t",
+       "=$floor+$t*1.01",
+       "$zi"
+      ],
+      "material": "fabric",
+      "color": [
+       0.2,
+       0.2,
+       0.22
+      ],
+      "density": "=min(1,max(0.004,0.01/$h))"
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "note": "the engine bay: the cast aluminium block with its cavities, the intake, covers and hoses, the battery; the ways an engine fire gets into the cabin: the plastic scuttle (cowl) panel between the bonnet and the windscreen, the heater box, ducts, looms and grommets through the bulkhead",
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "=$cx1+0.25",
+       "=$floor+$t",
+       -0.35
+      ],
+      "max": [
+       "=$cx1+0.75",
+       0.78,
+       0.35
+      ],
+      "material": "aluminium",
+      "density": 0.3
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=$cx1+0.8",
+       0.45,
+       -0.5
+      ],
+      "max": [
+       "=$L/2-$t",
+       0.6,
+       0.5
+      ],
+      "material": "plastic",
+      "density": 0.3
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=$cx1+0.15",
+       0.6,
+       0.45
+      ],
+      "max": [
+       "=$cx1+0.45",
+       0.85,
+       "=$W/2-$t"
+      ],
+      "material": "plastic",
+      "color": [
+       0.1,
+       0.1,
+       0.1
+      ],
+      "density": 0.5
+     },
+     {
+      "shape": "box",
+      "min": [
+       "$cx1",
+       "=$belt-$t",
+       "=-$W/2+0.1"
+      ],
+      "max": [
+       "=$cx1+0.3",
+       "$belt",
+       "=$W/2-0.1"
+      ],
+      "material": "plastic",
+      "color": [
+       0.08,
+       0.08,
+       0.09
+      ],
+      "density": "=min(1,max(0.004,0.004/$h))"
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=$cx1-0.02",
+       0.6,
+       -0.3
+      ],
+      "max": [
+       "=$cx1+$t+0.02",
+       0.85,
+       0.3
+      ],
+      "material": "plastic",
+      "density": 0.3
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "note": "the fuel tank under the rear seat (a pressure vessel) and the fuel in it",
+    "when": {
+     "test": "$fuelL",
+     "above": 0
+    },
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "=$fx0-$t",
+       "$fy0",
+       "=-$lz/2-$t"
+      ],
+      "max": [
+       "=$fx0+$lx+$t",
+       "=$fy0+$ly+$t",
+       "=$lz/2+$t"
+      ],
+      "material": {
+       "@if": {
+        "param": "tankMaterial",
+        "is": "steel"
+       },
+       "then": "steel",
+       "else": "plastic"
+      },
+      "density": {
+       "@if": {
+        "param": "tankMaterial",
+        "is": "steel"
+       },
+       "then": "=min(1,max(0.004,0.0012/$h))",
+       "else": "=min(1,max(0.004,0.005/$h))"
+      },
+      "vessel": "fuelTank"
+     },
+     {
+      "shape": "box",
+      "min": [
+       "$fx0",
+       "=$fy0+$t",
+       "=-$lz/2"
+      ],
+      "max": [
+       "=$fx0+$lx",
+       "=$fy0+$ly",
+       "=$lz/2"
+      ],
+      "material": "gasoline",
+      "vessel": "fuelTank",
+      "vesselRole": "contents"
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "note": "the battery pack (sim/batteries.js: lithium-ion cells, thermal runaway): a thin steel tray round its cells, their density factor sizing it to its kWh (~250 Wh per litre of cells)",
+    "when": {
+     "test": "$kWh",
+     "above": 0
+    },
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "=$px0-$t",
+       "$py0",
+       "=-$pzw-$t"
+      ],
+      "max": [
+       "=$px1+$t",
+       "$py1",
+       "=$pzw+$t"
+      ],
+      "material": "steel",
+      "color": [
+       0.25,
+       0.26,
+       0.28
+      ],
+      "density": "=min(1,max(0.004,0.003/$h))"
+     },
+     {
+      "shape": "box",
+      "min": [
+       "$px0",
+       "$py0",
+       "=-$pzw"
+      ],
+      "max": [
+       "$px1",
+       "$py1",
+       "$pzw"
+      ],
+      "material": "liion",
+      "density": "$pdens"
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "note": "a machine gun on a pintle over the roof, aft of its middle (ai/mountedGuns.js fires it): the post, the gun",
+    "when": {
+     "all": [
+      {
+       "truthy": "$mountedGun"
+      },
+      {
+       "not": {
+        "param": "mountedGun",
+        "is": "none"
+       }
+      }
+     ]
+    },
+    "items": [
+     {
+      "@merge": [
+       {
+        "shape": "cylinder",
+        "a": [
+         "$gx",
+         "$H",
+         0
+        ],
+        "b": [
+         "$gx",
+         "=$H+0.3",
+         0
+        ],
+        "r": 0.04
+       },
+       "$gunMetal",
+       {
+        "density": "=min(1,max(0.004,0.03/$h))"
+       }
+      ]
+     },
+     {
+      "@merge": [
+       {
+        "shape": "box",
+        "min": [
+         "=$gx-0.35",
+         "=$H+0.28",
+         -0.08
+        ],
+        "max": [
+         "=$gx+0.25",
+         "=$H+0.42",
+         0.08
+        ]
+       },
+       "$gunMetal",
+       {
+        "density": "=min(1,max(0.004,0.04/$h))"
+       }
+      ]
+     },
+     {
+      "@merge": [
+       {
+        "shape": "cylinder",
+        "a": [
+         "=$gx+0.25",
+         "=$H+0.36",
+         0
+        ],
+        "b": [
+         "=$gx+$gl",
+         "=$H+0.36",
+         0
+        ],
+        "r": "$gr"
+       },
+       "$gunMetal",
+       {
+        "density": "=min(1,max(0.004,0.02/$h))"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "note": "the bumpers",
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "=$L/2-0.12",
+       "$floor",
+       "=-$W/2"
+      ],
+      "max": [
+       "=$L/2",
+       0.5,
+       "=$W/2"
+      ],
+      "material": "plastic",
+      "color": [
+       0.12,
+       0.12,
+       0.13
+      ],
+      "density": 0.1
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=-$L/2",
+       "$floor",
+       "=-$W/2"
+      ],
+      "max": [
+       "=-$L/2+0.12",
+       0.5,
+       "=$W/2"
+      ],
+      "material": "plastic",
+      "color": [
+       0.12,
+       0.12,
+       0.13
+      ],
+      "density": 0.1
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "note": "the wheels: rubber tyres (a hollow carcass) on aluminium rims",
+    "repeat": [
+     {
+      "as": "x",
+      "over": [
+       "=$L*0.32",
+       "=-$L*0.32"
+      ]
+     },
+     {
+      "as": "s",
+      "over": [
+       -1,
+       1
+      ]
+     }
+    ],
+    "let": {
+     "zo": "=$s*($W/2)",
+     "zi2": "=$s*($W/2-0.22)"
+    },
+    "items": [
+     {
+      "shape": "cylinder",
+      "a": [
+       "$x",
+       "$wr",
+       "$zi2"
+      ],
+      "b": [
+       "$x",
+       "$wr",
+       "$zo"
+      ],
+      "r": "$wr",
+      "material": "rubber",
+      "density": 0.15
+     },
+     {
+      "shape": "cylinder",
+      "a": [
+       "$x",
+       "$wr",
+       "$zi2"
+      ],
+      "b": [
+       "$x",
+       "$wr",
+       "$zo"
+      ],
+      "r": "=$wr*0.6",
+      "material": "aluminium",
+      "density": 0.1
+     }
+    ]
+   },
+   {
+    "into": "ignite",
+    "note": "where its fire starts: a fault in a cell of its pack (thermal runaway), the engine bay, or the cabin",
+    "value": {
+     "@if": {
+      "all": [
+       {
+        "param": "igniteAt",
+        "is": "battery"
+       },
+       {
+        "test": "$kWh",
+        "above": 0
+       }
+      ]
+     },
+     "then": {
+      "p": "$pack",
+      "radius": "=max(0.2,$t)",
+      "materials": [
+       "liion"
+      ],
+      "power": 0
+     },
+     "else": {
+      "@if": {
+       "param": "igniteAt",
+       "is": "engine"
+      },
+      "then": {
+       "p": [
+        "=$cx1+0.9",
+        0.7,
+        0
+       ],
+       "radius": 0.35,
+       "materials": [
+        "plastic",
+        "rubber",
+        "foam"
+       ],
+       "power": 15000
+      },
+      "else": {
+       "p": [
+        "=$cx1-0.75",
+        0.6,
+        -0.4
+       ],
+       "radius": 0.3,
+       "materials": [
+        "foam",
+        "fabric",
+        "plastic"
+       ],
+       "power": 8000
+      }
+     }
+    }
+   },
+   {
+    "into": "vessels",
+    "note": "the tank as a pressure vessel: a plastic tank softens and leaks long before it bursts; a steel tank with a blocked vent can rupture",
+    "value": {
+     "@if": {
+      "test": "$fuelL",
+      "above": 0
+     },
+     "then": {
+      "fuelTank": {
+       "burstPressure": {
+        "@if": {
+         "param": "tankMaterial",
+         "is": "steel"
+        },
+        "then": 400000,
+        "else": 150000
+       },
+       "ventPressure": {
+        "@if": {
+         "param": "tankVent",
+         "is": "working"
+        },
+        "then": 15000,
+        "else": null
+       },
+       "ventRate": 0.003,
+       "ullage": 0.15,
+       "volume": "=$fuelL/1000/0.85"
+      }
+     },
+     "else": {}
+    }
+   }
+  ]
+ }
+}

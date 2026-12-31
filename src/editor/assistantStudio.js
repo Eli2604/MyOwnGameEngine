@@ -10,7 +10,7 @@
  *    age, posture, asymmetry, the skin), brushed (sculptBody: the Rig's sculpt mode, sim/bodySculpt.js), his looks
  *    (setAgentLooks: groom and face merged), his clothes cut by patterns (dressAgent: sim/clothPattern.js), his skill
  *    tree (setAgentSkills, listSkills);
- *  - groups (makeGroup, placeGroup: ai/groups.js, models/agentGroup.js);
+ *  - groups (makeGroup, placeGroup: ai/groups.js, library/models/agentGroup.json);
  *  - seeing it (showAgent: an agent on the Rig's stage by his layers, his level of detail, a shot; setCamera) and a
  *    movie of it (record, wait, getRecording: cinema/recorder.js on the movie's own clock).
  *
@@ -138,7 +138,7 @@ export const studioMethods = {
     return { disciplines: out, presets: 'setAgentSkills { preset: { archetype, level } } (archetypes: soldier, civilian, rescue, climber, pirate, jetPilot, reveller, knight, king, magician, kungfu, samurai, legionary, phalangite…)' };
   },
   async listLooks() {
-    const [{ LOOKS }, F, G, P, { BREEDS }, { BODY_FIELDS }] = await Promise.all([import('../ai/agents.js'), import('../sim/faceSculpt.js'), import('../sim/groom.js'), import('../sim/clothPattern.js'), import('../models/dog.js'), import('../sim/body.js')]);
+    const [{ LOOKS }, F, G, P, { BREEDS }, { BODY_FIELDS }] = await Promise.all([import('../ai/agents.js'), import('../sim/faceSculpt.js'), import('../sim/groom.js'), import('../sim/clothPattern.js'), import('../files/creatures.js'), import('../sim/body.js')]);
     const T = await import('../models/teethSet.js');
     const TG = await import('../models/tongueSet.js');
     const HP = await import('../objects/headPreset.js');
@@ -632,7 +632,7 @@ export const studioPlans = {
     const g = newAgent(T.lib, { name: a.name, kind, from });
     const i = T.lib.indexOf(g);
     if (a.breed && kind === 'dog') {
-      const { BREEDS } = await import('../models/dog.js');
+      const { BREEDS } = await import('../files/creatures.js');
       if (!BREEDS[a.breed]) throw new Error(`No breed "${a.breed}" (${Object.keys(BREEDS).join(', ')}).`);
       g.dog = { ...(g.dog ?? {}), breed: a.breed };
     }

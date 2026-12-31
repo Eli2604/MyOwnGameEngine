@@ -5,8 +5,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { buildAnimal, mergeCreature, poseAnimal, AnimalRenderer } from '../src/render/animals.js';
-import { SPECIES, COATS } from '../src/models/animal.js';
-import animalModel from '../src/models/animal.js';
+import { SPECIES, COATS } from '../src/files/creatures.js';
+const animalModel = (await import('../src/models/fileModel.js')).fileModel('animal');
 import { FEATHER_DRAW, FEATHER_FX, FEATHERLESS, featherRung, pickCardBirds, featherState, featherStep, plumageOf, maleOf, featherLayout, featherCounts, cardColours, FeatherRenderer, barbDetail, featherCap, MAX_CARDS, FEATHER_GLSL } from '../src/render/feathers.js';
 import { TIER_SECTIONS, QUALITY_LEVELS } from '../src/render/quality.js';
 

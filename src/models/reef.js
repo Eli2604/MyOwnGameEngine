@@ -15,7 +15,7 @@
  *    grass meadows and reef sand (coral sand, rubble and shells: render/underseaDressing.js) on the
  *    flat, kelp on rock down the slope to the deep water.
  *
- * Its life comes with it (reefLife): a sea-life population of kind `reef` (models/seaLife.js,
+ * Its life comes with it (reefLife): a sea-life population of kind `reef` (library/models/seaLife.json,
  * sim/seaLife.js) over its box, scaled by its area under water, laid out only when the eye comes
  * near (its `near`, metres: sim/seaLife.js), saved with the terrain (the brush's in its layer, the
  * area's in its fields).
@@ -80,7 +80,7 @@ export function reefCell({ x, z, g, lv, w, depth = REEF_DEFAULTS.depth, crest = 
 }
 
 /**
- * A reef's sea life (models/seaLife.js's spec, as its build gives it): box [x0, z0, x1, z1] (the
+ * A reef's sea life (library/models/seaLife.json's spec, as its build gives it): box [x0, z0, x1, z1] (the
  * caller's frame), area (m² under water), life (× its kind's), seed. Scaled by the area: per
  * 1000 m² about 2 groupers or wrasses, 1½ octopuses, jellies, crabs, a ray; a shark from 1200 m².
  * Its small fish are not here: they are the GPU's swarm (reefSwarm, render/swarms.js), which

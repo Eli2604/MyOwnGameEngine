@@ -16,7 +16,7 @@ import { patchesOf } from '../src/render/shaderPatch.js';
 import { portOf, nodeMaterialFor } from '../src/render/tslMaterials.js';
 import { mat } from '../src/render/materials.js';
 import { normalizeEntry } from '../src/models/modelLibrary.js';
-import { embedDef } from '../src/models/imported.js';
+import { embedDef } from '../src/models/importedObject.js';
 import { buildScene } from '../src/models/voxelizer.js';
 
 const ROOT = new URL('../', import.meta.url);

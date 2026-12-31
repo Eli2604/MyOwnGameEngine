@@ -3,7 +3,7 @@
 // as render/docks.js buildDockPiece made them, the cart's load shown by its ctx.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { docksLayout, DOCK_PIECE_FILES, BROW_FILE } from '../src/models/docks.js';
+import { docksLayout, DOCK_PIECE_FILES, BROW_FILE } from '../src/models/docksLayout.js';
 import { buildingDrawing, buildingPrims } from '../src/models/buildingFile.js';
 import { partsFromDrawing } from '../src/render/villageKit.js';
 import { buildDockPiece, layBrow, shapesOf } from '../src/render/docks.js';

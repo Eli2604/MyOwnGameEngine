@@ -8,7 +8,7 @@ import { FEATHER_TRACTS, TRACT_LAYER, normalizeTracts, tractsFor, wingFrames, fe
 import { loadSpeciesPresets, featherTractsOf } from '../src/sim/groomPresets.js';
 import { featherLayout, featherCounts, tractOfCard, cardOcclusion, FEATHERLESS, FeatherRenderer, plumageOf, cardColours, TRACT_PLUMAGE } from '../src/render/feathers.js';
 import { buildAnimal } from '../src/render/animals.js';
-import { SPECIES, COATS } from '../src/models/animal.js';
+import { SPECIES, COATS } from '../src/files/creatures.js';
 import * as THREE from 'three';
 
 await loadSpeciesPresets();

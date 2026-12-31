@@ -16,7 +16,7 @@ import { paintMeshes, withVertexPaint } from './vertexPaintShader.js';
 const PROCEDURAL = { laundry: buildLaundry };
 
 /**
- * A scanned object (a stone statue, brass candelabra: models/statue.js, candelabra.js)
+ * A scanned object (a stone statue, brass candelabra: library/models/statue.json, candelabra.js)
  * drawn over its voxels, and damaged with them. It is simulated as hidden voxels of its
  * material (heat, soot, cracks, spalling, melting, blasts); this draws the scan (loaded
  * from Poly Haven) where they are, every triangle tied to its nearest voxel:
@@ -89,7 +89,7 @@ export class StatueDrawing {
       Promise.resolve().then(() => this.build(PROCEDURAL[pr.procedural](pr)));
       return;
     }
-    // (a model from a real 3D file: the library's, models/imported.js; else a Poly Haven scan)
+    // (a model from a real 3D file: the library's, library/models/imported.json; else a Poly Haven scan)
     (pr.imported ? loadImportedModel(pr.imported, 0) : loadPolyHavenModel(pr.polyhaven))
       .then((scene) => this.build(scene, 0))
       .catch((e) => {

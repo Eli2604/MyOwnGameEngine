@@ -1,5 +1,5 @@
 /**
- * The picture of a world camera (models/camera.js; cinema/director.js): post-processing over the
+ * The picture of a world camera (library/models/camera.json; cinema/director.js): post-processing over the
  * frame the view has drawn (render/view.js), only while a camera is looked through or a movie
  * plays — the normal view never comes here.
  *

@@ -23,7 +23,7 @@
 import { readPublicJson, readPublicBytes } from './publicFiles.js';
 
 export const LAND_FILES = {
-  // the Fantasy world's dragon isle (models/fantasyIsland.js LANDS.dragonIsle)
+  // the Fantasy world's dragon isle (tools/authoring/lands/dragonIsle.js LANDS.dragonIsle)
   dragonIsle: 'library/lands/dragonIsle.land.json',
 };
 

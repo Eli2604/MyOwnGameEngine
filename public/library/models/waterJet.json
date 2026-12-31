@@ -1,0 +1,174 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "waterJet",
+ "label": "Fountain (jet)",
+ "about": "A garden fountain: a round stone basin of water and a jet out of a bronze nozzle in its middle (sim/zoneWater.js: its water as drops, each on its own arc; they fall back into the basin). In a gravity zone its jet bends with the pull (weightless: a stream of globes drifting on); in a time zone its drops fly at the zone's rate (stasis: hung in the air). Drawn by render/zoneFx.js. Its stone basin and bronze nozzle are drawn from the library's props/city/garden-fountain (this model at its defaults, render/fountainJets.js) over their voxels (hidden: simulated still), not as voxel steps; its water's surface is one round sheet (render/waterSurface.js basinsOf) lying across the pull there (sim/zoneModelled.js). The speed out of the nozzle for its height (v² = 2 g H), leaning towards +x.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5)."
+ },
+ "params": {
+  "radius": {
+   "value": 1,
+   "min": 0.4,
+   "max": 3,
+   "step": 0.1,
+   "label": "Basin radius (m)"
+  },
+  "height": {
+   "value": 3,
+   "min": 0.5,
+   "max": 12,
+   "step": 0.25,
+   "label": "Jet height (m)"
+  },
+  "rate": {
+   "value": 1.5,
+   "min": 0.1,
+   "max": 10,
+   "step": 0.1,
+   "label": "Flow (kg/s)"
+  },
+  "lean": {
+   "value": 0,
+   "min": -60,
+   "max": 60,
+   "step": 1,
+   "label": "Jet lean (°, towards +x)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "R": "$radius",
+   "t": "=max(0.15,$h)",
+   "ro": "=$R+$t",
+   "v": "=sqrt(2*9.81*$height)",
+   "a": "=$lean*pi/180"
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "value": [
+     {
+      "shape": "cylinder",
+      "a": [
+       0,
+       0,
+       0
+      ],
+      "b": [
+       0,
+       0.15,
+       0
+      ],
+      "r": "$ro",
+      "material": "stone",
+      "color": [
+       0.66,
+       0.64,
+       0.6
+      ],
+      "hidden": true
+     },
+     {
+      "shape": "prism",
+      "poly": {
+       "@each": {
+        "as": "k",
+        "count": 20
+       },
+       "item": [
+        "=cos($k/20*pi*2)*$ro",
+        "=sin($k/20*pi*2)*$ro"
+       ]
+      },
+      "hole": {
+       "@each": {
+        "as": "k",
+        "count": 20
+       },
+       "item": [
+        "=cos($k/20*pi*2)*$R",
+        "=sin($k/20*pi*2)*$R"
+       ]
+      },
+      "y0": 0.15,
+      "y1": 0.55,
+      "material": "stone",
+      "color": [
+       0.66,
+       0.64,
+       0.6
+      ],
+      "hidden": true
+     },
+     {
+      "shape": "cylinder",
+      "a": [
+       0,
+       0.15,
+       0
+      ],
+      "b": [
+       0,
+       0.45,
+       0
+      ],
+      "r": "$R",
+      "material": "water"
+     },
+     {
+      "shape": "cylinder",
+      "a": [
+       0,
+       0.15,
+       0
+      ],
+      "b": [
+       0,
+       0.7,
+       0
+      ],
+      "r": 0.08,
+      "material": "brass",
+      "color": [
+       0.55,
+       0.4,
+       0.2
+      ],
+      "hidden": true
+     }
+    ]
+   },
+   {
+    "into": "waterJet",
+    "value": {
+     "p": [
+      0,
+      0.72,
+      0
+     ],
+     "v": [
+      "=sin($a)*$v",
+      "=cos($a)*$v",
+      0
+     ],
+     "rate": "$rate",
+     "basin": {
+      "c": [
+       0,
+       0.45,
+       0
+      ],
+      "r": "$R",
+      "depth": 0.3,
+      "lining": "$t",
+      "brim": 0.1,
+      "base": 0.45
+     }
+    }
+   }
+  ]
+ }
+}

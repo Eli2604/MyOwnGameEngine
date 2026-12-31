@@ -9,7 +9,7 @@ import FUR_RULES from '../src/files/rules/fur.json' with { type: 'json' };
 import SHADOW_RULES from '../src/files/rules/shadows.json' with { type: 'json' };
 import { kindGroomGaps, hideGroom, hideRegions, kindFlows, flowLean, tipShade } from '../src/sim/kindGroom.js';
 import { leanDir } from '../src/sim/coatCards.js';
-import { BREEDS } from '../src/models/dog.js';
+import { BREEDS } from '../src/files/creatures.js';
 import { dogLegColour, dogFurParts } from '../src/render/dogs.js';
 import { wetGloss, WET_GLOSS, FUR_FRAG_COLOUR, furShade, FUR_SHADOW } from '../src/render/furShade.js';
 import { furShadow, furShellDepth, furDepthAlpha } from '../src/render/furShadow.js';

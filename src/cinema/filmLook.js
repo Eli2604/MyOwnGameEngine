@@ -2,7 +2,7 @@
  * A film's look (PLAN3 DO; its drawn styles and lens effects: PLAN3 EL, cinema/filmStyles.js): the
  * optional `look` of a film (scene.film.look), of a sequence (movie.sequences[i].look) and of a clip
  * (its clips[j].look) or a film's beat and shot (beat.look, shot.lens). A look is a name and params
- * over the camera's own (models/camera.js: grade, gradeAmount, grain, vignette, bloom, exposure, …):
+ * over the camera's own (library/models/camera.json: grade, gradeAmount, grain, vignette, bloom, exposure, …):
  *
  *   look: { grade: 'Black & white', grain: 0.4 }      (the camera's grades are its first names)
  *   look: 'Manga'                                     (a look by name: filmStyles.js LOOKS, its params)

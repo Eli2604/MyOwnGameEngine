@@ -69,7 +69,7 @@ Main files: `sim/occupants.js`, `sim/carDoors.js`, `sim/boarding.js`, `rig/rigPa
   brought forward again to look level). The driver (`carDrive`) holds the steering wheel where it is drawn
   (`CAR_WHEEL`: its centre, rim and column tilt in the figure's space; `render/cars.js` draws it at the same
   place), both hands on the rim at the wheel's angle, hand over hand past ±`WHEEL_HOLD`; a passenger
-  (`carSit`) has his hands on his thighs and looks about. In the plain car (`models/car.js DASH`) the
+  (`carSit`) has his hands on his thighs and looks about. In the plain car (`sim/carPhysics.js DASH`, src/files/rules/carCabin.json) the
   dashboard is a shelf under the windscreen with the footwell open under it and the front seats 0.85 m back
   from the firewall: knees under the dash, toes short of the firewall. The cushion's top (`carSeats`) is
   0.48 m in a car (its 1.45 m roof), 0.6 m in the SUV (its floor along the sills at 0.36 m); the figure's

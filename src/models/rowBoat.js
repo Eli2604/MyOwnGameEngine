@@ -15,7 +15,7 @@ import { hexToRgb } from './util.js';
  * burn as their material does); render/floats.js draws the hull in its pose on the water.
  * With `goesTo`, it is a boat that takes you to another place (walk up to it and press E): you
  * step ashore there, and coming back you land at `arrive` (in its frame: the pier beside it).
- * The island (models/island.js) moors its boats at its pier with this.
+ * The island (tools/authoring/lands/island.js) moors its boats at its pier with this.
  * Moored (`moored`, a `mooring` line from its stem to a point ahead of it) it swings on its line;
  * cast off it drifts with the current and the wind and can be rowed (sim/boats.js: its seats,
  * boardSeat / leaveSeat / row / rowToward, holes shot in its hull; player/boatRow.js: you at the oars).

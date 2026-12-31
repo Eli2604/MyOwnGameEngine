@@ -47,7 +47,7 @@ or (`radial: 'in' | 'out'`: the well and the push) towards or away from its midd
   field the plume goes sideways (with zones the air runs on the CPU). A burner's or brazier's flame
   (sim/simulation.js heaters) stands against the pull, as tall as its buoyancy, a ball weightless; the drawn
   flames (render/flames.js `liftAt`) rise that way and as hard, the sparks fall with the pull;
-- water (sim/zoneWater.js): a fountain's jet (models/waterJet.js) is drops on arcs (`w.waterDrops`), bending
+- water (sim/zoneWater.js): a fountain's jet (library/models/waterJet.json) is drops on arcs (`w.waterDrops`), bending
   with the pull, out of the nozzle as fast as its height needs under the pull there (at least 1.5 m/s²
   reckoned: weightless it still leaves the nozzle, slowly, and the air holds the drops back till they hang as
   a cloud). The pump draws its basin down to 0.8 full and the mains give the rest (a float valve), so a jet

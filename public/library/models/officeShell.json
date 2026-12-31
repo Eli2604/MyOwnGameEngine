@@ -1,0 +1,221 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "officeShell",
+ "label": "Office block (a shell: slabs and walls, windows set in by the scene)",
+ "about": "An office block's shell (a simple one, for the window entry: ai/windowEntry.js): concrete floor slabs and a flat roof, walls all round each storey up to the next slab, a doorway in the ground floor's -z wall. No glazing of its own: the scene sets `window` objects into its walls, each cutting its own opening (their `wall` param: this shell's wall thickness). Local frame: its footprint centred on the origin, the ground floor's slab on the ground.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5)."
+ },
+ "params": {
+  "width": {
+   "value": 12,
+   "min": 5,
+   "max": 40,
+   "step": 0.2,
+   "label": "Width X (m)"
+  },
+  "depth": {
+   "value": 8,
+   "min": 4,
+   "max": 30,
+   "step": 0.2,
+   "label": "Depth Z (m)"
+  },
+  "storeys": {
+   "value": 2,
+   "min": 1,
+   "max": 8,
+   "step": 1,
+   "label": "Storeys"
+  },
+  "storey": {
+   "value": 3.4,
+   "min": 2.6,
+   "max": 5,
+   "step": 0.1,
+   "label": "Storey height (m)"
+  },
+  "wall": {
+   "value": 0.4,
+   "min": 0.2,
+   "max": 0.8,
+   "step": 0.05,
+   "label": "Wall thickness (m)"
+  },
+  "slab": {
+   "value": 0.4,
+   "min": 0.2,
+   "max": 0.6,
+   "step": 0.05,
+   "label": "Floor slab (m)"
+  },
+  "door": {
+   "value": true,
+   "label": "A doorway in the ground floor (the -z wall)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "W": "=$width/2",
+   "D": "=$depth/2",
+   "t": "$wall",
+   "top": "=$storeys*$storey"
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "repeat": {
+     "as": "s",
+     "from": 0,
+     "while": {
+      "test": "=$s-$storeys",
+      "below": 0
+     }
+    },
+    "let": {
+     "y0": "=$s*$storey",
+     "y1": "=$y0+$storey"
+    },
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "=-$W",
+       "$y0",
+       "=-$D"
+      ],
+      "max": [
+       "$W",
+       "=$y0+$slab",
+       "$D"
+      ],
+      "material": "concrete",
+      "color": [
+       0.7,
+       0.7,
+       0.68
+      ]
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=-$W",
+       "=$y0+$slab",
+       "=-$D"
+      ],
+      "max": [
+       "=-$W+$t",
+       "$y1",
+       "$D"
+      ],
+      "material": "concrete",
+      "color": [
+       0.56,
+       0.58,
+       0.6
+      ]
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=$W-$t",
+       "=$y0+$slab",
+       "=-$D"
+      ],
+      "max": [
+       "$W",
+       "$y1",
+       "$D"
+      ],
+      "material": "concrete",
+      "color": [
+       0.56,
+       0.58,
+       0.6
+      ]
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=-$W",
+       "=$y0+$slab",
+       "=-$D"
+      ],
+      "max": [
+       "$W",
+       "$y1",
+       "=-$D+$t"
+      ],
+      "material": "concrete",
+      "color": [
+       0.56,
+       0.58,
+       0.6
+      ]
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=-$W",
+       "=$y0+$slab",
+       "=$D-$t"
+      ],
+      "max": [
+       "$W",
+       "$y1",
+       "$D"
+      ],
+      "material": "concrete",
+      "color": [
+       0.56,
+       0.58,
+       0.6
+      ]
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "item": {
+     "shape": "box",
+     "min": [
+      "=-$W",
+      "$top",
+      "=-$D"
+     ],
+     "max": [
+      "$W",
+      "=$top+$slab",
+      "$D"
+     ],
+     "material": "concrete",
+     "color": [
+      0.7,
+      0.7,
+      0.68
+     ]
+    }
+   },
+   {
+    "into": "prims",
+    "when": "door",
+    "item": {
+     "shape": "box",
+     "min": [
+      -0.6,
+      "$slab",
+      "=-$D-0.05"
+     ],
+     "max": [
+      0.6,
+      "=$slab+2.2",
+      "=-$D+$t+0.05"
+     ],
+     "mode": "carve"
+    }
+   }
+  ]
+ }
+}

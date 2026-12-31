@@ -3,7 +3,7 @@ import { F_FALLING, F_ANCHOR } from './world.js';
 import { ballisticClass, hailstone, hailStrike } from './ballistics.js';
 import { addDecal } from './wounds.js';
 import { hurtAnimal } from './fear.js';
-import { SPECIES } from '../models/animal.js';
+import { SPECIES } from '../files/creatures.js';
 import { zoneWeight } from './weatherZones.js';
 import { hailOnWindscreen, hailOnTempered, sideWindowOf } from './crashGlass.js';
 import { carShapeOf } from './carShape.js';

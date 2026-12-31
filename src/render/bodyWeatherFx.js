@@ -9,10 +9,12 @@ import { TraceFx } from './traceFx.js';
 import { CoatTraceFx } from './coatTraceFx.js';
 import { weatherWind, gustAt } from '../sim/wind.js';
 import { coveringOf } from '../sim/coatShed.js';
-import { SPECIES } from '../models/animal.js';
+import { SPECIES } from '../files/creatures.js';
 import { reliefOn } from '../operator/sculptLayers.js';
 import { RELIEF_RULES } from './skinRelief.js';
 import { hitMarksOn } from '../operator/hitMarksFig.js';
+import { faceMarksOn } from '../operator/faceMarksFig.js';
+import { faceMarksOf } from '../sim/faceMarks.js';
 import { simBandages } from '../sim/bandages.js';
 
 /**
@@ -98,6 +100,9 @@ export class BodyWeatherFx {
       if (applyBodyWeather(f, st)) S.applied++;
       // (FEAT-273: where he was hit, his wounds, the blood and the holes in his clothes: operator/hitMarksFig.js; nothing for one never hit)
       if (e.hitMarks || f.hitMarksOf) hitMarksOn(f, e, w.time ?? 0, st);
+      // (FEAT-476: close combat's marks on his face, the blood of a nosebleed or a split lip on his trace map, the near
+      // figures' only: operator/faceMarksFig.js; nothing for one never hit)
+      if (e.faceMarks || e.looks?.faceMarks || f.faceBloodOn) faceMarksOn(f, faceMarksOf(e, w.time ?? 0), w.time ?? 0);
       // (FEAT-435: the wounds a medic or he himself bandaged (sim/physiology.js) drawn bandaged over them: operator/bandages.js)
       if (e.woundList || f.simBandages) bandagedOn(f, e);
       // (FEAT-379 stage 2: his effort and heat from his work and the weather, his veins filled through his skin: render/skinRelief.js)

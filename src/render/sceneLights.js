@@ -4,7 +4,7 @@ import { sampleLight } from '../models/lightAnim.js';
 import { whenIsOn } from '../models/lightWhen.js';
 
 /**
- * The scene's lights (models/light.js): world.lights built by the voxelizer, each an omni light
+ * The scene's lights (library/models/light.json): world.lights built by the voxelizer, each an omni light
  * (RigPointLight: all round) or a directional one (RigSpotLight: a beam along its direction).
  * Stand-ins of the view's light rig (render/lightRig.js), so the shader's light count never
  * changes. On when its `when` says so (models/lightWhen.js): always, off, by time of day

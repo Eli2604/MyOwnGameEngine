@@ -12,10 +12,10 @@ brushes and drawn by tier and distance.
 
 **The groom** (sim/groom.js), kept with the agent and compact: a man's in his looks (`looks.groom`), a dog's in
 `dog.groom`, an animal's in `animal.groom` (ai/agents.js `normalizeAgent` cleans it; it goes into squads, `agentToMan`,
-and with the dogs' and animals' scene params into the world: models/dog.js, models/animal.js). Null is the base alone.
+and with the dogs' and animals' scene params into the world: public/library/models/dog.json, public/library/models/animal.json). Null is the base alone.
 - **The style base** (`groomBase`): a man's hairstyle and beard from his looks (`HAIR_STYLES`: none, short, long,
   ponytail, beard; `BEARD_STYLES`: clean, stubble, full; brows, body hair), his hair's colour, grey at the tips with age;
-  a dog's breed (each part's length from models/dog.js `BREEDS`' fur as render/dogs.js builds it, the tail by its kind);
+  a dog's breed (each part's length from public/library/models/dog.json `BREEDS`' fur as render/dogs.js builds it, the tail by its kind);
   an animal's species and coat (a lion's mane).
 - **Per region** (a man: scalp, brows, beard, body; a creature: trunk, leg, head, tail, muzzle, mane, pale): length,
   density, clump, curl, lie (straight out .. flat along the comb), the colour at root and tip (null: the coat's own), a
@@ -127,7 +127,7 @@ no cards. The rungs by distance × √size: **near** (within `near` m) the cards
 **Species presets** (sim/groomPresets.js): each species and coat a groom as data in its creature's 📦 library entry
 (FEAT-275: public/library/objects/creatures/<group>/<name>/entry.json, `species` and `coats: { <coat>: { species?, label,
 colours?, groom } }`; 51 coats in 33 entries (the dogs', apes' and monkeys' entries since FEAT-334), the coat's colours at each region's root and tip, markings as pattern and `patCol`).
-**The coat shaders' colours** (models/animal.js `COATS`: base, stripe, belly, pattern; mane, tail; a bird's beak, legs,
+**The coat shaders' colours** (public/library/models/animal.json `COATS`: base, stripe, belly, pattern; mane, tail; a bird's beak, legs,
 eye; linear) are in the same entries since WP-COATS2, beside the groom: `coats.<coat>.colours` (41 coats in 26 entries),
 read at load through `src/files/coatColours.js` (the entries imported, not fetched: the renderers read `COATS` as they
 draw; a test, test/coats2.test.js, keeps every entry with colours in its list and the colours as the code had them).
@@ -2597,7 +2597,7 @@ agent's file) set in the Rig's 😀 Face tab or by an agent, with a good default
   **pimple** or a **wart** put there (`face.marks` with its depth `z`: snapped to the skin nearest that place, the side
   of a cheek or under the jaw, not the front-most as a mark placed by hand from the front is); **⌫ Erase** the
   hand-placed mark nearest within `erase`. The sliders stay.
-- **The sitter's expressions** (models/portrait.js `PORTRAIT_EXPRESSIONS`): every faceLife.json emotion, read from it
+- **The sitter's expressions** (public/library/models/portrait.json `PORTRAIT_EXPRESSIONS`): every faceLife.json emotion, read from it
   (crying, embarrassed, worried, frown, tired, sad and the rest), its label listing them: it cannot drift again.
 - **The face test** (the lead's shot of `?mode=rig&faceTest=1&quality=high&head=ict` with the Rig's Soldier 1):
   **Up front** framed the whole head and neck (0.3 m tall about the head bone); it now frames the face's middle
@@ -2618,7 +2618,7 @@ agent's file) set in the Rig's 😀 Face tab or by an agent, with a good default
 `src/files/rules/makeup.json` (`brush`), `src/sim/faceMakeup.js` (`brushFace`, the marks' `z`), `src/operator/faceMakeup.js`
 (`snapSpots`), `src/rig/headBrush.js`, `src/rig/facePanel.js`, `src/rig/sculptPanel.js`, `src/rig/faceTest.js`,
 `src/files/rules/faceTest.json`, `src/rig/stage.js`, `src/rig/groomPanel.js`, `src/rig/bodyDesignPanel.js`,
-`src/rig/rigReferences.js`, `src/models/portrait.js`, `src/editor/assistantStudio.js` (`lookAt`), `src/editor/assistantTools.js`.
+`src/rig/rigReferences.js`, `public/library/models/portrait.json` (`src/sim/portrait.js`), `src/editor/assistantStudio.js` (`lookAt`), `src/editor/assistantTools.js`.
 **Tests:** test/headEdit.test.js, test/assistant.test.js (`lookAt`).
 
 ### The editor as the face lab (FEAT-360)
@@ -3799,7 +3799,8 @@ criss-cross of fine lines, the highlight broader where they are too fine to see.
 pre-integrated table and added two specular lobes, pores by region and the separable SSS: [skin and eyes](#skin-and-eyes-feat-341).
 - **Bruises** (`bruisesOf`: where he was hurt, `e.wounds` by zone, fresh from his last hit and yellowing over ten
   minutes; his looks' `bruises`) use the scars' free slots (a width < 0: a soft blotch, red-purple to yellow-green by
-  age). The slots are four, shared with scars.
+  age). The slots are four, shared with scars. Close combat's black eye and split lip use the same slots (FEAT-476):
+  [marks on the face](weather-and-harm.md#marks-on-the-face).
 - **Goosebumps**: his chill (sim/bodyWeather.js `chillOf`, `st.chill`: the air as it feels on him, wind chill and wet
   skin colder, less his warmth, eased over half a minute) or fear raise the follicles on his bare trunk, arms and legs in
   small bumps, the skin paler and bluish, the fine hairs up (a little fuzz in the sheen); close rung only.
@@ -3952,7 +3953,7 @@ touched: `src/render/nodePost.js` (the `sss` step, `passPlan`), `src/render/tslM
   drawn at the close rung only, no shadow ([worn objects](clothes-and-kit.md#worn-objects-at-attach-points)); and the head
   jewellery library's models (FEAT-368: many earrings, ear, nose, brow and lip piercings, on the ICT head's skin; rings
   on any finger's segment that bend with it, necklaces, bracelets and arm bands; `looks.metal` also steel, brass or bronze: [jewellery as a library](clothes-and-kit.md#jewellery-as-a-library-feat-368)).
-- **A sitter** (models/portrait.js, the `portrait` object; sim/acts.js's 'pose' act): a man who stands for his portrait,
+- **A sitter** (public/library/models/portrait.json, the `portrait` object; sim/acts.js's 'pose' act): a man who stands for his portrait,
   facing where he is told, going through his expressions in turn, saying his lines in his own voice (events: heard, and
   seen on his lips), with freckles, jewellery, a blind eye, bruises, crying. The showcase `faceGallery` sets sitters out
   at the ladder's distances on a cold day.
@@ -3962,6 +3963,6 @@ touched: `src/render/nodePost.js` (the `sss` step, `passPlan`), `src/render/tslM
 `figureLadder` in render/quality.js.
 **Files:** `src/render/people.js` (`RUNG`, the ladder), `src/operator/faceAnim.js` (expressions, life, gaze, voice),
 `src/operator/garment.js` (skin, tears, goosebumps in the fragment shader), `src/sim/bodyWeather.js` (`heat`,
-`chillOf`), `src/operator/kitGear.js` (`wearJewellery`), `src/models/portrait.js` (the sitter).
+`chillOf`), `src/operator/kitGear.js` (`wearJewellery`), `public/library/models/portrait.json` (`src/sim/portrait.js`) (the sitter).
 History: [PLAN3 phase ET](../../plans/history/plan3-eo-ez.md#phase-et--one-ladder-for-a-human-faces-that-live-goosebumps-the-first-person-hands),
 [PLAN3 phase EN](../../plans/history/plan3-ea-en.md#phase-en--a-voice-of-his-or-her-own)

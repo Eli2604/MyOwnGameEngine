@@ -1,0 +1,847 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "woodPile",
+ "label": "Wood pile / campfire (timber or books)",
+ "about": "A wood pile or campfire: logs as a log cabin (alternating pairs), a teepee or a stack (rows, fewer each row up), kindling inside (twigs), a stone ring. Or a fire of books: \"Number of logs\" books, each about \"Log length\" long (a big volume ~0.3 m), \"Log radius\" its half thickness; log cabin: pairs of books crossed layer on layer, a hollow in the middle for the pages; stack: neat piles side by side, books flat; teepee: a heap, books thrown together (6, 4, 2, then one a layer), the lower ones spread wide, the upper ones on top of them. Crumpled and torn-out pages in the middle are the kindling (they catch at once; the closed books then char slowly, page by page). Deterministic per pile: the books' sizes and their jumble are a Park–Miller sequence of its number of books (drawn in the order they are laid: a stack 5 a book, a heap 6, a log cabin 3), their covers old books' (oxblood, bottle green, navy, tan, black, faded red). In a coarse scene (an island at 0.4 m voxels) a campfire is a few big voxels: close up it gets a world of its own at a few cm (sim/patches.js), started from those voxels (a marker: no heat of its own; its `dir` carries the pile's rotation into the scene).",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5)."
+ },
+ "params": {
+  "fuel": {
+   "value": "timber",
+   "options": [
+    "timber",
+    "books"
+   ],
+   "label": "Fuel (timber, or a pile of books)"
+  },
+  "arrangement": {
+   "value": "log cabin",
+   "options": [
+    "log cabin",
+    "teepee",
+    "stack"
+   ],
+   "label": "Arrangement"
+  },
+  "logs": {
+   "value": 8,
+   "min": 2,
+   "max": 30,
+   "step": 1,
+   "label": "Number of logs"
+  },
+  "logLength": {
+   "value": 0.7,
+   "min": 0.2,
+   "max": 2,
+   "step": 0.05,
+   "label": "Log length (m)"
+  },
+  "logRadius": {
+   "value": 0.06,
+   "min": 0.02,
+   "max": 0.2,
+   "step": 0.005,
+   "label": "Log radius (m)"
+  },
+  "moisture": {
+   "value": 0.15,
+   "min": 0.05,
+   "max": 0.8,
+   "step": 0.01,
+   "label": "Wood moisture (kg/kg): seasoned 0.15"
+  },
+  "kindling": {
+   "value": true,
+   "label": "Kindling inside"
+  },
+  "stones": {
+   "value": true,
+   "label": "Stone ring"
+  }
+ },
+ "hooks": {
+  "let": {
+   "r": "$logRadius",
+   "L": "$logLength",
+   "covers": [
+    [
+     0.45,
+     0.12,
+     0.1
+    ],
+    [
+     0.14,
+     0.3,
+     0.18
+    ],
+    [
+     0.14,
+     0.18,
+     0.36
+    ],
+    [
+     0.62,
+     0.48,
+     0.3
+    ],
+    [
+     0.12,
+     0.11,
+     0.1
+    ],
+    [
+     0.66,
+     0.26,
+     0.2
+    ],
+    [
+     0.76,
+     0.7,
+     0.55
+    ]
+   ],
+   "BL": "=min(0.45,max(0.12,$logLength*0.4))",
+   "BW": "=$BL*0.72",
+   "BT": "=max(0.02,$logRadius*0.9)",
+   "bm": "=min($moisture,0.3)",
+   "rnd": {
+    "@if": {
+     "param": "fuel",
+     "is": "books"
+    },
+    "then": {
+     "@make": "parkMiller",
+     "args": [
+      "=1234+$logs*7",
+      "=6*$logs"
+     ]
+    },
+    "else": []
+   },
+   "piles": "=max(1,round(sqrt($logs/3)))",
+   "per": "=floor($logs/$piles)",
+   "rem": "=$logs-$piles*$per",
+   "P0": "=max(1,ceil(sqrt($logs*2)))",
+   "ringR": "=$logLength*0.75+0.1",
+   "ringN": "=max(8,round((2*pi*$ringR)/0.16))"
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "when": {
+     "all": [
+      {
+       "not": {
+        "param": "fuel",
+        "is": "books"
+       }
+      },
+      {
+       "param": "arrangement",
+       "is": "teepee"
+      }
+     ]
+    },
+    "repeat": {
+     "as": "k",
+     "from": 0,
+     "while": {
+      "test": "=$k-$logs",
+      "below": 0
+     }
+    },
+    "let": {
+     "R": "=$L*0.45",
+     "apex": "=$L*0.85",
+     "a": "=$k/$logs*pi*2"
+    },
+    "item": {
+     "shape": "capsule",
+     "a": [
+      "=cos($a)*$R",
+      "$r",
+      "=sin($a)*$R"
+     ],
+     "b": [
+      "=cos($a)*$r",
+      "$apex",
+      "=sin($a)*$r"
+     ],
+     "r": "$r",
+     "material": "wood",
+     "moisture": "$moisture"
+    }
+   },
+   {
+    "into": "prims",
+    "when": {
+     "all": [
+      {
+       "not": {
+        "param": "fuel",
+        "is": "books"
+       }
+      },
+      {
+       "param": "arrangement",
+       "is": "stack"
+      }
+     ]
+    },
+    "repeat": [
+     {
+      "as": "row",
+      "from": 0,
+      "while": {
+       "test": "=min($P0-$row,$logs-($row*$P0-$row*($row-1)/2))",
+       "above": 0
+      }
+     },
+     {
+      "as": "k",
+      "count": "=min($P0-$row,$logs-($row*$P0-$row*($row-1)/2))"
+     }
+    ],
+    "let": {
+     "nr": "=min($P0-$row,$logs-($row*$P0-$row*($row-1)/2))",
+     "z": "=($k-($nr-1)/2)*2*$r*1.02",
+     "y": "=$r+$row*$r*1.75"
+    },
+    "item": {
+     "shape": "cylinder",
+     "a": [
+      "=-$L/2",
+      "$y",
+      "$z"
+     ],
+     "b": [
+      "=$L/2",
+      "$y",
+      "$z"
+     ],
+     "r": "$r",
+     "material": "wood",
+     "moisture": "$moisture"
+    }
+   },
+   {
+    "into": "prims",
+    "when": {
+     "all": [
+      {
+       "not": {
+        "param": "fuel",
+        "is": "books"
+       }
+      },
+      {
+       "not": {
+        "param": "arrangement",
+        "is": "teepee"
+       }
+      },
+      {
+       "not": {
+        "param": "arrangement",
+        "is": "stack"
+       }
+      }
+     ]
+    },
+    "repeat": [
+     {
+      "as": "k",
+      "count": "=ceil($logs/2)"
+     },
+     {
+      "as": "s",
+      "over": [
+       -1,
+       1
+      ]
+     }
+    ],
+    "let": {
+     "off": "=$L*0.35",
+     "y": "=$r+$k*$r*1.8"
+    },
+    "item": {
+     "@if": {
+      "test": "=$k*2+max(0,$s)-$logs",
+      "below": 0
+     },
+     "then": {
+      "@if": {
+       "test": "=mod($k,2)",
+       "atMost": 0
+      },
+      "then": {
+       "shape": "cylinder",
+       "a": [
+        "=-$L/2",
+        "$y",
+        "=$s*$off"
+       ],
+       "b": [
+        "=$L/2",
+        "$y",
+        "=$s*$off"
+       ],
+       "r": "$r",
+       "material": "wood",
+       "moisture": "$moisture"
+      },
+      "else": {
+       "shape": "cylinder",
+       "a": [
+        "=$s*$off",
+        "$y",
+        "=-$L/2"
+       ],
+       "b": [
+        "=$s*$off",
+        "$y",
+        "=$L/2"
+       ],
+       "r": "$r",
+       "material": "wood",
+       "moisture": "$moisture"
+      }
+     }
+    }
+   },
+   {
+    "into": "prims",
+    "when": {
+     "all": [
+      {
+       "not": {
+        "param": "fuel",
+        "is": "books"
+       }
+      },
+      "kindling"
+     ]
+    },
+    "let": {
+     "kr": "=max(0.06,$L*0.3-$r)"
+    },
+    "item": {
+     "shape": "sphere",
+     "c": [
+      0,
+      "=$kr*0.6",
+      0
+     ],
+     "r": "$kr",
+     "material": "twigs",
+     "mode": "fill",
+     "fill": 0.7
+    }
+   },
+   {
+    "into": "prims",
+    "when": {
+     "all": [
+      {
+       "param": "fuel",
+       "is": "books"
+      },
+      {
+       "param": "arrangement",
+       "is": "stack"
+      }
+     ]
+    },
+    "repeat": {
+     "as": "k",
+     "from": 0,
+     "while": {
+      "test": "=$k-$logs",
+      "below": 0
+     }
+    },
+    "carry": {
+     "init": {
+      "cy": 0,
+      "ct": 0,
+      "cq": -1
+     },
+     "next": {
+      "cy": "$yb",
+      "ct": "$t",
+      "cq": "$q"
+     }
+    },
+    "let": {
+     "q": {
+      "@if": {
+       "test": "=$k-$rem*($per+1)",
+       "below": 0
+      },
+      "then": "=floor($k/($per+1))",
+      "else": "=$rem+floor(($k-$rem*($per+1))/$per)"
+     },
+     "yb": {
+      "@if": {
+       "test": "=$q-$cq",
+       "atLeast": 0,
+       "atMost": 0
+      },
+      "then": "=$cy+$ct",
+      "else": 0
+     },
+     "dx": {
+      "@pick": "=5*$k",
+      "from": "$rnd"
+     },
+     "dz": {
+      "@pick": "=5*$k+1",
+      "from": "$rnd"
+     },
+     "cx": "=($q-($piles-1)/2)*$BW*1.15+($dx-0.5)*0.03",
+     "cz": "=($dz-0.5)*0.03",
+     "bl": {
+      "@pick": "=5*$k+2",
+      "from": "$rnd"
+     },
+     "bw": {
+      "@pick": "=5*$k+2+1",
+      "from": "$rnd"
+     },
+     "bt": {
+      "@pick": "=5*$k+2+2",
+      "from": "$rnd"
+     },
+     "l": "=$BL*(0.8+0.35*$bl)",
+     "w": "=$BW*(0.85+0.2*$bw)",
+     "t": "=$BT*(0.6+0.9*$bt)",
+     "hx": "=$w/2",
+     "hz": "=$l/2"
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=$cx-$hx",
+      "$yb",
+      "=$cz-$hz"
+     ],
+     "max": [
+      "=$cx+$hx",
+      "=$yb+$t",
+      "=$cz+$hz"
+     ],
+     "material": "books",
+     "color": {
+      "@pick": "$k",
+      "from": "$covers"
+     },
+     "variation": 0.12,
+     "moisture": "$bm"
+    }
+   },
+   {
+    "into": "prims",
+    "when": {
+     "all": [
+      {
+       "param": "fuel",
+       "is": "books"
+      },
+      {
+       "param": "arrangement",
+       "is": "teepee"
+      }
+     ]
+    },
+    "repeat": {
+     "as": "k",
+     "from": 0,
+     "while": {
+      "test": "=$k-$logs",
+      "below": 0
+     }
+    },
+    "let": {
+     "layer": {
+      "@if": {
+       "test": "=$k-6",
+       "below": 0
+      },
+      "then": 0,
+      "else": {
+       "@if": {
+        "test": "=$k-10",
+        "below": 0
+       },
+       "then": 1,
+       "else": {
+        "@if": {
+         "test": "=$k-12",
+         "below": 0
+        },
+        "then": 2,
+        "else": "=$k-9"
+       }
+      }
+     },
+     "j": {
+      "@if": {
+       "test": "=$k-6",
+       "below": 0
+      },
+      "then": "$k",
+      "else": {
+       "@if": {
+        "test": "=$k-10",
+        "below": 0
+       },
+       "then": "=$k-6",
+       "else": {
+        "@if": {
+         "test": "=$k-12",
+         "below": 0
+        },
+        "then": "=$k-10",
+        "else": 0
+       }
+      }
+     },
+     "nl": "=max(1,6-$layer*2)",
+     "R": "=max(0,($BL*0.9)*(1-$layer*0.35))",
+     "ra": {
+      "@pick": "=6*$k",
+      "from": "$rnd"
+     },
+     "rx": {
+      "@pick": "=6*$k+1",
+      "from": "$rnd"
+     },
+     "rz": {
+      "@pick": "=6*$k+2",
+      "from": "$rnd"
+     },
+     "a": "=$j/$nl*pi*2+$layer*0.7+$ra*0.4",
+     "cx": "=cos($a)*$R*(0.6+0.4*$rx)",
+     "yb": "=$layer*$BT*1.3",
+     "cz": "=sin($a)*$R*(0.6+0.4*$rz)",
+     "alongX": {
+      "@if": {
+       "test": "=mod($j+$layer,2)",
+       "atMost": 0
+      },
+      "then": true,
+      "else": false
+     },
+     "bl": {
+      "@pick": "=6*$k+3",
+      "from": "$rnd"
+     },
+     "bw": {
+      "@pick": "=6*$k+3+1",
+      "from": "$rnd"
+     },
+     "bt": {
+      "@pick": "=6*$k+3+2",
+      "from": "$rnd"
+     },
+     "l": "=$BL*(0.8+0.35*$bl)",
+     "w": "=$BW*(0.85+0.2*$bw)",
+     "t": "=$BT*(0.6+0.9*$bt)",
+     "hx": {
+      "@if": "alongX",
+      "then": "=$l/2",
+      "else": "=$w/2"
+     },
+     "hz": {
+      "@if": "alongX",
+      "then": "=$w/2",
+      "else": "=$l/2"
+     }
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=$cx-$hx",
+      "$yb",
+      "=$cz-$hz"
+     ],
+     "max": [
+      "=$cx+$hx",
+      "=$yb+$t",
+      "=$cz+$hz"
+     ],
+     "material": "books",
+     "color": {
+      "@pick": "$k",
+      "from": "$covers"
+     },
+     "variation": 0.12,
+     "moisture": "$bm"
+    }
+   },
+   {
+    "into": "prims",
+    "when": {
+     "all": [
+      {
+       "param": "fuel",
+       "is": "books"
+      },
+      {
+       "not": {
+        "param": "arrangement",
+        "is": "teepee"
+       }
+      },
+      {
+       "not": {
+        "param": "arrangement",
+        "is": "stack"
+       }
+      }
+     ]
+    },
+    "repeat": {
+     "as": "k",
+     "from": 0,
+     "while": {
+      "test": "=$k-$logs",
+      "below": 0
+     }
+    },
+    "carry": {
+     "init": {
+      "cy": 0,
+      "ctop": 0
+     },
+     "next": {
+      "cy": "$yb",
+      "ctop": "=max($topIn,$t)"
+     }
+    },
+    "let": {
+     "odd": "=mod($k,2)",
+     "layer": "=floor($k/2)",
+     "sgn": {
+      "@if": {
+       "test": "$odd",
+       "above": 0
+      },
+      "then": 1,
+      "else": -1
+     },
+     "off": "=$BL*0.45",
+     "yb": {
+      "@if": {
+       "all": [
+        {
+         "test": "$odd",
+         "atMost": 0
+        },
+        {
+         "test": "$k",
+         "above": 0
+        }
+       ]
+      },
+      "then": "=$cy+$ctop",
+      "else": "$cy"
+     },
+     "topIn": {
+      "@if": {
+       "test": "$odd",
+       "atMost": 0
+      },
+      "then": 0,
+      "else": "$ctop"
+     },
+     "alongX": {
+      "@if": {
+       "test": "=mod($layer,2)",
+       "atMost": 0
+      },
+      "then": true,
+      "else": false
+     },
+     "cx": {
+      "@if": "alongX",
+      "then": 0,
+      "else": "=$sgn*$off"
+     },
+     "cz": {
+      "@if": "alongX",
+      "then": "=$sgn*$off",
+      "else": 0
+     },
+     "bl": {
+      "@pick": "=3*$k",
+      "from": "$rnd"
+     },
+     "bw": {
+      "@pick": "=3*$k+1",
+      "from": "$rnd"
+     },
+     "bt": {
+      "@pick": "=3*$k+2",
+      "from": "$rnd"
+     },
+     "l": "=$BL*(0.8+0.35*$bl)",
+     "w": "=$BW*(0.85+0.2*$bw)",
+     "t": "=$BT*(0.6+0.9*$bt)",
+     "hx": {
+      "@if": "alongX",
+      "then": "=$l/2",
+      "else": "=$w/2"
+     },
+     "hz": {
+      "@if": "alongX",
+      "then": "=$w/2",
+      "else": "=$l/2"
+     }
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=$cx-$hx",
+      "$yb",
+      "=$cz-$hz"
+     ],
+     "max": [
+      "=$cx+$hx",
+      "=$yb+$t",
+      "=$cz+$hz"
+     ],
+     "material": "books",
+     "color": {
+      "@pick": "$k",
+      "from": "$covers"
+     },
+     "variation": 0.12,
+     "moisture": "$bm"
+    }
+   },
+   {
+    "into": "prims",
+    "when": {
+     "all": [
+      {
+       "param": "fuel",
+       "is": "books"
+      },
+      "kindling"
+     ]
+    },
+    "let": {
+     "kr": "=max(0.1,$BL*0.6)"
+    },
+    "item": {
+     "shape": "sphere",
+     "c": [
+      0,
+      "=$kr*0.55",
+      0
+     ],
+     "r": "$kr",
+     "material": "pages",
+     "mode": "fill",
+     "fill": 0.75,
+     "variation": 0.08
+    }
+   },
+   {
+    "into": "prims",
+    "when": "stones",
+    "repeat": {
+     "as": "k",
+     "count": "$ringN"
+    },
+    "let": {
+     "a": "=$k/$ringN*pi*2"
+    },
+    "item": {
+     "shape": "sphere",
+     "c": [
+      "=cos($a)*$ringR",
+      0.04,
+      "=sin($a)*$ringR"
+     ],
+     "r": "=max(0.07,$h*0.6)",
+     "material": "concrete",
+     "color": [
+      0.5,
+      0.5,
+      0.48
+     ],
+     "variation": 0.25
+    }
+   },
+   {
+    "into": "heaters",
+    "when": {
+     "test": "=$h-0.06",
+     "above": 0
+    },
+    "item": {
+     "pos": [
+      0,
+      0,
+      0
+     ],
+     "dir": [
+      1,
+      0,
+      0
+     ],
+     "power": 0,
+     "on": false,
+     "label": "campfire",
+     "kind": "campfire",
+     "detail": {
+      "type": "campfire",
+      "params": {
+       "@params": true
+      }
+     }
+    }
+   },
+   {
+    "into": "ignite",
+    "value": {
+     "@if": {
+      "param": "fuel",
+      "is": "books"
+     },
+     "then": {
+      "p": [
+       0,
+       0.06,
+       0
+      ],
+      "radius": "=max(0.18,$h*1.5)",
+      "materials": [
+       "pages",
+       "books"
+      ]
+     },
+     "else": {
+      "p": [
+       0,
+       0.08,
+       0
+      ],
+      "radius": "=max(0.12,$h*1.5)",
+      "materials": [
+       "twigs",
+       "wood"
+      ]
+     }
+    }
+   }
+  ]
+ }
+}

@@ -1,6 +1,6 @@
 /**
  * The scenes' groups running their behaviour graphs in Play (WP-GROUPFLOW5, FEAT-449 stage 5): a group of the 👥 Groups
- * placed in a scene (models/agentGroup.js) whose graph is set to run (ai/groupFlowPresets.js playFlowOf: its own graph,
+ * placed in a scene (library/models/agentGroup.json) whose graph is set to run (ai/groupFlowPresets.js playFlowOf: its own graph,
  * or a preset by reference, flow.uses) leaves a 'groupFlow' prop in the world: { group, groupId, kind, flow, seed } where it was
  * placed. Here its graph is stepped on the world (ai/groupFlow.js stepFlow, reached through sim/flowHost.js: sim/
  * imports nothing of ai/), and what it does drives the world's own AIs for its members, never in their place:

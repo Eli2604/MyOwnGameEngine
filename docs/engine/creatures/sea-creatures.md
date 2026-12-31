@@ -110,7 +110,7 @@ grooves, white pectorals.
 **Use:** the sea-life model's params `dolphins` (pods; −1: none unless the place asks), `podSize`
 (0: 3–8), `whales` (0–3, further out in the deep water), `roam` (how far out past the area they go,
 40 m).
-**Files:** `src/models/seaLife.js` (the params, the kinds' numbers), `src/sim/cetaceans.js` (how
+**Files:** `public/library/models/seaLife.json` (`src/files/rules/seaLife.json`) (the params, the kinds' numbers), `src/sim/cetaceans.js` (how
 they swim, breathe, leap; `splashAt`), `src/render/cetaceans.js` (`cetaceanLook`),
 `public/examples/rigs/cetaceans.rig.json`, `src/render/waterOptics.js` (`wSplashRings`),
 `src/audio/physics.js` (`cetaceanSplashSound`, `blowSound`), `src/sim/fear.js` (`loudestAt`).
@@ -392,5 +392,5 @@ History: [PLAN3 phase BJ](../../plans/history/plan3-ba-bz.md#phase-bj--the-krake
 
 ## Schools over their area
 
-The open water's schools start inside their area and roam `schoolRoam` m round their home (models/seaLife.js; 12 m when
+The open water's schools start inside their area and roam `schoolRoam` m round their home (public/library/models/seaLife.json; 12 m when
 not given). The reef's sea life covers the reef with three schools roaming 30 m (FEAT-281).

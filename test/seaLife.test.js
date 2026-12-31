@@ -6,7 +6,7 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { stepSea, waterColumn, bedKind } from '../src/sim/seaLife.js';
 import { emitSound } from '../src/ai/perception.js';
 import { shoot } from '../src/sim/wounds.js';
-import seaLifeModel from '../src/models/seaLife.js';
+const seaLifeModel = (await import('../src/models/fileModel.js')).fileModel('seaLife');
 import { seed } from './seed.js';
 
 /**
@@ -196,7 +196,7 @@ test('the cost: the reef’s sea life a step, with you and the camera on it', ()
 
 test('a near-only area’s life: its files asked for and waited on from the start, each read once (FEAT-223: the reef and the harbour said ready, then files: false when the eye came near)', async () => {
   const THREE = await import('three');
-  const { seaFilesWanted } = await import('../src/models/seaLife.js');
+  const { seaFilesWanted } = await import('../src/sim/seaFiles.js');
   const { SeaLifeRenderer, SEA_CREATURES_FIGURE } = await import('../src/render/seaLife.js');
   const { CetaceanRenderer, cetaceanLook } = await import('../src/render/cetaceans.js');
   const { FISH_FIGURE } = await import('../src/render/fishLook.js');

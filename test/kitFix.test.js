@@ -65,12 +65,15 @@ test('an outfit asked for by its id alone is worn fully, as its file\'s look has
   assert.equal(outfitEntry('seaman')?.id, 'sailor');
   const D = Object.fromEntries(OUTFITS4.map((id) => [id, outfitDress(dressFor(id, 7))]));
   const kinds = (id) => D[id].cloth.g.map((g) => g.t).sort().join(',');
-  // the pirate: his sash round the waist (not the neck scarf's tail), the waistcoat, sea boots, the cocked hat
+  // the pirate: his sash round the waist (not the neck scarf's tail), the waistcoat, sea boots; his bandana, baldric and
+  // gold earring (WP-PIRATEKIT: the cocked hat was his look's hat before; a crew's hat=tricorne still wears it)
   const P = D.pirate.cloth.g;
   assert.ok(P.some((g) => g.t === 'sash' && g.n === 'Sash'), 'his sash, a sash');
   assert.ok(!P.some((g) => g.t === 'scarf'), 'no neck scarf');
   assert.ok(P.some((g) => g.t === 'waistcoat') && P.some((g) => g.n === 'Sea boots'), 'the waistcoat and sea boots');
-  assert.equal(D.pirate.gear?.head, 'tricorne', 'the cocked hat (WP-KITFIX2: the tricorne, not the felt hat)');
+  assert.ok(P.some((g) => g.t === 'bandana') && P.some((g) => g.t === 'baldric'), 'his bandana and baldric (WP-PIRATEKIT)');
+  assert.deepEqual(D.pirate.jewellery, ['ear-hoop-large@lobeL'], 'a gold hoop in his left ear (WP-PIRATEKIT)');
+  assert.equal(outfitDress(dressFor('pirate', 7, { hat: 'tricorne' })).gear?.head, 'tricorne', 'the cocked hat when asked for (WP-KITFIX2: the tricorne, not the felt hat)');
   // (by his id alone before: the shirt, the trousers and the red scarf: the seaman's look)
   assert.deepEqual(outfitDress({ id: 'pirate' }).cloth.g.map((g) => g.t).sort(), ['sash', 'shirt', 'trousers'], 'as asked (no look): only what is not conditional');
   // a crew's pirate (crew.js pirateLook) keeps his own: a null field leaves the look's off

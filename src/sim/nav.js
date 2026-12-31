@@ -113,7 +113,7 @@ export function profileOf(a) {
     const wade = wadeDepth(a);
     return wade === base.wade && !S.W ? base : { ...base, wade, width: Math.max(base.width ?? 0, Math.min(4, (S.W ?? 0) - 0.2)) || base.width };
   }
-  if (a.kg != null && a.shoulder != null) return a.kg >= 150 ? PROFILES.horse : a.shoulder < 0.3 ? PROFILES.small : PROFILES.dog; // (a species' table: models/animal.js)
+  if (a.kg != null && a.shoulder != null) return a.kg >= 150 ? PROFILES.horse : a.shoulder < 0.3 ? PROFILES.small : PROFILES.dog; // (a species' table: library/models/animal.json)
   if (a.species) return /horse|pony|donkey|mule|camel|elk|moose|deer|cow|bull|bison/.test(a.species) ? PROFILES.horse : PROFILES.dog;
   if (a.crawling || a.prone) return PROFILES.crawl;
   return PROFILES.man;

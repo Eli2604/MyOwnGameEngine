@@ -1,0 +1,166 @@
+{
+ "format": "fireSim.land",
+ "version": 1,
+ "model": "wreckCoast",
+ "params": {
+  "width": 120,
+  "depth": 100,
+  "seaLevel": 10,
+  "land": 30,
+  "lagoon": 3,
+  "deep": 9.5,
+  "reefX": 8,
+  "reefZ": 18,
+  "reefSpan": 56,
+  "ledge": 1.4,
+  "ledgeWidth": 12,
+  "headX": -46,
+  "headZ": -24,
+  "headR": 16,
+  "headHeight": 14,
+  "shell": 0,
+  "stackHeight": 13,
+  "seed": 6
+ },
+ "h": 0.5,
+ "columns": [
+  {
+   "shape": "columns",
+   "x0": -60,
+   "z0": -50,
+   "cell": 0.5,
+   "nx": 240,
+   "nz": 200,
+   "material": "beachSand",
+   "color": [
+    0.78,
+    0.71,
+    0.54
+   ],
+   "variation": 0.06,
+   "anchored": true
+  },
+  {
+   "shape": "columns",
+   "x0": -60,
+   "z0": -50,
+   "cell": 0.5,
+   "nx": 240,
+   "nz": 200,
+   "material": "beachSand",
+   "color": [
+    0.55,
+    0.49,
+    0.38
+   ],
+   "variation": 0.06,
+   "anchored": true
+  },
+  {
+   "shape": "columns",
+   "x0": -60,
+   "z0": -50,
+   "cell": 0.5,
+   "nx": 240,
+   "nz": 200,
+   "material": "soil",
+   "color": [
+    0.3,
+    0.24,
+    0.16
+   ],
+   "variation": 0.06,
+   "anchored": true
+  },
+  {
+   "shape": "columns",
+   "x0": -60,
+   "z0": -50,
+   "cell": 0.5,
+   "nx": 240,
+   "nz": 200,
+   "material": "grass",
+   "color": [
+    0.34,
+    0.42,
+    0.2
+   ],
+   "variation": 0.06,
+   "anchored": true,
+   "moisture": 0.4
+  },
+  {
+   "shape": "columns",
+   "x0": -60,
+   "z0": -50,
+   "cell": 0.5,
+   "nx": 240,
+   "nz": 200,
+   "material": "hillRock",
+   "color": [
+    0.33,
+    0.31,
+    0.29
+   ],
+   "variation": 0.14,
+   "anchored": true
+  }
+ ],
+ "arrays": [
+  {
+   "at": "columns.0.lo",
+   "type": "f32",
+   "n": 48000
+  },
+  {
+   "at": "columns.0.hi",
+   "type": "f32",
+   "n": 48000
+  },
+  {
+   "at": "columns.1.lo",
+   "type": "f32",
+   "n": 48000
+  },
+  {
+   "at": "columns.1.hi",
+   "type": "f32",
+   "n": 48000
+  },
+  {
+   "at": "columns.2.lo",
+   "type": "f32",
+   "n": 48000
+  },
+  {
+   "at": "columns.2.hi",
+   "type": "f32",
+   "n": 48000
+  },
+  {
+   "at": "columns.3.lo",
+   "type": "f32",
+   "n": 48000
+  },
+  {
+   "at": "columns.3.hi",
+   "type": "f32",
+   "n": 48000
+  },
+  {
+   "at": "columns.4.lo",
+   "type": "f32",
+   "n": 48000
+  },
+  {
+   "at": "columns.4.hi",
+   "type": "f32",
+   "n": 48000
+  },
+  {
+   "at": "built",
+   "type": "json",
+   "n": 36
+  }
+ ]
+}

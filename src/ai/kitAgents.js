@@ -2,7 +2,7 @@
  * The kits are agents (WP-KITS, FEAT-274): the kit presets that were (public/examples/kits/: a loadout with an
  * archetype, left from when every person was a soldier) are each an agent file of public/examples/agents/ now, a
  * person built from scratch (his own body, head and clothes by patterns), the loadout his gear. An old file that names
- * a kit (a sitter's `kit`, models/portrait.js) is read as the agent it became, by the mapping in
+ * a kit (a sitter's `kit`, library/models/portrait.json) is read as the agent it became, by the mapping in
  * src/files/rules/kitAgents.json (kit id → agent id).
  *
  *   KIT_AGENTS            { <kit id>: <agent id> }

@@ -3,7 +3,7 @@
  * (sim/cars.js) gives it the ground and the collisions; the driver (you: player/carDrive.js; an AI:
  * ai/carDriver.js) gives it the pedals and the wheel.
  *
- * Frame: the model's (models/car.js): x forward, y up, z to the right; its origin on the ground
+ * Frame: the model's (library/models/car.json): x forward, y up, z to the right; its origin on the ground
  * between the wheels. In the world it is turned by yaw about y (three.js), so forward is
  * (cos yaw, -sin yaw) and the right side (sin yaw, cos yaw): a positive yaw rate turns it left.
  *
@@ -76,6 +76,14 @@ import { isCore } from '../physics/vehicleCore.js';
 import { stepCarCore } from '../physics/carCore.js';
 import { stepSuv } from './suvDynamics.js';
 import { wheelGround } from './ground.js';
+import CABIN from '../files/rules/carCabin.json' with { type: 'json' };
+
+/**
+ * The plain car's dashboard and front seats (src/files/rules/carCabin.json; public/library/models/car.json lays them, sim/cars.js
+ * carSeats puts the front seats by it): the dashboard a shelf under the windscreen `depth` m deep from the firewall, its
+ * underside `under` m up (the footwell below it); the front seats' cushion `seatBack` m behind the firewall.
+ */
+export const DASH = CABIN.dash;
 
 export const G = 9.81;
 const RHO_AIR = 1.2;
@@ -114,7 +122,7 @@ export function tankLiters(p = {}) {
 /** The torque split to the front axle of each drivetrain. */
 const FRONT_SHARE = { rwd: 0, fwd: 1, awd: 0.4, '4x4': 0.5 };
 
-/** The car of models/car.js params (its size: a hatchback, a jeep, a truck): mass, powertrain, drivetrain, tyres. */
+/** The car of library/models/car.json params (its size: a hatchback, a jeep, a truck): mass, powertrain, drivetrain, tyres. */
 export function carSpec(params = {}) {
   const L = params.length ?? 4.2, W = params.width ?? 1.8, H = params.height ?? 1.45;
   const heavy = H >= 1.75 || L >= 5;
@@ -130,7 +138,7 @@ export function carSpec(params = {}) {
   // (or as a scene has it: params.mass, kg empty: a light high-sided box van; its engine as for its size)
   const sized = mass;
   if (params.mass > 0) mass = clamp(params.mass, 300, 40000);
-  const wheelX = 0.32 * L; // (models/car.js: the wheels at ±0.32 L)
+  const wheelX = 0.32 * L; // (library/models/car.json: the wheels at ±0.32 L)
   // (a front engine puts the weight forward; an EV's pack in the floor keeps it in the middle)
   const cgX = electric ? 0.005 * L : 0.03 * L;
   const engine = electric

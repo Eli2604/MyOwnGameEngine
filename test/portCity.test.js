@@ -9,7 +9,8 @@ import { makeArchipelago } from '../src/models/archipelago.js';
 import { MODELS } from '../src/models/index.js';
 import { GROUPS } from '../src/editor/editor.js';
 import { SEA_Y, LAND, HARBOUR, HIGHWAY, CITY, QUAY_Z, CITY_ENTRY, ROAD_Z, HW, CROSS, SLIP, portSurface } from '../src/models/portCoast.js';
-import { PORT_MODELS } from '../src/models/port.js';
+// (the port's kinds: model files, public/library/models/<kind>.json, WP-MODELFILES6A)
+const PORT_MODELS = Object.fromEntries(['containerBlock', 'containerShip', 'railWagons', 'terminalGate', 'lightMast', 'crashBarrier', 'roadBridge', 'signGantry', 'terminalBuilding'].map((k) => [k, true]));
 import { readFileSync } from 'node:fs';
 import { registerEntries, normalizeEntry } from '../src/models/modelLibrary.js';
 

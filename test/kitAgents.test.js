@@ -5,7 +5,7 @@ import { exampleAgent, KIT_AGENTS } from '../src/ai/kitAgents.js';
 import { OUTFIT_IDS, OUTFITS, creatureOutfits } from '../src/people/kit/outfits.js';
 import { ANIMAL_CLOTH, ANIMAL_BAGS } from '../src/ai/agentKit.js';
 import { normalizeEntry } from '../src/models/modelLibrary.js';
-import portrait from '../src/models/portrait.js';
+const portrait = (await import('../src/models/fileModel.js')).fileModel('portrait');
 
 // WP-KITS (FEAT-274): the kits are agents; the scenes' and groups' people dress as their agents; the creatures list the
 // outfits they can wear; the baked dressed figures are agents built from scratch
