@@ -3,10 +3,9 @@ import { placeRowBoat, BOAT_PRESETS } from '../../../vehicles/boat/rowBoat.js';
 import { boardSeat, leaveSeat, makeFast, castOff, row, stopMotor, startMotor, underPower } from '../../../sim/boats.js';
 import { initFloat, floatOwns, bodyFromSpec, placeAt, restAhead, RHO_SEA, RHO_FRESH } from '../../../sim/buoyancy.js';
 import { rowBoatSpec, rowBoatDraft } from '../../../vehicles/boat/rowBoat.js';
-import { MODELS, resolveParams } from '../../../models/index.js';
 import ISLE from '../../../files/rules/isleFrames.json' with { type: 'json' };
 import { MATERIALS } from '../../../sim/materials.js';
-import { placeObject } from '../../../models/voxelizer.js';
+import { placeObject, buildModel } from '../../../models/voxelizer.js';
 import { alive, copiesOf } from '../../../sim/movingBody.js';
 import { clockHours, timeOf, yearSeconds } from '../../../sim/clock.js';
 import { normalizeSchedule, departureTimes, dayKindOf, keepToTime, firstWeekdayOf, hhmm, DAY } from '../routes/schedule.js';
@@ -464,7 +463,7 @@ function seatInOrder(f, aboard) {
  * Fantasy isle it took 40-150 ms of that frame (its hull's cells sampled, its draft, its rest, its tuning with its crew
  * aboard: sim/buoyancy.js, all kept by spec once made). Here one of those a step, while the service's step has room
  * (src/files/rules/isleFrames.json warm.msUnder), in the order putFloat needs them, with the very spec putFloat's
- * model build gives (models/index.js rowBoat) and its crew's weights boarded in seatCrew's order. A spec warmed once
+ * model build gives (models/voxelizer.js buildModel) and its crew's weights boarded in seatCrew's order. A spec warmed once
  * is warm for every voyage of it. → whether a task ran.
  */
 const WARMED = new Set();
@@ -483,9 +482,8 @@ export function warmVoyages(svc, { all = false } = {}) {
 }
 const WARM_STEPS = 4;
 function warmStep(svc, V, W) {
-  const M = MODELS.rowBoat;
   const params = { ...V.boat, label: V.boat.label ?? V.name, moored: false };
-  const P = (W.P ??= resolveParams(M, params));
+  const P = (W.P ??= buildModel('rowBoat', params, 0.25, { resolveOnly: true }).P);
   const rho = P.water === 'fresh' ? RHO_FRESH : RHO_SEA;
   W.key ??= JSON.stringify([rowBoatSpec(P), rho, V.crew.length]);
   if (WARMED.has(W.key) && V.drawn) return void (W.done = true);
@@ -495,7 +493,7 @@ function warmStep(svc, V, W) {
   if (k === 0) bodyFromSpec(rowBoatSpec(P), rho);
   else if (k === 1) rowBoatDraft(P);
   else {
-    const f = (W.f ??= M.build(P, { h: 0.25, rng: () => 0.5, obj: { type: 'rowBoat', params }, y: 0 }).floats[0]);
+    const f = (W.f ??= buildModel('rowBoat', params, 0.25).built.floats[0]);
     // (what it is drawn by: render/floats.js makes its mesh ahead from these, render/view.js prepareAhead)
     V.drawn ??= f.params;
     if (!f.body) {
