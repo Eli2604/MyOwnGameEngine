@@ -15,6 +15,7 @@ import { seatRiders } from './mounts.js';
 import { initFurniture } from './furniture.js';
 import { cityLife, cityInterior } from '../world/life/life.js';
 import { attachRail, LINE_PLACES } from '../world/transport/rail/trains.js';
+import { setRailLine } from '../world/transport/rail/line.js';
 import { attachVoyages, sceneVoyages } from '../world/transport/sea/voyages.js';
 import { attachTerminal } from '../world/transport/port/terminal.js';
 import { attachTravellers } from '../world/life/travellers.js';
@@ -49,6 +50,8 @@ export function createSimulation(scene, prebuilt = null) {
   }
   const { scene: sc, zone, exposure, weather } = prepareScene(scene);
   scene = sc;
+  // (the railway's line as this scene places it: its tracks followed in the editor before it is exported; WP-PORTROUTES)
+  setRailLine(scene.railways?.portLine ?? null);
   // (a world built ahead, in the background: sim/prebuild.js, from the same description)
   const { world, ignitions, spawn } = prebuilt ?? buildScene({ ...scene, weather });
   // the wind made to keep its mass round buildings and through doorways (sim/airPressure.js): opt-in per scene

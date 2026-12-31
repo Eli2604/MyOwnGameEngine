@@ -49,7 +49,7 @@ export class ArchipelagoRenderer {
     if (!spec || !origin || !world.sea) return null;
     // (its heights sampled round the zone: built ahead a few ms a frame when it is the area you are walking
     // into, prepare and pump; else here and now: PLAN3 FS)
-    const key = archKey(origin, world);
+    const key = archKey(origin, world, spec);
     // (kept after it is used, the last three: walking back over the border the area left's heights are there; taken
     // out they were sampled again in the crossing's frame, 330-480 ms on the Fantasy isle; PLAN3 GF)
     let data = this.ready?.get(key);
@@ -175,7 +175,7 @@ if (uPhotoOn > 0.5) normal = normalize((viewMatrix * vec4(photoNormal(vAW.y < uS
    */
   prepare(spec, origin, world) {
     if (!spec || !origin || !world?.sea) return;
-    const key = archKey(origin, world);
+    const key = archKey(origin, world, spec);
     if (this.ready?.has(key) || this.job?.key === key) return;
     this.job = { key, gen: archData(spec, origin, world) };
   }
@@ -208,7 +208,7 @@ if (uPhotoOn > 0.5) normal = normalize((viewMatrix * vec4(photoNormal(vAW.y < uS
 const RINGS = 200;
 const SEGS = 320;
 const DEPTH_N = 640;
-const archKey = (origin, world) => `${origin.join(',')}|${world.size.join(',')}|${world.sea.level}`;
+const archKey = (origin, world, spec) => `${origin.join(',')}|${world.size.join(',')}|${world.sea.level}|${spec?.patchKey ?? ''}`;
 let INDEX = null;
 /** The polar grid's triangles (the same for every zone). */
 function archIndex() {
