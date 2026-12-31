@@ -52,6 +52,7 @@ import { DOCK_CSS, DOCK_CSS_FOLD, DOCK_CSS_FOLD_R, RIG_LAYOUT } from '../../rig/
 import { stageOrbit, frameBetweenDocks } from '../../render/stageControls.js';
 import { placeMembers } from '../../ai/groups.js';
 import { editorStage } from '../../render/stage.js';
+import { mat, matUnique } from '../../render/materials.js';
 import SHADER_RULES from '../../files/rules/shaderCompile.json' with { type: 'json' };
 import UX from '../../files/rules/groupsUx.json' with { type: 'json' };
 
@@ -190,7 +191,8 @@ export function mountGroups(root, opts = {}) {
   // (the stages' one orbit: the Rig's, the Objects'; render/stageControls.js)
   const controls = stageOrbit(camera, renderer.domElement, { min: 2, max: 260 });
   // the ground: a meadow (the sea for a school: water over sand)
-  const groundMat = new THREE.MeshStandardMaterial({ color: 0x5f7a3e, roughness: 0.95 });
+  // (one of its own: its colour turns to sand for a school, below)
+  const groundMat = matUnique('foliage', { color: 0x5f7a3e, rough: 0.95, maps: false });
   const ground = new THREE.Mesh(new THREE.CircleGeometry(220, 64), groundMat);
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
@@ -208,13 +210,13 @@ export function mountGroups(root, opts = {}) {
   // the home area, the route, the threat
   const marks = new THREE.Group();
   scene.add(marks);
-  const threatMark = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.8, 12), new THREE.MeshStandardMaterial({ color: 0xd8432e, emissive: 0x501008 }));
+  const threatMark = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.8, 12), mat('plastic', { color: 0xd8432e, rough: 1, emissive: 0x501008 }));
   threatMark.visible = false;
   scene.add(threatMark);
   // (WP-GROUPFLOW) the arena's obstacles, the moves' trail, the one picked
   const arenaG = new THREE.Group();
   scene.add(arenaG);
-  const arenaMats = Object.fromEntries(Object.entries(ARENA_KINDS).map(([k, K]) => [k, new THREE.MeshStandardMaterial({ color: K.colour, roughness: 0.8, ...(K.fire ? { emissive: K.colour, emissiveIntensity: 0.8 } : {}), ...(K.door ? { transparent: true, opacity: 0.45 } : {}) })]));
+  const arenaMats = Object.fromEntries(Object.entries(ARENA_KINDS).map(([k, K]) => [k, mat('plasticMatte', { color: K.colour, rough: 0.8, maps: false, ...(K.fire ? { emissive: K.colour, emissiveIntensity: 0.8 } : {}), ...(K.door ? { transparent: true, opacity: 0.45 } : {}) })]));
   let pickBox = null;
   const trailMat = new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.85 });
   let trail = null, trailPts = [], trailT = 0;
@@ -272,7 +274,7 @@ export function mountGroups(root, opts = {}) {
     if (route.length) {
       marks.add(lineOf(route.map((q) => [q.x, q.z]), 0x4fc3ff, 0.08, G.behaviour.order === 'loop'));
       for (const q of route) {
-        const m = new THREE.Mesh(q.post ? new THREE.CylinderGeometry(0.35, 0.35, 1.2, 12) : new THREE.SphereGeometry(0.25, 12, 8), new THREE.MeshStandardMaterial({ color: q.post ? 0xff8a3d : 0x4fc3ff }));
+        const m = new THREE.Mesh(q.post ? new THREE.CylinderGeometry(0.35, 0.35, 1.2, 12) : new THREE.SphereGeometry(0.25, 12, 8), mat('plastic', { color: q.post ? 0xff8a3d : 0x4fc3ff, rough: 1 }));
         m.position.set(q.x, q.post ? 0.6 : 0.25, q.z);
         marks.add(m);
       }

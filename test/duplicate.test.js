@@ -116,20 +116,33 @@ test('a group duplicated: members, formation, home and its whole behaviour (a gr
   storage.clear();
   const lib = ensureGroups(storage);
   const g = lib[0];
-  g.behaviour.graph = { nodes: [{ id: 'start', group: g.id }, { id: 'riot' }], edges: [['start', 'riot']] };
+  // (a graph in its format, ai/groupFlow.js: WP-GROUPFLOW made behaviour.graph a flow that normalizeGroup makes sound, so an
+  // ad-hoc shape no longer survives; the group's own id in one of its acts, to see it re-pointed in the copy)
+  g.behaviour.graph = {
+    version: 1,
+    start: 'calm',
+    stages: [
+      { id: 'calm', name: 'Calm', rules: [{ id: 'own', on: { start: true }, do: [{ behave: 'layers' }, { call: g.id, msg: 'here' }] }] },
+      { id: 'riot', name: 'Riot', rules: [{ id: 'run', on: { start: true }, do: [{ flee: 'threat', to: 40 }] }] },
+    ],
+    rules: [],
+    edges: [{ id: 'e1', from: 'calm', to: 'riot', when: { flag: 'angry' } }],
+  };
+  const selfCall = (G) => G.behaviour.graph.stages[0].rules[0].do[1].call;
   g.home = { ...(g.home ?? {}), note: 'the square' };
   const c = duplicateGroup(lib, g.id);
   assert.notEqual(c.id, g.id, 'an id of its own');
   assert.equal(c.name, `${g.name} (copy)`);
   assert.deepEqual(c.members, g.members);
   assert.deepEqual(c.formation, g.formation);
-  assert.deepEqual(c.behaviour.graph.edges, g.behaviour.graph.edges, 'the graph kept');
-  assert.equal(c.behaviour.graph.nodes[0].group, c.id, 'where it names itself: the copy');
-  assert.equal(g.behaviour.graph.nodes[0].group, g.id);
+  assert.deepEqual(c.behaviour.graph.edges.map((e) => [e.from, e.to]), [['calm', 'riot']], 'the graph kept');
+  assert.deepEqual(c.behaviour.graph.stages.map((q) => q.id), ['calm', 'riot']);
+  assert.equal(selfCall(c), c.id, 'where it names itself: the copy');
+  assert.equal(selfCall(g), g.id);
   c.members.push({ agent: 'Someone', count: 1 });
-  c.behaviour.graph.nodes.push({ id: 'x' });
+  c.behaviour.graph.stages.push({ id: 'x', name: 'X', rules: [] });
   assert.notEqual(c.members.length, g.members.length, 'independent members');
-  assert.equal(g.behaviour.graph.nodes.length, 2, 'independent graph');
+  assert.equal(g.behaviour.graph.stages.length, 2, 'independent graph');
 });
 
 test('an object duplicated: its entry and files, its library pieces with it; the copy independent', async () => {

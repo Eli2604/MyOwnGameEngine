@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { cullDynamic } from './culling.js';
 import { RigPointLight } from './lightRig.js';
 import { particlesFor } from './particles.js';
+import { mat, matUnique } from './materials.js';
 
 /**
  * The laser cutter's beam (sim/laserCutter.js: w.laserBeams, the last moments'), the glow where it
@@ -96,8 +97,8 @@ export class LaserRenderer {
       let mesh = this.chargeMeshes.get(c);
       if (!mesh) {
         mesh = new THREE.Group();
-        const block = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.06), new THREE.MeshStandardMaterial({ color: 0x8a8a7a, roughness: 0.8 }));
-        const led = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), new THREE.MeshStandardMaterial({ color: 0x300000, emissive: 0xff0000, emissiveIntensity: 0 }));
+        const block = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.06), mat('plasticMatte', { color: 0x8a8a7a, rough: 0.8 }));
+        const led = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), matUnique('plastic', { color: 0x300000, emissive: 0xff0000, emissiveIntensity: 0 }));
         led.position.set(0.09, 0.05, 0.035);
         mesh.add(block, led);
         mesh.userData.led = led;
