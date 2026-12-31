@@ -543,6 +543,8 @@ export function hairCardNode(m, n) {
   const vary = U('uHcVary', 'vec4'), solid = U('uHcSolid', 'vec4'), edge = U('uHcEdge', 'vec4'), fade = U('uHcFade', 'vec4');
   // (WP-HAIRSTRANDS: the strands' tip cut, the cap's darkening under them)
   const strandI = U('uHcStrand', 'vec4');
+  // (WP-HAIRSCATTER: the TT lobe and the dual scattering, hairCards.json scatter; ms2.w the tier's weight, read each frame)
+  const ttI = U('uHcTT', 'vec4'), msI = U('uHcMs', 'vec4'), ms2 = U('uHcMs2', 'vec4');
   // (WP-GPUNECKHAIR: where the card is in the deep opacity map (its matrix × the world place, as drawn: the bend after skinning),
   // with the card's id in w: one varying)
   const vDom = varying(vec4(R(DOM_U.uHcDomMat, 'mat4').mul(vec4(positionWorld, 1)).xyz, attribute('aCard', 'vec4').z));
@@ -745,9 +747,41 @@ export function hairCardNode(m, n) {
       // (the sun's light where the deep opacity map holds: through the hair in front of it, the strand behind the front one as before)
       const domL = normalize(cameraViewMatrix.mul(vec4(R(DOM_U.uHcDomDir, 'vec3'), 0)).xyz);
       const sh = mix(exp(thick.negate().mul(float(1).sub(self.z.mul(lit)))), exp(strandSh.negate().sub(dom.z.mul(domO))), domW.mul(smoothstep(0.995, 0.9995, dot(L, domL))));
-      const sp = Lc.mul(sh).mul(cosL).mul(specK).mul(vec3(mR.mul(nR).mul(spec.x).mul(gloss)).add(lobeTRT.mul(mT).mul(spec.y)));
+      const lobeOld = vec3(mR.mul(nR).mul(spec.x).mul(gloss)).add(lobeTRT.mul(mT).mul(spec.y));
+      // (WP-HAIRSCATTER, FEAT-477: as hairCardMaterial.js HAIR_CARD_LIGHT (its JS twin hairLobes): TT, Zinke's local backscatter and
+      // the global multiple scattering by the strands crossed; mixed in by the tier's weight ms2.w, 0 the old shading)
+      const w = ms2.w;
+      const dcs = max(dc, vec3(1e-4));
+      const tt = pow(dcs, vec3(ttI.y));
+      const eR = min(spec.x.mul(gloss), 0.95);
+      const eTT = tt.mul(ttI.x);
+      const eTRT = pow(dcs, vec3(CARD_TRT_TINT)).mul(spec.y.mul(ms2.y));
+      const af = min(tt.mul(msI.x), vec3(0.8)), ab = min(eTRT, vec3(0.95));
+      const af2 = af.mul(af), q = float(1).div(float(1).sub(af2));
+      const eB = ab.mul(af2).mul(q).mul(ab.mul(ab).mul(q).mul(q).add(1)).mul(msI.z);
+      const k3 = float(1).sub(eR).div(max(eTT.add(eTRT).add(eB), vec3(1e-4)));
+      // (one scale for the three channels, the least: the hue kept)
+      const kT = min(float(1), min(k3.x, min(k3.y, k3.z)));
+      const bTT0 = shade.z.mul(ms2.z).div(wet.add(1));
+      const bTT = sqrt(bTT0.mul(bTT0).add(aa2));
+      const dTT = thH.add(shade.x.mul(0.5)).sub(jit).div(bTT);
+      const mTT = exp(dTT.mul(dTT).mul(-0.5)).div(bTT.mul(2.5066283));
+      const nTT = exp(cosPhi.add(1).mul(ttI.z).negate()).mul(ttI.w);
+      const bB = sqrt(bR.mul(bR).add(bT.mul(bT)));
+      const thB = thH.sub(shade.x.add(shade.y).mul(0.5));
+      const mB = exp(thB.mul(thB).div(bB.mul(bB)).mul(-0.5)).div(bB.mul(2.5066283));
+      const nB = max(cosPhi, 0.0).mul(0.5);
+      const lobeNew = vec3(mR.mul(nR).mul(spec.x).mul(gloss)).add(kT.mul(lobeTRT.mul(mT).mul(spec.y).add(eTT.mul(mTT.mul(nTT))).add(eB.mul(mB.mul(nB)))));
+      const nS = log2(max(sh, 1e-4)).mul(-0.69314718).mul(msI.w);
+      const tsc = max(pow(af, vec3(nS)).mul(msI.y).sub(sh), vec3(0));
+      const bS = sqrt(bB.mul(bB).add(nS.mul(ms2.x).mul(ms2.x)));
+      const mS = exp(thB.mul(thB).div(bS.mul(bS)).mul(-0.5)).div(bS.mul(2.5066283));
+      const fS = eTT.add(eTRT).mul(kT).add(eR).mul(0.15915494).add(kT.mul(eB).mul(nB)).mul(mS);
+      const lobe = lobeOld.mul(float(1).sub(w)).add(lobeNew.mul(w));
+      const sp = Lc.mul(sh).mul(cosL).mul(specK).mul(lobe).add(Lc.mul(cosL).mul(specK).mul(tsc.mul(fS).mul(w)));
       reflectedLight.directSpecular.addAssign(sp.mul(max(out, 0.3).mul(0.65).add(0.35)));
-      const bs = pow(clamp(dot(L.negate(), V), 0.0, 1.0), 4.0).mul(spec.z).mul(out.mul(0.75).add(0.25));
+      // (the old backlight scatter, the TT lobe in its place by the weight)
+      const bs = pow(clamp(dot(L.negate(), V), 0.0, 1.0), 4.0).mul(spec.z).mul(out.mul(0.75).add(0.25)).mul(float(1).sub(w));
       const lam = abs(dot(Nn, L)).mul(1 / Math.PI);
       reflectedLight.directDiffuse.addAssign(Lc.mul(dc).mul(lam.mul(spec.w).add(bs)).mul(sh));
     },

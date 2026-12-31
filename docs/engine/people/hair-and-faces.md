@@ -235,6 +235,29 @@ scalp a dithered, patchy cap that read as bald with fuzz, and the brows as paint
   TRT (tinted by the hair's colour, shifted `shiftTRT` +6° towards the tip, twice as wide), Gaussians in the longitudinal
   half angle along the strand's tangent; R by cos(φ/2) round the strand, TRT towards the light's side; the library's own
   direct specular removed; the backlight scatter kept. Wet sharpens them (as before).
+- **The light through and between the strands** (WP-HAIRSCATTER, FEAT-477; `hairCards.json` `scatter`; `hairLobes` is
+  the shader's JS twin, `test/hairScatter.test.js`). On the cards, the cap, the flyaways, the brows and the close rung's
+  strands (one material), WebGL and WebGPU (`tslLook.js` `hairCardNode`) alike. Per directional light:
+  - **TT**, the light once through the strand, forward (Marschner; azimuth after Karis 2016): strength `tt`, tinted by
+    the hair's linear colour to `ttTint`, shifted −`shiftR`/2, `ttWidth` × `betaR` wide, its azimuth
+    exp(−`ttAzim` (1 + cos φ)) normalised round the strand: strongest straight from behind (the rim against the sun).
+    It replaces the old backlight scatter (`shade.scatter`), so the light from behind is not counted twice.
+  - **Dual scattering**, cheap (Zinke, Yuksel, Weber, Keyser 2008): the strand's forward albedo a_f = `fwd` × the TT
+    tint (at most 0.8) and backward a_b (the TRT's energy) per channel. Local backscatter A_b = a_b a_f² / (1 − a_f²) ×
+    (1 + a_b² / (1 − a_f²)²) × `db` on the back half of the azimuth. Global: the strands the light crossed,
+    n = −ln(self-shadow) × `strands` (the deep opacity map where it is on, else the layers' self-shadow), the light
+    arriving by forward scattering `df` × a_f^n less the direct light already counted, scattered round the strand with
+    the lobes widened by `spread`² × n. Fair hair comes out 3–5 × lighter inside the volume and warm; black and dark
+    brown hair are unchanged within ~1 % (a_f near 0).
+  - **Energy**: per channel R + (TT + TRT + backscatter) ≤ 1 (each lobe's azimuth integral × its strength); where the
+    transmitted ones would pass 1 − R they are scaled down together, one scale for the three channels (the hue kept).
+    With R's strength at 0.5 that costs fair hair ~20–28 % of its TRT peak in the key light. The card's Lambert diffuse
+    (`shade.diffuse`) is outside this budget, as before.
+  - **Tiers**: `scatter.tiers` by the tier's `figureLadder.hairCards` (0 and 1, lowest and low: off; medium, high, ultra:
+    on), read each frame through a uniform (`uHcMs2.w`): one program on every tier. Off is the old shading exactly
+    (WebGL skips the block on the uniform; WebGPU mixes by it, so it computes the terms there anyway).
+  - **Cost**: ~60 ALU ops and two `pow`s (vec3) and one `log` more a light a hair pixel where on (WebGL: a uniform branch,
+    nothing where off); no texture, no pass, no memory.
 - **Self-shadow**: a fragment's depth in the hair (its card's layer, and behind the atlas's front strand) in strands of
   opacity (`self.layer`, `self.strand`), less where the light reaches the hair's outside (the card's outward normal
   towards the light, `self.lit`): exp(−depth) on the direct light; the indirect light darker in the inner layers (`ao`).

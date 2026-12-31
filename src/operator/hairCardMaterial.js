@@ -6,6 +6,7 @@ import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
 import { CARD_RULES, bakeStrandAtlas } from './hairCards.js';
 import { DOM_U } from '../render/hairOpacity.js';
 import { velocityWriting, isVelocityTarget } from '../render/velocity.js';
+import { LIVE } from '../render/quality.js';
 
 /**
  * The hair cards' one material (FEAT-342, AAA A7; the cards and the cap of operator/hairCards.js, the brow cards): the
@@ -184,6 +185,109 @@ const CAP_STRIPES = (CARD_RULES.cap.stripes ?? 900).toFixed(1);
 const CAP_FINE = (CARD_RULES.cap.fine ?? [1.5, 4]).map((x) => x.toFixed(3));
 /** (WP-SCALPHAIR2) The TRT lobe's tint: the hair's colour to this power (hairCards.json shade.trtTint; was 0.5). */
 const TRT_TINT = (CARD_RULES.shade.trtTint ?? 0.5).toFixed(3);
+
+/* ------------------------------------------------- WP-HAIRSCATTER: TT and dual scattering ------------------------------------------------- */
+
+/** (WP-HAIRSCATTER, FEAT-477) The light through and between the strands (hairCards.json scatter). */
+export const SCATTER = CARD_RULES.scatter ?? { tiers: {}, tt: 0, ttTint: 0.75, ttAzim: 6, ttWidth: 0.5, fwd: 0, df: 0, db: 0, strands: 1, spread: 0.15 };
+/** ∫ f(cos φ) dφ round the strand (midpoint rule). */
+function ringInt(f, n = 720) {
+  let s = 0;
+  for (let i = 0; i < n; i++) s += f(Math.cos(-Math.PI + ((i + 0.5) * 2 * Math.PI) / n));
+  return (s * 2 * Math.PI) / n;
+}
+/** The TRT azimuth's integral round the strand (its energy a unit strength): exp(3.65 cos φ − 3.98). */
+export const TRT_RING = ringInt((c) => Math.exp(3.65 * c - 3.98));
+/** The TT azimuth's normaliser: exp(−k (1 + cos φ)) × this integrates to 1 round the strand. */
+export const TT_NORM = 1 / ringInt((c) => Math.exp(-SCATTER.ttAzim * (1 + c)));
+/** The weight of the scattering for a tier's figureLadder (render/quality.js LIVE): scatter.tiers by its hairCards step, 0 off. */
+export function hairScatterWeight(ladder = LIVE.figureLadder) {
+  const w = SCATTER.tiers?.[String(ladder?.hairCards ?? 0)];
+  return Math.max(0, Math.min(1, +w || 0));
+}
+/** The scattering's uniforms (one set a material): uHcTT, uHcMs from the rules; uHcMs2.w the tier's weight, read at each upload. */
+function scatterUniforms() {
+  const S = SCATTER;
+  const ms2 = new THREE.Vector4(S.spread, TRT_RING, S.ttWidth, 0);
+  return {
+    uHcTT: { value: new THREE.Vector4(S.tt, S.ttTint, S.ttAzim, TT_NORM) },
+    uHcMs: { value: new THREE.Vector4(S.fwd, S.df, S.db, S.strands) },
+    // (a getter: the tier's weight each frame, the program the same on every tier)
+    uHcMs2: {
+      get value() {
+        ms2.w = hairScatterWeight();
+        return ms2;
+      },
+      set value(v) {
+        if (v && v !== ms2) ms2.copy(v);
+      },
+    },
+  };
+}
+const gauss = (d, b) => Math.exp(-0.5 * (d / b) ** 2) / (b * 2.5066283);
+/**
+ * (WP-HAIRSCATTER) The cards' lobes for one directional light, per channel, as the shader (HAIR_CARD_LIGHT) computes them: for the
+ * tests and the docs. thH the longitudinal half angle, cosPhi the azimuth's cosine, back dot(−L, V), sh the self-shadow (the
+ * light's direct fraction), dc the hair's linear colour [r, g, b], out how far out along the card, w the tier's weight (0: the old
+ * shading exactly). → { spec: the lobes (× the light, cos θL and the share of the highlights in the shader), scat: the old backlight
+ * term (× the light; the diffuse side) }.
+ */
+export function hairLobes({ thH = 0, cosPhi = 1, back = 0, sh = 1, dc = [0.5, 0.5, 0.5], out = 1, gloss = 1, wet = 0, aa = 0, jit = 0, w = 0, shade = CARD_RULES.shade, S = SCATTER } = {}) {
+  const bR = Math.sqrt((shade.betaR / (1 + wet)) ** 2 + aa * aa);
+  const bT = Math.sqrt((shade.betaTRT / (1 + 0.5 * wet)) ** 2 + aa * aa);
+  const wetMax = shade.wetMax ?? 1.6;
+  const mR = gauss(thH - shade.shiftR - jit, bR) * Math.min(1, wetMax / Math.max((1 + wet) * gloss, 1e-3));
+  const mT = gauss(thH - shade.shiftTRT - jit * 1.5, bT) * Math.min(1, wetMax / (1 + 0.5 * wet));
+  const nR = 0.25 * Math.sqrt(Math.min(1, Math.max(0, 0.5 + 0.5 * cosPhi)));
+  const trtTint = shade.trtTint ?? 0.5;
+  const bs = Math.max(0, Math.min(1, back)) ** 4 * shade.scatter * (0.25 + 0.75 * out);
+  const spec = [0, 0, 0], scat = [0, 0, 0];
+  // (one scale for the three channels, the least: the hue kept; TRT, TT and the backscatter of the reddest channel set it)
+  const kTof = () => {
+    let k = 1;
+    for (let c = 0; c < 3; c++) {
+      const d = Math.max(dc[c], 1e-4), tTT = d ** S.ttTint;
+      const eR = Math.min(shade.specR * gloss, 0.95), eTT = S.tt * tTT, eTRT = shade.specTRT * TRT_RING * d ** trtTint;
+      const af = Math.min(S.fwd * tTT, 0.8), ab = Math.min(eTRT, 0.95), af2 = af * af, q = 1 / (1 - af2);
+      const eB = S.db * ab * af2 * q * (1 + ab * ab * q * q);
+      k = Math.min(k, (1 - eR) / Math.max(eTT + eTRT + eB, 1e-4));
+    }
+    return k;
+  };
+  for (let c = 0; c < 3; c++) {
+    const d = Math.max(dc[c], 1e-4);
+    const lobeTRT = d ** trtTint * Math.exp(3.65 * cosPhi - 3.98);
+    let lobe = mR * nR * shade.specR * gloss + mT * shade.specTRT * lobeTRT;
+    let ms = 0, bsK = 1;
+    if (w > 0) {
+      const tTT = d ** S.ttTint;
+      const eR = Math.min(shade.specR * gloss, 0.95);
+      const eTT = S.tt * tTT;
+      const eTRT = shade.specTRT * TRT_RING * d ** trtTint;
+      const af = Math.min(S.fwd * tTT, 0.8), ab = Math.min(eTRT, 0.95);
+      const af2 = af * af, q = 1 / (1 - af2);
+      const eB = S.db * ab * af2 * q * (1 + ab * ab * q * q);
+      const kT = kTof(c);
+      const bTT = Math.sqrt(((shade.betaR * S.ttWidth) / (1 + wet)) ** 2 + aa * aa);
+      const mTT = gauss(thH + 0.5 * shade.shiftR - jit, bTT);
+      const nTT = Math.exp(-S.ttAzim * (1 + cosPhi)) * TT_NORM;
+      const bB = Math.sqrt(bR * bR + bT * bT);
+      const thB = thH - 0.5 * (shade.shiftR + shade.shiftTRT);
+      const mB = gauss(thB, bB), nB = Math.max(cosPhi, 0) * 0.5;
+      const lobeNew = mR * nR * shade.specR * gloss + kT * (mT * shade.specTRT * lobeTRT + mTT * nTT * eTT + mB * nB * eB);
+      const nS = -Math.log(Math.max(sh, 1e-4)) * S.strands;
+      const Tsc = Math.max(S.df * af ** nS - sh, 0);
+      const mS = gauss(thB, Math.sqrt(bB * bB + nS * S.spread * S.spread));
+      const fS = mS * ((eR + kT * (eTT + eTRT)) / (2 * Math.PI) + kT * eB * nB);
+      lobe = lobe * (1 - w) + lobeNew * w;
+      ms = w * Tsc * fS;
+      bsK = 1 - w;
+    }
+    spec[c] = sh * lobe + ms;
+    scat[c] = d * bs * bsK * sh;
+  }
+  return { spec, scat };
+}
 /** (WP-HAIRSTRANDS2) The cap under the close rung's strands: the strands' own mass (hairCards.json strands.capUnder). */
 export const CU = CARD_RULES.strands?.capUnder ?? { tip: 0, depth: 0, spec: CARD_RULES.cap.spec ?? 0.3, band: [-0.0025, 0.009], noise: [0, 0], scale: [110, 360], streak: { across: 700, along: 45, soft: 0.22, px: [1.5, 3] } };
 /** (WP-HAIRLINE) The close cap's hairline numbers written into the program (strands.capUnder: band, noise, scale, streak). */
@@ -228,6 +332,9 @@ uniform float uHcMsaa;
 uniform vec4 uHcShade;
 uniform vec4 uHcSpec;
 uniform vec4 uHcSelf;
+uniform vec4 uHcTT;
+uniform vec4 uHcMs;
+uniform vec4 uHcMs2;
 uniform vec4 uHcVary;
 uniform vec4 uHcSolid;
 uniform float uHcFrame;
@@ -482,9 +589,54 @@ export const HAIR_CARD_LIGHT = `{
     // (the sun's light where the deep opacity map holds: through the hair in front of it, the strand behind the front one as before)
     sh = mix(sh, exp(-hcStrandSh - uHcDom.z * hcDomO), hcDomW * smoothstep(0.995, 0.9995, dot(hcL, hcDomL)));
     hcShSum += sh;
-    hcSpec += hcLc * sh * cosL * hcSpecK * (mR * nR * uHcSpec.x * furGloss + mT * uHcSpec.y * lobeTRT);
-    // the light through the strands from behind, towards the eye (a rim round the head against the sun)
-    float bs = pow(clamp(dot(-hcL, hcV), 0.0, 1.0), 4.0) * uHcSpec.z * (0.25 + 0.75 * furOut);
+    vec3 hcLobe = mR * nR * uHcSpec.x * furGloss + mT * uHcSpec.y * lobeTRT;
+    vec3 hcMsL = vec3(0.0);
+    float hcBsK = 1.0;
+    // (WP-HAIRSCATTER, FEAT-477: the light through and between the strands, hairCards.json scatter; uHcMs2.w the tier's weight, 0:
+    // the old shading exactly. hcTt: once through the strand, the hair's colour to ttTint. Energies a lobe (its azimuth's integral
+    // × its strength): R white, TT, TRT; a_f, a_b the strand's forward and backward albedo; Zinke's local backscatter A_b × db;
+    // the transmitted ones scaled to 1 − R where over it. TT replaces the old backlight scatter. hairLobes is its JS twin.)
+    if (uHcMs2.w > 0.0) {
+      vec3 hcDc = max(diffuseColor.rgb, vec3(1e-4));
+      vec3 hcTt = pow(hcDc, vec3(uHcTT.y));
+      float eR = min(uHcSpec.x * furGloss, 0.95);
+      vec3 eTT = uHcTT.x * hcTt;
+      vec3 eTRT = uHcSpec.y * uHcMs2.y * pow(hcDc, vec3(${TRT_TINT}));
+      vec3 hcAf = min(uHcMs.x * hcTt, vec3(0.8));
+      vec3 hcAb = min(eTRT, vec3(0.95));
+      vec3 hcAf2 = hcAf * hcAf;
+      vec3 hcQ = 1.0 / (1.0 - hcAf2);
+      vec3 eB = uHcMs.z * hcAb * hcAf2 * hcQ * (1.0 + hcAb * hcAb * hcQ * hcQ);
+      // (one scale for the three channels, the least: the hue kept)
+      vec3 hcK3 = (1.0 - eR) / max(eTT + eTRT + eB, vec3(1e-4));
+      float kT = min(1.0, min(hcK3.r, min(hcK3.g, hcK3.b)));
+      // TT: shifted -shiftR / 2, narrower (ttWidth × betaR), straight from behind in azimuth (normalised round the strand)
+      float bTT = uHcShade.z * uHcMs2.z / (1.0 + hcWet);
+      bTT = sqrt(bTT * bTT + hcAa * hcAa);
+      float dTT = (thH + 0.5 * uHcShade.x - hcJ) / bTT;
+      float mTT = exp(-0.5 * dTT * dTT) / (bTT * 2.5066283);
+      float nTT = exp(-uHcTT.z * (1.0 + cosPhi)) * uHcTT.w;
+      // the local backscatter: the back half of the azimuth, as wide as R and TRT together
+      float bB = sqrt(bR * bR + bT * bT);
+      float thB = thH - 0.5 * (uHcShade.x + uHcShade.y);
+      float mB = exp(-0.5 * thB * thB / (bB * bB)) / (bB * 2.5066283);
+      float nB = max(cosPhi, 0.0) * 0.5;
+      vec3 hcNew = mR * nR * uHcSpec.x * furGloss + kT * (mT * uHcSpec.y * lobeTRT + mTT * nTT * eTT + mB * nB * eB);
+      // the global multiple scattering: n strands crossed (the self-shadow's depth), forward transmittance df a_f^n less the
+      // direct light, round the strand, its lobes widened by spread² × n
+      float nS = -log(max(sh, 1e-4)) * uHcMs.w;
+      vec3 hcTsc = max(uHcMs.y * pow(hcAf, vec3(nS)) - sh, vec3(0.0));
+      float bS = sqrt(bB * bB + nS * uHcMs2.x * uHcMs2.x);
+      float mS = exp(-0.5 * thB * thB / (bS * bS)) / (bS * 2.5066283);
+      vec3 hcFs = mS * ((eR + kT * (eTT + eTRT)) * 0.15915494 + kT * eB * nB);
+      hcLobe = hcLobe * (1.0 - uHcMs2.w) + hcNew * uHcMs2.w;
+      hcMsL = uHcMs2.w * hcTsc * hcFs;
+      hcBsK = 1.0 - uHcMs2.w;
+    }
+    hcSpec += hcLc * sh * cosL * hcSpecK * hcLobe + hcLc * cosL * hcSpecK * hcMsL;
+    // the light through the strands from behind, towards the eye (a rim round the head against the sun; WP-HAIRSCATTER: the TT
+    // lobe in its place where the scattering is on)
+    float bs = pow(clamp(dot(-hcL, hcV), 0.0, 1.0), 4.0) * uHcSpec.z * (0.25 + 0.75 * furOut) * hcBsK;
     hcScat += hcLc * diffuseColor.rgb * bs * sh;
   }
   reflectedLight.directDiffuse = reflectedLight.directDiffuse * uHcSpec.w * (hcShSum / float(NUM_DIR_LIGHTS)) + hcScat;
@@ -515,6 +667,8 @@ export function hairCardMaterial({ trace = null, traceAfter = '' } = {}) {
     uHcShade: { value: new THREE.Vector4(SH.shiftR, SH.shiftTRT, SH.betaR, SH.betaTRT) },
     uHcSpec: { value: new THREE.Vector4(SH.specR, SH.specTRT, SH.scatter, SH.diffuse) },
     uHcSelf: { value: new THREE.Vector4(SF.layer, SF.strand, SF.lit, SF.ao) },
+    // (WP-HAIRSCATTER: the TT lobe and the dual scattering, hairCards.json scatter; uHcMs2.w the tier's weight)
+    ...scatterUniforms(),
     uHcVary: { value: new THREE.Vector4(SH.cardVary, SH.strandVary, SH.shiftJitter, SH.rootDark) },
     uHcSolid: { value: new THREE.Vector4(0, R.alpha.solid[0], R.alpha.solid[1], R.alpha.hairline) },
     uHcFrame: { value: 0 },
