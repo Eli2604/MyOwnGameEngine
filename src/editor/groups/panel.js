@@ -62,6 +62,9 @@ import { mountFlowEditor } from './flowEditor.js';
 import { flowOf } from '../../ai/groupFlow.js';
 import { ARENA_KINDS, addObstacle, moveObstacle, removeObstacle } from '../../ai/groupArena.js';
 import { CUE_EVENTS } from '../../ai/groups.js';
+// (a member's own animal, on a leash or free: FEAT-481)
+import { LINK_LABELS, memberCompanion, setMemberCompanion, sameCompanion } from '../../ai/animalLink.js';
+import { normalizeAgent } from '../../ai/agents.js';
 
 /** Every section the bar may show (the rules' sections pick them, in this order). */
 const SECTION_DEFS = [
@@ -183,7 +186,7 @@ export function mountGroupsPanel(root, o = {}) {
   function addMember(m, at = null) {
     if (!G || !(m?.agent || m?.species)) return -1;
     snap();
-    const same = (q) => (m.agent ? q.agent === m.agent && !q.agentDef : q.species === m.species);
+    const same = (q) => (m.agent ? q.agent === m.agent && !q.agentDef && sameCompanion(q, m) : q.species === m.species);
     let j = memberList(G, agents()).length;
     if (at) {
       // (the slots with one more: the nearest to where it landed)
@@ -257,7 +260,7 @@ export function mountGroupsPanel(root, o = {}) {
     }
     const i = at[a], j = at[b];
     if (i == null || j == null) return false;
-    const same = (p, q) => (p.agent ? p.agent === q.agent && !p.agentDef && !q.agentDef : p.species === q.species);
+    const same = (p, q) => (p.agent ? p.agent === q.agent && !p.agentDef && !q.agentDef && sameCompanion(p, q) : p.species === q.species);
     if (same(one[i], one[j])) return false;
     snap();
     [one[i], one[j]] = [one[j], one[i]];
@@ -281,11 +284,53 @@ export function mountGroupsPanel(root, o = {}) {
         { label: '★ Make the leader', disabled: j === 0, title: 'It changes places with the leader (the first: the others follow him)', action: () => swapMembers(j, 0) },
         { label: '↑ A place forward', disabled: j === 0, action: () => swapMembers(j, j - 1) },
         { label: '↓ A place back', disabled: j >= n - 1, action: () => swapMembers(j, j + 1) },
+        ...animalItems(j),
         '-',
         { label: '↶ Undo', key: 'Ctrl+Z', disabled: !U.length, action: () => back(U, R) },
         { label: 'Take out', key: 'Del', danger: true, action: () => removeMember(j) },
       ],
     });
+  }
+  /** The entry of member j (its number in the formation), or null. */
+  function entryOf(j) {
+    let c = 0;
+    for (const q of G?.members ?? []) {
+      const ok = (q.agent && (q.agentDef || agents().some((x) => x.name === q.agent))) || q.species || q.object;
+      if (!ok) continue;
+      if (j < c + q.count) return q;
+      c += q.count;
+    }
+    return null;
+  }
+  /**
+   * A man's animal in his member menu (FEAT-481, ai/animalLink.js): on a leash or running free (his agent's animal, else a
+   * dog), at heel, none, or his agent's own again. One undo step.
+   */
+  function animalItems(j) {
+    const q = entryOf(j);
+    const A = q?.agent ? (q.agentDef ?? agents().find((a) => a.name === q.agent)) : null;
+    if (!A || normalizeAgent(A).kind !== 'human') return [];
+    const own = memberCompanion(q);
+    const cur = own === undefined ? normalizeAgent(A).companion ?? null : own;
+    const link = cur ? cur.link ?? 'heel' : null;
+    const set = (c) => {
+      const M = setMemberCompanion(G, j, c, agents());
+      if (!M) return;
+      snap();
+      G.members = M;
+      touch();
+      draw();
+    };
+    const as = (l) => ({ pick: cur?.pick ?? 'dog:labrador', side: cur?.side ?? 'left', ...(l !== 'heel' ? { link: l } : {}) });
+    const tick = (on) => (on ? '✓ ' : '');
+    return [
+      '-',
+      { label: `${tick(link === 'leash')}🦮 Animal: ${LINK_LABELS.leash.toLowerCase()}`, title: `${cur ? 'His animal' : 'A dog'} on a lead from his hand (its length: src/files/rules/animalLink.json leash)`, action: () => set(as('leash')) },
+      { label: `${tick(link === 'free')}🐕 Animal: ${LINK_LABELS.free.toLowerCase()}`, title: `${cur ? 'His animal' : 'A dog'} running about him, within the rules' radius (animalLink.json free)`, action: () => set(as('free')) },
+      { label: `${tick(link === 'heel')}Animal: ${LINK_LABELS.heel.toLowerCase()}`, disabled: !cur, action: () => set(as('heel')) },
+      { label: `${tick(cur == null)}No animal`, action: () => set(null) },
+      { label: 'His agent’s own animal', disabled: own === undefined, title: 'As his agent has it in the Rig', action: () => set(undefined) },
+    ];
   }
   /** The context menus' Add members item (WP-GROUPSUX): the picker opened under the members' list. */
   const addItem = () => ({ label: '＋ Add members…', disabled: !G, title: 'The picker of the library’s agents and the species, under the members’ list (drag a tile onto the list or the stage, or click it)', action: () => openPicker() });
@@ -328,7 +373,7 @@ export function mountGroupsPanel(root, o = {}) {
     for (const q of M) {
       const p = out.at(-1);
       const lim = q.agent ? 24 : 200;
-      if (p && !p.agentDef && !q.agentDef && ((q.agent && p.agent === q.agent) || (q.species && p.species === q.species)) && p.count + q.count <= lim) p.count += q.count;
+      if (p && !p.agentDef && !q.agentDef && ((q.agent && p.agent === q.agent) || (q.species && p.species === q.species)) && sameCompanion(p, q) && p.count + q.count <= lim) p.count += q.count;
       else out.push({ ...q });
     }
     return out;
@@ -440,12 +485,15 @@ export function mountGroupsPanel(root, o = {}) {
       if (m.agent && !A) return;
       const name = m.agent ? m.agent : m.object ? `📦 ${m.label ?? m.object}` : GROUP_SPECIES[m.species]?.label.replace(/ \(.*/, '') ?? m.species;
       const kids = [];
+      // (its own animal: on a leash, free, at heel; FEAT-481)
+      const own = memberCompanion(m);
+      const mark = own ? (own.link === 'free' ? ' · 🐕 free' : own.link === 'leash' ? ' · 🦮 on a leash' : ' · 🐕') : '';
       for (let c = 0; c < m.count; c++, k++) {
         const j = k;
         kids.push({
           id: `m:${j}`,
           icon: j === 0 ? '★' : String(j + 1),
-          label: name,
+          label: name + mark,
           labelCls: j === 0 ? 'leader' : '',
           labelData: { member: j },
           title: `${j === 0 ? 'The leader (the others follow him). ' : ''}Drag it out of the list, or Delete: taken out`,

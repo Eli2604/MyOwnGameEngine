@@ -30,6 +30,9 @@ import { cityFlow } from '../../ai/groupFlowPresets.js';
 import { SEATS, seatYaw } from '../../files/seats.js';
 import { residentPhone } from '../../sim/phoneCalls.js';
 import { PARK_RULES } from '../gen/city/parks.js';
+// (FEAT-481: the dog walkers, their dogs on a lead or free; src/files/rules/animalLink.json crowd)
+import { giveDogs, stepDogWalkers, dropDog } from './dogWalkers.js';
+import { LINK } from '../../sim/animalLink.js';
 
 /**
  * The city's life (PLAN3: "people really live in it, have day and night chores and traffic"):
@@ -462,6 +465,8 @@ function populate(city) {
       if (((r.seed >>> 7) % 1000) / 1000 < (o.commuters ?? 0.085)) r.job = { ...r.job, away: o.railCity === 'city' ? 'city2' : 'city' };
     }
   }
+  // dog owners, their dogs on a lead or free (FEAT-481: by their own seeds, the others as they were; world/life/dogWalkers.js)
+  giveDogs(city);
   // cars: about 60% of them the residents' (those with a job first), parked near home; the rest drive about
   const owners = city.residents.filter((r) => r.age === 'adult' && r.hh === 0 && r.job).concat(city.residents.filter((r) => r.age === 'adult' && r.hh === 0 && !r.job));
   const nOwn = Math.min(owners.length, Math.round(o.cars * 0.6));
@@ -592,6 +597,12 @@ function shopPlace(city, R, near, cafe = false) {
  * walk. r: who goes (his age), optional.
  */
 function parkPlace(city, R, r = null, when = 'day') {
+  const pl = parkPlaceOf(city, R, r, when);
+  // (a dog owner's time in a park: with his dog, FEAT-481 world/life/dogWalkers.js)
+  if (pl && r?.dog) pl.dog = true;
+  return pl;
+}
+function parkPlaceOf(city, R, r, when) {
   const O = city.S.O;
   if (!city.parks.length) return null;
   if (city.parkPlans?.length) return planPlace(city, R, r, when);
@@ -625,7 +636,9 @@ function planPlace(city, R, r, when) {
       };
   if (r?.age === 'child') w.jog = 0;
   let what = null;
-  if (r?.age === 'child' && w.play && R() < LR.childPlay) what = 'play';
+  // (a dog owner walks it round the walking round, most of them: FEAT-481, animalLink.json crowd.walkShare)
+  if (r?.dog && w.stroll && R() < LINK.crowd.walkShare) what = 'stroll';
+  else if (r?.age === 'child' && w.play && R() < LR.childPlay) what = 'play';
   else if (r?.age === 'senior' && w.sit && R() < LR.seniorSit) what = 'sit';
   else {
     const sum = Object.values(w).reduce((a, b) => a + b, 0);
@@ -696,7 +709,8 @@ export function dayPlan(city, r, dayIdx) {
     let t = from + 0.9;
     // (a few out again after dinner: a jog or a walk in the park, few at night; FEAT-479, src/files/rules/cityParks.json life)
     const LR = PARK_RULES.life;
-    if (city.parkPlans?.length && r.age !== 'child' && t < bed - LR.eveningLength - 0.6 && R() < LR.evening) {
+    // (a dog owner's: his dog's evening walk, most evenings; FEAT-481)
+    if (city.parkPlans?.length && r.age !== 'child' && t < bed - LR.eveningLength - 0.6 && R() < (r.dog ? LINK.crowd.evening : LR.evening)) {
       add('park', parkPlace(city, R, r, 'evening'), t + 0.1, t + 0.1 + LR.eveningLength);
       t += 0.2 + LR.eveningLength;
     }
@@ -850,7 +864,8 @@ function dayOff(city, r, R, out, add, evening, homeXZ, home, j) {
   add('breakfast', home('meal'), t + 0.25, t + 0.8);
   let h = Math.max(t + 1, 9.5);
   const a = R();
-  if (a < 0.45) add('park', parkPlace(city, R, r), h, h + 1.2 + j(0.3));
+  // (a dog owner's morning: a walk in the park with it, FEAT-481)
+  if (a < 0.45 || r.dog) add('park', parkPlace(city, R, r), h, h + 1.2 + j(0.3));
   else if (a < 0.7) add('café', shopPlace(city, R, homeXZ, true), h, h + 0.9);
   else add('reading', home('read'), h, h + 1.5);
   h = Math.max(h + 1.6, 11.3);
@@ -1112,7 +1127,8 @@ function startTrip(city, r, to, t, o = {}) {
   dropTrip(r);
   const from = r.cur?.place ?? { kind: 'out', p: r.p.slice(), yaw: r.yaw, anim: 'idle' };
   const legs = o.legs ?? tripLegs(city, r, from, to.place, t);
-  r.trip = { legs, li: 0, to, flee: o.flee ?? null };
+  // (his dog with him on the way to a walk with it and home again, or running from danger off one: FEAT-481 world/life/dogWalkers.js)
+  r.trip = { legs, li: 0, to, flee: o.flee ?? null, ...(r.dog && (from.dog || to.place?.dog) ? { dog: true } : {}) };
   r.cur = null;
   beginLeg(city, r, t);
 }
@@ -2165,6 +2181,8 @@ function toFar(city, r, t, w) {
     const k = w.enemies.indexOf(r.rec);
     if (k >= 0) w.enemies.splice(k, 1);
   }
+  // (his dog too, FEAT-481)
+  if (r.dogRec && w) dropDog(w, r);
   r.rec = null;
 }
 
@@ -2401,6 +2419,8 @@ export function advanceCity(city, sim, dt, dtc) {
   P.lod += now() - tp;
   tp = now();
   updateRecs(city, sim, t);
+  // (the near dog walkers' dogs, out with them: FEAT-481)
+  stepDogWalkers(city, sim);
   agentRecs(city, sim);
   P.recs += now() - tp;
   // doors opened by the near ones: shut again behind them

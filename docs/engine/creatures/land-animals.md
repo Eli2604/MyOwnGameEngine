@@ -772,6 +772,40 @@ the saddlebags: kit.json `animalCloth.barding` and `animalCloth.caparison`, thei
 **Files:** `src/sim/animalTack.js`, `src/render/animalTack.js`, `src/render/beasts.js`,
 `src/files/rules/animalTack.json`, `scripts/bakeAnimalTack.mjs`, `test/animalTack2.test.js`.
 
+## An animal tied to a person: on a leash or running free (FEAT-481)
+
+The user (2026-12-31): "animal linked to person (option to either have it on the leash or freely running around the
+person)". A man's companion (a dog first, any creature that walks) has a **link** to him: `heel` (at his side, as
+before), `leash` or `free`. The link is a setting on the companion (ai/agents.js `normalizeCompanion`: `{ pick, side,
+link, length?, radius? }`), carried by the creature spawned with him (sim/companions.js `companionCreature`: `link`,
+`linkLength`, `linkRadius`; a dog's tack for it, sim/animalLink.js `linkGear`: a collar and the leash in his hand, or a
+collar and no lead). Its behaviour is sim/animalLink.js `linkStep`, taken by a dog at heel (sim/dogs.js) and by an
+animal following him (sim/animals.js `followStep`); its numbers are src/files/rules/animalLink.json.
+
+- **On a leash.** It walks at his pace a little ahead at his side (`leash.lat`, `ahead`), closing on that spot at
+  `follow` × the gap over his pace. Now and then it stops to sniff or stands a moment (`sniff.every`, `pause.every`,
+  their durations `for`) until the lead pulls taut for `give` s, then trots after him; it sits when he has stood
+  `sitAfter` s. It is never farther from his hand than the lead's length (`leash.length`, or the link's own within
+  `lengthMin`..`lengthMax`): past it, the lead pulls it along (`leashGap`, `e.leashTaut`). The lead is drawn as a line
+  of the one line simulation from the collar's ring to his hand (a dog's: its tack's, sim/animalTack.js, at the link's
+  length; another creature's: sim/animalLink.js `stepLinkLines`, from its neck), drawn by render/ropes.js like every
+  rope and cable. His hand holds it through the contact hook (sim/handContacts.js `touchHand`, kind `leash` in
+  src/files/rules/handReach.json: the fist closed round the strap), at his side and drawn out towards the collar and
+  down as the lead pulls taut (`hold.armOut`, `drop`, from `pullFrom` of its length): his arm follows the pull.
+- **Free.** It ranges ahead of him while he walks (`free.ahead`, up to `spread` either side of his way), noses about
+  there, and now and then comes back to his side (`back`). Past `turnAt` of its radius (`free.radius`, or the link's
+  own) it runs back to him; when he has stood `comeAfter` s, or he calls it (`callAnimal`), it comes to his heel and
+  sits; sat a while (`getUp`), it gets up to nose about near him.
+- **Where you set it:** the 🦴 Rig's Agent › Companion, *With him* ([a companion at heel](../editor/rig.md#a-companion-at-heel));
+  a 👥 group's member, its own animal ([groups](../editor/groups.md#a-group)); a placed person in the scene editor (the
+  *Enemies* object's *Animal* params: `animal`, `animalLink`, `animalLength`, `animalRadius`; ai/animalLink.js
+  `personAnimal`); the city's dog walkers ([parks](../people/city-and-crowds.md#parks-in-the-made-city-feat-479)).
+- **Detail by distance:** the lead is simulated near the eye only (animalTack.json `lines.sim`), the hand drawn onto it
+  at the close rungs (operator/handReach.js `lod`); the link's behaviour runs at every distance.
+
+**Files:** `src/sim/animalLink.js`, `src/ai/animalLink.js`, `src/world/life/dogWalkers.js`,
+`src/files/rules/animalLink.json`, `test/leash.test.js`. Limits: [known limitations](../known-limitations.md#an-animal-tied-to-a-person-feat-481).
+
 ## Predators, and what scares them off
 
 A tiger, leopard or lion set to hunt (and a shark in the sea: [Sea life](../weather/sea-life.md#sea-life)) goes for

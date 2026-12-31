@@ -1040,6 +1040,25 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **A rigged creature body** (a fitted beast from a photo, `meshId`) wears no tack: its bones are not the horse
   figure's. (WP-TACK)
 
+## An animal tied to a person (FEAT-481)
+
+- **The leash is held at the hand's grip point**: the contact hook (kind `leash`) closes the fist and draws the arm out
+  towards the collar at the close rungs; the walk clip is not changed by the pull (no lean back, no step against it),
+  and further off the lead hangs from the rules' hand estimate. (WP-LEASH, detail by distance)
+- **The lead is drawn near the eye only**: within the line simulation's reach (animalTack.json `lines.sim`, 40 m);
+  beyond it a dog's hanging-lead object is shown to its own distance (`lod.far.leash`, 30 m), so from 30 to 40 m the
+  line, past 40 m no lead at all; another creature's lead (a cat's, a goat's) has no object, only the line. (WP-LEASH)
+- **A lead is kept by pulling the animal, never the person**: past the lead's length the animal is pulled along; a
+  strong dog does not tow its owner, and the lead does not snag on posts or trees between them (it hangs through
+  them). (WP-LEASH)
+- **Another creature's collar point is estimated**: a cat's or a goat's lead is clipped at a point by its species'
+  shoulder height (animalLink.json `line`), not on a collar object (only dogs wear tack). (WP-LEASH)
+- **The city's dogs are with their near walkers only**: a dog walker beyond the near people (the crowd's rungs) is
+  drawn without his dog; it appears at his side as he becomes one of the near ones, and goes when he leaves them.
+  A walker caught by a flight from danger mid-way keeps his dog only if he set off from the walk. (WP-LEASH)
+- **Called by code only**: `callAnimal` brings a free dog to heel; no key, voice command or story action calls it yet.
+  (WP-LEASH)
+
 ## Detail baked into the rungs (FEAT-464)
 
 - **No cage mesh**: the bake's rays start a fixed share of the object's size out from the rung (lodBake.json
@@ -1086,8 +1105,8 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   terrain at its 1 m cell, so a curve or an ellipse is stepped and a pitch has no white lines; the pond is a metre down,
   filled as the terrain's water fills. (WP-PARKS1)
 - **The people's play is a ring**: players run a ring round a pitch's middle (no ball, no teams, no game), children
-  stand about at the playground (not on the swings), nobody rows on the lake; the dog walkers wait for FEAT-481. The
-  café's tables are not sat at. (WP-PARKS1)
+  stand about at the playground (not on the swings), nobody rows on the lake (the dog walkers came with WP-LEASH: [an animal tied to a
+  person](#an-animal-tied-to-a-person-feat-481)). The café's tables are not sat at. (WP-PARKS1)
 - **An OpenStreetMap park's layout is a rectangle inside its outline**: an L-shaped or long thin park gets its layout
   on its largest middle rectangle (none when thinner than 12 m), only its planting over the rest; its own paths and
   ponds from the map are not read. (WP-PARKS1)

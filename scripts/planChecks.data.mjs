@@ -4445,4 +4445,17 @@ export const CHECKS = {
         'Open `/?scenario=parkCity` (its buildings made as it opens: a few seconds) and `/?scenario=region`: their buildings as before; then `/?mode=edit` › add › City building: change its kind, floors, detail (full / shell) and seed: it is built each time, the editor\'s "Its file" line names its file.'],
       answer: 'Do the city\'s buildings, their doors and their stairs look and lead exactly as before?', state: 'waiting' },
   ],
+  'FEAT-481': [
+    { wp: 'WP-LEASH', title: 'Dog walkers in the park: dogs on a lead from the hand, and dogs running free about their owners', link: '/?scenario=parkCity&place=park-large&time=19:30&quality=high',
+      steps: ['Open the link and wait for the park; walk (or fly) close to the people strolling its walking round.',
+        'Some walk a dog on a lead: the lead a strap from the owner\'s hand to its collar, the dog a little ahead at his side; now and then it stops to sniff and the lead goes taut before it trots on; the owner\'s arm is drawn out towards the dog as it pulls.',
+        'Others have a dog running free: it runs on ahead, noses about, comes back, and never gets far from its owner; when the owner sits on a bench it comes to him and sits.',
+        'Open `/?scenario=parkCity&place=park-large&time=10:00` too (the morning walks on a day off).'],
+      answer: 'Do the dog walkers look right: the lead held in the hand and pulling taut, the free dogs ranging and coming back?', state: 'waiting' },
+    { wp: 'WP-LEASH', title: 'The link set in the Rig, the Groups editor and the scene editor', link: '/?mode=groups&group=preset-fireteam',
+      steps: ['In the link\'s group, right-click a man in the members\' list: Animal: on a leash; his line shows 🦮 on a leash (his run split round him). Right-click again: Animal: running free (🐕 free); No animal; His agent\'s own animal (the run whole again). Ctrl+Z undoes each.',
+        'Open `/?mode=rig`, pick a human agent: Companion (at heel) a dog; With him: On a leash, then Running free.',
+        'Open `/?mode=edit`, add Enemies (one), set its Animal group: His animal labrador, With him leash; press Play: he stands with the dog on a lead from his hand. Set With him free and its radius 20: the dog runs about him.'],
+      answer: 'Can you set an animal on a leash or free in all three places, and does the world show it so?', state: 'waiting' },
+  ],
 };
