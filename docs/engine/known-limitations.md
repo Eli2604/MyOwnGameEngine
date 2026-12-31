@@ -1155,10 +1155,19 @@ creatures' zones have their own lines under [People](#people).
   with hand-made materials (FEAT-492); the camp file's kit (tents, desk, pads, mast, jammers, floodlights, sandbags) is
   laid off there (`kit: false`). The page draws each ring piece on the ground at the file's x, z and turn (the file's
   height, the piece's middle, not read). (WP-AUDITPORT2)
-- **A variant opens its base at one place and adds nothing** (files/sceneFile.js `applyAt`: a zone, a weather, a view,
-  a walk start): a scene that is a world plus a little (the intro: the Fantasy world, its wreck and its film; the
-  helicopter battle: the carrier world and its helicopters; the region: the Port city's cities and more) is a whole copy
-  of the other world's file, kept in step by hand ([FEAT-493](../plans/PLAN.md#feat-493)). (WP-SCENEAUDIT)
+- ~~**A variant opens its base at one place and adds nothing**~~ (WP-SCENEAUDIT): a world on another (`base` and `patch`,
+  files/scenePatch.js) adds, takes away and changes places, objects and settings; the intro, heliBattle and the region
+  are such now, no copies ([FEAT-493](../plans/PLAN.md#feat-493), WP-VARIANTPLACES).
+- **A world on another's array edits go by position** (files/scenePatch.js `$seq`, FEAT-493): its patch keeps, drops
+  and patches its base's items by their place in the list (a place's objects, a city's parking spaces), not by an id.
+  An object added to or taken from such a list in the base (the Fantasy world's village, the carrier's deck, the Port
+  city's two cities) moves what the variant's edits there land on: after such a change to a base, save each world on it
+  again from its scene as it was (open it before the base changes, Save after; or `node scripts/scenes.mjs vary <id>
+  <base>` on its whole copy). A key of an object (a place, a setting) is by name and does not move. `scenes.mjs check`
+  says when a patch no longer applies (a `$from` whose place is gone), not when an edit landed on another object.
+  (WP-VARIANTPLACES)
+- **tools/authoring/makeRegion.mjs writes the region whole** (FEAT-493): its run makes the region a copy again;
+  `node scripts/scenes.mjs vary region portCity` after it makes it a world on the Port city again. (WP-VARIANTPLACES)
 - **A tree's branching and the climbing rock's distance field are no file shape**: a recursive growth from a seed and a
   signed distance field with its holds found from it stay generators (the user's decision of 2026-12-19 too); what can
   be files is their parameter lists and numbers ([FEAT-490](../plans/PLAN.md#feat-490)). (WP-SCENEAUDIT)

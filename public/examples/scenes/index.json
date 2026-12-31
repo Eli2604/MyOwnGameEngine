@@ -884,11 +884,12 @@
    "start": {
     "as": "movie"
    },
+   "extends": "fantasy",
    "places": 12,
    "movie": true,
    "summary": "The game’s opening as a movie, played with the engine’s own systems: a fine evening at the docks, a man of the town asks the captain for a passage and goes aboard with the other passengers; she…",
    "showcase": "intro",
-   "bytes": 263351
+   "bytes": 61568
   },
   {
    "id": "officeMovie",
@@ -1893,9 +1894,10 @@
    "start": {
     "as": "environment"
    },
+   "extends": "carrier",
    "places": 13,
    "summary": "The carrier's world with a fight in it. Twenty seconds in, two blue armed helicopters take off on patrol over the sea north of the ship, and two red attack helicopters come in from the north-east:…",
-   "bytes": 45744
+   "bytes": 8357
   },
   {
    "id": "airfield",
@@ -1924,9 +1926,10 @@
    "start": {
     "as": "environment"
    },
+   "extends": "portCity",
    "places": 182,
    "summary": "A region along a coast (FEAT-272): Port City, Eastgate and Saltmere, each a city of streets, blocks and buildings with their insides, its residents, its cars and its hourly buses, a railway station…",
-   "bytes": 2155065
+   "bytes": 737225
   },
   {
    "id": "tracesYard",

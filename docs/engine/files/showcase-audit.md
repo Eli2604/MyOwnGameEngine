@@ -144,11 +144,11 @@ A variant opens its base world at a place: its row is that place's.
 | impactLab (card impactLab) | `?project=impactLab` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | fairground (card fairground) | `?project=fairground` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | clothMarket (card clothMarket) | `?project=clothMarket` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
-| intro (card intro) | `?project=intro` | G1 trees; G3 vegetation; G5 villageProp; G6 signpost / landingStage; C1 drawn by the place drawings of its zones; C4 a copy of the Fantasy world; C3 film sound tables (audio/introSound.js) | FEAT-484, FEAT-486, FEAT-490, FEAT-491, FEAT-492, FEAT-493 | lead's run | lead's run | lead's run | lead's run |
+| intro (card intro) | `?project=intro` | G1 trees; G3 vegetation; G5 villageProp; G6 signpost / landingStage; C1 drawn by the place drawings of its zones; (C4 a world on the Fantasy world since WP-VARIANTPLACES: its base and its patch); C3 film sound tables (audio/introSound.js) | FEAT-484, FEAT-486, FEAT-490, FEAT-491, FEAT-492, FEAT-493 done on its branch | lead's run | lead's run | lead's run | lead's run |
 | officeMovie (card officeMovie) | `?project=officeMovie` | G1 trees; (G12 the surveillance kit model files since WP-AUDITPORT1); C1 drawn by render/officeDress.js; C3 film sound tables (audio/introSound.js OFFICE_AMBIENCE) | FEAT-483 done on its branch; FEAT-490, FEAT-491, FEAT-492 | lead's run | lead's run | lead's run | lead's run |
 | spellHall (card spellHall) | `?project=spellHall` | G1 trees; G4 terrain; C3 film sound tables (audio/introSound.js) | FEAT-490, FEAT-492 | lead's run | lead's run | lead's run | lead's run |
 
-| intro (card intro) | `?project=intro` | G1 trees; G3 vegetation; G5 villageProp; G6 signpost / landingStage; C1 drawn by the place drawings of its zones; C4 a copy of the Fantasy world; C3 film sound tables (audio/introSound.js) | FEAT-484, FEAT-486, FEAT-490 done on its branch, FEAT-491, FEAT-492, FEAT-493 | lead's run | lead's run | lead's run | lead's run |
+| intro (card intro) | `?project=intro` | G1 trees; G3 vegetation; G5 villageProp; G6 signpost / landingStage; C1 drawn by the place drawings of its zones; (C4 a world on the Fantasy world since WP-VARIANTPLACES: its base and its patch); C3 film sound tables (audio/introSound.js) | FEAT-484, FEAT-486, FEAT-490 done on its branch, FEAT-491, FEAT-492, FEAT-493 done on its branch | lead's run | lead's run | lead's run | lead's run |
 | officeMovie (card officeMovie) | `?project=officeMovie` | G1 trees; G12 surveillance kit; C1 drawn by render/officeDress.js; C3 film sound tables (audio/introSound.js OFFICE_AMBIENCE) | FEAT-483, FEAT-490 done on its branch, FEAT-491, FEAT-492 | lead's run | lead's run | lead's run | lead's run |
 | spellHall (card spellHall) | `?project=spellHall` | G1 trees; G4 terrain; C3 film sound tables (audio/introSound.js) | FEAT-490 done on its branch, FEAT-492 | lead's run | lead's run | lead's run | lead's run |
 | feast (card fantasy) | `?project=feast` | C1 drawn by render/greatHall.js | FEAT-491 | lead's run | lead's run | lead's run | lead's run |
@@ -256,15 +256,15 @@ A variant opens its base world at a place: its row is that place's.
 | droneCamp | `/camp.html` (a page scene) | C2 page scene: camp.html, editor/camp/stage.js (its HESCO ring the camp's layout file since FEAT-485; its desk, chair and sandbags still boxes in code) | FEAT-492 | lead's run | lead's run | lead's run | lead's run |
 | rigTest | `/rig.html` (a page scene) | none: the Rig editor's own page (rig.html), its stage the editor's | – (an editor page, not a scene) | lead's run | lead's run | lead's run | lead's run |
 | smithyplace | `?project=smithyplace` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
-| heliBattle | `?project=heliBattle` | G1 trees; G7 droneCamp; (G8 the carrier model files since WP-AUDITPORT1); G13 file buildings in code; C1 drawn by the place drawings of its zones; C4 a copy of the carrier world | FEAT-484, FEAT-485, FEAT-487 done on its branch, FEAT-490, FEAT-491, FEAT-493 | lead's run | lead's run | lead's run | lead's run |
+| heliBattle | `?project=heliBattle` | G1 trees; G7 droneCamp; (G8 the carrier model files since WP-AUDITPORT1); G13 file buildings in code; C1 drawn by the place drawings of its zones; (C4 a world on the carrier world since WP-VARIANTPLACES: its base and its patch) | FEAT-484, FEAT-485, FEAT-487 done on its branch, FEAT-490, FEAT-491, FEAT-493 done on its branch | lead's run | lead's run | lead's run | lead's run |
 
-| heliBattle | `?project=heliBattle` | G1 trees; G8 carrier; G13 file buildings in code; C1 drawn by the place drawings of its zones; C4 a copy of the carrier world (the camp a file since FEAT-485) | FEAT-484, FEAT-487, FEAT-490, FEAT-491, FEAT-493 | lead's run | lead's run | lead's run | lead's run |
+| heliBattle | `?project=heliBattle` | G1 trees; G8 carrier; G13 file buildings in code; C1 drawn by the place drawings of its zones; (C4 a world on the carrier world since WP-VARIANTPLACES: its base and its patch) (the camp a file since FEAT-485) | FEAT-484, FEAT-487, FEAT-490, FEAT-491, FEAT-493 done on its branch | lead's run | lead's run | lead's run | lead's run |
 | airfield | `?project=airfield` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| region | `?project=region` | G1 trees; G4 terrain; G9 cityBuilding; C4 copies of the Port city's cities | FEAT-489, FEAT-490, FEAT-493 | lead's run | lead's run | lead's run | lead's run |
+| region | `?project=region` | G1 trees; G4 terrain; G9 cityBuilding; (C4 a world on the Port city since WP-VARIANTPLACES: its two cities renamed and moved in its patch) | FEAT-489, FEAT-490, FEAT-493 done on its branch | lead's run | lead's run | lead's run | lead's run |
 
-| heliBattle | `?project=heliBattle` | G1 trees; G7 droneCamp; G8 carrier; G13 file buildings in code; C1 drawn by the place drawings of its zones; C4 a copy of the carrier world | FEAT-484, FEAT-485, FEAT-487, FEAT-490 done on its branch, FEAT-491, FEAT-493 | lead's run | lead's run | lead's run | lead's run |
+| heliBattle | `?project=heliBattle` | G1 trees; G7 droneCamp; G8 carrier; G13 file buildings in code; C1 drawn by the place drawings of its zones; (C4 a world on the carrier world since WP-VARIANTPLACES: its base and its patch) | FEAT-484, FEAT-485, FEAT-487, FEAT-490 done on its branch, FEAT-491, FEAT-493 done on its branch | lead's run | lead's run | lead's run | lead's run |
 | airfield | `?project=airfield` | G4 terrain | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
-| region | `?project=region` | G1 trees; G4 terrain; G9 cityBuilding; C4 copies of the Port city's cities | FEAT-489, FEAT-490 done on its branch, FEAT-493 | lead's run | lead's run | lead's run | lead's run |
+| region | `?project=region` | G1 trees; G4 terrain; G9 cityBuilding; (C4 a world on the Port city since WP-VARIANTPLACES: its two cities renamed and moved in its patch) | FEAT-489, FEAT-490 done on its branch, FEAT-493 done on its branch | lead's run | lead's run | lead's run | lead's run |
 | tracesYard | `?project=tracesYard` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | cornField | `?project=cornField` | G3 vegetation | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
 | breakWalls | `?project=breakWalls` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
@@ -554,7 +554,11 @@ vesselActions.js): no port beyond the sounds.
 
 ### C4 Worlds copied from file to file
 
-Not code, but the user's rule of no duplicates: three scene files carry a copy of another world.
+Not code, but the user's rule of no duplicates: three scene files carried a copy of another world. **Done on its branch
+(WP-VARIANTPLACES, round 466):** each is a world on its base now, `base` and `patch` (files/scenePatch.js: its places,
+objects and settings added, taken away or changed; [projects and files](../editor/projects-and-files.md)), opening exactly
+as the copy did (test/variantPlaces.test.js reads the copies from git): the intro on fantasy (263 → 60 kB), heliBattle on
+carrier (48 → 8 kB), region on portCity (2.1 MB → 720 kB). What follows is how they were.
 
 - **intro**: its scene file holds the whole Fantasy world (its eleven places, 331 trees, 64 animals …) plus the wreck
   coast and its film, a second copy of fantasy.scene.json kept in step by hand.
