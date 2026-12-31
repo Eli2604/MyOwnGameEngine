@@ -337,11 +337,9 @@ export const CHECKS = {
       answer: 'Any lumps behind the bikes; do the tracks and prints look right?', state: 'waiting' },
   ],
   'FEAT-279': [
-    { wp: null, title: 'Fantasy: the far house\'s level', link: '/?scenario=fantasy',
-      steps: ['The opening view: the shore by the jetty and the middle house (smooth on Dec 17, later voxel steps).',
-        'In the console: `fire.places.around()`, `fire.view.scenery.stats`.',
-        'For the house\'s place: `[...fire.view.scenery.items.values()].map((i) => [i.name, i.level])` (0 full, 1 coarse, 2 stand-in), and the quality tier (Settings).'],
-      answer: 'Paste the numbers, and say where the camera stands.', state: 'waiting' },
+    { wp: 'WP-FANTASYLOAD', title: 'Fantasy: the far house at its own detail', link: '/?scenario=fantasy',
+      steps: ['From the opening view in the village, look across to the island: its house, mill and tavern keep their shape (walls, roof, edges a voxel wide), not lumps of big blocks.', 'The island\'s shore and terraces in small steps, not half-metre ones.', 'The castle and the temple seen from afar: their walls and towers, not blocks.'],
+      answer: 'Is the far house drawn with its own shape now? If not, which house, and where the camera stands.', state: 'waiting' },
   ],
 
   // ---- the ICT head (WP-HEAD, AAA-1 step A5); since WP-HEADP the ICT head is the default (`&head=sculpted` the old one)

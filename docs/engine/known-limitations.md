@@ -1125,3 +1125,17 @@ The field: [A corn field](world/terrain-and-vegetation.md#a-corn-field). Numbers
 - **The scene is large**: the mock's is about 11 MB (the islands' terrain layers); a real island group more.
 - **Checked in node only**: the browser's views and flight, the play link and the story running in Play have not been
   seen by the package (no browser was run): the lead's run and the user's checks.
+
+## The Fantasy world's load (FEAT-279, WP-FANTASYLOAD)
+
+- **The page not answering in headless Edge** (the lead, 2026-12-31: no screenshot within 60 s after 150 and 240 s) was
+  not reproduced in node. The village built and drawn headless (the view on a stand-in renderer, the other places built
+  as the prebuild's worker builds them, the figures' drapes off the frame as their worker makes them) has no long block:
+  the world 0.6 s, setWorld 0.5 s, the first frame 1.6-1.9 s (the first figure's body baked, 0.5 s; the horse and the
+  bird, 0.3 s), then 0.2-0.8 s for about six frames while the figures are dressed. What node cannot time: the shader
+  programs' compile in the browser's GPU process (software, in headless Edge) and the drape worker failing (each of the
+  village's nine clothes designs then draped on the page's thread, 1.4-4.7 s each, 19 s in all in node).
+- **A figure's first body bake** (operator/sculptLayers.js bakeBody, about 0.5 s the first time) is still one task on
+  the page's thread: the pool's budget lets only one such figure into a frame, it does not split it.
+- **The coarse level's built faces** are flat squares coloured as their voxel (no smoothing, no texture): a house seen
+  from the next place keeps its shape and its colours, not its surface's relief.
