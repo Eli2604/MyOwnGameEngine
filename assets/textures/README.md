@@ -44,4 +44,9 @@ Per layer folder: `albedo.jpg` (colour, 1024²), `nh.jpg` (normal xy, OpenGL, + 
 | fabricLeather | [ph:leather_white](https://polyhaven.com/a/leather_white) | Rob Tuytel | 0.3 | CC0 1.0 |
 | fabricSheer | [ph:crepe_georgette](https://polyhaven.com/a/crepe_georgette) | colormass, Rico Cilliers | 0.27 | CC0 1.0 |
 
+
+## skinDetail (the skin's micro-detail, WP-SKINMAPS)
+
+`skinDetail/detail.png` (1024², RGB, linear: r height, g cavity, b roughness change; tiles both ways) is not a scan: it is baked by `node scripts/bakeSkinDetail.mjs` from a model of the skin's surface (furrows round small plateaus, pores, fine grain) and released CC0 1.0 by this project (its own LICENSE). No plain-CC0 human skin set was found (2026-12-31): ShareTextures' "Human Skin" sets carry a custom CC0-based licence that forbids redistribution as part of collections and automated downloads, so they are not vendored. Read by `src/operator/skinA6.js` (skinDetailMap; src/files/rules/skin.json detail).
+
 Poly Haven license: https://polyhaven.com/license — ambientCG license: https://docs.ambientcg.com/license/

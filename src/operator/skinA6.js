@@ -14,7 +14,10 @@
  *    cornea (a parallax by its depth), the lids' occlusion on the ball's reflections, a wet line on the lower lid (2);
  *  - the frame's skin pixels marked for the separable SSS (render/skinSSS.js, sss > 0: high and ultra), with their
  *    specular's share so the pass keeps the highlight out of the blur (WP-SKIN7);
- *  - the light through the thin parts (ears, nostrils) when backlit, by each vertex's baked thinness (WP-SKIN7).
+ *  - the light through the thin parts (ears, nostrils) when backlit, by each vertex's baked thinness (WP-SKIN7);
+ *  - the skin's micro-detail map under it all (WP-SKINMAPS, FEAT-477; skin.json detail): a tiling height, cavity and
+ *    roughness map (assets/textures/skinDetail/detail.png, scripts/bakeSkinDetail.mjs) projected three ways on the skin at
+ *    rest, its scale and depth by region, two octaves; in the procedural pores' place where it is on and loaded (uA6.w).
  *
  *   preIntegratedTable(R, G)          → Float32Array w × h × 3 (pure: the tests)
  *   preIntTexture()                   → the table as a DataTexture (made once)
@@ -22,7 +25,8 @@
  *   bakeCurvature(pos, nrm, idx)      → the same smoothed once over the neighbours and clamped to the table's
  *   bakeThin(pos, nrm, ids)           → each vertex's thinness 0..1 for the light through it (WP-SKIN7: ears, nostrils)
  *   bakeSkin(pos, nrm, idx, ids)      → aCurv: (curvature, thinness) a vertex (the ICT head, his own meshes: rig.js)
- *   skinTier(ladder, sssOn)           → [skinShade, eyeShade, mask on, 0] (uA6)
+ *   skinTier(ladder, sssOn)           → [skinShade, eyeShade, mask on, the detail map's octaves] (uA6)
+ *   skinDetailMap()                   → { texture, ready, promise, url }: the micro-detail map, loaded once (the displacement may reuse it)
  *   a6Uniforms()                      → { uA6, uPreInt, uWrk } for a material (uA6, uPreInt shared)
  *   patchOperatorA6({ fn, frag, light }) → the operator's chunks with A6's spliced in
  *   A6_* GLSL                         the chunks
@@ -192,32 +196,91 @@ export function bakeSkin(pos, nrm, idx, ids = null) {
   return out;
 }
 
+/* ---------- the micro-detail map (WP-SKINMAPS) ---------- */
+
+const DT = SKIN.detail;
+let DETAIL = null;
+/**
+ * The skin's micro-detail map (skin.json detail.url under assets/textures/: r the height, g the cavity, b the roughness's
+ * change; linear, tiling, mipmapped), loaded once on first ask in a browser; elsewhere (node) a grey texel, never ready.
+ * → { texture, ready (loaded: uA6.w turns on), promise, url }. The same texture for every figure; a later displacement
+ * pass may sample its r.
+ */
+export function skinDetailMap() {
+  if (DETAIL) return DETAIL;
+  let url = null;
+  try {
+    url = new URL('../../assets/textures/' + DT.url, import.meta.url).href;
+  } catch {}
+  const grey = () => {
+    const t = new THREE.DataTexture(new Uint8Array([128, 0, 128, 255]), 1, 1);
+    t.needsUpdate = true;
+    return t;
+  };
+  DETAIL = { texture: null, ready: false, promise: Promise.resolve(null), url };
+  // (a browser's page only: a stand-in document (the tests') gets the grey texel)
+  if (url && typeof document !== 'undefined' && typeof document.createElementNS === 'function') {
+    let done;
+    DETAIL.promise = new Promise((r) => (done = r));
+    try {
+      DETAIL.texture = new THREE.TextureLoader().load(
+        url,
+        (t) => {
+          DETAIL.ready = true;
+          done(t);
+        },
+        undefined,
+        () => done(null),
+      );
+    } catch {
+      done(null);
+    }
+  }
+  DETAIL.texture ??= grey();
+  const t = DETAIL.texture;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.generateMipmaps = true;
+  t.colorSpace = THREE.NoColorSpace;
+  t.anisotropy = 4;
+  t.name = 'skin:detail';
+  return DETAIL;
+}
+
 /* ---------- the tier ---------- */
 
-/** The A6 switches (uA6): x skinShade (0 the GJ wrap, 1 pre-integrated, 2 + two lobes, 3 + pores by region), y eyeShade (0..2), z the SSS mask written (the pass on). */
-export function skinTier(L = LIVE.figureLadder, sssOn = false, o = new THREE.Vector4()) {
-  return o.set(L?.skinShade ?? 0, L?.eyeShade ?? 0, sssOn && (L?.sss ?? 0) > 0 ? 1 : 0, 0);
+/**
+ * The A6 switches (uA6): x skinShade (0 the GJ wrap, 1 pre-integrated, 2 + two lobes, 3 + pores by region), y eyeShade (0..2), z
+ * the SSS mask written (the pass on), w the micro-detail map's octaves (WP-SKINMAPS: 0 off, the pores procedural; at skinShade 3
+ * with the map loaded (mapOn) 1, 2 on a tier with the SSS pass: high, ultra).
+ */
+export function skinTier(L = LIVE.figureLadder, sssOn = false, o = new THREE.Vector4(), mapOn = false) {
+  const sh = L?.skinShade ?? 0;
+  return o.set(sh, L?.eyeShade ?? 0, sssOn && (L?.sss ?? 0) > 0 ? 1 : 0, mapOn && sh > 2.5 ? ((L?.sss ?? 0) > 0 ? 2 : 1) : 0);
 }
 /** Whether render/skinSSS.js's pass is in the chain and on (it sets this each frame it runs). */
 export const SSS_STATE = { active: false };
 const A6V = new THREE.Vector4();
-let a6L, a6S;
+let a6L, a6S, a6M;
 /** uA6, shared by every operator material: read from the tier (LIVE.figureLadder) and the pass when three uploads it. */
 export const A6_UNIFORM = {
   get value() {
-    if (LIVE.figureLadder !== a6L || SSS_STATE.active !== a6S) skinTier((a6L = LIVE.figureLadder), (a6S = SSS_STATE.active), A6V);
+    const m = !!DETAIL?.ready;
+    if (LIVE.figureLadder !== a6L || SSS_STATE.active !== a6S || m !== a6M) skinTier((a6L = LIVE.figureLadder), (a6S = SSS_STATE.active), A6V, (a6M = m));
     return A6V;
   },
   set value(v) {}, // (three's clone writes it: ignored, the tier decides)
 };
-const PRE_UNIFORM = { value: null };
-/** The A6 uniforms of one material: uA6 and the table shared, uWrk its own (the wrinkles' expression per side, faceWrinkles.js foldWeights: rig.js updateFace writes it). */
+const PRE_UNIFORM = { value: null }, DETAIL_UNIFORM = { value: null };
+/** The A6 uniforms of one material: uA6, the table and the detail map shared, uWrk its own (the wrinkles' expression per side, faceWrinkles.js foldWeights: rig.js updateFace writes it). */
 export function a6Uniforms() {
   PRE_UNIFORM.value ??= preIntTexture();
+  DETAIL_UNIFORM.value ??= skinDetailMap().texture;
   // (FEAT-348: the eyes' own, operator/eyeShade.js: uEyA, uEyP the figure's, uEyeEnv shared)
-  return { uA6: A6_UNIFORM, uPreInt: PRE_UNIFORM, uWrk: { value: new Float32Array(12) }, ...eyeUniforms() };
+  return { uA6: A6_UNIFORM, uPreInt: PRE_UNIFORM, uSkD: DETAIL_UNIFORM, uWrk: { value: new Float32Array(12) }, ...eyeUniforms() };
 }
-export const A6_UNIFORM_NAMES = ['uA6', 'uPreInt', 'uWrk', ...EYE_UNIFORM_NAMES];
+export const A6_UNIFORM_NAMES = ['uA6', 'uPreInt', 'uSkD', 'uWrk', ...EYE_UNIFORM_NAMES];
 
 /* ---------- GLSL ---------- */
 
@@ -227,7 +290,7 @@ const f = (v) => {
   return s === '.' || s === '-.' ? '0.' : s;
 };
 const P = SKIN.preIntegrated, TR = SKIN.transmission, SP = SKIN.specular, PO = SKIN.pores, E = SKIN.eye, SS = SKIN.sss;
-const RG = PO.regions;
+const RG = PO.regions, DR = DT.regions;
 const v2 = (a) => `vec2(${f(a[0])},${f(a[1])})`;
 
 /**
@@ -237,11 +300,12 @@ const v2 = (a) => `vec2(${f(a[0])},${f(a[1])})`;
  */
 export const a6CurvRow = (c) => `clamp((${c}>0.?${c}:${f(P.fallback)})/${f(P.cMax)},0.,1.)*${f((P.height - 1) / P.height)}+${f(0.5 / P.height)}`;
 export const A6_CURV0 = f(Math.min(1, Math.max(0, P.fallback / P.cMax)) * ((P.height - 1) / P.height) + 0.5 / P.height);
-export const A6_VERT_DECL = 'attribute vec2 aCurv;varying vec2 vCurv;' + EYE_VERT_DECL;
-export const A6_VERT = `vCurv=vec2(${a6CurvRow('aCurv.x')},aCurv.y);`;
+// (WP-SKINMAPS: vNr the normal at rest, the bind pose's: the detail map's three projections blended by it)
+export const A6_VERT_DECL = 'attribute vec2 aCurv;varying vec2 vCurv;varying vec3 vNr;' + EYE_VERT_DECL;
+export const A6_VERT = `vCurv=vec2(${a6CurvRow('aCurv.x')},aCurv.y);vNr=normal;`;
 
 /** (fragment, the common section) its uniforms and globals: a6N the view normal (set in main before surf), sSpO the reflections' occlusion. */
-export const A6_FRAG_DECL = 'uniform vec4 uA6;uniform vec4 uWrk[3];uniform sampler2D uPreInt;varying vec2 vCurv;vec3 a6N=vec3(0.,0.,1.);float sSpO=1.;' + EYE_FRAG_DECL;
+export const A6_FRAG_DECL = 'uniform vec4 uA6;uniform vec4 uWrk[3];uniform sampler2D uPreInt;uniform sampler2D uSkD;varying vec2 vCurv;varying vec3 vNr;vec3 a6N=vec3(0.,0.,1.);float sSpO=1.;' + EYE_FRAG_DECL;
 
 /** (fragment, before the garment's functions: vn, h31, aF, uOpN, sc, sr, sh in scope) the A6 functions. */
 export const A6_FRAG_FN = `
@@ -259,12 +323,14 @@ float a6Cell(vec3 p){vec3 i=floor(p),q=fract(p),o=step(.5,q)-1.;float d=8.;
  for(int k=0;k<uOpN*2;k++){vec3 c=o+vec3(float(k&1),float((k>>1)&1),float(k>>2));vec3 r=c+.15+.7*a6H3(i+c)-q;d=min(d,dot(r,r));}
  return sqrt(d);}
 float a6E(vec2 d){return exp(-dot(d,d));}
-// (A6) pores by region at the close rung: the forehead, the cheeks, the nose, the chin (h head-local, ax |h.x|; skin.json pores)
+// (A6) the face's regions: the forehead, the cheeks, the nose, the chin (h head-local, ax |h.x|; skin.json pores regions)
+vec4 a6Rw(vec3 h,float ax){return vec4(a6E((h.xy-${v2(RG.forehead.c)})/${v2(RG.forehead.r)})*step(${f(RG.forehead.z)},h.z),
+ a6E((vec2(ax,h.y)-${v2(RG.cheeks.c)})/${v2(RG.cheeks.r)})*step(${f(RG.cheeks.z)},h.z),
+ a6E((h.xy-${v2(RG.nose.c)})/${v2(RG.nose.r)})*step(${f(RG.nose.z)},h.z),
+ a6E((h.xy-${v2(RG.chin.c)})/${v2(RG.chin.r)})*step(${f(RG.chin.z)},h.z));}
+// (A6) pores by region at the close rung (skin.json pores)
 void a6Pores(vec3 h,float ax,float lip){
- float wF=a6E((h.xy-${v2(RG.forehead.c)})/${v2(RG.forehead.r)})*step(${f(RG.forehead.z)},h.z);
- float wC=a6E((vec2(ax,h.y)-${v2(RG.cheeks.c)})/${v2(RG.cheeks.r)})*step(${f(RG.cheeks.z)},h.z);
- float wN=a6E((h.xy-${v2(RG.nose.c)})/${v2(RG.nose.r)})*step(${f(RG.nose.z)},h.z);
- float wH=a6E((h.xy-${v2(RG.chin.c)})/${v2(RG.chin.r)})*step(${f(RG.chin.z)},h.z);
+ vec4 W=a6Rw(h,ax);float wF=W.x,wC=W.y,wN=W.z,wH=W.w;
  float tw=wF+wC+wN+wH;if(tw<.02)return;float n=1./max(1.,tw);
  float fW=(wF*${f(RG.forehead.fine)}+wC*${f(RG.cheeks.fine)}+wN*${f(RG.nose.fine)}+wH*${f(RG.chin.fine)})*n;
  float cW=(wF*${f(RG.forehead.coarse)}+wC*${f(RG.cheeks.coarse)}+wN*${f(RG.nose.coarse)}+wH*${f(RG.chin.coarse)})*n;
@@ -274,6 +340,20 @@ void a6Pores(vec3 h,float ax,float lip){
  if(ac>0.)po+=cW*ac*(1.-smoothstep(${f(PO.size * 0.5)},${f(PO.size * 1.1)},a6Cell(h*${f(PO.coarse)}+5.3)));
  po=min(po,1.)*(1.-lip);
  sh-=dp*po;sr+=${f(PO.rough)}*po;sc*=1.-${f(PO.dark)}*po;}
+// (WP-SKINMAPS) the micro-detail map (uSkD: r height, g cavity, b roughness) three ways on the skin at rest at s tiles a metre (q
+// offset), blended by the rest normal (w); read by vObj's derivatives (gOx, gOy, taken before surf's branches: no gradient
+// operation in a branch, WP-FIGCOMPILE)
+vec3 a6Tri(vec3 w,float s,float o){vec3 q=vObj*s+o,x=gOx*s,y=gOy*s;
+ return textureGrad(uSkD,q.yz,x.yz,y.yz).rgb*w.x+textureGrad(uSkD,q.zx,x.zx,y.zx).rgb*w.y+textureGrad(uSkD,q.xy,x.xy,y.xy).rgb*w.z;}
+// (WP-SKINMAPS) the map at s tiles a metre, k m of height a unit, c the second (larger) octave's share (uA6.w 2); faded where its
+// pores are finer than the pixel; the cavity darkens a little and lessens the specular (sOil)
+void a6Map(float s,float k,float c){float a=aF(s*${f(DT.fade)});if(a<=0.)return;
+ vec3 w=pow(abs(normalize(vNr)),vec3(4.));w/=w.x+w.y+w.z+1e-5;vec3 d=a6Tri(w,s,0.);
+ if(uA6.w>1.5)d=mix(d,a6Tri(w,s*${f(DT.octave[0])},${f(DT.octave[1])}),c);
+ sh+=k*a*(d.r-.5);sr+=${f(DT.rough)}*a*(d.b-.5);sc*=1.-${f(DT.cavity[0])}*a*d.g;sOil*=1.-${f(DT.cavity[1])}*a*d.g;}
+// (WP-SKINMAPS) the face's: each region's scale, depth and octave share (the rest of the head the base's), off the lips
+void a6Face(vec3 h,float ax,float lip){vec4 W=a6Rw(h,ax);float t=W.x+W.y+W.z+W.w,n=1./max(1.,t),b=max(0.,1.-t);
+ a6Map(dot(W,vec4(${f(DR.forehead.s)},${f(DR.cheeks.s)},${f(DR.nose.s)},${f(DR.chin.s)}))*n+b*${f(DR.base.s)},(dot(W,vec4(${f(DR.forehead.k)},${f(DR.cheeks.k)},${f(DR.nose.k)},${f(DR.chin.k)}))*n+b*${f(DR.base.k)})*(1.-lip),dot(W,vec4(${f(DR.forehead.c)},${f(DR.cheeks.c)},${f(DR.nose.c)},${f(DR.chin.c)}))*n+b*${f(DR.base.c)});}
 // (A6) the iris seen through the cornea: the eye's uv moved by the refracted view (its depth under the cornea most at the
 // middle, none past the iris's edge), mapped to uv by the surface's own derivatives (no tangents needed; uv is vUV: its
 // derivatives and the view position's taken in surf() before its branches, gUx, gUy, gPx, gPy (WP-FIGCOMPILE: a gradient
@@ -328,9 +408,15 @@ export const A6_SPLICES = {
     ['void eyeSurf(){\n float er=length(vUV),an=atan(vUV.y,vUV.x);', 'void eyeSurf(){\n vec2 eUV=a6EyeUV(vUV);float er=length(eUV),an=atan(eUV.y,eUV.x);'],
     [' sr=.06;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;\n}', ' sr=.06;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;\n a6EyeAfter(er);\n}'],
     // the pores by region, after the face's own fine relief
-    ['sh+=.00001*vA(h,2400.)*(1.-lip);', 'sh+=.00001*vA(h,2400.)*(1.-lip);\n if(cr>0.&&uA6.x>2.5)a6Pores(h,ax,lip);'],
+    // (WP-SKINMAPS: the detail map in the pores' place where it is on: uA6.w > 0 only at skinShade 3 with the map loaded)
+    ['sh+=.00001*vA(h,2400.)*(1.-lip);', 'sh+=.00001*vA(h,2400.)*(1.-lip);\n if(cr>0.&&uA6.x>2.5){if(uA6.w>.5)a6Face(h,ax,lip);else a6Pores(h,ax,lip);}'],
+    // (WP-SKINMAPS: skinSurf's own procedural pores, the body's and the nose's and cheeks' larger ones, left out where the map is on: not doubled)
+    ['float po=pa>0.?smoothstep(.62,.84,', 'float po=pa>0.&&uA6.w<.5?smoothstep(.62,.84,'],
+    ['if(pz*pa>0.){float po=smoothstep(.64,.84,', 'if(pz*pa>0.&&uA6.w<.5){float po=smoothstep(.64,.84,'],
   ],
   frag: [
+    // (WP-SKINMAPS) the body's bare skin (not the face's: a6Face) at the close rung: the detail map
+    [' if(gSkin)skinSurf(p,gFace);', ` if(gSkin)skinSurf(p,gFace);if(id==1&&!gFace&&uA6.w>.5&&(uSkM.z<.5||uSkM.z>2.5))a6Map(${f(DR.body.s)},${f(DR.body.k)},${f(DR.body.c)});`],
     // the eyeball: a wet line along the lower lid's edge, the lids' occlusion at eyeShade 2 too (not only the close eye's),
     // and on the ball's reflections (sSpO: the aomap step)
     ['if(uFG.w>1.5){float oc=', `if(uA6.y>1.5){float wl=exp(-sq((ph-lo-${f(WR.at)})/${f(WR.width)}))*smoothstep(0.,.3,k);sr=mix(sr,${f(WR.rough)},wl);sc*=1.+${f(WR.bright)}*wl;}\n   if(uFG.w>1.5||uA6.y>1.5){float oc=`],

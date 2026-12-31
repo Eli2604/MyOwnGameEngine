@@ -39,6 +39,22 @@
       "chin": { "c": [0.0, -0.088], "r": [0.022, 0.017], "z": 0.05, "fine": 0.8, "coarse": 0.55, "depth": 0.00008 }
     }
   },
+  "detail": {
+    "_": "WP-SKINMAPS (FEAT-477): the tiling micro-detail map under the pores (assets/textures/skinDetail/detail.png, scripts/bakeSkinDetail.mjs: r height, g cavity, b roughness change), projected three ways on the skin at rest (the bind pose, vObj: it moves with the skin) and blended by the rest normal; on where the procedural pores are (skinShade 3, the figure at the close rung) and loaded, in their place. tiers: uA6.w the octaves by skinShade 3 (1 without the SSS pass, medium; 2 with it, high and ultra). Per region (the pores' ellipses on the face; base the rest of the head, ears and the head's neck; body the body and hands): s the tiles a metre (a tile 32 pores across), k the height (m) a unit of the map (0.5 its mean), c the second octave's share. octave: the second's scale (× s, larger pores) and offset. fade: the map faded where its pores are finer than the pixel (aF(s × fade), as the pores). rough: the roughness change a unit of b; cavity: the diffuse darkened and the specular lessened a unit of g. lip: off the lips.",
+    "url": "skinDetail/detail.png",
+    "octave": [0.383, 0.31],
+    "fade": 20,
+    "rough": 0.22,
+    "cavity": [0.1, 0.45],
+    "regions": {
+      "forehead": { "s": 54, "k": 0.00016, "c": 0.3 },
+      "cheeks": { "s": 50, "k": 0.0002, "c": 0.5 },
+      "nose": { "s": 44, "k": 0.00024, "c": 0.7 },
+      "chin": { "s": 50, "k": 0.00018, "c": 0.45 },
+      "base": { "s": 52, "k": 0.00012, "c": 0.35 },
+      "body": { "s": 36, "k": 0.00012, "c": 0.45 }
+    }
+  },
   "eye": {
     "_": "The eye (eyeShade 1: the cornea's sharp highlight, the limbal ring by the view's angle; 2: the iris seen through the cornea, refracted (a parallax by the view's angle, by depth: the iris's depth under the cornea, most at its middle, none at its edge), the lids' occlusion on the ball's reflections, a wet line along the lower lid). iris: the iris's edge in the eye's uv (faceRig.js, ictHead.js: .425). ior: the cornea's.",
     "iris": 0.425,

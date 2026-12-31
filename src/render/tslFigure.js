@@ -3,7 +3,8 @@ import {
   mix, smoothstep, clamp, floor, fract, abs, max, min, pow, sin, cos, sqrt, step, dFdx, dFdy, length, mod, atan, sign,
 } from 'three/tsl';
 import { matVec4 } from './tslLook.js';
-import { vn, fbm, skinBase, skinLookBase } from './tslSkin.js';
+import { vn, fbm, skinBase, skinLookBase, skinMap } from './tslSkin.js';
+import SKIN from '../files/rules/skin.json' with { type: 'json' };
 import { A6_UNIFORM } from '../operator/skinA6.js';
 import { headL, skinRoughNode } from './tslFace.js';
 import { tattooArtNode, wxSurfNode } from './tslWeather.js';
@@ -82,6 +83,7 @@ export function figureProcedural({ vId, vG, vObj, vUV, vSk: vSkIn = null }) {
     const aF = (f) => one.sub(smoothstep(0.15, 0.45, gFw.mul(f)));
     const vQ = (q, f) => mix(0.5, vn(q), aF(f));
     const vA = (pp, f) => vQ(pp.mul(f), f);
+    const gOx = dFdx(p).toVar('tsl_pgOx'), gOy = dFdy(p).toVar('tsl_pgOy');
     const sc = vec3(0.5).toVar('tsl_fsc'), sr = float(0.8).toVar('tsl_fsr'), sm = float(0).toVar('tsl_fsm'), sh = float(0).toVar('tsl_fsh');
     const sSheen = vec3(0).toVar('tsl_fss'), sEm = vec3(0).toVar('tsl_fse'), sSSS = float(0).toVar('tsl_fsk'), gFace = float(0).toVar('tsl_fgf');
     const sOil = float(1).toVar('tsl_foil');
@@ -470,6 +472,9 @@ export function figureProcedural({ vId, vG, vObj, vUV, vSk: vSkIn = null }) {
       sSSS.assign(1.0);
       // (FEAT-455, WP-AGESKIN: the sheen's breakup, the mottling, the elbows and knees by his age; the oil's base: render/skinLook.js)
       sOil.assign(skinLookBase({ sc, sr }, { p, vG, vA, kA: min(skl.z, 1), A6x: A6.x }));
+      // (WP-SKINMAPS) the body's bare skin at the close rung: the micro-detail map (skinA6.js's frag splice; the face's: tslFace.js faceMap)
+      const DB = SKIN.detail.regions.body;
+      If(is(1).and(gFace.lessThan(0.5)).and(A6.w.greaterThan(0.5)).and(cr.greaterThan(0.5)), () => void skinMap({ sc, sr, sh, oil: sOil }, { p, gx: gOx, gy: gOy, aF }, float(DB.s), float(DB.k), float(DB.c)));
     });
     /* glsl:hair */
     If(is(19).and(hair.w.greaterThan(0)), () => {

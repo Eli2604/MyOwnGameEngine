@@ -1,10 +1,10 @@
 import {
   Fn, float, vec2, vec3, vec4, texture, attribute, varying, reference, positionView, positionViewDirection, normalView,
   mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, min, pow, sqrt, exp, step, dFdx, dFdy, cross, select,
-  BRDF_GGX, BRDF_Lambert, F_Schlick, specularColor, specularColorBlended, specularF90, roughness, diffuseContribution,
+  BRDF_GGX, BRDF_Lambert, normalGeometry, If, F_Schlick, specularColor, specularColorBlended, specularF90, roughness, diffuseContribution,
 } from 'three/tsl';
 import SKIN from '../files/rules/skin.json' with { type: 'json' };
-import { A6_UNIFORM, preIntTexture } from '../operator/skinA6.js';
+import { A6_UNIFORM, preIntTexture, skinDetailMap } from '../operator/skinA6.js';
 import { RELIEF_RED } from './skinRelief.js';
 import { SKIN_LOOK } from './skinLook.js';
 
@@ -18,6 +18,8 @@ import { SKIN_LOOK } from './skinLook.js';
  *                                        pores and criss-cross lines, the glow under it → { color, rough, h, em }
  *   facePores(s, { h, ax, cr, aF })      skinSurf's face part: the nose's and cheeks' larger pores (s: { sc, sr, sh } vars, changed)
  *   regionPores(s, { h, ax, lip, aF, vA })  the face's finest relief and skinA6.js a6Pores: the pores by region at the close rung
+ *   skinMap(s, o), faceMap(s, o)        (WP-SKINMAPS) skinA6.js a6Map, a6Face: the micro-detail map three ways on the skin at rest,
+ *                                        in the procedural pores' place where uA6.w is on (skinBase's, facePores', regionPores' off)
  *   bumpNormal(ht, N)                    shader.js bumpN: the height's slope on the screen bent into the surface's normal
  *   skinDirect(lm, d, S)                 the skin's direct light (shader.js SKIN_LIGHT with A6's splices): the GJ wrap at skinShade
  *                                        0, the pre-integrated table by the baked curvature at 1+, the light through the thin parts,
@@ -87,7 +89,9 @@ export const fbm = Fn(([p0]) => {
 
 const one = float(1);
 const e2 = (d) => exp(dot(d, d).negate());
-const SF = SKIN.spotFade, PO = SKIN.pores, RG = PO.regions, P = SKIN.preIntegrated, TR = SKIN.transmission, SP = SKIN.specular;
+// (WP-SKINMAPS: the procedural pores off where the detail map is on, uA6.w > 0: skinA6.js's splices)
+const mapOff = () => one.sub(step(0.5, reference('value', 'vec4', A6_UNIFORM).w));
+const SF = SKIN.spotFade, PO = SKIN.pores, RG = PO.regions, DT = SKIN.detail, DR = DT.regions, P = SKIN.preIntegrated, TR = SKIN.transmission, SP = SKIN.specular;
 
 /* -------------------------------------------------------------- the surface -------------------------------------------------------------- */
 
@@ -102,7 +106,7 @@ export function skinBase({ p, t, cr, aF, vA, rough }) {
   let sh = vA(p, N.grain.fa).mul(N.grain.a).add(vA(p, N.grain.fb).mul(N.grain.b)).mul(cr);
   // the close rung's pores and the skin's fine criss-cross (each faded by its own size: skin.json spotFade)
   const pa = aF(N.pores.f * SF.pores), la = aF(N.lines.f * SF.lines);
-  const po = smoothstep(N.pores.e[0], N.pores.e[1], vn(p.mul(N.pores.f).add(N.pores.o))).mul(pa).mul(cr);
+  const po = smoothstep(N.pores.e[0], N.pores.e[1], vn(p.mul(N.pores.f).add(N.pores.o))).mul(pa).mul(cr).mul(mapOff());
   const wv = vn(p.mul(N.linesWave.f)).mul(N.linesWave.k);
   const ln1 = one.sub(smoothstep(0.0, N.lines.w, abs(fract(dot(p, vec3(...N.lines.d0)).mul(N.lines.f).add(wv)).sub(0.5))));
   const ln2 = one.sub(smoothstep(0.0, N.lines.w, abs(fract(dot(p, vec3(...N.lines.d1)).mul(N.lines.f).add(wv)).sub(0.5))));
@@ -120,7 +124,7 @@ export function facePores(s, { h, ax, cr, aF }) {
   const pz = e2(vec2(h.x, h.y.sub(Z.nose[0])).div(vec2(Z.nose[1], Z.nose[2]))).mul(step(Z.nose[3], h.z))
     .add(e2(vec2(ax.sub(Z.cheek[0]), h.y.add(Z.cheek[1])).div(vec2(Z.cheek[2], Z.cheek[3]))).mul(step(Z.cheek[4], h.z)));
   const pa = aF(O.f * SF.pores);
-  const po = smoothstep(O.e[0], O.e[1], vn(h.mul(O.f).add(O.o))).mul(pa).mul(min(pz, 1)).mul(cr);
+  const po = smoothstep(O.e[0], O.e[1], vn(h.mul(O.f).add(O.o))).mul(pa).mul(min(pz, 1)).mul(cr).mul(mapOff());
   s.sh.subAssign(po.mul(O.h));
   s.sr.addAssign(po.mul(O.r));
   s.sc.mulAssign(one.sub(po.mul(O.c)));
@@ -155,11 +159,50 @@ export function regionPores(s, { h, ax, lip, aF, vA, cr }) {
   const af = aF(PO.fine), ac = aF(PO.coarse);
   const pf = by('fine').mul(af).mul(one.sub(smoothstep(PO.size * 0.45, PO.size, a6Cell(h.mul(PO.fine)))));
   const pc = by('coarse').mul(ac).mul(one.sub(smoothstep(PO.size * 0.5, PO.size * 1.1, a6Cell(h.mul(PO.coarse).add(N.coarseShift.o)))));
-  const on = step(N.region.min, tw).mul(step(2.5, A6.x)).mul(cr);
+  const on = step(N.region.min, tw).mul(step(2.5, A6.x)).mul(cr).mul(mapOff());
   const po = min(pf.add(pc), 1).mul(one.sub(lip)).mul(on);
   s.sh.subAssign(by('depth').mul(po));
   s.sr.addAssign(po.mul(PO.rough));
   s.sc.mulAssign(one.sub(po.mul(PO.dark)));
+}
+
+/**
+ * (WP-SKINMAPS) skinA6.js a6Tri, a6Map: the micro-detail map (r height, g cavity, b roughness) three ways on the skin at rest at
+ * s tiles a metre, blended by the rest normal; k m of height a unit, c the second octave's share (uA6.w 2); faded where its pores
+ * are finer than the pixel. s: { sc, sr, sh, oil } vars (changed); o: { p (vObj), gx, gy (its derivatives, taken at the top), aF }.
+ */
+export function skinMap(s, { p, gx, gy, aF }, S, k, c) {
+  const T = skinDetailMap().texture;
+  const tri = (w, sc, o) => {
+    const q = p.mul(sc).add(o), x = gx.mul(sc), y = gy.mul(sc);
+    return texture(T, q.yz).grad(x.yz, y.yz).rgb.mul(w.x).add(texture(T, q.zx).grad(x.zx, y.zx).rgb.mul(w.y)).add(texture(T, q.xy).grad(x.xy, y.xy).rgb.mul(w.z));
+  };
+  const A6 = reference('value', 'vec4', A6_UNIFORM);
+  const a = aF(S.mul(DT.fade));
+  If(a.greaterThan(0), () => {
+    const w0 = pow(abs(normalize(normalGeometry)), vec3(4));
+    const w = w0.div(w0.x.add(w0.y).add(w0.z).add(1e-5));
+    const d = vec3(tri(w, S, 0)).toVar();
+    If(A6.w.greaterThan(1.5), () => {
+      d.assign(mix(d, tri(w, S.mul(DT.octave[0]), DT.octave[1]), c));
+    });
+    s.sh.addAssign(k.mul(a).mul(d.x.sub(0.5)));
+    s.sr.addAssign(a.mul(DT.rough).mul(d.z.sub(0.5)));
+    s.sc.mulAssign(one.sub(a.mul(DT.cavity[0]).mul(d.y)));
+    if (s.oil) s.oil.mulAssign(one.sub(a.mul(DT.cavity[1]).mul(d.y)));
+  });
+}
+
+/** (WP-SKINMAPS) skinA6.js a6Face: each region's scale, depth and octave share (the rest of the head the base's), off the lips; at the close rung with the map on. */
+export function faceMap(s, { h, ax, lip, cr, ...o }) {
+  const A6 = reference('value', 'vec4', A6_UNIFORM);
+  If(cr.greaterThan(0).and(A6.x.greaterThan(2.5)).and(A6.w.greaterThan(0.5)), () => {
+    const w = (R, x) => e2(vec2(x, h.y).sub(vec2(...R.c)).div(vec2(...R.r))).mul(step(R.z, h.z));
+    const W = vec4(w(RG.forehead, h.x), w(RG.cheeks, ax), w(RG.nose, h.x), w(RG.chin, h.x));
+    const t = W.x.add(W.y).add(W.z).add(W.w), n = one.div(max(1, t)), b = max(0, one.sub(t));
+    const by = (k) => dot(W, vec4(DR.forehead[k], DR.cheeks[k], DR.nose[k], DR.chin[k])).mul(n).add(b.mul(DR.base[k]));
+    skinMap(s, o, by('s'), by('k').mul(one.sub(lip)), by('c'));
+  });
 }
 
 /**
