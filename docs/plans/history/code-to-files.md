@@ -600,7 +600,7 @@ mv, every importer, test, tool, worker URL and doc path rewritten; the code itse
 - the temple's candles, braziers and webs (an authoring helper: makeBuildingFiles.mjs and the tests) to
   **tools/authoring/templeObject.js**.
 
-srcLayout: 22 exceptions gone, one renamed (world/gen/building/buildingDesign.js → editor/modelStore.js: its bake loads the
+srcLayout: 22 exceptions gone, one renamed (world/gen/building/buildingDesign.js → objects/modelStore.js: its bake loads the
 editor's store when a building is baked), none added. **Tables to rules files** (each module reads its file; deep-equal
 to the code's tables, checked as they were written): the zones (src/files/rules/hitZones.json, humanZones.json,
 creatureZones.json, vehicleZones.json), the trees' kinds and growth (treeKinds.json), the office block's plan

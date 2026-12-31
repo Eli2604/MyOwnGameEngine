@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { ModelStore } from '../src/editor/modelStore.js';
+import { ModelStore } from '../src/objects/modelStore.js';
 import { getEntry, unregisterEntry, registerEntries } from '../src/objects/modelLibrary.js';
 import { buildScene } from '../src/models/voxelizer.js';
 import { importedParams, embedDef } from '../src/models/importedObject.js';

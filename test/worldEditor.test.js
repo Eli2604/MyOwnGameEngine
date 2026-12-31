@@ -9,7 +9,7 @@ import { MODEL_DEFS } from '../src/files/modelFiles.js';
 import { MODELS, defaultParams } from '../src/models/index.js';
 const light = MODELS.light;
 import { SceneLightRenderer } from '../src/render/sceneLights.js';
-import { ModelStore } from '../src/editor/modelStore.js';
+import { ModelStore } from '../src/objects/modelStore.js';
 import { saveDesign, loadDesign, startMesh, promotePiece, absorbObject, splitObject } from '../src/objects/library.js';
 import { proposePieces, proposePiecesFromSeen, piecesOf, pieceFaces, paintPiece, explodedMesh, meshOfPiece, hintForName, connectedPieces } from '../src/objects/pieces.js';
 import { mergeMeshes, cloneMesh, transformMesh, primitive, meshBounds } from '../src/objects/design.js';

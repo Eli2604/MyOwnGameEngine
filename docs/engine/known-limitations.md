@@ -553,6 +553,14 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## The editor's tools
 
+- **Play without the editor opens no project file** (WP-EDITORSPLIT2, [Play without the editor](editor/editor-internals.md#play-without-the-editor-srcuiplayshelljs)):
+  a project or a scene file (`?project=…`, File › Open, a file dropped) is opened by the editor's files
+  (editor/fileMenu.js: its libraries merged, its bake). On `?play=1` the editor is loaded for it; a game page
+  (`<html data-game>`) has none and says so. A game's scenes are the examples' keys, opened by Play itself.
+- **Play without the editor has none of the editor's Play panels** (WP-EDITORSPLIT2): the game logic pane showing the
+  rules firing, the routing pane's live counts, the scene's starts bar and the 🎬 Movie panel are the editor's; the
+  rules, routes and movies still run.
+
 - **The 🔌 Cable tool finds an object by its voxels** (WP-CABLEUX, editor/cableTool.js): an object with no voxels (a
   cable, a camera, a light) is not boxed on hover, and a click on it is not an object hit, so it cannot be linked by a
   click. Link it with the assistant's `createCable` (an attach node naming it).
@@ -590,7 +598,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   are not drawn on the library object (the code-made frigate, render/frigate.js, has them all).
 
 - **The Rig's ✏️ Clip pane shows the soundtrack as a lane of its own under the keys** (WP-RIGLAYOUT, rig/stage.js
-  `trMountEditor` `after`): its strip (editor/soundtrackPanel.js) is the clip's length as the keys' line is, but it is
+  `trMountEditor` `after`): its strip (rig/soundtrackPanel.js) is the clip's length as the keys' line is, but it is
   drawn and scrubbed on its own, not on the keys' timeline; picking several keys does not pick the cues between them.
   Drawing the cues on the keys' own line would mean one timeline widget for both, a rewrite of both editors.
 - **The Rig's ✏️ Clip and 〰 Flow panes are a person's** (rigLayout.json `panes` `only`): another kind's keys are its

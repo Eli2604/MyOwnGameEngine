@@ -1,6 +1,6 @@
 /**
  * The meshes of imported models (PLAN2 L: library/models/imported.json) for the world's drawing: read from
- * their files in the browser's model library (editor/modelStore.js) and stood as their entry says
+ * their files in the browser's model library (objects/modelStore.js) and stood as their entry says
  * (turned, scaled, the pivot at the origin: models/meshTools.js placedModel). Read once per entry
  * and transform; render/statue.js draws one over its voxels as a scanned object. A designed object's
  * regions are drawn with their looks (PLAN3 FZ, objects/looks.js: a look of its own, else its sim
@@ -10,7 +10,7 @@
 import { getEntry } from '../objects/modelLibrary.js';
 import { objectVariant } from '../objects/libraryIds.js';
 import { placedModel } from '../models/meshTools.js';
-import { modelStore } from '../editor/modelStore.js';
+import { modelStore } from '../objects/modelStore.js';
 import { createAnimatedTexture, rectangle } from './animTextures.js';
 import { FIGURE_VARIANTS } from '../objects/objectLooks.js';
 

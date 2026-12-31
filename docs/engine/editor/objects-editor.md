@@ -73,7 +73,7 @@ garments, headgear, jewellery, tools), scans and imported (the user's own). `pub
 lists them; the editor loads them lazily (`objects/projectLibrary.js`): at start only the index and the entries
 newer than this browser's copy, 8 at a time and made known to the world at once (one rebuild of a scene waiting for
 its models, not one per entry); an object's `.glb` is fetched the first time it is needed (placed, opened, edited,
-named by an example) through `editor/modelStore.js` `files` (one request shared, then kept in IndexedDB; a newer
+named by an example) through `objects/modelStore.js` `files` (one request shared, then kept in IndexedDB; a newer
 entry drops the old files). On a fresh profile the editor is up in about 8 s and 0.1–3 MB is fetched at start.
 
 `public/library/layout.json` is the one source of the folders, their names, and every old id (the flat
@@ -86,7 +86,7 @@ objects or ids of the old kind.
 `src/objects/libraryIds.js`: `resolveObjectId` (an old id → its id now), `libraryId(name)` (code names an object
 by its plain name: `libraryId('hat')`), `renameObjectIds` (a scene file's), `objectFolder`, `folderLabel`
 (Vehicles › Road), `objectPath`. An old id still works everywhere: the registry (`objects/modelLibrary.js`
-`getEntry`), the files (`render/fileModels.js` `fileModel`), this browser's library (`editor/modelStore.js` `get`,
+`getEntry`), the files (`render/fileModels.js` `fileModel`), this browser's library (`objects/modelStore.js` `get`,
 `files`; `objects/projectLibrary.js` `migrateOldIds` moves objects kept under an old id before the project's are
 loaded), a scene file (`files/sceneFile.js` `readSceneFile`) and the rig files (`rig/rigFiles.js`
 `rigsOfObject`).
@@ -687,7 +687,7 @@ Into the scene where Edit world's view looks.
 - Library and files: `objects/library.js`, `objects/glb.js`, `objects/lod.js`, `objects/lodMake.js`,
   `objects/exampleLevels.js`, `objects/examples.js`, `objects/fileObjects.js`,
   `objects/scanObjects.js`, `objects/fileCheck.js`, `objects/libraryIds.js`,
-  `objects/libraryAliases.js`, `objects/projectLibrary.js`, `objects/creatures.js`, `editor/modelStore.js`,
+  `objects/libraryAliases.js`, `objects/projectLibrary.js`, `objects/creatures.js`, `objects/modelStore.js`,
   `objects/modelLibrary.js`, `public/library/models/imported.json`, `render/fileModels.js`, `render/objectFiles.js`, `render/statue.js`,
   `render/lod.js`, `render/importedModels.js`.
 - Carrying and wearing: `objects/carryProps.js`, `objects/carry.js`, `operator/kitFollow.js`.
