@@ -672,7 +672,7 @@ unwrapper, not `usefoil/foil`, a macOS dictation app).
 
 | Tool | Licence | Runs in the browser? | What it could bring here | Recommendation |
 |---|---|---|---|---|
-| [Humanoit](#humanoit) | MIT (code); assets and add-ons have their own terms | Yes, Three.js + React/Vite, with a Node Companion for cloth | Body measurements with garment fit, lock-by-lock hair tint, MCP | **Do not embed.** Take ideas and export GLB; add measurements and fit check in our editor |
+| [Humanoit](#humanoit) | MIT (code); assets and add-ons have their own terms | Yes, Three.js + React/Vite, with a Node Companion for cloth | Body measurements with garment fit, lock-by-lock hair tint, MCP; spectral skin colour and hair self-shadow code (MIT) | **Do not embed or import its characters** (Epic's terms). Vendor small MIT shader parts; add measurements and fit check in our editor |
 | [Voicebox](#voicebox) | MIT (code); bundled parts GPL-3.0, OmniVoice weights CC-BY-NC | No (Tauri app + local Python server) | Local voice cloning and TTS in many languages, dictation (STT), agent voice over MCP | **Integrate as an optional local service** (HTTP API + MCP); add backend, cache and voice field in our editor |
 | [AC9 Cloth Sim](#ac9-cloth-sim) | GPL-3.0-or-later (Newton and warp parts Apache-2.0) | No (Blender 5.2 add-on, Windows + NVIDIA only) | Strong draping, pins, self-contact, fabric presets, CLO/DXF/SVG pattern import | **Do not integrate.** Add DXF/SVG pattern import and pin/self-contact improvements to our cloth; Newton is a separate GPU option |
 | [Mesh2Hair](#mesh2hair) | MIT | Yes, WebGPU + TSL only | Hair strands and a scalp from an AI `GLB` bust with baked-in hair | **Add the feature, port the maths.** Do not embed the app (we use WebGL2); add "hair from mesh" to the Objects module |
@@ -714,6 +714,59 @@ unwrapper, not `usefoil/foil`, a macOS dictation app).
      writes a second colour into the groom along a stroke matches its Strands → Tint.
   4. **Pattern alongside 3D (feature):** a 2D view of the front/back panels beside the figure in
      `clothPanel.js`.
+
+#### Humanoit, read from its source (checked 2026-12-31)
+
+Read from a shallow clone of v1.7.0 (3,285 files); nothing run or built. Three.js 0.181.2, WebGL2 only (no
+WebGPU path found), React 19. A side-by-side with our figures is in
+[positioning: next to Humanoit](../positioning.md#next-to-humanoit).
+
+**How it does each part:**
+
+| Area | How, and where |
+|---|---|
+| Skin colour | A spectral model: melanin, pheomelanin, oxy/deoxy haemoglobin over 400-700 nm (OMLC data, Donner/Jensen pigment laws), folded to RGB with CIE fits (`src/skin/spectrum.js`, 41 lines) |
+| Skin scattering | Jimenez/Gutierrez separable SSS, screen space, diffuse only (`src/precision/scatter.js`, `kernel.js`); a d'Eon six-Gaussian profile baked into a lookup (`src/skin/diffusion.js`) |
+| Skin detail | A baked 1024² micro-normal (pore slopes, cavity, second moment; "procedurally synthesized") in `public/studio/micro-normal.bin`, read by `src/skin/micro.js`; expression creases as analytic tapered arcs in millimetres (`src/skin/motion-glsl.js`) |
+| Hair | Strands from guides (budget 149k still, 249k moving: `strand-budget.js`); fitted "locks" with a baked voxel density grid for light reach and self-shadow (`locks/optics.js`, `strand-shadow.js`); an R / TRT / TT lobe shader with a bounce term, not full Marschner (`locks/optics.js`); curl maths from GroomLab (Apache-2.0, `lock-curl.js`); mesh-to-groom by the AnyHair WASM solver (Apache-2.0, `public/hair-solver/`); Alembic and game-GLB groom export |
+| Body | Petite body and faces under Epic's terms, downloaded; a second body from Meta's MHR (Apache-2.0, `src/body/archive.js` reads `body/momentum.fmr`); calf, foot and plantar contact mechanics (`src/dynamics/`) |
+| Skinning, face | No dual quaternion found. ARKit-named face poses (`src/rig/pose-mix.js`: `jawOpen`, `mouthSmileLeft`); VRM export with 51 face shapes |
+| Garments | Panels with a coarse particle net sewn in (`src/clothing/cloth-sheet.js`); heavy draping by the separately installed NeDO Blender solver (GPL-3.0) |
+| Export | `Export → Game-ready GLB`, material maps ZIP, VRM, Alembic hair. Its own docs: "Epic's terms apply to the character geometry, rig and textures in these exports" (`docs/game-engines.md`); the VRM is marked non-commercial, no redistribution |
+
+**Licences by part** (from its `LICENSES.md`): code MIT; `src/precision/` SSS under Jimenez's BSD-style
+licence (keep the notice and the line "Uses Separable SSS. Copyright (C) 2012 by Jorge Jimenez and Diego
+Gutierrez."); AnyHair solver and `lock-curl.js` Apache-2.0; MHR body data Apache-2.0; anatomy CC BY 4.0;
+three Soft Porcelain maps MIT; models, data, artwork and media excluded; cloth baking via GPL-3.0 NeDO.
+
+**About Epic's terms:** the EULA text it bundles (`public/licenses/Unreal-Engine.txt`) says an export that
+holds Licensed Technology "is a separate Product under this Agreement", and users "must ... agree to be bound by
+this Agreement". Older MetaHuman terms limited MetaHumans to Unreal Engine; whether the current terms still do
+is **unverified** here. It does not matter for us: rule D3 takes CC0 assets only, so the Petite body, the faces
+and any GLB exported from them stay out of our engine.
+
+**Integration assessment, ranked:**
+
+| # | What (their path) | Licence; our rules | Where it fits ours | Size | Risk |
+|---|---|---|---|---|---|
+| 1 | Spectral skin colour (`src/skin/spectrum.js`) | MIT; D2 yes (vendor under `src/vendor/` with the notice) | Skin tone from melanin and blood in `src/operator/skinShader.js` and the skin rules (`src/files/rules/skin.json`); flushing and pallor by blood amount | S | Low: pure maths, our colour space must match |
+| 2 | Hair self-shadow by voxel density (`locks/optics.js` `densityGrid`, `strand-shadow.js`) | MIT; D2 yes, but port the idea rather than the files (tied to its lock data) | Beside our deep opacity in `src/operator/hairStrands.js` / `hairCardMaterial.js`; gives the multiple-scattering look we lack | M | Medium: a 3D texture per groom, cost on medium tier |
+| 3 | Hair lobe shader with TT and bounce (`locks/optics.js` `hairGLSL`) | MIT; D2 yes | Add the TT (back light) and the dyed bounce term to our R+TRT in `hairCardMaterial.js` | S | Low; tuned for a studio light, needs our sun/sky |
+| 4 | Expression creases as analytic arcs (`src/skin/motion-glsl.js`) | MIT; D2 yes | Compare with our procedural wrinkles in `skinShader.js`; take the analytic slope (no texture, no screen derivative) | S | Low |
+| 5 | Separable SSS kernel (`src/precision/kernel.js`) | BSD-style (Jimenez); D2 allows BSD with the notice | Check against ours in `src/render/skinSSS.js` / `tslSkinSSS.js`; we likely gain little | S | Low |
+| 6 | d'Eon six-Gaussian lookup (`src/skin/diffusion.js`) | MIT; D2 yes | Our pre-integrated diffuse; a second opinion on the profile | S | Low |
+| 7 | AnyHair mesh-to-groom solver (`public/hair-solver/`, WASM) | Apache-2.0; D2 allows it, but it is a WASM binary, not a small readable file | "Hair from mesh" in `src/objects/hairGroom.js` (Mesh2Hair above covers the same) | M | Medium: a binary blob we cannot review line by line |
+| 8 | Soft Porcelain maps (`Addons/skin/porcelain/`, downloaded) | MIT; **D3 says CC0 only: needs the user's decision** | First skin texture maps for the hero face (`src/objects/mappedSkin.js`) | S | Low technically; maps fit its own UVs, not ICT's, so they need a re-bake |
+| 9 | Import a character made there (GLB) | **No**: Epic's terms on the exported mesh (above) | — | — | — |
+| 10 | MHR body (Meta, via `facebookresearch/MHR`, not via Humanoit) | Apache-2.0 data; **D3 says CC0 only: needs the user's decision** | A scanned-shape parametric body beside our sculpt in `src/sim/bodyDesign.js` | L | High: topology, UVs and rig all differ from ours |
+
+Use as reference only (no code taken): its calf, foot and contact mechanics; the hair lock grooming tools; the
+strand budget by motion; its per-material export guide.
+
+**Do not take:** the Petite body, the faces, any MetaHuman package or GLB exported from them (Epic's terms);
+its artwork, thumbnails and presets ("models, data, artwork and media" are excluded from MIT); the NeDO cloth
+bake (GPL-3.0); SAFE-Hair (non-commercial); the stocking package (rights pending); BodyParts3D parts in it (CC BY;
+we fetch our own local-only copy).
 
 ### Voicebox
 

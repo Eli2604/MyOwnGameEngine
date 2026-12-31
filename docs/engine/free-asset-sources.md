@@ -58,6 +58,7 @@ Added 2026-12-25 (FEAT-369, WP-SOURCES3): [Fab](#fab), [CGTrader](#cgtrader), [M
 | [NVIDIA SimReady](https://huggingface.co/datasets/nvidia/simready-assets) | CC BY 4.0 | **no** (not CC0) | by hand, outside the repo | OpenUSD | — |
 | [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/) | CC BY 4.0 | **local-only** | `node scripts/fetchAnatomy.mjs` into local-assets/anatomy/ | OBJ (per part) | none |
 | [Z-Anatomy](https://github.com/Z-Anatomy) | CC BY-SA 4.0, some parts CC BY-NC | **no** (BodyParts3D used instead) | — | .blend | — |
+| [Humanoit](https://github.com/azakhary/humanoit) assets | code MIT; 3 skin maps MIT; body/face under Epic's terms; MHR body Apache-2.0 | **no** (not CC0); the 3 MIT maps need the user's call | — | PNG maps; its own packed archives | — |
 
 ## Poly Haven
 
@@ -310,6 +311,20 @@ Added 2026-12-25 (FEAT-369, WP-SOURCES3): [Fab](#fab), [CGTrader](#cgtrader), [M
   (`node scripts/fetchAnatomy.mjs`) fetches BodyParts3D into the git-ignored `local-assets/anatomy/` with a
   `LICENSE.txt` and cuts its bones and muscles to game sizes; human.html shows the credit. Organs, vessels and
   nerves are left out. See [the anatomy view](people/anatomy-view.md).
+
+## Humanoit's assets
+
+- **Source:** <https://github.com/azakhary/humanoit>, its `LICENSES.md` (read 2026-12-31).
+- **Licence:** the code is MIT. The MIT grant "excludes models, data, artwork and media", except three
+  "Soft Porcelain v1" skin maps (`color.png`, `gray.png`, `normal.png` in `Addons/skin/porcelain/`), which are MIT.
+  Those maps are not in the git repo; the editor downloads them with its packages. The Petite body and the faces
+  (the ~83 MB first download) fall under "publisher terms" that link Epic's Unreal Engine EULA. Its MHR body
+  (`public/body/momentum.fmr`, also downloaded) is Meta's Momentum Human Rig under Apache-2.0. Its anatomy is
+  BodyParts3D (CC BY 4.0). Hair from photos (SAFE-Hair) is non-commercial research only.
+- **Fit:** **no.** Nothing there is CC0. The three MIT maps are permissive but MIT is not CC0, so they need the
+  user's decision on rule D3 (and the MIT notice beside them). The Epic-licensed body and faces cannot be used
+  here at all. Its GLB export carries Epic's terms on geometry, rig and textures (its `docs/game-engines.md`). See
+  [open-source tools: Humanoit](open-source-tools.md#humanoit).
 
 ## How the editor does it
 

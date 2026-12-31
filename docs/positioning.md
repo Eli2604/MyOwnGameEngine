@@ -298,6 +298,29 @@ not a replacement for our simulation, rendering or assistant.
 **In one line:** ComfyUI is an AI asset factory that runs next to the editor; we take its files in,
 never its code.
 
+## Next to Humanoit
+
+Written 2026-12-31 from Humanoit's source (v1.7.0, read, not run). [Humanoit](https://github.com/azakhary/humanoit)
+is a browser character editor: one hero figure, studio light, body, face, strand hair and garments. We are a game
+engine with many figures on screen at run time. The details and what to take are in
+[open-source tools: Humanoit](engine/open-source-tools.md#humanoit).
+
+| Area | Ours | Theirs | Ahead, and why |
+|---|---|---|---|
+| Skin | ICT-FaceKit head; procedural skin: pre-integrated diffuse, two specular lobes, procedural pores, expression wrinkles, separable SSS on high/ultra; no texture maps yet (`src/operator/skinShader.js`, `src/render/skinSSS.js`) | Spectral skin colour from melanin and blood; separable SSS (Jimenez) plus a d'Eon six-Gaussian lookup; a baked 1024² micro-normal; skin maps from its character packages | **Them**, for a close-up: real maps and a physical colour model. The colour model is MIT and small: we can take it |
+| Eyes | Refraction, limbal ring, pupil by light (`src/operator/eyeShade.js`) | Cornea and iris with transmission, thickness and iris relief maps | About even; theirs rely on authored maps (not verified side by side) |
+| Hair | Cards with R+TRT lobes and deep opacity; strands on ultra only; no multiple scattering yet (`src/operator/hairCardMaterial.js`, `hairStrands.js`) | 149k-249k strands; R/TRT/TT lobes with a bounce term; voxel density grid for self-shadow; lock grooming tools, curl from GroomLab, mesh-to-groom solver | **Them**, clearly: strand count, self-shadow and grooming tools. Ours scales to a crowd; theirs is one head |
+| Body and skinning | Sculpted body with muscle groups; linear blend skinning, neck correctives, jiggle; dual quaternion in progress | Epic-licensed Petite body, an MHR body (Apache-2.0); calf, foot and plantar contact mechanics; no dual quaternion found | **Them** on body shape and contact detail; **even** on skinning |
+| Garments | Patterns draped in a worker, CC0 fabric scans, garments follow the soft skin (`src/sim/clothDrape.js`, `src/operator/garment.js`) | Sewn panels with a particle net; heavy draping by a separately installed GPL Blender solver | **Them** on drape quality (offline); **us** on running it in the game with no install |
+| Face rig, animation | ICT's 53 expression shapes; operator-driven face life (`src/operator/faceRig.js`, `eyeLife.js`) | ARKit-named poses, VRM with 51 shapes, prompted motion | About even; their VRM export is a plus for others, not for us |
+| Renderer | three.js r187, WebGL2 plus a WebGPU/TSL path; a quality ladder by distance and hardware tier | three.js 0.181, WebGL2, a studio portrait renderer | **Us**: two backends and a ladder |
+| Assets and licences | Code ours; assets CC0 only (D3); the ICT head is MIT | Code MIT; body and faces under Epic's terms; models, data and artwork excluded from MIT | **Us**, for shipping: everything we draw can go in the repo and the game. Their characters cannot come into ours |
+| Scale | Many figures: LOD by distance, instanced far crowd, per-figure budgets | One hero character, no budget for a second | **Us**: it is a game engine; their look costs one figure's whole frame |
+
+**In one line:** Humanoit is ahead on a single close-up (skin maps, strand hair, grooming, body detail). We are
+ahead on running many figures in a game under clean licences. Take its small MIT shader parts (skin colour, hair
+self-shadow and lobes); never its characters.
+
 ## Next to the specialist simulators: traffic, city builders, strategy, flight
 
 Written 2026-12-23, because the new plans (FEAT-236, FEAT-237, FEAT-238) reach into fields that have their own
