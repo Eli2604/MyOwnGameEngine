@@ -5490,6 +5490,8 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **470 · WP-CITYFILES1 · the made city's buildings as model files, stage 1** ([FEAT-489](#feat-489) stage 1; P0 · L): the showcase audit (FEAT-482). **Started 2026-12-31.** **Done on its branch** (2026-12-31): the rooms' 31 pieces a file (public/library/tables/room-pieces.json, src/files/roomPieces.js), the same as furnish.js made them (test/cityFiles1.test.js); stages 2 to 4 in FEAT-489's left.
 - **471 · WP-PLACEPARTS2 · the castle court and the great hall's drawings as library parts** ([FEAT-491](#feat-491) stage 2; P0 · M): after WP-PLACEPARTS1's church. **Started 2026-12-31.**
 - **472 · WP-PICFIX · object pictures: the samurai's chest, the dog's tongue, the drone camp's colours; ?project= links keep their place, camera and time** ([FEAT-303](#feat-303); P0 · S–M): the lead's checks of the baked pictures and shots. **Started 2026-12-31.**
+- **473 · WP-CITYFILES2 · the city rooms' recipes by kind as room layout files, furnish.js the packer that reads them** ([FEAT-489](#feat-489) stage 2; P0 · M): after WP-CITYFILES1's pieces. **Started 2026-12-31.**
+- **474 · WP-PLACEPARTS3 · the village houses' frames and plaster as library parts** ([FEAT-491](#feat-491) stage 3; P0 · M): after WP-PLACEPARTS1's church. **Started 2026-12-31.**
 
 ## How a round runs
 
