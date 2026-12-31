@@ -61,6 +61,7 @@ import { lightSource, hasWeaponLight, LIGHT_MOUNT } from '../ai/flashlight.js';
 import { senses as senseProfile, SENSES } from '../ai/perception.js';
 import { FlashlightPool } from '../render/flashlights.js';
 import { editorStage } from '../render/stage.js';
+import { parseDofParams, focalFov, DOF_RULES } from '../render/depthOfField.js';
 import SHADER_RULES from '../files/rules/shaderCompile.json' with { type: 'json' };
 import { programVariants } from '../render/programVariants.js';
 import { RigPointLight } from '../render/lightRig.js';
@@ -876,6 +877,11 @@ export function mountRig(root, opts = {}) {
   // flashes and the vehicles' lights. The figure looks here as he does in the game.
   const sv = editorStage().view({ pixelRatio: () => Math.min(devicePixelRatio, 1.5), shadow: { half: 17, near: 1, far: 50, at: [0, 0, 0], normalBias: 0.035 } });
   const renderer = sv.renderer;
+  // (WP-PORTRAIT: the depth of field, render/depthOfField.js: off unless the link asks (&dof=1, &fstop=, &focal=, &focus=) or a
+  // look bench shot's dof does (setLens); its autofocus on the nearest shown figure's eyes; &focal= sets the camera's fov: resize)
+  const rigLens = { ...parseDofParams(qs), figures: () => soldiers.filter((m) => m.fig?.group?.visible).map((m) => m.fig) };
+  if (rigLens.on == null) rigLens.on = !!DOF_RULES.pages.rig;
+  sv.dof = rigLens;
   stage.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
   // (WP-RIGLOAD, FEAT-372: its programs compiled in the background, the driver's threads, KHR_parallel_shader_compile: a
@@ -5977,6 +5983,7 @@ export function mountRig(root, opts = {}) {
     sv.setSize(w, h);
     camera.aspect = w / h;
     camera.fov = w / h < 0.8 ? 52 : 36;
+    if (rigLens.focal) camera.fov = focalFov(rigLens.focal, camera.aspect);
     // the docks (the left one: the outliner or the overlay shown; the right one: the properties): the
     // picture moved over to the free part between them, the figure framed in it
     const F = viewFrame(w);
@@ -6280,6 +6287,19 @@ export function mountRig(root, opts = {}) {
     },
     /** The sculpt mode opened on the selected man (as the Body section's 🗿 Sculpt…): rig/sculptPanel.js's handle. */
     openSculpt: () => agentOpts?.openSculpt?.() ?? null,
+    /**
+     * (WP-PORTRAIT) The depth of field's lens: { on, fstop, focal (null: the camera's own fov), focus ('auto': the nearest
+     * figure's eyes, or m) } merged over it (the look bench's rig shots' dof: ui/lookBench.js). → the lens.
+     */
+    setLens(o = {}) {
+      Object.assign(rigLens, o);
+      if (o.focal !== undefined) resize();
+      return rigLens;
+    },
+    /** The lens and what the stage drew with this frame (focus, f-stop, focal, the largest blur; null when off). */
+    get lens() {
+      return { on: rigLens.on, fstop: rigLens.fstop, focal: rigLens.focal, focus: rigLens.focus, now: sv.dofNow ?? null };
+    },
     /** The blueprint view (FEAT-1: the film's blueprint style over this stage's picture) on or off. */
     setBlueprint(on = true) {
       sv.blueprint = !!on;

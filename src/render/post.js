@@ -14,6 +14,7 @@ import { clearVelocity, velocityWrites, materialWrites } from './velocity.js';
 import { SSRPass, ssrConfig } from './ssr.js';
 import { FroxelFogPass, vfogConfig } from './froxelFog.js';
 import { installSpecOcc, soFrame, soConfig, installBentNormals, bentConfig } from './specularOcclusion.js';
+import { DofPass } from './depthOfField.js';
 
 /**
  * The frame's post-processing (render/view.js; Graphics › Quality, render/quality.js):
@@ -42,6 +43,9 @@ import { installSpecOcc, soFrame, soConfig, installBentNormals, bentConfig } fro
  *             over FIREFLY_CAP brought to it, and (the tier's firefly: 2) a lone pixel far over all
  *             its neighbours pulled down to them: one bad sample (a stray HDR value off a particle,
  *             a specular NaN) is not spread by the bloom and the lens into a white blob
+ *   dof       (WP-PORTRAIT; render/depthOfField.js DofPass) the depth of field of a thin lens, the films' gather; off unless the
+ *             link asks for it (&dof=1, &fstop=, &focus=) and the tier has it (medium at half resolution, high and ultra full);
+ *             before the TAA, which resolves its taps with the frame's jitter
  *   bloom     what is brighter than white bleeds light round it (UnrealBloom, from the HDR): only
  *             the part over its threshold (a soft knee), each pixel's share clamped (BLOOM_CLAMP),
  *             so a patch of fire glows and a few very hot pixels, or a wall lit just over white,
@@ -165,6 +169,9 @@ export class PostFX {
     this.firefly = new ShaderPass(FIREFLY);
     this.firefly.uniforms.uTexel.value.set(1 / size.x, 1 / size.y);
     composer.addPass(this.firefly);
+    // WP-PORTRAIT: the depth of field (render/depthOfField.js), in the HDR before the bloom and the TAA; off unless the link asks
+    this.dof = new DofPass(this);
+    composer.addPass(this.dof);
     this.bloom =new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.45, 0.5, 1.0);
     softBloom(this.bloom);
     composer.addPass(this.bloom);
@@ -239,6 +246,8 @@ export class PostFX {
     }
     this.smaa.enabled = !taa && p.aa === 'smaa';
     this.fxaa.enabled = !taa && p.aa === 'fxaa';
+    // WP-PORTRAIT: the depth of field where the tier has it (p.dof: render/quality.js TIER_SECTIONS.dof) and the lens is on
+    this.dof?.configure(p.dof);
   }
 
   /** displayRatio: TAAU's (the canvas's pixels per CSS pixel, above the chain's pixelRatio); none: the chain's size. */

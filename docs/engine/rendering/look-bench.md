@@ -141,6 +141,14 @@ and gives it to the editor's stage as its environment (render/stage.js `useEnvir
 the studio's key, fill and rim scaled by `studio.lights`, 0.35); `useEnvironment(null)` gives the sky's back. The
 backdrop stays the Rig's grey gradient.
 
+### A close-up's depth of field
+
+A rig shot may carry `dof: { on, fstop, focus }` (WP-PORTRAIT; render/lookBench.js `benchDof`), the portrait's depth of
+field on the Rig's stage (ui/lookBench.js gives it to rig/stage.js `setLens`). Its focus is `auto` (the figure's nearer eye)
+or a distance in m, and its focal length comes from the shot's fov. It is off unless `on` is true: rig-face carries it
+off, so the runs compare as before until the shot list turns it on. See
+[Depth of field outside the films](lighting-and-frame.md#depth-of-field-outside-the-films).
+
 ### The agent of a close-up
 
 A close-up's `figure` is an example agent (its id in public/examples/agents/). Its `kit` and `looks`, when the shot

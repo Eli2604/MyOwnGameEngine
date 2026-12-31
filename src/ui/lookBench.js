@@ -121,6 +121,8 @@ export async function runBench(B, ctx) {
       // (the agent's file with the shot's own kit and looks over it: render/lookBench.js benchAgent)
       await ed.benchFigure({ figure: B.figure, view: B.view, shot: B.framing, turn: B.turn, kit: B.kit, looks: B.looks, ...(B.distance ? { distance: B.distance } : {}) });
       if (B.fov) (camera.fov = B.fov), camera.updateProjectionMatrix();
+      // (WP-PORTRAIT: the shot's depth of field where its list gives one, rules lookBench.json dof; else the Rig's own, off)
+      if (B.dof) st.setLens?.(B.dof);
       canvas = st.renderer.domElement;
       cleanRigShot(canvas, st);
       // (dressed as he will be drawn: his drapes made in a worker, his bare body under them, the fabrics' scans in; shot

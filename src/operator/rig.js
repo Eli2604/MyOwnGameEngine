@@ -121,6 +121,7 @@ import { bandagesStep, followFingerBandages, dropBandages } from './bandages.js'
 import { wearBraces, followBraces, showBraces } from './teethBraces.js';
 import { wearMhEyesTeeth } from './mhEyesTeeth.js';
 import { FaceAnim, faceView, faceLod, FACE_ONCE } from './faceAnim.js';
+import { FC } from './faceRig.js';
 // (WP-EMOKEYS: a clip's emotion keys, sampled where his face shows its expression)
 import { emotionTrackAt } from '../sim/emotionKeys.js';
 import { stepEyes } from './eyeAim.js';
@@ -6552,6 +6553,8 @@ const _fv = new THREE.Vector3(), _fm = new THREE.Matrix4(), _fq = new THREE.Quat
 const _nt = [0, 0, 0], _ns = [0, 0], _au = new Float32Array(14);
 const _fx = V3(P.H.x), _fy = V3(P.H.y), _fz = V3(P.H.z);
 const _fo = new THREE.Vector3(P.H.o[0], P.H.o[1] + 0.017, P.H.o[2]).sub(REST.head);
+// (WP-PORTRAIT: his eyes' fronts in his head bone's frame, the left and the right: faceRig.js FC.E's middles + the ball's radius ahead)
+const _eyeFront = [1, -1].map((s) => new THREE.Vector3(P.H.o[0], P.H.o[1], P.H.o[2]).sub(REST.head).addScaledVector(_fx, s * FC.E[0]).addScaledVector(_fy, FC.E[1]).addScaledVector(_fz, FC.E[2] + FC.RE));
 /** Hair's strands (a canvas, made once: fine light and dark streaks along v), for its map and bump. */
 let STRANDS = null;
 function strandTexture() {
@@ -7554,6 +7557,17 @@ export class OperatorFigure {
     ictRelease(this.ictNearKept);
     ictFarRelease(this.ictFar);
     this.ictHead = this.ictNear = this.ictNearKept = this.ictFar = this.ictMesh = this.ictMat = null;
+  }
+  /**
+   * (WP-PORTRAIT) His eyes' fronts in the world (the left, the right; L, R filled): the depth of field's autofocus
+   * (render/depthOfField.js eyeFocus). → [L, R], or null without a head bone.
+   */
+  eyesWorld(L = new THREE.Vector3(), R = new THREE.Vector3()) {
+    const hb = this.bones?.head;
+    if (!hb) return null;
+    L.copy(_eyeFront[0]).applyMatrix4(hb.matrixWorld);
+    R.copy(_eyeFront[1]).applyMatrix4(hb.matrixWorld);
+    return [L, R];
   }
   /** His head's model: the ICT head (WP-NOSCULPTHEAD: the only one; kept for the pages and tools that ask). */
   headModelNow() {
