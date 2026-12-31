@@ -320,6 +320,8 @@ export const LAYER_PROPS = [
 
 /* ---------------- a figure's map ---------------- */
 let SEED = 1;
+// (TraceMap.paint's soft brush: cut at this many σ; the bell's value there, taken off so it falls to 0)
+const BELL = 2.5, BELL0 = Math.exp(-0.5 * BELL * BELL);
 const rnd = (s) => {
   s.v = (s.v * 16807) % 2147483647;
   return s.v / 2147483647;
@@ -383,7 +385,8 @@ export class TraceMap {
 
   /**
    * A splat on one layer at a bind-pose point: fluid (FLUIDS key), amount (~0..1: litres' share on a
-   * spot), radius (m), colour (paint), stretch [x, y, z] (a smear along a way), dry (0..1: as dry as that already). Written into every
+   * spot), radius (m), colour (paint), stretch [x, y, z] (a smear along a way), dry (0..1: as dry as that already), grain (0..1: how
+   * much each texel's share varies at random, default 0.35; a face mark's drops less: WP-FACEMARKS3). Written into every
    * region's tile the spot reaches (the regions' edges agree whichever the shader reads). → texels written.
    */
   splat(layer, p, o = {}) {
@@ -392,8 +395,9 @@ export class TraceMap {
     const amt = Math.max(0, o.amount ?? 0.5);
     const col = o.colour ?? fl.col;
     const dry = Math.min(1, Math.max(0, o.dry ?? 0));
+    const gr = clamp01(o.grain ?? 0.35);
     const n = this.spot(layer, p, Math.max(0.004, o.radius ?? 0.03), (g, d2) => {
-      const wgt = (1 - d2) * (0.65 + 0.35 * rnd(this.r));
+      const wgt = (1 - d2) * (1 - gr + gr * rnd(this.r));
       this.deposit(g, fl, k, amt * wgt, col);
       // (a mark painted on a map made after it: as dry as its age says, its liquid gone with it: FEAT-273, operator/hitMarksFig.js)
       if (dry > 0) (this.Ag[g] = Math.max(this.Ag[g], dry)), (this.F[g] *= 1 - dry);
@@ -407,20 +411,28 @@ export class TraceMap {
    * and shade in the skin, operator/skinShader.js trStain), a little liquid to run on (flow), the fluid's kind. A face mark's
    * blood (operator/faceMarksFig.js): the streak of a nosebleed as strong as it is, whatever the map's texel. out: the
    * texels' indices pushed (to keep or wipe them). → texels written.
+   * (WP-FACEMARKS3) soft (> 0: a soft brush, its fall-off a bell of width soft × radius, never under minTexels texels across
+   * each way, so the bilinear-filtered map shows a smooth streak, not its texels' blocks; 0: 1 - d² within radius as before),
+   * grain (each texel's share varied at random: 0..1, default 0.15), the liquid a film up to flow (not added up where the
+   * streak's spots overlap: it soaks in as a wet sheen rather than running off in texel-wide trails).
    */
   paint(layer, p, o = {}) {
     const fl = FLUIDS[o.fluid] ?? FLUIDS.blood;
     const k = Math.max(0, FK.indexOf(o.fluid ?? 'blood'));
     const col = o.colour ?? fl.col ?? [0.5, 0.5, 0.5];
     const S0 = clamp01(o.stain ?? 0.8), dry = clamp01(o.dry ?? 0), flow = Math.max(0, o.flow ?? 0);
-    const n = this.spot(layer, p, Math.max(0.002, o.radius ?? 0.005), (g, d2) => {
-      const w = 1 - d2, v = S0 * w * (0.85 + 0.15 * rnd(this.r));
+    const soft = Math.max(0, o.soft ?? 0), gr = clamp01(o.grain ?? 0.15), R0 = Math.max(0.002, o.radius ?? 0.005);
+    // (the soft brush: a bell (σ = soft × radius, at least minTexels texels) cut at BELL σ, falling to 0 there)
+    const rad = soft > 0 ? Math.max(0.001, BELL * soft * R0) : R0, minTex = soft > 0 ? BELL * Math.max(0.25, o.minTexels ?? 0.7) : 0.75;
+    const n = this.spot(layer, p, rad, (g, d2) => {
+      const w = soft > 0 ? (Math.exp(-0.5 * BELL * BELL * d2) - BELL0) / (1 - BELL0) : 1 - d2;
+      const v = S0 * w * (1 - gr + gr * rnd(this.r));
       if (v > this.St[g]) {
         this.mixCol(g, col, v - this.St[g]);
         this.St[g] = v;
         this.Ag[g] = dry;
       }
-      if (flow > 0) this.F[g] = Math.min(2, this.F[g] + flow * w);
+      if (flow > 0) this.F[g] = Math.max(this.F[g], Math.min(2, flow * w));
       this.Fk[g] = k;
       this.touch(g);
       o.out?.push(g);
@@ -456,9 +468,10 @@ export class TraceMap {
   /**
    * (splat's, paint's) Each texel of a layer within rad (m) of a bind-pose point, in every region's tile the spot reaches
    * (the regions' edges agree whichever the shader reads; never smaller than a texel: a small map still takes the drop
-   * where it fell): fn(g, d2), d2 its distance's square over the radius's (< 1). → texels.
+   * where it fell; minTex: that least radius in texels, default 0.75): fn(g, d2), d2 its distance's square over the
+   * radius's (< 1). → texels.
    */
-  spot(layer, p, rad, fn) {
+  spot(layer, p, rad, fn, minTex = 0.75) {
     const L = this.L, N = L.N, NN = L.NN;
     let n = 0;
     for (let r = 0; r < NR; r++) {
@@ -467,7 +480,7 @@ export class TraceMap {
       const [u0, v0] = chartOf(p, r);
       const [x0, y0, w, h] = L.tex[r];
       const mu = 2 * Math.PI * C.r * C.span, mv = C.L;
-      const ru = Math.max(rad, (0.75 * mu) / w), rv = Math.max(rad, (0.75 * mv) / h);
+      const ru = Math.max(rad, (minTex * mu) / w), rv = Math.max(rad, (minTex * mv) / h);
       const rx = Math.ceil((ru / mu) * w) + 1, ry = Math.ceil((rv / mv) * h) + 1;
       const cx = u0 * w - 0.5, cy = v0 * h - 0.5;
       for (let dy = -ry; dy <= ry; dy++) {

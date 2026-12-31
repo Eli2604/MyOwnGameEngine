@@ -40,6 +40,9 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   - In a game the face's blood is on the near figures' maps at the quality's size (`TR_QUALITY`: 128 at high and ultra),
     where the face's texel is about 1.1 cm across: a nosebleed's trickle is a soft smear a centimetre wide, not a few
     millimetres. Only human.html makes its map at `lod.traceN` (256) (WP-FACEMARKS2).
+  - The face's blood can be no finer than about one texel of his trace map: the soft brush (WP-FACEMARKS3) keeps the
+    streak smooth, but at 256 it is never narrower than about a centimetre across. A thinner, sharper trickle needs the
+    skin to draw the streak itself (a line in the skin program, which is full) or a bigger map.
   - The split lip's colour is the skin's wound colour (operator/skinShader.js: open and wet, a saturated red); only its
     width, length and freshness come from the rules. A darker cut needs skin shader code, which is full.
   - The leaning-forward drip rate comes from his head bone's tilt. The trace map's runs go down the face's chart, not

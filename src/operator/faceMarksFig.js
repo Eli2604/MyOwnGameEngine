@@ -20,8 +20,8 @@ import { ictHeadReady, ictAnchors, neckFrameOf } from './ictHead.js';
  *  - the blood (the nosebleed's streak from the nostril over the lip and chin, fresh drops while it flows, more leaning
  *    forward; the split lip's at the cut and the corner of the mouth) on his trace map (sim/traceMap.js FLUIDS.blood; the
  *    near figures have one, render/traceFx.js): painted as it is (TraceMap.paint: WP-FACEMARKS2, the streak's stain by the
- *    rules, faceMarks.json paint, not thrown splats' faint share) along its path every paint.step m, its colour fresh red
- *    to dried, kept as dry as its stage (TraceMap.keepDry: the map's own drying would brown a fresh nosebleed in a minute
+ *    rules, faceMarks.json paint, not thrown splats' faint share) along its path every paint.step m with a soft brush (no
+ *    texel blocks: WP-FACEMARKS3), its colour bright arterial red (paint.fresh) to dried, kept as dry as its stage (TraceMap.keepDry: the map's own drying would brown a fresh nosebleed in a minute
  *    and a half); painted again at its stage when the marks moved a step (the old wiped and faded off first), so the Rig's
  *    age slider shows it fresh, dried and gone (faceMarksOn).
  * The points are the rules' head-local ones snapped to his head as it is (his face's shape): the nearest skin vertex of his
@@ -32,6 +32,7 @@ import { ictHeadReady, ictAnchors, neckFrameOf } from './ictHead.js';
  *   faceSwellStep(fig)             his own ICT head's swelling for fig.faceMarks (rig.js updateFace, at the close rung)
  *   faceMarksOn(fig, marks, now, o)   the blood on his trace map (o.lean 0..1, else his head's; nothing without a map)
  *   faceMarksBleed(marks)          → true when some mark has blood on him now (a map worth making: the Rig, human.html)
+ *   stageColour(dry)               → the face's blood colour (sRGB) at that dryness (faceMarks.json paint.fresh .. dried)
  *   new FaceSwell(head)            .set(list, key) the swelling's moves on an IctHead; .reapply(); .key
  */
 const K = FACE_MARKS.kinds;
@@ -258,6 +259,11 @@ export function faceMarksBleed(marks) {
 
 const PAINT = FACE_MARKS.paint;
 const r5 = (x) => Math.round(x * 1e5) / 1e5;
+/** The face's blood colour (sRGB) at dryness dry: paint.fresh (bright arterial red; else the wounds') to paint.dried. */
+export function stageColour(dry = 0) {
+  const fresh = PAINT.fresh ?? bloodColour(), D = PAINT.dried, k = clamp(dry);
+  return [0, 1, 2].map((c) => fresh[c] + (D[c] - fresh[c]) * k);
+}
 /**
  * (faceMarksOn's) each mark's blood: [{ p (bind), stain, radius, dry, colour }] at its stage: the split lip's at its points,
  * the nosebleed's along its path every paint.step m to its reach (paint.reachMin + the rest × sev: to the chin when heavy).
@@ -268,7 +274,7 @@ function bloodSpots(fig, m) {
   const Bl = m.kind === 'nosebleed' ? K.nosebleed.blood : m.kind === 'splitLip' ? K.splitLip.blood : null;
   if (!Bl) return out;
   const k = Bl.stain * S.blood * (PAINT.sevBase + (1 - PAINT.sevBase) * m.sev);
-  const fresh = bloodColour(), D = PAINT.dried, colour = [0, 1, 2].map((c) => fresh[c] + (D[c] - fresh[c]) * S.dry);
+  const colour = stageColour(S.dry);
   const put = (q) => out.push({ p: snapHead(fig, mirror(q, m.side)), stain: clamp(k * q[3]), radius: Bl.radius, dry: S.dry, colour });
   if (m.kind === 'splitLip') {
     for (const q of Bl.at) put(q);
@@ -330,7 +336,7 @@ export function faceMarksOn(fig, marks, now = 0, o = {}) {
       const g = [], S = markStage(m);
       for (const q of bloodSpots(fig, m)) {
         if (regionAt(q.p) < 0) continue;
-        map.paint(0, q.p, { fluid: 'blood', stain: q.stain, radius: q.radius, dry: q.dry, colour: q.colour, flow: S.flow > 0 ? PAINT.flow * S.flow : 0, out: g });
+        map.paint(0, q.p, { fluid: 'blood', stain: q.stain, radius: q.radius, dry: q.dry, colour: q.colour, flow: S.flow > 0 ? PAINT.flow * S.flow : 0, soft: PAINT.soft ?? 0, minTexels: PAINT.minTexels, grain: PAINT.grain, out: g });
         st.painted.push(q);
         did = true;
       }
@@ -360,7 +366,7 @@ export function faceMarksOn(fig, marks, now = 0, o = {}) {
     if (st.acc < 1) continue;
     st.acc = 0;
     const p = snapHead(fig, mirror(NB.nostril, m.side));
-    map.splat(0, p, { fluid: 'blood', amount: FL.amount * (0.5 + 0.5 * m.sev), radius: FL.radius, dry: 0, colour: bloodColour() });
+    map.splat(0, p, { fluid: 'blood', amount: FL.amount * (0.5 + 0.5 * m.sev), radius: FL.radius, dry: 0, colour: stageColour(S.dry), grain: PAINT.dropGrain });
     st.painted.push({ p, radius: FL.radius * 2 });
     if (st.painted.length > 64) st.painted.splice(0, st.painted.length - 64);
     did = true;

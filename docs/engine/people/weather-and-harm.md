@@ -302,8 +302,15 @@ src/files/rules/faceMarks.json.
     a streak from the nostril over the upper lip, the lips and down the chin; the split lip's is on the cut and at the
     corner of the mouth. The blood is painted as it is (`TraceMap.paint`, WP-FACEMARKS2), not thrown: each kind's
     `blood.stain` × the point's share × the stage's blood × (`paint.sevBase` + the rest × sev), every `paint.step` m
-    along the nosebleed's path to its reach (`paint.reachMin` + the rest × sev: to the chin when heavy). Its colour is the
-    blood's, fresh red going to `paint.dried` as the stage dries. The painted texels are kept as dry as the stage says
+    along the nosebleed's path to its reach (`paint.reachMin` + the rest × sev: to the chin when heavy). Its colour is
+    `paint.fresh`, a bright arterial red, going to `paint.dried` as the stage dries (operator/faceMarksFig.js
+    `stageColour`; the drops too). The skin multiplies the trace's stain over its own colour (operator/traceFig.js
+    `trStain`: the stain's linear colour × the skin's × 2.6, a third of it the colour itself), so a stain's linear red has
+    to be near the skin's own to read red and not darken the skin: the wounds' blood colour (sRGB 0.48, ~0.2 linear) read
+    dark maroon here; 0.7 (~0.45 linear) takes only the skin's green and blue (WP-FACEMARKS3). It is painted with a soft
+    brush (`paint.soft`: a bell of σ soft × the radius, at least `paint.minTexels` texels each way) with no random share
+    per texel (`paint.grain` 0), so the bilinear-filtered map shows a smooth streak and not its texels' blocks; its liquid
+    is a film up to `paint.flow` (not added up where the spots overlap), a wet sheen with no texel-wide runs. The painted texels are kept as dry as the stage says
     every `paint.hold` s (`TraceMap.keepDry`): the map's own drying (`FLUIDS.blood.dryS`, 90 s for a thin film) would
     brown a fresh nosebleed in a minute and a half. While it flows, a little liquid (`paint.flow`) runs on from the
     streak. (WP-FACEMARKS had thrown splats: their stain was ~0.15, a faint dark line.) While a nosebleed flows, new

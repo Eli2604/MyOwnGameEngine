@@ -11,9 +11,16 @@
     "step": 0.0025,
     "sevBase": 0.6,
     "reachMin": 0.4,
+    "fresh": [0.7, 0.025, 0.035],
+    "_fresh": "WP-FACEMARKS3: the fresh blood's colour (sRGB) on his face: bright arterial red. The skin multiplies the trace's stain over his skin's colour (operator/traceFig.js trStain: its linear colour × the skin's × 2.6, a third of it the colour itself), so the wounds' blood (sim/hitMarks.js bloodColour, 0.48: ~0.2 linear) came out at about half the skin's red, dark maroon, and only darkened the skin where the streak was thin; at 0.7 (~0.45 linear) its red is the skin's own and only its green and blue go: a saturated red, at its edges too",
     "dried": [0.4, 0.1, 0.07],
     "hold": 0.5,
-    "flow": 0.05
+    "flow": 0.05,
+    "soft": 0.7,
+    "minTexels": 0.7,
+    "grain": 0,
+    "dropGrain": 0.1,
+    "_soft": "WP-FACEMARKS3: the brush (sim/traceMap.js TraceMap.paint): a soft bell, σ soft × the blood's radius but at least minTexels texels each way (the bilinear-filtered map then shows a smooth streak, not its texels' blocks: at 256 the face's texel is ~6 mm), no random share per texel (grain; it read grainy), the liquid a film up to flow (a wet sheen, not texel-wide runs); the fresh drops at the nostril with a little grain only (dropGrain)"
   },
   "max": 6,
   "kinds": {
