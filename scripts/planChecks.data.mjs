@@ -4658,6 +4658,12 @@ export const CHECKS = {
         'Any line \'[shaderStats] a frame of N ms after the first draw of: ...\' names the program that held the page; note it and N.',
         'Walk close to a soldier and away again: skin, pores, scars, hands and teeth look as before at every distance; the sun\'s shadows, caustics by water and snow light unchanged.'],
       answer: 'Do the soldiers look as before close and near, does the near program come in first, and which program (if any) holds the page and for how long?', state: 'waiting' },
+    { wp: 'WP-OPCOMPILE3', title: 'The pasture answers within seconds on a cold shader cache; the soldiers look as before', link: '/?scenario=pasture&quality=high&shaderStats=1',
+      steps: ['Clear the browser\'s shader cache (or use a fresh profile) and open the link; keep the console open.',
+        'shaderStats\' table (fire.shaderStats()): operator:near well under its 95 s, operator:far well under its 74 s; no operator (close) row unless the camera is within a few metres of a soldier.',
+        'Any line \'[shaderStats] a frame of N ms after the first draw of: ... [draw buffers ...]\': note the program, its draw buffers and N (a figure\'s program with 0,1 or 0,1,2 is ANGLE compiling its pixel shader again at its first draw into the scene\'s target).',
+        'Walk close to a soldier and away again: the sun\'s and the lamps\' and flashlights\' light and shadows on him, his face, skin, clothes and kit look as before at every distance; no GPU reset.'],
+      answer: 'How long do operator:near and operator:far take now, does the page keep answering, and do the soldiers look as before?', state: 'waiting' },
   ],
   'FEAT-514': [
     { wp: 'WP-MEASURE', title: 'A ruler beside him and his measurements in the Rig, drawn on him', link: '/?mode=rig&ruler=1&measure=waist',
