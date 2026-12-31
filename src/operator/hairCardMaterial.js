@@ -5,6 +5,7 @@ import { FUR_VERT_DECL, furVertTan, FUR_FRAG_DECL, FUR_FRAG_COLOUR, furUniforms,
 import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
 import { CARD_RULES, bakeStrandAtlas } from './hairCards.js';
 import { DOM_U } from '../render/hairOpacity.js';
+import { figureCloseShadow } from '../render/figureShadow.js';
 import { velocityWriting, isVelocityTarget } from '../render/velocity.js';
 import { LIVE } from '../render/quality.js';
 
@@ -747,5 +748,8 @@ vHcDomC = (uHcDomMat * modelMatrix * vec4(transformed, 1.0)).xyz;
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${HAIR_CARD_NORMAL}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${HAIR_CARD_LIGHT}`);
   });
+  // (WP-FACELIGHT: the key's close map round the nearest head, render/figureShadow.js)
+  figureCloseShadow(m);
+
   return m;
 }

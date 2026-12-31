@@ -1,9 +1,9 @@
-# Shadows: the sun's cascades, PCSS, contact shadows, the hair's and coats' pools, the hair's deep opacity map
+# Shadows: the sun's cascades, PCSS, contact shadows, the hair's and coats' pools, the hair's deep opacity map, the figure's close map
 
 FEAT-346, the AAA roadmap's [A12](../../plans/history/AAA-plan.md#112-shadows). Code: render/shadowCascades.js,
-render/contactShadows.js, render/cardShadows.js, render/hairOpacity.js, render/view.js (`fitShadows`, `setQuality`). Numbers:
+render/contactShadows.js, render/cardShadows.js, render/hairOpacity.js, render/figureShadow.js, render/view.js (`fitShadows`, `setQuality`). Numbers:
 src/files/rules/shadows.json (its `tiers` are `TIER_SECTIONS.cascades` in render/quality.js). Tests:
-test/shadowCascades.test.js. The sun's own map, as it was, is in [lighting-and-frame.md](lighting-and-frame.md).
+test/shadowCascades.test.js, test/faceLight.test.js. The sun's own map, as it was, is in [lighting-and-frame.md](lighting-and-frame.md).
 
 ## What there was
 
@@ -218,6 +218,50 @@ beard's) into 256² (high) or 512² (ultra). GPU about 0.05-0.15 ms. CPU: two re
 scene walk (≈0.05 ms). Memory: 256² × (RGBA half + 32-bit depth + RGBA8 colour) ≈ 0.9 MB on high, 3.5 MB on ultra. In
 the cards' shader: one bilinear read and a few ALU a fragment where it is on.
 
+## The figure's close map (WP-FACELIGHT)
+
+render/figureShadow.js, on high and ultra (the tiers' `figure`: 1024² every frame on ultra, 512² every other frame on
+high; numbers in src/files/rules/shadows.json `figure`). FEAT-477's audit put the light on our faces next to MetaHuman-class
+renders: up close the nose, the brow ridge, the lashes and the lips shadowed only by the sun's nearest cascade (2-5 mm
+a texel, PCSS-soft) or, on the editor's stage, by the studio key's one map, whose box is the Rig's whole field (17 m
+half side over 2048 texels: ~1.7 cm a texel). Now the nearest figure's head and shoulders have a map of their own from
+the key:
+
+- **Who**: the heads registered by operator/rig.js (`figureShadowHead`: his ICT head mesh, his group), shown under the
+  scene drawn, the nearest within `range` (4 m) of the camera and within the tier's close rung (`faceNear`). One
+  figure.
+- **The box**: square, `radius` (0.34 m) round his head bone lifted by `lift`, so the head, the neck and the shoulders'
+  tops are in it; its centre snapped to whole texels in the light's frame (`figureFit`, render/shadowCascades.js
+  `lightFrame`: no crawl while he stands); `back` (1.5 m) kept towards the light, so an arm raised over the head still
+  casts. A texel is ~0.66 mm on ultra, ~1.3 mm on high.
+- **The casters**: his own meshes that cast (his body, his ICT head with its lash cards and eyeballs, his kit, his
+  garments), each with its `customDepthMaterial` (his dual-quaternion skinned depth, operator/dqSkin.js) or a plain depth
+  material, and his hair's cards (render/hairOpacity.js's casters on his skeleton) with their own dithered depth material
+  (render/cardShadows.js `hairCardDepth`), so the hair casts its opacity shadow here too. Each mesh is drawn alone (what
+  hangs under it is not), into the map's own target (a 32-bit depth texture read as a shadow map). Nothing else.
+- **Its programs**: the depth materials drawn without lights are their own variant; compiled in the background first
+  (three's `compileAsync`), the map off till they are in.
+- **The lookup** (render/shadowCascades.js `FIG_GLSL`, in the programs patched by `figureCloseShadow`: the figure's
+  program, his ICT head's (the same program) and the hair cards'): the map's coordinate, with the normal offset
+  (`normal`: 2 texels), is worked out in the vertex stage (`vFigC`; the box is orthographic, so it is exact per
+  vertex). In the fragment the first directional light's shadow line is `FIG_SHADOW( k, DIR_SHADOW( … ) )`: where the map
+  covers the point (faded over `edge` of its half side at its border, off past its depth) its PCF stands in for the
+  cascades or the key's own map: `taps` (8) reads at their one level (textureLod, a constant loop), a disc of `soft`
+  (2.2 mm) turned by the cascades' still noise, `bias` 2 mm towards the light. Elsewhere, and when it is off
+  (`uFigShP.x` 0), the shadow as before and no read. Every other program: `FIG_SHADOW` is its argument.
+- **Where it is drawn**: the game's view (render/view.js `fitShadows`, the sun, after the hair's deep opacity map) and the
+  editor's stage (render/stage.js `figShadowFor`, the key; human.html, the Rig). Off below high, without the key's shadow,
+  or without a head within reach: no target, no pass.
+- **Programs and size**: the figure's fragment grows by ~770 characters inlined (one call, in the key's shadow line:
+  test/figureCompile.test.js, src/files/rules/shaderCompile.json's dated note), one sampler (`uFigSh`), one vec3
+  varying. Since the stage's programs now take the cascades' chunks (figureShadow.js imports them), the figure test writes
+  out `DIR_SHADOW` and `FIG_SHADOW` as the driver's preprocessor does, so three's `getShadow` is still counted. No new
+  program family: the figure's, his head's and the hair cards' programs change their key once.
+- **Cost** (estimates): the map's pass draws one figure's casting meshes (~60-120 k triangles with the ICT head and the
+  hair's cards) into 1024² (ultra, every frame) or 512² (high, every other frame): GPU ~0.1-0.25 ms; CPU a walk of his
+  group and a renderer call a mesh (~0.05-0.1 ms). Memory: 1024² × (32-bit depth + RGBA8) ≈ 8 MB on ultra, 2 MB on high.
+  The lookup: 8 comparison reads a figure pixel where it covers him.
+
 ## Costs (estimates; not yet measured on the bench)
 
 | tier | near cascades | memory | shadow pass | lookup | contact | total |
@@ -226,7 +270,8 @@ the cards' shader: one bilinear read and a few ALU a fragment where it is on.
 | high | 2 × 2048² (a 4096×2048 atlas) | +32 MB | +0.3-0.7 ms; the far map every 3rd frame | as ultra, two cascades | 8 steps, half size: +0.1-0.3 ms at 1080p | about +0.6-1.3 ms |
 | medium, low, lowest | none (no light made, programs as before) | 0 | 0 | 0 | 0 | 0 |
 
-The hair's deep opacity map adds about 0.05-0.15 ms GPU and ≈0.05 ms CPU on high and ultra (see its section).
+The hair's deep opacity map adds about 0.05-0.15 ms GPU and ≈0.05 ms CPU on high and ultra (see its section); the
+figure's close map about 0.1-0.25 ms GPU and 0.05-0.1 ms CPU when a figure is within the close rung (see its section).
 
 CPU: one scene walk a near cascade a frame for the shadow pass (+0.1-0.3 ms each, mostly the casters near the camera;
 the meshes with `frustumCulled` false are drawn into every tile).
@@ -242,7 +287,13 @@ the meshes with `frustumCulled` false are drawn into every tile).
   shadow pool (the near cascade), not the map. The map shades the cards alone, for the sun alone (the rig's lights keep
   the guess). Not on the WebGPU path (render/tslLook.js keeps the guess). The far figures keep the guess. Tuning of
   `k`, `slices` and the sizes on the bench.
-- **The near cascades on the WebGPU path** (the node renderer's `CSMShadowNode`, A15).
+- **The near cascades on the WebGPU path** (the node renderer's `CSMShadowNode`, A15). The figure's close map is WebGL only
+  too: the node materials keep the key's own map (a shadow node of their own for the figure's materials would carry it).
+- **The figure's close map**: one figure (the nearest); PCF of a fixed disc (no PCSS: the contact hardening of the
+  nose's shadow from a blocker's distance is left); the MakeHuman eyes' own material (operator/mhEyesTeeth.js, WP-EYES2's)
+  does not read it, the procedural eyes in the figure's program do; tuning of `normal`, `bias` and `soft` on a good GPU
+  (acne on the lids or a floating nose shadow says which). The head's vertex stage moves (the sculpt's few mm, WP-DISPLACE's
+  subdivision) are not in his depth material, as in the cascades.
 - **Atlas past the GPU's texture size**: three shrinks the tiles' width only (not square). The tiers stay within
   8192 (6144 on ultra).
 - Measured costs on the bench (the lead's run), and tuning of `sunDeg`, `maxPenumbra` and the contact `strength`.

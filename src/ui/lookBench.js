@@ -113,7 +113,10 @@ export async function runBench(B, ctx) {
     if (B.kind === 'rig') {
       const ed = ctx.editor;
       if (!(await until(() => ed.mode === 'rig' && ed.stages?.rig?.renderer, S.timeoutSec))) throw new Error('the Rig did not open');
-      editorStage().useEnvironment(await hdriStudio(B.studio), { intensity: B.studio.intensity, lights: B.studio.lights });
+      // (WP-FACELIGHT, FEAT-358: the stage's studio light set, src/files/rules/studioLights.json: lookBench.json studio.light;
+      // without it the older HDRI studio, the sky's lights scaled by studio.lights)
+      if (B.studio.light) editorStage().setLighting(B.studio.light);
+      else editorStage().useEnvironment(await hdriStudio(B.studio), { intensity: B.studio.intensity, lights: B.studio.lights });
       const st = ed.stages.rig;
       camera = st.camera;
       // (the field of view first: the close framings' distances are by it, assistantStudio.js frameShot)

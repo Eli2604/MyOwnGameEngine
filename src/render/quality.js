@@ -283,6 +283,8 @@ export const TIER_SECTIONS = {
   specOcc: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, VFOG_RULES.specOcc.tiers[L]])),
   // GTAO's bent normals' strength by tier (volumetricFog.json bent.tiers; render/specularOcclusion.js; WP-FOG2): where the AO is
   aoBent: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, VFOG_RULES.bent.tiers[L]])),
+  // GTAO's multi-bounce colour's strength by tier (volumetricFog.json multiBounce.tiers; render/specularOcclusion.js; WP-FACELIGHT): where the AO is
+  aoBounce: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, VFOG_RULES.multiBounce.tiers[L]])),
   // the caustics under and over the water (FEAT-370; render/caustics.js, src/files/rules/caustics.json tiers): on (from medium),
   // above the light thrown up onto walls and hulls (from high), k × both
   caustics: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, CAUSTIC_RULES.tiers[L]])),

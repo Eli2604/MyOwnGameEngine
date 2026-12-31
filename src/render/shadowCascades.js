@@ -108,6 +108,35 @@ const BT = PCSS.blockerTaps, FT = PCSS.filterTaps;
 const SEARCH = ST.slice(1).map((s, j) => `\t\t\tb${j + 1} += 1.0 - csmTap( uv, c.z - ${f(s)} / cd.z, box );`).join('\n');
 const MEAN = ST.slice(1).map((s, j) => `b${j + 1} * ${f(s - ST[j])}`).join(' + ') || '0.0';
 
+const FIG = SHADOW_RULES.figure;
+/**
+ * (WP-FACELIGHT) The key light's close map round the nearest figure's head (render/figureShadow.js), in the programs that
+ * ask for it by FIG_CLOSE (the figure's, his ICT head's, the hair cards': figureShadow.js figureCloseShadow). The map's
+ * coordinate (vFigC: its normal offset and projection worked out in the vertex stage, exact for an orthographic box) and
+ * FIG_TAPS reads of it at its one level (textureLod: no gradients, a constant loop, no read in a branch of it), turned by
+ * the cascades' still noise; where it covers the point (faded over FIG_EDGE of its half side at its border and off past its
+ * depth) it stands in for the first directional light's shadow (the sun's cascades or the studio key's map). Off (uFigShP.x
+ * 0): the shadow as before, no read. Every other program: FIG_SHADOW is its argument.
+ */
+const FIG_GLSL = /* glsl */ `
+#if defined( FIG_CLOSE ) && defined( USE_SHADOWMAP ) && defined( SHADOWMAP_TYPE_PCF ) && NUM_DIR_LIGHT_SHADOWS > 0
+	uniform sampler2DShadow uFigSh;
+	uniform vec4 uFigShP; // (on, the normal offset m, the bias in the map's depth, the filter's radius in the map)
+	varying vec3 vFigC;
+	float figShadow( const in int k, float s ) {
+		vec2 e = min( vFigC.xy, 1.0 - vFigC.xy );
+		float w = float( k == 0 ) * uFigShP.x * smoothstep( 0.0, ${f(FIG.edge * 0.5)}, min( e.x, e.y ) ) * step( vFigC.z, 1.0 );
+		if ( w <= 0.0 ) return s;
+		float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2, c = 0.0;
+		for ( int k = 0; k < ${FIG.taps}; k ++ ) c += textureLod( uFigSh, vec3( vFigC.xy + vogelDiskSample( k, ${FIG.taps}, phi ) * uFigShP.w, vFigC.z - uFigShP.z ), 0.0 );
+		return mix( s, c / ${f(FIG.taps)}, w );
+	}
+	#define FIG_SHADOW( k, s ) figShadow( k, s )
+#else
+	#define FIG_SHADOW( k, s ) s
+#endif
+`;
+
 /**
  * Appended to three's shadowmap_pars_fragment: the near cascades' lookup (and DIR_SHADOW, which three's lights chunk now
  * calls). Kept cheap and plain for D3D11 through ANGLE (WP-SHADOWS' GPU check: a Radeon 780M lost the tab on the first
@@ -230,11 +259,11 @@ ${SEARCH}
 	#define DIR_SHADOW( k, map, ds, coord ) getShadow( map, ds.shadowMapSize, ds.shadowIntensity, ds.shadowBias, ds.shadowRadius, coord )
 
 #endif
-`;
+${FIG_GLSL}`;
 
 const DIR_LINE =
   'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;';
-const DIR_NEW = 'directLight.color *= ( directLight.visible && receiveShadow ) ? DIR_SHADOW( UNROLLED_LOOP_INDEX, directionalShadowMap[ i ], directionalLightShadow, vDirectionalShadowCoord[ i ] ) : 1.0; // (FEAT-346: render/shadowCascades.js)';
+const DIR_NEW = 'directLight.color *= ( directLight.visible && receiveShadow ) ? FIG_SHADOW( UNROLLED_LOOP_INDEX, DIR_SHADOW( UNROLLED_LOOP_INDEX, directionalShadowMap[ i ], directionalLightShadow, vDirectionalShadowCoord[ i ] ) ) : 1.0; // (FEAT-346, WP-FACELIGHT: render/shadowCascades.js)';
 const SUN_START = '#if ( NUM_SUN_LIGHTS > 0 ) && defined( RE_Direct )';
 const SUN_INFO = 'getSunLightInfo( sunLight, directLight );';
 const RE_DIRECT = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';

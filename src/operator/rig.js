@@ -45,6 +45,7 @@
  *    multiplier each, for picking; they can be shown.
  */
 import { LIVE } from '../render/quality.js';
+import { figureShadowHead } from '../render/figureShadow.js';
 import { drawsFrom, objectModel, objectFileReady, loadObjectFiles } from '../render/objectFiles.js';
 import { pistolModel } from '../render/closeCombat.js';
 import { knows } from '../ai/skills.js';
@@ -7596,6 +7597,8 @@ export class OperatorFigure {
       this.ictMat = makeOperatorHeadMaterial(this.mat);
       const m = (this.ictMesh = new THREE.SkinnedMesh(geo, this.ictMat));
       m.name = 'ictHead';
+      // (WP-FACELIGHT: his head carries the key's close map round it, his group drawn into it: render/figureShadow.js)
+      figureShadowHead(m, this.group);
       m.frustumCulled = false;
       m.castShadow = m.receiveShadow = true;
       m.visible = false;

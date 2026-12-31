@@ -249,7 +249,7 @@ test('human.html: its studio lights are lights of library/models/light.json, wit
   }
   assert.equal(key.params.castShadow, true);
   assert.equal(rim.params.castShadow, false);
-  assert.match(src, /v\.rimDir \?\? STUDIO\.rim\.dir/, 'the rim aimed by the page');
+  assert.match(src, /v\.rimDir \?\? (STUDIO|LS)\.rim\.dir/, 'the rim aimed by the page'); // (WP-FACELIGHT: LS the light set's, the game's sky STUDIO's)
 });
 
 test('the assistant’s addLight still places a light, and its icon is drawn', () => {
