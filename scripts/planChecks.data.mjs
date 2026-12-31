@@ -4390,5 +4390,11 @@ export const CHECKS = {
         'Open `/?scenario=parkCity` and walk into two buildings (a shop: shelves of goods and the counter; a school, hospital or station if you pass one: pupils\' desks and the blackboard, ward beds with curtains, lockers, hose racks).',
         'Sit on a sofa or a bench; knock over a chair or a lamp; set fire to a sofa: it burns as before.'],
       answer: 'Does the furniture in the city\'s buildings stand, look and burn exactly as before (the same pieces in the same places)?', state: 'waiting' },
+    { wp: 'WP-CITYFILES2', title: 'A city building furnished anew from the room layouts\' file: rooms as before', link: '/?mode=edit',
+      steps: ['Open the link: Edit world › add › a City building (full detail) in an empty place, kind apartments; walk in: the living room\'s sofa with the coffee table in front of it and the rug, the TV across the room, bookshelves, armchair, lamp; the bedroom\'s bed between two nightstands, the wardrobe; the kitchen\'s fridge, counters and stove along one wall; the bathroom\'s bath (or shower), basin, toilet; no error on the page.',
+        'Change its kind to offices, shop, school, hospital, police and fire in turn: desks in rows with chairs facing them and shelves of files; shop shelves in rows through the room and a counter by the door; pupils\' desks and the blackboard; ward beds with curtains between; lockers; hose racks in the garage.',
+        'Change its seed: the sofas\', rugs\' and duvets\' colours change, and a shop\'s goods; doorways stay clear.',
+        'Open `/?scenario=portCity&zone=city-b0`: its stored furniture as before.'],
+      answer: 'Are the rooms furnished as before (the same pieces, the same places, the same colours for a seed)?', state: 'waiting' },
   ],
 };

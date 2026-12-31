@@ -883,6 +883,34 @@ them by the room's kind and seed, and packed them along the walls.
   file of an `entry` shape over the building's file, its band of floors a `ctx`, its portals and stairs `emit`s from
   its plan's points, its furniture a hook, models/cityBuilding.js deleted; (4) the city's API (cityPlanOf, floorBand,
   loadCityFiles, cityBuildingsOf, cityFilesReady) to world/gen/city.
+
+### The showcase audit's ports: the city rooms' recipes (round 473, WP-CITYFILES2)
+
+FEAT-489 stage 2 (the showcase audit's G9). After stage 1 the pieces were a file, but which pieces a room gets was a
+`switch` on its kind in world/gen/city/furnish.js, with the colour lists SOFAS and RUGS beside it and the shops' goods
+inline.
+
+- **Moved**: the recipes. public/library/tables/room-layouts.json holds, by kind (17: living, bedroom, study, kitchen,
+  bathroom, office, classroom, meeting, shop, ward, dorm, cell, lobby, hall, utility, storage, garage), the steps a
+  room of it runs in order: `wall`, `put`, `table`, `taken`, `ignite`, `each` (a list, a range added as the code
+  added, the plan's desks' grid or beds' row), `let`, with `when`, `as` and `else`; its `lists` (`sofas`, `rugs`,
+  `goods`) picked from by the room's seed with `{ pick }` in the order the code took them (a pick behind an `else` taken
+  only when that step runs, as the code's `??`); `inset` the room's inside from its plan. The house's furnished rooms
+  (furnishedHouse's design, files/furniturePieces.js) place their pieces where they stand, with no packing: no format to
+  reuse, so the steps are the packer's own, its values the house's furniture file's (files/furniturePieces.js valueOf:
+  `"$name"`, `"=…"`) and its sums the code's so they are the same to the bit. src/files/roomLayouts.js reads it
+  (`roomLayout`, `roomList`, `roomInset`; at start, files/simFiles.js `roomLayouts`); furnish.js `furnishRoom` runs
+  a kind's steps on its `Room` (the packer: walls in order, from the middle out, doors' ways kept clear), unchanged.
+- **The same**: test/cityFiles2.test.js loads furnish.js at 52acb9be3 from git and compares: the file's kinds with the
+  code's `case`s and its lists with SOFAS and RUGS; every room of the 8 kinds of building (five sizes, one storey to six,
+  mixed and not; four seeds) furnished room by room, as voxels and as bodies (prims, seats, items, bodies, the fire's
+  start, the placements), and `furnishData`; every scene's furnished city building furnished anew from its plan and
+  band of floors the same, and its stored rooms placed the same (`furnishFrom`, as voxels and as bodies).
+- **Left** (FEAT-489): (3) the model a file of an `entry` shape over the building's file (its band of floors a `ctx`,
+  its portals and stairs `emit`s from its plan's points, its furniture a hook running the packer on the room layouts or
+  placing its stored `furniture`, the file made in memory for a set the library lacks a hook too), models/cityBuilding.js
+  deleted; (4) the city's API (cityPlanOf, floorBand, furnitureOf, loadCityFiles, cityBuildingsOf, cityFilesOf,
+  cityFilesReady, cityFiles.onMade) to world/gen/city, its importers repointed.
 ## What sets the shape of the work
 
 1. **Every scene has a file, but the code is still the source.** `scripts/scenes.mjs export` writes public/examples/scenes/ from src/scenarios.js, and `check` compares the files against the code. main.js boots `?scenario=` from `SCENARIOS`. Moving a scene needs no new feature, only the flip to files-as-source (async boot).
