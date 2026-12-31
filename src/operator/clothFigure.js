@@ -1455,7 +1455,8 @@ export class ClothRig {
     // (the wind at him: his own (render/bodyWeatherFx.js, sheltered or gusting where he is), else the view's)
     const Wd = fig.windLocal ?? FUR_WIND.value;
     // (lying where a ragdoll laid him: the ground under him a floor his cloth spreads on)
-    const floor = fig.lateBones && fig.group ? fig.group.getWorldPosition(_hp).y - CLOTH_EASE.floor : undefined;
+    // (standing where a floor is known (the bench: clothFloor, world y): a gown to the floor pools on it, not through it; WP-GOWN3)
+    const floor = fig.lateBones && fig.group ? fig.group.getWorldPosition(_hp).y - CLOTH_EASE.floor : fig.clothFloor;
     const pos = it.sim.step(dt, S, caps, [Wd.x, Wd.y, Wd.z, Wd.w], { iters: L.iters, sub: L.sub, mat: CLOTH_MATERIALS[it.g.mat], wet: it.wet ?? 0, floor, press: floor + CLOTH_EASE.press });
     // into the mesh's space (its parent's), its normals
     this.drawLive(it, pos);

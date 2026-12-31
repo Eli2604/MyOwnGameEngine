@@ -452,6 +452,8 @@ function animStart(f) {
     f.cloth.force = 0;
     f.cloth.mode = null;
   }
+  // (the bench's floor under her: a gown to the floor pools on it, not through it)
+  f.clothFloor = f.group.getWorldPosition(new THREE.Vector3()).y;
   f.play('idle', { force: true, restart: true });
   const dt = 1 / (A.fps ?? 24);
   for (let k = 0; k < Math.round((A.preroll ?? 1) / dt); k++) stepFigure(f, dt);
