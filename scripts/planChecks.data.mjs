@@ -4751,6 +4751,13 @@ export const CHECKS = {
         'Her feet and the walk frames (frames/anim-*.png): sandals of thin metallic straps with a thin sole and heel, her foot\'s skin between the straps (not silver trainers).',
         'Run again with --shell into another folder: the shell rigged and dressed.'],
       answer: 'Do her arms, bodice, hands, hairline, waves and sandals look like the photo now? Which still looks wrong?', state: 'waiting', note: 'The lead\'s look at WP-SCRIPTRUN2\'s run (2026-12-31, FEAT-495 P0), round 504.' },
+    { wp: 'WP-SCRIPTRUN4', title: 'The woman in the dress, fourth round: smooth slender arms, one skin at the wrist, calm hands, the neck, the halter tied at the nape', link: '/tools/personFromPicture.html',
+      steps: ['Run node scripts/personFromPicture.mjs --mock --picture <your photo of the woman in the dress> --sex female --out <a runs folder outside the repo> (the dev server running), then open the run folder.',
+        'step07-dress.png and the turntable frames: her arms smooth and slender (no ridges along the upper arm, no lump at the elbow or the wrist), her hands hanging calm by her thighs, the fingers gently curled together (not clawed, the index not out).',
+        'Close up (the frames of her walk, or 🧍 Rig at the near rung): the wrist one skin, no rod or lump up the forearm.',
+        'Her neck: no ragged ring round its base behind; in front the head\'s neck meets hers (a line there is known).',
+        'Her back: the halter\'s cord round her neck tied at the nape, its two ends hanging down her back on her skin, not floating.'],
+      answer: 'Do her arms, wrists, hands, neck and halter look right now? Which still looks wrong?', state: 'waiting', note: 'The lead\'s look at WP-SCRIPTRUN3\'s run (2026-12-31, FEAT-495 P0), round 508. Known: the neck\'s line in front on a slim neck, the hands a few cm off a narrow body\'s thighs.' },
   ],
   'FEAT-513': [
     { wp: 'WP-MOUSTACHE', title: 'Long moustaches with strands like the beard: handlebar, walrus, horseshoe, Fu Manchu, chevron, pencil; over the lips, never through them', link: '/human.html?quality=high&head=ict&moustache=handlebar&dist=0.5',

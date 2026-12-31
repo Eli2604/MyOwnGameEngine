@@ -57,7 +57,7 @@ function stretch(m) {
 test('the rules: skinSeam in the human rig file\'s tuning', () => {
   const rig = JSON.parse(fs.readFileSync(new URL('../public/examples/rigs/human.rig.json', import.meta.url), 'utf8'));
   const T = rig.rigs?.human?.tuning ?? rig.tuning ?? Object.values(rig.rigs ?? {})[0]?.tuning;
-  for (const k of ['jump', 'band', 'passes', 'mid', 'crease', 'shoulder', 'shoulderFade']) {
+  for (const k of ['jump', 'band', 'passes', 'mid', 'crease', 'shoulder', 'shoulderFade', 'wrist', 'wristR', 'wristRFade', 'tuck', 'tuckLen', 'tuckOff', 'tuckKeep']) {
     assert.ok(T?.[`skinSeam.${k}`], `skinSeam.${k} in the file`);
     assert.equal(R.SKIN_SEAM[k], T[`skinSeam.${k}`].value, `${k} read from it`);
   }

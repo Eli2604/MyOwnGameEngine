@@ -55,9 +55,16 @@ export const FAT_REGIONS = {
   face: { label: 'Face and neck',thick: 0.005, segs: { head: 0.6, neck: 0.8 } },
 };
 export const FAT_KEYS = Object.keys(FAT_REGIONS);
-/** The surface's channels, in order: every muscle group, then every fat region, then the general fat. */
-export const CHANNELS = [...MUSCLE_KEYS, ...FAT_KEYS.map((k) => 'fat:' + k), 'fat:general'];
+/**
+ * The surface's channels, in order: every muscle group, then every fat region, then the general fat, then the arms' envelope
+ * (FEAT-495, WP-SCRIPTRUN4: the upper arm's and the forearm's share of a slimmer arm's even loss of girth: bodySculpt.json
+ * surface.envelope).
+ */
+export const ENV_KEYS = ['env:upperArm', 'env:foreArm'];
+export const CHANNELS = [...MUSCLE_KEYS, ...FAT_KEYS.map((k) => 'fat:' + k), 'fat:general', ...ENV_KEYS];
 export const NCH = CHANNELS.length;
+/** Where the fat channels end (the envelope's begin). */
+const NFAT_END = NCH - ENV_KEYS.length;
 const GENERAL_FAT = 0.006; // (m: what is under the skin everywhere, the average man's)
 /** The average man's body fat. */
 export const AVG_FAT = 0.18;
@@ -168,6 +175,9 @@ const bump = (x, a, b) => win(x, a, a + 0.25 * (b - a), b - 0.25 * (b - a), b);
 const CH = Object.fromEntries(CHANNELS.map((k, i) => [k, i]));
 // (WP-BODYFIX: the pecs' plate, the deltoid's cap off the armpit, the elbow's crease: src/files/rules/bodySculpt.json shape)
 const PEC = SCULPT.shape.pec, DEL = SCULPT.shape.deltoid, CRE = SCULPT.shape.crease, LEAN_CHEST = SCULPT.shape.leanChest, FAT_CHEST = CH['fat:chest'], MUS_CHEST = CH.chest;
+// (FEAT-495, WP-SCRIPTRUN4: a slimmer arm's even loss of girth, bodySculpt.json surface.envelope; the arm's muscles and fat it stands for)
+const ENV = SCULPT.surface.envelope, ENV_U = CH['env:upperArm'], ENV_F = CH['env:foreArm'], FAT_ARMS = CH['fat:arms'];
+const ENV_SEG = [ENV.upper, ENV.fore], ENV_MUS = Uint8Array.from(MUSCLE_KEYS, (k) => (ENV_SEG.some((e) => e.muscles[k] > 0) ? 1 : 0));
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const nrm = (a) => {
@@ -306,6 +316,12 @@ export function surfaceWeights(p, n, g, F, out) {
       const cr = CRE.k * win(t, CRE.t[0], CRE.t[1], CRE.t[2], CRE.t[3]) * sm(CRE.c[0], CRE.c[1], dot(r, bend));
       if (cr > 0) for (const m of [CH.biceps, CH.forearms, CH['fat:arms']]) out[m] *= 1 - cr;
     }
+    // (FEAT-495, WP-SCRIPTRUN4: the arm's envelope: the upper arm's share falling into the forearm's across the elbow, the
+    // forearm's fading out before the wrist (its tendons and bones: little to slim there); a hand none)
+    if (rg === 1) {
+      out[ENV_U] = sm(ENV.upper.rise[0], ENV.upper.rise[1], t) * (1 - sm(ENV.upper.fall[0], ENV.upper.fall[1], t));
+      out[ENV_F] = sm(ENV.fore.rise[0], ENV.fore.rise[1], t) * (1 - sm(ENV.fore.fall[0], ENV.fore.fall[1], t));
+    }
     out[CH['fat:general']] = rg === 4 ? 0.15 : 0.5;
   } else if (rg === 2) {
     // a leg: nf how far the surface faces forward, nl out from the body
@@ -354,11 +370,15 @@ export function surfaceOffset(w, V) {
   // overlap): summed, a muscled man's upper arm stood 3.4 cm out in a bulb. Their definitions likewise: the deepest groove and
   // the highest edge, not one for every channel's edge (stripes of grooves over the chest and the ribs' side)
   const S = SCULPT.surface;
+  // (FEAT-495, WP-SCRIPTRUN4: on an arm (its envelope's share E) a slimmer muscle's and fat's loss taken evenly round it and
+  // along it by the envelope (V.env), not by their bellies' forms: their inverse carved ridges, and left the elbow standing out)
+  const E = Math.min(1, w[ENV_U] + w[ENV_F]);
   let up = 0, upSum = 0, dn = 0, dnSum = 0, gHi = 0, gLo = 0;
   for (let i = 0; i < V.nm; i++) {
     const s = w[i];
     if (s <= 0) continue;
-    const m = s * V.vol[i];
+    let m = s * V.vol[i];
+    if (m < 0 && E > 0 && ENV_MUS[i]) m *= 1 - E;
     if (m > 0) (upSum += m), (up = Math.max(up, m));
     else (dnSum += m), (dn = Math.min(dn, m));
     if (V.def[i] > 0) {
@@ -371,18 +391,20 @@ export function surfaceOffset(w, V) {
   let d = up + S.overlap * (upSum - up) + dn + S.overlap * (dnSum - dn) + (gHi + gLo) * S.definition;
   // (WP-BODYFIX: the chest's fat taken off a lean man evenly over the plate, shape.leanChest: its dome is a breast's, peaked;
   // taken off by it, a crater under his pecs' plate, the plate a round mass above it)
-  for (let i = V.nm; i < NCH; i++) if (w[i] > 0) d += (i === FAT_CHEST && V.fat[i - V.nm] < 0 ? Math.min(1, w[i] * LEAN_CHEST.flat) * LEAN_CHEST.k : w[i]) * V.fat[i - V.nm];
+  for (let i = V.nm; i < NFAT_END; i++) if (w[i] > 0) d += (i === FAT_CHEST && V.fat[i - V.nm] < 0 ? Math.min(1, w[i] * LEAN_CHEST.flat) * LEAN_CHEST.k : i === FAT_ARMS && V.fat[i - V.nm] < 0 ? w[i] * (1 - E) : w[i]) * V.fat[i - V.nm];
+  if (E > 0 && V.env) d += w[ENV_U] * V.env[0] + w[ENV_F] * V.env[1];
   return d;
 }
 /**
  * A body's values for surfaceOffset: { nm, vol (m per muscle at full share), def (definition
- * shown), fat (m per fat channel: its change from the average man's) }. null for the average man.
+ * shown), fat (m per fat channel: its change from the average man's), env (m: the upper arm's and the forearm's even loss
+ * of girth, its muscles' and fat's under the average man's: bodySculpt.json surface.envelope) }. null for the average man.
  */
 export function surfaceValues(L) {
   if (!L) return null;
   const nm = MUSCLE_KEYS.length;
   const lean = clamp((0.25 - L.fat.total) / 0.15, 0, 1);
-  const vol = new Float32Array(nm), def = new Float32Array(nm), fat = new Float32Array(NCH - nm);
+  const vol = new Float32Array(nm), def = new Float32Array(nm), fat = new Float32Array(NFAT_END - nm);
   MUSCLE_KEYS.forEach((k, i) => {
     const v = L.muscle[k].v;
     vol[i] = MUSCLES[k].thick * (v > 0 ? v : 0.75 * v);
@@ -392,7 +414,9 @@ export function surfaceValues(L) {
   const k = L.fat.total / AVG_FAT;
   FAT_KEYS.forEach((r, i) => (fat[i] = FAT_REGIONS[r].thick * (k * L.fat[r] - 1)));
   fat[FAT_KEYS.length] = GENERAL_FAT * (k - 1) * 1.6;
-  return { nm, vol, def, fat };
+  const fa = Math.min(0, fat[FAT_ARMS - nm]);
+  const env = ENV_SEG.map((e) => Object.entries(e.muscles).reduce((a, [m, x]) => a + Math.min(0, vol[MUSCLE_KEYS.indexOf(m)]) * x, fa * e.fat));
+  return { nm, vol, def, fat, env };
 }
 
 /* ---------- the anatomy: muscle and fat over every segment ---------- */
