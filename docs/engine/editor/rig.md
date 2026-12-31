@@ -35,7 +35,7 @@ like it, else the thing as it is); **Shift+R** in Edit world opens the Rig.
 Picking an agent loads its whole definition onto the Rig's figure (rig/stage.js `applyAgent`): what he is deployed as,
 his role and experience, his kit, his skill tree, his looks (a period garment too), his body and sculpt, his clips as
 adjusted for him and the clips added to his tree. The agent picked is kept for the next visit (`fireSim.rigAgent`),
-shown in the bar, and is what Edit world's **From the Rig** places where you click: one guard (models/enemy.js
+shown in the bar, and is what Edit world's **From the Rig** places where you click: one guard (public/library/models/enemy.json
 `agent`) with his name, tree, gear, looks, body and clips.
 
 The Rig opens **held**: the figure stands at its clip's first frame until ▶ is pressed or a clip is picked; nothing
@@ -153,8 +153,8 @@ becomes "Name (mine)", the file's left as it is.
 
 Agent › **Companion (at heel)**: a dog breed, a species, or a dog or animal agent of the library, on his left or right
 (ai/agents.js `normalizeCompanion`). The Rig walks it beside him (rig/standIn.js `heelStep`). In the world it comes
-with him wherever he is placed: From the Rig (models/enemy.js `agent`), a squad of agents (models/squad.js) and a
-👥 group's man (models/agentGroup.js) carry it as `companion` (ai/agents.js `companionSpec`: a breed or species as it
+with him wherever he is placed: From the Rig (public/library/models/enemy.json `agent`), a squad of agents (public/library/models/squad.json) and a
+👥 group's man (public/library/models/agentGroup.json) carry it as `companion` (ai/agents.js `companionSpec`: a breed or species as it
 is; a library agent from the library, else from the copy kept in him, `companion.agentDef`, which groups and From the
 Rig copy in so the scene stands without the library: `withCompanionDef`, ai/groups.js `withAgentDefs`).
 models/voxelizer.js `placeObject` spawns it with him (sim/companions.js `companionCreature`):
@@ -254,6 +254,8 @@ texts in src/files/rules/rigLayout.json `text`):
   (`groom.zones`) as each stroke ends, with the agent.
 - the kit's look part (rig/agentKitPanel.js `mountKitSection`, part `'looks'`): **🩹 Skin** — freckles, bruises by
   zone, a blind eye (`freckles`, `bruises`, `blindEye`, shown through operator/faceAnim.js `lifeOf` as in the world);
+  the face's marks of close combat (FEAT-476: a nosebleed, a split lip, a black eye; each on or off, its side, how bad,
+  its age from just hit to healed: `looks.faceMarks`, [marks on the face](../people/weather-and-harm.md#marks-on-the-face));
   **+ Scar** at a spot and size (ai/agentKit.js `scarAt`: a segment in his body's skin layer,
   `body.layers.skin.scars`, the sculpt mode's own), ✕ to clear, 🗿 Sculpt…; tattoos (his looks' `marks`, up to four:
   a spot, a design or a picture, its size, turn and ink); **🦿 Limbs** — each arm and leg sound, weak or paralysed, a

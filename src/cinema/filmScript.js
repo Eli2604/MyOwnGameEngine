@@ -6,7 +6,7 @@
  *
  *  script: { look?, beats: [Beat], marks?: [EventMark], setup?: Ref, handOver?: Ref, hooks?: 'office' }
  *  Beat:   { id, title, place?, dur (s), fadeIn?, fadeOut?, blackIn?, black?: [[from, to, fade]],
- *            weather?, look? (models/camera.js params: { grade: 'Black & white', grain, … }),
+ *            weather?, look? (library/models/camera.json params: { grade: 'Black & white', grain, … }),
  *            holdPlace?, enter?: Actions (its setup: it must stand on its own, a beat can be jumped to),
  *            step?: Ref, until?: Cond (an early end), cues: [Cue], shots?: [Shot] (a film's cameras) }
  *  Cue:    { id?, label?, at: s into the beat | Cond, do: Actions }

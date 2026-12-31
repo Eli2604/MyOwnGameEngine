@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { gaitOf, gaitsOf, smellRange, sense, slither, wingbeat } from '../src/sim/animals.js';
 import { emitSound } from '../src/ai/perception.js';
-import animalModel from '../src/models/animal.js';
+const animalModel = (await import('../src/models/fileModel.js')).fileModel('animal');
 import { seed } from './seed.js';
 
 test('their gaits by speed, by species', () => {

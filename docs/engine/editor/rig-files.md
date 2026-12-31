@@ -210,7 +210,7 @@ a table without a group reads the keys with no dot).
   the ships' flags, below), the submarine (sim, dyn, captain, torpedo), the dragon (plan, wing, snatch, blows, walls),
   the phoenix (ai), the helicopter (heli, combat, targets, flare), the tank (drive, crush, armour, crew, targets, watch,
   range), the motorcycle (motorcycle, bicycle, ride), the rocket truck (pod), the SUV (body, susp, tyre, engine, torque,
-  drive: sim/suvDynamics.js `suvSpec`, `suvEngineTorque`; models/suv.js's size and tank defaults; start, governor,
+  drive: sim/suvDynamics.js `suvSpec`, `suvEngineTorque`; public/library/models/suv.json's size and tank defaults; start, governor,
   shift, converter, traction, esp, abs: its per-step numbers, the starter, idle governor, the automatic's shift points,
   the torque converter's lock-up, traction control, ESP and ABS in `subStepSuv`), the small tools (tools.rig.json: a
   group per tool, ai/agentKit.js `TOOLS`), the smithy (forge,

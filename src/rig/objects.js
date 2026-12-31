@@ -5,8 +5,8 @@
  */
 import { MELEE, REACT, PAIR_D } from '../ai/melee.js';
 import { normalizeKind } from '../ai/human.js';
-import { SPECIES } from '../models/animal.js';
-import { BREEDS } from '../models/dog.js';
+import { SPECIES } from '../files/creatures.js';
+import { BREEDS } from '../files/creatures.js';
 import { CREATURE_STAND_INS } from './creatureStandIns.js';
 import { mappedInRig, normalizeMotion, MOTION_MODELS, isPlantEntry } from '../objects/motionMap.js';
 import { rigsOfObject } from './rigFiles.js';

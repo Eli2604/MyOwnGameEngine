@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { ARCHETYPES, ARCHETYPE_KEYS, SCULPTS, SCULPT_KEYS, sculptOf, sculptKeyOf, sculptedLooks, sculptBody } from '../src/ai/archetypes.js';
 import { AGENT_PRESETS, normalizeAgent, agentToMan } from '../src/ai/agents.js';
-import { squadMen } from '../src/models/squad.js';
+import { squadMen } from '../src/ai/squadMen.js';
 import { normalizeCloth, layered } from '../src/sim/clothPattern.js';
 import { drapeCloth } from '../src/sim/clothDrape.js';
 import { BODY_PRESETS, bodyStats } from '../src/sim/body.js';

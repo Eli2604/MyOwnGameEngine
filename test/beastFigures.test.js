@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SPECIES } from '../src/models/animal.js';
+import { SPECIES } from '../src/files/creatures.js';
 import { readFigure, writeFigure, checkFigure, FIGURE_FORMAT } from '../src/objects/figureFile.js';
 import { buildBeast, poseBeast, beastFigure, BEAST_SPECIES, beastObjectId } from '../src/render/beasts.js';
 

@@ -47,7 +47,7 @@ import { heelSpot } from './companions.js';
  *                              renderer draws the lead hanging or the reins resting on the neck).
  *
  * The anchors' rest places hold where the renderer has not posed the creature (a test, a dog out of view); a dog's scale is
- * its breed's withers over the figure's (e.tackS, set where it is made: models/dog.js, sim/companions.js) × its size.
+ * its breed's withers over the figure's (e.tackS, set where it is made: library/models/dog.json, sim/companions.js) × its size.
  */
 export const TACK = TACK_RULES;
 const TABLES = { tack: () => ANIMAL_TACK, cloth: () => ANIMAL_CLOTH, bags: () => ANIMAL_BAGS };
@@ -192,8 +192,8 @@ export function handOf(m, side = 'left', now = null) {
 }
 
 /**
- * The post's ring a lead or the reins are tied to, or null: e.tie (world), else e.tieAt (placed with it, models/dog.js,
- * models/animal.js: [x, y, z] in its own frame where it was placed, its post's prim beside it) put in the world the
+ * The post's ring a lead or the reins are tied to, or null: e.tie (world), else e.tieAt (placed with it, library/models/dog.json,
+ * library/models/animal.json: [x, y, z] in its own frame where it was placed, its post's prim beside it) put in the world the
  * first time it is asked (where it stands then, by its yaw: the post's prim placed the same way).
  */
 export function postOf(e) {

@@ -91,5 +91,7 @@
   "wants": [
    "kit/tools/quiver"
   ]
- }
+ },
+ "thumbFile": "thumb.webp",
+ "thumbRev": 0
 }

@@ -87,7 +87,8 @@ test('the example scene replays the same throw', async () => {
   assert.equal(THROWS[man.params.splat].fluid, 'wine');
   assert.ok(man.params.splatEvery > 0, 'replayed');
   // (the portrait steps it: a throw queued on him at its time, washed clean first)
-  const { default: portrait, portraitStep } = await import('../src/models/portrait.js');
+  const { portraitStep } = await import('../src/sim/portrait.js');
+  const portrait = (await import('../src/models/fileModel.js')).fileModel('portrait');
   const e = portrait.build({ ...Object.fromEntries(Object.entries(portrait.params).map(([k, v]) => [k, v.value])), ...man.params }).enemies[0];
   // (in clear glasses (ai/agentKit.js FACEGEAR, drawn by operator/kitGear.js where the sunglasses are: the map's glasses), his hair his own, a shirt)
   assert.equal(e.kit.gear?.face, 'glasses', 'his glasses');

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { COAT_RULES, normalizeCoatings, coatingsFromRegions, addCoatDab, eraseCoatDabs, wallPatches, ivyClimbFaces, boulderPrims, coatingBuild } from '../src/models/coatings.js';
 import { normalizeEntry, encodeCells } from '../src/models/modelLibrary.js';
 import { MODELS } from '../src/models/index.js';
-import { embedDef } from '../src/models/imported.js';
+import { embedDef } from '../src/models/importedObject.js';
 import { buildScene } from '../src/models/voxelizer.js';
 import { holdsOf, climbLanes } from '../src/ai/climbAI.js';
 import { newLayer, normalizeLayer } from '../src/objects/materialLayers.js';
@@ -167,7 +167,7 @@ test('a stroke over part of a wall coats only that part: its climb face, holds, 
 });
 
 test('a stroke on a code-built object in a scene is kept with the scene and covers only the stroke', () => {
-  // a built-in wall (models/wall.js: no library entry), 8 m long, 3 m high, turned 90°
+  // a built-in wall (library/models/wall.json: no library entry), 8 m long, 3 m high, turned 90°
   const scene = () => ({ world: { size: [20, 6, 20], h: 0.1 }, weather: { ambient: 15 }, objects: [{ type: 'wall', x: 10, z: 10, rotation: 90, params: { length: 8, height: 3, thickness: 0.3 } }] });
   const S = scene();
   const { world: w0 } = buildScene(S);

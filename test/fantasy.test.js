@@ -5,7 +5,7 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { F_BURNING } from '../src/sim/world.js';
 import { MAT } from '../src/sim/materials.js';
 import { makeArchipelago } from '../src/models/archipelago.js';
-import { dragonIsleHeight, SEA_Y, FOREST, CASTLE, VILLAGE, CORE } from '../src/models/fantasyIsland.js';
+import { dragonIsleHeight, SEA_Y, FOREST, CASTLE, VILLAGE, CORE } from '../tools/authoring/lands/dragonIsle.js';
 import { landMap } from '../src/files/landMaps.js';
 import { diskScene } from '../src/files/sceneKeys.js';
 import { MODELS } from '../src/models/index.js';

@@ -32,14 +32,14 @@
  * groundProp.js groundPropSpec): no voxels then, drawn where the sim has it (render/groundProps.js).
  *
  * Kept in code (FEAT-200 WP-MODELFILES3, docs/plans/history/code-to-files.md): one type of thirteen kinds built three
- * ways (the cobbles drawn along a way, no voxels; a hitched cart a moving prop of the sim, models/groundProp.js; the
+ * ways (the cobbles drawn along a way, no voxels; a hitched cart a moving prop of the sim, library/models/groundProp.json; the
  * rest its kind's file laid by its kind's own parameters, clamped and rounded, the fence's bays worked out of its
  * length), and its kinds' tables (PROP_KINDS, VILLAGE_PROP_FILES, VILLAGE_PROP_PARAMS, propCtx) are read by the
  * tests (village, villagePropFiles, insects). Splitting it a model file a kind would change every scene's type.
  * Its numbers: src/files/rules/villageProps.json.
  */
 import { buildingPrims, buildingPoints } from './buildingFile.js';
-import { groundPropSpec, groundPropBuilt } from './groundProp.js';
+import { groundPropSpec, groundPropBuilt } from '../sim/groundProps.js';
 import PROPS from '../files/rules/villageProps.json' with { type: 'json' };
 
 export const PROP_KINDS = ['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'cobbles', 'hive', 'dung'];
@@ -109,7 +109,7 @@ export default {
   },
   build(p, { h }) {
     const kind = p.kind;
-    // (drawn in code, no voxels: the cobbles along their way; the landing stage's drawing, models/fantasyIsland.js)
+    // (drawn in code, no voxels: the cobbles along their way; the landing stage's drawing, models/landingStage.js)
     if (kind === 'cobbles') return { prims: [], props: [{ type: 'village', kind, params: { ...p, layout: { pts: p.pts ?? [[-2, 0], [2, 0]], half: p.half ?? 1 } }, p: [0, 0, 0] }] };
     // (a cart hitched to a horse: a prop of the world that moves, FEAT-246)
     if (kind === 'cart' && p.moves === 'hitched') return groundPropBuilt(groundPropSpec('cart', { round: p.round }));

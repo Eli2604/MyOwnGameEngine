@@ -14,7 +14,9 @@
  */
 import { el } from '../ui/dom.js';
 import { LIGHT_UX, placedLight } from '../models/lightAim.js';
-import LIGHT from '../models/light.js';
+import { fileModel } from '../models/fileModel.js';
+// (a light: its model file, library/models/light.json; FEAT-200 WP-MODELFILES4B)
+const LIGHT = fileModel('light');
 import { lightParamFolders } from './lightPanel.js';
 
 const PL = LIGHT_UX.placing;

@@ -34,7 +34,7 @@ const SIDE_CUBES = 900; // per window (a front door's ~0.4 m² of 4 mm tempered 
 export function windscreenOf(c) {
   const S = c.spec ?? {};
   if (S.dyn === 'multibody') return { foot: [1.075, 1.045], top: [0.27, 1.575], hf: 0.85, ht: 0.69 };
-  // (a bike, a tank: the old upright face, from the belt to the roof: models/car.js)
+  // (a bike, a tank: the old upright face, from the belt to the roof: library/models/car.json)
   if (S.dyn === 'bike' || S.tracked || !c.spec) {
     const L = S.L ?? 4.5, W = S.W ?? 1.9, H = S.H ?? 1.45;
     const hw = W / 2 - 0.08;

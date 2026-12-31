@@ -77,7 +77,7 @@ angle and its speed with a simple physical model, not a dice roll.
   with `ricochet`: ai/evade.js takes cover). Before he fires, `ricochetRisk` (the face his round would
   meet, the chance it glances, its likely way off) holds his fire when it would go past one of his own
   men (`e.holdFire = { why: 'ricochet' }`).
-- **The range** (`?scenario=ricochet`; models/rangeTarget.js, models/gunRest.js, sim/gunRest.js): steel
+- **The range** (`?scenario=ricochet`; library/models/rangeTarget.json, library/models/gunRest.json, sim/gunRest.js): steel
   plates edge-on and square, a concrete slab and a long concrete wall at a graze, a pine board before
   sandbags, a pane on a post, a water trough, a concrete backstop; a rifle on a rest fires at each in
   turn every 0.7 s.

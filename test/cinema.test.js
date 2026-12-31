@@ -1,4 +1,4 @@
-// Film cameras and the in-game movie (src/cinema/, models/camera.js): lenses, depth of field,
+// Film cameras and the in-game movie (src/cinema/, library/models/camera.json): lenses, depth of field,
 // the look, keyframes and easing, the camera moves, the shot list.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

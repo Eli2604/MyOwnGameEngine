@@ -1,7 +1,7 @@
 // The Fantasy world's landmarks the tests check it by (its file, public/examples/scenes/fantasy/). Its builder
 // (src/fantasyWorld.js) was deleted once the world opened from its file (PLAN3 HE (d), FEAT-205): these are the numbers
 // it placed them by, over the land's own (models/fantasyIsland.js).
-import { CASTLE, CASTLE_HILL, CASTLE_APPROACH, GREAT_LAND, riverZ } from '../src/models/fantasyIsland.js';
+import { CASTLE, CASTLE_HILL, CASTLE_APPROACH, GREAT_LAND, riverZ } from '../tools/authoring/lands/dragonIsle.js';
 
 // (the castle's origin snapped to a voxel's middle, as the voxeliser snaps it)
 const snapIn = (P, v, k) => P.origin[k] + (Math.floor((v - P.origin[k]) / P.h) + 0.5) * P.h;

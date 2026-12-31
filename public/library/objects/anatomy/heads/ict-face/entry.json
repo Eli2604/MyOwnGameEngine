@@ -53,5 +53,7 @@
  },
  "rev": 0,
  "about": "The head of real proportions (AAA-1 step A5, src/operator/ictHead.js): the ICT Face Model Light (USC ICT, MIT: LICENSE.txt), fitted to the rig's head by tools/authoring/ictHead.mjs; a figure wears it at the close rung (OperatorFigure.setHeadModel('ict')). Data only, no model.",
- "licence": "MIT"
+ "licence": "MIT",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 0
 }

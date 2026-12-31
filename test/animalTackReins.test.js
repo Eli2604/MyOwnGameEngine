@@ -90,7 +90,7 @@ test('WP-TACKREINS: a dog\'s lead to its handler\'s posed hand while fresh', () 
 });
 
 test('WP-TACKREINS: a dog placed with its lead and default params starts at heel, its lead in the nearest man\'s hand', async () => {
-  const dogModel = (await import('../src/models/dog.js')).default;
+  const dogModel = (await import('../src/models/fileModel.js')).fileModel('dog');
   const D = dogModel.build({ breed: 'shepherd', kit: 'collar, leash' }).dogs[0];
   assert.equal(D.mode, 'heel');
   assert.equal(D.unit, null, 'no squad: no handler of its own');
@@ -112,7 +112,7 @@ test('WP-TACKREINS: a dog placed with its lead and default params starts at heel
 });
 
 test('WP-TACKREINS: no one near: tied to the nearest post; no post: trailing; a man who comes near takes it', async () => {
-  const dogModel = (await import('../src/models/dog.js')).default;
+  const dogModel = (await import('../src/models/fileModel.js')).fileModel('dog');
   const D = dogModel.build({ breed: 'labrador', kit: 'collar, leash' }).dogs[0];
   D.p = [0, 0, 0];
   const w = { dogs: [D], animals: [], enemies: [], tiePosts: [[4, 0.62, 0], [30, 0.62, 0]], time: 0 };

@@ -8,8 +8,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as S from '../src/objects/pictureSubject.js';
-import { SPECIES } from '../src/models/animal.js';
-import { BREEDS } from '../src/models/dog.js';
+import { SPECIES } from '../src/files/creatures.js';
+import { BREEDS } from '../src/files/creatures.js';
 import { BLANK_PERSON, blankPerson } from '../src/ai/agents.js';
 
 const R = S.SUBJECT_RULES;

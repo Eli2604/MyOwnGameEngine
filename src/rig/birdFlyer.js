@@ -1,6 +1,6 @@
 import { birdWing } from '../sim/animals.js';
 import { birdLift } from '../sim/wingWash.js';
-import { SPECIES } from '../models/animal.js';
+import { SPECIES } from '../files/creatures.js';
 
 // (apart from rig/flyerEnv.js: sim/flyerLift.js imports that, and sim/animals.js through it made the import cycle
 // sim/wingVortex.js keeps out of)

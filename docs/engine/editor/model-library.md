@@ -96,8 +96,8 @@ Its preview is a view of the editor's one stage.
 
 ## In the world
 
-`models/imported.js`: the object is hidden voxels of its parts' materials over its shape, its mesh drawn over them by
-`render/statue.js` as a scanned object is (`models/scannedProp.js`): it burns, chars, glows, melts, breaks and flies
+`public/library/models/imported.json`: the object is hidden voxels of its parts' materials over its shape, its mesh drawn over them by
+`render/statue.js` as a scanned object is (`public/library/models/scannedProp.json`): it burns, chars, glows, melts, breaks and flies
 apart with its voxels, piece by piece. Voxelised, each part keeps its own material (a stool's wooden seat burns, its
 steel leg does not); a part thinner than the world's voxels still fills the voxel it is in. A box or a hull is of the
 material most of it is. A weight spreads over its voxels as their density. **Burning at start** lights it at its
@@ -116,7 +116,7 @@ its properties saying so; import the model or the library file and it is back.
 `models/modelLibrary.js`: id, name, tags, source, its files' names and the one read, its transform (scale or height,
 up, quarter turns, pivot), collision (mode, cell), parts (name, colour, material), weight, picture, and its
 **shape**, made from the mesh in its own frame (y up, metres, the pivot at the origin): its bounds, the cells (each a
-part's number + 1, run-length coded, base64) and the convex hull as planes. `models/imported.js` builds the object
+part's number + 1, run-length coded, base64) and the convex hull as planes. `public/library/models/imported.json` builds the object
 from that shape without the mesh, so scenes with imported models build in node too. 📦 Objects adds its own fields
 (design, regions, pieces, lod, rig, motion …).
 
@@ -125,7 +125,7 @@ from that shape without the mesh, so scenes with imported models build in node t
 `src/editor/modelLibraryUi.js` (overlay and object editor), `src/editor/modelStore.js` (IndexedDB),
 `src/models/modelLibrary.js` (entries, `searchLibrary`, `PART_MATERIALS`, `COLLISION_MODES`, `UP_AXES`,
 `registerEntries`), `src/models/meshTools.js` (`parseModel`, `computeShape`, `voxelizeTriangles`),
-`src/models/imported.js`, `src/models/scannedProp.js`, `src/render/statue.js`, `src/render/stage.js`.
+`src/models/importedObject.js` (`public/library/models/imported.json`), `public/library/models/scannedProp.json`, `src/render/statue.js`, `src/render/stage.js`.
 Tests: `test/assetSources.test.js` (the online sources: adapters, gate, proxy, zip, import; no network) and `test/modelImport.test.js` (reads the fixtures in `test/fixtures`: `chair.glb`, `post.obj` and `post.mtl`, made by
 `test/fixtures/makeModelFixtures.mjs`).
 

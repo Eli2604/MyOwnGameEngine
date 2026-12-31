@@ -1173,6 +1173,70 @@ const FACING = CLEAR_RULE.facing ?? 0;
 const CLEAR = CLEAR_RULE.gap;
 /** (garments.json clear.under: the templates that also hold what is under them behind them and skin it as them) */
 const HOLDS = { has: (t) => (CLEAR_RULE.under ?? []).includes(t) };
+/**
+ * The seat's two back panels each kept on its own side of its centre seam (FEAT-361, WP-PIRATEKIT; garments.json seat): a
+ * loose pair's back panels are placed round each leg wider than the leg is from his middle and settled crossing at the
+ * seam, the one over the other (the pirate's trousers, ease 0.3: by up to 7 cm). The seam's line behind him (x by height,
+ * from the vertices of the seam between the two panels); each other vertex of either panel behind him and past that line
+ * at its height put back on it, seat.margin on its own side (a leg's panel on legL: +x; on legR: −x), and no nearer him than
+ * the seam is there (the fold stands at the seam, not in the cleft of his seat); only where one is past it by more than
+ * seat.least (a close pair, the breeches, left as it was). → how many moved.
+ */
+export const SEAT_RULE = GARMENT_RULES.seat;
+/** (garments.json headCloth.snug: the garments laid at their own thickness off his skin, layerOffsets) */
+const SNUG = new Set(GARMENT_RULES.headCloth?.snug ?? []);
+/** (seatSides on a drape, by its panels' names and parts: after what is over it moved it) */
+const seatAgain = (D) => !!D?.panelNames && D.seams?.length && D.panel && seatSides({ panels: D.panelNames.map((n, i) => ({ n, part: D.panelParts?.[i] })) }, D.pos, D.panel, D.n, D.seams);
+export function seatSides(g, pos, panel, n, SM) {
+  const R = SEAT_RULE;
+  if (!R || !SM?.length || !g?.panels) return 0;
+  const ids = R.panels.map((nm) => g.panels.findIndex((p) => p.n === nm));
+  if (ids.some((i) => i < 0)) return 0;
+  const side = ids.map((i) => (g.panels[i].part === 'legR' ? -1 : 1));
+  if (side[0] === side[1]) return 0;
+  const on = new Uint8Array(n), line = [];
+  for (let s = 0; s < SM.length; s += 4) {
+    const v = SM[s], j0 = SM[s + 1], j1 = SM[s + 2];
+    const a = ids.indexOf(panel[v]), b = ids.indexOf(panel[j0]);
+    if (a < 0 || b < 0 || a === b) continue;
+    on[v] = on[j0] = on[j1] = 1;
+    if (pos[v * 3 + 2] < R.back) line.push([pos[v * 3 + 1], pos[v * 3], pos[v * 3 + 2]]);
+  }
+  if (line.length < 2) return 0;
+  line.sort((p, q) => p[0] - q[0]);
+  const lo = line[0][0], hi = line[line.length - 1][0];
+  // (the seam's x and z at a height)
+  const at = (y, c) => {
+    if (y <= lo) return line[0][c];
+    for (let k = 1; k < line.length; k++) if (y <= line[k][0]) return line[k - 1][c] + ((line[k][c] - line[k - 1][c]) * (y - line[k - 1][0])) / (line[k][0] - line[k - 1][0] || 1);
+    return line[line.length - 1][c];
+  };
+  // (the vertices past it; none moved unless one is past by more than seat.least: a close pair's seam as it was)
+  const past = [];
+  let worst = 0;
+  for (let i = 0; i < n; i++) {
+    const k = ids.indexOf(panel[i]);
+    if (k < 0 || on[i] || pos[i * 3 + 2] >= R.back) continue;
+    const y = pos[i * 3 + 1];
+    if (y < lo - R.margin * 10 || y > hi + R.margin * 10) continue;
+    const d = (at(y, 1) - pos[i * 3]) * side[k];
+    if (d + R.margin <= 0) continue;
+    past.push(i);
+    worst = Math.max(worst, d);
+  }
+  if (worst <= R.least) return 0;
+  let moved = 0;
+  for (const i of past) {
+    const k = ids.indexOf(panel[i]), y = pos[i * 3 + 1];
+    const lim = at(y, 1) + side[k] * R.margin;
+    // (put on its side of the seam, and no nearer him than the seam is there: the fold stands at the seam, not in the
+    // cleft of his seat)
+    pos[i * 3] = lim;
+    pos[i * 3 + 2] = Math.min(pos[i * 3 + 2], at(y, 2));
+    moved++;
+  }
+  return moved;
+}
 /* ---------- the drape ---------- */
 const DEF = { h: 0.025, steps: 70, iters: 12, gravity: -9.8, dt: 1 / 60 };
 /** The layers' offsets: each garment's off (m) out from the skin (half its thickness + those under it + a gap each). */
@@ -1180,6 +1244,10 @@ export function layerOffsets(gs) {
   let under = 0;
   return gs.map((g) => {
     const t = (g.thick ?? 1) / 1000;
+    // (a snug garment, the bandana, the baldric: at its own thickness off his skin, not over every layer of his trunk (the
+    // bandana had stood 3 cm off his crown over the pirate's shirt, waistcoat, sash and baldric), nor under the next one;
+    // what is under it it is held over by their faces, garments.json clear.gap; headCloth.snug, FEAT-361 WP-PIRATEKIT)
+    if (SNUG.has(g.t)) return t / 2 + 0.004;
     const o = under + t / 2 + 0.004;
     under += t + 0.003;
     return o;
@@ -1702,6 +1770,8 @@ function finish(g, O, D) {
     panel: D.panel,
     // (each panel's part: what a cloth over it may be skinned as, FEAT-353)
     panelParts: g.shell ? null : g.panels.map((p) => p.part),
+    // (and names: the seat's two back panels kept apart again after what is over them moved them, seatSides)
+    panelNames: g.shell ? null : g.panels.map((p) => p.n),
     si,
     sw,
     live: D.live,
@@ -1829,7 +1899,7 @@ export function drapeCloth(cloth, opts = {}) {
   const waist = legsWaist(gs);
   const tucked = gs.some((g) => g.tuck);
   const done = [];
-  return gs.map((g, i) => {
+  const out = gs.map((g, i) => {
     const kit = opts.kit && !g.shell && g.layer <= 3 ? { y0: 1.0, y1: 1.46, cap } : null;
     const tuckTo = g.tuck && waist != null ? waist - TUCK.below : null;
     // (a band round his waist, a sash or a waistband: put where what he wears on his legs has its waist, FEAT-361)
@@ -1843,6 +1913,11 @@ export function drapeCloth(cloth, opts = {}) {
     if (D && !g.shell) done.push(D);
     return D;
   });
+  // (the seat's two back panels each on its own side of its centre seam, the last move once every garment is draped (what
+  // is over them laid as they settled, and holding them behind it had crossed them again): the pirate's loose trousers
+  // had settled with the one over the other there, FEAT-361 WP-PIRATEKIT)
+  for (const D of out) if (D && seatAgain(D)) D.nrm = faceNormals(D.pos, D.idx, D.n);
+  return out;
 }
 
 /* ---------- fitted to the sculpted body (AAA-9) ---------- */
@@ -2423,6 +2498,8 @@ export function fitDrapes(Ds, B, maps = null) {
     return F;
   });
   // (a garment held behind the ones fitted over it (clearUnder) moved after it was fitted: its bind pose from where it is)
+  // (the seat's two back panels each on its own side of its seam, as fitted: FEAT-361 WP-PIRATEKIT)
+  for (const [F, M] of fitted) seatAgain({ ...F, pos: M.pos });
   for (const [F, M] of fitted) {
     F.pos = maps ? unmapPoints(M.pos, F.si, F.sw, maps) : M.pos;
     F.nrm = faceNormals(F.pos, F.idx, F.n);

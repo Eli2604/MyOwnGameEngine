@@ -5,7 +5,7 @@ import { rigOf } from '../rig/rigFiles.js';
 import { rigRoutine, stepRoutine } from '../rig/rigRoutines.js';
 
 /**
- * Volcanoes (models/volcano.js): asleep until a dragon comes within its trigger
+ * Volcanoes (library/models/volcano.json): asleep until a dragon comes within its trigger
  * distance of the crater (world.dragons, whatever moves them). Then it erupts:
  *
  *  - a blast in the crater (heard far off; it clears the crust, rocks fly);

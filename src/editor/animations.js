@@ -1,7 +1,7 @@
 import { LABELS } from '../operator/rig.js';
 import { NODES, ACT_NODE } from '../ai/skills.js';
 import { CUSTOM, HANDS, kitAllows } from '../ai/customReg.js';
-import { SPECIES } from '../models/animal.js';
+import { SPECIES } from '../files/creatures.js';
 import { VEHICLE_ACTS } from '../rig/objects.js';
 import { RIG_CLIPS } from '../objects/rigFit.js';
 import { CREATURE_STAND_INS } from '../rig/creatureStandIns.js';
@@ -47,7 +47,7 @@ const G = [
 /** The groups' names (a custom clip's group is one of these, or a new one). */
 export const GROUP_NAMES = [...G.map(([g]) => g), 'Other'];
 /**
- * An animal's clips by its body (models/animal.js SPECIES kind; sim/animals.js and render/animals.js
+ * An animal's clips by its body (library/models/animal.json SPECIES kind; sim/animals.js and render/animals.js
  * do them in the world): the gaits it has, how it rests, its own acts. A hunter's (a big cat set
  * to hunt) stalk, pounce and bite; a viper's strike; a buzzard's soaring.
  */

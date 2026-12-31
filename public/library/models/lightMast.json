@@ -1,0 +1,218 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "lightMast",
+ "label": "Light mast",
+ "about": "A light mast of any height: a pole with four lamps on a head ring (the yard's, tall) or two arms over a road, each `arm` out along z. The Port city places the yard and highway masts' objects (props/lights/yard-mast, highway-mast) instead; the office movie's road places this.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES6A, from models/port.js)."
+ },
+ "params": {
+  "height": {
+   "value": 30,
+   "min": 4,
+   "max": 50,
+   "step": 0.5,
+   "label": "Height (m)"
+  },
+  "kind": {
+   "value": "yard",
+   "options": [
+    "yard",
+    "road"
+   ],
+   "label": "Kind (a head of lamps, or two arms)"
+  },
+  "arm": {
+   "value": 2.5,
+   "min": 0.5,
+   "max": 6,
+   "step": 0.1,
+   "label": "Arm (road: m out each side along Z)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "H": "$height",
+   "grey": {
+    "@make": "hexToRgb",
+    "args": [
+     "#9a9ea2"
+    ]
+   },
+   "ring": {
+    "@make": "hexToRgb",
+    "args": [
+     "#6a6e72"
+    ]
+   },
+   "lamp": {
+    "@make": "hexToRgb",
+    "args": [
+     "#f4f0d8"
+    ]
+   }
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "note": "the pole",
+    "item": {
+     "shape": "cylinder",
+     "a": [
+      0,
+      0,
+      0
+     ],
+     "b": [
+      0,
+      "$H",
+      0
+     ],
+     "r": {
+      "@if": {
+       "param": "kind",
+       "is": "yard"
+      },
+      "then": 0.45,
+      "else": 0.15
+     },
+     "material": "steel",
+     "color": "$grey",
+     "anchored": true,
+     "variation": 0.04
+    }
+   },
+   {
+    "into": "prims",
+    "when": {
+     "param": "kind",
+     "is": "yard"
+    },
+    "note": "the head ring",
+    "item": {
+     "shape": "box",
+     "min": [
+      -1.8,
+      "=$H-0.4",
+      -1.8
+     ],
+     "max": [
+      1.8,
+      "=$H+0.4",
+      1.8
+     ],
+     "material": "steel",
+     "color": "$ring",
+     "anchored": true,
+     "variation": 0.04
+    }
+   },
+   {
+    "into": "prims",
+    "when": {
+     "param": "kind",
+     "is": "yard"
+    },
+    "note": "its four lamps",
+    "repeat": {
+     "as": [
+      "x",
+      "z"
+     ],
+     "over": [
+      [
+       -1.6,
+       0
+      ],
+      [
+       1.6,
+       0
+      ],
+      [
+       0,
+       -1.6
+      ],
+      [
+       0,
+       1.6
+      ]
+     ]
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=$x-0.5",
+      "=$H-1.2",
+      "=$z-0.5"
+     ],
+     "max": [
+      "=$x+0.5",
+      "=$H-0.4",
+      "=$z+0.5"
+     ],
+     "material": "glass",
+     "color": "$lamp",
+     "anchored": true,
+     "variation": 0.04
+    }
+   },
+   {
+    "into": "prims",
+    "unless": {
+     "param": "kind",
+     "is": "yard"
+    },
+    "note": "the road's: an arm each side and its lamp",
+    "repeat": {
+     "as": "s",
+     "over": [
+      -1,
+      1
+     ]
+    },
+    "let": {
+     "za": "=$s*$arm"
+    },
+    "items": [
+     {
+      "shape": "cylinder",
+      "a": [
+       0,
+       "=$H-0.2",
+       0
+      ],
+      "b": [
+       0,
+       "$H",
+       "$za"
+      ],
+      "r": 0.1,
+      "material": "steel",
+      "color": "$grey",
+      "anchored": true,
+      "variation": 0.04
+     },
+     {
+      "shape": "box",
+      "min": [
+       -0.3,
+       "=$H-0.25",
+       "=$za-0.5"
+      ],
+      "max": [
+       0.3,
+       "$H",
+       "=$za+0.5"
+      ],
+      "material": "glass",
+      "color": "$lamp",
+      "anchored": true,
+      "variation": 0.04
+     }
+    ]
+   }
+  ]
+ }
+}

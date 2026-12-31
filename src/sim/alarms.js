@@ -6,7 +6,7 @@ import { sideOf, hostile, PLAYER_SIDE } from '../ai/sides.js';
 import { whenIsOn, lightCtxOf } from '../models/lightWhen.js';
 
 /**
- * Flood lights and alarms (PLAN2 F: models/floodLight.js, models/alarm.js).
+ * Flood lights and alarms (PLAN2 F: library/models/floodLight.json, library/models/alarm.json).
  *
  * Lamps: on always, at night (the sun under the horizon: the sky's clock), when an alarm of their
  * group sounds, by their switch (pressLamp: E at its foot), or off. A lit lamp lights what is in its

@@ -1,13 +1,13 @@
 import { gravityAt } from './gravity.js';
 import { timeRateAt } from './timeZones.js';
-import { windowLayout, paneAt, insideOutline } from '../models/window.js';
+import { windowLayout, paneAt, insideOutline } from './windowShape.js';
 import { MATERIALS, MAT } from './materials.js';
 import { F_FALLING, F_LIQUID } from './world.js';
 import { impact } from './impact.js';
 const GV = [0, -9.81, 0]; // (a gravity zone's pull: sim/gravity.js)
 
 /**
- * Windows (PLAN2 D, models/window.js): their panes, broken by the glass they are of.
+ * Windows (PLAN2 D, library/models/window.json): their panes, broken by the glass they are of.
  *
  *  - A pane breaks when its glass does (a blast, a round, a stone, the heat: the voxels of it
  *    knocked loose) or at its time (params.breakAt): all of that pane at once, as glass does.

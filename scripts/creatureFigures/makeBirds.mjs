@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { repo, oldModule } from './lib.mjs';
 import { makeWriter, capture, plainDesc, write } from './capture.mjs';
 const REV = process.env.REV ?? 'c380a42c^';
-const { SPECIES } = await repo('src/models/animal.js');
+const { SPECIES } = await repo('src/files/creatures.js');
 const A = await oldModule(REV, 'src/render/animals.js');
 const outDir = process.argv[2];
 if (!outDir) throw new Error('usage: makeBirds.mjs <outDir> [species ...]');

@@ -7,7 +7,7 @@ import { adaptFlame } from './flameLook.js';
 import { mat, matUnique } from './materials.js';
 
 /**
- * The castle's great hall drawn (models/greatHall.js; the feast: sim/feast.js; PLAN3 BT), in the
+ * The castle's great hall drawn (library/models/greatHall.json; the feast: sim/feast.js; PLAN3 BT), in the
  * castle's frame (the prop's place and heading are the castle's):
  *
  *  - its inside: ashlar wall faces round the windows and the door, a moulded string course, a

@@ -21,7 +21,7 @@
  * that point together. A sail is cloth laced along its head to its yard (every point of its head
  * row pinned) and held at its clews by its sheets (src/files/rules/objectLines.json sail.clewStrength).
  *
- * Placed in a scene (models/imported.js build), every copy gets them as its own `built.lines` and
+ * Placed in a scene (library/models/imported.json build), every copy gets them as its own `built.lines` and
  * `built.cloths` (objectLinesBuilt): the one line simulation runs them in Play (sim/hangingCloth.js
  * addBuiltNets, sim/lines.js), drawn by render/ropes.js; past the rules' lod.solveWithin they are
  * not stepped, past lod.stripBeyond a line is drawn as a flat strip.
@@ -366,7 +366,7 @@ export function linePoints(line, sails = [], k = 1) {
 }
 
 /**
- * The object's lines and sails for a placed copy (models/imported.js build; scaled by k): built.lines
+ * The object's lines and sails for a placed copy (library/models/imported.json build; scaled by k): built.lines
  * (each node a pin of the line, its kind's rope, its slack, drawn as a strip far off and not stepped past
  * the rules' distances) and built.cloths (each sail), and the parts its sails stand for (hidden where they
  * are simulated: render/statue.js).
@@ -417,7 +417,7 @@ export function objectLinesBuilt(entry, k = 1, rules = RULES) {
 }
 
 /**
- * The lines and sails a scene's copy of the object keeps (models/imported.js embedDef): all of them while they are
+ * The lines and sails a scene's copy of the object keeps (library/models/imported.json embedDef): all of them while they are
  * small (the rules' embedMax characters), else none (the library's own are used where it has the object).
  */
 export function embeddedLines(E, rules = RULES) {

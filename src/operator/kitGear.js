@@ -1877,3 +1877,13 @@ export function kitHair(fig) {
   for (const m of fig.hair.shells ?? []) m.visible = false;
   if (fig.hair.cards) fig.hair.cards.visible = false;
 }
+/**
+ * His scalp's hair under a head cloth of his clothes by patterns (FEAT-361, WP-PIRATEKIT: the bandana; garments.json
+ * headCloth.hidesHair): its cards, the clump of cards from the guides and the close rung's strands not drawn (they stood
+ * through the cloth); his brows, his beard and his skin's shells kept, a long groom's chains hanging below it as they are.
+ */
+export function clothHair(fig) {
+  const H = fig.hair;
+  if (!H) return;
+  for (const m of [H.cards, H.clump, H.scalpStrands]) if (m) m.visible = false;
+}

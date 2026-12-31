@@ -158,7 +158,7 @@ word said ashore within 10 m when nobody else is speaking; story/dialogueBox.js 
 voice and yours in yours. `playVocal(kind, V)`: the Rig's ▶.
 
 **Saved**: `voice` on the agent (ai/agents.js normalizeAgent, agentToMan), a squad's men and the enemies
-built (models/squad.js), a group's members (ai/groupBehaviour.js, with `voiceSeed` = group|agent|index),
+built (public/library/models/squad.json), a group's members (ai/groupBehaviour.js, with `voiceSeed` = group|agent|index),
 and so in scene files (the library's agents, the squads' params); ui/settings.js `voice` for the player.
 
 **Costs**: 0.2–2.3 ms a render near at 16 kHz, a third to half that far; a cache hit none; ≤ 6 nodes a
