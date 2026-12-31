@@ -4,7 +4,7 @@ import { local } from './layout.js';
 
 /**
  * Inside the city's buildings, as its people walk them (no three.js): each building's floor plan
- * (src/world/gen/city/plan.js floorPlan, the plan its model is built from: models/cityBuilding.js) as a
+ * (src/world/gen/city/plan.js floorPlan, the plan its model is built from: library/models/cityBuilding.json) as a
  * graph of its rooms joined by their doors, and its stairs (a dog-leg a storey in its core: up
  * the first flight to the half landing at the back, round, up the second), in the world's frame.
  *
@@ -22,7 +22,7 @@ export function buildingIn(city, bi) {
   const C = (city.bcache ??= new Map());
   if (C.has(bi)) return C.get(bi);
   const b = framed(city.layout.buildings[bi]);
-  // (its plan its file's where the city has its files, models/cityBuilding.js cityPlanOf; a city laid out here and now,
+  // (its plan its file's where the city has its files, world/gen/city/cityFiles.js cityPlanOf; a city laid out here and now,
   // a test's: the generator's)
   const plan = city.opts?.planOf?.(b) ?? floorPlan({ id: b.id, width: b.width, depth: b.depth, floors: b.floors, floorH: b.floorH, kind: b.kind, mixed: b.mixed, seed: b.seed });
   const [ox, oy, oz] = city.S.O;

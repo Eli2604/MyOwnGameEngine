@@ -1,0 +1,188 @@
+{
+ "id": "buildings/parts/docks/kit",
+ "name": "Docks kit (drawn)",
+ "tags": [
+  "docks",
+  "quay",
+  "coping",
+  "flagstone",
+  "bollard",
+  "plank"
+ ],
+ "source": "designed",
+ "created": 1798675200000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 11000
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [
+  {
+   "name": "cope",
+   "color": "#ffffff",
+   "material": "ashlar"
+  },
+  {
+   "name": "flag",
+   "color": "#ffffff",
+   "material": "ashlar"
+  },
+  {
+   "name": "bollard",
+   "color": "#ffffff",
+   "material": "stone"
+  },
+  {
+   "name": "fender",
+   "color": "#ffffff",
+   "material": "fabric"
+  },
+  {
+   "name": "keelBlock",
+   "color": "#ffffff",
+   "material": "oak"
+  },
+  {
+   "name": "plank",
+   "color": "#ffffff",
+   "material": "wood"
+  },
+  {
+   "name": "sticker",
+   "color": "#ffffff",
+   "material": "pine"
+  },
+  {
+   "name": "baulk",
+   "color": "#ffffff",
+   "material": "oak"
+  },
+  {
+   "name": "wallPlank",
+   "color": "#ffffff",
+   "material": "wood"
+  }
+ ],
+ "kg": null,
+ "shape": null,
+ "category": "Buildings",
+ "rev": 1,
+ "savedAt": "2026-12-31T09:44:20.082Z",
+ "generator": {
+  "model": "docks",
+  "by": "tools/authoring/makeDocksParts.mjs",
+  "rev": "17a8f6109",
+  "from": "the shapes of every set",
+  "drawing": null
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 0,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [],
+ "pieces": [
+  {
+   "id": "piece-cope",
+   "name": "cope",
+   "regions": [
+    0
+   ],
+   "material": "ashlar",
+   "tags": []
+  },
+  {
+   "id": "piece-flag",
+   "name": "flag",
+   "regions": [
+    1
+   ],
+   "material": "ashlar",
+   "tags": []
+  },
+  {
+   "id": "piece-bollard",
+   "name": "bollard",
+   "regions": [
+    2
+   ],
+   "material": "stone",
+   "tags": []
+  },
+  {
+   "id": "piece-fender",
+   "name": "fender",
+   "regions": [
+    3
+   ],
+   "material": "fabric",
+   "tags": []
+  },
+  {
+   "id": "piece-keelblock",
+   "name": "keelBlock",
+   "regions": [
+    4
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-plank",
+   "name": "plank",
+   "regions": [
+    5
+   ],
+   "material": "wood",
+   "tags": []
+  },
+  {
+   "id": "piece-sticker",
+   "name": "sticker",
+   "regions": [
+    6
+   ],
+   "material": "pine",
+   "tags": []
+  },
+  {
+   "id": "piece-baulk",
+   "name": "baulk",
+   "regions": [
+    7
+   ],
+   "material": "oak",
+   "tags": []
+  },
+  {
+   "id": "piece-wallplank",
+   "name": "wallPlank",
+   "regions": [
+    8
+   ],
+   "material": "wood",
+   "tags": []
+  }
+ ],
+ "thumbFile": "thumb.webp",
+ "thumbRev": 1
+}

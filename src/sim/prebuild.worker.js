@@ -8,7 +8,7 @@
  * wait to whatever listener is set by then; set at the end of this module (after its static imports), a place's first
  * prebuild job, sent as the worker was made, went to none and was never answered. test/workerPool.test.js.
  */
-const MODS = Promise.all([import('./createSimulation.js'), import('./prebuild.js'), import('../models/cityBuilding.js'), import('../files/landFiles.js'), import('../models/buildingFile.js'), import('../objects/modelLibrary.js')]);
+const MODS = Promise.all([import('./createSimulation.js'), import('./prebuild.js'), import('../world/gen/city/cityFiles.js'), import('../files/landFiles.js'), import('../models/buildingFile.js'), import('../objects/modelLibrary.js')]);
 // (a module that fails is said by the job that waits for it, not as an unhandled rejection before one comes)
 MODS.catch(() => {});
 
@@ -22,7 +22,7 @@ self.onmessage = async (e) => {
     const [{ buildWorld }, { packBuilt }, { loadCityFiles }, { loadSceneLands }, { loadBuildingFiles, BUILDING_FILES }, { registerEntries }] = await MODS;
     buildingFiles ??= loadBuildingFiles(BUILDING_FILES).catch((err) => console.warn('prebuild: building files', err?.message ?? err));
     await buildingFiles;
-    // (its city buildings' files read here first: a worker has none of the page's, models/cityBuilding.js)
+    // (its city buildings' files read here first: a worker has none of the page's, world/gen/city/cityFiles.js)
     await loadCityFiles(desc);
     // (and its lands' files: files/landFiles.js)
     await loadSceneLands(desc);

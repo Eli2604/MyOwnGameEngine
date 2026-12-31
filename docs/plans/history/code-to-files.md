@@ -911,6 +911,97 @@ inline.
   placing its stored `furniture`, the file made in memory for a set the library lacks a hook too), models/cityBuilding.js
   deleted; (4) the city's API (cityPlanOf, floorBand, furnitureOf, loadCityFiles, cityBuildingsOf, cityFilesOf,
   cityFilesReady, cityFiles.onMade) to world/gen/city, its importers repointed.
+
+### The showcase audit's ports: the city building a model file (round 477, WP-CITYFILES3)
+
+FEAT-489 stage 3 (the showcase audit's G9). After stages 1 and 2 the rooms' pieces and recipes were files, but the
+model was still code: models/cityBuilding.js picked its building file, worked out its band of floors and its colours,
+laid the file, made its doors' and stairs' portals and its spawn from its plan, and furnished its rooms.
+
+- **Moved**: the model. public/library/models/cityBuilding.json is an `entry` model file over the building's file
+  (models/entryModel.js): its parameters the code's (18, the same labels and ranges); `derive` its detail (the old
+  `box` read as `shell`), its file (`@make: cityFileOf`: the one its scene names while still of its set, else its
+  parameters'), its plan and origin, its band of floors (`cityFloorBand`), its walls' colour by its seed
+  (`cityWallColor`) and its curtains' (`@pick` from src/files/rules/cityBuilding.json); `bare` when its file is not
+  read (`cityFileMissing`: node an error, the page makes it in memory and rebuilds the scene); `idOf` its file;
+  **its band of floors its file's `ctx`** (inside, coarse, fine, roofed, yTop, its colours, and `f<k>`, `y<k>`,
+  `t<k>` for each storey of the band, made by `@each` and `@pairs`); **its portals and spawn `emit`s**: the
+  entrance's door into its interior (a shell's `doorTo`) or out to the street (`exitTo`), the stair core's portals up
+  and down to the bands above and below (`upTo`, `downTo`, their points worked out from the core's rect and entry
+  side), the spawn inside the door or at the stairs; a shell's drawing (`cityDrawing`) at 0.4 m and coarser; the
+  numbers cityBuilding.json's and cityRules.json's plan (`@rule`: recordModel.js RULE_FILES `cityBuilding`,
+  `cityRules`). Its furniture a hook: `cityFurnish` runs the packer (world/gen/city/furnish.js) on the room layouts,
+  or places its stored `furniture` (of its file, seed and band), → prims (appended), seats, bodies, items, its fire.
+  The makers are models/cityFiles.js's (entryModel.js ENTRY_MAKERS, read when called: cityFiles.js imports furnish.js,
+  which imports fileModel.js), with the city's API (floorBand, furnitureOf, cityFileIdOf, cityFileOf, cityPlanOf,
+  cityBuildingsOf, cityFilesOf, cityFilesReady, loadCityFiles, cityFiles.onMade, MODEL_DEFAULTS from the model file,
+  fileCtx); its importers (main.js, sim/createSimulation.js, the prebuild worker, cityMake, citySaved, makeCity.mjs,
+  makeRegion.mjs, the tests) repointed. The Park city's building files are still made in memory as the scene opens
+  (loadCityFiles), not written. models/cityBuilding.js deleted.
+- **The same**: test/cityFiles3.test.js loads models/cityBuilding.js at 26c3ec9b1 from git and compares: its parameters,
+  label and defaults, the API (floorBand, furnitureOf, a scene's buildings and files); every city building of portCity,
+  parkCity and the region (their files read or made in memory) built at its detail's voxel sizes, the whole build
+  (prims, portals, spawn, seats, bodies, the fire's start, the plan and items, a shell's drawing and its ctx) and its
+  file as the editor names it; fresh buildings of the 8 kinds (four sizes; shells with a door in, the old `box` with a
+  colour, full bands with stairs up and down and a door out, bodies off, other seeds; their stored furniture of their
+  band and of another's) at two or three voxel sizes; a set with no file the same error; and four voxelized both ways
+  (the world's voxels, portals, spawn, seats and bodies).
+- **Left** (FEAT-489, done by WP-CITYFILES4, round 479, below): (4) the city's API (models/cityFiles.js: floorBand, furnitureOf, cityFileIdOf, cityFileOf,
+  cityPlanOf, cityBuildingsOf, cityFilesOf, cityFilesReady, loadCityFiles, cityFiles.onMade, MODEL_DEFAULTS, fileCtx) to
+  world/gen/city, its importers (main.js, sim/createSimulation.js and the prebuild worker, which drops their two
+  srcLayout exceptions, cityMake, citySaved, makeCity.mjs, makeRegion.mjs, the editor's thumbnails, the tests)
+  repointed; models/cityFiles.js keeping only the makers the model file names.
+
+### The showcase audit's ports: the city's API beside its generator (round 479, WP-CITYFILES4)
+
+FEAT-489 stage 4, its last (the showcase audit's G9). After stage 3 the model was a file, but models/cityFiles.js
+held the city's API as well as the model file's makers, so the simulation (sim/createSimulation.js, the prebuild
+worker) imported models/: two srcLayout exceptions.
+
+- **Moved**: the city's API to src/world/gen/city/cityFiles.js: floorBand, furnitureOf, cityFileIdOf, cityFileOf,
+  cityFileRead, cityPlanOf, cityBuildingsOf, MODEL_DEFAULTS, cityFilesOf, cityFilesReady, loadCityFiles, cityFiles.onMade,
+  fileCtx (and cityBuildingFileFor, the generator loaded only when a file is made). Its importers repointed: main.js,
+  sim/createSimulation.js and sim/prebuild.worker.js (their two srcLayout exceptions dropped: sim/ imports it from
+  world/gen/city), cityMake.js and citySaved.js, tools/authoring/makeCity.mjs and makeRegion.mjs, the tests.
+  models/cityFiles.js keeps the makers the model file names: cityFileMissing, cityWallColor, cityFurnish, and
+  CITY_MAKERS, which names the API's cityFileOf, cityFileIdOf, cityFileRead and floorBand (cityFloorBand) too.
+- **The cycle kept broken**: world/gen/city/cityFiles.js imports models/buildingFile.js, whose graph reaches
+  models/entryModel.js and through it models/cityFiles.js before the API's bindings are made. entryModel.js already
+  reads CITY_MAKERS when a maker is called (WP-CITYFILES3); CITY_MAKERS in turn calls the API's functions through
+  small wrappers, so nothing reads an imported binding while the modules load.
+- **The same**: the code moved as it was. test/cityFiles1.test.js to cityFiles3.test.js pass (cityFiles3 compares the
+  API and the makers, read from both modules, with models/cityBuilding.js at 26c3ec9b1); test/srcLayout.test.js passes
+  with the two exceptions gone.
+- **Left**: none. FEAT-489 is done; the user checks of WP-CITYFILES1 to WP-CITYFILES3 stay in scripts/planChecks.data.mjs.
+
+### The showcase audit's ports: the trees' close-up kit (round 481, WP-PLACEPARTS7)
+
+FEAT-491's stage for render/treeDetail.js (the showcase audit's C1; G1 the trees stay procedural, the user's decision of
+2026-12-19). The close rung of a tree's ladder instances what grows on it in pools shared by every tree in reach.
+
+- **Moved**: the pools' fixed shapes, built in code by bracketGeometry (shelf, hoof, conk), a CylinderGeometry (the
+  climber's stem piece), leafGeometry, padGeometry, lichenGeometry, mistletoeGeometry (a seeded ball, the same for every
+  tree), resinGeometry and nestGeometry, are one kit, `nature/parts/trees/kit`: a piece a shape about its own origin at
+  its unit size, its vertex colours as painted, its normals as drawn. Made by tools/authoring/makeTreeParts.mjs from
+  render/treeDetail.js at 7dcb61483 (read from git; each pool's geometry as the old build() made it), `--check`.
+  render/treeDetail.js reads it through render/fileShapes.js (`drawsShapesFrom` at its load; a pool's shape is
+  render/placeParts.js `drawnPiece`: the uv turned back for the stem, dropped elsewhere, the colours dropped where the
+  old shape had none).
+- **Kept in code, the reason**: everything that follows each tree's own growth or the sim. Where each growth is and
+  how big (sim/treeDetail.js treeGrowth: from the tree's seed, its trunk line and limbs, the ground's slope), how many
+  the season gives (climberSeason, litterSeason, the honey fungus by the season) and the tier (`ivy`, `litter`), the
+  fade-in at the edge of reach, the cushions by the moss's cover and dryness over the days (sim/mossLife.js), the
+  charring segment by segment (growthLife) and a felled tree's fall (its growths swung about the cut each frame while it
+  topples). A tree's growth is procedural by the user's decision (G1); these are its placement, not shapes. The roots are
+  the tree's own bark geometry and batched material (render/trees.js barkGeometry, barkMaterial); the honey fungus was a
+  file already (nature/plants/mushrooms).
+- **The same**: test/placeParts7.test.js: the file is what the maker writes now; each shape as drawn is the old one corner
+  by corner (within 0.1 mm on a unit shape, 1.5°, the colours within 1e-4); a wood of five kinds (oak, birch, pine,
+  beech, apple) and two pieces of dead wood at two sets of seeds, in each season, drawn by the old renderer and the new
+  is the same object by object in order (each pool's material, shadows, count, every instance's matrix and tint, the
+  roots' attributes).
+- **Left**: the lead's shots (the look unchanged) and the kit's picture.
+
 ## What sets the shape of the work
 
 1. **Every scene has a file, but the code is still the source.** `scripts/scenes.mjs export` writes public/examples/scenes/ from src/scenarios.js, and `check` compares the files against the code. main.js boots `?scenario=` from `SCENARIOS`. Moving a scene needs no new feature, only the flip to files-as-source (async boot).

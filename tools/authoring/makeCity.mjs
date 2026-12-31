@@ -38,7 +38,7 @@ import { readFile, readdir, rm, writeFile, rename, mkdir } from 'node:fs/promise
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { makeCityBuildingFiles, cityBuildingFileId, cityFabric, CITY_PARTS, cityBuildingFileFor } from '../../src/world/gen/city/cityBuildingDesign.js';
-import { cityBuildingsOf } from '../../src/models/cityBuilding.js';
+import { cityBuildingsOf } from '../../src/world/gen/city/cityFiles.js';
 import { bakeCity } from '../../src/world/gen/city/cityMake.js';
 import { isBakedCity } from '../../src/world/gen/city/cityBake.js';
 import { writeObject, readIndex, LIBRARY_DIR } from '../../scripts/devObjects.mjs';
@@ -238,7 +238,7 @@ async function writeScenes() {
 /**
  * The Park city (WP-PARKS2, FEAT-479; for the fly-through, FEAT-478): its design (src/files/rules/parkCity.json) made a scene.
  * Its building files the library has not got made in memory first (not written: the page makes them as it opens, as it
- * does an editor's city's; models/cityBuilding.js loadCityFiles), then its city baked (cityMake.js bakeCity: its layout with its parks, its streets a terrain's routes, its buildings with their
+ * does an editor's city's; world/gen/city/cityFiles.js loadCityFiles), then its city baked (cityMake.js bakeCity: its layout with its parks, its streets a terrain's routes, its buildings with their
  * insides, the parks' library objects), and public/examples/scenes/parkCity/ written: its scene, its project, its
  * thumbnail, its line in the scenes' index (its size and places as scripts/scenes.mjs export writes them).
  */

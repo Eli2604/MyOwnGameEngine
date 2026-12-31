@@ -18,7 +18,9 @@
  *   { "@cellBox": [x0, y0, z0, x1, y1, z1], …}     a box of cells (by its first and last cells' faces), a tenth of a
  *                                                  voxel in, its other fields as given (the smithy's charcoal)
  * Its makers (`@make`, ENTRY_MAKERS): `officeDress` (models/officeBlockFile.js: the office block's finishes' record
- * for render/officeDress.js, read from its file's spaces and points; shared with the office movie's code).
+ * for render/officeDress.js, read from its file's spaces and points; shared with the office movie's code); the city building's
+ * (models/cityFiles.js CITY_MAKERS, WP-CITYFILES3: its file's id, read or missing, its plan, its band of floors, its walls'
+ * colour, its rooms furnished: cityFileOf, cityFileIdOf, cityFileMissing, cityFileRead, cityFloorBand, cityWallColor, cityFurnish).
  *
  * The entry built here (entryModel) when its shape says more than an id:
  *   clamp: [param …]           those parameters clamped to their min and max (rig/rigLayout.js layoutContext)
@@ -43,6 +45,9 @@ import { layoutContext, layoutHolds } from '../rig/rigLayout.js';
 import { applyHooks, hookValue, hookHolds } from './fileModel.js';
 import { officeDress } from './officeBlockFile.js';
 import { MODEL_GENERATORS } from './modelGenerators.js';
+// (the city building's makers: read when called, for models/cityFiles.js imports world/gen/city/furnish.js, which imports fileModel.js)
+import * as CITY from './cityFiles.js';
+const CITY_MAKER_NAMES = ['cityFileOf', 'cityFileIdOf', 'cityFileMissing', 'cityFileRead', 'cityFloorBand', 'cityWallColor', 'cityFurnish'];
 
 const isObj = (q) => q != null && typeof q === 'object' && !Array.isArray(q);
 
@@ -88,7 +93,7 @@ export const ENTRY_VALUES = {
 };
 
 /** Its makers (`@make`): code that is the engine's, shared with what is not a model. */
-export const ENTRY_MAKERS = { officeDress };
+export const ENTRY_MAKERS = { officeDress, ...Object.fromEntries(CITY_MAKER_NAMES.map((k) => [k, (...a) => CITY.CITY_MAKERS[k](...a)])) };
 
 /** The file a placement's parameters (filled) pick: idOf's (on the names v), idParam's, the table's whose sizes match, else the shape's id. */
 function pickId(name, S, D, p, v = p, more = {}) {

@@ -7,6 +7,7 @@ import { F_HIDDEN } from '../sim/world.js';
 import { patchShader } from './shaderPatch.js';
 import { mat } from './materials.js';
 import { cullDynamic } from './culling.js';
+import { placePartsId, placeParts, loadPlaceParts, drawnPiece } from './placeParts.js';
 
 /**
  * The office building's finishes (library/models/officeBlock.json, the office movie: src/office/), drawn over
@@ -32,6 +33,11 @@ import { cullDynamic } from './culling.js';
  * is put on the face its voxels really have (the grid's: a wall of the model may come out a voxel
  * thicker, or shifted by one), found by probing them; the faces' rectangles run a little into the
  * walls at their ends, so no seam of the voxels shows in a corner.
+ *
+ * The fixed trims and fittings (the cills, coping, entrance, lab door frame, fume hood, architraves and doors' leaves)
+ * are a library file a parameter set (FEAT-491 stage 4, WP-PLACEPARTS4: buildings/parts/office/office-<key>,
+ * render/placeParts.js; made by tools/authoring/makeOfficeParts.mjs from this file's old code), read when the office is
+ * drawn (d.built: put in); the tiles stay here (each snapped to its voxels, gone with them), and the light panels.
  *
  *   const d = new OfficeDress(pr, world);   // pr: the 'officeDress' prop (library/models/officeBlock.json)
  *   d.group; d.update(dt); d.counts         // tiles by kind
@@ -223,7 +229,11 @@ export class OfficeDress {
     this.mats = this.makeMaterials();
     this.build();
     this.finish();
-    this.statics();
+    // (its fittings' file, by its parameters: asked for when it is drawn; read already, they are put in at once)
+    this.partsId = placePartsId('office', this.p);
+    this.built = false;
+    if (placeParts(this.partsId)) this.statics();
+    else this.ready = loadPlaceParts(this.partsId).then(() => this.statics());
     this.lightT = 0;
     this.k = 0;
   }
@@ -481,161 +491,48 @@ export class OfficeDress {
     return true;
   }
 
-  /** What is not tiles: the cills, the coping, the entrance, frames and doors, the roof's units. */
+  /**
+   * What is not tiles, from its file (buildings/parts/office/office-<key>: render/placeParts.js, made by
+   * tools/authoring/makeOfficeParts.mjs): the cills, the coping, the entrance, the lab door's frame, the fume hood, the
+   * architraves and the doors' leaves, a mesh a material (its drawing's meshes, in order); and on the roof the city's
+   * air-conditioning units and vent stacks (their own files, props/city/ac-unit and vent-stack: render/fileShapes.js),
+   * laid at the drawing's plant spots with the hood's units, or added once their files are in.
+   */
   statics() {
-    const P = this.p, B = P.B;
-    const W = B.W / 2, D = B.D / 2, t = B.wall;
-    const [g] = B.floors;
-    const alu = material('steel', { color: [0.78, 0.8, 0.82], roughness: 0.7, metalness: 0.7, space: 'object' });
-    const darkAlu = material('steel', { color: [0.25, 0.26, 0.28], roughness: 0.9, metalness: 0.6, space: 'object' });
-    const paintW = material('plaster', { color: [1.12, 1.1, 1.05], roughness: 0.6, dirt: 0.1, moss: 0, space: 'object' });
-    const leafM = material('timberPlanks', { color: [1.05, 0.86, 0.66], scale: 0.3, moss: 0, space: 'object' });
-    const unitM = material('steel', { color: '#c9ccc8', roughness: 1.8, metalness: 0.3, space: 'object' });
-    const glassM = mat('glass', { color: 0x1d2a30, rough: 0.05, metal: 0, opacity: 0.35, side: THREE.DoubleSide, rain: 0 });
-    const frameM = material('steel', { color: [0.42, 0.47, 0.46], roughness: 1.0, metalness: 0.35, dirt: 0.2, space: 'object' });
-    // (the fume hood's sash: clear glass, a little of the room in it; its airflow monitor's green readout)
-    const sashM = mat('glass', { color: 0xd8e6ea, rough: 0.04, metal: 0.15, opacity: 0.2, side: THREE.DoubleSide, rain: 0 });
-    const litM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 1.6, 0.5) });
-    const geos = { alu: [], dark: [], white: [], leaf: [], unit: [], glass: [], frame: [], sash: [], lit: [] };
-    const bx = (list, sx, sy, sz, x, y, z, ry = 0) => {
-      const b = new THREE.BoxGeometry(sx, sy, sz);
-      if (ry) b.rotateY(ry);
-      b.translate(x, y, z);
-      list.push(b);
-    };
-    // the windows' cills: aluminium, a little proud of the facade, a drip under
-    for (const q of B.windows ?? []) {
-      const s = q.rot === 0 ? [0, 1] : q.rot === 180 ? [0, -1] : q.rot === 90 ? [1, 0] : [-1, 0];
-      const along = s[0] === 0;
-      const ox = along ? q.x : (s[0] > 0 ? W : -W) + s[0] * 0.04;
-      const oz = along ? (s[1] > 0 ? D : -D) + s[1] * 0.04 : q.z;
-      bx(geos.alu, along ? q.w + 0.12 : 0.1, 0.04, along ? 0.1 : q.w + 0.12, ox, q.y - 0.02, oz);
-    }
-    // the coping round the roof's edge
-    const R = B.roof;
-    for (const s of [-1, 1]) {
-      bx(geos.alu, B.W + 0.08, 0.07, 0.32, 0, R + 0.035, s * (D - 0.12));
-      bx(geos.alu, 0.32, 0.07, B.D + 0.08, s * (W - 0.12), R + 0.035, 0);
-    }
-    // the entrance: an aluminium frame, two glazed doors, a canopy over them
-    const [ex, ez] = B.entrance;
-    for (const x of [ex - 1, ex, ex + 1]) bx(geos.dark, 0.08, 2.5, 0.12, x, g + 1.25, ez - t / 2);
-    bx(geos.dark, 2.08, 0.1, 0.12, ex, g + 2.45, ez - t / 2);
-    bx(geos.dark, 2.0, 0.08, 0.12, ex, g + 2.2, ez - t / 2);
-    for (const x of [ex - 0.5, ex + 0.5]) {
-      bx(geos.glass, 0.92, 2.1, 0.02, x, g + 1.12, ez - t / 2);
-      bx(geos.alu, 0.03, 0.5, 0.05, x + (x < ex ? 0.36 : -0.36), g + 1.05, ez - t / 2 + 0.05);
-    }
-    bx(geos.dark, 3.4, 0.14, 1.6, ex, g + 2.95, ez + 0.8);
-    // the lab's door (its leaf: render/doors.js 'security'): a pressed-steel frame, its jambs and
-    // head lining the opening through the wall, an architrave lip round it both faces, a stainless
-    // threshold
-    const [lx, lz] = B.labDoor;
-    const Hd = B.doorH;
-    for (const s of [-1, 1]) {
-      bx(geos.frame, t + 0.06, Hd + 0.08, 0.05, lx - t / 2, g + (Hd + 0.08) / 2, lz + s * 0.525);
-      for (const fx of [lx + 0.025, lx - t - 0.025]) bx(geos.frame, 0.05, Hd + 0.14, 0.09, fx, g + (Hd + 0.14) / 2, lz + s * 0.57);
-    }
-    bx(geos.frame, t + 0.06, 0.05, 1.1, lx - t / 2, g + Hd + 0.075, lz);
-    for (const fx of [lx + 0.025, lx - t - 0.025]) bx(geos.frame, 0.05, 0.09, 1.23, fx, g + Hd + 0.12, lz);
-    bx(geos.alu, t + 0.1, 0.015, 1.04, lx - t / 2, g + 0.0075, lz);
-    // the lab's fume hood (its voxels hidden: library/models/officeBlock.json): a base cabinet of two doors,
-    // an epoxy worktop, the hood's white enamelled body over it with its sash (glass in an aluminium
-    // frame, raised a hand's height: the gap the air goes in through), its baffle at the back, an
-    // airflow monitor on its post, a duct up to the ceiling
-    if (P.hood) {
-      const [x0, y0, z0, x1, y1, z1] = P.hood;
-      const hw = x1 - x0, hd = z1 - z0, cx = (x0 + x1) / 2;
-      const zf = z1; // (its front: +z, into the lab)
-      // the base cabinet, its two doors, their pulls, the plinth
-      bx(geos.white, hw, 0.8, hd - 0.05, cx, y0 + 0.45, z0 + (hd - 0.05) / 2);
-      bx(geos.dark, hw - 0.04, 0.08, hd - 0.12, cx, y0 + 0.04, z0 + (hd - 0.12) / 2);
-      for (const s of [-1, 1]) {
-        bx(geos.white, hw / 2 - 0.03, 0.72, 0.02, cx + s * (hw / 4), y0 + 0.47, zf - 0.04);
-        bx(geos.alu, 0.12, 0.015, 0.025, cx + s * 0.12, y0 + 0.75, zf - 0.015);
-      }
-      bx(geos.dark, 0.006, 0.72, 0.02, cx, y0 + 0.47, zf - 0.035);
-      // the worktop (dark epoxy, a raised lip at its front)
-      bx(geos.dark, hw + 0.02, 0.04, hd, cx, y0 + 0.87, z0 + hd / 2);
-      bx(geos.dark, hw + 0.02, 0.02, 0.03, cx, y0 + 0.9, zf - 0.01);
-      // the body: side panels with their airfoil posts, the top with the monitor, the back's baffle
-      for (const s of [-1, 1]) {
-        bx(geos.white, 0.1, y1 - y0 - 0.89, hd, cx + s * (hw / 2 - 0.05), y0 + 0.89 + (y1 - y0 - 0.89) / 2, z0 + hd / 2);
-        bx(geos.alu, 0.05, y1 - y0 - 1.0, 0.06, cx + s * (hw / 2 - 0.1), y0 + 0.92 + (y1 - y0 - 1.0) / 2, zf - 0.02);
-      }
-      bx(geos.white, hw, 0.36, hd, cx, y1 - 0.18, z0 + hd / 2);
-      bx(geos.dark, hw - 0.2, 0.08, 0.02, cx, y1 - 0.3, zf + 0.006);
-      bx(geos.unit, hw - 0.2, y1 - y0 - 1.3, 0.03, cx, y0 + 0.9 + (y1 - y0 - 1.3) / 2, z0 + 0.06);
-      for (const y of [y0 + 1.15, y0 + 1.5]) bx(geos.dark, hw - 0.24, 0.02, 0.012, cx, y, z0 + 0.08);
-      bx(geos.dark, 0.1, 0.14, 0.03, x1 - 0.12, y0 + 1.75, zf + 0.005);
-      bx(geos.lit, 0.07, 0.035, 0.005, x1 - 0.12, y0 + 1.78, zf + 0.022);
-      // the sash, raised: glass in its frame, a handle bar along its bottom rail
-      const sy0 = y0 + 1.22, sy1 = y1 - 0.38;
-      bx(geos.sash, hw - 0.26, sy1 - sy0 - 0.06, 0.008, cx, (sy0 + sy1) / 2, zf - 0.03);
-      bx(geos.alu, hw - 0.22, 0.04, 0.035, cx, sy0, zf - 0.03);
-      bx(geos.alu, hw - 0.22, 0.03, 0.035, cx, sy1, zf - 0.03);
-      for (const s of [-1, 1]) bx(geos.alu, 0.03, sy1 - sy0, 0.035, cx + s * (hw / 2 - 0.13), (sy0 + sy1) / 2, zf - 0.03);
-      bx(geos.alu, hw * 0.6, 0.02, 0.02, cx, sy0 - 0.02, zf + 0.0);
-      // the duct up from its top to the ceiling
-      const c0 = B.ceilings[0];
-      if (c0 > y1 + 0.05) {
-        const duct = new THREE.CylinderGeometry(0.14, 0.14, c0 - y1, 16);
-        duct.translate(cx + 0.3, (c0 + y1) / 2, z0 + hd * 0.45);
-        geos.unit.push(duct);
-      }
-    }
-    // the doors inside: an architrave round each opening (both faces), the leaf open against the wall
-    for (const d of P.doors ?? []) {
-      const H = B.doorH;
-      const y0 = d.y0;
-      for (const side of [-1, 1]) {
-        const off = side * (t / 2 + 0.012);
-        if (d.along === 'x') {
-          for (const m of [d.x - d.w / 2 - 0.035, d.x + d.w / 2 + 0.035]) bx(geos.white, 0.07, H + 0.07, 0.024, m, y0 + (H + 0.07) / 2, d.z + off);
-          bx(geos.white, d.w + 0.14, 0.07, 0.024, d.x, y0 + H + 0.035, d.z + off);
-        } else {
-          for (const m of [d.z - d.w / 2 - 0.035, d.z + d.w / 2 + 0.035]) bx(geos.white, 0.024, H + 0.07, 0.07, d.x + off, y0 + (H + 0.07) / 2, m);
-          bx(geos.white, 0.024, 0.07, d.w + 0.14, d.x + off, y0 + H + 0.035, d.z);
-        }
-      }
-      if (d.w > 1.2 || d.along !== 'x') continue; // (the lobby's wide opening has none)
-      // the leaf: swung right round, flat against the room side of the wall beside its opening (+x of it)
-      const room = d.z > 0 ? 1 : -1;
-      const lz2 = d.z + room * (t / 2 + 0.06);
-      const lx2 = d.x + d.w; // (on the side of its opening away from the corridor's shots into the lab)
-      bx(geos.leaf, d.w - 0.04, H - 0.02, 0.04, lx2, y0 + (H - 0.02) / 2 + 0.005, lz2);
-      bx(geos.alu, 0.12, 0.025, 0.05, lx2 + (d.w - 0.04) / 2 - 0.1, y0 + 1.02, lz2 + room * 0.04);
-    }
-    // on the roof: air-conditioning units by the plant room, vent stacks (the city's: their files,
-    // props/city/ac-unit and vent-stack, render/fileShapes.js; drawn once they are in)
-    const [px0, py0, pz0, px1, , pz1] = P.plant;
+    if (this.built) return;
+    this.built = true;
+    const F = placeParts(this.partsId) ?? { shapes: new Map(), drawing: null };
+    if (!F.drawing) console.warn(`officeDress: no drawn fittings for its parameters (${this.partsId}): node tools/authoring/makeOfficeParts.mjs`);
+    const D = F.drawing ?? { meshes: [], plant: null };
+    const M = fittingMaterials();
     const PLANT = [CITY_PROP_FILES.ac, CITY_PROP_FILES.vent];
     const plant = (list) => {
       const ac = fileShape(CITY_PROP_FILES.ac, 'Casing'), vs = fileShape(CITY_PROP_FILES.vent, 'Stack');
-      if (ac) for (const [x, z, r] of [[px0 - 1.4, pz0 + 0.8, 0], [px0 - 1.4, pz1 - 0.6, 0], [-2.5, 3.5, Math.PI / 2]]) list.push(ac.clone().rotateY(r).translate(x, py0, z));
-      if (vs) for (const [x, z] of [[-9, -2.5], [-3, -5], [2.5, 4.8], [10.5, 2]]) list.push(vs.clone().translate(x, py0, z));
+      const y = D.plant.y;
+      if (ac) for (const [x, z, r] of D.plant.ac) list.push(ac.clone().rotateY(r).translate(x, y, z));
+      if (vs) for (const [x, z] of D.plant.vent) list.push(vs.clone().translate(x, y, z));
       return list;
     };
-    if (fileShapesReady(PLANT)) plant(geos.unit);
-    const add = (list, mat, shadow = true) => {
-      if (!list.length) return;
-      const merged = mergeAll(list);
-      const m = new THREE.Mesh(merged, mat);
-      m.castShadow = shadow;
+    const add = (geo, e) => {
+      const m = new THREE.Mesh(geo, M[e.mat]);
+      m.castShadow = e.cast;
       m.receiveShadow = true;
       this.group.add(m);
     };
-    add(geos.alu, alu);
-    add(geos.dark, darkAlu);
-    add(geos.white, paintW, false);
-    add(geos.leaf, leafM);
-    add(geos.unit, unitM);
-    add(geos.glass, glassM, false);
-    add(geos.frame, frameM);
-    add(geos.sash, sashM, false);
-    add(geos.lit, litM, false);
+    const ready = D.plant && fileShapesReady(PLANT);
+    for (const e of D.meshes) {
+      const g = drawnPiece(F.shapes.get(e.piece), { uv: true });
+      if (e.mat === 'unit' && ready) {
+        const list = plant(g ? [g] : []);
+        if (list.length) add(mergeAll(list), e);
+      } else if (g) add(g, e);
+    }
     // (the roof plant's files not in yet: added when they are)
-    if (!fileShapesReady(PLANT)) loadFileShapes(PLANT).then(() => add(plant([]), unitM));
+    if (D.plant && !ready)
+      loadFileShapes(PLANT).then(() => {
+        const list = plant([]);
+        if (list.length) add(mergeAll(list), { mat: 'unit', cast: true });
+      });
   }
 
   update(dt) {
@@ -676,6 +573,26 @@ export class OfficeDress {
   }
 }
 const _m4 = new THREE.Matrix4();
+
+/**
+ * The fittings' materials by their drawing's key (the old drawing's order: aluminium, dark aluminium, white paint, the
+ * doors' oak, the plant's units, the entrance's glass, the lab door's steel frame, the hood's sash, its monitor's
+ * readout). tools/authoring/makeOfficeParts.mjs names the old drawing's meshes by them.
+ */
+export function fittingMaterials() {
+  return {
+    alu: material('steel', { color: [0.78, 0.8, 0.82], roughness: 0.7, metalness: 0.7, space: 'object' }),
+    dark: material('steel', { color: [0.25, 0.26, 0.28], roughness: 0.9, metalness: 0.6, space: 'object' }),
+    white: material('plaster', { color: [1.12, 1.1, 1.05], roughness: 0.6, dirt: 0.1, moss: 0, space: 'object' }),
+    leaf: material('timberPlanks', { color: [1.05, 0.86, 0.66], scale: 0.3, moss: 0, space: 'object' }),
+    unit: material('steel', { color: '#c9ccc8', roughness: 1.8, metalness: 0.3, space: 'object' }),
+    glass: mat('glass', { color: 0x1d2a30, rough: 0.05, metal: 0, opacity: 0.35, side: THREE.DoubleSide, rain: 0 }),
+    frame: material('steel', { color: [0.42, 0.47, 0.46], roughness: 1.0, metalness: 0.35, dirt: 0.2, space: 'object' }),
+    // (the fume hood's sash: clear glass, a little of the room in it; its airflow monitor's green readout)
+    sash: mat('glass', { color: 0xd8e6ea, rough: 0.04, metal: 0.15, opacity: 0.2, side: THREE.DoubleSide, rain: 0 }),
+    lit: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 1.6, 0.5) }),
+  };
+}
 
 /** Geometries merged (position, normal, uv), each made non-indexed first if any is. */
 function mergeAll(list) {

@@ -16,15 +16,42 @@ import { fileModel, fileModelNow } from './fileModels.js';
  *                                  follows the sim only, and says so)
  *   loadPlaceParts(id)           → a promise, when it is read
  *
+ * The office's fixed trims and fittings are such a file too (FEAT-491 stage 4, WP-PLACEPARTS4: render/officeDress.js,
+ * buildings/parts/office/office-<key>, made by tools/authoring/makeOfficeParts.mjs). The camp's fixed housings are one
+ * kit for every camp, turbine and solar park (stage 5: render/campPower.js, buildings/parts/camp/kit, made by
+ * tools/authoring/makeCampParts.mjs; its arrangement the entry's drawing), read through placeParts(CAMP_KIT) alike.
+ * The docks' fixed drawing too (stage 7, WP-PLACEPARTS5: render/docks.js, buildings/parts/docks/docks-<key>, its parts
+ * list the entry's drawing; the shapes it repeats one kit, buildings/parts/docks/kit; made by
+ * tools/authoring/makeDocksParts.mjs). The frigate's hull too (stage 6a, WP-PLACEPARTS6: render/frigateHull.js; what every
+ * seed draws alike one file, ships/parts/frigate/hull, its parts list the entry's drawing; the shapes it repeats
+ * ships/parts/frigate/kit; a seed's tints and carvings ships/parts/frigate/hull-<key>; made by
+ * tools/authoring/makeFrigateParts.mjs).
+ *
  * Asked for when a place is drawn, not when its module loads (not every scene has a castle): the scene's readiness
  * waits for them (render/fileShapes.js fileShapesSettled).
  */
 
 /** The file folder of the castle's places. */
 export const CASTLE_PARTS = 'buildings/parts/castle';
+/** The file folder of the office's places (render/officeDress.js). */
+export const OFFICE_PARTS = 'buildings/parts/office';
+/** The camp's kit: one file for every camp, turbine and solar park (render/campPower.js). */
+export const CAMP_KIT = 'buildings/parts/camp/kit';
+/** The file folder of the docks (render/docks.js). */
+export const DOCKS_PARTS = 'buildings/parts/docks';
+/** The docks' kit: the shapes their drawing repeats (coping, flags, bollards, fenders, keel blocks, planks, baulks), one file for every set. */
+export const DOCKS_KIT = 'buildings/parts/docks/kit';
+/** The file folder of the frigate's hull (render/frigateHull.js). */
+export const FRIGATE_PARTS = 'ships/parts/frigate';
+/** The frigate's hull as every seed draws it (her pieces, the shapes her drawing repeats, the parts list). */
+export const FRIGATE_HULL = 'ships/parts/frigate/hull';
+/** The shapes her hull's drawing repeats (deck planks, beams, knees, pillars, pins, coils, balusters, shot …), one file. */
+export const FRIGATE_KIT = 'ships/parts/frigate/kit';
+/** Each place's folder. */
+export const PLACE_DIR = { court: CASTLE_PARTS, hall: CASTLE_PARTS, office: OFFICE_PARTS, docks: DOCKS_PARTS, hull: FRIGATE_PARTS };
 
 /** What a place's parameters say that its fixed drawing does not follow (the sim's own: a jet's rate, the bridge up). */
-export const PLACE_FREE = { court: ['spoutRate', 'raised', 'rate'], hall: [] };
+export const PLACE_FREE = { court: ['spoutRate', 'raised', 'rate'], hall: [], office: [], docks: [], hull: [] };
 
 /** The parameters a place's fixed drawing is made from, as one string (numbers to 1e-5 m: the same set read again alike). */
 export function drawnKey(place, params) {
@@ -42,7 +69,7 @@ function fnv(s) {
   return h.toString(16).padStart(8, '0');
 }
 
-export const placePartsId = (place, params) => `${CASTLE_PARTS}/${place}-${fnv(drawnKey(place, params))}`;
+export const placePartsId = (place, params) => `${PLACE_DIR[place] ?? CASTLE_PARTS}/${place}-${fnv(drawnKey(place, params))}`;
 
 const DRAWING = new Map(); // id → its entry's generator.drawing (null: none)
 const WAIT = new Map();
