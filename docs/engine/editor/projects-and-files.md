@@ -271,7 +271,7 @@ is meant to be played in its project).
 ## Library files: an agent, a group, an object, a story as a file
 
 The Rig's agents, 👥 Groups, 📦 Objects and the Story each have the Scene's **File** menu at the top of their picker
-(the top bar's ▾), one code path for the four (`editor/libraryFileMenu.js`; the format `editor/libraryFiles.js`):
+(the top bar's ▾), one code path for the four (`editor/libraryFileMenu.js`; the format `files/libraryFiles.js`):
 
 - **New …**: the module's own + New (an agent, a group, an object, a storyline).
 - **Open…** (Ctrl+O in the module): the same Open dialog as the scene's, filtered to the kind: *Examples* (their
@@ -505,6 +505,26 @@ WP-DESIGNTHUMBS: `editor/designedThumb.js` `designedPlan` says what to build for
   outfit's painted clothes off (`uGOn`). The settle waits for `pictureCloth(fig).ok` as well as `dressedNow`, within
   `designed.settle.maxSec` from the start; a figure not dressed by then fails its picture (the bake's FAIL line) rather
   than keep a camouflage one. The game's own cloth ladder is untouched.
+- **Two clocks: his loads, then his dressing** (WP-DESIGNTHUMBS4: the lead's bakes failed the first batch of a run, 24
+  figures, every one `not dressed in 60 s` with no garment and no bare body, while the next page load's batch baked
+  fine). The 60 s ran from before his assets and bare body were loaded; on a fresh page nothing is kept in the browser yet
+  (his skin, the drapes, the ICT head at rest, the hair, the cloth's looks are all worked out afresh, in workers and on the
+  page), so his loads took his whole time and his drapes were asked for in the last frame. Now his loads (his assets, his
+  bare body, his head, teeth or tongue set) have `designed.settle.loadSec` from the start, and his dressing
+  `designed.settle.maxSec` from his build (`settleVerdict`); the loop also waits while his drapes are still asked for
+  (`waitDrape`). A figure that still fails says which phase and what was pending (`waitState`: his clothes, the drapes
+  waited on, his bare body, his head, the hair, the page's workers, the sculpt's parts out), in the bake's FAIL line.
+  The page's own timeout per object (`bake.objectTimeoutSec`) is over both clocks, so a figure is never cut off while it
+  goes on in the page beside the next. "Dressed" for a figure with no outfit (a head, teeth, a tongue, the figure): his
+  plain dress's garments drawn on his bare body. The page's worker pool also starts a task queued behind an open worker
+  (the sculpt's) as soon as that worker is let go (`ui/workers.js`: it waited for the next task to come or go).
+- **The dog tongue's dark marks** (WP-DESIGNTHUMBS4): the ICT tongue box's faded edge (its mask under 0.5) was drawn as
+  the mouth's dark inside but moved out with the tongue; beside a long tongue it hung out over the lower lip (the dog's set
+  17 mm, the chameleon's 64 mm). Every vertex the tongue moves by at least `face.json` `ictTongue.shade` (0.05) of its
+  move is now drawn as the tongue (`operator/ictHead.js` `ictAttributes`): none of the mouth's inside leaves the mouth.
+- **The samurai's black chest** (WP-DESIGNTHUMBS4): his blackened lamellar multiplied its plates' map, lacing and all, by
+  the near black lacquer, one black slab; now the lacquer's tones are painted in the plates with the red lacing on them and
+  the material left white (`operator/kitGear.js` `armourDress`, `lamellarTexture`); steel lamellar as before.
 - **The water wheel** (`props/water/water-wheel`): the wheel as `render/waterworks.js` draws it (`models/wheelDrawn.js`
   `wheelShapes` from its parameters' defaults and its entry's `wheel` block, the paddles its model file's default), its
   axle, standing on the ground.

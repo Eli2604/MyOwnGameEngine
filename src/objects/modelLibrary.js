@@ -5,7 +5,7 @@
  *
  * An entry:
  *   { id, name, tags: [..], source: 'imported',
- *     files: [{ name, type, size }]     the original files (kept in the browser: editor/modelStore.js)
+ *     files: [{ name, type, size }]     the original files (kept in the browser: objects/modelStore.js)
  *     main                              the one of them that is read (the .glb, .gltf or .obj)
  *     transform: { scale, height, up, rot: [qx, qy, qz], pivot }
  *                scale: a factor, or height: its real height in metres (then the scale follows);

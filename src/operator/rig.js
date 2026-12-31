@@ -5179,7 +5179,7 @@ export function operatorClips() {
   return c;
 }
 /**
- * A clip as the animation editor shows it (editor/animEditor.js): its own duration (s), whether it
+ * A clip as the animation editor shows it (rig/animEditor.js): its own duration (s), whether it
  * loops, and what its hands and feet hold (the IK ends it uses: a hand on the weapon, on a target
  * such as the wheel or a hold, or free; the feet on the ground, the pedals or pegs, the footwell).
  */

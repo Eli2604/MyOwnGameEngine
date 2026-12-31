@@ -336,6 +336,26 @@ WP-BIRDS3 (AAA-11's Left; numbers in `src/files/rules/birds.json` and `src/files
 **Use:** `?project=aviary` (the magpies by the oak, the hens' crate and woodpile), `?project=pasture` (a pair of magpies
 by the oaks at 86, 34), `?project=rescueTeam` (the mallards on the pond).
 
+### The Gentoo penguin and the upland goose
+
+WP-FALKLANDS2 (FEAT-475; numbers in `src/files/rules/birds.json` `species.penguin`, `species.goose`; tests
+`test/falklandBirds.test.js`), the Falklands' birds of the [movie scene](../world/movie-scene.md):
+
+- **The penguin** (`grounded`, `noPerch`: it never flies nor hops onto a perch; `swims`, `waterShare` 0.35: its colony
+  is on the water a third of the time; flees away; gaits walk, trot, a waddling run): drawn on the gull's figure
+  (`figure`), stood upright and short-legged by its `build` (`stand`, `legs`, a short stiff tail), its coat `gentoo`
+  (black back, white front, the white band over the eye, an orange bill and feet: render/feathers.js `plumageOf`).
+- **The upland goose** (flies, swims, `waterShare` 0.3): on the gull's figure, longer-legged, a broader tail; the gander
+  white-headed and barred grey (`uplandGander`, every other one of a flock: `maleShare`), the goose rufous-brown with
+  black barring (`uplandGoose`).
+- **`face`**: the face both use (the gull's; render/animals.js `closeCreatureFace`): no face of their own.
+- **Library entries** `creatures/birds/penguin` and `creatures/birds/goose` (data only: their coats and feather tracts,
+  source designed, files/coatColours.js and creatureCoats.js read them). GROUP_SPECIES has both (`flies` false for a
+  grounded bird: the penguin's and the chicken's groups keep to the ground).
+
+**Use:** the movie scene's mock (`node scripts/movieScene.mjs --mock`): a penguin colony on the shore, geese on the
+pasture.
+
 **Use (the feathers):** `?project=aviary` (*The aviary*; its phoenix stands on polished marble, sim/materials.js `marble`,
 render/patterns.js: clouded white with grey veins). Debug: `fire.view.animals.featherStats`
 (`{ birds, cards, shells, near, shaded, ms }`).

@@ -201,6 +201,30 @@
    "formation": { "shape": "cloud", "spacing": 1.2, "facing": 0 },
    "behaviour": { "mode": "flock", "route": [], "order": "loop", "flee": { "on": true, "at": 12, "to": 40 } },
    "home": { "shape": "radius", "r": 18 }
+  },
+  {
+   "id": "movie-penguins",
+   "name": "Penguin colony",
+   "kind": "flock",
+   "notes": "Gentoo penguins on the shore (WP-FALKLANDS2: creatures/birds/penguin): upright, waddling about and pecking, into the water now and then; they cannot fly, so a fright sends them running away from it.",
+   "side": "neutral",
+   "unit": "Charlie",
+   "members": [{ "species": "penguin", "count": 24 }],
+   "formation": { "shape": "herd", "spacing": 1.1, "facing": 0 },
+   "behaviour": { "mode": "flock", "route": [], "order": "loop", "flee": { "on": true, "at": 6, "to": 20 } },
+   "home": { "shape": "radius", "r": 16 }
+  },
+  {
+   "id": "movie-geese",
+   "name": "Upland geese",
+   "kind": "flock",
+   "notes": "Upland geese grazing in pairs (WP-FALKLANDS2: creatures/birds/goose; half of them white-headed ganders), lifting off together at a fright.",
+   "side": "neutral",
+   "unit": "Delta",
+   "members": [{ "species": "goose", "count": 10 }],
+   "formation": { "shape": "herd", "spacing": 1.6, "facing": 0 },
+   "behaviour": { "mode": "flock", "route": [], "order": "loop", "flee": { "on": true, "at": 16, "to": 50 } },
+   "home": { "shape": "radius", "r": 20 }
   }
  ]
 }

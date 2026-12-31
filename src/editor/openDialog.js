@@ -8,7 +8,7 @@
  *    searched (every word, anywhere in its title, description, category); a card opens its project as
  *    it starts, or played as a place, walking in it, its movie, opened to edit. (A page cannot point
  *    the system's own dialog at its own files: the examples are browsed here, as a place in it.)
- *    A kind's examples: public/examples/<agents|groups|objects|stories>/ (editor/libraryFiles.js).
+ *    A kind's examples: public/examples/<agents|groups|objects|stories>/ (files/libraryFiles.js).
  *  - Yours (a kind's): the items of your library in this browser, the same cards, searched.
  *  - On this computer: a project folder of one's own (the browser's folder dialog, File System Access
  *    showDirectoryPicker: Save writes back into it; else a folder input), or a scene file alone (and

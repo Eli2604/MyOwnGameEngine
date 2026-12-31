@@ -266,13 +266,20 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   hair is on its hide's points (about a thousand on the head), so a hair's root may sit a millimetre off the skin. Its close parts are eleven meshes of
   their own (not merged into its two draws) at the close rungs.
 - **A bird's close face** (WP-ANIMALHEADS3): its eye ring, nictitating membrane, nares, cere and brow ridge are rigid
-  parts on its eye and head: the membrane is drawn as a still veil over the front corner, it does not sweep across the
-  eye (the birds do not blink); a crow's and a magpie's nares are open, not hidden under their nasal bristles; the brow
+  parts on its eye and head (WP-ANIMALFACE2: the membrane sweeps across the eye as it blinks, its vertices rewritten on
+  the CPU for the frames of a blink; the bird has no lids that close over it); a crow's and a magpie's nares are open, not hidden under their nasal bristles; the brow
   ridge is a plain shelf in the plumage's base colour, not feathered (its feathers' shader and cards stop at the head's
   egg). The beak found is the plain part in the head's middle longest along it: a figure with a beak of two parts gets
   its nares on the longer one. A bird's merged close face is five to seven draws more at the close rungs (its irises,
   corneas, eye rings, membranes and nares; a cere; a brow), the membrane a material seen through (sorted with the
   cornea, not by its own render order once merged).
+- **Brow whiskers and the pupils by the mood** (WP-ANIMALFACE2): the brow whiskers are rigid tubes on the head (they do
+  not bend in the wind, nor flatten with the ears in fear) and their roots are found on the head's plain surface, under
+  the fur's shells; there are no seals or sea lions among the creatures (src/files/creatures.js has none), so no seal has
+  its brow whiskers. A creature without a mood of its own (a hoofed beast, a bird, a rabbit) has
+  its pupils' mood read off what it does (fleeing, alert, charging, running, lying), not from what it hears; a dog's
+  close pupils follow its mood in the world but the Rig's dog stand-in shows none (`?mood=` is read for the animals'
+  stand-ins, not the dogs').
 - **The boar's and the elephant's close faces** (WP-ANIMALHEADS3): the boar's nostrils lie in its disc's face as the
   figure has it (`nostrils.facing`), so as its snout roots they do not flare; the elephant's are two ovals in its trunk's
   last bone's end, rigid, the trunk's fingers at its tip not modelled, and its long eyelashes are not drawn. Each is ten
@@ -565,6 +572,14 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## The editor's tools
 
+- **Play without the editor opens no project file** (WP-EDITORSPLIT2, [Play without the editor](editor/editor-internals.md#play-without-the-editor-srcuiplayshelljs)):
+  a project or a scene file (`?project=…`, File › Open, a file dropped) is opened by the editor's files
+  (editor/fileMenu.js: its libraries merged, its bake). On `?play=1` the editor is loaded for it; a game page
+  (`<html data-game>`) has none and says so. A game's scenes are the examples' keys, opened by Play itself.
+- **Play without the editor has none of the editor's Play panels** (WP-EDITORSPLIT2): the game logic pane showing the
+  rules firing, the routing pane's live counts, the scene's starts bar and the 🎬 Movie panel are the editor's; the
+  rules, routes and movies still run.
+
 - **The 🔌 Cable tool finds an object by its voxels** (WP-CABLEUX, editor/cableTool.js): an object with no voxels (a
   cable, a camera, a light) is not boxed on hover, and a click on it is not an object hit, so it cannot be linked by a
   click. Link it with the assistant's `createCable` (an attach node naming it).
@@ -602,7 +617,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   are not drawn on the library object (the code-made frigate, render/frigate.js, has them all).
 
 - **The Rig's ✏️ Clip pane shows the soundtrack as a lane of its own under the keys** (WP-RIGLAYOUT, rig/stage.js
-  `trMountEditor` `after`): its strip (editor/soundtrackPanel.js) is the clip's length as the keys' line is, but it is
+  `trMountEditor` `after`): its strip (rig/soundtrackPanel.js) is the clip's length as the keys' line is, but it is
   drawn and scrubbed on its own, not on the keys' timeline; picking several keys does not pick the cues between them.
   Drawing the cues on the keys' own line would mean one timeline widget for both, a rewrite of both editors.
 - **The Rig's ✏️ Clip and 〰 Flow panes are a person's** (rigLayout.json `panes` `only`): another kind's keys are its
@@ -1041,6 +1056,24 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The bake takes time**: 20–40 s an object in node; the library's ladders are baked by `--bake`, not on load.
   (WP-LODBAKE)
 
+## Parks in the made city (FEAT-479)
+
+- **No example scene has a city's great park yet**: the example cities (the Port city, Eastgate, Saltmere) are small
+  towns of 300 m with one small park each; a city of several parks (400 m and more) is made by placing a City streets
+  object and baking it in the editor (its buildings' files made in memory the first time), or by a new scene of
+  tools/authoring/makeCity.mjs (its buildings' files then written into the library). (WP-PARKS1)
+- **The parks' detail is the ground's metre**: the walks, the track, the pond and the pitches are painted on the city's
+  terrain at its 1 m cell, so a curve or an ellipse is stepped and a pitch has no white lines; the pond is a metre down,
+  filled as the terrain's water fills. (WP-PARKS1)
+- **The people's play is a ring**: players run a ring round a pitch's middle (no ball, no teams, no game), children
+  stand about at the playground (not on the swings), nobody rows on the lake; the dog walkers wait for FEAT-481. The
+  café's tables are not sat at. (WP-PARKS1)
+- **An OpenStreetMap park's layout is a rectangle inside its outline**: an L-shaped or long thin park gets its layout
+  on its largest middle rectangle (none when thinner than 12 m), only its planting over the rest; its own paths and
+  ponds from the map are not read. (WP-PARKS1)
+- **Older cities keep their old parks**: a city baked before (the region's) keeps its two crossing paths, benches and
+  random trees until it is baked again; its people use them as before. (WP-PARKS1)
+
 ## Street kit (FEAT-412)
 
 - **The fire crew's hose and water are simple** (WP-RESCUEGEAR; world/life/fireCrew.js, src/files/rules/rescueGear.json):
@@ -1123,6 +1156,23 @@ creatures' zones have their own lines under [People](#people).
   (`importedBuild`), a library object's solid as boxes (`solidBoxes`) and the car's body (`carBuild`). Their reasons are in
   [code to files](../plans/history/code-to-files.md#inventory-of-srcmodels-2026-12-30-wp-modelfiles). (WP-MODELFILES4B)
 
+## The showcase audit (FEAT-482, WP-SCENEAUDIT)
+
+- **A layout's repeats are linear** (rig/rigLayout.js: an axis, a count, a spacing): a ring with a gap cannot be said,
+  so the drone camp's HESCO ring is laid by models/droneCamp.js and made again by render/villageDrawing.js; the setup
+  files' `ring` (world/gen/terrain/homeSetups.js) is a second, separate polar repeat. One polar repeat in the layout
+  format lifts it ([FEAT-485](../plans/PLAN.md#feat-485)). (WP-SCENEAUDIT)
+- **A variant opens its base at one place and adds nothing** (files/sceneFile.js `applyAt`: a zone, a weather, a view,
+  a walk start): a scene that is a world plus a little (the intro: the Fantasy world, its wreck and its film; the
+  helicopter battle: the carrier world and its helicopters; the region: the Port city's cities and more) is a whole copy
+  of the other world's file, kept in step by hand ([FEAT-493](../plans/PLAN.md#feat-493)). (WP-SCENEAUDIT)
+- **A tree's branching and the climbing rock's distance field are no file shape**: a recursive growth from a seed and a
+  signed distance field with its holds found from it stay generators (the user's decision of 2026-12-19 too); what can
+  be files is their parameter lists and numbers ([FEAT-490](../plans/PLAN.md#feat-490)). (WP-SCENEAUDIT)
+- **The audit counts placements, not what they expand into**: a scene's objects are read from its file; what the
+  build adds from them (a vegetation patch's trees, a setup's pieces, a city's streets and lamps from its layout, a
+  group's members) is counted as the placement that makes it ([the showcase audit](files/showcase-audit.md)). (WP-SCENEAUDIT)
+
 ## Corn field (FEAT-473)
 
 The field: [A corn field](world/terrain-and-vegetation.md#a-corn-field). Numbers: src/files/rules/crowns.json `corn`.
@@ -1184,21 +1234,34 @@ The field: [A corn field](world/terrain-and-vegetation.md#a-corn-field). Numbers
 
 [movie-scene.md](world/movie-scene.md), scripts/movieScene.mjs (WP-MOVIESCENE):
 
-- **You start on the quay, not aboard the ferry**: the arrival is the storyline's first scene at the harbour; the ferry
-  line runs as islandsFromPlace made it, and nothing puts the player on its boat. (src/files/rules/movieScene.json walkIn)
-- **The story reads the world of the zone you are in**: a group's state (the raiders down) and an agent's attitude (the
-  raiders turning hostile) are seen only while you are in their focus area, so the incident waits until you reach the far
-  coast (`reach @coast`). When the coast falls back into the town's area, it comes there. (story/runner.js, the zones)
+- **The ferry start needs a ferry stop and clear water in the start's zone**: the stop within `walkIn.aboard.near` m
+  (the walk-in moved to dry land by a stop in another zone when its own has none); the ferry comes in only over this
+  zone's water (a world's edge, `minOut` m at least, straight in when its line leaves the zone soon); a straight way
+  in is tested for water depth at 5 m steps, not for rocks between them or other boats. Otherwise you start on the quay
+  and `w.aboard.why` says why. (world/transport/routes/ferryArrival.js, src/files/rules/ferryStart.json)
+- **The deck is boxes**: the walk body is the deck floor, four rails and the deckhouse sized by the rig's `deck.*`
+  tuning, not the ferry model's own surfaces; stairs, the wheelhouse inside and the gangway are not walkable.
+  (ferryAfloat.js deckBoxes)
+- **The story's memory of other zones lasts one run**: what a zone's world showed (a group down, an agent's feeling) is
+  remembered from when you were last there (or a running neighbour showed it) and is not saved with the scene; a zone
+  never visited reads as nothing. The optional `worlds()` hook (other running zones' worlds) is not wired in main.js:
+  a deferred action for another zone applies when you enter it. (story/zoneMemory.js, story/runner.js)
 - **The places are found from the objects and the heights, not from a map of uses**: the harbour from the piers' or the
   boats' ends, the town from the houses, the camp, pasture, shore and coast on rings round them. On a small focus area a
   place can fall back ("by the town", the nearest dry land): the step says which, and does not fail. (geoCast.js findSpots)
 - **The townsfolk are groups, not the city's crowd system**: two neutral groups (a patrol round the town, a crowd on the
   quay), not FEAT-26's crowds; no shops, homes or schedules. (movieScene.groups.json)
-- **No penguins or geese in the library**: the Falklands' shore birds are gulls and its farm animals sheep with
-  sheepdogs and horses (GROUP_SPECIES); the rules list the alternatives, the first the library has is used.
-  (movieScene.json groups.animals)
-- **Groups stay in one zone**: a route is kept inside its focus area, so the patrol walks from the camp toward the town
-  but not across a zone's edge. (geoCast.js castGroups)
+- **The penguin and the goose are drawn on the gull's figure**: their builds (stand, tail, legs) reshape it and their
+  coats colour it, but the wings are a gull's (a penguin's flippers are folded gull wings) and the faces the gull's.
+  Their library entries are data only (coats, feather tracts): no mesh, rig or picture of their own yet (the lead bakes
+  the pictures). (src/files/rules/birds.json, creatures/birds/penguin, goose)
+- **Chickens and penguins are no flying group species**: GROUP_SPECIES' `flies` is now false for grounded birds,
+  so a chicken group keeps to the ground (it already did in the bird life). (src/ai/groups.js)
+- **Members crossing zones go into a parked world**: a group member walking past the edge is handed to the neighbour's
+  world, which only runs while it is a zone you are in or a running neighbour; there it waits until that zone runs.
+  Squad AI and story references held to the member in the old world are not moved; a whole group crossing leaves its
+  group definition in both. Routes cross only where the cast asks (`cross`) and the way is over land; in the mock
+  none does (camp and town lie in one zone). (sim/groupCrossing.js, geoCast.js castGroups)
 - **Objects face their place roughly**: turned toward the harbour, town or camp spot, nudged in steps to free ground;
   not set along a quay's edge or a street. (movieScene.json objects)
 - **A person's shell must be in the local library to be drawn as himself**: `--mock`'s people are made into the run's
