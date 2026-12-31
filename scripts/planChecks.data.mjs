@@ -4189,4 +4189,11 @@ export const CHECKS = {
         'Open human.html: the teeth and the tongue sets, the dog\'s head as before. In the Objects editor: paint ivy on an object, draw its lines (the Lines tool): as before.'],
       answer: 'Does everything named look, play and edit as before?', state: 'waiting' },
   ],
+  'FEAT-482': [
+    { wp: 'WP-SCENEAUDIT', title: 'The fish school page opens again (it placed a removed model)', link: '/creatures.html?show=fish&hunt=1',
+      steps: ['Open the link (the Ape glade card\'s fish link): a school of sardines in blue water over sand, a shark circling it, the school packing into a ball; no error on the page.',
+        'Open `/creatures.html?show=fish`: the school alone, the reef\'s sand and its sea round it.'],
+      answer: 'Do both open and show the fish school?', state: 'waiting',
+      note: 'The rest of FEAT-482\'s browser run is the lead\'s: every link in docs/engine/files/showcase-audit.md, its table\'s last four columns.' },
+  ],
 };

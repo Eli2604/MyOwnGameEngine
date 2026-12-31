@@ -133,7 +133,7 @@ read by `render/fileShapes.js`: [shapes from library files](../rendering/rendere
 and the places and big things whose models laid prims (the catacombs, the castle, the frigate, the water works …:
 `generated/<model>/…`, made by `tools/authoring/primFiles.mjs <model>`, read by `models/primFile.js`
 `primModel`: [models from their files](../world/models.md#models-from-their-files-primmodel), which also lists what is
-not converted and why). What is left in code is listed in [code to files](../../plans/PLAN.md#area-files).
+not converted and why). What is left in code is listed in [code to files](../../plans/PLAN.md#area-files). What each showcase scene still builds in code, scene by scene, with the port of each generator: [the showcase audit](../files/showcase-audit.md) (FEAT-482).
 
 ### A file's parameters
 

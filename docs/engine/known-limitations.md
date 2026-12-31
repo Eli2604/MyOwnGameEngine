@@ -1111,6 +1111,23 @@ creatures' zones have their own lines under [People](#people).
   (`importedBuild`), a library object's solid as boxes (`solidBoxes`) and the car's body (`carBuild`). Their reasons are in
   [code to files](../plans/history/code-to-files.md#inventory-of-srcmodels-2026-12-30-wp-modelfiles). (WP-MODELFILES4B)
 
+## The showcase audit (FEAT-482, WP-SCENEAUDIT)
+
+- **A layout's repeats are linear** (rig/rigLayout.js: an axis, a count, a spacing): a ring with a gap cannot be said,
+  so the drone camp's HESCO ring is laid by models/droneCamp.js and made again by render/villageDrawing.js; the setup
+  files' `ring` (world/gen/terrain/homeSetups.js) is a second, separate polar repeat. One polar repeat in the layout
+  format lifts it ([FEAT-485](../plans/PLAN.md#feat-485)). (WP-SCENEAUDIT)
+- **A variant opens its base at one place and adds nothing** (files/sceneFile.js `applyAt`: a zone, a weather, a view,
+  a walk start): a scene that is a world plus a little (the intro: the Fantasy world, its wreck and its film; the
+  helicopter battle: the carrier world and its helicopters; the region: the Port city's cities and more) is a whole copy
+  of the other world's file, kept in step by hand ([FEAT-493](../plans/PLAN.md#feat-493)). (WP-SCENEAUDIT)
+- **A tree's branching and the climbing rock's distance field are no file shape**: a recursive growth from a seed and a
+  signed distance field with its holds found from it stay generators (the user's decision of 2026-12-19 too); what can
+  be files is their parameter lists and numbers ([FEAT-490](../plans/PLAN.md#feat-490)). (WP-SCENEAUDIT)
+- **The audit counts placements, not what they expand into**: a scene's objects are read from its file; what the
+  build adds from them (a vegetation patch's trees, a setup's pieces, a city's streets and lamps from its layout, a
+  group's members) is counted as the placement that makes it ([the showcase audit](files/showcase-audit.md)). (WP-SCENEAUDIT)
+
 ## Corn field (FEAT-473)
 
 The field: [A corn field](world/terrain-and-vegetation.md#a-corn-field). Numbers: src/files/rules/crowns.json `corn`.
