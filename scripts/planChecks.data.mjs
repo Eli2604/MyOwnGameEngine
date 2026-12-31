@@ -4067,5 +4067,11 @@ export const CHECKS = {
         'Go on to the far coast: the raiders turn hostile; drive them off for the ending "The raiders driven off", or wait for "Nightfall".',
         'Join the movie with the printed FFmpeg command and watch it.'],
       answer: 'Does the scene play as a story from the walk-in (the arrival, the talk, the town, the patrol, the incident)? Are the people from pictures themselves, and are the groups, the camp and the animals right for the place? Are the places (harbour, town, camp, coast) well chosen, and is the story\'s pace (the times in movieScene.story.json) right?', state: 'waiting' },
+    // (WP-FIXPEOPLE, round 430: the people's tests failing on integrate-dec24; the aged body used everywhere)
+    { wp: 'WP-FIXPEOPLE', title: 'An old person\'s hands close up shaped and with pale nails; the armoury\'s crusaders\' plate on their bodies', link: '/human.html?age=75&dist=0.5',
+      steps: ['Open `/human.html?age=75&dist=0.5` (WebGL2) and look at his hands: his fingers bend at their joints without folds inside out on their backs, the nails pale (not dark) and on the fingertips.',
+        'Open the armoury (`/?scenario=armoury`), walk to the crusaders in the back rows: their plate and surcoat as close on their heavy bodies as on the one in front, nothing standing off their hips.',
+        'An old heavy man in the period outfit (shirt, waistcoat, breeches) close up: the collar round his neck, not sunk into it.'],
+      answer: 'Are the old hands right (shaped, nails pale), the crusaders\' armour fitted, the collar round the neck?', state: 'waiting' },
   ],
 };

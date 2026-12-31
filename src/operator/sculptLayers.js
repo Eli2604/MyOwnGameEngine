@@ -161,7 +161,10 @@ function makeBaked(base, B, kind) {
   g.setIndex(base.index);
   for (const gr of base.groups) g.addGroup(gr.start, gr.count, gr.materialIndex);
   if (base.boundingSphere) (g.boundingSphere = base.boundingSphere.clone()), (g.boundingSphere.radius += 0.12);
-  g.userData.fleshOf = base;
+  // (what the base mesh says of itself kept on its bake, WP-FIXPEOPLE: the hands' digitsRigid and their nails' own bones
+  // (digitOwn), its skin depth; an aged figure's hands were baked without them: neither shaped for his hands nor skinned to
+  // his digit bones (operator/handSculpt.js handsMesh, figureDetail.js fineSkin), his nails on the finger's middle bone)
+  g.userData = { ...base.userData, fleshOf: base };
   STATS.bakes++;
   STATS.ms += performance.now() - t0;
   return { geo: g, bytes: pos.byteLength + n8.byteLength };
@@ -171,6 +174,12 @@ function release(fig) {
   for (const e of fig.fleshHeld ?? []) e.users.delete(fig);
   fig.fleshHeld = new Set();
 }
+/**
+ * (WP-FIXPEOPLE) A figure gone (OperatorFigure.dispose) lets go of his bakes: a design nobody wears may go when the budget is
+ * reached. Before, a disposed figure held his for good: past FLESH_BUDGET designs ever made (every aged step of every build
+ * since FEAT-468) each new figure drew the average body's meshes.
+ */
+export const fleshRelease = release;
 function evict(near) {
   const cap = near ? FLESH_BUDGET.near : FLESH_BUDGET.coarse;
   const all = [];

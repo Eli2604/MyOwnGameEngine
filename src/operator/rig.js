@@ -127,7 +127,7 @@ import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature,
 import { jiggle } from '../sim/softBodies.js';
 import { jiggleSpec } from '../sim/bodyDesign.js';
 import { SOFT_SKIN, pressValues, sitsOn, easeTo } from '../sim/softSkin.js';
-import { fleshFigure, fleshDetail, skinAgeOn, bodyScarsOn } from './sculptLayers.js';
+import { fleshFigure, fleshDetail, fleshRelease, skinAgeOn, bodyScarsOn } from './sculptLayers.js';
 import { ageFace, bodyAtAge } from '../sim/ageLook.js';
 import { cachedParts, keepPart } from './sculptCache.js';
 import { loadBakedParts, partCodeVersion, bakedIndex, partKey as sculptPartKey } from '../files/figureSculpt.js';
@@ -8444,7 +8444,8 @@ export class OperatorFigure {
     if (this.A.sailor && !this.A0) return;
     const put = (B) => {
       if (this.bareWant !== want || this.gone) return;
-      const A0 = (this.A0 ??= this.A);
+      // (not the bare body under his clothes by patterns as his own: its base, WP-FIXPEOPLE)
+      const A0 = (this.A0 ??= this.A.clothBase ?? this.A);
       const mix = (P, Q) => [body && Q ? Q[0] : P[0], P[1], face && Q ? Q[2] : P[2], P[3]];
       let A = A0;
       if (want && B) {
@@ -8454,7 +8455,15 @@ export class OperatorFigure {
         let memo = null;
         Object.defineProperty(A, 'lo', { get: () => { const L = A0.lo; if (!L) return undefined; const Q = B.lo?.person ?? null; if (memo?.L !== L || memo.Q !== Q) memo = { L, Q, lo: Object.assign(Object.create(L), { person: mix(L.person, Q) }) }; return memo.lo; } });
       }
+      const clothed = !!this.A?.clothBase;
       this.A = A;
+      // (dressed by patterns, his bare body under them (operator/clothFigure.js bareOn): made again over this one, not
+      // replaced by it; WP-FIXPEOPLE: a blank person's kit takes his shemagh off, and when the bare set came in after his
+      // garments did, his body was the seaman's sculpt, not the bare body his garments and armour were fitted to)
+      if (clothed && this.cloth?.bareOn) {
+        this.cloth.bareOn();
+        if (this.A.clothBase) return;
+      }
       if (this.flesh) fleshDetail(this, this.detail);
       else {
         const src = this.detail || !A.lo ? A : A.lo;
@@ -10697,6 +10706,8 @@ export class OperatorFigure {
     }
     this.group.parent?.remove(this.group);
     disposeBodyHair(this);
+    // (his body's bakes let go: WP-FIXPEOPLE)
+    fleshRelease(this);
     this.mat.dispose();
     this.kitMat?.dispose();
   }
