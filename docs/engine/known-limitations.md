@@ -785,6 +785,11 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## Pictures of the objects made by their design (FEAT-270, FEAT-303, WP-DESIGNTHUMBS)
 
+- **A designed figure's picture fails when his bare body or drapes are not in within the rules' time** (WP-DESIGNTHUMBS3:
+  src/files/rules/objectThumbs.json `designed.settle.maxSec`, counted from the start of his build, inside the bake's
+  `bake.objectTimeoutSec`): on a slow fresh page the bake lists him as FAIL and he is baked again, rather than kept in his
+  old painted clothes. An outfit with no garments of its own pictures in the plain dress, not the clothes its wearer would
+  be given in the game (the civilian's chosen by `ai/archetypes.js` `dressedAs`).
 - **A teeth set's or tongue set's picture is framed on the lips, not the teeth's own bounds** (WP-DESIGNTHUMBS2:
   editor/designedThumb.js mouthBox, the ICT head's lip landmarks as posed): the teeth are placed by the head's shader
   (operator/faceTeeth.js), so no CPU bounds of them are at hand; a long tongue (the chameleon's, the frog's) may reach past

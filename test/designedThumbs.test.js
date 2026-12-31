@@ -10,10 +10,13 @@
 // garments were in); the teeth were framed with the mouth at the bottom edge, the eyes shut; the cabin light's panes were
 // flat grey. Now: the plain dress and the arms down, an outfit's own garments alone, the face held neutral with the eyes open,
 // the mouth framed on its own landmarks, head and shoulders from the front, the panes lit.
+// WP-DESIGNTHUMBS3 (the lead's bake after it): the heads' shoulders still camouflage, the knight's legs camouflage and none
+// of his garments (pictured when the settle's time ran out, his bare body not in). Now his cloth is drawn at the near rung on
+// his bare body with his painted clothes off (dressForPicture), or no picture; an outfit with no garments wears the plain dress.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { designedPlan, designedBuildable, frameRules, regionBox, grownBox, mouthAt, cabinLightPanes, DESIGNED, outfitGarments, pointsBox, unionBox, headShouldersBox, mouthBox, litGlass } from '../src/editor/designedThumb.js';
+import { designedPlan, designedBuildable, frameRules, regionBox, grownBox, mouthAt, cabinLightPanes, DESIGNED, outfitGarments, pointsBox, unionBox, headShouldersBox, mouthBox, litGlass, dressForPicture, pictureCloth } from '../src/editor/designedThumb.js';
 import { dressFor, outfitDress } from '../src/people/kit/outfits.js';
 import { thumbFrame, THUMB_RULES } from '../src/editor/objectThumb.js';
 
@@ -148,16 +151,22 @@ test('under a head, teeth, a tongue and as the figure: the plain dress (no outfi
   assert.notEqual(DESIGNED.plain.g[0].col, '#ff0000');
 });
 
-test('an outfit carries only its own garments: no plain dress, no soldier\'s pieces', () => {
+test('an outfit carries only its own garments: no plain dress, no soldier\'s pieces; one with none the plain dress', () => {
   const outfits = designed.filter((E) => E.design.from === 'outfit');
+  const plainT = DESIGNED.plain.g.map((g) => g.t);
+  let none = 0;
   for (const E of outfits) {
     const P = designedPlan(E);
-    assert.equal(P.looks.cloth, undefined, `${E.id}: his looks' clothes would win over the outfit's`);
     assert.equal(P.arms, 'rest');
     const want = (outfitDress(dressFor(E.id, DESIGNED.seed)).cloth?.g ?? []).map((g) => g.t);
     assert.deepEqual(P.garments, want, E.id);
     assert.deepEqual(outfitGarments(E), want);
+    // (garments of its own: his looks' clothes none, they would win over the outfit's; none (the civilian's are chosen
+    // elsewhere): the plain dress, else his old painted clothes, the camouflage, were all he wore)
+    if (want.length) assert.equal(P.looks.cloth, undefined, `${E.id}: his looks' clothes would win over the outfit's`);
+    else (none++, assert.deepEqual(P.looks.cloth?.g?.map((g) => g.t), plainT, `${E.id}: no garments of its own, the plain dress`));
   }
+  assert.ok(none >= 1 && designedPlan(entryOf('kit/outfits/civilian')).looks.cloth, 'the civilian in the plain dress');
   const K = designedPlan(entryOf('kit/outfits/knight'));
   assert.ok(K.garments.includes('trousers') && K.garments.includes('tabard'), K.garments.join());
   assert.deepEqual(outfitGarments({ id: 'kit/outfits/no-such' }), []);
@@ -210,4 +219,53 @@ test('the cabin light\'s panes lit: their glow at the night\'s intensity, solid'
   assert.equal(o.transparent, false);
   assert.equal(o.opacity, 1);
   assert.equal(o.color, 0xffb668);
+});
+
+test('a designed figure is pictured in his garments at the near rung on his bare body, his painted clothes off', async () => {
+  const { installFakeDom } = await import('./fakeDom.js');
+  const doc = installFakeDom();
+  const mk = doc.createElement.bind(doc);
+  const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }) });
+  doc.createElement = (t) => Object.assign(mk(t), t === 'canvas' ? { getContext: () => ctx } : {});
+  globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0);
+  const { loadSailorAssets, loadAnatAssets, OperatorFigure } = await import('../src/operator/rig.js');
+  const { stripKit } = await import('../src/render/bareFigure.js');
+  const { outfitFor } = await import('../src/ui/humanLabUx.js');
+  const { paintedOn, prefetchAnat } = await import('../src/operator/clothFigure.js');
+  const A0 = await loadSailorAssets({ lod: 'low', sync: true });
+  await loadAnatAssets({ lod: 'low', sync: true });
+  const A = { ...A0, lo: A0 };
+  // (his bare body awaited first, as figureScene awaits it)
+  await prefetchAnat(loadAnatAssets, A0.lod ?? 'low');
+  for (const id of ['anatomy/heads/female', 'anatomy/teeth/vampire', 'creatures/humans/human', 'kit/outfits/knight', 'kit/outfits/civilian']) {
+    const plan = designedPlan(entryOf(id));
+    const fig = new OperatorFigure(A, { zones: false, loadout: 'unarmed' });
+    fig.autoDetail = false;
+    stripKit(fig, A);
+    fig.setOutfit(typeof plan.outfit === 'string' ? outfitFor(plan.outfit, plan.seed) : plan.outfit);
+    fig.setLooks(plan.looks);
+    // (as a small picture's distance or a fresh page's late bare body had him: his far meshes, then his old painted clothes)
+    fig.setDetail(false);
+    fig.cloth.bareOff();
+    fig.cloth.mode = null;
+    fig.cloth.update(0);
+    const was = pictureCloth(fig);
+    assert.equal(was.ok, false, `${id}: painted before (${JSON.stringify(was)})`);
+    assert.equal(was.painted || was.mode === 'painted' || !was.bare, true);
+    const R = dressForPicture(fig, DESIGNED, paintedOn);
+    for (let k = 0; k < 3; k++) fig.update(DESIGNED.settle.dt);
+    const now = pictureCloth(fig);
+    assert.ok(R.ok && now.ok, `${id}: ${JSON.stringify(now)}`);
+    assert.notEqual(fig.cloth.mode, 'painted', `${id}: not the painted mode`);
+    assert.notEqual(fig.cloth.mode, 'far', `${id}: not the far mode`);
+    assert.equal(fig.cloth.bare, true, `${id}: his bare body under his garments`);
+    assert.equal(fig.mat.userData.garment.uGOn.value[0], 0, `${id}: his painted clothes off`);
+    assert.equal(fig.detail, true);
+    const want = plan.garments?.length ? plan.garments : DESIGNED.plain.g.map((g) => g.t);
+    assert.deepEqual(fig.cloth.items.map((it) => it.g.t).sort(), [...want].sort(), `${id}: his garments`);
+    assert.ok(fig.cloth.items.every((it) => it.mesh.visible), `${id}: every garment drawn`);
+    fig.dispose();
+  }
+  // (no clothes at all: nothing to wear, nothing to wait for)
+  assert.equal(pictureCloth({ cloth: null }).ok, true);
 });

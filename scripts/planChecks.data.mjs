@@ -4159,6 +4159,12 @@ export const CHECKS = {
         'kit/outfits/knight: the whole knight, arms down, his trousers, tabard and plate: no camouflage on his legs. creatures/humans/human: the whole figure in the plain top and shorts. ships/parts/frigate-cabin-light: three warm glowing panes, not grey.'],
       answer: 'Are the figures free of the soldier\'s camouflage and hands, the teeth and tongues centred with the mouth open, the heads facing you, the cabin panes lit?', state: 'waiting' },
 
+    { wp: 'WP-DESIGNTHUMBS3', title: 'The designed figures in their garments: the plain grey top on the heads, the knight in his own clothes, no camouflage', link: '/tools/objectThumbs.html?ids=anatomy/heads/female,anatomy/heads/male,anatomy/tongues/dog,kit/outfits/knight,kit/outfits/civilian,creatures/humans/human',
+      steps: ['After the lead\'s rebake of the 48 figures, open the link and wait for the six pictures (none listed FAIL in the log).',
+        'anatomy/heads/female and male, anatomy/tongues/dog: the shoulders in the plain grey top, no camouflage anywhere.',
+        'kit/outfits/knight: his trousers, gambeson, tabard and boots under his plate, no camouflage on his legs or arms. kit/outfits/civilian: the plain grey top and shorts. creatures/humans/human: the plain grey top and shorts.'],
+      answer: 'Is every figure in its own garments (or the plain grey top and shorts) with no camouflage anywhere?', state: 'waiting' },
+
     { wp: 'WP-MODELFILES6B', title: 'The cloth works, the washing line, the base\'s walls and roads, the railway, the city\'s streets, the tanks and launchers and the boats from their model files, as before', link: '/?scenario=clothMarket',
       steps: ['Open the link: the curtains, the banner, the flag, the market stall (its awning, the cloth at its back, its goods), the tent and the tarpaulin as before; the wind moves them, the walker draws the curtains aside and cuts through the tent wall; the washing line\'s wash on its line.',
         'Open `/?scenario=armourRange`: the tanks, the rocket truck and the naval launcher, the roads, as before (drive a tank, fire the launcher). Open `/?scenario=carrier`: the camp\'s blast walls with their wire, its roads, the washing line, the boats at the piers (board one and row it).',
