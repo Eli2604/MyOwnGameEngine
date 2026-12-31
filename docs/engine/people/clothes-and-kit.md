@@ -483,7 +483,7 @@ close up the cloth either side of the gash moves free.
 ### Cloth in his way
 
 sim/clothCut.js `clothAhead` (operator/rig.js, section "cloth in his way"), asked as he moves (ai/squad.js `move` through
-`host.clothAhead`, ai/enemies.js `move`, the walkers of models/clothWorks.js `clothWalker`), answers with the share of
+`host.clothAhead`, ai/enemies.js `move`, the walkers of the cloth works' model files (library/models/curtain.json, tent.json …) `clothWalker`), answers with the share of
 his pace he keeps and, when he acts on it, `m.clothAct` and `m.clothClip`. The clips:
 - `curtainAside` (1.25 s, walking): the left hand off the weapon, out ahead at shoulder height, swept out to his left with
   the forearm upright, his chest and eyes after it;

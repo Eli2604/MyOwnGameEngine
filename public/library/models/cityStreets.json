@@ -1,0 +1,1107 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "cityStreets",
+ "label": "City streets (roads, pavements, lights, car parks)",
+ "about": "The streets of a city (src/world/gen/city/cityPlace.js lays one in its place), laid along its layout's roads (its scene's `layout`, or its seed's: world/gen/city/streets.js streetsLayout): the city's level, one layer of voxels over the whole place on the world's ground (objects cannot change the ground layer itself), lawn in the blocks, and in it, at that one level (a car never meets a step: kerbs are a surface, not a step), the road surfaces of its avenues and streets (their widths and pavements the city's rules: src/files/rules/cityRules.json roads), their pavements, the lane markings and the zebra crossings over the avenues at the junctions (on a grid fine enough to show them, 0.5 m or finer), street lights along the pavements every ~30 m, the car parks with their bays, the park's lawn and paths; a railway station's trough left open (its tracks lie on the ground itself), its platforms and forecourt paved. Its frame is the city place's own: the object stands at the middle of the place and lays everything at the layout's coordinates (metres from the place's corner), allowing for its origin being put on a voxel's middle. (WP-MODELFILES6B, from models/cityStreets.js.)",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES6B, from models/cityStreets.js)."
+ },
+ "params": {
+  "seed": {
+   "value": 1,
+   "min": 1,
+   "max": 9999,
+   "step": 1,
+   "label": "City seed"
+  },
+  "width": {
+   "value": 400,
+   "min": 100,
+   "max": 1000,
+   "step": 10,
+   "label": "City width X (m)"
+  },
+  "depth": {
+   "value": 400,
+   "min": 100,
+   "max": 1000,
+   "step": 10,
+   "label": "City depth Z (m)"
+  },
+  "lights": {
+   "value": true,
+   "label": "Street lights"
+  },
+  "rail": {
+   "value": "",
+   "label": "A railway station on its north edge: the line in from its east ('e') or west ('w') edge"
+  },
+  "station": {
+   "value": "",
+   "label": "The station's name"
+  },
+  "centreX": {
+   "value": 0,
+   "min": 0,
+   "max": 1000,
+   "step": 1,
+   "label": "Centre district at X (0: the middle)"
+  },
+  "centreZ": {
+   "value": 0,
+   "min": 0,
+   "max": 1000,
+   "step": 1,
+   "label": "Centre district at Z (0: the middle)"
+  },
+  "layout": {
+   "value": null,
+   "list": true,
+   "label": "Its layout: roads, car parks, park, station (tools/authoring/makeCity.mjs; none: laid out from its seed)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "L": {
+    "@make": "streetsLayout",
+    "args": [
+     {
+      "@params": true
+     }
+    ]
+   },
+   "N": "$L.roads.nodes",
+   "ROADS": {
+    "@rule": "cityRoads"
+   },
+   "ox": "=(floor($width/2/$h)+0.5)*$h",
+   "oz": "=(floor($depth/2/$h)+0.5)*$h",
+   "fine": {
+    "@if": {
+     "test": "$h",
+     "atMost": 0.5
+    },
+    "then": true,
+    "else": false
+   },
+   "ST": "$L.stations.0",
+   "tr": "$ST.trough"
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "note": "the level of the whole city: lawn and soil in the blocks, but for a railway's trough",
+    "when": {
+     "truthy": "$ST"
+    },
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "=min(0,$width)-$ox",
+       0,
+       "=min(0,$tr.1)-$oz"
+      ],
+      "max": [
+       "=max(0,$width)-$ox",
+       "$h",
+       "=max(0,$tr.1)-$oz"
+      ],
+      "anchored": true,
+      "material": "soil",
+      "color": [
+       0.36,
+       0.42,
+       0.26
+      ],
+      "variation": 0.12
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min(0,$width)-$ox",
+       0,
+       "=min($tr.3,$depth)-$oz"
+      ],
+      "max": [
+       "=max(0,$width)-$ox",
+       "$h",
+       "=max($tr.3,$depth)-$oz"
+      ],
+      "anchored": true,
+      "material": "soil",
+      "color": [
+       0.36,
+       0.42,
+       0.26
+      ],
+      "variation": 0.12
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min(0,$tr.0)-$ox",
+       0,
+       "=min($tr.1,$tr.3)-$oz"
+      ],
+      "max": [
+       "=max(0,$tr.0)-$ox",
+       "$h",
+       "=max($tr.1,$tr.3)-$oz"
+      ],
+      "anchored": true,
+      "material": "soil",
+      "color": [
+       0.36,
+       0.42,
+       0.26
+      ],
+      "variation": 0.12
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($tr.2,$width)-$ox",
+       0,
+       "=min($tr.1,$tr.3)-$oz"
+      ],
+      "max": [
+       "=max($tr.2,$width)-$ox",
+       "$h",
+       "=max($tr.1,$tr.3)-$oz"
+      ],
+      "anchored": true,
+      "material": "soil",
+      "color": [
+       0.36,
+       0.42,
+       0.26
+      ],
+      "variation": 0.12
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "note": "the station's paving: its platforms",
+    "when": {
+     "truthy": "$ST"
+    },
+    "repeat": {
+     "as": "pl",
+     "over": "$ST.platforms"
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=min($pl.rect.0,$pl.rect.2)-$ox",
+      0,
+      "=min($pl.rect.1,$pl.rect.3)-$oz"
+     ],
+     "max": [
+      "=max($pl.rect.0,$pl.rect.2)-$ox",
+      "$h",
+      "=max($pl.rect.1,$pl.rect.3)-$oz"
+     ],
+     "anchored": true,
+     "material": "concrete",
+     "color": [
+      0.56,
+      0.55,
+      0.53
+     ],
+     "variation": 0.05
+    }
+   },
+   {
+    "into": "prims",
+    "note": "the ticket hall's floor and the forecourt out to the pavement",
+    "when": {
+     "truthy": "$ST"
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=min(($ST.hall.0-4),($ST.hall.2+4))-$ox",
+      0,
+      "=min($ST.hall.1,$ST.rect.3)-$oz"
+     ],
+     "max": [
+      "=max(($ST.hall.0-4),($ST.hall.2+4))-$ox",
+      "$h",
+      "=max($ST.hall.1,$ST.rect.3)-$oz"
+     ],
+     "anchored": true,
+     "material": "concrete",
+     "color": [
+      0.6,
+      0.58,
+      0.55
+     ],
+     "variation": 0.05
+    }
+   },
+   {
+    "into": "prims",
+    "unless": {
+     "truthy": "$ST"
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=min(0,$width)-$ox",
+      0,
+      "=min(0,$depth)-$oz"
+     ],
+     "max": [
+      "=max(0,$width)-$ox",
+      "$h",
+      "=max(0,$depth)-$oz"
+     ],
+     "anchored": true,
+     "material": "soil",
+     "color": [
+      0.36,
+      0.42,
+      0.26
+     ],
+     "variation": 0.12
+    }
+   },
+   {
+    "into": "prims",
+    "note": "the pavements first",
+    "repeat": {
+     "as": "e",
+     "over": "$L.roads.edges"
+    },
+    "let": {
+     "na": {
+      "@key": "$e.a",
+      "from": "$N"
+     },
+     "nb": {
+      "@key": "$e.b",
+      "from": "$N"
+     },
+     "ax": "$na.p.0",
+     "az": "$na.p.1",
+     "bx": "$nb.p.0",
+     "bz": "$nb.p.1",
+     "K": {
+      "@key": "$e.kind",
+      "from": "$ROADS"
+     },
+     "alongX": {
+      "@if": {
+       "test": "=abs($bz-$az)",
+       "below": 0.000001
+      },
+      "then": 1,
+      "else": 0
+     },
+     "hw": "=$K.width/2",
+     "pw": "$K.pavement",
+     "x0": "=min($ax,$bx)",
+     "x1": "=max($ax,$bx)",
+     "z0": "=min($az,$bz)",
+     "z1": "=max($az,$bz)",
+     "ekind": "$e.kind"
+    },
+    "item": {
+     "@if": {
+      "truthy": "$alongX"
+     },
+     "then": {
+      "shape": "box",
+      "min": [
+       "=min($x0,$x1)-$ox",
+       0,
+       "=min(($az-$hw-$pw),($az+$hw+$pw))-$oz"
+      ],
+      "max": [
+       "=max($x0,$x1)-$ox",
+       "$h",
+       "=max(($az-$hw-$pw),($az+$hw+$pw))-$oz"
+      ],
+      "anchored": true,
+      "material": "concrete",
+      "color": [
+       0.6,
+       0.58,
+       0.55
+      ],
+      "variation": 0.05
+     },
+     "else": {
+      "shape": "box",
+      "min": [
+       "=min(($ax-$hw-$pw),($ax+$hw+$pw))-$ox",
+       0,
+       "=min($z0,$z1)-$oz"
+      ],
+      "max": [
+       "=max(($ax-$hw-$pw),($ax+$hw+$pw))-$ox",
+       "$h",
+       "=max($z0,$z1)-$oz"
+      ],
+      "anchored": true,
+      "material": "concrete",
+      "color": [
+       0.6,
+       0.58,
+       0.55
+      ],
+      "variation": 0.05
+     }
+    }
+   },
+   {
+    "into": "prims",
+    "note": "the carriageways over them (so the junctions are road)",
+    "repeat": {
+     "as": "e",
+     "over": "$L.roads.edges"
+    },
+    "let": {
+     "na": {
+      "@key": "$e.a",
+      "from": "$N"
+     },
+     "nb": {
+      "@key": "$e.b",
+      "from": "$N"
+     },
+     "ax": "$na.p.0",
+     "az": "$na.p.1",
+     "bx": "$nb.p.0",
+     "bz": "$nb.p.1",
+     "K": {
+      "@key": "$e.kind",
+      "from": "$ROADS"
+     },
+     "alongX": {
+      "@if": {
+       "test": "=abs($bz-$az)",
+       "below": 0.000001
+      },
+      "then": 1,
+      "else": 0
+     },
+     "hw": "=$K.width/2",
+     "pw": "$K.pavement",
+     "x0": "=min($ax,$bx)",
+     "x1": "=max($ax,$bx)",
+     "z0": "=min($az,$bz)",
+     "z1": "=max($az,$bz)",
+     "ekind": "$e.kind",
+     "rx0": {
+      "@if": {
+       "test": "$x0",
+       "above": 0
+      },
+      "then": "=$x0-$hw",
+      "else": "=$x0-0"
+     },
+     "rz0": {
+      "@if": {
+       "test": "$z0",
+       "above": 0
+      },
+      "then": "=$z0-$hw",
+      "else": "=$z0-0"
+     }
+    },
+    "item": {
+     "@if": {
+      "truthy": "$alongX"
+     },
+     "then": {
+      "shape": "box",
+      "min": [
+       "=min($rx0,($x1+$hw))-$ox",
+       0,
+       "=min(($az-$hw),($az+$hw))-$oz"
+      ],
+      "max": [
+       "=max($rx0,($x1+$hw))-$ox",
+       "$h",
+       "=max(($az-$hw),($az+$hw))-$oz"
+      ],
+      "anchored": true,
+      "material": "concrete",
+      "color": [
+       0.2,
+       0.2,
+       0.22
+      ],
+      "variation": 0.03
+     },
+     "else": {
+      "shape": "box",
+      "min": [
+       "=min(($ax-$hw),($ax+$hw))-$ox",
+       0,
+       "=min($rz0,($z1+$hw))-$oz"
+      ],
+      "max": [
+       "=max(($ax-$hw),($ax+$hw))-$ox",
+       "$h",
+       "=max($rz0,($z1+$hw))-$oz"
+      ],
+      "anchored": true,
+      "material": "concrete",
+      "color": [
+       0.2,
+       0.2,
+       0.22
+      ],
+      "variation": 0.03
+     }
+    }
+   },
+   {
+    "into": "prims",
+    "note": "the lane markings: a dashed centre line (a street), a double one (an avenue)",
+    "when": "fine",
+    "repeat": {
+     "as": "e",
+     "over": "$L.roads.edges"
+    },
+    "spread": true,
+    "let": {
+     "na": {
+      "@key": "$e.a",
+      "from": "$N"
+     },
+     "nb": {
+      "@key": "$e.b",
+      "from": "$N"
+     },
+     "ax": "$na.p.0",
+     "az": "$na.p.1",
+     "bx": "$nb.p.0",
+     "bz": "$nb.p.1",
+     "K": {
+      "@key": "$e.kind",
+      "from": "$ROADS"
+     },
+     "alongX": {
+      "@if": {
+       "test": "=abs($bz-$az)",
+       "below": 0.000001
+      },
+      "then": 1,
+      "else": 0
+     },
+     "hw": "=$K.width/2",
+     "pw": "$K.pavement",
+     "x0": "=min($ax,$bx)",
+     "x1": "=max($ax,$bx)",
+     "z0": "=min($az,$bz)",
+     "z1": "=max($az,$bz)",
+     "ekind": "$e.kind",
+     "ma": {
+      "@if": {
+       "truthy": "$alongX"
+      },
+      "then": "=$x0+$hw+$pw",
+      "else": "=$z0+$hw+$pw"
+     },
+     "mb": {
+      "@if": {
+       "truthy": "$alongX"
+      },
+      "then": "=$x1-$hw-$pw",
+      "else": "=$z1-$hw-$pw"
+     },
+     "mc": {
+      "@if": {
+       "truthy": "$alongX"
+      },
+      "then": "$az",
+      "else": "$ax"
+     },
+     "av": {
+      "@if": {
+       "param": "ekind",
+       "is": "avenue"
+      },
+      "then": 1,
+      "else": 0
+     }
+    },
+    "item": {
+     "@each": [
+      {
+       "as": "o",
+       "over": {
+        "@if": {
+         "truthy": "$av"
+        },
+        "then": [
+         -0.2,
+         0.2
+        ],
+        "else": [
+         0
+        ]
+       }
+      },
+      {
+       "as": "s",
+       "from": "$ma",
+       "step": {
+        "@if": {
+         "truthy": "$av"
+        },
+        "then": "=$mb-$ma",
+        "else": 4
+       },
+       "while": {
+        "test": "=$s-$mb",
+        "below": 0
+       }
+      }
+     ],
+     "let": {
+      "me": {
+       "@if": {
+        "truthy": "$av"
+       },
+       "then": "$mb",
+       "else": "=min($mb,$s+2)"
+      }
+     },
+     "item": {
+      "@if": {
+       "truthy": "$alongX"
+      },
+      "then": {
+       "shape": "box",
+       "min": [
+        "=min($s,$me)-$ox",
+        0,
+        "=min(($mc+$o-0.06),($mc+$o+0.06))-$oz"
+       ],
+       "max": [
+        "=max($s,$me)-$ox",
+        "$h",
+        "=max(($mc+$o-0.06),($mc+$o+0.06))-$oz"
+       ],
+       "anchored": true,
+       "material": "concrete",
+       "color": [
+        0.92,
+        0.92,
+        0.88
+       ]
+      },
+      "else": {
+       "shape": "box",
+       "min": [
+        "=min(($mc+$o-0.06),($mc+$o+0.06))-$ox",
+        0,
+        "=min($s,$me)-$oz"
+       ],
+       "max": [
+        "=max(($mc+$o-0.06),($mc+$o+0.06))-$ox",
+        "$h",
+        "=max($s,$me)-$oz"
+       ],
+       "anchored": true,
+       "material": "concrete",
+       "color": [
+        0.92,
+        0.92,
+        0.88
+       ]
+      }
+     }
+    }
+   },
+   {
+    "into": "prims",
+    "note": "zebra crossings over the avenues, at each end of a block's side",
+    "when": "fine",
+    "repeat": {
+     "as": "e",
+     "over": "$L.roads.edges"
+    },
+    "spread": true,
+    "let": {
+     "na": {
+      "@key": "$e.a",
+      "from": "$N"
+     },
+     "nb": {
+      "@key": "$e.b",
+      "from": "$N"
+     },
+     "ax": "$na.p.0",
+     "az": "$na.p.1",
+     "bx": "$nb.p.0",
+     "bz": "$nb.p.1",
+     "K": {
+      "@key": "$e.kind",
+      "from": "$ROADS"
+     },
+     "alongX": {
+      "@if": {
+       "test": "=abs($bz-$az)",
+       "below": 0.000001
+      },
+      "then": 1,
+      "else": 0
+     },
+     "hw": "=$K.width/2",
+     "pw": "$K.pavement",
+     "x0": "=min($ax,$bx)",
+     "x1": "=max($ax,$bx)",
+     "z0": "=min($az,$bz)",
+     "z1": "=max($az,$bz)",
+     "ekind": "$e.kind",
+     "ehw": "=$e.width/2"
+    },
+    "item": {
+     "@if": {
+      "param": "ekind",
+      "is": "avenue"
+     },
+     "then": {
+      "@each": [
+       {
+        "as": [
+         "zx",
+         "zz",
+         "zs"
+        ],
+        "over": [
+         [
+          "$ax",
+          "$az",
+          1
+         ],
+         [
+          "$bx",
+          "$bz",
+          -1
+         ]
+        ]
+       },
+       {
+        "as": "k",
+        "from": "=-$ehw+0.5",
+        "step": 1,
+        "while": {
+         "all": [
+          {
+           "test": "$zx",
+           "above": 0
+          },
+          {
+           "test": "=$k-($ehw-0.5)",
+           "below": 0
+          }
+         ]
+        }
+       }
+      ],
+      "let": {
+       "at": {
+        "@if": {
+         "truthy": "$alongX"
+        },
+        "then": "=$zx+$zs*12",
+        "else": "=$zz+$zs*12"
+       }
+      },
+      "item": {
+       "@if": {
+        "truthy": "$alongX"
+       },
+       "then": {
+        "shape": "box",
+        "min": [
+         "=min(($at-1.5),($at+1.5))-$ox",
+         0,
+         "=min(($zz+$k),($zz+$k+0.5))-$oz"
+        ],
+        "max": [
+         "=max(($at-1.5),($at+1.5))-$ox",
+         "$h",
+         "=max(($zz+$k),($zz+$k+0.5))-$oz"
+        ],
+        "anchored": true,
+        "material": "concrete",
+        "color": [
+         0.92,
+         0.92,
+         0.88
+        ]
+       },
+       "else": {
+        "shape": "box",
+        "min": [
+         "=min(($zx+$k),($zx+$k+0.5))-$ox",
+         0,
+         "=min(($at-1.5),($at+1.5))-$oz"
+        ],
+        "max": [
+         "=max(($zx+$k),($zx+$k+0.5))-$ox",
+         "$h",
+         "=max(($at-1.5),($at+1.5))-$oz"
+        ],
+        "anchored": true,
+        "material": "concrete",
+        "color": [
+         0.92,
+         0.92,
+         0.88
+        ]
+       }
+      }
+     }
+    }
+   },
+   {
+    "into": "prims",
+    "note": "the car parks: their surface, the bays' lines",
+    "repeat": {
+     "as": "pk",
+     "over": "$L.parking"
+    },
+    "spread": true,
+    "item": {
+     "@concat": [
+      [
+       {
+        "shape": "box",
+        "min": [
+         "=min($pk.rect.0,$pk.rect.2)-$ox",
+         0,
+         "=min($pk.rect.1,$pk.rect.3)-$oz"
+        ],
+        "max": [
+         "=max($pk.rect.0,$pk.rect.2)-$ox",
+         "$h",
+         "=max($pk.rect.1,$pk.rect.3)-$oz"
+        ],
+        "anchored": true,
+        "material": "concrete",
+        "color": [
+         0.2,
+         0.2,
+         0.22
+        ],
+        "variation": 0.03
+       }
+      ],
+      {
+       "@if": "fine",
+       "then": {
+        "@each": {
+         "as": "sp",
+         "over": "$pk.spaces"
+        },
+        "item": {
+         "shape": "box",
+         "min": [
+          "=min(($sp.p.0-1.25),($sp.p.0-1.15))-$ox",
+          0,
+          "=min(($sp.p.1-2.5),($sp.p.1+2.5))-$oz"
+         ],
+         "max": [
+          "=max(($sp.p.0-1.25),($sp.p.0-1.15))-$ox",
+          "$h",
+          "=max(($sp.p.1-2.5),($sp.p.1+2.5))-$oz"
+         ],
+         "anchored": true,
+         "material": "concrete",
+         "color": [
+          0.92,
+          0.92,
+          0.88
+         ]
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "into": "prims",
+    "note": "the park: a lawn, paths across it",
+    "repeat": {
+     "as": "pk",
+     "over": "$L.parks"
+    },
+    "let": {
+     "px0": {
+      "@min": {
+       "@each": {
+        "as": "q",
+        "over": "$pk.poly"
+       },
+       "item": "$q.0"
+      }
+     },
+     "px1": {
+      "@max": {
+       "@each": {
+        "as": "q",
+        "over": "$pk.poly"
+       },
+       "item": "$q.0"
+      }
+     },
+     "pz0": {
+      "@min": {
+       "@each": {
+        "as": "q",
+        "over": "$pk.poly"
+       },
+       "item": "$q.1"
+      }
+     },
+     "pz1": {
+      "@max": {
+       "@each": {
+        "as": "q",
+        "over": "$pk.poly"
+       },
+       "item": "$q.1"
+      }
+     },
+     "mx": "=($px0+$px1)/2",
+     "mz": "=($pz0+$pz1)/2"
+    },
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "=min($px0,$px1)-$ox",
+       0,
+       "=min($pz0,$pz1)-$oz"
+      ],
+      "max": [
+       "=max($px0,$px1)-$ox",
+       "$h",
+       "=max($pz0,$pz1)-$oz"
+      ],
+      "anchored": true,
+      "material": "grass",
+      "color": [
+       0.3,
+       0.5,
+       0.22
+      ],
+      "variation": 0.1
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min($px0,$px1)-$ox",
+       0,
+       "=min(($mz-1.5),($mz+1.5))-$oz"
+      ],
+      "max": [
+       "=max($px0,$px1)-$ox",
+       "$h",
+       "=max(($mz-1.5),($mz+1.5))-$oz"
+      ],
+      "anchored": true,
+      "material": "quarrySand",
+      "color": [
+       0.75,
+       0.68,
+       0.55
+      ]
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=min(($mx-1.5),($mx+1.5))-$ox",
+       0,
+       "=min($pz0,$pz1)-$oz"
+      ],
+      "max": [
+       "=max(($mx-1.5),($mx+1.5))-$ox",
+       "$h",
+       "=max($pz0,$pz1)-$oz"
+      ],
+      "anchored": true,
+      "material": "quarrySand",
+      "color": [
+       0.75,
+       0.68,
+       0.55
+      ]
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "note": "street lights along the pavements (one side, every ~30 m); on a coarse grid render/cityProps.js draws them instead",
+    "when": {
+     "all": [
+      "lights",
+      "fine"
+     ]
+    },
+    "spread": true,
+    "repeat": {
+     "as": "e",
+     "over": "$L.roads.edges"
+    },
+    "let": {
+     "na": {
+      "@key": "$e.a",
+      "from": "$N"
+     },
+     "nb": {
+      "@key": "$e.b",
+      "from": "$N"
+     },
+     "ax": "$na.p.0",
+     "az": "$na.p.1",
+     "bx": "$nb.p.0",
+     "bz": "$nb.p.1",
+     "K": {
+      "@key": "$e.kind",
+      "from": "$ROADS"
+     },
+     "alongX": {
+      "@if": {
+       "test": "=abs($bz-$az)",
+       "below": 0.000001
+      },
+      "then": 1,
+      "else": 0
+     },
+     "hw": "=$K.width/2",
+     "pw": "$K.pavement",
+     "x0": "=min($ax,$bx)",
+     "x1": "=max($ax,$bx)",
+     "z0": "=min($az,$bz)",
+     "z1": "=max($az,$bz)",
+     "ekind": "$e.kind",
+     "off": "=$e.width/2+0.6",
+     "n": "=floor(hypot($bx-$ax,$bz-$az)/30)",
+     "offx": {
+      "@if": {
+       "truthy": "$alongX"
+      },
+      "then": 0,
+      "else": "$off"
+     },
+     "offz": {
+      "@if": {
+       "truthy": "$alongX"
+      },
+      "then": "$off",
+      "else": 0
+     },
+     "dx": {
+      "@if": {
+       "truthy": "$alongX"
+      },
+      "then": 0,
+      "else": -1.2
+     },
+     "dz": {
+      "@if": {
+       "truthy": "$alongX"
+      },
+      "then": -1.2,
+      "else": 0
+     }
+    },
+    "item": {
+     "@concat": {
+      "@each": {
+       "as": "k",
+       "from": 1,
+       "while": {
+        "test": "=$k-$n",
+        "below": 0
+       }
+      },
+      "let": {
+       "t": "=$k/$n",
+       "lx": "=$ax+($bx-$ax)*$t+$offx-$ox",
+       "lz": "=$az+($bz-$az)*$t+$offz-$oz"
+      },
+      "item": [
+       {
+        "shape": "cylinder",
+        "a": [
+         "$lx",
+         "$h",
+         "$lz"
+        ],
+        "b": [
+         "$lx",
+         "=6+$h",
+         "$lz"
+        ],
+        "r": 0.08,
+        "material": "steel",
+        "color": [
+         0.3,
+         0.32,
+         0.33
+        ],
+        "anchored": true
+       },
+       {
+        "shape": "cylinder",
+        "a": [
+         "$lx",
+         "=6+$h",
+         "$lz"
+        ],
+        "b": [
+         "=$lx+$dx",
+         "=6+$h",
+         "=$lz+$dz"
+        ],
+        "r": 0.05,
+        "material": "steel",
+        "color": [
+         0.3,
+         0.32,
+         0.33
+        ],
+        "anchored": true
+       },
+       {
+        "shape": "box",
+        "min": [
+         "=$lx+$dx-0.25",
+         "=5.8+$h",
+         "=$lz+$dz-0.15"
+        ],
+        "max": [
+         "=$lx+$dx+0.25",
+         "=5.95+$h",
+         "=$lz+$dz+0.15"
+        ],
+        "material": "glass",
+        "color": [
+         0.95,
+         0.92,
+         0.75
+        ],
+        "density": 0.2,
+        "anchored": true
+       }
+      ]
+     }
+    }
+   }
+  ]
+ }
+}

@@ -1,5 +1,6 @@
 import { RIVER, ridgeRise, bedRise, CROSSING, STATION, TRACK } from '../world/transport/rail/plan.js';
 import COAST from '../../public/examples/scenes/portCity/coast.json' with { type: 'json' };
+import { railLine } from '../world/transport/rail/line.js';
 
 /**
  * The coast of the Port city world (the Port city's file): a flat polder coast, the sea to the south.
@@ -53,6 +54,13 @@ export const CITY = COAST.places.city;
  */
 export const RAILWAY = COAST.places.railway;
 export const CITY2 = COAST.places.city2;
+/** The places the railway runs through (WP-MODELFILES6B, from models/rail.js): its tracks' places. */
+export const RAIL_PLACES = { city: CITY, city2: CITY2, railway: RAILWAY };
+/** A place's tracks in its frame (crossovers too): [{ id, points, … }] (render/rail.js draws them). */
+export function placeTracks(place) {
+  const P = RAIL_PLACES[place];
+  return railLine().tracks.filter((t) => t.place === place).map((t) => ({ ...t, points: t.points.map((q) => [q[0] - P.origin[0], q[1] - P.origin[1], q[2] - P.origin[2]]) }));
+}
 /** The quay's edge (z) along the harbour: deep water south of it. */
 export const QUAY_Z = COAST.quayZ;
 /** The city's waterfront (its frame z: its south edge): the water beyond it. */

@@ -1,0 +1,585 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "clothesline",
+ "label": "Washing line with laundry",
+ "about": "A washing line in the garden: two wooden T-posts, a line between them, and the wash hanging on it (src/files/rules/laundry.json: a bedsheet folded over the line, towels, shirts (polyester: they melt and drip before they burn), jeans, a pillowcase, socks), pegged out from its west post while they fit. Wet from the machine, it dries in the sun and the wind; dry, a spark sets it alight and the fire runs along the line. Every garment is voxels of its cloth (hidden), held up where it is pegged to the line: burnt through at the top, the rest falls; and cloth of the one line simulation (sim/lines.js, sim/hangingCloth.js): the line sags between its posts under the wash, the wind blows it, a man walking through pushes it aside, a blade cuts it. render/laundry.js draws the cloth over the voxels. Local frame: the line along x from -length/2 to +length/2 at height `height`, z = 0. (WP-MODELFILES6B, from models/clothesline.js; a garment's pieces: sim/laundry.js.)",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES6B, from models/clothesline.js)."
+ },
+ "params": {
+  "length": {
+   "value": 5,
+   "min": 2,
+   "max": 10,
+   "step": 0.5,
+   "label": "Line length (m)"
+  },
+  "height": {
+   "value": 1.9,
+   "min": 1.4,
+   "max": 2.4,
+   "step": 0.05,
+   "label": "Line height (m)"
+  },
+  "wet": {
+   "value": 0.25,
+   "min": 0,
+   "max": 1.5,
+   "step": 0.05,
+   "label": "Water in the wash (per dry weight; 0.8: fresh from the machine)"
+  },
+  "sparkAfter": {
+   "value": 120,
+   "min": 0,
+   "max": 3600,
+   "step": 10,
+   "label": "A spark lands at the foot of the sheet after (s; 0: none)"
+  },
+  "seed": {
+   "value": 3,
+   "min": 1,
+   "max": 999,
+   "step": 1,
+   "label": "Random seed"
+  }
+ },
+ "hooks": {
+  "let": {
+   "L": "$length",
+   "H": "$height",
+   "top": "=$H-0.01",
+   "thin": "=min(1,0.0006/$h)",
+   "placed": {
+    "@each": {
+     "as": "g",
+     "over": {
+      "@rule": "laundry.wash"
+     }
+    },
+    "carry": {
+     "init": {
+      "x": "=-$L/2+0.3",
+      "on": 1
+     },
+     "next": {
+      "x": {
+       "@if": {
+        "truthy": "$fits"
+       },
+       "then": "=$x+($g.w+$gap)",
+       "else": "$x"
+      },
+      "on": "$fits"
+     }
+    },
+    "let": {
+     "gk": "$g.kind",
+     "gap": {
+      "@if": {
+       "param": "gk",
+       "is": "shirt"
+      },
+      "then": 0.4,
+      "else": 0.12
+     },
+     "fits": {
+      "@if": {
+       "all": [
+        {
+         "truthy": "$on"
+        },
+        {
+         "test": "=$x+$g.w-($L/2-0.2)",
+         "atMost": 0
+        }
+       ]
+      },
+      "then": 1,
+      "else": 0
+     }
+    },
+    "item": {
+     "@if": {
+      "truthy": "$fits"
+     },
+     "then": {
+      "@merge": [
+       "$g",
+       {
+        "x0": "$x"
+       }
+      ]
+     }
+    }
+   }
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "note": "the posts and their cross arms",
+    "items": [
+     {
+      "shape": "cylinder",
+      "a": [
+       "=-$L/2",
+       0,
+       0
+      ],
+      "b": [
+       "=-$L/2",
+       "=$H+0.12",
+       0
+      ],
+      "r": 0.045,
+      "material": "wood",
+      "color": [
+       0.42,
+       0.32,
+       0.22
+      ],
+      "anchored": true
+     },
+     {
+      "shape": "cylinder",
+      "a": [
+       "=$L/2",
+       0,
+       0
+      ],
+      "b": [
+       "=$L/2",
+       "=$H+0.12",
+       0
+      ],
+      "r": 0.045,
+      "material": "wood",
+      "color": [
+       0.42,
+       0.32,
+       0.22
+      ],
+      "anchored": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=-$L/2-0.04",
+       "$H",
+       -0.3
+      ],
+      "max": [
+       "=-$L/2+0.04",
+       "=$H+0.08",
+       0.3
+      ],
+      "material": "wood",
+      "color": [
+       0.42,
+       0.32,
+       0.22
+      ],
+      "anchored": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=$L/2-0.04",
+       "$H",
+       -0.3
+      ],
+      "max": [
+       "=$L/2+0.04",
+       "=$H+0.08",
+       0.3
+      ],
+      "material": "wood",
+      "color": [
+       0.42,
+       0.32,
+       0.22
+      ],
+      "anchored": true
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "note": "each garment: its pieces (a sheet folded over the line, two layers), then the top row held by its pegs at the line",
+    "repeat": {
+     "as": "g",
+     "over": "$placed"
+    },
+    "spread": true,
+    "let": {
+     "gm": "$g.mat",
+     "pieces": {
+      "@make": "garmentShape",
+      "args": [
+       "$g"
+      ]
+     },
+     "col": {
+      "@make": "hexToRgb",
+      "args": [
+       "$g.color"
+      ]
+     },
+     "gkind": "$g.kind",
+     "mul": {
+      "@if": {
+       "any": [
+        {
+         "param": "gkind",
+         "is": "jeans"
+        },
+        {
+         "param": "gkind",
+         "is": "towel"
+        }
+       ]
+      },
+      "then": 3,
+      "else": 1
+     }
+    },
+    "item": {
+     "@concat": [
+      {
+       "@each": [
+        {
+         "as": "zc",
+         "over": {
+          "@if": {
+           "param": "gkind",
+           "is": "sheet"
+          },
+          "then": [
+           "=-$h*0.5",
+           "=$h*0.5"
+          ],
+          "else": [
+           0
+          ]
+         }
+        },
+        {
+         "as": [
+          "ax",
+          "ay",
+          "bx",
+          "by"
+         ],
+         "over": "$pieces"
+        }
+       ],
+       "item": {
+        "shape": "box",
+        "min": [
+         "=$g.x0+$ax",
+         "=$top+$ay",
+         "=$zc-$h*0.5"
+        ],
+        "max": [
+         "=$g.x0+$bx",
+         "=$top+$by",
+         "=$zc+$h*0.5"
+        ],
+        "material": "$gm",
+        "density": "=$thin*$mul",
+        "moisture": {
+         "@if": {
+          "param": "gm",
+          "is": "cotton"
+         },
+         "then": "$wet",
+         "else": "=min(0.2,$wet*0.15)"
+        },
+        "color": "$col",
+        "hidden": true
+       }
+      },
+      {
+       "shape": "box",
+       "min": [
+        "$g.x0",
+        "=$top-$h",
+        "=-$h"
+       ],
+       "max": [
+        "=$g.x0+$g.w",
+        "=$top+0.005",
+        "$h"
+       ],
+       "material": "$gm",
+       "density": "$thin",
+       "moisture": "$wet",
+       "color": "$col",
+       "hidden": true,
+       "anchored": true,
+       "mode": "replace"
+      }
+     ]
+    }
+   },
+   {
+    "into": "heaters",
+    "note": "a spark (from a barbecue, a cigarette) at the hem of the first garment after a while: it catches only if the cloth has dried enough by then (sparks keep landing for 20 s)",
+    "when": {
+     "all": [
+      {
+       "test": "$sparkAfter",
+       "above": 0
+      },
+      {
+       "truthy": "$placed.0"
+      }
+     ]
+    },
+    "let": {
+     "f": "$placed.0"
+    },
+    "item": {
+     "pos": [
+      "=$f.x0+$f.w*0.3",
+      "=$H-0.01-$f.drop+0.02",
+      0
+     ],
+     "power": 800,
+     "radius": 0.02,
+     "height": 0.06,
+     "start": "$sparkAfter",
+     "until": "=$sparkAfter+20",
+     "label": "a spark",
+     "igniteRadius": 0.06,
+     "igniteDry": true
+    }
+   },
+   {
+    "into": "lines",
+    "item": {
+     "id": "line",
+     "kind": "clothesline",
+     "points": [
+      [
+       "=-$L/2",
+       "$H",
+       0
+      ],
+      [
+       "=$L/2",
+       "$H",
+       0
+      ]
+     ],
+     "length": "=$L*1.003",
+     "pins": [
+      {
+       "s": 0,
+       "at": [
+        "=-$L/2",
+        "$H",
+        0
+       ]
+      },
+      {
+       "s": "end",
+       "at": [
+        "=$L/2",
+        "$H",
+        0
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "into": "cloths",
+    "note": "the wash as cloth of the one line simulation, pegged to the line",
+    "repeat": {
+     "as": [
+      "g",
+      "gi"
+     ],
+     "over": {
+      "@each": {
+       "as": "q",
+       "over": "$placed"
+      },
+      "carry": {
+       "init": {
+        "n": 0
+       },
+       "next": {
+        "n": "=$n+1"
+       }
+      },
+      "item": [
+       "$q",
+       "$n"
+      ]
+     }
+    },
+    "let": {
+     "gm": "$g.mat",
+     "gkind": "$g.kind",
+     "pieces": {
+      "@make": "garmentShape",
+      "args": [
+       "$g"
+      ]
+     },
+     "span": {
+      "@make": "garmentSpan",
+      "args": [
+       "$pieces"
+      ]
+     },
+     "off": "$span.off",
+     "base": {
+      "material": "$gm",
+      "width": "$span.wd",
+      "wet": {
+       "@if": {
+        "param": "gm",
+        "is": "cotton"
+       },
+       "then": "$wet",
+       "else": "=min(0.2,$wet*0.15)"
+      },
+      "color": "$g.color",
+      "name": "the ${gkind} on the line",
+      "garment": "$gi",
+      "pegs": {
+       "line": "line",
+       "at": {
+        "@if": {
+         "param": "gkind",
+         "is": "sock"
+        },
+        "then": [
+         "=$off+$g.w/2"
+        ],
+        "else": [
+         "=$off+0.05",
+         "=$off+$g.w-0.05"
+        ]
+       },
+       "s0": "=$g.x0-$off+$L/2"
+      },
+      "spacing": {
+       "@if": {
+        "param": "gkind",
+        "is": "sock"
+       },
+       "then": 0.04,
+       "else": {
+        "@if": {
+         "test": "=$g.w*$g.drop",
+         "above": 0.6
+        },
+        "then": 0.1,
+        "else": 0.08
+       }
+      }
+     }
+    },
+    "item": {
+     "@if": {
+      "param": "gkind",
+      "is": "sheet"
+     },
+     "then": {
+      "@merge": [
+       "$base",
+       {
+        "origin": [
+         "$g.x0",
+         "=$top-$g.drop",
+         -0.012
+        ],
+        "u": [
+         1,
+         0,
+         0
+        ],
+        "v": [
+         0,
+         1,
+         0
+        ],
+        "height": "$g.drop",
+        "fold": true
+       }
+      ]
+     },
+     "else": {
+      "@merge": [
+       "$base",
+       {
+        "origin": [
+         "=$g.x0-$off",
+         "$top",
+         0
+        ],
+        "u": [
+         1,
+         0,
+         0
+        ],
+        "v": [
+         0,
+         -1,
+         0
+        ],
+        "height": "$g.drop",
+        "shape": {
+         "@each": {
+          "as": [
+           "a",
+           "b",
+           "c",
+           "d"
+          ],
+          "over": "$pieces"
+         },
+         "item": [
+          "=$a+$off",
+          "=-$d",
+          "=$c+$off",
+          "=-$b"
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "into": "props",
+    "item": {
+     "type": "statueMesh",
+     "procedural": "laundry",
+     "wash": "$placed",
+     "line": {
+      "L": "$L",
+      "H": "$H"
+     },
+     "materials": [
+      "cotton",
+      "polyester"
+     ],
+     "p": [
+      0,
+      0,
+      0
+     ],
+     "radius": "=$L/2+1",
+     "sway": true,
+     "clothSim": true
+    }
+   }
+  ]
+ }
+}

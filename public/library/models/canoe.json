@@ -1,0 +1,68 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "canoe",
+ "label": "Canoe (paddled)",
+ "about": "An open canoe: the rowing boat (library/models/rowBoat.json, its parameters: paramsFrom), pointed both ends (no transom), paddled, low seats, of GRP. The kind's own defaults are listed here; the rest are the rowing boat's.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are its hull cut by its lines (models/shapeModel.js maker rowBoatBuild: src/vehicles/boat/rowBoat.js, the lines it floats by and is drawn from), with its float record and its portal (WP-MODELFILES6B, from models/rowBoat.js)."
+ },
+ "paramsFrom": "rowBoat",
+ "params": {
+  "kind": {
+   "value": "canoe"
+  },
+  "length": {
+   "value": 4.8
+  },
+  "beam": {
+   "value": 0.88
+  },
+  "depth": {
+   "value": 0.38
+  },
+  "transom": {
+   "value": 0
+  },
+  "thwarts": {
+   "value": 2
+  },
+  "oars": {
+   "value": false
+  },
+  "material": {
+   "value": "grp"
+  },
+  "hullColor": {
+   "value": "#2f6b3a"
+  },
+  "insideColor": {
+   "value": "#c8b88e"
+  },
+  "stripeColor": {
+   "value": "#d8c27a"
+  },
+  "label": {
+   "value": "Canoe"
+  }
+ },
+ "hooks": {
+  "emit": [
+   {
+    "note": "its hull (planking, its open inside, the stripe, the floorboards, the thwarts, the oars), its float (seats, rowlocks, loads, mooring, crew, patrol, motor, sail) and its portal",
+    "assign": {
+     "@make": "rowBoatBuild",
+     "args": [
+      {
+       "@params": true
+      },
+      {
+       "h": "$h"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

@@ -22,7 +22,7 @@ Story; see the [editor and tools index](../editor-and-tools.md). How the terrain
 
 ## Baking a placed city into the scene
 
-A city placed in the world (Edit world › add › *City streets*: models/cityStreets.js, laid out from its seed as the
+A city placed in the world (Edit world › add › *City streets*: library/models/cityStreets.json, laid out from its seed as the
 scene opens) is offered **🏙 Bake city into the scene** in the ⛰ Terrain panel (editor/cityBakeTools.js; FEAT-269): the
 generator runs once and its city is written into the scene, as the Port city's is
 ([the Port city](../world/port-city.md#the-city-its-layout-its-buildings-their-insides)): its ground a terrain with its

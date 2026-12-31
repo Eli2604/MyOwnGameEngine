@@ -1,7 +1,7 @@
 /**
  * Turning what a generator made into the scene's own objects (FEAT-269, WP-CITY), from the ⛰ Terrain panel:
  *
- *   🏙 Bake city into the scene      each city placed in the place (a City streets object: models/cityStreets.js, laid out
+ *   🏙 Bake city into the scene      each city placed in the place (a City streets object: library/models/cityStreets.json, laid out
  *                                   from its seed as it opens) run through the generator once and written into the
  *                                   scene: its ground a terrain with its streets and railway as routes and its blocks as
  *                                   areas, its trees and buildings placed objects (src/world/gen/city/cityMake.js

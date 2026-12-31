@@ -1,0 +1,39 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "levelCrossing",
+ "label": "Level crossing (half barriers, lights)",
+ "about": "The lane over the line: its barriers and lights, drawn (the line's `crossings` say where; world.rail.crossings[id].down lowers the barriers, render/rail.js). The railway's models (src/world/transport/rail/plan.js, line.js): what the line, its stations and its train are in a place; drawn by render/rail.js (a prop of type 'rail', its `part`) as modelled meshes. Put at (0.5, 0, 0.5) of its place (a voxel's middle: the voxelizer snaps the origin there) and in the place's own frame (metres from its corner; the line's points are the world's, less the place's origin). (WP-MODELFILES6B, from models/rail.js.)",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES6B, from models/rail.js)."
+ },
+ "params": {},
+ "hooks": {
+  "let": {
+   "o": [
+    "=(floor(0.5/$h)+0.5)*$h",
+    "$h",
+    "=(floor(0.5/$h)+0.5)*$h"
+   ]
+  },
+  "emit": [
+   {
+    "into": "props",
+    "value": [
+     {
+      "type": "rail",
+      "part": "crossing",
+      "p": [
+       "=-$o0",
+       "=-$o1",
+       "=-$o2"
+      ],
+      "heading": 0,
+      "params": {}
+     }
+    ]
+   }
+  ]
+ }
+}

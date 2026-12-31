@@ -166,7 +166,7 @@ test("the city: concrete laid as roads drawn as asphalt, as pavements as paving;
     assert.equal(PBR_LAYERS[PBR[n]].decal, 0, 'what lies on the ground takes no decals');
   }
   const c = (rgb) => rgb.map((v) => v * 255);
-  // the streets' colours (models/cityStreets.js): asphalt [0.2, 0.2, 0.22], pavement [0.6, 0.58, 0.55]
+  // the streets' colours (library/models/cityStreets.json): asphalt [0.2, 0.2, 0.22], pavement [0.6, 0.58, 0.55]
   assert.equal(streetLayer(PBR.concrete, ...c([0.2, 0.2, 0.22]), 1, 0.5), PBR.asphalt);
   assert.equal(streetLayer(PBR.concrete, ...c([0.2, 0.2, 0.22]), 0, 0.5), PBR.asphalt, "a road's edge too");
   assert.equal(streetLayer(PBR.concrete, ...c([0.6, 0.58, 0.55]), 1, 0.5), PBR.paving);
@@ -175,7 +175,7 @@ test("the city: concrete laid as roads drawn as asphalt, as pavements as paving;
   assert.equal(streetLayer(PBR.concrete, ...c([0.2, 0.2, 0.22]), 1, 12), PBR.gravel, 'a dark flat roof: gravel, not asphalt');
   assert.equal(streetLayer(PBR.concrete, ...c([0.62, 0.62, 0.6]), 1, 0.5), PBR.concrete, "a building's slab (grey, not warm)");
   assert.equal(streetLayer(PBR.concrete, ...c([0.79, 0.77, 0.73]), 0, 3), PBR.concrete, 'an office wall');
-  // a lawn (soil coloured green: models/cityStreets.js) as grass; brown soil as it is
+  // a lawn (soil coloured green: library/models/cityStreets.json) as grass; brown soil as it is
   assert.equal(streetLayer(PBR.soil, ...c([0.36, 0.42, 0.26]), 1, 0), PBR.grass);
   assert.equal(streetLayer(PBR.soil, ...c([0.45, 0.33, 0.22]), 1, 0), PBR.soil);
   assert.equal(streetLayer(PBR.brick, ...c([0.2, 0.2, 0.2]), 1, 0), PBR.brick);

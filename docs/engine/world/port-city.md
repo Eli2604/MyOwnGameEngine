@@ -237,7 +237,7 @@ scene reads them and nothing is generated as it opens. The generator is a tool: 
 `cityOfZone(zd, key)` (run by tools/authoring/makeCity.mjs; rules in src/files/rules/cityRules.json) makes a city place again from its
 streets' params (seed, size, station, centre) with `cityPlace({ seed, size, origin, h })` (src/world/gen/city/cityPlace.js) and
 its **layout** (src/world/gen/city/layout.js `cityLayout({ seed, size })`: pure, a few tens of ms, the same for a seed, shared
-with the city's people and traffic), its streets (models/cityStreets.js `streetsData`), trees, buildings (each its
+with the city's people and traffic), its streets (world/gen/city/streetsLayout.js `streetsData`), trees, buildings (each its
 library file's id) and their insides (each building's furniture: src/world/gen/city/furnish.js `furnishData`); the zone's other
 objects (its land, the climbing gym, the signposts, the railway) are kept where they were.
 
@@ -318,7 +318,7 @@ hose racks. Pieces keep the doorways and a way between the doors clear (test/cit
 every floor as ai/enemies.js paths go). Chairs, sofas and benches are seats (`world.seats`). Furniture is voxels (wood,
 foam, fabric, books, paper, plastic): it burns, chars and falls as any voxels do.
 
-**One level.** The streets object (models/cityStreets.js) lays one layer of voxels over the whole place on the world's
+**One level.** The streets object (library/models/cityStreets.json) lays one layer of voxels over the whole place on the world's
 ground (objects cannot change the ground layer itself): soil and lawn in the blocks, asphalt, pavements, crossings, car
 parks in it, all at that one level, so a car never meets a step (kerbs are a surface, not a step); the buildings and
 trees stand on it (`y`: one voxel).
@@ -462,7 +462,7 @@ worker (0.1–1.6 s a wall in node, the rope walls the longest).
 
 A double-track electric line runs east along the coast from the Port city's station to Eastgate's, a second city 600 m
 further on (the places `railway` and `city2`; the plan: src/world/transport/rail/plan.js; the line as tracks: src/world/transport/rail/line.js; the
-models: models/rail.js; drawn: render/rail.js, render/railTrain.js). Left-hand running, as in Belgium: track A (the
+models: library/models/railStation.json and the railway's other model files; drawn: render/rail.js, render/railTrain.js). Left-hand running, as in Belgium: track A (the
 northern) eastbound, track B westbound, 5 m apart.
 Phase: [PLAN3 BD](../../plans/history/plan3-ba-bz.md#phase-bd--the-railway-trains-between-the-port-city-and-eastgate).
 
@@ -470,7 +470,7 @@ Phase: [PLAN3 BD](../../plans/history/plan3-ba-bz.md#phase-bd--the-railway-train
   (`cityLayout({ …, rail: { from: 'e' | 'w', name } })`: its north street moves to z 52, the station's front; the
   layout's `stations` give its rects, its entrance on that street's pavement with its road, and its spots: the hall,
   the platforms, the footbridge's ends, for the city's life). The tracks lie on the ground itself, in a trough a metre
-  down (models/cityStreets.js leaves it open), so **the platforms are the city's level**: no step from the street to the
+  down (library/models/cityStreets.json leaves it open), so **the platforms are the city's level**: no step from the street to the
   platform, none from the platform into the train (its floor 0.8 m over the rails, the rails 0.2 m over the ballast).
   Side platforms (75 m; platform 1 by the building on track B, platform 2 across on A), their coping, tactile strip and
   yellow line; canopies on Y columns with a glazed strip, the lights, name boards, platform numbers, departure screens
@@ -494,7 +494,7 @@ Phase: [PLAN3 BD](../../plans/history/plan3-ba-bz.md#phase-bd--the-railway-train
   and master controller, his seat, the partition with its door), open gangways with bellows, seats in bays of four
   (moquette, shells, headrests, armrests, tables by the windows), vestibules with grab poles and glass screens, luggage
   racks, light strips, information screens; the pantograph raised on the middle car, bogies with their wheelsets, discs
-  and springs. The `railTrain` model (models/rail.js, in Edit world's Railway group) is a unit standing at a platform;
+  and springs. The `railTrain` model (library/models/railStation.json and the railway's other model files, in Edit world's Railway group) is a unit standing at a platform;
   in the Port city world the units are the running service's (render/trains.js; timetable, signals, doors, riders and
   the cab: [vehicles.md](../vehicles/rail.md#the-railway-trains-between-the-port-city-and-eastgate)).
 - **Fully accessible: walk bodies.** A metre's voxels cannot give a 0.17 m step or a floor 0.8 m over the rails, so the

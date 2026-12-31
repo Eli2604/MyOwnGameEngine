@@ -1,0 +1,230 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "tarpaulin",
+ "label": "Tarpaulin lashed over a load",
+ "about": "A tarpaulin lashed over a load of crates on a pallet: up one long side, over the top, down the other, its ends hanging over; the lashings hold it down (built.cloths' boxes: what it lies on). Cloth placed in scenes (docs/plans/history/PLAN3.md EX): its cloth nets of the one line simulation (built.cloths, built.lines: sim/hangingCloth.js addBuiltNets → sim/lines.js makeCloth), its frame voxels; the wind blows it, bodies part it, a blade slits it, a round holes it, a hard pull rips it (sim/clothCut.js; drawn by render/hangingCloth.js with its look). The simulation is the engine's; this file is its placement's layout and numbers (WP-MODELFILES6B, from models/clothWorks.js).",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES6B, from models/clothWorks.js)."
+ },
+ "params": {
+  "length": {
+   "value": 2.2,
+   "min": 1,
+   "max": 6,
+   "step": 0.1,
+   "label": "Load length (m)"
+  },
+  "width": {
+   "value": 1.3,
+   "min": 0.6,
+   "max": 3,
+   "step": 0.1,
+   "label": "Load width (m)"
+  },
+  "height": {
+   "value": 1,
+   "min": 0.3,
+   "max": 2.5,
+   "step": 0.05,
+   "label": "Load height (m)"
+  },
+  "material": {
+   "value": "pvc",
+   "options": [
+    "pvc",
+    "canvas",
+    "nylon"
+   ],
+   "label": "Tarpaulin"
+  },
+  "color": {
+   "value": "#3d5c46",
+   "color": true,
+   "label": "Colour"
+  },
+  "lashing": {
+   "value": 250,
+   "min": 40,
+   "max": 1500,
+   "step": 10,
+   "label": "What a lashing holds (N)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "L": "$length",
+   "W": "$width",
+   "H": "$height",
+   "nx": "=max(1,round($L/0.75))",
+   "nz": "=max(1,round($W/0.65))",
+   "g": 0.05,
+   "foot": 0.14,
+   "end": 0.4
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "note": "the load: crates on a pallet",
+    "item": {
+     "shape": "box",
+     "min": [
+      "=-$L/2",
+      0,
+      "=-$W/2"
+     ],
+     "max": [
+      "=$L/2",
+      0.1,
+      "=$W/2"
+     ],
+     "material": "wood",
+     "color": [
+      0.3,
+      0.22,
+      0.15
+     ],
+     "anchored": true
+    }
+   },
+   {
+    "into": "prims",
+    "repeat": [
+     {
+      "as": "i",
+      "count": "$nx"
+     },
+     {
+      "as": "kk",
+      "count": "$nz"
+     }
+    ],
+    "let": {
+     "x0": "=-$L/2+$i*$L/$nx",
+     "z0": "=-$W/2+$kk*$W/$nz",
+     "odd": "=mod($i+$kk,2)"
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=$x0+0.02",
+      0.1,
+      "=$z0+0.02"
+     ],
+     "max": [
+      "=$x0+$L/$nx-0.02",
+      {
+       "@if": {
+        "truthy": "$odd"
+       },
+       "then": "=$H-0.02",
+       "else": "=$H-0.12"
+      },
+      "=$z0+$W/$nz-0.02"
+     ],
+     "material": "wood",
+     "color": {
+      "@if": {
+       "truthy": "$odd"
+      },
+      "then": [
+       0.5,
+       0.39,
+       0.25
+      ],
+      "else": [
+       0.44,
+       0.33,
+       0.21
+      ]
+     },
+     "anchored": true
+    }
+   },
+   {
+    "into": "cloths",
+    "note": "the sheet: up one long side, over the top, down the other; its ends hanging over",
+    "item": {
+     "material": "$material",
+     "color": "$color",
+     "name": "the tarpaulin",
+     "origin": [
+      "=-$L/2-$end",
+      "$foot",
+      "=-$W/2-$g"
+     ],
+     "u": [
+      1,
+      0,
+      0
+     ],
+     "v": [
+      0,
+      0,
+      1
+     ],
+     "width": "=$L+2*$end",
+     "height": "=2*($H+$g-$foot)+$W+2*$g",
+     "spacing": 0.13,
+     "profile": [
+      [
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       "=$H+$g-$foot",
+       0
+      ],
+      [
+       0,
+       "=$H+$g-$foot",
+       "=$W+2*$g"
+      ],
+      [
+       0,
+       0,
+       "=$W+2*$g"
+      ]
+     ],
+     "pinTop": 3,
+     "pinStrength": "$lashing",
+     "pinBottom": 3,
+     "stakeStrength": "$lashing",
+     "slack": 0.04,
+     "calm": true,
+     "swayK": 0.2,
+     "look": {
+      "kind": {
+       "@if": {
+        "param": "material",
+        "is": "pvc"
+       },
+       "then": "tarp",
+       "else": "canvas"
+      }
+     },
+     "hung": "lashings",
+     "draw": false,
+     "voxels": false,
+     "boxes": [
+      {
+       "c": [
+        0,
+        "=$H/2",
+        0
+       ],
+       "half": [
+        "=$L/2+0.01",
+        "=$H/2+0.012",
+        "=$W/2+0.01"
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

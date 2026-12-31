@@ -10,7 +10,7 @@ import { LANDS } from './dragonIsle.js';
  * An island in the sea: sandy shores, grassy slopes, two hills (rocky tops),
  * a flat plateau for buildings, a canal winding from the hills to the sea,
  * a pond on the hillside, a wooden pier with a boat (back to the ship; a second one to
- * another island: rowing boats, models/rowBoat.js, afloat at the pier) and the
+ * another island: rowing boats, vehicles/boat/rowBoat.js, afloat at the pier) and the
  * stone entrance down to the catacombs at the shore. Optionally a waterfall: a
  * stream on a rocky height falling over a cliff into a pool, a walkway behind the
  * falling water, and a river from the pool down to the sea (models/islandFall.js). Optionally a
@@ -210,7 +210,7 @@ function finishIsland(p, h, T, prims) {
   );
   const portals = [];
   if (p.catacombs) portals.push({ p: [ex, ey, ez - 0.3], r: 1.0, to: p.catacombs, label: 'Stairs: down into the catacombs', arrive: { p: [ex, ey, ez - 2.6], yaw: -Math.PI / 2 } });
-  // the boats at the pier: rowing boats (models/rowBoat.js) afloat on the sea alongside it, the
+  // the boats at the pier: rowing boats (vehicles/boat/rowBoat.js) afloat on the sea alongside it, the
   // red one north of it, the blue one south (they used to be painted half-ellipsoids of
   // voxels). Walk up to one and press E: it takes you there; coming back you step ashore on
   // the pier, at its landward end

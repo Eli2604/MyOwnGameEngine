@@ -35,7 +35,6 @@
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/bake.js -> src/models/index.js",
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/blast.js -> src/models/vehicleZones.js",
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/climbGym.js -> src/render/quality.js",
-    "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/cloth.js -> src/models/clothesline.js",
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/createSimulation.js -> src/models/cityBuilding.js",
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/createSimulation.js -> src/models/index.js",
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/createSimulation.js -> src/models/voxelizer.js",
@@ -69,10 +68,8 @@
     "vehicles/, world/ (not gen/), player/ import nothing from models/: src/player/climb.js -> src/models/climbRock.js",
     "vehicles/, world/ (not gen/), player/ import nothing from models/: src/player/flight.js -> src/models/voxelizer.js",
     "vehicles/, world/ (not gen/), player/ import nothing from models/: src/world/life/life.js -> src/models/routeNet.js",
-    "vehicles/, world/ (not gen/), player/ import nothing from models/: src/world/transport/rail/riders.js -> src/models/rail.js",
     "vehicles/, world/ (not gen/), player/ import nothing from models/: src/world/transport/routes/traffic.js -> src/models/routeNet.js",
     "vehicles/, world/ (not gen/), player/ import nothing from models/: src/world/transport/sea/shipyard.js -> src/models/docksLayout.js",
-    "vehicles/, world/ (not gen/), player/ import nothing from models/: src/world/transport/sea/voyages.js -> src/models/rowBoat.js",
     "vehicles/, world/ (not gen/), player/ import nothing from models/: src/world/transport/sea/voyages.js -> src/models/voxelizer.js"
   ],
   "placeFoldersLeft": []

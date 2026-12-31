@@ -16,7 +16,7 @@ import { carRot, carToWorld } from './carPhysics.js';
  *                              far enough to land in other cells (o: the hull's { hidden, vel })
  *   turretMoved(c)             how far (m, at the muzzle) they have moved since their last stamp
  *
- * Its frame (the model's, models/tank.js): the hull up to TURRET_Y, the turret box over it, the gun
+ * Its frame (the model's, library/models/tank.json): the hull up to TURRET_Y, the turret box over it, the gun
  * forward of GUN_X; the ring at the spec's turretX, the trunnions TRUNNION along the turret from it.
  */
 export const TURRET_Y = 1.75;

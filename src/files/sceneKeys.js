@@ -128,7 +128,7 @@ export const SCENARIO_ALIASES = {
   rainyHouse: { scenario: 'carrier', zone: 'lake', weather: 'LAKESIDE_RAIN' },
   tankRupture: { scenario: 'carrier', zone: 'carHouse' },
   // (the hallway with sprinklers: the corridor inside the headquarters of the military base on the
-  // camp island, a place of its own: the carrier's file, zone camp, models/militaryBase.js)
+  // camp island, a place of its own: the carrier's file, zone camp, library/models/blastWall.json, road.json)
   hallwaySprinklers: { scenario: 'carrier', zone: 'headquarters' },
   // (the gas cylinders in a bonfire: gas cylinders are objects now, sim/vessels.js; a rack of them
   // in the store room below deck in the carrier, off the main passageway whose gas line bursts and

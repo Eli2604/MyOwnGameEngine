@@ -2,7 +2,7 @@
  * The cast of the movie's last scene (FEAT-475, WP-MOVIESCENE; docs/engine/world/movie-scene.md): an island region
  * scene (scripts/islandsFromPlace.mjs's, an ordinary scene file: a world of places) given its people, objects, groups
  * and storyline, all of them data the engine's own systems read: the people made from pictures as walkers with their
- * agents (models/clothWorks.js clothWalker: his shell drawn as himself), the library's objects (imported), the groups'
+ * agents (library/models/clothWalker.json: his shell drawn as himself), the library's objects (imported), the groups'
  * files placed (library/models/agentGroup.json, their behaviour graphs with them), the camp and the pasture as terrain areas
  * (a home set-up file's camp), the Story's storyline with its places filled in, the walk-in start. Nothing here makes
  * a model: it only finds where things go on the scene's own ground (each zone's terrain layer) and writes the records.
@@ -239,7 +239,7 @@ export function putAt(Zs, at, ob) {
 const keepIn = (Z, p, m) => [Math.max(Z.rect[0] + m, Math.min(Z.rect[2] - m, p[0])), Math.max(Z.rect[1] + m, Math.min(Z.rect[3] - m, p[1]))];
 
 /**
- * The people made from pictures: each a walker with his agent (models/clothWorks.js clothWalker's agent: his shell
+ * The people made from pictures: each a walker with his agent (library/models/clothWalker.json's agent: his shell
  * drawn as himself, render/shellFigure.js), in turn on the rules' slots. people: [{ agent }]. → { placed: [{ name,
  * shell, zone, slot, at }], greeter }.
  */

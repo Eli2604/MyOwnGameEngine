@@ -3,7 +3,7 @@ import { clockHours } from './clock.js';
 import { hostile, sideOf, PLAYER_SIDE } from '../ai/sides.js';
 
 /**
- * A boat on patrol (models/rowBoat.js: a route drawn for it, `lap`, and `crewMen` > 0): a soldier
+ * A boat on patrol (vehicles/boat/rowBoat.js: a route drawn for it, `lap`, and `crewMen` > 0): a soldier
  * at its helm takes it round its route and back to where it lay, over and over, through the day.
  *
  *  - Its route: the waypoints of `lap` (its own frame, as a car's: [x, z, …] from where it lies,

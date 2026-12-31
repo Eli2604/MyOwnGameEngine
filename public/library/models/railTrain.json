@@ -1,0 +1,201 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "railTrain",
+ "label": "Railway train (an EMU standing at a platform)",
+ "about": "A unit standing at a platform: drawn (render/railTrain.js), its cars walk bodies (src/vehicles/train/trainData.js: floor, walls, doors open on the platform's side, seats, the cabs), its seats sat on; each car put along its track at its head less the car's place. The trains that run are the simulation's (src/world/transport/rail/line.js). The railway's models (src/world/transport/rail/plan.js, line.js): what the line, its stations and its train are in a place; drawn by render/rail.js (a prop of type 'rail', its `part`) as modelled meshes. Put at (0.5, 0, 0.5) of its place (a voxel's middle: the voxelizer snaps the origin there) and in the place's own frame (metres from its corner; the line's points are the world's, less the place's origin). (WP-MODELFILES6B, from models/rail.js.)",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES6B, from models/rail.js)."
+ },
+ "params": {
+  "track": {
+   "value": "A@city",
+   "label": "Its track (src/world/transport/rail/line.js)"
+  },
+  "head": {
+   "value": 78,
+   "min": 0,
+   "max": 1000,
+   "step": 0.5,
+   "label": "Its head along the track (m)"
+  },
+  "cars": {
+   "value": 3,
+   "min": 2,
+   "max": 4,
+   "step": 1,
+   "label": "Cars"
+  },
+  "doors": {
+   "value": "left",
+   "label": "Doors open on ('left', 'right', '' none)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "o": [
+    "=(floor(0.5/$h)+0.5)*$h",
+    "$h",
+    "=(floor(0.5/$h)+0.5)*$h"
+   ],
+   "t": {
+    "@make": "railTrackOf",
+    "args": [
+     "$track"
+    ]
+   },
+   "cc": {
+    "@if": "t",
+    "then": {
+     "@make": "trainColliders",
+     "args": [
+      "$cars"
+     ]
+    }
+   },
+   "each": {
+    "@if": "t",
+    "then": {
+     "@each": {
+      "as": "c",
+      "over": "$cc"
+     },
+     "carry": {
+      "init": {
+       "k": 0
+      },
+      "next": {
+       "k": "=$k+1"
+      }
+     },
+     "item": {
+      "c": "$c",
+      "k": "$k",
+      "pose": {
+       "@make": "trainCarPose",
+       "args": [
+        "$t",
+        "=$head+$c.x"
+       ]
+      }
+     }
+    }
+   },
+   "open": {
+    "@pairs": {
+     "@if": {
+      "truthy": "$doors"
+     },
+     "then": {
+      "@each": {
+       "as": "i",
+       "count": {
+        "@rule": "trainDoors"
+       }
+      },
+      "item": [
+       "${doors}${i}",
+       true
+      ]
+     },
+     "else": []
+    }
+   }
+  },
+  "emit": [
+   {
+    "into": "walkBodies",
+    "when": "t",
+    "value": {
+     "@each": {
+      "as": "e",
+      "over": "$each"
+     },
+     "item": {
+      "id": "train-${track}-${ek}",
+      "train": "$track",
+      "car": "$e.k",
+      "boxes": "$e.c.colliders",
+      "origin": [
+       "=$e.pose.origin.0-$o0",
+       "=$e.pose.origin.1-$o1",
+       "=$e.pose.origin.2-$o2"
+      ],
+      "yaw": "$e.pose.yaw",
+      "open": {
+       "@merge": [
+        "$open"
+       ]
+      }
+     },
+     "let": {
+      "ek": "$e.k"
+     }
+    }
+   },
+   {
+    "into": "seats",
+    "when": "t",
+    "value": {
+     "@each": [
+      {
+       "as": "e",
+       "over": "$each"
+      },
+      {
+       "as": "s",
+       "over": "$e.c.seats"
+      }
+     ],
+     "let": {
+      "cy": "=cos($e.pose.yaw)",
+      "sy": "=sin($e.pose.yaw)",
+      "q": "$s.p",
+      "O": "$e.pose.origin"
+     },
+     "item": {
+      "p": [
+       "=$O.0-$o0+$cy*$q.0+$sy*$q.2",
+       "=$O.1-$o1+$q.1",
+       "=$O.2-$o2-$sy*$q.0+$cy*$q.2"
+      ],
+      "facing": [
+       "=$cy*$s.facing.0",
+       0,
+       "=-$sy*$s.facing.0"
+      ]
+     }
+    }
+   },
+   {
+    "into": "props",
+    "when": "t",
+    "value": [
+     {
+      "type": "rail",
+      "part": "train",
+      "p": [
+       "=-$o0",
+       "=-$o1",
+       "=-$o2"
+      ],
+      "heading": 0,
+      "params": {
+       "cars": "$cars",
+       "poses": {
+        "@each": {
+         "as": "e",
+         "over": "$each"
+        },
+        "item": "$e.pose"
+       },
+       "doors": "$doors",
+       "track": "$track"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

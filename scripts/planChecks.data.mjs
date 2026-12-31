@@ -4158,5 +4158,12 @@ export const CHECKS = {
         'anatomy/teeth/vampire: the open mouth in the middle of the picture and close, the lips parted so the fangs show, the eyes open. anatomy/tongues/dog: the tongue out, in the middle.',
         'kit/outfits/knight: the whole knight, arms down, his trousers, tabard and plate: no camouflage on his legs. creatures/humans/human: the whole figure in the plain top and shorts. ships/parts/frigate-cabin-light: three warm glowing panes, not grey.'],
       answer: 'Are the figures free of the soldier\'s camouflage and hands, the teeth and tongues centred with the mouth open, the heads facing you, the cabin panes lit?', state: 'waiting' },
+
+    { wp: 'WP-MODELFILES6B', title: 'The cloth works, the washing line, the base\'s walls and roads, the railway, the city\'s streets, the tanks and launchers and the boats from their model files, as before', link: '/?scenario=clothMarket',
+      steps: ['Open the link: the curtains, the banner, the flag, the market stall (its awning, the cloth at its back, its goods), the tent and the tarpaulin as before; the wind moves them, the walker draws the curtains aside and cuts through the tent wall; the washing line\'s wash on its line.',
+        'Open `/?scenario=armourRange`: the tanks, the rocket truck and the naval launcher, the roads, as before (drive a tank, fire the launcher). Open `/?scenario=carrier`: the camp\'s blast walls with their wire, its roads, the washing line, the boats at the piers (board one and row it).',
+        'Open `/?scenario=portCity`: the railway (its tracks, the station with its footbridge and benches, the bridge over the river, the level crossing; ride a train) and the city\'s streets as before. Open `/?scenario=seaSpray` and `/?scenario=heliBattle`: the motor boats as before.',
+        'In Edit world add a Curtain (Kind beads), a Market stall (On the counter: cloth), a Ridge tent (Wall height 0), a Blast wall (Length 20), a Rowing boat (Kind sail) and City streets: their Parameters as before, each changes the object as before; the SUV\'s Parameters list as before (its crew first), and the Motor boat\'s the rowing boat\'s with its own defaults.'],
+      answer: 'Do these look and play as before? Do their parameters edit as before?', state: 'waiting' },
   ],
 };
