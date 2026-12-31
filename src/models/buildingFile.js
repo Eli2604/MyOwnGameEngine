@@ -123,7 +123,7 @@ export async function loadBuildingFiles(ids = null) {
   const listed = await libraryListed();
   if (ids == null) {
     // (and every house the generator wrote to the library: the editor's, PLAN3 HI; not the city's buildings' files,
-    // read with the scene that places them: models/cityBuilding.js loadCityFiles)
+    // read with the scene that places them: world/gen/city/cityFiles.js loadCityFiles)
     ids = [...new Set([...BUILDING_FILES, ...[...(listed ?? [])].filter((id) => /^buildings\/houses\//.test(id))])];
     await loadObjectEntries(ENTRY_FILES);
   }
@@ -505,7 +505,7 @@ function trianglesOf(mesh, r, k, n, o) {
 }
 
 /**
- * Its drawing from its assembled mesh (a city building's shell, models/cityBuilding.js; render/cityDrawing.js draws it over the
+ * Its drawing from its assembled mesh (a city building's shell, library/models/cityBuilding.json; render/cityDrawing.js draws it over the
  * hidden voxels): its pieces laid in by its layout, a piece a part, its triangles (moved by -o) with its palette key (the part's
  * `surface` or `look` tag, else its sim material), its tint (its colour, or the scene's for a named part). null: not read.
  */

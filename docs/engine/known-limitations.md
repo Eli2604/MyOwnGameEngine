@@ -1063,7 +1063,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 - **The Park city's buildings are made as it opens**: its 59 building sets the library has not got are not written
   (written they were 382 files, 9.3 MB, nearly doubling the city building files and their meshes past
-  test/cityFiles.test.js's budget), so the page makes them in memory before its first build (models/cityBuilding.js
+  test/cityFiles.test.js's budget), so the page makes them in memory before its first build (models/cityFiles.js
   loadCityFiles; a few seconds more to open, again in the worker that builds it ahead). Written by `node
   tools/authoring/makeCity.mjs buildings` only if it is made one of CITY_SCENES. (WP-PARKS2) test/sceneFiles.test.js builds
   every scene file as the page does, its city buildings' files read first (loadCityFiles: the Park city's sets made in
@@ -1243,6 +1243,39 @@ creatures' zones have their own lines under [People](#people).
   lilies by the placement's owner (its index in the scene); the file keeps the look of the first scene that placed the
   set (the Fantasy world's castle: owner 4; the defaults: 0) for every owner since. The hall's carried things are the
   shapes the first servant took (the old code made each dish's roast anew). (WP-PLACEPARTS2)
+- **A village house is a file a kind, not a house a seed**: the houses vary by kind (sizes, storeys, ground floor,
+  roof, plaster, jetty, seed: src/files/rules/villageHouses.json), and each kind is one file (buildings/village/*,
+  buildings/stone-house, buildings/cottage) whose seeded shutters, tiles and moss are fixed in it; two houses of one
+  kind in a scene are the same house (turned as placed). A new kind is a line in villageHouses.json and
+  `node tools/authoring/makeVillageHouses.mjs <id>`, which builds it with the old generator read from git (its REV;
+  the plan and kit today's): a new kind of detail goes into a copy of that code first. (WP-PLACEPARTS3)
+- **The houses' drawn normals are creased, not the code's**: the file's drawing creases each part's triangles at 36°
+  (render/villageKit.js partsFromDrawing; test/placeParts3.test.js holds every corner to the old triangles creased so),
+  which differs from the code's own shading since FEAT-200 HI, measured over the nine houses: the round things it
+  shaded smooth show their facets, each no further off than the old normal was off its own face (the downpipes 22.5°,
+  the hinge pins 30°, the thatch's 4- and 5-sided spars 45°, the ridge roll 18°, the gutter 9°); the hard edges it
+  smoothed over now show hard (three's LatheGeometry rounds a chimney pot's flat rim into its walls, up to 83° off the
+  rim's face; the thatch's grid did the same over its eaves' lip, up to 81°): drawn flat, as the shape is; and the
+  lumps it drew flat-shaded (the flower boxes' leaves and petals, the straw mattress) are smooth, up to 27°. The
+  positions, tints and order are the code's. The houses' files store a welded, creased mesh for their voxels too, so
+  keeping the code's own normals (objects/glb.js crease `'kept'`, as the church's parts) would need a second mesh in
+  each file. (WP-PLACEPARTS3)
+- **The office's fittings are a file a parameter set**: buildings/parts/office/ holds one for each set of the office
+  block's finishes record the scenes place (the office movie's, the same as the defaults'). An office with other
+  numbers has no fittings till `node tools/authoring/makeOfficeParts.mjs` runs: it draws its tiles and the roof plant
+  only and warns. (WP-PLACEPARTS4)
+- **The camp's kit is one file of pieces about their own origins**: its fourteen pieces overlap in the file (a
+  monitor's housing inside the chair's seat), so its picture shows a heap; a rig of pivots to lay them side by side
+  would make it a rigged object to the editors. A new camp shape (a fourth whip, another chair) is a piece in a copy of
+  render/campPower.js at its REV first, then the maker. (WP-PLACEPARTS4)
+- **The docks are a file a parameter set, their look the first scene's**: buildings/parts/docks/ holds one for each
+  set of the quay's level, the berth and the seed the scenes place (the Fantasy world's, the same as the defaults'),
+  with the look the old drawing gave its owner there (owner 1: render/villageDrawing.js seeds by the owner); another
+  set has no drawing till `node tools/authoring/makeDocksParts.mjs` runs (its voxels show) and warns. (WP-PLACEPARTS5)
+- **The docks asked for with their hull draw it after the rest**: `slipHull` not false (the model always passes false:
+  the yard draws her) puts the hull on the stocks after the file's parts, its tints from a fresh seed, where the old code
+  drew it among them (so its tints, and those of what came after it, differed). The hull stays code: it is framed and
+  planked as the yard gets on, and its ribbands', planks' and shores' tints follow how many frames are up. (WP-PLACEPARTS5)
 
 ## The page stages (FEAT-492, WP-PAGESCENES)
 

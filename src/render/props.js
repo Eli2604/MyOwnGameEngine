@@ -5,7 +5,7 @@ import { StatueDrawing } from './statue.js';
 import { loadPolyHavenModel } from './assets.js';
 import { ChurchDrawing } from './church.js';
 import { lod } from './lod.js';
-import { campPowerDrawing } from './campPower.js';
+import { campPowerDrawing, CampPowerDrawing } from './campPower.js';
 import { groundPropsDrawing } from './groundProps.js';
 import { pickObject } from './pickThings.js';
 import { VillageDrawing } from './villageDrawing.js';
@@ -573,9 +573,10 @@ export class PropsRenderer {
    * change (its readiness must not go back).
    */
   filesReady() {
-    // (and the church, the castle court and the great hall built from their parts' files, render/church.js,
-    // castleCourt.js, greatHall.js: asked for when they are drawn)
-    return this.drawings.every((d) => (!(d instanceof FrigateDrawing) || d.partsFitted || frigatePartsFailed()) && (!(d instanceof ChurchDrawing || d instanceof CastleCourtDrawing || d instanceof GreatHallDrawing) || d.built));
+    // (and the church, the castle court, the great hall, the office's fittings and the camp's kit built from their parts'
+    // files, render/church.js, castleCourt.js, greatHall.js, officeDress.js, campPower.js: asked for when they are drawn;
+    // the docks' too, render/docks.js through render/villageDrawing.js: waiting till their file is in)
+    return this.drawings.every((d) => (!(d instanceof FrigateDrawing) || d.partsFitted || frigatePartsFailed()) && (!(d instanceof ChurchDrawing || d instanceof CastleCourtDrawing || d instanceof GreatHallDrawing || d instanceof OfficeDress || d instanceof CampPowerDrawing) || d.built) && !(d instanceof VillageDrawing && d.waiting));
   }
 
   update(dt) {

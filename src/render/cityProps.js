@@ -50,7 +50,7 @@ const SHAPE_OF = {
  *  - on the flat roofs (not the houses' gables): air-conditioning units, vent stacks with their
  *    cowls, a skylight or two on the bigger ones (the roof itself drawn as ballast gravel:
  *    render/worldSurface.js streetLayer);
- *  - a canopy over a block's main entrance (on the coarse grid only: models/cityBuilding.js lays a
+ *  - a canopy over a block's main entrance (on the coarse grid only: library/models/cityBuilding.json lays a
  *    thin slab of voxels on a fine one, and leaves it out at a metre, where it was a metre-thick
  *    lump): a slab on two tie rods to the wall above it, a painted fascia along its front edge;
  *  - the windows: the city's panes are its glass voxels, a metre each; round every pane that
