@@ -1243,6 +1243,23 @@ creatures' zones have their own lines under [People](#people).
   lilies by the placement's owner (its index in the scene); the file keeps the look of the first scene that placed the
   set (the Fantasy world's castle: owner 4; the defaults: 0) for every owner since. The hall's carried things are the
   shapes the first servant took (the old code made each dish's roast anew). (WP-PLACEPARTS2)
+- **A village house is a file a kind, not a house a seed**: the houses vary by kind (sizes, storeys, ground floor,
+  roof, plaster, jetty, seed: src/files/rules/villageHouses.json), and each kind is one file (buildings/village/*,
+  buildings/stone-house, buildings/cottage) whose seeded shutters, tiles and moss are fixed in it; two houses of one
+  kind in a scene are the same house (turned as placed). A new kind is a line in villageHouses.json and
+  `node tools/authoring/makeVillageHouses.mjs <id>`, which builds it with the old generator read from git (its REV;
+  the plan and kit today's): a new kind of detail goes into a copy of that code first. (WP-PLACEPARTS3)
+- **The houses' drawn normals are creased, not the code's**: the file's drawing creases each part's triangles at 36°
+  (render/villageKit.js partsFromDrawing; test/placeParts3.test.js holds every corner to the old triangles creased so),
+  which differs from the code's own shading since FEAT-200 HI, measured over the nine houses: the round things it
+  shaded smooth show their facets, each no further off than the old normal was off its own face (the downpipes 22.5°,
+  the hinge pins 30°, the thatch's 4- and 5-sided spars 45°, the ridge roll 18°, the gutter 9°); the hard edges it
+  smoothed over now show hard (three's LatheGeometry rounds a chimney pot's flat rim into its walls, up to 83° off the
+  rim's face; the thatch's grid did the same over its eaves' lip, up to 81°): drawn flat, as the shape is; and the
+  lumps it drew flat-shaded (the flower boxes' leaves and petals, the straw mattress) are smooth, up to 27°. The
+  positions, tints and order are the code's. The houses' files store a welded, creased mesh for their voxels too, so
+  keeping the code's own normals (objects/glb.js crease `'kept'`, as the church's parts) would need a second mesh in
+  each file. (WP-PLACEPARTS3)
 
 ## The page stages (FEAT-492, WP-PAGESCENES)
 

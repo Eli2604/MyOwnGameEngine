@@ -1087,7 +1087,20 @@ file draws nothing and does not hold the scene. A posed figure with pivots (the 
   jester's fire, the carried things (their shapes the file's `thing:dish`, `torch:handle`, `poi:head0` …). Asked
   for when the place is drawn (render/props.js `filesReady` till it is built); a set no file was made for draws only
   what follows the sim and warns. test/placeParts2.test.js holds both drawings to the old ones object by object, for
-  every set.
+  every set;
+- the village houses (render/villageDrawing.js; FEAT-491 stage 3, WP-PLACEPARTS3): they were files already (FEAT-200
+  HI), a building a house kind: `buildings/village/square-tiles`, `square-thatch`, `square-shingles`, `square-timber`,
+  `harbour-office`, `range-farmhouse`, `spell-hall-house`, `buildings/stone-house`, `buildings/cottage` (the kinds of
+  src/files/rules/villageHouses.json, each its own sizes, roof, plaster and seed: the scenes pick one by `file`), its
+  drawing stored part by part (walls in pieces round the openings, quoins, the timber frame and infill, windows,
+  shutters, flower boxes, the roof's timbers, gutters, the chimney, the furniture; its `drawing` point and its
+  triangles in order) with its voxels made from the same parts, the roofs' repeated pieces stored once
+  (`buildings/parts/village/pantile`, `board`, `ridge-tile`) and laid by its layout, one entry a tile. A house's file
+  is read when a scene places it (the model's `entry` shape), not before. The generator they were made from,
+  render/villageHouse.js, is gone from src/: `tools/authoring/makeVillageHouses.mjs` reads it from git at its REV
+  (`oldModule`), remakes the files through makeBuildingFiles.mjs and, with `--check`, holds each to it (its stored
+  layout to the bit, its drawing mesh by mesh: test/placeParts3.test.js). The renderer keeps what follows the sim: each
+  part tied to its voxels, charring, glowing and going with them, the level of detail.
 
 **Left in code**, sized at run time or drawing aids: the window frames (the voxel's size), the route's bridge decks
 and the signs' lettering, the crew's staves, the guard's muzzle flash, the police cars' beacons and bands, the

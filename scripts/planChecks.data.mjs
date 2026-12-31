@@ -4391,6 +4391,12 @@ export const CHECKS = {
         'Open `/?scenario=fantasy&zone=castle&cam=24.05,13.6,31.25&look=24.05,12,22.47` (the great hall from the dais to the fireplace) and `/?project=feast`: the hammer-beam roof, banners swaying, tapestries, the tables, benches, the throne under its cloth of estate, the chandeliers, the feast on the tables; the jester\'s torches and poi, the servants\' dishes and jugs.',
         'Set fire to a tapestry or a table: it chars and burns away as before.'],
       answer: 'Do the court, the drawbridge and the hall look exactly as they did?', state: 'waiting' },
+    { wp: 'WP-PLACEPARTS3', title: 'The village houses look and burn as before (their generator out of src/)', link: '/?scenario=fantasy&zone=village&cam=16,9,27&look=14,5,9',
+      steps: ['Open the link at medium and at high: the harbour village\'s four houses round the square (tiles, thatch, shingles, the timber-framed one): stone ground floors with quoins, the jettied timber frames and plaster, shutters open at their angles, flower boxes, tiled and shingled roofs course by course, the thatch, the chimneys and pots, gutters and downpipes; no error on the page.',
+        'Come close to a tiled roof and a window: the tiles\' curved rolls, the leaded panes, the shutters\' hinges.',
+        'Open `/?scenario=fantasy&zone=frigate&cam=44,11,23&look=48,9,13` (the harbour office by the docks), `/?scenario=spellHall&cam=25,5,14&look=31,3,5.5` and `/?scenario=tankDuel&cam=197,6,24&look=205,3,12` (the range\'s farmhouse): the same houses as before.',
+        'Set fire to a house (its straw bed, or a wall): its parts char, glow and fall away into voxels as before.'],
+      answer: 'Do the village houses look and burn exactly as they did?', state: 'waiting' },
   ],
   // ---- the city's room pieces from their file (WP-CITYFILES1, round 470)
   'FEAT-489': [

@@ -3,8 +3,9 @@ import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../sim/rng.js';
 
 /**
- * The kit the village's buildings and props are modelled with (render/villageHouse.js,
- * render/villageProps.js): seeded random numbers, a few hand-made shapes (chamfered beams and
+ * The kit the village's buildings and props are modelled with (the old render/villageHouse.js the house files were
+ * made with, read from git by tools/authoring/makeVillageHouses.mjs; render/villageProps.js, the docks, the castle
+ * court, the frigate): seeded random numbers, a few hand-made shapes (chamfered beams and
  * boards, turned and lathed pieces, staves) and the parts list a model is collected in.
  *
  * A model is a list of parts. A part is one piece that lives and dies with its own voxels (a post,
