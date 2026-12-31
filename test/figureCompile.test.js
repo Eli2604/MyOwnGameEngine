@@ -41,7 +41,18 @@ async function figureProgram() {
   }
   S.add(mesh);
   r.compile(S, new THREE.PerspectiveCamera());
-  return { vertex: preprocess(sources[0].src), fragment: preprocess(sources[1].src) };
+  return { vertex: preprocess(sources[0].src), fragment: unmacro(preprocess(sources[1].src)) };
+}
+
+/**
+ * (WP-FACELIGHT) The directional shadow's line as the driver's preprocessor writes it out on the stage (no sun lights: three's
+ * getShadow; render/shadowCascades.js DIR_SHADOW and FIG_SHADOW), so the stats count the calls the macros hide.
+ */
+function unmacro(src) {
+  return src.replace(
+    /FIG_SHADOW\( (\d+), DIR_SHADOW\( \d+, ([^,]+), (\w+), ([^)]+?\]) \) \)/g,
+    (_, k, map, ds, coord) => `${/float figShadow\(/.test(src) ? 'figShadow( ' + k + ', ' : '( '}getShadow( ${map}, ${ds}.shadowMapSize, ${ds}.shadowIntensity, ${ds}.shadowBias, ${ds}.shadowRadius, ${coord} ) )`,
+  );
 }
 
 test("the figure's program as the Rig compiles it: no gradient under a loop or an if, its inlined size under the rules' ceiling", async () => {

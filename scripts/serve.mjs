@@ -21,7 +21,8 @@
  *     the game loads it. GET /__dev/clips says whether it is on (the Rig downloads the file
  *     otherwise: put it in with `node scripts/clips.mjs merge clips.json`).
  *     POST /__dev/objects writes 📦 Objects (scripts/devObjects.mjs); POST /__dev/rules a rules file's part the
- *     editors make for the project, the face's emotions (WP-FACEEDIT: scripts/devRules.mjs).
+ *     editors make for the project, the face's emotions (WP-FACEEDIT: scripts/devRules.mjs); POST
+ *     /__dev/picture-run the editor's edits into a person-from-a-picture run (FEAT-495: scripts/devObjects.mjs).
  */
 import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
@@ -121,6 +122,12 @@ const server = http.createServer(async (req, res) => {
       const { localLibraryHandler } = await import('./devObjects.mjs');
       req.url = url.pathname.slice('/__dev/local-library'.length);
       return await localLibraryHandler(ROOT)(req, res);
+    }
+    // (FEAT-495: the editor's edits into a person-from-a-picture run's edits/ folder, --dev-save; this machine only)
+    if (url.pathname === '/__dev/picture-run') {
+      if (!DEV_SAVE) return void res.writeHead(404, { 'content-type': 'application/json' }).end('{"enabled":false}');
+      const { pictureRunHandler } = await import('./devObjects.mjs');
+      return await pictureRunHandler(ROOT)(req, res);
     }
     // (WP-FACEEDIT: a rules file's part, --dev-save: the face's emotions into src/files/rules/faceEmotions.json, scripts/devRules.mjs)
     if (url.pathname === '/__dev/rules') {

@@ -9,7 +9,9 @@ import { EyeLife } from '../src/operator/eyeLife.js';
 import { snapSpots, MK_HEAD, SPOT_MAX } from '../src/operator/faceMakeup.js';
 import { TearSim, TEAR_SLOTS } from '../src/operator/faceTears.js';
 import { SSS_FRAG, SSS_CLAMP } from '../src/render/skinSSS.js';
-import { blushMul, skinLin, GARMENT_FRAG_FN } from '../src/operator/garment.js';
+import { GARMENT_FRAG_FN } from '../src/operator/garment.js';
+import { pigmentUniform, albedoAt } from '../src/render/skinPigment.js';
+import { A6_VERT } from '../src/operator/skinA6.js';
 import SKIN from '../src/files/rules/skin.json' with { type: 'json' };
 
 // FEAT-352 (WP-FACEFIX): the user's browser check of faces.html (2026-12-25): the lashes doubled above the eye, the brows
@@ -134,13 +136,18 @@ test('the black boxes: the skin\'s SSS blur takes no NaN and no Inf (one such pi
   assert.equal(P[1], 1, 'one bead');
 });
 
-test('blushing: clearly seen on a light skin (the cheeks\' green and blue a quarter down), less on a dark one, still some', () => {
-  const light = blushMul(skinLin('light')), dark = blushMul(skinLin('dark'));
-  assert.ok(light[1] < 0.78 && light[2] < 0.78 && light[0] >= 1, `light ${light}`);
-  assert.ok(dark[1] > light[1] + 0.08 && dark[1] < 0.92, `dark ${dark}`);
-  assert.deepEqual(blushMul(skinLin('light'), 1, 0), [1, 1, 1]);
-  // the shader's the same: the darker skin's factor on both the face's and the neck's blush
-  assert.equal((GARMENT_FRAG_FN.match(/\*bdk\*uFE\.x/g) ?? []).length, 2);
+test('blushing: clearly seen on a light skin (the cheeks\' green a quarter down), less on a dark one (the melanin over it), still some', () => {
+  // WP-SKINTONE: the blush is blood in the dermis under the pigment model (skinPigment.js hbAt), the old blushMul no longer drawn
+  const ch = SKIN.pigment.map.find((R) => R.name === 'cheeks'), h = [ch.c[0], ch.c[1], 0.06];
+  const mul = (t) => { const U = pigmentUniform(t), a = albedoAt(U, h), b = albedoAt(U, h, { blush: 1 }); return b.map((v, i) => v / a[i]); };
+  const light = mul('light'), dark = mul('dark');
+  assert.ok(light[1] < 0.8 && light[1] < light[0], `light ${light}`);
+  assert.ok(dark[1] > light[1] + 0.08, `dark ${dark}`);
+  assert.ok(dark[0] < 0.99, `dark still some ${dark}`);
+  { const U = pigmentUniform('light'); assert.deepEqual(albedoAt(U, h, { blush: 0 }), albedoAt(U, h)); }
+  // the shader's blush is the vertex's pigment colour, uFE.x its blush state (the garment's fragment no longer blends one)
+  assert.ok(!/\*bdk\*uFE\.x/.test(GARMENT_FRAG_FN));
+  assert.ok(A6_VERT.includes('uFE.x'));
 });
 
 test('blushing reaches the ICT head: human.html\'s embarrassed (setFaceState) brings uFE.x up within seconds, the head\'s material sharing it', async () => {

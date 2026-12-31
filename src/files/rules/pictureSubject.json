@@ -2,6 +2,45 @@
  "format": "fireSim.pictureSubject",
  "version": 1,
  "_": "What a picture shows and what is made of it (FEAT-166, WP-PICPERSON; the user's answer 717, 2026-12-30): src/objects/pictureSubject.js reads these, scripts/personFromPicture.mjs and 📦 Objects' picture import (objects/panel.js) use them. A person: MediaPipe's Pose Landmarker found a whole person in the picture (objects/photoPose.js wholeBody); else an animal: the TRELLIS mesh's shape (its legs, their count and length, its length against its height, wings) nearest one of the library's species below, within maxDistance; else an object. Lengths are shares of the subject's height unless said.",
+ "hiddenLegs": {
+  "_": "FEAT-495, WP-GOWN2: a person whose legs a floor-length skirt or gown hides is still a whole person (pictureSubject.js hiddenLegs): the Pose Landmarker places her knees and ankles but is not sure of them (the user's generated gown picture: knees 0.06 and 0.35, ankles 0.09 and 0.37). Her shoulders, hips and nose at least sure; each side's knee and ankle below its hip in order, at any visibility; her hips to her ankles legShare of her shoulders to her hips (the average body's about 1.77); with the picture's pixels, the subject reaching down to the ankles (within floor of the picture's height); the mesh on no more than maxMeshLegs legs (more: an animal's). Her legs then recorded as hidden: the --shell rig fits them by her proportions (humanFit.js legsUnderSkirt).",
+  "sure": 0.9,
+  "legShare": [1.2, 2.4],
+  "floor": 0.02,
+  "maxMeshLegs": 2
+ },
+ "cut": {
+  "_": "FEAT-495, WP-GOWN2: a picture with a background, the subject cut out first (pictureSubject.js backgroundCut): its border at least whiteBorder white or transparent, it is on white already; else the background flooded in from the border (a pixel taken within step of its neighbour, 0..255 a channel), of what is left the largest piece kept, a cut kept when that piece is at least minKeep of the picture.",
+  "whiteBorder": 0.9,
+  "step": 12,
+  "minKeep": 0.02
+ },
+ "segment": {
+  "_": "FEAT-495, WP-GOWN3: the picture's pixels by what they are (src/objects/photoSegment.js), so a busy background (hedges, stone stairs) is never read as her hair or her clothes. MediaPipe's Image Segmenter (the same Tasks Vision runtime as the Pose Landmarker, rig/videoMocapRun.js POSE_MODEL.lib; Apache-2.0) with its selfie multiclass model (model, Apache-2.0: 256 × 256, its classes in order: background, hair, body skin, face skin, clothes, others), run in the page on the whole picture, then on tiles over her head and upper body (from above her head down tileTo of her height: on a gown alone the model sees holes, the whole picture's classes kept there; squares tile of her whole height, overlapping by overlap, made at least minTile px; each pasted but for an edge band of its side, where it meets the picture's border kept): the model sees a selfie's scale in each. person: the classes not background, its largest piece (8 neighbours) kept and any piece at least keepShare of it; the cut taken when the person is at least minPerson of the picture (else the flood of cut). hair: the hair pixels joined (8 neighbours) to those within headPad (of the ears' span) of the head; at least minShare of the head's box hair to be hair at all; its colour the median of those between the lum percentiles of their brightness (the shine and the shadow left out), made a hair's own (pigment: its hue kept within hue, degrees, its saturation at least minSat, a grey under greyBelow left grey: the picture's light, a sunset's, tints it; root: its top rootTip share by height, tip: its bottom share); its reach by its lowest row against her ears, shoulders, chest (chest of the way from the shoulders to the hips), waist (waist of that way), hips; long from reach shoulders on (longPast of the head's height below the shoulders); its length (m) the crown to its lowest row; its curl from its edge's waves (m) by the knots. gown: one garment from the chest down when the clothes' share in the torso and below the hips (to the knees, and below them for ankle or floor) is at least oneShare, its colour one (the top's and the skirt's medians within the dress's sameTol); its top (strapless, straps, sleeves) read as before, the shoulders' strip by its classes (skin or clothes). colours: each class drawn in the segment picture (segment.png).",
+  "model": "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/1/selfie_multiclass_256x256.tflite",
+  "licence": "Apache-2.0 (MediaPipe Tasks Vision; the selfie multiclass segmentation model, its model card)",
+  "classes": ["background", "hair", "bodySkin", "faceSkin", "clothes", "others"],
+  "tile": 0.36,
+  "tileTo": 0.5,
+  "overlap": 0.3,
+  "minTile": 192,
+  "edge": 0.08,
+  "minPerson": 0.02,
+  "keepShare": 0.15,
+  "hair": {
+   "headPad": 0.9,
+   "minShare": 0.2,
+   "rootTip": 0.25,
+   "lum": [0.6, 0.95],
+   "pigment": { "hue": [30, 44], "minSat": 0.45, "greyBelow": 0.12 },
+   "chest": 0.32,
+   "waist": 0.62,
+   "longPast": 0.15,
+   "curl": [[0, 0.1], [0.004, 0.25], [0.01, 0.45], [0.02, 0.7]]
+  },
+  "gown": { "oneShare": 0.5 },
+  "colours": { "background": "#23272e", "hair": "#f2c94c", "bodySkin": "#eb8f6a", "faceSkin": "#f6c9a8", "clothes": "#4f7ce0", "others": "#a66ad6" }
+ },
  "background": {
   "_": "A pixel of the picture that is not the subject: transparent (alpha at most alphaMax: a cut-out), or within whiteTol of pure white on every channel (the picture on white, as TRELLIS is given it).",
   "alphaMax": 16,
@@ -56,7 +95,7 @@
   "grassSnake": { "label": "Grass snake", "legs": 0, "legShare": 0, "lengthShare": 12, "wings": false, "entry": "creatures/animals/grass-snake", "agent": { "kind": "animal", "species": "grassSnake" }, "height": 0.03 }
  },
  "person": {
-  "_": "A person: the blank person (src/files/rules/blankPerson.json agent) sized and shaped by the picture. height: his height (m) unless one is given (the script's --height). average: the average man's joints in a picture from the front (m: x to his left, h above the soles; the Pose Landmarker's names; the operator's rest, sim/body.js AVG, 1.8 m), his widths across (m) and his face's points: the picture's measures over these give his body's factors (sim/body.js BODY_FIELDS, each clamped to its range), then every length scaled so his stature is his height. face: each face slider (sim/faceSculpt.js FACE_FIELDS) is gain × (the picture's ratio over the average's − 1), within −1..1. guide: the TRELLIS mesh's depth over its height against depthShare, blended into his torso's width by weight (the mesh only a guide, never drawn). skinTones: his skin (ai/agents.js LOOKS.skin) the nearest of these to the face's colour. hair: its colour from the top of the head down hairTo of the way to the eyes; none when it is the skin's (within the dress's skinTol) or under minShare of it is the subject; long when at least longShare of the strips beside the neck (from the ears down longTo of the way to the shoulders, out longOut of the ears' span) is the hair's colour; a beard when the chin (below the mouth chinFrom..chinTo of the nose-to-mouth way) is the hair's colour and not the skin's.",
+  "_": "A person: the blank person (src/files/rules/blankPerson.json agent) sized and shaped by the picture. height: his height (m) unless one is given (the script's --height). average: the average man's joints in a picture from the front (m: x to his left, h above the soles; the Pose Landmarker's names; the operator's rest, sim/body.js AVG, 1.8 m), his widths across (m) and his face's points: the picture's measures over these give his body's factors (sim/body.js BODY_FIELDS, each clamped to its range), then every length scaled so his stature is his height. face: each face slider (sim/faceSculpt.js FACE_FIELDS) is gain × (the picture's ratio over the average's − 1), within −1..1. guide: the TRELLIS mesh's depth over its height against depthShare, blended into his torso's width by weight (the mesh only a guide, never drawn). skinTones: his skin (ai/agents.js LOOKS.skin) the nearest of these to the face's colour. hair: its colour from the top of the head down hairTo of the way to the eyes; none when it is the skin's (within the dress's skinTol) or under minShare of it is the subject; long when at least longShare of the strips beside the neck (from the ears down longTo of the way to the shoulders, out longOut of the ears' span) is the hair's colour; a beard when the chin (below the mouth chinFrom..chinTo of the nose-to-mouth way) is the hair's colour and not the skin's. FEAT-495, WP-GOWN2: hair.earMin the ears' span at least this share of the height (from the side they are one over the other); longOneSide: long when either side's strip has this much hair (it falls down one side from three quarters or the side); long wavy when the hair's outer edge below the ears (wavyFrom of the way to the shoulders, to wavyTo m past them, searched wavyReach m out from the ears, at least wavyRows rows) wobbles about its own moving mean (over wavyWindow m) by at least wavyAmp m.",
   "height": 1.75,
   "average": {
    "stature": 1.8,
@@ -74,7 +113,7 @@
   "face": { "gain": 2.5 },
   "guide": { "depthShare": 0.2, "weight": 0.4 },
   "skinTones": { "light": "#e9c6ab", "medium": "#c99a76", "tan": "#a4744f", "dark": "#5f3d2a" },
-  "hair": { "hairTo": 0.5, "minShare": 0.4, "longTo": 0.8, "longOut": 0.7, "longShare": 0.45, "chinFrom": 0.35, "chinTo": 0.9 }
+  "hair": { "hairTo": 0.5, "minShare": 0.4, "longTo": 0.8, "longOut": 0.7, "longShare": 0.45, "longOneSide": 0.6, "chinFrom": 0.35, "chinTo": 0.9, "earMin": 0.06, "wavyAmp": 0.005, "wavyFrom": 0.3, "wavyTo": 0.25, "wavyReach": 0.2, "wavyWindow": 0.12, "wavyRows": 12 }
  },
  "sexAge": {
   "_": "The face's sex and age read from the picture (WP-KITPIC, FEAT-437; objects/pictureSubject.js readSexAge): the blank person made a woman or a man and his age set (ai/agents.js LOOKS.age, sim/ageYears.js; his age then drives the whole person, sim/ageLook.js), both changeable in the import's choice. No open-licence age or sex classifier was found (the small ones are trained on UTKFace, Adience or IMDB-WIKI, whose licences are for non-commercial research only; InsightFace's genderage model the same), so it is a heuristic: cues read from the Pose Landmarker's points, MediaPipe's Face Landmarker's 478 points when the page ran it (objects/photoFace.js; Apache-2.0, run locally in the browser, the picture never uploaded) and the picture's pixels, each worth a capped amount, with an honest confidence. The numbers are rough guesses at the average adult's (docs/engine/known-limitations.md). sex: a score (+ towards a man) of bias, beard (a beard read on the chin), longHair (hair read long), and each ratio's gain × (ratio − mid) within ±cap: shoulderHip (the shoulders' span over the hips' joints, the pose's), and with the face's points jaw (the jaw's angles' span over the cheeks'), brow (the brows' height over the upper lids, over the face's height: higher on a woman) and lips (the lips' height over the mouth's width: fuller on a woman); the share a man p = 1 / (1 + e^−score); his sex the likelier; its confidence |2p − 1| (sure at least sure, unsure at least unsure, else a guess; no cue at all: the blank person's sex, confidence 0). points: the Face Landmarker's indices. age: a child by the head's share of the height (the top of the head to the shoulders over the height, over the average man's: from childFrom on a child, its years by the knots, spread ± years); else an adult at adult years, plus grey hair's years (the hair's colour: its saturation from sat[0] (none) to sat[1] (all) and its value from val[0] to val[1], their product × years), plus bald years when a man's head is bare, plus the wrinkles' (the cheeks' skin's mean |Laplacian| of the luminance over 255, read when the face is at least minFacePx across: years by the knots), within min..max; the spread ± years, less cueCut for each cue that told something, at least minSpread; its confidence 1 − spread / adultSpread.",
@@ -123,7 +162,10 @@
    "footL": { "from": "ankleL", "to": "footL", "t": [0.3, 0.9], "half": 0.03 },
    "footR": { "from": "ankleR", "to": "footR", "t": [0.3, 0.9], "half": 0.03 },
    "betweenThighs": { "from": "hipMid", "to": "kneeMid", "t": [0.4, 0.85], "half": 0.025 },
-   "betweenShins": { "from": "kneeMid", "to": "ankleMid", "t": [0.2, 0.8], "half": 0.025 }
+   "betweenShins": { "from": "kneeMid", "to": "ankleMid", "t": [0.2, 0.8], "half": 0.025 },
+   "chestTop": { "from": "shoulderMid", "to": "hipMid", "t": [0.06, 0.16], "half": 0.22 },
+   "strapL": { "from": "shoulderMid", "to": "shoulderL", "t": [0.4, 0.8], "half": 0.04 },
+   "strapR": { "from": "shoulderMid", "to": "shoulderR", "t": [0.4, 0.8], "half": 0.04 }
   },
   "templates": {
    "tshirt": { "object": "kit/garments/shirt", "slot": "body", "label": "T-shirt" },
@@ -134,7 +176,36 @@
    "trousers": { "object": "kit/garments/trousers", "slot": "legs", "label": "Trousers" },
    "breeches": { "object": "kit/garments/trousers", "slot": "legs", "label": "Breeches" },
    "skirt": { "object": "kit/garments/dress", "slot": "legs", "label": "Skirt" },
-   "boots": { "object": "kit/garments/boots", "slot": "feet", "label": "Boots" }
+   "boots": { "object": "kit/garments/boots", "slot": "feet", "label": "Boots" },
+   "gown": { "object": "kit/garments/dress", "slot": "body", "label": "Gown" },
+   "corset": { "object": "kit/garments/shirt", "slot": "body", "label": "Corset" },
+   "heels": { "object": "kit/garments/boots", "slot": "feet", "label": "Heeled shoes" },
+   "sandals": { "object": "kit/garments/sandals", "slot": "feet", "label": "Sandals" }
+  },
+  "gown": {
+   "_": "FEAT-495, WP-GOWN2: a gown or a skirt read to its style (pictureSubject.js gownReading; sim/clothPattern.js gownStyle). view: the shoulders' span over her height: front from front, three quarters from threeQuarter, else the side (the regions then sized as from the front: span at least minSpan of her height). Rows of the picture from her hips down: each row's pixels of the garment's colour (sameTol) and of skin between them. Its length: the hem's height over the floor (minus her heel) against hemOver (the average body's, m over the floor, scaled by her stature over its). Its silhouette: the width at the knees over the hips' (flared over flaredKnee), the hem's (hemUp m over it) over the knees' (mermaid from mermaidHem). A slit: rows below her hands with at least slitPx of skin within the garment's reach (out to slitPad m past it: a leg through a slit stands past its edge), slitRows of them running down to the hem; its side by where the skin is, its height its top. A train: from the side, the garment on the floor behind her heels more than trainSide (m) past the hem's own depth (hemDepth of its width); from the front, the floor row's (floorRow m up) width over the row trainUp above it over trainFront, its length trainPerWidth × the spread each side. A corset: the waist's width over the hips' under corsetWaist, or its bodice in a colour of its own over the skirt. Straps: at least strapShare of a strap region in the garment's colour. Heels: the heel landmark over the toe's, less flatRaise (a bare foot's), at least heelMin (m); sandals: a foot mostly skin with at least sandalStraps of it not; shoes under a gown to the floor (her feet in its colour) made in hiddenShoes.",
+   "view": { "front": 0.17, "threeQuarter": 0.07 },
+   "minSpan": 0.2,
+   "stature": 1.8,
+   "hemOver": { "hip": 0.82, "knee": 0.5, "calf": 0.3, "ankle": 0.1, "floor": 0.01 },
+   "flaredKnee": 1.15,
+   "mermaidHem": 1.35,
+   "strapShare": 0.12,
+   "slitPx": 3,
+   "slitRows": 4,
+   "slitPad": 0.06,
+   "trainSide": 0.15,
+   "hemDepth": 0.5,
+   "trainUp": 0.06,
+   "floorRow": 0.015,
+   "hemUp": 0.08,
+   "trainFront": 1.2,
+   "trainPerWidth": 3.3,
+   "corsetWaist": 0.8,
+   "flatRaise": 0.025,
+   "heelMin": 0.03,
+   "sandalStraps": 0.06,
+   "hiddenShoes": "#1c1a1a"
   },
   "ease": { "gain": 1, "min": -0.1, "max": 0.5, "tightBelow": -0.03, "looseAbove": 0.1 }
  },
@@ -146,5 +217,28 @@
   "size": 512,
   "margin": 0.05,
   "colours": { "skin": "#c99a76", "hair": "#2b1d14", "shirt": "#7a2a24", "trousers": "#3c4a5e", "boots": "#2a2420" }
+ },
+ "gownMock": {
+  "_": "FEAT-495, WP-GOWN2: the gown's test picture (objects/gownPicture.js; scripts/personFromPicture.mjs --mock-picture gown | gown-side | gown-34 | gown-bg): a woman of the average proportions above drawn by code (no real person) in a gown of its style (sim/clothPattern.js gownStyle), on heels (heel, m) or sandals (sandalHeel), her hair long and wavy (to hairTo m over the floor, its edges waving hairAmp m every hairPeriod m, hairHalf m out from her middle and hairFall more by her shoulders, hairDepth deep, its middle hairBack m behind hers), seen from the front, three quarters or the side (slitStep: m her leg through a slit steps forward from the side; front, depth: the share of a pattern's half width seen across and in depth; depthOf: each landmark's forward offset, m), on white or before a room (its wall, window and floor: the background to cut out, floorBand m of floor under her).",
+  "size": 512,
+  "margin": 0.05,
+  "style": { "top": "straps", "silhouette": "mermaid", "length": "floor", "slit": { "side": "L", "height": 0.62 }, "train": 0.5, "bodice": "plain" },
+  "heel": 0.08,
+  "sandalHeel": 0.04,
+  "hairTo": 1.18,
+  "hairAmp": 0.016,
+  "hairPeriod": 0.11,
+  "hairHalf": 0.1,
+  "hairFall": 0.05,
+  "hairDepth": 0.09,
+  "hairBack": -0.06,
+  "front": 0.75,
+  "depth": 0.6,
+  "trainFront": 0.3,
+  "slitStep": 0.12,
+  "floorBand": 0.12,
+  "corsetColour": true,
+  "depthOf": { "nose": 0.1, "eyeInner": 0.085, "eye": 0.08, "eyeOuter": 0.07, "ear": -0.04, "mouth": 0.09, "shoulder": 0, "elbow": -0.02, "wrist": 0.02, "pinky": 0.03, "index": 0.04, "thumb": 0.04, "hip": 0, "knee": 0.02, "ankle": 0, "heel": -0.05, "foot": 0.13, "head": 0.01 },
+  "colours": { "skin": "#c99a76", "hair": "#5a3a22", "gown": "#7a1f3d", "corset": "#2b2b44", "shoes": "#1a1a1a", "sandals": "#8a5a3a", "wall": "#6d8ca8", "wall2": "#4f6a80", "floor": "#5b4a3a", "window": "#a9c4d6" }
  }
 }

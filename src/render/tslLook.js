@@ -543,6 +543,8 @@ export function hairCardNode(m, n) {
   const vary = U('uHcVary', 'vec4'), solid = U('uHcSolid', 'vec4'), edge = U('uHcEdge', 'vec4'), fade = U('uHcFade', 'vec4');
   // (WP-HAIRSTRANDS: the strands' tip cut, the cap's darkening under them)
   const strandI = U('uHcStrand', 'vec4');
+  // (WP-HAIRSCATTER: the TT lobe and the dual scattering, hairCards.json scatter; ms2.w the tier's weight, read each frame)
+  const ttI = U('uHcTT', 'vec4'), msI = U('uHcMs', 'vec4'), ms2 = U('uHcMs2', 'vec4');
   // (WP-GPUNECKHAIR: where the card is in the deep opacity map (its matrix × the world place, as drawn: the bend after skinning),
   // with the card's id in w: one varying)
   const vDom = varying(vec4(R(DOM_U.uHcDomMat, 'mat4').mul(vec4(positionWorld, 1)).xyz, attribute('aCard', 'vec4').z));
@@ -745,9 +747,41 @@ export function hairCardNode(m, n) {
       // (the sun's light where the deep opacity map holds: through the hair in front of it, the strand behind the front one as before)
       const domL = normalize(cameraViewMatrix.mul(vec4(R(DOM_U.uHcDomDir, 'vec3'), 0)).xyz);
       const sh = mix(exp(thick.negate().mul(float(1).sub(self.z.mul(lit)))), exp(strandSh.negate().sub(dom.z.mul(domO))), domW.mul(smoothstep(0.995, 0.9995, dot(L, domL))));
-      const sp = Lc.mul(sh).mul(cosL).mul(specK).mul(vec3(mR.mul(nR).mul(spec.x).mul(gloss)).add(lobeTRT.mul(mT).mul(spec.y)));
+      const lobeOld = vec3(mR.mul(nR).mul(spec.x).mul(gloss)).add(lobeTRT.mul(mT).mul(spec.y));
+      // (WP-HAIRSCATTER, FEAT-494: as hairCardMaterial.js HAIR_CARD_LIGHT (its JS twin hairLobes): TT, Zinke's local backscatter and
+      // the global multiple scattering by the strands crossed; mixed in by the tier's weight ms2.w, 0 the old shading)
+      const w = ms2.w;
+      const dcs = max(dc, vec3(1e-4));
+      const tt = pow(dcs, vec3(ttI.y));
+      const eR = min(spec.x.mul(gloss), 0.95);
+      const eTT = tt.mul(ttI.x);
+      const eTRT = pow(dcs, vec3(CARD_TRT_TINT)).mul(spec.y.mul(ms2.y));
+      const af = min(tt.mul(msI.x), vec3(0.8)), ab = min(eTRT, vec3(0.95));
+      const af2 = af.mul(af), q = float(1).div(float(1).sub(af2));
+      const eB = ab.mul(af2).mul(q).mul(ab.mul(ab).mul(q).mul(q).add(1)).mul(msI.z);
+      const k3 = float(1).sub(eR).div(max(eTT.add(eTRT).add(eB), vec3(1e-4)));
+      // (one scale for the three channels, the least: the hue kept)
+      const kT = min(float(1), min(k3.x, min(k3.y, k3.z)));
+      const bTT0 = shade.z.mul(ms2.z).div(wet.add(1));
+      const bTT = sqrt(bTT0.mul(bTT0).add(aa2));
+      const dTT = thH.add(shade.x.mul(0.5)).sub(jit).div(bTT);
+      const mTT = exp(dTT.mul(dTT).mul(-0.5)).div(bTT.mul(2.5066283));
+      const nTT = exp(cosPhi.add(1).mul(ttI.z).negate()).mul(ttI.w);
+      const bB = sqrt(bR.mul(bR).add(bT.mul(bT)));
+      const thB = thH.sub(shade.x.add(shade.y).mul(0.5));
+      const mB = exp(thB.mul(thB).div(bB.mul(bB)).mul(-0.5)).div(bB.mul(2.5066283));
+      const nB = max(cosPhi, 0.0).mul(0.5);
+      const lobeNew = vec3(mR.mul(nR).mul(spec.x).mul(gloss)).add(kT.mul(lobeTRT.mul(mT).mul(spec.y).add(eTT.mul(mTT.mul(nTT))).add(eB.mul(mB.mul(nB)))));
+      const nS = log2(max(sh, 1e-4)).mul(-0.69314718).mul(msI.w);
+      const tsc = max(pow(af, vec3(nS)).mul(msI.y).sub(sh), vec3(0));
+      const bS = sqrt(bB.mul(bB).add(nS.mul(ms2.x).mul(ms2.x)));
+      const mS = exp(thB.mul(thB).div(bS.mul(bS)).mul(-0.5)).div(bS.mul(2.5066283));
+      const fS = eTT.add(eTRT).mul(kT).add(eR).mul(0.15915494).add(kT.mul(eB).mul(nB)).mul(mS);
+      const lobe = lobeOld.mul(float(1).sub(w)).add(lobeNew.mul(w));
+      const sp = Lc.mul(sh).mul(cosL).mul(specK).mul(lobe).add(Lc.mul(cosL).mul(specK).mul(tsc.mul(fS).mul(w)));
       reflectedLight.directSpecular.addAssign(sp.mul(max(out, 0.3).mul(0.65).add(0.35)));
-      const bs = pow(clamp(dot(L.negate(), V), 0.0, 1.0), 4.0).mul(spec.z).mul(out.mul(0.75).add(0.25));
+      // (the old backlight scatter, the TT lobe in its place by the weight)
+      const bs = pow(clamp(dot(L.negate(), V), 0.0, 1.0), 4.0).mul(spec.z).mul(out.mul(0.75).add(0.25)).mul(float(1).sub(w));
       const lam = abs(dot(Nn, L)).mul(1 / Math.PI);
       reflectedLight.directDiffuse.addAssign(Lc.mul(dc).mul(lam.mul(spec.w).add(bs)).mul(sh));
     },
@@ -907,18 +941,44 @@ export function coatCardNode(m, n, strands) {
 
 /* ------------------------------------------------------------------- the eye ------------------------------------------------------------------- */
 
+/**
+ * (WP-EYES2, FEAT-494) the key light's shadow at a point of the eye: () → a float node, 1; WP-FACELIGHT's close shadow map sets
+ * EYE_KEY_SHADOW.node (WebGL's hook: operator/eyeShade.js EYE_KEY_SHADOW_HOOK).
+ */
+export const EYE_KEY_SHADOW = { node: () => float(1) };
+/**
+ * (WP-EYES2) operator/eyeShade.js eyKeyL: the key light on the ball (N view-space normal, T the iris's outward way (any length, 0
+ * off it), r the radius in the iris's, F the fibres' height; K uEyK, C uEyC). → { add: × the albedo as light, dark: the albedo × 1 - dark }.
+ */
+export function eyeKeyNode(N, T, r, F, K, C) {
+  const KS = EYES.key.scatter, KC = EYES.key.caustic;
+  const on = step(1e-6, C.w);
+  const L = normalize(cameraViewMatrix.mul(vec4(K.xyz, 0)).xyz);
+  const nl = dot(N, L), Lt = L.sub(N.mul(nl)), sl = length(Lt), k = EYE_KEY_SHADOW.node();
+  const ws = smoothstep(1, 1.1, r);
+  const g = smoothstep(KC.grazing[0], KC.grazing[1], sl).mul(smoothstep(KC.enter[0], KC.enter[1], nl)).mul(smoothstep(KC.ring[0], KC.ring[1], r)).mul(float(1).sub(ws));
+  const fa = dot(T, Lt).negate().div(max(length(T).mul(sl), 1e-6));
+  const wrap = clamp(nl.add(KS.wrap).div(1 + KS.wrap), 0, 1).sub(max(nl, 0));
+  const scat = vec3(...KS.color.map((c) => c * KS.amount)).mul(wrap).mul(ws);
+  const crescent = g.mul(pow(max(fa, 0), mix(KC.spread[0], KC.spread[1], sl))).mul(F.sub(0.5).mul(KC.fibres).add(1)).mul(KC.gain);
+  return { add: C.xyz.mul(k).mul(scat.add(crescent)).mul(on), dark: g.mul(max(fa.negate(), 0)).mul(KC.dark).mul(C.w).mul(k).mul(on) };
+}
+
 const E = SKIN.eye, ME = SKIN.mhEye;
 /**
  * operator/skinA6.js mhEyeShader on n (MakeHuman's eye): the cornea shell's patch left out, the iris seen through the
  * cornea (its uv moved by the refracted view, eyeShade 2), the limbal ring by the view's angle and the cornea's gloss
  * over the iris (eyeShade 1). uA6 the tier's switches, as on WebGL. WP-HEADGPU: with the figure's uEyP on the material
  * (operator/mhEyesTeeth.js puts it on userData) the pupil by the light and the white reddened (operator/eyeShade.js EYE_MH).
+ * (WP-EYES2) with its uEyK, uEyC the key light on it (eyeKeyNode: the white's scattering, the iris's caustic), eyeShade 2.
  */
 export function eyeNode(m, n) {
   const A6 = R(A6_UNIFORM, 'vec4');
   const k = E.iris / ME.irisR;
   const uvN = varying(attribute('uv', 'vec2'));
   const er = property('float', 'tsl_eyeEr');
+  const KC = m.userData?.uEyK && m.userData?.uEyC ? [R(m.userData.uEyK, 'vec4'), R(m.userData.uEyC, 'vec4')] : null;
+  const kAdd = property('vec3', 'tsl_eyeKey');
   n.colorNode = Fn(() => {
     const cornea = vec2(...ME.cornea);
     If(length(uvN.sub(cornea)).lessThan(ME.corneaR), () => Discard());
@@ -950,8 +1010,17 @@ export function eyeNode(m, n) {
     const nv = clamp(dot(Nv, V), 0.0, 1.0);
     const lr = r.sub(1).div(E.limbalWidth / E.iris);
     c = c.mul(float(1).sub(float(E.limbal).mul(exp(lr.mul(lr).negate())).mul(float(1).sub(nv).mul(0.45).add(0.55)).mul(step(0.5, A6.y))));
+    // (WP-EYES2: the key light on it, the figure's uEyK, uEyC on the material: the white's scattering, the iris's caustic)
+    if (KC) {
+      const T = Tu.mul(uvN.sub(mid).x).add(Tv.mul(uvN.sub(mid).y)).div(select(abs(det).greaterThan(1e-20), det, float(1))).mul(on);
+      const kl = eyeKeyNode(Nv, T, r, float(0.5), KC[0], KC[1]);
+      const close = step(1.5, A6.y);
+      kAdd.assign(c.mul(kl.add).mul(close));
+      c = c.mul(float(1).sub(kl.dark.mul(close)));
+    }
     return vec4(c, 1);
   })();
+  if (KC) n.emissiveNode = kAdd;
   n.roughnessNode = mix(materialReference('roughness', 'float'), mix(float(E.scleraRough), float(E.corneaRough), float(1).sub(smoothstep(1.0, 1.15, er))), step(0.5, A6.y));
   return withProbes(n);
 }

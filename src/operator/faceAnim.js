@@ -45,6 +45,7 @@ import { tuned } from '../rig/rigTuning.js';
 import FACE_LIFE_RULES from '../files/rules/faceLife.json' with { type: 'json' };
 import { EYE_SIGHT, sightValue } from '../sim/eyeSight.js';
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
+import SKIN_RULES from '../files/rules/skin.json' with { type: 'json' };
 import { tiredOf } from './eyeLife.js';
 // (FEAT-476: close combat's marks on his face, sim/faceMarks.js: their stages, the black eye's lid)
 import { faceMarksOf } from '../sim/faceMarks.js';
@@ -240,32 +241,33 @@ export function expressionOf(s = {}) {
 /**
  * What the face does besides its pose (PLAN3 ET): per expression the nostrils' flare (effort, anger, fear, disgust's
  * wrinkle) and the flush of the cheeks (effort, anger, a shout, joy); 0..1. FEAT-347: tears, red, blush (crying, sad, embarrassed).
+ * WP-SKINTONE: anger (the face's blood by anger: skin.json pigment.map, FaceAnim H).
  */
-export const FACE_LIFE = Object.fromEntries(Object.entries(LIFE.emotions).filter(([, e]) => e.life).map(([k, e]) => [k, { flare: e.life.flare ?? 0, flush: e.life.flush ?? 0, tears: e.life.tears ?? 0, red: e.life.red ?? 0, blush: e.life.blush ?? 0 }]));
+export const FACE_LIFE = Object.fromEntries(Object.entries(LIFE.emotions).filter(([, e]) => e.life).map(([k, e]) => [k, { flare: e.life.flare ?? 0, flush: e.life.flush ?? 0, tears: e.life.tears ?? 0, red: e.life.red ?? 0, blush: e.life.blush ?? 0, anger: e.life.anger ?? 0 }]));
 // (FEAT-375: an emotion added, changed or taken away by sim/faceEmotions.js: the tables kept in step, a pose changed in place so
 // a face showing it follows at once)
 onEmotionChange((n, e) => {
   if (!e) return void (delete EXPRESSIONS[n], delete FACE_LIFE[n]);
   const P = (EXPRESSIONS[n] ??= {});
   for (const k of EKEYS) P[k] = e.pose?.[k] ?? 0;
-  if (e.life) FACE_LIFE[n] = { flare: e.life.flare ?? 0, flush: e.life.flush ?? 0, tears: e.life.tears ?? 0, red: e.life.red ?? 0, blush: e.life.blush ?? 0 };
+  if (e.life) FACE_LIFE[n] = { flare: e.life.flare ?? 0, flush: e.life.flush ?? 0, tears: e.life.tears ?? 0, red: e.life.red ?? 0, blush: e.life.blush ?? 0, anger: e.life.anger ?? 0 };
   else delete FACE_LIFE[n];
 });
 /** (FEAT-354) an expression's life at an amount (setState's): each value × a, one shared copy (a = 1: the table's own). */
-const _lifeA = { flare: 0, flush: 0, tears: 0, red: 0, blush: 0 };
+const _lifeA = { flare: 0, flush: 0, tears: 0, red: 0, blush: 0, anger: 0 };
 export function lifeScaled(FL, a = 1) {
   if (a === 1) return FL;
   for (const k in _lifeA) _lifeA[k] = (FL[k] ?? 0) * a;
   return _lifeA;
 }
 /** (WP-EMOKEYS) two expressions' life by their shares (a his state's at a, b a keyed emotion's at b): one shared copy. */
-const _lifeB = { flare: 0, flush: 0, tears: 0, red: 0, blush: 0 };
+const _lifeB = { flare: 0, flush: 0, tears: 0, red: 0, blush: 0, anger: 0 };
 export function lifeMixed(LA, a, LB, b) {
   for (const k in _lifeB) _lifeB[k] = (LA[k] ?? 0) * a + (LB[k] ?? 0) * b;
   return _lifeB;
 }
 /** (WP-TONGUESNEEZE) a life (FL, × k) and a time-based emotion's (AL) at its weight a: one shared copy. */
-const _lifeC = { flare: 0, flush: 0, tears: 0, red: 0, blush: 0 };
+const _lifeC = { flare: 0, flush: 0, tears: 0, red: 0, blush: 0, anger: 0 };
 function lifeOver(FL, k, AL, a) {
   for (const n in _lifeC) _lifeC[n] = (FL[n] ?? 0) * k + (AL[n] ?? 0) * a;
   return _lifeC;
@@ -281,6 +283,8 @@ function copyFeel(f, into) {
   o.w = Math.min(1, f.w);
   return o;
 }
+/** (WP-SKINTONE) the face's blood's states' timing (skin.json pigment.states: exert, cold, anger, fear; rise, fall: time constants, s). */
+const BLOOD_STATES = ['exert', 'cold', 'anger', 'fear'].map((k) => SKIN_RULES.pigment.states[k]);
 /** (FEAT-347) blushing's timing: face.json blush (rise, fall: time constants, s; wave, period: its coming and going). */
 export const BLUSH = FACE_RULES.blush;
 
@@ -310,6 +314,10 @@ export function lifeOf(e, time = 0) {
     tears: Math.max(crying, eyes),
     red: Math.max(eyes, crying * 0.8, recent(e.lastHitT, 6) && (e.wounds?.head ?? 0) > 0 ? 0.7 : 0, e.redEyes ?? 0),
     flush: Math.max(0, Math.min(1, (heat - 0.35) * 1.6)),
+    // (WP-SKINTONE: his effort by his stamina's lack, his cold by his body's chill: the face's blood, FaceAnim H; skin.json pigment.states)
+    exert: Math.max(0, Math.min(1, ((e.stamina != null ? 1 - e.stamina : 0) - 0.3) * 1.4)),
+    cold: Math.max(0, Math.min(1, ((e.bw?.chill ?? e.weather?.chill ?? 0) - 0.25) / 0.45)),
+    fear: afraid ? 0.5 : 0,
     blindL: side === 'left' || side === 'both' ? kind : 0,
     blindR: side === 'right' || side === 'both' ? kind : 0,
     freckles: Math.max(0, Math.min(1, L.freckles ?? 0)),
@@ -533,7 +541,11 @@ export class FaceAnim {
     // (FEAT-347) E (blush, ageWrinkles: the static age-wrinkle amount, 0, 0): garment.js uFE
     this.E = [0, 0, 0, 0];
     // (FEAT-460, WP-SIGHT: haze, his lens's clouding by his sight, sim/eyeSight.js eyeLookOf: on uFM.x, uFM.y where no blind eye is)
-    this.life = { tears: 0, red: 0, flush: 0, blindL: 0, blindR: 0, freckles: 0, blush: 0, ageWrinkles: 0, haze: 0 };
+    this.life = { tears: 0, red: 0, flush: 0, blindL: 0, blindR: 0, freckles: 0, blush: 0, ageWrinkles: 0, haze: 0, exert: 0, cold: 0, anger: 0, fear: 0 };
+    // (WP-SKINTONE) H: the face's blood by state (exert, cold, anger, fear: 0..1 each), eased (bloodStep; skin.json pigment.states):
+    // operator/rig.js makes it a view of his pigments' uniform (uHb[2], skinA6.js A6_VERT); chill his body's (rig.js updateFace)
+    this.H = [0, 0, 0, 0];
+    this.chill = 0;
     this.vocalExpr = null;
     this.earAt = 3 + this.rand() * 8;
     this.earT = -1;
@@ -583,7 +595,7 @@ export class FaceAnim {
     // (a sound: takeCue); the last names that started one (a state's, a clip's, a man's feel: each starts it as it comes)
     this.act = null;
     this.actP = Object.fromEntries(EKEYS.map((k) => [k, 0]));
-    this.actL = { flare: 0, flush: 0, tears: 0, red: 0, blush: 0 };
+    this.actL = { flare: 0, flush: 0, tears: 0, red: 0, blush: 0, anger: 0 };
     this.actS = {};
     this.actW = 0;
     this.actH = [0, 0, 0];
@@ -889,7 +901,22 @@ export class FaceAnim {
     this.L[3] = Math.max(this.life.red, FL.red);
     this.M[2] = this.life.flush;
     this.E[0] = Math.max(this.life.blush, FL.blush);
+    this.bloodStep(Infinity, FL);
     this.droop();
+  }
+  /**
+   * (WP-SKINTONE) The face's blood by state (H: exert, cold, anger, fear), each eased to its target over skin.json pigment.states'
+   * rise and fall (dt Infinity: at once): exert from effort and heat (the life's flush and an emotion's above 0, the life's exert),
+   * cold from his life's or his body's chill, anger from an emotion's anger and his life's, fear from an emotion's flush below 0 (× 2)
+   * and his life's fear. Blushing is E[0] (its own timing).
+   */
+  bloodStep(dt, FL = null) {
+    const L = this.life, fl = (L.flush ?? 0) + (FL?.flush ?? 0), c01 = (v) => Math.max(0, Math.min(1, v));
+    const T = [c01((L.exert ?? 0) + Math.max(fl, 0)), c01(Math.max(L.cold ?? 0, this.chill ?? 0)), c01((L.anger ?? 0) + (FL?.anger ?? 0)), c01((L.fear ?? 0) + Math.max(-fl, 0) * 2)];
+    for (let i = 0; i < 4; i++) {
+      const S = BLOOD_STATES[i], h = this.H[i];
+      this.H[i] = dt === Infinity ? T[i] : h + (T[i] - h) * Math.min(1, dt / (T[i] > h ? S.rise : S.fall));
+    }
   }
   /** (WP-TONGUESNEEZE) nothing of a time-based emotion or of an emotion's head far off: let go, the head and the trunk back. */
   letGo() {
@@ -1192,6 +1219,7 @@ export class FaceAnim {
     this.L[2] += (Math.max(Lf.tears, VE?.tears ?? 0, FL.tears) - this.L[2]) * Math.min(1, dt * 0.8);
     this.L[3] += (Math.max(Lf.red, VE?.red ?? 0, FL.red) - this.L[3]) * Math.min(1, dt * 0.5);
     this.M[2] += (Math.max(-0.5, Math.min(1, Lf.flush + FL.flush)) - this.M[2]) * e;
+    this.bloodStep(dt, FL);
     // (FEAT-347) blushing: up over rise s, down over fall s, coming and going by wave while it lasts
     const bt = Math.max(0, Math.min(1, Math.max(Lf.blush, FL.blush))) * (1 - BLUSH.wave + BLUSH.wave * Math.cos((this.t * 2 * Math.PI) / BLUSH.period));
     this.E[0] += (bt - this.E[0]) * Math.min(1, dt / (bt > this.E[0] ? BLUSH.rise : BLUSH.fall));

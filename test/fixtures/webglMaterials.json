@@ -6475,9 +6475,11 @@
   "sheen": 1,
   "clearcoat": 0,
   "patches": [
-   "shader:39"
+   "shader:39",
+   "dqSkin",
+   "figClose"
   ],
-  "key": "operator-v31|shader:39:11suekct",
+  "key": "operator-v32|shader:39:11suekct,dqSkin:1qxlkuxbe,figClose:qszsu5mr",
   "mat": {},
   "pbr": {},
   "shader": null
@@ -6495,9 +6497,10 @@
   "sheen": null,
   "clearcoat": null,
   "patches": [
-   "shader:lite"
+   "shader:lite",
+   "dqSkin"
   ],
-  "key": "operator-lite-8|shader:lite:5plp3kx",
+  "key": "operator-lite-8|shader:lite:5plp3kx,dqSkin:1qxlkuxbe",
   "mat": {},
   "pbr": {},
   "shader": null
@@ -6516,9 +6519,10 @@
   "clearcoat": 0,
   "patches": [
    "mat",
+   "dqSkin",
    "clothFigure:157"
   ],
-  "key": "cloth-v9|mat:4kfelvxt,clothFigure:157:1koit1t7vq",
+  "key": "cloth-v9|mat:4kfelvxt,dqSkin:1qxlkuxbe,clothFigure:157:1ldc7a58in",
   "mat": {
    "uMatA": [
     0,

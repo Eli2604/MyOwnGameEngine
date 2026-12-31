@@ -173,7 +173,8 @@ So the editor now sends the subject on white (`objects/generate.js onWhite`) wit
 
 TRELLIS.2: MIT (code and weights). trellis.cpp: MIT. Its image encoder **DINOv3**: Meta's DINOv3 licence (not
 MIT; to be read before a generated model ships in a product). BiRefNet_lite: MIT. The generated model's source
-(the photo) is the user's.
+(the photo) is the user's. MediaPipe's Image Segmenter and its selfie multiclass model (the picture's classes,
+WP-GOWN3): Apache-2.0 (`@mediapipe/tasks-vision` 1.3.0; `selfie_multiclass_256x256`, its model card's licence).
 
 ## A video to a clip: MediaPipe Pose Landmarker
 
@@ -446,6 +447,7 @@ step, and saves a picture of each step for a movie:
                                                              --picture the mock's own picture and pose (no MediaPipe)
          [--subject auto|person|animal|animal:<species>|object] [--name <agent's name>] [--height 1.75]
          [--no-shots] [--out <folder>] [--server http://127.0.0.1:8080] [--url <dev server>]
+         [--object-only]  [--from <step> --out <the run's folder>]   (FEAT-495: fixed by hand, below)
 
 **The picture.** By default the library's pirate (`creatures/humans/pirate`, a figure made by code, so not a photo
 of a real person), drawn from the front on white by the engine itself (`tools/personFromPicture.html`), the
@@ -659,6 +661,214 @@ import's choice (📦 Objects › Physics › What the picture shows: **Sex**, t
 
 Limits: [known limitations](known-limitations.md#people).
 
+### Fixed by hand at any step, and just the object (FEAT-495, WP-GOWN)
+
+A hard picture (a gown with a slit and a train, long wavy hair, seen from the side) will not always come out right by
+itself. So a run's result so far is never lost: it opens in 📦 Objects at the step it reached, is put right there by
+hand with the editor's own tools, and the script carries on from that step, reading the edits
+(`src/objects/pictureRun.js`, three-free; the numbers in `src/files/rules/personFromPicture.json` `run`).
+
+    node scripts/personFromPicture.mjs --mock --no-shots --out runs/a          a run (here the mock)
+    node scripts/personFromPicture.mjs --from dress --out runs/a               carried on from the dress step
+    node scripts/personFromPicture.mjs --object-only --picture p.png           just the object: stop after the size step
+    node scripts/personFromPicture.mjs --from rig --shell --out runs/a         ... later, the shell rigged and dressed
+
+**What a run leaves for it.** Besides its steps' files: `state.json` (the picture's file, the pose MediaPipe read,
+what it shows, the height and size: what `--from` needs, so carrying on needs neither TRELLIS nor the browser),
+`step05-regions.glb` (written at the size step: the cleaned shell in the person's frame, metres, standing on y = 0,
+looking along +z, its triangles split into named regions, a primitive with its own material each, the TRELLIS texture
+kept: **skin**, **hair**, each garment read (**shirt**, **trousers**, **dress** …) and **shoes**), and, when a step
+fails, `fix.json`: the step, its failed checks, what to fix, where in the editor, the file to open, and the command that
+carries on (also printed as `FIX`, `where:`, `then:` lines). A triangle's region is proposed from the step's reading:
+its middle seen in the picture (the subject's bounds over the mesh's height, the mesh's middle on the subject's) and its
+colour nearest the skin's, the hair's or a garment's among those its height allows (hair above the shoulders, shoes
+below the ankles, a garment between its top and its hem, by the pose's landmarks); off the subject, or without the
+picture's pixels, by its height alone (without a pose, the average body's heights).
+
+**In the editor.** 📦 Objects › Import… › **Open a picture run…**: pick the run's `step05-regions.glb` (or
+`edits/edited.glb`) with its `fix.json` and `state.json`. The shell opens as an object with a piece a region (skin,
+hair, each garment, shoes); everything the module has works on it: paint a piece's faces, split, merge, rename or
+retag pieces (a piece's name says what it is: "skirt", "gown", "heeled sandals", "long hair"), sculpt the shell (the
+brushes and layers), 🧍 Rig as a person and move its joints in the 🦴 Rig. Physics › **Picture run** says where the run
+stopped and what to fix, and holds what the script cannot read from the mesh: what it shows, the height, the sex and
+age, and the garments (each one's kind, cut, length and colour; changing one makes the list the script's). **💾 Save
+for the script** writes `edits/edited.glb` (the shell as it is now, a region a piece: `meshByPieces`, the editor's own
+`writeGlb`) and `edits/edits.json` (`editsOf`: those choices and its person rig) into the run's folder through the dev
+server (`POST /__dev/picture-run`, `scripts/devObjects.mjs`: only into a run's folder, only those two files; `npm run
+dev`, or `scripts/serve.mjs --dev-save`), else downloads both to put there; it prints the command that carries on.
+
+**Carrying on** (`--from <step> --out <run>`; steps: mesh, clean, subject, size, rig, shape, dress, library, animate):
+the steps before it among picture, mesh and clean are taken from the folder (`KEPT` lines, their records from the old
+log, kept as `log.before.json`), never made again; from what it shows on, each step is quick and runs again, reading
+the edits: the edited mesh instead of the cleaned one (the size step takes its frame as it is, looking along +z), its
+regions (`readRegionsGlb`: a region by its material's name; the editor's "node / material" names read by the last part),
+the rig as moved (taken as it is, not fitted again: `rigStep`'s `o.rig`), what it shows, the height, sex and age, and the
+garments: the list given, else the painted regions (`dressedWith`: a garment kept while a region of it is left, dropped
+when its region was painted away, added for a garment region the reading had not, its colour the region's). A wrong
+edit stops the run with its file and field named.
+
+**Just the object** (`--object-only`; 📦 Objects › Import… › A photo to 3D › A full 3D model › **Then: Just the
+object**; the assistant's `modelFromPhoto { objectOnly: true }`): the picture made a mesh, cleaned and sized, kept as an
+object, nothing else done by itself. The script stops after the size step and keeps the shell (a person's split into
+its proposed regions) in the local library as an object (`objectEntry`: no rig, tagged `object-only`, local-only), and
+says how to carry on (`--from rig --shell`, or `--from shape` for the blank person). The editor does not even look for
+what it shows: Physics › What the picture shows › **🔍 Find what it shows** does it when asked, then **Make it**, **🧍
+Rig as a person** or the sculpt brushes, each on its own; the assistant does the same steps with `pictureStep { step:
+"find" | "make" }` and `objectMotion { rig: "person" }`.
+
+Checked by `test/pictureRun.test.js` (node only: the regions proposed on the mock, the regions' file read back, a piece
+renamed, the edits checked, the garments as edited, the advice per step, `--from` after a renamed piece and after
+garments given, the rig as moved, `--object-only` then `--from shape`, a failed run's `fix.json`, and 📦 Objects opening
+a run, its Picture run section and Save for the script, its download carried on by the script; the dev server's writer kept to a run's edits/ folder and its two files).
+
+### A gown, a skirt, heels and long wavy hair; side views and backgrounds (FEAT-495, WP-GOWN2)
+
+The garment kinds a picture of a woman in evening wear needs, read from it and made as cloth:
+
+    node scripts/personFromPicture.mjs --mock --no-shots --mock-picture gown       the gown's test picture, from the front
+    node scripts/personFromPicture.mjs --mock --no-shots --mock-picture gown-side  from the side (gown-34, gown-bg too)
+
+**The garments** (`src/sim/clothPattern.js`; the numbers in `src/files/rules/garments.json` `gown`). A **gown** is cut
+to a style (`gownStyle`, `gownMade`): its top (**strapless**, held on at its top; **straps**; **sleeves**), its
+silhouette (**fitted**, **flared**, **mermaid**: narrow to the knee, flaring below), its length (hip, knee, calf, ankle,
+floor), a **slit** (her left or right side seam left open below its top, an `opening` edge; its height over the floor),
+a **train** (its back's hem split and its middle carried out behind, onto the floor) and its bodice (plain, a
+**corset**'s waist laced in, draped). The front is a profile of half widths down her sides (the bust, the waist, the
+hips, the knee, the hem), the back its mirror, the seams paired by name. A **skirt** given a style is cut the same way
+from the waist (one without keeps its old cut); a **corset** is a short strapless bodice to the hips. The style is kept
+with the garment (`style`), its pattern cut again from it on loading (`encodeCloth` leaves the pattern out). **Heeled
+shoes** and **sandals** are feet shells with a `heel` (m): `heelOf` the heel she stands on, `heelPose` her foot pitched
+over it about the ball (and how much she is lifted); 🧵 Cloth has a Heel slider for a feet shell. **Long wavy hair** is
+a style of its own (`hairStyles.json` `longWavy`: longer, its strands waving more; the agents' Hair option).
+
+**Read from the picture** (`src/objects/pictureSubject.js`; the numbers in `pictureSubject.json` `dress.gown`). The
+**view** comes first, by the shoulders' span over her height: front, three quarters or the side (then the regions are
+sized as from the front, and the torso's strip as wide as her waist there, so an arm hanging over her middle is not her
+dress). A dress becomes a **gown** with its style read from rows of the picture in its colour from her hips down
+(`gownReading`): its **length** by the hem's height over the floor (less her heel) against the average body's; its
+**silhouette** by the width at the knees over the hips', and at the hem over the knees'; a **slit** by skin within the
+gown's reach in rows below her hands, running down to the hem or her ankles (its side by where the skin is, its height
+its top); a **train** from the side by the gown on the floor further behind her than before her, from the front by its
+floor row spread wider; its **top** by bare skin over the chest and the strap regions in its colour (or sleeves); a
+**corset** by the waist narrower than the hips, or a bodice in its own colour over a skirt (then a corset and a skirt).
+**Heels** by the heel landmarks raised over the toes'; **sandals** by a foot mostly skin with straps of another colour
+(shoes under a gown to the floor take a plain colour). **Long wavy hair** by the waviness of the hair's outer edge below
+the ears (`hairWaves`); from the side the ears' span has a floor, and either side's strip of hair is enough.
+
+**A picture with a background** (`backgroundCut`; `pictureSubject.json` `cut`): when its border is not white, the
+background is flooded in from the border (a pixel taken while near its neighbour's colour: a wall's gradient, a floor)
+and of what is left only the largest piece is kept (a window on the wall dropped). The script does this before
+anything else: the cut-out on white (`input-cutout.png`, kept in `state.json`) is what TRELLIS and every reading take.
+
+**Her legs under a long skirt or a gown** (`src/objects/humanFit.js` `legsUnderSkirt`; `personFromPicture.json`
+`rig.skirtLegs`): the shell has no legs of its own there, so `--shell`'s rig step puts her hips, knees and ankles by her
+proportions, lifted by her heel, her toes on the floor ahead, and each ankle at the leg the shell shows near the floor
+when it shows one (a visible ankle, a leg through a slit); the rig's check of the legs' share of the shell is replaced
+by one that her knees sit between her hips and her feet. On heels her own stature is her height less the heel
+(`personOver` scales her lengths).
+
+**Legs hidden under a floor-length gown** (`hiddenLegs`; `pictureSubject.json` `hiddenLegs`): the Pose Landmarker places
+the knees and ankles there but is not sure of them (on the user's generated gown picture 0.06 to 0.37), so the old test
+(a knee or an ankle seen each side) called her an object. She is a whole person when her shoulders, hips and face are
+sure, each knee and ankle is placed below its hip in order at any visibility, her hips to her ankles are a person's
+share of her trunk, the subject reaches down to her ankles, and the mesh stands on no more legs than a person's; her
+legs are recorded as hidden (`found.legsHidden`) and `--shell`'s rig fits them by her proportions.
+
+**A run that is not a person says so.** A picture with a person in it made as an object or an animal no longer prints
+ALL PASS: `STEPS PASS: … made: an object, not a person — the picture's person not found: …`, and `fix.json` points at
+Physics › What the picture shows (or Picture run › What it shows) to switch it to a person, then `--from subject`.
+
+**The by-hand path walked by the script** (`scripts/pictureRunWalk.mjs`; `--walk-editor`, on by default with
+pictures): a run that needs a hand step (its `fix.json`) is opened in 📦 Objects in the same headless browser and put
+right as a user would, over the DevTools protocol on the editor's own controls (mouse clicks at their place, a select
+chosen from the keyboard, the file chooser given the run's files): Import… › Open a picture run…, Physics › Picture run,
+what it shows switched to a person (when it fell to an object), its pieces, a garment (`--walk-garment gown
+--walk-length floor`), 🧍 Rig as a person (a `--shell` run), 💾 Save for the script. Each screen is a picture with a
+caption bar (`editor-01-open.png` …), checked (the control there, the value taken, the edits written) as `PASS E01`
+lines and kept in `editor-walk.json`; then the script carries on itself with `--from` and the later steps' pictures,
+the editor's screens in the movie after the steps kept. `--walk-editor always` walks a run that passed too. Saving
+needs the dev server (`--url` to `node scripts/serve.mjs <port> --dev-save`, or `npm run dev`). Its plan is checked
+in node (`test/pictureRunWalk.test.js`); the walk itself in the browser.
+
+**By hand** (as above): 📦 Objects' Picture run gives a gown or a skirt its top, silhouette, slit (side, height), train
+and bodice, and heeled shoes or sandals their heel; the regions' names "gown", "corset", "heels", "sandals" are read as
+those; the edits carry them (`garmentOf`'s `style` and `heel`).
+
+**The test picture** (`src/objects/gownPicture.js`, `pictureSubject.json` `gownMock`): a woman of the average
+proportions drawn by code, no real person: by default a mermaid gown with straps, a slit on her left and a train, on
+heels, her hair long and wavy; any style, from the front, three quarters or the side, on white or before a room, her
+pose known (no MediaPipe) and what was drawn kept for the tests.
+
+Checked by `test/gownPicture.test.js` (node only: every gown style sewn, a slit and a train, kept and loaded; the styled
+skirt and the corset; heels and sandals; the hair style; the test picture read back from the front, the side, three
+quarters and before a room; her agent on heels; the legs under a skirt on a gown's shell, to the floor and to the knee;
+the edits; the script's mock run with the background picture, then `--from dress` with a gown set by hand).
+
+### Her hair and her gown by what each pixel is; a calm rest and a walk; fewer, better pictures (FEAT-495, WP-GOWN3)
+
+The user's verdict on the run of their generated gown picture (a generated woman, never in git: long wavy blond hair, a
+black strapless gown to the floor, side on, on stone stairs before hedges): the hair was read as short and grey-green,
+the gown as an olive shirt over a black skirt, her legs went through the cloth, she stood in a soldier's stance, and the
+pictures were many of the same moment. Each is fixed:
+
+**The picture's classes** (`src/objects/photoSegment.js`; `pictureSubject.json` `segment`): MediaPipe's **Image
+Segmenter** with its selfie multiclass model (`selfie_multiclass_256x256`, its classes background, hair, body skin, face
+skin, clothes, others; from the same Tasks Vision runtime and CDN as the Pose Landmarker, the model from Google's
+`mediapipe-models` bucket; **Apache-2.0**, both) gives each pixel what it is. It runs in the page (`personShots.segment`)
+on the whole picture, then on tiles over her head and upper body (the model's selfie scale there; on a gown alone a tile
+sees holes, so below her waist the whole picture's classes are kept). Step 1 keeps them (`segment-classes.png`, one class
+a pixel; `segment.png`, each class drawn in its colour; `state.json`) and cuts her out by them (`segmentCut`: every class
+but the background, its largest piece), the flood's cut only when the model finds no one. Every later reading takes the
+classes with the pixels, so **the background is never sampled**:
+
+- **Hair** (`segHair`): the hair pixels joined to the head; its colour the median of those between two brightness
+  percentiles (`hair.lum`: the shine and the shadow left out), made a hair's own colour (`hairPigment`,
+  `hair.pigment`: the picture's light tints it, a sunset's warm grey on blond hair, so its hue is kept within natural
+  hair's and its saturation raised to a floor; a grey is left grey), its root and tip; its reach by its lowest row against her
+  ears, shoulders, chest, waist and hips; long past the shoulders, wavy by its edge's waves; and her **groom**
+  (`looks.groom` `scalp`: its length from her crown to its lowest row, its curl from the waves by `hair.curl`'s knots), so
+  the hair grown on her (`sim/groom.js`) is as long and as curly as the picture's. On the user's picture: long wavy, to
+  the chest, a golden blond (#c49363, seen as #ae8d79), its groom 0.55 m with a curl of 0.31 (before: short, #4d523d).
+- **The gown** (`segGarment`): the clothes' share and median colour in bands from the chest to the hips, the hips to the
+  knees, the knees to the ankles; one garment when both upper bands are mostly clothes of the same colour (`gown.oneShare`,
+  the dress's `sameTol`); skin and clothes by their class (`skinAt`, `garmentAt`) for the top, the straps and a slit. A
+  narrow waist reads as a corset only from the front (a side view's waist is her depth). On the user's picture: one black
+  (#1f1920) strapless flared gown to the floor, no slit (before: a shirt #746a4c over a skirt).
+
+**Her legs inside the cloth.** The bench's camera (about 4.7 m) put her cloth on the far, baked rung (skinned with her,
+no collision), so a stride went through the skirt. The bench's animation now holds her cloth at the near rung
+(`animate.cloth.tier`, its distance held at 0): simulated against her limbs' capsules (thighs and shins included), settled
+over `animate.preroll` seconds of rest first. She is placed and turned before each step and her skeleton's matrices
+brought to where she is (the page draws once a picture; the cloth takes her skin's place from them), so the walk's start
+1.5 m along the bench does not tear the gown off her. Close up a gown's or a dress's bodice is worn on her and only its skirt simulated, below her knees
+where it hangs off her (`garments.json` `gown.live`: before, the whole strapless gown sagged its tether, the bodice down to
+her hips; and over her thighs the live cloth hid inside them: it is tethered to where the CPU skins him, without her
+flesh's shape), and
+the bench gives the cloth its floor (`fig.clothFloor`): a gown to the floor pools on it, not through it. A slit opens only where the picture has one.
+
+**A calm rest and a walk** (`src/operator/rig.js` `calmIdle`, `calmWalk`, `CALM_AS`, `calmNow`): a person from a picture
+(the blank person's bare hands, `calmKit`), and any civilian (`render/enemies.js`), stands at rest, arms relaxed at the
+sides and the weight even, breathing, and walks with loose arms; a soldier is unchanged (bare-handed the guard, with
+nothing held the knife's stance, a sword its guard; `calm: false` or a held weapon wins). The bench's animation
+(`personFromPicture.json` `animate.sequence`) is her rest, a walk across the bench (turned to her way, the camera
+following her: `animate.walk`), her rest again, one clock; the turntable is `animate.turntable.views` views, not a
+frame a degree of a still pose.
+
+**Fewer, better pictures** (`src/objects/frameChange.js`; `personFromPicture.json` `movie`): each frame is made small
+(`change.w` × `change.h` cells of brightness) and kept only when enough of it changed from the last kept
+(`change.keep` of its cells by more than `change.cellTol`); so a still breath or an unchanged screen is one picture. The
+movie is the kept pictures (`movie/frame-NNNNN.png`) and `movie/movie.txt`, FFmpeg's concat list of how long each shows
+(a dropped frame lengthens the one before; between two steps' pictures a short dissolve shows the change itself); the
+FFmpeg command joins it. Each step has a **summary picture** (`summary/stepNN-<id>.png`, `personShots.compose`): its
+before beside its after (the picture: as given, its classes, cut out; the animation: at rest, its most changed moment, at
+rest again). The editor's walk (`scripts/pictureRunWalk.mjs`) keeps a screen only when it changed.
+
+Checked by `test/photoSegment.test.js` (a test picture drawn by code, blond in a black strapless gown before a room, its
+classes by its colours: cut out, the hair long wavy blond with its groom, one black gown, the tiles), `test/calmIdle.test.js`
+(calm figures at rest and walking; soldiers unchanged; the clips baked), `test/frameChange.test.js` (kept on change, the
+most changed moment, the movie list and its dissolves) and `test/personFromPicture.test.js` (the run keeps only changed
+frames; the rest, walk and rest planned; the movie's concat list).
+
 ## Left
 
 - **Rigging a generated model** (FEAT-4's second half): a person is rigged ([FEAT-166](../plans/PLAN.md#feat-166), and
@@ -667,5 +877,14 @@ Limits: [known limitations](known-limitations.md#people).
   UniRig is NVIDIA-only.
 - **Motion capture:** travel (the root's path from the 2D landmarks), foot locking while a foot is down, the
   fingers (MediaPipe's hand model), the face; a webcam live.
+- **A gown from a picture** (WP-GOWN2): her foot pitched over the heel and her lift drawn by the figure (`heelPose` is
+  there, the renderer does not use it yet); a draped bodice read (set by hand only); a train from the front is a
+  guess from the hem's spread; a slit's side from the side view is the near side.
+- **Hair and gown by their classes** (WP-GOWN3): the segmenter's 256 × 256 model sees fine curls as a coarse edge (the
+  waves read from it are a floor); a print or two colours in one gown read as its median; the cloth's near rung on the
+  bench only (in the world it is by distance as before); **in the walk her shins still pass through the live skirt**
+  (it stays on her, but bunches between her legs: the live cloth is tethered to where the CPU skins her, without her
+  flesh's shape, and her capsules are the average man's); the calm rest's elbows a little bent and the hands in fists
+  (the unarmed hand pose); the blank person's body a man's under her hair and gown (her sex not read in the mock run).
 - **TRELLIS:** 1024 timed on the 780M; multi-view (several photos) through `/jobs`' multi-image form; an
   assistant tool (`generateModel`) beside the panel.

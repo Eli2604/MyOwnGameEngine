@@ -19,6 +19,7 @@ import { programStats } from './helpers/programStats.mjs';
 import RULES from '../src/files/rules/shaderCompile.json' with { type: 'json' };
 import '../src/render/lightLoops.js';
 import '../src/render/caustics.js';
+import { dqSkinMaterial } from '../src/operator/dqSkin.js';
 
 const R = RULES.standIn;
 const COMPLETION_STATUS_KHR = 0x91b1;
@@ -67,7 +68,9 @@ test("the figure's stand-in: three's standard program skinned by three, a few hu
   const lite = base.userData.standIn;
   assert.ok(lite?.isMeshStandardMaterial && lite.userData.isStandIn, 'his stand-in: three\'s standard material');
   assert.equal(makeOperatorKitMaterial(base).userData.standIn, lite, 'his kit drawn as the same stand-in meanwhile');
-  const plain = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0, envMapIntensity: 0.8 });
+  // (WP-DQGPU: the stand-in skinned as his body is, operator/dqSkin.js, ~2.9 k characters of vertex stage; the plain one
+  // the same, so what is the stand-in's own is still its colours)
+  const plain = dqSkinMaterial(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0, envMapIntensity: 0.8 }));
   const P = programsOf({ body: base, lite, plain });
   const own = { vertex: P.lite.vertex.length - P.plain.vertex.length, fragment: P.lite.fragment.length - P.plain.fragment.length };
   console.log(`# body: vertex ${P.body.vertex.length} + fragment ${P.body.fragment.length}; stand-in: vertex ${P.lite.vertex.length} + fragment ${P.lite.fragment.length}; plain standard: vertex ${P.plain.vertex.length} + fragment ${P.plain.fragment.length}; the stand-in's own ${own.vertex} + ${own.fragment}`);

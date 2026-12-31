@@ -50,7 +50,8 @@
   "shares": { "head": [0.03, 0.35], "trunk": [0.1, 0.65], "arms": [0.03, 0.4], "legs": [0.12, 0.6] },
   "feetMax": 0.12,
   "legsAlike": 0.03,
-  "weightSum": 0.001
+  "weightSum": 0.001,
+  "skirtLegs": { "_": "FEAT-495, WP-GOWN2: legs under a long skirt or a gown (objects/humanFit.js legsUnderSkirt): hips, knees, ankles at these shares of her height less the heel (lifted by it), hipsOver the hips bone over the hip joints; hipHalf, ankleHalf their half spread across (the ankles where the shell shows none); an ankle the shell shows: its points within ankleBand of the ankles height, while they spread no wider than maxSpread (not a hem); kneeFwd the knees ahead; the toe toe ahead of the ankle, toeY its height.", "hips": 0.53, "knees": 0.285, "ankles": 0.045, "hipsOver": 0.03, "hipHalf": 0.05, "ankleHalf": 0.045, "ankleBand": 0.02, "maxSpread": 0.2, "kneeFwd": 0.006, "toe": 0.08, "toeY": 0.012 }
  },
  "library": {
   "_": "--shell (WP-SHELLWORLD): the cleaned shell kept as a 📦 library entry so his agent points at it (person.agent.json looks.shell). A picture of the user's made into a mesh stays on this machine, as the other assets not to be shared (FEAT-369): dir (git-ignored local-assets/), its own index.json (format fireSim.projectObjects) and a folder an entry (<dir>/<id>/: entry.json, object.glb, lod1.glb, NOTES.txt), the dev server serving it to the editor (scripts/devObjects.mjs, /__dev/local-library/) beside the project's library; a --mock run keeps it in its own out folder. id: idPrefix/<name>-<hash of the file>. Its far version (the world's figure rung, render/shellFigure.js): the same points, its corners moved to the first point of cells farCellShare of its height (pictureSteps.js farKeep), grown 1.5 times at a time (at most 8) till its triangles are at most farTarget of the full mesh's, farShare its triangles' share of the full mesh's (the check), drawn below farPx on the screen as any object's LOD level. licence: what its entry says it is; tags and category as the library's pirate's.",
@@ -63,6 +64,22 @@
   "farTarget": 0.35,
   "farShare": [0.03, 0.7],
   "farPx": 120
+ },
+ "run": {
+  "_": "A run fixable by hand (FEAT-495, WP-GOWN; src/objects/pictureRun.js): after the size step the shell is written in the person's frame (metres, standing on y = 0, looking along +z) as regionsFile, its triangles split into named regions (each a primitive with its own material, the TRELLIS texture kept): skin, hair, each garment read, shoes; 📦 Objects imports it with a region a piece. A triangle's region: its middle seen in the picture (the subject's bounds over the mesh's height) and its colour nearest the skin's, the hair's or a garment's among those its height allows (hair above the shoulders; shoes below footTop of the height; a garment between its top and its hem, margin of the height either way); off the subject, or without the picture's pixels, by its height alone. Without the pose the heights are the average body's (fallback, shares of the height). colours: each region's colour in the editor when none was read. The editor's edits go into editsDir (editsFile: the garments, the rig, what it shows, height, sex and age; editedFile: the mesh as the editor exports it, its regions its pieces); fixFile says where a run stopped and what to fix; stateFile what --from needs (the picture, the pose, what it shows, the size). cutoutFile: a picture with a background, its subject cut out onto white first (WP-GOWN2), what TRELLIS and the readings then take.",
+  "regionsFile": "step05-regions.glb",
+  "stateFile": "state.json",
+  "fixFile": "fix.json",
+  "editsDir": "edits",
+  "editsFile": "edits.json",
+  "editedFile": "edited.glb",
+  "cutoutFile": "input-cutout.png",
+  "segmentFile": "segment-classes.png",
+  "segmentPicture": "segment.png",
+  "footTop": 0.055,
+  "margin": 0.03,
+  "fallback": { "eyes": 0.936, "shoulders": 0.818, "hips": 0.53, "knees": 0.285, "ankles": 0.045 },
+  "colours": { "skin": "#d2a07c", "hair": "#3a2a1e", "garment": "#6a6f8a", "shoes": "#3b2f28" }
  },
  "clothe": {
   "_": "An outfit fitted (the pirate's: kit/outfits/pirate wears a belt or sash and a cocked hat): each a library garment (public/library/objects/<id>/object.glb). fit 'ring': a band round the trunk (from the figure's frame, the operator's: its hips at sourceHipsY of sourceStature), its girth the body's at that height (its trunk's vertices only, not the hands hanging by it) out by its kind's stand-off (objects/garmentTag.js GARMENT_KINDS), checked by bearings (insideMax: the share of its vertices inside the body at their bearing, less insideTol). fit 'head': a hat at the head's point (at: the point's offset in the head's frame, the human rig's), scaled by the head's width over sourceHeadWidth (within scale), lifted till its crown clears the head's top by clearance (at most maxLift); pokeMax: the share of the head's vertices under its crown that come through it.",
@@ -87,9 +104,17 @@
   "scalpShare": [0.05, 0.85]
  },
  "animate": {
-  "_": "On the bench (the editor's studio stage, a floor under it) and animated: a turntable (the person turned once, the camera still) and its clips (objects/humanFit.js HUMAN_CLIPS) at fps, each for sec seconds. minMove: a moving clip's hands and feet must move at least this far (m) from where they stand.",
+  "_": "On the bench (the editor's studio stage, a floor under it) and animated at fps. turntable: the person seen from views sides, one picture each (the camera still; FEAT-495, WP-GOWN3: not 96 frames of a pose that does not change). sequence (a person, the blank person's figure: FEAT-495, WP-GOWN3, the user: \"use calm rest position and make it walk\"): his rest (idle: a civilian's calm rest, operator/rig.js CALM_AS), a walk across the bench (travel: centred on the bench, at walk.speed m/s, turned to his way over walk.turnSec, the camera following him by walk.follow), his rest again, each for sec seconds, one clock (the clips blend into each other); preroll s of his rest stepped first, his cloth at the near rung (cloth.tier, simulated against his limbs' capsules: a leg never through the skirt) settled. clips (a --shell person: objects/humanFit.js HUMAN_CLIPS) each for sec seconds. minMove: a moving clip's hands and feet must move at least this far (m) from where they stand; walk.minTravel: the walk carries him at least this far (m).",
   "fps": 24,
-  "turntable": { "sec": 4 },
+  "turntable": { "views": 8 },
+  "sequence": [
+   { "id": "idle", "sec": 1.5 },
+   { "id": "walk", "sec": 2.2, "travel": true },
+   { "id": "idle", "sec": 1.5 }
+  ],
+  "walk": { "speed": 1.35, "turnSec": 0.5, "follow": 1, "minTravel": 1.5 },
+  "preroll": 1,
+  "cloth": { "tier": 3 },
   "clips": [
    { "id": "idle", "sec": 2 },
    { "id": "walk", "sec": 3 },
@@ -108,8 +133,13 @@
   "timeoutSec": 300
  },
  "movie": {
-  "_": "The frames joined in one numbered run (movie/frame-00001.png …) for ffmpeg: each step's picture held holdSec, then the turntable, then the clips.",
-  "holdSec": 1.5,
-  "digits": 5
+  "_": "The movie's pictures (FEAT-495, WP-GOWN3: fewer, better pictures; src/objects/frameChange.js): each picture made small (change.w × change.h cells of its brightness) and kept only when at least change.keep of its cells changed by more than change.cellTol (0..255) from the last one kept (the idle's breath, a still screen: one picture); the movie a numbered run of the kept ones (movie/frame-00001.png …) and movie/movie.txt, FFmpeg's concat list of how long each shows: a step's picture holdSec, a turntable view turnSec, a frame 1/fps and the frames dropped after it; between two steps' pictures dissolve pictures over dissolveSec blending the one into the next (the change itself). summary: each step's before and after side by side (summary/stepNN-<id>.png: panel px each, a caption bar caption px high), the animation's its rest and its most changed frame.",
+  "holdSec": 1.2,
+  "turnSec": 0.4,
+  "dissolve": 4,
+  "dissolveSec": 0.5,
+  "digits": 5,
+  "change": { "w": 160, "h": 90, "cellTol": 10, "keep": 0.004 },
+  "summary": { "panel": [640, 360], "caption": 56 }
  }
 }

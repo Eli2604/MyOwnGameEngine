@@ -17,7 +17,9 @@
     "height": 32,
     "cMax": 200,
     "fallback": 14,
-    "steps": 160
+    "steps": 160,
+    "noSss_": "WP-SKINTONE (below high: no SSS pass, uA6.z 0): the curvature the table is read at at least this (1/m), so the terminator keeps the profile's red on medium and low where the screen's blur does not add it (the skin not grey).",
+    "noSss": 40
   },
   "specular": {
     "_": "Two specular lobes on skin (the skin's own roughness times each lobe's scale), mixed by mix: the sharp one the oily sheen, the broad one the skin's fine relief beyond the pores.",
@@ -37,6 +39,24 @@
       "cheeks": { "c": [0.042, -0.02], "r": [0.026, 0.026], "z": 0.035, "fine": 0.7, "coarse": 0.75, "depth": 0.0001 },
       "nose": { "c": [0.0, -0.012], "r": [0.015, 0.032], "z": 0.07, "fine": 0.4, "coarse": 1.0, "depth": 0.00012 },
       "chin": { "c": [0.0, -0.088], "r": [0.022, 0.017], "z": 0.05, "fine": 0.8, "coarse": 0.55, "depth": 0.00008 }
+    }
+  },
+  "detail": {
+    "_": "WP-SKINMAPS (FEAT-494): the tiling micro-detail map under the pores (assets/textures/skinDetail/detail.png, scripts/bakeSkinDetail.mjs: r height, g cavity, b roughness change), projected three ways on the skin at rest (the bind pose, vObj: it moves with the skin) and blended by the rest normal; on where the procedural pores are (skinShade 3, the figure at the close rung) and loaded, in their place. tiers: uA6.w the octaves by skinShade 3 (1 without the SSS pass, medium; 2 with it, high and ultra). Per region (the pores' ellipses on the face; base the rest of the head, ears and the head's neck; body the body and hands): s the tiles a metre (a tile 32 pores across), k the height (m) a unit of the map (0.5 its mean), c the second octave's share. octave: the second's scale (× s, larger pores) and offset. fade: the map faded where its pores are finer than the pixel (aF(s × fade), as the pores). rough: the roughness change a unit of b; cavity: the diffuse darkened and the specular lessened a unit of g. lip: off the lips.",
+    "url": "skinDetail/detail.png",
+    "octave": [0.383, 0.31],
+    "fade": 20,
+    "rough": 0.22,
+    "cavity": [0.1, 0.45],
+    "crepe_": "WP-AGEING (FEAT-500; the user, 2026-12-31, on an old head: 'the skin overall does not wrinkle enough', old skin creped and finely creased everywhere, not only the expression lines): a crêpe octave of the same map, read a third time where it is on, finer across than along (stretch: the tiles a metre × [x and z, y] of the region's s, at offset o: the furrows' cells drawn out into fine crossing creases, ~0.5 mm apart and ~1.3 mm long on the face) and added to the map's height, cavity and roughness by the region's q × smoothstep(age[0], age[1], his skin's age uSkL.z) (0 to 45 years, ~0.05 at 50, ~0.65 at 70, 1 at 90; operator/skinA6.js crepeAt): a fine crêpe all over the face, the neck and the body (the backs of the hands, the arms), most on the cheeks, the neck and the hands, least on the forehead and the nose. Not read where the weight is 0, so a young man's skin does the same work as before. Where the map is off (medium and lower, past the close rung) the age's procedural crepe of skinDetail is as before.",
+    "crepe": { "stretch": [0.8, 1.9], "o": 0.57, "age": [0.25, 1] },
+    "regions": {
+      "forehead": { "s": 54, "k": 0.00016, "c": 0.3, "q": 0.45 },
+      "cheeks": { "s": 50, "k": 0.0002, "c": 0.5, "q": 0.9 },
+      "nose": { "s": 44, "k": 0.00024, "c": 0.7, "q": 0.25 },
+      "chin": { "s": 50, "k": 0.00018, "c": 0.45, "q": 0.5 },
+      "base": { "s": 52, "k": 0.00012, "c": 0.35, "q": 1.4 },
+      "body": { "s": 36, "k": 0.00012, "c": 0.45, "q": 1.2 }
     }
   },
   "eye": {
@@ -87,7 +107,50 @@
     "distortion": 0.35,
     "power": 3.0,
     "scale": 1.4,
-    "tint": [1.0, 0.24, 0.1]
+    "tint": [1.0, 0.24, 0.1],
+    "path_": "WP-SKINTONE: the light through tinted by his blood and melanin: the vertex's weight × norm × exp(−σ × d × path), d the thickness (mm) back from the weight (thin[0] at 1, thin[1] at 0), σ the effective attenuation sqrt(3 μa (μa + μs')) of his dermis (render/skinPigment.js transmitCoef) plus his epidermis twice (both faces); norm: scale over the medium tone's red at thin[0] (so medium keeps today's brightness), path fitted so the medium tone's green at thin[0] is today's tint (0.24): more blood redder, more melanin darker. tint stays the fallback (a figure without his pigments).",
+    "path": 0.155
+  },
+  "pigment": {
+    "_": "WP-SKINTONE (FEAT-494 point 7; render/skinPigment.js; docs/engine/people/age-and-skin.md \"The skin's colour from its pigments\"): the skin's colour from its pigments, a two-layer model (Donner and Jensen 2006; Jimenez et al. 2010) worked out once at load into a small table (melanin across, blood down, two blocks: the blood oxygenated and not) that the figure's vertex stage reads (operator/skinA6.js A6_VERT: vPig; render/tslFigure.js on WebGPU). layers: the epidermis's thickness epi (mm), its reduced scattering epiS and the dermis's derS ([a' cm^-1 at 500 nm, b]: a' (λ/500)^-b; the dermis's Jacques 2013's skin, the epidermis's and the thickness fitted with gain to the four tones), carDermis the dermis's share of the carotene's concentration. eu: the eumelanin's share of the melanin by how much melanin ([[mel, share], [mel, share]], straight in log melanin between: fair skin more pheomelanin). oxy: the blood's oxygen saturation at rest; car: carotene (M) where a tone gives none. gain: the table's white balance fitted once to the engine's four tones (its lighting and tone mapping were tuned on them; the spectral model's own colour times this, one for every tone). table: w × h texels a block (melanin across by its square root over mel, blood down over hb), oxy the two blocks' saturations (the vertex mixes them: the cold's blue lips, the shock's grey).",
+    "layers": { "epi": 0.14, "epiS": [66.7, 1], "derS": [45, 1.421], "carDermis": 0.1 },
+    "eu": [[0.007, 0.3], [0.17, 0.9]],
+    "oxy": 0.75,
+    "car": 0,
+    "gain": [1.02, 0.79, 1.38],
+    "table": { "w": 32, "h": 16, "mel": [0.001, 0.45], "hb": [0, 0.3], "oxy": [0.92, 0.4] },
+    "tones_": "The looks' skin tones (ai/agents.js LOOKS.skin, the editor's swatches, a picture's nearest: objects/pictureSubject.js skinTone) as pigments: mel the epidermis's melanin volume fraction, hb the dermis's blood volume fraction, car carotene (M). Fitted to the old RGB bases (garment.js and rig.js SKIN, sRGB by the 2.2 power) at CIE76 ΔE light 0.2, medium 1.4, tan 0.4, dark 1.6, the blood at most 3.5 % (higher fitted the reds a little closer, but left a blush no room: the colour saturates) (test/skinTone.test.js holds each under 2). ruddy: a person's own ruddiness, his seed's flush (garment.js faceOf face2.z, 0..1): his blood × (1 + ruddy × (seed − 0.5)).",
+    "tones": {
+      "light": { "mel": 0.00702, "hb": 0.0095, "car": 0.000075 },
+      "medium": { "mel": 0.02369, "hb": 0.0275, "car": 0.0001125 },
+      "tan": { "mel": 0.05952, "hb": 0.0275, "car": 0.000125 },
+      "dark": { "mel": 0.17352, "hb": 0.035, "car": 0 }
+    },
+    "ruddy": 0.6,
+    "map_": "The blood by region on the face and by the face's state (Jimenez et al. 2010: the haemoglobin's distribution moves, the melanin stays), worked out per vertex (the figure's vertex stage; WebGPU per pixel, the same numbers): each region a gaussian ellipse head-local (c, r: m, |x| mirrored; none behind z), its blood added (volume fraction) at rest (rest), × blushing (blush: the face's uFE.x, faceAnim.js E[0]), × effort and heat (exert), × the cold (cold: the nose's tip, the cheeks and ears red), × anger (anger), × his skin's age (age: uSkL.z, the old face ruddy), and its blood's oxygen taken off in the cold (deox: the lips blue). Replaces the single blush's and the flush's tints (garment.js skinSurf); the make-up's blush stays a paint.",
+    "map": [
+      { "name": "cheeks", "c": [0.045, -0.022], "r": [0.025, 0.024], "z": 0.03, "rest": 0.012, "blush": 0.15, "exert": 0.07, "cold": 0.015, "anger": 0.05, "age": 0.02, "deox": 0 },
+      { "name": "nose", "c": [0, -0.015], "r": [0.011, 0.03], "z": 0.075, "rest": 0.01, "blush": 0.05, "exert": 0.03, "cold": 0.005, "anger": 0.03, "age": 0.025, "deox": 0 },
+      { "name": "noseTip", "c": [0, -0.036], "r": [0.009, 0.01], "z": 0.085, "rest": 0.006, "blush": 0.02, "exert": 0.01, "cold": 0.05, "anger": 0.005, "age": 0.02, "deox": 0 },
+      { "name": "noseWings", "c": [0.016, -0.024], "r": [0.007, 0.008], "z": 0.065, "rest": 0.012, "blush": 0.02, "exert": 0.02, "cold": 0.01, "anger": 0.02, "age": 0.02, "deox": 0 },
+      { "name": "ears", "c": [0.074, 0], "r": [0.012, 0.03], "z": -0.04, "rest": 0.01, "blush": 0.1, "exert": 0.04, "cold": 0.03, "anger": 0.07, "age": 0.01, "deox": 0 },
+      { "name": "lips", "c": [0, -0.052], "r": [0.022, 0.009], "z": 0.07, "rest": 0.025, "blush": 0.005, "exert": 0.015, "cold": 0, "anger": 0.005, "age": 0, "deox": 0.8 },
+      { "name": "chin", "c": [0, -0.088], "r": [0.018, 0.014], "z": 0.05, "rest": 0.008, "blush": 0.02, "exert": 0.03, "cold": 0.005, "anger": 0.02, "age": 0.005, "deox": 0 },
+      { "name": "forehead", "c": [0, 0.062], "r": [0.045, 0.022], "z": 0.045, "rest": -0.004, "blush": 0.01, "exert": 0.06, "cold": -0.003, "anger": 0.07, "age": 0, "deox": 0 },
+      { "name": "underEye", "c": [0.031, 0.003], "r": [0.013, 0.0065], "z": 0.05, "rest": -0.006, "blush": 0, "exert": 0, "cold": 0, "anger": 0, "age": 0, "deox": 0.2 },
+      { "name": "neck", "c": [0, -0.15], "r": [0.055, 0.045], "z": -0.03, "rest": 0, "blush": 0.05, "exert": 0.03, "cold": 0, "anger": 0.05, "age": 0, "deox": 0 }
+    ],
+    "global_": "The whole skin's blood by state (a multiply on his blood and the map's): exert × (1 + exert), anger × (1 + anger) (the vessels open), cold × (1 − cold) and fear × (1 − fear) (they close: pale), and the oxygen's share taken off by fear (fearDeox: the shock's grey) and the cold (coldDeox); a flush's blood arterial: the oxygenated block's share taken up to 1 by flushOxy × (the blood blushing, effort and anger add here / flushRef, at most 1) (the flush redder, not only darker: deoxygenated blood takes the red too).",
+    "global": { "exert": 0.35, "anger": 0.15, "cold": 0.45, "fear": 0.6, "fearDeox": 0.35, "coldDeox": 0.15, "flushOxy": 0.8, "flushRef": 0.05 },
+    "states_": "The states' timing (operator/faceAnim.js FaceAnim H: exert, cold, anger, fear; each eased to its target, up over rise s, down over fall s: time constants): exert from effort and heat (faceAnim lifeOf's flush: his body's heat; exert: his stamina's lack; an emotion's flush above 0: strain, a shout), cold from his body's chill (sim/bodyWeather.js: operator/rig.js), anger from an emotion's anger (faceLife.json anger, shout), fear from an emotion's flush below 0 (fear: × 2) and his fear. Blushing keeps its own timing (face.json blush: uFE.x).",
+    "states": {
+      "exert": { "rise": 4, "fall": 18 },
+      "cold": { "rise": 20, "fall": 30 },
+      "anger": { "rise": 1.5, "fall": 8 },
+      "fear": { "rise": 0.8, "fall": 6 }
+    },
+    "scatter_": "The scatter by skin tone (render/skinPigment.js scatterOf): the shallow share of the light a tone sends back (the epidermis's own over the whole, per channel, from the layers above) against ref's (the tone d'Eon's profile stands for): the profile's narrow gaussians (the first shallow of them) weighted by the shallow share, the wider ones by the deep (each channel's sum kept), so a darker skin's red scatters less far: the pre-integrated table one per melanin step (steps across mel, each figure its nearest: uPreInt), the screen's kernel's strength × the deep share's ratio (the nearest figure's: render/skinSSS.js SSS_STATE.melanin), at most kMax.",
+    "scatter": { "ref": 0.02369, "shallow": 2, "steps": 8, "kMax": 1.15, "kMin": 0.4 }
   },
   "seam": {
     "_": "The chest's seam (WP-SKIN8, AAA-2; operator/skinSeam.js seamShade): the ICT head's neck eased into the body's skin where it goes into it, so the skin's light is one across the join: each head skin vertex at or below the body's top there takes the nearest body skin vertex's normal, curvature and thinness (aCurv) and occlusion (aAO), none band m above the top; whole within reach × near of the body, none at reach (m). normal, curv, ao: how much of each (0..1). facing: a body normal whose dot with the head's is below this is not taken (its inside, a fold). neckOver, neckR (m): the body's own neck under the head's (the bare body under clothes: skin more than neckOver above the top within neckR of the neck's axis) is covered, so a head vertex within a reach cell of it is left as baked (no seam seen there; the neck's cover is measured along the head's normals, test/neckSeam.test.js).",

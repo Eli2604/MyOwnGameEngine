@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+// (WP-FACELIGHT: the sun's cascades' chunks with these, on every page that lights as the view does: the key's shadow line
+// FIG_SHADOW(DIR_SHADOW(...)) the same text whichever module is loaded first; render/figureShadow.js reads through it)
+import './shadowCascades.js';
 
 /**
  * The point lights' loop kept a loop. three writes out its lights' loop once per light

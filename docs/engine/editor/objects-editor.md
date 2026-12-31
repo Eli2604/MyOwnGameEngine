@@ -619,6 +619,19 @@ overlay's `compact` option: as high as its content, only its place remembered) (
   `bleedSubject`). A person in a photo, and 3D generation from images, are in
   [local-3d-generation.md](../local-3d-generation.md) (`objects/generate.js`, `objects/photoPose.js`,
   `objects/humanFit.js`).
+- **A full 3D model** from a photo (TRELLIS.2) asks **Then**: *Find what it shows* (a person, an animal or an object:
+  Physics › What the picture shows), or *Just the object* (FEAT-495: kept as it came, nothing looked at, sculpted,
+  dressed or rigged; Physics › What the picture shows › **🔍 Find what it shows**, *Make it*, *🧍 Rig as a person* and
+  the sculpt brushes each on demand).
+- **⤒ Open a picture run…** (FEAT-495): a run of `scripts/personFromPicture.mjs` opened to fix it by hand: its
+  `step05-regions.glb` (or `edits/edited.glb`) with its `fix.json` and `state.json`. The shell comes in with a piece
+  a region (skin, hair, each garment, shoes); paint, split, merge, rename (a piece's name says what it is: "skirt",
+  "gown", "heeled sandals"), sculpt and rig it as any object; Physics › **Picture run** says where the run stopped and
+  what to fix, holds what it shows, height, sex, age and the garments (kind, cut, length, colour; a gown's or a skirt's
+  top, silhouette, slit, train and bodice, a heeled shoe's or a sandal's heel: WP-GOWN2), and **💾 Save for the
+  script** writes `edits/edited.glb` (a region a piece) and `edits/edits.json` (with its person rig) into the run's
+  folder (the dev server's `/__dev/picture-run`; else downloaded), then `--from <step>` carries on:
+  [fixed by hand](../local-3d-generation.md#fixed-by-hand-at-any-step-and-just-the-object-feat-495-wp-gown).
 - **Export** the object as **GLB**, **OBJ** (+ .mtl, its photo, its regions' maps) or **STL** (normals split at the
   crease angle in GLB and OBJ; STL's are flat by nature), as downloads; an imported one's original files; the whole
   library as JSON and back (the library bundle: every object and its entry in one file). A rigged object also has

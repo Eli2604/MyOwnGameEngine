@@ -252,7 +252,7 @@ reset. FXC inlines every call, so the size main() comes to with every function w
 (test/helpers/programStats.mjs `inlined`) is the measure; the four programs' times went as about its square.
 
 - **The far head's program is its own text.** makeOperatorFarHeadMaterial (operator/shader.js) sets `defines.OP_FAR`
-  (its key `operator-far-v2`; one program for every figure's far head, each one's bake a uniform as before). Whatever
+  (its key `operator-far-v3`; one program for every figure's far head, each one's bake a uniform as before). Whatever
   the far rung does not draw is written inside `#ifndef OP_FAR` (render/shaderPatch.js `notFar`, `farElse`):
   the camouflage, the kit's and the garments' surfaces, the cloth, the lids, the teeth, the hands, the arms' veins,
   the body hair, the body's look, the briefs, the glass's beads (none of them on the far head: ids 1, 19, 21, 23); what
@@ -296,7 +296,7 @@ velocity hook): the same functions, loops and branches, no gradient under a loop
 size 133 755 then against 124 528 now: nothing in the text undid FIGCOMPILE (its 0.31 s Rig timing is not a cold FXC
 compile of that text). What changed here:
 
-- **A near program.** makeOperatorNearMaterial (operator/shader.js; its key `operator-near-v1`, `#define OP_NEAR`, one
+- **A near program.** makeOperatorNearMaterial (operator/shader.js; its key `operator-near-v2`, `#define OP_NEAR`, one
   program for every figure's near body and ICT head) is the close program without what the near rung and further never
   draw, each off there by its uniform (`NEAR_CUT`, render/shaderPatch.js `cutIfs`): the skin's fine detail (uSkM.z 3,
   the close rung's only: the pores, the lips' texture, pimples, warts, face scars, a6Pores), the goosebumps (uSkM.w), the
@@ -338,6 +338,25 @@ draw their near program after its compile (about (91/116)² of the close one's t
 camera comes within the close reach; any long frame named by ?shaderStats=1's stall line. **Left**: the near program is
 ~91 k, not the ~70 k aimed at (what it keeps the near rung draws: the garments, the cloth, the camouflage, the eyes, the
 weather; the value noise's ~60 calls are the next lever); the point and spot loops' own copies.
+
+**With main's head and skin work (WP-MAINMERGE, round 494, 2026-12-31).** The user's WP-SKINMAPS, WP-HAIRSCATTER, WP-EYES2,
+WP-FACELIGHT, WP-DQGPU, WP-SKINTONE, WP-AGEING and WP-GARMENTS2 came in on top of the three programs. What only the close
+rung draws kept out of the others: the skin's detail map (skinA6.js a6Tri, a6Map, a6Face: inside the far program's
+`notFar` block with a6Pores; the body's a6Map call `notFar(notNear(…))`, uSkM.z is 1 or 2 off the close rung), the eye's
+key light (eyeShade.js eyKeyL in eyAfter: `notFar`, the eye a pixel or two there, as the iris's refraction), the key's
+close map round the nearest head (render/figureShadow.js figureCloseShadow: on the close materials only, it is off past
+the close rung). The near material is skinned as the close one (operator/dqSkin.js dqSkinMaterial: the dual-quaternion
+blend is on at the close and near rungs, rig.js skinOn), the far head's not (linear there). Keys: `operator-v32`,
+`operator-near-v2`, `operator-far-v3`.
+
+| After the merge (test's sun and sky; studio for the Rig) | integrate-dec24 | merged |
+|---|---|---|
+| close fragment, inlined | 110 171 | 112 046 |
+| near fragment, inlined | 90 951 | 88 725 |
+| far fragment, inlined | 48 771 | 45 752 |
+| close / near / far vertex, inlined | 49 632 / 27 106 / 10 442 | 53 985 / 31 367 / 11 146 |
+| studio's lights (test/figureCompile.test.js): fragment characters, inlined | 96 342, 133 426 | 98 673, 138 435 |
+| the figure's fragment text (test/bodyFix.test.js test 6) | 88 664 | 90 874 |
 
 ## Shaders compiled once (WP-SHADERCACHE)
 

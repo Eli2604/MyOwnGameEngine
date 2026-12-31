@@ -52,6 +52,7 @@ import { MAKEUP, mascaraOf, lashKey, lashThicken } from '../sim/faceMakeup.js';
 import { toothMoves, movesKey, applyToothMoves } from '../sim/teethVary.js';
 import { teethSet } from '../people/body/teethSet.js';
 import { defineBuilder, cacheSlot, inputHash, describe, takeCached, keepCached, loadStat } from './figureCache.js';
+import { butterflyStencils, refinedArray, refinedGeometry, propagate, refinedDeltas } from './headSubdiv.js';
 /** (FEAT-376) his teeth's moves: his set's (read, else none yet), his seed's, his own (sim/teethVary.js). */
 const teethMovesOf = (face, ctx) => toothMoves(face, ctx, face?.teeth ? teethSet(face.teeth) : null);
 
@@ -1149,12 +1150,52 @@ export function ictRelease(R) {
   if (!R || --R.users > 0) return;
   RESTS.delete(R.key);
   R.near.dispose();
+  R.sub?.dispose(); // (WP-DISPLACE: its refined copy, ictSubdivRest)
+  R.sub = null;
   R.geometry.dispose();
   for (const g of R.fitted?.values() ?? []) disposeFitted(g);
   R.fitted = null;
   // (the hair grown on it, FEAT-289: operator/hairGroom.js strandsOnIct, ictBeard)
   for (const g of R.hairOwn ?? []) g.dispose();
   R.hairOwn = R.hairStrands = R.hairBeard = R.hairOwnAttrs = null;
+}
+
+/* ------------------------------------------------------------------ the close head refined (WP-DISPLACE, FEAT-494) */
+
+/** The parts refined: the skin (face, head and neck) and the surfaces joined to it (the mouth's inside, the eye sockets): one manifold, its only boundary the neck's foot. */
+export const ICT_SUBDIV_PARTS = ['face', 'headNeck', 'mouth', 'socketL', 'socketR'];
+/**
+ * The butterfly's stencils on the head's data (operator/headSubdiv.js), once per data (kept on D): the triangles of
+ * ICT_SUBDIV_PARTS split in four, the rest (gums, teeth, eyeballs, lashes, lash cards) as they are. The original vertices
+ * keep their indices (the first D.n); the new ones follow. → S (its ms: S.ms).
+ */
+export function ictSubdiv(D) {
+  if (D.subdiv) return D.subdiv;
+  const t0 = nowMs(), inP = new Uint8Array(D.n);
+  for (const p of D.parts) if (ICT_SUBDIV_PARTS.includes(p.name)) inP.fill(1, p.s, p.s + p.c);
+  const I = D.idx;
+  const S = butterflyStencils(I, D.n, (t) => inP[I[t * 3]] && inP[I[t * 3 + 1]] && inP[I[t * 3 + 2]]);
+  S.ms = nowMs() - t0;
+  loadStat('ictSubdiv', S.ms);
+  return (D.subdiv = S);
+}
+/**
+ * Expression e's deltas (the figure's frame, figureDeltas) on the refined mesh's new vertices, made the first time it is
+ * mixed and kept on the data's stencils (S.dz[e]; all 55: ~0.8 s and 20 MB, so only those a face uses): positions by the
+ * stencils, normals half each end's. IctHead.mix adds them with the originals' (the refined shape exactly: the scheme is
+ * linear), so a talking face costs its moved vertices, not a propagation. S.dzMs the time spent on them so far.
+ */
+export function ictSubdivDelta(D, e) {
+  const S = ictSubdiv(D), Z = (S.dz ??= new Array(D.exprs.length).fill(null));
+  if (Z[e]) return Z[e];
+  const t0 = nowMs(), x = figureDeltas(D)[e];
+  const p = refinedDeltas(S, x.idx, x.d, 'stencil'), q = refinedDeltas(S, x.nIdx, x.nd, 'mid');
+  S.dzMs = (S.dzMs ?? 0) + nowMs() - t0;
+  return (Z[e] = { idx: p.idx, d: p.d, nIdx: q.idx, nd: q.d });
+}
+/** A rest head's refined geometry (every attribute through the stencils: operator/headSubdiv.js refinedGeometry), shared by the figures wearing it refined; freed with it. */
+export function ictSubdivRest(R, D) {
+  return (R.sub ??= refinedGeometry(ictSubdiv(D), R.geometry));
 }
 
 /* ------------------------------------------------------------------ the hair on it (FEAT-254) */
@@ -1295,8 +1336,10 @@ function disposeFitted(g) {
  * in (→ whether anything changed); weights the last mix; dispose() his own freed, the rest let go.
  */
 export class IctHead {
-  constructor(D, { BI, bodyPos = null, bodyKeep = null, bodySkin = null, face = null, ctx = {} } = {}) {
+  constructor(D, { BI, bodyPos = null, bodyKeep = null, bodySkin = null, face = null, ctx = {}, subdiv = 0 } = {}) {
     this.D = D;
+    // (WP-DISPLACE: 1 his copy refined once, operator/headSubdiv.js: the tier's figureLadder.subdiv at the close rung; 0 the mesh as it is)
+    this.subdiv = subdiv > 0 ? 1 : 0;
     this.BI = BI;
     this.bodyPos = bodyPos;
     this.bodyKeep = bodyKeep;
@@ -1322,7 +1365,12 @@ export class IctHead {
     this.P0 = R.P0;
     this.N0 = R.N0;
     this.moved = R.moved;
-    for (const [k, v] of Object.entries(R.geometry.attributes)) {
+    // (WP-DISPLACE: refined, every attribute from the rest head's refined copy; his originals still the first D.n, so all that
+    // moves them (the shapes, the neck's correctives, the skin as cloth, a swelling, the tongue) works as before: refine())
+    const src = this.subdiv ? ictSubdivRest(R, this.D) : R.geometry;
+    this.S = this.subdiv ? ictSubdiv(this.D) : null;
+    this.dzs = this.subdiv ? (this.S.dz ??= new Array(this.D.exprs.length).fill(null)) : null;
+    for (const [k, v] of Object.entries(src.attributes)) {
       if (k === 'position' || k === 'normal') {
         const A = g.getAttribute(k);
         if (A && A.array.length === v.array.length) A.array.set(v.array);
@@ -1331,8 +1379,17 @@ export class IctHead {
       } else g.setAttribute(k, v);
     }
     // (FEAT-337: his own parts MakeHuman's stand for left out of his own copy: setHide)
-    g.setIndex(this.hide?.length ? this.hiddenIndex() : R.geometry.index);
-    g.boundingSphere = R.geometry.boundingSphere;
+    g.setIndex(this.hide?.length ? this.hiddenIndex() : src.index);
+    g.boundingSphere = src.boundingSphere;
+    this.count = src.getAttribute('position').count;
+    if (this.S) {
+      const e = this.S.regionEnd * 3;
+      this.refP = R.P0.slice(0, e);
+      this.refN = R.N0.slice(0, e);
+      this.subN0 = src.getAttribute('normal').array;
+      this.refVer = [-1, -1];
+      this.refines = 0;
+    }
     this.weights.fill(0);
     this.mixes = 0;
     // (his tongue at rest in the new copy: nothing of its last move to take off)
@@ -1354,13 +1411,13 @@ export class IctHead {
     const h = [...new Set(hide)].filter((k) => k === 'eyes' || k === 'teeth').sort();
     if (h.join() === (this.hide ?? []).join()) return this;
     this.hide = h;
-    if (this.rest) this.geometry.setIndex(h.length ? this.hiddenIndex() : this.rest.geometry.index);
+    if (this.rest) this.geometry.setIndex(h.length ? this.hiddenIndex() : this.S ? this.rest.sub.index : this.rest.geometry.index);
     return this;
   }
   /** The head's index without the hidden parts (one per data and set of parts, shared by the figures hiding them). */
   hiddenIndex() {
-    const k = this.hide.join(), C = (this.D.hiddenIdx ??= new Map());
-    if (!C.has(k)) C.set(k, new THREE.BufferAttribute(ictHide(this.D, this.hide).idx, 1));
+    const k = this.hide.join() + (this.S ? ':sub' : ''), C = (this.D.hiddenIdx ??= new Map());
+    if (!C.has(k)) C.set(k, new THREE.BufferAttribute(this.S ? ictHide({ ...this.D, idx: this.S.index }, this.hide).idx : ictHide(this.D, this.hide).idx, 1));
     return C.get(k);
   }
   /** His face's sliders again (rebuilt only when they changed, or his head preset has been read since). */
@@ -1388,34 +1445,74 @@ export class IctHead {
     // (his tongue's last move taken off first: the shapes mixed under it as if it were at rest)
     if (this.tongueOn) for (let j = 0; j < t.idx.length; j++) for (let k = 0; k < 3; k++) p[t.idx[j] * 3 + k] -= tD[j * 3 + k];
     const changed = this.mix(ictWeights(F, this.D, this.next));
+    // (WP-DISPLACE: refined, the new vertices following at once: any caller of pose gets the whole mesh; rig.js refines again after the correctives)
+    const refined = this.refine();
     if (changed) foldAUs(this.weights, this.D.exprNames, this.aus);
-    if (!on && !this.tongueOn) return changed;
+    if (!on && !this.tongueOn) return changed || refined;
     if (on) ictTongueOn(this.D, p, F.T, F.R, S, tD);
     else tD.fill(0);
     this.tongueOn = on;
     const A = this.geometry.getAttribute('position'), lo = t.idx[0], hi = t.idx[t.idx.length - 1];
-    if (!changed) A.clearUpdateRanges?.();
+    if (!changed && !refined) A.clearUpdateRanges?.();
     A.addUpdateRange?.(lo * 3, (hi - lo + 1) * 3);
     A.needsUpdate = true;
     return true;
   }
+  /**
+   * (WP-DISPLACE) The refined copy's new vertices made to follow his originals (operator/headSubdiv.js propagate): whatever
+   * moved them since the last call (the shapes, the neck's correctives, the skin as cloth, a swelling), only those that
+   * moved, by their reverse stencils; every 600th time all of them again from the originals (no float error kept). Called once
+   * a frame after all of those (operator/rig.js updateFace). → whether the mesh changed.
+   */
+  refine() {
+    const S = this.S;
+    if (!S) return false;
+    const g = this.geometry, P = g.getAttribute('position'), N = g.getAttribute('normal');
+    if (P.version === this.refVer[0] && N.version === this.refVer[1]) return false;
+    let rp, rn;
+    if (++this.refines >= 600) {
+      this.refines = 0;
+      const n = S.n, p = P.array, nn = N.array, N0 = this.N0, M = this.subN0;
+      p.set(refinedArray(S, p.subarray(0, n * 3), 3, 'stencil').subarray(n * 3), n * 3);
+      for (let j = 0; j < S.m; j++) {
+        const a = S.a[j] * 3, b = S.b[j] * 3, t = (n + j) * 3;
+        for (let k = 0; k < 3; k++) nn[t + k] = M[t + k] + 0.5 * (nn[a + k] - N0[a + k] + nn[b + k] - N0[b + k]);
+      }
+      this.refP.set(p.subarray(0, this.refP.length));
+      this.refN.set(nn.subarray(0, this.refN.length));
+      rp = rn = [n, n + S.m - 1];
+    } else {
+      rp = propagate(S, P.array, this.refP, 0, S.regionEnd - 1, false);
+      rn = propagate(S, N.array, this.refN, 0, S.regionEnd - 1, true);
+    }
+    for (const [A, r] of [[P, rp], [N, rn]])
+      if (r) {
+        A.addUpdateRange?.(r[0] * 3, (r[1] - r[0] + 1) * 3);
+        A.needsUpdate = true;
+      }
+    this.refVer = [P.version, N.version];
+    return !!(rp || rn);
+  }
   /** The expression shapes by weight (Float32Array by D.exprs) into the mesh. */
   mix(w) {
     const g = this.geometry, P = g.getAttribute('position'), N = g.getAttribute('normal'), p = P.array, nn = N.array;
-    let lo = Infinity, hi = -1, any = false, rest = true;
+    let lo = Infinity, hi = -1, lo2 = Infinity, hi2 = -1, any = false, rest = true;
+    // (WP-DISPLACE: refined, at most one expression's refined deltas made a call (ictSubdivDelta); one without them yet is followed by
+    // refine's propagation instead; refine's reference in step with the mesh before: kept so, its scan skipped, when all had them)
+    const synced = !!this.S && P.version === this.refVer[0] && N.version === this.refVer[1];
+    let made = 0, allZ = true;
     for (let e = 0; e < w.length; e++) if (w[e] >= 1e-3) rest = false;
     if (rest) {
       // (all at rest: the mesh exactly as built, whatever the mixes left of float error)
       if (!this.weights.some((v) => v > 0)) return false;
-      p.set(this.P0);
-      nn.set(this.N0);
+      this.toRest(p, nn);
       this.neckBend?.reapply();
       this.skinCloth?.reapply(); // (FEAT-377: the skin as cloth, operator/headClothFig.js)
       this.swell?.reapply(); // (FEAT-476: a mark's swelling, operator/faceMarksFig.js)
       this.weights.fill(0);
       this.mixes = 0;
       lo = 0;
-      hi = this.D.n - 1;
+      hi = this.count - 1;
     } else {
       // each shape by how much its weight changed (no reset: the work is the shapes that move, a talking jaw's mostly)
       for (let e = 0; e < w.length; e++) {
@@ -1438,6 +1535,34 @@ export class IctHead {
           nn[i + 1] += dw * nd[k + 1];
           nn[i + 2] += dw * nd[k + 2];
         }
+        // (WP-DISPLACE: refined, the shape's deltas on the new vertices too, and the originals' moves kept in refine's
+        // reference: an expression is not propagated again, only what else moves them)
+        const Z = this.dzs ? this.dzs[e] ?? (made++ < 1 ? ictSubdivDelta(this.D, e) : null) : null;
+        if (this.dzs && !Z) allZ = false;
+        if (Z) {
+          const end = this.S.regionEnd, rp = this.refP, rn = this.refN;
+          for (let j = 0, k = 0; j < I.length && I[j] < end; j++, k += 3) {
+            const i = I[j] * 3;
+            rp[i] += dw * d[k];
+            rp[i + 1] += dw * d[k + 1];
+            rp[i + 2] += dw * d[k + 2];
+          }
+          for (let j = 0, k = 0; j < NI.length && NI[j] < end; j++, k += 3) {
+            const i = NI[j] * 3;
+            rn[i] += dw * nd[k];
+            rn[i + 1] += dw * nd[k + 1];
+            rn[i + 2] += dw * nd[k + 2];
+          }
+          for (const [ZI, zd, A] of [[Z.idx, Z.d, p], [Z.nIdx, Z.nd, nn]]) {
+            if (ZI.length) (lo2 = Math.min(lo2, ZI[0])), (hi2 = Math.max(hi2, ZI[ZI.length - 1]));
+            for (let j = 0, k = 0; j < ZI.length; j++, k += 3) {
+              const i = ZI[j] * 3;
+              A[i] += dw * zd[k];
+              A[i + 1] += dw * zd[k + 1];
+              A[i + 2] += dw * zd[k + 2];
+            }
+          }
+        }
       }
       if (!any) return false;
       // (now and then rebuilt from rest by the weights as they are: the float error of many small steps not kept)
@@ -1445,21 +1570,36 @@ export class IctHead {
         this.mixes = 0;
         const W = this.weights.slice();
         this.weights.fill(0);
-        p.set(this.P0);
-        nn.set(this.N0);
+        this.toRest(p, nn);
         this.neckBend?.reapply();
         this.skinCloth?.reapply(); // (FEAT-377: the skin as cloth, operator/headClothFig.js)
         this.swell?.reapply(); // (FEAT-476: a mark's swelling, operator/faceMarksFig.js)
         this.mix(W);
+        allZ = false; // (the correctives put on again: refine follows them)
         lo = 0;
-        hi = this.D.n - 1;
+        hi = this.count - 1;
       }
     }
     for (const A of [P, N]) {
       A.clearUpdateRanges?.();
       A.addUpdateRange?.(lo * 3, (hi - lo + 1) * 3);
+      if (hi2 >= lo2) A.addUpdateRange?.(lo2 * 3, (hi2 - lo2 + 1) * 3);
       A.needsUpdate = true;
     }
+    if (synced && allZ && !rest) this.refVer = [P.version, N.version];
     return true;
+  }
+  /** (mix's) the mesh put back exactly as built (refined: every vertex the refined rest's, refine's reference the originals' rest). */
+  toRest(p, nn) {
+    if (!this.S) {
+      p.set(this.P0);
+      nn.set(this.N0);
+      return;
+    }
+    const sub = this.rest.sub;
+    p.set(sub.getAttribute('position').array);
+    nn.set(this.subN0);
+    this.refP.set(this.P0.subarray(0, this.refP.length));
+    this.refN.set(this.N0.subarray(0, this.refN.length));
   }
 }

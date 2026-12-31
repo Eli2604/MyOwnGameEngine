@@ -45,14 +45,16 @@
  *    multiplier each, for picking; they can be shown.
  */
 import { LIVE } from '../render/quality.js';
+import { figureShadowHead } from '../render/figureShadow.js';
 import { drawsFrom, objectModel, objectFileReady, loadObjectFiles } from '../render/objectFiles.js';
 import { pistolModel } from '../render/closeCombat.js';
 import { knows } from '../ai/skills.js';
 import * as THREE from 'three';
 import { tuned } from '../rig/rigTuning.js';
 import { SC } from './sculpt.js';
+import { bakeSkin, preIntTexture, SSS_STATE } from './skinA6.js';
+import { TONES, toneOf, pigmentUniform, restAlbedo } from '../render/skinPigment.js';
 import { makeOperatorMaterial, makeOperatorHeadMaterial, makeOperatorFarHeadMaterial, makeOperatorKitMaterial, makeOperatorNearMaterial } from './shader.js';
-import { bakeSkin } from './skinA6.js';
 import { RigidSkinnedMesh } from './rigidSkin.js';
 import { tearStep, clearTears, sweatStep, clearSweat } from './faceTears.js';
 import { foldsOf, poseAUs, FOLD_RUNG } from './faceWrinkles.js';
@@ -123,6 +125,7 @@ import { bandagesStep, followFingerBandages, dropBandages } from './bandages.js'
 import { wearBraces, followBraces, showBraces } from './teethBraces.js';
 import { wearMhEyesTeeth } from './mhEyesTeeth.js';
 import { FaceAnim, faceView, faceLod, FACE_ONCE } from './faceAnim.js';
+import { FC } from './faceRig.js';
 // (WP-EMOKEYS: a clip's emotion keys, sampled where his face shows its expression)
 import { emotionTrackAt } from '../sim/emotionKeys.js';
 import { stepEyes } from './eyeAim.js';
@@ -144,12 +147,16 @@ import { SEGMENT, segmentOf } from '../sim/anatomy.js';
 import { anatomyGroups, mergeByMaterial, dressForVision } from '../render/anatomyVision.js';
 import { workers } from '../ui/workers.js';
 import { mat } from '../render/materials.js';
-import { detailStep } from './figureDetail.js';
+import { detailStep, humanDetailRig } from './figureDetail.js';
+import { digitJointList } from '../rig/rigDetail.js';
+import { fingerGrooves } from './handGrooves.js';
+import { SOLE } from './clothFolds.js';
 import { markNails } from './handSculpt.js';
 import { hingeIK, limitEnd, jointLimits } from './jointLimits.js';
 import { clipObjectOf, clipLength, travelAt, handTargets } from '../sim/clipObjects.js';
 import { phonePlaceAt, PHONE_RULES, PHONE_CLIPS, PHONE_LOOPS } from '../sim/phoneCalls.js';
 import { phoneStep } from './phoneHold.js';
+import { dqSkeleton, dqDepthMaterials } from './dqSkin.js';
 // (FEAT-467: the stretcher's carry and the fire hose, their numbers: src/files/rules/rescueGear.json)
 import { RESCUE } from '../sim/rescueGear.js';
 
@@ -4706,14 +4713,34 @@ const CLIPS = {
 };
 // the rest pose a blank custom clip (ai/customAnims.js) is keyed over: standing, the weapon slung, the arms down at his sides
 CLIPS._rest = [1, () => freeHands(stance(pose0()), [0.23, 0.93, 0.03], [-0.23, 0.93, 0.03], [1, -0.3, -0.6], [-1, -0.3, -0.6])];
+// (FEAT-495, WP-GOWN3: a civilian's rest and walk, a person from a picture's (the user: "it rigs but puts the soldier stance on
+// it, instead use calm rest position and make it walk"): standing easy, both legs straight, the weight even, the arms relaxed
+// at the sides and a breath; walking with them swinging loose. Not the soldier's stance nor his fists up (the unarmed idle is
+// the guard): OperatorFigure.clipName plays these for idle and walk when he is calm, CALM_AS)
+// (the hands out past the hips (x 0.3): nearer in (0.21, 0.23), a woman's wider hips took the arms behind them, the hands
+// seen at her back; below the arm's reach, so the arms hang straight)
+export const CALM_HANDS = { l: [0.3, 0.8, 0.06], r: [-0.3, 0.8, 0.06], lPole: [1, -0.3, -0.6], rPole: [-1, -0.3, -0.6], swing: 0.13 };
+CLIPS.calmIdle = [IDLE.period, (t, u) => {
+  const H = CALM_HANDS, p = freeHands(pose0(), H.l.slice(), H.r.slice(), H.lPole, H.rPole), f = TAU * u;
+  p.chest = [IDLE.chest * sin(f), 0, 0]; p.spine = [IDLE.spine * sin(f), 0, 0]; p.head = [IDLE.headPitch * sin(f), IDLE.headYaw * sin(f + 0.9), 0];
+  return p;
+}];
+CLIPS.calmWalk = [1.1, (t, u) => {
+  const H = CALM_HANDS, f = TAU * u, s = sin(f);
+  const p = freeHands(walkLegs(pose0(), f, 0.42), [H.l[0], H.l[1] + 0.02, H.l[2] + H.swing * s], [H.r[0], H.r[1] + 0.02, H.r[2] - H.swing * s], H.lPole, H.rPole);
+  p.spine = [0.03, -0.08 * s, 0]; p.chest = [0.01, -0.03 * s, 0]; p.head = [-0.02, 0.03 * s, 0];
+  return p;
+}];
+/** What a calm man's idle and walk become (OperatorFigure.calmNow: a civilian, a blank person with nothing in his hands). */
+export const CALM_AS = { idle: 'calmIdle', walk: 'calmWalk' };
 
 export const ONCE = { pilumThrow: 1, deployDrone: 1, drawSecondary: 1, radio: 1, hit: 1, die: 1, reload: 1, jump: 1, signalMove: 1, signalHalt: 1, signalDown: 1, throwGrenade: 1, pickup: 1, throwShuriken: 1,
   placeBreaker: 1, windowSwing: 1,
   holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, swordCut: 1, swordThrust: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowTake: 1, bowDraw: 1, bowStow: 1, blowTake: 1, blowShot: 1, xbowSpanStirrup: 1, xbowSpanLever: 1, ...PEEK, ...TORCH_CLIPS, curtainAside: 1, clothSlash: 1, ...Object.fromEntries(Object.keys(DOOR_CLIPS).map((n) => [n, 1])), ...PHONE_ONCE };
 /** Ground speed each moving clip is made for (m/s). */
-export const MOVING = { walk: 1.35, run: 3.4, aimWalk: 1.0, crawl: 0.35, swim: 0.6, stairsUp: 0.9, stairsDown: 1.0, slide: 2.6 };
+export const MOVING = { walk: 1.35, calmWalk: 1.35, run: 3.4, aimWalk: 1.0, crawl: 0.35, swim: 0.6, stairsUp: 0.9, stairsDown: 1.0, slide: 2.6 };
 export const AIMING = { aim: 1, shoot: 1, crouchAim: 1, crouchShoot: 1, kneelAim: 1, kneelShoot: 1, aimWalk: 1, flame: 1, peekWall: 1, leanLeft: 1, leanRight: 1, sliceLeft: 1, sliceRight: 1 };
-export const LABELS = { idle: 'Idle', walk: 'Walk', run: 'Run', stairsUp: 'Stairs up', stairsDown: 'Stairs down', slide: 'Slide (hill)', crouch: 'Crouch', aim: 'Aim', shoot: 'Shoot', crouchAim: 'Crouch aim', crouchShoot: 'Crouch fire', aimWalk: 'Aim-walk',
+export const LABELS = { idle: 'Idle', walk: 'Walk', calmIdle: 'Rest (calm: the arms at the sides)', calmWalk: 'Walk (calm: the arms loose)', run: 'Run', stairsUp: 'Stairs up', stairsDown: 'Stairs down', slide: 'Slide (hill)', crouch: 'Crouch', aim: 'Aim', shoot: 'Shoot', crouchAim: 'Crouch aim', crouchShoot: 'Crouch fire', aimWalk: 'Aim-walk',
   reload: 'Reload', throwGrenade: 'Grenade', jump: 'Jump', crawl: 'Crawl', proneAim: 'Prone aim', proneShoot: 'Prone fire', drawSecondary: 'Draw 2nd', flame: 'Flame gun', deployDrone: 'Drone', droneControl: 'Drone ctrl', droneScout: 'Drone scout', deskSit: 'Desk', swim: 'Swim', signalMove: 'Sig: move', signalHalt: 'Sig: halt', signalDown: 'Sig: down', radio: 'Radio', hit: 'Hit', die: 'Die',
   holsterRifle: 'Sling rifle', drawRifle: 'Draw rifle', holsterSecondary: 'Sling 2nd', drawKnife: 'Draw knife', sheathKnife: 'Sheathe knife', knifeReady: 'Knife ready', stab: 'Stab', pistolHold: 'Pistol at gunpoint (one handed)', swordGuard: 'Sword: on guard', swordCut: 'Sword: cut', swordThrust: 'Sword: thrust',
   throwFlash: 'Flash-bang', throwShuriken: 'Shuriken throw', rappelStart: 'Rappel: over', rappelHold: 'Rappel: hanging at a window', placeBreaker: 'A glass breaker set on the pane', windowSwing: 'In through the window, feet first', rappel: 'Rappel', rappelEnd: 'Rappel: off', fastRope: 'Fast rope', rappelQuick: 'Rappel (assault, quick)', anchorRope: 'Anchor a rope (kneel, tie off)', throwRope: 'Throw a rope down', kneelAim: 'Kneel aim (one knee)', kneelShoot: 'Kneel fire', zipline: 'Zipline', zipHand: 'Cable: hand over hand', ropeFall: 'Fall off the rope', peekOver: 'Peek over', peekOverAim: 'Peek-over aim',
@@ -4734,7 +4761,7 @@ const UNARMED_AS = { shoot: 'aim', crouchShoot: 'crouchAim', kneelShoot: 'kneelA
 /** Clips that do not care whether he has a rifle (they say where the weapons are themselves). */
 const NO_UNARMED = { throwShuriken: 1, ...MELEE_CLIP, dropWeapon: 1, pickupOne: 1, dropPack: 1, woundedDown: 1, dragged: 1, dragCasualty: 1, firstAid: 1, drawSecondary: 1, deployDrone: 1, droneControl: 1, droneScout: 1, deskSit: 1, pickup: 1, swim: 1,
   holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, knifeReady: 1, stab: 1, pistolHold: 1, swordGuard: 1, swordCut: 1, swordThrust: 1, rappel: 1, rappelHold: 1, placeBreaker: 1, windowSwing: 1, rappelStart: 1, rappelEnd: 1, fastRope: 1, zipline: 1, zipHand: 1, ropeFall: 1 };
-Object.assign(NO_UNARMED, RETREAT, ROPE_DRILL, Object.fromEntries(RESCUE_CLIP_NAMES.map((n) => [n, 1])), { _rest: 1, clothSlash: 1, xbowSpanStirrup: 1, xbowSpanLever: 1 }, Object.fromEntries(PHONE_CLIP_NAMES.map((n) => [n, 1])));
+Object.assign(NO_UNARMED, RETREAT, ROPE_DRILL, Object.fromEntries(RESCUE_CLIP_NAMES.map((n) => [n, 1])), { _rest: 1, calmIdle: 1, calmWalk: 1, clothSlash: 1, xbowSpanStirrup: 1, xbowSpanLever: 1 }, Object.fromEntries(PHONE_CLIP_NAMES.map((n) => [n, 1])));
 /** With the knife out (or empty-handed, the rifle on his back): what each clip becomes. */
 const KNIFE_AS = { aim: 'knifeReady', shoot: 'knifeReady', crouchAim: 'crouch', crouchShoot: 'crouch', kneelAim: 'crouch', kneelShoot: 'crouch', aimWalk: 'walk', proneShoot: 'proneAim', reload: 'knifeReady', flame: 'knifeReady' };
 const PRONE = { crawl: 1, proneAim: 1, proneShoot: 1, peekOver: 1, peekOverAim: 1 };
@@ -5370,6 +5397,9 @@ function stagedAssets(lod, onProgress, sync) {
   S.body = Promise.all([sculptParts(BODY_PARTS, LOD[lod], { onProgress, sync }), wornGearParts(lod, sync, ['pack'])]).then(([R, W]) => {
     const t0 = nowMs();
     const A = Object.assign(assemble({ ...R, ...W }), { lod });
+    // (FEAT-494, WP-GARMENTS2: his boots on soles of their own, not black slabs; a coarse hand's fingers read apart)
+    soleAsBoot(A.person[1]);
+    groovedHands(A.person[3]);
     loadStat('assemble', nowMs() - t0);
     /** His kit units (KIT_UNITS names; none: all) loaded and filled in. → Promise of A. */
     A.loadKit = (units = Object.keys(KIT_UNITS)) =>
@@ -5701,6 +5731,7 @@ export function loadAnatAssets({ lod = 'game', sync = false } = {}) {
     for (let i = 0; i < R.handsBare.ao.length; i++) R.handsBare.ao[i] = 1 - (1 - R.handsBare.ao[i]) * BARE_HAND_AO;
     const hands = geometryOf(R.handsBare, null, 'hands');
     hands.userData.digitsRigid = true;
+    groovedHands(hands); // (FEAT-494, WP-GARMENTS2: the low mesh's fingers apart)
     markNails(hands); // (FEAT-378: the nails marked for their polish)
     return [body, null, face, hands];
   });
@@ -5750,6 +5781,7 @@ function sculptedBareHands(d) {
   for (let i = 0; i < d.ao.length; i++) d.ao[i] = 1 - (1 - d.ao[i]) * BARE_HAND_AO;
   d.figured = geometryOf(d, null, 'hands');
   d.figured.userData.digitsRigid = true;
+  groovedHands(d.figured); // (FEAT-494, WP-GARMENTS2: the low mesh's fingers apart)
   markNails(d.figured); // (FEAT-378: the nails marked for their polish)
   return d.figured;
 }
@@ -5807,6 +5839,36 @@ export function bareFeet(legs) {
  * holding his papers) showed the inside of the fist and the fingers black (BARE_HAND_AO).
  */
 export const BARE_HAND_AO = 0.5;
+/**
+ * The soldier's boots on soles of their own (FEAT-494, WP-GARMENTS2; garments.json sole): his legs' soles (sculpt.js gLegs,
+ * id 5, the black polymer of his kit: a near-black slab under each boot at the figure distance, its 1.8 cm swollen by the
+ * low mesh's spacing) drawn as his boot (id 11), whose program gives the band under sole.height its rubber's colour and
+ * the welt's groove (operator/shader.js SOLE_GLSL). In place, once a geometry; → how many vertices.
+ */
+export function soleAsBoot(g) {
+  const id = g?.attributes?.aId, P = g?.attributes?.position;
+  if (!id || !P || g.userData?.soleAsBoot != null) return g?.userData?.soleAsBoot ?? 0;
+  const top = SOLE.height + 0.012;
+  let n = 0;
+  for (let i = 0; i < id.count; i++) {
+    if (Math.round(id.array[i]) !== 5 || P.array[i * 3 + 1] > top) continue;
+    const ax = Math.abs(P.array[i * 3]);
+    if (ax < 0.04 || ax > 0.22) continue;
+    id.array[i] = 11;
+    n++;
+  }
+  if (n) id.needsUpdate = true;
+  (g.userData ??= {}).soleAsBoot = n;
+  return n;
+}
+/** A coarse hand mesh's fingers read apart (operator/handGrooves.js: its occlusion darkened between them, once). */
+export function groovedHands(g) {
+  try {
+    return fingerGrooves(g, digitJointList(humanDetailRig()));
+  } catch {
+    return 0;
+  }
+}
 function bareHands(g) {
   const h = new THREE.BufferGeometry();
   for (const [k, a] of Object.entries(g.attributes)) h.setAttribute(k, a);
@@ -6553,6 +6615,8 @@ const _fv = new THREE.Vector3(), _fm = new THREE.Matrix4(), _fq = new THREE.Quat
 const _nt = [0, 0, 0], _ns = [0, 0], _au = new Float32Array(14);
 const _fx = V3(P.H.x), _fy = V3(P.H.y), _fz = V3(P.H.z);
 const _fo = new THREE.Vector3(P.H.o[0], P.H.o[1] + 0.017, P.H.o[2]).sub(REST.head);
+// (WP-PORTRAIT: his eyes' fronts in his head bone's frame, the left and the right: faceRig.js FC.E's middles + the ball's radius ahead)
+const _eyeFront = [1, -1].map((s) => new THREE.Vector3(P.H.o[0], P.H.o[1], P.H.o[2]).sub(REST.head).addScaledVector(_fx, s * FC.E[0]).addScaledVector(_fy, FC.E[1]).addScaledVector(_fz, FC.E[2] + FC.RE));
 /** Hair's strands (a canvas, made once: fine light and dark streaks along v), for its map and bump. */
 let STRANDS = null;
 function strandTexture() {
@@ -6735,6 +6799,13 @@ export class OperatorFigure {
     g.add(bones.root);
     g.updateMatrixWorld(true);
     const skel = (this.skel = new THREE.Skeleton(BONES.map((b) => bones[b[0]])));
+    // (FEAT-494 WP-SKINNING: his skinning keeps its volume at the close and near rungs (operator/dqSkin.js): the switch,
+    // the blend and his joints' bends written after his bones in the bone texture each time it is updated, so every
+    // program and CPU skinning of his reads the same; rungAllows.dq the switch, linear till his rung is known. On the
+    // WebGPU path too (WP-DQGPU: render/tslSkinDQ.js, the same blend in TSL from the same texture; skinGpu kept as which
+    // renderer draws him))
+    this.skinOn = () => this.rung <= RUNG.NEAR && !!this.rungAllows?.dq;
+    dqSkeleton(skel, this.skinOn);
     const opMat = (this.mat = makeOperatorMaterial());
     // (WP-OPCOMPILE2: his near rung's program, without what only the close rung draws: rungMaterials puts it on his meshes)
     this.nearMat = makeOperatorNearMaterial(opMat);
@@ -6756,12 +6827,16 @@ export class OperatorFigure {
       if (i === 2) m.visible = false;
       person.add(m);
       m.bind(skel, BIND_I);
+      // (his shadow skinned as he is drawn: operator/dqSkin.js)
+      m.customDepthMaterial = dqDepthMaterials().depth;
+      m.customDistanceMaterial = dqDepthMaterials().distance;
     });
     // each frame, just before the body is drawn: full meshes near the camera, the low ones further off
     // (takes effect from the next frame; the shadow pass does not call it)
     this.autoDetail = true;
     // (and the kit he shows asked for, where his assets came body first: askKit)
     person.children[0].onBeforeRender = (r, s, cam) => {
+      this.skinGpu = !!r?.isWebGPURenderer;
       if (this.autoDetail) this.detailFor(cam);
       if (this.A.loadKit && this.kitAll !== this.A) this.askKit();
     };
@@ -6848,6 +6923,8 @@ export class OperatorFigure {
     if (FU?.uFA) (FU.uFA.value = this.face.A), (FU.uFB.value = this.face.B), (FU.uFG.value = this.face.G);
     if (FU?.uFL) (FU.uFL.value = this.face.L), (FU.uFM.value = this.face.M); // (its life: PLAN3 ET, ladderStep)
     if (FU?.uFE) FU.uFE.value = this.face.E; // (the blush, the static age-wrinkle amount: FEAT-347)
+    // (WP-SKINTONE: the blood's states, exert, cold, anger, fear, written by the face into his pigments' uniform: uHb[2], skinA6.js A6_VERT)
+    if (opMat.userData.uHb) this.face.H = opMat.userData.uHb.value.subarray(8, 12);
     if (FU?.uFT) (FU.uFT.value = this.face.T), (FU.uFR.value = this.face.R); // (the tongue, the lips' own: FEAT-233 T3)
     this.faceLevel = -1;
     this.faceCloseUp = false; // (held in a close-up: everything, whatever the distance)
@@ -7062,6 +7139,16 @@ export class OperatorFigure {
     this.play('idle', { fade: 0 });
   }
   /**
+   * Whether he rests and walks calm (FEAT-495, WP-GOWN3: CALM_AS): his hands empty (no weapon out, no sword, nothing held for
+   * close combat) and he is calm: calm set true (a civilian: render/enemies.js; a person from a picture: tools/personFromPicture.js),
+   * or not set false and his kit the blank person's with nothing in his hands (setLoadout: calmKit). A soldier, armed or not, never.
+   */
+  calmNow() {
+    if (this.calm === false || this.sword || this.ccHeld) return false;
+    if (this.weapon !== 'fists' && this.weapon !== 'none') return false;
+    return this.calm === true || !!this.calmKit;
+  }
+  /**
    * The clip actually played for a name: unarmed versions without a rifle, knife versions with
    * the knife out or empty-handed after putting a weapon away (weapon 'knife' or 'none').
    */
@@ -7076,6 +7163,8 @@ export class OperatorFigure {
       if (n !== name || /^sword/.test(n)) return n;
     }
     if (NO_UNARMED[name]) return name;
+    // (FEAT-495, WP-GOWN3: a calm man's rest and walk, his hands empty: not the guard nor the soldier's stance)
+    if (CALM_AS[name] && this.calmNow()) return CALM_AS[name];
     if (this.weapon === 'fists') {
       // fists up: the guard for the aimed clips, the hand-to-hand clips themselves, else empty-handed
       const n = FIST_AS[name] ?? KNIFE_AS[name] ?? name;
@@ -7554,6 +7643,17 @@ export class OperatorFigure {
     this.ictNearMat?.dispose();
     this.ictHead = this.ictNear = this.ictNearKept = this.ictFar = this.ictMesh = this.ictMat = this.ictFarMat = this.ictNearMat = this.farFace = null;
   }
+  /**
+   * (WP-PORTRAIT) His eyes' fronts in the world (the left, the right; L, R filled): the depth of field's autofocus
+   * (render/depthOfField.js eyeFocus). → [L, R], or null without a head bone.
+   */
+  eyesWorld(L = new THREE.Vector3(), R = new THREE.Vector3()) {
+    const hb = this.bones?.head;
+    if (!hb) return null;
+    L.copy(_eyeFront[0]).applyMatrix4(hb.matrixWorld);
+    R.copy(_eyeFront[1]).applyMatrix4(hb.matrixWorld);
+    return [L, R];
+  }
   /** His head's model: the ICT head (WP-NOSCULPTHEAD: the only one; kept for the pages and tools that ask). */
   headModelNow() {
     return 'ict';
@@ -7578,13 +7678,15 @@ export class OperatorFigure {
   /** (setHeadModel's, updateFace's) the ICT head built for him: his own moving copy, the mesh (a sibling of his material) on his skeleton. */
   attachIct(D) {
     this.ictOwnIdle = 0;
-    // (his body changed since his own was built: the neck fitted again)
-    if (this.ictHead && this.ictHead.bodyPos !== (this.ictBody()?.getAttribute('position')?.array ?? null)) {
+    // (his body changed since his own was built: the neck fitted again; WP-DISPLACE: or the tier's subdivision, figureLadder.subdiv
+    // by his close rung (render/people.js rungAllows): his own made again refined or not, a geometry swap)
+    const sub = this.rungAllows?.subdiv ?? 0;
+    if (this.ictHead && (this.ictHead.bodyPos !== (this.ictBody()?.getAttribute('position')?.array ?? null) || this.ictHead.subdiv !== (sub > 0 ? 1 : 0))) {
       this.ictHead.dispose();
       this.ictHead = null;
     }
     if (this.ictHead && this.ictMesh?.geometry === this.ictHead.geometry) return this.ictHead;
-    if (!this.ictHead) this.ictHead = new IctHead(D, this.ictSpec());
+    if (!this.ictHead) this.ictHead = new IctHead(D, { ...this.ictSpec(), subdiv: sub });
     this.ictMeshOn(this.ictHead.geometry);
     this.applyFace(false);
     return this.ictHead;
@@ -7599,11 +7701,15 @@ export class OperatorFigure {
       this.ictMat = makeOperatorHeadMaterial(this.mat);
       const m = (this.ictMesh = new THREE.SkinnedMesh(geo, this.ictMat));
       m.name = 'ictHead';
+      // (WP-FACELIGHT: his head carries the key's close map round it, his group drawn into it: render/figureShadow.js)
+      figureShadowHead(m, this.group);
       m.frustumCulled = false;
       m.castShadow = m.receiveShadow = true;
       m.visible = false;
       this.group.getObjectByName('person').add(m);
       m.bind(this.skel, BIND_I);
+      m.customDepthMaterial = dqDepthMaterials().depth;
+      m.customDistanceMaterial = dqDepthMaterials().distance;
       this.ictOn = false;
     } else if (this.ictMesh.geometry !== geo) this.ictMesh.geometry = geo;
     // (WP-OPCOMPILE2: off the close rung his head's near sibling, as his body's: rungMaterials)
@@ -7744,13 +7850,19 @@ export class OperatorFigure {
     const G = this.bodyGiven !== undefined ? this.bodyGiven : this.body ?? null;
     if (this.skel && !this.ageHold && bodyAtAge(G, this.looks) !== (this.body ?? null)) this.bodyAt(G);
     this.applySight();
-    const SKIN = { light: [0.88, 0.7, 0.6], medium: [0.8, 0.58, 0.45], tan: [0.66, 0.46, 0.33], dark: [0.38, 0.25, 0.18] };
-    if (U.uSkin) U.uSkin.value = L && SKIN[L.skin] ? [...SKIN[L.skin], 1] : [0, 0, 0, 0];
     if (U.uTattoo) U.uTattoo.value = L?.tattoos ? 1 : 0;
     // his tattoos placed and scaled from a design or a picture (the Agent tab's marks: operator/kitGear.js tattooArt)
     tattooArt(this, L?.marks ?? null);
     // his face's own (garment.js faceOf: brows, lips, stubble, eyes' colour, the jaw and nose), from his seed
     const Fc = faceOf(L?.seed ?? L?.name ?? (this.faceSeed ??= ++FACE_SEED), L ?? {});
+    // (WP-SKINTONE, FEAT-494: his skin's tone as pigments, render/skinPigment.js: melanin, blood, carotene (skin.json pigment.tones), his
+    // seed's flush his ruddiness; the vertex stage works his colour out of them (uHb, operator/skinA6.js A6_VERT), his pre-integrated
+    // table by his melanin's step (uPreInt); uSkin his rest colour as sRGB for the stand-in and what else reads it)
+    const tone = L && TONES[L.skin] ? L.skin : 'medium';
+    this.melanin = toneOf(tone).mel;
+    if (U.uHb) pigmentUniform(tone, Fc.face2[2], U.uHb.value);
+    if (U.uPreInt) U.uPreInt.value = preIntTexture(this.melanin);
+    if (U.uSkin) U.uSkin.value = L && TONES[L.skin] ? [...restAlbedo(U.uHb?.value ?? pigmentUniform(tone, Fc.face2[2])).map((v) => Math.pow(Math.min(1, v), 1 / 2.2)), 1] : [0, 0, 0, 0];
     if (U.garment) (U.garment.uFace.value = Fc.face), (U.garment.uFace2.value = Fc.face2), (U.garment.uHair.value = Fc.hair), (U.garment.uBuild.value = Fc.build);
     // his face as sculpted (sim/faceSculpt.js: the Rig's 😀 Face tab), the woman's head under a woman's body
     this.applyFace(false);
@@ -8842,6 +8954,10 @@ export class OperatorFigure {
     else if (!this.faceCloseUp && faceView.on) lv = faceLod(R.d, faceView, { now: this.faceLevel });
     lv = Math.min(lv, R.allows.face);
     this.faceLevel = lv;
+    // (WP-SKINTONE: his body's chill his face's cold, the goose bumps' ramp (applyLadder); the nearest figure's melanin the screen's
+    // SSS kernel's, render/skinSSS.js: one kernel a frame, the face filling it the one that matters)
+    F.chill = Math.min(1, Math.max(0, ((this.bwOwner?.chill ?? 0) - 0.25) / 0.45));
+    if (Number.isFinite(R.d) && (R.d <= SSS_STATE.nearD || SSS_STATE.near === this)) (SSS_STATE.near = this), (SSS_STATE.nearD = R.d), (SSS_STATE.melanin = this.melanin ?? null);
     if (lv === 2) faceView.full++;
     else if (lv === 1) faceView.blinking++;
     F.update(dt, lv);
@@ -8855,7 +8971,7 @@ export class OperatorFigure {
     if (lv === 2) sweatStep(this, dt);
     else clearSweat(this);
     // (FEAT-348: his eyes' own life at level 2: the pupil by the light and the focus, the vergence, a lazy eye, tiredness; eyeAim.js)
-    stepEyes(this, dt, lv, _fo, _fz);
+    stepEyes(this, dt, lv, _fo, _fz, _fy);
     // (his ICT head, AAA-1 A5, FEAT-248: his own at the close rung, its shapes by the face's pose; a still shared copy at
     // the near rung; its far rung beyond, and before its files are read: WP-NOSCULPTHEAD, operator/ictFar.js)
     const ictShown = this.ictStep(lv, dt);
@@ -8880,6 +8996,8 @@ export class OperatorFigure {
     // of figures a frame (headCloth.json game); off the rung its moves taken off: operator/headClothFig.js; WP-HEADCLOTH4: his
     // lips and teeth collide by his rung, headCloth.json collide)
     if (ictShown || this.headCloth) figureSkinCloth(this, dt, ictShown && lv === 2 && this.ictMesh?.geometry === this.ictHead?.geometry, R.rung);
+    // (WP-DISPLACE, FEAT-494: his own refined copy's new vertices following all that moved his originals this frame, operator/ictHead.js refine)
+    if (ictShown && this.ictHead?.S && this.ictMesh?.geometry === this.ictHead.geometry) this.ictHead.refine();
     // (FEAT-376: his braces drawn on his own moving ICT head only)
     showBraces(this, lv);
     // (FEAT-337, WP-HEADID: MakeHuman's eyes and teeth on his looks, face.mhEyes, face.mhTeeth: on his own ICT head, painted his)
@@ -9952,6 +10070,8 @@ export class OperatorFigure {
     const flags = {};
     // the primary on the weapon bone (the flame gun and bare hands need a figure made with them)
     const want = KIT_PRIMARY[k.primary]?.rig ?? 'rifle';
+    // (FEAT-495, WP-GOWN3: the blank person's kit with nothing in his hands rests calm, OperatorFigure.calmNow)
+    this.calmKit = this.kitBase === 'person' && want === 'unarmed' && !KIT_PRIMARY[k.primary]?.sword;
     // a sword (a knight's, a samurai's): in his hands (setSword); the Agent tab's hand weapons too, in the hand chosen
     this.setSword(KIT_PRIMARY[k.primary]?.sword ?? null, { hand: k.gear?.hand, banner: k.gear?.banner });
     this.needsRebuild = (want === 'torch') !== (this.loadout === 'torch') || (want === 'unarmed') !== (this.loadout === 'unarmed');

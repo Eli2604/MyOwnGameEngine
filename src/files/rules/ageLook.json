@@ -10,7 +10,9 @@
     "old": [[0, 0], [50, 0], [60, 0.35], [70, 0.7], [80, 0.95], [90, 1], [150, 1.1]],
     "aged_": "WP-AGESKIN4 (the user's check 827 at 75: 'still looks quite young'; his reference photos of a man ~75 and one 85+): the old face's own shape (headShape.json aged: the hollows, the folds and marionette lines as relief, the hooded lids, the bags and tear troughs, the nose and ears larger), 0 to 55 years (20 and 45 as they were), rising on past 75 so 85+ reads older than 75.",
     "aged_5": "WP-AGESKIN5 (90 barely differed from 75): headShape.json aged's pulls × 1.25 and this curve ÷ 1.25 up to 75 (0.3 → 0.24 at 65, 0.65 → 0.52 at 75), so 75's shape is as before; past it the curve rises to 0.8 at 85 and 1 at 95, so 90 is ~1.13 of the old full shape against 75's 0.65: deeper hollows and folds, heavier hooded lids and bags, more jowl.",
-    "aged": [[0, 0], [55, 0], [65, 0.24], [75, 0.52], [85, 0.8], [95, 1], [150, 1]]
+    "aged": [[0, 0], [55, 0], [65, 0.24], [75, 0.52], [85, 0.8], [95, 1], [150, 1]],
+    "ageSag_": "WP-AGEING (FEAT-500; the user, 2026-12-31: 'the sagging round the eyes is missing'): the sagging's own shape (headShape.json ageSag: the hooded upper lid, its outer third and the outer corner down, the bags over the tear trough, the jowls, the jaw's line softer), 0 to 45 years (20 and 45 as they were), a hint at 50, about half at 70, full at 90.",
+    "ageSag": [[0, 0], [45, 0], [50, 0.1], [60, 0.32], [70, 0.55], [80, 0.8], [90, 1], [150, 1.05]]
   },
   "old": {
     "_": "FEAT-455 stage 2 (WP-AGESKIN2; the lead's shot at 75: 'almost no jowls, nasolabial folds, eye bags or drooping lids; the lips barely thinner'). Added to his face's sliders over the face curve's (sim/ageLook.js ageFace) by the old curve (0 to 50 years, so 20 and 45 stay as they were): the sagging (headShape.json sag: the jowls, the folds beside the nose, the eye bags, the jaw's line softer; over his age's own, headShape.json age), a softer jaw under the chin (doubleChin), the lids hooded and the opening narrower, the brows lower, the lips thinner, the mouth's corners down, the lips' upright lines deeper and the lips drier and paler (sim/lipCracks.js lipLines, lipChapped).",
@@ -29,6 +31,10 @@
   "aged": {
     "_": "WP-AGESKIN4: added to his face's sliders by the aged curve (sim/ageLook.js ageFace): the head's old shape (headShape.json aged).",
     "aged": 1
+  },
+  "ageSag": {
+    "_": "WP-AGEING (FEAT-500): added to his face's sliders by the ageSag curve (sim/ageLook.js ageFace): the sagging's shape (headShape.json ageSag).",
+    "ageSag": 1
   },
   "face": {
     "_": "Added to his face's sliders (sim/faceSculpt.js FACE_FIELDS, sim/headShape.js fields; each kept in its range) at the face curve's 1: thinner lips (their fullness), thinner and shorter brows and lashes, the mouth's corners down, the upper lids hooded, the neck's cords (the ICT head's region move). His own sliders kept under it: an old man keeps his full lips, thinner.",

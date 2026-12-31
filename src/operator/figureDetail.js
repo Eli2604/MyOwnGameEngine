@@ -49,6 +49,7 @@ import { heldGripRadius, gunGrip } from './heldItems.js';
 import { drawHandPose } from './bowRig.js';
 import { handState, shapedRig, clearPalm, handsMesh } from './handSculpt.js';
 import { defineBuilder, cacheSlot, inputHash, describe, takeCached, keepCached, loadStat } from './figureCache.js';
+import { dqSkeleton } from './dqSkin.js';
 
 export const DETAIL_COST = { figures: 0, ms: 0, attach: 0, bakes: 0, bakeMs: 0, skins: 0, skinMs: 0, grips: 0, gripMs: 0, warmMs: 0 };
 const sm01 = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -374,6 +375,8 @@ function build(fig, S) {
   const inv = S.list.map(() => new THREE.Matrix4());
   S.inv = inv;
   S.skel = new THREE.Skeleton([...BONES.map((b) => fig.bones[b[0]]), ...S.list.map((j) => B[j.name])], [...fig.skel.boneInverses, ...inv]);
+  // (skinned as his body is at the wrist and ankle, FEAT-494: operator/dqSkin.js; the digits' own joints linear)
+  if (fig.skinOn) dqSkeleton(S.skel, fig.skinOn);
   fit(fig, S);
 }
 /** The digit bones laid on his body (sim/body.js: his hand's and foot's maps) and their inverses. */

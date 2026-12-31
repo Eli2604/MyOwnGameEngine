@@ -9,7 +9,7 @@
  *   curveAt(knots, years)        → the curve's amount at years (straight between knots, flat outside)
  *   storedAgeOf(looks, body)     → the stored age (sim/ageYears.js's share): his body's skin age if it has its own, else his
  *                                  looks' age, else null
- *   ageAmounts(a)                → { years, skin, face, shape, posture, old, aged } for a stored age (none: all 0)
+ *   ageAmounts(a)                → { years, skin, face, shape, posture, old, aged, ageSag } for a stored age (none: all 0)
  *   skinAgeOf(looks, body)       → the skin's ageing (uSkL.z: every skin part's, the face's and the hands' too)
  *   ageFace(face, a)             → his face's sliders with his age's thinning over them, and (WP-AGESKIN2) an old face's sagging,
  *                                  hooded lids, thinner and paler lips with their lines (the rules' old, by the old curve: 0 to
@@ -60,7 +60,7 @@ export function storedAgeOf(looks, body) {
 export function ageAmounts(a, R = AGE_LOOK) {
   const years = Number.isFinite(a) ? yearsOf(clamp(a, -10, AGE_MAX)) : null;
   const C = R.curves, at = (k) => (years == null ? 0 : r3(curveAt(C[k], years)));
-  return { years, skin: at('skin'), face: at('face'), shape: at('shape'), posture: at('posture'), old: C.old ? at('old') : 0, aged: C.aged ? at('aged') : 0 };
+  return { years, skin: at('skin'), face: at('face'), shape: at('shape'), posture: at('posture'), old: C.old ? at('old') : 0, aged: C.aged ? at('aged') : 0, ageSag: C.ageSag ? at('ageSag') : 0 };
 }
 
 /** The skin's ageing for a person (uSkL.z: the body's, the neck's, the face's (his head's material shares it) and the hands'). */
@@ -89,8 +89,8 @@ export function browAgeOf(a, R = AGE_LOOK) {
  * every cache by it, unchanged).
  */
 export function ageFace(face, a, R = AGE_LOOK) {
-  const A = ageAmounts(a, R), k = A.face, ko = A.old, kg = A.aged;
-  if (!(k > 0) && !(ko > 0) && !(kg > 0)) return face ?? null;
+  const A = ageAmounts(a, R), k = A.face, ko = A.old, kg = A.aged, ks = A.ageSag;
+  if (!(k > 0) && !(ko > 0) && !(kg > 0) && !(ks > 0)) return face ?? null;
   const o = { ...(face ?? {}) };
   const add = (set, by) => {
     if (!(by > 0)) return;
@@ -105,6 +105,8 @@ export function ageFace(face, a, R = AGE_LOOK) {
   add(R.old, ko);
   // (WP-AGESKIN4: the old face's own shape, headShape.json aged, by the aged curve: 0 to 55 years)
   add(R.aged, kg);
+  // (WP-AGEING, FEAT-500: the sagging's own shape, headShape.json ageSag, by its curve: 0 to 45 years)
+  add(R.ageSag, ks);
   return o;
 }
 

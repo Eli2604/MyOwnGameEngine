@@ -338,7 +338,7 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   face's eyes) and its files go once the hair grows on the ICT head directly. It costs no draw call and no upload.
   See [the far rung](people/hair-and-faces.md#the-far-rung-wp-nosculpthead).
 - **The far-face bake** (FEAT-337, WP-FARFACE; [each person's far head wears his own bake](people/hair-and-faces.md#each-persons-far-head-wears-his-own-bake-wp-farface)):
-  - The far head's program is its own text (`operator-far-v2`, `#define OP_FAR`, WP-OPCOMPILE; [the figure's far
+  - The far head's program is its own text (`operator-far-v3`, `#define OP_FAR`, WP-OPCOMPILE; [the figure's far
     program](rendering/renderer-core.md#the-figures-far-program-wp-opcompile)): one more program in all (not one a person),
     what the far rung draws only, ~47 % of the close program's inlined size under the pasture's lights (54 421 of 115 821;
     before, a copy, 127 472), its vertex stage ~21 % (10 442 of 49 632). It still keeps the skin's whole look for ids 1
@@ -1051,6 +1051,20 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The brows thin through the groom's density** (sim/groom.js); MakeHuman's brow cards are not thinned. (WP-AGESKIN)
 - **The skin's regions and oil are the operator figure's**: the far stand-in (its own lite material) and the crowd's
   impostors keep one specular and roughness. (WP-AGESKIN)
+- **The old skin's crêpe is the close rung's, with skinShade 3 and the detail map loaded** (WP-AGEING, FEAT-500): further away,
+  and on medium and lower, only skinDetail's procedural crepe shows. Its creases lie along each of the map's three projection
+  planes (finer up and down than across: on the face and neck mostly level), not along the skin's own tension lines (Langer's
+  lines). On the body it is on every bare part alike (the arms, the legs), not only the backs of the hands. The figure's
+  fragment after it: 98 201 of 99 200 characters, inlined 166 888 of 168 000 (with WP-OPCOMPILE and WP-OPCOMPILE2 after
+  WP-MAINMERGE: 98 673 of 98 900, inlined 138 435 of 141 000). The detail map is the close program's only: neither the near
+  nor the far program has it (render/shaderPatch.js notNear, notFar).
+- **On the WebGPU path the skin detail map's derivatives sit in a branch** (WP-SKINMAPS; render/tslFigure.js `tsl_pgOx`,
+  render/tslFace.js `tsl_fgOx`): TSL writes a variable where it is first used, inside the skin's branch, so WGSL's
+  uniformity rule is broken there (test/wgpu3f.test.js test 1, failing on main as on the merge, WP-MAINMERGE). The GLSL
+  takes them before surf()'s branches; the TSL port should do the same.
+- **The old sagging is the ICT head's only** (WP-AGEING, headShape.json `ageSag`, `"sculpted": false` as `aged`): the sculpted
+  head (the fallback before the ICT head is read) keeps it out. The hood is a pull of the skin, not a fold that rests on the
+  lashes; the lids' own blink and squint shapes are as built for the young lid, added on top.
 
 ## Animal tack (FEAT-461)
 

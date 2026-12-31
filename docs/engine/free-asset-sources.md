@@ -55,9 +55,12 @@ Added 2026-12-25 (FEAT-369, WP-SOURCES3): [Fab](#fab), [CGTrader](#cgtrader), [M
 | [Mixamo](https://www.mixamo.com/) (Adobe) | free; royalty free in games; raw files not redistributable | **local-only** | open the site + drop the FBX (a model) or make a clip of it (Rig) | FBX (with or without skin), DAE | none here (Adobe account on the site) |
 | [Agora community](https://agora.community/) | personal, non-commercial; no redistribution | **local-only** | open the site + export from Blender + drop the FBX/GLB | Maya and Blender scenes | none here (account on the site) |
 | [FreePBR](https://freepbr.com/) | free non-commercial, no redistribution | **no** | link only | PBR sets | — |
+| [ShareTextures](https://www.sharetextures.com/) | custom CC0-based: no redistribution in collections, no automated downloads | **no** | — (the skin map is baked instead) | PBR sets | — |
+| [MakeHuman skins](https://static.makehumancommunity.org/assets/assetpacks/skins01.html) | CC0 | yes (not used yet) | by hand (a 99 MB pack) | diffuse PNG on MakeHuman's uv | — |
 | [NVIDIA SimReady](https://huggingface.co/datasets/nvidia/simready-assets) | CC BY 4.0 | **no** (not CC0) | by hand, outside the repo | OpenUSD | — |
 | [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/) | CC BY 4.0 | **local-only** | `node scripts/fetchAnatomy.mjs` into local-assets/anatomy/ | OBJ (per part) | none |
 | [Z-Anatomy](https://github.com/Z-Anatomy) | CC BY-SA 4.0, some parts CC BY-NC | **no** (BodyParts3D used instead) | — | .blend | — |
+| [Humanoit](https://github.com/azakhary/humanoit) assets | code MIT; 3 skin maps MIT; body/face under Epic's terms; MHR body Apache-2.0 | **no** (not CC0); the 3 MIT maps need the user's call | — | PNG maps; its own packed archives | — |
 
 ## Poly Haven
 
@@ -285,6 +288,28 @@ Added 2026-12-25 (FEAT-369, WP-SOURCES3): [Fab](#fab), [CGTrader](#cgtrader), [M
 - **What fits:** nothing. No purchases, and the repo redistributes what it holds. The pane shows a link to the
   site and imports nothing (`import: false` in the rules). Use Poly Haven or ambientCG for PBR sets.
 
+## ShareTextures
+
+- **Licence:** the pages say "CC0", but the licence page
+  (<https://www.sharetextures.com/p/license>, read 2026-12-31) is a "custom CC0-based license". It allows use in
+  projects and changes. It forbids "asset redistribution on other websites, in plugins, or as part of collections
+  without our written permission" and "automated downloads, hotlinking, or embedding direct downloads in third-party
+  apps".
+- **What fits:** nothing. The repo redistributes what it holds, and the rule is plain CC0 (D3). Its "Human Skin" sets
+  (1, 2, 3, 5, 6: diffuse, normal, height, smoothness, AO; up to 4K tiles) were the candidates for the skin's
+  micro-detail. Instead the skin's map is baked by `node scripts/bakeSkinDetail.mjs`
+  ([hair-and-faces.md](people/hair-and-faces.md), "The skin's micro-detail map").
+
+## MakeHuman skins
+
+- **Source:** <https://static.makehumancommunity.org/assets/assetpacks/skins01.html> (and skins02; about 99 MB a pack).
+- **Licence:** every skin in the pack is listed as CC0 on the page (read 2026-12-31).
+- **What it is:** whole-body diffuse maps on MakeHuman's uv, with no normal or height maps. The face gets a small
+  share of each map.
+- **Fit:** CC0, so it may go into the repo. It is not used yet. The planned use is a small, low-pass colour tint (the
+  redness of cheeks, nose and ears, a paler forehead, the darker under-eye) transferred to the ICT head through its
+  MakeHuman fit (`mh/fit.json`). It is not a source of pores.
+
 ## NVIDIA SimReady Assets
 
 - **Source:** <https://huggingface.co/datasets/nvidia/simready-assets>
@@ -310,6 +335,23 @@ Added 2026-12-25 (FEAT-369, WP-SOURCES3): [Fab](#fab), [CGTrader](#cgtrader), [M
   (`node scripts/fetchAnatomy.mjs`) fetches BodyParts3D into the git-ignored `local-assets/anatomy/` with a
   `LICENSE.txt` and cuts its bones and muscles to game sizes; human.html shows the credit. Organs, vessels and
   nerves are left out. See [the anatomy view](people/anatomy-view.md).
+
+## Humanoit's assets
+
+- **Source:** <https://github.com/azakhary/humanoit>, its `LICENSES.md` (read 2026-12-31).
+- **Licence:** the code is MIT. The MIT grant "excludes models, data, artwork and media", except three
+  "Soft Porcelain v1" skin maps (`color.png`, `gray.png`, `normal.png` in `Addons/skin/porcelain/`), which are MIT.
+  Those maps are not in the git repo; the editor downloads them with its packages. The Petite body and the faces
+  (the ~83 MB first download) fall under "publisher terms" that link Epic's Unreal Engine EULA. Its MHR body
+  (`public/body/momentum.fmr`, also downloaded) is Meta's Momentum Human Rig under Apache-2.0. Its anatomy is
+  BodyParts3D (CC BY 4.0). Hair from photos (SAFE-Hair) is non-commercial research only.
+- **Fit:** **no.** Nothing there is CC0. The three MIT maps are permissive but MIT is not CC0, so they need the
+  user's decision on rule D3 (and the MIT notice beside them). Its GLB export carries Epic's terms on geometry, rig
+  and textures (its `docs/game-engines.md`). Since UE 5.6 (June 2025) Epic allows MetaHumans in other engines and
+  tools, so this is no longer a legal ban. They still fail D3, and distributing raw files and using them with AI are
+  open questions. So the Epic-licensed body and faces may go in the local-only library (`local-assets/library/`,
+  never in git or a build) for reference, and never into the repo or the game. See
+  [open-source tools: Humanoit](open-source-tools.md#humanoit).
 
 ## How the editor does it
 

@@ -98,7 +98,7 @@ test('the light through the thin parts: baked thinness and the term on both path
   assert.equal(sheet(0.02)[0], 0);
   // WebGL: in the pre-integrated diffuse (WRAP_A6's a6Tr); WebGPU: tslSkin.js transmit in skinDirect
   assert.ok(src('operator/skinA6.js').includes('a6PreInt(sl0,sl)+a6Tr(directLight.direction,geometryNormal,geometryViewDir)'));
-  assert.ok(src('render/tslSkin.js').includes('preInt(nl0, nl, S.curv.x).add(transmit(L, Nv, V, S.curv.y))'));
+  assert.ok(src('render/tslSkin.js').includes('preInt(nl0, nl, S.curv.x, S.preTex ?? null).add(transmit(L, Nv, V, S.curv.y, S.tr ?? null))'));
 });
 
 test('the chest\'s seam: the neck\'s foot takes the body\'s normal, curvature, thinness and occlusion; none above the band', () => {

@@ -25,6 +25,11 @@ import { JIG_N } from '../sim/bodyDesign.js';
 import { clothFollow, bandOf } from '../sim/softSkin.js';
 import { ictHeadReady, skinEndOf, bodyProfile, NECK_FOOT, HEAD as ICT_HEAD } from './ictHead.js';
 import { fitKit, unfitKit, kitPieces, KIT_FIT_RULES, fitHair, unfitHair, hairPieces, HAIR_FIT } from './kitFit.js';
+import { dqSkinMaterial, skinVertexAt, dqShadow } from './dqSkin.js';
+import { FOLDS, HEM, SOLE, foldJoints, foldAttributes, hemNearness, jointBends, tierFolds, CLOTH_FOLD_VERT, CLOTH_FOLD_FRAG, CLOTH_FOLD_NORMAL } from './clothFolds.js';
+// (FEAT-494, WP-GARMENTS2: the folds' and hems' declarations, operator/clothFolds.js's stages: the slots' depths as two vec4s)
+const CLOTH_FOLD_DECL = '\nattribute vec4 aFold;attribute float aHem;uniform vec4 uFoldA;uniform vec4 uFoldB;uniform vec4 uFoldK;uniform vec4 uHemK;varying vec3 vFd;';
+const CLOTH_FOLD_FRAG_DECL = '\nvarying vec3 vFd;uniform vec4 uFoldK;uniform vec4 uFoldF;uniform vec4 uHemF;float fdH,fdDx,fdDy;';
 
 /**
  * Cloth by patterns on a figure (the sculpting tool's phase 4; the patterns sim/clothPattern.js, the
@@ -429,11 +434,18 @@ export function drapeGeometry(D, skel) {
   // (the soft skin under it, FEAT-24: the lumps it follows and the press it takes; none where it was not fitted to his body)
   g.setAttribute('aJig', new THREE.BufferAttribute(D.soft?.jig ?? new Float32Array(D.n * 4), 4));
   g.setAttribute('aPr', new THREE.BufferAttribute(D.soft?.pr ?? new Float32Array(D.n * 3), 3));
+  // (FEAT-494, WP-GARMENTS2: its folds at his bent joints and its open edges' rolled hems: operator/clothFolds.js; once a drape)
+  g.setAttribute('aHem', new THREE.BufferAttribute((D.hemNear ??= hemNearness(D, HEM.reach)), 1));
+  g.setAttribute('aFold', new THREE.BufferAttribute((D.folds ??= foldAttributes(D, foldJointsBind(), BONE_NAMES, D.shell ? null : hemNearness(D, FOLDS.break.reach))), 4));
   g.setIndex(new THREE.BufferAttribute(D.idx, 1));
   g.computeBoundingSphere();
   g.userData.drape = D;
   return g;
 }
+
+/** The folds' joints in his bind pose (operator/clothFolds.js foldJoints, from the skeleton's rest places; once). */
+let FOLD_JOINTS = null;
+const foldJointsBind = () => (FOLD_JOINTS ??= foldJoints((n) => REST[n]?.toArray() ?? null));
 
 /** (how far the seams' and hems' stitching reaches in: aSeam is 1 at a panel's edge, 0 from SEAM_REACH m in) */
 export const SEAM_REACH = 0.03;
@@ -683,6 +695,28 @@ float fabW(vec2 q,float fw,float sd,vec2 sg,float det){
  return al;}`;
 
 /**
+ * A garment's folds, hems and sole (FEAT-494, WP-GARMENTS2; garments.json folds, hem, sole; operator/clothFolds.js):
+ * uFoldA, uFoldB the eight slots' depths (set each frame by ClothRig.update), uFoldK (the
+ * ridges' wave m, the convex side's share, the puff m, the quality's share), uFoldF (the ridges' relief m, their ao),
+ * uHemK.x the open edge's lift (m: + its thickness × liftK), uHemF (the lip's width m, relief m, the groove's darkening,
+ * the inside's colour ×), uSole (a boot shell's sole: its height m, the groove's width m, the laces' relief m, on).
+ */
+function foldUniforms(g) {
+  const sole = g.shell === 'feet';
+  const sc = hexRGB(SOLE.color);
+  return {
+    uFoldA: { value: new THREE.Vector4() },
+    uFoldB: { value: new THREE.Vector4() },
+    uFoldK: { value: new THREE.Vector4(FOLDS.wave, FOLDS.convex, FOLDS.puff, 1) },
+    uFoldF: { value: new THREE.Vector4(FOLDS.relief, FOLDS.ao, 0, 0) },
+    uHemK: { value: new THREE.Vector4(HEM.lift + ((g.thick ?? 1) / 1000) * HEM.liftK, 0, 0, 0) },
+    uHemF: { value: new THREE.Vector4(HEM.width, HEM.relief, HEM.groove, HEM.inside) },
+    uSole: { value: new THREE.Vector4(SOLE.height, SOLE.groove, SOLE.laces, sole ? 1 : 0) },
+    uSoleC: { value: new THREE.Vector3(sc.r, sc.g, sc.b) },
+  };
+}
+
+/**
  * A garment's material: the material library's (render/materials.js matUnique: its cloth's kind, untextured, the
  * fibres' sheen; leather and canvas their own kinds, the rest 'fabric') with its print drawn by the pattern's own
  * coordinates (stripes, check, camo, dots, herringbone: they follow the cut, not the world), the fabric's weave,
@@ -716,7 +750,7 @@ export function clothMaterial(g) {
   // flecks' size × the sequins', w the share of them that glint (uGlt3: their tilt and sharpness); set each frame by operator/clothPile.js clothKindsFrame.
   // Where nothing sets it (a worn library garment, the node tests): every sequin, no dust, the look before)
   const GD = CLOTH_KINDS.glitter;
-  const U = { uGlt: { value: new THREE.Vector4(g.mat === 'glitter' ? GLT.gain : 0, GLT.fleck, GLT.tilt, GLT.sharp) }, uGlt2: { value: new THREE.Vector4(1, 0, GD.dustSize, GD.dustShare) }, uGlt3: { value: new THREE.Vector2(GLT.tilt * GD.dustTilt, GLT.sharp * GD.dustSharp) }, uGltSun: { value: new THREE.Vector3(0.4, 0.8, 0.3).normalize() }, uFur: { value: new THREE.Vector4(PL ? FUR.hair : 0, FUR.clump, FUR.rim, PL ? FUR.wet : 0) }, uFur2: { value: new THREE.Vector2(FUR.dark, FUR.tip) }, uCol2: { value: hexRGB(g.col2) }, uPrint: { value: Math.max(0, PRINTS.indexOf(g.print)) }, uWx: { value: new THREE.Vector3(0, 0, 0) }, uWxR: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, ...traceUniformValues(), uHoA: { value: new Float32Array(16) }, uHoB: { value: new Float32Array(16) }, uHoN: { value: new Float32Array(16) }, uOff: { value: (g.thick ?? 1) / 2000 + 0.002 }, uFab: { value: new THREE.Vector4(FABRIC_WEAVES.indexOf(F.weave), F.period, F.relief, F.streak) }, uFab2: { value: new THREE.Vector4(thread.r, thread.g, thread.b, F.stitch) }, uScA: { value: null }, uScN: { value: null }, uScan: { value: new THREE.Vector4() }, uScF: { value: GARMENTS.scans.fine }, uSAA: { value: new THREE.Vector2(GARMENTS.specAA.variance, GARMENTS.specAA.max) }, uScM: { value: new THREE.Vector3(0.5, 0.5, 0.5) }, uWr: { value: new THREE.Vector4((WR.waveSoft + (WR.waveStiff - WR.waveSoft) * (M.bend ?? 0.2)) * (FIT_WR?.wave ?? 1), WR.depth * (FIT_WR?.depth ?? 1), WR.warp, 0) }, uOpen: { value: new THREE.Vector2(open, GARMENTS.sheer.grazing) }, uJig: { value: new Float32Array(JIG_N * 4) }, uPress: { value: new Float32Array(8) }, uFol: { value: new THREE.Vector3(...clothFollow(g.mat)) } };
+  const U = { uGlt: { value: new THREE.Vector4(g.mat === 'glitter' ? GLT.gain : 0, GLT.fleck, GLT.tilt, GLT.sharp) }, uGlt2: { value: new THREE.Vector4(1, 0, GD.dustSize, GD.dustShare) }, uGlt3: { value: new THREE.Vector2(GLT.tilt * GD.dustTilt, GLT.sharp * GD.dustSharp) }, uGltSun: { value: new THREE.Vector3(0.4, 0.8, 0.3).normalize() }, uFur: { value: new THREE.Vector4(PL ? FUR.hair : 0, FUR.clump, FUR.rim, PL ? FUR.wet : 0) }, uFur2: { value: new THREE.Vector2(FUR.dark, FUR.tip) }, uCol2: { value: hexRGB(g.col2) }, uPrint: { value: Math.max(0, PRINTS.indexOf(g.print)) }, uWx: { value: new THREE.Vector3(0, 0, 0) }, uWxR: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, ...traceUniformValues(), uHoA: { value: new Float32Array(16) }, uHoB: { value: new Float32Array(16) }, uHoN: { value: new Float32Array(16) }, uOff: { value: (g.thick ?? 1) / 2000 + 0.002 }, uFab: { value: new THREE.Vector4(FABRIC_WEAVES.indexOf(F.weave), F.period, F.relief, F.streak) }, uFab2: { value: new THREE.Vector4(thread.r, thread.g, thread.b, F.stitch) }, uScA: { value: null }, uScN: { value: null }, uScan: { value: new THREE.Vector4() }, uScF: { value: GARMENTS.scans.fine }, uSAA: { value: new THREE.Vector2(GARMENTS.specAA.variance, GARMENTS.specAA.max) }, uScM: { value: new THREE.Vector3(0.5, 0.5, 0.5) }, uWr: { value: new THREE.Vector4((WR.waveSoft + (WR.waveStiff - WR.waveSoft) * (M.bend ?? 0.2)) * (FIT_WR?.wave ?? 1), WR.depth * (FIT_WR?.depth ?? 1), WR.warp, 0) }, uOpen: { value: new THREE.Vector2(open, GARMENTS.sheer.grazing) }, uJig: { value: new Float32Array(JIG_N * 4) }, uPress: { value: new Float32Array(8) }, uFol: { value: new THREE.Vector3(...clothFollow(g.mat)) }, ...foldUniforms(g) };
   // its fabric's scan, when it is in (the procedural weave meanwhile, and where there is none)
   fabricScan(fabricKeyOf(g)).then((S) => {
     if (!S) return;
@@ -730,17 +764,20 @@ export function clothMaterial(g) {
     FABRIC_SCAN_STATS.garments++;
   });
   mat.userData.cloth = U;
+  // (FEAT-494: skinned as his body is, keeping its volume where his skeleton says so: operator/dqSkin.js)
+  dqSkinMaterial(mat);
   patchShader(mat, 'clothFigure:157', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aCl;\nattribute vec3 aBind;\nattribute float aWxR;\nattribute float aSeam;\nattribute vec3 aStr;\nvarying vec3 vStr;\nvarying vec4 vCl;\nvarying vec3 vBP;\nflat varying float vWxR;\nvarying float vUp;\nvarying float vSeam;\nuniform vec3 uWx;\nuniform float uOff;' + TRACE_GLSL + CLOTH_SOFT_DECL)
+      .replace('#include <common>', '#include <common>\nattribute vec4 aCl;\nattribute vec3 aBind;\nattribute float aWxR;\nattribute float aSeam;\nattribute vec3 aStr;\nvarying vec3 vStr;\nvarying vec4 vCl;\nvarying vec3 vBP;\nflat varying float vWxR;\nvarying float vUp;\nvarying float vSeam;\nuniform vec3 uWx;\nuniform float uOff;' + TRACE_GLSL + CLOTH_SOFT_DECL + CLOTH_FOLD_DECL)
       // (wet: clinging, pulled in towards his skin by what stood off it)
-      .replace('#include <begin_vertex>', 'float clTw = uWx.x;if(uTrOn.x>.5)clTw=max(clTw,trA(trUV(aBind,int(aWxR+.5)),1.).x);\nvec3 transformed = vec3(position) - normal * (clTw * clamp(aCl.z - uOff, 0., .025) * .7);\nvCl = aCl;vBP = aBind;vWxR = aWxR;vSeam = aSeam;vStr = aStr;' + CLOTH_SOFT_VERT)
+      .replace('#include <begin_vertex>', 'float clTw = uWx.x;if(uTrOn.x>.5)clTw=max(clTw,trA(trUV(aBind,int(aWxR+.5)),1.).x);\nvec3 transformed = vec3(position) - normal * (clTw * clamp(aCl.z - uOff, 0., .025) * .7);\nvCl = aCl;vBP = aBind;vWxR = aWxR;vSeam = aSeam;vStr = aStr;' + CLOTH_SOFT_VERT + CLOTH_FOLD_VERT)
       .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\nvUp = normalize(mat3(modelMatrix) * objectNormal).y;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec4 vCl;varying vec3 vBP;flat varying float vWxR;varying float vUp;uniform vec2 uOpen;uniform vec2 uSAA;uniform vec3 uCol2;uniform float uPrint;uniform vec3 uWx;uniform vec4 uWxR[18];uniform vec4 uWxE[2];uniform vec4 uWxS[18];vec4 clW;uniform vec4 uHoA[4];uniform vec4 uHoB[4];uniform vec4 uHoN[4];
-${TRACE_GLSL}
+${TRACE_GLSL}${CLOTH_FOLD_FRAG_DECL}
+uniform vec4 uSole;uniform vec3 uSoleC;
 float clH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float clN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(clH(i),clH(i+vec2(1,0)),f.x),mix(clH(i+vec2(0,1)),clH(i+vec2(1,1)),f.x),f.y);}
 ${FABRIC_GLSL}`)
@@ -801,7 +838,14 @@ ${FABRIC_GLSL}`)
    if(ta.z>.01)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.55,.38)*(.75+.5*clH(floor(vBP.xy*900.))),trGrain(vBP,min(1.,ta.z*2.)));}
   else if(uWx.z>.5){vec4 ws=uWxS[int(vWxR+.5)];if(ws.w>.01)diffuseColor.rgb=trStain(diffuseColor.rgb,vec4(pow(ws.rgb,vec3(2.2)),1.),ws.w*.7*smoothstep(.3,.6,clN(bq*22.)));}
   // snow on what faces up
-  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.92,.94,.97),max(clW.z*smoothstep(.25,.75,vUp),clSn*smoothstep(-.15,.35,vUp)));}`,
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.92,.94,.97),max(clW.z*smoothstep(.25,.75,vUp),clSn*smoothstep(-.15,.35,vUp)));}
+  // (FEAT-494, WP-GARMENTS2: a boot's sole of its own, its welt's groove, the laces up its front at near range: garments.json sole)
+  float fdS=0.;
+  if(uSole.w>.5){float sy=vBP.y;diffuseColor.rgb=mix(diffuseColor.rgb,uSoleC,1.-smoothstep(uSole.x-.002,uSole.x,sy));
+   diffuseColor.rgb*=1.-.4*exp(-pow((sy-uSole.x)/uSole.y,2.));
+   float lx=abs(abs(vBP.x)-.125);float L=step(.03,vBP.z)*step(.07,sy)*step(sy,.2)*(1.-smoothstep(.016,.022,lx))*step(.62,fract(sy*75.+lx*40.));
+   diffuseColor.rgb*=1.-.3*L;fdS=L*uSole.z*(1.-smoothstep(.3,.7,fabFw/.004));}
+  // (and the folds where the cloth bunches at his bent joints, the hems' rolled lips: operator/clothFolds.js)${CLOTH_FOLD_FRAG('fabFw', 'fdS')}`,
       )
       .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.rgb+=fabGl*uGlt.x*(diffuseColor.rgb*.8+vec3(.35));')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=clamp(roughnessFactor*(1.-.55*clW.x)+fabR*(1.-clW.x),.03,1.);')
@@ -812,7 +856,7 @@ ${FABRIC_GLSL}`)
         `#include <normal_fragment_maps>
  {vec3 fp1=dFdx(-vViewPosition),fp2=dFdy(-vViewPosition);vec3 r1=cross(fp2,normal),r2=cross(normal,fp1);float fdt=dot(fp1,r1);
   vec2 fg=fabG*(1.-.7*clW.x);vec3 sgv=sign(fdt)*(r1*(fabD1.x*fg.x+fabD1.y*fg.y)+r2*(fabD2.x*fg.x+fabD2.y*fg.y));
-  if(abs(fdt)>0.)normal=normalize(abs(fdt)*normal-sgv);}
+  if(abs(fdt)>0.)normal=normalize(abs(fdt)*normal-sgv);}${CLOTH_FOLD_NORMAL}
  // faux fur's rim: where the cloth turns away, the pile's hairs stand above its edge (a soft rim of its own colour,
  // flattened where wet)
  if(uFur.x>0.){float fgv=1.-abs(dot(normal,normalize(vViewPosition)));
@@ -1021,6 +1065,8 @@ export class ClothRig {
       const m = new THREE.SkinnedMesh(geo, mat);
       m.frustumCulled = false;
       m.castShadow = m.receiveShadow = true;
+      // (its shadow skinned as it is drawn: operator/dqSkin.js, WP-DQGPU)
+      dqShadow(m);
       m.userData.cloth = g.t;
       m.name = 'cloth:' + g.t;
       this.person()?.add(m);
@@ -1328,6 +1374,9 @@ export class ClothRig {
       C.uJig.value = FU.uJig.value;
       if (FU.uPress) C.uPress.value = FU.uPress.value;
     }
+    // (FEAT-494, WP-GARMENTS2: the folds' depths by his joints' bends now, one array for all his garments, and the quality's
+    // share; operator/clothFolds.js. Not while nothing of them is drawn)
+    if (this.mode !== 'painted') this.foldsNow();
     const W = fig.mat?.userData?.uWx?.value, WE = fig.mat?.userData?.uWxE?.value;
     for (const it of this.items) {
       // the weather over the regions it covers (the most of each: its weight and cling), and his masks
@@ -1361,6 +1410,36 @@ export class ClothRig {
     // (WP-CLOTHCOST: where the step waits for late(), placed there once, on the cloth as stepped; not here as well)
     if (this.lateDt == null) fastenFrame(this, dist, LIVE.name);
   }
+  /**
+   * The folds' depths by his joints' bends now (operator/clothFolds.js jointBends: eight numbers from his bones' places)
+   * into his garments' uFoldA and uFoldB, and the quality's share (folds.tiers) into their uFoldK.w.
+   */
+  foldsNow() {
+    const fig = this.fig, B = fig.bones;
+    const F = (this.foldD ??= new Float32Array(8));
+    if (B) {
+      const at = (this.foldAt ??= {});
+      jointBends((n) => {
+        const b = B[n];
+        if (!b) return null;
+        const e = b.matrixWorld.elements;
+        const p = (at[n] ??= [0, 0, 0]);
+        p[0] = e[12];
+        p[1] = e[13];
+        p[2] = e[14];
+        return p;
+      }, F);
+    } else F.fill(0);
+    const k = tierFolds(LIVE.name);
+    for (const it of this.items) {
+      const C = it.mat.userData.cloth;
+      if (!C?.uFoldA) continue;
+      C.uFoldA.value.set(F[0], F[1], F[2], F[3]);
+      C.uFoldB.value.set(F[4], F[5], F[6], F[7]);
+      C.uFoldK.value.w = k;
+    }
+    return F;
+  }
   /** His live cloth for dt (L: clothLod's): the garments simulated now stepped, those easing back onto the drape eased. */
   step(dt, L) {
     for (const it of this.items) {
@@ -1381,28 +1460,14 @@ export class ClothRig {
     this.step(dt, this.lateL);
     fastenFrame(this, this.fastenDist ?? 0, LIVE.name);
   }
-  /** Where his skin carries each vertex of a garment now (world, into it.skinned): the skinned mesh's own sum. */
+  /** Where his skin carries each vertex of a garment now (world, into it.skinned): his programs' skinning (operator/dqSkin.js skinVertexAt). */
   skinNow(it) {
     const fig = this.fig, D = it.D;
     if (!it.skinned || it.skinned.length !== D.n * 3) it.skinned = new Float32Array(D.n * 3);
     fig.skel.update();
     const bm = fig.skel.boneMatrices;
-    const S = it.skinned, P = D.pos, si = it.mesh.geometry.attributes.skinIndex.array, sw = D.sw;
-    for (let i = 0; i < D.n; i++) {
-      let x = 0, y = 0, z = 0;
-      const px = P[i * 3], py = P[i * 3 + 1], pz = P[i * 3 + 2];
-      for (let k = 0; k < 4; k++) {
-        const w = sw[i * 4 + k];
-        if (w <= 0) continue;
-        const o = si[i * 4 + k] * 16;
-        x += w * (bm[o] * px + bm[o + 4] * py + bm[o + 8] * pz + bm[o + 12]);
-        y += w * (bm[o + 1] * px + bm[o + 5] * py + bm[o + 9] * pz + bm[o + 13]);
-        z += w * (bm[o + 2] * px + bm[o + 6] * py + bm[o + 10] * pz + bm[o + 14]);
-      }
-      S[i * 3] = x;
-      S[i * 3 + 1] = y;
-      S[i * 3 + 2] = z;
-    }
+    const S = it.skinned, P = D.pos, si = it.mesh.geometry.attributes.skinIndex.array, sw = D.sw, na = it.mesh.geometry.attributes.normal?.array;
+    for (let i = 0; i < D.n; i++) skinVertexAt(bm, si, sw, P, na, i, S);
     return S;
   }
   /** A garment's live mesh drawn at pos (world). */
@@ -1461,6 +1526,8 @@ export class ClothRig {
       // (the weather read by the bind pose's place and region, as the baked drape's)
       if (it.mesh.geometry.attributes.aWxR) g.setAttribute('aWxR', it.mesh.geometry.attributes.aWxR);
       if (it.mesh.geometry.attributes.aBind) g.setAttribute('aBind', it.mesh.geometry.attributes.aBind);
+      // (its folds and hems as the baked drape's: FEAT-494, WP-GARMENTS2)
+      for (const k of ['aFold', 'aHem']) if (it.mesh.geometry.attributes[k]) g.setAttribute(k, it.mesh.geometry.attributes[k]);
       g.setIndex(it.mesh.geometry.index); // (the drape's, or what a blade left of it: applyClothCuts)
       const m = new THREE.Mesh(g, it.mat);
       m.frustumCulled = false;
@@ -1490,7 +1557,8 @@ export class ClothRig {
     // (the wind at him: his own (render/bodyWeatherFx.js, sheltered or gusting where he is), else the view's)
     const Wd = fig.windLocal ?? FUR_WIND.value;
     // (lying where a ragdoll laid him: the ground under him a floor his cloth spreads on)
-    const floor = fig.lateBones && fig.group ? fig.group.getWorldPosition(_hp).y - CLOTH_EASE.floor : undefined;
+    // (standing where a floor is known (the bench: clothFloor, world y): a gown to the floor pools on it, not through it; WP-GOWN3)
+    const floor = fig.lateBones && fig.group ? fig.group.getWorldPosition(_hp).y - CLOTH_EASE.floor : fig.clothFloor;
     const pos = it.sim.step(dt, S, caps, [Wd.x, Wd.y, Wd.z, Wd.w], { iters: L.iters, sub: L.sub, mat: CLOTH_MATERIALS[it.g.mat], wet: it.wet ?? 0, floor, press: floor + CLOTH_EASE.press });
     // into the mesh's space (its parent's), its normals
     this.drawLive(it, pos);
@@ -1617,6 +1685,7 @@ export function drapedPiece(fig, g, opts = {}) {
   const m = new THREE.SkinnedMesh(geo, clothMaterial(g));
   m.frustumCulled = false;
   m.castShadow = m.receiveShadow = true;
+  dqShadow(m);
   m.userData.cloth = g.t;
   m.name = 'cloth:' + g.t;
   (fig.group.children.find((c) => c.name === 'person') ?? fig.group).add(m);

@@ -5,6 +5,7 @@ import { bodyHairCardArrays, bodyHairColour, bodyHairKey, cardBudget, keptIndex,
 import { skinCover, skinCovered } from './clothFigure.js';
 import { bodyHairChartOn, chartDensityOf, disposeBodyHairChart } from './bodyHairMaskFig.js';
 import { FurSpring } from '../render/furShade.js';
+import { dqSkinMaterial } from './dqSkin.js';
 import { cardsShown } from '../sim/crowdHair.js';
 
 /**
@@ -81,8 +82,8 @@ function build(fig, S, P, srcM, BH, BH2, root, key, max, seed, density = null) {
   g.setIndex(new THREE.BufferAttribute(r.index.slice(0, 0), 1));
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.4);
   if (!P.mesh) {
-    // (one material for his body's and his hands' cards: the hair cards' own)
-    const mat = (S.mat ??= hairCardMaterial());
+    // (one material for his body's and his hands' cards: the hair cards' own; skinned as his skin is, FEAT-494: operator/dqSkin.js)
+    const mat = (S.mat ??= dqSkinMaterial(hairCardMaterial()));
     const m = new THREE.SkinnedMesh(g, mat);
     m.frustumCulled = false;
     // (no shadow: hairs a fraction of a millimetre wide cast none worth a pass)

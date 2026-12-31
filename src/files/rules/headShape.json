@@ -86,6 +86,18 @@
         { "from": "eye", "at": [-0.002, -0.021, 0.011], "r": [0.011, 0.003, 0.008], "move": [0, 0, -0.002], "mirror": true },
         { "from": "noseTip", "at": [0, -0.002, -0.01], "r": [0.016, 0.018, 0.02], "move": [0, -0.00275, 0.00125], "scale": [0.075, 0.0625, 0.05] },
         { "at": [0.082, 0.002, -0.014], "r": [0.016, 0.036, 0.028], "move": [0, -0.001875, 0], "scale": [0.05, 0.125, 0.0875], "mirror": true }
+      ] },
+    "ageSag": { "group": "face", "label": "Old age's sagging (lids, bags, the eye's corner, jowls)", "min": 0, "max": 1, "sculpted": false,
+      "_": "WP-AGEING (FEAT-500; the user, 2026-12-31, on an old head after FEAT-494: 'the sagging round the eyes is missing'). Sagging as shape, in the ICT head's rest like aged (so in its subdivided close copy through the stencils, its near copy and its far rung's farShape; not in the sculpted head's program). Its value from ageLook.json curves.ageSag (0 to 45 years, ~0.1 at 50, ~0.55 at 70, 1 at 90). Offsets from the eye are from its box's middle (the opening's middle ~2.4 mm below it; the upper margin at y +2.3 mm, the lower at -7, the outer corner at x +15.7, y -5, the inner at x -12.5). The pulls: (1) the upper lid's hood, the skin over the crease down and forward over the lid along it, more to the outside (lateral hooding), kept 6 mm or more off the upper margin's middle; (2) the outer third of the lid and the brow's tail down over the corner; (3) the outer corner (canthus) dropping, the lids' outer ends down with it; (4) the bag, the fat under the lower lid forward and a little down, below the margin; (5) the tear trough, a groove from the inner corner down and out under the bag; (6) the lid-cheek junction going on out under the outer bag; (7) the jowl, the fat over the jaw beside the chin down and out; (8) the jaw's line softer, the skin along the mandible's lower edge down and out. Lashes and brows ride on their vertices (the ranges' lashes moved by the same pulls; the brow cards hung on the skin).",
+      "pulls": [
+        { "from": "eye", "at": [-0.003, 0.0095, 0.0175], "seg": [0.012, 0.0075, 0.0135], "r": [0.0034], "move": [0.0002, -0.0017, 0.0009], "mirror": true },
+        { "from": "eye", "at": [0.011, 0.0095, 0.014], "seg": [0.019, 0.004, 0.006], "r": [0.0042], "move": [0.0004, -0.0019, 0.0006], "mirror": true },
+        { "from": "eye", "at": [0.0155, -0.005, 0.0065], "r": [0.0065, 0.005, 0.007], "move": [0, -0.0013, 0], "mirror": true },
+        { "from": "eye", "at": [0.002, -0.0122, 0.0145], "r": [0.0105, 0.0027, 0.006], "move": [0, -0.0009, 0.0016], "mirror": true },
+        { "from": "eye", "at": [-0.009, -0.0115, 0.0125], "seg": [0.005, -0.016, 0.0135], "r": [0.0026], "move": [0, -0.0003, -0.0015], "mirror": true },
+        { "from": "eye", "at": [0.005, -0.016, 0.0135], "seg": [0.017, -0.0145, 0.008], "r": [0.0026], "move": [0, -0.0002, -0.0009], "mirror": true },
+        { "at": [0.045, -0.092, 0.062], "r": [0.013, 0.011, 0.016], "move": [0.0015, -0.0035, 0.0012], "mirror": true },
+        { "at": [0.025, -0.112, 0.08], "seg": [0.062, -0.088, 0.02], "r": [0.0065], "move": [0.001, -0.0022, 0.0004], "mirror": true }
       ] }
   }
 }

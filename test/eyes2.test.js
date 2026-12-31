@@ -176,7 +176,7 @@ test('the chunks: spliced into the operator program (each eye\'s aim, the pupil,
   assert.ok(fs.indexOf('void eyAfter(') < fs.indexOf('void eyeSurf('), 'the eye\'s functions before the surface');
   for (const k of ['uEyA', 'uEyP', 'uEyeEnv']) assert.ok(sh.uniforms[k], k);
   // (each anchor once: the splices throw otherwise; their count as written)
-  assert.equal(EYE_SPLICES.fn.length + EYE_SPLICES.frag.length, 10);
+  assert.equal(EYE_SPLICES.fn.length + EYE_SPLICES.frag.length, 12); // (WP-EYES2: + the fibres' height, the pupil's ruff)
 });
 
 test('MakeHuman\'s eye: the pupil remapped by the light, the white reddened, each eye its own aim', () => {

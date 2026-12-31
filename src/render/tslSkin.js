@@ -1,10 +1,14 @@
 import {
   Fn, float, vec2, vec3, vec4, texture, attribute, varying, reference, positionView, positionViewDirection, normalView,
   mix, smoothstep, clamp, floor, fract, dot, normalize, abs, max, min, pow, sqrt, exp, step, dFdx, dFdy, cross, select,
-  BRDF_GGX, BRDF_Lambert, F_Schlick, specularColor, specularColorBlended, specularF90, roughness, diffuseContribution,
+  BRDF_GGX, BRDF_Lambert, normalGeometry, If, F_Schlick, specularColor, specularColorBlended, specularF90, roughness, diffuseContribution,
+  uniform,
 } from 'three/tsl';
+import { Vector4 } from 'three';
+import { pigmentTexture, PIGMENT } from './skinPigment.js';
+import { SC } from '../operator/sculpt.js';
 import SKIN from '../files/rules/skin.json' with { type: 'json' };
-import { A6_UNIFORM, preIntTexture } from '../operator/skinA6.js';
+import { A6_UNIFORM, preIntTexture, skinDetailMap } from '../operator/skinA6.js';
 import { RELIEF_RED } from './skinRelief.js';
 import { SKIN_LOOK } from './skinLook.js';
 
@@ -18,6 +22,8 @@ import { SKIN_LOOK } from './skinLook.js';
  *                                        pores and criss-cross lines, the glow under it → { color, rough, h, em }
  *   facePores(s, { h, ax, cr, aF })      skinSurf's face part: the nose's and cheeks' larger pores (s: { sc, sr, sh } vars, changed)
  *   regionPores(s, { h, ax, lip, aF, vA })  the face's finest relief and skinA6.js a6Pores: the pores by region at the close rung
+ *   skinMap(s, o), faceMap(s, o)        (WP-SKINMAPS) skinA6.js a6Map, a6Face: the micro-detail map three ways on the skin at rest,
+ *                                        in the procedural pores' place where uA6.w is on (skinBase's, facePores', regionPores' off)
  *   bumpNormal(ht, N)                    shader.js bumpN: the height's slope on the screen bent into the surface's normal
  *   skinDirect(lm, d, S)                 the skin's direct light (shader.js SKIN_LIGHT with A6's splices): the GJ wrap at skinShade
  *                                        0, the pre-integrated table by the baked curvature at 1+, the light through the thin parts,
@@ -28,6 +34,10 @@ import { SKIN_LOOK } from './skinLook.js';
  *                                        mottling, the elbows and knees; the oil's base (the specular's factor)
  *   skinLookFace(s, o) → { flush, oil }  (FEAT-455) SKIN_LOOK_FACE: the face's regions (the flush's map, the roughness, the oil, the
  *                                        under-eye darker)
+ *   hbRow(i)                             (WP-SKINTONE) a row of his pigments' uniform (uHb: render/skinPigment.js pigmentUniform)
+ *   pigmentColor({ p, FE, SkL })         (WP-SKINTONE) his skin's albedo from his pigments, the blood's map by region and state
+ *                                        (the GLSL's vertex vPig, skinA6.js A6_VERT; here per pixel: the varyings' budget)
+ *   transmitTint(curv)                   (WP-SKINTONE) the light through tinted by his pigments (the GLSL's vCurv.yzw)
  *   SKIN_GLSL_NUMBERS                    the GLSL's own literals this port repeats, each with the GLSL text it is in
  *                                        (test/wgpu3c.test.js holds them to the GLSL)
  */
@@ -87,7 +97,9 @@ export const fbm = Fn(([p0]) => {
 
 const one = float(1);
 const e2 = (d) => exp(dot(d, d).negate());
-const SF = SKIN.spotFade, PO = SKIN.pores, RG = PO.regions, P = SKIN.preIntegrated, TR = SKIN.transmission, SP = SKIN.specular;
+// (WP-SKINMAPS: the procedural pores off where the detail map is on, uA6.w > 0: skinA6.js's splices)
+const mapOff = () => one.sub(step(0.5, reference('value', 'vec4', A6_UNIFORM).w));
+const SF = SKIN.spotFade, PO = SKIN.pores, RG = PO.regions, DT = SKIN.detail, DR = DT.regions, CP = DT.crepe, P = SKIN.preIntegrated, TR = SKIN.transmission, SP = SKIN.specular;
 
 /* -------------------------------------------------------------- the surface -------------------------------------------------------------- */
 
@@ -102,7 +114,7 @@ export function skinBase({ p, t, cr, aF, vA, rough }) {
   let sh = vA(p, N.grain.fa).mul(N.grain.a).add(vA(p, N.grain.fb).mul(N.grain.b)).mul(cr);
   // the close rung's pores and the skin's fine criss-cross (each faded by its own size: skin.json spotFade)
   const pa = aF(N.pores.f * SF.pores), la = aF(N.lines.f * SF.lines);
-  const po = smoothstep(N.pores.e[0], N.pores.e[1], vn(p.mul(N.pores.f).add(N.pores.o))).mul(pa).mul(cr);
+  const po = smoothstep(N.pores.e[0], N.pores.e[1], vn(p.mul(N.pores.f).add(N.pores.o))).mul(pa).mul(cr).mul(mapOff());
   const wv = vn(p.mul(N.linesWave.f)).mul(N.linesWave.k);
   const ln1 = one.sub(smoothstep(0.0, N.lines.w, abs(fract(dot(p, vec3(...N.lines.d0)).mul(N.lines.f).add(wv)).sub(0.5))));
   const ln2 = one.sub(smoothstep(0.0, N.lines.w, abs(fract(dot(p, vec3(...N.lines.d1)).mul(N.lines.f).add(wv)).sub(0.5))));
@@ -120,7 +132,7 @@ export function facePores(s, { h, ax, cr, aF }) {
   const pz = e2(vec2(h.x, h.y.sub(Z.nose[0])).div(vec2(Z.nose[1], Z.nose[2]))).mul(step(Z.nose[3], h.z))
     .add(e2(vec2(ax.sub(Z.cheek[0]), h.y.add(Z.cheek[1])).div(vec2(Z.cheek[2], Z.cheek[3]))).mul(step(Z.cheek[4], h.z)));
   const pa = aF(O.f * SF.pores);
-  const po = smoothstep(O.e[0], O.e[1], vn(h.mul(O.f).add(O.o))).mul(pa).mul(min(pz, 1)).mul(cr);
+  const po = smoothstep(O.e[0], O.e[1], vn(h.mul(O.f).add(O.o))).mul(pa).mul(min(pz, 1)).mul(cr).mul(mapOff());
   s.sh.subAssign(po.mul(O.h));
   s.sr.addAssign(po.mul(O.r));
   s.sc.mulAssign(one.sub(po.mul(O.c)));
@@ -155,11 +167,60 @@ export function regionPores(s, { h, ax, lip, aF, vA, cr }) {
   const af = aF(PO.fine), ac = aF(PO.coarse);
   const pf = by('fine').mul(af).mul(one.sub(smoothstep(PO.size * 0.45, PO.size, a6Cell(h.mul(PO.fine)))));
   const pc = by('coarse').mul(ac).mul(one.sub(smoothstep(PO.size * 0.5, PO.size * 1.1, a6Cell(h.mul(PO.coarse).add(N.coarseShift.o)))));
-  const on = step(N.region.min, tw).mul(step(2.5, A6.x)).mul(cr);
+  const on = step(N.region.min, tw).mul(step(2.5, A6.x)).mul(cr).mul(mapOff());
   const po = min(pf.add(pc), 1).mul(one.sub(lip)).mul(on);
   s.sh.subAssign(by('depth').mul(po));
   s.sr.addAssign(po.mul(PO.rough));
   s.sc.mulAssign(one.sub(po.mul(PO.dark)));
+}
+
+/**
+ * (WP-SKINMAPS) skinA6.js a6Tri, a6Map: the micro-detail map (r height, g cavity, b roughness) three ways on the skin at rest at
+ * s tiles a metre, blended by the rest normal; k m of height a unit, c the second octave's share (uA6.w 2); faded where its pores
+ * are finer than the pixel. s: { sc, sr, sh, oil } vars (changed); o: { p (vObj), gx, gy (its derivatives, taken at the top), aF,
+ * kA (his skin's age, uSkL.z) }; (WP-AGEING) e the crêpe octave's share (skin.json detail.crepe: × smoothstep of kA; a third read
+ * where it is not 0, finer across than along).
+ */
+export function skinMap(s, { p, gx, gy, aF, kA = null }, S, k, c, e = null) {
+  const T = skinDetailMap().texture;
+  const tri = (w, sc, o) => {
+    // (sc a float or a vec3: the crêpe's stretched scale)
+    const q = p.mul(sc).add(o), x = gx.mul(sc), y = gy.mul(sc);
+    return texture(T, q.yz).grad(x.yz, y.yz).rgb.mul(w.x).add(texture(T, q.zx).grad(x.zx, y.zx).rgb.mul(w.y)).add(texture(T, q.xy).grad(x.xy, y.xy).rgb.mul(w.z));
+  };
+  const A6 = reference('value', 'vec4', A6_UNIFORM);
+  const a = aF(S.mul(DT.fade));
+  If(a.greaterThan(0), () => {
+    const w0 = pow(abs(normalize(normalGeometry)), vec3(4));
+    const w = w0.div(w0.x.add(w0.y).add(w0.z).add(1e-5));
+    const d = vec3(tri(w, S, 0)).toVar();
+    If(A6.w.greaterThan(1.5), () => {
+      d.assign(mix(d, tri(w, S.mul(DT.octave[0]), DT.octave[1]), c));
+    });
+    // (WP-AGEING: the crêpe octave by his skin's age, skinA6.js a6Map's e)
+    if (e && kA) {
+      const ce = float(e).mul(smoothstep(CP.age[0], CP.age[1], kA)).toVar();
+      If(ce.greaterThan(0), () => {
+        d.addAssign(ce.mul(tri(w, vec3(S.mul(CP.stretch[0]), S.mul(CP.stretch[1]), S.mul(CP.stretch[0])), CP.o).sub(vec3(0.5, 0, 0.5))));
+      });
+    }
+    s.sh.addAssign(k.mul(a).mul(d.x.sub(0.5)));
+    s.sr.addAssign(a.mul(DT.rough).mul(d.z.sub(0.5)));
+    s.sc.mulAssign(one.sub(a.mul(DT.cavity[0]).mul(d.y)));
+    if (s.oil) s.oil.mulAssign(one.sub(a.mul(DT.cavity[1]).mul(d.y)));
+  });
+}
+
+/** (WP-SKINMAPS) skinA6.js a6Face: each region's scale, depth and octave share (the rest of the head the base's), off the lips; at the close rung with the map on. */
+export function faceMap(s, { h, ax, lip, cr, ...o }) {
+  const A6 = reference('value', 'vec4', A6_UNIFORM);
+  If(cr.greaterThan(0).and(A6.x.greaterThan(2.5)).and(A6.w.greaterThan(0.5)), () => {
+    const w = (R, x) => e2(vec2(x, h.y).sub(vec2(...R.c)).div(vec2(...R.r))).mul(step(R.z, h.z));
+    const W = vec4(w(RG.forehead, h.x), w(RG.cheeks, ax), w(RG.nose, h.x), w(RG.chin, h.x));
+    const t = W.x.add(W.y).add(W.z).add(W.w), n = one.div(max(1, t)), b = max(0, one.sub(t));
+    const by = (k) => dot(W, vec4(DR.forehead[k], DR.cheeks[k], DR.nose[k], DR.chin[k])).mul(n).add(b.mul(DR.base[k]));
+    skinMap(s, o, by('s'), by('k').mul(one.sub(lip)), by('c'), by('q'));
+  });
 }
 
 /**
@@ -183,20 +244,67 @@ export const curvNode = () => Fn((builder) => (builder.geometry?.hasAttribute?.(
  * (WP-GPUNECKHAIR) skinA6.js a6CurvRow: the pre-integrated table's row for a baked curvature cv (1/m; 0: the fallback), for the
  * vertex stage (smooth across a triangle: the bake is within 0.5..cMax already), as the GLSL's A6_VERT; not again in each light.
  */
-export const curvRow = (cv) => clamp(select(cv.greaterThan(0), cv, float(P.fallback)).div(P.cMax), 0.0, 1.0).mul((P.height - 1) / P.height).add(0.5 / P.height);
+export const curvRow = (cv, floor = float(0)) => clamp(max(select(cv.greaterThan(0), cv, float(P.fallback)), floor).div(P.cMax), 0.0, 1.0).mul((P.height - 1) / P.height).add(0.5 / P.height);
+/** (WP-SKINTONE) The curvature's floor without the SSS pass (skin.json preIntegrated.noSss; uA6.z 0), as the GLSL's A6_VERT. */
+export const noSssFloor = () => select(reference('value', 'vec4', A6_UNIFORM).z.greaterThan(0.5), float(0), float(P.noSss ?? 0));
 /** The fallback's row (a mesh without aCurv): skinA6.js A6_CURV0. */
 export const CURV_ROW0 = Math.min(1, Math.max(0, P.fallback / P.cMax)) * ((P.height - 1) / P.height) + 0.5 / P.height;
 
-/** skinA6.js a6PreInt: the table at N.L (red by nl0, the normal before the relief; green, blue by nl) at the curvature's row c (curvRow, from the vertex stage). */
-export function preInt(nl0, nl, c) {
-  const T = preIntTexture();
+/**
+ * skinA6.js a6PreInt: the table at N.L (red by nl0, the normal before the relief; green, blue by nl) at the curvature's row c (curvRow,
+ * from the vertex stage). WP-SKINTONE: T his own table (a texture node following his uPreInt: his melanin's step), else the profile's.
+ */
+export function preInt(nl0, nl, c, T = null) {
   const k = (P.width - 1) / P.width, o = 0.5 / P.width;
   const at = (x) => vec2(clamp(x.mul(0.5).add(0.5), 0.0, 1.0).mul(k).add(o), c);
-  return vec3(texture(T, at(nl0)).level(0).r, texture(T, at(nl)).level(0).gb);
+  const tap = (uv) => (T ? T.sample(uv).level(0) : texture(preIntTexture(), uv).level(0));
+  return vec3(tap(at(nl0)).r, tap(at(nl)).gb);
 }
-/** skinA6.js a6Tr: the light through the thin parts from behind (thin: aCurv.y). */
-export const transmit = (L, Nv, V, thin) =>
-  vec3(...TR.tint.map((v) => v * TR.scale)).mul(thin.mul(pow(clamp(dot(V, normalize(L.add(Nv.mul(TR.distortion))).negate()), 0.0, 1.0), TR.power)));
+/** skinA6.js a6Tr: the light through the thin parts from behind (thin: aCurv.y; WP-SKINTONE: tint his pigments', transmitTint, else the rules' tint). */
+export const transmit = (L, Nv, V, thin, tint = null) =>
+  (tint ?? vec3(...TR.tint.map((v) => v * TR.scale)).mul(thin)).mul(pow(clamp(dot(V, normalize(L.add(Nv.mul(TR.distortion))).negate()), 0.0, 1.0), TR.power));
+
+/* --------------------------------------------------------- his pigments (WP-SKINTONE) --------------------------------------------------------- */
+
+/** A row (0..4) of his pigments' uniform (material.userData.U.uHb.value: render/skinPigment.js pigmentUniform): one plain vec4 uniform. */
+export function hbRow(i) {
+  const v = new Vector4();
+  return uniform(v).onObjectUpdate(({ material }) => {
+    const a = material?.userData?.U?.uHb?.value;
+    if (a) v.set(a[i * 4], a[i * 4 + 1], a[i * 4 + 2], a[i * 4 + 3]);
+    return v;
+  });
+}
+const PGM = PIGMENT, PGT = PGM.table, PGG = PGM.global, HF = SC.P.H;
+/**
+ * (WP-SKINTONE) His skin's albedo (linear) from his pigments at the rest point p (render/skinPigment.js hbAt, albedoAt; the GLSL's
+ * vertex vPig, operator/skinA6.js A6_VERT, the same numbers): his blood and the blood's map by region (skin.json pigment.map, written
+ * into the WGSL), × blushing (FE.x), × the states (uHb[2]), × his skin's age (SkL.z), the states' whole-skin factors, the oxygenated
+ * block's share; the pigment table at his melanin's place, both blocks mixed, × the carotene's tint. Per pixel here (the WebGPU
+ * vertex stage's outputs are at their budget, WP-GPUVARY): a few gaussians a skin pixel.
+ */
+export function pigmentColor({ p, FE, SkL }) {
+  const R0 = hbRow(0), R1 = hbRow(1), S = hbRow(2);
+  const q = p.sub(vec3(...HF.o)), h = vec3(dot(q, vec3(...HF.x)), dot(q, vec3(...HF.y)), dot(q, vec3(...HF.z)));
+  const ax = abs(h.x);
+  let hb = R0.y, hx = R0.z, hf = float(0);
+  for (const R of PGM.map) {
+    const d = vec2(ax.sub(R.c[0]).div(R.r[0]), h.y.sub(R.c[1]).div(R.r[1]));
+    const e = exp(dot(d, d).negate()).mul(step(R.z, h.z));
+    const fl = e.mul(FE.x.mul(R.blush).add(S.x.mul(R.exert)).add(S.z.mul(R.anger)));
+    hb = hb.add(e.mul(S.y.mul(R.cold).add(SkL.z.mul(R.age)).add(R.rest))).add(fl);
+    hf = hf.add(fl);
+    if (R.deox) hx = hx.sub(e.mul(R.deox).mul(S.y));
+  }
+  hb = hb.mul(S.x.mul(PGG.exert).add(S.z.mul(PGG.anger)).add(1)).mul(one.sub(S.y.mul(PGG.cold))).mul(one.sub(S.w.mul(PGG.fear)));
+  hx = hx.add(one.sub(hx).mul(PGG.flushOxy).mul(min(1, hf.div(PGG.flushRef))));
+  hx = clamp(hx.sub(S.w.mul(PGG.fearDeox)).sub(S.y.mul(PGG.coldDeox)), 0.0, 1.0);
+  const v = clamp(hb.sub(PGT.hb[0]).div(PGT.hb[1] - PGT.hb[0]), 0.0, 1.0).mul((PGT.h - 1) / (2 * PGT.h)).add(0.5 / (2 * PGT.h));
+  const T = pigmentTexture();
+  return mix(texture(T, vec2(R0.x, v.add(0.5))).level(0).rgb, texture(T, vec2(R0.x, v)).level(0).rgb, hx).mul(R1.xyz);
+}
+/** (WP-SKINTONE) The light through, tinted by his pigments (the GLSL's vCurv.yzw): the baked weight × norm × exp(−sigma × the thickness past thin[0], mm). */
+export const transmitTint = (thin) => thin.mul(hbRow(4).xyz).mul(exp(hbRow(3).xyz.mul(one.sub(thin)).mul((TR.thin[1] - TR.thin[0]) * 1000).negate()));
 
 /**
  * The skin's direct light, added to three's (lm its lighting model, d the light's data): S { mask (the skin, a float node), n0 (the
@@ -210,7 +318,7 @@ export function skinDirect(lm, d, S) {
   const nl = dot(Nv, L), nl0 = dot(S.n0, L);
   const sw = vec3(...(S.wrap ?? N.wrap.w));
   const gj = clamp(vec3(nl0, nl, nl).add(sw).div(sw.add(1)), 0.0, 1.0);
-  const pi = preInt(nl0, nl, S.curv.x).add(transmit(L, Nv, V, S.curv.y));
+  const pi = preInt(nl0, nl, S.curv.x, S.preTex ?? null).add(transmit(L, Nv, V, S.curv.y, S.tr ?? null));
   const sIrr = select(A6.x.greaterThan(0.5), pi, gj);
   const dotNL = clamp(nl, 0.0, 1.0);
   const F = F_Schlick({ f0: specularColor, f90: specularF90, dotVH: clamp(dot(V, L.add(V).normalize()), 0.0, 1.0) });

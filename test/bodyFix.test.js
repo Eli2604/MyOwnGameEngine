@@ -227,7 +227,8 @@ test('3. no red streaks: the bones\', veins\' and tendons\' relief in the red li
 test('3b. the operator program: sN0 from shM (the relief), the bump from sh', async () => {
   const { makeOperatorMaterial } = await import('../src/operator/shader.js');
   const m = makeOperatorMaterial();
-  const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <beginnormal_vertex>\n#include <begin_vertex>', fragmentShader: ['common', 'color_fragment', 'roughnessmap_fragment', 'metalnessmap_fragment', 'lights_physical_fragment', 'emissivemap_fragment', 'aomap_fragment', 'normal_fragment_maps', 'lights_physical_pars_fragment'].map((k) => `#include <${k}>`).join('\n') };
+  // (WP-SKINNING: the figure's program carries three's skinning chunks, which operator/dqSkin.js patches round)
+  const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <skinning_pars_vertex>\n#include <beginnormal_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>', fragmentShader: ['common', 'color_fragment', 'roughnessmap_fragment', 'metalnessmap_fragment', 'lights_physical_fragment', 'emissivemap_fragment', 'aomap_fragment', 'normal_fragment_maps', 'lights_physical_pars_fragment'].map((k) => `#include <${k}>`).join('\n') };
   m.onBeforeCompile(sh);
   assert.match(sh.fragmentShader, /sN0=bumpN\(-vViewPosition,normal,shM\*[\d.]+\);normal=bumpN\(-vViewPosition,normal,sh\*1\.4\);/);
   assert.match(sh.fragmentShader, /float sr,sm,sh,shM;/);
@@ -282,8 +283,8 @@ test('6. the figure\'s program: the relief one loop (not 29 inlined copies), cul
   assert.ok(calls('rlSeg') <= 2, 'rlSeg declared and called once: the relief a loop');
   assert.match(BODY_RELIEF_GLSL, /for\(int i=0;i<uOpN\*\d+;i\+\+\)/, 'its bound one the compiler cannot see (not unrolled)');
   assert.match(BODY_RELIEF_GLSL, /if\(dot\(e,e\)>S\.w\)continue;/, 'each line skipped outside its sphere');
-  assert.ok(f.length < 89000, `the fragment's text ${f.length}`); // (WP-OPCOMPILE2: the sun and directional lights' calls stored and RE_Direct once in a loop, render/lightLoops.js oneDirectCall: the text 88 417 → 88 664 (+247) for one copy of the lighting model fewer a directional light, ~5.8 k of its inlined size each (test/opCompile2.test.js): 88 500 → 89 000) 87 500 → 88 500: the user's sweat (garment.js SWEAT_UNIFORM, 2026-12-29) +~900; WP-GPUNECKHAIR: the neck's creases' and the skin table's row moved to the vertex stage, 88 313 → 87 808: 88 500 → 88 000; WP-OPCOMPILE: the surface's, the cloths' and the folds' noises one call a slot, the text 87 808 → 88 417 (+609) for its inlined size 127 036 → 115 821 (what D3D compiles, test/opCompile.test.js): 88 000 → 88 500
-  assert.ok(samplers <= 8, `${samplers} samplers (the 780M's 16 units)`);
+  assert.ok(f.length < 91000, `the fragment's text ${f.length}`); // WP-MAINMERGE (2026-12-31): main's head and skin work (below) on top of WP-OPCOMPILE and WP-OPCOMPILE2 (the noises one call a slot, the directional lights' RE_Direct once: 87 808 → 88 664 with 89 000): 88 664 → 90 874, the bound main's own 91 000; WP-FACELIGHT (FEAT-494): the key's close map's lookup (render/shadowCascades.js figShadow) and the skin's mark (MAT_SKIN), ~89 933 → ~90 650: 90 000 → 91 000; WP-EYES2 (FEAT-494): the key light on the close eye (eyeShade.js eyKeyL, the lashes' shadow, the ruff), ~88 880 → 89 933: 89 000 → 90 000; WP-SKINMAPS (FEAT-494): the skin's micro-detail map (skinA6.js a6Tri, a6Map, a6Face, the pores' regions shared), 87 948 → ~88 880: 88 000 → 89 000; 87 500 → 88 500: the user's sweat (garment.js SWEAT_UNIFORM, 2026-12-29) +~900; WP-GPUNECKHAIR: the neck's creases' and the skin table's row moved to the vertex stage, 88 313 → 87 808: 88 500 → 88 000
+  assert.ok(samplers <= 9, `${samplers} samplers (the 780M's 16 units)`); // (WP-SKINMAPS: 7 → 8, the detail map uSkD; WP-FACELIGHT: 8 → 9, the key's close map uFigSh)
 });
 
 test('6b. the relief\'s loop draws what reliefAt does (its tables and its cull)', () => {

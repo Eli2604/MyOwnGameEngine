@@ -154,7 +154,7 @@ test('his own copy without the head\'s own eyes or teeth (IctHead.setHide), kept
 
 test('MakeHuman\'s iris his: the face\'s colour or his seed\'s, the texture\'s brightness kept', () => {
   assert.ok(GARMENT_FRAG_FN.includes(IRIS_GLSL), 'the head\'s own eyes and MakeHuman\'s one colour');
-  const sh = { uniforms: {}, fragmentShader: '#include <common>\nvoid main(){\n#include <map_fragment>\n#include <roughnessmap_fragment>\n}' };
+  const sh = { uniforms: {}, fragmentShader: '#include <common>\nvoid main(){\n#include <map_fragment>\n#include <roughnessmap_fragment>\n#include <emissivemap_fragment>\n}' /* (WP-EYES2: the key light's emission at emissivemap) */ };
   mhEyeShader(sh);
   const GU = { uFX: { value: new Float32Array(56) }, uFace2: { value: { w: 0.7 } } };
   mhIrisShader(sh, GU);
