@@ -16,12 +16,14 @@ import { isPlace } from '../src/models/composite.js';
 const copy = (o) => JSON.parse(JSON.stringify(o));
 const city = () => copy(diskScene('portCity').zones.city);
 const near = (a, b, what) => assert.ok(a.every((v, i) => Math.abs(v - b[i]) < 0.02), `${what}: ${a} not ${b}`);
+// (nothing followed: WP-PORTROUTES's counts too)
+const NONE = { blocks: 0, buildings: 0, nodes: 0, turned: 0, pavements: 0, trees: 0, tracks: 0 };
 const terrainOf = (zd) => zd.objects.find((o) => o.type === 'terrain' && o.baked === 'city');
 
 test('as baked, nothing moves; the streets\' junctions kept with the city', () => {
   const zd = city();
   const before = copy(zd.objects.filter((o) => o.type === 'cityBuilding').map((o) => [o.x, o.z]));
-  assert.deepEqual(followCity(zd), { blocks: 0, buildings: 0, nodes: 0 });
+  assert.deepEqual(followCity(zd), NONE);
   assert.ok(Object.keys(zd.city.streets).length > 4, 'each street its junctions');
   assert.deepEqual(zd.objects.filter((o) => o.type === 'cityBuilding').map((o) => [o.x, o.z]), before);
   assert.equal(followCity({ objects: [], city: {} }), null, 'not a baked city');
@@ -52,7 +54,7 @@ test('a block\'s area moved: its buildings, their layout and the block follow', 
   assert.deepEqual(zd.objects.filter((q) => q.type === 'cityBuilding' && !was.some((w) => w.o === q)).map((q) => [q.x, q.z]), others);
   const B = L.blocks.find((b) => b.id === A.block.id);
   assert.ok(Math.abs((B.rect[0] + B.rect[2]) / 2 - (A.x + T.params.width / 2)) < 0.02, 'the block where its area is');
-  assert.deepEqual(followCity(zd), { blocks: 0, buildings: 0, nodes: 0 }, 'followed: nothing more');
+  assert.deepEqual(followCity(zd), NONE, 'followed: nothing more');
 });
 
 test('a street\'s points moved: the layout\'s junctions follow (the other street through them too)', () => {
@@ -72,7 +74,7 @@ test('a street\'s points moved: the layout\'s junctions follow (the other street
   // (an avenue through that junction: its line goes with it, its route as it was)
   const through = Object.entries(zd.city.streets).filter(([k, q]) => k !== name && q.nodes.includes(node));
   assert.ok(through.length >= 1, 'another street through the junction');
-  assert.deepEqual(followCity(zd), { blocks: 0, buildings: 0, nodes: 0 });
+  assert.deepEqual(followCity(zd), NONE);
 });
 
 test('a city placed and baked in the editor gets its buildings\' insides', async () => {

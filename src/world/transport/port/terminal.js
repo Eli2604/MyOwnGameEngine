@@ -24,6 +24,8 @@ import DISPATCH_RULES from '../../../files/rules/dispatch.json' with { type: 'js
  *   stepTerminal(sim, dt)      each step (sim/simulation.js), at real time (sub-steps of 0.1 s)
  *   terminalShipMotion(T, w)   how the ship at the berth has moved since she was built (her float), or null
  *   boxPose(b, M)              where a box is now: { p, R } (on her deck carried by M)
+ *   terminalDeckRise(T, st, y) how far up from as built her stack st's top at y is now (her float): a crane's spreader
+ *                              lowered onto her deck goes there (WP-PORTROUTES)
  *
  * The scheduler: a ship at the berth is a *call* (a vessel of a line, def.vessels: her name, her moves); each
  * crane works the bays in its reach, its share of the call's discharge first (the highest stack of
@@ -420,6 +422,17 @@ const run = (m, ops) => {
   m.opT = 0;
 };
 const deckY = (T, st, h = st.boxes.length) => T.L.ship.floor + h * CH;
+/**
+ * How far her stack's top (y, as built, at the stack st) is up from where she was built, now (her float's heave, roll and
+ * pitch: sim/shipAfloat.js carried; FEAT-269, WP-PORTROUTES): the spreader lowered onto her deck follows it (her few
+ * centimetres); 0 for a hull that stays.
+ */
+export function terminalDeckRise(T, st, y) {
+  const M = terminalShipMotion(T, T.sim?.world);
+  if (!M) return 0;
+  const q = carried(M, [T.L.ship.bays[st.bay], y, T.L.ship.rows[st.row]], [0, 0, 0]);
+  return Number.isFinite(q[1]) ? q[1] - y : 0;
+}
 
 function gantryOk(T, cr, x) {
   return T.cranes.every((o) => o === cr || (Math.abs(o.x - x) >= C.clear && Math.abs(o.xGoal - x) >= C.clear));
@@ -476,7 +489,9 @@ function doOp(T, cr, op, dt) {
     // acceleration swings the spreader; the gantry, kept clear of the next crane)
     case 'ys': {
       const M = CRANE_JOINTS.ys.motion;
-      return axis(cr, 'ys', op.to, hoistSpeed(T, CRANE_FORCES, cr.box ? 'hoistLoaded' : 'hoistEmpty', cr, C.spreaderKg, op.to > cr.ys), M.a, dt);
+      // (onto her deck: where it is now, afloat)
+      const to = op.deck ? op.to + terminalDeckRise(T, op.deck, op.to) : op.to;
+      return axis(cr, 'ys', to, hoistSpeed(T, CRANE_FORCES, cr.box ? 'hoistLoaded' : 'hoistEmpty', cr, C.spreaderKg, to > cr.ys), M.a, dt);
     }
     case 'tz': {
       const v0 = cr.v.tz, M = CRANE_JOINTS.tz.motion;
@@ -547,7 +562,7 @@ function plan(T, cr) {
       { k: 'x', to: x },
       { k: 'tz', to: z },
       { k: 'settle' },
-      { k: 'ys', to: deckY(T, best) },
+      { k: 'ys', to: deckY(T, best), deck: best },
       { k: 'pause', s: C.lock },
       { k: 'do', f: () => {
         const b = best.boxes.pop();
@@ -633,7 +648,7 @@ function plan(T, cr) {
       { k: 'ys', to: top },
       { k: 'tz', to: z },
       { k: 'settle' },
-      { k: 'ys', to: deckY(T, best, best.boxes.length + 1) },
+      { k: 'ys', to: deckY(T, best, best.boxes.length + 1), deck: best },
       { k: 'pause', s: C.unlock },
       { k: 'do', f: () => {
         const b = cr.box;

@@ -2043,9 +2043,11 @@ export class Editor {
     // worker builds: their gizmo, their saved place; FEAT-235 W2)
     if (C.scene?.objects) followPaths(C.scene.objects, C.scene.world?.h ?? 0.1);
     // (a baked city following its terrain's edits: a block's area moved, its buildings with it; a street redrawn, the
-    // junctions its people and cars go by; FEAT-269, src/world/gen/city/cityFollow.js)
-    const zc = (C.scene?.zones?.[C.scene.zone] ?? C.scene)?.city;
-    if (zc && C.scene?.objects) followCity({ objects: C.scene.objects, city: zc });
+    // junctions its people and cars go by, its pavements and trees; a block turned or resized; the railway's tracks with
+    // its rail routes, the scene's line: FEAT-269, src/world/gen/city/cityFollow.js, WP-PORTROUTES)
+    const zd = C.scene?.zones?.[C.scene.zone];
+    const zc = (zd ?? C.scene)?.city;
+    if (zc && C.scene?.objects) followCity({ objects: C.scene.objects, city: zc, origin: zd?.origin }, { railways: C.scene.railways, key: C.scene.zone });
     // (a group's home round it and a patrol area drawn in its frame made places in the world, so saved: FEAT-232,
     // ai/placeConvert.js; not the patrol area being drawn now, editor/patrolPanel.js: made one when it is done)
     if (C.scene?.objects) toWorldAreas(C.scene, { skip: (node) => this.patrol?.drawingArea?.(node) });
