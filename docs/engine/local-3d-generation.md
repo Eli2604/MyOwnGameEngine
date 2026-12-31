@@ -822,11 +822,13 @@ but the background, its largest piece), the flood's cut only when the model find
 classes with the pixels, so **the background is never sampled**:
 
 - **Hair** (`segHair`): the hair pixels joined to the head; its colour the median of those between two brightness
-  percentiles (`hair.lum`: the shine and the shadow left out), its root and tip; its reach by its lowest row against her
+  percentiles (`hair.lum`: the shine and the shadow left out), made a hair's own colour (`hairPigment`,
+  `hair.pigment`: the picture's light tints it, a sunset's warm grey on blond hair, so its hue is kept within natural
+  hair's and its saturation raised to a floor; a grey is left grey), its root and tip; its reach by its lowest row against her
   ears, shoulders, chest, waist and hips; long past the shoulders, wavy by its edge's waves; and her **groom**
   (`looks.groom` `scalp`: its length from her crown to its lowest row, its curl from the waves by `hair.curl`'s knots), so
   the hair grown on her (`sim/groom.js`) is as long and as curly as the picture's. On the user's picture: long wavy, to
-  the chest, a warm blond, its groom 0.55 m with a curl of 0.31 (before: short, #4d523d).
+  the chest, a golden blond (#c49363, seen as #ae8d79), its groom 0.55 m with a curl of 0.31 (before: short, #4d523d).
 - **The gown** (`segGarment`): the clothes' share and median colour in bands from the chest to the hips, the hips to the
   knees, the knees to the ankles; one garment when both upper bands are mostly clothes of the same colour (`gown.oneShare`,
   the dress's `sameTol`); skin and clothes by their class (`skinAt`, `garmentAt`) for the top, the straps and a slit. A
@@ -836,7 +838,9 @@ classes with the pixels, so **the background is never sampled**:
 **Her legs inside the cloth.** The bench's camera (about 4.7 m) put her cloth on the far, baked rung (skinned with her,
 no collision), so a stride went through the skirt. The bench's animation now holds her cloth at the near rung
 (`animate.cloth.tier`, its distance held at 0): simulated against her limbs' capsules (thighs and shins included), settled
-over `animate.preroll` seconds of rest first. A slit opens only where the picture has one.
+over `animate.preroll` seconds of rest first. She is placed and turned before each step and her skeleton's matrices
+brought to where she is (the page draws once a picture; the cloth takes her skin's place from them), so the walk's start
+1.5 m along the bench does not tear the gown off her. A slit opens only where the picture has one.
 
 **A calm rest and a walk** (`src/operator/rig.js` `calmIdle`, `calmWalk`, `CALM_AS`, `calmNow`): a person from a picture
 (the blank person's bare hands, `calmKit`), and any civilian (`render/enemies.js`), stands at rest, arms relaxed at the

@@ -433,6 +433,17 @@ async function shot(kind, st = {}) {
  * simulated against his limbs' capsules, so a leg pushes the skirt and never goes through it), his rest played and stepped
  * for animate.preroll s, the cloth settled before the first frame.
  */
+/**
+ * His figure stepped dt with his skeleton's matrices brought to where he is now: his live cloth takes his skin's place from
+ * them (operator/clothFigure.js stepLive), and the page draws only once a frame, so without this the cloth was simulated
+ * against where he stood at the last picture (WP-GOWN3: the gown torn off him by the walk's first step).
+ */
+function stepFigure(f, dt) {
+  f.group.parent?.updateMatrixWorld(true);
+  f.group.updateMatrixWorld(true);
+  f.skel?.update?.();
+  f.update(dt);
+}
 function animStart(f) {
   S.animOn = true;
   const A = S.shots.animate ?? {};
@@ -443,7 +454,7 @@ function animStart(f) {
   }
   f.play('idle', { force: true, restart: true });
   const dt = 1 / (A.fps ?? 24);
-  for (let k = 0; k < Math.round((A.preroll ?? 1) / dt); k++) f.update(dt);
+  for (let k = 0; k < Math.round((A.preroll ?? 1) / dt); k++) stepFigure(f, dt);
   f.picT = 0;
 }
 /**
@@ -482,9 +493,15 @@ async function frame({ turn = 0, clip = 'stand', t = 0, x = 0, cam = 0 }) {
     let move = 0;
     if (S.fig) {
       const f = S.fig;
+      // (placed and turned before he is stepped: his live cloth is simulated in the world, so a jump between steps (the turntable's
+      // last view to the walk's start, 1.5 m along the bench) would tear it off him; WP-GOWN3)
+      f.group.rotation.y = 0;
+      m.rotation.y = turn;
+      m.position.x = x;
+      m.updateMatrixWorld(true);
       if (clip !== 'stand' && !S.animOn) animStart(f);
       if (f.shown !== (clip === 'stand' ? 'idle' : clip) || t === 0) f.play(clip === 'stand' ? 'idle' : clip, { force: true, restart: true });
-      if (t > 0) f.update(t - (f.picT ?? 0));
+      if (t > 0) stepFigure(f, t - (f.picT ?? 0));
       f.picT = t;
       const v = new THREE.Vector3();
       f.group.rotation.y = 0;

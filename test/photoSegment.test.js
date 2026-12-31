@@ -81,3 +81,17 @@ test('the tiles: squares over her head and upper body; a picture no bigger than 
   for (const t of tiles) assert.equal(t[2] - t[0], t[3] - t[1], 'square');
   assert.deepEqual(G.segTiles([0, 0, 150, 150], 150, 150), [], 'a picture no bigger than a tile: none');
 });
+
+test('the hair\'s colour its own, not the light\'s: a sunset\'s warm grey on blond hair made golden; a grey left grey', () => {
+  const pg = RULES.segment.hair.pigment;
+  const hue = ([r, g, b]) => {
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    return mx === r ? (60 * ((g - b) / d)) % 360 : mx === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+  };
+  // (the user's picture's hair as the classes read it, lit by the sunset: #ae8d79)
+  const gold = S.hairPigment([174, 141, 121], pg);
+  assert.ok(hue(gold) >= pg.hue[0] - 1 && hue(gold) <= pg.hue[1] + 1, `${gold}: ${hue(gold)}°`);
+  assert.ok(gold[0] > gold[1] && gold[1] > gold[2]);
+  assert.deepEqual(S.hairPigment([150, 150, 148], pg), [150, 150, 148], 'grey');
+  assert.deepEqual(S.hairPigment([20, 18, 16], pg).map((v) => v < 40), [true, true, true], 'black stays dark');
+});

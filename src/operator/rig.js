@@ -4709,7 +4709,7 @@ CLIPS._rest = [1, () => freeHands(stance(pose0()), [0.23, 0.93, 0.03], [-0.23, 0
 // it, instead use calm rest position and make it walk"): standing easy, both legs straight, the weight even, the arms relaxed
 // at the sides and a breath; walking with them swinging loose. Not the soldier's stance nor his fists up (the unarmed idle is
 // the guard): OperatorFigure.clipName plays these for idle and walk when he is calm, CALM_AS)
-export const CALM_HANDS = { l: [0.21, 0.91, 0.01], r: [-0.21, 0.91, 0.01], lPole: [1, -0.3, -0.6], rPole: [-1, -0.3, -0.6], swing: 0.13 };
+export const CALM_HANDS = { l: [0.22, 0.74, 0.04], r: [-0.22, 0.74, 0.04], lPole: [1, -0.3, -0.6], rPole: [-1, -0.3, -0.6], swing: 0.13 };
 CLIPS.calmIdle = [IDLE.period, (t, u) => {
   const H = CALM_HANDS, p = freeHands(pose0(), H.l.slice(), H.r.slice(), H.lPole, H.rPole), f = TAU * u;
   p.chest = [IDLE.chest * sin(f), 0, 0]; p.spine = [IDLE.spine * sin(f), 0, 0]; p.head = [IDLE.headPitch * sin(f), IDLE.headYaw * sin(f + 0.9), 0];

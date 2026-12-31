@@ -661,10 +661,11 @@ export function segHair(px, P, m, earSpan, height, R = RULES) {
   }
   numbers.pixels = n;
   const keep = (i) => mask[i] === 1;
-  const col = classColour(px, seg, [SEG_CLASS.hair], keep, G.lum) ?? [96, 72, 48];
+  const seen = classColour(px, seg, [SEG_CLASS.hair], keep, G.lum) ?? [96, 72, 48];
   const span = Math.max(1, yB - y0);
-  const root = classColour(px, seg, [SEG_CLASS.hair], (i) => keep(i) && Math.floor(i / px.w) <= y0 + G.rootTip * span, G.lum) ?? col;
-  const tip = classColour(px, seg, [SEG_CLASS.hair], (i) => keep(i) && Math.floor(i / px.w) >= yB - G.rootTip * span, G.lum) ?? col;
+  const col = hairPigment(seen, G.pigment);
+  const root = hairPigment(classColour(px, seg, [SEG_CLASS.hair], (i) => keep(i) && Math.floor(i / px.w) <= y0 + G.rootTip * span, G.lum) ?? seen, G.pigment);
+  const tip = hairPigment(classColour(px, seg, [SEG_CLASS.hair], (i) => keep(i) && Math.floor(i / px.w) >= yB - G.rootTip * span, G.lum) ?? seen, G.pigment);
   const yS = P.shoulderMid[1], yH = P.hipMid[1];
   const marks = [['hips', yH], ['waist', yS + G.waist * (yH - yS)], ['chest', yS + G.chest * (yH - yS)], ['shoulders', yS], ['neck', P.earMid[1] + 0.5 * (yS - P.earMid[1])]];
   const reach = marks.find(([, y]) => yB >= y)?.[0] ?? 'ears';
@@ -673,10 +674,28 @@ export function segHair(px, P, m, earSpan, height, R = RULES) {
   const len = r2((yB - top) / perM);
   const curl = r2(knotLine(G.curl, waves));
   const hair = long ? (waves >= Hh.wavyAmp ? 'longWavy' : 'long') : 'short';
-  Object.assign(numbers, { reach, length: len, waves, curl, style: hair, colour: hex(col), root: hex(root), tip: hex(tip) });
+  Object.assign(numbers, { reach, length: len, waves, curl, style: hair, seen: hex(seen), colour: hex(col), root: hex(root), tip: hex(tip) });
   // (grown as her groom: its length, curl and colours root to tip over the style's: operator/hairGroom.js, sim/groom.js)
   const groom = { v: 1, regions: { scalp: { len, curl, root: hex(root), tip: hex(tip) } } };
   return { looks: { hair, hairColour: hex(col), beard: 'clean', groom }, numbers };
+}
+
+/**
+ * A hair colour as the picture shows it (lit by its light: a sunset's warm grey) made a hair's own (FEAT-478, WP-GOWN3; the
+ * user: the blond hair read as grey): its hue kept within natural hair's (pg.hue, degrees: from red-brown to golden), its
+ * saturation at least pg.minSat, its lightness as seen; a grey (saturation under pg.greyBelow) left grey. rgb → [r, g, b].
+ */
+export function hairPigment(rgb, pg) {
+  if (!pg) return rgb;
+  const [r, g, b] = rgb.map((v) => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  const s0 = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  if (s0 < pg.greyBelow) return rgb;
+  let h = d === 0 ? 0 : mx === r ? 60 * (((g - b) / d) % 6) : mx === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+  if (h < 0) h += 360;
+  h = h > 270 ? pg.hue[0] : Math.min(pg.hue[1], Math.max(pg.hue[0], h));
+  const s = Math.max(s0, pg.minSat), C = (1 - Math.abs(2 * l - 1)) * s, X = C * (1 - Math.abs(((h / 60) % 2) - 1)), m0 = l - C / 2;
+  const [a1, b1, c1] = h < 60 ? [C, X, 0] : [X, C, 0];
+  return [a1, b1, c1].map((v) => Math.round(Math.min(1, Math.max(0, v + m0)) * 255));
 }
 
 /**
