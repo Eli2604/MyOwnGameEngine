@@ -411,6 +411,61 @@ some from its front; rows of benches, the café's tables, the changing rooms' sp
 tests as one record; a plan of sums is code until the layout format can say a spot relative to a side (its numbers to the
 rules file with the kept generators', stage 8).
 
+### Stage 7: the lands (round 419, WP-MODELFILES7)
+
+**Done on its branch (2026-12-31).** The lands are **land files**: island (with its waterfall, canal, pond and cenote),
+campIsland (with its beach: stage 5 left it here), beach, seaRocks, wreckCoast and the dragon isle's windows
+(fantasyLand) are model files of a new shape `land` (public/library/models/<model>.json: label and parameters; made a
+model by src/models/landModel.js, one line in models/fileModel.js), their ground and features a land file per parameter
+set and voxel size (public/library/lands/generated/<model>/<hash>-h<cm>.land.json and .land.bin, listed in its
+index.json; read by src/files/landFiles.js, laid by src/world/gen/terrain/landFile.js;
+[the format](../../engine/world/models.md#land-files-the-lands-are-files-too)). Their generators are **authoring code**
+now: src/models/island.js, islandFall.js, campIsland.js, beach.js, seaRocks.js and wreckCoast.js moved to
+tools/authoring/lands/, and fantasyIsland.js's land (its places' numbers, the height functions, fantasyLand) to
+tools/authoring/lands/dragonIsle.js; its signpost and landing stage (no lands) to src/models/landingStage.js, the
+`LANDS` registry the archipelago draws by function (the Port city's coast) to models/portCoast.js. The authoring tool
+tools/authoring/landFiles.mjs runs a generator for each scene placement (at its world's voxel size), the sets the tests
+build and each land's defaults, and writes what it built: the ground as a column per cell (bottom, top and water tops
+float64 as made, its kind of ground, the cell's noise the build's rng or a hash of its place as the generator drew it, a
+beach's two band fades), height-field prims as they were (float32), the rest of its prims as data, a cenote as its
+record and exit (its carves made again by src/world/gen/terrain/cenote.js `cenoteCarves`: cenoteStamp split so) and a
+moored boat as the call that made it (models/rowBoat.js placeRowBoat: hulls are cut by tests); every file is laid again
+as it is written and must give the same prims. 26 files, 1.8 MB (the dunes' beach 360 KB, the shakeSea beach 230 KB, the
+carrier's camp island 170 KB, an island 50–130 KB, the tests' two beaches 95–100 KB, a coast or a window of the dragon
+isle 1–25 KB; float64 kept so that
+the voxels are the generator's to the bit: quantised to the voxels, an island was 6 KB, but a box thinner than a voxel is
+widened about its middle by the voxelizer, so a quantised level does not always give the same voxels). The page reads a
+scene's land files before it builds it (main.js, sim/prebuild.worker.js `loadSceneLands`); node reads one when asked.
+
+Compared with a throwaway script (the world built from the old generators, src/models/*.js at fcac7893f read from git,
+against the world laid from the files: every typed array of the world and every record, by hash): the defaults, every
+placement in public/ (35: the islands of the carrier, cenote, fantasy, heliBattle and intro scenes, the camp islands, the
+dunes and shakeSea beaches, the rocky coast, the wreck coast, 18 windows of the dragon isle) and each parameter at its
+min, max and a step on (width, depth and length at 1.5× rather than their max, a 300 m coast being 2 GB of voxels), each
+flag flipped and each option, at two voxel sizes each (0.25 and 0.5 m; the camp island and the coasts 0.5 and 1 m):
+666 cases (with the three sets the tests build), 0 differences. Two of the dragon isle's windows (the smithy's and
+the forest's) lay nothing in a world of their zone's size alone, from the old code as from the file (their ground is
+under their zone's floor).
+
+**The seed:** a land's rng (an island's colour noise) and its seeded shapes are baked per parameter set, the seed one of
+them: a file per seed a scene uses, not one for any seed. A new seed (or any new setting) lays nothing until the tool is
+run (the editor says *needs a bake* with the command; [known limitations](../../engine/known-limitations.md#models-from-files-feat-200-wp-modelfiles)).
+The colour noise itself is not in the file: the build's rng is drawn once per cell at load, as the generator drew it.
+
+**Kept in code, with the reason:**
+- **reef** (models/reef.js) and **dunes** (models/dunes.js): not lands but the terrain's brushes and characters (the Reef
+  brush, a terrain area's `reef` and `dunes` character: models/terrainLayer.js, terrainCharacter.js, dunePaint.js), which
+  shape whatever ground the user painted, any size and place; a file can hold a shape made once, not a rule applied to
+  painted ground. The beach's dunes were baked with the beach (its generator calls duneField).
+- **archipelago** (models/archipelago.js, drawn by render/archipelago.js): not voxels but the drawn sea floor round a
+  scene's places to 2.6 km, from the scene's own list of islands (data already: `archipelago.islands`), shelves round its
+  zones and its lands' heightmaps (files/landMaps.js): sampled wherever the camera looks at any distance; a file of it
+  would be a heightmap a scene, its look then the file's resolution. Its noise and the islands' profile are the
+  renderer's. (A question: bake each scene's archipelago into a heightmap? Default: no.)
+- **portCoast** (the Port city's coast, 5 placements): left for a later stage: its surface (portSurface, drawnHeight) is
+  read live by the rails' drawing (render/rail.js), the sea and world/gen/port/coastBake.js; those readers move to the
+  file's grid first.
+
 **The 201 files of src/models after stage 1**, by kind, and the plan for each (counts: 27 over baked files, 45
 records, 29 small props, 8 places, 6 vehicles, 10 lands, 6 networks and cloth, 45 not models, 25 kept in code):
 
@@ -421,9 +476,9 @@ records, 29 small props, 8 places, 6 vehicles, 10 lands, 6 networks and cloth, 4
 | **Mixed** (3) | carrier (carrierBelow a file; the jet and the flight deck lay 16 shapes), militaryBase (four files; blast walls and roads any length), surveillance (the guarded office a file; cameras, cabinets, racks, monitors, mirrors 10 shapes) | the files' halves **done in stage 2** (model files: carrierBelow, hqBuilding, barracks, helipad, guardPost, guardedOffice); the rest as layouts with parameters (the brazier's way: a library object for any value, stage 6) |
 | **Records, no voxels** (45: a placement that makes agents, zones or drawn things) | actor, agentGroup, animal, apes, camera, campPatrol, cavalry, climber, dog, dragon, enemy, fightPair, flowerBed, formation, furniturePiece, giantSpider, gravityZone, groundCover, groundProp, helicopter, imported, jetFlight, kraken, light, livingRoom, looseProps, monkeys, portrait, scannedProp, seaLife, spiderWeb, spikeStrip, squad, statue, submarine, suv, teaCup, throwPair, timeZone, treeObjects, wallRunner, waterVortex, weatherZone, windHose, windJet | model files with a generic `emit` hook (the record under its key, the placement's parameters in it); the agents' behaviour in their rig and agent files (FEAT-206); the few prims some lay (animal, dog, imported, scannedProp, statue) from their objects (stage 4). Done (round 416): 27 model files with a `records` shape (above); the other 18 stage 4b, the reasons above |
 | **Small props laid in code** (29) | alarm, boulder, burner, candelabra, candle, chair, commandPost, couch, crate, deadWood, fence, floodLight, furniture, gasCylinder, grass, gunRest, hedge, impactLab, metalBar, phoenixPerch, rangeTarget, sideTable, torch, trainingDummy, wall, waterJet, window, windTurbine, woodPile | library objects; those sized by their parameters (a wall, a fence, a window, a woodpile) layouts with parameters; their fires and lights hooks (stage 5). Done (round 417): 28 model files with a `shapes` shape (above); furniture not a model (stage 8) |
-| **Places laid in code** (8) | campIsland, climbGym, greatHall, officeShell, openSea, solarPark, volcano, voyage | baked files (tools/authoring/primFiles.mjs) or layouts, their behaviour hooks; the places' scenes keep the placement (stage 5). Done (round 417): openSea, officeShell, volcano, solarPark model files of `shapes`; (round 437, 5b) greatHall, climbGym, voyage (with campSite and tavern) model files of `shapes`, the roofs cut shapes; campIsland stage 7, the reasons above |
+| **Places laid in code** (8) | campIsland, climbGym, greatHall, officeShell, openSea, solarPark, volcano, voyage | baked files (tools/authoring/primFiles.mjs) or layouts, their behaviour hooks; the places' scenes keep the placement (stage 5). Done (round 417): openSea, officeShell, volcano, solarPark model files of `shapes`; (round 437, 5b) greatHall, climbGym, voyage (with campSite and tavern) model files of `shapes`, the roofs cut shapes; (round 419, stage 7) campIsland a land file |
 | **Vehicles laid in code** (6) | car, motorcycle, rocketTruck, navalLauncher, rowBoat, tank | layouts with parameters per kind (colour, size, load as numbers in the layout), the hull format agreed with the frigate's for the boats (stage 6) |
-| **Lands** (10) | island, islandFall, fantasyIsland, beach, reef, archipelago, portCoast, wreckCoast, seaRocks, dunes | each land a land file (heights and features: the cenote's record, the waterfall, the canal, the pond, the pier and boats as scene objects), baked by an authoring tool from its parameters and seed (files/landMaps.js already reads the dragon isle's heights); the voxels laid from the file at load (stage 7) |
+| **Lands** (10) | island, islandFall, fantasyIsland, beach, reef, archipelago, portCoast, wreckCoast, seaRocks, dunes | each land a land file (heights and features: the cenote's record, the waterfall, the canal, the pond, the pier and boats as scene objects), baked by an authoring tool from its parameters and seed (files/landMaps.js already reads the dragon isle's heights); the voxels laid from the file at load (stage 7). Done (round 419): island, campIsland, beach, seaRocks, wreckCoast and fantasyLand (the dragon isle's windows) land files, their generators tools/authoring/lands/; reef, dunes and the archipelago kept, portCoast left ([stage 7](#stage-7-the-lands-round-419-wp-modelfiles7)) |
 | **Networks and cloth** (6) | port, rail, docks, cityStreets, clothWorks, clothesline | the port's kinds, the docks' pieces and the cloth works' curtains, banners, flags, stalls, tents and tarpaulins layouts with parameters; the streets' and the rail's runs laid along the scene's route data by the kept sweep, their numbers in rules (stage 6) |
 | **Not models** (45: tools, data and engine parts in the wrong folder) | cableCommands, cableData, cablePick, cableShapes, cableSources, curveMath; carrierLines, objectLines; buildingDesign, cityBuildingDesign, docksDesign, furnishedHouseDesign, officeBlockDesign, officeBlockPlan, villageHouseDesign, houseGenerator, houseParams; cityBuildingIds, citySaved; hitZones, humanZones, creatureZones, vehicleZones; lightAim, lightAnim, lightWhen, pieceLightWorld; teethSet, tongueSet, dogHead, crownForm; surfacePaint, swarmPaint, ivyPaint, dunePaint, groundTakeover; routeNet, transitRoutes, pathStructures, waterPaths; homeSetups, coatings; modelLibrary; climbHolds, climbHolds.worker | moved to their folders (src-layout.md): the cable tool and designs to editor/ or tools/authoring (they write files), the zones' tables to rig and rules files, lights to render/lights and sim/, teeth, tongue, dog's head and crowns to people/ and creatures/, the paints to editor/brushes, routes to world/transport, homeSetups and coatings to data files, the hull lines to vehicles/ (stage 8) |
 | **Kept in code, with the reason** (25, +1 in stage 2) | voxelizer, primFile, fileModel, layoutModel, buildingFile, composite, index, generatedFiles, meshVoxels, meshTools, util | the engine's loaders: they read the files (no content) |

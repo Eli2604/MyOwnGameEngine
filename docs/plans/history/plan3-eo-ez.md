@@ -854,7 +854,7 @@ over any bed lower than its level; the shared plunge, splash, wave field, bubble
 one media pass; the eaves' drips; the acts' actors; the sea life), a cenote added to the `island` model
 (`cenote: true`), through those modules, no water, weather or people of its own.
 
-- **The place** (models/cenote.js, called by models/island.js as the waterfall is): a table of bare limestone
+- **The place** (models/cenote.js, called by tools/authoring/lands/island.js as the waterfall is): a table of bare limestone
   (`bedrock`), a shaft 7 m across at the rim that widens under a lip of rock (a bell: the rim overhangs the
   pool, what drips off it falls free), its floor 4.5 m under the sea's level; a stair cut in the rock opposite
   the passage, a voxel a step, from the table down into the water; a passage 3 m wide from the pool's wall, its

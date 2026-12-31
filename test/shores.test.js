@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { duneProfile, duneLength, duneCrest, duneField, marramCover, DUNE } from '../src/models/dunes.js';
-import { beachGround, beachShore, seaFloor, BAR, BEACH } from '../src/models/beach.js';
+import { beachGround, beachShore, seaFloor, BAR, BEACH } from '../tools/authoring/lands/beach.js';
 import { SWASH, swashReach, swashRun, shoreZone } from '../src/render/waterOptics.js';
 import { shoreNear } from '../src/render/ocean.js';
 import { shoreLayers, SHORE } from '../src/render/worldSurface.js';

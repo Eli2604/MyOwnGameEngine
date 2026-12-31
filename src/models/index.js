@@ -18,9 +18,12 @@ const { gravityZone, timeZone, weatherZone, windJet, windHose, waterVortex, teaC
 // site and the tavern, their roofs and gables cut shapes)
 const SHAPE_MODELS = Object.fromEntries(['alarm', 'boulder', 'burner', 'candelabra', 'candle', 'chair', 'commandPost', 'couch', 'crate', 'deadWood', 'fence', 'floodLight', 'gasCylinder', 'grass', 'gunRest', 'hedge', 'impactLab', 'metalBar', 'phoenixPerch', 'rangeTarget', 'sideTable', 'torch', 'trainingDummy', 'wall', 'waterJet', 'window', 'windTurbine', 'woodPile', 'openSea', 'officeShell', 'volcano', 'solarPark', 'greatHall', 'climbGym', 'voyage', 'campSite', 'tavern'].map((m) => [m, fileModel(m)]));
 const { alarm, boulder, burner, candelabra, candle, chair, commandPost, couch, crate, deadWood, fence, floodLight, gasCylinder, grass, gunRest, hedge, impactLab, metalBar, phoenixPerch, rangeTarget, sideTable, torch, trainingDummy, wall, waterJet, window: windowModel, windTurbine, woodPile, openSea, officeShell, volcano, solarPark, greatHall, climbGym, voyage, campSite, tavern } = SHAPE_MODELS;
+// (WP-MODELFILES7, stage 7: the lands, their ground and features a land file per parameter set and voxel size, baked by
+// tools/authoring/landFiles.mjs from their generators, tools/authoring/lands/; shape `land`, models/landModel.js)
+const LAND_MODELS = Object.fromEntries(['island', 'campIsland', 'beach', 'seaRocks', 'wreckCoast', 'fantasyLand'].map((m) => [m, fileModel(m)]));
+const { island, campIsland, beach, seaRocks, wreckCoast, fantasyLand } = LAND_MODELS;
 import { carrierDeck, jet, carrier } from './carrier.js';
 import { group, place } from './composite.js';
-import island from './island.js';
 const church = fileModel('church');
 import statue from './statue.js';
 import clothesline from './clothesline.js';
@@ -34,7 +37,6 @@ import building, { fileBuilding } from './buildingFile.js';
 const veranda = fileBuilding('buildings/veranda', 'Veranda (deck, back wall, roof; open at the front)');
 const deck = fileModel('deck');
 import groundProp from './groundProp.js';
-import campIsland from './campIsland.js';
 import droneCamp from './droneCamp.js';
 const mill = fileModel('mill');
 import rope from './rope.js';
@@ -64,22 +66,19 @@ import formation from './formation.js';
 // a group of the 👥 Groups library placed in a scene (ai/groups.js): one object, its members in formation
 import agentGroup from './agentGroup.js';
 import seaLife from './seaLife.js';
-import seaRocks from './seaRocks.js';
-import wreckCoast from './wreckCoast.js';
 import treeGrowth from './treeGrowth.js';
 import rocketTruck from './rocketTruck.js';
 import navalLauncher from './navalLauncher.js';
 const greenhouse = fileBuilding('buildings/greenhouse', 'Greenhouse (glass on a timber frame)');
 const tiledShed = fileBuilding('buildings/tiled-shed', 'Shed with a tiled roof (open front)');
 const garage = fileBuilding('buildings/garage', 'Garage');
-import { fantasyLand, signpost, landingStage } from './fantasyIsland.js';
+import { signpost, landingStage } from './landingStage.js';
 const villageHouse = fileModel('villageHouse');
 import villageProp from './villageProp.js';
 // (the frigate's world steps and her points her model file names, registered here where models/frigate.js did: src/vehicles/ship/register.js)
 import '../vehicles/ship/register.js';
 import docks from './docks.js';
 import { TREE_OBJECTS } from './treeObjects.js';
-import beach from './beach.js';
 import { portLand } from './portCoast.js';
 import { PORT_MODELS } from './port.js';
 import { RAIL_MODELS } from './rail.js';

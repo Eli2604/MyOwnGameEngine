@@ -109,7 +109,7 @@ export default {
   },
   build(p, { h }) {
     const kind = p.kind;
-    // (drawn in code, no voxels: the cobbles along their way; the landing stage's drawing, models/fantasyIsland.js)
+    // (drawn in code, no voxels: the cobbles along their way; the landing stage's drawing, models/landingStage.js)
     if (kind === 'cobbles') return { prims: [], props: [{ type: 'village', kind, params: { ...p, layout: { pts: p.pts ?? [[-2, 0], [2, 0]], half: p.half ?? 1 } }, p: [0, 0, 0] }] };
     // (a cart hitched to a horse: a prop of the world that moves, FEAT-246)
     if (kind === 'cart' && p.moves === 'hitched') return groundPropBuilt(groundPropSpec('cart', { round: p.round }));

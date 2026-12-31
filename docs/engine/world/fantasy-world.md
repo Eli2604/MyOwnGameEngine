@@ -1,7 +1,7 @@
 # The Fantasy world: the temple, the sea colossus, the docks, the castle and its hall
 
 The scene `fantasy` (public/examples/scenes/fantasy/) is a world of places on an isle and its coast
-(models/fantasyIsland.js: the land's height function and its features): the harbour village, the dragon island
+(tools/authoring/lands/dragonIsle.js: the land's height function and its features): the harbour village, the dragon island
 (church, volcano, waterfall), the castle, the fog valley's forest, the siege field, the docks with the frigate, the
 great forest and the sea colossus. Signposts, roads and waystones join them ([places and zones](places-and-zones.md)).
 This page covers the built places; the village's and the forest's life are in [people-and-ai.md](../people-and-ai.md),
@@ -22,7 +22,7 @@ Three things sample it, none the height function any more:
   prop's `land` names the map);
 - **the voyages' depths** (world/transport/sea/voyages.js `sceneVoyages`: the scene's `voyageLand`).
 
-The places' own voxels are still laid from the height function (models/fantasyIsland.js `fantasyLand`, the island's
+The places' own voxels are still laid from the height function (tools/authoring/lands/dragonIsle.js `fantasyLand`, the island's
 `land`): the map is that function's ground sampled, made by `node tools/authoring/landMaps.mjs` (its box, cell, floor
 and step in tools/authoring/landMaps.json; `--check` says whether the files are as the function makes them). Run it
 after changing the land's function. On smooth ground the map is within a few millimetres of the function (99 % of
@@ -42,7 +42,7 @@ removed or changed in the editor like any other object.
 ## The sea colossus
 
 Off the great forest's west coast, where the open sea is to the west and the swell rolls in from it (the world's wind
-blows towards +x), a headland runs out from the coast (models/fantasyIsland.js `colossusGround`): a low point with a
+blows towards +x), a headland runs out from the coast (tools/authoring/lands/dragonIsle.js `colossusGround`): a low point with a
 beach at its tip, and from there a spur of the land under the sea, its back sinking from the beach to the bed round a
 rock about 95 m out. On the rock the **colossus** (library/models/seaColossus.json): a hooded stone giant in a long robe, its
 right arm raised with a torch whose bowl burns (a heater with its light: a beacon over the sea), its left hand on a
@@ -81,7 +81,7 @@ The frigate lies **alongside a stone quay** (models/docks.js, models/docksDesign
 `?scenario=frigate`), and behind the quay is a **shipyard** whose shipwrights mend a ship that comes in damaged
 ([vehicles: the shipyard](../vehicles/ship-crew-and-voyages.md#the-shipyard-a-damaged-ship-mended)).
 
-**The ground** is the land's (models/fantasyIsland.js `DOCKS`, in the height function `docksGround`): a level flat
+**The ground** is the land's (tools/authoring/lands/dragonIsle.js `DOCKS`, in the height function `docksGround`): a level flat
 51 × 15 m at 1.25 m over the sea (a whole voxel of the place's 0.25 m), built out over the shoal north of her berth with
 upright sides: its south face (world z 86) is the berth's wall, in over 6 m of water, her starboard side 2.4 m off it
 (her own boat is on her booms while she lies alongside; the brow serves her entry port). A **causeway** (level on top,
@@ -153,7 +153,7 @@ Tests: test/shipyard.test.js. Phase: [PLAN3 BL](../../plans/history/plan3-ba-bz.
 
 The castle (library/models/castle.json; `?scenario=fantasy&zone=castle`, and the scenes `castleCourt`, `castleBridge`,
 `castleFountain`, `castleAvenue`) stands **turned to face north** (the model has its gate to its own −x), its gate up
-a **spur** of its hill that runs north to the coast (models/fantasyIsland.js `CASTLE_APPROACH`, in the height function
+a **spur** of its hill that runs north to the coast (tools/authoring/lands/dragonIsle.js `CASTLE_APPROACH`, in the height function
 `castleApproach`: level at the hilltop's height near the castle, falling gently to its north end, its sides steep).
 Its place (`CASTLE`) is 32 × 23 × 47 m; the hill's top r 16.5; the castle 26 m across its frame, its foundations 6 m
 (its corners stand off the hilltop). The road from the village goes round the hill's west flank, onto the spur's

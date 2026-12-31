@@ -1,7 +1,7 @@
 /**
  * A cenote, a terrain feature (PLAN3 EZ; FEAT-200 WP-MODELFILES: was models/cenote.js): a round sinkhole in the
  * limestone, open to the sky, with a clear pool at its foot and a flooded passage from the pool out under the land to
- * the sea, stamped into a land's ground when it is built. The feature is a record (the island's: models/island.js
+ * the sea, stamped into a land's ground when it is built. The feature is a record (the island's: tools/authoring/lands/island.js
  * cenoteFeature, from its scene's parameters); its shape's numbers are src/files/rules/cenote.json.
  *
  *  - The shaft: `radius` wide at its rim, `rim` m over the water; under a lip of rock it widens (a bell: the roof
@@ -20,7 +20,11 @@
  *      the land's own frame (metres, y up from its base); ground(x, z) its terrain without it; W, D its half sizes.
  *      → { shape(x, z, y): the terrain as the cenote shapes it, solid(x, z): where the rock is solid down to the base,
  *          rock(x, z): where it is bare limestone, prims: its carves (the bell, the passage), record: world.cenotes'
- *          (sim/cenote.js, render/cenote.js) }
+ *          (sim/cenote.js, render/cenote.js), exit: where its roof ends (m from its middle along its way) }
+ *
+ *   cenoteCarves(feature, { h, sea, W, D, exit })
+ *      the carves and the record alone, from the feature and its exit (what a land file keeps: FEAT-200 stage 7, its
+ *      ground baked into the file, src/world/gen/terrain/landFile.js): the same prims and record cenoteStamp makes.
  */
 import CENOTE from '../../../files/rules/cenote.json' with { type: 'json' };
 
@@ -46,7 +50,8 @@ function noise3(x, y, z) {
   );
 }
 
-export function cenoteStamp(f, { h, sea, W, D, ground }) {
+/** The cenote's frame and levels (no ground needed). */
+function cenoteFrame(f, { h, sea, W, D }) {
   const up = (y) => Math.ceil(y / h - 1e-6) * h;
   const dn = (y) => Math.floor(y / h + 1e-6) * h;
   const C = [f.at[0], f.at[1]];
@@ -71,6 +76,12 @@ export function cenoteStamp(f, { h, sea, W, D, ground }) {
     if (d >= flat + CENOTE.tableBlend) return y;
     return rimY + (y - rimY) * smooth((d - flat) / CENOTE.tableBlend);
   };
+  return { up, dn, C, R, rimY, floorY, roofY, u, v, hw, frame, at, inBox, table };
+}
+
+export function cenoteStamp(f, { h, sea, W, D, ground }) {
+  const G = cenoteFrame(f, { h, sea, W, D });
+  const { C, R, roofY, at, inBox, table } = G;
   // where the island's flank (with the table) goes under the sea along the passage's way: its roof ends there
   let sExit = R + 4;
   for (let s = R + 2; s < CENOTE.exitSearch; s += 0.25) {
@@ -79,16 +90,8 @@ export function cenoteStamp(f, { h, sea, W, D, ground }) {
     sExit = s;
     if (table(x, z, ground(x, z)) < roofY + CENOTE.exitClear) break;
   }
-  // the dog-leg: the passage's middle `cenoteBend` m aside of the straight line
-  const bend = f.bend ?? 3;
-  const off = (a) => (a <= R || a >= sExit ? 0 : bend * Math.sin((Math.PI * (a - R)) / (sExit - R)));
-  // the stair: opposite the passage, from the rim down into the water (steps a voxel high)
-  const stairLow = sea - CENOTE.stairLow;
-  const stairY = (a, b) => {
-    if (Math.abs(b) > CENOTE.stair / 2 || a > -(R - 2.25)) return null;
-    const y = up(sea + 0.25 + (-a - R));
-    return y >= rimY ? null : Math.max(floorY, y);
-  };
+  const K = cenoteCarves(f, { h, sea, W, D, exit: sExit }, G);
+  const { floorY, rimY, frame, hw, off, stairY } = K;
   const shape = (x, z, y0) => {
     let y = table(x, z, y0);
     const d = Math.hypot(x - C[0], z - C[1]);
@@ -115,6 +118,22 @@ export function cenoteStamp(f, { h, sea, W, D, ground }) {
     const [a, b] = frame(x, z);
     if (stairY(a, b) != null || (Math.abs(b) < CENOTE.stair / 2 + 0.5 && a < 0 && a > -(R + f.rim + 1))) return true;
     return a > R && Math.abs(b - off(a)) < hw + 2 && table(x, z, ground(x, z)) < sea + 0.6;
+  };
+  return { shape, solid, rock, prims: K.prims, record: K.record, exit: sExit };
+}
+
+/** The carves and the record from the feature and its exit (sExit: cenoteStamp works it out from the ground). */
+export function cenoteCarves(f, { h, sea, W, D, exit: sExit }, G = cenoteFrame(f, { h, sea, W, D })) {
+  const { up, C, R, rimY, floorY, roofY, u, v, hw, frame, at, inBox } = G;
+  // the dog-leg: the passage's middle `cenoteBend` m aside of the straight line
+  const bend = f.bend ?? 3;
+  const off = (a) => (a <= R || a >= sExit ? 0 : bend * Math.sin((Math.PI * (a - R)) / (sExit - R)));
+  // the stair: opposite the passage, from the rim down into the water (steps a voxel high)
+  const stairLow = sea - CENOTE.stairLow;
+  const stairY = (a, b) => {
+    if (Math.abs(b) > CENOTE.stair / 2 || a > -(R - 2.25)) return null;
+    const y = up(sea + 0.25 + (-a - R));
+    return y >= rimY ? null : Math.max(floorY, y);
   };
   // the shaft's radius at a height and a bearing: the lip, the bell under it, the rock's roughness
   const shaftR = (y, x, z) => {
@@ -191,5 +210,5 @@ export function cenoteStamp(f, { h, sea, W, D, ground }) {
     stairLow: P(at(-(R - 2), 0), stairLow),
     seed: f.seed ?? 1,
   };
-  return { shape, solid, rock, prims, record };
+  return { prims, record, floorY, rimY, frame, hw, off, stairY };
 }

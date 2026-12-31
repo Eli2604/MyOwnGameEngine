@@ -748,7 +748,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   // dead wood and what a scene says grows on a tree (library/models/deadWood.json, models/treeGrowth.js; sim/treeDetail.js: its growths close up)
   if (built.deadWood) (world.deadWood ??= []).push({ ...built.deadWood, p: toWorld(0, 0, 0), axis: dirToWorld([1, 0, 0]), owner: ownerIndex });
   if (built.treeGrowth) (world.treeGrowth ??= []).push({ ...built.treeGrowth, p: toWorld(0, 0, 0) });
-  // a shore's small things (models/beach.js beachShore; render/shore.js): marram tufts, wrack, shells: [x, y, z, size, turn]
+  // a shore's small things (tools/authoring/lands/beach.js beachShore; render/shore.js): marram tufts, wrack, shells: [x, y, z, size, turn]
   if (built.shore) {
     const S = (world.shore ??= { marram: [], wrack: [], shells: [] });
     for (const kind of ['marram', 'wrack', 'shells']) for (const q of built.shore[kind] ?? []) S[kind].push([...toWorld(q[0], q[1], q[2]), q[3], q[4] + rot]);

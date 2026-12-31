@@ -8,7 +8,7 @@
  * the ridges). Marram grass grows in tufts on the crests and the sides (it holds the sand), not in
  * the blow-out nor on the paths.
  *
- * The frame is the beach's (models/beach.js): s1 metres downwind into the dunes from their
+ * The frame is the beach's (tools/authoring/lands/beach.js): s1 metres downwind into the dunes from their
  * windward edge (the beach), `along` metres along the rows.
  */
 

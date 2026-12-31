@@ -1,0 +1,104 @@
+{
+ "format": "fireSim.land",
+ "version": 1,
+ "model": "fantasyLand",
+ "params": {
+  "land": "dragonIsle",
+  "wx": -39.75,
+  "wy": -5.85,
+  "wz": 113.25,
+  "width": 124,
+  "depth": 34,
+  "grass": true,
+  "shell": 1.2
+ },
+ "h": 0.5,
+ "columns": [
+  {
+   "shape": "columns",
+   "x0": -0.25,
+   "z0": -0.25,
+   "cell": 0.5,
+   "nx": 248,
+   "nz": 68,
+   "variation": 0.06,
+   "material": "beachSand",
+   "color": [
+    0.78,
+    0.7,
+    0.5
+   ],
+   "anchored": true
+  },
+  {
+   "shape": "columns",
+   "x0": -0.25,
+   "z0": -0.25,
+   "cell": 0.5,
+   "nx": 248,
+   "nz": 68,
+   "variation": 0.06,
+   "material": "soil",
+   "color": [
+    0.3,
+    0.24,
+    0.16
+   ],
+   "anchored": true
+  },
+  {
+   "shape": "columns",
+   "x0": -0.25,
+   "z0": -0.25,
+   "cell": 0.5,
+   "nx": 248,
+   "nz": 68,
+   "variation": 0.06,
+   "material": "grass",
+   "moisture": 0.2,
+   "color": [
+    0.32,
+    0.42,
+    0.2
+   ],
+   "anchored": true
+  }
+ ],
+ "arrays": [
+  {
+   "at": "columns.0.lo",
+   "type": "f32",
+   "n": 16864
+  },
+  {
+   "at": "columns.0.hi",
+   "type": "f32",
+   "n": 16864
+  },
+  {
+   "at": "columns.1.lo",
+   "type": "f32",
+   "n": 16864
+  },
+  {
+   "at": "columns.1.hi",
+   "type": "f32",
+   "n": 16864
+  },
+  {
+   "at": "columns.2.lo",
+   "type": "f32",
+   "n": 16864
+  },
+  {
+   "at": "columns.2.hi",
+   "type": "f32",
+   "n": 16864
+  },
+  {
+   "at": "built",
+   "type": "json",
+   "n": 38
+  }
+ ]
+}

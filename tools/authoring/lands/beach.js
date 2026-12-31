@@ -21,7 +21,7 @@
  *    (drawn blade by blade: render/shore.js, from beachShore's list);
  *  - the tide line: shells and wrack (seaweed) where the high water left them (beachShore).
  */
-import { duneField, marramCover } from './dunes.js';
+import { duneField, marramCover } from '../../../src/models/dunes.js';
 
 /** The bands (m inland from the waterline) and the dunes' height (m over the dry beach). */
 export const BEACH = { strand: 4, dry: 6, dunes: 7, duneHeight: 1.2, back: 1.4 };
@@ -99,6 +99,13 @@ export const BAND_FADE = { wet: 3.2, dune: 2.4, wander: 1.1 };
  * BAND_FADE.wet up the beach and the dry sand's into the dunes' over BAND_FADE.dune, the lines
  * wandering along the shore (each voxel its band's colour drew a hard straight line down the beach).
  */
+/** beachColor's two fades at a spot (at as there): { t (the wet strand into the dry sand), u (into the dunes) }; the land file keeps them (tools/authoring/landFiles.mjs). */
+export function bandFades(at) {
+  const strand = at.strand ?? BEACH.strand, dry = at.dry ?? BEACH.dry, seed = at.seed ?? 1, a = at.along ?? 0;
+  const wig = BAND_FADE.wander * (0.6 * Math.sin(a * 0.37 + seed) + 0.4 * Math.sin(a * 1.13 + seed * 2.3));
+  return { t: smooth((at.s - strand + BAND_FADE.wet / 2 + wig) / BAND_FADE.wet), u: smooth((at.s - strand - dry + BAND_FADE.dune / 2 - 0.7 * wig) / BAND_FADE.dune) };
+}
+
 export function beachColor(band, n = 0, at = null) {
   if (at && band !== 'bar' && band !== 'sea' && band !== 'back') {
     const strand = at.strand ?? BEACH.strand, dry = at.dry ?? BEACH.dry, seed = at.seed ?? 1, a = at.along ?? 0;

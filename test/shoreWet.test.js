@@ -42,7 +42,7 @@ test("the swash on the sand: the same wave as the sea's (render/oceanShore.js), 
 });
 
 test("the beach's sand: its bands' colours fade into each other up the beach, the line wandering along it (no hard straight edge)", async () => {
-  const { beachGround, beachColor, BEACH } = await import('../src/models/beach.js');
+  const { beachGround, beachColor, BEACH } = await import('../tools/authoring/lands/beach.js');
   const o = { strand: 5, dry: 8, dunes: 30, duneHeight: 2.4, rows: 3, seed: 3 };
   const lum = (c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
   const lines = [];

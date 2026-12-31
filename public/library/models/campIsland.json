@@ -1,0 +1,123 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "campIsland",
+ "label": "Camp island (camp pad, ridge, landing ground, pier)",
+ "about": "The camp island: a level pad for the camp in the west, a ridge across the middle nobody at the camp sees over, a grassy landing ground in the east behind it with a pier and a boat, and a sandy beach on its south shore (the wet strand, the dry sand the wind blows, driftwood, low dunes with marram).",
+ "shape": {
+  "kind": "land",
+  "note": "Its ground and features are a land file per parameter set and voxel size (public/library/lands/generated/, src/files/landFiles.js), baked by tools/authoring/landFiles.mjs from its generator (tools/authoring/lands/); WP-MODELFILES7."
+ },
+ "params": {
+  "width": {
+   "value": 92,
+   "min": 40,
+   "max": 140,
+   "step": 1,
+   "label": "Size along X (m)"
+  },
+  "depth": {
+   "value": 72,
+   "min": 30,
+   "max": 120,
+   "step": 1,
+   "label": "Size along Z (m)"
+  },
+  "seaLevel": {
+   "value": 2.5,
+   "min": 0.5,
+   "max": 6,
+   "step": 0.1,
+   "label": "Sea level (m)"
+  },
+  "ground": {
+   "value": 1,
+   "min": 0.3,
+   "max": 3,
+   "step": 0.1,
+   "label": "Ground above the sea (m)"
+  },
+  "pad": {
+   "value": 1.4,
+   "min": 0.4,
+   "max": 4,
+   "step": 0.1,
+   "label": "Camp pad above the sea (m)"
+  },
+  "padEast": {
+   "value": -0.1,
+   "min": -0.6,
+   "max": 0.2,
+   "step": 0.02,
+   "label": "Camp pad reaches east to (share of half width)"
+  },
+  "ridge": {
+   "value": 11,
+   "min": 3,
+   "max": 20,
+   "step": 0.5,
+   "label": "Ridge height (m)"
+  },
+  "ridgeX": {
+   "value": 0.16,
+   "min": -0.3,
+   "max": 0.5,
+   "step": 0.02,
+   "label": "Ridge at X (share of half width)"
+  },
+  "ridgeWidth": {
+   "value": 5,
+   "min": 2,
+   "max": 12,
+   "step": 0.5,
+   "label": "Ridge width (m, its slopes)"
+  },
+  "landingX": {
+   "value": 0.58,
+   "min": 0.3,
+   "max": 0.8,
+   "step": 0.02,
+   "label": "Landing ground at X (share of half width)"
+  },
+  "beach": {
+   "value": true,
+   "label": "Sandy beach on the south shore (dunes, marram, driftwood)"
+  },
+  "beachFrom": {
+   "value": 85,
+   "min": -180,
+   "max": 180,
+   "step": 1,
+   "label": "Beach from heading (° from east towards south)"
+  },
+  "beachTo": {
+   "value": 120,
+   "min": -180,
+   "max": 180,
+   "step": 1,
+   "label": "Beach to heading (°)"
+  },
+  "pierLength": {
+   "value": 7,
+   "min": 3,
+   "max": 12,
+   "step": 0.5,
+   "label": "Pier length (m)"
+  },
+  "boatTo": {
+   "value": "deck",
+   "label": "Zone the boat takes you to"
+  },
+  "boatLabel": {
+   "value": "Boat: to the ship",
+   "label": "What the boat is (its hint)"
+  },
+  "seed": {
+   "value": 21,
+   "min": 1,
+   "max": 999,
+   "step": 1,
+   "label": "Random seed"
+  }
+ }
+}
