@@ -1,0 +1,518 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "villageProp",
+ "label": "Village prop (barrels, crates, cart, well, fence, woodpile, sacks, lantern, stall, forge, cobbles, bee hive, dung heap)",
+ "about": "The harbour village's props (the Fantasy world, the bee meadow, the yards): what stands about a fishing village's square and landing, one model by `kind`: barrel (one to four, oak staves, iron hoops, their lids on or off), crate (a stack of slatted crates), cart (a two-wheeled hand cart, its shafts down, sacks or hay on it), well (a round well of stones under a little roof, a winch, its rope and bucket), fence (split rails on posts along x, as long as it is), woodpile (split logs between end posts, a chopping block and its axe), sacks (a heap of grain sacks), lantern (on a post with an iron arm), stall (a market stall, a counter under a striped awning), forge (the smith's open-fronted forge: hearth, hood and chimney, bellows, anvil, trough), hive (straw bee skeps on a plank bench, their entrances to +z; its bees sim/insects.js), dung (a heap of manure, its flies), cobbles (a cobbled way: stones laid along a line, drawn only). Each but the cobbles is its file, public/library/objects/props/village/<kind> (its voxels hidden, what it is made of), drawn over them by render/villageDrawing.js; what varies from one placement to the next is its kind's parameters (`kinds` here, its file's `params` too), clamped and rounded by its kind's ranges; the fence's bays worked out of its length (src/files/rules/villageProps.json). A cart that moves (`moves` 'hitched'): the ground prop's cart (library/models/groundProp.json) behind a horse walking a round `round` m across; no voxels. Frame: origin at the middle of the footprint on the ground.",
+ "shape": {
+  "kind": "entry",
+  "id": "props/village/barrel",
+  "idOf": "props/village/${kind}",
+  "note": "Its file named by its kind (`idOf`), laid by its kind's parameters (`kinds`, read by `@clamped` from the parameters given); `bare` (no file): the cobbles drawn along their way, a kind with no file drawn by render/villageProps.js (the landing), a hitched cart the ground prop's build (FEAT-486, WP-AUDITPORT5: from models/villageProp.js).",
+  "derive": {
+   "kindCtx": {
+    "@if": {
+     "truthy": {
+      "@model": "kinds.${kind}"
+     }
+    },
+    "then": {
+     "@clamped": {
+      "@model": "kinds.${kind}"
+     },
+     "given": {
+      "@params": true
+     }
+    },
+    "else": null
+   },
+   "fence": {
+    "@rule": "villageProps.fence"
+   },
+   "fenceN": "=max(1, round($kindCtx.length/$fence.bay))"
+  },
+  "bare": {
+   "any": [
+    {
+     "not": {
+      "truthy": {
+       "@model": "kinds.${kind}"
+      }
+     }
+    },
+    {
+     "all": [
+      {
+       "param": "kind",
+       "is": "cart"
+      },
+      {
+       "param": "moves",
+       "is": "hitched"
+      }
+     ]
+    }
+   ]
+  },
+  "ctx": {
+   "@merge": [
+    "$kindCtx",
+    {
+     "@if": {
+      "param": "kind",
+      "is": "fence"
+     },
+     "then": {
+      "n": "$fenceN",
+      "bay": "=$kindCtx.length/$fenceN",
+      "sx": "=$kindCtx.length/$fenceN/($fence.madeLength/$fence.madeBays)"
+     },
+     "else": {}
+    }
+   ]
+  }
+ },
+ "kinds": {
+  "barrel": {
+   "count": {
+    "value": 2,
+    "min": 1,
+    "max": 4,
+    "step": 1,
+    "label": "How many barrels"
+   },
+   "lids": {
+    "value": "as made",
+    "options": [
+     "as made",
+     "on",
+     "off"
+    ],
+    "label": "Lids (as made: some off)"
+   },
+   "tint": {
+    "value": "#ffffff",
+    "color": true,
+    "label": "Tint (its colours times this)"
+   }
+  },
+  "crate": {
+   "count": {
+    "value": 3,
+    "min": 1,
+    "max": 5,
+    "step": 1,
+    "label": "How many crates"
+   },
+   "tint": {
+    "value": "#ffffff",
+    "color": true,
+    "label": "Tint (its colours times this)"
+   }
+  },
+  "sacks": {
+   "count": {
+    "value": 4,
+    "min": 1,
+    "max": 6,
+    "step": 1,
+    "label": "How many sacks"
+   },
+   "tint": {
+    "value": "#ffffff",
+    "color": true,
+    "label": "Tint (its colours times this)"
+   }
+  },
+  "hive": {
+   "count": {
+    "value": 2,
+    "min": 1,
+    "max": 3,
+    "step": 1,
+    "label": "How many skeps"
+   },
+   "tint": {
+    "value": "#ffffff",
+    "color": true,
+    "label": "Tint (its colours times this)"
+   }
+  },
+  "cart": {
+   "load": {
+    "value": "sacks",
+    "options": [
+     "sacks",
+     "hay"
+    ],
+    "label": "Cart load"
+   },
+   "tint": {
+    "value": "#ffffff",
+    "color": true,
+    "label": "Tint (its colours times this)"
+   }
+  },
+  "fence": {
+   "length": {
+    "value": 4,
+    "min": 1,
+    "max": 60,
+    "step": 0.25,
+    "label": "Length (m)"
+   },
+   "tint": {
+    "value": "#ffffff",
+    "color": true,
+    "label": "Tint (its colours times this)"
+   }
+  },
+  "woodpile": {
+   "logs": {
+    "value": 84,
+    "min": 0,
+    "max": 84,
+    "step": 1,
+    "label": "Logs on the pile"
+   },
+   "tint": {
+    "value": "#ffffff",
+    "color": true,
+    "label": "Tint (its colours times this)"
+   }
+  },
+  "stall": {
+   "stripes": {
+    "value": "red",
+    "options": [
+     "red",
+     "blue"
+    ],
+    "label": "Awning stripes"
+   },
+   "tint": {
+    "value": "#ffffff",
+    "color": true,
+    "label": "Tint (its colours times this)"
+   }
+  },
+  "well": {
+   "tint": {
+    "value": "#ffffff",
+    "color": true,
+    "label": "Tint (its colours times this)"
+   }
+  },
+  "lantern": {
+   "tint": {
+    "value": "#ffffff",
+    "color": true,
+    "label": "Tint (its colours times this)"
+   }
+  },
+  "forge": {
+   "tint": {
+    "value": "#ffffff",
+    "color": true,
+    "label": "Tint (its colours times this)"
+   }
+  },
+  "dung": {
+   "tint": {
+    "value": "#ffffff",
+    "color": true,
+    "label": "Tint (its colours times this)"
+   }
+  }
+ },
+ "params": {
+  "kind": {
+   "value": "barrel",
+   "options": [
+    "barrel",
+    "crate",
+    "cart",
+    "well",
+    "fence",
+    "woodpile",
+    "sacks",
+    "lantern",
+    "stall",
+    "forge",
+    "cobbles",
+    "hive",
+    "dung"
+   ],
+   "label": "What"
+  },
+  "count": {
+   "value": 2,
+   "min": 1,
+   "max": 6,
+   "step": 1,
+   "label": "How many (barrels up to 4, crates 5, sacks 6, a hive’s skeps 3)"
+  },
+  "lids": {
+   "value": "as made",
+   "options": [
+    "as made",
+    "on",
+    "off"
+   ],
+   "label": "Lids (as made: some off)"
+  },
+  "load": {
+   "value": "sacks",
+   "options": [
+    "sacks",
+    "hay"
+   ],
+   "label": "Cart load"
+  },
+  "stripes": {
+   "value": "red",
+   "options": [
+    "red",
+    "blue"
+   ],
+   "label": "Awning stripes"
+  },
+  "logs": {
+   "value": 84,
+   "min": 0,
+   "max": 84,
+   "step": 1,
+   "label": "Logs on the pile"
+  },
+  "length": {
+   "value": 4,
+   "min": 1,
+   "max": 60,
+   "step": 0.25,
+   "label": "Length (a fence; m)"
+  },
+  "tint": {
+   "value": "#ffffff",
+   "color": true,
+   "label": "Tint (its colours times this)"
+  },
+  "pts": {
+   "value": [
+    [
+     -2,
+     0
+    ],
+    [
+     2,
+     0
+    ]
+   ],
+   "label": "Cobbles: the way (points x, z)"
+  },
+  "half": {
+   "value": 1,
+   "min": 0.3,
+   "max": 3,
+   "step": 0.05,
+   "label": "Cobbles: half the width (m)"
+  },
+  "moves": {
+   "value": "no",
+   "options": [
+    "no",
+    "hitched"
+   ],
+   "label": "A cart: moves (hitched: a horse walks it round; its ruts)"
+  },
+  "round": {
+   "value": 12,
+   "min": 0,
+   "max": 80,
+   "step": 1,
+   "label": "A cart hitched: the horse’s round (m across; 0: it stands)"
+  }
+ },
+ "hooks": {
+  "emit": [
+   {
+    "into": "props",
+    "when": "!bare",
+    "value": [
+     {
+      "type": "village",
+      "kind": "$kind",
+      "params": {
+       "file": "$fileId",
+       "ctx": "$fileCtx",
+       "tint": {
+        "@make": "hexRgb",
+        "args": [
+         {
+          "@key": "tint",
+          "from": {
+           "@params": true
+          }
+         }
+        ]
+       },
+       "layout": {
+        "@if": {
+         "param": "kind",
+         "is": "hive"
+        },
+        "then": {
+         "entrances": {
+          "@filePoints": "entrance",
+          "field": "position"
+         }
+        }
+       }
+      },
+      "p": [
+       0,
+       0,
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "into": "props",
+    "when": {
+     "param": "kind",
+     "is": "cobbles"
+    },
+    "value": [
+     {
+      "type": "village",
+      "kind": "$kind",
+      "params": {
+       "@merge": [
+        {
+         "@params": true
+        },
+        {
+         "layout": {
+          "pts": {
+           "@or": [
+            {
+             "@key": "pts",
+             "from": {
+              "@params": true
+             }
+            }
+           ],
+           "else": {
+            "@literal": [
+             [
+              -2,
+              0
+             ],
+             [
+              2,
+              0
+             ]
+            ]
+           }
+          },
+          "half": {
+           "@or": [
+            {
+             "@key": "half",
+             "from": {
+              "@params": true
+             }
+            }
+           ],
+           "else": 1
+          }
+         }
+        }
+       ]
+      },
+      "p": [
+       0,
+       0,
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "when": {
+     "all": [
+      {
+       "param": "kind",
+       "is": "cart"
+      },
+      {
+       "param": "moves",
+       "is": "hitched"
+      }
+     ]
+    },
+    "assign": {
+     "@build": "groundProp",
+     "params": {
+      "what": "cart",
+      "round": {
+       "@key": "round",
+       "from": {
+        "@params": true
+       }
+      }
+     }
+    }
+   },
+   {
+    "into": "props",
+    "when": {
+     "all": [
+      "bare",
+      {
+       "not": {
+        "param": "kind",
+        "is": "cobbles"
+       }
+      },
+      {
+       "not": {
+        "all": [
+         {
+          "param": "kind",
+          "is": "cart"
+         },
+         {
+          "param": "moves",
+          "is": "hitched"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "value": [
+     {
+      "type": "village",
+      "kind": "$kind",
+      "params": {
+       "@merge": [
+        {
+         "@params": true
+        },
+        {
+         "layout": {}
+        }
+       ]
+      },
+      "p": [
+       0,
+       0,
+       0
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,44 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "garage",
+ "label": "Garage",
+ "about": "Garage: its file, public/library/objects/buildings/garage (models/buildingFile.js)",
+ "shape": {
+  "kind": "entry",
+  "id": "buildings/garage",
+  "note": "One building's file; the sizes a scene gave the old builder are not read (resize it in the 📦 Objects module, or place another file). Where its fire starts and its lights its file's (FEAT-484, WP-AUDITPORT5: was registered in code by models/buildingFile.js fileBuilding)."
+ },
+ "params": {},
+ "hooks": {
+  "emit": [
+   {
+    "into": "ignite",
+    "when": {
+     "truthy": {
+      "@ignite": true
+     }
+    },
+    "value": {
+     "@ignite": true
+    }
+   },
+   {
+    "into": "lights",
+    "when": {
+     "truthy": {
+      "@make": "count",
+      "args": [
+       {
+        "@lights": true
+       }
+      ]
+     }
+    },
+    "value": {
+     "@lights": true
+    }
+   }
+  ]
+ }
+}

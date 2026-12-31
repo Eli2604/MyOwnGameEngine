@@ -114,12 +114,13 @@ test('the worker script: drapeCloth for the message, its arrays transferred', as
   globalThis.self = { postMessage: (d, tr) => (out = { d, tr }) };
   await import('../src/sim/clothDrape.worker.js');
   const cloth = normalizeCloth(CLOTHES);
-  globalThis.self.onmessage({ data: { id: 7, cloth, L: null, kit: false } });
+  // (the listener waits for its modules (import(): WP-DESIGNTHUMBS5), so its answer is awaited)
+  await globalThis.self.onmessage({ data: { id: 7, cloth, L: null, kit: false } });
   assert.equal(out.d.id, 7);
   assert.equal(out.d.D.length, 3);
   assert.ok(out.tr.length >= 10 && out.tr.every((b) => b instanceof ArrayBuffer), 'the typed arrays’ buffers transferred');
   assert.ok(out.tr.includes(out.d.D[0].pos.buffer));
-  globalThis.self.onmessage({ data: { id: 8, cloth: { g: 5 } } });
+  await globalThis.self.onmessage({ data: { id: 8, cloth: { g: 5 } } });
   assert.equal(out.d.id, 8);
   assert.ok(out.d.error, 'an error answered, not thrown');
   delete globalThis.self;

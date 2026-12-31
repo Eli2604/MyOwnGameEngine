@@ -1,5 +1,5 @@
 /**
- * Library files (PLAN3 FW: editor/libraryFiles.js): an agent, a group, an object, a story as a file;
+ * Library files (PLAN3 FW: files/libraryFiles.js): an agent, a group, an object, a story as a file;
  * exported and imported again the same (their dependencies with them); clashes (replace, keep both,
  * skip); the older files (the Groups' Export JSON, a bare story, the model library's file, the Rig's
  * library export) still read; the examples (public/examples/<kind>/) the code's.
@@ -9,11 +9,11 @@ import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import {
   toItemFile, itemFileText, readItemFile, applyImport, clashesOf, depsOf, detectKind, itemFileName, kindOfFileName, objectRecord, objectOfRecord, itemThumbnail, readKindIndex, referenceFiles, resolveItemFiles, hasFileRefs, projectFileUrl, ITEM_FORMAT, KIND_NAMES, KIND_DIRS, ITEM_KINDS,
-} from '../src/editor/libraryFiles.js';
+} from '../src/files/libraryFiles.js';
 import { AGENT_PRESETS, normalizeAgent } from '../src/ai/agents.js';
 import { GROUP_PRESETS, normalizeGroup, exportGroups, importGroups } from '../src/ai/groups.js';
 import { exampleStories } from '../src/story/examples.js';
-import { ModelStore } from '../src/editor/modelStore.js';
+import { ModelStore } from '../src/objects/modelStore.js';
 import { saveDesign, startMesh } from '../src/objects/library.js';
 import { libraryToJson } from '../src/objects/modelLibrary.js';
 import { examplesDiffer } from '../scripts/scenes.mjs';

@@ -176,7 +176,8 @@ test('a film of places as data: its hooks named, its marks from the world’s ev
 
 test('the office raid and the intro are data: their scene files hold their films, no hook named', async () => {
   const office = read('../public/examples/scenes/officeMovie/officeMovie.scene.json');
-  const intro = read('../public/examples/scenes/intro/intro.scene.json');
+  // (the intro a world on the Fantasy world, FEAT-493: its file as if whole)
+  const intro = (await import('../src/files/sceneKeys.js')).diskSceneFile('intro');
   const { OFFICE_SCRIPT, officeScript } = await import('./officeFrame.mjs');
   const { INTRO_SCRIPT, introScript } = await import('./introFrame.mjs');
   for (const [file, S, make] of [[office, OFFICE_SCRIPT, officeScript], [intro, INTRO_SCRIPT, introScript]]) {

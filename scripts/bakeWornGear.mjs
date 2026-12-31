@@ -61,7 +61,7 @@ const base = (...p) => join(ROOT, ...LIBRARY_DIR, ...p);
 const only = new Set(process.argv.slice(2).filter((a) => !a.startsWith('-')));
 const want = (k) => !only.size || only.has(k);
 
-const { ModelStore } = await import('../src/editor/modelStore.js');
+const { ModelStore } = await import('../src/objects/modelStore.js');
 const { saveDesign, saveLevelMesh } = await import('../src/objects/library.js');
 const { normalizeGarment } = await import('../src/objects/garmentTag.js');
 /** The kit's heading in the 📦 Objects picker, for an object not in the library yet (the others keep their entry's). */

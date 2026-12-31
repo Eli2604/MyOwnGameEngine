@@ -2148,7 +2148,9 @@ shots, "remove the old sculpted head"; [its far rung](#the-far-rung-wp-nosculpth
   11.7 cm ahead of the head's middle, snake 15.5, dragon 17.4). The sculpted head's tongue is lifted over its lower lip
   too (`tongueLift`, face.json `tongue`: it went 3.5 mm through it, a snake's 5.7, a dragon's 6.6). Inside, the ICT
   mouth, gums and teeth are dimmed by depth (`ictMouthAO`, face.json `mouthLight.ictAO`) instead of black throughout,
-  and the sculpted mouth's normals turn towards the opening (`mouthNormal`).
+  and the sculpted mouth's normals turn towards the opening (`mouthNormal`). Every vertex the tongue moves by at least
+  `ictTongue.shade` (0.05) of its move is drawn as the tongue (`ictAttributes`; WP-DESIGNTHUMBS4: at 0.5 the box's faded
+  edge, drawn as the mouth's dark inside, hung out over the lower lip beside a long tongue, the dog's dark marks).
 - **Painted at rest** (FEAT-287, FEAT-288): the skin's painting (the lips' colour, the brows, the wrinkles: garment.js
   skinSurf) reads the ICT head's place at rest (its geometry's `aRest`, shader.js `vObj`), so it moves with the skin:
   in a hoot the lips went 2 cm out and half their colour stayed behind. The **wrinkles** (operator/faceWrinkles.js,

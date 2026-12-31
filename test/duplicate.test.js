@@ -25,7 +25,7 @@ const { AGENT_PRESETS, ensureLibrary, loadLibrary, saveLibrary, duplicateAgent, 
 const { GROUP_PRESETS, ensureGroups, loadGroups, saveGroups, duplicateGroup, deleteGroup } = await import('../src/ai/groups.js');
 const { duplicateObject } = await import('../src/objects/library.js');
 const { normalizeEntry } = await import('../src/objects/modelLibrary.js');
-const { ModelStore } = await import('../src/editor/modelStore.js');
+const { ModelStore } = await import('../src/objects/modelStore.js');
 const { LibraryFileMenu, DUPLICABLE } = await import('../src/editor/libraryFileMenu.js');
 const { TOOLS, TOOL_GROUPS } = await import('../src/editor/assistantTools.js');
 

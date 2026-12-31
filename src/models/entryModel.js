@@ -8,7 +8,11 @@
  *   { "@filePoint": type, name?, field?, else? }   its file's first layout point of that type (that name), or a field
  *                                                  of it, laid by its context (`shape.ctx`); none: `else`
  *   { "@filePoints": type, field? }                all of them (or that field of each)
+ *   { "@shown": list }                             the list's items whose `when` holds for its context, `when` taken
+ *                                                  off, and so in the lists of objects in them (WP-AUDITPORT1: the
+ *                                                  carrier deck's drawn spots and their painted marks by the count)
  *   { "@ignite": true, else? }                     where its fire starts (models/buildingFile.js buildingIgnite)
+ *   { "@lights": true }                            its lights (buildingLights; WP-AUDITPORT5: the file buildings')
  *   { "@furniture": ctx }                          its furniture as bodies for that context (buildingFurniture)
  *   { "@cell": [x, y, z] }                         a point on the voxel cell grid: x and z less half a voxel
  *   { "@cellBox": [x0, y0, z0, x1, y1, z1], …}     a box of cells (by its first and last cells' faces), a tenth of a
@@ -20,19 +24,39 @@
  *   clamp: [param …]           those parameters clamped to their min and max (rig/rigLayout.js layoutContext)
  *   shape.derive { name: v }   names worked out from the parameters before the entry is laid (each sees those before)
  *   shape.idParam              the parameter naming its file (empty: shape.id)
+ *   shape.idOf                 a value naming its file, worked out on the names (WP-AUDITPORT5: "props/village/${kind}")
+ *   shape.bare                 a condition on the names on which no file is laid: its hooks alone make what it builds
+ *                              (WP-AUDITPORT5: a village prop drawn along a way, a cart that moves); the name `bare` its
+ *                              hooks' too
  *   shape.pick { table: { <id>: { <param>: value … } }, match: [param …] }   the file whose sizes the placement's are
  *                              (its parameters filled with their defaults); none: shape.id, warned
  *   shape.ctx { name: v }      the context its layout is laid by (its `when`s, its "=…"; its points read with it)
  *   generator: '<name>'        the editor's generator of its files (models/modelGenerators.js: the house's)
- * then fileModel's hooks on what it built, with `fileId` (the file laid) among the names.
+ * then fileModel's hooks on what it built, with `fileId` (the file laid) and `fileCtx` (the context it was laid by) among the
+ * names; derive, idOf, bare, ctx and the hooks read `{ "@params": true }` as the parameters given (before their defaults)
+ * and `{ "@model": path }` in its model file.
  *
  * Pure: no three.js, no DOM.
  */
-import { buildingPrims, buildingPoints, buildingFurniture, buildingIgnite } from './buildingFile.js';
-import { layoutContext } from '../rig/rigLayout.js';
-import { applyHooks, hookValue } from './fileModel.js';
+import { buildingPrims, buildingPoints, buildingFurniture, buildingIgnite, buildingLights } from './buildingFile.js';
+import { layoutContext, layoutHolds } from '../rig/rigLayout.js';
+import { applyHooks, hookValue, hookHolds } from './fileModel.js';
 import { officeDress } from './officeBlockFile.js';
 import { MODEL_GENERATORS } from './modelGenerators.js';
+
+const isObj = (q) => q != null && typeof q === 'object' && !Array.isArray(q);
+
+/** A list's items whose `when` holds for ctx (none: kept), `when` taken off; the lists of objects inside them so too. */
+export function shownBy(list, ctx = {}) {
+  if (!Array.isArray(list)) return [];
+  return list.filter((q) => !isObj(q) || !q.when || layoutHolds(q.when, ctx)).map((q) => {
+    if (!isObj(q)) return q;
+    const { when, ...rest } = q;
+    void when;
+    for (const [k, x] of Object.entries(rest)) if (Array.isArray(x) && x.some(isObj)) rest[k] = shownBy(x, ctx);
+    return rest;
+  });
+}
 
 /** An entry's own values (see the head of this file): (v, c, val) → value; c.file its entry, c.layoutCtx its context. */
 export const ENTRY_VALUES = {
@@ -46,7 +70,11 @@ export const ENTRY_VALUES = {
     const all = buildingPoints(c.file, v['@filePoints'], c.layoutCtx ?? {});
     return v.field ? all.map((P) => P[v.field]) : all;
   },
+  // (WP-AUDITPORT1: the items of a list its file's point holds kept where their `when` holds for its context, the `when`
+  // taken off, and so in the lists of objects inside them: the carrier deck's drawn spots and their painted marks)
+  '@shown': (v, c, val) => shownBy(val(v['@shown'], c), c.layoutCtx ?? {}),
   '@ignite': (v, c, val) => buildingIgnite(c.file, c.layoutCtx ?? {}) ?? ('else' in v ? val(v.else, c) : null),
+  '@lights': (v, c) => buildingLights(c.file, c.layoutCtx ?? {}),
   '@furniture': (v, c, val) => buildingFurniture(c.file, val(v['@furniture'], c)),
   '@cell': (v, c, val) => {
     const [x, y, z] = val(v['@cell'], c), s = c.ctx.h / 2;
@@ -62,8 +90,9 @@ export const ENTRY_VALUES = {
 /** Its makers (`@make`): code that is the engine's, shared with what is not a model. */
 export const ENTRY_MAKERS = { officeDress };
 
-/** The file a placement's parameters (filled) pick: idParam's, the table's whose sizes match, else the shape's id. */
-function pickId(name, S, D, p) {
+/** The file a placement's parameters (filled) pick: idOf's (on the names v), idParam's, the table's whose sizes match, else the shape's id. */
+function pickId(name, S, D, p, v = p, more = {}) {
+  if (S.idOf != null) return hookValue(S.idOf, v, more);
   if (S.idParam && p[S.idParam]) return p[S.idParam];
   if (S.pick) {
     const q = { ...Object.fromEntries(Object.entries(D.params ?? {}).map(([k, s]) => [k, s.value])), ...p };
@@ -92,18 +121,32 @@ export function entryModel(name, D, params = D.params ?? {}) {
       const p = { ...p0 };
       for (const [k, s] of Object.entries(params)) p[k] ??= s.value;
       const v = { ...p, ...layoutContext(clampSpecs, Object.fromEntries(Object.keys(clampSpecs).map((k) => [k, p[k]]))), h };
-      for (const [k, x] of Object.entries(S.derive ?? {})) v[k] = hookValue(x, v);
-      const id = pickId(name, S, D, p);
+      // (the parameters as given and its model file: what `@params` and `@model` read, WP-AUDITPORT5)
+      const more = { p: p0, def: D };
+      for (const [k, x] of Object.entries(S.derive ?? {})) v[k] = hookValue(x, v, more);
+      if (S.bare != null) {
+        v.bare = hookHolds(S.bare, v, more);
+        if (v.bare) {
+          const { h: _h, ...names } = v;
+          return D.hooks ? applyHooks({ prims: [] }, D.hooks, names, { h, def: D, params: p0 }) : { prims: [] };
+        }
+      }
+      const id = pickId(name, S, D, p, v, more);
       v.fileId = id;
-      const layoutCtx = hookValue(S.ctx ?? {}, v);
+      const layoutCtx = hookValue(S.ctx ?? {}, v, more);
       const prims = buildingPrims(id, h, layoutCtx);
       if (!prims) {
         console.warn(`${name}: ${id} is not read (models/buildingFile.js loadBuildingFiles)`);
         return { prims: [] };
       }
       const { h: _h, ...names } = v;
-      return D.hooks ? applyHooks({ prims }, D.hooks, names, { h, file: id, layoutCtx }) : { prims };
+      names.fileCtx = layoutCtx;
+      return D.hooks ? applyHooks({ prims }, D.hooks, names, { h, file: id, layoutCtx, def: D, params: p0 }) : { prims };
     },
-    fileStatus: (p = {}) => pickId(name, S, D, p),
+    fileStatus: (p = {}) => {
+      if (S.idOf == null) return pickId(name, S, D, p);
+      const q = { ...Object.fromEntries(Object.entries(params).map(([k, s]) => [k, s.value])), ...p };
+      return pickId(name, S, D, q, q, { p, def: D });
+    },
   };
 }

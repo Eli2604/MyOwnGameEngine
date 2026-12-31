@@ -7,11 +7,10 @@
  *   runIntro(o), runOffice(o), runSpellHall(o), runKraken(o)   the films of places (runSpellHall, runKraken: and the sim)
  *   makeIntroStage(scene?), makeOfficeStage(scene?), makeSpellStage(scene?), makeKrakenStage(scene?)   their stages, the scene a copy of its file's
  */
-import { cloneScene } from '../files/sceneKeys.js';
-import INTRO_FILE from '../../public/examples/scenes/intro/intro.scene.json' with { type: 'json' };
+import { cloneScene, diskScene } from '../files/sceneKeys.js';
 import OFFICE_FILE from '../../public/examples/scenes/officeMovie/officeMovie.scene.json' with { type: 'json' };
 import SPELL_FILE from '../../public/examples/scenes/spellHall/spellHall.scene.json' with { type: 'json' };
-import { FILM_SCENES } from '../files/filmScenes.js';
+import { FILM_SCENES, sceneKeyOf } from '../files/filmScenes.js';
 import { makeFilmStage, runFilm } from './filmStage.js';
 import { FilmDirector } from './filmDirector.js';
 import { filmOf } from './films.js';
@@ -22,8 +21,8 @@ export function playFilm({ stage, script = filmOf(stage.scene)?.script, ...o }) 
   return runFilm({ Director: FilmDirector, script, seed: D.seed ?? 1, substep: !!D.substep, build: !!D.build, stage, ...o });
 }
 
-/** The intro's stage (the docks first). */
-export const makeIntroStage = (scene = cloneScene(INTRO_FILE.scene)) => makeFilmStage(scene, { place: INTRO_FILE.scene.intro.places.dock });
+/** The intro's stage (the docks first): its scene the Fantasy world with its own (a world on it, FEAT-493: read with its base). */
+export const makeIntroStage = (scene = diskScene('intro')) => makeFilmStage(scene, { place: sceneKeyOf(FILM_SCENES.intro, 'intro').places.dock });
 export const runIntro = ({ stage = makeIntroStage(), maxT = 1200, ...o } = {}) => playFilm({ stage, maxT, ...o });
 
 /** The office raid's stage (the motorway first). */

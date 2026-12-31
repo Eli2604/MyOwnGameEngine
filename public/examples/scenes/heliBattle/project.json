@@ -12,5 +12,8 @@
  "scenes": [
   "heliBattle.scene.json"
  ],
- "thumbnail": "thumbnail.svg"
+ "thumbnail": "thumbnail.svg",
+ "uses": [
+  "carrier"
+ ]
 }

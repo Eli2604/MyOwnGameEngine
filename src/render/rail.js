@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { Kit, railMat, glowMat, place as at4, textTexture, panel, clockOf } from './railKit.js';
 import { buildTrain, trainFiles } from './railTrain.js';
-import { placeTracks, RAIL_PLACES } from '../models/portCoast.js';
+import { RAIL_PLACES, SEA_Y } from '../files/coastFile.js';
 import { footbridgeBoxes, stationFurniture, hallX } from '../world/transport/rail/station.js';
-import { railLine, STATIONS, TRACK_Z, pointAt } from '../world/transport/rail/line.js';
+import { railLine, STATIONS, TRACK_Z, pointAt, placeTracks } from '../world/transport/rail/line.js';
 import { STATION, TRACK, CROSSING, RIVER, RAILWAY_LEN } from '../world/transport/rail/plan.js';
-import { portSurface, SEA_Y } from '../models/portCoast.js';
+import { landMap } from '../files/landMaps.js';
 import { TRAIN } from '../vehicles/train/trainData.js';
 import { RigPointLight } from './lightRig.js';
 import { whenIsOn } from '../sim/lightWhen.js';
@@ -342,13 +342,22 @@ function signal(K, group, t, sg) {
   return { id, lamps, default: sg.kind === 'starter' ? 'red' : 'green', shown: null };
 }
 
-/** The fences along the railway: concrete posts and mesh on the ground either side, gaps for the lane and the river. */
+/**
+ * The fences along the railway: concrete posts and mesh on the ground either side, gaps for the lane and the river. The
+ * ground under them the coast's land (its heightmap, public/library/lands/portCoast.land.json: FEAT-488, WP-AUDITPORT3; the
+ * posts on its whole metres, where it is the coast's surface as made, to its centimetre).
+ */
 function lineFences(K, P, zc) {
+  const land = landMap('portCoast');
+  if (!land) {
+    console.warn("rail: the coast's land map is not read (src/files/landMaps.js): no fences along the line");
+    return;
+  }
   const posts = [];
   const post = new THREE.BoxGeometry(0.12, 1.6, 0.12);
   const top = (u, z) => {
-    const s = portSurface(P.origin[0] + u, P.origin[2] + z);
-    return s.y < -1 ? null : Math.round(SEA_Y + s.y - P.origin[1]);
+    const y = land.height(P.origin[0] + u, P.origin[2] + z);
+    return y < -1 ? null : Math.round(SEA_Y + y - P.origin[1]);
   };
   for (const s of [-1, 1]) {
     const z = zc + s * 13;

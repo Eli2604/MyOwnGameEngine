@@ -254,10 +254,11 @@ export const cuesForEvent = (B, event) => (B?.cues ?? []).filter((c) => c.on !==
  * The species a group's members may be (besides the library's agents): the animals
  * (library/models/animal.json SPECIES), a wolf and a sheepdog (library/models/dog.json BREEDS: drawn and run as dogs),
  * the great apes (library/models/apes.json), the schooling fish (library/models/seaLife.json SEA_SPECIES).
- * as: 'animal' | 'dog' | 'ape' | 'fish'; ref: its species, breed or kind there.
+ * as: 'animal' | 'dog' | 'ape' | 'fish'; ref: its species, breed or kind there; flies: a bird that flies (not a grounded one: the
+ * chickens, the penguin; WP-FALKLANDS2), a flock of them placed aloft.
  */
 export const GROUP_SPECIES = {
-  ...Object.fromEntries(Object.entries(SPECIES).map(([k, S]) => [k, { label: S.label, as: 'animal', ref: k, flies: S.kind === 'bird' }])),
+  ...Object.fromEntries(Object.entries(SPECIES).map(([k, S]) => [k, { label: S.label, as: 'animal', ref: k, flies: S.kind === 'bird' && !S.grounded }])),
   ...(BREEDS.wolf ? { wolf: { label: 'Grey wolf', as: 'dog', ref: 'wolf' } } : {}),
   sheepdog: { label: 'Sheepdog (a German shepherd)', as: 'dog', ref: 'shepherd' },
   gorilla: { label: 'Gorilla', as: 'ape', ref: 'gorilla' },

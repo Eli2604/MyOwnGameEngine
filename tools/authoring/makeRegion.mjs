@@ -417,4 +417,5 @@ const text = JSON.stringify(file) + '\r\n';
 await writeFile(join(DIR, 'region.scene.json'), text);
 const project = { format: 'fireSim.project', version: 1, id: 'region', title: NAME, description: DESCRIPTION, category: 'The world', start: { scene: 'region.scene.json', as: 'environment' }, scenes: ['region.scene.json'], thumbnail: 'thumbnail.svg' };
 await writeFile(join(DIR, 'project.json'), JSON.stringify(project, null, 1).replace(/\n/g, '\r\n') + '\r\n');
+// (written whole: `node scripts/scenes.mjs vary region portCity` makes it a world on the Port city again, FEAT-493)
 console.log(`region: ${Object.keys(zones).length} places (${places.length} outdoors), ${scene.transport.lines.length} lines; ${(Buffer.byteLength(text) / 1048576).toFixed(2)} MB`);

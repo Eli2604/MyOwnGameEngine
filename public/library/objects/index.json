@@ -7501,6 +7501,20 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "creatures/birds/penguin",
+   "name": "Gentoo penguin",
+   "rev": 1,
+   "savedAt": "2026-12-31T12:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "creatures/birds/goose",
+   "name": "Upland goose",
+   "rev": 1,
+   "savedAt": "2026-12-31T12:00:00.000Z",
+   "files": []
+  },
+  {
    "id": "ships/parts/gun-deck-lantern",
    "name": "Gun deck lantern",
    "rev": 2,
@@ -10381,6 +10395,14 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "props/military/drone-camp",
+   "name": "Drone camp (its pieces laid out: the HESCO ring with its gate, the tents, desk, pads, mast, jammers, panel, floodlights, sandbags)",
+   "rev": 1,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": [],
+   "thumb": "thumb.webp"
+  },
+  {
    "id": "props/water/spout",
    "name": "Spout (a pump or a pipe pouring water)",
    "rev": 1,
@@ -12154,6 +12176,94 @@
    "name": "Stretcher",
    "rev": 2,
    "savedAt": "2026-12-30T20:01:59.840Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/park/swing-set",
+   "name": "Swing set",
+   "rev": 2,
+   "savedAt": "2026-12-31T06:18:56.804Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/park/slide",
+   "name": "Playground slide",
+   "rev": 2,
+   "savedAt": "2026-12-31T06:18:56.832Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/park/climbing-frame",
+   "name": "Climbing frame",
+   "rev": 2,
+   "savedAt": "2026-12-31T06:18:56.864Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/park/football-goal",
+   "name": "Football goal",
+   "rev": 2,
+   "savedAt": "2026-12-31T06:18:56.880Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/park/basketball-hoop",
+   "name": "Basketball hoop",
+   "rev": 2,
+   "savedAt": "2026-12-31T06:18:56.888Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/park/tennis-net",
+   "name": "Tennis net",
+   "rev": 2,
+   "savedAt": "2026-12-31T06:18:56.896Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/park/picnic-table",
+   "name": "Picnic table",
+   "rev": 2,
+   "savedAt": "2026-12-31T06:18:56.905Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/park/cafe-parasol",
+   "name": "Café table with parasol",
+   "rev": 2,
+   "savedAt": "2026-12-31T06:18:56.916Z",
    "files": [
     "object.glb",
     "lod1.glb"
