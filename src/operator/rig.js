@@ -7579,13 +7579,15 @@ export class OperatorFigure {
   /** (setHeadModel's, updateFace's) the ICT head built for him: his own moving copy, the mesh (a sibling of his material) on his skeleton. */
   attachIct(D) {
     this.ictOwnIdle = 0;
-    // (his body changed since his own was built: the neck fitted again)
-    if (this.ictHead && this.ictHead.bodyPos !== (this.ictBody()?.getAttribute('position')?.array ?? null)) {
+    // (his body changed since his own was built: the neck fitted again; WP-DISPLACE: or the tier's subdivision, figureLadder.subdiv
+    // by his close rung (render/people.js rungAllows): his own made again refined or not, a geometry swap)
+    const sub = this.rungAllows?.subdiv ?? 0;
+    if (this.ictHead && (this.ictHead.bodyPos !== (this.ictBody()?.getAttribute('position')?.array ?? null) || this.ictHead.subdiv !== (sub > 0 ? 1 : 0))) {
       this.ictHead.dispose();
       this.ictHead = null;
     }
     if (this.ictHead && this.ictMesh?.geometry === this.ictHead.geometry) return this.ictHead;
-    if (!this.ictHead) this.ictHead = new IctHead(D, this.ictSpec());
+    if (!this.ictHead) this.ictHead = new IctHead(D, { ...this.ictSpec(), subdiv: sub });
     this.ictMeshOn(this.ictHead.geometry);
     this.applyFace(false);
     return this.ictHead;
@@ -8850,6 +8852,8 @@ export class OperatorFigure {
     // of figures a frame (headCloth.json game); off the rung its moves taken off: operator/headClothFig.js; WP-HEADCLOTH4: his
     // lips and teeth collide by his rung, headCloth.json collide)
     if (ictShown || this.headCloth) figureSkinCloth(this, dt, ictShown && lv === 2 && this.ictMesh?.geometry === this.ictHead?.geometry, R.rung);
+    // (WP-DISPLACE, FEAT-477: his own refined copy's new vertices following all that moved his originals this frame, operator/ictHead.js refine)
+    if (ictShown && this.ictHead?.S && this.ictMesh?.geometry === this.ictHead.geometry) this.ictHead.refine();
     // (FEAT-376: his braces drawn on his own moving ICT head only)
     showBraces(this, lv);
     // (FEAT-337, WP-HEADID: MakeHuman's eyes and teeth on his looks, face.mhEyes, face.mhTeeth: on his own ICT head, painted his)

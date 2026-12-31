@@ -2347,6 +2347,69 @@ The shadow pass the same (the ICT mesh casts it; the hidden sculpted mesh none).
 Tests: `test/ictFar.test.js`, `test/ictHeadDefault.test.js`, `test/ictHead.test.js`, `test/ictHair.test.js`,
 `test/headClothGame.test.js`, `test/humanPage.test.js`.
 
+### The close head refined (WP-DISPLACE)
+
+FEAT-477 point 8. Next to MetaHuman-class heads, the silhouettes of the ICT head's ears, nostrils, lips, lids and jaw
+showed the mesh's edges close up. Its vertices are about 4 mm apart (the skin's edges 3.9 mm on average, up to 2.5 cm
+low on the neck). WebGL2 has no tessellation shaders, and three r187's WebGPU path has none either, so the mesh is
+refined once on the CPU (`src/operator/headSubdiv.js`).
+
+- **The scheme:** the modified butterfly (Zorin, Schröder, Sweldens 1996), written from the paper. It is
+  interpolating: every original vertex stays where it is and keeps its index, and one new vertex goes on each edge,
+  each triangle split in four. For an edge between two vertices of valence 6 the 8-point butterfly; where one end has
+  another valence, that end's ring rule (the mean of both where both do); along a boundary the 4-point rule, so the
+  boundary stays sharp and its new vertices lie on its own curve. Each new vertex is a fixed mix (a stencil) of the
+  originals, so the scheme is linear.
+- **What is refined** (`ICT_SUBDIV_PARTS`): the face, the head and neck, the mouth's inside and the eye sockets. They
+  are one manifold, and its only boundary is the neck's foot (54 edges, 108 after). The gums, teeth, eyeballs, lashes
+  and lash cards are kept as they are; none of them shares an edge with the refined part, so there are no T-joins.
+  27 239 vertices become 69 368, and 50 756 triangles become 134 960. The new vertices sit 0.18 mm off their edge's
+  middle on average, 0.8 mm at the 99th percentile, and up to 2.9 mm on the neck's long edges.
+- **The attributes** (`refinedGeometry`): position and `aRest` by the stencils. The normal is the mean of the edge's
+  ends, normalised. `aUV`, `aAO`, `aCurv` (skinA6.js `bakeSkin`'s curvature and thinness) and `aG` (the lips' loops) are
+  the ends' mean, which is what the coarse triangle interpolated at that point. `aId` is the lower-numbered end's, never
+  a mean of two ids. The skin weights are half each end's influences, the four strongest kept and renormalised. The
+  first 27 239 entries of every attribute are the originals' exactly.
+- **When:** at the close rung on ultra and high (`figureLadder.subdiv` 1, render/people.js `rungAllows`); medium, low
+  and lowest 0, and the near rung's shared copy and the far rung never. Only his own moving copy is refined (IctHead
+  `subdiv`, operator/rig.js `attachIct`); a tier change makes his own copy again. The stencils are built once a page
+  (`ictSubdiv`, kept on the head's data: about 0.3 s on the laptop, 7.5 MB). The refined rest is built once per rest
+  head and shared by the figures that wear it refined (`ictSubdivRest`: about 80 ms, 8 MB against the rest's 2.8 MB;
+  his own position and normal 1.7 MB against 0.65 MB).
+- **The expressions:** they are mixed on the originals as before (IctHead `mix`). An expression's deltas on the new
+  vertices (`ictSubdivDelta`: its sparse deltas through the stencils, normals half each end's) are made the first
+  time it is mixed, at most one a call (all 55 would take ~0.8 s and 20 MB; a face uses a few), and mixed with the
+  originals'. Because the scheme is linear, this gives the refined shape exactly.
+- **Everything else that moves his originals** (the neck's correctives, the skin as cloth, a swelling, an expression
+  whose deltas are not made yet): `IctHead.refine` (called in `pose` and once a frame in rig.js `updateFace`, after the
+  correctives) compares the originals with its reference and moves the new vertices of those that moved, by the
+  reverse stencils. Every 600th time it rebuilds all the new vertices from the originals, so float error does not
+  build up. A talking face costs about 1.9 ms a frame on the laptop's CPU against 0.4 ms unrefined (noisy numbers: the
+  machine was loaded).
+- **What reads the head by vertex index** stays valid, because the originals keep their indices and places: the lash
+  cards' roots and the mascara, the hair, beard and brows grown on the rest head (the rest head itself is not refined),
+  the face marks and swellings, the head jewellery and the braces, MakeHuman's brows, lashes, eyes and teeth
+  (`setHide`'s index is refined too), the neck's correctives and the skin as cloth. The tears' heightfield reads every
+  `aRest` vertex, so it gets more samples. The velocity pass's `velPrevPos` follows the geometry's size. The shadow
+  passes and the dual-quaternion skinning read the same attributes on more vertices. No shader changed: WebGL and
+  WebGPU draw the same geometry.
+- **The rung change:** at the close rung's edge he keeps his own copy, refined, for `head.ownKeep` s, then he swaps to
+  the near rung's shared copy, as before. The silhouette moves by the new vertices' bulge only: 0.2 mm on average,
+  under a millimetre almost everywhere.
+- **Displacement from the micro-detail map: not done, measured invisible.** The map's height (`skin.json` `detail`) is
+  0.12 to 0.24 mm a unit. Low-passed to what vertices 2 mm apart can hold (waves of 4 mm and longer), the first octave
+  keeps 0.9–1.7 µm rms (at most 5 µm), the second 0.8–4 µm rms (at most 13 µm on the nose). One pixel at 30 cm on a
+  1080p screen is about 260 µm, so moving the vertices by it would shift the silhouette by under a twentieth of a
+  pixel. The fragment shader already shades with the whole map. So the vertex stage does not read it.
+- **A shape displacement where the silhouette matters** (the lips' border, the nostrils' rim, the ear's helix, the
+  lids' margin): not added. The butterfly already curves those edges, and no cheap data-driven sharpening was found
+  that does not risk the lips or lids going through each other or through the eyeballs.
+- **Not yet:** the hands (their own mesh, operator/handSculpt.js) are not refined. Medium's setting waits for a good
+  GPU's numbers. The refined copy is not kept in the figure cache (`ict` builder): it is built at runtime from the rest.
+
+Tests: `test/headSubdiv.test.js` (closed where the original is, the neck foot's vertices unmoved, the originals first,
+weights, the expressions and a corrective followed, the switch off exactly today's mesh, the budget).
+
 ### A5 against the code (FEAT-337)
 
 The AAA roadmap's step A5 ([the plan](../../plans/history/AAA-plan.md)) checked against what the code does (2026-12-24):
@@ -4086,7 +4149,8 @@ budget in `test/bodyFix.test.js`, `ageSkin.test.js` and `handSkin.test.js` goes 
   offline, per ICT vertex: the MakeHuman uv at the fitted point, the skin's low-pass colour there, divided by its mean.
   That gives a 512² tint on a planar head projection (the ICT head has no skin uv), multiplied into the tone so that
   every skin colour keeps working.
-- `skinDetailMap()` returns the texture's handle, for the displacement package to read the same r channel.
+- `skinDetailMap()` returns the texture's handle. WP-DISPLACE measured its height at the refined head's vertex spacing and
+  found it invisible there, so the vertex stage does not read it ([the close head refined](#the-close-head-refined-wp-displace)).
 
 **Files:** `scripts/bakeSkinDetail.mjs`, `assets/textures/skinDetail/` (detail.png, LICENSE), `src/operator/skinA6.js`,
 `src/files/rules/skin.json` (`detail`), `src/render/tslSkin.js`, `src/render/tslFace.js`, `src/render/tslFigure.js`,
