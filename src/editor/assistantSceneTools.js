@@ -3,9 +3,9 @@
  *
  *   paintRiver / editRiver   terrain rivers (models/terrainLayer.js): painted channels with flow
  *                            arrows and properties (width, depth, flow, bank, name)
- *   addLight / editLight / keyLight   scene lights (models/light.js) and their keyframes over time
+ *   addLight / editLight / keyLight   scene lights (library/models/light.json) and their keyframes over time
  *                            (models/lightAnim.js)
- *   keyCamera                a film camera's keyframes (models/camera.js; relative to where it stands)
+ *   keyCamera                a film camera's keyframes (library/models/camera.json; relative to where it stands)
  *   listVfx / setVfx / keyVfx         Rig VFX particle effect shaders (rig/vfx.js): presets,
  *                            settings, and keys over time, in the browser's VFX library; an
  *                            effect fixed to a bone or a held prop and its light trail (FEAT-365:
@@ -13,7 +13,7 @@
  */
 import { MODELS, defaultParams, resolveParams } from '../models/index.js';
 import { addLightKey, removeLightKey, lightKeys, keyLine } from '../models/lightAnim.js';
-import { LIGHT_WHEN, LIGHT_SEASONS } from '../models/light.js';
+import { LIGHT_WHEN, LIGHT_SEASONS } from '../models/lightWhen.js';
 import { pathLength } from '../models/cable.js';
 import { createCableNode, editCableNode, editCablesNodes, addPathNodesToCable, addCableHook, removeCableHook, addStrandToCable, removeStrandFromCable, splitCableNode, cableWorldPoints, blenderImportArgs } from '../models/cableCommands.js';
 import { resolveCableSources, findSceneObject, edgesOf, worldToObject } from '../models/cableSources.js';

@@ -7,7 +7,7 @@ import { crewFromGroup, SHIP_CREW_GROUPS } from '../src/ai/crews/crewGroups.js';
 import { stationAt } from '../src/ai/stations.js';
 import { readItemFile, applyImport, toItemFile, itemFileText, depsOf } from '../src/editor/libraryFiles.js';
 import { normalizeGroup, groupObject, exportGroups, importGroups } from '../src/ai/groups.js';
-import { expandGroup } from '../src/models/agentGroup.js';
+import { expandGroup } from '../src/models/groupExpand.js';
 import { MODELS } from '../src/models/index.js';
 import { shortHandedK } from '../src/ai/crewSkills.js';
 

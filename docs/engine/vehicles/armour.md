@@ -5,7 +5,7 @@ its rounds' ballistics and impacts; the 6×6 rocket truck's pod and its ripple; 
 launcher. Their numbers live in their rig files' tuning (live in the Rig workbench's Tuning).
 Main files: `sim/tankDynamics.js`, `sim/tankGun.js`, `sim/launchers.js`, `ai/tankCrew.js`,
 `sim/tankTurret.js`, `sim/tankCrush.js`, `sim/reaction.js`, `sim/ordnance.js`, `render/tankFx.js`,
-`rig/tankMesh.js`, `models/rocketTruck.js`, `models/navalLauncher.js`; tuning in
+`rig/tankMesh.js`, `library/models/rocketTruck.json`, `library/models/navalLauncher.json`; tuning in
 `public/examples/rigs/tank.rig.json`, `rocket-truck.rig.json`, `naval-launcher.rig.json`.
 
 ## The armour range
@@ -121,7 +121,7 @@ made at the start (a light added later would recompile every material).
 
 ## The rocket truck
 
-`models/rocketTruck.js`: a 6×6 truck (7 × 2.4 × 2.6 m, 300 l of fuel) carrying one launcher pod of six
+`library/models/rocketTruck.json`: a 6×6 truck (7 × 2.4 × 2.6 m, 300 l of fuel) carrying one launcher pod of six
 rockets on a turntable over its rear axles, drawn by `rig/rocketTruckMesh.js`. Parameters: soldiers of its
 side in it (0–4; the first drives round its drawn route), paint, `fireEvery` (a ripple by itself every n s
 when nobody drives it; 0: never) at its target (`fireAtX`, `fireAtZ`).
@@ -135,7 +135,7 @@ when nobody drives it; 0: never) at its target (`fireAtX`, `fireAtZ`).
 
 ## The naval launcher
 
-`models/navalLauncher.js`: four anti-ship missile canisters side by side on a deck rack, raised 35°; put it
+`library/models/navalLauncher.json`: four anti-ship missile canisters side by side on a deck rack, raised 35°; put it
 on a ship's deck or a pier (it points +z). Every `every` s (0: never) a missile leaves the next canister
 (`w.navalLaunchers`, tuning: `canisters` 4, `angle` 35°, `boost` 45 m/s out of the canister, `burn` 6 s of
 motor, `energy` 2.2 MJ warhead): its booster's flame, then its long burn. Event `missileLaunch`.

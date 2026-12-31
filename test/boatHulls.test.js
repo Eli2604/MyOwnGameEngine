@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { readGlbMesh } from '../src/objects/glbRead.js';
 import { rowBoatHull } from '../src/sim/buoyancy.js';
-import { BOAT_PRESETS } from '../src/models/rowBoat.js';
+import { BOAT_PRESETS } from '../src/vehicles/boat/rowBoat.js';
 
 const SPEC = JSON.parse(fs.readFileSync(new URL('../tools/authoring/boatFiles.json', import.meta.url), 'utf8'));
 const dir = (id) => new URL(`../public/library/objects/${id}/`, import.meta.url);

@@ -43,7 +43,7 @@ test('through glass: plain glass dims the line; dirty, tinted, misted dim it mor
   assert.equal(at().clear, false, 'a blind down');
   W.glass = { surface: 'clear', curtain: 1 };
   assert.equal(at().clear, false, 'a curtain drawn');
-  // a params set in the editor (models/window.js) counts the same
+  // a params set in the editor (library/models/window.json) counts the same
   assert.equal(paneTau({ surface: 'frosted' }), Infinity);
   assert.ok(PANE_TAU.misted > PANE_TAU.dirty);
 });

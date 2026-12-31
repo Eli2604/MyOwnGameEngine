@@ -27,7 +27,7 @@ const { saveDesign, saveLod } = await import('../../src/objects/library.js');
 const { readFigure } = await import('../../src/objects/figureFile.js');
 const { fitQuadruped } = await import('../../src/objects/rigFit.js');
 const { centreOnBase } = await import('../../src/objects/meshBuild.js');
-const { SPECIES, COATS } = await import('../../src/models/animal.js');
+const { SPECIES, COATS } = await import('../../src/files/creatures.js');
 const BODY = JSON.parse(await readFile(join(ROOT, 'scripts/creatureFigures/bodies/goat.body.json'), 'utf8'));
 
 const sRGB = (v) => Math.round(Math.max(0, Math.min(1, v)) ** (1 / 2.2) * 255);

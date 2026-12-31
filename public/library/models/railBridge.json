@@ -1,0 +1,111 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "railBridge",
+ "label": "Railway bridge over the river (the railway place’s)",
+ "about": "The line over the river: its deck (its ballast trough) between the abutments on its banks as voxels, the embankment (the ground: models/portCoast.js) up to them either side; its trusses drawn. The railway's models (src/world/transport/rail/plan.js, line.js): what the line, its stations and its train are in a place; drawn by render/rail.js (a prop of type 'rail', its `part`) as modelled meshes. Put at (0.5, 0, 0.5) of its place (a voxel's middle: the voxelizer snaps the origin there) and in the place's own frame (metres from its corner; the line's points are the world's, less the place's origin). (WP-MODELFILES6B, from models/rail.js.)",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES6B, from models/rail.js)."
+ },
+ "params": {},
+ "hooks": {
+  "let": {
+   "o": [
+    "=(floor(0.5/$h)+0.5)*$h",
+    "$h",
+    "=(floor(0.5/$h)+0.5)*$h"
+   ],
+   "B": {
+    "@rule": "railBridge"
+   },
+   "zc": "=($B.trackZ.A+$B.trackZ.B)/2-$B.railway.2",
+   "deck": "=$B.seaY+$B.land-$B.railway.1+$B.rise",
+   "u0": "=$B.river.u0-2",
+   "u1": "=$B.river.u1+2"
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "=$u0-$o0",
+       "=($deck-1)-$o1",
+       "=($zc-5.5)-$o2"
+      ],
+      "max": [
+       "=$u1-$o0",
+       "=$deck-$o1",
+       "=($zc+5.5)-$o2"
+      ],
+      "material": "concrete",
+      "color": [
+       0.6,
+       0.6,
+       0.58
+      ],
+      "anchored": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=$u0-$o0",
+       "=0-$o1",
+       "=($zc-6.5)-$o2"
+      ],
+      "max": [
+       "=$B.river.u0-$o0",
+       "=$deck-$o1",
+       "=($zc+6.5)-$o2"
+      ],
+      "material": "concrete",
+      "color": [
+       0.6,
+       0.6,
+       0.58
+      ],
+      "anchored": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=$B.river.u1-$o0",
+       "=0-$o1",
+       "=($zc-6.5)-$o2"
+      ],
+      "max": [
+       "=$u1-$o0",
+       "=$deck-$o1",
+       "=($zc+6.5)-$o2"
+      ],
+      "material": "concrete",
+      "color": [
+       0.6,
+       0.6,
+       0.58
+      ],
+      "anchored": true
+     }
+    ]
+   },
+   {
+    "into": "props",
+    "value": [
+     {
+      "type": "rail",
+      "part": "bridge",
+      "p": [
+       "=-$o0",
+       "=-$o1",
+       "=-$o2"
+      ],
+      "heading": 0,
+      "params": {}
+     }
+    ]
+   }
+  ]
+ }
+}

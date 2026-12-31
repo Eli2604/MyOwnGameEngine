@@ -5,7 +5,7 @@ import { patchShader } from './shaderPatch.js';
 import { mat, matUnique } from './materials.js';
 import { drawsFrom, objectFile, objectModel } from './objectFiles.js';
 import { rigOf, BUILTIN_RIG_FILES } from '../rig/rigFiles.js';
-import { DASH } from '../models/car.js';
+import { DASH } from '../sim/carPhysics.js';
 import { shapeDoors, inDoor, doorOpenness, doorAngle } from '../sim/carDoors.js';
 import { wiperBlades, bladeAngle } from '../sim/carWipers.js';
 

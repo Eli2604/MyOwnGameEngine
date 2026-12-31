@@ -6,7 +6,7 @@ import { subBoardingNear } from '../vehicles/sub/world.js';
 import { KEYSETS, keysetLine, makeHud, remapKeys } from './rideHud.js';
 
 /**
- * Rowing a boat yourself (a rowing boat afloat: models/rowBoat.js, sim/boats.js). Walk up to one
+ * Rowing a boat yourself (a rowing boat afloat: vehicles/boat/rowBoat.js, sim/boats.js). Walk up to one
  * and press E (a boat that takes you somewhere, the island's at its pier: Shift+E, E takes you
  * there): you step in and sit at the oars (the rower's thwart; taken: another seat, a passenger).
  * The simulation keeps stepping the boat (sim/buoyancy.js stepFloats → sim/boats.js): this gives

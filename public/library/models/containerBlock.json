@@ -1,0 +1,415 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "containerBlock",
+ "label": "Container stacks (a block)",
+ "about": "A block of container stacks: `bays` bays of 40 ft along x (a share of them two 20 ft boxes instead), `rows` rows along z with lanes between them for the straddle carriers' legs, stacked up to `tiers` high (fill: how full the block is, each stack a little ragged: the build's rng, seeded by its place in the scene). Each container a box of steel in a line's colour (the container object's looks: world/transport/port/containers.js). Reefers: white boxes in a steel rack (posts in the lanes, the walkway beams over them, the power trays). Its origin: the block's middle.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES6A, from models/port.js)."
+ },
+ "params": {
+  "bays": {
+   "value": 3,
+   "min": 1,
+   "max": 12,
+   "step": 1,
+   "label": "Bays (40 ft) along X"
+  },
+  "rows": {
+   "value": 5,
+   "min": 1,
+   "max": 12,
+   "step": 1,
+   "label": "Rows along Z"
+  },
+  "tiers": {
+   "value": 3,
+   "min": 1,
+   "max": 6,
+   "step": 1,
+   "label": "Tiers (highest)"
+  },
+  "fill": {
+   "value": 0.7,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "How full"
+  },
+  "twenty": {
+   "value": 0.3,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "Share of 20 ft boxes"
+  },
+  "rowGap": {
+   "value": 1.6,
+   "min": 0.2,
+   "max": 4,
+   "step": 0.1,
+   "label": "Lane between rows (m)"
+  },
+  "bayGap": {
+   "value": 0.4,
+   "min": 0,
+   "max": 3,
+   "step": 0.1,
+   "label": "Gap between bays (m)"
+  },
+  "reefer": {
+   "value": false,
+   "label": "Reefers in a rack"
+  },
+  "seed": {
+   "value": 1,
+   "min": 1,
+   "max": 999,
+   "step": 1,
+   "label": "Seed"
+  }
+ },
+ "hooks": {
+  "let": {
+   "C": {
+    "@rule": "containers"
+   },
+   "FT40": "$C.ft40",
+   "FT20": "$C.ft20",
+   "CW": "$C.width",
+   "CH": "$C.height",
+   "lines": "$C.lines",
+   "nLines": "$lines.length",
+   "white": {
+    "@make": "hexToRgb",
+    "args": [
+     "$C.reefer"
+    ]
+   },
+   "yellow": {
+    "@make": "hexToRgb",
+    "args": [
+     "#c9a227"
+    ]
+   },
+   "grey": {
+    "@make": "hexToRgb",
+    "args": [
+     "#8a8d90"
+    ]
+   },
+   "dark": {
+    "@make": "hexToRgb",
+    "args": [
+     "#555a60"
+    ]
+   },
+   "pitchX": "=$FT40+$bayGap",
+   "pitchZ": "=$CW+$rowGap",
+   "X0": "=-($bays*$pitchX-$bayGap)/2",
+   "Z0": "=-($rows*$pitchZ-$rowGap)/2",
+   "top": "=$tiers*$CH+0.4",
+   "len": "=$bays*$pitchX"
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "note": "each stack's height (the block's fill, a little ragged) and whether it is two 20 ft boxes, drawn in turn from the rng; then its tiers, each box's line drawn",
+    "repeat": [
+     {
+      "as": "b",
+      "from": 0,
+      "while": {
+       "test": "=$b-$bays",
+       "below": 0
+      }
+     },
+     {
+      "as": "r",
+      "from": 0,
+      "while": {
+       "test": "=$r-$rows",
+       "below": 0
+      },
+      "let": {
+       "u": {
+        "@rng": 1
+       },
+       "t": "=max(0,min($tiers,round($tiers*$fill+($u0-0.5)*2.2)))",
+       "x0": "=$X0+$b*$pitchX",
+       "z0": "=$Z0+$r*$pitchZ",
+       "w": {
+        "@rng": 1
+       },
+       "tw": {
+        "@if": {
+         "test": "=$w0-$twenty",
+         "below": 0
+        },
+        "then": true,
+        "else": false
+       }
+      }
+     },
+     {
+      "as": "k",
+      "from": 0,
+      "while": {
+       "test": "=$k-$t",
+       "below": 0
+      },
+      "let": {
+       "y0": "=$k*$CH",
+       "ca": {
+        "@if": {
+         "all": [
+          "tw",
+          "!reefer"
+         ]
+        },
+        "then": {
+         "@rng": 1
+        }
+       },
+       "d": {
+        "@if": "tw",
+        "then": {
+         "@rng": 1
+        }
+       },
+       "cb": {
+        "@if": {
+         "all": [
+          "tw",
+          {
+           "test": "$d0",
+           "below": 0.85
+          },
+          "!reefer"
+         ]
+        },
+        "then": {
+         "@rng": 1
+        }
+       },
+       "cc": {
+        "@if": {
+         "all": [
+          "!tw",
+          "!reefer"
+         ]
+        },
+        "then": {
+         "@rng": 1
+        }
+       },
+       "xb": "=$x0+$FT40-$FT20"
+      }
+     }
+    ],
+    "items": [
+     {
+      "@if": "tw",
+      "then": {
+       "shape": "box",
+       "min": [
+        "$x0",
+        "$y0",
+        "$z0"
+       ],
+       "max": [
+        "=$x0+$FT20",
+        "=$y0+$CH",
+        "=$z0+$CW"
+       ],
+       "material": "steel",
+       "color": {
+        "@if": "reefer",
+        "then": "$white",
+        "else": {
+         "@make": "hexToRgb",
+         "args": [
+          {
+           "@pick": "=mod(floor($ca0*$nLines),$nLines)",
+           "from": "$lines"
+          }
+         ]
+        }
+       },
+       "anchored": true,
+       "variation": 0.04
+      }
+     },
+     {
+      "@if": {
+       "all": [
+        "tw",
+        {
+         "test": "$d0",
+         "below": 0.85
+        }
+       ]
+      },
+      "then": {
+       "shape": "box",
+       "min": [
+        "$xb",
+        "$y0",
+        "$z0"
+       ],
+       "max": [
+        "=$xb+$FT20",
+        "=$y0+$CH",
+        "=$z0+$CW"
+       ],
+       "material": "steel",
+       "color": {
+        "@if": "reefer",
+        "then": "$white",
+        "else": {
+         "@make": "hexToRgb",
+         "args": [
+          {
+           "@pick": "=mod(floor($cb0*$nLines),$nLines)",
+           "from": "$lines"
+          }
+         ]
+        }
+       },
+       "anchored": true,
+       "variation": 0.04
+      }
+     },
+     {
+      "@if": "!tw",
+      "then": {
+       "shape": "box",
+       "min": [
+        "$x0",
+        "$y0",
+        "$z0"
+       ],
+       "max": [
+        "=$x0+$FT40",
+        "=$y0+$CH",
+        "=$z0+$CW"
+       ],
+       "material": "steel",
+       "color": {
+        "@if": "reefer",
+        "then": "$white",
+        "else": {
+         "@make": "hexToRgb",
+         "args": [
+          {
+           "@pick": "=mod(floor($cc0*$nLines),$nLines)",
+           "from": "$lines"
+          }
+         ]
+        }
+       },
+       "anchored": true,
+       "variation": 0.04
+      }
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "when": "reefer",
+    "spread": true,
+    "note": "the reefers' rack: posts at the bays' ends in every lane, the walkway beam along each lane over the top tier",
+    "repeat": {
+     "as": "r",
+     "from": 0,
+     "while": {
+      "test": "=$r-$rows",
+      "atMost": 0
+     },
+     "let": {
+      "z": "=$Z0+$r*$pitchZ-$rowGap/2"
+     }
+    },
+    "items": [
+     {
+      "@each": {
+       "as": "b",
+       "from": 0,
+       "while": {
+        "test": "=$b-$bays",
+        "atMost": 0
+       }
+      },
+      "item": {
+       "shape": "box",
+       "min": [
+        "=$X0+$b*$pitchX-0.2-$bayGap/2",
+        0,
+        "=$z-0.2"
+       ],
+       "max": [
+        "=$X0+$b*$pitchX+0.2-$bayGap/2",
+        "=$top+1.1",
+        "=$z+0.2"
+       ],
+       "material": "steel",
+       "color": "$yellow",
+       "anchored": true,
+       "variation": 0.04
+      }
+     },
+     [
+      {
+       "shape": "box",
+       "min": [
+        "=$X0-$bayGap/2",
+        "$top",
+        "=$z-0.5"
+       ],
+       "max": [
+        "=$X0+$len-$bayGap/2",
+        "=$top+0.3",
+        "=$z+0.5"
+       ],
+       "material": "steel",
+       "color": "$grey",
+       "anchored": true,
+       "variation": 0.04
+      }
+     ]
+    ]
+   },
+   {
+    "into": "prims",
+    "when": "reefer",
+    "note": "the power trays across",
+    "repeat": {
+     "as": "b",
+     "from": 0,
+     "while": {
+      "test": "=$b-$bays",
+      "atMost": 0
+     }
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=$X0+$b*$pitchX-0.3-$bayGap/2",
+      "=$top+0.8",
+      "=$Z0-$rowGap/2"
+     ],
+     "max": [
+      "=$X0+$b*$pitchX+0.3-$bayGap/2",
+      "=$top+1.1",
+      "=$Z0+$rows*$pitchZ-$rowGap/2"
+     ],
+     "material": "steel",
+     "color": "$dark",
+     "anchored": true,
+     "variation": 0.04
+    }
+   }
+  ]
+ }
+}

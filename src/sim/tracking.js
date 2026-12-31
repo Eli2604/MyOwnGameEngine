@@ -73,7 +73,7 @@ const hasTree = (m) => Array.isArray(m?.skills) || m?.skills instanceof Set;
 
 /**
  * How well m reads a source (0: not at all .. 1), or 'cast' (casting round for a lost trail). o.nose: a beast's
- * species' nose (models/animal.js; the sim's caller passes it).
+ * species' nose (library/models/animal.json; the sim's caller passes it).
  */
 export function signSkill(m, source, o = {}) {
   const own = m?.tracking?.[source];

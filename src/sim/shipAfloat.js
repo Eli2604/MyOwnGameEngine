@@ -14,7 +14,7 @@ import { onWorldStep } from './worldSteps.js';
  *    ferryAfloat.js); her topsides to the wind;
  *  - moored: no helm and no drift, she lies where she was put, rising and falling, rolling and pitching on the water
  *    there; her drawing goes with the float (render/floatPoses.js); her voxels (what is walked on, hit, burnt) are
- *    her float's own (models/imported.js tags them `float: 0`), a moving body restamped where she is once she has
+ *    her float's own (library/models/imported.json tags them `float: 0`), a moving body restamped where she is once she has
  *    moved half a voxel, as a boat's are (sim/buoyancy.js stampFloat; WP-PORTDECK); the bottom under her is not her
  *    own voxels (`hullStays`: where the world has no floor under her keel, `deepWater` m of water);
  *  - what rides on her deck (the terminal's boxes: world/transport/port/terminal.js shipBoxPose) goes with her: a
@@ -27,7 +27,7 @@ import { onWorldStep } from './worldSteps.js';
  *
  *   vesselSpec(vessel)          → the float spec: { hull, loads, windage, keelY, mass }
  *   vesselFloat(E, gangway?)    → the float of a placed library ship (its entry E; gangway: the gangway object's
- *                                 entry), in the object's frame (models/imported.js build)
+ *                                 entry), in the object's frame (library/models/imported.json build)
  *   gangwayBoxes(G)             → the gangway's walk boxes in its frame (x from its head down to its foot, y up from
  *                                 its deck, z across): its deck and its rails
  *   rigGangway(w, f)            → its foot on the quay: { quay (y), reach } or null (nothing within its reach: it hangs)

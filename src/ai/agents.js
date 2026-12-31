@@ -1,6 +1,6 @@
-import { SPECIES } from '../models/animal.js';
+import { SPECIES } from '../files/creatures.js';
 import { duplicateRecord } from '../files/duplicate.js';
-import { BREEDS } from '../models/dog.js';
+import { BREEDS } from '../files/creatures.js';
 import { cleanSet, mergeSets } from '../operator/animSets.js'; // (three-free: the sim and the prebuild worker import this)
 import { normalizeBody } from '../sim/body.js';
 import { AGE_MIN, AGE_MAX } from '../sim/ageYears.js';
@@ -40,7 +40,7 @@ import UPDATES from '../files/rules/presetUpdates.json' with { type: 'json' };
  * drills, comms), its side.
  *
  * Kept in a library in the browser (localStorage) to use in any scene; a squad placed in a scene
- * carries its men's definitions in its params (models/squad.js men: each one as designed), its
+ * carries its men's definitions in its params (library/models/squad.json men: each one as designed), its
  * dogs, animals and vehicles as objects of its own (its children), so the scene stands on its own.
  */
 // (FEAT-273 WP-OLDLOOKS: the older clothing colour over the camouflage, the chains and the rope are garments and kit now:
@@ -87,7 +87,7 @@ export const UI_KINDS = ['human', 'animal', 'vehicle'];
 /** The kind as the UI groups it (a dog under Animal). */
 export const uiKind = (kind) => (kind === 'dog' ? 'animal' : kind);
 export const KIND_LABELS = { human: 'Human', dog: 'Dog', animal: 'Animal (dog breeds, cat, big cat, bird, snake, ...)', vehicle: 'Vehicle (car, SUV, tank, motorbike)' };
-/** The animals an agent can be (models/animal.js SPECIES) and the vehicles (their scene objects; the paint their bodyColor where they have one). */
+/** The animals an agent can be (library/models/animal.json SPECIES) and the vehicles (their scene objects; the paint their bodyColor where they have one). */
 export const ANIMALS = Object.keys(SPECIES);
 export const VEHICLE_TYPES = { car: { label: 'Car', paint: true }, suv: { label: 'SUV', paint: false }, tank: { label: 'Tank', paint: false }, motorcycle: { label: 'Motorbike', paint: true } };
 const DEFAULT = { name: 'Soldier', kind: 'human', notes: '', nodeClips: null, archetype: 'soldier', role: 'rifleman', skill: 'regular', rank: 'PVT', kit: null, skills: null, looks: null, body: null, dog: null, animal: null, vehicle: null, anim: null, sculpt: null, voice: null };
@@ -398,7 +398,7 @@ export function animOf(a, sets = null) {
 }
 
 /**
- * An agent as a man of a squad (models/squad.js men[i]: his own role, experience, kit, tree, looks, name, his clips adjusted his way;
+ * An agent as a man of a squad (library/models/squad.json men[i]: his own role, experience, kit, tree, looks, name, his clips adjusted his way;
  * his companion at heel as the world spawns it, companionSpec: from lib, the agents' library, or its copy in him).
  */
 export function agentToMan(a, animSets = null, lib = []) {
@@ -412,9 +412,9 @@ export function agentToMan(a, animSets = null, lib = []) {
 export const SQUAD_VEHICLES = { none: null, jeep: { type: 'car', params: { heavy: true } }, suv: { type: 'suv', params: {} }, tank: { type: 'tank', params: {} } };
 
 /**
- * A squad as a scene object (models/squad.js) from its design: { name, unit (call sign), side,
+ * A squad as a scene object (library/models/squad.json) from its design: { name, unit (call sign), side,
  * members: [agents], tactics: [squad skill ids] | null (all), vehicle: 'none' | 'jeep' | … }.
- * Its men in its params; its dogs (at their handlers' side), its animals (models/animal.js: with
+ * Its men in its params; its dogs (at their handlers' side), its animals (library/models/animal.json: with
  * it) and its vehicles (the members that are vehicles and the one picked; beside it, crewed by its
  * men when they mount) as its children. animSets: the archetypes' animation adjustments
  * (loadAnimSets), folded into each man's own so the scene stands on its own.

@@ -192,7 +192,7 @@ test('backup by helicopter: the signaller calls them in, one by one into their s
 });
 
 test('retreat into a real boat (world.floats, sim/boats.js): its own seats and their weight, the rower rows it away afloat', async () => {
-  const { placeRowBoat } = await import('../src/models/rowBoat.js');
+  const { placeRowBoat } = await import('../src/vehicles/boat/rowBoat.js');
   const { launchBoat, stepBoat, rower } = await import('../src/sim/boats.js');
   const world = { floats: [] };
   // a rowing boat afloat 14 m behind them (the enemy 14 m in front), cast off, its bow away from the enemy

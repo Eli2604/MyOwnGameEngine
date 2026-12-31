@@ -21,13 +21,13 @@
  *                                 no `ended`: however it ended)
  *      { item: 'key' }            an item an agent gave you
  *      { object: 'Barrel', state: 'present' | 'burning' | 'destroyed' | 'removed' | 'picked up' }
- *                                 an object of the 📦 Objects library placed in the world (models/imported.js),
+ *                                 an object of the 📦 Objects library placed in the world (library/models/imported.json),
  *                                 or a pickup (world.pickups: a key, an extinguisher, a hose reel), by its
  *                                 name (or a pickup's id, type, key or label): there, alight, most of it gone
  *                                 (burnt, broken, melted: under half its voxels), taken out of the world
  *                                 (removeObject), or picked up (a pickup taken)
  *      { group: 'Guard patrol', state: 'down' | 'seen' | 'alerted' | 'asleep' | 'dead' | 'fled' | 'joined' | 'alive', count? }   a group of the 👥 Groups
- *                                 library, by its name (ai/groups.js; placed: models/agentGroup.js):
+ *                                 library, by its name (ai/groups.js; placed: library/models/agentGroup.json):
  *                                 that many of its members (none given: all) in that status
  *                                 (down: dead or out of action; seen: the old word for alerted)
  *      { agent: 'Gate guard', state: 'dead' | 'down' | 'asleep' | 'alive' | 'alerted' | 'fled' | 'joined' }   a character
@@ -344,7 +344,7 @@ export function storylines(s, max = 64) {
 
 /**
  * A group's state in a world, by its name (the Story's group condition): its members there (the men,
- * dogs and animals that carry the group's name: models/agentGroup.js), and how many are in each status
+ * dogs and animals that carry the group's name: library/models/agentGroup.json), and how many are in each status
  * (story/agentStatus.js countStatuses: dead, down, asleep, alerted, fled, joined, alive). The old keys
  * are kept: down = dead or out of action now (it was dead alone before the statuses were one list;
  * a story that waited for a whole group down still waits for dead men too), seen = alerted.

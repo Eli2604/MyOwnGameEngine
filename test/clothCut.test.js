@@ -216,7 +216,7 @@ test('hanging cloth by distance and budget: simulated near while the points last
   assert.equal(w2.lines[0].sub, CLOTH_TIERS.lowest.sub, 'its small steps the tier’s');
 });
 
-test('cloth placed in scenes (models/clothWorks.js): curtains, a tent, a stall, a banner, a flag, a tarpaulin: hung as cut, nothing rips as it settles', () => {
+test('cloth placed in scenes (library/models/curtain.json, tent.json …: the cloth works): curtains, a tent, a stall, a banner, a flag, a tarpaulin: hung as cut, nothing rips as it settles', () => {
   for (const k of ['curtain', 'tent', 'marketStall', 'banner', 'flag', 'tarpaulin', 'clothWalker']) assert.ok(MODELS[k]?.build && MODELS[k].label, k);
   const sim = createSimulation({
     world: { size: [30, 7, 20], h: 0.2, ground: 'soil' },

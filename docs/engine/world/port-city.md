@@ -61,7 +61,7 @@ test/portCityPlaceFrames.test.js) says when it differs from the scene.
   (on, the highway at 100 km/h, the access road at 50) are src/files/rules/coastRoads.json's. A car planned along a
   route it is already on starts part way along its edge, not back at the node behind it (models/routeNet.js
   `planRouteNet`). test/portDeck.test.js. Not routes yet: the slip roads and the crossroad on its bridge.
-- **The harbour** (after Antwerp's Deurganckdok; models/port.js): a straight quay along deep water (z 100), three
+- **The harbour** (after Antwerp's Deurganckdok; the port's kinds are model files, public/library/models/containerBlock.json … terminalBuilding.json, WP-MODELFILES6A): a straight quay along deep water (z 100), three
   ship-to-shore gantry cranes (`stsCrane`) over a 160 m container ship moored alongside (the 📦 object
   `ships/ships/container-ship`: her hull, the hatch covers and cell guides of her eight bays, the accommodation aft, the
   funnel; her numbers, `vessel`, and her bays as named points in her entry); behind the apron the yard:
@@ -81,11 +81,11 @@ test/portCityPlaceFrames.test.js) says when it differs from the scene.
 - **The ship afloat, her gangway rigged** (FEAT-269, WP-PORTCITY2: sim/shipAfloat.js, render/floatPoses.js): a library
   object whose entry gives a vessel's numbers (`vessel`: length, beam, depth, draught; `vessel.afloat`: her centre of
   mass `kg` over her keel, her `run` aft) and the sea as its element (`physics.environment`) is, placed on the sea, a
-  float as well as its voxels (models/imported.js: sim/buoyancy.js stepFloats, Archimedes on the harbour's sheltered
+  float as well as its voxels (public/library/models/imported.json: sim/buoyancy.js stepFloats, Archimedes on the harbour's sheltered
   waves): her hull a ship's of her size, her weight that of the water she displaces at her draught, put over the middle
   of it so she lies on an even keel (`vesselSpec`); moored (no helm, no drift) she lies where she was put, rising,
   rolling and pitching there (a few centimetres in the harbour's breeze). Her drawing goes with the float (a prop with
-  `follow: 'float'`); her voxels (walked on, hit, burnt) are her float's own (WP-PORTDECK: models/imported.js tags them
+  `follow: 'float'`); her voxels (walked on, hit, burnt) are her float's own (WP-PORTDECK: public/library/models/imported.json tags them
   `float: 0`), a moving body (sim/movingBody.js) restamped where she is once she has moved half a voxel, as a boat's
   are, and anchored (held by her float, not by what is under them: before, some 4 000 of them, her cell guides and
   the tops of her accommodation, settled apart at load); they are not the bottom under her (where the world has no
@@ -188,10 +188,10 @@ than a hoist holds stalls it under the hook ([physics-and-sound.md](../physics-a
   is its file's Spreader piece (its hoist joint's `pieces`). FEAT-243: the crane's rig file names the pieces each joint
   carries and keys its animations, so the Rig plays them on the crane's object (gantry along the quay, trolley out,
   spreader down, lock, unlock: [the Rig](../editor/rig.md)); the containers' looks (container-20, container-40) are the
-  lines' colours and markings (owner code, ISO size type), the reefers white: models/port.js `LINE_COLOURS` reads them,
+  lines' colours and markings (owner code, ISO size type), the reefers white: world/transport/port/containers.js `LINE_COLOURS` reads them (models/port.js did before WP-MODELFILES6A),
   so the stacks, the ship's deck, the train and the terminal's boxes all take their colours from the object. Left: the
   markings not painted on the doors yet; the yard's still stacks, the ship's deck load and the train's boxes are the
-  place's voxel boxes (models/port.js), not instances of the object.
+  place's voxel boxes (the model files containerBlock, containerShip, railWagons: public/library/models/), not instances of the object.
 - Tests: test/portTerminal.test.js (the def's vessels, call and merges read; two ships worked in two hours, every box accounted for, the carriers' speeds and
   accelerations within their limits, kept apart, the cranes 22 m apart, no box jumping, the swing settling, the routes'
   arcs).
@@ -237,7 +237,7 @@ scene reads them and nothing is generated as it opens. The generator is a tool: 
 `cityOfZone(zd, key)` (run by tools/authoring/makeCity.mjs; rules in src/files/rules/cityRules.json) makes a city place again from its
 streets' params (seed, size, station, centre) with `cityPlace({ seed, size, origin, h })` (src/world/gen/city/cityPlace.js) and
 its **layout** (src/world/gen/city/layout.js `cityLayout({ seed, size })`: pure, a few tens of ms, the same for a seed, shared
-with the city's people and traffic), its streets (models/cityStreets.js `streetsData`), trees, buildings (each its
+with the city's people and traffic), its streets (world/gen/city/streetsLayout.js `streetsData`), trees, buildings (each its
 library file's id) and their insides (each building's furniture: src/world/gen/city/furnish.js `furnishData`); the zone's other
 objects (its land, the climbing gym, the signposts, the railway) are kept where they were.
 
@@ -318,7 +318,7 @@ hose racks. Pieces keep the doorways and a way between the doors clear (test/cit
 every floor as ai/enemies.js paths go). Chairs, sofas and benches are seats (`world.seats`). Furniture is voxels (wood,
 foam, fabric, books, paper, plastic): it burns, chars and falls as any voxels do.
 
-**One level.** The streets object (models/cityStreets.js) lays one layer of voxels over the whole place on the world's
+**One level.** The streets object (library/models/cityStreets.json) lays one layer of voxels over the whole place on the world's
 ground (objects cannot change the ground layer itself): soil and lawn in the blocks, asphalt, pavements, crossings, car
 parks in it, all at that one level, so a car never meets a step (kerbs are a surface, not a step); the buildings and
 trees stand on it (`y`: one voxel).
@@ -383,8 +383,8 @@ since) is laid out or furnished anew and saved again.
 ## The climbing gym
 
 On the city's main avenue (the highway's way in), at the south end of the car park by the station road (x 205,
-z 121.5 of the city's frame; models/climbGym.js `GYM_SIZE`), a tall steel-framed hall, 44 × 30 m and 14 m high, its
-front glazed, its name over the door (**BLOC & ROPE**). [models/climbGym.js](../../../src/models/climbGym.js) is one
+z 121.5 of the city's frame; sim/climbGymLayout.js `GYM_SIZE`, src/files/rules/climbGymPlan.json), a tall steel-framed hall, 44 × 30 m and 14 m high, its
+front glazed, its name over the door (**BLOC & ROPE**). [library/models/climbGym.json](../../../public/library/models/climbGym.json) (its plan [sim/climbGymLayout.js](../../../src/sim/climbGymLayout.js)) is one
 model in two parts: `outside` in the city (a metre's voxels: the box, its cladding, the lit glass front, the sign; its
 door a portal into the gym) and `inside`, the gym's own place (`climbGym`, a child place of the building: `interior`,
 `indoor`, a 0.3 m grid, 48 × 16 × 38 m with the street before its front; built ahead when the camera is within 40 m).
@@ -462,7 +462,7 @@ worker (0.1–1.6 s a wall in node, the rope walls the longest).
 
 A double-track electric line runs east along the coast from the Port city's station to Eastgate's, a second city 600 m
 further on (the places `railway` and `city2`; the plan: src/world/transport/rail/plan.js; the line as tracks: src/world/transport/rail/line.js; the
-models: models/rail.js; drawn: render/rail.js, render/railTrain.js). Left-hand running, as in Belgium: track A (the
+models: library/models/railStation.json and the railway's other model files; drawn: render/rail.js, render/railTrain.js). Left-hand running, as in Belgium: track A (the
 northern) eastbound, track B westbound, 5 m apart.
 Phase: [PLAN3 BD](../../plans/history/plan3-ba-bz.md#phase-bd--the-railway-trains-between-the-port-city-and-eastgate).
 
@@ -470,7 +470,7 @@ Phase: [PLAN3 BD](../../plans/history/plan3-ba-bz.md#phase-bd--the-railway-train
   (`cityLayout({ …, rail: { from: 'e' | 'w', name } })`: its north street moves to z 52, the station's front; the
   layout's `stations` give its rects, its entrance on that street's pavement with its road, and its spots: the hall,
   the platforms, the footbridge's ends, for the city's life). The tracks lie on the ground itself, in a trough a metre
-  down (models/cityStreets.js leaves it open), so **the platforms are the city's level**: no step from the street to the
+  down (library/models/cityStreets.json leaves it open), so **the platforms are the city's level**: no step from the street to the
   platform, none from the platform into the train (its floor 0.8 m over the rails, the rails 0.2 m over the ballast).
   Side platforms (75 m; platform 1 by the building on track B, platform 2 across on A), their coping, tactile strip and
   yellow line; canopies on Y columns with a glazed strip, the lights, name boards, platform numbers, departure screens
@@ -494,7 +494,7 @@ Phase: [PLAN3 BD](../../plans/history/plan3-ba-bz.md#phase-bd--the-railway-train
   and master controller, his seat, the partition with its door), open gangways with bellows, seats in bays of four
   (moquette, shells, headrests, armrests, tables by the windows), vestibules with grab poles and glass screens, luggage
   racks, light strips, information screens; the pantograph raised on the middle car, bogies with their wheelsets, discs
-  and springs. The `railTrain` model (models/rail.js, in Edit world's Railway group) is a unit standing at a platform;
+  and springs. The `railTrain` model (library/models/railStation.json and the railway's other model files, in Edit world's Railway group) is a unit standing at a platform;
   in the Port city world the units are the running service's (render/trains.js; timetable, signals, doors, riders and
   the cab: [vehicles.md](../vehicles/rail.md#the-railway-trains-between-the-port-city-and-eastgate)).
 - **Fully accessible: walk bodies.** A metre's voxels cannot give a 0.17 m step or a floor 0.8 m over the rails, so the

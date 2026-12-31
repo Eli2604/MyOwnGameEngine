@@ -1,0 +1,93 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "scannedProp",
+ "label": "Ready-made object (scanned)",
+ "about": "A ready-made object from a photo scan or a detailed model (CC0, Poly Haven; loaded from there: render/assets.js; its list, weight and size src/files/rules/scannedProps.json), simulated as voxels of its material over its outline, holding its real weight (its density). Its voxels are hidden and render/statue.js draws the model over them: it burns, chars, glows, melts and is thrown about or broken with them. Its frame: the model's own (centred, standing on y = 0).",
+ "shape": {
+  "kind": "records",
+  "note": "No voxels: what it makes is what its hooks emit (WP-MODELFILES4B)."
+ },
+ "params": {
+  "asset": {
+   "value": "bench",
+   "optionsFrom": "scannedAssets",
+   "label": "Object"
+  },
+  "scale": {
+   "value": 1,
+   "min": 0.3,
+   "max": 3,
+   "step": 0.05,
+   "label": "Scale"
+  }
+ },
+ "hooks": {
+  "let": {
+   "A": {
+    "@key": "$asset",
+    "from": {
+     "@rule": "scannedProps.assets"
+    },
+    "else": {
+     "@rule": "scannedProps.assets.bench"
+    }
+   },
+   "A_mat": "$A.mat",
+   "A_kg": "$A.kg",
+   "sx": "$A.size.0",
+   "sz": "$A.size.1",
+   "sy": "$A.size.2",
+   "k": "$scale",
+   "hx": "=max($sx * $k / 2, $h / 2)",
+   "hz": "=max($sz * $k / 2, $h / 2)",
+   "hy": "=max($sy * $k, $h)",
+   "vol": "=4 * $hx * $hz * $hy",
+   "kg": "=$A_kg * pow($k, 3)",
+   "rho": {
+    "@key": "$A_mat",
+    "from": {
+     "@rule": "scannedProps.density"
+    },
+    "else": 1000
+   }
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "item": {
+     "shape": "box",
+     "min": [
+      "=-$hx",
+      0,
+      "=-$hz"
+     ],
+     "max": [
+      "$hx",
+      "$hy",
+      "$hz"
+     ],
+     "material": "$A_mat",
+     "density": "=min(1, $kg / $rho / $vol)",
+     "hidden": true
+    }
+   },
+   {
+    "into": "props",
+    "item": {
+     "type": "statueMesh",
+     "polyhaven": "$A.id",
+     "material": "$A_mat",
+     "p": [
+      0,
+      0,
+      0
+     ],
+     "scale": "$k",
+     "radius": "=max($hx, $hz) + 0.6",
+     "height": "$hy"
+    }
+   }
+  ]
+ }
+}

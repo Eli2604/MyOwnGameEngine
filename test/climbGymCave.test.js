@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { openScenario } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { GYM_WALLS } from '../src/models/climbGym.js';
+import { GYM_WALLS } from '../src/sim/climbGymLayout.js';
 import { rockSpec } from '../src/models/climbRock.js';
 import { readRoute, holdsOf, laneStart, startAIClimb, stepAIClimb } from '../src/ai/climbAI.js';
 import { stancesOf } from '../src/ai/climbPlan.js';

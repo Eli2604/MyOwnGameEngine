@@ -4,7 +4,7 @@
  *   Model library   a grid of pictures: your imported models (glTF / GLB, OBJ: dropped on it or
  *                   picked) and the project's own models (their voxels, drawn when first shown);
  *                   search by name, tags and materials, a filter by source; Place puts one in the
- *                   world (an 'imported' object: models/imported.js, its params the library id);
+ *                   world (an 'imported' object: library/models/imported.json, its params the library id);
  *                   the library out as one JSON file (the files inside) and back in; online sources
  *                   (FEAT-336: Poly Haven, ambientCG, Sketchfab, BlendKit, Blend Swap searched and
  *                   imported, Kenney and Quaternius pack zips dropped here: editor/onlineSourcesUi.js).
@@ -29,7 +29,7 @@ import { MATERIALS, MAT } from '../sim/materials.js';
 import { matUnique } from '../render/materials.js';
 import { searchLibrary, PART_MATERIALS, COLLISION_MODES, UP_AXES, normalizeEntry, shapeCells } from '../models/modelLibrary.js';
 import { meshParts, computeShape, placedModel, collectTriangles, MODEL_EXT, EXTRA_EXT } from '../models/meshTools.js';
-import { importedParams } from '../models/imported.js';
+import { importedParams } from '../models/importedObject.js';
 import { el } from '../ui/dom.js';
 import { editorStage } from '../render/stage.js';
 import { thumbOptions } from './objectThumb.js';

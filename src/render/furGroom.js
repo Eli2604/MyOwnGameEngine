@@ -18,8 +18,8 @@ import { coatZones, coatField } from '../sim/coatZones.js';
  *  - aGCol: the paint (its colour and weight over the coat's own).
  * The shading (render/furShade.js): the anisotropic highlight, backlight scatter, the weather (wet:
  * clumped, flattened, darker, glossier; snow white on the back), the wind and its motion sprung.
- * Its breed's or species' coat is the base (groomBase: each part's length from models/dog.js
- * BREEDS' fur, models/animal.js SPECIES'), so a groom of nothing draws the coat as before.
+ * Its breed's or species' coat is the base (groomBase: each part's length from library/models/dog.json
+ * BREEDS' fur, library/models/animal.json SPECIES'), so a groom of nothing draws the coat as before.
  * WP-FURBRUSH (the user's 657): its painted zones over it (sim/coatZones.js: the built-in coat shaved or grown back, zones of
  * its own with their length, density and colours), at each vertex's rest point; none painted: as before.
  */
@@ -291,7 +291,9 @@ const _ray = new THREE.Raycaster();
 export function pickCreature(F, origin, direction) {
   _ray.set(new THREE.Vector3(...origin), new THREE.Vector3(...direction).normalize());
   // (WP-FURBRUSH: a hoofed beast's or the fox's skinned hide, render/beasts.js: its rest point from its bind positions)
-  if (F?.beast) return pickHide(F);
+  if (F?.beast) return pickSkin(F.merged?.[0]);
+  // (WP-APEFUR: an ape's or a monkey's sculpt, render/apes.js: its skin's rest point, the sculpt's own frame)
+  if (F?.ape) return pickSkin(F.mesh);
   let best = null;
   for (const m of F.shells ?? []) {
     const R = m.geometry?.userData?.groomRest;
@@ -308,9 +310,8 @@ export function pickCreature(F, origin, direction) {
   }
   return best;
 }
-/** (the ray set) A beast's hide picked: its skin's triangle (the shells' innermost drawn as posed), the point in its bind frame. */
-function pickHide(F) {
-  const m = F.merged?.[0];
+/** (the ray set) A beast's hide or an ape's sculpt picked: its skin's triangle (as posed), the point in its bind frame. */
+function pickSkin(m) {
   if (!m?.geometry?.attributes?.position) return null;
   m.updateMatrixWorld(true);
   m.skeleton?.update?.();

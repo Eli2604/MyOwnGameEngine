@@ -1,0 +1,285 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "island",
+ "label": "Island (hills, canal, pier, catacomb entrance)",
+ "about": "An island in the sea: sandy shores, grassy slopes on soil, two hills with rocky tops, a flat plateau for buildings, a canal winding from the hills to the sea, a pond on the hillside, a wooden pier with rowing boats (models/rowBoat.js) and a stone hut over the catacombs’ stair; optionally a waterfall (a walkway behind it, a river to the sea) and a cenote (a sinkhole with the sea’s water in it and a flooded passage out: src/world/gen/terrain/cenote.js). Part of a larger land (`land`): its ground joins that land’s beyond its coast.",
+ "shape": {
+  "kind": "land",
+  "note": "Its ground and features are a land file per parameter set and voxel size (public/library/lands/generated/, src/files/landFiles.js), baked by tools/authoring/landFiles.mjs from its generator (tools/authoring/lands/); WP-MODELFILES7."
+ },
+ "params": {
+  "width": {
+   "value": 38,
+   "min": 16,
+   "max": 80,
+   "step": 1,
+   "label": "Size along X (m)"
+  },
+  "depth": {
+   "value": 34,
+   "min": 16,
+   "max": 80,
+   "step": 1,
+   "label": "Size along Z (m)"
+  },
+  "seaLevel": {
+   "value": 2.5,
+   "min": 0.5,
+   "max": 6,
+   "step": 0.1,
+   "label": "Sea level (m)"
+  },
+  "hill": {
+   "value": 6,
+   "min": 0,
+   "max": 12,
+   "step": 0.5,
+   "label": "Main hill height (m)"
+  },
+  "plateau": {
+   "value": 1.2,
+   "min": 0.4,
+   "max": 3,
+   "step": 0.1,
+   "label": "Plateau above the sea (m)"
+  },
+  "plateauEast": {
+   "value": 0.1,
+   "min": -0.3,
+   "max": 0.7,
+   "step": 0.05,
+   "label": "Plateau reaches east to (share of half width)"
+  },
+  "pierLength": {
+   "value": 6,
+   "min": 3,
+   "max": 10,
+   "step": 0.5,
+   "label": "Pier length (m)"
+  },
+  "canal": {
+   "value": true,
+   "label": "Canal from the hills to the sea"
+  },
+  "pond": {
+   "value": true,
+   "label": "Pond on the hillside"
+  },
+  "pondX": {
+   "value": 0.15,
+   "min": -0.8,
+   "max": 0.8,
+   "step": 0.05,
+   "label": "Pond at X (share of half width)"
+  },
+  "pondZ": {
+   "value": -0.55,
+   "min": -0.8,
+   "max": 0.8,
+   "step": 0.05,
+   "label": "Pond at Z (share of half depth)"
+  },
+  "pondRadius": {
+   "value": 2.2,
+   "min": 1,
+   "max": 12,
+   "step": 0.1,
+   "label": "Pond radius along X (m)"
+  },
+  "pondRadiusZ": {
+   "value": 0,
+   "min": 0,
+   "max": 12,
+   "step": 0.1,
+   "label": "Pond radius along Z (m; 0: round)"
+  },
+  "pondDepth": {
+   "value": 1.2,
+   "min": 0.3,
+   "max": 3,
+   "step": 0.1,
+   "label": "Pond depth (m)"
+  },
+  "catacombs": {
+   "value": "catacombs",
+   "label": "Zone the catacomb stairs lead to"
+  },
+  "boatTo": {
+   "value": "deck",
+   "label": "Zone the boat takes you to"
+  },
+  "boatLabel": {
+   "value": "Boat: back to the ship",
+   "label": "What the boat is (its hint)"
+  },
+  "ferryTo": {
+   "value": "",
+   "label": "Zone a second boat at the pier takes you to (empty: none)"
+  },
+  "ferryLabel": {
+   "value": "Boat: to the islet",
+   "label": "What the second boat is (its hint)"
+  },
+  "hut": {
+   "value": true,
+   "label": "Stone hut on the north shore (the old catacomb entrance)"
+  },
+  "canalStart": {
+   "value": -0.2,
+   "min": -1,
+   "max": 1,
+   "step": 0.05,
+   "label": "Canal starts at (share of half width)"
+  },
+  "waterfall": {
+   "value": false,
+   "label": "Waterfall, walkway behind it and a river to the sea"
+  },
+  "fallX": {
+   "value": -0.3,
+   "min": -0.9,
+   "max": 0.9,
+   "step": 0.01,
+   "label": "Waterfall at X (share of half width)"
+  },
+  "fallZ": {
+   "value": -0.35,
+   "min": -0.9,
+   "max": 0.9,
+   "step": 0.01,
+   "label": "Waterfall at Z (share of half depth)"
+  },
+  "fallHeading": {
+   "value": 155,
+   "min": -180,
+   "max": 180,
+   "step": 5,
+   "label": "The river runs off towards (degrees from +X to +Z)"
+  },
+  "fallHeight": {
+   "value": 4.4,
+   "min": 2,
+   "max": 9,
+   "step": 0.1,
+   "label": "Height of the fall (m)"
+  },
+  "fallWidth": {
+   "value": 2.4,
+   "min": 1,
+   "max": 5,
+   "step": 0.1,
+   "label": "Width of the fall (m)"
+  },
+  "riverWidth": {
+   "value": 2,
+   "min": 1,
+   "max": 4,
+   "step": 0.1,
+   "label": "River width (m)"
+  },
+  "flow": {
+   "value": 1,
+   "min": 0,
+   "max": 5,
+   "step": 0.05,
+   "label": "Water over the fall (m³/s)"
+  },
+  "cenote": {
+   "value": false,
+   "label": "Cenote: a sinkhole with a pool and a flooded passage to the sea"
+  },
+  "cenoteX": {
+   "value": -0.1,
+   "min": -0.8,
+   "max": 0.8,
+   "step": 0.01,
+   "label": "Cenote at X (share of half width)"
+  },
+  "cenoteZ": {
+   "value": -0.05,
+   "min": -0.8,
+   "max": 0.8,
+   "step": 0.01,
+   "label": "Cenote at Z (share of half depth)"
+  },
+  "cenoteRadius": {
+   "value": 3.5,
+   "min": 2,
+   "max": 8,
+   "step": 0.1,
+   "label": "Cenote: radius at the rim (m)"
+  },
+  "cenoteRim": {
+   "value": 3.5,
+   "min": 1.5,
+   "max": 8,
+   "step": 0.25,
+   "label": "Cenote: the rim over the water (m)"
+  },
+  "cenoteDepth": {
+   "value": 4.5,
+   "min": 3,
+   "max": 6,
+   "step": 0.25,
+   "label": "Cenote: the pool’s depth (m)"
+  },
+  "cenoteHeading": {
+   "value": -110,
+   "min": -180,
+   "max": 180,
+   "step": 5,
+   "label": "Cenote: its passage runs towards (degrees from +X to +Z)"
+  },
+  "cenoteBend": {
+   "value": 3,
+   "min": 0,
+   "max": 5,
+   "step": 0.25,
+   "label": "Cenote: the dog-leg in its passage (m aside)"
+  },
+  "cenoteFish": {
+   "value": true,
+   "label": "Cenote: fish in the pool and the passage"
+  },
+  "cenoteWet": {
+   "value": 0,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "Cenote: a shower just over (0..1: its walls wet, the table holding rain that drips out)"
+  },
+  "seed": {
+   "value": 5,
+   "min": 1,
+   "max": 999,
+   "step": 1,
+   "label": "Random seed"
+  },
+  "land": {
+   "value": "",
+   "label": "Part of a larger land (its name; empty: an island on its own)"
+  },
+  "landX": {
+   "value": 0,
+   "min": -2000,
+   "max": 2000,
+   "step": 0.1,
+   "label": "Its centre in the land, X (m)"
+  },
+  "landZ": {
+   "value": 0,
+   "min": -2000,
+   "max": 2000,
+   "step": 0.1,
+   "label": "Its centre in the land, Z (m)"
+  },
+  "margin": {
+   "value": 0,
+   "min": 0,
+   "max": 10,
+   "step": 0.1,
+   "label": "Ground beyond its width and depth (m: up to the edge of its place)"
+  }
+ }
+}

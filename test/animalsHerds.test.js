@@ -4,7 +4,8 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { seed } from './seed.js';
 import { gaitOf, gaitsOf, stepAnimals } from '../src/sim/animals.js';
 import { emitSound } from '../src/ai/perception.js';
-import animalModel, { SPECIES } from '../src/models/animal.js';
+import { SPECIES } from '../src/files/creatures.js';
+const animalModel = (await import('../src/models/fileModel.js')).fileModel('animal');
 
 // PLAN3 Z: the hoofed animals and the fox (sim/herds.js, render/beasts.js)
 const HOOFED = ['deer', 'boar', 'horse', 'cattle', 'sheep'];

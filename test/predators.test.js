@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { emitSound } from '../src/ai/perception.js';
 import { predatorThreat, courageOf, levelAt, hurtAnimal } from '../src/sim/fear.js';
-import { SPECIES } from '../src/models/animal.js';
+import { SPECIES } from '../src/files/creatures.js';
 
 /** A meadow with no wind (the tiger comes straight on: the stalk round to downwind is test/animals.test.js's). */
 function meadow(objects = [], { size = [80, 8, 40], fire = false } = {}) {

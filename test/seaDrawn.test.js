@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { openScenario } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { waveSpectrum, waveHeight, stepBody, unNaNFloat } from '../src/sim/buoyancy.js';
-import { placeRowBoat } from '../src/models/rowBoat.js';
+import { placeRowBoat } from '../src/vehicles/boat/rowBoat.js';
 import { launchBoat } from '../src/sim/boats.js';
 import { Ocean } from '../src/render/ocean.js';
 import { closestOnPoly } from '../src/physics/collide.js';

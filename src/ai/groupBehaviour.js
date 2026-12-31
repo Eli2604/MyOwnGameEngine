@@ -1,4 +1,4 @@
-import { SPECIES } from '../models/animal.js';
+import { SPECIES } from '../files/creatures.js';
 import { steerAlong, profileOf } from '../sim/nav.js';
 import { normalizeGroup, placeMembers, inHome, homePolygon, rngOf, groupSide, cuesForEvent, rigForMember, primaryModeOf, layerOf } from './groups.js';
 import { newMorale, stepMorale } from './groupMorale.js';
@@ -35,7 +35,7 @@ const FLOW = FLOW_RULES.flow;
  *    while (advance on the threat, wheel, open and close, charge, retreat), each man to his slot in
  *    his stance (shields locked, pikes levelled); horse archers ride their loop round the threat.
  *
- * In Play the world's own AIs run the members (models/agentGroup.js: the squad AI on its route, the
+ * In Play the world's own AIs run the members (library/models/agentGroup.json: the squad AI on its route, the
  * herds of sim/herds.js, the birds' flocks of sim/animals.js, the dogs, the apes, the fish schools);
  * this is the group's own behaviour in the editor, quick and with nothing else in the world.
  */

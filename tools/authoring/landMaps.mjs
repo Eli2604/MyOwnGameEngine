@@ -2,7 +2,7 @@
 /**
  * The lands' heightmaps (FEAT-205 (c), WP-LANDDATA): public/library/lands/<land>.land.json (its header) and
  * <land>.heights.bin (its heights, src/files/landMaps.js's encoding), made from the land's height function (the one its
- * places' voxels are made of: models/fantasyIsland.js LANDS.dragonIsle.drawn), sampled every `cell` metres over its
+ * places' voxels are made of: tools/authoring/lands/dragonIsle.js LANDS.dragonIsle.drawn), sampled every `cell` metres over its
  * box. The sea round the places, the frigate's bed off her grid and the voyages' depths read the file
  * (src/files/landMaps.js landMap). Its numbers (the box, the cell, the floor, the step) are tools/authoring/landMaps.json's.
  * Run it after changing the land's function or that file; --check says whether the files on the disk are as it makes

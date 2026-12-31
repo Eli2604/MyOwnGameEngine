@@ -1,0 +1,839 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "portrait",
+ "label": "Sitter (a face to look at: expressions, lines, freckles, jewellery, tears)",
+ "about": "A sitter: a man or a woman who stands for his portrait (PLAN3 ET, a showcase of the one level-of-detail ladder for a human and of faces that live: render/people.js, operator/faceAnim.js). He stands where he is put, facing `facing` (degrees, the world's: 0 towards +z), goes through his expressions in turn (each `every` s), says his lines in his own voice (audio/voice.js), and shows what his looks give him: freckles, jewellery, a blind eye, bruises, tears. Dressed for the day as a civilian (ai/archetypes.js dressedAs), as an archetype (its sculpt), or as one of the agents' examples (public/examples/agents/; an old file's `kit` read as the agent it became). Stepped by sim/portrait.js portraitStep (sim/acts.js: the 'pose' act). Something thrown at him (FEAT-197: sim/traceMap.js THROWS) at `splatAt` s and again every `splatEvery` s.",
+ "shape": {
+  "kind": "records",
+  "note": "No voxels: what it makes is what its hooks emit (WP-MODELFILES4B)."
+ },
+ "params": {
+  "dress": {
+   "value": "home",
+   "optionsFrom": "portraitDress",
+   "label": "Dressed as"
+  },
+  "seed": {
+   "value": 1,
+   "min": 0,
+   "max": 99,
+   "step": 1,
+   "label": "Who (his looks and clothes)"
+  },
+  "facing": {
+   "value": 180,
+   "min": -180,
+   "max": 180,
+   "step": 5,
+   "label": "Facing (° of the world: 0 towards +z)"
+  },
+  "expressions": {
+   "value": "calm,joy,surprise,fear,anger,pain,disgust",
+   "label": "Expressions in turn (calm, strain, fear, pain, anger, shout, dead, asleep, joy, surprise, disgust, threat, hoot, alert, content, tired, sad, crying, embarrassed, worried, frown, swallow, tongue, teasing, sneeze, smirk, skeptical)"
+  },
+  "every": {
+   "value": 4,
+   "min": 1,
+   "max": 60,
+   "step": 0.5,
+   "label": "Each for (s)"
+  },
+  "lines": {
+   "value": "",
+   "label": "His lines (| between them; laugh!, cough!, cry! for those sounds)"
+  },
+  "lineEvery": {
+   "value": 7,
+   "min": 2,
+   "max": 60,
+   "step": 0.5,
+   "label": "A line every (s)"
+  },
+  "freckles": {
+   "value": 0,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "Freckles"
+  },
+  "jewellery": {
+   "value": "",
+   "label": "Jewellery (necklace, chain, earrings, studs, ring, ringR)"
+  },
+  "blindEye": {
+   "value": "none",
+   "options": [
+    "none",
+    "left",
+    "right"
+   ],
+   "label": "A blind eye"
+  },
+  "blindKind": {
+   "value": "clouded",
+   "options": [
+    "clouded",
+    "scarred"
+   ],
+   "label": "Blind: clouded or scarred"
+  },
+  "bruises": {
+   "value": "",
+   "label": "Bruises (head, torso, armL, armR, legL, legR)"
+  },
+  "crying": {
+   "value": false,
+   "label": "Crying (tears, red eyes)"
+  },
+  "woman": {
+   "value": false,
+   "label": "A woman"
+  },
+  "body": {
+   "value": "none",
+   "optionsFrom": "bodyDesigns",
+   "label": "His body (a design: skeleton, muscle, fat, posture)"
+  },
+  "moves": {
+   "value": "",
+   "label": "Moves in turn (clips: idle, run, walk, jump, crouch…; none: he stands)"
+  },
+  "moveEvery": {
+   "value": 4,
+   "min": 1,
+   "max": 60,
+   "step": 0.5,
+   "label": "Each move for (s)"
+  },
+  "skin": {
+   "value": "seed",
+   "options": [
+    "seed",
+    "light",
+    "medium",
+    "tan",
+    "dark"
+   ],
+   "label": "Skin (seed: by who he is)"
+  },
+  "hair": {
+   "value": "seed",
+   "options": [
+    "seed",
+    "short",
+    "long",
+    "ponytail",
+    "cropped"
+   ],
+   "label": "Hair (seed: by who he is)"
+  },
+  "agent": {
+   "value": "none",
+   "optionsFrom": "agentExamples",
+   "label": "As the agent (the agents’ examples)"
+  },
+  "glasses": {
+   "value": false,
+   "label": "Glasses (clear: what is thrown at him beads and runs on them)"
+  },
+  "splat": {
+   "value": "none",
+   "optionsFrom": "throws",
+   "label": "Thrown at him (wine in the face, a bucket, mud, blood…)"
+  },
+  "splatAt": {
+   "value": 3,
+   "min": 0,
+   "max": 120,
+   "step": 0.5,
+   "label": "The throw at (s)"
+  },
+  "splatEvery": {
+   "value": 0,
+   "min": 0,
+   "max": 600,
+   "step": 1,
+   "label": "Again every (s; 0: once)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "s0": {
+    "@or": [
+     "$seed"
+    ],
+    "else": 1
+   },
+   "k": "=round($s0)",
+   "body0": {
+    "@if": {
+     "param": "body",
+     "is": "random"
+    },
+    "then": {
+     "@make": "randomBody",
+     "args": [
+      "sitter${k}",
+      {
+       "sex": {
+        "@if": "woman",
+        "then": "woman",
+        "else": "man"
+       }
+      }
+     ]
+    },
+    "else": {
+     "@if": {
+      "all": [
+       "body",
+       {
+        "not": {
+         "param": "body",
+         "is": "none"
+        }
+       }
+      ]
+     },
+     "then": {
+      "@make": "designBody",
+      "args": [
+       "$body"
+      ]
+     },
+     "else": {
+      "@if": "woman",
+      "then": {
+       "preset": "woman"
+      },
+      "else": null
+     }
+    }
+   },
+   "bp0": "$body0.preset",
+   "civ": {
+    "@if": {
+     "any": [
+      {
+       "param": "dress",
+       "is": "home"
+      },
+      {
+       "param": "dress",
+       "is": "winter"
+      },
+      {
+       "param": "dress",
+       "is": "gym"
+      }
+     ]
+    },
+    "then": true,
+    "else": false
+   },
+   "sc": {
+    "@if": {
+     "truthy": {
+      "@make": "hasSculpt",
+      "args": [
+       "$dress"
+      ]
+     }
+    },
+    "then": true,
+    "else": false
+   },
+   "D": {
+    "@if": "civ",
+    "then": {
+     "@make": "dressedAs",
+     "args": [
+      "$dress",
+      "$k",
+      {
+       "top": {
+        "@if": {
+         "param": "bp0",
+         "is": "woman"
+        },
+        "then": true,
+        "else": false
+       }
+      }
+     ]
+    },
+    "else": null
+   },
+   "looks0": {
+    "@if": "civ",
+    "then": {
+     "@merge": [
+      "$D.looks"
+     ]
+    },
+    "else": {
+     "@if": "sc",
+     "then": {
+      "@make": "sculptedLooks",
+      "args": [
+       "$dress",
+       null
+      ]
+     },
+     "else": {}
+    }
+   },
+   "kit0": {
+    "@if": "civ",
+    "then": {
+     "@merge": [
+      "$D.kit",
+      {
+       "primary": "none"
+      }
+     ]
+    },
+    "else": {
+     "primary": "none"
+    }
+   },
+   "outfit0": {
+    "@if": "civ",
+    "then": "$D.outfit",
+    "else": null
+   },
+   "X": {
+    "@make": "exampleAgent",
+    "args": [
+     {
+      "@if": {
+       "all": [
+        "agent",
+        {
+         "not": {
+          "param": "agent",
+          "is": "none"
+         }
+        }
+       ]
+      },
+      "then": "$agent",
+      "else": "$kit"
+     }
+    ]
+   },
+   "looks1": {
+    "@if": "X",
+    "then": {
+     "@make": "jsonCopy",
+     "args": [
+      "$X.looks"
+     ]
+    },
+    "else": "$looks0"
+   },
+   "kit1": {
+    "@if": "X",
+    "then": {
+     "@make": "jsonCopy",
+     "args": [
+      {
+       "@or": [
+        "$X.kit"
+       ],
+       "else": {
+        "primary": "none"
+       }
+      }
+     ]
+    },
+    "else": "$kit0"
+   },
+   "outfit1": {
+    "@if": "X",
+    "then": null,
+    "else": "$outfit0"
+   },
+   "xBody": {
+    "@if": "X",
+    "then": {
+     "@or": [
+      "$X.body"
+     ],
+     "else": null
+    },
+    "else": null
+   },
+   "body1": {
+    "@if": {
+     "all": [
+      "xBody",
+      {
+       "not": "body0"
+      }
+     ]
+    },
+    "then": "$xBody",
+    "else": "$body0"
+   },
+   "bp1": "$body1.preset",
+   "woman1": {
+    "@if": {
+     "param": "bp1",
+     "is": "woman"
+    },
+    "then": true,
+    "else": false
+   },
+   "face": "$kit1.gear.face",
+   "kit2": {
+    "@if": {
+     "all": [
+      "glasses",
+      {
+       "any": [
+        {
+         "not": "face"
+        },
+        {
+         "param": "face",
+         "is": "none"
+        }
+       ]
+      }
+     ]
+    },
+    "then": {
+     "@merge": [
+      "$kit1",
+      {
+       "gear": {
+        "@merge": [
+         "$kit1.gear",
+         {
+          "face": "glasses"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "else": "$kit1"
+   },
+   "looks2": {
+    "@if": {
+     "all": [
+      "skin",
+      {
+       "not": {
+        "param": "skin",
+        "is": "seed"
+       }
+      }
+     ]
+    },
+    "then": {
+     "@merge": [
+      "$looks1",
+      {
+       "skin": "$skin"
+      }
+     ]
+    },
+    "else": "$looks1"
+   },
+   "hairSpec": {
+    "@key": "$hair",
+    "from": {
+     "short": [
+      0.03,
+      0.2
+     ],
+     "long": [
+      0.2,
+      0.3
+     ],
+     "ponytail": [
+      0.24,
+      0
+     ],
+     "cropped": [
+      0.012,
+      0
+     ]
+    }
+   },
+   "looks3": {
+    "@if": {
+     "truthy": "$hairSpec"
+    },
+    "then": {
+     "@merge": [
+      "$looks2",
+      {
+       "hair": {
+        "@if": {
+         "param": "hair",
+         "is": "cropped"
+        },
+        "then": "short",
+        "else": "$hair"
+       },
+       "groom": {
+        "@make": "normalizeGroom",
+        "args": [
+         {
+          "regions": {
+           "scalp": {
+            "len": "$hairSpec.0",
+            "curl": "$hairSpec.1"
+           }
+          }
+         },
+         "human"
+        ]
+       }
+      }
+     ]
+    },
+    "else": "$looks2"
+   },
+   "looks4": {
+    "@if": "woman1",
+    "then": {
+     "@merge": [
+      "$looks3",
+      {
+       "beard": "clean"
+      }
+     ]
+    },
+    "else": "$looks3"
+   },
+   "outfit2": {
+    "@if": {
+     "all": [
+      {
+       "param": "dress",
+       "is": "gym"
+      },
+      {
+       "not": "woman1"
+      },
+      "outfit1"
+     ]
+    },
+    "then": {
+     "@merge": [
+      "$outfit1",
+      {
+       "cloth": {
+        "@key": "$looks4.skin",
+        "from": {
+         "light": [
+          0.62,
+          0.4,
+          0.28
+         ],
+         "medium": [
+          0.45,
+          0.26,
+          0.15
+         ],
+         "tan": [
+          0.36,
+          0.2,
+          0.1
+         ],
+         "dark": [
+          0.15,
+          0.08,
+          0.04
+         ]
+        },
+        "else": [
+         0.45,
+         0.26,
+         0.15
+        ]
+       }
+      }
+     ]
+    },
+    "else": "$outfit1"
+   },
+   "jw": {
+    "@make": "words",
+    "args": [
+     "$jewellery"
+    ]
+   },
+   "br": {
+    "@make": "words",
+    "args": [
+     "$bruises"
+    ]
+   },
+   "looks5": {
+    "@merge": [
+     "$looks4",
+     {
+      "seed": "sitter${k}"
+     },
+     {
+      "@if": {
+       "test": "$freckles",
+       "above": 0
+      },
+      "then": {
+       "freckles": "$freckles"
+      }
+     },
+     {
+      "@if": {
+       "test": {
+        "@make": "count",
+        "args": [
+         "$jw"
+        ]
+       },
+       "above": 0
+      },
+      "then": {
+       "jewellery": "$jw"
+      }
+     },
+     {
+      "@if": {
+       "not": {
+        "param": "blindEye",
+        "is": "none"
+       }
+      },
+      "then": {
+       "blindEye": "$blindEye",
+       "blindKind": "$blindKind"
+      }
+     },
+     {
+      "@if": {
+       "test": {
+        "@make": "count",
+        "args": [
+         "$br"
+        ]
+       },
+       "above": 0
+      },
+      "then": {
+       "bruises": {
+        "@each": {
+         "as": "i",
+         "count": {
+          "@make": "count",
+          "args": [
+           "$br"
+          ]
+         }
+        },
+        "item": {
+         "zone": {
+          "@pick": "$i",
+          "from": "$br"
+         },
+         "age": "=0.15 + 0.3 * $i"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "kit_primary": "$kit2.primary",
+   "X_arch": "$X.archetype"
+  },
+  "emit": [
+   {
+    "into": "enemies",
+    "item": {
+     "@merge": [
+      {
+       "p": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "@if": "X",
+       "then": {
+        "side": "neutral"
+       }
+      },
+      {
+       "name": {
+        "@if": "X",
+        "then": "$X.name",
+        "else": "Sitter ${k}"
+       },
+       "actor": {
+        "act": "pose",
+        "delay": 0,
+        "target": [
+         0,
+         1.6,
+         2
+        ],
+        "portrait": {
+         "@merge": [
+          {
+           "expressions": {
+            "@make": "words",
+            "args": [
+             "$expressions"
+            ]
+           },
+           "every": "$every",
+           "lines": {
+            "@make": "lines",
+            "args": [
+             "$lines"
+            ]
+           },
+           "lineEvery": "$lineEvery",
+           "moves": {
+            "@make": "words",
+            "args": [
+             "$moves"
+            ]
+           },
+           "moveEvery": {
+            "@or": [
+             "$moveEvery"
+            ],
+            "else": 4
+           },
+           "facing": "$facing",
+           "crying": {
+            "@if": "crying",
+            "then": true,
+            "else": false
+           }
+          },
+          {
+           "@if": {
+            "all": [
+             "splat",
+             {
+              "not": {
+               "param": "splat",
+               "is": "none"
+              }
+             }
+            ]
+           },
+           "then": {
+            "splat": "$splat",
+            "splatAt": {
+             "@or": [
+              "$splatAt"
+             ],
+             "else": 3
+            },
+            "splatEvery": {
+             "@or": [
+              "$splatEvery"
+             ],
+             "else": 0
+            }
+           }
+          },
+          {
+           "civilian": {
+            "@if": {
+             "all": [
+              {
+               "not": "X"
+              },
+              {
+               "not": {
+                "param": "dress",
+                "is": "knight"
+               }
+              },
+              {
+               "not": {
+                "param": "dress",
+                "is": "soldier"
+               }
+              }
+             ]
+            },
+            "then": true,
+            "else": false
+           },
+           "outfit": "$outfit2"
+          }
+         ]
+        }
+       },
+       "guardCtl": true,
+       "loadout": {
+        "@if": "X",
+        "then": {
+         "@make": "primaryLoadout",
+         "args": [
+          "$kit_primary"
+         ]
+        },
+        "else": "unarmed"
+       },
+       "kit": "$kit2",
+       "looks": "$looks5"
+      },
+      {
+       "@if": {
+        "truthy": "$X.sculpt"
+       },
+       "then": {
+        "sculpt": "$X.sculpt"
+       }
+      },
+      {
+       "archetype": {
+        "@if": "X",
+        "then": {
+         "@if": {
+          "param": "X_arch",
+          "is": "soldier"
+         },
+         "else": "$X_arch"
+        },
+        "else": {
+         "@if": {
+          "all": [
+           "sc",
+           {
+            "not": {
+             "param": "dress",
+             "is": "soldier"
+            }
+           }
+          ]
+         },
+         "then": "$dress"
+        }
+       }
+      },
+      {
+       "@if": "body1",
+       "then": {
+        "body": "$body1"
+       }
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

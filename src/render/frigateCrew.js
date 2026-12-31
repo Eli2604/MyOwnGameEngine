@@ -357,7 +357,7 @@ export class CrewDrawing {
     else fig.setOutfit({ id: 'sailor', cloth: k.shirt, mix: 1, breeches: k.breeches, stripe: k.stripe, kerchief: k.kerchief, hat: k.hat, skin: k.skin, barefoot: k.barefoot, ...(k.cap ? { cap: k.cap } : {}), ...(k.apron ? { apron: k.apron } : {}), ...(k.coat ? { coat: k.coat } : {}), ...(k.facings ? { facings: k.facings } : {}) });
     fig.group.scale.setScalar(k.height);
     // (no headset's microphone on a seaman)
-    for (const o of fig.headFrame?.children ?? []) if (o.geometry === A.mic || o.geometry === A.foam) o.visible = false;
+    fig.headFrame?.traverse((o) => { if (o.geometry === A.mic || o.geometry === A.foam) o.visible = false; }); // (in the mic's own group: operator/rig.js parts.mic)
     fig.group.name = `${this.group.name} ${m.name}`;
     this.group.add(fig.group);
     return fig;

@@ -1,0 +1,177 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "metalBar",
+ "label": "Metal bar on burner",
+ "about": "A metal bar on brick supports over a gas burner: how a bar of steel, aluminium or copper conducts the burner's heat along it. Thinner than the voxels it is one line of voxels, only partly metal (its density the bar's share), so that it holds and conducts the heat of a bar its real size.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5)."
+ },
+ "params": {
+  "material": {
+   "value": "steel",
+   "options": [
+    "steel",
+    "aluminium",
+    "copper"
+   ],
+   "label": "Metal"
+  },
+  "length": {
+   "value": 1,
+   "min": 0.2,
+   "max": 3,
+   "step": 0.01,
+   "label": "Length (m)"
+  },
+  "thickness": {
+   "value": 0.04,
+   "min": 0.01,
+   "max": 0.2,
+   "step": 0.005,
+   "label": "Thickness (m)"
+  },
+  "elevation": {
+   "value": 0.25,
+   "min": 0.1,
+   "max": 1,
+   "step": 0.01,
+   "label": "Height above ground (m)"
+  },
+  "burnerPower": {
+   "value": 3000,
+   "min": 0,
+   "max": 30000,
+   "step": 100,
+   "label": "Burner power (W)"
+  },
+  "burnerAt": {
+   "value": 0.08,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "label": "Burner position along bar"
+  },
+  "flameRadius": {
+   "value": 0,
+   "min": 0,
+   "max": 0.3,
+   "step": 0.005,
+   "label": "Flame radius (m, 0 = auto)"
+  },
+  "supports": {
+   "value": true,
+   "label": "Brick supports"
+  }
+ },
+ "hooks": {
+  "let": {
+   "L": "$length",
+   "th": "$thickness",
+   "y": "$elevation",
+   "bx": "=-$L/2+$burnerAt*$L",
+   "nt": "=max($h,$y-0.12)"
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "item": {
+     "shape": "box",
+     "min": [
+      "=-$L/2",
+      "$y",
+      "=-$th/2"
+     ],
+     "max": [
+      "=$L/2",
+      "=$y+$th",
+      "=$th/2"
+     ],
+     "material": "$material",
+     "density": {
+      "@if": {
+       "test": "=$th-$h",
+       "below": 0
+      },
+      "then": "=pow($th/$h,2)"
+     }
+    }
+   },
+   {
+    "into": "prims",
+    "when": "supports",
+    "repeat": {
+     "as": "sx",
+     "over": [
+      "=-$L*0.25",
+      "=$L*0.35"
+     ]
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=$sx-0.04",
+      0,
+      -0.06
+     ],
+     "max": [
+      "=$sx+0.04",
+      "=$y-$h*0.01",
+      0.06
+     ],
+     "material": "brick",
+     "anchored": true
+    }
+   },
+   {
+    "into": "prims",
+    "item": {
+     "shape": "cylinder",
+     "a": [
+      "$bx",
+      0,
+      0
+     ],
+     "b": [
+      "$bx",
+      "$nt",
+      0
+     ],
+     "r": 0.02,
+     "material": "steel",
+     "color": [
+      0.25,
+      0.25,
+      0.28
+     ]
+    }
+   },
+   {
+    "into": "heaters",
+    "when": {
+     "test": "$burnerPower",
+     "above": 0
+    },
+    "item": {
+     "pos": [
+      "$bx",
+      "=$nt+$h",
+      0
+     ],
+     "power": "$burnerPower",
+     "flameTemp": 1500,
+     "radius": {
+      "@if": {
+       "test": "$flameRadius",
+       "above": 0
+      },
+      "then": "$flameRadius",
+      "else": "=max(0.04,$th*1.2)"
+     },
+     "height": "=$y+$th+0.08-$nt"
+    }
+   }
+  ]
+ }
+}

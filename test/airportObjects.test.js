@@ -7,7 +7,7 @@ import { encodeLayer, emptyLayer } from '../src/models/terrainLayer.js';
 import { addStop, polyline, stationsOf } from '../src/world/transport/routes/routes.js';
 import { makeService, stepService, serviceVehicles } from '../src/world/transport/routes/service.js';
 import { worldTransitRoutes, placedAirportRoutes, stampAirportStation } from '../src/models/transitRoutes.js';
-import { importedParams } from '../src/models/imported.js';
+import { importedParams } from '../src/models/importedObject.js';
 import { normalizeEntry } from '../src/models/modelLibrary.js';
 import { airportLayout } from '../src/world/transport/air/layout.js';
 import { aircraftOf, AIR_RULES } from '../src/world/transport/air/aircraft.js';

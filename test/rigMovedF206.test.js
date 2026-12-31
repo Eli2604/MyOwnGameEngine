@@ -20,7 +20,7 @@ import { MODELS } from '../src/models/index.js';
 const fairground = MODELS.fairground;
 import { suvSpec, makeSuv, stepSuv, suvEngineTorque, SUV_BODY } from '../src/sim/suvDynamics.js';
 import { setMode } from '../src/sim/carPhysics.js';
-import suvModel from '../src/models/suv.js';
+const suvModel = (await import('../src/models/fileModel.js')).fileModel('suv');
 
 const FIX = JSON.parse(fs.readFileSync(new URL('./fixtures/rigMovedF206.json', import.meta.url), 'utf8'));
 const sha = (s) => createHash('sha256').update(s).digest('hex');

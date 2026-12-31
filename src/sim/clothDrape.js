@@ -1173,6 +1173,139 @@ const FACING = CLEAR_RULE.facing ?? 0;
 const CLEAR = CLEAR_RULE.gap;
 /** (garments.json clear.under: the templates that also hold what is under them behind them and skin it as them) */
 const HOLDS = { has: (t) => (CLEAR_RULE.under ?? []).includes(t) };
+/**
+ * The seat's two back panels each kept on its own side of its centre seam (FEAT-361, WP-PIRATEKIT; garments.json seat): a
+ * loose pair's back panels are placed round each leg wider than the leg is from his middle and settled crossing at the
+ * seam, the one over the other (the pirate's trousers, ease 0.3: by up to 7 cm). The seam's line behind him (x by height,
+ * from the vertices of the seam between the two panels); each other vertex of either panel behind him and past that line
+ * at its height put back on it, seat.margin on its own side (a leg's panel on legL: +x; on legR: −x), and no nearer him than
+ * the seam is there (the fold stands at the seam, not in the cleft of his seat); only where one is past it by more than
+ * seat.least (a close pair, the breeches, left as it was). → how many moved.
+ */
+export const SEAT_RULE = GARMENT_RULES.seat;
+/** (garments.json headCloth.snug: the garments laid at their own thickness off his skin, layerOffsets) */
+const SNUG = new Set(GARMENT_RULES.headCloth?.snug ?? []);
+/** (garments.json headCloth.hug: the head cloths fitted down onto his head, hugHead) */
+export const HUG_RULE = GARMENT_RULES.headCloth?.hug ?? null;
+/**
+ * A head cloth fitted down onto the head he is drawn with (FEAT-361, WP-PIRATEKIT2; garments.json headCloth.hug; in
+ * fitDrapes, after the push out of him, in the space he is fitted in): the bandana is draped on the drape's ellipsoid and
+ * stood up to 3 cm off his ICT head's crown, its knot 4 cm behind his head (fitDrapes only pushed out). Each vertex of a
+ * panel on his head (part head) that does not hang live, further off him than its offset and hug.gap, brought in along
+ * his skin's way out at its nearest point to that (at most hug.most); the knot's panel (hug.knot) moved whole, by its top's
+ * mean, so its top stands headCloth.bandana.knot.lift over the cloth, and any of it then in him pushed out to its offset.
+ * F: the fit's arrays for the drape (has, sd, tri, bar, nn: each vertex's nearest point of the body, refreshed for those
+ * moved). → { moved, pull (m in, by vertex: its depth less that) } or null (not a hugged template).
+ */
+export function hugHead(D, pos, B, F, R = HUG_RULE) {
+  if (!R || !D?.panelParts || !R.templates?.includes(D.t) || !B?.n) return null;
+  const n = D.n, off = D.off ?? 0.006, { has, sd, tri, bar, nn } = F, Q = { a: 0, b: 0, c: 0, u: 0, v: 0, w: 0, n: [0, 0, 0], sd: 0 };
+  const parts = D.panelParts, names = D.panelNames ?? [], knot = names.indexOf(R.knot);
+  const lift = GARMENT_RULES.headCloth?.bandana?.knot?.lift ?? 0;
+  const pull = new Float32Array(n);
+  const again = (i) => {
+    if (!nearestBody(B, pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], Q)) return false;
+    has[i] = 1;
+    sd[i] = Q.sd;
+    (tri[i * 3] = Q.a), (tri[i * 3 + 1] = Q.b), (tri[i * 3 + 2] = Q.c);
+    (bar[i * 3] = Q.u), (bar[i * 3 + 1] = Q.v), (bar[i * 3 + 2] = Q.w);
+    (nn[i * 3] = Q.n[0]), (nn[i * 3 + 1] = Q.n[1]), (nn[i * 3 + 2] = Q.n[2]);
+    return true;
+  };
+  let moved = 0;
+  // (the crown: each vertex on his head, not hanging live, in to its offset)
+  for (let i = 0; i < n; i++) {
+    const p = D.panel[i];
+    if (p === knot || parts[p] !== 'head' || (D.live?.[i] ?? 0) > 0 || !has[i]) continue;
+    const k = Math.min(R.most, sd[i] - off - R.gap);
+    if (!(k > 0)) continue;
+    for (let q = 0; q < 3; q++) pos[i * 3 + q] -= nn[i * 3 + q] * k;
+    pull[i] = k;
+    again(i);
+    moved++;
+  }
+  // (the knot and its tails moved whole, by its top's way in: its top lift over the cloth)
+  if (knot >= 0) {
+    const way = [0, 0, 0];
+    let k = 0, c = 0;
+    for (let i = 0; i < n; i++) {
+      if (D.panel[i] !== knot || !D.pin?.[i] || !has[i]) continue;
+      k += sd[i] - off - lift - R.gap;
+      for (let q = 0; q < 3; q++) way[q] += nn[i * 3 + q];
+      c++;
+    }
+    const l = Math.hypot(way[0], way[1], way[2]);
+    k = c ? Math.min(R.most, k / c) : 0;
+    if (k > 0 && l > 0) {
+      for (let i = 0; i < n; i++) {
+        if (D.panel[i] !== knot) continue;
+        for (let q = 0; q < 3; q++) pos[i * 3 + q] -= (way[q] / l) * k;
+        moved++;
+        // (none of it in him: its tails hang by his neck)
+        if (!again(i)) continue;
+        const o = sd[i] < off ? off - sd[i] : 0;
+        if (o > 0) {
+          for (let q = 0; q < 3; q++) pos[i * 3 + q] += nn[i * 3 + q] * o;
+          sd[i] += o;
+        }
+        pull[i] = k - o;
+      }
+    }
+  }
+  return { moved, pull };
+}
+/** (seatSides on a drape, by its panels' names and parts: after what is over it moved it) */
+const seatAgain = (D) => !!D?.panelNames && D.seams?.length && D.panel && seatSides({ panels: D.panelNames.map((n, i) => ({ n, part: D.panelParts?.[i] })) }, D.pos, D.panel, D.n, D.seams);
+export function seatSides(g, pos, panel, n, SM) {
+  const R = SEAT_RULE;
+  if (!R || !SM?.length || !g?.panels) return 0;
+  const ids = R.panels.map((nm) => g.panels.findIndex((p) => p.n === nm));
+  if (ids.some((i) => i < 0)) return 0;
+  const side = ids.map((i) => (g.panels[i].part === 'legR' ? -1 : 1));
+  if (side[0] === side[1]) return 0;
+  const on = new Uint8Array(n), line = [];
+  for (let s = 0; s < SM.length; s += 4) {
+    const v = SM[s], j0 = SM[s + 1], j1 = SM[s + 2];
+    const a = ids.indexOf(panel[v]), b = ids.indexOf(panel[j0]);
+    if (a < 0 || b < 0 || a === b) continue;
+    on[v] = on[j0] = on[j1] = 1;
+    if (pos[v * 3 + 2] < R.back) line.push([pos[v * 3 + 1], pos[v * 3], pos[v * 3 + 2]]);
+  }
+  if (line.length < 2) return 0;
+  line.sort((p, q) => p[0] - q[0]);
+  const lo = line[0][0], hi = line[line.length - 1][0];
+  // (the seam's x and z at a height)
+  const at = (y, c) => {
+    if (y <= lo) return line[0][c];
+    for (let k = 1; k < line.length; k++) if (y <= line[k][0]) return line[k - 1][c] + ((line[k][c] - line[k - 1][c]) * (y - line[k - 1][0])) / (line[k][0] - line[k - 1][0] || 1);
+    return line[line.length - 1][c];
+  };
+  // (the vertices past it; none moved unless one is past by more than seat.least: a close pair's seam as it was)
+  const past = [];
+  let worst = 0;
+  for (let i = 0; i < n; i++) {
+    const k = ids.indexOf(panel[i]);
+    if (k < 0 || on[i] || pos[i * 3 + 2] >= R.back) continue;
+    const y = pos[i * 3 + 1];
+    if (y < lo - R.margin * 10 || y > hi + R.margin * 10) continue;
+    const d = (at(y, 1) - pos[i * 3]) * side[k];
+    if (d + R.margin <= 0) continue;
+    past.push(i);
+    worst = Math.max(worst, d);
+  }
+  if (worst <= R.least) return 0;
+  let moved = 0;
+  for (const i of past) {
+    const k = ids.indexOf(panel[i]), y = pos[i * 3 + 1];
+    const lim = at(y, 1) + side[k] * R.margin;
+    // (put on its side of the seam, and no nearer him than the seam is there: the fold stands at the seam, not in the
+    // cleft of his seat)
+    pos[i * 3] = lim;
+    pos[i * 3 + 2] = Math.min(pos[i * 3 + 2], at(y, 2));
+    moved++;
+  }
+  return moved;
+}
 /* ---------- the drape ---------- */
 const DEF = { h: 0.025, steps: 70, iters: 12, gravity: -9.8, dt: 1 / 60 };
 /** The layers' offsets: each garment's off (m) out from the skin (half its thickness + those under it + a gap each). */
@@ -1180,6 +1313,10 @@ export function layerOffsets(gs) {
   let under = 0;
   return gs.map((g) => {
     const t = (g.thick ?? 1) / 1000;
+    // (a snug garment, the bandana, the baldric: at its own thickness off his skin, not over every layer of his trunk (the
+    // bandana had stood 3 cm off his crown over the pirate's shirt, waistcoat, sash and baldric), nor under the next one;
+    // what is under it it is held over by their faces, garments.json clear.gap; headCloth.snug, FEAT-361 WP-PIRATEKIT)
+    if (SNUG.has(g.t)) return t / 2 + 0.004;
     const o = under + t / 2 + 0.004;
     under += t + 0.003;
     return o;
@@ -1702,6 +1839,8 @@ function finish(g, O, D) {
     panel: D.panel,
     // (each panel's part: what a cloth over it may be skinned as, FEAT-353)
     panelParts: g.shell ? null : g.panels.map((p) => p.part),
+    // (and names: the seat's two back panels kept apart again after what is over them moved them, seatSides)
+    panelNames: g.shell ? null : g.panels.map((p) => p.n),
     si,
     sw,
     live: D.live,
@@ -1829,7 +1968,7 @@ export function drapeCloth(cloth, opts = {}) {
   const waist = legsWaist(gs);
   const tucked = gs.some((g) => g.tuck);
   const done = [];
-  return gs.map((g, i) => {
+  const out = gs.map((g, i) => {
     const kit = opts.kit && !g.shell && g.layer <= 3 ? { y0: 1.0, y1: 1.46, cap } : null;
     const tuckTo = g.tuck && waist != null ? waist - TUCK.below : null;
     // (a band round his waist, a sash or a waistband: put where what he wears on his legs has its waist, FEAT-361)
@@ -1843,6 +1982,11 @@ export function drapeCloth(cloth, opts = {}) {
     if (D && !g.shell) done.push(D);
     return D;
   });
+  // (the seat's two back panels each on its own side of its centre seam, the last move once every garment is draped (what
+  // is over them laid as they settled, and holding them behind it had crossed them again): the pirate's loose trousers
+  // had settled with the one over the other there, FEAT-361 WP-PIRATEKIT)
+  for (const D of out) if (D && seatAgain(D)) D.nrm = faceNormals(D.pos, D.idx, D.n);
+  return out;
 }
 
 /* ---------- fitted to the sculpted body (AAA-9) ---------- */
@@ -2326,6 +2470,9 @@ export function fitDrapes(Ds, B, maps = null) {
       pushed++;
       if (k > maxPush) maxPush = k;
     }
+    // (a head cloth fitted down onto his head, not only pushed out of it: the bandana on his ICT head, FEAT-361
+    // WP-PIRATEKIT2; garments.json headCloth.hug)
+    const hug = hugHead(D, pos, B, { has, sd, tri, bar, nn });
     // over the garments under it (fitted already): out over their nearest vertex's face by the layers' spacing
     const prev = done.length ? done[done.length - 1].off ?? 0 : 0;
     // (a shell (the boots) against his body only: not over the garments, not under the next; as drapeCloth lays it)
@@ -2416,13 +2563,16 @@ export function fitDrapes(Ds, B, maps = null) {
     const bind = maps ? unmapPoints(pos, si, sw, maps) : pos;
     const depth = D.depth.slice();
     for (let i = 0; i < n; i++) if (r[i] > 0) depth[i] += r[i];
+    if (hug) for (let i = 0; i < n; i++) if (hug.pull[i] > 0) depth[i] = Math.max(off * 0.5, depth[i] - hug.pull[i]);
     // (where each vertex lies over his body: the soft skin under it, FEAT-24: operator/jiggleShader.js clothSoftAttrs)
     const near = { n, has, tri, bar, sd, off };
-    const F = { ...D, idx: I, pos: bind, nrm: faceNormals(bind, I, n), si, sw, depth, near, fit: { pushed, maxPush, skinned, overUnder, cleared, behind, under, ring: ring?.n ?? 0, ringWorst: ring?.worst ?? 0 } };
+    const F = { ...D, idx: I, pos: bind, nrm: faceNormals(bind, I, n), si, sw, depth, near, fit: { pushed, maxPush, skinned, overUnder, cleared, behind, under, ring: ring?.n ?? 0, ringWorst: ring?.worst ?? 0, hugged: hug?.moved ?? 0 } };
     if (mine) fitted.push([F, mine]);
     return F;
   });
   // (a garment held behind the ones fitted over it (clearUnder) moved after it was fitted: its bind pose from where it is)
+  // (the seat's two back panels each on its own side of its seam, as fitted: FEAT-361 WP-PIRATEKIT)
+  for (const [F, M] of fitted) seatAgain({ ...F, pos: M.pos });
   for (const [F, M] of fitted) {
     F.pos = maps ? unmapPoints(M.pos, F.si, F.sw, maps) : M.pos;
     F.nrm = faceNormals(F.pos, F.idx, F.n);

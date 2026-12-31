@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { cullDynamic } from './culling.js';
-import { FT40, CH, CW } from '../models/port.js';
+import { FT40, CH, CW } from '../world/transport/port/containers.js';
 import { fileModel, pieceGeometry } from './fileModels.js';
 import { TERMINAL, swayOf, terminalShipMotion, boxPose } from '../world/transport/port/terminal.js';
 import { mat } from './materials.js';
@@ -38,7 +38,7 @@ function machinePose(rig) {
  */
 const MAXBOX = 600;
 const CRANE = rigOf('cranes', 'stsCrane'), CARRIER = rigOf('cranes', 'straddleCarrier');
-/** The boxes' 📦 object (a 40 ft container; its looks the lines' colours: models/port.js LINE_COLOURS). */
+/** The boxes' 📦 object (a 40 ft container; its looks the lines' colours: world/transport/port/containers.js LINE_COLOURS). */
 const BOX_OBJECT = 'props/containers/container-40';
 
 /** The corrugated side of a box: light and dark ribs (multiplied by its colour), a darker frame at its ends. */

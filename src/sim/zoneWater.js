@@ -7,7 +7,7 @@ import { simRandom } from './rng.js';
  * Water as drops and globes, for what the voxel water cannot do (sim/water.js keeps it in its
  * voxels, pulled down): it flies, it floats.
  *
- *  - Fountain jets (models/waterJet.js, w.waterJets): the water out of the nozzle as drops
+ *  - Fountain jets (library/models/waterJet.json, w.waterJets): the water out of the nozzle as drops
  *    (w.waterDrops: { p, v, kg, age }), DROPS_PER_KG of them a kg, each on its own arc under the pull
  *    where it is (sim/gravity.js), at the time rate where it is (sim/timeZones.js: slow, the jet
  *    crawls; stasis, its drops hang). The pump takes what it throws out of the basin's water, down

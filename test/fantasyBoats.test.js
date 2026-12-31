@@ -8,7 +8,7 @@ import { createSimulation } from '../src/sim/createSimulation.js';
  * (?scenario=fantasy). The village's boats lay on an open sea's 1 m waves (the wind's fully developed sea at its stage:
  * heaving 1.3 m), and moored by a painter ahead of the stem the wind blew them over it, round to lie across the stage.
  * The fantasy's sea is an island sea (its weather's fetch: 10 km), the boats alongside its stages moored fore and aft
- * (models/rowBoat.js mooredAft, sim/boats.js, physics/boatCore.js).
+ * (vehicles/boat/rowBoat.js mooredAft, sim/boats.js, physics/boatCore.js).
  */
 const scene = diskScene('fantasy');
 

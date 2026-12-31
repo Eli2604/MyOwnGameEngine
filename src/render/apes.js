@@ -13,10 +13,12 @@ import { tiersOf } from './quality.js';
 import { cullSkinned } from './culling.js';
 import { flatRig, flatToLocal, localToFlat } from './boneRig.js';
 import { clipOf, playClip } from '../rig/beastClips.js';
-import { CoatCardRung, buildSculptCards, creatureRegions, coatsRead } from './coatCards.js';
+import { CoatCardRung, buildSculptCards, creatureRegions, coatsRead, dropCoatCards } from './coatCards.js';
 import { COAT_RULES } from '../sim/coatCards.js';
-import { FUR_RULES, hideRegions, hideGroom, kindFlows } from '../sim/kindGroom.js';
-import { builtinGroomPresets } from '../sim/groomPresets.js';
+import { FUR_RULES, hideRegions, hideGroom, kindFlows, beastGroom, ownGroomKey } from '../sim/kindGroom.js';
+import { builtinGroomPresets, groomPresetOf } from '../sim/groomPresets.js';
+import { resolveGroom } from '../sim/groom.js';
+import { coatZones } from '../sim/coatZones.js';
 import { furShadow, furShellDepth } from './furShadow.js';
 import { furSelfShadow } from './furShade.js';
 
@@ -35,7 +37,9 @@ import { furSelfShadow } from './furShade.js';
  *  - Its coat: black hair in shells over the skin (longer on the arms, short on the crown, none
  *    on the face, the ears, the chest, the palms and the soles: bare black leathery skin with a
  *    sheen), a silverback's saddle of silver over his back and his haunches; each strand its own
- *    shade, dark at the root; the eyes wet and bright under the brow.
+ *    shade, dark at the root; the eyes wet and bright under the brow. Its coat zones (WP-APEFUR,
+ *    FEAT-377: sim/coatZones.js, as the other creatures'): its species' coat in its entry
+ *    (coats.<sp>.groom.zones) and an ape's own groom over it (m.groom), groomSculptFur.
  *  - Quality scales with the hardware (APE_TIERS by the quality preset: render/quality.js): the
  *    sculpt's grid (a finer skin, fingers apart and a face that reads on a better GPU), how many
  *    shells of hair, from how far the detail is kept. Three levels of detail by the distance, each
@@ -139,30 +143,123 @@ let APE_DEPTH = null;
 /** The hair's shells' depth (render/furShadow.js; an ape's and a monkey's): shared. */
 const apeShellDepth = () => (APE_DEPTH ??= furShellDepth({ key: 'ape', decl: 'attribute float aShell;\nattribute vec2 aHair;\nattribute vec4 aKindG;\nattribute vec3 aKindF;', vertex: APE_HAIR_OFFSET }));
 
+/** A species' coat groom as drawn (its kept preset, the Rig's, else its entry's): its object (a new one when it changes). */
+const sculptCoat = (sp) => groomPresetOf(sp, sp) ?? builtinGroomPresets()[`${sp}/${sp}`]?.groom ?? null;
+/** The zones a sculpt's coat reads (WP-APEFUR): an ape's own groom's when it has some, else its species' coat's in its entry. */
+export const sculptZones = (K, own = null) => (own?.zones && typeof own.zones === 'object' && Object.keys(own.zones).length ? own.zones : K?.zones ?? null);
+let GROOM_SEQ = 0;
+/**
+ * A sculpt's groom (the coarsest level's vertices, M): its species' coat K (its entry's, or its kept preset), an ape's own
+ * groom over it (own: its regions field by field and its flow, sim/kindGroom.js beastGroom; its zones instead of the coat's),
+ * the zones at each vertex's rest point (the sculpt's own frame: x its left, y up, z its nose). → { sp, flows, groom, flow,
+ * paint, R (its regions), Z (its zones, sim/coatZones.js coatZones, or null), color (the shells' colours under the zones' paint,
+ * or null), key }.
+ */
+function sculptGroom(M, sp, boneNames, K, own = null) {
+  const B = beastGroom(K, builtinGroomPresets()[`${sp}/${sp}`]?.flow ?? null, own);
+  const R = resolveGroom('animal', { species: sp, coat: sp }, B.groom, {}).regions;
+  const flows = kindFlows(B.flow);
+  const src = { count: M.vertices, normal: M.normal, skinIndex: M.skinIndex, skinWeight: M.skinWeight, own: (i) => M.fur[i] };
+  const Z = coatZones(sculptZones(K, own));
+  const P = M.position;
+  if (Z) (src.zones = Z), (src.rest = (i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]);
+  const names = hideRegions(src, boneNames, R, (i) => M.bare[i] > 0.5 || !(M.fur[i] > 0));
+  const G = hideGroom(src, names, R, flows);
+  let color = null;
+  if (G.paint) {
+    color = Float32Array.from(M.color);
+    for (let i = 0; i < M.vertices; i++) {
+      const w = G.paint[i * 4 + 3];
+      if (w > 0) for (let k = 0; k < 3; k++) color[i * 3 + k] += (G.paint[i * 4 + k] - color[i * 3 + k]) * w;
+    }
+  }
+  return { sp, flows, ...G, R, Z, color, key: ++GROOM_SEQ };
+}
+/** A sculpt's groom put on a shell geometry of its (its colours too: the zones' own, else the sculpt's). */
+function putSculptGroom(g, G, M) {
+  g.attributes.aKindG.array.set(G.groom);
+  g.attributes.aKindF.array.set(G.flow);
+  g.attributes.aKindG.needsUpdate = g.attributes.aKindF.needsUpdate = true;
+  const C = g.attributes.color;
+  if (G.color) {
+    if (C.array === M.color || C.array.length !== G.color.length) g.setAttribute('color', new THREE.BufferAttribute(Float32Array.from(G.color), 3));
+    else (C.array.set(G.color), (C.needsUpdate = true));
+  } else if (C.array !== M.color) g.setAttribute('color', new THREE.BufferAttribute(M.color, 3));
+  g.userData.kindSp = G.sp;
+  g.userData.kindKey = G.key;
+}
 /**
  * Its kind's groom over a template's hair (WP-FUR; sim/kindGroom.js): its species' coat in its entry (the cards' too,
  * read once: coatsRead), each vertex's region by its bone, bare where the sculpt is (the face, the palms); its length
  * by region over the sculpt's own, its density, its tip, the way it lies. Put on every shell geometry of the template
  * (T.furs) as they are made. sp its species, boneNames the sculpt's bones. → whether it is on.
+ * WP-APEFUR (FEAT-377): the coat zones (sim/coatZones.js) as on the other creatures: its species' coat's (coats.<sp>.groom.zones
+ * in its entry, painted in the Rig's ✂ Groom on its stand-in: rig/groomPanel.js openPrimateGroom) on the template, made again
+ * when the coat changes; F given (the figure), its own groom (F.m.groom: its regions, flow and zones over its kind's) on shell
+ * geometries of its own (F.furOwn, kept on the template by its key: sim/kindGroom.js ownGroomKey, rules fur.json own.cache
+ * of them), and its coat cards made again with its zones (dropCoatCards) when they change.
  */
-export function groomSculptFur(T, sp, boneNames) {
+export function groomSculptFur(T, sp, boneNames, F = null) {
   const M = T?.data?.[2];
   if (!M || !coatsRead()) return false;
-  if (T.kindGroom?.sp !== sp) {
-    const regions = apeRegions(sp);
-    const flows = kindFlows(builtinGroomPresets()[`${sp}/${sp}`]?.flow ?? null);
-    const src = { count: M.vertices, normal: M.normal, skinIndex: M.skinIndex, skinWeight: M.skinWeight, own: (i) => M.fur[i] };
-    const names = hideRegions(src, boneNames, regions, (i) => M.bare[i] > 0.5 || !(M.fur[i] > 0));
-    T.kindGroom = { sp, flows, ...hideGroom(src, names, regions, flows) };
+  const K = sculptCoat(sp);
+  if (T.kindGroom?.sp !== sp || T.kindGroom.src !== K) {
+    T.kindGroom = { ...sculptGroom(M, sp, boneNames, K), src: K };
+    T.own?.clear();
   }
-  for (const g of T.furs) {
-    if (!g || g.userData.kindSp === sp) continue;
-    g.attributes.aKindG.array.set(T.kindGroom.groom);
-    g.attributes.aKindF.array.set(T.kindGroom.flow);
-    g.attributes.aKindG.needsUpdate = g.attributes.aKindF.needsUpdate = true;
-    g.userData.kindSp = sp;
-  }
+  for (const g of T.furs) if (g && g.userData.kindKey !== T.kindGroom.key) putSculptGroom(g, T.kindGroom, M);
+  if (F) sculptFurOwn(F, T, sp, boneNames, K, M);
   return true;
+}
+/** (WP-APEFUR) A figure's own groom (F.m.groom) on shells of its own: F.furOwn { G, furs } or null (its kind's). */
+function sculptFurOwn(F, T, sp, boneNames, K, M) {
+  const own = F.m?.groom ?? null;
+  const key = own ? ownGroomKey(own) : '';
+  const kk = T.kindGroom.key;
+  if (key === (F.furOwnKey ?? '') && F.furKind === kk) return;
+  F.furOwnKey = key;
+  F.furKind = kk;
+  let O = null;
+  if (key) {
+    T.own ??= new Map();
+    O = T.own.get(key);
+    if (!O) {
+      O = { G: sculptGroom(M, sp, boneNames, K, own), furs: [null, null, null] };
+      T.own.set(key, O);
+      // (past the rules' count the oldest dropped: its figures keep their geometries)
+      while (T.own.size > Math.max(1, FUR_RULES.own?.cache ?? 24)) T.own.delete(T.own.keys().next().value);
+    }
+  }
+  F.furOwn = O;
+  // (its cards made again by its rung with the zones it reads now)
+  if (F.coatCards && F.cardZ !== (O?.G ?? T.kindGroom).Z) dropCoatCards(F);
+}
+/** (WP-APEFUR) The shells a figure draws at level l (dressFur; the tests): its own groom's (sharing the template's but for its groom and colours), else the template's. */
+export function sculptFurOf(F, l) {
+  const g0 = F.T.furGeometry(l);
+  const O = F.furOwn;
+  if (!g0 || !O) return g0;
+  let g = O.furs[l];
+  if (g && g.userData.base === g0) return g;
+  g = new THREE.InstancedBufferGeometry();
+  for (const [k, v] of Object.entries(g0.attributes)) g.setAttribute(k, v);
+  g.setAttribute('aKindG', new THREE.BufferAttribute(new Float32Array(g0.attributes.aKindG.array.length), 4));
+  g.setAttribute('aKindF', new THREE.BufferAttribute(new Float32Array(g0.attributes.aKindF.array.length), 3));
+  g.setIndex(g0.index);
+  g.instanceCount = g0.instanceCount;
+  g.boundingSphere = g0.boundingSphere;
+  Object.assign(g.userData, g0.userData, { base: g0, ownGroom: F.furOwnKey });
+  putSculptGroom(g, O.G, F.T.data[2]);
+  return (O.furs[l] = g);
+}
+/**
+ * (WP-APEFUR) An ape's or a monkey's coat cards (render/coatCards.js buildSculptCards) by the groom it is drawn with: its own
+ * (F.furOwn) or its kind's, their regions and zones (no card where its coat is shaved). render/monkeys.js too.
+ */
+export function sculptCards(F, sp, boneNames) {
+  const G = F.furOwn?.G ?? F.T.kindGroom;
+  F.cardZ = G?.Z ?? null;
+  return buildSculptCards(F, F.T, F.T.data[2], boneNames, G?.R ?? apeRegions(sp), F.cardZ, G?.color ?? null);
 }
 
 const COATS = new Map();
@@ -415,7 +512,8 @@ function skinApe(F, l) {
 export function dressFur(F, material) {
   // (its own copy of the coat while it has a map: render/coatTraceFx.js)
   if (F.coatMat) material = F.coatMat;
-  const g = F.lod >= 0 ? F.T.furGeometry(F.lod) : null;
+  // (WP-APEFUR: its own groom's shells when it has one)
+  const g = F.lod >= 0 ? sculptFurOf(F, F.lod) : null;
   if (!g) {
     if (F.fur) F.fur.visible = false;
     return 0;
@@ -619,12 +717,12 @@ export class ApeRenderer {
       st.drawn++;
       coatNear.push({ F, m, d, size: 1, length: 1.4 });
       const furT = dressFur(F, coatMaterial());
-      groomSculptFur(F.T, m.species ?? 'gorilla', APE_BONE_NAMES);
+      groomSculptFur(F.T, m.species ?? 'gorilla', APE_BONE_NAMES, F);
       st.calls += 1 + (furT ? 1 : 0) + (F.held.visible ? 1 : 0);
       st.triangles += (F.mesh.geometry.userData.triangles ?? 0) + furT;
     }
     // (the near ones' coat cards over the coarsest sculpt: by its species' coat in its entry, FEAT-334)
-    this.coatStats = this.coatCards.apply(coatNear, (F, e) => coatsRead() && buildSculptCards(F, F.T, F.T.data[2], APE_BONE_NAMES, apeRegions(e.m.species ?? 'gorilla')));
+    this.coatStats = this.coatCards.apply(coatNear, (F, e) => coatsRead() && sculptCards(F, e.m.species ?? 'gorilla', APE_BONE_NAMES));
     // what was thrown: in the air, and where it lies
     const flying = world?.apeThrown ?? [];
     const seen = new Set(flying);

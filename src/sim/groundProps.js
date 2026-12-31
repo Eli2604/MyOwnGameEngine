@@ -6,13 +6,14 @@ import { groundTop, surfaceAt } from './groundContact.js';
 import { Body } from '../physics/body.js';
 import { coreOfRig, coreShape, coreBodyOptions, coreSurface } from '../physics/rigCore.js';
 import { sharedWorld, vehicleFilter, vehicleColliderOf, stepVehicles, setMassProps } from '../physics/vehicleCore.js';
+import { SPECIES } from '../files/creatures.js';
 import { softBallOf, softState, softHit, softFoot, softShape } from './softBall.js';
 
 /**
  * Things on the ground that move and leave their traces, as real things in the world (FEAT-258): a cart hitched to a
  * horse and pulled by it, a ball a man kicks and dribbles, a crate a man pushes and drags. Each is a 📦 library object
  * with its rig file (public/examples/rigs/ground-props.rig.json: its object, its mass, its parts on the ground as a
- * rig's soles and hooves are, its numbers in tuning), placed by the scene object groundProp (models/groundProp.js),
+ * rig's soles and hooves are, its numbers in tuning), placed by the scene object groundProp (library/models/groundProp.json),
  * drawn from its object by render/groundProps.js. Each step its parts on the ground are drawn into the contact image
  * with their loads shared (sim/contactImage.js shareLoads: the cart's load on its wheels, its shafts' share on the
  * horse, its rolling resistance pulled through the horse's hooves; the crate's friction pushed through the man's
@@ -586,3 +587,32 @@ export function groundPropsToWorld(world, list, toWorld, rot, owner) {
     }
   }
 }
+
+/**
+ * A prop's spec for the world (built.groundProps: sim/groundProps.js groundPropsToWorld): kind, cargo (kg; < 0 or none:
+ * its rig file's), round (a cart: its horse's round, m across its middle; 0: it stands in its shafts), coat (the horse's),
+ * scale (a world's own prop of another size than its rig's). Also what a world's own cart or crate is when it moves
+ * (models/villageProp.js a cart, library/models/crate.json; FEAT-246). Were library/models/groundProp.json's (its placement a model file,
+ * library/models/groundProp.json, FEAT-200 WP-MODELFILES4B).
+ */
+export function groundPropSpec(kind, p = {}) {
+  kind = PROP_KINDS.includes(kind) ? kind : 'cart';
+  const HORSE = SPECIES.horse;
+  const g = { kind, p: [0, 0, 0], yaw: 0, ...(p.cargo >= 0 ? { cargo: p.cargo } : {}), ...(p.scale > 0 && p.scale !== 1 ? { scale: p.scale } : {}) };
+  if (kind === 'cart') {
+    const T = propGround(PROP_RIGS.cart).T;
+    const R = Math.max(0, p.round ?? 16) / 2;
+    // (the horse on its round, at its first point, facing along it; the cart behind it in its shafts)
+    const route = R > 0 ? Array.from({ length: 16 }, (_, k) => [R * Math.cos((k / 16) * Math.PI * 2), R * Math.sin((k / 16) * Math.PI * 2)]) : null;
+    const hx = R, back = (T.hitchCart ?? 1.45) - (T.hitchHorse ?? 0);
+    g.p = [hx, 0, -back];
+    g.horse = {
+      species: 'horse', p: [hx, 0, 0], yaw: 0, coat: HORSE?.coats?.includes(p.coat) ? p.coat : HORSE?.coats?.[0] ?? 'bay', size: 1, range: R + 6,
+      health: Math.round(10 + (HORSE?.kg ?? 500) * 1.5), kg: HORSE?.kg ?? 500, seed: 0.5, hunger: 0.5,
+      ...(route ? { drive: { route: route.slice(1).concat([route[0]]), speed: T.drive ?? 1.3 } } : {}),
+    };
+  }
+  return g;
+}
+/** What a moving prop's object builds: no voxels, the prop for the world, its drawing (render/props.js 'groundProp'). */
+export const groundPropBuilt = (g) => ({ prims: [], groundProps: [g], props: [{ type: 'groundProp', p: [0, 0, 0] }] });

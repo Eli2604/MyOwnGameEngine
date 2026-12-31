@@ -34,7 +34,7 @@ const L_CONCRETE = PBR.concrete, L_ASPHALT = PBR.asphalt, L_PAVING = PBR.paving,
 
 /**
  * The layer of a surface by what it is laid as (the streets have no materials of their
- * own: models/cityStreets.js lays its carriageways and pavements as concrete, by colour): dark
+ * own: library/models/cityStreets.json lays its carriageways and pavements as concrete, by colour): dark
  * (a road, a car park): asphalt; pale and warm, lying flat at the street's level (a pavement, a
  * platform, a forecourt): paving slabs; else concrete (walls, slabs, roofs). Soil coloured green
  * (the city's lawns in its blocks) as grass. layer: the material's own; tint: the voxel's colour

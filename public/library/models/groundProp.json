@@ -1,0 +1,64 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "groundProp",
+ "label": "Cart, ball or crate (moves, leaves traces)",
+ "about": "A thing on the ground that moves and leaves its traces (FEAT-258; sim/groundProps.js): a cart hitched to a horse that walks it round (its load on its wheels, its ruts and the horse's hoof prints deeper for it), a football a man kicks and dribbles, a crate a man pushes or drags. Each is its 📦 object (props/village/cart, props/ball, props/containers/crate) with its rig file (public/examples/rigs/ground-props.rig.json); drawn by render/groundProps.js. Its spec: sim/groundProps.js groundPropSpec.",
+ "shape": {
+  "kind": "records",
+  "note": "No voxels: what it makes is what its hooks emit (WP-MODELFILES4B)."
+ },
+ "params": {
+  "what": {
+   "value": "cart",
+   "optionsFrom": "propKinds",
+   "label": "What (a cart hitched to a horse, a football, a crate)"
+  },
+  "cargo": {
+   "value": -1,
+   "min": -1,
+   "max": 1200,
+   "step": 5,
+   "label": "Its load (kg; −1: its rig file’s)"
+  },
+  "round": {
+   "value": 16,
+   "min": 0,
+   "max": 80,
+   "step": 1,
+   "label": "A cart: the horse’s round (m across; 0: it stands)"
+  },
+  "coat": {
+   "value": "bay",
+   "optionsFrom": "horseCoats",
+   "label": "A cart: the horse’s coat"
+  }
+ },
+ "hooks": {
+  "emit": [
+   {
+    "into": "groundProps",
+    "item": {
+     "@make": "groundPropSpec",
+     "args": [
+      "$what",
+      {
+       "@params": true
+      }
+     ]
+    }
+   },
+   {
+    "into": "props",
+    "item": {
+     "type": "groundProp",
+     "p": [
+      0,
+      0,
+      0
+     ]
+    }
+   }
+  ]
+ }
+}

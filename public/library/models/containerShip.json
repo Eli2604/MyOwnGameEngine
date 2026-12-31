@@ -1,0 +1,562 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "containerShip",
+ "label": "Container ship (moored)",
+ "about": "A container ship moored alongside (along x, her bow to +x, her port side to −z: the quay): the hull (red below the waterline, dark above), the deck's bays of boxes stacked over the hatches (where world/transport/port/containers.js shipStowage stows them; how loaded, each stack drawn from the build's rng), the accommodation and the bridge aft with its wings, the funnel, the mooring lines to the bollards on the quay (quayHeight above her keel, quayGap off her side). Her origin: the keel, amidships. Hollow (a shell of plating, the deck). The Port city places her object (ships/ships/container-ship) instead.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES6A, from models/port.js)."
+ },
+ "params": {
+  "length": {
+   "value": 160,
+   "min": 40,
+   "max": 400,
+   "step": 1,
+   "label": "Length (m)"
+  },
+  "beam": {
+   "value": 24,
+   "min": 8,
+   "max": 60,
+   "step": 0.5,
+   "label": "Beam (m)"
+  },
+  "depth": {
+   "value": 14,
+   "min": 5,
+   "max": 30,
+   "step": 0.5,
+   "label": "Keel to main deck (m)"
+  },
+  "draft": {
+   "value": 9,
+   "min": 2,
+   "max": 20,
+   "step": 0.5,
+   "label": "Draft (m)"
+  },
+  "tiers": {
+   "value": 4,
+   "min": 0,
+   "max": 8,
+   "step": 1,
+   "label": "Tiers on deck (highest)"
+  },
+  "fill": {
+   "value": 0.75,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "How loaded"
+  },
+  "quayHeight": {
+   "value": 13,
+   "min": 0,
+   "max": 40,
+   "step": 0.5,
+   "label": "Quay above the keel (m: its mooring lines)"
+  },
+  "quayGap": {
+   "value": 2,
+   "min": 0,
+   "max": 20,
+   "step": 0.5,
+   "label": "Off the quay (m)"
+  },
+  "hullColor": {
+   "value": "#26364a",
+   "color": true,
+   "label": "Hull colour"
+  },
+  "seed": {
+   "value": 1,
+   "min": 1,
+   "max": 999,
+   "step": 1,
+   "label": "Seed"
+  }
+ },
+ "hooks": {
+  "let": {
+   "C": {
+    "@rule": "containers"
+   },
+   "FT40": "$C.ft40",
+   "FT20": "$C.ft20",
+   "CW": "$C.width",
+   "CH": "$C.height",
+   "lines": "$C.lines",
+   "nLines": "$lines.length",
+   "L": "=$length/2",
+   "B": "=$beam/2",
+   "D": "$depth",
+   "bow": "=min(22,$length*0.15)",
+   "hull": [
+    [
+     "=-$L",
+     "=-$B"
+    ],
+    [
+     "=$L-$bow",
+     "=-$B"
+    ],
+    [
+     "$L",
+     0
+    ],
+    [
+     "=$L-$bow",
+     "$B"
+    ],
+    [
+     "=-$L",
+     "$B"
+    ]
+   ],
+   "inner": [
+    [
+     "=-$L+1.2",
+     "=-$B+1.2"
+    ],
+    [
+     "=$L-$bow",
+     "=-$B+1.2"
+    ],
+    [
+     "=$L-2.5",
+     0
+    ],
+    [
+     "=$L-$bow",
+     "=$B-1.2"
+    ],
+    [
+     "=-$L+1.2",
+     "=$B-1.2"
+    ]
+   ],
+   "wl": "$draft",
+   "ax0": "=-$L+9",
+   "ax1": "=-$L+21",
+   "S": {
+    "@make": "shipStowage",
+    "args": [
+     {
+      "@params": true
+     }
+    ]
+   },
+   "yq": "$quayHeight",
+   "zq": "=-$B-$quayGap-1.5",
+   "paint": {
+    "@make": "hexToRgb",
+    "args": [
+     "$hullColor"
+    ]
+   },
+   "antifouling": {
+    "@make": "hexToRgb",
+    "args": [
+     "#8a2a22"
+    ]
+   },
+   "sheer": {
+    "@make": "hexToRgb",
+    "args": [
+     "#d8d8d4"
+    ]
+   },
+   "cream": {
+    "@make": "hexToRgb",
+    "args": [
+     "#ecebe6"
+    ]
+   },
+   "windows": {
+    "@make": "hexToRgb",
+    "args": [
+     "#1d2a33"
+    ]
+   },
+   "funnel": {
+    "@make": "hexToRgb",
+    "args": [
+     "#2b2b2b"
+    ]
+   },
+   "band": {
+    "@make": "hexToRgb",
+    "args": [
+     "#c43c2c"
+    ]
+   },
+   "hatch": {
+    "@make": "hexToRgb",
+    "args": [
+     "#3f4a52"
+    ]
+   },
+   "bollard": {
+    "@make": "hexToRgb",
+    "args": [
+     "#2a2a2a"
+    ]
+   }
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "note": "the hull below and above the waterline, hollowed; a white sheer line, the forecastle",
+    "items": [
+     {
+      "shape": "prism",
+      "poly": "$hull",
+      "y0": 0,
+      "y1": "=$wl-0.5",
+      "material": "steel",
+      "color": "$antifouling",
+      "anchored": true,
+      "variation": 0.04
+     },
+     {
+      "shape": "prism",
+      "poly": "$hull",
+      "y0": "=$wl-0.5",
+      "y1": "$D",
+      "material": "steel",
+      "color": "$paint",
+      "anchored": true,
+      "variation": 0.04
+     },
+     {
+      "shape": "prism",
+      "poly": "$inner",
+      "y0": 1.2,
+      "y1": "=$D-max(1.2,$h)",
+      "mode": "carve"
+     },
+     {
+      "shape": "prism",
+      "poly": "$hull",
+      "y0": "=$D-0.4",
+      "y1": "$D",
+      "material": "steel",
+      "color": "$sheer",
+      "anchored": true,
+      "variation": 0.04
+     },
+     {
+      "shape": "prism",
+      "poly": [
+       [
+        "=$L-$bow-8",
+        "=-$B"
+       ],
+       [
+        "=$L-$bow",
+        "=-$B"
+       ],
+       [
+        "$L",
+        0
+       ],
+       [
+        "=$L-$bow",
+        "$B"
+       ],
+       [
+        "=$L-$bow-8",
+        "$B"
+       ]
+      ],
+      "y0": "$D",
+      "y1": "=$D+2.5",
+      "material": "steel",
+      "color": "$paint",
+      "anchored": true,
+      "variation": 0.04
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "note": "the accommodation aft",
+    "item": {
+     "shape": "box",
+     "min": [
+      "$ax0",
+      "$D",
+      "=-$B+3"
+     ],
+     "max": [
+      "$ax1",
+      "=$D+14",
+      "=$B-3"
+     ],
+     "material": "steel",
+     "color": "$cream",
+     "anchored": true,
+     "variation": 0.04
+    }
+   },
+   {
+    "into": "prims",
+    "note": "its decks' windows",
+    "repeat": {
+     "as": "y",
+     "from": "=$D+2",
+     "step": 2.8,
+     "while": {
+      "test": "=$y-($D+14)",
+      "below": 0
+     }
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=$ax1-0.3",
+      "$y",
+      "=-$B+3.5"
+     ],
+     "max": [
+      "=$ax1+0.05",
+      "=$y+1",
+      "=$B-3.5"
+     ],
+     "material": "steel",
+     "color": "$windows",
+     "anchored": true,
+     "variation": 0.04
+    }
+   },
+   {
+    "into": "prims",
+    "note": "the bridge and its wings on top, its windows; the funnel behind it and its band",
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "=$ax0+2",
+       "=$D+14",
+       "=-$B"
+      ],
+      "max": [
+       "$ax1",
+       "=$D+16.5",
+       "$B"
+      ],
+      "material": "steel",
+      "color": "$cream",
+      "anchored": true,
+      "variation": 0.04
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=$ax1-0.3",
+       "=$D+15",
+       "=-$B+0.5"
+      ],
+      "max": [
+       "=$ax1+0.05",
+       "=$D+16.2",
+       "=$B-0.5"
+      ],
+      "material": "steel",
+      "color": "$windows",
+      "anchored": true,
+      "variation": 0.04
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=-$L+3",
+       "$D",
+       -2.5
+      ],
+      "max": [
+       "=-$L+8.5",
+       "=$D+18",
+       2.5
+      ],
+      "material": "steel",
+      "color": "$funnel",
+      "anchored": true,
+      "variation": 0.04
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=-$L+3",
+       "=$D+13",
+       -2.6
+      ],
+      "max": [
+       "=-$L+8.5",
+       "=$D+15",
+       2.6
+      ],
+      "material": "steel",
+      "color": "$band",
+      "anchored": true,
+      "variation": 0.04
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "spread": true,
+    "note": "the boxes on deck: a hatch cover under each bay, its rows across, each stack's height drawn from the rng, each box's line",
+    "repeat": {
+     "as": "x",
+     "over": "$S.bays"
+    },
+    "items": [
+     [
+      {
+       "shape": "box",
+       "min": [
+        "=$x-0.3",
+        "$D",
+        "=-$B+1"
+       ],
+       "max": [
+        "=$x+$FT40+0.3",
+        "=$D+0.8",
+        "=$B-1"
+       ],
+       "material": "steel",
+       "color": "$hatch",
+       "anchored": true,
+       "variation": 0.04
+      }
+     ],
+     {
+      "@each": [
+       {
+        "as": "z",
+        "over": "$S.rows",
+        "let": {
+         "u": {
+          "@rng": 1
+         },
+         "t": "=max(0,min($tiers,round($tiers*$fill+($u0-0.5)*2.5)))"
+        }
+       },
+       {
+        "as": "k",
+        "from": 0,
+        "while": {
+         "test": "=$k-$t",
+         "below": 0
+        }
+       }
+      ],
+      "let": {
+       "c": {
+        "@rng": 1
+       },
+       "y0": "=$S.floor+$k*$CH"
+      },
+      "item": {
+       "shape": "box",
+       "min": [
+        "$x",
+        "$y0",
+        "$z"
+       ],
+       "max": [
+        "=$x+$FT40",
+        "=$y0+$CH",
+        "=$z+$CW"
+       ],
+       "material": "steel",
+       "color": {
+        "@make": "hexToRgb",
+        "args": [
+         {
+          "@pick": "=mod(floor($c0*$nLines),$nLines)",
+          "from": "$lines"
+         }
+        ]
+       },
+       "anchored": true,
+       "variation": 0.04
+      }
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "note": "the mooring lines (head and stern lines, springs) to the bollards on the quay",
+    "repeat": {
+     "as": [
+      "xa",
+      "xb"
+     ],
+     "over": [
+      [
+       "=$L-$bow-4",
+       "=$L+14"
+      ],
+      [
+       "=$L-$bow-10",
+       "=$L-$bow-30"
+      ],
+      [
+       "=-$L+4",
+       "=-$L-14"
+      ],
+      [
+       "=-$L+10",
+       "=-$L+30"
+      ]
+     ]
+    },
+    "items": [
+     {
+      "shape": "cylinder",
+      "a": [
+       "$xa",
+       "=$D+0.5",
+       "=-$B"
+      ],
+      "b": [
+       "$xb",
+       "$yq",
+       "$zq"
+      ],
+      "r": 0.08,
+      "material": "polyester",
+      "color": [
+       0.85,
+       0.82,
+       0.7
+      ],
+      "anchored": true
+     },
+     {
+      "shape": "cylinder",
+      "a": [
+       "$xb",
+       "$yq",
+       "$zq"
+      ],
+      "b": [
+       "$xb",
+       "=$yq+0.8",
+       "$zq"
+      ],
+      "r": 0.35,
+      "material": "steel",
+      "color": "$bollard",
+      "anchored": true,
+      "variation": 0.04
+     }
+    ]
+   }
+  ]
+ }
+}

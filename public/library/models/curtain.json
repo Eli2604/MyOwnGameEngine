@@ -1,0 +1,442 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "curtain",
+ "label": "Curtain on a rail (a pair, one, strips, beads)",
+ "about": "A curtain on its rail (a pair meeting in the middle, a single one, a strip curtain, a bead curtain: in a doorway, a window, or between two posts); a hand draws it along its rail. Local frame: x across, y up, the cloth in the plane z = 0 (you walk through it along z). Cloth placed in scenes (docs/plans/history/PLAN3.md EX): its cloth nets of the one line simulation (built.cloths, built.lines: sim/hangingCloth.js addBuiltNets → sim/lines.js makeCloth), its frame voxels; the wind blows it, bodies part it, a blade slits it, a round holes it, a hard pull rips it (sim/clothCut.js; drawn by render/hangingCloth.js with its look). The simulation is the engine's; this file is its placement's layout and numbers (WP-MODELFILES6B, from models/clothWorks.js).",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES6B, from models/clothWorks.js)."
+ },
+ "params": {
+  "kind": {
+   "value": "pair",
+   "options": [
+    "pair",
+    "single",
+    "strips",
+    "beads"
+   ],
+   "label": "Kind (a pair meeting in the middle, a single curtain, a strip curtain, a bead curtain)"
+  },
+  "width": {
+   "value": 1.6,
+   "min": 0.6,
+   "max": 5,
+   "step": 0.1,
+   "label": "Width of the opening (m)"
+  },
+  "height": {
+   "value": 2.1,
+   "min": 0.5,
+   "max": 4,
+   "step": 0.05,
+   "label": "Drop of the cloth (m)"
+  },
+  "sill": {
+   "value": 0.03,
+   "min": 0,
+   "max": 2,
+   "step": 0.01,
+   "label": "Its hem above the floor (m; a window: its sill)"
+  },
+  "material": {
+   "value": "linen",
+   "options": [
+    "cotton",
+    "linen",
+    "canvas",
+    "silk",
+    "wool",
+    "nylon",
+    "polyester",
+    "leather",
+    "pvc"
+   ],
+   "label": "Cloth (sim/lines.js CLOTHS)"
+  },
+  "color": {
+   "value": "#8c2f2b",
+   "color": true,
+   "label": "Colour"
+  },
+  "color2": {
+   "value": "#d9c9a3",
+   "color": true,
+   "label": "Second colour (stripes; none: the same)"
+  },
+  "pattern": {
+   "value": "plain",
+   "options": [
+    "plain",
+    "stripes",
+    "bands"
+   ],
+   "label": "Pattern"
+  },
+  "fullness": {
+   "value": 1.6,
+   "min": 1,
+   "max": 2.5,
+   "step": 0.1,
+   "label": "Fullness (cloth to rail: its pleats)"
+  },
+  "frame": {
+   "value": "posts",
+   "options": [
+    "posts",
+    "rail"
+   ],
+   "label": "Frame (two posts and the rail; the rail only: in a doorway or a window)"
+  },
+  "ringStrength": {
+   "value": 90,
+   "min": 0,
+   "max": 600,
+   "step": 10,
+   "label": "What a ring holds (N; 0: never off its rail)"
+  },
+  "wet": {
+   "value": 0,
+   "min": 0,
+   "max": 1.5,
+   "step": 0.05,
+   "label": "Water in the cloth (per dry weight)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "W": "$width",
+   "H": "$height",
+   "y0": "$sill",
+   "top": "=$y0+$H",
+   "ry": "=$top+0.035",
+   "look": {
+    "kind": {
+     "@if": {
+      "param": "kind",
+      "is": "strips"
+     },
+     "then": "strips",
+     "else": {
+      "@if": {
+       "param": "kind",
+       "is": "beads"
+      },
+      "then": "beads",
+      "else": "$pattern"
+     }
+    },
+    "color2": "$color2"
+   },
+   "base": {
+    "material": "$material",
+    "wet": "$wet",
+    "color": "$color",
+    "u": [
+     1,
+     0,
+     0
+    ],
+    "v": [
+     0,
+     -1,
+     0
+    ],
+    "height": "$H",
+    "look": "$look",
+    "hung": "rail",
+    "pinStrength": "$ringStrength"
+   },
+   "sp": "=max(0.07,min(0.1,$H/22))",
+   "rail": {
+    "rail": true,
+    "railFrom": [
+     "=-$W/2",
+     "$top",
+     0
+    ],
+    "railLength": "$W"
+   },
+   "drawn": {
+    "@if": {
+     "any": [
+      {
+       "param": "kind",
+       "is": "pair"
+      },
+      {
+       "param": "kind",
+       "is": "single"
+      }
+     ]
+    },
+    "then": true,
+    "else": false
+   }
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "note": "the rail on its brackets (or between its posts)",
+    "item": {
+     "shape": "cylinder",
+     "a": [
+      "=-$W/2-0.06",
+      "$ry",
+      0
+     ],
+     "b": [
+      "=$W/2+0.06",
+      "$ry",
+      0
+     ],
+     "r": "=max(0.012,$h*0.3)",
+     "material": "steel",
+     "color": [
+      0.5,
+      0.5,
+      0.52
+     ],
+     "anchored": true
+    }
+   },
+   {
+    "into": "prims",
+    "when": {
+     "param": "frame",
+     "is": "posts"
+    },
+    "repeat": {
+     "as": "sx",
+     "over": [
+      -1,
+      1
+     ]
+    },
+    "item": {
+     "shape": "cylinder",
+     "a": [
+      "=$sx*($W/2+0.09)",
+      0,
+      0
+     ],
+     "b": [
+      "=$sx*($W/2+0.09)",
+      "=$ry+0.08",
+      0
+     ],
+     "r": 0.04,
+     "material": "wood",
+     "color": [
+      0.42,
+      0.32,
+      0.22
+     ],
+     "anchored": true
+    }
+   },
+   {
+    "into": "prims",
+    "when": {
+     "all": [
+      "drawn",
+      {
+       "all": [
+        {
+         "not": {
+          "param": "material",
+          "is": "pvc"
+         }
+        },
+        {
+         "not": {
+          "param": "material",
+          "is": "leather"
+         }
+        },
+        {
+         "not": {
+          "param": "material",
+          "is": "beads"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=-$W/2",
+      "$y0",
+      "=-$h*0.5"
+     ],
+     "max": [
+      "=$W/2",
+      "$top",
+      "=$h*0.5"
+     ],
+     "material": "cotton",
+     "density": "=min(1,0.0006/$h)",
+     "moisture": "=max(0.08,$wet)",
+     "color": {
+      "@make": "hexToRgb",
+      "args": [
+       "$color"
+      ]
+     },
+     "hidden": true
+    }
+   },
+   {
+    "into": "cloths",
+    "when": {
+     "param": "kind",
+     "is": "pair"
+    },
+    "items": [
+     {
+      "@merge": [
+       "$base",
+       "$rail",
+       {
+        "name": "the left curtain",
+        "origin": [
+         "=-$W/2",
+         "$top",
+         0
+        ],
+        "width": "=$W/2",
+        "fullness": "$fullness",
+        "spacing": "$sp",
+        "railFix": "left"
+       }
+      ]
+     },
+     {
+      "@merge": [
+       "$base",
+       "$rail",
+       {
+        "name": "the right curtain",
+        "origin": [
+         0,
+         "$top",
+         0.004
+        ],
+        "width": "=$W/2",
+        "fullness": "$fullness",
+        "spacing": "$sp",
+        "railFix": "right"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "into": "cloths",
+    "when": {
+     "param": "kind",
+     "is": "single"
+    },
+    "item": {
+     "@merge": [
+      "$base",
+      "$rail",
+      {
+       "name": "the curtain",
+       "origin": [
+        "=-$W/2",
+        "$top",
+        0
+       ],
+       "width": "$W",
+       "fullness": "$fullness",
+       "spacing": "$sp",
+       "railFix": "left"
+      }
+     ]
+    }
+   },
+   {
+    "into": "cloths",
+    "when": {
+     "param": "kind",
+     "is": "strips"
+    },
+    "note": "PVC strips, each 0.2 m wide, from a header band",
+    "item": {
+     "@merge": [
+      "$base",
+      {
+       "material": "pvc",
+       "name": "the strip curtain",
+       "origin": [
+        "=-$W/2",
+        "$top",
+        0
+       ],
+       "width": "$W",
+       "spacing": "=0.2/2",
+       "pinTop": "all",
+       "pinStrength": 0,
+       "slits": {
+        "@each": {
+         "as": "x",
+         "from": 0.2,
+         "step": 0.2,
+         "while": {
+          "test": "=$x-($W-0.05)",
+          "below": 0
+         }
+        },
+        "item": "$x"
+       },
+       "slitFrom": 0.1,
+       "voxels": false
+      }
+     ]
+    }
+   },
+   {
+    "into": "cloths",
+    "when": {
+     "param": "kind",
+     "is": "beads"
+    },
+    "note": "strings of beads, each its own strand",
+    "let": {
+     "n": "=max(2,round($W/0.055))"
+    },
+    "item": {
+     "@merge": [
+      "$base",
+      {
+       "material": "beads",
+       "name": "the bead curtain",
+       "origin": [
+        "=-$W/2",
+        "$top",
+        0
+       ],
+       "width": "$W",
+       "spacing": "=$W/$n",
+       "pinTop": "all",
+       "pinStrength": 25,
+       "slits": {
+        "@each": {
+         "as": "i",
+         "count": "$n"
+        },
+        "item": "=($i+0.5)*$W/$n"
+       },
+       "slitFrom": 0,
+       "voxels": false
+      }
+     ]
+    }
+   }
+  ]
+ }
+}
