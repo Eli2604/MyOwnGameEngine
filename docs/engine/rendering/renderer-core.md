@@ -1087,7 +1087,52 @@ file draws nothing and does not hold the scene. A posed figure with pivots (the 
   jester's fire, the carried things (their shapes the file's `thing:dish`, `torch:handle`, `poi:head0` …). Asked
   for when the place is drawn (render/props.js `filesReady` till it is built); a set no file was made for draws only
   what follows the sim and warns. test/placeParts2.test.js holds both drawings to the old ones object by object, for
-  every set.
+  every set;
+- the village houses (render/villageDrawing.js; FEAT-491 stage 3, WP-PLACEPARTS3): they were files already (FEAT-200
+  HI), a building a house kind: `buildings/village/square-tiles`, `square-thatch`, `square-shingles`, `square-timber`,
+  `harbour-office`, `range-farmhouse`, `spell-hall-house`, `buildings/stone-house`, `buildings/cottage` (the kinds of
+  src/files/rules/villageHouses.json, each its own sizes, roof, plaster and seed: the scenes pick one by `file`), its
+  drawing stored part by part (walls in pieces round the openings, quoins, the timber frame and infill, windows,
+  shutters, flower boxes, the roof's timbers, gutters, the chimney, the furniture; its `drawing` point and its
+  triangles in order) with its voxels made from the same parts, the roofs' repeated pieces stored once
+  (`buildings/parts/village/pantile`, `board`, `ridge-tile`) and laid by its layout, one entry a tile. A house's file
+  is read when a scene places it (the model's `entry` shape), not before. The generator they were made from,
+  render/villageHouse.js, is gone from src/: `tools/authoring/makeVillageHouses.mjs` reads it from git at its REV
+  (`oldModule`), remakes the files through makeBuildingFiles.mjs and, with `--check`, holds each to it (its stored
+  layout to the bit, its drawing mesh by mesh: test/placeParts3.test.js). The renderer keeps what follows the sim: each
+  part tied to its voxels, charring, glowing and going with them, the level of detail;
+- the office's fittings (render/officeDress.js; FEAT-491 stage 4, WP-PLACEPARTS4): the windows' cills, the roof's
+  coping, the entrance's frame, doors and canopy, the lab door's frame, the fume hood, the architraves and the doors'
+  leaves are `buildings/parts/office/office-<key>`, a file a parameter set (render/placeParts.js `placePartsId('office',
+  pr.params)`), a piece a material as the old drawing merged them; its drawing lists the meshes in order and the roof
+  plant's spots, where the city's `props/city/ac-unit` and `vent-stack` are laid with the hood's units. Made by
+  `tools/authoring/makeOfficeParts.mjs` from render/officeDress.js at its REV (`--check`). The renderer keeps the tiles
+  (each snapped to the face its voxels really have and gone with them: what the voxel sizes) and the light panels
+  lit by their cabinets' power;
+- the camp's housings (render/campPower.js; FEAT-491 stage 5, WP-PLACEPARTS4): one kit for every camp, turbine and
+  solar park, `buildings/parts/camp/kit` (a monitor's housing, screen and stand, the chair, the map's stand, screen and
+  post, a floodlight's head, a jammer's whips and light, the park's status light, each about its own origin), its
+  entry's drawing the arrangement about the camp's points (the layout file's desk, lamps and jammers) and the cables'
+  section; made by `tools/authoring/makeCampParts.mjs` from render/campPower.js at its REV (each shape as the old
+  drawing made it, `--check`). The renderer keeps what follows the power and the wind (the screens' feeds, lamps,
+  lights and status lights switched, the beacon's blink, the rotor, the panels lost) and draws the cables along their
+  paths; the turbine, the panels and rack, the drones and the mast were files already (FEAT-200). test/placeParts4.test.js
+  holds both drawings to the old ones object by object;
+- the docks (render/docks.js; FEAT-491 stage 7, WP-PLACEPARTS5): the quay's walls, weed, coping and flagged apron,
+  the bollards, fenders, boat steps and lanterns, the sheers and the crane, the slip's ways, keel blocks and
+  scaffolding, the sawpit, the timber stacks, the steam box and boiler, the pitch pots, the rope walk and the workshop
+  are `buildings/parts/docks/docks-<key>`, a file a parameter set (render/docks.js `docksPartsId`: the quay's level,
+  the berth and the seed; render/placeParts.js), a piece a material, its parts' triangles in the drawing's order; its
+  entry's drawing is the parts list in order (each part's name, material, tint, voxel box, what it follows, its glow,
+  and a run of its piece's triangles or an instance of a shape and its matrix); the shapes it repeats (coping, flags,
+  bollards, fenders, keel blocks, planks, stickers, baulks, wall planks) are one kit, `buildings/parts/docks/kit`.
+  Made by `tools/authoring/makeDocksParts.mjs` from render/docks.js at its REV (`--check`). Drawn through
+  render/villageDrawing.js as before (each part tied to its voxels, charring and going with them); the drawing waits
+  for its file (`{ wait }` from its kind: the voxels shown till then; render/props.js `filesReady`). Kept in code, as
+  they follow the yard: the hull on the stocks (render/docks.js `slipHull`, framed and planked a frame or a strake at a
+  time by render/shipyardDrawing.js) and a stage slung where her shot holes are (another size than its file's); the
+  yard's other pieces (the brow's shapes, spar, cart, sheers, stage, hawser, launch) were files already (FEAT-200).
+  test/placeParts5.test.js holds the drawing to the old one object by object and part by part.
 
 **Left in code**, sized at run time or drawing aids: the window frames (the voxel's size), the route's bridge decks
 and the signs' lettering, the crew's staves, the guard's muzzle flash, the police cars' beacons and bands, the

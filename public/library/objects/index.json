@@ -1723,6 +1723,46 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "buildings/parts/office/office-00fa7d69",
+   "name": "Office fittings (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T09:25:27.608Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "buildings/parts/camp/kit",
+   "name": "Drone camp kit (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T09:26:30.503Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "buildings/parts/docks/docks-e84ebe25",
+   "name": "Docks and shipyard (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T09:44:20.063Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "buildings/parts/docks/kit",
+   "name": "Docks kit (drawn)",
+   "rev": 1,
+   "savedAt": "2026-12-31T09:44:20.082Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
    "id": "props/water/cistern",
    "name": "Cistern (a stone tank on a plinth holding water, a flume's source at its outlet)",
    "rev": 1,

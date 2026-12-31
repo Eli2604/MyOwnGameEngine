@@ -339,7 +339,7 @@ About 25 model parameters use 0 for "auto" or "none" (a car's `mass` and `batter
 building's `floorTo` (its top), a furniture piece's `width`, a pond's `pondRadiusZ`, a bar's
 `flameRadius`, dolphins' `podSize`, a roof's `pitch`...). main.js writes every parameter with its
 default, so a reader of a scene object's params must test `> 0` (or `||`), never `??`: `p.mass ?? auto`
-reads a filled-in 0 as 0 kg (the SUV mass bug). models/cityBuilding.js `floorBand(p, F)` is the one
+reads a filled-in 0 as 0 kg (the SUV mass bug). models/cityFiles.js `floorBand(p, F)` is the one
 rule for a building's band of floors (sim/createSimulation.js read `floorTo ?? floors` and gave a
 city interior 0 or fewer floors). test/simCore.test.js builds every model with its defaults filled
 in and left out: the same voxels, no NaN.

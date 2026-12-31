@@ -3,7 +3,7 @@ import { furnishData } from './furnish.js';
 import { streetsData } from './streetsLayout.js';
 import { cityBuildingFileId } from './cityBuildingDesign.js';
 import { buildingRig } from '../../../models/buildingFile.js';
-import { floorBand } from '../../../models/cityBuilding.js';
+import { floorBand } from './cityFiles.js';
 import { GYM_SIZE } from '../../../sim/climbGymLayout.js';
 import { liftPlaces } from '../../../models/composite.js';
 import { bakeCityZone, unbakeCityZone } from './cityBake.js';
