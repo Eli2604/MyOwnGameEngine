@@ -140,7 +140,8 @@ test('the ICT head, his kit and his stand-in: within the same', () => {
 
 test('the figure\'s port reads each attribute once: the neck\'s blush and the hands on its own p and uv, one packed varying', () => {
   const M = src('src/render/tslMaterials.js');
-  assert.match(M, /neckBlush\(FU, \{[^}]*p: vObj \}\)/);
+  // (the neck's blush now comes from the pigment colour's blood map: WP-SKINTONE)
+  assert.ok(!/neckBlush\(/.test(M));
   assert.match(M, /handSurface\(\{[^}]*p: vObj, uv: vUV \}\)/);
   assert.match(M, /figureProcedural\(\{ vId, vG, vObj, vUV, vSk: vPk\.y \}\)/);
   assert.match(M, /\[curvP, f\.curv\]/);

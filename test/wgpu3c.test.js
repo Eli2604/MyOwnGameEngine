@@ -116,7 +116,7 @@ test('the sailor\'s skin on WebGPU: his procedural surface, the pre-integrated t
       assert.match(fs, /textureSampleLevel\(/, `${at}: the pre-integrated table read at its one level in the light`);
       assert.ok(n.sheenNode, `${at}: the cloth's sheen per part`);
       assert.ok(n.aoNode && n.emissiveNode && n.normalNode, `${at}: the occlusion, the glow, the relief`);
-      const tex = b.getBindings().flatMap((g) => g.bindings).filter((x) => x.texture?.name === 'skin:preIntegrated');
+      const tex = b.getBindings().flatMap((g) => g.bindings).filter((x) => x.texture?.name?.startsWith('skin:preIntegrated'));
       assert.equal(tex.length > 0, true, `${at}: the table bound`);
       if (m.userData.head) {
         assert.match(fs, /fn tsl_a6Cell\b/, 'the ICT head: the pores by region (skinA6.js a6Cell)');
@@ -203,7 +203,7 @@ test('the skin\'s light in the port: the wrap at skinShade 0, the table at 1, th
   for (const s of ['select(A6.x.greaterThan(0.5), pi, gj)', 'step(1.5, A6.x)', 'SP.lobe0', 'SP.lobe1', 'SP.mix', 'TR.distortion', 'TR.power', 'P.fallback', 'P.cMax'])
     assert.ok(S.includes(s), s);
   const M = src('render/tslMaterials.js');
-  assert.match(M, /const lit = \{ probe: true, caustic: causticOn\(m\), skin: \{ mask: skinP, n0: n0P, curv: curvP, ao: aoP, oil: oilP, wrap: RULES\.look\.skin\.wrap \} \};/);
+  assert.match(M, /const lit = \{ probe: true, caustic: causticOn\(m\), skin: \{ mask: skinP, n0: n0P, curv: curvP, ao: aoP, oil: oilP, wrap: RULES\.look\.skin\.wrap, preTex, tr \} \};/);
   assert.match(M, /litWith\(n, m\.userData\?\.head \? withMouthDebug\(n, mouthDebugMode\(\), \{ ao: aoP \}, lit\) : lit\)/);
   assert.deepEqual(GPU_RULES.look.skin.wrap, SKIN_GLSL_NUMBERS.wrap.w, 'the wrap the GLSL\'s');
 });

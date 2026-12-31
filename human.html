@@ -107,6 +107,9 @@
               crowns, the gaps, the missing ones: try &person=1&n=4, or &teeth=pirate for a set's gold and missing teeth)
   &pitch=<deg>&turn=<deg>   the view's height and the figures turned; drag to orbit, the wheel nearer or further, a double
               click back to the start (FEAT-254)
+  &dof=0|1&fstop=<N>&focal=<mm>&focus=auto|<m>   (WP-PORTRAIT) the depth of field (render/depthOfField.js): on by default in
+              his head close-ups (medium and up), the focus on his nearer eye (auto); &focal= the lens on a 36 mm sensor, the
+              camera stepped back to keep the framing &dist gave; e.g. &quality=high&dist=0.5&fstop=2&focal=85
   &clothHead=dog&skinStiff=<×>&skinShake=1|loop&skinPull=x,y,z,dx,dy,dz   (FEAT-377) the head's skin as cloth (ui/headClothLab.js):
               the dog's head preset, the skin's stiffness, a shake at the start (loop: every 3 s), a head-local point held
               pulled; shift-drag on the head pulls the skin (faceLab.headCloth)
@@ -243,6 +246,7 @@ import { lightParamFolders } from './src/editor/lightPanel.js';
 import { studioLights, studioDir, dirOf, aimAt, panTiltOf, LIGHT_UX } from './src/render/lightAim.js';
 import { mountGpuSwitch } from './src/ui/gpuSwitch.js';
 import { LIVE, applyLive, presetOf, levelOf } from './src/render/quality.js';
+import { parseDofParams, focalFov, DOF_RULES } from './src/render/depthOfField.js';
 import { loadIctHead, ictHeadReady } from './src/operator/ictHead.js';
 import { loadIctFar } from './src/operator/ictFar.js';
 import { hairPending } from './src/operator/hairGroom.js';
@@ -569,6 +573,25 @@ const frameCreature = (CF) => {
   Object.assign(view0, v);
   Object.assign(orbit, v);
 };
+/**
+ * (WP-PORTRAIT, FEAT-494 point 9) The depth of field (render/depthOfField.js, drawn by the stage: render/stage.js dofFor): the
+ * eyes sharp, the ears and what is behind soft. &dof=0|1, &fstop=<N>, &focal=<mm> (the lens: the camera's fov on a 36 mm
+ * sensor, the camera stepped back so the framing is the one &dist gave), &focus=auto|<m> (auto: his nearer eye, eased). On by
+ * default in his head's close-ups (rules portraitDof.json pages.human, closer than human.closeUpDist m); the Controls tab's
+ * Lens row; lab.lens (the lens, live), lab.lensNow() (what the stage drew with: focus, f-stop, focal, the largest blur).
+ */
+const lens = (lab.lens = { ...parseDofParams(qs), figures: () => lab.figs.filter((f) => f.group.visible) });
+let lensAsked = lens.on;
+const fov0 = camera.fov;
+const lensFit = () => {
+  camera.fov = lens.focal ? focalFov(lens.focal, camera.aspect) : fov0;
+  camera.updateProjectionMatrix();
+};
+lensFit();
+const lensK = () => Math.tan((fov0 * Math.PI) / 360) / Math.tan((camera.fov * Math.PI) / 360);
+const lensOn = () => (lens.on = lensAsked ?? (!!DOF_RULES.pages.human && focusPart === 'head' && !lab.creature?.shown && orbit.dist <= DOF_RULES.human.closeUpDist));
+view.dof = lens;
+lab.lensNow = () => view.dofNow ?? null;
 const frame = () => {
   scene.updateMatrixWorld(true);
   const focusBone = focusPart === 'hands' ? fig.bones.handR : focusPart === 'feet' ? fig.bones.footR : focusPart === 'body' ? fig.bones.chest : fig.bones.head;
@@ -580,8 +603,9 @@ const frame = () => {
   // the distance (and the rules' yaw) set when the dog comes or the focus changes, the man's own view back when it goes)
   const CF = lab.creature?.shown ? lab.creature.framing(focusPart, camera) : null;
   frameCreature(CF);
-  const d = orbit.dist, yaw = (orbit.yaw * Math.PI) / 180, pitch = (orbit.pitch * Math.PI) / 180;
-  const low = Math.min(0.75, Math.max(0, (d - 0.9) * 0.32));
+  // (WP-PORTRAIT: a longer lens (&focal=) further back, the framing kept: lensK)
+  const d = orbit.dist * lensK(), yaw = (orbit.yaw * Math.PI) / 180, pitch = (orbit.pitch * Math.PI) / 180;
+  const low = Math.min(0.75, Math.max(0, (orbit.dist - 0.9) * 0.32));
   const AF = anatFrame && !CF ? anatomy.framing(fig, camera) : null;
   const desired = CF ? CF.centre : AF ? AF.centre : n > 1 ? new THREE.Vector3(0, head.y + 0.03 - low, head.z) : head.clone().add(new THREE.Vector3(0, num('cy', 0.035) - low, 0));
   smoothC.lerp(desired, 0.12);
@@ -924,6 +948,27 @@ wetI.oninput = () => lab.wet(+wetI.value);
 const wetD = Object.assign(document.createElement('input'), { type: 'checkbox', checked: true, title: 'Drying over time' });
 wetD.onchange = () => (wetNow.dries = wetD.checked);
 wetL.append(wetI, wetD, ' dries');
+
+// (WP-PORTRAIT: the lens's depth of field: auto (on in his head's close-ups), on or off; the f-stop; the focus, 0 his eyes)
+const lensL = document.createElement('div');
+lensL.dataset.id = 'faceLens';
+lensL.title = 'Depth of field as a portrait lens has it: the eyes sharp, the ears and the background soft. Auto: on in his head close-ups. f-stop: smaller is shallower. Focus 0: on his nearer eye. &focal= in the link sets the lens (85 mm a portrait lens)';
+const lensMode = mkSel('faceLensMode', 'Depth of field: auto', [{ id: 'on', label: 'Depth of field: on' }, { id: 'off', label: 'Depth of field: off' }], (v) => {
+  lensAsked = v === 'on' ? true : v === 'off' ? false : null;
+  keepParam('dof', v === 'on' ? '1' : v === 'off' ? '0' : null);
+});
+lensMode.value = lensAsked === true ? 'on' : lensAsked === false ? 'off' : '';
+const STOPS = [1.4, 2, 2.8, 4, 5.6, 8, 11, 16];
+const lensStop = mkSel('faceLensStop', 'f/' + lens.fstop, STOPS.filter((n) => n !== lens.fstop).map((n) => ({ id: String(n), label: 'f/' + n })), (v) => {
+  if (v) (lens.fstop = +v), keepParam('fstop', v);
+});
+const lensFocus = rangeRow('Focus', { value: lens.focus === 'auto' ? 0 : lens.focus, min: 0, max: 3, step: 0.01, show: (v) => (+v > 0 ? (+v).toFixed(2) + ' m' : 'his eyes'), rowId: 'faceLensFocus', title: 'The focus distance (m); 0: on his nearer eye, eased' }, (v) => {
+  lens.focus = v > 0 ? v : 'auto';
+  keepParam('focus', v > 0 ? String(v) : null);
+});
+const lensOut = document.createElement('output');
+lensOut.dataset.id = 'faceLensNow';
+lensL.append(lensMode, lensStop, lensFocus, lensOut);
 
 // (FEAT-379 stage 2: sweat on the skin, beading on the forehead and running down: bodyWet sweat, driven by effort/heat)
 const sweatL = document.createElement('label');
@@ -1836,7 +1881,7 @@ function drawRightPane() {
   } else if (rpActive === 'controls') {
     rpBody.append(Object.assign(document.createElement('div'), { textContent: 'Controls', style: 'font-weight:bold' }));
     rpBody.append(Object.assign(document.createElement('div'), { textContent: 'Turn the figure; wet hair, beard and skin (dries over time when ticked); sweat driven by effort and heat.', style: 'margin:4px 0;font-size:12px;color:#aaa' }));
-    rpBody.append(turnL, wetL, sweatL);
+    rpBody.append(turnL, wetL, sweatL, lensL);
     // (WP-HAIRWIND: the Wind group, speed, direction and gusts, ui/humanWind.js; WP-HUMANLABUX: the arms on the emotions tab's Body expressions)
     rpBody.append(windGroup(windHW));
     // (WP-ANATOMY: skin, muscles, skeleton and the x-ray)
@@ -1992,6 +2037,7 @@ function tick() {
   creature.update(performance.now() / 1000, dt, camera.position);
   frame();
   anatomy.update(camera);
+  lensOn();
   renderer.render(scene, camera);
   perf.update(raw, renderer);
   if (++frames === 4) lab.times.ready = Math.round(performance.now() - lab.times.t0);
@@ -2008,6 +2054,10 @@ function tick() {
     fps = Math.round((30 * 1000) / Math.max(1, now - fpsT));
     fpsT = now;
   }
+  if (frames % 30 === 0) {
+    const L = view.dofNow;
+    lensOut.textContent = L ? `focus ${L.focus > 0 ? L.focus.toFixed(2) + ' m' : 'middle'} · ${Math.round(L.focal)} mm f/${L.fstop} · blur ≤ ${L.maxCoc} px${L.scale < 1 ? ' (half res)' : ''}` : lens.on ? 'off at this quality' : 'off';
+  }
   if (frames % 30 === 0) info.textContent = `${fps} fps · ${who} · ${!fig.ictOn ? 'no head yet' : fig.ictMesh?.geometry?.userData?.ictFar ? 'ICT head (far rung)' : 'ICT head'} · ${fig.face.expr} · level ${fig.faceLevel} · eye ${fig.face.G[3]} · teeth ${(fig.mat?.userData?.garment?.uTE?.value?.[135] ?? 0).toFixed(2)} · jaw ${fig.face.A[0].toFixed(2)} lid ${fig.face.A[1].toFixed(2)} · pupil ${fig.eyeLife?.mm != null ? fig.eyeLife.mm.toFixed(1) : '–'} mm${fig.face.snd?.on ? ' · voice ' + fig.face.snd.loud.toFixed(2) : ''} · sculpt ${lab.times.sculpt} ms`;
   requestAnimationFrame(tick);
 }
@@ -2015,7 +2065,7 @@ tick();
 addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
+  lensFit();
 });
 </script>
 </body>

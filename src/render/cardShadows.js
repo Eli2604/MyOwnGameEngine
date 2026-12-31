@@ -3,6 +3,7 @@ import { patchShader } from './shaderPatch.js';
 import { LIVE } from './quality.js';
 import SHADOW_RULES from '../files/rules/shadows.json' with { type: 'json' };
 import { DOM, DOM_PASS_U } from './hairOpacity.js';
+import { dqSkinMaterial } from '../operator/dqSkin.js';
 
 /**
  * The hair's and the coats' shadow pools (FEAT-346, AAA A12; docs/engine/rendering/shadows.md; numbers:
@@ -91,6 +92,8 @@ if (uDomMode < 0.5) {
 `,
       );
   });
+  // (skinned as the figure's hair cards are drawn where his skeleton says so: operator/dqSkin.js, WP-DQGPU)
+  dqSkinMaterial(m);
   m.customProgramCacheKey = () => 'hair-card-depth-v2';
   return m;
 }

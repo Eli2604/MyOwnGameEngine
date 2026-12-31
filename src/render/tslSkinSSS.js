@@ -1,8 +1,11 @@
 import { RenderPipeline } from 'three/webgpu';
+import { Vector3 } from 'three';
 import { Fn, If, float, vec2, vec3, vec4, uniform, screenUV, screenSize, property, rtt, perspectiveDepthToViewZ, select, clamp, min, abs, mix, step, mrt, output, pass, renderOutput } from 'three/tsl';
 import SKIN from '../files/rules/skin.json' with { type: 'json' };
 import { LIVE } from './quality.js';
-import { sssKernel, SSS_NMAX, SSS_CLAMP } from './skinSSS.js';
+import { sssKernel, SSS_NMAX, SSS_CLAMP, sssToneScale } from './skinSSS.js';
+// (WP-PORTRAIT: the stage's depth of field after the SSS, render/tslDof.js)
+import { dofUniforms, setDofUniforms, thinLensDof } from './tslDof.js';
 
 /**
  * The skin's separable SSS on the WebGPU path (WP-SKIN8, AAA-2; docs/engine/people/hair-and-faces.md "The SSS on WebGPU"):
@@ -31,6 +34,8 @@ import { sssKernel, SSS_NMAX, SSS_CLAMP } from './skinSSS.js';
  *   skinSSSNode(color, depth, spec, cam, n, o) the colour with the SSS (vec4 node); cam: { camera } (read each frame)
  *   new StageNodeSSS(renderer) .draw(scene, camera, w, h)  the editor stage's frame with it (render/stage.js on WebGPU: the
  *                                              scene's pass, the blur, tone mapping and sRGB onto the canvas); false when off
+ *                                              (.draw(…, dof): WP-PORTRAIT's depth of field after it, render/tslDof.js; drawn
+ *                                              for it alone where the tier has no SSS)
  */
 const S = SKIN.sss;
 export const SSS_OUTPUT = 'skinSpec';
@@ -65,6 +70,8 @@ export function skinSSSNode(color, depth, spec, cam, n, { texture = false } = {}
   // (pixels a mm of skin at 1 m, per pixel of the frame's height: × screenSize.y in the shader)
   const pxMm = uniform(0.0005).onRenderUpdate(() => (0.001 * (cam.camera?.projectionMatrix?.elements?.[5] ?? 1)) / 2);
   const maxPx = S.maxPx / (range * S.width);
+  // (WP-SKINTONE: the kernel's strength by the nearest figure's skin tone, as skinSSS.js uKs: the middle + this × (the blur − the middle))
+  const ks = uniform(new Vector3(1, 1, 1)).onRenderUpdate(() => ks.value.fromArray(sssToneScale()));
   // prep: the diffuse and the skin's depth, one tap a pixel
   const prep = rtt(
     Fn(() => {
@@ -95,7 +102,7 @@ export function skinSSSNode(color, depth, spec, cam, n, { texture = false } = {}
           const sc = select(s.a.greaterThan(0), mix(s.rgb, m.rgb, clamp(abs(s.a.sub(z)).div(S.follow), 0.0, 1.0)), m.rgb);
           sum.addAssign(w.mul(sc));
         }
-        out.assign(vec4(sum, z));
+        out.assign(vec4(m.rgb.add(ks.mul(sum.sub(m.rgb))), z));
       });
       return out;
     })();
@@ -123,26 +130,34 @@ export class StageNodeSSS {
     this.n = 0;
     this.scenePass = null;
   }
-  build(scene, camera, n) {
+  build(scene, camera, n, dof = false) {
     this.pipeline?.dispose?.();
     this.scenePass?.dispose?.();
     // (WP-HAIRSTRANDS: with MSAA, skin.json sss.stageSamples (4); it was 0, so on high and ultra the WebGPU stage drew without
     // the canvas's samples: the hair's strands, cut along their length and opaque, need them for their edges)
     const P = (this.scenePass = pass(scene, camera, { samples: S.stageSamples ?? 4 }));
-    P.setMRT(withSkinOutput({ output }));
-    const col = skinSSSNode(P.getTextureNode('output'), P.getTextureNode('depth'), P.getTextureNode(SSS_OUTPUT), this.cam, n);
+    if (n) P.setMRT(withSkinOutput({ output }));
+    let col = n ? skinSSSNode(P.getTextureNode('output'), P.getTextureNode('depth'), P.getTextureNode(SSS_OUTPUT), this.cam, n) : P.getTextureNode('output');
+    // (WP-PORTRAIT: the thin lens's depth of field over it, in linear HDR before the tone mapping: render/tslDof.js)
+    this.dofU ??= dofUniforms();
+    if (dof) col = thinLensDof(col, P, this.dofU);
     this.pipeline = new RenderPipeline(this.renderer);
     this.pipeline.outputColorTransform = false;
     this.pipeline.outputNode = renderOutput(vec4(col.rgb, 1), this.renderer.toneMapping, this.renderer.outputColorSpace);
     this.n = n;
+    this.dofOn = !!dof;
     this.tone = this.renderer.toneMapping;
   }
-  /** → true when it drew the frame onto the canvas, false when off (no kernel at the tier, the canvas not the view's size). */
-  draw(scene, camera, w, h) {
+  /**
+   * → true when it drew the frame onto the canvas, false when off (no kernel at the tier and no depth of field, the canvas
+   * not the view's size). dof (WP-PORTRAIT): render/depthOfField.js dofSettings's for this frame, or null.
+   */
+  draw(scene, camera, w, h, dof = null) {
     const r = this.renderer, n = sssTaps();
     const cv = r.domElement;
-    if (!n || !camera?.isPerspectiveCamera || cv?.width !== w || cv?.height !== h) return false;
-    if (!this.pipeline || n !== this.n || this.tone !== r.toneMapping) this.build(scene, camera, n);
+    if ((!n && !dof) || !camera?.isPerspectiveCamera || cv?.width !== w || cv?.height !== h) return false;
+    if (!this.pipeline || n !== this.n || !!dof !== this.dofOn || this.tone !== r.toneMapping) this.build(scene, camera, n, dof);
+    if (dof) setDofUniforms(this.dofU, dof, camera);
     this.scenePass.scene = scene;
     this.scenePass.camera = camera;
     this.cam.camera = camera;

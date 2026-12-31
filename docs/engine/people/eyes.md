@@ -37,8 +37,47 @@ image-based light × 3000 × its intensity; a point or spot light × 60 / d² wi
 view's exposure^0.5 (render/view.js `exposureAt`: the engine's lights are not physical, so a scene drawn brighter
 counts as brighter). Starlight at least (0.002 lux).
 
-**Not counted:** shadows (the sun indoors still reaches his face: the voxel probes' visibility is not read here), the
-light bounced off walls, emissive surfaces.
+**Shadows** (WP-EYES2, FEAT-494 point 6): every `shadow.every` (6) frames a figure, `eyeShadow` marches the view's voxel
+world (render/view.js hands it in as `EYE_VIEW.solid`, the root's inverse and the voxel's size with it) from his eyes toward
+the key light (the brightest shown directional light: the sun) and twice for the sky (straight up, and up past his face's
+front), from 0.3 m out to 40 m in steps of the voxel (at most 0.25 m). The sun hidden: its light × `sunHidden` (0.006: direct
+sun ~100 000 lux, a room off its windows a few hundred); the sky's (hemisphere, ambient, image-based) × 0.08 .. 1 by the open
+rays. A helmet worn (or `fig.eyeBrim`, 0..1, any hat's) takes `helmetBrim` (0.55) of the sun when it is high (its
+elevation's sine over his head's up past `brimAbove` 0.35). A face indoors dilates (about 2.2 mm outside to 3 mm and more
+in), under a roof, a tree's leaves, a bridge. No world (an editor stage, human.html): nothing hidden.
+
+**Not counted:** the light bounced off walls (left to the sky's share), emissive surfaces, a hat from an outfit (only the
+helmet and `fig.eyeBrim`), the figure's own body (his arm over his eyes).
+
+## The key light on the eye (WP-EYES2, FEAT-494 point 6)
+
+[FEAT-494](../../plans/PLAN.md#feat-494) point 6 (2026-12-31), written from the papers (Jimenez et al., *Next-Generation
+Character Rendering*, the eyes; no code copied). The key light (operator/eyeAim.js `keyLightOf`: the brightest shown directional
+light) is bound each frame his face is close (level 2) on the tiers `key.tiers` lists (medium, high, ultra; low and lowest
+off): `uEyK` its world direction and its elevation over his head's up × how much it is in front of his face, `uEyC` its colour
+× intensity / π × what reaches his face (the voxel test, a brim) and its share of the light at his eyes (0: off). The shader
+(operator/eyeShade.js `eyKeyL`, in the eyeball's own branch, each inlined once: none of it in the lights' loops) adds it as
+light on the albedo, after the eye's surface. Every number in eyes.json `key`.
+
+| | How |
+|---|---|
+| **The sclera scatters** | A soft white, not a hard one: the wrapped diffuse's extra over N.L ((N.L + 0.45) / 1.45 − max(N.L, 0)), warm pink (`scatter.color` × 0.55), past the terminator and into the shade; none on the iris. The white greyer and a little bluer toward the limbus (× `limbus` at the iris's edge, back to 1 at 1.35 × its radius: the thinner sclera there); the veins wider (× 1.7) and fainter (× 0.7), as under the surface |
+| **The iris's caustic** | The cornea's lens focuses the key on the iris's far side: the light's sine to the ball's normal s (grazing 1) and the iris's outward way at the point (skinA6.js `a6EyeUV`'s `eyT`, from the surface's derivatives) give far (1 on the side away from the light); a crescent g × far^mix(6, 1.5, s) × 2.4 on the outer iris (r 0.3..0.9), g = smoothstep(0.25, 0.85, s) × the light entering (N.L above −0.35): none with frontal light, growing and widening as it grazes; the side toward the light darker (× 1 − 0.35 g); the fibres (`eyF`, the iris's fibre height) catch it |
+| **The lids' and lashes' shade** | The band under the upper lid (garment.js's id 23: the lid's edge by faceRig's lid pose) widened as the lid closes (0.22 rad × 1 + 0.8 × its closing); the upper lashes' fine striped shadow under the edge when the key is above his face (dark 0.3 × the key's share, its band 0.1 × (1 − elevation) below the edge: nearer the edge as the key rises); the corners' occlusion, the close eye's occlusion shell and the wet line on the lower lid (skin.json eye.wetLine) as before |
+| **The pupil's ruff** | A dark ring just past the pupil's edge (0.55 at 0.012 out, 0.009 wide), where the close eye's detail resolves |
+| **The close shadow's hook** | `eyKeySh()` (GLSL, `EYE_KEY_SHADOW_HOOK`: returns 1) and `EYE_KEY_SHADOW.node` (render/tslLook.js) multiply the key's terms: WP-FACELIGHT's per-figure close shadow map replaces them with the key's shadow at the point |
+| **MakeHuman's eye** | The same `eyKeyL` on its own material (skinA6.js `mhEyeShader`: its emission at three's emissive chunk), the figure's `uEyK`, `uEyC` (mhEyesTeeth.js); the fibres flat (its texture's own) |
+| **WebGPU** | render/tslFace.js (the ICT head's eyeball: the scattering, the caustic, the limbus, the veins, the ruff) and render/tslLook.js `eyeNode` (MakeHuman's) through `eyeKeyNode`; the lashes' shadow and the widened band are not: the lids' shade on the ball is not ported (gpuPath.json) |
+
+**Not done:** the sclera in the separable SSS pass (render/skinSSS.js): the pass has one kernel in mm on the skin and the
+alpha carries only the specular's share; the sclera's scattering is far shorter (sub-mm), and its blur at the skin's width
+would smear the veins and the limbus into the iris and the lids; a second width would need the mask to carry it and the pass a
+branch a tap. The wrapped term gives the soft look for a few instructions. Only the key light (one directional) gets the
+caustic and the scattering, not the lamps.
+
+**Cost:** a close eyeball pixel ~25 instructions more on medium and up (one normalize, a pow, a few smoothsteps); the figure's
+fragment 96 830 → 97 856 characters (shaderCompile.json's ceilings raised with a note). CPU: a close figure's light scan once
+more for the key, and every 6 frames three voxel marches (~160 lookups each at most).
 
 ## Sight: blindness and the eyes ageing (FEAT-460)
 
@@ -81,6 +120,10 @@ uniforms after A6's; MakeHuman's eye: the pupil remapped on its texture, the whi
 `src/operator/rig.js` (`updateFace` → `stepEyes`, `setLife`'s `tired`, `cryRed`), `src/operator/faceAnim.js`
 (`lifeOf`'s `tired`), `src/files/rules/faceLife.json` (the `tired` emotion), `src/sim/faceSculpt.js` (`lazyX`, `lazyY`,
 `lazyLeft`), `src/render/reflections.js` (`eyesWant`), `src/render/view.js` (the exposure, the probe asked and bound).
+
+(WP-EYES2, FEAT-494) eyes.json `key`, `shadow`; eyeShade.js `EYE_KEY_GLSL` (`eyKeyL`, the hook), the splices; eyeAim.js `keyLightOf`,
+`eyeShadow`, `openToward`; skinA6.js (`eyT`, MakeHuman's eye); render/view.js (`EYE_VIEW.solid`); render/tslFace.js, tslLook.js
+`eyeKeyNode`, `EYE_KEY_SHADOW`; `test/eyesKey.test.js`.
 
 (FEAT-460) `src/sim/eyeSight.js`, `src/files/rules/eyeSight.json`, `test/eyeSight.test.js`; `eyeShade.js` `EYE_SIGHT_GLSL`
 (garment.js's eyeball), render/tslFace.js, ai/perception.js `senses`, `perceive`.

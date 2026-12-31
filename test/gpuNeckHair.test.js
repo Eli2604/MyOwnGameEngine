@@ -136,12 +136,13 @@ test('WebGL: the creases\' smooth share and the skin table\'s row in the vertex 
   assert.ok(NS.NECK_CREASE_GLSL.includes(f6(F.freq * 2 * Math.PI)) && NS.NECK_CREASE_VERT.includes(`smoothstep(${f6(F.in)},`));
   assert.ok(NS.NECK_GLSL_SIZE.fragment < 400 && NS.NECK_GLSL_SIZE.crease > 400, JSON.stringify(NS.NECK_GLSL_SIZE));
   // SKIN7's table row: once a vertex, not in each light's a6PreInt
-  assert.ok(A6.A6_VERT.includes(A6.a6CurvRow('aCurv.x')));
+  assert.ok(A6.A6_VERT.includes(A6.a6CurvRow('aCurv.x', `uA6.z>.5?0.:${SKIN.preIntegrated.noSss}.`)));
   assert.ok(!A6.A6_FRAG_FN.includes('vCurv.x>0.') && A6.A6_FRAG_FN.includes(',vCurv.x),0.)'));
   const P = SKIN.preIntegrated;
   assert.ok(Math.abs(+A6.A6_CURV0 - ((P.fallback / P.cMax) * ((P.height - 1) / P.height) + 0.5 / P.height)) < 1e-6, 'the kit\'s: the fallback\'s row');
-  // the figure's ceilings lowered to the new size (test/figureCompile.test.js measures it)
-  assert.ok(COMPILE.figure.maxFragmentChars <= 96500 && COMPILE.figure.maxInlined <= 162000);
+  // the figure's ceilings lowered to the new size (test/figureCompile.test.js measures it); since
+  // raised, each by a dated note in shaderCompile.json (WP-SKINMAPS, WP-EYES2, WP-FACELIGHT, 2026-12-31): no higher than those
+  assert.ok(COMPILE.figure.maxFragmentChars <= 99200 && COMPILE.figure.maxInlined <= 168000);
 });
 
 /* ------------------------------------------------------------------ the TSL figure ------------------------------------------------------------------ */

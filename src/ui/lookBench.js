@@ -113,7 +113,10 @@ export async function runBench(B, ctx) {
     if (B.kind === 'rig') {
       const ed = ctx.editor;
       if (!(await until(() => ed.mode === 'rig' && ed.stages?.rig?.renderer, S.timeoutSec))) throw new Error('the Rig did not open');
-      editorStage().useEnvironment(await hdriStudio(B.studio), { intensity: B.studio.intensity, lights: B.studio.lights });
+      // (WP-FACELIGHT, FEAT-358: the stage's studio light set, src/files/rules/studioLights.json: lookBench.json studio.light;
+      // without it the older HDRI studio, the sky's lights scaled by studio.lights)
+      if (B.studio.light) editorStage().setLighting(B.studio.light);
+      else editorStage().useEnvironment(await hdriStudio(B.studio), { intensity: B.studio.intensity, lights: B.studio.lights });
       const st = ed.stages.rig;
       camera = st.camera;
       // (the field of view first: the close framings' distances are by it, assistantStudio.js frameShot)
@@ -121,6 +124,8 @@ export async function runBench(B, ctx) {
       // (the agent's file with the shot's own kit and looks over it: render/lookBench.js benchAgent)
       await ed.benchFigure({ figure: B.figure, view: B.view, shot: B.framing, turn: B.turn, kit: B.kit, looks: B.looks, ...(B.distance ? { distance: B.distance } : {}) });
       if (B.fov) (camera.fov = B.fov), camera.updateProjectionMatrix();
+      // (WP-PORTRAIT: the shot's depth of field where its list gives one, rules lookBench.json dof; else the Rig's own, off)
+      if (B.dof) st.setLens?.(B.dof);
       canvas = st.renderer.domElement;
       cleanRigShot(canvas, st);
       // (dressed as he will be drawn: his drapes made in a worker, his bare body under them, the fabrics' scans in; shot

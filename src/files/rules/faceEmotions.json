@@ -30,12 +30,13 @@
     "range": [-2, 2]
   },
   "life": {
-    "_": "WP-EMOTE2: an emotion's life (faceAnim.js FACE_LIFE: the nostrils' flare, the flush, tears, the eyes reddened, the blush), each one's least and most; ease: how fast the face goes to it (1/s, the share of the way covered each second: faceAnim.js FaceAnim.update), an emotion's own ease, else of's for its name, else default; range its least and most.",
+    "_": "WP-EMOTE2: an emotion's life (faceAnim.js FACE_LIFE: the nostrils' flare, the flush, tears, the eyes reddened, the blush; WP-SKINTONE: anger, the face's blood by anger, skin.json pigment.map), each one's least and most; ease: how fast the face goes to it (1/s, the share of the way covered each second: faceAnim.js FaceAnim.update), an emotion's own ease, else of's for its name, else default; range its least and most.",
     "flare": [0, 1],
     "flush": [-1, 1],
     "tears": [0, 1],
     "red": [0, 1],
     "blush": [0, 1],
+    "anger": [0, 1],
     "ease": { "default": 5, "of": { "pain": 11, "fear": 11, "shout": 11, "surprise": 11 }, "range": [0.5, 30] }
   },
   "shapeNames": {

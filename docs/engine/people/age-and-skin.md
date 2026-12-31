@@ -410,6 +410,80 @@ and render/tslFace.js FACE_GLSL_NUMBERS.flushMix (the age term from skinLook.js 
 it: skinLook.json face.red.age 0.8 → 1.3 in WP-AGESKIN4/5). **Bench shots that may change:** an old person's hands close
 up (shaped, the nails pale), the armoury's crusaders (the plate on their bodies), an old heavy man's collar.
 
+## The skin's colour from its pigments (WP-SKINTONE, FEAT-494 point 7)
+
+A figure's skin colour is no longer a fixed RGB per tone. It is worked out from three pigments: melanin, blood
+(haemoglobin) and carotene. The light model is a two-layer Kubelka–Munk model, after Donner & Jensen 2006 ("A Spectral
+BSSRDF for Shading Human Skin") and Jimenez et al. 2010 ("A Practical Appearance Model for Dynamic Facial Color"): an
+epidermis slab (melanin, its eumelanin share rising with the amount, carotene, a baseline) over a semi-infinite dermis
+(blood, oxygenated or not). The published spectra are cited in `src/render/skinPigment.js` (Prahl's haemoglobin, Jacques'
+melanin and baseline fits, CIE 1931 by the Wyman–Sloan–Shirley fit, D65). The colour is computed at load into a small
+lookup table (32 melanin × 16 blood, an oxygenated block and a deoxygenated one; half float).
+
+- **Tones.** skin.json `pigment.tones` gives each of light, medium, tan and dark its melanin, blood and carotene. Each
+  lands within ΔE 2 of the swatch it replaces (test/skinTone.test.js). His face seed's flush (garment.js `faceOf` face2.z)
+  scales his rest blood by ± `ruddy`/2.
+- **Blood by region and state.** A low-res blood map (skin.json `pigment.map`: 10 head-local gaussians: cheeks, nose,
+  nose tip, nose wings, ears, lips, chin, forehead, under the eyes, neck) gives each region its rest blood and its share of
+  each state. The states: blushing (`uFE.x`, as before: the old blush number keeps its meaning), exertion/heat (stamina and
+  an emotion's flush), cold (his body's chill: pale, blue lips, a red nose tip), fear (pallor) and anger. `FaceAnim.H`
+  eases each over skin.json `pigment.states` rise/fall (`bloodStep`). Flushes add oxygenated blood (`global.flushOxy`).
+- **WebGL.** The colour is worked out per vertex (`skinA6.js PIG_VERT`: the map loop, two table reads, `vPig`). The
+  fragment reads `t=vPig`, and the old blush, flush and pale blends are gone (the figure's fragment 787 characters shorter).
+- **WebGPU.** The same maths runs per pixel (`tslSkin.js pigmentColor`), because the vertex stage's outputs are full.
+- **Scatter follows melanin.** The deep (red) share of the diffusion profile is scaled by the dermis's light under the
+  epidermis, relative to medium (`deepRatio`, clamped to `scatter.kMin..kMax`). This sets each figure's pre-integrated
+  table (8 melanin steps, one table read as before; `skinA6.js preIntTexture(mel)`) and the SSS pass's kernel strength
+  per channel (`skinSSS.js sssToneScale`, the nearest figure's melanin; the same in tslSkinSSS.js).
+- **Below the high tier** (no SSS pass, uA6.z 0) the pre-integrated row's curvature is floored at
+  `preIntegrated.noSss` (40), so the diffuse still carries the scatter's colour, not grey.
+- **Light through thin parts** (ears, nose wings) is tinted by his pigments (`transmitCoef`: the colour through
+  `thin[0]`..`thin[1]` mm of his skin) and packed into vCurv.yzw.
+- A ray-cast thickness bake (`skinA6.js bakeThinRay`) is written but not used at load: about 3–6 s against about 1 s for
+  the vertex search, for a small change in the ears.
+
+**Files:** src/render/skinPigment.js (new), src/files/rules/skin.json (`pigment`, `preIntegrated.noSss`,
+`transmission.path`), src/operator/skinA6.js, garment.js, rig.js, faceAnim.js, shader.js, src/render/tslSkin.js,
+tslMaterials.js, tslFigure.js, tslFace.js, skinSSS.js, tslSkinSSS.js, skinLook.js. **Tests:** test/skinTone.test.js (new),
+skinA6, faceFix (blushing now by the pigment model), gpuVaryings, gpuNeckHair, wgpu3c, ageSkin, skin8.
+
+**Known gaps:** blushing is more physical but subtler (on a light cheek green down about 25 %, red down too; on a dark one
+it is barely visible). Pressure blanching is not done. The SSS kernel's melanin is the nearest figure's, not per pixel.
+
+## Old age on the finished head (WP-AGEING, FEAT-500)
+
+The user (2026-12-31), looking at an old head after FEAT-494's skin maps, subdivision and light: the wrinkles round the eyes
+and on the forehead too strong; the skin overall not wrinkled enough; the sagging round the eyes missing.
+
+- **Fewer creases** (face.json `wrinkles.old`): the forehead's rest weight `fore` 0.7 → 0.35 and the crow's feet's `crow`
+  1.04 → 0.55. At 90 the forehead's rest relief is ~0.62 of before and the crow's feet's ~0.62, at 70 ~0.65. The depth every
+  line shares (`deeper`), the nasolabial fold and the expressions' share (a raised brow, a smile, a squint) are unchanged.
+  20 and 45 are as before (kO 0). No shader change: the numbers are literals of WRINKLE_GLSL and render/tslFace.js.
+- **A fine crêpe all over** (skin.json `detail.crepe`, the regions' `q`; operator/skinA6.js `a6Map`'s fourth argument, WebGPU
+  render/tslSkin.js `skinMap`'s `e`): where the micro-detail map is on (the close rung, skinShade 3), a third read of the same
+  map, finer across than along (the tiles a metre × `stretch` [0.8 on x and z, 1.9 on y]: the furrows' cells drawn out into
+  fine crossing creases, ~0.5 mm apart and ~1.3 mm long on the face), added to the map's height, cavity and roughness by the
+  region's `q` × smoothstep(`age`) of his skin's age uSkL.z. That is 0 to 45 years, ~0.05 at 50, ~0.65 at 70 and 1 at 90.
+  It is strongest on the neck and the rest of the head (`base` 1.4), the body with the backs of the hands (`body` 1.2) and the
+  cheeks (0.9), and weakest on the forehead (0.45) and the nose (0.25). The read is skipped where the weight is 0, so a young
+  man's skin costs what it did. `crepeAt(region, kA)` gives the weight in JS.
+- **Sagging as shape** (headShape.json `ageSag`, `sculpted: false`; its value from ageLook.json `curves.ageSag`: 0 to 45 years,
+  0.1 at 50, 0.55 at 70, 1 at 90, through sim/ageLook.js `ageFace`): eight pulls built into the ICT head's rest with `aged`.
+  They are the upper lid's hood (the skin over the crease down and forward over the lid, more to the outside), the lid's outer
+  third and the brow's tail down over the corner, the outer corner dropping, the bags forward over a tear trough and the
+  lid-cheek junction, the jowls down and out, and the jaw's line softer. At 90 its own share is ~3 mm down at the hood, ~1.2 mm
+  at the outer corner, ~1 mm down and ~1.2 mm forward at the bag, ~0.8 mm back in the trough and ~2.4 mm down at the jowl.
+  The lids' margins move under 0.3 mm, so WP-EYES2's band under the lid (drawn from the lid's own model) still meets the lid.
+  The eyeballs never move. The lashes move with the same pulls and the brow cards ride on the skin's vertices.
+  Being in the rest head, it reaches every rung: the close copy refined by the butterfly's stencils (operator/headSubdiv.js;
+  its originals are the unsubdivided head's, its new vertices their stencils), the near rung's shared copy and the far rung
+  (operator/ictFar.js farShape). The expressions add their deltas on top as before. The sculpted head's vertex program and the
+  baked figure parts are unchanged.
+
+Sizes: the WebGL fragment 98 053 → 98 201 characters and inlined 166 313 → 166 888 (test/figureCompile.test.js; ceilings 99 200
+and 168 000, not raised); the vertex stage is unchanged. Tests: test/ageing.test.js (new), test/ageSkin.test.js (75's forehead
+and crow's feet weights 0.27 and 0.42), test/skinMaps.test.js (a6Tri's vec3 scale, the crêpe read).
+
 ## Limits
 
 See [known limitations](../known-limitations.md#age-and-skin-feat-455).

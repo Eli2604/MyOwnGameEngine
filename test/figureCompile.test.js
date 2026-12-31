@@ -41,7 +41,18 @@ async function figureProgram() {
   }
   S.add(mesh);
   r.compile(S, new THREE.PerspectiveCamera());
-  return { vertex: preprocess(sources[0].src), fragment: preprocess(sources[1].src) };
+  return { vertex: preprocess(sources[0].src), fragment: unmacro(preprocess(sources[1].src)) };
+}
+
+/**
+ * (WP-FACELIGHT) The directional shadow's line as the driver's preprocessor writes it out on the stage (no sun lights: three's
+ * getShadow; render/shadowCascades.js DIR_SHADOW and FIG_SHADOW), so the stats count the calls the macros hide.
+ */
+function unmacro(src) {
+  return src.replace(
+    /FIG_SHADOW\( (\d+), DIR_SHADOW\( \d+, ([^,]+), (\w+), ([^)]+?\]) \) \)/g,
+    (_, k, map, ds, coord) => `${/float figShadow\(/.test(src) ? 'figShadow( ' + k + ', ' : '( '}getShadow( ${map}, ${ds}.shadowMapSize, ${ds}.shadowIntensity, ${ds}.shadowBias, ${ds}.shadowRadius, ${coord} ) )`,
+  );
 }
 
 test("the figure's program as the Rig compiles it: no gradient under a loop or an if, its inlined size under the rules' ceiling", async () => {
@@ -56,7 +67,9 @@ test("the figure's program as the Rig compiles it: no gradient under a loop or a
   assert.ok(f.chars <= R.maxFragmentChars, `the fragment's text ${f.chars}`);
   assert.ok(f.inlined <= R.maxInlined, `the fragment inlined ${f.inlined}`);
   const re = f.perFunction.get('RE_Direct_Physical');
-  assert.ok(re && re.uses >= 4, 'each light kind its RE_Direct');
+  // (WP-OPCOMPILE2: the point lights' loop, the spot lights' loop and one loop for the sun and directional lights with the
+  // caustics' mirrored sun, render/lightLoops.js oneDirectCall: three, not one a directional light and two with the caustics)
+  assert.equal(re?.uses, 3, 'RE_Direct once a loop: the point lights\', the spot lights\', the sun and directional lights\'');
   const body = fragment.slice(fragment.indexOf('void RE_Direct_Physical('));
   const own = body.slice(0, body.indexOf('\n}') + 2);
   assert.equal((own.match(/\bBRDF_GGX\s*\(/g) ?? []).length, R.ggxPerLight, 'two lobes a light at most, the first lobe the single lobe\'s call');

@@ -235,6 +235,29 @@ scalp a dithered, patchy cap that read as bald with fuzz, and the brows as paint
   TRT (tinted by the hair's colour, shifted `shiftTRT` +6° towards the tip, twice as wide), Gaussians in the longitudinal
   half angle along the strand's tangent; R by cos(φ/2) round the strand, TRT towards the light's side; the library's own
   direct specular removed; the backlight scatter kept. Wet sharpens them (as before).
+- **The light through and between the strands** (WP-HAIRSCATTER, FEAT-494; `hairCards.json` `scatter`; `hairLobes` is
+  the shader's JS twin, `test/hairScatter.test.js`). On the cards, the cap, the flyaways, the brows and the close rung's
+  strands (one material), WebGL and WebGPU (`tslLook.js` `hairCardNode`) alike. Per directional light:
+  - **TT**, the light once through the strand, forward (Marschner; azimuth after Karis 2016): strength `tt`, tinted by
+    the hair's linear colour to `ttTint`, shifted −`shiftR`/2, `ttWidth` × `betaR` wide, its azimuth
+    exp(−`ttAzim` (1 + cos φ)) normalised round the strand: strongest straight from behind (the rim against the sun).
+    It replaces the old backlight scatter (`shade.scatter`), so the light from behind is not counted twice.
+  - **Dual scattering**, cheap (Zinke, Yuksel, Weber, Keyser 2008): the strand's forward albedo a_f = `fwd` × the TT
+    tint (at most 0.8) and backward a_b (the TRT's energy) per channel. Local backscatter A_b = a_b a_f² / (1 − a_f²) ×
+    (1 + a_b² / (1 − a_f²)²) × `db` on the back half of the azimuth. Global: the strands the light crossed,
+    n = −ln(self-shadow) × `strands` (the deep opacity map where it is on, else the layers' self-shadow), the light
+    arriving by forward scattering `df` × a_f^n less the direct light already counted, scattered round the strand with
+    the lobes widened by `spread`² × n. Fair hair comes out 3–5 × lighter inside the volume and warm; black and dark
+    brown hair are unchanged within ~1 % (a_f near 0).
+  - **Energy**: per channel R + (TT + TRT + backscatter) ≤ 1 (each lobe's azimuth integral × its strength); where the
+    transmitted ones would pass 1 − R they are scaled down together, one scale for the three channels (the hue kept).
+    With R's strength at 0.5 that costs fair hair ~20–28 % of its TRT peak in the key light. The card's Lambert diffuse
+    (`shade.diffuse`) is outside this budget, as before.
+  - **Tiers**: `scatter.tiers` by the tier's `figureLadder.hairCards` (0 and 1, lowest and low: off; medium, high, ultra:
+    on), read each frame through a uniform (`uHcMs2.w`): one program on every tier. Off is the old shading exactly
+    (WebGL skips the block on the uniform; WebGPU mixes by it, so it computes the terms there anyway).
+  - **Cost**: ~60 ALU ops and two `pow`s (vec3) and one `log` more a light a hair pixel where on (WebGL: a uniform branch,
+    nothing where off); no texture, no pass, no memory.
 - **Self-shadow**: a fragment's depth in the hair (its card's layer, and behind the atlas's front strand) in strands of
   opacity (`self.layer`, `self.strand`), less where the light reaches the hair's outside (the card's outward normal
   towards the light, `self.lit`): exp(−depth) on the direct light; the indirect light darker in the inner layers (`ao`).
@@ -2331,6 +2354,69 @@ The shadow pass the same (the ICT mesh casts it; the hidden sculpted mesh none).
 Tests: `test/ictFar.test.js`, `test/ictHeadDefault.test.js`, `test/ictHead.test.js`, `test/ictHair.test.js`,
 `test/headClothGame.test.js`, `test/humanPage.test.js`.
 
+### The close head refined (WP-DISPLACE)
+
+FEAT-494 point 8. Next to MetaHuman-class heads, the silhouettes of the ICT head's ears, nostrils, lips, lids and jaw
+showed the mesh's edges close up. Its vertices are about 4 mm apart (the skin's edges 3.9 mm on average, up to 2.5 cm
+low on the neck). WebGL2 has no tessellation shaders, and three r187's WebGPU path has none either, so the mesh is
+refined once on the CPU (`src/operator/headSubdiv.js`).
+
+- **The scheme:** the modified butterfly (Zorin, Schröder, Sweldens 1996), written from the paper. It is
+  interpolating: every original vertex stays where it is and keeps its index, and one new vertex goes on each edge,
+  each triangle split in four. For an edge between two vertices of valence 6 the 8-point butterfly; where one end has
+  another valence, that end's ring rule (the mean of both where both do); along a boundary the 4-point rule, so the
+  boundary stays sharp and its new vertices lie on its own curve. Each new vertex is a fixed mix (a stencil) of the
+  originals, so the scheme is linear.
+- **What is refined** (`ICT_SUBDIV_PARTS`): the face, the head and neck, the mouth's inside and the eye sockets. They
+  are one manifold, and its only boundary is the neck's foot (54 edges, 108 after). The gums, teeth, eyeballs, lashes
+  and lash cards are kept as they are; none of them shares an edge with the refined part, so there are no T-joins.
+  27 239 vertices become 69 368, and 50 756 triangles become 134 960. The new vertices sit 0.18 mm off their edge's
+  middle on average, 0.8 mm at the 99th percentile, and up to 2.9 mm on the neck's long edges.
+- **The attributes** (`refinedGeometry`): position and `aRest` by the stencils. The normal is the mean of the edge's
+  ends, normalised. `aUV`, `aAO`, `aCurv` (skinA6.js `bakeSkin`'s curvature and thinness) and `aG` (the lips' loops) are
+  the ends' mean, which is what the coarse triangle interpolated at that point. `aId` is the lower-numbered end's, never
+  a mean of two ids. The skin weights are half each end's influences, the four strongest kept and renormalised. The
+  first 27 239 entries of every attribute are the originals' exactly.
+- **When:** at the close rung on ultra and high (`figureLadder.subdiv` 1, render/people.js `rungAllows`); medium, low
+  and lowest 0, and the near rung's shared copy and the far rung never. Only his own moving copy is refined (IctHead
+  `subdiv`, operator/rig.js `attachIct`); a tier change makes his own copy again. The stencils are built once a page
+  (`ictSubdiv`, kept on the head's data: about 0.3 s on the laptop, 7.5 MB). The refined rest is built once per rest
+  head and shared by the figures that wear it refined (`ictSubdivRest`: about 80 ms, 8 MB against the rest's 2.8 MB;
+  his own position and normal 1.7 MB against 0.65 MB).
+- **The expressions:** they are mixed on the originals as before (IctHead `mix`). An expression's deltas on the new
+  vertices (`ictSubdivDelta`: its sparse deltas through the stencils, normals half each end's) are made the first
+  time it is mixed, at most one a call (all 55 would take ~0.8 s and 20 MB; a face uses a few), and mixed with the
+  originals'. Because the scheme is linear, this gives the refined shape exactly.
+- **Everything else that moves his originals** (the neck's correctives, the skin as cloth, a swelling, an expression
+  whose deltas are not made yet): `IctHead.refine` (called in `pose` and once a frame in rig.js `updateFace`, after the
+  correctives) compares the originals with its reference and moves the new vertices of those that moved, by the
+  reverse stencils. Every 600th time it rebuilds all the new vertices from the originals, so float error does not
+  build up. A talking face costs about 1.9 ms a frame on the laptop's CPU against 0.4 ms unrefined (noisy numbers: the
+  machine was loaded).
+- **What reads the head by vertex index** stays valid, because the originals keep their indices and places: the lash
+  cards' roots and the mascara, the hair, beard and brows grown on the rest head (the rest head itself is not refined),
+  the face marks and swellings, the head jewellery and the braces, MakeHuman's brows, lashes, eyes and teeth
+  (`setHide`'s index is refined too), the neck's correctives and the skin as cloth. The tears' heightfield reads every
+  `aRest` vertex, so it gets more samples. The velocity pass's `velPrevPos` follows the geometry's size. The shadow
+  passes and the dual-quaternion skinning read the same attributes on more vertices. No shader changed: WebGL and
+  WebGPU draw the same geometry.
+- **The rung change:** at the close rung's edge he keeps his own copy, refined, for `head.ownKeep` s, then he swaps to
+  the near rung's shared copy, as before. The silhouette moves by the new vertices' bulge only: 0.2 mm on average,
+  under a millimetre almost everywhere.
+- **Displacement from the micro-detail map: not done, measured invisible.** The map's height (`skin.json` `detail`) is
+  0.12 to 0.24 mm a unit. Low-passed to what vertices 2 mm apart can hold (waves of 4 mm and longer), the first octave
+  keeps 0.9–1.7 µm rms (at most 5 µm), the second 0.8–4 µm rms (at most 13 µm on the nose). One pixel at 30 cm on a
+  1080p screen is about 260 µm, so moving the vertices by it would shift the silhouette by under a twentieth of a
+  pixel. The fragment shader already shades with the whole map. So the vertex stage does not read it.
+- **A shape displacement where the silhouette matters** (the lips' border, the nostrils' rim, the ear's helix, the
+  lids' margin): not added. The butterfly already curves those edges, and no cheap data-driven sharpening was found
+  that does not risk the lips or lids going through each other or through the eyeballs.
+- **Not yet:** the hands (their own mesh, operator/handSculpt.js) are not refined. Medium's setting waits for a good
+  GPU's numbers. The refined copy is not kept in the figure cache (`ict` builder): it is built at runtime from the rest.
+
+Tests: `test/headSubdiv.test.js` (closed where the original is, the neck foot's vertices unmoved, the originals first,
+weights, the expressions and a corrective followed, the switch off exactly today's mesh, the budget).
+
 ### A5 against the code (FEAT-337)
 
 The AAA roadmap's step A5 ([the plan](../../plans/history/AAA-plan.md)) checked against what the code does (2026-12-24):
@@ -3511,6 +3597,9 @@ cause and its fix:
   and blue 12 % down at the cheeks' middle. face.json `blush` now `tint` (1.08, 0.66, 0.64) × `amount` 0.8 (about
   27 % on a light or medium skin) and `dark`: the amount × 0.45 on the darkest skins (their linear luminance up to 0.06)
   rising to × 1 at 0.4 (`garment.js blushMul`, the shader the same): a dark skin shows it, less (about 12 %).
+  (WP-SKINTONE: superseded. The blush is now blood in the pigment model, its colour from the table: see
+  [the skin's colour from its pigments](age-and-skin.md#the-skins-colour-from-its-pigments-wp-skintone-feat-494-point-7);
+  `blushMul` is kept as a helper but no longer drawn.)
 
 **Files:** `src/operator/ictHead.js` (`ictLashes`, `openEdge`), `public/examples/rigs/human.rig.json` (`lash.band`),
 `src/operator/hairGroom.js` (`ictShellDrop`), `src/render/skinSSS.js`, `src/files/rules/skin.json` (`sss.clamp`),
@@ -3554,7 +3643,7 @@ his head draws **his own face's picture**, baked on the page from the far head h
 - **Read by the far head's material** (`shader.js makeOperatorFarHeadMaterial`): a sibling of his head's material
   (the same uniform holders) with one more sampler (`uFarT`) and two vec4s (`uFarB`: the window; `uFarW`: the weight
   `runtime.weight` 0.8, the front fade `runtime.front` head-local z 0–3.5 cm, so the sides and the ears take none of the
-  front view). **One program for every figure's far head** (its key `operator-far-v2`, its own text since WP-OPCOMPILE: [the figure's far program](../rendering/renderer-core.md#the-figures-far-program-wp-opcompile)): each person's picture is a uniform,
+  front view). **One program for every figure's far head** (its key `operator-far-v3`, its own text since WP-OPCOMPILE: [the figure's far program](../rendering/renderer-core.md#the-figures-far-program-wp-opcompile)): each person's picture is a uniform,
   not a program. On his face's skin only (id 1, aG.x 3.25), at head-local x, y in the window (`headL` of the bind point),
   read by its gradients from the surface's (`gOx`, `gOy`: no gradient operation in a branch). rig.js `ictMeshOn(geo, far)`
   puts the far material on the ICT mesh at the far rung and the head's own back at the near and close rungs.
@@ -3566,7 +3655,7 @@ his head draws **his own face's picture**, baked on the page from the far head h
 
 | | Before | After |
 |---|---|---|
-| Programs | body = head (`operator-v31`) | the same, plus one far head program (`operator-far-v2`, the far rung's paths only) for every figure |
+| Programs | body = head (`operator-v32`) | the same, plus one far head program (`operator-far-v3`, the far rung's paths only) for every figure |
 | Per person | nothing at the far rung | one 64 × 64 texture per distinct face (shared by identical faces) |
 | CPU | none | ~8 ms a new face, spread over frames at ≤ 1.5 ms a frame |
 
@@ -3922,7 +4011,7 @@ plan's decision D4: no Lee Perry-Smith scan; the separable SSS written from the 
 | Region detail normals (pores) | Procedural pits all over (1100 cells a metre) and larger ones on the nose and cheeks, the skin's criss-cross of fine lines, at the close rung | Kept, and pores by region at the close rung: forehead, cheeks, nose, chin, each its share of fine (1700/m) and coarse (950/m) pits from a 3D cell pattern and its depth; faded where finer than the pixel |
 | Wrinkle maps by expression | Done (FEAT-287, FEAT-290, `operator/faceWrinkles.js`): forehead, crow's feet, nasolabial, frown; by the pose's brows, corners, upper lip and squint, faint at rest by age | By the face's action units per side (WP-FACEFOLDS, `foldAUs`, `foldWeights`: at the close rung his own ICT head's shapes as mixed, the brow raisers, the brow lowerer, the cheek raiser, the smile, the upper lip and the nose wrinkler, each side its own; the nose wrinkler's lines across the bridge): [folds by the action units](age-and-skin.md#folds-by-the-expressions-action-units-wp-facefolds) |
 | Separable SSS on high and ultra | None | `render/skinSSS.js`: two passes after the scene (across, then down), in the game view's chain (inserted from render/view.js, render/post.js untouched) and in the editor stage's frame (render/stage.js: the Rig, the bench's rig shots, the labs; the scene then drawn into a linear multisampled target and tone mapped by three's output pass; human.html too, drawn by the editor stage's view), the skin's pixels taken NaN as 0 and at most `sss.clamp` (FEAT-352: one bad pixel was spread into a black box), the skin's pixels marked in the alpha by the program while the pass is on, its kernel from the profile (17 taps high, 25 ultra), a neighbour off the skin or deeper than 8 mm not taken |
-| The eye | The eyeball (`eyeSurf`): iris fibres, collarette, crypts, a limbal ring, the sclera's veins; the lids' shade on the ball (every tier) and the eye-occlusion shell, tear line and caruncle at the close eye (high and ultra, close rung); one roughness (0.06); no refraction | `eyeShade` 1: the cornea's sharp highlight over the iris (0.03) and the sclera's broader (0.11), the limbal ring darker as the eye turns away; 2: the iris refracted through the cornea (a parallax by the view's angle, 2.2 mm deep at its middle, none at its edge, mapped to uv by the surface's own derivatives), the lids' occlusion on the ball's reflections at every rung, a wet line along the lower lid |
+| The eye | The eyeball (`eyeSurf`): iris fibres, collarette, crypts, a limbal ring, the sclera's veins; the lids' shade on the ball (every tier) and the eye-occlusion shell, tear line and caruncle at the close eye (high and ultra, close rung); one roughness (0.06); no refraction | `eyeShade` 1: the cornea's sharp highlight over the iris (0.03) and the sclera's broader (0.11), the limbal ring darker as the eye turns away; 2: the iris refracted through the cornea (a parallax by the view's angle, 2.2 mm deep at its middle, none at its edge, mapped to uv by the surface's own derivatives), the lids' occlusion on the ball's reflections at every rung, a wet line along the lower lid; (WP-EYES2, FEAT-494, medium and up) the key light on it: the sclera's scattering, the iris's caustic, the lashes' shadow ([the eyes](eyes.md#the-key-light-on-the-eye-wp-eyes2-feat-494-point-6)) |
 | MakeHuman's eyes | Their texture's cornea patch drawn opaque over the iris (a clear shell in MakeHuman) | Their own material patched (`mhEyeShader`): the cornea shell left out, the iris refracted and the cornea's highlight as the head's own eyes' |
 
 **By tier** (`figureLadder`):
@@ -4043,6 +4132,80 @@ lobe, the nostrils' wings, the lids, the webs between the fingers). Left were th
 touched: `src/render/nodePost.js` (the `sss` step, `passPlan`), `src/render/tslMaterials.js` (the figure's `userData.skinSSS`),
 `src/render/stage.js` (`skinSSSDraw`, the WebGPU modules' load), `src/operator/ictHead.js` (`ictRest`), `src/operator/rig.js`
 (`ictSpec`, `seamOf`).
+
+### The skin's micro-detail map (WP-SKINMAPS, FEAT-494)
+
+Next to MetaHuman-class heads the skin read as smooth: its shader read no texture map at all. The pores were
+procedural cells and noise, and the ICT head's vertices are about 6 mm apart. This package puts a real map under the
+existing shading. The pre-integrated diffuse, the two lobes, the wrinkles and the SSS are unchanged.
+
+**The map.** `assets/textures/skinDetail/detail.png` is 1024², RGB and linear, and it tiles both ways. Its channels:
+r the height (0.5 is the mean; pores and furrows lie below it), g the cavity (how far a texel lies below the texels
+round it), b the change in roughness. The map is baked, not fetched. A search on 2026-12-31 found no human skin set
+under plain CC0:
+
+- ShareTextures' "Human Skin" sets are under a "custom CC0-based license". It forbids "asset redistribution … as part
+  of collections" without written permission and "automated downloads". So the sets are not vendored.
+- Poly Haven and ambientCG have no skin set.
+
+`node scripts/bakeSkinDetail.mjs` models the skin's surface and bakes it into the map. The model has the furrows
+round small plateaus in two sizes, wavy, each groove with its own depth and width. It has one pore in most cells of a
+32-cell grid, each pore a small, elongated pit with its own size, depth and angle. It also has a fine grain and a
+faint large swell. The bake is CC0 (the folder's own LICENSE). It is listed in `assets/CREDITS.md`. One tile is
+32 pores across: about 2 cm at the face's scale.
+
+**In the shader** (`operator/skinA6.js`: `a6Tri`, `a6Map`, `a6Face`). The map is projected three ways on the skin at
+rest: `vObj`, the bind pose, or for the ICT head its rest position. So the pattern moves with the skin and does not
+swim. The three projections are blended by the normal at rest. That is a new varying, `vNr`, set in A6's vertex
+chunk; the kit's program sets it too. The reads use `textureGrad` with the derivatives of `vObj` that `surf()` takes
+before its branches, because a gradient operation inside a branch broke the D3D compile once (WP-FIGCOMPILE).
+
+The map's effects:
+
+- its height goes into `sh`, the bump the rest of the skin's relief uses;
+- its cavity darkens the colour a little and lessens the specular (`sOil`);
+- its b channel changes the roughness.
+
+A second, larger octave (`octave`: × 0.383, offset) is mixed in by each region's share, so the tiling does not show.
+It also gives the larger pores on the nose.
+
+On the face the regions are the pores' own ellipses (forehead, cheeks, nose, chin; `a6Rw` is now shared with
+`a6Pores`). Each region has its own scale, depth and octave share. The rest of the head (temples, ears, the head's
+neck) takes the `base` numbers, and the lips are left out. The body's bare skin takes `body`. The hands share `body`:
+there is no hand region of its own yet. All the numbers are in `src/files/rules/skin.json` `detail`.
+
+**When it is on.** `uA6.w` holds the map's octaves. It is 0 unless skinShade is 3 and the map has loaded. It is 1 on
+medium (no SSS pass) and 2 on high and ultra. Per figure, the map shows at the close rung only (`uSkM.z`, the pores'
+`cr`). Per pixel, it fades where its pores are finer than the pixel (`aF(s × fade)`). Where the map is on, the
+procedural pores step aside: `a6Pores` and skinSurf's body pores, nose pores and cheek pores. Where it is off (low
+tiers, other rungs, before the load, node) every new path sits behind `uA6.w > .5`, so the program gives the old
+result exactly. The procedural pores stay as the fallback.
+
+**WebGPU.** `render/tslSkin.js` has `skinMap` and `faceMap`, the same reads through TSL's `texture().grad()` and
+`normalGeometry`. `tslFace.js` calls `faceMap` after `regionPores`, and `tslFigure.js` calls `skinMap` on the body's
+bare skin. The procedural pores step aside there too.
+
+**The cost.** The map adds one sampler, `uSkD`: the figure's program goes from 7 to 8 samplers (its own: 5 to 6 with
+three's environment, dfgLUT and bones; within `textureUnits.json` heaviestOwn 11). It adds three reads a skin pixel,
+six with the second octave, and only at the close rung. The fragment's text grows by about 930 characters: the size
+budget in `test/bodyFix.test.js`, `ageSkin.test.js` and `handSkin.test.js` goes from 88 000 to 89 000.
+
+**Not done.**
+
+- The pores do not deepen or stretch with the expression. The wrinkles' weights (`uWrk`) are per fold, not per
+  region, so a cheap tie-in was not found.
+- There is only the 1K file: no 2K rung by tier.
+- The MakeHuman skins' colour transfer is not done. The route: MakeHuman's Skins 01/02 are CC0 diffuse maps on
+  MakeHuman's uv. The ICT head has a MakeHuman fit (the head folder's `mh/fit.json`, `operator/mhEyesTeeth.js`). Bake
+  offline, per ICT vertex: the MakeHuman uv at the fitted point, the skin's low-pass colour there, divided by its mean.
+  That gives a 512² tint on a planar head projection (the ICT head has no skin uv), multiplied into the tone so that
+  every skin colour keeps working.
+- `skinDetailMap()` returns the texture's handle. WP-DISPLACE measured its height at the refined head's vertex spacing and
+  found it invisible there, so the vertex stage does not read it ([the close head refined](#the-close-head-refined-wp-displace)).
+
+**Files:** `scripts/bakeSkinDetail.mjs`, `assets/textures/skinDetail/` (detail.png, LICENSE), `src/operator/skinA6.js`,
+`src/files/rules/skin.json` (`detail`), `src/render/tslSkin.js`, `src/render/tslFace.js`, `src/render/tslFigure.js`,
+`src/operator/shader.js` (the kit's `vNr`), `test/skinMaps.test.js`.
 
 ### Jewellery and the sitter
 

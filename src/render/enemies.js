@@ -734,7 +734,7 @@ export class EnemyRenderer {
     if (this.opTimes) this.opTimes.loaded = Math.round(performance.now() - this.opTimes.t0);
     if (this.precompile) {
       try {
-        const f = new OperatorFigure(A, { zones: false, loadout: 'rifle' });
+        const f = new OperatorFigure(A, { zones: false, loadout: 'rifle', near: true });
         f.setOutfit?.({ id: 'civilian', cloth: [0.4, 0.4, 0.4], mix: 1 });
         // (and the garments' program, for a scene of people in clothes by patterns: one of them dressed)
         const clad = this.anatNeeded ? (this.opWorld ?? this.anatWorld)?.enemies?.find((e) => dressOf(e, this.anatWorld).looks?.cloth) : null;
@@ -920,7 +920,7 @@ export class EnemyRenderer {
     if (shellKey) loadout = loadout.slice(loadout.lastIndexOf('|') + 1);
     const bare = loadout === 'bare:unarmed';
     const A = bare ? bareAssets() : this.op;
-    const f = new OperatorFigure(A, { zones: false, loadout: bare ? 'unarmed' : loadout });
+    const f = new OperatorFigure(A, { zones: false, loadout: bare ? 'unarmed' : loadout, near: true });
     f.autoFlash = false;
     if (bare) {
       stripKit(f, A);
@@ -1328,6 +1328,8 @@ export class EnemyRenderer {
     }
     // a civilian's hands are empty (not up for a fight)
     if (e.civilian && f.weapon === 'fists') f.weapon = 'none';
+    // (FEAT-495, WP-GOWN3: and he rests and walks calm, his arms at his sides: operator/rig.js calmNow; never a soldier)
+    if (e.civilian) f.calm = true;
     showHeld(f, e); // (a knife or a pistol the close-combat code has him hold: render/closeCombat.js)
     f.setGear({ thermal: !!e.thermal, light: e.lightSrc !== undefined ? !!e.lightOn && e.lightSrc === 'weapon' : !!e.light, rope: carriesCoil(e), mask: !!e.maskOn });
     if (e.aimAt) f.droneTarget = new THREE.Vector3(e.aimAt[0], e.aimAt[1], e.aimAt[2]);

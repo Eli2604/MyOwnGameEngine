@@ -145,6 +145,28 @@ export const VEL_CHUNKS = {
 #ifdef VEL_ON
 	vVelCur = gl_Position;
 #endif`,
+	// (FEAT-494 WP-SKINNING: the figure's volume-keeping blend, operator/dqSkin.js, at its marks round three's skinning: the
+	// previous point before its skinning kept, then skinned by last frame's bones the same way, its blend and corrective
+	// last frame's (the state is in the previous bones' texture too), its bones turned by last frame's twist along the limbs
+	// (WP-DQGPU: dqTwist at the bind place dqPb); velBase the blended point, so project_vertex adds nothing)
+	dq_pre: /* glsl */ `
+#ifdef VEL_ON
+	vec3 dqV0 = velPrev + transformed - velBase;
+#endif`,
+	dq_post: /* glsl */ `
+#ifdef VEL_ON
+	velBase = transformed;
+	{
+		mat4 dqP0m = dqBone( velPrevBoneTexture, skinIndex.x ), dqP1m = dqBone( velPrevBoneTexture, skinIndex.y ), dqP2m = dqBone( velPrevBoneTexture, skinIndex.z ), dqP3m = dqBone( velPrevBoneTexture, skinIndex.w );
+		dqTwist( velPrevBoneTexture, dqP0m, dqP1m, dqP2m, dqP3m, skinIndex, skinWeight, dqPb );
+		DqS dqQ = dqBlend( velPrevBoneTexture, dqP0m, dqP1m, dqP2m, dqP3m, skinIndex, skinWeight, normal );
+		if ( dqQ.on > 0. ) {
+			vec4 dqVb = bindMatrix * vec4( dqV0 - dqS.off + dqQ.off, 1.0 );
+			vec4 dqL = dqP0m * dqVb * skinWeight.x + dqP1m * dqVb * skinWeight.y + dqP2m * dqVb * skinWeight.z + dqP3m * dqVb * skinWeight.w;
+			velPrev = ( bindMatrixInverse * vec4( mix( dqL.xyz, dqApply( dqQ, dqVb.xyz ), dqQ.a ), 1.0 ) ).xyz;
+		}
+	}
+#endif`,
 };
 
 /**
@@ -164,6 +186,8 @@ export function inlineVelocity(src, C = THREE.ShaderChunk) {
   put(C.skinning_pars_vertex, '', VEL_CHUNKS.skinning_pars_vertex);
   put(C.skinning_vertex, VEL_CHUNKS.skinning_vertex_before, VEL_CHUNKS.skinning_vertex_after);
   put(C.project_vertex, VEL_CHUNKS.project_vertex_before, VEL_CHUNKS.project_vertex_after);
+  // (the figure's volume-keeping skinning's marks: operator/dqSkin.js DQ_MARK_PRE, DQ_MARK_POST)
+  for (const [mark, add] of [['/*dqSkinPre*/', VEL_CHUNKS.dq_pre], ['/*dqSkinPost*/', VEL_CHUNKS.dq_post]]) if (src.includes(mark)) src = src.split(mark).join(MARK + add + '\n');
   return src;
 }
 
@@ -253,7 +277,7 @@ void main() {
 	#endif
 #endif
 #ifdef OPAQUE
-	velMat = vec4(clamp(velRough, 0.0, 1.0), velSsr > 0.5 ? 0.5 + 0.5 * clamp(velMetal, 0.0, 1.0) : 0.0, (128.0 + 127.0 * clamp(velDet, -1.0, 1.0)) / 255.0);
+	velMat = vec4(clamp(velRough, 0.0, 1.0), velSsr > 0.5 ? 0.5 + 0.5 * clamp(velMetal, -0.1, 1.0) : 0.0, (128.0 + 127.0 * clamp(velDet, -1.0, 1.0)) / 255.0);
 #elif defined( SSR_OWN )
 	velMat = vec4(0.0, 0.0, 128.0 / 255.0, 1.0);
 #else
@@ -269,7 +293,8 @@ void main() {
 /**
  * The third output (location 2, the scene target's 'material' texture, RGBA8: render/post.js): R the roughness, G 0
  * where no reflection is to be traced (the sky, a surface not lit by three's physical lighting, the water, a blended
- * surface), else 0.5 + 0.5 × the metalness; (WP-SSR2) B and A the normal map's detail: the view-space x and y of how
+ * surface), else 0.5 + 0.5 × the metalness (WP-FACELIGHT: a skin pixel, where its program's MAT_SKIN says so, sets its metalness to -0.1 here, 0.45: lit as a
+ * dielectric, metal 0 to every reader, the GTAO blend's multi-bounce reads it as skin: render/specularOcclusion.js); (WP-SSR2) B and A the normal map's detail: the view-space x and y of how
  * far the final normal (its map, the rain's ripples, a triplanar's maps) is from the mesh's own (nonPerturbedNormal,
  * turned with it where a patch flipped it), over ssr.json detail.range, 128 none. Set after three's physical
  * lighting's own roughness line (its geometry's roughness and the floor added: what its specular uses), so every patch
@@ -281,7 +306,7 @@ const MAT_DECL = ['layout(location = 2) out highp vec4 velMat;', 'highp float ve
 /** (the line of three's lights_physical_fragment after which the material's roughness is final) */
 export const MAT_AT = 'material.roughness = min( material.roughness, 1.0 );';
 const DET_RANGE = (+SSR_R.detail.range).toFixed(4);
-const MAT_SET = `\n\tvelRough = material.roughness; velMetal = material.metalness; velSsr = 1.0;\n\t{ vec3 velNp = dot( normal, nonPerturbedNormal ) < 0.0 ? -nonPerturbedNormal : nonPerturbedNormal; velDet = ( normal - velNp ).xy / ${DET_RANGE}; }`;
+const MAT_SET = `\n\tvelRough = material.roughness; velMetal = material.metalness; velSsr = 1.0;\n\t{ vec3 velNp = dot( normal, nonPerturbedNormal ) < 0.0 ? -nonPerturbedNormal : nonPerturbedNormal; velDet = ( normal - velNp ).xy / ${DET_RANGE}; }\n#ifdef MAT_SKIN\n\tif ( MAT_SKIN ) velMetal = -0.1; // (WP-FACELIGHT: the skin's mark, a program's MAT_SKIN: operator/shader.js)\n#endif`;
 /** A program the SSR skips: a material's SSR_SKIP define (ssrSkip), or the water's surfaces (their planar mirror: render/waterOptics.js WATER_SURFACE_GLSL's uWMirror). */
 const SSR_NOT = /#define SSR_SKIP\b|uniform sampler2D uWMirror\b/;
 
@@ -750,10 +775,22 @@ export function installVelocity(renderer) {
   }
   const gl = renderer.getContext();
   const source = gl.shaderSource.bind(gl);
+  // (WP-OPCOMPILE2: each shader's type as it was made, kept here: asking the context (getShaderParameter SHADER_TYPE) was a
+  // round trip to the GPU process for every shader handed over, the page waiting behind whatever the GPU process was doing;
+  // a shader made before the hook, or by another path, is asked as before)
+  const types = new WeakMap();
+  if (typeof gl.createShader === 'function') {
+    const create = gl.createShader.bind(gl);
+    gl.createShader = (type) => {
+      const sh = create(type);
+      if (sh) types.set(sh, type);
+      return sh;
+    };
+  }
   let pending = false;
   gl.shaderSource = (shader, src) => {
     try {
-      const type = gl.getShaderParameter(shader, gl.SHADER_TYPE);
+      const type = types.get(shader) ?? gl.getShaderParameter(shader, gl.SHADER_TYPE);
       if (type === gl.VERTEX_SHADER) {
         const v = velocityVertex(src);
         pending = v.writes;

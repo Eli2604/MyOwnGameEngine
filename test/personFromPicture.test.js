@@ -12,8 +12,8 @@ import { runPipeline, parseArgs, mockGlb, usedMesh, readRules, readGarments, tre
 import * as P from '../src/objects/pictureSteps.js';
 import { SUBJECT_RULES as SR } from '../src/objects/pictureSubject.js';
 
-/** A plain white PNG of w × h (RGB). */
-function png(w, h) {
+/** A plain PNG of w × h (RGB), every byte v (default white). */
+function png(w, h, v = 255) {
   const chunk = (type, data) => {
     const len = Buffer.alloc(4);
     len.writeUInt32BE(data.length);
@@ -27,28 +27,33 @@ function png(w, h) {
   ihdr.writeUInt32BE(h, 4);
   ihdr[8] = 8;
   ihdr[9] = 2;
-  const rows = Buffer.alloc((w * 3 + 1) * h, 255);
+  const rows = Buffer.alloc((w * 3 + 1) * h, v);
   for (let y = 0; y < h; y++) rows[y * (w * 3 + 1)] = 0;
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
 }
 
-/** A stand-in for the browser's page: every picture a small PNG, every clip moving its hands 0.2 m; no one found by MediaPipe. */
+/** A frame's look in the stand-in: the same where he stands turned the same (FEAT-495, WP-GOWN3: only a changed frame kept). */
+const frameKey = (f) => `${f.turn}|${f.x ?? 0}`;
+/** A stand-in for the browser's page: every picture a small PNG (a frame's grey its frameKey's), every clip moving its hands 0.2 m; no one found by MediaPipe. */
 function stubShots() {
   const calls = [];
+  const greys = new Map();
+  const grey = (f) => (greys.has(frameKey(f)) || greys.set(frameKey(f), (greys.size * 37) % 256), greys.get(frameKey(f)));
   return {
     calls,
     pose: async () => (calls.push(['pose']), null),
     libraryPicture: async () => png(512, 512),
     picture: async () => (calls.push(['picture']), png(8, 6)),
     shot: async (kind, state) => (calls.push([kind, state]), png(8, 6)),
-    frame: async (f) => (calls.push(['frame', f.name]), { png: png(8, 6), move: f.clip === 'stand' ? 0 : 0.2 }),
+    frame: async (f) => (calls.push(['frame', f.name]), { png: png(8, 6, grey(f)), move: f.clip === 'stand' ? 0 : 0.2 }),
   };
 }
 
 /** The rules with a short animation (a quick test). */
 function quickRules() {
   const R = readRules();
-  R.animate = { ...R.animate, fps: 4, turntable: { sec: 1 }, clips: R.animate.clips.map((c) => ({ ...c, sec: 0.5 })) };
+  const short = (list) => list.map((c) => ({ ...c, sec: 0.5 }));
+  R.animate = { ...R.animate, fps: 4, turntable: { views: 4 }, sequence: short(R.animate.sequence), clips: short(R.animate.clips), walk: { ...R.animate.walk, minTravel: 0.5 } };
   R.movie = { ...R.movie, holdSec: 0.5 };
   return R;
 }
@@ -84,20 +89,31 @@ test('the mock run: a person found, the blank person shaped and dressed; every s
   const dressedAgent = shots.calls.find((c) => c[0] === 'dressed')[1].agent;
   assert.equal(dressedAgent.kit.base, 'person');
   assert.ok(dressedAgent.looks.cloth);
-  // the frames: the turntable (4) and each clip (2 each), numbered
-  const plan = P.animationPlan(R);
-  const names = [...plan.turntable, ...plan.clips.flatMap((c) => c.frames)].map((f) => f.name);
-  assert.deepEqual(r.record.frames, names);
-  assert.equal(names[0], 'turntable-0001.png');
+  // the frames: the turntable (4), then the person's rest, walk across and rest again (the sequence, 2 each), numbered;
+  // only those that changed from the last kept (WP-GOWN3: the same look twice running kept once)
+  const plan = P.animationPlan(R, { clips: R.animate.sequence });
+  const all = [...plan.turntable, ...plan.clips.flatMap((c) => c.frames)];
+  const kept = all.filter((f, i) => i === 0 || frameKey(f) !== frameKey(all[i - 1])).map((f) => f.name);
+  assert.ok(kept.length < all.length, 'the rest at the start the same twice: one dropped');
+  assert.deepEqual(r.record.frames, kept);
+  assert.equal(r.record.framesDrawn, all.length);
+  assert.equal(kept[0], 'turntable-0001.png');
   assert.equal(plan.clips[0].frames[0].name, 'anim-0001.png');
-  for (const n of names) assert.ok(fs.existsSync(path.join(r.dir, 'frames', n)), n);
-  // the movie: each step held, then the frames, in one numbered run
-  const hold = Math.round(R.movie.holdSec * R.animate.fps);
-  assert.equal(r.record.movie.frames, 8 * hold + names.length);
+  assert.deepEqual(plan.clips.map((c) => c.id), R.animate.sequence.map((c) => c.id));
+  for (const n of kept) assert.ok(fs.existsSync(path.join(r.dir, 'frames', n)), n);
+  for (const f of all) if (!kept.includes(f.name)) assert.ok(!fs.existsSync(path.join(r.dir, 'frames', f.name)), f.name);
+  // the movie: the steps' pictures that changed (the stand-in's all the same: one), then the frames kept, how long each in movie.txt
+  assert.equal(r.record.movie.stills, 8);
+  assert.equal(r.record.movie.stillsKept, 1);
+  assert.equal(r.record.movie.framesKept, kept.length);
+  assert.equal(r.record.movie.frames, 1 + kept.length);
   assert.ok(fs.existsSync(path.join(r.dir, 'movie', 'frame-00001.png')));
   assert.ok(fs.existsSync(path.join(r.dir, 'movie', `frame-${String(r.record.movie.frames).padStart(5, '0')}.png`)));
   assert.ok(!fs.existsSync(path.join(r.dir, 'movie', `frame-${String(r.record.movie.frames + 1).padStart(5, '0')}.png`)));
-  assert.match(r.record.movie.ffmpeg[0], /ffmpeg -y -framerate 4 -i ".*movie\/frame-%05d\.png"/);
+  const txt = fs.readFileSync(path.join(r.dir, 'movie', 'movie.txt'), 'utf8');
+  assert.match(txt, /^ffconcat version 1\.0/);
+  assert.equal((txt.match(/^duration /gm) ?? []).length, r.record.movie.frames);
+  assert.match(r.record.movie.ffmpeg[0], /ffmpeg -y -f concat -safe 0 -i ".*movie\/movie\.txt"/);
   // the log on disk: every step's numbers and checks
   const L = JSON.parse(fs.readFileSync(path.join(r.dir, 'log.json'), 'utf8'));
   assert.equal(L.format, 'fireSim.personFromPicture');
@@ -147,7 +163,8 @@ test('what it shows chosen over the found: an animal of a species; an object; a 
   assert.deepEqual([h.record.subject.kind, h.record.subject.species, h.record.subject.found.kind], ['animal', 'horse', 'person']);
   const A = JSON.parse(fs.readFileSync(path.join(h.dir, 'animal.agent.json'), 'utf8')).agents[0];
   assert.deepEqual([A.kind, A.animal.species, A.animal.size], ['animal', 'horse', +(1.6 / SR.species.horse.height).toFixed(2)]);
-  assert.equal(h.record.frames.length, P.animationPlan(R).turntable.length, 'the turntable only');
+  assert.equal(h.record.framesDrawn, P.animationPlan(R).turntable.length, 'the turntable only');
+  assert.equal(h.record.frames.length, P.animationPlan(R).turntable.length, 'each view its own look: all kept');
   // (an object: the cleaned mesh, turned)
   const ob = await runPipeline({ mock: true, subject: 'object', out: path.join(out, 'object') }, { shots: null, rules: R, log: () => {} });
   assert.ok(ob.ok, failed(ob.record));
@@ -277,16 +294,27 @@ test('the frames planned, the movie planned, the FFmpeg commands; the arguments;
   assert.deepEqual(plan.clips.map((c) => [c.id, c.known, c.frames.length]), R.animate.clips.map((c) => [c.id, true, 2]));
   const stills = ['step01-picture.png', 'step02-mesh.png'];
   const mv = P.moviePlan(stills, plan, R);
-  assert.equal(mv.length, 2 * 2 + 4 + 6);
-  assert.equal(mv[0].to, 'movie/frame-00001.png');
-  assert.equal(mv[4].from, 'frames/turntable-0001.png');
-  assert.equal(P.ffmpegCommand('C:/x', R).length, 3);
+  assert.equal(mv.length, 2 + 4 + 6);
+  assert.deepEqual([mv[0].file, mv[0].sec, mv[0].kind], ['step01-picture.png', R.movie.holdSec, 'still']);
+  assert.deepEqual([mv[2].file, mv[2].kind], ['frames/turntable-0001.png', 'frame']);
+  assert.equal(P.ffmpegCommand('C:/x', R).length, 1);
+  // (the person's sequence: at rest, the walk across the bench (+x, turned side on, the camera following), at rest again)
+  const seq = P.animationPlan(R, { clips: R.animate.sequence });
+  const walk = seq.clips.find((c) => c.travel);
+  assert.ok(walk, 'a walk in the sequence');
+  assert.ok(walk.frames.at(-1).x > walk.frames[0].x);
+  assert.equal(walk.frames.at(-1).cam, +(walk.frames.at(-1).x * R.animate.walk.follow).toFixed(4));
+  assert.equal(seq.clips[0].frames[0].turn, 0);
+  const seqNames = [...seq.turntable, ...seq.clips.flatMap((c) => c.frames)].map((f) => f.name);
+  const seqMoves = Object.fromEntries(seq.clips.map((c) => [c.id, 0.2]));
+  assert.equal(P.animateStep(seq, seqNames.slice(0, 3), seqMoves, R, seqNames.length).ok, true, 'fewer kept than drawn: still every frame drawn');
+  assert.equal(P.animateStep(seq, seqNames, seqMoves, { ...R, animate: { ...R.animate, walk: { ...R.animate.walk, minTravel: 9 } } }).ok, false, 'a walk too short fails');
   // (a missing frame or a still clip fails the animate step)
   assert.equal(P.animateStep(plan, [], null, R).ok, false);
   const names = [...plan.turntable, ...plan.clips.flatMap((c) => c.frames)].map((f) => f.name);
   assert.equal(P.animateStep(plan, names, { idle: 0.2, walk: 0.3, talk: 0.1 }, R).ok, true);
   assert.equal(P.animateStep(plan, names, { idle: 0.2, walk: 0.01, talk: 0.1 }, R).ok, false);
-  assert.deepEqual(parseArgs(['--mock', '--no-shots', '--height', '1.6', '--out', 'x']), { picture: null, out: 'x', mock: true, shots: false, height: 1.6, subject: null, name: null, server: null, url: null, browser: null, help: false, sex: null, age: null, shell: false, library: null });
+  assert.deepEqual(parseArgs(['--mock', '--no-shots', '--height', '1.6', '--out', 'x']), { picture: null, out: 'x', mock: true, shots: false, height: 1.6, subject: null, name: null, server: null, url: null, browser: null, help: false, sex: null, age: null, shell: false, library: null, from: null, objectOnly: false, mockPicture: null, walkEditor: 'auto', walkGarment: null, walkLength: null });
   // (--shell, WP-SHELLCLOTH: the shell itself rigged and dressed; the default path unchanged)
   assert.equal(parseArgs(['--mock', '--shell']).shell, true);
   // (WP-SHELLWORLD: the shell kept in the library by default with --shell; --no-library not, --library another folder)

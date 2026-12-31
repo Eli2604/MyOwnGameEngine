@@ -32,7 +32,7 @@
  *   SKIN_LOOK_COMMON             GLSL: skinSurf's base (the oil's base, the breakup, the mottling)
  *   SKIN_LOOK_BODY               GLSL: skinSurf's body (the joints), in place of its `if(!face)return;`
  *   SKIN_LOOK_FACE               GLSL: skinSurf's face (the regions; the flush's map), in place of the flush's own ellipses
- *   SKIN_LOOK_FLUSH_AGE          GLSL: his age's redness in the flush's amount
+ *   SKIN_LOOK_FLUSH_AGE          GLSL: his age's redness in the flush's amount (WP-SKINTONE: no longer drawn; the age's blood in skin.json pigment.map)
  */
 import RULES from '../files/rules/skinLook.json' with { type: 'json' };
 
@@ -104,9 +104,9 @@ export const SKIN_LOOK_BODY = `if(!face){float ek=abs(vG.x-1.5)<1.?exp(-sq((vG.y
 /**
  * skinSurf's face (in place of the flush's own map; h head-local in scope): the regions' weights skw (oil, dry, red, dark; each at most
  * 1: faceRegionsAt; a loop of uOpN (4) × 6, eight regions of three rows, a bound the compiler cannot see), the flush's map their red,
- * the roughness and oil by them, the under-eye darker with his skin's age (and old, kO); the thin skin's weight skt (thinAt: the
+ * the roughness and oil by them (WP-SKINTONE: their red no longer the flush's map: the blood's, skin.json pigment.map, in the vertex's pigments), the under-eye darker with his skin's age (and old, kO); the thin skin's weight skt (thinAt: the
  * temples, under the eyes) paler and bluish old.
  */
-export const SKIN_LOOK_FACE = `vec4 skw=vec4(0.);float skt=0.;for(int i=0;i<uOpN*6;i+=3){vec4 A=uSkG[i],Z=uSkG[i+1];vec2 q=(vec2(ax,h.y)-A.xy)/A.zw;float e=exp(-dot(q,q))*step(Z.x,h.z);skw+=uSkG[i+2]*e;skt+=Z.y*e;}skw=min(skw,1.);float flush=skw.z;sr+=${g(F.rough.dry)}*skw.y-${g(F.rough.oil)}*skw.x;sOil*=1.+${g(O.gain)}*skw.x*(1.-${g(O.ageLoss)}*kA);sc*=1.-skw.w*(${g(F.dark.k)}+${g(F.dark.age)}*kA+${g(F.dark.old)}*kO)*${off(F.dark.tint)}-kO*min(skt,1.)*${off(OL.thin.tint)};`;
-/** In the flush's amount (garment.js skinSurf: after the seed's flush and effort's), his age's redness. */
+export const SKIN_LOOK_FACE = `vec4 skw=vec4(0.);float skt=0.;for(int i=0;i<uOpN*6;i+=3){vec4 A=uSkG[i],Z=uSkG[i+1];vec2 q=(vec2(ax,h.y)-A.xy)/A.zw;float e=exp(-dot(q,q))*step(Z.x,h.z);skw+=uSkG[i+2]*e;skt+=Z.y*e;}skw=min(skw,1.);sr+=${g(F.rough.dry)}*skw.y-${g(F.rough.oil)}*skw.x;sOil*=1.+${g(O.gain)}*skw.x*(1.-${g(O.ageLoss)}*kA);sc*=1.-skw.w*(${g(F.dark.k)}+${g(F.dark.age)}*kA+${g(F.dark.old)}*kO)*${off(F.dark.tint)}-kO*min(skt,1.)*${off(OL.thin.tint)};`;
+/** In the flush's amount, his age's redness (WP-SKINTONE: kept for the tests; the figure draws the age's blood from the pigments' map). */
 export const SKIN_LOOK_FLUSH_AGE = `+${g(F.red.age)}*kA`;

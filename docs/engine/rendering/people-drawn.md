@@ -112,13 +112,13 @@ header (mascara, smudge, blush, eyeshadow, lipstick and their colours, the freck
 slot a pimple or wart (its place on his ICT head at rest and its radius). The colours cost a few instructions on the
 face where set; the spots' loop runs only at the fine-detail rung on the ICT head and stops at the first empty slot.
 
-| tier | close: reach, budget | near: reach, budget | figure: reach, cap | the close rung's hair, cloth, skin | jewellery |
-|---|---|---|---|---|---|
-| ultra | 9 m, 8 | 18 m, 10 | 40 m, 60 | strands and all the cards (3), cloth 3 within 10 m, fine skin | yes |
-| high | 5.5 m, 5 | 10 m, 6 | 30 m, 36 | strands and 60 % of the cards (2), cloth 2 within 7 m, fine skin | yes |
-| medium | 4 m, 3 | 6 m, 4 | 23 m, 24 | shells (1), cloth 1 within 4 m, fine skin | yes |
-| low | 3 m, 2 | 5 m, 3 | 18 m, 18 | painted (0), skinned, the skin's colours only | yes |
-| lowest | 2 m, 1 | 4 m, 2 | 14 m, 12 | painted, skinned, the skin's colours only | no |
+| tier | close: reach, budget | near: reach, budget | figure: reach, cap | the close rung's hair, cloth, skin | jewellery | the close head |
+|---|---|---|---|---|---|---|
+| ultra | 9 m, 8 | 18 m, 10 | 40 m, 60 | strands and all the cards (3), cloth 3 within 10 m, fine skin | yes | refined: 135 k triangles |
+| high | 5.5 m, 5 | 10 m, 6 | 30 m, 36 | strands and 60 % of the cards (2), cloth 2 within 7 m, fine skin | yes | refined: 135 k triangles |
+| medium | 4 m, 3 | 6 m, 4 | 23 m, 24 | shells (1), cloth 1 within 4 m, fine skin | yes | as it is: 50.8 k triangles |
+| low | 3 m, 2 | 5 m, 3 | 18 m, 18 | painted (0), skinned, the skin's colours only | yes | as it is |
+| lowest | 2 m, 1 | 4 m, 2 | 14 m, 12 | painted, skinned, the skin's colours only | no | as it is |
 
 - **The near rung** everywhere: the face blinks (to `faceFar`), the skin's colours baked (freckles, bruises, scars), the
   hair's shells at most, the clothes skinned.
@@ -126,12 +126,24 @@ face where set; the spots' loop runs only at the fine-detail rung on the ICT hea
   (WP-NOSCULPTHEAD: decimated to 3 999 triangles, its look and cap baked, in place of the old sculpted head's low mesh;
   [the far rung](../people/hair-and-faces.md#the-far-rung-wp-nosculpthead)).
 - **The crowd**: the colours and the silhouette.
+- **Folds, hems and soles at every rung the garments are drawn on** (FEAT-494, WP-GARMENTS2; garments.json `folds.tiers`: 1
+  down to medium, 0.7 on low, 0 on lowest): the folds at his bent joints, the rolled hems, a boot's sole; the 'low' hands'
+  fingers apart by a groove baked into their occlusion ([folds at the joints](../people/clothes-and-kit.md#folds-at-the-joints-rolled-hems-soles-feat-494-wp-garments2)).
 - **Your first-person hands and rifle** at the top rung (`figureLadder.vmFull`, high and ultra): sculpted at the 'full'
   spacings (operator/rig.js `loadViewModelAssets`, a few seconds of the workers' once).
 - **Fat and muscle swinging** (PLAN3 [FH](../../plans/history/plan3-fa-fn.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle);
   `figureLadder.jiggle`: 1 down to low, 0 at the lowest) are the close rung's: eight springs a figure (operator/rig.js
   `jiggleStep`, about 2 µs a figure a frame; `JIGGLE_COST`), their offsets one uniform of the one operator program; the
   other rungs keep his build's silhouette.
+- **Joints that keep their volume** (FEAT-494; `figureLadder.dq`: 1 on ultra, high and
+  medium, 0 on low and lowest) at the close and near rungs: dual-quaternion skinning mixed with linear and the main
+  joints' correctives ([how the body bends](../people/body.md#how-the-body-bends-at-its-joints-feat-494)); the far rung,
+  the crowd and the WebGPU path keep linear skinning. A switch in his bone texture, not a program per tier.
+- **The close head refined** (FEAT-494 WP-DISPLACE; `figureLadder.subdiv`: 1 on ultra and high, 0 on medium, low and
+  lowest): his own moving ICT head at the close rung is subdivided once on the CPU (the modified butterfly: 27.2 k → 69.4 k
+  vertices, 50.8 k → 135 k triangles), so the ears, nostrils, lips, lids and jaw no longer show the mesh's edges close up
+  ([the close head refined](../people/hair-and-faces.md#the-close-head-refined-wp-displace)). The near rung's shared copy and
+  the far rung keep their meshes. Medium is 0 until a good GPU's numbers say otherwise.
 - **The teeth close up** ([FEAT-233](../../plans/PLAN.md#feat-233) T2; `figureLadder.teeth`: 1 on ultra, high and medium, 0
   on low and lowest) are the close rung's: a mesh a tooth and the gums from his teeth set, in the head's own mesh (2176
   triangles, opened by the vertex shader; [teeth close up](../people/hair-and-faces.md#teeth-close-up)); elsewhere the
