@@ -382,7 +382,7 @@ person wearing the kit their archetype names, or as the soldier they are, drawn 
 
 - **One migration** (ai/oldKits.js `fromOldKit`; its rules src/files/rules/oldKits.json): every load path that reads
   people goes through it. ai/agents.js `normalizeAgent` (agent files, a group's members' copies, a project's library,
-  the browser's agents, presets and groups: editor/libraryFiles.js readItemFile, ai/groups.js normalizeGroup,
+  the browser's agents, presets and groups: files/libraryFiles.js readItemFile, ai/groups.js normalizeGroup,
   loadLibrary, loadUserPresets) reads each agent through it before his old looks (ai/oldLooks.js);
   files/sceneFile.js `readSceneFile` reads every person record of a scene through it (`rebasePeople`: a squad's men, an
   agent placed, a group's members, the file's library; the editor's File › Open, the examples, scripts/scenes.mjs).
@@ -1128,7 +1128,7 @@ are real garments and objects now, and the fields and that code are gone:
   (ai/friendlyFire.js `teamLooks`: `team`, `teamAmount`, no longer `outfit`); the period garment and the forearms'
   tattoos (`looks.garment`, `looks.tattoos`) are still older looks, shown in the Rig with ✕ Take off. The Rig's list of
   what he wears names his tools with their objects (rig/rigReferences.js `wearsOf`); the Open dialog's picture of an
-  agent takes his outermost garment's colour (editor/libraryFiles.js).
+  agent takes his outermost garment's colour (files/libraryFiles.js).
 - **Tests**: test/oldLooks.test.js (the move's cases; no example file carrying the old fields; no code reading them; the
   knight's mail over his plate, the rifleman's coil, the objects there); test/rigLooksMoved.test.js, rigOverlay,
   rigAgents, agents, friendlyFire, agentPresetsMoved brought to it; the fit tests (figureOnePiece, kitFix, kitFix2,
@@ -1355,7 +1355,9 @@ Objects is what every figure wears (a new revision of the entry: the wearers dre
     reads it, the 📦 Objects picker orders them by folder heading then name; `scripts/codeObjects.mjs --check` checks the files.
 - **Fitted objects** (`at: 'body'`): each piece named `"<label> @<bone>"` in bind space (`@headFrame`: the head's frame),
   `" (small)"` at the close rungs only (kitGear.js `wornPiece`); the kit's look applied at wear time (`armourDress`: mail
-  rings, quilt, lamellae, plates of his metal; the coif off under a helm).
+  rings, quilt, lamellae, plates of his metal; the coif off under a helm). Blackened lamellar (the samurai's): the
+  lacquer's tones painted in the plates and the red lacing on them, the material white (WP-DESIGNTHUMBS4: the map times
+  the near black lacquer was one black slab on his chest).
 - **Any object** worn at any point: `gear.worn` [{ object, at, name, offset, rot, scale }] (`normalizeWorn`, at most
   `MAX_WORN` 8).
 - **Drawn** (operator/kitGear.js `wearObject`, operator/wornObjects.js `wornParts`): the object's meshes (the library's

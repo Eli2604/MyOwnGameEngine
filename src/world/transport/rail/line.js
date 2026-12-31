@@ -1,5 +1,6 @@
 import { railLineFile } from '../../../files/railLines.js';
 import { stationPlan, RAIL } from './plan.js';
+import { RAIL_PLACES } from '../../../files/coastFile.js';
 
 /**
  * The railway of the Port city world as tracks (the contract the trains run by; no three.js):
@@ -76,10 +77,26 @@ export const STATIONS = {
 };
 
 let memo = null;
+let live = null;
+/**
+ * The line a scene being built or edited places (its `railways.portLine`, which the copy beside it is of until it is
+ * exported again: a track followed in the editor, src/world/gen/city/cityFollow.js; WP-PORTROUTES); null or the same as
+ * the copy: the copy. The next railLine() reads it (its tracks' measures found again).
+ */
+export function setRailLine(line) {
+  const next = line && JSON.stringify(line) !== JSON.stringify(FILE.line) ? line : null;
+  if (next === live || (next && live && JSON.stringify(next) === JSON.stringify(live))) return;
+  live = next ? JSON.parse(JSON.stringify(next)) : null;
+  memo = null;
+}
 /** The line (the scene's: its tracks, stations, signals, crossings, crossovers, order, bridge, cars, floor). */
 export function railLine(world) {
   void world;
   if (memo) return memo;
+  if (live) {
+    const { trackZ: _z, ...line } = JSON.parse(JSON.stringify(live));
+    return (memo = line);
+  }
   const { trackZ, ...line } = JSON.parse(JSON.stringify(FILE.line));
   void trackZ;
   memo = line;
@@ -122,4 +139,14 @@ export function pointAt(track, s) {
 /** A world point in a place's frame (the line's points are the world's). */
 export function toPlace(P, p) {
   return [p[0] - P.origin[0], p[1] - P.origin[1], p[2] - P.origin[2]];
+}
+
+/**
+ * A place's tracks in its frame (crossovers too): [{ id, points, … }], the line's points less the place's origin (its
+ * frame the coast file's, src/files/coastFile.js RAIL_PLACES); render/rail.js draws them. (models/portCoast.js until
+ * round 460: FEAT-488, WP-AUDITPORT3.)
+ */
+export function placeTracks(place) {
+  const P = RAIL_PLACES[place];
+  return railLine().tracks.filter((t) => t.place === place).map((t) => ({ ...t, points: t.points.map((q) => [q[0] - P.origin[0], q[1] - P.origin[1], q[2] - P.origin[2]]) }));
 }

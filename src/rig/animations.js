@@ -2,11 +2,11 @@ import { LABELS } from '../operator/rig.js';
 import { NODES, ACT_NODE } from '../ai/skills.js';
 import { CUSTOM, HANDS, kitAllows } from '../ai/customReg.js';
 import { SPECIES } from '../files/creatures.js';
-import { VEHICLE_ACTS } from '../rig/objects.js';
+import { VEHICLE_ACTS } from './objects.js';
 import { RIG_CLIPS } from '../objects/rigFit.js';
-import { CREATURE_STAND_INS } from '../rig/creatureStandIns.js';
-import { rigOf } from '../rig/rigFiles.js';
-import { keyedAnimations } from '../rig/jointPieces.js';
+import { CREATURE_STAND_INS } from './creatureStandIns.js';
+import { rigOf } from './rigFiles.js';
+import { keyedAnimations } from './jointPieces.js';
 
 /** A rig item's keyed animations (its rig file's: rig/jointPieces.js), [] when none or no such rig. */
 function rigItemKeyed(R) {
@@ -188,7 +188,7 @@ function animationGroupsOwn(agent = {}) {
  * The animations overlay's body: the groups of cards (as animationGroups gives them); a click plays
  * it (play(id)). One not for this agent (its kind, skills or gear; o.check(id) → { allowed, why }
  * adds the figure's own reasons: the weapon in his hands) is disabled, the reason on it. With
- * o.edit(id), each one he can play has ✏️ Edit on it: the animation editor (editor/animEditor.js);
+ * o.edit(id), each one he can play has ✏️ Edit on it: the animation editor (rig/animEditor.js);
  * o.edited(id) → true marks the ones he plays adjusted.
  * agent may be a function (read again on each draw). Returns { refresh(), groups() }.
  */

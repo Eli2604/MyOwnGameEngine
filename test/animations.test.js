@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { animationGroups, clipAllowed, DOG_CLIPS } from '../src/editor/animations.js';
+import { animationGroups, clipAllowed, DOG_CLIPS } from '../src/rig/animations.js';
 
 test('the animations in groups, as the skill tree is: every clip in one', () => {
   const G = animationGroups({ kind: 'human' });

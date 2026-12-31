@@ -375,6 +375,7 @@ export const LIBRARY_FOLDERS = {
  "props/village": "Village",
  "props/village/parts": "Pieces",
  "props/city": "City",
+ "props/park": "Parks",
  "props/rescue": "Rescue",
  "props/range": "Shooting range",
  "props/pickups": "Pickups",

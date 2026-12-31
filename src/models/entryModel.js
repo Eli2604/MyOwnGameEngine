@@ -8,6 +8,9 @@
  *   { "@filePoint": type, name?, field?, else? }   its file's first layout point of that type (that name), or a field
  *                                                  of it, laid by its context (`shape.ctx`); none: `else`
  *   { "@filePoints": type, field? }                all of them (or that field of each)
+ *   { "@shown": list }                             the list's items whose `when` holds for its context, `when` taken
+ *                                                  off, and so in the lists of objects in them (WP-AUDITPORT1: the
+ *                                                  carrier deck's drawn spots and their painted marks by the count)
  *   { "@ignite": true, else? }                     where its fire starts (models/buildingFile.js buildingIgnite)
  *   { "@furniture": ctx }                          its furniture as bodies for that context (buildingFurniture)
  *   { "@cell": [x, y, z] }                         a point on the voxel cell grid: x and z less half a voxel
@@ -29,10 +32,24 @@
  * Pure: no three.js, no DOM.
  */
 import { buildingPrims, buildingPoints, buildingFurniture, buildingIgnite } from './buildingFile.js';
-import { layoutContext } from '../rig/rigLayout.js';
+import { layoutContext, layoutHolds } from '../rig/rigLayout.js';
 import { applyHooks, hookValue } from './fileModel.js';
 import { officeDress } from './officeBlockFile.js';
 import { MODEL_GENERATORS } from './modelGenerators.js';
+
+const isObj = (q) => q != null && typeof q === 'object' && !Array.isArray(q);
+
+/** A list's items whose `when` holds for ctx (none: kept), `when` taken off; the lists of objects inside them so too. */
+export function shownBy(list, ctx = {}) {
+  if (!Array.isArray(list)) return [];
+  return list.filter((q) => !isObj(q) || !q.when || layoutHolds(q.when, ctx)).map((q) => {
+    if (!isObj(q)) return q;
+    const { when, ...rest } = q;
+    void when;
+    for (const [k, x] of Object.entries(rest)) if (Array.isArray(x) && x.some(isObj)) rest[k] = shownBy(x, ctx);
+    return rest;
+  });
+}
 
 /** An entry's own values (see the head of this file): (v, c, val) → value; c.file its entry, c.layoutCtx its context. */
 export const ENTRY_VALUES = {
@@ -46,6 +63,9 @@ export const ENTRY_VALUES = {
     const all = buildingPoints(c.file, v['@filePoints'], c.layoutCtx ?? {});
     return v.field ? all.map((P) => P[v.field]) : all;
   },
+  // (WP-AUDITPORT1: the items of a list its file's point holds kept where their `when` holds for its context, the `when`
+  // taken off, and so in the lists of objects inside them: the carrier deck's drawn spots and their painted marks)
+  '@shown': (v, c, val) => shownBy(val(v['@shown'], c), c.layoutCtx ?? {}),
   '@ignite': (v, c, val) => buildingIgnite(c.file, c.layoutCtx ?? {}) ?? ('else' in v ? val(v.else, c) : null),
   '@furniture': (v, c, val) => buildingFurniture(c.file, val(v['@furniture'], c)),
   '@cell': (v, c, val) => {

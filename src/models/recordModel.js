@@ -30,8 +30,13 @@
  *   PARAM_SETS      a model file's `paramSets`: parameters shared with code (`patrol`: ai/patrol.js PATROL_PARAMS, the
  *                   drawn path and area every patrolling man has; `squadWeapons`: ai/squadMen.js, a squad's weapon per
  *                   role), appended to its own
+ *   (FEAT-490, WP-AUDITPORT4) the generators kept in code by the user's decision as thin model files (tree.json,
+ *                   climbRock.json, vegetation.json): the makers `treeBuild` (models/tree.js) and `climbRockBuild`
+ *                   (models/climbRock.js), the lists `treeKinds`, `rockKinds`, `rockGrades`, the set `vegetation` (the
+ *                   vegetation fields a terrain area and a patch share: models/vegetation.js VEG_PARAMS)
  *   RULE_FILES      `@rule` values: the rules files (src/files/rules/*.json) a model file reads its numbers from
- *                   (`waterPaths`: a log's size and wood; `animalTack`, `seaLife`, `scannedProps`, `suvParts`)
+ *                   (`waterPaths`: a log's size and wood; `animalTack`, `seaLife`, `scannedProps`, `suvParts`; `coast`:
+ *                   the Port city's coast file, public/examples/scenes/portCity/coast.json by src/files/coastFile.js)
  *
  * Read lazily (functions): they are asked for when a model is made, after every module has run.
  * Pure: no three.js, no DOM.
@@ -43,6 +48,8 @@ import { PIECE_KINDS, placed } from '../files/furniturePieces.js';
 import { livingRoomPrims } from '../world/gen/building/furniture.js';
 import { FORMATIONS } from '../ai/flight.js';
 import WATER_PATHS from '../files/rules/waterPaths.json' with { type: 'json' };
+// (WP-AUDITPORT3: the Port city's coast file, src/files/coastFile.js: the sea-only coast's numbers, portLand.json)
+import { COAST } from '../files/coastFile.js';
 // (WP-MODELFILES4B)
 import TACK from '../files/rules/animalTack.json' with { type: 'json' };
 import SCANNED from '../files/rules/scannedProps.json' with { type: 'json' };
@@ -68,6 +75,12 @@ import { PROP_KINDS } from '../sim/groundProps.js';
 import { SPECIES, COAT_OPTIONS, BREEDS } from '../files/creatures.js';
 import { expandGroup, groupChildren } from './groupExpand.js';
 import { importedBuild } from './importedObject.js';
+// (FEAT-490 WP-AUDITPORT4: the generators kept in code by the user's decision as thin model files: their builds, lists and the
+// vegetation's fields)
+import { treeBuild } from './tree.js';
+import { climbRockBuild, ROCK_KINDS, GRADES as ROCK_GRADES } from './climbRock.js';
+import { VEG_PARAMS } from './vegetation.js';
+import { TREE_KINDS } from '../sim/treeKinds.js';
 import { objectEntry } from './buildingFile.js';
 import { SENSORS, LENSES, FRAMES } from '../cinema/lens.js';
 import { GRADES } from '../cinema/look.js';
@@ -138,6 +151,9 @@ export const RECORD_MAKERS = {
   count: (L) => (L?.length ?? 0),
   includes: (L, x) => (Array.isArray(L) ? L.includes(x) : false),
   jsonCopy: (v) => JSON.parse(JSON.stringify(v ?? {})),
+  // (FEAT-490: the generators kept in code, built by name from their model files with the placement's parameters and the
+  // build's context ({ "@buildCtx": true }): the tree (models/tree.js), the climbing rock (models/climbRock.js))
+  treeBuild, climbRockBuild,
 };
 
 /** `optionsFrom` lists. */
@@ -186,10 +202,14 @@ export const RECORD_LISTS = {
   lightKinds: () => Object.keys(LIGHT_KINDS),
   lightWhen: () => LIGHT_WHEN,
   lightSeasons: () => LIGHT_SEASONS,
+  // (FEAT-490: the tree's kinds, the climbing rock's kinds and grades)
+  treeKinds: () => Object.keys(TREE_KINDS),
+  rockKinds: () => Object.keys(ROCK_KINDS),
+  rockGrades: () => Object.keys(ROCK_GRADES),
 };
 
 /** A model file's `paramSets`: parameters shared with code, appended to its own. */
-export const PARAM_SETS = { patrol: () => PATROL_PARAMS, squadWeapons: () => SQUAD_WEAPON_PARAMS };
+export const PARAM_SETS = { patrol: () => PATROL_PARAMS, squadWeapons: () => SQUAD_WEAPON_PARAMS, vegetation: () => VEG_PARAMS };
 
 /** `@rule` values: the rules files a model file reads numbers from. */
-export const RULE_FILES = { waterPaths: () => WATER_PATHS, animalTack: () => TACK, seaLife: () => SEA, scannedProps: () => SCANNED, suvParts: () => SUV };
+export const RULE_FILES = { waterPaths: () => WATER_PATHS, animalTack: () => TACK, seaLife: () => SEA, scannedProps: () => SCANNED, suvParts: () => SUV, coast: () => COAST };

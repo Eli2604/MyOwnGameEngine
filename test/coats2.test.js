@@ -35,7 +35,10 @@ const creatureEntries = () => {
 };
 
 test('the coats\u2019 colours are the same as the code had: every coat, every colour (no look change)', () => {
-  assert.deepEqual(Object.keys(COATS).sort(), Object.keys(BEFORE).sort(), 'the same coats');
+  // (the coats added since: the Falklands' penguin and upland goose, WP-FALKLANDS2: creatures/birds/penguin, goose)
+  const ADDED = ['gentoo', 'uplandGoose', 'uplandGander'];
+  assert.deepEqual(Object.keys(COATS).filter((k) => !ADDED.includes(k)).sort(), Object.keys(BEFORE).sort(), 'the same coats');
+  for (const k of ADDED) assert.ok(COATS[k], k);
   for (const [k, c] of Object.entries(BEFORE)) assert.deepEqual(COATS[k], c, k);
 });
 

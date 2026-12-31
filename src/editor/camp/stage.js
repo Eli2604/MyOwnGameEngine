@@ -20,7 +20,8 @@
  *
  * The camp is its scene file's (FEAT-205: page scenes from their files; public/examples/scenes/droneCamp/
  * droneCamp.scene.json, scene.camp, read before mountCamp runs): the drones' simulation (its seed, swarm, terrain,
- * jammers), the camp's radius, the HESCO ring and its gate, the tents, the sandbags, the desk and chair, the
+ * jammers), the camp's radius, the HESCO ring and its gate (the drone camp's layout file, library/objects/props/military/
+ * drone-camp, laid for scene.camp.ring's parameters: the world's camp's file, FEAT-485), the tents, the sandbags, the desk and chair, the
  * operator's walk and the views. This module draws and runs it.
  */
 import * as THREE from 'three';
@@ -31,11 +32,15 @@ import { ensureStageFonts } from '../../stageFonts.js';
 import { editorStage } from '../../render/stage.js';
 import { objectModel, wantObjectFile } from '../../render/objectFiles.js';
 import { readPublicJson } from '../../files/publicFiles.js';
+import { layoutParts, layoutContext } from '../../rig/rigLayout.js';
+import { objectPath } from '../../objects/libraryIds.js';
 
 /** The camp as its scene file has it (scene.camp). */
 export const CAMP_SCENE_FILE = 'examples/scenes/droneCamp/droneCamp.scene.json';
 const CAMP = (await readPublicJson(CAMP_SCENE_FILE)).scene?.camp;
 if (!CAMP) throw new Error(`${CAMP_SCENE_FILE}: no scene.camp`);
+/** The HESCO ring's file (scene.camp.ring.file: the drone camp's layout, the world's camp's too; FEAT-485). */
+const RING = await readPublicJson(`library/objects/${objectPath(CAMP.ring.file)}/entry.json`);
 const copy = (v) => JSON.parse(JSON.stringify(v));
 
 /* Layout: full-bleed camp; a field panel docked left with views, speed, jammer, and the EW log */
@@ -194,14 +199,14 @@ export function mountCamp(root, opts = {}) {
       scene.add(I);
     });
   }
-  // a perimeter of HESCO cells (each its width, joined) with a gate (to the south)
-  const BA = CAMP.bastions;
-  const ringR = CAMP_R * BA.ring, cells = [];
-  const nCells = Math.round((2 * Math.PI * ringR) / BA.cell);
-  for (let k = 0; k < nCells; k++) {
-    const a = (k / nCells) * Math.PI * 2;
-    if (Math.abs(a - BA.gate) < BA.gap) continue;
-    cells.push({ x: Math.cos(a) * ringR, z: Math.sin(a) * ringR, ry: -a });
+  // a perimeter of HESCO cells (each its width, joined) with a gate: the drone camp's layout file laid for the scene's
+  // ring (its radius, gate and gap; its kit off: the ring alone), as the world's camp is (FEAT-485: one camp file); each
+  // piece where it puts it, on the ground, turned as it turns it
+  const ringPieces = new Map();
+  for (const P of layoutParts(RING, layoutContext(RING.params, CAMP.ring.params))) {
+    if (!P.object) continue;
+    const m = P.matrix;
+    ringPieces.set(P.object, [...(ringPieces.get(P.object) ?? []), { x: m[12], z: m[14], ry: Math.atan2(m[8], m[0]) }]);
   }
   // the tents: the crews' (their ridge along their length: the crew tent's file, 5 × 3.6 m, stretched to each one's
   // width × depth) and the command tent, open to the east, with the operations desk; each object's places
@@ -210,7 +215,7 @@ export function mountCamp(root, opts = {}) {
     const q = T.size ? { x: T.at[0], z: T.at[1], ry: T.ry + Math.PI / 2, scale: [T.size[1] / 5, 1, T.size[0] / 3.6] } : { x: T.at[0], z: T.at[1], ry: T.ry };
     tents.set(T.object, [...(tents.get(T.object) ?? []), q]);
   }
-  Promise.all([placeFile(BA.object, cells), ...[...tents].map(([id, list]) => placeFile(id, list))]).catch((e) => console.warn('camp: the bastions’ and tents’ files', e));
+  Promise.all([...ringPieces, ...tents].map(([id, list]) => placeFile(id, list))).catch((e) => console.warn('camp: the bastions’ and tents’ files', e));
   const SB = CAMP.sandbags;
   for (let i = 0; i < SB.count; i++) box(0.6, 0.3, 0.35, M.bag, SB.at[0] + (i % 3) * 0.62, 0.15 + Math.floor(i / 3) * 0.3, SB.at[1], SB.ry);
   // the desk (scene space): in front of the operator's chair, screens on it

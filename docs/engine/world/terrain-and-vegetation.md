@@ -9,7 +9,10 @@ tree models and kinds are in [models](models.md#models-and-their-parameters).
 
 `terrain` (world/gen/terrain/terrain.js, edited with editor/terrainPanel.js) is the ground of a place: a bed of ground `base`
 metres thick over the world's ground layer, of one surface, and on it a list of **areas** in `params.areas`, saved
-with the scene like any parameter:
+with the scene like any parameter (its surfaces, an area's fields, a new terrain's areas, its parameters and the builder's
+numbers: src/files/rules/terrain.json; the vegetation's mixes, forests, fields and scatter numbers: vegetation.json; the
+trees' numbers: trees.json, their label and parameters the model file public/library/models/tree.json: FEAT-490, the
+[models page](models.md#the-generators-kept-in-code-thin-model-files)):
 
 ```jsonc
 { "type": "terrain", "x": 15, "z": 15, "params": { "width": 30, "depth": 30, "base": 1, "surface": "grass",

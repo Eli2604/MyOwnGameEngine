@@ -270,7 +270,7 @@ is run again after each merge.
   index's ids, src/objects/libraryAliases.js written; public/examples/objects removed. A second run does nothing.
   Run once here: 294 moved, 1062 ids in 363 files.
 - **Old ids still work** (src/objects/libraryIds.js `resolveObjectId`): models/modelLibrary.js `getEntry`,
-  render/fileModels.js `fileModel`, editor/modelStore.js `get`/`files`, editor/sceneFile.js `readSceneFile`
+  render/fileModels.js `fileModel`, objects/modelStore.js `get`/`files`, editor/sceneFile.js `readSceneFile`
   (`renameObjectIds` over the file), rig/rigFiles.js `rigsOfObject`; a browser's 📦 store with objects under old ids
   has them moved to the new ids, as edited (objects/projectLibrary.js `migrateOldIds`, ModelStore `renameId`).
 - **Code names objects by name**: what built an id from a prefix (the animals, dogs, monkeys, village props, trees,

@@ -1,8 +1,16 @@
-import { RIVER, ridgeRise, bedRise, CROSSING, STATION, TRACK } from '../world/transport/rail/plan.js';
-import COAST from '../../public/examples/scenes/portCity/coast.json' with { type: 'json' };
-import { railLine } from '../world/transport/rail/line.js';
+import { RIVER, ridgeRise, bedRise, CROSSING, STATION, TRACK } from '../../../src/world/transport/rail/plan.js';
+import { COAST, SEA_Y, LAND, HARBOUR, HIGHWAY, CITY, RAILWAY, CITY2, QUAY_Z, CITY_SHORE, ROAD_Z, HW, CROSS, SLIP, K, YARD, BLOCKS, CRANE_RAILS, GATE_X, ROAD_BAND, TRACKS, TRACK_END, CITY_RAMP } from '../../../src/files/coastFile.js';
+// (the coast's numbers are its file's, read by every reader from src/files/coastFile.js; here for the tool's callers too)
+export * from '../../../src/files/coastFile.js';
 
 /**
+ * The coast of the Port city world as the authoring tool's (FEAT-488, WP-AUDITPORT3: models/portCoast.js until round 460;
+ * the engine reads none of it: its places' ground the baked terrains in the scene, the sea-only coast the model file
+ * public/library/models/portLand.json, the land drawn round the places the heightmap public/library/lands/portCoast.land.json
+ * made from drawnHeight here by tools/authoring/landMaps.mjs, its numbers src/files/coastFile.js). Kept here to remake
+ * those: tools/authoring/makePortFiles.mjs terrain (a place's ground baked again from coastLand, the voxel coast) and
+ * tools/authoring/landMaps.mjs portCoast (the heightmap).
+ *
  * The coast of the Port city world (the Port city's file): a flat polder coast, the sea to the south.
  * Three places side by side along it, west to east (world frame: metres, x east, z south, y up):
  *
@@ -28,58 +36,13 @@ import { railLine } from '../world/transport/rail/line.js';
  *    the land's level, its waterfront in the south.
  *
  * One surface function for all of it (portSurface: the ground's height above the sea and what it
- * is), which the places' voxels are made of (portLand) and the land drawn round them is
- * (LANDS.portCoast, world/gen/terrain/archipelago.js), so the ground runs on past a place's edge.
+ * is), which the places' voxels are made of (coastLand, baked into their terrains) and the land drawn round them is
+ * (LANDS.portCoast, sampled into the heightmap world/gen/terrain/archipelago.js draws), so the ground runs on past a
+ * place's edge.
  *
  * Its numbers are the Port city's coast file's (public/examples/scenes/portCity/coast.json: the levels, the places'
  * frames, the quay, the yard, the spur, the highway, the ramp, the kinds of ground and their materials).
  */
-
-/** The sea's level in the world; the land's height above it (flat: a polder). */
-export const SEA_Y = COAST.seaY;
-export const LAND = COAST.land;
-/**
- * The places (world frame): origin, size, voxel. Their ground's top is at the land's level. The scene's zones' own
- * frames (portCity.scene.json: the one source, the editor moves a place there), kept in the coast file for this
- * module's start by node scripts/scenes.mjs export (its `placesFrom`; `check` says when they differ: FEAT-205).
- */
-export const HARBOUR = COAST.places.harbour;
-export const HIGHWAY = COAST.places.highway;
-export const CITY = COAST.places.city;
-/**
- * The railway east of the city (src/world/transport/rail/plan.js, line.js): a place of its own, long and narrow
- * round the line (from the city's east edge to Eastgate's west edge), and Eastgate, the second
- * city, further along the coast. The line runs along the cities' north edges (their stations).
- * The railway's floor is low enough for the river's bed under its bridge.
- */
-export const RAILWAY = COAST.places.railway;
-export const CITY2 = COAST.places.city2;
-/** The places the railway runs through (WP-MODELFILES6B, from models/rail.js): its tracks' places. */
-export const RAIL_PLACES = { city: CITY, city2: CITY2, railway: RAILWAY };
-/** A place's tracks in its frame (crossovers too): [{ id, points, … }] (render/rail.js draws them). */
-export function placeTracks(place) {
-  const P = RAIL_PLACES[place];
-  return railLine().tracks.filter((t) => t.place === place).map((t) => ({ ...t, points: t.points.map((q) => [q[0] - P.origin[0], q[1] - P.origin[1], q[2] - P.origin[2]]) }));
-}
-/** The quay's edge (z) along the harbour: deep water south of it. */
-export const QUAY_Z = COAST.quayZ;
-/** The city's waterfront (its frame z: its south edge): the water beyond it. */
-export const CITY_SHORE = CITY.size[2];
-/** Where the highway enters the city (its frame: its west edge, halfway down), and the road's axis (world z). */
-export const CITY_ENTRY = [0, CITY.size[2] / 2];
-export const ROAD_Z = CITY.origin[2] + CITY_ENTRY[1]; // 40
-/** The highway's cross-section (world z): carriageways either side of the median, slip roads outside them. */
-/** (median: half its width, its barrier on it; edge: the inner edge line from the axis; lane: two each way, outside them the hard shoulder; half: the carriageways' outer edges; slip: the slip roads' width; bridge: the crossroad's deck over the land) */
-export const HW = COAST.hw;
-export const HW_HALF = HW.half;
-/**
- * The interchange (highway frame u: m from its harbour end): the crossroad across it (u0..u1),
- * up on its embankments (from |v| ramp0 to ramp1 off the axis) to the bridge over the
- * carriageways; the slip roads (their axis |v| off the highway's): alongside the carriageway from
- * u0, out to the crossroad at the land's level (at |v| out), back in to rejoin it by u1.
- */
-export const CROSS = COAST.cross;
-export const SLIP = COAST.slip;
 
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 const lerp = (a, b, t) => a + (b - a) * Math.max(0, Math.min(1, t));
@@ -98,20 +61,6 @@ export function crossRise(a) {
   if (a <= CROSS.ramp0) return HW.bridge;
   return HW.bridge * ((CROSS.ramp1 - a) / (CROSS.ramp1 - CROSS.ramp0));
 }
-
-/** Kinds of ground (portLand's materials). */
-export const K = COAST.kinds;
-
-/** The container yard's blocks (harbour frame = world: x0, z0, x1, z1) and what each is. */
-export const YARD = COAST.yard;
-export const BLOCKS = COAST.blocks;
-/** The crane rails on the apron (z), the gate (x), the access road's band (z). */
-export const CRANE_RAILS = COAST.craneRails;
-export const GATE_X = COAST.gateX;
-export const ROAD_BAND = [ROAD_Z - 12.5, ROAD_Z + 12.5];
-/** The rail spur: its tracks' axes (z), running from the west edge to its buffer stops. */
-export const TRACKS = COAST.tracks;
-export const TRACK_END = COAST.trackEnd;
 
 /** The coast (world): land north of it. */
 export function coastZ(x) {
@@ -144,13 +93,12 @@ function harbourSurface(x, z) {
   return { y: LAND, kind: K.yard };
 }
 
-/**
- * The way up from the highway to the city (its streets a metre over the land: the railway's stations are
+/*
+ * The way up from the highway to the city (CITY_RAMP; its streets a metre over the land: the railway's stations are
  * laid by that level, src/world/transport/rail/line.js; PLAN3 FU): the highway's last metres (from u1 on, its frame) a voxel
  * higher, level with the city's edge, driven up as the slope it is (sim/cars.js smoothGround); walked up a ramp
  * of shallow steps before them (u0 to u1: walk boxes, sim/walkBodies.js; the voxels' metre is no step).
  */
-export const CITY_RAMP = COAST.cityRamp;
 
 function highwaySurface(x, z) {
   const s = highwayGround(x, z);
@@ -255,23 +203,24 @@ export function drawnHeight(x, z) {
 }
 
 /**
- * The lands drawn by their functions (world/gen/terrain/archipelago.js: a land with no heightmap file, files/landMaps.js): the Port
- * city's coast. (The dragon isle's is a map file; its functions an authoring tool, tools/authoring/lands/dragonIsle.js.)
+ * The lands drawn by their functions, made heightmaps by tools/authoring/landMaps.mjs (src/files/landMaps.js reads them:
+ * world/gen/terrain/archipelago.js draws them round the place you are in): the Port city's coast.
  */
 export const LANDS = {};
-// (a land of the archipelago's: world/gen/terrain/archipelago.js draws it round the place you are in)
 LANDS.portCoast = { height: drawnHeight, road: () => false, drawn: (x, z) => portSurface(x, z).y };
 
 const MAT = Object.fromEntries(Object.entries(COAST.materials).map(([k, m]) => [K[k], m]));
 
 /**
- * A window of the port's coast, as ground: a place's share of it in voxels (columns from the
+ * The voxel coast (the portLand model before round 460, which is now the sea only: public/library/models/portLand.json):
+ * the authoring tool's, for makePortFiles.mjs terrain (it stands in for MODELS.portLand while a place is baked: withCoastLand)
+ * and the bake's test (test/coastBake.test.js). A window of the port's coast, as ground: a place's share of it in voxels (columns from the
  * surface down, a shell of them; down to the place's floor along a quay or a retaining wall).
  * Put it at (h/2, h/2) in its place with wx/wy/wz the world position of that point a voxel up
  * (as fantasyLand, tools/authoring/lands/dragonIsle.js); it covers width × depth from there. The water: no
  * voxels at all (deep: the sea drawn over it, render/ocean.js).
  */
-export const portLand = {
+export const coastLand = {
   label: 'Land (a window of the port city coast)',
   params: {
     wx: { value: 0, min: -2000, max: 2000, step: 0.1, label: 'World X of its origin (m)' },
@@ -332,3 +281,17 @@ export const portLand = {
     return { prims: [...layers.values()], sea: { level: SEA_Y - p.wy, box: [0, 0, 0, 0] }, ...(ramp.length ? { walkBodies: [{ id: 'cityRamp', boxes: ramp, origin: [0, 0, 0], yaw: 0 }] } : {}) };
   },
 };
+
+/**
+ * fn run with MODELS.portLand the voxel coast (coastLand) and put back after: a place's world built on its coast's
+ * voxels (unbaked, its portLand not seaOnly), as before round 460 (makePortFiles.mjs terrain, test/coastBake.test.js).
+ */
+export async function withCoastLand(MODELS, fn) {
+  const was = MODELS.portLand;
+  MODELS.portLand = coastLand;
+  try {
+    return await fn();
+  } finally {
+    MODELS.portLand = was;
+  }
+}

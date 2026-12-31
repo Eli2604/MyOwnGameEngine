@@ -139,19 +139,26 @@ const quiltTexture = () =>
     g.lineTo(0, h);
     g.stroke();
   }, { srgb: false, repeat: [5, 4] });
-/** Lamellar: small plates in rows, laced (the plates' edges dark, the lacing in a colour). */
-const lamellarTexture = (lace) =>
-  paintedTexture(`lamellar:${lace}`, 128, 128, (g, w, h) => {
-    g.fillStyle = '#c8c8c8';
+/**
+ * Lamellar: small plates in rows, laced (the plates' edges dark, the lacing in a colour). plate: the plates' own tones [left
+ * edge, middle, right edge, base] (a blackened lacquer's: its material white, so the lacing keeps its colour; WP-DESIGNTHUMBS4: the lacing was
+ * multiplied by the blackened metal's near black, the whole cuirass one black slab on the samurai's chest), else greys for the
+ * metal's colour to tint.
+ */
+const LAMELLAR_GREY = ['#8a8a8a', '#e8e8e8', '#7a7a7a', '#c8c8c8'];
+const LAMELLAR_LACQUER = ['#1e1a1b', '#5a4f51', '#1a1617', '#2a2526'];
+const lamellarTexture = (lace, plate = LAMELLAR_GREY) =>
+  paintedTexture(`lamellar:${lace}:${plate.join()}`, 128, 128, (g, w, h) => {
+    g.fillStyle = plate[3];
     g.fillRect(0, 0, w, h);
     const pw = w / 8, ph = h / 3;
     for (let r = 0; r < 3; r++)
       for (let c = 0; c < 8; c++) {
         const x = c * pw + (r % 2 ? pw / 2 : 0), y = r * ph;
         const grd = g.createLinearGradient(x, 0, x + pw, 0);
-        grd.addColorStop(0, '#8a8a8a');
-        grd.addColorStop(0.5, '#e8e8e8');
-        grd.addColorStop(1, '#7a7a7a');
+        grd.addColorStop(0, plate[0]);
+        grd.addColorStop(0.5, plate[1]);
+        grd.addColorStop(1, plate[2]);
         g.fillStyle = grd;
         g.fillRect(x + 1, y + 1, pw - 2, ph - 4);
       }
@@ -810,8 +817,10 @@ function armourDress(layer, G, metal, metalCol) {
     return (p, part) => (isMetal(part) ? mm : null);
   }
   if (layer === 'lamellar') {
-    const tx = onFileUv(lamellarTexture('#7a1414'));
-    const lm = matUnique(G.metal === 'blackened' ? 'paint' : 'steel', { color: G.metal === 'blackened' ? '#2a2526' : metalCol, rough: 0.35, ...(tx ? { map: tx } : {}) });
+    // (blackened: the lacquer's tones painted in its plates and the lacing red on them, the material white; else grey plates tinted by the metal)
+    const black = G.metal === 'blackened';
+    const tx = onFileUv(lamellarTexture('#7a1414', black ? LAMELLAR_LACQUER : LAMELLAR_GREY));
+    const lm = matUnique(black ? 'paint' : 'steel', { color: black ? (tx ? '#ffffff' : '#2a2526') : metalCol, rough: 0.35, ...(tx ? { map: tx } : {}) });
     return (p, part) => (isMetal(part) ? lm : null);
   }
   return (p, part) => (isMetal(part) ? metal : null);
