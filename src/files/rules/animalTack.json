@@ -24,6 +24,11 @@
       "species": ["horse"],
       "ledSide": "right",
       "_ledSide": "Led on foot by its reins (WP-TACKREINS): the side of its handler it walks on, whatever his companion's side (right: he walks at its left, as a horse is led; its reins in his right hand). A kind without it (the dogs) walks on his heelSide (a dog at heel on his left)."
+    },
+    "elephant": {
+      "_": "FEAT-480 (WP-ANIMALRIDE): the elephant wears the howdah (kit.json animalTack.howdah, kit/tack/elephant-howdah), each piece on its figure's bones in its bind pose (public/library/objects/creatures/animals/elephant/figure.glb), its root scaled by its size. Its seats are the anchors below (anchors.elephant: the mahout's on its neck, seat1 to seat6 in the howdah), put where its bones carry them each frame it is drawn (render/animalTack.js publish) for its riders to sit on (sim/animalRide.js, src/files/rules/animalRide.json).",
+      "frame": "bind",
+      "species": ["elephant"]
     }
   },
   "anchors": {
@@ -37,6 +42,16 @@
       "bitR": { "bone": "head", "at": [-0.112, 1.566, 1.7], "rest": [-0.112, 1.566, 1.7] },
       "withers": { "bone": "chest", "at": [0, 1.69, 0.7], "rest": [0, 1.69, 0.7] },
       "hands": { "bone": "body", "at": [0, 1.96, 0.6], "rest": [0, 1.96, 0.6] }
+    },
+    "elephant": {
+      "_": "The howdah's seats (FEAT-480): the mahout's hip joints' middle on its neck pad behind its ears (on its chest bone), and each rider's hips on the howdah's benches (on its body bone: the howdah strapped on by the girths): seat1 to seat3 the front bench (left, middle, right: its left +x), seat4 to seat6 the back one. The bench tops are bake.elephantHowdah's (bench.top over the floor).",
+      "mahout": { "bone": "chest", "at": [0, 2.88, 0.82], "rest": [0, 2.88, 0.82] },
+      "seat1": { "bone": "body", "at": [0.52, 3.42, 0.0], "rest": [0.52, 3.42, 0.0] },
+      "seat2": { "bone": "body", "at": [0, 3.42, 0.0], "rest": [0, 3.42, 0.0] },
+      "seat3": { "bone": "body", "at": [-0.52, 3.42, 0.0], "rest": [-0.52, 3.42, 0.0] },
+      "seat4": { "bone": "body", "at": [0.52, 3.42, -0.68], "rest": [0.52, 3.42, -0.68] },
+      "seat5": { "bone": "body", "at": [0, 3.42, -0.68], "rest": [0, 3.42, -0.68] },
+      "seat6": { "bone": "body", "at": [-0.52, 3.42, -0.68], "rest": [-0.52, 3.42, -0.68] }
     }
   },
   "hand": {
@@ -104,7 +119,7 @@
     "clothLevel": [0, 0, 1],
     "small": [0],
     "shadow": [0, 1],
-    "far": { "collar": 30, "leash": 30, "harness": 40, "saddle": null, "bridle": 80, "reins": 80, "saddlebags": 120, "barding": null, "caparison": null },
+    "far": { "collar": 30, "leash": 30, "harness": 40, "saddle": null, "bridle": 80, "reins": 80, "saddlebags": 120, "barding": null, "caparison": null, "howdah": null },
     "cloth": {
       "within": 14,
       "max": 4,
@@ -140,7 +155,11 @@
       "webbing": { "kind": "fabric", "color": "#2c3a52" },
       "pad": { "kind": "fabric", "color": "#e9e3d6" },
       "steel": { "kind": "steel", "color": "#b8bcc0" },
-      "brass": { "kind": "brass", "color": "#b08a3e" }
+      "brass": { "kind": "brass", "color": "#b08a3e" },
+      "wood": { "kind": "wood", "color": "#6b4a2b" },
+      "rope": { "kind": "fabric", "color": "#a8875a" },
+      "quilt": { "kind": "fabric", "color": "#8c1c24" },
+      "canopy": { "kind": "fabric", "color": "#c9a24a", "side": 2 }
     },
     "dogCollar": {
       "id": "kit/tack/dog-collar", "name": "Dog collar", "kg": 0.12,
@@ -216,6 +235,20 @@
       "tail": 16, "hem": 0.32, "flare": 0.07, "clear": 0.012, "reach": 0.85,
       "dag": { "period": 0.32, "depth": 0.05 },
       "bones": ["body", "chest", "hips", "neck", "neck2"]
+    },
+    "_howdah": "The elephant's howdah (FEAT-480, WP-ANIMALRIDE): a seat frame strapped on its back, in its figure's bind pose at size 1 (its back's top 2.82 m up at z 0, its neck's 2.82 at z 0.82). Its quilt (pad: over the barrel by rays from the axis at axisY, z from z[0] to z[1], theta deg either side of the top, rounded at its corners), the girths round its belly (each at z, w wide, from theta round under it to 360 − theta), the skids (two beams along it at x ± across, w wide, down from the floor to the quilt in segs pieces), the floor (a board: x ± half, z from z[0] to z[1], top m up, t thick), the benches (two rows across, their seats' tops top m over the floor, depth deep, t thick; a back board back m behind each row's hip line, h high), the rail (posts at the corners and the long sides' middles, r m round, h m over the floor; rails at h and mid), the canopy (posts at the floor's corners up to h m over the floor; its roof over the floor by over m, t thick), the mahout's neck pad (z, theta, t, clear; on its chest bone) and the neck rope round its neck (z, w, t: his feet under it). The seats' places are anchors.elephant (the benches' tops at the riders' hips).",
+    "elephantHowdah": {
+      "id": "kit/tack/elephant-howdah", "name": "Howdah (seats for a mahout and six riders)", "kg": 160,
+      "axisY": 2.2,
+      "pad": { "z": [-1.12, 0.6], "theta": 72, "t": 0.05, "clear": 0.004, "round": 0.3 },
+      "girth": { "z": [-0.55, 0.32], "w": 0.1, "theta": 58, "t": 0.014, "clear": 0.004 },
+      "skid": { "across": 0.32, "w": 0.1, "segs": 6 },
+      "floor": { "half": 0.83, "z": [-1.02, 0.52], "top": 3.0, "t": 0.06 },
+      "bench": { "rows": [0.0, -0.68], "half": 0.78, "top": 0.42, "deep": 0.36, "t": 0.06, "back": 0.22, "h": 0.32, "bt": 0.04 },
+      "rail": { "r": 0.022, "h": 0.55, "mid": 0.28 },
+      "canopy": { "r": 0.028, "h": 1.5, "over": 0.08, "t": 0.04 },
+      "neckPad": { "z": [0.72, 0.94], "axisY": 2.4, "theta": 58, "t": 0.04, "clear": 0.004 },
+      "neckRope": { "z": 0.7, "axisY": 2.4, "w": 0.04, "t": 0.03, "clear": 0.004 }
     }
   }
 }

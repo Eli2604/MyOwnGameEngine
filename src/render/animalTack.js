@@ -4,6 +4,8 @@ import { TACK, tackKind, tackWorn, tackHeraldry } from '../sim/animalTack.js';
 import { BREEDS } from '../files/creatures.js';
 import { matUnique } from './materials.js';
 import { FUR_WIND } from './furShade.js';
+import { ANIMAL_TACK } from '../ai/agentKit.js';
+import { toOwn } from '../sim/animalRide.js';
 
 /**
  * Tack drawn on animals (FEAT-461, WP-TACK; sim/animalTack.js says what each wears): each item a 📦 library object
@@ -14,7 +16,9 @@ import { FUR_WIND } from './furShade.js';
  *  - a dog (render/dogs.js): its parts' nodes (body, neck, head) the bones, each piece authored in its node's frame on the
  *    shepherd at size 1, fitted to its breed and size (dogFit: its scale; about the node's axis, its neck or chest by the
  *    breed and grown by its fur, src/files/rules/animalTack.json kinds.dog.fit);
- *  - a horse (render/beasts.js): its figure's skeleton, each piece in its bind pose (its root scaled by its size).
+ *  - a horse (render/beasts.js): its figure's skeleton, each piece in its bind pose (its root scaled by its size);
+ *  - an elephant (FEAT-480): its howdah likewise, its seats' anchors published in its own frame too (e.tackLocal: its
+ *    riders follow its gait, sim/animalRide.js).
  *
  * One SkinnedMesh per item and material (its geometry shared by every creature of the same fit: GEOS), under the
  * creature's root. By its rung (rules lod): its level (0 its full mesh and small pieces, 1 its lod1.glb), shadows near
@@ -456,6 +460,7 @@ const _m = new THREE.Matrix4(), _v = new THREE.Vector3();
 function publish(F, S, e) {
   const A = TACK.anchors[S.kind];
   if (!A) return;
+  const seats = S.worn.some((t) => ANIMAL_TACK[t.key]?.seats);
   const out = (e.tackPose ??= {});
   for (const [name, a] of Object.entries(A)) {
     if (name === '_') continue;
@@ -469,6 +474,8 @@ function publish(F, S, e) {
     P[0] = _v.x;
     P[1] = _v.y;
     P[2] = _v.z;
+    // (a seat's anchor, FEAT-480: in its own frame as well, its riders put on it however it has moved since)
+    if (seats && e.p) (e.tackLocal ??= {})[name] = toOwn(e, P);
   }
 }
 
@@ -501,7 +508,7 @@ export function updateTack(F, e, { rung = 0, dist = 0 } = {}) {
     m.mesh.castShadow = vis && shadow;
   }
   // (only where a line hangs from it, or will: the simulation reads them)
-  if (S.worn.some((t) => t.key === 'leash' || t.key === 'reins')) publish(F, S, e);
+  if (S.worn.some((t) => t.key === 'leash' || t.key === 'reins' || ANIMAL_TACK[t.key]?.seats)) publish(F, S, e);
 }
 
 const _hw = new THREE.Vector3(), _fw = new THREE.Vector3();

@@ -4349,6 +4349,14 @@ export const CHECKS = {
         'Open `/?project=church&quality=high` (no such project: the page\'s small ground stays) and look along the edges of the square of ground.'],
       answer: 'Is the lawn whole under the shrubs and flower beds, and the small ground level with the land round it, with no sky-blue patches or gaps?', state: 'waiting' },
   ],
+  'FEAT-480': [
+    { wp: 'WP-ANIMALRIDE', title: 'An elephant as a group\'s vehicle: the pasture\'s travellers in its howdah, the mahout on its neck', link: '/?scenario=pasture&cam=40,4.5,40&look=46,3,46',
+      steps: ['Open the link (Edit world, the world not running): the elephant by the rabbits\' warren wears the howdah: a red quilt over its back, rope girths round its belly, the wooden floor, two benches with red cushions, the rail round it, four gilt posts and a cloth roof; the mahout sits astride its neck behind its ears, six travellers sit on the benches, three a bench, their feet on its floor.',
+        'Walk up to it (Play) and watch it go round the pasture by the cattle (a square of about 16 by 14 m): the riders rise and fall and sway with its walk and stay in their seats at its turns; none sinks into the benches or floats above them; the howdah stays on its back.',
+        'Open the 👥 Groups editor (`/?mode=groups`), pick a squad or patrol, Behaviour › Ridden animal › Elephant with a howdah: How many, a field per seat (the mahout first); give a member another seat, then In order. Place the group in a scene (Place › into the scene) and open Edit world: the elephant a few metres behind it with the members on its seats; ▶ Play: it rides the group\'s route, the rest walk.',
+        'Open a horse or elephant agent in the Rig › Gear & loadout › Tack: the elephant offers the howdah; ticked, the stand-in wears it.'],
+      answer: 'Does the elephant ride look right (the howdah\'s size and look on its back, the riders seated in it, the mahout on its neck), and do you want more (a ladder or the elephant kneeling to get on, a camel, the made city\'s crowds riding)?', state: 'waiting' },
+  ],
   'FEAT-478': [
     { wp: 'WP-FLYTHROUGH', title: 'The Park city\'s fly-through: over the roofs, down to the square, through the three parks, the crowd life', link: '/?scenario=parkCity&time=11:00&quality=high',
       steps: ['Open the link and wait for the city to settle, then Edit world › 🎬 Movie: the sequence Fly-through (a film camera Fly-through in the city with its keys; its path drawn when the camera is selected).',
@@ -4410,6 +4418,30 @@ export const CHECKS = {
         'Open `/?scenario=fantasy&zone=frigate&cam=30,11,12&look=14,7.5,5.6` (the slip: the ground ways, the keel blocks, the hull in frame on the stocks in its scaffolding with its stages and ladder, chips under her), `cam=31,10.5,11&look=32,6.8,4` (the sawpit with its log and sawdust, the steam box and its boiler, the stacks of plank and baulks, the pitch pots on their glowing fires), `cam=47,9.5,12&look=41,7.5,4` (the rope walk\'s frame, roof, strands and wheel; the workshop with its bench, tools on the wall and the grindstone) and `cam=9,8.5,12&look=4.5,5.5,16.5` (the boat steps down the quay\'s face, weed at the waterline).',
         'Open `/?project=frigateShipyard`: the shipwrights at work, the hull on the stocks as before; set fire to the workshop or the timber: it chars and burns away with its voxels as before.'],
       answer: 'Do the quay, the slip, the sawpit, the timber, the steam box, the rope walk and the workshop look, char and burn exactly as they did?', state: 'waiting' },
+    // (the trees' close-up kit from its library file: WP-PLACEPARTS7, round 481)
+    { wp: 'WP-PLACEPARTS7', title: 'The trees\' close-up growths drawn from their library kit look as before', link: '/?scenario=oldWood&quality=high&cam=26.5,2,31.5&look=24.5,1.6,28.5',
+      steps: ['Open the link at high: the oak\'s bracket fungi in banded shelves, moss cushions and lichen rosettes on its bark, the wasp\'s paper nest; its roots into the ground and the fallen leaves round its foot; no error on the page.',
+        'Open `/?scenario=oldWood&quality=high&cam=26.5,1.8,21.5&look=24,1.4,19` (the ancient oak: ivy up its bole, fungi, moss, lichen), `cam=35,2,24.5&look=33,2.5,22` (the ivy-clad beech, its lobed leaves), `cam=11.8,1.8,16&look=10,1.6,14` (the pine\'s amber resin drops), `cam=21.5,3,33&look=19,3.5,31` (the apple\'s mistletoe balls) and `cam=32,2,32.5&look=30,2,30` (the maple\'s creeper, crimson in autumn): each as before.',
+        'Set the season to winter (Weather): the creeper\'s leaves gone, the mistletoe\'s white berries; set fire to the ivy-clad beech: its growths go from the flames up as before.'],
+      answer: 'Do the brackets, ivy and creeper, moss, lichen, mistletoe, resin and the nest look and go exactly as they did?', state: 'waiting' },
+    // (the frigate's hull from its library parts: WP-PLACEPARTS6, round 480)
+    { wp: 'WP-PLACEPARTS6', title: 'The frigate\'s hull drawn from its library parts looks as before', link: '/?scenario=fantasy&zone=frigate',
+      steps: ['Open the link at medium and at high (the zone\'s own view): the frigate alongside the quay, her starboard side: copper under the waterline, the black wales, the ochre band along the gun ports, the channels and chainplates, the rail capped; no error on the page.',
+        'Open `/?scenario=fantasy&zone=frigate&cam=-12,12,32&look=3,10,24` (her stern: the transom, the great cabin\'s gallery of lights, the balusters of the stern walk, the quarter galleries with their finials and roofs, the carved taffrail with the arms and crown) and `cam=62,10,30&look=47,8,23` (her bow: the knee of the head, the gilt lion, the head rails and grating, the catheads with their gilt faces, the hawse holes: dark discs lined with iron).',
+        'Open `/?scenario=fantasy&zone=frigate&cam=8,14.5,24&look=34,9.5,24` (her upper deck from over the quarterdeck: the deck planks, gratings, coamings, the capstan, the pin and fife rails with belaying pins and coils, the booms with the launch on its chocks, the galley chimney, the belfry) and `cam=6,8.6,24&look=30,8.2,24` (the gun deck: beams, hanging knees, pillars, the shot racks with their shot, cartridge boxes, mess tables, the guns at their ports).',
+        'Open `/?project=seaBattle` and `/?project=intro`: the two ships of the sea battle (seeds 1 and 2: their tints a little different), the intro\'s (seed 5) as before; in the Fantasy world set fire to her deck at her berth: the planks char and burn away with their voxels as before.'],
+      answer: 'Do the frigate\'s hull, decks, fittings and carvings look, char and burn exactly as they did (the hawse holes now dark discs)?', state: 'waiting' },
+    // (the frigate zone's crew, furled sails and the yard's slip hull and men back: WP-FRIGATEFIX, round 482)
+    { wp: 'WP-FRIGATEFIX', title: 'The frigate zone: her crew, her furled sails and the yard\'s hull on the stocks and men are back', link: '/?scenario=fantasy&zone=frigate&quality=high',
+      steps: ['Open the link and wait for the scene (about two minutes at high): sailors on her deck, her sails furled white on the yards, the hull on the stocks at the shipyard (its frames), the yard\'s men on the quay; no error on the page; the clock runs on Play.',
+        'Open it at medium too, and `/?project=seaBattle` (the two frigates under sail, their crews at the guns) and `/?project=intro`: as before.'],
+      answer: 'Are her crew, her furled sails and the yard\'s hull on the stocks and its men drawn again, as before round 480?', state: 'waiting' },
+    // (the frigate's rig from its library parts: WP-PLACEPARTS8, round 486)
+    { wp: 'WP-PLACEPARTS8', title: 'The frigate\'s masts, tops, bowsprit, yards, blocks and deadeyes drawn from their library parts look as before', link: '/?scenario=fantasy&zone=frigate&quality=high',
+      steps: ['Open the link and wait for the scene: the frigate alongside the quay, her three masts (tapered, iron hoops down the lower masts, the caps at the heads, the trucks on the topgallants), the tops with their rims and rails, the crosstrees, the bowsprit and jib boom with the gammoning and the martingale under them, the yards across with her sails furled on them, the blocks and the deadeyes on the shrouds; no error on the page; the clock runs on Play.',
+        'Open `/?scenario=fantasy&zone=frigate&cam=30,28,48&look=28,24,24` (aloft: the main top, its rim, rail and cross trees, the crosstrees at the topmast head, the yards and footropes) and `cam=62,10,30&look=47,8,23` (the bowsprit, its cap, the spritsail yard, the martingale).',
+        'Open `/?project=seaBattle` (the two frigates under sail, their spars\' tints a little different, braced round; when a mast is shot away its stump stands; shot holes and stove-in planks on their sides; boats rowed off with their oars when one is abandoned) and `/?project=intro` (seed 5): as before.'],
+      answer: 'Do her masts, tops, bowsprit, yards, blocks and deadeyes, a mast\'s stump, the shot holes and the launch\'s oars look and move exactly as they did?', state: 'waiting' },
   ],
   // ---- the city's room pieces from their file (WP-CITYFILES1, round 470)
   'FEAT-489': [
@@ -4431,5 +4463,18 @@ export const CHECKS = {
         'Open `/?scenario=portCity&zone=city-b0` and go up the stairs to the top of the band (a tall building\'s inside is in bands of floors): its stairs\' portal takes you up to the band above, arriving at the stair core; going down takes you back.',
         'Open `/?scenario=parkCity` (its buildings made as it opens: a few seconds) and `/?scenario=region`: their buildings as before; then `/?mode=edit` › add › City building: change its kind, floors, detail (full / shell) and seed: it is built each time, the editor\'s "Its file" line names its file.'],
       answer: 'Do the city\'s buildings, their doors and their stairs look and lead exactly as before?', state: 'waiting' },
+  ],
+  'FEAT-481': [
+    { wp: 'WP-LEASH', title: 'Dog walkers in the park: dogs on a lead from the hand, and dogs running free about their owners', link: '/?scenario=parkCity&place=park-large&time=19:30&quality=high',
+      steps: ['Open the link and wait for the park; walk (or fly) close to the people strolling its walking round.',
+        'Some walk a dog on a lead: the lead a strap from the owner\'s hand to its collar, the dog a little ahead at his side; now and then it stops to sniff and the lead goes taut before it trots on; the owner\'s arm is drawn out towards the dog as it pulls.',
+        'Others have a dog running free: it runs on ahead, noses about, comes back, and never gets far from its owner; when the owner sits on a bench it comes to him and sits.',
+        'Open `/?scenario=parkCity&place=park-large&time=10:00` too (the morning walks on a day off).'],
+      answer: 'Do the dog walkers look right: the lead held in the hand and pulling taut, the free dogs ranging and coming back?', state: 'waiting' },
+    { wp: 'WP-LEASH', title: 'The link set in the Rig, the Groups editor and the scene editor', link: '/?mode=groups&group=preset-fireteam',
+      steps: ['In the link\'s group, right-click a man in the members\' list: Animal: on a leash; his line shows 🦮 on a leash (his run split round him). Right-click again: Animal: running free (🐕 free); No animal; His agent\'s own animal (the run whole again). Ctrl+Z undoes each.',
+        'Open `/?mode=rig`, pick a human agent: Companion (at heel) a dog; With him: On a leash, then Running free.',
+        'Open `/?mode=edit`, add Enemies (one), set its Animal group: His animal labrador, With him leash; press Play: he stands with the dog on a lead from his hand. Set With him free and its radius 20: the dog runs about him.'],
+      answer: 'Can you set an animal on a leash or free in all three places, and does the world show it so?', state: 'waiting' },
   ],
 };

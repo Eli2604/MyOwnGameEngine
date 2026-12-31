@@ -54,7 +54,7 @@ The columns *loads*, *plays*, *frame rate* and *faults* are the lead's: the lead
   S), the Port city's coast ([FEAT-488](../../plans/PLAN.md#feat-488), M), the city buildings
   ([FEAT-489](../../plans/history/done-items.md#feat-489), L), the kept generators' parameters and numbers: trees, vegetation, the
   climbing rock, the terrain's tables ([FEAT-490](../../plans/PLAN.md#feat-490), M), the place drawings in render/
-  ([FEAT-491](../../plans/PLAN.md#feat-491), L), the page scenes and the films' tables
+  ([FEAT-491](../../plans/history/done-items.md#feat-491), L), the page scenes and the films' tables
   ([FEAT-492](../../plans/PLAN.md#feat-492), M), the copied worlds ([FEAT-493](../../plans/PLAN.md#feat-493), M). Each is
   also a stage line (h) in [FEAT-200](../../plans/PLAN.md#feat-200)'s left.
 - **Kept in code, with the reason** (no port proposed): the terrain's builder itself (it is the interpreter of the
@@ -594,7 +594,7 @@ list most of them; some are "left as code by choice" there (masts, radars, nets,
 - **Port**: their fixed geometry (tracery, trims, panels, mouldings) as library parts drawn by render/fileShapes.js,
   as WP-L did for the ossuary's bones and the city's props; what follows the sim (light through the glass, the sails'
   cloth, the camp's power, damage) stays the renderer's. A stage per place, the church first (the most geometry).
-  [FEAT-491](../../plans/PLAN.md#feat-491), L.
+  [FEAT-491](../../plans/history/done-items.md#feat-491), L.
 - **Done on its branch: the church** (stage 1, WP-PLACEPARTS1, round 468, 2026-12-31): render/church.js's fixed geometry
   is four library parts, `buildings/parts/church/stonework`, `glass`, `furnishings` and `timber` (made by
   tools/authoring/makeChurchParts.mjs from the old code read from git, a piece a drawn part and material), drawn through
@@ -629,10 +629,40 @@ list most of them; some are "left as code by choice" there (masts, radars, nets,
   the stocks stays code (framed and planked as the yard gets on), and render/shipyardDrawing.js had nothing fixed of its
   own left (its brow, spar, cart, sheers, stage, hawser and launch were FEAT-200's files; a stage of another size is
   made to it). render/docks.js 616 lines to about 380; test/placeParts5.test.js: the same objects and parts within 1 mm.
-- **The next stages**, each a package: (6) the trees' close-up growth (render/treeDetail.js: trees stay procedural by the
-  user's decision, so only its fixed bark and branch kit, if any; S, or kept with that reason); (7) the frigate
+- **Done on its branch: the trees' close-up kit** (stage 6 of the plan's numbering, (6) below; WP-PLACEPARTS7, round
+  481, 2026-12-31): render/treeDetail.js's fixed shapes (the three brackets, the climber's stem piece, the ivy leaf, the
+  moss cushion, the lichen rosette, the mistletoe ball, the resin drop, the wasp nest) are one kit,
+  `nature/parts/trees/kit` (tools/authoring/makeTreeParts.mjs, `--check`), instanced as before. **Kept in code, the
+  reason**: where each one grows and how big (sim/treeDetail.js treeGrowth, from each tree's seed, trunk line, limbs and
+  the ground's slope), how many the season and the tier give, the fade-in, the moss's cover and dryness over the days,
+  the charring and a felled tree's fall: all of it follows each tree's own growth and the sim, and the trees stay
+  procedural (the user's decision, G1). The roots are the tree's own bark (render/trees.js), the honey fungus the
+  mushrooms' file already. render/treeDetail.js 705 lines to about 560; test/placeParts7.test.js: a wood of five kinds
+  at two seeds, every season, the same objects (each instance's matrix and tint, each shape within 0.1 mm).
+- **The next stages**, each a package: (6) the trees' close-up growth: done (above); (7) the frigate
   (render/frigate*.js: the hull's fixed fittings, guns, boats and deck furniture as parts; its sails' cloth, rigging
   under load, crew and damage its own; L, in two packages); (8) the docks and shipyard: done (above). Also left of the church: its painted textures (stone, vault, oak, the glass, the rosette)
+
+- **Done on its branch: the frigate's hull** (stage 6a of two, WP-PLACEPARTS6, round 480, 2026-12-31): her guns, lids,
+  anchors, capstan, wheel, rudder, lanterns, lion and launch were FEAT-200's files already; render/frigateHull.js's
+  hull (the shell and its skin, the stern and galleries, the bow, the decks, the fittings, the gun deck's furniture,
+  the booms, the keel and stem: 4 342 parts) is `ships/parts/frigate/hull` (what every seed draws alike, its parts list
+  the entry's drawing), `ships/parts/frigate/kit` (the shapes it repeats) and `ships/parts/frigate/hull-<key>` a
+  seed (its carvings and tints), made by tools/authoring/makeFrigateParts.mjs from the old code read from git
+  (`--check`); her shape for the sim stays her layout's, `hullPoint` and the lower hull's grid code. render/frigateHull.js
+  1039 lines to about 380; test/placeParts6.test.js: the same parts and objects within 1 mm, for seeds 1, 2, 3 and 5.
+- **Done on its branch: the frigate's rig** (stage 6b, WP-PLACEPARTS8, round 486, 2026-12-31): render/frigate.js's still
+  spars (masts, hoops, caps, trucks, tops, crosstrees, bowsprit, jib boom, cap, gammoning, spritsail yard, martingale:
+  162 parts; a stump a mast) are `ships/parts/frigate/rig`, the shapes repeated (the yards' spar, block, deadeye, the
+  launch's oar from frigateSail.js, the shot hole and stove-in planking from frigateDamage.js)
+  `ships/parts/frigate/rig-kit`, made by tools/authoring/makeFrigateRig.mjs from the old code read from git
+  (`--check`); frigateCrew.js had nothing fixed left (its tools kit/tools/ship-tools already, its staves rods sized to
+  them); kept in code with the reason: the sails' cloth, the lines, the flags, the spars' places, the crew's poses, the
+  holes' places, fire, and THREE's primitives sized by a number; test/placeParts8.test.js: her drawing the old one
+  object by object and part by part for seeds 1, 2, 3 and 5, and with a mast lost.
+- **The next stages**, each a package: (6) the trees' close-up growth (render/treeDetail.js: trees stay procedural by the
+  user's decision, so only its fixed bark and branch kit, if any; S, or kept with that reason); (7) the frigate
+  (render/frigate*.js: the hull and the rig done (above)); (8) the docks and shipyard: done (above). Also left of the church: its painted textures (stone, vault, oak, the glass, the rosette)
   as image files, and the windows' layout (the lights' outlines the glass is painted and lit over) as data of its file.
 
 ### C2 Page scenes in inline JS, and the films' tables

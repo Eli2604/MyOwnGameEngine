@@ -15,6 +15,7 @@ import { ClothSheets, sailGlow } from './hangingCloth.js';
 import { SurfaceTraceFx } from './surfaceTraceFx.js';
 import { CLOTH_TIERS } from '../sim/lines.js';
 import { cullDynamic } from './culling.js';
+import { rigKitShape } from './frigateHull.js';
 
 /**
  * The frigate's drawing (render/frigate.js FrigateDrawing) following her simulation
@@ -505,25 +506,12 @@ export function oarPose(u, rowing) {
   const s = (u - D) / (1 - D);
   return { sweep: -0.5 + 1.1 * ss(s), dip: -0.06 - 0.17 * Math.max(0, (s - 0.9) / 0.1) };
 }
-const OAR = { inboard: 1.05, outboard: 2.95, r: 0.028 };
 function boatOars(LM, Bt) {
   let M = LM.userData.oars;
   if (!M) {
-    const shaft = new THREE.CylinderGeometry(OAR.r, OAR.r, OAR.inboard + OAR.outboard, 6).rotateZ(-Math.PI / 2).translate((OAR.outboard - OAR.inboard) / 2, 0, 0);
-    const blade = new THREE.BoxGeometry(0.62, 0.02, 0.14).translate(OAR.outboard - 0.31, 0, 0);
-    const g = new THREE.BufferGeometry();
-    // (the two merged: one draw)
-    const parts = [shaft.toNonIndexed(), blade.toNonIndexed()];
-    const n = parts.reduce((a, p) => a + p.attributes.position.count, 0);
-    const P = new Float32Array(n * 3), N = new Float32Array(n * 3);
-    let o = 0;
-    for (const p of parts) {
-      P.set(p.attributes.position.array, o * 3);
-      N.set(p.attributes.normal.array, o * 3);
-      o += p.attributes.position.count;
-    }
-    g.setAttribute('position', new THREE.BufferAttribute(P, 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    // (an oar, its loom and blade one shape: the rig kit's, ships/parts/frigate/rig-kit; none this frame while it is not in)
+    const g = rigKitShape('oar');
+    if (!g) return;
     M = new THREE.InstancedMesh(g, mat('wood', { color: 0x9a7a52, rough: 0.75, wear: 0.2 }), 12);
     M.name = 'frigate:launch oars';
     cullDynamic(M, { pad: 0.2 });

@@ -772,6 +772,87 @@ the saddlebags: kit.json `animalCloth.barding` and `animalCloth.caparison`, thei
 **Files:** `src/sim/animalTack.js`, `src/render/animalTack.js`, `src/render/beasts.js`,
 `src/files/rules/animalTack.json`, `scripts/bakeAnimalTack.mjs`, `test/animalTack2.test.js`.
 
+## An animal tied to a person: on a leash or running free (FEAT-481)
+
+The user (2026-12-31): "animal linked to person (option to either have it on the leash or freely running around the
+person)". A man's companion (a dog first, any creature that walks) has a **link** to him: `heel` (at his side, as
+before), `leash` or `free`. The link is a setting on the companion (ai/agents.js `normalizeCompanion`: `{ pick, side,
+link, length?, radius? }`), carried by the creature spawned with him (sim/companions.js `companionCreature`: `link`,
+`linkLength`, `linkRadius`; a dog's tack for it, sim/animalLink.js `linkGear`: a collar and the leash in his hand, or a
+collar and no lead). Its behaviour is sim/animalLink.js `linkStep`, taken by a dog at heel (sim/dogs.js) and by an
+animal following him (sim/animals.js `followStep`); its numbers are src/files/rules/animalLink.json.
+
+- **On a leash.** It walks at his pace a little ahead at his side (`leash.lat`, `ahead`), closing on that spot at
+  `follow` × the gap over his pace. Now and then it stops to sniff or stands a moment (`sniff.every`, `pause.every`,
+  their durations `for`) until the lead pulls taut for `give` s, then trots after him; it sits when he has stood
+  `sitAfter` s. It is never farther from his hand than the lead's length (`leash.length`, or the link's own within
+  `lengthMin`..`lengthMax`): past it, the lead pulls it along (`leashGap`, `e.leashTaut`). The lead is drawn as a line
+  of the one line simulation from the collar's ring to his hand (a dog's: its tack's, sim/animalTack.js, at the link's
+  length; another creature's: sim/animalLink.js `stepLinkLines`, from its neck), drawn by render/ropes.js like every
+  rope and cable. His hand holds it through the contact hook (sim/handContacts.js `touchHand`, kind `leash` in
+  src/files/rules/handReach.json: the fist closed round the strap), at his side and drawn out towards the collar and
+  down as the lead pulls taut (`hold.armOut`, `drop`, from `pullFrom` of its length): his arm follows the pull.
+- **Free.** It ranges ahead of him while he walks (`free.ahead`, up to `spread` either side of his way), noses about
+  there, and now and then comes back to his side (`back`). Past `turnAt` of its radius (`free.radius`, or the link's
+  own) it runs back to him; when he has stood `comeAfter` s, or he calls it (`callAnimal`), it comes to his heel and
+  sits; sat a while (`getUp`), it gets up to nose about near him.
+- **Where you set it:** the 🦴 Rig's Agent › Companion, *With him* ([a companion at heel](../editor/rig.md#a-companion-at-heel));
+  a 👥 group's member, its own animal ([groups](../editor/groups.md#a-group)); a placed person in the scene editor (the
+  *Enemies* object's *Animal* params: `animal`, `animalLink`, `animalLength`, `animalRadius`; ai/animalLink.js
+  `personAnimal`); the city's dog walkers ([parks](../people/city-and-crowds.md#parks-in-the-made-city-feat-479)).
+- **Detail by distance:** the lead is simulated near the eye only (animalTack.json `lines.sim`), the hand drawn onto it
+  at the close rungs (operator/handReach.js `lod`); the link's behaviour runs at every distance.
+
+**Files:** `src/sim/animalLink.js`, `src/ai/animalLink.js`, `src/world/life/dogWalkers.js`,
+`src/files/rules/animalLink.json`, `test/leash.test.js`. Limits: [known limitations](../known-limitations.md#an-animal-tied-to-a-person-feat-481).
+
+## An animal as a group's vehicle: the elephant's howdah (FEAT-480)
+
+The user (2026-12-31): "For the grouping also allow adding an animal as a vehicle for the people (eg. elephant with many
+people on it in a "saddle")". A group of the [👥 Groups editor](../editor/groups.md#a-group) can ride animals as its
+vehicle: an **elephant with a howdah** (a mahout on its neck and six riders on two benches) or **saddled horses** (a rider
+each).
+
+- **The howdah** is a 📦 library object, `kit/tack/elephant-howdah` (kit.json `animalTack.howdah`: kinds elephant,
+  `rides`, `seats`; `kitObjects.tack.howdah`), made from numbers like the rest of the tack by scripts/bakeAnimalTack.mjs
+  (`elephantHowdah`, CC0; src/files/rules/animalTack.json `bake.elephantHowdah`). In the elephant's figure's bind pose:
+  its red quilt over the back (fitted by rays, blended over the hips, body and chest bones), two rope girths round the
+  belly that hold it on, the wooden skids and floor, two benches across it with their cushions and back boards, the rail
+  round it, the gilt canopy posts and the cloth roof (all rigid on the body bone), the mahout's neck pad and the rope
+  round the neck his feet go under (on the chest and neck). Two levels as the other tack (its small pieces none). It is
+  worn like any tack: an elephant agent's *Tack* in the Rig, a placed *Animal*'s `kit` ("howdah"), and the elephant a
+  group rides wears it. The cavalry's war elephants (library/models/cavalry.json) keep their old baked howdah.
+- **Its seats** are anchors on the elephant's bones (src/files/rules/animalTack.json `anchors.elephant`): `mahout` on
+  the chest bone over the neck pad, `seat1` to `seat6` on the body bone over the two benches (front left, middle, right;
+  back left, middle, right). Each frame the elephant is drawn, render/animalTack.js puts each anchor where its bones carry
+  it, in the elephant's own frame (`e.tackLocal`): the riders rise and fall and sway with its walk and amble, and stay on
+  it however it has moved since. Where it is not drawn (far off, a test, the server) the anchor's rest place
+  (sim/animalRide.js `seatAnchor`).
+- **How they sit** (src/files/rules/animalRide.json `seats`, `sit`, `astride`; sim/animalRide.js): the mahout astride
+  its neck, his hips on the anchor, his feet down either side behind its ears (`astride.stirrup`, `knee`: the same IK as
+  a horse's rider, sim/mounts.js `astrideOn(a, m)`, render/enemies.js `mountIK`), in his riding clip; the six seated on
+  the benches in the passenger clip (`carSit`), their feet on the howdah's floor (`sit.drop` under the bench).
+- **The group** (ai/groupRide.js): `behaviour.ride: { animal, count, seats? }` (only written where given). The animals
+  are the rules' `animals` (elephant: species, coat, tack, seats, the most a group rides, health, kg). Its men fill the
+  seats in order (the first of each animal its driver, the mahout), or as picked in the editor (`seats[i]`: the man on
+  seat i, one seat each); the men left over walk. Placed in a scene, models/groupExpand.js puts the animals a few metres
+  behind the group's place (`move.back`), each wearing its tack, and each seated man's record `rides` its animal
+  (`seat` his seat); as the world is made sim/mounts.js seats them (`seatRiders`).
+- **It goes** (sim/mounts.js, a mounted group of kind `ride`): the first animal along the group's route (its drawn patrol
+  path, in the group's own frame, turned as it was placed), the others in file behind it (`move.gap`) or, for a line
+  formation, abreast (`move.abreast`); it never charges (`move.charge`), though a fire still panics an elephant. The
+  men on foot follow their leader.
+- **In the editor**: the Behaviour section's *Ridden animal* (every squad, patrol and crew; not a drill or a ship's crew):
+  the animal (none, the elephant with its howdah, saddled horses), how many, and a field per seat with the member on it
+  (*In order* back to the default). Saved with the group, exported and placed with it.
+- **In the scenes**: the pasture (`?project=pasture`) has seven travellers riding an elephant round by the cattle; the
+  movie scene (scripts/movieScene.mjs) casts the *Elephant ride* group (src/files/rules/movieScene.groups.json) on a ring
+  round the town.
+- Tests: test/animalRide.test.js (the object and its bones, the seats on its back turned and moved with it, the seats
+  following its posed body bone, the seats given out, a group's elephant ridden along a straight and a turned route with
+  every rider on his seat, the editor's field saved and read back); test/pastureRiders.test.js. Limits:
+  [known limitations](../known-limitations.md#an-animal-as-a-groups-vehicle-feat-480).
+
 ## Predators, and what scares them off
 
 A tiger, leopard or lion set to hunt (and a shark in the sea: [Sea life](../weather/sea-life.md#sea-life)) goes for

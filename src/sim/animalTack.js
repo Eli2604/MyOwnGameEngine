@@ -340,7 +340,9 @@ function makeTackLine(e, mode, w = null) {
     const a = ring();
     const end = mode === 'hand' ? () => handOf(e.handler, heelHand(e), now()) : mode === 'post' ? () => postOf(e) : null;
     const b = end ? end() : [a[0], 0, a[2]];
-    const N = makeLine({ kind: lineKind('leash'), points: [a, b], length: L.length, maxPoints: L.points, name: 'Leash', owner: e, tail: [0, -1, 0] });
+    // (a lead of its own length: a dog on a lead to a person, its link's, FEAT-481 sim/animalLink.js)
+    const len = Number.isFinite(e.linkLength) ? e.linkLength : L.length;
+    const N = makeLine({ kind: lineKind('leash'), points: [a, b], length: len, maxPoints: L.points, name: 'Leash', owner: e, tail: [0, -1, 0] });
     setPin(N, 0, ring, { kind: 'snag' });
     if (end) setPin(N, N.length, end, { kind: mode === 'hand' ? 'hand' : 'pin' });
     return { N, mode, ringName };
@@ -374,6 +376,9 @@ function dropLine(w, e) {
   LINES.delete(e);
   e.tackLine = null;
 }
+
+/** Its line taken out of the world (it leaves the world: a city's dog walker's dog, world/life/dogWalkers.js; FEAT-481). */
+export const releaseTack = (w, e) => dropLine(w, e);
 
 /** The line it has now (tests, the renderer): { N, mode } or null. */
 export const tackLineOf = (e) => LINES.get(e) ?? null;
@@ -428,7 +433,8 @@ export function stepAnimalTack(sim, dt) {
         const L = TACK.lines.leash;
         const ring = anchorOf(e, cur.ringName ?? 'ring'), hand = handOf(e.handler, heelHand(e), w.time ?? null);
         const gap = Math.hypot(ring[0] - hand[0], ring[1] - hand[1], ring[2] - hand[2]);
-        if (!cur.slipped && gap > L.letGo * Math.max(1, s)) {
+        // (a longer lead of its own, FEAT-481: let go a metre past it)
+        if (!cur.slipped && gap > Math.max(L.letGo, Number.isFinite(e.linkLength) ? e.linkLength + 1 : 0) * Math.max(1, s)) {
           unpin(cur.N, cur.N.length);
           cur.slipped = true;
           cur.mode = 'loose';
