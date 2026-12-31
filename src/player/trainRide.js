@@ -2,6 +2,7 @@ import { bodyAt, toBody, fromBody } from '../sim/walkBodies.js';
 import { TRAIN } from '../vehicles/train/trainData.js';
 import { limitNow, expectedIn } from '../world/transport/rail/trains.js';
 import { trainNo, hm } from '../world/transport/rail/timetable.js';
+import { aboardSpot } from '../world/transport/routes/ferryArrival.js';
 
 /**
  * You and the trains (player/walk.js; the trains: src/world/transport/rail/trains.js, their bodies and seats in the
@@ -22,8 +23,27 @@ import { trainNo, hm } from '../world/transport/rail/timetable.js';
  *    automatic driver.
  */
 
+/**
+ * The ferry start (world/transport/routes/ferryArrival.js, WP-FALKLANDS2): the ferry coming in afloat with its deck
+ * ready (w.aboard 'ready'), you are put on its deck where the start says, facing its bow, riding with it. → whether.
+ */
+export function boardStart(walk, w) {
+  const A = w?.aboard;
+  if (A?.state !== 'ready' || !w.walkBodies?.includes(A.body)) return false;
+  const S = aboardSpot(A);
+  if (!S) return false;
+  walk.pos.set(S.p[0], S.p[1] + 0.02, S.p[2]);
+  walk.yaw = S.yaw;
+  walk.onBody = { b: A.body, local: [A.local[0], A.local[1] + 0.02, A.local[2]], yaw: A.body.yaw };
+  A.state = 'done';
+  if (A.say) walk.say?.(A.say, 4);
+  return true;
+}
+
 /** Carried with the car you stand in since the last frame (its new pose, where you were in it). */
 export function rideBody(walk, w) {
+  // (the ferry start: aboard its deck once it is afloat, ferryArrival.js)
+  if (w?.aboard?.state === 'ready') boardStart(walk, w);
   const R = walk.onBody;
   if (!R) return;
   if (!w.walkBodies?.includes(R.b)) {

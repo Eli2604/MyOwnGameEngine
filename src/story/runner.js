@@ -9,6 +9,7 @@ import { trainAction, stepTraining } from '../ai/training.js';
 import { relationAction } from '../ai/factions.js';
 import { cursor, eventsOf } from '../sim/events.js';
 import { feelAgent } from '../sim/emotionKeys.js';
+import { ZoneMemory, splitAction } from './zoneMemory.js';
 
 /**
  * A story played (PLAN3 AA): each frame the world's new events (w.events since the last frame) and
@@ -33,8 +34,14 @@ import { feelAgent } from '../sim/emotionKeys.js';
  * done(how) is called (it ended, or was skipped: Esc, the skip button; 'missing': it could not be
  * played). It starts on the first frame canPlay() allows (in Play, nothing loading, no film playing).
  *
+ * Across zones (a world of places: each zone its own world; WP-FALKLANDS2, story/zoneMemory.js): a condition on a group,
+ * a character or an object counts what each zone's world showed when it was last seen (the one you are in now, and the
+ * others the hook worlds() gives), so the raiders seen down at the coast are down in the town too; a condition's
+ * `zone` reads that zone's only. An action naming another zone (`action.zone`) is done in that zone's world: a running
+ * neighbour's at once (worlds()), else when you walk into it; its message where you are, at once.
+ *
  * new StoryRunner({ getSim, place(), load(scene, place), say(text), player() → [x,y,z], playerYaw(), alarm(agent), riot({ at?, size }),
- *   movie(m, done) → false if it cannot play, canPlay() })
+ *   movie(m, done) → false if it cannot play, canPlay(), worlds()? → [{ zone, world }] the other zones' worlds built now })
  */
 export class StoryRunner {
   constructor(hooks) {
@@ -42,10 +49,12 @@ export class StoryRunner {
     this.story = null;
     this.run = null;
     this.world = null;
+    this.zones = new ZoneMemory();
   }
   start(story) {
     this.story = story;
     this.run = newRun(story);
+    this.zones = new ZoneMemory();
     this.movie = null;
     this.mark();
     this.frame(0);
@@ -162,11 +171,20 @@ export class StoryRunner {
     // (those training at a place learn while they stay there: ai/training.js; their 'skillLearnt' events are news below)
     if (w?.trainees?.length) stepTraining(w, dt);
     const news = w ? cursor(this, 'story', { from: 'now' }).read(w) : [];
-    // (a group named by the story: its members in this world, by the group's name: story.js groupState)
-    const taken = feed(S, R, news, dt, { place: this.h.place?.(), group: (name) => groupState(w, name), object: (name) => objectState(w, name, (id) => getEntry(id)?.name), agent: (name) => agentState(w, name) });
+    // (the zone you are in and the others' worlds built now: the story across zones, story/zoneMemory.js)
+    const here = { zone: this.h.place?.() ?? null, world: w };
+    const others = (this.h.worlds?.() ?? []).filter((q) => q?.world && q.zone !== here.zone);
+    this.doWaiting(here, others);
+    // (a group named by the story: its members in each zone's world, by the group's name: story.js groupState; the zones
+    // not seen now as they were last seen)
+    const across = (kind, readIn) => (name, zone) => this.zones.read(kind, name, here, others, (W) => readIn(W, name), zone ?? null);
+    const taken = feed(S, R, news, dt, { place: here.zone, group: across('group', groupState), object: across('object', (W, name) => objectState(W, name, (id) => getEntry(id)?.name)), agent: across('agent', agentState) });
     for (const e of taken) {
       const a = e.action ?? {};
-      doAction(a, w, this.h);
+      // (an action for another zone: done in its world when it is there, its message here now)
+      const { now, later } = splitAction(a, here.zone);
+      doAction(now, w, this.h);
+      if (later) this.later(later, others);
       const n = nodeOf(S, e.to);
       if (n?.text) this.h.say?.(n.text);
       if (n?.kind === 'scene' && !a.load && n.scene) this.h.load?.(n.scene, n.place ?? null);
@@ -176,6 +194,20 @@ export class StoryRunner {
     if (!R.done && !this.movie && waiting(S, R) && (this.h.canPlay?.() ?? true)) this.playMovie(nodeOf(S, R.at));
     if (R.done) this.keep();
     return taken;
+  }
+  /** An action for another zone: in its world now when it runs near (not nature's forces: they act on the world you are in), else kept for it. */
+  later({ zone, action }, others) {
+    const o = others.find((q) => q.zone === zone);
+    if (o && !NATURE_KEYS.some((k) => action[k] !== undefined)) doAction(action, o.world, { ...this.h, alarm: null });
+    else this.zones.defer(zone, action);
+  }
+  /** The actions kept for a zone done in its world: the one you have walked into, or one now running near. */
+  doWaiting(here, others) {
+    if (here.world && here.zone != null) for (const a of this.zones.take(here.zone)) doAction(a, here.world, this.h);
+    for (const z of this.zones.pendingZones()) {
+      const o = others.find((q) => q.zone === z);
+      if (o) for (const a of this.zones.take(z)) this.later({ zone: z, action: a }, others);
+    }
   }
   /** The playthrough into the browser's list for this story. */
   keep() {

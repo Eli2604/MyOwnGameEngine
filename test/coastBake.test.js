@@ -6,6 +6,9 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { registerEntries, normalizeEntry } from '../src/objects/modelLibrary.js';
 import { isBakedCoast, unbakeCoastZone, bakeCoastZone } from '../src/world/gen/port/coastBake.js';
 import { isTakeover } from '../src/world/gen/terrain/groundTakeover.js';
+import { MODELS } from '../src/models/index.js';
+// (the voxel coast: the authoring tool's since round 460, FEAT-488; the engine's portLand lays the sea only)
+import { withCoastLand } from '../tools/authoring/lands/portCoast.js';
 
 /**
  * The Port city's harbour, highway and railway on terrains, not the coast's land (FEAT-269, WP-PORTCITY2:
@@ -37,13 +40,13 @@ test('the harbour, the highway and the railway stand on terrains; the coast obje
   assert.equal(bakeCoastZone(scene.zones.harbour, null), scene.zones.harbour, 'baked already: as it is');
 });
 
-test('the world from the terrain is the coast land\'s, voxel for voxel; the sea and the ramp as they were', () => {
+test('the world from the terrain is the coast land\'s, voxel for voxel; the sea and the ramp as they were', async () => {
   for (const k of ['harbour', 'highway', 'railway']) {
     const A = createSimulation({ ...copy(scene), zone: k, noFire: true }).world;
     const sc = copy(scene);
     sc.zones[k] = unbakeCoastZone(sc.zones[k]);
     assert.ok(!isBakedCoast(sc.zones[k]));
-    const B = createSimulation({ ...sc, zone: k, noFire: true }).world;
+    const B = await withCoastLand(MODELS, () => createSimulation({ ...sc, zone: k, noFire: true }).world);
     let differ = 0, solid = 0, tint = 0;
     for (let i = 0; i < A.mat.length; i++) {
       if (B.mat[i]) solid++;

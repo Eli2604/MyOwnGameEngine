@@ -19,6 +19,10 @@ export const SIM_FILES = {
   furniturePieces: 'library/tables/furniture-pieces.json',
   // the kit's tables a figure's gear reads (ai/agentKit.js)
   kit: 'library/tables/kit.json',
+  // the pieces the city's rooms are furnished with (files/roomPieces.js; FEAT-489 stage 1, WP-CITYFILES1)
+  roomPieces: 'library/tables/room-pieces.json',
+  // what a city building's room holds by its kind (files/roomLayouts.js; FEAT-489 stage 2, WP-CITYFILES2)
+  roomLayouts: 'library/tables/room-layouts.json',
 };
 
 const READ = {};

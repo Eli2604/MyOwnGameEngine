@@ -17,7 +17,7 @@ const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.
 if (!globalThis.localStorage) globalThis.localStorage = mem();
 if (globalThis.window && !globalThis.window.localStorage) globalThis.window.localStorage = globalThis.localStorage;
 
-const { ModelStore } = await import('../src/editor/modelStore.js');
+const { ModelStore } = await import('../src/objects/modelStore.js');
 const { restoreFromProject } = await import('../src/objects/projectLibrary.js');
 const { loadDesign, saveDesign } = await import('../src/objects/library.js');
 const { piecesOf } = await import('../src/objects/pieces.js');

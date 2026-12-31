@@ -1055,11 +1055,46 @@ file draws nothing and does not hold the scene. A posed figure with pivots (the 
 - the loose gas cylinder and training dummy (render/loose.js): the library's own `props/containers/gas-cylinder` and
   `props/range/training-dummy`, at the thing's size;
 - the railway's sleepers (render/rail.js): `props/rail/sleeper` (the monoblock and its four clips), one matrix a
-  sleeper.
+  sleeper;
+- the church's drawn parts (render/church.js; FEAT-491 stage 1, WP-PLACEPARTS1): `buildings/parts/church/stonework`
+  (tracery and the reveals' infill, sills, arch rings, rib vaults, bosses, the portal, pinnacles, cornices, the iron
+  armatures, the rosette's disc), `glass` (each glazed window's panes), `furnishings` (pews, the altar) and `timber`
+  (frames, trusses, scaffolding, ladders, the bell, centering, the partition, the crane), in the church's own frame,
+  a piece a drawn part and material (`'<part>:<material>'`: `static:stone`, `window3:glass`, `pew0-1:pew`,
+  `crane:rope`). Made by `tools/authoring/makeChurchParts.mjs` from render/church.js at the revision before it (the
+  old drawing built from git, `oldModule`), its normals and uv as the code drew them (objects/glb.js crease `'kept'`;
+  the uv turned back from glTF's on reading), optimised with their triangles in order and no detail ladder (the
+  model pipeline's `keep`: within 0.3 mm and 0.4° of the code's). Their 2.3 MB are asked for when a church is drawn,
+  not when the module loads (no `drawsShapesFrom`: most scenes have no church); the scene waits for them
+  (`fileShapesSettled`, and render/props.js `filesReady` till the drawing is built). The renderer keeps what follows the sim: the glass
+  painted over each window's layout and the sun through it (patches on the floor and walls, shafts), the painted
+  stone, vault, oak and the rosette's marble, the candles' flames, the parts' voxels (a part chars with them and goes
+  when they do). test/placeParts1.test.js holds the drawing to the old one mesh by mesh;
+- the castle's court and great hall (render/castleCourt.js, greatHall.js; FEAT-491 stage 2, WP-PLACEPARTS2): their
+  shapes follow their model's numbers (where the pond is, how long the hall), so they are a file a parameter set,
+  `buildings/parts/castle/court-<key>` and `hall-<key>` (render/placeParts.js: `placePartsId(place, pr.params)`, the
+  key an FNV hash of the drawn parameters, those the sim moves left out: a jet's rate, the bridge up). Made by
+  `tools/authoring/makeCastleParts.mjs` from the two renderers at the revision before (their old drawings built from git)
+  for every set the scenes place (the Fantasy world's castle, the feast's hall on its own) and the models' defaults;
+  each entry's `generator` says what it was made for and how its pieces are drawn (`drawing`). The court: its masonry
+  and carving a piece a material (`masonry:ashlar`, `masonry:coal.detail`), each village part a run of its triangles
+  with its name, tint and voxel box in `drawing.parts` (built into render/villageDrawing.js's parts again: they char,
+  soot and go with their voxels as before), the lilies, the drawbridge's planks, timbers and iron, a chain's link, the
+  chain holes and the windlass's wheel; it keeps the jets the sim throws (streams, spray, splashes), the bridge's turn
+  and chains laid along their sag, the hollows sized by the world's trees. The hall: a piece a mesh (`'<k>:<material>'`
+  in the old drawing's order), each mesh's place, shadows, material and voxel box in `drawing.meshes`; it keeps the
+  banners' and tapestries' paintings, the banners' sway, the charring and burning of what is tied to its voxels, the
+  jester's fire, the carried things (their shapes the file's `thing:dish`, `torch:handle`, `poi:head0` …). Asked
+  for when the place is drawn (render/props.js `filesReady` till it is built); a set no file was made for draws only
+  what follows the sim and warns. test/placeParts2.test.js holds both drawings to the old ones object by object, for
+  every set.
 
 **Left in code**, sized at run time or drawing aids: the window frames (the voxel's size), the route's bridge decks
 and the signs' lettering, the crew's staves, the guard's muzzle flash, the police cars' beacons and bands, the
 passengers' heads, the shops' shutters, the impact lab's boxes and pots, arrows and spears, grenades, tripwires and
 marker cones, the rails, ballast, overhead line and stations (render/railKit.js), props.js's masts, radars and nets,
-doors.js' hardware, the mill wheel, the torches (their lean follows the wall), the church (tied to its voxels). The
+doors.js' hardware, the mill wheel, the torches (their lean follows the wall); the church's painted textures and the
+windows' layout their glass is painted over (its fixed geometry is its files since FEAT-491 stage 1); the castle
+court's jets and its trees' hollows (the sim's arcs, the world's trees: its fixed shapes are files since FEAT-491
+stage 2). The
 models that laid prims: [models from their files](../world/models.md#models-from-their-files-primmodel).

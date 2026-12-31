@@ -9,9 +9,9 @@ import { unwrap } from '../src/objects/uv.js';
 import { newLayer, normalizeLayer, normalizeLayers, addStroke, layerGeometry, maskValue, bakeRegion, bakedMaps, encodePng, pngSize, splitPacked, layersKey, hasLayers, LAYER_KINDS, MASK_SOURCES, MAX_LAYERS } from '../src/objects/materialLayers.js';
 import { writeGlb, writeObj, glbRegionMaterials, objLayerNames } from '../src/objects/glb.js';
 import { saveDesign, loadDesign } from '../src/objects/library.js';
-import { ModelStore } from '../src/editor/modelStore.js';
+import { ModelStore } from '../src/objects/modelStore.js';
 import { cloneMesh } from '../src/objects/design.js';
-import { objectRecord, objectOfRecord } from '../src/editor/libraryFiles.js';
+import { objectRecord, objectOfRecord } from '../src/files/libraryFiles.js';
 
 const box = () => unwrap(primitive('box', { size: 1 }), 'smart', {});
 

@@ -7,6 +7,7 @@ import { SurfaceRenderer } from '../src/render/surface.js';
 import { VolumeRenderer } from '../src/render/volume.js';
 import { SCENARIOS, cloneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
+import { loadCityFiles } from '../src/models/cityBuilding.js';
 
 function meshOf(world) {
   const s = new SurfaceRenderer(new THREE.Scene());
@@ -69,9 +70,12 @@ test('only changed chunks are rebuilt, and colours follow the voxels', () => {
   assert.ok(maxGlow > 0.5, `glow ${maxGlow.toFixed(2)}`);
 });
 
-test('smooth surfaces build for every scenario', () => {
+test('smooth surfaces build for every scenario', async () => {
   for (const [name, desc] of Object.entries(SCENARIOS)) {
     if (desc.page) continue; // a link to a page of its own
+    // (its city buildings' files read, or made in memory, first, as the page does: the Park city's are not on the disk,
+    // WP-PARKS2, tools/authoring/makeCity.mjs parkcity)
+    await loadCityFiles(desc);
     const sim = createSimulation(cloneScene(desc));
     const s = meshOf(sim.world);
     assert.ok(triangles(s) > 100, `${name}: ${triangles(s)} triangles`);

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { material } from './pbr.js';
 import { VillageDrawing } from './villageDrawing.js';
-import { Parts, box, boxMinMax, beam, rod, lathe, lump, ring, mat4, tint, prism, merge, clean } from './villageKit.js';
+import { Parts } from './villageKit.js';
 import { MAT } from '../sim/materials.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { jetPath, bridgeTip } from '../sim/castleCourt.js';
@@ -10,236 +10,34 @@ import { patchShader } from './shaderPatch.js';
 import { sagAt } from '../sim/lines.js';
 import { mat } from './materials.js';
 import { cullDynamic } from './culling.js';
+import { placePartsId, placeParts, loadPlaceParts, drawnPiece } from './placeParts.js';
 
 /**
  * The castle's court and approach drawn (library/models/castleCourt.json, sim/castleCourt.js; PLAN3 BR),
- * in the castle's frame (the prop's place and heading are the castle's):
+ * in the castle's frame (the prop's place and heading are the castle's). Its fixed shapes are a library file for the
+ * placement's parameters (buildings/parts/castle/court-<key>: render/placeParts.js, made by
+ * tools/authoring/makeCastleParts.mjs from the code that drew them; FEAT-491 stage 2), read when a court is drawn:
  *
  *  - the masonry, modelled over its voxels and tied to them as the village's is
- *    (render/villageDrawing.js: it chars, soots, goes as they go): the pond's coping (curved
- *    stones with a rounded nosing), its lining under the water, the flagstones round it and up to
- *    the fountain wall; the wall itself (a moulded plinth, coursed ashlar, pilasters, a cornice and
- *    a gabled coping, a scallop-shell niche over the middle spout, rosettes over the others) and its
- *    lion heads (a rayed mane, the brow, muzzle and open mouth, a bronze pipe); the ditch's
- *    revetment walls; the windlass in the gate passage;
- *  - the water's jets: a stream along each arc (its water streaming along it), spray shed from
- *    it, the splash where it comes down (the ripples are the pond's own: sim/wading.js rings);
- *    lily pads and two flowers on the pond;
- *  - the drawbridge on its hinge, turned as the simulation turns it: oak planks on stringers, iron
- *    straps and nails, the end beam and its eye plates, the hinge knuckles; charring as its voxels
- *    char, gone when they have burnt; the chains from it up into the gatehouse, wound in as it rises
- *    (taut moving, a little slack resting); the windlass's wheel turning;
- *  - an old tree's hollow (models/tree.js ancientOak: t.hollow), a dark opening in its bole.
+ *    (render/villageDrawing.js: it chars, soots, goes as they go): the pond's coping, its lining under the water, the
+ *    flagstones round it and up to the fountain wall; the wall itself (plinth, coursed ashlar, pilasters, cornice and
+ *    coping, a scallop-shell niche, rosettes) and its lion heads with their bronze pipes; the ditch's revetment walls;
+ *    the windlass in the gate passage: the file's pieces a material each, its parts (their names, tints and voxel
+ *    boxes: the file's drawing) runs of their triangles;
+ *  - lily pads and two flowers on the pond (the file's);
+ *  - the drawbridge on its hinge (the file's planks, timbers and iron), turned as the simulation turns it; charring as
+ *    its voxels char, gone when they have burnt; the chains (the file's link, laid along their sag each frame) from it up
+ *    into the gatehouse, wound in as it rises (taut moving, a little slack resting); the windlass's wheel turning;
+ *
+ * and, its own, what follows the simulation:
+ *
+ *  - the water's jets: a stream along each arc the sim throws (its water streaming along it), spray shed from it, the
+ *    splash where it comes down (the ripples are the pond's own: sim/wading.js rings);
+ *  - an old tree's hollow (models/tree.js ancientOak: t.hollow), a dark opening in its bole, sized by the world's tree.
+ *
+ * A parameter set no maker has made a file for draws the jets, the bridge's motion and the hollows only (its masonry
+ * shows as its voxels) and warns: node tools/authoring/makeCastleParts.mjs makes one for every set the scenes place.
  */
-
-/** The court's static masonry and carving as village parts (tied to their voxels by the drawing). */
-export function buildCourt(p, seed = 1) {
-  const B = new Parts(seed * 31 + 7);
-  const R = B.R;
-  const { P, R: Rp, lining, fx, fz0, fz1, fH } = p;
-  const stoneTint = () => tint(R, 0.07, 0.03, [0.98, 0.95, 0.9]);
-  // ---- the pond's coping: curved stones round the water, a rounded nosing over it
-  const n = 22;
-  const r0 = Rp - 0.06, r1 = Rp + lining;
-  const cop = (a0, da) => lathe([[r0, -0.04], [r0 - 0.02, 0.2], [r0 + 0.02, 0.29], [r0 + 0.08, 0.33], [r1 - 0.03, 0.33], [r1, 0.3], [r1, -0.04]], 5, a0, da);
-  for (let k = 0; k < n; k++) {
-    const a0 = (k / n) * Math.PI * 2 + 0.004, da = (Math.PI * 2) / n - 0.008;
-    const g = cop(a0, da).translate(P[0], 0, P[2]);
-    const am = a0 + da / 2;
-    const cx = P[0] + Math.sin(am) * (Rp + lining / 2), cz = P[2] + Math.cos(am) * (Rp + lining / 2);
-    B.piece('ashlar', g, { tint: stoneTint(), name: 'coping', bind: [[cx - 0.4, -0.1, cz - 0.4], [cx + 0.4, 0.35, cz + 0.4]] });
-  }
-  // its lining under the water (seen through it) and its floor
-  B.piece('stone', lathe([[Rp, -p.D], [Rp, -0.02]], 40, 0, Math.PI * 2).translate(P[0], 0, P[2]), { tint: [0.62, 0.6, 0.52], name: 'lining', bind: [[P[0] - Rp - 0.3, -p.D - 0.3, P[2] - Rp - 0.3], [P[0] + Rp + 0.3, -0.1, P[2] + Rp + 0.3]] });
-  // (the lathe faces outward: its inside is what is seen; a second, turned in)
-  B.piece('stone', lathe([[Rp - 0.001, -0.02], [Rp - 0.001, -p.D]], 40).translate(P[0], 0, P[2]), { tint: [0.55, 0.55, 0.47], name: 'lining', bind: [[P[0] - Rp - 0.3, -p.D - 0.3, P[2] - Rp - 0.3], [P[0] + Rp + 0.3, -0.1, P[2] + Rp + 0.3]] });
-  B.piece('stone', lathe([[0.001, -p.D], [Rp, -p.D]], 40).translate(P[0], 0, P[2]), { tint: [0.45, 0.46, 0.36], name: 'floor', bind: [[P[0] - Rp, -p.D - 0.35, P[2] - Rp], [P[0] + Rp, -p.D, P[2] + Rp]] });
-  // ---- the flagstones round the pond, out to the wall: two rings of slabs, then a strip
-  const slab = (pts, y0 = -0.05, y1 = 0.045) => {
-    // (a convex slab: its outline in x-z; its top a touch domed at the middle)
-    const c = pts.reduce((a, q) => [a[0] + q[0] / pts.length, a[1] + q[1] / pts.length], [0, 0]);
-    const sh = pts.map((q) => [q[0] + (c[0] - q[0]) * 0.03, q[1] + (c[1] - q[1]) * 0.03]);
-    const g = prism(ccw(sh.map(([x, z]) => [x, -z])), y1 - y0).rotateX(-Math.PI / 2).translate(0, y0, 0);
-    return g;
-  };
-  for (const [ra, rb, m] of [[r1 + 0.01, r1 + 0.55, 26], [r1 + 0.56, r1 + 1.05, 32]]) {
-    let a = R() * 0.2;
-    while (a < Math.PI * 2 - 0.05) {
-      const da = Math.min(Math.PI * 2 - a, ((Math.PI * 2) / m) * (0.7 + R() * 0.6));
-      const q = [[ra, a], [rb, a], [rb, a + da], [ra, a + da]].map(([r, t]) => [P[0] + Math.sin(t) * r, P[2] + Math.cos(t) * r]);
-      // (none under the fountain wall)
-      if (!q.some(([x]) => x > fx - 0.02)) {
-        const cx = (q[0][0] + q[2][0]) / 2, cz = (q[0][1] + q[2][1]) / 2;
-        B.piece('ashlar', slab(q), { tint: tint(R, 0.09, 0.03, [0.9, 0.88, 0.84]), name: 'flag', bind: [[cx - 0.35, -0.3, cz - 0.35], [cx + 0.35, 0.05, cz + 0.35]] });
-      }
-      a += da;
-    }
-  }
-  // (a strip of rectangular flags between the rings and the wall's foot)
-  for (let x = P[0] + Rp; x < fx - 0.05; x += 0.5)
-    for (let z = fz0 - 0.2; z < fz1 + 0.2; z += 0.6 + (R() - 0.5) * 0.1) {
-      const xa = x, xb = Math.min(fx - 0.03, x + 0.48), za = z, zb = Math.min(fz1 + 0.2, z + 0.58);
-      const mid = [(xa + xb) / 2, (za + zb) / 2];
-      if (Math.hypot(mid[0] - P[0], mid[1] - P[2]) < r1 + 1.08 || xb - xa < 0.1) continue;
-      B.piece('ashlar', slab([[xa, za], [xb, za], [xb, zb], [xa, zb]]), { tint: tint(R, 0.09, 0.03, [0.9, 0.88, 0.84]), name: 'flag', bind: [[xa, -0.3, za], [xb, 0.05, zb]] });
-    }
-  // ---- the fountain wall: plinth, coursed ashlar, pilasters, cornice, coping
-  const t = 0.65;
-  const xb = fx + t;
-  const wb = (name) => ({ tint: stoneTint(), name, bind: null });
-  B.piece('ashlar', [box(t + 0.24, 0.32, fz1 - fz0 + 0.24, fx + t / 2, 0.16, (fz0 + fz1) / 2), box(t + 0.12, 0.08, fz1 - fz0 + 0.12, fx + t / 2, 0.36, (fz0 + fz1) / 2)], { ...wb('plinth'), bind: [[fx - 0.12, -0.1, fz0 - 0.12], [xb + 0.12, 0.42, fz1 + 0.12]] });
-  // (the mortar behind the blocks: their joints show it)
-  B.piece('stone', box(t - 0.04, fH - 0.75, fz1 - fz0 - 0.04, fx + t / 2, 0.4 + (fH - 0.75) / 2, (fz0 + fz1) / 2), { tint: [0.62, 0.6, 0.56], name: 'stone', bind: [[fx, 0.4, fz0], [xb, fH - 0.35, fz1]] });
-  const courses = Math.round((fH - 0.75) / 0.37);
-  const ch = (fH - 0.75) / courses;
-  for (let c = 0; c < courses; c++) {
-    const y0 = 0.4 + c * ch;
-    let z = fz0 + 0.42 + (c % 2 ? 0.3 : 0);
-    let za = fz0 + 0.42;
-    while (za < fz1 - 0.43) {
-      const zb = Math.min(fz1 - 0.42, z + 0.55 + R() * 0.35);
-      const len = zb - za - 0.012;
-      if (len > 0.08) {
-        const g = prism([[-t / 2 + 0.015, 0], [t / 2 - 0.015, 0], [t / 2, 0.02], [t / 2, ch - 0.032], [t / 2 - 0.015, ch - 0.012], [-t / 2 + 0.015, ch - 0.012], [-t / 2, ch - 0.032], [-t / 2, 0.02]].map(([a, b]) => [a, b]), len).translate(fx + t / 2, y0, za + 0.006);
-        B.piece('ashlar', g, { tint: stoneTint(), name: 'block', bind: [[fx, y0, za], [xb, y0 + ch, zb]] });
-      }
-      za = zb;
-      z = zb;
-    }
-  }
-  // pilasters at its ends, standing proud, with a base and a capital
-  for (const zc of [fz0 + 0.2, fz1 - 0.2]) {
-    B.piece('ashlar', [box(t + 0.14, fH - 0.75, 0.46, fx + t / 2 - 0.02, 0.4 + (fH - 0.75) / 2, zc), box(t + 0.22, 0.12, 0.54, fx + t / 2 - 0.02, 0.46, zc), box(t + 0.24, 0.1, 0.56, fx + t / 2 - 0.02, fH - 0.4, zc)], { tint: stoneTint(), name: 'pilaster', bind: [[fx - 0.12, 0.4, zc - 0.28], [xb + 0.12, fH - 0.35, zc + 0.28]] });
-  }
-  // the cornice: fascia, corona, a cyma (stepped out over the face), and the gabled coping
-  const zl = fz1 - fz0 + 0.3, zm = (fz0 + fz1) / 2;
-  B.piece('ashlar', [box(t + 0.12, 0.1, zl - 0.1, fx + t / 2, fH - 0.3, zm), box(t + 0.26, 0.12, zl, fx + t / 2, fH - 0.19, zm), box(t + 0.32, 0.07, zl + 0.08, fx + t / 2, fH - 0.095, zm)], { ...wb('cornice'), bind: [[fx - 0.16, fH - 0.35, fz0 - 0.2], [xb + 0.16, fH, fz1 + 0.2]] });
-  B.piece('ashlar', prism([[-t / 2 - 0.12, 0], [t / 2 + 0.12, 0], [0, 0.24]], zl + 0.02).translate(fx + t / 2, fH - 0.06, fz0 - 0.16), { ...wb('coping'), bind: [[fx - 0.16, fH - 0.1, fz0 - 0.2], [xb + 0.16, fH + 0.3, fz1 + 0.2]] });
-  // ---- the carving: a scallop-shell niche over the middle spout, rosettes over the others, lions
-  const mid = p.spouts[1];
-  const shY = mid.p[1] + 0.42;
-  {
-    // the niche: an arched recess (a dark back), its shell: ribs fanning from its foot
-    const sz = mid.p[2];
-    B.piece('stone', box(0.02, 0.7, 0.62, fx - 0.004, shY + 0.1, sz), { tint: [0.38, 0.37, 0.35], name: 'niche', bind: [[fx - 0.05, shY - 0.25, sz - 0.35], [fx + 0.1, shY + 0.45, sz + 0.35]] });
-    const ribs = [];
-    for (let k = 0; k < 9; k++) {
-      const a = -Math.PI / 2 + ((k + 0.5) / 9) * Math.PI;
-      const tip = [fx - 0.07, shY - 0.18 + 0.42 * Math.cos(a), sz + 0.32 * Math.sin(a)];
-      ribs.push(rod([fx - 0.03, shY - 0.18, sz], tip, 0.028, 0.045, 6));
-    }
-    ribs.push(lathe([[0.001, 0], [0.09, 0.02], [0.1, 0.05], [0.001, 0.06]], 10).rotateZ(Math.PI / 2).translate(fx + 0.02, shY - 0.18, sz));
-    B.piece('ashlar', ribs, { tint: stoneTint(), name: 'shell', bind: [[fx - 0.12, shY - 0.25, sz - 0.4], [fx + 0.05, shY + 0.35, sz + 0.4]] });
-  }
-  for (const s of [p.spouts[0], p.spouts[2]]) {
-    const ry = s.p[1] + 0.62, rz = s.p[2];
-    const pet = [lathe([[0.001, 0], [0.07, 0.01], [0.08, 0.04], [0.001, 0.05]], 12).rotateZ(Math.PI / 2).translate(fx + 0.01, ry, rz)];
-    for (let k = 0; k < 8; k++) {
-      const a = (k / 8) * Math.PI * 2;
-      pet.push(lump(0.075, [0.45, 1, 0.55], 0.06, R, 1).rotateX(a).translate(fx - 0.02, ry + Math.cos(a) * 0.12, rz + Math.sin(a) * 0.12));
-    }
-    pet.push(lathe([[0.2, -0.01], [0.215, 0.02], [0.2, 0.04]], 24).rotateZ(Math.PI / 2).translate(fx + 0.02, ry, rz));
-    B.piece('ashlar', pet, { tint: stoneTint(), name: 'rosette', bind: [[fx - 0.12, ry - 0.25, rz - 0.25], [fx + 0.05, ry + 0.25, rz + 0.25]] });
-  }
-  for (const s of p.spouts) lionHead(B, R, fx, s, stoneTint());
-  // ---- the ditch's revetments: coursed blocks on its faces, a kerb along their tops
-  const dd = p.ditchDepth;
-  for (const [x, face] of [[p.ditchNear, -1], [p.ditchFar, 1]]) {
-    const nC = Math.round(dd / 0.42);
-    const hc = dd / nC;
-    for (let c = 0; c < nC; c++) {
-      const y0 = -dd + c * hc;
-      let za = -p.ditchHalf + (c % 2 ? 0.35 : 0);
-      if (c % 2) za = -p.ditchHalf;
-      while (za < p.ditchHalf - 0.05) {
-        const zb = Math.min(p.ditchHalf, za + 0.7 + R() * 0.45);
-        const g = prism([[0, 0.01], [0.22, 0.01], [0.24, 0.03], [0.24, hc - 0.03], [0.22, hc - 0.01], [0, hc - 0.01]], zb - za - 0.012);
-        g.translate(0, y0, za + 0.006);
-        if (face > 0) g.scale(-1, 1, 1);
-        g.translate(x + (face > 0 ? 0.02 : -0.02), 0, 0);
-        if (face > 0) flipNormals(g);
-        B.piece('ashlar', g, { tint: tint(R, 0.08, 0.03, [0.84, 0.82, 0.78]), name: 'revetment', bind: face < 0 ? [[x, y0, za], [x + 0.6, y0 + hc, zb]] : [[x - 0.6, y0, za], [x, y0 + hc, zb]] });
-        za = zb;
-      }
-    }
-    B.piece('ashlar', box(0.5, 0.16, p.ditchHalf * 2, x + (face < 0 ? 0.25 : -0.25), -0.06, 0), { tint: tint(R, 0.05, 0.02, [0.92, 0.9, 0.86]), name: 'kerb', bind: face < 0 ? [[x, -0.3, -p.ditchHalf], [x + 0.6, 0.1, p.ditchHalf]] : [[x - 0.6, -0.3, -p.ditchHalf], [x, 0.1, p.ditchHalf]] });
-  }
-  // ---- the windlass in the gate passage: its frames, its drum (the wheel turns: animated)
-  {
-    const wx = p.wx, zc = -p.gateWidth / 2 + 0.3;
-    const posts = [];
-    for (const x of [wx - 0.42, wx + 0.42]) {
-      posts.push(beam([x, 0, zc - 0.22], [x, 1.1, zc - 0.05], 0.12, 0.12, 0.01));
-      posts.push(beam([x, 0, zc + 0.22], [x, 1.1, zc + 0.05], 0.12, 0.12, 0.01));
-      posts.push(beam([x, 0.05, zc - 0.25], [x, 0.05, zc + 0.25], 0.12, 0.1, 0.01));
-    }
-    B.piece('oak', posts, { tint: [0.78, 0.7, 0.62], name: 'windlass', bind: [[wx - 0.5, 0, zc - 0.3], [wx + 0.5, 1.25, zc + 0.3]] });
-  }
-  return { parts: B };
-}
-
-/** A polygon counter-clockwise (prism's sections are: their sides face out). */
-function ccw(poly) {
-  let a = 0;
-  for (let k = 0; k < poly.length; k++) {
-    const p = poly[k], q = poly[(k + 1) % poly.length];
-    a += p[0] * q[1] - q[0] * p[1];
-  }
-  return a < 0 ? poly.slice().reverse() : poly;
-}
-
-/** n of a mirrored geometry flipped back outward (its winding turned). */
-function flipNormals(g) {
-  const p = g.attributes.position.array;
-  for (let k = 0; k < p.length; k += 9)
-    for (let e = 0; e < 3; e++) {
-      const t = p[k + 3 + e];
-      p[k + 3 + e] = p[k + 6 + e];
-      p[k + 6 + e] = t;
-    }
-  const n = g.attributes.normal.array;
-  for (let k = 0; k < n.length; k += 9)
-    for (let e = 0; e < 3; e++) {
-      const t = n[k + 3 + e];
-      n[k + 3 + e] = n[k + 6 + e];
-      n[k + 6 + e] = t;
-    }
-  g.attributes.position.needsUpdate = true;
-  g.attributes.normal.needsUpdate = true;
-  return g;
-}
-
-/** A lion's head on the wall at a spout: a rayed mane, brow and muzzle, the open mouth and its bronze pipe. */
-function lionHead(B, R, fx, s, tnt) {
-  const [mx, my, mz] = s.p; // (the jet's mouth)
-  const cx = fx, cy = my + 0.1, cz = mz;
-  const g = [];
-  // the mane: a disc of locks fanning out round the face, two rows
-  g.push(lump(0.27, [0.32, 1, 1], 0.12, R, 1).translate(cx - 0.04, cy, cz));
-  for (let row = 0; row < 2; row++)
-    for (let k = 0; k < 14; k++) {
-      const a = (k / 14) * Math.PI * 2 + row * 0.22;
-      const rr = row ? 0.25 : 0.19;
-      g.push(lump(row ? 0.08 : 0.075, [0.6, 1.25, 0.8], 0.1, R, 1).rotateX(-a).translate(cx - 0.08 - (row ? 0 : 0.03), cy + Math.cos(a) * rr, cz + Math.sin(a) * rr));
-    }
-  // the face: brow, eyes deep under it, the nose's ridge, the cheeks and muzzle, the chin, ears
-  g.push(lump(0.15, [0.75, 1.0, 0.82], 0.05, R, 1).translate(cx - 0.17, cy + 0.02, cz));
-  g.push(lump(0.1, [0.6, 0.38, 1.25], 0.05, R, 1).translate(cx - 0.25, cy + 0.1, cz));
-  g.push(lump(0.05, [1.5, 0.8, 0.75], 0.04, R, 1).translate(cx - 0.3, cy + 0.0, cz));
-  for (const sd of [-1, 1]) {
-    g.push(lump(0.075, [0.8, 0.8, 0.85], 0.05, R, 1).translate(cx - 0.29, cy - 0.07, cz + sd * 0.06));
-    g.push(lump(0.045, [0.7, 1, 0.8], 0.08, R, 1).translate(cx - 0.12, cy + 0.17, cz + sd * 0.13));
-  }
-  g.push(lump(0.06, [0.8, 0.55, 0.9], 0.05, R, 1).translate(cx - 0.25, cy - 0.17, cz));
-  B.piece('ashlar', g, { tint: tnt.map((c) => c * 1.03), name: 'lion', bind: [[cx - 0.4, cy - 0.35, cz - 0.38], [cx + 0.05, cy + 0.38, cz + 0.38]] });
-  // the eyes and the mouth: dark hollows
-  const dark = [];
-  for (const sd of [-1, 1]) dark.push(lump(0.024, [0.6, 0.8, 1.2], 0.05, R, 0).translate(cx - 0.265, cy + 0.06, cz + sd * 0.065));
-  dark.push(lump(0.05, [0.6, 0.6, 1.1], 0.05, R, 0).translate(cx - 0.31, cy - 0.12, cz));
-  B.piece('coal', dark, { tint: [0.5, 0.48, 0.45], name: 'lion eyes', detail: true, bind: [[cx - 0.4, cy - 0.2, cz - 0.1], [cx - 0.2, cy + 0.1, cz + 0.1]] });
-  // the bronze pipe out of its mouth, green with verdigris
-  B.piece('steel', [rod([cx - 0.27, my, mz], [mx - 0.02, my, mz], 0.026, 0.022, 10), lathe([[0.022, 0], [0.032, 0.01], [0.03, 0.04], [0.022, 0.045]], 10).rotateZ(Math.PI / 2).translate(mx + 0.015, my, mz)], { tint: [0.42, 0.58, 0.5], name: 'spout', bind: [[mx - 0.05, my - 0.08, mz - 0.08], [cx - 0.2, my + 0.08, mz + 0.08]] });
-}
 
 /** A soft round dot (the spray's drops). */
 /** The splash of a jet on the pond: its radius (m) on the water. */
@@ -407,35 +205,24 @@ function sweptTube(pts, r, sides = 10) {
   return g;
 }
 
-/** The drawbridge in its own frame (x out from the hinge along the deck, y up, z across): planks, timbers, iron. */
-function bridgeGeometry(L, bw, R) {
-  const wood = [], beams = [], iron = [];
-  // stringers under it, edge timbers along its sides
-  for (const z of [-bw / 2 + 0.35, 0, bw / 2 - 0.35]) beams.push(beam([0.05, -0.12, z], [L - 0.05, -0.12, z], 0.2, 0.18, 0.015));
-  for (const s of [-1, 1]) beams.push(beam([0, -0.02, s * (bw / 2 - 0.08)], [L, -0.02, s * (bw / 2 - 0.08)], 0.16, 0.2, 0.02));
-  // the deck: planks across, a little uneven, their ends square
-  const n = Math.round(L / 0.3);
-  for (let k = 0; k < n; k++) {
-    const x0 = (k * L) / n + 0.006, x1 = ((k + 1) * L) / n - 0.006;
-    const y = 0.02 + (R() - 0.5) * 0.008;
-    wood.push(beam([(x0 + x1) / 2, y, -bw / 2 + 0.16], [(x0 + x1) / 2, y, bw / 2 - 0.16], x1 - x0, 0.065, 0.01));
+/**
+ * The court's masonry as village parts from its file (render/placeParts.js): each part a run of its material's piece's
+ * triangles, its name, tint and voxel box the file's drawing's (tied to their voxels by the drawing).
+ */
+export function courtParts(S, drawing) {
+  const B = new Parts(1);
+  const at = new Map(); // piece → its triangles taken so far
+  for (const q of drawing?.parts ?? []) {
+    const name = `masonry:${q.key}${q.detail ? '.detail' : ''}`;
+    const g = drawnPiece(S.get(name), { plain: true });
+    if (!g) continue;
+    const t0 = at.get(name) ?? 0;
+    at.set(name, t0 + q.tris);
+    const part = new THREE.BufferGeometry();
+    for (const a of ['position', 'normal']) part.setAttribute(a, new THREE.BufferAttribute(g.attributes[a].array.slice(t0 * 9, (t0 + q.tris) * 9), 3));
+    B.piece(q.key, part, { tint: q.tint, name: q.name, bind: q.bind ?? null, detail: !!q.detail });
   }
-  // the heavy end beam (it bears on the far side) and the hinge's sill beam
-  beams.push(beam([L - 0.12, -0.06, -bw / 2], [L - 0.12, -0.06, bw / 2], 0.24, 0.26, 0.02));
-  beams.push(beam([0.1, -0.06, -bw / 2], [0.1, -0.06, bw / 2], 0.2, 0.24, 0.02));
-  // iron: straps along it, nails in rows, the eye plates and their rings, the hinge knuckles
-  for (const z of [-bw / 2 + 0.55, -0.45, 0.45, bw / 2 - 0.55]) {
-    iron.push(box(L - 0.1, 0.012, 0.07, L / 2, 0.059, z));
-    for (let x = 0.2; x < L - 0.1; x += 0.3) iron.push(lathe([[0.001, 0.064], [0.012, 0.064], [0.009, 0.072], [0.001, 0.074]], 6).translate(x, 0, z));
-  }
-  for (const s of [-1, 1]) {
-    const z = s * (bw / 2 - 0.2);
-    iron.push(box(0.36, 0.3, 0.03, L - 0.2, 0.08, z + s * 0.03));
-    iron.push(ring(0.07, 0.016, 14, 6).rotateX(Math.PI / 2).translate(L - 0.25, 0.28, z + s * 0.05));
-    iron.push(rod([0.06, -0.12, z - s * 0.25], [0.06, -0.12, z + s * 0.05], 0.075, 0.075, 12));
-    iron.push(box(0.5, 0.012, 0.1, 0.3, 0.059, z - s * 0.1));
-  }
-  return { wood: merge(wood), beams: merge(beams), iron: merge(iron) };
+  return B;
 }
 
 export class CastleCourtDrawing {
@@ -446,15 +233,31 @@ export class CastleCourtDrawing {
     this.group = new THREE.Group();
     this.group.name = 'castleCourt';
     this.t = 0;
-    const p = this.p;
-    // the masonry and carving: village parts, tied to their voxels
-    const parts = buildCourt(p, (pr.owner ?? 0) + 1);
-    this.masonry = new CourtMasonry(pr, world, { parts: parts.parts });
+    // (its file, by the placement's parameters: asked for when a court is drawn; read already, it is built at once)
+    this.partsId = placePartsId('court', this.p);
+    this.built = false;
+    if (placeParts(this.partsId)) this.build();
+    else this.ready = loadPlaceParts(this.partsId).then(() => this.build());
+  }
+
+  /** Its file read: the masonry and carving (village parts, tied to their voxels), the water, the lilies, the bridge, the hollows. */
+  build() {
+    if (this.built) return;
+    this.built = true;
+    const F = placeParts(this.partsId) ?? { shapes: new Map(), drawing: null };
+    if (!F.drawing) console.warn(`castleCourt: no drawn parts for its parameters (${this.partsId}): node tools/authoring/makeCastleParts.mjs`);
+    this.S = F.shapes;
+    this.masonry = new CourtMasonry(this.pr, this.world, { parts: courtParts(F.shapes, F.drawing) });
     this.group.add(this.masonry.group);
     this.buildJets();
     this.buildLilies();
     this.buildBridge();
     this.buildHollows();
+  }
+
+  /** A piece of its file as drawn (no uv: its materials lay their maps in the object's space), or null. */
+  shape(name) {
+    return drawnPiece(this.S?.get(name), { uv: false });
   }
 
   get B() {
@@ -541,52 +344,22 @@ export class CastleCourtDrawing {
     }
   }
 
+  /** The lilies on the pond: their pads and the flowers (the file's, made for its jets' splashes). */
   buildLilies() {
-    const p = this.p;
-    if (!p.P) return;
-    const R = mulberry((this.pr.owner ?? 1) * 97 + 5);
-    const pads = [];
-    const flowers = [];
-    const away = (x, z) => this.jets.every((j) => Math.hypot(x - j.J.land[0], z - j.J.land[2]) > 0.75);
-    let n = 0;
-    for (let k = 0; k < 60 && n < 11; k++) {
-      const a = R() * Math.PI * 2, r = (0.35 + 0.6 * Math.sqrt(R())) * (p.R - 0.35);
-      const x = p.P[0] + Math.cos(a) * r, z = p.P[2] + Math.sin(a) * r;
-      if (!away(x, z)) continue;
-      const s = 0.13 + R() * 0.1;
-      const notch = 0.25 + R() * 0.15;
-      pads.push(new THREE.CircleGeometry(s, 18, notch, Math.PI * 2 - notch).rotateX(-Math.PI / 2).rotateY(R() * 6.3).translate(x, 0.012 + R() * 0.004, z));
-      n++;
-      if (n % 5 === 1) {
-        // a water lily in flower: two rows of pointed petals round a yellow heart
-        for (let row = 0; row < 2; row++)
-          for (let q = 0; q < 8; q++) {
-            const pa = (q / 8) * Math.PI * 2 + row * 0.39;
-            const pet = new THREE.SphereGeometry(0.05, 6, 4).scale(0.45, 0.22, 1).translate(0, 0, 0.045);
-            pet.rotateX(-(row ? 0.75 : 0.35)).rotateY(pa).translate(x + 0.04, 0.04 + row * 0.015, z + 0.03);
-            flowers.push(pet);
-          }
-        flowers.push(new THREE.SphereGeometry(0.022, 8, 6).translate(x + 0.04, 0.06, z + 0.03));
-      }
-    }
-    if (!pads.length) return;
-    const padMat = material('moss', { scale: 0.25, color: [0.75, 1.0, 0.6], space: 'object' });
-    const pm = new THREE.Mesh(merge(pads.map(clean)), padMat);
+    const pads = this.shape('lilies:pads');
+    if (!pads) return;
+    const pm = new THREE.Mesh(pads, material('moss', { scale: 0.25, color: [0.75, 1.0, 0.6], space: 'object' }));
     pm.receiveShadow = true;
     this.group.add(pm);
-    if (flowers.length) {
-      const fm = new THREE.Mesh(merge(flowers.map(clean)), mat('foliage', { color: 0xf6e4ec, rough: 0.6, emissive: 0x241a1e }));
-      this.group.add(fm);
-    }
+    const flowers = this.shape('lilies:flowers');
+    if (flowers) this.group.add(new THREE.Mesh(flowers, mat('foliage', { color: 0xf6e4ec, rough: 0.6, emissive: 0x241a1e })));
   }
 
   // ------------------------------------------------------------ the drawbridge
 
   buildBridge() {
     const p = this.p;
-    if (!p.L) return;
-    const R = mulberry(41);
-    const G = bridgeGeometry(p.L, p.bw, R);
+    if (!p.L || !this.shape('bridge:wood')) return;
     // (its pivot at the hinge, its deck out along -x of the castle's frame: turned so x runs out)
     this.pivot = new THREE.Group();
     this.pivot.position.set(p.gx0, 0, 0);
@@ -600,14 +373,14 @@ export class CastleCourtDrawing {
     };
     this.bridgeTint = Object.fromEntries(Object.entries(this.bridgeMats).map(([k, m]) => [k, m.userData.pbrUniforms.uPbrTint.value.clone()]));
     for (const k of ['wood', 'beams', 'iron']) {
-      const m = new THREE.Mesh(G[k], this.bridgeMats[k]);
+      const m = new THREE.Mesh(this.shape(`bridge:${k}`), this.bridgeMats[k]);
       m.castShadow = true;
       m.receiveShadow = true;
       leaf.add(m);
     }
     this.group.add(this.pivot);
     // the chains: links from the eye plates up to the holes in the gatehouse's face
-    const link = clean(new THREE.TorusGeometry(0.05, 0.013, 6, 12)).scale(1.45, 1, 1);
+    const link = this.shape('chain:link');
     this.linkN = 90;
     this.chains = [0, 1].map(() => {
       const m = new THREE.InstancedMesh(link, this.bridgeMats.iron, this.linkN);
@@ -616,11 +389,9 @@ export class CastleCourtDrawing {
       this.group.add(m);
       return m;
     });
-    // the holes the chains go in by, ringed with iron; the windlass's drum and wheel
-    const holes = [];
-    for (const z of [-p.bw / 2 + 0.2, p.bw / 2 - 0.2]) holes.push(ring(0.09, 0.025, 14, 6).rotateZ(Math.PI / 2).translate(p.gx0 - 0.02, p.gh + 2.5, z));
-    this.group.add(new THREE.Mesh(merge(holes), this.bridgeMats.iron));
-    const hd = new THREE.Mesh(new THREE.CircleGeometry(0.075, 12).rotateY(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x050403 }));
+    // the holes the chains go in by, ringed with iron, dark inside; the windlass's drum and wheel
+    this.group.add(new THREE.Mesh(this.shape('holes:iron'), this.bridgeMats.iron));
+    const hd = new THREE.Mesh(this.shape('hole:dark'), new THREE.MeshBasicMaterial({ color: 0x050403 }));
     for (const z of [-p.bw / 2 + 0.2, p.bw / 2 - 0.2]) {
       const h = hd.clone();
       h.position.set(p.gx0 - 0.025, p.gh + 2.5, z);
@@ -629,19 +400,11 @@ export class CastleCourtDrawing {
     const zc = -p.gateWidth / 2 + 0.3;
     this.wheel = new THREE.Group();
     this.wheel.position.set(p.wx, 0.85, zc);
-    const spokes = [rod([-0.42, 0, 0], [0.42, 0, 0], 0.11, 0.11, 14)];
-    for (let k = 0; k < 6; k++) {
-      const a = (k / 6) * Math.PI * 2;
-      spokes.push(rod([0.47, 0, 0], [0.47, Math.cos(a) * 0.42, Math.sin(a) * 0.42], 0.025, 0.02, 6));
-    }
-    spokes.push(ring(0.42, 0.03, 24, 6).rotateZ(Math.PI / 2).translate(0.47, 0, 0));
-    const wheelMesh = new THREE.Mesh(merge(spokes), this.bridgeMats.beams);
+    const wheelMesh = new THREE.Mesh(this.shape('wheel:beams'), this.bridgeMats.beams);
     wheelMesh.castShadow = true;
     this.wheel.add(wheelMesh);
     // (the chain wound on the drum)
-    const coils = [];
-    for (let k = 0; k < 7; k++) coils.push(ring(0.125, 0.014, 16, 5).rotateZ(Math.PI / 2).translate(-0.3 + k * 0.1, 0, 0));
-    this.wheel.add(new THREE.Mesh(merge(coils), this.bridgeMats.iron));
+    this.wheel.add(new THREE.Mesh(this.shape('wheel:iron'), this.bridgeMats.iron));
     this.group.add(this.wheel);
   }
 
@@ -697,7 +460,7 @@ export class CastleCourtDrawing {
     });
   }
 
-  // ------------------------------------------------------------ an old tree's hollow
+  // ------------------------------------------------------------ an old tree's hollow (sized by the world's tree: its own)
 
   buildHollows() {
     const w = this.world;
@@ -733,13 +496,14 @@ export class CastleCourtDrawing {
 
   update(dt) {
     this.t += dt;
+    if (!this.built) return;
     this.masonry.update(dt);
     this.stepJets(Math.min(dt, 0.05));
     this.stepBridge();
   }
 
   pick(ray) {
-    return this.masonry.pick?.(ray) ?? null;
+    return this.masonry?.pick?.(ray) ?? null;
   }
 }
 

@@ -77,20 +77,22 @@
   "pasture": { "id": "area-movie-pasture", "name": "The pasture", "shape": "ellipse", "size": [56, 44] }
  },
  "groups": {
-  "_": "The groups cast (movieScene.groups.json: group files' groups, each with its behaviour graph where it has one; their agents the library's examples, agents, copied into each group so the scene loads without the library): at a spot, offset [x, z] m from it; count: the members' counts by agent or species; home: an area of areas (its homeArea); route: ring (n points routeR m round it, wait s at each, a post every other) or toward (to a spot, at most routeLen m, posts at its ends, back and forth); all of its route kept in its zone. animals by the region's biome (scene.geo.biome); species: the first of the list the library has (ai/groups.js GROUP_SPECIES) put in for the group's first member; a group whose species are all missing is left out and said so.",
+  "_": "The groups cast (movieScene.groups.json: group files' groups, each with its behaviour graph where it has one; their agents the library's examples, agents, copied into each group so the scene loads without the library): at a spot, offset [x, z] m from it; count: the members' counts by agent or species; home: an area of areas (its homeArea); route: ring (n points routeR m round it, wait s at each, a post every other) or toward (to a spot, at most routeLen m, posts at its ends, back and forth); all of its route kept in its zone, unless cross: its route may run on into the next zone of the focus area when the way is all dry land there (its members handed to that zone's world at the border: src/sim/groupCrossing.js, the numbers src/files/rules/groupCrossing.json; WP-FALKLANDS2). animals by the region's biome (scene.geo.biome); species: the first of the list the library has (ai/groups.js GROUP_SPECIES) put in for the group's first member; a group whose species are all missing is left out and said so.",
   "file": "src/files/rules/movieScene.groups.json",
   "agents": "public/examples/agents",
   "cast": [
    { "group": "movie-islanders", "at": "town", "route": "ring", "routeR": 18, "n": 6, "wait": 6 },
    { "group": "movie-quay-crowd", "at": "harbour", "offset": [0, 7] },
    { "group": "movie-garrison", "at": "camp", "home": "camp" },
-   { "group": "movie-patrol", "at": "camp", "offset": [0, 26], "route": "toward", "to": "town", "routeLen": 140, "wait": 8 },
+   { "group": "movie-patrol", "at": "camp", "offset": [0, 26], "route": "toward", "to": "town", "routeLen": 140, "wait": 8, "cross": true },
    { "group": "movie-raiders", "at": "coast" }
   ],
   "animals": {
    "subpolar": [
     { "group": "movie-sheep", "at": "pasture", "home": "pasture" },
-    { "group": "movie-shore-birds", "at": "shore", "species": ["penguin", "goose", "gull"] },
+    { "group": "movie-penguins", "at": "shore", "species": ["penguin"] },
+    { "group": "movie-geese", "at": "pasture", "offset": [-20, 12], "species": ["goose"] },
+    { "group": "movie-shore-birds", "at": "coast", "offset": [0, 10], "species": ["gull"] },
     { "group": "movie-horses", "at": "pasture", "offset": [18, -10], "home": "pasture" }
    ],
    "tropical": [
@@ -113,10 +115,11 @@
   "dryRun": { "_": "The check: the story run on its own (story/story.js feed), dt s a step for at most sec s, every condition of a group down taken as met after downAfter s, every place reached; it has to come to an ending.", "dt": 1, "sec": 1200, "downAfter": 30 }
  },
  "walkIn": {
-  "_": "Where the player walks in (the walk-in start of the harbour's zone, sim/walkStart.js; its y the ground's): at the spot, back m from it away from what he looks at (lookAt), turned to face it. The scene starts in that zone, walking, the storyline running (the file's start: { as: environment, walk, zone, story }).",
+  "_": "Where the player walks in (the walk-in start of the harbour's zone, sim/walkStart.js; its y the ground's): at the spot, back m from it away from what he looks at (lookAt), turned to face it. The scene starts in that zone, walking, the storyline running (the file's start: { as: environment, walk, zone, story }). aboard (WP-FALKLANDS2): on, the start is aboard the ferry coming in: a ferry line's stop in the harbour's zone within near m of the walk-in (geoCast.js ferryStops), else the nearest in another zone within near m (the walk-in then moved to dry land within dryWithin m of that stop, in its zone, which the scene starts in), is written as the walk-in start's aboard { station, secs } and the engine brings a ferry in there secs s out with you on its deck (src/world/transport/routes/ferryArrival.js, src/files/rules/ferryStart.json); no such stop: the walk-in on the quay, said so.",
   "at": "harbour",
   "lookAt": "town",
-  "back": 2
+  "back": 2,
+  "aboard": { "on": true, "near": 600, "secs": 75, "dryWithin": 120 }
  },
  "mock": {
   "_": "--mock: the islands' mock (the made-up Skerries) and, without --people, these people made by personFromPicture.mjs --mock --shell (its stored mesh: no TRELLIS, no browser), each run in the run's people/ folder.",

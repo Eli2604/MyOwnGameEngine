@@ -37,7 +37,7 @@
  "parts": [
   {
    "name": "object / Liner",
-   "color": "#994040",
+   "color": "#a98957",
    "material": "fabric",
    "tags": [
     "physics:rigid",
@@ -62,7 +62,7 @@
   },
   {
    "name": "object / Fill top",
-   "color": "#5c4a33",
+   "color": "#5a4128",
    "material": "soil",
    "tags": [
     "physics:rigid",
@@ -87,7 +87,7 @@
   },
   {
    "name": "object / Mesh",
-   "color": "#85878c",
+   "color": "#989b9e",
    "material": "steel",
    "tags": [
     "physics:rigid",
@@ -112,7 +112,7 @@
   },
   {
    "name": "object / Coils",
-   "color": "#85878c",
+   "color": "#8f9194",
    "material": "steel",
    "tags": [
     "physics:fluid",
@@ -255,7 +255,7 @@
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 3,
  "savedAt": "2026-12-23T07:44:49.622Z",
  "kind": "thing",
  "motion": {
@@ -453,5 +453,5 @@
   }
  ],
  "thumbFile": "thumb.webp",
- "thumbRev": 2
+ "thumbRev": 3
 }

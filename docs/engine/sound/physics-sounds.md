@@ -84,7 +84,9 @@ src/vehicles/ship/frigateWorld.js: a clack per tooth).
 
 Played by the film player (cinema/filmPlayer.js, `IntroSound`) in its own context:
 
-- each beat's ambience (`INTRO_AMBIENCE`: the harbour with gulls, creaking and ropes at the dock; sea and
+- each beat's ambience (its film's data since FEAT-492: the scene file's `film.sound.ambience`, a beat's beds by level
+  and its one-shots by their [min, max] seconds apart, handed in by cinema/films.js `filmSound`; the office raid's
+  the same in its file: the rain and the building's hum. The intro's: the harbour with gulls, creaking and ropes at the dock; sea and
   wind and the pawls sailing out; storm, gale, rain and thunder at night; the sea, the distant guns and
   the gale with the pirates; the storm and the kraken's groans; the surf at Wreck Point and in the
   morning, gulls again), crossfaded at the cuts;

@@ -184,7 +184,7 @@ drag band, his boots deeper by the friction pushed through them (`groundLoadOf`)
 Example: **tracesYard** (a mud yard: the cart going round, a ball, a crate and a crate too heavy).
 
 **The world's own carts and crates as these props** (FEAT-246, WP-PROPTRACE, 2026-12-26): a scene's village cart
-(models/villageProp.js `kind` cart) with `moves` 'hitched' is the cart prop on its own object (props/village/cart, the
+(library/models/villageProp.json `kind` cart) with `moves` 'hitched' is the cart prop on its own object (props/village/cart, the
 rig's), hitched to a horse walking a round of `round` m across its place (0: the horse stands in its shafts); a scene's
 wooden crate (library/models/crate.json) with `moves` 'pushed' is the crate prop scaled to its `size` (addGroundProp `scale`: its
 base, its side where a man pushes it and its own mass by its volume — the rig's base its side —, drawn at that scale;

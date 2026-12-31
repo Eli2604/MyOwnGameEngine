@@ -23,6 +23,13 @@
  *   composedBounds(entry, boxOf)   its bounds with them laid in (boxOf(id) → a piece's { min, max }) (pure)
  *   designedShapes(entry, ctx)     a design-made object's shapes (its layout's boxes, cylinders, wedges) (pure)
  *   designedModel(entry)           those as a three group (null: none)
+ *   voxelParts(entry)              its parts tagged `hidden` that double a drawn part ("Canvas (voxels)" of "Canvas": the
+ *                                  world's voxels only, never drawn): their names (pure)
+ *   hideVoxelParts(g, entry)       its model with those parts' meshes hidden, as the world draws it (models/buildingFile.js
+ *                                  assembledDrawing leaves them out; WP-PICFIX: the drone camp's pieces showed their voxel
+ *                                  blocks over the drawn tents and sandbags). A hidden part with no drawn part of its name
+ *                                  stays: it stands for what another drawer draws (the mast foot's "Mast (voxels)" the radio
+ *                                  mast render/campPower.js draws), the picture's only sight of it.
  *
  * An animal head (FEAT-354, WP-DOGTHUMB: an entry's `animalHead`, objects/animalHead.js; no model, no pieces, no shapes) is
  * built as human.html builds it (render/dogHead.js loadDogHead: its sculpt's masses, or its own model file, in the apes'
@@ -202,12 +209,44 @@ export function designedModel(E, ctx = pictureCtx(E)) {
   return g;
 }
 
-/** Its model with its layout's pieces laid in (each piece's model as the world draws it, placed by its middle). */
-async function composedModel(E, g, load) {
+/**
+ * Its parts tagged `hidden` (voxels only: the world builds them, never draws them) that double a drawn part of its name
+ * ("Canvas (voxels)" beside "Canvas"), by their names in its model (the part's name less its "object / ").
+ */
+export function voxelParts(E) {
+  const name = (p) => String(p?.name ?? '').replace(/^object \/ /, '');
+  const hidden = (p) => (p?.tags ?? []).includes('hidden');
+  const drawn = new Set((E?.parts ?? []).filter((p) => !hidden(p)).map(name));
+  return new Set((E?.parts ?? []).filter((p) => hidden(p) && drawn.has(name(p).replace(/ \(voxels\)$/, ''))).map(name));
+}
+
+/** Its model with its voxel-only parts' meshes hidden (a mesh whose every material is one of them): as the world draws it. → g. */
+export function hideVoxelParts(g, E) {
+  const hid = voxelParts(E);
+  if (!g || !hid.size) return g;
+  g.traverse((o) => {
+    if (!o.isMesh) return;
+    const ms = Array.isArray(o.material) ? o.material : [o.material];
+    if (ms.length && ms.every((m) => hid.has(m?.name))) o.visible = false;
+  });
+  return g;
+}
+
+/** Its model with its layout's pieces laid in (each piece's model as the world draws it, placed by its middle, its voxel-only parts left out). */
+async function composedModel(E, g, load, entryOf = async () => null) {
   const parts = composedParts(E);
   if (!parts.length) return g;
   const ids = [...new Set(parts.map((P) => P.object))];
-  const models = new Map(await Promise.all(ids.map(async (pid) => [pid, await load(pid).catch(() => null)])));
+  const models = new Map(
+    await Promise.all(
+      ids.map(async (pid) => {
+        const m = await load(pid).catch(() => null);
+        // (a clone of it hidden so, not the cached model the world draws)
+        const c = m ? m.clone(true) : null;
+        return [pid, c ? hideVoxelParts(c, await Promise.resolve(entryOf(pid)).catch(() => null)) : null];
+      }),
+    ),
+  );
   const G = new THREE.Group();
   G.name = `composed:${E.id}`;
   if (g) G.add(g);
@@ -215,6 +254,7 @@ async function composedModel(E, g, load) {
   for (const P of parts) {
     const m = models.get(P.object);
     if (!m) continue;
+    // (its middle by its whole model, hidden parts too: as models/buildingFile.js places a piece by its mesh's middle)
     if (!mids.has(P.object)) mids.set(P.object, new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3()));
     const at = new THREE.Group();
     at.matrixAutoUpdate = false;
@@ -247,7 +287,7 @@ export async function animalHeadModel(E, { fetch: F = globalThis.fetch, base } =
 
 /** An object's model (as the world draws it; composed of its pieces; built from its design; or an animal head) pictured by the editor's stage. → a data URL. */
 export async function drawObject(id, rules = RULES) {
-  const [{ loadImportedModel }, { editorStage }, { modelStore }] = await Promise.all([import('../render/importedModels.js'), import('../render/stage.js'), import('./modelStore.js')]);
+  const [{ loadImportedModel }, { editorStage }, { modelStore }] = await Promise.all([import('../render/importedModels.js'), import('../render/stage.js'), import('../objects/modelStore.js')]);
   const E = await modelStore().get(id).catch(() => null);
   // (an animal head: its own builder, its model file too when it names one, not the plain imported model)
   if (E?.animalHead) return editorStage().thumb(await animalHeadModel(E), thumbOptions({ rules }));
@@ -268,9 +308,11 @@ export async function drawObject(id, rules = RULES) {
       }
     }
   }
-  const own = E?.main === null || (E && !(E.files ?? []).length) ? null : await loadImportedModel(id);
+  const loaded = E?.main === null || (E && !(E.files ?? []).length) ? null : await loadImportedModel(id);
+  // (its voxel-only parts left out, as the world draws it: WP-PICFIX)
+  const own = loaded && voxelParts(E).size ? hideVoxelParts(loaded.clone(true), E) : loaded;
   const designed = E ? designedModel(E) : null;
-  let g = E ? await composedModel(E, own, (pid) => loadImportedModel(pid)) : own;
+  let g = E ? await composedModel(E, own, (pid) => loadImportedModel(pid), (pid) => modelStore().get(pid)) : own;
   if (designed) {
     if (!g) g = designed;
     else g.add(designed);

@@ -20,18 +20,17 @@ import './worldActions.js';
 import './vesselActions.js';
 // (and a Rig bench clip played on a placed object by one of its cast: { act: 'benchPlay', who, object, anim? }, FEAT-316)
 import '../rig/benchPlayWorld.js';
-import INTRO_FILE from '../../public/examples/scenes/intro/intro.scene.json' with { type: 'json' };
 import OFFICE_FILE from '../../public/examples/scenes/officeMovie/officeMovie.scene.json' with { type: 'json' };
 import SPELL_FILE from '../../public/examples/scenes/spellHall/spellHall.scene.json' with { type: 'json' };
-import { FILM_SCENES } from '../files/filmScenes.js';
-import { OFFICE_AMBIENCE, officeEventSound } from '../audio/introSound.js';
+import { FILM_SCENES, sceneKeyOf } from '../files/filmScenes.js';
+import { officeEventSound } from '../audio/introSound.js';
 
-/** The intro as the player plays it (its skip button's label and its end's title: its scene file's film, skipLabel and endTitle). */
+/** The intro as the player plays it (its skip button's label and its end's title: its scene file's film, skipLabel and endTitle; its beats' sounds its film's sound). */
 export const INTRO_FILM = { Director: FilmDirector, sound: {} };
-/** The office raid as the player plays it: its sound (the rain, its world's events); its script its scene file's film. */
+/** The office raid as the player plays it: its world's events heard; the rain and the hum of each beat its scene file's film.sound, its script its film. */
 export const OFFICE_FILM = {
   Director: FilmDirector,
-  sound: { ambience: OFFICE_AMBIENCE, eventSound: officeEventSound },
+  sound: { eventSound: officeEventSound },
   skipLabel: 'Skip the film ▸▸ (Esc)',
 };
 /** The spell hall's film as the player plays it: the sounds of its world's events; its script its scene file's film (FEAT-244: a beat per spell of the Magic branch). */
@@ -44,7 +43,7 @@ export const SPELL_FILM = {
 export const KRAKEN_FILM = { Director: FilmDirector, sound: {} };
 
 export const FILM_KINDS = {
-  intro: { flag: FILM_FLAGS.intro, base: INTRO_FILM, script: (film) => hydrateFilm(film), file: INTRO_FILE },
+  intro: { flag: FILM_FLAGS.intro, base: INTRO_FILM, script: (film) => hydrateFilm(film), file: FILM_SCENES.intro },
   office: { flag: FILM_FLAGS.office, base: OFFICE_FILM, script: (film) => hydrateFilm(film), file: OFFICE_FILE, endTitle: 'The lab' },
   spellHall: { flag: FILM_FLAGS.spellHall, base: SPELL_FILM, script: (film) => hydrateFilm(film), file: SPELL_FILE, endTitle: 'The spell hall' },
   kraken: { flag: FILM_FLAGS.kraken, base: KRAKEN_FILM, script: (film) => hydrateFilm(film), file: FILM_SCENES.kraken },
@@ -54,25 +53,35 @@ export const FILM_KINDS = {
 export { filmKindOf };
 export const isFilm = (sc) => !!filmKindOf(sc);
 
+/**
+ * A film's sound (FEAT-492, WP-PAGESCENES): its kind's (the world's events heard) with each beat's ambience, its beds and
+ * one-shots (audio/introSound.js IntroSound), its film's data (film.sound.ambience: { beatId: { beds: { kind: level },
+ * every: { kind: [min, max] s } } }), else its kind's scene file's (a scene saved before its film carried its sound).
+ */
+export function filmSound(F, film) {
+  const ambience = film?.sound?.ambience ?? sceneKeyOf(F.file, 'film')?.sound?.ambience;
+  return { ...F.base.sound, ...(ambience ? { ambience } : {}) };
+}
+
 /** The film a scene plays: its own script (scene.film, from its file or as the editor left it) through its kind's hooks. */
 export function filmOf(sc) {
   const F = FILM_KINDS[filmKindOf(sc)];
   if (!F) return null;
   // (a scene of the kind without a film of its own: the kind's scene file's)
-  const film = sc.film?.beats?.length ? sc.film : F.file?.scene.film;
-  if (!film) return F.base;
+  const film = sc.film?.beats?.length ? sc.film : sceneKeyOf(F.file, 'film');
+  if (!film) return { ...F.base, sound: filmSound(F, null) };
   try {
     // (its skip button's label as its film has it, any film's: FEAT-241, the intro's no longer in code)
-    return { ...F.base, ...(typeof film.skipLabel === 'string' ? { skipLabel: film.skipLabel } : {}), script: F.script(film) };
+    return { ...F.base, sound: filmSound(F, film), ...(typeof film.skipLabel === 'string' ? { skipLabel: film.skipLabel } : {}), script: F.script(film) };
   } catch (e) {
     console.warn('the film script of this scene does not play (its code hooks?):', e);
-    return F.base;
+    return { ...F.base, sound: filmSound(F, film) };
   }
 }
 /** What is said as you walk in at a film's end: its film's endTitle (data, any film), else its kind's. */
 export const filmEndTitle = (sc) => {
   const F = FILM_KINDS[filmKindOf(sc)];
   if (!F) return '';
-  const film = sc.film?.beats?.length ? sc.film : F.file?.scene.film;
+  const film = sc.film?.beats?.length ? sc.film : sceneKeyOf(F.file, 'film');
   return (typeof film?.endTitle === 'string' ? film.endTitle : null) ?? F.endTitle ?? '';
 };

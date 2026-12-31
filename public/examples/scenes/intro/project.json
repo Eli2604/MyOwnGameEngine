@@ -13,5 +13,8 @@
   "intro.scene.json"
  ],
  "thumbnail": "thumbnail.svg",
- "showcase": "intro"
+ "showcase": "intro",
+ "uses": [
+  "fantasy"
+ ]
 }

@@ -1,0 +1,131 @@
+{
+ "format": "fireSim.pageStage",
+ "version": 1,
+ "id": "cloudsSky",
+ "name": "The sky alone: its clouds over a plain with a few blocks",
+ "page": "test/pages/clouds.html",
+ "about": "test/pages/clouds.html (FEAT-492, WP-PAGESCENES: the page's sky in a file, no longer inline JS): weather the sky's (sim/sky.js skyState, render/clouds.js updateClouds: the hour, the season, the cover (-1: by the sunshine), the clouds' kind, rain, fog, lightning, the wind); camera its lens (fov degrees, near, far m), the eye at y m looking yaw and pitch degrees; light: the sun (colour, strength at full: the page's applySky scales it as render/view.js does) and the hemisphere (sky, ground, strength); planes: the ground (size m square, the clouds' shadows on it: cloudShadow); blocks: count boxes on a spiral (each turn rad round, r0 m out and dr further each), size m square, height plus heightStep for each of heightCycle, their colour and roughness, the clouds' shadows on them; start the clouds' clock (s); flash 0..1 lightning held on. params: the URL's (files/pageStages.js stageParams: a number with no value here is set only when the URL has it, the day).",
+ "weather": {
+  "time": 12,
+  "season": "summer",
+  "sunshine": 1,
+  "clouds": -1,
+  "cloudKind": "auto",
+  "rain": 0,
+  "fog": 0,
+  "lightning": 0,
+  "windSpeed": 6,
+  "windDir": 30
+ },
+ "camera": {
+  "fov": 60,
+  "near": 0.5,
+  "far": 6000,
+  "y": 3,
+  "yaw": 200,
+  "pitch": 14,
+  "look": 10
+ },
+ "light": {
+  "sun": {
+   "color": "#ffffff",
+   "intensity": 2.4
+  },
+  "hemi": {
+   "sky": "#dfeeff",
+   "ground": "#4a3f30",
+   "intensity": 1
+  }
+ },
+ "planes": [
+  {
+   "name": "ground",
+   "size": 6000,
+   "y": 0,
+   "color": "#7c8f58",
+   "roughness": 1,
+   "cloudShadow": true
+  }
+ ],
+ "blocks": {
+  "count": 40,
+  "turn": 2.4,
+  "r0": 30,
+  "dr": 22,
+  "size": 8,
+  "height": 6,
+  "heightStep": 4,
+  "heightCycle": 5,
+  "color": "#b9b2a4",
+  "roughness": 0.9,
+  "cloudShadow": true
+ },
+ "start": 40,
+ "flash": 0,
+ "params": [
+  {
+   "key": "time",
+   "path": "weather.time",
+   "type": "number"
+  },
+  {
+   "key": "day",
+   "path": "weather.day",
+   "type": "number"
+  },
+  {
+   "key": "clouds",
+   "path": "weather.clouds",
+   "type": "number"
+  },
+  {
+   "key": "kind",
+   "path": "weather.cloudKind"
+  },
+  {
+   "key": "rain",
+   "path": "weather.rain",
+   "type": "number"
+  },
+  {
+   "key": "fog",
+   "path": "weather.fog",
+   "type": "number"
+  },
+  {
+   "key": "lightning",
+   "path": "weather.lightning",
+   "type": "number"
+  },
+  {
+   "key": "wind",
+   "path": "weather.windSpeed",
+   "type": "number"
+  },
+  {
+   "key": "yaw",
+   "path": "camera.yaw",
+   "type": "number"
+  },
+  {
+   "key": "pitch",
+   "path": "camera.pitch",
+   "type": "number"
+  },
+  {
+   "key": "y",
+   "path": "camera.y",
+   "type": "number"
+  },
+  {
+   "key": "t",
+   "path": "start",
+   "type": "number"
+  },
+  {
+   "key": "flash",
+   "path": "flash",
+   "type": "number"
+  }
+ ]
+}

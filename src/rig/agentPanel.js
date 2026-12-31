@@ -3,7 +3,7 @@ import { BREEDS } from '../files/creatures.js';
 import { SPECIES } from '../files/creatures.js';
 import { SQUAD_TREE, squadPreset } from '../ai/squadSkills.js';
 import { openOverlay } from '../ui/overlay.js';
-import { mountAnimations } from '../editor/animations.js';
+import { mountAnimations } from './animations.js';
 import { mountBodySection } from './bodyPanel.js';
 import { normalizeBody } from '../sim/body.js';
 import { mountHandsSection } from './handsPanel.js';

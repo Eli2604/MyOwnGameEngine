@@ -1,0 +1,192 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "droneCamp",
+ "label": "Drone camp (tents, ops desk, launch pads, mast, jammers)",
+ "about": "A drone camp in the world (the props of the Military camp page as objects of the voxel world): a ring of HESCO bastions (earth-filled wire baskets) with a gate, the command tent with the drone operations desk (a monitor per drone and the tactical map), two tents for the crews, launch pads with quadcopters parked on them, a radio mast, jammers (electronic warfare: they cut GNSS or the radio link round them), floodlights on poles and the power panel where the cables from the solar park and the wind turbine come in. It runs on its grid (`grid`, sim/power.js): the operations (monitors, radios, chargers) take `opsLoad`, the floodlights `lightsLoad` at night; short of power the lights go out first, then the monitors go dark (render/campPower.js). Its pieces are library files (props/military/*), laid by the camp's layout file props/military/drone-camp for its radius, gate, gate gap, drones and jammers (the ring a polar repeat with a gap: rig/rigLayout.js, FEAT-485); their voxels the pieces' (the earth fill anchored; the canvas fabric, as wet as tentMoisture: it burns, a blast tears it), hidden and drawn over by render/villageDrawing.js (kind 'camp': one instanced draw a piece's part, each copy tied to its voxels); the small things that light up or move (screens, drones, lamp heads, antennas, the mast's lattice) drawn by render/campPower.js from its spots, the layout file's points.",
+ "shape": {
+  "kind": "layout",
+  "file": "props/military/drone-camp",
+  "note": "Its shape the library object props/military/drone-camp (its pieces laid for any radius, gate, gap, drones and jammers: models/layoutModel.js); its parameters the entry's, then these (what it passes to the simulation and the drawing). WP-AUDITPORT2 (FEAT-485): models/droneCamp.js and src/files/rules/droneCamp.json were it."
+ },
+ "params": {
+  "monitors": {
+   "value": 6,
+   "min": 1,
+   "max": 9,
+   "step": 1,
+   "label": "Monitors on the ops desk"
+  },
+  "opsLoad": {
+   "value": 1.6,
+   "min": 0.1,
+   "max": 20,
+   "step": 0.1,
+   "label": "Operations load (kW: monitors, radios, chargers)"
+  },
+  "lightsLoad": {
+   "value": 1.2,
+   "min": 0,
+   "max": 10,
+   "step": 0.1,
+   "label": "Floodlights (kW, at night)"
+  },
+  "grid": {
+   "value": "camp",
+   "label": "Grid it runs on"
+  },
+  "tentMoisture": {
+   "value": 0.08,
+   "min": 0.02,
+   "max": 1,
+   "step": 0.01,
+   "label": "Tent canvas moisture (kg/kg)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "padY": 0.12
+  },
+  "set": [
+   {
+    "in": "prims[]",
+    "where": {
+     "material": "fabric"
+    },
+    "fields": {
+     "moisture": "$tentMoisture"
+    },
+    "note": "the tents' canvas as wet as it says"
+   }
+  ],
+  "emit": [
+   {
+    "into": "loads",
+    "when": "kit",
+    "item": {
+     "grid": "$grid",
+     "ops": "=$opsLoad*1000",
+     "lights": "=$lightsLoad*1000",
+     "p": {
+      "@filePoint": "desk",
+      "field": "position",
+      "else": [
+       0,
+       0,
+       0
+      ]
+     },
+     "label": "drone camp"
+    }
+   },
+   {
+    "into": "props",
+    "when": "kit",
+    "note": "what render/campPower.js draws (screens, drones on their pads (padY: a pad's top), the mast, the jammers, the lamp heads) at the layout file's points",
+    "item": {
+     "type": "droneCamp",
+     "p": [
+      0,
+      0,
+      0
+     ],
+     "grid": "$grid",
+     "desk": {
+      "@filePoint": "desk",
+      "field": "position",
+      "else": [
+       0,
+       0,
+       0
+      ]
+     },
+     "monitors": "$monitors",
+     "pads": {
+      "@each": {
+       "as": "P",
+       "over": {
+        "@filePoints": "pad",
+        "field": "position"
+       }
+      },
+      "item": [
+       "$P.0",
+       "$padY",
+       "$P.2"
+      ]
+     },
+     "drones": "$drones",
+     "mast": {
+      "@filePoint": "mast",
+      "field": "position",
+      "else": [
+       0,
+       0,
+       0
+      ]
+     },
+     "jammers": {
+      "@each": {
+       "as": "J",
+       "over": {
+        "@filePoints": "jammer"
+       }
+      },
+      "item": {
+       "p": "$J.position",
+       "kind": "$J.kind"
+      }
+     },
+     "lamps": {
+      "@each": {
+       "as": "L",
+       "over": {
+        "@filePoints": "lamp"
+       }
+      },
+      "item": [
+       "$L.position.0",
+       "$L.head",
+       "$L.position.2"
+      ]
+     },
+     "panel": {
+      "@filePoint": "panel",
+      "field": "position",
+      "else": [
+       0,
+       0,
+       0
+      ]
+     },
+     "ring": "$radius"
+    }
+   },
+   {
+    "into": "props",
+    "append": true,
+    "note": "its bastions and tents drawn over their voxels: render/villageDrawing.js, kind 'camp' (the layout file's instances for the same context)",
+    "item": {
+     "type": "village",
+     "kind": "camp",
+     "params": {
+      "file": "props/military/drone-camp",
+      "ctx": {
+       "radius": "$radius",
+       "gate": "$gate",
+       "gateGap": "$gateGap",
+       "drones": "$drones",
+       "jammers": "$jammers",
+       "kit": "$kit"
+      }
+     },
+     "p": [
+      0,
+      0,
+      0
+     ]
+    }
+   }
+  ]
+ }
+}

@@ -10,7 +10,7 @@ import { rigOf } from '../src/rig/rigFiles.js';
 import { objectModel } from '../src/render/objectFiles.js';
 import { LINE_COLOURS, LINE_LOOKS } from '../src/world/transport/port/containers.js';
 import { rigTargetForRigItem } from '../src/rig/rigItems.js';
-import { animationGroups } from '../src/editor/animations.js';
+import { animationGroups } from '../src/rig/animations.js';
 
 test('keys sampled: linear between, held at the ends', () => {
   const K = { a: [[0, 0], [10, 20]], b: [[2, 5]] };

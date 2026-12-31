@@ -38,7 +38,7 @@ import { creatureTongueAt, motionLength, tongueSet, CREATURE_TONGUES } from '../
 import { BeastLimp } from './beastLimp.js';
 import { wearTack, updateTack, dropTack } from './animalTack.js';
 import { noseLeather, noseLeatherLod } from './noseLeather.js';
-import { shapeCreatureFace, closeCreatureFace, creatureFaceLod, creatureFaceLight, pupilScale } from './creatureFace.js';
+import { shapeCreatureFace, closeCreatureFace, creatureFaceLod, creatureFaceLight, creatureFaceMood, creatureFaceBlink, moodPupil, pupilScale } from './creatureFace.js';
 import { layQuadDigits, layBirdDigits, stepDigits, digitsActive, creatureRung, quadLegs, quadWant, birdWant, hoofWant, CREATURE_DIGITS } from './creatureDigits.js';
 import { FUR_CLOSE_GLSL, FUR_CLOSE, FC_U, furCloseGlsl, furCloseMaterial, furKAttribute, shortFaceFur, shellPlaces, closeShellCount, shellsAt, setShellCount } from './furClose.js';
 const _tmo = { out: 0, up: 0, side: 0, flicker: 0, jaw: 0, done: false };
@@ -454,7 +454,8 @@ export function poseCatMood(F, a, t, L) {
   // the eyes: shut asleep, narrowed content, wide in fear; the pupils wide in fear or the dark of a hunt, slits at ease
   const open = L.face ? 0.1 + 0.9 * M.eyes : a.asleep ? 0.1 : 1;
   for (const e of eyes) e.scale.set(1, open, 1);
-  const wide = L.face ? 1 + 3.5 * Math.max(M.fear, M.alert * 0.4) : 1;
+  // (WP-ANIMALFACE2: by its pupil's kind, creatureFace.json mood.pupil: a cat's slit to a disc in fright, narrower calm)
+  const wide = L.face ? moodPupil(F.face?.rules ?? null, M) : 1;
   for (const p of pupils) pupilScale(F, p, wide * (F.pupilWide ?? 1), a.asleep);
 }
 
@@ -1303,7 +1304,9 @@ function buildBird(sp, coatName, size, a = null) {
   birdBones(F);
   // (WP-ANIMALHEADS3: its face close up: its eyes' iris under a cornea, its round pupils by the light, its eye ring and
   // nictitating membrane, its beak's nares and cere, a bird of prey's brow ridge; at the close rungs only: render/creatureFace.js)
-  closeCreatureFace(F, sp);
+  // (a bird with no face of its own in the rules wears the one its species names, birds.json face: the penguin and the goose
+  // the gull's, WP-FALKLANDS2)
+  closeCreatureFace(F, S.face ?? sp);
   // (its toes and its wings' digits from its rig file's tables: the toes' meshes and the alula skinned to them, the major
   // digit on the feather rays: render/creatureDigits.js, WP-CREATUREDIGITS)
   layBirdDigits(F);
@@ -1639,7 +1642,8 @@ export class AnimalRenderer {
         creatureFaceLod(F, lod);
       }
       // (WP-ANIMALHEADS: its pupils by the light at its eyes while its close face is drawn)
-      if (F.face) creatureFaceLight(F, dt);
+      // (WP-ANIMALFACE2: the made pupils by its mood too; a bird's nictitating membrane swept across as it blinks)
+      if (F.face) creatureFaceMood(F, a, dt), creatureFaceLight(F, dt), creatureFaceBlink(F, dt, a);
       // (WP-FURCLOSE2: the close rung's shells between the far rungs' within the rules' shells.near: render/furClose.js)
       if (lod === 0) {
         const near = eye ? d : null;
@@ -1848,7 +1852,7 @@ export function mergeCreature(F) {
   F.casters = [];
   F.details = [];
   F.merged = [];
-  if (F.face) F.faceDraws = [];
+  if (F.face) (F.faceDraws = []), (F.faceMerged = new Map());
   const box = new THREE.Box3();
   // (one skeleton for all its meshes: its bones' matrices uploaded once a frame, not once each)
   const bones = [...groups.values()].flatMap((g) => g.list);
@@ -2027,6 +2031,11 @@ export function mergeCreature(F) {
     // (WP-ANIMALFIX: the nose leather's own draw, hidden past the close rungs; shared with another part: kept at every rung)
     if (F.nose && list.includes(F.nose)) F.noseMesh = list.length === 1 ? mesh : null;
     if (kind === 'face') F.faceDraws.push(mesh);
+    // (WP-ANIMALFACE2: where each close part's vertices went, a bird's membrane reshaped as it blinks: render/creatureFace.js)
+    if (kind === 'face') {
+      let v = 0;
+      for (const o of list) F.faceMerged.set(o, { mesh, v0: v }), (v += o.geometry.attributes.position.count);
+    }
   }
   // (WP-ANIMALHEADS: its close face as at the close rung)
   if (F.face) (F.face.on = null), creatureFaceLod(F, 0);
