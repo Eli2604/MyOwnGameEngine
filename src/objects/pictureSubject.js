@@ -39,6 +39,7 @@
 import RULES from '../files/rules/pictureSubject.json' with { type: 'json' };
 import { wholeBody } from './photoPose.js';
 import { stature, BODY_FIELDS } from '../sim/body.js';
+import { normalizeLayers } from '../sim/bodyLayers.js';
 import { FACE_FIELDS } from '../sim/faceSculpt.js';
 import { ageOf, yearsOf } from '../sim/ageYears.js';
 import { SPECIES, COATS } from '../files/creatures.js';
@@ -533,7 +534,18 @@ export function pictureMeasures(pose, px, R = RULES, o = {}) {
       waist: widthAcross(px, lerp2(P.shoulderMid, P.hipMid, M.waist), sideways, Math.round(0.4 * H), R) / H,
       thigh: (across(P.hipL, P.kneeL, M.thigh) + across(P.hipR, P.kneeR, M.thigh)) / 2,
       shin: (across(P.kneeL, P.ankleL, M.shin) + across(P.kneeR, P.ankleR, M.shin)) / 2,
+      // (WP-SCRIPTRUN1: the bust's width, across the chest below the shoulders)
+      bust: widthAcross(px, lerp2(P.shoulderMid, P.hipMid, M.bust), sideways, Math.round(0.4 * H), R) / H,
     };
+    // (WP-SCRIPTRUN1: the legs joined by what she wears between them, a skirt or a long dress (its clothes, not her
+    // skin or the background, half way between the two legs): their silhouette is the garment's, not her legs')
+    const seg = px.seg?.w === px.w && px.seg?.h === px.h ? px.seg : null;
+    const joined = (a, b) => {
+      const [x, y] = lerp2(a, b, 0.5);
+      if (bgAt(px, x, y, R.background)) return false;
+      return !seg || seg.cls[Math.round(y) * px.w + Math.round(x)] === SEG_CLASS.clothes;
+    };
+    m.legsJoined = { thigh: joined(lerp2(P.hipL, P.kneeL, M.thigh), lerp2(P.hipR, P.kneeR, M.thigh)), shin: joined(lerp2(P.kneeL, P.ankleL, M.shin), lerp2(P.kneeR, P.ankleR, M.shin)) };
   }
   for (const k of Object.keys(m)) if (typeof m[k] === 'number' && k !== 'heightPx' && k !== 'top') m[k] = Math.round(m[k] * 1e4) / 1e4;
   if (m.widths) for (const k of Object.keys(m.widths)) m.widths[k] = Math.round(m.widths[k] * 1e4) / 1e4;
@@ -575,7 +587,9 @@ export function shapePerson(pose, px, o = {}, R = RULES) {
   const fromPicture = m.widths ? m.widths.waist / a.widths.waist : 1;
   const fromGuide = o.guide?.depth && o.guide?.height ? o.guide.depth / o.guide.height / PR.guide.depthShare : null;
   const build = fromGuide == null ? fromPicture : (1 - PR.guide.weight) * fromPicture + PR.guide.weight * fromGuide;
-  const legW = m.widths ? (m.widths.thigh / a.widths.thigh + m.widths.shin / a.widths.shin) / 2 : build;
+  // (the legs' widths from their silhouette, unless a skirt or a long dress joins them there: then the build's, WP-SCRIPTRUN1)
+  const legOf = (k) => (m.widths && !m.legsJoined?.[k] ? m.widths[k] / a.widths[k] : build);
+  const legW = m.widths ? (legOf('thigh') + legOf('shin')) / 2 : build;
   const B = {
     head: ratio('head'), neck: 1, chest: ratio('torso'), waist: ratio('torso'), shoulders: ratio('shoulders'), hips: ratio('hips'),
     upperArm: ratio('upperArm'), foreArm: ratio('foreArm'), hand: 1, thigh: ratio('thigh'), shin: ratio('shin'), foot: 1,
@@ -692,7 +706,9 @@ export function segHair(px, P, m, earSpan, height, R = RULES) {
   const span = Math.max(1, yB - y0);
   const col = hairPigment(seen, G.pigment);
   const root = hairPigment(classColour(px, seg, [SEG_CLASS.hair], (i) => keep(i) && Math.floor(i / px.w) <= y0 + G.rootTip * span, G.lum) ?? seen, G.pigment);
-  const tip = hairPigment(classColour(px, seg, [SEG_CLASS.hair], (i) => keep(i) && Math.floor(i / px.w) >= yB - G.rootTip * span, G.lum) ?? seen, G.pigment);
+  // (its ends' colour from their lighter strands, the shadowed ones between them left out: sun-lightened ends, a balayage,
+  // read as dark as the roots otherwise; WP-SCRIPTRUN1)
+  const tip = hairPigment(classColour(px, seg, [SEG_CLASS.hair], (i) => keep(i) && Math.floor(i / px.w) >= yB - G.rootTip * span, G.tipLum ?? G.lum) ?? seen, G.pigment);
   const yS = P.shoulderMid[1], yH = P.hipMid[1];
   const marks = [['hips', yH], ['waist', yS + G.waist * (yH - yS)], ['chest', yS + G.chest * (yH - yS)], ['shoulders', yS], ['neck', P.earMid[1] + 0.5 * (yS - P.earMid[1])]];
   const reach = marks.find(([, y]) => yB >= y)?.[0] ?? 'ears';
@@ -928,7 +944,8 @@ export function dressPerson(pose, px, shaped, R = RULES) {
   };
   const same = (a, b) => !!a && !!b && dist3(a, b) <= Dr.sameTol;
   const torso = reg.torso, up = both('upperArmL', 'upperArmR'), fore = both('foreArmL', 'foreArmR');
-  const thigh = both('thighL', 'thighR'), shin = both('shinL', 'shinR'), foot = both('footL', 'footR');
+  const thigh = both('thighL', 'thighR'), shin = both('shinL', 'shinR');
+  let foot = both('footL', 'footR');
   const bt = reg.betweenThighs, bs = reg.betweenShins;
   const filled = (r) => r.share >= Dr.filledShare && !!r.col;
   const garments = [];
@@ -979,16 +996,27 @@ export function dressPerson(pose, px, shaped, R = RULES) {
   const height = shaped.numbers?.height ?? R.person.height;
   const heel = heelOf(P, Hpx, height, R);
   let feet = 'bare';
+  // (WP-SCRIPTRUN1: under a long dress one foot hidden by its hem (in its colour), the other seen: her shoes read from the
+  // one seen alone, not the two mixed)
+  let feetSeen = ['footL', 'footR'];
+  if (top === 'dress' && torso.col) {
+    const hid = feetSeen.filter((n) => reg[n]?.col && same(reg[n].col, torso.col));
+    if (hid.length === 1) {
+      feetSeen = feetSeen.filter((n) => !hid.includes(n));
+      const r = reg[feetSeen[0]];
+      foot = { col: r.col, skin: r.skin, n: r.n, share: r.share };
+    }
+  }
   if (foot.col && !foot.skin) {
     feet = heel > 0 ? 'heels' : 'boots';
     // (under a gown to the floor her shoes are hidden: the gown's colour on her feet, her shoes made in a plain one)
     const hidden = torso.col && same(foot.col, torso.col) && top === 'dress';
     add(feet, hidden ? rgbOf(Gw.hiddenShoes) : foot.col, { ease: 0, cut: 'fitted', length: 'ankle', ...(heel > 0 ? { heel } : {}) });
   } else if (foot.col) {
-    const strapped = Math.max(...['footL', 'footR'].map((n) => stripShare(px, P[Dr.regions[n].from], P[Dr.regions[n].to], Dr.regions[n].t, Dr.regions[n].half * span, (c) => dist3(c, skin) > Dr.skinTol, R)));
+    const strapped = Math.max(...feetSeen.map((n) => stripShare(px, P[Dr.regions[n].from], P[Dr.regions[n].to], Dr.regions[n].t, Dr.regions[n].half * span, (c) => dist3(c, skin) > Dr.skinTol, R)));
     if (strapped >= Gw.sandalStraps) {
       feet = 'sandals';
-      add('sandals', [...strapColour(px, P, skin, span, R)], { ease: 0, cut: 'fitted', length: 'ankle', heel: Math.max(heel, 0) || undefined });
+      add('sandals', [...strapColour(px, P, skin, span, R, feetSeen)], { ease: 0, cut: 'fitted', length: 'ankle', heel: Math.max(heel, 0) || undefined });
       if (!garments.at(-1).heel) delete garments.at(-1).heel;
     }
   }
@@ -1026,10 +1054,14 @@ export function heelOf(P, Hpx, height, R = RULES) {
   const h = raise - Gw.flatRaise;
   return h >= Gw.heelMin ? r3(h) : 0;
 }
-/** A sandal's straps' colour: the foot strips' pixels that are not skin (their median). */
-function strapColour(px, P, skin, span, R) {
+/**
+ * A sandal's straps' colour: the foot strips' pixels that are not skin (their median); with the picture's classes read, its
+ * other things' (a shoe's class, not her skin's shadow; WP-SCRIPTRUN1).
+ */
+function strapColour(px, P, skin, span, R, feet = ['footL', 'footR']) {
   const cols = [];
-  for (const n of ['footL', 'footR']) {
+  const seg = segOf(px);
+  for (const n of feet) {
     const G = R.dress.regions[n], a = P[G.from], b = P[G.to], half = G.half * span;
     const len = D(a, b) || 1;
     for (let i = 0; i <= 24; i++)
@@ -1040,7 +1072,7 @@ function strapColour(px, P, skin, span, R) {
         const k = (y * px.w + x) * 4;
         if (isBg(px, k, R.background)) continue;
         const c = [px.data[k], px.data[k + 1], px.data[k + 2]];
-        if (dist3(c, skin) > R.dress.skinTol) cols.push(c);
+        if (seg ? seg.cls[k >> 2] === SEG_CLASS.others : dist3(c, skin) > R.dress.skinTol) cols.push(c);
       }
   }
   return median(cols) ?? [96, 64, 40];
@@ -1237,6 +1269,14 @@ export function personOver(shaped, dressed, { name = 'Person from a picture', bl
   if (sexAge?.sex === 'female' || sexAge?.sex === 'male') {
     const woman = sexAge.sex === 'female';
     body = { ...body, preset: woman ? 'woman' : body?.preset === 'woman' ? 'average' : body?.preset ?? 'average' };
+    // (WP-SCRIPTRUN1: a woman's bust from the picture: the silhouette's width at the bust over the waist's, her chest's fat by
+    // the rules' knots (person.bust); her other layers as they were)
+    const bw = shaped.numbers?.measures?.widths;
+    if (woman && bw?.bust > 0 && bw?.waist > 0) {
+      const chest = r3(knotLine(RULES.person.bust.chest, bw.bust / bw.waist));
+      const L = normalizeLayers({ ...(body.layers ?? {}), fat: { ...(body.layers?.fat ?? {}), chest } });
+      if (L) body = { ...body, layers: L };
+    }
     looks.face = { ...(looks.face ?? {}), fem: woman ? 1 : 0 };
     if (woman) looks.beard = 'clean';
     said.push(woman ? 'a woman' : 'a man');

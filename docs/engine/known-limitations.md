@@ -513,6 +513,25 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   Headwear, jewellery, weapons, prints and patterns are not read (a plain colour a garment); his garments are the
   library's templates in the picture's colours, not their cut. See
   [a person shaped and dressed by the picture](local-3d-generation.md#a-person-the-blank-person-shaped-and-dressed-by-the-picture).
+- **A woman in a long dress from a photo keeps these limits (WP-SCRIPTRUN1, the user's photo run of 2026-12-31).**
+  - In the walk's stride her back leg's shin passes out through a fitted floor-length skirt: the slit is cut in the
+    pattern but does not open for the leg, and the skirt is live only below `garments.json gown.live.from` (its upper part
+    rides her thighs' bones).
+  - Her heeled sandals are the library's closed sandal shell in one colour, read from the picture's "others" pixels at
+    the foot (the soles' dark more than the silver straps): no separate thin straps, no ankle strap, no clear or metallic
+    straps.
+  - Thin straps are read by a line of the dress's colour crossing the strap regions (`stripCross`): dark hair lying over
+    a bare shoulder in the dress's colour also reads as a strap. A halter or a cord crossed behind the neck is drawn as
+    the pattern's plain straps over the shoulders.
+  - Her bust is read from its width over the waist's from the front (the arms beside it can widen it); its depth is not
+    seen. Her hair's ends take their lighter pixels' colour within natural hair's hues (`hairPigment`): a pale beige
+    blonde comes out more golden; a loose wave still draws as curled strands.
+  - Jewellery (a necklace, earrings, a ring) is not read.
+  - On the mock's capsule shell (`--mock --shell`) a long dress with heels fails the shell's `pokeMax` check (0.114 of
+    the covered paint through it, 0.1 allowed): the shoe shell and the hems on thin capsules; a real TRELLIS shell of
+    her is the test.
+  - With her long wavy hair the bench draws about 554 000 triangles at about 0.4 fps (headless, the laptop's GPU): her
+    shape, dress and animate steps take minutes.
 - **A person's sex and age from a picture are a rough heuristic (WP-KITPIC, FEAT-437).** No open-licence age or sex
   classifier small enough for the browser was found: the usual ones are trained on UTKFace, Adience or IMDB-WIKI (their
   licences for non-commercial research only), InsightFace's genderage model the same; MediaPipe's Face Landmarker
