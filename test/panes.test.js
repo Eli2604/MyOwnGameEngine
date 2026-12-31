@@ -496,10 +496,11 @@ test('GA: the Groups’ members change places (a figure dragged on the stage ont
   assert.deepEqual(M(), [['Medic', 1], ['Foot soldier', 2], ['Officer', 1]], 'one undo step');
   assert.ok(P.undo());
   assert.deepEqual(M(), [['Officer', 1], ['Foot soldier', 2], ['Medic', 1]]);
-  // the list's menu: make the leader, a place forward or back, take out
+  // the list's menu: make the leader, a place forward or back, a man's animal (WP-LEASH, FEAT-481: a human member's own
+  // dog on a leash, running free, at heel, none, his agent's again), take out
   const menu = P.memberMenu({ clientX: 10, clientY: 10 }, 2);
   const labels = menu.querySelectorAll('.ctxItem').map((b) => b.dataset.label);
-  assert.deepEqual(labels, ['＋ Add members…', '★ Make the leader', '↑ A place forward', '↓ A place back', '↶ Undo', 'Take out']);
+  assert.deepEqual(labels, ['＋ Add members…', '★ Make the leader', '↑ A place forward', '↓ A place back', '🦮 Animal: on a leash', '🐕 Animal: running free', 'Animal: at heel', '✓ No animal', 'His agent’s own animal', '↶ Undo', 'Take out']);
   menu.querySelectorAll('.ctxItem').find((b) => b.dataset.label === '↓ A place back').click();
   assert.deepEqual(M(), [['Officer', 1], ['Foot soldier', 1], ['Medic', 1], ['Foot soldier', 1]]);
   P.dispose();

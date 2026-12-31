@@ -845,7 +845,9 @@ each).
 - **In the editor**: the Behaviour section's *Ridden animal* (every squad, patrol and crew; not a drill or a ship's crew):
   the animal (none, the elephant with its howdah, saddled horses), how many, and a field per seat with the member on it
   (*In order* back to the default). Saved with the group, exported and placed with it.
-- **In the scenes**: the pasture (`?project=pasture`) has seven travellers riding an elephant round by the cattle; the
+- **In the scenes**: the pasture (`?project=pasture`) has seven travellers riding an elephant round by the old wall below the cattle
+  (x 14–30, z 68–76: kept more than the deer's flight distance, 35 m, from their ground; WP-SUITEFIX2 moved it there from
+  between the cattle and the deer, where the herd bolted to the pasture's far corner at the first step); the
   movie scene (scripts/movieScene.mjs) casts the *Elephant ride* group (src/files/rules/movieScene.groups.json) on a ring
   round the town.
 - Tests: test/animalRide.test.js (the object and its bones, the seats on its back turned and moved with it, the seats
