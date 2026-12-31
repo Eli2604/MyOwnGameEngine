@@ -51,7 +51,7 @@ import { knows } from '../ai/skills.js';
 import * as THREE from 'three';
 import { tuned } from '../rig/rigTuning.js';
 import { SC } from './sculpt.js';
-import { makeOperatorMaterial, makeOperatorHeadMaterial, makeOperatorFarHeadMaterial, makeOperatorKitMaterial } from './shader.js';
+import { makeOperatorMaterial, makeOperatorHeadMaterial, makeOperatorFarHeadMaterial, makeOperatorKitMaterial, makeOperatorNearMaterial } from './shader.js';
 import { bakeSkin } from './skinA6.js';
 import { RigidSkinnedMesh } from './rigidSkin.js';
 import { tearStep, clearTears, sweatStep, clearSweat } from './faceTears.js';
@@ -6701,7 +6701,7 @@ export function jewelMeshes(kinds, metal = 'gold', head = null) {
 export const ICT_LOAD = { tried: false, failed: false, far: { tried: false, failed: false } };
 
 export class OperatorFigure {
-  constructor(A, { zones = true, loadout = 'rifle', rigidSkin = false } = {}) {
+  constructor(A, { zones = true, loadout = 'rifle', rigidSkin = false, near = false } = {}) {
     this.A = A;
     // (rigidSkin: his rifle, magazine, carbine, helmet and pack drawn as rigid skinned meshes, sharing his body's skinned
     // program, not a second copy of it unskinned: operator/rigidSkin.js; the Rig's, WP-RIGLOAD)
@@ -6736,6 +6736,9 @@ export class OperatorFigure {
     g.updateMatrixWorld(true);
     const skel = (this.skel = new THREE.Skeleton(BONES.map((b) => bones[b[0]])));
     const opMat = (this.mat = makeOperatorMaterial());
+    // (WP-OPCOMPILE2: his near rung's program, without what only the close rung draws: rungMaterials puts it on his meshes)
+    this.nearMat = makeOperatorNearMaterial(opMat);
+    this.matNow = opMat;
     // (WP-SHADERCOST: his kit (rifle, magazine, carbine, helmet, pack) its own small program, not a second copy of his whole one: shader.js makeOperatorKitMaterial)
     const kitMat = (this.kitMat = makeOperatorKitMaterial(opMat));
     const person = new THREE.Group();
@@ -6820,6 +6823,9 @@ export class OperatorFigure {
     flashHand.visible = false;
     bones.handR.add(flashHand);
     this.parts = { person, rifle, mag, helmet, pack, secondary: sec, knife, carrier };
+    // (WP-OPCOMPILE2: a figure of a scene (render/enemies.js: near) starts on the near program till his first ladder step says
+    // he is close; the tools' figures on the close one as before)
+    if (near) this.rungMaterials(false);
     this.restParent = { rifle: bones.weapon, mag: bones.mag, helmet: bones.head, pack: bones.chest, secondary: bones.chest, knife: bones.thighR, sidePistol: bones.hips };
     // the sidearm: the carbine across the back (as always), or a pistol in its holster (setSidearm)
     this.sidearm = 'carbine';
@@ -7545,7 +7551,8 @@ export class OperatorFigure {
     ictRelease(this.ictNearKept);
     ictFarRelease(this.ictFar);
     farFaceRelease(this.farFace);
-    this.ictHead = this.ictNear = this.ictNearKept = this.ictFar = this.ictMesh = this.ictMat = this.ictFarMat = this.farFace = null;
+    this.ictNearMat?.dispose();
+    this.ictHead = this.ictNear = this.ictNearKept = this.ictFar = this.ictMesh = this.ictMat = this.ictFarMat = this.ictNearMat = this.farFace = null;
   }
   /** His head's model: the ICT head (WP-NOSCULPTHEAD: the only one; kept for the pages and tools that ask). */
   headModelNow() {
@@ -7599,7 +7606,8 @@ export class OperatorFigure {
       m.bind(this.skel, BIND_I);
       this.ictOn = false;
     } else if (this.ictMesh.geometry !== geo) this.ictMesh.geometry = geo;
-    const mat = far ? (this.ictFarMat ??= makeOperatorFarHeadMaterial(this.ictMat)) : this.ictMat;
+    // (WP-OPCOMPILE2: off the close rung his head's near sibling, as his body's: rungMaterials)
+    const mat = far ? (this.ictFarMat ??= makeOperatorFarHeadMaterial(this.ictMat)) : this.matNow === this.nearMat ? (this.ictNearMat ??= makeOperatorNearMaterial(this.ictMat)) : this.ictMat;
     if (this.ictMesh.material !== mat) this.ictMesh.material = mat;
   }
   /**
@@ -8983,6 +8991,7 @@ export class OperatorFigure {
       this.rungTier = LIVE.figureLadder;
       this.rungAllows = rungAllows(rung, peopleTier());
     }
+    this.rungMaterials();
     this.applyLadder();
     // (WP-BODYHAIR, FEAT-379: his short body hair as cards over the painted hair, the close rung only: operator/bodyHairFig.js)
     stepBodyHair(this, rung === RUNG.CLOSE, d);
@@ -9027,6 +9036,27 @@ export class OperatorFigure {
     const [l, r] = faceMarkLids(L);
     this.face?.setSwellLids(l, r);
     return this;
+  }
+  /**
+   * (WP-OPCOMPILE2) His body's and head's program by his rung: the close one (this.mat, this.ictMat: operator/shader.js) at the
+   * close rung only, the near one (this.nearMat, this.ictNearMat: shader.js makeOperatorNearMaterial, without what only the close
+   * rung draws, the same pixels at its rungs) at the near rung and further. The close program is compiled once someone is close
+   * (render/asyncCompile.js: his near program drawn meanwhile, userData.standInFirst). Every mesh of his drawn with the one is
+   * given the other (his body's parts, the sling, the carrier); his ICT head's at its next ictMeshOn. The uniforms are the same
+   * holders: nothing else to copy. close: whether he is at the close rung.
+   */
+  rungMaterials(close = this.rung === RUNG.CLOSE) {
+    const want = close ? this.mat : this.nearMat, was = close ? this.nearMat : this.mat;
+    if (!want || this.matNow === want) return false;
+    this.matNow = want;
+    this.group.traverse((o) => {
+      if (o.material === was) o.material = want;
+    });
+    if (this.ictMesh && this.ictMat) {
+      const hw = close ? this.ictMat : (this.ictNearMat ??= makeOperatorNearMaterial(this.ictMat));
+      if (this.ictMesh.material === (close ? this.ictNearMat : this.ictMat)) this.ictMesh.material = hw;
+    }
+    return true;
   }
   /**
    * (ladderStep's) the rung on his material and parts: the skin's (uSkM.z: 1 none, 2 baked colours, 3 the fine detail;
@@ -10829,6 +10859,7 @@ export class OperatorFigure {
     // (his body's bakes let go: WP-FIXPEOPLE)
     fleshRelease(this);
     this.mat.dispose();
+    this.nearMat?.dispose();
     this.kitMat?.dispose();
   }
 }

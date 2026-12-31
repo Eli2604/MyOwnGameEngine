@@ -56,7 +56,9 @@ test("the figure's program as the Rig compiles it: no gradient under a loop or a
   assert.ok(f.chars <= R.maxFragmentChars, `the fragment's text ${f.chars}`);
   assert.ok(f.inlined <= R.maxInlined, `the fragment inlined ${f.inlined}`);
   const re = f.perFunction.get('RE_Direct_Physical');
-  assert.ok(re && re.uses >= 4, 'each light kind its RE_Direct');
+  // (WP-OPCOMPILE2: the point lights' loop, the spot lights' loop and one loop for the sun and directional lights with the
+  // caustics' mirrored sun, render/lightLoops.js oneDirectCall: three, not one a directional light and two with the caustics)
+  assert.equal(re?.uses, 3, 'RE_Direct once a loop: the point lights\', the spot lights\', the sun and directional lights\'');
   const body = fragment.slice(fragment.indexOf('void RE_Direct_Physical('));
   const own = body.slice(0, body.indexOf('\n}') + 2);
   assert.equal((own.match(/\bBRDF_GGX\s*\(/g) ?? []).length, R.ggxPerLight, 'two lobes a light at most, the first lobe the single lobe\'s call');

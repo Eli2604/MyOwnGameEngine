@@ -4497,5 +4497,11 @@ export const CHECKS = {
         'In the console, shaderStats\' lines: operator:far a fraction of its 161 s, operator somewhat under its 132 s; no \'the page waited\' of many seconds.',
         'Walk close to a soldier and away again: his face and clothes look as before at every distance (the far head still his own face).'],
       answer: 'Does the pasture stay responsive while the figures compile, and do they look as before close and far?', state: 'waiting' },
+    { wp: 'WP-OPCOMPILE2', title: 'The soldiers draw their near look first, their close one only when you come close', link: '/?scenario=pasture&quality=high&shaderStats=1',
+      steps: ['Clear the browser\'s shader cache (or use a fresh profile) and open the link; keep the console open.',
+        'shaderStats\' lines: operator:near is linked well before operator (close); the soldiers show their own look at their distance before the close program is in, not the grey stand-in.',
+        'Any line \'[shaderStats] a frame of N ms after the first draw of: ...\' names the program that held the page; note it and N.',
+        'Walk close to a soldier and away again: skin, pores, scars, hands and teeth look as before at every distance; the sun\'s shadows, caustics by water and snow light unchanged.'],
+      answer: 'Do the soldiers look as before close and near, does the near program come in first, and which program (if any) holds the page and for how long?', state: 'waiting' },
   ],
 };

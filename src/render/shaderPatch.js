@@ -32,11 +32,22 @@ export const glslVec = (a, digits = 5) => `vec${a.length}(${a.map((x) => glslNum
 export const notFar = (s) => `\n#ifndef OP_FAR\n${s}\n#endif\n`;
 export const farElse = (s, far) => `\n#ifndef OP_FAR\n${s}\n#else\n${far}\n#endif\n`;
 /**
+ * (WP-OPCOMPILE2) GLSL left out of the figure's near program (operator/shader.js makeOperatorNearMaterial: its #define OP_NEAR,
+ * the close program's text without what the near rung and further never draw: the skin's fine detail (uSkM.z 3 only at the
+ * close rung: pores, the lips' texture, pimples, warts, face scars), the goosebumps (uSkM.w, the close rung only), the hands'
+ * fine relief (uHd.w 2, hands.json lod.skin 0), the simulated tears and sweat (faceTears.js: their slots cleared off the close
+ * rung). The same pixels at the near rung: each of these is off there by its uniform. notNear(s) dropped on the near program,
+ * nearElse(s, near) near in its place there.
+ */
+export const notNear = (s) => `\n#ifndef OP_NEAR\n${s}\n#endif\n`;
+export const nearElse = (s, near) => `\n#ifndef OP_NEAR\n${s}\n#else\n${near}\n#endif\n`;
+/**
  * (WP-OPCOMPILE) The far program's text with its notFar parts resolved before the driver has it (the far side of each
  * `#ifndef OP_FAR` kept, the rest dropped; directives nested in one kept balanced): the text it is handed the far program's
- * own, not the close program's with most of it switched off.
+ * own, not the close program's with most of it switched off. (WP-OPCOMPILE2: name another define, 'OP_NEAR', for the near
+ * program's: resolveNear.)
  */
-export function resolveFar(s) {
+export function resolveFar(s, name = 'OP_FAR') {
   const lines = s.split('\n'), out = [], stack = []; // { own: an OP_FAR block, keep: whether its lines are kept now }
   const keep = () => stack.every((b) => b.keep);
   for (const l of lines) {
@@ -46,7 +57,7 @@ export function resolveFar(s) {
       continue;
     }
     const [, k, rest] = d;
-    if ((k === 'ifndef' || k === 'ifdef') && rest.trim() === 'OP_FAR') stack.push({ own: true, keep: k === 'ifdef' });
+    if ((k === 'ifndef' || k === 'ifdef') && rest.trim() === name) stack.push({ own: true, keep: k === 'ifdef' });
     else if (k === 'ifndef' || k === 'ifdef' || k === 'if') {
       stack.push({ own: false, keep: true });
       if (keep()) out.push(l);
@@ -60,6 +71,7 @@ export function resolveFar(s) {
   if (stack.length) throw new Error('shaderPatch resolveFar: unbalanced #if');
   return out.join('\n');
 }
+export const resolveNear = (s) => resolveFar(s, 'OP_NEAR');
 /**
  * (WP-OPCOMPILE) The far program's noise octaves that its distance fades to their mean, written as that mean: each call of
  * the figure's band-limited noise (operator/shader.js vA(p, f), vQ(q, f): .5 where aF(f) is 0; aF(f) itself 0) whose
@@ -87,6 +99,54 @@ export function fadeFar(s, freq) {
     n++;
   }
   return { text: out + s.slice(i), n };
+}
+
+/**
+ * (WP-OPCOMPILE2) The near program's statements that are off at its rung written out of its text: each `if(cond)` whose
+ * condition starts with one of `heads` (a statement or a block after it; never one with an else, which throws), and each
+ * [from, to] of `swaps` (found at least once) put as `to`. → { text, n: the ifs cut, counts: per head }. A head found
+ * nowhere throws (the text it cuts has changed: its anchor moved).
+ */
+export function cutIfs(s, heads, swaps = []) {
+  const counts = Object.fromEntries(heads.map((h) => [h, 0]));
+  for (const [a, b] of swaps) {
+    if (!s.includes(a)) throw new Error(`shaderPatch cutIfs: ${a.slice(0, 60)} not found`);
+    s = s.split(a).join(b);
+  }
+  let out = '', i = 0, n = 0;
+  const re = /\bif\s*\(/g;
+  for (let m; (m = re.exec(s)); ) {
+    const c0 = s.indexOf('(', m.index) + 1;
+    let d = 1, j = c0;
+    for (; j < s.length && d; j++) d += s[j] === '(' ? 1 : s[j] === ')' ? -1 : 0;
+    const cond = s.slice(c0, j - 1).replace(/\s+/g, '');
+    const h = heads.find((x) => cond.startsWith(x));
+    if (!h) continue;
+    // (its body: a block, or one statement to its ;)
+    let k = j;
+    while (/\s/.test(s[k])) k++;
+    let e;
+    if (s[k] === '{') {
+      let b = 0;
+      for (e = k; e < s.length; e++) if (s[e] === '{') b++;
+      else if (s[e] === '}' && --b === 0) break;
+      e++;
+    } else {
+      let b = 0;
+      for (e = k; e < s.length; e++) if (s[e] === '(' || s[e] === '{') b++;
+      else if (s[e] === ')' || s[e] === '}') b--;
+      else if (s[e] === ';' && b <= 0) break;
+      e++;
+    }
+    if (/^\s*else\b/.test(s.slice(e))) throw new Error(`shaderPatch cutIfs: if(${cond.slice(0, 40)}) has an else`);
+    out += s.slice(i, m.index);
+    i = e;
+    re.lastIndex = e;
+    counts[h]++;
+    n++;
+  }
+  for (const h of heads) if (!counts[h]) throw new Error(`shaderPatch cutIfs: no if(${h}...) found`);
+  return { text: out + s.slice(i), n, counts };
 }
 
 const PATCHES = new WeakMap();
