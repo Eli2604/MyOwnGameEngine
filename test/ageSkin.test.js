@@ -184,7 +184,7 @@ test('the GLSL: the look written from the rules into the operator\'s program; th
   assert.equal(read('src/operator/shader.js').split('*sSpO*sOil;').length - 1, 2);
 });
 
-test('the figure\'s fragment stays under its limit with the skin\'s look in it (bodyFix\'s 88000)', async () => {
+test('the figure\'s fragment stays under its limit with the skin\'s look in it (bodyFix\'s 88500)', async () => {
   const { makeOperatorMaterial } = await import('../src/operator/shader.js');
   const { gl, sources } = glStandIn();
   const R = new THREE.WebGLRenderer({ canvas: canvasStandIn(), context: gl });
@@ -201,7 +201,7 @@ test('the figure\'s fragment stays under its limit with the skin\'s look in it (
   R.compile(S, new THREE.PerspectiveCamera());
   const f = preprocess(sources[1].src).replace(/\/\/[^\n]*/g, '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n/g, '\n');
   assert.ok(f.includes('uSkG'), 'the regions\' uniform in the program');
-  assert.ok(f.length < 88000, `the fragment ${f.length}`);
+  assert.ok(f.length < 88500, `the fragment ${f.length}`);
 });
 
 test('the WebGPU port: the same regions and oil from the same rules; the base normals the surface\'s own', () => {

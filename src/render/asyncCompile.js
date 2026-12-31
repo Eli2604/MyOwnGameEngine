@@ -39,6 +39,8 @@ import RULES from '../files/rules/shaderCompile.json' with { type: 'json' };
 const LOAD = RULES.load ?? {};
 const NEAR_M = LOAD.nearM ?? Infinity;
 const LATE = LOAD.late ?? [];
+// (a program still compiling after this long is let through, drawn and waited for; never one whose material has its own stand-in: WP-OPCOMPILE)
+const FORCE_MS = LOAD.forceMs ?? 120000;
 const _c = new THREE.Vector3();
 const _o = new THREE.Vector3();
 
@@ -270,7 +272,9 @@ export function installAsyncCompile(renderer, opts = {}) {
   };
 
   function flush() {
-    // the compiles under way: drawn from the frame their program is ready (or after 2 min regardless)
+    // the compiles under way: drawn from the frame their program is ready (or after load.forceMs regardless, unless
+    // the material has its own stand-in: the figures' programs, 132-161 s on D3D from a cold cache, let through at
+    // 2 min, were drawn still compiling and three waited for them on the page's thread, ~80 s frozen; WP-OPCOMPILE)
     const t = now();
     for (let i = inflight.length - 1; i >= 0; i--) {
       const f = inflight[i];
@@ -282,7 +286,7 @@ export function installAsyncCompile(renderer, opts = {}) {
         // 160-240 ms in a frame after a crossing; PLAN3 GF)
         const P = renderer.properties.get(f.material);
         const progs = P?.programs?.size ? [...P.programs.values()] : P?.currentProgram ? [P.currentProgram] : [];
-        ready = !progs.length || progs.every((p) => (p.isReady ? p.isReady() : true)) || t - f.at > 120000;
+        ready = !progs.length || progs.every((p) => (p.isReady ? p.isReady() : true)) || (t - f.at > FORCE_MS && !f.material.userData?.standIn?.isMaterial);
       } catch {
         ready = true;
       }

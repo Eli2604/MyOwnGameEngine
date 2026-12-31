@@ -4491,5 +4491,11 @@ export const CHECKS = {
         'Open `/?mode=rig`, pick a human agent: Companion (at heel) a dog; With him: On a leash, then Running free.',
         'Open `/?mode=edit`, add Enemies (one), set its Animal group: His animal labrador, With him leash; press Play: he stands with the dog on a lead from his hand. Set With him free and its radius 20: the dog runs about him.'],
       answer: 'Can you set an animal on a leash or free in all three places, and does the world show it so?', state: 'waiting' },
+    { wp: 'WP-OPCOMPILE', title: 'The figures compile without freezing the page', link: '/?scenario=pasture&quality=high&shaderStats=1',
+      steps: ['Clear the browser\'s shader cache (or use a fresh profile) and open the link; keep the console open.',
+        'While the scene loads and after: the page keeps answering (the camera moves, the menu opens); the soldiers are their plain stand-ins until their own look comes in, no GPU reset.',
+        'In the console, shaderStats\' lines: operator:far a fraction of its 161 s, operator somewhat under its 132 s; no \'the page waited\' of many seconds.',
+        'Walk close to a soldier and away again: his face and clothes look as before at every distance (the far head still his own face).'],
+      answer: 'Does the pasture stay responsive while the figures compile, and do they look as before close and far?', state: 'waiting' },
   ],
 };

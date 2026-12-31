@@ -244,6 +244,49 @@ three makes at a draw (a material already drawn whose lights, fog or environment
 program inside the draw and waits for it) is still compiled when drawn; the scene keeps its light counts fixed
 (render/lightRig.js) so this should be rare.
 
+### The figure's far program (WP-OPCOMPILE)
+
+The lead's probe (ANGLE/D3D11 on a Radeon 780M, a cold cache, `?scenario=pasture&quality=high&shaderStats=1`, round 490):
+`operator` 132 s, `operator:far` 161 s, the kit 13.6 s, the stand-in 2.4 s; the page unresponsive ~80 s and the GPU
+reset. FXC inlines every call, so the size main() comes to with every function written out at each call
+(test/helpers/programStats.mjs `inlined`) is the measure; the four programs' times went as about its square.
+
+- **The far head's program is its own text.** makeOperatorFarHeadMaterial (operator/shader.js) sets `defines.OP_FAR`
+  (its key `operator-far-v2`; one program for every figure's far head, each one's bake a uniform as before). Whatever
+  the far rung does not draw is written inside `#ifndef OP_FAR` (render/shaderPatch.js `notFar`, `farElse`):
+  the camouflage, the kit's and the garments' surfaces, the cloth, the lids, the teeth, the hands, the arms' veins,
+  the body hair, the body's look, the briefs, the glass's beads (none of them on the far head: ids 1, 19, 21, 23); what
+  its rung has off (uSkM.z 1: the pores, the freckles, the lip texture, the pimples, warts and face scars, the wrinkles,
+  the tears and the sweat); and detail under a pixel there (the bones' relief, veins and tendons, the wet skin's beads
+  and rivulets, the iris's refraction, fibres and crypts); in the vertex stage the garments' thickness, the sculpted
+  head's fields, the neck's and the mouth's and the lids' moves (identity on the ICT head) and the muscles' bulge.
+  The far text is then written out on its side (`resolveFar`: the driver never sees the close paths) and its noise
+  octaves at or over `far.fadeFreq` (150 a metre, src/files/rules/shaderCompile.json) written as their mean
+  (`fadeFar`: aF fades them to it from ~4 m, the far rung's nearest). Its hair (id 19) keeps its own branch alone.
+- **The close program's noises one call a slot.** The surface's per-part chain (operator/shader.js `SURF_IDS`), the
+  cloths (garment.js `cloth`) and the folds by region (`garment`) each called the value noise in every branch, each
+  call a copy; now each slot is one call with its frequency picked by the part (the same values: the same lattice
+  points, the same frequencies). The close program is still the body's and the ICT head's, for the close and near rungs.
+- **A figure's program is never let through still compiling.** render/asyncCompile.js let a program still compiling
+  after 120 s through to be drawn (three then waited for it on the page's thread: the ~80 s freeze); that is now
+  `load.forceMs` and never for a material with its own stand-in (`userData.standIn`, the figures'), which keeps
+  drawing its stand-in however long the driver takes.
+
+| Pasture's lights (sun shadowed, sky) | before | after |
+|---|---|---|
+| close fragment, inlined | 127 036 | 115 821 |
+| far fragment, inlined | 127 472 | 54 421 |
+| close / far vertex, inlined | 49 631 / 49 631 | 49 632 / 10 442 |
+| studio's lights (test/figureCompile.test.js), close inlined | 161 931 | 150 716 |
+
+test/opCompile.test.js holds it (`far.maxInlined`, `maxInlinedShare`, `closeMaxInlined`, `maxVertexInlinedShare`,
+`closeOnly` none reached in the far program, no more programs, the stand-in kept past `forceMs`). **Expected** (the
+lead's check, the same URL from a cold cache): `operator:far` a fraction of its 161 s, `operator` somewhat under its 132 s
+(about the square of 116/127), no long freeze and no GPU reset while they compile, the figures their stand-ins meanwhile.
+**Left**: the close and near rungs share one program (a near program without the close-only paths would be one more
+program per figure kind), and each directional light, the point lights' loop and the spot lights' loop each have their
+own RE_Direct copy ([known limitations](../known-limitations.md#age-and-skin-feat-455)).
+
 ## Shaders compiled once (WP-SHADERCACHE)
 
 The user (2026-12-30): every open of `localhost:5174` compiles many shaders. **A page cannot keep a compiled program**:
