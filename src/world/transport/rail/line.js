@@ -76,10 +76,26 @@ export const STATIONS = {
 };
 
 let memo = null;
+let live = null;
+/**
+ * The line a scene being built or edited places (its `railways.portLine`, which the copy beside it is of until it is
+ * exported again: a track followed in the editor, src/world/gen/city/cityFollow.js; WP-PORTROUTES); null or the same as
+ * the copy: the copy. The next railLine() reads it (its tracks' measures found again).
+ */
+export function setRailLine(line) {
+  const next = line && JSON.stringify(line) !== JSON.stringify(FILE.line) ? line : null;
+  if (next === live || (next && live && JSON.stringify(next) === JSON.stringify(live))) return;
+  live = next ? JSON.parse(JSON.stringify(next)) : null;
+  memo = null;
+}
 /** The line (the scene's: its tracks, stations, signals, crossings, crossovers, order, bridge, cars, floor). */
 export function railLine(world) {
   void world;
   if (memo) return memo;
+  if (live) {
+    const { trackZ: _z, ...line } = JSON.parse(JSON.stringify(live));
+    return (memo = line);
+  }
   const { trackZ, ...line } = JSON.parse(JSON.stringify(FILE.line));
   void trackZ;
   memo = line;
