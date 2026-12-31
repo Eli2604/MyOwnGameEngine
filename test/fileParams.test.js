@@ -102,7 +102,7 @@ test('FEAT-227: a shape parameter makes a new file (a file laid from its paramet
 });
 
 test('FEAT-227: the assistant describes a placed file\'s parameters and sets its pose ones', async () => {
-  const { registerEntries, normalizeEntry } = await import('../src/models/modelLibrary.js');
+  const { registerEntries, normalizeEntry } = await import('../src/objects/modelLibrary.js');
   registerEntries([normalizeEntry(entry(CRANE))]);
   const { Editor } = await import('../src/editor/editor.js');
   const { defaultWeather } = await import('../src/sim/weather.js');

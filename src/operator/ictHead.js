@@ -50,7 +50,7 @@ import { shapeValues, deformHead, SLIDER_SHAPE_KEYS } from '../sim/headShape.js'
 import { faceValue } from '../sim/faceSculpt.js';
 import { MAKEUP, mascaraOf, lashKey, lashThicken } from '../sim/faceMakeup.js';
 import { toothMoves, movesKey, applyToothMoves } from '../sim/teethVary.js';
-import { teethSet } from '../models/teethSet.js';
+import { teethSet } from '../people/body/teethSet.js';
 import { defineBuilder, cacheSlot, inputHash, describe, takeCached, keepCached, loadStat } from './figureCache.js';
 /** (FEAT-376) his teeth's moves: his set's (read, else none yet), his seed's, his own (sim/teethVary.js). */
 const teethMovesOf = (face, ctx) => toothMoves(face, ctx, face?.teeth ? teethSet(face.teeth) : null);

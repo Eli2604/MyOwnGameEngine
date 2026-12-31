@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getEntry } from '../models/modelLibrary.js';
+import { getEntry } from '../objects/modelLibrary.js';
 import { wornParts, wornFarLevel } from './wornObjects.js';
 import { normalizeGarment, garmentTagFor, garmentSlot, slotOfTemplate, GARMENT_KINDS, boxOf } from '../objects/garmentTag.js';
 import { fitGarment, splitFitted, rigidFit, vertexNormals } from '../sim/garmentFit.js';

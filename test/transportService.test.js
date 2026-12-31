@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeRoute, emptyLayer, encodeLayer } from '../src/models/terrainLayer.js';
+import { normalizeRoute, emptyLayer, encodeLayer } from '../src/world/gen/terrain/terrainLayer.js';
 import { addStop } from '../src/world/transport/routes/routes.js';
 import { departureTimes, normalizeSceneTransport, normalizeSchedule, keepToTime, slotAt, depAt, dayKindOf, toSeconds, hhmm } from '../src/world/transport/routes/schedule.js';
 import { makeService, stepService, serviceVehicles, boardAt, holdVehicle, SERVICE } from '../src/world/transport/routes/service.js';

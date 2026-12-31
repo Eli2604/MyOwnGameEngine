@@ -12,7 +12,7 @@ import { ROOT, repo, oldModule, compareDumps } from './lib.mjs';
 
 /** The reef's sea life stepped `frames` frames, each drawn by renderer class R: → [frame → [mesh → numbers]]. probe(r, f), if given, looks at the renderer each frame. */
 export async function seaPoses(R, frames = 40, probe) {
-  const { reefTerrain } = await repo('src/models/reef.js');
+  const { reefTerrain } = await repo('src/world/gen/terrain/reef.js');
   const { createSimulation } = await repo('src/sim/createSimulation.js');
   const { stepSea } = await repo('src/sim/seaLife.js');
   const { seedSim, seedRandom } = await repo('src/sim/rng.js');

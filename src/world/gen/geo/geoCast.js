@@ -15,7 +15,7 @@
  *   findSpots(Zs, area, R)                  harbour, town, camp, pasture, shore, coast: { at, zone, fallback? }
  *   placePeople, placeObjects, castGroups, addAreas, resolveStory, checkStory, setWalkIn
  */
-import { decodeLayer } from '../../../models/terrainLayer.js';
+import { decodeLayer } from '../terrain/terrainLayer.js';
 import { normalizeGroup, groupParams, GROUP_SPECIES, routeText } from '../../../ai/groups.js';
 import { checkFlow } from '../../../ai/groupFlow.js';
 import { storylines, newRun, feed, nodeOf } from '../../../story/story.js';

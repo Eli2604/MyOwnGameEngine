@@ -1,6 +1,6 @@
 /**
  * The project's object library on disk (📦 Objects saved to the repo): public/library/objects/<id>/ holds an
- * object's entry (entry.json: models/modelLibrary.js's entry, its rig and wind data in it) and its files as
+ * object's entry (entry.json: objects/modelLibrary.js's entry, its rig and wind data in it) and its files as
  * they are (the .glb, its textures: no base64, so git keeps them as files), and public/library/objects/index.json
  * lists them ({ format, items: [{ id, name, rev, savedAt, files }] }). The editor loads them at start
  * (src/objects/projectLibrary.js), so a scene finds its objects on any machine, after any browser is cleared.
@@ -18,11 +18,11 @@
 import { mkdir, readFile, writeFile, rename } from 'node:fs/promises';
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
-// (the entry's shape, models/modelLibrary.js, loaded when an object is written, not at import: vite.config.js imports
+// (the entry's shape, objects/modelLibrary.js, loaded when an object is written, not at import: vite.config.js imports
 // this file, and Vite bundles a config's static imports with esbuild, where the engine's graph behind modelLibrary.js
 // (sim/materials.js, physics/, … with top-level await) breaks the config, WP-VITEDEV. A URL, not a literal, so
 // esbuild leaves the import to node.)
-const MODEL_LIBRARY_URL = new URL('../src/models/modelLibrary.js', import.meta.url).href;
+const MODEL_LIBRARY_URL = new URL('../src/objects/modelLibrary.js', import.meta.url).href;
 async function normalizeEntry(entry) {
   const { normalizeEntry: normalize } = await import(MODEL_LIBRARY_URL);
   return normalize(entry);

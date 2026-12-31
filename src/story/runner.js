@@ -1,7 +1,7 @@
 import { setDrawbridge } from '../sim/castleCourt.js';
 import { setFeast } from '../sim/feast.js';
 import { newRun, feed, nodeOf, groupState, objectState, agentState, agentsNamed, waiting, watched, movieOf } from './story.js';
-import { getEntry } from '../models/modelLibrary.js';
+import { getEntry } from '../objects/modelLibrary.js';
 import { spawnObject, removeObject } from './objectActions.js';
 import { talkerNear, startTalk, lineNow, repliesNow, choose, leave, applyAttitude } from './dialogue.js';
 import { natureAction, NATURE_KEYS } from '../sim/nature.js';

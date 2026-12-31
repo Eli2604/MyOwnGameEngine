@@ -6,7 +6,7 @@
  * between its hooks. It has no voxels: render/ropes.js draws it from the line simulation
  * (world.lines), with a small marker at each hook.
  *
- * The data model is normalized in models/cableData.js (pure, shared with the scene files on save
+ * The data model is normalized in files/cableData.js (pure, shared with the scene files on save
  * and load). `compileCableLines` turns each strand into one line descriptor for sim/lines.js
  * (`addBuiltNets` in sim/hangingCloth.js calls makeLine, setPin and addLoad).
  *
@@ -14,11 +14,11 @@
  * point, Enter to finish) or by the assistant's addCable (editor/assistantSceneTools.js).
  */
 import { LINE_KINDS } from '../sim/lines.js';
-import { CABLE_KINDS, CABLE_PROFILES, CABLE_MATERIALS, CABLE_DEFAULT_COLOUR, normalizeCableNode, normalizeCableParams, normalizeCableHook, normalizeCablePath, toCableLocal } from './cableData.js';
-import { resolveCableNode } from './cableSources.js';
-import { hangLayout, segmentPins } from './cableShapes.js';
+import { CABLE_KINDS, CABLE_PROFILES, CABLE_MATERIALS, CABLE_DEFAULT_COLOUR, normalizeCableNode, normalizeCableParams, normalizeCableHook, normalizeCablePath, toCableLocal } from '../files/cableData.js';
+import { resolveCableNode } from '../objects/cableSources.js';
+import { hangLayout, segmentPins } from '../objects/cableShapes.js';
 
-export { CABLE_KINDS, CABLE_PROFILES, CABLE_MATERIALS, normalizeCableNode, normalizeCableParams, normalizeCableHook, normalizeCablePath } from './cableData.js';
+export { CABLE_KINDS, CABLE_PROFILES, CABLE_MATERIALS, normalizeCableNode, normalizeCableParams, normalizeCableHook, normalizeCablePath } from '../files/cableData.js';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const r4 = (v) => Math.round(v * 1e4) / 1e4;
@@ -193,7 +193,7 @@ export function compileCableLines(node, params, opts = {}) {
     const P = strandParams(base, S);
     const K = cableKind(P);
     // (a hanging strand, FEAT-398: laid in its catenary between its pinned nodes, a free end straight down
-    // (coiled at its foot), its length its hang's; its nodes' places along it from there: models/cableShapes.js)
+    // (coiled at its foot), its length its hang's; its nodes' places along it from there: objects/cableShapes.js)
     let laid = pts;
     let hungLength = 0;
     if (S.hang) {

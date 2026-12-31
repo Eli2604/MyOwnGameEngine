@@ -1,12 +1,12 @@
 /**
- * The HUD's route mini map (ui/routeMinimap.js): the route network (models/routeNet.js) drawn
+ * The HUD's route mini map (ui/routeMinimap.js): the route network (world/transport/routes/routeNet.js) drawn
  * in a small canvas at the corner of the HUD. The city's roads and the routes drawn on a terrain
  * are the same data: each line is an edge (a bridge is thicker, an underground way dashed), a
  * roundabout is a ring, a station a square (blue bus, red train), a crossing a cross, a bridge a
  * diamond, lights small yellow dots and the AI's waypoints small grey dots. The view is shown as
  * an arrow.
  */
-import { worldRouteNet, minimapModel } from '../models/routeNet.js';
+import { worldRouteNet, minimapModel } from '../world/transport/routes/routeNet.js';
 import { openContextMenu } from './contextMenu.js';
 
 const COLOURS = { highway: '#e6dfd0', street: '#a9a498', avenue: '#e6dfd0', rail: '#c79a4b', path: '#9a8f78', canal: '#4db8ff', roundabout: '#e6dfd0' };

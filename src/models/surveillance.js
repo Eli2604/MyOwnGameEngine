@@ -17,7 +17,7 @@
  *    room with a glass partition onto it, a server room, an office with windows, an L-shaped
  *    corridor to a glazed back door.
  */
-import { lampDir } from './lightAim.js';
+import { lampDir } from '../render/lightAim.js';
 
 export const CAMERA_KINDS = { fixed: 'Fixed (a view cone)', pan: 'Pan (sweeps its arc)', dome: 'Dome (all round under it)' };
 export const HARDENING_NAMES = { plain: 'Plain housing', vandal: 'Vandal-proof dome', armoured: 'Armoured housing' };

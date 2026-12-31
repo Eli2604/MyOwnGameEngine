@@ -1,13 +1,13 @@
 // Homes, furniture, the train station and traffic lights that the code builds (models/furnishedHouse.js,
 // models/furniturePieces.js, render/rail.js, render/cityLife.js, world/gen/city/streets.js) extracted into actual
-// 📦 Objects with pieces (their files the source now: objects/fileObjects.js), and the Terrain editor's routes (models/terrainLayer.js).
+// 📦 Objects with pieces (their files the source now: objects/fileObjects.js), and the Terrain editor's routes (world/gen/terrain/terrainLayer.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { OBJECT_EXAMPLES } from '../src/objects/examples.js';
 import { readObjectFile } from '../scripts/objectFileEdit.mjs';
-import { PART_MATERIALS } from '../src/models/modelLibrary.js';
+import { PART_MATERIALS } from '../src/objects/modelLibrary.js';
 import { isLightPiece } from '../src/rig/pieceLights.js';
-import { emptyLayer, applyStroke, encodeLayer, decodeLayer, normalizeRoute, ROUTE_KINDS, ROUTE_DEFAULTS } from '../src/models/terrainLayer.js';
+import { emptyLayer, applyStroke, encodeLayer, decodeLayer, normalizeRoute, ROUTE_KINDS, ROUTE_DEFAULTS } from '../src/world/gen/terrain/terrainLayer.js';
 
 const byId = (id) => OBJECT_EXAMPLES.find((e) => e.id === id);
 // (their files the source, FEAT-200, PLAN3 HN: the brick house and the furniture read from public/library/objects)

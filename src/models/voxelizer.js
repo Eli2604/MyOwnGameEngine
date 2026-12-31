@@ -1,9 +1,9 @@
 import { spotsOf } from '../files/furniturePieces.js';
 import { groundPropsToWorld } from '../sim/groundProps.js';
 import { scatter, hasVegetation, patchInside, VEG_KEYS } from './vegetation.js';
-import { areaInside, resolveArea, areaRadius, terrainField, terrainAt } from './terrain.js';
-import { layerVegetation } from './terrainLayer.js';
-import { boulderField } from './terrainCharacter.js';
+import { areaInside, resolveArea, areaRadius, terrainField, terrainAt } from '../world/gen/terrain/terrain.js';
+import { layerVegetation } from '../world/gen/terrain/terrainLayer.js';
+import { boulderField } from '../world/gen/terrain/terrainCharacter.js';
 import { MAT, materialId } from '../sim/materials.js';
 import { wallSpanTurned } from '../sim/failure.js';
 import { World, hash3, F_ANCHOR } from '../sim/world.js';
@@ -12,7 +12,7 @@ import { feastToWorld } from '../sim/feast.js';
 import { gymToWorld } from '../sim/climbGym.js';
 import { waterSurfaceAt } from '../sim/stirrers.js';
 import { resolveTree, rotationMatrix, flattenObjects } from './composite.js';
-import { landOwners, stripGround, isTakeover } from './groundTakeover.js';
+import { landOwners, stripGround, isTakeover } from '../world/gen/terrain/groundTakeover.js';
 import { placeSmithy } from '../sim/smithy.js';
 import { placeGroundCover } from '../sim/groundCover.js';
 import { spotToWorld, voyageToWorld } from '../world/transport/sea/spots.js';
@@ -21,14 +21,14 @@ import { addBuiltSofts } from '../sim/softBodies.js';
 import { glassPatch } from '../sim/tyres.js';
 import { companionCreature } from '../sim/companions.js';
 import { sceneObjectRig } from '../rig/rigFiles.js';
-import { swarmsToWorld } from './swarmPaint.js';
-import { applySurfacePaint } from './surfacePaint.js';
-import { withCoatings } from './coatings.js';
+import { swarmsToWorld } from '../world/gen/terrain/swarmPaint.js';
+import { applySurfacePaint } from '../world/gen/terrain/surfacePaint.js';
+import { withCoatings } from '../objects/coatings.js';
 import { linkPlaces } from '../ai/placeAreas.js';
-import { expandSetups, linkCamps } from './homeSetups.js';
-import { followPaths } from './pathStructures.js';
+import { expandSetups, linkCamps } from '../world/gen/terrain/homeSetups.js';
+import { followPaths } from '../world/gen/terrain/pathStructures.js';
 import { footGround } from './treeFoot.js';
-import { transitOf } from './transitRoutes.js';
+import { transitOf } from '../world/transport/routes/transitRoutes.js';
 import { ferryVoyages } from '../world/transport/routes/ferryVoyages.js';
 import { placeHolds } from '../sim/handHolds.js';
 
@@ -192,7 +192,7 @@ export function insideFn(p, h) {
       };
     }
     case 'columns': {
-      // a height field (a terrain, models/terrain.js): nx × nz square cells of `cell` metres from
+      // a height field (a terrain, world/gen/terrain/terrain.js): nx × nz square cells of `cell` metres from
       // (x0, z0), each a column from lo[c] up to hi[c] (c = i + nx k; lo >= hi: none there)
       const { x0, z0, cell, nx, nz, lo, hi } = p;
       let y0 = Infinity;
@@ -247,7 +247,7 @@ export function expandVegetation(objects = [], h = 0.25) {
   for (const o of objects ?? []) {
     if (!o) continue;
     if (o.type === 'terrain') {
-      // (its brush layer's painted vegetation: there it replaces the areas', models/terrainLayer.js)
+      // (its brush layer's painted vegetation: there it replaces the areas', world/gen/terrain/terrainLayer.js)
       const L = layerVegetation(o.params);
       for (const a0 of o.params?.areas ?? []) {
         const a = resolveArea(a0);
@@ -256,7 +256,7 @@ export function expandVegetation(objects = [], h = 0.25) {
         extra.push(...scatter(a, (x, z) => areaInside(a, x, z) >= 0 && !L?.painted(x, z), [a.x - R, a.z - R, a.x + R, a.z + R], place(o)));
       }
       if (L) extra.push(...L.objects(place(o)));
-      // the boulder fields among its areas (models/terrainCharacter.js)
+      // the boulder fields among its areas (world/gen/terrain/terrainCharacter.js)
       for (const a0 of o.params?.areas ?? []) {
         const a = resolveArea(a0);
         if (a.enabled === false || a.character !== 'boulders' || !(a.boulders > 0)) continue;
@@ -293,7 +293,7 @@ export const TREE_ROOM = { pad: 1, maxTop: 64, maxAdd: 2.5e6 };
 /**
  * The world's size for a scene's objects (expandVegetation's: its trees too): its own, raised so that
  * its trees stand whole (TREE_ROOM). A tree's foot: its numeric y over the ground layer, or ('auto') the
- * terrains' surface under it (models/terrain.js terrainAt: the highest of them there). → { size, need,
+ * terrains' surface under it (world/gen/terrain/terrain.js terrainAt: the highest of them there). → { size, need,
  * cut } (need: the top the tallest tree asks, m; cut: whether a tree still reaches past the top).
  */
 export function treeRoom(ws, objects = []) {
@@ -313,7 +313,7 @@ export function treeRoom(ws, objects = []) {
   const grounds = [];
   for (const o of objects) {
     if (o?.type !== 'terrain') continue;
-    // (a ground taken over from a scene built in code, models/groundTakeover.js: counted as the generator's ground
+    // (a ground taken over from a scene built in code, world/gen/terrain/groundTakeover.js: counted as the generator's ground
     // it stands for is, not at all, so that the world it builds is the generator's voxel for voxel)
     if (o.params?.heightmap) continue;
     const p = resolveParams(MODELS.terrain, o.params);
@@ -353,10 +353,10 @@ export function treeRoom(ws, objects = []) {
 
 export function buildScene(scene) {
   const ws = scene.world;
-  // (the structures on water paths placed and fitted by their paths as they are now: FEAT-235 W2, models/pathStructures.js)
+  // (the structures on water paths placed and fitted by their paths as they are now: FEAT-235 W2, world/gen/terrain/pathStructures.js)
   followPaths(scene.objects ?? [], ws.h);
   const grown = expandVegetation(scene.objects, ws.h);
-  // (the groups' homes set up round their rally points, FEAT-251: library objects fitted to the ground, models/homeSetups.js)
+  // (the groups' homes set up round their rally points, FEAT-251: library objects fitted to the ground, world/gen/terrain/homeSetups.js)
   const setups = expandSetups(grown, ws.h, { size: ws.size });
   const objects = setups.records.length ? [...grown, ...setups.records] : grown;
   // (raised for its trees, FEAT-217: a crown that reached past the world's top was cut flat there)
@@ -373,7 +373,7 @@ export function buildScene(scene) {
 
   const ignitions = [];
   let spawn = null;
-  // a terrain that took over the ground of a scene built in code (models/groundTakeover.js): laid
+  // a terrain that took over the ground of a scene built in code (world/gen/terrain/groundTakeover.js): laid
   // after the scene's own objects (they stand where they stood), the generator's ground stripped
   // first; before the vegetation its areas and brushes planted (that stands on it)
   const deferred = [];
@@ -408,7 +408,7 @@ export function buildScene(scene) {
   anchorCutTrees(world);
   placeGroundCover(world); // mushrooms, grass, wildflowers by their ecology; the webs in the trees (sim/groundCover.js)
   // the brushes painted on the place's surfaces where there is no terrain's open ground (a floor underground or
-  // indoors, a deck, a roof, a wall; FEAT-264, models/surfacePaint.js): laid on the world as built
+  // indoors, a deck, a roof, a wall; FEAT-264, world/gen/terrain/surfacePaint.js): laid on the world as built
   if (scene.surfacePaint?.length) applySurfacePaint(world, scene.surfacePaint);
   world.objectTree = tree.map(({ path, depth, parent, end, rec, pose }) => ({ path, depth, parent, end, rec, pose }));
   // the places in the world its patrols and groups name (a terrain's areas: ai/placeAreas.js, FEAT-232)
@@ -418,7 +418,7 @@ export function buildScene(scene) {
     world.setupReports = setups.reports;
     linkCamps(world, setups.spots, (x, z) => surfaceY(world, x, z));
   }
-  // the scene's lines on its drawn routes: the service that runs them (FEAT-238, models/transitRoutes.js; world/transport/routes/service.js)
+  // the scene's lines on its drawn routes: the service that runs them (FEAT-238, world/transport/routes/transitRoutes.js; world/transport/routes/service.js)
   world.transit = transitOf(scene, world);
   // (its ferry lines sailed by the voyages' boats on the water, WP-TR2: world/transport/routes/ferryVoyages.js; not in a
   // world of places, whose voyages are its file's: scene.voyages; nor in a place of a world of places with lines, the
@@ -509,7 +509,7 @@ export { rotationMatrix };
 /** Voxelise one scene object into the world. */
 export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   // (opts.clip: [x0, z0, x1, z1], voxel columns (inclusive): its prims laid only there; a terrain
-  // laid again where a brush changed it, models/terrainRebuild.js)
+  // laid again where a brush changed it, world/gen/terrain/terrainRebuild.js)
   const clip = opts.clip ?? null;
   const model = MODELS[obj.type];
   if (!model) throw new Error(`Unknown model type '${obj.type}'`);
@@ -526,7 +526,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   const rig = obj.rig != null || model.rig != null ? sceneObjectRig(obj, model) : null;
   // (its numeric y given too: a model read from files takes the one made for where it puts its frame between two
   // voxels' middles, models/primFile.js yPhase)
-  // (the scene's copy's own coatings, painted on it in Edit world: ivy, boulders only where brushed, FEAT-326: models/coatings.js)
+  // (the scene's copy's own coatings, painted on it in Edit world: ivy, boulders only where brushed, FEAT-326: objects/coatings.js)
   const built = withCoatings(model.build(params, { h, rng, rig, obj, y: typeof obj.y === 'number' ? obj.y : 0, scene: opts.scene ?? null }), obj.coatings);
   // Snap the origin to a voxel centre so thin, axis aligned parts (wicks,
   // bars) map onto exactly one voxel line.
@@ -615,7 +615,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
     const cs = [toWorld(sl.box[0], 0, sl.box[1]), toWorld(sl.box[2], 0, sl.box[1]), toWorld(sl.box[0], 0, sl.box[3]), toWorld(sl.box[2], 0, sl.box[3])];
     (world.seaSpawns ??= []).push({ ...sl, box: [Math.min(...cs.map((c) => c[0])), Math.min(...cs.map((c) => c[2])), Math.max(...cs.map((c) => c[0])), Math.max(...cs.map((c) => c[2]))], owner: ownerIndex });
   }
-  // insects and small fish schools painted on a terrain (models/swarmPaint.js, PLAN3 HM d): their homes in the world, spawned near the eye (render/swarms.js)
+  // insects and small fish schools painted on a terrain (world/gen/terrain/swarmPaint.js, PLAN3 HM d): their homes in the world, spawned near the eye (render/swarms.js)
   if (built.swarms?.length || world.swarms?.some((s) => s.owner === ownerIndex)) swarmsToWorld(world, built.swarms ?? [], toWorld, ownerIndex, (d) => dirToWorld(d));
   for (const fl of built.flights ?? []) world.flights.push({ ...fl, p: toWorld(...fl.p), target: toWorld(...fl.target), home: toWorld(...fl.home), owner: ownerIndex });
   for (const he of built.helis ?? []) world.helis.push({ ...he, p: toWorld(...he.p), lz: toWorld(...he.lz), yaw: (he.yaw ?? 0) + rot, owner: ownerIndex }); // ai/helicopter.js
@@ -718,7 +718,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   if (built.lamp) (world.lamps ??= []).push({ ...built.lamp, p: toWorld(...built.lamp.p), dir: dirToWorld(built.lamp.dir), owner: ownerIndex, on: false });
   // scene lights (library/models/light.json): omni or directional, its colour, strength, reach, when it is on (render/sceneLights.js)
   if (built.light) (world.lights ??= []).push({ ...built.light, ...(obj.keys?.length ? { keys: obj.keys } : {}), p: toWorld(...built.light.p), dir: dirToWorld(built.light.dir), owner: ownerIndex });
-  // light pieces of an object or building (models/pieceLightWorld.js): each with its own schedule
+  // light pieces of an object or building (rig/pieceLightWorld.js): each with its own schedule
   for (const L of built.lights ?? []) (world.lights ??= []).push({ ...L, p: toWorld(...L.p), dir: dirToWorld(L.dir), owner: ownerIndex });
   if (built.alarm) (world.alarms ??= []).push({ ...built.alarm, p: toWorld(...built.alarm.p), face: dirToWorld(built.alarm.face), button: toWorld(...built.alarm.button), across: dirToWorld([1, 0, 0]), owner: ownerIndex, active: false });
   // surveillance (models/surveillance.js, sim/surveil.js): a camera, a power cabinet, a server, a monitor wall, a mirror
@@ -753,7 +753,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
     const S = (world.shore ??= { marram: [], wrack: [], shells: [] });
     for (const kind of ['marram', 'wrack', 'shells']) for (const q of built.shore[kind] ?? []) S[kind].push([...toWorld(q[0], q[1], q[2]), q[3], q[4] + rot]);
   }
-  // the Ivy brush's climbing plants (models/ivyPaint.js terrainIvy; render/ivy.js draws them): the vines
+  // the Ivy brush's climbing plants (world/gen/terrain/ivyPaint.js terrainIvy; render/ivy.js draws them): the vines
   // routed over the ground with their leaves in the world's frame; the steep cliffs' climbable faces
   // are climbRocks records (below), the renderer grows ivy up them from their spec.ivy
   if (built.ivy) {
@@ -783,7 +783,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
     const sh = V.shape && { ...V.shape, base: toWorld(...V.shape.base), bowl: toWorld(...V.shape.bowl), ridges: V.shape.ridges.map((r) => ({ ...r, a: toWorld(...r.a), b: toWorld(...r.b) })) };
     world.volcanoes.push({ ...V, shape: sh, crater: toWorld(...V.crater), rim: oy + V.rim, state: 'dormant' });
   }
-  // snow a terrain lays on its snowfields (models/terrain.js): its depth (m) per voxel column of
+  // snow a terrain lays on its snowfields (world/gen/terrain/terrain.js): its depth (m) per voxel column of
   // the world, sampled in the model's frame; the snow field takes it when it starts (sim/snow.js)
   if (built.snow) {
     const S = (world.snowDepth0 ??= new Float32Array(world.nx * world.nz));
@@ -1061,7 +1061,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
           const ya = Math.max(y0, Math.floor((p.lo[c] + oy) / h - 0.5) - 1);
           let yb = Math.min(y1, Math.ceil((p.hi[c] + oy) / h - 0.5) + 1);
           if (p.cap) {
-            // (a taken-over ground, models/terrain.js: raised above its top as taken over, it rises
+            // (a taken-over ground, world/gen/terrain/terrain.js: raised above its top as taken over, it rises
             // only to the first voxel not its own there: a building, a quay, a roof stands on it as
             // it stood, nothing laid in it or on it)
             const yc = Math.max(1, Math.round((p.cap[c] + oy) / h));

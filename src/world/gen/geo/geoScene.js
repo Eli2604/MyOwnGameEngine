@@ -9,7 +9,7 @@
  *   zoneOf(P, key, name, R)            one place as a zone (origins from the region's corner, so none is negative)
  *   makeScene(run, R)                  → { scene (the .scene.json's), project (project.json's) }
  */
-import { encodeLayer } from '../../../models/terrainLayer.js';
+import { encodeLayer } from '../terrain/terrainLayer.js';
 import { r2 } from './geoFrame.js';
 
 export const GROUP = 'geoIslands';

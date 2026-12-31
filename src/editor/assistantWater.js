@@ -2,10 +2,10 @@
  * The assistant's water path tools (FEAT-235 W4; editor/assistantApi.js mixes them in, editor/assistantTools.js lists
  * WATER_TOOLS in its 'terrain' group):
  *
- *   layWaterPath   a water path along waypoints (the Terrain editor's 〰 River tool, models/waterPaths.js): its kind,
+ *   layWaterPath   a water path along waypoints (the Terrain editor's 〰 River tool, world/gen/terrain/waterPaths.js): its kind,
  *                  width, depth, banks, lining, level and fall, flow and source, mouth. The same name: laid again, the
- *                  old channel filled where the new one does not run (models/terrainLayer.js applyRiver's `was`)
- *   putOnPath      a structure put on a path at a waypoint or m along it (models/pathStructures.js): a sluice gate, a
+ *                  old channel filled where the new one does not run (world/gen/terrain/terrainLayer.js applyRiver's `was`)
+ *   putOnPath      a structure put on a path at a waypoint or m along it (world/gen/terrain/pathStructures.js): a sluice gate, a
  *                  weir, a water wheel, a lock, a culvert linked to it (on its bed, its width the channel's, following
  *                  it); a spout or a tipping trough stood on its bank there, pouring into it (linked by its side:
  *                  it follows the path too, WP-W5)
@@ -16,15 +16,15 @@
  * done at once (in Play nothing is saved; in the editor one undo step).
  */
 import { MODELS, defaultParams } from '../models/index.js';
-import { decodeLayer } from '../models/terrainLayer.js';
-import { PATH_KINDS, PATH_LININGS, PATH_SOURCES, pathProfile, pathFlow, pathSpeeds } from '../models/waterPaths.js';
-import { PATH_STRUCTURES, BANK_STRUCTURES, pathPlace, followPaths } from '../models/pathStructures.js';
+import { decodeLayer } from '../world/gen/terrain/terrainLayer.js';
+import { PATH_KINDS, PATH_LININGS, PATH_SOURCES, pathProfile, pathFlow, pathSpeeds } from '../world/gen/terrain/waterPaths.js';
+import { PATH_STRUCTURES, BANK_STRUCTURES, pathPlace, followPaths } from '../world/gen/terrain/pathStructures.js';
 
 const str = (description, extra = {}) => ({ type: 'string', description, ...extra });
 const num = (description, extra = {}) => ({ type: 'number', description, ...extra });
 const obj = (properties = {}, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
 const POINT = { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2, description: '[x, z] m' };
-/** What goes on a path: the linked structures (models/pathStructures.js), then what stands on its bank. */
+/** What goes on a path: the linked structures (world/gen/terrain/pathStructures.js), then what stands on its bank. */
 const ON_BANK = Object.keys(BANK_STRUCTURES);
 const ON_PATH = [...Object.keys(PATH_STRUCTURES), ...ON_BANK];
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -121,7 +121,7 @@ export const waterPlans = {
       const lat = Math.max(half + 0.3, type === 'spout' ? +P.reach || 0 : half + 1);
       const at = pathPlace(terrain.node, { path: r.id, s, lat }, h);
       if (!at) throw new Error(`“${r.name}” has no place ${s} m along it.`);
-      // (linked by its side: it follows the path when the path moves, models/pathStructures.js BANK_STRUCTURES)
+      // (linked by its side: it follows the path when the path moves, world/gen/terrain/pathStructures.js BANK_STRUCTURES)
       const ti = T.scene.objects.indexOf(terrain.node);
       o.onPath = { path: r.id, s, lat: Math.round(lat * 1000) / 1000, ...(ti >= 0 ? { terrain: ti } : {}) };
       T.scene.objects.push(o);

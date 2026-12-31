@@ -1,5 +1,5 @@
 import { test } from 'node:test';
-import { reefTerrain } from '../src/models/reef.js';
+import { reefTerrain } from '../src/world/gen/terrain/reef.js';
 import assert from 'node:assert/strict';
 import { costOf, budget, budgetScale } from './costBudget.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
@@ -10,7 +10,7 @@ import { SEA_SPECIES } from '../src/files/creatures.js';
 
 /**
  * Schools of fish as boids (sim/fishSchool.js; PLAN3 BY): on a reef coast's deep
- * water (models/reef.js reefTerrain), the sea life alone stepped with the world's clock.
+ * water (world/gen/terrain/reef.js reefTerrain), the sea life alone stepped with the world's clock.
  */
 function reef(params = {}) {
   const sim = createSimulation({

@@ -1,5 +1,5 @@
 import island, { islandTerrain } from './island.js';
-import { docksPaved } from '../../../src/models/docksLayout.js';
+import { docksPaved } from '../../../src/world/gen/port/docksLayout.js';
 
 /**
  * The dragon isle of the Fantasy world (the Fantasy world's file): one land, several places on it.
@@ -13,7 +13,7 @@ import { docksPaved } from '../../../src/models/docksLayout.js';
  *
  * One height function for all of it, in the world's frame (metres, x east, z south; heights
  * above the sea): each place voxelises its window of it (the island its own way, the others with
- * `fantasyLand`), and the archipelago (models/archipelago.js: spec.lands) draws the rest round
+ * `fantasyLand`), and the archipelago (world/gen/terrain/archipelago.js: spec.lands) draws the rest round
  * the place you are in, so the ground runs on past its edge without a seam.
  */
 
@@ -63,7 +63,7 @@ export const CASTLE_HILL = { c: [128, 39], r: 16.5, level: 9 };
 export const CASTLE_APPROACH = { x: 128, z0: 8.5, z1: 26, half: 4.6, level: 9, flatFrom: 14.5, grade: 0.4, ditch: { z0: 21.0, z1: 24.4, half: 6.5, depth: 3.4 } };
 /** The temple's mountain east of the forest valley: a level oval summit (the temple on it), steep flanks. */
 export const TEMPLE_MOUNT = { c: [156, 58], rx: 11.5, rz: 8, level: 12, slope: 1.05 };
-/** The temple's place on the summit (models/templeObject.js templeObject). */
+/** The temple's place on the summit (tools/authoring/templeObject.js templeObject). */
 export const TEMPLE = { origin: [145, 8, 47], size: [25, 18, 24], h: 0.25 };
 /** The siege field: north of the village, under the hills, a catapult on the slope (sim/catapult.js). */
 export const SIEGE = { origin: [84, 0.5, 10], size: [27, 18, 32], h: 0.25 };
@@ -100,7 +100,7 @@ export const COLOSSUS = { origin: [-40, SEA_Y - 9.25, 113], size: [124, 44, 34],
 export const FRIGATE_AT = [39, 94];
 export const FRIGATE = { origin: [14, SEA_Y - 5.75, 70], size: [53, 15, 31], h: 0.25 };
 /**
- * The docks and the shipyard (models/docksLayout.js, src/world/transport/sea/shipyard.js): a stone quay built out over
+ * The docks and the shipyard (world/gen/port/docksLayout.js, src/world/transport/sea/shipyard.js): a stone quay built out over
  * the shoal north of the frigate's berth, its south face (z1) the berth's wall, her starboard side
  * 2.4 m off it (the brow from the quay up to her entry port); behind the quay's apron the yard: a
  * slip with a hull on the stocks (launched west, into the deep), a sawpit (`pit`: sunk in the

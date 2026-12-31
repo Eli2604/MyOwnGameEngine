@@ -20,7 +20,7 @@
 import { Helicopter } from '../ai/helicopter.js';
 import { stepRopes } from '../ai/rope.js';
 import { stepLines } from '../sim/lines.js';
-import { VEHICLE_WEAPONS } from '../models/vehicleZones.js';
+import { VEHICLE_WEAPONS } from '../sim/vehicleZones.js';
 import { rigOf, actLabels, actsWith, actField } from './rigFiles.js';
 
 /** The helicopter's rig (public/examples/rigs/heli.rig.json): what it does, as buttons. */

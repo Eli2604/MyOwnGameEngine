@@ -156,7 +156,7 @@ export class RopeRenderer {
     const geo = L.mesh.geometry;
     const x0 = N.x;
     const dMid = this.haveCam ? Math.hypot(x0[(n >> 1) * 3] - this.cam.x, x0[(n >> 1) * 3 + 1] - this.cam.y, x0[(n >> 1) * 3 + 2] - this.cam.z) : 0;
-    // (an object's own line far off, models/objectLines.js: a flat strip facing the eye, two triangles a segment, not a tube)
+    // (an object's own line far off, objects/objectLines.js: a flat strip facing the eye, two triangles a segment, not a tube)
     const strip = N.stripBeyond > 0 && this.haveCam && dMid > N.stripBeyond;
     if (L.version !== N.version || L.strip !== strip) {
       // the quads of the unbroken segments

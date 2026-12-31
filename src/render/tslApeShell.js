@@ -12,7 +12,7 @@ import { coatMapVaryings, bumpOn, coatWeatherLook, coatShadeLit } from './tslBea
  * The apes' and monkeys' coat on the WebGPU path (WP-APESHELL, AAA-10; docs/engine/creatures/fur.md "The apes' and
  * monkeys' coat on WebGPU"; gpuPath.json `ported` 'apes:144' tsl:ape). Until now drawn there as three's plain node
  * material (their colour, no strands, no eyes). One material draws an ape's or a monkey's skin and its shells of hair
- * (render/apes.js coatMaterial, shared by every one of a kind; render/monkeys.js, models/dogHead.js too): it mirrors that
+ * (render/apes.js coatMaterial, shared by every one of a kind; render/monkeys.js, render/dogHead.js too): it mirrors that
  * GLSL patch and reads the same uniforms and attributes, so the code that drives them (the season and the weather,
  * CREATURE_WX; the coat's map, render/coatTraceFx.js; the kind's groom, render/apes.js groomSculptFur) is the same on both:
  *

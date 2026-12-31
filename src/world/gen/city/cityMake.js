@@ -1,7 +1,7 @@
 import { cityPlace } from './cityPlace.js';
 import { furnishData } from './furnish.js';
 import { streetsData } from './streetsLayout.js';
-import { cityBuildingFileId } from '../../../models/cityBuildingDesign.js';
+import { cityBuildingFileId } from './cityBuildingDesign.js';
 import { buildingRig } from '../../../models/buildingFile.js';
 import { floorBand } from '../../../models/cityBuilding.js';
 import { GYM_SIZE } from '../../../sim/climbGymLayout.js';
@@ -96,7 +96,7 @@ export function bakeCity(zd, key) {
  * stood (its middle at its x, z), and the place's `city` (its layout, `baked`, `blocks`). Their insides with them
  * (WP-PORTCITY2, FEAT-269): each building's inside places its children (keys `keyPrefix` and its id: its door a portal
  * into it, as the Port city's), furnished where its file is read (else by its rooms' kinds as it is built, and written
- * as the scene is saved: models/citySaved.js); `interiors: false` none.
+ * as the scene is saved: world/gen/city/citySaved.js); `interiors: false` none.
  */
 export function bakePlacedCity(node, { h = 1, key = 'city', interiors = true, keyPrefix = `${key}-` } = {}) {
   const p = node.params ?? {};

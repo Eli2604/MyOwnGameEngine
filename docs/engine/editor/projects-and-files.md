@@ -61,7 +61,7 @@ my-range/
   range.scene.json        its scene file(s) (below)
   library.json            { "format": "fireSim.library", "version": 1, "agents": […], "groups": […],
                             "stories": […], "clips": {…}, … }: its own agents, groups, stories, clips, sounds
-  models.json             the imported models its scenes place (models/modelLibrary.js's library file, their
+  models.json             the imported models its scenes place (objects/modelLibrary.js's library file, their
                           files inside as base64): taken into the browser's model library when it is opened
   range.bake              its start scene's bake (below)
   sounds/bang.wav         a clip's imported audio, a sound file each (FEAT-9; library.json names it)
@@ -116,7 +116,7 @@ Version 1:
   is read, and drops such copies, so an older file holding both reads the same; FEAT-220: the Port city's file
   2.35 to 1.52 MB, the region's 3.30 to 2.16 MB, its insides' furniture no longer twice). The index's `places` counts
   them lifted. A city placed in the editor is saved with what the generator made for it as it opened
-  (models/citySaved.js: its streets' layout, its buildings' files and furniture, each with what it is `of`), so the
+  (world/gen/city/citySaved.js: its streets' layout, its buildings' files and furniture, each with what it is `of`), so the
   file is read the next time and nothing is generated ([port city](../world/port-city.md#the-citys-files)).
 - `start.as`: `environment` | `movie` | `edit` (`walk`, `zone` optional). Without it a film starts as a movie,
   anything else as a place. `start.story` (optional, FEAT-475): a storyline's id or name, started with the Story
@@ -467,7 +467,7 @@ its layout, so its picture lays each piece's model in (placed by its middle, as 
 for the whole building (every storey, roofed, from outside). An object made by its design with no model file (a water
 prop's layout with parameters) is built from its layout's shapes (`designedModel`). An animal head (FEAT-354,
 WP-DOGTHUMB: an entry's `animalHead`, `objects/animalHead.js`, such as `anatomy/animal-heads/dog`) is built as
-human.html builds it (`animalHeadModel`: `models/dogHead.js` `loadDogHead`, its sculpt's masses or its own model file,
+human.html builds it (`animalHeadModel`: `render/dogHead.js` `loadDogHead`, its sculpt's masses or its own model file,
 in the apes' coat; the cloth preset `src/files/rules/headCloth.json` `presets[animalHead.cloth]`).
 
 The other objects made by their design with no model file are built as human.html builds them (FEAT-270, FEAT-303,

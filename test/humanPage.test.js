@@ -7,7 +7,7 @@ import { headPreset } from '../src/objects/headPreset.js';
 import { sexBody } from '../src/sim/bodyDesign.js';
 import { HEAD_CLOTH } from '../src/sim/headCloth.js';
 import { ANIMAL_HEAD_IDS, animalHeadId, animalHead, registerAnimalHead } from '../src/objects/animalHead.js';
-import { DOG_HEAD, dogHeadSpec, dogHeadPrims, buildDogHead } from '../src/models/dogHead.js';
+import { DOG_HEAD, dogHeadSpec, dogHeadPrims, buildDogHead } from '../src/render/dogHead.js';
 
 // WP-HUMANPAGE (FEAT-354; the user, 2026-12-30): "Rename faces.html to human.html and allow choosing a male or female head,
 // besides dogs head and current one size fits all head so we can see and test it", and "use a dog head object, library we

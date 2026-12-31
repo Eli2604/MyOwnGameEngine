@@ -10,7 +10,7 @@ import { normalizeLod, normalizeLodSpec, LOD_METHODS } from '../src/objects/lod.
 import { makeLevelMesh, dropSmallParts, mergeMaterials, billboardMesh } from '../src/objects/lodMake.js';
 import { mergeMeshes, meshBounds, triangleCount, cloneMesh } from '../src/objects/design.js';
 import { writeGlb } from '../src/objects/glb.js';
-import { unregisterEntry, libraryEntries } from '../src/models/modelLibrary.js';
+import { unregisterEntry, libraryEntries } from '../src/objects/modelLibrary.js';
 import { mountObjectsPanel } from '../src/objects/panel.js';
 
 const doc = installFakeDom();

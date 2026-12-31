@@ -1,5 +1,5 @@
 import { tiersOf } from '../render/quality.js';
-import { TREE_KINDS, GROWTH, treeKind } from '../models/treeKinds.js';
+import { TREE_KINDS, GROWTH, treeKind } from './treeKinds.js';
 import { trunkOf, trunkAt } from './giantSpider.js';
 import { MAT } from './materials.js';
 import CLOSE from '../files/rules/treeClose.json' with { type: 'json' };
@@ -80,7 +80,7 @@ export const BARK_LOOKS = {
   ridged: { id: 6, pbr: ['bark', { scale: 0.55, color: [0.86, 0.84, 0.8] }], moss: 0.9, lichen: 1, ivy: 0.35, fungi: 'shelf', resin: 0, roots: 2.2, ants: 0.25, mistletoe: 0.3 },
   fibrous: { id: 7, pbr: null, moss: 0.2, lichen: 0.2, ivy: 0, fungi: null, resin: 0, roots: 0, ants: 0.15, mistletoe: 0 },
 };
-/** Each kind's bark (models/treeKinds.js); a kind not named: by its family (its `render`). */
+/** Each kind's bark (sim/treeKinds.js); a kind not named: by its family (its `render`). */
 export const BARK_OF = {
   oak: 'furrowed', ancientOak: 'furrowed', willow: 'furrowed', shrub: 'furrowed',
   beech: 'smooth', kapok: 'smooth', fig: 'smooth', jungleGiant: 'smooth',
@@ -514,7 +514,7 @@ export function trailPoint(trail, s, out = {}) {
 
 /**
  * What grows and lives on a tree (cached, off the tree), by its own seed, its kind's bark, its
- * age (its height against its kind's full height, models/treeKinds.js GROWTH) and what a marker
+ * age (its height against its kind's full height, sim/treeKinds.js GROWTH) and what a marker
  * (w.treeGrowth) says. null: nothing to climb (a shrub, a fern, a tree with no trunk).
  */
 export function treeGrowth(t, w = null) {

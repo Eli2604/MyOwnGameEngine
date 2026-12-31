@@ -2,11 +2,11 @@
  * The one route record of every transport kind (FEAT-236 SR2, FEAT-238 RT1; no three.js, no DOM): a railway, a road a
  * bus or a tram takes, a sea route a ferry or a ship sails, an air route a flight flies. A route is drawn in the
  * Terrain editor (Terrain › Polyline: ⛙ Route, 🛤 Railway, ⛴ Sea route; editor/terrainMode.js) and kept in its
- * terrain's brush layer (models/terrainLayer.js D.routes, normalizeRoute), in the terrain's frame. This module is the
+ * terrain's brush layer (world/gen/terrain/terrainLayer.js D.routes, normalizeRoute), in the terrain's frame. This module is the
  * transport side of that record: its mode, the vehicles it takes, its stops (the stations on it), the geometry along
  * it (a point at s m along it, the nearest point to a place) and the snapping of a station to it.
  *
- * The record (models/terrainLayer.js normalizeRoute: the terrain's fields first, then these):
+ * The record (world/gen/terrain/terrainLayer.js normalizeRoute: the terrain's fields first, then these):
  *
  *   { id, name, kind,                   kind: the terrain's (road | path | railway | river | sea | air)
  *     points: [[x, z], …], width, …     the terrain's fields (shoulder, surface, depth, lanes, height, station …)
@@ -37,7 +37,7 @@
  * service vehicle (world/transport/routes/service.js) flies the phases of a flight (air/flights.js, air/flightPhases.js).
  *
  *   MODE_OF_KIND, TRANSPORT_MODES, VEHICLE_KINDS, STOP_KINDS
- *   normalizeTransport(r, kind)    the transport fields of a record (models/terrainLayer.js normalizeRoute spreads them)
+ *   normalizeTransport(r, kind)    the transport fields of a record (world/gen/terrain/terrainLayer.js normalizeRoute spreads them)
  *   normalizeStop(q, k, route)     one stop kept clean
  *   routeStops(route)              its stops, the old station at its ends included
  *   polyline(route)                { pts, cum, length } (its loop closed)
@@ -127,7 +127,7 @@ export function normalizeStop(q = {}, k = 0, route = null) {
 }
 
 /**
- * The transport fields of a route record of terrain kind `kind` (models/terrainLayer.js normalizeRoute spreads them
+ * The transport fields of a route record of terrain kind `kind` (world/gen/terrain/terrainLayer.js normalizeRoute spreads them
  * after its own): mode, vehicles, stops, loop, altitude.
  */
 export function normalizeTransport(r = {}, kind = r.kind) {
@@ -227,7 +227,7 @@ export function nearestOn(route, x, z) {
 
 /**
  * The route nearest to (x, z) within reach (m beyond its half width), of a mode if given: { route, s, lat, d } | null
- * (as a water structure snaps to a water path: models/pathStructures.js linkToPath). Its lat is kept within its half
+ * (as a water structure snaps to a water path: world/gen/terrain/pathStructures.js linkToPath). Its lat is kept within its half
  * width plus the platform's edge (a station beside the line, not off in a field).
  */
 export function snapToRoute(routes = [], x, z, reach = 6, mode = null) {

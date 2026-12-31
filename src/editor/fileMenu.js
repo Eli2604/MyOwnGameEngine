@@ -329,7 +329,7 @@ export class SceneFiles {
     }
   }
 
-  /** A project's models (models.json: models/modelLibrary.js's) kept in this browser's model library and made known to the world. */
+  /** A project's models (models.json: objects/modelLibrary.js's) kept in this browser's model library and made known to the world. */
   async importModels(text) {
     try {
       const { modelStore } = await import('./modelStore.js');
@@ -964,7 +964,7 @@ export class SceneFiles {
   async modelsOf(scene) {
     try {
       const { modelStore } = await import('./modelStore.js');
-      const { libraryToJson } = await import('../models/modelLibrary.js');
+      const { libraryToJson } = await import('../objects/modelLibrary.js');
       const S = modelStore();
       const used = modelsUsed(scene, await S.list());
       if (!used.length) return null;

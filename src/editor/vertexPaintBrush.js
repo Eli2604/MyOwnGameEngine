@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { mk, slider } from '../ui/dom.js';
 import { notify } from '../ui/dialogs.js';
 import { rotationMatrix } from '../models/composite.js';
-import { toObjectFrame } from '../models/coatings.js';
+import { toObjectFrame } from '../objects/coatings.js';
 import { VP_RULES, VP_KINDS, OP, paintLayersOf, addPaintStrokes, normalizeVertexPaint } from '../objects/vertexPaint.js';
 
 const LABEL = { moss: '🌿 Moss', dirt: '🟫 Dirt', damp: '💧 Damp', soot: '⚫ Soot', damage: '🔨 Damage' };

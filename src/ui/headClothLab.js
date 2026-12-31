@@ -1,6 +1,6 @@
 /**
  * The head's skin as cloth in the head editor (FEAT-377, WP-HEADCLOTH; human.html): every figure's own ICT head's skin
- * (operator/headClothFig.js HeadClothOnFigure) and the dog's head (models/dogHead.js: its mesh the library object
+ * (operator/headClothFig.js HeadClothOnFigure) and the dog's head (render/dogHead.js: its mesh the library object
  * anatomy/animal-heads/dog, read when it is first shown, WP-HUMANPAGE), with
  *  - the pull: shift-drag on the head (or the 🤏 Pull box ticked: a plain drag) draws the skin under the mouse with it; let
  *    go, it springs back by its stiffness;
@@ -14,7 +14,7 @@
  * (a head-local point (m) held pulled by that much: the bench's shot of a pull).
  * WP-FURBRUSH (the user's answer 657, 2026-12-30): **✂ Groom** on the dog's head: the Rig's ✂ Groom tab (rig/groomPanel.js groomTab,
  * a dog's: the brushes, 🌱 Where it grows with 🪒 Shave and its clippings, the ring, the overlay, one undo history) in a panel of
- * its own, brushed on its head-local rest (a plain drag on it while the panel is open; Ctrl+Z, Ctrl+Y), drawn by models/dogHead.js
+ * its own, brushed on its head-local rest (a plain drag on it while the panel is open; Ctrl+Z, Ctrl+Y), drawn by render/dogHead.js
  * groomDogHead; each change kept in this browser at once (localStorage moge.dogHeadGroom, a draft over its entry's groom) and
  * saved into its 📦 entry (WP-APEFUR, FEAT-377: objects/animalHead.js saveAnimalHeadGroom, its animalHead.groom, by the dev
  * server's object save) by 💾 Save to its entry or as the panel closes with changes unsaved: so it survives a reload and ships
@@ -29,7 +29,7 @@ import * as THREE from 'three';
 import { HEAD_CLOTH, skinStiffOf, normalizeHeadSkin } from '../sim/headCloth.js';
 import { normalizeBody } from '../sim/body.js';
 import { headClothOf, headMatrix } from '../operator/headClothFig.js';
-import { loadDogHead, DOG_HEAD, groomDogHead, DOG_HEAD_GROOM, tintDogHead } from '../models/dogHead.js';
+import { loadDogHead, DOG_HEAD, groomDogHead, DOG_HEAD_GROOM, tintDogHead } from '../render/dogHead.js';
 import { saveAnimalHeadGroom } from '../objects/animalHead.js';
 import { groomTab } from '../rig/groomPanel.js';
 import { HAIR_MASK } from '../sim/hairMask.js';

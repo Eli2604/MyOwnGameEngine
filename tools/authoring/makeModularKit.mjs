@@ -1,7 +1,7 @@
 /**
  * The modular kit (FEAT-367 stage 1, WP-MODKIT1; docs/engine/world/modular-kit.md): a stone wall segment, a corner, a
  * trim, a window piece and a floor tile, written to the 📦 library (public/library/objects/buildings/modular/<name>/) as
- * the buildings' files are (models/buildingDesign.js Building, bakeBuilding; scripts/devObjects.mjs writeObject). Every
+ * the buildings' files are (world/gen/building/buildingDesign.js Building, bakeBuilding; scripts/devObjects.mjs writeObject). Every
  * stone part shares one tiling look (src/files/rules/vertexPaint.json kit.look: the material browser's Ashlar stone,
  * the PBR library's stoneAshlar, a CC0 scan in assets/textures/stoneAshlar, tiled in the object's metres), so pieces put
  * side by side continue each other; each copy is then made different by its vertex paint (objects/vertexPaint.js). Their
@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { Building, bakeBuilding } from '../../src/models/buildingDesign.js';
+import { Building, bakeBuilding } from '../../src/world/gen/building/buildingDesign.js';
 import { writeObject } from '../../scripts/devObjects.mjs';
 import { BUILTIN_LOOKS, keepLook } from '../../src/objects/looks.js';
 import { MATERIALS, MAT } from '../../src/sim/materials.js';

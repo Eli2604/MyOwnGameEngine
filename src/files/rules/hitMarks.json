@@ -25,7 +25,7 @@
     "mace": 1.25, "warHammer": 1.15, "goedendag": 1.3, "fist": 0.8, "hail": 0.4
   },
   "rig": {
-    "_": "The Rig's Hit it forces (models/hitZones.js FORCES) as the weapons above; fire and water leave no wound (fire's burns: later). The damage factor there: the zone's multiplier × how hard the blow was aimed.",
+    "_": "The Rig's Hit it forces (sim/hitZones.js FORCES) as the weapons above; fire and water leave no wound (fire's burns: later). The damage factor there: the zone's multiplier × how hard the blow was aimed.",
     "fist": "fist", "knife": "knife", "bullet": "rifle", "shell": "fragment"
   },
   "paint": {

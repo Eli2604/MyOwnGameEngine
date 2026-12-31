@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { FORM, formOf, clumpKind, scatterSize, shapeOf, crownClumps, leanPoints } from '../src/models/crownForm.js';
 import { MODELS, resolveParams } from '../src/models/index.js';
-import { grownSize } from '../src/models/treeKinds.js';
+import { grownSize } from '../src/sim/treeKinds.js';
 import { scatter } from '../src/models/vegetation.js';
 import { crownBox, crownShade, CROWNS, setCrownTier } from '../src/render/crowns.js';
 import { crownLevels } from '../src/render/forestCost.js';

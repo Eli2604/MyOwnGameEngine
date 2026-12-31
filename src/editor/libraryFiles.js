@@ -13,7 +13,7 @@
  *     "agents": [ … ]  |  "groups": [ … ]  |  "objects": [ … ]  |  "stories": [ … ]
  *                                  the item (or every item of the library: Export all), as its
  *                                  library keeps it (ai/agents.js normalizeAgent, ai/groups.js
- *                                  normalizeGroup, story/story.js, models/modelLibrary.js entries
+ *                                  normalizeGroup, story/story.js, objects/modelLibrary.js entries
  *                                  with their files inside: base64, as the model library's file)
  *     "deps": {                    what it needs that is not built in, carried with it:
  *       "agents": [ … ],           a group's members, a story's people (talk `with`, its groups')
@@ -48,7 +48,7 @@
  */
 import { normalizeAgent, uniqueName as uniqueAgentName, KINDS as AGENT_KINDS } from '../ai/agents.js';
 import { normalizeGroup, uniqueGroupName, GROUP_KINDS, formationSlots } from '../ai/groups.js';
-import { normalizeEntry, libraryToJson, libraryFromJson, LIBRARY_FORMAT, newId as newObjectId, toBase64 } from '../models/modelLibrary.js';
+import { normalizeEntry, libraryToJson, libraryFromJson, LIBRARY_FORMAT, newId as newObjectId, toBase64 } from '../objects/modelLibrary.js';
 import { normalizeNodes } from '../story/story.js';
 import { objectPath, objectFolder, folderLabel } from '../objects/libraryIds.js';
 
@@ -103,7 +103,7 @@ export function normalizeStory(s) {
   return normalizeNodes(o); // (a movie node's movie: story/story.js movieOf)
 }
 
-/** An object as a file keeps it: its entry with its files inside (base64; models/modelLibrary.js libraryToJson's). */
+/** An object as a file keeps it: its entry with its files inside (base64; objects/modelLibrary.js libraryToJson's). */
 export function objectRecord(entry, files = []) {
   const map = new Map();
   for (const f of files ?? []) map.set(`${entry.id}/${f.name}`, f.data);

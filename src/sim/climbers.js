@@ -31,7 +31,7 @@ export function stepClimbers(sim, dt) {
         if (d < bd) (bd = d), (best = rec);
       }
       if (!best) continue;
-      if (!best.holds && best.holdsPending) continue; // (its holds being found off the main thread: models/climbHolds.js)
+      if (!best.holds && best.holdsPending) continue; // (its holds being found off the main thread: render/climbHolds.js)
       C.rec = best;
       const lanes = climbLanes(best, 'regular').filter((l) => l.ok);
       if (!lanes.length) {

@@ -12,7 +12,7 @@
  *   I.aimPoint, I.rimPoint   the handles' points (the parent's frame)
  */
 import * as THREE from 'three';
-import { LIGHT_UX, dirOf } from '../models/lightAim.js';
+import { LIGHT_UX, dirOf } from '../render/lightAim.js';
 
 const I = LIGHT_UX.icons;
 const Z = new THREE.Vector3(0, 0, 1);

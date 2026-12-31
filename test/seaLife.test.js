@@ -1,5 +1,5 @@
 import { test } from 'node:test';
-import { reefTerrain } from '../src/models/reef.js';
+import { reefTerrain } from '../src/world/gen/terrain/reef.js';
 import assert from 'node:assert/strict';
 import { costOf, budget, budgetScale } from './costBudget.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
@@ -10,7 +10,7 @@ const seaLifeModel = (await import('../src/models/fileModel.js')).fileModel('sea
 import { seed } from './seed.js';
 
 /**
- * A stretch of reef coast (models/reef.js reefTerrain, its reef's own life off: land in the north, the shallows with
+ * A stretch of reef coast (world/gen/terrain/reef.js reefTerrain, its reef's own life off: land in the north, the shallows with
  * rocks, deep water in the south) and its sea life. The sea life alone is stepped (stepSea) with
  * the world's clock: the rest of the world has nothing to do here.
  */

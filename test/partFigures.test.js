@@ -159,7 +159,7 @@ test('the birds and the snakes from their files: a file a species, its coats and
 
 test('an old breed or species copy opens as its look of the shared figure (layout: <id>#<variant>)', async () => {
   const ids = await import('../src/objects/libraryIds.js');
-  const { registerEntries, getEntry } = await import('../src/models/modelLibrary.js');
+  const { registerEntries, getEntry } = await import('../src/objects/modelLibrary.js');
   const { loadImportedModel } = await import('../src/render/importedModels.js');
   const saved = ids.renameObjectIds({ objects: [{ id: 'example-dog-husky' }, { id: 'creatures/animals/leopard' }] }); // libraryLayout:keep
   assert.deepEqual(saved.objects.map((o) => o.id), ['creatures/animals/dog-shepherd#husky', 'creatures/animals/cat#leopard']);

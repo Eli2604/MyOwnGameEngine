@@ -223,7 +223,7 @@ test('807 dogLooks: one store; the whole dog’s coat() and eyes() set it, each 
 });
 
 test('807 tintDogHead: its coat by 1 − bare and its eyes by the sculpt’s eye colour, under its groom; null as built', async () => {
-  const { tintDogHead } = await import('../src/models/dogHead.js');
+  const { tintDogHead } = await import('../src/render/dogHead.js');
   const K = { coat: [0.5, 0.32, 0.16], mask: [0.07, 0.055, 0.045], nose: [0.012, 0.011, 0.011], eye: [0.11, 0.05, 0.02] };
   // (four vertices: the coat, the dark mask (coat too), the nose's leather (bare), an eye (bare))
   const built = [...K.coat, ...K.mask, ...K.nose, ...K.eye];

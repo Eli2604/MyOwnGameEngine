@@ -1008,7 +1008,7 @@ export function canClimb(m) {
  * the cell above it on the top.
  */
 export function addClimbLinks(nav, rec, level = 'regular') {
-  // (its holds still being found off the main thread: models/climbHolds.js; the next rebuild takes it)
+  // (its holds still being found off the main thread: render/climbHolds.js; the next rebuild takes it)
   if (!rec.holds && rec.holdsPending) return;
   const S = rec.spec;
   const W = rockFrame(rec);

@@ -538,7 +538,7 @@ export const GARMENT_FRAG = `
  else if(id==21){float tg=1.-smoothstep(-.6,-.15,vUV.y);float fd=smoothstep(${MOUTH_IN.z[0]},${MOUTH_IN.z[1]},headL(p).z);vec3 mc=lin(vec3(${MOUTH_IN.rgb.join(',')}));
   sc=mc*mix(${MOUTH_IN.back},${MOUTH_IN.front},fd)*mix(1.,${MOUTH_IN.floor},tg);sr=.55;sm=0.;sSheen=vec3(0.);sEm=mc*${MOUTH_IN.em}*fd;sh=0.;
   // (the tongue, faceRig.js addTongue: aUV.y 3 + v its top, 5 + v its underside; wet, darker towards its root, its underside darker;
-  // its set's colour and wetness, FEAT-233 T9: uTE[37] (0: a human's), models/tongueSet.js packTongue)
+  // its set's colour and wetness, FEAT-233 T9: uTE[37] (0: a human's), people/body/tongueSet.js packTongue)
   if(vUV.y>2.5){float tv=vUV.y>4.5?vUV.y-5.:vUV.y-3.;bool ts=uTE[37].x>0.;sc=lin(ts?rgb24(uTE[37].x):vec3(.66,.3,.3))*(.88+.18*vn(p*900.))*mix(.3,1.,smoothstep(0.,.75,tv))*(vUV.y>4.5?.6:1.);sr=ts?.6-.35*uTE[37].y:.38;}}
  // (the teeth close up, FEAT-233 T2: a mesh a tooth and the gums, faceTeeth.js; cross-faded with the strip by uTE[33].w)
  else if(id==22&&vUV.x>1.5)${TEETH_FRAG_SURF}
@@ -547,7 +547,7 @@ export const GARMENT_FRAG = `
  // molars past the ten (ow false): the end slot's shade, not its missing or gold, ictHead.js ictAttributes)
  else if(id==22){if(uTE[33].w>0.&&uTE[33].w>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;float ta=vUV.y*4.5;float tf=fract(ta);float db=min(tf,1.-tf);int ki=int(floor(ta))+5;bool ow=ki>=0&&ki<=9;int k=clamp(ki,0,9)+(vUV.x>.5?10:0);
   vec3 tc=${teethShadeGlsl('uFX[6].y')}*(.92+.1*vA(p,3000.)); // (FEAT-349: bleached .. natural off-white .. stained, sim/headShape.js)
-  bool gd=ow&&((int(uFX[12].w+.5)>>k)&1)==1;if(gd)tc=lin(vec3(.83,.63,.26)); // (a gold tooth: its teeth set's, models/teethSet.js)
+  bool gd=ow&&((int(uFX[12].w+.5)>>k)&1)==1;if(gd)tc=lin(vec3(.83,.63,.26)); // (a gold tooth: its teeth set's, people/body/teethSet.js)
   sc=tc*(1.-.45*(1.-smS(0.,.07,db)));float gp=.13*uFX[6].w;
   if(gp>0.)sc=mix(sc,vec3(.012,.003,.003),1.-smS(gp,gp+.05,db));
   if(ow&&((int(uFX[7].x+.5)>>k)&1)==1){sc=vec3(.012,.003,.003);gd=false;}

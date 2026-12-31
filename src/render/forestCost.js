@@ -13,7 +13,7 @@
  * Its budget for pasture: src/files/rules/crowns.json `budget` (test/crowns.test.js).
  */
 import { MODELS, resolveParams } from '../models/index.js';
-import { TREE_KINDS, treeKind } from '../models/treeKinds.js';
+import { TREE_KINDS, treeKind } from '../sim/treeKinds.js';
 import { QUALITY_PRESETS } from './quality.js';
 import { leafShare, TREE_BATCH_CELL } from './trees.js';
 import { barkKey } from './barkLook.js';

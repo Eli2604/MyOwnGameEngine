@@ -1,7 +1,7 @@
 /**
  * The lands as heightmaps (FEAT-205 (c), WP-LANDDATA): a land of several places (the Fantasy world's dragon isle) is a
  * grid of heights above the sea in a file, and the code that wants the land's ground beyond a place's voxels samples it:
- * the sea round the places (models/archipelago.js: the ocean floor and the land drawn round the place you are in), the
+ * the sea round the places (world/gen/terrain/archipelago.js: the ocean floor and the land drawn round the place you are in), the
  * frigate's bed off her place's grid (vehicles/ship/frigateWorld.js landOf) and the voyages' depths
  * (world/transport/sea/voyages.js sceneVoyages). Read before anything that imports this module runs (top-level await,
  * the pattern of files/simFiles.js): in node from the disk, in the page and a module worker fetched next to it.

@@ -3,8 +3,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { material } from './pbr.js';
 import { MAT } from '../sim/materials.js';
 import { mat } from './materials.js';
-import { whenIsOn } from '../models/lightWhen.js';
-import { worldLampCtx } from '../models/pieceLightWorld.js';
+import { whenIsOn } from '../sim/lightWhen.js';
+import { worldLampCtx } from '../rig/pieceLightWorld.js';
 import { fileShape, fileShapesReady, drawsShapesFrom } from './fileShapes.js';
 // (its fire hydrants and speed limit signs, by rung; the lamps where src/world/gen/city/streetKit.js knows them: FEAT-412)
 import { StreetKitProps } from './streetKit.js';
@@ -101,7 +101,7 @@ export class CityProps {
   update(world, eye = null) {
     const city = world?.city;
     if (!city?.S) return;
-    // (the lamp lenses: lit by night, dark by day: models/lightWhen.js)
+    // (the lamp lenses: lit by night, dark by day: sim/lightWhen.js)
     this.parts.lens.mat.emissiveIntensity = whenIsOn('night', worldLampCtx(world)) ? 0.9 : 0.05;
     if (this.built === city) {
       this.kit.update(eye);

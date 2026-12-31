@@ -130,8 +130,8 @@ In `ollama-manage-mcp/` (Python, fastmcp; tests in `ollama-manage-mcp/tests/`). 
 - [x] Keep `plan_accept`, the `proposed` status and integer plan and chunk ids.
 
 ### WP-J · The reef (FEAT-207)  · P1 · M · merged b624eaa5
-- [x] The reef work held back for the user's terrain edits; those are now in main (`src/models/terrainLayer.js`,
-  `src/models/terrain.js`, `src/editor/terrainMode.js` with the ivy and swarm brushes). Read the item in the
+- [x] The reef work held back for the user's terrain edits; those are now in main (`src/world/gen/terrain/terrainLayer.js`,
+  `src/world/gen/terrain/terrain.js`, `src/editor/terrainMode.js` with the ivy and swarm brushes). Read the item in the
   features plan and build it on top of them.
 
 ### WP-K · The documentation rewritten and restructured  · P1 · L · merged 9a48b794 (five agents: K1 editor, K2 people and creatures, K3 vehicles and physics, K4 rendering, weather and world, K5 history, entry points and the link checker)

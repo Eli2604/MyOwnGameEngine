@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mat } from '../render/materials.js';
-import { getEntry, onRegistered, solidMass } from '../models/modelLibrary.js';
+import { getEntry, onRegistered, solidMass } from '../objects/modelLibrary.js';
 import { regionLook } from '../objects/looks.js';
 import { readGlbMesh, fileModel } from '../render/fileModels.js';
 import { objectPath, resolveObjectId } from '../objects/libraryIds.js';

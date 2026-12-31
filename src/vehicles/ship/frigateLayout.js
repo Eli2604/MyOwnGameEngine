@@ -124,7 +124,7 @@ function lines() {
 
 /**
  * Her points for the yard (FEAT-206 R3, her rig file's layout.points, in her frame): where a hawser is made fast on her
- * (`hawser`: headLine, foreSpring, afterSpring, sternLine; the quay file's moorings name them, models/docksLayout.js) and the
+ * (`hawser`: headLine, foreSpring, afterSpring, sternLine; the quay file's moorings name them, world/gen/port/docksLayout.js) and the
  * brow's head on her rail at the entry port (`brow`: browHead). → { name: { type, at } }; read once.
  */
 let POINTS = null;

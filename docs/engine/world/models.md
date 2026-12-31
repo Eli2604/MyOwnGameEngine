@@ -6,12 +6,24 @@ position, rotation and voxel size. The ground is a model too ([terrain](terrain-
 model's look comes from a library file (📦 public/library/objects/), the file is drawn over the voxels
 ([code-to-files](../../plans/PLAN.md#area-files)).
 
+**What src/models holds** (FEAT-200 stage 8, WP-MODELFILES8, 2026-12-31): the models still made in code (the trees,
+plants and climbing rock, rope, cable and curve, the carrier, the drone camp, the village props, the city building, the
+surveillance kit, the landing stage, the Port city's coast) and the model machinery (the voxelizer, composite, the index,
+the runner of model files and its makers: fileModel, entryModel, recordModel, shapeModel, landModel, layoutModel,
+primFile, buildingFile, groupExpand, importedObject …). What was not a model lives with its subsystem: the terrain engine
+and its brushes in world/gen/terrain/, the building designs in world/gen/building/, the routes in world/transport/routes/,
+the hit zones and tree kinds in sim/ (their tables src/files/rules/), the light helpers and the dog's head in render/,
+teeth and tongues in people/body/, the cable tools' core and the model library in objects/ ([the moves](../../plans/history/code-to-files.md#stage-8-the-not-models-to-their-folders-round-420-wp-modelfiles8)).
+The generators kept in code read their numbers from rules files: the climbing gym's plan (climbGymPlan.json `layout`),
+the docks' (docksPlan.json), a city station's (railStation.json), the rowing boat's (rowBoat.json), the city building's
+(cityBuilding.json), an imported object's (importedObject.json) and a placed group's (groupExpand.json).
+
 ## Models and their parameters
 
 | Model | Parameters |
 |---|---|
 | Tree | kind (any of the kinds below; older scenes' `deciduous` / `conifer` are oak / pine); height, trunk and crown radius, foliage density, foliage and wood moisture, main branches, seed |
-| Oak, Weeping willow, Pine, Birch, Maple, Plane tree, Lombardy poplar, Spruce, Fir, Apple, Palm (`oakTree`, `willowTree`, ...: the palette's *Trees*) | each kind of tree as an object of its own, with its kind's defaults: height, crown and trunk radius, foliage density and moisture, wood moisture, main branches, dead lower branches (age), seed. A kind (models/treeKinds.js) is a parameter set for the procedural generator (models/tree.js): a leader to the top with whorled or spiralled laterals (excurrent: conifers, birch, poplar) or a bole breaking up into limbs (decurrent: maple, plane, apple), branches per order, branching and divergence (phyllotaxis) angle, length and radius ratios, gravitropism (up or drooping), the crown's shape, leaves or needles, the wood. Oak (heavy forking limbs, leaf clusters), weeping willow (arching limbs, hanging whips) and pine (whorls, needle clusters, dead lower branches) keep their own forms; a palm has a leaning stem, arching fronds and a skirt of dead ones; `ancientOak` and `sakura`: [the castle](fantasy-world.md#the-trees-of-the-court). The branch structure comes from the seed. Kinds share the tree woods by how they burn: oak (dense, limbs burn in place: oak, maple, plane, apple), willow (soft, burnt branches snap and fall: willow, birch, poplar), pine (resinous, needles carry a crown fire: pine, spruce, fir). `oakTree` with its defaults is exactly `tree` with `species: 'oak'` and the same parameters (and so on) |
+| Oak, Weeping willow, Pine, Birch, Maple, Plane tree, Lombardy poplar, Spruce, Fir, Apple, Palm (`oakTree`, `willowTree`, ...: the palette's *Trees*) | each kind of tree as an object of its own, with its kind's defaults: height, crown and trunk radius, foliage density and moisture, wood moisture, main branches, dead lower branches (age), seed. A kind (sim/treeKinds.js) is a parameter set for the procedural generator (models/tree.js): a leader to the top with whorled or spiralled laterals (excurrent: conifers, birch, poplar) or a bole breaking up into limbs (decurrent: maple, plane, apple), branches per order, branching and divergence (phyllotaxis) angle, length and radius ratios, gravitropism (up or drooping), the crown's shape, leaves or needles, the wood. Oak (heavy forking limbs, leaf clusters), weeping willow (arching limbs, hanging whips) and pine (whorls, needle clusters, dead lower branches) keep their own forms; a palm has a leaning stem, arching fronds and a skirt of dead ones; `ancientOak` and `sakura`: [the castle](fantasy-world.md#the-trees-of-the-court). The branch structure comes from the seed. Kinds share the tree woods by how they burn: oak (dense, limbs burn in place: oak, maple, plane, apple), willow (soft, burnt branches snap and fall: willow, birch, poplar), pine (resinous, needles carry a crown fire: pine, spruce, fir). `oakTree` with its defaults is exactly `tree` with `species: 'oak'` and the same parameters (and so on) |
 | Grass patch | size, height, density, moisture (dry vs green), rectangle/ellipse, bare circle in the middle |
 | Car | length, width, height, paint and seat colour, fuel litres, plastic or steel tank, tank vent working or blocked, fire starts in engine or interior. Steel body, glass, foam seats, plastic dashboard and engine parts, rubber tyres, the fuel tank a pressure vessel of petrol |
 | House | size, storeys (1–3, wooden floors with a stairwell), storey height and wall thickness, walls (brick/wood/concrete), roof (tiles/wood shingles/metal), roof pitch, fascia and soffits (wood/uPVC/open), gutter (uPVC/metal/none), windows per side, window width, window frames (wood/uPVC/aluminium), furnished (living room downstairs, bedrooms upstairs), curtains, front door open, back door, chimney |
@@ -50,7 +62,7 @@ model's look comes from a library file (📦 public/library/objects/), the file 
 | Soldier squad on patrol | soldiers, the round's radius and corners, clockwise, call sign, expertise, body armour, ground height, recoil; a drawn patrol path (in place of the round) and area |
 | River patrol base (`riverCamp`) | its ground over the water, tents (0–4), canvas moisture, the jetty (where, how far out, its deck), the footbridge on piles (from, to, its deck at each end and over the middle, its width). Tents, a fire ring, sandbags, a jetty, a footbridge to the far bank: the great forest's patrol base ([river patrols](../people/squad-tactics.md#river-patrols-day-trips-a-patrol-dog-a-boat-on-patrol)) |
 | Sea life (`seaLife`) | its area (width, depth), its water's kind (reef, coast, harbour, river mouth), how much, sharks (whether they hunt, their hunger), fish schools and fish in a school, octopuses, coral and kelp per 100 m², dolphin pods and dolphins in a pod, humpback whales, how far out past the area they roam, seed. Laid out on the real bed when the world is built ([sea life](../weather/sea-life.md#sea-life); the dolphins and whales: [walk-through-and-creatures.md](../creatures/sea-creatures.md#dolphins-and-whales)) |
-| (Reef coast: no model) | the Reef scene's warm coast is a terrain with a painted reef (models/reef.js `reefTerrain`: land, a beach, an area of character *Reef* in the shallows, deep water beyond; [PLAN3 HG](../../plans/history/plan3-hg-ho.md#phase-hg--a-reef-painted-with-the-terrain-editor-reefpaint)). A reef is painted with the Terrain mode's Reef brush or a *Reef* area, under water only, and brings its sea life ([editor-and-tools.md](../editor/terrain-tools.md#a-reef-painted-under-water)) |
+| (Reef coast: no model) | the Reef scene's warm coast is a terrain with a painted reef (world/gen/terrain/reef.js `reefTerrain`: land, a beach, an area of character *Reef* in the shallows, deep water beyond; [PLAN3 HG](../../plans/history/plan3-hg-ho.md#phase-hg--a-reef-painted-with-the-terrain-editor-reefpaint)). A reef is painted with the Terrain mode's Reef brush or a *Reef* area, under water only, and brings its sea life ([editor-and-tools.md](../editor/terrain-tools.md#a-reef-painted-under-water)) |
 | Sea colossus (`seaColossus`) | the sea's level and depth, the rock's radius, the ledge's height over the sea, the giant's scale, its torch burning. [The sea colossus](fantasy-world.md#the-sea-colossus) |
 | Rocky coast (`seaRocks`) | its length along the shore and from the land to the sea, the sea's level, the land and beach, deep water and how the bed falls away; a sea stack (where, its radius, its height over the sea), a breakwater (where, its length, thickness, crest over the sea), a causeway from the beach to the stack (its top over the sea), seed. What the waves break on: the Sea spray scene ([weather-sky-water.md](../weather/waves-and-spray.md#waves-breaking-on-what-stands-in-the-sea)) |
 | Furniture piece (`furniturePiece`) | its kind (a sofa, an armchair, a chair, tables, lamps, a bookshelf, a vase, a plant, a TV, a bed, pots, plates…), its colour, a chair's kind, its width, seed (its books), a lamp on. One piece as a rigid body that falls, tips, breaks and burns ([physics-and-sound.md](../physics/rigid-bodies.md#furniture-as-bodies-simfurniturejs)) |
@@ -213,7 +225,7 @@ rig/kindPoints.js: `frigate.entryPort`, registered by src/vehicles/ship/register
 or physics data from numbers, engine code: `wheelDrawn`, models/wheelDrawn.js; `gate`, a hinged gate's sluice record from
 its leaf and the library entry's gate block; `officeDress`, the office block's finishes' record, models/officeBlockFile.js; a model of records's, models/recordModel.js:
 `dressedAs` (a man's clothes, ai/archetypes.js), `drawnPatrol` (a drawn patrol's area, ai/patrol.js), `placed` (a furniture
-piece's bodies, files/furniturePieces.js), `livingRoomPrims` (models/furniture.js), `hexToRgb`). Since WP-MODELFILES4 also
+piece's bodies, files/furniturePieces.js), `livingRoomPrims` (world/gen/building/furniture.js), `hexToRgb`). Since WP-MODELFILES4 also
 `"$name.key"` (a path into a name: `"$clothes.kit"`, `"$t0.0"`), `{ "@params": true }` (a copy of the placement's parameters:
 a time zone's record, a troop's prop), `{ "@or": [v, …], else }` (the first that is not null: the code's `??`), `{ "@key": k,
 from, else }` (a table's entry: a dragon's age, a fight pair's skills by style), `{ "@merge": [obj, …] }` (objects merged in
@@ -232,7 +244,7 @@ text); since WP-MODELFILES6A `tankLiters`, `powertrainOf`, `packKWh` (a car's ta
 sim/carPhysics.js), `bikeOf` (a motorcycle's or a bicycle's numbers, sim/bikeDynamics.js BIKES, its rig's tuning),
 `shipStowage` (a container ship's bays and rows, world/transport/port/containers.js), `numberList` (a bridge's piers from
 their text), `docksLayout`, `browSlab` and `slipRibs` (the docks' plan, the brow's slab and the hull on the stocks' ribs
-as voxel shapes, models/docksLayout.js); its lists `chairKinds`, `toppings`, `lampWhen`,
+as voxel shapes, world/gen/port/docksLayout.js); its lists `chairKinds`, `toppings`, `lampWhen`,
 `lampSeasons`, `glassTypes`, `windowFrames`; its rules `chairKinds`, `failure`, `glassTypes`, and since WP-MODELFILES6A
 `carCabin` (src/files/rules/carCabin.json: the car's dashboard and front seats, sim/carPhysics.js DASH) and `containers`
 (the boxes' sizes, src/files/rules/containers.json, the lines' colours and the reefers' white)). Since WP-MODELFILES6A
@@ -288,7 +300,7 @@ tipping trough, flume, cistern, weir, lock, culvert: `layout` shapes) and the ba
 carrier's `carrierBelow`, the military base's headquarters, barracks, helipad and guard post, the guarded office)
 (WP-MODELFILES2 stage 2, 2026-12-30); the brazier, the deck, the furnished house, the house, the mill, the office block,
 the smithy, the temple and the village house (`entry` shapes; WP-MODELFILES3 stage 3, 2026-12-30: the temple's candles,
-braziers and webs models/templeObject.js, the village house's plan models/villageHousePlan.js, the office block's frame
+braziers and webs tools/authoring/templeObject.js, the village house's plan world/gen/building/villageHousePlan.js, the office block's frame
 models/officeBlockFile.js; the drone camp, the village props and the city building stay code, with their reasons in the
 inventory). Each built the same as its code did, to the bit, for its defaults, every scene's
 placement and each parameter changed in turn (prims, heaters, portals, records, softs, mills, gates: compared; the one
@@ -308,7 +320,7 @@ torch head, the training dummy, the wall, the fountain (`waterJet`), the window,
 places: the open sea, the office shell, the volcano and the solar park: 32 models, each emitting the same prims and records
 as its code for its defaults, the 640 placements in public/, each parameter changed and each pair of options, at seven
 voxel sizes (16676 cases, all identical). Their `src/models/*.js` are deleted; the window's shape (frames, glass, outline,
-panes) is src/sim/windowShape.js, a flood light's aim models/lightAim.js `lampDir`. Stage 5b (WP-MODELFILES5B,
+panes) is src/sim/windowShape.js, a flood light's aim render/lightAim.js `lampDir`. Stage 5b (WP-MODELFILES5B,
 2026-12-31): the great hall (its gables and its roof's shingles cut shapes), the climbing gym (its plan
 sim/climbGymLayout.js, the tables it read, GYM_SIZE, GYM_NAME, GYM_WALLS and LEAD_CLIPS, in src/files/rules/climbGymPlan.json),
 the voyage, the camp site (its pit the wood pile's file, `with`) and the tavern (its roof and gables cut shapes): five
@@ -326,7 +338,7 @@ and the docks, stage 6a** (WP-MODELFILES6A, 2026-12-31): the car (any length, wi
 pack, gun: its cabin's numbers src/files/rules/carCabin.json), the motorcycle and bicycle, the jet, and the port's kinds of
 any length or count: the container block (its stacks drawn from the build's rng as before), the container ship, the
 container train, the terminal gate, the light mast, the crash barrier (its posts every 4 m along its length), the road
-bridge, the sign gantry and the terminal building; and the docks (laid by their plan, models/docksLayout.js, which the
+bridge, the sign gantry and the terminal building; and the docks (laid by their plan, world/gen/port/docksLayout.js, which the
 drawing and the yard's people share): 13 model files of shapes. The SUV's body is the car's file (`@build`), the tank's
 and the rocket truck's too (their models read it). What models/port.js held besides its models (the boxes' sizes, the
 lines' colours, `shipStowage`) is world/transport/port/containers.js (the terminal no longer imports models/). Each the same

@@ -17,7 +17,7 @@
  */
 import * as THREE from 'three';
 import { normalizeLibMaterial, loadMaterialLibrary, PATTERNS } from '../render/materialLibrary.js';
-import { PART_MATERIALS } from '../models/modelLibrary.js';
+import { PART_MATERIALS } from './modelLibrary.js';
 
 export const LOOK_CATEGORIES = { all: 'All', wood: 'Wood', metal: 'Metal', stone: 'Stone & brick', fabric: 'Fabric & leather', glass: 'Glass & ceramic', plastic: 'Plastic & paint', organic: 'Organic', yours: 'Your library', sim: 'Plain (sim materials)' };
 

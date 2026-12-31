@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { centreOnBase } from './meshBuild.js';
-import { guessMaterial } from '../models/modelLibrary.js';
+import { guessMaterial } from './modelLibrary.js';
 import { bakeMaterial } from './library.js';
 import { libraryId } from './libraryIds.js';
 import { encodePng } from './materialLayers.js';
@@ -264,4 +264,4 @@ const roleOf = (m) => ROLE[m] ?? 'body';
 
 /* the recipes: every object that was baked here is now its file (FEAT-200; listed by the library's index.json, WP-O):
  * the tree kinds and the boulders, the props, the buildings and the frigate (objects/bakedModels.js deleted), and the creatures,
- * vehicles and village pieces whose files were already the source. bakeObject stays for models/buildingDesign.js. */
+ * vehicles and village pieces whose files were already the source. bakeObject stays for world/gen/building/buildingDesign.js. */

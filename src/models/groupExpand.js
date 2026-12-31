@@ -18,6 +18,7 @@ import { SPECIES, BREEDS } from '../files/creatures.js';
 import { DRILLS } from '../ai/formations.js';
 import { playFlowOf, drivesFlowOf, shapedLike } from '../ai/groupFlowPresets.js';
 import { fileModel } from './fileModel.js';
+import R from '../files/rules/groupExpand.json' with { type: 'json' };
 // (the squad driver the scenes' groups' graphs use, added to sim/flowHost.js as it loads: WP-GROUPFLOW5)
 import '../ai/groupFlowPlay.js';
 
@@ -66,7 +67,7 @@ export function expandGroup(p) {
       name,
       unit,
       side,
-      size: Math.max(2, men.length),
+      size: Math.max(R.squadMin, men.length),
       men: men.map((m) => agentToMan(m.agent, p.animSets ?? null)),
       ...(Array.isArray(G.behaviour.tactics) ? { training: 'custom', squadSkills: G.behaviour.tactics.slice() } : {}),
       threatX: p.threatX ?? G.behaviour.threat[0],
@@ -93,11 +94,11 @@ export function expandGroup(p) {
   // the dogs: a squad's at heel, a pack ranging round, a herd's dog guarding it
   const dogMode = G.kind === 'pack' ? 'search' : men.length ? 'heel' : 'guard';
   for (const m of L.filter((q) => q.as === 'dog')) {
-    const breed = BREEDS[m.ref] ? m.ref : 'shepherd';
+    const breed = BREEDS[m.ref] ? m.ref : R.dog.breed;
     const B = BREEDS[breed];
     const D = m.agent?.dog ?? {};
     const size = D.size ?? 1;
-    out.dogs.push({ p: m.slot.slice(), yaw: Math.PI, breed, size, name: m.agent?.name ?? B.label, side, unit: men.length ? unit : null, mode: dogMode, skills: { tracking: D.tracking ?? 0.8, hunting: D.hunting ?? 0.6, guarding: D.guarding ?? 0.7, search: D.search ?? 0.6 }, health: Math.round(B.kg * 2.5), kg: B.kg * size ** 3, group: name, ...(m.agent?.tracking ? { tracking: { ...m.agent.tracking } } : {}) });
+    out.dogs.push({ p: m.slot.slice(), yaw: Math.PI, breed, size, name: m.agent?.name ?? B.label, side, unit: men.length ? unit : null, mode: dogMode, skills: { tracking: D.tracking ?? R.dog.skills.tracking, hunting: D.hunting ?? R.dog.skills.hunting, guarding: D.guarding ?? R.dog.skills.guarding, search: D.search ?? R.dog.skills.search }, health: Math.round(B.kg * R.dog.healthPerKg), kg: B.kg * size ** 3, group: name, ...(m.agent?.tracking ? { tracking: { ...m.agent.tracking } } : {}) });
   }
   // the animals: one herd or flock (sim/animals.js: the animals of one object, of a species), in the formation
   const An = L.filter((q) => q.as === 'animal');
@@ -129,13 +130,13 @@ export function expandGroup(p) {
   // the apes: a troop where the group stands (sim/apes.js), of each kind
   const apes = {};
   for (const m of L.filter((q) => q.as === 'ape')) apes[m.ref] = (apes[m.ref] ?? 0) + 1;
-  for (const [species, count] of Object.entries(apes)) out.props.push({ type: 'apes', params: { species, count: Math.min(12, count), range: Math.max(6, Math.min(50, range)), seed: p.seed ?? 1, group: name, ...(troopFlow ? { flow: troopFlow } : {}) }, p: [0, 0, 0] });
+  for (const [species, count] of Object.entries(apes)) out.props.push({ type: 'apes', params: { species, count: Math.min(R.apes.most, count), range: Math.max(R.apes.range[0], Math.min(R.apes.range[1], range)), seed: p.seed ?? 1, group: name, ...(troopFlow ? { flow: troopFlow } : {}) }, p: [0, 0, 0] });
   // the fish: a school in the water round the group (sim/seaLife.js), of each kind
   const fish = {};
   for (const m of L.filter((q) => q.as === 'fish')) fish[m.ref] = (fish[m.ref] ?? 0) + 1;
   for (const [species, n] of Object.entries(fish)) {
-    const r = Math.max(4, range);
-    out.seaLife.push({ box: [-r, -r, r, r], kind: 'open', seed: p.seed ?? 1, hunts: false, hunger: 0.5, sharks: 0, schools: 1, fishPerSchool: n, schoolKinds: [species], bigFish: 0, octopi: 0, jellies: 0, crabs: 0, rays: 0, dolphins: 0, podSize: 0, whales: 0, roam: r, kelp: 0, wrack: 0, seagrass: 0, coral: 0, group: name });
+    const r = Math.max(R.fish.range, range);
+    out.seaLife.push({ box: [-r, -r, r, r], kind: 'open', seed: p.seed ?? 1, hunts: false, hunger: R.fish.hunger, sharks: 0, schools: 1, fishPerSchool: n, schoolKinds: [species], bigFish: 0, octopi: 0, jellies: 0, crabs: 0, rays: 0, dolphins: 0, podSize: 0, whales: 0, roam: r, kelp: 0, wrack: 0, seagrass: 0, coral: 0, group: name });
   }
   return out;
 }

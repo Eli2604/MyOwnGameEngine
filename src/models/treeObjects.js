@@ -1,8 +1,8 @@
 import tree from './tree.js';
-import { TREE_KINDS } from './treeKinds.js';
+import { TREE_KINDS } from '../sim/treeKinds.js';
 
 /**
- * Every kind of tree (models/treeKinds.js) as an object of its own for the editor's palette
+ * Every kind of tree (sim/treeKinds.js) as an object of its own for the editor's palette
  * and for scenes: `oakTree`, `willowTree`, `pineTree`, `birchTree`, ... Each is the tree
  * model (models/tree.js) with its kind fixed and the kind's own starting parameters, so it
  * builds, burns and breaks exactly as `{ type: 'tree', params: { species: <kind>, ... } }`

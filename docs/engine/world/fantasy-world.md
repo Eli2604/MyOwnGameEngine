@@ -16,7 +16,7 @@ heights in dragonIsle.heights.bin: whole centimetres as differences, deflated, 3
 `src/files/landMaps.js` (`landMap('dragonIsle')` → `height(x, z)`, bilinear between the points, −90 m outside).
 Three things sample it, none the height function any more:
 
-- **the sea** round the places (models/archipelago.js, `spec.lands`): the ocean floor and the land drawn round the
+- **the sea** round the places (world/gen/terrain/archipelago.js, `spec.lands`): the ocean floor and the land drawn round the
   place you are in;
 - **the frigate's bed** off her place's grid (vehicles/ship/frigateWorld.js `landOf`, `landBed`, `landRock`: her
   prop's `land` names the map);
@@ -77,7 +77,7 @@ Phase: [PLAN3 AS](../../plans/history/plan3-m-az.md#phase-as--the-sea-colossus-a
 
 ## The docks and the shipyard
 
-The frigate lies **alongside a stone quay** (public/library/models/docks.json, models/docksLayout.js, models/docksDesign.js, render/docks.js;
+The frigate lies **alongside a stone quay** (public/library/models/docks.json, world/gen/port/docksLayout.js, world/gen/building/docksDesign.js, render/docks.js;
 `?scenario=frigate`), and behind the quay is a **shipyard** whose shipwrights mend a ship that comes in damaged
 ([vehicles: the shipyard](../vehicles/ship-crew-and-voyages.md#the-shipyard-a-damaged-ship-mended)).
 
@@ -178,7 +178,7 @@ into it; and by it the **ancient oak** (the kind `ancientOak`: below), its hollo
 
 ### The trees of the court
 
-models/tree.js, models/treeKinds.js, render/trees.js, sim/foliage.js:
+models/tree.js, sim/treeKinds.js, render/trees.js, sim/foliage.js:
 
 - `ancientOak` (a form of its own): a massive short bole (radius ~1 m, leaning and twisting), flared into seven roots
   running out over the ground and into it, **hollow** (a cavity up its heart, open on one side, its floor punk: the dry

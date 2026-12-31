@@ -1,7 +1,7 @@
 /**
  * The hit zones in force in the simulation (FEAT-172): per item (human, animal, dragon, phoenix,
  * car, jet, boat, rowBoat, helicopter, tank, or a 📦 Objects entry's id) the user's zones from
- * the Rig (models/hitZones.js format), kept beside the defaults they were seeded from
+ * the Rig (sim/hitZones.js format), kept beside the defaults they were seeded from
  * (sim/zoneTables.js: the fixed tables). The simulation asks here:
  *
  *   zoneScale('human', 'head')        the user's × over the table's (1: as the table)
@@ -18,7 +18,7 @@
  * Pure: no three.js, no DOM. storedItemZones reads the zones saved with each rig item (the rig
  * definitions, fireSim.rigEvents: rigs[item].hitZones, what its rig file carries).
  */
-import { normalizeZones } from '../models/hitZones.js';
+import { normalizeZones } from './hitZones.js';
 
 const SETS = new Map();
 const same = (a, b, eps = 1e-6) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= eps);

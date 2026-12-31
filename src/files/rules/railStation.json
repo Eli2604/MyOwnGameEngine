@@ -1,0 +1,12 @@
+{
+  "_": "A city railway station's plan of sums (world/transport/rail/station.js; WP-MODELFILES8 moved its numbers here): the footbridge's stairs, deck sides and lift towers, and the furniture on the platforms and in the hall. m, in the city's frame; the station's own sizes are the railway's (plan.js STATION).",
+  "level": 2,
+  "_level": "the city's level, the platforms' top",
+  "stairs": {"steps":38,"tread":0.3,"landing":1.2,"landingAt":19,"side":0.12,"rail":1.1},
+  "deck": {"thick":0.4,"side":0.12,"glass":2.4},
+  "lifts": {"length":2.4,"off":0.2,"depth":2.2,"over":2.6},
+  "benches": {"fromStart":6,"toEnd":4,"every":12,"platN":-0.9,"platS":1.1,"hall":[9,13.5],"hallWall":-1.6},
+  "counter": {"x0":1,"x1":6.5,"z0":2.5,"z1":3.3},
+  "machines": {"x":[-4,-2.6],"z":1.45},
+  "hallRound": 0.5
+}

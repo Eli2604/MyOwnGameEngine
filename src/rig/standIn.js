@@ -300,7 +300,7 @@ export async function buildStandIn(A) {
     if (F.beast && !F.fitted) poseFn = await withTack(F, { species: sp, size: A.animal?.size ?? 1, gear: A.kit?.gear ?? null }, poseFn);
   } else if (A.kind === 'rigged') {
     // (a rigged object of the library, no four-legged one: its own mesh on its skeleton, fitted to the stage)
-    const { getEntry } = await import('../models/modelLibrary.js');
+    const { getEntry } = await import('../objects/modelLibrary.js');
     const R = await import('../render/riggedObject.js');
     const E = getEntry(A.rigged?.entry ?? A.entry);
     if (!E) throw new Error(`${A.name ?? 'Its object'} is not in the library (📦 Objects)`);
@@ -407,7 +407,7 @@ export async function buildStandIn(A) {
   if (F && (A.kind === 'dog' || A.kind === 'animal')) {
     const W = await import('./weatherPanel.js');
     let motion = null;
-    if (A.animal?.body) motion = (await import('../models/modelLibrary.js')).getEntry(A.animal.body)?.motion ?? null;
+    if (A.animal?.body) motion = (await import('../objects/modelLibrary.js')).getEntry(A.animal.body)?.motion ?? null;
     BW = (await import('./rigWind.js')).beastWind(F, W.rigWeather, { motion });
     const pose = poseFn;
     poseFn = (m, t, dt) => (pose(BW.pace(m), t, dt), BW.apply(t, dt));

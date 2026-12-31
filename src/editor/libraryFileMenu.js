@@ -29,7 +29,7 @@ import { EXAMPLES_DIR } from '../files/project.js';
 import { ensureLibrary, saveLibrary, loadAnimSets, saveAnimSets, duplicateAgent, deleteAgent, normalizeAgent, AGENT_PRESETS } from '../ai/agents.js';
 import { ensureGroups, saveGroups, duplicateGroup, deleteGroup, normalizeGroup, GROUP_PRESETS } from '../ai/groups.js';
 import { DUPLICATE_LABEL, DUPLICATE_KEY, DuplicateHistory, copyName } from '../files/duplicate.js';
-import { newId as newObjectId } from '../models/modelLibrary.js';
+import { newId as newObjectId } from '../objects/modelLibrary.js';
 import { loadStories, saveStories } from '../story/story.js';
 import { loadCustom, saveCustom, installCustom } from '../ai/customAnims.js';
 import { modelStore } from './modelStore.js';
@@ -426,7 +426,7 @@ export class LibraryFileMenu {
   /** The Rig's other things for its Open dialog: its rig objects, the creatures (stand-ins), the rigged objects. */
   async rigOthers() {
     const O = await import('../rig/objects.js');
-    const { libraryEntries } = await import('../models/modelLibrary.js');
+    const { libraryEntries } = await import('../objects/modelLibrary.js');
     const card = (icon, name, category, summary, rig) => ({ id: 'rig:' + category + ':' + name, name, title: name, category, summary, rig, thumbnailUrl: svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48"><rect width="64" height="48" rx="6" fill="#2a2e35"/><text x="32" y="33" font-size="24" text-anchor="middle">${icon}</text></svg>`) });
     const out = [];
     // (WP-F: the Rig's Object list as it is, each rig once: rig/rigItems.js rigObjectList; a rigged 📦 object a rig file
@@ -507,7 +507,7 @@ export class LibraryFileMenu {
   /** One of the Rig's other things opened on it. */
   async openRig(e) {
     const ed = this.ed, O = await import('../rig/objects.js');
-    const { getEntry } = await import('../models/modelLibrary.js');
+    const { getEntry } = await import('../objects/modelLibrary.js');
     // (WP-F: every card the one way, as the Rig's Object list: rig/rigItems.js rigPickTarget)
     const pick = e.rig.pick ?? (e.rig.entry ? `obj:${e.rig.entry}` : e.rig.creature || e.rig.kind || null);
     const target = (await import('../rig/rigItems.js')).rigPickTarget(pick, { getEntry, forEntry: O.rigTargetForEntry, forCreature: O.rigTargetForCreature });

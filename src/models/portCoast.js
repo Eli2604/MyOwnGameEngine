@@ -29,7 +29,7 @@ import { railLine } from '../world/transport/rail/line.js';
  *
  * One surface function for all of it (portSurface: the ground's height above the sea and what it
  * is), which the places' voxels are made of (portLand) and the land drawn round them is
- * (LANDS.portCoast, models/archipelago.js), so the ground runs on past a place's edge.
+ * (LANDS.portCoast, world/gen/terrain/archipelago.js), so the ground runs on past a place's edge.
  *
  * Its numbers are the Port city's coast file's (public/examples/scenes/portCity/coast.json: the levels, the places'
  * frames, the quay, the yard, the spur, the highway, the ramp, the kinds of ground and their materials).
@@ -255,11 +255,11 @@ export function drawnHeight(x, z) {
 }
 
 /**
- * The lands drawn by their functions (models/archipelago.js: a land with no heightmap file, files/landMaps.js): the Port
+ * The lands drawn by their functions (world/gen/terrain/archipelago.js: a land with no heightmap file, files/landMaps.js): the Port
  * city's coast. (The dragon isle's is a map file; its functions an authoring tool, tools/authoring/lands/dragonIsle.js.)
  */
 export const LANDS = {};
-// (a land of the archipelago's: models/archipelago.js draws it round the place you are in)
+// (a land of the archipelago's: world/gen/terrain/archipelago.js draws it round the place you are in)
 LANDS.portCoast = { height: drawnHeight, road: () => false, drawn: (x, z) => portSurface(x, z).y };
 
 const MAT = Object.fromEntries(Object.entries(COAST.materials).map(([k, m]) => [K[k], m]));

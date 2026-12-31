@@ -1,0 +1,7 @@
+{
+  "_": "A group of the Groups library placed in a scene (models/groupExpand.js expandGroup; WP-MODELFILES8 moved its plain numbers here): a squad's least size, a dog's skills when its agent gives none and its health by its breed's weight, an ape troop's count and range, a school's least range and its sea's settings.",
+  "squadMin": 2,
+  "dog": {"breed":"shepherd","skills":{"tracking":0.8,"hunting":0.6,"guarding":0.7,"search":0.6},"healthPerKg":2.5},
+  "apes": {"most":12,"range":[6,50]},
+  "fish": {"range":4,"hunger":0.5}
+}

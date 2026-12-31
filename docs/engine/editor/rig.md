@@ -435,7 +435,7 @@ While the section is open the zones are drawn on the figure: coloured volumes on
 picks one; their list is in the left dock. Each zone's radius, length and multiplier are edited there. A dragon's,
 phoenix's, helicopter's or vehicle's hit parts are shown the same way.
 
-A dog's or an animal's zones are models/creatureZones.js's on its bones (rig/creatureHitZones.js: the head ×3, the
+A dog's or an animal's zones are sim/creatureZones.js's on its bones (rig/creatureHitZones.js: the head ×3, the
 heart and lungs ×2.2, the neck, belly, haunch, legs and tail), following its pose; a click on one, or in the list,
 tells what a round there does. The simulation uses the same table (sim/wounds.js: a round meeting an animal takes its
 zone's ×; a leg hit makes it limp, slower).
@@ -660,11 +660,11 @@ bone it is linked to, centre, size). **A right-click** on a zone, in the list or
 it**, **➡ Push**, **💦 Splat** (where it takes one), **🫠 Go limp** (where it has a ragdoll), as a click on the zone
 with that tool in Test physics would (`zoneAct`), then ✎ Edit it and ✕ Remove.
 
-One zone format (models/hitZones.js): id, name, box or sphere, centre and size in the item's frame, multiplier, hit
+One zone format (sim/hitZones.js): id, name, box or sphere, centre and size in the item's frame, multiplier, hit
 points, effect (bleed, leak of oil or fuel, fire, smoke, break, slow, kill) with its amount, and the bone or part it
 is linked to. An item's zones are seeded from the simulation's fixed table (sim/zoneTables.js `defaultZones`:
-models/humanZones.js, models/creatureZones.js, ai/dragon.js `DRAGON_ZONES`, ai/phoenix.js `PHOENIX_ZONES`,
-models/vehicleZones.js), else from its 📦 entry.
+sim/humanZones.js, sim/creatureZones.js, ai/dragon.js `DRAGON_ZONES`, ai/phoenix.js `PHOENIX_ZONES`,
+sim/vehicleZones.js), else from its 📦 entry.
 
 Every change is saved with the item, on its rig definition (`fireSim.rigEvents`: `rigs[item].hitZones`, what its rig
 file carries) and on its 📦 entry, and is in force at once: `applyItemZones` writes the zones into the live table
@@ -1085,7 +1085,7 @@ Weapon shows the gun he holds. All WP-RIGFIX5's ([objects on the stage](#objects
 | src/rig/overlays.js, src/ui/overlay.js, src/editor/animations.js | the skill tree and animations overlays |
 | src/rig/standIn.js, src/rig/objects.js, src/render/riggedObject.js | stand-ins, rigged objects |
 | src/rig/beastClips.js, src/rig/beastClipPanel.js, src/rig/dragon.js | 🦴 Keys for creatures and the dragon |
-| src/rig/creatureHitZones.js, src/models/creatureZones.js, src/models/hitZones.js, src/sim/zoneTables.js, src/sim/itemZones.js | hit zones |
+| src/rig/creatureHitZones.js, src/sim/creatureZones.js, src/sim/hitZones.js, src/sim/zoneTables.js, src/sim/itemZones.js | hit zones |
 | src/rig/rigWorkbench.js, src/rig/rigWorkbenchPanel.js, src/rig/rigBench.js, src/rig/benchOverlays.js, src/rig/ragdollView.js | the workbench (its left pane, sub navigation, View menu groups and right pane: `sectionPlace`) |
 | src/rig/closeUp.js | the right pane's close-ups by region: the regions, the parts each shows, the camera's frame (rigLayout.json `closeUp`) |
 | src/rig/videoMocap.js, src/rig/videoMocapRun.js | motion capture from video |

@@ -67,7 +67,7 @@ test('the MCP server reads file into the media argument (its name kept); a missi
 });
 
 test('placeObject { object }: a 📦 library object placed as + Add does (a preview, then one undo step)', async () => {
-  const { registerEntries } = await import('../src/models/modelLibrary.js');
+  const { registerEntries } = await import('../src/objects/modelLibrary.js');
   const { AssistantApi } = await import('../src/editor/assistantApi.js');
   const { Editor } = await import('../src/editor/editor.js');
   registerEntries([{ id: 'gen-camel', name: 'camel', source: 'imported', parts: [{ name: 'body', color: '#b08850', material: 'fabric' }], collision: { mode: 'box' }, shape: { min: [-1, 0, -0.4], max: [1, 2.2, 0.4], cell: 0.5, n: [4, 5, 2], cells: '', size: [2, 2.2, 0.8] } }]);

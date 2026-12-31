@@ -72,7 +72,7 @@
   ]
  },
  "areas": {
-  "_": "Places on the terrain the groups keep to (models/terrain.js areas: height 0, the ground's surface kept, so they change nothing of the ground, as the Areas tool's + Place): id (the groups' homeArea), name, shape, size [width, depth] m; camp's set-up the library's (public/library/setups/<id>.setup.json: tents, the fire, the sentry posts, laid round its rally point when the world is built; src/sim/homeCamp.js its routine by the clock), turned to face the town.",
+  "_": "Places on the terrain the groups keep to (world/gen/terrain/terrain.js areas: height 0, the ground's surface kept, so they change nothing of the ground, as the Areas tool's + Place): id (the groups' homeArea), name, shape, size [width, depth] m; camp's set-up the library's (public/library/setups/<id>.setup.json: tents, the fire, the sentry posts, laid round its rally point when the world is built; src/sim/homeCamp.js its routine by the clock), turned to face the town.",
   "camp": { "id": "area-movie-camp", "name": "The garrison's camp", "shape": "rectangle", "size": [36, 36], "setup": "military-camp" },
   "pasture": { "id": "area-movie-pasture", "name": "The pasture", "shape": "ellipse", "size": [56, 44] }
  },

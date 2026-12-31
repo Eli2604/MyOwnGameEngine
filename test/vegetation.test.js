@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { grownSize, TREE_KINDS } from '../src/models/treeKinds.js';
+import { grownSize, TREE_KINDS } from '../src/sim/treeKinds.js';
 import { scatter, VEG_MIXES, patchInside } from '../src/models/vegetation.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { MAT } from '../src/sim/materials.js';

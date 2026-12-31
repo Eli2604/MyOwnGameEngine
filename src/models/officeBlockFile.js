@@ -1,6 +1,6 @@
 import { buildingPoints, buildingRig } from './buildingFile.js';
 import { layoutSpaces, layoutBoxes } from '../rig/rigLayout.js';
-import { OFFICE_BLOCK_FILE, OFFICE_PLAN, partitionsOf, officeWindows, planDoors } from './officeBlockPlan.js';
+import { OFFICE_BLOCK_FILE, OFFICE_PLAN, partitionsOf, officeWindows, planDoors } from '../world/gen/building/officeBlockPlan.js';
 
 export { OFFICE_BLOCK_FILE, partitionsOf };
 
@@ -25,7 +25,7 @@ export { OFFICE_BLOCK_FILE, partitionsOf };
  *    coping drawn on it), a plant room's box on it and a hatch.
  *
  * Its file is its source (FEAT-200, PLAN3 HI group 5: buildings/office-block, made by
- * models/officeBlockDesign.js): its parts at their real thickness voxelized part by part
+ * world/gen/building/officeBlockDesign.js): its parts at their real thickness voxelized part by part
  * (models/buildingFile.js buildingPrims), its furniture its layout's pieces as bodies (buildingFurniture,
  * when furnished). OFFICE_BLOCK's sizes are its plan's; its rooms, vents, doors, windows and the desk
  * are read from the file's spaces and points (its door's name, lock and look from its `door` point); until

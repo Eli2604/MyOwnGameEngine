@@ -2,14 +2,14 @@
  * A curve in the scene (WP-CABLES3, FEAT-395; FEAT-150's bezier and NURBS paths): control points in its own
  * frame, drawn in Edit world as a line with a handle at each point (editor/curveMarkers.js: drag a handle to
  * move the point, one undo step), nothing in Play. Cables pick points of it (the 🔌 Cable tool's curve nodes,
- * the assistant's addCableFromCurve) and follow it when its points move (models/cableSources.js).
+ * the assistant's addCableFromCurve) and follow it when its points move (objects/cableSources.js).
  *
  *   { type: 'curve', params: { name, curveType, closed, colour }, x, z, y, rotation,
  *     curve: { type: 'bezier' | 'nurbs' | 'poly', points: [[x, y, z], …], weights?, degree?, closed? } }
  *
  * Without its `curve` it has the rules' default (src/files/rules/cableShapes.json curve.default).
  */
-import { CURVE_TYPES, normalizeCurve, defaultCurve } from './curveMath.js';
+import { CURVE_TYPES, normalizeCurve, defaultCurve } from '../objects/curveMath.js';
 
 /** The curve object's curve, its params' type and closed applied (a copy). */
 export function curveOfNode(node) {

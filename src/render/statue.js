@@ -9,7 +9,7 @@ import { meshesWind, normalizeWind } from '../objects/wind.js';
 import { motionWindOf } from '../objects/motionMap.js';
 import { normalizeLod } from '../objects/lod.js';
 import { pickLevel } from './lod.js';
-import { getEntry } from '../models/modelLibrary.js';
+import { getEntry } from '../objects/modelLibrary.js';
 import { paintMeshes, withVertexPaint } from './vertexPaintShader.js';
 
 // objects built here rather than loaded (the wash on a line)
@@ -138,7 +138,7 @@ export class StatueDrawing {
         m.visible = false; // (our own flames burn there)
         continue;
       }
-      // its own sails where its cloth sails hang instead (models/objectLines.js: drawn by render/ropes.js; WP-OBJCABLE)
+      // its own sails where its cloth sails hang instead (objects/objectLines.js: drawn by render/ropes.js; WP-OBJCABLE)
       if (pr.hideParts?.includes(m.material?.name) && w.lines?.some((N) => N.type === 'cloth' && N.sail)) {
         m.visible = false;
         continue;

@@ -5,7 +5,7 @@
  * FEAT-200 WP-MODELFILES4B).
  *
  *   SUV_PARTS              [{ id, kind, mass, box: [[x, y, z], [x, y, z]], hinge?, corner? }] in its frame
- *   PART_ZONE              { kind: the vehicle zone (models/vehicleZones.js car) a part's hit counts in }
+ *   PART_ZONE              { kind: the vehicle zone (sim/vehicleZones.js car) a part's hit counts in }
  *   suvPartRay(lf, ld, max)  the part a ray meets first: { part, zone, t, p } or null
  *
  * Pure: no three.js, no DOM.
@@ -14,7 +14,7 @@ import PARTS from '../files/rules/suvParts.json' with { type: 'json' };
 
 export const SUV_PARTS = PARTS.parts;
 
-/** The vehicle zone (models/vehicleZones.js car) a part's hit counts in (null: only the part's own). */
+/** The vehicle zone (sim/vehicleZones.js car) a part's hit counts in (null: only the part's own). */
 export const PART_ZONE = PARTS.partZone;
 
 /** The part a ray (in the SUV's frame: from lf along unit ld, up to max m) meets first: { part, zone, t, p } or null. */

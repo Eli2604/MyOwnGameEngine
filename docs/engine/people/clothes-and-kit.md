@@ -1339,7 +1339,7 @@ Objects is what every figure wears (a new revision of the entry: the wearers dre
 - **By the ladder**: small worn things (glasses, a watch, rings, a necklace, earrings, the default sunglasses) at the close
   and near rungs only (`kitLadder`, `K.small`); a hat or a helm at every rung (its far level beyond the near).
 - **Weight and protection from the parts** (ai/agentKit.js `objectStats`, operator/wornObjects.js `wornStats`): the
-  object's mass from its parts' material and volume (models/modelLibrary.js `solidMass`) or the entry's `kg`; a head
+  object's mass from its parts' material and volume (objects/modelLibrary.js `solidMass`) or the entry's `kg`; a head
   object with metal armour parts stops by its stuff (`STUFF_STOP`: `m.headStop`, read by sim/wounds.js `headPen`), glasses
   shield his eyes (`m.eyesShielded`); the tables (`HEADGEAR`, `ACCESSORIES`) are the defaults when the object says
   nothing.

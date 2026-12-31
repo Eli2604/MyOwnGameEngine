@@ -4,7 +4,7 @@
  * nothing is generated when they open.
  *
  *   node tools/authoring/makeCity.mjs buildings     every city building set the scenes place, a file each
- *                                           (models/cityBuildingDesign.js: public/library/objects/buildings/city/<set>,
+ *                                           (world/gen/city/cityBuildingDesign.js: public/library/objects/buildings/city/<set>,
  *                                           their pieces stored once for all the sets in buildings/city/parts/); the
  *                                           files of sets no scene or library object places removed; each building of
  *                                           the scenes given its file's id (`file`: read as it is, no plan made)
@@ -28,7 +28,7 @@
 import { readFile, readdir, rm, writeFile, rename } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { makeCityBuildingFiles, cityBuildingFileId, cityFabric, CITY_PARTS } from '../../src/models/cityBuildingDesign.js';
+import { makeCityBuildingFiles, cityBuildingFileId, cityFabric, CITY_PARTS } from '../../src/world/gen/city/cityBuildingDesign.js';
 import { cityBuildingsOf } from '../../src/models/cityBuilding.js';
 import { bakeCity } from '../../src/world/gen/city/cityMake.js';
 import { isBakedCity } from '../../src/world/gen/city/cityBake.js';

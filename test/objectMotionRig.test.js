@@ -17,7 +17,7 @@ const rigs = await import('../src/rig/rigFiles.js');
 const { rigTargetForEntry, rigListLabel } = await import('../src/rig/objects.js');
 const { skillRows, clipMotion } = await import('../src/rig/standIn.js');
 const { animationGroups } = await import('../src/editor/animations.js');
-const { normalizeEntry } = await import('../src/models/modelLibrary.js');
+const { normalizeEntry } = await import('../src/objects/modelLibrary.js');
 const { RIG_CLIPS } = await import('../src/objects/rigFit.js');
 const { buildMappedFigure, poseMapped } = await import('../src/render/riggedObject.js');
 

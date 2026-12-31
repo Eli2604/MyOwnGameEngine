@@ -120,7 +120,7 @@ const marineLists = (M) => [M.sharks, M.schools, M.fish, M.octopi, M.jellies, M.
 
 /**
  * An owner's near-only areas (a terrain's reefs) taken again from w.seaSpawns, after its ground was
- * laid again in place (a Reef stroke on a taken-over ground, models/terrainRebuild.js; FEAT-207): its
+ * laid again in place (a Reef stroke on a taken-over ground, world/gen/terrain/terrainRebuild.js; FEAT-207): its
  * old ones out of w.marine (and their life, if laid), its areas now in w.seaSpawns in their place,
  * laid when an eye comes near (looked at on the next step). → changed (M.laid moved on).
  */

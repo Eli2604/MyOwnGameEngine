@@ -96,7 +96,7 @@ export class RockClimb {
       this.failed = 'Too steep for you: it leans out (skill tree: Rock climbing › Overhangs)';
       return;
     }
-    // its holds: found off the main thread when it was first drawn (models/climbHolds.js); not yet: a moment
+    // its holds: found off the main thread when it was first drawn (render/climbHolds.js); not yet: a moment
     if (!this.rec.holds && this.rec.holdsPending) {
       this.failed = 'Looking the rock over for holds: a moment';
       return;

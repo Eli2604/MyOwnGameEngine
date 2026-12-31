@@ -7,7 +7,7 @@ tree models and kinds are in [models](models.md#models-and-their-parameters).
 
 ## Terrain
 
-`terrain` (models/terrain.js, edited with editor/terrainPanel.js) is the ground of a place: a bed of ground `base`
+`terrain` (world/gen/terrain/terrain.js, edited with editor/terrainPanel.js) is the ground of a place: a bed of ground `base`
 metres thick over the world's ground layer, of one surface, and on it a list of **areas** in `params.areas`, saved
 with the scene like any parameter:
 
@@ -30,7 +30,7 @@ with the scene like any parameter:
   flanks lie inside the footprint: `slope` metres wide (0: a cliff), `profile` smooth, linear or dome; `noise` metres
   of roughness. A pit goes down to the world's ground layer at most.
 - **Ragged edge**: `feather` metres (0: none): within it of the outline the area's surface lies in patches (a noise
-  of ~0.9 m and ~0.35 m patches against how far in it is: models/terrain.js `featherIn`, src/files/rules/horizon.json
+  of ~0.9 m and ~0.35 m patches against how far in it is: world/gen/terrain/terrain.js `featherIn`, src/files/rules/horizon.json
   `areaFeather`), so a pond's wet mud goes over into the grass in patches, not along a line; its height as it is.
 - **Surface**: `grass` (a turf of grass on soil; `moisture` dry < 0.15 kg/kg, green > 0.6; `tall` metres of tall grass
   over it: real grass fuel, a fire runs over it, and its blades are drawn), `soil`, `mud`, `sand`, `gravel`, `rock`,
@@ -53,7 +53,7 @@ with the scene like any parameter:
   coral and sinter count as ground for wheels, blasts, crushing and the take-over.
 - **Stacking**: areas apply in their order; heights add up (or level what is there), the last surface covering a spot
   wins. `enabled: false` leaves one out.
-- **Character** (`character`, models/terrainCharacter.js), applied after the areas and the brushes (the brushes'
+- **Character** (`character`, world/gen/terrain/terrainCharacter.js), applied after the areas and the brushes (the brushes'
   painted cells are left as painted):
   - `volcanic`: a heat field over it (`heat` °C the hottest, in patches ~4 m across, falling to its edge with its
     slope): ≥ 1050 °C the ground sinks into a pool of lava (molten basalt, held molten), ≥ 250 °C bare basalt, cooler
@@ -66,7 +66,7 @@ with the scene like any parameter:
     tail of big ones), scattered when the scene is built (voxelizer.js `expandVegetation`).
   - `reef`: a reef under water only (its bed, crest, slope, coral, sea grass, kelp and its sea life;
     [editor-and-tools.md](../editor/terrain-tools.md#a-reef-painted-under-water)).
-  - Also in models/terrainCharacter.js `CHARACTERS`: `dune` (rows shaped by the wind: a blow-out, paths, marram
+  - Also in world/gen/terrain/terrainCharacter.js `CHARACTERS`: `dune` (rows shaped by the wind: a blow-out, paths, marram
     grass), `snow` and `avalanche` (a snow-covered area with an avalanche potential), `lava` / `lavaStream` (a stream
     of molten lava). Their options are in the Terrain panel and the model's params.
 - **Geothermal** (sim/geothermal.js, the terrain's `geothermal` built into `world.geothermal`, one set per terrain):
@@ -94,9 +94,9 @@ Phases: [PLAN3 CW](../../plans/history/plan3-ca-cz.md#phase-cw--the-terrain-edit
 
 ### A taken-over ground
 
-The Terrain mode's *Take over this ground* (models/groundTakeover.js;
+The Terrain mode's *Take over this ground* (world/gen/terrain/groundTakeover.js;
 [editor-and-tools.md](../editor/terrain-tools.md)) turns the ground a scene built in code
-laid into a terrain with a `params.heightmap` (models/terrainHeightmap.js):
+laid into a terrain with a `params.heightmap` (world/gen/terrain/terrainHeightmap.js):
 
 ```jsonc
 "heightmap": { "cell": 0.25, "nx": 212, "nz": 124, "x0": -26.5, "z0": -15.5,
@@ -335,7 +335,7 @@ Tests: test/treeDetail.test.js. Phase:
 ## A tree's height and its foot
 
 - **Its height**: a vegetation setting's trees grow with their `treeAge` towards their kind's full height
-  (models/treeKinds.js `GROWTH` / `grownSize`: an oak 25 m, a spruce or beech 35 m, a kapok 45 m, a jungle giant
+  (sim/treeKinds.js `GROWTH` / `grownSize`: an oak 25 m, a spruce or beech 35 m, a kapok 45 m, a jungle giant
   50 m); a `tree`'s own `height` goes to 60 m (it stopped at 16 m), its crown radius to 20 m, its trunk's to 2.5 m.
   The world's top is the limit of what of a tree is simulated. So that as much of it as can be is, the world is
   built taller for its trees (models/voxelizer.js `treeRoom`, `TREE_ROOM`): to the
@@ -365,7 +365,7 @@ Tests: test/treeDetail.test.js. Phase:
   `world.trees[].footR`). (That layer was not looked at:
   a tree under another's crown on a scene's flat ground found only the crown and stood on its underside, metres up:
   the wildlife scene's copse.)
-- **The ground changed under it** (a Terrain-mode stroke laid in part, models/terrainRebuild.js `regroundTerrain`;
+- **The ground changed under it** (a Terrain-mode stroke laid in part, world/gen/terrain/terrainRebuild.js `regroundTerrain`;
   models/treeFoot.js): the scene's own trees put down with `'auto'` whose trunk stands in the stroke's columns are
   taken up before the ground is laid again and put down after on the ground as it is now, by whole voxels (their
   voxels with their whole state, their skeleton, their origin; a new tree record, so what grows on it is made again
@@ -403,7 +403,7 @@ AAA roadmap A9 ([FEAT-333](../../plans/PLAN.md#feat-333), WP-CROWNS). The number
   ambientCG, its licence in assets/textures/manifest.json, which scripts/credits.mjs lists).
 - **Octahedral impostors** (render/impostors.js; after Ryan Brucks's *Octahedral Impostors*, 2018): each kind of
   `impostor.kinds` (oak, birch, maple, plane, beech, poplar, willow, apple, pine, spruce, fir, larch) in three age
-  classes (by its height against its kind's full height, models/treeKinds.js GROWTH: young ≤ 0.45, grown ≤ 0.8,
+  classes (by its height against its kind's full height, sim/treeKinds.js GROWTH: young ≤ 0.45, grown ≤ 0.8,
   old) is baked from its near rung into one atlas of 12 × 12 views over the upper hemisphere (hemi-octahedral,
   128 px a view): `node scripts/bakeImpostors.mjs` opens tools/impostorBake.html in a headless browser (as
   scripts/objectThumbs.mjs does), grows the tree in a world of its own, draws it with render/trees.js lit by an even

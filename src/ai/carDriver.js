@@ -33,7 +33,7 @@ import { carRot, pedals, setMode } from '../sim/carPhysics.js';
 import { initGates, gatePassable, gateSide, requestGate, gateThrough, smashGate, callsignOf, gateRadio } from '../sim/gates.js';
 import { blindSpeed } from '../sim/carWinter.js';
 import { driveGrid as navGrid, planPath, wadeDepth } from '../sim/nav.js';
-import { planRouteNet, worldRouteNet } from '../models/routeNet.js';
+import { planRouteNet, worldRouteNet } from '../world/transport/routes/routeNet.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 

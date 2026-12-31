@@ -5,14 +5,14 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { MAT } from '../src/sim/materials.js';
 import { initCars, boardCar } from '../src/sim/cars.js';
 import { driveTo, navGrid, planPath } from '../src/ai/carDriver.js';
-import { makeArchipelago } from '../src/models/archipelago.js';
+import { makeArchipelago } from '../src/world/gen/terrain/archipelago.js';
 import { MODELS } from '../src/models/index.js';
 import { GROUPS } from '../src/editor/editor.js';
 import { SEA_Y, LAND, HARBOUR, HIGHWAY, CITY, QUAY_Z, CITY_ENTRY, ROAD_Z, HW, CROSS, SLIP, portSurface } from '../src/models/portCoast.js';
 // (the port's kinds: model files, public/library/models/<kind>.json, WP-MODELFILES6A)
 const PORT_MODELS = Object.fromEntries(['containerBlock', 'containerShip', 'railWagons', 'terminalGate', 'lightMast', 'crashBarrier', 'roadBridge', 'signGantry', 'terminalBuilding'].map((k) => [k, true]));
 import { readFileSync } from 'node:fs';
-import { registerEntries, normalizeEntry } from '../src/models/modelLibrary.js';
+import { registerEntries, normalizeEntry } from '../src/objects/modelLibrary.js';
 
 // (the port's library objects known to the world, as the page's library makes them: FEAT-269, tools/authoring/makePortFiles.mjs)
 registerEntries(['ships/ships/container-ship', 'vehicles/rail/container-wagon', 'vehicles/rail/shunting-loco', 'props/lights/yard-light-mast', 'props/lights/road-light-mast', 'props/containers/container-40', 'props/containers/container-20'].map((id) => normalizeEntry(JSON.parse(readFileSync(new URL(`../public/library/objects/${id}/entry.json`, import.meta.url), 'utf8')))));

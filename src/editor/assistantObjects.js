@@ -29,7 +29,7 @@ import { remeshAsync, remapPieces } from '../objects/remesh.js';
 import { newLayer, normalizeLayer, normalizeLayers, MAX_LAYERS } from '../objects/materialLayers.js';
 import { setSlot } from '../objects/texturePanel.js';
 import { splitObject, promotePiece, absorbObject } from '../objects/library.js';
-import { normalizeEntry } from '../models/modelLibrary.js';
+import { normalizeEntry } from '../objects/modelLibrary.js';
 import { piecesOf, proposePieces, proposePiecesFromSeen, normalizePieces, normalizePieceRig, findPiece, pieceFaces, paintPiece } from '../objects/pieces.js';
 import { normalizePhys, normalizeHitZone, physicsTags, bodyOfName, PART_USE_KEYS, useOfPart } from '../objects/partPhysics.js';
 import { prepareRig, describePrep } from '../objects/rigPrep.js';

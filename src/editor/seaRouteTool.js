@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { terrainField } from '../models/terrain.js';
-import { layerFor, encodeLayer } from '../models/terrainLayer.js';
+import { terrainField } from '../world/gen/terrain/terrain.js';
+import { layerFor, encodeLayer } from '../world/gen/terrain/terrainLayer.js';
 import { SEA_VESSELS, SEA_ROUTE, needDepth, normalizeSeaRoute, snapToWater, checkSeaLine, seaRoutePath } from '../world/transport/sea/drawnRoute.js';
 import { cullDynamic } from '../render/culling.js';
 import { el } from '../ui/dom.js';

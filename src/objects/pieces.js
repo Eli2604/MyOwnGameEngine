@@ -8,7 +8,7 @@
  *   { id, name, regions: [region indices], faces: [triangle numbers] | null,
  *     material, phys, tags: ['gear' | 'garment' | …] }
  *
- * Kept on the object's entry as `pieces` (models/modelLibrary.js normalizeEntry; objects/library.js).
+ * Kept on the object's entry as `pieces` (objects/modelLibrary.js normalizeEntry; objects/library.js).
  * No `pieces`: one piece per region (defaultPieces). Pieces can be promoted to library objects
  * (promotePiece) and library objects pulled in as a piece (absorbObject); an imported or
  * generated model can be proposed a split from its regions' names, materials and shape

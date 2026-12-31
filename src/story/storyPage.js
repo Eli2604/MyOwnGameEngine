@@ -3,7 +3,7 @@ import { NODE_KINDS, EVENTS, MOVIES, AGENT_STATES, newStory, addNode, nodeOf, st
 import { newConversation, endingsOf, replyOf, ATTITUDES } from './dialogue.js';
 import { exampleStories } from './examples.js';
 import { loadGroups } from '../ai/groups.js';
-import { libraryEntries } from '../models/modelLibrary.js';
+import { libraryEntries } from '../objects/modelLibrary.js';
 import { TRAINING_PLACES, TRAIN, trainForm, trainOfForm } from '../ai/training.js';
 import { DISCIPLINES } from '../ai/skills.js';
 import { openContextMenu, closeContextMenu, contextMenuOpen } from '../ui/contextMenu.js';

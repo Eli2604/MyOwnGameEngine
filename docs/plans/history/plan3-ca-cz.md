@@ -616,8 +616,8 @@ Fixed after the round-3 browser check (2026-11-28, branch `bodyWeather`; `verify
 
 **Status: Done (2026-11-27, branch `terrainTake`).** The request: terrain mode on the scenes built in
 code. **⛰ Take over this ground** beside "+ New terrain" ([editor/terrainMode.js](../../../src/editor/terrainMode.js),
-[models/groundTakeover.js](../../../src/models/groundTakeover.js), the terrain's height map
-[models/terrainHeightmap.js](../../../src/models/terrainHeightmap.js);
+[models/groundTakeover.js](../../../src/world/gen/terrain/groundTakeover.js), the terrain's height map
+[models/terrainHeightmap.js](../../../src/world/gen/terrain/terrainHeightmap.js);
 [editor-and-tools.md](../../engine/editor/terrain-tools.md)). The docks, the city
 and the great forest rebuild from their terrain voxel for voxel; the height maps 5–43 KB saved.
 
@@ -914,7 +914,7 @@ downhill, waves by the sea floor, wind and moon, water that evaporates and flood
   `runWeather`; main.js `applyWeather`): wind and direction, rain/snow, temperature, humidity, sun,
   fog, time of day, season, put into the sim and the view at once; ▶ Weather runs the sim at a chosen
   speed (snow faster still): the trees sway, rain falls and wets, snow builds; ⟲ back to the ground as edited.
-- **Areas with a character** ([models/terrainCharacter.js](../../../src/models/terrainCharacter.js)): an
+- **Areas with a character** ([models/terrainCharacter.js](../../../src/world/gen/terrain/terrainCharacter.js)): an
   area's `character` volcanic (a patchy heat field: lava pools ≥ 1050 °C, basalt, ash and black sand,
   steam vents), eternal snow (a ragged snow line, snow kept at its depth: sim/snow.js `keep`; glacier
   ice above), a boulder field (boulders by density, sizes spread). Heat held by

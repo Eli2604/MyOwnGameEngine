@@ -6,7 +6,7 @@ import { startEngine, setMode, carToWorld } from '../src/sim/carPhysics.js';
 import { smoothGround } from '../src/sim/cars.js';
 import { wheelLift } from '../src/render/cars.js';
 import { CLIMB } from '../src/sim/tankCrush.js';
-import { houseFileFor } from '../src/models/houseGenerator.js';
+import { houseFileFor } from '../src/world/gen/building/houseGenerator.js';
 
 /**
  * One engine for every vehicle (PLAN3 DV): the same collision, damage and ground contact for a car

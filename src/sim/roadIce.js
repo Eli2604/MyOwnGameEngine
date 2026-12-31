@@ -97,7 +97,7 @@ export class RoadIce {
         if (NO_TOP.has(MATERIALS[mat[i]].name)) continue;
         this.top[c] = i;
         // a deck: within ~1 m under its top, air (or water) open to the outside air sideways; not the
-        // ground of a terrain (a hill is a shell of voxels, hollow inside: models/terrain.js)
+        // ground of a terrain (a hill is a shell of voxels, hollow inside: world/gen/terrain/terrain.js)
         const own = w.owner?.[i] ?? -1;
         if (own >= 0 && w.objectTree?.[own]?.rec?.type === 'terrain') continue;
         const span = Math.max(2, Math.round(1.2 / h));

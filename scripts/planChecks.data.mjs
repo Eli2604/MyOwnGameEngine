@@ -4165,11 +4165,19 @@ export const CHECKS = {
         'kit/outfits/knight: his trousers, gambeson, tabard and boots under his plate, no camouflage on his legs or arms. kit/outfits/civilian: the plain grey top and shorts. creatures/humans/human: the plain grey top and shorts.'],
       answer: 'Is every figure in its own garments (or the plain grey top and shorts) with no camouflage anywhere?', state: 'waiting' },
 
+
     { wp: 'WP-MODELFILES6B', title: 'The cloth works, the washing line, the base\'s walls and roads, the railway, the city\'s streets, the tanks and launchers and the boats from their model files, as before', link: '/?scenario=clothMarket',
       steps: ['Open the link: the curtains, the banner, the flag, the market stall (its awning, the cloth at its back, its goods), the tent and the tarpaulin as before; the wind moves them, the walker draws the curtains aside and cuts through the tent wall; the washing line\'s wash on its line.',
         'Open `/?scenario=armourRange`: the tanks, the rocket truck and the naval launcher, the roads, as before (drive a tank, fire the launcher). Open `/?scenario=carrier`: the camp\'s blast walls with their wire, its roads, the washing line, the boats at the piers (board one and row it).',
         'Open `/?scenario=portCity`: the railway (its tracks, the station with its footbridge and benches, the bridge over the river, the level crossing; ride a train) and the city\'s streets as before. Open `/?scenario=seaSpray` and `/?scenario=heliBattle`: the motor boats as before.',
         'In Edit world add a Curtain (Kind beads), a Market stall (On the counter: cloth), a Ridge tent (Wall height 0), a Blast wall (Length 20), a Rowing boat (Kind sail) and City streets: their Parameters as before, each changes the object as before; the SUV\'s Parameters list as before (its crew first), and the Motor boat\'s the rowing boat\'s with its own defaults.'],
       answer: 'Do these look and play as before? Do their parameters edit as before?', state: 'waiting' },
+
+    { wp: 'WP-MODELFILES8', title: 'The terrain, its brushes, the routes, the lights, the cables, the climbing gym, the docks and the city as before, from their new folders', link: '/?scenario=portCity',
+      steps: ['Open the link: the city (its buildings, doors into them, their stairs between floors), the station (its footbridge, benches, counter and machines), the climbing gym (its walls, benches, café, bar and people) and the traffic on the routes as before.',
+        'Open `/?scenario=fantasy` and go to the docks: the quay, the slip, the yard\'s people at their work, the brow up to the frigate as before. Row a boat (the island\'s pier): it floats and rows as before.',
+        'In Edit world: paint with the Terrain brushes (a surface, ivy, a swarm, dunes, a reef, a water path), draw a Cable and a Curve, add a Light (aim it, set its hours, key it in the scene\'s animation): each as before. Hit a car, a jet and a man in the Rig: their hit zones as before.',
+        'Open human.html: the teeth and the tongue sets, the dog\'s head as before. In the Objects editor: paint ivy on an object, draw its lines (the Lines tool): as before.'],
+      answer: 'Does everything named look, play and edit as before?', state: 'waiting' },
   ],
 };

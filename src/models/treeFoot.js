@@ -4,7 +4,7 @@ import { MAT } from '../sim/materials.js';
  * A tree's foot on the ground when the ground under it changes (FEAT-217). A tree put down with
  * y 'auto' stands where the voxelizer found the ground under its trunk when the scene was built
  * (models/voxelizer.js placeObject); a terrain laid again only where a brush changed it
- * (models/terrainRebuild.js regroundTerrain) left the trees on it where they were: over a lowered
+ * (world/gen/terrain/terrainRebuild.js regroundTerrain) left the trees on it where they were: over a lowered
  * spot they hung in the air, in a raised one they were buried. Here such a tree is taken up before
  * the ground is laid again and put down after, on the new ground under its trunk, as a whole build
  * would put it: its voxels (their whole state), its skeleton and its origin moved by whole voxels.

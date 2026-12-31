@@ -1,0 +1,13 @@
+{
+  "_": "A rowing boat's plain numbers (vehicles/boat/rowBoat.js; WP-MODELFILES8 moved them from the code): the weights it carries, its rowlocks, the oars it lays. Its hull's shape is its lines' (sim/buoyancy.js rowBoatHull), its parameters its model files' (public/library/models/rowBoat.json …).",
+  "person": 80,
+  "_person": "kg: a person aboard",
+  "rowlockX": -0.25,
+  "_rowlockX": "m along the boat from the rowing thwart (aft of it: in front of the rower, who faces aft)",
+  "oar": {"mass":4.5,"radius":0.022,"blade":[0.55,0.012,0.15],"colour":[0.78,0.66,0.46]},
+  "_oar": "a 2.3 m spruce oar: kg, its loom's radius (m), its blade (length, thickness, width) and colour",
+  "sail": {"kgPerM2":3,"centreboard":14},
+  "_sail": "a sailing dinghy's rig (mast, boom, sail: kg a m² of sail, high up) and its centreboard (kg)",
+  "motor": {"base":12,"perKW":3.2,"power":7.5},
+  "_motor": "an outboard on the transom: kg (its clamp, and a kW), its default power (kW)"
+}

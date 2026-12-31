@@ -92,7 +92,7 @@ export function garmentOf(m) {
   const print = { floorTiles: 'check', paving: 'check', roofTiles: 'check', net: 'cross', burlap: 'herringbone', timberPlanks: 'stripes' }[m.pattern] ?? 'plain';
   return { mat, print, col: m.color, ...(m.color2 ? { col2: m.color2 } : {}) };
 }
-/** The terrain's surface (models/terrain.js SURFACE_KEYS) nearest a library material. */
+/** The terrain's surface (world/gen/terrain/terrain.js SURFACE_KEYS) nearest a library material. */
 export function surfaceOf(m, surfaces) {
   const map = { grass: 'grass', moss: 'grass', leafLitter: 'soil', needleLitter: 'soil', soil: 'soil', clay: 'mud', sand: 'sand', wetSand: 'beach', gravel: 'gravel', cobbles: 'paving', paving: 'paving', stoneAshlar: 'paving', asphalt: 'paving', rock: 'rock', stoneRubble: 'rock', ash: 'ash', char: 'volcanic', waterEdge: 'water', algae: 'seagrass' };
   const byKind = { rock: 'rock', stone: 'rock', concrete: 'paving', brick: 'paving', foliage: 'grass', organic: 'soil', soot: 'ash' };

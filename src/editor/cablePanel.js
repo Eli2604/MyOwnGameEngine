@@ -7,13 +7,13 @@
  *  - 🪝 Hooks in the view: click on the cable to hook it there, on a hook to take it off (FEAT-407; the
  *    🔌 Cable tool's armOnCable); each node 📎 attached to an object by a click, let go, or held along to the
  *    next (a segment, FEAT-404); each strand hanging (its slack, length, coil: FEAT-398).
- * The controls use the shared commands in models/cableCommands.js, so the model, scene file and
+ * The controls use the shared commands in editor/cableCommands.js, so the model, scene file and
  * simulation stay in one form.
  */
 import { CABLE_KINDS, CABLE_PROFILES, CABLE_MATERIALS } from '../models/cable.js';
-import { addCableHook, removeCableHook, addStrandToCable, removeStrandFromCable, removePathNodeFromCable, splitCableNode, editCablesNodes, cableWorldPoints, cableLocalToWorld, parseBlenderCables, createCableNode, detachCablePoint, setCableSegment, setCableHang } from '../models/cableCommands.js';
-import { SHAPE_RULES } from '../models/cableShapes.js';
-import { sceneObjectList, resolveCableSources, cableNodeKind, findSceneObject } from '../models/cableSources.js';
+import { addCableHook, removeCableHook, addStrandToCable, removeStrandFromCable, removePathNodeFromCable, splitCableNode, editCablesNodes, cableWorldPoints, cableLocalToWorld, parseBlenderCables, createCableNode, detachCablePoint, setCableSegment, setCableHang } from './cableCommands.js';
+import { SHAPE_RULES } from '../objects/cableShapes.js';
+import { sceneObjectList, resolveCableSources, cableNodeKind, findSceneObject } from '../objects/cableSources.js';
 
 /** The names of the objects a cable's nodes are attached or hooked to, in path order, each once. */
 export function cableLinks(scene, ob) {

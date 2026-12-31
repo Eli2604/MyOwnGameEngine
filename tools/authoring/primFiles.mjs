@@ -30,7 +30,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { oldModule, ROOT } from '../../scripts/creatureFigures/lib.mjs';
-import { Building, bakeBuilding } from '../../src/models/buildingDesign.js';
+import { Building, bakeBuilding } from '../../src/world/gen/building/buildingDesign.js';
 import { writeObject } from '../../scripts/devObjects.mjs';
 
 const r4 = (v) => Math.round(v * 1e4) / 1e4;

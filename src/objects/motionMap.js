@@ -1,7 +1,7 @@
 /**
  * The motion map of an object (FEAT-165): what it physically is, in one model per object.
  *
- *   motion: { model, parts: [{ name, phys }] }   kept on the entry (models/modelLibrary.js)
+ *   motion: { model, parts: [{ name, phys }] }   kept on the entry (objects/modelLibrary.js)
  *
  * The models:
  *   rigid      as now (a thing, a vehicle, a building: the parts say what each part is and do)
@@ -12,7 +12,7 @@
  *   soft       a jelly, a sack, a balloon (sim/softBodies.js)
  *   cloth      hanging (sim/hangingCloth.js)
  *
- * `rig` and `wind` (models/modelLibrary.js, objects/rigFit.js, objects/wind.js) are read into it:
+ * `rig` and `wind` (objects/modelLibrary.js, objects/rigFit.js, objects/wind.js) are read into it:
  * normalizeMotion makes the one field from them, and keeps the old fields in step when it is made,
  * so the readers that still look at `rig` and `wind` see the same object. A part is mapped by its
  * name, or its phys (objects/partPhysics.js): setPartPhys / setPartsPhys below are the one place
@@ -393,7 +393,7 @@ export function applyMotionRules(entry, rules = [], ctx = {}) {
     if (!p.phys) mapped.push(name);
     return setPartPhys(p, rule.phys);
   });
-  // (an entry made whole carries its motion map, models/modelLibrary.js normalizeEntry: its listed parts
+  // (an entry made whole carries its motion map, objects/modelLibrary.js normalizeEntry: its listed parts
   // take the parts just mapped, and its model, when it was only the one its old parts implied, is
   // implied again by the new: green leaves make it a plant; a model chosen otherwise is kept)
   let motion = entry?.motion;

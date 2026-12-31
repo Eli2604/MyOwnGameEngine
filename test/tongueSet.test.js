@@ -7,14 +7,14 @@ import fs from 'node:fs';
 import {
   TONGUE_SET_IDS, TIP_KINDS, tongueSetId, validateTongueSet, resolveTongueSet, tongueSet, tongueMotionAt, motionOf, motionLength,
   packTongue, HUMAN_TONGUE, creatureTongueAt, creatureMotion,
-} from '../src/models/tongueSet.js';
+} from '../src/people/body/tongueSet.js';
 import { tonguePoint, tongueShape, tongueAt, deformHead, FC, FID } from '../src/operator/faceRig.js';
 import { TC, TONGUE_TE, teethUniforms } from '../src/operator/faceTeeth.js';
 import { FaceAnim } from '../src/operator/faceAnim.js';
 import { normalizeFace } from '../src/sim/faceSculpt.js';
 import { faceParts, creatureSlot, CREATURE_TEETH, sculptData } from '../src/render/creatureSculpt.js';
 import { faceOf } from '../src/render/apeAnatomy.js';
-import { resolveTeethSet } from '../src/models/teethSet.js';
+import { resolveTeethSet } from '../src/people/body/teethSet.js';
 import { normalizeObjectHead, resolveObjectHead } from '../src/objects/headFace.js';
 import { GARMENT_VERT_DECL } from '../src/operator/garment.js';
 import { FACE_VERT } from '../src/operator/faceRig.js';

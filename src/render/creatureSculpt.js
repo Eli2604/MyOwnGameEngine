@@ -1,7 +1,7 @@
 import { sculpt, mergeSculpts } from './sculpt.js';
 import { BI, apeVariant } from './apeAnatomy.js';
 import { monkeyVariant } from './monkeyAnatomy.js';
-import { teethSet } from '../models/teethSet.js';
+import { teethSet } from '../people/body/teethSet.js';
 
 /**
  * A creature's sculpt made whole (pure JS, no three.js: it runs in a worker, creatureSculpt.worker.js,
@@ -268,7 +268,7 @@ export function faceParts(F, { lids = true, mouth = true, teeth = true, segs = 1
   if (teeth) {
     // the teeth along an arc behind the lips, in their gums: broad chisel incisors, the canines
     // (long, a male's longest), the cheek teeth low and square; yellowed, on dark gums. FEAT-233 T6: each tooth a slot of
-    // its teeth set (F.teeth.set: resolved, models/teethSet.js; none: as a human-adult's), its class, state, size, length
+    // its teeth set (F.teeth.set: resolved, people/body/teethSet.js; none: as a human-adult's), its class, state, size, length
     // and colour from it: a missing one not drawn, a stump short, a broken one shorter, a fang or tusk long and pointed
     const T = F.teeth;
     const S = T.set && typeof T.set === 'object' ? T.set : null;
@@ -326,7 +326,7 @@ export function faceParts(F, { lids = true, mouth = true, teeth = true, segs = 1
 export const CREATURE_TEETH = { ape: 'anatomy/teeth/ape', monkey: 'anatomy/teeth/ape' };
 /**
  * A creature's tooth (faceParts: row 0 upper, 1 lower; i 0..11, 0..5 on its left (+x) from the middle out, 6..11 on its
- * right) → its slot in a teeth set (models/teethSet.js: 0..15 the upper row from his right, 16..31 the lower): the
+ * right) → its slot in a teeth set (people/body/teethSet.js: 0..15 the upper row from his right, 16..31 the lower): the
  * incisors 7, 8 and 6, 9, the canines 5, 10, the cheek teeth 4..2 and 11..13 (+16 below). The third molars, 0, 1, 14, 15:
  * not drawn.
  */
@@ -334,7 +334,7 @@ export function creatureSlot(row, i) {
   const j = i % 6;
   return (i < 6 ? 8 + j : 7 - j) + (row ? 16 : 0);
 }
-// (BASE_SHADE: a human-adult set's, models/teethSet.js: the natural off-white since FEAT-349, no tint)
+// (BASE_SHADE: a human-adult set's, people/body/teethSet.js: the natural off-white since FEAT-349, no tint)
 const GOLD_TOOTH = '#d4a640', BASE_SHADE = '#dbd1b8';
 const lin3 = (hex) => [16, 8, 0].map((b) => Math.pow(((parseInt(hex.slice(1), 16) >> b) & 255) / 255, 2.2));
 /** A tooth's colour as a tint of the creature's ivory (linear; 1: a human-adult's shade). */

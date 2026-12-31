@@ -10,7 +10,7 @@ import { buildScene } from '../src/models/voxelizer.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { rotationMatrix } from '../src/models/composite.js';
 import { defaultParams } from '../src/models/index.js';
-import { newArea } from '../src/models/terrain.js';
+import { newArea } from '../src/world/gen/terrain/terrain.js';
 import { worldPlaces, findPlace, placeHome, linkPlaces, sceneAreaList } from '../src/ai/placeAreas.js';
 import { toWorldAreas, inFrameArea, toFrame } from '../src/ai/placeConvert.js';
 import { pointInPolygon } from '../src/ai/patrol.js';

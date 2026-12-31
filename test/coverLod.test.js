@@ -7,7 +7,7 @@ import { GroundCoverRenderer } from '../src/render/groundCover.js';
 import { GRASS_KINDS } from '../src/sim/groundCover.js';
 import { undersea, UnderseaDressing, BLADES } from '../src/render/underseaDressing.js';
 import { seabedKinds } from '../src/render/coverFigures.js';
-import { reefTerrain } from '../src/models/reef.js';
+import { reefTerrain } from '../src/world/gen/terrain/reef.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { seed } from './seed.js';
 

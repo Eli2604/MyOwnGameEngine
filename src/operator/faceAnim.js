@@ -40,7 +40,7 @@
 // faceStateOf reads them there, so a sleeping or down man's face is the rig's 'asleep' / pain, as the Story counts him)
 import { statusOf } from '../story/agentStatus.js';
 import { NECK_TURN } from '../sim/neckTurn.js';
-import { tongueMotionAt } from '../models/tongueSet.js';
+import { tongueMotionAt } from '../people/body/tongueSet.js';
 import { tuned } from '../rig/rigTuning.js';
 import FACE_LIFE_RULES from '../files/rules/faceLife.json' with { type: 'json' };
 import { EYE_SIGHT, sightValue } from '../sim/eyeSight.js';
@@ -848,7 +848,7 @@ export class FaceAnim {
     return this;
   }
   /**
-   * A tongue motion played (FEAT-233 T9, models/tongueSet.js: flick, pant, lick, shot, curl) with his tongue set's timing
+   * A tongue motion played (FEAT-233 T9, people/body/tongueSet.js: flick, pant, lick, shot, curl) with his tongue set's timing
    * (set: resolved; null: the motion's defaults), once or looped (pant always loops) until another or null. Close up only
    * (level 2): further out it waits, as speech does. The tongue out over speech's, the jaw open at least as it needs.
    */

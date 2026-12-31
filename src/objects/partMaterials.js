@@ -1,7 +1,7 @@
 /**
  * The sim materials an object's part may be made of (the 📦 Objects editor's choice, the bakes', the seen labels'):
- * one list for models/modelLibrary.js PART_MATERIALS, objects/primsObject.js partMaterial and objects/pieces.js.
- * Pure (no sim import): models/modelLibrary.js keeps those sim/materials.js knows.
+ * one list for objects/modelLibrary.js PART_MATERIALS, objects/primsObject.js partMaterial and objects/pieces.js.
+ * Pure (no sim import): objects/modelLibrary.js keeps those sim/materials.js knows.
  *
  * Beside the solids, the sim's vegetation and fine fuels (sim/materials.js): a tree's bark, its living wood (oak,
  * pine, willow), dead wood, twigs, leaves, needles, grass; the sea's weed; beeswax, pages and books; and the

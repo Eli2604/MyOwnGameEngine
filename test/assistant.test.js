@@ -585,8 +585,8 @@ test('placeObject with a type that is none: the error names the nearest types', 
 
 test('the assistant puts a reef off the beach (PLAN3 HG): under water only, its life with it; refused on land', async () => {
   const { ed, api } = await makeApi();
-  const { reefTerrain } = await import('../src/models/reef.js');
-  // a coast: land in the north, the sea to the south (models/reef.js reefTerrain's, its reef area away)
+  const { reefTerrain } = await import('../src/world/gen/terrain/reef.js');
+  // a coast: land in the north, the sea to the south (world/gen/terrain/reef.js reefTerrain's, its reef area away)
   const params = reefTerrain({ width: 40, depth: 40, seaLevel: 6, land: 10, shallows: 16, deep: 5, slope: 8 });
   params.areas = params.areas.filter((a) => a.character !== 'reef');
   ed.ctx.scene.objects.unshift({ type: 'terrain', params, x: 20, z: 20 });
@@ -645,7 +645,7 @@ test('the assistant grows ivy on the terrain: the Ivy brush, and placeIvy with i
 
 test('the assistant lays a water path, puts a gate, a wheel, a lock and a spout on it, works them; laid again, the old channel filled (FEAT-235 W4)', async () => {
   const { ed, api } = await makeApi();
-  const { decodeLayer } = await import('../src/models/terrainLayer.js');
+  const { decodeLayer } = await import('../src/world/gen/terrain/terrainLayer.js');
   ed.ctx.scene.objects.unshift({ type: 'terrain', params: { width: 40, depth: 40, base: 1, surface: 'grass', areas: [] }, x: 20, z: 20 });
   const L = () => decodeLayer(ed.ctx.scene.objects[0].params.layer);
   const pv = await api.call('layWaterPath', { name: 'Mill race', kind: 'race', points: [[5, 20], [35, 20]], width: 2, depth: 1, flow: 0.4 });

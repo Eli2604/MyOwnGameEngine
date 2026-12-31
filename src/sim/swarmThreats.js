@@ -2,7 +2,7 @@ import { playerNow } from './animals.js';
 import { schoolObstacles, menInWater } from './seaLife.js';
 
 /**
- * What scares the painted swarms (models/swarmPaint.js, render/swarms.js: the reef's fish and every
+ * What scares the painted swarms (world/gen/terrain/swarmPaint.js, render/swarms.js: the reef's fish and every
  * painted school of fish or cloud of insects; FEAT-207, WP-J): one list for every kind, so any swarm
  * species scatters the same way.
  *

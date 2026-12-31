@@ -19,11 +19,11 @@
  *    between them. The object under the cursor is boxed and the next segment is previewed.
  *  - Enter, or a double click (src/files/rules/cableTool.json doubleClick): finishes the cable (at
  *    least two nodes): a `cable` scene object (models/cable.js), each node's source/attach kept and
- *    resolved (models/cableSources.js), one undo step, then selected (its own Properties folders).
+ *    resolved (objects/cableSources.js), one undo step, then selected (its own Properties folders).
  *  - Backspace / Delete: removes the last node.  Esc: cancels.
  *
  * WP-CABLES3 (FEAT-395, 397, 398, 404, 407), the shapes shared with the Objects editor's 🔌 Lines tool
- * (models/cableShapes.js):
+ * (objects/cableShapes.js):
  *   Curve      a click snaps to a curve's end or control point (the rules' snap), else the point at that
  *              distance along it; a second click on the same curve lays the nodes between (Follow the curve)
  *              so the cable runs along it and follows it when its points move (editor/curveMarkers.js).
@@ -40,18 +40,18 @@
  * and path while drawing.
  *
  * The picking itself (the path's nodes, the double click, the keys, ground or object) is the shared
- * core in models/cablePick.js (WP-OBJCABLE), the Objects editor's 🔌 Lines tool's too
+ * core in objects/cablePick.js (WP-OBJCABLE), the Objects editor's 🔌 Lines tool's too
  * (objects/objCableTool.js); isGroundTarget, pickKindFor and isDoubleClick are re-exported here.
  */
 import * as THREE from 'three';
 import { el } from '../ui/dom.js';
 import RULES from '../files/rules/cableTool.json' with { type: 'json' };
 import { cableObjectFromStrands, pathLength, CABLE_KINDS, CABLE_PROFILES, CABLE_MATERIALS } from '../models/cable.js';
-import { CABLE_NODE_KINDS as NODE_KINDS, cableNodeKind, edgesOf, pointNode, attachNode, curveNode, surfaceNode, pickerHook, objectRef, resolveCableSources, pickOnCurve, curveStretchNodes, resolveCableNode } from '../models/cableSources.js';
-import { SHAPE_RULES, EDGE_MODES, meshEdges, nearestMeshEdge, edgeChain, edgesFromSegments } from '../models/cableShapes.js';
-import { createHangingCable, edgePointNodes, insertCableHook, removeCableHookAt, attachCablePoint, cableLocalToWorld } from '../models/cableCommands.js';
+import { CABLE_NODE_KINDS as NODE_KINDS, cableNodeKind, edgesOf, pointNode, attachNode, curveNode, surfaceNode, pickerHook, objectRef, resolveCableSources, pickOnCurve, curveStretchNodes, resolveCableNode } from '../objects/cableSources.js';
+import { SHAPE_RULES, EDGE_MODES, meshEdges, nearestMeshEdge, edgeChain, edgesFromSegments } from '../objects/cableShapes.js';
+import { createHangingCable, edgePointNodes, insertCableHook, removeCableHookAt, attachCablePoint, cableLocalToWorld } from './cableCommands.js';
 import { screenNearest, toScreen } from './curveMarkers.js';
-import { CablePicker, isGroundTarget, pickKindFor, isDoubleClick, pickKeyAction } from '../models/cablePick.js';
+import { CablePicker, isGroundTarget, pickKindFor, isDoubleClick, pickKeyAction } from '../objects/cablePick.js';
 
 export { isGroundTarget, pickKindFor, isDoubleClick };
 export const CABLE_TOOL_RULES = RULES;
@@ -85,7 +85,7 @@ const colour = (c) => new THREE.Color(c).getHex();
 export class CableTool {
   constructor(ed) {
     this.ed = ed;
-    // (the path being picked: its nodes and the last click, models/cablePick.js)
+    // (the path being picked: its nodes and the last click, objects/cablePick.js)
     this.picker = new CablePicker({ pointOf: (n) => n.point });
     this.active = false;
     const D = RULES.defaults;
@@ -474,7 +474,7 @@ export class CableTool {
   }
 
   /**
-   * The edges under the pointer (FEAT-397): the drawn mesh hit there read for its edges (models/cableShapes.js
+   * The edges under the pointer (FEAT-397): the drawn mesh hit there read for its edges (objects/cableShapes.js
    * meshEdges, round the click), else the object's own edges or its box (edgesOf). → { verts, edges, adj } or null.
    */
   edgesAt(e, p, target) {

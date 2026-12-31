@@ -17,7 +17,7 @@
  */
 import { placeObject } from '../models/voxelizer.js';
 import { importedParams } from '../models/importedObject.js';
-import { getEntry, libraryEntries } from '../models/modelLibrary.js';
+import { getEntry, libraryEntries } from '../objects/modelLibrary.js';
 
 /** A library entry by its id, else its name (no case). */
 export function entryByIdOrName(v) {

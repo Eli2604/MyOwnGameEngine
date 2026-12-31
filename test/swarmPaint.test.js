@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MODELS, resolveParams } from '../src/models/index.js';
-import { terrainField, newArea, areaSwarms } from '../src/models/terrain.js';
+import { terrainField, newArea, areaSwarms } from '../src/world/gen/terrain/terrain.js';
 import { packThreats, threatPush, ThreatMemory, swarmThreatSources, SWARM_THREATS, THREAT_FADE, THREAT_GRACE } from '../src/sim/swarmThreats.js';
-import { layerFor, encodeLayer, decodeLayer, applyStroke, layerEmpty } from '../src/models/terrainLayer.js';
-import { swarmLayout, swarmChunks, stepSwarmChunks, swarmShare, swarmsToWorld, normalizeSwarm, SWARM_SPECIES, SWARM_KEEP, SWARM_CAP } from '../src/models/swarmPaint.js';
+import { layerFor, encodeLayer, decodeLayer, applyStroke, layerEmpty } from '../src/world/gen/terrain/terrainLayer.js';
+import { swarmLayout, swarmChunks, stepSwarmChunks, swarmShare, swarmsToWorld, normalizeSwarm, SWARM_SPECIES, SWARM_KEEP, SWARM_CAP } from '../src/world/gen/terrain/swarmPaint.js';
 import { groundSampler, waterSampler, TOOLS } from '../src/editor/terrainMode.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { SwarmRenderer, SWARM_TIERS } from '../src/render/swarms.js';

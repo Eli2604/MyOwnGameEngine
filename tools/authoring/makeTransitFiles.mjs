@@ -15,7 +15,7 @@
  *
  *   node tools/authoring/makeTransitFiles.mjs [id …]     (none: all of them)
  */
-import { Building, bakeBuilding } from '../../src/models/buildingDesign.js';
+import { Building, bakeBuilding } from '../../src/world/gen/building/buildingDesign.js';
 import { writeObject } from '../../scripts/devObjects.mjs';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';

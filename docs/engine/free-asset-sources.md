@@ -359,7 +359,7 @@ Vite bundles `vite.config.js` and every local file it imports with esbuild befor
 `const __dirname = …` line at the top of each file. So the config's plugins (`scripts/devObjects.mjs`,
 `scripts/assetProxy.mjs`, `scripts/devRules.mjs`) import no engine code at their top:
 
-- `scripts/devObjects.mjs` loads `src/models/modelLibrary.js` (an entry's shape) only when it writes an object,
+- `scripts/devObjects.mjs` loads `src/objects/modelLibrary.js` (an entry's shape) only when it writes an object,
   with `import()` of a URL that esbuild leaves alone. Through it the engine's graph came in: `src/physics/`
   ↔ `src/sim/contact.js` in a cycle, with the top-level await of `src/rig/rigFiles.js` behind
   `physics/rigCore.js`. In esbuild's lazy init wrappers that became an `await` inside a plain function, and the

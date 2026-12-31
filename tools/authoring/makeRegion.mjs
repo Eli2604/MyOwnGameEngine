@@ -21,7 +21,7 @@
  *    each piece a route of that place's terrain; in a city only its record, its streets are not painted over), one sea
  *    lane along the coast with the ports on it;
  *  - the lines on them, `scene.transport` (flights, trains, buses, the ferry), run by the service in every place
- *    (models/transitRoutes.js placesTransitRoutes: a station in one place, the next in another).
+ *    (world/transport/routes/transitRoutes.js placesTransitRoutes: a station in one place, the next in another).
  */
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -31,8 +31,8 @@ import AIR from '../../src/files/rules/airports.json' with { type: 'json' };
 import { cityPlace } from '../../src/world/gen/city/cityPlace.js';
 import { bakeCity } from '../../src/world/gen/city/cityMake.js';
 import { cityBuildingsOf } from '../../src/models/cityBuilding.js';
-import { cityBuildingFileId, cityFabric } from '../../src/models/cityBuildingDesign.js';
-import { emptyLayer, encodeLayer, layerFor, applyRoute, normalizeRoute } from '../../src/models/terrainLayer.js';
+import { cityBuildingFileId, cityFabric } from '../../src/world/gen/city/cityBuildingDesign.js';
+import { emptyLayer, encodeLayer, layerFor, applyRoute, normalizeRoute } from '../../src/world/gen/terrain/terrainLayer.js';
 import { convertAirport } from '../../src/world/gen/airport/airportConvert.js';
 import { airportLayout } from '../../src/world/transport/air/layout.js';
 import { nearestOn, pointAt } from '../../src/world/transport/routes/routes.js';

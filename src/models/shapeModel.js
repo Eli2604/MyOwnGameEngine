@@ -8,7 +8,7 @@
  *
  *   SHAPE_MAKERS   `@make` makers: `parkMiller` (a seed's Park–Miller draws, the props' own: a boulder's lumps, dead
  *                  wood's splinters), `serial` (the next number of a name: the candelabra's tag, which ties its candles
- *                  to its drawing), `composeWhen` (models/lightWhen.js: a lamp's hours), `groundPropSpec` and
+ *                  to its drawing), `composeWhen` (sim/lightWhen.js: a lamp's hours), `groundPropSpec` and
  *                  `propBase` (library/models/groundProp.json, sim/groundProps.js: a pushed crate, its rig's base), `wireTopping`
  *                  (sim/wire.js: the wire along a wall's top), `parseAims` (the gun rest's aim points from its text),
  *                  `windowHalf` (sim/windowShape.js: a window's opening's half width at a height); WP-MODELFILES5B:
@@ -17,10 +17,10 @@
  *                  port's kinds, the docks): `tankLiters`, `powertrainOf`, `packKWh` (sim/carPhysics.js: a car's tank, powertrain
  *                  and battery from its params), `bikeOf` (sim/bikeDynamics.js BIKES: a motorcycle's or a bicycle's numbers),
  *                  `shipStowage` (world/transport/port/containers.js: a container ship's bays and rows), `numberList`
- *                  (comma separated numbers: a bridge's piers), `docksLayout`, `browSlab`, `slipRibs` (models/docksLayout.js:
+ *                  (comma separated numbers: a bridge's piers), `docksLayout`, `browSlab`, `slipRibs` (world/gen/port/docksLayout.js:
  *                  the docks' plan, the brow's slab and the hull on the stocks' ribs as voxel shapes)
  *   SHAPE_LISTS    `optionsFrom` lists: `chairKinds` (files/furniturePieces.js), `toppings` (sim/wire.js), `lampWhen` and
- *                  `lampSeasons` (models/lightWhen.js and the alarm's), `glassTypes` and `windowFrames` (sim/windowShape.js)
+ *                  `lampSeasons` (sim/lightWhen.js and the alarm's), `glassTypes` and `windowFrames` (sim/windowShape.js)
  *   SHAPE_RULES    `@rule` values: `chairKinds` (the furniture pieces' file's chair kinds), `failure`
  *                  (src/files/rules/failure.json: the sheets' thickness), `glassTypes` (sim/windowShape.js); WP-MODELFILES6A:
  *                  `carCabin` (src/files/rules/carCabin.json: the car's dashboard and seats), `containers` (the boxes' sizes,
@@ -32,7 +32,7 @@
  * Pure: no three.js, no DOM.
  */
 import { CHAIR_KINDS } from '../files/furniturePieces.js';
-import { composeWhen, SEASONS, WHEN_MODES } from './lightWhen.js';
+import { composeWhen, SEASONS, WHEN_MODES } from '../sim/lightWhen.js';
 import { PROP_RIGS, propGround, groundPropSpec } from '../sim/groundProps.js';
 import { wireTopping, TOPPINGS } from '../sim/wire.js';
 import { GLASS_TYPES, FRAMES, insideOutline } from '../sim/windowShape.js';
@@ -42,7 +42,7 @@ import { parseStops } from '../world/transport/sea/route.js';
 import { tankLiters, powertrainOf, packKWh } from '../sim/carPhysics.js';
 import { BIKES } from '../sim/bikeDynamics.js';
 import { shipStowage, FT40, FT20, CW, CH, LINE_COLOURS, REEFER } from '../world/transport/port/containers.js';
-import { docksLayout, browSlab, slipRibs } from './docksLayout.js';
+import { docksLayout, browSlab, slipRibs } from '../world/gen/port/docksLayout.js';
 import CAR_CABIN from '../files/rules/carCabin.json' with { type: 'json' };
 import LAUNDRY from '../files/rules/laundry.json' with { type: 'json' };
 import { garmentShape, garmentSpan } from '../sim/laundry.js';

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeRoute, emptyLayer, encodeLayer, decodeLayer, applyStroke, ROUTE_KINDS } from '../src/models/terrainLayer.js';
-import { routeNet } from '../src/models/routeNet.js';
+import { normalizeRoute, emptyLayer, encodeLayer, decodeLayer, applyStroke, ROUTE_KINDS } from '../src/world/gen/terrain/terrainLayer.js';
+import { routeNet } from '../src/world/transport/routes/routeNet.js';
 import { addLine, placeStation } from '../src/editor/transitTools.js';
 import { makeService, stepService } from '../src/world/transport/routes/service.js';
 import { MODE_OF_KIND, routeStops, snapToRoute, stopPlace, addStop, stationsOf, pointAt, nearestOn, polyline, normalizeStop } from '../src/world/transport/routes/routes.js';

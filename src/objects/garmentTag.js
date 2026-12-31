@@ -3,7 +3,7 @@
  * the body it covers, how it is worn (rigid at an attach point, or fitted and skinned as cloth), its layer, its cloth,
  * and the frame of the figure it was taken from (that figure's box: sim/garmentFit.js reads the source's skeleton from
  * it and moves the garment from that body onto another's). Kept on the 📦 library object's entry as `garment`
- * (models/modelLibrary.js normalizeEntry); proposed when a piece is saved as an object (objects/library.js
+ * (objects/modelLibrary.js normalizeEntry); proposed when a piece is saved as an object (objects/library.js
  * promotePiece { garment }), the user's to change in Objects. Pure data: no three.js.
  *
  *   entry.garment = { kind, covers: [regions], fit: 'rigid' | 'cloth', layer, cloth, source: { box, from, piece, pose },

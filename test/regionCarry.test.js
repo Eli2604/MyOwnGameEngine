@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { diskScene } from '../src/files/sceneKeys.js';
-import { placesTransitRoutes } from '../src/models/transitRoutes.js';
+import { placesTransitRoutes } from '../src/world/transport/routes/transitRoutes.js';
 import { makeService, warmService, stepService, serviceVehicles } from '../src/world/transport/routes/service.js';
 import { carryService, carryTransit } from '../src/world/transport/routes/carryService.js';
 import { makeTravellers, travellersStep } from '../src/world/life/travellers.js';
