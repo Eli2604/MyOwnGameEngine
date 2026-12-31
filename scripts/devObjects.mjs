@@ -11,6 +11,9 @@
  *                                folder; WP-SHELLWORLD: a picture's shell kept by scripts/personFromPicture.mjs --shell,
  *                                never in git), read by the editor beside the project's (src/objects/projectLibrary.js)
  *   writeLocalObject(dir, { entry, files: [{ name, data (bytes) }], notes })   an entry into a local library folder (node)
+ *   POST /__dev/picture-run      { dir, files: [{ name (edits.json | edited.glb), data (base64) }] } → { written }: the
+ *                                editor's edits into a person-from-a-picture run's edits/ folder (FEAT-478: 📦 Objects ›
+ *                                Picture run › Save for the script; scripts/personFromPicture.mjs --from reads them)
  *
  * From this machine only (a loopback address, a local Host, no other origin): the dev servers' (vite.config.js's
  * plugin, scripts/serve.mjs). Up to 200 MB a request.
@@ -164,6 +167,7 @@ export function devObjectsPlugin(root) {
     configureServer(server) {
       server.middlewares.use('/__dev/objects', (req, res) => void handle(req, res));
       server.middlewares.use('/__dev/local-library', (req, res) => void localLibraryHandler(root)(req, res));
+      server.middlewares.use('/__dev/picture-run', (req, res) => void pictureRunHandler(root)(req, res));
     },
   };
 }
@@ -244,6 +248,60 @@ export function localLibraryHandler(root) {
       res.end(req.method === 'HEAD' ? undefined : data);
     } catch {
       no(404);
+    }
+  };
+}
+
+/* ------------------------------------------------------------------ a picture run's edits (FEAT-478) */
+
+/** The files the editor may write into a run's edits folder (src/files/rules/personFromPicture.json run). */
+export const PICTURE_RUN_FILES = ['edits.json', 'edited.glb'];
+
+/**
+ * The editor's edits written into a person-from-a-picture run (FEAT-478): dir (absolute, or under root) must be a run's
+ * folder (its state.json, and its log.json of format fireSim.personFromPicture); only edits.json and edited.glb, into its
+ * edits/ folder. → { dir, written: [paths] }. Throws when it is not a run or a file is another.
+ */
+export async function writePictureRunEdits(root, { dir, files = [] } = {}) {
+  const { resolve, isAbsolute } = await import('node:path');
+  const at = isAbsolute(String(dir ?? '')) ? resolve(String(dir)) : resolve(root, String(dir ?? ''));
+  const log = await readFile(join(at, 'log.json'), 'utf8').then(JSON.parse, () => null);
+  if (log?.format !== 'fireSim.personFromPicture' || !existsSync(join(at, 'state.json'))) throw new Error(`${dir}: not a person-from-a-picture run's folder (its log.json and state.json)`);
+  if (!files.length) throw new Error('files: edits.json and/or edited.glb');
+  const out = join(at, 'edits');
+  await mkdir(out, { recursive: true });
+  const written = [];
+  for (const f of files) {
+    if (!PICTURE_RUN_FILES.includes(f?.name)) throw new Error(`${f?.name}: only ${PICTURE_RUN_FILES.join(' or ')}`);
+    await writeFile(join(out, f.name), Buffer.from(String(f.data ?? ''), 'base64'));
+    written.push(join(out, f.name));
+  }
+  return { dir: at, written };
+}
+
+/** POST /__dev/picture-run: writePictureRunEdits, from this machine only (GET: { enabled: true }). */
+export function pictureRunHandler(root) {
+  return async (req, res) => {
+    const say = (code, o) => {
+      res.statusCode = code;
+      res.setHeader('content-type', 'application/json');
+      res.setHeader('cache-control', 'no-store');
+      res.end(JSON.stringify(o));
+    };
+    if (!fromThisMachine(req)) return say(403, { error: 'only from this machine' });
+    if (req.method === 'GET') return say(200, { enabled: true });
+    if (req.method !== 'POST' || !/^application\/json/i.test(req.headers['content-type'] ?? '')) return say(405, { error: 'POST JSON' });
+    let size = 0;
+    const parts = [];
+    for await (const c of req) {
+      size += c.length;
+      if (size > MAX) return say(413, { error: 'too large (200 MB at most)' });
+      parts.push(c);
+    }
+    try {
+      return say(200, await writePictureRunEdits(root, JSON.parse(Buffer.concat(parts).toString('utf8'))));
+    } catch (e) {
+      return say(400, { error: String(e?.message ?? e) });
     }
   };
 }

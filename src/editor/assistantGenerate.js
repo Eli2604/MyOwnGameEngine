@@ -6,7 +6,9 @@
  *                        or a rented GPU server when allowed in 📦 Objects: objects/generate.js), into the 📦 Objects library;
  *                        what it shows found (subject: a person, an animal of a species, an object; WP-PICPERSON,
  *                        objects/pictureSubject.js) and, make: true, made (the blank person dressed from the picture, or
- *                        the species' agent, into the agents' library)
+ *                        the species' agent, into the agents' library); objectOnly: true (FEAT-478) just the object,
+ *                        nothing looked at, made or rigged by itself
+ *   pictureStep          one step on demand on an object made from a picture (FEAT-478): find what it shows, or make it
  *   modelFromPointCloud  a point cloud (PLY, XYZ, PTS…) meshed (objects/scan.js), into the 📦 Objects library
  *   clipFromVideo        a video of a person → an animation clip of our skeleton (MediaPipe: rig/videoMocapRun.js,
  *                        rig/videoMocap.js), into the Rig's clip library
@@ -93,7 +95,17 @@ export const generateMethods = {
     const file = await mediaFile(a.image, { name: nameOf(a, 'photo'), mime: a.mime, what: 'image' });
     // (a.server: a rented GPU server; the user's "Allow a rented GPU server" box in 📦 Objects is still required)
     if (a.subject) (await import('../objects/pictureSubject.js')).parseSubject(a.subject);
-    const r = await P.modelFromPhoto(file, { matte: a.matte ?? 'auto', res: a.resolution ?? 512, ...(a.server ? { server: a.server } : {}), name: a.name ?? null, subject: a.subject ?? 'auto' });
+    // (objectOnly, FEAT-478: just the object, kept as it came; nothing looked at, split, made or rigged by itself)
+    if (a.objectOnly && a.make) throw new Error('objectOnly keeps just the object: make it later (pictureStep { step: "make" }), or drop objectOnly.');
+    const r = await P.modelFromPhoto(file, { matte: a.matte ?? 'auto', res: a.resolution ?? 512, ...(a.server ? { server: a.server } : {}), name: a.name ?? null, subject: a.subject ?? 'auto', objectOnly: !!a.objectOnly });
+    if (a.objectOnly)
+      return {
+        summary: `${r.entry?.name ?? 'The model'}: made from ${file.name} by TRELLIS.2 in ${r.seconds} s (background: ${r.how}); kept as just the object in the 📦 Objects library (not looked at, sculpted, dressed or rigged). Each step on demand: pictureStep { step: "find" } (what it shows), pictureStep { step: "make" }, objectMotion { rig: "person" }, or by hand in 📦 Objects.`,
+        object: brief(r.entry),
+        objectOnly: true,
+        seconds: r.seconds,
+        background: r.how,
+      };
     const prop = r.entry ? await proposeOnImport(P, r.entry) : null;
     // (what it shows, WP-PICPERSON: found on import, the choice given over it; made when asked)
     const S = r.subject ?? null;
@@ -141,6 +153,22 @@ export const generateMethods = {
     const { saveToProject } = await import('../objects/projectLibrary.js');
     const r = await saveToProject(P.store, id);
     return { summary: `${r.item.name}: saved to the project (public/library/objects/${r.item.id}/, ${r.written.length} files); every editor of the project loads it.`, written: r.written, id: r.item.id };
+  },
+  /** One step on demand on an object made from a picture this session (FEAT-478): find what it shows, or make it. */
+  async pictureStep(a = {}) {
+    const { P, id } = await libraryObject(this, a.object);
+    if (a.subject) (await import('../objects/pictureSubject.js')).parseSubject(a.subject);
+    if (!P.findSubject || !P.cutouts?.has?.(id)) throw new Error('Not made from a picture in this session (its cut-out is kept for the session only): modelFromPhoto first.');
+    if (a.step === 'find') {
+      const S = await P.findSubject(id, { choice: a.subject ?? 'auto' });
+      await P.redraw?.();
+      return { summary: `It shows ${S.kind === 'animal' ? `an animal (${S.species})` : `a${S.kind === 'object' ? 'n' : ''} ${S.kind}`} (${S.choice === 'auto' ? `found: ${S.found.why}` : `chosen; found: ${S.found.kind}`}). Make it: pictureStep { step: "make" }; rig it: objectMotion { rig: "person" }.`, subject: { kind: S.kind, species: S.species, found: S.found.kind } };
+    }
+    if (a.step === 'make') {
+      const made = await P.makeFromPicture(id, { choice: a.subject ?? null });
+      return { summary: made.summary, made: { kind: made.kind, agent: made.agent?.name ?? null, garments: (made.garments ?? []).map((g) => ({ kind: g.t, object: g.object, colour: g.col, cut: g.cut, length: g.length })) } };
+    }
+    throw new Error('step: "find" (what it shows) or "make" (the person or animal from it).');
   },
   /** rig: 'fit' (a four-legged skeleton) | 'person' (the operator's bones, the Rig's clips on it: objects/humanFit.js) | 'none'; wind: how its leaves are found | 'none'; parts { name: trunk | leaves | none }. */
   async objectMotion(a = {}) {

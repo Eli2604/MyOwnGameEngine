@@ -311,7 +311,7 @@ export function rewriteGlbIndices(glb, M, keep, extras = null) {
 }
 
 /** A .glb from its JSON and its binary chunk's parts (len bytes, a multiple of 4). */
-function packGlb(J, parts, len) {
+export function packGlb(J, parts, len) {
   let js = new TextEncoder().encode(JSON.stringify(J));
   const jl = (js.length + 3) & ~3;
   const total = 12 + 8 + jl + 8 + len;
@@ -391,11 +391,12 @@ const YAW = { '+z': 0, '-z': Math.PI, '+x': -Math.PI / 2, '-x': Math.PI / 2 };
  * scale and floor (as fitHuman will take them). pos: the placed mesh's points. → { size: { forward, yaw, scale, floor,
  * height, width, depth }, step }.
  */
-export function sizeStep(pos, R = RULES, height = R.size.height) {
+export function sizeStep(pos, R = RULES, height = R.size.height, o = {}) {
   const S = R.size;
   const raw = boundsOf(pos);
   const upright = raw.size[1] / Math.max(1e-9, raw.size[0], raw.size[2]);
-  const forward = facingOf(pos);
+  // (o.forward: its way when known: a mesh the editor gave back in the person's frame looks along +z, FEAT-478)
+  const forward = YAW[o.forward] != null ? o.forward : facingOf(pos);
   const yaw = YAW[forward];
   const T = boundsOf(turnY(pos, yaw));
   const H0 = T.size[1];
@@ -423,11 +424,12 @@ const TRUNK = new Set(['root', 'hips', 'spine', 'chest'].map((b) => BI[b]));
  * its height) and its skin weights (humanWeights). → { rigged: { rig, P (its points in the bones' frame), main (each
  * point's main bone: HUMAN_BONES' index), share }, step }.
  */
-export function rigStep(pos, size, R = RULES) {
+export function rigStep(pos, size, R = RULES, o = {}) {
   const G = R.rig;
   let rig = null, why = null;
   try {
-    rig = fitHuman(pos, { forward: size.forward, height: size.height });
+    // (o.rig: a person's rig given, its joints as moved by hand in the editor's Rig, FEAT-478: taken as it is, not fitted)
+    rig = o.rig ?? fitHuman(pos, { forward: size.forward, height: size.height });
   } catch (e) {
     why = e.message;
   }

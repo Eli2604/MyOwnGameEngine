@@ -286,7 +286,7 @@ test('the frames planned, the movie planned, the FFmpeg commands; the arguments;
   const names = [...plan.turntable, ...plan.clips.flatMap((c) => c.frames)].map((f) => f.name);
   assert.equal(P.animateStep(plan, names, { idle: 0.2, walk: 0.3, talk: 0.1 }, R).ok, true);
   assert.equal(P.animateStep(plan, names, { idle: 0.2, walk: 0.01, talk: 0.1 }, R).ok, false);
-  assert.deepEqual(parseArgs(['--mock', '--no-shots', '--height', '1.6', '--out', 'x']), { picture: null, out: 'x', mock: true, shots: false, height: 1.6, subject: null, name: null, server: null, url: null, browser: null, help: false, sex: null, age: null, shell: false, library: null });
+  assert.deepEqual(parseArgs(['--mock', '--no-shots', '--height', '1.6', '--out', 'x']), { picture: null, out: 'x', mock: true, shots: false, height: 1.6, subject: null, name: null, server: null, url: null, browser: null, help: false, sex: null, age: null, shell: false, library: null, from: null, objectOnly: false });
   // (--shell, WP-SHELLCLOTH: the shell itself rigged and dressed; the default path unchanged)
   assert.equal(parseArgs(['--mock', '--shell']).shell, true);
   // (WP-SHELLWORLD: the shell kept in the library by default with --shell; --no-library not, --library another folder)
