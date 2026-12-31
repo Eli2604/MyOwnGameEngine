@@ -1075,6 +1075,13 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **A library object whose mesh could not be read shows its bare voxels until the scene is built again**
   (render/statue.js): it does not try again when its files come later (a dev server that was down, a file not in the
   project). The entries read ahead for a scene now find their files (objects/modelStore.js files, WP-PARKS3). (WP-PARKS3)
+- **The ground under a park's shrubs is litter where they are thick**: the forest floor (render/forestFloor.js
+  canopyOf) counts every leaf voxel over a column, a shrub's hidden ones too, so under a dense shrub the turf is drawn
+  as leaf litter in ragged patches, as under a tree's crown. (WP-PARKS4)
+- **The ground carried past the box's sides is the edge columns' alone** (render/worldSurface.js setLandAround): what
+  stands at the edge (a wall, a building) is not carried on, and two areas side by side each carry their ground to
+  their own side only; a place whose land round it is not its own ground (open water, `view.around`) is closed as
+  before. (WP-PARKS4)
 - **The parks' detail is the ground's metre**: the walks, the track, the pond and the pitches are painted on the city's
   terrain at its 1 m cell, so a curve or an ellipse is stepped and a pitch has no white lines; the pond is a metre down,
   filled as the terrain's water fills. (WP-PARKS1)
@@ -1227,6 +1234,15 @@ creatures' zones have their own lines under [People](#people).
   from the code's at most), not to the bit; their normals are the drawing's own, not creased, so the Objects module
   shows them as drawn until it welds and creases them on an edit. They have no detail ladder: the church is drawn
   whole as before (its parts hide with their voxels). (WP-PLACEPARTS1)
+- **The castle's court and hall: a file a parameter set**: their shapes follow their model's numbers, so
+  buildings/parts/castle/ holds a file for each set the scenes place and the models' defaults (render/placeParts.js
+  `placePartsId`). A placement with other numbers (the editor's slider moved, a new scene) has no file till
+  `node tools/authoring/makeCastleParts.mjs` runs: it draws the jets, the bridge's motion and the hollows only (the
+  court's masonry shows as its voxels, the hall's furniture as nothing) and warns. (WP-PLACEPARTS2)
+- **The court's look no longer follows its owner**: the old drawing seeded the stones' tints, the blocks' lengths and the
+  lilies by the placement's owner (its index in the scene); the file keeps the look of the first scene that placed the
+  set (the Fantasy world's castle: owner 4; the defaults: 0) for every owner since. The hall's carried things are the
+  shapes the first servant took (the old code made each dish's roast anew). (WP-PLACEPARTS2)
 
 ## The page stages (FEAT-492, WP-PAGESCENES)
 

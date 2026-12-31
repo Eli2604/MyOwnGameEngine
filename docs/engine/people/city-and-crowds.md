@@ -766,6 +766,16 @@ set before the entries were kept): no files, the mesh rejected, the voxels shown
 the world's entry when the store keeps none, and fetches them from where it was read (objects/projectLibrary.js
 `fetchedSource`, the project's folder) until the project's source has it. test/parkObjects.test.js.
 
+**No sky through the lawn (WP-PARKS4).** After WP-PARKS3 the Port city's park still showed flat pale-blue
+patches flush with the lawn where the shrubs and flower beds stood, rectangles and L shapes with dark rims. They were
+holes: a placed library object is its hidden voxels with its mesh over them, and the voxel cubes (render/voxels.js)
+took a hidden voxel for solid, so the turf under the plant's bottom voxels was never drawn, nor the soil under it, and
+the sky showed through; the smooth surface coloured that turf by the plant's leaves (render/worldSurface.js shade). Both
+now leave hidden voxels out. The same pale gaps along the top edges of a box of ground one voxel thick (the page's small
+ground) were the surface rounded off at the box's sides under the land round it: now carried on level
+([the world surface](../rendering/world-surface.md#the-simulation-on-it)). test/parkObjects.test.js stands every park
+object on a lawn and checks the turf under it drawn, in its own colour.
+
 **The Park city.** `public/examples/scenes/parkCity` (`?scenario=parkCity`): a city of 480 × 480 m (seed 42,
 src/files/rules/parkCity.json) with a small, a large and a medium park (park0, park1, park2), made by `node
 tools/authoring/makeCity.mjs parkcity` (the generator run once and baked as the Port city; its scene 2.1 MB). Its

@@ -63,7 +63,22 @@ is meshed anew.
 Per vertex, from the voxels round it (render/voxels.js `shadeVoxel`): a colour multiplier of the texture (scorching,
 soot, wet, foam, paint against the material's own colour), char (the char texture blended over it), wetness (a sheen,
 water in the hollows first; not on a sward: `wetFrom` on grass), and the glow of hot material (lava glows from its
-cracks, its crust dark: `GLOW_CRUST_GLSL`); the thermal view as before.
+cracks, its crust dark: `GLOW_CRUST_GLSL`); the thermal view as before. A hidden voxel (drawn by its own mesh: a placed
+library object, a car, a door's leaf) is left out of it: the surface is not there, and the turf under a park's shrub took
+the shrub's leaves' colour in the shape of its bottom voxels (WP-PARKS4).
+
+**Hidden voxels and the cubes.** The voxel cubes (render/voxels.js) take a hidden neighbour as open, as the smooth
+surface does: the face against it is drawn. Taken for solid, the turf under a placed object's bottom voxels and the
+soil under it were never drawn, and the lawn showed the sky through holes the shape of the object's footprint
+(WP-PARKS4; test/parkObjects.test.js).
+
+**The land round the box.** With land drawn round the box (render/view.js `layGround`: render/edgeGround.js, the far
+land of render/farLand.js), `WorldSurface.setLandAround(true)`: a sample past the box's sides is its edge column's
+ground (soil, grass, sand, gravel, rock, or what is laid as ground), so the surface runs out level to the side and ends
+there, under the land's ring at its height. Read as empty, the ground was rounded off a voxel in from the edge, and a
+ground one voxel thick (the page's small ground while a scene file opens) showed the sky through the gap under the
+ring: the box a sunken plot with sky-blue edges (WP-PARKS4). Without land round it (a sea, a room, a box in the void)
+the box is closed as before.
 
 Only chunks with an awake block (sim/activity.js) are shaded again; the cubes alike. A chunk meshed again has its own
 batch shaded with it, and a sweep of the awake ones goes on over frames within `shadeMs` (3 ms) a frame, where it left
