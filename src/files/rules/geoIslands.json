@@ -108,6 +108,10 @@
   "focusN": 33,
   "farN": 65
  },
+ "water": {
+  "_": "OSM's lakes (natural=water) with their holes (WP-ISLANDS3: a multipolygon's inner rings, an island in a lake): the lake's cells left unpainted so the terrain's water area shows there; an island's ground kept at least isleMin m over the lake's level.",
+  "isleMin": 0.3
+ },
  "detail": {
   "_": "The procedural detail on top of the real heights in the focus areas (the real hills kept: the detail at most maxShare of the local relief, never over maxAbs m): noise (fbm: octaves from scale m halving, amp m at the first), ridges (ridged noise along the slope: gullies cut and ridges kept, amp m on slopes over ridgeSlope), cliffs (land within cliffBand m of the sea and over cliffMin m: the sea side cut down to the bed), outcrops (ground steeper than rockSlope: rock, a bump of outcropAmp m at outcropScale), beaches (low ground within beaches.band m of the sea under beaches.max m and flatter than beaches.slope, where a patch noise is over beaches.noise, or where OSM says: smoothed down to the water, sand; patch: the noise's size m). lakeDepth: a lake's bed under its level (m).",
   "noise": { "scale": 64, "octaves": 5, "amp": 1.6, "gain": 0.5 },
@@ -285,6 +289,54 @@
   "fill": { "city": 300, "town": 120, "village": 40, "hamlet": 8 },
   "maxSlope": 14,
   "maxHouses": 6000
+ },
+ "houseFiles": {
+  "_": "House files generated per footprint in the focus tiles (WP-ISLANDS3; the house generator's, world/gen/building/houseParams.js, its file's id by its parameters: buildings/houses/house-<hash>): a footprint of a kind in kinds (towns.kinds' house or village) whose oriented box, rounded to step m, is within width × depth (m: the generator's range) gets its own file: storeys from OSM's building:levels, else its height (less roofRise m unless its roof is flat) over storeyH m, else levels[its building kind], else levels.default, at most maxStoreys; the roof's pitch roof:angle, else roofShapes[roof:shape], else the biome's pitch, rounded to pitchStep and held within pitch; its roof's and walls' materials roofMaterials[roof:material] and wallMaterials[building:material], else the biome's; windows one every windowEvery m of its width (1 to windowsMax). The same parameters one file; the most used max files written (by the run: the project's library, or a --mock run's own folder); the other footprints the library's nearest house (towns).",
+  "enabled": true,
+  "max": 40,
+  "kinds": ["house", "village"],
+  "step": 1,
+  "width": [4, 14],
+  "depth": [3, 12],
+  "storeyH": 2.8,
+  "roofRise": 2,
+  "maxStoreys": 3,
+  "levels": { "default": 1, "terrace": 2, "apartments": 3, "semidetached_house": 2 },
+  "pitch": [10, 55],
+  "pitchStep": 5,
+  "flatRoofs": ["flat"],
+  "roofShapes": { "flat": 10, "skillion": 15, "gabled": 35, "hipped": 30, "half-hipped": 35, "pyramidal": 40, "gambrel": 45, "mansard": 50, "round": 25, "saltbox": 35 },
+  "roofMaterials": { "roof_tiles": "tiles", "tile": "tiles", "tiles": "tiles", "slate": "tiles", "concrete": "tiles", "metal": "metal", "metal_sheet": "metal", "tin": "metal", "copper": "metal", "wood": "wood shingles", "wood_shingles": "wood shingles", "thatch": "wood shingles", "grass": "wood shingles" },
+  "wallMaterials": { "brick": "brick", "stone": "brick", "wood": "wood", "timber_framing": "wood", "timber": "wood", "concrete": "concrete", "plaster": "concrete", "cement_block": "concrete", "metal": "wood" },
+  "windowEvery": 3,
+  "windowsMax": 5,
+  "biomes": {
+   "_": "A biome's houses where OSM does not say: wall and roof materials, the roof's pitch (the Falklands' timber houses with their painted tin roofs; Fiji's concrete and iron; Scilly's granite and slate as brick and tiles).",
+   "default": { "wall": "brick", "roof": "tiles", "pitch": 35 },
+   "subpolar": { "wall": "wood", "roof": "metal", "pitch": 30 },
+   "tropical": { "wall": "concrete", "roof": "metal", "pitch": 20 },
+   "temperate": { "wall": "brick", "roof": "tiles", "pitch": 40 }
+  }
+ },
+ "farHouses": {
+  "_": "The houses of the settlements outside the focus areas, at the far LOD (WP-ISLANDS3): drawn only as the place's far rung (render/farView.js farRung: one instanced mesh of their walls, one of their gabled roofs; the zone's proxy.houses), never as objects. From OSM's footprints in the far places (a settlement outside the focus areas: its buildings asked for within towns.radius of it, at most queryPlaces settlements, the biggest first) at their size, their levels (else height over storeyH, else levels) × storeyH m of walls, at most maxStoreys; a settled place with fewer than towns.fillMin footprints filled with fill[its kind] houses of size m (± jitter of it), one in twoStoreys of two storeys, spacing m apart on a spiral round its middle, on dry land. At most maxPerPlace a place. The roof a gable of pitch°. The focus tiles' houses are in their far rung too (their placed houses' boxes). Colours: the biome's lists (walls, roofs), by the house.",
+  "queryPlaces": 24,
+  "storeyH": 2.8,
+  "levels": 1,
+  "maxStoreys": 12,
+  "fill": { "city": 400, "town": 160, "village": 40, "hamlet": 8 },
+  "size": [8, 6],
+  "jitter": 0.2,
+  "twoStoreys": 0.25,
+  "spacing": 18,
+  "maxPerPlace": 3000,
+  "pitch": 30,
+  "colours": {
+   "default": { "walls": ["#d8d0c0", "#c9b9a0", "#e6e2d8", "#b8a890"], "roofs": ["#7a4a3a", "#5a5a5e", "#8a5040"] },
+   "subpolar": { "walls": ["#f2efe6", "#e8e0c8", "#d9e2e6", "#e6d2b0"], "roofs": ["#b0302c", "#2f6a3a", "#3a4f7a", "#8a2a2a", "#606468"] },
+   "tropical": { "walls": ["#f0ece0", "#e8d8b0", "#cfe0d8", "#e6c8b8"], "roofs": ["#7a7e80", "#a04030", "#4a6a8a"] },
+   "temperate": { "walls": ["#b8b0a0", "#c8c0b0", "#e8e4d8", "#a89a88"], "roofs": ["#4a4e54", "#5a5a5e", "#7a4a3a"] }
+  }
  },
  "streets": {
   "_": "OSM highway=* → the terrain's routes (world/gen/terrain/terrainLayer.js normalizeRoute: the Terrain mode's Route tool): kind, width (m), lanes, surface; a class not listed left out; farClasses the ones the far places keep (simplified to farSimplify m; a focus tile's to simplify m), a piece under minLength m left out; a settled place with no road within roadNear m gets a fillRoad to the nearest place on the same land (checked over land every fillStep m, at most fillMaxKm km).",

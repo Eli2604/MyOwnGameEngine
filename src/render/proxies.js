@@ -6,6 +6,20 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mat } from './materials.js';
 
 /**
+ * A unit gable (WP-ISLANDS3: a house's roof at the far LOD) in the box's frame: its foot 0..1 in x and z, its ridge
+ * along x at z 0.5, 1 high; two slopes, two ends and its foot (8 triangles), each face its own normal.
+ */
+export function gableGeometry() {
+  const P = (x, y, z) => [x, y, z];
+  const a = P(0, 0, 0), b = P(1, 0, 0), c = P(1, 0, 1), d = P(0, 0, 1), r0 = P(0, 1, 0.5), r1 = P(1, 1, 0.5);
+  const tris = [[d, c, r1], [d, r1, r0], [b, a, r0], [b, r0, r1], [a, d, r0], [c, b, r1], [a, b, c], [a, c, d]];
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(tris.flat(2)), 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
  * Cheap stand-ins for the zones you are not in (seen from the jet): the other
  * ship / island as columns from the sea up to the top of each voxel column,
  * coloured like the top voxel. Zones not built yet get a simple placeholder.
@@ -17,6 +31,7 @@ export class ProxyRenderer {
     scene.add(this.group);
     this.items = new Map(); // zone name -> { obj, version }
     this.box = new THREE.BoxGeometry(1, 1, 1).translate(0.5, 0.5, 0.5);
+    this.gable = gableGeometry();
     this.mat = mat('rock', { color: 0xffffff, rough: 0.9, vary: 0, maps: false });
   }
 
@@ -115,7 +130,7 @@ export class ProxyRenderer {
     this.group.remove(it.obj);
     it.obj.traverse?.((o) => {
       if (o.isInstancedMesh) o.dispose?.();
-      if (o.geometry && o.geometry !== this.box) o.geometry.dispose();
+      if (o.geometry && o.geometry !== this.box && o.geometry !== this.gable) o.geometry.dispose();
     });
   }
 
@@ -187,7 +202,29 @@ export class ProxyRenderer {
    * one instanced mesh of the stand-ins' box, in their colours. No shadows.
    */
   farMesh(boxes) {
-    const mesh = new THREE.InstancedMesh(this.box, this.mat, Math.max(1, boxes.length));
+    // (the gables (a house's roof at the far LOD, WP-ISLANDS3) a second instanced mesh of their own shape)
+    const gables = boxes.filter((b) => b.shape === 'gable');
+    const plain = gables.length ? boxes.filter((b) => b.shape !== 'gable') : boxes;
+    const mesh = this.instances(this.box, plain);
+    mesh.name = 'far rung';
+    if (!boxes.field && !gables.length) return mesh;
+    // (its ground a heightfield, render/farView.js farField: an island group's place, WP-ISLANDS2; one mesh more)
+    const g = new THREE.Group();
+    g.name = 'far rung';
+    if (plain.length) g.add(mesh);
+    else mesh.dispose();
+    if (gables.length) {
+      const roofs = this.instances(this.gable, gables);
+      roofs.name = 'far rung roofs';
+      g.add(roofs);
+    }
+    if (boxes.field) g.add(this.fieldMesh(boxes.field));
+    return g;
+  }
+
+  /** One instanced mesh of a unit shape (its corner at 0: the box's, the gable's) for a list of boxes, in their colours. */
+  instances(geo, boxes) {
+    const mesh = new THREE.InstancedMesh(geo, this.mat, Math.max(1, boxes.length));
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const up = new THREE.Vector3(0, 1, 0);
@@ -203,15 +240,7 @@ export class ProxyRenderer {
       mesh.setColorAt(k, c.set(b.color));
     });
     mesh.count = boxes.length;
-    mesh.name = 'far rung';
-    if (!boxes.field) return mesh;
-    // (its ground a heightfield, render/farView.js farField: an island group's place, WP-ISLANDS2; one mesh more)
-    const g = new THREE.Group();
-    g.name = 'far rung';
-    if (boxes.length) g.add(mesh);
-    else mesh.dispose();
-    g.add(this.fieldMesh(boxes.field));
-    return g;
+    return mesh;
   }
 
   /** A far rung's heightfield (farView.js farField: its heights and its cover's colours) as one mesh. No shadows. */

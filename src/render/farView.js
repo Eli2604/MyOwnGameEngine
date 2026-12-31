@@ -12,7 +12,9 @@ import { screenSize, REF_PROJECTION } from './lod.js';
  *   placePx(offset, size, cam, proj, bias)   that radius on the screen (px) from the camera (the place's frame offset)
  *   farPlan(zones, current, cam, opts)       each other place in the open: { name, px, build, far }
  *   farRung(zone)                  the far rung's boxes: the ground (and a coast's sea) and the buildings; with the
- *                                  zone's proxy.field, the ground its heightfield instead (boxes.field; WP-ISLANDS2)
+ *                                  zone's proxy.field, the ground its heightfield instead (boxes.field; WP-ISLANDS2);
+ *                                  with its proxy.houses, its houses' walls (boxes) and gabled roofs (shape 'gable';
+ *                                  WP-ISLANDS3: an island group's far settlements)
  *   farField(field, sx, sz)        that heightfield read: { nx, nz, sx, sz, y (m), ci, palette }
  *   farCost(boxes)                 its draws and triangles (one instanced mesh of boxes, and its heightfield's mesh)
  *   placeSwitch(...)               whether the camera's target may make another place the one that runs
@@ -111,6 +113,15 @@ export function farRung(zone) {
     out.push({ x: o.x, y, z: o.z, w: P.width ?? 8, h: h * (1 - R.roof), d: P.depth ?? 8, rot, color: pick(walls, P.seed) });
     out.push({ x: o.x, y: y + h * (1 - R.roof), z: o.z, w: P.width ?? 8, h: h * R.roof, d: P.depth ?? 8, rot, color: shade(pick(walls, P.seed), 0.6) });
   }
+  // (an island group's houses at the far LOD, WP-ISLANDS3: [x, z, w, d, yaw°, wallH, roofH, y, wall, roof] each, its walls
+  // a box, its roof a gable over it, the ridge along its width)
+  const H = hint.houses;
+  for (const q of H?.b ?? []) {
+    const [x, z, w, d, yaw, wh, rh, y, wi, ri] = q;
+    const rot = ((yaw ?? 0) * Math.PI) / 180;
+    out.push({ x, y, z, w, h: wh, d, rot, color: H.walls?.[wi] ?? '#c8c0b0' });
+    if (rh > 0) out.push({ x, y: y + wh, z, w, h: rh, d, rot, color: H.roofs?.[ri] ?? '#7a4a3a', shape: 'gable' });
+  }
   return out;
 }
 
@@ -187,10 +198,14 @@ function shade(hex, k) {
   return `#${((c(16) << 16) | (c(8) << 8) | c(0)).toString(16).padStart(6, '0')}`;
 }
 
-/** A far rung's cost: one instanced mesh of boxes (one draw; 12 triangles a box), and its heightfield's mesh (one draw). */
+/**
+ * A far rung's cost: one instanced mesh of boxes (one draw; 12 triangles a box), one of gables (a house's roof,
+ * WP-ISLANDS3: one draw; 8 triangles a gable), and its heightfield's mesh (one draw).
+ */
 export const farCost = (boxes) => {
   const F = boxes.field;
-  return { draws: (boxes.length ? 1 : 0) + (F ? 1 : 0), triangles: boxes.length * 12 + (F ? 2 * (F.nx - 1) * (F.nz - 1) : 0) };
+  const gables = boxes.filter((b) => b.shape === 'gable').length, plain = boxes.length - gables;
+  return { draws: (plain ? 1 : 0) + (gables ? 1 : 0) + (F ? 1 : 0), triangles: plain * 12 + gables * 8 + (F ? 2 * (F.nx - 1) * (F.nz - 1) : 0) };
 };
 
 /**
