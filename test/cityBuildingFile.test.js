@@ -8,7 +8,7 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { MAT } from '../src/sim/materials.js';
 import { MODELS } from '../src/models/index.js';
 import { cityBuildingDesign, cityBuildingFileFor, cityBuildingFileId, CITY_PARTS } from '../src/world/gen/city/cityBuildingDesign.js';
-import { cityFileOf } from '../src/models/cityFiles.js';
+import { cityFileOf } from '../src/world/gen/city/cityFiles.js';
 import { buildingRig } from '../src/models/buildingFile.js';
 import { floorPlan } from '../src/world/gen/city/plan.js';
 
@@ -81,7 +81,7 @@ test('a shell on the city’s metre grid: its walls, windows, door out and roof;
 
 test('the Port city’s buildings name their files, and the library has every one', async () => {
   const { diskScene } = await import('../src/files/sceneKeys.js');
-  const { cityBuildingsOf } = await import('../src/models/cityFiles.js');
+  const { cityBuildingsOf } = await import('../src/world/gen/city/cityFiles.js');
   const all = cityBuildingsOf(diskScene('portCity'));
   assert.ok(all.length > 100);
   for (const p of all) {

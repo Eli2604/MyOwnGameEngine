@@ -1,6 +1,6 @@
 /**
  * The city buildings' file ids, three-free (world/gen/city/cityBuildingDesign.js the generator, which re-exports them; the prebuild
- * worker, sim/prebuild.worker.js, reads the city's files by these ids through models/cityFiles.js, and a module worker has
+ * worker, sim/prebuild.worker.js, reads the city's files by these ids through world/gen/city/cityFiles.js, and a module worker has
  * no import map for a bare 'three', scripts/serve.mjs).
  *
  *   CITY_WALLS                     the walls by kind: [material, palette]

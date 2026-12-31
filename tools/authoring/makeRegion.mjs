@@ -30,7 +30,7 @@ import RULES from '../../src/files/rules/region.json' with { type: 'json' };
 import AIR from '../../src/files/rules/airports.json' with { type: 'json' };
 import { cityPlace } from '../../src/world/gen/city/cityPlace.js';
 import { bakeCity } from '../../src/world/gen/city/cityMake.js';
-import { cityBuildingsOf } from '../../src/models/cityFiles.js';
+import { cityBuildingsOf } from '../../src/world/gen/city/cityFiles.js';
 import { cityBuildingFileId, cityFabric } from '../../src/world/gen/city/cityBuildingDesign.js';
 import { emptyLayer, encodeLayer, layerFor, applyRoute, normalizeRoute } from '../../src/world/gen/terrain/terrainLayer.js';
 import { convertAirport } from '../../src/world/gen/airport/airportConvert.js';

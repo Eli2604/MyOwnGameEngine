@@ -123,7 +123,7 @@ export async function loadBuildingFiles(ids = null) {
   const listed = await libraryListed();
   if (ids == null) {
     // (and every house the generator wrote to the library: the editor's, PLAN3 HI; not the city's buildings' files,
-    // read with the scene that places them: models/cityFiles.js loadCityFiles)
+    // read with the scene that places them: world/gen/city/cityFiles.js loadCityFiles)
     ids = [...new Set([...BUILDING_FILES, ...[...(listed ?? [])].filter((id) => /^buildings\/houses\//.test(id))])];
     await loadObjectEntries(ENTRY_FILES);
   }

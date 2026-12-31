@@ -52,7 +52,7 @@ The columns *loads*, *plays*, *frame rate* and *faults* are the lead's: the lead
   file buildings, rope ([FEAT-484](../../plans/PLAN.md#feat-484), M), the drone camp ([FEAT-485](../../plans/PLAN.md#feat-485),
   M), the village props ([FEAT-486](../../plans/PLAN.md#feat-486), M), the carrier ([FEAT-487](../../plans/PLAN.md#feat-487),
   S), the Port city's coast ([FEAT-488](../../plans/PLAN.md#feat-488), M), the city buildings
-  ([FEAT-489](../../plans/PLAN.md#feat-489), L), the kept generators' parameters and numbers: trees, vegetation, the
+  ([FEAT-489](../../plans/history/done-items.md#feat-489), L), the kept generators' parameters and numbers: trees, vegetation, the
   climbing rock, the terrain's tables ([FEAT-490](../../plans/PLAN.md#feat-490), M), the place drawings in render/
   ([FEAT-491](../../plans/PLAN.md#feat-491), L), the page scenes and the films' tables
   ([FEAT-492](../../plans/PLAN.md#feat-492), M), the copied worlds ([FEAT-493](../../plans/PLAN.md#feat-493), M). Each is
@@ -443,7 +443,7 @@ Size: S under a day, M one to three days, L more (the sizes of [code to files](.
   build (`@build`, `paramsFrom`) with its `children`; models/carrier.js deleted, nothing left in code. The same as the
   code for every case compared (test/auditPort1.test.js: [the stage](../../plans/history/code-to-files.md#the-showcase-audits-ports-the-surveillance-kit-and-the-carrier-round-457-wp-auditport1)).
 
-### G9 The city buildings (library/models/cityBuilding.json, models/cityFiles.js; was models/cityBuilding.js)
+### G9 The city buildings (library/models/cityBuilding.json, models/cityFiles.js, world/gen/city/cityFiles.js; was models/cityBuilding.js)
 
 - **Makes**: a building of the city (flats, offices, a shop, a terrace, a school, a hospital, a police or fire station):
   its fabric its file's (cityBuildingDesign writes one a parameter set), then in code: each room furnished by its kind
@@ -456,7 +456,7 @@ Size: S under a day, M one to three days, L more (the sizes of [code to files](.
   the room's kind and seed, written by tools/authoring/makeCity.mjs for the scenes' buildings; the model a file of an
   `entry` shape over the building's file, its portals and stairs `emit`s from its plan's points, its band of floors a
   `ctx`; the city's API stays engine code beside it (world/gen/city), the model no longer holding it. Its labels,
-  curtain colours and portal offsets to a rules file first. [FEAT-489](../../plans/PLAN.md#feat-489), L.
+  curtain colours and portal offsets to a rules file first. [FEAT-489](../../plans/history/done-items.md#feat-489), L.
 - **Done on its branch, stage 1** (WP-CITYFILES1, round 470): the pieces the rooms are furnished with (31: the sofa,
   beds, desks, shelves, counters, the bath … all but the chair and the armchair, which are the chair model file's) are
   public/library/tables/room-pieces.json, read by src/files/roomPieces.js; furnish.js keeps the rooms' recipes and the
@@ -492,6 +492,12 @@ Size: S under a day, M one to three days, L more (the sizes of [code to files](.
   of the 8 kinds built the same, a sample voxelized the same (test/cityFiles3.test.js, against models/cityBuilding.js at
   26c3ec9b1: [the stage](../../plans/history/code-to-files.md#the-showcase-audits-ports-the-city-building-a-model-file-round-477-wp-cityfiles3)).
   **Left** (stage 4): the city's API (models/cityFiles.js) to world/gen/city, its importers repointed.
+- **Done on its branch, stage 4** (WP-CITYFILES4, round 479): the city's API (floorBand, furnitureOf, cityFileIdOf,
+  cityFileOf, cityFileRead, cityPlanOf, cityBuildingsOf, cityFilesOf, cityFilesReady, loadCityFiles, cityFiles.onMade,
+  MODEL_DEFAULTS, fileCtx) is src/world/gen/city/cityFiles.js; main.js, the simulation (its two srcLayout exceptions
+  dropped), cityMake, citySaved, makeCity.mjs, makeRegion.mjs and the tests import it there; models/cityFiles.js keeps
+  the makers the model file names. G9 is files and the packer only: FEAT-489 done
+  ([the stage](../../plans/history/code-to-files.md#the-showcase-audits-ports-the-citys-api-beside-its-generator-round-479-wp-cityfiles4)).
 
 ### G10 The climbing rock (models/climbRock.js)
 

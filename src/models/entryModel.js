@@ -45,7 +45,7 @@ import { layoutContext, layoutHolds } from '../rig/rigLayout.js';
 import { applyHooks, hookValue, hookHolds } from './fileModel.js';
 import { officeDress } from './officeBlockFile.js';
 import { MODEL_GENERATORS } from './modelGenerators.js';
-// (the city building's makers: read when called, for cityFiles.js imports world/gen/city/furnish.js, which imports fileModel.js)
+// (the city building's makers: read when called, for models/cityFiles.js imports world/gen/city/furnish.js, which imports fileModel.js)
 import * as CITY from './cityFiles.js';
 const CITY_MAKER_NAMES = ['cityFileOf', 'cityFileIdOf', 'cityFileMissing', 'cityFileRead', 'cityFloorBand', 'cityWallColor', 'cityFurnish'];
 

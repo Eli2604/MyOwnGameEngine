@@ -122,7 +122,7 @@ import { Owned } from './render/rendererSet.js';
 import { loadObjectFiles, worldObjectFiles } from './render/objectFiles.js';
 import { coverFilesReady } from './render/coverFigures.js';
 import { loadBuildingFiles } from './models/buildingFile.js';
-import { loadCityFiles, cityFilesReady, cityFiles } from './models/cityFiles.js';
+import { loadCityFiles, cityFilesReady, cityFiles } from './world/gen/city/cityFiles.js';
 import { landsReady, loadSceneLands } from './files/landFiles.js';
 import { sceneEntriesReady, loadSceneEntries } from './objects/sceneEntries.js';
 import { fileShapesSettled } from './render/fileShapes.js';
@@ -1063,7 +1063,7 @@ function useSolver(s) {
 
 // ---------------------------------------------------------------------------
 function load(desc, fresh = true) {
-  // (its city buildings' files read first: a scene opened by a way that did not read them waits for them, models/cityFiles.js)
+  // (its city buildings' files read first: a scene opened by a way that did not read them waits for them, world/gen/city/cityFiles.js)
   if (!cityFilesReady(desc)) return loadCityFiles(desc).then(() => load(desc, fresh));
   // (and its lands' files: the islands, beaches and coasts, FEAT-200 stage 7, files/landFiles.js)
   if (!landsReady({ ...desc, voxelScale: state.voxelScale })) return loadSceneLands({ ...desc, voxelScale: state.voxelScale }).then(() => load(desc, fresh));

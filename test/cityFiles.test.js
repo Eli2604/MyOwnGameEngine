@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { readGlb, readGlbMesh } from '../src/objects/glbRead.js';
 import { compactGlb, weldPositions } from '../src/objects/glbCompact.js';
 import { makeCityBuildingFiles, cityBuildingFileId, cityFabric } from '../src/world/gen/city/cityBuildingDesign.js';
-import { cityBuildingsOf } from '../src/models/cityFiles.js';
+import { cityBuildingsOf } from '../src/world/gen/city/cityFiles.js';
 import { diskScene, diskSceneFile } from '../src/files/sceneKeys.js';
 import { toSceneFile, readSceneFile } from '../src/files/sceneFile.js';
 import { liftPlaces } from '../src/models/composite.js';
