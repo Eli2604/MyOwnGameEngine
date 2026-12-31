@@ -14,18 +14,19 @@
 import * as THREE from 'three';
 import { FX_N } from '../sim/faceSculpt.js';
 import { HS_N } from '../sim/headShape.js';
-import { teethUniforms } from './faceTeeth.js';
+import { teethUniforms, TEETH_SHOW } from './faceTeeth.js';
 import { TEAR_SLOTS, SWEAT_SLOTS } from './faceTears.js';
 import { MAKEUP_UNIFORM, makeupUniformValue } from './faceMakeup.js';
 import { GARMENT_UNIFORMS, TEETH_UNIFORMS, TEAR_UNIFORM, SWEAT_UNIFORM, HEAD_SHAPE_UNIFORM, GARMENT_VERT_DECL, GARMENT_VERT, GARMENT_VERT_NORMAL, GARMENT_FRAG_DECL, GARMENT_FRAG_FN, GARMENT_FRAG } from './garment.js';
 import { SKIN_UNIFORMS, skinUniformValues, SKIN_FRAG_DECL, SKIN_FRAG_FN, SKIN_VIEW, SKIN_AFTER } from './skinShader.js';
-import { patchShader, notFar, fadeFar, resolveFar } from '../render/shaderPatch.js';
+import { patchShader, notFar, fadeFar, resolveFar, resolveNear, cutIfs } from '../render/shaderPatch.js';
 import { defaultChartTexture } from './bodyHairMaskFig.js';
 import { JIG_UNIFORM, jiggleUniformValue, JIGGLE_VERT_DECL, JIGGLE_VERT, MUS_UNIFORM, musUniformValue, PRESS_UNIFORM, pressUniformValue } from './jiggleShader.js';
 import { a6Uniforms, A6_UNIFORM_NAMES, A6_VERT_DECL, A6_VERT, A6_CURV0, A6_FRAG_DECL, A6_FRAG_FN, A6_MASK, patchOperatorA6, splice } from './skinA6.js';
 import { RELIEF_RED } from '../render/skinRelief.js';
 import { FAR_FACE, FAR_FACE_TEX } from './farFace.js';
 import COMPILE from '../files/rules/shaderCompile.json' with { type: 'json' };
+import { oneDirectCall } from '../render/lightLoops.js';
 
 // (the garment's surface with the skin's detail (skinShader.js): the sculpt view's clothes as skin, then veins, tendons, age, scars)
 const SKIN_GARMENT_FRAG_0 = GARMENT_FRAG.replace(' if(gSkin)skinSurf(p,gFace);', notFar(SKIN_VIEW) + ' if(gSkin)skinSurf(p,gFace);' + SKIN_AFTER);
@@ -144,6 +145,9 @@ export function makeOperatorHeadMaterial(base) {
   patchShader(m, 'shader:39', (sh) => operatorShader(sh, U));
   m.customProgramCacheKey = () => 'operator-v31';
   Object.assign(m.userData, base.userData, { U, uFX: U.uFX, uWrk: U.uWrk, head: true });
+  // (WP-OPCOMPILE2: the body's near sibling not the head's: its own, makeOperatorNearMaterial(this))
+  delete m.userData.nearMat;
+  delete m.userData.standInFirst;
   m.userData.standIn = makeOperatorLite(U);
   return m;
 }
@@ -168,9 +172,54 @@ export function makeOperatorFarHeadMaterial(head) {
   patchShader(m, 'shader:39', (sh) => operatorShader(sh, U, false, true));
   m.customProgramCacheKey = () => 'operator-far-v2';
   Object.assign(m.userData, head.userData, { U, head: true, farFace: { tex: U.uFarT, box: U.uFarB, w: U.uFarW } });
+  delete m.userData.nearMat;
+  delete m.userData.standInFirst;
+  delete m.userData.isNear;
+  delete m.userData.closeMat;
   m.userData.standIn = makeOperatorLite(U);
   return m;
 }
+/**
+ * (WP-OPCOMPILE2) A sibling of a figure's material (his body's, makeOperatorMaterial, or his ICT head's, makeOperatorHeadMaterial)
+ * for the near rung and further (render/people.js RUNG.NEAR, RUNG.FIGURE: operator/rig.js rungMaterials puts it on his meshes
+ * off the close rung): the same surface without what only the close rung draws (#define OP_NEAR: NEAR_CUT, the skin's fine
+ * detail, the goosebumps, the hands' fine relief, the simulated tears and sweat, each off by its uniform off the close rung)
+ * and its noise octaves under a pixel at the near rung's nearest written as their mean (shaderCompile.json near.fadeFreq).
+ * One program for every figure's near body and head (its key 'operator-near-v1'); his uniforms shared (the same holders). His
+ * close material's stand-in while its program compiles (render/asyncCompile.js: the near program drawn meanwhile, not the plain
+ * one): the close program is compiled only once someone comes close. Its own stand-in the plain one (makeOperatorLite).
+ */
+export function makeOperatorNearMaterial(base) {
+  const U = base.userData.U;
+  const m = new base.constructor({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
+  m.name = 'operator:near';
+  m.defines = { OP_NEAR: '' };
+  patchShader(m, 'shader:39', (sh) => operatorShader(sh, U, false, false, true));
+  m.customProgramCacheKey = () => 'operator-near-v1';
+  Object.assign(m.userData, base.userData, { isNear: true, closeMat: base });
+  delete m.userData.nearMat;
+  delete m.userData.standInFirst;
+  m.userData.standIn = base.userData.standIn ?? makeOperatorLite(U);
+  // (the close material drawn as this one while its own program compiles, once this one's is in: render/asyncCompile.js standInFirst)
+  base.userData.nearMat = m;
+  base.userData.standInFirst = m;
+  return m;
+}
+/**
+ * (WP-OPCOMPILE2) What the near program cuts (shaderPatch.js cutIfs): the ifs off at the near rung by their uniforms (each found:
+ * a moved anchor throws) and the close rung's switches as constants (uSkM.z 1 or 2 there: render/people.js rungAllows' skin, so
+ * the fine detail's cr and the scars' relief rl 0). vertex: its vertex stage's (the teeth close up, faceTeeth.js TEETH_SHOW: shown
+ * at the close rung only, rig.js updateFace, never on the ICT head's own uTE; the muscles working, jiggleShader.js uMus[2].w:
+ * human.rig.json's muscles all lod 'close', operator/figureDetail.js clears them off it).
+ */
+export const NEAR_CUT = {
+  vertex: [`uTE[${(TEETH_SHOW - 3) / 4}].w>0.`, 'uMus[2].w>.5'],
+  heads: ['cr>0.', 'uSkM.w>0.&&body&&uSkM.z>2.5', 'uHd.w>1.5&&abs(uSkM.z-1.5)>.9', 'uTD[0].x>.5&&', 'uSD[0].x>.5&&'],
+  swaps: [
+    ['float cr=uSkM.z<.5||uSkM.z>2.5?1.:0.;', 'const float cr=0.;'],
+    ['float rl=uSkM.z<.5||uSkM.z>2.5?1.:0.;', 'const float rl=0.;'],
+  ],
+};
 /**
  * (FAR_FACE_FRAG) the far head's face skin (id 1, aG.x 3.25) times his bake: head-local x, y in its window (uFarB: x0, 1/width,
  * y1, 1/height), read by its gradients from vObj's (gOx, gOy: no gradient operation in a branch, WP-FIGCOMPILE), its rgb a ratio
@@ -202,6 +251,8 @@ export function makeOperatorKitMaterial(base) {
   patchShader(m, 'shader:39', (sh) => operatorShader(sh, U, true));
   m.customProgramCacheKey = () => 'operator-kit-v1';
   Object.assign(m.userData, base.userData, { kit: true });
+  delete m.userData.nearMat;
+  delete m.userData.standInFirst;
   return m;
 }
 
@@ -442,7 +493,7 @@ const SURF_IDS = `float wv=vA(p,1400.);float rf=clamp(1.-gFw*220.*1.5,0.,1.);
  if(id==0||id==17||id==18||id==9||id==12||id==15||id==4||id==19)sSheen=sc*.55+.03;
  if(uCloth.a>0.&&(id==0||id==17||id==18)){sc=mix(sc,lin(uCloth.rgb)*(.85+.3*vn(p*60.)),uCloth.a);}`;
 const HAIR19 = SURF_IDS.slice(SURF_IDS.indexOf(' else if(id==19){') + 16, SURF_IDS.indexOf('\n', SURF_IDS.indexOf(' else if(id==19){')));
-function operatorShader(sh, U, kit = false, far = false) {
+function operatorShader(sh, U, kit = false, far = false, near = false) {
   if (far) (sh.uniforms.uFarT = U.uFarT), (sh.uniforms.uFarB = U.uFarB), (sh.uniforms.uFarW = U.uFarW);
   sh.uniforms.uCov = U.cov;
   sh.uniforms.uCov2 = U.cov2;
@@ -512,10 +563,14 @@ ${far ? FAR_FACE_FRAG : ''} if(uClay>.5){sc=lin(vec3(.74,.68,.62));sr=.65;sm=0.;
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=sEm*aoD+vec3(.5,.02,.01)*uHit*.35;'+LENS)
    .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=sSSS>0.?mix(vec3(aoD),pow(vec3(aoD),vec3(.55,1.,1.2)),sSSS):vec3(aoD);reflectedLight.indirectSpecular*=aoD*sSpO*sOil;')
    .replace('#include <lights_physical_pars_fragment>',SKIN_LIGHT)
+   // (WP-OPCOMPILE2: the sun and directional lights' RE_Direct once, in a loop: render/lightLoops.js oneDirectCall)
+   .replace('#include <lights_fragment_begin>',()=>oneDirectCall(THREE.ShaderChunk.lights_fragment_begin,(sh.numSunLights|0)+2*(sh.numDirLights|0)))
    .replace('#include <opaque_fragment>','#include <opaque_fragment>\n'+A6_MASK)
    .replace('#include <shadowmap_pars_fragment>',()=>lodShadowTaps(THREE.ShaderChunk.shadowmap_pars_fragment))
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nsN0=bumpN(-vViewPosition,normal,shM*'+RED_H+');normal=bumpN(-vViewPosition,normal,sh*1.4);');
   if (kit) sh.fragmentShader = kitFragment(sh.fragmentShader);
   // (WP-OPCOMPILE: the far program's noise octaves its distance fades written as their mean: render/shaderPatch.js fadeFar)
   if (far) (sh.vertexShader = resolveFar(sh.vertexShader)), (sh.fragmentShader = fadeFar(resolveFar(sh.fragmentShader), COMPILE.far.fadeFreq).text);
+  // (WP-OPCOMPILE2: the near program's: what only the close rung draws cut, its octaves under a pixel there as their mean)
+  if (near) (sh.vertexShader = cutIfs(resolveNear(sh.vertexShader), NEAR_CUT.vertex).text), (sh.fragmentShader = fadeFar(cutIfs(resolveNear(sh.fragmentShader), NEAR_CUT.heads, NEAR_CUT.swaps).text, COMPILE.near.fadeFreq).text);
 }

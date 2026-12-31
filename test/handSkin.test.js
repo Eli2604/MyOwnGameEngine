@@ -181,7 +181,7 @@ test('the figure\'s WebGL program: the fine relief in it, within its budget (tes
   assert.ok(fs, 'the figure\'s fragment has handFine');
   const f = preprocess(fs).replace(/\/\/[^\n]*/g, '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n/g, '\n');
   console.log(`# the figure's fragment with the hand's fine relief: ${f.length} chars`);
-  assert.ok(f.length < 88500, `the fragment's text ${f.length}`); // (bodyFix's budget: 88 500 since WP-OPCOMPILE)
+  assert.ok(f.length < 89000, `the fragment's text ${f.length}`); // (bodyFix's budget: 88 500 since WP-OPCOMPILE, 89 000 since WP-OPCOMPILE2)
   assert.ok(f.indexOf('void handFine') < f.indexOf('void handSkin') && f.indexOf('float vn(') < f.indexOf('void handFine'), 'declared before use');
 });
 

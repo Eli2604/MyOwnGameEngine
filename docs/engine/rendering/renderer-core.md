@@ -287,6 +287,58 @@ lead's check, the same URL from a cold cache): `operator:far` a fraction of its 
 program per figure kind), and each directional light, the point lights' loop and the spot lights' loop each have their
 own RE_Direct copy ([known limitations](../known-limitations.md#age-and-skin-feat-455)).
 
+### The figure's near program and one light loop (WP-OPCOMPILE2)
+
+The lead's measure after WP-OPCOMPILE (pasture, cold cache): `operator` 126.6 s, the page not answering ~40 s,
+`operator:far` not in within 210 s. The program text the driver gets was compared with WP-FIGCOMPILE's (its merge,
+c6dcc3268, built under the same lights, the cascades, the caustics, the aerial perspective, the probes and the TAA's
+velocity hook): the same functions, loops and branches, no gradient under a loop or an if, no local array, its inlined
+size 133 755 then against 124 528 now: nothing in the text undid FIGCOMPILE (its 0.31 s Rig timing is not a cold FXC
+compile of that text). What changed here:
+
+- **A near program.** makeOperatorNearMaterial (operator/shader.js; its key `operator-near-v1`, `#define OP_NEAR`, one
+  program for every figure's near body and ICT head) is the close program without what the near rung and further never
+  draw, each off there by its uniform (`NEAR_CUT`, render/shaderPatch.js `cutIfs`): the skin's fine detail (uSkM.z 3,
+  the close rung's only: the pores, the lips' texture, pimples, warts, face scars, a6Pores), the goosebumps (uSkM.w), the
+  hands' fine relief (uHd.w 2: hands.json lod.skin 0), the simulated tears and sweat (cleared off the close rung); in the
+  vertex stage the teeth close up (TEETH_SHOW, the close rung's) and the muscles working (human.rig.json: all lod
+  `close`). Its noise octaves at or over `near.fadeFreq` (200 a metre) are written as their mean (`fadeFar`): past every
+  tier's close reach (faceNear at its render scale, 4K, 50 degrees) aF has faded them to it. The same pixels at the near
+  rung (test/opCompile2.test.js checks each condition against render/people.js rungAllows, the rig and the rules).
+- **Which program a figure draws.** operator/rig.js `rungMaterials` (ladderStep's) puts the close material on his
+  meshes at the close rung only, the near one at the near rung and further (his low meshes too); his ICT head's sibling
+  likewise (`ictMeshOn`). A scene's figures (render/enemies.js: `near: true`, the warm-up's too) start on the near
+  program, so the close one is compiled only once someone comes close; the tools' figures start on the close one as
+  before. While the close program compiles, render/asyncCompile.js draws the near material in its place
+  (`userData.standInFirst`, compiled ahead of the large ones), the plain stand-in only till that is in.
+- **One RE_Direct for the sun and directional lights.** render/lightLoops.js `oneDirectCall`, on the figure's programs
+  (all of them: close, near, far, kit): each of the sun lights' and directional lights' RE_Direct calls (and the caustics'
+  mirrored sun's, render/caustics.js `caR`) stores its light in the next of k slots and one loop after their blocks,
+  bounded by `uLightLoop0`, calls RE_Direct for each in the same order: the same sums, the model (~5.8 k inlined
+  characters) once. The point and spot lights keep their own loops (installLightLoops), before it as before.
+- **The page's thread.** render/velocity.js's shaderSource hook asked the context each shader's type
+  (getShaderParameter SHADER_TYPE: a round trip to the GPU process for every shader, waiting behind whatever it was
+  doing); the type is now kept from createShader. ?shaderStats=1 logs a frame that came 500 ms or more after the
+  first draw of programs (`[shaderStats] a frame of N ms after the first draw of: …`, `S.stalls`): a program ready by
+  its completion status that still holds the page when first drawn (ANGLE on D3D11 compiles another variant there, for a
+  vertex input layout or a set of draw buffers its link did not foresee) shows by name.
+
+| Pasture's lights | before | after |
+|---|---|---|
+| close fragment, inlined (test's sun and sky) | 115 822 | 110 171 |
+| near fragment, inlined | (the close one) | 90 951 |
+| far fragment, inlined | 54 422 | 48 771 |
+| close / near / far vertex, inlined | 49 632 / 49 632 / 10 442 | 49 632 / 27 106 / 10 442 |
+| close / near / far fragment with the cascades' sun, fog, aerial, probes | 123 942 / – / – | 112 471 / 93 251 / 51 071 |
+| studio's lights (test/figureCompile.test.js), close inlined | 150 716 | 133 474 |
+
+Programs a figure kind asks for: close (body and head), near (body and head), far head, kit: four, the same for any
+number of figures (test/opCompile2.test.js). **Expected** (the lead's check from a cold cache): the pasture's figures
+draw their near program after its compile (about (91/116)² of the close one's time), the close program only when the
+camera comes within the close reach; any long frame named by ?shaderStats=1's stall line. **Left**: the near program is
+~91 k, not the ~70 k aimed at (what it keeps the near rung draws: the garments, the cloth, the camouflage, the eyes, the
+weather; the value noise's ~60 calls are the next lever); the point and spot loops' own copies.
+
 ## Shaders compiled once (WP-SHADERCACHE)
 
 The user (2026-12-30): every open of `localhost:5174` compiles many shaders. **A page cannot keep a compiled program**:

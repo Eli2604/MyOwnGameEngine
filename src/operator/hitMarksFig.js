@@ -133,7 +133,7 @@ function skinGeometry(fig) {
   let best = null;
   for (const L of fig.lod ?? []) {
     const m = L?.[0];
-    if (!m?.geometry || m.material !== fig.mat || m.isRigidSkin) continue;
+    if (!m?.geometry || (m.material !== fig.mat && m.material !== fig.nearMat) || m.isRigidSkin) continue;
     const n = m.geometry.attributes?.position?.count ?? 0;
     if (!best || n > best.attributes.position.count) best = m.geometry;
   }

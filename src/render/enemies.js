@@ -734,7 +734,7 @@ export class EnemyRenderer {
     if (this.opTimes) this.opTimes.loaded = Math.round(performance.now() - this.opTimes.t0);
     if (this.precompile) {
       try {
-        const f = new OperatorFigure(A, { zones: false, loadout: 'rifle' });
+        const f = new OperatorFigure(A, { zones: false, loadout: 'rifle', near: true });
         f.setOutfit?.({ id: 'civilian', cloth: [0.4, 0.4, 0.4], mix: 1 });
         // (and the garments' program, for a scene of people in clothes by patterns: one of them dressed)
         const clad = this.anatNeeded ? (this.opWorld ?? this.anatWorld)?.enemies?.find((e) => dressOf(e, this.anatWorld).looks?.cloth) : null;
@@ -920,7 +920,7 @@ export class EnemyRenderer {
     if (shellKey) loadout = loadout.slice(loadout.lastIndexOf('|') + 1);
     const bare = loadout === 'bare:unarmed';
     const A = bare ? bareAssets() : this.op;
-    const f = new OperatorFigure(A, { zones: false, loadout: bare ? 'unarmed' : loadout });
+    const f = new OperatorFigure(A, { zones: false, loadout: bare ? 'unarmed' : loadout, near: true });
     f.autoFlash = false;
     if (bare) {
       stripKit(f, A);
