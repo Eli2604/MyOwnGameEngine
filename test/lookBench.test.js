@@ -314,7 +314,7 @@ test('the coats\' camera: 4–6 m from a wolf of wolfValley, the owl about, the 
 });
 
 test('the shore: the beach of seaSpray where its sand meets the causeway\'s rubble, the camera over the sea', async () => {
-  const { seaRocksAt } = await import('../src/models/seaRocks.js');
+  const { seaRocksAt } = await import('../tools/authoring/lands/seaRocks.js');
   const S = json('public/examples/scenes/seaSpray/seaSpray.scene.json').scene;
   const R = S.objects.find((o) => o.type === 'seaRocks');
   const at = (x, z) => seaRocksAt(R.params, x - R.x, z - R.z);
@@ -342,7 +342,7 @@ test('the shore: the beach of seaSpray where its sand meets the causeway\'s rubb
 
 test('teaser-feet: aimed along the team\'s line where the scene\'s group stands (no movie on a bench page), every member in the frame', async () => {
   const { formationSlots } = await import('../src/ai/groups.js');
-  const { terrainField, terrainAt } = await import('../src/models/terrain.js');
+  const { terrainField, terrainAt } = await import('../src/world/gen/terrain/terrain.js');
   const S = json('public/examples/scenes/rescueTeam/rescueTeam.scene.json').scene;
   const G = S.objects.find((o) => o.type === 'agentGroup' && o.params.name === 'Rescue team');
   const T = S.objects.find((o) => o.type === 'terrain');
@@ -371,7 +371,7 @@ test('teaser-feet: aimed along the team\'s line where the scene\'s group stands 
 });
 
 test('teaser-pond: the camera on the pond\'s bank out of the trees, the water under the target, looking into the low sun', async () => {
-  const { terrainField, terrainAt } = await import('../src/models/terrain.js');
+  const { terrainField, terrainAt } = await import('../src/world/gen/terrain/terrain.js');
   const { expandVegetation } = await import('../src/models/voxelizer.js');
   const { sunPosition } = await import('../src/sim/sky.js');
   const S = json('public/examples/scenes/rescueTeam/rescueTeam.scene.json').scene;

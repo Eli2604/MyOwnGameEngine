@@ -1,14 +1,14 @@
-// FEAT-251: a group's rally point set up as a campfire or a military camp (models/homeSetups.js: the set-up files,
+// FEAT-251: a group's rally point set up as a campfire or a military camp (world/gen/terrain/homeSetups.js: the set-up files,
 // their layout fitted to the ground; sim/homeCamp.js: the group's routine there).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { seed } from './seed.js';
 import { buildScene } from '../src/models/voxelizer.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { newArea } from '../src/models/terrain.js';
-import { HOME_SETUPS, setupOptions, setupId, normalizeSetup, setupPieces, layoutSetup, expandSetups, tweaksToText, textToTweaks } from '../src/models/homeSetups.js';
+import { newArea } from '../src/world/gen/terrain/terrain.js';
+import { HOME_SETUPS, setupOptions, setupId, normalizeSetup, setupPieces, layoutSetup, expandSetups, tweaksToText, textToTweaks } from '../src/world/gen/terrain/homeSetups.js';
 import { campPhase, campDuties, inHours, fireHour, stepHomeCamps, namesCamp, looksOut, tenderOf, pitOf, fuelLeft } from '../src/sim/homeCamp.js';
-import { registerEntries, normalizeEntry } from '../src/models/modelLibrary.js';
+import { registerEntries, normalizeEntry } from '../src/objects/modelLibrary.js';
 import { readFileSync } from 'node:fs';
 
 // (the set-ups' library objects in the library, as the page has them: the tents' canvas walls are voxels the paths keep out of)
@@ -346,7 +346,7 @@ test('the fire tended (fed from the wood pile) while it should burn, doused when
 });
 
 test('set on a scene (the assistant\'s setHomeSetup): by the place\'s name, the rally point from the world, none takes it away', async () => {
-  const { applyHomeSetup } = await import('../src/models/homeSetups.js');
+  const { applyHomeSetup } = await import('../src/world/gen/terrain/homeSetups.js');
   const objects = [terrain([HOME(undefined, { x: 4, z: -2 })], { rotation: 90 })];
   const r = applyHomeSetup(objects, 'home', { setup: 'Military camp', x: 30.25 - 2, z: 30.25 - 4, turn: 45 }, 0.5);
   assert.equal(r.setup.preset, 'military-camp');

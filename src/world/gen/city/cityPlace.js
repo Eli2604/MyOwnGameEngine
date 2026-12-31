@@ -1,4 +1,4 @@
-import { layoutOf, layoutOpts } from '../../../models/cityStreets.js';
+import { layoutOf, layoutOpts } from './streetsLayout.js';
 import { PLACE } from '../../../models/composite.js';
 import { rng } from './layout.js';
 
@@ -13,7 +13,7 @@ import { rng } from './layout.js';
  * opens; the page runs none of it (FEAT-205 (e) 8, PLAN3 HI).
  *
  *  - objects: the place's objects in its own frame (metres from its corner): its streets
- *    (models/cityStreets.js: roads, pavements, markings, crossings, street lights, car parks,
+ *    (library/models/cityStreets.json: roads, pavements, markings, crossings, street lights, car parks,
  *    the park), trees along the avenues and in the park, and its buildings
  *    (models/cityBuilding.js) as shells: their outsides as they are, windows where their rooms
  *    have them, entrance doors; hollow floors inside.
@@ -74,7 +74,7 @@ export function cityPlace({ seed = 1, size = [400, 400], origin = [0, 0, 0], h =
     tallest = Math.max(tallest, b.height + (b.kind === 'house' ? 4 : 1.2) + h);
     const far = from ? Math.hypot(b.x - from[0], b.z - from[1]) > boxBeyond : false;
     const params = { kind: b.kind, width: b.width, depth: b.depth, floors: b.floors, floorH: b.floorH, mixed: b.mixed, seed: b.seed % 999999 || 1, detail: far ? 'box' : 'shell' };
-    // (on the city's level: one layer over the world's ground, models/cityStreets.js)
+    // (on the city's level: one layer over the world's ground, library/models/cityStreets.json)
     const obj = { type: 'cityBuilding', params, x: b.x, z: b.z, y: h, rotation: b.rotation, name: `${LABEL[b.kind]} ${b.id}` };
     if (interiors && !far) {
       const bands = interiorPlaces(b, `${keyPrefix}${b.id}`);

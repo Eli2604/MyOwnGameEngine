@@ -24,7 +24,7 @@
  *   farKeep(M, keep, cell)              → the far version's triangles over the same points (each corner moved to the
  *                                         first point of its cell: fewer triangles, its uv and textures as they were)
  *   shellEntryId(name, glb, R)          → the library id the --shell run's shell is kept under (rules library.idPrefix)
- *   shellEntry({ … }, R)                → its 📦 entry (models/modelLibrary.js's): its files, its rig, its LOD level
+ *   shellEntry({ … }, R)                → its 📦 entry (objects/modelLibrary.js's): its files, its rig, its LOD level
  *   libraryStep(entry, far, kept, R)    → the --shell run's step: the shell kept in the local library, its agent on it
  *
  * A check: { name, ok, value, want }. A step: { id, title, ok, numbers, checks }.
@@ -766,7 +766,7 @@ export function shellEntryId(name, glb, R = RULES) {
 }
 
 /**
- * The shell's 📦 entry as the local library keeps it (models/modelLibrary.js's entry; as the library's pirate's): its
+ * The shell's 📦 entry as the local library keeps it (objects/modelLibrary.js's entry; as the library's pirate's): its
  * cleaned file as it is (pivot at the file's origin, scale 1: the rig fitted to those points), its far version an LOD
  * level, its person's rig (objects/humanFit.js: the world and the Rig use it, not fitted again), what it is in its notes,
  * local-only (design.localOnly: a picture of the user's, TRELLIS's output; never in git, an export or a build).

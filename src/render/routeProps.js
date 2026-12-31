@@ -1,5 +1,5 @@
 /**
- * The showcase objects of the routes drawn in a world (models/routeNet.js: net.lights, net.stations,
+ * The showcase objects of the routes drawn in a world (world/transport/routes/routeNet.js: net.lights, net.stations,
  * net.showcase, net.roundabouts, net.crossings), as real meshes in the scene:
  *
  *  - streetlights along the routes (route.streetlight: right side or middle): a pole, an arm over
@@ -11,7 +11,7 @@
  *  - roundabout signs at a roundabout's island;
  *  - showcase objects (route.showcase, a free name): bus stop, train station, streetlight, sign,
  *    billboard, bench, fountain, statue, flag, kiosk, arch, planter, bin or, for any other name, a
- *    sign with that name on it (models/routeNet.js showcaseKind).
+ *    sign with that name on it (world/transport/routes/routeNet.js showcaseKind).
  *
  *  - a road's markings (FEAT-302; their numbers src/files/rules/pavedGround.json `road`): its dashed centre line between
  *    its two ways (two lanes or more), its edge lines a little in from its edges; paint over the terrain's scanned
@@ -31,7 +31,7 @@
  *   const P = new RouteProps(parent); P.update(world)      (each frame; built once its files are in: filesReady)
  */
 import * as THREE from 'three';
-import { worldRouteNet, showcaseKind } from '../models/routeNet.js';
+import { worldRouteNet, showcaseKind } from '../world/transport/routes/routeNet.js';
 import { fileShapes, fileShapesReady, drawsShapesFrom } from './fileShapes.js';
 import { CITY_PROP_FILES } from './cityProps.js';
 import { signalShapes, signalShapesNow } from './cityLife.js';

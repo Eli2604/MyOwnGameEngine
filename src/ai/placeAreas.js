@@ -1,12 +1,12 @@
 /**
- * Places in the world for agents (PLAN FEAT-232): the terrain's ◩ Areas (models/terrain.js) as the
+ * Places in the world for agents (PLAN FEAT-232): the terrain's ◩ Areas (world/gen/terrain/terrain.js) as the
  * one area kind a placed group's home and a patrol keep to. An area is drawn or picked in the Terrain
  * mode's Areas tool (a "Place" area: height 0, its surface kept, changes nothing of the ground) and
  * named by its id (stable: given when it is made, editor/terrainPanel.js) or, for an older area
  * without one, its name. Several groups and patrols may name one.
  *
  * Who names one: the `homeArea` param (ai/patrol.js PATROL_PARAMS) of a squad, a guard post, a camp
- * patrol and a placed group (models/agentGroup.js; the Groups editor's Home area: `home.area` of the
+ * patrol and a placed group (library/models/agentGroup.json; the Groups editor's Home area: `home.area` of the
  * group, copied into the placed group's homeArea, ai/groups.js groupParams). Empty: not linked, today's
  * behaviour (the drawn patrol, or the group's radius or polygon round where it stands).
  *
@@ -20,7 +20,7 @@
  *
  * Pure logic (no three.js, no DOM).
  */
-import { DEFAULT_AREAS, resolveArea, areaPolygon, fromArea, newAreaId } from '../models/terrain.js';
+import { DEFAULT_AREAS, resolveArea, areaPolygon, fromArea, newAreaId } from '../world/gen/terrain/terrain.js';
 import { rotationMatrix } from '../models/composite.js';
 import { pointInPolygon, randomInPoly } from './patrol.js';
 

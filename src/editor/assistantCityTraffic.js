@@ -11,7 +11,7 @@
  * The edits are previewed and applied as one undo step of the scene, as every edit is.
  */
 import { writeRoadTraffic, readRoadTraffic } from '../world/transport/routes/roadTrafficHook.js';
-import { decodeLayer } from '../models/terrainLayer.js';
+import { decodeLayer } from '../world/gen/terrain/terrainLayer.js';
 import { ROAD_KINDS, SCALE_MAX } from '../world/transport/routes/flowSpec.js';
 import { readCityLife, writeCityLife } from '../world/life/cityLifeSettings.js';
 

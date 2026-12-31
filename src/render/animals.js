@@ -1,7 +1,7 @@
 import { LIVE } from './quality.js';
 import * as THREE from 'three';
 import { mat } from './materials.js';
-import { SPECIES, COATS } from '../models/animal.js';
+import { SPECIES, COATS } from '../files/creatures.js';
 import { libraryId } from '../objects/libraryIds.js';
 import { gaitOf, slither, wingbeat } from '../sim/animals.js';
 import { tuned } from '../rig/rigTuning.js';
@@ -34,7 +34,7 @@ import { groundBeast, groundParted } from '../rig/beastGround.js';
 import { groundProbeOf } from '../operator/groundIK.js';
 import { rigBone, bonesLocal, bonesFromLocal, bonesWorld } from './boneRig.js';
 import { partFigure, partFiguresReady, partFigureSettled, buildParts, lin } from './partFigures.js';
-import { creatureTongueAt, motionLength, tongueSet, CREATURE_TONGUES } from '../models/tongueSet.js';
+import { creatureTongueAt, motionLength, tongueSet, CREATURE_TONGUES } from '../people/body/tongueSet.js';
 import { BeastLimp } from './beastLimp.js';
 import { wearTack, updateTack, dropTack } from './animalTack.js';
 import { noseLeather, noseLeatherLod } from './noseLeather.js';
@@ -44,7 +44,7 @@ import { FUR_CLOSE_GLSL, FUR_CLOSE, FC_U, furCloseGlsl, furCloseMaterial, furKAt
 const _tmo = { out: 0, up: 0, side: 0, flicker: 0, jaw: 0, done: false };
 
 /**
- * Animals drawn (models/animal.js; sim/animals.js w.animals), in fur as the working dog is
+ * Animals drawn (library/models/animal.json; sim/animals.js w.animals), in fur as the working dog is
  * (render/dogs.js): a body of parts in a hierarchy (the chest, the loins, the rump, the neck, the
  * head with its muzzle, jaw, ears and eyes, the tail in pieces, four legs of two pieces and a paw),
  * each part drawn again a few millimetres further out each time (shells, instanced), strands where
@@ -243,7 +243,7 @@ export const PARTS_FIGURES = { cat: 'creatures/animals/cat', tiger: 'creatures/a
  * coats their looks. A squirrel or a rabbit in metres × its size (a small round body over big hind legs; a squirrel's
  * bushy tail curling up over its back and its tufted ears, a red one's; a rabbit's long ears and its white scut); a
  * mouse (its long bare tail in eight pieces). Its coat's fur (the shells, the strands, its pattern) its look
- * (models/animal.js COATS): the file keeps each part's fur as its part, length, density and the pattern's axis.
+ * (library/models/animal.json COATS): the file keeps each part's fur as its part, length, density and the pattern's axis.
  * null while its figure is coming (render/animals.js waits for it).
  */
 function buildParted(sp, coatName, size) {
@@ -1030,7 +1030,7 @@ function poseSnake(F, a, t, dt) {
     const sgn = j ? 1 : -1;
     e.position.set(hd[0] + fz * R * 0.75 * sgn + fx * R * 0.2, hd[1] + R * 0.35, hd[2] - fx * R * 0.75 * sgn + fz * R * 0.2);
   });
-  // (its flick: the snake's tongue set's, FEAT-233 T9, models/tongueSet.js: out and in over its time, a pause, again while it
+  // (its flick: the snake's tongue set's, FEAT-233 T9, people/body/tongueSet.js: out and in over its time, a pause, again while it
   // tastes the air; the forked tip's flicker wagging it)
   const tip = C[0];
   const fl = creatureTongueAt('snake', 'flick', t % (motionLength(tongueSet(CREATURE_TONGUES.snake), 'flick') || 0.21), _tmo);

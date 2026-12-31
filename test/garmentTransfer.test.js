@@ -17,7 +17,7 @@ import { ModelStore } from '../src/editor/modelStore.js';
 import { saveDesign, promotePiece, loadDesign, loadLodMesh, figureBox, GARMENT_LEVELS } from '../src/objects/library.js';
 import { piecesOf } from '../src/objects/pieces.js';
 import { toGeometry, cloneMesh } from '../src/objects/design.js';
-import { normalizeEntry, registerEntries, unregisterEntry, getEntry } from '../src/models/modelLibrary.js';
+import { normalizeEntry, registerEntries, unregisterEntry, getEntry } from '../src/objects/modelLibrary.js';
 import { setWornLoader } from '../src/operator/wornObjects.js';
 import { operatorClips, OperatorFigure, solve, pose0, weaponKit, P, BI, BARE } from '../src/operator/rig.js';
 import { kitLadder } from '../src/operator/kitGear.js';

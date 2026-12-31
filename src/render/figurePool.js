@@ -16,7 +16,10 @@
  *    A figure that cannot be made over (its rifle dropped) is disposed of instead.
  *
  *   const P = new FigurePool({ build(e), reset(f, e), hide(f), dispose(f), loadout(e), reusable(f) });
- *   P.assign(list, distanceOf) → { built, waiting: [e...] }; P.of(e) → its figure or undefined
+ *   P.assign(list, distanceOf, first) → { built, waiting: [e...] }; P.of(e) → its figure or undefined
+ *   (first(f, e): what a new figure's first frame costs (his looks and body put on: render/enemies.js dressOperator), done
+ *   as he is built and counted in the frame's FIGURE_BUILD.ms; WP-FANTASYLOAD: the Fantasy village's nine figures were
+ *   built three a frame within 6 ms each, then all dressed in the same frames, 1.3-1.6 s a frame in node)
  */
 export const FIGURE_BUILD = { perFrame: 3, ms: 6, keep: 40 };
 
@@ -41,9 +44,9 @@ export class FigurePool {
   /**
    * The figures for this frame's people (list; `dist(e)`: how far from the camera, the nearest
    * built first). Returns how many were built now and who waits for a figure (drawn meanwhile as
-   * the far figures are).
+   * the far figures are). first(f, e): his first dressing, timed with his build (above).
    */
-  assign(list, dist = null) {
+  assign(list, dist = null, first = null) {
     const here = new Set(list);
     for (const [e, f] of this.figs)
       if (!here.has(e)) {
@@ -74,6 +77,7 @@ export class FigurePool {
       }
       const t0 = this.now();
       const f = this.o.build(e, lo);
+      if (first && f) first(f, e);
       ms += this.now() - t0;
       built++;
       this.all.add(f);

@@ -13,7 +13,7 @@
 import { ConvexHull, Compound } from './shapes.js';
 import { Body } from './body.js';
 import { vehicleFilter } from './vehicleCore.js';
-import { carrierLines } from '../models/carrierLines.js';
+import { carrierLines } from './floating/carrierLines.js';
 
 /** Its hull as convex sections (each the hull of two stations' outlines). */
 export function shipShape(pr, sections = 14) {

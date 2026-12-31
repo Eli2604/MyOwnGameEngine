@@ -1,7 +1,7 @@
 /**
  * The 📦 Objects editor's coating brushes (FEAT-309, WP-OBRUSH; the DOM and the brush's dabs, src/objects/panel.js
  * mounts it in Materials, src/objects/stage.js hands it the brush's dabs): 🌿 Ivy and 🪨 Boulders painted on the
- * object. Each is a coating (models/coatings.js): its look a material layer of the region painted, made from a
+ * object. Each is a coating (objects/coatings.js): its look a material layer of the region painted, made from a
  * built-in look of the material browser (objects/looks.js BUILTIN_LOOKS: Moss, Rock; the rules' `look`), its mask
  * the dabs; its behaviour (ivy: climbable holds; boulders: collision and cover) read from the object's entry, where
  * the panel's save keeps it (`entry.coatings`, from the layers: coatingsFromRegions). A stroke is one step of the
@@ -17,7 +17,7 @@
 import { mk, slider as rangeRow } from '../ui/dom.js';
 import { newLayer, MAX_LAYERS } from './materialLayers.js';
 import { BUILTIN_LOOKS } from './looks.js';
-import { COAT_RULES, addCoatDab, eraseCoatDabs, coatingsFromRegions, wallPatches, boulderPrims } from '../models/coatings.js';
+import { COAT_RULES, addCoatDab, eraseCoatDabs, coatingsFromRegions, wallPatches, boulderPrims } from './coatings.js';
 
 export const COAT_BRUSH = ['coatIvy', 'coatBoulders', 'coatErase'];
 const KIND_OF = { coatIvy: 'ivy', coatBoulders: 'boulders' };

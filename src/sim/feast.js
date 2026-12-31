@@ -7,7 +7,7 @@ import BLANK from '../files/rules/blankPerson.json' with { type: 'json' };
 
 /**
  * The king's evening feast in the castle's great hall, and the jester's fire show (PLAN3 BT;
- * models/greatHall.js `feasts`, drawn by render/greatHall.js). Pure logic, no three.js.
+ * library/models/greatHall.json `feasts`, drawn by render/greatHall.js). Pure logic, no three.js.
  *
  * It starts at dusk (the sky's clock: from FEAST_FROM in the evening to FEAST_TO after midnight),
  * or by a story's edge (story/runner.js: action { feast: 'start' | 'stop' }), or setFeast(w, 'start').

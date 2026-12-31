@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { material, PBR, PBR_BASE_LINEAR } from './pbr.js';
-import { carrierHullEnds, carrierLines } from '../models/carrierLines.js';
+import { carrierHullEnds, carrierLines } from '../physics/floating/carrierLines.js';
 import { patchShader } from './shaderPatch.js';
 import { mat, matUnique } from './materials.js';
 
@@ -75,7 +75,7 @@ export function buildCarrierHull(pr) {
   const hz = pr.hz;
   const D = pr.D;
   const T = pr.draft;
-  // the ship's lines (models/carrierLines.js: its body in the physics, physics/shipCore.js, has the same)
+  // the ship's lines (physics/floating/carrierLines.js: its body in the physics, physics/shipCore.js, has the same)
   const { xStern, xBow, xStem, half, yBot } = carrierLines(pr);
 
   // ---- the hull

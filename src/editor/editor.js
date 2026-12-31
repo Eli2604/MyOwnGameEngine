@@ -29,7 +29,7 @@ import * as THREE from 'three';
 import GUI from 'lil-gui';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { MODELS, defaultParams } from '../models/index.js';
-import { onPathKind, linkToPath, followPaths } from '../models/pathStructures.js';
+import { onPathKind, linkToPath, followPaths } from '../world/gen/terrain/pathStructures.js';
 import { followCity } from '../world/gen/city/cityFollow.js';
 import { TREE_OBJECTS } from '../models/treeObjects.js';
 import { MATERIAL_NAMES } from '../sim/materials.js';
@@ -42,7 +42,7 @@ import { TopBar, moduleOf } from './topBar.js';
 import { SceneStartsBar } from './sceneStartsBar.js';
 import { gpuViewGroups, reloadUrl } from './gpuMenu.js';
 import { ensureLibrary, saveLibrary, describeAgent, renameAgent, deleteAgent, loadRigAgent, saveRigAgent, agentToMan, KIND_GROUPS, loadAnimSets } from '../ai/agents.js';
-// the 👥 Groups module (ai/groups.js, src/editor/groups/): named groups of agents, placed as one object (models/agentGroup.js)
+// the 👥 Groups module (ai/groups.js, src/editor/groups/): named groups of agents, placed as one object (library/models/agentGroup.json)
 import { newGroup as createGroup, putGroup } from '../ai/groups.js';
 import { adoptCityFlows } from '../ai/groupFlowPresets.js';
 import { ensureGroups, saveGroups, describeGroup, renameGroup, deleteGroup, loadGroupSel, saveGroupSel, groupObject, groupParams, GROUP_KINDS } from '../ai/groups.js';
@@ -59,17 +59,17 @@ import { LightMarkers } from './lightMarkers.js';
 import { lightParamFolders } from './lightPanel.js';
 import { cableFolder } from './cablePanel.js';
 import { CurveMarkers, curveFolder } from './curveMarkers.js';
-import { resolveCableSources } from '../models/cableSources.js';
+import { resolveCableSources } from '../objects/cableSources.js';
 import { CinemaEditing } from './cinemaPanel.js';
 import { SceneAnimPanel } from './sceneAnimPanel.js';
 import { LogicPanel } from './logicPanel.js';
 import { RoutingPanel } from './routingPanel.js';
 import { squadFolders, guardFolders, remember } from './settingsPanel.js';
-import { getEntry, onRegistered, libraryEntries } from '../models/modelLibrary.js';
+import { getEntry, onRegistered, libraryEntries } from '../objects/modelLibrary.js';
 import { buildingRig } from '../models/buildingFile.js';
 // the 📦 Objects module (src/objects/): the model library's objects, designed, imported, scanned, from photos
-import { importedParams, entryFor, rigAnimalParams } from '../models/imported.js';
-import { stampAirportStation } from '../models/transitRoutes.js';
+import { importedParams, entryFor, rigAnimalParams } from '../models/importedObject.js';
+import { stampAirportStation } from '../world/transport/routes/transitRoutes.js';
 import { lookedId, coatPlacement, objectTack } from '../objects/objectLooks.js';
 import { modelStore } from './modelStore.js';
 import { fileParamsFolder } from './fileParamsPanel.js';
@@ -133,10 +133,10 @@ export const GROUPS = [
   ['Characters', ['squad', 'enemy', 'dragon']],
   ['Fire & fuel', ['woodPile', 'candle', 'candelabra', 'torch', 'burner', 'metalBar', 'gasCylinder']],
   ['Vehicles', ['car', 'motorcycle', 'helicopter', 'rowBoat', 'motorBoat', 'sailBoat', 'canoe']],
-  // boats on voyages from harbour to harbour, and what their crews find ashore (models/voyage.js, src/world/transport/sea/voyages.js)
+  // boats on voyages from harbour to harbour, and what their crews find ashore (library/models/voyage.json, src/world/transport/sea/voyages.js)
   ['Voyages', ['voyage', 'tavern', 'campSite']],
   ['Furniture & props', ['couch', 'livingRoom', 'sideTable', 'teaCup', 'clothesline', 'statue', 'scannedProp', 'spiderWeb']],
-  // cloth placed in scenes (models/clothWorks.js; PLAN3 EX): parted, drawn aside, cut and torn (sim/lines.js, sim/clothCut.js)
+  // cloth placed in scenes (library/models/curtain.json, tent.json …: the cloth works; PLAN3 EX): parted, drawn aside, cut and torn (sim/lines.js, sim/clothCut.js)
   ['Cloth & canvas', ['curtain', 'tent', 'marketStall', 'banner', 'flag', 'tarpaulin', 'clothWalker']],
   ['Nature', ['tree', 'grass', 'hedge', 'deadWood', 'volcano', 'terrain', 'beach']],
   // every kind of tree as an object of its own (models/treeObjects.js: oak, willow, pine, birch, ...)
@@ -150,13 +150,13 @@ export const GROUPS = [
   ['Places', ['carrier', 'island', 'fantasyLand', 'castle', 'castleCourt', 'greatHall', 'temple', 'signpost', 'landingStage', 'seaColossus', 'causeway', 'waystone', 'catacombs', 'cryptChapel', 'carrierDeck', 'carrierBelow', 'jet', 'spaceship']],
   // objects of objects (models/composite.js): a group to move things as one; a place inside an object or a world
   ['Groups & rooms', ['group', 'place']],
-  // lights placed in a scene (models/light.js; request 2026-12-15) and flood lights (models/floodLight.js)
+  // lights placed in a scene (library/models/light.json; request 2026-12-15) and flood lights (library/models/floodLight.json)
   ['Lights', ['light', 'floodLight']],
-  // film cameras for an in-game movie (models/camera.js; the 🎬 Movie panel: editor/cinemaPanel.js)
+  // film cameras for an in-game movie (library/models/camera.json; the 🎬 Movie panel: editor/cinemaPanel.js)
   ['Cinema', ['camera']],
-  // the Port city world's terminal and highway (models/port.js, models/portCoast.js: the Port city's file)
+  // the Port city world's terminal and highway (library/models/*.json, models/portCoast.js: the Port city's file)
   ['Port & highway', ['containerBlock', 'containerShip', 'railWagons', 'terminalGate', 'terminalBuilding', 'lightMast', 'crashBarrier', 'roadBridge', 'signGantry', 'portLand']],
-  // the railway between the Port city and Eastgate (models/rail.js: src/world/transport/rail/line.js)
+  // the railway between the Port city and Eastgate (library/models/rail*.json: src/world/transport/rail/line.js)
   ['Railway', ['railTrack', 'railStation', 'railBridge', 'levelCrossing', 'railTrain']],
 ];
 
@@ -1068,7 +1068,7 @@ export class Editor {
     }
   }
 
-  /** A group into the scene where the view looks, as one object (models/agentGroup.js), selected in Edit world. */
+  /** A group into the scene where the view looks, as one object (library/models/agentGroup.json), selected in Edit world. */
   async placeGroup(G) {
     const C = this.ctx;
     const node = groupObject(G, ensureLibrary(), { animSets: loadAnimSets() });
@@ -1205,7 +1205,7 @@ export class Editor {
       else if (node.type === 'animal') node.params.kit = kit;
       else Object.assign(node, { type: 'animal', params: { ...defaultParams('animal'), species: L.species, count: 1, kit } }), delete node.ignite;
     }
-    // (a 📦 airport: its station's id unique in the scene, for flights to name: models/transitRoutes.js)
+    // (a 📦 airport: its station's id unique in the scene, for flights to name: world/transport/routes/transitRoutes.js)
     stampAirportStation(node, C.scene.objects);
     this.snapshot();
     C.scene.objects.push(node);
@@ -1573,7 +1573,7 @@ export class Editor {
       refresh = () => (r0(), show());
     }
     // (a generator's parameters: the house's, PLAN3 HI. They are its file's (the entry's generator.params); a change
-    // writes the file of the new ones (models/houseGenerator.js generateHouse: /__dev/objects) and the scene names it)
+    // writes the file of the new ones (world/gen/building/houseGenerator.js generateHouse: /__dev/objects) and the scene names it)
     if (M?.generator) {
       const G = M.generator, fg = remember(gui.addFolder('House (writes its file)'), `group:${ob.type}:generator`, true);
       const holder = Object.fromEntries(Object.entries(G.params).map(([k, s]) => [k, buildingRig(ob.params.file)?.generator?.params?.[k] ?? s.value]));
@@ -1602,7 +1602,7 @@ export class Editor {
     if (ob.type === 'squad') refresh = squadFolders(gui, ob, change, () => this.buildProps(), { world: () => this.ctx.sim?.world, index: this.sel });
     else if (ob.type === 'enemy') refresh = guardFolders(gui, ob);
     if (ob.type === 'imported') {
-      // a model from a real 3D file (models/imported.js): its library entry, or that it is missing
+      // a model from a real 3D file (library/models/imported.json): its library entry, or that it is missing
       const E = getEntry(ob.params.id);
       const copy = !E ? entryFor(ob.params) : null;
       const info = { s: E ? `${E.name} (${E.collision.mode}, ${E.shape?.size?.map((v) => v.toFixed(2)).join(' × ')} m)` : copy ? `${copy.name}: not in this browser’s library (the scene’s copy of its shape stands in)` : `Missing: "${ob.params.name || ob.params.id}" is not in this browser’s library` };
@@ -1723,13 +1723,13 @@ export class Editor {
     p.append(el('button', { class: 'library', title: 'Your 3D files (glTF, GLB, OBJ): import, set up (size, collision, materials), place; the project models with pictures', onclick: () => ((p.hidden = true), this.openLibrary()) }, '📦 Model library (3D files)…'));
     // the Rig's selection (the top bar's 🦴 Rig): the character or vehicle being rigged, first
     const rt = RIG_PLACE[this.rigKind];
-    // an agent of the library (the Rig's): a man as designed, placed as one guard (models/enemy.js agent)
+    // an agent of the library (the Rig's): a man as designed, placed as one guard (library/models/enemy.json agent)
     const ag = this.rigAgentDef();
     if (ag?.kind === 'human')
       p.append(el('h4', {}, 'From the Rig'), el('div', { class: 'grp' }, el('button', { class: 'fromRig', title: `${ag.name}, as designed in the Rig (${describeAgent(ag)}): click where he should go`, onclick: () => this.startPlacing('enemy', { count: 1, spread: 0.5, agent: agentToMan(ag, null, ensureLibrary()) }) }, `🦴 ${ag.name}`)));
     else if (rt && MODELS[rt])
       p.append(el('h4', {}, 'From the Rig'), el('div', { class: 'grp' }, el('button', { class: 'fromRig', title: `What the Rig has selected (${rigLabel(this.rigKind)}): click where it should go`, onclick: () => this.startPlacing(rt) }, `🦴 ${MODELS[rt].label.replace(/ \(.*\)$/, '')}`)));
-    // the groups of the 👥 Groups library (ai/groups.js): one object each, its members in formation (models/agentGroup.js)
+    // the groups of the 👥 Groups library (ai/groups.js): one object each, its members in formation (library/models/agentGroup.json)
     const GL = ensureGroups();
     if (GL.length) {
       const g = el('div', { class: 'grp fromGroups' });
@@ -1799,7 +1799,7 @@ export class Editor {
         Object.assign(o.params, { width: sx, depth: sz });
       }
       if (M.children) o.children = M.children(o.params);
-      // a structure of the water works dropped near a water path: on it, following it (FEAT-235 W2, models/pathStructures.js)
+      // a structure of the water works dropped near a water path: on it, following it (FEAT-235 W2, world/gen/terrain/pathStructures.js)
       const onPath = onPathKind(type) && !this.placeInside ? linkToPath(C.scene.objects, o, C.sim.world.h) : null;
       uniquifyPlaces(o, placeKeys(C.scene));
       this.snapshot();
@@ -1936,7 +1936,7 @@ export class Editor {
     // (cable source nodes and object hooks follow the objects they are attached to: FEAT-395..398)
     if (!pp) resolveCableSources(C.scene, w.h);
     // (a water structure dragged: on the path nearest where it was let go, at its place along it; far from any, free:
-    // FEAT-235 W2, models/pathStructures.js; a spout or a tipping trough on its bank, its side kept: WP-W5)
+    // FEAT-235 W2, world/gen/terrain/pathStructures.js; a spout or a tipping trough on its bank, its side kept: WP-W5)
     if (!pp && onPathKind(o.type) && C.scene.objects.includes(o)) {
       const was = o.onPath?.path;
       const link = linkToPath(C.scene.objects, o, w.h);

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { TREE_KINDS } from '../src/models/treeKinds.js';
+import { TREE_KINDS } from '../src/sim/treeKinds.js';
 import { MODELS } from '../src/models/index.js';
 import { TIER_SECTIONS, QUALITY_LEVELS } from '../src/render/quality.js';
 import {

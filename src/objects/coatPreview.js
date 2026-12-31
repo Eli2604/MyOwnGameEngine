@@ -33,9 +33,9 @@ export function coatPreviewMember(E, key, { SPECIES = null, BREEDS = null, APES 
   return null;
 }
 
-/** The models the members are read against (models/animal.js SPECIES, models/dog.js BREEDS, the apes' figures). */
+/** The models the members are read against (library/models/animal.json SPECIES, library/models/dog.json BREEDS, the apes' figures). */
 async function previewModels() {
-  const [{ SPECIES }, { BREEDS }, { APE_FIGURES }] = await Promise.all([import('../models/animal.js'), import('../models/dog.js'), import('../render/apeAnatomy.js')]);
+  const [{ SPECIES }, { BREEDS }, { APE_FIGURES }] = await Promise.all([import('../files/creatures.js'), import('../files/creatures.js'), import('../render/apeAnatomy.js')]);
   return { SPECIES, BREEDS, APES: Object.keys(APE_FIGURES) };
 }
 

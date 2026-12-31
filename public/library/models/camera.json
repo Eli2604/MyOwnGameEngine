@@ -1,0 +1,495 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "camera",
+ "label": "Film camera",
+ "about": "A camera for an in-game movie: a lens, focus and effects, a move (keyframes, dolly, crane, orbit, follow); cut together in the Movie panel",
+ "shape": {
+  "kind": "records",
+  "note": "No voxels: what it makes is what its hooks emit (WP-MODELFILES4B)."
+ },
+ "inert": true,
+ "paramGroups": [
+  "Aim",
+  "Move",
+  "Lens",
+  "Focus & exposure",
+  "Effects"
+ ],
+ "params": {
+  "name": {
+   "value": "Cam A",
+   "label": "Name (shots use it)"
+  },
+  "lens": {
+   "value": "35 mm",
+   "optionsFrom": "lenses",
+   "label": "Lens",
+   "group": "Lens"
+  },
+  "focal": {
+   "value": 35,
+   "min": 4,
+   "max": 400,
+   "step": 1,
+   "label": "Focal length (mm)",
+   "group": "Lens"
+  },
+  "sensor": {
+   "value": "Super 35",
+   "optionsFrom": "sensors",
+   "label": "Sensor",
+   "group": "Lens"
+  },
+  "letterbox": {
+   "value": "lens",
+   "optionsFrom": "letterboxes",
+   "label": "Frame (letterbox; lens: anamorphic 2.39)",
+   "group": "Lens"
+  },
+  "dof": {
+   "value": true,
+   "label": "Depth of field",
+   "group": "Focus & exposure"
+  },
+  "fstop": {
+   "value": 2.8,
+   "min": 1,
+   "max": 22,
+   "step": 0.1,
+   "label": "Aperture (f-stop)",
+   "group": "Focus & exposure"
+  },
+  "focus": {
+   "value": 6,
+   "min": 0.2,
+   "max": 300,
+   "step": 0.1,
+   "label": "Focus distance (m)",
+   "group": "Focus & exposure"
+  },
+  "focusMode": {
+   "value": "manual",
+   "options": [
+    "manual",
+    "target",
+    "subject"
+   ],
+   "label": "Focus on (manual, aim point, subject)",
+   "group": "Focus & exposure"
+  },
+  "autoExposure": {
+   "value": true,
+   "label": "Auto exposure",
+   "group": "Focus & exposure"
+  },
+  "iso": {
+   "value": 800,
+   "min": 100,
+   "max": 12800,
+   "step": 100,
+   "label": "ISO",
+   "group": "Focus & exposure"
+  },
+  "shutter": {
+   "value": 180,
+   "min": 0,
+   "max": 360,
+   "step": 5,
+   "label": "Shutter angle (°; motion blur)",
+   "group": "Focus & exposure"
+  },
+  "fps": {
+   "value": 24,
+   "min": 12,
+   "max": 120,
+   "step": 1,
+   "label": "Frame rate (shutter time)",
+   "group": "Focus & exposure"
+  },
+  "exposure": {
+   "value": 0,
+   "min": -4,
+   "max": 4,
+   "step": 0.1,
+   "label": "Exposure (EV)",
+   "group": "Focus & exposure"
+  },
+  "vision": {
+   "value": "normal",
+   "options": [
+    "normal",
+    "xray",
+    "echo"
+   ],
+   "label": "Vision (x-ray: the bones of the people in shot; echo: their vessels and organs)",
+   "group": "Focus & exposure"
+  },
+  "whiteBalance": {
+   "value": 6500,
+   "min": 2000,
+   "max": 12000,
+   "step": 100,
+   "label": "White balance (K)",
+   "group": "Focus & exposure"
+  },
+  "tint": {
+   "value": 0,
+   "min": -1,
+   "max": 1,
+   "step": 0.05,
+   "label": "Tint (green − / magenta +)",
+   "group": "Focus & exposure"
+  },
+  "grade": {
+   "value": "Neutral",
+   "optionsFrom": "grades",
+   "label": "Colour grade",
+   "group": "Effects"
+  },
+  "gradeAmount": {
+   "value": 1,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "Grade amount",
+   "group": "Effects"
+  },
+  "grain": {
+   "value": 0.15,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "label": "Film grain",
+   "group": "Effects"
+  },
+  "vignette": {
+   "value": 0.3,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "label": "Vignette",
+   "group": "Effects"
+  },
+  "chromatic": {
+   "value": 0.1,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "label": "Chromatic aberration",
+   "group": "Effects"
+  },
+  "distortion": {
+   "value": 0,
+   "min": -0.3,
+   "max": 0.6,
+   "step": 0.01,
+   "label": "Lens distortion (+ barrel, on the lens’s own)",
+   "group": "Effects"
+  },
+  "bloom": {
+   "value": 0.4,
+   "min": 0,
+   "max": 2,
+   "step": 0.05,
+   "label": "Bloom / glare",
+   "group": "Effects"
+  },
+  "streaks": {
+   "value": 0,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "Streaks (anamorphic flare)",
+   "group": "Effects"
+  },
+  "shake": {
+   "value": 0,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "label": "Handheld shake",
+   "group": "Effects"
+  },
+  "tone": {
+   "value": "default",
+   "optionsFrom": "toneCurves",
+   "label": "Tone curve (default: the game’s; AgX, PBR Neutral)",
+   "group": "Effects"
+  },
+  "style": {
+   "value": "none",
+   "optionsFrom": "filmStyles",
+   "label": "Style pass (old film, vhs, cctv, heat haze, manga, anime…)",
+   "group": "Effects"
+  },
+  "styleAmount": {
+   "value": 1,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "Style amount",
+   "group": "Effects"
+  },
+  "flare": {
+   "value": 0,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "Lens flare (the sun and bright lights: ghosts, glow, starburst)",
+   "group": "Effects"
+  },
+  "flareKind": {
+   "value": "lens",
+   "options": [
+    "lens",
+    "spherical",
+    "anamorphic"
+   ],
+   "label": "Flare kind (lens: the anamorphic lens’s streak)",
+   "group": "Effects"
+  },
+  "motionBlur": {
+   "value": "auto",
+   "options": [
+    "auto",
+    "velocity",
+    "history",
+    "off"
+   ],
+   "label": "Motion blur (auto: the quality tier’s; velocity: along the camera’s motion; history: the frames before)",
+   "group": "Focus & exposure"
+  },
+  "look": {
+   "value": "forward",
+   "options": [
+    "forward",
+    "point",
+    "subject"
+   ],
+   "label": "Looks (forward: its own pan / tilt; point: its aim point; subject: what it looks at)",
+   "group": "Aim"
+  },
+  "roll": {
+   "value": 0,
+   "min": -45,
+   "max": 45,
+   "step": 0.5,
+   "label": "Roll / dutch angle (°)",
+   "group": "Aim"
+  },
+  "framing": {
+   "value": "centre",
+   "optionsFrom": "framings",
+   "label": "Framing: where what it looks at sits in the frame (thirds)",
+   "group": "Aim"
+  },
+  "frameX": {
+   "value": 0,
+   "min": -0.95,
+   "max": 0.95,
+   "step": 0.01,
+   "label": "Custom framing across (−1 left … 1 right)",
+   "group": "Aim"
+  },
+  "frameY": {
+   "value": 0,
+   "min": -0.95,
+   "max": 0.95,
+   "step": 0.01,
+   "label": "Custom framing up (−1 bottom … 1 top)",
+   "group": "Aim"
+  },
+  "lookLag": {
+   "value": 0.15,
+   "min": 0,
+   "max": 3,
+   "step": 0.05,
+   "label": "Look smoothing (s; 0: locked on)",
+   "group": "Aim"
+  },
+  "move": {
+   "value": "static",
+   "optionsFrom": "cameraMoves",
+   "label": "Move",
+   "group": "Move"
+  },
+  "subject": {
+   "value": "none",
+   "optionsFrom": "cameraSubjects",
+   "label": "Subject by kind (when none is picked)",
+   "group": "Move"
+  },
+  "subjectIndex": {
+   "value": 1,
+   "min": 1,
+   "max": 12,
+   "step": 1,
+   "label": "Which one (1: the first)",
+   "group": "Move"
+  },
+  "travel": {
+   "value": 5,
+   "min": -50,
+   "max": 50,
+   "step": 0.1,
+   "label": "Dolly / truck / crane travel (m)",
+   "group": "Move"
+  },
+  "duration": {
+   "value": 6,
+   "min": 0.5,
+   "max": 60,
+   "step": 0.5,
+   "label": "Move duration (s)",
+   "group": "Move"
+  },
+  "moveEase": {
+   "value": "easeInOut",
+   "optionsFrom": "eases",
+   "label": "Move easing",
+   "group": "Move"
+  },
+  "radius": {
+   "value": 8,
+   "min": 0.5,
+   "max": 200,
+   "step": 0.5,
+   "label": "Orbit radius / follow distance (m)",
+   "group": "Move"
+  },
+  "height": {
+   "value": 2,
+   "min": -20,
+   "max": 100,
+   "step": 0.1,
+   "label": "Orbit / follow height (m)",
+   "group": "Move"
+  },
+  "speed": {
+   "value": 20,
+   "min": -180,
+   "max": 180,
+   "step": 1,
+   "label": "Orbit speed (°/s)",
+   "group": "Move"
+  },
+  "side": {
+   "value": 0,
+   "min": -50,
+   "max": 50,
+   "step": 0.1,
+   "label": "Follow offset sideways (m; right +) / track ahead",
+   "group": "Move"
+  },
+  "lag": {
+   "value": 0.4,
+   "min": 0,
+   "max": 3,
+   "step": 0.05,
+   "label": "Follow lag (s)",
+   "group": "Move"
+  },
+  "cutAways": {
+   "value": "",
+   "label": "Cut-aways: other cameras by name (\"Cam B, Cam C\"): the picture is theirs while what it follows passes them",
+   "group": "Move"
+  },
+  "cutRadius": {
+   "value": 15,
+   "min": 2,
+   "max": 200,
+   "step": 1,
+   "label": "Cut-aways: how near what it follows comes to one (m)",
+   "group": "Move"
+  },
+  "pathTiming": {
+   "value": "speed",
+   "optionsFrom": "pathTimings",
+   "label": "Path: timing (an even speed, or a time at each point)",
+   "group": "Move"
+  },
+  "pathSpeed": {
+   "value": 5,
+   "min": 0.1,
+   "max": 120,
+   "step": 0.1,
+   "label": "Path: speed (m/s; per point: where a point has no time)",
+   "group": "Move"
+  },
+  "pathEnd": {
+   "value": "loop",
+   "optionsFrom": "pathEnds",
+   "label": "Path: at its end (stop, round again, back and forth)",
+   "group": "Move"
+  },
+  "pathStart": {
+   "value": 0,
+   "min": 0,
+   "max": 2000,
+   "step": 0.5,
+   "label": "Path: start this far along it (m)",
+   "group": "Move"
+  },
+  "pathDelay": {
+   "value": 0,
+   "min": -60,
+   "max": 60,
+   "step": 0.1,
+   "label": "Path: start later (s)",
+   "group": "Move"
+  },
+  "pathLookAhead": {
+   "value": 0,
+   "min": 0,
+   "max": 50,
+   "step": 0.5,
+   "label": "Path: look this far ahead along it (m; 0: along its tangent)",
+   "group": "Move"
+  },
+  "pathBank": {
+   "value": 0,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "Path: banking into the curves",
+   "group": "Move"
+  },
+  "path": {
+   "value": "spline",
+   "options": [
+    "spline",
+    "linear"
+   ],
+   "label": "Keyframe path (smooth spline / straight)",
+   "group": "Move"
+  },
+  "keyEffects": {
+   "value": false,
+   "label": "Keys record the effects too",
+   "group": "Move"
+  }
+ },
+ "create": {
+  "let": {
+   "y0": {
+    "@or": [
+     "$y"
+    ],
+    "else": 0
+   }
+  },
+  "value": {
+   "@merge": [
+    {
+     "@params": true
+    },
+    {
+     "y": "=$y0 + 1.6",
+     "keys": []
+    }
+   ]
+  }
+ },
+ "hooks": {}
+}

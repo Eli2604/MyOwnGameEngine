@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeRoute } from '../src/models/terrainLayer.js';
+import { normalizeRoute } from '../src/world/gen/terrain/terrainLayer.js';
 import { addStop, polyline } from '../src/world/transport/routes/routes.js';
 import { makeService, stepService, serviceVehicles, stepTransit } from '../src/world/transport/routes/service.js';
 import { chooseRunwayEnd, headwind } from '../src/world/transport/air/windRunway.js';

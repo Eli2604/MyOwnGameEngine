@@ -20,7 +20,7 @@ service: its passengers aboard them, a late boat's expected time on the boards; 
 
 ## The route record
 
-One record for every kind, kept in its terrain's brush layer (`models/terrainLayer.js` `D.routes`, in the terrain's
+One record for every kind, kept in its terrain's brush layer (`world/gen/terrain/terrainLayer.js` `D.routes`, in the terrain's
 frame; saved with the scene, undone and redone with it). `normalizeRoute` gives the terrain's fields, then
 `world/transport/routes/routes.js` `normalizeTransport` the transport ones:
 
@@ -50,7 +50,7 @@ A **stop** (a station on its route):
 
 Its place follows its route: `stopPlace(route, stop)` → `{ x, z, heading }`; a route drawn again keeps its stations,
 clamped onto its new line (as a water structure follows its water path, [FEAT-235](../../plans/PLAN.md#feat-235) W2:
-`models/pathStructures.js`). `snapToRoute(routes, x, z, reach, mode)` finds the route nearest a click within reach of
+`world/gen/terrain/pathStructures.js`). `snapToRoute(routes, x, z, reach, mode)` finds the route nearest a click within reach of
 its edge (of a mode if given) and the stop's `s` and `lat` there (its lat kept within the platform's edge).
 
 The vehicle kinds (`VEHICLE_KINDS`: cruise speed m/s, capacity, length m): bus (10, 70), coach (20, 50), tram (9, 160;
@@ -60,7 +60,7 @@ plane (70, 180), helicopter (50, 12).
 **Old saves.** A route saved before these fields reads as one with its mode from its kind, its mode's vehicles and no
 stops; its old `station: 'bus' | 'train'` (a station at each end) is read by `routeStops(route)` as two stops at its
 ends (derived, not written into it; the route network still draws them as before). The route network
-(`models/routeNet.js`) draws a road or rail route's stops as bus stops and train stations; a sea or an air route is
+(`world/transport/routes/routeNet.js`) draws a road or rail route's stops as bus stops and train stations; a sea or an air route is
 no way for the cars (no edges in the network).
 
 **Drawing them.** WP-SR1 draws ⛴ sea routes (`kind: 'sea'`) into the same list; the 🚏 Station tool places stops
@@ -147,7 +147,7 @@ next vehicle going their way while it has room and leave it at theirs.
   fills it in**, and the leg's run is the way's. The ways are kept with the world's transit (`T.seaWays`) while it
   lasts; a leg with an end outside the world's box (a region's line from place to place) is not planned.
 - **In Play**: `models/voxelizer.js` gives a world whose scene has lines its `world.transit` (its routes in the world's
-  frame: `models/transitRoutes.js`); `sim/simulation.js` steps it (`stepTransit`: by the sky's clock while it runs,
+  frame: `world/transport/routes/transitRoutes.js`); `sim/simulation.js` steps it (`stepTransit`: by the sky's clock while it runs,
   at most ten minutes a step, begun again when the clock is set back or jumps on more than half an hour (the time pane,
   below), or when the routing pane's preview was showing; begun **warm**: `warmService` makes it two hours before the
   clock and runs it up to it, so what is under way stands on its route where the timetable has it; clock.json `service`);
@@ -200,7 +200,7 @@ next vehicle going their way while it has room and leave it at theirs.
   anchorage), its way the drawn sea route they are on (there and back, or round on a loop line), else the sea planner's;
   stations on several routes (WP-SEASTOP): each leg along the sea route both its ends stand on, the planner's where none
   was drawn between them (the spec's `route.via`, `drawnRoute.js planViaRoute`);
-  its boat the ferry rig's launch (`launch.*`: a 7 m motor launch, `models/rowBoat.js`); its timetable the line's, kept
+  its boat the ferry rig's launch (`launch.*`: a 7 m motor launch, `vehicles/boat/rowBoat.js`); its timetable the line's, kept
   at both ends of a there-and-back line, each boat leaving the end it is at at the next time no other boat of the line
   has taken there (one in late takes the slot it missed if no other boat has, up to `seaStops.json late` (an hour)
   after it, and leaves as soon as it can, as a late train does). **Its passengers** (WP-SEASTOP, `voyageLine.js`): at
@@ -412,8 +412,8 @@ terminal (a glass front to the apron), a jet bridge at each of its five stands a
 `airport` is its layout in its own frame (`custom` as above: a 2200 × 45 m runway 320 m to the right of the stands, its
 parallel taxiway with three exits and a holding point at each end, the apron's taxilane, five stands, the apron's and
 the terminal's footprints). Placed (Edit world › + Add › From 📦 Objects, or the assistant's `placeObject`), its params
-carry that layout (`models/imported.js importedParams`) and its station's id (`airport.station`, made unique in the
-scene: `models/transitRoutes.js stampAirportStation`); `worldTransitRoutes` gives each placed airport an air route of
+carry that layout (`public/library/models/imported.json importedParams`) and its station's id (`airport.station`, made unique in the
+scene: `world/transport/routes/transitRoutes.js stampAirportStation`); `worldTransitRoutes` gives each placed airport an air route of
 its own (`placed: true`, two points along its runway's way) with one stop of kind airport, its layout turned and moved
 with the object (`placedAirportRoutes`), so the 🚆 Routing pane, the assistant's `makeLine`, the service and the
 drawing see it as any airport: a flight line names it and another airport (a flight between stations on two routes goes
@@ -499,7 +499,7 @@ terminal's and parking tower's named points).
   drawn or walked (a master in the wheelhouse); it has no voxels (it does not burn or break, and nobody walks its deck);
   two ferries do not see each other (one coming in to a berth the other still lies at waits off it only by its
   timetable). Its berth is found by the station's quay at the waterline: a station with no quay within `afloat.quay` m
-  is a berth off the lane. A boat line run by the voyages' boats is sailed by a 7 m motor launch (`models/rowBoat.js`
+  is a berth off the lane. A boat line run by the voyages' boats is sailed by a 7 m motor launch (`vehicles/boat/rowBoat.js`
   boats are 7 m at most; a line asking more places is the 40 m ferry's, afloat). The line's passengers aboard the
   voyages' boats are counted, not drawn in the boat nor walked aboard; a late boat's expected time is reckoned at its
   cruise (on the water it may go slower or faster). A boat line sailed by the 40 m ferry keeps the boat's timetable

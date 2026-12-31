@@ -1,9 +1,9 @@
 import { spotsOf } from '../files/furniturePieces.js';
 import { groundPropsToWorld } from '../sim/groundProps.js';
 import { scatter, hasVegetation, patchInside, VEG_KEYS } from './vegetation.js';
-import { areaInside, resolveArea, areaRadius, terrainField, terrainAt } from './terrain.js';
-import { layerVegetation } from './terrainLayer.js';
-import { boulderField } from './terrainCharacter.js';
+import { areaInside, resolveArea, areaRadius, terrainField, terrainAt } from '../world/gen/terrain/terrain.js';
+import { layerVegetation } from '../world/gen/terrain/terrainLayer.js';
+import { boulderField } from '../world/gen/terrain/terrainCharacter.js';
 import { MAT, materialId } from '../sim/materials.js';
 import { wallSpanTurned } from '../sim/failure.js';
 import { World, hash3, F_ANCHOR } from '../sim/world.js';
@@ -12,7 +12,7 @@ import { feastToWorld } from '../sim/feast.js';
 import { gymToWorld } from '../sim/climbGym.js';
 import { waterSurfaceAt } from '../sim/stirrers.js';
 import { resolveTree, rotationMatrix, flattenObjects } from './composite.js';
-import { landOwners, stripGround, isTakeover } from './groundTakeover.js';
+import { landOwners, stripGround, isTakeover } from '../world/gen/terrain/groundTakeover.js';
 import { placeSmithy } from '../sim/smithy.js';
 import { placeGroundCover } from '../sim/groundCover.js';
 import { spotToWorld, voyageToWorld } from '../world/transport/sea/spots.js';
@@ -21,14 +21,14 @@ import { addBuiltSofts } from '../sim/softBodies.js';
 import { glassPatch } from '../sim/tyres.js';
 import { companionCreature } from '../sim/companions.js';
 import { sceneObjectRig } from '../rig/rigFiles.js';
-import { swarmsToWorld } from './swarmPaint.js';
-import { applySurfacePaint } from './surfacePaint.js';
-import { withCoatings } from './coatings.js';
+import { swarmsToWorld } from '../world/gen/terrain/swarmPaint.js';
+import { applySurfacePaint } from '../world/gen/terrain/surfacePaint.js';
+import { withCoatings } from '../objects/coatings.js';
 import { linkPlaces } from '../ai/placeAreas.js';
-import { expandSetups, linkCamps } from './homeSetups.js';
-import { followPaths } from './pathStructures.js';
+import { expandSetups, linkCamps } from '../world/gen/terrain/homeSetups.js';
+import { followPaths } from '../world/gen/terrain/pathStructures.js';
 import { footGround } from './treeFoot.js';
-import { transitOf } from './transitRoutes.js';
+import { transitOf } from '../world/transport/routes/transitRoutes.js';
 import { ferryVoyages } from '../world/transport/routes/ferryVoyages.js';
 import { placeHolds } from '../sim/handHolds.js';
 
@@ -192,7 +192,7 @@ export function insideFn(p, h) {
       };
     }
     case 'columns': {
-      // a height field (a terrain, models/terrain.js): nx × nz square cells of `cell` metres from
+      // a height field (a terrain, world/gen/terrain/terrain.js): nx × nz square cells of `cell` metres from
       // (x0, z0), each a column from lo[c] up to hi[c] (c = i + nx k; lo >= hi: none there)
       const { x0, z0, cell, nx, nz, lo, hi } = p;
       let y0 = Infinity;
@@ -247,7 +247,7 @@ export function expandVegetation(objects = [], h = 0.25) {
   for (const o of objects ?? []) {
     if (!o) continue;
     if (o.type === 'terrain') {
-      // (its brush layer's painted vegetation: there it replaces the areas', models/terrainLayer.js)
+      // (its brush layer's painted vegetation: there it replaces the areas', world/gen/terrain/terrainLayer.js)
       const L = layerVegetation(o.params);
       for (const a0 of o.params?.areas ?? []) {
         const a = resolveArea(a0);
@@ -256,7 +256,7 @@ export function expandVegetation(objects = [], h = 0.25) {
         extra.push(...scatter(a, (x, z) => areaInside(a, x, z) >= 0 && !L?.painted(x, z), [a.x - R, a.z - R, a.x + R, a.z + R], place(o)));
       }
       if (L) extra.push(...L.objects(place(o)));
-      // the boulder fields among its areas (models/terrainCharacter.js)
+      // the boulder fields among its areas (world/gen/terrain/terrainCharacter.js)
       for (const a0 of o.params?.areas ?? []) {
         const a = resolveArea(a0);
         if (a.enabled === false || a.character !== 'boulders' || !(a.boulders > 0)) continue;
@@ -293,7 +293,7 @@ export const TREE_ROOM = { pad: 1, maxTop: 64, maxAdd: 2.5e6 };
 /**
  * The world's size for a scene's objects (expandVegetation's: its trees too): its own, raised so that
  * its trees stand whole (TREE_ROOM). A tree's foot: its numeric y over the ground layer, or ('auto') the
- * terrains' surface under it (models/terrain.js terrainAt: the highest of them there). → { size, need,
+ * terrains' surface under it (world/gen/terrain/terrain.js terrainAt: the highest of them there). → { size, need,
  * cut } (need: the top the tallest tree asks, m; cut: whether a tree still reaches past the top).
  */
 export function treeRoom(ws, objects = []) {
@@ -313,7 +313,7 @@ export function treeRoom(ws, objects = []) {
   const grounds = [];
   for (const o of objects) {
     if (o?.type !== 'terrain') continue;
-    // (a ground taken over from a scene built in code, models/groundTakeover.js: counted as the generator's ground
+    // (a ground taken over from a scene built in code, world/gen/terrain/groundTakeover.js: counted as the generator's ground
     // it stands for is, not at all, so that the world it builds is the generator's voxel for voxel)
     if (o.params?.heightmap) continue;
     const p = resolveParams(MODELS.terrain, o.params);
@@ -353,10 +353,10 @@ export function treeRoom(ws, objects = []) {
 
 export function buildScene(scene) {
   const ws = scene.world;
-  // (the structures on water paths placed and fitted by their paths as they are now: FEAT-235 W2, models/pathStructures.js)
+  // (the structures on water paths placed and fitted by their paths as they are now: FEAT-235 W2, world/gen/terrain/pathStructures.js)
   followPaths(scene.objects ?? [], ws.h);
   const grown = expandVegetation(scene.objects, ws.h);
-  // (the groups' homes set up round their rally points, FEAT-251: library objects fitted to the ground, models/homeSetups.js)
+  // (the groups' homes set up round their rally points, FEAT-251: library objects fitted to the ground, world/gen/terrain/homeSetups.js)
   const setups = expandSetups(grown, ws.h, { size: ws.size });
   const objects = setups.records.length ? [...grown, ...setups.records] : grown;
   // (raised for its trees, FEAT-217: a crown that reached past the world's top was cut flat there)
@@ -373,7 +373,7 @@ export function buildScene(scene) {
 
   const ignitions = [];
   let spawn = null;
-  // a terrain that took over the ground of a scene built in code (models/groundTakeover.js): laid
+  // a terrain that took over the ground of a scene built in code (world/gen/terrain/groundTakeover.js): laid
   // after the scene's own objects (they stand where they stood), the generator's ground stripped
   // first; before the vegetation its areas and brushes planted (that stands on it)
   const deferred = [];
@@ -408,7 +408,7 @@ export function buildScene(scene) {
   anchorCutTrees(world);
   placeGroundCover(world); // mushrooms, grass, wildflowers by their ecology; the webs in the trees (sim/groundCover.js)
   // the brushes painted on the place's surfaces where there is no terrain's open ground (a floor underground or
-  // indoors, a deck, a roof, a wall; FEAT-264, models/surfacePaint.js): laid on the world as built
+  // indoors, a deck, a roof, a wall; FEAT-264, world/gen/terrain/surfacePaint.js): laid on the world as built
   if (scene.surfacePaint?.length) applySurfacePaint(world, scene.surfacePaint);
   world.objectTree = tree.map(({ path, depth, parent, end, rec, pose }) => ({ path, depth, parent, end, rec, pose }));
   // the places in the world its patrols and groups name (a terrain's areas: ai/placeAreas.js, FEAT-232)
@@ -418,7 +418,7 @@ export function buildScene(scene) {
     world.setupReports = setups.reports;
     linkCamps(world, setups.spots, (x, z) => surfaceY(world, x, z));
   }
-  // the scene's lines on its drawn routes: the service that runs them (FEAT-238, models/transitRoutes.js; world/transport/routes/service.js)
+  // the scene's lines on its drawn routes: the service that runs them (FEAT-238, world/transport/routes/transitRoutes.js; world/transport/routes/service.js)
   world.transit = transitOf(scene, world);
   // (its ferry lines sailed by the voyages' boats on the water, WP-TR2: world/transport/routes/ferryVoyages.js; not in a
   // world of places, whose voyages are its file's: scene.voyages; nor in a place of a world of places with lines, the
@@ -509,7 +509,7 @@ export { rotationMatrix };
 /** Voxelise one scene object into the world. */
 export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   // (opts.clip: [x0, z0, x1, z1], voxel columns (inclusive): its prims laid only there; a terrain
-  // laid again where a brush changed it, models/terrainRebuild.js)
+  // laid again where a brush changed it, world/gen/terrain/terrainRebuild.js)
   const clip = opts.clip ?? null;
   const model = MODELS[obj.type];
   if (!model) throw new Error(`Unknown model type '${obj.type}'`);
@@ -526,7 +526,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   const rig = obj.rig != null || model.rig != null ? sceneObjectRig(obj, model) : null;
   // (its numeric y given too: a model read from files takes the one made for where it puts its frame between two
   // voxels' middles, models/primFile.js yPhase)
-  // (the scene's copy's own coatings, painted on it in Edit world: ivy, boulders only where brushed, FEAT-326: models/coatings.js)
+  // (the scene's copy's own coatings, painted on it in Edit world: ivy, boulders only where brushed, FEAT-326: objects/coatings.js)
   const built = withCoatings(model.build(params, { h, rng, rig, obj, y: typeof obj.y === 'number' ? obj.y : 0, scene: opts.scene ?? null }), obj.coatings);
   // Snap the origin to a voxel centre so thin, axis aligned parts (wicks,
   // bars) map onto exactly one voxel line.
@@ -588,7 +588,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
     // the patrol area in world coordinates (its corners, so a rotated object rotates it)
     // (a drawn patrol, ai/patrol.js: its order, stops, sweep and leash as they are, its zone too)
     const area = en.area ? { ...en.area, corners: en.area.corners.map((c) => toWorld(...c)), ...(en.area.zone ? { zone: en.area.zone.map((c) => toWorld(...c)) } : {}) } : null;
-    // a fire team on a drawn patrol (models/squad.js): guards of their own squad until contact (ai/enemies.js), no fires lit
+    // a fire team on a drawn patrol (library/models/squad.json): guards of their own squad until contact (ai/enemies.js), no fires lit
     world.enemies.push({ p, home: p.slice(), objIndex: ownerIndex, health: 100, state: 'patrol', yaw: 0, area, leg: (en.routeStart ?? 0) % 4, ...(en.guard ? { guard: true, lureCooldown: Infinity } : {}), ...(en.key ? { key: en.key } : {}), ...(en.recoil != null ? { recoil: en.recoil } : {}), ...(en.fireMode ? { fireMode: en.fireMode } : {}), ...(en.squad ? { squad: en.squad, unit: en.unit, ...(en.side ? { side: en.side } : {}), loadout: en.loadout, threat: en.threat ? toWorld(...en.threat) : null, skill: en.skill, armour: en.armour, ...(en.retreat ? { retreat: { ...en.retreat, rally: en.retreat.rally ? toWorld(...en.retreat.rally) : null } } : {}), ...(en.ropes != null ? { ropes: en.ropes } : {}), ...(en.teamRope === false ? { teamRope: false } : {}), ...(en.flares ? { flares: en.flares } : {}), ...(en.illumFlares ? { illumFlares: en.illumFlares } : {}), ...(en.breakers ? { breakers: en.breakers } : {}), ...(en.windowEntry ? { windowEntry: en.windowEntry } : {}), ...(en.ambush ? { ambush: { ...en.ambush, zone: toWorld(...en.ambush.zone) } } : {}) } : {}), ...(!en.squad && en.soldier ? { unit: en.unit, skill: en.skill, armour: en.armour, soldier: true, lureCooldown: Infinity } : {}), ...(en.forceScale != null && en.forceScale !== 1 ? { forceScale: en.forceScale } : {}), ...senseFields(en), ...personFields(en), ...(en.clothWalk ? { clothWalk: { ...en.clothWalk, route: en.clothWalk.route.map(([x, z, wait]) => [toWorld(x, 0, z)[0], toWorld(x, 0, z)[2], wait ?? 0]) }, yaw: (en.yaw ?? 0) + rot } : {}), ...(en.drill ? { drill: { ...en.drill, at: toWorld(...en.drill.at), heading: en.drill.heading + rot, ...(en.drill.target ? { target: toWorld(...en.drill.target) } : {}) } } : {}) });
     // his companion at heel (the Rig's Agent › Companion: ai/agents.js companionSpec): a dog or an animal at his side, spawned with him (sim/companions.js)
     if (en.companion) {
@@ -601,21 +601,21 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   if (built.handHolds?.length) placeHolds(world, built.handHolds, toWorld, dirToWorld, ownerIndex);
   // wire on walls' tops (sim/wire.js): segments in the world
   for (const wr of built.wires ?? []) (world.wires ??= []).push({ ...wr, a: toWorld(...wr.a), b: toWorld(...wr.b) });
-  // working dogs (models/dog.js, sim/dogs.js)
+  // working dogs (library/models/dog.json, sim/dogs.js)
   for (const dg of built.dogs ?? []) (world.dogs ??= []).push({ ...dg, p: toWorld(...dg.p), home: toWorld(...dg.p), yaw: (dg.yaw ?? 0) + rot, owner: ownerIndex });
-  // animals: cats, squirrels, rabbits (models/animal.js, sim/animals.js); home: the object's centre
+  // animals: cats, squirrels, rabbits (library/models/animal.json, sim/animals.js); home: the object's centre
   for (const an of built.animals ?? []) (world.animals ??= []).push({ ...an, p: toWorld(...an.p), home: toWorld(...(an.home ?? an.p)), yaw: (an.yaw ?? 0) + rot, owner: ownerIndex });
-  // carts, balls and crates that move over the ground and leave their traces (models/groundProp.js, sim/groundProps.js;
+  // carts, balls and crates that move over the ground and leave their traces (library/models/groundProp.json, sim/groundProps.js;
   // FEAT-258): a cart's horse into the animals with its round
   if (built.groundProps?.length) groundPropsToWorld(world, built.groundProps, toWorld, rot, ownerIndex);
-  // sea life (models/seaLife.js): its area in the world, laid out on the bed when the world is ready (sim/seaLife.js)
+  // sea life (library/models/seaLife.json): its area in the world, laid out on the bed when the world is ready (sim/seaLife.js)
   // (a terrain laid again where a brush changed it: its earlier areas replaced, not doubled; FEAT-207)
   if (clip && ownerIndex >= 0 && world.seaSpawns?.length) world.seaSpawns = world.seaSpawns.filter((s) => s.owner !== ownerIndex);
   for (const sl of built.seaLife ?? []) {
     const cs = [toWorld(sl.box[0], 0, sl.box[1]), toWorld(sl.box[2], 0, sl.box[1]), toWorld(sl.box[0], 0, sl.box[3]), toWorld(sl.box[2], 0, sl.box[3])];
     (world.seaSpawns ??= []).push({ ...sl, box: [Math.min(...cs.map((c) => c[0])), Math.min(...cs.map((c) => c[2])), Math.max(...cs.map((c) => c[0])), Math.max(...cs.map((c) => c[2]))], owner: ownerIndex });
   }
-  // insects and small fish schools painted on a terrain (models/swarmPaint.js, PLAN3 HM d): their homes in the world, spawned near the eye (render/swarms.js)
+  // insects and small fish schools painted on a terrain (world/gen/terrain/swarmPaint.js, PLAN3 HM d): their homes in the world, spawned near the eye (render/swarms.js)
   if (built.swarms?.length || world.swarms?.some((s) => s.owner === ownerIndex)) swarmsToWorld(world, built.swarms ?? [], toWorld, ownerIndex, (d) => dirToWorld(d));
   for (const fl of built.flights ?? []) world.flights.push({ ...fl, p: toWorld(...fl.p), target: toWorld(...fl.target), home: toWorld(...fl.home), owner: ownerIndex });
   for (const he of built.helis ?? []) world.helis.push({ ...he, p: toWorld(...he.p), lz: toWorld(...he.lz), yaw: (he.yaw ?? 0) + rot, owner: ownerIndex }); // ai/helicopter.js
@@ -640,10 +640,10 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   // what catches cloth (sim/lines.js snags: a nail in a post, a branch): its point in the world
   for (const s of built.snags ?? []) (world.snags ??= []).push({ ...s, p: toWorld(...s.p), owner: ownerIndex });
   for (const s of built.inertSystems ?? []) world.inertSystems.push({ ...s, p: toWorld(...s.p), fired: false });
-  // a window (models/window.js): its params and its place (origin at its sill's middle, across it, out of it: sim/windows.js)
+  // a window (library/models/window.json): its params and its place (origin at its sill's middle, across it, out of it: sim/windows.js)
   // a weather zone (library/models/weatherZone.json): its settings and its place (sim/weatherZones.js)
   if (built.weatherZone) (world.weatherZones ??= []).push({ params: built.weatherZone, owner: ownerIndex, c: toWorld(0, 0, 0), across: dirToWorld([1, 0, 0]) });
-  // a flood light, an alarm, a gravity zone (models/floodLight.js, alarm.js, gravityZone.js: sim/alarms.js, sim/gravity.js)
+  // a flood light, an alarm, a gravity zone (library/models/floodLight.json, alarm.json, gravityZone.json: sim/alarms.js, sim/gravity.js)
   // a catapult (library/models/catapult.json): its parts' places in the world, the way it throws (sim/catapult.js)
   if (built.catapult) {
     const C = built.catapult;
@@ -680,8 +680,8 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
     const r0 = pt(G.region[0], G.region[1]), r1 = pt(G.region[2], G.region[3]);
     (world.groundCoverRecs ??= []).push({ ...G, points: G.points.map(([x, z, t, s, a]) => { const q = pt(x, z); return a == null ? [q[0], q[2], t, s] : [q[0], q[2], t, s, a]; }), rings: G.rings.map(([x, z, r, s]) => { const q = pt(x, z); return [q[0], q[2], r, s]; }), region: [Math.min(r0[0], r1[0]), Math.min(r0[2], r1[2]), Math.max(r0[0], r1[0]), Math.max(r0[2], r1[2])] });
   }
-  // a naval launcher (models/navalLauncher.js): its rack's place and way (sim/launchers.js)
-  // a firing point on a range (models/gunRest.js): its muzzle and aim points (sim/gunRest.js)
+  // a naval launcher (library/models/navalLauncher.json): its rack's place and way (sim/launchers.js)
+  // a firing point on a range (library/models/gunRest.json): its muzzle and aim points (sim/gunRest.js)
   if (built.gunRest) (world.gunRests ??= []).push({ ...built.gunRest, p: toWorld(...built.gunRest.p), owner: ownerIndex });
   // a spike strip, a nail board on the road (its model file spikeStrip.json: sim/tyres.js w.tyreHazards); broken glass: lying
   // shards, the engine's own (sim/windows.js w.shards: they cut a tyre and a foot alike)
@@ -710,15 +710,15 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
       if (bed) (world.beds ??= []).push((P.bedSpot = bed));
     }
   }
-  // voyages (models/voyage.js, src/world/transport/sea/voyages.js): a voyage's stops, a camp site's, a tavern's spots
+  // voyages (library/models/voyage.json, campSite.json, tavern.json; src/world/transport/sea/voyages.js): a voyage's stops, a camp site's, a tavern's spots
   for (const v of built.voyages ?? []) (world.voyageSpecs ??= []).push({ ...voyageToWorld(v, toWorld, rot), owner: ownerIndex });
   for (const sp of built.voyageSpots ?? []) (world.voyageSpots ??= []).push({ ...spotToWorld(sp, toWorld, dirToWorld), owner: ownerIndex });
   // seats (a chair's, a couch's: sim/acts.js): where one sits, which way he faces
   for (const st of built.seats ?? []) (world.seats ??= []).push({ p: toWorld(...st.p), facing: dirToWorld(st.facing), owner: ownerIndex, by: null });
   if (built.lamp) (world.lamps ??= []).push({ ...built.lamp, p: toWorld(...built.lamp.p), dir: dirToWorld(built.lamp.dir), owner: ownerIndex, on: false });
-  // scene lights (models/light.js): omni or directional, its colour, strength, reach, when it is on (render/sceneLights.js)
+  // scene lights (library/models/light.json): omni or directional, its colour, strength, reach, when it is on (render/sceneLights.js)
   if (built.light) (world.lights ??= []).push({ ...built.light, ...(obj.keys?.length ? { keys: obj.keys } : {}), p: toWorld(...built.light.p), dir: dirToWorld(built.light.dir), owner: ownerIndex });
-  // light pieces of an object or building (models/pieceLightWorld.js): each with its own schedule
+  // light pieces of an object or building (rig/pieceLightWorld.js): each with its own schedule
   for (const L of built.lights ?? []) (world.lights ??= []).push({ ...L, p: toWorld(...L.p), dir: dirToWorld(L.dir), owner: ownerIndex });
   if (built.alarm) (world.alarms ??= []).push({ ...built.alarm, p: toWorld(...built.alarm.p), face: dirToWorld(built.alarm.face), button: toWorld(...built.alarm.button), across: dirToWorld([1, 0, 0]), owner: ownerIndex, active: false });
   // surveillance (models/surveillance.js, sim/surveil.js): a camera, a power cabinet, a server, a monitor wall, a mirror
@@ -726,7 +726,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   if (built.cabinet) (world.cabinets ??= []).push({ ...built.cabinet, p: toWorld(...built.cabinet.p), front: dirToWorld(built.cabinet.front), mainA: toWorld(...built.cabinet.mainA), mainB: toWorld(...built.cabinet.mainB), owner: ownerIndex });
   if (built.server) (world.servers ??= []).push({ ...built.server, p: toWorld(...built.server.p), owner: ownerIndex });
   if (built.monitor) (world.monitors ??= []).push({ ...built.monitor, p: toWorld(...built.monitor.p), face: dirToWorld(built.monitor.face), seat: toWorld(...built.monitor.seat), across: dirToWorld([1, 0, 0]), owner: ownerIndex });
-  // a command post (models/commandPost.js): the intel board's post (ai/intel.js w.commandPost), its monitor wall, its guns
+  // a command post (library/models/commandPost.json): the intel board's post (ai/intel.js w.commandPost), its monitor wall, its guns
   if (built.commandPost) {
     const C = built.commandPost;
     const cp = { ...C, p: toWorld(...C.p), wall: { ...C.wall, p: toWorld(...C.wall.p), face: dirToWorld(C.wall.face), across: dirToWorld([1, 0, 0]) }, owner: ownerIndex };
@@ -735,7 +735,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   }
   if (built.mirror) (world.mirrorSpecs ??= []).push({ ...built.mirror, c: toWorld(...built.mirror.c), n: dirToWorld(built.mirror.n), owner: ownerIndex });
   if (built.gravityZone) (world.gravityZones ??= []).push({ params: built.gravityZone, c: toWorld(0, built.gravityZone.shape === 'sphere' ? built.gravityZone.width / 2 : built.gravityZone.height / 2, 0), across: dirToWorld([1, 0, 0]), owner: ownerIndex });
-  // a time zone (library/models/timeZone.json: sim/timeZones.js), its middle as a gravity zone's; a fountain's jet (models/waterJet.js: sim/zoneWater.js)
+  // a time zone (library/models/timeZone.json: sim/timeZones.js), its middle as a gravity zone's; a fountain's jet (library/models/waterJet.json: sim/zoneWater.js)
   if (built.timeZone) (world.timeZones ??= []).push({ params: built.timeZone, c: toWorld(0, built.timeZone.shape === 'sphere' ? built.timeZone.width / 2 : built.timeZone.height / 2, 0), across: dirToWorld([1, 0, 0]), owner: ownerIndex, ...(built.timeZone.delay > 0 ? { fade: 0 } : {}) });
   if (built.waterJet) (world.waterJets ??= []).push({ ...built.waterJet, p: toWorld(...built.waterJet.p), v: dirToWorld(built.waterJet.v), basin: { ...built.waterJet.basin, c: toWorld(...built.waterJet.basin.c) }, owner: ownerIndex, acc: 0 });
   if (built.window) (world.windows ??= []).push({ params: built.window, owner: ownerIndex, origin: toWorld(0, 0, 0), across: dirToWorld([1, 0, 0]), out: dirToWorld([0, 0, 1]) });
@@ -745,15 +745,15 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   if (built.vacuum?.autoSeal === false) world.autoSeal = false; // (its doors do not close themselves on a pressure drop)
   // (a tree held in bloom: sim/foliage.js; an old tree's hollow: drawn by render/castleCourt.js)
   if (built.tree) world.trees.push({ owner: ownerIndex, species: built.tree.species, kind: built.tree.kind ?? built.tree.species, seed: built.tree.seed ?? 1, segs: built.tree.skeleton.map((s) => ({ ...s, a: toWorld(...s.a), b: toWorld(...s.b) })), ...(built.tree.bloom != null ? { bloom: built.tree.bloom } : {}), ...(built.tree.hollow ? { hollow: { ...built.tree.hollow, p: toWorld(...built.tree.hollow.p), n: dirToWorld(built.tree.hollow.n) } } : {}) });
-  // dead wood and what a scene says grows on a tree (models/deadWood.js, models/treeGrowth.js; sim/treeDetail.js: its growths close up)
+  // dead wood and what a scene says grows on a tree (library/models/deadWood.json, models/treeGrowth.js; sim/treeDetail.js: its growths close up)
   if (built.deadWood) (world.deadWood ??= []).push({ ...built.deadWood, p: toWorld(0, 0, 0), axis: dirToWorld([1, 0, 0]), owner: ownerIndex });
   if (built.treeGrowth) (world.treeGrowth ??= []).push({ ...built.treeGrowth, p: toWorld(0, 0, 0) });
-  // a shore's small things (models/beach.js beachShore; render/shore.js): marram tufts, wrack, shells: [x, y, z, size, turn]
+  // a shore's small things (tools/authoring/lands/beach.js beachShore; render/shore.js): marram tufts, wrack, shells: [x, y, z, size, turn]
   if (built.shore) {
     const S = (world.shore ??= { marram: [], wrack: [], shells: [] });
     for (const kind of ['marram', 'wrack', 'shells']) for (const q of built.shore[kind] ?? []) S[kind].push([...toWorld(q[0], q[1], q[2]), q[3], q[4] + rot]);
   }
-  // the Ivy brush's climbing plants (models/ivyPaint.js terrainIvy; render/ivy.js draws them): the vines
+  // the Ivy brush's climbing plants (world/gen/terrain/ivyPaint.js terrainIvy; render/ivy.js draws them): the vines
   // routed over the ground with their leaves in the world's frame; the steep cliffs' climbable faces
   // are climbRocks records (below), the renderer grows ivy up them from their spec.ivy
   if (built.ivy) {
@@ -773,9 +773,9 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   }
   // the castle's court (library/models/castleCourt.json): its fountains and drawbridge (sim/castleCourt.js)
   for (const f of built.fountains ?? []) (world.fountains ??= []).push({ ...f, owner: ownerIndex, spouts: f.spouts.map((q) => ({ ...q, p: toWorld(...q.p), v: dirToWorld(q.v) })), pond: { ...f.pond, c: toWorld(...f.pond.c) } });
-  // a great hall's feast (models/greatHall.js, sim/feast.js): its seats, the jester's floor, the servants' ways
+  // a great hall's feast (library/models/greatHall.json, sim/feast.js): its seats, the jester's floor, the servants' ways
   for (const f of built.feasts ?? []) (world.feasts ??= []).push(feastToWorld(f, toWorld, dirToWorld, ownerIndex));
-  // a climbing gym's life (models/climbGym.js, sim/climbGym.js): its spots, its ways, its bar
+  // a climbing gym's life (library/models/climbGym.json, sim/climbGym.js): its spots, its ways, its bar
   for (const g of built.climbGyms ?? []) (world.climbGyms ??= []).push(gymToWorld(g, toWorld, dirToWorld, ownerIndex));
   for (const b of built.drawbridges ?? []) (world.drawbridges ??= []).push({ ...b, owner: ownerIndex, hinge: toWorld(...b.hinge), out: dirToWorld(b.out), across: dirToWorld(b.across), lever: toWorld(...b.lever), chainTop: b.chainTop.map((q) => toWorld(...q)) });
   if (built.volcano) {
@@ -783,7 +783,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
     const sh = V.shape && { ...V.shape, base: toWorld(...V.shape.base), bowl: toWorld(...V.shape.bowl), ridges: V.shape.ridges.map((r) => ({ ...r, a: toWorld(...r.a), b: toWorld(...r.b) })) };
     world.volcanoes.push({ ...V, shape: sh, crater: toWorld(...V.crater), rim: oy + V.rim, state: 'dormant' });
   }
-  // snow a terrain lays on its snowfields (models/terrain.js): its depth (m) per voxel column of
+  // snow a terrain lays on its snowfields (world/gen/terrain/terrain.js): its depth (m) per voxel column of
   // the world, sampled in the model's frame; the snow field takes it when it starts (sim/snow.js)
   if (built.snow) {
     const S = (world.snowDepth0 ??= new Float32Array(world.nx * world.nz));
@@ -1061,7 +1061,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
           const ya = Math.max(y0, Math.floor((p.lo[c] + oy) / h - 0.5) - 1);
           let yb = Math.min(y1, Math.ceil((p.hi[c] + oy) / h - 0.5) + 1);
           if (p.cap) {
-            // (a taken-over ground, models/terrain.js: raised above its top as taken over, it rises
+            // (a taken-over ground, world/gen/terrain/terrain.js: raised above its top as taken over, it rises
             // only to the first voxel not its own there: a building, a quay, a roof stands on it as
             // it stood, nothing laid in it or on it)
             const yc = Math.max(1, Math.round((p.cap[c] + oy) / h));

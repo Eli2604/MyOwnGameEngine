@@ -13,7 +13,7 @@ import RAIL from '../../../../public/examples/scenes/portCity/railway.json' with
  *
  * A station lies in a strip along its city's north edge (the city's layout keeps it clear of
  * roads: src/world/gen/city/layout.js `rail`), the tracks running east-west through it. The city's level
- * is one voxel over its ground (models/cityStreets.js); the tracks lie on the ground itself, in a
+ * is one voxel over its ground (library/models/cityStreets.json); the tracks lie on the ground itself, in a
  * trough a metre below the streets, so the platforms are the city's level: level with the street
  * (no step from the road to the platform) and level with the train's floor (the car's floor 0.8 m
  * over the rails: src/vehicles/train/trainData.js). A footbridge with stairs crosses to the far platform.

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Parts, box, boxMinMax, beam, rod, lathe, hoop, ring, lump, prism, mat4, tint, clean } from './villageKit.js';
 
 /**
- * What of the village is still modelled in code: the landing stage of models/fantasyIsland.js (planks with gaps on
+ * What of the village is still modelled in code: the landing stage of models/landingStage.js (planks with gaps on
  * stringers, piles with weed and barnacles at the waterline, mooring posts, rope, a coil, a net, a ladder, a barrel and
  * crates at its end) and a cobbled way (models/villageProp.js 'cobbles': stones laid along its line on the ground).
  * The props themselves (barrel, crate, cart, well, fence, woodpile, sacks, lantern, stall, forge, hive, dung) are
@@ -144,7 +144,7 @@ const BUILD = {
       }
     }
   },
-  /** The landing stage (models/fantasyIsland.js landingStage): p.length, p.ph (deck), p.sea. */
+  /** The landing stage (models/landingStage.js landingStage): p.length, p.ph (deck), p.sea. */
   landing(B, Lo, p) {
     const R = B.R;
     const L = p.length;

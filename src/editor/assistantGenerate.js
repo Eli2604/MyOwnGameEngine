@@ -13,7 +13,7 @@
  *   objectMotion         an object rigged as a four-legged animal (objects/rigFit.js: a camel moving as a horse),
  *                        or its trunk and leaves swaying in the wind (objects/wind.js: a palm)
  *   saveObjectToProject  an object written to the project (public/library/objects/: git; objects/projectLibrary.js)
- *   buildHouse           a house file written by the house generator from its parameters (models/houseGenerator.js:
+ *   buildHouse           a house file written by the house generator from its parameters (world/gen/building/houseGenerator.js:
  *                        "a two-storey brick house with 3 windows a side"); placeObject { type: 'house', params: { file } }
  *
  * They take minutes and make one thing each, so they are done when called (no preview): the object is the
@@ -71,7 +71,7 @@ async function proposeOnImport(P, entry) {
   try {
     const { loadDesign } = await import('../objects/library.js');
     const { proposePieces } = await import('../objects/pieces.js');
-    const { normalizeEntry } = await import('../models/modelLibrary.js');
+    const { normalizeEntry } = await import('../objects/modelLibrary.js');
     const D = await loadDesign(P.store, entry.id);
     if (!D?.mesh) return null;
     const r = proposePieces(entry, D.mesh);
@@ -123,9 +123,9 @@ export const generateMethods = {
       ...(prop ? { pieces: prop.pieces.map((p) => ({ name: p.name, material: p.material ?? null, tags: p.tags ?? [] })), tags: prop.tags } : {}),
     };
   },
-  /** The house generator's parameters (models/houseGenerator.js HOUSE_PARAMS) → its file, written to the project. */
+  /** The house generator's parameters (world/gen/building/houseGenerator.js HOUSE_PARAMS) → its file, written to the project. */
   async buildHouse(a = {}) {
-    const { HOUSE_PARAMS, houseParams, generateHouse } = await import('../models/houseGenerator.js');
+    const { HOUSE_PARAMS, houseParams, generateHouse } = await import('../world/gen/building/houseGenerator.js');
     const bad = Object.keys(a).filter((k) => !(k in HOUSE_PARAMS));
     if (bad.length) throw new Error(`Not a house parameter: ${bad.join(', ')} (they are ${Object.keys(HOUSE_PARAMS).join(', ')}).`);
     const r = await generateHouse(a);

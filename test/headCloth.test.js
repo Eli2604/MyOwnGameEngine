@@ -6,7 +6,7 @@ import { HEAD_CLOTH, looseAt, clothNodes, makeHeadCloth, stepHeadCloth, nodeOffs
 import { SkinCloth } from '../src/operator/headClothFig.js';
 import { BI } from '../src/operator/rig.js';
 import { parseIctHead, setIctHead, IctHead, NECK_FOOT, neckFrameOf } from '../src/operator/ictHead.js';
-import { dogHeadPrims, buildDogHead, dogHeadSpec } from '../src/models/dogHead.js';
+import { dogHeadPrims, buildDogHead, dogHeadSpec } from '../src/render/dogHead.js';
 
 // FEAT-377 (WP-HEADCLOTH): the head's soft skin as cloth over the skull: held by a stiffness (tight over the skull, loose
 // in the cheeks, jowls, lips and the neck's folds), pulled by the mouse and springing back, thrown by a head's shake

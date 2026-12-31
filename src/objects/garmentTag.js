@@ -3,7 +3,7 @@
  * the body it covers, how it is worn (rigid at an attach point, or fitted and skinned as cloth), its layer, its cloth,
  * and the frame of the figure it was taken from (that figure's box: sim/garmentFit.js reads the source's skeleton from
  * it and moves the garment from that body onto another's). Kept on the 📦 library object's entry as `garment`
- * (models/modelLibrary.js normalizeEntry); proposed when a piece is saved as an object (objects/library.js
+ * (objects/modelLibrary.js normalizeEntry); proposed when a piece is saved as an object (objects/library.js
  * promotePiece { garment }), the user's to change in Objects. Pure data: no three.js.
  *
  *   entry.garment = { kind, covers: [regions], fit: 'rigid' | 'cloth', layer, cloth, source: { box, from, piece, pose },
@@ -162,7 +162,7 @@ export function slotOfTemplate(t) {
   if (/^dress$/.test(t)) return 'top';
   if (/^(boots|shoes)$/.test(t)) return 'feet';
   if (/^gloves$/.test(t)) return 'hands';
-  if (/^(hood|hat|cap)$/.test(t)) return 'head';
+  if (/^(hood|hat|cap|bandana)$/.test(t)) return 'head';
   if (/^(cloak|cape)$/.test(t)) return 'cloak';
   if (/^scarf$/.test(t)) return 'neck';
   return null;

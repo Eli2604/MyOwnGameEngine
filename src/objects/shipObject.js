@@ -23,7 +23,7 @@
  *   flagImage(nation, 'ensign' | 'pennant') → { w, h, rgba } (rows from the top: the hoist at the left)
  *   frigateObject() → { mesh, rig, looks, files, lines, sails }: the library's frigate, a look a flag ('ships/ships/frigate#britain'),
  *                       each look's flags a PNG file of it (flag-<nation>-ensign.png, …); her default's in her .glb too
- *   frigateRigging(mesh, offset) → { lines, sails } (WP-OBJCABLE: her rigging as the object's own lines, models/objectLines.js):
+ *   frigateRigging(mesh, offset) → { lines, sails } (WP-OBJCABLE: her rigging as the object's own lines, objects/objectLines.js):
  *                       her standing rigging (every mast's shrouds, futtock shrouds, backstays and stays; the bowsprit's
  *                       bobstays and shrouds) from her layout, each end tied to the part it is on (the mesh's nearest
  *                       region); the fore mast's three square sails as cloth laced to their yards (they stand for her mesh's
@@ -34,7 +34,7 @@ import { frigateLayout, railY, sternX, stemX, KEEL_Y, DECK_Y } from '../vehicles
 import { hullPoint } from '../render/frigateHull.js';
 import { NATIONS } from '../ai/nations.js';
 import { MeshBuild, bar, block, hexOf, centreOnBase } from './meshBuild.js';
-import { nearestRegion } from '../models/objectLines.js';
+import { nearestRegion } from './objectLines.js';
 
 /** The flags' images' sizes (px): the ensign 3.6 by 2.4 m, the pennant 9 by 0.4 m. */
 const FLAG_PX = { ensign: [96, 64], pennant: [128, 8] };
@@ -82,7 +82,7 @@ export async function frigateObject() {
   return { ...B, looks, files, ...frigateRigging(B.mesh, B.offset) };
 }
 
-/** Her standing rigging's kinds as the object's line kinds (models/objectLines.js OBJ_LINE_KINDS). */
+/** Her standing rigging's kinds as the object's line kinds (objects/objectLines.js OBJ_LINE_KINDS). */
 const RIG_KIND = { shroud: 'shroud', futtock: 'shroud', bowspritShroud: 'shroud', backstay: 'stay', stay: 'stay', bobstay: 'stay' };
 /** Her sails made cloth (the fore mast's square sails: her mesh's "Fore sails" part). */
 export const CLOTH_SAILS = ['foreCourse', 'foreTopsail', 'foreTopgallant'];

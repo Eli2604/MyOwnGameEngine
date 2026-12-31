@@ -136,7 +136,7 @@ function stateOf(sim) {
  * windscreen runs (from its foot at the cowl to its top at the roof's front), the roof, the floor,
  * the dash, the bonnet, the doors' inside. The windscreen's lines are sim/crashGlass.js's; the rest
  * of the luxury SUV's from its body lines (rig/suvMesh.js BODY: test/bodyRagdoll.test.js checks
- * them); a car's from its size (models/car.js).
+ * them); a car's from its size (library/models/car.json).
  */
 export function cabinOf(c) {
   const S = c.spec ?? {};

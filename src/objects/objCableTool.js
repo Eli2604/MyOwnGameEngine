@@ -1,14 +1,14 @@
 import * as THREE from 'three';
-import { CablePicker, pickKeyAction } from '../models/cablePick.js';
-import { LINE_RULES as RULES, OBJ_LINE_KINDS, newObjectLine, pieceOfRegion, pieceBox, sailOnBox, freshId, linePoints, objectFrameOf, linesSummary, normalizeObjectLines, normalizeObjectSails, SAIL_CORNERS, lineWithHook, lineWithoutHook, editObjectLines } from '../models/objectLines.js';
-import { SHAPE_RULES, EDGE_MODES, meshEdges, nearestMeshEdge, edgeChain, nearestAlong, hangDropEnd } from '../models/cableShapes.js';
+import { CablePicker, pickKeyAction } from './cablePick.js';
+import { LINE_RULES as RULES, OBJ_LINE_KINDS, newObjectLine, pieceOfRegion, pieceBox, sailOnBox, freshId, linePoints, objectFrameOf, linesSummary, normalizeObjectLines, normalizeObjectSails, SAIL_CORNERS, lineWithHook, lineWithoutHook, editObjectLines } from './objectLines.js';
+import { SHAPE_RULES, EDGE_MODES, meshEdges, nearestMeshEdge, edgeChain, nearestAlong, hangDropEnd } from './cableShapes.js';
 import { piecesOf } from './pieces.js';
 import { meshBounds } from './design.js';
 import { mat } from '../render/materials.js';
 
 /**
  * The Objects editor's 🔌 Lines tool (WP-OBJCABLE, FEAT-450): the scene's 🔌 Cable tool (editor/cableTool.js) for
- * an object's own parts, the picking shared with it (models/cablePick.js). In Physics › 🔌 Lines and sails:
+ * an object's own parts, the picking shared with it (objects/cablePick.js). In Physics › 🔌 Lines and sails:
  *
  *   Tie a line    click a part of the object, then another: a line between them, each end on the part's surface
  *                 where it was clicked; more clicks add nodes (each tied where it is); Enter or a double click
@@ -19,14 +19,14 @@ import { mat } from '../render/materials.js';
  *                 its clews then tied down with sheets (Tie a line from its foot corner).
  *
  *   Along edges   (WP-CABLES3, FEAT-397) click an edge of the mesh: a line along it, its chain or its loop (the scene
- *                 tool's edges: models/cableShapes.js), tied at each vertex to the part clicked.
+ *                 tool's edges: objects/cableShapes.js), tied at each vertex to the part clicked.
  *   Hang a line   (FEAT-398) click a part (or several), Enter: a line hanging from it (its drop, its length, coiled at
  *                 its foot) or between them in its catenary (its slack a share of each span).
  *   Hooks         (FEAT-407) click on a line: a hook there (tied, a load of kg, or free); on a hook: taken off.
  *   All lines     (FEAT-403) the kind, diameter and slack of every line, or those of one kind, in one step.
  *
- * Kept on the object's entry (`lines`, `sails`: models/objectLines.js, in the object's frame, by part id and point);
- * placed in a scene each copy has them, on the line solver in Play (models/imported.js).
+ * Kept on the object's entry (`lines`, `sails`: objects/objectLines.js, in the object's frame, by part id and point);
+ * placed in a scene each copy has them, on the line solver in Play (library/models/imported.json).
  *
  *   const T = objectCables({ holder, doc: () => D, save: (patch) => saveMeta(patch), say });
  *   T.section()   the panel's rows        T.wants()      a click on the object is the tool's
@@ -104,7 +104,7 @@ export function objectCables(ctx) {
   const entry = () => D()?.entry ?? null;
   const lines = () => normalizeObjectLines(entry()?.lines) ?? [];
   const sails = () => normalizeObjectSails(entry()?.sails) ?? [];
-  /** The object's frame against its editor mesh (models/objectLines.js objectFrameOf). */
+  /** The object's frame against its editor mesh (objects/objectLines.js objectFrameOf). */
   const frame = () => {
     const m = D()?.mesh;
     return objectFrameOf(m ? meshBounds(m) : null, entry()?.transform ?? {});

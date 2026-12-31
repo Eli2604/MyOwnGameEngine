@@ -13,7 +13,7 @@ const { saveDesign, loadDesign } = await import('../src/objects/library.js');
 const { fitQuadruped, RIG_BONES, normalizeRig } = await import('../src/objects/rigFit.js');
 const { writeRiggedGlb, riggedImport, rigJoints, RIGGED_FORMAT, ROOT_JOINT } = await import('../src/objects/riggedGlb.js');
 const { readGlb, writeGlb } = await import('../src/objects/glb.js');
-const { normalizeEntry } = await import('../src/models/modelLibrary.js');
+const { normalizeEntry } = await import('../src/objects/modelLibrary.js');
 const BC = await import('../src/rig/beastClips.js');
 const { buildFittedBeast } = await import('../src/render/fittedBeast.js');
 

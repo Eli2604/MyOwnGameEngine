@@ -5,7 +5,7 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { diskScene } from '../src/files/sceneKeys.js';
 import { liningRuns, liningFrames, PathLinings } from '../src/render/pathLinings.js';
 import { drawnWaterTops } from '../src/render/voxels.js';
-import { LINING_RULES } from '../src/models/waterPaths.js';
+import { LINING_RULES } from '../src/world/gen/terrain/waterPaths.js';
 import { MATERIALS } from '../src/sim/materials.js';
 import { F_LIQUID } from '../src/sim/world.js';
 

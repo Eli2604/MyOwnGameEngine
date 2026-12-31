@@ -1,5 +1,5 @@
 /**
- * The meshes of imported models (PLAN2 L: models/imported.js) for the world's drawing: read from
+ * The meshes of imported models (PLAN2 L: library/models/imported.json) for the world's drawing: read from
  * their files in the browser's model library (editor/modelStore.js) and stood as their entry says
  * (turned, scaled, the pivot at the origin: models/meshTools.js placedModel). Read once per entry
  * and transform; render/statue.js draws one over its voxels as a scanned object. A designed object's
@@ -7,7 +7,7 @@
  * material's kind in its colour), as the Objects module draws them. An object with looks (entry.looks: the frigate's
  * flags) drawn in the one its id names ('<id>#<look>', else its default): its parts' maps its look's files.
  */
-import { getEntry } from '../models/modelLibrary.js';
+import { getEntry } from '../objects/modelLibrary.js';
 import { objectVariant } from '../objects/libraryIds.js';
 import { placedModel } from '../models/meshTools.js';
 import { modelStore } from '../editor/modelStore.js';

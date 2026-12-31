@@ -1,16 +1,16 @@
 import { test } from 'node:test';
-import { reefTerrain } from '../src/models/reef.js';
+import { reefTerrain } from '../src/world/gen/terrain/reef.js';
 import assert from 'node:assert/strict';
 import { costOf, budget, budgetScale } from './costBudget.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { stepSea, waterColumn, bedKind } from '../src/sim/seaLife.js';
 import { emitSound } from '../src/ai/perception.js';
 import { shoot } from '../src/sim/wounds.js';
-import seaLifeModel from '../src/models/seaLife.js';
+const seaLifeModel = (await import('../src/models/fileModel.js')).fileModel('seaLife');
 import { seed } from './seed.js';
 
 /**
- * A stretch of reef coast (models/reef.js reefTerrain, its reef's own life off: land in the north, the shallows with
+ * A stretch of reef coast (world/gen/terrain/reef.js reefTerrain, its reef's own life off: land in the north, the shallows with
  * rocks, deep water in the south) and its sea life. The sea life alone is stepped (stepSea) with
  * the world's clock: the rest of the world has nothing to do here.
  */
@@ -196,7 +196,7 @@ test('the cost: the reef’s sea life a step, with you and the camera on it', ()
 
 test('a near-only area’s life: its files asked for and waited on from the start, each read once (FEAT-223: the reef and the harbour said ready, then files: false when the eye came near)', async () => {
   const THREE = await import('three');
-  const { seaFilesWanted } = await import('../src/models/seaLife.js');
+  const { seaFilesWanted } = await import('../src/sim/seaFiles.js');
   const { SeaLifeRenderer, SEA_CREATURES_FIGURE } = await import('../src/render/seaLife.js');
   const { CetaceanRenderer, cetaceanLook } = await import('../src/render/cetaceans.js');
   const { FISH_FIGURE } = await import('../src/render/fishLook.js');

@@ -12,7 +12,7 @@ import { fullKit } from '../src/ai/loadout.js';
 import { wearKitGear, shieldModel, wornPiece, SHIELD_OBJECTS } from '../src/operator/kitGear.js';
 import { KIT_OBJECTS, SHIELD_KINDS, ARMOUR_METALS } from '../src/ai/agentKit.js';
 import { setWornLoader } from '../src/operator/wornObjects.js';
-import { registerEntries, unregisterEntry } from '../src/models/modelLibrary.js';
+import { registerEntries, unregisterEntry } from '../src/objects/modelLibrary.js';
 
 const GOLDEN = JSON.parse(fs.readFileSync(new URL('./kitWornGolden.json', import.meta.url), 'utf8'));
 const LIB = (id) => new URL(`../public/library/objects/${id}/entry.json`, import.meta.url);

@@ -241,7 +241,7 @@ const U4At = (k, i) => {
     return v;
   });
 };
-/** faceTeeth.js TEETH_FRAG rgb24: a colour packed in one number (models/tongueSet.js packTongue), 0..1 sRGB. */
+/** faceTeeth.js TEETH_FRAG rgb24: a colour packed in one number (people/body/tongueSet.js packTongue), 0..1 sRGB. */
 const rgb24 = (g) => vec3(floor(g.div(65536)), mod(floor(g.div(256)), 256), mod(g, 256)).div(255);
 /** The dark-skin scale of blushing (garment.js bdk; face.json blush.dark; blushMul's k). */
 const blushDark = (t) => mix(BL.dark.k, 1, smoothstep(BL.dark.lum[0], BL.dark.lum[1], lumOf(t)));
@@ -325,7 +325,7 @@ function teethShade(s) {
   const Th = HEAD_SHAPE.teeth;
   return select(s.lessThan(0), mix(lin3(Th.natural), lin3(Th.bleach), min(s.negate(), 1)), mix(lin3(Th.natural), lin3(Th.stained), min(s, 1)));
 }
-/** Bit k of a slot's mask (the gold and missing teeth: models/teethSet.js), as the GLSL's (int(v+.5)>>k)&1. */
+/** Bit k of a slot's mask (the gold and missing teeth: people/body/teethSet.js), as the GLSL's (int(v+.5)>>k)&1. */
 const bitOf = (v, k) => mod(floor(floor(v.add(0.5)).div(exp2(k))), 2);
 
 /**
@@ -791,7 +791,7 @@ export function faceSurface(U, b) {
       sm.assign(0);
       em.assign(mc.mul(M.em).mul(fd));
       // the tongue (faceRig.js addTongue, ictHead.js ictTongue: aUV.y 3 + v its top, 5 + v its underside): wet, darker towards its
-      // root, its underside darker; its set's colour and wetness (uTE[37]: models/tongueSet.js packTongue; 0 a human's)
+      // root, its underside darker; its set's colour and wetness (uTE[37]: people/body/tongueSet.js packTongue; 0 a human's)
       If(vUV.y.greaterThan(2.5), () => {
         const TG = FACE_GLSL_NUMBERS.tongue, TS = U4At('uTE', TG.slot);
         const under = vUV.y.greaterThan(4.5);

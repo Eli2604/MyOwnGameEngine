@@ -19,7 +19,7 @@ behind your shoulder, pulled in where a wall is in the way) and back to your eye
   face (surface nets at 3 cm, render/climbRock.js). The crag's rock is `relief: 'natural'` (below);
   the default `relief: 'plain'` is the tilted slab with holds in rows.
 - **Its holds** are found from the SDF in a worker as soon as the rock is drawn
-  (`models/climbHolds.js`; until then the AI does not plan up it and its climbers wait): rays at the
+  (`render/climbHolds.js`; until then the AI does not plan up it and its climbers wait): rays at the
   surface round each feature, grouped by which way they face and classified by depth, curvature
   and recess (jug, ledge, crimp, pocket, sloper, undercling, crack). Each has a pull direction, a
   friction, a strength (the share of your weight one hand can hold) and a pump rate.
@@ -74,7 +74,7 @@ drawn with his hands and feet on the holds.
   the base of fire; overwatch from the top, then the others go in. A squad's high-ground plan is not
   changed while a man is on the rock.
 
-**Files:** `src/models/climbRock.js`, `src/models/climbHolds.js`, `src/render/climbRock.js`,
+**Files:** `src/models/climbRock.js`, `src/render/climbHolds.js`, `src/render/climbRock.js`,
 `src/ai/climb.js` (statics, pump, contacts), `src/ai/climbAI.js` (soldiers, top-out),
 `src/ai/topRope.js`, `src/ai/strategy.js` (highGround), `src/player/climb.js` (you).
 **Tests:** test/climber.test.js (by turns, never crossed, the mantle on all three faces),
@@ -265,7 +265,7 @@ What it was, and what holds him now:
   rises) and walked off from inside it. Now sim/climbers.js `standClear` moves a man standing in a rock's solid out
   along its face's normal: each step of a drop, where a fall lands, where he gets up, and every gym step for everyone
   off the walls.
-- **On the floor.** The gym's floors are what its hall file draws (models/climbGym.js `floors`: the concrete 1 cm,
+- **On the floor.** The gym's floors are what its hall file draws (sim/climbGymLayout.js `floors`: the concrete 1 cm,
   the rope walls' rubber and the café's oak 3 cm, the street's pavement 12 cm; the mats): sim/climbGym.js `floorAt`
   for its people (and for one who fell and lies there), walk boxes (sim/walkBodies.js) for you walking in.
 
@@ -287,7 +287,7 @@ standing in a wall, every landing clear of it.
   limits win over the hold).
 - **On the mats.** A ragdoll (render/enemies.js, player/climb.js) collided with the world's 0.3 m voxels only: the
   0.35 m mat's top was a voxel's 0.3, the system board's 2 cm mat, the rubber and the street's 12 cm pavement not there
-  at all. The gym's walk body (its mats and floors, models/climbGym.js) is marked `ground` (its boxes stand on the
+  at all. The gym's walk body (its mats and floors, public/library/models/climbGym.json) is marked `ground` (its boxes stand on the
   floor) and physics/voxelCollider.js `fromWorld(w, { floors: true })` takes such bodies' tops as its heightfield
   (sim/walkBodies.js `groundBodyTop`; off a box's edge its slope as flat as where it is).
 
@@ -696,7 +696,7 @@ dust a few hundred points.
 **The gym, next (FEAT-306, WP-GYM2).** Seven fixes, their numbers in `src/files/rules/climbGym.json`
 (`GYM_PEOPLE`; tested in test/climbGymPeople.test.js):
 - *The corner wall:* the slab leans 12° over 4.2 m, so its top stood 0.89 m back; at `bz` 0.35 it went
-  through the hall's back wall. Now `bz` 1.25 (models/climbGym.js GYM_WALLS, the port city's slab moved
+  through the hall's back wall. Now `bz` 1.25 (src/files/rules/climbGymPlan.json `walls`, sim/climbGymLayout.js GYM_WALLS, the port city's slab moved
   the same): the face lies wholly in the hall, and climbers on it stay out of the wall.
 - *Dressed as climbers:* `gymKit(P, climbing)` gives a member the climber agent's gear
   (public/examples/agents/climber.agent.json): climbing shoes, chalk bag, a harness on the rope walls,

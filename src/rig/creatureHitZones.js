@@ -1,12 +1,12 @@
 /**
  * A creature's hit zones drawn on it in the Rig (its Hit zones section): the table of
- * models/creatureZones.js, each zone a see-through ball on its bones (the head on its head, the heart
+ * sim/creatureZones.js, each zone a see-through ball on its bones (the head on its head, the heart
  * between its fore legs, a ball on each leg…), so they follow its pose as it plays a clip.
  *
  *   const Z = creatureHitZones(figure, shoulder) → { group, update(), pick(raycaster) → zone | null, light(k), dispose() }
  */
 import * as THREE from 'three';
-import { CREATURE_ZONES } from '../models/creatureZones.js';
+import { CREATURE_ZONES } from '../sim/creatureZones.js';
 import { ikHandles } from './beastClips.js';
 
 const FORE = /^(LF|RF|FL|FR)$/, HIND = /^(LH|RH|BL|BR)$/;

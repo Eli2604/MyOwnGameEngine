@@ -8,13 +8,15 @@
  *   New light  the new light's settings: kind (omni or directional), colour, strength, reach, when it
  *              is on, shadow, cone, aim and height (editor/lightPanel.js: the same panel as a light's)
  *
- *  - Click in the view: a light there (models/lightAim.js placedLight), one undo step, selected (its icon,
+ *  - Click in the view: a light there (render/lightAim.js placedLight), one undo step, selected (its icon,
  *    its Properties, the gizmo), the tool off. Esc or the button again: off.
  * The assistant's addLight places one the same way by its coordinates (editor/assistantSceneTools.js).
  */
 import { el } from '../ui/dom.js';
-import { LIGHT_UX, placedLight } from '../models/lightAim.js';
-import LIGHT from '../models/light.js';
+import { LIGHT_UX, placedLight } from '../render/lightAim.js';
+import { fileModel } from '../models/fileModel.js';
+// (a light: its model file, library/models/light.json; FEAT-200 WP-MODELFILES4B)
+const LIGHT = fileModel('light');
 import { lightParamFolders } from './lightPanel.js';
 
 const PL = LIGHT_UX.placing;

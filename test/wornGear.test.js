@@ -16,7 +16,7 @@ import { readGlbMesh } from '../src/render/fileModels.js';
 import { operatorClips, OperatorFigure, solve, pose0, weaponKit, P, BI, REST } from '../src/operator/rig.js';
 import { wearKitGear, kitLadder, wearDefaultFace, kitAttachPoints, pointMatrix } from '../src/operator/kitGear.js';
 import { setWornLoader, wornParts } from '../src/operator/wornObjects.js';
-import { registerEntries, unregisterEntry } from '../src/models/modelLibrary.js';
+import { registerEntries, unregisterEntry } from '../src/objects/modelLibrary.js';
 import { fullKit } from '../src/ai/loadout.js';
 import { normalizeAgent } from '../src/ai/agents.js';
 

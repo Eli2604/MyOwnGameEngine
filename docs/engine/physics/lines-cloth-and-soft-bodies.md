@@ -5,7 +5,7 @@ Every rope, cable, chain, cord, every piece of hanging or worn cloth, a ship's s
 no three.js). Cloth can be cut, shot, torn and drawn aside; a tear widens under load until a seam stops it.
 
 Main files: `sim/lines.js`, `render/ropes.js`, `ai/ropeLines.js`, `sim/hangingCloth.js`,
-`models/clothWorks.js`, `render/hangingCloth.js`, `sim/clothCut.js`, `sim/clothDrape.js`,
+`the cloth works' model files (library/models/curtain.json, tent.json …)`, `render/hangingCloth.js`, `sim/clothCut.js`, `sim/clothDrape.js`,
 `sim/softBodies.js`, `render/softBodies.js`, `render/quality.js` (`lines`, `hangCloth`, `softBodies`).
 For cables placed in a scene: `models/cable.js`, `editor/cableTool.js` and the assistant's `addCable`;
 see [Cables: one data model, the editor and the assistant](cables.md).
@@ -137,7 +137,7 @@ Hanging cloth has its own distances and budget (*By distance and budget* in
   and `built.cloths`): a line (laid in its catenary when longer than its ends are apart) and its pins; a
   cloth with its pieces (`shape`: the cells outside them are not cloth: a shirt's sleeves, the legs of
   jeans), folded over its line (`fold`: a sheet hanging both sides) and pegged to it (`pegs`: its points
-  on the line's, the line loaded with its weight so it sags under the wash). models/clothesline.js gives
+  on the line's, the line loaded with its weight so it sags under the wash). library/models/clothesline.json gives
   its line and wash so; models/rope.js `span`: any kind of line between two posts (a chain across a road,
   a steel cable); models/cable.js: a cable through points on geometry (pinned at each point, its kind,
   diameter and slack; see [Cables](cables.md)).
@@ -172,7 +172,7 @@ frame, a heeling ship's). Their holes, slits and tears are the solver's (`roundT
 the threads' strength), in her frame. See [the frigate](../vehicles/frigate.md).
 
 What the solver does for cloth hung in scenes and worn (sim/clothCut.js uses it for fighting and moving;
-models/clothWorks.js hangs it; render/hangingCloth.js draws it):
+the cloth works' model files (library/models/curtain.json, tent.json …) hangs it; render/hangingCloth.js draws it):
 
 - **More that touches it** (`envOf(sim)`, each filtered by the net's box, `boxOf(N)`):
   - `capsules` (a segment and radius, a mass, its velocity: a hand, a forearm, a man's own limbs under his
@@ -257,7 +257,7 @@ rings; `rail: true`: the rings run along it); `slits` from `slitFrom` (strips, s
 strengths (rings, stakes, lacing, a hoist); `calm`, `wall`, `hung`, `look`, `boxes`, `draw`, `seams`; a
 model's `built.snags` → `world.snags`.
 
-**models/clothWorks.js**: `curtain` (a pair, one, strips, beads; cloth, colour, pattern, fullness, posts
+**the cloth works' model files (library/models/curtain.json, tent.json …)**: `curtain` (a pair, one, strips, beads; cloth, colour, pattern, fullness, posts
 or the rail alone, what a ring holds), `tent` (a ridge tent: walls and roof one sheet over the ridge pole,
 staked and guyed; a gable; two door flaps), `marketStall` (a striped awning with its valance, a cloth
 across its back, goods on its counter, a nail in a post), `banner` (devices: pale, fess, cross, chevron,

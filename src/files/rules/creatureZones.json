@@ -1,0 +1,38 @@
+{
+  "zones": [
+    {
+      "k": "head",
+      "label": "Head (brain)",
+      "c": [1,1.05],
+      "r": 0.2,
+      "mult": 3,
+      "color": "#ff5a5a",
+      "effect": "drops it at once",
+      "vital": true
+    },
+    {"k":"neck","label":"Neck","c":[0.72,0.92],"r":0.17,"mult":1.8,"color":"#ff9a4a","effect":"bleeds hard"},
+    {
+      "k": "heart",
+      "label": "Heart and lungs",
+      "c": [0.42,0.62],
+      "r": 0.24,
+      "mult": 2.2,
+      "color": "#e04ad1",
+      "effect": "runs a little way, then falls",
+      "vital": true
+    },
+    {"k":"belly","label":"Belly","c":[0,0.6],"r":0.27,"mult":1,"color":"#ffcc33","effect":"slows it; it bleeds"},
+    {"k":"haunch","label":"Haunch","c":[-0.45,0.66],"r":0.24,"mult":0.8,"color":"#8fe36a","effect":"it limps"},
+    {
+      "k": "legs",
+      "label": "Legs",
+      "c": [0,0.25],
+      "r": 0.15,
+      "mult": 0.5,
+      "color": "#5ad1ff",
+      "effect": "it limps: slower",
+      "spread": [[0.42,0.25],[-0.42,0.25]]
+    },
+    {"k":"tail","label":"Tail","c":[-0.82,0.78],"r":0.1,"mult":0.3,"color":"#c58cff","effect":"hardly hurts it"}
+  ]
+}

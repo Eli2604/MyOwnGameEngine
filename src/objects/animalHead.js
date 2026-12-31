@@ -14,7 +14,11 @@
  *       "sculpt": { "size", "sculptCell", "shells", "colours", "prims" },   the head built of masses (render/sculpt.js)
  *                                       when there is no model (the shipped low-poly one); shells the coat's too
  *       "clothOver": { … }              the cloth preset's fields this mesh needs otherwise (its regions, pins: a better
- *                                       model whose flews sit elsewhere), over the rules' } }
+ *                                       model whose flews sit elsewhere), over the rules'
+ *       "groom": { v, regions, cells, h, zones }   its coat as groomed with the people's brushes (WP-FURBRUSH; sim/groom.js, a
+ *                                       dog's: the head's ✂ Groom panel, ui/headClothLab.js), saved here (WP-APEFUR, FEAT-377:
+ *                                       saveAnimalHeadGroom) so it ships with the object; an older entry's top-level groom
+ *                                       read the same } }
  *
  * So a better model replaces the shipped one without a change of code: its .glb in the folder, "model" naming it.
  *
@@ -25,8 +29,13 @@
  *   animalHeadReady(id)      is it read (or known missing)?
  *   loadAnimalHead(id)       → Promise of it (null: not found)
  *   registerAnimalHead(E)    an entry known (tests, the editor's own)
+ *   entryWithHeadGroom(E, groom) → a copy of the entry with its coat's groom in animalHead.groom (null: none; the old
+ *                              top-level groom taken off)
+ *   saveAnimalHeadGroom(id, groom, { fetch, base, endpoint }) → Promise of the dev server's answer: its entry read again,
+ *                              its groom put in (entryWithHeadGroom) and written as an object save is (POST /__dev/objects,
+ *                              scripts/devObjects.mjs; objects/projectLibrary.js saveToProject's), then known here
  *
- * Pure: no three.js, no DOM.
+ * Pure: no three.js, no DOM (the save's read and write by fetch).
  */
 import { objectPath } from './libraryIds.js';
 
@@ -78,10 +87,62 @@ const resolve = (id, E) => {
     id, name: E.name ?? id, cloth: A.cloth, model, sculpt: S,
     fur: Number.isFinite(A.fur) ? A.fur : 0, bare: Number.isFinite(A.bare) ? A.bare : 0,
     clothOver: A.clothOver && typeof A.clothOver === 'object' ? A.clothOver : null,
-    // (WP-FURBRUSH: its coat groomed with the people's brushes, kept on the entry: models/dogHead.js groomDogHead)
-    groom: E.groom && typeof E.groom === 'object' ? E.groom : null,
+    // (WP-FURBRUSH: its coat groomed with the people's brushes, kept on the entry: render/dogHead.js groomDogHead; WP-APEFUR: in
+    // its animalHead, an old entry's top-level groom read the same)
+    groom: isObj(A.groom) ? A.groom : isObj(E.groom) ? E.groom : null,
   };
 };
+
+const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
+const b64 = (u8) => {
+  let s = '';
+  for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return btoa(s);
+};
+
+export function entryWithHeadGroom(E, groom) {
+  const { groom: _old, ...rest } = E ?? {};
+  const A = { ...(isObj(rest.animalHead) ? rest.animalHead : {}) };
+  if (isObj(groom)) A.groom = JSON.parse(JSON.stringify(groom));
+  else delete A.groom;
+  return { ...rest, animalHead: A };
+}
+
+export async function saveAnimalHeadGroom(id0, groom, { fetch: F = globalThis.fetch, base = BASE, endpoint = '/__dev/objects' } = {}) {
+  const id = animalHeadId(id0);
+  if (!id) throw new Error(`not an animal head: ${id0}`);
+  let E = null;
+  try {
+    const r = await F(`${base}${objectPath(id)}/entry.json?fresh=${Date.now()}`, { cache: 'no-store' });
+    E = r.ok ? await r.json() : null;
+  } catch {
+    E = null;
+  }
+  if (!E?.animalHead) throw new Error(`${id}: its entry could not be read`);
+  const entry = entryWithHeadGroom(E, groom);
+  // (its picture kept: its file named by its url, scripts/devObjects.mjs keptThumbFile; its files (a model's .glb) sent back as
+  // they are, so the index still lists them)
+  if (E.thumbFile && !entry.thumb) entry.thumb = `${BASE}${objectPath(id)}/${E.thumbFile}`;
+  const files = [];
+  for (const name of Array.isArray(E.files) ? E.files : []) {
+    const n = typeof name === 'string' ? name : name?.name;
+    if (!n) continue;
+    const fr = await F(`${base}${objectPath(id)}/${n.split('/').map(encodeURIComponent).join('/')}`);
+    if (!fr.ok) throw new Error(`${id}/${n}: ${fr.status}`);
+    files.push({ name: n, data: b64(new Uint8Array(await fr.arrayBuffer())) });
+  }
+  let r;
+  try {
+    r = await F(endpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ entry, files }) });
+  } catch (e) {
+    throw new Error(`The dev server did not answer (${e?.message ?? e}): saving to the project needs npm run dev (or npm run serve -- --dev-save).`);
+  }
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 404) throw new Error('This server does not save to the project: run npm run dev (or npm run serve -- --dev-save).');
+  if (!r.ok) throw new Error(`Saving to the project: ${j.error ?? r.status}`);
+  RAW.set(id, entry);
+  return j;
+}
 
 export function animalHeadReady(id0) {
   const id = animalHeadId(id0);

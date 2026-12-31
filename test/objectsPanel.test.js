@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { installFakeDom } from './fakeDom.js';
 import { TopBar } from '../src/editor/topBar.js';
 import { ModelStore } from '../src/editor/modelStore.js';
-import { unregisterEntry, libraryEntries } from '../src/models/modelLibrary.js';
+import { unregisterEntry, libraryEntries } from '../src/objects/modelLibrary.js';
 import { mountObjectsPanel, openNewObject, OBJECT_SECTIONS } from '../src/objects/panel.js';
 import { saveDesign, startMesh } from '../src/objects/library.js';
 import { meshVolume } from '../src/objects/design.js';

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SPECIES, COATS } from '../models/animal.js';
+import { SPECIES, COATS } from '../files/creatures.js';
 import { gaitOf } from '../sim/animals.js';
 import { CREATURE_WX, COAT_WX_DECL, coatWeather, furSelfShadow, FUR_VERT_DECL, FUR_FRAG_DECL, furVertTan, furFragLight, furUniforms, WET_GLOSS } from './furShade.js';
 import { COAT_VERT_DECL, COAT_VERTEX, COAT_FRAG_DECL, COAT_OFF, coatLook } from './furGroom.js';
@@ -41,7 +41,7 @@ function hoofDigits(sp, bones, H, P) {
 
 /**
  * The hoofed animals and the fox drawn (PLAN3 Z: red deer, wild boar, horses, cattle, sheep, the
- * red fox, the war elephant; WP-GOAT the goat, its figure made by scripts/creatureFigures/makeGoat.mjs; models/animal.js, sim/herds.js): each one skin over a skeleton, not a
+ * red fox, the war elephant; WP-GOAT the goat, its figure made by scripts/creatureFigures/makeGoat.mjs; library/models/animal.json, sim/herds.js): each one skin over a skeleton, not a
  * body of parts. Their bodies are files (FEAT-200, PLAN3 GY): each species' figure.glb beside its 📦
  * library object (public/library/objects/creatures/animals/<species>/: objects/figureFile.js), read here and
  * drawn as it is; no code builds them.

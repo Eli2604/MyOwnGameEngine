@@ -6,7 +6,7 @@ import {
 import { loadSummary } from '../ai/loadout.js';
 import { weaponChoices } from './heldWeapon.js';
 import { knows } from '../ai/skills.js';
-import { libraryEntries, getEntry } from '../models/modelLibrary.js';
+import { libraryEntries, getEntry } from '../objects/modelLibrary.js';
 import { attachPoints, ATTACH_KEYS, pointLabel } from './attachPoints.js';
 import { soleView } from './soleView.js';
 import { jewelPickers } from './headJewelPanel.js';
@@ -16,6 +16,7 @@ import { TACK, tackOffer } from '../sim/animalTack.js';
 import { ANIMAL_LEADS, ANIMAL_TACK, KIT_OBJECTS } from '../ai/agentKit.js';
 import { sightValue } from '../sim/eyeSight.js';
 import { BODY_SCARS, BODY_SCAR_MAX, bodyScarAt, normalizeBodyScars } from '../sim/bodyScars.js';
+import { FACE_MARKS, FACE_MARK_KINDS, normalizeFaceMarks } from '../sim/faceMarks.js';
 
 /**
  * The kit sections (PLAN3 EV): what the agent carries and wears, each choice optional
@@ -37,7 +38,8 @@ import { BODY_SCARS, BODY_SCAR_MAX, bodyScarAt, normalizeBodyScars } from '../si
  *   Jewellery and accessories   necklaces, rings, a bracelet, earrings and piercings, the metal; the head jewellery
  *                     library's models, a kind each (FEAT-368, rig/headJewelPanel.js); a belt, pouches, a
  *                     chalk bag, a harness
- *   Skin              freckles, bruises, a blind eye; scars (into his body's skin layer: the sculpt mode's), tattoos
+ *   Skin              freckles, bruises, a blind eye; the face's marks of close combat (FEAT-476: a nosebleed, a split lip,
+ *                     a black eye, each its side, how bad and its age to see it heal); scars (into his body's skin layer: the sculpt mode's), tattoos
  *                     placed and scaled from a design or a picture
  *   Limbs             each arm and leg sound, weak or paralysed; a crutch; what it leaves him
  *   Bandages          (FEAT-435) on a finger, the hand, the wrist, an arm, a leg, the torso, the head; a pad, a sling; their state
@@ -407,6 +409,27 @@ export function mountKitSection(el, o) {
     for (const [z, label] of Object.entries({ head: 'Head', torso: 'Body', armL: 'Left arm', armR: 'Right arm', legL: 'Left leg', legR: 'Right leg' }))
       bg.append(field(`Bruise: ${label}`, check(br.has(z), (v) => setLook({ bruises: (v ? [...(L.bruises ?? []), { zone: z, age: 0.3 }] : (L.bruises ?? []).filter((b) => b.zone !== z)) }), `bruise:${z}`)));
     d.append(bg);
+    // (FEAT-476 WP-FACEMARKS: the face's marks of close combat by hand, his looks' faceMarks (sim/faceMarks.js): each kind on or
+    // off, its side, how bad, its age (0 just hit .. 1 healed: the slider shows it heal); drawn up close only)
+    const fms = normalizeFaceMarks(L.faceMarks) ?? [];
+    const fmSet = (kind, o) => {
+      const was = fms.find((m) => m.kind === kind);
+      const rest = fms.filter((m) => m.kind !== kind);
+      const next = o === null ? rest : [...rest, { kind, side: 'L', sev: 0.8, age: 0, ...(was ?? {}), ...o }];
+      setLook({ faceMarks: normalizeFaceMarks(next) ?? undefined });
+    };
+    for (const kind of FACE_MARK_KINDS) {
+      const m = fms.find((q) => q.kind === kind), lab = FACE_MARKS.kinds[kind].label;
+      d.append(field(lab, check(!!m, (v) => fmSet(kind, v ? {} : null), `faceMark:${kind}`), 'Close combat sets it by a blow to the face (src/files/rules/faceMarks.json); drawn up close only'));
+      if (!m) continue;
+      const row = mk('div', 'agKitGrid');
+      row.append(
+        field('Side', sel([['L', 'His left'], ['R', 'His right']], m.side, (v) => fmSet(kind, { side: v }), `faceMarkSide:${kind}`)),
+        field('How bad', range(m.sev, 0, 1, 0.05, (v) => fmSet(kind, { sev: v }), `faceMarkSev:${kind}`)),
+        field('Its age (just hit .. healed)', range(m.age, 0, 0.99, 0.01, (v) => fmSet(kind, { age: v }), `faceMarkAge:${kind}`), `Healed in ${Math.round(FACE_MARKS.kinds[kind].healS / 3600)} h`),
+      );
+      d.append(row);
+    }
     d.append(field('A blind eye', sel([['none', 'None'], ['left', 'Left'], ['right', 'Right']], L.blindEye ?? 'none', (v) => setLook({ blindEye: v === 'none' ? undefined : v }), 'blindEye')));
     // (FEAT-460, WP-SIGHT: how well he sees, 1 sharp .. 0 blind: his eyes' look and his sight in the game; 1 at the slider's end
     // and none set: his age's, sim/eyeSight.js; ✕ his age's again)

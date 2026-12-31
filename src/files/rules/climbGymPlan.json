@@ -1,0 +1,347 @@
+{
+  "_": "The climbing gym's plan (sim/climbGymLayout.js gymLayout; its model file public/library/models/climbGym.json lays it, sim/climbGym.js plays it, render/climbGym.js draws it): its size, its name over the door, its walls to climb and the quickdraws up a lead route (WP-MODELFILES5B: what were GYM_SIZE, GYM_NAME, GYM_WALLS and LEAD_CLIPS in models/climbGym.js). Its people: climbGym.json; its day: public/examples/rigs/climb-gym.rig.json.",
+  "size": {
+    "W": 44,
+    "D": 30,
+    "H": 14
+  },
+  "_size": "m: the hall's outer width (x), depth (z) and height, as the model's defaults (its width, depth and height parameters change it; the city leaves its car park's bays out under this footprint: world/gen/city/cityMake.js)",
+  "name": "BLOC & ROPE",
+  "_name": "The gym's name, over its door",
+  "walls": [
+    {
+      "id": "slab",
+      "use": "boulder",
+      "bx": 3.5,
+      "bz": 1.25,
+      "y": 0.35,
+      "p": {
+        "kind": "slab",
+        "lean": -12,
+        "width": 4,
+        "height": 4.2,
+        "grade": "easy",
+        "routes": 3,
+        "seed": 11
+      }
+    },
+    {
+      "id": "vertical",
+      "use": "boulder",
+      "bx": 8,
+      "bz": 0.35,
+      "y": 0.35,
+      "p": {
+        "kind": "cliff",
+        "lean": 0,
+        "width": 4,
+        "height": 4.3,
+        "grade": "medium",
+        "routes": 3,
+        "seed": 12
+      }
+    },
+    {
+      "id": "overhang",
+      "use": "boulder",
+      "bx": 12.5,
+      "bz": 0.35,
+      "y": 0.35,
+      "p": {
+        "kind": "overhang",
+        "lean": 25,
+        "width": 4,
+        "height": 4.3,
+        "grade": "medium",
+        "routes": 3,
+        "seed": 13
+      }
+    },
+    {
+      "id": "cave",
+      "use": "boulder",
+      "bx": 17,
+      "bz": 0.35,
+      "y": 0.35,
+      "p": {
+        "kind": "overhang",
+        "lean": 45,
+        "width": 4,
+        "height": 3.6,
+        "grade": "hard",
+        "routes": 2,
+        "seed": 14
+      }
+    },
+    {
+      "id": "comp",
+      "use": "boulder",
+      "bx": 21.6,
+      "bz": 0.35,
+      "y": 0.35,
+      "p": {
+        "kind": "cliff",
+        "lean": 8,
+        "width": 4.2,
+        "height": 4.5,
+        "grade": "medium",
+        "routes": 3,
+        "volumes": 5,
+        "seed": 15
+      }
+    },
+    {
+      "id": "auto",
+      "use": "rope",
+      "bx": 27.2,
+      "bz": 0.35,
+      "y": 0,
+      "p": {
+        "kind": "cliff",
+        "lean": 0,
+        "width": 4,
+        "height": 12.5,
+        "grade": "easy",
+        "routes": 2,
+        "belay": "auto-belay",
+        "seed": 21
+      }
+    },
+    {
+      "id": "topRope",
+      "use": "rope",
+      "bx": 32.3,
+      "bz": 0.35,
+      "y": 0,
+      "p": {
+        "kind": "cliff",
+        "lean": 6,
+        "width": 5,
+        "height": 12.5,
+        "grade": "medium",
+        "routes": 3,
+        "belay": "top rope",
+        "seed": 22
+      }
+    },
+    {
+      "id": "lead",
+      "use": "rope",
+      "bx": 38.6,
+      "bz": 0.35,
+      "y": 0,
+      "p": {
+        "kind": "overhang",
+        "lean": 16,
+        "width": 6,
+        "height": 12.5,
+        "grade": "hard",
+        "routes": 3,
+        "belay": "lead",
+        "volumes": 3,
+        "seed": 23
+      }
+    },
+    {
+      "id": "board",
+      "use": "board",
+      "bx": 12.6,
+      "bz": 9.7,
+      "y": 0.3,
+      "p": {
+        "kind": "overhang",
+        "lean": 40,
+        "width": 3,
+        "height": 3,
+        "grade": "hard",
+        "routes": 2,
+        "seed": 31
+      }
+    }
+  ],
+  "_walls": "Its walls to climb, each a climbRock object (models/climbRock.js, surface 'gym'), in the building's frame (bx across from its west wall, bz from its back wall, m; the face looking along +z, its foot at y: on the mats). use: boulder | rope | board (the training area's system board); p: the climbRock's parameters. The scene files keep the same settings (public/examples/scenes/portCity/portCity.scene.json, zone climbGym): the gym's place and its walls are the scene's. The slab in the back corner leans back 12°: its foot out from the back wall by its height × tan 12° and a little (FEAT-306)",
+  "leadClips": {
+    "first": 2.2,
+    "every": 1.15
+  },
+  "_leadClips": "m: the quickdraws up a lead route: the first clip's height, then one every so many metres to the anchor",
+  "_layout": "Where everything in the hall is (sim/climbGymLayout.js gymLayout; WP-MODELFILES8 moved its numbers here): bx across from its west wall, bz from its back wall, y up; a text '$…' or '=…' a sum (rig/rigLayout.js layoutExpr) of $W, $D, $H (the hall's size) and a repeat's $k or an @each's names. {L: [bx, bz, y?]} a point in the model's frame (its footprint's middle the origin, rounded to the mm), {S: [bx, bz, fx, fz, y?]} a spot (where one stands or sits and which way he faces), {LR: [bx0, bz0, bx1, bz1]} a floor's rectangle [x0, z0, x1, z1], {Lx}/{Lz} a point's x or z; {@row: n, item, flat?} n of an item ($k 0…n−1), {@each: {name: [values]}, item} one for each value (the first name outermost), {@concat: [...]} lists joined, {@ref: key} this file's key. The props the walkers go round (their clearances round what they wrap) are worked out in the code.",
+  "layout": {
+    "nodes": {
+      "outL": [-2,"=$D+2.4"],
+      "outR": ["=$W+2","=$D+2.4"],
+      "out": [14,"=$D+1.6"],
+      "in": [14,"=$D-1.4"],
+      "lobby": [14,"=$D-6.5"],
+      "desk": [10.6,"=$D-3.1"],
+      "chM": [8.2,"=$D-4"],
+      "chMi": [5.6,"=$D-4"],
+      "chW": [8.2,"=$D-10"],
+      "chWi": [5.6,"=$D-10"],
+      "aisleW": [11,16.2],
+      "aisleC": [19,16.2],
+      "aisleE": [28,16.2],
+      "warm": [19.5,12.6],
+      "gapE": [15.9,9.6],
+      "gapW": [1.6,12.4],
+      "train": [8.5,12.6],
+      "bW": [5,7.9],
+      "bC": [12.5,7.9],
+      "bE": [20,7.9],
+      "rW": [27,6.2],
+      "rC": [32.5,6.2],
+      "rE": [38.5,6.2],
+      "rBench": [34,11.4],
+      "barW": [28.4,22.6],
+      "barQ": [32.6,23.3],
+      "barE": [42.6,23.6],
+      "tW": [28.6,26.6],
+      "tE": [42.4,26.6],
+      "behindE": [42.8,20],
+      "behind": [36,19.9]
+    },
+    "edges": [
+      ["outL","out"],
+      ["outR","out"],
+      ["out","in"],
+      ["in","lobby"],
+      ["in","desk"],
+      ["lobby","desk"],
+      ["lobby","chM"],
+      ["desk","chM"],
+      ["chM","chMi"],
+      ["lobby","chW"],
+      ["chW","chWi"],
+      ["lobby","aisleW"],
+      ["lobby","aisleC"],
+      ["aisleW","aisleC"],
+      ["aisleC","aisleE"],
+      ["aisleW","train"],
+      ["train","gapW"],
+      ["aisleC","warm"],
+      ["warm","gapE"],
+      ["aisleC","gapE"],
+      ["gapE","bC"],
+      ["gapE","bE"],
+      ["gapW","bW"],
+      ["bW","bC"],
+      ["bC","bE"],
+      ["bE","rW"],
+      ["rW","rC"],
+      ["rC","rE"],
+      ["aisleE","rW"],
+      ["aisleE","rBench"],
+      ["rBench","rC"],
+      ["rBench","rE"],
+      ["lobby","barW"],
+      ["aisleE","barW"],
+      ["barW","barQ"],
+      ["barW","tW"],
+      ["barQ","tW"],
+      ["tW","tE"],
+      ["tE","barE"],
+      ["barQ","barE"],
+      ["barE","behindE"],
+      ["behindE","behind"]
+    ],
+    "_tables": "the café's tables by the front windows, four seats each",
+    "tables": {
+      "@each": {"bx":[26.6,31.2,35.8,40.4],"bz":[25.2,28.2]},
+      "item": {
+        "c": {"L":["$bx","$bz",0.74]},
+        "seats": [
+          {"S":["=$bx-0.72","$bz",1,0,0.47]},
+          {"S":["=$bx+0.72","$bz",-1,0,0.47]},
+          {"S":["$bx","=$bz-0.72",0,1,0.47]},
+          {"S":["$bx","=$bz+0.72",0,-1,0.47]}
+        ],
+        "via": "tW"
+      }
+    },
+    "benches": {
+      "@concat": [
+        {"@row":4,"item":{"s":{"S":["=3.6+$k*1.05",8.75,0,-1,0.45]},"via":"bW","watch":"boulder"}},
+        {"@row":3,"item":{"s":{"S":["=3.6+($k+4)*1.05",8.75,0,-1,0.45]},"via":"bC","watch":"boulder"}},
+        {"@row":3,"item":{"s":{"S":["=3.6+($k+7)*1.05",8.75,0,-1,0.45]},"via":"bE","watch":"boulder"}},
+        {"@row":12,"item":{"s":{"S":["=25.8+$k*1.3",12.2,0,-1,0.45]},"via":"rBench","watch":"rope"}}
+      ]
+    },
+    "_changing": "the changing rooms (men's by the front, women's behind): their spots on the benches by the lockers",
+    "changing": {
+      "m": {
+        "spots": {"@row":5,"item":{"S":[1.1,"=$D-5.6+$k*1.0",1,0]}},
+        "via": "chMi",
+        "room": [{"L":[0,"=$D-6.2"]},{"L":[7,"$D"]}]
+      },
+      "w": {
+        "spots": {"@row":5,"item":{"S":[1.1,"=$D-11.6+$k*1.0",1,0]}},
+        "via": "chWi",
+        "room": [{"L":[0,"=$D-12.2"]},{"L":[7,"=$D-6.2"]}]
+      }
+    },
+    "desk": {
+      "staff": {"S":[10.2,"=$D-5.1",0,1]},
+      "member": {"S":[10.4,"=$D-3.3",0,-1]},
+      "counter": [{"L":[8.4,"=$D-4.6"]},{"L":[12.2,"=$D-3.9"]}],
+      "via": "desk"
+    },
+    "door": {"x":{"Lx":[14,"$D"]},"w":2.2,"h":2.6,"z":"=$D/2"},
+    "_street": "the street in front (members come along it from either end), the pavement's level 0",
+    "street": {"z":{"Lz":[0,"=$D+2.4"]},"x0":{"Lx":[-2,0]},"x1":{"Lx":["=$W+2",0]}},
+    "warm": {"@row":6,"item":{"s":{"S":["=16.8+mod($k,3)*2.1","=11+floor($k/3)*2.2",0,-1]},"via":"warm"}},
+    "_train": "the training area: the frame along bz 9.4 (hangboards, the campus board), the system board in it (walls' 'board')",
+    "train": {
+      "frame": [{"L":[2.6,9]},{"L":[15,9.5]}],
+      "hang": {"@row":3,"item":{"s":{"S":["=3.6+$k*1.3",10,0,-1]},"bar":{"L":["=3.6+$k*1.3",9.38,2.28]},"via":"train"}},
+      "campus": {"s":{"S":[8.9,10.25,0,-1]},"board":[{"L":[8,9.4]},{"L":[9.8,9.4]}],"via":"train"}
+    },
+    "mats": [
+      {"r":{"LR":[0.8,0.3,23.9,6.9]},"h":0.35},
+      {"r":{"LR":[10.6,9.5,14.6,13.4]},"h":0.3},
+      {"r":{"LR":[16,10,22.8,14.4]},"h":0.02}
+    ],
+    "_floors": "the floors as the hall's file draws them (buildings/climb-gym-hall: render/climbGym.js), each over the ground's level: the polished concrete, the rope walls' rubber, the café's oak boards, the street's pavement",
+    "floors": [
+      {"r":{"LR":[0.3,0.3,"=$W-0.3","=$D-0.3"]},"h":0.01},
+      {"r":{"LR":[24.2,0.3,"=$W-0.3",9.6]},"h":0.03},
+      {"r":{"LR":[24.2,17.4,"=$W-0.3","=$D-0.3"]},"h":0.03},
+      {"r":{"LR":[-60,"$D","=$W+60","=$D+5"]},"h":0.12}
+    ],
+    "_bar": "behind the counter: where he makes each drink, washes the glasses",
+    "bar": {
+      "staff": {"S":[36.5,20,0,1]},
+      "order": {"S":[35.2,22.45,0,-1]},
+      "pickup": {"S":[39,22.45,0,-1]},
+      "queue": {
+        "@concat": [
+          {"@row":4,"item":{"S":["=34.0-$k*0.85",23.2,1,0]}},
+          {"@row":4,"item":{"S":["=34.0-($k+4)*0.85","=23.2+0.5",1,0]}}
+        ]
+      },
+      "coffee": {"S":[33.4,19.4,0,-1]},
+      "tap": {"S":[36.8,19.4,0,-1]},
+      "fridge": {"S":[39.6,19.3,0,-1]},
+      "sink": {"S":[31.2,19.4,0,-1]},
+      "counter": [{"L":[30,21,1.05]},{"L":[41,21.8,1.05]}],
+      "back": [{"L":[30,18.1]},{"L":[43.6,18.8]}],
+      "via": "barQ",
+      "staffVia": "behind"
+    },
+    "_buckets": "chalk buckets at the walls' feet",
+    "buckets": [
+      {"L":[1.4,6.2,0.35]},
+      {"L":[10.2,6.4,0.35]},
+      {"L":[19.4,6.4,0.35]},
+      {"L":[29.8,3.2]},
+      {"L":[35.6,3.4]},
+      {"L":[42.6,4]}
+    ],
+    "lights": {
+      "@row": 5,
+      "flat": true,
+      "item": [{"L":["=5+$k*8.5",5,"=$H-0.6"]},{"L":["=5+$k*8.5",15,"=$H-0.6"]},{"L":["=5+$k*8.5",24.5,"=$H-0.6"]}]
+    },
+    "_sign": "the training frame's sign, the gym's",
+    "sign": {"p":{"L":[14,"=$D+0.05",5.2]},"text":{"@ref":"name"}}
+  }
+}

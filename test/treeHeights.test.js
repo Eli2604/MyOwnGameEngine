@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildWorld } from '../src/sim/createSimulation.js';
-import { GROWTH, grownSize, TREE_KINDS } from '../src/models/treeKinds.js';
+import { GROWTH, grownSize, TREE_KINDS } from '../src/sim/treeKinds.js';
 import { scatter, VEG_MIXES, FORESTS } from '../src/models/vegetation.js';
 import { scatterSize } from '../src/models/crownForm.js';
 import { expandVegetation, treeRoom } from '../src/models/voxelizer.js';
@@ -11,7 +11,7 @@ import { MATERIALS } from '../src/sim/materials.js';
 import { readFileSync } from 'node:fs';
 
 /**
- * FEAT-295: the terrain's own (scattered) trees grow each to its species' heights (models/treeKinds.js GROWTH),
+ * FEAT-295: the terrain's own (scattered) trees grow each to its species' heights (sim/treeKinds.js GROWTH),
  * none held at one height: not by the scatter, and not by the world's top (a crown past it is drawn there,
  * models/voxelizer.js overTop, render/treeOver.js). FEAT-217's rest: trees in composite objects counted by
  * treeRoom; on a steep slope a trunk's downhill side not in the air.

@@ -62,7 +62,7 @@ test('the car fire by a house and the garden on a dry day: places of the carrier
 });
 
 test('the house, the car, the hedge, the living room, the fence and the woodpile are objects of the catalogue', async () => {
-  const { houseFileFor } = await import('../src/models/houseGenerator.js');
+  const { houseFileFor } = await import('../src/world/gen/building/houseGenerator.js');
   const listed = new Set(GROUPS.flatMap(([, ks]) => ks));
   for (const t of ['house', 'car', 'hedge', 'livingRoom', 'fence', 'woodPile', 'tree']) {
     assert.ok(MODELS[t], `${t}: a model`);

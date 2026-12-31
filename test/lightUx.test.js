@@ -7,9 +7,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { installFakeDom } from './fakeDom.js';
-import LIGHT from '../src/models/light.js';
+const LIGHT = (await import('../src/models/fileModel.js')).fileModel('light');
 import RULES from '../src/files/rules/lightUx.json' with { type: 'json' };
-import { dirOf, panTiltOf, aimAt, coneAt, iconScale, placedLight, studioLights, studioDir, toLocalDir, toWorldDir } from '../src/models/lightAim.js';
+import { dirOf, panTiltOf, aimAt, coneAt, iconScale, placedLight, studioLights, studioDir, toLocalDir, toWorldDir } from '../src/render/lightAim.js';
 import { rotationMatrix } from '../src/models/composite.js';
 import { LightTool } from '../src/editor/lightTool.js';
 import { LightMarkers, iconOf } from '../src/editor/lightMarkers.js';
@@ -223,7 +223,7 @@ test('the light panel shows the model’s params; human.html skips what a studio
   assert.deepEqual(lightPanelKeys(['name', 'kind', 'range', 'cone', 'when', 'from', 'to', 'season', 'height']), ['colour', 'intensity', 'castShadow', 'pan', 'tilt']);
 });
 
-test('human.html: its studio lights are lights of models/light.js, with the scene editor’s panel and icon, and the default look kept', () => {
+test('human.html: its studio lights are lights of library/models/light.json, with the scene editor’s panel and icon, and the default look kept', () => {
   const html = read('human.html');
   assert.match(html, /studioLights\(STUDIO\)/);
   assert.match(html, /lightParamFolders\(/);

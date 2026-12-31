@@ -3,11 +3,11 @@
  * colours at the root and tip and its markings), kept in its creature's 📦 library entry, not in a file of their own:
  *
  *   public/library/objects/creatures/<group>/<name>/entry.json
- *     species   the species key the coats are of (models/animal.js SPECIES: 'grassSnake' in grass-snake/)
+ *     species   the species key the coats are of (library/models/animal.json SPECIES: 'grassSnake' in grass-snake/)
  *     coats     { <coat>: { species?, label, colours?, groom, featherTracts? } }, in the species' order (its first the one it
  *               wears by default); a coat of another species names it (the leopard, a coat of the tiger's entry; the
  *               magpie on the crow's, its featherTracts its own)
- *               colours: the coat shaders' colours (WP-COATS2: models/animal.js COATS, read through files/coatColours.js)
+ *               colours: the coat shaders' colours (WP-COATS2: library/models/animal.json COATS, read through files/coatColours.js)
  *     groomFlow the way its coats lie by region in its rest frame (WP-FUR, sim/kindGroom.js; each coat's `flow`)
  *
  *   loadCreatureCoats({ read, fresh })   → the catalog (read once, cached): every creatures/ entry of

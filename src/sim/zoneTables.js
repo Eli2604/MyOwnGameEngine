@@ -2,40 +2,40 @@
  * The fixed hit-zone tables as the defaults of the user's zones (FEAT-172), and the user's zones
  * put into them so every part of the simulation that reads a table hits the user's zones:
  *
- *   defaultZones('car')              the car's table (models/vehicleZones.js) as zones
- *                                    (models/hitZones.js format) to seed the Rig's from
+ *   defaultZones('car')              the car's table (sim/vehicleZones.js) as zones
+ *                                    (sim/hitZones.js format) to seed the Rig's from
  *   applyItemZones('car', zones)     the table becomes the user's: each zone's ×, hit points,
  *                                    box (moved or resized: one box) and effect; a zone added
  *                                    is a new part (rayZone, hitPart, integrity find it); a zone
  *                                    removed is gone. null: the table as it was.
  *   applyStoredZones(storage)        every rig item's zones saved with it (its rig definition)
  *
- * The tables: a person's (models/humanZones.js; sim/wounds.js scales a wound by zoneScale), a
- * four-legged animal's (models/creatureZones.js), the dragon's (ai/dragon.js DRAGON_ZONES), the
- * phoenix's (ai/phoenix.js PHOENIX_ZONES) and the vehicles' (models/vehicleZones.js VEHICLE_ZONES:
+ * The tables: a person's (sim/humanZones.js; sim/wounds.js scales a wound by zoneScale), a
+ * four-legged animal's (sim/creatureZones.js), the dragon's (ai/dragon.js DRAGON_ZONES), the
+ * phoenix's (ai/phoenix.js PHOENIX_ZONES) and the vehicles' (sim/vehicleZones.js VEHICLE_ZONES:
  * car, jet, boat, rowBoat, helicopter). A dragon's or phoenix's zone runs along its body (posed
  * every frame): its size scales the zone's radius; one removed takes no damage (× 0).
  */
-import { VEHICLE_ZONES } from '../models/vehicleZones.js';
-import { CREATURE_ZONES, CREATURE_ZONE } from '../models/creatureZones.js';
+import { VEHICLE_ZONES } from './vehicleZones.js';
+import { CREATURE_ZONES, CREATURE_ZONE } from './creatureZones.js';
 import { DRAGON_ZONES } from '../ai/dragon.js';
 import { PHOENIX_ZONES } from '../ai/phoenix.js';
-import { HUMAN_ZONES } from '../models/humanZones.js';
-import { normalizeZones, ZONE_EFFECTS } from '../models/hitZones.js';
+import { HUMAN_ZONES } from './humanZones.js';
+import { normalizeZones, ZONE_EFFECTS } from './hitZones.js';
 import { setItemZones, clearItemZones, storedItemZones } from './itemZones.js';
 
 /** The items with a fixed table, and what each is. */
 export const ZONE_TABLE_ITEMS = {
   human: 'A person (operator/rig.js ZONES, sim/wounds.js)',
-  animal: 'A four-legged animal (models/creatureZones.js)',
-  dog: 'A dog (models/creatureZones.js)',
+  animal: 'A four-legged animal (sim/creatureZones.js)',
+  dog: 'A dog (sim/creatureZones.js)',
   dragon: 'The dragon (ai/dragon.js DRAGON_ZONES)',
   phoenix: 'The phoenix (ai/phoenix.js PHOENIX_ZONES)',
-  car: 'A car (models/vehicleZones.js)',
-  jet: 'A jet (models/vehicleZones.js)',
-  boat: 'A motor boat (models/vehicleZones.js)',
-  rowBoat: 'A rowing boat (models/vehicleZones.js)',
-  helicopter: 'The helicopter (models/vehicleZones.js)',
+  car: 'A car (sim/vehicleZones.js)',
+  jet: 'A jet (sim/vehicleZones.js)',
+  boat: 'A motor boat (sim/vehicleZones.js)',
+  rowBoat: 'A rowing boat (sim/vehicleZones.js)',
+  helicopter: 'The helicopter (sim/vehicleZones.js)',
 };
 /** The rig kinds that share a table (a dog is an animal; jetFlight, pilot are the jet). */
 export const tableOf = (item) => ({ dog: 'animal', jetFlight: 'jet', pilot: 'jet' }[item] ?? item);
@@ -69,7 +69,7 @@ function original(table) {
   return SNAP.get(table);
 }
 
-/** The fixed table of an item as zones (models/hitZones.js format): the defaults the user's are seeded from. */
+/** The fixed table of an item as zones (sim/hitZones.js format): the defaults the user's are seeded from. */
 export function defaultZones(item) {
   const T = tableOf(item);
   const O = original(T);

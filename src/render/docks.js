@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { docksLayout } from '../models/docks.js';
+import { docksLayout } from '../world/gen/port/docksLayout.js';
 import { Parts, box, boxMinMax, beam, rod, lathe, hoop, ring, lump, mat4, tint, prism, chamferSection, frameAlong } from './villageKit.js';
 
 /**
- * The docks and the shipyard modelled (models/docks.js: the layout, and what of it is voxels;
+ * The docks and the shipyard modelled (world/gen/port/docksLayout.js: the layout, and what of it is voxels;
  * drawn through render/villageDrawing.js as the village's props are: merged per material, the
  * repeated pieces instanced, tied to its voxels where it has them: its timber chars and burns
  * with them): the quay's ashlar walls with their coping, the flagged apron, bollards, rope
@@ -17,7 +17,7 @@ import { Parts, box, boxMinMax, beam, rod, lathe, hoop, ring, lump, mat4, tint, 
  * render/shipyardDrawing.js where the yard has them): the brow, a stage slung over her side, the
  * sheers on her deck and the spar they sway up, the hand cart with its load, the yard's launch.
  *
- * The model's frame (models/docks.js): x along the quay, z across it (0 its face), y up from the sea.
+ * The model's frame (world/gen/port/docksLayout.js): x along the quay, z across it (0 its face), y up from the sea.
  */
 
 const OAK = [0.85, 0.74, 0.62];
@@ -143,7 +143,7 @@ export function buildDocks(p, ctx = {}) {
     const ky = (x) => lv + S.keel0 + ((S.keel1 - S.keel0) * (x - S.x0)) / (S.x1 - S.x0);
     const block = () => box(0.55, 1, 0.5);
     for (let x = kx0 + 0.4; x < kx1; x += 1.45) B.inst('keelBlock', block, 'oak', mat4(x, lv + (ky(x) - lv) / 2, S.z, 0, 0, 0, [1, ky(x) - lv, 1]), { tint: wood([0.62, 0.55, 0.47]), name: 'keelBlock' });
-    // the hull in frame (models/docks.js `slipHull` false: the yard's drawing has it, as far as it has got: render/shipyardDrawing.js)
+    // the hull in frame (world/gen/port/docksLayout.js `slipHull` false: the yard's drawing has it, as far as it has got: render/shipyardDrawing.js)
     if (p.slipHull !== false) slipHull(B, Lo, R, wood);
     // the scaffolding: standards, ledgers, a stage of planks each side, a ladder
     const sc = B.part('bark', { tint: wood([0.85, 0.76, 0.62]), name: 'scaffold' });
@@ -332,7 +332,7 @@ const sideOf = (a, b) => {
 const STRAKES = 11;
 
 /**
- * The hull on the stocks (the slip of models/docks.js): its keel, stem and sternpost, its frames, the
+ * The hull on the stocks (the slip of world/gen/port/docksLayout.js): its keel, stem and sternpost, its frames, the
  * ribbands holding them fair, its planking, the shores under her bilges and the cross spalls over.
  * o.frames: how many of its frames are up (from the stern; all by default); o.planks: the share of
  * its strakes planked (0..1, the whole length; none given: the first strakes low down aft, as the
@@ -466,7 +466,7 @@ export function buildDockPiece(kind, p = {}) {
         for (const q of B.list.slice(pk.id)) q.when = 'planks';
       }
       if (ld.canvas) B.part('cloth', { tint: [1.05, 1.0, 0.86], name: 'cartCanvas', follow: body.id }).add(rod([-0.9, bed + 0.3, 0.3], [0.95, bed + 0.3, 0.3], 0.17, 0.17, 10), rod([-0.8, bed + 0.58, 0.18], [0.85, bed + 0.58, 0.18], 0.15, 0.15, 10)).when = 'canvas';
-      // (`when`: its file draws the load when the yard's ctx says so: models/docksDesign.js, render/shipyardDrawing.js)
+      // (`when`: its file draws the load when the yard's ctx says so: world/gen/building/docksDesign.js, render/shipyardDrawing.js)
       break;
     }
     case 'launch': {
@@ -504,7 +504,7 @@ export function buildDockPiece(kind, p = {}) {
 // ------------------------------------------------------------------ the brow: its shapes once, laid to its length
 
 /**
- * The brow's shapes (FEAT-200, PLAN3 GW: its file buildings/docks/brow, models/docksDesign.js), each made once along
+ * The brow's shapes (FEAT-200, PLAN3 GW: its file buildings/docks/brow, world/gen/building/docksDesign.js), each made once along
  * its own axis, a unit long: the stringers, the deck's planks (a third of its width each), a cleat, a stanchion, the
  * man-ropes (upper and lower), a step and the steps' side, the trestle's leg and its cap; each part its look and tint.
  * layBrow lays them to the brow's length: how long a thing is is its parameters', the file holds its shapes once.

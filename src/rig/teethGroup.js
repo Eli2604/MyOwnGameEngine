@@ -1,12 +1,12 @@
 import { FACE_FIELDS, FACE_KEYS, missingSlots, withToothMissing } from '../sim/faceSculpt.js';
-import { TEETH_SET_IDS, STRIP_SLOTS, loadTeethSet } from '../models/teethSet.js';
-import { TONGUE_SET_IDS, BASE_TONGUE, loadTongueSet } from '../models/tongueSet.js';
+import { TEETH_SET_IDS, STRIP_SLOTS, loadTeethSet } from '../people/body/teethSet.js';
+import { TONGUE_SET_IDS, BASE_TONGUE, loadTongueSet } from '../people/body/tongueSet.js';
 import { TEETH_PRESETS, BRACES_STYLES, EACH_KEYS, applyTeethPreset } from '../sim/teethVary.js';
 import { h as el, slider as rangeRow } from '../ui/dom.js';
 
 /**
  * The 🦷 Teeth group (WP-HUMANTEETH: one builder for the Rig's 😀 Face tab, rig/facePanel.js, and human.html's 🦷 teeth tab):
- * his teeth set (models/teethSet.js: a pirate's, an old man's, a vampire's…; its sliders and missing teeth cleared), his tongue
+ * his teeth set (people/body/teethSet.js: a pirate's, an old man's, a vampire's…; its sliders and missing teeth cleared), his tongue
  * set, the sliders (shade, size, gaps; FEAT-376 crooked and uneven by his seed), every tooth missing or there (two rows of 16,
  * each from his right: the strip's 20 in face.missing, the molars behind them in face.missingBack; the set's shown until one is
  * toggled), FEAT-376 the presets (straight, crowded, gap-toothed, missing front tooth, braces), braces (a style), and the tooth
@@ -53,7 +53,7 @@ export function teethControls(env) {
     });
     return el('label', { className: 'sl ag' }, el('span', { textContent: 'Teeth set' }), s);
   };
-  // (a tongue set, FEAT-233 T9, models/tongueSet.js: its shape, colour and motions)
+  // (a tongue set, FEAT-233 T9, people/body/tongueSet.js: its shape, colour and motions)
   const tonguePick = () => {
     const s = el('select');
     s.dataset.id = 'faceTongueSet';

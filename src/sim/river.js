@@ -5,7 +5,7 @@ import RULES from '../files/rules/waterPaths.json' with { type: 'json' };
 
 /**
  * Running water: a stream, a waterfall, a river down to the sea (world.rivers, from the island's
- * waterfall: models/islandFall.js) and water mills turned by it (world.mills: library/models/mill.json).
+ * waterfall: tools/authoring/lands/islandFall.js) and water mills turned by it (world.mills: library/models/mill.json).
  *
  * A river is a line of stations from its source to the sea, each with its cross-section (the
  * voxel columns across it) and the water's level there. Its water is voxels, held in level
@@ -27,7 +27,7 @@ import RULES from '../files/rules/waterPaths.json' with { type: 'json' };
  * What floats goes with the current (riverCurrent: sim/stirrers.js waterStirAt, for loose things
  * and a swimmer), and it turns the water mills.
  *
- * The Terrain editor's water paths are rivers too (FEAT-235 W1, models/waterPaths.js pathRivers). What
+ * The Terrain editor's water paths are rivers too (FEAT-235 W1, world/gen/terrain/waterPaths.js pathRivers). What
  * stands in a river and pierces its surface (a rock, a pier, a wreck, a heavy thing sunk on its bed) the
  * stream goes round (findObstacles, every second; roundObstacles in riverCurrent: potential flow past a
  * disc, faster beside it, a slack eddy behind it; a rock under the surface by the share of the depth it takes, the

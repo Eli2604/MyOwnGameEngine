@@ -15,7 +15,7 @@
  */
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { guessMaterial } from '../models/modelLibrary.js';
+import { guessMaterial } from './modelLibrary.js';
 import { weldMap } from './weld.js';
 
 /** The primitives an object starts from (their size: 1 m across). */

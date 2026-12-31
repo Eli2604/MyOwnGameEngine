@@ -1,0 +1,133 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "crashBarrier",
+ "label": "Crash barrier",
+ "about": "A crash barrier of any length along x: a steel guard rail on posts every 4 m from its west end, or a concrete step barrier (the median's).",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES6A, from models/port.js)."
+ },
+ "params": {
+  "length": {
+   "value": 40,
+   "min": 2,
+   "max": 400,
+   "step": 0.5,
+   "label": "Length along X (m)"
+  },
+  "kind": {
+   "value": "steel",
+   "options": [
+    "steel",
+    "concrete"
+   ],
+   "label": "Kind"
+  }
+ },
+ "hooks": {
+  "let": {
+   "L": "=$length/2",
+   "rail": {
+    "@make": "hexToRgb",
+    "args": [
+     "#b8bcc0"
+    ]
+   },
+   "post": {
+    "@make": "hexToRgb",
+    "args": [
+     "#8a8d90"
+    ]
+   }
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "when": {
+     "param": "kind",
+     "is": "concrete"
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=-$L",
+      0,
+      -0.3
+     ],
+     "max": [
+      "$L",
+      0.9,
+      0.3
+     ],
+     "material": "concrete",
+     "color": [
+      0.72,
+      0.71,
+      0.68
+     ],
+     "anchored": true
+    }
+   },
+   {
+    "into": "prims",
+    "unless": {
+     "param": "kind",
+     "is": "concrete"
+    },
+    "note": "the guard rail",
+    "item": {
+     "shape": "box",
+     "min": [
+      "=-$L",
+      0.45,
+      -0.1
+     ],
+     "max": [
+      "$L",
+      0.8,
+      0.1
+     ],
+     "material": "steel",
+     "color": "$rail",
+     "anchored": true,
+     "variation": 0.04
+    }
+   },
+   {
+    "into": "prims",
+    "unless": {
+     "param": "kind",
+     "is": "concrete"
+    },
+    "note": "its posts",
+    "repeat": {
+     "as": "x",
+     "from": "=-$L",
+     "step": 4,
+     "while": {
+      "test": "=$x-$L",
+      "atMost": 0
+     }
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=$x-0.08",
+      0,
+      -0.08
+     ],
+     "max": [
+      "=$x+0.08",
+      0.75,
+      0.08
+     ],
+     "material": "steel",
+     "color": "$post",
+     "anchored": true,
+     "variation": 0.04
+    }
+   }
+  ]
+ }
+}

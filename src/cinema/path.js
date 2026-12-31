@@ -1,5 +1,5 @@
 /**
- * A camera path (models/camera.js `path`, move 'path'), without three.js (test/cinemaPath.test.js).
+ * A camera path (library/models/camera.json `path`, move 'path'), without three.js (test/cinemaPath.test.js).
  *
  *  path: { points: [{ p: [x, y, z], t (s; optional: when the camera is there, 'per point'
  *          timing), ease (to the next point) }], closed (a loop back to the first point),

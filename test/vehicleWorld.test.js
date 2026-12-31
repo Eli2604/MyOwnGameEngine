@@ -5,7 +5,7 @@ import { initCars, newCar, stepCarList, boardCar } from '../src/sim/cars.js';
 import { pedals, startEngine } from '../src/sim/carPhysics.js';
 import { explode } from '../src/sim/explosions.js';
 import { MAT } from '../src/sim/materials.js';
-import { placeRowBoat } from '../src/models/rowBoat.js';
+import { placeRowBoat } from '../src/vehicles/boat/rowBoat.js';
 import { launchBoat, stepBoats } from '../src/sim/boats.js';
 import { Helicopter } from '../src/ai/helicopter.js';
 import { heliBodyMass } from '../src/physics/heliCore.js';

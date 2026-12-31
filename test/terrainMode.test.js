@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MODELS, resolveParams } from '../src/models/index.js';
-import { terrainField, terrainAt, newArea } from '../src/models/terrain.js';
-import { encodeRle, decodeRle, emptyLayer, encodeLayer, decodeLayer, layerFor, applyStroke, strokeCells, brushWeight, cellAt, layerEmpty } from '../src/models/terrainLayer.js';
+import { terrainField, terrainAt, newArea } from '../src/world/gen/terrain/terrain.js';
+import { encodeRle, decodeRle, emptyLayer, encodeLayer, decodeLayer, layerFor, applyStroke, strokeCells, brushWeight, cellAt, layerEmpty } from '../src/world/gen/terrain/terrainLayer.js';
 import { expandVegetation, buildScene } from '../src/models/voxelizer.js';
 import { MATERIALS } from '../src/sim/materials.js';
 import { viewFor, areaHandles, dragArea, insertPolygonPoint, groundSampler, layerStats, TOOLS } from '../src/editor/terrainMode.js';

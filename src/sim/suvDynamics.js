@@ -66,7 +66,7 @@ const clone = (v) => JSON.parse(JSON.stringify(v));
 const RPM = 60 / (2 * Math.PI);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
-/** The SUV's spec (params from its model: models/suv.js). */
+/** The SUV's spec (params from its model: library/models/suv.json). */
 export function suvSpec(p = {}) {
   const B = SUV_BODY;
   const L = p.length ?? B.length, W = p.width ?? B.width, H = p.height ?? B.height;

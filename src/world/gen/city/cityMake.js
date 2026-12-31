@@ -1,10 +1,10 @@
 import { cityPlace } from './cityPlace.js';
 import { furnishData } from './furnish.js';
-import { streetsData } from '../../../models/cityStreets.js';
-import { cityBuildingFileId } from '../../../models/cityBuildingDesign.js';
+import { streetsData } from './streetsLayout.js';
+import { cityBuildingFileId } from './cityBuildingDesign.js';
 import { buildingRig } from '../../../models/buildingFile.js';
 import { floorBand } from '../../../models/cityBuilding.js';
-import { GYM_SIZE } from '../../../models/climbGym.js';
+import { GYM_SIZE } from '../../../sim/climbGymLayout.js';
 import { liftPlaces } from '../../../models/composite.js';
 import { bakeCityZone, unbakeCityZone } from './cityBake.js';
 
@@ -15,7 +15,7 @@ import { bakeCityZone, unbakeCityZone } from './cityBake.js';
  *
  *   cityOfZone(zd, key) → { zone, interiors, layout }: the city place zd (the scene's zone `key`, with a `city` and its
  *                       cityStreets) made
- *                       again: its layout (src/world/gen/city/layout.js), its streets (their `layout`: models/cityStreets.js
+ *                       again: its layout (src/world/gen/city/layout.js), its streets (their `layout`: world/gen/city/streetsLayout.js
  *                       streetsData), its trees, its buildings (each its file's id, `file`), their insides as places of
  *                       their own (each building's furniture where it stands, `furniture`: src/world/gen/city/furnish.js
  *                       furnishData), the rest of the zone's objects (its land, the climbing gym, the signposts, the
@@ -23,7 +23,7 @@ import { bakeCityZone, unbakeCityZone } from './cityBake.js';
  *                       ({ key: place }, each with `within` and `box`)
  *
  * The zone's city: its seed, size, station and centre its streets' params; its insides' keys its buildings' doors'
- * (`city-`, `eastgate-`); what stands on a car park (the climbing gym: models/climbGym.js GYM_SIZE) its bays left out
+ * (`city-`, `eastgate-`); what stands on a car park (the climbing gym: sim/climbGymLayout.js GYM_SIZE) its bays left out
  * and a block its people go round (`extraBlocks`: src/world/life/crowd.js), as the Port city's builder did.
  */
 const GENERATED = new Set(['cityStreets', 'tree', 'cityBuilding']);
@@ -96,7 +96,7 @@ export function bakeCity(zd, key) {
  * stood (its middle at its x, z), and the place's `city` (its layout, `baked`, `blocks`). Their insides with them
  * (WP-PORTCITY2, FEAT-269): each building's inside places its children (keys `keyPrefix` and its id: its door a portal
  * into it, as the Port city's), furnished where its file is read (else by its rooms' kinds as it is built, and written
- * as the scene is saved: models/citySaved.js); `interiors: false` none.
+ * as the scene is saved: world/gen/city/citySaved.js); `interiors: false` none.
  */
 export function bakePlacedCity(node, { h = 1, key = 'city', interiors = true, keyPrefix = `${key}-` } = {}) {
   const p = node.params ?? {};

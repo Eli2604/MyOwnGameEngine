@@ -1,6 +1,6 @@
 /**
  * The head's skin as cloth in the head editor (FEAT-377, WP-HEADCLOTH; human.html): every figure's own ICT head's skin
- * (operator/headClothFig.js HeadClothOnFigure) and the dog's head (models/dogHead.js: its mesh the library object
+ * (operator/headClothFig.js HeadClothOnFigure) and the dog's head (render/dogHead.js: its mesh the library object
  * anatomy/animal-heads/dog, read when it is first shown, WP-HUMANPAGE), with
  *  - the pull: shift-drag on the head (or the 🤏 Pull box ticked: a plain drag) draws the skin under the mouse with it; let
  *    go, it springs back by its stiffness;
@@ -14,8 +14,11 @@
  * (a head-local point (m) held pulled by that much: the bench's shot of a pull).
  * WP-FURBRUSH (the user's answer 657, 2026-12-30): **✂ Groom** on the dog's head: the Rig's ✂ Groom tab (rig/groomPanel.js groomTab,
  * a dog's: the brushes, 🌱 Where it grows with 🪒 Shave and its clippings, the ring, the overlay, one undo history) in a panel of
- * its own, brushed on its head-local rest (a plain drag on it while the panel is open; Ctrl+Z, Ctrl+Y), drawn by models/dogHead.js
- * groomDogHead; kept in this browser (localStorage moge.dogHeadGroom) and over its entry's groom.
+ * its own, brushed on its head-local rest (a plain drag on it while the panel is open; Ctrl+Z, Ctrl+Y), drawn by render/dogHead.js
+ * groomDogHead; each change kept in this browser at once (localStorage moge.dogHeadGroom, a draft over its entry's groom) and
+ * saved into its 📦 entry (WP-APEFUR, FEAT-377: objects/animalHead.js saveAnimalHeadGroom, its animalHead.groom, by the dev
+ * server's object save) by 💾 Save to its entry or as the panel closes with changes unsaved: so it survives a reload and ships
+ * with the object; the draft dropped once it is in the entry.
  * window.faceLab.headCloth: { preset(id) (→ Promise of the head shown, once the dog's object is read), stiffness(s), shake(),
  * pull(p, d), letGo(), state() }.
  *
@@ -26,7 +29,8 @@ import * as THREE from 'three';
 import { HEAD_CLOTH, skinStiffOf, normalizeHeadSkin } from '../sim/headCloth.js';
 import { normalizeBody } from '../sim/body.js';
 import { headClothOf, headMatrix } from '../operator/headClothFig.js';
-import { loadDogHead, DOG_HEAD, groomDogHead, DOG_HEAD_GROOM, tintDogHead } from '../models/dogHead.js';
+import { loadDogHead, DOG_HEAD, groomDogHead, DOG_HEAD_GROOM, tintDogHead } from '../render/dogHead.js';
+import { saveAnimalHeadGroom } from '../objects/animalHead.js';
 import { groomTab } from '../rig/groomPanel.js';
 import { HAIR_MASK } from '../sim/hairMask.js';
 
@@ -152,6 +156,28 @@ export function mountHeadCloth({ lab, scene, camera, renderer, bar, qs, orbit })
     }
   }
   let GT = null, gPanel = null, gDown = false;
+  // (WP-APEFUR: the groom not yet in its entry, and what the last save said)
+  let unsaved = false, saidEl = null;
+  const say = (t) => saidEl && (saidEl.textContent = t);
+  /** The groom written into the dog head's 📦 entry (its animalHead.groom): the browser's draft dropped once it is there. */
+  async function saveToEntry(g) {
+    say('Saving into its entry…');
+    try {
+      await saveAnimalHeadGroom(dog?.id ?? DOG_HEAD.object, g ?? null);
+      unsaved = false;
+      if (dog) dog.saved = g ?? null;
+      try {
+        globalThis.localStorage?.removeItem(GKEY);
+      } catch {
+        /* (no storage) */
+      }
+      say('Saved into its entry: it ships with the object.');
+      return true;
+    } catch (e) {
+      say(`Not saved into its entry: ${e?.message ?? e} (kept in this browser).`);
+      return false;
+    }
+  }
   const groomOpen = () => !!GT;
   const restAt = (h) => {
     const { a, b, c } = h.face, R = dog.rest;
@@ -190,6 +216,8 @@ export function mountHeadCloth({ lab, scene, camera, renderer, bar, qs, orbit })
       stored: () => stored,
       save: (g) => {
         stored = g;
+        unsaved = true;
+        say('Changed: kept in this browser; 💾 saves it into its entry.');
         try {
           if (g) globalThis.localStorage?.setItem(GKEY, JSON.stringify(g));
           else globalThis.localStorage?.removeItem(GKEY);
@@ -200,6 +228,8 @@ export function mountHeadCloth({ lab, scene, camera, renderer, bar, qs, orbit })
       live: (regions, doc, _g, zones) => groomDogHead(dog, { v: 1, regions, ...(zones ? { zones } : {}) }, doc),
       clipFig: { group: dog.group },
       clipFloor: -dog.group.position.y,
+      // (WP-APEFUR: its clippings kept off the head: its mesh in clusters, operator/hairClippings.js bodyColliders)
+      clipBody: () => [dog.mesh],
       clipColour: () => coatColour(),
       restWorld: (p) => new THREE.Vector3(...p).applyMatrix4(dog.mesh.matrixWorld).toArray(),
     });
@@ -213,14 +243,23 @@ export function mountHeadCloth({ lab, scene, camera, renderer, bar, qs, orbit })
     const x = Object.assign(document.createElement('button'), { textContent: '×', title: 'Close' });
     x.onclick = closeGroom;
     head.append(Object.assign(document.createElement('span'), { textContent: '✂ Groom: the dog\'s head' }), x);
+    // (WP-APEFUR: its groom into its 📦 entry, so it ships with the object and survives a reload)
+    const sv = Object.assign(document.createElement('button'), { textContent: '💾 Save to its entry', title: 'The groom written into the dog head\'s 📦 library entry (the dev server\'s object save): it ships with the object' });
+    sv.dataset.id = 'dogGroomSave';
+    sv.onclick = () => saveToEntry(stored);
+    saidEl = document.createElement('div');
+    saidEl.dataset.id = 'dogGroomSaid';
+    saidEl.style.cssText = 'font-size:11px;opacity:0.8;margin:4px 0';
     const body = document.createElement('div');
-    gPanel.append(head, body);
+    gPanel.append(head, sv, saidEl, body);
     document.body.append(gPanel);
     GT.draw(body);
     return GT;
   }
   function closeGroom() {
     if (!GT) return;
+    // (changes not yet in its entry: saved there as it closes; kept in this browser if that fails)
+    if (unsaved) saveToEntry(GT.stored?.() ?? keptGroom());
     GT.close();
     GT = null;
     gPanel?.remove();

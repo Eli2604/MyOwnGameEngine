@@ -2,7 +2,7 @@ import { damageState, repair, damageOf } from '../../../vehicles/ship/damage.js'
 import { crewNav } from '../../../ai/crews/crew.js';
 import { CLIP } from '../../../ai/crews/crewClips.js';
 import { halfBreadth, innerHalf, DECK_Y, frigateLayout } from '../../../vehicles/ship/frigateLayout.js';
-import { docksLayout } from '../../../models/docks.js';
+import { docksLayout } from '../../gen/port/docksLayout.js';
 import { newConversation, addLine } from '../../../story/dialogue.js';
 import { missingVoxels, refillHoles, holeSpots, toQuay } from '../../../vehicles/ship/frigateWorld.js';
 import { mulberry32 } from '../../../sim/rng.js';
@@ -10,7 +10,7 @@ import { tuned } from '../../../rig/rigTuning.js';
 import { ladderGrip, ladderFeet } from '../../../sim/handContacts.js';
 
 /**
- * The shipyard at the docks (models/docks.js: its layout; drawn by render/docks.js and
+ * The shipyard at the docks (world/gen/port/docksLayout.js: its layout; drawn by render/docks.js and
  * render/shipyardDrawing.js): the master shipwright and his men, at work on the hull on the
  * stocks until a ship comes in damaged (src/vehicles/ship/damage.js damageState). Then:
  *
@@ -43,7 +43,7 @@ import { ladderGrip, ladderFeet } from '../../../sim/handContacts.js';
  *   Y.spots                                 the place's frame: { captain, master, guest, browFoot, browTop, gate, berth, stairs, camera }
  *   Y.men                                   the master, the shipwrights, the captains: { p, yaw, pose, look } (the yard's frame: drawn)
  *
- * Everything in the yard's frame (models/docks.js: x along the quay, z across it, y up from the
+ * Everything in the yard's frame (world/gen/port/docksLayout.js: x along the quay, z across it, y up from the
  * sea); a man aboard is kept in the ship's frame (m.q) and put into the yard's each step (she
  * moves a little at her moorings). Cheap: a dozen men, each a plan of steps along a few points.
  */
@@ -835,7 +835,7 @@ export class Shipyard {
    * planking her strakes from the keel up (SLIP.planking s for all);
    * launch  the shores knocked away, down the ways into the water (SLIP.launch s);
    * afloat  lying off the slip (SLIP.afloat s), then towed away, and a new keel laid: frames again.
-   * Its voxels (models/docks.js: the keel and the frames) follow: a frame's are there once it is up,
+   * Its voxels (world/gen/port/docksLayout.js: the keel and the frames) follow: a frame's are there once it is up,
    * none once she is launched, the keel's again with the next.
    */
   stepBuild(dt) {
@@ -932,7 +932,7 @@ export class Shipyard {
 
   // ---------------------------------------------------------------- the brow's voxels
 
-  /** The brow's voxels (its slab and the steps down inboard from her rail: the docks' own, models/docks.js), found once in the grid. */
+  /** The brow's voxels (its slab and the steps down inboard from her rail: the docks' own, world/gen/port/docksLayout.js), found once in the grid. */
   browCells() {
     if (this._brow) return this._brow;
     const w = this.sim.world, Lo = this.Lo, B = Lo.brow, own = this.pr.owner;
@@ -1462,7 +1462,7 @@ function nameOf(F) {
   return F.pr?.params?.name ?? F.name ?? `${F.nation === 'britain' ? 'British' : F.nation === 'spain' ? 'Spanish' : F.nation ?? ''} frigate`.trim();
 }
 
-/** The yards of a world (its 'shipyard' props: models/docks.js), stepped once a step (src/sim/simulation.js). */
+/** The yards of a world (its 'shipyard' props: world/gen/port/docksLayout.js), stepped once a step (src/sim/simulation.js). */
 export function stepShipyards(sim, dt) {
   const w = sim.world;
   if (!w) return;

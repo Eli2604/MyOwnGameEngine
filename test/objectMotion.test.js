@@ -1,12 +1,12 @@
 // An object of the library that moves: rigged as a four-legged animal (objects/rigFit.js), swaying in the
-// wind (objects/wind.js); both kept on its entry (models/modelLibrary.js), a rigged one placed as an animal.
+// wind (objects/wind.js); both kept on its entry (objects/modelLibrary.js), a rigged one placed as an animal.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { leafColour, windWeights, normalizeWind, windSummary } from '../src/objects/wind.js';
 import { fitQuadruped, rigWeights, rigSummary, turnY, headOf, normalizeRig, RIG_BONES, RIG_PARENT } from '../src/objects/rigFit.js';
-import { normalizeEntry } from '../src/models/modelLibrary.js';
-import { rigAnimalParams } from '../src/models/imported.js';
-import MODELS_ANIMAL from '../src/models/animal.js';
+import { normalizeEntry } from '../src/objects/modelLibrary.js';
+import { rigAnimalParams } from '../src/models/importedObject.js';
+const MODELS_ANIMAL = (await import('../src/models/fileModel.js')).fileModel('animal');
 
 test('the wind: leaves by colour (green), at the top, by part; the trunk bends by its height; one weight per place', () => {
   assert.ok(leafColour(60, 140, 40) > 0.9, 'leaf green');

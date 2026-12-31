@@ -1,0 +1,489 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "docks",
+ "label": "Docks and shipyard (a quay, a slip with a hull on the stocks, sawpit, rope walk, workshop)",
+ "about": "The docks and the shipyard (the Fantasy world's frigate lies alongside). What of them is voxels, hidden (drawn by render/docks.js): the brow (walked up to her entry port), the hull on the stocks (its keel and frames), timber, the workshop's walls and posts, the steam box, the bollards, the crane's post, the rope walk's posts; burns as what it is made of (dry oak and pine, pitch in the pots). Laid by the docks' plan (models/docksLayout.js docksLayout, which the drawing and the yard's people share; the quay's points its file's, buildings/docks/quay). Its props: the drawing ('village', kind 'docks') and the yard itself ('shipyard': its people, src/world/transport/sea/shipyard.js).",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, laid by the docks' plan (WP-MODELFILES6A, from models/docks.js)."
+ },
+ "params": {
+  "level": {
+   "value": 1.25,
+   "min": 0.5,
+   "max": 3,
+   "step": 0.05,
+   "label": "The quay's top over the sea (m)"
+  },
+  "shipX": {
+   "value": 24,
+   "min": 10,
+   "max": 40,
+   "step": 0.1,
+   "label": "The berth: a ship's midships along the quay (m)"
+  },
+  "shipZ": {
+   "value": 8,
+   "min": 6.5,
+   "max": 12,
+   "step": 0.1,
+   "label": "The berth: her centreline off the quay's face (m)"
+  },
+  "builders": {
+   "value": 8,
+   "min": 2,
+   "max": 14,
+   "step": 1,
+   "label": "Shipwrights"
+  },
+  "brow": {
+   "value": true,
+   "label": "The brow rigged (voxels: walked up)"
+  },
+  "pace": {
+   "value": 1,
+   "min": 0.2,
+   "max": 20,
+   "step": 0.1,
+   "label": "How quick the yard works (1: a repair in some minutes)"
+  },
+  "auto": {
+   "value": true,
+   "label": "A damaged ship at the quay is taken in hand by itself"
+  },
+  "seed": {
+   "value": 1,
+   "min": 1,
+   "max": 999,
+   "step": 1,
+   "label": "Seed (its looks)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "Lo": {
+    "@make": "docksLayout",
+    "args": [
+     {
+      "@params": true
+     }
+    ]
+   },
+   "lv": "$Lo.level",
+   "S": "$Lo.slip",
+   "Wk": "$Lo.shed",
+   "Bx": "$Lo.steamBox",
+   "R": "$Lo.ropeWalk",
+   "Bt": "$Lo.brow.top",
+   "bw": "$Lo.brow.width",
+   "hid": {
+    "hidden": true,
+    "anchored": true
+   }
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "unless": {
+     "param": "brow",
+     "is": false
+    },
+    "note": "the brow: a slab along its line, a voxel and a half thick",
+    "item": {
+     "@merge": [
+      {
+       "@make": "browSlab",
+       "args": [
+        "$Lo.brow",
+        "$lv",
+        "$h"
+       ]
+      },
+      {
+       "material": "wood",
+       "density": 0.5
+      },
+      "$hid"
+     ]
+    }
+   },
+   {
+    "into": "prims",
+    "unless": {
+     "param": "brow",
+     "is": false
+    },
+    "note": "the steps down inboard from her rail to her gangway",
+    "repeat": {
+     "as": "k",
+     "from": 0,
+     "while": {
+      "test": "=$k-$Lo.brow.steps",
+      "below": 0
+     }
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=$Bt.0-$bw/2",
+      "$Lo.brow.deck",
+      "=$Bt.2+0.12+$k*0.25"
+     ],
+     "max": [
+      "=$Bt.0+$bw/2",
+      "=$Bt.1-($k+1)*0.25",
+      "=$Bt.2+0.37+$k*0.25"
+     ],
+     "material": "wood",
+     "hidden": true,
+     "anchored": true,
+     "density": 0.5
+    }
+   },
+   {
+    "into": "prims",
+    "note": "the hull on the stocks: the keel on its blocks, the frames (ribs a voxel thick)",
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "$S.x0",
+       "$lv",
+       "=$S.z-0.2"
+      ],
+      "max": [
+       "$S.x1",
+       "=$lv+$S.keel1+0.3",
+       "=$S.z+0.2"
+      ],
+      "material": "oak",
+      "hidden": true,
+      "anchored": true,
+      "density": 0.6
+     },
+     {
+      "@merge": [
+       {
+        "@make": "slipRibs",
+        "args": [
+         "$S",
+         "$Lo.frames",
+         "$lv",
+         "$h"
+        ]
+       },
+       {
+        "material": "oak",
+        "density": 0.5
+       },
+       "$hid"
+      ]
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "note": "timber: the stacks",
+    "repeat": {
+     "as": "T",
+     "over": "$Lo.stacks"
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "$T.x0",
+      "$lv",
+      "$T.z0"
+     ],
+     "max": [
+      "$T.x1",
+      "=$lv+$T.h",
+      "$T.z1"
+     ],
+     "material": "pine",
+     "hidden": true,
+     "anchored": true,
+     "fill": 0.85,
+     "moisture": 0.12
+    }
+   },
+   {
+    "into": "prims",
+    "note": "the workshop: its back wall",
+    "item": {
+     "shape": "box",
+     "min": [
+      "$Wk.x0",
+      "$lv",
+      "$Wk.z0"
+     ],
+     "max": [
+      "$Wk.x1",
+      "=$lv+$Wk.h",
+      "=$Wk.z0+0.25"
+     ],
+     "material": "wood",
+     "hidden": true,
+     "anchored": true,
+     "density": 0.3
+    }
+   },
+   {
+    "into": "prims",
+    "note": "its end walls",
+    "repeat": {
+     "as": "x",
+     "over": [
+      "$Wk.x0",
+      "=$Wk.x1-0.25"
+     ]
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "$x",
+      "$lv",
+      "$Wk.z0"
+     ],
+     "max": [
+      "=$x+0.25",
+      "=$lv+$Wk.h",
+      "=$Wk.z1-0.6"
+     ],
+     "material": "wood",
+     "hidden": true,
+     "anchored": true,
+     "density": 0.3
+    }
+   },
+   {
+    "into": "prims",
+    "note": "its front posts",
+    "repeat": {
+     "as": "x",
+     "over": [
+      "=$Wk.x0+0.1",
+      "=($Wk.x0+$Wk.x1)/2",
+      "=$Wk.x1-0.1"
+     ]
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=$x-0.1",
+      "$lv",
+      "=$Wk.z1-0.2"
+     ],
+     "max": [
+      "=$x+0.1",
+      "=$lv+$Wk.h-0.4",
+      "$Wk.z1"
+     ],
+     "material": "oak",
+     "hidden": true,
+     "anchored": true
+    }
+   },
+   {
+    "into": "prims",
+    "note": "the steam box on its trestles, its boiler",
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "$Bx.x0",
+       "=$Bx.y-0.15",
+       "=$Bx.z-0.3"
+      ],
+      "max": [
+       "$Bx.x1",
+       "=$Bx.y+0.4",
+       "=$Bx.z+0.3"
+      ],
+      "material": "wood",
+      "hidden": true,
+      "anchored": true,
+      "density": 0.4
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=$Bx.boiler.0-0.5",
+       "$lv",
+       "=$Bx.boiler.1-0.5"
+      ],
+      "max": [
+       "=$Bx.boiler.0+0.5",
+       "=$lv+1.0",
+       "=$Bx.boiler.1+0.5"
+      ],
+      "material": "brick",
+      "hidden": true,
+      "anchored": true
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "note": "the tar pots",
+    "repeat": {
+     "as": [
+      "x",
+      "z"
+     ],
+     "over": "$Lo.tar"
+    },
+    "item": {
+     "shape": "cylinder",
+     "a": [
+      "$x",
+      "=$lv+0.3",
+      "$z"
+     ],
+     "b": [
+      "$x",
+      "=$lv+0.75",
+      "$z"
+     ],
+     "r": 0.3,
+     "material": "steel",
+     "hidden": true,
+     "anchored": true,
+     "density": 0.2
+    }
+   },
+   {
+    "into": "prims",
+    "note": "the bollards",
+    "repeat": {
+     "as": [
+      "x",
+      "z"
+     ],
+     "over": "$Lo.bollards"
+    },
+    "item": {
+     "shape": "cylinder",
+     "a": [
+      "$x",
+      "$lv",
+      "$z"
+     ],
+     "b": [
+      "$x",
+      "=$lv+0.7",
+      "$z"
+     ],
+     "r": 0.2,
+     "material": "stone",
+     "hidden": true,
+     "anchored": true
+    }
+   },
+   {
+    "into": "prims",
+    "note": "the crane's post",
+    "item": {
+     "shape": "cylinder",
+     "a": [
+      "$Lo.crane.at.0",
+      "$lv",
+      "$Lo.crane.at.1"
+     ],
+     "b": [
+      "$Lo.crane.at.0",
+      "=$lv+$Lo.crane.h",
+      "$Lo.crane.at.1"
+     ],
+     "r": 0.2,
+     "material": "oak",
+     "hidden": true,
+     "anchored": true
+    }
+   },
+   {
+    "into": "prims",
+    "note": "the rope walk's posts, both sides, a sixth of its length apart",
+    "repeat": [
+     {
+      "as": "x",
+      "from": "$R.x0",
+      "step": "=($R.x1-$R.x0)/6",
+      "while": {
+       "test": "=$x-($R.x1+0.01)",
+       "atMost": 0
+      }
+     },
+     {
+      "as": "s",
+      "over": [
+       -1,
+       1
+      ]
+     }
+    ],
+    "item": {
+     "shape": "box",
+     "min": [
+      "=$x-0.08",
+      "$lv",
+      "=$R.z+$s*$R.half-0.08"
+     ],
+     "max": [
+      "=$x+0.08",
+      "=$lv+$R.h",
+      "=$R.z+$s*$R.half+0.08"
+     ],
+     "material": "oak",
+     "hidden": true,
+     "anchored": true
+    }
+   },
+   {
+    "into": "props",
+    "note": "the drawing ('village', kind 'docks': the hull on the stocks drawn by the yard's drawing as far as it has got, render/shipyardDrawing.js) and the yard itself",
+    "value": [
+     {
+      "type": "village",
+      "kind": "docks",
+      "params": {
+       "@merge": [
+        {
+         "@params": true
+        },
+        {
+         "layout": "$Lo",
+         "slipHull": false
+        }
+       ]
+      },
+      "p": [
+       0,
+       0,
+       0
+      ]
+     },
+     {
+      "type": "shipyard",
+      "params": {
+       "@merge": [
+        {
+         "@params": true
+        },
+        {
+         "layout": "$Lo"
+        }
+       ]
+      },
+      "p": [
+       0,
+       0,
+       0
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

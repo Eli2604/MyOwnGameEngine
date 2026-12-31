@@ -7,7 +7,7 @@ import { ModelStore } from '../src/editor/modelStore.js';
 import { saveDesign } from '../src/objects/library.js';
 import { primitive } from '../src/objects/design.js';
 import { piecesOf } from '../src/objects/pieces.js';
-import { normalizeEntry } from '../src/models/modelLibrary.js';
+import { normalizeEntry } from '../src/objects/modelLibrary.js';
 import { mountObjectsPanel } from '../src/objects/panel.js';
 import * as THREE from 'three';
 import { attachHeadPlayback, disposeObjectHead } from '../src/operator/objectHead.js';

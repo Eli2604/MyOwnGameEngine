@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { placeRowBoat, BOAT_PRESETS } from '../src/models/rowBoat.js';
+import { placeRowBoat, BOAT_PRESETS } from '../src/vehicles/boat/rowBoat.js';
 import { MODELS } from '../src/models/index.js';
 import { launchBoat, stepBoat, boardSeat, row, rower, sailToward, startMotor, CLOSE_HAULED, MOTOR } from '../src/sim/boats.js';
 import { boatSoundParams, boatSfxSound, firingHz, motorSound, sailSound } from '../src/audio/boatSound.js';

@@ -10,7 +10,7 @@
  *    age, posture, asymmetry, the skin), brushed (sculptBody: the Rig's sculpt mode, sim/bodySculpt.js), his looks
  *    (setAgentLooks: groom and face merged), his clothes cut by patterns (dressAgent: sim/clothPattern.js), his skill
  *    tree (setAgentSkills, listSkills);
- *  - groups (makeGroup, placeGroup: ai/groups.js, models/agentGroup.js);
+ *  - groups (makeGroup, placeGroup: ai/groups.js, library/models/agentGroup.json);
  *  - seeing it (showAgent: an agent on the Rig's stage by his layers, his level of detail, a shot; setCamera) and a
  *    movie of it (record, wait, getRecording: cinema/recorder.js on the movie's own clock).
  *
@@ -138,9 +138,9 @@ export const studioMethods = {
     return { disciplines: out, presets: 'setAgentSkills { preset: { archetype, level } } (archetypes: soldier, civilian, rescue, climber, pirate, jetPilot, reveller, knight, king, magician, kungfu, samurai, legionary, phalangite…)' };
   },
   async listLooks() {
-    const [{ LOOKS }, F, G, P, { BREEDS }, { BODY_FIELDS }] = await Promise.all([import('../ai/agents.js'), import('../sim/faceSculpt.js'), import('../sim/groom.js'), import('../sim/clothPattern.js'), import('../models/dog.js'), import('../sim/body.js')]);
-    const T = await import('../models/teethSet.js');
-    const TG = await import('../models/tongueSet.js');
+    const [{ LOOKS }, F, G, P, { BREEDS }, { BODY_FIELDS }] = await Promise.all([import('../ai/agents.js'), import('../sim/faceSculpt.js'), import('../sim/groom.js'), import('../sim/clothPattern.js'), import('../files/creatures.js'), import('../sim/body.js')]);
+    const T = await import('../people/body/teethSet.js');
+    const TG = await import('../people/body/tongueSet.js');
     const HP = await import('../objects/headPreset.js');
     const FI = await import('../sim/faceIdentity.js');
     const AY = await import('../sim/ageYears.js');
@@ -632,7 +632,7 @@ export const studioPlans = {
     const g = newAgent(T.lib, { name: a.name, kind, from });
     const i = T.lib.indexOf(g);
     if (a.breed && kind === 'dog') {
-      const { BREEDS } = await import('../models/dog.js');
+      const { BREEDS } = await import('../files/creatures.js');
       if (!BREEDS[a.breed]) throw new Error(`No breed "${a.breed}" (${Object.keys(BREEDS).join(', ')}).`);
       g.dog = { ...(g.dog ?? {}), breed: a.breed };
     }
@@ -870,7 +870,7 @@ export const studioPlans = {
     const { normalizeAgent } = await import('../ai/agents.js');
     const { normalizeGear, MAX_GARMENTS } = await import('../ai/agentKit.js');
     const { findGarment } = await import('../objects/garmentTag.js');
-    const { libraryEntries } = await import('../models/modelLibrary.js');
+    const { libraryEntries } = await import('../objects/modelLibrary.js');
     const { A, i, name } = agentIn(T, a, this, ['human']);
     let list = libraryEntries();
     try {
@@ -962,7 +962,7 @@ export const studioPlans = {
       node.params.homeArea = P.ref;
       // (set up round its rally point: a campfire, a military camp, FEAT-251)
       if (a.setup) {
-        const { applyHomeSetup } = await import('../models/homeSetups.js');
+        const { applyHomeSetup } = await import('../world/gen/terrain/homeSetups.js');
         applyHomeSetup(T.scene.objects, P.ref, { setup: a.setup }, T.scene.world?.h ?? 0.25);
       }
     }
@@ -970,9 +970,9 @@ export const studioPlans = {
     const id = this.entries(T.scene).findIndex((e) => e.node === node);
     return { summary: `Place the group ${g.name} at ${node.x}, ${node.z} (${G.describeGroup(g, ensureLibrary(this.o.storage))})`, ghost: { rings: [[node.x, node.z, Math.max(2, g.formation.spacing * 2)]], colour: 0x3fa0ff }, select: node, result: { id } };
   },
-  /** A home place set up round its rally point (models/homeSetups.js applyHomeSetup; FEAT-251). */
+  /** A home place set up round its rally point (world/gen/terrain/homeSetups.js applyHomeSetup; FEAT-251). */
   async setHomeSetup(a, T) {
-    const { applyHomeSetup, HOME_SETUPS } = await import('../models/homeSetups.js');
+    const { applyHomeSetup, HOME_SETUPS } = await import('../world/gen/terrain/homeSetups.js');
     const r = applyHomeSetup(T.scene.objects, a.place, { setup: a.setup, x: a.x, z: a.z, turn: a.turn, tweaks: a.tweaks }, T.scene.world?.h ?? 0.25);
     const name = r.setup ? HOME_SETUPS[r.setup.preset]?.name ?? r.setup.preset : 'nothing';
     return { summary: `${r.area.name ?? 'The area'} set up as ${r.setup ? `a ${name.toLowerCase()}` : 'nothing'}${r.setup && (r.setup.at[0] || r.setup.at[1]) ? ` (its rally point ${r.setup.at.join(', ')} m from its middle)` : ''}`, select: r.terrain, result: { place: r.area.id || r.area.name, setup: r.setup } };

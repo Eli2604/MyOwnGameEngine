@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import * as THREE from 'three';
 import { fitHuman, facingOf, liftPhoto, humanWeights, humanSummary, normalizeHuman, toHumanFrame, personHeight, restTurns, fromTo, depthAt, turnY, HUMAN_BONES, HUMAN_PARENT, HUMAN_CLIPS, PHOTO_LM } from '../src/objects/humanFit.js';
 import { normalizeRig, rigBoneList, rigWeights, RIG_CLIPS, describeRig } from '../src/objects/rigFit.js';
-import { normalizeEntry } from '../src/models/modelLibrary.js';
+import { normalizeEntry } from '../src/objects/modelLibrary.js';
 import { rigTargetForEntry, rigListLabel } from '../src/rig/objects.js';
 import { subjectBox, normalizePhotoPose, wholeBody } from '../src/objects/photoPose.js';
 import { personPose, opOf, boneFrameMatrix } from '../src/render/fittedPerson.js';

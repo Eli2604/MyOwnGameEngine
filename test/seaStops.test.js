@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeRoute } from '../src/models/terrainLayer.js';
+import { normalizeRoute } from '../src/world/gen/terrain/terrainLayer.js';
 import { addStop, stopPlace, polyline, pointAt } from '../src/world/transport/routes/routes.js';
 import { seaStopAt, shoreHeading, SEA_STOPS } from '../src/world/transport/sea/seaStops.js';
 import { planViaRoute } from '../src/world/transport/sea/drawnRoute.js';
@@ -279,7 +279,7 @@ test('a line\'s boat in late leaves for the slot it missed, at the time the boar
 });
 
 test('the 🚏 Station tool on a sea route: a click on the quay puts a pier there, moored alongside, one undo step', async () => {
-  const { emptyLayer, encodeLayer, decodeLayer } = await import('../src/models/terrainLayer.js');
+  const { emptyLayer, encodeLayer, decodeLayer } = await import('../src/world/gen/terrain/terrainLayer.js');
   const { placeStation } = await import('../src/editor/transitTools.js');
   const D = emptyLayer({ width: 200, depth: 200 });
   D.routes = [seaRoute('harbour', [[-90, 50], [90, 50]])];

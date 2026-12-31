@@ -7,7 +7,7 @@ docks that mends a damaged ship. The ship itself: [frigate.md](frigate.md); figh
 
 Main files: src/ai/crews/crew.js, src/ai/crews/crewClips.js, src/vehicles/ship/stations.js (on src/vehicles/core/stations.js), src/vehicles/ship/machine.js,
 src/ai/crews/crewGroups.js, render/frigateCrew.js, ui/frigateOrders.js, src/world/transport/sea/route.js, src/world/transport/sea/ (voyages.js,
-ships.js; story/crewTalk.js), render/voyages.js, models/voyage.js, render/rowBoatMesh.js, src/world/transport/sea/shipyard.js,
+ships.js; story/crewTalk.js), render/voyages.js, public/library/models/voyage.json (campSite.json, tavern.json), render/rowBoatMesh.js, src/world/transport/sea/shipyard.js,
 src/story/yardTalk.js, render/shipyardDrawing.js.
 
 ## The frigate's crew
@@ -204,7 +204,7 @@ tight over deep water, kept clear of `keepOff` circles (the frigate at anchor). 
 mark to steer for (marks reached or passed dropped; the last is the stop, approached slowly);
 `pointAlong` / `sAlong` a point on a leg and back.
 
-**Under way** (src/world/transport/sea/voyages.js) the boat is a float of the world (models/rowBoat.js: rowing boat,
+**Under way** (src/world/transport/sea/voyages.js) the boat is a float of the world (vehicles/boat/rowBoat.js: rowing boat,
 motor launch, sailing dinghy, canoe; Archimedes on the waves, sim/buoyancy.js) **with voxels of its own**
 (voxelised by models/voxelizer.js `placeObject` under an owner number of its own, from `VOYAGE.owner`
 (32000) down, one a voyage: a moving body, stamped where it is; they burn, round shot and blasts break
@@ -227,7 +227,7 @@ in a light air); to windward it beats, making good what it does close-hauled; be
 drawn there from wherever you are (render/voyages.js: hull at its draft, rocking on the waves); at a stop in
 another place its crew's stay is a clock. Indoors (the catacombs) it all runs as arithmetic.
 
-**Models** (models/voyage.js; the editor's *Voyages* group): `voyage` (name; stops as text in its own
+**Models** (model files: public/library/models/voyage.json, campSite.json, tavern.json, WP-MODELFILES5B; the editor's *Voyages* group): `voyage` (name; stops as text in its own
 frame: `name x,z[,heading°] kind stay ashore [land=dx,dz]; …`; boat kind and colour; crew 1–4; the start
 stop; how long it lies there first; the sea route it sails, by the name it was drawn under), `campSite` (id, bedrolls, wood moisture), `tavern` (name, size,
 tables, locals). A voyage model needs a sea (an island, a fantasyLand, a world's `sea`).
@@ -299,7 +299,7 @@ told to sail, the crew at the tavern leave long before their 300 s stay is out).
 ## The shipyard: a damaged ship mended
 
 (src/world/transport/sea/shipyard.js) At the docks where the frigate lies ([the docks](../world/fantasy-world.md#the-docks-and-the-shipyard):
-models/docks.js, its 'shipyard' prop) a **master shipwright and eight shipwrights** work on the hull on
+public/library/models/docks.json, its 'shipyard' prop) a **master shipwright and eight shipwrights** work on the hull on
 the stocks: one dresses a timber with the adze, two caulk and drive treenails at her planking (mallet and
 iron), a pair saw a log over the sawpit (top sawyer on the log, pitman under it), one planes at the
 workshop's bench, one stirs the pitch, one tends the steam box; now and then a man walks to the timber

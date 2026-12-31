@@ -29,7 +29,7 @@ Places of the group `lake`, each a zone of its own voxel size laid out by its `o
 
 ### Laundry on the line
 
-The *Washing line & barbecue* place (models/clothesline.js, render/laundry.js; also the scene `laundry`): a sheet folded
+The *Washing line & barbecue* place (library/models/clothesline.json, render/laundry.js; also the scene `laundry`): a sheet folded
 over the line, towels, polyester shirts, jeans, a pillowcase, socks, nearly dry after a few hours. Cotton holds a lot
 of water and dries in the sun and the wind (a dead fuel's moisture, about half an hour from the machine; it will not
 burn while wet: the model's Water setting). Sparks from the barbecue land at the foot of the sheet for 20 s; it
@@ -79,7 +79,7 @@ apart from any already there (`below2`, …, its hatch and ladders pointing at t
   back; the stone hut at the island's north shore has stairs down into the catacombs; the spaceship is reached only by
   flying (and docking). Flying, you see the zone under the jet in full and the others as stand-ins; crossing into the
   island's area makes it the zone that is simulated.
-- **The island** (models/island.js) is a height field: sandy shores, grassy slopes, two hills with rocky tops, a
+- **The island** (tools/authoring/lands/island.js) is a height field: sandy shores, grassy slopes, two hills with rocky tops, a
   canal from the hills to the sea, a pond on a terrace on the hillside, a plateau with a house and a campfire with dry
   grass around it, a waterfall and its river. Only the top layers are voxels, which keeps it cheap. Objects can be put
   on any surface with `"y": "auto"`.
@@ -90,12 +90,12 @@ apart from any already there (`below2`, …, its hatch and ladders pointing at t
   model (CC0, Khronos glTF samples) reduced to 3,000 triangles (render/models/skull.bin).
 - **The campfire** burns on an islet out on the reef (a second boat at the island's pier): a log-cabin fire lit from
   the kindling in a stone ring on dry grass, its logs charring into embers, then ash.
-- **The boats** at the piers are rowing boats (models/rowBoat.js) afloat on the sea: walk up to one and press E
+- **The boats** at the piers are rowing boats (vehicles/boat/rowBoat.js) afloat on the sea: walk up to one and press E
   (Shift+E: row it yourself).
 
 ### Scanned objects that burn and break
 
-models/statue.js, models/candelabra.js, models/scannedProp.js, render/statue.js: photo-scanned models (CC0, Poly
+public/library/models/statue.json, library/models/candelabra.json, public/library/models/scannedProp.json, render/statue.js: photo-scanned models (CC0, Poly
 Haven) are simulated as voxels of their material filling their shape, hidden, and the scan is drawn over them with
 every triangle tied to its nearest voxel. A part blown off flies, tumbles and lies as that piece of it; the rest stands
 or falls; it blackens with soot and glows where hot, and molten (brass) it is gone. In the underground church: a gothic
@@ -113,10 +113,10 @@ figures.)
 ## The camp island
 
 Another island of the carrier's world (the place *Military base (camp island)*, zone `camp`;
-`?scenario=campIsland`, and `campNight` at night), south-west of the lake house (models/campIsland.js): a drone camp
+`?scenario=campIsland`, and `campNight` at night), south-west of the lake house (tools/authoring/lands/campIsland.js): a drone camp
 (models/droneCamp.js: tents, the operations desk, launch pads with drones, radio mast and jammers, as objects of the
-voxel world) inside a ring of bastions on a level pad in the west, powered by a **solar park** (models/solarPark.js)
-and a **wind turbine** (models/windTurbine.js) beside it, their cables on the ground to the camp's power panel. Across
+voxel world) inside a ring of bastions on a level pad in the west, powered by a **solar park** (library/models/solarPark.json)
+and a **wind turbine** (library/models/windTurbine.json) beside it, their cables on the ground to the camp's power panel. Across
 the middle runs a **ridge** (11 m); behind it, in the east, a grassy **landing ground** with a pier (a boat to the
 island). The HQ corridor (sprinklers) is an indoor place in the camp, drawn with the camp round it
 ([the place round an indoor place](places-and-zones.md#the-place-round-an-indoor-place)).

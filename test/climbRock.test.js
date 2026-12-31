@@ -62,14 +62,14 @@ test('a whole face: holds of every kind, a spatial hash, nearest first; voxelise
   assert.ok(stone > 500, `voxels: ${stone}`);
 });
 
-test('the holds found off the main thread (models/climbHolds.js): the worker gets the spec and sends back the holds; until then the rock waits', async () => {
-  const { prefetchHolds, holdsReady, HOLDS_WORKER } = await import('../src/models/climbHolds.js');
+test('the holds found off the main thread (render/climbHolds.js): the worker gets the spec and sends back the holds; until then the rock waits', async () => {
+  const { prefetchHolds, holdsReady, HOLDS_WORKER } = await import('../src/render/climbHolds.js');
   const { addClimbLinks } = await import('../src/ai/climbAI.js');
   const spec = rockSpec({ kind: 'cliff', width: 2, height: 2.5, grade: 'easy', seed: 3 });
-  // the worker as the browser runs it (models/climbHolds.worker.js), its messages passed through a structured clone
+  // the worker as the browser runs it (render/climbHolds.worker.js), its messages passed through a structured clone
   const posted = [];
   globalThis.self = { postMessage: (d) => posted.push(structuredClone(d)) };
-  await import('../src/models/climbHolds.worker.js');
+  await import('../src/render/climbHolds.worker.js');
   const onmsg = globalThis.self.onmessage;
   const fake = { onmessage: null, postMessage(d) { setTimeout(() => { onmsg({ data: structuredClone(d) }); fake.onmessage({ data: posted.shift() }); }, 0); } };
   const was = { on: HOLDS_WORKER.on, make: HOLDS_WORKER.make };

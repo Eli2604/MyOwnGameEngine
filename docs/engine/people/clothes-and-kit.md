@@ -483,7 +483,7 @@ close up the cloth either side of the gash moves free.
 ### Cloth in his way
 
 sim/clothCut.js `clothAhead` (operator/rig.js, section "cloth in his way"), asked as he moves (ai/squad.js `move` through
-`host.clothAhead`, ai/enemies.js `move`, the walkers of models/clothWorks.js `clothWalker`), answers with the share of
+`host.clothAhead`, ai/enemies.js `move`, the walkers of the cloth works' model files (library/models/curtain.json, tent.json …) `clothWalker`), answers with the share of
 his pace he keeps and, when he acts on it, `m.clothAct` and `m.clothClip`. The clips:
 - `curtainAside` (1.25 s, walking): the left hand off the weapon, out ahead at shoulder height, swept out to his left with
   the forearm upright, his chest and eyes after it;
@@ -795,9 +795,8 @@ the shirt held in under the trousers and bloused over the band; nothing hung fro
 capsule or under the trousers over the walk and the run). Not yet seen in a browser (human.html at dist 2.2, the four
 outfits, front and `&yaw=180`).
 
-**Limits:** the pirate's bandana (a hood on the ICT head), baldric and earring are not in his look (a crew's pirates
-still wear them by their own fields); the trousers' two back panels cross by a few mm at the seat's centre seam; a
-woman's shawl (the villager's `shawl`) is the neckerchief's template.
+**Limits:** a woman's shawl (the villager's `shawl`) is the neckerchief's template. (The pirate's bandana, baldric and
+earring and the seat's crossing back panels: [WP-PIRATEKIT](#the-pirates-bandana-baldric-and-earring-wp-piratekit).)
 
 ### The pirate's waistcoat, sash and hat (WP-KITFIX2)
 
@@ -919,6 +918,122 @@ Tests: test/kitFix2.test.js (the clothed man's hands' occlusion as the bare sail
 a box at each hip hit only his body, his hands and his outfit's cloth, his hand there at 0.5 or lighter; the fingertips'
 nails of the skin, their occlusion 0.85 or lighter on average, none under 0.5). Not yet seen in a browser.
 
+### The pirate's bandana, baldric and earring (WP-PIRATEKIT)
+
+FEAT-361's left work (round 440): the pirate's bandana, baldric and earring were not in his look (a crew's pirates wore a
+full hood, the kit's waist belt and the kit's two hoops by their own fields), and the trousers' two back panels crossed at
+the seat's centre seam. What `human.html?outfit=pirate` wears now (public/library/objects/kit/outfits/pirate/entry.json
+`look`: hat `bandana`, `baldric`, `earring`; a crew's `pirateLook` fields over it as before, `hat=tricorne` his cocked
+hat):
+
+- **The bandana** (sim/clothPattern.js template `bandana`; garments.json `headCloth`): a head cloth by pattern, two crown
+  panels sewn along the middle of his crown and down the back of his head, their hem from above his ears to the knot
+  pinned snug on his head, the front hem free at his hairline; the knot and its two tails one panel at the back of his
+  head, the knot standing 6 mm out over the cloth (`lift`), the tails hanging apart behind his neck, live (the wind and
+  his motion) at the close rung only, drawn with his near cloth only (far off: the painted clothes). Turned with his
+  head as the bind pose has it (`yaw` 0.42 rad: the head's frame is turned toward his left there). It is **snug**
+  (`headCloth.snug`, sim/clothDrape.js `layerOffsets`): at its own thickness off his skin, not over every layer of his
+  trunk (stacked, it had stood 3 cm off his crown). **Fitted to his ICT head** by his seed and build: with a garment on
+  his head, the body his garments are fitted to (operator/clothFigure.js `bodyWithNeck`, its `head` kind) has the ICT
+  head's whole skin over its neck foot and leaves the bare body's own head out over `neckFit.head.from` (1.6 m), so
+  sim/clothDrape.js `fitDrapes` pushes the cloth out of the head he is drawn with, through his build's bone maps.
+  **His scalp's hair** is not drawn under it (`headCloth.hidesHair`; ClothRig `hidesHair` while the cloth is drawn,
+  operator/rig.js calls operator/kitGear.js `clothHair` after his hair's update: its cards, the clump and the close
+  rung's strands off; his brows and beard kept; shown again by the hair's own level of detail once the cloth is off).
+- **The baldric** (template `baldric`, leather, layer 4, snug): a 6.4 cm strip over his right shoulder, across his chest
+  and his back to his left hip, its front and back sewn over the shoulder (the edge named `shR`: held there as a
+  bodice's shoulders are) and at his left side, where a sword's scabbard hangs (operator/kitGear.js `SHEATH_AT.hip`);
+  held 4 mm over the shirt, the waistcoat and the sash by their faces (`clear.gap.baldric`). Fitted by build as every
+  pattern garment. The outfit's `baldric` condition wears it (it was the kit's waist belt, `acc: belt`).
+- **The earring**: the head jewellery library's large gold hoop (FEAT-368, `ear-hoop-large`) at his left lobe. An
+  outfit's `gearIf` entry may carry `jewellery` (people/kit/outfits.js `outfitDress` → `jewellery`); operator/rig.js
+  `jewelList` wears it with his looks' own: the outfit's piece in its own places, a piece of his of the same kind kept at
+  its other points (his studs: the right one), an old kind's object of that kind left off. Drawn at the close rung only
+  with the rest of his jewellery, snapped to his own ICT lobe (operator/headJewels.js).
+- **The seat** (sim/clothDrape.js `seatSides`; garments.json `seat`): every pair of trousers' back panels had settled
+  crossing at the seat's centre seam, the one over the other (the plain trousers by 4-5 cm, the pirate's loose pair, ease
+  0.3, by up to 7 cm): the panels are placed round each leg wider than the leg is from his middle. Now, once every garment
+  is draped (`drapeCloth`'s last move) and again at the end of the fit to his body (`fitDrapes`), each vertex of the two
+  back panels behind him and past the seam's line at its height is put back on it, 1.5 mm on its own side and no nearer
+  him than the seam is there (the fold stands at the seam, not in the cleft of his seat); a pair crossing by no more than
+  `least` (4 mm) is left as it was.
+
+Tests: test/pirateKit.test.js (the look; the patterns sewn and snug; the bandana draped on his head (none of it in it,
+90 % within 12 mm, over his crown, its front at his hairline, the knot behind his head and its tails hanging behind, one
+to each side); the baldric from his right shoulder to his left hip over the waistcoat and the sash; no vertex of the back
+panels past the seam, the pirate's, the seaman's, the villager's, the gentleman's; on the faces page's pirate the bandana
+clear of his ICT head at rest, his hair hidden under it and back once it is off, the hoop in his jewellery list), and
+test/kitFix.test.js, test/kitFix2.test.js, test/outfitFiles.test.js updated for the look. Not yet seen in a browser
+(human.html?outfit=pirate, front and `&yaw=180`, near and far). Limits:
+[known limitations](../known-limitations.md#people).
+
+### The bandana fitted down, his hair and his hoop (WP-PIRATEKIT2)
+
+The lead's shots of WP-PIRATEKIT (round 443: `human.html?quality=high&head=ict&dist=1.2&outfit=pirate`, front and
+`&yaw=180`): the bandana only a red rim at his hairline and above his ears with his crown bare, from behind no bandana, no
+knot and his hair, no baldric on his back, no gold hoop from either side, the shirt's collar edge jagged at the back of his
+neck. What was found and done:
+
+- **The hoop under a hidden parent.** The head's frame (operator/rig.js `headFrame`, where the head jewellery, a dive mask
+  and a head camera are put) was itself the boom mic's part (`parts.mic`), hidden whenever he has no radio: every piece on
+  it went with it, the pirate's hoop (and every earring of a man without a radio) among them. The mic and its foam are a
+  group of their own in the frame now (render/bareFigure.js and render/frigateCrew.js find their meshes inside it).
+- **His hair from behind.** operator/kitGear.js `clothHair` left his scalp's shells drawn (only the cards, the clump and the
+  close rung's strands went): where the strands were not on, the shells stood through the snug cloth. His face's shells (on
+  the ICT head his scalp's: its beard and brows are grown by the head itself) are hidden too, his beard's own kept. And
+  operator/clothFigure.js `hidesHair` goes by the mode the bandana is drawn in (baked or live), not by which of its two
+  meshes shows that frame: a refit (his ICT head in, a new build) drops the live mesh and the plain one stayed hidden till
+  the next step, so his hair came back for a frame.
+- **Fitted down onto his head.** sim/clothDrape.js `hugHead` (in `fitDrapes`, after the push out of him; garments.json
+  `headCloth.hug`): each vertex of the bandana's crown panels that does not hang live brought in to its own offset and
+  `gap` off the skin of the head he is drawn with (his ICT head, `bodyWithNeck`'s head kind), by at most `most`; the knot
+  moved whole so its top stands its `lift` over the cloth, its tails then kept out of him. It had been draped on the
+  drape's ellipsoid and only pushed out: on the bench's man (the page's one figure, his ICT head the larger default) its
+  crown stood up to 3.4 cm off and its knot 4 cm behind his head; now its crown is 3-6 mm off his skin.
+
+In node the drape and the fit covered his crown and the back of his head before as after (every crown vertex of his ICT
+head behind the hairline under it, none of it in him), and the baldric lay over the waistcoat, the shirt and the sash on
+his chest and back, bind and posed: the bare crown and the back without the bandana or the baldric are not reproduced
+there. If the shots still show them: `faceLab.fig.cloth.mode` and `faceLab.fig.cloth.stats()` at that moment (`painted`:
+his clothes by patterns not on him; the jagged collar would then be the painted body's).
+
+Tests: test/pirateKit.test.js (human.html's bench man: his crown covered, 90 % of it within 8 mm and none past 15 mm, the
+knot within 2 cm of the back of his head; drawn, his scalp's hair hidden; the baldric's faces over his chest and back with
+nothing of what is under it over them, bind and posed; the hoop in his drawn jewellery at the close rung, every parent of
+it shown, the mic its own group). Not yet seen in a browser.
+
+### The bandana low on his forehead, the baldric on his chest (WP-PIRATEKIT3)
+
+The lead's front shot after WP-PIRATEKIT2 (round 448: `human.html?quality=high&head=ict&dist=1.2&outfit=pirate`; from
+behind it was right): (1) from the front only a red band over the top of his crown, his forehead and the front half of his
+crown bare skin; (2) the baldric not seen on his chest, only the waistcoat's front. What was found and done:
+
+- **The bandana's cut.** Its two crown panels (sim/clothPattern.js `bandana`) had a front edge from the top of his crown
+  slanting back to his temples, so over the middle of his forehead it began 5 cm over his brows (on the ICT head, the
+  front hem at 9.6 cm over the eyes' line, his brows at 4.5). The outline is in the rules now (garments.json
+  `headCloth.bandana.crown`: `pts`, `edges`, `pin`, `seams`): the panels are sewn down the middle of his forehead too
+  (`face`), and the hem runs from the knot over his ear (`hem`) and across his forehead (`brow`), both held snug (pinned);
+  fitted to the ICT head its front hem lies about 3 cm over his brows' line in the middle, dropping toward his temples (still over
+  1 cm over the ends of his brows). The hug (`hugHead`) moves each vertex on its own, which had parted the seams into cracks: the seams
+  are welded again after it (`weldSeams`) and what that drew into him put back out to its offset.
+- **The baldric on his chest.** In node it lies over the waistcoat on his chest posed, in the page's guard and with his
+  hands at rest (every face of its front over his chest with nothing of the waistcoat, the shirt or the sash over it). The
+  page's figure with no `&hands` holds a boxer's guard: from the shot's camera (dist 1.2, framed on his head) his fists
+  and forearms are before his chest and cover most of where the baldric crosses it (in node about 37 of the 54 faces of it
+  in that frame; with `&hands=rest` none). One real fault was found under it: the soft skin's follow (FEAT-24,
+  operator/jiggleShader.js `clothSoftAttrs`) fades out past a garment's own offset, and the snug baldric's offset is its
+  own thickness, so over the waistcoat it followed the lumps and the band's press about half as much as the waistcoat
+  under it (at his waist 5-10 % against 40-50 %): close up, a lump swinging out or the band's bulge brought the waistcoat
+  through it. A garment now follows at least as much as the nearest vertex of the garments fitted under it
+  (sim/clothDrape.js `followOver`, in `fitDrapes`; softSkin.json `follow.over`).
+
+Tests: test/pirateKit.test.js (the page's man, his ICT head: the bandana's front hem over the middle of his forehead 1-4
+cm over his brows' landmarks, none of it within 8 mm of their line, his forehead over its hem covered; the baldric's
+chest faces with none of the waistcoat, the shirt or the sash over them, posed in the guard and at rest, and with the band
+pressing its most and every lump swung 5 cm forward; `followOver` alone). The drape on the sculpted head (no ICT head)
+stands up to 2.6 cm off his forehead, being cut for the ICT head's: that test's bound is 14 mm for 90 % of it now. Not yet
+seen in a browser.
+
 ### The collar and the kerchief fitted to any neck (WP-NECKFIT)
 
 WP-PERSONFIX (FEAT-291) found the faces page's collar and kerchief passing or failing by one vertex as the neck's lengths
@@ -983,7 +1098,7 @@ or a staff and where, headgear, a mask, accessories, limbs and a crutch.
   brow and lip piercings), `freckles`, `bruises`, `blindEye`; scars on the body (FEAT-462: `bodyScars`, a zone, its
   size and age, sim/bodyScars.js `bodyScarAt`: [scars on the body](body.md#scars-on-the-body-feat-462)); the sculpt mode's
   scars still go into his body's skin layer (`body.layers.skin.scars`, sim/bodyLayers.js).
-- So it goes with the agent into the library, a squad's men (`agentToMan`, models/squad.js `squadMen`), the Groups, the
+- So it goes with the agent into the library, a squad's men (`agentToMan`, public/library/models/squad.json `squadMen`), the Groups, the
   scene files and the world's man.
 
 ### The older looks as garments and kit (WP-OLDLOOKS)
@@ -1122,7 +1237,7 @@ pilot) are agents built the same way (`guard`, `pirate`, `jet-pilot`); their mod
 naming the agent (`agent`). An old file that names a kit still loads: src/files/rules/kitAgents.json maps each kit id
 to its agent, ai/kitAgents.js `exampleAgent(ref)` finds an example agent by id, name or old kit id.
 
-**The showcase** `armoury` (its scene file; models/portrait.js `agent`: a sitter as one of the example agents, an old
+**The showcase** `armoury` (its scene file; public/library/models/portrait.json `agent`: a sitter as one of the example agents, an old
 file's `kit` read as its agent): twelve sitters kitted differently and two squads of kitted agents fighting (crusaders, a halberdier, a standard-bearer against
 Vikings, axe-throwing raiders and a Flemish militiaman). In node over 70 s: shields blocked 4 blows, armour stopped 8, 4
 parries, both raiders threw their axes, 2 men died; the step's median 2.8 ms.
@@ -1256,7 +1371,7 @@ Objects is what every figure wears (a new revision of the entry: the wearers dre
 - **By the ladder**: small worn things (glasses, a watch, rings, a necklace, earrings, the default sunglasses) at the close
   and near rungs only (`kitLadder`, `K.small`); a hat or a helm at every rung (its far level beyond the near).
 - **Weight and protection from the parts** (ai/agentKit.js `objectStats`, operator/wornObjects.js `wornStats`): the
-  object's mass from its parts' material and volume (models/modelLibrary.js `solidMass`) or the entry's `kg`; a head
+  object's mass from its parts' material and volume (objects/modelLibrary.js `solidMass`) or the entry's `kg`; a head
   object with metal armour parts stops by its stuff (`STUFF_STOP`: `m.headStop`, read by sim/wounds.js `headPen`), glasses
   shield his eyes (`m.eyesShielded`); the tables (`HEADGEAR`, `ACCESSORIES`) are the defaults when the object says
   nothing.

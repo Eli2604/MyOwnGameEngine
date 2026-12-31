@@ -1,7 +1,7 @@
 /**
  * The AI assistant's tools done in the page (PLAN3 FM): editor/assistantTools.js's table
  * implemented through the editor's own commands and its undo (editor/editor.js snapshot, rebuild,
- * select, doUndo; the Terrain mode's strokes, models/terrainLayer.js; the agents' and the clips'
+ * select, doUndo; the Terrain mode's strokes, world/gen/terrain/terrainLayer.js; the agents' and the clips'
  * libraries, ai/agents.js, ai/customAnims.js; the film script, cinema/filmScript.js).
  *
  *   const api = new AssistantApi(editor);
@@ -47,11 +47,11 @@ import { generateMethods } from './assistantGenerate.js';
 import { worldMethods } from './assistantWorld.js';
 import { lipSyncMethods } from './assistantLipsync.js';
 import { rigToolMethods } from './assistantRigTools.js';
-import { libraryEntries, getEntry } from '../models/modelLibrary.js';
+import { libraryEntries, getEntry } from '../objects/modelLibrary.js';
 import { paramSpecs, setParam } from '../objects/fileParams.js';
-import { worldRouteNet, waypointProps as waypointPropsFn, showcaseKind } from '../models/routeNet.js';
-import { importedParams, rigAnimalParams } from '../models/imported.js';
-import { stampAirportStation } from '../models/transitRoutes.js';
+import { worldRouteNet, waypointProps as waypointPropsFn, showcaseKind } from '../world/transport/routes/routeNet.js';
+import { importedParams, rigAnimalParams } from '../models/importedObject.js';
+import { stampAirportStation } from '../world/transport/routes/transitRoutes.js';
 import { objectLooks, lookedId, splitLook } from '../objects/objectLooks.js';
 import { notesOf, setNotes, notePosition, objectIndex, ensureUid, filterNotes, noteBrief, findNote, addNote, replyNote, resolveNote, notesContext, RIG_PARTS } from './annotations.js';
 
@@ -949,10 +949,10 @@ AssistantApi.prototype.plans = {
     if (done?.refused === 'land') throw new Error('A reef goes only under water: there is land there (paint it where the sea or a lake is; placeReef finds the water off the beach).');
     return { summary: `${a.tool} with a ${r} m brush over ${a.points.length} point${a.points.length > 1 ? 's' : ''} of terrain ${k}${a.tool === 'paint' ? ` (${a.surface ?? 'grass'})` : ''}${a.tool === 'ivy' ? ` (${a.kind ?? 'ivy'}${a.climb === false ? ', not climbable' : ', climbable where steep'})` : ''}`, ghost: { rings: a.points.map(([x, z]) => [x, z, r]) }, select: node };
   },
-  /** A reef (PLAN3 HG): the Reef brush at a point, or off the beach (models/reef.js reefSpot), only under water. */
+  /** A reef (PLAN3 HG): the Reef brush at a point, or off the beach (world/gen/terrain/reef.js reefSpot), only under water. */
   async placeReef(a, T) {
     const { node, k } = this.terrainIn(T.scene, a.id);
-    const [{ terrainField }, { reefSpot }, { groundSampler, waterSampler }] = await Promise.all([import('../models/terrain.js'), import('../models/reef.js'), import('./terrainMode.js')]);
+    const [{ terrainField }, { reefSpot }, { groundSampler, waterSampler }] = await Promise.all([import('../world/gen/terrain/terrain.js'), import('../world/gen/terrain/reef.js'), import('./terrainMode.js')]);
     const p = resolveParams(MODELS.terrain, node.params);
     const h = this.ed.ctx.sim?.world?.h ?? this.ed.ctx.scene.world?.h ?? 0.2;
     const r = Math.max(2, Math.min(60, a.radius ?? 10));
@@ -976,10 +976,10 @@ AssistantApi.prototype.plans = {
     const world = pts.map(([x, z]) => [r2((node.x ?? 0) + R[0] * x + R[2] * z), r2((node.z ?? 0) + R[6] * x + R[8] * z)]);
     return { summary: `A reef ${r} m across${pts.length > 1 ? `, ${r2(len)} m along the shore` : ''} on terrain ${k} at ${world[0].join(', ')}: ${done.size} cells under water${done.land ? ` (${done.land} on land left)` : ''}, its sea life with it`, ghost: { rings: world.map(([x, z]) => [x, z, r]), colour: 0xff7a8a }, select: node };
   },
-  /** Dunes (models/dunePaint.js): the Dunes brush at a point, or on dry land near the middle; rows, height, wind, blow-out, paths, marram, material. */
+  /** Dunes (world/gen/terrain/dunePaint.js): the Dunes brush at a point, or on dry land near the middle; rows, height, wind, blow-out, paths, marram, material. */
   async placeDunes(a, T) {
     const { node, k } = this.terrainIn(T.scene, a.id);
-    const [{ terrainField }, { duneSpot, DUNE_SURFACE_KEYS, DUNE_DEFAULTS }, { groundSampler, waterSampler }] = await Promise.all([import('../models/terrain.js'), import('../models/dunePaint.js'), import('./terrainMode.js')]);
+    const [{ terrainField }, { duneSpot, DUNE_SURFACE_KEYS, DUNE_DEFAULTS }, { groundSampler, waterSampler }] = await Promise.all([import('../world/gen/terrain/terrain.js'), import('../world/gen/terrain/dunePaint.js'), import('./terrainMode.js')]);
     const p = resolveParams(MODELS.terrain, node.params);
     const h = this.ed.ctx.sim?.world?.h ?? this.ed.ctx.scene.world?.h ?? 0.2;
     const r = Math.max(2, Math.min(60, a.radius ?? 10));
@@ -1032,10 +1032,10 @@ AssistantApi.prototype.plans = {
     return { summary: `A lava stream ${width} m wide, ${r2(len)} m long on terrain ${k} at ${world[0].join(', ')}: ${done?.size ?? 0} cells`, ghost: { rings: world.map(([x, z]) => [x, z, r]), colour: 0xff4020 }, select: node };
   },
   async placeLava(a, T) { return this.placeLavaStream(a, T); },
-  /** Ivy (models/ivyPaint.js): the Ivy brush at a point (or a stroke along a length); its vines, leaves, and a climbable rock face on a steep cliff. */
+  /** Ivy (world/gen/terrain/ivyPaint.js): the Ivy brush at a point (or a stroke along a length); its vines, leaves, and a climbable rock face on a steep cliff. */
   async placeIvy(a, T) {
     const { node, k } = this.terrainIn(T.scene, a.id);
-    const { IVY_KINDS, IVY_DEFAULTS } = await import('../models/ivyPaint.js');
+    const { IVY_KINDS, IVY_DEFAULTS } = await import('../world/gen/terrain/ivyPaint.js');
     const r = Math.max(0.3, Math.min(40, a.radius ?? 3));
     const kind = IVY_KINDS.includes(a.kind) ? a.kind : IVY_DEFAULTS.kind;
     const density = Math.max(0.05, Math.min(1, Number.isFinite(+a.density) ? +a.density : IVY_DEFAULTS.density));
@@ -1224,9 +1224,9 @@ Object.assign(AssistantApi.prototype, {
     const dx = x - (node.x ?? 0), dz = z - (node.z ?? 0);
     return [r2(R[0] * dx + R[6] * dz), r2(R[2] * dx + R[8] * dz)];
   },
-  /** A brush stroke into a terrain's brush layer (as the Terrain mode's stroke: models/terrainLayer.js). */
+  /** A brush stroke into a terrain's brush layer (as the Terrain mode's stroke: world/gen/terrain/terrainLayer.js). */
   async strokeOn(node, stroke) {
-    const [{ layerFor, applyStroke, encodeLayer, layerEmpty }, { terrainField }, { groundSampler, waterSampler }] = await Promise.all([import('../models/terrainLayer.js'), import('../models/terrain.js'), import('./terrainMode.js')]);
+    const [{ layerFor, applyStroke, encodeLayer, layerEmpty }, { terrainField }, { groundSampler, waterSampler }] = await Promise.all([import('../world/gen/terrain/terrainLayer.js'), import('../world/gen/terrain/terrain.js'), import('./terrainMode.js')]);
     const p = resolveParams(MODELS.terrain, node.params);
     const h = this.ed.ctx.sim?.world?.h ?? this.ed.ctx.scene.world?.h ?? 0.2;
     const D = layerFor(p);

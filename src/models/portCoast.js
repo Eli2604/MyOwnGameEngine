@@ -1,6 +1,6 @@
-import { LANDS } from './fantasyIsland.js';
 import { RIVER, ridgeRise, bedRise, CROSSING, STATION, TRACK } from '../world/transport/rail/plan.js';
 import COAST from '../../public/examples/scenes/portCity/coast.json' with { type: 'json' };
+import { railLine } from '../world/transport/rail/line.js';
 
 /**
  * The coast of the Port city world (the Port city's file): a flat polder coast, the sea to the south.
@@ -29,7 +29,7 @@ import COAST from '../../public/examples/scenes/portCity/coast.json' with { type
  *
  * One surface function for all of it (portSurface: the ground's height above the sea and what it
  * is), which the places' voxels are made of (portLand) and the land drawn round them is
- * (LANDS.portCoast, models/archipelago.js), so the ground runs on past a place's edge.
+ * (LANDS.portCoast, world/gen/terrain/archipelago.js), so the ground runs on past a place's edge.
  *
  * Its numbers are the Port city's coast file's (public/examples/scenes/portCity/coast.json: the levels, the places'
  * frames, the quay, the yard, the spur, the highway, the ramp, the kinds of ground and their materials).
@@ -54,6 +54,13 @@ export const CITY = COAST.places.city;
  */
 export const RAILWAY = COAST.places.railway;
 export const CITY2 = COAST.places.city2;
+/** The places the railway runs through (WP-MODELFILES6B, from models/rail.js): its tracks' places. */
+export const RAIL_PLACES = { city: CITY, city2: CITY2, railway: RAILWAY };
+/** A place's tracks in its frame (crossovers too): [{ id, points, … }] (render/rail.js draws them). */
+export function placeTracks(place) {
+  const P = RAIL_PLACES[place];
+  return railLine().tracks.filter((t) => t.place === place).map((t) => ({ ...t, points: t.points.map((q) => [q[0] - P.origin[0], q[1] - P.origin[1], q[2] - P.origin[2]]) }));
+}
 /** The quay's edge (z) along the harbour: deep water south of it. */
 export const QUAY_Z = COAST.quayZ;
 /** The city's waterfront (its frame z: its south edge): the water beyond it. */
@@ -247,7 +254,12 @@ export function drawnHeight(x, z) {
   return d < 6 ? LAND - (d / 6) * 18 : -14 - Math.min(40, (d - 6) * 0.08);
 }
 
-// (a land of the archipelago's: models/archipelago.js draws it round the place you are in)
+/**
+ * The lands drawn by their functions (world/gen/terrain/archipelago.js: a land with no heightmap file, files/landMaps.js): the Port
+ * city's coast. (The dragon isle's is a map file; its functions an authoring tool, tools/authoring/lands/dragonIsle.js.)
+ */
+export const LANDS = {};
+// (a land of the archipelago's: world/gen/terrain/archipelago.js draws it round the place you are in)
 LANDS.portCoast = { height: drawnHeight, road: () => false, drawn: (x, z) => portSurface(x, z).y };
 
 const MAT = Object.fromEntries(Object.entries(COAST.materials).map(([k, m]) => [K[k], m]));
@@ -256,7 +268,7 @@ const MAT = Object.fromEntries(Object.entries(COAST.materials).map(([k, m]) => [
  * A window of the port's coast, as ground: a place's share of it in voxels (columns from the
  * surface down, a shell of them; down to the place's floor along a quay or a retaining wall).
  * Put it at (h/2, h/2) in its place with wx/wy/wz the world position of that point a voxel up
- * (as fantasyLand, models/fantasyIsland.js); it covers width × depth from there. The water: no
+ * (as fantasyLand, tools/authoring/lands/dragonIsle.js); it covers width × depth from there. The water: no
  * voxels at all (deep: the sea drawn over it, render/ocean.js).
  */
 export const portLand = {

@@ -3,7 +3,7 @@ import BLANK from '../../files/rules/blankPerson.json' with { type: 'json' };
 import { LIVE as QUALITY } from '../../render/quality.js';
 import { rng } from '../gen/city/layout.js';
 import { buildStreets, footOf, pedRoute, pedNear, fleeField, freeSlot, walkOf } from '../gen/city/streets.js';
-import { routeNetFromCityLayout, cityLayoutRoutes } from '../../models/routeNet.js';
+import { routeNetFromCityLayout, cityLayoutRoutes } from '../transport/routes/routeNet.js';
 import { buildingIn, indoorWay, entranceFor, unitRooms, spotIn, framed } from '../gen/city/indoor.js';
 import { timetableBus, busTimetableOf } from '../transport/routes/cityBus.js';
 import { initTraffic, addCar, addBus, driveCar, stepTraffic, carPose, syncPhysics, dispatch, busEta, busAtStop, setDriver, handOver, letGo, setOff, GET_IN } from '../transport/routes/traffic.js';

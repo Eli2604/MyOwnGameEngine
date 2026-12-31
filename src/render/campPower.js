@@ -12,7 +12,7 @@ const DRONE = 'vehicles/air/drone';
 drawsFrom(DRONE);
 
 /**
- * The camp island's objects as they are drawn (props of models/windTurbine.js, solarPark.js and
+ * The camp island's objects as they are drawn (props of library/models/windTurbine.json, solarPark.json and
  * droneCamp.js; their state from sim/power.js on the world): the turbine's tower, nacelle and
  * rotor from its 📦 object's file (public/library/objects/machines/energy/wind-turbine, FEAT-200: its pieces
  * on its rig's pivots, its levels of detail), turning with the wind and yawing into it; the solar park's panels on their frames (one
@@ -116,7 +116,7 @@ class Drawing {
  * entry's rig), each a mesh of the file's geometry at the drawing's level (its levels: lod1, lod2). Its Foundation
  * is the sim's voxels, drawn as they are. The file at its hub height; another hub height scales it.
  */
-const TURBINE_FILE = { id: 'machines/energy/wind-turbine', ground: 0.6 }; // (its foundation goes 0.6 m into the ground: models/windTurbine.js)
+const TURBINE_FILE = { id: 'machines/energy/wind-turbine', ground: 0.6 }; // (its foundation goes 0.6 m into the ground: library/models/windTurbine.json)
 export class TurbineDrawing extends Drawing {
   constructor(pr, world) {
     super(pr, world, TURBINE_LOD);
@@ -183,11 +183,11 @@ export class TurbineDrawing extends Drawing {
  * A solar park from its files (FEAT-200): every panel the one machines/energy/solar-panel (its Panel's glass and its Frame,
  * each one instanced draw over the park, the panel's middle at each of the park's points), the rack the one
  * machines/energy/solar-strut stretched along each rail and post of the park's layout (one merged draw). The layout (the
- * panels' points, the tilt, the rails and posts) is the park's (models/solarPark.js), the shapes the files'.
+ * panels' points, the tilt, the rails and posts) is the park's (library/models/solarPark.json), the shapes the files'.
  */
 export const PARK_FILES = { panel: 'machines/energy/solar-panel', strut: 'machines/energy/solar-strut' };
 
-/** The rack's rails and posts, each [a, b, radius] in the park's frame (models/solarPark.js: as its voxels). */
+/** The rack's rails and posts, each [a, b, radius] in the park's frame (library/models/solarPark.json: as its voxels). */
 export function parkRack(pr) {
   const out = [];
   const width = pr.columns * (pr.PW + 0.03);
@@ -288,14 +288,14 @@ export class ParkDrawing extends Drawing {
     this.frames = new THREE.InstancedMesh(none, frameMat, n);
     const psi = Math.atan2(pr.f[0], pr.f[2]);
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(pr.tilt, psi, 0, 'YXZ'));
-    // (the panels' middles in the model's frame, as the prop's group is: models/solarPark.js)
+    // (the panels' middles in the model's frame, as the prop's group is: library/models/solarPark.json)
     this.mats = pr.panels.map((c) => new THREE.Matrix4().compose(new THREE.Vector3(...c), q, new THREE.Vector3(1, 1, 1)));
     this.mats.forEach((mm, k) => {
       this.panels.setMatrixAt(k, mm);
       this.frames.setMatrixAt(k, mm);
     });
     this.group.add(this.panels, this.frames);
-    // the rack: a rail under the top and the bottom of each row, posts (as the voxels: models/solarPark.js), one mesh
+    // the rack: a rail under the top and the bottom of each row, posts (as the voxels: library/models/solarPark.json), one mesh
     const steel = mat('steel', { color: 0xffffff, vertexColors: true, rough: 0.5, metal: 0.7, dirt: 0.2 });
     const rails = mesh(none, steel, this.group);
     this.detail.push(rails);

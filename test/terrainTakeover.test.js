@@ -4,14 +4,14 @@ import { SCENARIOS, zoneScene } from './scenes.js';
 import { buildWorld } from '../src/sim/createSimulation.js';
 import { MATERIALS, MAT } from '../src/sim/materials.js';
 import { MODELS, resolveParams } from '../src/models/index.js';
-import { terrainField } from '../src/models/terrain.js';
-import { layerFor, encodeLayer, applyStroke } from '../src/models/terrainLayer.js';
-import { encodeHeightmap, decodeHeightmap } from '../src/models/terrainHeightmap.js';
-import { takeOverGround, startTakeover, landOwners, groundRun, GROUND_SURFACE } from '../src/models/groundTakeover.js';
+import { terrainField } from '../src/world/gen/terrain/terrain.js';
+import { layerFor, encodeLayer, applyStroke } from '../src/world/gen/terrain/terrainLayer.js';
+import { encodeHeightmap, decodeHeightmap } from '../src/world/gen/terrain/terrainHeightmap.js';
+import { takeOverGround, startTakeover, landOwners, groundRun, GROUND_SURFACE } from '../src/world/gen/terrain/groundTakeover.js';
 import { groundSampler } from '../src/editor/terrainMode.js';
 
 /**
- * Taking over the ground of a scene built in code (models/groundTakeover.js): the docks of the
+ * Taking over the ground of a scene built in code (world/gen/terrain/groundTakeover.js): the docks of the
  * intro's world (the Fantasy world's frigate place: its land, quay, shipyard and the frigates).
  */
 const docks = () => zoneScene(SCENARIOS.fantasy, 'frigate');
@@ -26,7 +26,7 @@ const S1 = withTerrain(S0, TK.object);
 const B = buildWorld(S1).world;
 const TI = S1.objects.length - 1; // (the terrain's number: the last object)
 
-/** The ground voxels of a world (models/groundTakeover.js's rule): a Set of voxel indices. */
+/** The ground voxels of a world (world/gen/terrain/groundTakeover.js's rule): a Set of voxel indices. */
 function groundSet(w) {
   const land = landOwners(w);
   const out = new Set();

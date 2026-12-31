@@ -63,7 +63,7 @@
   },
   "studWall": {
     "skin": 0.0125,
-    "note": "m: a building's partition (models/buildingDesign.js studWall: the furnished house's, the office's, the city's inner walls) as two plasterboard skins this thick over its stud gap, each a sheet of the rule",
+    "note": "m: a building's partition (world/gen/building/buildingDesign.js studWall: the furnished house's, the office's, the city's inner walls) as two plasterboard skins this thick over its stud gap, each a sheet of the rule",
     "stud": {
       "spacing": 0.6,
       "width": 0.045,

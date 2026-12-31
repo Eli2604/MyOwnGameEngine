@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { mat } from './materials.js';
-import { BREEDS } from '../models/dog.js';
+import { BREEDS } from '../files/creatures.js';
 import { mergeCreature, animalLod } from './animals.js';
 import { GROOM_VERT_DECL, GROOM_FRAG_DECL, groomVertex, GROOM_PROJECT, groomStrandPoint, GROOM_DISCARD, GROOM_COLOUR, GROOM_LIGHT, groomUniforms, updateCreatureFur, applyCreatureGroom } from './furGroom.js';
-import { BREEDS as DOG_BREEDS } from '../models/dog.js';
+import { BREEDS as DOG_BREEDS } from '../files/creatures.js';
 import { bonesOf, clipOf, playClip, footLock } from '../rig/beastClips.js';
 import { patchShader } from './shaderPatch.js';
 import { setFurMood, groomShellDepth } from './furGroom.js';
 import { LIVE } from './quality.js';
-import { creatureMotion } from '../models/tongueSet.js';
+import { creatureMotion } from '../people/body/tongueSet.js';
 import { cullStatic } from './culling.js';
 import { partFigure, partFiguresReady, partFigureSettled, buildParts } from './partFigures.js';
 import { tuned } from '../rig/rigTuning.js';
@@ -188,7 +188,7 @@ export const dogFigureReady = () => partFiguresReady([DOG_FIGURE]);
 /**
  * A dog's figure: its parts in a hierarchy, the pivots the gaits turn. Its body is its file's (FEAT-200, PLAN3 GY:
  * public/library/objects/creatures/animals/dog-shepherd/figure.glb, its breed a variant: its ears' shape, its tail's carriage),
- * at its breed's withers × its size; its coat and fur its breed's (models/dog.js BREEDS: the look). null while the
+ * at its breed's withers × its size; its coat and fur its breed's (library/models/dog.json BREEDS: the look). null while the
  * figure is coming (a page: DogRenderer waits for it).
  */
 export function buildDog(breed = 'shepherd', size = 1) {
@@ -355,7 +355,7 @@ function poseDogBy(F, d, t, dt) {
       // standing, waiting: panting when it has been running
       F.heat = Math.max(0, (F.heat ?? 0) + dt * ((v > 4 ? 0.3 : 0) - 0.03));
       if (!gait && F.heat > 0.2) {
-        // (its pant: the dog's tongue set's, FEAT-233 T9, models/tongueSet.js: the jaw's opening, a breath's period and depth)
+        // (its pant: the dog's tongue set's, FEAT-233 T9, people/body/tongueSet.js: the jaw's opening, a breath's period and depth)
         const P = creatureMotion('dog', 'pant');
         jaw.rotation.x = P.jaw + 0.32 * P.depth * Math.sin((2 * Math.PI * t) / P.period);
         tongue.visible = true;

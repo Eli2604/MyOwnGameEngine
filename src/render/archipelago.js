@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { makeArchipelago } from '../models/archipelago.js';
+import { makeArchipelago } from '../world/gen/terrain/archipelago.js';
 import { PATTERN_UNIFORMS, PHOTO_GLSL, PHOTO, photoAtlas } from './patterns.js';
 import { addUnderwater } from './waterSurface.js';
 import { patchShader } from './shaderPatch.js';
 import { cullStatic } from './culling.js';
 
 /**
- * The island group round the zone you are in (models/archipelago.js), drawn: the sea
+ * The island group round the zone you are in (world/gen/terrain/archipelago.js), drawn: the sea
  * floor and the other islands as one terrain, from the zone out to the horizon. Its
  * depth also goes to the sea (render/ocean.js) as a map, so the water over the reefs and
  * lagoons is light and clear, deep blue over the deep floor, and the waves break on

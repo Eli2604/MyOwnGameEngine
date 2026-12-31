@@ -6,7 +6,7 @@ import { matUnique } from './materials.js';
 
 /**
  * A city's road markings as decals (phase AV): the city's grid is a metre, far too coarse for
- * a line 12 cm wide (models/cityStreets.js draws its markings as voxels only on a fine grid), so
+ * a line 12 cm wide (library/models/cityStreets.json draws its markings as voxels only on a fine grid), so
  * they are drawn here over the carriageways from the streets (src/world/gen/city/streets.js, world.city.S):
  * the centre line (dashed on a street, a double solid one on an avenue), the lane lines between
  * lanes going the same way (dashed), the edge lines, a stop line across each lane coming into a
@@ -21,7 +21,7 @@ const LINE = 0.12; // a line's width (m)
  * The carriageway's edges: on the city's metre grid its smooth ground blends the asphalt into the
  * pavement over a voxel's triangles, a sawtooth along every road. Over it a band each side of the
  * true edge (EDGE_BAND m: the asphalt in, the pavement out, a kerb between), their colours the
- * streets' own (models/cityStreets.js), so the edge runs straight.
+ * streets' own (library/models/cityStreets.json), so the edge runs straight.
  */
 export const EDGE_BAND = 0.6;
 export const KERB = 0.16;

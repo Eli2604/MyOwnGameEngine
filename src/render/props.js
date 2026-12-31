@@ -26,7 +26,7 @@ import { SpaceshipDrawing } from './spaceship.js';
 import { followPose, gangwayGroup } from './floatPoses.js';
 import { KitSeams } from './kitSeams.js';
 import { kitSnapOf } from '../objects/vertexPaint.js';
-import { getEntry } from '../models/modelLibrary.js';
+import { getEntry } from '../objects/modelLibrary.js';
 
 /** Props' level of detail: the sizes on the screen (px) where they drop their shadow, and drop out. */
 export const PROP_LOD = [24, 1];
@@ -485,7 +485,7 @@ export class PropsRenderer {
         return d.group;
       }
       case 'rail': {
-        // the railway (models/rail.js): its line, stations, bridge, level crossing, a standing train (render/rail.js)
+        // the railway (library/models/rail*.json): its line, stations, bridge, level crossing, a standing train (render/rail.js)
         const d = railDrawing(pr, this.world);
         this.drawings.push(d);
         return d.group;

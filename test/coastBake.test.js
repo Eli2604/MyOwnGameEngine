@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { diskScene } from '../src/files/sceneKeys.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { registerEntries, normalizeEntry } from '../src/models/modelLibrary.js';
+import { registerEntries, normalizeEntry } from '../src/objects/modelLibrary.js';
 import { isBakedCoast, unbakeCoastZone, bakeCoastZone } from '../src/world/gen/port/coastBake.js';
-import { isTakeover } from '../src/models/groundTakeover.js';
+import { isTakeover } from '../src/world/gen/terrain/groundTakeover.js';
 
 /**
  * The Port city's harbour, highway and railway on terrains, not the coast's land (FEAT-269, WP-PORTCITY2:

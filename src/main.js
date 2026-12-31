@@ -1,6 +1,6 @@
 // (first: every worker and sound the page makes from here on kept, to be let go on pagehide: ui/pageLife.js)
 import { installPageLife, releaseRenderer, watchGpuContext } from './ui/pageLife.js';
-import { placesTransitRoutes } from './models/transitRoutes.js';
+import { placesTransitRoutes } from './world/transport/routes/transitRoutes.js';
 import { loadMark, loadHas, loadReset, loadTimes, loadStart } from './ui/loadTimes.js';
 import { saveFile } from './ui/saveFile.js';
 import GUI from 'lil-gui';
@@ -117,6 +117,7 @@ import { loadObjectFiles, worldObjectFiles } from './render/objectFiles.js';
 import { coverFilesReady } from './render/coverFigures.js';
 import { loadBuildingFiles } from './models/buildingFile.js';
 import { loadCityFiles, cityFilesReady, cityFiles } from './models/cityBuilding.js';
+import { landsReady, loadSceneLands } from './files/landFiles.js';
 import { fileShapesSettled } from './render/fileShapes.js';
 import { filesPending as fileReadsPending } from './render/fileModels.js';
 import { figuresPending } from './objects/figureCache.js';
@@ -272,7 +273,7 @@ function zoneDesc(name) {
   const weather = settingsOf(zd);
   const zone = { city: zd.city, within: zd.within, indoor: zd.indoor, interior: zd.interior, weather: zd.weather, exposure: zd.exposure, view: zd.view, objects: zd.objects, travellers: zd.travellers };
   // (a world of places with lines, the region's (FEAT-272): its lines and every place's routes in this one's frame, so
-  // a train, a bus or a flight runs from a station in one place to one in another: models/transitRoutes.js)
+  // a train, a bus or a flight runs from a station in one place to one in another: world/transport/routes/transitRoutes.js)
   const transit = scene.transport?.lines?.length && zd.origin ? { transport: scene.transport, transitRoutes: placesTransitRoutes(scene, name) } : {};
   return { name: zd.name, world: zd.world, objects: zd.objects, weather, exposure: exposureOf(zd), indoor: zd.indoor, view: zd.view, walkStart: zd.walkStart, surfacePaint: zd.surfacePaint, fireStarts: zd.fireStarts, noFire: zd.noFire, deploy: zd.deploy, within: zd.within, zone: name, zones: { [name]: zone }, ...transit };
 }
@@ -1057,6 +1058,8 @@ function useSolver(s) {
 function load(desc, fresh = true) {
   // (its city buildings' files read first: a scene opened by a way that did not read them waits for them, models/cityBuilding.js)
   if (!cityFilesReady(desc)) return loadCityFiles(desc).then(() => load(desc, fresh));
+  // (and its lands' files: the islands, beaches and coasts, FEAT-200 stage 7, files/landFiles.js)
+  if (!landsReady({ ...desc, voxelScale: state.voxelScale })) return loadSceneLands({ ...desc, voxelScale: state.voxelScale }).then(() => load(desc, fresh));
   // the scene before it left: every sound it started stopped and let go (audio/sceneSound.js: the
   // SoundScape, the voices over it, the radio and its speech), whatever started them
   sceneSound.leave(fresh ? 'scene left' : 'restart');
@@ -2647,6 +2650,8 @@ async function sceneOfQuery(qs) {
   }
   // (its city buildings' files: read before it is built, FEAT-205)
   await loadCityFiles(sc).catch((e) => console.warn('city files', e?.message ?? e));
+  // (and its lands' files, so the first build is not put off past the query's steps, files/landFiles.js)
+  await loadSceneLands({ ...sc, voxelScale: state.voxelScale }).catch((e) => console.warn('land files', e?.message ?? e));
   return sc;
 }
 load(await sceneOfQuery(qs));

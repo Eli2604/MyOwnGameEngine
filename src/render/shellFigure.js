@@ -86,7 +86,7 @@ async function build(f, st, e) {
 
 /** His far rung's shell: the entry's LOD level W.farLevel skinned to F's bones (F.far), its paint sunk as the full one's. */
 async function farShell(F, S, id) {
-  const { getEntry } = await import('../models/modelLibrary.js');
+  const { getEntry } = await import('../objects/modelLibrary.js');
   const E = getEntry(id);
   if (!(E?.lod?.levels?.length >= W.farLevel)) return;
   const { loadImportedModel } = await import('./importedModels.js');

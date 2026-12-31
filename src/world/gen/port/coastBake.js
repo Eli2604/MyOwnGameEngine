@@ -1,13 +1,13 @@
-import { startTakeover } from '../../../models/groundTakeover.js';
+import { startTakeover } from '../terrain/groundTakeover.js';
 import { flattenObjects } from '../../../models/composite.js';
-import { emptyLayer, decodeLayer, encodeLayer, normalizeRoute } from '../../../models/terrainLayer.js';
+import { emptyLayer, decodeLayer, encodeLayer, normalizeRoute } from '../terrain/terrainLayer.js';
 import { HW, HARBOUR, HIGHWAY, ROAD_Z, GATE_X } from '../../../models/portCoast.js';
 import ROADS from '../../../files/rules/coastRoads.json' with { type: 'json' };
 
 /**
  * The Port city's coast places baked into terrains (FEAT-269, WP-PORTCITY2): the harbour, the highway and the railway
  * stood on a window of the coast (models/portCoast.js portLand: the coast's one surface function voxelised in each
- * place). Baked, each place's ground is a terrain (models/terrain.js) with a height map (models/terrainHeightmap.js):
+ * place). Baked, each place's ground is a terrain (world/gen/terrain/terrain.js) with a height map (world/gen/terrain/terrainHeightmap.js):
  * its columns as the coast laid them (the quay and its wall down to the floor, the yard's paving, the highway's
  * asphalt and lines, the crane rails and the spur's rails flush in their ground, the railway's bed, its embankment and
  * cutting, the river's channel: their tops, depths, materials and colours), which the Terrain mode's brushes, areas,
@@ -16,7 +16,7 @@ import ROADS from '../../../files/rules/coastRoads.json' with { type: 'json' };
  * voxel (test/coastBake.test.js).
  *
  *   coastTerrain(world, owner)   → the terrain (`baked: 'coast'`) of a world's coast: every voxel of the coast object
- *                                  (its owner index) its ground (models/groundTakeover.js startTakeover, `owners`)
+ *                                  (its owner index) its ground (world/gen/terrain/groundTakeover.js startTakeover, `owners`)
  *   bakeCoastZone(zone, world)   → the zone baked: its coast object `seaOnly`, the terrain after its objects; what stood on the
  *                                  coast (y 'auto') put at the height it stood at in `world` (the terrain is laid
  *                                  after the place's objects, models/voxelizer.js: they would find no ground under them)

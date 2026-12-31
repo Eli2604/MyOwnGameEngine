@@ -27,8 +27,9 @@ test('FEAT-226: the simulation\'s files are in before anything that imports them
   const { piece, PIECE_KINDS, CHAIR_KINDS } = await import('../src/files/furniturePieces.js');
   assert.deepEqual(PIECE_KINDS, Object.keys(simFile('furniturePieces').pieces));
   assert.equal(CHAIR_KINDS.office.frame, 'steel');
-  // (the chair's kinds the file's: models/chair.js reads them there)
-  assert.equal((await import('../src/models/chair.js')).CHAIR_KINDS, CHAIR_KINDS);
+  // (the chair's kinds the file's: the chair's model file reads them there, its kinds its options; WP-MODELFILES5)
+  const { MODELS } = await import('../src/models/index.js');
+  assert.deepEqual(MODELS.chair.params.kind.options, Object.keys(CHAIR_KINDS));
   const sofa = piece('sofa', { width: 2.4 });
   assert.equal(sofa.seats.length, 3);
   assert.equal(piece('bed', { width: 0.9 }).label, 'Bed');
@@ -101,7 +102,7 @@ test('FEAT-227: a shape parameter makes a new file (a file laid from its paramet
 });
 
 test('FEAT-227: the assistant describes a placed file\'s parameters and sets its pose ones', async () => {
-  const { registerEntries, normalizeEntry } = await import('../src/models/modelLibrary.js');
+  const { registerEntries, normalizeEntry } = await import('../src/objects/modelLibrary.js');
   registerEntries([normalizeEntry(entry(CRANE))]);
   const { Editor } = await import('../src/editor/editor.js');
   const { defaultWeather } = await import('../src/sim/weather.js');

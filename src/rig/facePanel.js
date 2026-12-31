@@ -5,7 +5,7 @@ import { LOOKS } from '../ai/agents.js';
 import { NECK_TURN, lookMaxOf } from '../sim/neckTurn.js';
 import { MAKEUP, MAKEUP_COLOURS, MAKEUP_COLOUR_DEFAULTS, MARK_KINDS, BRUSH_TOOLS } from '../sim/faceMakeup.js';
 import { AGE_YEARS, yearsOf, ageOf } from '../sim/ageYears.js';
-import { STRIP_SLOTS } from '../models/teethSet.js';
+import { STRIP_SLOTS } from '../people/body/teethSet.js';
 import { teethControls } from './teethGroup.js';
 import { FACE_SCARS } from '../sim/faceScars.js';
 
@@ -17,7 +17,7 @@ import { FACE_SCARS } from '../sim/faceScars.js';
  *  - **👁 Eyes**: the iris's colour (swatches or any colour; ✕ his own from his seed), the pupil, the
  *    sclera (yellowed, bloodshot), the limbal ring; size, spacing, height, tilt; the lids' arcs, a hood,
  *    a monolid. **👄 Mouth**: width, each lip's fullness, the cupid's bow, the corners, the lips'
- *    colour. **🦷 Teeth**: a teeth set (models/teethSet.js: a pirate's, an old man's, a vampire's…; its sliders
+ *    colour. **🦷 Teeth**: a teeth set (people/body/teethSet.js: a pirate's, an old man's, a vampire's…; its sliders
  *    and missing teeth cleared), shade, size, gaps, and each tooth missing or not (two rows of ten; the set's
  *    shown until one is toggled). FEAT-376: presets (straight, crowded, gap-toothed, missing front tooth, braces), braces (a
  *    style), crooked and uneven by his seed, and each tooth picked and turned, shifted along the arch or out of it, tipped,

@@ -8,7 +8,7 @@ import { comingDepartures, tripVehicle } from '../src/world/transport/routes/dep
 import { SERVICE, serviceVehicles } from '../src/world/transport/routes/service.js';
 import { ferryAfloat, ferrySpec, ferryFleet, isFerryLine } from '../src/world/transport/routes/ferryAfloat.js';
 import { ferryVoyages } from '../src/world/transport/routes/ferryVoyages.js';
-import { normalizeRoute } from '../src/models/terrainLayer.js';
+import { normalizeRoute } from '../src/world/gen/terrain/terrainLayer.js';
 import { addStop } from '../src/world/transport/routes/routes.js';
 import { bodyFromSpec, equilibrium } from '../src/sim/buoyancy.js';
 import { launchBoat, stepBoat, boardSeat, row, startMotor } from '../src/sim/boats.js';

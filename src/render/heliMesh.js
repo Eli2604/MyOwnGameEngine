@@ -9,7 +9,7 @@
  * The engine's effects stay here: the rotors' blur discs (darker at the tips' path, four smears turning with them),
  * the door guns (aimed, flashing), an armed one's stub wings, pods, rails and turret.
  *
- * Frame: front +x, up +y, right +z, skids on y = 0 (the same as models/vehicleZones.js VEHICLE_ZONES.helicopter);
+ * Frame: front +x, up +y, right +z, skids on y = 0 (the same as sim/vehicleZones.js VEHICLE_ZONES.helicopter);
  * poseHeli sets the group's matrix from the helicopter's axes (heliAxes: makeBasis), so the zones, the seats and the
  * mesh agree. Every helicopter of the game is drawn with it (render/helis.js: the world's; rig/heli.js the rig's).
  *

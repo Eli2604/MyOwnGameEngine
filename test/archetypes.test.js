@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { ARCHETYPES, ARCHETYPE_KEYS, archetypeOf, archetypeKit } from '../src/ai/archetypes.js';
-import { squadMen } from '../src/models/squad.js';
+import { squadMen } from '../src/ai/squadMen.js';
 import { fullKit, KIT_FIELDS, PRIMARY } from '../src/ai/loadout.js';
 import { OperatorFigure, BONES } from '../src/operator/rig.js';
 import { buildScene } from '../src/models/voxelizer.js';

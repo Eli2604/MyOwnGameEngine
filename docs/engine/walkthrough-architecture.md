@@ -70,7 +70,7 @@ flowchart TD
   TOOL2 --> GLB
   GLB --> Q["Split and edit like any object:<br/>walls, floors, roofs, props"]
   Q --> P["placeObject: put it in the world"]
-  P --> H["Terrain take-over<br/>models/terrainHeightmap.js"]
+  P --> H["Terrain take-over<br/>world/gen/terrain/terrainHeightmap.js"]
   H --> T["Terrain mode: areas, brushes,<br/>surface, grass, snow, water"]
   P --> O["Object of objects:<br/>houses, rooms, furniture"]
 ```
@@ -79,8 +79,8 @@ flowchart TD
 |---|---|---|---|---|
 | Terrain from a map | A lat/lon and radius (or a place name) becomes a GLB with real elevation, OSM buildings, roads and water | Assistant tool `terrainFromMap`; helper `npm run map` | `src/editor/assistantWorld.js`, `scripts/mapArea.mjs`, `scripts/worldHelper.mjs` | three-map-terrain, ilu, meshcity, map2threejs (install outside the repo; OSM data is ODbL) |
 | Building from a floor plan | A plan PDF, DXF, DWG or image becomes a walkable house GLB | Assistant tool `houseFromFloorplan`; helper `npm run floorplan` | `src/editor/assistantWorld.js`, `scripts/floorplan.mjs` | PlanTo3D, CAD-BLENDER-UNREAL-auto-flat, Floorplan CAD, PlanForge (PlanForge weights are non-commercial) |
-| Place and take over the ground | The GLB is placed in Edit world; the terrain takes the height map from it | `placeObject`, "Take over this ground" | `src/models/groundTakeover.js`, `src/models/terrainHeightmap.js`, `src/editor/terrainMode.js` | — |
-| Shape the land | Areas raise, dig, level and paint; brushes add surface, grass, snow and water | Terrain mode, terrain areas | `src/editor/terrainMode.js`, `src/models/terrain.js` | — |
+| Place and take over the ground | The GLB is placed in Edit world; the terrain takes the height map from it | `placeObject`, "Take over this ground" | `src/world/gen/terrain/groundTakeover.js`, `src/world/gen/terrain/terrainHeightmap.js`, `src/editor/terrainMode.js` | — |
+| Shape the land | Areas raise, dig, level and paint; brushes add surface, grass, snow and water | Terrain mode, terrain areas | `src/editor/terrainMode.js`, `src/world/gen/terrain/terrain.js` | — |
 
 The helper servers use the same loopback contract as TRELLIS.2: the editor posts a job, the
 tool runs outside the browser, and a GLB comes back into the library. See
@@ -177,8 +177,8 @@ flowchart LR
 |---|---|---|---|
 | Lay out the scene | Place objects, set zones and places, weather and time, water, fire at start | Edit world | `src/editor/editor.js`, `src/files/sceneFile.js`, `src/files/` (the readers); the scene files in `public/examples/scenes/<id>/` |
 | Populate and behave | Agents, squads, patrols, groups, formations, stories with branching talk | Groups, Story, Agent tabs | `src/ai/groups.js`, `src/editor/patrolPanel.js`, `src/story/story.js`, `src/story/conversationEditor.js` |
-| Make it live | Heat, fire, smoke, weather, water, cloth in wind, destruction | Play; simulation core | `src/sim/`, `src/models/clothWorks.js` |
-| Shoot it | Film cameras with lenses, focus, moves, paths, keys; Movie timeline clips and cuts; looks (grades, drawn styles, lens flare, blur) | Edit world › + Add › Film camera; 🎬 Movie; film pane | `src/models/camera.js`, `src/cinema/`, `src/editor/filmPane.js`, `src/render/cinePost.js` |
+| Make it live | Heat, fire, smoke, weather, water, cloth in wind, destruction | Play; simulation core | `src/sim/`, `public/library/models/curtain.json`, `tent.json` … (the cloth works) |
+| Shoot it | Film cameras with lenses, focus, moves, paths, keys; Movie timeline clips and cuts; looks (grades, drawn styles, lens flare, blur) | Edit world › + Add › Film camera; 🎬 Movie; film pane | `public/library/models/camera.json`, `src/cinema/`, `src/editor/filmPane.js`, `src/render/cinePost.js` |
 | Script it | Beats, cues on time or events, actions (walk, say, spawn, weather, effect) | Film pane; script lane | `src/cinema/filmScript.js`, `src/cinema/scriptPlayer.js` |
 | Save, show, record | Scene saved in JSON or the project folder; showcase card; Play movie; ⏺ Record saves WebM | Scene file, showcase page | `src/editor/libraryFiles.js`, `showcase.html`, `src/cinema/filmPlayer.js` |
 
@@ -217,14 +217,14 @@ flowchart LR
 
 | Stage | What it does now | Editor | Code | Engine page | Scene that shows it |
 |---|---|---|---|---|---|
-| Water paths | A stream, mill race, channel or canal along waypoints, each waypoint its own width, depth, banks, lining and level; flow from a source; loose things carried and grounded | Terrain › 〰 Water paths | `src/models/waterPaths.js`, `src/sim/river.js` | [terrain tools](editor/terrain-tools.md), [land water](weather/land-water.md) | waterWorks |
-| Structures on a path | Gates, weirs, locks, wheels, culverts, spouts snapped to a waypoint, sized to the channel, cutting the path into reaches with their own levels; a lock's keeper cycles it | Terrain › Water paths › + Structure; dragged near a path in Edit world | `src/models/pathStructures.js`, `src/sim/pathReaches.js` | [terrain tools](editor/terrain-tools.md) | waterWorks (wheels on a head race and a tail race) |
+| Water paths | A stream, mill race, channel or canal along waypoints, each waypoint its own width, depth, banks, lining and level; flow from a source; loose things carried and grounded | Terrain › 〰 Water paths | `src/world/gen/terrain/waterPaths.js`, `src/sim/river.js` | [terrain tools](editor/terrain-tools.md), [land water](weather/land-water.md) | waterWorks |
+| Structures on a path | Gates, weirs, locks, wheels, culverts, spouts snapped to a waypoint, sized to the channel, cutting the path into reaches with their own levels; a lock's keeper cycles it | Terrain › Water paths › + Structure; dragged near a path in Edit world | `src/world/gen/terrain/pathStructures.js`, `src/sim/pathReaches.js` | [terrain tools](editor/terrain-tools.md) | waterWorks (wheels on a head race and a tail race) |
 | Routes and railways | Polylines clicked in the view, laid with Enter, kept in the terrain layer; the railway runs its timetable | Terrain › Polyline › ⛙ Route, 🛤 Railway | `src/editor/terrainMode.js` (`layRoute`), `src/world/transport/rail/` | [rail](vehicles/rail.md), [terrain tools](editor/terrain-tools.md) | railway, portCity, city |
 | Vegetation | Forests painted; trees seated on the ground and grown to their kind's height (to 60 m); a terrain stroke takes them down onto the new ground | Terrain › forests | `src/models/tree.js`, `src/models/treeGrowth.js`, `src/models/treeFoot.js` | [terrain and vegetation](world/terrain-and-vegetation.md) | wildlife, greatForest, oldWood |
 | Ground marks | One stamp for every foot, hoof, paw, tyre, track and keel; the surface decides the mark (snow packed, mud rutted, sand loose, grass laid) | — (the sim) | `src/sim/groundMarks.js` | [ground marks and dust](rendering/ground-marks-and-dust.md) | winterMorning, motocross |
 | Layouts with parameters | A library object's parts sized by its numbers (a gate's width, a wheel's diameter), laid for any value: one file, no file per size | 📦 Objects; Rig › layout | `src/rig/rigLayout.js`, `src/models/layoutModel.js` | [rig files](editor/rig-files.md) | waterWorks |
 | Rig files | A kind's numbers, layout, events and munitions in its `*.rig.json`; e.g. the bow's draw times and lengths: the archer takes the bow off his back, nocks, draws to the anchor | 🦴 Rig | `src/rig/rigFiles.js`, `src/rig/rigTuning.js`, `src/ai/archery.js`, `src/operator/bowRig.js` | [rig files](editor/rig-files.md), [the Rig](editor/rig.md) | petYard (the archer across the lane) |
-| Faces close up | Teeth sets (per-tooth meshes, fillings, gold, fangs, tusks), tongue sets with their motions, lashes, the tear line | Rig › Face | `src/models/teethSet.js`, `src/models/tongueSet.js`, `src/operator/faceAnim.js` | [hair and faces](people/hair-and-faces.md) | human.html, faceGallery |
+| Faces close up | Teeth sets (per-tooth meshes, fillings, gold, fangs, tusks), tongue sets with their motions, lashes, the tear line | Rig › Face | `src/people/body/teethSet.js`, `src/people/body/tongueSet.js`, `src/operator/faceAnim.js` | [hair and faces](people/hair-and-faces.md) | human.html, faceGallery |
 | Groups with a home | A group's home is a place in the world (a terrain area); squads, guards, patrols keep to it | 👥 Groups | `src/editor/groups/`, `src/ai/placeAreas.js` | [groups](editor/groups.md) | none yet (squads keep to their home in battleFormations and squadRange, not by a drawn area) |
 | Story and game logic | Stories and conversations; rules (event → condition → actions) as node graphs and JavaScript game scripts in a worker | Story; Game logic pane | `src/story/`, `src/logic/`, `src/ui/nodeGraph.js` | [story](editor/story.md), [game logic](editor/game-logic.md) | officeMovie (a film script), intro |
 | Films | Film cameras, the Movie timeline, scripted beats and cues, looks, recording | 🎬 Movie, film pane | `src/cinema/` | [films](editor/films.md) | intro, officeMovie |

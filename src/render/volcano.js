@@ -4,7 +4,7 @@ import { raycastDrawn, nearestVoxel, toSim } from './pickThings.js';
 import { patchShader } from './shaderPatch.js';
 
 /**
- * Volcanoes drawn as mountains (models/volcano.js, sim/volcano.js). The cone's
+ * Volcanoes drawn as mountains (library/models/volcano.json, sim/volcano.js). The cone's
  * voxels are hidden; this draws its surface smooth over them:
  *
  *  - the cone with its crater bowl and the vent in the middle of it, old lava

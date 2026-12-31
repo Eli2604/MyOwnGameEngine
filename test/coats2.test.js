@@ -1,4 +1,4 @@
-// WP-COATS2 (FEAT-275): (1) the coats' colours (models/animal.js COATS, what the coat shaders draw with) in the creatures'
+// WP-COATS2 (FEAT-275): (1) the coats' colours (library/models/animal.json COATS, what the coat shaders draw with) in the creatures'
 // 📦 library entries beside their coats (coats.<coat>.colours), read through src/files/coatColours.js, the same colours as
 // the code had (test/fixtures/animalCoats.before.json: COATS as it was before the move); a rules file's only where no
 // entry has a coat's (the goats' breeds, the magpie, the mallard, the cock); kept by an entry's save. (2) The 📦 Objects
@@ -9,11 +9,11 @@ import * as THREE from 'three';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COATS, SPECIES } from '../src/models/animal.js';
-import { BREEDS } from '../src/models/dog.js';
+import { COATS, SPECIES } from '../src/files/creatures.js';
+import { BREEDS } from '../src/files/creatures.js';
 import { ENTRY_COAT_COLOURS, COAT_COLOUR_ENTRIES, coatColoursOf } from '../src/files/coatColours.js';
 import { isCoatColours, entryWithCoat } from '../src/files/creatureCoats.js';
-import { normalizeCoats } from '../src/models/modelLibrary.js';
+import { normalizeCoats } from '../src/objects/modelLibrary.js';
 import { coatPreviewMember, coatPreview } from '../src/objects/coatPreview.js';
 import GOAT from '../src/files/rules/goat.json' with { type: 'json' };
 import BIRDS from '../src/files/rules/birds.json' with { type: 'json' };
@@ -62,8 +62,8 @@ test('every creature entry whose coats carry colours is read (src/files/coatColo
   for (const E of all) for (const [k, c] of Object.entries(E.coats ?? {})) if (c.colours) assert.ok(isCoatColours(c.colours), `${E.id} ${k}: colours with a base`);
 });
 
-test('no coat colours left in models/animal.js', () => {
-  const src = read('src/models/animal.js');
+test('no coat colours left in src/files/creatures.js (were models/animal.js\'s)', () => {
+  const src = read('src/files/creatures.js');
   assert.doesNotMatch(src, /\bbase:\s*\[/, 'no coat literal');
   assert.doesNotMatch(src, /Object\.assign\(COATS/);
   assert.match(src, /ENTRY_COAT_COLOURS/);

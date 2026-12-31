@@ -243,7 +243,7 @@ test('cost: a 30 m rope and a garment step in well under a millisecond', () => {
   assert.ok(L.frozen);
 });
 
-test('the washing line (models/clothesline.js): the wash as cloth on its sagging line, pushed aside by a man walking through, its pegs on the line', async () => {
+test('the washing line (library/models/clothesline.json): the wash as cloth on its sagging line, pushed aside by a man walking through, its pegs on the line', async () => {
   const { createSimulation } = await import('../src/sim/createSimulation.js');
   const { SCENARIOS, cloneScene } = await import('./scenes.js');
   const sim = createSimulation({ ...cloneScene(SCENARIOS.carrier), zone: 'garden' });

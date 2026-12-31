@@ -123,7 +123,7 @@ is in `src/files/rules/sceneStarts.json`. They replace the World properties' fir
 
 ### Lights: the 💡 Light button, their icons, aim and cone
 
-A light (`models/light.js`: omni or directional, its colour, strength, reach, when it is on, shadow, cone, aim) has
+A light (`public/library/models/light.json`: omni or directional, its colour, strength, reach, when it is on, shadow, cone, aim) has
 no voxels, so it is drawn as an icon you can click (WP-LIGHTUX, FEAT-452):
 
 - **💡 Light** in the sub navigation (`editor/lightTool.js`, beside 🔌 Cable) places one: the button lights up and
@@ -132,7 +132,7 @@ no voxels, so it is drawn as an icon you can click (WP-LIGHTUX, FEAT-452):
   there, one undo step, selected; Esc or the button again: off. + Add › Lights still has it too.
 - **Icons** (`editor/lightMarkers.js`, `editor/lightIcons.js`): every light of the world (a flood light's lamps too)
   is a bulb (omni) or a spotlight with its cone and aim line (directional), a stem down to its foot. They keep their
-  size on screen (`models/lightAim.js` `iconScale`), are drawn over everything, and are hidden in Play and while a
+  size on screen (`render/lightAim.js` `iconScale`), are drawn over everything, and are hidden in Play and while a
   film plays or is recorded. Click one to select its light: the gizmo at its foot moves it.
 - **Aim and cone**: a selected directional light shows an orange ball at its aim line's end (drag it: the light aims
   at what is under the pointer) and a diamond on the cone's rim (drag it: the cone widens or narrows). Pan, tilt and

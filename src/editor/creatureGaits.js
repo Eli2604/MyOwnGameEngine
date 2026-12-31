@@ -15,13 +15,13 @@
  *
  * Pure: no DOM, no three.js (test/animalList.test.js).
  */
-import { SPECIES } from '../models/animal.js';
+import { SPECIES } from '../files/creatures.js';
 import { gaitOf } from '../sim/animals.js';
 import { rigOf } from '../rig/rigFiles.js';
 import { animationGroups, DOG_CLIPS } from './animations.js';
 import { plainName } from './objectNames.js';
 
-/** The rig (of animals.rig.json) that drives a body (models/animal.js SPECIES kind; a dog's). */
+/** The rig (of animals.rig.json) that drives a body (library/models/animal.json SPECIES kind; a dog's). */
 const BODY_RIG = { ungulate: 'hoofed', fox: 'hoofed', feline: 'parted', squirrel: 'parted', rabbit: 'parted', mouse: 'parted', dog: 'dog' };
 /** The clips that are moving ones, not acts: played as a gait (above), not again among the acts. */
 const MOVING = new Set(['walk', 'trot', 'canter', 'gallop', 'run', 'bound', 'hop', 'scurry', 'amble', 'slither']);

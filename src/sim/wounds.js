@@ -18,10 +18,10 @@ import { bleedIntoWater, BLOOD } from './bloodWater.js';
 import { waterSurfaceAt } from './stirrers.js';
 import { rayAnimal, hurtAnimal } from './fear.js';
 import { dogHitBody, hurtDog } from './dogs.js';
-import { SPECIES } from '../models/animal.js';
-import { creatureZoneAt } from '../models/creatureZones.js';
+import { SPECIES } from '../files/creatures.js';
+import { creatureZoneAt } from './creatureZones.js';
 import { zoneScale, userZone, extraZoneAt, itemZoneSet, toItemFrame, strikeZone } from './itemZones.js';
-import { HUMAN_SEG_ZONE, humanSimZone } from '../models/humanZones.js';
+import { HUMAN_SEG_ZONE, humanSimZone } from './humanZones.js';
 import { setOnFire } from './bodyHarm.js';
 import { timeRateAt } from './timeZones.js';
 import { markDamaged } from './collapse.js';
@@ -475,7 +475,7 @@ export function shoot(sim, from, dir, opts = {}) {
       hit.a.onHit(w, (BEAST_DMG[weapon] ?? 25) * Math.min(1.2, E / B0.E), from);
       best = { animal: hit.a, p: hit.p, zone: 'body' };
     } else if (hit) {
-      // (a land animal: where it was hit, its zone's ×: models/creatureZones.js; the head drops it, a leg makes it limp)
+      // (a land animal: where it was hit, its zone's ×: sim/creatureZones.js; the head drops it, a leg makes it limp)
       const sh = hit === an ? (SPECIES[hit.a.species]?.shoulder ?? 0) * (hit.a.size ?? 1) : 0;
       // (the user's zones of an animal, FEAT-172: the table is theirs, sim/zoneTables.js; one added is tried first)
       const ez = sh && itemZoneSet('animal')?.extras.length ? extraZoneAt('animal', toItemFrame(hit.p, hit.a.p, hit.a.yaw ?? 0, 'z').map((v) => v / sh)) : null;

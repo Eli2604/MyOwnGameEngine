@@ -1,7 +1,7 @@
 // The camp island's frame and landmarks (a place of the carrier's world: its file, public/examples/scenes/carrier/,
 // zone camp), for the tests that check it by them. Its builder (src/campIsland.js campIslandZone) was deleted once the
 // carrier opened from its file (PLAN3 HE (d), FEAT-205): these are the numbers it placed the base by.
-import { campIslandLayout } from '../src/models/campIsland.js';
+import { campIslandLayout } from '../tools/authoring/lands/campIsland.js';
 import { defaultParams } from '../src/models/index.js';
 
 const H = 0.5; // m voxels (the island's 0.4 for a bigger place: about as many cells)
@@ -38,7 +38,7 @@ export function campDeployPoint() {
   return { p: [CX + L.landing.x, ground + 0.05, CZ + L.landing.z], yaw: Math.PI, ground };
 }
 
-/** The archipelago's note of the island's terrain (models/archipelago.js: the sea floor round it). */
+/** The archipelago's note of the island's terrain (world/gen/terrain/archipelago.js: the sea floor round it). */
 export const CAMP_ISLAND_SEA = {
   box: [CAMP_ISLAND_ORIGIN[0] + CX - T.width / 2, CAMP_ISLAND_ORIGIN[2] + CZ - T.depth / 2, CAMP_ISLAND_ORIGIN[0] + CX + T.width / 2, CAMP_ISLAND_ORIGIN[2] + CZ + T.depth / 2],
   floor: -1.6,

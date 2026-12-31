@@ -1,6 +1,6 @@
 /**
  * A water path's reaches between its structures (FEAT-235 W3): the gates, weirs and locks put on a path
- * (models/pathStructures.js) hold back the path's own water (sim/river.js), not only the water-force
+ * (world/gen/terrain/pathStructures.js) hold back the path's own water (sim/river.js), not only the water-force
  * sheet's.
  *
  * A path is cut into reaches by its structures (each a station of the river, the one nearest to it). Each

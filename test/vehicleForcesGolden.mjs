@@ -13,7 +13,7 @@
 // Re-recorded 2026-12-26 (WP-STUDS2, FEAT-363): brickHouse only, a sheet's rim each piece's own and no longer than
 // where it holds on (sim/crush.js rimOf: the house's board's edges against nothing cost nothing to tear): the same
 // 128 voxels standing, others of them.
-import { houseFileFor } from '../src/models/houseGenerator.js';
+import { houseFileFor } from '../src/world/gen/building/houseGenerator.js';
 import { writeFileSync } from 'node:fs';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { deriveWeather } from '../src/sim/weather.js';

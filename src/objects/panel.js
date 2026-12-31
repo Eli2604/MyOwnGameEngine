@@ -44,9 +44,9 @@ import { bevelEdges, knifeCut, bridgeLoops } from './meshEdit.js';
 import { lookCatalog, searchLooks, LOOK_CATEGORIES, keepLook, simForLook, regionLook } from './looks.js';
 import { drawTexturesUv } from './texturePanel.js';
 import { drawLayers as drawMaterialLayers, pickedLayer } from './layerPanel.js';
-// (the coating brushes, FEAT-309: 🌿 ivy and 🪨 boulders painted on the object; objects/coatingPanel.js, models/coatings.js)
+// (the coating brushes, FEAT-309: 🌿 ivy and 🪨 boulders painted on the object; objects/coatingPanel.js, objects/coatings.js)
 import { drawCoatings, coatDab, coatBrushOf, coatLayer } from './coatingPanel.js';
-import { coatingsFromRegions } from '../models/coatings.js';
+import { coatingsFromRegions } from './coatings.js';
 import { addStroke, normalizeLayer, cloneLayers, hasLayers, bakedMaps, splitPacked, encodePng } from './materialLayers.js';
 import { seamKey, unwrap } from './uv.js';
 import { writeGlb, writeObj, writeStl, objLayerNames } from './glb.js';
@@ -69,7 +69,7 @@ import { groomTab } from '../rig/groomPanel.js';
 import { GARMENT_KINDS, GARMENT_KIND_KEYS, normalizeGarment, garmentTagFor } from './garmentTag.js';
 import { subjectOptions, sexOptions } from './pictureSubject.js';
 import { objectLooks, objectCoats, objectTack } from './objectLooks.js';
-import { PART_MATERIALS, COLLISION_MODES, normalizeEntry } from '../models/modelLibrary.js';
+import { PART_MATERIALS, COLLISION_MODES, normalizeEntry } from './modelLibrary.js';
 import { openOverlay } from '../ui/overlay.js';
 import { openContextMenu } from '../ui/contextMenu.js';
 import { askText } from '../ui/dialogs.js';
@@ -3657,7 +3657,7 @@ export function mountObjectsPanel(root, o = {}) {
     if (!D.entry) return void need(to);
     const lk = D.look ? objectLooks(D.entry)?.list.find((l) => l.key === D.look)?.label : D.coat ? objectCoats(D.entry)?.list.find((l) => l.key === D.coat)?.label : null;
     to.append(btn(`+ Place: ${D.entry.name}${lk ? ` (${lk})` : ''}`, async () => (D.dirty && (await save()), o.place?.(D.entry, D.look, D.coat ?? null, D.tack?.length ? D.tack : null)), 'In Edit world, where the view looks (an imported object of its library id; in a look: <id>#<look>)', 'big', 'objPlace'));
-    to.append(mk('p', 'hint', 'Placed, it is an `imported` object of its library id (models/imported.js): voxels of its regions’ materials under its mesh; it burns, breaks and conducts as they do. A saved scene keeps its id and, when small, a copy of its shape: where the library does not have it, the copy stands in (else a magenta cube named after it).'));
+    to.append(mk('p', 'hint', 'Placed, it is an `imported` object of its library id (library/models/imported.json): voxels of its regions’ materials under its mesh; it burns, breaks and conducts as they do. A saved scene keeps its id and, when small, a copy of its shape: where the library does not have it, the copy stands in (else a magenta cube named after it).'));
     to.append(mk('div', 'lab', 'Used elsewhere'));
     to.append(mk('p', 'hint', 'Edit world: + Add › From 📦 Objects. The Rig: Gear & loadout › Props from 📦 Objects. The Story: a choice’s condition “An object (📦 Objects): there, burning, destroyed”.'));
   }

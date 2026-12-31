@@ -17,7 +17,7 @@
  *
  * No three.js at the top: the pure parts are tested as they are (test/rigStandIn.test.js).
  */
-import { SPECIES } from '../models/animal.js';
+import { SPECIES } from '../files/creatures.js';
 import { VEHICLE_TYPES, shellOf } from '../ai/agents.js';
 import { vehiclePosts, POSTS } from '../ai/crewSkills.js';
 import { rigTargetForCreature } from './objects.js';
@@ -264,7 +264,7 @@ export async function buildStandIn(A) {
   } else if (A.kind === 'dog') {
     const dogs = await import('../render/dogs.js');
     const animals = await import('../render/animals.js');
-    const { BREEDS } = await import('../models/dog.js');
+    const { BREEDS } = await import('../files/creatures.js');
     await dogs.dogFigureReady(); // (its body read from its file first: render/partFigures.js)
     F = dogs.buildDog(A.dog?.breed ?? 'shepherd', A.dog?.size ?? 1);
     if (!F.beast && !F.world) animals.mergeCreature(F);
@@ -280,7 +280,7 @@ export async function buildStandIn(A) {
     poseFn = await withTack(F, { breed: A.dog?.breed ?? 'shepherd', size: A.dog?.size ?? 1, gear: A.kit?.gear ?? null }, poseFn);
   } else if (A.kind === 'animal') {
     const animals = await import('../render/animals.js');
-    const { COATS } = await import('../models/animal.js');
+    const { COATS } = await import('../files/creatures.js');
     const sp = SPECIES[A.animal?.species] ? A.animal.species : 'cat';
     const coat = A.animal?.coat && A.animal.coat !== 'auto' && COATS[A.animal.coat] ? A.animal.coat : SPECIES[sp].coats[0];
     // (a hoofed one's body read from its file first: render/beasts.js)
@@ -300,7 +300,7 @@ export async function buildStandIn(A) {
     if (F.beast && !F.fitted) poseFn = await withTack(F, { species: sp, size: A.animal?.size ?? 1, gear: A.kit?.gear ?? null }, poseFn);
   } else if (A.kind === 'rigged') {
     // (a rigged object of the library, no four-legged one: its own mesh on its skeleton, fitted to the stage)
-    const { getEntry } = await import('../models/modelLibrary.js');
+    const { getEntry } = await import('../objects/modelLibrary.js');
     const R = await import('../render/riggedObject.js');
     const E = getEntry(A.rigged?.entry ?? A.entry);
     if (!E) throw new Error(`${A.name ?? 'Its object'} is not in the library (📦 Objects)`);
@@ -407,7 +407,7 @@ export async function buildStandIn(A) {
   if (F && (A.kind === 'dog' || A.kind === 'animal')) {
     const W = await import('./weatherPanel.js');
     let motion = null;
-    if (A.animal?.body) motion = (await import('../models/modelLibrary.js')).getEntry(A.animal.body)?.motion ?? null;
+    if (A.animal?.body) motion = (await import('../objects/modelLibrary.js')).getEntry(A.animal.body)?.motion ?? null;
     BW = (await import('./rigWind.js')).beastWind(F, W.rigWeather, { motion });
     const pose = poseFn;
     poseFn = (m, t, dt) => (pose(BW.pace(m), t, dt), BW.apply(t, dt));

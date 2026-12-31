@@ -1,12 +1,12 @@
 // The shores (PLAN3 BX, requested 2026-11-23): sand banks under the shallows, the swash and the
 // ripple marks, wet and dry sand, shells and wrack on the tide line (models/beach.js,
 // render/waterOptics.js, render/waterSurface.js, render/ocean.js shoreNear, render/shore.js); dunes
-// shaped by the wind with marram on their crests, a blow-out, paths (models/dunes.js); and a
+// shaped by the wind with marram on their crests, a blow-out, paths (world/gen/terrain/dunes.js); and a
 // fountain's pond as one round sheet inside its ring (render/waterSurface.js basinsOf).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { duneProfile, duneLength, duneCrest, duneField, marramCover, DUNE } from '../src/models/dunes.js';
-import { beachGround, beachShore, seaFloor, BAR, BEACH } from '../src/models/beach.js';
+import { duneProfile, duneLength, duneCrest, duneField, marramCover, DUNE } from '../src/world/gen/terrain/dunes.js';
+import { beachGround, beachShore, seaFloor, BAR, BEACH } from '../tools/authoring/lands/beach.js';
 import { SWASH, swashReach, swashRun, shoreZone } from '../src/render/waterOptics.js';
 import { shoreNear } from '../src/render/ocean.js';
 import { shoreLayers, SHORE } from '../src/render/worldSurface.js';

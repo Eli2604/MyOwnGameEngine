@@ -7,7 +7,7 @@ import { primitive, meshBounds, edgeStats, meshVolume } from '../src/objects/des
 import { MODIFIERS, MODIFIER_KINDS, normalizeModifier, normalizeStack, editStack, evaluateStack, applyModifier, StackCache, meshKey, stackActive, describeModifier, mirrorMod, subdivideMod, solidifyMod, weldMod, displaceMod, smoothMod, arrayMod } from '../src/objects/modifiers.js';
 import { mountObjectsPanel } from '../src/objects/panel.js';
 import { stackFraming, framedWithin, stackEditSays } from '../src/objects/modifierPanel.js';
-import { unregisterEntry, libraryEntries } from '../src/models/modelLibrary.js';
+import { unregisterEntry, libraryEntries } from '../src/objects/modelLibrary.js';
 
 const doc = installFakeDom();
 const box = () => primitive('box', { size: 1, detail: 0.25 });

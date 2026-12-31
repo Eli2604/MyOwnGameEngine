@@ -1,5 +1,5 @@
 /**
- * Trees, generated procedurally from their kind (models/treeKinds.js: the parameters of the
+ * Trees, generated procedurally from their kind (sim/treeKinds.js: the parameters of the
  * generator; the branch structure comes from the seed).
  *
  *  oak    thick trunk forking into heavy limbs, a broad crown of leaf clusters
@@ -27,14 +27,14 @@
  * Leaves hang on their twigs: when a branch breaks off (charred past its
  * species' strength), everything beyond it falls.
  */
-import { TREE_KINDS, GROWTH, treeKind } from './treeKinds.js';
+import { TREE_KINDS, GROWTH, treeKind } from '../sim/treeKinds.js';
 import { FORM, formOf, clumpKind, shapeOf, crownShape, crownClumps, leanPoints } from './crownForm.js';
 
 export default {
   label: 'Tree',
   params: {
     species: { value: 'oak', options: Object.keys(TREE_KINDS), label: 'Kind' },
-    // (up to the tallest kind's full height, models/treeKinds.js GROWTH: a slider that stopped at 16 m held a
+    // (up to the tallest kind's full height, sim/treeKinds.js GROWTH: a slider that stopped at 16 m held a
     // grown spruce, beech or kapok (35–50 m) at 16; FEAT-217. The world's top is the one real limit: voxelizer.js treeRoom)
     height: { value: 7, min: 0.4, max: 60, step: 0.1, label: 'Height (m)' },
     trunkRadius: { value: 0.22, min: 0.02, max: 2.5, step: 0.01, label: 'Trunk radius (m)' },

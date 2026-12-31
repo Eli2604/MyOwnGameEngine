@@ -8,7 +8,7 @@ History: [PLAN3 BY](../../plans/history/plan3-ba-bz.md#phase-by--water-shy-anima
 
 ## Sea life
 
-Files: `src/models/seaLife.js`, `src/sim/seaLife.js`, `src/render/seaLife.js`. A **sea life** object marks an
+Files: `public/library/models/seaLife.json` (`src/files/rules/seaLife.json`), `src/sim/seaLife.js`, `src/render/seaLife.js`. A **sea life** object marks an
 area (its kind: a *reef*, the most and coral; a *coast*; a *harbour*, sparse; a *river* mouth; `open` for open
 water); when the world is built its creatures and plants are **laid out on the real bed**: the water column at
 every metre (the surface, the sea's or the water voxels', the bed under it, rock or sand), each only where the
@@ -83,12 +83,12 @@ first).
 
 ### Small fish and insects: one GPU swarm
 
-Small fish and insects are one system on the GPU: the painted swarms (models/swarmPaint.js, render/swarms.js; their
+Small fish and insects are one system on the GPU: the painted swarms (world/gen/terrain/swarmPaint.js, render/swarms.js; their
 shapes one figure file, `creatures/animals/swarms/figure.glb`, made by `scripts/creatureFigures/makeSwarms.mjs`, the
 scene waits for it: `filesReady`). A reef (the Reef brush or a reef area) brings its reef fish as a swarm
-(models/reef.js `reefSwarm`: damselfish, chromis, anthias, a few sardines); a terrain area's *Wildlife* field that
+(world/gen/terrain/reef.js `reefSwarm`: damselfish, chromis, anthias, a few sardines); a terrain area's *Wildlife* field that
 names swarm species (or `fish`, `insects`) gets them, fish only in its water; the Swarm brush paints them anywhere
-([terrain tools](../editor/terrain-tools.md)). models/terrain.js `terrainSwarmRegions` returns them all.
+([terrain tools](../editor/terrain-tools.md)). world/gen/terrain/terrain.js `terrainSwarmRegions` returns them all.
 
 **They scatter from what scares them**: sim/swarmThreats.js gathers the threats (the schools' obstacles: swimmers
 and waders, sharks, dolphins, whales, hulls, frigates, submarines, torpedoes; people on foot and you; the camera; a

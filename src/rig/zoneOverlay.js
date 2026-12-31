@@ -1,6 +1,6 @@
 /**
  * The hit zones of an item drawn on the Rig's stage as one see-through mesh per zone (FEAT-317): the zones of the
- * workbench (models/hitZones.js format: { id, name, shape: box | sphere | capsule, center, size }) that the kind's own
+ * workbench (sim/hitZones.js format: { id, name, shape: box | sphere | capsule, center, size }) that the kind's own
  * drawing does not know (a tank's, a rigged object's, a zone the user added), in the item's frame, over its body.
  * A person's zones are the figure's own (operator/rig.js figureZoneMeshes, on his bones), a dog's or an animal's
  * rig/creatureHitZones.js (on its bones); this draws the rest, the same way for every kind.

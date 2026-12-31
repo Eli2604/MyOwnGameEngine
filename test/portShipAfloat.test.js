@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { diskScene } from '../src/files/sceneKeys.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { registerEntries, normalizeEntry, getEntry } from '../src/models/modelLibrary.js';
+import { registerEntries, normalizeEntry, getEntry } from '../src/objects/modelLibrary.js';
 import { vesselSpec, floatsAsShip, gangwayPose, stepGangways, SHIP_AFLOAT } from '../src/sim/shipAfloat.js';
 import { bodyFromSpec, equilibrium, framePose, toWorld } from '../src/sim/buoyancy.js';
 import { bodyFloorAt } from '../src/sim/walkBodies.js';

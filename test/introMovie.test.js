@@ -6,7 +6,7 @@ import { INTRO_SCRIPT } from './introFrame.mjs';
 import { SEA_PLACE, DOCK_PLACE, WRECK } from './introFrame.mjs';
 import { SCENARIOS } from './scenes.js';
 import { MODELS } from '../src/models/index.js';
-import { wreckCoastAt, WRECK_COAST } from '../src/models/wreckCoast.js';
+import { wreckCoastAt, WRECK_COAST } from '../tools/authoring/lands/wreckCoast.js';
 import { simSource } from '../src/sim/rng.js';
 import { budgetScale, slowness } from './costBudget.js';
 

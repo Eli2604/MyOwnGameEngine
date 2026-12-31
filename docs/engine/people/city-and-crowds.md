@@ -115,7 +115,7 @@ History: [PLAN3 phase AH](../../plans/history/plan3-m-az.md#phase-ah--the-port-c
 
 ## Traffic on the routes
 
-Roads drawn in the Terrain editor (Terrain › Polyline › ⛙ Route: their route network, `models/routeNet.js`
+Roads drawn in the Terrain editor (Terrain › Polyline › ⛙ Route: their route network, `world/transport/routes/routeNet.js`
 `routeNet`) carry traffic of their own ([FEAT-238](../../plans/PLAN.md#feat-238) RT3): each road a **density
 curve over the day** and a **mix** of vehicles, the vehicles coming in at the network's open ends and driving to
 the others by the quickest way, jams forming at a lane drop, a light or an incident and clearing by themselves.
@@ -124,7 +124,7 @@ no traffic it has none"). A city's own streets keep the city's cars above (`worl
 driven to where their people go), but those run on this model's rules: [the city's cars on the flow model](#the-citys-cars-on-the-flow-model).
 
 - **A road's traffic** is its route's `traffic` field, saved with the scene in its terrain layer
-  (`params.layer.routes[i].traffic`; `models/terrainLayer.js` `normalizeRoute` keeps it):
+  (`params.layer.routes[i].traffic`; `world/gen/terrain/terrainLayer.js` `normalizeRoute` keeps it):
   `{ on, curve: [24 values: vehicles an hour coming in at each of its open ends, by hour 0..23], mix: { car,
   van, truck, bus, motorcycle, bicycle: shares }, limit: km/h (optional) }`. What is not set takes the defaults
   of `src/files/rules/traffic.json` (a morning peak at 08:00 and an evening one at 17:00, ~70 % cars);

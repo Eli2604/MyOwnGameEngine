@@ -15,7 +15,7 @@ export const F_HIDDEN = 64; // drawn as a mesh (a wall torch), not as a voxel
 /** world.tmax holds the hottest a surface has been in steps of this many °C (0..1020 °C in a byte) */
 export const TMAX_STEP = 4;
 export const F_BROKEN = 32; // has broken away once (a fallen branch, a dropped tile): does not break again
-/** laid as ground by a terrain though not of the ground's materials (its paving, its asphalt: models/terrain.js laid): its terraces drawn and driven as ramps, as earth's are (sim/groundRamp.js) */
+/** laid as ground by a terrain though not of the ground's materials (its paving, its asphalt: world/gen/terrain/terrain.js laid): its terraces drawn and driven as ramps, as earth's are (sim/groundRamp.js) */
 export const F_GROUND = 128;
 
 /**
@@ -173,7 +173,7 @@ export class World {
     this.dogs = []; // working dogs (sim/dogs.js)
     this.animals = []; // cats, squirrels, rabbits (sim/animals.js)
     this.flights = []; // flights of jets in formation (ai/flight.js, library/models/jetFlight.json)
-    this.helis = []; // helicopters (ai/helicopter.js, models/helicopter.js): spec, and its Helicopter as .ai
+    this.helis = []; // helicopters (ai/helicopter.js, library/models/helicopter.json): spec, and its Helicopter as .ai
     this.phoenixes = []; // a phoenix locked in the catacombs (see ai/phoenix.js)
     this.sprinklers = []; // { p, bulb, actT, rti, rate, radius, active }
     this.pickups = []; // { type, agent?, capacity?, length?, p, taken }

@@ -1,0 +1,17 @@
+{
+  "_": "A city building's plain numbers (models/cityBuilding.js; WP-MODELFILES8 moved them from the code, stage 3's 'its labels, curtain colours and portal offsets'): what its kinds are called on a door, its curtains' colours (picked by its seed), where its doors and stairs put you (m: z from its front face, the stair core's own frame), a furnished room's fire.",
+  "labels": {
+    "apartments": "apartment block",
+    "offices": "office block",
+    "shop": "shop",
+    "house": "house",
+    "school": "school",
+    "hospital": "hospital",
+    "police": "police station",
+    "fire": "fire station"
+  },
+  "curtains": [[0.8,0.75,0.55],[0.6,0.2,0.2],[0.3,0.4,0.6],[0.85,0.85,0.82]],
+  "door": {"into":{"z":0.7,"r":1,"arrive":1.9},"out":{"z":0.9,"r":0.9},"inside":1.4},
+  "stairs": {"r":0.9,"across":0.6,"front":-1,"gap":0.2},
+  "ignite": {"radius":0.35,"materials":["foam","fabric"],"power":8000}
+}

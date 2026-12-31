@@ -1,5 +1,5 @@
 /**
- * Film cameras and the movie in the editor (models/camera.js, src/cinema/):
+ * Film cameras and the movie in the editor (library/models/camera.json, src/cinema/):
  *
  *  - In Edit world every camera is drawn as a camera with its view (the frustum of its lens, the
  *    frame's aspect), its keyframed path and keys; a click on one selects it. Not drawn in Play.

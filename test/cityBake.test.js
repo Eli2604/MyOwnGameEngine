@@ -7,7 +7,7 @@ import { cityLayout } from '../src/world/gen/city/layout.js';
 import { GENERATOR_RUNS } from '../src/world/gen/city/plan.js';
 import { bakeCity, bakePlacedCity } from '../src/world/gen/city/cityMake.js';
 import { streetLines, unbakeCityZone, bakeCityZone, isBakedCity, BAKE } from '../src/world/gen/city/cityBake.js';
-import { worldTransitRoutes } from '../src/models/transitRoutes.js';
+import { worldTransitRoutes } from '../src/world/transport/routes/transitRoutes.js';
 import RAIL from '../public/examples/scenes/portCity/railway.json' with { type: 'json' };
 
 /**

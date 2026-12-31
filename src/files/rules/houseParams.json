@@ -1,0 +1,12 @@
+{
+  "walls": {"brick":"brick","wood":"wood","concrete":"concrete"},
+  "roofs": {"tiles":"tiles","wood shingles":"shingles","metal":"steel"},
+  "roofThick": {"tiles":0.024,"wood shingles":0.012,"metal":0.0006},
+  "frames": {
+    "wood": ["buildings/parts/frame-wood",0.05],
+    "uPVC": ["buildings/parts/frame-upvc",0.008],
+    "aluminium": ["buildings/parts/frame-aluminium",0.003]
+  },
+  "eaves": {"wood":["wood",0.022],"uPVC":["plastic",0.004]},
+  "gutters": {"uPVC":["plastic",0.0025,[0.3,0.3,0.32]],"metal":["steel",0.0007,[0.6,0.6,0.62]]}
+}

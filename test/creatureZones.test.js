@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
-const { creatureZoneAt, CREATURE_ZONES } = await import('../src/models/creatureZones.js');
+const { creatureZoneAt, CREATURE_ZONES } = await import('../src/sim/creatureZones.js');
 const { creatureHitZones } = await import('../src/rig/creatureHitZones.js');
 const { buildAnimal, poseAnimal } = await import('../src/render/animals.js');
 const { buildDog, poseDog } = await import('../src/render/dogs.js');
 
-// A four-legged creature's hit zones (models/creatureZones.js): one table, the simulation's and the Rig's.
+// A four-legged creature's hit zones (sim/creatureZones.js): one table, the simulation's and the Rig's.
 
 test('a point on a creature finds its zone: the head forward and high, a leg low, nothing far off', () => {
   const at = [10, 0, 5], sh = 1.6, yaw = Math.PI / 2; // (a horse facing +x)

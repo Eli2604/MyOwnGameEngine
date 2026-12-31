@@ -25,10 +25,15 @@
  *   designedModel(entry)           those as a three group (null: none)
  *
  * An animal head (FEAT-354, WP-DOGTHUMB: an entry's `animalHead`, objects/animalHead.js; no model, no pieces, no shapes) is
- * built as human.html builds it (models/dogHead.js loadDogHead: its sculpt's masses, or its own model file, in the apes'
+ * built as human.html builds it (render/dogHead.js loadDogHead: its sculpt's masses, or its own model file, in the apes'
  * coat), its cloth preset the rules' (src/files/rules/headCloth.json presets[animalHead.cloth]).
  *
  *   animalHeadModel(entry, o)      → Promise of that head's three group (null: not an animal head)
+ *
+ * The other objects made by their design with no model file (FEAT-270, FEAT-303, WP-DESIGNTHUMBS: the head presets, the ICT
+ * head, teeth, tongues, the outfits, the figure, the water wheel, the frigate's cabin light) are built as human.html builds
+ * them and framed so the whole of each shows (a head its head, teeth and a tongue the open mouth, an outfit the whole
+ * figure): editor/designedThumb.js designedPlan, designedScene, its numbers the rules' `designed`.
  */
 import * as THREE from 'three';
 import RULES from '../files/rules/objectThumbs.json' with { type: 'json' };
@@ -223,14 +228,14 @@ async function composedModel(E, g, load) {
 }
 
 /**
- * An animal head's model (FEAT-354, WP-DOGTHUMB): the entry's `animalHead` built as human.html builds it (models/dogHead.js
+ * An animal head's model (FEAT-354, WP-DOGTHUMB): the entry's `animalHead` built as human.html builds it (render/dogHead.js
  * loadDogHead: its sculpt's masses, or its model file read from the object's folder), the cloth preset its `cloth` names
  * (src/files/rules/headCloth.json presets). → Promise of a three group (its mesh in the apes' coat), or null (not an animal
  * head). o: { fetch, base (the library's url: objects/animalHead.js's default) }.
  */
 export async function animalHeadModel(E, { fetch: F = globalThis.fetch, base } = {}) {
   if (!E?.animalHead) return null;
-  const [{ registerAnimalHead }, { loadDogHead }, { HEAD_CLOTH }] = await Promise.all([import('../objects/animalHead.js'), import('../models/dogHead.js'), import('../sim/headCloth.js')]);
+  const [{ registerAnimalHead }, { loadDogHead }, { HEAD_CLOTH }] = await Promise.all([import('../objects/animalHead.js'), import('../render/dogHead.js'), import('../sim/headCloth.js')]);
   const id = base ? registerAnimalHead(E, base) : registerAnimalHead(E);
   if (!id) throw new Error(`${E.id}: an animal head outside anatomy/animal-heads/`);
   const P = HEAD_CLOTH.presets?.[E.animalHead.cloth];
@@ -246,6 +251,23 @@ export async function drawObject(id, rules = RULES) {
   const E = await modelStore().get(id).catch(() => null);
   // (an animal head: its own builder, its model file too when it names one, not the plain imported model)
   if (E?.animalHead) return editorStage().thumb(await animalHeadModel(E), thumbOptions({ rules }));
+  // (made by its design with no model file: a head preset, the ICT head, teeth, a tongue, an outfit, the figure, the water
+  // wheel, the cabin light, built as human.html builds it and framed so the whole of it shows: editor/designedThumb.js)
+  if (E?.design?.from) {
+    const { designedPlan, designedScene } = await import('./designedThumb.js');
+    const plan = designedPlan(E);
+    if (plan) {
+      const S = await designedScene(E, plan);
+      const R = S.rules ?? rules;
+      const o = thumbOptions({ rules: R });
+      if (S.box) o.frame = (_b, aspect) => thumbFrame(S.box, aspect, R);
+      try {
+        return await editorStage().thumb(S.group, o);
+      } finally {
+        S.dispose?.();
+      }
+    }
+  }
   const own = E?.main === null || (E && !(E.files ?? []).length) ? null : await loadImportedModel(id);
   const designed = E ? designedModel(E) : null;
   let g = E ? await composedModel(E, own, (pid) => loadImportedModel(pid)) : own;

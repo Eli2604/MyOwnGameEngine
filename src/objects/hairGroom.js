@@ -11,7 +11,7 @@
  *  - its region: beard → `beard`, brow → `brows`, else `scalp` (the human groom's regions,
  *    sim/groom.js HUMAN_REGIONS: the brushes already know them); the base is groomBase('human')
  *    with the hair piece's colour and style (long for a long hair / mane piece);
- *  - the groom is kept on the object's entry as `groom` (models/modelLibrary.js normalizeEntry:
+ *  - the groom is kept on the object's entry as `groom` (objects/modelLibrary.js normalizeEntry:
  *    normalizeGroom's regions and cells, its cell h, and the object marker);
  *  - its shells and cards: the hair piece's own triangles, each vertex the groom's fields at its
  *    place (root → tip colour, length, density, clump, curl, the brushes' comb); the default

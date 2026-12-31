@@ -34,7 +34,7 @@ const L_CONCRETE = PBR.concrete, L_ASPHALT = PBR.asphalt, L_PAVING = PBR.paving,
 
 /**
  * The layer of a surface by what it is laid as (the streets have no materials of their
- * own: models/cityStreets.js lays its carriageways and pavements as concrete, by colour): dark
+ * own: library/models/cityStreets.json lays its carriageways and pavements as concrete, by colour): dark
  * (a road, a car park): asphalt; pale and warm, lying flat at the street's level (a pavement, a
  * platform, a forecourt): paving slabs; else concrete (walls, slabs, roofs). Soil coloured green
  * (the city's lawns in its blocks) as grass. layer: the material's own; tint: the voxel's colour
@@ -425,7 +425,7 @@ export class WorldSurface {
 
   /**
    * The voxels changed only in the world's columns [x0, x1] × [z0, z1] since geomVersion was `seen`
-   * (a terrain laid again where a brush touched it, models/terrainRebuild.js): the chunks round them
+   * (a terrain laid again where a brush touched it, world/gen/terrain/terrainRebuild.js): the chunks round them
    * marked to mesh again, and the whole world not hashed for it. If anything else changed since
    * (the version this had was not `seen`), the usual sweep does it.
    */

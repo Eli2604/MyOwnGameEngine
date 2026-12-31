@@ -38,7 +38,7 @@ export function stripKit(fig, assets) {
     if (fig.flashBelt) fig.flashBelt.visible = false;
   }
   // (the headset's foam too: the bare body's head may carry its mesh, as the frigate's crew's did)
-  for (const o of fig.headFrame?.children ?? []) if (o.geometry === assets?.mic || o.geometry === assets?.foam) o.visible = false;
+  fig.headFrame?.traverse((o) => { if (o.geometry === assets?.mic || o.geometry === assets?.foam) o.visible = false; }); // (in the mic's own group: operator/rig.js parts.mic)
   return fig;
 }
 

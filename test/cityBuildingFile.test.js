@@ -1,4 +1,4 @@
-// The city's buildings from files (FEAT-200, FEAT-205, PLAN3 HI: models/cityBuildingDesign.js writes one a parameter
+// The city's buildings from files (FEAT-200, FEAT-205, PLAN3 HI: world/gen/city/cityBuildingDesign.js writes one a parameter
 // set, its storeys' modules stored once as pieces shared by every set in buildings/city/parts/; models/cityBuilding.js
 // builds only from it): its doors, furniture and rooms its plan's, its pieces shared, a band of a tall one's floors in
 // its place, no fabric made in code.
@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { MAT } from '../src/sim/materials.js';
 import { MODELS } from '../src/models/index.js';
-import { cityBuildingDesign, cityBuildingFileFor, cityBuildingFileId, CITY_PARTS } from '../src/models/cityBuildingDesign.js';
+import { cityBuildingDesign, cityBuildingFileFor, cityBuildingFileId, CITY_PARTS } from '../src/world/gen/city/cityBuildingDesign.js';
 import { cityFileOf } from '../src/models/cityBuilding.js';
 import { buildingRig } from '../src/models/buildingFile.js';
 import { floorPlan } from '../src/world/gen/city/plan.js';

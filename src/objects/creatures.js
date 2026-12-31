@@ -18,9 +18,9 @@
  * .glb in the model store); the Rig already shows the creature live. A read-only card that becomes an
  * object on Open keeps one path for both (editor/libraryFileMenu.js sourceOf, objectCreatures).
  */
-import { BREEDS } from '../models/dog.js';
-import { SPECIES } from '../models/animal.js';
-import { normalizeEntry } from '../models/modelLibrary.js';
+import { BREEDS } from '../files/creatures.js';
+import { SPECIES } from '../files/creatures.js';
+import { normalizeEntry } from './modelLibrary.js';
 import { bakeMaterial } from './library.js';
 import { rigTargetForCreature } from '../rig/objects.js';
 

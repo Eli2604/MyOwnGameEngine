@@ -2,7 +2,7 @@ import { toggleDoor } from './doors.js';
 import { sideOf, hostile, PLAYER_SIDE } from '../ai/sides.js';
 
 /**
- * Gates that are run: a barrier across a road (models/militaryBase.js guardPost: its door 'gate
+ * Gates that are run: a barrier across a road (library/models/guardPost.json: its door 'gate
  * barrier', its booth, its sentries) that a driver radios the base to have raised. Pure logic, no
  * three.js (render/gates.js draws the arm as it swings).
  *

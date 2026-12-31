@@ -112,5 +112,7 @@
   "wants": [
    "kit/headgear/crown"
   ]
- }
+ },
+ "thumbFile": "thumb.webp",
+ "thumbRev": 0
 }

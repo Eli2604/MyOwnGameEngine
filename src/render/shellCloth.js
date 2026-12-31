@@ -48,7 +48,7 @@ function placedPoints(placed) {
  * now (objects/humanFit.js fitHuman, as 📦 Objects' 🧍 Rig as a person does; not kept on the entry).
  */
 export async function buildShellPerson(entryId) {
-  const { getEntry } = await import('../models/modelLibrary.js');
+  const { getEntry } = await import('../objects/modelLibrary.js');
   const { loadImportedModel } = await import('./importedModels.js');
   const E = getEntry(entryId);
   if (!E) throw new Error(`No 📦 object ${entryId} for his body`);
@@ -103,7 +103,7 @@ export async function dressShell(F, A, R = SHELL_CLOTH) {
   await F.ready;
   const { drapesOf, clothMaterial, drapeGeometry } = await import('../operator/clothFigure.js');
   const { KIT_OBJECTS } = await import('../ai/agentKit.js');
-  const { getEntry } = await import('../models/modelLibrary.js');
+  const { getEntry } = await import('../objects/modelLibrary.js');
   const specs = wornSpecs(A?.kit?.gear ?? null, KIT_OBJECTS, (id) => getEntry(id) ?? null, R);
   // (a painted piece the kit replaces hidden: his painted hat under the kit's hat)
   const meshes = F.merged.filter((m) => m.isSkinnedMesh);

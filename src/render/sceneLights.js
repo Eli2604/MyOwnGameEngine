@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { RigPointLight, RigSpotLight } from './lightRig.js';
-import { sampleLight } from '../models/lightAnim.js';
-import { whenIsOn } from '../models/lightWhen.js';
+import { sampleLight } from './lightAnim.js';
+import { whenIsOn } from '../sim/lightWhen.js';
 
 /**
- * The scene's lights (models/light.js): world.lights built by the voxelizer, each an omni light
+ * The scene's lights (library/models/light.json): world.lights built by the voxelizer, each an omni light
  * (RigPointLight: all round) or a directional one (RigSpotLight: a beam along its direction).
  * Stand-ins of the view's light rig (render/lightRig.js), so the shader's light count never
- * changes. On when its `when` says so (models/lightWhen.js): always, off, by time of day
+ * changes. On when its `when` says so (sim/lightWhen.js): always, off, by time of day
  * (night, evening, day, an hour window) and season.
  *
  *   const R = new SceneLightRenderer(parent);

@@ -2,7 +2,7 @@
  * A creature's coat grown from its painted zones (WP-FURBRUSH, the user's answer 657, 2026-12-30: "make uniform": the dogs, the
  * horses and the rest, and the dog head object, get the people's hair brushes: zones, 🌱 Grow here, 🪒 Shave, length, fill,
  * thin, one panel, one undo history). Pure (no three.js): render/furGroom.js (the merged coats: dogs, cats, the merged
- * animals), render/beasts.js (the hoofed beasts' and the fox's hide, through sim/kindGroom.js hideGroom) and models/dogHead.js
+ * animals), render/beasts.js (the hoofed beasts' and the fox's hide, through sim/kindGroom.js hideGroom) and render/dogHead.js
  * (the dog head object) read a groom's zones (sim/groom.js normalizeGroom keeps them for a dog or an animal:
  * sim/hairMask.js normalizeZones(Z, { creature: true })) at each vertex's rest point.
  *

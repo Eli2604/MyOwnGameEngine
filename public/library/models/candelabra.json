@@ -1,0 +1,277 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "candelabra",
+ "label": "Brass candelabra (scanned)",
+ "about": "Brass candelabra (a photo scan, CC0, Poly Haven: \"brass_candleholders\" by Tina): a seven-branched candelabrum, a three-candle holder and a single candlestick, with their candles burning. The candles are ours, not the scan's (its are cut out of it: the drawing's `cut`): each a candle as the candle model makes one in a coarse scene, a small burner drawn as a candle, and close up a fine world of its own (sim/patches.js) where its wax melts and drips. Simulated as brass voxels: each candlestick a column holding as much metal as it has (its brass spread over the column: same weight, same heat it takes). A blast throws it over or apart, a fierce fire melts it; the flames on a part that is gone go out. Its voxels are hidden and render/statue.js draws the scan over them. Local frame: the three stand in a row along x (the big one at +x), facing +z. `flames`: each flame's base in the scan's frame (read from its glTF) and its candle's radius and length above the cup; `pieces`: the three, their centre x, half sizes, height and brass (kg).",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5)."
+ },
+ "params": {
+  "scale": {
+   "value": 0.8,
+   "min": 0.3,
+   "max": 2,
+   "step": 0.05,
+   "label": "Scale"
+  },
+  "lit": {
+   "value": true,
+   "label": "Candles burning"
+  }
+ },
+ "hooks": {
+  "let": {
+   "k": "$scale",
+   "wick": 0.008,
+   "tag": {
+    "@make": "serial",
+    "args": [
+     "candelabra"
+    ]
+   },
+   "flames": {
+    "@literal": [
+     [
+      0.4006,
+      0.8011,
+      0,
+      0.012,
+      0.165
+     ],
+     [
+      0.5721,
+      0.7166,
+      0.0001,
+      0.012,
+      0.165
+     ],
+     [
+      0.2285,
+      0.7166,
+      0,
+      0.012,
+      0.165
+     ],
+     [
+      0.4877,
+      0.7219,
+      0.1486,
+      0.012,
+      0.165
+     ],
+     [
+      0.3122,
+      0.7219,
+      -0.1494,
+      0.012,
+      0.165
+     ],
+     [
+      0.4865,
+      0.7219,
+      -0.1509,
+      0.012,
+      0.165
+     ],
+     [
+      0.3126,
+      0.7239,
+      0.1471,
+      0.012,
+      0.165
+     ],
+     [
+      0,
+      0.3771,
+      -0.0003,
+      0.009,
+      0.115
+     ],
+     [
+      -0.1062,
+      0.3592,
+      -0.0003,
+      0.009,
+      0.115
+     ],
+     [
+      0.1061,
+      0.3586,
+      -0.0003,
+      0.009,
+      0.115
+     ],
+     [
+      -0.4,
+      0.3422,
+      -0.0003,
+      0.009,
+      0.13
+     ]
+    ]
+   },
+   "pieces": {
+    "@literal": [
+     [
+      0.4,
+      0.2,
+      0.18,
+      0.81,
+      3
+     ],
+     [
+      0,
+      0.13,
+      0.05,
+      0.26,
+      1
+     ],
+     [
+      -0.4,
+      0.05,
+      0.05,
+      0.35,
+      0.5
+     ]
+    ]
+   }
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "repeat": {
+     "as": [
+      "x",
+      "qhx",
+      "qhz",
+      "hgt",
+      "kg"
+     ],
+     "over": "$pieces"
+    },
+    "let": {
+     "hx": "=max($qhx*$k,$h/2)",
+     "hz": "=max($qhz*$k,$h/2)",
+     "hy": "=max($hgt*$k,$h)",
+     "vol": "=8*$hx*$hz*($hy/2)"
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=$x*$k-$hx",
+      0,
+      "=-$hz"
+     ],
+     "max": [
+      "=$x*$k+$hx",
+      "$hy",
+      "$hz"
+     ],
+     "material": "brass",
+     "density": "=min(1,$kg/8500/$vol)",
+     "color": [
+      0.75,
+      0.6,
+      0.3
+     ],
+     "hidden": true
+    }
+   },
+   {
+    "into": "heaters",
+    "repeat": {
+     "as": [
+      "fx",
+      "fy",
+      "fz",
+      "cr",
+      "len"
+     ],
+     "over": "$flames"
+    },
+    "let": {
+     "ch": "=$len*$k",
+     "crad": "=$cr*$k"
+    },
+    "item": {
+     "pos": [
+      "=$fx*$k",
+      "=$fy*$k+$wick",
+      "=$fz*$k"
+     ],
+     "power": {
+      "@if": "lit",
+      "then": 60,
+      "else": 0
+     },
+     "on": "$lit",
+     "radius": 0.008,
+     "height": 0.04,
+     "light": true,
+     "label": "candle",
+     "kind": "candle",
+     "tag": "$tag",
+     "candle": {
+      "height": "$ch",
+      "radius": "$crad",
+      "wick": "$wick",
+      "color": "#f4efe2",
+      "holder": false
+     },
+     "detail": {
+      "type": "candle",
+      "params": {
+       "height": "$ch",
+       "radius": "$crad",
+       "wax": "paraffin",
+       "color": "#f4efe2",
+       "wickLength": "$wick",
+       "holder": false
+      },
+      "top": "=$ch+$wick"
+     }
+    }
+   },
+   {
+    "into": "props",
+    "value": [
+     {
+      "type": "statueMesh",
+      "polyhaven": "brass_candleholders",
+      "material": "brass",
+      "p": [
+       0,
+       0,
+       0
+      ],
+      "scale": "$k",
+      "hideFlames": true,
+      "cut": {
+       "@each": {
+        "as": [
+         "fx",
+         "fy",
+         "fz",
+         "cr",
+         "len"
+        ],
+        "over": "$flames"
+       },
+       "item": [
+        "$fx",
+        "$fz",
+        "=$fy-$len-0.004",
+        "=$fy+0.03",
+        "=$cr+0.005"
+       ]
+      },
+      "tag": "$tag",
+      "radius": 1.2
+     }
+    ]
+   }
+  ]
+ }
+}

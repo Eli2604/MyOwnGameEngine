@@ -1,5 +1,5 @@
 /**
- * Where a world camera (models/camera.js) is and what it looks at, at a time in its move, without
+ * Where a world camera (library/models/camera.json) is and what it looks at, at a time in its move, without
  * three.js (test/cinema.test.js).
  *
  * The camera object's own pose (x, z, height, turn, tilt X = pitch, tilt Z = roll) is where it
@@ -59,7 +59,7 @@ export function basePose(rec, originY) {
   return { origin: [rec.x ?? 0, originY ?? (typeof rec.y === 'number' ? rec.y : 1.6), rec.z ?? 0], yaw: (rec.rotation ?? 0) * DEG, pitch: (rec.tiltX ?? 0) * DEG, roll: (rec.tiltZ ?? 0) * DEG };
 }
 
-/** A soldier's role in his squad (models/squad.js). */
+/** A soldier's role in his squad (library/models/squad.json). */
 const ROLES = { CMD: 'commander', MG: 'gunner', R1: 'rifleman', R2: 'rifleman', UAV: 'drone operator' };
 const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 

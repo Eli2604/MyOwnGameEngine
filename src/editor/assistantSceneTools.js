@@ -1,29 +1,29 @@
 /**
  * The assistant's tools for the scene and rig updates (request 2026-12-15):
  *
- *   paintRiver / editRiver   terrain rivers (models/terrainLayer.js): painted channels with flow
+ *   paintRiver / editRiver   terrain rivers (world/gen/terrain/terrainLayer.js): painted channels with flow
  *                            arrows and properties (width, depth, flow, bank, name)
- *   addLight / editLight / keyLight   scene lights (models/light.js) and their keyframes over time
- *                            (models/lightAnim.js)
- *   keyCamera                a film camera's keyframes (models/camera.js; relative to where it stands)
+ *   addLight / editLight / keyLight   scene lights (library/models/light.json) and their keyframes over time
+ *                            (render/lightAnim.js)
+ *   keyCamera                a film camera's keyframes (library/models/camera.json; relative to where it stands)
  *   listVfx / setVfx / keyVfx         Rig VFX particle effect shaders (rig/vfx.js): presets,
  *                            settings, and keys over time, in the browser's VFX library; an
  *                            effect fixed to a bone or a held prop and its light trail (FEAT-365:
  *                            attach, trail; rig/vfxTrail.js)
  */
 import { MODELS, defaultParams, resolveParams } from '../models/index.js';
-import { addLightKey, removeLightKey, lightKeys, keyLine } from '../models/lightAnim.js';
-import { LIGHT_WHEN, LIGHT_SEASONS } from '../models/light.js';
+import { addLightKey, removeLightKey, lightKeys, keyLine } from '../render/lightAnim.js';
+import { LIGHT_WHEN, LIGHT_SEASONS } from '../sim/lightWhen.js';
 import { pathLength } from '../models/cable.js';
-import { createCableNode, editCableNode, editCablesNodes, addPathNodesToCable, addCableHook, removeCableHook, addStrandToCable, removeStrandFromCable, splitCableNode, cableWorldPoints, blenderImportArgs } from '../models/cableCommands.js';
-import { resolveCableSources, findSceneObject, edgesOf, worldToObject } from '../models/cableSources.js';
-import { cableFromCurve, cableFromEdgePoints, createHangingCable, attachCablePoint, detachCablePoint, setCableSegment, setCableHang, insertCableHook, removeCableHookAt } from '../models/cableCommands.js';
-import { edgesFromSegments, edgeChain } from '../models/cableShapes.js';
-import { CURVE_TYPES, normalizeCurve } from '../models/curveMath.js';
+import { createCableNode, editCableNode, editCablesNodes, addPathNodesToCable, addCableHook, removeCableHook, addStrandToCable, removeStrandFromCable, splitCableNode, cableWorldPoints, blenderImportArgs } from './cableCommands.js';
+import { resolveCableSources, findSceneObject, edgesOf, worldToObject } from '../objects/cableSources.js';
+import { cableFromCurve, cableFromEdgePoints, createHangingCable, attachCablePoint, detachCablePoint, setCableSegment, setCableHang, insertCableHook, removeCableHookAt } from './cableCommands.js';
+import { edgesFromSegments, edgeChain } from '../objects/cableShapes.js';
+import { CURVE_TYPES, normalizeCurve } from '../objects/curveMath.js';
 import { curveOfNode } from '../models/curve.js';
-import { normalizeWhen } from '../models/lightWhen.js';
+import { normalizeWhen } from '../sim/lightWhen.js';
 import { setKey, sortKeys } from '../cinema/keyframes.js';
-import { normalizeRiver, riverSpeed, riverArrows } from '../models/terrainLayer.js';
+import { normalizeRiver, riverSpeed, riverArrows } from '../world/gen/terrain/terrainLayer.js';
 import {
   VFX_PRESETS, VFX_PARAM_KEYS, VFX_PARAM_SPEC, VFX_NUMERIC, VFX_COLOURS,
   normalizeVfx, createVfx, sampleVfx, addVfxKey, removeVfxKey, vfxShader,
@@ -191,7 +191,7 @@ export const scenePlans = {
   async editRiver(a, T) {
     const terrain = this.terrainIn(T.scene, a.id);
     const p = resolveParams(MODELS.terrain, terrain.node.params);
-    const { layerFor, encodeLayer } = await import('../models/terrainLayer.js');
+    const { layerFor, encodeLayer } = await import('../world/gen/terrain/terrainLayer.js');
     const L = layerFor(p);
     const rivers = L.rivers ?? [];
     let at = -1;
@@ -213,7 +213,7 @@ export const scenePlans = {
     };
   },
 
-  /* ---------------- cables (models/cableCommands.js) ---------------- */
+  /* ---------------- cables (editor/cableCommands.js) ---------------- */
   createCable(a, T) {
     return planCreateCable(a, T, this);
   },

@@ -1,7 +1,7 @@
 /**
  * A soldier's loadout: what he carries, what it weighs, and what the weight does to him.
  * Pure logic (no three.js): the squad and guard AIs (ai/soldier.js kit → applyKit), the models
- * (models/squad.js per-man list, models/enemy.js, library/models/campPatrol.json), the editor's readout and
+ * (library/models/squad.json per-man list, library/models/enemy.json, library/models/campPatrol.json), the editor's readout and
  * the rig stage's Loadout panel all use it; the rig draws what it says (operator/rig.js setLoadout).
  *
  * A kit is a plain object (KIT_FIELDS; anything left out: the role's default, else what its base has):

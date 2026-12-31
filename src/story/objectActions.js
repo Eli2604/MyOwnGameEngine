@@ -4,7 +4,7 @@
  *
  *   { spawnObject: '<id or name>', at: [x, y, z] | [x, z] | 'player', rot: degrees, tag? }
  *        built where it is said as Edit world would place it (an `imported` object of its library id:
- *        models/imported.js; at: the world's metres, y above the ground, none: standing on what is
+ *        library/models/imported.json; at: the world's metres, y above the ground, none: standing on what is
  *        there; 'player': two metres ahead of him), its voxels its regions' materials, its mesh drawn
  *        over them (render/props.js takes props that come later)
  *   { removeObject: '<id, name or tag>' }
@@ -16,8 +16,8 @@
  * owner), so the Story's condition { object, state } sees a spawned object as a placed one.
  */
 import { placeObject } from '../models/voxelizer.js';
-import { importedParams } from '../models/imported.js';
-import { getEntry, libraryEntries } from '../models/modelLibrary.js';
+import { importedParams } from '../models/importedObject.js';
+import { getEntry, libraryEntries } from '../objects/modelLibrary.js';
 
 /** A library entry by its id, else its name (no case). */
 export function entryByIdOrName(v) {

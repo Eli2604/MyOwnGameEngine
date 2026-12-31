@@ -16,10 +16,10 @@ globalThis.alert = (m) => {
 };
 
 const C = await import('../src/objects/creatures.js');
-const { BREEDS } = await import('../src/models/dog.js');
-const { SPECIES } = await import('../src/models/animal.js');
+const { BREEDS } = await import('../src/files/creatures.js');
+const { SPECIES } = await import('../src/files/creatures.js');
 const { ModelStore } = await import('../src/editor/modelStore.js');
-const { getEntry } = await import('../src/models/modelLibrary.js');
+const { getEntry } = await import('../src/objects/modelLibrary.js');
 const { loadDesign, objectMenu } = await import('../src/objects/library.js');
 const { meshBounds } = await import('../src/objects/design.js');
 const { LibraryFileMenu } = await import('../src/editor/libraryFileMenu.js');

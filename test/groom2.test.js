@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import FUR_RULES from '../src/files/rules/fur.json' with { type: 'json' };
 import { beastGroom, ownGroomKey, GROOM_FIELDS, kindFlows } from '../src/sim/kindGroom.js';
 import { normalizeGroom, resolveGroom } from '../src/sim/groom.js';
-import { SPECIES } from '../src/models/animal.js';
+import { SPECIES } from '../src/files/creatures.js';
 import { buildBeast, setBeastGroom } from '../src/render/beasts.js';
 
 const entry = (d) => JSON.parse(readFileSync(new URL(`../public/library/objects/creatures/animals/${d}/entry.json`, import.meta.url), 'utf8'));

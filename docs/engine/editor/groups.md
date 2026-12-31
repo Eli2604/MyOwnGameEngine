@@ -65,7 +65,7 @@ does, the cause is in the fire team's figures in the page (their programs or the
   it is not the side's own; a placed group's `faction` param overrides it in that scene), a call sign (Alpha … Echo),
   notes;
 - its **members**: agents of the library with counts (humans, dogs, animals, vehicles), species with counts
-  (`GROUP_SPECIES`: every animal of models/animal.js, the starling, the grey wolf and the sheepdog (run as dogs),
+  (`GROUP_SPECIES`: every animal of public/library/models/animal.json, the starling, the grey wolf and the sheepdog (run as dogs),
   gorillas and chimpanzees, the schooling fish), or 📦 objects of the library with their rig (`{ object, rig,
   label, count }`). Stored as `members: [{ agent | species | object, count }]`. The first is the leader. A member
   may also be **a group** (FEAT-193: `{ group, count, label }`, a library group's id or name or the group written
@@ -112,7 +112,7 @@ project's object library).
 ## A place in the world: home and patrol areas
 
 One area kind and one resolver for agents (src/ai/placeAreas.js): the terrain's ◩ Areas
-([terrain tools](terrain-tools.md)). A placed group (models/agentGroup.js), a squad, a guard post (enemy) and a
+([terrain tools](terrain-tools.md)). A placed group (public/library/models/agentGroup.json), a squad, a guard post (enemy) and a
 soldier squad on patrol (campPatrol) have the param **`homeArea`** (ai/patrol.js `PATROL_PARAMS`): empty, today's
 behaviour (the group's own radius or polygon round it, the patrol drawn, the model's own round); else a terrain
 area's id or name. When the world is built (models/voxelizer.js `buildScene` → `linkPlaces`) the area is resolved
@@ -137,7 +137,7 @@ on it); the linked area is drawn green and dashed on the ground while the object
 **Old in-frame areas made places** (round 56, src/ai/placeConvert.js `toWorldAreas`): a placed group of animals
 (a herd, a flock; no men) with no home named keeps its definition's radius or polygon round where it stands, and a
 squad's, a guard post's or a camp patrol's **drawn patrol area** (`patrolArea`, in its own frame) moved with the
-object. The editor now makes each of them a Place area (height 0, the ground kept; models/terrain.js `PLACE_AREA`)
+object. The editor now makes each of them a Place area (height 0, the ground kept; world/gen/terrain/terrain.js `PLACE_AREA`)
 on the terrain the object stands on (else the nearest), at the same world polygon, named *‹name›’s home* or
 *‹name›’s patrol*, its id `area-home-‹k›` / `area-patrol-‹k›` in the object's `homeArea` (the drawn area cleared):
 when a scene is opened and at every rebuild, so it is saved so. From then on the place stays where it is when the
@@ -165,7 +165,7 @@ change is one undo step and rebuilds the scene. Saved in the scene file as the a
 build.
 
 **The set-ups are files** (public/library/setups/: `index.json` lists them, one `<id>.setup.json` each; read by
-src/models/homeSetups.js): a layout of library objects round the rally point (`at` [x, z], `polar` [°, r] or a `ring`
+src/world/gen/terrain/homeSetups.js): a layout of library objects round the rally point (`at` [x, z], `polar` [°, r] or a `ring`
 { r, n, from, span }; `face` centre / out / none; a footprint `radius`; `parts` more objects in its frame), the spots
 the group uses (`sit` on a log, its `foot` the spot in front of it he sits down from and gets up to, `beds` in a tent or on the ground, a tent's `door` { out, in }: a spot outside its
 door and one just inside, `post` a sentry's, `fire`), the fit's numbers (`maxSlope`, `clear`, `tries`, `step`), the
@@ -422,7 +422,7 @@ A group placed in a scene runs the graph set on it in **Play**, not only in the 
 ## Used everywhere
 
 - **Edit world**: *+ Add › From Groups* (or *Place* in the module, or *+ Place* in the picker) puts the group in the
-  scene as **one object** (models/agentGroup.js; selected at once, its properties shown) that expands into its
+  scene as **one object** (public/library/models/agentGroup.json; selected at once, its properties shown) that expands into its
   members when the world is built, in its formation: its men a squad of their own (the squad AI, its tactics, side,
   call sign; a patrol on its route, a crew boarding its vehicle or at a ship's stations), its dogs (at a squad's
   heel; a pack ranging round; a herd's dog guarding it), its animals one herd or flock (sim/herds.js grazing and
@@ -452,7 +452,7 @@ A group placed in a scene runs the graph set on it in **Play**, not only in the 
   preview), src/ai/groupMorale.js, src/ai/formations.js, src/ai/stations.js, src/ai/squadSkills.js
 - src/editor/groups/panel.js, src/editor/groups/stage.js; src/editor/editor.js (`groupsMenu`, `placeGroup`, `selectGroup`,
   `groupWith`), src/editor/libraryFileMenu.js, src/editor/libraryFiles.js
-- src/models/agentGroup.js (the scene object), src/ai/crews/crewGroups.js, src/editor/patrolPanel.js
+- src/models/groupExpand.js (the scene object), src/ai/crews/crewGroups.js, src/editor/patrolPanel.js
 - src/story/story.js (`groupState`), src/story/agentStatus.js
 - Storage: localStorage `fireSim.groups`, `fireSim.group`
 - Tests: test/groups.test.js, test/groupsStage.test.js, test/groupsUx.test.js, test/topBar.test.js, test/rigAgents.test.js,

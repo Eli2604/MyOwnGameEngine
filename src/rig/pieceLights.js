@@ -8,19 +8,19 @@
  *
  *   isLightPiece(piece), lightPiecesOf(pieces), baseLightOf(piece)   which pieces are lights and their rest state
  *   normalizeLight(light)         { kind, colour, intensity, range, cone, pan, tilt, on, when, castShadow }
- *                                 (when: models/lightWhen.js: always, off, night, day, evening,
+ *                                 (when: sim/lightWhen.js: always, off, night, day, evening,
  *                                 an hour window and/or seasons)
  *   lightIsOn(light, ctx)         is the light on now? ctx: { night, sunUp, hour, time, season }
  *   LIGHT_CLIPS                   switchOn, switchOff, pulse, flicker, redAlert, bluePower, greenReady,
  *                                 warmGlow, colourCycle, beacon, headlightOn, indicator, dim
  *   resolveLightClip(name, pieces)   the clip's tracks pointed at the object's light pieces
  *   sampleLightClip(clip, t, bases)  { pieceName: { on, colour, intensity, range, cone, pan, tilt, power } }
- *   lightFromState(piece, state, at) a light as models/light.js build() gives it (p light params)
+ *   lightFromState(piece, state, at) a light as library/models/light.json build() gives it (p light params)
  *   lightRigDef(objectId, pieces)    rig/rigEvents.js animations and events (press E, signals on/off/alert/…)
  *
  * Pure: no three.js, no DOM, no imports.
  */
-import { normalizeWhen, whenIsOn, whenText, composeWhen, SEASONS, WHEN_MODES } from '../models/lightWhen.js';
+import { normalizeWhen, whenIsOn, whenText, composeWhen, SEASONS, WHEN_MODES } from '../sim/lightWhen.js';
 export { normalizeWhen, whenIsOn, whenText, composeWhen, SEASONS, WHEN_MODES };
 export const LIGHT_CHANNELS = ['on', 'colour', 'power', 'intensity', 'range', 'cone', 'pan', 'tilt'];
 export const LIGHT_KINDS = ['omni', 'directional'];
@@ -45,7 +45,7 @@ export function normalizeColour(c, d = '#ffffff') {
   return d;
 }
 
-/** A light's state made clean, with models/light.js defaults. */
+/** A light's state made clean, with library/models/light.json defaults. */
 export function normalizeLight(l = {}) {
   const src = l && typeof l === 'object' ? l : {};
   // (the schedule: `when` may be a string or object; season/from/to may also sit beside it)
@@ -268,7 +268,7 @@ export function lightIsOn(light, ctx = {}) {
   return whenIsOn(light?.when ?? light ?? 'always', ctx);
 }
 
-/** One light piece's state as models/light.js build() makes it (p light params: colour, intensity, when, cone radians, p, dir). */
+/** One light piece's state as library/models/light.json build() makes it (p light params: colour, intensity, when, cone radians, p, dir). */
 export function lightFromState(piece, state = {}, at = [0, 0, 0]) {
   const base = baseLightOf(piece);
   const S = { ...base, ...(state ?? {}) };

@@ -1,5 +1,5 @@
 import { test } from 'node:test';
-import { reefTerrain } from '../src/models/reef.js';
+import { reefTerrain } from '../src/world/gen/terrain/reef.js';
 import assert from 'node:assert/strict';
 import { seed } from './seed.js';
 import * as THREE from 'three';
@@ -8,11 +8,11 @@ import { stepSea } from '../src/sim/seaLife.js';
 import { seaAt, leapNow, splashAt, whaleDo, flukeTip } from '../src/sim/cetaceans.js';
 import { emitSound } from '../src/ai/perception.js';
 import { CetaceanRenderer, SplashPool, spawnCrown, cetaceanLook } from '../src/render/cetaceans.js';
-import seaLifeModel from '../src/models/seaLife.js';
+const seaLifeModel = (await import('../src/models/fileModel.js')).fileModel('seaLife');
 
 /**
- * Dolphins and a humpback (sim/cetaceans.js) off a stretch of reef coast (models/seaLife.js
- * models/reef.js reefTerrain: land in the north, deep water in the south, the open sea past the edges). The sea
+ * Dolphins and a humpback (sim/cetaceans.js) off a stretch of reef coast (library/models/seaLife.json
+ * world/gen/terrain/reef.js reefTerrain: land in the north, deep water in the south, the open sea past the edges). The sea
  * life alone is stepped (stepSea), the rest of the sea life left out (no fish, no sharks).
  */
 function sea({ dolphins = 1, whales = 0, podSize = 6 } = {}) {

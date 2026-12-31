@@ -18,7 +18,7 @@
  *
  * Pure: no three.js, no DOM. Tests drive it as it is.
  */
-import { SPECIES, COATS } from '../models/animal.js';
+import { SPECIES, COATS } from '../files/creatures.js';
 import { speciesPreset, presetSpecies } from '../sim/groomPresets.js';
 import { GC } from '../sim/contactImage.js';
 import { TRACES } from '../sim/traceRigs.js';
@@ -166,9 +166,9 @@ export function keysWhyNot(kind) {
   return 'Its moving parts are joints, not bones: set them in Skeleton & IK; its clips are its acts (above).';
 }
 
-/* hit zones (FEAT-172, 174): models/hitZones.js, shared with the simulation (sim/itemZones.js) */
-export { ZONE_EFFECTS, ZONE_EFFECT_KEYS, normalizeZone, normalizeZones, listZones, addZone, updateZone, removeZone, FORCES, FORCE_KEYS, hitZone, applyHit, resetZones } from '../models/hitZones.js';
-import { normalizeZones } from '../models/hitZones.js';
+/* hit zones (FEAT-172, 174): sim/hitZones.js, shared with the simulation (sim/itemZones.js) */
+export { ZONE_EFFECTS, ZONE_EFFECT_KEYS, normalizeZone, normalizeZones, listZones, addZone, updateZone, removeZone, FORCES, FORCE_KEYS, hitZone, applyHit, resetZones } from '../sim/hitZones.js';
+import { normalizeZones } from '../sim/hitZones.js';
 
 /* ------------------------------------------------------------------ view (FEAT-173) */
 

@@ -1,7 +1,7 @@
 /**
  * What happens to a jet that is hit, for any jet (the one you fly: player/flight.js; a flight's
  * members: ai/flight.js; the rig's: rig/vehicles.js), on the jet's hit parts
- * (models/vehicleZones.js VEHICLE_ZONES.jet: cockpit, fuel tanks, engines, tail, left and right wing).
+ * (sim/vehicleZones.js VEHICLE_ZONES.jet: cockpit, fuel tanks, engines, tail, left and right wing).
  *
  *   hit → the part is damaged and may catch fire (fuel and engines readily; a wing's tank when
  *   badly hit) → a fire grows and eats into its part (and from the fuel into the engines) →
@@ -21,7 +21,7 @@
  *
  * Deterministic and pure (no three.js, no Math.random).
  */
-import { VEHICLE_ZONES, hitPart, integrity, vehicleZones } from '../models/vehicleZones.js';
+import { VEHICLE_ZONES, hitPart, integrity, vehicleZones } from './vehicleZones.js';
 import { explode } from './explosions.js';
 import { impact, groundMaterial } from './impact.js';
 

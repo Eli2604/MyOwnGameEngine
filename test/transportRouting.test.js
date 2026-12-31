@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installFakeDom } from './fakeDom.js';
-import { normalizeRoute } from '../src/models/terrainLayer.js';
+import { normalizeRoute } from '../src/world/gen/terrain/terrainLayer.js';
 import { addStop, VEHICLE_KINDS } from '../src/world/transport/routes/routes.js';
 import { hhmm, toSeconds } from '../src/world/transport/routes/schedule.js';
 import { makeService, stepService, serviceVehicles, holdVehicle } from '../src/world/transport/routes/service.js';
@@ -303,7 +303,7 @@ test('the assistant lays a road with named stations, makes a line through them, 
 
 test('the assistant lays a sea route: its points snapped into water deep enough, piers on it, a ferry line', async () => {
   const { ed, api } = await makeApi();
-  const { reefTerrain } = await import('../src/models/reef.js');
+  const { reefTerrain } = await import('../src/world/gen/terrain/reef.js');
   // (a coast: land in the north, the sea to the south)
   const params = reefTerrain({ width: 80, depth: 80, seaLevel: 6, land: 20, shallows: 16, deep: 5, slope: 8 });
   params.areas = params.areas.filter((a) => a.character !== 'reef');
@@ -334,7 +334,7 @@ test('the service’s vehicles drawn from the library: the bus and the train by 
 test('the routing pane’s density slider (WP-TRAFFIC2): a road left alone at × 1 (the defaults); 0 empties it, live; one undo step a change', async () => {
   const { mountRoutingPanel } = await import('../src/editor/routingPanel.js');
   const { createFlow, routeTraffic } = await import('../src/world/transport/routes/flow.js');
-  const { routeNet } = await import('../src/models/routeNet.js');
+  const { routeNet } = await import('../src/world/transport/routes/routeNet.js');
   const road = normalizeRoute({ id: 'hs', name: 'High Street', kind: 'road', points: [[0, 0], [400, 0]], lanes: 2 }, 0);
   const node = { type: 'terrain', params: { layer: { cell: 2, nx: 2, nz: 2, routes: [road] } } };
   const scene = { objects: [node] };

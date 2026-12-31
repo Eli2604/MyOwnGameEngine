@@ -18,7 +18,7 @@
  *                                      ends: { runwayId: { start: node, end: node } }   (its holding points),
  *                                      exits: { runwayId: [node, …] },
  *                                      apron?, terminal?: [[u, v], …] (their footprints; else beside the gates) }
- *             object                 a placed 📦 airport's library id (models/transitRoutes.js placedAirportRoutes:
+ *             object                 a placed 📦 airport's library id (world/transport/routes/transitRoutes.js placedAirportRoutes:
  *                                    its buildings are that object's, the terminal not drawn as a box)
  *   The parameters' defaults are src/files/rules/airports.json `layout`.
  *
@@ -79,7 +79,7 @@ export function normalizeAirportLayout(L = {}) {
   out.taxiway = clampN(out.taxiway, out.pushback + 10, out.offset - out.width / 2 - 10);
   const custom = normalizeCustom(L.custom);
   if (custom) out.custom = custom;
-  // (a placed 📦 airport's library id: its buildings are its object's, not drawn as a box: models/transitRoutes.js)
+  // (a placed 📦 airport's library id: its buildings are its object's, not drawn as a box: world/transport/routes/transitRoutes.js)
   if (typeof L.object === 'string' && L.object) out.object = L.object.slice(0, 160);
   return out;
 }

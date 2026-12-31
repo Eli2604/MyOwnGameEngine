@@ -8,7 +8,7 @@
  * A part's tags say what else it is in the world (objects/pieces.js tags, lower case):
  *   anchored        it never falls (a slab, a wall on its footing)
  *   cover           a covering (a roof's tiles, shingles): where it shares a voxel with what it lies on, the voxel is it
- *   studs           a stud partition (models/buildingDesign.js studWall): its timber studs laid in its gap when voxelized
+ *   studs           a stud partition (world/gen/building/buildingDesign.js studWall): its timber studs laid in its gap when voxelized
  *                   (models/meshVoxels.js layStuds; failure.json studWall.stud), not in its file
  *   finish:<name>   not voxels of its own: the surface of the voxels of its material it lies on is drawn as <name> (a room's plaster
  *                   over its brick: models/voxelizer.js mode 'finish')
@@ -37,7 +37,7 @@
  *           ({ object, into, frame, at, rot (°), scale, repeat, mirror, when, tags }), its parts joined to the building's
  *           part `into` names (else the piece's own part names), its `tags` added to that part's; or a code model laid
  *           in ({ model: 'livingRoom' | 'bedroom' | 'bed', room: { x0, x1, z0, z1, f } }: the furniture, until
- *           furniture files exist: models/furniture.js); or a piece of furniture placed as a body ({ model: 'piece',
+ *           furniture files exist: world/gen/building/furniture.js); or a piece of furniture placed as a body ({ model: 'piece',
  *           kind, at, yaw (°), o: its options, "$name" the ctx's, "$seed+1" }: files/furniturePieces.js; buildingFurniture);
  *           or a shape ({ shape: 'box' | 'cylinder' | 'wedge', …, material, color }: sized by the ctx's numbers, laid as
  *           the voxelizer's prims after the rest: src/rig/rigLayout.js layoutShapes; FEAT-235 W2, models/layoutModel.js).
@@ -56,8 +56,8 @@
  *   loadBuildingFiles(ids)             read before a scene is built (the browser; node reads them when asked)
  *   BUILDING_FILES                     the files the world's buildings are (main.js reads them at start)
  *   ENTRY_FILES, objectEntry(id)       files whose entry alone a model reads (not their mesh: the scanned statue's solid
- *                                      cells, models/statue.js); read with the buildings (node: from the disk when asked)
- *   registerBuildingFile(id, entry, files)  a file kept in memory (the house generator's: models/houseGenerator.js)
+ *                                      cells, library/models/statue.json); read with the buildings (node: from the disk when asked)
+ *   registerBuildingFile(id, entry, files)  a file kept in memory (the house generator's: world/gen/building/houseGenerator.js)
  *   buildingRig(id), buildingIgnite(id, ctx)  its entry (its layout); where its fire starts (its `ignite` point)
  *   buildingPoints(id, type, ctx)      its layout's points of a type, in its maker's frame (its `origin` taken off)
  *   buildingFurniture(id, ctx)         its furniture pieces placed (bodies: sim/furniture.js), in its maker's frame
@@ -67,20 +67,20 @@ import { meshParts, voxelMemo } from './meshVoxels.js';
 import { readGlbMesh } from '../objects/glbRead.js';
 import { resolveObjectId, objectPath } from '../objects/libraryIds.js';
 import { layoutParts, layoutPoints, readParts, layoutHolds, layoutShapes } from '../rig/rigLayout.js';
-import { livingRoomPrims, bedroomPrims, bedPrims } from './furniture.js';
+import { livingRoomPrims, bedroomPrims, bedPrims } from '../world/gen/building/furniture.js';
 import { placed as placedPiece } from '../files/furniturePieces.js';
-import { pieceLightsFromEntry } from './pieceLightWorld.js';
+import { pieceLightsFromEntry } from '../rig/pieceLightWorld.js';
 import { PRIM_FILES } from './generatedFiles.js';
 import VOXELS from '../files/rules/buildingVoxels.json' with { type: 'json' };
 
 /** The claim grids kept between builds (FEAT-220: a city's buildings rebuilt read their voxels' claims kept; rules/buildingVoxels.json). */
 const MEMO = voxelMemo(VOXELS.memoCells);
 
-/** The houses the scenes place (written by the house generator: tools/authoring/makeBuildingFiles.mjs, models/houseGenerator.js). */
-/** The harbour village's houses (models/villageHousePlan.js VILLAGE_HOUSES; their drawing in them: buildingDrawing). */
+/** The houses the scenes place (written by the house generator: tools/authoring/makeBuildingFiles.mjs, world/gen/building/houseGenerator.js). */
+/** The harbour village's houses (world/gen/building/villageHousePlan.js VILLAGE_HOUSES; their drawing in them: buildingDrawing). */
 export const VILLAGE_HOUSE_FILES = ['buildings/village/square-tiles', 'buildings/village/square-thatch', 'buildings/village/square-shingles', 'buildings/village/square-timber', 'buildings/village/harbour-office', 'buildings/village/range-farmhouse', 'buildings/village/spell-hall-house', 'buildings/stone-house', 'buildings/cottage'];
 export const HOUSE_FILES = ['buildings/houses/house', 'buildings/houses/timber-house', 'buildings/houses/garden-house', 'buildings/houses/range-house', 'buildings/houses/cottage'];
-/** The docks' files: the quay's points (models/docks.js DOCKS_FILE), the pieces the yard draws (DOCK_PIECE_FILES) and the brow's shapes (BROW_FILE). */
+/** The docks' files: the quay's points (world/gen/port/docksLayout.js DOCKS_FILE), the pieces the yard draws (DOCK_PIECE_FILES) and the brow's shapes (BROW_FILE). */
 export const DOCKS_FILES = ['buildings/docks/quay', 'buildings/docks/spar', 'buildings/docks/cart', 'buildings/docks/sheers', 'buildings/docks/stage', 'buildings/docks/hawser', 'buildings/docks/brow', 'ships/boats/dock-launch'];
 /** The village's props (models/villageProp.js VILLAGE_PROP_FILES; their pieces read with them; PLAN3 HN). */
 export const PROP_FILES = ['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'hive', 'dung'].map((k) => `props/village/${k}`);
@@ -91,7 +91,7 @@ export const WATER_FILES = ['spout', 'hose-jet', 'sluice-gate', 'reservoir', 'wa
 /** The buildings the scenes place from their files (read before a scene is built: main.js). */
 export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES, ...VILLAGE_HOUSE_FILES, ...DOCKS_FILES, ...PROP_FILES, 'props/lights/bronze-brazier', ...CAMP_FILES, 'buildings/furnished-house', 'buildings/office-block', 'ships/ships/carrier-deck', ...WATER_FILES, ...PRIM_FILES];
 
-/** The files whose entry alone a model reads (their mesh not wanted: the scanned statue's solid cells, models/statue.js). */
+/** The files whose entry alone a model reads (their mesh not wanted: the scanned statue's solid cells, library/models/statue.json). */
 export const ENTRY_FILES = ['scans/gothic-statue'];
 
 const FILES = new Map(); // id → { entry, mesh }
@@ -430,7 +430,7 @@ function shiftShape(p, o) {
 
 /**
  * Its light pieces and its layout pieces' light pieces as world lights in its maker's frame
- * (models/pieceLightWorld.js): their schedules, colours, beams at the pieces' centres.
+ * (rig/pieceLightWorld.js): their schedules, colours, beams at the pieces' centres.
  */
 export function buildingLights(id, ctx = {}) {
   const F = fileOf(id);

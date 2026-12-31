@@ -8,7 +8,7 @@ const CURTAIN = CLIP_OBJECTS.curtain;
 
 /**
  * Cloth in the way of the fighting and the moving (PLAN3 EX; the cloth itself: sim/lines.js, the one
- * line simulation; what is hung in scenes: models/clothWorks.js). Pure logic, no three.js.
+ * line simulation; what is hung in scenes: library/models/curtain.json, tent.json …: the cloth works). Pure logic, no three.js.
  *
  *  - A blade's stroke (bladeStroke): a sword's cut or thrust (ai/soldier.js swordFight →
  *    sim/simulation.js slash), a knife's stab (sim/closeCombat.js, the soldiers' knife), a shard's

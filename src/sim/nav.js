@@ -113,7 +113,7 @@ export function profileOf(a) {
     const wade = wadeDepth(a);
     return wade === base.wade && !S.W ? base : { ...base, wade, width: Math.max(base.width ?? 0, Math.min(4, (S.W ?? 0) - 0.2)) || base.width };
   }
-  if (a.kg != null && a.shoulder != null) return a.kg >= 150 ? PROFILES.horse : a.shoulder < 0.3 ? PROFILES.small : PROFILES.dog; // (a species' table: models/animal.js)
+  if (a.kg != null && a.shoulder != null) return a.kg >= 150 ? PROFILES.horse : a.shoulder < 0.3 ? PROFILES.small : PROFILES.dog; // (a species' table: library/models/animal.json)
   if (a.species) return /horse|pony|donkey|mule|camel|elk|moose|deer|cow|bull|bison/.test(a.species) ? PROFILES.horse : PROFILES.dog;
   if (a.crawling || a.prone) return PROFILES.crawl;
   return PROFILES.man;
@@ -221,7 +221,7 @@ function buildTile(w, N, t) {
             break;
           }
         }
-        // (air inside a hill's shell: no floor at all, models/terrain.js)
+        // (air inside a hill's shell: no floor at all, world/gen/terrain/terrain.js)
         const hollow = top >= 0 && w.owner && terr.has(w.owner[top]);
         if (!hollow && head > 0.3) {
           const q = c * L + l;
@@ -657,7 +657,7 @@ function driveCell(w, G, i, k) {
   const gd = G.gateDoor;
   const need = Math.ceil(CLEAR / h);
   // a column's surface: the lowest top of something with CLEAR m of air (or soft stuff, or a
-  // gate's arm) over it; not the floor of the hollow inside a terrain's shell (models/terrain.js: a
+  // gate's arm) over it; not the floor of the hollow inside a terrain's shell (world/gen/terrain/terrain.js: a
   // hill is a shell of voxels): air with the terrain over it is no way
   const terr = terrainOwners(w);
   // (what broke off and lies there or is falling (rubble, a car's crushed parts) is driven over:

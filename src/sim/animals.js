@@ -1,4 +1,4 @@
-import { SPECIES, footOfSpecies } from '../models/animal.js';
+import { SPECIES, footOfSpecies } from '../files/creatures.js';
 import { voiceOf, vocalState } from '../audio/voice.js';
 import { emitSound } from '../ai/perception.js';
 import { MAT } from './materials.js';
@@ -30,7 +30,7 @@ import { perchSpot, downSpot, flutterLeap, flutterAt, floatY, PERCH_HOP, BIRD_SW
 const SLEEP_ANIM = { feline: 'lie', ungulate: 'lie', fox: 'lie', snake: 'coil', bird: 'stand', rabbit: 'freeze', mouse: 'freeze', squirrel: 'stand' };
 
 /**
- * Animals (models/animal.js): cats and their kin (a house cat, a tiger, a leopard, a lion),
+ * Animals (library/models/animal.json): cats and their kin (a house cat, a tiger, a leopard, a lion),
  * squirrels and rabbits, each with its senses, its fears and its day; drawn by render/animals.js.
  *
  *  - Their day: wandering in their range round home, grazing (a rabbit, nose in the grass), eating
@@ -1159,7 +1159,7 @@ function biteStep(sim, a, S, m, dir, dt) {
 
 /** Towards goal at speed (round what is in the way, along a path when it has to; a cat jumps up onto what is low). */
 function move(sim, a, goal, speed, dt, S) {
-  // (shot in a leg: it limps, slower: sim/wounds.js, models/creatureZones.js)
+  // (shot in a leg: it limps, slower: sim/wounds.js, sim/creatureZones.js)
   if (a.limp) speed *= 1 - a.limp;
   if (S.waterShy != null) {
     // afraid of water (sim/waterShy.js): along the bank in a fright, stopped at the edge on a stroll

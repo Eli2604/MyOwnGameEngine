@@ -1,0 +1,165 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "grass",
+ "label": "Grass patch",
+ "about": "A patch of grass (a fill of the grass material at its density): cured grass straw coloured, green grass green by its moisture; a rectangle or an ellipse, a bare circle in its middle carved out. Lit at its west edge.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5)."
+ },
+ "params": {
+  "width": {
+   "value": 6,
+   "min": 0.5,
+   "max": 40,
+   "step": 0.1,
+   "label": "Width X (m)"
+  },
+  "depth": {
+   "value": 6,
+   "min": 0.5,
+   "max": 40,
+   "step": 0.1,
+   "label": "Depth Z (m)"
+  },
+  "height": {
+   "value": 0.3,
+   "min": 0.05,
+   "max": 1.5,
+   "step": 0.05,
+   "label": "Grass height (m)"
+  },
+  "density": {
+   "value": 0.8,
+   "min": 0.1,
+   "max": 1,
+   "step": 0.05,
+   "label": "Density"
+  },
+  "moisture": {
+   "value": 0.1,
+   "min": 0.03,
+   "max": 1.5,
+   "step": 0.01,
+   "label": "Moisture (kg/kg): <0.15 dry, >0.6 green"
+  },
+  "shape": {
+   "value": "rectangle",
+   "options": [
+    "rectangle",
+    "ellipse"
+   ],
+   "label": "Shape"
+  },
+  "clearRadius": {
+   "value": 0,
+   "min": 0,
+   "max": 10,
+   "step": 0.05,
+   "label": "Bare circle in the middle (m)"
+  },
+  "seed": {
+   "value": 1,
+   "min": 1,
+   "max": 999,
+   "step": 1,
+   "label": "Random seed"
+  }
+ },
+ "hooks": {
+  "let": {
+   "g": "=min(1,max(0,($moisture-0.1)/0.6))",
+   "col": [
+    "=0.62-0.25*$g",
+    "=0.58-0.02*$g",
+    "=0.28-0.1*$g"
+   ]
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "value": [
+     {
+      "@if": {
+       "param": "shape",
+       "is": "ellipse"
+      },
+      "then": {
+       "shape": "ellipsoid",
+       "c": [
+        0,
+        0,
+        0
+       ],
+       "r": [
+        "=$width/2",
+        "$height",
+        "=$depth/2"
+       ],
+       "material": "grass",
+       "mode": "fill",
+       "fill": "$density",
+       "moisture": "$moisture",
+       "color": "$col",
+       "variation": 0.18,
+       "seed": "$seed"
+      },
+      "else": {
+       "shape": "box",
+       "min": [
+        "=-$width/2",
+        0,
+        "=-$depth/2"
+       ],
+       "max": [
+        "=$width/2",
+        "$height",
+        "=$depth/2"
+       ],
+       "material": "grass",
+       "mode": "fill",
+       "fill": "$density",
+       "moisture": "$moisture",
+       "color": "$col",
+       "variation": 0.18,
+       "seed": "$seed"
+      }
+     },
+     {
+      "@if": {
+       "test": "$clearRadius",
+       "above": 0
+      },
+      "then": {
+       "shape": "cylinder",
+       "a": [
+        0,
+        -0.01,
+        0
+       ],
+       "b": [
+        0,
+        "=$height+0.01",
+        0
+       ],
+       "r": "$clearRadius",
+       "mode": "carve"
+      }
+     }
+    ]
+   },
+   {
+    "into": "ignite",
+    "value": {
+     "p": [
+      "=-$width/2+0.3",
+      "=$height/2",
+      0
+     ],
+     "radius": 0.35
+    }
+   }
+  ]
+ }
+}

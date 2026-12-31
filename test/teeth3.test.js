@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { teethUniforms, teethLayout, teethPartPoint, toothTurnOut, TEETH_VERT_DECL, TEETH_FRAG_SURF } from '../src/operator/faceTeeth.js';
 import { TEETH_VARY, toothMoves, toothOfVertex, toothOfTriangle, ictSlot } from '../src/sim/teethVary.js';
-import { resolveTeethSet, packTeethState } from '../src/models/teethSet.js';
+import { resolveTeethSet, packTeethState } from '../src/people/body/teethSet.js';
 import { parseIctHead, setIctHead, ictAttributes } from '../src/operator/ictHead.js';
 import { GARMENT_FRAG } from '../src/operator/garment.js';
 import { studioMethods } from '../src/editor/assistantStudio.js';

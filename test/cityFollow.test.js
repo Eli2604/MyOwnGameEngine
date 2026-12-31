@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { diskScene } from '../src/files/sceneKeys.js';
 import { followCity } from '../src/world/gen/city/cityFollow.js';
 import { bakePlacedCity } from '../src/world/gen/city/cityMake.js';
-import { layerFor, encodeLayer } from '../src/models/terrainLayer.js';
+import { layerFor, encodeLayer } from '../src/world/gen/terrain/terrainLayer.js';
 import { bakePlacedCities } from '../src/editor/cityBakeTools.js';
 import { isPlace } from '../src/models/composite.js';
 

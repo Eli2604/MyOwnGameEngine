@@ -1,7 +1,7 @@
 import { makeLine, makeCloth, addNet, addLoad, setPin, lineAt, catenaryPoints, sealCloth, seamCloth, CLOTHS } from './lines.js';
 
 /**
- * Lines and hanging cloth a model gives the world (built.lines, built.cloths: models/clothesline.js
+ * Lines and hanging cloth a model gives the world (built.lines, built.cloths: library/models/clothesline.json
  * and any other), made into nets of the one line simulation (sim/lines.js) in world.lines:
  *  - a line: { id, kind, points (its path, local), length, pins: [{ s | 'end', at (local) }] };
  *  - a cloth: { material, origin, u, v (local: across, down), width, height, spacing, wet, color,
@@ -11,7 +11,7 @@ import { makeLine, makeCloth, addNet, addLoad, setPin, lineAt, catenaryPoints, s
  *    (across it, m), s0 (the line's s at x = 0) } (pinned to the line's points there: the line
  *    sags under the wash, the wash moves with the line), pinTop, voxels (its cloth's own voxels:
  *    where they burn away, sim/cloth.js, the cloth goes too) }.
- * Cloth placed in scenes (PLAN3 EX: models/clothWorks.js: curtains, tents, awnings, banners, flags,
+ * Cloth placed in scenes (PLAN3 EX: library/models/curtain.json, tent.json …: the cloth works: curtains, tents, awnings, banners, flags,
  * tarpaulins) says more of how it is cut and hung:
  *  - profile: [[x, y, z], ...] (local, from its origin): its rows follow this line instead of going
  *    straight down (over a tent's ridge and down its walls, over a load, down an awning's slope and
@@ -45,7 +45,7 @@ export function addBuiltNets(world, built, toWorld, dirToWorld, owner) {
     for (const P of L.pins ?? []) setPin(N, P.s === 'end' ? N.length : P.s, toWorld(...P.at), { kind: P.kind ?? 'post', strength: P.strength ?? 0, voxel: !!P.voxel });
     // (hooks kept on the net for render/ropes.js: a marker at each hook's place along the line)
     if (L.hooks?.length) N.hooks = L.hooks.map((h) => ({ ...h }));
-    // (an object's own line, models/objectLines.js: not stepped past solveWithin m from the eye, drawn as a strip past stripBeyond)
+    // (an object's own line, objects/objectLines.js: not stepped past solveWithin m from the eye, drawn as a strip past stripBeyond)
     if (L.solveWithin > 0) N.solveWithin = L.solveWithin;
     if (L.stripBeyond > 0) N.stripBeyond = L.stripBeyond;
     if (L.id) byId.set(L.id, N);
@@ -63,7 +63,7 @@ export function addBuiltNets(world, built, toWorld, dirToWorld, owner) {
     N.hung = C.hung ?? (C.pegs ? 'line' : 'rail');
     N.draw = C.draw !== false && !C.wall;
     if (C.swayK != null) N.swayK = C.swayK;
-    // (an object's own sail, models/objectLines.js: which, and not stepped past solveWithin m from the eye)
+    // (an object's own sail, objects/objectLines.js: which, and not stepped past solveWithin m from the eye)
     if (C.sail) N.sail = C.sail;
     if (C.solveWithin > 0) N.solveWithin = C.solveWithin;
     // (folded over its line: the half past the fold hangs back down behind, a little apart)

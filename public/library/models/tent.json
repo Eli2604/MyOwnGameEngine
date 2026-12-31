@@ -1,0 +1,611 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "tent",
+ "label": "Ridge tent (canvas: walls, gable ends, door flaps)",
+ "about": "A ridge tent: its walls and roof one sheet over the ridge pole on its two uprights, staked down along its feet, its eaves on guy lines; the back gable laced to the roof, two door flaps at the front; a cot and a chest inside. Cloth placed in scenes (docs/plans/history/PLAN3.md EX): its cloth nets of the one line simulation (built.cloths, built.lines: sim/hangingCloth.js addBuiltNets → sim/lines.js makeCloth), its frame voxels; the wind blows it, bodies part it, a blade slits it, a round holes it, a hard pull rips it (sim/clothCut.js; drawn by render/hangingCloth.js with its look). The simulation is the engine's; this file is its placement's layout and numbers (WP-MODELFILES6B, from models/clothWorks.js).",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES6B, from models/clothWorks.js)."
+ },
+ "params": {
+  "length": {
+   "value": 3.6,
+   "min": 2,
+   "max": 8,
+   "step": 0.1,
+   "label": "Length along the ridge (m)"
+  },
+  "width": {
+   "value": 3,
+   "min": 1.6,
+   "max": 5,
+   "step": 0.1,
+   "label": "Width (m)"
+  },
+  "wall": {
+   "value": 1.7,
+   "min": 0,
+   "max": 2.2,
+   "step": 0.05,
+   "label": "Wall height at the eaves (m; 0: an A tent)"
+  },
+  "ridge": {
+   "value": 2.6,
+   "min": 1.2,
+   "max": 3.8,
+   "step": 0.05,
+   "label": "Ridge height (m)"
+  },
+  "material": {
+   "value": "canvas",
+   "options": [
+    "canvas",
+    "linen",
+    "cotton",
+    "nylon",
+    "leather"
+   ],
+   "label": "Cloth"
+  },
+  "color": {
+   "value": "#cdbf9a",
+   "color": true,
+   "label": "Colour"
+  },
+  "stakes": {
+   "value": 180,
+   "min": 40,
+   "max": 800,
+   "step": 10,
+   "label": "What a stake holds (N)"
+  },
+  "furnish": {
+   "value": true,
+   "label": "A cot and a chest inside"
+  }
+ },
+ "hooks": {
+  "let": {
+   "L": "$length",
+   "W": "$width",
+   "wall": "=min($wall,$ridge-0.4)",
+   "R": "$ridge",
+   "slope": "=hypot($W/2,$R-$wall)",
+   "sp": "=max(0.14,min(0.18,$L/22))",
+   "look": {
+    "kind": "canvas"
+   },
+   "base": {
+    "material": "$material",
+    "color": "$color",
+    "look": {
+     "kind": "canvas"
+    },
+    "hung": "stakes",
+    "stakeStrength": "$stakes",
+    "voxels": false
+   },
+   "len": "=2*($wall+$slope)",
+   "cols": "=round($L/$sp)+1",
+   "fsp": 0.11
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "note": "the two uprights and the ridge pole",
+    "repeat": {
+     "as": "sx",
+     "over": [
+      -1,
+      1
+     ]
+    },
+    "item": {
+     "shape": "cylinder",
+     "a": [
+      "=$sx*($L/2-0.06)",
+      0,
+      0
+     ],
+     "b": [
+      "=$sx*($L/2-0.06)",
+      "=$R-0.02",
+      0
+     ],
+     "r": 0.04,
+     "material": "wood",
+     "color": [
+      0.42,
+      0.32,
+      0.22
+     ],
+     "anchored": true
+    }
+   },
+   {
+    "into": "prims",
+    "item": {
+     "shape": "cylinder",
+     "a": [
+      "=-$L/2-0.08",
+      "=$R-0.03",
+      0
+     ],
+     "b": [
+      "=$L/2+0.08",
+      "=$R-0.03",
+      0
+     ],
+     "r": 0.03,
+     "material": "wood",
+     "color": [
+      0.42,
+      0.32,
+      0.22
+     ],
+     "anchored": true
+    }
+   },
+   {
+    "into": "prims",
+    "when": "furnish",
+    "item": {
+     "shape": "box",
+     "min": [
+      "=-$L/2+0.3",
+      0.28,
+      "=-$W/2+0.25"
+     ],
+     "max": [
+      "=-$L/2+2.2",
+      0.34,
+      "=-$W/2+0.95"
+     ],
+     "material": "cotton",
+     "color": [
+      0.5,
+      0.46,
+      0.38
+     ],
+     "moisture": 0.08
+    }
+   },
+   {
+    "into": "prims",
+    "when": "furnish",
+    "repeat": {
+     "as": "x",
+     "over": [
+      "=-$L/2+0.35",
+      "=-$L/2+2.1"
+     ]
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "$x",
+      0,
+      "=-$W/2+0.28"
+     ],
+     "max": [
+      "=$x+0.05",
+      0.28,
+      "=-$W/2+0.92"
+     ],
+     "material": "wood",
+     "color": [
+      0.3,
+      0.22,
+      0.15
+     ],
+     "anchored": true
+    }
+   },
+   {
+    "into": "prims",
+    "when": "furnish",
+    "item": {
+     "shape": "box",
+     "min": [
+      "=-$L/2+0.4",
+      0,
+      "=$W/2-0.85"
+     ],
+     "max": [
+      "=-$L/2+1.15",
+      0.42,
+      "=$W/2-0.35"
+     ],
+     "material": "wood",
+     "color": [
+      0.3,
+      0.22,
+      0.15
+     ],
+     "anchored": true
+    }
+   },
+   {
+    "into": "cloths",
+    "note": "the body: one sheet from the foot of one wall, over the ridge, to the foot of the other (laced along the ridge; the eaves on their guy lines)",
+    "item": {
+     "@merge": [
+      "$base",
+      {
+       "name": "the tent's wall",
+       "origin": [
+        "=-$L/2",
+        0.02,
+        "=-$W/2"
+       ],
+       "u": [
+        1,
+        0,
+        0
+       ],
+       "v": [
+        0,
+        0,
+        1
+       ],
+       "width": "$L",
+       "height": "$len",
+       "spacing": "$sp",
+       "profile": [
+        [
+         0,
+         0,
+         0
+        ],
+        [
+         0,
+         "$wall",
+         0
+        ],
+        [
+         0,
+         "$R",
+         "=$W/2"
+        ],
+        [
+         0,
+         "$wall",
+         "$W"
+        ],
+        [
+         0,
+         0,
+         "$W"
+        ]
+       ],
+       "pins": {
+        "@concat": [
+         {
+          "@each": {
+           "as": "i",
+           "count": "$cols"
+          },
+          "item": {
+           "x": "=$i*$L/($cols-1)",
+           "y": "=$wall+$slope",
+           "kind": "lacing",
+           "strength": 0
+          }
+         },
+         {
+          "@if": {
+           "test": "$wall",
+           "above": 0.05
+          },
+          "then": {
+           "@each": [
+            {
+             "as": "i",
+             "from": 0,
+             "step": 3,
+             "while": {
+              "test": "=$i-$cols",
+              "below": 0
+             }
+            },
+            {
+             "as": "y",
+             "over": [
+              "$wall",
+              "=$wall+2*$slope"
+             ]
+            }
+           ],
+           "item": {
+            "x": "=$i*$L/($cols-1)",
+            "y": "$y",
+            "kind": "guy",
+            "strength": 700
+           }
+          }
+         }
+        ]
+       },
+       "pinTop": 3,
+       "pinKind": "stake",
+       "pinStrength": "$stakes",
+       "pinBottom": 3,
+       "slack": 0.03,
+       "calm": true,
+       "wall": true,
+       "swayK": 0.25
+      }
+     ]
+    }
+   },
+   {
+    "into": "cloths",
+    "note": "the back gable: laced to the roof along its top, staked along its foot",
+    "item": {
+     "@merge": [
+      "$base",
+      {
+       "name": "the tent's back wall",
+       "origin": [
+        "=-$L/2+0.015",
+        "$R",
+        "=-$W/2"
+       ],
+       "u": [
+        0,
+        0,
+        1
+       ],
+       "v": [
+        0,
+        -1,
+        0
+       ],
+       "width": "$W",
+       "height": "=$R-0.02",
+       "spacing": "$sp",
+       "outline": [
+        [
+         "=$W/2",
+         0
+        ],
+        [
+         "$W",
+         "=$R-$wall"
+        ],
+        [
+         "$W",
+         "$R"
+        ],
+        [
+         0,
+         "$R"
+        ],
+        [
+         0,
+         "=$R-$wall"
+        ]
+       ],
+       "pinTop": "shape",
+       "pinStrength": 0,
+       "pinBottom": 3,
+       "pinLeft": "all",
+       "pinRight": "all",
+       "calm": true,
+       "wall": true,
+       "swayK": 0.25
+      }
+     ]
+    }
+   },
+   {
+    "into": "cloths",
+    "note": "the door: two flaps laced to the roof and to their corners, loose down the middle and along the foot",
+    "items": [
+     {
+      "@merge": [
+       "$base",
+       {
+        "name": "the tent's door flap",
+        "origin": [
+         "=$L/2-0.015",
+         "$R",
+         "=-$W/2"
+        ],
+        "u": [
+         0,
+         0,
+         1
+        ],
+        "v": [
+         0,
+         -1,
+         0
+        ],
+        "width": "=$W/2+0.03",
+        "height": "=$R-0.04",
+        "spacing": "$fsp",
+        "outline": [
+         [
+          "=$W/2+0.03",
+          0
+         ],
+         [
+          "=$W/2+0.03",
+          "$R"
+         ],
+         [
+          0,
+          "$R"
+         ],
+         [
+          0,
+          "=$R-$wall"
+         ]
+        ],
+        "pinTop": "shape",
+        "pinStrength": 0,
+        "pinLeft": "all",
+        "look": {
+         "kind": "canvas"
+        },
+        "hung": "lacing"
+       }
+      ]
+     },
+     {
+      "@merge": [
+       "$base",
+       {
+        "name": "the tent's door flap",
+        "origin": [
+         "=$L/2+0.005",
+         "$R",
+         -0.03
+        ],
+        "u": [
+         0,
+         0,
+         1
+        ],
+        "v": [
+         0,
+         -1,
+         0
+        ],
+        "width": "=$W/2+0.03",
+        "height": "=$R-0.04",
+        "spacing": "$fsp",
+        "outline": [
+         [
+          0,
+          0
+         ],
+         [
+          "=$W/2+0.03",
+          "=$R-$wall"
+         ],
+         [
+          "=$W/2+0.03",
+          "$R"
+         ],
+         [
+          0,
+          "$R"
+         ]
+        ],
+        "pinTop": "shape",
+        "pinStrength": 0,
+        "pinRight": "all",
+        "look": {
+         "kind": "canvas"
+        },
+        "hung": "lacing"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "into": "lines",
+    "note": "guy lines from the eaves to their stakes",
+    "when": {
+     "test": "$wall",
+     "above": 0.05
+    },
+    "repeat": [
+     {
+      "as": "x",
+      "over": [
+       "=-$L/2",
+       0,
+       "=$L/2"
+      ]
+     },
+     {
+      "as": "sz",
+      "over": [
+       -1,
+       1
+      ]
+     }
+    ],
+    "let": {
+     "a": [
+      "$x",
+      "=$wall+0.02",
+      "=$sz*$W/2"
+     ],
+     "b": [
+      "$x",
+      0.03,
+      "=$sz*($W/2+0.8)"
+     ]
+    },
+    "item": {
+     "kind": "cord",
+     "points": [
+      "$a",
+      "$b"
+     ],
+     "length": "=hypot($b0-$a0,$b1-$a1,$b2-$a2)*1.002",
+     "pins": [
+      {
+       "s": 0,
+       "at": "$a"
+      },
+      {
+       "s": "end",
+       "at": "$b"
+      }
+     ],
+     "name": "a guy line"
+    }
+   },
+   {
+    "into": "lines",
+    "note": "and from the ridge pole's ends",
+    "append": true,
+    "repeat": {
+     "as": "sx",
+     "over": [
+      -1,
+      1
+     ]
+    },
+    "let": {
+     "a": [
+      "=$sx*($L/2+0.08)",
+      "=$R-0.03",
+      0
+     ],
+     "b": [
+      "=$sx*($L/2+1.5)",
+      0.03,
+      0
+     ]
+    },
+    "item": {
+     "kind": "cord",
+     "points": [
+      "$a",
+      "$b"
+     ],
+     "length": "=hypot($b0-$a0,$b1-$a1,$b2-$a2)*1.002",
+     "pins": [
+      {
+       "s": 0,
+       "at": "$a"
+      },
+      {
+       "s": "end",
+       "at": "$b"
+      }
+     ],
+     "name": "a guy line"
+    }
+   }
+  ]
+ }
+}

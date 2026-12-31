@@ -127,7 +127,7 @@
   "splash": "trackTrace"
  },
  "kinds": {
-  "_": "What each kind reads without a tree (0..1 a source; cast: casts round for a lost trail). A man without a skill tree: what he read before there was a Tracking discipline (the trodden grass). A dog: its tracking skill for scent (the dog's own); a beast: its species' nose (models/animal.js nose) for scent; a creature (a dragon, an ape): its own numbers. An agent's own `tracking` ({ scent, tracks, ... }) is over these.",
+  "_": "What each kind reads without a tree (0..1 a source; cast: casts round for a lost trail). A man without a skill tree: what he read before there was a Tracking discipline (the trodden grass). A dog: its tracking skill for scent (the dog's own); a beast: its species' nose (library/models/animal.json nose) for scent; a creature (a dragon, an ape): its own numbers. An agent's own `tracking` ({ scent, tracks, ... }) is over these.",
   "human": {
    "trail": 1,
    "tracks": 0,

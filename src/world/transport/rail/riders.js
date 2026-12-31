@@ -3,7 +3,7 @@ import { routeAt } from './route.js';
 import { bodiesOf } from '../../../vehicles/train/aboard.js';
 import { STATIONS } from './line.js';
 import { STATION } from './plan.js';
-import { footbridgeBoxes } from '../../../models/rail.js';
+import { footbridgeBoxes } from './station.js';
 import { depAt, slotAt, trainNo, DAY, routeOf, unitOn } from './timetable.js';
 import { fromBody } from '../../../sim/walkBodies.js';
 import { CIVIL_KIT } from '../../life/life.js';

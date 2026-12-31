@@ -22,7 +22,7 @@ import { tuft, coralGeometries, CORAL_SHAPES, mottle } from './reefMeshes.js';
  *    a colony of sea whips now and then (stiff rods, purple, yellow or red);
  *  - coral, grown from the rock (render/reefMeshes.js): brain corals, staghorns, table corals and
  *    sea fans (set across the current), smooth, in their colours (pink, orange, ochre, violet);
- *  - on a reef's bed (world.seaSpawns with `bed`: a painted reef, models/reef.js) by its zones (the
+ *  - on a reef's bed (world.seaSpawns with `bed`: a painted reef, world/gen/terrain/reef.js) by its zones (the
  *    bed's material: coral the crest, white sand the flat, sea grass the meadow, kelp and rock the
  *    slope): shells (cowries, conches, clams, scallops, urchins' tests), coral rubble, sponges and
  *    stones, each kind one instanced mesh (their file: nature/sea/sea-bed, render/coverFigures.js).
@@ -84,7 +84,7 @@ const hash = (a, b, c) => {
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 };
-/** The reef's zone of a bed's material (models/reef.js REEF_ZONES the other way round). */
+/** The reef's zone of a bed's material (world/gen/terrain/reef.js REEF_ZONES the other way round). */
 const zoneOf = (m) => (m === MAT.coral ? 'crest' : m === MAT.whiteSand ? 'flat' : m === MAT.seagrass ? 'meadow' : 'slope');
 
 export function undersea(world, { max = 16000, bedMax = 8000 } = {}) {
@@ -136,7 +136,7 @@ export function undersea(world, { max = 16000, bedMax = 8000 } = {}) {
       } else if (kind) {
         // (tufts of blades from one base, render/reefMeshes.js tuft: w × its blades' width (9 mm) and spread)
         const kelp = kind === 'kelp';
-        // (the sea grass and seaweed on about half their columns: their voxels a whole cover now, models/terrain.js, where they had gaps)
+        // (the sea grass and seaweed on about half their columns: their voxels a whole cover now, world/gen/terrain/terrain.js, where they had gaps)
         const n = kelp ? (r(1) < 0.6 ? 1 : 0) : r(3) < (kind === 'seaweed' ? 0.6 : 0.55) ? Math.max(1, Math.round(h * h * 12 * (0.7 + 0.6 * r(1)))) : 0;
         for (let k = 0; k < n && blades.length < max; k++) {
           // (on a sea-grass bed eelgrass and turtle grass mixed, patch by patch)

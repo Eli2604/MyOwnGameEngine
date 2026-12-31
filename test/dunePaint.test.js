@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MODELS, resolveParams } from '../src/models/index.js';
-import { terrainField, newArea, SURFACE_KEYS } from '../src/models/terrain.js';
-import { layerFor, encodeLayer, decodeLayer, applyStroke } from '../src/models/terrainLayer.js';
-import { DUNE_SURFACES, DUNE_SURFACE_KEYS } from '../src/models/dunePaint.js';
-import { CHARACTERS } from '../src/models/terrainCharacter.js';
+import { terrainField, newArea, SURFACE_KEYS } from '../src/world/gen/terrain/terrain.js';
+import { layerFor, encodeLayer, decodeLayer, applyStroke } from '../src/world/gen/terrain/terrainLayer.js';
+import { DUNE_SURFACES, DUNE_SURFACE_KEYS } from '../src/world/gen/terrain/dunePaint.js';
+import { CHARACTERS } from '../src/world/gen/terrain/terrainCharacter.js';
 import { groundSampler, TOOLS } from '../src/editor/terrainMode.js';
-import { duneField, marramCover } from '../src/models/dunes.js';
+import { duneField, marramCover } from '../src/world/gen/terrain/dunes.js';
 
 /**
  * Dunes drawn with the terrain editor: the Dunes brush and the dune area shape the Dunes scene's
@@ -97,7 +97,7 @@ test('each material is painted by the Dunes brush, and the field has a blow-out,
     assert.ok(D.surfaces.includes(surface), `${surface} painted`);
     assert.ok(D.dunes[0].area > 10, `${surface}: ${D.dunes[0].area} m²`);
   }
-  // (the same dunes as the Dunes scene: models/dunes.js)
+  // (the same dunes as the Dunes scene: world/gen/terrain/dunes.js)
   const o = { dunes: 24, rows: 3, duneHeight: 1.4, seed: 3, blowout: { along: -4, width: 4, row: 0 }, paths: [{ along: 2, width: 1.4 }] };
   let blowPt = null, pathPt = null, crestPt = null;
   for (let s1 = 0; s1 <= 24; s1 += 0.25)

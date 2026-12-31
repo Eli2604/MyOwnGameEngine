@@ -1,4 +1,4 @@
-// Gas (LPG) cylinders as objects (models/gasCylinder.js) and their physics (sim/vessels.js, the
+// Gas (LPG) cylinders as objects (library/models/gasCylinder.json) and their physics (sim/vessels.js, the
 // lumped model): pressure from the liquid's temperature, the relief valve's jet flame, the wall
 // above the liquid weakening, the BLEVE with its fireball and blast; where they stand in the
 // worlds (the carrier, the military base); the old bonfire scene's key as an alias.

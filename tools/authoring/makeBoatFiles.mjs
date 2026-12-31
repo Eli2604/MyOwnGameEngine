@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * The small boats' library objects (FEAT-276, WP-HULLS): ships/boats/rowboat, motorboat, sailing-dinghy and canoe, made
- * from the boat the world draws (render/rowBoatMesh.js buildRowBoatMesh at its kind's preset, models/rowBoat.js
+ * from the boat the world draws (render/rowBoatMesh.js buildRowBoatMesh at its kind's preset, vehicles/boat/rowBoat.js
  * BOAT_PRESETS), not from its voxels: its hull the shape it floats by (sim/buoyancy.js rowBoatHull) as a closed solid
  * (render/rowBoatMesh.js closedHullGeometry: the planking outside and in, its thickness the hull material's, the gunwale's
  * top and the transom), its stripe, strake, floorboards, thwarts, rowlocks and the kind's own (the oars, the outboard,
@@ -28,12 +28,12 @@ const ROOT = fileURLToPath(new URL('../..', import.meta.url)).replace(/[\\/]$/, 
 export const BOAT_SPEC = JSON.parse(await readFile(new URL('./boatFiles.json', import.meta.url), 'utf8'));
 
 const { buildRowBoatMesh, boatFittings, closedHullGeometry } = await import('../../src/render/rowBoatMesh.js');
-const { BOAT_PRESETS } = await import('../../src/models/rowBoat.js');
+const { BOAT_PRESETS } = await import('../../src/vehicles/boat/rowBoat.js');
 const { HULL_MATERIALS } = await import('../../src/sim/buoyancy.js');
 const { mat, matUnique } = await import('../../src/render/materials.js');
 const { bakeObject } = await import('../../src/objects/bakedObjects.js');
 
-/** A boat's params as the world builds it (models/rowBoat.js BOAT_PRESETS). */
+/** A boat's params as the world builds it (vehicles/boat/rowBoat.js BOAT_PRESETS). */
 export const boatParams = (b) => ({ ...BOAT_PRESETS[b.preset] });
 
 /**

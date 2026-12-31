@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildingPrims, buildingFurniture, buildingIgnite } from '../src/models/buildingFile.js';
-import { FURNISHED_HOUSE_FILE } from '../src/models/furnishedHouseDesign.js';
+import { FURNISHED_HOUSE_FILE } from '../src/world/gen/building/furnishedHouseDesign.js';
 import { MODELS } from '../src/models/index.js';
 
 const ctx = (o = {}) => ({ furnished: true, books: true, lamps: true, seed: 1, ...o });

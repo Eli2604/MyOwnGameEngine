@@ -1,5 +1,5 @@
 /**
- * The scene's lights seen and handled in Edit world (WP-LIGHTUX, FEAT-452). A light (models/light.js)
+ * The scene's lights seen and handled in Edit world (WP-LIGHTUX, FEAT-452). A light (library/models/light.json)
  * has no voxels, so a click in the view never landed on it: every light of the world (world.lights:
  * the scene's lights, a flood light's lamps) is drawn as an icon (editor/lightIcons.js), a bulb for
  * omni, a spotlight with its cone and aim line for directional.
@@ -9,19 +9,21 @@
  *    light aims at the pointer (on what is under it, else in the plane through the handle facing the
  *    view); drag the rim handle and the cone takes the angle to the pointer. Its pan, tilt and cone
  *    are written as you drag (the drawn light follows live), kept as one undo step when let go.
- *  - The icons keep their size on screen (models/lightAim.js iconScale); they are hidden outside Edit
+ *  - The icons keep their size on screen (render/lightAim.js iconScale); they are hidden outside Edit
  *    world (Play) and while a film plays or is recorded (editor/cinemaPanel.js director).
  *  - Properties' changes to a light show live (live(): its world light patched, no rebuild until let go).
  *
  * Cameras keep their own drawn pick (editor/cinemaPanel.js); a cable is picked through its drawn line.
  */
 import * as THREE from 'three';
-import LIGHT from '../models/light.js';
+import { fileModel } from '../models/fileModel.js';
+// (a light: its model file, library/models/light.json; FEAT-200 WP-MODELFILES4B)
+const LIGHT = fileModel('light');
 import { rotationMatrix } from '../models/composite.js';
-import { aimAt, coneAt, iconScale, toWorldDir } from '../models/lightAim.js';
+import { aimAt, coneAt, iconScale, toWorldDir } from '../render/lightAim.js';
 import { LightIcon, rayPlane } from './lightIcons.js';
 
-/** A light of the world as its icon draws it: { owner, p, dir, cone (° across), kind, colour, editable (a models/light.js light) }. */
+/** A light of the world as its icon draws it: { owner, p, dir, cone (° across), kind, colour, editable (a library/models/light.json light) }. */
 export function iconOf(L, node) {
   const editable = node?.type === 'light';
   const coneDeg = editable && Number.isFinite(+node.params?.cone) ? +node.params.cone : (((L.cone ?? 0.45) * 2 * 180) / Math.PI);

@@ -11,7 +11,7 @@ import { objectFileReady, wantObjectFile } from './objectFiles.js';
 import { buildMotorcycleMesh, BIKE_OBJECTS } from '../rig/motorcycleMesh.js';
 import { riderAnim, bikeToWorld } from '../sim/bikeDynamics.js';
 import { riderIK } from './riderIK.js';
-import { SUV_PARTS } from '../models/suv.js';
+import { SUV_PARTS } from '../sim/suvPartList.js';
 import * as THREE from 'three';
 import { buildCarMesh, carDebris, CAR_OBJECT } from '../rig/vehicleMeshes.js';
 import { mat, matUnique, isSharedMaterial } from './materials.js';
@@ -29,7 +29,7 @@ import { wearDents, paintDents } from './hailDents.js';
 import { loadOperatorAssets, OperatorFigure, CAR_WHEEL } from '../operator/rig.js';
 import { people, dressFigure, LEVEL } from './people.js';
 import { buildMirrors, poseMirrors, disposeMirrors } from './carMirrors.js';
-import { carLampOn, worldLampCtx } from '../models/pieceLightWorld.js';
+import { carLampOn, worldLampCtx } from '../rig/pieceLightWorld.js';
 
 /**
  * The cars of the world (sim/cars.js world.cars) drawn while they move: a car's voxels are hidden
@@ -104,7 +104,7 @@ export function steeringWheelFrame(seat) {
   };
 }
 
-/** Is c a plain car (models/car.js: its shaped body drawn over its voxels, render/carShape.js)? */
+/** Is c a plain car (library/models/car.json: its shaped body drawn over its voxels, render/carShape.js)? */
 /** How far (rad) the plain car's front doors swing at openness 1 (as the car rig's: rig/rigParts.js car doorFL). */
 const PLAIN_DOOR_OPEN = 1.15;
 export const isShaped = (c) => !!c && !c.bk && !c.rl && !c.spec?.dyn && !c.spec?.tracked && !c.td;
@@ -465,7 +465,7 @@ export class CarRenderer {
       }
       // its char (every half second: a shaped body's per vertex, voxelLook)
       const k = Math.floor((c.t ?? 0) * 2);
-      // (its lamps lit while its engine runs and their own piece schedule is on: models/pieceLightWorld.js)
+      // (its lamps lit while its engine runs and their own piece schedule is on: rig/pieceLightWorld.js)
       const engineOn = !!c.running && !c.wreck;
       const headLit = engineOn && carLampOn(c, 'head', lampCtx);
       const tailLit = engineOn && carLampOn(c, 'tail', lampCtx);

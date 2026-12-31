@@ -68,7 +68,7 @@ function propFromFile(p) {
   return { parts: partsFromDrawing(D) };
 }
 
-/** A village house's drawing read from its file (models/villageHouseDesign.js wrote it; PLAN3 HI): its parts, or null. */
+/** A village house's drawing read from its file (world/gen/building/villageHouseDesign.js wrote it; PLAN3 HI): its parts, or null. */
 function houseFromFile(file) {
   const D = file ? buildingDrawing(file) : null;
   if (!D) {

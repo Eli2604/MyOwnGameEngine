@@ -134,7 +134,7 @@ test('a coat’s clippings: sprayed under the brush, fall to its own floor', () 
 
 test('the Groom tab on a dog: the 🌱 block with its coat, a shave saved and undone in one history, clippings sprayed', async () => {
   const { groomTab } = await import('../src/rig/groomPanel.js');
-  const { DOG_HEAD_GROOM } = await import('../src/models/dogHead.js');
+  const { DOG_HEAD_GROOM } = await import('../src/render/dogHead.js');
   const saved = [], lives = [];
   const T = groomTab({
     kind: 'dog',

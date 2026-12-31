@@ -6,7 +6,7 @@
  * buildAnimal (render/animals.js) builds one for an animal with a body (a.meshId).
  */
 import * as THREE from 'three';
-import { getEntry } from '../models/modelLibrary.js';
+import { getEntry } from '../objects/modelLibrary.js';
 import { loadImportedModel } from './importedModels.js';
 import { RIG_BONES, RIG_PARENT, normalizeRig, rigWeights, turnY, hasTrunk } from '../objects/rigFit.js';
 import { beastFaceTemplate, beastCreatureFace, creatureFaceLod } from './creatureFace.js';

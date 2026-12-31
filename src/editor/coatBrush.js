@@ -4,9 +4,9 @@
  * passes, with the same row as 📦 Objects › Materials › Coatings (objects/coatingPanel.js coatBrushRow: the
  * kinds, ⌫ Erase, the brush's size). Each stroke stamps the brush's footprint (a dab of its radius every
  * spacing × radius) on the object's surface under the cursor; when the stroke ends its dabs, put in the
- * object's frame, are kept with the scene's copy of the object (its `coatings`: models/coatings.js coatStroke),
+ * object's frame, are kept with the scene's copy of the object (its `coatings`: objects/coatings.js coatStroke),
  * one undo step, and the scene is built again: the voxelizer adds their climb faces, ivy and boulders
- * (models/coatings.js withCoatings). A code-built object (a house generator, a wall) keeps them there as well
+ * (objects/coatings.js withCoatings). A code-built object (a house generator, a wall) keeps them there as well
  * as a library object's copy; a library object's own coatings (every copy) are painted in 📦 Objects.
  *
  *   new CoatBrush(ed)     start(kind) ('ivy' | 'boulders'), stop(), on
@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { mk } from '../ui/dom.js';
 import { notify } from '../ui/dialogs.js';
-import { COAT_RULES, coatStroke } from '../models/coatings.js';
+import { COAT_RULES, coatStroke } from '../objects/coatings.js';
 import { rotationMatrix } from '../models/composite.js';
 import { coatBrushRow, coatRange, coatBrushOf } from '../objects/coatingPanel.js';
 
@@ -84,7 +84,7 @@ export class CoatBrush {
   }
 
   /* ---------------- the surface under the pointer ---------------- */
-  /** The selected object's frame in the world (where its origin went, its turn): models/coatings.js coatStroke's. */
+  /** The selected object's frame in the world (where its origin went, its turn): objects/coatings.js coatStroke's. */
   frame() {
     const w = this.ed.ctx.sim?.world;
     const rec = w?.objectTree?.[this.sel]?.rec;

@@ -15,8 +15,8 @@ import { withVertexPaint, paintMeshes, VP_FRAG } from '../src/render/vertexPaint
 import { patchesOf } from '../src/render/shaderPatch.js';
 import { portOf, nodeMaterialFor } from '../src/render/tslMaterials.js';
 import { mat } from '../src/render/materials.js';
-import { normalizeEntry } from '../src/models/modelLibrary.js';
-import { embedDef } from '../src/models/imported.js';
+import { normalizeEntry } from '../src/objects/modelLibrary.js';
+import { embedDef } from '../src/models/importedObject.js';
 import { buildScene } from '../src/models/voxelizer.js';
 
 const ROOT = new URL('../', import.meta.url);

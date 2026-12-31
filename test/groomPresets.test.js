@@ -7,8 +7,8 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { readFileSync, existsSync } from 'node:fs';
 import { installFakeDom } from './fakeDom.js';
-import { SPECIES, COATS } from '../src/models/animal.js';
-import { normalizeEntry } from '../src/models/modelLibrary.js';
+import { SPECIES, COATS } from '../src/files/creatures.js';
+import { normalizeEntry } from '../src/objects/modelLibrary.js';
 import { CREATURE_REGIONS, normalizeGroom } from '../src/sim/groom.js';
 import { loadSpeciesPresets, builtinGroomPresets, normalizePresetsFile, speciesPreset, keepGroomPreset, forgetGroomPreset, groomPresetOf, keptGroomPresets, coatOfSpecies, coatEntryId, setProjectPreset, reloadGroomPresets, GROOM_PRESETS_KEY } from '../src/sim/groomPresets.js';
 import { coatsOfEntry, catalogOfEntries, entryWithCoat } from '../src/files/creatureCoats.js';
@@ -54,7 +54,7 @@ test('FEAT-275: every preset of the old grooms file is a coat of its creature’
     // (an object save keeps them: normalizeEntry)
     assert.deepEqual(normalizeEntry(E).coats[p.coat], E.coats[p.coat]);
   }
-  // the species' order of coats (its first the default) as models/animal.js has them
+  // the species' order of coats (its first the default) as library/models/animal.json has them
   for (const sp of Object.keys(SPECIES)) for (const c of (SPECIES[sp].coats ?? []).filter((k) => COATS[k])) assert.ok(BUILTIN[`${sp}/${c}`], `${sp}/${c}`);
   for (const sp of Object.keys(SPECIES)) assert.equal(coatOfSpecies(sp, null), SPECIES[sp].coats[0], sp);
   // the grass snake's entry is grass-snake/; the leopard a coat of the tiger's

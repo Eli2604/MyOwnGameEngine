@@ -6,7 +6,7 @@ const mem = new Map();
 globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
 const { TopBar } = await import('../src/editor/topBar.js');
 const { ModelStore } = await import('../src/editor/modelStore.js');
-const { unregisterEntry, libraryEntries, normalizeEntry } = await import('../src/models/modelLibrary.js');
+const { unregisterEntry, libraryEntries, normalizeEntry } = await import('../src/objects/modelLibrary.js');
 const { mountObjectsPanel } = await import('../src/objects/panel.js');
 const { saveDesign, startMesh } = await import('../src/objects/library.js');
 const { fitQuadruped } = await import('../src/objects/rigFit.js');

@@ -1,6 +1,6 @@
 /**
  * An object that moves in the wind (a palm, a bush, a flag pole's tree): its entry's `wind`
- * (models/modelLibrary.js) says how, and render/statue.js sways it by the world's wind (the trees'
+ * (objects/modelLibrary.js) says how, and render/statue.js sways it by the world's wind (the trees'
  * uniforms: render/trees.js windU). Two motions, one weight each per vertex:
  *
  *   bend    the whole object leans and rocks downwind, more the higher up (a trunk: its height²);

@@ -1,5 +1,5 @@
 /**
- * The model library as kept in this browser (PLAN2 L): its entries (models/modelLibrary.js), the
+ * The model library as kept in this browser (PLAN2 L): its entries (objects/modelLibrary.js), the
  * original files they were read from, and the project models' thumbnails, in IndexedDB (the files
  * are binary, often megabytes: localStorage is too small). A backend is { get, put, del, keys }
  * per store ('entries', 'files', 'thumbs'): IndexedDB in a browser, a Map in node (the tests).
@@ -14,7 +14,7 @@
  * and not kept here, they are fetched from it, kept (so asked once per browser), and requests for the
  * same files at the same time share one fetch.
  */
-import { normalizeEntry, registerEntries, unregisterEntry, libraryToJson, libraryFromJson } from '../models/modelLibrary.js';
+import { normalizeEntry, registerEntries, unregisterEntry, libraryToJson, libraryFromJson } from '../objects/modelLibrary.js';
 import { parseModel, entryFromModel, computeShape, meshParts } from '../models/meshTools.js';
 import { openDb } from '../ui/store.js';
 import { glbEngineExtras } from '../objects/glb.js';

@@ -3,15 +3,15 @@
  * editor/assistantTools.js lists TRANSPORT_TOOLS in its 'transport' group): lay a route of any kind (a road, a railway,
  * a sea or an air route) with named stations on it, make a line through stations with its timetable, list the
  * network, read a station's departures. The edits are previewed and applied as one undo step of the scene, as every
- * edit is; the route goes into the terrain's brush layer (models/terrainLayer.js applyRoute), the line into
+ * edit is; the route goes into the terrain's brush layer (world/gen/terrain/terrainLayer.js applyRoute), the line into
  * scene.transport (world/transport/routes/schedule.js), and the world is built again so the service runs it in Play.
  *
  * A sea route's points are snapped into water deep enough for a motor launch (world/transport/sea/drawnRoute.js, as
  * the ⛴ Sea route tool does); where a stretch still crosses land or shallows the result says so (a boat goes round by
  * the planner's way). Airports are stations of kind airport on an air route (their layouts: WP-RT5).
  */
-import { decodeLayer, ROUTE_DEFAULTS } from '../models/terrainLayer.js';
-import { sceneTransitRoutes } from '../models/transitRoutes.js';
+import { decodeLayer, ROUTE_DEFAULTS } from '../world/gen/terrain/terrainLayer.js';
+import { sceneTransitRoutes } from '../world/transport/routes/transitRoutes.js';
 import { nearestOn, stationsOf, stopId, normalizeStop, kindsOfMode, polyline, MODE_OF_KIND, STOP_KINDS, VEHICLE_KINDS } from '../world/transport/routes/routes.js';
 import { normalizeSceneTransport, toSeconds, hhmm, DAY_KINDS, PATTERNS, DAY } from '../world/transport/routes/schedule.js';
 import { networkOf, previewService, departures, liveCounts, stationIdOf } from '../world/transport/routes/routing.js';
@@ -41,7 +41,7 @@ function takenIds(scene) {
   }
   return out;
 }
-/** The scene's routes in the world's frame (models/transitRoutes.js), from the scene's own objects (a world of places: all its places'). */
+/** The scene's routes in the world's frame (world/transport/routes/transitRoutes.js), from the scene's own objects (a world of places: all its places'). */
 const sceneRoutes = (scene) => sceneTransitRoutes(scene);
 
 /** The editor's running service (Play), or null. */
@@ -99,7 +99,7 @@ export const transportPlans = {
     const notes = [];
     if (kind === 'sea') {
       // (each point into water deep enough for a motor launch, as the ⛴ Sea route tool snaps a click)
-      const [{ terrainField }, { MODELS, resolveParams }, { groundSampler, waterSampler }, { snapToWater, checkSeaLine, needDepth, SEA_VESSELS }] = await Promise.all([import('../models/terrain.js'), import('../models/index.js'), import('./terrainMode.js'), import('../world/transport/sea/drawnRoute.js')]);
+      const [{ terrainField }, { MODELS, resolveParams }, { groundSampler, waterSampler }, { snapToWater, checkSeaLine, needDepth, SEA_VESSELS }] = await Promise.all([import('../world/gen/terrain/terrain.js'), import('../models/index.js'), import('./terrainMode.js'), import('../world/transport/sea/drawnRoute.js')]);
       const p = resolveParams(MODELS.terrain, node.params);
       const F = terrainField(p, this.ed.ctx.sim?.world?.h ?? this.ed.ctx.scene.world?.h ?? 0.2);
       const ground = groundSampler(F), water = waterSampler(F, p);

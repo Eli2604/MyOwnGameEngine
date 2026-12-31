@@ -1,4 +1,4 @@
-import { SEA_SPECIES } from '../models/seaLife.js';
+import { SEA_SPECIES } from '../files/creatures.js';
 import { waterAt } from './waterBody.js';
 export { waterAt };
 import { emitSound } from '../ai/perception.js';
@@ -7,7 +7,7 @@ import { lodOf } from './animals.js';
 import { simRandom } from './rng.js';
 
 /**
- * Dolphins and whales (models/seaLife.js SEA_SPECIES dolphin, whale), part of the sea life
+ * Dolphins and whales (library/models/seaLife.json SEA_SPECIES dolphin, whale), part of the sea life
  * (sim/seaLife.js stepSea steps them; render/cetaceans.js draws them). w.marine.pods, w.marine.whales.
  *
  *  - The water they swim in (seaAt): the world's (sim/seaLife.js waterColumn), and out past its edge

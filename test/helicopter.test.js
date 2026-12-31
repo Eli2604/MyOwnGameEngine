@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Helicopter, HELI, heliSeats, heliHitZone, heliRayHit, heliToWorld, groundY } from '../src/ai/helicopter.js';
 import { stepRopes } from '../src/ai/rope.js';
-import { VEHICLE_ZONES, vehicleZones, zoneAt } from '../src/models/vehicleZones.js';
+import { VEHICLE_ZONES, vehicleZones, zoneAt } from '../src/sim/vehicleZones.js';
 import { MODELS } from '../src/models/index.js';
 import { RIG_KINDS, RIG_BUTTON, rigTargetFor, BODY_MASS, impactsOf } from '../src/rig/objects.js';
 import { createHeliStage, HELI_ACTS } from '../src/rig/heliStage.js';

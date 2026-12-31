@@ -5,8 +5,8 @@
  */
 import { MELEE, REACT, PAIR_D } from '../ai/melee.js';
 import { normalizeKind } from '../ai/human.js';
-import { SPECIES } from '../models/animal.js';
-import { BREEDS } from '../models/dog.js';
+import { SPECIES } from '../files/creatures.js';
+import { BREEDS } from '../files/creatures.js';
 import { CREATURE_STAND_INS } from './creatureStandIns.js';
 import { mappedInRig, normalizeMotion, MOTION_MODELS, isPlantEntry } from '../objects/motionMap.js';
 import { rigsOfObject } from './rigFiles.js';
@@ -47,7 +47,7 @@ export const VEHICLE_ACTS = {
   // the jet's pilot (sim/ejection.js, render/pilotFigure.js): in his seat, out on it, under the canopy, down
   pilot: { seated: 'Seated (pilot)', eject: 'Eject', steerLeft: 'Parachute: steer left', steerRight: 'Parachute: steer right', flare: 'Parachute: flare', plf: 'Land (PLF)', splashdown: 'Splashdown' },
   boat: { idle: 'Idle bob', cruise: 'Cruise', turn: 'Turn', rough: 'Rough sea' },
-  // the rowing boat (models/rowBoat.js) afloat by Archimedes (sim/buoyancy.js): moored, rowed by one,
+  // the rowing boat (vehicles/boat/rowBoat.js) afloat by Archimedes (sim/buoyancy.js): moored, rowed by one,
   // four aboard (deeper), a rough sea, holed below the waterline (it fills, settles and swamps)
   rowBoat: { idle: 'Moored (bobbing)', row: 'Row', loaded: 'Four aboard', rough: 'Rough sea', holed: 'Holed: takes water' },
 };

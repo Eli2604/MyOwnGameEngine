@@ -128,7 +128,7 @@ export const SCENARIO_ALIASES = {
   rainyHouse: { scenario: 'carrier', zone: 'lake', weather: 'LAKESIDE_RAIN' },
   tankRupture: { scenario: 'carrier', zone: 'carHouse' },
   // (the hallway with sprinklers: the corridor inside the headquarters of the military base on the
-  // camp island, a place of its own: the carrier's file, zone camp, models/militaryBase.js)
+  // camp island, a place of its own: the carrier's file, zone camp, library/models/blastWall.json, road.json)
   hallwaySprinklers: { scenario: 'carrier', zone: 'headquarters' },
   // (the gas cylinders in a bonfire: gas cylinders are objects now, sim/vessels.js; a rack of them
   // in the store room below deck in the carrier, off the main passageway whose gas line bursts and
@@ -145,7 +145,7 @@ export const SCENARIO_ALIASES = {
   railway: { scenario: 'portCity', zone: 'railway' },
   city2: { scenario: 'portCity', zone: 'city2' },
   eastgate: { scenario: 'portCity', zone: 'city2' },
-  // the climbing gym in the city (PLAN3 DR, models/climbGym.js; the Crag that was a scene of its own):
+  // the climbing gym in the city (PLAN3 DR, library/models/climbGym.json; the Crag that was a scene of its own):
   // inside, on a busy evening (its own clock), from the lobby over the bouldering hall; walking in by the door
   crag: { scenario: 'portCity', zone: 'climbGym' },
   climbGym: { scenario: 'portCity', zone: 'climbGym' },

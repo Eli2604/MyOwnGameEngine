@@ -9,7 +9,7 @@ import {
 import { exampleAgent, KIT_AGENTS } from '../src/ai/kitAgents.js';
 import { PRIMARY, fullKit, kitMass, applyKit, mobility, KIT_FIELDS } from '../src/ai/loadout.js';
 import { normalizeAgent, agentToMan, AGENT_PRESETS, squadFromAgents } from '../src/ai/agents.js';
-import { squadMen } from '../src/models/squad.js';
+import { squadMen } from '../src/ai/squadMen.js';
 import { WEAPONS, armourStops } from '../src/sim/wounds.js';
 import { MISSILES } from '../src/ai/formations.js';
 import { NODES } from '../src/ai/skills.js';
@@ -145,7 +145,7 @@ test('saved with the agent and in squads and scene files; old files load as they
   assert.deepEqual(man.kit.gear, A.kit.gear);
   const sq = squadFromAgents({ members: [A, A] });
   const men = squadMen(sq.params);
-  assert.equal(men[0].kit.gear.shield, 'heater', 'a squad\'s man keeps his kit (models/squad.js squadMen)');
+  assert.equal(men[0].kit.gear.shield, 'heater', 'a squad\'s man keeps his kit (library/models/squad.json squadMen)');
   // a scene file round trip
   const scene = { version: 1, world: { size: [10, 4, 10] }, objects: [sq] };
   const back = readSceneFile(sceneFileText(toSceneFile(scene, { id: 'kitTest' }))).scene;
