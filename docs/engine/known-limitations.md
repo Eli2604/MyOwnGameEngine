@@ -1268,6 +1268,14 @@ creatures' zones have their own lines under [People](#people).
   monitor's housing inside the chair's seat), so its picture shows a heap; a rig of pivots to lay them side by side
   would make it a rigged object to the editors. A new camp shape (a fourth whip, another chair) is a piece in a copy of
   render/campPower.js at its REV first, then the maker. (WP-PLACEPARTS4)
+- **The docks are a file a parameter set, their look the first scene's**: buildings/parts/docks/ holds one for each
+  set of the quay's level, the berth and the seed the scenes place (the Fantasy world's, the same as the defaults'),
+  with the look the old drawing gave its owner there (owner 1: render/villageDrawing.js seeds by the owner); another
+  set has no drawing till `node tools/authoring/makeDocksParts.mjs` runs (its voxels show) and warns. (WP-PLACEPARTS5)
+- **The docks asked for with their hull draw it after the rest**: `slipHull` not false (the model always passes false:
+  the yard draws her) puts the hull on the stocks after the file's parts, its tints from a fresh seed, where the old code
+  drew it among them (so its tints, and those of what came after it, differed). The hull stays code: it is framed and
+  planked as the yard gets on, and its ribbands', planks' and shores' tints follow how many frames are up. (WP-PLACEPARTS5)
 
 ## The page stages (FEAT-492, WP-PAGESCENES)
 

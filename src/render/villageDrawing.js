@@ -153,16 +153,36 @@ export class VillageDrawing {
     this.group = new THREE.Group();
     this.group.name = `village:${pr.kind}`;
     const make = VILLAGE_KINDS[pr.kind];
-    this.built = built ?? (make ? make({ ...(pr.params ?? {}), seed: (pr.params?.seed ?? 1) * 7 + (pr.owner ?? 0) * 13 }, { ground: world ? (x, z) => this.groundAt(x, z) : null }) : null);
-    this.parts = this.built?.parts ?? null;
+    // (ctx.params: the placement's own, as the scene gives them: the docks' parts file is named by them, render/docks.js)
+    const made = () => (make ? make({ ...(pr.params ?? {}), seed: (pr.params?.seed ?? 1) * 7 + (pr.owner ?? 0) * 13 }, { ground: world ? (x, z) => this.groundAt(x, z) : null, params: pr.params ?? {} }) : null);
+    this.built = built ?? made();
     this.lodState = {};
     this.level = 0;
     this.check = 0;
     this.collapse = 0; // s left to sweep for its falling voxels
     this.stats = { parts: 0, gone: 0, merged: 0, instanced: 0, drawCalls: 0, tris: 0, inst: {} };
+    // (a model whose file is still being read, { wait }: the docks' parts, asked for when drawn; built once it is in,
+    // its voxels shown till then; render/props.js filesReady waits for it)
+    if (this.built?.wait) {
+      this.waiting = true;
+      this.ready = this.built.wait.then(() => {
+        this.waiting = false;
+        this.built = made();
+        this.finishBuild();
+      });
+      this.built = null;
+      this.parts = null;
+      return;
+    }
+    this.finishBuild();
+  }
+
+  /** Its meshes made from its parts, and tied to its voxels (once its parts are in). */
+  finishBuild() {
+    this.parts = this.built?.parts ?? null;
     if (!this.parts) return;
     this.buildMeshes();
-    if (world) this.bind();
+    if (this.world) this.bind();
   }
 
   // ------------------------------------------------------------ meshes

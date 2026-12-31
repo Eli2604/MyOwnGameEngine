@@ -4404,6 +4404,12 @@ export const CHECKS = {
         'Open `/?scenario=carrier&zone=camp&cam=37,6.2,41.6&look=34.8,5.4,41.4` (the command tent: six monitors with drone feeds on their stands, the operator\'s chair, the tactical map on its stand), `cam=29.5,6.5,37&look=25.5,5.5,40.5` (the two jammers\' whips and coloured lights, the radio mast), `cam=46,14,52&look=32,5,41` (the camp, the floodlight heads on their poles) and `cam=47,7.5,24&look=50.3,6,18.5` (the solar park\'s container with its green status light, the cable along the ground).',
         'Open `/?project=campNight`: the floodlights lit; cut the camp\'s power (blow up the solar park or the turbine\'s cable): the floodlights go out first, then the screens go dark, as before.'],
       answer: 'Do the office\'s fittings and the camp\'s monitors, chair, map, lamps, jammers and status light look and switch exactly as they did?', state: 'waiting' },
+    // (the docks from their library parts: WP-PLACEPARTS5, round 478)
+    { wp: 'WP-PLACEPARTS5', title: 'The docks drawn from their library parts look as before', link: '/?scenario=fantasy&zone=frigate&cam=52,10,13&look=30,6.8,15',
+      steps: ['Open the link at medium and at high: the quay\'s apron looking west, its flagstones, the coping along its edges, the stone bollards with their iron rings, the rope fenders down the berth\'s wall, the lanterns on their posts, the crane and the sheers; the frigate alongside; no error on the page.',
+        'Open `/?scenario=fantasy&zone=frigate&cam=30,11,12&look=14,7.5,5.6` (the slip: the ground ways, the keel blocks, the hull in frame on the stocks in its scaffolding with its stages and ladder, chips under her), `cam=31,10.5,11&look=32,6.8,4` (the sawpit with its log and sawdust, the steam box and its boiler, the stacks of plank and baulks, the pitch pots on their glowing fires), `cam=47,9.5,12&look=41,7.5,4` (the rope walk\'s frame, roof, strands and wheel; the workshop with its bench, tools on the wall and the grindstone) and `cam=9,8.5,12&look=4.5,5.5,16.5` (the boat steps down the quay\'s face, weed at the waterline).',
+        'Open `/?project=frigateShipyard`: the shipwrights at work, the hull on the stocks as before; set fire to the workshop or the timber: it chars and burns away with its voxels as before.'],
+      answer: 'Do the quay, the slip, the sawpit, the timber, the steam box, the rope walk and the workshop look, char and burn exactly as they did?', state: 'waiting' },
   ],
   // ---- the city's room pieces from their file (WP-CITYFILES1, round 470)
   'FEAT-489': [

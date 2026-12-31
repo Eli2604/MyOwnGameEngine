@@ -1117,7 +1117,22 @@ file draws nothing and does not hold the scene. A posed figure with pivots (the 
   drawing made it, `--check`). The renderer keeps what follows the power and the wind (the screens' feeds, lamps,
   lights and status lights switched, the beacon's blink, the rotor, the panels lost) and draws the cables along their
   paths; the turbine, the panels and rack, the drones and the mast were files already (FEAT-200). test/placeParts4.test.js
-  holds both drawings to the old ones object by object.
+  holds both drawings to the old ones object by object;
+- the docks (render/docks.js; FEAT-491 stage 7, WP-PLACEPARTS5): the quay's walls, weed, coping and flagged apron,
+  the bollards, fenders, boat steps and lanterns, the sheers and the crane, the slip's ways, keel blocks and
+  scaffolding, the sawpit, the timber stacks, the steam box and boiler, the pitch pots, the rope walk and the workshop
+  are `buildings/parts/docks/docks-<key>`, a file a parameter set (render/docks.js `docksPartsId`: the quay's level,
+  the berth and the seed; render/placeParts.js), a piece a material, its parts' triangles in the drawing's order; its
+  entry's drawing is the parts list in order (each part's name, material, tint, voxel box, what it follows, its glow,
+  and a run of its piece's triangles or an instance of a shape and its matrix); the shapes it repeats (coping, flags,
+  bollards, fenders, keel blocks, planks, stickers, baulks, wall planks) are one kit, `buildings/parts/docks/kit`.
+  Made by `tools/authoring/makeDocksParts.mjs` from render/docks.js at its REV (`--check`). Drawn through
+  render/villageDrawing.js as before (each part tied to its voxels, charring and going with them); the drawing waits
+  for its file (`{ wait }` from its kind: the voxels shown till then; render/props.js `filesReady`). Kept in code, as
+  they follow the yard: the hull on the stocks (render/docks.js `slipHull`, framed and planked a frame or a strake at a
+  time by render/shipyardDrawing.js) and a stage slung where her shot holes are (another size than its file's); the
+  yard's other pieces (the brow's shapes, spar, cart, sheers, stage, hawser, launch) were files already (FEAT-200).
+  test/placeParts5.test.js holds the drawing to the old one object by object and part by part.
 
 **Left in code**, sized at run time or drawing aids: the window frames (the voxel's size), the route's bridge decks
 and the signs' lettering, the crew's staves, the guard's muzzle flash, the police cars' beacons and bands, the
