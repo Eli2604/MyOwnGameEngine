@@ -254,6 +254,8 @@ texts in src/files/rules/rigLayout.json `text`):
   (`groom.zones`) as each stroke ends, with the agent.
 - the kit's look part (rig/agentKitPanel.js `mountKitSection`, part `'looks'`): **🩹 Skin** — freckles, bruises by
   zone, a blind eye (`freckles`, `bruises`, `blindEye`, shown through operator/faceAnim.js `lifeOf` as in the world);
+  the face's marks of close combat (FEAT-476: a nosebleed, a split lip, a black eye; each on or off, its side, how bad,
+  its age from just hit to healed: `looks.faceMarks`, [marks on the face](../people/weather-and-harm.md#marks-on-the-face));
   **+ Scar** at a spot and size (ai/agentKit.js `scarAt`: a segment in his body's skin layer,
   `body.layers.skin.scars`, the sculpt mode's own), ✕ to clear, 🗿 Sculpt…; tattoos (his looks' `marks`, up to four:
   a spot, a design or a picture, its size, turn and ink); **🦿 Limbs** — each arm and leg sound, weak or paralysed, a

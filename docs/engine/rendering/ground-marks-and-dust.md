@@ -186,7 +186,7 @@ Example: **tracesYard** (a mud yard: the cart going round, a ball, a crate and a
 **The world's own carts and crates as these props** (FEAT-246, WP-PROPTRACE, 2026-12-26): a scene's village cart
 (models/villageProp.js `kind` cart) with `moves` 'hitched' is the cart prop on its own object (props/village/cart, the
 rig's), hitched to a horse walking a round of `round` m across its place (0: the horse stands in its shafts); a scene's
-wooden crate (models/crate.js) with `moves` 'pushed' is the crate prop scaled to its `size` (addGroundProp `scale`: its
+wooden crate (library/models/crate.json) with `moves` 'pushed' is the crate prop scaled to its `size` (addGroundProp `scale`: its
 base, its side where a man pushes it and its own mass by its volume — the rig's base its side —, drawn at that scale;
 `cargo` what is in it, −1 the rig's). Both then have no voxels (a moving crate neither burns nor breaks); without
 `moves` they are voxels as before. models/groundProp.js `groundPropSpec` builds the prop for all three. Example:

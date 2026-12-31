@@ -834,7 +834,8 @@ export class EnemyRenderer {
     // (the bare body's assets not loaded yet: those who wear it wait, drawn as the far crowd is)
     const bareA = full.some((e) => e.body === 'bare') ? bareAssets() : null;
     const notYet = bareA ? [] : full.filter((e) => e.body === 'bare');
-    const { waiting } = this.pool.assign(notYet.length ? full.filter((e) => e.body !== 'bare') : full, dist);
+    // (a new figure dressed as he is built, within the frame's budget for building: WP-FANTASYLOAD)
+    const { waiting } = this.pool.assign(notYet.length ? full.filter((e) => e.body !== 'bare') : full, dist, (f, e) => this.dressOperator(f, e, world));
     waiting.push(...notYet);
     // (a figure shown only once dressed: his garments, his kit's objects, his hair in; till then his stand-in, FEAT-313)
     const wall = typeof performance !== 'undefined' ? performance.now() / 1000 : time;
@@ -1070,16 +1071,13 @@ export class EnemyRenderer {
     C.end(time);
   }
 
-  driveOperator(f, e, world, time, dt, k) {
-    const g = f.group;
-    // a vault, climb or drop under way: its feet fitted to the obstacle's height (operator/rig.js fitParkour)
-    f.pkFit = e.trav && !e.trav.roll && e.trav.geo ? e.trav : null;
-    // a wall move under way (a course's runner, a squad's man on a wall link): his hands and feet on the wall (operator/rig.js fitWall)
-    f.wallFit = e.wallMove ?? null;
-    // the ground under his feet (a slope, a step, a kerb: operator/groundIK.js, AAA-23; near only, by his level of detail)
-    f.groundProbe = groundProbeOf(world);
-    // what his hands are on (a bar top, a door he pushes open: sim/handContacts.js; his hands reach it: operator/handReach.js)
-    f.handTouch = liveTouch(e, world.time ?? time);
+  /**
+   * His looks, what he carries and his body put on his figure (the costly part of a figure's first frame: his body baked, his
+   * hair, hands and garments made; WP-FANTASYLOAD): from driveOperator each frame (nothing done once they are his), and once
+   * as he is given a new figure, within the pool's budget for the frame (render/figurePool.js assign's first), so a scene's
+   * people are dressed a few a frame, not all of them in its first frame. → { cast } (the scene's dress, as dressOf gives it, or null).
+   */
+  dressOperator(f, e, world) {
     // his looks as designed (ai/agents.js): clothing, skin, hair, tattoos; none of
     // his own, his side's colour over the camouflage (ai/friendlyFire.js teamLooks: blue, red, green)
     // (a soldier only: a knight's tabard, a magician's robe, a resident's clothes keep their own)
@@ -1110,6 +1108,20 @@ export class EnemyRenderer {
       f.bodyOf = body;
       f.setBody?.(body);
     }
+    return { cast };
+  }
+
+  driveOperator(f, e, world, time, dt, k) {
+    const g = f.group;
+    // a vault, climb or drop under way: its feet fitted to the obstacle's height (operator/rig.js fitParkour)
+    f.pkFit = e.trav && !e.trav.roll && e.trav.geo ? e.trav : null;
+    // a wall move under way (a course's runner, a squad's man on a wall link): his hands and feet on the wall (operator/rig.js fitWall)
+    f.wallFit = e.wallMove ?? null;
+    // the ground under his feet (a slope, a step, a kerb: operator/groundIK.js, AAA-23; near only, by his level of detail)
+    f.groundProbe = groundProbeOf(world);
+    // what his hands are on (a bar top, a door he pushes open: sim/handContacts.js; his hands reach it: operator/handReach.js)
+    f.handTouch = liveTouch(e, world.time ?? time);
+    const { cast } = this.dressOperator(f, e, world);
     adjustFigure(f, e);
     g.visible = !e.devoured;
     if (e.devoured) return;

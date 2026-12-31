@@ -61,7 +61,10 @@ render/figurePool.js, render/crowdFigures.js):
   first and the eye's draw takes only them ([culling](draw-calls-and-culling.md#3-occlusion-by-the-voxel-world)).
 - **Full figures within a budget** (`FigurePool`, `FIGURE_BUILD`): at most 3 built a frame, and none more once that
   frame's builds have taken 6 ms (at least one a frame), the nearest first. Those still waiting are drawn as the
-  instanced human meanwhile (`standIns`), in their outfit and at their size.
+  instanced human meanwhile (`standIns`), in their outfit and at their size. A new figure's first dressing (his looks,
+  what he carries and his body put on: render/enemies.js `dressOperator`, his body baked, his hair, hands and garments
+  made) is done as he is built and counted in those 6 ms (`assign`'s `first`; WP-FANTASYLOAD): the Fantasy village's nine
+  were built three a frame and then all dressed in the same frames.
 - **Pooled**: a person who leaves (out of the detail range, back to the far crowd) gives his figure back, hidden; the
   next one with the same loadout (armed or bare-handed) takes it, made over as new (`resetFigure`), before anything is
   built. One that cannot be made over (its rifle dropped) is disposed of.

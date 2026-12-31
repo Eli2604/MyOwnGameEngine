@@ -6,6 +6,32 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## People
 
+- **Marks on the face** (FEAT-476, WP-FACEMARKS; [marks on the face](people/weather-and-harm.md#marks-on-the-face)):
+  - No move is an elbow or a head butt yet: the rules' `elbow` and `headButt` spots are used by a move named with them
+    (none in ai/melee.js, ai/closeCombat.js or ai/martialArts.js today).
+  - Where on the face a blow lands is drawn from the move's shares, not from where the fist met the head.
+  - A fall on the face is told by his being held face down or flung the way he faces (sim/flung.js `faceFirst`), not by
+    the ragdoll head's own turn.
+  - You, the player, get none (first person).
+  - The black eye and the split lip share the skin's four scar slots with wounds, scars and bruises. With more than
+    four, the newest wounds come first, then the face's marks, and the zone bruises last.
+  - Far away there is nothing: no tint in the weather masks for the face's blood, and no slots past `lod.slots`.
+  - The blood needs his trace map (the near figures', render/traceFx.js). In the Rig only the selected figure's map is
+    made and stepped.
+  - The swelling is on his own moving head only. The near rung's shared still head and the far meshes have none. The
+    skin-as-cloth (FEAT-377) steps over the swollen shape as it is.
+  - The split lip's cut and the black eye's bruise use the skin's scar colours. Whether the ICT head's lip paint lies
+    over the cut is to be seen in the lead's shot.
+  - Repainting the blood at a new stage fades all the blood within a little over a centimetre of the points painted
+    before, including a hit mark's blood that lies there.
+  - In a game the face's blood is on the near figures' maps at the quality's size (`TR_QUALITY`: 128 at high and ultra),
+    where the face's texel is about 1.1 cm across: a nosebleed's trickle is a soft smear a centimetre wide, not a few
+    millimetres. Only human.html makes its map at `lod.traceN` (256) (WP-FACEMARKS2).
+  - The split lip's colour is the skin's wound colour (operator/skinShader.js: open and wet, a saturated red); only its
+    width, length and freshness come from the rules. A darker cut needs skin shader code, which is full.
+  - The leaning-forward drip rate comes from his head bone's tilt. The trace map's runs go down the face's chart, not
+    down the world as his head is turned.
+
 - **A sneeze in the game is heard unplaced** (WP-TONGUESNEEZE, FEAT-457; FEAT-468 WP-PEOPLEREAL): its sound (audio/voice.js
   `sneeze`, its own) is a cue on the face (`FaceAnim.takeCue`), which plays only where his face is alive (near the
   camera); render/enemies.js plays it in his voice as loud as his distance lets a voice be (audio/radio.js `playVocal`,
@@ -1104,3 +1130,17 @@ The field: [A corn field](world/terrain-and-vegetation.md#a-corn-field). Numbers
 - **The scene is large**: the mock's is about 11 MB (the islands' terrain layers); a real island group more.
 - **Checked in node only**: the browser's views and flight, the play link and the story running in Play have not been
   seen by the package (no browser was run): the lead's run and the user's checks.
+
+## The Fantasy world's load (FEAT-279, WP-FANTASYLOAD)
+
+- **The page not answering in headless Edge** (the lead, 2026-12-31: no screenshot within 60 s after 150 and 240 s) was
+  not reproduced in node. The village built and drawn headless (the view on a stand-in renderer, the other places built
+  as the prebuild's worker builds them, the figures' drapes off the frame as their worker makes them) has no long block:
+  the world 0.6 s, setWorld 0.5 s, the first frame 1.6-1.9 s (the first figure's body baked, 0.5 s; the horse and the
+  bird, 0.3 s), then 0.2-0.8 s for about six frames while the figures are dressed. What node cannot time: the shader
+  programs' compile in the browser's GPU process (software, in headless Edge) and the drape worker failing (each of the
+  village's nine clothes designs then draped on the page's thread, 1.4-4.7 s each, 19 s in all in node).
+- **A figure's first body bake** (operator/sculptLayers.js bakeBody, about 0.5 s the first time) is still one task on
+  the page's thread: the pool's budget lets only one such figure into a frame, it does not split it.
+- **The coarse level's built faces** are flat squares coloured as their voxel (no smoothing, no texture): a house seen
+  from the next place keeps its shape and its colours, not its surface's relief.

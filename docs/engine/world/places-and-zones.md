@@ -143,6 +143,14 @@ their top voxel) and objects; past `coarseFar` only the stand-in. The full look 
 background a few ms a frame (a coarse chunk's samples made in the mesh worker, render/mesher.js `coarseSamples`;
 8 ms a frame, 12 with room).
 
+**The coarse level** (render/scenery.js `coarseSurface`, numbers in src/files/rules/scenery.json `coarse`; WP-FANTASYLOAD,
+FEAT-279): only the ground is merged into cells (`merged`: the ramped ground, rock, water and the trees' voxels, which
+the trees' meshes are drawn over), each cell open to the sky as high as its top voxel (`fitTops`: the shore and the
+terraces in steps of a voxel, not of a cell). What is built of voxels (the Fantasy island's house, mill and tavern, the
+castle's and the temple's stone) is drawn as the open faces of its own voxels, one instanced mesh for each side, with
+the cells' material: from the harbour village the island's house was a lump of 0.8 m cells. At most `maxFineFaces` a
+place (the castle 69 k, the temple 29 k, the island 19 k); more, and it is merged with the ground as before.
+
 **A neighbour's life** (render/scenery.js `neighbourLife`), within the tier's budget: its people (`w.enemies`) as the
 far crowd's figures (render/crowdFigures.js), its ponds' and channels' water (render/waterSurface.js
 InlandWaterRenderer; the sea is the one sea round you), its nearest burning torches and fires lit through the light

@@ -1,0 +1,409 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "solarPark",
+ "label": "Solar panel park",
+ "about": "A solar park: rows of photovoltaic panels tilted towards the sun on steel frames (posts, rails), and a container with the inverter and a battery at its end. Its output (sim/power.js) follows the sun: how high it stands and where (a time-of-day sky, if there is one), the clouds, rain and fog (the weather's sunlight), the angle it meets the panels at, the heat of the cells. Every panel is a voxel of glass (hidden: drawn as a panel by render/campPower.js; ~20 kg a panel: 3.2 mm glass, aluminium frame): broken by a blast or burnt, it gives nothing; the container gone, the park gives nothing. Its power goes to a grid (`grid`: the camp's), along a cable on the ground to (cableX, cableZ). Frame: the panels face `azimuth` (a compass bearing in the model's frame: 180 faces +z, which is south in these worlds; bearing 0 is -z, 90 is +x; the object's rotation turns it with the rest), rows one behind the other along it (from the back, the far side from the sun, to the front), columns across. A panel 1.05 m across, 1.75 m up its slope (portrait), its lower edge 0.55 m over the ground; posts every ~2.2 m, a low one under the front edge, a tall one under the back. The container at the east end of the rows, beside the front row: the inverter cabinets and the battery racks inside (what the check looks at).",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES5)."
+ },
+ "params": {
+  "rows": {
+   "value": 3,
+   "min": 1,
+   "max": 8,
+   "step": 1,
+   "label": "Rows"
+  },
+  "columns": {
+   "value": 8,
+   "min": 1,
+   "max": 24,
+   "step": 1,
+   "label": "Panels in a row"
+  },
+  "tilt": {
+   "value": 30,
+   "min": 0,
+   "max": 70,
+   "step": 1,
+   "label": "Tilt (° from level)"
+  },
+  "azimuth": {
+   "value": 180,
+   "min": 0,
+   "max": 359,
+   "step": 1,
+   "label": "Facing (compass °; 180: south, +z)"
+  },
+  "rowSpacing": {
+   "value": 4,
+   "min": 2,
+   "max": 10,
+   "step": 0.1,
+   "label": "Row spacing (m)"
+  },
+  "panelPower": {
+   "value": 400,
+   "min": 100,
+   "max": 700,
+   "step": 10,
+   "label": "Panel peak power (W)"
+  },
+  "battery": {
+   "value": 1,
+   "min": 0,
+   "max": 200,
+   "step": 0.5,
+   "label": "Battery in the container (kWh; 0: none)"
+  },
+  "charge": {
+   "value": 0.6,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "label": "Battery charged at the start (share)"
+  },
+  "grid": {
+   "value": "camp",
+   "label": "Grid it feeds"
+  },
+  "cableX": {
+   "value": 0,
+   "min": -60,
+   "max": 60,
+   "step": 0.5,
+   "label": "Cable runs to X (m from the container)"
+  },
+  "cableZ": {
+   "value": 0,
+   "min": -60,
+   "max": 60,
+   "step": 0.5,
+   "label": "Cable runs to Z (m from the container)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "d": "=pi/180",
+   "az": "=$azimuth*$d",
+   "f0": "=sin($az)",
+   "f2": "=-cos($az)",
+   "a0": "=cos($az)",
+   "a2": "=sin($az)",
+   "tl": "=$tilt*$d",
+   "PW": 1.05,
+   "PL": 1.75,
+   "low": 0.55,
+   "rise": "=$PL*sin($tl)",
+   "run": "=$PL*cos($tl)",
+   "nrm": [
+    "=$f0*sin($tl)",
+    "=cos($tl)",
+    "=$f2*sin($tl)"
+   ],
+   "thin6": "=min(1,max(0.004,0.006/$h))",
+   "thin3": "=min(1,max(0.004,0.003/$h))",
+   "width": "=$columns*($PW+0.03)",
+   "posts": "=max(2,ceil($width/2.2)+1)",
+   "panels": {
+    "@each": [
+     {
+      "as": "r",
+      "from": 0,
+      "while": {
+       "test": "=$r-$rows",
+       "below": 0
+      }
+     },
+     {
+      "as": "c",
+      "from": 0,
+      "while": {
+       "test": "=$c-$columns",
+       "below": 0
+      }
+     }
+    ],
+    "let": {
+     "v0": "=($r-($rows-1)/2)*$rowSpacing",
+     "u": "=-$width/2+($c+0.5)*($PW+0.03)"
+    },
+    "item": [
+     "=$a0*($u)+$f0*($v0)",
+     "=$low+$rise/2",
+     "=$a2*($u)+$f2*($v0)"
+    ]
+   },
+   "cu": "=$width/2+2.2",
+   "cv": 0,
+   "cx": "=$a0*$cu+$f0*$cv",
+   "cz": "=$a2*$cu+$f2*$cv",
+   "ext": [
+    "=abs($a0)*1.2+abs($f0)*1.5",
+    "=abs($a2)*1.2+abs($f2)*1.5"
+   ],
+   "ex": "$ext.0",
+   "ez": "$ext.1"
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "repeat": [
+     {
+      "as": "r",
+      "from": 0,
+      "while": {
+       "test": "=$r-$rows",
+       "below": 0
+      }
+     },
+     {
+      "as": "j",
+      "from": 0,
+      "while": {
+       "test": "=$j-$posts-$columns",
+       "below": 0
+      }
+     }
+    ],
+    "let": {
+     "post": {
+      "@if": {
+       "test": "=$j-$posts",
+       "below": 0
+      },
+      "then": true,
+      "else": false
+     },
+     "v0": "=($r-($rows-1)/2)*$rowSpacing",
+     "up": "=-$width/2+$width*$j/($posts-1)",
+     "vf": "=$v0+$run/2-0.1",
+     "vb": "=$v0-$run/2+0.1",
+     "c": "=$j-$posts",
+     "u": "=-$width/2+($c+0.5)*($PW+0.03)",
+     "lo0": "=$a0*($u-$PW/2)+$f0*($v0-$run/2)",
+     "lo2": "=$a2*($u-$PW/2)+$f2*($v0-$run/2)",
+     "hi0": "=$a0*($u+$PW/2)+$f0*($v0+$run/2)",
+     "hi2": "=$a2*($u+$PW/2)+$f2*($v0+$run/2)"
+    },
+    "items": [
+     {
+      "@if": "post",
+      "then": {
+       "shape": "cylinder",
+       "a": [
+        "=$a0*($up)+$f0*($vf)",
+        -0.4,
+        "=$a2*($up)+$f2*($vf)"
+       ],
+       "b": [
+        "=$a0*($up)+$f0*($vf)",
+        "=$low+0.05",
+        "=$a2*($up)+$f2*($vf)"
+       ],
+       "r": 0.05,
+       "material": "steel",
+       "color": [
+        0.6,
+        0.62,
+        0.63
+       ],
+       "anchored": true,
+       "density": "$thin6"
+      },
+      "else": {
+       "shape": "box",
+       "min": [
+        "=min($lo0,$hi0)",
+        "=$low+$rise/2-max($h*0.4,0.05)",
+        "=min($lo2,$hi2)"
+       ],
+       "max": [
+        "=max($lo0,$hi0)",
+        "=$low+$rise/2+max($h*0.4,0.05)",
+        "=max($lo2,$hi2)"
+       ],
+       "material": "glass",
+       "hidden": true,
+       "anchored": true,
+       "density": "$thin6"
+      }
+     },
+     {
+      "@if": "post",
+      "then": {
+       "shape": "cylinder",
+       "a": [
+        "=$a0*($up)+$f0*($vb)",
+        -0.4,
+        "=$a2*($up)+$f2*($vb)"
+       ],
+       "b": [
+        "=$a0*($up)+$f0*($vb)",
+        "=$low+$rise-0.05",
+        "=$a2*($up)+$f2*($vb)"
+       ],
+       "r": 0.05,
+       "material": "steel",
+       "color": [
+        0.6,
+        0.62,
+        0.63
+       ],
+       "anchored": true,
+       "density": "$thin6"
+      }
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "=$cx-$ex",
+       0,
+       "=$cz-$ez"
+      ],
+      "max": [
+       "=$cx+$ex",
+       2.5,
+       "=$cz+$ez"
+      ],
+      "material": "steel",
+      "color": [
+       0.36,
+       0.42,
+       0.34
+      ],
+      "density": "$thin3",
+      "anchored": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=$cx-$ex+$h",
+       "$h",
+       "=$cz-$ez+$h"
+      ],
+      "max": [
+       "=$cx+$ex-$h",
+       "=2.5-$h",
+       "=$cz+$ez-$h"
+      ],
+      "mode": "carve"
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=$cx-0.6",
+       0,
+       "=$cz-0.6"
+      ],
+      "max": [
+       "=$cx+0.6",
+       1.9,
+       "=$cz+0.6"
+      ],
+      "material": "steel",
+      "color": [
+       0.7,
+       0.72,
+       0.74
+      ],
+      "density": 0.15,
+      "anchored": true
+     }
+    ]
+   },
+   {
+    "into": "generators",
+    "value": [
+     {
+      "kind": "solar",
+      "grid": "$grid",
+      "p": [
+       "$cx",
+       1,
+       "$cz"
+      ],
+      "check": [
+       "$cx",
+       1,
+       "$cz"
+      ],
+      "n": "$nrm",
+      "peak": "$panelPower",
+      "panels": "=ceil($rows)*ceil($columns)",
+      "panelChecks": "$panels",
+      "battery": "$battery",
+      "charge": "$charge",
+      "output": 0,
+      "state": "idle"
+     }
+    ]
+   },
+   {
+    "into": "props",
+    "value": [
+     {
+      "type": "solarPark",
+      "p": [
+       0,
+       0,
+       0
+      ],
+      "panels": "$panels",
+      "f": [
+       "$f0",
+       0,
+       "$f2"
+      ],
+      "a": [
+       "$a0",
+       0,
+       "$a2"
+      ],
+      "tilt": "$tl",
+      "PW": "$PW",
+      "PL": "$PL",
+      "low": "$low",
+      "rows": "$rows",
+      "columns": "$columns",
+      "rowSpacing": "$rowSpacing",
+      "container": [
+       "$cx",
+       0,
+       "$cz"
+      ],
+      "containerExt": "$ext",
+      "cable": {
+       "@if": {
+        "any": [
+         "cableX",
+         "cableZ"
+        ]
+       },
+       "then": [
+        [
+         "$cx",
+         0.05,
+         "$cz"
+        ],
+        [
+         "=$cx+$cableX",
+         0.05,
+         "=$cz+$cableZ"
+        ]
+       ],
+       "else": null
+      }
+     }
+    ]
+   }
+  ]
+ }
+}
