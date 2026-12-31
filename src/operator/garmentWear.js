@@ -11,6 +11,7 @@ import { FUR_WIND } from '../render/furShade.js';
 import { layersKey } from '../sim/bodyLayers.js';
 import { drapeGeometry, clothMaterial } from './clothFigure.js';
 import { clothKindsFrame, clothKindsClear } from './clothPile.js';
+import { skinVertexAt } from './dqSkin.js';
 
 /**
  * A garment of another figure worn by this one (FEAT-204, PLAN3 HD): a 📦 library object tagged as a garment
@@ -455,22 +456,9 @@ function stepLive(fig, it, dt, L) {
   }
   fig.skel.update();
   const bm = fig.skel.boneMatrices;
-  const S = it.skinned, P = D.pos, si = it.mesh.geometry.attributes.skinIndex.array, sw = D.sw;
-  for (let i = 0; i < D.n; i++) {
-    let x = 0, y = 0, z = 0;
-    const px = P[i * 3], py = P[i * 3 + 1], pz = P[i * 3 + 2];
-    for (let k = 0; k < 4; k++) {
-      const w = sw[i * 4 + k];
-      if (w <= 0) continue;
-      const o = si[i * 4 + k] * 16;
-      x += w * (bm[o] * px + bm[o + 4] * py + bm[o + 8] * pz + bm[o + 12]);
-      y += w * (bm[o + 1] * px + bm[o + 5] * py + bm[o + 9] * pz + bm[o + 13]);
-      z += w * (bm[o + 2] * px + bm[o + 6] * py + bm[o + 10] * pz + bm[o + 14]);
-    }
-    S[i * 3] = x;
-    S[i * 3 + 1] = y;
-    S[i * 3 + 2] = z;
-  }
+  // (his programs' skinning, FEAT-477: operator/dqSkin.js)
+  const S = it.skinned, P = D.pos, si = it.mesh.geometry.attributes.skinIndex.array, sw = D.sw, na = it.mesh.geometry.attributes.normal?.array;
+  for (let i = 0; i < D.n; i++) skinVertexAt(bm, si, sw, P, na, i, S);
   // his limbs' capsules where they are now (his flesh's radii)
   const K = fig.kitGear;
   if (K.capsFlesh !== fig.flesh || !K.caps) {

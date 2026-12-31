@@ -145,6 +145,26 @@ export const VEL_CHUNKS = {
 #ifdef VEL_ON
 	vVelCur = gl_Position;
 #endif`,
+	// (FEAT-477 WP-SKINNING: the figure's volume-keeping blend, operator/dqSkin.js, at its marks round three's skinning: the
+	// previous point before its skinning kept, then skinned by last frame's bones the same way, its blend and corrective
+	// last frame's (the state is in the previous bones' texture too); velBase the blended point, so project_vertex adds nothing)
+	dq_pre: /* glsl */ `
+#ifdef VEL_ON
+	vec3 dqV0 = velPrev + transformed - velBase;
+#endif`,
+	dq_post: /* glsl */ `
+#ifdef VEL_ON
+	velBase = transformed;
+	{
+		mat4 dqP0m = dqBone( velPrevBoneTexture, skinIndex.x ), dqP1m = dqBone( velPrevBoneTexture, skinIndex.y ), dqP2m = dqBone( velPrevBoneTexture, skinIndex.z ), dqP3m = dqBone( velPrevBoneTexture, skinIndex.w );
+		DqS dqQ = dqBlend( velPrevBoneTexture, dqP0m, dqP1m, dqP2m, dqP3m, skinIndex, skinWeight, normal );
+		if ( dqQ.a > 0. ) {
+			vec4 dqVb = bindMatrix * vec4( dqV0 - dqS.off + dqQ.off, 1.0 );
+			vec4 dqL = dqP0m * dqVb * skinWeight.x + dqP1m * dqVb * skinWeight.y + dqP2m * dqVb * skinWeight.z + dqP3m * dqVb * skinWeight.w;
+			velPrev = ( bindMatrixInverse * vec4( mix( dqL.xyz, dqApply( dqQ, dqVb.xyz ), dqQ.a ), 1.0 ) ).xyz;
+		}
+	}
+#endif`,
 };
 
 /**
@@ -164,6 +184,8 @@ export function inlineVelocity(src, C = THREE.ShaderChunk) {
   put(C.skinning_pars_vertex, '', VEL_CHUNKS.skinning_pars_vertex);
   put(C.skinning_vertex, VEL_CHUNKS.skinning_vertex_before, VEL_CHUNKS.skinning_vertex_after);
   put(C.project_vertex, VEL_CHUNKS.project_vertex_before, VEL_CHUNKS.project_vertex_after);
+  // (the figure's volume-keeping skinning's marks: operator/dqSkin.js DQ_MARK_PRE, DQ_MARK_POST)
+  for (const [mark, add] of [['/*dqSkinPre*/', VEL_CHUNKS.dq_pre], ['/*dqSkinPost*/', VEL_CHUNKS.dq_post]]) if (src.includes(mark)) src = src.split(mark).join(MARK + add + '\n');
   return src;
 }
 

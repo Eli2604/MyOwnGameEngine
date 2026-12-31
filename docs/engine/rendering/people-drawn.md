@@ -132,6 +132,10 @@ face where set; the spots' loop runs only at the fine-detail rung on the ICT hea
   `figureLadder.jiggle`: 1 down to low, 0 at the lowest) are the close rung's: eight springs a figure (operator/rig.js
   `jiggleStep`, about 2 µs a figure a frame; `JIGGLE_COST`), their offsets one uniform of the one operator program; the
   other rungs keep his build's silhouette.
+- **Joints that keep their volume** (FEAT-477; `figureLadder.dq`: 1 on ultra, high and
+  medium, 0 on low and lowest) at the close and near rungs: dual-quaternion skinning mixed with linear and the main
+  joints' correctives ([how the body bends](../people/body.md#how-the-body-bends-at-its-joints-feat-477)); the far rung,
+  the crowd and the WebGPU path keep linear skinning. A switch in his bone texture, not a program per tier.
 - **The teeth close up** ([FEAT-233](../../plans/PLAN.md#feat-233) T2; `figureLadder.teeth`: 1 on ultra, high and medium, 0
   on low and lowest) are the close rung's: a mesh a tooth and the gums from his teeth set, in the head's own mesh (2176
   triangles, opened by the vertex shader; [teeth close up](../people/hair-and-faces.md#teeth-close-up)); elsewhere the

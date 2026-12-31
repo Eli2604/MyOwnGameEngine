@@ -25,6 +25,7 @@ import { JIG_N } from '../sim/bodyDesign.js';
 import { clothFollow, bandOf } from '../sim/softSkin.js';
 import { ictHeadReady, skinEndOf, bodyProfile, NECK_FOOT, HEAD as ICT_HEAD } from './ictHead.js';
 import { fitKit, unfitKit, kitPieces, KIT_FIT_RULES } from './kitFit.js';
+import { dqSkinMaterial, skinVertexAt } from './dqSkin.js';
 
 /**
  * Cloth by patterns on a figure (the sculpting tool's phase 4; the patterns sim/clothPattern.js, the
@@ -729,6 +730,8 @@ export function clothMaterial(g) {
     FABRIC_SCAN_STATS.garments++;
   });
   mat.userData.cloth = U;
+  // (FEAT-477: skinned as his body is, keeping its volume where his skeleton says so: operator/dqSkin.js)
+  dqSkinMaterial(mat);
   patchShader(mat, 'clothFigure:157', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
@@ -1357,28 +1360,14 @@ export class ClothRig {
     this.step(dt, this.lateL);
     fastenFrame(this, this.fastenDist ?? 0, LIVE.name);
   }
-  /** Where his skin carries each vertex of a garment now (world, into it.skinned): the skinned mesh's own sum. */
+  /** Where his skin carries each vertex of a garment now (world, into it.skinned): his programs' skinning (operator/dqSkin.js skinVertexAt). */
   skinNow(it) {
     const fig = this.fig, D = it.D;
     if (!it.skinned || it.skinned.length !== D.n * 3) it.skinned = new Float32Array(D.n * 3);
     fig.skel.update();
     const bm = fig.skel.boneMatrices;
-    const S = it.skinned, P = D.pos, si = it.mesh.geometry.attributes.skinIndex.array, sw = D.sw;
-    for (let i = 0; i < D.n; i++) {
-      let x = 0, y = 0, z = 0;
-      const px = P[i * 3], py = P[i * 3 + 1], pz = P[i * 3 + 2];
-      for (let k = 0; k < 4; k++) {
-        const w = sw[i * 4 + k];
-        if (w <= 0) continue;
-        const o = si[i * 4 + k] * 16;
-        x += w * (bm[o] * px + bm[o + 4] * py + bm[o + 8] * pz + bm[o + 12]);
-        y += w * (bm[o + 1] * px + bm[o + 5] * py + bm[o + 9] * pz + bm[o + 13]);
-        z += w * (bm[o + 2] * px + bm[o + 6] * py + bm[o + 10] * pz + bm[o + 14]);
-      }
-      S[i * 3] = x;
-      S[i * 3 + 1] = y;
-      S[i * 3 + 2] = z;
-    }
+    const S = it.skinned, P = D.pos, si = it.mesh.geometry.attributes.skinIndex.array, sw = D.sw, na = it.mesh.geometry.attributes.normal?.array;
+    for (let i = 0; i < D.n; i++) skinVertexAt(bm, si, sw, P, na, i, S);
     return S;
   }
   /** A garment's live mesh drawn at pos (world). */
