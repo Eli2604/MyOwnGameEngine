@@ -45,6 +45,7 @@ import { writeObject, readIndex, LIBRARY_DIR } from '../../scripts/devObjects.mj
 import { compactGlb } from '../../src/objects/glbCompact.js';
 import { cityPlace } from '../../src/world/gen/city/cityPlace.js';
 import PARK_CITY from '../../src/files/rules/parkCity.json' with { type: 'json' };
+import { addFlights } from './makeFlyThrough.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url)).replace(/[\\/]$/, '');
 /** The scenes whose files hold city buildings (the region's three cities, FEAT-272: tools/authoring/makeRegion.mjs). */
@@ -227,6 +228,8 @@ async function writeScenes() {
       S.zones[k] = zone;
       done.push(`${k} (${zone.city.layout.buildings.length} buildings, ${Object.keys(interiors).length} insides)`);
     }
+    // (its city places' fly-throughs made again from their new layouts: tools/authoring/makeFlyThrough.mjs, FEAT-478)
+    if (done.length) addFlights(F);
     await writeSceneFile(key, F);
     console.log(`${key}: ${done.join(', ')}; ${(Buffer.byteLength(JSON.stringify(F)) / 1048576).toFixed(2)} MB; ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   }
@@ -262,6 +265,8 @@ async function writeParkCity(C = PARK_CITY) {
   const L = zone.city.layout;
   const scene = { name: C.name, description: C.description, weather: { ...C.weather }, timeScale: 1, walkKit: 'civilian', startZone: C.zone, zones: { [C.zone]: zone } };
   const F = { format: 'fireSim.scene', version: 1, id: C.key, name: C.name, description: C.description, start: { as: 'environment' }, scene };
+  // (its fly-through: a film camera and a sequence of its Movie, from its layout: tools/authoring/makeFlyThrough.mjs, FEAT-478)
+  addFlights(F);
   const dir = join(ROOT, 'public', 'examples', 'scenes', C.key);
   await mkdir(dir, { recursive: true });
   const P = await import('../../src/files/project.js');
@@ -273,7 +278,7 @@ async function writeParkCity(C = PARK_CITY) {
   // (its line in the scenes' index, as scripts/scenes.mjs export writes it: its places as it opens, its summary)
   const places = Object.keys(liftPlaces(JSON.parse(JSON.stringify(scene))).zones).length;
   const D = C.description;
-  const entry = { id: C.key, title: C.name, category: C.category, thumbnail: `${C.key}/thumbnail.svg`, scene: `${C.key}.scene.json`, scenes: [`${C.key}.scene.json`], start: { as: 'environment' }, places, summary: D.length > 200 ? D.slice(0, D.lastIndexOf(' ', 197)) + '…' : D, bytes: 0 };
+  const entry = { id: C.key, title: C.name, category: C.category, thumbnail: `${C.key}/thumbnail.svg`, scene: `${C.key}.scene.json`, scenes: [`${C.key}.scene.json`], start: { as: 'environment' }, places, movie: true, summary: D.length > 200 ? D.slice(0, D.lastIndexOf(' ', 197)) + '…' : D, bytes: 0 };
   const ip = join(ROOT, 'public', 'examples', 'scenes', 'index.json');
   const I = JSON.parse(await readFile(ip, 'utf8'));
   const at = I.projects.findIndex((e) => e.id === C.key);
