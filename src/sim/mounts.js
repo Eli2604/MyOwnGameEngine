@@ -6,6 +6,7 @@ import { shoot } from './wounds.js';
 import { loudNoise, playerNow, defendAgainst } from './animals.js';
 import { simRandom } from './rng.js';
 import { tuned } from '../rig/rigTuning.js';
+import { rideSeats, seatPlace, astrideSeat } from './animalRide.js';
 
 /**
  * Men on animals (PLAN3 Z, the user's knights and Hannibal's elephants; library/models/cavalry.json): knights
@@ -27,6 +28,11 @@ import { tuned } from '../rig/rigTuning.js';
  *    to. A fire near an elephant panics it: it runs amok (its amble, swerving), trumpeting, trampling
  *    friend and foe, its riders clinging on in the howdah, till it calms down.
  *  - A rider killed falls off; a horse killed, its rider is down beside it.
+ *  - An animal as a group's vehicle (FEAT-480, WP-ANIMALRIDE: models/groupExpand.js, ai/groupRide.js): an elephant with
+ *    the kit's howdah (or saddled horses) of a 👥 group, its riders on its seats (sim/animalRide.js: the mahout astride its
+ *    neck, the others seated on the howdah's benches, each where its bones carry the seat), the group's kind ride: they go
+ *    along the group's route in its formation (file, or abreast for a line: src/files/rules/animalRide.json move) and
+ *    never charge (cav.charge false).
  */
 const TAU = Math.PI * 2;
 const SEAT_DROP = 0.45;
@@ -49,6 +55,9 @@ export function onAnimal(a, q) {
 export function seatsOf(a) {
   const S = SPECIES[a.species];
   const sh = S.shoulder;
+  // (the kit's seats, FEAT-480: the howdah's anchors at rest, bind space at size 1 as these)
+  const kit = rideSeats(a);
+  if (kit?.some((q) => q.anchor)) return kit.map((q, k) => { const P = seatPlace({ ...a, p: [0, 0, 0], yaw: 0, size: 1, tackS: 1, tackLocal: null }, k); return P ? [P.hips[0], P.hips[1], P.hips[2]] : [0, sh, 0]; });
   if (a.species === 'horse') return [[0, sh * 1.03, 0.15 * sh]];
   // (the howdah's floor on the elephant's back: render/beasts.js puts it there)
   const y = sh * 1.06, hw = 0.19 * sh * 0.5, hl = 0.24 * sh * 0.5, z = -0.02 * sh;
@@ -72,7 +81,9 @@ export function seatRig(species) {
   const T = SEAT_T.get(species);
   return Array.isArray(T.hips) && Array.isArray(T.stirrup) ? T : null;
 }
-export function astrideOn(a) {
+export function astrideOn(a, m = null) {
+  // (a rider of the kit's seats, FEAT-480: the mahout astride its neck; one seated on a bench: none)
+  if (a && rideSeats(a)?.some((q) => q.anchor)) return m ? astrideSeat(a, m.seat ?? 0) : null;
   const T = a ? seatRig(a.species) : null;
   if (!T) return null;
   const y = a.yaw ?? 0, c = Math.cos(y), s = Math.sin(y);
@@ -146,7 +157,9 @@ function linkRiders(w) {
     G.members.sort((x, y) => x.cavIndex - y.cavIndex);
     // (its route in the world: offsets from where the object stands)
     const h = G.members[0].home ?? G.members[0].p;
-    G.pts = (G.route?.length ? G.route : [[0, 0]]).map(([x, z]) => [h[0] + x, h[1], h[2] + z]);
+    // (a group's ride, FEAT-480: its route in the group's own frame, turned as it was placed: its first animal's yaw as the world is made)
+    const r = G.frame ? G.members[0].yaw ?? 0 : 0, c = Math.cos(r), sn = Math.sin(r);
+    G.pts = (G.route?.length ? G.route : [[0, 0]]).map(([x, z]) => [h[0] + x * c + z * sn, h[1], h[2] - x * sn + z * c]);
   }
 }
 
@@ -176,8 +189,8 @@ function stepGroup(sim, G, dt, now) {
   const alive = G.members.filter((a) => !a.dead);
   if (!alive.length) return;
   const elephants = G.kind === 'elephants';
-  // a hostile one near: the charge (looked for twice a second)
-  if (now >= (G.lookT ?? 0)) {
+  // a hostile one near: the charge (looked for twice a second; a group's ride never charges: FEAT-480)
+  if (G.charge !== false && now >= (G.lookT ?? 0)) {
     G.lookT = now + 0.5;
     const lead = alive.find((a) => a.rider && !a.rider.dead) ?? alive[0];
     let best = null;
@@ -203,7 +216,8 @@ function stepMember(sim, G, a, i, alive, dt, now) {
   const w = sim.world;
   const S = SPECIES[a.species];
   const sz = a.size ?? 1;
-  const elephants = G.kind === 'elephants';
+  // (a group's ridden elephant as a war elephant here: a fire panics it, it goes on without its mahout; FEAT-480)
+  const elephants = G.kind === 'elephants' || (G.kind === 'ride' && a.species === 'elephant');
   const R = (a.ride ??= { gear: 0, v: 0, spook: null, rearT: -9 });
   a.bodyH = S.shoulder * 0.72 * sz;
   a.bodyC = [a.p[0], a.p[1] + a.bodyH, a.p[2]];
@@ -253,9 +267,11 @@ function stepMember(sim, G, a, i, alive, dt, now) {
       } else {
         const L = alive[0];
         const fwd = [Math.sin(L.yaw ?? 0), Math.cos(L.yaw ?? 0)];
-        const row = elephants ? i : Math.ceil(i / 2), col = elephants ? 0 : i % 2 ? 1 : -1;
-        const gap = elephants ? 7.5 : 3.8;
-        const slot = [L.p[0] - fwd[0] * row * gap - fwd[1] * col * 0.9, L.p[1], L.p[2] - fwd[1] * row * gap + fwd[0] * col * 0.9];
+        // (a group's ride, FEAT-480: its gap, and abreast in a line formation: G.gap, G.abreast)
+        const line = G.abreast != null;
+        const row = line ? 0 : elephants || G.kind === 'ride' ? i : Math.ceil(i / 2), col = line ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) : elephants || G.kind === 'ride' ? 0 : i % 2 ? 1 : -1;
+        const gap = G.gap ?? (elephants ? 7.5 : 3.8), across = line ? G.abreast : 0.9;
+        const slot = [L.p[0] - fwd[0] * row * gap - fwd[1] * col * across, L.p[1], L.p[2] - fwd[1] * row * gap + fwd[0] * col * across];
         const d = hd(a.p, slot);
         // (ahead of its place: it waits; behind: it hurries)
         const ahead = (slot[0] - a.p[0]) * fwd[0] + (slot[2] - a.p[2]) * fwd[1];
@@ -375,6 +391,18 @@ function placeRiders(sim, a, now) {
       continue;
     }
     if (m.mount !== a) continue;
+    // (the kit's seats, FEAT-480: each where the animal's bones carry it, sim/animalRide.js)
+    const P = seatPlace(a, k);
+    if (P) {
+      m.p = P.root;
+      m.yaw = P.yaw;
+      m.moving = false;
+      m.speed = 0;
+      m.state = 'mounted';
+      m.anim = P.anim;
+      m.animPhase = null;
+      continue;
+    }
     const q = seats[Math.min(k, seats.length - 1)];
     const p = onAnimal(a, q);
     const horse = a.species === 'horse';

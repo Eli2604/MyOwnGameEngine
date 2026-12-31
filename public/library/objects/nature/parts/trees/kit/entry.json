@@ -1,0 +1,205 @@
+{
+ "id": "nature/parts/trees/kit",
+ "name": "Tree close-up kit (drawn)",
+ "tags": [
+  "tree",
+  "fungus",
+  "bracket",
+  "ivy",
+  "moss",
+  "lichen",
+  "mistletoe",
+  "resin",
+  "nest"
+ ],
+ "source": "designed",
+ "created": 1798675200000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 241564
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [
+  {
+   "name": "shelf",
+   "color": "#ffffff",
+   "material": "wood"
+  },
+  {
+   "name": "hoof",
+   "color": "#ffffff",
+   "material": "wood"
+  },
+  {
+   "name": "conk",
+   "color": "#ffffff",
+   "material": "wood"
+  },
+  {
+   "name": "stem",
+   "color": "#ffffff",
+   "material": "twigs"
+  },
+  {
+   "name": "leaf",
+   "color": "#ffffff",
+   "material": "leaves"
+  },
+  {
+   "name": "pad",
+   "color": "#ffffff",
+   "material": "leaves"
+  },
+  {
+   "name": "lichen",
+   "color": "#ffffff",
+   "material": "leaves"
+  },
+  {
+   "name": "mistletoe",
+   "color": "#ffffff",
+   "material": "leaves"
+  },
+  {
+   "name": "resin",
+   "color": "#ffffff",
+   "material": "wood"
+  },
+  {
+   "name": "nest",
+   "color": "#ffffff",
+   "material": "paper"
+  }
+ ],
+ "kg": null,
+ "shape": null,
+ "category": "Nature",
+ "rev": 1,
+ "savedAt": "2026-12-31T10:02:12.856Z",
+ "generator": {
+  "model": "treeDetail",
+  "by": "tools/authoring/makeTreeParts.mjs",
+  "rev": "7dcb61483",
+  "from": "the close-up kit of every tree",
+  "drawing": null
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 0,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [],
+ "pieces": [
+  {
+   "id": "piece-shelf",
+   "name": "shelf",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "tags": []
+  },
+  {
+   "id": "piece-hoof",
+   "name": "hoof",
+   "regions": [
+    1
+   ],
+   "material": "wood",
+   "tags": []
+  },
+  {
+   "id": "piece-conk",
+   "name": "conk",
+   "regions": [
+    2
+   ],
+   "material": "wood",
+   "tags": []
+  },
+  {
+   "id": "piece-stem",
+   "name": "stem",
+   "regions": [
+    3
+   ],
+   "material": "twigs",
+   "tags": []
+  },
+  {
+   "id": "piece-leaf",
+   "name": "leaf",
+   "regions": [
+    4
+   ],
+   "material": "leaves",
+   "tags": []
+  },
+  {
+   "id": "piece-pad",
+   "name": "pad",
+   "regions": [
+    5
+   ],
+   "material": "leaves",
+   "tags": []
+  },
+  {
+   "id": "piece-lichen",
+   "name": "lichen",
+   "regions": [
+    6
+   ],
+   "material": "leaves",
+   "tags": []
+  },
+  {
+   "id": "piece-mistletoe",
+   "name": "mistletoe",
+   "regions": [
+    7
+   ],
+   "material": "leaves",
+   "tags": []
+  },
+  {
+   "id": "piece-resin",
+   "name": "resin",
+   "regions": [
+    8
+   ],
+   "material": "wood",
+   "tags": []
+  },
+  {
+   "id": "piece-nest",
+   "name": "nest",
+   "regions": [
+    9
+   ],
+   "material": "paper",
+   "tags": []
+  }
+ ],
+ "thumbFile": "thumb.webp",
+ "thumbRev": 1
+}

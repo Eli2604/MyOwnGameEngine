@@ -233,11 +233,10 @@ test("the frigate's guns, anchors and capstan from their files (FEAT-200: ships/
   assert.deepEqual(d.rudderMeshes.map((m) => tris(m.geometry)), [50, 110, 28], 'the rudder: copper, black, the tiller');
   assert.equal(tris(d.lanternGlass.geometry), 200, "the seven lanterns' glass");
   const { buildFrigateHull } = await import('../src/render/frigateHull.js');
-  const { frigateLayout } = await import('../src/vehicles/ship/frigateLayout.js');
-  const B = buildFrigateHull(frigateLayout(), 1, P);
+  const B = buildFrigateHull(1, P);
   assert.ok(B.list.some((p) => p.name === 'figurehead'), 'the lion on the knee of the head, a part of her hull');
   assert.equal(B.list.filter((p) => p.name.startsWith('launch: ')).length, 6, "the launch's regions, parts of her hull");
-  assert.ok(!buildFrigateHull(frigateLayout(), 1, null).list.some((p) => p.name === 'figurehead'), 'without its files: built without them');
+  assert.ok(!buildFrigateHull(1, null).list.some((p) => p.name === 'figurehead'), 'without its files: built without them');
   // (the one built before they were in: her hull built again with them, the lion and the launch drawn: none were in the page)
   assert.ok(d.hull.parts.list.some((p) => p.name === 'figurehead'), 'her hull built again with the lion');
   assert.equal(d.hull.parts.list.filter((p) => p.name.startsWith('launch: ')).length, 6, 'and the launch');
@@ -268,7 +267,13 @@ test('the submarine against her file: each of its pivots where the drawing turns
   }
   assert.ok(E.rig.pivots.some((P) => P.name === 'screw1'), 'the screws on their pivots');
   const ships = [];
-  for (const sub of ['ships', 'boats', 'parts']) for (const d of await readdir(new URL(`ships/${sub}/`, lib))) ships.push(`ships/${sub}/${d}`);
+  // (a folder of parts, ships/parts/frigate since WP-PLACEPARTS6, holds its objects one level down)
+  const hasEntry = async (id) => readFile(new URL(`${id}/entry.json`, lib)).then(() => true, () => false);
+  for (const sub of ['ships', 'boats', 'parts']) for (const d of await readdir(new URL(`ships/${sub}/`, lib))) {
+    const id = `ships/${sub}/${d}`;
+    if (await hasEntry(id)) ships.push(id);
+    else for (const e of await readdir(new URL(`${id}/`, lib))) if (await hasEntry(`${id}/${e}`)) ships.push(`${id}/${e}`);
+  }
   for (const id of ships) {
     const F = JSON.parse(await readFile(new URL(`${id}/entry.json`, lib), 'utf8'));
     for (const P of F.rig?.pivots ?? []) for (const n of P.parts ?? []) assert.ok(F.parts.some((e) => e.name === `object / ${n}` || e.name === n) || (F.pieces ?? []).some((q) => q.name === n), `${id}: ${P.name}'s part ${n} is in the file (a part or a piece of it, as objects/fileCheck.js has it)`);

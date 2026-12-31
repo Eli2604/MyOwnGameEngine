@@ -1023,8 +1023,9 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   over it. (WP-TACK)
 - **The hanging lead and the resting reins are rigid**: drawn as part of the object on the neck, they do not swing.
   (WP-TACK)
-- **Only dogs and horses wear tack**: the elephant's howdah is still the figure's own variant; a donkey, a camel or
-  cattle have none. (WP-TACK; the knights' barding is the kit's since WP-TACK2)
+- **Only dogs, horses and elephants wear tack**: the elephant its howdah (FEAT-480, WP-ANIMALRIDE; the cavalry's war
+  elephants still the figure's own variant); a donkey, a camel or cattle have none. (WP-TACK; the knights' barding is
+  the kit's since WP-TACK2)
 - **A horse cloth's legs and rider** (FEAT-465, WP-TACK2): the simulated barding or caparison collides with the
   horse's barrel, neck and upper legs (capsules), not its lower legs, its tail or its rider's legs; baked (near, far)
   it is skinned to the body's bones and a striding foreleg or the rider's boot can pass through its front or sides.
@@ -1039,6 +1040,43 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The 📦 Objects stage does not show the tack** on a creature's preview; it is worn once placed. (WP-TACK)
 - **A rigged creature body** (a fitted beast from a photo, `meshId`) wears no tack: its bones are not the horse
   figure's. (WP-TACK)
+
+## An animal tied to a person (FEAT-481)
+
+- **The leash is held at the hand's grip point**: the contact hook (kind `leash`) closes the fist and draws the arm out
+  towards the collar at the close rungs; the walk clip is not changed by the pull (no lean back, no step against it),
+  and further off the lead hangs from the rules' hand estimate. (WP-LEASH, detail by distance)
+- **The lead is drawn near the eye only**: within the line simulation's reach (animalTack.json `lines.sim`, 40 m);
+  beyond it a dog's hanging-lead object is shown to its own distance (`lod.far.leash`, 30 m), so from 30 to 40 m the
+  line, past 40 m no lead at all; another creature's lead (a cat's, a goat's) has no object, only the line. (WP-LEASH)
+- **A lead is kept by pulling the animal, never the person**: past the lead's length the animal is pulled along; a
+  strong dog does not tow its owner, and the lead does not snag on posts or trees between them (it hangs through
+  them). (WP-LEASH)
+- **Another creature's collar point is estimated**: a cat's or a goat's lead is clipped at a point by its species'
+  shoulder height (animalLink.json `line`), not on a collar object (only dogs wear tack). (WP-LEASH)
+- **The city's dogs are with their near walkers only**: a dog walker beyond the near people (the crowd's rungs) is
+  drawn without his dog; it appears at his side as he becomes one of the near ones, and goes when he leaves them.
+  A walker caught by a flight from danger mid-way keeps his dog only if he set off from the walk. (WP-LEASH)
+- **Called by code only**: `callAnimal` brings a free dog to heel; no key, voice command or story action calls it yet.
+  (WP-LEASH)
+
+## An animal as a group's vehicle (FEAT-480)
+
+- **No getting on or off**: the riders are on their seats from the start (seated as the world is made); there is no
+  ladder, no kneeling elephant and no climb up its side, and a rider leaves it only by falling, killed. (WP-ANIMALRIDE)
+- **The route's waits and posts are not kept by the animals**: they ride the route's points without stopping; the men
+  on foot keep them. A route's order (back and forth, one way) is ridden as a loop. (WP-ANIMALRIDE)
+- **The seats follow the body bone, the riders do not lean**: each rider is put on his seat's posed place each step,
+  turned with the elephant's heading only, not with its body's roll or pitch; at the close rung there is no balancing
+  of his upper body to its sway. The pose is the one last drawn (a frame behind). (WP-ANIMALRIDE)
+- **The mahout's legs and the ears**: his feet are placed behind the ears by numbers (src/files/rules/animalRide.json
+  `astride`), not fitted to the neck, and the ears' flaps can pass through his shins. (WP-ANIMALRIDE)
+- **The Groups editor's preview** (its stage) shows the members on foot, not on the animal; the ride is seen placed in
+  a scene. (WP-ANIMALRIDE)
+- **Only the elephant has a howdah**: the horse rides one man in its saddle; a camel, a donkey or a cart's horse are
+  not offered, and an elephant carries the howdah's seven only. (WP-ANIMALRIDE)
+- **The animals do not take a city's streets**: they go straight from point to point of the route, not along the
+  roads or round buildings (the made city's crowds and parks do not use them yet). (WP-ANIMALRIDE)
 
 ## Detail baked into the rungs (FEAT-464)
 
@@ -1086,8 +1124,8 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   terrain at its 1 m cell, so a curve or an ellipse is stepped and a pitch has no white lines; the pond is a metre down,
   filled as the terrain's water fills. (WP-PARKS1)
 - **The people's play is a ring**: players run a ring round a pitch's middle (no ball, no teams, no game), children
-  stand about at the playground (not on the swings), nobody rows on the lake; the dog walkers wait for FEAT-481. The
-  café's tables are not sat at. (WP-PARKS1)
+  stand about at the playground (not on the swings), nobody rows on the lake (the dog walkers came with WP-LEASH: [an animal tied to a
+  person](#an-animal-tied-to-a-person-feat-481)). The café's tables are not sat at. (WP-PARKS1)
 - **An OpenStreetMap park's layout is a rectangle inside its outline**: an L-shaped or long thin park gets its layout
   on its largest middle rectangle (none when thinner than 12 m), only its planting over the rest; its own paths and
   ponds from the map are not read. (WP-PARKS1)
@@ -1276,6 +1314,17 @@ creatures' zones have their own lines under [People](#people).
   the yard draws her) puts the hull on the stocks after the file's parts, its tints from a fresh seed, where the old code
   drew it among them (so its tints, and those of what came after it, differed). The hull stays code: it is framed and
   planked as the yard gets on, and its ribbands', planks' and shores' tints follow how many frames are up. (WP-PLACEPARTS5)
+- **The frigate's hull is a file a seed for its look**: ships/parts/frigate/ holds a hull-<key> for each seed the scenes
+  place (1, 2, 3, 5: the carvings' lumps and every part's tint); a frigate of another seed is drawn with the default
+  seed's look till `node tools/authoring/makeFrigateParts.mjs` runs, and warns. Her hull draws nothing till its files
+  are read (her voxels hidden meanwhile; the scene waits: render/props.js `filesReady`). (WP-PLACEPARTS6)
+- **The frigate's hawse holes drawn as discs**: the old drawing took their two indexed discs' 16 points as unindexed
+  triangles (five stray triangles each, and every later shipPitch triangle a point out); the files hold their
+  triangles, so the holes are dark discs and the pitch after them in its place. (WP-PLACEPARTS6)
+- **The frigate's blocks are one shape**: the old drawing made each frigate's rigging block a lump of `Math.random`'s
+  (a little different in every frigate, every load); ships/parts/frigate/rig-kit holds one (drawn on sim/rng.js
+  `seedRandom(1)`), the same in every frigate. Her rig draws no spars till its files are read (built bare, its
+  materials made, fitted with her other files: the scene waits, render/props.js `filesReady`). (WP-PLACEPARTS8)
 
 ## The page stages (FEAT-492, WP-PAGESCENES)
 
@@ -1287,16 +1336,23 @@ creatures' zones have their own lines under [People](#people).
 - **The stages' planes and blocks are a colour and a roughness, not a library material**: a library material
   (render/materials.js `mat`) carries the world's weather patch, which would change the labs' look; render/pageStage.js
   makes a plain surface from the file's numbers, as the pages did. (WP-PAGESCENES)
-- **The clouds page's light still follows render/view.js applySky in its own copy**: the sun's and hemisphere's colours
-  and strengths at full are the file's; how the hour, the storm and the moon scale them each frame is the page's copy
-  of view.js's formula (one function shared by both needs view.js split first). (WP-PAGESCENES)
-- **The films' event sounds are code**: which one-shot an event of the filmed world makes (audio/introSound.js
-  `introEventSound`, `officeEventSound`: a cannon a gun, a kraken's surfacing a roar, a shot a crack) is a switch on
-  the event's type, kind and name, kept beside the synthesiser; the beds and one-shots of each beat are the films'
-  data. (WP-PAGESCENES)
-- **The camp page's desk, chair and sandbags are still boxes in code** (editor/camp/stage.js, with hand-made
-  materials): left while WP-AUDITPORT2 changes that file; to library objects or the camp's layout after it merges.
-  (WP-PAGESCENES)
+- **The clouds page's weather to light is its own**: how the hour and the moon light the sky is the world view's rule
+  (render/skyLight.js, src/files/rules/skyLight.json: the sun's, the moon's and the night sky's strength, the clouds'
+  light, the sky's light by day; WP-PAGESCENES2), but the page has no world: its grey and storm from the rain, fog and
+  lightning, its fog, its sky's light by night (light.night in its stage file) and its exposure are the page's, as
+  before (the view's come from the scene's weather, ai/perception.js's night and render/nightLight.js). In an eclipse
+  the page now lights as the view does (the sun cut to what passes the moon, the moon dimmed in the Earth's shadow),
+  and with the sun just under the horizon (-2° to about -1.9°) the clouds keep the night sky's floor; its old copy did
+  neither. (WP-PAGESCENES2)
+- **The camp page's desk, monitors, chair and sandbags are the library's materials**: buildings/parts/camp/desk,
+  desk-monitor, desk-chair and sandbag (tools/authoring/makeCampDesk.mjs) carry the material library's painted metal
+  and canvas (render/materials.js) in the old colours and roughness, so they take its wandering colour and the
+  weather patch as the tents beside them do; the page's jammer masts and a drone drawn before its file is read are the
+  same painted metal (render/materials.js `mat`), still shapes in code (a mast a cylinder, a drone a box): the drones'
+  sim (vendor/drones) places them per jammer and drone. (WP-PAGESCENES2)
+- **A film's events table maps an event's type, then one field**: film.sound.events gives an event type a one-shot,
+  or picks one by a single field of the event (the kraken's `kind`, an explosion's `name`); a sound by two fields
+  or by a number (a blast's size) is not expressible. (WP-PAGESCENES2)
 
 ## Corn field (FEAT-473)
 

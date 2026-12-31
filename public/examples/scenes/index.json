@@ -497,7 +497,7 @@
    },
    "summary": "A summer pasture under a wooded ridge. Two knights on barded horses ride along its foot, and the king’s war elephant walks up and down by the cattle with the king and his archers in its howdah; a…",
    "showcase": "pasture",
-   "bytes": 7831
+   "bytes": 16189
   },
   {
    "id": "beeMeadow",
@@ -775,7 +775,7 @@
    "movie": true,
    "summary": "The open sea in a fresh breeze, a frigate cruising. Deep under her a kraken (a mantle of 30 m, eight arms of 63 m): it comes up beside her (a swell over it, the water boiling white, then the mantle…",
    "showcase": "kraken",
-   "bytes": 11858
+   "bytes": 12385
   },
   {
    "id": "krakenStorm",
@@ -890,7 +890,7 @@
    "movie": true,
    "summary": "The game’s opening as a movie, played with the engine’s own systems: a fine evening at the docks, a man of the town asks the captain for a passage and goes aboard with the other passengers; she…",
    "showcase": "intro",
-   "bytes": 63231
+   "bytes": 63739
   },
   {
    "id": "officeMovie",
@@ -908,7 +908,7 @@
    "movie": true,
    "summary": "The second showcase film, played with the engine’s own systems: a van with soldiers drives along a motorway in mist and rain, its wipers going; it comes to an office building at dusk and the team…",
    "showcase": "officeMovie",
-   "bytes": 132952
+   "bytes": 133107
   },
   {
    "id": "spellHall",
@@ -925,7 +925,7 @@
    "movie": true,
    "summary": "A courtyard under an open sky where a magician steps through every node of the skill tree’s Magic branch, one spell after the other, each at a target fit for it: a gust at a smoking brazier, a fire…",
    "showcase": "spellHall",
-   "bytes": 136227
+   "bytes": 136401
   },
   {
    "id": "feast",
@@ -1851,7 +1851,7 @@
    },
    "page": "camp.html",
    "summary": "A camp with a swarm of drones flown by the group logic of the drones repo (vendor/drones); a drone operator walks to his desk with a monitor per drone and a tactical map; jammers cut the link to…",
-   "bytes": 3342
+   "bytes": 3799
   },
   {
    "id": "rigTest",

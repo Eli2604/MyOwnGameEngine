@@ -12,7 +12,7 @@
   "description": "A camp with a swarm of drones flown by the group logic of the drones repo (vendor/drones); a drone operator walks to his desk with a monitor per drone and a tactical map; jammers cut the link to the camp or GNSS.",
   "page": "camp.html",
   "camp": {
-   "note": "The camp page (camp.html: editor/camp/stage.js) as data (FEAT-205: page scenes from their files): the drones' simulation (vendor/drones Simulation: its seed, swarm, terrain, navigation and jammers), the camp levelled to its radius on their terrain, the HESCO ring (the drone camp's layout file, library/objects/props/military/drone-camp, laid for its parameters with its kit off: the ring alone, 22.1 m round, its gate north, 2.652 m open either side; FEAT-485, one camp file for the world's camp and this page), the tents (each library object at x, z, turned ry rad; a crew tent stretched to its size, width × depth m), the sandbags by the gate (a stack: count, rows of three), the operator's desk and chair, his walk from the gate to his chair (x, z), the views (camera and target).",
+   "note": "The camp page (camp.html: editor/camp/stage.js) as data (FEAT-205: page scenes from their files): the drones' simulation (vendor/drones Simulation: its seed, swarm, terrain, navigation and jammers), the camp levelled to its radius on their terrain, the HESCO ring (the drone camp's layout file, library/objects/props/military/drone-camp, laid for its parameters with its kit off: the ring alone, 22.1 m round, its gate north, 2.652 m open either side; FEAT-485, one camp file for the world's camp and this page), the tents (each library object at x, z, turned ry rad; a crew tent stretched to its size, width × depth m), the sandbags by the gate (a stack of the library's sandbag: count, perRow a row, step [along, up] m apart), the operator's desk and chair (their points; objects: the library's desk with the map's stand, a monitor's housing one a drone on it, the chair: FEAT-492, WP-PAGESCENES2), his walk from the gate to his chair (x, z), the views (camera and target).",
    "drones": {
     "seed": 11,
     "swarm": {
@@ -105,7 +105,13 @@
      -12
     ],
     "count": 9,
-    "ry": 0.2
+    "ry": 0.2,
+    "object": "buildings/parts/camp/sandbag",
+    "perRow": 3,
+    "step": [
+     0.62,
+     0.3
+    ]
    },
    "desk": [
     4,
@@ -117,6 +123,11 @@
     0,
     2.95
    ],
+   "objects": {
+    "desk": "buildings/parts/camp/desk",
+    "monitor": "buildings/parts/camp/desk-monitor",
+    "chair": "buildings/parts/camp/desk-chair"
+   },
    "walk": [
     [
      0,

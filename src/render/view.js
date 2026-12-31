@@ -166,7 +166,8 @@ import { SNOW_COVER } from './archipelago.js';
 import { HULL_SNOW } from './hull.js';
 import { deriveWeather } from '../sim/weather.js';
 import { skyState } from '../sim/sky.js';
-import { SkyRenderer, sunColor } from './sky.js';
+import { SkyRenderer } from './sky.js';
+import { skyLight, skyLightDir, skyLightColor, NIGHT_SKY_K } from './skyLight.js';
 import { lod, projection } from './lod.js';
 import { InlandWaterRenderer, WATER_UNIFORMS, setWaterWeather, setWaterSun, setWaterSea } from './waterSurface.js';
 import { WaterFxRenderer } from './waterFx.js';
@@ -188,14 +189,13 @@ const SKY_CLEAR = new THREE.Color(0x8fb7dc);
 const SKY_GREY = new THREE.Color(0x8d939a);
 const SKY_FOG = new THREE.Color(0xb9bec2);
 const SKY_STORM = new THREE.Color(0x3b434c);
-const MOON_LIGHT = new THREE.Color(0xa9bde8);
 // a town's glow by night: on the horizon and the clouds' undersides, and in the sky's light (render/nightLight.js)
 const CITY_GLOW = new THREE.Color(0x3b2c20);
 const CITY_GLOW_HEMI = new THREE.Color(0x8c7258);
 // the night sky's own light (stars, airglow, the town's glow on the clouds): what the ground has with
-// no moon up, as a moonlight's share (a full moon high: 0.2); from high up, a little off the vertical
-export const NIGHT_SKY_K = 0.05;
-const NIGHT_SKY_DIR = [-0.35, 1, 0.25];
+// no moon up, as a moonlight's share; the sky's light by the sun's and the moon's height one rule with the clouds
+// page's (render/skyLight.js, src/files/rules/skyLight.json; FEAT-492, WP-PAGESCENES2)
+export { NIGHT_SKY_K };
 // a fire's light at its own size (its spread) at most this × the daylight (render/view.js updateFireLight)
 export const FIRE_NEAR = 1.5;
 // a bolt's clock: at most this much of its flicker a frame (render/view.js updateBolts)
@@ -1575,9 +1575,8 @@ export class View {
     const S = weather && !this.dark && weather.sky !== false && Number.isFinite(weather.time) ? skyState(weather) : null;
     if (!S) return this.sunDir ?? [0.6, 1.2, 0.4];
     // (a night with no moon up: the faint light of the night sky from high up (NIGHT_SKY_K), not the
-    // sun's from under the horizon)
-    if (S.sun.elevation <= -2 && S.moon.elevation < 1) return NIGHT_SKY_DIR;
-    return S.sun.elevation > -2 ? [S.sun.dir[0], Math.max(0.02, S.sun.dir[1]), S.sun.dir[2]] : S.moon.dir;
+    // sun's from under the horizon: render/skyLight.js)
+    return skyLightDir(S);
   }
 
   /** The sun (the moon) light from a direction: round the world, its shadows over it. */
@@ -1688,11 +1687,9 @@ export class View {
     const sky = (this._skyC ??= new THREE.Color());
     let dayF = 1; // 1 by day .. 0 at night (the sun 12° under)
     if (S) {
-      const el = S.sun.elevation;
       // (in an eclipse of the sun the sky and its light are those of the sun at S.skyEl: a deep
       // twilight in totality; the sun's own light cut to what comes past the moon, S.sunLight)
-      const elSky = S.skyEl ?? el;
-      const ecl = S.sunLight ?? 1;
+      const elSky = S.skyEl ?? S.sun.elevation;
       const cityGlow = this.world?.cityGlow ?? (this.world?.city ? 1 : 0);
       this.skyR.set(S, grey, sky, { city: cityGlow * (1 - smooth(-12, 0, elSky)), W: weather, haze: (this.scene.fog?.density ?? 0) * 200, airHaze: weather.fog ?? 0 });
       // fog and a storm: their grey, as bright as the sky is now
@@ -1703,39 +1700,34 @@ export class View {
         c.lerp(fc.copy(SKY_FOG).multiplyScalar(lum), weather.fog * 0.7);
         c.lerp(fc.copy(SKY_STORM).multiplyScalar(lum), storm * 0.85);
       }
-      dayF = smooth(-12, 6, elSky);
       // the night as the agents see it (ai/perception.js skyLightOf: the moon, the stars, the cloud), the
       // eye adapted to it; a town's glow on the horizon and the clouds (render/nightLight.js)
       const NL = nightLook({ moonIllumination: S.moon.light ?? S.moon.illumination, moonDir: S.moon.dir, cover: cloudCover(weather), city: cityGlow, aurora: S.aurora?.strength ?? 0 });
       this.nightLight = NL;
+      // the sun's, the moon's and the night sky's light, the clouds' and the sky's by their heights (render/skyLight.js,
+      // the clouds page's too)
+      const SL = skyLight(S, { light, nightHemi: NL.hemi });
+      dayF = SL.dayF;
       const glowK = NL.glow * (1 - dayF);
       if (glowK > 0) {
         U.uHorizon.value.lerp(CITY_GLOW, 0.55 * glowK);
         U.uZenith.value.lerp(CITY_GLOW, 0.2 * glowK);
       }
       sky.copy(U.uHorizon.value);
-      // the sunlight: fading in and out at the horizon, stronger the higher it stands, golden low down
-      const sunUp = smooth(-1.5, 4, el);
-      const sunK = sunUp * (0.3 + 0.7 * Math.min(1.1, Math.sqrt(Math.max(0, Math.sin((el * Math.PI) / 180)) / Math.sin((50 * Math.PI) / 180)))) * ecl;
-      // the moonlight: by its phase, when it is up and the sun is down (dimmed in the Earth's shadow)
-      const moonK = 0.2 * (S.moon.light ?? S.moon.illumination) * smooth(-1, 8, S.moon.elevation) * (1 - sunUp);
-      const useMoon = el <= -2 && S.moon.elevation >= 1;
-      // (by night never less than the night sky's own light: a moonless night, or a magician's
-      // conjured one with the moon still under the horizon (tankDuel), was pitch black on the ground)
-      const night = el <= -2;
-      this.sun.color.copy(night ? MOON_LIGHT : sunColor(el, (this._sc ??= new THREE.Color())));
-      this.sun.intensity = 2.4 * light * (1 - 0.6 * weather.fog) * sunshine * (night ? Math.max(useMoon ? moonK : 0, NIGHT_SKY_K) : sunK);
+      // the sunlight: fading in and out at the horizon, stronger the higher it stands, golden low down; by night the
+      // moon's, never less than the night sky's own (a moonless night, or a magician's conjured one with the moon still
+      // under the horizon (tankDuel), was pitch black on the ground)
+      this.sun.color.copy(skyLightColor(SL, (this._sc ??= new THREE.Color())));
+      this.sun.intensity = 2.4 * light * (1 - 0.6 * weather.fog) * sunshine * SL.sunF;
       this.placeSun(this.lightDir(weather));
       // the clouds' light (render/clouds.js): the sun's above them (not cut by the weather, as the
       // ground's is), by night the moon's or the night sky's own; the sky's colours on them
       // (up there the sun still shines when it has all but set on the ground)
-      const cloudK = night ? Math.max(useMoon ? moonK : 0, NIGHT_SKY_K * 0.3) : Math.max(0.85 * Math.max(sunK, 0.6 * smooth(-2, 1, el) * ecl), NIGHT_SKY_K * 0.3);
-      setCloudLight(this.lightDir(weather), (this._cl ??= new THREE.Color()).copy(this.sun.color).multiplyScalar(cloudK), U.uZenith.value, U.uHorizon.value, night ? 0 : 1 - smooth(1, 14, el));
+      setCloudLight(this.lightDir(weather), (this._cl ??= new THREE.Color()).copy(this.sun.color).multiplyScalar(SL.cloudK), U.uZenith.value, U.uHorizon.value, SL.cloudWarm);
       this.skyR.group.visible = !(this.spaceT > 0.02);
       // the sky's light: blue by day, a dim blue by night (more under a full moon)
       // (by night as light as the agents' night is: render/nightLight.js; more under the moon, less under cloud)
-      const nightHemi = NL.hemi;
-      this.hemi.intensity = nightHemi + (0.9 + 0.3 * light - nightHemi) * dayF;
+      this.hemi.intensity = SL.hemi;
       this.hemi.color.set(0x5a6ea8).lerp(CITY_GLOW_HEMI, 0.6 * NL.glow).lerp((this._hc ??= new THREE.Color(0xdfeeff)), dayF);
       // the aurora's green on the snow and the water, a little (render/nightSky.js draws it)
       const aur = (S.aurora?.strength ?? 0) * (1 - dayF) * (1 - 0.85 * cloudCover(weather));

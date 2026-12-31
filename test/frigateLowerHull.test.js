@@ -1,9 +1,13 @@
 // AAA-13 (1) (WP-HULL): the frigate's lower hull one smooth skin lofted on her frames from the keel up to the main
 // wale (render/frigateHull.js lowerHullGrid, lowerHull; src/files/rules/frigateSkin.json), not a plank part per
 // strake with its edges set in (a stepped bottom edge where a trough bared her); the planking lines in its normals.
+// Her hull's parts are library files since WP-PLACEPARTS6 (FEAT-491 stage 6a: ships/parts/frigate/hull, made by
+// tools/authoring/makeFrigateParts.mjs from render/frigateHull.js at its REV; test/placeParts6.test.js holds the files to
+// that code): the skin's parts here are that code's, read from git.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildFrigateHull, lowerHullGrid, hullPoint, SKIN_TOP } from '../src/render/frigateHull.js';
+import { lowerHullGrid, hullPoint, SKIN_TOP } from '../src/render/frigateHull.js';
+import { oldHull } from '../tools/authoring/makeFrigateParts.mjs';
 import { frigateLayout, sternX, stemX } from '../src/vehicles/ship/frigateLayout.js';
 import SKIN from '../src/files/rules/frigateSkin.json' with { type: 'json' };
 
@@ -55,8 +59,8 @@ test('the planking lines are in its normals: leaned at each seam, smooth between
   }
 });
 
-test('her hull: the skin as parts in her paint (copper under the boot top, black to the wale), no planks under the wale, edges shared', () => {
-  const B = buildFrigateHull(L, 1, null);
+test('her hull: the skin as parts in her paint (copper under the boot top, black to the wale), no planks under the wale, edges shared', async () => {
+  const B = await oldHull(1, null);
   const skin = B.list.filter((p) => p.name === 'lower hull');
   assert.ok(skin.length > 100, `in panels, each to burn away with its voxels (${skin.length})`);
   assert.deepEqual([...new Set(skin.map((p) => p.mat))].sort(), ['shipBlack', 'shipCopper'], 'her own materials');

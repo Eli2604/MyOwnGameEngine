@@ -23,23 +23,22 @@ import '../rig/benchPlayWorld.js';
 import OFFICE_FILE from '../../public/examples/scenes/officeMovie/officeMovie.scene.json' with { type: 'json' };
 import SPELL_FILE from '../../public/examples/scenes/spellHall/spellHall.scene.json' with { type: 'json' };
 import { FILM_SCENES, sceneKeyOf } from '../files/filmScenes.js';
-import { officeEventSound } from '../audio/introSound.js';
 
-/** The intro as the player plays it (its skip button's label and its end's title: its scene file's film, skipLabel and endTitle; its beats' sounds its film's sound). */
+/** The intro as the player plays it (its skip button's label and its end's title: its scene file's film, skipLabel and endTitle; its beats' and its world's events' sounds its film's sound). */
 export const INTRO_FILM = { Director: FilmDirector, sound: {} };
-/** The office raid as the player plays it: its world's events heard; the rain and the hum of each beat its scene file's film.sound, its script its film. */
+/** The office raid as the player plays it: the rain and the hum of each beat and its world's events heard its scene file's film.sound, its script its film. */
 export const OFFICE_FILM = {
   Director: FilmDirector,
-  sound: { eventSound: officeEventSound },
+  sound: {},
   skipLabel: 'Skip the film ▸▸ (Esc)',
 };
-/** The spell hall's film as the player plays it: the sounds of its world's events; its script its scene file's film (FEAT-244: a beat per spell of the Magic branch). */
+/** The spell hall's film as the player plays it: the sounds of its world's events its film.sound; its script its scene file's film (FEAT-244: a beat per spell of the Magic branch). */
 export const SPELL_FILM = {
   Director: FilmDirector,
-  sound: { ambience: {}, eventSound: officeEventSound },
+  sound: { ambience: {} },
   skipLabel: 'Skip the spells ▸▸ (Esc)',
 };
-/** The kraken's film as the player plays it (FEAT-311): the intro's sounds (the sea, the guns, the kraken); its shots, beats and keys its scene file's film. */
+/** The kraken's film as the player plays it (FEAT-311): the intro's sounds of the sea, the guns and the kraken (its film.sound); its shots, beats and keys its scene file's film. */
 export const KRAKEN_FILM = { Director: FilmDirector, sound: {} };
 
 export const FILM_KINDS = {
@@ -54,13 +53,16 @@ export { filmKindOf };
 export const isFilm = (sc) => !!filmKindOf(sc);
 
 /**
- * A film's sound (FEAT-492, WP-PAGESCENES): its kind's (the world's events heard) with each beat's ambience, its beds and
- * one-shots (audio/introSound.js IntroSound), its film's data (film.sound.ambience: { beatId: { beds: { kind: level },
- * every: { kind: [min, max] s } } }), else its kind's scene file's (a scene saved before its film carried its sound).
+ * A film's sound (FEAT-492, WP-PAGESCENES and WP-PAGESCENES2): its kind's with each beat's ambience, its beds and one-shots,
+ * and what its world's events sound as (audio/introSound.js IntroSound, eventSound), its film's data (film.sound.ambience:
+ * { beatId: { beds: { kind: level }, every: { kind: [min, max] s } } }; film.sound.events: { eventType: kind | { by, sounds,
+ * else? } }), each else its kind's scene file's (a scene saved before its film carried its sound).
  */
 export function filmSound(F, film) {
-  const ambience = film?.sound?.ambience ?? sceneKeyOf(F.file, 'film')?.sound?.ambience;
-  return { ...F.base.sound, ...(ambience ? { ambience } : {}) };
+  const own = (key) => film?.sound?.[key] ?? sceneKeyOf(F.file, 'film')?.sound?.[key];
+  const ambience = own('ambience');
+  const events = own('events');
+  return { ...F.base.sound, ...(ambience ? { ambience } : {}), ...(events ? { events } : {}) };
 }
 
 /** The film a scene plays: its own script (scene.film, from its file or as the editor left it) through its kind's hooks. */
