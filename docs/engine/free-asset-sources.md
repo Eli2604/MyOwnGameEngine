@@ -346,8 +346,11 @@ Added 2026-12-25 (FEAT-369, WP-SOURCES3): [Fab](#fab), [CGTrader](#cgtrader), [M
   (`public/body/momentum.fmr`, also downloaded) is Meta's Momentum Human Rig under Apache-2.0. Its anatomy is
   BodyParts3D (CC BY 4.0). Hair from photos (SAFE-Hair) is non-commercial research only.
 - **Fit:** **no.** Nothing there is CC0. The three MIT maps are permissive but MIT is not CC0, so they need the
-  user's decision on rule D3 (and the MIT notice beside them). The Epic-licensed body and faces cannot be used
-  here at all. Its GLB export carries Epic's terms on geometry, rig and textures (its `docs/game-engines.md`). See
+  user's decision on rule D3 (and the MIT notice beside them). Its GLB export carries Epic's terms on geometry, rig
+  and textures (its `docs/game-engines.md`). Since UE 5.6 (June 2025) Epic allows MetaHumans in other engines and
+  tools, so this is no longer a legal ban. They still fail D3, and distributing raw files and using them with AI are
+  open questions. So the Epic-licensed body and faces may go in the local-only library (`local-assets/library/`,
+  never in git or a build) for reference, and never into the repo or the game. See
   [open-source tools: Humanoit](open-source-tools.md#humanoit).
 
 ## How the editor does it

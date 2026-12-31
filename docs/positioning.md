@@ -314,12 +314,12 @@ engine with many figures on screen at run time. The details and what to take are
 | Garments | Patterns draped in a worker, CC0 fabric scans, garments follow the soft skin (`src/sim/clothDrape.js`, `src/operator/garment.js`) | Sewn panels with a particle net; heavy draping by a separately installed GPL Blender solver | **Them** on drape quality (offline); **us** on running it in the game with no install |
 | Face rig, animation | ICT's 53 expression shapes; operator-driven face life (`src/operator/faceRig.js`, `eyeLife.js`) | ARKit-named poses, VRM with 51 shapes, prompted motion | About even; their VRM export is a plus for others, not for us |
 | Renderer | three.js r187, WebGL2 plus a WebGPU/TSL path; a quality ladder by distance and hardware tier | three.js 0.181, WebGL2, a studio portrait renderer | **Us**: two backends and a ladder |
-| Assets and licences | Code ours; assets CC0 only (D3); the ICT head is MIT | Code MIT; body and faces under Epic's terms; models, data and artwork excluded from MIT | **Us**, for shipping: everything we draw can go in the repo and the game. Their characters cannot come into ours |
+| Assets and licences | Code ours; assets CC0 only (D3); the ICT head is MIT | Code MIT; body and faces under Epic's terms; models, data and artwork excluded from MIT | **Us**, for shipping: everything we draw can go in the repo and the game. Epic's terms allow their characters in other engines since UE 5.6, but not under our CC0 rule (D3), and raw-file and AI use stay open questions: local-only reference, not shipped ([why](engine/open-source-tools.md#humanoit)) |
 | Scale | Many figures: LOD by distance, instanced far crowd, per-figure budgets | One hero character, no budget for a second | **Us**: it is a game engine; their look costs one figure's whole frame |
 
 **In one line:** Humanoit is ahead on a single close-up (skin maps, strand hair, grooming, body detail). We are
 ahead on running many figures in a game under clean licences. Take its small MIT shader parts (skin colour, hair
-self-shadow and lobes); never its characters.
+self-shadow and lobes); its characters only as local-only reference, never shipped.
 
 ## Next to the specialist simulators: traffic, city builders, strategy, flight
 

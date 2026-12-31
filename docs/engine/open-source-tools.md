@@ -672,7 +672,7 @@ unwrapper, not `usefoil/foil`, a macOS dictation app).
 
 | Tool | Licence | Runs in the browser? | What it could bring here | Recommendation |
 |---|---|---|---|---|
-| [Humanoit](#humanoit) | MIT (code); assets and add-ons have their own terms | Yes, Three.js + React/Vite, with a Node Companion for cloth | Body measurements with garment fit, lock-by-lock hair tint, MCP; spectral skin colour and hair self-shadow code (MIT) | **Do not embed or import its characters** (Epic's terms). Vendor small MIT shader parts; add measurements and fit check in our editor |
+| [Humanoit](#humanoit) | MIT (code); assets and add-ons have their own terms | Yes, Three.js + React/Vite, with a Node Companion for cloth | Body measurements with garment fit, lock-by-lock hair tint, MCP; spectral skin colour and hair self-shadow code (MIT) | **Do not embed; its characters local-only, never shipped** (Epic's terms, D3). Vendor small MIT shader parts; add measurements and fit check in our editor |
 | [Voicebox](#voicebox) | MIT (code); bundled parts GPL-3.0, OmniVoice weights CC-BY-NC | No (Tauri app + local Python server) | Local voice cloning and TTS in many languages, dictation (STT), agent voice over MCP | **Use it offline** (since 2026-12-31) to record the lines that are known in advance as WAVs; do not make the page depend on it. Missing on our side: [FEAT-479](../plans/PLAN.md#feat-479), [FEAT-480](../plans/PLAN.md#feat-480), [FEAT-481](../plans/PLAN.md#feat-481) |
 | [AC9 Cloth Sim](#ac9-cloth-sim) | GPL-3.0-or-later (Newton and warp parts Apache-2.0) | No (Blender 5.2 add-on, Windows + NVIDIA only) | Strong draping, pins, self-contact, fabric presets, CLO/DXF/SVG pattern import | **Do not integrate.** Add DXF/SVG pattern import and pin/self-contact improvements to our cloth; Newton is a separate GPU option |
 | [Mesh2Hair](#mesh2hair) | MIT | Yes, WebGPU + TSL only | Hair strands and a scalp from an AI `GLB` bust with baked-in hair | **Add the feature, port the maths.** Do not embed the app (we use WebGL2); add "hair from mesh" to the Objects module |
@@ -704,8 +704,10 @@ unwrapper, not `usefoil/foil`, a macOS dictation app).
   `npm run serve` with two npm dependencies (decision D2). Its cloth simulation needs Companion
   and its character assets are not MIT.
 - **What to take instead:**
-  1. **External authoring:** keep its GLB export as an input we already read (Rigged model GLB →
-     📦 Objects import). A user who likes Humanoit makes the character there and imports it.
+  1. **External authoring, local only** (corrected 2026-12-31): its GLB export opens in 📦 Objects
+     like any rigged GLB, but a character made there carries Epic's terms (see "About Epic's terms"
+     below). It may be kept in the local-only library for prototyping and reference, never committed
+     or shipped.
   2. **Body measurements (feature):** add named measurements (height, chest, waist, hips, arm
      length) on top of `bodyDesign.js`, with a pin-one-change-another mode, and a fit check that
      reports where a garment's panels pull tight or clip (`src/sim/garmentFit.js` already measures
@@ -741,9 +743,33 @@ three Soft Porcelain maps MIT; models, data, artwork and media excluded; cloth b
 
 **About Epic's terms:** the EULA text it bundles (`public/licenses/Unreal-Engine.txt`) says an export that
 holds Licensed Technology "is a separate Product under this Agreement", and users "must ... agree to be bound by
-this Agreement". Older MetaHuman terms limited MetaHumans to Unreal Engine; whether the current terms still do
-is **unverified** here. It does not matter for us: rule D3 takes CC0 assets only, so the Petite body, the faces
-and any GLB exported from them stay out of our engine.
+this Agreement".
+
+*Checked again 2026-12-31, from Epic's pages (not legal advice).* The old rule that MetaHumans must be rendered
+in Unreal Engine is gone. Since Unreal Engine 5.6 (June 2025) Epic's licence page says MetaHumans can be used
+"with any engine or creative software", under the user's Unreal Engine licence. So Humanoit's Blender and
+three.js exports are allowed routes, not workarounds. The terms follow the asset, not the tool: a character
+exported to Blender, three.js or our engine is still Licensed Technology under the Unreal Engine EULA.
+
+What still keeps these characters out of the shipped engine:
+
+1. **Raw files.** The EULA lets this content be distributed inside a finished product, not as raw assets. Our
+   engine is a web page serving GLB files from the repo, which anyone can download. Whether that counts as raw
+   assets is a grey area that only Epic's licensing team can settle, in writing.
+2. **AI.** The EULA's June 2025 change restricts the use of MetaHuman characters and animation curves with AI
+   or similar technology. Our assistant and the person-from-a-picture tool handle models, so that use would need
+   checking too.
+3. **Rule D3** (CC0 assets only). It is our own rule, chosen so that every asset can sit in the repo and the game
+   with no licence to track. Changing it is the user's decision, not a legal limit.
+
+**The route open now:** a Humanoit export kept in the **local-only library** (`local-assets/library/`, git-ignored;
+FEAT-369's assets whose licences forbid sharing; [the shell kept in the library](local-3d-generation.md#the-shell-in-the-world-and-kept-in-the-library-wp-shellworld)),
+for prototyping, look comparisons next to our figures, and reference. Never committed, exported with the library
+or put in a build. Shipping one would need D3 changed and Epic's written answer on points 1 and 2.
+
+Sources: [MetaHuman licence page](https://www.metahuman.com/license),
+[MetaHuman Creator EULA](https://www.unrealengine.com/eula/mhc),
+[Unreal Engine EULA change log](https://www.unrealengine.com/en-US/eula-change-log/unreal).
 
 **Integration assessment, ranked:**
 
@@ -757,13 +783,13 @@ and any GLB exported from them stay out of our engine.
 | 6 | d'Eon six-Gaussian lookup (`src/skin/diffusion.js`) | MIT; D2 yes | Our pre-integrated diffuse; a second opinion on the profile | S | Low |
 | 7 | AnyHair mesh-to-groom solver (`public/hair-solver/`, WASM) | Apache-2.0; D2 allows it, but it is a WASM binary, not a small readable file | "Hair from mesh" in `src/objects/hairGroom.js` (Mesh2Hair above covers the same) | M | Medium: a binary blob we cannot review line by line |
 | 8 | Soft Porcelain maps (`Addons/skin/porcelain/`, downloaded) | MIT; **D3 says CC0 only: needs the user's decision** | First skin texture maps for the hero face (`src/objects/mappedSkin.js`) | S | Low technically; maps fit its own UVs, not ICT's, so they need a re-bake |
-| 9 | Import a character made there (GLB) | **No**: Epic's terms on the exported mesh (above) | — | — | — |
+| 9 | Import a character made there (GLB) | Epic's terms on the exported mesh: other engines allowed since UE 5.6, but not under D3, and raw files and AI use are open questions (above) | The local-only library only: prototyping and reference, never shipped | S | Low locally; high if it ever reached git or a build |
 | 10 | MHR body (Meta, via `facebookresearch/MHR`, not via Humanoit) | Apache-2.0 data; **D3 says CC0 only: needs the user's decision** | A scanned-shape parametric body beside our sculpt in `src/sim/bodyDesign.js` | L | High: topology, UVs and rig all differ from ours |
 
 Use as reference only (no code taken): its calf, foot and contact mechanics; the hair lock grooming tools; the
 strand budget by motion; its per-material export guide.
 
-**Do not take:** the Petite body, the faces, any MetaHuman package or GLB exported from them (Epic's terms);
+**Do not take into the repo or a build:** the Petite body, the faces, any MetaHuman package or GLB exported from them (Epic's terms; local-only use as above);
 its artwork, thumbnails and presets ("models, data, artwork and media" are excluded from MIT); the NeDO cloth
 bake (GPL-3.0); SAFE-Hair (non-commercial); the stocking package (rights pending); BodyParts3D parts in it (CC BY;
 we fetch our own local-only copy).
