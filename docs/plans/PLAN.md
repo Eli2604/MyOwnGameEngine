@@ -42,7 +42,7 @@ right.
 
 ## User checks
 
-The checks only a person can make (motion and looks by eye, the editor by hand, the GPU's numbers), each kept with its item in [scripts/planChecks.data.mjs](../../scripts/planChecks.data.mjs). Go through them in this order: open the link on the integration server (http://localhost:5174), do the steps, and answer the question; the answer is recorded with the check (passed, or failed and made an item). 892 waiting; 12 passed and 24 failed so far ([the answers](history/done-items.md#user-checks-passed-and-failed)).
+The checks only a person can make (motion and looks by eye, the editor by hand, the GPU's numbers), each kept with its item in [scripts/planChecks.data.mjs](../../scripts/planChecks.data.mjs). Go through them in this order: open the link on the integration server (http://localhost:5174), do the steps, and answer the question; the answer is recorded with the check (passed, or failed and made an item). 896 waiting; 12 passed and 24 failed so far ([the answers](history/done-items.md#user-checks-passed-and-failed)).
 
 1. <a id="check-feat-246-1"></a>**The Rig's View › Ground** · [FEAT-246](#feat-246) · WP-TRACE — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - A man, a walk clip: View › Ground on, Snow, 30 cm: boot prints a stride apart, deeper at the toe when he runs; the depth slider raises the bed.
@@ -4829,7 +4829,35 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Remove &hands=rest (his fists up in a guard): the bandana the same; the baldric shows where his fists and forearms do not cover his chest.
    - Add &yaw=180: still right from behind (the knot, the tails, the baldric across his back).
    - **Answer:** Does the bandana start low on his forehead over his whole crown, and does the baldric cross his chest over the waistcoat?
-892. <a id="check-feat-479-1"></a>**Two of the intro's lines recorded with Voicebox, tried as takes beside the browser's voice** · [FEAT-479](#feat-479) — [http://localhost:5174/human.html?agent=Mara&dist=0.6](http://localhost:5174/human.html?agent=Mara&dist=0.6)
+892. <a id="check-feat-477-1"></a>**The skin's pores and furrows close up, stuck to the skin** · [FEAT-477](#feat-477) · WP-SKINMAPS — [http://localhost:5174/human.html?quality=high&dist=0.5](http://localhost:5174/human.html?quality=high&dist=0.5)
+   - On a machine with a good GPU, open `/human.html?quality=high&dist=0.5` (WebGL2, then WebGPU by the corner's switch). Wait a few seconds after he appears: the detail map loads after the figure.
+   - Turn a side light on his face (the lights panel). On the cheeks and forehead a fine pattern of pores and furrows; larger pores on the nose; the lips smooth.
+   - Set expressions (smile, anger, surprise) and turn the head: the pattern stays on the skin, does not swim or slide.
+   - Look under the jaw, at the temples, behind the ear and on a bare forearm for seams where the three projections blend, or the same patch repeating.
+   - Switch to `quality=low`: the skin as before the change (the procedural pores); back to `quality=ultra`: the finer second octave.
+   - *Note:* The strengths in src/files/rules/skin.json `detail` are first guesses: say which region looks too strong or too weak.
+   - **Answer:** Does the skin read as real skin close up (not noise, not plastic)? Any swimming, seams, visible repeats, doubled pores, or parts too rough or too dark in the creases?
+893. <a id="check-feat-477-2"></a>**Fair and grey hair glowing from behind, soft inside** · [FEAT-477](#feat-477) · WP-HAIRSCATTER — [http://localhost:5174/human.html?quality=ultra&age=75&dist=0.6](http://localhost:5174/human.html?quality=ultra&age=75&dist=0.6)
+   - On a machine with a good GPU, open `/human.html?quality=ultra&age=75&dist=0.6` (grey hair), WebGL2 then WebGPU.
+   - Put the key light behind his head: a warm, bright rim through the thin parts of the hair, without a hard white halo.
+   - Bring the light to the front and side: the inside of the hair lighter and softer, not dark gaps between the cards; the second highlight (about a quarter weaker than before) still reads.
+   - Change the hair colour to blond, then black and dark brown (the hair panel): black looks as before.
+   - Switch to `quality=low`: the hair exactly as before the change.
+   - **Answer:** Does fair and grey hair look fuller and more like real hair? Is the back light right, and black hair unchanged?
+894. <a id="check-feat-477-3"></a>**Elbows, knees, shoulders and wrists keep their volume** · [FEAT-477](#feat-477) · WP-SKINNING — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+   - On a machine with a good GPU, open `/?mode=rig` with a soldier, quality medium or higher, WebGL2.
+   - Play clips that bend the elbows and knees fully (crouch, aim) and one that turns the forearm (a reload). Zoom in close, then step back to mid distance.
+   - The joints keep their volume: no wrist twisted thin like a sweet wrapper, no pinched inner elbow, the elbow point and kneecap showing, no seam or jump between arm and hand at the wrist.
+   - Dress him in sleeves and trousers, sun and anti-aliasing on: the skin stays inside the cloth at elbows and knees; the shadow matches the limb; no smearing on the bending limbs.
+   - Switch the quality to low and back: no pop. On WebGPU (`&gpu=webgpu`) the skinning is the old one: nothing broken.
+   - *Note:* The numbers are in src/files/rules/skinning.json. The rig has no twist bones yet, so the forearm's twist is not spread along the arm.
+   - **Answer:** Do the joints bend like a body now? Any pop, seam, cloth cutting through or smearing?
+895. <a id="check-feat-477-4"></a>**WebGL2 draws a picture, not a black screen** · [FEAT-477](#feat-477) · WP-SKINNING — [http://localhost:5174/human.html?quality=high&dist=0.6](http://localhost:5174/human.html?quality=high&dist=0.6)
+   - On the laptop (2026-12-31) WebGL2 showed only a black screen while WebGPU drew; headless Chrome on the same laptop's Intel GPU drew the head on WebGL2. Open `/human.html?quality=high&dist=0.6` on WebGL2 on the better machine.
+   - If it is black: open the browser's console (F12) and copy any red error or `THREE.WebGLProgram` message; then try `quality=low` (the new skinning, skin map and hair scattering are off there).
+   - If still black on low, check the commit before these merges (`git checkout fb66f8a0f`): black there too means it is not this round's.
+   - **Answer:** Does WebGL2 draw the figure? If not: the console's messages, and whether low or the older commit draws.
+896. <a id="check-feat-479-1"></a>**Two of the intro's lines recorded with Voicebox, tried as takes beside the browser's voice** · [FEAT-479](#feat-479) — [http://localhost:5174/human.html?agent=Mara&dist=0.6](http://localhost:5174/human.html?agent=Mara&dist=0.6)
    - First, in Voicebox (installed from its Windows MSI; the CPU backend on the laptop): an engine whose weights allow commercial use (Qwen3-TTS, Chatterbox or Kokoro; **not** OmniVoice) and one voice for the captain, a preset or a voice described in words (no real person's voice cloned).
    - Generate the captain's calm line `She is, sir: the Santa Rosalía, out for the islands and the Main beyond. Who asks?` and his urgent line `Cut the lines! Cut them! All hands, make sail, and run before it, for your lives!` (from public/examples/scenes/intro/intro.scene.json); export each as a mono WAV. Note how long each took.
    - Open the link, the emotions tab › **🗣 Speech from a recording**: choose the calm WAV, type its words, emotion **calm**, ▶ Preview. Then the urgent WAV, emotion **fear**, ▶ Preview.
