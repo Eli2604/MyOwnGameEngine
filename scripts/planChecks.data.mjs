@@ -3914,6 +3914,12 @@ export const CHECKS = {
         '/human.html?n=1&outfit=soldier&dist=1.4&cy=-0.6&fasten=cargo:::flap,smock:::patch: flap pockets with their buttons on his thighs and back, patch pockets on his smock standing out over it; his smock and his fly zipped.',
         '/human.html?n=1&outfit=pirate&dist=1&cy=-0.3: the baldric\'s buckle on his chest along the strap. Step back past 5 m: the pieces go; their shadows show close and at mid range.'],
       answer: 'Do the default fastenings look right on the soldier, the police and the riot police (and none on the legionary\'s or samurai\'s shirt)? Do the zip, the undone buttons, the pockets and the buckle read as real close up?', state: 'waiting' },
+    { wp: 'WP-FASTEN2', title: 'The pirate\'s baldric buckle as a brass buckle the strap runs through', link: '/human.html?n=1&outfit=pirate&dist=1&cy=-0.3',
+      steps: ['Open the link: on his chest the baldric\'s buckle is one closed, rounded brass frame (no gap in it), only a little wider than the strap, with a bar across its middle and a prong lying along the strap.',
+        'It looks like metal: shaded along its round bars with a highlight, in the scene\'s light and his shadows, not flat pale bars.',
+        'The strap\'s end comes out from under the far bar and lies over the strap to a point, held by a leather keeper; the frame lies on the strap and turns with it as he moves.',
+        'Step back (dist=3): the frame, its bar and the tail stay, the prong goes; past 5 m the buckle goes.'],
+      answer: 'Does it read as a real brass buckle on a leather strap? Is its size right for the strap, and does the strap look as if it runs through it?', state: 'waiting' },
   ],
   // ---- the cloths beyond the weaves by tier and distance (WP-CLOTHMAT, round 367)
   'FEAT-408': [

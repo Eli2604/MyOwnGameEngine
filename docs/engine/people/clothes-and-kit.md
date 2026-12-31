@@ -765,10 +765,40 @@ WP-FASTEN, round 507.
 **A buckle where a template asks.** The waistband and the baldric have `fastens: { kinds: ['buckle'], line: 'band' }`.
 Nothing is cut for it. sim/clothFasten.js `bandAt` puts it on its band: at the template's `at` (u, v) on its panel
 (`panel`, the band if none). Its way runs across the band (the waistband's front), or along the strap where
-`way: 'strap'` (the baldric, on his chest down to his left hip). operator/clothFasten.js draws a metal frame of four
-bars (`buckle.size` by template, `bar`, `thick`) at both rungs, and its prong across the middle close up only. A
+`way: 'strap'` (the baldric, on his chest down to his left hip). operator/clothFasten.js draws it at both rungs, the
+prong close up only (round 510 below: how it is drawn now). A
 buckle and a drawstring are `fixed`: never undone from the top, so `open` stays 0 and the Cloth tab shows no Open
 slider for them. The pirate's baldric has its buckle in his outfit's file.
+
+**How the buckle is drawn (round 510).** WP-FASTEN2, after the lead's shot of the pirate's chest
+(`/human.html?n=1&outfit=pirate&dist=1&cy=-0.3`): the buckle had been flat, pale mint bars, wider than the strap, floating
+across it, its frame in two halves. Two causes:
+
+- **The split frame.** The four flat bars, 3.5 mm thick, lay on the drape's own surface. The strap is not drawn there:
+  the cloth's vertex stage stands its open edges out in a lip (garments.json `hem`: lift + thickness × liftK, 5 mm on
+  the 2.5 mm leather, by aHem²). The baldric is only a few vertices wide, so its edge rows covered the bars where they
+  crossed the strap. The frame was also a fixed 7.5 cm across a 6.4 cm strap, so its sides floated past the edges.
+- **The flat material.** It was the zip's steel: metalness 1, its colour a vertex colour (the sRGB rules colour read as
+  linear, so paler), and every bar a box whose top was one flat face (one reflection, no shading). It was also skinned
+  linearly while the cloth under it is skinned by dual quaternions.
+
+Now (fastenings.json `buckle`; operator/clothFasten.js `buckleParts`, `buckleMaterial`, `drawnLift`):
+
+- one closed frame, a rounded rectangle of round bar, sized to the band it is on (sim/clothFasten.js `bandAt` gives
+  the band's width `w` across its way): its inside the width + `margin` each side, its length `aspect` × its width;
+- a centre bar across its middle, and close up the prong from it to the far bar;
+- every point of it is its own anchor on the cloth, so it follows the strap's curve and normal. A point past the
+  strap's edge is placed from the nearest point on it;
+- it stands on the strap as drawn: the hem's lip there (`drawnLift`) + `clear`;
+- the strap's tail (its leather, `tail`) comes up from under the centre bar, under the far bar and out to a point past
+  it, held by a keeper;
+- the metal is the material library's kind by template (`metal`: brass on the baldric, steel by default) in its own
+  colour, roughness and metalness, with no vertex colour. It is lit by the scene as the kit's other metal, and skinned
+  and shadowed as the cloth is (operator/dqSkin.js);
+- detail by distance: the round bar's sides, corner segments and straight pieces by rung, the prong close up only, and
+  nothing past the mid rung.
+
+test/buckleLook.test.js checks it.
 
 **The library garments' own.** An outfit's `wear` entry worn as a library garment (`object`: kit/garments/shirt,
 kit/garments/tunic for the jacket, smock and coat, kit/garments/trousers for the trousers and cargo trousers)
