@@ -721,7 +721,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   // light pieces of an object or building (rig/pieceLightWorld.js): each with its own schedule
   for (const L of built.lights ?? []) (world.lights ??= []).push({ ...L, p: toWorld(...L.p), dir: dirToWorld(L.dir), owner: ownerIndex });
   if (built.alarm) (world.alarms ??= []).push({ ...built.alarm, p: toWorld(...built.alarm.p), face: dirToWorld(built.alarm.face), button: toWorld(...built.alarm.button), across: dirToWorld([1, 0, 0]), owner: ownerIndex, active: false });
-  // surveillance (models/surveillance.js, sim/surveil.js): a camera, a power cabinet, a server, a monitor wall, a mirror
+  // surveillance (library/models/cctv.json, powerCabinet, serverRack, monitorWall, mirror; sim/surveil.js): a camera, a power cabinet, a server, a monitor wall, a mirror
   if (built.cctv) (world.cctvs ??= []).push({ ...built.cctv, p: toWorld(...built.cctv.p), face: dirToWorld(built.cctv.face), owner: ownerIndex });
   if (built.cabinet) (world.cabinets ??= []).push({ ...built.cabinet, p: toWorld(...built.cabinet.p), front: dirToWorld(built.cabinet.front), mainA: toWorld(...built.cabinet.mainA), mainB: toWorld(...built.cabinet.mainB), owner: ownerIndex });
   if (built.server) (world.servers ??= []).push({ ...built.server, p: toWorld(...built.server.p), owner: ownerIndex });

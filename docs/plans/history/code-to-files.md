@@ -679,6 +679,35 @@ small props and the places laid in code (5a done in round 417: 28 props and 4 pl
 the networks' sweeps on route data; 7 the lands as land files (the cenote's record into the island's); 8 the not-models
 to their folders and the kept generators' numbers to rules files (done in round 420: [stage 8](#stage-8-the-not-models-to-their-folders-round-420-wp-modelfiles8)).
 
+### The showcase audit's ports: the surveillance kit and the carrier (round 457, WP-AUDITPORT1)
+
+FEAT-483 and FEAT-487 ([the showcase audit](../../engine/files/showcase-audit.md), G12 and G8), the user's rule "Generators
+kept in code: should be really good reason because most can be ported to object, rig, etc.": neither had one.
+
+- **The surveillance kit** (models/surveillance.js, 155 lines): `cctv`, `powerCabinet`, `serverRack`, `monitorWall` and
+  `mirror` are model files of `shapes` (public/library/models/<name>.json): their boxes `emit`ted from the placement's
+  numbers (the pole and its foot, the housing by its hardening and kind, the desk and the screens' backing, the glass or
+  the pool), their records (`cctv`, `cabinet`, `server`, `monitor`, `mirror`) the placement's parameters merged with their
+  points (`@merge` of `@params`), the camera's and the mirror's aim `{ "@make": "lampDir" }` (render/lightAim.js, now a
+  maker of models/shapeModel.js). CAMERA_KINDS, HARDENING_NAMES and MIRROR_KINDS are src/files/rules/surveillance.json
+  (the options' lists `cameraKinds`, `hardenings`, `mirrorKinds`; the names kept with their keys). OFFICE, the guarded
+  office's plan, had no reader: its numbers are in library/models/guardedOffice.json's about.
+- **The carrier** (models/carrier.js, 150 lines): `carrierDeck` an `entry` model file (its file ships/ships/carrier-deck,
+  `shape.ctx` `{ helipads: clamp(round($helipads), 0, 6) }`; its drawing point `deck` read by `@filePoint`: the props kept
+  by the spots' count through a new entry value `@shown` (models/entryModel.js `shownBy`: a list's items whose `when` holds,
+  `when` taken off, and so in their lists of objects: the deck marks' spots), the sea, spawn and fire, the hatch's and the
+  boat's portals by `hatchTo` and `boatTo`); `carrier` a model file of shapes whose build is the deck's (`assign` of
+  `@build carrierDeck`, its parameters the deck's by `paramsFrom`) with `children` (an `@each` over the deck's height,
+  11 m unless the placement says `deckHeight`, and the places' keys `below` and `lower`). carrierChildren and
+  carrierObject were read by tests only: they read `MODELS.carrier.children` now.
+- **Built the same**: test/auditPort1.test.js reads both modules from git at c2a4352d (scripts/creatureFigures/lib.mjs
+  oldModule) and compares the parameters, labels and builds (prims, records, props, portals, sea, spawn, fire; the
+  children) for the defaults, each parameter at each option, its min, max and middle, the camera's mount × kind × housing,
+  the mirror's kind × pole, every placement of surveilPost, officeMovie, carrier and heliBattle and the spots 0 to 6 with
+  the portals on and off, at two voxel sizes: all identical. `scenes.mjs check` without drift.
+- **Left in code**: nothing of these two. What the runner gained is engine code with no content: `@shown` and the
+  `lampDir` maker.
+
 ## What sets the shape of the work
 
 1. **Every scene has a file, but the code is still the source.** `scripts/scenes.mjs export` writes public/examples/scenes/ from src/scenarios.js, and `check` compares the files against the code. main.js boots `?scenario=` from `SCENARIOS`. Moving a scene needs no new feature, only the flip to files-as-source (async boot).

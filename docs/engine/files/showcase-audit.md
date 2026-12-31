@@ -40,8 +40,8 @@ The columns *loads*, *plays*, *frame rate* and *faults* are the lead's: the lead
 - **The others build from 14 code generators** (G1–G14 below) and four kinds of other code (C1–C4). By how many of the
   135 entries use them: the trees 59, the terrain 35, the signposts and landing stage 34, the place drawings in render/
   29, the vegetation 14, the village props 12, the Port city's coast 12, the city buildings 10, the climbing rock 8, the
-  file buildings registered in code 7, the drone camp 5, the films' sound tables 3, the copied worlds 3, the carrier 2,
-  the surveillance kit 2, the tree growth 1, the page scenes 2 (and the pages outside the index: creatures.html,
+  file buildings registered in code 7, the drone camp 5, the films' sound tables 3, the copied worlds 3, the carrier 2
+  and the surveillance kit 2 (both model files since WP-AUDITPORT1, round 457), the tree growth 1, the page scenes 2 (and the pages outside the index: creatures.html,
   human.html, test/pages/clouds.html).
 - **Ported by stage** (each a plan item, P0: the showcase scenes need them): the surveillance kit
   ([FEAT-483](../../plans/PLAN.md#feat-483), M), the small code models: signpost, landing stage, tree growth, the four
@@ -76,7 +76,7 @@ A variant opens its base world at a place: its row is that place's.
 | winterPass (card winterPass) | `?project=winterPass` | G1 trees; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | motocross (card motocross) | `?project=motocross` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | squadRange (card squadRange) | `?project=squadRange` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
-| surveilPost (card surveilPost) | `?project=surveilPost` | G12 surveillance kit | FEAT-483 | lead's run | lead's run | lead's run | lead's run |
+| surveilPost (card surveilPost) | `?project=surveilPost` | none: files only (G12 the surveillance kit model files since WP-AUDITPORT1) | FEAT-483 done on its branch | lead's run | lead's run | lead's run | lead's run |
 | squadClash (card squadRange) | `?project=squadClash` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | actsYard (card actsYard) | `?project=actsYard` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | furnishedHouse (card furnishedHouse) | `?project=furnishedHouse` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
@@ -123,7 +123,7 @@ A variant opens its base world at a place: its row is that place's.
 | fairground (card fairground) | `?project=fairground` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | clothMarket (card clothMarket) | `?project=clothMarket` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
 | intro (card intro) | `?project=intro` | G1 trees; G3 vegetation; G5 villageProp; G6 signpost / landingStage; C1 drawn by the place drawings of its zones; C4 a copy of the Fantasy world; C3 film sound tables (audio/introSound.js) | FEAT-484, FEAT-486, FEAT-490, FEAT-491, FEAT-492, FEAT-493 | lead's run | lead's run | lead's run | lead's run |
-| officeMovie (card officeMovie) | `?project=officeMovie` | G1 trees; G12 surveillance kit; C1 drawn by render/officeDress.js; C3 film sound tables (audio/introSound.js OFFICE_AMBIENCE) | FEAT-483, FEAT-490, FEAT-491, FEAT-492 | lead's run | lead's run | lead's run | lead's run |
+| officeMovie (card officeMovie) | `?project=officeMovie` | G1 trees; (G12 the surveillance kit model files since WP-AUDITPORT1); C1 drawn by render/officeDress.js; C3 film sound tables (audio/introSound.js OFFICE_AMBIENCE) | FEAT-483 done on its branch; FEAT-490, FEAT-491, FEAT-492 | lead's run | lead's run | lead's run | lead's run |
 | spellHall (card spellHall) | `?project=spellHall` | G1 trees; G4 terrain; C3 film sound tables (audio/introSound.js) | FEAT-490, FEAT-492 | lead's run | lead's run | lead's run | lead's run |
 | feast (card fantasy) | `?project=feast` | C1 drawn by render/greatHall.js | FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | carMirrors (card carMirrors) | `?project=carMirrors` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
@@ -173,7 +173,7 @@ A variant opens its base world at a place: its row is that place's.
 | diverBubbles (card diverBubbles) | `?project=diverBubbles` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | forestFloor (card forestFloor) | `?project=forestFloor` | G1 trees; G3 vegetation | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | terrainWater (card terrainWater) | `?project=terrainWater` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
-| carrier | `?project=carrier` | G1 trees; G7 droneCamp; G8 carrier; G13 file buildings in code; C1 drawn by the place drawings of its zones | FEAT-484, FEAT-485, FEAT-487, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| carrier | `?project=carrier` | G1 trees; G7 droneCamp; (G8 the carrier model files since WP-AUDITPORT1); G13 file buildings in code; C1 drawn by the place drawings of its zones | FEAT-484, FEAT-485, FEAT-487 done on its branch, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
 | tankDuel | `?project=tankDuel` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | shakeLand | `?project=shakeLand` | G1 trees; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | shakeSea | `?project=shakeSea` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
@@ -181,7 +181,7 @@ A variant opens its base world at a place: its row is that place's.
 | droneCamp | `/camp.html` (a page scene) | C2 page scene: camp.html, editor/camp/stage.js (a second builder of the camp beside G7) | FEAT-492 | lead's run | lead's run | lead's run | lead's run |
 | rigTest | `/rig.html` (a page scene) | none: the Rig editor's own page (rig.html), its stage the editor's | – (an editor page, not a scene) | lead's run | lead's run | lead's run | lead's run |
 | smithyplace | `?project=smithyplace` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
-| heliBattle | `?project=heliBattle` | G1 trees; G7 droneCamp; G8 carrier; G13 file buildings in code; C1 drawn by the place drawings of its zones; C4 a copy of the carrier world | FEAT-484, FEAT-485, FEAT-487, FEAT-490, FEAT-491, FEAT-493 | lead's run | lead's run | lead's run | lead's run |
+| heliBattle | `?project=heliBattle` | G1 trees; G7 droneCamp; (G8 the carrier model files since WP-AUDITPORT1); G13 file buildings in code; C1 drawn by the place drawings of its zones; C4 a copy of the carrier world | FEAT-484, FEAT-485, FEAT-487 done on its branch, FEAT-490, FEAT-491, FEAT-493 | lead's run | lead's run | lead's run | lead's run |
 | airfield | `?project=airfield` | G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | region | `?project=region` | G1 trees; G4 terrain; G9 cityBuilding; C4 copies of the Port city's cities | FEAT-489, FEAT-490, FEAT-493 | lead's run | lead's run | lead's run | lead's run |
 | tracesYard | `?project=tracesYard` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
@@ -304,6 +304,11 @@ Size: S under a day, M one to three days, L more (the sizes of [code to files](.
 - **Port**: the flight deck is an `entry` model file (stage 3's shape: the file, a `ctx` of the helipads, `portalsTo`
   from the file's points, `when` on the marks); the carrier a model file with `children` (stage 4b's camera and group
   have them). [FEAT-487](../../plans/PLAN.md#feat-487), S.
+- **Done on its branch** (WP-AUDITPORT1, round 457, 2026-12-31): library/models/carrierDeck.json an `entry` model file
+  (`shape.ctx` the spots' count; its drawing point `deck` read by `@filePoint`, its props kept by the count with the new
+  entry value `@shown`, the portals by `hatchTo` and `boatTo`), library/models/carrier.json a model file of the deck's
+  build (`@build`, `paramsFrom`) with its `children`; models/carrier.js deleted, nothing left in code. The same as the
+  code for every case compared (test/auditPort1.test.js: [the stage](../../plans/history/code-to-files.md#the-showcase-audits-ports-the-surveillance-kit-and-the-carrier-round-457-wp-auditport1)).
 
 ### G9 The city buildings (models/cityBuilding.js)
 
@@ -350,6 +355,11 @@ Size: S under a day, M one to three days, L more (the sizes of [code to files](.
 - **Port**: five model files of `shapes` (stage 5's way: boxes and cylinders by the parameters, the records `emit`ted,
   the aim by the `lampDir` maker already in models/lightAim.js); the kinds' and hardening tables (CAMERA_KINDS,
   HARDENING_NAMES, MIRROR_KINDS) to a rules file the sim and the editor read. [FEAT-483](../../plans/PLAN.md#feat-483), M.
+- **Done on its branch** (WP-AUDITPORT1, round 457, 2026-12-31): library/models/cctv.json, powerCabinet.json,
+  serverRack.json, monitorWall.json and mirror.json model files of shapes (the aim `@make` `lampDir`); the kinds' tables
+  src/files/rules/surveillance.json (the options' lists `cameraKinds`, `hardenings`, `mirrorKinds`); models/surveillance.js
+  deleted, nothing left in code (its unread OFFICE plan in guardedOffice.json's about). The same as the code for every case
+  compared (test/auditPort1.test.js: [the stage](../../plans/history/code-to-files.md#the-showcase-audits-ports-the-surveillance-kit-and-the-carrier-round-457-wp-auditport1)).
 
 ### G13 The file buildings registered in code (models/index.js `fileBuilding`)
 

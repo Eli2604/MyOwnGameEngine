@@ -1207,7 +1207,7 @@ function inflow(b, dt, surf, env) {
  * The aircraft carrier's hull as a floating body: a Nimitz-class hull (317 m on the waterline,
  * 40.8 m wide there), ~100 000 t with its centre of mass 15 m over the keel (KG). Floats at
  * ~11 m: its draft, heel and trim come from Archimedes as for the boat. The flight deck the
- * game simulates is a section of it (models/carrier.js); water aboard there adds its weight
+ * game simulates is a section of it (library/models/carrierDeck.json); water aboard there adds its weight
  * at its place (sim/water.js stepBuoyancy).
  */
 export function carrierBody({ displacement = 1.0e8, kg = 15, length = 317, beam = 40.8, rho = RHO_SEA } = {}) {

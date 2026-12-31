@@ -4208,4 +4208,20 @@ export const CHECKS = {
       answer: 'Do both open and show the fish school?', state: 'waiting',
       note: 'The rest of FEAT-482\'s browser run is the lead\'s: every link in docs/engine/files/showcase-audit.md, its table\'s last four columns.' },
   ],
+  'FEAT-483': [
+    { wp: 'WP-AUDITPORT1', title: 'The surveillance post and the office film with the cameras, cabinets, racks, monitors and mirrors from their model files', link: '/?project=surveilPost',
+      steps: ['Open the link: the guarded office, its cameras on their walls, poles and ceilings aimed as before, the dome under its ceiling, the power cabinets, the server rack, the guard room\'s monitor wall with its feeds, the mirrors (wall, convex corner, still water) where they were.',
+        'Play: the cameras sweep and see; shoot one out (a plain housing breaks at one round), switch a cabinet off (its cameras and lights go dark): as before.',
+        'Open `/?project=officeMovie`: the film plays as before, its cameras, monitor wall and mirrors in their places.',
+        'In the editor, place a Security camera: its Kind, Housing and Mount lists as before (fixed, pan, dome; plain, vandal, armoured; wall, pole, ceiling).'],
+      answer: 'Do both scenes look and play as before?', state: 'waiting' },
+  ],
+  'FEAT-487': [
+    { wp: 'WP-AUDITPORT1', title: 'The carrier and the helicopter battle with the flight deck and the carrier from their model files', link: '/?project=carrier',
+      steps: ['Open the link: the flight deck, its marks, its three helicopter spots, the island with its mast and radars, the catapults, the 16 jets and the tow tractor where they were; the hull drawn round it.',
+        'Walk to the hatch by the island: it leads below deck; the ladder at the stern if the scene names where it goes: as before.',
+        'Open `/?project=heliBattle`: the same carrier with its jets, the helicopters over it.',
+        'In the editor, select the carrier and change Helicopter spots to 0 and to 6: the spots and their painted rings follow.'],
+      answer: 'Do both scenes look and play as before?', state: 'waiting' },
+  ],
 };

@@ -18,9 +18,11 @@
  *                  and battery from its params), `bikeOf` (sim/bikeDynamics.js BIKES: a motorcycle's or a bicycle's numbers),
  *                  `shipStowage` (world/transport/port/containers.js: a container ship's bays and rows), `numberList`
  *                  (comma separated numbers: a bridge's piers), `docksLayout`, `browSlab`, `slipRibs` (world/gen/port/docksLayout.js:
- *                  the docks' plan, the brow's slab and the hull on the stocks' ribs as voxel shapes)
+ *                  the docks' plan, the brow's slab and the hull on the stocks' ribs as voxel shapes); WP-AUDITPORT1:
+ *                  `lampDir` (render/lightAim.js: a security camera's or a mirror's aim from its pan and tilt)
  *   SHAPE_LISTS    `optionsFrom` lists: `chairKinds` (files/furniturePieces.js), `toppings` (sim/wire.js), `lampWhen` and
- *                  `lampSeasons` (sim/lightWhen.js and the alarm's), `glassTypes` and `windowFrames` (sim/windowShape.js)
+ *                  `lampSeasons` (sim/lightWhen.js and the alarm's), `glassTypes` and `windowFrames` (sim/windowShape.js);
+ *                  WP-AUDITPORT1: `cameraKinds`, `hardenings`, `mirrorKinds` (src/files/rules/surveillance.json)
  *   SHAPE_RULES    `@rule` values: `chairKinds` (the furniture pieces' file's chair kinds), `failure`
  *                  (src/files/rules/failure.json: the sheets' thickness), `glassTypes` (sim/windowShape.js); WP-MODELFILES6A:
  *                  `carCabin` (src/files/rules/carCabin.json: the car's dashboard and seats), `containers` (the boxes' sizes,
@@ -55,6 +57,8 @@ import { streetsLayout } from '../world/gen/city/streetsLayout.js';
 import { ROADS } from '../world/gen/city/layout.js';
 import { rowBoatBuild } from '../vehicles/boat/rowBoat.js';
 import { HULL_MATERIALS } from '../sim/buoyancy.js';
+import { lampDir } from '../render/lightAim.js';
+import SURVEIL from '../files/rules/surveillance.json' with { type: 'json' };
 
 /** A seed's n Park–Miller draws in turn (s = s · 16807 mod 2³¹−1; each s / (2³¹−1)): the props' own seeded shapes. */
 export function parkMiller(seed, n) {
@@ -120,6 +124,8 @@ export const SHAPE_MAKERS = {
   streetsLayout,
   // (the boats: a rowing boat's hull cut by its lines, its float and portal, src/vehicles/boat/rowBoat.js)
   rowBoatBuild,
+  // (WP-AUDITPORT1: the surveillance kit's camera's and mirror's aim, local: pan round from +z, tilt down)
+  lampDir,
   trainCarPose: (track, s) => {
     const P = RAIL_PLACES[track.place], pose = carPose(pointAt(track, s));
     return { origin: [pose.origin[0] - P.origin[0], pose.origin[1] - P.origin[1], pose.origin[2] - P.origin[2]], yaw: pose.yaw };
@@ -186,6 +192,10 @@ export const SHAPE_LISTS = {
   windowFrames: () => Object.keys(FRAMES),
   // (WP-MODELFILES6B: a boat's hull materials, sim/buoyancy.js)
   hullMaterials: () => Object.keys(HULL_MATERIALS),
+  // (WP-AUDITPORT1: the surveillance kit's kinds, src/files/rules/surveillance.json)
+  cameraKinds: () => Object.keys(SURVEIL.cameraKinds),
+  hardenings: () => Object.keys(SURVEIL.hardening),
+  mirrorKinds: () => Object.keys(SURVEIL.mirrorKinds),
 };
 
 /** `@rule` values: the tables and rules files a model file of shapes reads numbers from. */
@@ -203,4 +213,6 @@ export const SHAPE_RULES = {
   trainDoors: () => TRAIN.doors.length,
   // (the city's kinds of road: their widths and pavements, src/files/rules/cityRules.json through world/gen/city/layout.js)
   cityRoads: () => ROADS,
+  // (WP-AUDITPORT1: the surveillance kit's kinds and their names, src/files/rules/surveillance.json)
+  surveillance: () => SURVEIL,
 };
