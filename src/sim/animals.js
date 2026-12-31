@@ -20,6 +20,9 @@ import { airReach, trackStep, readSigns, scentTick, signSkill, TRACKING } from '
 import { wake, wildThreat, catAtBay } from './animalLife.js';
 import { heelSpot, heelOffset } from './companions.js';
 import { ledOffset } from './animalTack.js';
+import { linkStep } from './animalLink.js';
+/** A creature on its link nosing about (FEAT-481): its kind's clip for it (grazing, its nose down), else standing. */
+const LINK_SNIFF = { ungulate: 'graze', rabbit: 'graze', mouse: 'sniff', squirrel: 'sniff', fox: 'graze' };
 import { tuned } from '../rig/rigTuning.js';
 import { randomInPoly } from '../ai/patrol.js';
 import { groundLoadOf } from './groundProps.js';
@@ -511,6 +514,8 @@ export function followStep(sim, a, S, dt) {
     a.anim = S.kind === 'feline' ? 'sit' : 'stand';
     return;
   }
+  // (on a lead from his hand, or running free about him: its link to him, FEAT-481 sim/animalLink.js; a bird flies to him)
+  if (a.link && S.kind !== 'bird' && linkStep(sim, a, dt, { move: (g, s) => ((a.anim = 'move'), move(sim, a, g, s, dt, S)), gaits: { walk: S.gaits.walk, trot: S.gaits.trot ?? S.gaits.walk * 2, run: S.gaits.run }, anim: (k) => (a.anim = k === 'walk' ? 'move' : k === 'sniff' ? LINK_SNIFF[S.kind] ?? 'stand' : k === 'sit' && S.kind !== 'feline' && S.kind !== 'fox' ? 'stand' : k) })) return;
   const O = ledOffset(a) ?? heelOffset(a.species);
   const want = heelSpot(h, O.side ?? a.heelSide, O.lat, O.back);
   const dd = Math.hypot(want[0] - a.p[0], want[2] - a.p[2]);

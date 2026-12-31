@@ -34,6 +34,7 @@
 import EYES from '../files/rules/eyes.json' with { type: 'json' };
 import SKIN from '../files/rules/skin.json' with { type: 'json' };
 import SIGHT from '../files/rules/eyeSight.json' with { type: 'json' };
+import { notFar } from '../render/shaderPatch.js';
 
 // (short literals, WP-AGESKIN2: no leading 0, no trailing zeros, '1.' not '1.0': the figure's program at its size budget, test/bodyFix.test.js)
 const f = (v) => {
@@ -129,7 +130,8 @@ void eyAfter(float er){
  float wh=smoothstep(${f(IR)},.9,er),rd=clamp(uEyP.y*${f(T.white)}+uEyP.z,0.,1.);sc=mix(sc,sc*${v3(T.whiteTint)},rd*.7*wh);
  if(uA6.y<.5)return;
  // (WP-EYES2) the close eye: the white greyer toward the limbus; the key light (the white's scattering, the iris's caustic)
- if(uA6.y>1.5){if(er>${f(IR)})sc*=mix(${v3(KS.limbus)},vec3(1.),smoothstep(${f(IR)},${f(IR * KS.limbusWidth)},er));vec4 e=eyKeyL(a6N,eyT,er/${f(IR)},eyF);sEm+=sc*e.rgb;sc*=1.-e.a;}
+ // (WP-MAINMERGE: not on the far program, OP_FAR: the eye a pixel or two there, as the iris's refraction, skinA6.js a6EyeUV)
+ ${notFar(`if(uA6.y>1.5){if(er>${f(IR)})sc*=mix(${v3(KS.limbus)},vec3(1.),smoothstep(${f(IR)},${f(IR * KS.limbusWidth)},er));vec4 e=eyKeyL(a6N,eyT,er/${f(IR)},eyF);sEm+=sc*e.rgb;sc*=1.-e.a;}`)}
  float onC=1.-smoothstep(${f(IR)},${f(IR * 1.15)},er);sr=mix(${f(RF.tearFilm.sclera)},${f(RF.tearFilm.cornea)},onC);
  if(uA6.y>1.5&&uEyP.w>=1.){vec3 V=normalize(vViewPosition);vec3 Rw=normalize((vec4(reflect(-V,a6N),0.)*viewMatrix).xyz);
   float nv=clamp(dot(a6N,V),0.,1.),F=${f(RF.probe.f0)}+${f(1 - RF.probe.f0)}*pow(1.-nv,5.),k=mix(${f(RF.probe.sclera)},1.,onC);

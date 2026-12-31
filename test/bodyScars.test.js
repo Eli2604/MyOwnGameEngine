@@ -159,7 +159,7 @@ test('the shader: an old body scar (freshness below 0) sunken, on WebGL and WebG
   assert.ok(SKIN_FRAG_FN.includes(line), 'the GLSL');
   assert.ok(MARKS_GLSL.some((q) => q.includes(line)), 'the port\'s copy of it');
   assert.match(read('src/render/tslBody.js'), /\.mul\(rl\)\.mul\(float\(1\)\.sub\(l\.mul\(2\)\)\.add\(min\(l, 0\)\.mul\(20\)\)\)/);
-  assert.match(read('src/operator/shader.js'), /'operator-v31'/);
+  assert.match(read('src/operator/shader.js'), /'operator-v32'/);
 });
 
 test('saved with his looks (the agent: ai/agents.js), the Rig\'s Looks › Skin and human.html\'s scars tab (Where: head / body)', async () => {

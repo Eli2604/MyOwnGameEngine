@@ -52,14 +52,15 @@ import { knows } from '../ai/skills.js';
 import * as THREE from 'three';
 import { tuned } from '../rig/rigTuning.js';
 import { SC } from './sculpt.js';
-import { makeOperatorMaterial, makeOperatorHeadMaterial, makeOperatorKitMaterial } from './shader.js';
 import { bakeSkin, preIntTexture, SSS_STATE } from './skinA6.js';
 import { TONES, toneOf, pigmentUniform, restAlbedo } from '../render/skinPigment.js';
+import { makeOperatorMaterial, makeOperatorHeadMaterial, makeOperatorFarHeadMaterial, makeOperatorKitMaterial, makeOperatorNearMaterial } from './shader.js';
 import { RigidSkinnedMesh } from './rigidSkin.js';
 import { tearStep, clearTears, sweatStep, clearSweat } from './faceTears.js';
 import { foldsOf, poseAUs, FOLD_RUNG } from './faceWrinkles.js';
 import { IctHead, loadIctHead, ictHeadReady, ictCarries, ictRest, ictRelease, ictFaceKey, ICT_SLIDERS, HEAD as ICT_USE } from './ictHead.js';
 import { loadIctFar, ictFarReady, ictFarRest, ictFarRelease, ictFarRests, ictFarKey, farCapOf, FAR_BUILD } from './ictFar.js';
+import { farFaceFor, farFaceRelease, farFaceKey, pumpFarFaces, FAR_FACE, FAR_FACE_TEX } from './farFace.js';
 import { headPresetReady, loadHeadPreset } from '../objects/headPreset.js';
 import { rootKeys, rootAt as pkRootAt, mono, MOVES as PK_MOVES, PARKOUR } from '../ai/parkour.js';
 import { rollKeys, rollAt, ROLLS, ROLL, ROLL_LABELS } from '../ai/evade.js';
@@ -6764,7 +6765,7 @@ export function jewelMeshes(kinds, metal = 'gold', head = null) {
 export const ICT_LOAD = { tried: false, failed: false, far: { tried: false, failed: false } };
 
 export class OperatorFigure {
-  constructor(A, { zones = true, loadout = 'rifle', rigidSkin = false } = {}) {
+  constructor(A, { zones = true, loadout = 'rifle', rigidSkin = false, near = false } = {}) {
     this.A = A;
     // (rigidSkin: his rifle, magazine, carbine, helmet and pack drawn as rigid skinned meshes, sharing his body's skinned
     // program, not a second copy of it unskinned: operator/rigidSkin.js; the Rig's, WP-RIGLOAD)
@@ -6806,6 +6807,9 @@ export class OperatorFigure {
     this.skinOn = () => this.rung <= RUNG.NEAR && !!this.rungAllows?.dq;
     dqSkeleton(skel, this.skinOn);
     const opMat = (this.mat = makeOperatorMaterial());
+    // (WP-OPCOMPILE2: his near rung's program, without what only the close rung draws: rungMaterials puts it on his meshes)
+    this.nearMat = makeOperatorNearMaterial(opMat);
+    this.matNow = opMat;
     // (WP-SHADERCOST: his kit (rifle, magazine, carbine, helmet, pack) its own small program, not a second copy of his whole one: shader.js makeOperatorKitMaterial)
     const kitMat = (this.kitMat = makeOperatorKitMaterial(opMat));
     const person = new THREE.Group();
@@ -6894,6 +6898,9 @@ export class OperatorFigure {
     flashHand.visible = false;
     bones.handR.add(flashHand);
     this.parts = { person, rifle, mag, helmet, pack, secondary: sec, knife, carrier };
+    // (WP-OPCOMPILE2: a figure of a scene (render/enemies.js: near) starts on the near program till his first ladder step says
+    // he is close; the tools' figures on the close one as before)
+    if (near) this.rungMaterials(false);
     this.restParent = { rifle: bones.weapon, mag: bones.mag, helmet: bones.head, pack: bones.chest, secondary: bones.chest, knife: bones.thighR, sidePistol: bones.hips };
     // the sidearm: the carbine across the back (as always), or a pistol in its holster (setSidearm)
     this.sidearm = 'carbine';
@@ -7632,7 +7639,9 @@ export class OperatorFigure {
     ictRelease(this.ictNear);
     ictRelease(this.ictNearKept);
     ictFarRelease(this.ictFar);
-    this.ictHead = this.ictNear = this.ictNearKept = this.ictFar = this.ictMesh = this.ictMat = null;
+    farFaceRelease(this.farFace);
+    this.ictNearMat?.dispose();
+    this.ictHead = this.ictNear = this.ictNearKept = this.ictFar = this.ictMesh = this.ictMat = this.ictFarMat = this.ictNearMat = this.farFace = null;
   }
   /**
    * (WP-PORTRAIT) His eyes' fronts in the world (the left, the right; L, R filled): the depth of field's autofocus
@@ -7682,8 +7691,12 @@ export class OperatorFigure {
     this.applyFace(false);
     return this.ictHead;
   }
-  /** (attachIct's, updateFace's) the ICT mesh drawing a geometry (his own, or the near rung's shared copy); made once. */
-  ictMeshOn(geo) {
+  /**
+   * (attachIct's, updateFace's) the ICT mesh drawing a geometry (his own, or the near rung's shared copy); made once. far: his far
+   * rung's, drawn with the far head's material (shader.js makeOperatorFarHeadMaterial: his far-face bake read; WP-FARFACE), else
+   * the head's own.
+   */
+  ictMeshOn(geo, far = false) {
     if (!this.ictMesh) {
       this.ictMat = makeOperatorHeadMaterial(this.mat);
       const m = (this.ictMesh = new THREE.SkinnedMesh(geo, this.ictMat));
@@ -7699,6 +7712,9 @@ export class OperatorFigure {
       m.customDistanceMaterial = dqDepthMaterials().distance;
       this.ictOn = false;
     } else if (this.ictMesh.geometry !== geo) this.ictMesh.geometry = geo;
+    // (WP-OPCOMPILE2: off the close rung his head's near sibling, as his body's: rungMaterials)
+    const mat = far ? (this.ictFarMat ??= makeOperatorFarHeadMaterial(this.ictMat)) : this.matNow === this.nearMat ? (this.ictNearMat ??= makeOperatorNearMaterial(this.ictMat)) : this.ictMat;
+    if (this.ictMesh.material !== mat) this.ictMesh.material = mat;
   }
   /**
    * (updateFace's) which ICT head he wears this frame: lv the face's level (2 his own, moving), detail whether he is drawn
@@ -7773,10 +7789,34 @@ export class OperatorFigure {
       if (this.ictFar !== old) ictFarRelease(old);
     }
     const fresh = !this.ictMesh;
-    this.ictMeshOn(this.ictFar.geometry);
+    this.ictMeshOn(this.ictFar.geometry, true);
     if (fresh) this.applyFace(false);
+    this.farFaceStep();
     if (!this.ictOn) this.showIct(true);
     return true;
+  }
+  /**
+   * (farStep's) his far-face bake on his far head (FEAT-337, WP-FARFACE: operator/farFace.js): his own face's picture (shared by
+   * every figure of the same face and brows), asked for once his own identity's far head is in, drawn in its turn (the queue
+   * pumped once a frame for rules runtime.msPerFrame ms); until it is done, and on the default man's far head, none (weight 0).
+   * Kept while he is nearer (he comes back to it), let go when his face changes or he goes.
+   */
+  farFaceStep() {
+    const R = this.ictFar, U = this.ictFarMat?.userData?.U;
+    if (!U) return;
+    if (R?.faceKey && R.faceSrc) {
+      const brows = /^#[0-9a-f]{6}$/i.test(this.looks?.hairColour ?? '') ? this.looks.hairColour.toLowerCase() : null;
+      const key = farFaceKey(R.faceKey, brows);
+      if (this.farFace?.key !== key) {
+        const old = this.farFace;
+        this.farFace = farFaceFor(key, R.faceSrc, { brows });
+        farFaceRelease(old);
+      }
+    }
+    pumpFarFaces();
+    const E = R?.faceKey && this.farFace?.ready ? this.farFace : null;
+    U.uFarT.value = E ? E.tex : FAR_FACE_TEX;
+    U.uFarW.value[0] = E ? FAR_FACE.runtime.weight : 0;
   }
   /** The ICT head shown or not (WP-NOSCULPTHEAD: the old sculpted head's mesh is never drawn: his hair's scaffold only). */
   showIct(on) {
@@ -9069,6 +9109,7 @@ export class OperatorFigure {
       this.rungTier = LIVE.figureLadder;
       this.rungAllows = rungAllows(rung, peopleTier());
     }
+    this.rungMaterials();
     this.applyLadder();
     // (WP-BODYHAIR, FEAT-379: his short body hair as cards over the painted hair, the close rung only: operator/bodyHairFig.js)
     stepBodyHair(this, rung === RUNG.CLOSE, d);
@@ -9113,6 +9154,27 @@ export class OperatorFigure {
     const [l, r] = faceMarkLids(L);
     this.face?.setSwellLids(l, r);
     return this;
+  }
+  /**
+   * (WP-OPCOMPILE2) His body's and head's program by his rung: the close one (this.mat, this.ictMat: operator/shader.js) at the
+   * close rung only, the near one (this.nearMat, this.ictNearMat: shader.js makeOperatorNearMaterial, without what only the close
+   * rung draws, the same pixels at its rungs) at the near rung and further. The close program is compiled once someone is close
+   * (render/asyncCompile.js: his near program drawn meanwhile, userData.standInFirst). Every mesh of his drawn with the one is
+   * given the other (his body's parts, the sling, the carrier); his ICT head's at its next ictMeshOn. The uniforms are the same
+   * holders: nothing else to copy. close: whether he is at the close rung.
+   */
+  rungMaterials(close = this.rung === RUNG.CLOSE) {
+    const want = close ? this.mat : this.nearMat, was = close ? this.nearMat : this.mat;
+    if (!want || this.matNow === want) return false;
+    this.matNow = want;
+    this.group.traverse((o) => {
+      if (o.material === was) o.material = want;
+    });
+    if (this.ictMesh && this.ictMat) {
+      const hw = close ? this.ictMat : (this.ictNearMat ??= makeOperatorNearMaterial(this.ictMat));
+      if (this.ictMesh.material === (close ? this.ictNearMat : this.ictMat)) this.ictMesh.material = hw;
+    }
+    return true;
   }
   /**
    * (ladderStep's) the rung on his material and parts: the skin's (uSkM.z: 1 none, 2 baked colours, 3 the fine detail;
@@ -10917,6 +10979,7 @@ export class OperatorFigure {
     // (his body's bakes let go: WP-FIXPEOPLE)
     fleshRelease(this);
     this.mat.dispose();
+    this.nearMat?.dispose();
     this.kitMat?.dispose();
   }
 }

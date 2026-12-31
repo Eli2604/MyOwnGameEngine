@@ -49,6 +49,8 @@ import { HAND_UNIFORMS, handUniformValues, HAND_FRAG_DECL, HAND_FRAG_FN, HAND_AF
 import { BODY_RELIEF_GLSL, RELIEF_TINT, RELIEF_VEIN_H, RELIEF_BUMP } from '../render/skinRelief.js';
 import { BODY_HAIR_GLSL, WET_SKIN_GLSL, WET_BASE, gf, HAIR_LOOK, ARM_ROW } from '../render/bodySkin.js';
 import { glslVec } from '../render/shaderPatch.js';
+// (WP-OPCOMPILE: what the far program leaves out, render/shaderPatch.js notFar: OP_FAR defined there only)
+const NF0 = '\n#ifndef OP_FAR\n', NF1 = '\n#endif\n';
 import { RIV_N, RIV_ROWS } from '../sim/bodyWet.js';
 import { SKIN_LOOK_ROWS, SKIN_LOOK_DECL } from '../render/skinLook.js';
 
@@ -133,13 +135,13 @@ if (HAND_HAIR_UNIFORM.length !== HAND_FINE_AT.mid * 4 || HAND_HAIR_UNIFORM.lengt
 /** Its uniforms' starting values (each material its own). */
 export const skinUniformValues = () => ({ uVn: { value: [0, 0, 0, 0] }, uSkL: { value: [0, 0, 0, 0] }, uSkR: { value: [0, 0, 0, 0] }, uBH: { value: [0, 0, 0, 0] }, uBH2: { value: [0, 0, 0, 0] }, uSkM: { value: [0, 0, 0, 0] }, uScA: { value: new Float32Array(16) }, uScB: { value: new Float32Array(16) }, uWx: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, uRv: { value: new Float32Array(RIV_N) }, uHH: { value: HAND_BONE_UNIFORM }, uBhM: { value: null }, uSkG: { value: SKIN_LOOK_ROWS }, ...traceUniformValues(), ...handUniformValues() });
 
-export const SKIN_FRAG_DECL = `uniform sampler2D uBhM;uniform vec4 uHH[${HAND_BONE_UNIFORM.length / 4}];uniform vec4 uVn;uniform vec4 uSkL;uniform vec4 uSkR;uniform vec4 uBH;uniform vec4 uBH2;uniform vec4 uSkM;uniform vec4 uScA[4];uniform vec4 uScB[4];uniform vec4 uWx[18];uniform vec4 uWxE[2];uniform vec4 uWxS[18];uniform vec4 uRv[${RIV_ROWS}];` + TRACE_GLSL + BODY_RELIEF_GLSL + HAND_FRAG_DECL + SKIN_LOOK_DECL;
+export const SKIN_FRAG_DECL = `uniform sampler2D uBhM;uniform vec4 uHH[${HAND_BONE_UNIFORM.length / 4}];uniform vec4 uVn;uniform vec4 uSkL;uniform vec4 uSkR;uniform vec4 uBH;uniform vec4 uBH2;uniform vec4 uSkM;uniform vec4 uScA[4];uniform vec4 uScB[4];uniform vec4 uWx[18];uniform vec4 uWxE[2];uniform vec4 uWxS[18];uniform vec4 uRv[${RIV_ROWS}];` + TRACE_GLSL + NF0 + BODY_RELIEF_GLSL + NF1 + HAND_FRAG_DECL + SKIN_LOOK_DECL;
 
 const RELIEF_V3 = `vec3(${RELIEF_TINT.map((x) => x.toFixed(3)).join(',')})`, RELIEF_VH = RELIEF_VEIN_H.toFixed(5);
 // (WP-BODYFIX: the relief's, veins' and tendons' heights in the bump × src/files/rules/skinRelief.json bump)
 const RB = RELIEF_BUMP.toFixed(3), VEIN_SH = (0.0014 * RELIEF_BUMP).toFixed(6), TEND_SH = (0.0004 * RELIEF_BUMP).toFixed(6);
 /** After the garment's functions (vn, vQ, fbm, lin, sc, sr, sh, vG in scope). */
-export const SKIN_FRAG_FN = `
+export const SKIN_FRAG_FN = `${NF0}
 // (a vein's rise at a distance d (m) from its line, w its half-width: a rounded ridge)
 float vRise(float d,float w){float q=d/(w*3.);return exp(-2.5*q*q);} // (a soft ridge: no hard edge for the bump to alias on)
 // (the angle between two angles, wrapped)
@@ -176,12 +178,12 @@ float handVeins(vec3 p,int i){vec3 W=uHH[i].xyz,A=uHH[i+1].xyz,C=uHH[i+2].xyz,Bk
  float arch=.45+.12*v*v;r=max(r,vRise(abs(u-arch)*L.x,.0022)*(1.-smoothstep(.45,.62,abs(v))));
  for(int k=0;k<3;k++){float vk=-.32+.32*float(k)+.05*sin(u*9.+float(k));r=max(r,vRise(abs(v-vk)*L.y,.0019)*smoothstep(arch-.02,arch+.04,u)*(1.-smoothstep(.85,.95,u)));}
  for(int k=0;k<2;k++){float sd=float(k)*2.-1.;float vk=sd*(.48-.25*(arch-u));r=max(r,vRise(abs(v-vk)*L.y,.0023)*(1.-smoothstep(arch-.02,arch+.04,u))*smoothstep(-.15,0.,u));}
- return r*smoothstep(.004,.009,back);}
+ return r*smoothstep(.004,.009,back);}${NF1}
 void skinDetail(vec3 p){
  float rg=vG.x,t=vG.y,ax=abs(p.x);
  // (FEAT-379) the bones and veins through the skin: the clavicles, sternum, shoulder blades, the lower ribs, the hip bones,
  // the body's veins (render/skinRelief.js), as much as his fat, muscle, age, effort and heat let them show (uSkR)
- if(uSkR.x+uSkR.y+uSkR.z+uSkR.w>0.){vec2 rl=bodyRelief(p,rg,uSkR);rl.x*=${RB};sh+=rl.x;shM+=rl.x;sc=mix(sc,sc*${RELIEF_V3},clamp(rl.y/${RELIEF_VH},0.,1.)*.5);}
+${NF0} if(uSkR.x+uSkR.y+uSkR.z+uSkR.w>0.){vec2 rl=bodyRelief(p,rg,uSkR);rl.x*=${RB};sh+=rl.x;shM+=rl.x;sc=mix(sc,sc*${RELIEF_V3},clamp(rl.y/${RELIEF_VH},0.,1.)*.5);}
  // (their heights in shM too: the red's normal sees them, operator/shader.js; WP-BODYFIX: no red streak beside each)
  // veins: raised along their paths (armVeins, handVeins, the external jugular), bluish under the skin
  // (FEAT-202: under strain they rise more, uVn: the right arm, the left, the neck, the hands; operator/figureDetail.js)
@@ -204,7 +206,7 @@ void skinDetail(vec3 p){
   else if(rg>.5&&rg<1.5)te=smoothstep(1.8,1.95,t)*(1.-smoothstep(1.98,2.05,t))*pow(abs(sin((p.x+p.z)*300.)),8.);
   te+=(1.-smoothstep(.006,.011,abs(ax-.03-(1.5-p.y)*.25)))*smoothstep(1.4,1.44,p.y)*(1.-smoothstep(1.5,1.54,p.y))*.8;
   sh+=${TEND_SH}*te*uSkL.y;shM+=${TEND_SH}*te*uSkL.y;sc*=1.+.05*te*uSkL.y;
- }
+ }${NF1}
  // age: a fine, low-contrast mottling, a fine crepe, a drier skin (WP-AGESKIN4: fainter, .45 → .25; the crepe coarser, .00005 → .00008; WP-AGESKIN5: the ~1 cm blotches were hard-edged orange discs: soft (.62-.8 → .4-.9) and a neutral brown (.82,.7,.58 → .9,.86,.82))
  if(uSkL.z>0.){float a=uSkL.z;float sp=smoothstep(.4,.9,vQ(p*90.,90.));sc=mix(sc,sc*vec3(.9,.86,.82),sp*a*.25);
   sh+=.00008*a*vQ(vec3(p.x*900.,p.y*260.,p.z*900.),900.);sr=mix(sr,.68,a*.4);}
@@ -223,7 +225,7 @@ void skinDetail(vec3 p){
   float w=max(uScA[i].w,.001),l=uScB[i].w;
   float s=1.-smoothstep(w*.45,w,d);sc=mix(sc,mix(sc*vec3(1.16,.9,.88),vec3(.3,.015,.02),l),s*(.75+.2*l));sh+=.0005*s*(1.-d/w)*rl*(1.-2.*l+min(l,0.)*20.);sr=mix(sr,.32-.17*l,s);}
 }
-// (PLAN3 ET, the skin's life at the ladder's close rung: goosebumps (uSkM.w: cold, sim/bodyWeather.js chill, or fear) on the
+${NF0}// (PLAN3 ET, the skin's life at the ladder's close rung: goosebumps (uSkM.w: cold, sim/bodyWeather.js chill, or fear) on the
 // trunk, arms and legs: the follicles raised in small bumps, the skin paler and bluish, the fine hairs up (a little fuzz in the
 // sheen); freckles (uFM.w, his looks') on the shoulders, the upper back and chest, the arms)
 void skinLife(vec3 p,bool face){
@@ -234,7 +236,7 @@ void skinLife(vec3 p,bool face){
  // (FEAT-350: their density, size and seed, and an amount over his looks' own: operator/faceMakeup.js)
  ${MK_FRECKLES_BODY}
 }
-${HAND_FRAG_FN}
+${HAND_FRAG_FN}${NF1}
 // (the weather's region of the body: sculptLayers.js WX_REGIONS)
 int wxRegion(vec3 p){
  float rg=vG.x,t=vG.y;int sx=p.x<0.?1:0;bool back=p.z<-.02;
@@ -245,7 +247,7 @@ int wxRegion(vec3 p){
  if(rg<4.5)return 10+sx;
  return 3;
 }
-${BODY_HAIR_GLSL}${WET_SKIN_GLSL}// (up: how far the surface faces up in the world, 0..1: worked out where the normal's varying is declared)
+${NF0}${BODY_HAIR_GLSL}${WET_SKIN_GLSL}${NF1}// (up: how far the surface faces up in the world, 0..1: worked out where the normal's varying is declared)
 void wxSurf(vec3 p,int id,float up){
  int rg=wxRegion(p);vec4 W=uWx[rg];vec4 WS=uWxS[rg];
  // the water line's mark (wading: wet up to it, a soft, slightly ragged edge)
@@ -261,12 +263,12 @@ void wxSurf(vec3 p,int id,float up){
  if(W.x+W.y+W.z+W.w+rime+ta.x+ta.z+ta.w+WS.w+tsn<=0.)return;
  bool skin=id==1||id==16||id==20;
  // (glass and metal: the liquid in beads, running; a film where they dried; nothing soaked in)
- if(hard&&ta.x+ta.w>0.){vec2 q=headL(p).xy*420.;vec2 ci=floor(q);float hb=fract(sin(dot(ci,vec2(127.1,311.7)))*43758.5453);
+${NF0} if(hard&&ta.x+ta.w>0.){vec2 q=headL(p).xy*420.;vec2 ci=floor(q);float hb=fract(sin(dot(ci,vec2(127.1,311.7)))*43758.5453);
   vec2 bo=(vec2(fract(hb*13.7),fract(hb*7.3))-.5)*.3;float rb=.16+.28*fract(hb*31.1);vec2 fq=fract(q)-.5-bo;
   float bead=step(hb,ta.x*1.1)*(1.-smoothstep(rb*.7,rb,length(fq)));vec3 lc=ta.w>.01?tc.rgb:vec3(.8);
   sc=mix(sc,sc*(.5+lc*1.6)+lc*.02,ta.w*.75);sr=mix(sr,.45,ta.w*.6);
   sc=mix(sc,lc*.3+sc*.25,bead*.75);sr=mix(sr,.03,bead);sEm+=vec3(.7)*bead*(1.-smoothstep(0.,rb*.35,length(fq+vec2(.3,-.3)*rb)));
-  W.x=0.;}
+  W.x=0.;}${NF1}
  // wet: darker and glossier
  sc*=mix(1.,skin?${gf(WET_BASE.dark)}:.6,W.x);sr=mix(sr,skin?${gf(WET_BASE.rough)}:.3,W.x);
  // mud: caked earth, broken by its noise, its colour the ground's (uWxE[0]); drying paler and cracking
@@ -280,11 +282,11 @@ void wxSurf(vec3 p,int id,float up){
  if(rime>0.){sc=mix(sc,vec3(.82,.86,.9),rime);sr=mix(sr,.6,rime);}
  // snow: on what faces up
  // (close up the map's snow where it lies, its edge broken by the flakes)
- if(W.z+tsn>0.){float s=max(W.z*smoothstep(.15,.7,up)*(.55+.45*vn(p*40.)),tsn*smoothstep(-.15,.35,up)*(.8+.2*vn(p*40.)));sc=mix(sc,vec3(.86,.88,.9),s);sr=mix(sr,.75,s);}
+ if(W.z+tsn>0.){float n4=vn(p*40.);float s=max(W.z*smoothstep(.15,.7,up)*(.55+.45*n4),tsn*smoothstep(-.15,.35,up)*(.8+.2*n4));sc=mix(sc,vec3(.86,.88,.9),s);sr=mix(sr,.75,s);}
  // sweat: a sheen on the skin, dark patches in cloth
  if(W.w>0.){if(skin){sr=mix(sr,${gf(WET_BASE.sweatRough)},W.w);}else{float pt=smoothstep(.4,.7,fbm(p*9.))*W.w;sc*=1.-.35*pt;}}
  // (FEAT-379 stage 2) the sweat in beads, the rain's beads, the water running down in rivulets (render/bodySkin.js)
- if(skin&&W.x+W.w>0.)wetSkin(p,W.x,W.w);
+${NF0} if(skin&&W.x+W.w>0.)wetSkin(p,W.x,W.w);${NF1}
  // stains (blood, wine, oil, paint…): dyed into it, glossy while fresh, darker dry; far off the region's tint (uWxS)
  if(!hard){float st=ta.w;vec4 scl=tc;if(WS.w*.7>st){st=WS.w*.7*smoothstep(.3,.6,vn(p*22.));scl=vec4(lin(WS.rgb),1.);}
   if(st>.005){sc=trStain(sc,scl,st*(skin?.85:1.));sr=mix(sr,mix(.18,sr,scl.w),st);}}
@@ -294,11 +296,15 @@ void wxSurf(vec3 p,int id,float up){
 `;
 /** In GARMENT_FRAG, before the skin is drawn: the sculpt view (his clothes as skin); after: its detail. */
 export const SKIN_VIEW = ' if(uSkL.w>.5&&(id==0||id==17||id==18||id==9||id==12||id==4||id==15))gSkin=true;';
-export const SKIN_AFTER = ' if(gSkin&&(uSkL.x+uSkL.y+uSkL.z+uSkM.x+uSkR.x+uSkR.y+uSkR.z+uSkR.w)>0.)skinDetail(p);' + HAND_AFTER +
+export const SKIN_AFTER = ' if(gSkin&&(uSkL.x+uSkL.y+uSkL.z+uSkM.x+uSkR.x+uSkR.y+uSkR.z+uSkR.w)>0.)skinDetail(p);' +
+  // (WP-OPCOMPILE: the rest none on the far head, all of it face: render/shaderPatch.js notFar)
+  '\n#ifndef OP_FAR\n' +
+  HAND_AFTER +
   // (FEAT-379 stage 2: the body hair, render/bodySkin.js; not on the face: the beard's own)
   ' if(gSkin&&!gFace&&uBH.x+uBH.y+uBH.z+uBH.w+uBH2.x>0.)bodyHair(p);' + ' if(gSkin&&(uSkM.w>0.||uFM.w>0.))skinLife(p,gFace);' +
   // (the bare body's briefs, sculpt.js anat: its uv's v how much of them, smooth at their edges)
   ' if(id==1&&vG.x<2.5&&vUV.y>.001){float bf=smoothstep(.35,.65,vUV.y);sc=mix(sc,lin(vec3(.16,.17,.19))*(.9+.15*vA(p,600.)),bf);sr=mix(sr,.85,bf);sh=mix(sh,.00025*vA(p,1500.),bf);sSheen=mix(sSheen,vec3(.08),bf);sEm*=1.-bf;}' +
   // (the Body section's muscle view, PLAN3 FH (uSkL.w 2; operator/sculptLayers.js skinView): his skin drawn as the
   // muscle under it: red, its fibres running down the limbs and across the trunk, paler where it thins into tendon)
-  ' if(gSkin&&uSkL.w>1.5&&id!=16&&id!=23){float mf=fbm(vec3(p.x*(vG.x>.5&&vG.x<2.5?160.:30.),p.y*(vG.x>.5&&vG.x<2.5?9.:120.),p.z*110.));float mt=vG.x>.5&&vG.x<2.5?smoothstep(.82,1.,vG.y)*(1.-smoothstep(1.,1.16,vG.y))+smoothstep(1.7,1.95,vG.y):0.;sc=mix(mix(lin(vec3(.42,.07,.06)),lin(vec3(.74,.2,.16)),mf),lin(vec3(.86,.8,.72)),mt*.7);sr=.42;sh*=.3;sSheen=vec3(.06,.02,.02);sEm=vec3(0.);}';
+  ' if(gSkin&&uSkL.w>1.5&&id!=16&&id!=23){float mf=fbm(vec3(p.x*(vG.x>.5&&vG.x<2.5?160.:30.),p.y*(vG.x>.5&&vG.x<2.5?9.:120.),p.z*110.));float mt=vG.x>.5&&vG.x<2.5?smoothstep(.82,1.,vG.y)*(1.-smoothstep(1.,1.16,vG.y))+smoothstep(1.7,1.95,vG.y):0.;sc=mix(mix(lin(vec3(.42,.07,.06)),lin(vec3(.74,.2,.16)),mf),lin(vec3(.86,.8,.72)),mt*.7);sr=.42;sh*=.3;sSheen=vec3(.06,.02,.02);sEm=vec3(0.);}' +
+  '\n#endif\n';

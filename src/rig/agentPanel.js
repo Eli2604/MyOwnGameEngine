@@ -206,8 +206,10 @@ export function mountAgentPanel(el, o) {
     // (his companion animal at heel: a dog, a cat... walking with him; the Rig shows it beside him)
     if (A.kind === 'human') {
       const opts = [['', 'None'], ...lib.filter((q) => q.kind === 'dog' || q.kind === 'animal').map((q) => [`agent:${q.name}`, `${q.name} (an agent)`]), ...Object.keys(BREEDS).map((k) => [`dog:${k}`, `Dog: ${BREEDS[k].label ?? k}`]), ...ANIMALS.map((k) => [`sp:${k}`, `${SPECIES[k].label}`])];
-      const setComp = (pick, side) => {
-        A.companion = pick ? { pick, side: side ?? A.companion?.side ?? 'left' } : undefined;
+      const setComp = (pick, side, link) => {
+        // (its link to him: at heel, on a leash, running free; FEAT-481 sim/animalLink.js)
+        const l = link ?? A.companion?.link;
+        A.companion = pick ? { pick, side: side ?? A.companion?.side ?? 'left', ...(l && l !== 'heel' ? { link: l } : {}) } : undefined;
         if (!pick) delete A.companion;
         touch();
         draw();
@@ -220,6 +222,9 @@ export function mountAgentPanel(el, o) {
         const ss = sel([['left', 'On his left'], ['right', 'On his right']], A.companion.side, (v) => setComp(A.companion.pick, v));
         ss.dataset.id = 'agentCompanionSide';
         el.append(field('Its side', ss));
+        const ls = sel([['heel', 'At heel'], ['leash', 'On a leash (from his hand)'], ['free', 'Running free about him']], A.companion.link ?? 'heel', (v) => setComp(A.companion.pick, A.companion.side, v));
+        ls.dataset.id = 'agentCompanionLink';
+        el.append(field('With him', ls));
       }
     }
     el.append(mk('div', 'muted', A.kind === 'human' ? describeAgent(A) : `A ${describeAgent(A)}: on its own figure here, as the world draws it`));

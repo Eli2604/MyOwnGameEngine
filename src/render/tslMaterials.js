@@ -16,7 +16,7 @@ import { SETTLE_UNIFORMS } from './settleCover.js';
 import { settleCover, pbrDecal, litWith, withProbes, hairCardNode, coatCardNode, eyeNode, skinReliefNode, setProbeGrid, lookFrame, matVec4, sharedArray, pbrLayerRows, surfaceNormalView, liveTexture } from './tslLook.js';
 import { RELIEF_FEATURES, RELIEF_TINT, RELIEF_VEIN_H } from './skinRelief.js';
 import { particleMaterial, moonMaterial, skyClouds, skyPhysical, pointsAsSprites } from './tslFx.js';
-import { faceSurface, faceRows, vec4s, withMouthLight, withMouthDebug, mouthDebugMode } from './tslFace.js';
+import { faceSurface, faceRows, vec4s, withMouthLight, withMouthDebug, mouthDebugMode, headL } from './tslFace.js';
 // (the figure's procedural surface and skin, WP-WGPU3C)
 import { figureProcedural } from './tslFigure.js';
 import { teethFadeNode, teethRows, teethPlaceNode, teethCloseSurface, isCloseTeeth } from './tslTeeth.js';
@@ -618,6 +618,21 @@ export function terrainSurface(ctx) {
 /* -------------------------------------------------------- the people: skin and clothes -------------------------------------------------------- */
 
 /**
+ * (FEAT-337, WP-FARFACE) The far head's bake as a factor on its colour (operator/shader.js FAR_FACE_FRAG's): b { vId, vG, p (vObj),
+ * B (uFarB: x0, 1/width, y1, 1/height), W (uFarW: weight, front z0, z1), tex (its holder, uFarT) }. 1 off the face's skin, out of
+ * the window and before his bake is done (W.x 0).
+ */
+export function farFaceNode(b) {
+  const fh = headL(b.p), B = b.B, W = b.W;
+  const fu = vec2(fh.x.sub(B.x).mul(B.y), B.z.sub(fh.y).mul(B.w));
+  const fb = liveTexture(b.tex, clamp(fu, 0.0, 1.0));
+  const inBox = step(0.0, fu.x).mul(step(fu.x, 1.0)).mul(step(0.0, fu.y)).mul(step(fu.y, 1.0));
+  const face = step(abs(b.vId.sub(1)), 0.5).mul(step(2.5, b.vG.x)).mul(step(b.vG.x, 3.5));
+  const fw = W.x.mul(fb.a).mul(smoothstep(W.y, W.z, fh.z)).mul(inBox).mul(face);
+  return mix(vec3(1), fb.rgb.mul(2), fw);
+}
+
+/**
  * The figure's surface (operator/shader.js 'shader:39', and its stand-in's 'shader:lite'): each part's procedural surface by its id,
  * the period clothes, the bare skin (render/tslFigure.js figureProcedural, render/tslSkin.js: WP-WGPU3C), the occlusion, the hit
  * flash; on the ICT head's material (m.userData.head) the head's look over it (render/tslFace.js faceSurface: the face's emotions,
@@ -718,6 +733,10 @@ export function figureSurface(m = null) {
       sr = mix(sr, Wt.rough, on);
       h = h.add(Wt.h.mul(on));
     }
+    // (FEAT-337, WP-FARFACE: his far rung's material, shader.js makeOperatorFarHeadMaterial: his own far-face bake over his face's
+    // skin, as the GLSL's FAR_FACE_FRAG: head-local x, y in its window (uFarB), its rgb a ratio halved, by its cover, uFarW.x and
+    // towards the front; the picture his (uFarT: operator/farFace.js), one program for every figure's far head)
+    if (m.userData.farFace && FU.uFarT) col = col.mul(farFaceNode({ vId, vG, p: vObj, B: U('uFarB'), W: U('uFarW'), tex: FU.uFarT }));
   } else {
     // (its p the bind place, vObj: the body's position, one varying for all of them, WP-GPUVARY)
     // (WP-SKINTONE: blushing's neck the blood's map's, in his pigments' colour: render/tslSkin.js pigmentColor)

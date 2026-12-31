@@ -100,7 +100,11 @@ test('the ICT head compiles to WGSL with the weather\'s masks and the tattoos by
   for (const st of ['vertex', 'fragment']) assert.ok(H.ub[st] <= LIMIT, `the head: ${H.ub[st]} uniform buffers in its ${st} stage`);
   // (the object and render groups, the one joined array (the face's three and the weather's rows), the fog's sky table)
   assert.ok(H.ub.fragment <= 5, `the head's fragment: ${H.ub.fragment} (the weather joined to the face's array, not a buffer more)`);
-  assert.equal((H.fs.match(/textureSampleGrad\(/g) ?? []).length, 4, 'the four tattoos\' boxes, read with the bind point\'s gradients');
+  // (WP-MAINMERGE: by texture: the tattoos' picture read four times; main's WP-SKINMAPS detail map (render/tslSkin.js, the three-way
+  // projection) has its own reads by its gradients too, another texture)
+  const grads = {};
+  for (const [, tex] of H.fs.matchAll(/textureSampleGrad\(\s*([A-Za-z_]\w*)/g)) grads[tex] = (grads[tex] ?? 0) + 1;
+  assert.ok(Object.values(grads).includes(4), `the four tattoos' boxes, read with the bind point's gradients: ${JSON.stringify(grads)}`);
   assert.match(H.fs, /textureSampleLevel\(/, 'the trace map');
   assert.match(H.fs, /fn tsl_trN\b/, 'the trace map\'s uv (TRACE_GLSL trUV)');
   assert.deepEqual(branchyDerivatives(H.fs), [], 'derivatives and implicit taps in uniform control flow');
@@ -144,7 +148,8 @@ test('the GLSL\'s uniforms and gates: the head\'s material carries the body\'s; 
     assert.match(SHADER + SKINSH + TRACEFIG, new RegExp(`uniform [^;]*\\b${g}\\b`), `${k}: the GLSL's ${g}`);
   }
   // the head's program is the body's: its fragment runs TATTOO_ART in part 1 and wxSurf under the masks' switch
-  assert.match(SHADER, /patchShader\(m, 'shader:39', \(sh\) => operatorShader\(sh, U\)\);\n {2}m\.customProgramCacheKey = \(\) => 'operator-v31';\n {2}Object\.assign\(m\.userData, base\.userData, \{ U, uFX: U\.uFX, uWrk: U\.uWrk, head: true \}\);/);
+  // (WP-MAINMERGE: main's dqSkinMaterial and figureCloseShadow patches between, WP-DQGPU and WP-FACELIGHT: the body's too)
+  assert.match(SHADER, /patchShader\(m, 'shader:39', \(sh\) => operatorShader\(sh, U\)\);\n {2}dqSkinMaterial\(m\);\n(?: {2}\/\/[^\n]*\n)? {2}figureCloseShadow\(m\);\n {2}m\.customProgramCacheKey = \(\) => 'operator-v32';\n {2}Object\.assign\(m\.userData, base\.userData, \{ U, uFX: U\.uFX, uWrk: U\.uWrk, head: true \}\);/);
   assert.match(SHADER, /'\+TATTOO_ART\+'\}if\(uSkM\.y>\.5\)wxSurf\(vObj,/);
   // the wet face's gate as the GLSL's (uSkM.y > .5), on the skin
   assert.match(MATS, /const on = skinK\.mul\(select\(U\('uSkM'\)\.y\.greaterThan\(0\.5\), float\(1\), float\(0\)\)\);/);

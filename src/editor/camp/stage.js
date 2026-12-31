@@ -21,7 +21,8 @@
  * The camp is its scene file's (FEAT-205: page scenes from their files; public/examples/scenes/droneCamp/
  * droneCamp.scene.json, scene.camp, read before mountCamp runs): the drones' simulation (its seed, swarm, terrain,
  * jammers), the camp's radius, the HESCO ring and its gate (the drone camp's layout file, library/objects/props/military/
- * drone-camp, laid for scene.camp.ring's parameters: the world's camp's file, FEAT-485), the tents, the sandbags, the desk and chair, the
+ * drone-camp, laid for scene.camp.ring's parameters: the world's camp's file, FEAT-485), the tents, the sandbags, the desk and chair (library
+ * objects: buildings/parts/camp/desk, desk-monitor, desk-chair and sandbag, FEAT-492; tools/authoring/makeCampDesk.mjs), the
  * operator's walk and the views. This module draws and runs it.
  */
 import * as THREE from 'three';
@@ -34,6 +35,7 @@ import { objectModel, wantObjectFile } from '../../render/objectFiles.js';
 import { readPublicJson } from '../../files/publicFiles.js';
 import { layoutParts, layoutContext } from '../../rig/rigLayout.js';
 import { objectPath } from '../../objects/libraryIds.js';
+import { mat } from '../../render/materials.js';
 
 /** The camp as its scene file has it (scene.camp). */
 export const CAMP_SCENE_FILE = 'examples/scenes/droneCamp/droneCamp.scene.json';
@@ -170,19 +172,11 @@ export function mountCamp(root, opts = {}) {
   buildTerrain();
 
   /* ================= the camp ================= */
-  const mat = (c, r = 0.9) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
-  const M = { wood: mat('#7b5f3c'), metal: mat('#4b4f52', 0.5), desk: mat('#3f4347', 0.6), screen: mat('#0b0e12', 0.3), bag: mat('#a28c66') };
-  function box(w, h, d, m, x, y, z, ry = 0, parent = scene) {
-    const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
-    o.position.set(x, y, z);
-    o.rotation.y = ry;
-    o.castShadow = o.receiveShadow = true;
-    parent.add(o);
-    return o;
-  }
+  // (the jammers' masts and a drone whose file is not read yet: the library's painted metal, the desk's metal's look)
+  const METAL = mat('paint', { color: '#4b4f52', rough: 0.5 });
   // the bastions and tents: the library's files (FEAT-200, WP-E: props/military/*, git e0001b44:scripts/makeCampFiles.mjs), the world's
   // camp's own; each drawn part one instanced mesh, the parts that are only the world's voxels left out
-  async function placeFile(id, list) {
+  async function placeFile(id, list, parent = scene) {
     await wantObjectFile(id);
     const F = objectModel(id);
     const voxelsOnly = new Set((F.entry.parts ?? []).filter((p) => (p.tags ?? []).includes('hidden')).map((p) => String(p.name).split(' / ').pop()));
@@ -192,11 +186,11 @@ export function mountCamp(root, opts = {}) {
       if (!o.isMesh || !o.visible || voxelsOnly.has(o.parent?.name)) return;
       const I = new THREE.InstancedMesh(o.geometry, o.material, list.length);
       list.forEach((q, k) => {
-        at.compose(new THREE.Vector3(q.x, 0, q.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, q.ry, 0)), new THREE.Vector3(...(q.scale ?? [1, 1, 1])));
+        at.compose(new THREE.Vector3(q.x, q.y ?? 0, q.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, q.ry ?? 0, 0)), new THREE.Vector3(...(q.scale ?? [1, 1, 1])));
         I.setMatrixAt(k, m.multiplyMatrices(at, o.matrixWorld));
       });
       I.castShadow = I.receiveShadow = true;
-      scene.add(I);
+      parent.add(I);
     });
   }
   // a perimeter of HESCO cells (each its width, joined) with a gate: the drone camp's layout file laid for the scene's
@@ -215,24 +209,27 @@ export function mountCamp(root, opts = {}) {
     const q = T.size ? { x: T.at[0], z: T.at[1], ry: T.ry + Math.PI / 2, scale: [T.size[1] / 5, 1, T.size[0] / 3.6] } : { x: T.at[0], z: T.at[1], ry: T.ry };
     tents.set(T.object, [...(tents.get(T.object) ?? []), q]);
   }
-  Promise.all([...ringPieces, ...tents].map(([id, list]) => placeFile(id, list))).catch((e) => console.warn('camp: the bastions’ and tents’ files', e));
+  // the sandbags by the gate: the library's sandbag stacked as the scene file says (count, perRow a row, step apart:
+  // along the row, up a row), each turned ry about its own middle
   const SB = CAMP.sandbags;
-  for (let i = 0; i < SB.count; i++) box(0.6, 0.3, 0.35, M.bag, SB.at[0] + (i % 3) * 0.62, 0.15 + Math.floor(i / 3) * 0.3, SB.at[1], SB.ry);
-  // the desk (scene space): in front of the operator's chair, screens on it
+  const bags = [];
+  for (let i = 0; i < SB.count; i++) bags.push({ x: SB.at[0] + (i % SB.perRow) * SB.step[0], y: Math.floor(i / SB.perRow) * SB.step[1], z: SB.at[1], ry: SB.ry });
+  // the desk (scene space): in front of the operator's chair, screens on it; the desk with the map's stand, the
+  // monitors' housings and the chair the library's (the scene file's camp.objects: FEAT-492, WP-PAGESCENES2)
+  const OBJ = CAMP.objects;
   const desk = new THREE.Group();
   desk.position.set(...CAMP.desk);
   scene.add(desk);
-  box(2.2, 0.05, 0.75, M.desk, 0, 0.75, 0, 0, desk);
-  for (const x of [-1.05, 1.05]) box(0.05, 0.75, 0.7, M.metal, x, 0.375, 0, 0, desk);
-  box(0.45, 0.02, 0.15, M.metal, 0.1, 0.785, -0.05, 0, desk); // keyboard
-  box(0.07, 0.02, 0.1, M.metal, -0.35, 0.785, -0.05, 0, desk); // mouse
   // the chair
   const chair = new THREE.Group();
   chair.position.set(...CAMP.chair);
   scene.add(chair);
-  box(0.48, 0.06, 0.46, M.metal, 0, 0.45, 0, 0, chair);
-  box(0.46, 0.5, 0.05, M.metal, 0, 0.72, -0.24, 0, chair);
-  box(0.06, 0.45, 0.06, M.metal, 0, 0.22, 0, 0, chair);
+  Promise.all([
+    ...[...ringPieces, ...tents].map(([id, list]) => placeFile(id, list)),
+    placeFile(SB.object, bags),
+    placeFile(OBJ.desk, [{ x: 0, z: 0 }], desk),
+    placeFile(OBJ.chair, [{ x: 0, z: 0 }], chair),
+  ]).catch((e) => console.warn('camp: the bastions’, tents’, sandbags’, desk’s and chair’s files', e));
 
   /* ================= monitors: one per drone, and the tactical map ================= */
   const camRT = [];
@@ -257,12 +254,13 @@ export function mountCamp(root, opts = {}) {
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   })();
+  const monitors = [];
   for (let i = 0; i < N; i++) {
     const col = i % 3, row = Math.floor(i / 3);
     const x = -0.62 + col * 0.62, y = 1.3 - row * 0.4;
     const rt = new THREE.WebGLRenderTarget(320, 200);
     rt.texture.colorSpace = THREE.SRGBColorSpace;
-    box(0.6, 0.38, 0.04, M.metal, x, y, 0.22, 0, desk);
+    monitors.push({ x, y, z: 0.22 });
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.32), new THREE.MeshBasicMaterial({ map: rt.texture, toneMapped: false }));
     screen.position.set(x, y + 0.01, 0.195);
     screen.rotation.y = Math.PI;
@@ -280,18 +278,19 @@ export function mountCamp(root, opts = {}) {
     camRT.push({ rt, cam, screen });
     strips.push({ c: sc, g: sc.getContext('2d'), t: st });
   }
+  // (each monitor's housing the library's, behind its screen)
+  placeFile(OBJ.monitor, monitors, desk).catch((e) => console.warn('camp: the monitors’ file', e));
   // the big map, on a stand beside the desk
   const mapC = document.createElement('canvas');
   mapC.width = mapC.height = 512;
   const mapG = mapC.getContext('2d');
   const mapT = new THREE.CanvasTexture(mapC);
   mapT.colorSpace = THREE.SRGBColorSpace;
-  box(1.1, 1.1, 0.04, M.metal, 1.75, 1.35, 0.3, -0.5, desk);
+  // (its board and post the desk's file's)
   const mapScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 1.04), new THREE.MeshBasicMaterial({ map: mapT, toneMapped: false }));
   mapScreen.position.set(1.74, 1.35, 0.27);
   mapScreen.rotation.y = Math.PI - 0.5;
   desk.add(mapScreen);
-  box(0.08, 0.8, 0.08, M.metal, 1.75, 0.4, 0.3, 0, desk);
   // the terrain behind the map, drawn once
   const relief = (() => {
     const c = document.createElement('canvas');
@@ -399,7 +398,7 @@ export function mountCamp(root, opts = {}) {
     droneObjs.forEach((o) => scene.remove(o.g));
     droneObjs.length = 0;
     for (const d of sim.drones) {
-      const g = droneModel ? objectModel(DRONE).group : new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.3), M.metal);
+      const g = droneModel ? objectModel(DRONE).group : new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.3), METAL);
       g.scale.setScalar(2.2);
       const tag = makeTag(`D${d.id}`);
       tag.position.y = 0.6;
@@ -431,7 +430,7 @@ export function mountCamp(root, opts = {}) {
     for (const j of sim.jammers) {
       const p = toScene({ x: j.x, y: sim.terrain.heightAt(j.x, j.z), z: j.z });
       const color = j.type === 'gnss' ? 0x32d6ff : j.type === 'comms' ? 0xb36bff : 0xe05cff;
-      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1.2, 22, 8), M.metal);
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1.2, 22, 8), METAL);
       mast.position.set(p.x, p.y + 11, p.z);
       const dome = new THREE.Mesh(new THREE.SphereGeometry(j.r, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false }));
       dome.position.copy(p);
