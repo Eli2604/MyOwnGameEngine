@@ -12173,6 +12173,94 @@
     "lod1.glb"
    ],
    "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/park/swing-set",
+   "name": "Swing set",
+   "rev": 2,
+   "savedAt": "2026-12-31T06:18:56.804Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/park/slide",
+   "name": "Playground slide",
+   "rev": 2,
+   "savedAt": "2026-12-31T06:18:56.832Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/park/climbing-frame",
+   "name": "Climbing frame",
+   "rev": 2,
+   "savedAt": "2026-12-31T06:18:56.864Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/park/football-goal",
+   "name": "Football goal",
+   "rev": 2,
+   "savedAt": "2026-12-31T06:18:56.880Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/park/basketball-hoop",
+   "name": "Basketball hoop",
+   "rev": 2,
+   "savedAt": "2026-12-31T06:18:56.888Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/park/tennis-net",
+   "name": "Tennis net",
+   "rev": 2,
+   "savedAt": "2026-12-31T06:18:56.896Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/park/picnic-table",
+   "name": "Picnic table",
+   "rev": 2,
+   "savedAt": "2026-12-31T06:18:56.905Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "props/park/cafe-parasol",
+   "name": "Café table with parasol",
+   "rev": 2,
+   "savedAt": "2026-12-31T06:18:56.916Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
   }
  ]
 }

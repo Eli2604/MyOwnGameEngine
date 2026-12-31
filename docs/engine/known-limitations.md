@@ -1044,6 +1044,24 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The bake takes time**: 20–40 s an object in node; the library's ladders are baked by `--bake`, not on load.
   (WP-LODBAKE)
 
+## Parks in the made city (FEAT-479)
+
+- **No example scene has a city's great park yet**: the example cities (the Port city, Eastgate, Saltmere) are small
+  towns of 300 m with one small park each; a city of several parks (400 m and more) is made by placing a City streets
+  object and baking it in the editor (its buildings' files made in memory the first time), or by a new scene of
+  tools/authoring/makeCity.mjs (its buildings' files then written into the library). (WP-PARKS1)
+- **The parks' detail is the ground's metre**: the walks, the track, the pond and the pitches are painted on the city's
+  terrain at its 1 m cell, so a curve or an ellipse is stepped and a pitch has no white lines; the pond is a metre down,
+  filled as the terrain's water fills. (WP-PARKS1)
+- **The people's play is a ring**: players run a ring round a pitch's middle (no ball, no teams, no game), children
+  stand about at the playground (not on the swings), nobody rows on the lake; the dog walkers wait for FEAT-481. The
+  café's tables are not sat at. (WP-PARKS1)
+- **An OpenStreetMap park's layout is a rectangle inside its outline**: an L-shaped or long thin park gets its layout
+  on its largest middle rectangle (none when thinner than 12 m), only its planting over the rest; its own paths and
+  ponds from the map are not read. (WP-PARKS1)
+- **Older cities keep their old parks**: a city baked before (the region's) keeps its two crossing paths, benches and
+  random trees until it is baked again; its people use them as before. (WP-PARKS1)
+
 ## Street kit (FEAT-412)
 
 - **The fire crew's hose and water are simple** (WP-RESCUEGEAR; world/life/fireCrew.js, src/files/rules/rescueGear.json):

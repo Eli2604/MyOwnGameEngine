@@ -4222,4 +4222,20 @@ export const CHECKS = {
       answer: 'Do both open and show the fish school?', state: 'waiting',
       note: 'The rest of FEAT-482\'s browser run is the lead\'s: every link in docs/engine/files/showcase-audit.md, its table\'s last four columns.' },
   ],
+  // ---- parks in the made city (WP-PARKS1, round 455)
+  'FEAT-479': [
+    { wp: 'WP-PARKS1', title: 'A small town\'s park: walks, benches facing them, lamps, trees and shrubs, people in it by day, few at night', link: '/?scenario=portCity&place=park0&time=11:00&quality=high',
+      steps: ['Open the link: the Port city\'s park from above. Two gravel walks cross it from street to street, each meeting the pavement; benches along both sides facing the walk, lamp posts and bins beside the walks, trees on the lawns, shrubs along its edge, flower beds by the crossing.',
+        'Watch a few minutes (the time pane at 60×): people come in from the streets, some sit on the benches (on the seat, facing the walk), some stroll up and down the long walk; children play, seniors mostly sit.',
+        'Open it at night (`&time=21:30`): the lamps lit, only a few people out (a jogger or a walker after dinner).',
+        'Fly in close to a bench and a lamp, then out: they keep their place; nothing floats or sinks into the lawn.'],
+      answer: 'Does the park read as a town park, its benches and lamps where they should be, the people sitting and walking believably, by day more than at night?', state: 'waiting' },
+    { wp: 'WP-PARKS1', title: 'A city\'s parks: several, the largest with a lake, a running track, a café, sports grounds and a playground', link: '/?mode=edit',
+      steps: ['In Edit world place a City streets object of 480 × 480 m and bake it (the city\'s Bake button): it has several parks (about three), the largest block a great park.',
+        'Fly to the great park (or open the scene saved with `&place=park-large`): a red cinder running track round its edge and a gravel promenade inside it, two walks across to a paved square with the kiosk and three café tables under parasols, a lake ringed by willows (its water a metre down), a football pitch with its goals, a tennis court with its net, a playground of sand with swings, a slide and a climbing frame, picnic tables by it, open lawns with no trees on them.',
+        'A medium park (`&place=park-medium`): a walking loop, a square with a fountain, a pond, a playground, a small pitch and a basketball court with its hoops.',
+        'Watch by day: joggers run the track, walkers the promenade, players run round on the pitch, children at the playground, people by the lake and on the benches; at night (`&time=22:00`) a few joggers only.',
+        'Close up the swings\' chains and the goal\'s net show; further off they go (the far level). On WebGPU too.'],
+      answer: 'Do the parks read as a city\'s parks, the great one rich enough? Are the people\'s activities right for each place? What else should a great park have (boats on the lake, ducks, a bandstand, dog walkers)?', state: 'waiting' },
+  ],
 };
