@@ -18,7 +18,7 @@ run on the rigid-body engine. The railway's line, stations and train as built ar
 | [vehicles/aircraft.md](vehicles/aircraft.md) | Aircraft: the helicopter, the jet, into space |
 | [vehicles/cars.md](vehicles/cars.md) | Cars: driving, the road and the weather, the SUV, two wheels, tyres |
 | [vehicles/armour.md](vehicles/armour.md) | Armour: the tank's gun, the rocket truck, the naval launcher |
-| [vehicles/people-in-vehicles.md](vehicles/people-in-vehicles.md) | The people in a vehicle: getting in, seated, and a crash |
+| [vehicles/people-in-vehicles.md](vehicles/people-in-vehicles.md) | The people in a vehicle: getting in, seated, and a crash; riding an animal as a group's vehicle (the elephant's howdah, FEAT-480) |
 | [vehicles/rail.md](vehicles/rail.md) | The railway: trains between the Port city and Eastgate |
 | [vehicles/frigate.md](vehicles/frigate.md) | The frigate |
 | [vehicles/ship-crew-and-voyages.md](vehicles/ship-crew-and-voyages.md) | The frigate's crew, boats on voyages, the shipyard |

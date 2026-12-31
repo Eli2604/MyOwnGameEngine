@@ -332,6 +332,30 @@
        ]
       }
      }
+    },
+    "events": {
+     "cannon": "gun",
+     "lightning": "thunderNear",
+     "explosion": {
+      "by": "name",
+      "sounds": {
+       "lightning": "thunderNear"
+      }
+     },
+     "roundShot": "crack",
+     "kraken": {
+      "by": "kind",
+      "sounds": {
+       "crack": "crack",
+       "surfaced": "roar",
+       "seized": "groan",
+       "flinched": "shriek",
+       "mastSnapped": "crackBig",
+       "draggedUnder": "groan",
+       "submerged": "roar",
+       "fled": "shriek"
+      }
+     }
     }
    },
    "skipLabel": "Skip intro ▸▸ (Esc)",

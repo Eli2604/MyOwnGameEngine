@@ -173,6 +173,10 @@ models/voxelizer.js `placeObject` spawns it with him (sim/companions.js `compani
   `heelOffset`, a horse led a body's width off) at a pace for how far it is (a bird flies to catch up), faces his way,
   a cat sits when he has stood a moment.
 
+*With him* (FEAT-481): at heel, **on a leash** (from his hand) or **running free** about him (`companion.link`; its
+lead's length or range the rules' unless set: src/files/rules/animalLink.json): [an animal tied to a
+person](../creatures/land-animals.md#an-animal-tied-to-a-person-on-a-leash-or-running-free-feat-481).
+
 Neither sleeps on the way nor joins a herd or flock of its kind. One heel spot serves all of them, in the world and
 in the Rig (sim/companions.js `heelSpot`).
 

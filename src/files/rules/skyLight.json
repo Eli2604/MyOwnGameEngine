@@ -1,0 +1,12 @@
+{
+  "_": "The sky's light by the sun's and the moon's height (FEAT-492, WP-PAGESCENES2: one rule for the world's view and the clouds page; render/skyLight.js skyLight, read by render/view.js applySky and test/pages/clouds.html). Heights in degrees; each [a, b] pair a smoothstep's from and to. day: dayF (1 by day .. 0 at night) by the sky's sun. sun: the sunlight fading in at the horizon (up), its strength min + span × min(cap, sqrt(sin el / sin fullEl)). moon: the moonlight, k × its light × its height's smoothstep (up) × (1 - the sun's up); night below nightEl, the moon used when over useEl. nightSky: the night sky's own light (stars, airglow, a town's glow on the clouds) as a moonlight's share (a full moon high: 0.2); nightColor the moonlight's colour; the light comes from the sun (its height at least sunMinY), by night the moon when it is used, else nightDir (the night sky from high up, a little off the vertical). clouds: their light above the weather (sunK × the sunlight, or twilight × its smoothstep (twilightUp) through the eclipse; never under nightSky × nightShare), their horizon's warmth fading over horizon. hemi: the sky's light by day, day + light × the scene's light.",
+  "day": [-12, 6],
+  "sun": { "up": [-1.5, 4], "min": 0.3, "span": 0.7, "cap": 1.1, "fullEl": 50 },
+  "moon": { "k": 0.2, "up": [-1, 8], "nightEl": -2, "useEl": 1 },
+  "nightSky": 0.05,
+  "nightColor": "#a9bde8",
+  "nightDir": [-0.35, 1, 0.25],
+  "sunMinY": 0.02,
+  "clouds": { "sunK": 0.85, "twilight": 0.6, "twilightUp": [-2, 1], "nightShare": 0.3, "horizon": [1, 14] },
+  "hemi": { "day": 0.9, "light": 0.3 }
+}

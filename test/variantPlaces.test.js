@@ -68,6 +68,14 @@ test('a patch reads back as what it was made from: keys taken away, nulls, $ key
 
 /* ------------------------------------------------------------------ the three worlds */
 
+// the films' event sounds, added to the intro's patch since WP-PAGESCENES2 (round 487): not in the copy it replaced
+const noEvents = (s) => {
+  if (!s?.film?.sound?.events) return s;
+  const c = structuredClone(s);
+  delete c.film.sound.events;
+  return c;
+};
+
 for (const [id, base] of WORLDS) {
   test(`${id}: a world on ${base}, opening exactly as the copy it replaced (its places, objects, terrain, settings)`, async () => {
     const old = readSceneFile(oldText(id));
@@ -79,7 +87,7 @@ for (const [id, base] of WORLDS) {
     // the file's own: its name, words and start
     for (const k of ['id', 'name', 'description', 'start']) assert.deepEqual(read.file[k], old.file[k], k);
     const was = opened(old.scene);
-    const now = diskScene(id);
+    const now = noEvents(diskScene(id));
     // settings: every key of the scene but its places
     assert.deepEqual(Object.keys(now), Object.keys(was), 'its keys, in order');
     for (const k of Object.keys(was)) if (k !== 'zones') assert.equal(text(now[k]), text(was[k]), `${id}: ${k}`);
@@ -97,9 +105,9 @@ for (const [id, base] of WORLDS) {
     assert.equal(text(now), text(was), `${id}: the whole world, to its key order`);
     // the page's path (sceneOfFile, its base fetched) the same as the node's
     const load = async (k) => readSceneFile(diskText(k));
-    assert.equal(text(opened(await sceneOfFile(read, load))), text(was), `${id}: opened as the page opens it`);
+    assert.equal(text(noEvents(opened(await sceneOfFile(read, load)))), text(was), `${id}: opened as the page opens it`);
     // its file as if whole (the tests' walk over its objects)
-    assert.equal(text(diskSceneFile(id).scene), text(old.scene));
+    assert.equal(text(noEvents(diskSceneFile(id).scene)), text(old.scene));
     assert.ok(diskText(id).length < oldText(id).length / 2, `${id}: ${diskText(id).length} bytes, the copy ${oldText(id).length}`);
   });
 }

@@ -667,6 +667,15 @@
   ],
   "film": {
    "hooks": "spellHall",
+   "sound": {
+    "events": {
+     "shot": "shot",
+     "explosion": "thunderNear",
+     "breach": "thunderNear",
+     "glass": "glass",
+     "windowGo": "glass"
+    }
+   },
    "director": {
     "seed": 2412,
     "substep": true,

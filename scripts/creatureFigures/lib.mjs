@@ -8,6 +8,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 /** The repo's own module (a path from its root, e.g. 'src/render/animals.js'). */
 export const repo = (p) => import(pathToFileURL(join(ROOT, p)).href);
+/** This checkout's root as the URL prefix oldModule writes its imports with. */
+const HERE = pathToFileURL(ROOT).href;
 
 /**
  * An old source file at a git revision, imported: written under scripts/creatureFigures/old/<rev>/ with its relative
@@ -22,11 +24,14 @@ export async function oldModule(rev, path, { siblings = [], append = '' } = {}) 
   for (const p of want) {
     const out = join(base, named(p));
     if (existsSync(out)) {
-      // (written before: kept unless it points at a repo file moved since, WP-SL/SL1B; its own old helpers fetched too)
+      // (written before: kept unless it points at a repo file moved since, WP-SL/SL1B; its own old helpers fetched too.
+      // Nor kept when it points outside this checkout, URL for URL (WP-SUITEFIX3): a cache written from another folder,
+      // or with the drive letter spelt otherwise, loads a second copy of each helper, and module state such as
+      // render/clouds.js's CLOUD_SKY_UNIFORMS then is not the one the caller reads)
       const had = readFileSync(out, 'utf8');
       const IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])([^'"]+)\1/g;
       const specs = [...had.matchAll(IMPORT)].map((m) => m[2]);
-      if (specs.every((s) => !s.startsWith('file:') || existsSync(fileURLToPath(s)))) {
+      if (specs.every((s) => !s.startsWith('file:') || (s.startsWith(HERE) && existsSync(fileURLToPath(s))))) {
         for (const s of specs) if (/^\.{1,2}\//.test(s)) want.add(posix.normalize(posix.join(posix.dirname(p), s)));
         continue;
       }
