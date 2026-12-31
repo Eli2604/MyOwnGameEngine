@@ -299,7 +299,7 @@ told to sail, the crew at the tavern leave long before their 300 s stay is out).
 ## The shipyard: a damaged ship mended
 
 (src/world/transport/sea/shipyard.js) At the docks where the frigate lies ([the docks](../world/fantasy-world.md#the-docks-and-the-shipyard):
-models/docks.js, its 'shipyard' prop) a **master shipwright and eight shipwrights** work on the hull on
+public/library/models/docks.json, its 'shipyard' prop) a **master shipwright and eight shipwrights** work on the hull on
 the stocks: one dresses a timber with the adze, two caulk and drive treenails at her planking (mallet and
 iron), a pair saw a log over the sawpit (top sawyer on the log, pitman under it), one planes at the
 workshop's bench, one stirs the pitch, one tends the steam box; now and then a man walks to the timber

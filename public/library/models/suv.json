@@ -3,7 +3,7 @@
  "version": 1,
  "id": "suv",
  "label": "Luxury SUV (per-wheel dynamics)",
- "about": "A large luxury SUV (docs/plans/history/PLAN1.md 11): the class of a ~4.93 m, 2.1 t all-wheel-drive SUV with a turbo V6, an 8-speed automatic and air suspension; an original vehicle (\"Luxury SUV\"), no brand's. Its body is the car model's (models/car.js) at its size (its size and tank: its rig file's, public/examples/rigs/suv.rig.json tuning body.*), held together as built (anchored: its seats and dashboard do not drop as loose blocks before it is taken up as its body); it drives on its own dynamics, per wheel (sim/suvDynamics.js). Its parts (src/files/rules/suvParts.json: what it is made of, each with its mass and where it is) are the list its hits, dents and detachment go by (sim/suvParts.js).",
+ "about": "A large luxury SUV (docs/plans/history/PLAN1.md 11): the class of a ~4.93 m, 2.1 t all-wheel-drive SUV with a turbo V6, an 8-speed automatic and air suspension; an original vehicle (\"Luxury SUV\"), no brand's. Its body is the car model's (library/models/car.json, built whole: @build) at its size (its size and tank: its rig file's, public/examples/rigs/suv.rig.json tuning body.*), held together as built (anchored: its seats and dashboard do not drop as loose blocks before it is taken up as its body); it drives on its own dynamics, per wheel (sim/suvDynamics.js). Its parts (src/files/rules/suvParts.json: what it is made of, each with its mass and where it is) are the list its hits, dents and detachment go by (sim/suvParts.js).",
  "shape": {
   "kind": "records",
   "note": "No voxels: what it makes is what its hooks emit (WP-MODELFILES4B)."
@@ -205,13 +205,10 @@
  "hooks": {
   "let": {
    "body": {
-    "@make": "carBuild",
-    "args": [
-     {
-      "@params": true
-     },
-     "$h"
-    ]
+    "@build": "car",
+    "params": {
+     "@params": true
+    }
    }
   },
   "emit": [

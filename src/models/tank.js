@@ -1,4 +1,6 @@
-import car from './car.js';
+import { fileModel } from './fileModel.js';
+// (the car: its model file, public/library/models/car.json, WP-MODELFILES6A)
+const car = fileModel('car');
 
 /**
  * A main battle tank (PLAN2 I: after the Leopard 2's class and proportions, no markings): its hull

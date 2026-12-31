@@ -1,5 +1,4 @@
 import tree from './tree.js';
-import car from './car.js';
 const house = fileModel('house');
 // (models whose definition is a file: public/library/models/<model>.json, models/fileModel.js; FEAT-200 WP-MODELFILES,
 // the entry models' (brazier, deck, furnishedHouse, house, mill, officeBlock, smithy, temple, villageHouse) WP-MODELFILES3)
@@ -25,7 +24,12 @@ const { alarm, boulder, burner, candelabra, candle, chair, commandPost, couch, c
 // tools/authoring/landFiles.mjs from their generators, tools/authoring/lands/; shape `land`, models/landModel.js)
 const LAND_MODELS = Object.fromEntries(['island', 'campIsland', 'beach', 'seaRocks', 'wreckCoast', 'fantasyLand'].map((m) => [m, fileModel(m)]));
 const { island, campIsland, beach, seaRocks, wreckCoast, fantasyLand } = LAND_MODELS;
-import { carrierDeck, jet, carrier } from './carrier.js';
+import { carrierDeck, carrier } from './carrier.js';
+// (WP-MODELFILES6A, stage 6a: the vehicles (the car, the motorcycle, the jet), the port's kinds of any length and the docks;
+// shape `shapes`, laid by their numbers)
+const VEHICLE_MODELS = Object.fromEntries(['car', 'motorcycle', 'jet', 'docks'].map((m) => [m, fileModel(m)]));
+const { car, motorcycle, jet, docks } = VEHICLE_MODELS;
+const PORT_MODELS = Object.fromEntries(['containerBlock', 'containerShip', 'railWagons', 'terminalGate', 'lightMast', 'crashBarrier', 'roadBridge', 'signGantry', 'terminalBuilding'].map((m) => [m, fileModel(m)]));
 import { group, place } from './composite.js';
 const church = fileModel('church');
 import clothesline from './clothesline.js';
@@ -50,7 +54,6 @@ const brazier = fileModel('brazier');
 const furnishedHouse = fileModel('furnishedHouse');
 const catapult = fileModel('catapult');
 import tank from './tank.js';
-import motorcycle from './motorcycle.js';
 import vegetation from './vegetation.js';
 // a group of the 👥 Groups library placed in a scene (ai/groups.js): one object, its members in formation
 import treeGrowth from './treeGrowth.js';
@@ -64,10 +67,8 @@ const villageHouse = fileModel('villageHouse');
 import villageProp from './villageProp.js';
 // (the frigate's world steps and her points her model file names, registered here where models/frigate.js did: src/vehicles/ship/register.js)
 import '../vehicles/ship/register.js';
-import docks from './docks.js';
 import { TREE_OBJECTS } from './treeObjects.js';
 import { portLand } from './portCoast.js';
-import { PORT_MODELS } from './port.js';
 import { RAIL_MODELS } from './rail.js';
 import cityBuilding from './cityBuilding.js';
 import cityStreets from './cityStreets.js';

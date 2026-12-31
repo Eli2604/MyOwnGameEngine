@@ -1,6 +1,6 @@
 // FEAT-243: Port City's container cranes as rigged 📦 objects (their rig file's joints carry the object's pieces, its
 // animations keyed: rig/jointPieces.js, the Rig's rig item), the containers as library objects (their looks the lines'
-// colours and markings: models/port.js LINE_COLOURS).
+// colours and markings: world/transport/port/containers.js LINE_COLOURS).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { sampleKeys, keyedAnimations, jointPoser } from '../src/rig/jointPieces.js';
 import { rigOf } from '../src/rig/rigFiles.js';
 import { objectModel } from '../src/render/objectFiles.js';
-import { LINE_COLOURS, LINE_LOOKS } from '../src/models/port.js';
+import { LINE_COLOURS, LINE_LOOKS } from '../src/world/transport/port/containers.js';
 import { rigTargetForRigItem } from '../src/rig/rigItems.js';
 import { animationGroups } from '../src/editor/animations.js';
 

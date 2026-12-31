@@ -242,7 +242,7 @@ shared code where it can.
 
 | kind | ground contact | other vehicles | structures (voxels) | props | people | damage | crushing, debris |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **car, van, truck, bus** (models/car.js; the city's buses near you are these) | the core (physics/carCore.js): a chassis on four springs over `env.ground` (sim/cars.js `smoothGround` → sim/groundContact.js `wheelContact`: ruts, sinkage, grip) | the core's contacts with every other core car (`carsCollided`) | the core's contacts with the voxels (`vehicleCollider`) → `hitSomething` | dynamic bodies in the same world (`struck`: debris, a drum, a boat) | bodies near a moving car (physics/peopleCore.js `peopleNear`, `runOver`) | `crashWatch` (Δv) → sim/suvParts.js `crashDamage`: crashDeform, crashGlass, tearOff, wheels, engine; `damage` by the impact | `ramStructure` |
+| **car, van, truck, bus** (public/library/models/car.json; the city's buses near you are these) | the core (physics/carCore.js): a chassis on four springs over `env.ground` (sim/cars.js `smoothGround` → sim/groundContact.js `wheelContact`: ruts, sinkage, grip) | the core's contacts with every other core car (`carsCollided`) | the core's contacts with the voxels (`vehicleCollider`) → `hitSomething` | dynamic bodies in the same world (`struck`: debris, a drum, a boat) | bodies near a moving car (physics/peopleCore.js `peopleNear`, `runOver`) | `crashWatch` (Δv) → sim/suvParts.js `crashDamage`: crashDeform, crashGlass, tearOff, wheels, engine; `damage` by the impact | `ramStructure` |
 | **SUV** (sim/suvDynamics.js, its own per-wheel model) | its own wheels on `env.ground` | `collideCars` | `collideWorld` (planar: put back, the closing velocity taken out) → `hitSomething` + `suvImpact` (its parts) | voxel props as voxels | `collidePeople` | as a car, plus its parts (`suvImpact`, sim/suvParts.js) | as a car |
 | **tank** (sim/tankDynamics.js) | the ground under its tracks, riding up what is lower than its climb (`CLIMB` 1.1 m) and a crushed car (`rideHeight`) | `collideCars`; a car under its bow by rule (sim/tankCrush.js) | `crushAhead` → sim/tankCrush.js: a bending check per probe across its bow (`breaksInBending`, mass vs push: blocked), the rest broken out | `crushLoose` (drums, crates flattened), saplings snapped | `collidePeople` | its armour: a twentieth of a car's | the car crushed by rule (roof to the sills: `CAR_ROOF`), the structure by `ramStructure` |
 | **bike** (sim/bikeDynamics.js) | its own two wheels | `collideCars` | `collideBike` → `hitSomething` | as voxels | `collidePeople` | the rider thrown (sim/occupants.js) | none |
@@ -364,7 +364,7 @@ user edits; its rig file (public/examples/rigs/<name>.rig.json) moves it.
   objects/exampleLevels.js). The blur discs, the door guns and an armed one's weapons stay engine effects;
   its detail is its levels.
 - **The plain car** (rig/vehicleMeshes.js `buildCarMesh`, car.rig.json `carPlain`): one file
-  (vehicles/road/plain-car, made at models/car.js' defaults, 4.2 × 1.8 × 1.45 m) for every plain car, jeep,
+  (vehicles/road/plain-car, made at the car model's defaults, 4.2 × 1.8 × 1.45 m) for every plain car, jeep,
   truck and cart, sized by its rig's `sizes`: pieces stretched to the car's length and width about the
   file's origin (a door about its hinge, along its length only), glasshouse and roof (`cabin`) also to its
   height above the belt line; door hinges and wheel pivots placed along it and kept at its sides (`edge`);

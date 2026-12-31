@@ -7,7 +7,7 @@ shaped bodies drawn over the voxels are here too.
 Main files: `player/carDrive.js`, `sim/carPhysics.js`, `sim/cars.js`, `sim/carBody.js`, `ai/carDriver.js`,
 `render/cars.js`, `sim/groundContact.js`, `sim/roadIce.js`, `sim/carWind.js`, `sim/exhaust.js`,
 `sim/carWinter.js`, `sim/carShape.js`, `public/library/models/suv.json`, `sim/suvDynamics.js`, `sim/suvParts.js`,
-`physics/suspension.js`, `models/motorcycle.js`, `sim/bikeDynamics.js`, `rig/motorcycleMesh.js`,
+`physics/suspension.js`, `public/library/models/motorcycle.json`, `sim/bikeDynamics.js`, `rig/motorcycleMesh.js`,
 `sim/tyres.js`, `render/tyres.js`.
 
 ## Driving a car
@@ -264,7 +264,7 @@ file's, public/examples/rigs/suv.rig.json's tuning (`body.*`, `susp.*`, `tyre.*`
 
 ## Two wheels: the motorcycle and the bicycle
 
-`models/motorcycle.js` (its `kind`: motorcycle or bicycle; its side, its crew) is a vehicle of
+`public/library/models/motorcycle.json` (its `kind`: motorcycle or bicycle; its side, its crew) is a vehicle of
 `world.cars` (`sim/cars.js`, kind `'motorcycle'` / `'bicycle'`) on its own dynamics,
 `sim/bikeDynamics.js`, drawn by `rig/motorcycleMesh.js` (`render/cars.js`).
 

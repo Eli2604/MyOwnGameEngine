@@ -53,7 +53,10 @@
  *                                          { init, next }: names carried from one repeat to the next (`next` worked
  *                                          out after its items: a pile's height so far, WP-MODELFILES5); `assign`
  *                                          a value (an object) whose keys are set on what it makes (WP-MODELFILES4B: a
- *                                          maker's whole build, an imported object's)
+ *                                          maker's whole build, an imported object's); (WP-MODELFILES6A) a repeat's own
+ *                                          `let`, worked out once a turn at its level before the repeats inside it (a
+ *                                          stack's height drawn before its tiers), and `spread` (each item a list, its
+ *                                          items pushed: a row of posts, then the beam over them)
  *   portalsTo { param }                    the file's portals lead to the zone the parameter names (none when empty)
  *   points { portals|heaters|drawing }     an entry's layout points made into portals (`to`: a parameter), heaters,
  *                                          and a drawn prop (`prop`: its type; the point's spec)
@@ -76,7 +79,8 @@
  * 'file.path' } (a rules file's number: models/recordModel.js RULE_FILES, models/shapeModel.js SHAPE_RULES); and
  * (WP-MODELFILES5) { "@rng": n } (the build's rng drawn n times, in turn: a list), { "@tuning": key } (its rig's tuning
  * key: the placement's rig, else the file's `rig`), { "@rig": path } (a path into the placement's rig: its file, its
- * events); a model of shapes's makers (models/shapeModel.js). A condition: rig/rigLayout.js layoutHolds's ('flag', '!flag', { param, is, min,
+ * events); a model of shapes's makers (models/shapeModel.js); (WP-MODELFILES6A) { "@build": model, params } (another
+ * model's whole build at this one's voxel size: the SUV's body is the car's). A condition: rig/rigLayout.js layoutHolds's ('flag', '!flag', { param, is, min,
  * max }), all / any / not, { test: value, above?, below?, atLeast?, atMost? }, { has: key } (its file built that), { truthy: value }
  * (WP-MODELFILES4B: as the code's `x ? … : …` read it).
  * An entry's own values (models/entryModel.js): { "@filePoint": type, name?, field?, else? } and { "@filePoints": type,
@@ -274,6 +278,15 @@ function val(v, c) {
   }
   if ('@tuning' in v) return clone(tuningOf(c.rig?.rig, tuningOf(c.modelRig))[val(v['@tuning'], c)]);
   if ('@rig' in v) return pathGet(c.rig, val(v['@rig'], c));
+  // (WP-MODELFILES6A: another model's whole build, at this build's voxel size and rng: the SUV's body is the car's)
+  if ('@build' in v) {
+    const name = val(v['@build'], c), M = REGISTRY[name];
+    if (!M) {
+      console.warn(`fileModel: no model '${name}' to build (@build)`);
+      return null;
+    }
+    return M.build(val(v.params ?? {}, c), { h: c.ctx.h, rng: c.rng });
+  }
   if ('@pick' in v) {
     const L = val(v.from, c) ?? [], k = Math.round(+val(v['@pick'], c));
     return L.length ? L[((k % L.length) + L.length) % L.length] : undefined;
@@ -326,7 +339,10 @@ function* repeats(R, c) {
       return;
     }
     const S = list[j];
-    const bind = (v) => ({ ...cc, ctx: { ...cc.ctx, ...(Array.isArray(S.as) ? Object.fromEntries(S.as.map((n, k) => [n, v?.[k]])) : { [S.as]: v }) } });
+    // (WP-MODELFILES6A: a repeat's own `let`, worked out once a turn at its level, before the repeats inside it: a stack's
+    // height drawn from the rng before its tiers)
+    const bound = (v) => ({ ...cc, ctx: { ...cc.ctx, ...(Array.isArray(S.as) ? Object.fromEntries(S.as.map((n, k) => [n, v?.[k]])) : { [S.as]: v }) } });
+    const bind = S.let ? (v) => withLets(bound(v), S.let) : bound;
     if (S.over != null) {
       for (const v of val(S.over, cc)) yield* rec(j + 1, bind(v));
     } else if (S.count != null) {
@@ -336,9 +352,10 @@ function* repeats(R, c) {
       // (a counter from `from` up by one, or a sum up by `step`, while the condition holds)
       let x = +val(S.from ?? 0, cc);
       for (let guard = 0; guard < 100000; guard++) {
-        const b = bind(x);
+        // (its own let only on a turn the condition lets through: a draw of the rng is not spent on the turn that ends it)
+        const b = bound(x);
         if (!holds(S.while, b)) break;
-        yield* rec(j + 1, b);
+        yield* rec(j + 1, S.let ? withLets(b, S.let) : b);
         x = S.step != null ? x + +val(S.step, cc) : x + 1;
       }
     }
@@ -432,7 +449,8 @@ export function applyHooks(out, hooks = {}, p = {}, { h, entry, file, layoutCtx,
       const ic = withLets(carried ? { ...rc, ctx: { ...rc.ctx, ...carried } } : rc, E.let);
       for (const t of E.items ?? [E.item]) {
         const y = val(t, ic);
-        if (y !== OMIT) out[E.into].push(y);
+        // (WP-MODELFILES6A: `spread`: each item a list, its items pushed: a row of posts and then its beam)
+        if (y !== OMIT) E.spread && Array.isArray(y) ? out[E.into].push(...y) : out[E.into].push(y);
       }
       if (carried) carried = { ...carried, ...val(E.carry.next ?? {}, ic) };
     }
