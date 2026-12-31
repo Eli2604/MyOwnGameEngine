@@ -204,7 +204,45 @@ export class ProxyRenderer {
     });
     mesh.count = boxes.length;
     mesh.name = 'far rung';
-    return mesh;
+    if (!boxes.field) return mesh;
+    // (its ground a heightfield, render/farView.js farField: an island group's place, WP-ISLANDS2; one mesh more)
+    const g = new THREE.Group();
+    g.name = 'far rung';
+    if (boxes.length) g.add(mesh);
+    else mesh.dispose();
+    g.add(this.fieldMesh(boxes.field));
+    return g;
+  }
+
+  /** A far rung's heightfield (farView.js farField: its heights and its cover's colours) as one mesh. No shadows. */
+  fieldMesh(F) {
+    const { nx, nz, sx, sz } = F;
+    const pos = new Float32Array(nx * nz * 3), col = new Float32Array(nx * nz * 3);
+    const c = new THREE.Color();
+    const cols = F.palette.map((h) => c.set(h).toArray());
+    for (let k = 0; k < nz; k++)
+      for (let i = 0; i < nx; i++) {
+        const n = i + nx * k;
+        pos.set([(i / (nx - 1)) * sx, F.y[n], (k / (nz - 1)) * sz], n * 3);
+        col.set(cols[F.ci[n]] ?? cols[0], n * 3);
+      }
+    const idx = new Uint32Array((nx - 1) * (nz - 1) * 6);
+    let q = 0;
+    for (let k = 0; k < nz - 1; k++)
+      for (let i = 0; i < nx - 1; i++) {
+        const a = i + nx * k, b = a + 1, d = a + nx, e = d + 1;
+        idx.set([a, d, b, b, d, e], q);
+        q += 6;
+      }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    geo.computeVertexNormals();
+    geo.computeBoundingSphere();
+    const m = new THREE.Mesh(geo, mat('rock', { color: 0xffffff, rough: 0.95, vary: 0, maps: false, vertexColors: true }));
+    m.name = 'far rung field';
+    return m;
   }
 
   placeholder(z) {

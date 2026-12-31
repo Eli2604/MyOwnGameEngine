@@ -11,8 +11,10 @@ import { screenSize, REF_PROJECTION } from './lod.js';
  *   placeRadius(zone)              its radius for its size on the screen (render/scenery.js place's)
  *   placePx(offset, size, cam, proj, bias)   that radius on the screen (px) from the camera (the place's frame offset)
  *   farPlan(zones, current, cam, opts)       each other place in the open: { name, px, build, far }
- *   farRung(zone)                  the far rung's boxes: the ground (and a coast's sea) and the buildings
- *   farCost(boxes)                 its draws and triangles (one instanced mesh of boxes)
+ *   farRung(zone)                  the far rung's boxes: the ground (and a coast's sea) and the buildings; with the
+ *                                  zone's proxy.field, the ground its heightfield instead (boxes.field; WP-ISLANDS2)
+ *   farField(field, sx, sz)        that heightfield read: { nx, nz, sx, sz, y (m), ci, palette }
+ *   farCost(boxes)                 its draws and triangles (one instanced mesh of boxes, and its heightfield's mesh)
  *   placeSwitch(...)               whether the camera's target may make another place the one that runs
  *   vehicleFar(distance) / boardFar(distance)   a train drawn plain, a departure board hidden
  *   placeLands(zones, current)     each place's land (and sea) height in the frame of `current` (WP-REGION2)
@@ -87,7 +89,13 @@ export function farRung(zone) {
   // (its land: its terrain's base and one voxel over it, as the place's own ground stands)
   const land = landOf(zone);
   const out = [];
-  if (hint.sea != null) {
+  const field = hint.field ? farField(hint.field, sx, sz) : null;
+  if (field) {
+    // (its land a heightfield, WP-ISLANDS2: an island group's place, its hills seen from afar; the sea a plate just
+    // under the sea's level over its bed, under the sea drawn round the place you are in)
+    out.field = field;
+    if (hint.field.sea != null) out.push({ x: sx / 2, y: hint.field.sea - R.fieldSea - R.plateH, z: sz / 2, w: sx, h: R.plateH, d: sz, rot: 0, color: R.sea });
+  } else if (hint.sea != null) {
     // (a coast: its land along its inland (north) edge, the sea beyond it at its level)
     const L = Math.min(sz, R.coastLand);
     out.push({ x: sx / 2, y: hint.sea, z: sz / 2 + L / 2, w: sx, h: R.plateH, d: sz - L, rot: 0, color: R.sea });
@@ -104,6 +112,33 @@ export function farRung(zone) {
     out.push({ x: o.x, y: y + h * (1 - R.roof), z: o.z, w: P.width ?? 8, h: h * R.roof, d: P.depth ?? 8, rot, color: shade(pick(walls, P.seed), 0.6) });
   }
   return out;
+}
+
+/** Run-length text ("v*n" runs, comma separated: world/gen/terrain/terrainLayer.js encodeRle's) back into n whole numbers. */
+function runs(t, n) {
+  const a = new Int32Array(n);
+  let i = 0;
+  for (const tok of String(t ?? '').split(',')) {
+    if (!tok || i >= n) continue;
+    const star = tok.indexOf('*');
+    const v = +(star < 0 ? tok : tok.slice(0, star)), c = star < 0 ? 1 : +tok.slice(star + 1);
+    if (!Number.isFinite(v) || !(c > 0)) continue;
+    a.fill(v, i, Math.min(n, i + c));
+    i += c;
+  }
+  return a;
+}
+
+/**
+ * A far rung's heightfield (a zone's proxy.field: { nx, nz, y (dm, run-length), c (palette indices, run-length),
+ * palette, sea }) over the place's box sx × sz: { nx, nz, sx, sz, y: Float32Array (m, in the place's frame), ci, palette }.
+ */
+export function farField(F, sx, sz) {
+  const nx = Math.max(2, F.nx | 0), nz = Math.max(2, F.nz | 0), n = nx * nz;
+  const dm = runs(F.y, n);
+  const y = new Float32Array(n);
+  for (let c = 0; c < n; c++) y[c] = dm[c] / 10;
+  return { nx, nz, sx, sz, y, ci: runs(F.c, n), palette: F.palette?.length ? F.palette : ['#777777'] };
 }
 
 /** A place's land in its own frame: its terrain's base and one voxel over it, as the place's own ground stands. */
@@ -152,8 +187,11 @@ function shade(hex, k) {
   return `#${((c(16) << 16) | (c(8) << 8) | c(0)).toString(16).padStart(6, '0')}`;
 }
 
-/** A far rung's cost: one instanced mesh of boxes (one draw; 12 triangles a box). */
-export const farCost = (boxes) => ({ draws: boxes.length ? 1 : 0, triangles: boxes.length * 12 });
+/** A far rung's cost: one instanced mesh of boxes (one draw; 12 triangles a box), and its heightfield's mesh (one draw). */
+export const farCost = (boxes) => {
+  const F = boxes.field;
+  return { draws: (boxes.length ? 1 : 0) + (F ? 1 : 0), triangles: boxes.length * 12 + (F ? 2 * (F.nx - 1) * (F.nz - 1) : 0) };
+};
 
 /**
  * Whether the place under the camera's target (`to`, its box distance from the target `dTarget`, from the camera

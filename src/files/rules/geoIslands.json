@@ -68,7 +68,7 @@
   "base": 10
  },
  "far": {
-  "_": "The far places: the region outside the focus areas as tiles of tile m (a whole number of focus tiles: the lattice is one) (only those with land), voxel h, their terrain's layer at cell m; their far rung a plate (render/farView.js).",
+  "_": "The far places: the region outside the focus areas as tiles of tile m (a whole number of focus tiles: the lattice is one) (only those with land), voxel h, their terrain's layer at cell m; their far rung a heightfield of their land (farField; render/farView.js).",
   "tile": 16200,
   "h": 10,
   "cell": 100,
@@ -76,10 +76,37 @@
   "minLandShare": 0.002
  },
  "sea": {
-  "_": "The sea: its level 0; the bed kept at most maxDepth under it (the terrain's base holds no deeper); land under minLand but marked land (OSM) raised to minLand.",
+  "_": "The sea: its level 0; in the places' voxels the bed kept at most maxDepth under it (the terrain's base holds no deeper; deeper: seaBed, drawn round them), and a height the tiles do not know taken as maxDepth under it; land under minLand but marked land (OSM) raised to minLand.",
   "maxDepth": 9.5,
   "minLand": 0.6,
   "tideRange": 1.2
+ },
+ "seaBed": {
+  "_": "The sea bed deeper than the places' voxel base (WP-ISLANDS2): the region's real bed drawn round the place you are in (the scene's archipelago field, world/gen/terrain/archipelago.js), out to extent m, its depth giving the sea its colour. From the far grid, resampled at cell m (coarser when it would pass maxCells nodes). Off the coast it slopes: at most shore + slope × the distance to land (m), then bounded softly: as it is to knee m, easing towards maxDepth m and never past it. Land inside a place's box sinks underPlace m under the sea (the place draws its own ground there); land outside every place (an islet the layout left out) keeps its height. Each focus tile with sea is a shelf (the archipelago's zones): the bed eased from its voxel floor at its edge.",
+  "cell": 200,
+  "maxCells": 400000,
+  "shore": 1,
+  "slope": 0.35,
+  "knee": 40,
+  "maxDepth": 120,
+  "underPlace": 0.5,
+  "extent": 8000,
+  "seed": 474
+ },
+ "coast": {
+  "_": "The coast from OSM's coastline (natural=coastline, the land on its left), finer than the heights (WP-ISLANDS2): within band m of the line (a far place: farCells of its cells, if more) a node on the land side under the sea is raised to landMin + landSlope × its distance (at most landMax m); one on the sea side over it (not OSM's land or a building) sinks to seaMin + seaSlope × its distance under the sea. The focus tiles follow it at their 2 m cell, the far places at their 100 m cell.",
+  "band": 24,
+  "farCells": 1.5,
+  "landMin": 0.4,
+  "landSlope": 0.08,
+  "landMax": 2.5,
+  "seaMin": 0.4,
+  "seaSlope": 0.15
+ },
+ "farField": {
+  "_": "The far rung's heightfield (WP-ISLANDS2: the place's land and bed, drawn from afar instead of a flat plate; render/farView.js farRung, the zone's proxy.field): n vertices along a place's longer side (focus tiles focusN, far places farN), each its height and its cover's colour.",
+  "focusN": 33,
+  "farN": 65
  },
  "detail": {
   "_": "The procedural detail on top of the real heights in the focus areas (the real hills kept: the detail at most maxShare of the local relief, never over maxAbs m): noise (fbm: octaves from scale m halving, amp m at the first), ridges (ridged noise along the slope: gullies cut and ridges kept, amp m on slopes over ridgeSlope), cliffs (land within cliffBand m of the sea and over cliffMin m: the sea side cut down to the bed), outcrops (ground steeper than rockSlope: rock, a bump of outcropAmp m at outcropScale), beaches (low ground within beaches.band m of the sea under beaches.max m and flatter than beaches.slope, where a patch noise is over beaches.noise, or where OSM says: smoothed down to the water, sand; patch: the noise's size m). lakeDepth: a lake's bed under its level (m).",

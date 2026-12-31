@@ -17,9 +17,10 @@
   "coastLand": 70,
   "sea": "#3d6878",
   "roof": 0.25,
-  "minFloors": 1
+  "minFloors": 1,
+  "fieldSea": 0.3
  },
- "farRungNote": "the far rung: the ground a plate plateH m thick at the place's land (its proxy colour); a coast (its proxy has sea) only its coastLand m of land, the rest of it the sea's colour at its sea level; the buildings as boxes their height, coloured by their kind's walls (cityRules.json walls, by seed), the roof share darker",
+ "farRungNote": "the far rung: the ground a plate plateH m thick at the place's land (its proxy colour); a coast (its proxy has sea) only its coastLand m of land, the rest of it the sea's colour at its sea level; the buildings as boxes their height, coloured by their kind's walls (cityRules.json walls, by seed), the roof share darker. A place with a heightfield (its proxy.field: an island group's, WP-ISLANDS2) has it as its ground instead of the plate (one mesh in its cover's colours), and where it has sea a plate of the sea's colour, its top fieldSea m under the sea's level (under the sea drawn round the place you are in; beyond that, the water)",
  "vehicles": {
   "modelFar": 450,
   "boardFar": 220,
