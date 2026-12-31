@@ -436,7 +436,9 @@ test('the showcase (clothMarket): stalls, curtains, a tent, banners and a washin
   const w = sim.world;
   const cloths = w.lines.filter((N) => N.type === 'cloth');
   assert.ok(cloths.length >= 20, `${cloths.length} cloths`);
-  assert.equal(w.enemies.filter((e) => e.clothWalk).length, 4);
+  // (5: the four men of the market and the Pirate (from a picture), WP-SHELLWORLD's walker: without his shell in the
+  // local library he walks as the stand-in figure; the sim is the same either way)
+  assert.equal(w.enemies.filter((e) => e.clothWalk).length, 5);
   assert.ok(sim.spawn.knife, 'you start with a knife');
   const pts = cloths.reduce((s, N) => s + N.n, 0);
   w.eye = SCENARIOS.clothMarket.view.camera.slice();

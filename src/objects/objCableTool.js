@@ -4,6 +4,7 @@ import { LINE_RULES as RULES, OBJ_LINE_KINDS, newObjectLine, pieceOfRegion, piec
 import { SHAPE_RULES, EDGE_MODES, meshEdges, nearestMeshEdge, edgeChain, nearestAlong, hangDropEnd } from '../models/cableShapes.js';
 import { piecesOf } from './pieces.js';
 import { meshBounds } from './design.js';
+import { mat } from '../render/materials.js';
 
 /**
  * The Objects editor's 🔌 Lines tool (WP-OBJCABLE, FEAT-450): the scene's 🔌 Cable tool (editor/cableTool.js) for
@@ -147,7 +148,7 @@ export function objectCables(ctx) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute([...C.headL, ...C.headR, ...C.footR, ...C.headL, ...C.footR, ...C.footL], 3));
       geo.computeVertexNormals();
-      const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: hex(RULES.sail.colour), side: THREE.DoubleSide, transparent: true, opacity: RULES.sail.opacity, roughness: 0.9 }));
+      const m = new THREE.Mesh(geo, mat('canvas', { color: hex(RULES.sail.colour), side: THREE.DoubleSide, transparent: true, opacity: RULES.sail.opacity, rough: 0.9, maps: false }));
       m.userData.sail = Sl.id;
       group.add(m);
     }
