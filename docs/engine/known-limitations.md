@@ -1023,8 +1023,9 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   over it. (WP-TACK)
 - **The hanging lead and the resting reins are rigid**: drawn as part of the object on the neck, they do not swing.
   (WP-TACK)
-- **Only dogs and horses wear tack**: the elephant's howdah is still the figure's own variant; a donkey, a camel or
-  cattle have none. (WP-TACK; the knights' barding is the kit's since WP-TACK2)
+- **Only dogs, horses and elephants wear tack**: the elephant its howdah (FEAT-480, WP-ANIMALRIDE; the cavalry's war
+  elephants still the figure's own variant); a donkey, a camel or cattle have none. (WP-TACK; the knights' barding is
+  the kit's since WP-TACK2)
 - **A horse cloth's legs and rider** (FEAT-465, WP-TACK2): the simulated barding or caparison collides with the
   horse's barrel, neck and upper legs (capsules), not its lower legs, its tail or its rider's legs; baked (near, far)
   it is skinned to the body's bones and a striding foreleg or the rider's boot can pass through its front or sides.
@@ -1039,6 +1040,24 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The 📦 Objects stage does not show the tack** on a creature's preview; it is worn once placed. (WP-TACK)
 - **A rigged creature body** (a fitted beast from a photo, `meshId`) wears no tack: its bones are not the horse
   figure's. (WP-TACK)
+
+## An animal as a group's vehicle (FEAT-480)
+
+- **No getting on or off**: the riders are on their seats from the start (seated as the world is made); there is no
+  ladder, no kneeling elephant and no climb up its side, and a rider leaves it only by falling, killed. (WP-ANIMALRIDE)
+- **The route's waits and posts are not kept by the animals**: they ride the route's points without stopping; the men
+  on foot keep them. A route's order (back and forth, one way) is ridden as a loop. (WP-ANIMALRIDE)
+- **The seats follow the body bone, the riders do not lean**: each rider is put on his seat's posed place each step,
+  turned with the elephant's heading only, not with its body's roll or pitch; at the close rung there is no balancing
+  of his upper body to its sway. The pose is the one last drawn (a frame behind). (WP-ANIMALRIDE)
+- **The mahout's legs and the ears**: his feet are placed behind the ears by numbers (src/files/rules/animalRide.json
+  `astride`), not fitted to the neck, and the ears' flaps can pass through his shins. (WP-ANIMALRIDE)
+- **The Groups editor's preview** (its stage) shows the members on foot, not on the animal; the ride is seen placed in
+  a scene. (WP-ANIMALRIDE)
+- **Only the elephant has a howdah**: the horse rides one man in its saddle; a camel, a donkey or a cart's horse are
+  not offered, and an elephant carries the howdah's seven only. (WP-ANIMALRIDE)
+- **The animals do not take a city's streets**: they go straight from point to point of the route, not along the
+  roads or round buildings (the made city's crowds and parks do not use them yet). (WP-ANIMALRIDE)
 
 ## Detail baked into the rungs (FEAT-464)
 

@@ -12459,6 +12459,16 @@
     "lod1.glb"
    ],
    "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/tack/elephant-howdah",
+   "name": "Howdah (seats for a mahout and six riders)",
+   "rev": 4,
+   "savedAt": "2026-12-31T10:30:36.052Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ]
   }
  ]
 }

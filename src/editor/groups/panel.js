@@ -20,7 +20,8 @@
  *              deer, sheep, wolves, fish, apes)
  *   Formation  (a foldable group) a line, a wedge, a column, a circle, a loose herd, a flock cloud; spacing; facing
  *   Behaviour  its mode and its settings: squad tactics (the squad's tree, ai/squadSkills.js), a patrol
- *              route (points with waits, posts), a crew's vehicle, flocking (separation, alignment,
+ *              route (points with waits, posts), a crew's vehicle, an animal to ride (FEAT-480: an elephant with its
+ *              howdah, its seats given to the members), flocking (separation, alignment,
  *              cohesion, wander), grazing (moving on), following the leader, fleeing (at, to), the threat
  *   Home area  (a foldable group) a radius, or a polygon (its corners), or a place in the world
  *   Place      into the scene (Edit world) as one object; the library exported and imported as JSON
@@ -62,6 +63,7 @@ import { mountFlowEditor } from './flowEditor.js';
 import { flowOf } from '../../ai/groupFlow.js';
 import { ARENA_KINDS, addObstacle, moveObstacle, removeObstacle } from '../../ai/groupArena.js';
 import { CUE_EVENTS } from '../../ai/groups.js';
+import { RIDE_ANIMALS, normalizeRide, rideSeatList, seatAssignment } from '../../ai/groupRide.js';
 
 /** Every section the bar may show (the rules' sections pick them, in this order). */
 const SECTION_DEFS = [
@@ -686,6 +688,44 @@ export function mountGroupsPanel(root, o = {}) {
     to.append(mk('p', 'hint', 'Fired in the preview and in Play when the moment comes (alarm, calm, halt, moving on).'));
   }
 
+  /**
+   * The animal the group rides as its vehicle (FEAT-480, WP-ANIMALRIDE: ai/groupRide.js): none, an elephant with its howdah,
+   * saddled horses; how many; each seat's man (in order: the first the driver, the mahout; or one picked per seat).
+   */
+  function drawRide(to) {
+    const B = G.behaviour;
+    const R = B.ride ?? null;
+    to.append(mk('div', 'lab', 'Ridden animal (a vehicle of an animal: its seats for the members)'));
+    to.append(field('Animal', select([['none', 'None (on foot)'], ...Object.entries(RIDE_ANIMALS).map(([k, A]) => [k, A.label])], R?.animal ?? 'none', (v) => {
+      if (v === 'none') delete B.ride;
+      else B.ride = normalizeRide({ animal: v, count: R?.count ?? 1 });
+      touch();
+      draw();
+    }, 'grpRide')));
+    if (!R) return;
+    to.append(field('How many', num(R.count, 1, RIDE_ANIMALS[R.animal].most, 1, (v) => ((B.ride = normalizeRide({ ...R, count: v })), touch(), draw()), 'grpRideCount')));
+    const men = memberList(G, agents()).filter((m) => m.as === 'man');
+    const list = rideSeatList(R);
+    const { seated } = seatAssignment(R, men.length);
+    const on = list.map((q) => seated.find((s) => s.animal === q.animal && s.seat === q.seat)?.man ?? null);
+    to.append(mk('div', 'sub', `Seats: ${seated.length} of ${list.length} taken${men.length > seated.length ? `, ${men.length - seated.length} on foot` : ''}`));
+    list.forEach((q, i) => {
+      const opts = [['', '— empty —'], ...men.map((m, k) => [String(k), `${k + 1}. ${m.agent?.name ?? 'man'}`])];
+      const sel = select(opts, on[i] == null ? '' : String(on[i]), (v) => {
+        const seats = on.slice();
+        const k = v === '' ? null : +v;
+        // (a man picked for this seat leaves the one he had)
+        if (k != null) seats.forEach((x, j) => x === k && (seats[j] = null));
+        seats[i] = k;
+        B.ride = normalizeRide({ ...R, seats });
+        touch();
+        draw();
+      }, `grpRideSeat-${i}`);
+      to.append(field(q.label, sel));
+    });
+    if (R.seats) to.append(btn('In order', () => ((B.ride = normalizeRide({ animal: R.animal, count: R.count })), touch(), draw()), 'The members on the seats in their order (the first the driver)', '', 'grpRideOrder'));
+    to.append(mk('p', 'hint', 'They ride it along the group’s route in its formation; the rest walk with it. Placed in a scene, it stands a few metres behind the group, its riders on it.'));
+  }
   function drawBehaviour(to) {
     const B = G.behaviour;
     to.append(field('Behaviour', select(Object.entries(BEHAVIOURS), B.mode, (v) => ((B.mode = v), B.layers = layersForMode(v, B), Object.assign(B, normalizeGroup(G).behaviour), touch(), draw()), 'grpMode')));
@@ -735,6 +775,7 @@ export function mountGroupsPanel(root, o = {}) {
       to.append(slider('Threat Z (m)', B.threat[1], -60, 60, 0.5, (v) => ((B.threat[1] = v), touch())));
     }
     if (B.mode === 'crew') to.append(field('Vehicle', select(Object.keys(SQUAD_VEHICLES).map((k) => [k, k]), B.vehicle, (v) => ((B.vehicle = v), touch()), 'grpVehicle')));
+    if (GROUP_KINDS[G.kind].cat === 'units' && B.mode !== 'drill' && !B.vessel) drawRide(to);
     if (B.mode === 'patrol') {
       to.append(mk('div', 'lab', 'Route (m from the group; a post: they wait and look round)'));
       to.append(field('Order', select([['loop', 'loop'], ['back and forth', 'back and forth'], ['one way', 'one way']], B.order, (v) => ((B.order = v), touch()))));
