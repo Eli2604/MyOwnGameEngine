@@ -112,7 +112,7 @@ A variant opens its base world at a place: its row is that place's.
 | apeGlade (card apeGlade) | `?project=apeGlade` | G1 trees; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | riverBank (card riverBank) | `?project=riverBank` | G1 trees; G4 terrain | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | greatForest (card pasture) | `?project=greatForest` (fantasy at greatForest) | G1 trees; G6 signpost / landingStage; C1 drawn by render/treeDetail.js | FEAT-484, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| fantasy (card fantasy) | `?project=fantasy` | G1 trees; G3 vegetation; G5 villageProp; G6 signpost / landingStage; C1 drawn by the place drawings of its zones | FEAT-484, FEAT-486, FEAT-490, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| fantasy (card fantasy) | `?project=fantasy` | G1 trees; G3 vegetation; G5 villageProp; G6 signpost / landingStage; C1 drawn by the place drawings of its zones (the church's from library parts since FEAT-491 stage 1) | FEAT-484, FEAT-486, FEAT-490, FEAT-491 (the church done on its branch) | lead's run | lead's run | lead's run | lead's run |
 | portCity (card portCity) | `?project=portCity` | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; (G11 the coast: a model file and a heightmap since WP-AUDITPORT3) | FEAT-484, FEAT-488 done on its branch, FEAT-489, FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 | gravityLab (card gravityLab) | `?project=gravityLab` | G1 trees | FEAT-490 | lead's run | lead's run | lead's run | lead's run |
 
@@ -130,7 +130,7 @@ A variant opens its base world at a place: its row is that place's.
 | apeGlade (card apeGlade) | `?project=apeGlade` | G1 trees; G4 terrain | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
 | riverBank (card riverBank) | `?project=riverBank` | G1 trees; G4 terrain | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
 | greatForest (card pasture) | `?project=greatForest` (fantasy at greatForest) | G1 trees; G6 signpost / landingStage; C1 drawn by render/treeDetail.js | FEAT-484, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
-| fantasy (card fantasy) | `?project=fantasy` | G1 trees; G3 vegetation; G5 villageProp; G6 signpost / landingStage; C1 drawn by the place drawings of its zones | FEAT-484, FEAT-486, FEAT-490 done on its branch, FEAT-491 | lead's run | lead's run | lead's run | lead's run |
+| fantasy (card fantasy) | `?project=fantasy` | G1 trees; G3 vegetation; G5 villageProp; G6 signpost / landingStage; C1 drawn by the place drawings of its zones (the church's from library parts since FEAT-491 stage 1) | FEAT-484, FEAT-486, FEAT-490 done on its branch, FEAT-491 (the church done on its branch) | lead's run | lead's run | lead's run | lead's run |
 | portCity (card portCity) | `?project=portCity` | G1 trees; G4 terrain; G6 signpost / landingStage; G9 cityBuilding; G10 climbRock; G11 portLand | FEAT-484, FEAT-488, FEAT-489, FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
 | gravityLab (card gravityLab) | `?project=gravityLab` | G1 trees | FEAT-490 done on its branch | lead's run | lead's run | lead's run | lead's run |
 | glassGallery (card glassGallery) | `?project=glassGallery` | none: files only | – | lead's run | lead's run | lead's run | lead's run |
@@ -149,6 +149,12 @@ A variant opens its base world at a place: its row is that place's.
 | spellHall (card spellHall) | `?project=spellHall` | G1 trees; G4 terrain; C3 film sound tables (audio/introSound.js) | FEAT-490, FEAT-492 | lead's run | lead's run | lead's run | lead's run |
 
 | intro (card intro) | `?project=intro` | G1 trees; G3 vegetation; G5 villageProp; G6 signpost / landingStage; C1 drawn by the place drawings of its zones; (C4 a world on the Fantasy world since WP-VARIANTPLACES: its base and its patch); C3 film sound tables (audio/introSound.js) | FEAT-484, FEAT-486, FEAT-490 done on its branch, FEAT-491, FEAT-492, FEAT-493 done on its branch | lead's run | lead's run | lead's run | lead's run |
+
+| intro (card intro) | `?project=intro` | G1 trees; G3 vegetation; G5 villageProp; G6 signpost / landingStage; C1 drawn by the place drawings of its zones (the church's from library parts since FEAT-491 stage 1); C4 a copy of the Fantasy world; C3 film sound tables (audio/introSound.js) | FEAT-484, FEAT-486, FEAT-490, FEAT-491 (the church done on its branch), FEAT-492, FEAT-493 | lead's run | lead's run | lead's run | lead's run |
+| officeMovie (card officeMovie) | `?project=officeMovie` | G1 trees; (G12 the surveillance kit model files since WP-AUDITPORT1); C1 drawn by render/officeDress.js; C3 film sound tables (audio/introSound.js OFFICE_AMBIENCE) | FEAT-483 done on its branch; FEAT-490, FEAT-491, FEAT-492 | lead's run | lead's run | lead's run | lead's run |
+| spellHall (card spellHall) | `?project=spellHall` | G1 trees; G4 terrain; C3 film sound tables (audio/introSound.js) | FEAT-490, FEAT-492 | lead's run | lead's run | lead's run | lead's run |
+
+| intro (card intro) | `?project=intro` | G1 trees; G3 vegetation; G5 villageProp; G6 signpost / landingStage; C1 drawn by the place drawings of its zones (the church's from library parts since FEAT-491 stage 1); C4 a copy of the Fantasy world; C3 film sound tables (audio/introSound.js) | FEAT-484, FEAT-486, FEAT-490 done on its branch, FEAT-491 (the church done on its branch), FEAT-492, FEAT-493 | lead's run | lead's run | lead's run | lead's run |
 | officeMovie (card officeMovie) | `?project=officeMovie` | G1 trees; G12 surveillance kit; C1 drawn by render/officeDress.js; C3 film sound tables (audio/introSound.js OFFICE_AMBIENCE) | FEAT-483, FEAT-490 done on its branch, FEAT-491, FEAT-492 | lead's run | lead's run | lead's run | lead's run |
 | spellHall (card spellHall) | `?project=spellHall` | G1 trees; G4 terrain; C3 film sound tables (audio/introSound.js) | FEAT-490 done on its branch, FEAT-492 | lead's run | lead's run | lead's run | lead's run |
 | feast (card fantasy) | `?project=feast` | C1 drawn by render/greatHall.js | FEAT-491 | lead's run | lead's run | lead's run | lead's run |
@@ -548,6 +554,23 @@ list most of them; some are "left as code by choice" there (masts, radars, nets,
   as WP-L did for the ossuary's bones and the city's props; what follows the sim (light through the glass, the sails'
   cloth, the camp's power, damage) stays the renderer's. A stage per place, the church first (the most geometry).
   [FEAT-491](../../plans/PLAN.md#feat-491), L.
+- **Done on its branch: the church** (stage 1, WP-PLACEPARTS1, round 468, 2026-12-31): render/church.js's fixed geometry
+  is four library parts, `buildings/parts/church/stonework`, `glass`, `furnishings` and `timber` (made by
+  tools/authoring/makeChurchParts.mjs from the old code read from git, a piece a drawn part and material), drawn through
+  render/fileShapes.js; it keeps the glass's painting and the sun through it, the painted stone and wood, the flames, the
+  parts' voxels (1621 lines to about 1070; test/placeParts1.test.js: the same meshes within 0.3 mm and 0.4°).
+  [Shapes from library files](../rendering/renderer-core.md#shapes-from-library-files).
+- **The next stages**, each a package: (2) the castle's court and great hall (render/castleCourt.js, greatHall.js:
+  their fixed trims, panels, timber and furniture as `buildings/parts/castle/*`; M); (3) the village houses' frames
+  and plaster (render/villageHouse.js, sized by each house's file: a part per house kind, or a layout of shared
+  timbers; M); (4) the office's finishes (render/officeDress.js: the fixed trims and fittings; what is sized by the
+  voxel stays; S); (5) the camp's lit and moving things (render/campPower.js: the fixed housings as parts, the power,
+  lights and motion its own; S–M); (6) the trees' close-up growth (render/treeDetail.js: trees stay procedural by the
+  user's decision, so only its fixed bark and branch kit, if any; S, or kept with that reason); (7) the frigate
+  (render/frigate*.js: the hull's fixed fittings, guns, boats and deck furniture as parts; its sails' cloth, rigging
+  under load, crew and damage its own; L, in two packages); (8) the docks and shipyard (render/docks.js,
+  shipyardDrawing.js; M). Also left of the church: its painted textures (stone, vault, oak, the glass, the rosette)
+  as image files, and the windows' layout (the lights' outlines the glass is painted and lit over) as data of its file.
 
 ### C2 Page scenes in inline JS, and the films' tables
 

@@ -354,6 +354,7 @@ export const LIBRARY_FOLDERS = {
  "buildings": "Buildings",
  "buildings/parts": "Doors, gates, walls",
  "buildings/parts/village": "Village pieces",
+ "buildings/parts/church": "Church pieces (drawn)",
  "buildings/houses": "Houses",
  "buildings/village": "Village",
  "buildings/docks": "Docks and shipyard",

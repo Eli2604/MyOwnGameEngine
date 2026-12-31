@@ -4361,4 +4361,13 @@ export const CHECKS = {
         'In the editor open the helicopter battle, move a tree in a place, Save as a project: its scene file is small (its base and its differences); open the project again: the tree where you moved it.'],
       answer: 'Does any of the three look or play differently from before? It should not: each opens as its copy did.', state: 'waiting' },
   ],
+  // ---- the church's drawn parts as library parts (WP-PLACEPARTS1, round 468)
+  'FEAT-491': [
+    { wp: 'WP-PLACEPARTS1', title: 'The church drawn from its library parts looks as before', link: '/?project=church',
+      steps: ['Open the link at medium and at high: the gothic church on the island\'s plateau, its stone tracery, pinnacles and the carved west portal, the tower and south arm in timber frames and pole scaffolding, the treadwheel crane with its hanging block; no error on the page.',
+        'Go inside: the rib vaults with their gilt bosses, the pews and the altar with its cross and two flickering candles, the marble rosette in the crossing; the stained glass glowing, coloured patches of sunlight on the floor and walls and faint shafts through the air.',
+        'Open `/?project=cryptChapel` and the Fantasy world (`/?project=fantasy`, at the island\'s church): the same church, as before.',
+        'Set fire to the scaffolding or the partition boards: they char and disappear, leaving their remains as voxels, as before.'],
+      answer: 'Does the church look exactly as it did (tracery, vaults, glass and its light, timber, pews, altar)?', state: 'waiting' },
+  ],
 };

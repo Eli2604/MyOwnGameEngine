@@ -1,0 +1,207 @@
+{
+ "id": "buildings/parts/church/glass",
+ "name": "Church glass (drawn)",
+ "tags": [
+  "church",
+  "gothic",
+  "glass",
+  "window"
+ ],
+ "source": "designed",
+ "created": 1798675200000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 26144
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [
+  {
+   "name": "window1:glass",
+   "color": "#ffffff",
+   "material": "glass"
+  },
+  {
+   "name": "window2:glass",
+   "color": "#ffffff",
+   "material": "glass"
+  },
+  {
+   "name": "window3:glass",
+   "color": "#ffffff",
+   "material": "glass"
+  },
+  {
+   "name": "window4:glass",
+   "color": "#ffffff",
+   "material": "glass"
+  },
+  {
+   "name": "window5:glass",
+   "color": "#ffffff",
+   "material": "glass"
+  },
+  {
+   "name": "window6:glass",
+   "color": "#ffffff",
+   "material": "glass"
+  },
+  {
+   "name": "window9:glass",
+   "color": "#ffffff",
+   "material": "glass"
+  },
+  {
+   "name": "window10:glass",
+   "color": "#ffffff",
+   "material": "glass"
+  },
+  {
+   "name": "window11:glass",
+   "color": "#ffffff",
+   "material": "glass"
+  },
+  {
+   "name": "window12:glass",
+   "color": "#ffffff",
+   "material": "glass"
+  },
+  {
+   "name": "rose-1:glass",
+   "color": "#ffffff",
+   "material": "glass"
+  }
+ ],
+ "kg": null,
+ "shape": null,
+ "category": "Buildings",
+ "rev": 1,
+ "savedAt": "2026-12-31T08:03:50.828Z",
+ "physics": {
+  "environment": "land",
+  "gravity": 0,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [],
+ "pieces": [
+  {
+   "id": "piece-window1-glass",
+   "name": "window1:glass",
+   "regions": [
+    0
+   ],
+   "material": "glass",
+   "tags": []
+  },
+  {
+   "id": "piece-window2-glass",
+   "name": "window2:glass",
+   "regions": [
+    1
+   ],
+   "material": "glass",
+   "tags": []
+  },
+  {
+   "id": "piece-window3-glass",
+   "name": "window3:glass",
+   "regions": [
+    2
+   ],
+   "material": "glass",
+   "tags": []
+  },
+  {
+   "id": "piece-window4-glass",
+   "name": "window4:glass",
+   "regions": [
+    3
+   ],
+   "material": "glass",
+   "tags": []
+  },
+  {
+   "id": "piece-window5-glass",
+   "name": "window5:glass",
+   "regions": [
+    4
+   ],
+   "material": "glass",
+   "tags": []
+  },
+  {
+   "id": "piece-window6-glass",
+   "name": "window6:glass",
+   "regions": [
+    5
+   ],
+   "material": "glass",
+   "tags": []
+  },
+  {
+   "id": "piece-window9-glass",
+   "name": "window9:glass",
+   "regions": [
+    6
+   ],
+   "material": "glass",
+   "tags": []
+  },
+  {
+   "id": "piece-window10-glass",
+   "name": "window10:glass",
+   "regions": [
+    7
+   ],
+   "material": "glass",
+   "tags": []
+  },
+  {
+   "id": "piece-window11-glass",
+   "name": "window11:glass",
+   "regions": [
+    8
+   ],
+   "material": "glass",
+   "tags": []
+  },
+  {
+   "id": "piece-window12-glass",
+   "name": "window12:glass",
+   "regions": [
+    9
+   ],
+   "material": "glass",
+   "tags": []
+  },
+  {
+   "id": "piece-rose-1-glass",
+   "name": "rose-1:glass",
+   "regions": [
+    10
+   ],
+   "material": "glass",
+   "tags": []
+  }
+ ],
+ "thumbFile": "thumb.webp",
+ "thumbRev": 1
+}
