@@ -25,7 +25,7 @@ import { JIG_N } from '../sim/bodyDesign.js';
 import { clothFollow, bandOf } from '../sim/softSkin.js';
 import { ictHeadReady, skinEndOf, bodyProfile, NECK_FOOT, HEAD as ICT_HEAD } from './ictHead.js';
 import { fitKit, unfitKit, kitPieces, KIT_FIT_RULES } from './kitFit.js';
-import { dqSkinMaterial, skinVertexAt } from './dqSkin.js';
+import { dqSkinMaterial, skinVertexAt, dqShadow } from './dqSkin.js';
 import { FOLDS, HEM, SOLE, foldJoints, foldAttributes, hemNearness, jointBends, tierFolds, CLOTH_FOLD_VERT, CLOTH_FOLD_FRAG, CLOTH_FOLD_NORMAL } from './clothFolds.js';
 // (FEAT-477, WP-GARMENTS2: the folds' and hems' declarations, operator/clothFolds.js's stages: the slots' depths as two vec4s)
 const CLOTH_FOLD_DECL = '\nattribute vec4 aFold;attribute float aHem;uniform vec4 uFoldA;uniform vec4 uFoldB;uniform vec4 uFoldK;uniform vec4 uHemK;varying vec3 vFd;';
@@ -1064,6 +1064,8 @@ export class ClothRig {
       const m = new THREE.SkinnedMesh(geo, mat);
       m.frustumCulled = false;
       m.castShadow = m.receiveShadow = true;
+      // (its shadow skinned as it is drawn: operator/dqSkin.js, WP-DQGPU)
+      dqShadow(m);
       m.userData.cloth = g.t;
       m.name = 'cloth:' + g.t;
       this.person()?.add(m);
@@ -1658,6 +1660,7 @@ export function drapedPiece(fig, g, opts = {}) {
   const m = new THREE.SkinnedMesh(geo, clothMaterial(g));
   m.frustumCulled = false;
   m.castShadow = m.receiveShadow = true;
+  dqShadow(m);
   m.userData.cloth = g.t;
   m.name = 'cloth:' + g.t;
   (fig.group.children.find((c) => c.name === 'person') ?? fig.group).add(m);

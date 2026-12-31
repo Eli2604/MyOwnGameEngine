@@ -199,7 +199,7 @@ export function detachTraces(fig) {
   return T.map;
 }
 
-const _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _hi = [0, 0, 0, 0], _hw = [0, 0, 0, 0];
+const _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _hp = new THREE.Vector3(), _hi = [0, 0, 0, 0], _hw = [0, 0, 0, 0];
 /**
  * A world point on his skinned mesh (a ray's hit: { point, face }) and a world direction, in his bind
  * pose: the skinning at the hit's first vertex undone (its bones blended by its weights, as his programs blend them:
@@ -211,7 +211,9 @@ export function bindOfHit(mesh, hit, dir) {
   const bm = mesh.skeleton?.boneMatrices;
   if (bm && si) {
     for (let k = 0; k < 4; k++) (_hi[k] = si.getComponent(i, k)), (_hw[k] = sw.getComponent(i, k));
-    _m.fromArray(Array.from(skinMatrix(bm, _hi, _hw)));
+    // (its bind place, for the twist along his limbs: operator/dqSkin.js)
+    _hp.fromBufferAttribute(g.attributes.position, i).applyMatrix4(mesh.bindMatrix);
+    _m.fromArray(Array.from(skinMatrix(bm, _hi, _hw, undefined, _hp.toArray())));
     _m.premultiply(mesh.bindMatrixInverse).multiply(mesh.bindMatrix);
   } else _m.identity();
   _m.premultiply(mesh.matrixWorld);

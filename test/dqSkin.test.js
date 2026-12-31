@@ -226,7 +226,7 @@ test('the operator\'s joints all found on his skeleton', async () => {
   assert.equal(figureJoints(skel).length, Object.keys(SKINNING.figure).length);
 });
 
-test('on the figure: his skeleton carries the state, the close and near rungs on, the far one and WebGPU linear', async () => {
+test('on the figure: his skeleton carries the state, the close and near rungs on (WebGPU too), the far one linear', async () => {
   const { loadSailorAssets, OperatorFigure } = await import('../src/operator/rig.js');
   const { RUNG, rungAllows } = await import('../src/render/people.js');
   const doc = globalThis.document;
@@ -278,9 +278,9 @@ test('on the figure: his skeleton carries the state, the close and near rungs on
   fig.rungAllows = rungAllows(RUNG.NEAR, { skin: 2, dq: 0 });
   fig.skel.update();
   assert.equal(hdr(), 0);
-  // (drawn by a WebGPU renderer: linear, its TSL skinning is three's)
+  // (drawn by a WebGPU renderer: the same, its TSL skinning the port, render/tslSkinDQ.js; WP-DQGPU)
   fig.rungAllows = rungAllows(RUNG.NEAR, { skin: 2, dq: 1 });
   fig.skinGpu = true;
   fig.skel.update();
-  assert.equal(hdr(), 0);
+  assert.equal(hdr(), 1);
 });

@@ -6778,9 +6778,10 @@ export class OperatorFigure {
     const skel = (this.skel = new THREE.Skeleton(BONES.map((b) => bones[b[0]])));
     // (FEAT-477 WP-SKINNING: his skinning keeps its volume at the close and near rungs (operator/dqSkin.js): the switch,
     // the blend and his joints' bends written after his bones in the bone texture each time it is updated, so every
-    // program and CPU skinning of his reads the same; rungAllows.dq the switch, linear till his rung is known and on the
-    // WebGPU path (its TSL skinning is three's linear one: skinGpu, from the renderer that draws him))
-    this.skinOn = () => !this.skinGpu && this.rung <= RUNG.NEAR && !!this.rungAllows?.dq;
+    // program and CPU skinning of his reads the same; rungAllows.dq the switch, linear till his rung is known. On the
+    // WebGPU path too (WP-DQGPU: render/tslSkinDQ.js, the same blend in TSL from the same texture; skinGpu kept as which
+    // renderer draws him))
+    this.skinOn = () => this.rung <= RUNG.NEAR && !!this.rungAllows?.dq;
     dqSkeleton(skel, this.skinOn);
     const opMat = (this.mat = makeOperatorMaterial());
     // (WP-SHADERCOST: his kit (rifle, magazine, carbine, helmet, pack) its own small program, not a second copy of his whole one: shader.js makeOperatorKitMaterial)

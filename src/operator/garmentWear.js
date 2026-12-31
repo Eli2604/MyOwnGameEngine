@@ -11,7 +11,7 @@ import { FUR_WIND } from '../render/furShade.js';
 import { layersKey } from '../sim/bodyLayers.js';
 import { drapeGeometry, clothMaterial } from './clothFigure.js';
 import { clothKindsFrame, clothKindsClear } from './clothPile.js';
-import { skinVertexAt } from './dqSkin.js';
+import { skinVertexAt, dqShadow } from './dqSkin.js';
 
 /**
  * A garment of another figure worn by this one (FEAT-204, PLAN3 HD): a 📦 library object tagged as a garment
@@ -267,6 +267,8 @@ export function wearGarment(fig, K, put, item, { wears, points, pointMatrix }) {
       m.name = 'garment:' + garment.kind;
       m.frustumCulled = false;
       m.castShadow = m.receiveShadow = true;
+      // (its shadow skinned as it is drawn: operator/dqSkin.js, WP-DQGPU)
+      dqShadow(m);
       m.userData.cloth = item.look?.t ?? garment.kind;
       m.userData.garment = id;
       if (item.clothLike) m.userData.clothLike = true;

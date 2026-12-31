@@ -205,6 +205,8 @@ export function makeOperatorLite(U) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0, envMapIntensity: 0.8 });
   m.name = 'standIn:operator';
   patchShader(m, 'shader:lite', (sh) => operatorLiteShader(sh, U));
+  // (skinned as his own program skins him, the twist and the joints' correctives with it: operator/dqSkin.js; WP-DQGPU)
+  dqSkinMaterial(m);
   m.customProgramCacheKey = () => 'operator-lite-8';
   m.userData.isStandIn = true;
   // (his uniforms where the WebGPU path's port reads them: render/tslMaterials.js figureSurface; not enumerable, nothing else sees it)
