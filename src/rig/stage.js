@@ -153,6 +153,7 @@ import { personOfLooks, classBody, bodySex } from '../sim/personLooks.js';
 import { ownBody, withHands } from '../sim/body.js';
 import { mountSkinPull } from './skinPull.js';
 import { anatomyGroup } from '../ui/anatomyGroup.js';
+import { mountMeasure, measureFromQuery } from './measurePanel.js';
 
 /**
  * His looks on his figure (WP-PERSON2, FEAT-291): a person by default (sim/personLooks.js; his looks' person false: off), seeded
@@ -2198,6 +2199,21 @@ export function mountRig(root, opts = {}) {
   }
   // the anatomy view (x-ray, echo): the top bar's View menu (not the properties panel); and the overlays over the figure
   // switched off and on (FEAT-255, rig/viewToggles.js: boxes, IK handles, bones, ghosts, motion paths; kept for the user)
+  // (FEAT-514, WP-MEASURE: the 📏 length scale beside the man and the 📏 Measure panel, rig/measurePanel.js: View › Show; his
+  // body sized by measurements through the Agent tab's own setter, its sliders following)
+  var measureTool = mountMeasure({
+    scene, camera, dom: renderer.domElement, top: 56,
+    figure: () => (selected ?? soldiers[0])?.fig ?? null,
+    body: () => (selected ?? soldiers[0])?.body ?? null,
+    setBody: (B) => {
+      const man = selected ?? soldiers[0];
+      if (!man) return;
+      man.body = man.d.body = B;
+      man.fig.setBody(B);
+      agentUI?.refreshBody?.();
+    },
+  });
+  if (qs.get('rigDebug')) globalThis.__rigMeasure = measureTool;
   registerViewOptions('rig', () => [
     // (FEAT-381: what was the workbench's View button: what is drawn of the item, Follow, LOD, the ground)
     ...(globalThis.__rigWorkbenchPanel?.viewMenu?.() ?? []),
@@ -2228,6 +2244,22 @@ export function mountRig(root, opts = {}) {
           hint: 'the traces it leaves in a bed of soil under it as its clips play (the workbench’s View › Ground)',
           on: !!globalThis.__rigWorkbenchPanel?.curItem?.().view?.ground,
           select: () => globalThis.__rigWorkbenchPanel?.toggleView?.('ground'),
+        },
+        {
+          // (FEAT-514: rig/measurePanel.js; &ruler=1)
+          key: 'ruler',
+          label: '📏 Ruler',
+          hint: 'a length scale beside him on the floor: cm, feet and inches, its top at his height',
+          on: !!measureTool?.isRuler(),
+          select: () => (measureTool?.ruler(), viewOptionsChanged('rig')),
+        },
+        {
+          // (FEAT-514: &measure=1, &measure=waist)
+          key: 'measure',
+          label: '📏 Measure…',
+          hint: 'his girths and lengths (head, neck, chest, waist, hips, limbs; height, arm, inside leg…) in cm and inches, drawn on him; a free tape; his body sized to measurements typed in',
+          on: !!measureTool?.isOpen(),
+          select: () => (measureTool?.open(), viewOptionsChanged('rig')),
         },
       ],
     },
@@ -5632,6 +5664,8 @@ export function mountRig(root, opts = {}) {
     A = assets;
     spawn({ position: [0, 0, 0], facing: 0.3 });
     arrange(kind === 'squad' ? 'squad' : 'human');
+    // (FEAT-514: &ruler=1, &measure=1 | <key>, &size=waist:80,…)
+    setTimeout(() => !disposed && measureFromQuery(measureTool, qs), 0);
     if (qs.get('anim')) for (const e of soldiers) e.play(qs.get('anim'));
     if (qs.get('det')) for (const p of qs.get('det').split(',')) soldiers[0]?.detach(p);
     if (qs.get('load')) for (const e of soldiers) e.setLoadout(qs.get('load'));
@@ -6038,6 +6072,8 @@ export function mountRig(root, opts = {}) {
     }
     // their lights: the pool's few spot lights (render/flashlights.js)
     flashPool ??= new FlashlightPool(scene);
+    // (FEAT-514: the ruler where he stands, the measurement picked on his bones as they are now)
+    measureTool?.update();
     flashPool.update(soldiers.map((e) => {
       const s = e.fig.group.visible ? e.fig.lightSource() : null;
       if (s) s.key = e;
@@ -6199,6 +6235,7 @@ export function mountRig(root, opts = {}) {
     hide();
     closeOverlays(root);
     disposed = true;
+    measureTool?.dispose();
     TR.bar?.dispose();
     TR.flow?.dispose();
     TR.skel?.dispose();

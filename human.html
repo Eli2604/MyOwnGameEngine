@@ -59,6 +59,11 @@
     &quality=ultra|high|medium|low|lowest  the tier's numbers for people (render/quality.js LIVE, as the game's view sets
               them): on high and ultra the close eye (FEAT-233: lash cards, tear line, caruncle, occlusion); none given: medium's
     &eyes=2|1   the close eye forced on (2) or off (1) whatever the tier
+    &ruler=1&measure=1|<key>&size=waist:80,headCirc:57   (FEAT-514, WP-MEASURE) the 📏 length scale beside him (cm, feet and
+              inches, its top at his height), the 📏 Measure panel (his girths and lengths read from his body at rest, the one
+              given drawn on him: headCirc, neck, chest, underBust, waist, hips, upperArm, wrist, thigh, calf, ankle, height,
+              shoulderWidth, arm, insideLeg, backLength, headLength, headBreadth, handLength, footLength), his body sized to
+              measurements (cm); the top bar's 📏 Ruler and 📏 Measure; faceLab.measure the tool (rig/measurePanel.js)
     &readyWait=<s>   (WP-SCALPHAIR) faceLab.ready (a shot's signal) is set once his head, hair and clothes are all in
               (faceLab.times.settled) and two frames drawn since, or this many seconds after the fourth frame at most (60);
               faceLab.settled says which. faceLab.times.ready is still the fourth frame's time
@@ -296,6 +301,7 @@ import { humanWind, windGroup } from './src/ui/humanWind.js';
 import { speechLab } from './src/ui/speechLab.js';
 import { anatomyPanel } from './src/ui/anatomyPanel.js';
 import { slider as rangeRow } from './src/ui/dom.js';
+import { mountMeasure, measureFromQuery } from './src/rig/measurePanel.js';
 import { labCreature, dogLooks, CREATURE, CREATURE_FACE, CREATURE_BODY } from './src/ui/humanLabCreature.js';
 import { paneTabs, PANE_LABELS, JEWEL_SKIP, labelled, answerMenu, answerAmount, FEET_MENU, feetOf, feetId, kitWithFeet, outfitMenu, bodyOf, outfitFor, withParam } from './src/ui/humanLabUx.js';
 
@@ -1168,6 +1174,29 @@ lab.strands = mountStrandPanel({
 });
 const strandBtn = bar.querySelector('[data-id="faceStrands"]');
 strandBtn?.remove();
+// (FEAT-514, WP-MEASURE: the 📏 length scale beside him and the 📏 Measure panel, rig/measurePanel.js, as the Rig's View › Show:
+// &ruler=1, &measure=1 | <key> (waist, headCirc…), &size=waist:80,headCirc:57; lab.measure the tool. His body sized there on every
+// figure of the page, as lab.body sets it)
+const measureTool = (lab.measure = mountMeasure({
+  scene, camera, dom: renderer.domElement, place: 'right:300px;top:8px',
+  figure: () => fig, body: () => givenBody(fig), setBody: (B) => lab.figs.forEach((f) => f.setBody(B)),
+}));
+{
+  const box = document.createElement('div');
+  box.className = 'labField';
+  const mb = (text, title, id, fn) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: text, title });
+    b.dataset.id = id;
+    b.onclick = (e) => (e.preventDefault(), fn());
+    return b;
+  };
+  box.append(
+    mb('📏 Ruler', 'A length scale beside him on the floor: cm, feet and inches, its top at his height (zoom out to see it; &ruler=1)', 'faceRuler', () => measureTool.ruler()),
+    mb('📏 Measure', 'His girths and lengths in cm and inches, drawn on him; a free tape; his body sized to measurements typed in (&measure=1)', 'faceMeasure', () => measureTool.open()),
+  );
+  bar.append(box);
+}
+measureFromQuery(measureTool, qs);
 lab.strands.panel.style.display = 'none';
 // (WP-LIPSYNC2, the user's answer to 676-679: lip sync with its sound and text kept with the person, his expression and emotion:
 // the face tab's 🗣 Speech from a recording, ui/speechLab.js; kept with the person bound, lab.strands.agent)
@@ -2037,6 +2066,7 @@ function tick() {
   creature.update(performance.now() / 1000, dt, camera.position);
   frame();
   anatomy.update(camera);
+  measureTool.update();
   lensOn();
   renderer.render(scene, camera);
   perf.update(raw, renderer);

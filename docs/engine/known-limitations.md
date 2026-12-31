@@ -6,6 +6,21 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## People
 
+- **Body measurements** (FEAT-514, WP-MEASURE; [the body › Measurements](people/body.md#measurements-the-ruler-and-the-tape-feat-514)):
+  - The tape is on his skin as the meshes give it: his clothed meshes taken in by their depth over the skin (the depth
+    the sculpt is read at, clamped to −1.5..9 cm), not a separate bare body; the boots' and gloves' depths make the
+    ankle, the wrist and the hand within a centimetre or two of a bare one. A garment's own drape (cloth) is not measured.
+  - The coarse meshes (the sizing's) read 1–3 cm off the full ones (the chest, the thigh); the sizing is set right on
+    the full ones once at the end (`sizeBody`), the assistant's measurements are the coarse meshes'.
+  - The drawn height (his body's top) is about 4 cm under `sim/body.js stature` (1.80 m for the average man: its crown's
+    0.20 m over the head joint is more than the ICT head's); the panel and the ruler show the drawn one.
+  - The limbs measured are his right's; a left one of another width (`asym`) is not listed.
+  - The free tape is straight between its two points, not along the skin.
+  - Some measurements have no knob of their own (under-bust, ankle, inside leg, back length, head length and breadth):
+    they follow the others. The neck's width moves the neck's tape little (its narrowest is where the ICT head's own neck
+    takes over); a neck past about 41 cm puts the neck's width at its end. Targets that pull against each other within
+    the knobs' ranges (a woman's waist up and hips down by more than her bones allow) give the nearest body.
+
 - **The pirate's bandana, baldric and earring** (FEAT-361, WP-PIRATEKIT; [the pirate's kit](people/clothes-and-kit.md#the-pirates-bandana-baldric-and-earring-wp-piratekit)):
   - Under the bandana his scalp's hair (its cards, the clump, the close strands, his face's shells) is not drawn at all, not pressed under the
     cloth: hair that would show below its hem (sideburns, the nape) is gone too; a long groom's chains still hang from
