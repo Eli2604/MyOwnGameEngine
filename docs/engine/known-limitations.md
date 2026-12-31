@@ -1172,21 +1172,34 @@ The field: [A corn field](world/terrain-and-vegetation.md#a-corn-field). Numbers
 
 [movie-scene.md](world/movie-scene.md), scripts/movieScene.mjs (WP-MOVIESCENE):
 
-- **You start on the quay, not aboard the ferry**: the arrival is the storyline's first scene at the harbour; the ferry
-  line runs as islandsFromPlace made it, and nothing puts the player on its boat. (src/files/rules/movieScene.json walkIn)
-- **The story reads the world of the zone you are in**: a group's state (the raiders down) and an agent's attitude (the
-  raiders turning hostile) are seen only while you are in their focus area, so the incident waits until you reach the far
-  coast (`reach @coast`). When the coast falls back into the town's area, it comes there. (story/runner.js, the zones)
+- **The ferry start needs a ferry stop and clear water in the start's zone**: the stop within `walkIn.aboard.near` m
+  (the walk-in moved to dry land by a stop in another zone when its own has none); the ferry comes in only over this
+  zone's water (a world's edge, `minOut` m at least, straight in when its line leaves the zone soon); a straight way
+  in is tested for water depth at 5 m steps, not for rocks between them or other boats. Otherwise you start on the quay
+  and `w.aboard.why` says why. (world/transport/routes/ferryArrival.js, src/files/rules/ferryStart.json)
+- **The deck is boxes**: the walk body is the deck floor, four rails and the deckhouse sized by the rig's `deck.*`
+  tuning, not the ferry model's own surfaces; stairs, the wheelhouse inside and the gangway are not walkable.
+  (ferryAfloat.js deckBoxes)
+- **The story's memory of other zones lasts one run**: what a zone's world showed (a group down, an agent's feeling) is
+  remembered from when you were last there (or a running neighbour showed it) and is not saved with the scene; a zone
+  never visited reads as nothing. The optional `worlds()` hook (other running zones' worlds) is not wired in main.js:
+  a deferred action for another zone applies when you enter it. (story/zoneMemory.js, story/runner.js)
 - **The places are found from the objects and the heights, not from a map of uses**: the harbour from the piers' or the
   boats' ends, the town from the houses, the camp, pasture, shore and coast on rings round them. On a small focus area a
   place can fall back ("by the town", the nearest dry land): the step says which, and does not fail. (geoCast.js findSpots)
 - **The townsfolk are groups, not the city's crowd system**: two neutral groups (a patrol round the town, a crowd on the
   quay), not FEAT-26's crowds; no shops, homes or schedules. (movieScene.groups.json)
-- **No penguins or geese in the library**: the Falklands' shore birds are gulls and its farm animals sheep with
-  sheepdogs and horses (GROUP_SPECIES); the rules list the alternatives, the first the library has is used.
-  (movieScene.json groups.animals)
-- **Groups stay in one zone**: a route is kept inside its focus area, so the patrol walks from the camp toward the town
-  but not across a zone's edge. (geoCast.js castGroups)
+- **The penguin and the goose are drawn on the gull's figure**: their builds (stand, tail, legs) reshape it and their
+  coats colour it, but the wings are a gull's (a penguin's flippers are folded gull wings) and the faces the gull's.
+  Their library entries are data only (coats, feather tracts): no mesh, rig or picture of their own yet (the lead bakes
+  the pictures). (src/files/rules/birds.json, creatures/birds/penguin, goose)
+- **Chickens and penguins are no flying group species**: GROUP_SPECIES' `flies` is now false for grounded birds,
+  so a chicken group keeps to the ground (it already did in the bird life). (src/ai/groups.js)
+- **Members crossing zones go into a parked world**: a group member walking past the edge is handed to the neighbour's
+  world, which only runs while it is a zone you are in or a running neighbour; there it waits until that zone runs.
+  Squad AI and story references held to the member in the old world are not moved; a whole group crossing leaves its
+  group definition in both. Routes cross only where the cast asks (`cross`) and the way is over land; in the mock
+  none does (camp and town lie in one zone). (sim/groupCrossing.js, geoCast.js castGroups)
 - **Objects face their place roughly**: turned toward the harbour, town or camp spot, nudged in steps to free ground;
   not set along a quay's edge or a street. (movieScene.json objects)
 - **A person's shell must be in the local library to be drawn as himself**: `--mock`'s people are made into the run's

@@ -1,0 +1,314 @@
+{
+ "id": "creatures/birds/goose",
+ "name": "Upland goose",
+ "tags": [
+  "goose",
+  "upland goose",
+  "bird",
+  "animal",
+  "creature",
+  "falklands"
+ ],
+ "source": "designed",
+ "created": 1798675200000,
+ "files": [],
+ "main": null,
+ "category": "From the code: creatures",
+ "kind": "creature",
+ "kg": 3,
+ "rev": 1,
+ "savedAt": "2026-12-31T12:00:00.000Z",
+ "notes": "The upland goose of the Falklands (WP-FALKLANDS2, FEAT-475), made by design: a species of src/files/rules/birds.json (goose: ganders and geese in pairs, grazing, flying off at a fright, swims) whose coats (the goose brown and barred, the gander white-headed) and feather tracts this entry holds. Data only for now: the world draws it on the gull's figure (render/animals.js buildBird, birds.json figure), its close face the gull's (birds.json face). Its own mesh, figure and picture are to be made.",
+ "species": "goose",
+ "coats": {
+  "uplandGoose": {
+   "label": "Upland goose — goose",
+   "colours": {
+    "base": [
+     0.22,
+     0.12,
+     0.06
+    ],
+    "stripe": [
+     0.03,
+     0.025,
+     0.02
+    ],
+    "belly": [
+     0.3,
+     0.17,
+     0.08
+    ],
+    "pattern": 10,
+    "mane": [
+     0.35,
+     0.2,
+     0.1
+    ],
+    "beak": [
+     0.01,
+     0.01,
+     0.01
+    ],
+    "legs": [
+     0.85,
+     0.5,
+     0.1
+    ],
+    "eye": [
+     0.03,
+     0.02,
+     0.01
+    ]
+   },
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#806147",
+      "tip": "#34302b",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#806147",
+      "tip": "#34302b",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#806147",
+      "tip": "#34302b",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#806147",
+      "tip": "#947251",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#947251",
+      "tip": "#34302b",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#9e7b5a",
+      "tip": "#9e7b5a",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#947251",
+      "tip": "#34302b",
+      "pattern": "none"
+     }
+    }
+   }
+  },
+  "uplandGander": {
+   "label": "Upland goose — gander",
+   "colours": {
+    "base": [
+     0.55,
+     0.55,
+     0.53
+    ],
+    "stripe": [
+     0.02,
+     0.02,
+     0.02
+    ],
+    "belly": [
+     0.85,
+     0.85,
+     0.83
+    ],
+    "pattern": 11,
+    "mane": [
+     0.88,
+     0.88,
+     0.86
+    ],
+    "beak": [
+     0.01,
+     0.01,
+     0.01
+    ],
+    "legs": [
+     0.02,
+     0.02,
+     0.02
+    ],
+    "eye": [
+     0.03,
+     0.02,
+     0.01
+    ]
+   },
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#c2c2bf",
+      "tip": "#2b2b2b",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#c2c2bf",
+      "tip": "#2b2b2b",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#c2c2bf",
+      "tip": "#2b2b2b",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#c2c2bf",
+      "tip": "#ededea",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#ededea",
+      "tip": "#2b2b2b",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#f1f1ee",
+      "tip": "#f1f1ee",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#ededea",
+      "tip": "#2b2b2b",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ },
+ "featherTracts": {
+  "back": {
+   "count": 70,
+   "len": 0.12,
+   "width": 0.11,
+   "colour": "#6b4a2e",
+   "bars": 3
+  },
+  "breast": {
+   "count": 60,
+   "len": 0.12,
+   "width": 0.11,
+   "colour": "#8a5a32",
+   "bars": 4
+  },
+  "coverts": {
+   "count": 18,
+   "len": 0.12,
+   "width": 0.05,
+   "colour": "#6b4a2e",
+   "bars": 0
+  },
+  "primaries": {
+   "count": 10,
+   "len": 0.28,
+   "width": 0.12,
+   "colour": "#2a2420",
+   "bars": 0
+  },
+  "secondaries": {
+   "count": 14,
+   "len": 0.3,
+   "width": 0.08,
+   "colour": "#e8e6e0",
+   "bars": 0
+  },
+  "tail": {
+   "count": 16,
+   "len": 0.16,
+   "width": 0.015,
+   "colour": "#2a2420",
+   "bars": 0
+  },
+  "byCoat": {
+   "uplandGander": {
+    "back": {
+     "colour": "#9a9a94"
+    },
+    "breast": {
+     "colour": "#eeeeea"
+    },
+    "coverts": {
+     "colour": "#e8e6e0"
+    }
+   }
+  }
+ }
+}
