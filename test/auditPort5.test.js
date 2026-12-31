@@ -85,7 +85,7 @@ test('the signpost: a model file of shapes, built as models/landingStage.js sign
   for (const { o } of P) sets.push(resolveParams(OLD, o.params ?? {}));
   compare('signpost', M, OLD, sets, [0.1, 0.25, 0.4]);
   const scenes = new Set(P.map((q) => q.scene));
-  assert.ok(P.length >= 28 && ['fantasy', 'intro', 'portCity'].every((s) => scenes.has(s)), `${P.length} signposts in ${[...scenes]}`);
+  assert.ok(P.length >= 28 && ['fantasy', 'portCity'].every((s) => scenes.has(s)) /* the intro is a patch over the Fantasy world since WP-VARIANTPLACES: its signposts are Fantasy's */, `${P.length} signposts in ${[...scenes]}`);
 });
 
 test('the landing stage: a model file of shapes, its moored boat placeRowBoat\'s, built as models/landingStage.js', async () => {
@@ -165,7 +165,7 @@ test('the village props: one entry model file by kind, built as models/villagePr
   for (const { o } of P) sets.push(resolveParams(OLD, o.params ?? {}));
   compare('villageProp', M, OLD, sets);
   const scenes = new Set(P.map((q) => q.scene));
-  assert.ok(['fantasy', 'intro', 'beeMeadow', 'aviary', 'petYard'].every((s) => scenes.has(s)), `placed in ${[...scenes]}`);
+  assert.ok(['fantasy', 'beeMeadow', 'aviary', 'petYard'].every((s) => scenes.has(s)) /* the intro: a patch over the Fantasy world since WP-VARIANTPLACES */, `placed in ${[...scenes]}`);
   // (its file by its kind: what the editor's file status shows)
   assert.equal(M.fileStatus({ kind: 'well' }), 'props/village/well');
 });
