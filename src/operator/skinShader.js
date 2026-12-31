@@ -262,6 +262,10 @@ void wxSurf(vec3 p,int id,float up){
   if(!hard){W.x=max(W.x,smoothstep(.05,.6,ta.x*tn));W.y=max(W.y,ta.y);tsn=clamp(trX(tuv).x*1.3,0.,1.);}}
  if(W.x+W.y+W.z+W.w+rime+ta.x+ta.z+ta.w+WS.w+tsn<=0.)return;
  bool skin=id==1||id==16||id==20;
+ // (WP-OPCOMPILE4: its noises below in two batches, operator/shader.js vn4 and fbm4: the cracks', the flakes', the snow's edge's,
+ // the stain's; the mud's two octaves and the sweat's. One copy of the noise each, not seven: each value as it was)
+ bool wM=W.y>0.&&uMud.x+uMud.y+uMud.z<=0.;
+ vec4 wN=vn4(p*70.,p*24.,p*40.,p*22.,bvec4(wM,wM,W.z+tsn>0.,!hard&&WS.w*.7>ta.w)),wF=fbm4(p*18.,p*55.,p*9.,p,bvec4(wM,wM,W.w>0.&&!skin,false));
  // (glass and metal: the liquid in beads, running; a film where they dried; nothing soaked in)
 ${NF0} if(hard&&ta.x+ta.w>0.){vec2 q=headL(p).xy*420.;vec2 ci=floor(q);float hb=fract(sin(dot(ci,vec2(127.1,311.7)))*43758.5453);
   vec2 bo=(vec2(fract(hb*13.7),fract(hb*7.3))-.5)*.3;float rb=.16+.28*fract(hb*31.1);vec2 fq=fract(q)-.5-bo;
@@ -273,22 +277,22 @@ ${NF0} if(hard&&ta.x+ta.w>0.){vec2 q=headL(p).xy*420.;vec2 ci=floor(q);float hb=
  sc*=mix(1.,skin?${gf(WET_BASE.dark)}:.6,W.x);sr=mix(sr,skin?${gf(WET_BASE.rough)}:.3,W.x);
  // mud: caked earth, broken by its noise, its colour the ground's (uWxE[0]); drying paler and cracking
  // (where the coarse mud (uMud) is on, it draws it: not twice)
- if(W.y>0.&&uMud.x+uMud.y+uMud.z<=0.){float mn=fbm(p*18.)*.6+fbm(p*55.)*.4;float mf=smoothstep(.35,.75,W.y*(.55+.9*mn));
+ if(wM){float mn=wF.x*.6+wF.y*.4;float mf=smoothstep(.35,.75,W.y*(.55+.9*mn));
   vec3 mc=uWxE[0].x+uWxE[0].y+uWxE[0].z>0.?lin(uWxE[0].rgb):lin(vec3(.42,.34,.24));float dr=max(uWxE[0].w,ta.y>.01?1.-smoothstep(.1,.5,ta.x):0.);
   mc=mix(mc*.72,mix(mc,vec3(dot(mc,vec3(.33))),.25)*1.45,dr);
   // (caked dry: hairline cracks, and flakes gone where it has broken off)
-  float ck=dr*(1.-smoothstep(0.,.06,abs(vn(p*70.)-.5)));mf*=1.-.55*ck-dr*.35*step(.72,vn(p*24.));
+  float ck=dr*(1.-smoothstep(0.,.06,abs(wN.x-.5)));mf*=1.-.55*ck-dr*.35*step(.72,wN.y);
   sc=mix(sc,mc*(.85+.3*mn),mf);sr=mix(sr,mix(.38,.92,dr),mf);}
  if(rime>0.){sc=mix(sc,vec3(.82,.86,.9),rime);sr=mix(sr,.6,rime);}
  // snow: on what faces up
  // (close up the map's snow where it lies, its edge broken by the flakes)
- if(W.z+tsn>0.){float n4=vn(p*40.);float s=max(W.z*smoothstep(.15,.7,up)*(.55+.45*n4),tsn*smoothstep(-.15,.35,up)*(.8+.2*n4));sc=mix(sc,vec3(.86,.88,.9),s);sr=mix(sr,.75,s);}
+ if(W.z+tsn>0.){float n4=wN.z;float s=max(W.z*smoothstep(.15,.7,up)*(.55+.45*n4),tsn*smoothstep(-.15,.35,up)*(.8+.2*n4));sc=mix(sc,vec3(.86,.88,.9),s);sr=mix(sr,.75,s);}
  // sweat: a sheen on the skin, dark patches in cloth
- if(W.w>0.){if(skin){sr=mix(sr,${gf(WET_BASE.sweatRough)},W.w);}else{float pt=smoothstep(.4,.7,fbm(p*9.))*W.w;sc*=1.-.35*pt;}}
+ if(W.w>0.){if(skin){sr=mix(sr,${gf(WET_BASE.sweatRough)},W.w);}else{float pt=smoothstep(.4,.7,wF.z)*W.w;sc*=1.-.35*pt;}}
  // (FEAT-379 stage 2) the sweat in beads, the rain's beads, the water running down in rivulets (render/bodySkin.js)
 ${NF0} if(skin&&W.x+W.w>0.)wetSkin(p,W.x,W.w);${NF1}
  // stains (blood, wine, oil, paint…): dyed into it, glossy while fresh, darker dry; far off the region's tint (uWxS)
- if(!hard){float st=ta.w;vec4 scl=tc;if(WS.w*.7>st){st=WS.w*.7*smoothstep(.3,.6,vn(p*22.));scl=vec4(lin(WS.rgb),1.);}
+ if(!hard){float st=ta.w;vec4 scl=tc;if(WS.w*.7>st){st=WS.w*.7*smoothstep(.3,.6,wN.w);scl=vec4(lin(WS.rgb),1.);}
   if(st>.005){sc=trStain(sc,scl,st*(skin?.85:1.));sr=mix(sr,mix(.18,sr,scl.w),st);}}
  // sand: grains where it stuck
  if(ta.z>.01){float g=trGrain(p,ta.z);sc=mix(sc,lin(vec3(.74,.64,.46))*(.75+.5*fract(sin(dot(floor(p*900.),vec3(3.1,7.7,1.3)))*91.7)),g);sr=mix(sr,.95,g);}

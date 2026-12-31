@@ -31,6 +31,8 @@ import RULES from '../files/rules/shaderCompile.json' with { type: 'json' };
  *   ac.idle(ms)  nothing queued or compiling, and nothing new for ms (a scene's programs all in)
  *   (a material may give its own stand-in, userData.standIn: drawn as it is, lit, in its place; once that
  *   is in, its own program compiling on does not keep idle false: the figures', operator/shader.js)
+ *   (WP-OPCOMPILE4: userData.noStandIn, nothing drawn in its place while it compiles, and never let through still compiling:
+ *   a figure's motion twin, render/velocity.js velocitySolo)
  *   (WP-OPCOMPILE2: userData.standInFirst, a material drawn in its place before that once its own program is in: a figure's
  *   close material its near one; compiled first, the plain stand-in meanwhile)
  *   ac.idle(ms, true)  the same over what the loading screen waits for only (WP-SHADERCACHE): the programs of what is drawn
@@ -164,6 +166,8 @@ export function installAsyncCompile(renderer, opts = {}) {
   };
   const standFor = (m, object) => {
     if (!object.isMesh || m.transparent || m.visible === false || m.colorWrite === false || m.isShaderMaterial) return null;
+    // (WP-OPCOMPILE4: one that draws nothing in its place while it compiles: a figure's motion twin, render/velocity.js velocitySolo)
+    if (m.userData?.noStandIn) return null;
     // (a material's own stand-in, lit, where it gives one: the figures', operator/shader.js makeOperatorLite)
     const own = m.userData?.standIn;
     if (own?.isMaterial) return own;
@@ -300,7 +304,7 @@ export function installAsyncCompile(renderer, opts = {}) {
         // 160-240 ms in a frame after a crossing; PLAN3 GF)
         const P = renderer.properties.get(f.material);
         const progs = P?.programs?.size ? [...P.programs.values()] : P?.currentProgram ? [P.currentProgram] : [];
-        ready = !progs.length || progs.every((p) => (p.isReady ? p.isReady() : true)) || (t - f.at > FORCE_MS && !f.material.userData?.standIn?.isMaterial);
+        ready = !progs.length || progs.every((p) => (p.isReady ? p.isReady() : true)) || (t - f.at > FORCE_MS && !f.material.userData?.standIn?.isMaterial && !f.material.userData?.noStandIn);
       } catch {
         ready = true;
       }

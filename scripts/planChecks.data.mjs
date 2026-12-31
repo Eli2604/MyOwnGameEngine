@@ -4664,6 +4664,13 @@ export const CHECKS = {
         'Any line \'[shaderStats] a frame of N ms after the first draw of: ... [draw buffers ...]\': note the program, its draw buffers and N (a figure\'s program with 0,1 or 0,1,2 is ANGLE compiling its pixel shader again at its first draw into the scene\'s target).',
         'Walk close to a soldier and away again: the sun\'s and the lamps\' and flashlights\' light and shadows on him, his face, skin, clothes and kit look as before at every distance; no GPU reset.'],
       answer: 'How long do operator:near and operator:far take now, does the page keep answering, and do the soldiers look as before?', state: 'waiting' },
+    { wp: 'WP-OPCOMPILE4', title: 'The page keeps answering while the soldiers\' programs compile', link: '/?scenario=pasture&quality=high&shaderStats=1',
+      steps: ['Clear the browser\'s shader cache (or use a fresh profile) and open the link; keep the console open.',
+        'While shaderStats\' lines come in, move the camera and press keys: the page answers throughout (the grey stand-in or the soldiers\' near look shows, never a frozen frame of many seconds).',
+        'Any line \'[shaderStats] a frame of N ms after the first draw of: ... [draw buffers ...]\': note the program, its draw buffers and N; the figure\'s own programs should show 0,-,- and their :motion twins -,1,2, none with 0,1,2.',
+        'fire.shaderStats(): note operator:near, operator:far, operator:kit and the stand-in\'s times against 77 s, 32 s, 10 s and 25 s.',
+        'Walk close to a soldier and away again: his face, eyes, skin, clothes, hair and kit look as before close; at a few metres the eyes\' irises, the wet skin\'s sheen and the nails\' fine grain are evened out (on purpose); motion blur and reflections on him unchanged.'],
+      answer: 'Does the page keep answering while the programs compile, which stall lines (if any) appear with which draw buffers, and how long does operator:near take now?', state: 'waiting' },
   ],
   'FEAT-514': [
     { wp: 'WP-MEASURE', title: 'A ruler beside him and his measurements in the Rig, drawn on him', link: '/?mode=rig&ruler=1&measure=waist',
