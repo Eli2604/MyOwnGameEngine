@@ -1,0 +1,442 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "railStation",
+ "label": "Railway station (a city’s: platforms, canopy, building, footbridge)",
+ "about": "A city's station: its building's walls as voxels (hidden: drawn by the mesh; they stop you and they burn), the footbridge's deck and stairs and the lift towers as walk bodies (sim/walkBodies.js: a stair of 0.17 m steps a metre's voxels could not give), the benches as seats (sim/acts.js) and walk bodies, the counter and machines as walk bodies; its plan world/transport/rail/station.js. The railway's models (src/world/transport/rail/plan.js, line.js): what the line, its stations and its train are in a place; drawn by render/rail.js (a prop of type 'rail', its `part`) as modelled meshes. Put at (0.5, 0, 0.5) of its place (a voxel's middle: the voxelizer snaps the origin there) and in the place's own frame (metres from its corner; the line's points are the world's, less the place's origin). (WP-MODELFILES6B, from models/rail.js.)",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES6B, from models/rail.js)."
+ },
+ "params": {
+  "city": {
+   "value": "city",
+   "label": "The city (city, city2)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "o": [
+    "=(floor(0.5/$h)+0.5)*$h",
+    "$h",
+    "=(floor(0.5/$h)+0.5)*$h"
+   ],
+   "plan": {
+    "@make": "stationPlan",
+    "args": [
+     "$city"
+    ]
+   },
+   "S": {
+    "@rule": "railStation"
+   },
+   "hx": {
+    "@if": "plan",
+    "then": {
+     "@make": "hallX",
+     "args": [
+      "$plan"
+     ]
+    }
+   },
+   "hx0": "$hx.0",
+   "hx1": "$hx.1",
+   "z0": "$S.hall.0",
+   "z1": "$S.hall.1",
+   "y0": 2,
+   "y1": 10,
+   "mid": "=round($plan.mid)",
+   "fbx": {
+    "@if": "plan",
+    "then": {
+     "@make": "footbridgeBoxes",
+     "args": [
+      "$plan"
+     ]
+    }
+   },
+   "F": {
+    "@if": "plan",
+    "then": {
+     "@make": "stationFurniture",
+     "args": [
+      "$plan"
+     ]
+    }
+   },
+   "lvl": "$F.lvl"
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "when": "plan",
+    "repeat": {
+     "as": [
+      "oa",
+      "ob"
+     ],
+     "over": [
+      [
+       "=$mid-9",
+       "=$mid-6"
+      ],
+      [
+       "=$mid-2",
+       "=$mid+1"
+      ],
+      [
+       "=$mid+5",
+       "=$mid+8"
+      ]
+     ]
+    },
+    "carry": {
+     "init": {
+      "x": "$hx0"
+     },
+     "next": {
+      "x": "$ob"
+     }
+    },
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "=$x-$o0",
+       "=$y0-$o1",
+       "=$z0-$o2"
+      ],
+      "max": [
+       "=$oa-$o0",
+       "=$y1-$o1",
+       "=($z0+1)-$o2"
+      ],
+      "material": "glass",
+      "density": 0.15,
+      "anchored": true,
+      "hidden": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=$oa-$o0",
+       "=($y0+3)-$o1",
+       "=$z0-$o2"
+      ],
+      "max": [
+       "=$ob-$o0",
+       "=$y1-$o1",
+       "=($z0+1)-$o2"
+      ],
+      "material": "glass",
+      "density": 0.15,
+      "anchored": true,
+      "hidden": true
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "when": "plan",
+    "item": {
+     "shape": "box",
+     "min": [
+      "=($mid+8)-$o0",
+      "=$y0-$o1",
+      "=$z0-$o2"
+     ],
+     "max": [
+      "=$hx1-$o0",
+      "=$y1-$o1",
+      "=($z0+1)-$o2"
+     ],
+     "material": "glass",
+     "density": 0.15,
+     "anchored": true,
+     "hidden": true
+    }
+   },
+   {
+    "into": "prims",
+    "when": "plan",
+    "repeat": {
+     "as": [
+      "oa",
+      "ob"
+     ],
+     "over": [
+      [
+       "=$mid-6",
+       "=$mid-2"
+      ],
+      [
+       "=$mid+1",
+       "=$mid+5"
+      ]
+     ]
+    },
+    "carry": {
+     "init": {
+      "x": "$hx0"
+     },
+     "next": {
+      "x": "$ob"
+     }
+    },
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "=$x-$o0",
+       "=$y0-$o1",
+       "=($z1-1)-$o2"
+      ],
+      "max": [
+       "=$oa-$o0",
+       "=$y1-$o1",
+       "=(($z1-1)+1)-$o2"
+      ],
+      "material": "glass",
+      "density": 0.15,
+      "anchored": true,
+      "hidden": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=$oa-$o0",
+       "=($y0+3)-$o1",
+       "=($z1-1)-$o2"
+      ],
+      "max": [
+       "=$ob-$o0",
+       "=$y1-$o1",
+       "=(($z1-1)+1)-$o2"
+      ],
+      "material": "glass",
+      "density": 0.15,
+      "anchored": true,
+      "hidden": true
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "when": "plan",
+    "item": {
+     "shape": "box",
+     "min": [
+      "=($mid+5)-$o0",
+      "=$y0-$o1",
+      "=($z1-1)-$o2"
+     ],
+     "max": [
+      "=$hx1-$o0",
+      "=$y1-$o1",
+      "=(($z1-1)+1)-$o2"
+     ],
+     "material": "glass",
+     "density": 0.15,
+     "anchored": true,
+     "hidden": true
+    }
+   },
+   {
+    "into": "prims",
+    "when": "plan",
+    "note": "its end walls and its roof",
+    "items": [
+     {
+      "shape": "box",
+      "min": [
+       "=$hx0-$o0",
+       "=$y0-$o1",
+       "=$z0-$o2"
+      ],
+      "max": [
+       "=($hx0+1)-$o0",
+       "=$y1-$o1",
+       "=$z1-$o2"
+      ],
+      "material": "concrete",
+      "color": [
+       0.7,
+       0.69,
+       0.66
+      ],
+      "anchored": true,
+      "hidden": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=($hx1-1)-$o0",
+       "=$y0-$o1",
+       "=$z0-$o2"
+      ],
+      "max": [
+       "=$hx1-$o0",
+       "=$y1-$o1",
+       "=$z1-$o2"
+      ],
+      "material": "concrete",
+      "color": [
+       0.7,
+       0.69,
+       0.66
+      ],
+      "anchored": true,
+      "hidden": true
+     },
+     {
+      "shape": "box",
+      "min": [
+       "=$hx0-$o0",
+       "=$y1-$o1",
+       "=($z0-1)-$o2"
+      ],
+      "max": [
+       "=$hx1-$o0",
+       "=($y1+1)-$o1",
+       "=($z1+2)-$o2"
+      ],
+      "material": "concrete",
+      "color": [
+       0.7,
+       0.69,
+       0.66
+      ],
+      "anchored": true,
+      "hidden": true
+     }
+    ]
+   },
+   {
+    "into": "seats",
+    "when": "plan",
+    "note": "three to a bench",
+    "value": {
+     "@each": [
+      {
+       "as": "b",
+       "over": "$F.benches"
+      },
+      {
+       "as": "dx",
+       "over": [
+        -0.6,
+        0,
+        0.6
+       ]
+      }
+     ],
+     "item": {
+      "p": [
+       "=($b.x+$dx)-$o0",
+       "=($lvl+0.46)-$o1",
+       "=$b.z-$o2"
+      ],
+      "facing": [
+       0,
+       0,
+       "$b.face"
+      ]
+     }
+    }
+   },
+   {
+    "into": "walkBodies",
+    "when": "plan",
+    "note": "the footbridge, the benches, the counter and the machines",
+    "value": [
+     {
+      "id": "station-${city}",
+      "boxes": {
+       "@concat": [
+        "$fbx.boxes",
+        {
+         "@each": {
+          "as": "b",
+          "over": "$F.benches"
+         },
+         "item": {
+          "min": [
+           "=$b.x-1.0",
+           "$lvl",
+           "=$b.z-0.25"
+          ],
+          "max": [
+           "=$b.x+1.0",
+           "=$lvl+0.46",
+           "=$b.z+0.25"
+          ],
+          "kind": "seat"
+         }
+        },
+        [
+         {
+          "min": [
+           "$F.counter.x0",
+           "$lvl",
+           "$F.counter.z0"
+          ],
+          "max": [
+           "$F.counter.x1",
+           "=$lvl+1.1",
+           "$F.counter.z1"
+          ],
+          "kind": "desk"
+         }
+        ],
+        {
+         "@each": {
+          "as": "m",
+          "over": "$F.machines"
+         },
+         "item": {
+          "min": [
+           "=$m.x-0.45",
+           "$lvl",
+           "=$m.z-0.35"
+          ],
+          "max": [
+           "=$m.x+0.45",
+           "=$lvl+1.9",
+           "=$m.z+0.35"
+          ],
+          "kind": "wall"
+         }
+        }
+       ]
+      },
+      "origin": [
+       "=-$o0",
+       "=-$o1",
+       "=-$o2"
+      ],
+      "yaw": 0
+     }
+    ]
+   },
+   {
+    "into": "props",
+    "when": "plan",
+    "value": [
+     {
+      "type": "rail",
+      "part": "station",
+      "p": [
+       "=-$o0",
+       "=-$o1",
+       "=-$o2"
+      ],
+      "heading": 0,
+      "params": {
+       "city": "$city"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

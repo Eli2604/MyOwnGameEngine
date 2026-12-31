@@ -314,7 +314,7 @@ test('the coats\' camera: 4–6 m from a wolf of wolfValley, the owl about, the 
 });
 
 test('the shore: the beach of seaSpray where its sand meets the causeway\'s rubble, the camera over the sea', async () => {
-  const { seaRocksAt } = await import('../src/models/seaRocks.js');
+  const { seaRocksAt } = await import('../tools/authoring/lands/seaRocks.js');
   const S = json('public/examples/scenes/seaSpray/seaSpray.scene.json').scene;
   const R = S.objects.find((o) => o.type === 'seaRocks');
   const at = (x, z) => seaRocksAt(R.params, x - R.x, z - R.z);

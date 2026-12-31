@@ -28,7 +28,7 @@
  *                                near: the alert → the display → flight
  *   wolvesFlow(R = wolfPack.json) a wolf pack, the predator: the den → the howl → roaming → the hunt → at the prey; off
  *                                from a man
- *   herdFlow(R = herds.json)     a herd, the prey (its species' distances, models/animal.js SPECIES): grazing → the
+ *   herdFlow(R = herds.json)     a herd, the prey (its species' distances, library/models/animal.json SPECIES): grazing → the
  *                                alert → flight → stopped, looking back
  *   cityFlow(machine) → flow     the graph a city machine runs: a group's copy set to drive it, else its preset's
  *   setCityFlow(machine, flow | null), adoptCityFlows(groups)   a group's copy to drive it (flow.drives = machine)
@@ -57,7 +57,7 @@ import HERD_RULES from '../files/rules/herds.json' with { type: 'json' };
 import { normalizeFlow, newFlowRun, stepFlow, stepFlowSettled, flowGate, flowTell, flowChoose } from './groupFlow.js';
 import { setFlowHost } from '../sim/flowHost.js';
 import { normalizeMorale } from './groupMorale.js';
-import { SPECIES } from '../models/animal.js';
+import { SPECIES } from '../files/creatures.js';
 
 const labels = (list) => Object.fromEntries(list.map((p) => [p.id, p.label]));
 const pct = (v) => `${Math.round(v * 100)} %`;
@@ -329,7 +329,7 @@ export function wolvesFlow(R = WOLF_RULES) {
   });
 }
 
-/** A herd, the prey (sim/herds.js; herds.json, its species' distances models/animal.js SPECIES). */
+/** A herd, the prey (sim/herds.js; herds.json, its species' distances library/models/animal.json SPECIES). */
 export function herdFlow(R = HERD_RULES, species = R.preset) {
   const H = R.herd;
   const S = SPECIES[species] ?? SPECIES.deer;
@@ -447,7 +447,7 @@ export function shapedLike(flow, machine) {
  * What a group placed in a scene runs in Play (sim/groupFlows.js): its graph, or null (no graph, its graph kept for the
  * editor (play false), or a copy that drives the city's machine (drives): the group runs as it always did).
  * flow.uses: the preset's graph made again from its rules file (its numbers as they are now). An ape group's copy of the
- * apes graph (shapedLike(flow, 'apes')) is run as its troop's machine instead (models/agentGroup.js, sim/apes.js troopTo).
+ * apes graph (shapedLike(flow, 'apes')) is run as its troop's machine instead (library/models/agentGroup.json, sim/apes.js troopTo).
  */
 export function playFlowOf(G) {
   const own = normalizeFlow(G?.behaviour?.graph);

@@ -96,7 +96,7 @@ feel. It asks the one clock (sim/clock.js `timeOf`) and the one season (sim/inse
   (`wildCall` `'howl'`, 100 dB, heard by every creature's ears). They roam the range at a trot in file behind the
   leader and hunt the nearest hoofed beast within 1.6 × 70 m, galloping it down from 30 m; a bite held for 5 s brings it
   down. Herds flee a hunting wolf (`wildThreat`, in sim/herds.js). Wolves keep away from any man within 28 m. A man riding one of the herd's own kind (a knight on his horse past the horses) is let come near: he is fled only within
-  the species' `riderFleeAt` (horse 4 m, src/models/animal.js), where any other man is fled at `fleeAt`.
+  the species' `riderFleeAt` (horse 4 m, src/files/rules/species.json), where any other man is fled at `fleeAt`.
 - **Pets** (`petDogStep`; `start: 'pet'`): a pet wanders its yard (`range`), sleeps by its rhythm, comes to you
   wagging, barks at a stranger it senses, and goes for a cat it sees, barking, for up to 10 s (then leaves cats alone
   for 30 s). A cat with an awake dog within 3.5 m stands at bay (`catAtBay`: side-on, arched, `'snarl'`, hissing). A
@@ -116,7 +116,7 @@ feel. It asks the one clock (sim/clock.js `timeOf`) and the one season (sim/inse
   pupils wide in fear. The asleep lie with the head down and the eyes shut. A wolf's `howl` is a pose of its own.
 - **Heard** (audio/forestSounds.js `wildCall`): a howl (a long gliding note, rising, held with a waver, falling; each
   wolf at its own pitch), a tawny owl's hoot, a stag's roar.
-- **Species for the night and the year** (models/animal.js; drawn by the bird builds of render/animals.js): `owl`
+- **Species for the night and the year** (public/library/models/animal.json; drawn by the bird builds of render/animals.js): `owl`
   (tawny), `bat` (noctule), `swallow`.
 
 **Use:** `?project=wolfValley` (the clock at 120×, late September at dusk), `?project=petYard`. A Dog object's
@@ -269,14 +269,14 @@ the season's coat (`CREATURE_WX.z` when it is built): a starling's white-spotted
 
 ### Poultry and perched birds
 
-- **Poultry** (models/animal.js `chicken`: hens and a cock, the first of a flock `male` and in his own coat):
+- **Poultry** (public/library/models/animal.json `chicken`: hens and a cock, the first of a flock `male` and in his own coat):
   `grounded`: at a fright or a man close they run off (sim/animals.js), wings half open and flapping (render/animals.js),
   never flying off; a comb and wattles (his bigger); they roost at night (sim/animalLife.js `RHYTHMS.chicken`).
 - **Perched** (Animal › Perched): a bird set on a rock, a post or a stump stays there preening and looking round until
   something frightens it; a soaring bird set down (`aloft: 'no'`) rests a minute or two before it goes up.
 - **The phoenix** (render/phoenix.js): its flame feathers' heat and glow by the flames' gain against the scene's light
   (render/flameLook.js `FLAME_GAIN`, `adaptFlame`), blown downwind and fluttering faster in a gust (`windAt`), guttering
-  in rain with steam off its back. `phoenixPerch` (models/phoenixPerch.js): a tame one on a stone pillar
+  in rain with steam off its back. `phoenixPerch` (library/models/phoenixPerch.json): a tame one on a stone pillar
   (ai/phoenix.js `f.tame`: no gate, it stays). See [dragon-and-phoenix.md](dragon-and-phoenix.md).
 - **The grass round the small birds** (WP-FEATHERS2; `feathers.grass`): a bird on the ground no longer hidden by
   grass taller than it is: the close grass (render/grassFur.js, `uBirds`) is parted and laid down round the nearest
@@ -289,7 +289,7 @@ the season's coat (`CREATURE_WX.z` when it is built): a starling's white-spotted
 WP-BIRDS3 (AAA-11's Left; numbers in `src/files/rules/birds.json` and `src/files/rules/coats.json` `feathers.moult`,
 `feathers.shed`; tests `test/birds3.test.js`):
 
-- **Two more kinds** (models/animal.js SPECIES and COATS, read from birds.json `species`, `coats`): a **magpie** (a pair;
+- **Two more kinds** (public/library/models/animal.json SPECIES and COATS, read from birds.json `species`, `coats`): a **magpie** (a pair;
   hops, perches in trees) and a **mallard** (drakes and ducks: `maleShare` makes every other one of a flock a drake in
   the drake's coat). Each is drawn on another species' figure (`figure`: render/animals.js `buildBird`, `birdFigureId`):
   the magpie on the crow's corvid body, the mallard on the gull's web-footed one, scaled to its own length; its beak,
@@ -340,7 +340,7 @@ by the oaks at 86, 34), `?project=rescueTeam` (the mallards on the pond).
 render/patterns.js: clouded white with grey veins). Debug: `fire.view.animals.featherStats`
 (`{ birds, cards, shells, near, shaded, ms }`).
 **Files:** `render/feathers.js`, `sim/featherCoat.js`, `sim/featherMoult.js`, `sim/birdLife.js`, `files/rules/coats.json` (`feathers`), `files/rules/birds.json`, `render/grassFur.js`, `render/animals.js`, `render/furShade.js`, `render/furGroom.js`, `render/quality.js`
-(`feathers`), `sim/bodyWeather.js`, `sim/wind.js`, `render/culling.js`, `render/phoenix.js`, `models/phoenixPerch.js`.
+(`feathers`), `sim/bodyWeather.js`, `sim/wind.js`, `render/culling.js`, `render/phoenix.js`, `library/models/phoenixPerch.json`.
 History: [PLAN3 phase FK](../../plans/history/plan3-fa-fn.md#phase-fk--feathers-on-the-birds-cards-close-up-wet-fluffed-ruffled),
 [PLAN3 phase FQ](../../plans/history/plan3-fo-fz.md#phase-fq--the-feathers-modelled-as-the-fur-is-barbs-shells-light-through-the-vane),
 WP-FEATHERS2, WP-BIRDS3 ([AAA-11](../../plans/PLAN.md#aaa-11))

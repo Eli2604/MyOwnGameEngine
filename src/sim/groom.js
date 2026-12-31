@@ -7,8 +7,8 @@
  * **A groom** is kept with the agent, compact (a man's in his looks, `looks.groom`; a dog's in
  * `dog.groom`, an animal's in `animal.groom`):
  *  - a **style base**: a man's hairstyle and beard (ai/agents.js LOOKS: none, short, long, ponytail,
- *    beard; clean, stubble, full), a dog's breed (models/dog.js BREEDS) or an animal's species and
- *    coat (models/animal.js): `groomBase` gives each region's fields from it;
+ *    beard; clean, stubble, full), a dog's breed (library/models/dog.json BREEDS) or an animal's species and
+ *    coat (library/models/animal.json): `groomBase` gives each region's fields from it;
  *  - **per region** (a man: scalp, brows, beard, body; a creature: its parts, trunk, leg, head, tail,
  *    muzzle, mane, pale) the fields: length (m), density (0..1), clump (0..1), curl (0..1: a wave
  *    to a tight curl), lie (0 straight out .. 1 lying flat along the comb), the colour at the root

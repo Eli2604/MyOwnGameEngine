@@ -6,7 +6,7 @@ import { ARCHETYPES, ARCHETYPE_KEYS } from '../src/ai/archetypes.js';
 import { ability } from '../src/ai/parkour.js';
 import { pickMelee } from '../src/ai/melee.js';
 import { choosePeek } from '../src/ai/peek.js';
-import { squadMen } from '../src/models/squad.js';
+import { squadMen } from '../src/ai/squadMen.js';
 import { SquadAI } from '../src/ai/squad.js';
 
 test('skill tree: every node needs only nodes that exist; every act belongs to one node; every archetype has its disciplines', () => {

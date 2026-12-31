@@ -10,8 +10,8 @@
  *    at its gait for how far off it is, facing his way when it is there, sitting (a cat) when he has stood a
  *    moment; a big beast (a horse, a cow) further out to the side.
  */
-import { BREEDS } from '../models/dog.js';
-import { SPECIES } from '../models/animal.js';
+import { BREEDS } from '../files/creatures.js';
+import { SPECIES } from '../files/creatures.js';
 import { normalizeGear } from '../ai/agentKit.js';
 import { rides } from './animalTack.js';
 

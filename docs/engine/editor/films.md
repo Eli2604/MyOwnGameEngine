@@ -9,7 +9,7 @@ filmed in one click. Part of the [editor documentation](../editor-and-tools.md).
 
 ## Film cameras
 
-**Edit world › + Add › Cinema › Film camera** puts a camera in the world (`models/camera.js`). It is an
+**Edit world › + Add › Cinema › Film camera** puts a camera in the world (`public/library/models/camera.json`). It is an
 object like the others: saved with the scene, in a place / zone, moved and turned with the gizmo (turn =
 pan, *Tilt X* = tilt down, *Tilt Z* = roll). In Edit world it is drawn as a camera with its lens's
 frustum, its keyframed path and the focus plane; never in Play or in the movie. Its properties, in folders:
@@ -231,7 +231,7 @@ move it in time, into another beat too (`filmScript.js` `moveCue`); a click open
 ## Film looks
 
 A film, a sequence, a clip or a film's beat has a **look** (`cinema/filmLook.js`): params laid over its
-camera's (`models/camera.js`), chosen by name from the dropdowns (the film pane's sequence and beat forms,
+camera's (`public/library/models/camera.json`), chosen by name from the dropdowns (the film pane's sequence and beat forms,
 each clip row of the 🎬 Movie panel; grouped as grades and film stocks, photographic, drawn, technique,
 lens) or written in the scene file (`look: 'Manga'`, `look: { style: 'manga', impact: 1, title: 'Chapter 1' }`).
 The clip's is over the sequence's, the sequence's over the film's; in a film of places a beat's look and a
@@ -309,7 +309,7 @@ mips, grade — is most of the whole; a drawn style without bloom (manga) is che
 seconds into it. Its script is the `film` of `public/examples/scenes/intro/intro.scene.json`, played by the
 [one film path](#films-scripted-as-data-the-script-track-and-the-film-pane). Its world is the Fantasy world
 with one place more, **Wreck Point** (place `wreck`): a small rocky islet out at sea south-west of the isle
-(`models/wreckCoast.js`), its south shore a beach and a rock headland, a reef of rock stacks across its bay
+(`tools/authoring/lands/wreckCoast.js`), its south shore a beach and a rock headland, a reef of rock stacks across its bay
 with a ledge 1.5 m under the sea. The British cruiser is left out of the frigate's place. Seven beats:
 
 | beat | place | what happens |
@@ -320,7 +320,7 @@ with a ledge 1.5 m under the sea. The British cruiser is left out of the frigate
 | `pirates` | the same | A sail to windward at 1.9 km (telephoto from our quarterdeck). After a cut she is on our weather beam at 240 m, both captains `engage`, four broadsides (each gun readied, laid and fired down her side). After another cut she lies alongside, `board`, the grapnels go over |
 | `kraken` | the same | The kraken raised 150 m beyond the pirate, attacking her from the surface. At `surfaced` the grapnels are cut, every fight stands down, our captain says "Cut the lines!" and flees. It seizes her, snaps her masts and drags her under. The film's kraken does not flinch from shot |
 | `wreck` | Wreck Point, the reef | Before dawn, battered (hull 0.42, mizzen gone, sails torn, 140 m³ of water), put 105 m off the reef and ordered to `wreck`. Her keel strikes the ledge (`src/ai/commanders/naval.js` stepGrounding: the blow, the breach, men thrown down); fore and main masts go by the board, she lies over to port, black. Wide from off the reef's east end; rain round the camera (`render/rain.js`), streaks as long as a 1/50 s exposure |
-| `morning` | the beach | 07:24 next day, clear. Fade in on you lying on the sand 10 m up from the waterline; the wreck on the reef dismasted, half full, over to port, among the crags (`models/wreckCoast.js`). Other places' stand-ins hidden; the isle shows as its green hill. You sit up, stand, look at the wreck: "Wreck Point. The game begins." You are handed the walk-through where you stand (in your own clothes: the place's `walkKit: 'civilian'`) |
+| `morning` | the beach | 07:24 next day, clear. Fade in on you lying on the sand 10 m up from the waterline; the wreck on the reef dismasted, half full, over to port, among the crags (`tools/authoring/lands/wreckCoast.js`). Other places' stand-ins hidden; the isle shows as its green hill. You sit up, stand, look at the wreck: "Wreck Point. The game begins." You are handed the walk-through where you stand (in your own clothes: the place's `walkKit: 'civilian'`) |
 
 Our ship goes with the film from place to place (`vehicles/ship/frigateWorld.js` `carryFrigate`, called by the
 director at the night's cut). The passengers are world agents the AI leaves alone (`actTask: 'intro'`),
@@ -425,7 +425,7 @@ With an object selected that moves by a drawn track, its folder in the propertie
 
 ## Files
 
-- Cameras and the movie: `src/models/camera.js`, `src/cinema/` (`lens.js`, `look.js`, `aim.js`, `rig.js`,
+- Cameras and the movie: `public/library/models/camera.json`, `src/cinema/` (`lens.js`, `look.js`, `aim.js`, `rig.js`,
   `path.js`, `keyframes.js`, `followCam.js`, `timeline.js`, `sequence.js`, `cameraGizmo.js`, `director.js`),
   `src/editor/cinemaPanel.js`, `src/render/cinePost.js`.
 - Scripts and films: `src/cinema/filmScript.js`, `worldActions.js`, `vesselActions.js`, `hallReset.js`, `scriptPlayer.js`, `films.js`, `filmDirector.js`,
@@ -435,7 +435,7 @@ With an object selected that moves by a drawn track, its folder in the propertie
 - Recording: `src/cinema/director.js` (⏺ Record), `src/cinema/recorder.js`, `src/cinema/webmWriter.js`.
 - Data: `public/examples/scenes/intro/intro.scene.json`, `public/examples/scenes/officeMovie/officeMovie.scene.json`
   (their `film`); a place's `movie` in any scene file.
-- Worlds of the films: `src/models/wreckCoast.js`, `officeBlock.js`, `furniturePieces.js`,
+- Worlds of the films: `tools/authoring/lands/wreckCoast.js`, `officeBlock.js`, `furniturePieces.js`,
   `src/render/officeDress.js`, `src/vehicles/ship/frigateWorld.js`, `shipyard.js`, `tactics.js`.
 - Tracks: `src/editor/patrolPanel.js`, `src/ai/patrol.js`, `src/sim/boatPatrol.js`, `src/cinema/routeFilm.js`.
 - Tests: `test/cinema*.test.js`, `test/filmScript.test.js` (both films from their files against recorded runs,

@@ -8,7 +8,7 @@ import { TIER_SECTIONS, QUALITY_LEVELS, presetOf } from '../src/render/quality.j
 import { TRANSITIONS, clipAt } from '../src/cinema/timeline.js';
 import { load, defaults } from '../src/ui/settings.js';
 import { styleMaterial } from '../src/render/filmStylePass.js';
-import camera from '../src/models/camera.js';
+const camera = (await import('../src/models/fileModel.js')).fileModel('camera');
 
 const luma = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 const close = (a, b, e = 0.02) => Math.abs(a - b) <= e;

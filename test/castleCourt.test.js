@@ -13,7 +13,7 @@ import { StoryRunner } from '../src/story/runner.js';
 import { newStory, addNode, addEdge } from '../src/story/story.js';
 import { SCENARIOS, cloneScene } from './scenes.js';
 import { CASTLE_AT, CHERRY_AVENUE } from './fantasyFrame.mjs';
-import { CASTLE_APPROACH, dragonIsleHeight, onRoad } from '../src/models/fantasyIsland.js';
+import { CASTLE_APPROACH, dragonIsleHeight, onRoad } from '../tools/authoring/lands/dragonIsle.js';
 
 /** The court on its own: a pond, its wall, the drawbridge over a ditch (a strip of the castle's frame). */
 const court = (params = {}) =>

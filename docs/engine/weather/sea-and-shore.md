@@ -137,19 +137,19 @@ or a quay, a basin closed to the wind) they are lower and shorter:
 
 ## The beach
 
-models/beach.js. From the sea up, a wet strand at the waterline (dark, washed by the sea), the dry sand above
+tools/authoring/lands/beach.js. From the sea up, a wet strand at the waterline (dark, washed by the sea), the dry sand above
 it rising gently to a berm, a line of driftwood where the high tides left it, and behind it low dunes (their
 crest wandering along the shore) tufted with marram grass, easing into the land. The camp island's south shore,
-outside the base's south wall, is one (models/campIsland.js `beach`, `beachFrom`/`beachTo`: the sector of the
+outside the base's south wall, is one (tools/authoring/lands/campIsland.js `beach`, `beachFrom`/`beachTo`: the sector of the
 shore); the Beach object (Edit world › Nature) puts one anywhere, the sea along its +Z edge.
 
 ### Sand banks, the swash and dunes
 
-models/beach.js, models/dunes.js, render/shore.js, render/waterSurface.js, render/waterOptics.js,
+tools/authoring/lands/beach.js, models/dunes.js, render/shore.js, render/waterSurface.js, render/waterOptics.js,
 render/oceanShore.js. Try it: `?scenario=dunes`.
 
 - **Under the water**: a sand bank some metres out with a channel through it, a low ridge and its runnel close
-  in (models/beach.js `seaFloor`, the beach's `bars`); the swell shoals and breaks over them. Ripple marks on
+  in (tools/authoring/lands/beach.js `seaFloor`, the beach's `bars`); the swell shoals and breaks over them. Ripple marks on
   the sand under the shallows and on the wet strand, their crests along the waves.
 - **The swash** (render/oceanShore.js `SWASH_GLSL`, sim/seaState.js `swashAt` and the rest: the same rules):
   the breaking wave, its run-up and its backwash are one water surface.
@@ -174,7 +174,7 @@ render/oceanShore.js. Try it: `?scenario=dunes`.
     terraces are laid onto one ramp (mesher.js `GROUND_RAMP`, its reach by the tier: `groundRamp`); the
     beach's colours fade over a few metres.
 - **The coast's foam line and the swash far off**: [below](#the-coasts-foam-line-and-the-swash-far-off).
-- **The tide line**: shells, clumps of wrack and weathered driftwood logs (models/beach.js `beachShore`,
+- **The tide line**: shells, clumps of wrack and weathered driftwood logs (tools/authoring/lands/beach.js `beachShore`,
   render/shore.js, by the quality's `shore`; drawn only: they do not burn).
 - **Dunes** (models/dunes.js; the beach's `rows`, `blowout`, `paths`): rows shaped by the wind, a long slope to
   the sea, a crest, a steep slip face to the land; marram in tufts on the crests and sides bending in the

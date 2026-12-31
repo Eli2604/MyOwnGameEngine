@@ -113,13 +113,23 @@ function num(v, ctx, d = 0) {
 
 /**
  * A layout's arithmetic on its context (PLAN3 HN: a part laid by a length, a count): numbers, $name (the context's),
- * + - * / and brackets, and floor, ceil, round, min, max, abs, clamp(x, lo, hi), sqrt, hypot, sin, cos; mod(a, b) (a % b) and
- * pick(i, x0, x1, …) (the i-th of the x, the last past them): a model file's hooks, the k-th of a list in turn.
+ * + - * / and brackets, and floor, ceil, round, min, max, abs, clamp(x, lo, hi), sqrt, cbrt, pow(a, b), hypot, sin, cos; mod(a, b) (a % b) and
+ * pick(i, x0, x1, …) (the i-th of the x, the last past them): a model file's hooks, the k-th of a list in turn. A name may
+ * be a path into the context's ("$G.W", "$room.0.2": a record's field, a list's item; WP-MODELFILES5B, the climbing
+ * gym's plan).
  * "=-$length/2 + 2*$bay". NaN when wrong.
  */
-const FN = { floor: Math.floor, ceil: Math.ceil, round: Math.round, min: Math.min, max: Math.max, abs: Math.abs, clamp: (x, a, b) => Math.min(b, Math.max(a, x)), sqrt: Math.sqrt, hypot: Math.hypot, sin: Math.sin, cos: Math.cos, mod: (a, b) => a % b, pick: (i, ...xs) => xs[Math.max(0, Math.min(xs.length - 1, Math.round(i)))] };
+const FN = { floor: Math.floor, ceil: Math.ceil, round: Math.round, min: Math.min, max: Math.max, abs: Math.abs, clamp: (x, a, b) => Math.min(b, Math.max(a, x)), sqrt: Math.sqrt, cbrt: Math.cbrt, pow: Math.pow, hypot: Math.hypot, sin: Math.sin, cos: Math.cos, atan2: Math.atan2, mod: (a, b) => a % b, pick: (i, ...xs) => xs[Math.max(0, Math.min(xs.length - 1, Math.round(i)))] };
+// (a sum's tokens, kept by its text: a model file's sums are worked out again for every placement and repeat, WP-MODELFILES6B)
+const TOKENS = new Map();
 export function layoutExpr(src, ctx = {}) {
-  const T = String(src).match(/\$?[A-Za-z_]\w*|\d*\.?\d+(?:e[+-]?\d+)?|[-+*/(),]/g) ?? [];
+  const key = String(src);
+  let T = TOKENS.get(key);
+  if (!T) {
+    T = key.match(/\$[A-Za-z_]\w*(?:\.\w+)*|[A-Za-z_]\w*|\d*\.?\d+(?:e[+-]?\d+)?|[-+*/(),]/g) ?? [];
+    if (TOKENS.size > 4096) TOKENS.clear();
+    TOKENS.set(key, T);
+  }
   let i = 0;
   const peek = () => T[i], take = () => T[i++];
   const atom = () => {
@@ -131,7 +141,11 @@ export function layoutExpr(src, ctx = {}) {
     }
     if (t === '-') return -atom();
     if (t === '+') return atom();
-    if (t?.startsWith('$')) return +(ctx?.[t.slice(1)] ?? NaN);
+    if (t?.startsWith('$')) {
+      const k = t.slice(1);
+      if (k in (ctx ?? {}) || !k.includes('.')) return +(ctx?.[k] ?? NaN);
+      return +(k.split('.').reduce((v, j) => v?.[j], ctx) ?? NaN);
+    }
     if (t === 'pi') return Math.PI;
     if (t && FN[t]) {
       take(); // (

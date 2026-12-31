@@ -6,8 +6,8 @@ import { HANDLING, carried, allows } from '../src/ai/weapons.js';
 import { SKILL, SKILL_INFO } from '../src/ai/soldier.js';
 import { worthRolling, ROLLS } from '../src/ai/evade.js';
 import { IMPACTS, MELEE, meleeDamage } from '../src/ai/melee.js';
-import enemyModel from '../src/models/enemy.js';
-import squadModel from '../src/models/squad.js';
+const enemyModel = (await import('../src/models/fileModel.js')).fileModel('enemy');
+const squadModel = (await import('../src/models/fileModel.js')).fileModel('squad');
 
 const clips = operatorClips();
 function assets() {

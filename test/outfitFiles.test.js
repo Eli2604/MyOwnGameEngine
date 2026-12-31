@@ -56,13 +56,17 @@ test('each moved outfit dresses a figure with the garments and colours the code 
   // a seaman of the crowd: the seed's choices, the file's (dressFor), dressed by the same file
   const S = dressFor('kit/outfits/seaman', 5);
   assert.ok(outfitDress(S).cloth.g.some((g) => g.t === 'shirt' && g.col === hex(S.cloth)));
-  // the pirate: the sash in his colour, the waistcoat when he has one, sea boots, the bandana; the baldric and earring the kit's
+  // the pirate: the sash in his colour, the waistcoat when he has one, sea boots, the bandana; the baldric his leather
+  // shoulder belt, the earring the head jewellery library's gold hoop in his left ear (WP-PIRATEKIT: the kit's belt and hoops)
   D = outfitDress({ id: 'pirate', cloth: [0.8, 0.8, 0.7], sash: [0.2, 0.3, 0.6], waistcoat: [0.3, 0.2, 0.1], boots: true, hat: 'bandana', bandana: [0.6, 0.1, 0.1], baldric: true, earring: true });
   assert.equal(D.cloth.g.find((g) => g.n === 'Sash').col, hex([0.2, 0.3, 0.6]));
   assert.equal(D.cloth.g.find((g) => g.t === 'waistcoat').col, hex([0.3, 0.2, 0.1]));
   assert.ok(D.cloth.g.some((g) => g.n === 'Sea boots'));
   assert.equal(D.cloth.g.find((g) => g.n === 'Bandana').col, hex([0.6, 0.1, 0.1]));
-  assert.deepEqual(D.gear.acc, ['belt', 'earrings']);
+  assert.equal(D.cloth.g.find((g) => g.t === 'baldric')?.mat, 'leather');
+  assert.equal(D.cloth.g.find((g) => g.t === 'bandana')?.n, 'Bandana');
+  assert.deepEqual(D.jewellery, ['ear-hoop-large@lobeL']);
+  assert.equal(D.gear, null);
   assert.ok(!outfitDress({ id: 'pirate' }).cloth.g.some((g) => g.t === 'waistcoat' || g.t === 'boots'), 'no waistcoat, barefoot unless given');
   // the period ones: a keeper's apron and waistcoat, a woman's skirt and shawl, the gentleman's coat in his cloth
   D = outfitDress({ id: 'period', cloth: [0.86, 0.83, 0.76], waistcoat: [0.3, 0.2, 0.14], apron: [0.88, 0.86, 0.8], breeches: [0.32, 0.26, 0.2], hat: 'felt' });

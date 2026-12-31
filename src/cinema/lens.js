@@ -1,5 +1,5 @@
 /**
- * Lenses and sensors for the world's cameras (models/camera.js), without three.js (tested on its
+ * Lenses and sensors for the world's cameras (library/models/camera.json), without three.js (tested on its
  * own: test/cinema.test.js).
  *
  *  - The field of view from a focal length on a sensor (its gate width), an anamorphic lens's

@@ -1,0 +1,278 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "banner",
+ "label": "Banner on a cross bar",
+ "about": "A banner on its cross bar at the top of a pole: its field, a device (a stripe, a band, a cross, a chevron, a saltire, a disc) and its foot (straight, a swallowtail, a point). Cloth placed in scenes (docs/plans/history/PLAN3.md EX): its cloth nets of the one line simulation (built.cloths, built.lines: sim/hangingCloth.js addBuiltNets → sim/lines.js makeCloth), its frame voxels; the wind blows it, bodies part it, a blade slits it, a round holes it, a hard pull rips it (sim/clothCut.js; drawn by render/hangingCloth.js with its look). The simulation is the engine's; this file is its placement's layout and numbers (WP-MODELFILES6B, from models/clothWorks.js).",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are what its hooks emit into its prims, from the placement's numbers (WP-MODELFILES6B, from models/clothWorks.js)."
+ },
+ "params": {
+  "width": {
+   "value": 0.9,
+   "min": 0.4,
+   "max": 3,
+   "step": 0.05,
+   "label": "Width (m)"
+  },
+  "height": {
+   "value": 2.2,
+   "min": 0.6,
+   "max": 6,
+   "step": 0.1,
+   "label": "Drop (m)"
+  },
+  "pole": {
+   "value": 3.6,
+   "min": 1.5,
+   "max": 12,
+   "step": 0.1,
+   "label": "Pole height (m)"
+  },
+  "material": {
+   "value": "linen",
+   "options": [
+    "cotton",
+    "linen",
+    "canvas",
+    "silk",
+    "wool",
+    "nylon",
+    "polyester",
+    "leather",
+    "pvc"
+   ],
+   "label": "Cloth"
+  },
+  "color": {
+   "value": "#1f3f7a",
+   "color": true,
+   "label": "Field"
+  },
+  "color2": {
+   "value": "#d8b24a",
+   "color": true,
+   "label": "Device"
+  },
+  "device": {
+   "value": "chevron",
+   "options": [
+    "plain",
+    "pale",
+    "fess",
+    "cross",
+    "chevron",
+    "saltire",
+    "roundel"
+   ],
+   "label": "Device (a stripe down, a band across, a cross, a chevron, a saltire, a disc)"
+  },
+  "tail": {
+   "value": "swallow",
+   "options": [
+    "straight",
+    "swallow",
+    "point"
+   ],
+   "label": "Its foot (straight, a swallowtail, a point)"
+  }
+ },
+ "hooks": {
+  "let": {
+   "W": "$width",
+   "H": "$height",
+   "top": "=$pole-0.12",
+   "t": "=min($H*0.25,$W*0.6)"
+  },
+  "emit": [
+   {
+    "into": "prims",
+    "items": [
+     {
+      "shape": "cylinder",
+      "a": [
+       0,
+       0,
+       0
+      ],
+      "b": [
+       0,
+       "$pole",
+       0
+      ],
+      "r": 0.035,
+      "material": "wood",
+      "color": [
+       0.3,
+       0.22,
+       0.15
+      ],
+      "anchored": true
+     },
+     {
+      "shape": "cylinder",
+      "a": [
+       "=-$W/2-0.06",
+       "=$top+0.02",
+       0.06
+      ],
+      "b": [
+       "=$W/2+0.06",
+       "=$top+0.02",
+       0.06
+      ],
+      "r": "=max(0.018,$h*0.3)",
+      "material": "wood",
+      "color": [
+       0.3,
+       0.22,
+       0.15
+      ],
+      "anchored": true
+     }
+    ]
+   },
+   {
+    "into": "prims",
+    "when": {
+     "all": [
+      {
+       "not": {
+        "param": "material",
+        "is": "pvc"
+       }
+      },
+      {
+       "not": {
+        "param": "material",
+        "is": "leather"
+       }
+      },
+      {
+       "not": {
+        "param": "material",
+        "is": "beads"
+       }
+      }
+     ]
+    },
+    "item": {
+     "shape": "box",
+     "min": [
+      "=-$W/2",
+      "=$top-$H",
+      "=0.06-$h*0.5"
+     ],
+     "max": [
+      "=$W/2",
+      "$top",
+      "=0.06+$h*0.5"
+     ],
+     "material": "cotton",
+     "density": "=min(1,0.0006/$h)",
+     "moisture": 0.08,
+     "color": {
+      "@make": "hexToRgb",
+      "args": [
+       "$color"
+      ]
+     },
+     "hidden": true
+    }
+   },
+   {
+    "into": "cloths",
+    "item": {
+     "material": "$material",
+     "color": "$color",
+     "name": "the banner",
+     "origin": [
+      "=-$W/2",
+      "$top",
+      0.06
+     ],
+     "u": [
+      1,
+      0,
+      0
+     ],
+     "v": [
+      0,
+      -1,
+      0
+     ],
+     "width": "$W",
+     "height": "$H",
+     "spacing": "=max(0.05,min(0.075,$W/14))",
+     "pinTop": "all",
+     "pinStrength": 0,
+     "outline": {
+      "@if": {
+       "param": "tail",
+       "is": "swallow"
+      },
+      "then": [
+       [
+        0,
+        0
+       ],
+       [
+        "$W",
+        0
+       ],
+       [
+        "$W",
+        "$H"
+       ],
+       [
+        "=$W/2",
+        "=$H-$t"
+       ],
+       [
+        0,
+        "$H"
+       ]
+      ],
+      "else": {
+       "@if": {
+        "param": "tail",
+        "is": "point"
+       },
+       "then": [
+        [
+         0,
+         0
+        ],
+        [
+         "$W",
+         0
+        ],
+        [
+         "$W",
+         "=$H-$t"
+        ],
+        [
+         "=$W/2",
+         "$H"
+        ],
+        [
+         0,
+         "=$H-$t"
+        ]
+       ],
+       "else": null
+      }
+     },
+     "look": {
+      "kind": "banner",
+      "device": "$device",
+      "color2": "$color2"
+     },
+     "hung": "bar",
+     "draw": false
+    }
+   }
+  ]
+ }
+}

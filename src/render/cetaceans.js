@@ -3,7 +3,7 @@ import { addUnderwater, WATER_UNIFORMS } from './waterSurface.js';
 import { patchShader } from './shaderPatch.js';
 import { cullDynamic, cullSkinned } from './culling.js';
 import { clipFor, playClip } from '../rig/beastClips.js';
-import { seaFilesWanted } from '../models/seaLife.js';
+import { seaFilesWanted } from '../sim/seaFiles.js';
 
 /**
  * Dolphins and whales drawn (sim/cetaceans.js: w.marine.pods, w.marine.whales), and their splashes:

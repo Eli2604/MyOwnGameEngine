@@ -5,6 +5,7 @@
 import { buildWorld } from './createSimulation.js';
 import { packBuilt } from './prebuild.js';
 import { loadCityFiles } from '../models/cityBuilding.js';
+import { loadSceneLands } from '../files/landFiles.js';
 import { loadBuildingFiles, BUILDING_FILES } from '../models/buildingFile.js';
 
 // (the buildings' and props' files the models read (the drone camp's bastions and tents, the braziers …): a worker has
@@ -18,6 +19,8 @@ self.onmessage = async (e) => {
     await buildingFiles;
     // (its city buildings' files read here first: a worker has none of the page's, models/cityBuilding.js)
     await loadCityFiles(desc);
+    // (and its lands' files: files/landFiles.js)
+    await loadSceneLands(desc);
     const t0 = performance.now();
     const { msg, transfer } = packBuilt(buildWorld(desc));
     msg.id = id;

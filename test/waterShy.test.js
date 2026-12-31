@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { stepAnimals } from '../src/sim/animals.js';
 import { emitSound } from '../src/ai/perception.js';
-import { SPECIES } from '../src/models/animal.js';
+import { SPECIES } from '../src/files/creatures.js';
 import { MAT } from '../src/sim/materials.js';
 import { depthAt, dryWay, dryGoal, bankSteer } from '../src/sim/waterShy.js';
 import { MONKEY, canopyOf, spawnTroop, stepMonkeys } from '../src/sim/monkeys.js';

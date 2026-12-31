@@ -468,8 +468,54 @@ for the whole building (every storey, roofed, from outside). An object made by i
 prop's layout with parameters) is built from its layout's shapes (`designedModel`). An animal head (FEAT-354,
 WP-DOGTHUMB: an entry's `animalHead`, `objects/animalHead.js`, such as `anatomy/animal-heads/dog`) is built as
 human.html builds it (`animalHeadModel`: `models/dogHead.js` `loadDogHead`, its sculpt's masses or its own model file,
-in the apes' coat; the cloth preset `src/files/rules/headCloth.json` `presets[animalHead.cloth]`). The human heads, teeth, tongues, outfits
-and the figure made by their design are not built by the picture page yet (the dialog draws what it can live).
+in the apes' coat; the cloth preset `src/files/rules/headCloth.json` `presets[animalHead.cloth]`).
+
+The other objects made by their design with no model file are built as human.html builds them (FEAT-270, FEAT-303,
+WP-DESIGNTHUMBS: `editor/designedThumb.js` `designedPlan` says what to build for an entry, a node-testable plan;
+`designedScene` builds it in the browser), framed so the whole of it shows; the numbers are
+`src/files/rules/objectThumbs.json` `designed`:
+
+- **A head preset** (`anatomy/heads/<id>`): the bare figure (human.html's man, no person drawn over him) with that head
+  (`looks.face.head`), the sex's body, sex and hair as human.html's Head choice gives them
+  (`src/files/rules/humanHeads.json` male, female); his head and shoulders framed from the front (`operator/anatomyLayers.js`
+  `anatomyRegionBox` 'head' with his shoulders' joints: `designed.frames.head`). **The ICT head** (`anatomy/heads/ict-face`):
+  the one size fits all head, framed so.
+- **A teeth set** (`anatomy/teeth/<id>`): the figure with it (`looks.face.teeth`), his jaw open and his upper lip raised off
+  the teeth (`designed.mouth.teeth`); **a tongue set** (`anatomy/tongues/<id>`): with it (`looks.face.tongue`), the
+  tongue out (`designed.mouth.tongue`). The mouth is framed close from the front on its own bounds: the ICT head's lip
+  landmarks as posed (`operator/ictHead.js` `ICT_LANDMARKS`; `designedThumb.js` `mouthBox`, `designed.frames.mouth` and
+  `tongue`: the tongue's frame lower and further out); with no ICT head shown yet, a box round the head joint plus
+  `at` in the head's frame.
+- **An outfit** (`kit/outfits/<id>`): the bare figure dressed in it for the rules' seed (`ui/humanLabUx.js` `outfitFor`, as
+  human.html's `&outfit=<id>`), its own garments alone (the plan's `garments`: `people/kit/outfits.js` `outfitDress`'s);
+  **the figure** (`creatures/humans/human`): the bare body in the plain dress. The whole figure framed (`anatomyRegionBox`
+  'whole', its pad all round).
+- **Every figure** (WP-DESIGNTHUMBS2) has his arms down at his sides (`designed.arms` 'rest', human.html's `&hands=rest`:
+  an unarmed man's boxer's guard put a fist before the face) and his face held still and neutral (`designed.face`: the
+  eyes open, no blink caught, the brows and lips at rest). With no outfit (a head, teeth, a tongue, the figure) he wears the
+  plain dress (`designed.plain`: a neutral top and shorts, garments by patterns), so his bare body is drawn: a figure with
+  no garment by pattern wears the soldier's painted camouflage. An outfit with no garments of its own (the civilian, the
+  climber, the rescuer, the jet pilot, the reveller: their clothes are chosen elsewhere) wears the plain dress too.
+- **Pictured dressed, or not at all** (WP-DESIGNTHUMBS3: the lead's bake after WP-DESIGNTHUMBS2 still showed the heads'
+  shoulders in camouflage and the knight in camouflage with none of his garments: the settle loop's time ran out on a
+  fresh page before his bare body, sculpted in workers, was in, and he was pictured in his old painted clothes). His bare
+  body is awaited before he is built (`operator/clothFigure.js` `prefetchAnat`), and `designedThumb.js` `dressForPicture`
+  sets this figure alone for the picture: his detail meshes, his cloth at the rules' rung (`designed.cloth.tier`, 0: the
+  drape as baked, never the painted or far mode a small picture's distance would choose), his bare body under it, his
+  outfit's painted clothes off (`uGOn`). The settle waits for `pictureCloth(fig).ok` as well as `dressedNow`, within
+  `designed.settle.maxSec` from the start; a figure not dressed by then fails its picture (the bake's FAIL line) rather
+  than keep a camouflage one. The game's own cloth ladder is untouched.
+- **The water wheel** (`props/water/water-wheel`): the wheel as `render/waterworks.js` draws it (`models/wheelDrawn.js`
+  `wheelShapes` from its parameters' defaults and its entry's `wheel` block, the paddles its model file's default), its
+  axle, standing on the ground.
+- **The frigate's cabin light** (`ships/parts/frigate-cabin-light`): the great cabin's gallery lights
+  (`render/frigateHull.js`), her palette's cabin glass lit as at night (its glow at `designed.cabinLight.lit`; solid,
+  `opaque`: see-through, the panes came out flat grey) and gilt mullions.
+
+A figure is stepped a frame at a time until his head (the ICT head, not its far rung), hair and clothes are in
+(`designed.settle`; his garments drawn on his bare body, `operator/clothFigure.js` `dressedNow`: pictured before, an
+outfit's legs showed the soldier's painted clothes), then pictured and let go. `test/designedThumbs.test.js` checks every such object has a plan or its layout's shapes and how each is framed;
+`test/libraryThumbs.test.js` then requires their pictures like any other's.
 
 - **The bake**: `node scripts/objectThumbs.mjs` starts a dev server (or uses `--url`), opens
   `tools/objectThumbs.html` in a headless Edge (its own profile under %TEMP%, closed and removed at the end) and

@@ -162,7 +162,7 @@ export function slotOfTemplate(t) {
   if (/^dress$/.test(t)) return 'top';
   if (/^(boots|shoes)$/.test(t)) return 'feet';
   if (/^gloves$/.test(t)) return 'hands';
-  if (/^(hood|hat|cap)$/.test(t)) return 'head';
+  if (/^(hood|hat|cap|bandana)$/.test(t)) return 'head';
   if (/^(cloak|cape)$/.test(t)) return 'cloak';
   if (/^scarf$/.test(t)) return 'neck';
   return null;

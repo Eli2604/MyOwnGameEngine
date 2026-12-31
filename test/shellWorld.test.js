@@ -16,7 +16,9 @@ import * as P from '../src/objects/pictureSteps.js';
 import { fitHuman } from '../src/objects/humanFit.js';
 import { personPose, retargetPose, opOf } from '../src/render/fittedPerson.js';
 import { manShellOf, shellOf, agentToMan } from '../src/ai/agents.js';
-import { clothWalker } from '../src/models/clothWorks.js';
+import { MODELS } from '../src/models/index.js';
+// (the walker through cloth: its model file, library/models/clothWalker.json, WP-MODELFILES6B)
+const clothWalker = MODELS.clothWalker;
 import { readRules, mockGlb, keepShell, usedMesh } from '../scripts/personFromPicture.mjs';
 import { writeLocalObject, localLibraryHandler } from '../scripts/devObjects.mjs';
 import { loadProjectLibrary } from '../src/objects/projectLibrary.js';

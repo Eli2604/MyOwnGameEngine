@@ -11,7 +11,7 @@ import { objectFileReady, wantObjectFile } from './objectFiles.js';
 import { buildMotorcycleMesh, BIKE_OBJECTS } from '../rig/motorcycleMesh.js';
 import { riderAnim, bikeToWorld } from '../sim/bikeDynamics.js';
 import { riderIK } from './riderIK.js';
-import { SUV_PARTS } from '../models/suv.js';
+import { SUV_PARTS } from '../sim/suvPartList.js';
 import * as THREE from 'three';
 import { buildCarMesh, carDebris, CAR_OBJECT } from '../rig/vehicleMeshes.js';
 import { mat, matUnique, isSharedMaterial } from './materials.js';
@@ -104,7 +104,7 @@ export function steeringWheelFrame(seat) {
   };
 }
 
-/** Is c a plain car (models/car.js: its shaped body drawn over its voxels, render/carShape.js)? */
+/** Is c a plain car (library/models/car.json: its shaped body drawn over its voxels, render/carShape.js)? */
 /** How far (rad) the plain car's front doors swing at openness 1 (as the car rig's: rig/rigParts.js car doorFL). */
 const PLAIN_DOOR_OPEN = 1.15;
 export const isShaped = (c) => !!c && !c.bk && !c.rl && !c.spec?.dyn && !c.spec?.tracked && !c.td;

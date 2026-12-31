@@ -1,9 +1,9 @@
 import { MATERIALS, MAT } from './materials.js';
 import { F_ANCHOR, F_BURNING, F_FALLING, F_HIDDEN, F_LIQUID, F_SMOLDER } from './world.js';
-import { garmentShape } from '../models/clothesline.js';
+import { garmentShape } from './laundry.js';
 
 /**
- * The wash on a line (models/clothesline.js) as the inspector sees it: garment by garment.
+ * The wash on a line (library/models/clothesline.json) as the inspector sees it: garment by garment.
  *
  * Every garment IS voxels: boxes of cotton or polyester one voxel thick, with a density factor
  * (world.dens) of about half a millimetre of cloth per voxel, flagged hidden. The voxels carry

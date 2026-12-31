@@ -1,5 +1,5 @@
 import { knows } from './skills.js';
-import { SPECIES } from '../models/animal.js';
+import { SPECIES } from '../files/creatures.js';
 import { rideAct, bikeToWorld, MOUNT_T, VAULT_SETTLE, rightBike } from '../sim/bikeDynamics.js';
 import { simRandom } from '../sim/rng.js';
 
@@ -87,7 +87,7 @@ export function stepVault(m, dt, board) {
 /* ─────────────────────────────── a horse (PLAN3 Z) ─────────────────────────────── */
 
 /**
- * Riding a horse (models/animal.js, a horse with its tack; sim/herds.js its own days, sim/animals.js
+ * Riding a horse (library/models/animal.json, a horse with its tack; sim/herds.js its own days, sim/animals.js
  * think() leaves it to its rider). Pure logic: player/horseRide.js gives it your orders.
  *
  *  - mayRideHorse(m): a man rides only if he has learnt to (ai/skills.js 'rideHorse'); you (the

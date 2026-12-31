@@ -4,7 +4,7 @@
  * seeLine: what they see through a window before they go in), the cameras (sim/surveil.js) and
  * the reflections (ai/reflect.js: a pane is a mirror against a dark room).
  *
- * The pane's state (paneState): a window's (models/window.js params, changed at run time on
+ * The pane's state (paneState): a window's (library/models/window.json params, changed at run time on
  * W.glass) or a glass door's (w.doors[k].pane):
  *   surface  clear | dirty | tinted | misted | frosted (frosted: light and shadow only, no shapes)
  *   wet      rain running down it (streaks: a little less)
@@ -27,7 +27,7 @@ export const PANE_TAU = { clear: 0, dirty: 0.45, tinted: 0.8, misted: 1.7, frost
 export const PANE_BASE = 0.6, WET_TAU = 0.35, CRAZED_TAU = 2.2;
 /** A pane's reflectance on the side one looks from (two faces, a little dirt). */
 export const VEIL_R = 0.15;
-/** The surfaces offered for a pane (models/window.js's editor). */
+/** The surfaces offered for a pane (library/models/window.json's editor). */
 export const PANE_SURFACES = Object.keys(PANE_TAU);
 
 /** The state of the pane voxel i belongs to: { surface, wet, blind, curtain, crazed } or null (plain glass). */

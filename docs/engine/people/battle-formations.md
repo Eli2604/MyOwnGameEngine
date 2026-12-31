@@ -94,9 +94,9 @@ the line, wedge, column, circle, herd and cloud (ai/groups.js `FORMATIONS`, `for
 in the others); the behaviour **Drill** (`behaviour.drill`: its first order, the next and after how long; the threat is
 its target), played in the preview (ai/groupBehaviour.js `drill`: each man walked to his slot, turned to its face, posed
 in its stance); presets Roman cohort (testudo), Pike square, Horse archers. Placed in a scene the group is a formation in
-Play (models/agentGroup.js → models/formation.js, its men as designed).
+Play (public/library/models/agentGroup.json → public/library/models/formation.json, its men as designed).
 
-The **Formation** object (models/formation.js) on its own: kind, men, men abreast, side, drill (raw, regular, veteran,
+The **Formation** object (public/library/models/formation.json) on its own: kind, men, men abreast, side, drill (raw, regular, veteran,
 mixed), facing, first order, then, after, target.
 
 ## On the world
@@ -147,8 +147,8 @@ ai/formations.js `DRILLS`, `ORDERS`, `SHIELDS`, `MISSILES`, `drillSlots`, `newFo
 `horseAtPikes`, `circleGoal`, `bowShot`, `stepHorseArchers`, `drillSkill`, `placeBySkill`; sim/formations.js
 `stepFormations`, `drillHit`, `loose`, `FORMATION_COST`.
 
-**Files:** `src/ai/formations.js` (pure drill logic), `src/sim/formations.js` (on the world), `src/models/formation.js`,
-`src/models/agentGroup.js`, `src/ai/groups.js`, `src/ai/groupBehaviour.js`, `src/operator/rig.js` (clips, outfits).
+**Files:** `src/ai/formations.js` (pure drill logic), `src/sim/formations.js` (on the world), `public/library/models/formation.json` (`src/ai/drillMen.js`),
+`src/models/groupExpand.js` (`public/library/models/agentGroup.json`), `src/ai/groups.js`, `src/ai/groupBehaviour.js`, `src/operator/rig.js` (clips, outfits).
 
 ## Limits
 

@@ -1,0 +1,309 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "rowBoat",
+ "label": "Rowing boat (floats: Archimedes; oars, thwarts)",
+ "about": "A rowing boat: an open hull with a transom stern and a fine stem, thwarts (seats) across it, floorboards, a pair of oars on the thwarts, a stripe along the sheer; of wood (larch planks on oak frames: it burns), aluminium or GRP. It floats by Archimedes (sim/buoyancy.js): its draft from its weight and the water it is on; on the sea it heaves, rolls and pitches; it takes water through holes and over the gunwale, and sinks. Moored it swings on its line; cast off it drifts and can be rowed (sim/boats.js, player/boatRow.js); with `goesTo` it takes you to another place; with a crew and a route drawn, it patrols (sim/boatPatrol.js). Frame: its origin on the centre line amidships at its waterline at rest, the bow to +x, port −z; its voxels hidden (render/floats.js draws the hull). Its hull, seats and loads are engine code (src/vehicles/boat/rowBoat.js): this file is its parameters and their folders.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are its hull cut by its lines (models/shapeModel.js maker rowBoatBuild: src/vehicles/boat/rowBoat.js, the lines it floats by and is drawn from), with its float record and its portal (WP-MODELFILES6B, from models/rowBoat.js)."
+ },
+ "params": {
+  "length": {
+   "value": 4.3,
+   "min": 2.4,
+   "max": 7,
+   "step": 0.1,
+   "label": "Length (m)",
+   "group": "Hull & paint"
+  },
+  "beam": {
+   "value": 1.45,
+   "min": 0.9,
+   "max": 2.4,
+   "step": 0.05,
+   "label": "Beam (m)",
+   "group": "Hull & paint"
+  },
+  "depth": {
+   "value": 0.62,
+   "min": 0.35,
+   "max": 1,
+   "step": 0.01,
+   "label": "Depth amidships, keel to gunwale (m)",
+   "group": "Hull & paint"
+  },
+  "material": {
+   "value": "wood",
+   "optionsFrom": "hullMaterials",
+   "label": "Hull (wood planks / aluminium / GRP)",
+   "group": "Hull & paint"
+  },
+  "hullColor": {
+   "value": "#b3332a",
+   "color": true,
+   "label": "Hull colour",
+   "group": "Hull & paint"
+  },
+  "insideColor": {
+   "value": "#c9b48a",
+   "color": true,
+   "label": "Inside colour",
+   "group": "Hull & paint"
+  },
+  "stripeColor": {
+   "value": "#efe9da",
+   "color": true,
+   "label": "Stripe (along the sheer)",
+   "group": "Hull & paint"
+  },
+  "thwarts": {
+   "value": 3,
+   "min": 0,
+   "max": 5,
+   "step": 1,
+   "label": "Thwarts (seats)",
+   "group": "Hull & paint"
+  },
+  "oars": {
+   "value": true,
+   "label": "Oars",
+   "group": "Propulsion"
+  },
+  "crew": {
+   "value": 0,
+   "min": 0,
+   "max": 8,
+   "step": 1,
+   "label": "People aboard (80 kg each, on the thwarts)",
+   "group": "Crew & load"
+  },
+  "load": {
+   "value": 0,
+   "min": 0,
+   "max": 2500,
+   "step": 10,
+   "label": "Load on the floorboards (kg)",
+   "group": "Crew & load"
+  },
+  "flotation": {
+   "value": 0,
+   "min": 0,
+   "max": 0.6,
+   "step": 0.01,
+   "label": "Buoyancy tanks (m³ that cannot flood)",
+   "group": "Crew & load"
+  },
+  "water": {
+   "value": "auto",
+   "options": [
+    "auto",
+    "sea",
+    "fresh"
+   ],
+   "label": "Water (auto: the sea, or fresh on a pond)",
+   "group": "Water & mooring"
+  },
+  "moored": {
+   "value": true,
+   "label": "Moored (its painter made fast ahead of its bow; off: it drifts with the current and the wind)",
+   "group": "Water & mooring"
+  },
+  "mooring": {
+   "value": 2,
+   "min": 0.5,
+   "max": 12,
+   "step": 0.1,
+   "label": "Mooring line (m)",
+   "group": "Water & mooring"
+  },
+  "mooredAft": {
+   "value": false,
+   "label": "Moored fore and aft (a stern line too: it lies where it is, alongside a stage, not swinging round its painter)",
+   "group": "Water & mooring"
+  },
+  "kind": {
+   "value": "row",
+   "options": [
+    "row",
+    "motor",
+    "sail",
+    "canoe"
+   ],
+   "label": "Kind (rowing boat, outboard dinghy, sailing dinghy, canoe)",
+   "group": "Propulsion"
+  },
+  "transom": {
+   "value": 0.62,
+   "min": 0,
+   "max": 0.9,
+   "step": 0.02,
+   "label": "Transom width (of the beam; 0: pointed, a canoe)",
+   "group": "Hull & paint"
+  },
+  "motor": {
+   "value": "none",
+   "options": [
+    "none",
+    "outboard"
+   ],
+   "label": "Motor (an outboard on the transom)",
+   "group": "Propulsion"
+  },
+  "sailArea": {
+   "value": 7,
+   "min": 2,
+   "max": 20,
+   "step": 0.5,
+   "label": "Sail area (m², a sailing dinghy)",
+   "group": "Propulsion"
+  },
+  "motorPower": {
+   "value": 7.5,
+   "min": 1.5,
+   "max": 30,
+   "step": 0.5,
+   "label": "Motor power (kW)",
+   "group": "Propulsion"
+  },
+  "goesTo": {
+   "value": "",
+   "label": "Place it takes you to (empty: none)",
+   "group": "Where it takes you"
+  },
+  "label": {
+   "value": "Boat",
+   "label": "What it is (its hint)",
+   "group": "Where it takes you"
+  },
+  "arriveX": {
+   "value": 0,
+   "min": -12,
+   "max": 12,
+   "step": 0.1,
+   "label": "Ashore here, along it (m)",
+   "group": "Where it takes you"
+  },
+  "arriveY": {
+   "value": 0.6,
+   "min": -1,
+   "max": 4,
+   "step": 0.05,
+   "label": "Ashore here, over its waterline (m)",
+   "group": "Where it takes you"
+  },
+  "arriveZ": {
+   "value": 1.8,
+   "min": -12,
+   "max": 12,
+   "step": 0.1,
+   "label": "Ashore here, across it (m, + starboard)",
+   "group": "Where it takes you"
+  },
+  "arriveYaw": {
+   "value": 0,
+   "min": -180,
+   "max": 180,
+   "step": 5,
+   "label": "Ashore facing (degrees from its bow)",
+   "group": "Where it takes you"
+  },
+  "seed": {
+   "value": 1,
+   "min": 1,
+   "max": 999,
+   "step": 1,
+   "label": "Seed"
+  },
+  "side": {
+   "value": "auto",
+   "options": [
+    "auto",
+    "blue",
+    "red",
+    "green",
+    "neutral"
+   ],
+   "label": "Side (auto: of the men in it)",
+   "group": "Fight"
+  },
+  "mountedGun": {
+   "value": "none",
+   "options": [
+    "none",
+    "mg",
+    "hmg"
+   ],
+   "label": "Gun in the bow (7.62 / 12.7 mm, manned from the front thwart)",
+   "group": "Fight"
+  },
+  "crewMen": {
+   "value": 0,
+   "min": 0,
+   "max": 4,
+   "step": 1,
+   "label": "Soldiers of its side in it (ai/battle.js: one at the helm, one at the gun; with a route drawn: its patrol, sim/boatPatrol.js)",
+   "group": "Fight"
+  },
+  "lap": {
+   "value": [],
+   "list": true,
+   "label": "On patrol: its route ([x, z, speed m/s] from where it lies; draw it in the view: Route)"
+  },
+  "unit": {
+   "value": "Boat",
+   "label": "On patrol: its call sign on the radio",
+   "group": "Patrol"
+  },
+  "dayFrom": {
+   "value": 7,
+   "min": 0,
+   "max": 24,
+   "step": 0.25,
+   "label": "On patrol: out from (hour, by the sky’s clock when it runs)",
+   "group": "Patrol"
+  },
+  "dayTo": {
+   "value": 19,
+   "min": 0,
+   "max": 24,
+   "step": 0.25,
+   "label": "On patrol: back at its berth by (hour)",
+   "group": "Patrol"
+  },
+  "patrolPause": {
+   "value": 60,
+   "min": 0,
+   "max": 3600,
+   "step": 5,
+   "label": "On patrol: lies at its berth between rounds (s)",
+   "group": "Patrol"
+  },
+  "turnPause": {
+   "value": 20,
+   "min": 0,
+   "max": 600,
+   "step": 5,
+   "label": "On patrol: lies to at the turn (s)",
+   "group": "Patrol"
+  }
+ },
+ "hooks": {
+  "emit": [
+   {
+    "note": "its hull (planking, its open inside, the stripe, the floorboards, the thwarts, the oars), its float (seats, rowlocks, loads, mooring, crew, patrol, motor, sail) and its portal",
+    "assign": {
+     "@make": "rowBoatBuild",
+     "args": [
+      {
+       "@params": true
+      },
+      {
+       "h": "$h"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

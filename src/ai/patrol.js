@@ -1,6 +1,6 @@
 /**
  * Drawn patrols: a path (waypoints walked in order) and an area (a polygon patrolled within), drawn
- * in the editor (editor/patrolPanel.js) for a squad (models/squad.js), a guard post (models/enemy.js)
+ * in the editor (editor/patrolPanel.js) for a squad (library/models/squad.json), a guard post (library/models/enemy.json)
  * or a soldier squad on patrol (library/models/campPatrol.json), and walked by the guard AI (ai/enemies.js).
  *
  * They are the guards' existing patrol (e.area: { mode, corners } in the world, turned and moved

@@ -78,7 +78,7 @@ test('every model builds voxels with its default parameters', () => {
       continue;
     }
     if (type === 'agentGroup') {
-      // (a group of the 👥 Groups library, models/agentGroup.js: its members, no voxels; with no group in it, nothing)
+      // (a group of the 👥 Groups library, library/models/agentGroup.json: its members, no voxels; with no group in it, nothing)
       assert.equal(countOwned(world, 0), 0, 'a group is its members, not voxels');
       continue;
     }
@@ -87,7 +87,7 @@ test('every model builds voxels with its default parameters', () => {
       continue;
     }
     if (type === 'camera') {
-      // (a film camera for the movie: drawn in Edit world only, models/camera.js)
+      // (a film camera for the movie: drawn in Edit world only, library/models/camera.json)
       assert.equal(countOwned(world, 0), 0, 'a film camera is no voxels');
       continue;
     }
@@ -135,7 +135,7 @@ test('every model builds voxels with its default parameters', () => {
       continue;
     }
     if (['railTrack', 'railStation', 'railBridge', 'levelCrossing', 'railTrain'].includes(type)) {
-      // the railway's models are drawn from rail props (models/rail.js), their walking by walk bodies:
+      // the railway's models are drawn from rail props (library/models/rail*.json), their walking by walk bodies:
       // built in their place they give the renderer a 'rail' prop, not voxels of their own
       const { world: rw } = buildScene({ world: { size: [10, 6, 10], h: 0.5 }, objects: [{ type, params: type === 'railTrack' ? { place: 'railway' } : {} }] });
       const n = countOwned(rw, 0), drawn = (rw.props ?? []).some((pr) => pr.type === 'rail');
@@ -173,7 +173,7 @@ test('every model builds voxels with its default parameters', () => {
       continue;
     }
     if (type === 'light') {
-      // a light placed in the scene (models/light.js): world.lights, drawn by render/sceneLights.js, not voxels
+      // a light placed in the scene (library/models/light.json): world.lights, drawn by render/sceneLights.js, not voxels
       assert.equal(world.lights?.length, 1, 'a light is a light, not voxels');
       continue;
     }

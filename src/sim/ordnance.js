@@ -31,7 +31,7 @@
  */
 import { springLatch } from './suvParts.js';
 import { partAt, vehiclePartHit, hitSev } from '../vehicles/core/damage.js';
-import { SUV_PARTS, suvPartRay } from '../models/suv.js';
+import { SUV_PARTS, suvPartRay } from './suvPartList.js';
 import { VEHICLE_ZONES, VEHICLE_WEAPONS, vehicleZones, rayZone, hitPart, integrity } from '../models/vehicleZones.js';
 import { carRot, carToWorld, stopEngine } from './carPhysics.js';
 import { leaveCar } from './cars.js';
@@ -376,7 +376,7 @@ export function carRayHit(c, from, d, max) {
   if (s0 < -R || s0 > max + R || len(sub(sub(mid, from), d.map((x) => x * s0))) > R) return null;
   const lf = carToLocal(c, from);
   const ld = carToLocal(c, d, true);
-  // the SUV: its parts (models/suv.js), each where it is
+  // the SUV: its parts (library/models/suv.json), each where it is
   if (S.dyn === 'multibody') {
     const q = suvPartRay(lf, ld, max);
     return q ? { k: q.zone, part: q.part.id, t: q.t, p: carToWorld(c, q.p), local: q.p } : null;
@@ -471,7 +471,7 @@ function hurtOccupant(ctx, m, zone, kind, p, d, extra) {
  */
 export function carHit(ctx, c, k, amount, p, dir = null, o = {}) {
   const w = ctx.world;
-  // the SUV's parts: each its own damage; a tyre goes flat, the radiator leaks (models/suv.js)
+  // the SUV's parts: each its own damage; a tyre goes flat, the radiator leaks (library/models/suv.json)
   if (o.part && c.spec?.dyn === 'multibody') {
     suvPartHit(ctx, c, o.part, amount, p);
     if (!k) return { value: c.partDmg[o.part], destroyed: c.partDmg[o.part] >= 1 };

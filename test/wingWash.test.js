@@ -165,7 +165,7 @@ import { birdLift } from '../src/sim/wingWash.js';
 import { birdFlyer } from '../src/rig/birdFlyer.js';
 import { birdAirAct } from '../src/rig/standIn.js';
 import { newRigWash, stepRigWash } from '../src/rig/rigWash.js';
-import { SPECIES } from '../src/models/animal.js';
+import { SPECIES } from '../src/files/creatures.js';
 
 /** A bird standing in on the stage (as rig/stage.js hands it in), its clip's clock run by the test. */
 function standInBird({ species = 'eagle', act = 'takeoff', size = 1, alt = null } = {}) {

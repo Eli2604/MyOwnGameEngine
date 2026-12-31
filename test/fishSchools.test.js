@@ -6,7 +6,7 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { stepSea, waterColumn, schoolObstacles } from '../src/sim/seaLife.js';
 import { schoolGroups, makeBoidSchool, stepBoidSchool, scatterSchool, BANDS, BALLS, ballRadius } from '../src/sim/fishSchool.js';
 import { emitSound } from '../src/ai/perception.js';
-import { SEA_SPECIES } from '../src/models/seaLife.js';
+import { SEA_SPECIES } from '../src/files/creatures.js';
 
 /**
  * Schools of fish as boids (sim/fishSchool.js; PLAN3 BY): on a reef coast's deep

@@ -128,7 +128,7 @@ test('which place she is in: the one she is in while inside it; another once 2 m
 });
 
 test('outside her place’s grid her bed is the land of the world of places round it (its heightmap, files/landMaps.js): its depth under her, a coast she can touch or strike', async () => {
-  const { LANDS } = await import('../src/models/fantasyIsland.js');
+  const { LANDS } = await import('../tools/authoring/lands/dragonIsle.js');
   const { landMap } = await import('../src/files/landMaps.js');
   const H = landMap('dragonIsle').height;
   const { landBed, landRock, floorAt } = await import('../src/vehicles/ship/frigateWorld.js');

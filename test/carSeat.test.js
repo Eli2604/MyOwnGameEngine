@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { operatorClips, OperatorFigure, solve, pose0, weaponKit } from '../src/operator/rig.js';
 import { newCar, SEAT_DROP, placeAboard } from '../src/sim/cars.js';
-import { DASH } from '../src/models/car.js';
+import { DASH } from '../src/sim/carPhysics.js';
 import { stepOccupants, boardSequence } from '../src/sim/occupants.js';
 import { wheelPhase } from '../src/sim/carPhysics.js';
 import { BODY } from '../src/rig/suvMesh.js';

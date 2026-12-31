@@ -1,0 +1,391 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "formation",
+ "label": "Formation (a cohort in testudo, a phalanx, a pike square, horse archers, archers)",
+ "about": "A body of men in a historic formation and its drill: shields locked against arrows, pikes levelled against horse, horse archers circling; morale, gaps filled, the front relieved. ai/formations.js, sim/formations.js.",
+ "shape": {
+  "kind": "records",
+  "note": "No voxels: what it makes is what its hooks emit (WP-MODELFILES4B)."
+ },
+ "params": {
+  "kind": {
+   "value": "testudo",
+   "optionsFrom": "drills",
+   "label": "Formation"
+  },
+  "count": {
+   "value": 24,
+   "min": 1,
+   "max": 120,
+   "step": 1,
+   "label": "Men (or riders)"
+  },
+  "files": {
+   "value": 0,
+   "min": 0,
+   "max": 30,
+   "step": 1,
+   "label": "Men abreast (0: the formation’s own)"
+  },
+  "side": {
+   "value": "red",
+   "options": [
+    "blue",
+    "red"
+   ],
+   "label": "Side"
+  },
+  "skill": {
+   "value": "veteran",
+   "options": [
+    "raw",
+    "regular",
+    "veteran",
+    "mixed"
+   ],
+   "label": "Drill (raw men break; veterans hold)"
+  },
+  "heading": {
+   "value": 0,
+   "min": -180,
+   "max": 180,
+   "step": 5,
+   "label": "Facing (°, 0: +z)"
+  },
+  "order": {
+   "value": "form",
+   "optionsFrom": "drillOrders",
+   "label": "First order"
+  },
+  "then": {
+   "value": "advance",
+   "optionsFrom": "drillOrders",
+   "label": "Then"
+  },
+  "after": {
+   "value": 4,
+   "min": 0,
+   "max": 600,
+   "step": 1,
+   "label": "After (s)"
+  },
+  "target": {
+   "value": "",
+   "label": "Target (x,z m from here; empty: the nearest enemy)"
+  },
+  "seed": {
+   "value": 1,
+   "min": 1,
+   "max": 99,
+   "step": 1,
+   "label": "Seed"
+  }
+ },
+ "hooks": {
+  "let": {
+   "D0": {
+    "@make": "drillOf",
+    "args": [
+     "$kind"
+    ]
+   },
+   "kd": {
+    "@if": "D0",
+    "then": "$kind",
+    "else": "testudo"
+   },
+   "D": {
+    "@make": "drillOf",
+    "args": [
+     "$kd"
+    ]
+   },
+   "sp": "$D.spacing",
+   "foot": "$D.foot",
+   "c0": {
+    "@or": [
+     "$count"
+    ],
+    "else": 24
+   },
+   "n": "=max(1, min(120, round($c0)))",
+   "arch": {
+    "@key": "$kd",
+    "from": {
+     "testudo": "legionary",
+     "shieldWall": "legionary",
+     "phalanx": "phalangite",
+     "pikeSquare": "phalangite",
+     "cantabrian": "horseArcher",
+     "volleyLine": "horseArcher"
+    }
+   },
+   "hd0": {
+    "@or": [
+     "$heading"
+    ],
+    "else": 0
+   },
+   "hd": "=$hd0 * pi / 180",
+   "slots": {
+    "@make": "drillSlots",
+    "args": [
+     "$kd",
+     "$n",
+     "$sp",
+     {
+      "@if": "files",
+      "then": {
+       "files": "$files"
+      },
+      "else": {}
+     }
+    ]
+   },
+   "F": {
+    "c": [
+     0,
+     0
+    ],
+    "heading": "$hd",
+    "slots": "$slots",
+    "open": 1
+   },
+   "tgt": {
+    "@make": "pointXZ",
+    "args": [
+     "$target"
+    ]
+   },
+   "seed0": {
+    "@or": [
+     "$seed"
+    ],
+    "else": 1
+   },
+   "side0": {
+    "@or": [
+     "$side"
+    ],
+    "else": "red"
+   },
+   "key": "fm${seed0}:${kd}:${side0}",
+   "name0": {
+    "@make": "drillName",
+    "args": [
+     "$kd"
+    ]
+   },
+   "order0": {
+    "@or": [
+     "$order"
+    ],
+    "else": "form"
+   },
+   "then0": {
+    "@or": [
+     "$then"
+    ],
+    "else": "advance"
+   },
+   "after0": {
+    "@or": [
+     "$after"
+    ],
+    "else": 4
+   },
+   "hair": [
+    "#2a1e14",
+    "#1a120c",
+    "#4a3220",
+    "#6a4a2a",
+    "#3a2a1a",
+    "#8a6a40"
+   ],
+   "horseCoats": [
+    "bay",
+    "chestnut",
+    "dappleGrey",
+    "blackHorse"
+   ]
+  },
+  "emit": [
+   {
+    "into": "enemies",
+    "repeat": {
+     "as": "k",
+     "count": "$n"
+    },
+    "let": {
+     "W": {
+      "@make": "slotWorld",
+      "args": [
+       "$F",
+       "$k"
+      ]
+     },
+     "sk": {
+      "@if": {
+       "param": "skill",
+       "is": "mixed"
+      },
+      "then": {
+       "@pick": "$k",
+       "from": [
+        "raw",
+        "regular",
+        "veteran"
+       ]
+      },
+      "else": {
+       "@or": [
+        "$skill"
+       ],
+       "else": "veteran"
+      }
+     },
+     "id": "${key}#${k}",
+     "k1": "=$k + 1"
+    },
+    "item": {
+     "@merge": [
+      {
+       "p": [
+        "$W.p.0",
+        0,
+        "$W.p.1"
+       ],
+       "archetype": "$arch",
+       "kit": {
+        "@make": "fullKit",
+        "args": [
+         "rifleman",
+         {
+          "@make": "archetypeKit",
+          "args": [
+           "$arch"
+          ]
+         }
+        ]
+       },
+       "looks": {
+        "@make": "sculptedLooks",
+        "args": [
+         "$arch",
+         {
+          "hairColour": {
+           "@pick": "=$k * 7 + $seed0",
+           "from": "$hair"
+          }
+         }
+        ]
+       },
+       "body": {
+        "@make": "sculptBody",
+        "args": [
+         "$arch"
+        ]
+       },
+       "skills": {
+        "@make": "drillTree",
+        "args": [
+         "$arch",
+         "$kd",
+         "$sk"
+        ]
+       },
+       "side": "$side0",
+       "name": "${name0} ${k1}",
+       "drill": {
+        "@merge": [
+         {
+          "key": "$key",
+          "kind": "$kd",
+          "slot": "$k",
+          "order": "$order0",
+          "then": "$then0",
+          "after": "$after0",
+          "heading": "$hd",
+          "at": [
+           0,
+           0,
+           0
+          ]
+         },
+         {
+          "@if": "tgt",
+          "then": {
+           "target": "$tgt"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "@if": {
+        "not": "foot"
+       },
+       "then": {
+        "rides": "$id",
+        "seat": 0,
+        "archer": true
+       }
+      }
+     ]
+    }
+   },
+   {
+    "into": "animals",
+    "unless": "foot",
+    "repeat": {
+     "as": "k",
+     "count": "$n"
+    },
+    "let": {
+     "W": {
+      "@make": "slotWorld",
+      "args": [
+       "$F",
+       "$k"
+      ]
+     },
+     "id": "${key}#${k}"
+    },
+    "item": {
+     "p": [
+      "$W.p.0",
+      0,
+      "$W.p.1"
+     ],
+     "home": [
+      0,
+      0,
+      0
+     ],
+     "yaw": "$W.yaw",
+     "species": "horse",
+     "coat": {
+      "@pick": "$k",
+      "from": "$horseCoats"
+     },
+     "size": 0.92,
+     "range": 30,
+     "health": 300,
+     "kg": 420,
+     "seed": "=mod($k * 0.37 + $seed0 * 0.11, 1)",
+     "mountId": "$id",
+     "tack": "saddle",
+     "cav": {
+      "key": "$key",
+      "kind": "horseArchers",
+      "route": [],
+      "side": "$side0",
+      "drill": true
+     },
+     "cavIndex": "$k"
+    }
+   }
+  ]
+ }
+}

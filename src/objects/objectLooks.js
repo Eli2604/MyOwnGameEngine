@@ -14,7 +14,7 @@
  *
  * Pure: node and the page.
  */
-import { BREEDS } from '../models/dog.js';
+import { BREEDS } from '../files/creatures.js';
 import { tackKind, tackOffer } from '../sim/animalTack.js';
 
 const cap = (s) => String(s).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());

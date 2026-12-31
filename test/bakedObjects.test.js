@@ -112,8 +112,8 @@ test('the CC0 scans: their files in the repo, each under 5 MB, an imported objec
   assert.equal(vendoredScan('brass_candleholders').length, 3, 'the candelabra: its three nodes');
   assert.equal(vendoredScan('gothic_statue').length, 1);
   assert.equal(vendoredScan('nope'), null);
-  // (every scan the world loads is in the repo: models/scannedProp.js, statue.js, candelabra.js)
-  const { ASSETS } = await import('../src/models/scannedProp.js');
+  // (every scan the world loads is in the repo: library/models/scannedProp.json, statue.js, candelabra.js)
+  const ASSETS = (await import('../src/files/rules/scannedProps.json', { with: { type: 'json' } })).default.assets;
   for (const A of Object.values(ASSETS)) assert.ok(vendoredScan(A.id), A.id);
   // (its folder its source, FEAT-200: the entry beside the .glb, its credit in its notes and its design)
   assert.ok(listed('scans/gothic-statue'));

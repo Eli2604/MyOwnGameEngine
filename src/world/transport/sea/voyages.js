@@ -1,5 +1,5 @@
 import { makeRoute, planRoute, nextWaypoint, pointAlong, sAlong, legOf, legCount, voxelDepth } from './route.js';
-import { placeRowBoat, BOAT_PRESETS } from '../../../models/rowBoat.js';
+import { placeRowBoat, BOAT_PRESETS } from '../../../vehicles/boat/rowBoat.js';
 import { boardSeat, leaveSeat, makeFast, castOff, row, stopMotor, startMotor, underPower } from '../../../sim/boats.js';
 import { initFloat, floatOwns } from '../../../sim/buoyancy.js';
 import { MATERIALS } from '../../../sim/materials.js';
@@ -27,7 +27,7 @@ import { planAshore, stepAshore, stepLocals, placeAshore, abstractAshore, campOf
  * attached to each place's simulation as it runs (world.voyages = { svc, place, origin, box }).
  * Level of detail:
  *  - on stage (in the place that runs: the boat's position in its box, the crew at a stop of it):
- *    the boat is a float of that world (models/rowBoat.js; sim/buoyancy.js: Archimedes on the
+ *    the boat is a float of that world (vehicles/boat/rowBoat.js; sim/buoyancy.js: Archimedes on the
  *    waves; sim/boats.js: its helmsman rows, motors or sails it for each mark of the leg in turn,
  *    rowToward / sailToward), its crew real people of that world (world.enemies: they walk its
  *    voxels by the guards' paths, ai/enemies.js; they feel heat and flee fire, they run back to
@@ -281,7 +281,7 @@ function sync(sim, svc, V) {
 }
 
 /**
- * The boat on this world's water: a float of models/rowBoat.js with its voxels (its planking:
+ * The boat on this world's water: a float of vehicles/boat/rowBoat.js with its voxels (its planking:
  * they burn, round shot and blasts break them and the sea comes in through the holes,
  * sim/buoyancy.js), voxelised there under an owner number of the voyage's own (VOYAGE.owner − k);
  * what it lost before (V.lost: its voxels burnt or shot away, in its own frame) lost again.

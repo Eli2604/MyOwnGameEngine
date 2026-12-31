@@ -3,17 +3,17 @@
  * as it opened written into the scene's file, so the file is read the next time and nothing is generated.
  *
  *   citiesSaved(scene)   in place (a copy being written: files/sceneFile.js toSceneFile), each object of every place:
- *     - a City streets object (models/cityStreets.js) with no layout of its own (or one of other params): its layout
+ *     - a City streets object (library/models/cityStreets.json) with no layout of its own (or one of other params): its layout
  *       (streetsData of its seed's, `of` the params it is of);
  *     - a City building (models/cityBuilding.js) in full detail with no furniture of its own (or of other params) whose
  *       file is read: its furniture where it stands, as tools/authoring/makeCity.mjs writes it (src/world/gen/city/
  *       furnish.js furnishData, `of` its file, seed and band of floors). Its file is its parameters' (read when the
  *       library has it, made in memory when not: models/cityBuilding.js loadCityFiles), named (`file`) so no plan is
  *       made to find it.
- * The keys a stored layout and furniture are of: models/cityStreets.js streetsOf, models/cityBuilding.js furnitureOf (one
+ * The keys a stored layout and furniture are of: world/gen/city/streetsLayout.js streetsOf, models/cityBuilding.js furnitureOf (one
  * of other params is not read: laid out or furnished anew as it opens, and saved again).
  */
-import { layoutOf, layoutOpts, streetsData, streetsOf } from './cityStreets.js';
+import { layoutOf, layoutOpts, streetsData, streetsOf } from '../world/gen/city/streetsLayout.js';
 import { cityFileIdOf, floorBand, furnitureOf, MODEL_DEFAULTS } from './cityBuilding.js';
 import { buildingRig } from './buildingFile.js';
 import { furnishData } from '../world/gen/city/furnish.js';

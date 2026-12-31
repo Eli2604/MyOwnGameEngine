@@ -99,6 +99,9 @@ import { sightOf, eyeLookOf, yearsOfLooks } from '../sim/eyeSight.js';
 import { NECK_TURN, clampTurn, splitTurn, lookSplit, lookMaxOf, turnEuler, turnOf, neckShadeOf } from '../sim/neckTurn.js';
 import { shapeValues, headShapeUniforms } from '../sim/headShape.js';
 import { NeckBend } from './neckBend.js';
+// (FEAT-476: close combat's marks on his face drawn up close: the skin's slots, his own head's swelling, the lids)
+import { faceMarkSlots, faceMarkLids, faceSwellStep } from './faceMarksFig.js';
+import { FACE_MARKS, faceMarksOf } from '../sim/faceMarks.js';
 import { figureSkinCloth } from './headClothFig.js';
 import { teethSetReady, loadTeethSet, teethSet } from '../models/teethSet.js';
 import { teethUniforms, TEETH_SHOW, TONGUE_TE, TC as TEETH_TC } from './faceTeeth.js';
@@ -110,9 +113,10 @@ import { stepBodyHair, disposeBodyHair } from './bodyHairFig.js';
 import { rivuletsOnFigure } from './bodyWeatherFig.js';
 import { outfitDress, withOutfitGear } from '../people/kit/outfits.js';
 import { clearHeld, easeWrists } from './heldItems.js';
-import { wearKitGear, kitObjectModel, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame, pointObject, jewelParts, wearJewellery, jewelsUnder } from './kitGear.js';
+import { wearKitGear, kitObjectModel, kitPose, kitUnpose, kitLadder, kitCover, kitHair, clothHair, tattooArt, weaponModel, gripFrame, pointObject, jewelParts, wearJewellery, jewelsUnder } from './kitGear.js';
 import { followHeadJewels, followFingerJewels } from './headJewels.js';
 import { HAIR_ACC, pressOf, pressKey } from '../sim/hairAccessories.js';
+import { jewelEntry, jewelModelOf, entryPoints, isHeadJewel } from '../sim/headJewellery.js';
 import { bandagesStep, followFingerBandages, dropBandages } from './bandages.js';
 import { wearBraces, followBraces, showBraces } from './teethBraces.js';
 import { wearMhEyesTeeth } from './mhEyesTeeth.js';
@@ -6864,11 +6868,17 @@ export class OperatorFigure {
     hf.position.copy(HEAD_FRAME).sub(REST.head);
     hf.rotation.set(P.rot.rx, P.rot.ry, 0, 'XYZ');
     bones.head.add(hf);
-    hf.add(new THREE.Mesh(A.mic, A.black));
+    // (the boom mic a group of its own in the head's frame: shown with a radio only. It had been the frame itself, and with
+    // no radio everything on the frame went with it: the head jewellery (the pirate's gold hoop, FEAT-361 WP-PIRATEKIT2),
+    // the hats and visors put on it)
+    const micG = new THREE.Group();
+    micG.name = 'mic';
+    hf.add(micG);
+    micG.add(new THREE.Mesh(A.mic, A.black));
     const foam = new THREE.Mesh(A.foam, A.black);
     foam.position.set(0.036, -0.059, 0.115);
-    hf.add(foam);
-    this.parts.mic = hf; // (the headset's boom mic: with a radio only, setLoadout; PLAN3 ET: a civilian's face had a soldier's mic before it)
+    micG.add(foam);
+    this.parts.mic = micG; // (the headset's boom mic: with a radio only, setLoadout; PLAN3 ET: a civilian's face had a soldier's mic before it)
     // the drone kit: the quadcopter (in the pack until taken out), goggles, controller
     // (from their files, DRONE_KIT: filled in once read; each in the frame it is shown in)
     this.drone = new THREE.Group();
@@ -7675,6 +7685,8 @@ export class OperatorFigure {
     // (WP-CROWDHAIR: the crowd's face and body hair cut to his class at the tier: sim/crowdHair.js, render/quality.js crowdHair)
     L = crowdHairLooks(L, LIVE.crowdHair);
     if (L && Number.isFinite(L.freckles)) this.face?.setLife({ freckles: L.freckles });
+    // (FEAT-476: his looks' marks of close combat, by their ages: sim/faceMarks.js; an agent's own over them by setLife)
+    if (L?.faceMarks || this.faceMarksLooks) this.setFaceMarks(faceMarksOf((this.faceMarksLooks = { looks: L }), 0));
     for (const o of this.looksParts ?? []) o.parent?.remove(o);
     this.looksParts = [];
     const U = this.mat?.userData ?? {};
@@ -8762,6 +8774,12 @@ export class OperatorFigure {
     this.hair?.update(dt);
     // (under a helmet, a hood, a balaclava: none of it)
     if (this.kitGear?.hidesHair) kitHair(this);
+    // (under a head cloth of his clothes by patterns, the bandana (FEAT-361, WP-PIRATEKIT): his scalp's hair while it is
+    // drawn; its own update shows it again once the cloth is off (its level of detail looked at afresh))
+    const clothHid = !!this.cloth?.hidesHair;
+    if (clothHid) clothHair(this);
+    else if (this.clothHidHair && this.hair) this.hair.lodNow = null;
+    this.clothHidHair = clothHid;
     // (his clothes by patterns: baked or live by distance and tier, the weather: operator/clothFigure.js)
     this.cloth?.update(dt);
   }
@@ -8806,6 +8824,9 @@ export class OperatorFigure {
       const I = this.ictHead;
       if (!I.neckBend) (I.neckBend = new NeckBend(I)), (I.neckVals = shapeValues(this.faceNow, this.faceCtxNow));
       I.neckBend.set(this.headTurnNow(), I.neckVals);
+      // (FEAT-476: his marks' swelling, the black eye's puffy lids, the split lip's, the nose's: his own copy only,
+      // operator/faceMarksFig.js; the near rung's shared still copy and the far meshes none)
+      if (this.faceMarks || I.swell) faceSwellStep(this);
     }
     // (WP-FACEFOLDS, FEAT-463 stage 2: the wrinkles deepened by the face's action units, each side its own: his own ICT head's
     // shapes as mixed at the close rung, the pose at the near rung's still copy, none past face.json wrinkles.folds.rung (only the
@@ -8953,6 +8974,23 @@ export class OperatorFigure {
     if (s.tired != null) this.eyeTired = s.tired;
     if (s.cryRed != null) this.eyeCryRed = s.cryRed;
     if (s.bruises) this.bruises = s.bruises;
+    if (s.faceMarks) this.setFaceMarks(s.faceMarks);
+    return this;
+  }
+  /**
+   * (FEAT-476) His marks of close combat now (sim/faceMarks.js faceMarksOf: a nosebleed, a split lip, a black eye): the black
+   * eye's lid shut by its swelling at once; the skin's slots at his next ladder step (showBruises), his own head's swelling
+   * at the close rung (updateFace: operator/faceMarksFig.js faceSwellStep), the blood on his trace map (faceMarksOn: the
+   * game's render/bodyWeatherFx.js, the Rig's stage, human.html).
+   */
+  setFaceMarks(list) {
+    const L = list ?? [];
+    const key = L.map((m) => m.kind + m.side + (+m.sev).toFixed(2) + ':' + (+m.age).toFixed(4)).join(',');
+    if (key === this.faceMarksKey) return this;
+    this.faceMarksKey = key;
+    this.faceMarks = L.length ? L : null;
+    const [l, r] = faceMarkLids(L);
+    this.face?.setSwellLids(l, r);
     return this;
   }
   /**
@@ -8970,8 +9008,12 @@ export class OperatorFigure {
       S[3] = A.skin >= 2 ? g : 0;
       this.goose = S[3];
     }
-    if (this.bruises !== this.bruisesShown || this.woundSlots !== this.woundsShown || (S && this.bruiseSlots && S[0] !== this.bruiseSlots)) this.showBruises();
-    const jk = this.looks?.jewellery ?? null;
+    // (FEAT-476: his face's marks in the slots at rungs ≤ faceMarks.json lod.slots: shown again as he crosses it)
+    // (and again when his head at rest is another: the marks snapped to his face as it is, operator/faceMarksFig.js snapHead)
+    const fmNear = !!this.faceMarks && (this.rung ?? 0) <= FACE_MARKS.lod.slots;
+    const fmRest = fmNear ? this.ictHead?.rest ?? this.ictNear ?? null : null;
+    if (this.bruises !== this.bruisesShown || this.woundSlots !== this.woundsShown || this.faceMarks !== this.faceMarksShown || fmNear !== this.faceMarksNear || fmRest !== (this.faceMarksRest ?? null) || (S && this.bruiseSlots && S[0] !== this.bruiseSlots)) this.showBruises();
+    const jk = this.jewelList();
     // (FEAT-368: the head jewellery's points snapped to his head at rest: again when his head's shape changes)
     if (jk !== this.jewelKey || (jk && this.jewelHead().H !== (this.jewelHeadNow?.H ?? undefined))) this.setJewellery(jk);
     if (this.jewels && this.jewels.visible !== A.jewel) this.jewels.visible = A.jewel;
@@ -8994,6 +9036,12 @@ export class OperatorFigure {
     if (this.scarsDisplaced) (this.scarsDisplaced = false), bodyScarsOn(this);
     this.bruisesShown = this.bruises;
     this.woundsShown = this.woundSlots;
+    // (FEAT-476: his face's marks after his wounds, as they are: a split lip a wound, a black eye a bruise round the eye
+    // socket, operator/faceMarksFig.js; past lod.slots none)
+    this.faceMarksShown = this.faceMarks;
+    this.faceMarksNear = !!this.faceMarks && (this.rung ?? 0) <= FACE_MARKS.lod.slots;
+    this.faceMarksRest = this.faceMarksNear ? this.ictHead?.rest ?? this.ictNear ?? null : null;
+    const FM = this.faceMarksNear ? faceMarkSlots(this, this.faceMarks) : [];
     const U = this.mat?.userData;
     if (!U?.uScA) return;
     const a = U.uScA.value, b = U.uScB.value, S = U.uSkM.value;
@@ -9003,8 +9051,11 @@ export class OperatorFigure {
     else while (n < 4 && a[n * 4 + 3] > 0 && !(b[n * 4 + 3] > 0)) n++;
     const nw = Math.min(4, this.woundSlots?.length ?? 0);
     if (n > 4 - nw) (n = 4 - nw), (this.scarsDisplaced = true);
+    // (FEAT-476: his face's marks take the scars' slots as his wounds do, after them)
+    const nf = Math.min(4 - nw, FM.length);
+    if (n > 4 - nw - nf) (n = 4 - nw - nf), (this.scarsDisplaced = true);
     for (let i = n; i < 4; i++) a.fill(0, i * 4, i * 4 + 4), b.fill(0, i * 4, i * 4 + 4);
-    for (const W of (this.woundSlots ?? []).slice(0, 4 - n)) {
+    for (const W of [...(this.woundSlots ?? []), ...FM].slice(0, 4 - n)) {
       a.set(W[0], n * 4);
       b.set(W[1], n * 4);
       n++;
@@ -9032,6 +9083,37 @@ export class OperatorFigure {
     const H = this.hair;
     if (H && H.mode === 'set' && (H.G?.pressKey ?? '') !== pressKey(pressOf(list))) H.set({ ...(H.looks ?? this.looks ?? {}), jewellery: list ?? undefined });
     return this;
+  }
+  /**
+   * The jewellery he wears (FEAT-361, WP-PIRATEKIT): his looks' own and his outfit's (people/kit/outfits.js outfitDress
+   * jewellery: the pirate's gold hoop at his left lobe), the outfit's piece in its own places: a piece of his of the same
+   * kind kept at its other points (his studs: the right one), an old kind's object of that kind left off; the same list
+   * while neither changes (the ladder dresses him again when it is another).
+   */
+  jewelList() {
+    const own = this.looks?.jewellery ?? null, of = this.outfitDressed?.jewellery ?? null;
+    if (!of) return own;
+    const J = this.jewelListNow;
+    if (J && J.own === own && J.of === of) return J.list;
+    const mine = Array.isArray(own) ? own : typeof own === 'string' ? own.split(/[ ,]+/).filter(Boolean) : [];
+    const taken = new Map();
+    for (const e of of) {
+      const k = jewelModelOf(jewelEntry(e).id)?.kind;
+      if (k) taken.set(k, new Set([...(taken.get(k) ?? []), ...entryPoints(e)]));
+    }
+    const kept = [];
+    for (const e of mine) {
+      const E = jewelEntry(e), T = taken.get(jewelModelOf(E.id)?.kind);
+      if (!T) {
+        kept.push(e);
+        continue;
+      }
+      if (!isHeadJewel(E.id)) continue;
+      for (const p of entryPoints(E)) if (!T.has(p)) kept.push(`${E.id}@${p}${E.metal ? ':' + E.metal : ''}`);
+    }
+    const list = [...of, ...kept];
+    this.jewelListNow = { own, of, list };
+    return list;
   }
   /** (setJewellery's) his head for the head jewellery (FEAT-368, operator/headJewels.js): its model, and the ICT head's shape at rest and its skin's vertices. */
   jewelHead() {

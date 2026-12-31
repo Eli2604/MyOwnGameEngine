@@ -56,7 +56,7 @@ import { beginBoat, trackBoat, endBoat } from '../physics/boatCore.js';
  *   placeAt(body, eq, [x, level, z], yaw);     // moored there, at rest
  *   stepBody(body, dt, { level, t, waves });   // heave, roll and pitch on the water
  *
- * In the simulation (stepFloats): world.floats (models/rowBoat.js; island.js makes its boats of
+ * In the simulation (stepFloats): world.floats (vehicles/boat/rowBoat.js; island.js makes its boats of
  * it) float on the sea or a pond of their world; their voxels (hidden: render/floats.js draws
  * the hull in its pose) burn as their material does, and go with it wherever it goes (a moving
  * body, sim/movingBody.js: stampFloat restamps them at its pose when it has moved half a voxel,
@@ -1240,7 +1240,7 @@ export function carrierBody({ displacement = 1.0e8, kg = 15, length = 317, beam 
 
 const bodyCache = new Map();
 
-/** A floating body for a model's float spec (models/rowBoat.js floatSpec), cells shared by shape. */
+/** A floating body for a model's float spec (vehicles/boat/rowBoat.js floatSpec), cells shared by shape. */
 export function bodyFromSpec(spec, rho = RHO_SEA) {
   const key = JSON.stringify([spec.hull, spec.material, spec.cells ?? null]);
   let proto = bodyCache.get(key);

@@ -4,7 +4,7 @@ import { SCENARIOS, resolveScenario, cloneScene, placeBoxes } from './scenes.js'
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { MATERIALS } from '../src/sim/materials.js';
 import { EnemyAI } from '../src/ai/enemies.js';
-import { COLOSSUS, COLOSSUS_SITE, SEA_Y, dragonIsleHeight } from '../src/models/fantasyIsland.js';
+import { COLOSSUS, COLOSSUS_SITE, SEA_Y, dragonIsleHeight } from '../tools/authoring/lands/dragonIsle.js';
 import { MODELS } from '../src/models/index.js';
 import { GROUPS } from '../src/editor/editor.js';
 

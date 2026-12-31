@@ -1,0 +1,62 @@
+{
+ "format": "fireSim.model",
+ "version": 1,
+ "id": "motorBoat",
+ "label": "Motor boat (an outboard dinghy: throttle, tiller)",
+ "about": "An outboard dinghy: the rowing boat (library/models/rowBoat.json, its parameters: paramsFrom) with an outboard on its transom, of aluminium. The kind's own defaults are listed here; the rest are the rowing boat's.",
+ "shape": {
+  "kind": "shapes",
+  "note": "Its shapes are its hull cut by its lines (models/shapeModel.js maker rowBoatBuild: src/vehicles/boat/rowBoat.js, the lines it floats by and is drawn from), with its float record and its portal (WP-MODELFILES6B, from models/rowBoat.js)."
+ },
+ "paramsFrom": "rowBoat",
+ "params": {
+  "kind": {
+   "value": "motor"
+  },
+  "motor": {
+   "value": "outboard"
+  },
+  "length": {
+   "value": 4
+  },
+  "beam": {
+   "value": 1.6
+  },
+  "depth": {
+   "value": 0.6
+  },
+  "material": {
+   "value": "aluminium"
+  },
+  "hullColor": {
+   "value": "#8a9298"
+  },
+  "insideColor": {
+   "value": "#a8adb0"
+  },
+  "stripeColor": {
+   "value": "#22313f"
+  },
+  "label": {
+   "value": "Motor boat"
+  }
+ },
+ "hooks": {
+  "emit": [
+   {
+    "note": "its hull (planking, its open inside, the stripe, the floorboards, the thwarts, the oars), its float (seats, rowlocks, loads, mooring, crew, patrol, motor, sail) and its portal",
+    "assign": {
+     "@make": "rowBoatBuild",
+     "args": [
+      {
+       "@params": true
+      },
+      {
+       "h": "$h"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

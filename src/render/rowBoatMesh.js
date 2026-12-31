@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { rowBoatHull } from '../sim/buoyancy.js';
-import { thwartsOf, sailRigOf, ROWLOCK_X, BOAT_PRESETS } from '../models/rowBoat.js';
+import { thwartsOf, sailRigOf, ROWLOCK_X, BOAT_PRESETS } from '../vehicles/boat/rowBoat.js';
 import { mat, matUnique } from './materials.js';
 import { waitingForFile, unwaiting } from './fileWait.js';
 import { rigOf, compileJoints, jointsPose } from '../rig/rigFiles.js';
@@ -15,7 +15,7 @@ const RJ = rigOf('boats', 'rowBoat').joints;
  * library (FEAT-200, PLAN3 GW: ships/parts/oar, ships/parts/rowlock, ships/parts/outboard-motor, ships/parts/canoe-paddle,
  * ships/parts/dinghy-spars; their files their source), each piece in the frame its group moves it in (its pivot's). The
  * hull, its stripe and strake, the transom, the floorboards and the thwarts are the shape it floats by
- * (sim/buoyancy.js rowBoatHull, models/rowBoat.js thwartsOf): drawn from it here. A boat built before the files are in
+ * (sim/buoyancy.js rowBoatHull, vehicles/boat/rowBoat.js thwartsOf): drawn from it here. A boat built before the files are in
  * is drawn without its fittings and given them as they come (its meshes and materials made with it: none made late);
  * the scene waits for them (render/floats.js filesReady).
  */
@@ -211,7 +211,7 @@ export function closedHullGeometry(hull, { t = 0.02, ns = 36, nm = 10 } = {}) {
 }
 
 /**
- * A rowing boat drawn (models/rowBoat.js; render/floats.js puts it in its pose on the water, the
+ * A rowing boat drawn (vehicles/boat/rowBoat.js; render/floats.js puts it in its pose on the water, the
  * rig's Row boat shows it): its hull is the very shape it floats by (sim/buoyancy.js
  * rowBoatHull: keel, sheer, half-breadths), planked outside in the hull colour and inside in the
  * inside colour, a stripe along the sheer, the transom, a rubbing strake, floorboards, the

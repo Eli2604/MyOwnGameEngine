@@ -203,7 +203,7 @@ export function archetypeKit(key, own = {}) {
 // (the figure no longer one soldier's sculpt with pieces hung on it: each role its own body (sim/body.js
 // bones and sim/bodyLayers.js muscle and fat), its own hair and beard (sim/groom.js), its own clothes cut
 // from patterns (sim/clothPattern.js, kept compact as encodeCloth keeps them: a template and what differs).
-// Plain data: the agent presets (ai/agents.js) and the squad's men (models/squad.js) read it; the figure
+// Plain data: the agent presets (ai/agents.js) and the squad's men (library/models/squad.json) read it; the figure
 // draws it as any man's looks and body (operator/clothFigure.js, operator/hairGroom.js, OperatorFigure.setBody).
 // Near the camera only: his far meshes and the crowd's stand-ins keep the painted clothes and the outfit's
 // pieces (render/crowdFigures.js), so a far man costs what he did.)

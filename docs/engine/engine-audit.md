@@ -304,7 +304,7 @@ clothes), its chains solved directly; `world.lines` stepped by `stepLines` withi
 (render/ropes.js). The static shapes (`catenaryPoints`, `sagPoints`, `sagAt`, `sagOfTension`, `sagOfSlack`,
 `elasticCatenary`) are under vehicles/ship/anchors.js, vehicles/ship/rigging.js, the frigate's grapnel lines and anchor cable, the
 messenger wire, render/castleCourt.js, render/floats.js and render/climbRock.js. The laundry is cloth of the solver
-(sim/hangingCloth.js, two-way with bodies); hanging cloth is placed by models/clothWorks.js and drawn by
+(sim/hangingCloth.js, two-way with bodies); hanging cloth is placed by the cloth works' model files (library/models/curtain.json, tent.json …) and drawn by
 render/hangingCloth.js. The clothes on people are nets of the solver (sim/clothDrape.js `LiveCloth` wraps one; his limbs
 are its capsules), so a blade cuts them as it cuts a curtain. The sails are nets too (vehicles/ship/sails.js, the wind as
 `net.force`, gravity as `env.gv`): **there is one cloth solver**.

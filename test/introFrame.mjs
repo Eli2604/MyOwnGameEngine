@@ -2,7 +2,7 @@
 // Wreck Point's marks from its coast model (models/wreckCoast.js), the cast and the shots its tests look at from its film,
 // and the film as the director plays it (cinema/films.js: the scene file's film through the generic actions).
 import INTRO_FILE from '../public/examples/scenes/intro/intro.scene.json' with { type: 'json' };
-import { WRECK_COAST, wreckCoastAt, shoreOffset } from '../src/models/wreckCoast.js';
+import { WRECK_COAST, wreckCoastAt, shoreOffset } from '../tools/authoring/lands/wreckCoast.js';
 import { yardPoint } from '../src/cinema/vesselActions.js';
 import { filmOf } from '../src/cinema/films.js';
 

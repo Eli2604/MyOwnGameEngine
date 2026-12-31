@@ -377,7 +377,7 @@ climb faces, its leaves and its boulders. Nothing is grown over the rest of the 
   it has no uv (as the first layer is).
 - **The behaviour**, kept in the entry as `coatings` (`[{ kind, seed, dabs: [[x, y, z, nx, ny, nz, r]] }]`, made
   from the layers when it is saved: `coatingsFromRegions`; the scene's copy of a small object carries it too) and
-  read when the object is built (`models/imported.js` → `coatingBuild`), so every copy has it:
+  read when the object is built (`public/library/models/imported.json` → `coatingBuild`), so every copy has it:
   - ivy: **climbable**. The dabs on near-vertical faces are grouped by the way they face and their plane
     (`wallPatches`); each group's dabs are laid on a grid of the wall (`climb.cell` m: a cell is painted when its
     middle is inside a dab's disc) and the painted cells are cut into filled rectangles (`bestRect`, the largest
@@ -388,7 +388,7 @@ climb faces, its leaves and its boulders. Nothing is grown over the rest of the 
     wall are two faces, not one over the wall between them. The ivy itself (`ivyGrowth`, the rules' `ivy.growth`):
     a stem along each run of a stroke's dabs and leaves scattered in each dab's disc, at most one per `step` m cell,
     handed to the world as the built object's `ivy` (`world.ivy`, drawn by `render/ivy.js`); none off the dabs.
-  - boulders: **collision and cover**. Along the dabs, a boulder (`models/boulder.js`'s lumps, a rock of the
+  - boulders: **collision and cover**. Along the dabs, a boulder (`library/models/boulder.json`'s lumps, a rock of the
     rules) every `every` m, where it was painted: on a painted top; against a wall painted low down (within
     `footReach` m of the foot) on the ground in front of it; higher up a wall, set into the wall at the dab. Stone
     voxels of the placed object.
@@ -540,7 +540,7 @@ sails* holds the tool (`objects/objCableTool.js`); its picking is the scene's �
 - The list below: each line (pick it to light it in the view; change its kind; ✕ removes it) and each sail (✕ removes
   it and its sheets). The object's lines are drawn over it in their kind's colour, its sails as see-through cloth.
 - **Saved with the object** (`entry.lines`, `entry.sails`: `models/objectLines.js`); an object without them is as
-  it was. **Placed in a scene**, every copy has them (`models/imported.js`): its lines on the rope solver and its
+  it was. **Placed in a scene**, every copy has them (`public/library/models/imported.json`): its lines on the rope solver and its
   sails cloth on the line simulation in Play, their ends tied to the parts where they were drawn
   (`sim/hangingCloth.js` `addBuiltNets`). A sail that stands for a part of the mesh (`replaces`: the frigate's
   *Fore sails*) hides that part where the cloth hangs and leaves it out of the object's voxels.
@@ -631,7 +631,7 @@ Into the scene where Edit world's view looks.
 ## Objects used everywhere
 
 - **Edit world**: *+ Add › From 📦 Objects* (or *Place*, or *+ Place* in the picker) puts it in the scene as an
-  `imported` object of its library id (`models/imported.js` `importedParams`): its name and, when its shape's cells
+  `imported` object of its library id (`public/library/models/imported.json` `importedParams`): its name and, when its shape's cells
   are small (under 48 000 characters: `EMBED_MAX`), a **copy of what builds it** (shape, parts, collision, weight:
   `params.def`). Its properties have **📦 Open in Objects**.
 - **Saved scenes** keep the id, the name and the copy. Opened where the library does not have it, the copy stands
@@ -646,7 +646,7 @@ Into the scene where Edit world's view looks.
   follows his bent back with the kit, `operator/kitFollow.js`), the grip laid over the clip each frame after the pose
   (`carryPose`, a two-bone reach; `operator/rig.js` calls it after the kit). In two hands or over the shoulder his
   long gun is slung on his back first (`slingWeapon`). Saved with the agent (`ai/agents.js` `props`), handed to his
-  man in a squad (`models/squad.js`) and carried in the world by his full figure (`render/enemies.js`).
+  man in a squad (`public/library/models/squad.json`) and carried in the world by his full figure (`render/enemies.js`).
 - **The Rig, worn**: drag an object from that list onto a man on the stage (or **🧥 Wear**): a chooser asks at which
   **attach point** (the one nearest the drop, else the point its `worn:<point>` tag names: `kit/headgear/glasses`
   `worn:eyes`, `kit/jewellery/watch` `worn:wristL`); it goes into his kit's worn objects (`kit.gear.worn`: object,
@@ -688,7 +688,7 @@ Into the scene where Edit world's view looks.
   `objects/exampleLevels.js`, `objects/examples.js`, `objects/fileObjects.js`,
   `objects/scanObjects.js`, `objects/fileCheck.js`, `objects/libraryIds.js`,
   `objects/libraryAliases.js`, `objects/projectLibrary.js`, `objects/creatures.js`, `editor/modelStore.js`,
-  `models/modelLibrary.js`, `models/imported.js`, `render/fileModels.js`, `render/objectFiles.js`, `render/statue.js`,
+  `models/modelLibrary.js`, `public/library/models/imported.json`, `render/fileModels.js`, `render/objectFiles.js`, `render/statue.js`,
   `render/lod.js`, `render/importedModels.js`.
 - Carrying and wearing: `objects/carryProps.js`, `objects/carry.js`, `operator/kitFollow.js`.
 - Story: `story/story.js`, `story/runner.js`, `story/objectActions.js`.

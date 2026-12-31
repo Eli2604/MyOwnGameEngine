@@ -5,7 +5,7 @@ import { ARTILLERY } from '../ai/artillery.js';
 import { tiersOf } from './quality.js';
 
 /**
- * The command post's monitor wall (PLAN1 §7; models/commandPost.js): each linked man's headcam on a
+ * The command post's monitor wall (PLAN1 §7; library/models/commandPost.json): each linked man's headcam on a
  * screen. The feeds are the intel board's (ai/intel.js `w.intel[side].feeds`: who streams now, his
  * unit and team, whether his team is in contact), in contact first. Each screen a small render target
  * filled from his eye (ai/perception.js eyeOf: his posture, his peek; looking where he faces), a few
