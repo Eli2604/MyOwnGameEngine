@@ -6,6 +6,7 @@
   "lod": { "note": "Hands reach what they touch by the figure's rung of the people's ladder (render/people.js RUNG: 0 close, 1 near, 2 figure, 3 crowd; operator/rig.js ladderStep, fig.rung), not by a Graphics setting or the tier (the user, 2026-12-30): on at rungs up to maxRung (close by, where it is seen and the machine has the time), off beyond it (far off nobody notices: the clip plays as it is, the idle still runs). A figure with no rung yet: figure (2) on its low meshes, else close. WP-REACH. WP-HANDLOD (the user's answers 701, 702): no Graphics switch; the last rung is the tier's, the same as the feet's (groundIK.json lod.close people by render/quality.js figureLadder.close: medium and high 1, ultra 2, low and lowest 0); maxRung where there is none (byTier false: maxRung alone).", "maxRung": 1 },
   "skipClips": ["die", "proneAim", "proneShoot", "crawl", "swim", "climb", "fastRope", "rappel", "rappelQuick", "rappelHold", "rappelStart", "rappelEnd", "throwGrenade", "throwFlash", "throwShuriken"],
   "palm": { "along": 0.075, "off": 0.022 },
+  "handFrame": { "note": "A kind with frame digits (FEAT-495, WP-SCRIPTRUN5; operator/handReach.js handFrame): the hand turned by its own frame, measured from its fingers' roots (the rig's two hand bones are not alike: sculpted round the rifle grip, the left's turned a right angle from the right's), its palm's middle along of the way from the wrist to the knuckles and palm.off out of the palm.", "along": 0.55 },
   "follow": 0.06,
   "passes": 3,
   "reachFrac": 0.94,
@@ -20,8 +21,10 @@
     "wall": { "w": 1, "in": 0.15, "out": 0.35, "fingers": [0, 1, 0], "hand": null },
     "rung": { "w": 1, "in": 0.2, "out": 0.2, "fingers": [0, 1, 0], "hand": "grip:0.02" },
     "stile": { "w": 1, "in": 0.3, "out": 0.35, "fingers": [-1, 0, 0], "hand": "grip:0.022" },
-    "leash": { "w": 1, "in": 0.3, "out": 0.4, "fingers": [0, -0.4, 1], "hand": "grip:0.01" }
+    "leash": { "w": 1, "in": 0.3, "out": 0.4, "fingers": [0, -0.4, 1], "hand": "grip:0.01" },
+    "thigh": { "w": 1, "in": 0.3, "out": 0.3, "fingers": [0, -1, 0.15], "hand": "calm", "chest": false, "frame": "digits" }
   },
+  "rest": { "note": "His rest's own touch (FEAT-495, WP-SCRIPTRUN5, the lead: the hands hung a few cm off her thighs, the fingers spread, a palm turned out): in a clip of clips (a gown's calm rest, operator/rig.js gownIdle) for a gait of gaits, each palm against the outside of his thigh where it hangs (operator/handReach.js restTouch): the thigh's outer surface of the mesh he is drawn with close up (thighProfile: each vertex the thigh's own, that bone's weight at least minW, by its place along the thigh's line from t0 to t1 m in rows dt m apart, bins round it, at most maxR m out) at the palm's height, ahead rad forward of straight out at his side, gap m off it (the gown over it and a little air); kind: its contact's kind (the palm to the thigh, the fingers down it, the hand's pose calm: gently curled and together; no turn of the chest). On his close rungs as every touch (lod), no Graphics switch.", "clips": ["gownIdle"], "gaits": ["gown"], "kind": "thigh", "minW": 0.5, "t0": -0.05, "t1": 0.5, "dt": 0.02, "bins": 16, "maxR": 0.2, "ahead": 0.12, "gap": 0.012 },
   "bar": { "side": 0.16, "aheadFrom": 0.2, "aheadTo": 0.85, "step": 0.05, "inset": 0.1, "ahead": 0.42, "heightMin": 0.75, "heightMax": 1.3, "hold": 0.25 },
   "door": { "note": "follow, settle, letGo, swing, openAngle (AAA-23 stage 4, WP-ANIM4; sim/handContacts.js followDoor): the hand kept where it took the leaf as it swings, for at most follow s, let go once the leaf has not moved for settle s or the point is letGo m from him (across the ground); where nothing draws the door (a test, a headless run) its leaf swung openAngle rad over swing s.", "handleY": 1.05, "handleOut": 0.32, "faceOff": 0.03, "hold": 0.6, "follow": 2.5, "settle": 0.35, "letGo": 0.8, "swing": 0.9, "openAngle": 1.55 },
   "rail": { "hold": 0.25 },

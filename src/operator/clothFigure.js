@@ -437,7 +437,9 @@ export function drapeGeometry(D, skel) {
   // (FEAT-494, WP-GARMENTS2: its folds at his bent joints and its open edges' rolled hems: operator/clothFolds.js; once a drape)
   g.setAttribute('aHem', new THREE.BufferAttribute((D.hemNear ??= hemNearness(D, HEM.reach)), 1));
   g.setAttribute('aFold', new THREE.BufferAttribute((D.folds ??= foldAttributes(D, foldJointsBind(), BONE_NAMES, D.shell ? null : hemNearness(D, FOLDS.break.reach))), 4));
-  g.setIndex(new THREE.BufferAttribute(D.idx, 1));
+  // (FEAT-495, WP-SCRIPTRUN5: a panel drawn as round cords (D.tubes: a halter's cord, its knot) not drawn as cloth; the drape keeps
+  // its triangles, the cords' anchors: operator/clothFasten.js tube)
+  g.setIndex(new THREE.BufferAttribute(D.tubes ? D.idx.filter((v, i) => !D.tubes[D.panel[D.idx[i - (i % 3)]]]) : D.idx, 1));
   g.computeBoundingSphere();
   g.userData.drape = D;
   return g;

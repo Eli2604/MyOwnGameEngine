@@ -250,7 +250,7 @@
       "neck": 0.035,
       "width": 0.016,
       "neckSag": 0.15,
-      "cord": { "y": 0.06, "h": 0.016, "r": 0.078, "len": 0.42 },
+      "cord": { "y": 0.06, "h": 0.016, "r": 0.078, "len": 0.42, "tube_": "FEAT-495, WP-SCRIPTRUN5 (the lead: the cord read as a bulky ribbon round her neck): the cord, the knot and its ends drawn as round cords along their panels' middle lines (sim/clothPattern.js gownMade tube, operator/clothFasten.js), r m thick (a 4-5 mm cord), the knot knot m; their panels' cloth not drawn", "tube": { "r": 0.0022, "knot": 0.0042 } },
       "knot_": "FEAT-495, WP-SCRIPTRUN4 (the lead: the halter's cord's ends floated off her; they tie behind the neck and hang against her back): the cord nearer the straps' tops' height (cord.y down the neck from 1.58 m, was 0.035: 4 cm over them; lower it lies on her shoulders at the sides), and tied at her nape: the knot a square 2 w wide and h high from y down her neck over the cord, lifted lift off it, its two ends hanging len below it down her back, spread apart at their feet, tip wide there, notch between them (sim/clothPattern.js gownMade, as the bandana's knot)",
       "knot": { "w": 0.012, "h": 0.02, "y": 0.057, "lift": 0.003 },
       "tails": { "len": 0.15, "tip": 0.008, "spread": 0.016, "notch": 0.01 }

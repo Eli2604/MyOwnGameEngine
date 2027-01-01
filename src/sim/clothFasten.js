@@ -413,6 +413,25 @@ export function fastenItems(g, T) {
   if (!g?.panels) return out;
   const kind = g.fasten && T?.fastens?.kinds?.includes(g.fasten) ? g.fasten : null;
   const idx = (n) => g.panels.findIndex((p) => p.n === n);
+  // (FEAT-495, WP-SCRIPTRUN5: a panel drawn as round cords along its lines (a halter's cord, its knot and ends: its tube), each
+  // line's points step m apart; whatever its fastening. A point may be on another panel (its third: that panel's name: the
+  // knot's ends from the cord): its own panel's place, joined straight to the one before)
+  g.panels.forEach((p, i) => {
+    for (const L of p.tube ?? []) {
+      const pts = [], at = (q) => (q[2] != null && idx(q[2]) >= 0 ? idx(q[2]) : i);
+      for (let k = 0; k < L.pts.length; k++) {
+        const [u1, v1] = L.pts[k], p1 = at(L.pts[k]);
+        if (!k) {
+          pts.push([u1, v1, p1]);
+          continue;
+        }
+        const [u0, v0] = L.pts[k - 1], p0 = at(L.pts[k - 1]);
+        const n = p0 !== p1 ? 1 : Math.max(1, Math.ceil(Math.hypot(u1 - u0, v1 - v0) / FASTEN.tube.step));
+        for (let j = 1; j <= n; j++) pts.push([u0 + ((u1 - u0) * j) / n, v0 + ((v1 - v0) * j) / n, j === n ? p1 : p0]);
+      }
+      if (pts.length > 1) out.push({ k: 'tube', p: i, pts, r: L.r, far: 1 });
+    }
+  });
   if (kind === 'buckle') {
     // (WP-FASTEN round 507: a belt's or a strap's buckle on its band, nothing cut)
     const b = bandAt(g, T);

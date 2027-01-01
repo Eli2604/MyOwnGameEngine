@@ -139,7 +139,8 @@ float hh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 ${FUR_FRAG_DECL}`;
 /** (exported for the tests: the WebGPU path's port, render/tslGroom.js groomShellNode, reads the same uniforms) */
 export function shellMaterial() {
-  const U = { uFlow: { value: new THREE.Vector3() }, uTime: { value: 0 }, uShells: { value: 4 }, ...furUniforms([70, 0.16, 0.22, 0.55]), ...traceUniformValues() };
+  // (the lobes: hairCards.json shellLight, FEAT-495 WP-SCRIPTRUN5)
+  const U = { uFlow: { value: new THREE.Vector3() }, uTime: { value: 0 }, uShells: { value: 4 }, ...furUniforms(CARD_RULES.shellLight?.kk ?? [70, 0.06, 0.22, 0.55]), ...traceUniformValues() };
   // (alpha to coverage, FEAT-284: a strand's edge by its cover of the pixel, sharp, neither blurred nor shimmering)
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, metalness: 0, alphaToCoverage: true });
   m.userData.hair = U;

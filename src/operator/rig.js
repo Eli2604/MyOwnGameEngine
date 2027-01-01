@@ -220,7 +220,10 @@ function limbAlong(p, a, b, c) {
 /** An arm's skin weights at p (its side R or L, t along it: limbAlong): the trunk's at its top fading into the upper arm's, then the forearm's past the elbow. */
 function armWeights(p, side, t) {
   const wC = 1 - sm01((t + 0.05) / 0.3);
-  const wF = sm01((t - 0.88) / 0.24);
+  // (FEAT-495, WP-SCRIPTRUN5: from upper arm to forearm over SKIN_SEAM.elbow [from, span] of t, was [0.88, 0.24]: the bind's
+  // elbow bent 110°, a straight arm folded the back of it, the bind's corner, over a 7 cm blend into a ledge under a knob;
+  // over 16 cm the fold spread soft)
+  const wF = sm01((t - SKIN_SEAM.elbow[0]) / SKIN_SEAM.elbow[1]);
   const wU = Math.max(0, 1 - wC - wF);
   return [...trunk(p.y).map(([b, x]) => [b, x * wC]), ['upperArm' + side, wU], ['foreArm' + side, wF]];
 }
@@ -365,9 +368,10 @@ function skinRange({ SI, SW, G }, name, pos, lb, i0, i1) {
         const side = l === 3 ? 'R' : 'L';
         const t = limbAlong(p, a.S, a.E, a.C);
         w = armWeights(p, side, t);
-        // (WP-SCRIPTRUN4: its end by the wrist shared with the hand: wristShare)
-        const h = t > 1.5 ? wristShare(p, side, 0) : 0;
-        if (h > 0) w = [...w.map(([b, x]) => [b, x * (1 - h)]), ['hand' + side, h]];
+        // (WP-SCRIPTRUN4 shared its end by the wrist with the hand (wristShare); FEAT-495, WP-SCRIPTRUN5: no more, the arm's
+        // skin its forearm's to its end as before: the hands' ring round the forearm carries the wrist's blend (wristShare
+        // ring), while the arm's share turned his cuffs' skin with the hand, out through his sleeves by 2-4 mm, and put his
+        // whole body on the digits' skeleton (figureDetail.js fineSkin: a vertex of the hand's by a finger's root))
         G[i * 2] = 1;
         G[i * 2 + 1] = t;
       } else if (l === 5) {
@@ -421,9 +425,10 @@ function skinRange({ SI, SW, G }, name, pos, lb, i0, i1) {
  * side of the crotch's middle (m), not split at x = 0; crease: a limb's place along it blended between its two segments'
  * readings over this difference of their distances (m), not the nearer's alone (operator/rig.js limbAlong); shoulder,
  * shoulderFade: the trunk's skin within shoulder of an upper arm's line (m, past its start) weighted as the arm's own skin
- * there, fading out over shoulderFade further.
+ * there, fading out over shoulderFade further. elbow: an arm's skin from its upper arm's to its forearm's from t elbow[0] over
+ * elbow[1] (t along the arm: 1 the elbow; armWeights).
  */
-export const SKIN_SEAM = tuned('human#human', { jump: 0.25, band: 0.05, passes: 60, mid: 0.03, crease: 0.04, shoulder: 0.08, shoulderFade: 0.05, wrist: 0.02, wristR: 0.024, wristRFade: 0.01, tuck: 0.005, tuckLen: 0.03, tuckOff: 0.027, tuckKeep: 0.4 }, { group: 'skinSeam' });
+export const SKIN_SEAM = tuned('human#human', { jump: 0.25, band: 0.05, passes: 60, mid: 0.03, crease: 0.04, shoulder: 0.08, shoulderFade: 0.05, wrist: 0.02, wristR: 0.024, wristRFade: 0.01, tuck: 0.005, tuckLen: 0.03, tuckOff: 0.027, tuckKeep: 0.4, elbow: [0.72, 0.56] }, { group: 'skinSeam' });
 /**
  * The parts whose seams are smoothed: the bare body (one closed mesh, no seams, pockets, pads or straps). Not the clothed
  * body and legs: their pockets, straps and boots' parts are pieces of their own in the mesh, and smoothed apart from the

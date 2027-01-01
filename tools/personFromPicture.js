@@ -342,6 +342,11 @@ async function agentFigure(agent) {
     if (inNow) settled ??= k;
     if ((settled != null && k - settled >= D.settle.afterFrames) || performance.now() - t0 > D.settle.maxSec * 1000) break;
   }
+  // (FEAT-495, WP-SCRIPTRUN5: held at once (dt 0) before the picture: his rest's own touch (the palms to the thighs,
+  // operator/handReach.js restTouch) eases in over its kind's in s, a third of the way after the settling frames, and the
+  // hands' calm pose with it; the step pictures showed the hands off the thighs, the fingers spread)
+  benchLod();
+  f.update(0);
   const dressed = dressForPicture(f, D, paintedOn);
   if (!shown(dressed)) {
     f.dispose?.();

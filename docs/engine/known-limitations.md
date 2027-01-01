@@ -539,16 +539,18 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   Headwear, jewellery, weapons, prints and patterns are not read (a plain colour a garment); his garments are the
   library's templates in the picture's colours, not their cut. See
   [a person shaped and dressed by the picture](local-3d-generation.md#a-person-the-blank-person-shaped-and-dressed-by-the-picture).
-- **A woman in a long dress from a photo keeps these limits (WP-SCRIPTRUN1 to WP-SCRIPTRUN4, the user's photo runs of
-  2026-12-31).**
+- **A woman in a long dress from a photo keeps these limits (WP-SCRIPTRUN1 to WP-SCRIPTRUN5, the user's photo runs of
+  2026-12-31 and 2027-01-01).**
   - In the stride a long gown's skirt still wraps each leg (the live cloth is tethered to where the CPU skins her); the
     slit opens for the leg on its side and the step is shorter, but without a slit the back leg's shin can still pass
     out through a fitted floor-length skirt.
   - Her sandals' straps are bands cut from the library's closed sandal shell (WP-SCRIPTRUN3: on her skin, a thin sole, an
     ankle band and a back stay; no clear straps); their edges are ragged (the shell's rings cut, not modelled straps), the
     foot under them the body's plain foot (no toes of its own), the heel post a stick behind it.
-  - The halter's cord (WP-SCRIPTRUN4: lower on the neck, tied at the nape with two ends down the back) is still cloth
-    skinned to her, not live: its ends lie on her back stiffly, and at the neck's sides it can stand a few millimetres off;
+  - The halter's cord (WP-SCRIPTRUN4: lower on the neck, tied at the nape with two ends down the back; WP-SCRIPTRUN5: drawn
+    as round cords of a few mm over its panels' places) still follows its cloth panels, skinned to her, not live: its ends
+    lie on her back stiffly, the knot is a crossed cord and two ends, not a tied bow, and at the neck's sides it can stand a
+    few millimetres off;
     the bodice's sides by the arms can show small gaps where the corset's cut meets them.
   - Thin straps are read by a line of the dress's colour crossing the strap regions (`stripCross`): dark hair lying over
     a bare shoulder in the dress's colour also reads as a strap, and a halter is told from straps by where the strap's
@@ -566,19 +568,29 @@ what happens, why, and where the code is. What is simply not built yet is in [th
     it reads wider); the bones stop at their least width (0.75) and the flesh is slimmed only so far (muscle at least -0.6),
     so a very slender arm comes out up to ~1 cm wider than the picture's. The bind pose holds a rifle, so a girth over π is
     taken as the arm's width, a round arm's.
-  - A calm hand in a gown (WP-SCRIPTRUN4) hangs at a fixed place beside the average woman's thigh (`CALM_HANDS.near`): on a
-    narrower body it hangs a few centimetres out from her thigh, on a wider one against it (the target is not read from her
-    hips). The wrist is one skin now, but the hands are still sculpted round the rifle grip: straightened, the wrist's
-    crease side is stretched over 2 cm and can look thin; the elbow, sculpted bent, keeps a soft bulge behind it and a fine
-    crease line in front when the arm hangs straight.
-  - The ICT head's neck still meets her body's neck in a visible line in front on a slim neck (WP-SCRIPTRUN4 smoothed the
-    body's side of the seam and the fit's outline): the head's neck crosses into the body nearly along its surface, so
-    where the two meet is ragged; a neck shaped as one surface with the body's is not done.
+  - A calm hand in a gown (WP-SCRIPTRUN5) is put against her own thigh on her close rungs only (her hands reach by the
+    rung, as every touch): further off it hangs at the clip's place (`CALM_HANDS.near`), a few centimetres out from a
+    narrow thigh. The thumb lies a little apart from the hand, and the thigh is read from her bare body, not the gown over
+    it (`rest.gap` stands for the cloth). The wrist is one skin, but the hands are still sculpted round the rifle grip:
+    straightened, the wrist's crease side is stretched over 2 cm and can look thin, with a dark ring where the hands'
+    mesh meets the arm's. The elbow, sculpted bent 110°, keeps a soft rounded bulge behind it when the arm hangs straight
+    (WP-SCRIPTRUN5 spread the skin's blend over it and the ledge under it is gone; a corrective shape for the straight
+    arm, or a body bound straight, is not done).
+  - The ICT head's neck still meets her body's neck in a faint collar line in front on a slim neck (WP-SCRIPTRUN4 smoothed
+    the body's side of the seam and the fit's outline): the head's neck crosses into the body nearly along its surface, so
+    where the two meet is ragged. WP-SCRIPTRUN5 measured it: in the fit's own numbers (the bind, the drawn close mesh) the
+    head's foot is 2-5 cm inside the body below the fit's top and 2 mm out above it, yet drawn its ragged edge shows
+    outside the body in front; not the skin's cover, a garment's press, the pose (also in the bind) or another body mesh.
+    Following the body under the top (its near, its inside or between) gave a skirt outside or no change, and was left
+    out. A neck shaped as one surface with the body's is not done.
   - The bodice is pushed off her skin between its vertices in its drape (4 mm); in her rest the cloth follows its own skin
     weights, and a pin-hole can still show at its side by the arm.
   - The soft wave is drawn on the guides' 16 points: its wavelength at least ~0.3 m, longer than a real loose wave's; the
     cards' own small curl gives the crinkle between.
-  - Jewellery (a necklace, earrings, a ring) is not read.
+  - Jewellery (a necklace, earrings, a ring) is not read: a person from a picture wears none (WP-SCRIPTRUN5: not her seed's
+    crowd jewellery).
+  - The hairline (WP-SCRIPTRUN5) is the scalp shells fading in over 2 cm in front of the cap's line, the roots' colour
+    there: a soft band, still a little lacy close up (the shells' layers over bare skin), not single hairs at the edge.
   - On the mock's capsule shell (`--mock --shell`) a long dress with heels fails the shell's `pokeMax` check (a little
     over the 0.1 of the covered paint allowed through it): the shoe shell and the hems on thin capsules; a real TRELLIS shell of
     her is the test.

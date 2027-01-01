@@ -4758,6 +4758,13 @@ export const CHECKS = {
         'Her neck: no ragged ring round its base behind; in front the head\'s neck meets hers (a line there is known).',
         'Her back: the halter\'s cord round her neck tied at the nape, its two ends hanging down her back on her skin, not floating.'],
       answer: 'Do her arms, wrists, hands, neck and halter look right now? Which still looks wrong?', state: 'waiting', note: 'The lead\'s look at WP-SCRIPTRUN3\'s run (2026-12-31, FEAT-495 P0), round 508. Known: the neck\'s line in front on a slim neck, the hands a few cm off a narrow body\'s thighs.' },
+    { wp: 'WP-SCRIPTRUN5', title: 'The woman in the dress, fifth round: palms to her thighs, a thin halter cord, the hairline, the elbow', link: '/tools/personFromPicture.html',
+      steps: ['Run node scripts/personFromPicture.mjs --mock --picture <your photo of the woman in the dress> --sex female --out <a runs folder outside the repo> (the dev server running), then open the run folder.',
+        'step07-dress.png and the turntable frames: her hands hanging against the outsides of her thighs, the palms to them, the fingers gently curled and together (no index out, no palm turned out).',
+        'Her neck: a thin cord of the gown\'s colour round it to a small knot at her nape (no silver rope, no bead necklace, no wrist chain).',
+        'Her face: the hairline the roots\' colour with a soft edge, not a frosted pale band.',
+        'Her arms hanging straight (the side frames): no knob at the back of the elbow over a ledge (a soft rounded elbow is known).'],
+      answer: 'Do her hands, the halter cord, the hairline and the elbows look right now? Which still looks wrong?', state: 'waiting', note: 'The lead\'s look at WP-SCRIPTRUN4\'s run (2026-12-31, FEAT-495 P0), round 514. Known: a faint collar line at the neck\'s front on a slim neck, the elbow\'s soft rounded bulge.' },
   ],
   'FEAT-513': [
     { wp: 'WP-MOUSTACHE', title: 'Long moustaches with strands like the beard: handlebar, walrus, horseshoe, Fu Manchu, chevron, pencil; over the lips, never through them', link: '/human.html?quality=high&head=ict&moustache=handlebar&dist=0.5',

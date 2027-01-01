@@ -266,12 +266,16 @@ test('on the figure: his skeleton carries the state, the close and near rungs on
     fig.skel.update();
     assert.equal(hdr(), on, `rung ${rung}`);
   }
+  // (the vertex's own skeleton updated too, as the renderer does each: since WP-SCRIPTRUN4 (wristShare) the first wrist vertex
+  // is the bare hands' mesh's, on the close rung's digit skeleton (figureDetail.js), not his own)
+  const upd = () => (fig.skel.update(), body.skeleton !== fig.skel && body.skeleton.update());
   fig.rung = RUNG.FIGURE;
-  fig.skel.update();
+  fig.rungAllows = rungAllows(RUNG.FIGURE, { skin: 2, dq: 1 });
+  upd();
   const lin = at();
   fig.rung = RUNG.NEAR;
   fig.rungAllows = rungAllows(RUNG.NEAR, { skin: 2, dq: 1 });
-  fig.skel.update();
+  upd();
   const dq = at();
   assert.ok(lin.distanceTo(dq) > 1e-4, 'the twisted wrist drawn otherwise: ' + lin.distanceTo(dq));
   // (the tier off: linear)
