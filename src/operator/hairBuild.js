@@ -138,7 +138,11 @@ export function shellArrays(geo, G, regionOf, style, X = null) {
   const PR = G.press?.length ? hairPress(G.press) : null;
   for (let i = 0; i < n; i++) {
     const h = toHead(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
-    const [r, w] = regionOf(i, h) ?? [null, 0];
+    const [r, w0] = regionOf(i, h) ?? [null, 0];
+    // (FEAT-495, WP-SCRIPTRUN5: the scalp's shells fade out at their front edge over hairStyles.json hairline.shells, below
+    // the cap's hairline: the ICT head's scalp (its id 19) runs 2-3 cm past that line onto the brow, its shells alone there,
+    // and they ended at its last triangles in a ragged fringe)
+    const w = r === 'scalp' && style !== 'body' ? w0 * shellEdge(h) : w0;
     if (!r || w < 0.02) continue;
     // (FEAT-418: a user's face zone (a goatee, sideburns) its own fields, as a region)
     const R = G.regions[r] ?? zoneRegion(G, r)?.R;
@@ -208,14 +212,23 @@ export function shellArrays(geo, G, regionOf, style, X = null) {
     const dir = norm(nrm.map((x, k) => x * (1 - lie) + t[k] * lie));
     // (its edge: the shells sink in as the weight goes, so the hairline is soft)
     // (the shells carry the short layer, to 3 cm: what is longer hangs as cards)
-    A.set([Math.min(q.len, SHELL_MAX) * Math.min(1, wt[i] * 1.4), q.dens * Math.min(1, 0.4 + wt[i]), q.clump, q.curl], j * 4);
+    // (FEAT-495, WP-SCRIPTRUN5: in front of the cap's hairline (fr, hairline.shellsRoot) the shells shorter and fuller
+    // (hairline.shellsFront: len, dens): lying close on the skin, the hairline's roots, not a halo of sparse hairs over it)
+    const fr = r === 'scalp' && style !== 'body' ? 1 - shellEdge(q.h, HAIR_RULES.hairline, 'shellsRoot') : 0;
+    const SF = HAIR_RULES.hairline?.shellsFront;
+    const len = Math.min(q.len, SHELL_MAX) * (SF && fr > 0 ? 1 + (SF.len - 1) * fr : 1);
+    const dens = SF && fr > 0 ? q.dens + (Math.max(q.dens, SF.dens) - q.dens) * fr : q.dens;
+    A.set([len * Math.min(1, wt[i] * 1.4), dens * Math.min(1, 0.4 + wt[i]), q.clump, q.curl], j * 4);
     D.set([dir[0], dir[1], dir[2], q.pat], j * 4);
     // (WP-SCRIPTRUN3: a shell's hair SHELL_MAX long at most ends that share of the way to a long hair's lighter tip, the hair as
     // long as its region's (q.len is cut short at the hairline): the long blonde's scalp shells were all tip colour, a frosted
     // pale band round her face; tipAtLength)
     const root0 = (r === 'brows' && browC) || (q.root ?? [0.23, 0.16, 0.11]);
-    const tip = (r === 'brows' && browC) || tipAtLength(root0, q.tip ?? root0, Math.min(q.len, SHELL_MAX), Math.max(q.len ?? 0, (G.regions?.[r] ?? zoneRegion(G, r)?.R)?.len ?? 0));
+    // (FEAT-495, WP-SCRIPTRUN5: in front of the cap's hairline (fr) the shells the roots' colour to their ends: there they are
+    // all the hair there is, and their lighter tips over the bare skin read as a frosted band)
+    const tip1 = (r === 'brows' && browC) || tipAtLength(root0, q.tip ?? root0, Math.min(q.len, SHELL_MAX), Math.max(q.len ?? 0, (G.regions?.[r] ?? zoneRegion(G, r)?.R)?.len ?? 0));
     // (WP-FURBRUSH: a built-in region's own root darkness, when its zone sets one)
+    const tip = fr > 0 ? tip1.map((x, k) => x + (root0[k] - x) * fr) : tip1;
     const root = G.regions[r] ? rootShade(root0, paintedZones(G, r)?.builtIn?.look?.rootDark) : rootShade(root0, zoneRegion(G, r)?.look.rootDark);
     for (let c = 0; c < 3; c++) (C0[j * 3 + c] = Math.round(root[c] * 255)), (C1[j * 3 + c] = Math.round(tip[c] * 255));
   }
@@ -230,6 +243,25 @@ function indexArray(idx, nv) {
   if (nv <= 65535) return new Uint16Array(idx);
   for (let i = idx.length - 1; i >= 0; --i) if (idx[i] >= 65535) return new Uint32Array(idx);
   return new Uint16Array(idx);
+}
+/**
+ * (FEAT-495, WP-SCRIPTRUN5) A share by the hairline at head-local h, from none at the band's first value (m over the line; below
+ * it, negative) to whole at its second: hairStyles.json hairline (its height by the angle round the head, the same line as the
+ * cap's and the strands': operator/hairStrands.js scalpMask, operator/hairline.js) and key its band: shells, how much of the
+ * scalp's shells grow there; shellsRoot, how far their own tips' colour is kept (in front of it the roots' colour).
+ */
+export function shellEdge(h, L = HAIR_RULES.hairline, key = 'shells') {
+  const B = L?.[key];
+  if (!B) return 1;
+  const T = L.y, az = Math.abs(Math.atan2(h[0], h[2]));
+  let y = T.at(-1)[1];
+  if (az <= T[0][0]) y = T[0][1];
+  else for (let i = 1; i < T.length; i++) if (az <= T[i][0]) {
+    y = T[i - 1][1] + ((T[i][1] - T[i - 1][1]) * (az - T[i - 1][0])) / (T[i][0] - T[i - 1][0]);
+    break;
+  }
+  const t = Math.max(0, Math.min(1, (h[1] - y - B[0]) / (B[1] - B[0])));
+  return t * t * (3 - 2 * t);
 }
 /** The shells' longest (m): longer hair hangs as cards (cardArrays). */
 export const SHELL_MAX = 0.03;

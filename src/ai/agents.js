@@ -211,6 +211,9 @@ export function normalizeAgent(a = {}) {
     if (o.looks.jewellery !== undefined) {
       const jw = normalizeJewellery(o.looks.jewellery, JEWELLERY);
       if (jw) o.looks.jewellery = jw;
+      // (FEAT-495, WP-SCRIPTRUN5: an empty list said is "none": kept, so his seed's person (sim/personLooks.js) does not fill
+      // in a crowd's necklace and bracelet; a person from a picture, whose jewellery is not read, wears none)
+      else if (Array.isArray(o.looks.jewellery) && !o.looks.jewellery.length) o.looks.jewellery = [];
       else delete o.looks.jewellery;
     }
     // (his bandages, FEAT-435: placed in the Rig's Looks and Wounds, human.html, the assistant's bandage; sim/bandages.js)

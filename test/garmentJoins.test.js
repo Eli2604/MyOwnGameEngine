@@ -213,7 +213,11 @@ test('on the faces page\'s figure: the collar round the ICT neck, the seams shut
   assert.ok(shirtIn.length <= 3, `the shirt through the breeches at ${shirtIn.length}`);
   const C = CF.skinCover(f), bm = f.lod.find(([, k, i]) => k === 'person' && i === 0)[0], bg = bm.geometry;
   const G = bg.getAttribute('aG').array, ID = bg.getAttribute('aId').array, B0 = bg.getAttribute('position').array, BP = posed(bm), skin = [];
-  for (let j = 0; j < B0.length / 3; j++) if (Math.round(ID[j]) === 1 && !CF.skinCovered(C, G[j * 2], G[j * 2 + 1], B0[j * 3 + 1])) skin.push(BP[j * 3], BP[j * 3 + 1], BP[j * 3 + 2]);
+  // (FEAT-495, WP-SCRIPTRUN5: his body's own neck under the ICT head's (inside it in the bind: FEAT-307, the head's neck covers
+  // it) is not seen, the head's is, and the collar's place on that is the check above; since WP-SCRIPTRUN4's smooth fit of
+  // the neck one such vertex at his nape, 1 mm under the head's neck, measured 1.2 cm 'through' the collar)
+  const underHead = (j) => B0[j * 3 + 1] > 1.44 && (over(Float32Array.from(B0.subarray(j * 3, j * 3 + 3)), neck, 0.03, true)[0] ?? 1) < 0;
+  for (let j = 0; j < B0.length / 3; j++) if (Math.round(ID[j]) === 1 && !CF.skinCovered(C, G[j * 2], G[j * 2 + 1], B0[j * 3 + 1]) && !underHead(j)) skin.push(BP[j * 3], BP[j * 3 + 1], BP[j * 3 + 2]);
   const through = over(Float32Array.from(skin), meshOf(sh)).filter((d) => d > 0.002);
   assert.equal(through.length, 0, 'his skin through the shirt');
 });

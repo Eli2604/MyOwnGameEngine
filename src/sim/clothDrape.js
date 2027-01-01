@@ -1896,6 +1896,9 @@ function finish(g, O, D) {
     panelParts: g.shell ? null : g.panels.map((p) => p.part),
     // (and names: the seat's two back panels kept apart again after what is over them moved them, seatSides)
     panelNames: g.shell ? null : g.panels.map((p) => p.n),
+    // (FEAT-495, WP-SCRIPTRUN5: the panels drawn as round cords, not as cloth (a halter's cord): 1 each such; operator/clothFigure.js
+    // drapeGeometry leaves their triangles out, operator/clothFasten.js draws the cords on them)
+    tubes: g.shell || !g.panels.some((p) => p.tube?.length) ? null : g.panels.map((p) => (p.tube?.length ? 1 : 0)),
     si,
     sw,
     live: D.live,
