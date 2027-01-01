@@ -1532,6 +1532,10 @@ export function fitTorso(body, photo, measure, R = RULES) {
 export function personOver(shaped, dressed, { name = 'Person from a picture', blankLooks = {}, from = null, sexAge = null } = {}) {
   const looks = { ...blankLooks, ...shaped.looks };
   if (shaped.face) looks.face = { ...(blankLooks.face ?? {}), ...shaped.face };
+  // (FEAT-495, WP-SCRIPTRUN5, the lead: "a bulky, crumpled silver rope round her neck": her looks said no jewellery, so her seed's
+  // crowd person (sim/personLooks.js) put a bead necklace and a wrist chain on her; the picture's jewellery is not read, so
+  // none: an empty list, kept by ai/agents.js normalizeAgent)
+  if (looks.jewellery === undefined) looks.jewellery = [];
   let body = shaped.body;
   const said = [];
   if (sexAge?.sex === 'female' || sexAge?.sex === 'male') {

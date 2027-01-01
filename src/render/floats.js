@@ -6,6 +6,7 @@ import { toWorld } from '../sim/buoyancy.js';
 import { bodyStats, clearFlag } from '../sim/movingBody.js';
 import { BoatCrewRenderer } from './boatCrew.js';
 import { sagAt } from '../sim/lines.js';
+import ISLE from '../files/rules/isleFrames.json' with { type: 'json' };
 
 const LINE_N = 12;
 
@@ -22,21 +23,83 @@ export class FloatRenderer {
     parent.add(this.group);
     this.items = [];
     this.check = 0;
+    // (the boats' meshes kept by params, and how many were built, taken from those kept, made ahead: WP-ISLEFRAMES)
+    this.spares = new Map();
+    this.made = { built: 0, kept: 0, ahead: 0 };
     // the people aboard (render/boatCrew.js): you seen from outside, the boatmen; the squad's men are render/enemies.js's
     this.crew = new BoatCrewRenderer(this.group, { assets: opts.assets ?? null });
   }
 
   setWorld(world) {
-    this.clear();
+    // (the boats drawn in the world left kept by their params for this one's: a crossing; WP-ISLEFRAMES)
+    this.release();
     this.world = world;
     this.version = world.floatsVersion ?? 0;
     // (a float drawn by its own renderer, `drawnBy`: the ferry afloat, render/transit.js; WP-FERRY)
     for (const f of world.floats ?? []) if (!f.drawnBy) this.add(f);
   }
 
+  /**
+   * A boat's drawn mesh for these params: one kept from a boat of them taken off the water or made ahead (prepare),
+   * else built now (WP-ISLEFRAMES, ENG-122: a voyage's boat put on the water again, or the first time once it was made
+   * ahead, builds nothing). Counted in this.made.
+   */
+  meshFor(params) {
+    const key = JSON.stringify(params ?? {});
+    const list = this.spares?.get(key);
+    if (list?.length) {
+      this.made.kept++;
+      const m = list.pop();
+      m.group.visible = true;
+      return m;
+    }
+    this.made.built++;
+    const m = buildRowBoatMesh(params ?? {});
+    m.key = key;
+    return m;
+  }
+
+  /** A mesh no longer drawn: kept for the next boat of its params (at most isleFrames.json boats.spare in all), else disposed of. */
+  keepMesh(m) {
+    this.spares ??= new Map();
+    let n = 0;
+    for (const l of this.spares.values()) n += l.length;
+    if (n >= (ISLE.boats.spare ?? 0) || m.key == null) {
+      this.group.remove(m.group);
+      return m.dispose();
+    }
+    // (as built: unburnt, oars shipped)
+    for (const mt of [...m.hullMats, ...m.woodMats]) if (mt.userData.base) mt.color.copy(mt.userData.base);
+    m.setOars?.(null);
+    m.group.visible = false;
+    let l = this.spares.get(m.key);
+    if (!l) this.spares.set(m.key, (l = []));
+    l.push(m);
+  }
+
+  /**
+   * Meshes made ahead for boats coming (the voyages' boats, their params: world/transport/sea/voyages.js V.drawn), one a
+   * call, hidden in the group, so that render/view.js prepareWorld can compile and upload them before they are drawn.
+   * → whether one of each is there.
+   */
+  prepare(paramsList) {
+    this.spares ??= new Map();
+    for (const p of paramsList) {
+      const key = JSON.stringify(p ?? {});
+      if (this.items.some((it) => it.m.key === key) || this.spares.get(key)?.length) continue;
+      const m = buildRowBoatMesh(p ?? {});
+      m.key = key;
+      this.made.ahead++;
+      this.group.add(m.group);
+      this.keepMesh(m);
+      return false;
+    }
+    return true;
+  }
+
   /** A float drawn (its hull, its painter). */
   add(f) {
-    const m = buildRowBoatMesh(f.params ?? {});
+    const m = this.meshFor(f.params);
     m.group.rotation.order = 'YXZ'; // (R = Ry(yaw) · Rx(roll) · Rz(pitch): sim/buoyancy.js rot)
     this.group.add(m.group);
     // its painter, when it is moored (sim/boats.js f.mooring): from its stem to the ring ashore
@@ -61,15 +124,31 @@ export class FloatRenderer {
     for (const it of [...this.items]) {
       if (now.has(it.f)) continue;
       this.crew?.drop(it.f);
-      this.group.remove(it.m.group);
       this.group.remove(it.line);
       it.line.geometry.dispose();
       it.line.material.dispose();
-      it.m.dispose();
+      // (kept, hidden, for the next boat of its params: a voyage's coming back into the place; WP-ISLEFRAMES)
+      if (!it.gone) this.keepMesh(it.m);
+      else (this.group.remove(it.m.group), it.m.dispose());
       this.items.splice(this.items.indexOf(it), 1);
     }
     const had = new Set(this.items.map((it) => it.f));
     for (const f of w.floats ?? []) if (!had.has(f) && !f.drawnBy) this.add(f);
+  }
+
+  /** The boats drawn let go of: their meshes kept (keepMesh) for the next boats of their params, their painters freed. */
+  release() {
+    this.crew?.clear();
+    for (const it of this.items) {
+      if (it.line) {
+        this.group.remove(it.line);
+        it.line.geometry.dispose();
+        it.line.material.dispose();
+      }
+      if (it.gone) (this.group.remove(it.m.group), it.m.dispose());
+      else this.keepMesh(it.m);
+    }
+    this.items = [];
   }
 
   clear() {
@@ -84,6 +163,12 @@ export class FloatRenderer {
       it.m.dispose();
     }
     this.items = [];
+    for (const l of this.spares?.values() ?? [])
+      for (const m of l) {
+        this.group.remove(m.group);
+        m.dispose();
+      }
+    this.spares?.clear();
   }
 
   /** In its pose: the hull's frame (keel amidships) where the simulation has it, or as built. */

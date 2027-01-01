@@ -1,7 +1,8 @@
 /**
  * Cable path node sources (FEAT-395..398, 404): point, attach, curve, edges and surface nodes.
  * A path node keeps its point in the cable's own frame and may also carry:
- *   attach:  { object, part?, point?, local: [x, y, z] }   a point on an object's frame (follows it)
+ *   attach:  { object, part?, partLocal?, point?, local: [x, y, z] }   a point on an object's frame (follows it;
+ *            part: a part of it by name, partLocal the point in that part's frame: followed in Play, WP-CABLES4)
  *   source:  { type: 'attach', object }
  *            { type: 'curve', curve, t }                   a point at t (0..1) on a curve path
  *            { type: 'edges', object, edge, edges, local } a vertex of an object's edge (follows it)
@@ -333,7 +334,12 @@ export function pointNode(point, extra = {}) {
   return withHook(out, extra.hook);
 }
 
-/** An attach node on an object (follows that object): attach { object, part?, point, local }, hook object. */
+/**
+ * An attach node on an object (follows that object): attach { object, part?, partLocal?, point, local }, hook object.
+ * extra.part (WP-CABLES4, FEAT-404 stage 2): the name of a part of the object (a node of its drawn model: a mast, a
+ * door's leaf, a bone), with extra.partLocal the point in that part's frame when known (the editor's pick): the node
+ * then follows that part in Play (sim/pinFollow.js); in the editor it follows the object (local, its frame).
+ */
 export function attachNode(scene, point, objRef, h = 0.25, extra = {}) {
   const p = vec3(point);
   if (!p) throw new Error('attach point must be [x, y, z] world metres.');
@@ -341,10 +347,15 @@ export function attachNode(scene, point, objRef, h = 0.25, extra = {}) {
   if (!target) throw new Error(`No object to attach to (${String(objRef)}).`);
   const ref = objectRef(scene, target) ?? objRef;
   const local = worldToObject(target, p, h);
+  const { part: rawPart, partLocal: rawPartLocal, ...rest } = extra;
+  const part = typeof rawPart === 'string' && rawPart.trim() ? rawPart.trim() : null;
+  const partLocal = part ? vec3(rawPartLocal) : null;
+  // (anything else given as the part, a voxel's number as the tool once gave, is kept as it was: the whole object)
+  const other = !part && rawPart !== undefined && rawPart !== null && typeof rawPart !== 'string' ? { part: rawPart } : {};
   const out = {
-    ...extra,
+    ...rest,
     point: p,
-    attach: { object: ref, ...(extra.part !== undefined ? { part: extra.part } : {}), point: p, local },
+    attach: { object: ref, ...(part ? { part } : other), ...(partLocal ? { partLocal: partLocal.map(r4) } : {}), point: p, local },
     source: { type: 'attach', object: ref, local },
   };
   if (extra.hook === undefined) withHook(out, { type: 'object', object: ref, local });
@@ -405,6 +416,39 @@ export function pickerHook(kind, objectRefValue, mode = 'auto', load = 10, extra
   if (m === 'object') return objectRefValue != null ? { type: 'object', object: objectRefValue, ...extra } : { type: 'anchor', ...extra };
   if (m === 'free') return { type: 'free' };
   return { type: 'anchor', ...extra };
+}
+
+/* ---------------- following in Play (WP-CABLES4) ---------------- */
+
+/** The part a node is attached to (its name), or null: the whole object (an older scene's number there is not a name). */
+export function cablePartOf(node) {
+  const p = node?.attach?.part;
+  return typeof p === 'string' && p ? p : null;
+}
+
+/**
+ * What a path node follows in Play (sim/pinFollow.js), or null: an attach node, an object hook, an edges or a surface
+ * node on an object → { object (its reference), name? (the object's name, when the scene is given: found again by it
+ * when the scene's numbering has changed), part?, partLocal? }. A curve node follows its curve only in the editor.
+ */
+export function cableFollowOf(node, scene = null) {
+  if (!node || typeof node !== 'object') return null;
+  const src = node.source ?? {};
+  let ref = node.attach?.object;
+  if (ref === undefined && node.hook?.type === 'object') ref = node.hook.object;
+  if (ref === undefined && (src.type === 'attach' || src.type === 'edges' || (src.type === 'surface' && src.object != null))) ref = src.object;
+  if (ref === undefined || ref === null || ref === '') return null;
+  const out = { object: ref };
+  const target = scene ? findSceneObject(scene, ref) : null;
+  const name = target ? target.params?.name ?? target.name ?? target.id : typeof ref === 'string' ? ref : null;
+  if (name != null && name !== '') out.name = String(name);
+  const part = cablePartOf(node);
+  if (part) {
+    out.part = part;
+    const pl = vec3(node.attach.partLocal);
+    if (pl) out.partLocal = pl;
+  }
+  return out;
 }
 
 /* ---------------- resolution ---------------- */

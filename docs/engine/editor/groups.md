@@ -361,7 +361,9 @@ and the arena above are its editor; this adds what a squad's drill needs:
   nearest him (the crates, a low wall, a wall, a car, on the face away from the threat) and crouches there, aiming; at
   a shut door the team stacks either side of it, the leader kicks it in (its noise heard), it swings open and they go in
   one behind the other. Their moments are events a link waits on: *in cover*, *the door breached* (`doorBreached`),
-  *arrived* (`groupArrived`: a move's point, or all through the door): `{ event: 'inCover' }` in the link's when.
+  *arrived* (`groupArrived`: a move's point, or all through the door): `{ event: 'inCover' }` in the link's when. In a
+  scene's Play the same moments are told by the squad AI's own cover and room breach:
+  [the drills' moments in Play](#the-drills-moments-in-play-wp-groupgraph3-feat-448).
 - **Two obstacles** in the arena's palette: **🔒 Door (shut: breach it)**, solid until a breach opens it (for that run;
   ↺ Reset shuts it), and **🎯 An enemy (contact)**, a threat the *seen* trigger sees and what *Take cover from the
   threat* turns from.
@@ -477,10 +479,66 @@ FEAT-448 stage 2 of 2 (the user: *"The scenes we have then play from these scrip
   from the library, the library's).
 - **The scenes converted** (the examples, scripts/scenes.mjs export): campHome's flock of sheep and their dog (graze;
   alarmed: their flight from 10 m), pasture's elephant ride (its patrol round the old wall, the riders on its howdah), the
-  rescue team and its casualty (hold; their film's script moves them). The scenes' other teams (squads, guard posts,
-  camp patrols, cavalry) are models of their own, not groups: they run as before.
+  rescue team and its casualty (hold; their film's script moves them). The scenes' camp patrols and cavalry are groups since
+  [WP-GROUPGRAPH4](#the-scenes-camp-patrols-and-cavalry-as-groups-wp-groupgraph4-feat-448); their squads and guard posts are
+  models of their own, not groups: they run as before.
 - The format: [the scenes' groups as graphs](group-behaviour-graph.md#the-scenes-groups-as-graphs-wp-groupgraph2); limits:
   [known limitations](../known-limitations.md).
+
+## The drills' moments in Play (WP-GROUPGRAPH3, FEAT-448)
+
+The moments a graph's links wait on are told by Play itself, as the arena tells them, so a scene's group can be given a
+route drawn as **stages of moves** (stage *To the yard*: move there; its link on `groupArrived` to *Round the side*: move
+there; on to *Wait*) and a drill run on a scene's own buildings (sim/groupFlows.js `moments`, numbers in groupFlow.json
+`play.moments`):
+
+- **groupArrived**: a move's point reached (the group's centre within `arrived` m, or one of them within `arrivedNear` m:
+  the squad AI halts within 6.5 m of its goal), or the room of a breach act; once each time it is sent somewhere.
+- **inCover**: its squad's men at the covers the squad AI found them (its bounding overwatch picks a cover cell for each
+  man it moves, ai/squad.js): `coverShare` of them within `coverNear` m of theirs and none it sent still on his way. A
+  cover act in Play lets the squad's own AI take cover from the threat it knows.
+- **doorBreached**: the squad's room breach (ai/tactics.js: the stack at the doorway, the flash-bang, *Go, go, go*)
+  sending the group's men in, with the room (`door`, its key on the squad's grid) and the doorway (`p`). A **breach act**
+  in Play now moves the group's men of the squad as one into the room (the one at its `at` point, else the nearest they
+  are not in), so the squad's own drill breaches it on the way; its fighting strategy waits meanwhile, as while it clears a
+  building. A team with no one to throw a flash-bang (or that never drilled it) goes in without one: `doorBreached` with
+  `bang: false` as the room is reached, `groupArrived` the step after.
+- A group's moments are its own (with its name): another group's do not move its stages. Two groups in one squad (the
+  rescue team and its casualty) keep each other's orders: one's own behaviour does not let go of the other's move.
+- Tested headless: the rescue team's route of moves in rescueTeam, its breach given there, a room breached and a cover
+  found by the squad AI in a small world of their own (test/groupGraph3.test.js). Limits:
+  [known limitations](../known-limitations.md).
+
+## The scenes' camp patrols and cavalry as groups (WP-GROUPGRAPH4, FEAT-448)
+
+FEAT-448 stage 3, first part (the scenes' other teams as groups with graphs; the squads and guard posts later): the soldier
+squads on their rounds (public/library/models/campPatrol.json: campHome's *The squad*, the carrier camp's Kilo and its Lima
+sentries) and the mounted men (public/library/models/cavalry.json: battleFormations' knights, the fantasy village's
+elephants and knights and the siege's knights, pasture's knights and the king's elephant) are now placed 👥 groups
+(agentGroup) that run behaviour graphs:
+
+- **Each keeps its old team** (`behaviour.team: { model, params }`, src/ai/groupTeams.js): the model that built it builds its
+  members (models/groupExpand.js), each tagged with the group's name, so they are the very records they were and stand,
+  walk, ride and fight as before. What the group says of them: a camp patrol's **men** (its members' count: *Foot soldier*
+  × n) and its **route** (its round, as its route; changed in Groups it is walked as a drawn path) with the placement's
+  drawn path, area and home (homeArea); cavalry's **mounts** (*Ridden animal*: horses or elephants, how many), its
+  **route** (`behaviour.route`, from where it is placed) and its **side** (friend: blue, enemy: red). The rest is the
+  team's: the call sign, expertise, armour and recoil of a camp patrol, the cloth, king, archers and seed of the cavalry
+  (src/files/rules/groupTeams.json `keep`). Its members are listed as the team's (*Foot soldier*; *Knight*; *King* and
+  *Howdah archer*), its formation as the model lays them out (a file 3.5 m apart; a column of twos 1.9 m; elephants
+  7.5 m apart).
+- **Its graph**: given as any placed group's ([WP-GROUPGRAPH2](#the-scenes-groups-as-graphs-wp-groupgraph2-feat-448)):
+  *Patrol its route* → *alarmed* on its alarm, back on its calm, each running its own behaviour; 👁 Watch shows its stage
+  in Play.
+- **Converted once**: `convertSceneTeams(tree)` (models/groupExpand.js over ai/groupTeams.js `convertTeams`) replaced
+  each object in its scene file (its place, turn, height and name kept; a name of its own in the scene, *Cavalry
+  (knights) 2*; ids `<scene>-<model>-<n>`), then `node scripts/scenes.mjs export` wrote the files with their graphs. The
+  old models still load: an old file, the editor's *+ Add* and the tests place them as before.
+- **Proved the same** (test/groupGraph4.test.js): each of the nine builds the records its old object built; each scene
+  (campHome, carrier's camp, battleFormations, fantasy's village and siege, pasture) played headless, seeded, the scene file
+  before the change (from git) against the file now: the members' places every `same.sample` s over `same.secs` s within
+  `same.tol` m (exactly the same in the run made for this).
+- Limits: [known limitations](../known-limitations.md).
 
 ## Used everywhere
 
@@ -511,7 +569,8 @@ FEAT-448 stage 2 of 2 (the user: *"The scenes we have then play from these scrip
   (the city's and the animals' graphs; which drives the city; what a placed group runs), src/ai/groupFlowWatch.js (the live view), src/sim/flowHost.js
   (how the sim reaches the graphs), src/sim/groupFlows.js (the scenes' groups' graphs in Play), src/ai/groupFlowPlay.js (their squads' orders),
   src/editor/groups/flowEditor.js (the graph editor), src/ai/groupGraphs.js (a scene's groups' old fields as graphs, WP-GROUPGRAPH2),
-  src/editor/groups/arenaDock.js (the arena docked below or beside the graph)
+  src/editor/groups/arenaDock.js (the arena docked below or beside the graph), src/ai/groupTeams.js and
+  src/files/rules/groupTeams.json (a camp patrol or cavalry as a group keeping its old team, WP-GROUPGRAPH4)
 - src/ai/groups.js (kinds, formations, behaviours and layers, presets, the library), src/ai/groupBehaviour.js (the
   preview), src/ai/groupMorale.js, src/ai/formations.js, src/ai/stations.js, src/ai/squadSkills.js
 - src/editor/groups/panel.js, src/editor/groups/stage.js; src/editor/editor.js (`groupsMenu`, `placeGroup`, `selectGroup`,
@@ -523,7 +582,7 @@ FEAT-448 stage 2 of 2 (the user: *"The scenes we have then play from these scrip
 - Storage: localStorage `fireSim.groups`, `fireSim.group`
 - Tests: test/groups.test.js, test/groupsStage.test.js, test/groupsUx.test.js, test/topBar.test.js, test/rigAgents.test.js,
   test/groupFlow.test.js, test/groupFlow2.test.js, test/groupFlow3.test.js, test/groupFlow5.test.js, test/animalRide.test.js,
-  test/groupGraph.test.js, test/groupGraph2.test.js
+  test/groupGraph.test.js, test/groupGraph2.test.js, test/groupGraph3.test.js, test/groupGraph4.test.js
 
 ## Limits
 

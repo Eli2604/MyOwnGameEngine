@@ -21,7 +21,7 @@
  *
  *   node scripts/bakeAnimalTack.mjs                      write them all (entry.json, object.glb, lod1.glb) and their index items
  *   node scripts/bakeAnimalTack.mjs dogCollar horseSaddle  only those (the rules' bake keys; horseBarding, horseCaparison,
- *                                                        elephantHowdah)
+ *                                                        elephantHowdah, beastCollar: WP-TACK3, cattle and goats' collar)
  *
  * Then: node scripts/codeObjects.mjs --check, node --test test/animalTack.test.js, and the pictures
  * (node scripts/objectThumbs.mjs --only kit/tack/<id>).
@@ -515,6 +515,24 @@ async function horseTack() {
       return P;
     };
     await writeObject(R, make, `A bridle and bit (FEAT-461) on the horse's head: the crownpiece behind its ears down to the throatlatch under its throat, the browband in front of its ears, the noseband round its nose, the cheekpieces down to the bit, the steel bit through the corners of its mouth with a ring each side (the reins' anchors, src/files/rules/animalTack.json anchors.horse.bitL, bitR), the buckles (small). Authored in the horse's bind pose, fitted to its head by rays, every piece on its head bone. Baked by scripts/bakeAnimalTack.mjs (CC0).`, ['tack:horse', 'bridle']);
+  }
+
+  if (want('beastCollar')) {
+    // (WP-TACK3: a collar for cattle and goats, made on the horse's neck and worn fitted to theirs: rules fit)
+    const C = BK.beastCollar;
+    const make = (q) => {
+      const P = Pieces();
+      const B = planeBasis(V(C.normal));
+      const rows = [-C.w / 2, C.w / 2].map((d) => ringOnSkin(hide, V(C.centre).addScaledVector(B.n, d), B.n, ringAngles(q.ring), C.far));
+      const n = Math.min(rows[0].length, rows[1].length);
+      P.add('Collar @neck~neck2', 'leather', sheet(Array.from({ length: n }, (_, k) => [rows[0][k], rows[1][k]]), C.clear, C.t, true));
+      // its lead's ring under the throat (the rules' anchor), across it; the buckle at its side
+      P.add('Ring @neck2', 'steel', ringAt(V(A.collarRing.at), V(1, 0, 0), C.ring.R, C.ring.r, q.ring >> 1));
+      const bk = ringOnSkin(hide, V(C.centre), B.n, [C.buckle.theta], C.far)[0];
+      if (bk) P.add('Buckle @neck~neck2 (small)', 'brass', boxAt(bk.p.clone().addScaledVector(bk.n, C.clear + C.t + C.buckle.t / 2), bk.n, B.n, [C.buckle.w, C.buckle.h, C.buckle.t]));
+      return P;
+    };
+    await writeObject(C, make, `A beast's collar (FEAT-461, WP-TACK3): a leather band round the middle of the neck, its lead's steel ring hanging under the throat (src/files/rules/animalTack.json anchors.horse.collarRing) and its buckle at its side (small). Authored on the horse's neck in its figure's bind pose, fitted to it by rays; worn by cattle and goats fitted to their own necks by their measures (render/animalTack.js, sim/animalTack.js fitPoint, src/files/rules/animalTackFit.json). Baked by scripts/bakeAnimalTack.mjs (CC0).`, ['tack:cattle', 'tack:goat', 'collar']);
   }
 
   if (want('horseReins')) {

@@ -98,6 +98,14 @@
     "skinSeam.mid": {"value": 0.03, "unit": "m", "min": 0, "max": 0.08, "step": 0.005, "note": "The legs' weights (the legs' mesh, the bare body's legs) blended from the right leg's to the left's over this either side of the crotch's middle, not split at x = 0 (the inseam tore in a stride)"},
     "skinSeam.crease": {"value": 0.04, "unit": "m", "min": 0, "max": 0.06, "step": 0.005, "note": "A limb's place along it blended between its two segments' readings over this difference of their distances (operator/rig.js limbAlong): a bent elbow's or knee's crease no longer jumps from the upper bone's skin to the lower's in one edge"},
     "skinSeam.shoulder": {"value": 0.08, "unit": "m", "min": 0, "max": 0.15, "step": 0.005, "note": "The trunk's skin within this of an upper arm's line (past its start) weighted as the arm's own skin there (the sculpted groups' border round the shoulder: all chest met three quarters arm)"},
+    "skinSeam.wristR": {"value": 0.024, "unit": "m", "min": 0, "max": 0.05, "step": 0.002, "note": "FEAT-495 (WP-SCRIPTRUN4): of the hands' mesh only the ring within this of the forearm's own line shares its skin across the wrist (operator/rig.js wristShare); the palm's heel past it stays the hand's; 0: all of it shared"},
+    "skinSeam.wristRFade": {"value": 0.01, "unit": "m", "min": 0.002, "max": 0.03, "step": 0.002, "note": "FEAT-495 (WP-SCRIPTRUN4): over how far past wristR the hands' mesh goes back to the hand's own (operator/rig.js wristShare)"},
+    "skinSeam.tuck": {"value": 0.005, "unit": "m", "min": 0, "max": 0.05, "step": 0.005, "note": "FEAT-495 (WP-SCRIPTRUN4): the bare hands' heel up the forearm drawn in towards the forearm's line from this far behind the wrist's pivot (operator/rig.js tuckWrist)"},
+    "skinSeam.tuckLen": {"value": 0.03, "unit": "m", "min": 0, "max": 0.1, "step": 0.005, "note": "FEAT-495 (WP-SCRIPTRUN4): over how far past tuck the bare hands' heel is drawn wholly onto the forearm's own line (operator/rig.js tuckWrist); 0: not drawn in"},
+    "skinSeam.tuckOff": {"value": 0.027, "unit": "m", "min": 0, "max": 0.05, "step": 0.001, "note": "FEAT-495 (WP-SCRIPTRUN4): the bare body's forearm's line at the wrist off the hand's pivot, towards the calm hand's fingers (the anatomical sculpt's forearm across 0.3 to 5.2 cm that way 2-6 cm up from the pivot): where the hands' heel is drawn to (operator/rig.js tuckWrist)"},
+    "skinSeam.tuckKeep": {"value": 0.4, "unit": "", "min": 0, "max": 1, "step": 0.05, "note": "FEAT-495 (WP-SCRIPTRUN4): the share of the hands' heel's girth kept round the forearm's line where it is drawn in wholly (operator/rig.js tuckWrist)"},
+    "skinSeam.wrist": {"value": 0.02, "unit": "m", "min": 0, "max": 0.05, "step": 0.005, "note": "FEAT-495 (WP-SCRIPTRUN4): the skin across the wrist goes from the forearm's to the hand's over this either side of the plane halving the bind's bend (the rifle grip's right angle) at the hand's pivot (operator/rig.js wristShare): the arm's mesh ended all forearm and the hands' was all hand, its heel up to 10 cm along the forearm inside the arm, and a calm hand turned off the grip swung that heel out sideways (a lump at the wrist); 0: none"},
+    "skinSeam.elbow": {"value": [0.72, 0.56], "note": "FEAT-495 (WP-SCRIPTRUN5): an arm's skin goes from the upper arm's to the forearm's from t elbow[0] over elbow[1] (t along the arm: 0 the shoulder, 1 the elbow; operator/rig.js armWeights), was [0.88, 0.24]: the bind's elbow is bent 110° (the rifle grip), and a straight arm folded the back of it, the bind's outer corner, over the 7 cm blend into a ledge under a knob; over some 16 cm the fold is spread soft"},
     "skinSeam.shoulderFade": {"value": 0.05, "unit": "m", "min": 0.005, "max": 0.1, "step": 0.005, "note": "Fading out over this further"},
     "digitSkin.reach": {"value": 1.45, "min": 1, "max": 3, "step": 0.05, "note": "A digit's bones take the hand's skin wholly within this many of the segment's radius (+ pad) (operator/figureDetail.js fineSkin, FEAT-284)"},
     "digitSkin.pad": {"value": 0.0035, "unit": "m", "min": 0, "max": 0.01, "step": 0.0005, "note": "Added to the reach and the fade"},
@@ -1974,6 +1982,12 @@
      ],
      "converge": 0.03,
      "couple": 0.67,
+     "axis2": [
+      -0.4784,
+      0.2818,
+      0.8317
+     ],
+     "swing": true,
      "min": [
       0,
       0,
@@ -2393,6 +2407,46 @@
      },
      "oppose": {
       "indexR": 0.483
+     }
+    },
+    "calm": {
+     "label": "Calm (hanging at rest in a gown: the fingers gently curled and together, the thumb by the index; FEAT-495, WP-SCRIPTRUN4)",
+     "curl": {
+      "index": [
+       0.16,
+       0.28,
+       0.16
+      ],
+      "middle": [
+       0.2,
+       0.32,
+       0.18
+      ],
+      "ring": [
+       0.24,
+       0.36,
+       0.2
+      ],
+      "little": [
+       0.28,
+       0.4,
+       0.22
+      ],
+      "finger": [
+       0.2,
+       0.32,
+       0.18
+      ],
+      "thumb": [
+       0.22,
+       0.18,
+       0.14
+      ]
+     },
+     "oppose": {
+      "indexL": -0.07,
+      "indexR": 0.483,
+      "thumb": 0.12
      }
     },
     "fist": {

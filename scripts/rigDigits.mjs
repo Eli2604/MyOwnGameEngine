@@ -53,7 +53,10 @@ function handDigits() {
       // swing as its axis2 (across its hinge and its bone), so a pose brings it in line with the others (the pose's oppose
       // for it, rad; rigDetail.js poseOppose): curled on its own hinge as it lies, it closed into the thumb)
       const b0 = unit3(D.joints[1].map((v, k) => v - D.joints[0][k]));
-      if (role !== 'thumb' && Math.abs(Math.asin(b0.reduce((a, v, k) => a + v * f.axis[k], 0))) > SWUNG) out[id].axis2 = R4(unit3(cross3(h.axes[0], b0)));
+      // (or marked swing in the file (FEAT-495, WP-SCRIPTRUN5: the left index, sculpted round the rifle's fore-end, stood out of
+      // a calm hand under the swing's threshold; its axis2 lets the calm pose draw it in, the pose's oppose)
+      if (role !== 'thumb' && (own.swing || Math.abs(Math.asin(b0.reduce((a, v, k) => a + v * f.axis[k], 0))) > SWUNG)) out[id].axis2 = R4(unit3(cross3(h.axes[0], b0)));
+      if (own.swing) out[id].swing = true;
       // (the thumb's opposition: its root's second axis, across its hinge and its metacarpal: the thumb swung over the palm)
       if (role === 'thumb') {
         const m = D.joints[1].map((v, k) => v - D.joints[0][k]), a = f.axis;

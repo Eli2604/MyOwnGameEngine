@@ -232,14 +232,17 @@ test('the dragon from its figure: its parts once at k = 1, its body’s fixed da
   }
   const f = R.figures[0];
   assert.ok(f && f.legs.length === 4 && f.wings.length === 2 && f.head.jaw, 'its parts');
-  let n = 0;
+  let n = 0, teeth = 0;
   R.scene.updateMatrixWorld(true);
   R.scene.traverse((o) => {
     if (!o.isMesh) return;
     n++;
+    // (WP-ISLEFRAMES: its still head parts one mesh a parent and material, render/mergeStill.js: 'parts ×52')
+    if (o.material?.name === 'tooth') teeth += Number(/×(\d+)$/.exec(o.name)?.[1] ?? 1);
     for (const v of o.geometry.attributes.position.array) assert.ok(Number.isFinite(v));
   });
-  assert.ok(n > 100, `${n} meshes: the teeth too`);
+  assert.ok(n > 20, `${n} meshes`);
+  assert.ok(teeth >= 98, `${teeth} teeth`);
   // (its size: the head as long as PLAN.head × k)
   assert.ok(Math.abs(f.head.L - 1.25 * w.dragons[0].k) < 1e-9);
 });

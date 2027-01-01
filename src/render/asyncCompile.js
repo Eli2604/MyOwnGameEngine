@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { parallelCompile } from './gpuAdapter.js';
 import RULES from '../files/rules/shaderCompile.json' with { type: 'json' };
+import PLACE_FAST from '../files/rules/placeFast.json' with { type: 'json' };
 
 /**
  * Shader programs compiled in the background (KHR_parallel_shader_compile) instead of when first
@@ -35,6 +36,10 @@ import RULES from '../files/rules/shaderCompile.json' with { type: 'json' };
  *   a figure's motion twin, render/velocity.js velocitySolo)
  *   (WP-OPCOMPILE2: userData.standInFirst, a material drawn in its place before that once its own program is in: a figure's
  *   close material its near one; compiled first, the plain stand-in meanwhile)
+ *   (WP-PLACEFAST: a material changed since its program was compiled here (material.needsUpdate: its version past the one
+ *   compiled, and three has not drawn it since) is new again: its new program compiled in the background as a new one's,
+ *   its stand-in drawn meanwhile; it was let through as seen, and three made its new program at the draw and waited for
+ *   it: stats.stale counts them)
  *   ac.idle(ms, true)  the same over what the loading screen waits for only (WP-SHADERCACHE): the programs of what is drawn
  *   on the screen and near (its bounds within shaderCompile.json load.nearM of the camera, not marked late: load.late);
  *   what is off the screen (warm's walk), far, or of a far rung compiles on behind its stand-in after the screen has
@@ -45,6 +50,9 @@ const NEAR_M = LOAD.nearM ?? Infinity;
 const LATE = LOAD.late ?? [];
 // (a program still compiling after this long is let through, drawn and waited for; never one whose material has its own stand-in: WP-OPCOMPILE)
 const FORCE_MS = LOAD.forceMs ?? 120000;
+// (a material changed after its compile, compiled again in the background at most this many times: one changed every frame is
+// then let through as before, not kept on its stand-in for good; WP-PLACEFAST, files/rules/placeFast.json compile)
+const STALE_MAX = PLACE_FAST.compile?.staleMax ?? 4;
 const _c = new THREE.Vector3();
 const _o = new THREE.Vector3();
 
@@ -128,6 +136,11 @@ export function installAsyncCompile(renderer, opts = {}) {
   const stats = { on, skipped: 0, compiled: 0, pending: 0, pendingNear: 0, slowest: [], lastNew: 0, lastNear: 0 };
   if (!on) return { stats, flush() {}, idle: () => true, uninstall() {} };
   const seen = new WeakMap(); // material -> Set of kinds drawn (ready)
+  // (material -> its version when its programs were last found ready here: one changed since (needsUpdate) and not yet
+  // drawn by three at that version wants a new program; WP-PLACEFAST)
+  const seenVer = new WeakMap();
+  const staleN = new WeakMap(); // material -> how many times it was found changed
+  stats.stale = 0;
   const waiting = new WeakMap(); // material -> Set of kinds queued or compiling
   // (what the loading screen waits for: material -> Set of kinds drawn on the screen and near, loadNeeds; WP-SHADERCACHE)
   const needs = new WeakMap();
@@ -146,7 +159,21 @@ export function installAsyncCompile(renderer, opts = {}) {
     const m = e.target;
     m.removeEventListener('dispose', forget);
     seen.delete(m);
+    seenVer.delete(m);
     waiting.delete(m);
+  };
+  // (a material seen whose version moved on since: its kinds forgotten, so it waits as a new one does; three's own
+  // record of the version it last made a program at, renderer.properties' __version, says whether it has drawn it since)
+  const restale = (m) => {
+    const v = seenVer.get(m);
+    if (v === undefined || v === m.version) return;
+    if (renderer.properties.get(m)?.__version === m.version) return void seenVer.set(m, m.version);
+    seenVer.delete(m);
+    const n = (staleN.get(m) ?? 0) + 1;
+    staleN.set(m, n);
+    if (n > STALE_MAX) return;
+    seen.get(m)?.clear();
+    stats.stale++;
   };
   const add = (map, m, k) => {
     let s = map.get(m);
@@ -242,6 +269,7 @@ export function installAsyncCompile(renderer, opts = {}) {
       // casts no shadow till its program is in
       const target = renderer.getRenderTarget();
       const kind = drawKind(object, target) + 'S';
+      restale(material);
       if (!has(seen, material, kind)) {
         stats.skipped++;
         // (a near caster's shadow waited for with it: its depth program is small)
@@ -256,6 +284,7 @@ export function installAsyncCompile(renderer, opts = {}) {
       lastTarget = target;
       lastCamera = camera;
       const kind = drawKind(object, target);
+      restale(material);
       if (!has(seen, material, kind)) {
         // (once per material and kind: one already compiled is ready at the next flush, a frame late)
         stats.skipped++;
@@ -318,6 +347,7 @@ export function installAsyncCompile(renderer, opts = {}) {
       }
       if (ready) {
         add(seen, f.material, f.kind);
+        if ((staleN.get(f.material) ?? 0) < STALE_MAX) seenVer.set(f.material, f.material.version);
         waiting.get(f.material)?.delete(f.kind);
         inflight.splice(i, 1);
         stats.compiled++;

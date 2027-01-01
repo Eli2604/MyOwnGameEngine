@@ -1,6 +1,6 @@
-// FEAT-475, WP-FALKLANDS2: the penguin and the goose in the library (creatures/birds/penguin, creatures/birds/goose: data
-// entries with their coats and feather tracts; species of src/files/rules/birds.json drawn on the gull's figure), their
-// gaits and behaviour from the birds' systems, cast on the Falklands' shore and pasture by the movie scene's rules.
+// FEAT-475, WP-FALKLANDS2: the penguin and the goose in the library (creatures/birds/penguin, creatures/birds/goose: their
+// coats and feather tracts; species of src/files/rules/birds.json, WP-SEABIRDS: each drawn on its own figure, test/seabirds.test.js),
+// their gaits and behaviour from the birds' systems, cast on the Falklands' shore and pasture by the movie scene's rules.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -18,10 +18,11 @@ test('the species: sizes, gaits, senses; the penguin grounded and upright, the g
   const P = SPECIES.penguin, G = SPECIES.goose;
   assert.equal(P.kind, 'bird');
   assert.ok(P.grounded && P.noPerch && P.swims && P.flee === 'away', 'the penguin cannot fly: it runs, it swims, no perch');
-  assert.ok(P.build.stand < -1, 'upright on the ground');
   assert.ok(P.gaits.walk < SPECIES.gull.gaits.walk, 'a waddle');
-  assert.equal(P.figure, 'gull');
-  assert.equal(P.face, 'gull', 'the gull\'s close face (no face rules of its own)');
+  // (WP-SEABIRDS: no longer on the gull's figure nor wearing its face: each its own entry's figure and its own face rules)
+  assert.ok(!P.figure && !P.face && !G.figure && !G.face, 'their own figures and faces');
+  assert.equal(P.entry, 'creatures/birds/penguin');
+  assert.equal(G.entry, 'creatures/birds/goose');
   assert.ok(!G.grounded && G.flee === 'fly' && G.fly > 10 && G.maleShare === 0.5 && G.maleCoat === 'uplandGander');
   assert.ok(G.span > SPECIES.mallard.span && G.kg > SPECIES.mallard.kg, 'bigger than a mallard');
   // (in the groups: a penguin flock stays on the ground; the geese go up)
@@ -30,7 +31,7 @@ test('the species: sizes, gaits, senses; the penguin grounded and upright, the g
   assert.equal(GROUP_SPECIES.chicken.flies, false, 'grounded poultry too');
 });
 
-test('their entries: data only, whole; their coats\' colours and feather tracts read from them', async () => {
+test('their entries: whole (WP-SEABIRDS: their figure, mesh and levels); their coats\' colours and feather tracts read from them', async () => {
   const read = (id, name) => {
     try {
       return new Uint8Array(fs.readFileSync(new URL(`public/library/objects/${id}/${name}`, ROOT)));
@@ -44,7 +45,8 @@ test('their entries: data only, whole; their coats\' colours and feather tracts 
     assert.ok(index.items.some((it) => it.id === id), `${id} in the index`);
     assert.deepEqual(await checkObjectFiles(read, id, index), [], id);
     const E = json(`public/library/objects/${id}/entry.json`);
-    assert.equal(E.main, null);
+    assert.equal(E.main, 'object.glb');
+    assert.ok(E.files.some((f) => f.name === 'figure.glb'), `${id}: its figure beside it`);
     assert.equal(E.kind, 'creature');
     assert.ok(COAT_COLOUR_ENTRIES.includes(id), `${id}: its colours read (coatColours.js)`);
     entries.push(E);

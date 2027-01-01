@@ -687,7 +687,8 @@ function nodeIndex(norm, a, h) {
 /**
  * Attach a point of a cable to an object (FEAT-404): its end (`end`: start | end), a node (`point`) or the node
  * nearest `near`; at the world point `at` on the object (default where the node is). The node then follows
- * the object (attach + an object hook), and is drawn where the object takes it.
+ * the object (attach + an object hook), and is drawn where the object takes it. `part` (WP-CABLES4): the name of a
+ * part of the object (a mast, a yard, a door's leaf, a bone) it is on: followed in Play (sim/pinFollow.js).
  */
 export function attachCablePoint(node, scene, a = {}, h = 0.25) {
   const norm = normalizeCableNode(clone(node));
@@ -696,12 +697,13 @@ export function attachCablePoint(node, scene, a = {}, h = 0.25) {
   if (!findSceneObject(scene, a.object)) throw new Error(`No object ${String(a.object)} in the scene.`);
   const { k, S, i } = nodeIndex(norm, a, h);
   const world = vec3(a.at) ?? cableLocalToWorld(norm, S.path[i].point, h);
-  const made = attachNode(scene, world, a.object, h, a.part !== undefined ? { part: a.part } : {});
+  // (a part of it by name, WP-CABLES4: followed in Play; partLocal, the point in the part's frame, when the editor picked it)
+  const made = attachNode(scene, world, a.object, h, typeof a.part === 'string' && a.part.trim() ? { part: a.part, ...(a.partLocal ? { partLocal: a.partLocal } : {}) } : {});
   const hk = made.hook;
   S.path[i] = { ...S.path[i], point: worldToCableLocal(norm, world, h), attach: made.attach, source: made.source, hook: { ...hk, ...(hk.at ? { at: worldToCableLocal(norm, hk.at, h) } : {}) } };
   const out = normalizeCableNode(norm);
   replaceNode(node, out);
-  return { strand: k, index: i, object: made.attach.object };
+  return { strand: k, index: i, object: made.attach.object, ...(made.attach.part ? { part: made.attach.part } : {}) };
 }
 
 /** Let a point go of the object it is attached to (FEAT-404): a plain anchored point where it is. */

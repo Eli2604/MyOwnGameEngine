@@ -6,6 +6,8 @@ import { RigPointLight } from './lightRig.js';
 import { patchShader } from './shaderPatch.js';
 import { cullDynamic, cullSkinned } from './culling.js';
 import { partFigure, partFigureSettled, buildParts } from './partFigures.js';
+import { mergeStillParts } from './mergeStill.js';
+import ISLE from '../files/rules/isleFrames.json' with { type: 'json' };
 import { rigBone, bonesLocal, bonesFromLocal, bonesWorld, skinParts } from './boneRig.js';
 import { clipOf, clipFor, playClip, applyPose, sampleClip } from '../rig/beastClips.js';
 import { tongueSet, CREATURE_TONGUES } from '../people/body/tongueSet.js';
@@ -454,6 +456,12 @@ export class DragonRenderer {
     const H = buildParts(fig, 'head', k, opts);
     H.refs.gills.forEach((g, i) => (g.userData.side = H.refs.gillSides[i]));
     H.root.userData.gills = H.refs.gills;
+    // (its still parts drawn as one mesh a parent and material: its teeth were 98 draws a pass; the handles its poses turn
+    // or hide kept apart, what is under them merged in their frame; WP-ISLEFRAMES, render/mergeStill.js)
+    const handles = new Set();
+    const take = (v) => (v?.isObject3D ? handles.add(v) : Array.isArray(v) ? v.forEach(take) : null);
+    Object.values(H.refs).forEach(take);
+    mergeStillParts(H.root, { keep: handles, min: ISLE.dragon.mergeMin ?? 2 });
     f.head = { g: H.root, jaw: H.refs.jaw, tongue: H.refs.tongue, L: H.refs.L, Lj: H.refs.Lj };
     root.add(f.head.g);
 

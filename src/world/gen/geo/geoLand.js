@@ -12,11 +12,17 @@
  *   pickFocus(feat, far, R)             the focus areas: [{ id, name, kind, at, rank, rect }]
  *   layoutPlaces(bounds, focus, landShare, R)  the lattice: { focusTiles: [rect], farRects: [rect] }
  *   makePlaceLand(rect, kind, src, feat, R, biome)  one place's land: { rect, kind, cell, D (the working layer),
- *                                       grid, h, cls, classes, datum, base, hasSea, areas, stats }
+ *                                       grid, h, cls, classes, datum, base, hasSea, areas, stats }; OSM's multipolygons
+ *                                       with their holes (WP-ISLANDS3): a lake's islands land, a wood's lake not wood
  *   classifyNode(q, B, R)               a node's cover class by the biome's rules (q: { h, slope, sea, exposure, noise })
+ *   coastSide(G, lines, band)           the signed distance to OSM's coastline (+ land side) near it (WP-ISLANDS2)
+ *   followCoast(G, h, dry, lines, band, CO)  the heights made to follow that coastline, finer than the heights' step
+ *   boundDepth(d, S)                    a sea depth bounded softly (geoIslands.json seaBed)
+ *   seaBedField(far, landDist, rects, corner, R)  the region's sea bed, deeper than the voxels' base, as the scene's
+ *                                       archipelago field (drawn round the place you are in)
  */
 import { gridOver, sampleGrid, slopeAt, fbm, ridged, valueNoise, fillPolygon, polygonArea, nodeXZ, simplify, r2 } from './geoFrame.js';
-import { surfaceId, vegId } from '../terrain/terrainLayer.js';
+import { surfaceId, vegId, encodeRle } from '../terrain/terrainLayer.js';
 
 /**
  * Chamfer distance (m) on a grid from every node where isSource(c): two passes (3-4 weights). With value: the source's
@@ -187,11 +193,14 @@ export function makePlaceLand(rect, kind, src, feat, R, biome) {
   };
   // (big ones first, small over them: a wood's clearing painted after the wood)
   const cov = feat.cover.filter((f) => f.poly && inBox(f.poly)).map((f) => ({ f, a: polygonArea(f.poly).area })).sort((p, q) => q.a - p.a);
-  for (const { f } of cov) fillPolygon(G, f.poly, (c) => (osmCls[c] = ci(f.cls)));
+  // (a multipolygon's holes left out, WP-ISLANDS3: a lake in a wood is not wood, nor dry)
+  for (const { f } of cov) fillPolygon(G, f.poly, (c) => (osmCls[c] = ci(f.cls)), f.holes);
   const dry = new Uint8Array(N);
-  if (focus) for (const b of feat.buildings) if (inBox(b.poly)) fillPolygon(G, b.poly, (c) => ((dry[c] = 1), osmCls[c] < 0 && (osmCls[c] = ci('town'))));
-  for (const { f } of cov) if (f.cls !== 'reef' && f.cls !== 'beach') fillPolygon(G, f.poly, (c) => (dry[c] = 1));
+  if (focus) for (const b of feat.buildings) if (inBox(b.poly)) fillPolygon(G, b.poly, (c) => ((dry[c] = 1), osmCls[c] < 0 && (osmCls[c] = ci('town'))), b.holes);
+  for (const { f } of cov) if (f.cls !== 'reef' && f.cls !== 'beach') fillPolygon(G, f.poly, (c) => (dry[c] = 1), f.holes);
   for (let c = 0; c < N; c++) if (dry[c] && h0[c] < R.sea.minLand) h0[c] = R.sea.minLand;
+  // (the coast from OSM's coastline, finer than the heights: WP-ISLANDS2)
+  const coastFixed = followCoast(G, h0, dry, feat.coast, focus ? R.coast.band : Math.max(R.coast.band, cell * R.coast.farCells), R.coast);
   // (the distances to the sea and to land; a focus tile's from its padded grid, else the far grid's)
   const local = distanceField(G, (c) => h0[c] <= 0);
   const localLand = distanceField(G, (c) => h0[c] > 0, (c) => h0[c]);
@@ -294,26 +303,40 @@ export function makePlaceLand(rect, kind, src, feat, R, biome) {
       D.surf[q] = sid[cls[c]];
       D.veg[q] = vid[cls[c]];
     }
-  // (lakes: the terrain's water areas at their own level, the bed a metre under)
+  // (lakes: the terrain's water areas at their own level, the bed a metre under; a multipolygon's islands (its holes,
+  // WP-ISLANDS3) kept as land: their ground and cover, the area's metre given back over them)
   const areas = [];
+  let isles = 0;
+  const layerCell = (c) => {
+    const i = (c % G.nx) - pad, k = Math.floor(c / G.nx) - pad;
+    return i >= 0 && k >= 0 && i < nx && k < nz ? i + nx * k : -1;
+  };
   for (const L of feat.water) {
     if (!inBox(L.poly)) continue;
     const { area, centroid } = polygonArea(L.poly);
     if (area < cell * cell * 4) continue;
     let lvl = Infinity;
-    fillPolygon(G, L.poly, (c) => (lvl = Math.min(lvl, h[c])));
+    fillPolygon(G, L.poly, (c) => (lvl = Math.min(lvl, h[c])), L.holes);
     if (!Number.isFinite(lvl) || lvl <= 0.2) continue;
     const pts = simplify(L.poly, Math.min(cell / 4, 4)).map(([x, z]) => [r2(x - centroid[0]), r2(z - centroid[1])]);
     if (pts.length < 3) continue;
-    // (the area digs a metre under the base, the layer's heights over it: the bed lands depth under the lake's level)
+    // (the area digs a metre under the base, the layer's heights over it: the bed lands depth under the lake's level; the
+    // lake's cells left unpainted, so the area's water is what shows there, not the cover's land)
     const depth = DT.lakeDepth;
     fillPolygon(G, L.poly, (c) => {
-      const i = (c % G.nx) - pad, k = Math.floor(c / G.nx) - pad;
-      if (i >= 0 && k >= 0 && i < nx && k < nz) D.dh[i + nx * k] = lvl - datum - depth + 1;
-    });
+      const q = layerCell(c);
+      if (q >= 0) (D.dh[q] = lvl - datum - depth + 1), (D.surf[q] = 0), (D.veg[q] = 0);
+    }, L.holes);
+    for (const hole of L.holes ?? []) {
+      isles++;
+      fillPolygon(G, hole, (c) => {
+        const q = layerCell(c);
+        if (q >= 0) D.dh[q] = Math.max(D.dh[q], lvl - datum + R.water.isleMin) + 1;
+      });
+    }
     areas.push({ name: L.name ?? 'Lake', shape: 'polygon', x: r2(centroid[0] - (rect[0] + rect[2]) / 2), z: r2(centroid[1] - (rect[1] + rect[3]) / 2), points: pts, height: -1, mode: 'add', slope: 0.5, profile: 'smooth', surface: 'water', level: r2(lvl - datum - 0.05) });
   }
-  const stats = { cells: nx * nz, landShare: r2(land / Math.max(1, inner)), minH: r2(minH), maxH: r2(maxH), classes: hist, ...counts };
+  const stats = { cells: nx * nz, landShare: r2(land / Math.max(1, inner)), minH: r2(minH), maxH: r2(maxH), classes: hist, ...counts, coast: coastFixed, isles };
   return { rect: rect.map(r2), kind, cell, pad, grid: G, h, cls, classes, D, datum, base, hasSea, areas, stats, biome };
 }
 
@@ -341,6 +364,108 @@ export function landShareOf(far, rect) {
       if (v > 0) land++;
     }
   return n ? land / n : 0;
+}
+
+/**
+ * The signed distance (m) from each node of a grid to OSM's coastline within band m of it (WP-ISLANDS2): + on the land
+ * side (OSM draws a coastline with the land on its left, as seen on a map with north up), − on the sea's, NaN farther.
+ * lines: [{ line: [[x, z], …] }] in the region's frame (x east, z south). Where two pieces are as near (at a corner)
+ * the one the node faces more squarely says the side.
+ */
+export function coastSide(G, lines, band) {
+  const N = G.nx * G.nz;
+  const out = new Float32Array(N).fill(NaN);
+  const best = new Float32Array(N).fill(Infinity);
+  const face = new Float32Array(N);
+  const { cell, nx, nz, x0, z0 } = G;
+  for (const { line } of lines ?? []) {
+    if (!line || line.length < 2) continue;
+    for (let s = 0; s + 1 < line.length; s++) {
+      const [ax, az] = line[s], [bx, bz] = line[s + 1];
+      const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz;
+      if (!(L2 > 0)) continue;
+      const i0 = Math.max(0, Math.ceil((Math.min(ax, bx) - band - x0) / cell)), i1 = Math.min(nx - 1, Math.floor((Math.max(ax, bx) + band - x0) / cell));
+      const k0 = Math.max(0, Math.ceil((Math.min(az, bz) - band - z0) / cell)), k1 = Math.min(nz - 1, Math.floor((Math.max(az, bz) + band - z0) / cell));
+      if (i0 > i1 || k0 > k1) continue;
+      const L = Math.sqrt(L2);
+      for (let k = k0; k <= k1; k++)
+        for (let i = i0; i <= i1; i++) {
+          const x = x0 + i * cell, z = z0 + k * cell;
+          const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2));
+          const d = Math.hypot(x - ax - t * dx, z - az - t * dz);
+          if (d > band) continue;
+          // (the land on the left: on a map (east, north) = (x, −z), the cross product's sign)
+          const side = (dz * (x - ax) - dx * (z - az)) / L;
+          const c = i + nx * k;
+          if (d < best[c] - 1e-6 || (d <= best[c] + 1e-6 && Math.abs(side) > Math.abs(face[c]))) {
+            best[c] = d;
+            face[c] = side;
+            out[c] = side >= 0 ? d : -d;
+          }
+        }
+    }
+  }
+  return out;
+}
+
+/**
+ * The heights h (on grid G) made to follow OSM's coastline within band m of it (WP-ISLANDS2; rules CO: geoIslands.json
+ * coast): land-side nodes under the sea raised, sea-side nodes over it sunk (not where dry: OSM's land, a building).
+ * → how many nodes changed.
+ */
+export function followCoast(G, h, dry, lines, band, CO) {
+  if (!lines?.length) return 0;
+  const S = coastSide(G, lines, band);
+  let n = 0;
+  for (let c = 0; c < S.length; c++) {
+    const s = S[c];
+    if (!Number.isFinite(s)) continue;
+    if (s >= 0 && h[c] <= 0) (h[c] = Math.min(CO.landMax, CO.landMin + s * CO.landSlope)), n++;
+    else if (s < 0 && h[c] > 0 && !dry?.[c]) (h[c] = -(CO.seaMin - s * CO.seaSlope)), n++;
+  }
+  return n;
+}
+
+/** A depth (m, ≥ 0) bounded softly (S: geoIslands.json seaBed): as it is to S.knee, then easing towards S.maxDepth, never past it. */
+export function boundDepth(d, S) {
+  if (!(d > S.knee)) return Math.max(0, d || 0);
+  const span = S.maxDepth - S.knee;
+  return span > 0 ? S.knee + span * Math.tanh((d - S.knee) / span) : S.knee;
+}
+
+/**
+ * The region's sea bed as the scene's archipelago field (WP-ISLANDS2; world/gen/terrain/archipelago.js): the far grid
+ * resampled at seaBed.cell m (coarser to stay within maxCells), heights in decimetres over the sea in the frame of the
+ * zones' origins (from corner). The bed slopes off the coast (at most shore + slope × the distance to land) and is
+ * bounded (boundDepth); land in a place's box (rects) sinks underPlace m under the sea, land outside every place keeps
+ * its height. far: the far grid; landDist: its distance to land (geoBuilt farDistances .land).
+ * → { x0, z0, cell, nx, nz, h (run-length text, dm), deepest (m) }.
+ */
+export function seaBedField(far, landDist, rects, corner, R) {
+  const S = R.seaBed;
+  const w = (far.nx - 1) * far.cell, d = (far.nz - 1) * far.cell;
+  let cell = Math.max(far.cell, S.cell);
+  const cells = (w / cell + 1) * (d / cell + 1);
+  if (cells > S.maxCells) cell = Math.ceil(Math.sqrt((w * d) / S.maxCells) / 50) * 50;
+  const nx = Math.max(2, Math.floor(w / cell) + 1), nz = Math.max(2, Math.floor(d / cell) + 1);
+  const dm = new Int32Array(nx * nz);
+  const inPlace = (x, z) => rects.some((r) => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]);
+  let deepest = 0;
+  for (let k = 0; k < nz; k++)
+    for (let i = 0; i < nx; i++) {
+      const x = far.x0 + i * cell, z = far.z0 + k * cell;
+      let h = sampleGrid(far, x, z);
+      if (!Number.isFinite(h)) h = -R.sea.maxDepth;
+      if (h > 0) h = inPlace(x, z) ? -S.underPlace : h;
+      else {
+        const ld = sampleGrid(far, x, z, landDist);
+        const cap = Number.isFinite(ld) ? S.shore + ld * S.slope : Infinity;
+        h = -boundDepth(Math.min(-h, cap), S);
+        deepest = Math.max(deepest, -h);
+      }
+      dm[i + nx * k] = Math.round(h * 10);
+    }
+  return { x0: r2(far.x0 - corner[0]), z0: r2(far.z0 - corner[1]), cell, nx, nz, h: encodeRle(dm), deepest: r2(deepest) };
 }
 
 /** A place's height at a point in the region's frame (m over the sea; NaN off it). */

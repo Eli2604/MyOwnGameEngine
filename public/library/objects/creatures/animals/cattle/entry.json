@@ -6284,6 +6284,15 @@
  "savedAt": "2026-12-30T12:00:00.000Z",
  "thumbFile": "thumb.webp",
  "thumbRev": 3,
+ "wears": {
+  "tack": [
+   "collar",
+   "leash",
+   "saddle",
+   "bridle",
+   "reins"
+  ]
+ },
  "species": "cattle",
  "coats": {
   "holstein": {

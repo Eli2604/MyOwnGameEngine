@@ -18,6 +18,7 @@
     "maxGuides": 450
   },
   "curly": { "amp": 0.008, "minWave": 12, "minWave_": "FEAT-495 (WP-SCRIPTRUN2): a curl at least amp is curly (the corkscrew, the curly slots) only where it turns at least minWave times a metre: a long, soft wave (longWavy: 1.6 cm, 4 a metre) is a wave, not the corkscrew curls the user saw on the woman of the picture (where its cards curl is given without its wave: by amp alone).", "twist": 1, "widthK": 0.75, "curlK": 1 },
+  "shellLight": { "_": "FEAT-495 (WP-SCRIPTRUN5, the lead: a frosted hairline): the scalp's, the brows' and the beard's shells' lobes (operator/hairGroom.js shellMaterial uFurKK: the white lobe's sharpness, its strength, the tinted lobe's, the backlight's; render/furShade.js FUR_FRAG_LIGHT). The white lobe 0.16 lit every short hair standing at the hairline, a pale frost over the skin; 0.06 a sheen on them.", "kk": [70, 0.06, 0.22, 0.55] },
   "cap": {
     "lift": 0.0012,
     "minLen": 0.004,

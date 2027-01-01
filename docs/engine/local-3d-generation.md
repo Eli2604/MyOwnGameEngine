@@ -990,6 +990,94 @@ Checked by `test/scriptRun3.test.js` (the arm widths read and fitted, a woman's 
 the sandal's sole and skin, the hair's tip by length, the soft wave's rules, the gown's calm hands and the wrist's twist);
 `test/scriptRun2.test.js`'s strappy sandal now compared by its surface (under half the closed shoe's), not its triangles.
 
+### The woman's photo, fourth round: smooth slender arms, one skin at the wrist, calm hands, the neck and the halter's knot (WP-SCRIPTRUN4)
+
+The fourth pass on the user's photo (2026-12-31, round 508), from the lead's look at WP-SCRIPTRUN3's run. The photo and every
+run stay on this machine (`runs/scriptrun4/`); the tests use shapes drawn by code and made-up numbers.
+
+- **Smooth slender arms.** A slim arm's muscles had their slimming taken off each muscle's own belly (the negative volume
+  subtracts the belly's form), so the biceps' and triceps' outlines showed as ridges, and all of them ended at the elbow,
+  a lump there. Now the arms' slimming is an envelope along the arm (`bodyLayers.js` channels `env:upperArm`,
+  `env:foreArm`; `bodySculpt.json surface.envelope`: each segment's share rising and falling along the arm, overlapping
+  over the elbow, and how much of each muscle's and the arms' fat's slimming it takes); a muscle's growth is still its
+  belly. On a made-up slim woman the layers' move along the arm's lines bends at most 1.1 mm per 5 % of the arm (4.3
+  before) and varies 2.5 mm round it (15.5).
+- **One skin at the wrist.** The bare hands are sculpted round the bind's rifle grip (the wrist bent a right angle), all hand,
+  their heel two capsules 7 cm up the forearm; the arm's mesh ended all forearm. A calm hand turned off the grip swung that
+  heel out of the forearm (the lump at the wrist). Now the skin goes from the forearm's to the hand's across the plane
+  halving the bind's bend (`rig.js wristShare`, `skinSeam.wrist`), only the hands' ring round the forearm's own line shared
+  (`wristR`, `wristRFade`: the palm's heel stays the hand's, and the wrist is measured as before), and the heel behind the
+  wrist drawn in onto the forearm's own line (`tuckWrist`: `tuck`, `tuckLen`, `tuckOff`, the forearm's line 2.7 cm off the
+  hand's pivot, `tuckKeep`), all in `human.rig.json`'s tuning.
+- **Calm hands in a gown.** Her gown rest and walk hold the hands at `CALM_HANDS.near` 0.3, the wrist straight (`align`
+  0.95) and no forearm twist (`twist` 0: the dual-quaternion skin spreads the hand's twist along the forearm itself); the
+  fingers gently curled and together, the thumb by the index (`human.rig.json` pose `calm`, `figureDetail.js handPoseOf`
+  for `gownIdle` and `gownWalk`). The step pictures and the turntable showed clawed fingers for another reason: a frame at
+  a clip's start was drawn without a step, so the hands' digits stood as sculpted round the grip (the index out, the rest
+  curled); `tools/personFromPicture.js frame` now settles the figure's detail at once (dt 0) before such a frame.
+- **The neck.** The body's layers are held to its base round the neck's seam so that it meets the ICT head's neck; the
+  hold ended at 11 cm from the neck's axis at once, and on a slim woman the skin past it sank by millimetres: a ragged ring
+  round the neck's base, its shading broken (`bodySculpt.js NECK_SEAM_R`, `bodySculpt.json neckSeam.r`: now eased out
+  from 8 to 13 cm). The ICT neck's foot is fitted to the body's outline read smooth (`ictHead.js fitNeckToBody`:
+  `bodyProfile near`, not the nearest 1 cm row and 11° bin); its foot, inside the body, is taken further in to
+  `bodyProfile inside` (as smooth, each grid point the least of its own and its eight neighbours, so never out of the
+  body's own rows and bins), eased in with the same weight so there is no step up it.
+- **The halter's knot.** The cord went round her neck 4 cm above the straps' tops and its ends floated between; it now sits
+  lower (`garments.json gown.halter.cord.y`) and is tied at her nape: a knot over the cord and its two ends hanging 15 cm
+  down her back, one panel like the bandana's (`clothPattern.js gownMade`; `gown.halter.knot`, `tails`).
+
+Checked by `test/scriptRun4.test.js` (the arm's layer field smooth along and round it, the hands' heel inside the forearm
+and the wrist's weights, the calm pose in a gown and the plain calm rest relaxed, the neck's foot and the seam's hold with
+no step, the halter's knot and ends on her back); `test/faceFaults.test.js` and `test/neckSeam.test.js` read the rim as
+the fit does (smooth), `test/gownPicture.test.js` counts a halter's four panels, `test/rigClose.test.js` the new tuning.
+
+### The woman's photo, fifth round: palms to her thighs, a thin halter cord, the hairline, the elbow (WP-SCRIPTRUN5)
+
+The fifth pass on the user's photo (2027-01-01, round 514), from the lead's look at WP-SCRIPTRUN4's run. The photo and every
+run stay on this machine (`runs/scriptrun5/`); the tests use shapes drawn by code and made-up numbers.
+
+- **Palms to her thighs.** The gown's calm hands hung at a fixed place (`CALM_HANDS.near`), a few centimetres off a slim
+  woman's thighs, the fingers spread and a palm turned out. Now in a gown's rest (`handReach.json rest`: clips `gownIdle`,
+  gait `gown`) each hand is put against the outside of her own thigh where it hangs: the thigh's surface is read from the
+  mesh she is drawn with close up (`handReach.js thighProfile`: each vertex weighted to the thigh, in the thigh's bind
+  frame, its distance from the bone's line by its place along it and its angle round it), at the palm's height, `ahead`
+  rad forward of straight out at her side, `gap` m off it (the gown and a little air). The contact's kind `thigh` lays the
+  palm on it, the fingers down the thigh, the hand's pose `calm` (gently curled and together), the chest not turned
+  (`chest: false`). The two hand bones are not alike (sculpted round the rifle grip, the left turned a right angle from the
+  right), so a kind with `frame: "digits"` turns the hand by its own frame measured from its fingers' roots
+  (`handFrame`: the knuckles' way, across them, the palm's way; `handReach.json handFrame.along` the palm's middle); the
+  left index, which stood out, now has a sideways axis like the right's (`human.rig.json` digit `indexL` marked `swing`, its
+  `axis2` made by `scripts/rigDigits.mjs`) and the calm pose draws it in a little (`oppose.indexL`, as far as
+  `test/fingerHinges.test.js` lets it before it closes into the middle finger). On her close rungs only, like every touch;
+  the pirate's calm rest (`calmIdle`) is as it was. The step pictures held the hands half eased in (the touch eases in over
+  its kind's `in`, a third of the way after the settling frames): `tools/personFromPicture.js` now settles the figure at once
+  (dt 0) before the dressed picture.
+- **The halter's cord.** The "bulky, crumpled silver rope" was not the cord: her looks said no jewellery, so her seed's crowd
+  person (`sim/personLooks.js`) gave her a bead necklace and a wrist chain. A picture's jewellery is not read, so a person
+  from a picture now wears none (`pictureSubject.js personOver`: an empty list, which `ai/agents.js normalizeAgent` keeps).
+  The cord and the knot are drawn as round cords of the gown's colour (`garments.json gown.halter.cord.tube`: r 2.2 mm, the
+  knot 4.2 mm): a panel with `tube` lines (`clothPattern.js`) is placed and seamed as before but not drawn as cloth
+  (`clothDrape.js` marks it, `clothFigure.js drapeGeometry` leaves its triangles out), and a tube is drawn along each line on
+  the drape (`sim/clothFasten.js fastenItems`, `operator/clothFasten.js`; `fastenings.json tube`: the step along it, the
+  sides by distance).
+- **The hairline.** The frost was the scalp shells' white specular lobe (`hairCards.json shellLight.kk`, now 0.06 for 0.16)
+  on short pale tips over bare skin: the ICT head's scalp runs 2 to 3 cm past the cap's line onto the brow, with shells alone
+  there. Now the shells fade in over a band in front of the line (`hairStyles.json hairline.shells`, `hairBuild.js
+  shellEdge`), and in front of it their colour is the roots' to their ends (`shellsRoot`), so the hairline reads as the
+  root's colour with a soft edge.
+- **The elbow.** The bind's elbow is bent 110° (the rifle grip): a straight arm folds the back of it, the bind's outer corner,
+  and over the old 7 cm blend from the upper arm's skin to the forearm's that fold was a ledge under a knob (dual quaternion
+  or linear alike). The blend now runs over some 16 cm (`human.rig.json skinSeam.elbow` [0.72, 0.56] of the arm's t,
+  `rig.js armWeights`), for every figure. (Taking a slim arm's elbow in a little more by its envelope was tried and left
+  out: the arm's skin under a coat's sleeve went in past the waistcoat's beside it.) The arm's skin is again all forearm at its end (WP-SCRIPTRUN4's share of it with the hand,
+  `wristShare` on the arm, turned the cuffs' skin out through the sleeves and put the whole body on the hands' digit
+  skeleton; the hands' ring round the forearm keeps the wrist's blend).
+
+Checked by `test/scriptRun5.test.js` (no jewellery from a picture, the cord's and knot's tubes and their panels not drawn,
+the shells' edge and colour band, the hand's own frame, the thigh's surface and the calm poses, the elbow's skin blend, the arm's skin none of the hand's); `test/dqSkin.test.js` reads a vertex on its own skeleton (the hands' mesh
+on the digit skeleton), `test/garmentJoins.test.js` leaves out the body's neck under the ICT head's (not seen),
+`test/rigClose.test.js` the new tuning key.
+
 ## Left
 
 - **Rigging a generated model** (FEAT-4's second half): a person is rigged ([FEAT-166](../plans/PLAN.md#feat-166), and

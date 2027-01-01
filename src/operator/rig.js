@@ -220,9 +220,67 @@ function limbAlong(p, a, b, c) {
 /** An arm's skin weights at p (its side R or L, t along it: limbAlong): the trunk's at its top fading into the upper arm's, then the forearm's past the elbow. */
 function armWeights(p, side, t) {
   const wC = 1 - sm01((t + 0.05) / 0.3);
-  const wF = sm01((t - 0.88) / 0.24);
+  // (FEAT-495, WP-SCRIPTRUN5: from upper arm to forearm over SKIN_SEAM.elbow [from, span] of t, was [0.88, 0.24]: the bind's
+  // elbow bent 110°, a straight arm folded the back of it, the bind's corner, over a 7 cm blend into a ledge under a knob;
+  // over 16 cm the fold spread soft)
+  const wF = sm01((t - SKIN_SEAM.elbow[0]) / SKIN_SEAM.elbow[1]);
   const wU = Math.max(0, 1 - wC - wF);
   return [...trunk(p.y).map(([b, x]) => [b, x * wC]), ['upperArm' + side, wU], ['foreArm' + side, wF]];
+}
+/**
+ * The hand's share of the skin at p by its wrist (FEAT-495, WP-SCRIPTRUN4; SKIN_SEAM wrist): the arm's mesh ended at the wrist
+ * all forearm and the hands' mesh, sculpted round the bind's rifle grip (the wrist bent a right angle), all hand, its heel
+ * running up to 10 cm along the forearm inside the arm's skin; a hand turned off that grip (a calm hand along its forearm)
+ * swung that heel out of the forearm sideways, and the forearm's end out of the palm: a lump at the wrist. Now the skin goes
+ * from the forearm's to the hand's across the plane halving the bind's bend at the hand's pivot (REST hand; the forearm's line
+ * and the hand's own, CALM_HANDS.fingers), over wrist (m) either side of it. own: the mesh's own share where wrist is 0 (the
+ * arm's 0, the hand's 1). side R or L. ring (the hands' mesh): only its ring round the forearm's own line shared (within
+ * wristR of it, eased over wristRFade; tuckWrist's line): the palm's heel past it, which the bind's bent grip puts on the
+ * forearm's side of that plane, stays the hand's (taken as the forearm's, the wrist measured 7 cm across, sim/measure.js).
+ * → the hand's share 0..1.
+ */
+function wristShare(p, side, own, ring = false) {
+  const W = SKIN_SEAM.wrist;
+  if (!(W > 0)) return own;
+  const c = REST['hand' + side];
+  const n = (WRIST_N[side] ??= REST['hand' + side].clone().sub(REST['foreArm' + side]).normalize().add(V3(CALM_HANDS.fingers[side]).normalize()).normalize());
+  const h = sm01(0.5 + ((p.x - c.x) * n.x + (p.y - c.y) * n.y + (p.z - c.z) * n.z) / (2 * W));
+  if (!ring || !(SKIN_SEAM.wristR > 0)) return h;
+  const A = (WRIST_A[side] ??= wristAxes(side)), a = A.a, u = A.u, O = SKIN_SEAM.tuckOff;
+  const x = p.x - c.x, y = p.y - c.y, z = p.z - c.z, al = x * a.x + y * a.y + z * a.z;
+  const rad = Math.hypot(x - a.x * al - u.x * O, y - a.y * al - u.y * O, z - a.z * al - u.z * O);
+  return h + (1 - h) * sm01((rad - SKIN_SEAM.wristR) / Math.max(1e-4, SKIN_SEAM.wristRFade));
+}
+const WRIST_N = {};
+/**
+ * (FEAT-495, WP-SCRIPTRUN4) The bare hands' sculpt (sculpt.js bareHandOf: its wrist two capsules 7 cm up the forearm from the
+ * hand's pivot) drawn in towards the forearm's line behind the wrist, in place, once (d: the sculpt's part in figure space,
+ * toFigure): those capsules are centred on the hand's pivot, and the bare body's forearm ends round a line tuckOff (m) off
+ * it towards the calm hand's fingers (CALM_HANDS.fingers): the hand turned off the grip, the heel stood out of the forearm's
+ * side as a rod from the wrist up. From tuck behind the pivot along the forearm it is drawn over tuckLen onto the
+ * forearm's own line, tuckKeep of its girth kept round it (SKIN_SEAM). The bake left as it is.
+ */
+function tuckWrist(d) {
+  const { tuck: T, tuckLen: L, tuckOff: O, tuckKeep: K } = SKIN_SEAM;
+  if (d.wristTucked || !(L > 0) || !d.lb) return;
+  d.wristTucked = true;
+  const P = d.pos, lb = d.lb, n = P.length / 3;
+  for (let i = 0; i < n; i++) {
+    const s = lb[i] === 4 ? 'R' : 'L', c = REST['hand' + s];
+    const A = (WRIST_A[s] ??= wristAxes(s)), a = A.a, u = A.u;
+    const x = P[i * 3] - c.x, y = P[i * 3 + 1] - c.y, z = P[i * 3 + 2] - c.z, al = x * a.x + y * a.y + z * a.z;
+    if (al > -T) continue;
+    const t = sm01((-al - T) / L), k = 1 - t * (1 - K), o = O * t;
+    P[i * 3] = c.x + a.x * al + (x - a.x * al) * k + u.x * o;
+    P[i * 3 + 1] = c.y + a.y * al + (y - a.y * al) * k + u.y * o;
+    P[i * 3 + 2] = c.z + a.z * al + (z - a.z * al) * k + u.z * o;
+  }
+}
+const WRIST_A = {};
+/** (tuckWrist's) the forearm's direction at the wrist (a) and the calm hand's fingers' square to it (u), bind space. */
+function wristAxes(s) {
+  const a = REST['hand' + s].clone().sub(REST['foreArm' + s]).normalize(), f = V3(CALM_HANDS.fingers[s]).normalize();
+  return { a, u: f.addScaledVector(a, -f.dot(a)).normalize() };
 }
 function trunk(y) {
   if (y < 0.98) return [['hips', 1]];
@@ -270,7 +328,12 @@ function skinRange({ SI, SW, G }, name, pos, lb, i0, i1) {
     p.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
     let w;
     G[i * 2 + 1] = p.y;
-    if (name === 'hands') (w = [[lb[i] === 4 ? 'handR' : 'handL', 1]]), (G[i * 2] = 4);
+    if (name === 'hands') {
+      // (WP-SCRIPTRUN4: its heel by the wrist shared with the forearm: wristShare)
+      const s = lb[i] === 4 ? 'R' : 'L', h = wristShare(p, s, 1, true);
+      w = [['hand' + s, h], ['foreArm' + s, 1 - h]];
+      G[i * 2] = 4;
+    }
     else if (name === 'face') {
       const t = sm01((1.555 - p.y) / 0.05);
       w = [['head', 1 - t], ['neck', t]];
@@ -305,6 +368,10 @@ function skinRange({ SI, SW, G }, name, pos, lb, i0, i1) {
         const side = l === 3 ? 'R' : 'L';
         const t = limbAlong(p, a.S, a.E, a.C);
         w = armWeights(p, side, t);
+        // (WP-SCRIPTRUN4 shared its end by the wrist with the hand (wristShare); FEAT-495, WP-SCRIPTRUN5: no more, the arm's
+        // skin its forearm's to its end as before: the hands' ring round the forearm carries the wrist's blend (wristShare
+        // ring), while the arm's share turned his cuffs' skin with the hand, out through his sleeves by 2-4 mm, and put his
+        // whole body on the digits' skeleton (figureDetail.js fineSkin: a vertex of the hand's by a finger's root))
         G[i * 2] = 1;
         G[i * 2 + 1] = t;
       } else if (l === 5) {
@@ -358,9 +425,10 @@ function skinRange({ SI, SW, G }, name, pos, lb, i0, i1) {
  * side of the crotch's middle (m), not split at x = 0; crease: a limb's place along it blended between its two segments'
  * readings over this difference of their distances (m), not the nearer's alone (operator/rig.js limbAlong); shoulder,
  * shoulderFade: the trunk's skin within shoulder of an upper arm's line (m, past its start) weighted as the arm's own skin
- * there, fading out over shoulderFade further.
+ * there, fading out over shoulderFade further. elbow: an arm's skin from its upper arm's to its forearm's from t elbow[0] over
+ * elbow[1] (t along the arm: 1 the elbow; armWeights).
  */
-export const SKIN_SEAM = tuned('human#human', { jump: 0.25, band: 0.05, passes: 60, mid: 0.03, crease: 0.04, shoulder: 0.08, shoulderFade: 0.05 }, { group: 'skinSeam' });
+export const SKIN_SEAM = tuned('human#human', { jump: 0.25, band: 0.05, passes: 60, mid: 0.03, crease: 0.04, shoulder: 0.08, shoulderFade: 0.05, wrist: 0.02, wristR: 0.024, wristRFade: 0.01, tuck: 0.005, tuckLen: 0.03, tuckOff: 0.027, tuckKeep: 0.4, elbow: [0.72, 0.56] }, { group: 'skinSeam' });
 /**
  * The parts whose seams are smoothed: the bare body (one closed mesh, no seams, pockets, pads or straps). Not the clothed
  * body and legs: their pockets, straps and boots' parts are pieces of their own in the mesh, and smoothed apart from the
@@ -526,7 +594,7 @@ function geometryOf(d, off, skin, skinned = null) {
  */
 let SKIN_V = null;
 const skinVersion = () =>
-  (SKIN_V ??= builderVersion('skin', 2, [skinWeights, skinStart, skinRange, segParam, limbAlong, armWeights, trunk, sm01, smoothSkinSeams, [...SEAM_PARTS], bakeSkin, vertexCurvature, bakeCurvature, bakeThin, SKIN_RULES.preIntegrated, SKIN_RULES.transmission, BONES, SC.ARMS, [...SKIN_PARTS]]));
+  (SKIN_V ??= builderVersion('skin', 2, [skinWeights, skinStart, skinRange, segParam, limbAlong, armWeights, wristShare, CALM_HANDS.fingers, trunk, sm01, smoothSkinSeams, [...SEAM_PARTS], bakeSkin, vertexCurvature, bakeCurvature, bakeThin, SKIN_RULES.preIntegrated, SKIN_RULES.transmission, BONES, SC.ARMS, [...SKIN_PARTS]]));
 const skinSlot = (d) => `skin|${skinVersion()}|${d.partKey}`;
 /** A geometry made from a sculpted part → that part's key (name@spacing): bareFeet keeps its result under it. */
 const GEO_PART = new WeakMap();
@@ -4758,18 +4826,25 @@ CLIPS._rest = [1, () => freeHands(stance(pose0()), [0.23, 0.93, 0.03], [-0.23, 0
 // hips) rests and walks with her arms nearer her sides, at x near (gownIdle, gownWalk): straight past her hips, beside her thighs)
 // (twist: the share of a calm hand's twist turned in the forearm in a gown's rest and walk, lTw / rTw; align: there its lAl / rAl,
 // the wrist left a little bent as a relaxed one is: the bind's rifle grip straightened whole wrung the wrist's skin into a lump)
-export const CALM_HANDS = { l: [0.36, 0.66, 0.04], r: [-0.36, 0.66, 0.04], near: 0.29, twist: 0.5, align: 0.8, lPole: [1, -0.3, -0.6], rPole: [-1, -0.3, -0.6], swing: 0.13, fingers: { L: [0.05, -0.052, 0.027], R: [0.04, -0.061, 0.025] }, knuckles: { L: [0.027, 0.033, 0.004], R: [0.045, 0.017, 0.014] } };
-/** The calm rest with the hands at x (CALM_HANDS: l and r, or near), tw of their twist in the forearms. */
-const calmRest = (x, tw = 0) => (t, u) => {
-  const H = CALM_HANDS, p = freeHands(pose0(), [x, H.l[1], H.l[2]], [-x, H.r[1], H.r[2]], H.lPole, H.rPole), f = TAU * u;
+// (WP-SCRIPTRUN4, the lead: "the hands still held a little away from the thighs, fingers spread": with the palm turned to her
+// thigh and the fingers curled to it (align, the pose calm) near 0.3 lays a slim woman's fingertips on her gown beside her
+// thighs, the average man's 3 cm off, a wide-hipped woman's 1 cm into it (the live cloth gives); the wrist's lump was the arm's and the
+// hand's meshes each rigid at the wrist (rig.js wristShare now shares it), not the twist: twist 0 (the forearm turned by a share
+// of the hand's twist turned the elbow's skin with it, a ridge there; the hand's twist is spread along the forearm by the
+// skinning, skinning.json elbow.twist) and align 0.95 (the palm to her thigh, the wrist hardly bent: not cocked in the walk);
+// her fingers gently curled and together: figureDetail.js handPoseOf, the rig's pose calm)
+export const CALM_HANDS = { l: [0.36, 0.66, 0.04], r: [-0.36, 0.66, 0.04], near: 0.3, twist: 0, align: 0.95, lPole: [1, -0.3, -0.6], rPole: [-1, -0.3, -0.6], swing: 0.13, fingers: { L: [0.05, -0.052, 0.027], R: [0.04, -0.061, 0.025] }, knuckles: { L: [0.027, 0.033, 0.004], R: [0.045, 0.017, 0.014] } };
+/** The calm rest with the hands at CALM_HANDS l and r (at 'l'), or a gown's at x near (at 'near'), tw of their twist in the forearms. */
+const calmRest = (at, tw = 0) => (t, u) => {
+  const H = CALM_HANDS, L = at === 'l' ? H.l : [H.near, H.l[1], H.l[2]], R = at === 'l' ? H.r : [-H.near, H.r[1], H.r[2]], p = freeHands(pose0(), L, R, H.lPole, H.rPole), f = TAU * u;
   p.chest = [IDLE.chest * sin(f), 0, 0]; p.spine = [IDLE.spine * sin(f), 0, 0]; p.head = [IDLE.headPitch * sin(f), IDLE.headYaw * sin(f + 0.9), 0];
-  p.lAl = p.rAl = tw > 0 ? CALM_HANDS.align : 1;
+  p.lAl = p.rAl = at === 'near' ? H.align : 1;
   p.lTw = p.rTw = tw;
   return p;
 };
-CLIPS.calmIdle = [IDLE.period, calmRest(CALM_HANDS.l[0])];
+CLIPS.calmIdle = [IDLE.period, calmRest('l')];
 // (WP-SCRIPTRUN3: in a gown, her arms nearer her sides: CALM_HANDS.near)
-CLIPS.gownIdle = [IDLE.period, calmRest(CALM_HANDS.near, CALM_HANDS.twist)];
+CLIPS.gownIdle = [IDLE.period, calmRest('near', CALM_HANDS.twist)];
 CLIPS.calmWalk = [1.1, (t, u) => {
   const H = CALM_HANDS, f = TAU * u, s = sin(f);
   const p = freeHands(walkLegs(pose0(), f, 0.42), [H.l[0], H.l[1] + 0.02, H.l[2] + H.swing * s], [H.r[0], H.r[1] + 0.02, H.r[2] - H.swing * s], H.lPole, H.rPole);
@@ -5769,6 +5844,7 @@ export function loadAnatAssets({ lod = 'game', sync = false } = {}) {
   cache[key] = sculptParts(['anat', 'faceBare', 'handsBare'], { anat: H.person, faceBare: H.face, handsBare: H.handsBare }, { sync }).then(async (R) => {
     toFigure(P.H, R.faceBare);
     toFigure(P.R, R.handsBare);
+    tuckWrist(R.handsBare); // (FEAT-495, WP-SCRIPTRUN4: its heel up the forearm drawn in)
     // (each part skinned in a frame of its own: the three in one were ~100 ms of a frame after a group was
     // placed; PLAN3 GL, ENG-81)
     // (the body's weights a slice a frame, then its geometry on a frame of its own)
@@ -5838,6 +5914,7 @@ function bareSetOf(A, R) {
 function sculptedBareHands(d) {
   if (d.figured) return d.figured;
   toFigure(P.R, d);
+  tuckWrist(d); // (FEAT-495, WP-SCRIPTRUN4: its heel up the forearm drawn in)
   for (let i = 0; i < d.ao.length; i++) d.ao[i] = 1 - (1 - d.ao[i]) * BARE_HAND_AO;
   d.figured = geometryOf(d, null, 'hands');
   d.figured.userData.digitsRigid = true;

@@ -111,6 +111,7 @@ import { anatReady } from './operator/clothFigure.js';
 import { people } from './render/people.js';
 import { FilmPlayer } from './cinema/filmPlayer.js';
 import { workers } from './ui/workers.js';
+import { RebuildAhead } from './ui/rebuildAhead.js';
 /** A scene that is a film played by the intro's player (the intro, the office raid, the spell hall), by its kind: cinema/films.js (PLAN3 HE). */
 import { isFilm, filmOf, filmEndTitle } from './cinema/films.js';
 import { followShips } from './render/followShips.js';
@@ -186,6 +187,8 @@ const prebuild = new Prebuild(); // their worlds built ahead, in a worker (never
 // the scene file's bake (sim/bake.js, editor/fileMenu.js): its places' worlds built ahead and kept;
 // a place it holds as it is now starts from it (load, zoneSim), else it is built as ever
 const bakes = new BakeStore();
+// an edit's place built again in a worker, the world as it was drawn till it is in (a group placed: ui/rebuildAhead.js, WP-PLACEFAST)
+const rebuildAhead = new RebuildAhead();
 /** The scene files (public/examples/scenes/: the index read here, each scene's file when it is opened; PLAN3 HE). */
 const SCENES = pageScenes();
 /** The scenes of their own in the index ({ id, title, page, movie, … }): the game menu's, the story's. */
@@ -1062,7 +1065,7 @@ function useSolver(s) {
 }
 
 // ---------------------------------------------------------------------------
-function load(desc, fresh = true) {
+function load(desc, fresh = true, built = null) {
   // (its city buildings' files read first: a scene opened by a way that did not read them waits for them, world/gen/city/cityFiles.js)
   if (!cityFilesReady(desc)) return loadCityFiles(desc).then(() => load(desc, fresh));
   // (and its lands' files: the islands, beaches and coasts, FEAT-200 stage 7, files/landFiles.js)
@@ -1072,6 +1075,8 @@ function load(desc, fresh = true) {
   if (!sceneEntriesReady(desc)) return loadSceneEntries(desc).then(() => load(desc, fresh), () => load(desc, fresh));
   // the scene before it left: every sound it started stopped and let go (audio/sceneSound.js: the
   // SoundScape, the voices over it, the radio and its speech), whatever started them
+  // (a world on its way from an edit's background build is not this one's: ui/rebuildAhead.js)
+  if (!built) rebuildAhead.cancel();
   sceneSound.leave(fresh ? 'scene left' : 'restart');
   sceneSound.begin(desc?.name ?? null);
   // (and its work in the page's workers: the meshing, the climbers' plans, the creatures' sculpts: ui/workers.js)
@@ -1099,12 +1104,13 @@ function load(desc, fresh = true) {
   // the last simulation and its places' let go: their air's GPU buffers (sim/simulation.js dispose)
   for (const s of oldSims) s?.dispose?.();
   const tb = performance.now();
-  const baked = bakes.take(scene); // (its bake, if it has one that holds this place as it is now)
+  // (its bake, if it has one that holds this place as it is now; or the world an edit's restart had built in a worker: restart)
+  const baked = built ?? bakes.take(scene);
   const was = fresh ? null : sim?.world; // (a restart: the place built again, its surface's meshes kept where nothing changed)
   sim = createSimulation(scene, baked);
   if (was) sim.world.rebuildOf = was; // (render/worldSurface.js carry; let go below)
   if (scene.zones) openEdges(sim.world, scene.zone); // (its edges open onto the areas beside it: areaBeyond)
-  lastBuild = { ms: Math.round(performance.now() - tb), baked: !!baked, at: Date.now() };
+  lastBuild = { ms: Math.round(performance.now() - tb), baked: !!baked && !built, worker: built ? rebuildAhead.stats.lastMs : null, at: Date.now() };
   loadMark('world', { worldMs: lastBuild.ms });
   useSolver(sim);
   syncWeather(false);
@@ -1151,8 +1157,28 @@ function load(desc, fresh = true) {
   deployCtl.show(!!deployTarget(scene));
 }
 
-function restart() {
+/**
+ * The place started again from its scene (an edit, the Restart button). o.later (a group placed: editor/editor.js
+ * placeGroup; WP-PLACEFAST, ENG-81): its world built in a worker (ui/rebuildAhead.js), the place as it was drawn and run
+ * till it is in, then started from it (o.then after); a scene of places, no worker, or a description that cannot be sent:
+ * at once, as before. Whether it went to the worker.
+ */
+function restart(o = null) {
+  rebuildAhead.cancel();
+  if (o?.later && sim && !scene.zones) {
+    // (its objects' params filled in as load fills them: the worker builds what load would)
+    for (const ob of scene.objects) ob.params = { ...defaultParams(ob.type), ...(ob.params ?? {}) };
+    const desc = scene;
+    const sent = rebuildAhead.build(desc, (built, err) => {
+      if (scene !== desc) return; // (another scene opened meanwhile)
+      if (err) console.warn('restart: the background build failed, built here', err);
+      load(scene, false, built);
+      o.then?.();
+    });
+    if (sent) return true;
+  }
   load(scene, false);
+  return false;
 }
 
 let restartTimer = 0;
@@ -2118,6 +2144,7 @@ const editorCtx = {
   place: () => placeNow(),
   load,
   restart,
+  warmRebuild: () => !scene?.zones && rebuildAhead.warm(),
   state,
   setTool,
   playGui: gui,

@@ -539,16 +539,19 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   Headwear, jewellery, weapons, prints and patterns are not read (a plain colour a garment); his garments are the
   library's templates in the picture's colours, not their cut. See
   [a person shaped and dressed by the picture](local-3d-generation.md#a-person-the-blank-person-shaped-and-dressed-by-the-picture).
-- **A woman in a long dress from a photo keeps these limits (WP-SCRIPTRUN1, WP-SCRIPTRUN2 and WP-SCRIPTRUN3, the user's photo runs of
-  2026-12-31).**
+- **A woman in a long dress from a photo keeps these limits (WP-SCRIPTRUN1 to WP-SCRIPTRUN5, the user's photo runs of
+  2026-12-31 and 2027-01-01).**
   - In the stride a long gown's skirt still wraps each leg (the live cloth is tethered to where the CPU skins her); the
     slit opens for the leg on its side and the step is shorter, but without a slit the back leg's shin can still pass
     out through a fitted floor-length skirt.
   - Her sandals' straps are bands cut from the library's closed sandal shell (WP-SCRIPTRUN3: on her skin, a thin sole, an
     ankle band and a back stay; no clear straps); their edges are ragged (the shell's rings cut, not modelled straps), the
     foot under them the body's plain foot (no toes of its own), the heel post a stick behind it.
-  - The halter's cord behind the neck is a narrow live panel: on one side it can slip off the strap's top, the strap then
-    hanging short of the neck; the bodice's sides by the arms show small gaps where the corset's cut meets them.
+  - The halter's cord (WP-SCRIPTRUN4: lower on the neck, tied at the nape with two ends down the back; WP-SCRIPTRUN5: drawn
+    as round cords of a few mm over its panels' places) still follows its cloth panels, skinned to her, not live: its ends
+    lie on her back stiffly, the knot is a crossed cord and two ends, not a tied bow, and at the neck's sides it can stand a
+    few millimetres off;
+    the bodice's sides by the arms can show small gaps where the corset's cut meets them.
   - Thin straps are read by a line of the dress's colour crossing the strap regions (`stripCross`): dark hair lying over
     a bare shoulder in the dress's colour also reads as a strap, and a halter is told from straps by where the strap's
     pixels lean (towards the neck), so a strap seen at a slant can read as a halter.
@@ -565,13 +568,29 @@ what happens, why, and where the code is. What is simply not built yet is in [th
     it reads wider); the bones stop at their least width (0.75) and the flesh is slimmed only so far (muscle at least -0.6),
     so a very slender arm comes out up to ~1 cm wider than the picture's. The bind pose holds a rifle, so a girth over π is
     taken as the arm's width, a round arm's.
-  - A calm hand in a gown turns half its twist in the forearm and keeps its wrist a little bent; the bind's rifle grip is
-    still undone at the wrist, and at the near rung (the whole hand baked) the wrist can show a small lump.
+  - A calm hand in a gown (WP-SCRIPTRUN5) is put against her own thigh on her close rungs only (her hands reach by the
+    rung, as every touch): further off it hangs at the clip's place (`CALM_HANDS.near`), a few centimetres out from a
+    narrow thigh. The thumb lies a little apart from the hand, and the thigh is read from her bare body, not the gown over
+    it (`rest.gap` stands for the cloth). The wrist is one skin, but the hands are still sculpted round the rifle grip:
+    straightened, the wrist's crease side is stretched over 2 cm and can look thin, with a dark ring where the hands'
+    mesh meets the arm's. The elbow, sculpted bent 110°, keeps a soft rounded bulge behind it when the arm hangs straight
+    (WP-SCRIPTRUN5 spread the skin's blend over it and the ledge under it is gone; a corrective shape for the straight
+    arm, or a body bound straight, is not done).
+  - The ICT head's neck still meets her body's neck in a faint collar line in front on a slim neck (WP-SCRIPTRUN4 smoothed
+    the body's side of the seam and the fit's outline): the head's neck crosses into the body nearly along its surface, so
+    where the two meet is ragged. WP-SCRIPTRUN5 measured it: in the fit's own numbers (the bind, the drawn close mesh) the
+    head's foot is 2-5 cm inside the body below the fit's top and 2 mm out above it, yet drawn its ragged edge shows
+    outside the body in front; not the skin's cover, a garment's press, the pose (also in the bind) or another body mesh.
+    Following the body under the top (its near, its inside or between) gave a skirt outside or no change, and was left
+    out. A neck shaped as one surface with the body's is not done.
   - The bodice is pushed off her skin between its vertices in its drape (4 mm); in her rest the cloth follows its own skin
     weights, and a pin-hole can still show at its side by the arm.
   - The soft wave is drawn on the guides' 16 points: its wavelength at least ~0.3 m, longer than a real loose wave's; the
     cards' own small curl gives the crinkle between.
-  - Jewellery (a necklace, earrings, a ring) is not read.
+  - Jewellery (a necklace, earrings, a ring) is not read: a person from a picture wears none (WP-SCRIPTRUN5: not her seed's
+    crowd jewellery).
+  - The hairline (WP-SCRIPTRUN5) is the scalp shells fading in over 2 cm in front of the cap's line, the roots' colour
+    there: a soft band, still a little lacy close up (the shells' layers over bare skin), not single hairs at the edge.
   - On the mock's capsule shell (`--mock --shell`) a long dress with heels fails the shell's `pokeMax` check (a little
     over the 0.1 of the covered paint allowed through it): the shoe shell and the hems on thin capsules; a real TRELLIS shell of
     her is the test.
@@ -675,10 +694,19 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **The 🔌 Cable tool's auto node kind treats only a terrain as ground** (cableTool.json `groundTypes`): a floor, a deck
   or a road made as an object is an object, so a click on it makes an attach node hooked to it, not a point. Pick the
   point node kind in Properties for a plain anchor there. See [the Cable tool](physics/cables.md#editor-api).
-- **A cable follows the objects and curves it is on in the editor, not in Play** (WP-CABLES3, objects/cableSources.js):
-  an attached point, an object hook, an edges node and a curve node are worked out again when the scene is built
-  (a move with the gizmo, a curve's handle dragged); in Play their pins stay where they were built, so a vehicle
-  driven off leaves the cable's end behind.
+- **A cable follows a curve only in the editor; objects and their parts in Play only where they are drawn or simulated as
+  moving** (WP-CABLES3, WP-CABLES4: objects/cableSources.js, sim/pinFollow.js): a curve node is worked out again when
+  the scene is built, but its pin stays in Play (a curve does not move there). An object's pin follows in Play its
+  drawn group of the props renderer (library objects with their meshes and bones as loaded, floating ships) or its moving body of the
+  simulation (`cableShapes.json` `follow.movers`: cars, boats afloat); the scene's people and animals (drawn by
+  render/enemies.js, render/animals.js) and the code-drawn vehicles with no moving body are neither, so a cable's end
+  on them stays where it was built. Play with no view (headless) has no drawn frames: only the moving bodies.
+- **A part of an object is found by its name in the drawn model** (WP-CABLES4, render/cableFollow.js): a prop whose
+  meshes are merged by material (render/props.js `MERGED`), an object drawn as voxels only and a mesh with no names
+  have no parts, so the 🔌 Cable tool takes the whole object there; a name two nodes share is passed over. A part
+  renamed or gone from its file is followed as the whole object. In the editor a part's node follows its object (its
+  frame), not a part posed apart from it (a door set open in its parameters after the cable was tied); Play puts the
+  pin on the part where it was picked (`partLocal`). The drawn frame is last frame's: the pin lags the part one frame.
 - **Edges are read from the drawn mesh round the click** (WP-CABLES3, cableShapes.json `edges`): only the triangles
   within `radius` m of the click (at most `maxTris`), so a chain stops at that reach; skinned meshes (people, animals)
   and the instanced voxels give no edges (their box's then).
@@ -794,22 +822,47 @@ what happens, why, and where the code is. What is simply not built yet is in [th
   leader's kick and the door open after `arena.drill.breach.time` s (no flash-bang, no charge, nothing behind the door to
   clear); the breached door is open for that run only (↺ Reset shuts it). A drill's poses (crouched, the kick) are the
   clips played in place, his feet not fitted.
-- **The drills' moments are told in the arena only** (WP-GROUPGRAPH1): `inCover`, `doorBreached` and `groupArrived` are
-  the arena's events; in a scene's Play (sim/groupFlows.js) a cover act lets a squad's own AI take cover (ai/tactics.js,
-  under fire) and holds the others, a breach act sends them to its `at` point (the squad's own room breach on its way in)
-  or gives them back their own AI, and a link waiting on those events does not move on.
+- **The drills' moments in Play: inCover and doorBreached are a squad's** (WP-GROUPGRAPH3, sim/groupFlows.js `moments`): they are told from the squad AI's own cover
+  (cells it picks while bounding, ai/squad.js) and its own room breach (ai/tactics.js); a patrol's men (the guard AI) and
+  animals hold on a cover act and are never told `inCover`, and a patrol's breach act is a walk to its point.
+- **A breach act needs a room on the squad's grid** (ai/groupFlowPlay.js `breachRoomOf`): a room is an enclosed wide
+  area of the floor the squad's grid was built on; a room on another floor, or a building whose way in the grid does not
+  find (rescueTeam's house: the team reaches its front and climbs, the route ends there), is not reached and
+  `groupArrived` is not told; the arena's 🔒 shut door is not a scene door (a scene's locked door is blown by the squad's
+  own sapper, if it has one). A contact seen on the way ends the move (ai/squad.js, as a clearing), and the room is not
+  told reached.
+- **A grazing flock or a ridden patrol does not go to a move's point** (campHome's sheep keep to their grazing area,
+  pasture's elephant ride to its ride's route: sim/herds.js and the ride's own legs), so a route of moves for them never
+  arrives; a squad's or a plain patrol's does.
+- **The rescue team, unarmed, falls back from its preset threat** when the squad AI meets it (low on ammunition): a graph
+  that should keep it on its route needs a stage `retreat` no link reaches (the gate, `play.retreatStage`); the retreat
+  decided in the very first steps, before its graph has run, is not put to it.
 - **A scene's group converted from its old fields runs its own behaviour from its graph, not as stages of moves**
   (WP-GROUPGRAPH2, ai/groupGraphs.js `groupGraphOf`): its graph's first stage runs its layer stack as it is (`behave
   'layers'`), so its route stays the patrol's own (`behaviour.route`, the scene's `patrolPath`: posts, waits, the
   order), its formation the group's, its flight the flee layer's and the herd's (sim/herds.js), its contact the squad
   AI's; the graph's second stage (alarmed) marks the moment and runs the same again. A route as stages of `move` acts
-  would need Play to tell `groupArrived` (the arena only, above) and a ridden animal (the pasture's elephant) to take its
-  legs from the graph; the conversion keeps the positions the old way gave (test/groupGraph2.test.js: the same places
+  is drawn by hand (Play tells `groupArrived` since WP-GROUPGRAPH3, above; a ridden animal, the pasture's elephant, does
+  not take its legs from the graph); the conversion keeps the positions the old way gave (test/groupGraph2.test.js: the same places
   within groupFlow.json `convert.same.tol` m over `convert.same.secs` s).
-- **Only the 👥 Groups' placed groups are converted** (WP-GROUPGRAPH2): the scenes' other teams (the squad, guard post,
-  camp patrol, cavalry, enemy and guarded-office objects: 14 scenes have a squad, 15 an enemy post) are models of their
-  own with their AIs' parameters, not groups with a definition; they run as before and have no graph. Placing them as
-  groups instead (their men, routes and orders as a group's) is a scene's rework, one by one.
+- **The squads, guard posts and guarded offices are not groups yet** (WP-GROUPGRAPH2; the camp patrols and cavalry are since
+  WP-GROUPGRAPH4, below): the scenes' squad, enemy and guarded-office objects (14 scenes have a squad, 15 an enemy post) are
+  models of their own with their AIs' parameters, not groups with a definition; they run as before and have no graph.
+- **A camp patrol or cavalry made a group keeps its old team** (WP-GROUPGRAPH4, ai/groupTeams.js, models/groupExpand.js): its
+  members are built by its old model (library/models/campPatrol.json, cavalry.json) from what the group says of them, so
+  they are the same men and mounts and move the same (test/groupGraph4.test.js: the very records, and the same places over
+  groupTeams.json `same.secs` s headless as the files before the change); what the group says: its men's count (a camp
+  patrol), how many it rides and its route (cavalry: *Ridden animal* and the route), its side (cavalry: friend blue, enemy
+  red), a camp patrol's route changed (walked as a drawn path: the round's in-file walk becomes the drawn path's guard
+  walk) and the drawn path, area and home where it is placed. The rest stays the team's, not the editor's: the camp
+  patrol's call sign (Kilo, Lima: not one of the Groups' Alpha … Echo), expertise, armour and recoil, the cavalry's cloth,
+  king, archers and seed; the members' agents are the team's names for them (their kit, looks and seats the model's, not
+  the agent's); a camp patrol's side is the model's (red); the group's formation, layers, tactics and morale are not read
+  for its members (their AIs are the model's: the camp patrol's fire team, sim/mounts.js's cavalry). A group of its own
+  members (agents with their kits, a ride by ai/groupRide.js) is a group without a team: taking it out of
+  `behaviour.team` in the file makes one, its men then a squad of the group's and its riders the ride's, which do not walk
+  or ride as the old team did. Its graph runs its own behaviour as any converted group's (above); the scenes' camp patrols
+  and cavalry were converted once (convertSceneTeams), an old file with them still loads them as the old objects.
 - **The rescue team's film moves its people itself** (rescueTeam's movie script: put, walk, play): its two groups' graphs
   run their own behaviour (hold) under it, as their layers did; the film's cues are the scene's, not the graph's.
 - **The arena's dock is the editor's, not the group's** (WP-GROUPGRAPH2, editor/groups/arenaDock.js): below or beside the
@@ -957,6 +1010,19 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 
 ## Shaders compiled once
 
+- **A group placed shows a moment later** (WP-PLACEFAST, ui/rebuildAhead.js): its place is built again in a worker and
+  the group appears when that world is in (the worker's build, ~0.1–1 s; the first placement after Edit world opened may
+  wait for the worker's modules too). Meanwhile the place is the one before it, and the selection's box stands at the
+  group's point without its height. In a world of places (zones) and without workers the place is built at once, as
+  before: the placing frame there still costs the world's build. Other edits (moving, deleting, the properties) still
+  start the place again at once ([ENG-80](../plans/PLAN.md#eng-80)).
+- **An edit's worker is one more copy of the place builder's modules** (ui/rebuildAhead.js: a worker of its own beside
+  the places' prebuild, made as Edit world opens), and the edited place's arrays are built twice over while it is on its
+  way (the world drawn and the one coming). (WP-PLACEFAST)
+- **A program can still be compiled at its first draw** when three asks for a new one without the material changing:
+  the scene's lights or shadows counted otherwise (the light rig keeps them fixed: render/lightRig.js), a new fog or
+  environment map; and a material changed more than src/files/rules/placeFast.json `compile.staleMax` times, or drawn
+  outside the view's scene (the overlay's flames and particles, a one-off render). (WP-PLACEFAST)
 - **The first open on a new browser profile, or after a browser, GPU driver or Windows graphics update, still compiles
   every program** (the figure's ~105 s cold on a Radeon 780M through ANGLE/D3D11, behind its stand-in). A page cannot
   store compiled programs (WebGL has no program binary, WebGPU no pipeline cache); the browser's own GPU shader disk
@@ -1229,13 +1295,26 @@ what happens, why, and where the code is. What is simply not built yet is in [th
 - **A placed dog's handler and post**: a Dog with a leash and no squad is taken by the nearest man of its side among
   the simulation's men (`world.enemies`), never by you; at its first look with no one near it is tied to another
   creature's tie post or one in `world.tiePosts`, not to a fence, a hitching rail or a tree. (WP-TACKREINS)
-- **The lead and reins do not collide with the animal**: as lines they hang through its body where they would drape
-  over it. (WP-TACK)
+- **The lines' body proxy is coarse**: a lead or the reins drape over a few capsules (a dog's back and neck; a horse's
+  barrel, neck and face), not the hide itself: over the withers, the chest's sides or a thick coat they lie a few cm
+  off or into it, and the head is left out (a rein can pass through the jaw or the cheek when pulled across it). The
+  capsules follow the posed bones only where the renderer has drawn the animal; elsewhere they are at its rest pose.
+  The lines do not touch other animals, the rider's legs or the saddle. (WP-TACK3)
 - **The hanging lead and the resting reins are rigid**: drawn as part of the object on the neck, they do not swing.
   (WP-TACK)
-- **Only dogs, horses and elephants wear tack**: the elephant its howdah (FEAT-480, WP-ANIMALRIDE; the cavalry's war
-  elephants still the figure's own variant); a donkey, a camel or cattle have none. (WP-TACK; the knights' barding is
-  the kit's since WP-TACK2)
+- **Dogs, horses, cattle, goats and elephants wear tack**: there is no donkey, mule or camel species in the engine (a
+  📦 camel is an imported mesh fitted to another species' rig, and fitted beasts wear no tack), so they have none; one
+  added as a hoofed species gets the horse's by a kind entry and `node scripts/measureTackFit.mjs`. The elephant wears
+  only its howdah (no collar, bridle or reins: a mahout steers it with his feet). (WP-TACK, WP-TACK3)
+- **Cattle are not ridden**: their saddle is a pack saddle for their bags (the riding seat and the rider's pose are the
+  horse figure's alone); a goat wears no saddle, only its saddlebags. (WP-TACK3)
+- **A fitted species' tack is the horse's reshaped**: each vertex is moved by the species' measures (its spine chain and
+  16 × 5 cross-sections a link), so the bridle's noseband on a broad bovine muzzle, the stirrup irons and the buckles
+  bend a little, and a piece crossing from one link of the chain to the next (the cheekpieces at the poll) may kink
+  slightly; the fit is measured on the species' default coat's figure (a goat buck's variant wears the doe's fit).
+  (WP-TACK3)
+- **A beast's lead has no object of its own**: it is drawn only as a line (within `lines.sim.within` m of the eye);
+  further off, or with nobody holding it and no line, nothing hangs from the collar's ring. (WP-TACK3)
 - **A horse cloth's legs and rider** (FEAT-465, WP-TACK2): the simulated barding or caparison collides with the
   horse's barrel, neck and upper legs (capsules), not its lower legs, its tail or its rider's legs; baked (near, far)
   it is skinned to the body's bones and a striding foreleg or the rider's boot can pass through its front or sides.
@@ -1615,31 +1694,59 @@ The field: [A corn field](world/terrain-and-vegetation.md#a-corn-field). Numbers
 
 ## An island group from its place (FEAT-474)
 
-[islands-from-place.md](world/islands-from-place.md), scripts/islandsFromPlace.mjs (WP-GEOISLANDS, stage 1):
+[islands-from-place.md](world/islands-from-place.md), scripts/islandsFromPlace.mjs (WP-GEOISLANDS, stage 1; WP-ISLANDS2, the far land and the sea bed; WP-ISLANDS3, the far houses, the holes and the house files):
 
-- **The sea bed is held to 9.5 m** under the sea (`sea.maxDepth`). The terrain's base is at most 10 m thick, so
-  deeper water is flattened at that depth. Cliffs are cut down to the same depth.
-- **The coast comes from the heights**, not from OSM's coastline. Ground over 0 m is land. Within a focus area, land
-  that OSM covers is raised to 0.6 m, but a coastline drawn finer than the heights' step (zoom 13: about 12 m at 52°)
-  is not followed. Away from the focus areas the coast is the far grid's (100 m).
-- **A far place's far rung is a flat plate** at its land (render/farView.js `farRung`). The far land's hills appear
-  only once the place is built. A far place is 16.2 km across at voxels of 10 m, and is built only when the camera is
-  within `farView.json buildNear` of it.
+- **In a place's voxels the sea bed is held to 9.5 m** under the sea (`sea.maxDepth`), and cliffs are cut down to that
+  depth. The voxels are dense: a metre more of base is about 27 MB in a focus tile (600 × 600 m at 1 m) and ten metres
+  about 200 MB in a far place (16.2 km at 10 m), so the base stays 10 m. The real bed, bounded at `seaBed.maxDepth`
+  (120 m), is drawn round the place you are in (the scene's archipelago field) and gives the sea its colour. Inside a
+  built neighbour the bed is still its 9.5 m voxels, though the sea's colour there comes from the deeper field. Only the
+  focus tiles are shelves (the field eased up to their floor at their edges); at a far place's edge, when that far place
+  is the one you are in, the deep field can show its 10 m voxel floor's side under the water.
+- **The real bed is the far grid's**, resampled at 200 m (coarser for a big region: about 350 m for the Falklands,
+  within 400 000 nodes). Its shape near the shore is bounded by a slope (`seaBed.slope`), not measured, and it is
+  drawn only within `seaBed.extent` (8 km) of the place you are in.
+- **The coast follows OSM's coastline only near it**: within `coast.band` (24 m; a far place 150 m) of the line. Where
+  the heights' coast lies farther from OSM's, a strip between the two keeps the heights' side. The side comes from the
+  line's direction (the land on its left), so a coastline drawn the wrong way round in OSM turns its strip inside out.
+  Lakes' shores are OSM's water polygons, not the coastline. The mock has no coastline (the unit tests use made-up lines).
+- **The far rung's heightfield is made when the scene is written** (`proxy.field`): a terrain edited afterwards in the
+  editor keeps its old far rung until the scene is made again. It has 65 vertices along a far place's side (250 m apart
+  over 16.2 km), so a coast's detail and the roads do not show in it, and its sea bed is the voxels' 9.5 m under a plate
+  of the sea's colour.
+- **The far land's islets outside every place** are drawn by the sea bed's field (its land kept), at its 200 m cell, in
+  the archipelago's colours (sand, grass, rock by height and slope), not the biome's cover.
 - **A focus tile can be tall**: 600 × 600 m at 1 m voxels, as high as its relief plus the 10 m base. A steep focus
   area (Stanley's hills, Viti Levu's slopes) gives tall worlds. Their load time has not been measured.
 - **Big scene files**: each focus tile's layer stores a height for every 2 m cell (about 0.4 MB of text per tile). The
   mock's 27 tiles come to about 11 MB, and a real run with 6 focus areas comes to about 40 to 60 MB.
-- **Polygons with holes**: a multipolygon's inner rings (a clearing in a wood, a courtyard) are not cut out. Smaller
-  cover drawn later paints over larger cover, so a clearing that OSM maps separately still shows.
-- **Houses are the library's**: the house nearest the footprint's size within ×0.6 to ×1.6. Others are library
-  objects scaled uniformly (at most ×4), so a long terrace is a scaled village house. No new house files are generated
-  per footprint. Roofs and walls are not matched to the place's style or OSM's `building:levels`.
+- **Polygons with holes** (WP-ISLANDS3): a multipolygon's inner rings are cut out of the land, the water and the cover,
+  each given to the outer ring its first point lies in. An inner ring that crosses its outer ring, or a multipolygon
+  whose ways do not close into rings, loses that ring. A lake's island is a hole of the lake only when OSM maps it as
+  one; an island mapped on its own (`place=islet` over a lake) is painted over by the lake. The far rung's heightfield
+  does not show a lake (its 250 m vertices), nor its islands. The terrain's water area is the lake's outer ring (its
+  shape has no holes): its islands stay dry because the layer paints them land over it and raises their ground to at
+  least `water.isleMin` over the lake's level, so an island lower than that in the heights is raised.
+- **House files per footprint only for houses of the generator's sizes** (WP-ISLANDS3): a footprint of a house's kind
+  fitting 4 to 14 × 3 to 12 m gets its own file (its levels, roof pitch and materials, walls); the generator makes
+  rectangular gabled houses, so an L-shaped or round footprint is its oriented box, a hipped or flat roof is a gable
+  of that roof's pitch (a flat roof 10°), and `roof:colour` and `building:colour` are not read. At most
+  `houseFiles.max` (40) files a run (the most used; about a second each to make); the rest, and churches, sheds, offices
+  and buildings bigger than the generator's, are the library's nearest house or building scaled (at most ×4), as
+  before. A real run writes its house files into the project's library and its index (as the editor's House panel
+  does): each file holds the generator's parameters only (sizes rounded to the metre, storeys, roof, walls), nothing of
+  the place; they show in `git status` until removed or kept.
+- **The far houses are boxes with a gabled roof** (WP-ISLANDS3), in the biome's colours (not OSM's `building:colour`),
+  their walls at their levels × 2.8 m; a settlement without footprints is filled on a spiral round its middle, not
+  along its streets, and only on dry land (no slope test). They are drawn by the far rung only: inside a built far
+  place they are still the far rung's boxes (not walkable, no collision; you cannot enter them). Their footprints are
+  asked for round at most 24 settlements outside the focus areas (`farHouses.queryPlaces`), within the settlement's
+  radius (`towns.radius`); a town bigger than that keeps its outskirts' footprints only where the focus queries had them.
+  The far rung is made when the scene is written: houses added in the editor do not appear in it.
 - **Mangroves, cane and diddle-dee are approximations**: figs on mud, bamboo shrubs on soil, and low shrubs with red
   flowers, because the engine has no mangrove, sugar cane or dwarf-shrub kinds of its own.
 - **Ferries keep to a timetable from the rules** (every 120 min, 07:30 to 18:30) because OSM has no timetables. They
   are the service's ferries, which run across places, not the voyages' launches.
-- **Settlements outside the focus areas** keep only their land cover (OSM's residential land, painted as `town`) and
-  their roads. Their houses are not placed (later: houses at the far LOD).
 - **The local frame is a flat plane** (equirectangular round the region's middle). Over the Falklands' 1.45° of latitude, east-west lengths
   are off by up to about 2 % at the north and south edges. Every OSM feature and height goes through the same frame, so they
   stay aligned with each other.
@@ -1655,9 +1762,10 @@ The field: [A corn field](world/terrain-and-vegetation.md#a-corn-field). Numbers
   zone's water (a world's edge, `minOut` m at least, straight in when its line leaves the zone soon); a straight way
   in is tested for water depth at 5 m steps, not for rocks between them or other boats. Otherwise you start on the quay
   and `w.aboard.why` says why. (world/transport/routes/ferryArrival.js, src/files/rules/ferryStart.json)
-- **The deck is boxes**: the walk body is the deck floor, four rails and the deckhouse sized by the rig's `deck.*`
-  tuning, not the ferry model's own surfaces; stairs, the wheelhouse inside and the gangway are not walkable.
-  (ferryAfloat.js deckBoxes)
+- **The deck is boxes**: the walk body is its decks, saloons, stairs and benches as boxes of the plan's numbers
+  (src/files/rules/ferryAboard.json `plan`, kept by hand with the ferry model's authoring numbers), not the model's own
+  surfaces; the rails are in the walk body but not drawn on the model; the saloons and the wheelhouse inside and the
+  gangway are not walkable. (ferryAfloat.js deckBoxes, ferryPlan.js planBoxes)
 - **The story's memory of other zones lasts one run**: what a zone's world showed (a group down, an agent's feeling) is
   remembered from when you were last there (or a running neighbour showed it) and is not saved with the scene; a zone
   never visited reads as nothing. The optional `worlds()` hook (other running zones' worlds) is not wired in main.js:
@@ -1667,10 +1775,17 @@ The field: [A corn field](world/terrain-and-vegetation.md#a-corn-field). Numbers
   place can fall back ("by the town", the nearest dry land): the step says which, and does not fail. (geoCast.js findSpots)
 - **The townsfolk are groups, not the city's crowd system**: two neutral groups (a patrol round the town, a crowd on the
   quay), not FEAT-26's crowds; no shops, homes or schedules. (movieScene.groups.json)
-- **The penguin and the goose are drawn on the gull's figure**: their builds (stand, tail, legs) reshape it and their
-  coats colour it, but the wings are a gull's (a penguin's flippers are folded gull wings) and the faces the gull's.
-  Their library entries are data only (coats, feather tracts): no mesh, rig or picture of their own yet (the lead bakes
-  the pictures). (src/files/rules/birds.json, creatures/birds/penguin, goose)
+- **The penguin's and the goose's bodies are the birds' parts** (WP-SEABIRDS: each its own figure now): made with the
+  birds' old builder, so their necks are one fixed curve turned at its root (a goose's does not bend along its length:
+  grazing and preening turn it whole, its preen not reaching round to its wing as a goose's would), the face's white band
+  is patches on the head, not painted feathers, and the feet are not planted (no IK, as the other birds'). Their library
+  pictures are not baked yet (the lead's bake). (scripts/creatureFigures/makeSeabirds.mjs, bodies/seabirds.body.json)
+- **The penguin's dive is drawn, not simulated**: the sim floats it at the surface as a duck (sim/animals.js floatOn);
+  the renderer draws it under, porpoising, while it swims. It does not dive deep, hunt or hold its breath, and its body
+  under the water is not hidden by it any more than a duck's feet are. Its belly slide is by its seed when it runs, on
+  any ground (not only snow or ice). (render/animals.js poseSeabird, birds.json dive, slide)
+- **The baked meshes' colours are about**: the penguin's and the goose's object.glb (what the editor and the picture
+  show) colour its feathered parts by their coat's base and belly, not by the feathers' shader. (seabirdObject.mjs)
 - **Chickens and penguins are no flying group species**: GROUP_SPECIES' `flies` is now false for grounded birds,
   so a chicken group keeps to the ground (it already did in the bird life). (src/ai/groups.js)
 - **Members crossing zones go into a parked world**: a group member walking past the edge is handed to the neighbour's
@@ -1702,6 +1817,23 @@ The field: [A corn field](world/terrain-and-vegetation.md#a-corn-field). Numbers
   the page's thread: the pool's budget lets only one such figure into a frame, it does not split it.
 - **The coarse level's built faces** are flat squares coloured as their voxel (no smoothing, no texture): a house seen
   from the next place keeps its shape and its colours, not its surface's relief.
+
+## The Fantasy isle's frames after a crossing (ENG-122, WP-ISLEFRAMES)
+
+- **Measured in node only**: the boats' cost, the draws and the queries are counted in node (test/isleFrames.test.js,
+  the whole view on a stand-in GL); the browser's frame times on the laptop are the lead's to take.
+- **A boat warmed for its usual state only**: its rest and tuning are worked out ahead with nobody aboard and with its
+  whole crew aboard (78 kg each, seated as seatCrew seats them), on sea water. A boat that comes in with some of its crew
+  ashore, holed or with water in it, or on fresh water still works its rest out as it is put on the water (once, then
+  kept).
+- **A kept figure is dressed in the frames after the crossing**: the pool gives the area left's figures to the new
+  area's people of the same kind, built already, but their looks, hair and clothes are put on as they take them
+  (render/enemies.js dressOperator), within the pool's budget a frame.
+- **A texture whose picture is still coming** is uploaded at its first draw, as before (render/uploadAhead.js skips it).
+- **The dragon's merged parts** move only with their parent: a tooth can no longer be knocked out or hidden on its own
+  (none is now).
+- **Still in the crossing's frame**: the renderers' setWorld (in node the volcanoes 15 ms, the smoke 10, the doors 9, the
+  waterworks 8), and the props' separate draws (about 100 in the island's main pass) are not merged.
 
 ## The Port city following its edits (FEAT-269, WP-PORTROUTES)
 
@@ -1745,3 +1877,28 @@ The field: [A corn field](world/terrain-and-vegetation.md#a-corn-field). Numbers
   cadence. The maps drawn in node are not measured. (scripts/fpsLog.mjs, tools/personFromPicture.js fps)
 - **Without a browser the numbers are made up** (`mock`: stable for each step, so the comparison's code runs; they say
   nothing of the engine).
+
+## The 40 m ferry's people, voxels and look-out (FEAT-250, WP-FERRY2)
+
+[transport.md](world/transport.md#its-users-the-railway-the-voyages-the-citys-bus), src/world/transport/routes/ferryPlan.js,
+ferryPeople.js, ferryVoxels.js, ferryAvoid.js; numbers in src/files/rules/ferryAboard.json:
+
+- **Only its open decks have people**: the saloons and the wheelhouse are closed boxes behind dark glass; the riders
+  in them are counted, not drawn or walked, and nobody goes in or out of a saloon but at its doors (they appear and
+  vanish there). The upper deck forward of the upper saloon is out of reach (its side decks are blocked by the
+  liferafts): nobody walks there. Its master is not drawn.
+- **The deck plan is kept by hand with the model**: the decks, saloons, stairs and benches are the plan's numbers,
+  copied from tools/authoring/makeTransitFiles.mjs's ferry; the stairs, the benches and the rails are in the walk
+  body and the nav but not drawn on the model (it has none). A changed ferry model needs its plan changed too.
+- **People walk through each other**: each keeps to the nav's clear ways and takes a seat or a rail spot nobody else
+  has, but two walkers on crossing ways do not step aside. They do not react to a fire on the deck, to the ferry
+  heeling hard or to shots (a person shot is dead where he fell and is carried with the deck).
+- **Its voxels are hidden and near only**: within `voxels.near` m of the eye; the drawn ferry is the library's mesh,
+  so a hole burnt or shot in it is not cut out of the drawing (its fire and smoke are drawn where they burn). Out
+  past the ring the fire stops (its voxels are taken out of the grid; what burnt away is remembered and gone again
+  when they come back, the holes it had in its hull stay). A 40 m ferry at a 0.25 m grid is about 24 000 voxels,
+  restamped while it moves or rolls; two ferries near the eye together are twice that. The rails and the stairs are
+  not voxels.
+- **The look-out is between ferries only**: other boats, the voyages' launches, the frigate and the ships at their
+  berths are not seen; near a berth (`avoid.berth` m) the ferries do not give way, and the give way is a fixed turn
+  added to the master's mark (no plan round several others at once: the nearest danger leads).

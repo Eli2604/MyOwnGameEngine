@@ -19,7 +19,8 @@ test('the camp island: a place of its own in the carrier world, with the camp, i
   const types = zone.objects.map((o) => o.type);
   for (const t of ['campIsland', 'droneCamp', 'solarPark', 'windTurbine']) assert.equal(types.filter((x) => x === t).length, 1, t);
   // (the squad's round; and the sentries at the gate of the base round it)
-  assert.equal(zone.objects.filter((o) => o.type === 'campPatrol' && o.params.unit === 'Kilo').length, 1, 'campPatrol');
+  // (WP-GROUPGRAPH4: the camp patrol a 👥 group keeping its old team, ai/groupTeams.js)
+  assert.equal(zone.objects.filter((o) => o.type === 'agentGroup' && o.params.def?.behaviour?.team?.model === 'campPatrol' && o.params.def.behaviour.team.params.unit === 'Kilo').length, 1, 'campPatrol');
   for (const t of ['campIsland', 'droneCamp', 'solarPark', 'windTurbine', 'campPatrol']) assert.ok(MODELS[t]?.params && MODELS[t].label, `${t}: a model with parameters (the editor's)`);
   // its own box, clear of every other place in the open
   const boxes = placeBoxes(sc).filter((b) => !b.schematic);

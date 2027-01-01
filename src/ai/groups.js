@@ -21,6 +21,8 @@ import { normalizeArena } from './groupArena.js';
 // (a member's own animal on a leash or free: FEAT-481)
 import { normalizeMemberCompanion, withMemberCompanion } from './animalLink.js';
 import { normalizeRide, RIDE_ANIMALS } from './groupRide.js';
+// (WP-GROUPGRAPH4: a camp patrol's or cavalry's old team kept in a group, its members built by that model)
+import { normalizeTeam } from './groupTeams.js';
 
 /**
  * Groups of agents (the top bar's 👥 Groups module: editor/editor.js, src/editor/groups/): named groups,
@@ -354,6 +356,9 @@ function normalizeGroupAt(g, depth) {
       ...(VESSELS[b.vessel] ? { vessel: b.vessel } : {}),
       // (FEAT-480: the animals it rides, an elephant with its howdah, saddled horses: ai/groupRide.js; only kept where given)
       ...(normalizeRide(b.ride) ? { ride: normalizeRide(b.ride) } : {}),
+      // (WP-GROUPGRAPH4: a scene's camp patrol or cavalry made a group: its old team ({ model, params }), whose model builds its
+      // members from the group's count, route and side, ai/groupTeams.js; only kept where given)
+      ...(normalizeTeam(b.team) ? { team: normalizeTeam(b.team) } : {}),
       // (its orders as data, ai/orders.js: whom each takes, what it drives, its priority, when it is given; only kept where given)
       ...(Array.isArray(b.orders) && normalizeOrders(b.orders).length ? { orders: normalizeOrders(b.orders) } : {}),
       // (WP-GROUPFLOW: its behaviour as a graph, ai/groupFlow.js; only kept where one was made: an old group's is made from its behaviour when shown, flowOf)
@@ -580,7 +585,8 @@ export function groupParams(g, lib = [], { animSets = null } = {}) {
     unit: G.unit,
     def: G,
     ...(animSets ? { animSets } : {}),
-    patrolPath: G.behaviour.mode === 'patrol' ? routeText(G.behaviour.route) : '',
+    // (a group keeping its old team walks its own round; its route changed: ai/groupTeams.js teamParams)
+    patrolPath: G.behaviour.mode === 'patrol' && !G.behaviour.team ? routeText(G.behaviour.route) : '',
     patrolOrder: G.behaviour.order,
     threatX: G.behaviour.threat[0],
     threatZ: G.behaviour.threat[1],

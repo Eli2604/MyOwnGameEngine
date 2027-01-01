@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeService, arriveAt, stepService, legRunInside } from '../src/world/transport/routes/service.js';
 import { ferryAfloat, deckBoxes } from '../src/world/transport/routes/ferryAfloat.js';
+import { ABOARD } from '../src/world/transport/routes/ferryPlan.js';
 import { wantAboard, pickStation, stepAboard, aboardSpot, approachFrom, FERRY_START } from '../src/world/transport/routes/ferryArrival.js';
 import { normalizeRoute } from '../src/world/gen/terrain/terrainLayer.js';
 import { addStop } from '../src/world/transport/routes/routes.js';
@@ -21,20 +22,21 @@ function twoPiers() {
   return { routes: [r], transport: { lines: [{ id: 'f', name: 'Sound ferry', mode: 'sea', vehicle: { kind: 'ferry' }, stops: ['pier-a', 'pier-b'], pattern: 'there-and-back', schedules: [{ every: 120, first: '08:00', last: '18:00' }] }] } };
 }
 
-test('its deck: a floor at its depth over the keel, rails round it, the deckhouse; you start on the open deck aft (the rig\'s deck.*)', () => {
+test('its deck: the main deck as drawn over the keel, rails round it, the saloon; you start on the open deck aft (the rig\'s deck.*, the plan\'s decks)', () => {
   const F = ferryAfloat();
   const D = deckBoxes(F);
   const T = tuningTable('transit#ferry');
+  const level = ABOARD.plan.decks.main.y;
   assert.equal(D.start[0], T['deck.startX'].value);
-  assert.equal(D.start[1], F.afloat.depth);
+  assert.equal(D.start[1], level);
   // (a body of it where the float is: its keel at y 0 here, level, heading east)
   const b = { boxes: D.boxes, origin: [500, -1.8, 300], yaw: 0, moving: true };
   const w = { walkBodies: [b] };
   const top = bodyFloorAt(w, 500 + D.start[0], 300, 10);
-  assert.ok(Math.abs(top - (F.afloat.depth - 1.8)) < 1e-9, `the deck under the start (${top})`);
+  assert.ok(Math.abs(top - (level - 1.8)) < 1e-9, `the deck under the start (${top})`);
   assert.equal(bodySolidAt(w, 500 + D.start[0], top + 0.5, 300), false, 'room to stand there');
-  assert.equal(bodySolidAt(w, 500 + 4, top + 1, 300), true, 'the deckhouse is in the way');
-  assert.equal(bodySolidAt(w, 500, top + 0.5, 300 + F.width / 2 - F.deck.inset - 0.05), true, 'a rail along its side');
+  assert.equal(bodySolidAt(w, 500 + 4, top + 1, 300), true, 'the saloon is in the way');
+  assert.equal(bodySolidAt(w, 500 + D.start[0], top + 0.5, 300 + F.width / 2 - 0.05), true, 'a rail along its side');
 });
 
 test('a ferry put on its last leg, coming in to the station in about the time asked, on this world\'s water', () => {
@@ -89,7 +91,7 @@ test('the start\'s states: asked from the walk-in start, the ferry sailing, its 
   assert.equal(boardStart(walk, w), true);
   assert.equal(w.aboard.state, 'done');
   assert.equal(walk.onBody.b, deck, 'riding on its deck');
-  assert.ok(Math.abs(walk.pos.y - (deck.origin[1] + ferryAfloat().afloat.depth)) < 0.05, 'standing on its deck');
+  assert.ok(Math.abs(walk.pos.y - (deck.origin[1] + ABOARD.plan.decks.main.y)) < 0.05, 'standing on its deck (its main deck as drawn)');
   assert.match(said[0], /Pier B/);
   // (no ferry line near: given up, the walk-in on the quay)
   const w2 = { time: 0, size: [2000, 40, 600], walkBodies: [] };

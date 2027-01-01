@@ -153,7 +153,12 @@ its coast), the other nine are their **far rung** only. `fire.loadTimes` in the 
 ground a plate at its land (a coast its land strip and the sea's colour beyond it), a city's buildings as boxes their
 height in their walls' colours (cityRules.json `walls`, by seed) with a darker roof band. A built place of the group
 is drawn so too while its scenery is not shown (never as columns). From the start view the nine far places are 9 draws
-and ~4 600 triangles.
+and ~4 600 triangles. A place whose proxy carries a heightfield (`proxy.field`: an island group's places,
+[islands-from-place.md](islands-from-place.md#the-far-land-and-the-sea-bed-wp-islands2)) has it as its ground instead of
+the plate: one mesh more in its cover's colours, and a plate of the sea's colour just under the sea's level. A place
+whose proxy carries houses (`proxy.houses`: an island group's settlements and towns,
+[islands-from-place.md](islands-from-place.md#the-far-houses-the-holes-and-the-house-files-wp-islands3)) has their walls
+among its boxes and their gabled roofs as one instanced mesh more (8 triangles a roof).
 
 **Far vehicles and boards** (render/transit.js, `vehicles` in the rules): a train farther than `modelFar` m is a plain
 body (one instanced mesh for all) instead of its cars' models; a station's departure board farther than `boardFar` m

@@ -1,0 +1,20 @@
+{
+  "_": "A group placed in Edit world without a long frame (WP-PLACEFAST, ENG-81; sim/rebuildAhead.js, render/figurePool.js release, render/asyncCompile.js; docs/engine/rendering/renderer-core.md 'A group placed'). The lead's CPU profile of windowEntry with a Fire team placed: the placing frame ~0.45 s (the place's world built again on the page's thread, ENG-80), and a program used before its compile was done (getProgramInfoLog at its first draw, up to ~0.55 s now and then).",
+  "frameMs": {
+    "_": "The most the placement may cost the page's thread in one frame, ms (test/placeFast.test.js: measured in node, the world's build in the worker left out; the placing's send, the world's arrival and the figures' frames each under it).",
+    "budget": 50
+  },
+  "worker": {
+    "_": "The edited place's world built in a worker of its own (sim/rebuildAhead.js, the place builder's script, sim/prebuild.worker.js): the world as it was drawn and run till the new one is in. on false: built on the page's thread at once, as before. warm: the worker made as Edit world opens (its modules loaded before the first group is placed). Only a scene without places (zones): a world of places builds its place at once, as before.",
+    "on": true,
+    "warm": true
+  },
+  "compile": {
+    "_": "A material changed after its program was compiled in the background (its needsUpdate: render/asyncCompile.js restale) compiled again in the background, its stand-in drawn meanwhile, at most staleMax times; one changed every frame is then let through as three draws it.",
+    "staleMax": 4
+  },
+  "figures": {
+    "_": "The figures kept over an edit's rebuild of the same place (render/enemies.js: its figure pool given back, not disposed; each man of the place built again takes the figure he had, by his name and his object's index; only the new group's men are built). keep false: every figure disposed and built again, as before.",
+    "keep": true
+  }
+}

@@ -124,7 +124,9 @@ test('FEAT-285: the neck meets the body\'s top round it: no stand behind, no gap
     for (let i = 0; i < se; i++) {
       const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
       if (y <= top || y > top + 0.025) continue;
-      const rr = prof.at(yr, x, z);
+      // (the rim as the fit reads it, FEAT-495 WP-SCRIPTRUN4: smooth, between its rows and its bins' middles; by the nearest
+      // bin alone it is a saw-tooth, and the neck's foot fitted to it was one)
+      const rr = prof.near(yr, x, z);
       if (rr < 0) continue;
       const o = Math.hypot(x, z) - rr;
       all = Math.max(all, o);

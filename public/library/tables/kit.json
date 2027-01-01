@@ -16,7 +16,7 @@
     "facegear": "What he wears on his face: kg, gas (a gas mask), view, hidesFace, glasses (clear and hard: what is thrown at him beads on them).",
     "animalCloth": "An animal's cloth over its back.",
     "animalBags": "An animal's bags.",
-    "animalTack": "An animal's tack (FEAT-461; gear.tack, a list): what kind of animal wears it (kinds: dog, horse, elephant), its kg, what it needs on first (needs: one of them; a lead needs a collar or a harness, the reins a bridle), rides (a saddle: the horse can be ridden; the howdah: the elephant), seats (FEAT-480: its seats for several riders, src/files/rules/animalRide.json). Each is a library object (kitObjects.tack), fitted to its body (src/files/rules/animalTack.json).",
+    "animalTack": "An animal's tack (FEAT-461; gear.tack, a list): what kind of animal wears it (kinds: dog, horse, cattle, goat, elephant; WP-TACK3: cattle and goats wear the horse's fitted to their own bodies, and a collar of their own), its kg, what it needs on first (needs: one of them; a lead needs a collar or a harness, the reins a bridle), rides (a saddle: the horse can be ridden; the howdah: the elephant), seats (FEAT-480: its seats for several riders, src/files/rules/animalRide.json). Each is a library object (kitObjects.tack), fitted to its body (src/files/rules/animalTack.json).",
     "animalLeads": "Where an animal's lead or reins go (gear.lead): auto (a dog's to its handler's hand; one with no squad taken by the nearest man of its side, else tied to the nearest post, else trailing; a horse's to its rider's hands, led on foot to its handler's hand, else resting on its neck), hand, post (tied to a post placed in front of it), loose (a dog's trailing; a horse's resting on its neck).",
     "accessories": "Accessories (small kit): kg.",
     "pistols": "His pistol's look (gear.pistol; a kit of base person, WP-REBASE): object, the library object drawn for it in the pistol's own frame (rifle-local: x along the barrel, y up, its grip where the 9 mm's is; null: the figure's own 9 mm). It fights as the loadout's pistol whatever its look.",
@@ -518,16 +518,20 @@
   },
   "animalTack": {
     "collar": {
-      "label": "A collar (its D-ring, buckle and tag)",
+      "label": "A collar (a dog's D-ring, buckle and tag; a beast's ring under its throat)",
       "kinds": [
-        "dog"
+        "dog",
+        "cattle",
+        "goat"
       ],
       "kg": 0.12
     },
     "leash": {
-      "label": "A leash (to a hand or a post)",
+      "label": "A leash or lead (to a hand or a post)",
       "kinds": [
-        "dog"
+        "dog",
+        "cattle",
+        "goat"
       ],
       "kg": 0.15,
       "needs": [
@@ -536,9 +540,10 @@
       ]
     },
     "saddle": {
-      "label": "A saddle (its pad, girth, stirrups)",
+      "label": "A saddle (its pad, girth, stirrups; on cattle a pack saddle for its bags, not ridden)",
       "kinds": [
-        "horse"
+        "horse",
+        "cattle"
       ],
       "kg": 9,
       "rides": true
@@ -546,14 +551,16 @@
     "bridle": {
       "label": "A bridle and bit",
       "kinds": [
-        "horse"
+        "horse",
+        "cattle"
       ],
       "kg": 1.4
     },
     "reins": {
       "label": "Reins (to the rider's hands, a post, or on its neck)",
       "kinds": [
-        "horse"
+        "horse",
+        "cattle"
       ],
       "kg": 0.6,
       "needs": [
@@ -912,7 +919,9 @@
         "object": "kit/tack/saddlebags",
         "at": "body",
         "kinds": [
-          "horse"
+          "horse",
+          "cattle",
+          "goat"
         ]
       }
     }

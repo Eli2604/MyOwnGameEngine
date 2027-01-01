@@ -7663,16 +7663,28 @@
   {
    "id": "creatures/birds/penguin",
    "name": "Gentoo penguin",
-   "rev": 1,
-   "savedAt": "2026-12-31T12:00:00.000Z",
-   "files": []
+   "rev": 2,
+   "savedAt": "2027-01-01T12:00:00.000Z",
+   "files": [
+    "object.glb",
+    "figure.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/birds/goose",
    "name": "Upland goose",
-   "rev": 1,
-   "savedAt": "2026-12-31T12:00:00.000Z",
-   "files": []
+   "rev": 2,
+   "savedAt": "2027-01-01T12:00:00.000Z",
+   "files": [
+    "object.glb",
+    "figure.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "ships/parts/gun-deck-lantern",
@@ -12525,6 +12537,17 @@
    "name": "Howdah (seats for a mahout and six riders)",
    "rev": 4,
    "savedAt": "2026-12-31T10:30:36.052Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/tack/beast-collar",
+   "name": "Collar (cattle, goat)",
+   "rev": 2,
+   "savedAt": "2026-12-31T22:53:46.096Z",
    "files": [
     "object.glb",
     "lod1.glb"

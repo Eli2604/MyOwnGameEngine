@@ -36,6 +36,7 @@ import { zonePhysics } from '../sim/timeZones.js';
 import { FigureRagdoll, RAGDOLLS, applyBones, simBones } from '../operator/ragdoll.js';
 import { RAGDOLLS_FROM_FILES } from '../physics/ragdoll.js';
 import { FigurePool } from './figurePool.js';
+import PLACE_FAST from '../files/rules/placeFast.json' with { type: 'json' };
 import { bareAssets, stripKit } from './bareFigure.js';
 import { showHeld } from './closeCombat.js';
 import { CrowdFigures, CROWD_FIG, CROWD_ASTRIDE, CROWD_FOOT_X, figureLook, seedOf } from './crowdFigures.js';
@@ -57,6 +58,7 @@ import { liveTouch } from '../sim/handContacts.js';
 import { publishHands } from './animalTack.js';
 import { mat, matUnique } from './materials.js';
 import SHADER_RULES from '../files/rules/shaderCompile.json' with { type: 'json' };
+import ISLE from '../files/rules/isleFrames.json' with { type: 'json' };
 
 /** (driveOperator's) his seed's person's body for the looks he is drawn with, kept per man while they are the same. */
 const SEEDED = new WeakMap();
@@ -602,6 +604,18 @@ export class EnemyRenderer {
     this.figures.length = 0;
   }
 
+  /**
+   * A scene change (render/rendererSet.js): as clear(); and a world that is the same place built again by an edit
+   * (main.js load: world.rebuildOf the one it replaces, the one these figures were drawn in) keeps its full figures:
+   * given back to the pool at its first frame, each man taking the one he had (render/figurePool.js release), only
+   * the new ones built (a group placed: its men alone, not the whole place's again; WP-PLACEFAST,
+   * files/rules/placeFast.json figures.keep).
+   */
+  setWorld(w) {
+    this.clear();
+    this.keepFor = PLACE_FAST.figures?.keep !== false && w?.rebuildOf && this.opWorld && w.rebuildOf === this.opWorld ? w : null;
+  }
+
   figure() {
     const M = this.mats;
     const g = new THREE.Group();
@@ -786,30 +800,16 @@ export class EnemyRenderer {
     this.lastTime = time;
     for (const f of this.figures) f.g.visible = false;
     if (this.opWorld !== world) {
-      // a new scene: new figures and physics
-      this.pool?.clear();
+      // a new scene: new figures and physics; its figures kept (given back to the pool, render/figurePool.js release) when
+      // it is the same place built again by an edit (setWorld: keepFor, WP-PLACEFAST: each man takes his own again) or the
+      // next area of a world of places crossed into (render/view.js setWorld: crossTo, WP-ISLEFRAMES: its people take
+      // those of their kind)
+      const keep = !!this.pool && (this.keepFor === world || this.crossTo === world);
+      this.keepFor = this.crossTo = null;
+      if (keep) this.pool.release();
+      else this.pool?.clear();
       // the figures: built a few a frame, the nearest first, and given back for reuse (render/figurePool.js)
-      this.pool = new FigurePool({
-        build: (e, loadout) => this.buildOperator(loadout),
-        // (the bare body for those who are no soldiers, e.body 'bare': a voyage's seamen, a tavern's people)
-        // (a man whose body is a picture's shell, his looks.shell: a figure of his own, the shell put on it, FEAT-472
-        // WP-SHELLWORLD, render/shellFigure.js; given back, kept for the next man of the same shell and loadout, his shell on it)
-        loadout: (e) => (manShellOf(e) ? `shell:${manShellOf(e)}|${loadoutOf(e)}` : e.body === 'bare' ? 'bare:unarmed' : loadoutOf(e)),
-        reset: (f) => resetFigure(f),
-        hide: (f) => {
-          f.ragdoll?.dispose();
-          f.ragdoll = null;
-          f.group.visible = false;
-        },
-        reusable: (f) => f.armed !== false && !f.droneStage,
-        dispose: (f) => {
-          f.ragdoll?.dispose();
-          f.ragdoll = null;
-          shellOff(f);
-          this.scene.remove(f.group);
-          f.dispose();
-        },
-      });
+      if (!keep) this.pool = this.makePool();
       // the dead go limp: ragdolls (physics/ragdoll.js) on the world's voxels, drawn only (the sim keeps its own body)
       this.ragWorld = new RigidWorld({ collider: VoxelGridCollider.fromWorld(world, { floors: true }), substeps: 3 });
       this.opWorld = world;
@@ -823,6 +823,52 @@ export class EnemyRenderer {
       });
       this.viz ??= new SquadViz(this.scene);
     }
+    this.updatePeople(world, time, list, dt);
+  }
+
+  /** The figures' pool (render/figurePool.js): how a figure is built, made over, hidden, given back. */
+  makePool() {
+    return new FigurePool({
+      build: (e, loadout) => this.buildOperator(loadout),
+      // (the bare body for those who are no soldiers, e.body 'bare': a voyage's seamen, a tavern's people)
+      // (a man whose body is a picture's shell, his looks.shell: a figure of his own, the shell put on it, FEAT-472
+      // WP-SHELLWORLD, render/shellFigure.js; given back, kept for the next man of the same shell and loadout, his shell on it)
+      loadout: (e) => (manShellOf(e) ? `shell:${manShellOf(e)}|${loadoutOf(e)}` : e.body === 'bare' ? 'bare:unarmed' : loadoutOf(e)),
+      // (who he is over a rebuild of his place: release; his name and his object's place in the scene)
+      who: (e) => `${e.objIndex ?? -1}|${e.name ?? ''}|${e.group ?? ''}`,
+      reset: (f) => resetFigure(f),
+      hide: (f) => {
+        f.ragdoll?.dispose();
+        f.ragdoll = null;
+        f.group.visible = false;
+      },
+      reusable: (f) => f.armed !== false && !f.droneStage,
+      dispose: (f) => {
+        f.ragdoll?.dispose();
+        f.ragdoll = null;
+        shellOff(f);
+        this.scene.remove(f.group);
+        f.dispose();
+      },
+    });
+  }
+
+  /**
+   * The figures of the people of an area you are walking into built ahead, hidden, a few ms a frame (render/view.js
+   * prepareWorld; WP-ISLEFRAMES, ENG-122): one of each kind (pool key) for each of its people up to
+   * src/files/rules/isleFrames.json figures.ahead, less those the pool keeps; at the crossing the figures of the area
+   * left are given back too (crossTo). Only once the figures are loaded (useOperator) and their pool is made.
+   * → whether all of them are there.
+   */
+  prepareFigures(world, ms = ISLE.figures.ms) {
+    if (!this.op || !this.pool || !world?.enemies?.length) return true;
+    const P = this.pool;
+    const keys = world.enemies.filter((e) => !e.dead).slice(0, ISLE.figures.ahead).map((e) => P.loadoutOf(e));
+    // (the bare body's: only once its assets are in)
+    return P.prepare(bareAssets() ? keys : keys.filter((k) => k !== 'bare:unarmed'), ms);
+  }
+
+  updatePeople(world, time, list, dt) {
     // who has a figure; those still waiting for theirs drawn as the far crowd is (render/crowdFigures.js),
     // and so are the people of a city or a crowd beyond FIGURE_FAR (their figures given back)
     const cam = lod.cam;

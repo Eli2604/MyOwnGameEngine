@@ -463,6 +463,7 @@ export function heldObject(fig, s) {
  * held object's mesh; 'grip:<r>': wrapped round what it holds, by its rig file's grip: a weapon, the bow, a tool, the
  * crutch, the shield's grip, another firearm's grips; WP-ARMS2, operator/heldItems.js heldGripRadius, gunGrip).
  */
+const GOWN_CLIP = { gownIdle: 1, gownWalk: 1 };
 export function handPoseOf(fig, s) {
   const own = fig.handPose?.[s];
   if (own) return own;
@@ -486,6 +487,9 @@ export function handPoseOf(fig, s) {
   }
   // (a calm person's empty hands hang relaxed, not as fists, at rest and walking: FEAT-495, WP-SCRIPTRUN2)
   if (MELEE_CLIP[fig.shown] || (fig.weapon === 'fists' && !fig.calmNow?.())) return 'fist';
+  // (FEAT-495, WP-SCRIPTRUN4: in a gown's rest and walk her fingers gently curled and together, not half curled and fanned:
+  // her rig's pose calm, where it has one)
+  if (GOWN_CLIP[fig.clipName?.(fig.shown) ?? fig.shown] && (fig.detailRig ?? humanDetailRig())?.poses?.calm) return 'calm';
   return 'relaxed';
 }
 

@@ -60,6 +60,43 @@ Crossing a border on foot or at the wheel changes the view's world (render/view.
   are kept by its spec and state, so the Fantasy isle's voyage boats (world/transport/sea/voyages.js `putFloat`) are worked out
   only the first time a spec meets a sea (8–27 ms of rest and 34–52 ms of tuning a boat, then 0 ms).
 
+### The Fantasy isle's frames after a crossing (WP-ISLEFRAMES, ENG-122)
+
+The numbers are src/files/rules/isleFrames.json's; test/isleFrames.test.js holds them (in node, the whole view on the
+watched stand-in GL: test/helpers/viewInNode.mjs).
+
+- **A boat's spec worked out before it first comes in.** A float's rest and first tuning worked out ahead
+  (sim/buoyancy.js `restAhead`) are kept whatever its heading and the still sea's level (its height over the level): on
+  still water neither depends on them, to the solve's tolerance (~1e-7 m), and the voyages came in on a new heading each
+  time, so each crossing worked them out again. Worked out ahead, the heave's bisection stops within `rest.heaveTol` (it
+  ran 50 halvings to 1e-15 m, seven times a rest). Any other rest or tuning (`equilibrium`, `tune`) is kept only at its
+  own heading and level, the very numbers worked out there, its bisection the full 50 halvings (WP-KRAKENFIX: a boat's
+  draft at level 0 taken for one put on a sea at 8.2 m moved the kraken's boat off the old code's step for step,
+  test/krakenForces.test.js; so did the shorter bisection). A boat's draft is
+  kept by what it floats by, not its colours or label (vehicles/boat/rowBoat.js `rowBoatDraft`). The voyage service works
+  each voyage's boat out ahead, one task a step while its step has room (world/transport/sea/voyages.js `warmVoyages`:
+  its hull's cells, its draft, its float as the model builds it at rest, its tuning with nobody aboard and with its crew
+  boarded in seatCrew's order), also while its place is stepped as a neighbour. In node: two boats put on the water
+  72 and 63 ms the first time → 4–9 ms once warmed (no rest or tuning worked out), 3–5 ms again (`svc.stats.puts`).
+- **A boat's drawn mesh kept by its params** (render/floats.js `meshFor`, `keepMesh`, `prepare`): one taken off the
+  water, or left in the area you leave, is kept hidden for the next of its params (at most `boats.spare`); the next
+  area's own boats and the voyages' (their params known once warmed, `V.drawn`) made ahead. No boat's mesh is built
+  after the village → island crossing (it was one each).
+- **The next area's first draws made ahead** (render/view.js `prepareAhead`, after its props, trees and sea in
+  `prepareWorld`): its people's figures and the boats' meshes, their programs compiled as the scene draws them (shown
+  for the call), then the textures of those and of its props and trees uploaded, `textures.perCall` a frame
+  (render/uploadAhead.js, three's `initTexture`). After the crossing no query waits on a program still compiling.
+- **Its people's first figures from the area left** (render/figurePool.js `release`, `prepare`; render/enemies.js
+  `crossTo`, `prepareFigures`): a crossing (setWorld with the camera kept in a zone) gives the figures back to the pool
+  instead of disposing of them all, and the new area's people take them by kind (their loadout, or the bare body); the
+  kinds it needs beyond those are built ahead, hidden, `figures.ahead` an area within `figures.ms` a frame. Before, every
+  figure was built again after each crossing, three a frame.
+- **The isle's frame: the dragons' heads** (render/mergeStill.js `mergeStillParts`, render/dragon.js): the still parts of a
+  dragon's head under one parent and of one material are one mesh (its 52 upper and 46 lower teeth, its plates); the
+  handles its poses turn or hide are kept. A head 112 meshes → 11; the island's frame in node 232 physical draws in the
+  main pass → 26, its draws (main and shadow) 1 310 → 906, the objects whose matrices three composes each frame ~200
+  fewer.
+
 ## Costs
 
 On the Port city's harbour ↔ highway border (medium, headless, the laptop shared): the crossing's own work 11–26 ms, the
@@ -72,6 +109,8 @@ and GF).
   laptop): the first draws of the new area (render 50–70 ms against 25–35), a program or two still linked at its first
   draw on D3D (the shadow pass's depth programs, which render/asyncCompile.js leaves alone: up to ~370 ms), the GPU's
   uploads (~1 000 `bufferSubData` in one frame).
-- The Fantasy isle's crossings are heavier (ENG-122): the first time a boat's spec is put on the water, the new area's
-  first draws and its people's first figures.
+- The Fantasy isle's crossings are heavier (ENG-122). WP-ISLEFRAMES made the boats, the figures and the first draws
+  ahead (above); not yet timed in the browser. What is still done in the crossing's frame: the renderers' setWorld (in
+  node the volcanoes 15 ms, the smoke 10, the doors 9, the waterworks 8), the props' 100-odd separate draws, and the
+  figures' first dressing (their looks put on) as they take the kept figures.
 - See [the plan: performance](../../plans/PLAN.md#area-perf) for both.

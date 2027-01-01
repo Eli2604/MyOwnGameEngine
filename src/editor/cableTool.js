@@ -32,6 +32,9 @@
  *              its straightest next edge) or its loop; the object's own edges or its box with no mesh.
  *   Lay        straight, or hanging: in its catenary between its anchors (slack a share of each span), one
  *              anchor a cable hanging down from it (its drop, its length, coiled at its foot).
+ *   Part       (WP-CABLES4, FEAT-404 stage 2) an attach node on a part of the object clicked: the drawn node hit
+ *              (a mast, a yard, a door's leaf, a bone of a rig: render/cableFollow.js pickPart), saved by its name and
+ *              the point in its frame, followed in Play (sim/pinFollow.js); off, or no named part there: the whole.
  *   On a selected cable (its Properties: cablePanel.js): 🪝 hooks by clicking on it (a click on the cable
  *   puts a hook there, on a hook takes it off) and 📎 a point attached to the object clicked.
  *
@@ -52,6 +55,7 @@ import { SHAPE_RULES, EDGE_MODES, meshEdges, nearestMeshEdge, edgeChain, edgesFr
 import { createHangingCable, edgePointNodes, insertCableHook, removeCableHookAt, attachCablePoint, cableLocalToWorld } from './cableCommands.js';
 import { screenNearest, toScreen } from './curveMarkers.js';
 import { CablePicker, isGroundTarget, pickKindFor, isDoubleClick, pickKeyAction } from '../objects/cablePick.js';
+import { pickPart } from '../render/cableFollow.js';
 
 export { isGroundTarget, pickKindFor, isDoubleClick };
 export const CABLE_TOOL_RULES = RULES;
@@ -100,6 +104,8 @@ export class CableTool {
     this.edgeMode = D.edgeMode ?? 'chain';
     this.allEdges = false;
     this.lay = D.lay ?? 'straight';
+    // (WP-CABLES4: an attach node on the part of the object clicked, not the whole)
+    this.toPart = D.attachPart ?? true;
     this.hang = { slack: H.slack, drop: H.drop, length: 0, coil: false };
     // (on a selected cable: hooks by clicking on it, or one of its points attached to an object: cablePanel.js)
     this.onCable = null;
@@ -235,7 +241,7 @@ export class CableTool {
     const modes = { auto: 'click an object to link (or the ground for a point)', point: 'click geometry', attach: 'click an object to attach to', curve: 'click near a curve or path object', edges: 'click an object near an edge', surface: 'click a surface' };
     ed.setHint(
       ed.mode === 'edit'
-        ? `🔌 Cable [${this.nodeKind}]${this.hookType === 'auto' ? '' : `, hook ${this.hookType}${this.hookType === 'load' ? ` ${this.hookLoad} kg` : ''}`}: ${modes[this.nodeKind] ?? modes.auto} (${n} node${n === 1 ? '' : 's'}${n >= 2 ? `, ${pathLength(this.points).toFixed(2)} m` : ''}) · Enter or double click: finish · Backspace: remove the last · Esc: cancel · settings in Properties`
+        ? `🔌 Cable [${this.nodeKind}]${this.hookType === 'auto' ? '' : `, hook ${this.hookType}${this.hookType === 'load' ? ` ${this.hookLoad} kg` : ''}`}: ${modes[this.nodeKind] ?? modes.auto} (${n} node${n === 1 ? '' : 's'}${n >= 2 ? `, ${pathLength(this.points).toFixed(2)} m` : ''})${this.hover?.part ? ` · under the pointer: its part ${this.hover.part}` : ''} · Enter or double click: finish · Backspace: remove the last · Esc: cancel · settings in Properties`
         : undefined,
     );
   }
@@ -282,15 +288,31 @@ export class CableTool {
     const kind = pickKindFor(this.nodeKind, target);
     const index = target && !isGroundTarget(target) ? at.index : -1;
     const prev = this.hover;
-    this.hover = { point: [hit.point[0], hit.point[1], hit.point[2]], target, index, kind };
+    this.hover = { point: [hit.point[0], hit.point[1], hit.point[2]], target, index, kind, part: kind === 'attach' && index >= 0 ? this.partAt(index, hit.point)?.part ?? null : null };
     if (!prev || prev.index !== index) {
       if (index >= 0) {
         this.hoverBox.box.copy(this.entryBox(index, at.entry));
         this.hoverBox.visible = !this.hoverBox.box.isEmpty();
       } else this.hoverBox.visible = false;
     }
+    if ((prev?.part ?? null) !== this.hover.part) this.hint();
     this.drawHover();
     return this.hover;
+  }
+
+  /**
+   * The part of the scene object (its entry index) under the pointer just picked (WP-CABLES4): { part, partLocal, point }
+   * or null (the whole object: the tool's Part off, nothing drawn of it there, or no part with a name of its own).
+   */
+  partAt(index, at = null) {
+    if (!this.toPart || !(index >= 0)) return null;
+    const v = this.ed.ctx.view;
+    if (!v?.raycaster || !v.props?.group) return null;
+    try {
+      return pickPart(v.raycaster, v.props.group, v.root, index, at ? [at[0], at[1], at[2]] : null);
+    } catch {
+      return null;
+    }
   }
 
   clearHover() {
@@ -347,7 +369,9 @@ export class CableTool {
           ed.setHint('Attach: click an object or geometry to attach the node to.');
           return true;
         }
-        this.nodes.push(attachNode(S, p, ref, h, { hook: hk ?? { type: 'object', object: ref }, part: hit.voxel }));
+        // (on the part clicked, when it has a name of its own: followed in Play, WP-CABLES4)
+        const pk = this.partAt(this.entryAtHit(hit)?.index, p);
+        this.nodes.push(attachNode(S, p, ref, h, { hook: hk ?? { type: 'object', object: ref }, ...(pk ? { part: pk.part, partLocal: pk.partLocal } : {}) }));
       } else if (kind === 'curve') {
         // (the clicked curve, or the nearest: its end or control point within the snap, else the point there)
         const pick = pickOnCurve(S, p, target, h);
@@ -539,12 +563,13 @@ export class CableTool {
           ed.setHint('📎 Attach: click an object (not the ground). Esc: cancel.');
           return true;
         }
+        const pk = this.partAt(this.entryAtHit(hit)?.index, hit.point);
         ed.snapshot();
-        const r = attachCablePoint(O.node, S, { strand: O.strand, point: O.index, object: objectRef(S, target), at: hit.point.slice() }, h);
+        const r = attachCablePoint(O.node, S, { strand: O.strand, point: O.index, object: objectRef(S, target), at: hit.point.slice(), ...(pk ? { part: pk.part, partLocal: pk.partLocal } : {}) }, h);
         this.armOnCable(null);
         resolveCableSources(S, h);
         ed.rebuild();
-        ed.setHint(`📎 Node ${r.index + 1} attached to ${target.params?.name ?? target.type}: it follows it when it moves.`);
+        ed.setHint(`📎 Node ${r.index + 1} attached to ${target.params?.name ?? target.type}${pk ? ` (its part ${pk.part})` : ''}: it follows it when it moves.`);
         return true;
       }
       // hook: the nearest strand on the screen, its node when within nodePx, else the point there
@@ -637,6 +662,7 @@ export class CableTool {
     keep(f.add(this, 'followCurve').name('Curve: follow it between two points'));
     keep(f.add(this, 'edgeMode', EDGE_MODES).name('Edges: one edge, its chain or its loop'));
     keep(f.add(this, 'allEdges').name('Edges: every edge (a terrain’s grid), not only the bends'));
+    keep(f.add(this, 'toPart').name('Attach: to the part clicked (a mast, a door, a limb), not the whole'));
     const fl = gui.addFolder('Lay (straight or hanging)');
     keep(fl.add(this, 'lay', LAY_KINDS).name('Lay it (hang: one anchor is enough)'));
     keep(fl.add(this.hang, 'slack', ...R.hangSlack).name('Hang: slack (a share of each span)'));

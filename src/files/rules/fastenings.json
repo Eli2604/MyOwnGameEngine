@@ -89,6 +89,7 @@
       "kit/garments/trousers": { "trousers": { "fasten": "zip" }, "cargo": { "fasten": "zip" } }
     }
   },
+  "tube": { "_": "FEAT-495, WP-SCRIPTRUN5 (the lead: the halter's cord read as a bulky ribbon): a panel drawn as round cords (a pattern's tube lines: a halter's cord round the neck, its knot, its two ends; sim/clothPattern.js gownMade, operator/clothFasten.js tube), its own cloth not drawn: each line's points step m apart on the pattern, each a ring of sides (close, mid; none further: a cord of a few mm is under a pixel there) on the drape where it lies, its middle the line's radius plus over m off his skin (under the cloth's offset), in the garment's colour.", "step": 0.006, "over": 0.0005, "sides": { "close": 10, "mid": 5 } },
   "rungs": {
     "_": "Detail by distance (no Graphics switch): within close m (his equivalent distance, × the tier's) every tooth, the buttons round with their holes, the buttonholes; within mid m the zip's tape and slider, the buttons as simple discs, the welts; past it none (the cloth's own seam line). Only on his near meshes (fig.detail). shadow: the rungs whose pieces cast shadows (WP-FASTEN round 507: close and mid).",
     "close": 1.6,

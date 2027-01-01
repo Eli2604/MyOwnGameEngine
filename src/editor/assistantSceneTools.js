@@ -457,7 +457,7 @@ export const scenePlans = {
     const h = T.scene.world?.h ?? this.ed?.ctx?.scene?.world?.h ?? 0.25;
     const op = a.op ?? 'attach';
     let r, what;
-    if (op === 'attach') (r = attachCablePoint(node, T.scene, a, h)), (what = `node ${r.index} attached to object ${r.object} (it follows it)`);
+    if (op === 'attach') (r = attachCablePoint(node, T.scene, a, h)), (what = `node ${r.index} attached to object ${r.object}${r.part ? `, its part ${r.part}` : ''} (it follows it, in Play too)`);
     else if (op === 'detach') (r = detachCablePoint(node, a, h)), (what = `node ${r.index} let go of its object`);
     else if (op === 'segment' || op === 'unsegment') (r = setCableSegment(node, { ...a, on: op === 'segment' }, h)), (what = `the stretch from node ${r.from} to ${r.to} ${r.on ? 'held along what it lies on' : 'let go'}`);
     else if (op === 'hang' || op === 'unhang') (r = setCableHang(node, { strand: a.strand, hang: op === 'unhang' ? false : { slack: a.hangSlack, length: a.length, coil: a.coil } })), (what = r.hang ? 'hanging in its catenary' : 'laid straight');

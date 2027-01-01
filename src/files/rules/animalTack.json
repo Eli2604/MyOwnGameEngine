@@ -17,6 +17,13 @@
         "labrador": { "neck": 1.07, "chest": 1.06 },
         "husky": { "neck": 1, "chest": 0.98 },
         "wolf": { "neck": 1.03, "chest": 1.02 }
+      },
+      "build": {
+        "_": "A breed not in breeds (WP-TACK3: every breed of src/files/rules/dogBreeds.json fitted): its neck and chest × the shepherd's by its build, (its kg over its withers cubed) over the shepherd's, to the power k (a girth grows as the square root of the weight a length carries), within [min, max].",
+        "from": "shepherd",
+        "k": 0.5,
+        "min": 0.8,
+        "max": 1.3
       }
     },
     "horse": {
@@ -24,6 +31,25 @@
       "species": ["horse"],
       "ledSide": "right",
       "_ledSide": "Led on foot by its reins (WP-TACKREINS): the side of its handler it walks on, whatever his companion's side (right: he walks at its left, as a horse is led; its reins in his right hand). A kind without it (the dogs) walks on his heelSide (a dog at heel on his left)."
+    },
+    "cattle": {
+      "_": "WP-TACK3: cattle and goats wear the horse's tack (its objects authored in the horse's bind pose) fitted to their own bodies (like: the kind whose objects, anchors and drape they take, moved onto this species' figure by its measures: fit below, src/files/rules/animalTackFit.json; sim/animalTack.js fitPoint), and a collar and a lead of their own (objects: an item's object of this kind's own in place of the kit's; null: none drawn, a line only). Led by its collar's lead (line: its lines key) at its handler's ledSide, led m out to his side and behind him (× its size). Not ridden (its species not rideable): a saddle carries its bags.",
+      "frame": "bind",
+      "species": ["cattle"],
+      "like": "horse",
+      "ledSide": "right",
+      "led": { "lat": 0.8, "back": 0.75 },
+      "line": "leadRope",
+      "objects": { "collar": "kit/tack/beast-collar", "leash": null }
+    },
+    "goat": {
+      "frame": "bind",
+      "species": ["goat"],
+      "like": "horse",
+      "ledSide": "left",
+      "led": { "lat": 0.5, "back": 0.3 },
+      "line": "leadRope",
+      "objects": { "collar": "kit/tack/beast-collar", "leash": null }
     },
     "elephant": {
       "_": "FEAT-480 (WP-ANIMALRIDE): the elephant wears the howdah (kit.json animalTack.howdah, kit/tack/elephant-howdah), each piece on its figure's bones in its bind pose (public/library/objects/creatures/animals/elephant/figure.glb), its root scaled by its size. Its seats are the anchors below (anchors.elephant: the mahout's on its neck, seat1 to seat6 in the howdah), put where its bones carry them each frame it is drawn (render/animalTack.js publish) for its riders to sit on (sim/animalRide.js, src/files/rules/animalRide.json).",
@@ -41,7 +67,8 @@
       "bitL": { "bone": "head", "at": [0.112, 1.566, 1.7], "rest": [0.112, 1.566, 1.7] },
       "bitR": { "bone": "head", "at": [-0.112, 1.566, 1.7], "rest": [-0.112, 1.566, 1.7] },
       "withers": { "bone": "chest", "at": [0, 1.69, 0.7], "rest": [0, 1.69, 0.7] },
-      "hands": { "bone": "body", "at": [0, 1.96, 0.6], "rest": [0, 1.96, 0.6] }
+      "hands": { "bone": "body", "at": [0, 1.96, 0.6], "rest": [0, 1.96, 0.6] },
+      "collarRing": { "bone": "neck2", "at": [0, 1.336, 1.263], "rest": [0, 1.336, 1.263], "_": "WP-TACK3: the ring under the throat of a beast's collar (kit/tack/beast-collar: bake.beastCollar), its lead's (cattle, goats: their anchors are these, fitted to them)." }
     },
     "elephant": {
       "_": "The howdah's seats (FEAT-480): the mahout's hip joints' middle on its neck pad behind its ears (on its chest bone), and each rider's hips on the howdah's benches (on its body bone: the howdah strapped on by the girths): seat1 to seat3 the front bench (left, middle, right: its left +x), seat4 to seat6 the back one. The bench tops are bake.elephantHowdah's (bench.top over the floor).",
@@ -87,7 +114,45 @@
       "led": { "lat": 0.75, "back": 0.9 },
       "_": "Ridden (WP-TACKREINS): each rein held hold m from its bit (the left rein in the rider's left hand, the right in his right; the bight between them hanging), his posed hands at the close rung (hand.posed), else the fixed point above the withers (anchors.horse.hands) handGap m apart across the horse. Led on foot (a horse following its handler, ai/agents.js companion; lead auto or hand): both reins off the neck to his hand on its side (the middle of the reins), the horse walking at his shoulder: led.lat m out to his side and led.back m behind him (× its size; sim/animals.js followStep) instead of a big beast's heel."
     },
+    "leadRope": {
+      "_": "WP-TACK3: a beast's lead (cattle, goats: kinds.<kind>.line) from its collar's ring, as a dog's leash: letGo, clipAt, reach as the leash's.",
+      "kind": { "label": "Lead rope (hemp, 12 mm)", "family": "fibre", "d": 0.012, "kgm": 0.09, "breakN": 9000, "EA": 40000, "EI": 0.0003, "seg": 0.12, "drag": 1.2, "heat": { "burn": 230 }, "look": "rope", "color": "#9a8158" },
+      "length": 2.0,
+      "letGo": 3.2,
+      "clipAt": 1.6,
+      "reach": 0.6,
+      "points": 20
+    },
     "sim": { "within": 40, "drop": 50 }
+  },
+  "drape": {
+    "_": "WP-TACK3: the lead and the reins draped over the body, not through it: each line of a creature's tack pushed off its own body's proxy, a few capsules (a: one end, b: the other, each on a bone in its kind's frame as the anchors are, at in that frame and rest in its root's frame at size 1 (a bind-frame kind: rest is at); r: m at size 1), its posed ones put on it by its renderer each frame it draws it (e.tackDrape, render/animalTack.js publish; its rest ones where it has not: sim/animalTack.js drapeOf), given to its line alone (net.capsules: sim/lines.js stepNet pushes each free point out of each, every substep; no other body's, no world list). A kind fitted like another (cattle, goats) takes its capsules fitted to it (their ends by fitPoint, their radius by its cross-section's there). The head left out: the bit's rings and the collar's ring outside every capsule (r under the skin by a little, the line's own radius and off on top).",
+    "dog": [
+      { "a": { "bone": "body", "at": [0, 0.02, -0.26], "rest": [0, 0.52, -0.26] }, "b": { "bone": "body", "at": [0, 0.04, 0.2], "rest": [0, 0.54, 0.2] }, "r": 0.14 },
+      { "a": { "bone": "neck", "at": [0, 0, -0.02], "rest": [0, 0.5864, 0.3454] }, "b": { "bone": "neck", "at": [0, 0, 0.14], "rest": [0, 0.6954, 0.4624] }, "r": 0.055 }
+    ],
+    "horse": [
+      { "a": { "bone": "hips", "at": [0, 1.2, -0.66] }, "b": { "bone": "chest", "at": [0, 1.22, 0.56] }, "r": 0.33 },
+      { "a": { "bone": "neck", "at": [0, 1.39, 0.83] }, "b": { "bone": "neck2", "at": [0, 1.76, 1.17] }, "r": 0.17 },
+      { "a": { "bone": "head", "at": [0, 2.0, 1.45] }, "b": { "bone": "head", "at": [0, 1.68, 1.62] }, "r": 0.085 }
+    ]
+  },
+  "placed": {
+    "_": "WP-TACK3: the species a placed Animal (library/models/animal.json) carries its kit's tack on (its kit and lead params: gear).",
+    "species": ["horse", "cattle", "goat"]
+  },
+  "fit": {
+    "_": "WP-TACK3: a kind fitted like another (kinds.<kind>.like: cattle and goats like the horse) wears that one's objects, anchors and drape moved onto its own body by its measures (src/files/rules/animalTackFit.json, made by scripts/measureTackFit.mjs from each species' figure: its spine's chain, the bones in chain and its muzzle, and its hide's cross-sections along each link). A point on the horse: the link of its chain nearest it, how far along (t), its angle round the link and its height over the horse's hide there (o); on the species: the same t along its own link, the same angle, its own hide's distance there and o over it (o up to keep m kept as it is, the straps' gap and thickness; past it the rest × the two hides' ratio there: a stirrup's drop; under the skin (o < 0) × the ratio: the bit through the mouth). Normals by the fit's change a little way along them (nrm m). muzzle: the head's (and jaw's) hide farthest along way from its head bone, the mean of its top share, inset of the way from the head bone (the script's).",
+    "from": "horse",
+    "chain": ["hips", "body", "chest", "neck", "neck2", "head"],
+    "muzzle": { "way": [0, -0.7, 0.7], "share": 0.03, "inset": 0.85 },
+    "stations": 5,
+    "angles": 16,
+    "far": [0.75, 0.75, 0.7, 0.45, 0.35, 0.3],
+    "trunk": ["jaw", "LF0", "RF0", "LH0", "RH0"],
+    "smooth": 3,
+    "keep": 0.06,
+    "nrm": 0.005
   },
   "post": {
     "_": "The post a lead or the reins are tied to (lead 'post': a wooden post placed with the dog or the horse, library/models/dog.json, library/models/animal.json): where it stands in front of the creature (its root's frame, m), its height and radius, the ring the line is tied to (m up).",
@@ -210,6 +275,14 @@
       "w": 0.018, "t": 0.005, "clear": 0.008,
       "path": [[0.112, 1.556, 1.672], [0.16, 1.62, 1.42], [0.205, 1.61, 1.16], [0.215, 1.62, 0.96], [0.14, 1.72, 0.82], [0, 1.775, 0.78]],
       "chain": ["chest", "neck", "neck2", "head"]
+    },
+    "beastCollar": {
+      "_": "WP-TACK3: a beast's collar (cattle, goats; kinds.<kind>.objects.collar): a leather band round the middle of the horse's neck (the plane through centre with its normal along the neck; rays from far m out back in, as the bridle's), its lead's ring hanging under the throat (at anchors.horse.collarRing, its axis across: R, r) and the buckle at its side (theta deg from the top); authored on the horse, worn fitted to the species (rules fit).",
+      "id": "kit/tack/beast-collar", "name": "Collar (cattle, goat)", "kg": 0.5,
+      "centre": [0, 1.576, 1.0], "normal": [0, 0.738, 0.674], "far": 0.5,
+      "w": 0.05, "t": 0.006, "clear": 0.004,
+      "ring": { "R": 0.02, "r": 0.004 },
+      "buckle": { "theta": 80, "w": 0.055, "h": 0.045, "t": 0.006 }
     },
     "saddlebags": {
       "id": "kit/tack/saddlebags", "name": "Saddlebags", "kg": 3.5,

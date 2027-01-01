@@ -529,6 +529,53 @@ times also carry the queue behind the large programs); then the same with `&auto
 `mat:…` or the scenery's programs with `0,1,2` gone, those programs with `0,-,-` and their twins with `-,1,2`.
 Left: the near program's own vertex stage (~40 k inlined: the face's rig and the head's shape, needed at the near rung).
 
+### What is made ahead of a crossing: uploaded and compiled before its first draw (WP-ISLEFRAMES)
+
+An area walked into drew its props', trees', boats' and people's maps and programs for the first time in the frames after
+the crossing. render/view.js `prepareAhead` (from `prepareWorld`) now makes its people's figures and its boats' meshes
+ahead (hidden), compiles their programs as the scene draws them (`precompile`, shown for that call: three compiles only
+what it would draw) and uploads the textures of all of it through three's `initTexture`, a few a frame
+(render/uploadAhead.js; src/files/rules/isleFrames.json `textures.perCall`). render/mergeStill.js `mergeStillParts` draws a
+built figure's still parts under one parent and of one material as one mesh (the dragon's teeth: 98 draws a pass a
+dragon). See [the Fantasy isle's frames after a crossing](areas-side-by-side.md#the-fantasy-isles-frames-after-a-crossing-wp-isleframes-eng-122).
+
+## A group placed without a long frame (WP-PLACEFAST)
+
+[ENG-81](../../plans/PLAN.md#eng-81)'s last two long frames after a group is placed in Edit world (the lead's CPU
+profile of windowEntry with a Fire team placed): the placing frame itself, ~0.45 s, and a program used before its
+compile was done (`getProgramInfoLog` at its first draw, up to ~0.55 s now and then). Numbers in
+src/files/rules/placeFast.json.
+
+- **The place's world built in a worker** (ui/rebuildAhead.js; editor/editor.js `placeGroup` → `rebuild({ later: true })`
+  → main.js `restart({ later })`). The place was started again at once (main.js `load(scene, false)`): its world,
+  voxels and all, built on the page's thread for men who add none. Now its description goes to a worker of its own (the
+  place builder's script, sim/prebuild.worker.js, as the places ahead are built), the world as it was drawn and run till
+  the new one is in; it comes back transferred and the place is started from it (`load(scene, false, built)`:
+  createSimulation from a built world is ~1 ms). The editor's selection is set on it when it is in (`rebuilt`). An edit
+  restarted at once, another scene, or another build drops what is on its way; no worker, a description that cannot be
+  sent or a worker's error: built at once, as before. The worker is made as Edit world opens (`warmRebuild`), its modules
+  loaded before the first placement. Only a scene without places (zones): a world of places starts its place at once.
+- **The figures kept over the rebuild** (render/enemies.js `setWorld`, render/figurePool.js `release`). A new world
+  disposed of every full figure and built them all again, a few a frame. A world that is the same place built again
+  (`world.rebuildOf`, the one they were drawn in) gives them back to the pool instead: each man of the place takes the
+  figure he had (by his object's index and his name: `who`), and only the group's men are built.
+- **A material changed after its background compile** (render/asyncCompile.js `restale`). The background compile
+  knew a material by the kinds it had been drawn as: one whose `needsUpdate` asked three for a new program afterwards
+  (a kit's or a mask's switch: its version past the one compiled, and three has not drawn it at that version) was let
+  through as seen, and three made its new program at the draw and waited for it. Now it is new again: compiled in the
+  background, its stand-in drawn meanwhile (`stats.stale`); at most `compile.staleMax` times a material, so one changed
+  every frame is let through as three draws it.
+
+Measured in node (test/placeFast.test.js; the worker's script run on the same thread as its own task, the watched
+stand-in context of test/helpers/watchedGL.mjs): windowEntry with a Fire team placed, the page's thread ~90 ms in one
+frame before (node; the lead's 0.45 s in the browser); after: the send ~1 ms and the arrival ~0.2 ms (the worker's build
+~80 ms off the page), each under `frameMs.budget` (50 ms); the same voxels and men as built at once. The figures: 11
+built again before, the Fire team's 4 after, at most `FIGURE_BUILD.perFrame` a frame. A material's program changed
+after its compile: `getProgramInfoLog` on it while compiling before, none after; the Fire team's figures coming in among
+one drawn: no query on a program compiling, none drawn before it is done. **Expected** (the lead's timing): windowEntry in
+Edit world, a Fire team placed from 👥 Groups, the longest frames of the 20 s after under 100 ms but for the first
+placement's worker load (none in the placing frame); `fire.lastBuild.worker` the worker's ms.
+
 ## Shaders compiled once (WP-SHADERCACHE)
 
 The user (2026-12-30): every open of `localhost:5174` compiles many shaders. **A page cannot keep a compiled program**:

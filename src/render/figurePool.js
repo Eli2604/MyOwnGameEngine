@@ -17,6 +17,9 @@
  *
  *   const P = new FigurePool({ build(e), reset(f, e), hide(f), dispose(f), loadout(e), reusable(f) });
  *   P.assign(list, distanceOf, first) → { built, waiting: [e...] }; P.of(e) → its figure or undefined
+ *   P.release()  every figure given back (hidden, kept): an edit's rebuild of the same place (render/enemies.js, WP-PLACEFAST);
+ *                each man of it built again takes the one he had (o.who(e): who he is, his name and his object's index),
+ *                else one of his loadout; only those new to the place are built
  *   (first(f, e): what a new figure's first frame costs (his looks and body put on: render/enemies.js dressOperator), done
  *   as he is built and counted in the frame's FIGURE_BUILD.ms; WP-FANTASYLOAD: the Fantasy village's nine figures were
  *   built three a frame within 6 ms each, then all dressed in the same frames, 1.3-1.6 s a frame in node)
@@ -62,10 +65,15 @@ export class FigurePool {
     let built = 0, ms = 0;
     for (const e of want) {
       const lo = this.loadoutOf(e);
-      // (a figure's key: its loadout, or what it was made as: the bare body, render/bareFigure.js)
-      const k = this.free.findIndex((f) => (f.poolKey ?? f.loadout) === lo);
+      // (a figure's key: its loadout, or what it was made as: the bare body, render/bareFigure.js; the one he had
+      // before a rebuild of his place first: release)
+      const fits = (f) => (f.poolKey ?? f.loadout) === lo;
+      const who = this.o.who && this.free.some((f) => f.poolWas != null) ? this.o.who(e) : null;
+      let k = who != null ? this.free.findIndex((f) => f.poolWas === who && fits(f)) : -1;
+      if (k < 0) k = this.free.findIndex(fits);
       if (k >= 0) {
         const f = this.free.splice(k, 1)[0];
+        f.poolWas = null;
         this.o.reset?.(f, e);
         this.figs.set(e, f);
         this.stats.reused++;
@@ -100,6 +108,65 @@ export class FigurePool {
     }
     this.o.hide?.(f);
     this.free.push(f);
+  }
+
+  /**
+   * Every figure given back, hidden and kept for the next ones (an edit's rebuild of the same place: its men are new
+   * objects, the same men; WP-PLACEFAST; and a crossing into the next area of a world of places, whose people take the
+   * figures of the area left by kind, WP-ISLEFRAMES). Who each was kept on it (o.who) for his own to take it again. Those not
+   * reusable, or past the pool's keep, are disposed of as give() does.
+   */
+  release() {
+    const keep = FIGURE_BUILD.keep;
+    FIGURE_BUILD.keep = Math.max(keep, this.figs.size + this.free.length);
+    try {
+      for (const [e, f] of this.figs) {
+        f.poolWas = this.o.who ? this.o.who(e) : null;
+        this.give(f);
+      }
+    } finally {
+      FIGURE_BUILD.keep = keep;
+    }
+    this.figs.clear();
+    this.stats.released = (this.stats.released ?? 0) + 1;
+  }
+
+  /** How many free figures of a kind (its pool key: the loadout, or what it was made as) are kept. */
+  spareOf(key) {
+    let n = 0;
+    for (const f of this.free) if ((f.poolKey ?? f.loadout) === key) n++;
+    return n;
+  }
+
+  /**
+   * Figures built ahead, hidden, for people who are coming (the area you are walking into: render/enemies.js
+   * prepareFigures): for each key wanted (a list of pool keys, one an expected person) not already free, one built
+   * while the call has had under ms. → whether every one wanted is there.
+   */
+  prepare(keys, ms = FIGURE_BUILD.ms) {
+    const t0 = this.now();
+    const have = new Map();
+    for (const f of this.free) {
+      const k = f.poolKey ?? f.loadout;
+      have.set(k, (have.get(k) ?? 0) + 1);
+    }
+    for (const k of keys) {
+      const n = have.get(k) ?? 0;
+      if (n > 0) {
+        have.set(k, n - 1);
+        continue;
+      }
+      // (the pool full: nothing more kept ahead)
+      if (this.free.length >= FIGURE_BUILD.keep) return true;
+      if (this.now() - t0 >= ms) return false;
+      const f = this.o.build(null, k);
+      if (!f) return false;
+      this.all.add(f);
+      this.o.hide?.(f);
+      this.free.push(f);
+      this.stats.ahead = (this.stats.ahead ?? 0) + 1;
+    }
+    return true;
   }
 
   /** Every figure disposed of (a new scene). */

@@ -255,8 +255,9 @@ export function layBirdDigits(F) {
   });
   const S = layPartDigits(F, ref, groups) ?? { ref, R: T.R, N: T.N, digits: {}, ids: [], byHost: new Map(), cur: {}, key: null, posed: false, poses: new Map() };
   S.kind = 'bird';
-  // the wings: the alula's bone and its share of the panel; the major digit's joints on the rays
-  for (const w of F.wings ?? []) {
+  // the wings: the alula's bone and its share of the panel; the major digit's joints on the rays (none in a penguin's
+  // stiff flipper, its build's flipper: WP-SEABIRDS)
+  for (const w of F.B?.flipper ? [] : F.wings ?? []) {
     if (!w.rays?.length || !w.handM?.userData?.vertexBones) continue;
     const s = sideOf(w.hand);
     const wrist = ['wristL', 'wristR'].find((n) => rigSide(n) === s), shoulder = ['shoulderL', 'shoulderR'].find((n) => rigSide(n) === s);

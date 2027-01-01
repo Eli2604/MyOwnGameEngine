@@ -158,6 +158,32 @@ function builder() {
         quad(g, rim[i][0], rim[j][0], rim[j][1], rim[i][1]);
       }
     },
+    /**
+     * (FEAT-495, WP-SCRIPTRUN5) A round cord along anchors (each its own ring): r its radius, its middle y out of the cloth,
+     * sides round; its two ends closed.
+     */
+    tube(g, aids, r, y, sides, c) {
+      const rings = aids.map((a) =>
+        Array.from({ length: sides }, (_, i) => {
+          const t = (i / sides) * Math.PI * 2, cy = Math.cos(t), cz = Math.sin(t);
+          return vert(g, a, 0, y + r * cy, r * cz, 0, cy, cz, c);
+        }),
+      );
+      for (let k = 1; k < rings.length; k++)
+        for (let i = 0; i < sides; i++) {
+          const j = (i + 1) % sides;
+          quad(g, rings[k - 1][i], rings[k - 1][j], rings[k][j], rings[k][i]);
+        }
+      // (its ends: a fan round its middle, facing back and on along it)
+      for (const [k, sx] of [[0, -1], [rings.length - 1, 1]]) {
+        const m = vert(g, aids[k], 0, y, 0, sx, 0, 0, c);
+        for (let i = 0; i < sides; i++) {
+          const j = (i + 1) % sides;
+          if (sx > 0) G[g].idx.push(m, rings[k][i], rings[k][j]);
+          else G[g].idx.push(m, rings[k][j], rings[k][i]);
+        }
+      }
+    },
     /** A ribbon along anchors (each its own), w wide, y out. */
     ribbon(g, aids, w, y, c) {
       let prev = null;
@@ -196,6 +222,21 @@ export function fastenHardware(D, g, rung = 'close') {
   const btn = hex(Bt.col[g.t] ?? Bt.col.default);
   for (const it of items) {
     if (!close && !it.far) continue;
+    if (it.k === 'tube') {
+      // (FEAT-495, WP-SCRIPTRUN5: a halter's cord, its knot and its ends: round cords along their lines on the pattern, the
+      // panel's own cloth not drawn (sim/clothDrape.js finish: tubes); its middle r over his skin under the cloth's offset)
+      const aids = [];
+      for (let i = 0; i < it.pts.length; i++) {
+        const q = it.pts[Math.min(i + 1, it.pts.length - 1)], r = it.pts[Math.max(i - 1, 0)];
+        const du = q[0] - r[0], dv = q[1] - r[1], l = Math.hypot(du, dv) || 1;
+        // (a point on another panel than the line's own: there, its way the line's on the panel it reaches)
+        const a = anchor(it.pts[i][2] ?? it.p, it.pts[i][0], it.pts[i][1], du / l, dv / l);
+        if (a >= 0) aids.push(a);
+      }
+      const TB = FASTEN.tube;
+      if (aids.length > 1) B.tube(1, aids, it.r, it.r + TB.over - (D.off ?? 0), close ? TB.sides.close : TB.sides.mid, it.col ? hex(it.col) : cloth);
+      continue;
+    }
     if (it.k === 'strip') {
       const aids = [];
       for (let i = 0; i < it.pts.length; i++) {

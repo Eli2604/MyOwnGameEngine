@@ -342,6 +342,11 @@ async function agentFigure(agent) {
     if (inNow) settled ??= k;
     if ((settled != null && k - settled >= D.settle.afterFrames) || performance.now() - t0 > D.settle.maxSec * 1000) break;
   }
+  // (FEAT-495, WP-SCRIPTRUN5: held at once (dt 0) before the picture: his rest's own touch (the palms to the thighs,
+  // operator/handReach.js restTouch) eases in over its kind's in s, a third of the way after the settling frames, and the
+  // hands' calm pose with it; the step pictures showed the hands off the thighs, the fingers spread)
+  benchLod();
+  f.update(0);
   const dressed = dressForPicture(f, D, paintedOn);
   if (!shown(dressed)) {
     f.dispose?.();
@@ -552,7 +557,10 @@ async function frame({ turn = 0, clip = 'stand', t = 0, x = 0, cam = 0 }) {
       m.updateMatrixWorld(true);
       if (clip !== 'stand' && !S.animOn) animStart(f);
       if (f.shown !== (clip === 'stand' ? 'idle' : clip) || t === 0) f.play(clip === 'stand' ? 'idle' : clip, { force: true, restart: true });
-      if (t > 0) stepFigure(f, t - (f.picT ?? 0));
+      // (FEAT-495, WP-SCRIPTRUN4: at its start too, held: his hands' poses, his close-up detail, settled at once (dt 0,
+      // figureDetail.js detailStep); not stepped, a restarted rest showed the fingers as sculpted round the rifle's grip,
+      // the index out and the rest curled: the clawed hands of the step pictures and the turntable)
+      stepFigure(f, t > 0 ? t - (f.picT ?? 0) : 0);
       f.picT = t;
       const v = new THREE.Vector3();
       f.group.rotation.y = 0;

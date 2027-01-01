@@ -59,6 +59,7 @@ import { PassThroughRenderer } from './passThrough.js';
 import { TyreRenderer } from './tyres.js';
 import { timeRateAt } from '../sim/timeZones.js';
 import { PropsRenderer } from './props.js';
+import { installPartFrames } from './cableFollow.js';
 import { WebRenderer } from './webs.js';
 import { ClimbRockRenderer } from './climbRock.js';
 import { LitterRenderer } from './litter.js';
@@ -104,6 +105,7 @@ import { VolcanoRenderer } from './volcano.js';
 import { WaterworksRenderer } from './waterworks.js';
 import { WaterForceRenderer } from './waterForce.js';
 import { FloatRenderer } from './floats.js';
+import { uploadAhead } from './uploadAhead.js';
 import { VoyageRenderer } from './voyages.js';
 import { CarRenderer } from './cars.js';
 import { CityLifeRenderer } from './cityLife.js';
@@ -690,6 +692,8 @@ export class View {
         this.props.sunLight = this.sun; // stained glass: where its light falls, and how bright
         this.props.sunDir = new THREE.Vector3(...this.lightDir(this.weatherNow)).normalize();
         this.props.setWorld(w);
+        // (a cable's pins on an object or a part of it follow it as drawn in Play: render/cableFollow.js, WP-CABLES4)
+        installPartFrames(w, this.props.group, this.root);
       },
     });
     plain('webs', 'litter', 'rainPuddles', 'undersea', 'cenoteR', 'windowsR', 'glassLight', 'fogBanks', 'lampsR', 'sceneLights', 'surveilR', 'commandWallR', 'laserR', 'soldierFx', 'catapultR', 'flowersR', 'treeDetailR');
@@ -1301,6 +1305,8 @@ export class View {
     T.gpuOf = performance.now();
     this.world = world;
     this.markers.setMarkers(markers, world);
+    // (a crossing into the next area of a world of places: the figures of the area left kept for its people, render/enemies.js; WP-ISLEFRAMES)
+    if (keepCamera && this.zoneOrigin) this.enemies.crossTo = world;
     const [sx, sy, sz] = world.size;
     const diag = Math.hypot(sx, sy, sz);
     // every renderer, in its order (registerRenderers)
@@ -1437,12 +1443,58 @@ export class View {
       const extent = Math.max(this.archSpec && origin ? this.archSpec.extent ?? 2600 : 0, world.frigates?.length || world.props?.some((p) => p.type === 'frigate') ? 2000 : 0);
       if (!this.ocean.prepare(world, diag, extent, ms - (performance.now() - t0))) return false;
     }
+    // (WP-ISLEFRAMES, ENG-122: its people's figures and the voyages' boats made ahead too, their programs compiled and
+    // the textures of all of it uploaded, so the frames after the crossing draw what was made: prepareAhead)
+    if (!this.prepareAhead(world, ms - (performance.now() - t0))) return false;
     // (last, on a frame of its own: what the scene draws, for the crossing's sweep: setWorld; again every 10 s)
     if (this.preSweep?.world !== world || performance.now() - this.preSweep.t > 10000) {
       if (over()) return false;
       this.preSweep = { world, t: performance.now(), before: this.world ? gpuOf([this.scene, this.overlay]) : null };
     }
     return true;
+  }
+
+  /**
+   * What the area you are walking into will draw first, made ahead a step a frame (WP-ISLEFRAMES, ENG-122; prepareWorld):
+   * its people's figures (render/enemies.js prepareFigures: the kinds its people are of, hidden in the pool), the
+   * voyages' boats' meshes (render/floats.js prepare: by their params, kept hidden), their programs compiled as the scene
+   * draws them (precompile: shown for the call), then the textures of those, of its props and of its trees uploaded
+   * (render/uploadAhead.js, a few a frame). → whether all of it is ready.
+   */
+  prepareAhead(world, ms = 3) {
+    const A = (this.ahead ??= {});
+    if (A.world !== world) Object.assign(A, { world, figures: false, boats: false, compiled: false, up: false });
+    const t0 = performance.now();
+    if (!A.figures) A.figures = this.enemies.prepareFigures?.(world, Math.max(0, ms)) ?? true;
+    if (!A.figures || performance.now() - t0 >= ms) return false;
+    // (its own boats, and the voyages' that may come into it)
+    if (!A.boats) A.boats = this.floats.prepare([...(world.floats ?? []).filter((f) => !f.drawnBy).map((f) => f.params ?? {}), ...(this.world?.voyages?.svc?.voyages ?? []).map((V) => V.drawn).filter(Boolean)]);
+    if (!A.boats) return false;
+    const spares = () => [...[...(this.floats.spares?.values() ?? [])].flat().map((m) => m.group), ...(this.enemies.pool?.free ?? []).map((f) => f.group)];
+    if (!A.compiled) {
+      A.compiled = true;
+      if (this.precompile) {
+        const G = new THREE.Group();
+        const S = spares();
+        G.children = S; // (looked through, not re-parented)
+        // (shown for the compile: three compiles only what it would draw)
+        const was = S.map((g) => g.visible);
+        for (const g of S) g.visible = true;
+        try {
+          this.precompile(G);
+        } finally {
+          S.forEach((g, k) => (g.visible = was[k]));
+        }
+      }
+      return false;
+    }
+    if (!A.up) {
+      const K = this.trees.kept?.get(world), P = this.props.kept?.get(world);
+      const G = new THREE.Group();
+      G.children = [...(K?.holder ? [K.holder] : []), ...(P?.children ?? []), ...spares()];
+      A.up = uploadAhead(this.renderer, G);
+    }
+    return A.up;
   }
 
   /**

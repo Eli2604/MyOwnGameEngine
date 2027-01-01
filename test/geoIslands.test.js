@@ -124,11 +124,15 @@ test('the --mock run end to end: every step passes, the scene is an ordinary reg
         if (o.type === 'house' || o.type === 'villageHouse') houses++;
         if (o.type === 'imported' && o.params.id.startsWith('ships/boats/')) boats++;
         const id = o.params.file ?? o.params.id;
-        assert.ok(fs.existsSync(path.join(S.ROOT, 'public/library/objects', ...id.split('/'), 'entry.json')), `${id} in the library`);
+        // (a footprint's own house file, WP-ISLANDS3: a --mock run writes it to its own folder, never the project's)
+        const own = r.record.houseFiles.ids.includes(id);
+        assert.ok(fs.existsSync(path.join(own ? r.record.houseFiles.root : S.ROOT, 'public/library/objects', ...id.split('/'), 'entry.json')), `${id} in the library`);
         assert.ok(o.x >= 0 && o.z >= 0 && o.x <= T.params.width && o.z <= T.params.depth, 'objects inside their place');
       }
     }
     assert.ok(houses >= 20, `${houses} houses`);
+    assert.ok(r.record.houseFiles.ids.length >= 1 && r.record.houseFiles.root.startsWith(dir), 'the mock\'s house files in its own folder');
+    assert.ok(Z.some((z) => z.proxy.houses?.b?.length), 'a focus tile\'s town in its far rung');
     assert.ok(boats >= 1, `${boats} boats`);
     assert.ok(sea >= 1 && routes >= 5);
     assert.equal(sc.transport.lines.length, 1, 'the mock\'s ferry run by a line');
@@ -144,6 +148,11 @@ test('the --mock run end to end: every step passes, the scene is an ordinary reg
     const seaZone = Z.find((z) => z.geo.kind === 'focus' && z.objects[0].params.sea);
     const SF = terrainField(seaZone.objects[0].params, 2);
     assert.ok(SF.fluid.some((v) => Number.isFinite(v)), 'the sea in a focus place by the coast');
+    // (WP-ISLANDS2: each place's far rung a heightfield; the region's sea bed, deeper than the base, round the places)
+    for (const z of Z) assert.ok(z.proxy.field?.nx >= 2 && z.proxy.field.palette.length >= 1, `${z.name}: its far rung's field`);
+    const A = sc.archipelago;
+    assert.ok(A?.field?.nx >= 2 && A.field.h, 'the scene\'s sea bed field');
+    assert.ok(A.zones.length >= 1 && A.zones.every((q) => q.box[2] > q.box[0] && q.floor < 0), 'the focus tiles with sea as shelves');
     void F;
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

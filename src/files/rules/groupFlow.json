@@ -43,7 +43,15 @@
   "fleeCalm": 20,
   "searchFor": 30,
   "retreatStage": "retreat",
-  "arrive": 0.5
+  "arrive": 0.5,
+  "moments": {
+   "note": "WP-GROUPGRAPH3 (FEAT-448): the drills' moments told in Play (sim/groupFlows.js moments), as the arena tells them: inCover when coverShare of the group's squad men (alive, not its drone) stand within coverNear m of the cover the squad AI found them (ai/squad.js assignBound, ai/strategy.js: a cover cell or higher ground) and none it sent to one is still on his way (bounding overwatch: half the team moves to cover at a time), told again only after that stopped holding; doorBreached when the squad's room breach (ai/tactics.js) sends them in; groupArrived once a move's point (or a breach's point with no room) is reached: the group's centre within arrived m or one of them within arrivedNear m (the squad AI halts within 6.5 m of its goal, or one man within 4.2 m), or the room of a breach act reached.",
+   "coverShare": 0.5,
+   "coverNear": 1.2,
+   "arrived": 6.5,
+   "arrivedNear": 4.2,
+   "types": ["inCover", "doorBreached", "groupArrived"]
+  }
  },
  "convert": {
   "note": "WP-GROUPGRAPH2 (FEAT-448 stage 2): a scene's placed group with no graph (its old fields: the layer stack, the route, the formation) read as a graph (ai/groupGraphs.js groupGraphOf) when its scene is read and written: its first stage its own behaviour (behave layers: the same route, formation, layers), a stage for its alarm (cue alarm; back on cue calm) whose start runs its own behaviour again (the AI's own reaction: the flee layer, the squad's tactics). modes: the first stage's name by its primary mode; alarmed: the second's by what reacts; x, dx: the stages' places on the board (px)",

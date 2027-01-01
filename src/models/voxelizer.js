@@ -506,6 +506,17 @@ function overTop(world, over, p, { x0, x1, z0, z1, yTop, ox, oy, oz, R, test, sa
 // (the rotation of a scene object: models/composite.js, which places objects in objects)
 export { rotationMatrix };
 
+/**
+ * A model's build alone, its params resolved as placeObject resolves them, nothing voxelised: { prims, floats, portals }
+ * (world/transport/sea/voyages.js warmVoyages takes a boat's float spec from it ahead of putting it on the water; WP-ISLEFRAMES).
+ */
+export function buildModel(type, params, h, { resolveOnly = false } = {}) {
+  const model = MODELS[type];
+  if (!model) throw new Error(`Unknown model type '${type}'`);
+  const P = resolveParams(model, params);
+  return { P, built: resolveOnly ? null : model.build(P, { h, rng: () => 0.5, obj: { type, params }, y: 0 }) };
+}
+
 /** Voxelise one scene object into the world. */
 export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   // (opts.clip: [x0, z0, x1, z1], voxel columns (inclusive): its prims laid only there; a terrain

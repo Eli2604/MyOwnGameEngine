@@ -110,7 +110,7 @@ WP-GROUPGRAPH1: the drills' acts give the directives `{ kind: 'cover', from }` a
 host tells their moments back as events of the group (`{ type, group, pos, time }`) a link's `when: { event }` or an event
 trigger reads: `inCover` (all in their places behind cover; none to be had: crouched where they stand), `doorBreached`
 `{ door }` (the door kicked in), `groupArrived` `{ at }` (a move's point reached by the leader, within
-`arena.drill.arrived` m; or all past the breached door). In the arena only; Play: [known limitations](../known-limitations.md).
+`arena.drill.arrived` m; or all past the breached door). In Play too (WP-GROUPGRAPH3): [the drills' moments in Play](#the-drills-moments-in-play-wp-groupgraph3).
 
 ## The file's check (WP-GROUPGRAPH1)
 
@@ -229,6 +229,28 @@ The others (`gangs`, `wolves`, `herd`) are shown and watched, not run from the g
 are the squad AI's men each choosing on his own, a pack's wolves and a herd's beasts each in their own moment; wolfPack.json
 and herds.json `driver` 'code'): [the city's behaviour](groups.md#the-citys-behaviour-as-graphs-wp-groupflow2-feat-449).
 
+## The drills' moments in Play (WP-GROUPGRAPH3)
+
+sim/groupFlows.js `moments(sim, g, D, C, all)`, before each step of a group's graph, pushes into `world.events` (with
+`group`, `pos`, `time`) the moments of the directive the group was under (`D`, the world's terms; each told once under
+it, keyed by the graph's own directive so the group's height changing is not a new one):
+
+| Event | When (src/files/rules/groupFlow.json `play.moments`) |
+|---|---|
+| `{ type: 'groupArrived', at }` | a `move`'s point: the centre within `arrived` m or one member within `arrivedNear` m; a `breach`'s room reached (the squad's `sq.flowBreach.arrived`), else its `at` |
+| `{ type: 'inCover', men, from? }` | the group's squad men (alive, not the drone): `coverShare` of them within `coverNear` m of the cover the squad AI gave them (`coverCell >= 0` or `highGround`, arrived), none it sent still on his way; again only after that stopped holding |
+| `{ type: 'doorBreached', door, p, bang }` | the squad's room breach going in (ai/tactics.js `breachStep` counts `sq.breached = { n, room, door, men }`) with one of the group's men in it (`bang: true`); a breach act's room reached with none told: `bang: false`, its `groupArrived` the next step |
+
+`newEvents` drops these types when they carry another group's name (`play.moments.types`). The breach act's directive is
+`{ kind: 'breach', door, at }` in Play: a squad's driver (ai/groupFlowPlay.js `driveSquad`, `breachRoomOf`) picks the
+room on the squad's grid (a room key as `door`, the one at `at`, else the nearest not the one they are in), builds the
+grid if no contact has, and moves the group's men of that squad as one there (ai/tactics.js `moveGroup`, no split at a
+T), the squad held (`holdOff`) and its strategy waiting (`sq.clearing = { flowBreach }`); its next directive lets it go
+(the group ended, a breach of its own under way called off). A patrol's or herd's breach act is a move to `at`, else
+their own. A squad order records the group that gave it (`sq.flowSet.by`): another group's `behave` leaves it. A
+cover act takes its threat, when the group sees none, from the squad's (`sq.threat`). Directives are compared on x and z
+only (sim/groupFlows.js `keyOf`): a group going up a stair is not given its move again.
+
 ## The scenes' groups as graphs (WP-GROUPGRAPH2)
 
 FEAT-448 stage 2 of 2: a scene's groups run their graphs. A group placed in a scene (public/library/models/agentGroup.json,
@@ -265,5 +287,8 @@ its definition in `params.def`) with no `behaviour.graph` (an old file's) is rea
   library examples (public/examples/groups/rescue-team, casualty) with them. test/groupGraph2.test.js: every example
   scene's groups have a valid graph (`validateFlow`); campHome and pasture played headless (seeded,
   `convert.same`) put their members where they were without the graphs.
+- **The camp patrols and cavalry** (WP-GROUPGRAPH4): made placed groups keeping their old team (`behaviour.team`), they get
+  the same graph of their fields (a patrol on its route); their members are their old model's, so the graph's `behave`
+  is their old AI's: [the scenes' camp patrols and cavalry as groups](groups.md#the-scenes-camp-patrols-and-cavalry-as-groups-wp-groupgraph4-feat-448).
 
 Limits: [known limitations](../known-limitations.md).

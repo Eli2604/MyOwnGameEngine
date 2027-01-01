@@ -14,7 +14,8 @@ Code (no three.js, no DOM): `src/world/transport/routes/routes.js` (the route re
 time–distance graph, the preview of a time of day, departure boards, live counts; RT4),
 `src/world/transport/routes/network.js` (the way over the route network between two routes), `ferryVoyages.js` (a boat
 line sailed by the voyages' boats) and `boards.js` (departure boards as signs) (WP-TR2), `ferryAfloat.js` (the 40 m
-ferry afloat on a ferry line, FEAT-250 WP-FERRY), `voyageLine.js` (a line the voyages' boats sail, seen from the
+ferry afloat on a ferry line, FEAT-250 WP-FERRY; its decks as drawn and its deck nav `ferryPlan.js`, its people
+`ferryPeople.js`, its voxels `ferryVoxels.js`, its look-out `ferryAvoid.js`: WP-FERRY2), `voyageLine.js` (a line the voyages' boats sail, seen from the
 service: its passengers aboard them, a late boat's expected time on the boards; WP-SEASTOP) and
 `src/world/transport/sea/seaStops.js` (a stop's moor point and heading on a drawn sea route, WP-SEASTOP).
 
@@ -192,6 +193,44 @@ next vehicle going their way while it has room and leave it at theirs.
   where that has it. A line that gives no `fleet` has `fleet.thereAndBack` ferries (2) there and back, `fleet.loop` (1)
   on a loop. The region's F1 Coast Ferry is sailed so between the Port City and Saltmere harbours
   (`test/ferryAfloat.test.js`).
+- **The 40 m ferry with people on its decks, voxels and a look-out** (FEAT-250, WP-FERRY2; numbers in
+  `src/files/rules/ferryAboard.json`; `test/ferryAboard.test.js`):
+  - *Its decks as drawn* (`ferryPlan.js`, the rules' `plan`: the numbers of `tools/authoring/makeTransitFiles.mjs`'s
+    ferry): the main deck 3.4 m over the keel, the main saloon on it, the upper deck on the saloon's roof, the upper
+    saloon and the wheelhouse, the liferafts, the bow ramp; rails round the open decks (the rig's `deck.rail` high),
+    the stairs from the open deck aft up to the upper deck (along the saloon's aft wall, ten steps, a landing), the
+    benches (along the transom, on the upper deck by the upper saloon and along its side). Its walk body is these
+    boxes (`planBoxes`: you walk its decks and climb its stairs). Its **deck nav** (`deckNav`): the open decks' ground a
+    body's margin (`nav.margin`) clear of what stands on them and of their edges; columns of points across each deck
+    joined where the way between is clear; the stairs joining the decks; the benches' seats, the saloons' doors, the
+    deckhands' places at the lines, the look-out points by the rails; ways between by Dijkstra; the floor under a
+    point (`levelAt`: a deck's, a stair's step, its landing).
+  - *Its people* (`ferryPeople.js`): two deckhands and a share of the riders the service has aboard (`people.passengers`:
+    30 %, at least 6, at most 30; the rest in the saloons, not drawn), each in the ferry's frame on its deck nav: a
+    passenger sits on a bench (a seat of his own), stands at a rail looking out, or strolls (legs with a pause at
+    each), for a while each (`people.keep`), then something else by the shares; up and down the stairs as his way
+    goes; the deckhands walk their rounds under way and stand at the lines at a berth. At a berth, as the riders
+    change, people come out of the saloons' doors and go back in; put aboard (the ferry put on this place's water)
+    they are where they would be. By the eye's distance (`lod`, the detail-by-distance rule): within `lod.far` m (260)
+    the nearest `lod.most` (28) of a ferry's are people of the world (`world.enemies` records, as the city's near
+    crowd: drawn by `render/enemies.js`, full figures near, the far crowd's stand-ins past its reach); within
+    `lod.tilt` m (70) their figures are tilted with the deck (`e.aboard`, `e.frame`, `tiltAboard`: seated the whole of
+    its roll and pitch, on their feet `feel.stand` of it); farther, nobody drawn. Their feet are on its deck where it
+    is (the float's pose), a stair's step on the stairs; nobody walks off it or through a wall as it rolls.
+  - *Its voxels* (`ferryVoxels.js`): within `voxels.near` m (180) of the eye (off past 40 m more) its hull (steel, the
+    drawn sections), its decks' floors and benches (seasoned wood), its saloons' walls and roofs (steel, their windows'
+    bands glass) are voxels of the world, hidden (the library's ferry is drawn), its float's own: a moving body
+    restamped where it goes (`sim/movingBody.js`), so a fire on its deck spreads on them and goes with it, rounds and
+    blasts take them away, the sea comes in where its hull is holed (`sim/buoyancy.js checkPlanking`). Their owner
+    numbers down from `voxels.owner` (31000), one a ferry; taken out of the grid far off, what burnt or was shot away
+    remembered by where it was in the hull and gone again when they come back.
+  - *Its look-out* (`ferryAvoid.js`): each ferry under way watches the others under way (not near a berth:
+    `avoid.berth` m): one whose closest approach within `avoid.horizon` s is nearer than `avoid.clear` m is a danger;
+    head on both turn to starboard; crossing, the one with the other on her starboard side gives way (to starboard,
+    astern of her, slowing); overtaking, the faster keeps out of the way; the stand-on one keeps her course unless
+    within `avoid.close` m. The turn (`avoid.turn`°) is added to the bearing of her master's mark, kept till they are
+    past and opening (`keepClear`); his helm law is `helmFor`. Two ferries crossing at right angles, or meeting head
+    on, pass about 80 m apart (without the look-out: they meet).
 - **A boat line sailed by the voyages' boats** (WP-TR2, `ferryVoyages.js`): in a world built from a scene (not a
   world of places, whose voyages are its file's), each line of mode `sea` whose vehicle is a `boat` (a ferry line is the
   40 m ferry's, above) with departures is given boats of the voyages
@@ -470,6 +509,10 @@ voyage-run line; the boards' places and text; the tram, the ferry and the board 
 edited there; a ferry line the 40 m ferry's, a boat line the launch's; the region's F1 at Port City leaving its berth
 on time afloat, followed by the time pane, the other docking alongside the quay on time; at Saltmere docking, the
 other turning round off its berth and away west, at Port City on time; the clock at 10×: the arithmetic);
+`test/ferryAboard.test.js` (FEAT-250, WP-FERRY2: its deck nav, the decks joined by the stairs; its people walking,
+sitting and climbing the stairs as it rolls ±14° and pitches, always on the floor under them, never in a wall; drawn
+near the eye, none far; its voxels near the eye, off far, what burnt away kept; a fire on its upper deck spreading on its
+voxels as it gets under way; two ferries crossing and meeting head on passing clear, meeting without the look-out);
 `test/seaStops.test.js` (WP-SEASTOP: a sea stop's moor point alongside the quay clicked and its heading along the
 shore, kept relative to its route and saved; the 🚏 Station tool on a sea route; the service's legs planned round an
 island between two harbours, the drawn leg followed, kept, not planned out of the world's box; a moor point off the
@@ -495,10 +538,12 @@ terminal's and parking tower's named points).
   of the service do not see each other (no queue behind a bus at a stop, no
   block signals): the railway's own trains keep theirs.
 - A ferry line is sailed by the 40 m ferry afloat only in the place that runs and while the clock runs at about the
-  simulation's speed; elsewhere it is the service's arithmetic (drawn at its draught, no waves). Its people are not
-  drawn or walked (a master in the wheelhouse); it has no voxels (it does not burn or break, and nobody walks its deck);
-  two ferries do not see each other (one coming in to a berth the other still lies at waits off it only by its
-  timetable). Its berth is found by the station's quay at the waterline: a station with no quay within `afloat.quay` m
+  simulation's speed; elsewhere it is the service's arithmetic (drawn at its draught, no waves). Its people are drawn
+  only on its open decks (those in its saloons are behind their windows, not drawn); its master in the wheelhouse is not
+  drawn. Its voxels are on only near the eye, hidden: what burns or is shot away is not cut out of the drawn ferry
+  (its fire and smoke are drawn where they burn). Two ferries under way see each other (the give way); one coming in to
+  a berth the other still lies at waits off it only by its timetable, and near a berth (`avoid.berth` m) they do not
+  give way. Its berth is found by the station's quay at the waterline: a station with no quay within `afloat.quay` m
   is a berth off the lane. A boat line run by the voyages' boats is sailed by a 7 m motor launch (`vehicles/boat/rowBoat.js`
   boats are 7 m at most; a line asking more places is the 40 m ferry's, afloat). The line's passengers aboard the
   voyages' boats are counted, not drawn in the boat nor walked aboard; a late boat's expected time is reckoned at its

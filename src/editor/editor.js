@@ -591,6 +591,8 @@ export class Editor {
       // the scene as it starts: what you edit
       if (prev === 'play') C.restart();
       C.state.running = false;
+      // (the worker an edit's place is built again in made now, its modules loaded before a group is placed: ui/rebuildAhead.js)
+      C.warmRebuild?.();
       this.refresh();
       this.setHint('Click an object to select it · drag the arrows to move, the ring to turn · Del removes · Ctrl+D duplicates · Ctrl+Z undo');
     } else if (m === 'rig') this.setHint('Click a figure to select it · drag to orbit, wheel to zoom · its parts and hit zones on the left, its properties on the right, its sections above · P plays, E edits the world');
@@ -1078,11 +1080,14 @@ export class Editor {
     node.x = +(q?.x ?? sx / 2).toFixed(1);
     node.z = +(q?.z ?? sz / 2).toFixed(1);
     this.snapshot();
-    C.scene.objects.push(node);
+    // (into Edit world first: from Play its place is started again there, without the group; then it is added)
     await this.setMode('edit');
+    C.scene.objects.push(node);
     // (selected before the rebuild, which shows it: the group's properties, not the world's)
     this.selectNode(node);
-    this.rebuild();
+    // (its place built again in a worker, the world as it was drawn till it is in: no frame of the page's thread
+    // spent on voxels the group does not add; WP-PLACEFAST, ui/rebuildAhead.js. No worker: at once, as before)
+    this.rebuild({ later: true });
     this.setHint(`Placed: the group ${G.name} (${describeGroup(G, ensureLibrary())}).${G.behaviour.mode === 'patrol' ? ' Its route: ◇ Patrols.' : ''}`);
   }
 
@@ -2038,7 +2043,11 @@ export class Editor {
     this.syncUndo?.();
     this.files?.changed();
   }
-  rebuild() {
+  /**
+   * The place started again from the scene as edited. o.later (a group placed: WP-PLACEFAST): its world built in a
+   * worker (main.js restart, ui/rebuildAhead.js), the one as it was drawn till then; rebuilt() once it is in.
+   */
+  rebuild(o = null) {
     const C = this.ctx;
     this.stopGait(false);
     // (the structures on water paths placed by their paths in the editor's own scene too, not only in the copy a
@@ -2053,9 +2062,15 @@ export class Editor {
     // (a group's home round it and a patrol area drawn in its frame made places in the world, so saved: FEAT-232,
     // ai/placeConvert.js; not the patrol area being drawn now, editor/patrolPanel.js: made one when it is done)
     if (C.scene?.objects) toWorldAreas(C.scene, { skip: (node) => this.patrol?.drawingArea?.(node) });
-    C.restart();
+    C.restart(o?.later ? { later: true, then: () => this.rebuilt() } : undefined);
     C.state.running = this.mode === 'play';
     this.select(this.sel);
+  }
+  /** The place's world built in the background is in (rebuild's o.later): the selection's gizmo and box on it. */
+  rebuilt() {
+    const C = this.ctx;
+    C.state.running = this.mode === 'play';
+    if (this.sel >= 0) this.select(this.sel);
   }
   duplicate() {
     const C = this.ctx, e = this.cur();

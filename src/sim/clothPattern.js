@@ -309,9 +309,29 @@ export function gownMade(style = {}, skirt = false) {
   }
   if (halter) {
     // (the cord round the back of her neck, from one strap's top to the other's: behind her (at π) +u is her right)
-    const C = GOWN.halter.cord, w = C.len / 2;
-    panels.push(P('cord', 'neck', Math.PI, C.y, [[-w, 0, 0], [w, 0, 0], [w, C.h, 0], [-w, C.h, 0]], ['top', 'endR', 'bottom', 'endL'], { span: C.len / C.r }));
+    // (FEAT-495, WP-SCRIPTRUN4, the lead: the cord's ends floated off her: it went round her neck 4 cm over the straps'
+    // tops, the seams pulled up between; now nearer their height (garments.json gown.halter.cord.y), and tied at her nape:
+    // the knot's square over it and its two ends hanging from it down her back (one panel, as the bandana's knot:
+    // gown.halter.knot, tails), standing knot.lift off the cord. Not pinned round her neck: pinned, its ends stood out
+    // from her neck's sides as flat wings where the straps' tops pulled them)
+    // (FEAT-495, WP-SCRIPTRUN5, the lead: "a thin cord in the gown's colour, lying smoothly round the neck": the cord, its knot and
+    // its two ends drawn as round cords of tube.r along their panels' middle lines (operator/clothFasten.js tube; the panels' own
+    // cloth not drawn, sim/clothDrape.js finish), the knot tube.knot thick across it; the panels still placed and seamed as before)
+    const C = H.cord, w = C.len / 2, K = H.knot, T = H.tails, v1 = K.h + T.len, TB = C.tube;
+    const cord = P('cord', 'neck', Math.PI, C.y, [[-w, 0, 0], [w, 0, 0], [w, C.h, 0], [-w, C.h, 0]], ['top', 'endR', 'bottom', 'endL'], { span: C.len / C.r });
+    if (TB) cord.tube = [{ pts: [[-w, mm(C.h / 2)], [w, mm(C.h / 2)]], r: TB.r }];
+    panels.push(cord);
     seams.push(S('front', 'shL', 'cord', 'endL'), S('front', 'shR', 'cord', 'endR'));
+    if (K && T) {
+      const knot = P('knot', 'neck', Math.PI, K.y, [
+        [-K.w, 0, 0], [K.w, 0, 0], [K.w, K.h, 0], [K.w + T.spread, v1, 0], [K.w + T.spread - T.tip, v1, 0], [0, K.h + T.notch, 0], [-K.w - T.spread + T.tip, v1, 0], [-K.w - T.spread, v1, 0], [-K.w, K.h, 0],
+      ], ['top', 'r', 'edge', 'endB', 'edge', 'edge', 'endA', 'edge', 'l'], { pin: ['top'], span: 0.6 });
+      // (the knot a short thick cord on the cord's middle line; each end a cord from it, down its square's middle to its foot's
+      // middle: the knot's lines' points on the cord name it, the knot's own panel hangs a little under it)
+      const mid = mm(C.h / 2), tip = (sg) => [mm(sg * (K.w + T.spread - T.tip / 2)), mm(v1)];
+      if (TB) knot.tube = [{ pts: [[-K.w, mid, 'cord'], [K.w, mid, 'cord']], r: TB.knot }, ...[-1, 1].map((sg) => ({ pts: [[mm((sg * K.w) / 2), mid, 'cord'], [mm((sg * K.w) / 2), mm(K.h)], tip(sg)], r: TB.r }))];
+      panels.push({ ...knot, lift: K.lift });
+    }
   }
   return { panels, seams };
 }
@@ -585,6 +605,11 @@ export function templateGarment(key, over = {}) {
   return normalizeGarment({ ...g, ...over });
 }
 
+/** (a panel's tube lines cleaned: at most 4, each 2 to 16 points [u, v] and its radius r, 0.5 mm to 2 cm) */
+const tubeLines = (T) =>
+  T.slice(0, 4)
+    .map((L) => ({ pts: (L?.pts ?? []).filter((q) => Array.isArray(q) && Number.isFinite(+q[0]) && Number.isFinite(+q[1])).slice(0, 16).map((q) => [mm(num(q[0], -2, 2, 0)), mm(num(q[1], -2, 3, 0)), ...(typeof q[2] === 'string' && q[2] ? [q[2].slice(0, 24)] : [])]), r: Math.round(num(L?.r, 0.0005, 0.02, 0.002) * 10000) / 10000 }))
+    .filter((L) => L.pts.length >= 2);
 /** A panel cleaned. */
 function normalizePanel(p) {
   if (!p || !Array.isArray(p.pts)) return null;
@@ -607,6 +632,8 @@ function normalizePanel(p) {
     // (FEAT-409: a half of a panel cut for its closure, placed as the whole was; a pocket's stand over the cloth under it)
     ...(p.half ? { half: 1 } : {}),
     ...(+p.lift > 0 ? { lift: Math.round(num(p.lift, 0, 0.03, 0) * 10000) / 10000 } : {}),
+    // (FEAT-495, WP-SCRIPTRUN5: drawn as round cords along these lines, its own cloth not: a halter's cord, its knot)
+    ...(Array.isArray(p.tube) && p.tube.length ? { tube: tubeLines(p.tube) } : {}),
   };
 }
 /** A garment cleaned (null: not one). */

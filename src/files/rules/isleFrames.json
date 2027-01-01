@@ -1,0 +1,35 @@
+{
+  "_": "The Fantasy isle's frames after a crossing (WP-ISLEFRAMES, ENG-122; docs/engine/rendering/areas-side-by-side.md#the-crossing): what is worked out or made ahead of a crossing, and the budgets the tests hold the frames to.",
+  "rest": {
+    "_": "sim/buoyancy.js equilibrium and tune: a float's rest and first tuning kept by its spec and state (its mass, its centre, the water in it) at its heading and the sea's level, the very numbers; those worked out ahead (restAhead, a voyage's boat) kept whatever its heading and the sea's level; at most `keep` in all; worked out ahead, the heave's bisection stopped once its bracket is within heaveTol m (it ran 50 halvings, to 1e-15 m, seven times a rest; any other rest still does: WP-KRAKENFIX)",
+    "keep": 256,
+    "heaveTol": 1e-7
+  },
+  "warm": {
+    "_": "world/transport/sea/voyages.js warmVoyages: each voyage's boat worked out ahead (its hull's cells, its draft, its rest and tuning with its crew aboard and without), one task a step while the service's own step took under msUnder ms, so the first time it is put on the water costs what the second did",
+    "msUnder": 6
+  },
+  "boats": {
+    "_": "render/floats.js: a boat's drawn mesh taken off the water kept for the next of its params (at most `spare`) and made ahead for the voyages' boats while you walk to a border (render/view.js prepareWorld); its hull's shapes made once a set of params (render/rowBoatMesh.js)",
+    "spare": 6
+  },
+  "figures": {
+    "_": "render/enemies.js prepareFigures: the figures of the people of the area you are walking into built ahead, hidden, at most `ahead` an area, one a frame within ms; a crossing gives the figures of the area left back to the pool (render/figurePool.js release) for the new area's people of the same kind",
+    "ahead": 8,
+    "ms": 4
+  },
+  "textures": {
+    "_": "render/uploadAhead.js: the textures of what is made ahead uploaded before they are drawn, at most perCall a frame",
+    "perCall": 4
+  },
+  "dragon": {
+    "_": "render/dragon.js: the still parts of a dragon's head (its teeth, palate, brows) under one parent and of one material drawn as one mesh (its 98 teeth were 98 draws a pass a dragon); merged where at least mergeMin share them",
+    "mergeMin": 2
+  },
+  "budget": {
+    "_": "what test/isleFrames.test.js holds (node): a boat's spec put on the water again (ms), its first time once warmed (ms); a dragon's draws in the main pass at most",
+    "putAgainMs": 4,
+    "putWarmedMs": 12,
+    "dragonDraws": 30
+  }
+}
